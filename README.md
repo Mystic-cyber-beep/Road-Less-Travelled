@@ -12,9 +12,11 @@ and the family can see each other's roads in one private group.
 
 ## Install on your Samsung (no app store needed)
 
-1. On the phone, open the **Releases** page of this repository:
+1. On the phone, open the **Releases** page of this repository in Chrome or Samsung Internet:
    `https://github.com/mystic-cyber-beep/road-less-travelled/releases`
-2. Open the newest **Road Less Travelled (Android)** release and tap the `.apk` file to download it.
+   (if the repository is private, sign in to GitHub in the browser first: private release files
+   only download for signed-in owners).
+2. Open the newest release and, under **Assets**, tap the `RoadLessTravelled-….apk` file to download it.
 3. Open the downloaded file. Android will say the browser isn't allowed to install apps:
    tap **Settings → Allow from this source**, go back, and tap **Install**.
    (If Play Protect warns it doesn't recognise the developer, choose **Install anyway**. That
@@ -141,8 +143,10 @@ changes.
   not segment-by-segment during the drive.
 - Exploration routes are planned for destinations up to about 90 km away; further away, use
   Google Maps directly.
-- Google Maps accepts at most 8 waypoints from another app, so a long exploration route is
-  approximated by its 8 most important unexplored stretches.
+- Google Maps only takes a limited number of stops from another app, so the exploration route
+  is handed over as up to 8 waypoints on its unexplored stretches. Google Maps then plans the
+  roads between those stops itself, so its route can differ slightly from the one shown in
+  this app.
 - Each person records on their own phone. A passenger's phone records for them; there's no
   "credit everyone in the car" from a single phone.
 - Accuracy depends on GPS. Very short side-trips under about 40 m may not be counted, so that
