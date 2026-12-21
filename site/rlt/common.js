@@ -17,9 +17,22 @@ function appLink(pathAndQuery, fallback) {
   return 'intent://' + pathAndQuery + '#Intent;scheme=roadlesstravelled;package=' + APP_PACKAGE +
     ';S.browser_fallback_url=' + encodeURIComponent(fallback) + ';end';
 }
+// iPhone has no intent:// links: the app's own roadlesstravelled:// link opens it if installed
+var IS_ANDROID = /Android/i.test(navigator.userAgent);
+var IS_IOS = /iPhone|iPad|iPod/i.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && 'ontouchend' in document);
+function openAppLink(pathAndQuery, fallback) {
+  if (IS_ANDROID) return appLink(pathAndQuery, fallback);
+  if (IS_IOS) return 'roadlesstravelled://' + pathAndQuery;
+  return fallback;
+}
 function $(id) { return document.getElementById(id); }
 function show(id, on) { $(id).classList.toggle('hidden', !on); }
 document.addEventListener('DOMContentLoaded', function () {
   document.querySelectorAll('a[data-apk]').forEach(function (a) { a.href = APK_URL; });
-  if (!/Android/i.test(navigator.userAgent) && $('not-android')) show('not-android', true);
+  if (!IS_ANDROID && !IS_IOS && $('not-phone')) show('not-phone', true);
+  // show the install steps for this kind of phone
+  document.querySelectorAll('[data-os]').forEach(function (el) {
+    var os = el.getAttribute('data-os');
+    el.classList.toggle('hidden', (os === 'ios' && !IS_IOS) || (os === 'android' && IS_IOS));
+  });
 });

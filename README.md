@@ -1,6 +1,6 @@
 # Road Less Travelled
 
-A family road-exploration app for Android (and iOS-ready). Record your drives, and every
+A family road-exploration app for Android and iPhone, from one shared codebase. Record your drives, and every
 stretch of road you actually travel is permanently coloured in your own colour. Untravelled
 roads stay green. See how much of your town, region or South Australia you've explored, find
 the roads you've never been down, and keep a journal of the places you discover along the way.
@@ -35,6 +35,39 @@ don't uninstall first). Your profile, settings, journeys, discoveries and explor
 every build uses the same app id and signing key, and the database is upgraded in place.
 
 Do the same on Savannah's and Dakota's phones; each person signs in with their own account.
+
+## Install on iPhone (private, no App Store)
+
+The iPhone app is built from the same code as the Android one (the **iPhone app** workflow makes
+an unsigned `RoadLessTravelled-….ipa` under **Releases**, tag `ios-latest`). Apple only allows
+apps outside the App Store if they are signed with an Apple ID, so there are two routes:
+
+**Free: SideStore (recommended to start), using each daughter's own free Apple ID**
+1. One-time setup on a computer (Windows or Mac) with the iPhone plugged in by cable:
+   follow the SideStore install guide at https://docs.sidestore.io (it installs SideStore itself,
+   signed with the daughter's Apple ID, and pairs the phone).
+2. On the iPhone, download `RoadLessTravelled-….ipa` from Releases and open it with SideStore
+   (or in SideStore tap **+** and choose the file).
+3. Turn on Developer Mode if iOS asks (Settings → Privacy & Security → Developer Mode).
+4. Free Apple ID signing lasts **7 days**. SideStore refreshes it on the phone itself (open
+   SideStore, tap **Refresh All**, or let its background refresh do it) — no computer needed after
+   setup. If it lapses, the app won't open until refreshed; **no data is lost**, and backups are
+   in the cloud anyway.
+5. Limits: 3 sideloaded apps at once per free Apple ID (SideStore uses one), 10 new app ids per
+   week. AltStore Classic works the same way but needs its computer app on the same Wi-Fi to refresh.
+
+**Paid: Apple Developer Program, US$99 a year (≈ A$150)** — only if the weekly refresh gets
+annoying. Then TestFlight works: the girls install Apple's TestFlight app, accept an invitation,
+and get updates automatically; each build lasts 90 days. Nothing is bought without your say-so.
+
+On iPhone: choose **Allow While Using App → Change to Always Allow** and keep **Precise Location**
+on, and leave **Background App Refresh** on for the app. Family sharing, backups, invitations and
+discoveries are the same server and code on both phones, so Android and iPhone family members see
+each other's roads.
+
+Invitation links on iPhone open the family web page, whose **Open the invitation in the app**
+button opens the app (iPhone only allows the web page → app hand-off for privately installed apps;
+the invite code is also shown there, as a fallback: Profile → Family → Join).
 
 ## Accounts, backup and family sharing
 
@@ -120,6 +153,31 @@ row-level security rules.
 - Tap any road to see its name and everyone in the family who has driven it.
 - Long-press the map to add a discovery at that spot.
 
+### Automatic recording (optional, off by default)
+Profile → **Automatic recording**. When it's on, the app notices when you start driving and
+records the drive by itself, then finishes it 5 minutes after you park, and colours the roads.
+- **Battery**: no GPS runs between drives. The phone's own low-power location system watches a
+  200 m circle around where you stopped; only when you leave it does the app wake and check for
+  driving speeds for up to 6 minutes. Walks, bikes and short trips are deleted at once and never
+  saved. If you keep walking around (shops, parks), the circle grows so it wakes less often.
+- **Privacy pause**: pause for 1 hour or until tomorrow morning (also from the larger widget).
+  While paused, nothing is recorded or checked. If a check starts when you're not driving, the
+  map shows **Not driving** to delete it straight away.
+- **Offline**: recording needs no reception; roads are coloured when you're back online.
+- **Honest caveats**: the first few hundred metres of a drive may be missed while it confirms
+  you're driving. Trains, buses and fast e-bikes can look like driving: delete those journeys
+  (or pause). On Android, if the phone won't allow recording to start in the background, you get
+  an "Are you driving?" notification — one tap starts it. On iPhone it needs location **Always**.
+
+### Home screen widgets
+Two widgets, Android and iPhone:
+- **Small**: tracking status and a Start / Stop button.
+- **Larger**: a mini map of explored roads around you (yours bold in your colour, family thinner),
+  the live drive while recording, km explored, and Start / Stop and pause controls.
+Add them like any widget (touch and hold the home screen → Widgets → Road Less Travelled). The
+map is redrawn after each drive and every couple of minutes while recording. Tapping Start opens
+the app for a moment (phones only let an app start GPS recording itself), then you can lock it.
+
 **Journeys**: every drive with date, route map, distance driven, new km and repeat km. Rename,
 share as GPX, or delete (deleting removes roads that only that journey explored).
 
@@ -172,8 +230,15 @@ map and the road data, so drives there are coloured without signal.
 | Road data for matching, stats, routing | OpenStreetMap via the Overpass API | free |
 | Address search | Photon (komoot) and Nominatim | free |
 | Accounts, sync, photos | Supabase free tier (your own project) | free |
-| App builds | GitHub Actions + Releases | free |
+| App builds | GitHub Actions + Releases | free (see note below) |
+| iPhone install | SideStore/AltStore with a free Apple ID | free (7-day refresh) |
 | Navigation | Google Maps app (opened with the route) | free |
+
+GitHub Actions note: while this repository is public, builds are unlimited. Once private, the free
+plan gives 2,000 minutes a month, and iPhone (macOS) builds count ten times; one iPhone build is
+roughly 25–40 minutes, so about 150–400 of the allowance. That's why the iPhone build only runs on
+`main` or when started by hand. If the allowance runs out, builds just stop until next month:
+nothing is charged unless you set a spending limit.
 
 No paid services are used or required. Routing (fastest and exploration routes) is computed on
 the phone from the OpenStreetMap roads, so there's no routing API to pay for. Coverage is all of

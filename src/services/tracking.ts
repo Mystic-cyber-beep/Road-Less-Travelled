@@ -181,7 +181,9 @@ export async function startJourney(role: 'driver' | 'passenger'): Promise<{ ok: 
   if (!perms.background)
     return {
       ok: false,
-      reason: 'Please choose "Allow all the time" for location so recording continues with the screen off or while Google Maps is open.',
+      reason: Platform.OS === 'ios'
+        ? 'Please set location to "Always" (Settings → Road Less Travelled → Location) so recording continues with the screen off or while Google Maps is open.'
+        : 'Please choose "Allow all the time" for location so recording continues with the screen off or while Google Maps is open.',
     };
   const db = await getDb();
   const id = uuid();

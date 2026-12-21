@@ -71,6 +71,8 @@ export async function saveMe(patch: Partial<Me>) {
   const me = { ...store.get().me, ...patch };
   store.set({ me });
   await kvSet('me', me);
+  // the widget map is drawn in your road colour
+  if (patch.color) updateWidgetsSoon(500, true);
   if (store.get().cloud.signedIn) {
     const { pushProfile } = require('./cloud');
     pushProfile().catch(() => {});

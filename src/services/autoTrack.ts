@@ -72,7 +72,8 @@ export async function enableAutoTrack(): Promise<{ ok: boolean; reason?: string 
     };
   if (!perms.servicesEnabled) return { ok: false, reason: 'Turn on Location in your phone settings first.' };
   await saveAutoTrack({ enabled: true, pausedUntil: null });
-  await prepareDriveNotifications().catch(() => {});
+  // the "Are you driving?" fallback is only needed on Android
+  if (Platform.OS === 'android') await prepareDriveNotifications().catch(() => {});
   if (!(await currentRec())) await armHere();
   return { ok: true };
 }

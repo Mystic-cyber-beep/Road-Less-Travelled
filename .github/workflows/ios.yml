@@ -1,0 +1,77 @@
+name: iPhone app
+
+# Builds an unsigned iPhone app (.ipa) from the same code as the Android app. It is installed
+# privately with a free Apple ID through SideStore/AltStore, which sign it on the way in
+# (see README → iPhone). No Apple Developer account is needed for this build.
+#
+# macOS build minutes are free while the repository is public. In a private repository they
+# count ten times against the free 2,000 minutes a month, so this only runs on main or when
+# started by hand (Actions → iPhone app → Run workflow).
+on:
+  push:
+    # the feature branch builds too while it is being tested (free while the repository is public)
+    branches: [main, claude/hopeful-carson-w8t3ch]
+    paths-ignore: ['**.md', 'docs/**', 'site/**']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: ios-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  ipa:
+    runs-on: macos-15
+    timeout-minutes: 90
+    env:
+      RLT_BUILD_NUMBER: ${{ github.run_number }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Type check
+        run: npx tsc --noEmit
+      - name: Generate native iPhone project
+        run: npx expo prebuild --platform ios --clean
+      - name: Show Xcode version
+        run: xcodebuild -version
+      - name: Build (unsigned, for real iPhones)
+        working-directory: ios
+        run: |
+          set -o pipefail
+          xcodebuild -workspace RoadLessTravelled.xcworkspace -scheme RoadLessTravelled \
+            -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            build | tee "$RUNNER_TEMP/xcodebuild.log" | grep -E '^(\*\*|error:|.*error:|Build|Compiling Swift|ld:)' || (tail -200 "$RUNNER_TEMP/xcodebuild.log"; exit 1)
+      - name: Package .ipa
+        id: ipa
+        run: |
+          APP=$(ls -d ios/build/Build/Products/Release-iphoneos/*.app | head -1)
+          echo "App: $APP"; ls "$APP/PlugIns" || true
+          NAME="RoadLessTravelled-1.0.${{ github.run_number }}.ipa"
+          mkdir -p Payload && cp -R "$APP" Payload/
+          zip -qry "$NAME" Payload
+          echo "name=$NAME" >> "$GITHUB_OUTPUT"
+          ls -la "$NAME"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.ipa.outputs.name }}
+          path: ${{ steps.ipa.outputs.name }}
+      - name: Publish to GitHub Releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="ios-latest"
+          if [ "${{ github.ref_name }}" != "main" ]; then TAG="ios-latest-$(echo '${{ github.ref_name }}' | tr '/' '-')"; fi
+          gh release delete "$TAG" --cleanup-tag -y || true
+          gh release create "$TAG" "${{ steps.ipa.outputs.name }}" \
+            --target "${{ github.sha }}" \
+            --title "Road Less Travelled for iPhone 1.0.${{ github.run_number }} (${{ github.ref_name }})" \
+            --notes "Unsigned iPhone build. Install it privately with SideStore or AltStore using a free Apple ID (see the README's iPhone section)." \
+            --prerelease

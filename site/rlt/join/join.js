@@ -7,6 +7,6 @@ document.addEventListener('DOMContentLoaded', function () {
     (p.url && p.key ? '&url=' + encodeURIComponent(p.url) + '&key=' + encodeURIComponent(p.key) : '');
   // not installed? come back here, scrolled to the install steps (the code stays in the link)
   var fallback = location.origin + location.pathname + '#code=' + code + '&install=1';
-  $('open').href = /Android/i.test(navigator.userAgent) ? appLink('join?' + q, fallback) : '#install';
+  $('open').href = IS_ANDROID || IS_IOS ? openAppLink('join?' + q, fallback) : '#install';
   if (p.install) setTimeout(function () { $('install').scrollIntoView(); }, 50);
 });

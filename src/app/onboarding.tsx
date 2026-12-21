@@ -92,17 +92,27 @@ export default function Onboarding() {
             <T variant="title">Recording your drives</T>
             <T color={t.muted}>To colour in the roads you drive, the app needs your location — including when your screen is locked or Google Maps is open.</T>
             <View style={{ backgroundColor: t.card, borderRadius: radius.md, padding: 16, gap: 12 }}>
-              <Step n={1} text="Tap “Allow” below, then choose “While using the app”." />
-              <Step n={2} text="On the next screen choose “Allow all the time”." />
-              <Step n={3} text="Allow notifications, so you can always see when recording is on." />
+              {Platform.OS === 'ios' ? (
+                <>
+                  <Step n={1} text="Tap “Allow location” below, then choose “Allow While Using App”." />
+                  <Step n={2} text="When asked next, choose “Change to Always Allow”." />
+                  <Step n={3} text="Keep Precise Location on, so the right roads are coloured in." />
+                </>
+              ) : (
+                <>
+                  <Step n={1} text="Tap “Allow” below, then choose “While using the app”." />
+                  <Step n={2} text="On the next screen choose “Allow all the time”." />
+                  <Step n={3} text="Allow notifications, so you can always see when recording is on." />
+                </>
+              )}
             </View>
             <Row style={{ backgroundColor: t.primary + '14', padding: 12, borderRadius: radius.sm }}>
               <Ionicons name="shield-checkmark" size={20} color={t.primary} />
-              <T variant="small" style={{ flex: 1 }}>Location is only recorded while you’re recording a drive. It’s never public and there’s no live tracking of family members.</T>
+              <T variant="small" style={{ flex: 1 }}>Location is only recorded while you’re recording a drive (or, if you turn on automatic recording, while you’re driving). It’s never public and there’s no live tracking of family members.</T>
             </Row>
             {perm ? (
               <T variant="small" color={perm.bg ? t.primary : t.accent}>
-                {perm.bg ? '✓ All set — recording will work in the background.' : perm.fg ? 'Almost: choose “Allow all the time” in Settings → Location so recording continues with the screen off.' : 'Location wasn’t allowed. You can change this later in your phone settings.'}
+                {perm.bg ? '✓ All set — recording will work in the background.' : perm.fg ? (Platform.OS === 'ios' ? 'Almost: in Settings → Road Less Travelled → Location, choose “Always” so recording continues with the screen off.' : 'Almost: choose “Allow all the time” in Settings → Location so recording continues with the screen off.') : 'Location wasn’t allowed. You can change this later in your phone settings.'}
               </T>
             ) : null}
             <View style={{ flex: 1 }} />

@@ -13,7 +13,8 @@
       "supportsTablet": false,
       "infoPlist": {
         "UIBackgroundModes": [
-          "location"
+          "location",
+          "fetch"
         ],
         "ITSAppUsesNonExemptEncryption": false
       }
@@ -67,6 +68,7 @@
       ]
     },
     "plugins": [
+      "./plugins/withoutPushEntitlement",
       "expo-router",
       [
         "expo-location",
@@ -163,7 +165,9 @@
                 "initialLayout": "src/widgets/RoadWidgets.android.tsx"
               }
             }
-          ]
+          ],
+          "groupIdentifier": "group.app.roadlesstravelled",
+          "bundleIdentifier": "app.roadlesstravelled.widgets"
         }
       ],
       [
