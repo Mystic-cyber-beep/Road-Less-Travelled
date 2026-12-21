@@ -190,7 +190,12 @@ language plpgsql security definer set search_path = public, auth, storage as $$
 declare uid uuid := auth.uid();
 begin
   if uid is null then raise exception 'not signed in'; end if;
-  delete from storage.objects where bucket_id = 'photos' and (storage.foldername(name))[1] = uid::text;
+  -- the app removes photos through the Storage API first; this is a best-effort sweep
+  -- (newer Supabase projects refuse direct deletes from storage tables)
+  begin
+    delete from storage.objects where bucket_id = 'photos' and (storage.foldername(name))[1] = uid::text;
+  exception when others then null;
+  end;
   delete from families where created_by = uid and not exists (
     select 1 from family_members m where m.family_id = families.id and m.user_id <> uid);
   delete from auth.users where id = uid; -- cascades to all tables above

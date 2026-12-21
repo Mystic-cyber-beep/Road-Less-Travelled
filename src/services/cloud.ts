@@ -230,7 +230,21 @@ export function parseInvite(text: string): { code: string; config: CloudConfig |
 export async function deleteAccountRemote() {
   const sb = await cloud();
   if (!sb) return;
+  const { data: u } = await sb.auth.getUser();
+  if (u.user) await removeAllPhotos(sb, u.user.id);
   const { error } = await sb.rpc('delete_my_account');
   if (error) throw error;
   await sb.auth.signOut().catch(() => {});
+}
+
+/** Remove every photo under photos/<uid>/<discoveryId>/ via the Storage API. */
+async function removeAllPhotos(sb: NonNullable<Awaited<ReturnType<typeof cloud>>>, uid: string) {
+  const bucket = sb.storage.from('photos');
+  const { data: folders, error } = await bucket.list(uid, { limit: 1000 });
+  if (error || !folders) return;
+  for (const f of folders) {
+    const { data: files } = await bucket.list(`${uid}/${f.name}`, { limit: 1000 });
+    const paths = (files ?? []).map((x) => `${uid}/${f.name}/${x.name}`);
+    if (paths.length) await bucket.remove(paths);
+  }
 }
