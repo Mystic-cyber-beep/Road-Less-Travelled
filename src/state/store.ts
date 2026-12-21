@@ -1,0 +1,123 @@
+import { useSyncExternalStore } from 'react';
+
+export interface Me {
+  id: string; // 'local' until signed in to the cloud
+  name: string;
+  color: string;
+  emoji: string;
+  shareHistory: boolean;
+}
+
+export interface Member {
+  userId: string;
+  name: string;
+  color: string;
+  emoji: string | null;
+  sharing: boolean;
+}
+
+export type RecordingState = {
+  journeyId: string;
+  state: 'recording' | 'paused';
+  seg: number;
+  startedAt: number;
+  role: 'driver' | 'passenger';
+};
+
+export type ViewMode = { kind: 'me' } | { kind: 'family' } | { kind: 'member'; userId: string } | { kind: 'none' };
+
+export interface CloudState {
+  configured: boolean;
+  signedIn: boolean;
+  email: string | null;
+  syncing: boolean;
+  lastSync: number | null;
+  error: string | null;
+  familyId: string | null;
+  familyName: string | null;
+  inviteCode: string | null;
+  isFamilyOwner: boolean;
+}
+
+export interface AppState {
+  ready: boolean;
+  onboarded: boolean;
+  me: Me;
+  members: Member[];
+  recording: RecordingState | null;
+  live: { distance: number; fixes: number; lastFixAt: number | null; speed: number | null; track: [number, number][] };
+  processing: { journeyId: string; message: string } | null;
+  dataVersion: number;
+  themePref: 'system' | 'light' | 'dark';
+  viewMode: ViewMode;
+  showUnexplored: boolean;
+  cloud: CloudState;
+  toast: { id: number; text: string; icon?: string } | null;
+  settings: { allowUnsealed: boolean; allow4wd: boolean; maxDetour: number; defaultRole: 'driver' | 'passenger' };
+  /** A place chosen in search, shown on the Explore map. */
+  destination: { name: string; detail: string; lonlat: [number, number] } | null;
+  /** Ask the Explore map to fly somewhere (e.g. "show on map" from a discovery). */
+  focus: { lonlat: [number, number]; zoom?: number; at: number } | null;
+}
+
+type Listener = () => void;
+
+class Store<T extends object> {
+  private state: T;
+  private listeners = new Set<Listener>();
+  constructor(initial: T) {
+    this.state = initial;
+  }
+  get = () => this.state;
+  set = (patch: Partial<T> | ((s: T) => Partial<T>)) => {
+    const p = typeof patch === 'function' ? patch(this.state) : patch;
+    this.state = { ...this.state, ...p };
+    this.listeners.forEach((l) => l());
+  };
+  subscribe = (l: Listener) => {
+    this.listeners.add(l);
+    return () => this.listeners.delete(l);
+  };
+}
+
+export const DEFAULT_ME: Me = { id: 'local', name: '', color: '#FF5A5F', emoji: '🚗', shareHistory: true };
+
+export const store = new Store<AppState>({
+  ready: false,
+  onboarded: false,
+  me: DEFAULT_ME,
+  members: [],
+  recording: null,
+  live: { distance: 0, fixes: 0, lastFixAt: null, speed: null, track: [] },
+  processing: null,
+  dataVersion: 0,
+  themePref: 'system',
+  viewMode: { kind: 'me' },
+  showUnexplored: true,
+  cloud: { configured: false, signedIn: false, email: null, syncing: false, lastSync: null, error: null, familyId: null, familyName: null, inviteCode: null, isFamilyOwner: false },
+  toast: null,
+  settings: { allowUnsealed: true, allow4wd: false, maxDetour: 0.5, defaultRole: 'driver' },
+  destination: null,
+  focus: null,
+});
+
+export function useApp<S>(selector: (s: AppState) => S): S {
+  return useSyncExternalStore(store.subscribe, () => selector(store.get()));
+}
+
+export function bumpData() {
+  store.set((s) => ({ dataVersion: s.dataVersion + 1 }));
+}
+
+let toastSeq = 0;
+export function toast(text: string, icon?: string) {
+  const id = ++toastSeq;
+  store.set({ toast: { id, text, icon } });
+  setTimeout(() => {
+    if (store.get().toast?.id === id) store.set({ toast: null });
+  }, 3500);
+}
+
+export function setCloud(patch: Partial<CloudState>) {
+  store.set((s) => ({ cloud: { ...s.cloud, ...patch } }));
+}

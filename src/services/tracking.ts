@@ -1,0 +1,245 @@
+import * as Location from 'expo-location';
+import * as TaskManager from 'expo-task-manager';
+import { Linking, PermissionsAndroid, Platform } from 'react-native';
+import { getDb, kvGet, kvSet, uuid } from '../data/db';
+import { haversine } from '../core/geo';
+import { RecordingState, store } from '../state/store';
+
+/**
+ * Background GPS recording.
+ *
+ * On Android this runs as a foreground service (type "location") with a persistent
+ * notification, so it keeps recording when the screen is locked, when another app such as
+ * Google Maps is navigating in front, or when our app is swiped away. Fixes are written
+ * straight to SQLite by the task, so nothing is lost if the app process is restarted.
+ */
+export const LOCATION_TASK = 'rlt-location-recording';
+const REC_KEY = 'recording';
+
+type TaskData = { locations: Location.LocationObject[] };
+
+let cachedRec: RecordingState | null | undefined;
+const liveListeners = new Set<(fixes: Location.LocationObject[]) => void>();
+export function onLiveFixes(l: (fixes: Location.LocationObject[]) => void) {
+  liveListeners.add(l);
+  return () => liveListeners.delete(l);
+}
+
+async function currentRec(): Promise<RecordingState | null> {
+  if (cachedRec === undefined) cachedRec = await kvGet<RecordingState | null>(REC_KEY, null);
+  return cachedRec;
+}
+
+async function setRec(r: RecordingState | null) {
+  cachedRec = r;
+  await kvSet(REC_KEY, r);
+  store.set({ recording: r });
+}
+
+// Must be defined at module scope, imported from the app entry before anything renders, so
+// Android can run it headless after restarting the app process.
+TaskManager.defineTask<TaskData>(LOCATION_TASK, async ({ data, error }) => {
+  if (error || !data?.locations?.length) return;
+  const rec = await currentRec();
+  if (!rec || rec.state !== 'recording') return;
+  const db = await getDb();
+  await db.withTransactionAsync(async () => {
+    for (const l of data.locations) {
+      await db.runAsync(
+        'INSERT INTO points (journey_id, seg, t, lat, lon, acc, speed, heading) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+        rec.journeyId, rec.seg, l.timestamp, l.coords.latitude, l.coords.longitude,
+        l.coords.accuracy ?? null, l.coords.speed ?? null, l.coords.heading ?? null,
+      );
+    }
+  });
+  liveListeners.forEach((fn) => fn(data.locations));
+});
+
+export type PermissionStatus = {
+  foreground: boolean;
+  background: boolean;
+  notifications: boolean;
+  servicesEnabled: boolean;
+};
+
+export async function permissionStatus(): Promise<PermissionStatus> {
+  const fg = await Location.getForegroundPermissionsAsync();
+  const bg = await Location.getBackgroundPermissionsAsync();
+  let notifications = true;
+  if (Platform.OS === 'android' && Number(Platform.Version) >= 33) {
+    notifications = await PermissionsAndroid.check('android.permission.POST_NOTIFICATIONS' as any);
+  }
+  const servicesEnabled = await Location.hasServicesEnabledAsync();
+  return { foreground: fg.granted, background: bg.granted, notifications, servicesEnabled };
+}
+
+/**
+ * Ask for what reliable background recording needs. Android requires foreground permission
+ * first, then "Allow all the time" on a separate system screen.
+ */
+export async function requestTrackingPermissions(): Promise<PermissionStatus> {
+  const fg = await Location.requestForegroundPermissionsAsync();
+  if (fg.granted) {
+    try {
+      await Location.requestBackgroundPermissionsAsync();
+    } catch {}
+  }
+  if (Platform.OS === 'android' && Number(Platform.Version) >= 33) {
+    try {
+      await PermissionsAndroid.request('android.permission.POST_NOTIFICATIONS' as any);
+    } catch {}
+  }
+  return permissionStatus();
+}
+
+/** Opens Android's battery settings for this app so Samsung doesn't put it to sleep. */
+export async function openBatterySettings() {
+  if (Platform.OS !== 'android') return Linking.openSettings();
+  try {
+    const IntentLauncher = require('expo-intent-launcher');
+    await IntentLauncher.startActivityAsync('android.settings.IGNORE_BATTERY_OPTIMIZATION_SETTINGS');
+  } catch {
+    await Linking.openSettings();
+  }
+}
+
+async function startUpdates(role: 'driver' | 'passenger') {
+  await Location.startLocationUpdatesAsync(LOCATION_TASK, {
+    accuracy: Location.Accuracy.BestForNavigation,
+    timeInterval: 2000,
+    distanceInterval: 8,
+    pausesUpdatesAutomatically: false,
+    activityType: Location.LocationActivityType.AutomotiveNavigation,
+    showsBackgroundLocationIndicator: true,
+    foregroundService: {
+      notificationTitle: 'Recording your drive',
+      notificationBody:
+        role === 'driver'
+          ? 'Road Less Travelled is colouring the roads you explore. Keep your eyes on the road!'
+          : 'Road Less Travelled is colouring the roads you explore. Tap to open.',
+      notificationColor: '#2F6B4F',
+      killServiceOnDestroy: false,
+    },
+  });
+}
+
+export async function startJourney(role: 'driver' | 'passenger'): Promise<{ ok: boolean; reason?: string }> {
+  let perms = await permissionStatus();
+  if (!perms.foreground || !perms.background) perms = await requestTrackingPermissions();
+  if (!perms.foreground) return { ok: false, reason: 'Location permission is needed to record drives.' };
+  if (!perms.servicesEnabled) return { ok: false, reason: 'Turn on Location in your phone settings first.' };
+  if (!perms.background)
+    return {
+      ok: false,
+      reason: 'Please choose "Allow all the time" for location so recording continues with the screen off or while Google Maps is open.',
+    };
+  const db = await getDb();
+  const id = uuid();
+  const now = Date.now();
+  const me = store.get().me;
+  await db.runAsync(
+    'INSERT INTO journeys (id, user_id, started_at, status, role, updated_at) VALUES (?, ?, ?, ?, ?, ?)',
+    id, me.id, now, 'recording', role, now,
+  );
+  await setRec({ journeyId: id, state: 'recording', seg: 0, startedAt: now, role });
+  store.set({ live: { distance: 0, fixes: 0, lastFixAt: null, speed: null, track: [] } });
+  try {
+    await startUpdates(role);
+  } catch (e: any) {
+    await setRec(null);
+    await db.runAsync('DELETE FROM journeys WHERE id = ?', id);
+    return { ok: false, reason: e?.message ?? 'Could not start location updates.' };
+  }
+  return { ok: true };
+}
+
+export async function pauseJourney() {
+  const rec = await currentRec();
+  if (!rec || rec.state !== 'recording') return;
+  await setRec({ ...rec, state: 'paused' });
+  if (await Location.hasStartedLocationUpdatesAsync(LOCATION_TASK)) await Location.stopLocationUpdatesAsync(LOCATION_TASK);
+  const db = await getDb();
+  await db.runAsync("UPDATE journeys SET status = 'paused', updated_at = ? WHERE id = ?", Date.now(), rec.journeyId);
+}
+
+export async function resumeJourney() {
+  const rec = await currentRec();
+  if (!rec || rec.state !== 'paused') return;
+  await setRec({ ...rec, state: 'recording', seg: rec.seg + 1 });
+  await startUpdates(rec.role);
+  const db = await getDb();
+  await db.runAsync("UPDATE journeys SET status = 'recording', updated_at = ? WHERE id = ?", Date.now(), rec.journeyId);
+}
+
+/** Stops recording; returns the journey id to process. */
+export async function finishJourney(): Promise<string | null> {
+  const rec = await currentRec();
+  if (!rec) return null;
+  try {
+    if (await Location.hasStartedLocationUpdatesAsync(LOCATION_TASK)) await Location.stopLocationUpdatesAsync(LOCATION_TASK);
+  } catch {}
+  const db = await getDb();
+  await db.runAsync("UPDATE journeys SET status = 'processing', ended_at = ?, updated_at = ? WHERE id = ?", Date.now(), Date.now(), rec.journeyId);
+  await setRec(null);
+  return rec.journeyId;
+}
+
+/** Discard the journey in progress entirely. */
+export async function discardJourney() {
+  const rec = await currentRec();
+  if (!rec) return;
+  try {
+    if (await Location.hasStartedLocationUpdatesAsync(LOCATION_TASK)) await Location.stopLocationUpdatesAsync(LOCATION_TASK);
+  } catch {}
+  const db = await getDb();
+  await db.runAsync('DELETE FROM points WHERE journey_id = ?', rec.journeyId);
+  await db.runAsync('DELETE FROM journeys WHERE id = ?', rec.journeyId);
+  await setRec(null);
+}
+
+/**
+ * On app start: restore recording state, and make sure the OS service matches it (e.g. after
+ * a phone restart the service is gone but the journey should continue when reopened).
+ */
+export async function restoreRecording() {
+  const rec = await currentRec();
+  store.set({ recording: rec });
+  if (!rec) {
+    if (await Location.hasStartedLocationUpdatesAsync(LOCATION_TASK).catch(() => false)) await Location.stopLocationUpdatesAsync(LOCATION_TASK);
+    return;
+  }
+  await refreshLive();
+  if (rec.state === 'recording' && !(await Location.hasStartedLocationUpdatesAsync(LOCATION_TASK).catch(() => false))) {
+    try {
+      await startUpdates(rec.role);
+    } catch {}
+  }
+}
+
+/** Recompute the live stats panel from the DB (cheap; called on fixes / app focus). */
+export async function refreshLive() {
+  const rec = store.get().recording;
+  if (!rec) return;
+  const db = await getDb();
+  const rows = await db.getAllAsync<{ lat: number; lon: number; t: number; acc: number | null; speed: number | null; seg: number }>(
+    'SELECT lat, lon, t, acc, speed, seg FROM points WHERE journey_id = ? ORDER BY t',
+    rec.journeyId,
+  );
+  let d = 0;
+  const track: [number, number][] = [];
+  let prev: (typeof rows)[number] | null = null;
+  for (const r of rows) {
+    if (r.acc != null && r.acc > 50) continue;
+    if (prev && prev.seg === r.seg) {
+      const s = haversine([prev.lon, prev.lat], [r.lon, r.lat]);
+      const dt = Math.max(0.5, (r.t - prev.t) / 1000);
+      if (s / dt > 70) continue;
+      if (s < 5) continue;
+      d += s;
+    }
+    track.push([r.lon, r.lat]);
+    prev = r;
+  }
+  const last = rows[rows.length - 1];
+  store.set({ live: { distance: d, fixes: rows.length, lastFixAt: last?.t ?? null, speed: last?.speed ?? null, track } });
+}

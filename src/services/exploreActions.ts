@@ -1,0 +1,115 @@
+import * as Location from 'expo-location';
+import { pickSurprise, suggestRoads, Suggestion } from '../core/explore';
+import { LonLat, haversine, projectToSegment } from '../core/geo';
+import { ExplorationPlan, planExploration } from '../core/router';
+import { getDb } from '../data/db';
+import { mapState } from '../state/mapState';
+import { store } from '../state/store';
+import { usersForView } from '../hooks/useExplored';
+import { ensureTiles, loadNetwork, tilesAround, tilesForCorridor } from './roadData';
+import { exploredIdSet } from './stats';
+
+export async function getHere(): Promise<LonLat | null> {
+  try {
+    const perm = await Location.getForegroundPermissionsAsync();
+    if (!perm.granted) {
+      const req = await Location.requestForegroundPermissionsAsync();
+      if (!req.granted) return mapState.userPos;
+    }
+    const last = await Location.getLastKnownPositionAsync({ maxAge: 120_000, requiredAccuracy: 200 });
+    const loc = last ?? (await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced }));
+    const p: LonLat = [loc.coords.longitude, loc.coords.latitude];
+    mapState.userPos = p;
+    return p;
+  } catch {
+    return mapState.userPos;
+  }
+}
+
+/** Whose exploration counts as "explored" for suggestions: the current map view (me by default). */
+async function viewExplored(): Promise<Set<string>> {
+  const s = store.get();
+  const ids = usersForView(s.viewMode.kind === 'none' ? { kind: 'me' } : s.viewMode, s.me.id, s.members);
+  return exploredIdSet(ids);
+}
+
+const seen = new Set<string>();
+
+export async function surpriseMe(onProgress: (msg: string) => void, again = false): Promise<Suggestion | null> {
+  const here = (await getHere()) ?? mapState.center;
+  if (!again) seen.clear();
+  const s = store.get().settings;
+  const explored = await viewExplored();
+  for (const radius of [7000, 16000, 30000]) {
+    onProgress(radius > 7000 ? 'Looking a little further afield…' : 'Finding roads you haven’t explored…');
+    const keys = tilesAround(here, radius);
+    await ensureTiles(keys, (d, n) => onProgress(`Loading nearby roads ${d}/${n}…`), 2);
+    const net = await loadNetwork(keys);
+    const list = suggestRoads(net, here, explored, {
+      allowUnsealed: s.allowUnsealed, allow4wd: s.allow4wd, preferDistance: radius / 2.5, maxDistance: radius, exclude: seen,
+    });
+    const pick = pickSurprise(list);
+    if (pick) {
+      seen.add(pick.key);
+      return pick;
+    }
+  }
+  return null;
+}
+
+export const MAX_ROUTE_KM = 90;
+
+export async function explorationRoute(dest: LonLat, onProgress: (msg: string) => void): Promise<{ plan: ExplorationPlan | null; from: LonLat; reason?: string }> {
+  const from = (await getHere()) ?? mapState.center;
+  const dist = haversine(from, dest);
+  if (dist > MAX_ROUTE_KM * 1000) {
+    return { plan: null, from, reason: `That's ${Math.round(dist / 1000)} km away. Exploration routes work for trips up to ${MAX_ROUTE_KM} km — use Google Maps to get there, then try Surprise Me nearby.` };
+  }
+  const margin = Math.max(3000, dist * 0.3);
+  const keys = tilesForCorridor(from, dest, margin);
+  onProgress('Loading roads between here and there…');
+  const failed = await ensureTiles(keys, (d, n) => onProgress(`Loading roads ${d}/${n}…`), 4);
+  if (failed.length > keys.length / 3) return { plan: null, from, reason: 'Couldn’t download road data — check your reception and try again.' };
+  onProgress('Planning a route along new roads…');
+  await new Promise((r) => setTimeout(r, 0));
+  const net = await loadNetwork(keys);
+  const s = store.get().settings;
+  const plan = planExploration(net, from, dest, await viewExplored(), { allowUnsealed: s.allowUnsealed, allow4wd: s.allow4wd, maxDetour: s.maxDetour });
+  return { plan, from, reason: plan ? undefined : 'Couldn’t find a drivable route — the destination may be off the road network.' };
+}
+
+export interface RoadInfo {
+  name: string;
+  explorers: { userId: string; name: string; color: string; emoji: string | null; firstAt: number; times: number }[];
+}
+
+/** Who has explored the road at this point? Considers everyone visible to you. */
+export async function roadInfoAt(p: LonLat, zoom: number): Promise<RoadInfo | null> {
+  const tol = Math.max(8, Math.min(60, 25 * 2 ** (15 - zoom)));
+  const dLat = (tol + 60) / 111320, dLon = (tol + 60) / (111320 * Math.cos((p[1] * Math.PI) / 180));
+  const db = await getDb();
+  const rows = await db.getAllAsync<any>(
+    'SELECT * FROM explored WHERE lat1 BETWEEN ? AND ? AND lon1 BETWEEN ? AND ?',
+    p[1] - dLat, p[1] + dLat, p[0] - dLon, p[0] + dLon,
+  );
+  let best: { d: number; row: any } | null = null;
+  for (const r of rows) {
+    const d = projectToSegment(p, [r.lon1, r.lat1], [r.lon2, r.lat2]).dist;
+    if (d <= tol && (!best || d < best.d)) best = { d, row: r };
+  }
+  if (!best) return null;
+  // everyone who explored this piece or its immediate neighbours on the same way
+  const same = rows.filter((r) => r.piece_id === best!.row.piece_id || (r.way_id === best!.row.way_id && Math.abs(r.seq - best!.row.seq) < 1.01));
+  const s = store.get();
+  const byUser = new Map<string, { firstAt: number; times: number }>();
+  for (const r of same) {
+    const cur = byUser.get(r.user_id);
+    byUser.set(r.user_id, { firstAt: Math.min(cur?.firstAt ?? Infinity, r.first_at), times: Math.max(cur?.times ?? 0, r.times) });
+  }
+  const explorers = [...byUser.entries()].map(([uid, v]) => {
+    const m = uid === s.me.id ? { name: `${s.me.name || 'You'} (you)`, color: s.me.color, emoji: s.me.emoji } : s.members.find((x) => x.userId === uid);
+    return { userId: uid, name: m?.name ?? 'Family member', color: m?.color ?? '#888', emoji: m?.emoji ?? null, ...v };
+  });
+  explorers.sort((a, b) => a.firstAt - b.firstAt);
+  return { name: best.row.name ?? 'Unnamed road', explorers };
+}

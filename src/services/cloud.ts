@@ -1,0 +1,236 @@
+import 'react-native-url-polyfill/auto';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { createClient, processLock, SupabaseClient } from '@supabase/supabase-js';
+import { AppState as RNAppState } from 'react-native';
+import { getDb, kvGet, kvSet } from '../data/db';
+import { Me, setCloud, store } from '../state/store';
+
+/**
+ * Cloud backup + private family sharing on Supabase (free tier). The server address and
+ * public "anon" key can be baked in at build time or entered in the app (or arrive inside
+ * a family invite link), so no rebuild is needed to switch it on.
+ */
+export interface CloudConfig {
+  url: string;
+  anonKey: string;
+}
+
+const BUILT_IN: CloudConfig | null =
+  process.env.EXPO_PUBLIC_SUPABASE_URL && process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY
+    ? { url: process.env.EXPO_PUBLIC_SUPABASE_URL, anonKey: process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY }
+    : null;
+
+let client: SupabaseClient | null = null;
+let clientKey = '';
+
+export async function getCloudConfig(): Promise<CloudConfig | null> {
+  return (await kvGet<CloudConfig | null>('cloudConfig', null)) ?? BUILT_IN;
+}
+
+export async function setCloudConfig(cfg: CloudConfig | null) {
+  await kvSet('cloudConfig', cfg);
+  client = null;
+  clientKey = '';
+  await initCloud();
+}
+
+export async function cloud(): Promise<SupabaseClient | null> {
+  const cfg = await getCloudConfig();
+  if (!cfg) return null;
+  const key = cfg.url + cfg.anonKey;
+  if (!client || key !== clientKey) {
+    client = createClient(cfg.url, cfg.anonKey, {
+      auth: { storage: AsyncStorage, autoRefreshToken: true, persistSession: true, detectSessionInUrl: false, lock: processLock },
+    });
+    clientKey = key;
+  }
+  return client;
+}
+
+let appStateSub: { remove(): void } | null = null;
+
+export async function initCloud() {
+  const sb = await cloud();
+  if (!sb) {
+    setCloud({ configured: false, signedIn: false, email: null });
+    return;
+  }
+  const { data } = await sb.auth.getSession();
+  const session = data.session;
+  setCloud({ configured: true, signedIn: !!session, email: session?.user.email ?? null, lastSync: await kvGet<number | null>('lastSync', null) });
+  if (session) await adoptUser(session.user.id);
+  appStateSub?.remove();
+  appStateSub = RNAppState.addEventListener('change', (s) => {
+    if (s === 'active') sb.auth.startAutoRefresh();
+    else sb.auth.stopAutoRefresh();
+  });
+}
+
+/**
+ * Data recorded before signing in belongs to 'local'. When an account is first used on this
+ * phone, that data is moved to the account so it is backed up.
+ */
+async function adoptUser(uid: string) {
+  const me = store.get().me;
+  if (me.id === uid) return;
+  const db = await getDb();
+  await db.withTransactionAsync(async () => {
+    for (const t of ['journeys', 'discoveries']) await db.runAsync(`UPDATE ${t} SET user_id = ?, synced = 0 WHERE user_id = 'local'`, uid);
+    await db.runAsync(`UPDATE OR REPLACE explored SET user_id = ?, synced = 0 WHERE user_id = 'local'`, uid);
+    await db.runAsync(`UPDATE OR REPLACE place_visits SET user_id = ?, synced = 0 WHERE user_id = 'local'`, uid);
+  });
+  const ach = await kvGet<Record<string, number>>('achievements:local', {});
+  if (Object.keys(ach).length) await kvSet(`achievements:${uid}`, { ...(await kvGet(`achievements:${uid}`, {})), ...ach });
+  const next: Me = { ...me, id: uid };
+  store.set({ me: next });
+  await kvSet('me', next);
+}
+
+export async function signUp(email: string, password: string): Promise<{ needsConfirm: boolean }> {
+  const sb = await cloud();
+  if (!sb) throw new Error('Cloud backup is not set up yet.');
+  const { data, error } = await sb.auth.signUp({ email: email.trim(), password });
+  if (error) throw error;
+  if (data.session) await afterSignIn(data.session.user.id, data.session.user.email ?? email);
+  return { needsConfirm: !data.session };
+}
+
+export async function signIn(email: string, password: string) {
+  const sb = await cloud();
+  if (!sb) throw new Error('Cloud backup is not set up yet.');
+  const { data, error } = await sb.auth.signInWithPassword({ email: email.trim(), password });
+  if (error) throw error;
+  await afterSignIn(data.user.id, data.user.email ?? email);
+}
+
+async function afterSignIn(uid: string, email: string) {
+  setCloud({ signedIn: true, email });
+  // If this account already has a profile (e.g. new phone), restore it.
+  const sb = (await cloud())!;
+  const { data: prof } = await sb.from('profiles').select('*').eq('id', uid).maybeSingle();
+  await adoptUser(uid);
+  if (prof) {
+    const me: Me = { id: uid, name: prof.display_name, color: prof.color, emoji: prof.emoji ?? '🚗', shareHistory: prof.share_history };
+    store.set({ me, onboarded: true });
+    await kvSet('me', me);
+    await kvSet('onboarded', true);
+  } else {
+    await pushProfile();
+  }
+  const { fullSync } = require('./sync');
+  await fullSync({ restore: true });
+}
+
+export async function signOut() {
+  const sb = await cloud();
+  await sb?.auth.signOut();
+  setCloud({ signedIn: false, email: null, familyId: null, familyName: null, inviteCode: null, isFamilyOwner: false });
+}
+
+export async function currentUserId(): Promise<string | null> {
+  const sb = await cloud();
+  if (!sb) return null;
+  const { data } = await sb.auth.getSession();
+  return data.session?.user.id ?? null;
+}
+
+export async function pushProfile() {
+  const sb = await cloud();
+  const uid = await currentUserId();
+  if (!sb || !uid) return;
+  const me = store.get().me;
+  const { error } = await sb.from('profiles').upsert({
+    id: uid, display_name: me.name || 'Explorer', color: me.color, emoji: me.emoji, share_history: me.shareHistory, updated_at: new Date().toISOString(),
+  });
+  if (error) throw error;
+}
+
+// ───────────── family
+export async function loadFamily() {
+  const sb = await cloud();
+  const uid = await currentUserId();
+  if (!sb || !uid) return;
+  const { data: mine } = await sb.from('family_members').select('family_id, role').eq('user_id', uid).maybeSingle();
+  if (!mine) {
+    setCloud({ familyId: null, familyName: null, inviteCode: null, isFamilyOwner: false });
+    return;
+  }
+  const { data: fam } = await sb.from('families').select('id, name, invite_code').eq('id', mine.family_id).single();
+  setCloud({ familyId: fam?.id ?? null, familyName: fam?.name ?? null, inviteCode: fam?.invite_code ?? null, isFamilyOwner: mine.role === 'owner' });
+}
+
+export async function createFamily(name: string) {
+  const sb = await cloud();
+  if (!sb) throw new Error('Sign in first');
+  const { error } = await sb.rpc('create_family', { family_name: name });
+  if (error) throw error;
+  await loadFamily();
+}
+
+export async function joinFamily(code: string) {
+  const sb = await cloud();
+  if (!sb) throw new Error('Sign in first');
+  const { error } = await sb.rpc('join_family', { code });
+  if (error) throw error;
+  await loadFamily();
+  const { fullSync } = require('./sync');
+  await fullSync();
+}
+
+export async function leaveFamily() {
+  const sb = await cloud();
+  const uid = await currentUserId();
+  if (!sb || !uid) return;
+  const { error } = await sb.from('family_members').delete().eq('user_id', uid);
+  if (error) throw error;
+  const db = await getDb();
+  await db.runAsync('DELETE FROM explored WHERE user_id <> ?', uid);
+  await db.runAsync('DELETE FROM members');
+  store.set({ members: [] });
+  await loadFamily();
+}
+
+export async function regenerateInvite() {
+  const sb = await cloud();
+  if (!sb) return;
+  const { error } = await sb.rpc('regenerate_invite');
+  if (error) throw error;
+  await loadFamily();
+}
+
+export async function removeMember(userId: string) {
+  const sb = await cloud();
+  if (!sb) return;
+  const { error } = await sb.rpc('remove_member', { member: userId });
+  if (error) throw error;
+  const { fullSync } = require('./sync');
+  await fullSync();
+}
+
+/** Invite link: carries the server address + public key so a new phone needs no setup. */
+export async function inviteLink(): Promise<string | null> {
+  const cfg = await getCloudConfig();
+  const code = store.get().cloud.inviteCode;
+  if (!cfg || !code) return null;
+  return `roadlesstravelled://join?code=${code}&url=${encodeURIComponent(cfg.url)}&key=${encodeURIComponent(cfg.anonKey)}`;
+}
+
+export function parseInvite(text: string): { code: string; config: CloudConfig | null } | null {
+  const t = text.trim();
+  const m = t.match(/code=([A-Za-z0-9]{6,12})/);
+  if (m) {
+    const url = t.match(/[?&]url=([^&\s]+)/);
+    const key = t.match(/[?&]key=([^&\s]+)/);
+    return { code: m[1].toUpperCase(), config: url && key ? { url: decodeURIComponent(url[1]), anonKey: decodeURIComponent(key[1]) } : null };
+  }
+  if (/^[A-Za-z0-9]{6,12}$/.test(t)) return { code: t.toUpperCase(), config: null };
+  return null;
+}
+
+export async function deleteAccountRemote() {
+  const sb = await cloud();
+  if (!sb) return;
+  const { error } = await sb.rpc('delete_my_account');
+  if (error) throw error;
+  await sb.auth.signOut().catch(() => {});
+}

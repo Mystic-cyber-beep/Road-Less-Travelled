@@ -1,0 +1,122 @@
+import * as SQLite from 'expo-sqlite';
+
+/**
+ * Local, offline-first database. Everything the app knows lives here first; the cloud is a
+ * backup + family-sharing mirror. Safe to open from the background location task.
+ */
+const DB_NAME = 'roadlesstravelled.db';
+
+const MIGRATIONS: string[] = [
+  // v1
+  `
+  CREATE TABLE IF NOT EXISTS kv (k TEXT PRIMARY KEY NOT NULL, v TEXT);
+  CREATE TABLE IF NOT EXISTS road_tiles (key TEXT PRIMARY KEY NOT NULL, fetched_at INTEGER NOT NULL, data TEXT NOT NULL);
+  CREATE TABLE IF NOT EXISTS journeys (
+    id TEXT PRIMARY KEY NOT NULL, user_id TEXT NOT NULL, started_at INTEGER NOT NULL, ended_at INTEGER,
+    status TEXT NOT NULL, role TEXT NOT NULL DEFAULT 'driver',
+    distance_m REAL NOT NULL DEFAULT 0, new_m REAL NOT NULL DEFAULT 0, repeat_m REAL NOT NULL DEFAULT 0,
+    title TEXT, places TEXT, route TEXT, error TEXT,
+    updated_at INTEGER NOT NULL, synced INTEGER NOT NULL DEFAULT 0
+  );
+  CREATE INDEX IF NOT EXISTS journeys_user ON journeys(user_id, started_at);
+  CREATE TABLE IF NOT EXISTS points (
+    journey_id TEXT NOT NULL, seg INTEGER NOT NULL, t INTEGER NOT NULL,
+    lat REAL NOT NULL, lon REAL NOT NULL, acc REAL, speed REAL, heading REAL
+  );
+  CREATE INDEX IF NOT EXISTS points_j ON points(journey_id, t);
+  CREATE TABLE IF NOT EXISTS journey_pieces (journey_id TEXT NOT NULL, piece_id TEXT NOT NULL, PRIMARY KEY (journey_id, piece_id));
+  CREATE INDEX IF NOT EXISTS jp_piece ON journey_pieces(piece_id);
+  CREATE TABLE IF NOT EXISTS explored (
+    user_id TEXT NOT NULL, piece_id TEXT NOT NULL, way_id INTEGER NOT NULL, seq REAL NOT NULL,
+    lon1 REAL NOT NULL, lat1 REAL NOT NULL, lon2 REAL NOT NULL, lat2 REAL NOT NULL, len REAL NOT NULL,
+    name TEXT, highway TEXT, unsealed INTEGER NOT NULL DEFAULT 0,
+    first_at INTEGER NOT NULL, last_at INTEGER NOT NULL, times INTEGER NOT NULL DEFAULT 1,
+    first_journey TEXT, synced INTEGER NOT NULL DEFAULT 0,
+    PRIMARY KEY (user_id, piece_id)
+  );
+  CREATE INDEX IF NOT EXISTS explored_geo ON explored(lat1, lon1);
+  CREATE INDEX IF NOT EXISTS explored_sync ON explored(user_id, synced);
+  CREATE TABLE IF NOT EXISTS members (
+    user_id TEXT PRIMARY KEY NOT NULL, name TEXT NOT NULL, color TEXT NOT NULL, emoji TEXT,
+    sharing INTEGER NOT NULL DEFAULT 1, piece_count INTEGER NOT NULL DEFAULT 0, synced_at INTEGER NOT NULL DEFAULT 0
+  );
+  CREATE TABLE IF NOT EXISTS discoveries (
+    id TEXT PRIMARY KEY NOT NULL, user_id TEXT NOT NULL, title TEXT NOT NULL, note TEXT, category TEXT NOT NULL,
+    lat REAL NOT NULL, lon REAL NOT NULL, visited_at INTEGER NOT NULL, photos TEXT NOT NULL DEFAULT '[]',
+    shared INTEGER NOT NULL DEFAULT 1, created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL,
+    synced INTEGER NOT NULL DEFAULT 0
+  );
+  CREATE TABLE IF NOT EXISTS place_visits (
+    user_id TEXT NOT NULL, place TEXT NOT NULL, state TEXT, first_at INTEGER NOT NULL, synced INTEGER NOT NULL DEFAULT 0,
+    PRIMARY KEY (user_id, place)
+  );
+  CREATE TABLE IF NOT EXISTS offline_regions (
+    id TEXT PRIMARY KEY NOT NULL, name TEXT NOT NULL, bbox TEXT NOT NULL, created_at INTEGER NOT NULL,
+    status TEXT NOT NULL, road_tiles INTEGER NOT NULL DEFAULT 0, road_tiles_done INTEGER NOT NULL DEFAULT 0
+  );
+  CREATE TABLE IF NOT EXISTS pending_deletes (kind TEXT NOT NULL, id TEXT NOT NULL, PRIMARY KEY (kind, id));
+  `,
+];
+
+let dbPromise: Promise<SQLite.SQLiteDatabase> | null = null;
+
+export function getDb(): Promise<SQLite.SQLiteDatabase> {
+  if (!dbPromise) {
+    dbPromise = (async () => {
+      const db = await SQLite.openDatabaseAsync(DB_NAME);
+      await db.execAsync('PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON; PRAGMA busy_timeout = 5000;');
+      const row = await db.getFirstAsync<{ user_version: number }>('PRAGMA user_version');
+      let v = row?.user_version ?? 0;
+      while (v < MIGRATIONS.length) {
+        await db.execAsync(MIGRATIONS[v]);
+        v++;
+        await db.execAsync(`PRAGMA user_version = ${v}`);
+      }
+      return db;
+    })().catch((e) => {
+      dbPromise = null;
+      throw e;
+    });
+  }
+  return dbPromise;
+}
+
+export async function kvGet<T>(k: string, fallback: T): Promise<T> {
+  const db = await getDb();
+  const r = await db.getFirstAsync<{ v: string }>('SELECT v FROM kv WHERE k = ?', k);
+  if (!r) return fallback;
+  try {
+    return JSON.parse(r.v) as T;
+  } catch {
+    return fallback;
+  }
+}
+
+export async function kvSet(k: string, v: unknown): Promise<void> {
+  const db = await getDb();
+  if (v === undefined || v === null) await db.runAsync('DELETE FROM kv WHERE k = ?', k);
+  else await db.runAsync('INSERT OR REPLACE INTO kv (k, v) VALUES (?, ?)', k, JSON.stringify(v));
+}
+
+/** Wipe all personal data (used for account deletion / reset). Map tile caches are kept. */
+export async function wipePersonalData(): Promise<void> {
+  const db = await getDb();
+  await db.execAsync(`
+    DELETE FROM journeys; DELETE FROM points; DELETE FROM journey_pieces; DELETE FROM explored;
+    DELETE FROM members; DELETE FROM discoveries; DELETE FROM place_visits; DELETE FROM pending_deletes;
+    DELETE FROM kv WHERE k NOT IN ('theme');
+  `);
+}
+
+export function uuid(): string {
+  // RFC4122 v4 using Math.random fallback; expo-crypto is used where available.
+  try {
+    // eslint-disable-next-line @typescript-eslint/no-var-requires
+    const Crypto = require('expo-crypto');
+    if (Crypto?.randomUUID) return Crypto.randomUUID();
+  } catch {}
+  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => {
+    const r = (Math.random() * 16) | 0;
+    return (c === 'x' ? r : (r & 0x3) | 0x8).toString(16);
+  });
+}

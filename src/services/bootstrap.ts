@@ -1,0 +1,72 @@
+import NetInfo from '@react-native-community/netinfo';
+import { AppState as RNAppState } from 'react-native';
+import { getDb, kvGet, kvSet } from '../data/db';
+import { AppState, DEFAULT_ME, Me, Member, store } from '../state/store';
+import { initCloud } from './cloud';
+import { processPending } from './processing';
+import { fullSync } from './sync';
+import { restoreRecording, refreshLive } from './tracking';
+import { resumeRegionProgress } from './offline';
+
+let started = false;
+
+/** Load persisted state, restore an in-progress recording, and start background sync. */
+export async function bootstrap() {
+  if (started) return;
+  started = true;
+  const me = await kvGet<Me>('me', DEFAULT_ME);
+  const onboarded = await kvGet<boolean>('onboarded', false);
+  const themePref = await kvGet<AppState['themePref']>('theme', 'system');
+  const settings = { ...store.get().settings, ...(await kvGet<Partial<AppState['settings']>>('settings', {})) };
+  const showUnexplored = await kvGet<boolean>('showUnexplored', true);
+  const db = await getDb();
+  const members = (await db.getAllAsync<any>('SELECT * FROM members')).map(
+    (m): Member => ({ userId: m.user_id, name: m.name, color: m.color, emoji: m.emoji, sharing: !!m.sharing }),
+  );
+  store.set({ me, onboarded, themePref, settings, members, showUnexplored });
+  await restoreRecording().catch(() => {});
+  store.set({ ready: true });
+
+  initCloud()
+    .then(() => afterConnect())
+    .catch(() => {});
+  resumeRegionProgress().catch(() => {});
+
+  // When reception returns: process journeys recorded offline, then back up.
+  NetInfo.addEventListener((s) => {
+    if (s.isConnected && s.isInternetReachable !== false) afterConnect();
+  });
+  RNAppState.addEventListener('change', (s) => {
+    if (s === 'active') {
+      refreshLive().catch(() => {});
+      afterConnect();
+    }
+  });
+}
+
+let lastConnect = 0;
+async function afterConnect() {
+  if (Date.now() - lastConnect < 30_000) return;
+  lastConnect = Date.now();
+  const net = await NetInfo.fetch();
+  if (!net.isConnected) return;
+  await processPending().catch(() => {});
+  if (store.get().cloud.signedIn) await fullSync().catch(() => {});
+}
+
+export async function savePrefs(patch: Partial<Pick<AppState, 'themePref' | 'settings' | 'showUnexplored'>>) {
+  store.set(patch);
+  if (patch.themePref) await kvSet('theme', patch.themePref);
+  if (patch.settings) await kvSet('settings', patch.settings);
+  if (patch.showUnexplored !== undefined) await kvSet('showUnexplored', patch.showUnexplored);
+}
+
+export async function saveMe(patch: Partial<Me>) {
+  const me = { ...store.get().me, ...patch };
+  store.set({ me });
+  await kvSet('me', me);
+  if (store.get().cloud.signedIn) {
+    const { pushProfile } = require('./cloud');
+    pushProfile().catch(() => {});
+  }
+}

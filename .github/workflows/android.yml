@@ -1,0 +1,92 @@
+name: Android APK
+
+on:
+  push:
+    branches: ['**']
+    paths-ignore: ['**.md', 'docs/**']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Type check
+        run: npx tsc --noEmit
+      - name: Unit tests (map matching, routing, stats)
+        run: npx jest --ci
+
+  apk:
+    needs: test
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    env:
+      RLT_BUILD_NUMBER: ${{ github.run_number }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+      - run: npm ci
+      - name: Generate native Android project
+        run: npx expo prebuild --platform android --no-install --clean
+      - name: Release signing key (optional repository secret)
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          RLT_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          RLT_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          RLT_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          if [ -n "$KEYSTORE_B64" ]; then
+            echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/release.jks"
+            RLT_KEYSTORE_PATH="$RUNNER_TEMP/release.jks" node scripts/configure-signing.js
+          else
+            node scripts/configure-signing.js
+          fi
+      - name: Build release APK
+        working-directory: android
+        run: |
+          sed -i 's/^org.gradle.jvmargs=.*/org.gradle.jvmargs=-Xmx6g -XX:MaxMetaspaceSize=1g/' gradle.properties
+          ./gradlew assembleRelease --no-daemon --stacktrace
+      - name: Collect APK
+        id: apk
+        run: |
+          APK=$(ls android/app/build/outputs/apk/release/*.apk | head -1)
+          NAME="RoadLessTravelled-1.0.${{ github.run_number }}.apk"
+          cp "$APK" "$NAME"
+          echo "name=$NAME" >> "$GITHUB_OUTPUT"
+          ls -la "$NAME"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.apk.outputs.name }}
+          path: ${{ steps.apk.outputs.name }}
+      - name: Publish to GitHub Releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="android-latest"
+          if [ "${{ github.ref_name }}" != "main" ]; then TAG="android-latest-$(echo '${{ github.ref_name }}' | tr '/' '-')"; fi
+          gh release delete "$TAG" --cleanup-tag -y || true
+          gh release create "$TAG" "${{ steps.apk.outputs.name }}" \
+            --target "${{ github.sha }}" \
+            --title "Road Less Travelled 1.0.${{ github.run_number }} (${{ github.ref_name }})" \
+            --notes "Android APK built from ${{ github.sha }}. On your phone: open this page, tap the .apk file under Assets, then Install. See the README for step-by-step instructions." \
+            $([ "${{ github.ref_name }}" != "main" ] && echo --prerelease)

@@ -1,0 +1,142 @@
+import { LonLat } from '../core/geo';
+import { USER_AGENT } from './roadData';
+
+/**
+ * Free OpenStreetMap-based search:
+ *  - Photon (komoot) for fast type-ahead address/place search
+ *  - Nominatim for reverse geocoding and area boundaries (max 1 request/second, per policy)
+ */
+const PHOTON = 'https://photon.komoot.io/api/';
+const NOMINATIM = 'https://nominatim.openstreetmap.org';
+const AU_BBOX = '112.5,-44.0,154.0,-9.0';
+
+export interface Place {
+  id: string;
+  name: string;
+  detail: string;
+  lonlat: LonLat;
+  kind: string;
+  osm?: { type: string; id: number };
+  bbox?: [number, number, number, number];
+}
+
+let lastNominatim = 0;
+async function nominatimThrottle() {
+  const wait = lastNominatim + 1100 - Date.now();
+  if (wait > 0) await new Promise((r) => setTimeout(r, wait));
+  lastNominatim = Date.now();
+}
+
+async function getJson(url: string, timeout = 15000) {
+  const ctrl = new AbortController();
+  const t = setTimeout(() => ctrl.abort(), timeout);
+  try {
+    const res = await fetch(url, { headers: { 'User-Agent': USER_AGENT, Accept: 'application/json' }, signal: ctrl.signal });
+    if (!res.ok) throw new Error(`Search failed (${res.status})`);
+    return await res.json();
+  } finally {
+    clearTimeout(t);
+  }
+}
+
+function photonDetail(p: any): string {
+  const parts = [p.housenumber && p.street ? `${p.housenumber} ${p.street}` : p.street, p.locality ?? p.district, p.city ?? p.town ?? p.village, p.state]
+    .filter(Boolean)
+    .filter((v: string, i: number, a: string[]) => a.indexOf(v) === i && v !== p.name);
+  return parts.join(', ');
+}
+
+export async function searchPlaces(q: string, near?: LonLat): Promise<Place[]> {
+  const query = q.trim();
+  if (query.length < 2) return [];
+  try {
+    let url = `${PHOTON}?q=${encodeURIComponent(query)}&limit=10&lang=en&bbox=${AU_BBOX}`;
+    if (near) url += `&lat=${near[1].toFixed(4)}&lon=${near[0].toFixed(4)}&location_bias_scale=0.3`;
+    const json = await getJson(url);
+    const out: Place[] = (json.features ?? []).map((f: any, i: number) => {
+      const p = f.properties ?? {};
+      const name = p.name ?? (p.housenumber ? `${p.housenumber} ${p.street}` : p.street) ?? 'Unnamed place';
+      return {
+        id: `${p.osm_type}${p.osm_id}-${i}`,
+        name,
+        detail: photonDetail(p),
+        lonlat: f.geometry.coordinates as LonLat,
+        kind: p.osm_value ?? p.type ?? 'place',
+        osm: p.osm_id ? { type: p.osm_type, id: p.osm_id } : undefined,
+        bbox: p.extent ? [p.extent[0], p.extent[3], p.extent[2], p.extent[1]] : undefined,
+      };
+    });
+    if (out.length) return out;
+  } catch {}
+  // fallback: Nominatim
+  await nominatimThrottle();
+  const json = await getJson(`${NOMINATIM}/search?q=${encodeURIComponent(query)}&format=jsonv2&countrycodes=au&limit=10&addressdetails=1`);
+  return (json ?? []).map((r: any) => ({
+    id: `${r.osm_type}${r.osm_id}`,
+    name: r.name || r.display_name.split(',')[0],
+    detail: r.display_name.split(',').slice(1, 4).join(',').trim(),
+    lonlat: [Number(r.lon), Number(r.lat)] as LonLat,
+    kind: r.type,
+    osm: { type: r.osm_type?.[0]?.toUpperCase(), id: Number(r.osm_id) },
+    bbox: r.boundingbox ? [Number(r.boundingbox[2]), Number(r.boundingbox[0]), Number(r.boundingbox[3]), Number(r.boundingbox[1])] : undefined,
+  }));
+}
+
+export interface ReverseResult {
+  place: string | null; // suburb / town / locality
+  state: string | null;
+  road: string | null;
+  label: string;
+}
+
+export async function reverseGeocode(p: LonLat): Promise<ReverseResult | null> {
+  try {
+    await nominatimThrottle();
+    const r = await getJson(`${NOMINATIM}/reverse?lat=${p[1]}&lon=${p[0]}&format=jsonv2&zoom=16&addressdetails=1`);
+    const a = r?.address ?? {};
+    const place = a.suburb ?? a.town ?? a.village ?? a.hamlet ?? a.locality ?? a.city_district ?? a.city ?? a.county ?? null;
+    return { place, state: a.state ?? null, road: a.road ?? null, label: [a.road, place].filter(Boolean).join(', ') || r?.display_name || '' };
+  } catch {
+    return null;
+  }
+}
+
+export interface Area {
+  name: string;
+  detail: string;
+  relationId: number;
+  geometry: { type: 'Polygon' | 'MultiPolygon'; coordinates: any };
+  bbox: [number, number, number, number];
+}
+
+/** Search suburbs / towns / council areas / regions / states with their boundary polygons. */
+export async function searchAreas(q: string): Promise<Area[]> {
+  await nominatimThrottle();
+  const json = await getJson(
+    `${NOMINATIM}/search?q=${encodeURIComponent(q)}&format=jsonv2&countrycodes=au&limit=8&polygon_geojson=1&polygon_threshold=0.0015`,
+    25000,
+  );
+  return (json ?? [])
+    .filter((r: any) => r.osm_type === 'relation' && r.geojson && /Polygon/.test(r.geojson.type))
+    .map((r: any) => ({
+      name: r.name || r.display_name.split(',')[0],
+      detail: [r.addresstype ?? r.type, ...r.display_name.split(',').slice(1, 3)].join(' · ').replace(/_/g, ' '),
+      relationId: Number(r.osm_id),
+      geometry: r.geojson,
+      bbox: [Number(r.boundingbox[2]), Number(r.boundingbox[0]), Number(r.boundingbox[3]), Number(r.boundingbox[1])] as [number, number, number, number],
+    }));
+}
+
+/** Boundary of the suburb/locality containing a point. */
+export async function areaAt(p: LonLat, zoom = 14): Promise<Area | null> {
+  await nominatimThrottle();
+  const r = await getJson(`${NOMINATIM}/reverse?lat=${p[1]}&lon=${p[0]}&format=jsonv2&zoom=${zoom}&polygon_geojson=1&polygon_threshold=0.0015`, 25000);
+  if (!r || r.osm_type !== 'relation' || !r.geojson || !/Polygon/.test(r.geojson.type)) return null;
+  return {
+    name: r.name || r.display_name.split(',')[0],
+    detail: r.display_name.split(',').slice(1, 3).join(',').trim(),
+    relationId: Number(r.osm_id),
+    geometry: r.geojson,
+    bbox: [Number(r.boundingbox[2]), Number(r.boundingbox[0]), Number(r.boundingbox[3]), Number(r.boundingbox[1])],
+  };
+}

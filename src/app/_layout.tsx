@@ -1,0 +1,69 @@
+import { Ionicons } from '@expo/vector-icons';
+import { Stack } from 'expo-router';
+import * as SplashScreen from 'expo-splash-screen';
+import { StatusBar } from 'expo-status-bar';
+import * as SystemUI from 'expo-system-ui';
+import React, { useEffect } from 'react';
+import { Text, View } from 'react-native';
+import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useLiveTracking } from '../hooks/useLiveTracking';
+import { bootstrap } from '../services/bootstrap';
+import { useApp } from '../state/store';
+import { cardShadow, useTheme } from '../theme';
+
+SplashScreen.preventAutoHideAsync().catch(() => {});
+
+export default function RootLayout() {
+  const ready = useApp((s) => s.ready);
+  const t = useTheme();
+  useEffect(() => {
+    bootstrap().finally(() => SplashScreen.hideAsync().catch(() => {}));
+  }, []);
+  useEffect(() => {
+    SystemUI.setBackgroundColorAsync(t.bg).catch(() => {});
+  }, [t.bg]);
+  useLiveTracking();
+
+  if (!ready) return <View style={{ flex: 1, backgroundColor: t.bg }} />;
+  return (
+    <SafeAreaProvider>
+      <StatusBar style={t.dark ? 'light' : 'dark'} />
+      <Stack
+        screenOptions={{
+          headerStyle: { backgroundColor: t.bg },
+          headerTintColor: t.text,
+          headerTitleStyle: { fontWeight: '700' },
+          headerShadowVisible: false,
+          contentStyle: { backgroundColor: t.bg },
+        }}
+      >
+        <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+        <Stack.Screen name="onboarding" options={{ headerShown: false, gestureEnabled: false }} />
+        <Stack.Screen name="search" options={{ headerShown: false, presentation: 'modal', animation: 'fade_from_bottom' }} />
+        <Stack.Screen name="journey/[id]" options={{ title: 'Journey' }} />
+        <Stack.Screen name="discovery/[id]" options={{ title: 'Discovery' }} />
+        <Stack.Screen name="account" options={{ title: 'Account & backup' }} />
+        <Stack.Screen name="family" options={{ title: 'Family' }} />
+        <Stack.Screen name="offline" options={{ title: 'Offline maps' }} />
+        <Stack.Screen name="tracking-help" options={{ title: 'Reliable recording' }} />
+        <Stack.Screen name="privacy" options={{ title: 'Privacy & your data' }} />
+      </Stack>
+      <ToastHost />
+    </SafeAreaProvider>
+  );
+}
+
+function ToastHost() {
+  const toast = useApp((s) => s.toast);
+  const t = useTheme();
+  const insets = useSafeAreaInsets();
+  if (!toast) return null;
+  return (
+    <View pointerEvents="none" style={{ position: 'absolute', top: insets.top + 70, left: 16, right: 16, alignItems: 'center' }}>
+      <View style={[{ backgroundColor: t.text, borderRadius: 18, paddingHorizontal: 18, paddingVertical: 12, flexDirection: 'row', gap: 10, alignItems: 'center', maxWidth: 420 }, cardShadow(t)]}>
+        {toast.icon ? <Ionicons name={toast.icon as any} size={20} color={t.bg} /> : null}
+        <Text style={{ color: t.bg, fontWeight: '600', fontSize: 15, flexShrink: 1 }}>{toast.text}</Text>
+      </View>
+    </View>
+  );
+}

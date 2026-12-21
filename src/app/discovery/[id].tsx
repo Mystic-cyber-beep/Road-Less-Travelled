@@ -1,0 +1,184 @@
+import { Ionicons } from '@expo/vector-icons';
+import { Image } from 'expo-image';
+import * as ImagePicker from 'expo-image-picker';
+import { Stack, router, useLocalSearchParams } from 'expo-router';
+import React, { useEffect, useState } from 'react';
+import { Alert, KeyboardAvoidingView, Linking, Platform, Pressable, ScrollView, Switch, View } from 'react-native';
+import { Button, Chip, Input, Row, T } from '../../components/ui';
+import { googleMapsUrl } from '../../core/router';
+import { CATEGORIES, categoryOf, deleteDiscovery, getDiscovery, keepPhoto, saveDiscovery } from '../../services/discoveries';
+import { reverseGeocode } from '../../services/geocode';
+import { cloud } from '../../services/cloud';
+import { Photo, photoUrl } from '../../services/sync';
+import { store, useApp } from '../../state/store';
+import { fmtDate, radius, useTheme } from '../../theme';
+
+/** Add / edit a discovery (or view a family member's shared one). */
+export default function DiscoveryScreen() {
+  const params = useLocalSearchParams<{ id: string; lat?: string; lon?: string; family?: string }>();
+  const t = useTheme();
+  const members = useApp((s) => s.members);
+  const isNew = params.id === 'new';
+  const readOnly = params.family === '1';
+  const [loaded, setLoaded] = useState(isNew);
+  const [title, setTitle] = useState('');
+  const [note, setNote] = useState('');
+  const [category, setCategory] = useState<string>('gem');
+  const [lat, setLat] = useState(Number(params.lat ?? NaN));
+  const [lon, setLon] = useState(Number(params.lon ?? NaN));
+  const [visitedAt, setVisitedAt] = useState(Date.now());
+  const [photos, setPhotos] = useState<Photo[]>([]);
+  const [urls, setUrls] = useState<Record<string, string>>({});
+  const [shared, setShared] = useState(true);
+  const [owner, setOwner] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    (async () => {
+      if (isNew) {
+        if (isFinite(lat) && isFinite(lon)) {
+          const r = await reverseGeocode([lon, lat]);
+          if (r?.label) setTitle((cur) => cur || r.road || r.place || '');
+        }
+        return;
+      }
+      if (readOnly) {
+        const sb = await cloud();
+        const { data } = (await sb?.from('discoveries').select('*').eq('id', params.id).maybeSingle()) ?? { data: null };
+        if (data) {
+          setTitle(data.title); setNote(data.note ?? ''); setCategory(data.category); setLat(data.lat); setLon(data.lon);
+          setVisitedAt(Date.parse(data.visited_at)); setPhotos((data.photos ?? []).map((p: string) => ({ remote: p })));
+          setOwner(members.find((m) => m.userId === data.user_id)?.name ?? 'Family member');
+        }
+      } else {
+        const d = await getDiscovery(params.id);
+        if (d) {
+          setTitle(d.title); setNote(d.note ?? ''); setCategory(d.category); setLat(d.lat); setLon(d.lon);
+          setVisitedAt(d.visited_at); setPhotos(d.photos); setShared(d.shared);
+        }
+      }
+      setLoaded(true);
+    })();
+  }, [params.id]);
+
+  // signed URLs for photos that only exist in the cloud (restored backup / family)
+  useEffect(() => {
+    (async () => {
+      const next: Record<string, string> = {};
+      for (const p of photos) if (!p.local && p.remote && !urls[p.remote]) {
+        const u = await photoUrl(p.remote);
+        if (u) next[p.remote] = u;
+      }
+      if (Object.keys(next).length) setUrls((u) => ({ ...u, ...next }));
+    })();
+  }, [photos]);
+
+  const addPhoto = async (camera: boolean) => {
+    const perm = camera ? await ImagePicker.requestCameraPermissionsAsync() : await ImagePicker.requestMediaLibraryPermissionsAsync();
+    if (!perm.granted) return Alert.alert('Photos', 'Permission is needed to add photos.');
+    const res = camera
+      ? await ImagePicker.launchCameraAsync({ quality: 0.7, exif: false })
+      : await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 0.7, allowsMultipleSelection: true, selectionLimit: 6, exif: false });
+    if (res.canceled) return;
+    const kept: Photo[] = [];
+    for (const a of res.assets) kept.push(await keepPhoto(a.uri));
+    setPhotos((p) => [...p, ...kept]);
+  };
+
+  const save = async () => {
+    if (!title.trim()) return Alert.alert('Give it a name', 'What should we call this place?');
+    if (!isFinite(lat) || !isFinite(lon)) return Alert.alert('Location', 'No location for this discovery.');
+    setSaving(true);
+    try {
+      await saveDiscovery({ id: isNew ? undefined : params.id, title: title.trim(), note: note.trim() || null, category, lat, lon, visited_at: visitedAt, photos, shared });
+      router.back();
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const shiftDate = (days: number) => setVisitedAt((v) => Math.min(Date.now(), v + days * 86400000));
+  const c = categoryOf(category);
+  if (!loaded) return <View style={{ flex: 1, backgroundColor: t.bg }} />;
+
+  return (
+    <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1, backgroundColor: t.bg }}>
+      <Stack.Screen options={{ title: isNew ? 'New discovery' : readOnly ? `${owner ?? 'Family'}’s discovery` : 'Discovery' }} />
+      <ScrollView contentContainerStyle={{ padding: 16, gap: 16, paddingBottom: 40 }} keyboardShouldPersistTaps="handled">
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 10 }}>
+          {photos.map((p, i) => {
+            const uri = p.local ?? (p.remote ? urls[p.remote] : undefined);
+            return (
+              <View key={i}>
+                {uri ? <Image source={{ uri }} style={{ width: 150, height: 150, borderRadius: radius.md }} contentFit="cover" /> : <View style={{ width: 150, height: 150, borderRadius: radius.md, backgroundColor: t.cardAlt }} />}
+                {!readOnly ? (
+                  <Pressable onPress={() => setPhotos((ps) => ps.filter((_, j) => j !== i))} style={{ position: 'absolute', top: 6, right: 6, backgroundColor: '#0008', borderRadius: 14, padding: 3 }}>
+                    <Ionicons name="close" size={18} color="#fff" />
+                  </Pressable>
+                ) : null}
+              </View>
+            );
+          })}
+          {!readOnly ? (
+            <View style={{ gap: 10 }}>
+              <PhotoButton icon="camera" label="Camera" onPress={() => addPhoto(true)} />
+              <PhotoButton icon="images" label="Gallery" onPress={() => addPhoto(false)} />
+            </View>
+          ) : null}
+        </ScrollView>
+
+        {readOnly ? (
+          <View style={{ gap: 6 }}>
+            <T variant="title">{title}</T>
+            <T variant="small" color={c.color}>{c.label} · {fmtDate(visitedAt)}</T>
+            {note ? <T>{note}</T> : null}
+          </View>
+        ) : (
+          <>
+            <Input label="Name" value={title} onChangeText={setTitle} placeholder="e.g. Secret swimming hole" />
+            <T variant="label">Category</T>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+              {CATEGORIES.map((x) => <Chip key={x.id} label={x.label} icon={x.icon as any} color={x.color} selected={category === x.id} onPress={() => setCategory(x.id)} />)}
+            </View>
+            <Input label="Notes" value={note} onChangeText={setNote} placeholder="What made it special? Best time to visit?" multiline style={{ minHeight: 100, textAlignVertical: 'top' }} />
+            <T variant="label">Date visited</T>
+            <Row>
+              <Pressable onPress={() => shiftDate(-1)} hitSlop={8} accessibilityLabel="Previous day"><Ionicons name="chevron-back-circle" size={34} color={t.primary} /></Pressable>
+              <T style={{ flex: 1, textAlign: 'center', fontWeight: '700' }}>{fmtDate(visitedAt)}</T>
+              <Pressable onPress={() => shiftDate(1)} hitSlop={8} accessibilityLabel="Next day"><Ionicons name="chevron-forward-circle" size={34} color={visitedAt > Date.now() - 86400000 ? t.border : t.primary} /></Pressable>
+            </Row>
+            <Row style={{ justifyContent: 'space-between' }}>
+              <View style={{ flex: 1 }}>
+                <T style={{ fontWeight: '600' }}>Share with family</T>
+                <T variant="small">Family members can see this place (only if you share your history).</T>
+              </View>
+              <Switch value={shared} onValueChange={setShared} trackColor={{ true: t.primary, false: t.border }} thumbColor="#fff" />
+            </Row>
+          </>
+        )}
+
+        <Row>
+          <Button title="Show on map" icon="map" kind="secondary" style={{ flex: 1 }} onPress={() => { store.set({ focus: { lonlat: [lon, lat], zoom: 15, at: Date.now() } }); router.navigate('/'); }} />
+          <Button title="Navigate" icon="navigate" kind="secondary" style={{ flex: 1 }} onPress={() => Linking.openURL(googleMapsUrl([lon, lat], { navigate: true }))} />
+        </Row>
+        {!readOnly ? <Button title={isNew ? 'Save discovery' : 'Save changes'} icon="checkmark" size="lg" loading={saving} onPress={save} /> : null}
+        {!isNew && !readOnly ? (
+          <Button title="Delete" icon="trash" kind="ghost" onPress={() => Alert.alert('Delete discovery?', 'Its photos will be deleted too.', [
+            { text: 'Cancel', style: 'cancel' },
+            { text: 'Delete', style: 'destructive', onPress: async () => { await deleteDiscovery(params.id); router.back(); } },
+          ])} />
+        ) : null}
+      </ScrollView>
+    </KeyboardAvoidingView>
+  );
+}
+
+function PhotoButton({ icon, label, onPress }: { icon: any; label: string; onPress: () => void }) {
+  const t = useTheme();
+  return (
+    <Pressable onPress={onPress} style={{ width: 150, height: 70, borderRadius: radius.md, borderWidth: 2, borderStyle: 'dashed', borderColor: t.border, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 8 }}>
+      <Ionicons name={icon} size={22} color={t.primary} />
+      <T style={{ fontWeight: '600' }}>{label}</T>
+    </Pressable>
+  );
+}

@@ -1,0 +1,205 @@
+import { LonLat, encodePolyline, simplify, haversine } from '../core/geo';
+import { DEFAULT_MATCH, GpsPoint, drivenDistance, matchTrack } from '../core/matcher';
+import { getDb } from '../data/db';
+import { bumpData, store, toast } from '../state/store';
+import { ensureTiles, loadNetwork, tilesAlongTrack } from './roadData';
+import { reverseGeocode } from './geocode';
+import { checkAchievements } from './stats';
+
+/**
+ * Turns a recorded journey into explored road pieces. Works fully offline when the road
+ * tiles for the area are cached; otherwise the journey waits as 'pending' and is retried
+ * automatically once there's reception.
+ */
+let running: Promise<void> | null = null;
+
+const yieldUI = () => new Promise((r) => setTimeout(r, 0));
+
+interface PointRow { seg: number; t: number; lat: number; lon: number; acc: number | null; speed: number | null; heading: number | null }
+
+export async function processJourney(journeyId: string, opts: { quiet?: boolean } = {}): Promise<'complete' | 'pending' | 'empty'> {
+  const db = await getDb();
+  const j = await db.getFirstAsync<{ user_id: string; started_at: number; ended_at: number | null }>('SELECT user_id, started_at, ended_at FROM journeys WHERE id = ?', journeyId);
+  if (!j) return 'empty';
+  const rows = await db.getAllAsync<PointRow>('SELECT seg, t, lat, lon, acc, speed, heading FROM points WHERE journey_id = ? ORDER BY t', journeyId);
+  const setMsg = (message: string) => store.set({ processing: { journeyId, message } });
+
+  const segs = new Map<number, GpsPoint[]>();
+  for (const r of rows) {
+    let l = segs.get(r.seg);
+    if (!l) segs.set(r.seg, (l = []));
+    l.push({ lon: r.lon, lat: r.lat, t: r.t, acc: r.acc, speed: r.speed, heading: r.heading });
+  }
+  let distance = 0;
+  const routes: string[] = [];
+  for (const pts of segs.values()) {
+    distance += drivenDistance(pts);
+    const line = simplify(pts.filter((p) => p.acc == null || p.acc <= 50).map((p) => [p.lon, p.lat] as LonLat), 4);
+    if (line.length >= 2) routes.push(encodePolyline(line));
+  }
+
+  if (distance < 50) {
+    await db.runAsync("UPDATE journeys SET status = 'complete', distance_m = ?, route = ?, title = COALESCE(title, 'Short trip'), updated_at = ?, synced = 0 WHERE id = ?", distance, JSON.stringify(routes), Date.now(), journeyId);
+    store.set({ processing: null });
+    bumpData();
+    return 'empty';
+  }
+
+  setMsg('Loading road map…');
+  const all = rows.filter((r) => r.acc == null || r.acc <= DEFAULT_MATCH.maxAccuracy).map((r) => [r.lon, r.lat] as LonLat);
+  const keys = tilesAlongTrack(all);
+  const failed = await ensureTiles(keys, (d, n) => setMsg(`Downloading roads ${d}/${n}…`));
+  if (failed.length) {
+    await db.runAsync(
+      "UPDATE journeys SET status = 'pending', distance_m = ?, route = ?, error = ?, updated_at = ? WHERE id = ?",
+      distance, JSON.stringify(routes), 'Waiting for reception to download road data', Date.now(), journeyId,
+    );
+    store.set({ processing: null });
+    if (!opts.quiet) toast('Journey saved. Roads will be coloured once you have reception.', 'cloud-offline');
+    bumpData();
+    return 'pending';
+  }
+
+  setMsg('Matching your drive to roads…');
+  await yieldUI();
+  const net = await loadNetwork(keys);
+  const explored = new Map<string, number>();
+  for (const pts of segs.values()) {
+    // chunk long segments so the UI stays responsive; chunks overlap by one fix
+    for (let i = 0; i < pts.length; i += 400) {
+      const chunk = pts.slice(Math.max(0, i - 1), i + 400);
+      const res = matchTrack(net, chunk);
+      for (const [id, len] of res.explored) explored.set(id, Math.max(len, explored.get(id) ?? 0));
+      await yieldUI();
+    }
+  }
+
+  setMsg('Colouring explored roads…');
+  const now = Date.now();
+  const at = j.ended_at ?? now;
+  let newM = 0, repeatM = 0;
+  await db.withTransactionAsync(async () => {
+    for (const id of explored.keys()) {
+      const p = net.pieces[net.byId.get(id)!];
+      const existing = await db.getFirstAsync<{ first_journey: string | null }>('SELECT first_journey FROM explored WHERE user_id = ? AND piece_id = ?', j.user_id, id);
+      const already = await db.getFirstAsync<{ x: number }>('SELECT 1 AS x FROM journey_pieces WHERE journey_id = ? AND piece_id = ?', journeyId, id);
+      if (!existing) {
+        await db.runAsync(
+          `INSERT INTO explored (user_id, piece_id, way_id, seq, lon1, lat1, lon2, lat2, len, name, highway, unsealed, first_at, last_at, times, first_journey, synced)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, 0)`,
+          j.user_id, id, p.wayId, p.seq, p.a[0], p.a[1], p.b[0], p.b[1], p.len, p.name ?? null, p.highway, p.unsealed ? 1 : 0, j.started_at, at, journeyId,
+        );
+        newM += p.len;
+      } else if (existing.first_journey === journeyId) {
+        newM += p.len; // re-processing the same journey
+      } else {
+        if (!already) await db.runAsync('UPDATE explored SET times = times + 1, last_at = MAX(last_at, ?), synced = 0 WHERE user_id = ? AND piece_id = ?', at, j.user_id, id);
+        repeatM += p.len;
+      }
+      await db.runAsync('INSERT OR IGNORE INTO journey_pieces (journey_id, piece_id) VALUES (?, ?)', journeyId, id);
+    }
+  });
+
+  // Name the journey after where it went (best effort, needs reception)
+  setMsg('Naming your journey…');
+  const places = await describePlaces(all, j.user_id, j.started_at);
+  const title = makeTitle(j.started_at, places);
+  await db.runAsync(
+    "UPDATE journeys SET status = 'complete', distance_m = ?, new_m = ?, repeat_m = ?, route = ?, places = ?, title = COALESCE(title, ?), error = NULL, updated_at = ?, synced = 0 WHERE id = ?",
+    distance, newM, repeatM, JSON.stringify(routes), JSON.stringify(places), title, Date.now(), journeyId,
+  );
+  store.set({ processing: null });
+  bumpData();
+  if (!opts.quiet) toast(newM > 0 ? `${(newM / 1000).toFixed(1)} km of new road explored!` : 'Journey saved — all familiar roads this time.', 'sparkles');
+  await checkAchievements(!opts.quiet);
+  return 'complete';
+}
+
+async function describePlaces(track: LonLat[], userId: string, at: number): Promise<string[]> {
+  if (!track.length) return [];
+  // sample: start, end and every ~8 km
+  const samples: LonLat[] = [track[0]];
+  let acc = 0;
+  for (let i = 1; i < track.length; i++) {
+    acc += haversine(track[i - 1], track[i]);
+    if (acc > 8000) {
+      samples.push(track[i]);
+      acc = 0;
+    }
+  }
+  samples.push(track[track.length - 1]);
+  const limited = samples.length > 12 ? samples.filter((_, i) => i % Math.ceil(samples.length / 12) === 0 || i === samples.length - 1) : samples;
+  const names: string[] = [];
+  const db = await getDb();
+  for (const p of limited) {
+    const r = await reverseGeocode(p);
+    if (!r?.place) continue;
+    if (!names.includes(r.place)) names.push(r.place);
+    await db.runAsync('INSERT OR IGNORE INTO place_visits (user_id, place, state, first_at) VALUES (?, ?, ?, ?)', userId, `${r.place}|${r.state ?? ''}`, r.state, at);
+  }
+  return names;
+}
+
+function makeTitle(startedAt: number, places: string[]): string {
+  const h = new Date(startedAt).getHours();
+  const part = h < 5 ? 'Night' : h < 12 ? 'Morning' : h < 17 ? 'Afternoon' : h < 21 ? 'Evening' : 'Night';
+  if (places.length >= 2 && places[0] !== places[places.length - 1]) return `${places[0]} to ${places[places.length - 1]}`;
+  if (places.length) return `${part} drive around ${places[0]}`;
+  return `${part} drive`;
+}
+
+/** Retry journeys that were saved without reception. */
+export function processPending(): Promise<void> {
+  if (running) return running;
+  running = (async () => {
+    try {
+      const db = await getDb();
+      const list = await db.getAllAsync<{ id: string }>("SELECT id FROM journeys WHERE status IN ('pending', 'processing') ORDER BY started_at");
+      const rec = store.get().recording;
+      for (const j of list) {
+        if (rec?.journeyId === j.id) continue;
+        try {
+          await processJourney(j.id, { quiet: true });
+        } catch (e) {
+          await db.runAsync("UPDATE journeys SET status = 'pending', error = ? WHERE id = ?", String((e as Error)?.message ?? e), j.id);
+        }
+      }
+    } finally {
+      store.set({ processing: null });
+      running = null;
+    }
+  })();
+  return running;
+}
+
+/**
+ * Delete a journey. Road pieces that only this journey explored are removed from your
+ * exploration too, so stats stay truthful.
+ */
+export async function deleteJourney(journeyId: string): Promise<void> {
+  const db = await getDb();
+  const j = await db.getFirstAsync<{ user_id: string }>('SELECT user_id FROM journeys WHERE id = ?', journeyId);
+  if (!j) return;
+  await db.withTransactionAsync(async () => {
+    const orphans = await db.getAllAsync<{ piece_id: string }>(
+      `SELECT jp.piece_id FROM journey_pieces jp WHERE jp.journey_id = ?
+       AND NOT EXISTS (SELECT 1 FROM journey_pieces o WHERE o.piece_id = jp.piece_id AND o.journey_id <> jp.journey_id
+         AND o.journey_id IN (SELECT id FROM journeys WHERE user_id = ?))`,
+      journeyId, j.user_id,
+    );
+    for (const o of orphans) {
+      await db.runAsync('DELETE FROM explored WHERE user_id = ? AND piece_id = ?', j.user_id, o.piece_id);
+      await db.runAsync("INSERT OR IGNORE INTO pending_deletes (kind, id) VALUES ('piece', ?)", o.piece_id);
+    }
+    // pieces that remain: decrement visit counts
+    await db.runAsync(
+      `UPDATE explored SET times = MAX(1, times - 1), synced = 0 WHERE user_id = ? AND piece_id IN (SELECT piece_id FROM journey_pieces WHERE journey_id = ?)`,
+      j.user_id, journeyId,
+    );
+    await db.runAsync('DELETE FROM journey_pieces WHERE journey_id = ?', journeyId);
+    await db.runAsync('DELETE FROM points WHERE journey_id = ?', journeyId);
+    await db.runAsync('DELETE FROM journeys WHERE id = ?', journeyId);
+    await db.runAsync("INSERT OR IGNORE INTO pending_deletes (kind, id) VALUES ('journey', ?)", journeyId);
+  });
+  bumpData();
+}

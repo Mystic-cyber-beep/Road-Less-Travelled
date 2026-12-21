@@ -1,0 +1,300 @@
+import * as FileSystem from 'expo-file-system/legacy';
+import { getDb, kvGet, kvSet } from '../data/db';
+import { Member, bumpData, setCloud, store } from '../state/store';
+import { cloud, currentUserId, loadFamily, pushProfile } from './cloud';
+
+/**
+ * Two-way sync between the phone's database and the cloud:
+ *  push: your new explored pieces, journeys, discoveries (+ photos), deletions
+ *  pull: on a new phone, everything of yours (restore); always, family members' shared roads
+ * Each step is idempotent, so a lost connection mid-sync just resumes next time.
+ */
+let syncing: Promise<void> | null = null;
+
+const iso = (ms: number | null | undefined) => (ms == null ? null : new Date(ms).toISOString());
+const ms = (s: string | null) => (s ? Date.parse(s) : null);
+
+export function fullSync(opts: { restore?: boolean } = {}): Promise<void> {
+  if (syncing) return syncing;
+  syncing = (async () => {
+    const sb = await cloud();
+    const uid = await currentUserId();
+    if (!sb || !uid) return;
+    setCloud({ syncing: true, error: null });
+    try {
+      await pushProfile();
+      const restored = await kvGet<boolean>(`restored:${uid}`, false);
+      if (opts.restore || !restored) {
+        await restoreOwn(uid);
+        await kvSet(`restored:${uid}`, true);
+      }
+      await pushDeletes(uid);
+      await pushExplored(uid);
+      await pushJourneys(uid);
+      await pushDiscoveries(uid);
+      await pushPlaces(uid);
+      await loadFamily();
+      await pullFamily(uid);
+      const now = Date.now();
+      await kvSet('lastSync', now);
+      setCloud({ lastSync: now });
+      bumpData();
+    } catch (e: any) {
+      setCloud({ error: e?.message ?? String(e) });
+    } finally {
+      setCloud({ syncing: false });
+      syncing = null;
+    }
+  })();
+  return syncing;
+}
+
+async function pushDeletes(uid: string) {
+  const sb = (await cloud())!;
+  const db = await getDb();
+  const rows = await db.getAllAsync<{ kind: string; id: string }>('SELECT kind, id FROM pending_deletes');
+  const by = (k: string) => rows.filter((r) => r.kind === k).map((r) => r.id);
+  for (const [kind, table, col] of [['piece', 'explored_pieces', 'piece_id'], ['journey', 'journeys', 'id'], ['discovery', 'discoveries', 'id']] as const) {
+    const ids = by(kind);
+    for (let i = 0; i < ids.length; i += 200) {
+      const chunk = ids.slice(i, i + 200);
+      const { error } = await sb.from(table).delete().eq('user_id', uid).in(col, chunk);
+      if (error) throw error;
+      await db.runAsync(`DELETE FROM pending_deletes WHERE kind = ? AND id IN (${chunk.map(() => '?').join(',')})`, kind, ...chunk);
+    }
+  }
+  // photos of deleted discoveries
+  const photos = by('photo');
+  if (photos.length) {
+    await sb.storage.from('photos').remove(photos);
+    await db.runAsync(`DELETE FROM pending_deletes WHERE kind = 'photo'`);
+  }
+}
+
+async function pushExplored(uid: string) {
+  const sb = (await cloud())!;
+  const db = await getDb();
+  for (;;) {
+    const rows = await db.getAllAsync<any>('SELECT * FROM explored WHERE user_id = ? AND synced = 0 LIMIT 500', uid);
+    if (!rows.length) break;
+    const { error } = await sb.from('explored_pieces').upsert(
+      rows.map((r) => ({
+        user_id: uid, piece_id: r.piece_id, way_id: r.way_id, seq: r.seq, lon1: r.lon1, lat1: r.lat1, lon2: r.lon2, lat2: r.lat2,
+        len: r.len, name: r.name, highway: r.highway, unsealed: !!r.unsealed, first_at: iso(r.first_at), last_at: iso(r.last_at), times: r.times,
+      })),
+    );
+    if (error) throw error;
+    await db.runAsync(
+      `UPDATE explored SET synced = 1 WHERE user_id = ? AND piece_id IN (${rows.map(() => '?').join(',')})`,
+      uid, ...rows.map((r) => r.piece_id),
+    );
+  }
+}
+
+async function pushJourneys(uid: string) {
+  const sb = (await cloud())!;
+  const db = await getDb();
+  const rows = await db.getAllAsync<any>("SELECT * FROM journeys WHERE user_id = ? AND synced = 0 AND status IN ('complete', 'pending')", uid);
+  for (const r of rows) {
+    const pieces = await db.getAllAsync<{ piece_id: string }>('SELECT piece_id FROM journey_pieces WHERE journey_id = ?', r.id);
+    const { error } = await sb.from('journeys').upsert({
+      id: r.id, user_id: uid, started_at: iso(r.started_at), ended_at: iso(r.ended_at), role: r.role,
+      distance_m: r.distance_m, new_m: r.new_m, repeat_m: r.repeat_m, title: r.title,
+      places: r.places ? JSON.parse(r.places) : null, route: r.route ? JSON.parse(r.route) : null,
+      pieces: pieces.map((p) => p.piece_id).join(','),
+    });
+    if (error) throw error;
+    // pending journeys sync again once processed
+    if (r.status === 'complete') await db.runAsync('UPDATE journeys SET synced = 1 WHERE id = ?', r.id);
+  }
+}
+
+export interface Photo { local?: string; remote?: string }
+
+async function pushDiscoveries(uid: string) {
+  const sb = (await cloud())!;
+  const db = await getDb();
+  const rows = await db.getAllAsync<any>('SELECT * FROM discoveries WHERE user_id = ? AND synced = 0', uid);
+  for (const r of rows) {
+    const photos: Photo[] = JSON.parse(r.photos || '[]');
+    for (const ph of photos) {
+      if (ph.remote || !ph.local) continue;
+      const info = await FileSystem.getInfoAsync(ph.local);
+      if (!info.exists) continue;
+      const b64 = await FileSystem.readAsStringAsync(ph.local, { encoding: FileSystem.EncodingType.Base64 });
+      const bytes = base64ToBytes(b64);
+      const path = `${uid}/${r.id}/${ph.local.split('/').pop()}`;
+      const { error } = await sb.storage.from('photos').upload(path, bytes, { contentType: 'image/jpeg', upsert: true });
+      if (error) throw error;
+      ph.remote = path;
+    }
+    const { error } = await sb.from('discoveries').upsert({
+      id: r.id, user_id: uid, title: r.title, note: r.note, category: r.category, lat: r.lat, lon: r.lon,
+      visited_at: iso(r.visited_at), photos: photos.map((p) => p.remote).filter(Boolean), shared: !!r.shared,
+      created_at: iso(r.created_at), updated_at: iso(r.updated_at),
+    });
+    if (error) throw error;
+    await db.runAsync('UPDATE discoveries SET synced = 1, photos = ? WHERE id = ?', JSON.stringify(photos), r.id);
+  }
+}
+
+async function pushPlaces(uid: string) {
+  const sb = (await cloud())!;
+  const db = await getDb();
+  const rows = await db.getAllAsync<any>('SELECT * FROM place_visits WHERE user_id = ? AND synced = 0', uid);
+  if (!rows.length) return;
+  const { error } = await sb.from('place_visits').upsert(rows.map((r) => ({ user_id: uid, place: r.place, state: r.state, first_at: iso(r.first_at) })));
+  if (error) throw error;
+  await db.runAsync('UPDATE place_visits SET synced = 1 WHERE user_id = ?', uid);
+}
+
+async function fetchAll<T>(build: (from: number, to: number) => PromiseLike<{ data: T[] | null; error: any }>): Promise<T[]> {
+  const out: T[] = [];
+  for (let from = 0; ; from += 1000) {
+    const { data, error } = await build(from, from + 999);
+    if (error) throw error;
+    out.push(...(data ?? []));
+    if (!data || data.length < 1000) break;
+  }
+  return out;
+}
+
+/** Restore everything of yours from the cloud (new phone / reinstall). Local data is kept. */
+async function restoreOwn(uid: string) {
+  const sb = (await cloud())!;
+  const db = await getDb();
+  const pieces = await fetchAll<any>((a, b) => sb.from('explored_pieces').select('*').eq('user_id', uid).order('piece_id').range(a, b));
+  await insertPieces(uid, pieces, true);
+  const journeys = await fetchAll<any>((a, b) => sb.from('journeys').select('*').eq('user_id', uid).order('started_at').range(a, b));
+  await db.withTransactionAsync(async () => {
+    for (const j of journeys) {
+      await db.runAsync(
+        `INSERT OR IGNORE INTO journeys (id, user_id, started_at, ended_at, status, role, distance_m, new_m, repeat_m, title, places, route, updated_at, synced)
+         VALUES (?, ?, ?, ?, 'complete', ?, ?, ?, ?, ?, ?, ?, ?, 1)`,
+        j.id, uid, ms(j.started_at), ms(j.ended_at), j.role, j.distance_m, j.new_m, j.repeat_m, j.title,
+        j.places ? JSON.stringify(j.places) : null, j.route ? JSON.stringify(j.route) : null, Date.now(),
+      );
+      for (const pid of (j.pieces ?? '').split(',').filter(Boolean)) {
+        await db.runAsync('INSERT OR IGNORE INTO journey_pieces (journey_id, piece_id) VALUES (?, ?)', j.id, pid);
+      }
+    }
+  });
+  const discs = await fetchAll<any>((a, b) => sb.from('discoveries').select('*').eq('user_id', uid).range(a, b));
+  for (const d of discs) {
+    await db.runAsync(
+      `INSERT OR IGNORE INTO discoveries (id, user_id, title, note, category, lat, lon, visited_at, photos, shared, created_at, updated_at, synced)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1)`,
+      d.id, uid, d.title, d.note, d.category, d.lat, d.lon, ms(d.visited_at), JSON.stringify((d.photos ?? []).map((p: string) => ({ remote: p }))),
+      d.shared ? 1 : 0, ms(d.created_at), ms(d.updated_at),
+    );
+  }
+  const places = await fetchAll<any>((a, b) => sb.from('place_visits').select('*').eq('user_id', uid).range(a, b));
+  for (const p of places) {
+    await db.runAsync('INSERT OR IGNORE INTO place_visits (user_id, place, state, first_at, synced) VALUES (?, ?, ?, ?, 1)', uid, p.place, p.state, ms(p.first_at));
+  }
+}
+
+async function insertPieces(uid: string, rows: any[], synced: boolean) {
+  const db = await getDb();
+  await db.withTransactionAsync(async () => {
+    for (const r of rows) {
+      await db.runAsync(
+        `INSERT INTO explored (user_id, piece_id, way_id, seq, lon1, lat1, lon2, lat2, len, name, highway, unsealed, first_at, last_at, times, synced)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+         ON CONFLICT(user_id, piece_id) DO UPDATE SET times = MAX(times, excluded.times), last_at = MAX(last_at, excluded.last_at), first_at = MIN(first_at, excluded.first_at)`,
+        uid, r.piece_id, r.way_id, r.seq, r.lon1, r.lat1, r.lon2, r.lat2, r.len, r.name, r.highway, r.unsealed ? 1 : 0,
+        ms(r.first_at), ms(r.last_at), r.times, synced ? 1 : 0,
+      );
+    }
+  });
+}
+
+/** Family members' shared roads. Incremental by updated_at, with a full refresh if counts drift. */
+async function pullFamily(uid: string) {
+  const sb = (await cloud())!;
+  const db = await getDb();
+  const familyId = store.get().cloud.familyId;
+  if (!familyId) {
+    await db.runAsync('DELETE FROM explored WHERE user_id <> ? AND user_id <> ?', uid, 'local');
+    await db.runAsync('DELETE FROM members');
+    store.set({ members: [] });
+    return;
+  }
+  const { data: mem, error } = await sb.from('family_members').select('user_id').eq('family_id', familyId);
+  if (error) throw error;
+  const ids = (mem ?? []).map((m: any) => m.user_id as string);
+  const { data: profs, error: pErr } = await sb.from('profiles').select('id, display_name, color, emoji, share_history').in('id', ids);
+  if (pErr) throw pErr;
+  const members: Member[] = ids.map((id) => {
+    const p: any = (profs ?? []).find((x: any) => x.id === id);
+    return {
+      userId: id, name: p?.display_name ?? 'Family member', color: p?.color ?? '#888888', emoji: p?.emoji ?? null,
+      sharing: id === uid ? store.get().me.shareHistory : !!p?.share_history,
+    };
+  });
+  // remove anyone no longer in the family or no longer sharing
+  const keep = new Set(members.filter((m) => m.sharing || m.userId === uid).map((m) => m.userId));
+  const local = await db.getAllAsync<{ user_id: string; synced_at: number; piece_count: number }>('SELECT user_id, synced_at, piece_count FROM members');
+  for (const l of local) if (!keep.has(l.user_id) && l.user_id !== uid) await db.runAsync('DELETE FROM explored WHERE user_id = ?', l.user_id);
+  await db.runAsync('DELETE FROM members');
+  for (const m of members) {
+    const prev = local.find((l) => l.user_id === m.userId);
+    await db.runAsync('INSERT INTO members (user_id, name, color, emoji, sharing, piece_count, synced_at) VALUES (?, ?, ?, ?, ?, ?, ?)',
+      m.userId, m.name, m.color, m.emoji, m.sharing ? 1 : 0, prev?.piece_count ?? 0, prev?.synced_at ?? 0);
+  }
+  for (const m of members) {
+    if (m.userId === uid || !m.sharing) continue;
+    const row = await db.getFirstAsync<{ synced_at: number }>('SELECT synced_at FROM members WHERE user_id = ?', m.userId);
+    const since = row?.synced_at ?? 0;
+    const started = Date.now();
+    const rows = await fetchAll<any>((a, b) =>
+      sb.from('explored_pieces').select('*').eq('user_id', m.userId).gt('updated_at', new Date(since - 60_000).toISOString()).order('updated_at').range(a, b),
+    );
+    await insertPieces(m.userId, rows, true);
+    // detect deletions (they deleted a journey): compare counts, refetch fully if different
+    const { count } = await sb.from('explored_pieces').select('piece_id', { count: 'exact', head: true }).eq('user_id', m.userId);
+    const localCount = (await db.getFirstAsync<{ n: number }>('SELECT COUNT(*) AS n FROM explored WHERE user_id = ?', m.userId))?.n ?? 0;
+    if (count != null && count !== localCount) {
+      const all = await fetchAll<any>((a, b) => sb.from('explored_pieces').select('*').eq('user_id', m.userId).order('piece_id').range(a, b));
+      await db.runAsync('DELETE FROM explored WHERE user_id = ?', m.userId);
+      await insertPieces(m.userId, all, true);
+    }
+    await db.runAsync('UPDATE members SET synced_at = ?, piece_count = ? WHERE user_id = ?', started, count ?? localCount, m.userId);
+  }
+  store.set({ members });
+}
+
+/** Signed URL for a family member's or your own cloud photo. */
+export async function photoUrl(path: string): Promise<string | null> {
+  const sb = await cloud();
+  if (!sb) return null;
+  const { data } = await sb.storage.from('photos').createSignedUrl(path, 3600);
+  return data?.signedUrl ?? null;
+}
+
+/** Family members' shared discoveries (read-only), fetched live when online. */
+export async function familyDiscoveries(): Promise<any[]> {
+  const sb = await cloud();
+  const uid = await currentUserId();
+  if (!sb || !uid || !store.get().cloud.familyId) return [];
+  const { data } = await sb.from('discoveries').select('*').neq('user_id', uid).eq('shared', true).limit(500);
+  return data ?? [];
+}
+
+function base64ToBytes(b64: string): Uint8Array {
+  const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
+  const lookup = new Uint8Array(256);
+  for (let i = 0; i < chars.length; i++) lookup[chars.charCodeAt(i)] = i;
+  const clean = b64.replace(/[^A-Za-z0-9+/]/g, '');
+  const len = Math.floor((clean.length * 3) / 4);
+  const out = new Uint8Array(len);
+  let p = 0;
+  for (let i = 0; i < clean.length; i += 4) {
+    const a = lookup[clean.charCodeAt(i)], b = lookup[clean.charCodeAt(i + 1)];
+    const c = lookup[clean.charCodeAt(i + 2)], d = lookup[clean.charCodeAt(i + 3)];
+    if (p < len) out[p++] = (a << 2) | (b >> 4);
+    if (p < len) out[p++] = ((b & 15) << 4) | (c >> 2);
+    if (p < len) out[p++] = ((c & 3) << 6) | d;
+  }
+  return out;
+}

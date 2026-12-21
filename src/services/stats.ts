@@ -1,0 +1,157 @@
+import { ACHIEVEMENTS, OUTBACK_LAT, StatsSnapshot } from '../core/achievements';
+import { ExploredPiece, roadKey, totals } from '../core/explore';
+import { LonLat, pointInGeometry } from '../core/geo';
+import { getDb, kvGet, kvSet } from '../data/db';
+import { store, toast } from '../state/store';
+import { Area } from './geocode';
+import { overpassRequest } from './roadData';
+import { overpassLengthQuery } from '../core/roads';
+
+export interface ExploredRow {
+  user_id: string;
+  piece_id: string;
+  way_id: number;
+  seq: number;
+  lon1: number;
+  lat1: number;
+  lon2: number;
+  lat2: number;
+  len: number;
+  name: string | null;
+  highway: string | null;
+  unsealed: number;
+  first_at: number;
+  last_at: number;
+  times: number;
+}
+
+export const rowToPiece = (r: ExploredRow): ExploredPiece => ({
+  id: r.piece_id, wayId: r.way_id, seq: r.seq, a: [r.lon1, r.lat1], b: [r.lon2, r.lat2], len: r.len, name: r.name, highway: r.highway, unsealed: !!r.unsealed,
+});
+
+export async function exploredFor(userIds: string[]): Promise<ExploredRow[]> {
+  if (!userIds.length) return [];
+  const db = await getDb();
+  return db.getAllAsync<ExploredRow>(`SELECT * FROM explored WHERE user_id IN (${userIds.map(() => '?').join(',')})`, ...userIds);
+}
+
+export async function exploredIdSet(userIds: string[]): Promise<Set<string>> {
+  if (!userIds.length) return new Set();
+  const db = await getDb();
+  const rows = await db.getAllAsync<{ piece_id: string }>(`SELECT DISTINCT piece_id FROM explored WHERE user_id IN (${userIds.map(() => '?').join(',')})`, ...userIds);
+  return new Set(rows.map((r) => r.piece_id));
+}
+
+export interface PersonStats {
+  userId: string;
+  uniqueKm: number;
+  uniqueRoads: number;
+  unsealedKm: number;
+  drivenKm: number;
+  journeys: number;
+  places: number;
+}
+
+export async function personStats(userId: string): Promise<PersonStats> {
+  const db = await getDb();
+  const rows = await exploredFor([userId]);
+  const t = totals(rows.map(rowToPiece));
+  const j = await db.getFirstAsync<{ n: number; d: number }>("SELECT COUNT(*) AS n, COALESCE(SUM(distance_m),0) AS d FROM journeys WHERE user_id = ? AND status <> 'recording'", userId);
+  const pl = await db.getFirstAsync<{ n: number }>('SELECT COUNT(*) AS n FROM place_visits WHERE user_id = ?', userId);
+  return { userId, uniqueKm: t.uniqueKm, uniqueRoads: t.uniqueRoads, unsealedKm: t.unsealedKm, drivenKm: (j?.d ?? 0) / 1000, journeys: j?.n ?? 0, places: pl?.n ?? 0 };
+}
+
+/** Combined family exploration: a road counts once however many of you have driven it. */
+export async function familyStats(userIds: string[]) {
+  const rows = await exploredFor(userIds);
+  const byPiece = new Map<string, ExploredRow>();
+  const who = new Map<string, Set<string>>();
+  for (const r of rows) {
+    byPiece.set(r.piece_id, r);
+    let s = who.get(roadKey(rowToPiece(r)));
+    if (!s) who.set(roadKey(rowToPiece(r)), (s = new Set()));
+    s.add(r.user_id);
+  }
+  const t = totals([...byPiece.values()].map(rowToPiece));
+  const sharedRoads = [...who.values()].filter((s) => s.size >= 2).length;
+  return { ...t, sharedRoads };
+}
+
+export async function snapshot(): Promise<StatsSnapshot> {
+  const me = store.get().me;
+  const db = await getDb();
+  const ps = await personStats(me.id);
+  const longest = await db.getFirstAsync<{ d: number }>('SELECT COALESCE(MAX(distance_m),0) AS d FROM journeys WHERE user_id = ?', me.id);
+  const starts = await db.getAllAsync<{ started_at: number }>("SELECT started_at FROM journeys WHERE user_id = ? AND status = 'complete' AND distance_m > 500", me.id);
+  const night = starts.filter((s) => { const h = new Date(s.started_at).getHours(); return h >= 20 || h < 4; }).length;
+  const early = starts.filter((s) => { const h = new Date(s.started_at).getHours(); return h >= 4 && h < 7; }).length;
+  const states = await db.getFirstAsync<{ n: number }>('SELECT COUNT(DISTINCT state) AS n FROM place_visits WHERE user_id = ? AND state IS NOT NULL', me.id);
+  const disc = await db.getFirstAsync<{ n: number; c: number }>('SELECT COUNT(*) AS n, COUNT(DISTINCT category) AS c FROM discoveries WHERE user_id = ?', me.id);
+  // Outback: explored roads in SA (lon 129–141) north of Port Augusta's latitude, or in the NT
+  const outback = await db.getFirstAsync<{ x: number }>(
+    'SELECT 1 AS x FROM explored WHERE user_id = ? AND ((lat1 > ? AND lon1 BETWEEN 129 AND 141) OR (lat1 > -26 AND lon1 BETWEEN 129 AND 138)) LIMIT 1',
+    me.id, OUTBACK_LAT,
+  );
+  const members = store.get().members;
+  const fam = members.length >= 2 ? await familyStats(members.filter((m) => m.sharing || m.userId === me.id).map((m) => m.userId)) : { sharedRoads: 0 };
+  return {
+    uniqueKm: ps.uniqueKm, drivenKm: ps.drivenKm, uniqueRoads: ps.uniqueRoads, unsealedKm: ps.unsealedKm, journeys: ps.journeys,
+    longestJourneyKm: (longest?.d ?? 0) / 1000, nightJourneys: night, earlyJourneys: early, places: ps.places, states: states?.n ?? 0,
+    discoveries: disc?.n ?? 0, discoveryCategories: disc?.c ?? 0, outback: !!outback, familyMembers: members.length, sharedRoads: fam.sharedRoads,
+  };
+}
+
+/** Evaluate achievements; newly unlocked ones are remembered with their date and announced. */
+export async function checkAchievements(announce = true): Promise<Record<string, number>> {
+  const s = await snapshot();
+  const key = `achievements:${store.get().me.id}`;
+  const got = await kvGet<Record<string, number>>(key, {});
+  const fresh: string[] = [];
+  for (const a of ACHIEVEMENTS) {
+    if (!got[a.id] && a.progress(s) >= 1) {
+      got[a.id] = Date.now();
+      fresh.push(a.title);
+    }
+  }
+  if (fresh.length) {
+    await kvSet(key, got);
+    if (announce) setTimeout(() => toast(`Achievement unlocked: ${fresh.join(', ')}`, 'trophy'), 3800);
+  }
+  return got;
+}
+
+/** Exploration percentage inside an area boundary (suburb, town, council, region or state). */
+export async function areaExploration(area: Area, userIds: string[]): Promise<{ exploredKm: number; totalKm: number | null; percent: number | null }> {
+  const db = await getDb();
+  const [w, s, e, n] = area.bbox;
+  if (!userIds.length) return { exploredKm: 0, totalKm: await areaTotalKm(area).catch(() => null), percent: null };
+  const rows = await db.getAllAsync<ExploredRow>(
+    `SELECT * FROM explored WHERE user_id IN (${userIds.map(() => '?').join(',')}) AND lat1 BETWEEN ? AND ? AND lon1 BETWEEN ? AND ?`,
+    ...userIds, s, n, w, e,
+  );
+  const seen = new Set<string>();
+  let m = 0;
+  for (const r of rows) {
+    if (seen.has(r.piece_id)) continue;
+    const mid: LonLat = [(r.lon1 + r.lon2) / 2, (r.lat1 + r.lat2) / 2];
+    if (pointInGeometry(mid, area.geometry as any)) {
+      seen.add(r.piece_id);
+      m += r.len;
+    }
+  }
+  const totalKm = await areaTotalKm(area).catch(() => null);
+  return { exploredKm: m / 1000, totalKm, percent: totalKm ? Math.min(100, (100 * m) / 1000 / totalKm) : null };
+}
+
+/** Total eligible road length in an OSM area, from Overpass (cached for 60 days). */
+export async function areaTotalKm(area: Area): Promise<number> {
+  const key = `areaTotal:${area.relationId}`;
+  const cached = await kvGet<{ km: number; at: number } | null>(key, null);
+  if (cached && Date.now() - cached.at < 60 * 24 * 3600 * 1000) return cached.km;
+  const json = await overpassRequest(overpassLengthQuery(area.relationId), 300_000);
+  const tags = json?.elements?.[0]?.tags;
+  const km = Number(tags?.length ?? 0) / 1000;
+  if (!km) throw new Error('No road data for this area');
+  await kvSet(key, { km, at: Date.now() });
+  return km;
+}

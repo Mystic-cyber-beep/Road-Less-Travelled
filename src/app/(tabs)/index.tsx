@@ -1,0 +1,435 @@
+import { Ionicons } from '@expo/vector-icons';
+import * as Haptics from 'expo-haptics';
+import { router, useFocusEffect } from 'expo-router';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { ActivityIndicator, Alert, Linking, Modal, Pressable, ScrollView, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { ExploreMap, ExploreMapHandle, MapPin } from '../../components/ExploreMap';
+import { Avatar, Button, Chip, IconButton, Row, T } from '../../components/ui';
+import { Suggestion } from '../../core/explore';
+import { LonLat, haversine } from '../../core/geo';
+import { ExplorationPlan, googleMapsUrl } from '../../core/router';
+import { savePrefs } from '../../services/bootstrap';
+import { listDiscoveries, Discovery } from '../../services/discoveries';
+import { RoadInfo, explorationRoute, getHere, roadInfoAt, surpriseMe } from '../../services/exploreActions';
+import { processJourney } from '../../services/processing';
+import { discardJourney, finishJourney, pauseJourney, resumeJourney, startJourney } from '../../services/tracking';
+import { familyDiscoveries } from '../../services/sync';
+import { store, toast, useApp } from '../../state/store';
+import { cardShadow, fmtClock, fmtDate, fmtDuration, fmtKm, radius, useTheme } from '../../theme';
+
+type Panel =
+  | { kind: 'none' }
+  | { kind: 'busy'; message: string }
+  | { kind: 'surprise'; s: Suggestion }
+  | { kind: 'destination' }
+  | { kind: 'route'; plan: ExplorationPlan; from: LonLat }
+  | { kind: 'road'; info: RoadInfo };
+
+export default function ExploreScreen() {
+  const t = useTheme();
+  const insets = useSafeAreaInsets();
+  const mapRef = useRef<ExploreMapHandle>(null);
+  const me = useApp((s) => s.me);
+  const members = useApp((s) => s.members);
+  const viewMode = useApp((s) => s.viewMode);
+  const showUnexplored = useApp((s) => s.showUnexplored);
+  const recording = useApp((s) => s.recording);
+  const live = useApp((s) => s.live);
+  const processing = useApp((s) => s.processing);
+  const destination = useApp((s) => s.destination);
+  const focus = useApp((s) => s.focus);
+  const version = useApp((s) => s.dataVersion);
+  const [panel, setPanel] = useState<Panel>({ kind: 'none' });
+  const [follow, setFollow] = useState(false);
+  const [startOpen, setStartOpen] = useState(false);
+  const [discoveries, setDiscoveries] = useState<Discovery[]>([]);
+  const [famDisc, setFamDisc] = useState<any[]>([]);
+  const [now, setNow] = useState(Date.now());
+
+  // Driving safety: when the driver is moving, only the essential controls are shown.
+  const moving = !!live.speed && live.speed > 3 && !!live.lastFixAt && now - live.lastFixAt < 30_000;
+  const driverLocked = !!recording && recording.role === 'driver' && recording.state === 'recording' && moving;
+
+  useEffect(() => {
+    if (!recording) return;
+    const id = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(id);
+  }, [recording]);
+
+  useEffect(() => {
+    if (recording?.state === 'recording') setFollow(true);
+  }, [recording?.state]);
+
+  useFocusEffect(
+    useCallback(() => {
+      listDiscoveries().then(setDiscoveries).catch(() => {});
+      familyDiscoveries().then(setFamDisc).catch(() => {});
+    }, [version]),
+  );
+
+  useEffect(() => {
+    if (destination) {
+      setPanel({ kind: 'destination' });
+      setFollow(false);
+      setTimeout(() => mapRef.current?.flyTo(destination.lonlat, 14), 300);
+      if (!store.get().showUnexplored) savePrefs({ showUnexplored: true });
+    }
+  }, [destination]);
+
+  useEffect(() => {
+    if (focus) {
+      setFollow(false);
+      setTimeout(() => mapRef.current?.flyTo(focus.lonlat, focus.zoom ?? 15), 300);
+    }
+  }, [focus]);
+
+  const pins: MapPin[] = useMemo(() => {
+    const own = discoveries.map((d) => ({ id: d.id, lonlat: [d.lon, d.lat] as LonLat, category: d.category, onPress: () => router.push(`/discovery/${d.id}`) }));
+    const fam = famDisc.map((d) => {
+      const m = members.find((x) => x.userId === d.user_id);
+      return { id: `f-${d.id}`, lonlat: [d.lon, d.lat] as LonLat, category: d.category, ring: m?.color, onPress: () => router.push({ pathname: '/discovery/[id]', params: { id: d.id, family: '1' } }) };
+    });
+    return [...own, ...fam];
+  }, [discoveries, famDisc, members]);
+
+  const busy = (message: string) => setPanel({ kind: 'busy', message });
+
+  const doSurprise = async (again = false) => {
+    Haptics.selectionAsync().catch(() => {});
+    busy('Finding roads you haven’t explored…');
+    try {
+      const s = await surpriseMe((m) => busy(m), again);
+      if (!s) {
+        setPanel({ kind: 'none' });
+        Alert.alert('Nothing new nearby', 'You’ve explored every road we can find around here. Try somewhere new, or include unsealed roads in Profile → Exploring preferences.');
+        return;
+      }
+      setFollow(false);
+      setPanel({ kind: 'surprise', s });
+      mapRef.current?.fitTo(s.lines.flat().concat([s.target]));
+    } catch (e: any) {
+      setPanel({ kind: 'none' });
+      Alert.alert('Couldn’t load roads', 'Surprise Me needs reception the first time you use it in an area (or download the area in Profile → Offline maps).');
+    }
+  };
+
+  const doExploreRoute = async () => {
+    if (!destination) return;
+    busy('Planning an exploration route…');
+    const { plan, from, reason } = await explorationRoute(destination.lonlat, (m) => busy(m)).catch(() => ({ plan: null, from: destination.lonlat, reason: 'Couldn’t plan a route — check your reception.' }));
+    if (!plan) {
+      setPanel({ kind: 'destination' });
+      Alert.alert('Exploration route', reason ?? 'No route found.');
+      return;
+    }
+    setPanel({ kind: 'route', plan, from });
+    mapRef.current?.fitTo(plan.explore.coords.concat(plan.fastest.coords));
+  };
+
+  const openGoogle = (url: string) => Linking.openURL(url).catch(() => Alert.alert('Google Maps', 'Couldn’t open Google Maps.'));
+
+  const onMapPress = async (p: LonLat) => {
+    if (driverLocked) return;
+    if (panel.kind === 'busy') return;
+    const zoom = (await mapRef.current?.zoom()) ?? 14;
+    const info = await roadInfoAt(p, zoom).catch(() => null);
+    if (info) setPanel({ kind: 'road', info });
+    else if (panel.kind === 'road') setPanel({ kind: 'none' });
+  };
+
+  const onLongPress = (p: LonLat) => {
+    if (driverLocked) return;
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});
+    router.push({ pathname: '/discovery/[id]', params: { id: 'new', lat: String(p[1]), lon: String(p[0]) } });
+  };
+
+  const start = async (role: 'driver' | 'passenger') => {
+    setStartOpen(false);
+    const r = await startJourney(role);
+    if (!r.ok) {
+      Alert.alert('Can’t start recording', r.reason ?? 'Unknown problem', [
+        { text: 'Help', onPress: () => router.push('/tracking-help') },
+        { text: 'OK' },
+      ]);
+      return;
+    }
+    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+    setFollow(true);
+    toast(role === 'driver' ? 'Recording. You can lock your phone or open Google Maps.' : 'Recording started — enjoy the ride!', 'radio-button-on');
+  };
+
+  const finish = () => {
+    Alert.alert('Finish this drive?', 'Your journey will be saved and the roads you explored coloured in.', [
+      { text: 'Keep recording', style: 'cancel' },
+      {
+        text: 'Discard', style: 'destructive', onPress: () =>
+          Alert.alert('Discard journey?', 'This drive won’t be saved.', [{ text: 'Cancel', style: 'cancel' }, { text: 'Discard', style: 'destructive', onPress: () => discardJourney() }]),
+      },
+      {
+        text: 'Finish', onPress: async () => {
+          const id = await finishJourney();
+          setFollow(false);
+          if (id) processJourney(id).catch(() => toast('Journey saved — roads will be coloured shortly.', 'time'));
+        },
+      },
+    ]);
+  };
+
+  const viewChips = [
+    { key: 'me', label: me.name ? me.name : 'Me', dot: me.color, mode: { kind: 'me' } as const },
+    ...(members.length > 1 ? [{ key: 'family', label: 'Family', icon: 'people' as const, mode: { kind: 'family' } as const }] : []),
+    ...members.filter((m) => m.userId !== me.id && m.sharing).map((m) => ({ key: m.userId, label: m.name, dot: m.color, mode: { kind: 'member', userId: m.userId } as const })),
+  ];
+  const isMode = (m: any) => JSON.stringify(m) === JSON.stringify(viewMode);
+
+  const route = panel.kind === 'route' ? panel.plan.explore.coords : null;
+  const altRoute = panel.kind === 'route' ? panel.plan.fastest.coords : null;
+  const highlight = panel.kind === 'surprise' ? panel.s.lines : undefined;
+
+  return (
+    <View style={{ flex: 1, backgroundColor: t.bg }}>
+      <ExploreMap
+        ref={mapRef}
+        pins={pins}
+        highlight={highlight}
+        route={route}
+        altRoute={altRoute}
+        destination={destination?.lonlat ?? null}
+        track={recording ? live.track : null}
+        follow={follow}
+        onFollowChange={setFollow}
+        onPress={onMapPress}
+        onLongPress={onLongPress}
+      />
+
+      {/* Top: search + view chips (hidden for a driver on the move) */}
+      {!driverLocked ? (
+        <View style={{ position: 'absolute', top: insets.top + 10, left: 12, right: 12, gap: 10 }}>
+          <Pressable onPress={() => router.push('/search')} style={[{ height: 52, borderRadius: radius.pill, backgroundColor: t.overlay, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 18, gap: 10 }, cardShadow(t)]}>
+            <Ionicons name="search" size={20} color={t.muted} />
+            <T color={destination ? t.text : t.muted} numberOfLines={1} style={{ flex: 1 }}>{destination ? destination.name : 'Search a place or address'}</T>
+            {destination ? (
+              <Pressable hitSlop={10} onPress={() => { store.set({ destination: null }); setPanel({ kind: 'none' }); }}>
+                <Ionicons name="close-circle" size={22} color={t.muted} />
+              </Pressable>
+            ) : (
+              <Avatar emoji={me.emoji} color={me.color} size={32} />
+            )}
+          </Pressable>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingRight: 12 }}>
+            {viewChips.map((c) => (
+              <Chip key={c.key} label={c.label} dot={'dot' in c ? c.dot : undefined} icon={'icon' in c ? c.icon : undefined} selected={isMode(c.mode)} onPress={() => store.set({ viewMode: c.mode })} />
+            ))}
+            <Chip label="Unexplored" icon="leaf" selected={showUnexplored} color="#16A34A" onPress={() => savePrefs({ showUnexplored: !showUnexplored })} />
+            <Chip label="Hide roads" icon="eye-off" selected={viewMode.kind === 'none'} onPress={() => store.set({ viewMode: viewMode.kind === 'none' ? { kind: 'me' } : { kind: 'none' } })} />
+          </ScrollView>
+        </View>
+      ) : null}
+
+      {/* Right-side buttons */}
+      <View style={{ position: 'absolute', right: 12, bottom: (recording ? 200 : 110), gap: 12 }}>
+        <IconButton
+          icon={follow ? 'navigate' : 'navigate-outline'}
+          label="Follow my location"
+          color={follow ? t.primary : t.text}
+          onPress={async () => {
+            const here = await getHere();
+            if (!here) return Alert.alert('Location', 'Allow location access to see where you are.');
+            setFollow(true);
+            mapRef.current?.flyTo(here, 15);
+          }}
+        />
+      </View>
+
+      {/* Bottom area */}
+      <View style={{ position: 'absolute', left: 12, right: 12, bottom: 12, gap: 10 }}>
+        {processing && !recording ? (
+          <Row style={[{ backgroundColor: t.overlay, borderRadius: radius.md, padding: 12 }, cardShadow(t)]}>
+            <ActivityIndicator color={t.primary} />
+            <T variant="small" style={{ flex: 1 }}>{processing.message}</T>
+          </Row>
+        ) : null}
+
+        {!driverLocked ? <PanelView panel={panel} setPanel={setPanel} destination={destination} onSurprise={doSurprise} onExploreRoute={doExploreRoute} openGoogle={openGoogle} /> : null}
+
+        {recording ? (
+          <RecordingBar recording={recording} distance={live.distance} now={now} locked={driverLocked} lastFixAt={live.lastFixAt}
+            onPause={() => pauseJourney()} onResume={() => resumeJourney()} onFinish={finish} />
+        ) : panel.kind === 'none' || panel.kind === 'road' ? (
+          <Row gap={10}>
+            <Button title="Start drive" icon="radio-button-on" size="lg" onPress={() => setStartOpen(true)} style={{ flex: 1 }} color={t.record} />
+            <Button title="Surprise me" icon="dice" size="lg" kind="accent" onPress={() => doSurprise(false)} style={{ flex: 1 }} />
+          </Row>
+        ) : null}
+      </View>
+
+      <StartSheet open={startOpen} onClose={() => setStartOpen(false)} onStart={start} />
+    </View>
+  );
+}
+
+function PanelView({ panel, setPanel, destination, onSurprise, onExploreRoute, openGoogle }: {
+  panel: Panel; setPanel: (p: Panel) => void; destination: { name: string; detail: string; lonlat: LonLat } | null;
+  onSurprise: (again: boolean) => void; onExploreRoute: () => void; openGoogle: (u: string) => void;
+}) {
+  const t = useTheme();
+  const box = [{ backgroundColor: t.overlay, borderRadius: radius.lg, padding: 16, gap: 12 }, cardShadow(t)];
+  const close = <IconButton icon="close" label="Close" size={34} bg={t.cardAlt} onPress={() => setPanel({ kind: 'none' })} />;
+
+  switch (panel.kind) {
+    case 'busy':
+      return (
+        <Row style={box}>
+          <ActivityIndicator color={t.primary} />
+          <T style={{ flex: 1 }}>{panel.message}</T>
+        </Row>
+      );
+    case 'surprise': {
+      const s = panel.s;
+      return (
+        <View style={box}>
+          <Row style={{ justifyContent: 'space-between', alignItems: 'flex-start' }}>
+            <View style={{ flex: 1, gap: 2 }}>
+              <T variant="label" color={t.accent}>Surprise road</T>
+              <T variant="title" numberOfLines={2}>{s.name}</T>
+              <T variant="small">
+                {fmtKm(s.unexploredLength)} unexplored · {fmtKm(s.distance)} away{s.unsealed ? ' · includes unsealed' : ''}
+              </T>
+            </View>
+            {close}
+          </Row>
+          <Row>
+            <Button title="Go in Google Maps" icon="navigate" style={{ flex: 1 }} onPress={() => openGoogle(googleMapsUrl(s.target, { navigate: true }))} />
+            <IconButton icon="shuffle" label="Another suggestion" bg={t.cardAlt} onPress={() => onSurprise(true)} />
+          </Row>
+        </View>
+      );
+    }
+    case 'destination':
+      if (!destination) return null;
+      return (
+        <View style={box}>
+          <Row style={{ justifyContent: 'space-between', alignItems: 'flex-start' }}>
+            <View style={{ flex: 1 }}>
+              <T variant="h2" numberOfLines={2}>{destination.name}</T>
+              {destination.detail ? <T variant="small" numberOfLines={2}>{destination.detail}</T> : null}
+              <T variant="small" style={{ marginTop: 4 }}>
+                <T variant="small" color="#16A34A">Green</T> roads are unexplored · coloured roads are explored
+              </T>
+            </View>
+            {close}
+          </Row>
+          <Row>
+            <Button title="Navigate" icon="navigate" style={{ flex: 1 }} onPress={() => openGoogle(googleMapsUrl(destination.lonlat, { navigate: true }))} />
+            <Button title="Explore route" icon="git-branch" kind="accent" style={{ flex: 1 }} onPress={onExploreRoute} />
+          </Row>
+        </View>
+      );
+    case 'route': {
+      const { explore, fastest, waypoints } = panel.plan;
+      const extra = explore.duration - fastest.duration;
+      return (
+        <View style={box}>
+          <Row style={{ justifyContent: 'space-between', alignItems: 'flex-start' }}>
+            <View style={{ flex: 1, gap: 2 }}>
+              <T variant="label" color={t.accent}>Exploration route</T>
+              <T variant="h2">{fmtKm(explore.distance)} · {fmtDuration(explore.duration * 1000)}</T>
+              <T variant="small">
+                {fmtKm(explore.unexploredDistance)} of new roads
+                {extra > 60 ? ` · ${fmtDuration(extra * 1000)} longer than the fastest way` : ' · about as quick as the fastest way'}
+              </T>
+              <T variant="small">Fastest (dashed): {fmtKm(fastest.distance)} · {fmtDuration(fastest.duration * 1000)}</T>
+            </View>
+            {close}
+          </Row>
+          <Button title="Drive this route in Google Maps" icon="navigate" onPress={() => openGoogle(googleMapsUrl(destination!.lonlat, { waypoints, navigate: true }))} />
+          <Button title="Fastest route in Google Maps" kind="ghost" size="sm" onPress={() => openGoogle(googleMapsUrl(destination!.lonlat, { navigate: true }))} />
+        </View>
+      );
+    }
+    case 'road':
+      return (
+        <View style={box}>
+          <Row style={{ justifyContent: 'space-between' }}>
+            <T variant="h2" numberOfLines={1} style={{ flex: 1 }}>{panel.info.name}</T>
+            {close}
+          </Row>
+          {panel.info.explorers.map((e) => (
+            <Row key={e.userId}>
+              <View style={{ width: 14, height: 14, borderRadius: 7, backgroundColor: e.color }} />
+              <T style={{ flex: 1 }}>{e.emoji ? `${e.emoji} ` : ''}{e.name}</T>
+              <T variant="small">{fmtDate(e.firstAt)}{e.times > 1 ? ` · ×${e.times}` : ''}</T>
+            </Row>
+          ))}
+        </View>
+      );
+    default:
+      return null;
+  }
+}
+
+function RecordingBar({ recording, distance, now, locked, lastFixAt, onPause, onResume, onFinish }: {
+  recording: NonNullable<ReturnType<typeof store.get>['recording']>; distance: number; now: number; locked: boolean; lastFixAt: number | null;
+  onPause: () => void; onResume: () => void; onFinish: () => void;
+}) {
+  const t = useTheme();
+  const paused = recording.state === 'paused';
+  const gpsOk = lastFixAt && now - lastFixAt < 60_000;
+  return (
+    <View style={[{ backgroundColor: t.overlay, borderRadius: radius.lg, padding: 16, gap: 14 }, cardShadow(t)]}>
+      <Row style={{ justifyContent: 'space-between' }}>
+        <Row gap={10}>
+          <View style={{ width: 14, height: 14, borderRadius: 7, backgroundColor: paused ? t.muted : t.record }} />
+          <View>
+            <T variant="h2">{paused ? 'Paused' : 'Recording'} · {fmtClock(now - recording.startedAt)}</T>
+            <T variant="small">
+              {recording.role === 'driver' ? 'Driver' : 'Passenger'} · {paused ? 'not recording' : gpsOk ? 'GPS good' : 'waiting for GPS…'}
+            </T>
+          </View>
+        </Row>
+        <T variant="stat">{fmtKm(distance)}</T>
+      </Row>
+      {locked ? <T variant="small" center>Eyes on the road — exploring controls are for passengers or when parked.</T> : null}
+      <Row>
+        {paused ? (
+          <Button title="Resume" icon="play" size="xl" style={{ flex: 1 }} onPress={onResume} />
+        ) : (
+          <Button title="Pause" icon="pause" size="xl" kind="secondary" style={{ flex: 1 }} onPress={onPause} />
+        )}
+        <Button title="Finish" icon="flag" size="xl" style={{ flex: 1 }} color={t.record} onPress={onFinish} />
+      </Row>
+    </View>
+  );
+}
+
+function StartSheet({ open, onClose, onStart }: { open: boolean; onClose: () => void; onStart: (r: 'driver' | 'passenger') => void }) {
+  const t = useTheme();
+  const insets = useSafeAreaInsets();
+  const choice = (role: 'driver' | 'passenger', icon: any, title: string, text: string) => (
+    <Pressable onPress={() => onStart(role)} style={({ pressed }) => [{ flex: 1, backgroundColor: t.cardAlt, borderRadius: radius.md, padding: 16, gap: 8, alignItems: 'center' }, pressed && { opacity: 0.8 }]}>
+      <View style={{ width: 64, height: 64, borderRadius: 32, backgroundColor: t.primary, alignItems: 'center', justifyContent: 'center' }}>
+        <Ionicons name={icon} size={32} color={t.primaryText} />
+      </View>
+      <T variant="h2">{title}</T>
+      <T variant="small" center>{text}</T>
+    </Pressable>
+  );
+  return (
+    <Modal visible={open} transparent animationType="slide" onRequestClose={onClose}>
+      <Pressable style={{ flex: 1, backgroundColor: '#0006' }} onPress={onClose} />
+      <View style={{ backgroundColor: t.card, borderTopLeftRadius: 28, borderTopRightRadius: 28, padding: 20, paddingBottom: insets.bottom + 20, gap: 16 }}>
+        <View style={{ alignSelf: 'center', width: 44, height: 5, borderRadius: 3, backgroundColor: t.border }} />
+        <T variant="title" center>Who’s exploring?</T>
+        <Row gap={12} style={{ alignItems: 'stretch' }}>
+          {choice('driver', 'car-sport', 'I’m driving', 'Big simple buttons while you drive')}
+          {choice('passenger', 'happy', 'Passenger', 'Explore the map while you ride')}
+        </Row>
+        <Row style={{ backgroundColor: t.primary + '14', padding: 12, borderRadius: radius.sm }}>
+          <Ionicons name="lock-closed" size={18} color={t.primary} />
+          <T variant="small" style={{ flex: 1 }}>Recording keeps going with your screen locked and while Google Maps is navigating.</T>
+        </Row>
+      </View>
+    </Modal>
+  );
+}

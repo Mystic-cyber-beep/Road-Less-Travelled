@@ -1,0 +1,98 @@
+import { router } from 'expo-router';
+import React, { useEffect, useState } from 'react';
+import { Alert, ScrollView, View } from 'react-native';
+import { Button, Card, Input, Row, Section, T } from '../components/ui';
+import { getCloudConfig, setCloudConfig, signIn, signOut, signUp } from '../services/cloud';
+import { fullSync } from '../services/sync';
+import { useApp } from '../state/store';
+import { fmtDate, useTheme } from '../theme';
+
+export default function Account() {
+  const t = useTheme();
+  const cloud = useApp((s) => s.cloud);
+  const onboarded = useApp((s) => s.onboarded);
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [showServer, setShowServer] = useState(false);
+  const [url, setUrl] = useState('');
+  const [key, setKey] = useState('');
+
+  useEffect(() => {
+    getCloudConfig().then((c) => { setUrl(c?.url ?? ''); setKey(c?.anonKey ?? ''); setShowServer(!c); });
+  }, [cloud.configured]);
+
+  const run = async (fn: () => Promise<void>) => {
+    setBusy(true);
+    try {
+      await fn();
+    } catch (e: any) {
+      Alert.alert('Something went wrong', e?.message ?? String(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const afterAuth = () => {
+    // restoring onto a new phone skips onboarding
+    if (!onboarded) setTimeout(() => router.replace('/'), 200);
+  };
+
+  return (
+    <ScrollView style={{ backgroundColor: t.bg }} contentContainerStyle={{ padding: 16, paddingBottom: 40 }} keyboardShouldPersistTaps="handled">
+      <T color={t.muted}>
+        Sign in to back up your journeys, explored roads and discoveries, restore them on a new phone, and share with your family. Without an account everything stays on this phone only.
+      </T>
+
+      {cloud.configured ? (
+        cloud.signedIn ? (
+          <Section title="Signed in">
+            <Card style={{ gap: 12 }}>
+              <T style={{ fontWeight: '700' }}>{cloud.email}</T>
+              <T variant="small">
+                {cloud.syncing ? 'Backing up…' : cloud.lastSync ? `Last backed up ${fmtDate(cloud.lastSync, true)}` : 'Not backed up yet'}
+              </T>
+              {cloud.error ? <T variant="small" color={t.danger}>Last attempt: {cloud.error}</T> : null}
+              <Row>
+                <Button title="Back up now" icon="cloud-upload" style={{ flex: 1 }} loading={cloud.syncing} onPress={() => fullSync()} />
+                <Button title="Sign out" kind="secondary" style={{ flex: 1 }} onPress={() =>
+                  Alert.alert('Sign out?', 'Your data stays on this phone and in your backup.', [{ text: 'Cancel', style: 'cancel' }, { text: 'Sign out', onPress: () => signOut() }])} />
+              </Row>
+            </Card>
+          </Section>
+        ) : (
+          <Section title="Sign in or create an account">
+            <Card style={{ gap: 12 }}>
+              <Input label="Email" value={email} onChangeText={setEmail} autoCapitalize="none" keyboardType="email-address" autoComplete="email" placeholder="you@example.com" />
+              <Input label="Password" value={password} onChangeText={setPassword} secureTextEntry autoComplete="password" placeholder="At least 8 characters" />
+              <Row>
+                <Button title="Sign in" style={{ flex: 1 }} loading={busy} disabled={!email || password.length < 6} onPress={() => run(async () => { await signIn(email, password); afterAuth(); })} />
+                <Button title="Create account" kind="secondary" style={{ flex: 1 }} disabled={busy || !email || password.length < 8} onPress={() => run(async () => {
+                  const r = await signUp(email, password);
+                  if (r.needsConfirm) Alert.alert('Check your email', 'Tap the confirmation link we sent you, then come back and sign in.');
+                  else afterAuth();
+                })} />
+              </Row>
+              <T variant="small">Restoring onto a new phone? Just sign in with the same email — everything comes back.</T>
+            </Card>
+          </Section>
+        )
+      ) : null}
+
+      <Section title="Backup server" right={cloud.configured ? <Button title={showServer ? 'Hide' : 'Change'} kind="ghost" size="sm" onPress={() => setShowServer(!showServer)} /> : null}>
+        {showServer ? (
+          <Card style={{ gap: 12 }}>
+            <T variant="small">
+              Uses a free Supabase project (see the setup guide in the app’s README). Family members don’t need to do this — the family invite link sets it up for them.
+            </T>
+            <Input label="Project URL" value={url} onChangeText={setUrl} autoCapitalize="none" placeholder="https://xxxx.supabase.co" />
+            <Input label="Anon (public) key" value={key} onChangeText={setKey} autoCapitalize="none" placeholder="eyJ…" multiline />
+            <Button title="Save server" icon="save" disabled={!/^https:\/\/.+/.test(url.trim()) || key.trim().length < 20} onPress={() => run(async () => { await setCloudConfig({ url: url.trim(), anonKey: key.trim() }); setShowServer(false); })} />
+          </Card>
+        ) : (
+          <View><T variant="small">{cloud.configured ? 'Connected to your family’s backup server.' : ''}</T></View>
+        )}
+      </Section>
+    </ScrollView>
+  );
+}
