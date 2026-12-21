@@ -117,6 +117,61 @@
             "enableMinifyInReleaseBuilds": false
           }
         }
+      ],
+      [
+        "expo-widgets",
+        {
+          "enableAndroid": true,
+          "widgets": [
+            {
+              "name": "RoadTracker",
+              "displayName": "Road Less Travelled",
+              "description": "Start and stop journeys and see whether you're recording.",
+              "ios": {
+                "supportedFamilies": [
+                  "systemSmall"
+                ],
+                "initialLayout": "src/widgets/RoadWidgets.ios.tsx"
+              },
+              "android": {
+                "targetCellWidth": 2,
+                "targetCellHeight": 2,
+                "minWidth": 110,
+                "minHeight": 110,
+                "resizeMode": "both",
+                "initialLayout": "src/widgets/RoadWidgets.android.tsx"
+              }
+            },
+            {
+              "name": "RoadExplorer",
+              "displayName": "Explored roads",
+              "description": "A mini map of the roads you've explored, with recording controls.",
+              "ios": {
+                "supportedFamilies": [
+                  "systemMedium",
+                  "systemLarge"
+                ],
+                "contentMarginsDisabled": true,
+                "initialLayout": "src/widgets/RoadWidgets.ios.tsx"
+              },
+              "android": {
+                "targetCellWidth": 4,
+                "targetCellHeight": 2,
+                "minWidth": 250,
+                "minHeight": 110,
+                "resizeMode": "both",
+                "initialLayout": "src/widgets/RoadWidgets.android.tsx"
+              }
+            }
+          ]
+        }
+      ],
+      [
+        "expo-notifications",
+        {
+          "color": "#2F6B4F",
+          "icon": "./assets/notification-icon.png"
+        }
       ]
     ]
   }

@@ -6,6 +6,7 @@ import * as SystemUI from 'expo-system-ui';
 import React, { useEffect } from 'react';
 import { Text, View } from 'react-native';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useDriveNotificationTaps } from '../hooks/useDriveNotificationTaps';
 import { useLiveTracking } from '../hooks/useLiveTracking';
 import { bootstrap } from '../services/bootstrap';
 import { useApp } from '../state/store';
@@ -23,6 +24,7 @@ export default function RootLayout() {
     SystemUI.setBackgroundColorAsync(t.bg).catch(() => {});
   }, [t.bg]);
   useLiveTracking();
+  useDriveNotificationTaps();
 
   if (!ready) return <View style={{ flex: 1, backgroundColor: t.bg }} />;
   return (
@@ -60,6 +62,8 @@ function AppStack() {
       <Stack.Screen name="tracking-help" options={{ title: 'Reliable recording' }} />
       <Stack.Screen name="privacy" options={{ title: 'Privacy & your data' }} />
       <Stack.Screen name="join" options={{ headerShown: false }} />
+      <Stack.Screen name="track" options={{ headerShown: false, animation: 'none' }} />
+      <Stack.Screen name="auto-recording" options={{ title: 'Automatic recording' }} />
       <Stack.Screen name="rlt/join" options={{ headerShown: false }} />
       <Stack.Screen name="rlt/auth" options={{ title: 'Road Less Travelled' }} />
     </Stack>

@@ -7,6 +7,8 @@ import { processPending } from './processing';
 import { fullSync } from './sync';
 import { restoreRecording, refreshLive } from './tracking';
 import { resumeRegionProgress } from './offline';
+import { ensureAutoTrack, loadAutoTrack } from './autoTrack';
+import { updateWidgetsSoon } from './widgets';
 
 let started = false;
 
@@ -24,8 +26,11 @@ export async function bootstrap() {
     (m): Member => ({ userId: m.user_id, name: m.name, color: m.color, emoji: m.emoji, sharing: !!m.sharing }),
   );
   store.set({ me, onboarded, themePref, settings, members, showUnexplored });
+  await loadAutoTrack().catch(() => {});
   await restoreRecording().catch(() => {});
   store.set({ ready: true });
+  ensureAutoTrack().catch(() => {});
+  updateWidgetsSoon(0);
 
   initCloud()
     .then(() => afterConnect())
@@ -39,6 +44,7 @@ export async function bootstrap() {
   RNAppState.addEventListener('change', (s) => {
     if (s === 'active') {
       refreshLive().catch(() => {});
+      require('./autoTrack').checkAutoIdle().catch(() => {});
       afterConnect();
     }
   });

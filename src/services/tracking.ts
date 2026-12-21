@@ -25,15 +25,16 @@ export function onLiveFixes(l: (fixes: Location.LocationObject[]) => void) {
   return () => liveListeners.delete(l);
 }
 
-async function currentRec(): Promise<RecordingState | null> {
+export async function currentRec(): Promise<RecordingState | null> {
   if (cachedRec === undefined) cachedRec = await kvGet<RecordingState | null>(REC_KEY, null);
   return cachedRec;
 }
 
-async function setRec(r: RecordingState | null) {
+export async function setRec(r: RecordingState | null) {
   cachedRec = r;
   await kvSet(REC_KEY, r);
   store.set({ recording: r });
+  require('./widgets').updateWidgetsSoon();
 }
 
 // Must be defined at module scope, imported from the app entry before anything renders, so
@@ -53,6 +54,9 @@ TaskManager.defineTask<TaskData>(LOCATION_TASK, async ({ data, error }) => {
     }
   });
   liveListeners.forEach((fn) => fn(data.locations));
+  // automatic journeys: is it a drive, still a drive, or over?
+  if (rec.auto) await require('./autoTrack').onAutoFixes(data.locations).catch(() => {});
+  else require('./widgets').updateWidgetsSoon();
 });
 
 export type PermissionStatus = {
@@ -103,27 +107,73 @@ export async function openBatterySettings() {
   }
 }
 
-async function startUpdates(role: 'driver' | 'passenger') {
+/**
+ * `checking`: woken automatically, finding out whether this is a drive.
+ * `auto`: an automatically detected drive. Both need fixes even when standing still, so the
+ * end of the drive can be noticed (a manual journey only needs fixes when moving).
+ */
+export async function startUpdates(role: 'driver' | 'passenger', mode: 'manual' | 'checking' | 'auto' = 'manual') {
+  const title = mode === 'checking' ? 'Checking for a drive…' : mode === 'auto' ? 'Recording your drive (automatic)' : 'Recording your drive';
+  const body =
+    mode === 'checking'
+      ? 'You left your stopping place. If you’re not driving, this stops by itself in a few minutes.'
+      : mode === 'auto'
+        ? 'Stops by itself when you park. Open the app to stop now or pause automatic recording.'
+        : role === 'driver'
+          ? 'Road Less Travelled is colouring the roads you explore. Keep your eyes on the road!'
+          : 'Road Less Travelled is colouring the roads you explore. Tap to open.';
   await Location.startLocationUpdatesAsync(LOCATION_TASK, {
-    accuracy: Location.Accuracy.BestForNavigation,
-    timeInterval: 2000,
-    distanceInterval: 8,
+    accuracy: mode === 'checking' ? Location.Accuracy.High : Location.Accuracy.BestForNavigation,
+    timeInterval: mode === 'manual' ? 2000 : 3000,
+    distanceInterval: mode === 'manual' ? 8 : 0,
     pausesUpdatesAutomatically: false,
     activityType: Location.LocationActivityType.AutomotiveNavigation,
     showsBackgroundLocationIndicator: true,
     foregroundService: {
-      notificationTitle: 'Recording your drive',
-      notificationBody:
-        role === 'driver'
-          ? 'Road Less Travelled is colouring the roads you explore. Keep your eyes on the road!'
-          : 'Road Less Travelled is colouring the roads you explore. Tap to open.',
+      notificationTitle: title,
+      notificationBody: body,
       notificationColor: '#2F6B4F',
       killServiceOnDestroy: false,
     },
   });
 }
 
+/**
+ * Begin an automatic check (called when the phone leaves its stopping place). Points are kept
+ * in a journey that is only shown once the detector says it is a drive; if not, it is deleted.
+ */
+export async function startAutoCheck(auto: RecordingState['auto'], role: 'driver' | 'passenger'): Promise<boolean> {
+  if (await currentRec()) return false;
+  const db = await getDb();
+  const id = uuid();
+  const now = Date.now();
+  await db.runAsync(
+    'INSERT INTO journeys (id, user_id, started_at, status, role, updated_at) VALUES (?, ?, ?, ?, ?, ?)',
+    id, store.get().me.id, now, 'recording', role, now,
+  );
+  await setRec({ journeyId: id, state: 'recording', seg: 0, startedAt: now, role, auto });
+  store.set({ live: { distance: 0, fixes: 0, lastFixAt: null, speed: null, track: [] } });
+  try {
+    await startUpdates(role, 'checking');
+    return true;
+  } catch {
+    // Android can refuse to start recording from the background; the caller falls back to
+    // a notification the person can tap
+    await setRec(null);
+    await db.runAsync('DELETE FROM journeys WHERE id = ?', id);
+    return false;
+  }
+}
+
 export async function startJourney(role: 'driver' | 'passenger'): Promise<{ ok: boolean; reason?: string }> {
+  const running = await currentRec();
+  if (running) {
+    if (running.auto) {
+      await setRec({ ...running, auto: undefined, role });
+      await startUpdates(role, 'manual').catch(() => {});
+    }
+    return { ok: true };
+  }
   let perms = await permissionStatus();
   if (!perms.foreground || !perms.background) perms = await requestTrackingPermissions();
   if (!perms.foreground) return { ok: false, reason: 'Location permission is needed to record drives.' };
@@ -165,8 +215,11 @@ export async function pauseJourney() {
 export async function resumeJourney() {
   const rec = await currentRec();
   if (!rec || rec.state !== 'paused') return;
-  await setRec({ ...rec, state: 'recording', seg: rec.seg + 1 });
-  await startUpdates(rec.role);
+  // an automatic journey's stop timer starts again from now
+  const now = Date.now();
+  const auto = rec.auto ? { ...rec.auto, lastMovingAt: now, lastFixAt: now } : undefined;
+  await setRec({ ...rec, state: 'recording', seg: rec.seg + 1, auto });
+  await startUpdates(rec.role, rec.auto ? 'auto' : 'manual');
   const db = await getDb();
   await db.runAsync("UPDATE journeys SET status = 'recording', updated_at = ? WHERE id = ?", Date.now(), rec.journeyId);
 }
@@ -179,8 +232,12 @@ export async function finishJourney(): Promise<string | null> {
     if (await Location.hasStartedLocationUpdatesAsync(LOCATION_TASK)) await Location.stopLocationUpdatesAsync(LOCATION_TASK);
   } catch {}
   const db = await getDb();
-  await db.runAsync("UPDATE journeys SET status = 'processing', ended_at = ?, updated_at = ? WHERE id = ?", Date.now(), Date.now(), rec.journeyId);
+  // an automatic journey ends when movement stopped, not minutes later when we noticed
+  const ended = rec.auto?.phase === 'driving' ? Math.max(rec.startedAt, rec.auto.lastMovingAt + 30_000) : Date.now();
+  await db.runAsync("UPDATE journeys SET status = 'processing', ended_at = ?, updated_at = ? WHERE id = ?", ended, Date.now(), rec.journeyId);
+  if (rec.auto?.phase === 'driving') await db.runAsync('DELETE FROM points WHERE journey_id = ? AND t > ?', rec.journeyId, ended);
   await setRec(null);
+  require('./autoTrack').afterRecording().catch(() => {});
   return rec.journeyId;
 }
 
@@ -195,6 +252,7 @@ export async function discardJourney() {
   await db.runAsync('DELETE FROM points WHERE journey_id = ?', rec.journeyId);
   await db.runAsync('DELETE FROM journeys WHERE id = ?', rec.journeyId);
   await setRec(null);
+  require('./autoTrack').afterRecording().catch(() => {});
 }
 
 /**
@@ -209,9 +267,11 @@ export async function restoreRecording() {
     return;
   }
   await refreshLive();
+  // an automatic check or journey may have run out while nothing was arriving
+  if (rec.auto && (await require('./autoTrack').checkAutoIdle())) return;
   if (rec.state === 'recording' && !(await Location.hasStartedLocationUpdatesAsync(LOCATION_TASK).catch(() => false))) {
     try {
-      await startUpdates(rec.role);
+      await startUpdates(rec.role, rec.auto ? (rec.auto.phase === 'checking' ? 'checking' : 'auto') : 'manual');
     } catch {}
   }
 }

@@ -16,6 +16,7 @@ module.exports = {
     '^expo-crypto$': shim('empty'),
     '^expo-file-system(/legacy)?$': shim('expo-file-system'),
     '^expo-sharing$': shim('empty'),
+    '^expo-notifications$': shim('expo-notifications'),
     '^react-native-url-polyfill(/auto)?$': shim('empty'),
   },
 };

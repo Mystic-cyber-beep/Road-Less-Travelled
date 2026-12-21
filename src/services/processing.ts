@@ -114,6 +114,7 @@ export async function processJourney(journeyId: string, opts: { quiet?: boolean 
   if (!opts.quiet) toast(newM > 0 ? `${(newM / 1000).toFixed(1)} km of new road explored!` : 'Journey saved — all familiar roads this time.', 'sparkles');
   await checkAchievements(!opts.quiet);
   requestBackup();
+  require("./widgets").updateWidgetsSoon(2000, true);
   return 'complete';
 }
 

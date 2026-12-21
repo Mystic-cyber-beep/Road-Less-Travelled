@@ -279,7 +279,8 @@ export default function ExploreScreen() {
 
         {recording ? (
           <RecordingBar recording={recording} distance={live.distance} now={now} locked={driverLocked} lastFixAt={live.lastFixAt}
-            onPause={() => pauseJourney()} onResume={() => resumeJourney()} onFinish={finish} />
+            onPause={() => pauseJourney()} onResume={() => resumeJourney()} onFinish={finish}
+            onKeep={() => startJourney(recording.role)} onNotDriving={() => discardJourney()} />
         ) : (
           <Row gap={10}>
             <Button title="Start drive" icon="radio-button-on" size="lg" onPress={() => setStartOpen(true)} style={{ flex: 1 }} color={t.record} />
@@ -386,13 +387,31 @@ function PanelView({ panel, setPanel, destination, onSurprise, onExploreRoute, r
   }
 }
 
-function RecordingBar({ recording, distance, now, locked, lastFixAt, onPause, onResume, onFinish }: {
+function RecordingBar({ recording, distance, now, locked, lastFixAt, onPause, onResume, onFinish, onKeep, onNotDriving }: {
   recording: NonNullable<ReturnType<typeof store.get>['recording']>; distance: number; now: number; locked: boolean; lastFixAt: number | null;
-  onPause: () => void; onResume: () => void; onFinish: () => void;
+  onPause: () => void; onResume: () => void; onFinish: () => void; onKeep: () => void; onNotDriving: () => void;
 }) {
   const t = useTheme();
   const paused = recording.state === 'paused';
   const gpsOk = lastFixAt && now - lastFixAt < 60_000;
+  if (recording.auto?.phase === 'checking') {
+    // woken automatically: not yet known to be a drive
+    return (
+      <View style={[{ backgroundColor: t.overlay, borderRadius: radius.lg, padding: 16, gap: 12 }, cardShadow(t)]}>
+        <Row gap={10}>
+          <View style={{ width: 14, height: 14, borderRadius: 7, backgroundColor: t.accent }} />
+          <View style={{ flex: 1 }}>
+            <T variant="h2">Checking for a drive…</T>
+            <T variant="small">If you’re not driving, this is deleted by itself in a few minutes.</T>
+          </View>
+        </Row>
+        <Row>
+          <Button title="Record this drive" icon="radio-button-on" style={{ flex: 1 }} color={t.record} onPress={onKeep} />
+          <Button title="Not driving" icon="walk" kind="secondary" style={{ flex: 1 }} onPress={onNotDriving} />
+        </Row>
+      </View>
+    );
+  }
   return (
     <View style={[{ backgroundColor: t.overlay, borderRadius: radius.lg, padding: 16, gap: 14 }, cardShadow(t)]}>
       <Row style={{ justifyContent: 'space-between' }}>
@@ -401,7 +420,7 @@ function RecordingBar({ recording, distance, now, locked, lastFixAt, onPause, on
           <View>
             <T variant="h2">{paused ? 'Paused' : 'Recording'} · {fmtClock(now - recording.startedAt)}</T>
             <T variant="small">
-              {recording.role === 'driver' ? 'Driver' : 'Passenger'} · {paused ? 'not recording' : gpsOk ? 'GPS good' : 'waiting for GPS…'}
+              {recording.auto ? 'Automatic · ' : ''}{recording.role === 'driver' ? 'Driver' : 'Passenger'} · {paused ? 'not recording' : gpsOk ? 'GPS good' : 'waiting for GPS…'}
             </T>
           </View>
         </Row>

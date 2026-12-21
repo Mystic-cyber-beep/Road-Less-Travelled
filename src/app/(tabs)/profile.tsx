@@ -4,6 +4,7 @@ import { Pressable, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Avatar, Card, Chip, Divider, Input, ListItem, Row, Section, T, ToggleRow } from '../../components/ui';
 import { saveMe, savePrefs } from '../../services/bootstrap';
+import { autoTrackLabel } from '../../services/autoTrack';
 import { useApp } from '../../state/store';
 import { PROFILE_EMOJI, ROAD_COLORS, useTheme } from '../../theme';
 
@@ -14,6 +15,7 @@ export default function Profile() {
   const cloud = useApp((s) => s.cloud);
   const themePref = useApp((s) => s.themePref);
   const settings = useApp((s) => s.settings);
+  const autoTrack = useApp((s) => s.autoTrack);
   const [name, setName] = useState(me.name);
   const [pickEmoji, setPickEmoji] = useState(false);
 
@@ -56,6 +58,14 @@ export default function Profile() {
           <Divider />
           <ToggleRow icon="share-social" title="Share my exploration with family" subtitle="Family members can see the roads you’ve explored (never your live location)."
             value={me.shareHistory} onChange={(v) => saveMe({ shareHistory: v })} />
+        </Card>
+      </Section>
+
+      <Section title="Recording">
+        <Card style={{ paddingVertical: 4 }}>
+          <ListItem icon="car-sport" title="Automatic recording" subtitle={autoTrackLabel(autoTrack)} onPress={() => router.push('/auto-recording')} />
+          <Divider />
+          <ListItem icon="apps" title="Home screen widgets" subtitle="Start and stop from your home screen" onPress={() => router.push('/tracking-help')} />
         </Card>
       </Section>
 

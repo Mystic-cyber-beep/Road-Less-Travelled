@@ -22,7 +22,12 @@ export type RecordingState = {
   seg: number;
   startedAt: number;
   role: 'driver' | 'passenger';
+  /** set while recording was started automatically (drive detection state) */
+  auto?: import('../core/driveDetect').DetectState;
 };
+
+/** Automatic recording: on/off, and an optional privacy pause. */
+export type AutoTrackState = { enabled: boolean; pausedUntil: number | null };
 
 export type ViewMode = { kind: 'me' } | { kind: 'family' } | { kind: 'member'; userId: string } | { kind: 'none' };
 
@@ -49,6 +54,7 @@ export interface AppState {
   me: Me;
   members: Member[];
   recording: RecordingState | null;
+  autoTrack: AutoTrackState;
   live: { distance: number; fixes: number; lastFixAt: number | null; speed: number | null; track: [number, number][] };
   processing: { journeyId: string; message: string } | null;
   dataVersion: number;
@@ -100,6 +106,7 @@ export const store = new Store<AppState>({
   showUnexplored: true,
   cloud: { configured: false, signedIn: false, email: null, syncing: false, lastSync: null, error: null, familyId: null, familyName: null, inviteCode: null, isFamilyOwner: false, backup: null },
   toast: null,
+  autoTrack: { enabled: false, pausedUntil: null },
   settings: { allowUnsealed: true, allow4wd: false, maxDetour: 0.5, defaultRole: 'driver' },
   destination: null,
   focus: null,
