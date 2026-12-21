@@ -121,4 +121,12 @@ select pg_temp.check((select count(*) from profiles where id = '00000000-0000-00
 select pg_temp.check((select count(*) from storage.objects where name like '00000000-0000-0000-0000-00000000000b/%') = 0, 'deleted account: photos gone');
 select pg_temp.check((select count(*) from family_members where user_id = '00000000-0000-0000-0000-00000000000b') = 0, 'deleted account: family membership gone');
 select pg_temp.check((select count(*) from families) = 1, 'family remains for the others');
+-- no table-level powers beyond what the app uses; signed-out visitors can't call family functions
+select pg_temp.check(not exists (
+  select 1 from information_schema.role_table_grants
+  where table_schema = 'public' and grantee in ('anon', 'authenticated') and privilege_type in ('TRUNCATE', 'REFERENCES', 'TRIGGER')
+), 'app users cannot truncate or alter tables');
+select pg_temp.check(not has_function_privilege('anon', 'public.create_family(text)', 'execute')
+  and not has_function_privilege('anon', 'public.join_family(text)', 'execute')
+  and not has_function_privilege('anon', 'public.delete_my_account()', 'execute'), 'signed-out visitors cannot use family or account functions');
 \echo ALL PRIVACY TESTS PASSED

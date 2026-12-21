@@ -217,6 +217,21 @@ grant select, insert, update, delete on
   to authenticated;
 -- the keep-alive ping reads this table without signing in; its policies return no rows
 grant select on public.families to anon;
+-- nothing else for signed-out visitors, and no table-level powers the app never uses
+-- (TRUNCATE would bypass row-level security)
+revoke insert, update, delete, truncate, references, trigger on
+  public.profiles, public.families, public.family_members, public.explored_pieces,
+  public.journeys, public.discoveries, public.place_visits
+  from anon;
+revoke select on public.profiles, public.family_members, public.explored_pieces,
+  public.journeys, public.discoveries, public.place_visits from anon;
+revoke truncate, references, trigger on
+  public.profiles, public.families, public.family_members, public.explored_pieces,
+  public.journeys, public.discoveries, public.place_visits
+  from authenticated;
+revoke execute on function public.create_family(text), public.join_family(text), public.regenerate_invite(),
+  public.remove_member(uuid), public.is_family_peer(uuid), public.shares_history(uuid),
+  public.delete_my_account() from public, anon;
 grant execute on function public.is_family_peer(uuid), public.shares_history(uuid) to authenticated;
 
 -- ─────────────────────────────────────────── photo storage (private bucket)
