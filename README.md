@@ -30,7 +30,9 @@ and the family can see each other's roads in one private group.
    Also check *Settings → Battery → Background usage limits* and make sure the app is not in
    *Sleeping apps* or *Deep sleeping apps*.
 
-To update later, download the newer APK and install it over the top: your data stays.
+To update later, download the newer APK and install it over the top (**Install** / **Update**,
+don't uninstall first). Your profile, settings, journeys, discoveries and explored roads are kept:
+every build uses the same app id and signing key, and the database is upgraded in place.
 
 Do the same on Savannah's and Dakota's phones; each person signs in with their own account.
 
@@ -102,6 +104,15 @@ driven* but never to *unique km*.
 
 **Profile**: name, emoji, road colour, sharing on/off, light/dark/automatic theme,
 account and backup, family, offline maps, and privacy and data.
+
+### How road data loads
+The green unexplored roads come straight from the map's vector tiles, so they appear as fast as
+the map itself. The detailed road data used to colour your drives, Surprise Me and exploration
+routes is downloaded from OpenStreetMap in tiles of about 5 km. That happens quietly in the
+background for the area you're looking at (once the map stops moving, from street-level zoom),
+around you when the app opens, and along your drive. Each tile is downloaded once and kept on
+the phone. Loading never blocks the screen: Start drive and the tabs always work, and a
+Cancel button sits beside the loading message.
 
 ### Offline maps
 **Profile → Offline maps**: download your current view or a named region (up to about a
