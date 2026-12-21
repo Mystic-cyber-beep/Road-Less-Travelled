@@ -14,5 +14,8 @@ module.exports = {
     '^react-native$': shim('react-native'),
     '^expo-intent-launcher$': shim('empty'),
     '^expo-crypto$': shim('empty'),
+    '^expo-file-system(/legacy)?$': shim('expo-file-system'),
+    '^expo-sharing$': shim('empty'),
+    '^react-native-url-polyfill(/auto)?$': shim('empty'),
   },
 };

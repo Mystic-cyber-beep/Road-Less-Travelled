@@ -1,6 +1,6 @@
 import 'react-native-url-polyfill/auto';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { createClient, processLock, SupabaseClient } from '@supabase/supabase-js';
+import { createClient, SupabaseClient } from '@supabase/supabase-js';
 import { AppState as RNAppState } from 'react-native';
 import { getDb, kvGet, kvSet, inTransaction } from '../data/db';
 import { BUILT_IN_SERVER } from '../config/server';
@@ -43,7 +43,7 @@ export async function cloud(): Promise<SupabaseClient | null> {
   const key = cfg.url + cfg.anonKey;
   if (!client || key !== clientKey) {
     client = createClient(cfg.url, cfg.anonKey, {
-      auth: { storage: AsyncStorage, autoRefreshToken: true, persistSession: true, detectSessionInUrl: false, lock: processLock },
+      auth: { storage: AsyncStorage, autoRefreshToken: true, persistSession: true, detectSessionInUrl: false },
     });
     clientKey = key;
   }
