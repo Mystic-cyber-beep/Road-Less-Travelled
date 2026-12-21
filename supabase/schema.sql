@@ -190,9 +190,10 @@ language plpgsql security definer set search_path = public, auth, storage as $$
 declare uid uuid := auth.uid();
 begin
   if uid is null then raise exception 'not signed in'; end if;
-  -- the app removes photos through the Storage API first; this is a best-effort sweep
-  -- (newer Supabase projects refuse direct deletes from storage tables)
+  -- The app removes photo files through the Storage API first; this sweeps up anything left.
+  -- Supabase refuses direct deletes from storage tables unless the transaction opts in.
   begin
+    perform set_config('storage.allow_delete_query', 'true', true);
     delete from storage.objects where bucket_id = 'photos' and (storage.foldername(name))[1] = uid::text;
   exception when others then null;
   end;
@@ -204,6 +205,19 @@ end $$;
 revoke all on function public.delete_my_account() from public, anon;
 grant execute on function public.delete_my_account() to authenticated;
 grant execute on function public.create_family(text), public.join_family(text), public.regenerate_invite(), public.remove_member(uuid) to authenticated;
+
+-- ─────────────────────────────────────────── table access
+-- Newer Supabase projects don't expose new tables to app users automatically, so access is
+-- granted explicitly. These grants only open the door: the row-level security policies
+-- above decide which rows each person can actually see or change.
+grant usage on schema public to anon, authenticated;
+grant select, insert, update, delete on
+  public.profiles, public.families, public.family_members, public.explored_pieces,
+  public.journeys, public.discoveries, public.place_visits
+  to authenticated;
+-- the keep-alive ping reads this table without signing in; its policies return no rows
+grant select on public.families to anon;
+grant execute on function public.is_family_peer(uuid), public.shares_history(uuid) to authenticated;
 
 -- ─────────────────────────────────────────── photo storage (private bucket)
 insert into storage.buckets (id, name, public) values ('photos', 'photos', false) on conflict (id) do nothing;

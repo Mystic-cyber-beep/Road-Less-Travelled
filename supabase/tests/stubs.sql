@@ -17,6 +17,8 @@ create or replace function storage.foldername(name text) returns text[] language
   select (string_to_array(name, '/'))[1:array_length(string_to_array(name, '/'), 1) - 1] $$;
 grant usage on schema public, auth, storage to anon, authenticated;
 grant execute on function auth.uid() to anon, authenticated;
-alter default privileges in schema public grant all on tables to anon, authenticated;
-alter default privileges in schema public grant execute on functions to anon, authenticated;
+-- No default privileges on purpose: like a new Supabase project, tables are only reachable
+-- through the grants in schema.sql.
+revoke execute on all functions in schema public from public;
+alter default privileges in schema public revoke execute on functions from public;
 grant all on storage.objects to authenticated;

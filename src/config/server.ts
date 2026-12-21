@@ -7,4 +7,7 @@
  * protected by the row-level security rules in `supabase/schema.sql`, so people only ever
  * see their own data and what their family chose to share.
  */
-export const BUILT_IN_SERVER: { url: string; anonKey: string } | null = null;
+export const BUILT_IN_SERVER: { url: string; anonKey: string } | null = {
+  url: "https://sbskjaijjgebbcnrrhgy.supabase.co",
+  anonKey: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InNic2tqYWlqamdlYmJjbnJyaGd5Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc4NTUyOTksImV4cCI6MjExMzQzMTI5OX0.BKTIcJy1B6TaA4FZxdqplsVNU1vgdTIKasvuLB0BQzs",
+};

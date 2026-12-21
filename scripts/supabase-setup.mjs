@@ -169,9 +169,6 @@ async function runPrivacyTests(ref) {
   let t = readFileSync(join(ROOT, 'supabase', 'tests', 'rls_test.sql'), 'utf8')
     .split('\n')
     .filter((l) => !l.startsWith('\\'))
-    // Supabase refuses direct deletes of stored files (the app removes photos through the
-    // Storage API instead), so that one check only applies to the local test database.
-    .filter((l) => !l.includes("'deleted account: photos gone'"))
     .join('\n');
   t = `begin;\n${t}\nrollback;`;
   try {
@@ -179,6 +176,7 @@ async function runPrivacyTests(ref) {
   } catch (e) {
     fail(`Privacy test failed on the server: ${e.message}`);
   }
+  // each of the 26 checks raises an error if it fails, so getting here means all passed
   const left = await sql(ref, `select count(*)::int as n from auth.users where email like '%@example.com'`);
   if (left[0].n !== 0) fail('Test users were left behind.');
   log('  all privacy checks passed; nothing was left behind');
@@ -186,6 +184,11 @@ async function runPrivacyTests(ref) {
 
 async function configureAuth(ref) {
   log('Configuring sign-up (email + password, at least 8 characters, no confirmation email)…');
+  let current = null;
+  try {
+    current = await api('GET', `/projects/${ref}/config/auth`);
+  } catch {}
+  if (current) log(`  now: sign-up ${current.disable_signup ? 'OFF' : 'on'}, confirmation emails ${current.mailer_autoconfirm ? 'off' : 'ON'}, min password ${current.password_min_length}`);
   await api('PATCH', `/projects/${ref}/config/auth`, {
     disable_signup: false,
     external_email_enabled: true,
@@ -197,11 +200,17 @@ async function configureAuth(ref) {
 }
 
 async function clientKey(ref) {
-  const keys = await api('GET', `/projects/${ref}/api-keys?reveal=true`);
+  // The public client key is listed without `reveal` (which only secret keys need).
+  const keys = await api('GET', `/projects/${ref}/api-keys`);
   const legacy = keys.find((k) => k.name === 'anon' && k.api_key);
-  const publishable = keys.find((k) => k.type === 'publishable' && k.api_key);
+  const publishable = keys.find((k) => k.type === 'publishable' && k.api_key?.startsWith('sb_publishable_'));
   const k = legacy ?? publishable;
   if (!k) fail('Could not read the project’s public client key.');
+  // Safety: never build anything but the public key into the app.
+  if (k.api_key.startsWith('eyJ')) {
+    const role = JSON.parse(Buffer.from(k.api_key.split('.')[1], 'base64url').toString()).role;
+    if (role !== 'anon') fail(`Refusing to use a key with role "${role}".`);
+  } else if (!k.api_key.startsWith('sb_publishable_')) fail('Unexpected key type.');
   return k.api_key;
 }
 
@@ -239,7 +248,13 @@ const { ref } = await findOrCreateProject();
 await waitHealthy(ref);
 await installSchema(ref);
 await runPrivacyTests(ref);
-await configureAuth(ref);
+try {
+  await configureAuth(ref);
+} catch (e) {
+  if (e.status !== 403) throw e;
+  log('  ⚠ This token may not change sign-up settings. In the dashboard: Authentication → Sign In / Providers → Email:');
+  log('    turn OFF "Confirm email" (Supabase\'s free email service only reaches the project owner), then Save.');
+}
 const url = `https://${ref}.supabase.co`;
 writeConfig(url, await clientKey(ref));
 await saveBackupConnection(ref);
