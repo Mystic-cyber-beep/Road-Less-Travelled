@@ -6,7 +6,7 @@ import { getDb } from '../data/db';
 import { mapState } from '../state/mapState';
 import { store } from '../state/store';
 import { usersForView } from '../hooks/useExplored';
-import { ensureTiles, loadNetwork, tilesAround, tilesForCorridor } from './roadData';
+import { PRIORITY, areaNetwork, ensureTiles, loadNetwork, setRoadFocus, tilesAround, tilesForCorridor } from './roadData';
 import { exploredIdSet } from './stats';
 
 export async function getHere(): Promise<LonLat | null> {
@@ -35,16 +35,24 @@ async function viewExplored(): Promise<Set<string>> {
 
 const seen = new Set<string>();
 
-export async function surpriseMe(onProgress: (msg: string) => void, again = false): Promise<Suggestion | null> {
+/**
+ * Surprise Me: start close by (a few tiles, usually already cached by the background
+ * prefetch) and only widen the search if everything near is explored.
+ */
+export async function surpriseMe(onProgress: (msg: string) => void, again = false, isCancelled: () => boolean = () => false): Promise<Suggestion | null> {
   const here = (await getHere()) ?? mapState.center;
+  setRoadFocus(here);
   if (!again) seen.clear();
   const s = store.get().settings;
   const explored = await viewExplored();
-  for (const radius of [7000, 16000, 30000]) {
-    onProgress(radius > 7000 ? 'Looking a little further afield…' : 'Finding roads you haven’t explored…');
+  for (const radius of [2500, 6000, 14000, 30000]) {
+    if (isCancelled()) return null;
+    onProgress(radius > 2500 ? 'Looking a little further afield…' : 'Finding roads you haven’t explored…');
     const keys = tilesAround(here, radius);
-    await ensureTiles(keys, (d, n) => onProgress(`Loading nearby roads ${d}/${n}…`), 2);
-    const net = await loadNetwork(keys);
+    const failed = await ensureTiles(keys, (d, n) => n > 1 && onProgress(`Loading roads nearby ${d}/${n}…`), radius > 14000 ? 2 : 1);
+    if (isCancelled()) return null;
+    if (failed.length === keys.length) throw new Error('offline');
+    const net = await areaNetwork(keys);
     const list = suggestRoads(net, here, explored, {
       allowUnsealed: s.allowUnsealed, allow4wd: s.allow4wd, preferDistance: radius / 2.5, maxDistance: radius, exclude: seen,
     });
@@ -68,7 +76,8 @@ export async function explorationRoute(dest: LonLat, onProgress: (msg: string) =
   const margin = Math.max(3000, dist * 0.3);
   const keys = tilesForCorridor(from, dest, margin);
   onProgress('Loading roads between here and there…');
-  const failed = await ensureTiles(keys, (d, n) => onProgress(`Loading roads ${d}/${n}…`), 4);
+  setRoadFocus(from);
+  const failed = await ensureTiles(keys, (d, n) => onProgress(`Loading roads ${d}/${n}…`), keys.length > 30 ? 2 : 1, false, PRIORITY.now);
   if (failed.length > keys.length / 3) return { plan: null, from, reason: 'Couldn’t download road data — check your reception and try again.' };
   onProgress('Planning a route along new roads…');
   await new Promise((r) => setTimeout(r, 0));

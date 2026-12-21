@@ -51,7 +51,7 @@ export default function JourneyDetail() {
     <ScrollView style={{ flex: 1, backgroundColor: t.bg }} contentContainerStyle={{ padding: 16, gap: 14, paddingBottom: 40 }}>
       <Stack.Screen options={{ title: fmtDate(j.started_at) }} />
       <View style={{ height: 300, borderRadius: radius.lg, overflow: 'hidden' }}>
-        <ExploreMap ref={mapRef} route={null} track={null} highlight={newLines} highlightColor={me.color} showExplored={false}
+        <ExploreMap ref={mapRef} prefetchRoads={false} route={null} track={null} highlight={newLines} highlightColor={me.color} showExplored={false}
           altRoute={route} initial={route[0]?.length ? { center: route[0][0], zoom: 12 } : undefined} />
       </View>
       <T variant="small" center>Highlighted: roads explored for the first time on this drive. Dashed: the route driven.</T>

@@ -5,7 +5,21 @@ import { getDb, inTransaction } from '../data/db';
 /**
  * Road data comes from OpenStreetMap via the free Overpass API, fetched on demand for any
  * area (all of Australia, no rebuild needed for interstate trips) and cached on the phone
- * in 0.05° tiles so matching, Surprise Me and exploration routes work offline afterwards.
+ * in 0.05° tiles (about 5 km square) so matching, Surprise Me and exploration routes work
+ * offline afterwards.
+ *
+ * Speed matters here, so:
+ *  - every tile is downloaded at most once (SQLite cache, refreshed after 120 days), and
+ *    which tiles are cached is remembered in memory so panning never re-queries the database;
+ *  - requests for the same tile are shared rather than repeated;
+ *  - downloads go through one queue with priorities (what you asked for now > a drive being
+ *    processed > background prefetch) and the tiles nearest the area you're looking at first;
+ *  - parsed tiles stay in memory, and networks are built a tile at a time, yielding between
+ *    tiles, so the screen stays responsive while roads load.
+ *
+ * (The green "unexplored" roads on the map don't use any of this: they come straight from
+ * the basemap's vector tiles. This data is only needed for the things vector tiles can't do:
+ * matching GPS to exact road pieces, legal-access rules, Surprise Me and routing.)
  */
 export const OVERPASS_ENDPOINTS = [
   'https://overpass-api.de/api/interpreter',
@@ -16,11 +30,15 @@ export const OVERPASS_ENDPOINTS = [
 const STALE_MS = 120 * 24 * 3600 * 1000;
 export const USER_AGENT = 'RoadLessTravelled/1.0 (personal family exploration app)';
 
+export const PRIORITY = { background: 0, normal: 1, now: 2 } as const;
+export type Priority = (typeof PRIORITY)[keyof typeof PRIORITY];
+
 let endpointIdx = 0;
 
-async function overpass(query: string, timeoutMs = 90_000): Promise<any> {
+async function overpass(query: string, timeoutMs = 50_000): Promise<any> {
   let lastErr: unknown;
-  for (let attempt = 0; attempt < OVERPASS_ENDPOINTS.length * 2; attempt++) {
+  const attempts = OVERPASS_ENDPOINTS.length * 2;
+  for (let attempt = 0; attempt < attempts; attempt++) {
     const url = OVERPASS_ENDPOINTS[endpointIdx % OVERPASS_ENDPOINTS.length];
     const ctrl = new AbortController();
     const timer = setTimeout(() => ctrl.abort(), timeoutMs);
@@ -38,8 +56,8 @@ async function overpass(query: string, timeoutMs = 90_000): Promise<any> {
       return json;
     } catch (e) {
       lastErr = e;
-      endpointIdx++;
-      await new Promise((r) => setTimeout(r, 800 * (attempt + 1)));
+      endpointIdx++; // next attempt goes to another server
+      if (attempt < attempts - 1) await sleep(Math.min(3000, 400 * (attempt + 1)));
     } finally {
       clearTimeout(timer);
     }
@@ -49,18 +67,41 @@ async function overpass(query: string, timeoutMs = 90_000): Promise<any> {
 
 export { overpass as overpassRequest };
 
-function wayBBox(w: Way): BBox {
-  return bboxOf(w.c);
+const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
+/** Let the UI handle touches/rendering between chunks of heavy work. */
+export const yieldToUI = () => new Promise<void>((r) => setTimeout(r, 0));
+
+// ───────────────────────────────────────────── in-memory caches
+
+/** Tiles known to be in the SQLite cache (so panning doesn't query the database). */
+const known = new Set<string>();
+/** Recently used parsed tiles (avoids re-parsing JSON). Map keeps insertion order → LRU. */
+const parsed = new Map<string, Way[]>();
+const PARSED_MAX = 160;
+
+function remember(key: string, ways: Way[]) {
+  parsed.delete(key);
+  parsed.set(key, ways);
+  while (parsed.size > PARSED_MAX) parsed.delete(parsed.keys().next().value as string);
 }
+
+/** For tests: forget the in-memory caches (as after an app restart). */
+export function resetRoadMemory() {
+  known.clear();
+  parsed.clear();
+  shared = null;
+}
+
+// ───────────────────────────────────────────── download
 
 /** Fetch roads for a bbox and store them split into tiles. */
 async function fetchBlock(b: BBox, tileKeys: string[]): Promise<void> {
-  const json = await overpass(overpassQuery(b));
+  const json = await overpass(overpassQuery(b, tileKeys.length > 1 ? 90 : 40), tileKeys.length > 1 ? 100_000 : 50_000);
   const ways = parseOverpass(json);
   const perTile = new Map<string, Way[]>(tileKeys.map((k) => [k, []]));
   const tiles = tileKeys.map((k) => ({ k, bb: tileBBox(k) }));
   for (const w of ways) {
-    const wb = wayBBox(w);
+    const wb = bboxOf(w.c);
     for (const t of tiles) if (bboxIntersects(wb, t.bb)) perTile.get(t.k)!.push(w);
   }
   const db = await getDb();
@@ -70,85 +111,266 @@ async function fetchBlock(b: BBox, tileKeys: string[]): Promise<void> {
       await db.runAsync('INSERT OR REPLACE INTO road_tiles (key, fetched_at, data) VALUES (?, ?, ?)', k, now, JSON.stringify(list));
     }
   });
+  for (const [k, list] of perTile) {
+    known.add(k);
+    remember(k, list);
+  }
+}
+
+interface Job {
+  keys: string[];
+  prio: number;
+  center: LonLat;
+  done: Promise<string[]>; // resolves to the keys that failed
+  resolve: (failed: string[]) => void;
+}
+
+const queue: Job[] = [];
+const inflight = new Map<string, Job>();
+let active = 0;
+const MAX_ACTIVE = 2;
+let focus: LonLat | null = null;
+
+/** Where the user is looking/going: queued downloads nearest to this go first. */
+export function setRoadFocus(p: LonLat) {
+  focus = p;
+}
+
+function centerOf(keys: string[]): LonLat {
+  let x = 0, y = 0;
+  for (const k of keys) {
+    const b = tileBBox(k);
+    x += (b.minLon + b.maxLon) / 2;
+    y += (b.minLat + b.maxLat) / 2;
+  }
+  return [x / keys.length, y / keys.length];
+}
+
+function takeNext(): Job | undefined {
+  if (!queue.length) return undefined;
+  let best = 0;
+  const d = (j: Job) => (focus ? (j.center[0] - focus[0]) ** 2 + (j.center[1] - focus[1]) ** 2 : 0);
+  for (let i = 1; i < queue.length; i++) {
+    const a = queue[i], b = queue[best];
+    if (a.prio > b.prio || (a.prio === b.prio && d(a) < d(b))) best = i;
+  }
+  return queue.splice(best, 1)[0];
+}
+
+function pump() {
+  while (active < MAX_ACTIVE) {
+    const job = takeNext();
+    if (!job) return;
+    active++;
+    runJob(job)
+      .then(job.resolve, () => job.resolve(job.keys))
+      .finally(() => {
+        for (const k of job.keys) if (inflight.get(k) === job) inflight.delete(k);
+        active--;
+        pump();
+      });
+  }
+}
+
+async function runJob(job: Job): Promise<string[]> {
+  const b = job.keys.map(tileBBox).reduce((a, c) => ({
+    minLon: Math.min(a.minLon, c.minLon), minLat: Math.min(a.minLat, c.minLat),
+    maxLon: Math.max(a.maxLon, c.maxLon), maxLat: Math.max(a.maxLat, c.maxLat),
+  }));
+  try {
+    await fetchBlock(b, job.keys);
+    return [];
+  } catch {
+    if (job.keys.length === 1) return job.keys;
+    // dense areas can be too big for one request: fall back to single tiles
+    const failed: string[] = [];
+    for (const k of job.keys) {
+      try {
+        await fetchBlock(tileBBox(k), [k]);
+      } catch {
+        failed.push(k);
+      }
+    }
+    return failed;
+  }
+}
+
+function enqueue(keys: string[], prio: number): Job {
+  let resolve!: (f: string[]) => void;
+  const done = new Promise<string[]>((r) => (resolve = r));
+  const job: Job = { keys, prio, center: centerOf(keys), done, resolve };
+  for (const k of keys) inflight.set(k, job);
+  queue.push(job);
+  pump();
+  return job;
+}
+
+/** Drop queued (not yet started) background downloads, e.g. after the map has moved on. */
+export function cancelBackgroundDownloads() {
+  for (let i = queue.length - 1; i >= 0; i--) {
+    const j = queue[i];
+    if (j.prio !== PRIORITY.background) continue;
+    queue.splice(i, 1);
+    for (const k of j.keys) if (inflight.get(k) === j) inflight.delete(k);
+    j.resolve(j.keys);
+  }
+}
+
+export function roadDownloadsPending(): number {
+  return queue.length + active;
+}
+
+/** Which of these tiles are not cached yet. Uses memory first, the database only for unknowns. */
+export async function missingTiles(keys: string[]): Promise<string[]> {
+  const unknown = keys.filter((k) => !known.has(k));
+  if (!unknown.length) return [];
+  const have = await cachedTileKeys(unknown);
+  return unknown.filter((k) => !have.has(k));
 }
 
 export async function cachedTileKeys(keys: string[]): Promise<Set<string>> {
   const db = await getDb();
   const have = new Set<string>();
-  for (let i = 0; i < keys.length; i += 400) {
-    const chunk = keys.slice(i, i + 400);
-    const rows = await db.getAllAsync<{ key: string; fetched_at: number }>(
-      `SELECT key, fetched_at FROM road_tiles WHERE key IN (${chunk.map(() => '?').join(',')})`,
+  for (const k of keys) if (known.has(k)) have.add(k);
+  const rest = keys.filter((k) => !have.has(k));
+  for (let i = 0; i < rest.length; i += 400) {
+    const chunk = rest.slice(i, i + 400);
+    const rows = await db.getAllAsync<{ key: string }>(
+      `SELECT key FROM road_tiles WHERE key IN (${chunk.map(() => '?').join(',')})`,
       ...chunk,
     );
-    for (const r of rows) have.add(r.key);
+    for (const r of rows) {
+      have.add(r.key);
+      known.add(r.key);
+    }
   }
   return have;
 }
 
 /**
- * Make sure the given tiles are cached, fetching missing ones in blocks of up to 2x2 tiles.
- * Returns the keys that could not be fetched (offline / service down).
+ * Make sure the given tiles are cached. Missing tiles are downloaded (in blocks of
+ * `blockTiles`×`blockTiles` tiles, best for big rural areas; 1 = single tiles, fastest first
+ * result) through the shared queue. Returns the keys that could not be fetched (offline /
+ * service down). Tiles already being downloaded are waited for, not requested again.
  */
-export async function ensureTiles(keys: string[], onProgress?: (done: number, total: number) => void, blockTiles = 2, force = false): Promise<string[]> {
-  const have = force ? new Set<string>() : await cachedTileKeys(keys);
-  const missing = keys.filter((k) => !have.has(k));
+export async function ensureTiles(
+  keys: string[],
+  onProgress?: (done: number, total: number) => void,
+  blockTiles = 1,
+  force = false,
+  prio: Priority = PRIORITY.now,
+): Promise<string[]> {
+  const missing = force ? keys.slice() : await missingTiles(keys);
   if (!missing.length) return [];
-  // group missing tiles into blocks
-  const blocks = new Map<string, string[]>();
+  const waits: { job: Job; keys: string[] }[] = [];
+  const fresh: string[] = [];
   for (const k of missing) {
+    const j = inflight.get(k);
+    if (j && !force) {
+      if (j.prio < prio) j.prio = prio; // someone needs it sooner now
+      const w = waits.find((x) => x.job === j);
+      if (w) w.keys.push(k);
+      else waits.push({ job: j, keys: [k] });
+    } else fresh.push(k);
+  }
+  // group fresh tiles into blocks, keeping the caller's order (nearest first) within each
+  const blocks = new Map<string, string[]>();
+  for (const k of fresh) {
     const [x, y] = k.split('_').map(Number);
     const bk = `${Math.floor(x / blockTiles)}_${Math.floor(y / blockTiles)}`;
     let l = blocks.get(bk);
     if (!l) blocks.set(bk, (l = []));
     l.push(k);
   }
-  const failed: string[] = [];
+  for (const group of blocks.values()) waits.push({ job: enqueue(group, prio), keys: group });
+  pump();
+
   let done = 0;
-  const list = [...blocks.values()];
-  const worker = async () => {
-    while (list.length) {
-      const group = list.shift()!;
-      const bbs = group.map(tileBBox);
-      const b: BBox = {
-        minLon: Math.min(...bbs.map((x) => x.minLon)), minLat: Math.min(...bbs.map((x) => x.minLat)),
-        maxLon: Math.max(...bbs.map((x) => x.maxLon)), maxLat: Math.max(...bbs.map((x) => x.maxLat)),
-      };
-      try {
-        await fetchBlock(b, group);
-      } catch {
-        if (group.length > 1) {
-          // retry tile by tile (dense city blocks can be too big for one request)
-          for (const k of group) {
-            try {
-              await fetchBlock(tileBBox(k), [k]);
-            } catch {
-              failed.push(k);
-            }
-          }
-        } else failed.push(...group);
-      }
-      done += group.length;
+  const failed: string[] = [];
+  await Promise.all(
+    waits.map(async (w) => {
+      const f = await w.job.done;
+      for (const k of w.keys) if (f.includes(k)) failed.push(k);
+      done += w.keys.length;
       onProgress?.(done, missing.length);
-    }
-  };
-  await Promise.all([worker(), worker()]);
+    }),
+  );
   return failed;
 }
 
-export async function loadNetwork(keys: string[]): Promise<RoadNetwork> {
+// ───────────────────────────────────────────── networks
+
+async function tileWays(keys: string[]): Promise<Map<string, Way[]>> {
+  const out = new Map<string, Way[]>();
+  const need: string[] = [];
+  for (const k of keys) {
+    const w = parsed.get(k);
+    if (w) {
+      remember(k, w);
+      out.set(k, w);
+    } else need.push(k);
+  }
+  if (!need.length) return out;
   const db = await getDb();
-  const net = new RoadNetwork();
-  for (let i = 0; i < keys.length; i += 200) {
-    const chunk = keys.slice(i, i + 200);
-    const rows = await db.getAllAsync<{ data: string }>(
-      `SELECT data FROM road_tiles WHERE key IN (${chunk.map(() => '?').join(',')})`,
+  for (let i = 0; i < need.length; i += 50) {
+    const chunk = need.slice(i, i + 50);
+    const rows = await db.getAllAsync<{ key: string; data: string }>(
+      `SELECT key, data FROM road_tiles WHERE key IN (${chunk.map(() => '?').join(',')})`,
       ...chunk,
     );
-    for (const r of rows) net.addWays(JSON.parse(r.data) as Way[]);
+    for (const r of rows) {
+      const ways = JSON.parse(r.data) as Way[];
+      remember(r.key, ways);
+      out.set(r.key, ways);
+      known.add(r.key);
+    }
+  }
+  return out;
+}
+
+/** A fresh road network for exactly these tiles (built a tile at a time, yielding to the UI). */
+export async function loadNetwork(keys: string[]): Promise<RoadNetwork> {
+  const net = new RoadNetwork();
+  const ways = await tileWays(keys);
+  for (const k of keys) {
+    const w = ways.get(k);
+    if (!w) continue;
+    net.addWays(w);
+    await yieldToUI();
   }
   return net;
 }
+
+/**
+ * A network that grows as you explore the map (Surprise Me, exploration routes): tiles
+ * already added are never rebuilt. Restarted when it gets large, to bound memory.
+ */
+let shared: { net: RoadNetwork; tiles: Set<string> } | null = null;
+const SHARED_MAX_TILES = 200;
+
+export async function areaNetwork(keys: string[]): Promise<RoadNetwork> {
+  const add = (s: typeof shared) => keys.filter((k) => !s!.tiles.has(k));
+  if (!shared || shared.tiles.size + add(shared).length > SHARED_MAX_TILES) shared = { net: new RoadNetwork(), tiles: new Set() };
+  const s = shared;
+  const todo = add(s);
+  if (!todo.length) return s.net;
+  const ways = await tileWays(todo);
+  for (const k of todo) {
+    const w = ways.get(k);
+    if (!w) continue; // not downloaded (offline): try again next time
+    s.net.addWays(w);
+    s.tiles.add(k);
+    await yieldToUI();
+  }
+  return s.net;
+}
+
+/** Forget the shared network (after road data was refreshed). */
+export function resetAreaNetwork() {
+  shared = null;
+}
+
+// ───────────────────────────────────────────── tile sets
 
 /** Tiles touched by a track (each fix plus a buffer), much fewer than the track's bbox. */
 export function tilesAlongTrack(points: LonLat[], bufferM = 80): string[] {
@@ -164,13 +386,23 @@ export function tilesAlongTrack(points: LonLat[], bufferM = 80): string[] {
   return [...keys];
 }
 
+/** Sort tile keys nearest-first from a point. */
+export function byDistance(keys: string[], p: LonLat): string[] {
+  const d = (k: string) => {
+    const b = tileBBox(k);
+    return ((b.minLon + b.maxLon) / 2 - p[0]) ** 2 + ((b.minLat + b.maxLat) / 2 - p[1]) ** 2;
+  };
+  return keys.map((k) => [k, d(k)] as const).sort((a, b) => a[1] - b[1]).map((x) => x[0]);
+}
+
+/** Tiles within `radiusM` of a point, nearest first. */
 export function tilesAround(p: LonLat, radiusM: number): string[] {
-  return tilesForBBox(expandBBox({ minLon: p[0], minLat: p[1], maxLon: p[0], maxLat: p[1] }, radiusM));
+  return byDistance(tilesForBBox(expandBBox({ minLon: p[0], minLat: p[1], maxLon: p[0], maxLat: p[1] }, radiusM)), p);
 }
 
 /** Tiles in a corridor between two points (for exploration routes). */
 export function tilesForCorridor(a: LonLat, b: LonLat, marginM: number): string[] {
-  return tilesForBBox(expandBBox(bboxOf([a, b]), marginM));
+  return byDistance(tilesForBBox(expandBBox(bboxOf([a, b]), marginM)), a);
 }
 
 export async function refreshStaleTiles(keys: string[]): Promise<void> {
@@ -186,7 +418,10 @@ export async function refreshStaleTiles(keys: string[]): Promise<void> {
     stale.push(...rows.map((r) => r.key));
   }
   // Cached data is only replaced once fresh data has arrived, so being offline never loses it.
-  if (stale.length) await ensureTiles(stale, undefined, 2, true);
+  if (stale.length) {
+    await ensureTiles(stale, undefined, 2, true, PRIORITY.background);
+    resetAreaNetwork();
+  }
 }
 
 export async function roadCacheSize(): Promise<{ tiles: number; bytes: number }> {

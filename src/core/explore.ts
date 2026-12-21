@@ -126,18 +126,33 @@ export function suggestRoads(net: RoadNetwork, here: LonLat, explored: Set<strin
     if (ra !== rb) parent.set(ra, rb);
   };
   const groupOf = (p: Piece) => `w${p.wayId}`;
-  for (const p of net.pieces) if (!parent.has(groupOf(p))) parent.set(groupOf(p), groupOf(p));
-  for (const [, edges] of net.adj) {
+  // Only look at pieces inside the search area: the network may cover far more (it grows as
+  // the map is explored), and this runs on the UI thread.
+  const reach = o.maxDistance + 1000;
+  const dLat = reach / 111320, dLon = reach / (111320 * Math.cos((here[1] * Math.PI) / 180));
+  const area: Piece[] = [];
+  for (const p of net.pieces) {
+    if (Math.abs(p.a[0] - here[0]) <= dLon && Math.abs(p.a[1] - here[1]) <= dLat) area.push(p);
+  }
+  for (const p of area) if (!parent.has(groupOf(p))) parent.set(groupOf(p), groupOf(p));
+  const nodes = new Set<string>();
+  for (const p of area) {
+    nodes.add(p.na);
+    nodes.add(p.nb);
+  }
+  for (const n of nodes) {
+    const edges = net.adj.get(n);
+    if (!edges) continue;
     for (let i = 0; i < edges.length; i++)
       for (let j = i + 1; j < edges.length; j++) {
         const a = net.pieces[edges[i].piece], b = net.pieces[edges[j].piece];
-        if (a.wayId !== b.wayId && a.name && a.name === b.name) union(groupOf(a), groupOf(b));
+        if (a.wayId !== b.wayId && a.name && a.name === b.name && parent.has(groupOf(a)) && parent.has(groupOf(b))) union(groupOf(a), groupOf(b));
       }
   }
 
   type G = { pieces: Piece[]; unexplored: number; total: number; nearest: number; nearestPt: LonLat };
   const groups = new Map<string, G>();
-  for (const p of net.pieces) {
+  for (const p of area) {
     if (p.highway === 'motorway' || p.highway === 'motorway_link' || p.highway === 'trunk_link') continue;
     if (p.fourWd && !o.allow4wd) continue;
     if (!o.allowUnsealed && (p.unsealed || p.highway === 'track')) continue;

@@ -28,28 +28,38 @@ export default function RootLayout() {
   return (
     <SafeAreaProvider>
       <StatusBar style={t.dark ? 'light' : 'dark'} />
-      <Stack
-        screenOptions={{
-          headerStyle: { backgroundColor: t.bg },
-          headerTintColor: t.text,
-          headerTitleStyle: { fontWeight: '700' },
-          headerShadowVisible: false,
-          contentStyle: { backgroundColor: t.bg },
-        }}
-      >
-        <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-        <Stack.Screen name="onboarding" options={{ headerShown: false, gestureEnabled: false }} />
-        <Stack.Screen name="search" options={{ headerShown: false, presentation: 'modal', animation: 'fade_from_bottom' }} />
-        <Stack.Screen name="journey/[id]" options={{ title: 'Journey' }} />
-        <Stack.Screen name="discovery/[id]" options={{ title: 'Discovery' }} />
-        <Stack.Screen name="account" options={{ title: 'Account & backup' }} />
-        <Stack.Screen name="family" options={{ title: 'Family' }} />
-        <Stack.Screen name="offline" options={{ title: 'Offline maps' }} />
-        <Stack.Screen name="tracking-help" options={{ title: 'Reliable recording' }} />
-        <Stack.Screen name="privacy" options={{ title: 'Privacy & your data' }} />
-      </Stack>
+      <AppStack />
       <ToastHost />
     </SafeAreaProvider>
+  );
+}
+
+/** Screens are drawn edge-to-edge: pad the bottom so nothing sits under the system buttons. */
+function AppStack() {
+  const t = useTheme();
+  const insets = useSafeAreaInsets();
+  const noPad = { contentStyle: { backgroundColor: t.bg } };
+  return (
+    <Stack
+      screenOptions={{
+        headerStyle: { backgroundColor: t.bg },
+        headerTintColor: t.text,
+        headerTitleStyle: { fontWeight: '700' },
+        headerShadowVisible: false,
+        contentStyle: { backgroundColor: t.bg, paddingBottom: insets.bottom },
+      }}
+    >
+      <Stack.Screen name="(tabs)" options={{ headerShown: false, ...noPad }} />
+      <Stack.Screen name="onboarding" options={{ headerShown: false, gestureEnabled: false, ...noPad }} />
+      <Stack.Screen name="search" options={{ headerShown: false, presentation: 'modal', animation: 'fade_from_bottom' }} />
+      <Stack.Screen name="journey/[id]" options={{ title: 'Journey' }} />
+      <Stack.Screen name="discovery/[id]" options={{ title: 'Discovery' }} />
+      <Stack.Screen name="account" options={{ title: 'Account & backup' }} />
+      <Stack.Screen name="family" options={{ title: 'Family' }} />
+      <Stack.Screen name="offline" options={{ title: 'Offline maps' }} />
+      <Stack.Screen name="tracking-help" options={{ title: 'Reliable recording' }} />
+      <Stack.Screen name="privacy" options={{ title: 'Privacy & your data' }} />
+    </Stack>
   );
 }
 

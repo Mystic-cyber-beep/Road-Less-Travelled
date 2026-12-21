@@ -2,7 +2,7 @@ import { LonLat, encodePolyline, simplify, haversine } from '../core/geo';
 import { DEFAULT_MATCH, GpsPoint, drivenDistance, matchTrack } from '../core/matcher';
 import { getDb, inTransaction } from '../data/db';
 import { bumpData, store, toast } from '../state/store';
-import { ensureTiles, loadNetwork, tilesAlongTrack } from './roadData';
+import { PRIORITY, ensureTiles, loadNetwork, tilesAlongTrack } from './roadData';
 import { reverseGeocode } from './geocode';
 import { checkAchievements } from './stats';
 
@@ -48,7 +48,7 @@ export async function processJourney(journeyId: string, opts: { quiet?: boolean 
   setMsg('Loading road map…');
   const all = rows.filter((r) => r.acc == null || r.acc <= DEFAULT_MATCH.maxAccuracy).map((r) => [r.lon, r.lat] as LonLat);
   const keys = tilesAlongTrack(all);
-  const failed = await ensureTiles(keys, (d, n) => setMsg(`Downloading roads ${d}/${n}…`));
+  const failed = await ensureTiles(keys, (d, n) => setMsg(`Downloading roads ${d}/${n}…`), 2, false, PRIORITY.normal);
   if (failed.length) {
     await db.runAsync(
       "UPDATE journeys SET status = 'pending', distance_m = ?, route = ?, error = ?, updated_at = ? WHERE id = ?",

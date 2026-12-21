@@ -3,7 +3,7 @@ import { BBox } from '../core/geo';
 import { tilesForBBox } from '../core/roads';
 import { getDb, uuid } from '../data/db';
 import { MAP_STYLES } from '../theme';
-import { ensureTiles } from './roadData';
+import { PRIORITY, ensureTiles } from './roadData';
 
 /**
  * Offline regions for travel without reception: map imagery (vector tiles, both light and
@@ -78,7 +78,7 @@ export async function downloadRegion(name: string, bbox: BBox): Promise<string> 
   ensureTiles(tiles, async (done) => {
     await db.runAsync('UPDATE offline_regions SET road_tiles_done = ? WHERE id = ?', done, id);
     emit();
-  }, 4)
+  }, 4, false, PRIORITY.normal)
     .then(async (failed) => {
       await db.runAsync('UPDATE offline_regions SET status = ? WHERE id = ?', failed.length ? 'partial' : 'ready', id);
       emit();

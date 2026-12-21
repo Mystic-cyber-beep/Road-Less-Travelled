@@ -1,26 +1,35 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Redirect, Tabs } from 'expo-router';
 import React from 'react';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useApp } from '../../state/store';
 import { useTheme } from '../../theme';
 
+/** Height of the tab buttons themselves, above the system navigation bar. */
+const TAB_CONTENT = 64;
+
 export default function TabsLayout() {
   const t = useTheme();
+  const insets = useSafeAreaInsets();
   const onboarded = useApp((s) => s.onboarded);
   const recording = useApp((s) => s.recording);
   if (!onboarded) return <Redirect href="/onboarding" />;
 
   const icon = (name: keyof typeof Ionicons.glyphMap, active: keyof typeof Ionicons.glyphMap) =>
-    ({ color, focused }: { color: any; focused: boolean }) => <Ionicons name={focused ? active : name} size={24} color={color} />;
+    ({ color, focused }: { color: any; focused: boolean }) => <Ionicons name={focused ? active : name} size={26} color={color} />;
 
   return (
     <Tabs
       screenOptions={{
         headerShown: false,
         tabBarActiveTintColor: t.primary,
-        tabBarInactiveTintColor: t.muted,
-        tabBarStyle: { backgroundColor: t.card, borderTopColor: t.border, height: 64, paddingTop: 6 },
-        tabBarLabelStyle: { fontSize: 12, fontWeight: '600', marginBottom: 4 },
+        tabBarInactiveTintColor: t.tabInactive,
+        // The height must include the system navigation bar (Samsung's buttons or gesture
+        // bar): a fixed height here would squash the tabs underneath those buttons, where
+        // Android takes the touches. The tab bar adds the inset as bottom padding itself.
+        tabBarStyle: { backgroundColor: t.card, borderTopColor: t.border, borderTopWidth: 1, height: TAB_CONTENT + insets.bottom, paddingTop: 6 },
+        tabBarItemStyle: { paddingBottom: 6 },
+        tabBarLabelStyle: { fontSize: 12, fontWeight: '700' },
         sceneStyle: { backgroundColor: t.bg },
       }}
     >

@@ -25,6 +25,8 @@ export interface Theme {
   cardAlt: string;
   text: string;
   muted: string;
+  /** Unselected tab icons/labels: stronger than `muted` so they're easy to see. */
+  tabInactive: string;
   border: string;
   primary: string;
   primaryText: string;
@@ -42,6 +44,7 @@ const light: Theme = {
   cardAlt: '#EFEBE1',
   text: '#1C2620',
   muted: '#66756C',
+  tabInactive: '#3D4A42',
   border: '#E3DDD0',
   primary: '#2F6B4F',
   primaryText: '#FFFFFF',
@@ -59,6 +62,7 @@ const dark: Theme = {
   cardAlt: '#212C26',
   text: '#EEF3EF',
   muted: '#93A39A',
+  tabInactive: '#C9D4CD',
   border: '#2A372F',
   primary: '#5FB38A',
   primaryText: '#08130D',

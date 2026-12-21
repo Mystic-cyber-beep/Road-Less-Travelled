@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { haversine } from '../core/geo';
 import { store } from '../state/store';
+import { onDriveProgress } from '../services/roadPrefetch';
 import { onLiveFixes, refreshLive } from '../services/tracking';
 
 /** Keeps the live recording panel and track line up to date while the app is open. */
@@ -27,6 +28,7 @@ export function useLiveTracking() {
         track.push(p);
       }
       store.set({ live: { distance, track, fixes: n, lastFixAt: fixes[fixes.length - 1].timestamp, speed } });
+      if (track.length) onDriveProgress(track[track.length - 1]);
     });
     return () => {
       off();

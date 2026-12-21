@@ -13,6 +13,7 @@ import { savePrefs } from '../../services/bootstrap';
 import { listDiscoveries, Discovery } from '../../services/discoveries';
 import { RoadInfo, explorationRoute, getHere, roadInfoAt, surpriseMe } from '../../services/exploreActions';
 import { processJourney } from '../../services/processing';
+import { prefetchAround } from '../../services/roadPrefetch';
 import { discardJourney, finishJourney, pauseJourney, resumeJourney, startJourney } from '../../services/tracking';
 import { familyDiscoveries } from '../../services/sync';
 import { store, toast, useApp } from '../../state/store';
@@ -20,7 +21,6 @@ import { cardShadow, fmtClock, fmtDate, fmtDuration, fmtKm, radius, useTheme } f
 
 type Panel =
   | { kind: 'none' }
-  | { kind: 'busy'; message: string }
   | { kind: 'surprise'; s: Suggestion }
   | { kind: 'destination' }
   | { kind: 'route'; plan: ExplorationPlan; from: LonLat }
@@ -41,6 +41,10 @@ export default function ExploreScreen() {
   const focus = useApp((s) => s.focus);
   const version = useApp((s) => s.dataVersion);
   const [panel, setPanel] = useState<Panel>({ kind: 'none' });
+  // Road loading never blocks the screen: it shows as a small strip with Cancel, and Start
+  // drive, the map and the tabs all keep working meanwhile.
+  const [loading, setLoading] = useState<{ what: 'surprise' | 'route'; message: string } | null>(null);
+  const opId = useRef(0);
   const [follow, setFollow] = useState(false);
   const [startOpen, setStartOpen] = useState(false);
   const [discoveries, setDiscoveries] = useState<Discovery[]>([]);
@@ -93,15 +97,26 @@ export default function ExploreScreen() {
     return [...own, ...fam];
   }, [discoveries, famDisc, members]);
 
-  const busy = (message: string) => setPanel({ kind: 'busy', message });
+  useEffect(() => {
+    // fetch the roads around you in the background as soon as the map opens
+    getHere().then((p) => p && prefetchAround(p)).catch(() => {});
+  }, []);
+
+  const cancelLoading = () => {
+    opId.current++;
+    setLoading(null);
+  };
 
   const doSurprise = async (again = false) => {
     Haptics.selectionAsync().catch(() => {});
-    busy('Finding roads you haven’t explored…');
+    const id = ++opId.current;
+    const current = () => opId.current === id;
+    setLoading({ what: 'surprise', message: 'Finding roads you haven’t explored…' });
     try {
-      const s = await surpriseMe((m) => busy(m), again);
+      const s = await surpriseMe((m) => current() && setLoading({ what: 'surprise', message: m }), again, () => !current());
+      if (!current()) return;
+      setLoading(null);
       if (!s) {
-        setPanel({ kind: 'none' });
         Alert.alert('Nothing new nearby', 'You’ve explored every road we can find around here. Try somewhere new, or include unsealed roads in Profile → Exploring preferences.');
         return;
       }
@@ -109,17 +124,21 @@ export default function ExploreScreen() {
       setPanel({ kind: 'surprise', s });
       mapRef.current?.fitTo(s.lines.flat().concat([s.target]));
     } catch (e: any) {
-      setPanel({ kind: 'none' });
+      if (!current()) return;
+      setLoading(null);
       Alert.alert('Couldn’t load roads', 'Surprise Me needs reception the first time you use it in an area (or download the area in Profile → Offline maps).');
     }
   };
 
   const doExploreRoute = async () => {
     if (!destination) return;
-    busy('Planning an exploration route…');
-    const { plan, from, reason } = await explorationRoute(destination.lonlat, (m) => busy(m)).catch(() => ({ plan: null, from: destination.lonlat, reason: 'Couldn’t plan a route — check your reception.' }));
+    const id = ++opId.current;
+    const current = () => opId.current === id;
+    setLoading({ what: 'route', message: 'Planning an exploration route…' });
+    const { plan, from, reason } = await explorationRoute(destination.lonlat, (m) => current() && setLoading({ what: 'route', message: m })).catch(() => ({ plan: null, from: destination.lonlat, reason: 'Couldn’t plan a route — check your reception.' }));
+    if (!current()) return;
+    setLoading(null);
     if (!plan) {
-      setPanel({ kind: 'destination' });
       Alert.alert('Exploration route', reason ?? 'No route found.');
       return;
     }
@@ -131,7 +150,6 @@ export default function ExploreScreen() {
 
   const onMapPress = async (p: LonLat) => {
     if (driverLocked) return;
-    if (panel.kind === 'busy') return;
     const zoom = (await mapRef.current?.zoom()) ?? 14;
     const info = await roadInfoAt(p, zoom).catch(() => null);
     if (info) setPanel({ kind: 'road', info });
@@ -227,23 +245,21 @@ export default function ExploreScreen() {
         </View>
       ) : null}
 
-      {/* Right-side buttons */}
-      <View style={{ position: 'absolute', right: 12, bottom: (recording ? 200 : 110), gap: 12 }}>
-        <IconButton
-          icon={follow ? 'navigate' : 'navigate-outline'}
-          label="Follow my location"
-          color={follow ? t.primary : t.text}
-          onPress={async () => {
-            const here = await getHere();
-            if (!here) return Alert.alert('Location', 'Allow location access to see where you are.');
-            setFollow(true);
-            mapRef.current?.flyTo(here, 15);
-          }}
-        />
-      </View>
-
       {/* Bottom area */}
-      <View style={{ position: 'absolute', left: 12, right: 12, bottom: 12, gap: 10 }}>
+      <View style={{ position: 'absolute', left: 12, right: 12, bottom: 12, gap: 10 }} pointerEvents="box-none">
+        <View style={{ alignSelf: 'flex-end' }}>
+          <IconButton
+            icon={follow ? 'navigate' : 'navigate-outline'}
+            label="Follow my location"
+            color={follow ? t.primary : t.text}
+            onPress={async () => {
+              const here = await getHere();
+              if (!here) return Alert.alert('Location', 'Allow location access to see where you are.');
+              setFollow(true);
+              mapRef.current?.flyTo(here, 15);
+            }}
+          />
+        </View>
         {processing && !recording ? (
           <Row style={[{ backgroundColor: t.overlay, borderRadius: radius.md, padding: 12 }, cardShadow(t)]}>
             <ActivityIndicator color={t.primary} />
@@ -251,17 +267,25 @@ export default function ExploreScreen() {
           </Row>
         ) : null}
 
-        {!driverLocked ? <PanelView panel={panel} setPanel={setPanel} destination={destination} onSurprise={doSurprise} onExploreRoute={doExploreRoute} openGoogle={openGoogle} /> : null}
+        {loading && !driverLocked ? (
+          <Row style={[{ backgroundColor: t.overlay, borderRadius: radius.pill, paddingVertical: 8, paddingLeft: 16, paddingRight: 8 }, cardShadow(t)]}>
+            <ActivityIndicator color={t.primary} />
+            <T variant="small" style={{ flex: 1 }} numberOfLines={2}>{loading.message}</T>
+            <Button title="Cancel" kind="secondary" size="sm" onPress={cancelLoading} />
+          </Row>
+        ) : null}
+
+        {!driverLocked ? <PanelView panel={panel} setPanel={setPanel} destination={destination} onSurprise={doSurprise} onExploreRoute={doExploreRoute} routeLoading={loading?.what === 'route'} openGoogle={openGoogle} /> : null}
 
         {recording ? (
           <RecordingBar recording={recording} distance={live.distance} now={now} locked={driverLocked} lastFixAt={live.lastFixAt}
             onPause={() => pauseJourney()} onResume={() => resumeJourney()} onFinish={finish} />
-        ) : panel.kind === 'none' || panel.kind === 'road' ? (
+        ) : (
           <Row gap={10}>
             <Button title="Start drive" icon="radio-button-on" size="lg" onPress={() => setStartOpen(true)} style={{ flex: 1 }} color={t.record} />
-            <Button title="Surprise me" icon="dice" size="lg" kind="accent" onPress={() => doSurprise(false)} style={{ flex: 1 }} />
+            <Button title={loading?.what === 'surprise' ? 'Finding…' : 'Surprise me'} icon="dice" size="lg" kind="accent" loading={loading?.what === 'surprise'} onPress={() => doSurprise(false)} style={{ flex: 1 }} />
           </Row>
-        ) : null}
+        )}
       </View>
 
       <StartSheet open={startOpen} onClose={() => setStartOpen(false)} onStart={start} />
@@ -269,22 +293,15 @@ export default function ExploreScreen() {
   );
 }
 
-function PanelView({ panel, setPanel, destination, onSurprise, onExploreRoute, openGoogle }: {
+function PanelView({ panel, setPanel, destination, onSurprise, onExploreRoute, routeLoading, openGoogle }: {
   panel: Panel; setPanel: (p: Panel) => void; destination: { name: string; detail: string; lonlat: LonLat } | null;
-  onSurprise: (again: boolean) => void; onExploreRoute: () => void; openGoogle: (u: string) => void;
+  onSurprise: (again: boolean) => void; onExploreRoute: () => void; routeLoading: boolean; openGoogle: (u: string) => void;
 }) {
   const t = useTheme();
   const box = [{ backgroundColor: t.overlay, borderRadius: radius.lg, padding: 16, gap: 12 }, cardShadow(t)];
   const close = <IconButton icon="close" label="Close" size={34} bg={t.cardAlt} onPress={() => setPanel({ kind: 'none' })} />;
 
   switch (panel.kind) {
-    case 'busy':
-      return (
-        <Row style={box}>
-          <ActivityIndicator color={t.primary} />
-          <T style={{ flex: 1 }}>{panel.message}</T>
-        </Row>
-      );
     case 'surprise': {
       const s = panel.s;
       return (
@@ -322,7 +339,7 @@ function PanelView({ panel, setPanel, destination, onSurprise, onExploreRoute, o
           </Row>
           <Row>
             <Button title="Navigate" icon="navigate" style={{ flex: 1 }} onPress={() => openGoogle(googleMapsUrl(destination.lonlat, { navigate: true }))} />
-            <Button title="Explore route" icon="git-branch" kind="accent" style={{ flex: 1 }} onPress={onExploreRoute} />
+            <Button title="Explore route" icon="git-branch" kind="accent" style={{ flex: 1 }} loading={routeLoading} onPress={onExploreRoute} />
           </Row>
         </View>
       );
@@ -416,7 +433,7 @@ function StartSheet({ open, onClose, onStart }: { open: boolean; onClose: () => 
     </Pressable>
   );
   return (
-    <Modal visible={open} transparent animationType="slide" onRequestClose={onClose}>
+    <Modal visible={open} transparent animationType="slide" onRequestClose={onClose} statusBarTranslucent navigationBarTranslucent>
       <Pressable style={{ flex: 1, backgroundColor: '#0006' }} onPress={onClose} />
       <View style={{ backgroundColor: t.card, borderTopLeftRadius: 28, borderTopRightRadius: 28, padding: 20, paddingBottom: insets.bottom + 20, gap: 16 }}>
         <View style={{ alignSelf: 'center', width: 44, height: 5, borderRadius: 3, backgroundColor: t.border }} />

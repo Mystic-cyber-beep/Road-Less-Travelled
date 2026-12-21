@@ -1,10 +1,11 @@
 import { Ionicons } from '@expo/vector-icons';
-import { Camera, CameraRef, GeoJSONSource, Layer, Map, MapRef, Marker, UserLocation } from '@maplibre/maplibre-react-native';
+import { Camera, CameraRef, GeoJSONSource, Layer, Map, MapRef, Marker, OfflineManager, UserLocation } from '@maplibre/maplibre-react-native';
 import React, { forwardRef, useImperativeHandle, useMemo, useRef, useState } from 'react';
 import { View } from 'react-native';
 import { LonLat } from '../core/geo';
 import { useExploredGeoJSON } from '../hooks/useExplored';
 import { categoryOf } from '../services/discoveries';
+import { onMapIdle } from '../services/roadPrefetch';
 import { mapState } from '../state/mapState';
 import { useApp } from '../state/store';
 import { MAP_STYLES, MAP_STYLE_FALLBACK, UNEXPLORED_GREEN, useTheme } from '../theme';
@@ -32,6 +33,17 @@ interface Props {
   showExplored?: boolean;
   interactive?: boolean;
   initial?: { center: LonLat; zoom: number };
+  /** Download road data for the area in view once the map settles (main map only). */
+  prefetchRoads?: boolean;
+}
+
+// Keep more of the basemap's vector tiles on the phone (MapLibre's default is 50 MB), so
+// places you've looked at before draw instantly instead of downloading again.
+let cacheConfigured = false;
+function configureTileCache() {
+  if (cacheConfigured) return;
+  cacheConfigured = true;
+  OfflineManager.setMaximumAmbientCacheSize(300 * 1024 * 1024).catch(() => {});
 }
 
 const emptyFC: GeoJSON.FeatureCollection = { type: 'FeatureCollection', features: [] };
@@ -46,6 +58,7 @@ const lines = (ls: LonLat[][]): GeoJSON.FeatureCollection => ({
  */
 export const ExploreMap = forwardRef<ExploreMapHandle, Props>(function ExploreMap(p, ref) {
   const t = useTheme();
+  configureTileCache();
   const mapRef = useRef<MapRef>(null);
   const camRef = useRef<CameraRef>(null);
   const showUnexplored = useApp((s) => s.showUnexplored);
@@ -98,6 +111,7 @@ export const ExploreMap = forwardRef<ExploreMapHandle, Props>(function ExploreMa
         mapState.center = e.nativeEvent.center as LonLat;
         mapState.zoom = e.nativeEvent.zoom;
         mapState.bounds = e.nativeEvent.bounds as [number, number, number, number];
+        if (p.prefetchRoads !== false) onMapIdle(mapState.center, mapState.zoom, mapState.bounds);
       }}
     >
       <Camera

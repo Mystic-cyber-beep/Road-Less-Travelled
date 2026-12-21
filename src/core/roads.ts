@@ -127,10 +127,14 @@ export function parseOverpass(json: any): Way[] {
 }
 
 /** Overpass QL for all candidate roads in a bbox. Eligibility is re-checked client side. */
-export function overpassQuery(b: BBox): string {
+/**
+ * Overpass QL for the roads in a bbox. The modest timeout/maxsize matter: Overpass admits
+ * queries by their declared budget, so small declared budgets are served first when busy.
+ */
+export function overpassQuery(b: BBox, timeoutS = 40): string {
   const bb = `${b.minLat.toFixed(5)},${b.minLon.toFixed(5)},${b.maxLat.toFixed(5)},${b.maxLon.toFixed(5)}`;
   const re = `^(${MAIN_CLASSES.join('|')})$`;
-  return `[out:json][timeout:120];(way["highway"~"${re}"](${bb});way["highway"="service"]["name"][!"service"](${bb}););out body geom qt;`;
+  return `[out:json][timeout:${timeoutS}][maxsize:268435456];(way["highway"~"${re}"](${bb});way["highway"="service"]["name"][!"service"](${bb}););out body geom qt;`;
 }
 
 /** Overpass QL that sums eligible road length (metres) inside an OSM area (relation id). */
