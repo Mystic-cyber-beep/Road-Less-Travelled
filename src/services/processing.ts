@@ -1,6 +1,6 @@
 import { LonLat, encodePolyline, simplify, haversine } from '../core/geo';
 import { DEFAULT_MATCH, GpsPoint, drivenDistance, matchTrack } from '../core/matcher';
-import { getDb } from '../data/db';
+import { getDb, inTransaction } from '../data/db';
 import { bumpData, store, toast } from '../state/store';
 import { ensureTiles, loadNetwork, tilesAlongTrack } from './roadData';
 import { reverseGeocode } from './geocode';
@@ -78,7 +78,7 @@ export async function processJourney(journeyId: string, opts: { quiet?: boolean 
   const now = Date.now();
   const at = j.ended_at ?? now;
   let newM = 0, repeatM = 0;
-  await db.withTransactionAsync(async () => {
+  await inTransaction(async () => {
     for (const id of explored.keys()) {
       const p = net.pieces[net.byId.get(id)!];
       const existing = await db.getFirstAsync<{ first_journey: string | null }>('SELECT first_journey FROM explored WHERE user_id = ? AND piece_id = ?', j.user_id, id);
@@ -180,7 +180,7 @@ export async function deleteJourney(journeyId: string): Promise<void> {
   const db = await getDb();
   const j = await db.getFirstAsync<{ user_id: string }>('SELECT user_id FROM journeys WHERE id = ?', journeyId);
   if (!j) return;
-  await db.withTransactionAsync(async () => {
+  await inTransaction(async () => {
     const orphans = await db.getAllAsync<{ piece_id: string }>(
       `SELECT jp.piece_id FROM journey_pieces jp WHERE jp.journey_id = ?
        AND NOT EXISTS (SELECT 1 FROM journey_pieces o WHERE o.piece_id = jp.piece_id AND o.journey_id <> jp.journey_id

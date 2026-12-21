@@ -1,6 +1,6 @@
 import { BBox, LonLat, bboxIntersects, bboxOf, expandBBox } from '../core/geo';
 import { RoadNetwork, TILE_DEG, Way, overpassQuery, parseOverpass, tileBBox, tileKeyFor, tilesForBBox } from '../core/roads';
-import { getDb } from '../data/db';
+import { getDb, inTransaction } from '../data/db';
 
 /**
  * Road data comes from OpenStreetMap via the free Overpass API, fetched on demand for any
@@ -65,7 +65,7 @@ async function fetchBlock(b: BBox, tileKeys: string[]): Promise<void> {
   }
   const db = await getDb();
   const now = Date.now();
-  await db.withTransactionAsync(async () => {
+  await inTransaction(async () => {
     for (const [k, list] of perTile) {
       await db.runAsync('INSERT OR REPLACE INTO road_tiles (key, fetched_at, data) VALUES (?, ?, ?)', k, now, JSON.stringify(list));
     }

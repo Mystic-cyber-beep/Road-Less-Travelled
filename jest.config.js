@@ -1,7 +1,18 @@
+const shim = (n) => `<rootDir>/test/shims/${n}.ts`;
 module.exports = {
-  preset: 'ts-jest',
   testEnvironment: 'node',
   roots: ['<rootDir>/src'],
   testMatch: ['**/__tests__/**/*.test.ts'],
-  transform: { '^.+\\.tsx?$': ['ts-jest', { tsconfig: { strict: true, esModuleInterop: true, target: 'es2020', module: 'commonjs', types: ['jest', 'node'] }, diagnostics: { warnOnly: false } }] },
+  transform: {
+    '^.+\\.tsx?$': ['ts-jest', { tsconfig: { strict: true, esModuleInterop: true, target: 'es2022', module: 'commonjs', jsx: 'react-jsx', types: ['jest', 'node'] }, diagnostics: { warnOnly: false } }],
+  },
+  // Native modules are replaced with test doubles; everything else is the real app code.
+  moduleNameMapper: {
+    '^expo-sqlite$': shim('expo-sqlite'),
+    '^expo-location$': shim('expo-location'),
+    '^expo-task-manager$': shim('expo-task-manager'),
+    '^react-native$': shim('react-native'),
+    '^expo-intent-launcher$': shim('empty'),
+    '^expo-crypto$': shim('empty'),
+  },
 };

@@ -81,6 +81,20 @@ export function getDb(): Promise<SQLite.SQLiteDatabase> {
   return dbPromise;
 }
 
+let txQueue: Promise<unknown> = Promise.resolve();
+
+/**
+ * Run `fn` inside a transaction. All transactions go through one queue: expo-sqlite shares a
+ * single connection, so two overlapping transactions (e.g. the background GPS task writing
+ * fixes while a journey is being processed) would otherwise collide and fail.
+ */
+export async function inTransaction(fn: () => Promise<void>): Promise<void> {
+  const db = await getDb();
+  const run = txQueue.then(() => db.withTransactionAsync(fn));
+  txQueue = run.catch(() => {});
+  return run;
+}
+
 export async function kvGet<T>(k: string, fallback: T): Promise<T> {
   const db = await getDb();
   const r = await db.getFirstAsync<{ v: string }>('SELECT v FROM kv WHERE k = ?', k);

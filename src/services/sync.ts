@@ -1,5 +1,5 @@
 import * as FileSystem from 'expo-file-system/legacy';
-import { getDb, kvGet, kvSet } from '../data/db';
+import { getDb, kvGet, kvSet, inTransaction } from '../data/db';
 import { Member, bumpData, setCloud, store } from '../state/store';
 import { cloud, currentUserId, loadFamily, pushProfile } from './cloud';
 
@@ -166,7 +166,7 @@ async function restoreOwn(uid: string) {
   const pieces = await fetchAll<any>((a, b) => sb.from('explored_pieces').select('*').eq('user_id', uid).order('piece_id').range(a, b));
   await insertPieces(uid, pieces, true);
   const journeys = await fetchAll<any>((a, b) => sb.from('journeys').select('*').eq('user_id', uid).order('started_at').range(a, b));
-  await db.withTransactionAsync(async () => {
+  await inTransaction(async () => {
     for (const j of journeys) {
       await db.runAsync(
         `INSERT OR IGNORE INTO journeys (id, user_id, started_at, ended_at, status, role, distance_m, new_m, repeat_m, title, places, route, updated_at, synced)
@@ -196,7 +196,7 @@ async function restoreOwn(uid: string) {
 
 async function insertPieces(uid: string, rows: any[], synced: boolean) {
   const db = await getDb();
-  await db.withTransactionAsync(async () => {
+  await inTransaction(async () => {
     for (const r of rows) {
       await db.runAsync(
         `INSERT INTO explored (user_id, piece_id, way_id, seq, lon1, lat1, lon2, lat2, len, name, highway, unsealed, first_at, last_at, times, synced)

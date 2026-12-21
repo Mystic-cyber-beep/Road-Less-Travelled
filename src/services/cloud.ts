@@ -2,7 +2,7 @@ import 'react-native-url-polyfill/auto';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createClient, processLock, SupabaseClient } from '@supabase/supabase-js';
 import { AppState as RNAppState } from 'react-native';
-import { getDb, kvGet, kvSet } from '../data/db';
+import { getDb, kvGet, kvSet, inTransaction } from '../data/db';
 import { Me, setCloud, store } from '../state/store';
 
 /**
@@ -74,7 +74,7 @@ async function adoptUser(uid: string) {
   const me = store.get().me;
   if (me.id === uid) return;
   const db = await getDb();
-  await db.withTransactionAsync(async () => {
+  await inTransaction(async () => {
     for (const t of ['journeys', 'discoveries']) await db.runAsync(`UPDATE ${t} SET user_id = ?, synced = 0 WHERE user_id = 'local'`, uid);
     await db.runAsync(`UPDATE OR REPLACE explored SET user_id = ?, synced = 0 WHERE user_id = 'local'`, uid);
     await db.runAsync(`UPDATE OR REPLACE place_visits SET user_id = ?, synced = 0 WHERE user_id = 'local'`, uid);

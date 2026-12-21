@@ -1,7 +1,7 @@
 import * as FileSystem from 'expo-file-system/legacy';
 import * as Sharing from 'expo-sharing';
 import { decodePolyline } from '../core/geo';
-import { getDb, wipePersonalData } from '../data/db';
+import { getDb, wipePersonalData, inTransaction } from '../data/db';
 import { DEFAULT_ME, bumpData, store } from '../state/store';
 import { deleteAccountRemote, signOut } from './cloud';
 import { discardJourney } from './tracking';
@@ -79,7 +79,7 @@ export async function deleteAllJourneys() {
   await discardJourney();
   const js = await db.getAllAsync<{ id: string }>('SELECT id FROM journeys WHERE user_id = ?', me);
   const ps = await db.getAllAsync<{ piece_id: string }>('SELECT piece_id FROM explored WHERE user_id = ?', me);
-  await db.withTransactionAsync(async () => {
+  await inTransaction(async () => {
     for (const j of js) await db.runAsync("INSERT OR IGNORE INTO pending_deletes (kind, id) VALUES ('journey', ?)", j.id);
     for (const p of ps) await db.runAsync("INSERT OR IGNORE INTO pending_deletes (kind, id) VALUES ('piece', ?)", p.piece_id);
     await db.runAsync('DELETE FROM points WHERE journey_id IN (SELECT id FROM journeys WHERE user_id = ?)', me);

@@ -210,4 +210,6 @@ create policy photos_own on storage.objects for all
 drop policy if exists photos_family on storage.objects;
 create policy photos_family on storage.objects for select
   using (bucket_id = 'photos' and public.is_family_peer(((storage.foldername(name))[1])::uuid)
-         and public.shares_history(((storage.foldername(name))[1])::uuid));
+         and public.shares_history(((storage.foldername(name))[1])::uuid)
+         and exists (select 1 from public.discoveries d
+                     where d.id::text = (storage.foldername(name))[2] and d.shared));

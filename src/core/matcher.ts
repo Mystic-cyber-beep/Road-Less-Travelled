@@ -80,15 +80,32 @@ export function cleanPoints(points: GpsPoint[], opts: MatchOptions = DEFAULT_MAT
   return out;
 }
 
-/** Total distance driven (m) from raw GPS, robust to glitches. */
+/**
+ * Total distance driven (m) from raw GPS, robust to glitches. Positions are lightly smoothed
+ * first: summing raw fixes would add the GPS jitter's zig-zag to the distance.
+ */
 export function drivenDistance(points: GpsPoint[]): number {
-  const clean = cleanPoints(points, { ...DEFAULT_MATCH, minSpacing: 5, maxAccuracy: 50 });
+  const clean = cleanPoints(points, { ...DEFAULT_MATCH, minSpacing: 3, maxAccuracy: 50 });
+  const W = 2; // moving average over 5 fixes, not across time gaps
+  const sm: { lon: number; lat: number; t: number }[] = clean.map((p, i) => {
+    let lon = 0, lat = 0, n = 0;
+    for (let k = Math.max(0, i - W); k <= Math.min(clean.length - 1, i + W); k++) {
+      if (Math.abs(clean[k].t - p.t) > 30_000) continue;
+      lon += clean[k].lon; lat += clean[k].lat; n++;
+    }
+    return { lon: lon / n, lat: lat / n, t: p.t };
+  });
   let d = 0;
-  for (let i = 1; i < clean.length; i++) {
-    const a = clean[i - 1], b = clean[i];
+  for (let i = 1; i < sm.length; i++) {
+    const a = sm[i - 1], b = sm[i];
     const seg = haversine([a.lon, a.lat], [b.lon, b.lat]);
-    if ((b.t - a.t) > 5 * 60_000 && seg > 5000) continue; // big gap (e.g. tracking off) — don't invent distance
+    if (b.t - a.t > 5 * 60_000 && seg > 5000) continue; // big gap (e.g. tracking off) — don't invent distance
     d += seg;
+  }
+  // smoothing shortens the very ends slightly; add back the raw end segments
+  if (clean.length > 2 * W) {
+    d += haversine([clean[0].lon, clean[0].lat], [sm[0].lon, sm[0].lat]);
+    d += haversine([clean[clean.length - 1].lon, clean[clean.length - 1].lat], [sm[sm.length - 1].lon, sm[sm.length - 1].lat]);
   }
   return d;
 }

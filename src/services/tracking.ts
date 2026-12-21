@@ -1,7 +1,7 @@
 import * as Location from 'expo-location';
 import * as TaskManager from 'expo-task-manager';
 import { Linking, PermissionsAndroid, Platform } from 'react-native';
-import { getDb, kvGet, kvSet, uuid } from '../data/db';
+import { getDb, kvGet, kvSet, uuid, inTransaction } from '../data/db';
 import { haversine } from '../core/geo';
 import { RecordingState, store } from '../state/store';
 
@@ -43,7 +43,7 @@ TaskManager.defineTask<TaskData>(LOCATION_TASK, async ({ data, error }) => {
   const rec = await currentRec();
   if (!rec || rec.state !== 'recording') return;
   const db = await getDb();
-  await db.withTransactionAsync(async () => {
+  await inTransaction(async () => {
     for (const l of data.locations) {
       await db.runAsync(
         'INSERT INTO points (journey_id, seg, t, lat, lon, acc, speed, heading) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
