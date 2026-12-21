@@ -5,6 +5,7 @@ import { bumpData, store, toast } from '../state/store';
 import { PRIORITY, ensureTiles, loadNetwork, tilesAlongTrack } from './roadData';
 import { reverseGeocode } from './geocode';
 import { checkAchievements } from './stats';
+import { requestBackup } from './sync';
 
 /**
  * Turns a recorded journey into explored road pieces. Works fully offline when the road
@@ -112,6 +113,7 @@ export async function processJourney(journeyId: string, opts: { quiet?: boolean 
   bumpData();
   if (!opts.quiet) toast(newM > 0 ? `${(newM / 1000).toFixed(1)} km of new road explored!` : 'Journey saved — all familiar roads this time.', 'sparkles');
   await checkAchievements(!opts.quiet);
+  requestBackup();
   return 'complete';
 }
 
@@ -202,4 +204,5 @@ export async function deleteJourney(journeyId: string): Promise<void> {
     await db.runAsync("INSERT OR IGNORE INTO pending_deletes (kind, id) VALUES ('journey', ?)", journeyId);
   });
   bumpData();
+  requestBackup();
 }

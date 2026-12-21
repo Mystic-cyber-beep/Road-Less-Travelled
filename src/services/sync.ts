@@ -49,6 +49,22 @@ export function fullSync(opts: { restore?: boolean } = {}): Promise<void> {
   return syncing;
 }
 
+let backupTimer: ReturnType<typeof setTimeout> | null = null;
+
+/**
+ * Back up soon after something changed (a drive was processed, a discovery saved, a journey
+ * deleted). Debounced, so a burst of changes is one backup; does nothing when signed out.
+ * If offline, the next backup runs when reception returns or the app is next opened.
+ */
+export function requestBackup(delayMs = 5000) {
+  if (!store.get().cloud.signedIn) return;
+  if (backupTimer) clearTimeout(backupTimer);
+  backupTimer = setTimeout(() => {
+    backupTimer = null;
+    fullSync().catch(() => {});
+  }, delayMs);
+}
+
 async function pushDeletes(uid: string) {
   const sb = (await cloud())!;
   const db = await getDb();

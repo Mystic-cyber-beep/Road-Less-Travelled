@@ -1,7 +1,7 @@
 import * as FileSystem from 'expo-file-system/legacy';
 import { getDb, uuid } from '../data/db';
 import { bumpData, store } from '../state/store';
-import type { Photo } from './sync';
+import { requestBackup, type Photo } from './sync';
 
 export const CATEGORIES = [
   { id: 'beach', label: 'Beach', icon: 'umbrella', color: '#00A6FB' },
@@ -87,6 +87,7 @@ export async function saveDiscovery(d: Omit<Discovery, 'id' | 'user_id' | 'creat
     );
   }
   bumpData();
+  requestBackup();
   return id;
 }
 
@@ -101,4 +102,5 @@ export async function deleteDiscovery(id: string) {
   await db.runAsync('DELETE FROM discoveries WHERE id = ?', id);
   await db.runAsync("INSERT OR IGNORE INTO pending_deletes (kind, id) VALUES ('discovery', ?)", id);
   bumpData();
+  requestBackup();
 }

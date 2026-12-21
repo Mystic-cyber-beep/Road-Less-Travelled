@@ -217,6 +217,13 @@ d('accounts, backup and family sharing', () => {
     expect(await local(sav, 'SELECT COUNT(*) n FROM explored WHERE user_id = ?', karaId)).toBe(4);
   });
 
+  test('changes are backed up automatically a few seconds later', async () => {
+    const before = await count(fake, 'select count(*) n from public.discoveries where user_id = $1', [karaId]);
+    await kara.disc.saveDiscovery({ title: 'Picnic spot', note: null as any, category: 'picnic', lat: -34.91, lon: 138.61, visited_at: Date.now(), photos: [], shared: true });
+    await new Promise((r) => setTimeout(r, 7000));
+    expect(await count(fake, 'select count(*) n from public.discoveries where user_id = $1', [karaId])).toBe(before + 1);
+  });
+
   test('deleting an account removes its data and photos from the server, and leaves the family intact', async () => {
     kara.store.store.set({ recording: null });
     await kara.data.deleteEverything();

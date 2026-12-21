@@ -36,33 +36,39 @@ every build uses the same app id and signing key, and the database is upgraded i
 
 Do the same on Savannah's and Dakota's phones; each person signs in with their own account.
 
-## Set up accounts, backup and family sharing (one-off, free)
+## Accounts, backup and family sharing
 
-The app works fully on one phone without an account. Accounts are what give you backup
-(changing phones) and family sharing. They use **Supabase**'s free tier: no card needed, and it
-costs nothing at family scale.
+The app comes connected to the family's own free **Supabase** project (`Road-Less-Travelled`,
+separate from any other project), so nobody types server details:
 
-1. Go to <https://supabase.com>, sign up, and create a new project (any name, choose the
-   Sydney region, set a database password and keep it somewhere safe).
-2. In the project, open **SQL Editor → New query**, paste the whole of
-   [`supabase/schema.sql`](supabase/schema.sql), and press **Run**. This creates the tables, the
-   privacy rules and the private photo storage. It's safe to run again.
-3. Optional but easier: **Authentication → Providers → Email**, turn off *Confirm email*
-   so the girls can sign in straight away without clicking an email link.
-4. Open **Project Settings → API** (or *Data API*) and copy the **Project URL** and the
-   **anon public** key.
-5. In the app: **Profile → Account & backup → Backup server**, paste the URL and key, save,
-   then create your account.
-6. **Profile → Family → Create family**. Tap **Invite** and send the link to Savannah and
-   Dakota. Opening it on their phone fills in the server details and the invite code, so they
-   just create their own account and join.
+1. **Profile → Account & backup → Create account** (email + a password of 8+ characters).
+   Anything already recorded on the phone is kept and becomes part of the account.
+2. **Profile → Family → Create family**, then **Invite** and send the link to Savannah and Dakota.
+   They install the app, create their own accounts, and open the link (or type the code).
+3. Backups are automatic: a few seconds after a drive is processed or a discovery is saved, when
+   the app is opened, and when reception returns. **Back up now** forces one.
+4. On a new phone, just sign in: journeys, explored roads, discoveries and family come back.
 
-Only people with an invite code can join, and you can remove members or make a new code at any
-time.
+Only people with the invite code can join, and you can remove members or make a new code at any
+time. Each person chooses whether their roads are shared (Profile → *Share my roads*).
 
-Note: Supabase pauses free projects after a week with no activity at all; if that happens, open
-the Supabase dashboard and press *Restore*. Nothing is lost, and while it's paused the app keeps
-working and syncs when the project is back.
+**One setting to check in the Supabase dashboard:** *Authentication → Sign In / Providers →
+Email → Confirm email* should be **off**. Supabase's free email service only delivers to the
+project owner's own address, so with it on, the girls would never receive their confirmation
+email and couldn't sign in.
+
+Supabase pauses free projects after a week with no activity at all. Using the app counts; a small
+scheduled GitHub workflow (`supabase-keepalive.yml`) also pings it every three days once the
+code is on the `main` branch. If it ever pauses, press *Restore* in the dashboard; nothing is lost,
+and the app keeps working offline and catches up afterwards.
+
+**How the server was set up** (for reference, e.g. to set it up again): `supabase/schema.sql`
+holds the tables, row-level security, family functions and private photo storage, and
+`scripts/supabase-setup.mjs` installs it with a Supabase access token limited to that one project,
+runs the 26 privacy checks on the real server inside a transaction that is rolled back, and builds
+the project's public key into `src/config/server.ts`. The public ("anon") key is designed to ship
+inside apps: on its own it grants nothing, and every row and photo is protected by the
+row-level security rules.
 
 ## Using the app
 
@@ -124,8 +130,9 @@ map and the road data, so drives there are coloured without signal.
 - No live location sharing: family members only see journeys after they're finished, and only if
   that person has *Share my roads* turned on. Even then they see the roads, not the GPS trace,
   times or the journey list (journeys stay private to you).
-- Data lives on your phone first. With an account, it's also stored in your own Supabase project,
-  which only you control, behind row-level security rules (tested in `supabase/tests/`).
+- Data lives on your phone first. With an account, it's also stored in the family's own Supabase
+  project, which only you control, behind row-level security rules (tested in `supabase/tests/`,
+  on a local database in every build and on the real server during setup).
 - **Profile → Privacy & data**:
   - **Export**: everything as JSON plus all drives as GPX.
   - **Delete all journeys**.
@@ -184,6 +191,7 @@ npm ci
 npm run typecheck
 npm test                     # map matching, routing, stats, achievements, record→process→delete
 bash supabase/tests/run.sh   # privacy (RLS) tests against a local PostgreSQL, if installed
+RLT_PG_HOST=localhost npx jest cloudSync   # accounts, backup & family sharing against a local stand-in for Supabase
 npx expo prebuild --platform android && cd android && ./gradlew assembleRelease
 ```
 
