@@ -1,0 +1,31 @@
+name: Keep backup server awake
+
+# Supabase pauses free projects after 7 days without activity. A tiny read every 3 days
+# keeps the family's server awake even when nobody has been driving. (Row-level security
+# means this anonymous read returns no data.)
+on:
+  schedule:
+    - cron: '23 4 */3 * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Ping the server
+        run: |
+          read -r URL KEY < <(node -e "
+            const s = require('fs').readFileSync('src/config/server.ts', 'utf8');
+            const u = /url:\s*\"([^\"]+)\"/.exec(s), k = /anonKey:\s*\"([^\"]+)\"/.exec(s);
+            console.log(u && k ? u[1] + ' ' + k[1] : '');")
+          if [ -z "$URL" ]; then echo "No server configured in src/config/server.ts yet."; exit 0; fi
+          AUTH=()
+          case "$KEY" in eyJ*) AUTH=(-H "Authorization: Bearer $KEY");; esac
+          code=$(curl -s -o /dev/null -w '%{http_code}' "$URL/rest/v1/families?select=id&limit=1" -H "apikey: $KEY" "${AUTH[@]}")
+          echo "Server answered HTTP $code"
+          test "$code" = 200

@@ -2,7 +2,7 @@ import { router } from 'expo-router';
 import React, { useEffect, useState } from 'react';
 import { Alert, ScrollView, View } from 'react-native';
 import { Button, Card, Input, Row, Section, T } from '../components/ui';
-import { getCloudConfig, setCloudConfig, signIn, signOut, signUp } from '../services/cloud';
+import { BUILT_IN, getCloudConfig, setCloudConfig, signIn, signOut, signUp } from '../services/cloud';
 import { fullSync } from '../services/sync';
 import { useApp } from '../state/store';
 import { fmtDate, useTheme } from '../theme';
@@ -17,9 +17,17 @@ export default function Account() {
   const [showServer, setShowServer] = useState(false);
   const [url, setUrl] = useState('');
   const [key, setKey] = useState('');
+  // With the server built into the app, its details are hidden away under "Advanced".
+  const [custom, setCustom] = useState(false);
+  const builtIn = !!BUILT_IN && !custom;
 
   useEffect(() => {
-    getCloudConfig().then((c) => { setUrl(c?.url ?? ''); setKey(c?.anonKey ?? ''); setShowServer(!c); });
+    getCloudConfig().then((c) => {
+      setUrl(c?.url ?? '');
+      setKey(c?.anonKey ?? '');
+      setShowServer(!c);
+      setCustom(!!c && !!BUILT_IN && c.url !== BUILT_IN.url);
+    });
   }, [cloud.configured]);
 
   const run = async (fn: () => Promise<void>) => {
@@ -79,20 +87,31 @@ export default function Account() {
         )
       ) : null}
 
-      <Section title="Backup server" right={cloud.configured ? <Button title={showServer ? 'Hide' : 'Change'} kind="ghost" size="sm" onPress={() => setShowServer(!showServer)} /> : null}>
-        {showServer ? (
-          <Card style={{ gap: 12 }}>
-            <T variant="small">
-              Uses a free Supabase project (see the setup guide in the app’s README). Family members don’t need to do this — the family invite link sets it up for them.
-            </T>
-            <Input label="Project URL" value={url} onChangeText={setUrl} autoCapitalize="none" placeholder="https://xxxx.supabase.co" />
-            <Input label="Anon (public) key" value={key} onChangeText={setKey} autoCapitalize="none" placeholder="eyJ…" multiline />
-            <Button title="Save server" icon="save" disabled={!/^https:\/\/.+/.test(url.trim()) || key.trim().length < 20} onPress={() => run(async () => { await setCloudConfig({ url: url.trim(), anonKey: key.trim() }); setShowServer(false); })} />
-          </Card>
-        ) : (
-          <View><T variant="small">{cloud.configured ? 'Connected to your family’s backup server.' : ''}</T></View>
-        )}
-      </Section>
+      {builtIn && !showServer ? (
+        <View style={{ marginTop: 28, alignItems: 'center' }}>
+          <Button title="Advanced: use a different server" kind="ghost" size="sm" onPress={() => setShowServer(true)} />
+        </View>
+      ) : (
+        <Section title="Backup server" right={cloud.configured ? <Button title={showServer ? 'Hide' : 'Change'} kind="ghost" size="sm" onPress={() => setShowServer(!showServer)} /> : null}>
+          {showServer ? (
+            <Card style={{ gap: 12 }}>
+              <T variant="small">
+                {BUILT_IN
+                  ? 'The app comes set up with the family’s server. Only change this if you run your own Supabase project.'
+                  : 'Uses a free Supabase project (see the setup guide in the app’s README). Family members don’t need to do this — the family invite link sets it up for them.'}
+              </T>
+              <Input label="Project URL" value={url} onChangeText={setUrl} autoCapitalize="none" placeholder="https://xxxx.supabase.co" />
+              <Input label="Anon (public) key" value={key} onChangeText={setKey} autoCapitalize="none" placeholder="eyJ…" multiline />
+              <Button title="Save server" icon="save" disabled={!/^https:\/\/.+/.test(url.trim()) || key.trim().length < 20} onPress={() => run(async () => { await setCloudConfig({ url: url.trim(), anonKey: key.trim() }); setShowServer(false); })} />
+              {BUILT_IN && custom ? (
+                <Button title="Use the built-in server" kind="ghost" onPress={() => run(async () => { await setCloudConfig(null); setCustom(false); setShowServer(false); })} />
+              ) : null}
+            </Card>
+          ) : (
+            <View><T variant="small">{cloud.configured ? 'Connected to your family’s backup server.' : ''}</T></View>
+          )}
+        </Section>
+      )}
     </ScrollView>
   );
 }

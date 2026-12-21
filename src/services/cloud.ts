@@ -3,6 +3,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createClient, processLock, SupabaseClient } from '@supabase/supabase-js';
 import { AppState as RNAppState } from 'react-native';
 import { getDb, kvGet, kvSet, inTransaction } from '../data/db';
+import { BUILT_IN_SERVER } from '../config/server';
 import { Me, setCloud, store } from '../state/store';
 
 /**
@@ -15,10 +16,11 @@ export interface CloudConfig {
   anonKey: string;
 }
 
-const BUILT_IN: CloudConfig | null =
-  process.env.EXPO_PUBLIC_SUPABASE_URL && process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY
+export const BUILT_IN: CloudConfig | null =
+  BUILT_IN_SERVER ??
+  (process.env.EXPO_PUBLIC_SUPABASE_URL && process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY
     ? { url: process.env.EXPO_PUBLIC_SUPABASE_URL, anonKey: process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY }
-    : null;
+    : null);
 
 let client: SupabaseClient | null = null;
 let clientKey = '';
@@ -28,7 +30,8 @@ export async function getCloudConfig(): Promise<CloudConfig | null> {
 }
 
 export async function setCloudConfig(cfg: CloudConfig | null) {
-  await kvSet('cloudConfig', cfg);
+  // choosing the built-in server again just clears the override
+  await kvSet('cloudConfig', cfg && BUILT_IN && cfg.url.replace(/\/+$/, '') === BUILT_IN.url.replace(/\/+$/, '') ? null : cfg);
   client = null;
   clientKey = '';
   await initCloud();
@@ -212,6 +215,7 @@ export async function inviteLink(): Promise<string | null> {
   const cfg = await getCloudConfig();
   const code = store.get().cloud.inviteCode;
   if (!cfg || !code) return null;
+  if (BUILT_IN && cfg.url === BUILT_IN.url) return `roadlesstravelled://join?code=${code}`; // the app already knows the server
   return `roadlesstravelled://join?code=${code}&url=${encodeURIComponent(cfg.url)}&key=${encodeURIComponent(cfg.anonKey)}`;
 }
 

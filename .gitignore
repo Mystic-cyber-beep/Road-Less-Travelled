@@ -39,3 +39,6 @@ yarn-error.*
 # generated native folders
 /ios
 /android
+
+# Supabase setup: database password stays on this machine
+supabase/.secrets/
