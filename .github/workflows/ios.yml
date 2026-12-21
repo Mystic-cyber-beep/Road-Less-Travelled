@@ -23,7 +23,7 @@ concurrency:
 
 jobs:
   ipa:
-    runs-on: macos-15
+    runs-on: macos-26
     timeout-minutes: 90
     env:
       RLT_BUILD_NUMBER: ${{ github.run_number }}
@@ -38,7 +38,7 @@ jobs:
         run: npx tsc --noEmit
       - name: Generate native iPhone project
         run: npx expo prebuild --platform ios --clean
-      - name: Use the newest Xcode 26 (Expo needs Swift 6.2)
+      - name: Use the newest Xcode 26 (Expo needs Xcode 26.4 or later)
         run: |
           ls -d /Applications/Xcode*.app
           X=$(ls -d /Applications/Xcode_26*.app | grep -v -i beta | sort -V | tail -1)
