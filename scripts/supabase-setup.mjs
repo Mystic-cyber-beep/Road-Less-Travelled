@@ -3,9 +3,9 @@
  * Sets up Road Less Travelled's own free Supabase project, end to end, through Supabase's
  * Management API:
  *
- *   1. finds the project named "road-less-travelled", or creates it (Sydney region) in an
- *      organisation on the FREE plan — it refuses to create anything in a paid organisation,
- *      and never reads, changes or deletes any other project;
+ *   1. finds the project named "Road-Less-Travelled" (or the one given with --ref). Only with
+ *      --create does it create one (Sydney, FREE-plan organisation only). It never changes
+ *      or deletes any other project;
  *   2. waits for it to start, then installs supabase/schema.sql (tables, row-level security,
  *      family functions, private photo storage);
  *   3. runs the privacy tests (supabase/tests/rls_test.sql) on the real server inside a
@@ -18,7 +18,7 @@
  * Needs a Supabase personal access token: SUPABASE_ACCESS_TOKEN, or (in Claude's cloud
  * environment) one saved for api.supabase.com, which the network proxy adds itself.
  *
- *   node scripts/supabase-setup.mjs [--org <slug>] [--dry-run]
+ *   node scripts/supabase-setup.mjs [--ref <project-ref>] [--create [--org <slug>]] [--dry-run]
  */
 import { randomBytes } from 'node:crypto';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -32,6 +32,9 @@ const REGION = 'ap-southeast-2'; // Sydney: closest to South Australia
 const args = process.argv.slice(2);
 const argOrg = args.includes('--org') ? args[args.indexOf('--org') + 1] : null;
 const dryRun = args.includes('--dry-run');
+const argRef = args.includes('--ref') ? args[args.indexOf('--ref') + 1] : null;
+// Only ever creates a project when asked to; by default it works on the existing one.
+const allowCreate = args.includes('--create');
 const token = process.env.SUPABASE_ACCESS_TOKEN || 'added-by-network-proxy';
 
 const log = (...a) => console.log('•', ...a);
@@ -65,14 +68,21 @@ const sql = (ref, query) => api('POST', `/projects/${ref}/database/query`, { que
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 async function findOrCreateProject() {
+  if (argRef) {
+    const p = await api('GET', `/projects/${argRef}`);
+    log(`Using project "${p.name}" (${argRef}).`);
+    return { ref: argRef, created: false };
+  }
   const projects = await api('GET', '/projects');
-  const mine = projects.filter((p) => p.name === NAME);
+  const norm = (n) => String(n).toLowerCase().replace(/[^a-z0-9]+/g, '-');
+  const mine = projects.filter((p) => norm(p.name) === NAME);
   log(`Your account has ${projects.length} Supabase project(s); only "${NAME}" will be used.`);
   if (mine.length > 1) fail(`More than one project is named "${NAME}". Rename or delete the extra one first.`);
   if (mine.length === 1) {
-    log(`Found existing project "${NAME}" (${mine[0].id}).`);
+    log(`Found existing project "${mine[0].name}" (${mine[0].id}).`);
     return { ref: mine[0].id, created: false };
   }
+  if (!allowCreate) fail(`No project named "${NAME}" is visible to this token. Nothing was created (run with --create to let the script create one).`);
 
   const orgs = await api('GET', '/organizations');
   if (!orgs.length) fail('This Supabase account has no organisation. Create one (free) in the Supabase dashboard first.');
