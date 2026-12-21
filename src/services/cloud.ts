@@ -4,7 +4,9 @@ import { createClient, SupabaseClient } from '@supabase/supabase-js';
 import { AppState as RNAppState } from 'react-native';
 import { getDb, kvGet, kvSet, inTransaction } from '../data/db';
 import { BUILT_IN_SERVER } from '../config/server';
-import { Me, setCloud, store } from '../state/store';
+import { AUTH_URL, INVITE_URL } from '../config/links';
+import { clearPendingInvite, getPendingInvite } from './invite';
+import { Me, setCloud, store, toast } from '../state/store';
 
 /**
  * Cloud backup + private family sharing on Supabase (free tier). The server address and
@@ -92,7 +94,8 @@ async function adoptUser(uid: string) {
 export async function signUp(email: string, password: string): Promise<{ needsConfirm: boolean }> {
   const sb = await cloud();
   if (!sb) throw new Error('Cloud backup is not set up yet.');
-  const { data, error } = await sb.auth.signUp({ email: email.trim(), password });
+  // the confirmation email (if the server sends one) opens the app via the family web page
+  const { data, error } = await sb.auth.signUp({ email: email.trim(), password, options: { emailRedirectTo: AUTH_URL } });
   if (error) throw error;
   if (data.session) await afterSignIn(data.session.user.id, data.session.user.email ?? email);
   return { needsConfirm: !data.session };
@@ -122,6 +125,43 @@ async function afterSignIn(uid: string, email: string) {
   }
   const { fullSync } = require('./sync');
   await fullSync({ restore: true });
+  await joinPendingInvite();
+}
+
+/**
+ * Join the family whose invitation was opened before this person had an account. Returns the
+ * family's name when they joined.
+ */
+export async function joinPendingInvite(): Promise<string | null> {
+  const code = await getPendingInvite();
+  if (!code || !store.get().cloud.signedIn) return null;
+  if (store.get().cloud.familyId) {
+    await clearPendingInvite();
+    return null;
+  }
+  try {
+    await joinFamily(code);
+    await clearPendingInvite();
+    const name = store.get().cloud.familyName;
+    toast(`You’ve joined ${name ?? 'the family'}`, 'people');
+    return name;
+  } catch (e: any) {
+    // a wrong or replaced code: drop it so it doesn't fail on every sign-in; the Family screen
+    // still lets them type a new one
+    await clearPendingInvite();
+    setCloud({ error: `Couldn’t join the family: ${e?.message ?? e}` });
+    return null;
+  }
+}
+
+/** Sign-in from the link in a confirmation or password email (tokens arrive in the link's #fragment). */
+export async function signInFromEmailLink(p: Record<string, string>): Promise<'signed-in' | 'error'> {
+  const sb = await cloud();
+  if (!sb || !p.access_token || !p.refresh_token) return 'error';
+  const { data, error } = await sb.auth.setSession({ access_token: p.access_token, refresh_token: p.refresh_token });
+  if (error || !data.session) return 'error';
+  await afterSignIn(data.session.user.id, data.session.user.email ?? '');
+  return 'signed-in';
 }
 
 export async function signOut() {
@@ -175,6 +215,7 @@ export async function joinFamily(code: string) {
   if (!sb) throw new Error('Sign in first');
   const { error } = await sb.rpc('join_family', { code });
   if (error) throw error;
+  await clearPendingInvite();
   await loadFamily();
   const { fullSync } = require('./sync');
   await fullSync();
@@ -215,8 +256,10 @@ export async function inviteLink(): Promise<string | null> {
   const cfg = await getCloudConfig();
   const code = store.get().cloud.inviteCode;
   if (!cfg || !code) return null;
-  if (BUILT_IN && cfg.url === BUILT_IN.url) return `roadlesstravelled://join?code=${code}`; // the app already knows the server
-  return `roadlesstravelled://join?code=${code}&url=${encodeURIComponent(cfg.url)}&key=${encodeURIComponent(cfg.anonKey)}`;
+  // a normal https link (clickable in Messenger, SMS, WhatsApp, email); the app already knows the server
+  if (BUILT_IN && cfg.url === BUILT_IN.url) return `${INVITE_URL}#code=${code}`;
+  // a self-hosted server: the link also carries its (public) address and key
+  return `${INVITE_URL}#code=${code}&url=${encodeURIComponent(cfg.url)}&key=${encodeURIComponent(cfg.anonKey)}`;
 }
 
 export function parseInvite(text: string): { code: string; config: CloudConfig | null } | null {

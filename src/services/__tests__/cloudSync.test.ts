@@ -32,6 +32,8 @@ function phone() {
     disc: require('../discoveries') as typeof import('../discoveries'),
     processing: require('../processing') as typeof import('../processing'),
     data: require('../dataExport') as typeof import('../dataExport'),
+    invite: require('../invite') as typeof import('../invite'),
+    stats: require('../stats') as typeof import('../stats'),
   };
 }
 type Phone = ReturnType<typeof phone>;
@@ -113,6 +115,7 @@ d('accounts, backup and family sharing', () => {
     expect(await local(kara, 'SELECT COUNT(*) n FROM explored WHERE user_id = ?', karaId)).toBe(10);
     expect(await local(kara, 'SELECT COUNT(*) n FROM discoveries WHERE user_id = ?', karaId)).toBe(2);
     expect(await local(kara, 'SELECT COUNT(*) n FROM explored WHERE synced = 0')).toBe(0);
+    expect(kara.store.store.get().cloud.backup).toEqual({ journeys: 2, roads: 10, discoveries: 2, photos: 1, waiting: 0 });
 
     // and it is on the server
     expect(await count(fake, 'select count(*) n from public.explored_pieces where user_id = $1', [karaId])).toBe(10);
@@ -162,16 +165,34 @@ d('accounts, backup and family sharing', () => {
     expect(fam.map((x: any) => x.title)).toEqual(['Secret waterfall']);
     expect(await sav.sync.photoUrl(photoPath)).toBeTruthy();
     // her journeys stay private: Kara can't read them
+    const karaBefore = await kara.stats.personStats(karaId);
     await kara.sync.fullSync();
     expect(await local(kara, 'SELECT COUNT(*) n FROM explored WHERE user_id = ?', savId)).toBe(3);
+    // individual progress stays separate; the family view combines everyone who shares
+    const karaAfter = await kara.stats.personStats(karaId);
+    expect(karaAfter).toEqual(karaBefore);
+    expect((await kara.stats.personStats(savId)).uniqueKm).toBeCloseTo(0.15, 2);
+    const fam2 = await kara.stats.familyStats([karaId, savId]);
+    expect(fam2.uniqueKm).toBeCloseTo(karaAfter.uniqueKm + 0.15, 2);
     expect(await local(kara, 'SELECT COUNT(*) n FROM journeys WHERE user_id = ?', savId)).toBe(0);
 
-    // Dakota joins but keeps her roads private
+    // Dakota taps the invitation link before she has an account (the link is a normal https
+    // link; the code is after '#', so it never reaches a web server). The app keeps the code,
+    // and creating her account joins the family automatically. She keeps her roads private.
+    const link = (await kara.cloud.inviteLink())!;
+    expect(link.startsWith(`https://mystic-cyber-beep.github.io/rlt/join#code=${code}`)).toBe(true);
     const dak = await newPhone(fake, { name: 'Dakota', color: '#8338EC', shareHistory: false });
     await recordDrive(dak, 2, 'Secret drive');
+    const tapped = dak.invite.fragmentParams(link.split('#')[1]);
+    expect(tapped.url).toBe(fake.url); // self-hosted servers travel with the link
+    await dak.invite.savePendingInvite(tapped.code);
     await dak.cloud.signUp('dakota@example.com', 'third-pass-123');
     const dakId = dak.store.store.get().me.id;
-    await dak.cloud.joinFamily(code);
+    expect(dak.store.store.get().cloud.familyId).toBe(kara.store.store.get().cloud.familyId);
+    expect(await dak.invite.getPendingInvite()).toBeNull();
+    // the code typed by hand still works as a fallback (and pasting the whole message does too)
+    expect(kara.cloud.parseInvite(`Join us! Tap this link:\n${link}\n\nIf you’re asked for a code: ${code}`)?.code).toBe(code);
+    expect(kara.cloud.parseInvite(` ${code.toLowerCase()} `)?.code).toBe(code);
     await kara.sync.fullSync();
     expect(await local(kara, 'SELECT COUNT(*) n FROM explored WHERE user_id = ?', dakId)).toBe(0);
     expect(kara.store.store.get().members.find((m) => m.userId === dakId)?.sharing).toBe(false);

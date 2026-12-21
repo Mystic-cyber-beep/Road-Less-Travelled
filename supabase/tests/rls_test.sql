@@ -120,7 +120,7 @@ select pg_temp.check((select count(*) from explored_pieces where user_id = '0000
 select pg_temp.check((select count(*) from profiles where id = '00000000-0000-0000-0000-00000000000b') = 0, 'deleted account: profile gone');
 select pg_temp.check((select count(*) from storage.objects where name like '00000000-0000-0000-0000-00000000000b/%') = 0, 'deleted account: photos gone');
 select pg_temp.check((select count(*) from family_members where user_id = '00000000-0000-0000-0000-00000000000b') = 0, 'deleted account: family membership gone');
-select pg_temp.check((select count(*) from families) = 1, 'family remains for the others');
+select pg_temp.check((select count(*) from families where created_by::text like '00000000-0000-0000-0000-00000000000%') = 1, 'family remains for the others');
 -- no table-level powers beyond what the app uses; signed-out visitors can't call family functions
 select pg_temp.check(not exists (
   select 1 from information_schema.role_table_grants
@@ -129,4 +129,7 @@ select pg_temp.check(not exists (
 select pg_temp.check(not has_function_privilege('anon', 'public.create_family(text)', 'execute')
   and not has_function_privilege('anon', 'public.join_family(text)', 'execute')
   and not has_function_privilege('anon', 'public.delete_my_account()', 'execute'), 'signed-out visitors cannot use family or account functions');
+select pg_temp.check(not has_schema_privilege('anon', 'private', 'usage')
+  and not exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+                  where n.nspname = 'public' and p.prosecdef), 'elevated-rights functions are not reachable through the app API');
 \echo ALL PRIVACY TESTS PASSED

@@ -4,6 +4,7 @@ import { Alert, ScrollView, Share, View } from 'react-native';
 import { Avatar, Button, Card, Divider, Input, ListItem, Row, Section, T } from '../components/ui';
 import { createFamily, inviteLink, joinFamily, leaveFamily, loadFamily, parseInvite, regenerateInvite, removeMember, setCloudConfig } from '../services/cloud';
 import { fullSync } from '../services/sync';
+import { getPendingInvite } from '../services/invite';
 import { useApp } from '../state/store';
 import { useTheme } from '../theme';
 
@@ -16,6 +17,11 @@ export default function Family() {
   const [familyName, setFamilyName] = useState('Our family');
   const [invite, setInvite] = useState(params.code ?? '');
   const [busy, setBusy] = useState(false);
+
+  // an invitation opened earlier (possibly before the app was set up) is kept until used
+  useEffect(() => {
+    getPendingInvite().then((c) => { if (c && !params.code) setInvite(c); });
+  }, []);
 
   // Opened from an invite link: configure the server automatically.
   useEffect(() => {
@@ -43,8 +49,14 @@ export default function Family() {
     return (
       <ScrollView style={{ backgroundColor: t.bg }} contentContainerStyle={{ padding: 16, gap: 16 }}>
         <T>Family sharing is private: only people you invite can join, and each person chooses whether to share their explored roads. There’s no live location tracking.</T>
-        {invite ? <Card><T>You’ve been invited to a family group (code {invite}). Create an account or sign in first, then come back here to join.</T></Card> : null}
-        <Button title="Sign in or create account" icon="person-add" onPress={() => router.push('/account')} />
+        {invite ? (
+          <Card style={{ gap: 6 }}>
+            <T style={{ fontWeight: '700' }}>You’ve been invited to join a family group 🎉</T>
+            <T>Create your account (or sign in) and you’ll join automatically. Your invitation is saved on this phone.</T>
+            <T variant="small" color={t.muted}>Invite code {invite}</T>
+          </Card>
+        ) : null}
+        <Button title={invite ? 'Create account & join' : 'Sign in or create account'} icon="person-add" onPress={() => router.push('/account')} />
       </ScrollView>
     );
   }
@@ -76,7 +88,11 @@ export default function Family() {
   const shareInvite = async () => {
     const link = await inviteLink();
     if (!link) return;
-    await Share.share({ message: `Join our Road Less Travelled family “${cloud.familyName}”!\n\n1. Install the app\n2. Tap this link (or paste it in Profile → Family):\n${link}\n\nInvite code: ${cloud.inviteCode}` });
+    await Share.share({
+      message:
+        `Join our family “${cloud.familyName}” on Road Less Travelled! Tap this link:\n${link}\n\n` +
+        `It opens the app, or shows how to install it. If you’re asked for a code: ${cloud.inviteCode}`,
+    });
   };
 
   return (

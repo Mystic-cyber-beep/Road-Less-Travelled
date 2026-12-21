@@ -176,7 +176,7 @@ async function runPrivacyTests(ref) {
   } catch (e) {
     fail(`Privacy test failed on the server: ${e.message}`);
   }
-  // each of the 26 checks raises an error if it fails, so getting here means all passed
+  // each check raises an error if it fails, so getting here means all passed
   const left = await sql(ref, `select count(*)::int as n from auth.users where email like '%@example.com'`);
   if (left[0].n !== 0) fail('Test users were left behind.');
   log('  all privacy checks passed; nothing was left behind');

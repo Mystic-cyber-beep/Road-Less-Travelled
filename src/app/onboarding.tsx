@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Avatar, Button, Input, Row, T } from '../components/ui';
 import { kvSet } from '../data/db';
 import { saveMe } from '../services/bootstrap';
+import { getPendingInvite } from '../services/invite';
 import { openBatterySettings, requestTrackingPermissions } from '../services/tracking';
 import { store, useApp } from '../state/store';
 import { PROFILE_EMOJI, ROAD_COLORS, radius, useTheme } from '../theme';
@@ -25,6 +26,8 @@ export default function Onboarding() {
     await kvSet('onboarded', true);
     store.set({ onboarded: true });
     router.replace('/');
+    // opened from a family invitation: carry on to joining
+    if (await getPendingInvite()) router.push('/family');
   };
 
   return (

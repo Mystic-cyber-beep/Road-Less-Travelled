@@ -58,14 +58,39 @@ project owner's own address, so with it on, the girls would never receive their 
 email and couldn't sign in.
 
 Supabase pauses free projects after a week with no activity at all. Using the app counts; a small
-scheduled GitHub workflow (`supabase-keepalive.yml`) also pings it every three days once the
+scheduled GitHub workflow (`supabase-keepalive.yml`) makes one tiny read a day once the
 code is on the `main` branch. If it ever pauses, press *Restore* in the dashboard; nothing is lost,
 and the app keeps working offline and catches up afterwards.
+
+**Sign-up emails** link to the family web page (below) instead of `localhost`. In the dashboard:
+*Authentication → URL Configuration*: set **Site URL** to `https://mystic-cyber-beep.github.io/rlt/auth`
+and add `https://mystic-cyber-beep.github.io/rlt/**` under **Redirect URLs**.
+
+### Inviting family
+
+In the app: *Profile → Family → Send invite*. The message contains a normal https link
+(`https://mystic-cyber-beep.github.io/rlt/join#code=…`) that is clickable in Messenger, SMS,
+WhatsApp and email:
+
+* app installed: tapping it opens the app straight at the invitation;
+* not installed: it opens a short page with the invite code and simple install steps;
+* not signed up yet: the app keeps the invitation and joins the family as soon as the account is
+  created; typing the code in *Profile → Family → Join* always works too.
+
+The code is after `#`, which browsers never send to a web server and link previews can't see.
+The page holds no family data, loads nothing from other sites, and is not indexed by search engines.
+
+The page is in `site/` and is served free by GitHub Pages from a separate public repository,
+`Mystic-cyber-beep/mystic-cyber-beep.github.io` (so this repository can be private). Builds on
+`main` update it and the download there when the `SITE_REPO_TOKEN` secret is set (a fine-grained
+token with *Contents: read and write* on that one repository). Android only opens the links
+directly in the app because `site/.well-known/assetlinks.json` names the app's signing certificate;
+if the app is ever signed with a different key, update the fingerprint there.
 
 **How the server was set up** (for reference, e.g. to set it up again): `supabase/schema.sql`
 holds the tables, row-level security, family functions and private photo storage, and
 `scripts/supabase-setup.mjs` installs it with a Supabase access token limited to that one project,
-runs the 26 privacy checks on the real server inside a transaction that is rolled back, and builds
+runs the 29 privacy checks on the real server inside a transaction that is rolled back, and builds
 the project's public key into `src/config/server.ts`. The public ("anon") key is designed to ship
 inside apps: on its own it grants nothing, and every row and photo is protected by the
 row-level security rules.

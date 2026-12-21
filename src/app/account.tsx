@@ -4,7 +4,7 @@ import { Alert, ScrollView, View } from 'react-native';
 import { Button, Card, Input, Row, Section, T } from '../components/ui';
 import { BUILT_IN, getCloudConfig, setCloudConfig, signIn, signOut, signUp } from '../services/cloud';
 import { fullSync } from '../services/sync';
-import { useApp } from '../state/store';
+import { store, useApp } from '../state/store';
 import { fmtDate, useTheme } from '../theme';
 
 export default function Account() {
@@ -44,6 +44,8 @@ export default function Account() {
   const afterAuth = () => {
     // restoring onto a new phone skips onboarding
     if (!onboarded) setTimeout(() => router.replace('/'), 200);
+    // came here from a family invitation and joined: show the family
+    else if (store.get().cloud.familyId && router.canGoBack()) router.back();
   };
 
   return (
@@ -60,6 +62,12 @@ export default function Account() {
               <T variant="small">
                 {cloud.syncing ? 'Backing up…' : cloud.lastSync ? `Last backed up ${fmtDate(cloud.lastSync, true)}` : 'Not backed up yet'}
               </T>
+              {cloud.backup ? (
+                <T variant="small" color={cloud.backup.waiting ? t.danger : t.muted}>
+                  On this phone: {cloud.backup.journeys} journeys, {cloud.backup.roads} road pieces, {cloud.backup.discoveries} discoveries, {cloud.backup.photos} photos.{' '}
+                  {cloud.backup.waiting ? `${cloud.backup.waiting} not backed up yet.` : 'All backed up.'}
+                </T>
+              ) : null}
               {cloud.error ? <T variant="small" color={t.danger}>Last attempt: {cloud.error}</T> : null}
               <Row>
                 <Button title="Back up now" icon="cloud-upload" style={{ flex: 1 }} loading={cloud.syncing} onPress={() => fullSync()} />
@@ -77,7 +85,7 @@ export default function Account() {
                 <Button title="Sign in" style={{ flex: 1 }} loading={busy} disabled={!email || password.length < 6} onPress={() => run(async () => { await signIn(email, password); afterAuth(); })} />
                 <Button title="Create account" kind="secondary" style={{ flex: 1 }} disabled={busy || !email || password.length < 8} onPress={() => run(async () => {
                   const r = await signUp(email, password);
-                  if (r.needsConfirm) Alert.alert('Check your email', 'Tap the confirmation link we sent you, then come back and sign in.');
+                  if (r.needsConfirm) Alert.alert('Check your email', 'Tap the confirmation link we sent you. It brings you back to the app, or just come back and sign in.');
                   else afterAuth();
                 })} />
               </Row>

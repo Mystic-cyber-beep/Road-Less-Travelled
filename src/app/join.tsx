@@ -1,8 +1,9 @@
-import { Redirect, useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
 import React from 'react';
+import { OpenInvite } from '../components/OpenInvite';
 
-/** Deep link target: roadlesstravelled://join?code=…&url=…&key=… */
+/** Older invitation links: roadlesstravelled://join?code=…(&url=…&key=… for a self-hosted server) */
 export default function Join() {
   const p = useLocalSearchParams<{ code?: string; url?: string; key?: string }>();
-  return <Redirect href={{ pathname: '/family', params: { code: p.code ?? '', url: p.url ?? '', key: p.key ?? '' } }} />;
+  return <OpenInvite code={p.code} url={p.url} keyParam={p.key} />;
 }

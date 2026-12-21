@@ -1,6 +1,6 @@
 import * as FileSystem from 'expo-file-system/legacy';
 import { getDb, kvGet, kvSet, inTransaction } from '../data/db';
-import { Member, bumpData, setCloud, store } from '../state/store';
+import { BackupSummary, Member, bumpData, setCloud, store } from '../state/store';
 import { cloud, currentUserId, loadFamily, pushProfile } from './cloud';
 
 /**
@@ -35,6 +35,7 @@ export function fullSync(opts: { restore?: boolean } = {}): Promise<void> {
       await pushPlaces(uid);
       await loadFamily();
       await pullFamily(uid);
+      setCloud({ backup: await backupSummary(uid) });
       const now = Date.now();
       await kvSet('lastSync', now);
       setCloud({ lastSync: now });
@@ -47,6 +48,25 @@ export function fullSync(opts: { restore?: boolean } = {}): Promise<void> {
     }
   })();
   return syncing;
+}
+
+/** Counts of your own data on this phone, and how much has not reached the server yet. */
+export async function backupSummary(uid: string): Promise<BackupSummary> {
+  const db = await getDb();
+  const one = async (sql: string, ...args: any[]) => (await db.getFirstAsync<{ n: number }>(sql, ...args))?.n ?? 0;
+  const mine = [uid, 'local'];
+  const journeys = await one("SELECT COUNT(*) n FROM journeys WHERE user_id IN (?, ?) AND status = 'complete'", ...mine);
+  const roads = await one('SELECT COUNT(*) n FROM explored WHERE user_id IN (?, ?)', ...mine);
+  const discoveries = await one('SELECT COUNT(*) n FROM discoveries WHERE user_id IN (?, ?)', ...mine);
+  const photoRows = await db.getAllAsync<{ photos: string | null }>('SELECT photos FROM discoveries WHERE user_id IN (?, ?)', ...mine);
+  let photos = 0, photosWaiting = 0;
+  for (const r of photoRows) for (const ph of JSON.parse(r.photos || '[]') as Photo[]) { photos++; if (!ph.remote) photosWaiting++; }
+  const waiting =
+    (await one("SELECT COUNT(*) n FROM journeys WHERE (user_id = 'local' OR (user_id = ? AND synced = 0)) AND status = 'complete'", uid)) +
+    (await one("SELECT COUNT(*) n FROM explored WHERE user_id = 'local' OR (user_id = ? AND synced = 0)", uid)) +
+    (await one("SELECT COUNT(*) n FROM discoveries WHERE user_id = 'local' OR (user_id = ? AND synced = 0)", uid)) +
+    photosWaiting;
+  return { journeys, roads, discoveries, photos, waiting };
 }
 
 let backupTimer: ReturnType<typeof setTimeout> | null = null;

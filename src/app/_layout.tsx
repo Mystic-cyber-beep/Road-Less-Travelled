@@ -59,6 +59,9 @@ function AppStack() {
       <Stack.Screen name="offline" options={{ title: 'Offline maps' }} />
       <Stack.Screen name="tracking-help" options={{ title: 'Reliable recording' }} />
       <Stack.Screen name="privacy" options={{ title: 'Privacy & your data' }} />
+      <Stack.Screen name="join" options={{ headerShown: false }} />
+      <Stack.Screen name="rlt/join" options={{ headerShown: false }} />
+      <Stack.Screen name="rlt/auth" options={{ title: 'Road Less Travelled' }} />
     </Stack>
   );
 }

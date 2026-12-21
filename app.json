@@ -42,7 +42,29 @@
         "android.permission.RECORD_AUDIO",
         "android.permission.SYSTEM_ALERT_WINDOW"
       ],
-      "predictiveBackGestureEnabled": false
+      "predictiveBackGestureEnabled": false,
+      "intentFilters": [
+        {
+          "action": "VIEW",
+          "autoVerify": true,
+          "data": [
+            {
+              "scheme": "https",
+              "host": "mystic-cyber-beep.github.io",
+              "pathPrefix": "/rlt/join"
+            },
+            {
+              "scheme": "https",
+              "host": "mystic-cyber-beep.github.io",
+              "pathPrefix": "/rlt/auth"
+            }
+          ],
+          "category": [
+            "BROWSABLE",
+            "DEFAULT"
+          ]
+        }
+      ]
     },
     "plugins": [
       "expo-router",

@@ -120,3 +120,31 @@ jobs:
             --title "Road Less Travelled 1.0.${{ github.run_number }} (${{ github.ref_name }})" \
             --notes "Android APK built from ${{ github.sha }}. On your phone: open this page, tap the .apk file under Assets, then Install. See the README for step-by-step instructions." \
             $([ "${{ github.ref_name }}" != "main" ] && echo --prerelease)
+      # The family web page (invitation links, install page and the download) lives in a small
+      # public repository served free by GitHub Pages, so this repository can stay private.
+      # Needs the secret SITE_REPO_TOKEN: a fine-grained token with "Contents: read and write"
+      # on that one repository only. Without it this step does nothing.
+      - name: Publish the app and web page to the family site
+        if: github.ref_name == 'main'
+        env:
+          SITE_TOKEN: ${{ secrets.SITE_REPO_TOKEN }}
+          SITE_REPO: Mystic-cyber-beep/mystic-cyber-beep.github.io
+        run: |
+          if [ -z "$SITE_TOKEN" ]; then echo "SITE_REPO_TOKEN not set: skipping the family site."; exit 0; fi
+          git clone --depth 1 "https://x-access-token:${SITE_TOKEN}@github.com/${SITE_REPO}.git" site-repo
+          mkdir -p site-repo/rlt site-repo/.well-known
+          rsync -a --delete site/rlt/ site-repo/rlt/
+          cp site/.well-known/assetlinks.json site-repo/.well-known/
+          cp site/.nojekyll site-repo/
+          [ -f site-repo/index.html ] || cp site/index.html site-repo/
+          cd site-repo
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git diff --cached --quiet || { git commit -m "Update Road Less Travelled page (${GITHUB_SHA::7})"; git push; }
+          cd ..
+          cp "${{ steps.apk.outputs.name }}" RoadLessTravelled.apk
+          GH_TOKEN="$SITE_TOKEN" gh release delete app --repo "$SITE_REPO" --cleanup-tag -y || true
+          GH_TOKEN="$SITE_TOKEN" gh release create app RoadLessTravelled.apk --repo "$SITE_REPO" --latest \
+            --title "Road Less Travelled 1.0.${{ github.run_number }}" \
+            --notes "Install page: https://mystic-cyber-beep.github.io/rlt/"

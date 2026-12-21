@@ -37,7 +37,11 @@ export interface CloudState {
   familyName: string | null;
   inviteCode: string | null;
   isFamilyOwner: boolean;
+  /** what is on this phone and how much of it is waiting to be backed up */
+  backup: BackupSummary | null;
 }
+
+export interface BackupSummary { journeys: number; roads: number; discoveries: number; photos: number; waiting: number }
 
 export interface AppState {
   ready: boolean;
@@ -94,7 +98,7 @@ export const store = new Store<AppState>({
   themePref: 'system',
   viewMode: { kind: 'me' },
   showUnexplored: true,
-  cloud: { configured: false, signedIn: false, email: null, syncing: false, lastSync: null, error: null, familyId: null, familyName: null, inviteCode: null, isFamilyOwner: false },
+  cloud: { configured: false, signedIn: false, email: null, syncing: false, lastSync: null, error: null, familyId: null, familyName: null, inviteCode: null, isFamilyOwner: false, backup: null },
   toast: null,
   settings: { allowUnsealed: true, allow4wd: false, maxDetour: 0.5, defaultRole: 'driver' },
   destination: null,
