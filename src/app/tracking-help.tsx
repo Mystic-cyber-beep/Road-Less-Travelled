@@ -52,7 +52,7 @@ export default function TrackingHelp() {
       ) : null}
       <Section title="Home screen widgets">
         <Card style={{ gap: 8 }}>
-          <T variant="small">Two widgets: a small one with a Start / Stop button, and a larger one with a mini map of your explored roads and the controls.</T>
+          <T variant="small">Two widgets: a compact road badge with a Start / Stop button, and an explorer map of your roads with km explored and the controls. Stretch either one to the size you like and it rearranges itself.</T>
           <T variant="small">
             {Platform.OS === 'ios'
               ? 'To add one: touch and hold an empty part of the Home Screen, tap Edit → Add Widget, search for Road Less Travelled, choose a size and tap Add Widget.'

@@ -170,10 +170,13 @@ records the drive by itself, then finishes it 5 minutes after you park, and colo
   an "Are you driving?" notification — one tap starts it. On iPhone it needs location **Always**.
 
 ### Home screen widgets
-Two widgets, Android and iPhone:
-- **Small**: tracking status and a Start / Stop button.
-- **Larger**: a mini map of explored roads around you (yours bold in your colour, family thinner),
-  the live drive while recording, km explored, and Start / Stop and pause controls.
+Two widgets, Android and iPhone. Both adapt to whatever size you stretch them to:
+- **Road badge (small)**: a little illustrated road badge and a Start / Stop button. On Android
+  it starts at 2×1 and shrinks to 1×1 (badge only; tap to start/stop) or grows to 2×2.
+- **Explorer map (large)**: mostly a mini map of the roads you've explored (yours bold in your
+  colour, family thinner, unexplored roads faint), with a small km-explored card and compact
+  Start / Stop and pause buttons. Android 4×2 by default (3×2 up to 4×4); on iPhone small,
+  medium or large.
 Add them like any widget (touch and hold the home screen → Widgets → Road Less Travelled). The
 map is redrawn after each drive and every couple of minutes while recording. Tapping Start opens
 the app for a moment (phones only let an app start GPS recording itself), then you can lock it.
