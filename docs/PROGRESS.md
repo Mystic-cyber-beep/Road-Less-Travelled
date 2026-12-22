@@ -15,7 +15,7 @@
 | Date | What | Where |
 |---|---|---|
 | 2026-12 | New photos resized to 2048 px before saving and backup (≈5× smaller) | `discoveries.ts` |
-| 2026-12 | Privacy policy and terms drafts | `docs/legal/` |
+| 2026-12 | Privacy policy, terms and store listing drafts | `docs/legal/`, `docs/store/` |
 | 2026-12 | Worldwide basics: search no longer limited to Australia; km/miles setting (automatic by locale); dates and numbers follow the phone's locale; "My state" replaces the SA-only shortcut | `theme.ts`, `geocode.ts`, Profile → Distances |
 | 2026-12 | Product vision, roadmap, risks, costs, free/premium split, launch checklist | `docs/` |
 | 2026-12 | Widgets redesign: map-first explorer widget, compact road-badge tracker, sizes that adapt (patched expo-widgets passes the real size) | `src/widgets/`, `patches/`, `plugins/withRoadWidgets.js` |
