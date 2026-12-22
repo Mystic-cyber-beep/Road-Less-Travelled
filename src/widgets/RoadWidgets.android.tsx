@@ -121,6 +121,7 @@ const RoadExplorer = (p: RoadWidgetProps, env: WidgetEnvironment) => {
     ? (square ? p.mapDarkSquare : p.mapDark) ?? p.mapDark ?? p.mapDarkSquare
     : (square ? p.mapLightSquare : p.mapLight) ?? p.mapLight ?? p.mapLightSquare;
   const roomy = w >= 300;
+  const short = h < 150;
   const pad = w >= 260 ? 10 : 8;
 
   return (
@@ -132,7 +133,8 @@ const RoadExplorer = (p: RoadWidgetProps, env: WidgetEnvironment) => {
         </Box>
       ) : null}
 
-      {/* top left: who we are and what's happening */}
+      {/* top left: who we are and what's happening (on a short widget only while recording) */}
+      {!short || p.mode !== 'idle' ? (
       <Box contentAlignment="topStart" modifiers={[fillMaxSize(), paddingAll(pad)]}>
         <Row verticalAlignment="center" modifiers={[background(chip), cornerRadius(14), padding(5, 5, 11, 5)]}>
           <Image source={{ uri: 'widget_badge' }} contentScale="fit" modifiers={[size(20, 20)]} />
@@ -142,12 +144,13 @@ const RoadExplorer = (p: RoadWidgetProps, env: WidgetEnvironment) => {
           <Text color={ink} maxLines={1} style={{ fontSize: 12, fontWeight: 'bold' }}>{p.mode === 'idle' ? 'Explored roads' : p.status}</Text>
         </Row>
       </Box>
+      ) : null}
 
       {/* bottom left: kilometres */}
       <Box contentAlignment="bottomStart" modifiers={[fillMaxSize(), paddingAll(pad)]}>
-        <Column modifiers={[background(chip), cornerRadius(16), padding(12, 7, 14, 8)]}>
+        <Column modifiers={[background(chip), cornerRadius(16), short ? padding(10, 5, 12, 6) : padding(12, 7, 14, 8)]}>
           <Text color={ink} maxLines={1} style={{ fontSize: w >= 260 ? 20 : 17, fontWeight: 'bold' }}>{p.headline}</Text>
-          <Text color={muted} maxLines={1} style={{ fontSize: 11 }}>{p.sub}</Text>
+          {!short || p.mode === 'idle' ? <Text color={muted} maxLines={1} style={{ fontSize: 11 }}>{p.sub}</Text> : null}
         </Column>
       </Box>
 
