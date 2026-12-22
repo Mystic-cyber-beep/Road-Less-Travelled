@@ -78,4 +78,3 @@ test('a starter adventure fills in from a real drive and a saved place, then com
   expect(a.newRoadKm).toBe(0);
 });
 
-afterAll(() => new Promise((r) => setTimeout(r, 1700))); // let the debounced widget refresh finish

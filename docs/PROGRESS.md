@@ -7,13 +7,13 @@
 ## Where things stand
 
 - **Released to the family (main):** 1.0.12 (Android APK, GitHub release `android-latest`).
-- **Test branch:** `claude/hopeful-carson-w8t3ch` (APK 1.0.45+). Prerelease APK `android-latest-claude-hopeful-carson-w8t3ch`;
+- **Test branch:** `claude/hopeful-carson-w8t3ch` (APK 1.0.46+). Prerelease APK `android-latest-claude-hopeful-carson-w8t3ch`;
   unsigned iPhone IPA `ios-latest-claude-hopeful-carson-w8t3ch`. **Do not merge to main until Kara approves.**
 - **Current phase:** Phase 1 (secure foundations and worldwide basics).
 
 ## Done (newest first)
 
-- **2026-12-23 day — integrated test build (1.0.45+).** Purpose map + work privacy (`core/purpose.ts`, `services/journal.ts`,
+- **2026-12-23 day — integrated test build (1.0.46+).** Purpose map + work privacy (`core/purpose.ts`, `services/journal.ts`,
   `app/purposes.tsx`, `services/sync.ts` capability check); walking (`core/walk.ts`, `services/steps.ts`, tracking/processing);
   trip photos (`services/tripPhotos.ts`); Memories and recaps (`core/memories.ts`, `app/memories.tsx`, `app/recap.tsx`);
   Adventures (`core/challenges.ts`, `services/challenges.ts`, `app/adventures.tsx`, `app/challenge-new.tsx`); Hidden Gems

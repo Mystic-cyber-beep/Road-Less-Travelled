@@ -11,6 +11,7 @@ import { isWorkOnly, piecePurposes } from '../core/purpose';
  * Each step is idempotent, so a lost connection mid-sync just resumes next time.
  */
 let syncing: Promise<void> | null = null;
+let again: Promise<void> | null = null;
 
 /**
  * What the cloud backup can hold. The journal fields (purpose, notes, wishlist, walking, trip
@@ -32,7 +33,11 @@ const iso = (ms: number | null | undefined) => (ms == null ? null : new Date(ms)
 const ms = (s: string | null) => (s ? Date.parse(s) : null);
 
 export function fullSync(opts: { restore?: boolean } = {}): Promise<void> {
-  if (syncing) return syncing;
+  // a change made while a sync is running may have missed its upload step: go round once more
+  if (syncing) {
+    if (!again) again = syncing.then(() => { again = null; return fullSync(opts); });
+    return again;
+  }
   syncing = (async () => {
     const sb = await cloud();
     const uid = await currentUserId();

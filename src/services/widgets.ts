@@ -20,6 +20,7 @@ let wantMap = false;
 let lastMapAt = 0;
 
 export function updateWidgetsSoon(delayMs = 1500, redrawMap = false) {
+  if (process.env.JEST_WORKER_ID) return; // automated tests call widgetProps directly
   wantMap = wantMap || redrawMap;
   if (timer) return;
   timer = setTimeout(() => {
@@ -200,7 +201,7 @@ export async function whereNext(): Promise<{ idea: string; ideaSub: string; idea
       }
     } catch {}
   }
-  return { idea: 'Find a road you’ve never driven', ideaSub: 'Wander shows them in amber', ideaUrl: 'roadlesstravelled://' };
+  return { idea: 'Drive a new road', ideaSub: 'Wander shows them in amber', ideaUrl: 'roadlesstravelled://' };
 }
 
 /** Draw the mini maps (wide and square, light and dark) into the folder the widgets can read. */

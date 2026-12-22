@@ -5,7 +5,7 @@
 > commercial planning). Upload this file into any AI conversation to give it the full project
 > context.
 >
-> **Last updated:** 23 December 2026 (day: the integrated test build of the morning milestone — purpose map, walking, trip photos and Memories, Adventures, Hidden Gems test flow, verified destination photos, the "Where to next?" widget and recording readiness) · **App test build:** Android 1.0.45+ / iPhone IPA (branch `claude/hopeful-carson-w8t3ch`) · **Family release (main):** Android 1.0.12
+> **Last updated:** 23 December 2026 (day: the integrated test build of the morning milestone — purpose map, walking, trip photos and Memories, Adventures, Hidden Gems test flow, verified destination photos, the "Where to next?" widget and recording readiness) · **App test build:** Android 1.0.46+ / iPhone IPA (branch `claude/hopeful-carson-w8t3ch`) · **Family release (main):** Android 1.0.12
 >
 > **Kept up to date by:** Claude, at the end of every significant development session (see the
 > change log at the bottom). The detailed sources behind it live in the repository: `docs/PRODUCT_VISION.md`,
@@ -169,7 +169,7 @@ in-app purchase. Purpose tags, journal notes and "want to go" are kept **on the 
 cloud backup doesn't carry them yet (needs an additive cloud schema change, decision 19).
 
 ## Integrated test build — 23 December 2026: what's real
-One build with every item from the morning milestone (Android test build **1.0.45 or later**,
+One build with every item from the morning milestone (Android test build **1.0.46 or later**,
 installs over the top). Checked by 142 automated tests, the privacy tests on a local copy of the
 server (including the two prepared updates), and the CI emulator walkthrough with sample data.
 **None of it is proven on a real phone yet.** Kara's test: `docs/TEST_INTEGRATED.md`.
@@ -841,7 +841,7 @@ development.
 
 ## 17. Recommended next steps
 
-1. **Kara:** install test build **1.0.45 or later** over the top and run `docs/TEST_INTEGRATED.md`
+1. **Kara:** install test build **1.0.46 or later** over the top and run `docs/TEST_INTEGRATED.md`
    (sections A–H parked or on foot; section I is the driving checklist). Send back what passed,
    what failed and what doesn't feel right.
 2. **Kara and ChatGPT:** review the screenshots (`docs/screenshots/integrated-*.png`): purpose
@@ -863,7 +863,7 @@ development.
 
 | Date | Session summary |
 |---|---|
-| 2026-12-23 (day) | **Integrated test build (1.0.45+), the whole morning milestone in one build:** purpose-coloured map with chosen colours, default purpose and private work roads; walking with optional real step counts; private trip photos; Memories and illustrated recaps (preview); Adventures with real progress, stamps, a family challenge and custom challenges (preview); Hidden Gems full flow in test mode (nothing published); gardens and heritage sites; verified Wikimedia Commons destination photos with credits; "Where to next?" large widget; automatic-recording readiness and recent-activity log. Two server updates prepared and tested locally, **not applied**. Local database migrations v3–v4 are additive. 142 automated tests plus RLS tests. Test script `docs/TEST_INTEGRATED.md` |
+| 2026-12-23 (day) | **Integrated test build (1.0.46+), the whole morning milestone in one build:** purpose-coloured map with chosen colours, default purpose and private work roads; walking with optional real step counts; private trip photos; Memories and illustrated recaps (preview); Adventures with real progress, stamps, a family challenge and custom challenges (preview); Hidden Gems full flow in test mode (nothing published); gardens and heritage sites; verified Wikimedia Commons destination photos with credits; "Where to next?" large widget; automatic-recording readiness and recent-activity log. Two server updates prepared and tested locally, **not applied**. Local database migrations v3–v4 are additive. 142 automated tests plus RLS tests. Test script `docs/TEST_INTEGRATED.md` |
 | 2026-12-23 (overnight) | **Cohesive redesign (test build 1.0.39+):** original artwork kit (patches, contours, route drawings, illustrations); Journeys travel journal with purpose tags, filters and notes; Discoveries with Nearby, Want to go and Been there; Adventure Passport replacing Statistics; restrained amber and Layers on Explore; illustrated onboarding with optional automatic recording; Wanderer preview with Adventure Planner, insights and offline discovery packs (no billing). Additive database migration (purpose, note, want-to-go; phone only). Emulator walkthrough now covers every new screen with sample data (emulator build only). 105 automated tests |
 | 2026-12-22 (night, later) | **Explore redesign checked and fixed on the emulator:** the test now walks through setup, search, Wander, a place card and dark mode. Fixes: Back reopened setup; the map started on a world view; Wander did nothing without a location fix; search showed duplicates; the legend said green in Wander; place pins too small. CI now retries Maven Central rate limits. Build 1.0.34 for Kara with a pass/fail test |
 | 2026-12-22 (night) | **Explore redesign, first pass (code):** Wander mode (unfamiliar roads amber), a test catalogue of places worth exploring from OpenStreetMap with clustered pins and place cards, a new search bar, a serif display font, a "Where to next?" card with Start adventure, Surprise me and automatic-recording status. 93 automated tests pass. **Kara added** real-world challenges, walking and a possible future Rediscovery link; sections 2, 5, 15, 16 and 17 updated to match |

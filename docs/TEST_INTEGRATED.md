@@ -1,6 +1,6 @@
 # Integrated test build: everything from the 23 December milestone (Samsung)
 
-**Build:** Road Less Travelled **1.0.45 or later**, from the test branch's Android release
+**Build:** Road Less Travelled **1.0.46 or later**, from the test branch's Android release
 (`android-latest-claude-hopeful-carson-w8t3ch`). It installs over the top: **don't uninstall**.
 Your journeys, roads, places, photos, patches and family stay. The update only *adds* to the
 phone's database (walks, steps, trip photos, adventures, places a trip stopped at). Nothing is

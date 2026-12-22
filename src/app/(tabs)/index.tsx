@@ -729,11 +729,11 @@ function StartSheet({ open, onClose, onStart }: { open: boolean; onClose: () => 
   const t = useTheme();
   const insets = useSafeAreaInsets();
   const choice = (role: 'driver' | 'passenger' | 'walk', icon: any, title: string, text: string) => (
-    <Pressable onPress={() => onStart(role)} accessibilityRole="button" accessibilityLabel={title} style={({ pressed }) => [{ flex: 1, backgroundColor: t.cardAlt, borderRadius: radius.md, padding: 16, gap: 8, alignItems: 'center' }, pressed && { opacity: 0.8 }]}>
+    <Pressable onPress={() => onStart(role)} accessibilityRole="button" accessibilityLabel={title} style={({ pressed }) => [{ flex: 1, backgroundColor: t.cardAlt, borderRadius: radius.md, paddingVertical: 16, paddingHorizontal: 8, gap: 8, alignItems: 'center' }, pressed && { opacity: 0.8 }]}>
       <View style={{ width: 56, height: 56, borderRadius: 28, backgroundColor: role === 'walk' ? WALK_COLOR : t.primary, alignItems: 'center', justifyContent: 'center' }}>
         <Ionicons name={icon} size={28} color={t.primaryText} />
       </View>
-      <T variant="h2">{title}</T>
+      <T variant="h2" center numberOfLines={1} adjustsFontSizeToFit>{title}</T>
       <T variant="small" center>{text}</T>
     </Pressable>
   );

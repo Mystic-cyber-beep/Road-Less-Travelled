@@ -150,7 +150,7 @@ open_link() { adb shell am start -W -a android.intent.action.VIEW -d "roadlesstr
 back() { adb shell input keyevent KEYCODE_BACK; sleep 2; }
 tap "^Explore\|" && sleep 2
 tap "^Start adventure" && appshot 30-start-sheet 3 && back
-open_link purposes && appshot 31-purposes 1 && tap "Show my roads by purpose" && appshot 32-purpose-map 12
+open_link purposes && appshot 31-purposes 1 && swipe_up && swipe_up && appshot 31-purposes-2 1 && tap "Show my roads by purpose" && appshot 32-purpose-map 12
 tap "^Journeys\|" && sleep 3 && tap "^Walks" && appshot 33-walks 3 && tap "(Morning|Afternoon|Evening|Night) walk" && appshot 34-walk-detail 8 && back
 open_link adventures 6 && appshot 35-adventures 2 && swipe_up && appshot 35-adventures-2 2 && back
 open_link challenge-new && appshot 36-custom-challenge 2 && back
