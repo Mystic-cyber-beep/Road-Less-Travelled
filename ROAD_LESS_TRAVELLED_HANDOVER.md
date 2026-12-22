@@ -14,6 +14,33 @@
 >
 > **Contains no passwords, keys, secrets or user data.**
 
+## Founder direction update — 22 December 2026
+
+**Priority change:** move the actual visual redesign forward now, alongside reliability and secure foundations. Kara wants to install and see the redesigned app, not keep reviewing disconnected features on the old interface. The emotional goal is for someone to open the app and immediately want to go on an adventure. A compelling experience and recurring income are priorities; this is a separate business from Rediscovery Isle. Keep the existing working features and all saved data. This update takes precedence over the earlier sequencing in sections 5, 15 and 17; revise the roadmap accordingly, without removing launch/security gates.
+
+### First visual delivery
+- Use the reference images Kara already supplied to Claude. Create a coherent, premium outdoor/travel identity: earthy colours, subtle topography, beautiful authentic imagery, thoughtful spacing and readable type. The map is the hero, not a generic dashboard.
+- Implement the Explore screen first on the test branch and show the actual running app; then carry the visual language through Journeys (photo-led journey/trip timeline), Discoveries (photo-led place cards and galleries), Statistics (collectible illustrated outdoor badges, progress and recap), Profile, onboarding and widgets. Fix clipped text and awkward spacing. Do not sacrifice map usability, accessibility or current functions.
+- Both widgets now visibly display the existing 119 km of explored roads on the Samsung; this confirms display, not Start/Stop or recording. The small widget is acceptable for now. The larger widget should feel like an invitation to explore (e.g. “Where to next?” and “Start journey” or “Start adventure”), with a more beautiful, legible map and the same redesign language. Keep one-tap manual recording. Confirm widget recording and refresh on a physical device.
+- Suggested brand line to test: **Adventure is closer than you think.**
+
+### Automatic recording is essential, not a premium upsell
+The founder herself forgot to press Start on an outing. Users should not need to remember to open the app after explicitly opting in. The Samsung settings screen shows automatic recording ON, Driver selected, and optional privacy-pause controls; it does not establish whether recording was enabled during the missed trip or whether automatic detection worked. Make automatic readiness, permissions, battery restrictions, paused/active status and resume understandable. Retain manual recording, privacy pause, opt-out, driver/passenger choice and offline recovery. Make opt-in clear during onboarding, with the option to decline. Do not suggest that paying or installing via an app store removes OS background restrictions.
+
+Review the existing automatic-drive implementation before changing it. Verify on real Android and iPhone devices: consecutive and short drives, locked screen/background, detection delay and missing start segments, automatic stop/save, no duplicate journeys, offline loss/recovery, battery impact, privacy pause/resume, and avoidance of false walk/cycle records. On Android, test the background foreground-service restrictions and any notification fallback. Do not require a driver to interact with a phone while moving. Record what actually passed versus what remains unverified.
+
+### Local discovery and meaningful adventures
+The distinctive promise is a living lifetime map **and** encouragement to explore your own backyard as much as distant destinations.
+- Expand “Surprise me” into useful, optional local adventure ideas: choose available time (30 min, 1 hour, half-day) and terrain (coast, hills, country); suggest safe publicly accessible unfamiliar roads or places. Encourage an optional “Explore your backyard” adventure: find a new road, visit a nearby lookout/waterfall, pack a picnic, explore a town you usually pass. No speed goals, pressure, or leaderboards for driving.
+- **Hidden Gems** (new product direction): users may explicitly publish a chosen photo and place pin (e.g. picnic spot, waterfall, scenic road or favourite lookout) for nearby explorers to discover and save to their wishlist. Keep ordinary photos, journeys and live location private by default. No public route histories, public live location, home/private addresses, sensitive sites or unsafe access; no messaging strangers or general social feed. Public publishing needs clear consent, age-appropriate defaults, reporting, moderation, removal controls and legal/safe-access guidance before release. Design the concept with the core interface now; implement and release public publishing only after the privacy and moderation foundations are ready. This narrowly extends the previous private-sharing policy; it does not make personal user data public.
+- Build up memories over time: photo memories attached to places and trips, lifetime map, yearly recap and optional share cards without sensitive details. Illustrated badges reward discovery, not speed.
+- Premium should feel worth voluntarily choosing, rather than locking away data or core recording. Keep manual and automatic drive recording, personal road map and basic discovery useful for free; consider premium travel albums, custom adventure planning, richer recaps, shared trips, friend challenges and map customisation. Public gem browsing should be accessible without a subscription. A$4.99 monthly / A$39.99 yearly remains a provisional pricing proposal, not approval to activate payments.
+
+### Execution and review
+Give Kara a concrete, short visual test build with a clearly stated version and what changed (including screenshots and a simple pass/fail test), rather than telling her to test unspecified changes. In parallel, keep production signing, backup/restore verification, location reliability, costs, store requirements and privacy/security on the launch checklist. Preserve current recorded journeys and existing functionality throughout. Report what is implemented, what is a concept, what is real-device verified, and what is still pending. No production release, paid service activation, subscription activation, or destructive migration is authorized by this update.
+
+---
+
 ### Status legend (used throughout)
 
 | Mark | Meaning |
