@@ -5,7 +5,7 @@
 > commercial planning). Upload this file into any AI conversation to give it the full project
 > context.
 >
-> **Last updated:** 22 December 2026 (evening: founder direction merged into all sections) · **App test build:** Android 1.0.26 / iPhone IPA (branch
+> **Last updated:** 22 December 2026 (evening: founder direction, including journey purpose, merged into all sections) · **App test build:** Android 1.0.26 / iPhone IPA (branch
 > `claude/hopeful-carson-w8t3ch`) · **Family release (main):** Android 1.0.12
 >
 > **Kept up to date by:** Claude, at the end of every significant development session (see the
@@ -141,6 +141,8 @@ different roads, find hidden gems and make memories, ideally together in the rea
 | Automatic recording (opt-in): notices driving, "Checking for a drive" banner, privacy pause (1 h / until tomorrow) | ☑️ Built and unit-tested; not yet proven on real phones |
 | Journeys list: route, distance, new km vs repeat km, rename, GPX export, delete (removes roads only that journey explored) | ✅ Tested |
 | Journey notes, trimming or correcting a recording, trips (groups of journeys), calendar ("what did I do on this date?") | 📋 Planned |
+| Journey purpose tags (Work, Everyday, Adventure, unclassified) with user-chosen colours; a default purpose; set while parked or edited afterwards | 📋 Planned (data model designed now, built after the first visual milestone) |
+| Purpose-coloured map view with per-purpose filters; roads driven for several purposes keep separate histories; private "Work vs Adventure" breakdown and recap line | 📋 Planned |
 
 ### Home-screen widgets
 | Feature | Status |
@@ -253,7 +255,8 @@ unfamiliar-road visibility, sample discovery pins), then the other screens and t
 automatic-recording clarity and real-device verification.
 
 **Planned:**
-- **Phase 2:** trips, timeline, collections, wishlist, galleries, groups v2, built-in places catalogue.
+- **Phase 2:** trips, timeline, collections, wishlist, galleries, groups v2, built-in places catalogue,
+  journey purpose tags and the purpose-coloured map.
 - **Phase 3:** challenges, badges, recaps, local adventure ideas.
 - **Phase 4:** subscriptions and beta.
 - **Phase 5:** launch.
@@ -377,6 +380,7 @@ still looks "developer-made".
 | Widgets | Both widgets (the map widget is an invitation to explore, so keep it free) | Future extra widgets |
 | Map customisation | Your road colour | Map themes, colour per trip |
 | Wander mode, Surprise me, built-in places, browsing Hidden Gems | ✅ Free (core discovery stays free) | Richer filters, custom adventure planning, offline discovery packs |
+| Journey purpose (Work, Everyday, Adventure) | ✅ Tagging, colours and basic purpose filters | Custom purpose categories, multi-period insights |
 | Offline maps | 1 area | Unlimited |
 | Export and account deletion | ✅ always | ✅ |
 
@@ -431,6 +435,11 @@ approval.**
 - **Store declarations:**
   - Apple privacy labels and Google's Data Safety form;
   - Google's background-location declaration with a demo video.
+
+**Journey purpose:** work journeys are private and sensitive by default. They are never
+shared publicly, because they could reveal client addresses or movements. There is no employer
+monitoring, no client identifiers and no rankings. The app never guesses purpose from where
+someone goes.
 
 **Never:**
 - sell data, show ads or use third-party tracking;
@@ -594,6 +603,10 @@ development.
    - Galleries and albums; photo GPS import (opt-in).
    - Built-in places catalogue: licensed sources, South Australia first, a worldwide data model;
      source, access and seasonal caveats shown.
+   - Journey purpose: an additive purpose column on journeys (existing journeys stay
+     unclassified), explored roads tracked per purpose without overwriting earlier trips, a
+     purpose map view, and the Work vs Adventure breakdown. The data model is designed during
+     step 0 so the redesign leaves room for it.
    - **Groups v2:** several private groups with per-group sharing. The existing family becomes
      the first group, with its data kept.
 3. **Phase 3: challenges, recaps and the premium redesign (about 4–6 weeks)**
@@ -646,6 +659,7 @@ development.
 | 13 | Source for built-in places (OpenStreetMap, government open data such as park and trail datasets, curated lists) and their licences | OpenStreetMap plus government open data with attribution; verify each licence first |
 | 14 | Hidden Gems public publishing: moderation approach and minimum age | Design now; release only after moderation and safeguards are approved |
 | 15 | Brand line to test: "Adventure is closer than you think." | Use it in the redesign and store drafts for testing |
+| 16 | Journey purpose colours: default palette and default purpose for new journeys | Work blue, Adventure purple, Everyday neutral; new journeys unclassified until you choose a default |
 
 ---
 
@@ -678,6 +692,7 @@ development.
 
 | Date | Session summary |
 |---|---|
+| 2026-12-22 (late evening) | **Kara added journey purpose** (Work, Everyday, Adventure colours, purpose map, Work vs Adventure insights). Sections 2, 5, 9, 10, 15 and 16 updated to match (document only) |
 | 2026-12-22 (evening) | **Founder direction added by Kara:** the visual redesign moves forward (Explore first), Wander / Explore freely mode, built-in places worth exploring, local adventure ideas, Hidden Gems as a concept, automatic recording as an essential free feature. Widgets confirmed showing 119 km on the Samsung. Sections 2, 5, 7, 9, 13, 15, 16 and 17 reconciled with it (no code changes) |
 | 2026-12-22 | **Widgets fixed and redesigned.** Root cause: the app bundled an empty stand-in instead of the widget code, so widgets never updated. A second Android bug (empty image folder) also fixed. New map-first explorer widget and compact road-badge widget, adaptive sizes, light and dark, verified on the CI emulator; widget status and Refresh button added. **Commercial vision adopted.** Vision, audit, roadmap, free/premium split, risks, cost model, launch checklist; privacy policy, terms and store listing drafts. **Worldwide basics:** global search, km/miles, locale dates, map remembers its position. **Photos** resized before backup. **This handover document created.** Test build Android 1.0.26; iPhone build passing |
 | 2026-12 (earlier) | Automatic recording (opt-in), first widgets, earthy icon, iPhone build in CI |
