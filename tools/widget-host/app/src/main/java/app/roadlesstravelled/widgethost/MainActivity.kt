@@ -31,6 +31,7 @@ class MainActivity : Activity() {
     fun px(dp: Int) = (dp * d).toInt()
 
     host = AppWidgetHost(this, 4242)
+    host.deleteHost() // drop widgets left over from the previous screenshot
     host.startListening()
     val mgr = AppWidgetManager.getInstance(this)
     val providers = mgr.installedProviders.filter { it.provider.packageName == "app.roadlesstravelled" }
@@ -81,8 +82,7 @@ class MainActivity : Activity() {
       row!!.addView(cell)
       rowWidth += w + 12
 
-      // ask the app to draw it
-      sendBroadcast(Intent(AppWidgetManager.ACTION_APPWIDGET_UPDATE).setComponent(info.provider).putExtra(AppWidgetManager.EXTRA_APPWIDGET_IDS, intArrayOf(id)))
+      // Binding makes Android ask the app to draw it (only the system may send APPWIDGET_UPDATE).
     }
     setContentView(root)
   }
