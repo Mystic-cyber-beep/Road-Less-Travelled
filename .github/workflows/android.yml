@@ -192,3 +192,16 @@ jobs:
         with:
           name: widget-preview
           path: widget-preview
+      # Screenshots also go to a test prerelease so they can be fetched without artifact storage access.
+      - name: Publish screenshots to a test prerelease
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          [ -d widget-preview ] || exit 0
+          TAG="widget-preview-$(echo '${{ github.ref_name }}' | tr '/' '-')"
+          (cd widget-preview && zip -qr ../widget-preview.zip .)
+          gh release delete "$TAG" --cleanup-tag -y || true
+          gh release create "$TAG" widget-preview.zip --target "${{ github.sha }}" --prerelease \
+            --title "Widget screenshots (test emulator, ${{ github.ref_name }})" \
+            --notes "Automated emulator screenshots of the home-screen widgets. Test data only; not an app release."
