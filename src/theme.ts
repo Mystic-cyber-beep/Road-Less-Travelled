@@ -17,6 +17,8 @@ export const ROAD_COLORS = [
 export const PROFILE_EMOJI = ['🚗', '🚙', '🛻', '🚐', '🏍️', '🦘', '🐨', '🌵', '🌊', '⛰️', '🌻', '🦋', '🐬', '🦉', '🌈', '⭐'];
 
 export const UNEXPLORED_GREEN = '#22C55E';
+/** Wander mode: roads you've never driven, in a warm amber that reads well on both map styles. */
+export const WANDER_AMBER = '#E8902A';
 
 export interface Theme {
   dark: boolean;

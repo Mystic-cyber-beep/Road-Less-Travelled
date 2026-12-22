@@ -1,0 +1,84 @@
+import { haversine, LonLat } from '../core/geo';
+import { Place, parsePlaces, placeTileBBox, placeTileKey, placeTilesFor, placesQuery } from '../core/places';
+import { kvGet, kvSet } from '../data/db';
+import { overpassRequest } from './roadData';
+
+/**
+ * Places worth exploring, fetched by map tile and cached on the phone for 30 days.
+ * Nothing about the user is sent: only the map square being looked at, like any map app.
+ */
+const TTL = 30 * 24 * 3600 * 1000;
+const MIN_ZOOM = 10.5;
+const mem = new Map<string, Place[]>();
+const failedAt = new Map<string, number>();
+let busy = false;
+
+const cacheKey = (tile: string) => `places:v1:${tile}`;
+
+/** From memory or the phone's cache; null when the tile still has to be downloaded. */
+async function cachedTile(tile: string): Promise<Place[] | null> {
+  if (mem.has(tile)) return mem.get(tile)!;
+  const cached = await kvGet<{ at: number; places: Place[] } | null>(cacheKey(tile), null).catch(() => null);
+  if (!cached) return null;
+  mem.set(tile, cached.places); // show stale places meanwhile; refreshed below when expired
+  return Date.now() - cached.at < TTL ? cached.places : null;
+}
+
+/** Download several tiles in one request (kind to the free map servers), then split them up. */
+async function downloadTiles(tiles: string[]): Promise<boolean> {
+  const boxes = tiles.map(placeTileBBox);
+  const box: [number, number, number, number] = [
+    Math.min(...boxes.map((b) => b[0])), Math.min(...boxes.map((b) => b[1])),
+    Math.max(...boxes.map((b) => b[2])), Math.max(...boxes.map((b) => b[3])),
+  ];
+  try {
+    const all = parsePlaces(await overpassRequest(placesQuery(box), 40_000));
+    const byTile = new Map<string, Place[]>(tiles.map((k) => [k, []]));
+    for (const p of all) byTile.get(placeTileKey(p.lonlat[0], p.lonlat[1]))?.push(p);
+    for (const [tile, places] of byTile) {
+      mem.set(tile, places);
+      kvSet(cacheKey(tile), { at: Date.now(), places }).catch(() => {});
+    }
+    return true;
+  } catch {
+    for (const t of tiles) failedAt.set(t, Date.now());
+    return false;
+  }
+}
+
+/** Places cached in memory for the box (instant, no network). */
+export function cachedPlaces(bounds: [number, number, number, number]): Place[] {
+  const out: Place[] = [];
+  for (const tile of placeTilesFor(bounds, 40)) out.push(...(mem.get(tile) ?? []));
+  return out;
+}
+
+/**
+ * Make sure the places for the area in view are loaded; calls `onLoaded` after each new tile.
+ * Skips when zoomed out too far (the map would be cluttered and the download large).
+ */
+export async function loadPlacesFor(bounds: [number, number, number, number], zoom: number, onLoaded: () => void): Promise<void> {
+  if (zoom < MIN_ZOOM || busy) return;
+  busy = true;
+  try {
+    const missing: string[] = [];
+    let fromCache = false;
+    for (const tile of placeTilesFor(bounds, 12)) {
+      const had = mem.has(tile);
+      const r = await cachedTile(tile);
+      if (!had && mem.has(tile)) fromCache = true;
+      if (!r && Date.now() - (failedAt.get(tile) ?? 0) > 5 * 60_000) missing.push(tile);
+    }
+    if (fromCache) onLoaded();
+    if (missing.length && (await downloadTiles(missing))) onLoaded();
+  } finally {
+    busy = false;
+  }
+}
+
+export function nearestPlaces(places: Place[], here: LonLat, limit = 3): (Place & { distance: number })[] {
+  return places
+    .map((p) => ({ ...p, distance: haversine(here, p.lonlat) }))
+    .sort((a, b) => a.distance - b.distance)
+    .slice(0, limit);
+}

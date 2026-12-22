@@ -3,12 +3,13 @@ import { Camera, CameraRef, GeoJSONSource, Layer, Map, MapRef, Marker, OfflineMa
 import React, { forwardRef, useImperativeHandle, useMemo, useRef, useState } from 'react';
 import { View } from 'react-native';
 import { LonLat } from '../core/geo';
+import { PLACE_KINDS, Place, placeLabel } from '../core/places';
 import { useExploredGeoJSON } from '../hooks/useExplored';
 import { categoryOf } from '../services/discoveries';
 import { onMapIdle } from '../services/roadPrefetch';
 import { mapState, rememberView } from '../state/mapState';
 import { useApp } from '../state/store';
-import { MAP_STYLES, MAP_STYLE_FALLBACK, UNEXPLORED_GREEN, useTheme } from '../theme';
+import { MAP_STYLES, MAP_STYLE_FALLBACK, UNEXPLORED_GREEN, WANDER_AMBER, useTheme } from '../theme';
 
 export interface MapPin { id: string; lonlat: LonLat; category: string; ring?: string; onPress?: () => void }
 
@@ -35,6 +36,13 @@ interface Props {
   initial?: { center: LonLat; zoom: number };
   /** Download road data for the area in view once the map settles (main map only). */
   prefetchRoads?: boolean;
+  /** Wander mode: unfamiliar roads stand out in warm amber at junction-level zoom. */
+  wander?: boolean;
+  /** Places worth exploring, drawn as clustered category pins. */
+  places?: Place[];
+  onPlacePress?: (p: Place) => void;
+  /** Called when the map settles after moving: [west, south, east, north] and zoom. */
+  onRegionIdle?: (bounds: [number, number, number, number], zoom: number) => void;
 }
 
 // Keep more of the basemap's vector tiles on the phone (MapLibre's default is 50 MB), so
@@ -87,6 +95,17 @@ export const ExploreMap = forwardRef<ExploreMapHandle, Props>(function ExploreMa
   }, [p.altRoute]);
   const hlFC = useMemo(() => (p.highlight ? lines(p.highlight) : emptyFC), [p.highlight]);
   const trackFC = useMemo(() => (p.track && p.track.length > 1 ? lines([p.track]) : emptyFC), [p.track]);
+  const placeById = useMemo(() => new globalThis.Map((p.places ?? []).map((x) => [x.id, x])), [p.places]);
+  const placesFC = useMemo((): GeoJSON.FeatureCollection => ({
+    type: 'FeatureCollection',
+    features: (p.places ?? []).map((x) => ({
+      type: 'Feature', id: x.id,
+      properties: { id: x.id, color: PLACE_KINDS[x.kind].color, label: placeLabel(x), named: x.name ? 1 : 0 },
+      geometry: { type: 'Point', coordinates: x.lonlat },
+    })),
+  }), [p.places]);
+  const showRoadsToExplore = (showUnexplored || !!p.wander) && p.showExplored !== false;
+  const placeHalo = t.dark ? '#1B2620' : '#FBF7EE';
 
   return (
     <Map
@@ -113,6 +132,7 @@ export const ExploreMap = forwardRef<ExploreMapHandle, Props>(function ExploreMa
         mapState.bounds = e.nativeEvent.bounds as [number, number, number, number];
         rememberView();
         if (p.prefetchRoads !== false) onMapIdle(mapState.center, mapState.zoom, mapState.bounds);
+        p.onRegionIdle?.(mapState.bounds, mapState.zoom);
       }}
     >
       <Camera
@@ -124,7 +144,24 @@ export const ExploreMap = forwardRef<ExploreMapHandle, Props>(function ExploreMa
         }}
       />
 
-      {showUnexplored && p.showExplored !== false ? (
+      {showRoadsToExplore && p.wander ? (
+        <Layer
+          id="rlt-unexplored-glow"
+          type="line"
+          source="openmaptiles"
+          source-layer="transportation"
+          minzoom={11}
+          filter={['all', ['==', ['geometry-type'], 'LineString'], ['match', ['get', 'class'], ['primary', 'secondary', 'tertiary', 'minor', 'track'], true, false]] as any}
+          layout={{ 'line-cap': 'round', 'line-join': 'round' }}
+          paint={{
+            'line-color': WANDER_AMBER,
+            'line-opacity': t.dark ? 0.22 : 0.18,
+            'line-blur': 3,
+            'line-width': ['interpolate', ['linear'], ['zoom'], 11, 4, 14, 10, 17, 18] as any,
+          }}
+        />
+      ) : null}
+      {showRoadsToExplore ? (
         <Layer
           id="rlt-unexplored"
           type="line"
@@ -134,9 +171,11 @@ export const ExploreMap = forwardRef<ExploreMapHandle, Props>(function ExploreMa
           filter={['all', ['==', ['geometry-type'], 'LineString'], ['match', ['get', 'class'], ['motorway', 'trunk', 'primary', 'secondary', 'tertiary', 'minor', 'track'], true, false]] as any}
           layout={{ 'line-cap': 'round', 'line-join': 'round' }}
           paint={{
-            'line-color': UNEXPLORED_GREEN,
-            'line-opacity': t.dark ? 0.45 : 0.5,
-            'line-width': ['interpolate', ['linear'], ['zoom'], 9, 0.6, 12, 1.6, 15, 3.5, 18, 7] as any,
+            'line-color': p.wander ? WANDER_AMBER : UNEXPLORED_GREEN,
+            'line-opacity': p.wander ? (t.dark ? 0.85 : 0.8) : t.dark ? 0.45 : 0.5,
+            'line-width': (p.wander
+              ? ['interpolate', ['linear'], ['zoom'], 9, 0.8, 12, 2.2, 15, 4.5, 18, 9]
+              : ['interpolate', ['linear'], ['zoom'], 9, 0.6, 12, 1.6, 15, 3.5, 18, 7]) as any,
           }}
         />
       ) : null}
@@ -181,6 +220,49 @@ export const ExploreMap = forwardRef<ExploreMapHandle, Props>(function ExploreMa
       <GeoJSONSource id="rlt-track" data={trackFC}>
         <Layer id="rlt-track-line" type="line" layout={{ 'line-cap': 'round', 'line-join': 'round' }}
           paint={{ 'line-color': t.record, 'line-width': 3, 'line-opacity': 0.8, 'line-dasharray': [2, 1.2] }} />
+      </GeoJSONSource>
+
+      <GeoJSONSource
+        id="rlt-places"
+        data={placesFC}
+        cluster
+        clusterRadius={44}
+        clusterMaxZoom={12}
+        hitbox={{ top: 12, bottom: 12, left: 12, right: 12 }}
+        onPress={(e) => {
+          const f = e.nativeEvent.features?.[0];
+          if (!f) return;
+          const props: any = f.properties ?? {};
+          if (props.cluster) {
+            const c = (f.geometry as GeoJSON.Point).coordinates as LonLat;
+            mapRef.current?.getZoom().then((z) => camRef.current?.flyTo({ center: c, zoom: Math.min(15, z + 2), duration: 700 }));
+            return;
+          }
+          const place = placeById.get(props.id);
+          if (place) p.onPlacePress?.(place);
+        }}
+      >
+        <Layer id="rlt-places-cluster" type="circle" filter={['has', 'point_count'] as any}
+          paint={{
+            'circle-color': t.primary,
+            'circle-opacity': 0.92,
+            'circle-stroke-color': placeHalo,
+            'circle-stroke-width': 2.5,
+            'circle-radius': ['step', ['get', 'point_count'], 13, 10, 16, 40, 20] as any,
+          }} />
+        <Layer id="rlt-places-cluster-count" type="symbol" filter={['has', 'point_count'] as any}
+          layout={{ 'text-field': ['get', 'point_count_abbreviated'] as any, 'text-font': ['Noto Sans Bold'], 'text-size': 12, 'text-allow-overlap': true }}
+          paint={{ 'text-color': t.primaryText }} />
+        <Layer id="rlt-places-halo" type="circle" filter={['!', ['has', 'point_count']] as any}
+          paint={{ 'circle-color': placeHalo, 'circle-radius': ['interpolate', ['linear'], ['zoom'], 10, 6, 14, 10, 17, 12] as any }} />
+        <Layer id="rlt-places-dot" type="circle" filter={['!', ['has', 'point_count']] as any}
+          paint={{ 'circle-color': ['get', 'color'] as any, 'circle-radius': ['interpolate', ['linear'], ['zoom'], 10, 4, 14, 7, 17, 9] as any }} />
+        <Layer id="rlt-places-label" type="symbol" minzoom={12.5} filter={['all', ['!', ['has', 'point_count']], ['==', ['get', 'named'], 1]] as any}
+          layout={{
+            'text-field': ['get', 'label'] as any, 'text-font': ['Noto Sans Regular'], 'text-size': 11.5,
+            'text-anchor': 'top', 'text-offset': [0, 1.1], 'text-max-width': 9, 'text-optional': true,
+          }}
+          paint={{ 'text-color': t.dark ? '#E9E2D0' : '#3B3326', 'text-halo-color': placeHalo, 'text-halo-width': 1.6 }} />
       </GeoJSONSource>
 
       {(p.pins ?? []).map((pin) => {

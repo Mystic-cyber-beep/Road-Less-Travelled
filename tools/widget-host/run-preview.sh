@@ -64,6 +64,37 @@ shot 4-recording-large "$LARGE"
 adb shell am start -W -a android.intent.action.VIEW -d "roadlesstravelled://track?action=stop" app.roadlesstravelled > /dev/null
 sleep 8
 
+# ---- The app itself: finish first-time setup, then the Explore screen (normal and Wander) ----
+DIR="$(cd "$(dirname "$0")" && pwd)"
+tap() { # tap the first element whose text or accessibility label matches the regex
+  for i in 1 2 3 4 5; do
+    adb shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1
+    adb pull /sdcard/ui.xml /tmp/ui.xml > /dev/null 2>&1
+    if xy=$(python3 "$DIR/ui.py" /tmp/ui.xml "$1"); then adb shell input tap $xy; return 0; fi
+    sleep 2
+  done
+  echo "not found on screen: $1"; return 1
+}
+appshot() { sleep "${2:-3}"; adb exec-out screencap -p > "$OUT/$1.png"; }
+
+adb shell am start -W -n app.roadlesstravelled/.MainActivity > /dev/null
+sleep 8
+if tap "Let.s go"; then
+  sleep 2; tap "e\.g\. Savannah" && adb shell input text "Kara"; adb shell input keyevent KEYCODE_BACK
+  sleep 1; tap "^Next" ; sleep 3
+  tap "Skip for now|Start exploring"; sleep 6
+fi
+appshot 5-explore-start 10
+tap "^Wander" && appshot 6-wander 25
+tap "(Lookout|Waterfall|Beach|Picnic spot|Nature reserve|Campground)$" && appshot 7-place 4
+adb shell input keyevent KEYCODE_BACK; sleep 1
+tap "^Close" ; sleep 1
+tap "^Wander" && appshot 8-explore-local 6
+adb shell cmd uimode night yes
+appshot 9-explore-dark 10
+tap "^Wander" && appshot 9-wander-dark 12
+tap "^Wander"; adb shell cmd uimode night no
+
 adb logcat -d > "$OUT/logcat-full.txt"
 grep -iE "WidgetHost|widget|glance|ReactNativeJS|AndroidRuntime|FATAL" "$OUT/logcat-full.txt" | tail -400 > "$OUT/logcat.txt" || true
 ls -la "$OUT"

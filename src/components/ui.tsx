@@ -8,7 +8,7 @@ import { Theme, cardShadow, radius, useTheme } from '../theme';
 export type IconName = keyof typeof Ionicons.glyphMap;
 
 export function T({ children, style, variant = 'body', color, numberOfLines, center }: {
-  children: ReactNode; style?: StyleProp<TextStyle>; variant?: 'hero' | 'title' | 'h2' | 'body' | 'small' | 'label' | 'stat';
+  children: ReactNode; style?: StyleProp<TextStyle>; variant?: 'hero' | 'title' | 'h2' | 'body' | 'small' | 'label' | 'stat' | 'display' | 'displaySm';
   color?: string; numberOfLines?: number; center?: boolean;
 }) {
   const t = useTheme();
@@ -22,6 +22,9 @@ export function T({ children, style, variant = 'body', color, numberOfLines, cen
 
 const VARIANTS: Record<string, TextStyle> = {
   hero: { fontSize: 30, fontWeight: '800', letterSpacing: -0.5 },
+  /** Editorial serif for invitations and headings ("Where to next?") */
+  display: { fontFamily: 'Fraunces_600SemiBold', fontSize: 26, lineHeight: 31, letterSpacing: -0.3 },
+  displaySm: { fontFamily: 'Fraunces_600SemiBold', fontSize: 20, lineHeight: 25, letterSpacing: -0.2 },
   title: { fontSize: 24, fontWeight: '800', letterSpacing: -0.3 },
   h2: { fontSize: 18, fontWeight: '700' },
   body: { fontSize: 16, lineHeight: 22 },

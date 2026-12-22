@@ -2,13 +2,17 @@ import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { router, useFocusEffect } from 'expo-router';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, Linking, Modal, Pressable, ScrollView, View } from 'react-native';
+import { ActivityIndicator, Alert, Image, Linking, Modal, Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ExploreMap, ExploreMapHandle, MapPin } from '../../components/ExploreMap';
 import { Avatar, Button, Chip, IconButton, Row, T } from '../../components/ui';
 import { Suggestion } from '../../core/explore';
 import { LonLat, haversine } from '../../core/geo';
+import { PLACE_KINDS, Place, placeLabel, placeNotes } from '../../core/places';
 import { ExplorationPlan, googleMapsUrl } from '../../core/router';
+import { getDb, kvGet, kvSet } from '../../data/db';
+import { autoTrackLabel, isAutoActive } from '../../services/autoTrack';
+import { cachedPlaces, loadPlacesFor, nearestPlaces } from '../../services/places';
 import { savePrefs } from '../../services/bootstrap';
 import { listDiscoveries, Discovery } from '../../services/discoveries';
 import { RoadInfo, explorationRoute, getHere, roadInfoAt, surpriseMe } from '../../services/exploreActions';
@@ -17,14 +21,17 @@ import { prefetchAround } from '../../services/roadPrefetch';
 import { discardJourney, finishJourney, pauseJourney, resumeJourney, startJourney } from '../../services/tracking';
 import { familyDiscoveries } from '../../services/sync';
 import { store, toast, useApp } from '../../state/store';
-import { cardShadow, fmtClock, fmtDate, fmtDuration, fmtKm, radius, useTheme } from '../../theme';
+import { WANDER_AMBER, cardShadow, fmtClock, fmtDate, fmtDuration, fmtKm, radius, useTheme } from '../../theme';
+
+const BADGE = require('../../../assets/widget/widget_badge.png');
 
 type Panel =
   | { kind: 'none' }
   | { kind: 'surprise'; s: Suggestion }
   | { kind: 'destination' }
   | { kind: 'route'; plan: ExplorationPlan; from: LonLat }
-  | { kind: 'road'; info: RoadInfo };
+  | { kind: 'road'; info: RoadInfo }
+  | { kind: 'place'; place: Place };
 
 export default function ExploreScreen() {
   const t = useTheme();
@@ -50,6 +57,15 @@ export default function ExploreScreen() {
   const [discoveries, setDiscoveries] = useState<Discovery[]>([]);
   const [famDisc, setFamDisc] = useState<any[]>([]);
   const [now, setNow] = useState(Date.now());
+  // Wander: no destination, unfamiliar roads stand out, places worth a stop appear nearby.
+  const [wander, setWander] = useState(false);
+  const [showPlaces, setShowPlaces] = useState(true);
+  const [places, setPlaces] = useState<Place[]>([]);
+  const [here, setHere] = useState<LonLat | null>(null);
+  const [myKm, setMyKm] = useState(0);
+  const autoTrack = useApp((s) => s.autoTrack);
+  const viewRef = useRef<{ bounds: [number, number, number, number]; zoom: number } | null>(null);
+  const placeTapAt = useRef(0);
 
   // Driving safety: when the driver is moving, only the essential controls are shown.
   const moving = !!live.speed && live.speed > 3 && !!live.lastFixAt && now - live.lastFixAt < 30_000;
@@ -65,8 +81,53 @@ export default function ExploreScreen() {
     if (recording?.state === 'recording') setFollow(true);
   }, [recording?.state]);
 
+  useEffect(() => {
+    kvGet('explore:wander', false).then(setWander).catch(() => {});
+    kvGet('explore:places', true).then(setShowPlaces).catch(() => {});
+  }, []);
+
+  const refreshPlaces = useCallback(() => {
+    const v = viewRef.current;
+    if (!v) return;
+    setPlaces(cachedPlaces(v.bounds));
+  }, []);
+
+  const onRegionIdle = useCallback((bounds: [number, number, number, number], zoom: number) => {
+    viewRef.current = { bounds, zoom };
+    refreshPlaces();
+    if (store.get().onboarded) loadPlacesFor(bounds, zoom, refreshPlaces).catch(() => {});
+  }, [refreshPlaces]);
+
+  const toggleWander = async () => {
+    Haptics.selectionAsync().catch(() => {});
+    const on = !wander;
+    setWander(on);
+    kvSet('explore:wander', on).catch(() => {});
+    if (on) {
+      if (!showPlaces) { setShowPlaces(true); kvSet('explore:places', true).catch(() => {}); }
+      // junction-level zoom around you, where unfamiliar roads are easiest to spot
+      const p = await getHere();
+      if (p) {
+        setHere(p);
+        if (!recording) { setFollow(false); mapRef.current?.flyTo(p, 13.5); }
+      }
+    }
+  };
+
+  const toggleShowPlaces = () => {
+    const on = !showPlaces;
+    setShowPlaces(on);
+    kvSet('explore:places', on).catch(() => {});
+    if (!on && panel.kind === 'place') setPanel({ kind: 'none' });
+  };
+
   useFocusEffect(
     useCallback(() => {
+      getHere().then((p) => p && setHere(p)).catch(() => {});
+      getDb()
+        .then((db) => db.getFirstAsync<{ m: number }>('SELECT COALESCE(SUM(len), 0) AS m FROM explored WHERE user_id = ?', store.get().me.id))
+        .then((r) => setMyKm(r?.m ?? 0))
+        .catch(() => {});
       listDiscoveries().then(setDiscoveries).catch(() => {});
       familyDiscoveries().then(setFamDisc).catch(() => {});
     }, [version]),
@@ -148,8 +209,23 @@ export default function ExploreScreen() {
 
   const openGoogle = (url: string) => Linking.openURL(url).catch(() => Alert.alert('Google Maps', 'Couldn’t open Google Maps.'));
 
-  const onMapPress = async (p: LonLat) => {
+  const onPlacePress = (place: Place) => {
     if (driverLocked) return;
+    placeTapAt.current = Date.now();
+    Haptics.selectionAsync().catch(() => {});
+    setFollow(false);
+    setPanel({ kind: 'place', place });
+  };
+
+  const savePlace = (place: Place) => {
+    router.push({
+      pathname: '/discovery/[id]',
+      params: { id: 'new', lat: String(place.lonlat[1]), lon: String(place.lonlat[0]), title: placeLabel(place), category: PLACE_KINDS[place.kind].discovery },
+    });
+  };
+
+  const onMapPress = async (p: LonLat) => {
+    if (driverLocked || Date.now() - placeTapAt.current < 600) return;
     const zoom = (await mapRef.current?.zoom()) ?? 14;
     const info = await roadInfoAt(p, zoom).catch(() => null);
     if (info) setPanel({ kind: 'road', info });
@@ -201,6 +277,9 @@ export default function ExploreScreen() {
   ];
   const isMode = (m: any) => JSON.stringify(m) === JSON.stringify(viewMode);
 
+  const visiblePlaces = showPlaces || wander ? places : [];
+  const nearby = here && visiblePlaces.length ? nearestPlaces(visiblePlaces, here, 3).filter((p) => p.distance < 25_000) : [];
+
   const route = panel.kind === 'route' ? panel.plan.explore.coords : null;
   const altRoute = panel.kind === 'route' ? panel.plan.fastest.coords : null;
   const highlight = panel.kind === 'surprise' ? panel.s.lines : undefined;
@@ -219,14 +298,19 @@ export default function ExploreScreen() {
         onFollowChange={setFollow}
         onPress={onMapPress}
         onLongPress={onLongPress}
+        wander={wander}
+        places={visiblePlaces}
+        onPlacePress={onPlacePress}
+        onRegionIdle={onRegionIdle}
       />
 
       {/* Top: search + view chips (hidden for a driver on the move) */}
       {!driverLocked ? (
         <View style={{ position: 'absolute', top: insets.top + 10, left: 12, right: 12, gap: 10 }}>
-          <Pressable onPress={() => router.push('/search')} style={[{ height: 52, borderRadius: radius.pill, backgroundColor: t.overlay, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 18, gap: 10 }, cardShadow(t)]}>
-            <Ionicons name="search" size={20} color={t.muted} />
-            <T color={destination ? t.text : t.muted} numberOfLines={1} style={{ flex: 1 }}>{destination ? destination.name : 'Search a place or address'}</T>
+          <Pressable accessibilityRole="search" accessibilityLabel="Search a place or address" onPress={() => router.push('/search')} style={[{ height: 54, borderRadius: radius.pill, backgroundColor: t.overlay, flexDirection: 'row', alignItems: 'center', paddingLeft: 7, paddingRight: 11, gap: 10, borderWidth: 1, borderColor: t.border }, cardShadow(t)]}>
+            <Image source={BADGE} style={{ width: 40, height: 40, borderRadius: 20 }} />
+            <T color={destination ? t.text : t.muted} numberOfLines={1} style={{ flex: 1 }}>{destination ? destination.name : 'Search places, towns or roads'}</T>
+            {!destination ? <Ionicons name="search" size={20} color={t.muted} /> : null}
             {destination ? (
               <Pressable hitSlop={10} onPress={() => { store.set({ destination: null }); setPanel({ kind: 'none' }); }}>
                 <Ionicons name="close-circle" size={22} color={t.muted} />
@@ -236,10 +320,12 @@ export default function ExploreScreen() {
             )}
           </Pressable>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingRight: 12 }}>
+            <Chip label="Wander" icon="compass" selected={wander} color={WANDER_AMBER} onPress={toggleWander} />
+            <Chip label="Places" icon="location" selected={showPlaces || wander} onPress={wander ? undefined : toggleShowPlaces} />
             {viewChips.map((c) => (
               <Chip key={c.key} label={c.label} dot={'dot' in c ? c.dot : undefined} icon={'icon' in c ? c.icon : undefined} selected={isMode(c.mode)} onPress={() => store.set({ viewMode: c.mode })} />
             ))}
-            <Chip label="Unexplored" icon="leaf" selected={showUnexplored} color="#16A34A" onPress={() => savePrefs({ showUnexplored: !showUnexplored })} />
+            {!wander ? <Chip label="Unexplored" icon="leaf" selected={showUnexplored} color="#16A34A" onPress={() => savePrefs({ showUnexplored: !showUnexplored })} /> : null}
             <Chip label="Hide roads" icon="eye-off" selected={viewMode.kind === 'none'} onPress={() => store.set({ viewMode: viewMode.kind === 'none' ? { kind: 'me' } : { kind: 'none' } })} />
           </ScrollView>
         </View>
@@ -275,16 +361,22 @@ export default function ExploreScreen() {
           </Row>
         ) : null}
 
-        {!driverLocked ? <PanelView panel={panel} setPanel={setPanel} destination={destination} onSurprise={doSurprise} onExploreRoute={doExploreRoute} routeLoading={loading?.what === 'route'} openGoogle={openGoogle} /> : null}
+        {!driverLocked ? <PanelView panel={panel} setPanel={setPanel} destination={destination} onSurprise={doSurprise} onExploreRoute={doExploreRoute} routeLoading={loading?.what === 'route'} openGoogle={openGoogle} here={here} onSavePlace={savePlace} /> : null}
 
         {recording ? (
           <RecordingBar recording={recording} distance={live.distance} now={now} locked={driverLocked} lastFixAt={live.lastFixAt}
             onPause={() => pauseJourney()} onResume={() => resumeJourney()} onFinish={finish}
             onKeep={() => startJourney(recording.role)} onNotDriving={() => discardJourney()} />
+        ) : panel.kind === 'none' ? (
+          <AdventureCard
+            wander={wander} km={myKm} nearby={nearby} autoLabel={autoTrackLabel(autoTrack)} autoOn={isAutoActive(autoTrack)}
+            surpriseLoading={loading?.what === 'surprise'}
+            onStart={() => setStartOpen(true)} onSurprise={() => doSurprise(false)} onPlace={onPlacePress}
+          />
         ) : (
           <Row gap={10}>
-            <Button title="Start drive" icon="radio-button-on" size="lg" onPress={() => setStartOpen(true)} style={{ flex: 1 }} color={t.record} />
-            <Button title={loading?.what === 'surprise' ? 'Finding…' : 'Surprise me'} icon="dice" size="lg" kind="accent" loading={loading?.what === 'surprise'} onPress={() => doSurprise(false)} style={{ flex: 1 }} />
+            <Button title="Start adventure" icon="play" size="lg" onPress={() => setStartOpen(true)} style={{ flex: 1 }} />
+            <Button title={loading?.what === 'surprise' ? 'Finding…' : 'Surprise me'} icon="dice" size="lg" kind="secondary" loading={loading?.what === 'surprise'} onPress={() => doSurprise(false)} style={{ flex: 1 }} />
           </Row>
         )}
       </View>
@@ -294,15 +386,54 @@ export default function ExploreScreen() {
   );
 }
 
-function PanelView({ panel, setPanel, destination, onSurprise, onExploreRoute, routeLoading, openGoogle }: {
+function PanelView({ panel, setPanel, destination, onSurprise, onExploreRoute, routeLoading, openGoogle, here, onSavePlace }: {
   panel: Panel; setPanel: (p: Panel) => void; destination: { name: string; detail: string; lonlat: LonLat } | null;
   onSurprise: (again: boolean) => void; onExploreRoute: () => void; routeLoading: boolean; openGoogle: (u: string) => void;
+  here: LonLat | null; onSavePlace: (p: Place) => void;
 }) {
   const t = useTheme();
   const box = [{ backgroundColor: t.overlay, borderRadius: radius.lg, padding: 16, gap: 12 }, cardShadow(t)];
   const close = <IconButton icon="close" label="Close" size={34} bg={t.cardAlt} onPress={() => setPanel({ kind: 'none' })} />;
 
   switch (panel.kind) {
+    case 'place': {
+      const p = panel.place;
+      const k = PLACE_KINDS[p.kind];
+      const notes = placeNotes(p);
+      return (
+        <View style={box}>
+          <Row style={{ justifyContent: 'space-between', alignItems: 'flex-start' }}>
+            <Row gap={12} style={{ flex: 1, alignItems: 'flex-start' }}>
+              <View style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: k.color, alignItems: 'center', justifyContent: 'center' }}>
+                <Ionicons name={k.icon as any} size={22} color="#fff" />
+              </View>
+              <View style={{ flex: 1, gap: 2 }}>
+                <T variant="label" color={k.color}>{k.label}{here ? ` · ${fmtKm(haversine(here, p.lonlat))} away` : ''}</T>
+                <T variant="displaySm" numberOfLines={2}>{placeLabel(p)}</T>
+              </View>
+            </Row>
+            {close}
+          </Row>
+          {p.info.description ? <T variant="small" numberOfLines={3}>{p.info.description}</T> : null}
+          {notes.length ? (
+            <Row gap={6} style={{ flexWrap: 'wrap' }}>
+              {notes.map((n) => (
+                <View key={n} style={{ backgroundColor: t.cardAlt, borderRadius: radius.pill, paddingHorizontal: 10, paddingVertical: 4 }}>
+                  <T variant="small" color={t.text}>{n}</T>
+                </View>
+              ))}
+            </Row>
+          ) : null}
+          <Row>
+            <Button title="Save for later" icon="bookmark-outline" kind="secondary" style={{ flex: 1 }} onPress={() => onSavePlace(p)} />
+            <Button title="Directions" icon="navigate" style={{ flex: 1 }} onPress={() => openGoogle(googleMapsUrl(p.lonlat, { navigate: true }))} />
+          </Row>
+          <T variant="small" style={{ fontSize: 11, lineHeight: 15 }}>
+            Test catalogue from OpenStreetMap. Check access, closures and fees before you go.
+          </T>
+        </View>
+      );
+    }
     case 'surprise': {
       const s = panel.s;
       return (
@@ -385,6 +516,56 @@ function PanelView({ panel, setPanel, destination, onSurprise, onExploreRoute, r
     default:
       return null;
   }
+}
+
+function AdventureCard({ wander, km, nearby, autoLabel, autoOn, surpriseLoading, onStart, onSurprise, onPlace }: {
+  wander: boolean; km: number; nearby: (Place & { distance: number })[]; autoLabel: string; autoOn: boolean; surpriseLoading: boolean;
+  onStart: () => void; onSurprise: () => void; onPlace: (p: Place) => void;
+}) {
+  const t = useTheme();
+  const placesLine = nearby.length ? ` · ${nearby.length === 3 ? '3+' : nearby.length} place${nearby.length === 1 ? '' : 's'} nearby` : '';
+  return (
+    <View style={[{ backgroundColor: t.overlay, borderRadius: 26, paddingHorizontal: 18, paddingTop: 16, paddingBottom: 12, gap: 12, borderWidth: 1, borderColor: t.border }, cardShadow(t)]}>
+      <View style={{ gap: 3 }}>
+        <T variant="label" color={wander ? WANDER_AMBER : t.primary} style={{ fontSize: 11 }}>
+          {wander ? 'Wandering · no destination needed' : 'Adventure is closer than you think'}
+        </T>
+        <T variant="display" numberOfLines={1}>{wander ? 'Follow the amber roads' : 'Where to next?'}</T>
+        <T variant="small" numberOfLines={2}>
+          {wander ? 'Amber roads are ones you’ve never driven. Pick any that look inviting.' : `${fmtKm(km)} of roads explored${placesLine}`}
+        </T>
+      </View>
+
+      {wander && nearby.length ? (
+        <View style={{ gap: 6 }}>
+          {nearby.slice(0, 2).map((p) => {
+            const k = PLACE_KINDS[p.kind];
+            return (
+              <Pressable key={p.id} onPress={() => onPlace(p)} accessibilityRole="button" accessibilityLabel={`${placeLabel(p)}, ${k.label}`}
+                style={({ pressed }) => [{ flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: t.cardAlt, borderRadius: 14, paddingHorizontal: 12, paddingVertical: 8 }, pressed && { opacity: 0.8 }]}>
+                <View style={{ width: 28, height: 28, borderRadius: 14, backgroundColor: k.color, alignItems: 'center', justifyContent: 'center' }}>
+                  <Ionicons name={k.icon as any} size={15} color="#fff" />
+                </View>
+                <T numberOfLines={1} style={{ flex: 1, fontWeight: '600', fontSize: 15 }}>{placeLabel(p)}</T>
+                <T variant="small">{fmtKm(p.distance)}</T>
+              </Pressable>
+            );
+          })}
+        </View>
+      ) : null}
+
+      <Row gap={10}>
+        <Button title="Start adventure" icon="play" size="lg" onPress={onStart} style={{ flex: 1.35 }} />
+        <Button title={surpriseLoading ? 'Finding…' : wander ? 'New road' : 'Surprise me'} icon="dice" size="lg" kind="secondary" loading={surpriseLoading} onPress={onSurprise} style={{ flex: 1 }} />
+      </Row>
+
+      <Pressable onPress={() => router.push('/auto-recording')} accessibilityRole="button" hitSlop={6}
+        style={{ flexDirection: 'row', alignItems: 'center', gap: 7, alignSelf: 'center' }}>
+        <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: autoOn ? t.primary : t.muted }} />
+        <T variant="small" style={{ fontSize: 12 }}>{autoOn ? 'Automatic recording is on' : autoLabel.replace('Automatic recording off', 'Automatic recording is off · set up')}</T>
+      </Pressable>
+    </View>
+  );
 }
 
 function RecordingBar({ recording, distance, now, locked, lastFixAt, onPause, onResume, onFinish, onKeep, onNotDriving }: {

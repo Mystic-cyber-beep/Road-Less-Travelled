@@ -1,3 +1,4 @@
+import { Fraunces_600SemiBold, Fraunces_700Bold, useFonts } from '@expo-google-fonts/fraunces';
 import { Ionicons } from '@expo/vector-icons';
 import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
@@ -17,6 +18,8 @@ SplashScreen.preventAutoHideAsync().catch(() => {});
 export default function RootLayout() {
   const ready = useApp((s) => s.ready);
   const t = useTheme();
+  // Display type for headings; text falls back to the system font if loading fails.
+  useFonts({ Fraunces_600SemiBold, Fraunces_700Bold });
   useEffect(() => {
     bootstrap().finally(() => SplashScreen.hideAsync().catch(() => {}));
   }, []);

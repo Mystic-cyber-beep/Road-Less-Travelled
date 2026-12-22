@@ -15,15 +15,15 @@ import { fmtDate, radius, useTheme } from '../../theme';
 
 /** Add / edit a discovery (or view a family member's shared one). */
 export default function DiscoveryScreen() {
-  const params = useLocalSearchParams<{ id: string; lat?: string; lon?: string; family?: string }>();
+  const params = useLocalSearchParams<{ id: string; lat?: string; lon?: string; family?: string; title?: string; category?: string; note?: string }>();
   const t = useTheme();
   const members = useApp((s) => s.members);
   const isNew = params.id === 'new';
   const readOnly = params.family === '1';
   const [loaded, setLoaded] = useState(isNew);
-  const [title, setTitle] = useState('');
-  const [note, setNote] = useState('');
-  const [category, setCategory] = useState<string>('gem');
+  const [title, setTitle] = useState(params.title ?? '');
+  const [note, setNote] = useState(params.note ?? '');
+  const [category, setCategory] = useState<string>(params.category ?? 'gem');
   const [lat, setLat] = useState(Number(params.lat ?? NaN));
   const [lon, setLon] = useState(Number(params.lon ?? NaN));
   const [visitedAt, setVisitedAt] = useState(Date.now());
