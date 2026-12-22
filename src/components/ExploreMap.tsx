@@ -6,7 +6,7 @@ import { LonLat } from '../core/geo';
 import { useExploredGeoJSON } from '../hooks/useExplored';
 import { categoryOf } from '../services/discoveries';
 import { onMapIdle } from '../services/roadPrefetch';
-import { mapState } from '../state/mapState';
+import { mapState, rememberView } from '../state/mapState';
 import { useApp } from '../state/store';
 import { MAP_STYLES, MAP_STYLE_FALLBACK, UNEXPLORED_GREEN, useTheme } from '../theme';
 
@@ -111,6 +111,7 @@ export const ExploreMap = forwardRef<ExploreMapHandle, Props>(function ExploreMa
         mapState.center = e.nativeEvent.center as LonLat;
         mapState.zoom = e.nativeEvent.zoom;
         mapState.bounds = e.nativeEvent.bounds as [number, number, number, number];
+        rememberView();
         if (p.prefetchRoads !== false) onMapIdle(mapState.center, mapState.zoom, mapState.bounds);
       }}
     >

@@ -58,6 +58,6 @@ galleries, and groups v2 with per-group sharing.
 ## Known gaps and notes
 
 - Achievement descriptions use fixed km goals (e.g. "Explore 100 km"); show them in miles for miles users when achievements are redesigned (Phase 3).
-- Default map centre before the first location fix is Adelaide (`mapState.ts`). Harmless, but change it to the last known position.
+- The map reopens where it was left (first run: world view; upgrades: the latest explored road).
 - The "Into the Outback" achievement is Australia-specific content.
 - Android signs with the public Expo debug key (see ROADMAP R6).

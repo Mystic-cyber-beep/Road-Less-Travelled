@@ -3,6 +3,7 @@ import { AppState as RNAppState } from 'react-native';
 import { getDb, kvGet, kvSet } from '../data/db';
 import { AppState, bumpData, DEFAULT_ME, Me, Member, store } from '../state/store';
 import { setUnits } from '../theme';
+import { mapState } from '../state/mapState';
 import { initCloud } from './cloud';
 import { processPending } from './processing';
 import { fullSync } from './sync';
@@ -27,6 +28,13 @@ export async function bootstrap() {
     (m): Member => ({ userId: m.user_id, name: m.name, color: m.color, emoji: m.emoji, sharing: !!m.sharing }),
   );
   setUnits(settings.units ?? 'auto');
+  const view = await kvGet<{ center: [number, number]; zoom: number } | null>('mapView', null);
+  if (view) Object.assign(mapState, view);
+  else {
+    // Upgrading from a version that didn't save the view: start near the latest explored road.
+    const last = await (await getDb()).getFirstAsync<{ lon1: number; lat1: number }>('SELECT lon1, lat1 FROM explored ORDER BY last_at DESC LIMIT 1').catch(() => null);
+    if (last) Object.assign(mapState, { center: [last.lon1, last.lat1], zoom: 10.5 });
+  }
   store.set({ me, onboarded, themePref, settings, members, showUnexplored });
   await loadAutoTrack().catch(() => {});
   await restoreRecording().catch(() => {});
