@@ -124,7 +124,10 @@ swipe_up; appshot 12-journeys-more 2
 adb shell input swipe 540 700 540 1900 400; sleep 2
 tap "Purpose: " && appshot 13-purpose-sheet 3 && adb shell input keyevent KEYCODE_BACK && sleep 2
 tap "(?i)^(mon|tue|wed|thu|fri|sat|sun)[a-z]*,? " && appshot 14-journey-detail 8 && swipe_up && appshot 14-journey-detail-2 2 && adb shell input keyevent KEYCODE_BACK && sleep 2
-tap "^Discoveries\|" && appshot 15-discoveries-nearby 40
+tap "^Discoveries\|" && sleep 5
+# the first download of places for an area can take up to a minute on the free server
+for i in $(seq 1 18); do adb shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1; adb pull /sdcard/ui.xml /tmp/ui.xml > /dev/null 2>&1; grep -q "Save for later" /tmp/ui.xml && break; sleep 5; done
+appshot 15-discoveries-nearby 3
 swipe_up; appshot 15-discoveries-nearby-2 2
 tap "^Want to go" && appshot 16-want-to-go 3
 tap "^Been there" && appshot 17-been-there 3
@@ -133,9 +136,10 @@ swipe_up; appshot 19-passport-2 2
 swipe_up; appshot 19-passport-3 2
 tap "Collected|Not yet collected" && appshot 20-patch-detail 3 && tap "^Close" && sleep 1
 adb shell input swipe 540 700 540 1900 300; adb shell input swipe 540 700 540 1900 300; sleep 1
+swipe_up; sleep 1
 tap "More insights" && appshot 21-insights-locked 4 && tap "Preview it free" && appshot 22-insights 5 && swipe_up && appshot 22-insights-2 2 && adb shell input keyevent KEYCODE_BACK && sleep 2
 tap "^Explore\|" && sleep 3
-tap "Plan a trip" && appshot 23-plan 4 && tap "Plan my adventure" && sleep 5
+tap "Plan a trip" && sleep 3 && { ! adb exec-out uiautomator dump /dev/tty 2>/dev/null | grep -q "Preview it free" || { tap "Preview it free"; sleep 2; }; } && appshot 23-plan 2 && tap "Plan my adventure" && sleep 5
 for i in $(seq 1 24); do adb shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1; adb pull /sdcard/ui.xml /tmp/ui.xml > /dev/null 2>&1; grep -q "where you could go\|Nothing suitable" /tmp/ui.xml && break; sleep 5; done
 appshot 24-plan-results 2; swipe_up; appshot 24-plan-results-2 2
 adb shell input keyevent KEYCODE_BACK; sleep 2
