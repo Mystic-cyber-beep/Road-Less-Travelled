@@ -65,6 +65,16 @@ const RoadExplorer = (p: RoadWidgetProps, env: WidgetEnvironment) => {
           <Text modifiers={[foregroundStyle(ink), font({ size: 12, weight: 'semibold' }), lineLimit(1)]}>{p.mode === 'idle' ? (small ? 'Explored' : 'Explored roads') : p.status}</Text>
         </HStack>
         <Spacer />
+        {family === 'systemLarge' && !live ? (
+          <Link destination={p.ideaUrl}>
+            <VStack alignment="leading" spacing={1} modifiers={[padding({ leading: 12, trailing: 12, top: 8, bottom: 9 }), background(chip), clipShape('roundedRectangle', 16)]}>
+              <Text modifiers={[foregroundStyle(dark ? '#E9B65C' : '#B8862F'), font({ size: 11, weight: 'bold' })]}>WHERE TO NEXT?</Text>
+              <Text modifiers={[foregroundStyle(ink), font({ size: 16, weight: 'bold' }), lineLimit(2)]}>{p.idea}</Text>
+              <Text modifiers={[foregroundStyle(muted), font({ size: 11 }), lineLimit(1)]}>{p.ideaSub}</Text>
+            </VStack>
+          </Link>
+        ) : null}
+        {family === 'systemLarge' && !live ? <Spacer /> : null}
         <HStack alignment="bottom">
           <VStack alignment="leading" spacing={0} modifiers={[padding({ leading: 12, trailing: 13, top: 7, bottom: 8 }), background(chip), clipShape('roundedRectangle', 16)]}>
             <Text modifiers={[foregroundStyle(ink), font({ size: small ? 16 : 20, weight: 'bold', design: 'rounded' }), lineLimit(1)]}>{p.headline}</Text>

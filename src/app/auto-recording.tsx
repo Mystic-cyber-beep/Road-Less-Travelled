@@ -1,12 +1,14 @@
 import { router } from 'expo-router';
-import React, { useState } from 'react';
-import { Alert, Platform, ScrollView, View } from 'react-native';
+import React, { useCallback, useState } from 'react';
+import { useFocusEffect } from 'expo-router';
+import { Ionicons } from '@expo/vector-icons';
+import { Alert, Linking, Platform, Pressable, ScrollView, View } from 'react-native';
 import { Button, Card, Chip, Divider, Row, Section, T, ToggleRow } from '../components/ui';
-import { autoTrackLabel, disableAutoTrack, enableAutoTrack, isAutoActive, pauseAutoTrack, resumeAutoTrack } from '../services/autoTrack';
+import { AUTO_EVENT_TEXT, AutoEvent, armNow, autoLog, autoReadiness, autoTrackLabel, disableAutoTrack, enableAutoTrack, isAutoActive, pauseAutoTrack, resumeAutoTrack } from '../services/autoTrack';
 import { savePrefs } from '../services/bootstrap';
-import { openBatterySettings } from '../services/tracking';
+import { openBatterySettings, requestTrackingPermissions } from '../services/tracking';
 import { useApp } from '../state/store';
-import { useTheme } from '../theme';
+import { deviceLocale, useTheme } from '../theme';
 
 /** Settings for automatic journey recording, including the privacy pause. */
 export default function AutoRecording() {
@@ -66,6 +68,8 @@ export default function AutoRecording() {
         </Card>
       </Section>
 
+      <Readiness />
+
       <Section title="How it works">
         <Card style={{ gap: 10 }}>
           <T>• While you’re not driving, no GPS is used. The phone’s own low-power location system notices when you leave the place you stopped.</T>
@@ -96,5 +100,65 @@ export default function AutoRecording() {
         </Card>
       </Section>
     </ScrollView>
+  );
+}
+
+type Item = Awaited<ReturnType<typeof autoReadiness>>[number];
+
+/** Is the next drive going to be recorded? And what happened recently? */
+function Readiness() {
+  const t = useTheme();
+  const auto = useApp((s) => s.autoTrack);
+  const rec = useApp((s) => s.recording);
+  const [items, setItems] = useState<Item[]>([]);
+  const [log, setLog] = useState<{ t: number; e: AutoEvent }[]>([]);
+  const load = useCallback(() => {
+    autoReadiness().then(setItems).catch(() => {});
+    autoLog().then((l) => setLog([...l].reverse().slice(0, 8))).catch(() => {});
+  }, []);
+  useFocusEffect(useCallback(() => { load(); }, [load, auto, rec]));
+  if (!auto.enabled) return null;
+  const blocking = items.filter((i) => i.ok === false);
+  const fix = async (i: Item) => {
+    if (i.fix === 'permissions') await requestTrackingPermissions();
+    else if (i.fix === 'settings') await Linking.openSettings();
+    else if (i.fix === 'battery') await openBatterySettings();
+    else if (i.fix === 'resume') await resumeAutoTrack();
+    else if (i.fix === 'arm') await armNow();
+    setTimeout(load, 800);
+  };
+  const ready = !blocking.length;
+  return (
+    <Section title="Readiness">
+      <Card style={{ gap: 10 }}>
+        <Row gap={10}>
+          <Ionicons name={ready ? 'checkmark-circle' : 'alert-circle'} size={28} color={ready ? '#2E8B57' : '#C4553F'} />
+          <View style={{ flex: 1 }}>
+            <T style={{ fontWeight: '800' }}>{ready ? 'Ready: your next drive will be recorded' : `Not ready: ${blocking.length} thing${blocking.length === 1 ? '' : 's'} to fix`}</T>
+            <T variant="small">{ready ? 'No need to open the app. You’ll see a notification while it records.' : 'Tap an item to fix it.'}</T>
+          </View>
+        </Row>
+        {items.map((i) => (
+          <Pressable key={i.key} disabled={!i.fix || i.ok === true} onPress={() => fix(i)} accessibilityRole={i.fix && i.ok !== true ? 'button' : undefined}
+            style={{ flexDirection: 'row', gap: 10, alignItems: 'center' }}>
+            <Ionicons name={i.ok === true ? 'checkmark' : i.ok === false ? 'close' : 'help'} size={18} color={i.ok === true ? '#2E8B57' : i.ok === false ? '#C4553F' : '#B8862F'} />
+            <T variant="small" style={{ flex: 1, color: i.ok === false ? t.text : undefined }}>{i.text}</T>
+            {i.fix && i.ok !== true ? <T style={{ color: t.primary, fontWeight: '700', fontSize: 13 }}>Fix</T> : null}
+          </Pressable>
+        ))}
+      </Card>
+      {log.length ? (
+        <Card style={{ gap: 8, marginTop: 10 }}>
+          <T style={{ fontWeight: '700' }}>Recently</T>
+          {log.map((l) => (
+            <Row key={l.t + l.e} gap={10} style={{ alignItems: 'flex-start' }}>
+              <T variant="small" style={{ width: 92 }}>{new Date(l.t).toLocaleString(deviceLocale(), { weekday: 'short', hour: 'numeric', minute: '2-digit' })}</T>
+              <T variant="small" style={{ flex: 1 }}>{AUTO_EVENT_TEXT[l.e]}</T>
+            </Row>
+          ))}
+          <T variant="small" color={t.muted}>Kept on this phone only, so you can see why a trip was or wasn’t recorded.</T>
+        </Card>
+      ) : null}
+    </Section>
   );
 }

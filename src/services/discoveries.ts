@@ -117,6 +117,7 @@ export async function saveDiscovery(d: Omit<Discovery, 'id' | 'user_id' | 'creat
   bumpData();
   requestBackup();
   if (!d.wish) await require('./challenges').checkChallenges(true).catch(() => {});
+  require('./widgets').updateWidgetsSoon();
   return id;
 }
 

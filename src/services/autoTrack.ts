@@ -118,16 +118,39 @@ async function onLeftZone() {
   if (!s.enabled) return stopZone();
   if (await currentRec()) return; // already recording; a new zone is set when it ends
   if (s.pausedUntil) {
-    if (s.pausedUntil > Date.now()) return armHere(); // paused: just move the zone along
+    if (s.pausedUntil > Date.now()) { await logAuto('paused'); return armHere(); } // paused: just move the zone along
     await saveAutoTrack({ enabled: true, pausedUntil: null });
   }
   const started = await startAutoCheck(newDetectState(Date.now()), store.get().settings.defaultRole);
-  if (!started) {
+  if (started) await logAuto('checking');
+  else {
     // Android may not allow recording to start from the background: offer a one-tap start
+    await logAuto('blocked');
     await notifyPossibleDrive().catch(() => {});
     await armHere();
   }
 }
+
+// ─────────────────────────────── what automatic recording did recently (on this phone only)
+export type AutoEvent = 'watching' | 'no-position' | 'checking' | 'paused' | 'blocked' | 'drive' | 'not-drive' | 'saved';
+const LOG_KEY = 'auto:log';
+export async function logAuto(e: AutoEvent) {
+  const log = await kvGet<{ t: number; e: AutoEvent }[]>(LOG_KEY, []);
+  // "watching" repeats after every trip: keep the latest only
+  const next = [...log.filter((x) => !(e === 'watching' && x.e === 'watching')), { t: Date.now(), e }].slice(-25);
+  await kvSet(LOG_KEY, next).catch(() => {});
+}
+export const autoLog = () => kvGet<{ t: number; e: AutoEvent }[]>(LOG_KEY, []);
+export const AUTO_EVENT_TEXT: Record<AutoEvent, string> = {
+  watching: 'Watching for your next drive from where you stopped',
+  'no-position': 'Couldn’t get a location to watch from, so the next drive may be missed. Open the app once to fix it',
+  checking: 'You left: checking whether it’s a drive',
+  paused: 'You left while paused: nothing recorded',
+  blocked: 'Android didn’t allow recording to start in the background: “Are you driving?” notification sent',
+  drive: 'Driving confirmed: recording',
+  'not-drive': 'Not a drive (walking or slow): deleted, nothing saved',
+  saved: 'Drive saved after parking',
+};
 
 /** Called by the recording task with new fixes for an automatic check or journey. */
 export async function onAutoFixes(locations: Location.LocationObject[]) {
@@ -156,6 +179,7 @@ async function act(decision: ReturnType<typeof detectIdle>, rec: NonNullable<Awa
     return;
   }
   if (decision === 'confirm') {
+    await logAuto('drive');
     await kvSet(MISSES_KEY, []);
     await setRec(rec);
     await startUpdates(rec.role, 'auto').catch(() => {}); // update the notification
@@ -165,6 +189,7 @@ async function act(decision: ReturnType<typeof detectIdle>, rec: NonNullable<Awa
     // not a drive: forget everything about it
     const misses = await kvGet<number[]>(MISSES_KEY, []);
     await kvSet(MISSES_KEY, [...misses.filter((t) => Date.now() - t < 3600_000), Date.now()]);
+    await logAuto('not-drive');
     await setRec(rec);
     await discardJourney(); // sets the next zone
     return;
@@ -173,6 +198,7 @@ async function act(decision: ReturnType<typeof detectIdle>, rec: NonNullable<Awa
   await setRec(rec);
   const id = await finishJourney(); // sets the next zone
   if (id) {
+    await logAuto('saved');
     const { processJourney } = require('./processing');
     processJourney(id, { quiet: true })
       .then(() => require('./sync').requestBackup?.())
@@ -191,7 +217,7 @@ async function armHere() {
   const pos =
     (await Location.getLastKnownPositionAsync({ maxAge: 3 * 60_000, requiredAccuracy: 300 }).catch(() => null)) ??
     (await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced }).catch(() => null));
-  if (!pos) return;
+  if (!pos) { await logAuto('no-position'); return; }
   const misses = await kvGet<number[]>(MISSES_KEY, []);
   await Location.startGeofencingAsync(ZONE_TASK, [
     {
@@ -203,7 +229,34 @@ async function armHere() {
       notifyOnExit: true,
     },
   ]);
+  await logAuto('watching');
 }
+
+/** Is everything in place for the next drive to be recorded by itself? */
+export async function autoReadiness(): Promise<{ key: string; ok: boolean | null; text: string; fix?: 'permissions' | 'settings' | 'battery' | 'resume' | 'arm' }[]> {
+  const s = store.get().autoTrack;
+  const p = await permissionStatus();
+  const watching = await Location.hasStartedGeofencingAsync(ZONE_TASK).catch(() => false);
+  const rec = await currentRec();
+  const precise = Platform.OS === 'android'
+    ? ((await Location.getForegroundPermissionsAsync().catch(() => null)) as any)?.android?.accuracy !== 'coarse'
+    : ((await Location.getForegroundPermissionsAsync().catch(() => null)) as any)?.ios?.accuracy !== 'reduced';
+  return [
+    { key: 'on', ok: s.enabled, text: s.enabled ? 'Automatic recording is on' : 'Automatic recording is off' },
+    ...(s.enabled ? [{ key: 'pause', ok: isAutoActive(s), text: isAutoActive(s) ? 'Not paused' : autoTrackLabel(s), fix: 'resume' as const }] : []),
+    { key: 'always', ok: p.background, text: p.background ? `Location: ${Platform.OS === 'ios' ? 'Always' : 'Allow all the time'}` : `Location must be “${Platform.OS === 'ios' ? 'Always' : 'Allow all the time'}”`, fix: 'permissions' },
+    { key: 'precise', ok: precise, text: precise ? 'Precise location on' : 'Precise location is off: roads can’t be matched', fix: 'settings' },
+    { key: 'services', ok: p.servicesEnabled, text: p.servicesEnabled ? 'Location services on' : 'Location services are off', fix: 'settings' },
+    ...(Platform.OS === 'android' ? [
+      { key: 'notify', ok: p.notifications, text: p.notifications ? 'Notifications allowed (for the recording notice and “Are you driving?”)' : 'Notifications are off: Android may block background starts without them', fix: 'settings' as const },
+      { key: 'battery', ok: null, text: 'Battery: set Road Less Travelled to “Unrestricted” (Android can’t tell the app)', fix: 'battery' as const },
+    ] : []),
+    ...(s.enabled && !rec ? [{ key: 'watching', ok: watching, text: watching ? 'Watching for your next drive' : 'Not watching yet: tap to start from here', fix: 'arm' as const }] : []),
+    ...(rec ? [{ key: 'rec', ok: true, text: rec.auto?.phase === 'checking' ? 'Checking for a drive right now' : 'Recording a journey right now' }] : []),
+  ];
+}
+
+export async function armNow() { await armHere(); }
 
 async function stopZone() {
   if (await Location.hasStartedGeofencingAsync(ZONE_TASK).catch(() => false)) await Location.stopGeofencingAsync(ZONE_TASK).catch(() => {});

@@ -31,6 +31,7 @@ export async function startChallenge(kind: ChallengeKind, spec: ChallengeSpec & 
   await db.runAsync('INSERT INTO challenges (id, user_id, kind, spec, started_at, ends_at) VALUES (?, ?, ?, ?, ?, ?)',
     id, store.get().me.id, kind, JSON.stringify(spec), now, spec.days ? now + spec.days * DAY : null);
   bumpData();
+  require('./widgets').updateWidgetsSoon();
   return id;
 }
 
@@ -40,6 +41,7 @@ export async function endChallenge(id: string) {
   const db = await getDb();
   await db.runAsync('UPDATE challenges SET ended = 1 WHERE id = ?', id);
   bumpData();
+  require('./widgets').updateWidgetsSoon();
 }
 
 /** Everything you did since `since`, from your own records on this phone. */

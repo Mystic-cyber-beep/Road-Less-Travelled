@@ -3,10 +3,10 @@ import * as Location from 'expo-location';
 import { Platform } from 'react-native';
 import { fitRadius, MiniMapBaseRoad, MiniMapRoad, renderMiniMap, toBase64 } from '../core/miniMap';
 import { MAIN_CLASSES, tileKeyFor, Way } from '../core/roads';
-import { LonLat } from '../core/geo';
+import { LonLat, haversine } from '../core/geo';
 import { getDb, kvGet, kvSet } from '../data/db';
 import { store } from '../state/store';
-import { fmtKm, setUnits } from '../theme';
+import { deviceLocale, fmtKm, setUnits } from '../theme';
 import type { RoadWidgetProps } from '../widgets/types';
 import { isAutoActive } from './autoTrack';
 
@@ -133,6 +133,9 @@ export async function widgetProps(maps: WidgetMaps | null): Promise<RoadWidgetPr
     mapLightSquare: maps?.lightSquare ?? null,
     mapDarkSquare: maps?.darkSquare ?? null,
     explored: fmtKm(mine?.m ?? 0),
+    ...(await whereNext()),
+    autoLine: !auto.enabled ? '' : autoOn ? 'Auto on · ready' : auto.pausedUntil
+      ? `Auto paused until ${new Date(auto.pausedUntil).toLocaleTimeString(deviceLocale(), { hour: 'numeric', minute: '2-digit' })}` : 'Auto paused',
   };
   const stop = { action: 'Stop', actionUrl: 'roadlesstravelled://track?action=stop' };
   const start = { action: 'Start', actionUrl: 'roadlesstravelled://track?action=start' };
@@ -156,6 +159,48 @@ export async function widgetProps(maps: WidgetMaps | null): Promise<RoadWidgetPr
   if (auto.enabled && !autoOn) return { ...base, ...start, mode: 'paused', headline: explored, status: 'Auto paused', sub: 'explored' };
   if (autoOn) return { ...base, ...start, mode: 'auto', headline: explored, status: 'Auto on', sub: 'explored' };
   return { ...base, ...start, mode: 'idle', headline: explored, status: 'Ready', sub: 'explored' };
+}
+
+/**
+ * "Where to next?" for the large widget, from what's on the phone (no GPS, no network): the next
+ * step of an adventure you started, else the closest place on your list, else a place nearby.
+ */
+export async function whereNext(): Promise<{ idea: string; ideaSub: string; ideaUrl: string }> {
+  const s = store.get();
+  const db = await getDb();
+  try {
+    const { listChallenges, activitySince } = require('./challenges') as typeof import('./challenges');
+    const { stepDone, stepLabel, stepValue } = require('../core/challenges') as typeof import('../core/challenges');
+    const c = (await listChallenges()).find((x) => x.kind !== 'family' && !x.completed_at && !x.ended && !(x.ends_at && x.ends_at < Date.now()));
+    if (c) {
+      const a = await activitySince(c.started_at, c.ends_at ?? undefined);
+      const step = c.spec.steps.find((st) => !stepDone(st, a));
+      if (step) {
+        const km = (k: number) => fmtKm(k * 1000, 0);
+        const v = stepValue(step, a);
+        return { idea: stepLabel(step, km), ideaSub: `${c.spec.title} · ${step.kind.endsWith('_km') ? km(v) : Math.floor(v)} of ${step.kind.endsWith('_km') ? km(step.goal) : step.goal}`, ideaUrl: 'roadlesstravelled://adventures' };
+      }
+    }
+  } catch {}
+  const p = await db.getFirstAsync<{ lon: number; lat: number }>(
+    'SELECT p.lon, p.lat FROM points p JOIN journeys j ON j.id = p.journey_id WHERE j.user_id = ? ORDER BY p.t DESC LIMIT 1', s.me.id);
+  const here: LonLat | null = s.live.track.length ? s.live.track[s.live.track.length - 1] : p ? [p.lon, p.lat] : null;
+  const wish = await db.getAllAsync<{ title: string; lon: number; lat: number }>('SELECT title, lon, lat FROM discoveries WHERE user_id = ? AND wish = 1', s.me.id);
+  if (wish.length) {
+    const best = here ? wish.map((w) => ({ ...w, d: haversine(here, [w.lon, w.lat]) })).sort((a, b) => a.d - b.d)[0] : { ...wish[0], d: NaN };
+    return { idea: best.title, ideaSub: Number.isFinite(best.d) ? `On your list · ${fmtKm(best.d, 0)} away` : 'On your list', ideaUrl: 'roadlesstravelled://discoveries' };
+  }
+  if (here) {
+    try {
+      const { nearestPlaces, cachedPlaces, boxAround } = require('./places') as typeof import('./places');
+      const near = nearestPlaces(cachedPlaces(boxAround(here, 15)), here, 20).filter((x) => x.name && x.distance > 800);
+      if (near.length) {
+        const pick = near[new Date().getDate() % Math.min(near.length, 5)]; // a different nearby idea each day
+        return { idea: pick.name!, ideaSub: `${fmtKm(pick.distance, 0)} away · tap for more ideas`, ideaUrl: 'roadlesstravelled://discoveries' };
+      }
+    } catch {}
+  }
+  return { idea: 'Find a road you’ve never driven', ideaSub: 'Wander shows them in amber', ideaUrl: 'roadlesstravelled://' };
 }
 
 /** Draw the mini maps (wide and square, light and dark) into the folder the widgets can read. */

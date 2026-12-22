@@ -176,6 +176,34 @@ describe('automatic journey recording', () => {
     await m.tracking.discardJourney();
   });
 
+  test('the recent-activity log explains what happened, and readiness lists what matters', async () => {
+    const log = (await m.auto.autoLog()).map((x) => x.e);
+    // from the tests above: a walk deleted, a drive confirmed and saved, a pause, a blocked start
+    for (const e of ['watching', 'checking', 'not-drive', 'drive', 'saved', 'paused', 'blocked'] as const) expect(log).toContain(e);
+    expect(log.filter((e) => e === 'watching').length).toBe(1); // repeated "watching" collapses
+    const items = await m.auto.autoReadiness();
+    expect(items.find((i) => i.key === 'on')?.ok).toBe(true);
+    expect(items.find((i) => i.key === 'always')?.ok).toBe(true);
+    expect(items.find((i) => i.key === 'watching')?.ok).toBe(true);
+    await m.auto.pauseAutoTrack('hour');
+    expect((await m.auto.autoReadiness()).find((i) => i.key === 'pause')?.ok).toBe(false);
+    await m.auto.resumeAutoTrack();
+  });
+
+  test('the large widget suggests where to next: an adventure step first, then your list', async () => {
+    let p = await m.widgets.widgetProps(null);
+    expect(p.autoLine).toBe('Auto on · ready');
+    const { saveDiscovery } = require('../discoveries');
+    await saveDiscovery({ title: 'Morialta Falls', note: null, category: 'waterfall', lat: -34.9, lon: 138.72, visited_at: Date.now(), photos: [], shared: false, wish: true });
+    p = await m.widgets.widgetProps(null);
+    expect(p).toMatchObject({ idea: 'Morialta Falls', ideaUrl: 'roadlesstravelled://discoveries' });
+    expect(p.ideaSub).toMatch(/^On your list/);
+    await require('../challenges').startStarter('water');
+    p = await m.widgets.widgetProps(null);
+    expect(p.idea).toBe('Stop at a public beach');
+    expect(p.ideaSub).toBe('Follow the Water · 0 of 1');
+  });
+
   test('turning it off removes the zone entirely', async () => {
     await m.auto.disableAutoTrack();
     expect(g.__loc.geofence).toBeNull();

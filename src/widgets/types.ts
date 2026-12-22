@@ -21,6 +21,12 @@ export type RoadWidgetProps = {
   mapDark: string | null;
   mapLightSquare: string | null;
   mapDarkSquare: string | null;
+  /** large widget, "Where to next?": an idea (adventure step, saved place, nearby place) */
+  idea: string;
+  ideaSub: string;
+  ideaUrl: string;
+  /** automatic recording in a few words: "Auto on · ready", "Auto paused until 3 pm", '' when off */
+  autoLine: string;
 };
 
 export const EMPTY_WIDGET: RoadWidgetProps = {
@@ -38,4 +44,8 @@ export const EMPTY_WIDGET: RoadWidgetProps = {
   mapDark: null,
   mapLightSquare: null,
   mapDarkSquare: null,
+  idea: 'Find a road you’ve never driven',
+  ideaSub: 'Wander shows them in amber',
+  ideaUrl: 'roadlesstravelled://',
+  autoLine: '',
 };

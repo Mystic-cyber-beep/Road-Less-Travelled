@@ -1,5 +1,5 @@
 import { Box, Column, Image, Row, Spacer, Text } from '@expo/ui/jetpack-compose';
-import { background, cornerRadius, fillMaxSize, height, openURL, padding, paddingAll, size, width } from '@expo/ui/jetpack-compose/modifiers';
+import { background, cornerRadius, fillMaxSize, fillMaxWidth, height, openURL, padding, paddingAll, size, width } from '@expo/ui/jetpack-compose/modifiers';
 import { createWidget, widgetsDirectory as dir, type WidgetEnvironment } from 'expo-widgets';
 import { EMPTY_WIDGET, type RoadWidgetProps } from './types';
 
@@ -123,6 +123,61 @@ const RoadExplorer = (p: RoadWidgetProps, env: WidgetEnvironment) => {
   const roomy = w >= 300;
   const short = h < 150;
   const pad = w >= 260 ? 10 : 8;
+
+  // Not recording and tall enough: an invitation. Map on top, "Where to next?" underneath.
+  if (!live && h >= 170 && w >= 200) {
+    const panel = h >= 230 ? 104 : 90;
+    const panelBg = dark ? '#1C2E24' : '#FBF6EA';
+    const gold = dark ? '#E9B65C' : '#B8862F';
+    const btnW = w >= 300 ? 150 : 96;
+    const autoDot = p.mode === 'auto' ? '#5DB07F' : '#9AA19C';
+    return (
+      <Column modifiers={[fillMaxSize(), background(panelBg), cornerRadius(24)]}>
+        <Box modifiers={[fillMaxWidth(), height(h - panel), background(bg), openURL('roadlesstravelled://')]}>
+          {map ? <Image source={{ uri: map }} contentScale="crop" modifiers={[fillMaxSize()]} /> : (
+            <Box contentAlignment="center" modifiers={[fillMaxSize()]}>
+              <Text color={muted} maxLines={2} style={{ fontSize: 12, textAlign: 'center' }}>Open the app once to draw your map</Text>
+            </Box>
+          )}
+          <Box contentAlignment="topStart" modifiers={[fillMaxSize(), paddingAll(pad)]}>
+            <Row verticalAlignment="center" modifiers={[background(chip), cornerRadius(14), padding(5, 5, 11, 5)]}>
+              <Image source={{ uri: 'widget_badge' }} contentScale="fit" modifiers={[size(20, 20)]} />
+              <Spacer modifiers={[width(6)]} />
+              <Text color={ink} maxLines={1} style={{ fontSize: 13, fontWeight: 'bold' }}>{p.explored}</Text>
+              <Spacer modifiers={[width(4)]} />
+              <Text color={muted} maxLines={1} style={{ fontSize: 11 }}>explored</Text>
+            </Row>
+          </Box>
+          {p.autoLine && roomy ? (
+            <Box contentAlignment="topEnd" modifiers={[fillMaxSize(), paddingAll(pad)]}>
+              <Row verticalAlignment="center" modifiers={[background(chip), cornerRadius(14), padding(9, 6, 11, 6), openURL(p.secondaryUrl)]}>
+                <Box modifiers={[size(7, 7), background(autoDot), cornerRadius(4)]} />
+                <Spacer modifiers={[width(5)]} />
+                <Text color={ink} maxLines={1} style={{ fontSize: 11, fontWeight: 'bold' }}>{p.autoLine}</Text>
+              </Row>
+            </Box>
+          ) : null}
+        </Box>
+        <Box modifiers={[fillMaxWidth(), height(panel)]}>
+          <Box contentAlignment="centerStart" modifiers={[fillMaxSize(), padding(14, 6, btnW + 18, 6), openURL(p.ideaUrl)]}>
+            <Column>
+              <Text color={gold} maxLines={1} style={{ fontSize: 11, fontWeight: 'bold' }}>WHERE TO NEXT?</Text>
+              <Spacer modifiers={[height(2)]} />
+              <Text color={ink} maxLines={h >= 230 ? 2 : 1} style={{ fontSize: 15, fontWeight: 'bold' }}>{p.idea}</Text>
+              <Text color={muted} maxLines={1} style={{ fontSize: 11 }}>{p.ideaSub}</Text>
+            </Column>
+          </Box>
+          <Box contentAlignment="centerEnd" modifiers={[fillMaxSize(), padding(0, 0, 12, 0)]}>
+            <Row verticalAlignment="center" modifiers={[background(accent), cornerRadius(22), padding(14, 11, 16, 11), openURL(p.actionUrl)]}>
+              <Image source={{ uri: 'widget_ic_play' }} tint="#FFFFFF" modifiers={[size(13, 13)]} />
+              <Spacer modifiers={[width(7)]} />
+              <Text color="#FFFFFF" maxLines={1} style={{ fontSize: 14, fontWeight: 'bold' }}>{w >= 300 ? 'Start adventure' : 'Start'}</Text>
+            </Row>
+          </Box>
+        </Box>
+      </Column>
+    );
+  }
 
   return (
     <Box modifiers={[fillMaxSize(), background(bg), cornerRadius(24), openURL('roadlesstravelled://')]}>

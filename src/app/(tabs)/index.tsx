@@ -13,7 +13,7 @@ import { LonLat, haversine } from '../../core/geo';
 import { PLACE_KINDS, Place, placeLabel, placeNotes } from '../../core/places';
 import { ExplorationPlan, googleMapsUrl } from '../../core/router';
 import { getDb, kvGet, kvSet } from '../../data/db';
-import { autoTrackLabel, isAutoActive } from '../../services/autoTrack';
+import { autoReadiness, autoTrackLabel, isAutoActive } from '../../services/autoTrack';
 import { cachedPlaces, loadPlacesFor, nearestPlaces } from '../../services/places';
 import { savePrefs } from '../../services/bootstrap';
 import { listDiscoveries, Discovery } from '../../services/discoveries';
@@ -597,6 +597,7 @@ function AdventureCard({ wander, km, nearby, showDistance, autoLabel, autoOn, su
   onStart: () => void; onSurprise: () => void; onPlace: (p: Place) => void; small: boolean; onToggleSmall: () => void; mine: string;
 }) {
   const t = useTheme();
+  const autoReady = useAutoReady();
   const placesLine = nearby.length ? ` · ${nearby.length === 3 ? '3+' : nearby.length} place${nearby.length === 1 ? '' : 's'} nearby` : '';
   if (small) {
     return (
@@ -655,8 +656,10 @@ function AdventureCard({ wander, km, nearby, showDistance, autoLabel, autoOn, su
       <Row style={{ justifyContent: 'space-between' }}>
         <Pressable onPress={() => router.push('/auto-recording')} accessibilityRole="button" hitSlop={6}
           style={{ flexDirection: 'row', alignItems: 'center', gap: 7, flexShrink: 1 }}>
-          <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: autoOn ? t.primary : t.muted }} />
-          <T variant="small" numberOfLines={1} style={{ fontSize: 12, flexShrink: 1 }}>{autoOn ? 'Auto-recording on' : 'Auto-recording off · set up'}</T>
+          <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: autoOn ? (autoReady === false ? '#C4553F' : t.primary) : t.muted }} />
+          <T variant="small" numberOfLines={1} style={{ fontSize: 12, flexShrink: 1, fontWeight: autoOn && autoReady === false ? '800' : undefined }}>
+            {autoOn ? (autoReady === false ? 'Auto-recording needs attention' : 'Auto-recording ready') : autoLabel.startsWith('Paused') ? autoLabel : 'Auto-recording off · set up'}
+          </T>
         </Pressable>
         <Pressable onPress={() => router.push('/plan')} accessibilityRole="button" hitSlop={6} style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
           <Ionicons name="sparkles" size={14} color={WANDER_AMBER} />
@@ -749,4 +752,15 @@ function StartSheet({ open, onClose, onStart }: { open: boolean; onClose: () => 
       </View>
     </Modal>
   );
+}
+
+/** false when automatic recording is on but something would stop the next drive being recorded. */
+function useAutoReady(): boolean | null {
+  const auto = useApp((s) => s.autoTrack);
+  const [ready, setReady] = React.useState<boolean | null>(null);
+  useFocusEffect(React.useCallback(() => {
+    if (!auto.enabled) { setReady(null); return; }
+    autoReadiness().then((items) => setReady(!items.some((i) => i.ok === false && i.key !== 'pause'))).catch(() => setReady(null));
+  }, [auto.enabled, auto.pausedUntil]));
+  return ready;
 }
