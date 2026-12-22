@@ -23,3 +23,4 @@ q2 -f ../schema.sql
 for m in ../migrations/*.sql; do q2 -f "$m"; q2 -f "$m"; done   # each must be safe to run twice
 q2 -f rls_test.sql 2>&1 | grep -E 'FAILED|PASSED|ERROR'
 q2 -f rls_journal_test.sql 2>&1 | grep -E 'ok:|FAILED|PASSED|ERROR'
+q2 -f rls_gems_test.sql 2>&1 | grep -E 'ok:|FAILED|PASSED|ERROR'

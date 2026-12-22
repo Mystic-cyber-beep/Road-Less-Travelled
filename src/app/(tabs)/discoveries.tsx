@@ -1,8 +1,8 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
 import { router, useFocusEffect } from 'expo-router';
-import React, { useCallback, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, FlatList, Pressable, View, useWindowDimensions } from 'react-native';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { ActivityIndicator, Alert, FlatList, Pressable, View, useWindowDimensions } from 'react-native';
 import { SceneArt } from '../../components/art';
 import { PLACE_ART, categoryArt } from '../../components/artMap';
 import { FilterChips, ScreenHeader, Segmented, StatusShield, StatusTag } from '../../components/brand';
@@ -13,6 +13,8 @@ import { Discovery, categoryOf, listDiscoveries } from '../../services/discoveri
 import { getHere } from '../../services/exploreActions';
 import { directionsTo, savePlaceForLater, showPlaceOnMap } from '../../services/placeActions';
 import { placesNear } from '../../services/places';
+import { gemsNear, reportGem } from '../../services/gems';
+import { REPORT_REASONS } from '../../core/gems';
 import { familyDiscoveries } from '../../services/sync';
 import { mapState } from '../../state/mapState';
 import { store, useApp } from '../../state/store';
@@ -50,12 +52,15 @@ export default function Discoveries() {
         await new Promise((r) => setTimeout(r, 3000));
         found = await placesNear(o.p, NEAR_KM);
       }
-      setNear(found);
+      // approved community Hidden Gems (test mode: from this phone) join the built-in places
+      const gems = await gemsNear(o.p, NEAR_KM).catch(() => []);
+      setNear([...gems, ...found].sort((a, b) => a.distance - b.distance));
       if (found.length) loadedAt.current = Date.now();
     } finally {
       setLoadingNear(false);
     }
   }, [near]);
+  useEffect(() => { loadedAt.current = 0; }, [version]);
 
   useFocusEffect(useCallback(() => {
     listDiscoveries().then(setItems).catch(() => {});
@@ -180,6 +185,9 @@ function PlaceCard({ p, exact, saved }: { p: Near; exact: boolean; saved: boolea
         <View style={{ position: 'absolute', right: 10, bottom: 8 }}><T style={{ color: '#ffffffcc', fontSize: 10, fontWeight: '700' }}>ILLUSTRATION</T></View>
       </Pressable>
       <View style={{ padding: 14, gap: 6 }}>
+        {p.source === 'community' ? (
+          <Row gap={6}><Ionicons name="diamond" size={14} color="#8E4FA0" /><T style={{ color: '#8E4FA0', fontWeight: '800', fontSize: 12, letterSpacing: 0.6 }}>HIDDEN GEM · CHECKED BY A PERSON</T><StatusTag kind="test" /></Row>
+        ) : null}
         <T style={{ fontFamily: 'Fraunces_600SemiBold', fontSize: 20, lineHeight: 25 }} numberOfLines={2}>{placeLabel(p)}</T>
         {p.info.description ? <T variant="small" numberOfLines={2}>{p.info.description}</T> : null}
         {notes.length ? (
@@ -191,6 +199,10 @@ function PlaceCard({ p, exact, saved }: { p: Near; exact: boolean; saved: boolea
           <Button title={saved ? 'Saved' : 'Save for later'} icon={saved ? 'bookmark' : 'bookmark-outline'} size="sm" kind={saved ? 'secondary' : 'primary'} disabled={saved} style={{ flex: 1 }} onPress={() => savePlaceForLater(p)} />
           <Button title="Directions" icon="navigate" size="sm" kind="secondary" style={{ flex: 1 }} onPress={() => directionsTo(p)} />
         </Row>
+        {p.source === 'community' ? (
+          <Button title="Report this place" icon="flag-outline" kind="ghost" size="sm" onPress={() => Alert.alert('What’s wrong?', 'It will be hidden straight away and checked again.',
+            [...REPORT_REASONS.map((r) => ({ text: r.label, onPress: () => reportGem(p.id.replace(/^gem:/, ''), r.key) })), { text: 'Cancel', style: 'cancel' as const }])} />
+        ) : null}
       </View>
     </View>
   );
@@ -236,11 +248,12 @@ function HiddenGemsNote() {
     <View style={{ marginHorizontal: 16, padding: 16, borderRadius: radius.lg, borderWidth: 1.5, borderStyle: 'dashed', borderColor: t.border, gap: 6 }}>
       <Row style={{ justifyContent: 'space-between' }}>
         <Row gap={8}><Ionicons name="diamond-outline" size={18} color={t.muted} /><T style={{ fontWeight: '800' }}>Community Hidden Gems</T></Row>
-        <StatusTag kind="planned" />
+        <StatusTag kind="test" />
       </Row>
       <T variant="small">
-        Places other explorers recommend, checked before they appear. Not built yet: nothing you save is shared publicly. Today, “Nearby” shows built-in places only, and your family can see places you choose to share.
+        Places other explorers recommend, checked by a person before they appear. In this test build the whole flow runs on your phone only: nothing is published.
       </T>
+      <Button title="Suggest or review Hidden Gems" icon="diamond-outline" kind="secondary" size="sm" onPress={() => router.push('/gems')} />
     </View>
   );
 }

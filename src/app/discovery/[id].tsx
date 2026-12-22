@@ -166,6 +166,10 @@ export default function DiscoveryScreen() {
           <Button title="Navigate" icon="navigate" kind="secondary" style={{ flex: 1 }} onPress={() => Linking.openURL(googleMapsUrl([lon, lat], { navigate: true }))} />
         </Row>
         {!readOnly ? <Button title={isNew ? 'Save discovery' : 'Save changes'} icon="checkmark" size="lg" loading={saving} onPress={save} /> : null}
+        {!isNew && !readOnly && !wish ? (
+          <Button title="Suggest as a Hidden Gem" icon="diamond-outline" kind="secondary"
+            onPress={() => router.push({ pathname: '/gem-submit', params: { id: params.id } })} />
+        ) : null}
         {!isNew && !readOnly ? (
           <Button title="Delete" icon="trash" kind="ghost" onPress={() => Alert.alert('Delete discovery?', 'Its photos will be deleted too.', [
             { text: 'Cancel', style: 'cancel' },

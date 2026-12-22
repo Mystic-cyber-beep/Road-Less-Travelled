@@ -9,6 +9,8 @@ export const PLACE_ART: Record<PlaceKind, { motif: Motif; palette: PaletteName }
   picnic: { motif: 'picnic', palette: 'meadow' },
   reserve: { motif: 'forest', palette: 'forest' },
   camp: { motif: 'camp', palette: 'night' },
+  garden: { motif: 'leaf', palette: 'berry' },
+  heritage: { motif: 'town', palette: 'desert' },
 };
 
 export const CATEGORY_ART: Record<string, { motif: Motif; palette: PaletteName }> = {

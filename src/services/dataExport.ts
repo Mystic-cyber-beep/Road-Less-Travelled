@@ -1,7 +1,7 @@
 import * as FileSystem from 'expo-file-system/legacy';
 import * as Sharing from 'expo-sharing';
 import { decodePolyline } from '../core/geo';
-import { getDb, wipePersonalData, inTransaction } from '../data/db';
+import { getDb, inTransaction, kvGet, wipePersonalData } from '../data/db';
 import { DEFAULT_ME, bumpData, store } from '../state/store';
 import { deleteAccountRemote, signOut } from './cloud';
 import { discardJourney } from './tracking';
@@ -24,6 +24,7 @@ export async function exportAll(): Promise<void> {
     places,
     challenges: (await db.getAllAsync<any>('SELECT * FROM challenges WHERE user_id = ?', me.id)).map((c) => ({ ...c, spec: JSON.parse(c.spec) })),
     placeStops: await db.getAllAsync<any>('SELECT * FROM place_stops WHERE user_id = ?', me.id),
+    hiddenGemSuggestions: await kvGet<any[]>('gems:test', []),
   };
   const stamp = new Date().toISOString().slice(0, 10);
   const dir = `${FileSystem.cacheDirectory}export-${stamp}/`;

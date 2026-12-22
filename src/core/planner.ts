@@ -6,7 +6,7 @@ import { Place, PlaceKind } from './places';
  * feel like, pick a few good destinations, preferring areas you haven't explored yet.
  */
 export type TimeBudget = 'short' | 'half' | 'day';
-export type Mood = 'any' | 'coast' | 'views' | 'water' | 'bush' | 'picnic';
+export type Mood = 'any' | 'coast' | 'views' | 'water' | 'bush' | 'picnic' | 'history';
 
 export const TIME_BUDGETS: Record<TimeBudget, { label: string; detail: string; minKm: number; maxKm: number; idealKm: number }> = {
   short: { label: 'An hour or two', detail: 'Up to about 25 km away', minKm: 3, maxKm: 25, idealKm: 12 },
@@ -15,12 +15,13 @@ export const TIME_BUDGETS: Record<TimeBudget, { label: string; detail: string; m
 };
 
 export const MOODS: Record<Mood, { label: string; icon: string; kinds: PlaceKind[] }> = {
-  any: { label: 'Surprise me', icon: 'shuffle', kinds: ['lookout', 'waterfall', 'beach', 'reserve', 'picnic', 'camp'] },
+  any: { label: 'Surprise me', icon: 'shuffle', kinds: ['lookout', 'waterfall', 'beach', 'reserve', 'picnic', 'camp', 'garden', 'heritage'] },
   coast: { label: 'Coast', icon: 'umbrella', kinds: ['beach'] },
   views: { label: 'Lookouts', icon: 'eye', kinds: ['lookout'] },
   water: { label: 'Waterfalls', icon: 'water', kinds: ['waterfall'] },
   bush: { label: 'Bush & parks', icon: 'leaf', kinds: ['reserve', 'camp'] },
-  picnic: { label: 'Picnic', icon: 'restaurant', kinds: ['picnic', 'reserve'] },
+  picnic: { label: 'Picnic', icon: 'restaurant', kinds: ['picnic', 'reserve', 'garden'] },
+  history: { label: 'History', icon: 'library', kinds: ['heritage'] },
 };
 
 export interface Candidate extends Place { distanceKm: number; exploredKmNear: number }

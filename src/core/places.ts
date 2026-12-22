@@ -10,7 +10,7 @@ import { LonLat } from './geo';
  * places, government open data and community Hidden Gems can join the same map later.
  */
 
-export type PlaceKind = 'lookout' | 'waterfall' | 'beach' | 'picnic' | 'reserve' | 'camp';
+export type PlaceKind = 'lookout' | 'waterfall' | 'beach' | 'picnic' | 'reserve' | 'camp' | 'garden' | 'heritage';
 export type PlaceSource = 'osm' | 'curated' | 'community';
 
 export interface Place {
@@ -30,6 +30,8 @@ export const PLACE_KINDS: Record<PlaceKind, { label: string; icon: string; color
   picnic: { label: 'Picnic spot', icon: 'restaurant', color: '#C9822B', discovery: 'picnic' },
   reserve: { label: 'Nature reserve', icon: 'leaf', color: '#3E7D4F', discovery: 'walk' },
   camp: { label: 'Campground', icon: 'bonfire', color: '#B5563A', discovery: 'camp' },
+  garden: { label: 'Garden', icon: 'flower', color: '#C0577A', discovery: 'walk' },
+  heritage: { label: 'Heritage site', icon: 'library', color: '#7A6A4F', discovery: 'history' },
 };
 
 export const placeLabel = (p: Place) => p.name ?? PLACE_KINDS[p.kind].label;
@@ -69,6 +71,9 @@ export function placesQuery([w, s, e, n]: [number, number, number, number]): str
   node["tourism"="picnic_site"]${bb};
   nwr["leisure"="nature_reserve"]["name"]${bb};
   nwr["tourism"="camp_site"]["name"]${bb};
+  nwr["leisure"="garden"]["garden:type"="botanical"]["name"]${bb};
+  nwr["leisure"="garden"]["name"~"[Bb]otanic|[Aa]rboretum"]${bb};
+  nwr["historic"~"^(ruins|castle|fort|archaeological_site|mine|ship|aircraft|monastery)$"]["name"]${bb};
 );
 out center tags 1500;`;
 }
@@ -83,6 +88,8 @@ export function namedPlacesQuery([w, s, e, n]: [number, number, number, number],
     picnic: [`nwr["leisure"="picnic_site"]["name"]${bb};`, `node["tourism"="picnic_site"]["name"]${bb};`],
     reserve: [`nwr["leisure"="nature_reserve"]["name"]${bb};`, `nwr["boundary"="national_park"]["name"]${bb};`],
     camp: [`nwr["tourism"="camp_site"]["name"]${bb};`],
+    garden: [`nwr["leisure"="garden"]["garden:type"="botanical"]["name"]${bb};`, `nwr["leisure"="garden"]["name"~"[Bb]otanic|[Aa]rboretum"]${bb};`],
+    heritage: [`nwr["historic"~"^(ruins|castle|fort|archaeological_site|mine|ship|aircraft|monastery)$"]["name"]${bb};`],
   };
   return `[out:json][timeout:45];
 (
@@ -98,6 +105,8 @@ function kindOf(tags: Record<string, string>): PlaceKind | null {
   if (tags.leisure === 'picnic_site' || tags.tourism === 'picnic_site') return 'picnic';
   if (tags.leisure === 'nature_reserve' || tags.boundary === 'national_park') return 'reserve';
   if (tags.tourism === 'camp_site') return 'camp';
+  if (tags.leisure === 'garden' && (tags['garden:type'] === 'botanical' || /botanic|arboretum/i.test(tags.name ?? ''))) return 'garden';
+  if (/^(ruins|castle|fort|archaeological_site|mine|ship|aircraft|monastery)$/.test(tags.historic ?? '') && tags.name) return 'heritage';
   return null;
 }
 
@@ -109,6 +118,8 @@ function excluded(tags: Record<string, string>): boolean {
   if (tags.tourism === 'camp_site' && tags.backcountry === 'yes' && !tags.name) return true;
   // conservation covenants on private land (South Australia's Heritage Agreements and the like)
   if (tags.ownership === 'private') return true;
+  if (tags.historic === 'mine' && /shaft|adit/i.test(`${tags.mine ?? ''} ${tags['mine:type'] ?? ''} ${tags.man_made ?? ''}`)) return true;
+  if (tags.leisure === 'garden' && /^(private|residential)$/.test(tags['garden:type'] ?? '')) return true;
   if (/heritage agreement|covenant/i.test(`${tags.protection_title ?? ''} ${tags.name ?? ''}`)) return true;
   return false;
 }

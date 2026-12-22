@@ -14,14 +14,16 @@ const failedAt = new Map<string, number>();
 let busy = false;
 
 const cacheKey = (tile: string) => `places:v1:${tile}`;
+const CATALOGUE_VERSION = 2;
 
 /** From memory or the phone's cache; null when the tile still has to be downloaded. */
 async function cachedTile(tile: string): Promise<Place[] | null> {
   if (mem.has(tile)) return mem.get(tile)!;
-  const cached = await kvGet<{ at: number; places: Place[] } | null>(cacheKey(tile), null).catch(() => null);
+  const cached = await kvGet<{ at: number; places: Place[]; v?: number } | null>(cacheKey(tile), null).catch(() => null);
   if (!cached) return null;
   mem.set(tile, cached.places); // show stale places meanwhile; refreshed below when expired
-  return Date.now() - cached.at < TTL ? cached.places : null;
+  // tiles saved before gardens and heritage sites joined the catalogue refresh when online
+  return Date.now() - cached.at < TTL && (cached.v ?? 1) >= CATALOGUE_VERSION ? cached.places : null;
 }
 
 /** Download several tiles in one request (kind to the free map servers), then split them up. */
@@ -39,7 +41,7 @@ async function downloadTiles(tiles: string[]): Promise<boolean> {
     for (const p of all) byTile.get(placeTileKey(p.lonlat[0], p.lonlat[1]))?.push(p);
     for (const [tile, places] of byTile) {
       mem.set(tile, places);
-      kvSet(cacheKey(tile), { at: Date.now(), places }).catch(() => {});
+      kvSet(cacheKey(tile), { at: Date.now(), places, v: CATALOGUE_VERSION }).catch(() => {});
     }
     return true;
   } catch (e: any) {
