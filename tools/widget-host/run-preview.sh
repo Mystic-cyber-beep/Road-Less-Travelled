@@ -91,9 +91,16 @@ if tap "Let.s go"; then
   tap "Skip for now|Start exploring"; sleep 6
 fi
 appshot 5-explore-start 20
+# bring the map in close the way a person would: search a real place (Morialta, Adelaide foothills)
+if tap "Search a place or address|Search places"; then
+  sleep 2; adb shell input text "Morialta%sConservation%sPark"; sleep 6
+  tap "^Morialta" && sleep 8
+  tap "^Close"; sleep 4
+fi
+appshot 5-explore-local 20
 tap "^Wander" && appshot 6-wander 30
 if tap "(Lookout|Waterfall|Beach|Picnic spot|Nature reserve|Campground)$"; then appshot 7-place 4; tap "^Close"; sleep 1; fi
-tap "^Wander" && appshot 8-explore-local 8
+tap "^Wander" && sleep 3
 # Back on the map must leave the app, never reopen first-time setup
 adb shell input keyevent KEYCODE_BACK; sleep 3
 adb exec-out screencap -p > "$OUT/8-after-back.png"

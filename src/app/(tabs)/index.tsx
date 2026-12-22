@@ -288,7 +288,9 @@ export default function ExploreScreen() {
   const isMode = (m: any) => JSON.stringify(m) === JSON.stringify(viewMode);
 
   const visiblePlaces = showPlaces || wander ? places : [];
-  const nearby = here && visiblePlaces.length ? nearestPlaces(visiblePlaces, here, 3).filter((p) => p.distance < 25_000) : [];
+  // nearest to you, or (no location fix) nearest the middle of the map, without distances
+  const origin = here ?? ((viewRef.current?.zoom ?? 0) >= 11 ? mapState.center : null);
+  const nearby = origin && visiblePlaces.length ? nearestPlaces(visiblePlaces, origin, 3).filter((p) => p.distance < 25_000) : [];
 
   const route = panel.kind === 'route' ? panel.plan.explore.coords : null;
   const altRoute = panel.kind === 'route' ? panel.plan.fastest.coords : null;
@@ -379,7 +381,7 @@ export default function ExploreScreen() {
             onKeep={() => startJourney(recording.role)} onNotDriving={() => discardJourney()} />
         ) : panel.kind === 'none' ? (
           <AdventureCard
-            wander={wander} km={myKm} nearby={nearby} autoLabel={autoTrackLabel(autoTrack)} autoOn={isAutoActive(autoTrack)}
+            wander={wander} km={myKm} nearby={nearby} showDistance={!!here} autoLabel={autoTrackLabel(autoTrack)} autoOn={isAutoActive(autoTrack)}
             surpriseLoading={loading?.what === 'surprise'}
             onStart={() => setStartOpen(true)} onSurprise={() => doSurprise(false)} onPlace={onPlacePress}
           />
@@ -528,8 +530,8 @@ function PanelView({ panel, setPanel, destination, onSurprise, onExploreRoute, r
   }
 }
 
-function AdventureCard({ wander, km, nearby, autoLabel, autoOn, surpriseLoading, onStart, onSurprise, onPlace }: {
-  wander: boolean; km: number; nearby: (Place & { distance: number })[]; autoLabel: string; autoOn: boolean; surpriseLoading: boolean;
+function AdventureCard({ wander, km, nearby, showDistance, autoLabel, autoOn, surpriseLoading, onStart, onSurprise, onPlace }: {
+  wander: boolean; km: number; nearby: (Place & { distance: number })[]; showDistance: boolean; autoLabel: string; autoOn: boolean; surpriseLoading: boolean;
   onStart: () => void; onSurprise: () => void; onPlace: (p: Place) => void;
 }) {
   const t = useTheme();
@@ -557,7 +559,7 @@ function AdventureCard({ wander, km, nearby, autoLabel, autoOn, surpriseLoading,
                   <Ionicons name={k.icon as any} size={15} color="#fff" />
                 </View>
                 <T numberOfLines={1} style={{ flex: 1, fontWeight: '600', fontSize: 15 }}>{placeLabel(p)}</T>
-                <T variant="small">{fmtKm(p.distance)}</T>
+                <T variant="small">{showDistance ? fmtKm(p.distance) : k.label}</T>
               </Pressable>
             );
           })}
