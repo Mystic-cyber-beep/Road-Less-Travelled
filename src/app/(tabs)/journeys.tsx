@@ -3,7 +3,7 @@ import { router, useFocusEffect } from 'expo-router';
 import React, { useCallback, useMemo, useState } from 'react';
 import { Pressable, RefreshControl, SectionList, View } from 'react-native';
 import { Patch, RouteThumb } from '../../components/art';
-import { BigStat, FilterChips, PurposePill, ScreenHeader } from '../../components/brand';
+import { BigStat, PillRow, PurposePill, ScreenHeader, StatusShield } from '../../components/brand';
 import { PurposeSheet } from '../../components/PurposeSheet';
 import { Button, Row, T } from '../../components/ui';
 import { LonLat, decodePolyline } from '../../core/geo';
@@ -75,11 +75,11 @@ export default function Journeys() {
             </ScreenHeader>
             {rows.length ? (
               <View style={{ marginTop: 14 }}>
-                <FilterChips<Filter> value={filter} onChange={setFilter} options={[
-                  { key: 'all', label: 'All trips', icon: 'albums-outline' },
-                  { key: 'adventure', label: 'Adventure', color: PURPOSES.adventure.color, icon: 'compass' },
-                  { key: 'everyday', label: 'Everyday', color: PURPOSES.everyday.color, icon: 'cafe' },
-                  { key: 'work', label: 'Work', color: PURPOSES.work.color, icon: 'briefcase' },
+                <PillRow<Filter> value={filter} onChange={setFilter} options={[
+                  { key: 'all', label: 'All' },
+                  { key: 'adventure', label: 'Adventure', color: PURPOSES.adventure.color },
+                  { key: 'everyday', label: 'Everyday', color: PURPOSES.everyday.color },
+                  { key: 'work', label: 'Work', color: PURPOSES.work.color },
                 ]} />
                 <T variant="small" style={{ marginHorizontal: 20, marginTop: 8 }}>
                   Tap a trip’s tag to change it. Dashed tags are suggestions from how much new road it had.
@@ -102,6 +102,7 @@ export default function Journeys() {
       />
       <PurposeSheet visible={!!tagging} current={tagging && isPurpose(tagging.purpose) ? tagging.purpose : null} onClose={() => setTagging(null)}
         onPick={async (p) => { if (tagging) await setPurpose(tagging.id, p); setTagging(null); }} />
+      <StatusShield />
     </View>
   );
 }
@@ -161,7 +162,7 @@ function JournalCard({ j, onTag }: { j: JourneyRow; onTag: () => void }) {
               <PurposePill purpose={purpose} guessed={guessed} onPress={onTag} small />
               <T variant="small" numberOfLines={1} style={{ flexShrink: 1 }}>
                 <T variant="small" color={t.text} style={{ fontWeight: '700' }}>{fmtKm(j.distance_m)}</T>
-                {j.new_m >= 50 ? <T variant="small" color={t.primary} style={{ fontWeight: '700' }}>{'  ·  '}{fmtKm(j.new_m)} new</T> : null}
+                {j.new_m >= 50 ? <T variant="small" color={t.primary} style={{ fontWeight: '700' }}>{'  ·  '}{fmtKm(Math.min(j.new_m, j.distance_m))} new</T> : null}
               </T>
             </Row>
             <View style={{ height: 5, borderRadius: 3, backgroundColor: t.cardAlt, overflow: 'hidden' }}>

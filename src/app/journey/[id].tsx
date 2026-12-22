@@ -90,7 +90,7 @@ export default function JourneyDetail() {
       <Card>
         <Row gap={12} style={{ alignItems: 'flex-start' }}>
           <BigStat value={fmtKm(j.distance_m)} label="driven" />
-          <BigStat value={fmtKm(j.new_m)} label="new road" color={t.primary} />
+          <BigStat value={fmtKm(Math.min(j.new_m, j.distance_m))} label="new road" color={t.primary} />
           <BigStat value={fmtKm(j.repeat_m)} label="familiar road" />
         </Row>
       </Card>

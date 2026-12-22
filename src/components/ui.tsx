@@ -7,14 +7,15 @@ import { Theme, cardShadow, radius, useTheme } from '../theme';
 
 export type IconName = keyof typeof Ionicons.glyphMap;
 
-export function T({ children, style, variant = 'body', color, numberOfLines, center }: {
+export function T({ children, style, variant = 'body', color, numberOfLines, center, adjustsFontSizeToFit }: {
+  adjustsFontSizeToFit?: boolean;
   children: ReactNode; style?: StyleProp<TextStyle>; variant?: 'hero' | 'title' | 'h2' | 'body' | 'small' | 'label' | 'stat' | 'display' | 'displaySm' | 'displayLg' | 'eyebrow' | 'serifNum';
   color?: string; numberOfLines?: number; center?: boolean;
 }) {
   const t = useTheme();
   const v = VARIANTS[variant];
   return (
-    <Text numberOfLines={numberOfLines} style={[{ color: color ?? (variant === 'small' || variant === 'label' ? t.muted : variant === 'eyebrow' ? t.accent : t.text) }, v, center && { textAlign: 'center' }, style]}>
+    <Text numberOfLines={numberOfLines} adjustsFontSizeToFit={adjustsFontSizeToFit} style={[{ color: color ?? (variant === 'small' || variant === 'label' ? t.muted : variant === 'eyebrow' ? t.accent : t.text) }, v, center && { textAlign: 'center' }, style]}>
       {children}
     </Text>
   );

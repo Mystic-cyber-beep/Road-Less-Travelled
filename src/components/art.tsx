@@ -230,15 +230,39 @@ export function Patch({ motif, palette = 'forest', shape = 'circle', size = 96, 
   );
 }
 
-/** A wide illustrated scene, used where a photo would go when there is no real photo. */
-export function SceneArt({ motif, palette = 'forest', width, height, style }: { motif: Motif; palette?: PaletteName; width: number; height: number; style?: StyleProp<ViewStyle> }) {
+/**
+ * A wide illustrated scene, used where a photo would go when there is no real photo: the whole
+ * square scene in the middle, with its landscape continued out to both sides.
+ */
+export function SceneArt({ motif, palette = 'forest', width, height, style, crop }: { motif: Motif; palette?: PaletteName; width: number; height: number; style?: StyleProp<ViewStyle>; crop?: boolean }) {
   const t = useTheme();
   const p = PALETTES[palette];
+  // crop: fill the box with the middle of the scene; otherwise show all of it, landscape extended
+  const k = crop ? Math.max(width, height) / 120 : height / 120;
+  const wu = width / k; // width in scene units
+  const off = (wu - 120) / 2;
+  const offY = crop ? Math.max(0, (120 - height / k) * 0.6) : 0; // keep a little more ground than sky
+  const id = `sa-${motif}-${palette}`;
+  const band = (y: number, amp: number, phase: number) => {
+    let d = `M${-off},${y}`;
+    for (let x = -off; x <= wu - off + 20; x += 20) d += ` Q${x + 10},${y - amp * Math.sin((x + phase) / 17)} ${x + 20},${y}`;
+    return d + ` V130 H${-off} Z`;
+  };
   return (
     <View style={[{ width, height, overflow: 'hidden', backgroundColor: p.sky }, style]}>
-      <Svg width={width} height={height} viewBox="0 0 120 120" preserveAspectRatio="xMidYMid slice">
-        <Rect x={0} y={0} width={120} height={120} fill={p.sky} />
-        <Scene m={motif} p={p} />
+      <Svg width={width} height={height}>
+        <Defs><ClipPath id={id}><Rect x={0} y={0} width={120} height={120} /></ClipPath></Defs>
+        <G transform={`scale(${k}) translate(${off} ${-offY})`}>
+          <Rect x={-off} y={0} width={wu} height={120} fill={p.sky} />
+          {!crop && width > height * 1.1 ? (
+            <>
+              <Path d={band(78, 6, 3)} fill={p.far} />
+              <Path d={band(92, 4, 11)} fill={p.near} />
+            </>
+          ) : null}
+          <G clipPath={crop ? undefined : `url(#${id})`}><Scene m={motif} p={p} /></G>
+          {!crop && width > height * 1.1 ? <Path d={band(104, 2, 5)} fill={p.ground} opacity={0.9} /> : null}
+        </G>
       </Svg>
       <Topo width={width} height={height} seed={motif.length * 13} opacity={t.dark ? 0.12 : 0.1} color="#000" hills={2} rings={5} />
     </View>

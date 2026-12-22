@@ -123,7 +123,7 @@ tap "^Journeys\|" && appshot 12-journeys 6
 swipe_up; appshot 12-journeys-more 2
 adb shell input swipe 540 700 540 1900 400; sleep 2
 tap "Purpose: " && appshot 13-purpose-sheet 3 && adb shell input keyevent KEYCODE_BACK && sleep 2
-tap "(?i)^(mon|tue|wed|thu|fri|sat|sun)[a-z]* " && appshot 14-journey-detail 8 && swipe_up && appshot 14-journey-detail-2 2 && adb shell input keyevent KEYCODE_BACK && sleep 2
+tap "(?i)^(mon|tue|wed|thu|fri|sat|sun)[a-z]*,? " && appshot 14-journey-detail 8 && swipe_up && appshot 14-journey-detail-2 2 && adb shell input keyevent KEYCODE_BACK && sleep 2
 tap "^Discoveries\|" && appshot 15-discoveries-nearby 40
 swipe_up; appshot 15-discoveries-nearby-2 2
 tap "^Want to go" && appshot 16-want-to-go 3

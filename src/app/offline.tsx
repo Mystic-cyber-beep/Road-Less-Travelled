@@ -3,9 +3,12 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { Alert, ScrollView, View } from 'react-native';
 import { Button, Card, Divider, Empty, Input, Progress, Row, Section, T } from '../components/ui';
 import { roadCacheSize } from '../services/roadData';
-import { OfflineRegion, deleteRegion, downloadRegion, listRegions, onOfflineChange, regionTooLarge } from '../services/offline';
+import { Ionicons } from '@expo/vector-icons';
+import { StatusTag } from '../components/brand';
+import { OfflineRegion, deleteRegion, downloadRegion, listRegions, onOfflineChange, placesPackStatus, regionTooLarge } from '../services/offline';
+import { useWanderer } from '../services/wanderer';
 import { mapState } from '../state/mapState';
-import { fmtDate, useTheme } from '../theme';
+import { WANDER_AMBER, fmtDate, useTheme } from '../theme';
 
 export default function Offline() {
   const t = useTheme();
@@ -16,8 +19,15 @@ export default function Offline() {
   const bbox = b ? { minLon: b[0], minLat: b[1], maxLon: b[2], maxLat: b[3] } : null;
   const tooBig = bbox ? regionTooLarge(bbox) : true;
 
+  const wanderer = useWanderer();
+  const [packs, setPacks] = useState<Record<string, { status: string; places: number } | null>>({});
   const refresh = useCallback(() => {
-    listRegions().then(setRegions).catch(() => {});
+    listRegions().then(async (rs) => {
+      setRegions(rs);
+      const p: Record<string, { status: string; places: number } | null> = {};
+      for (const r of rs) p[r.id] = await placesPackStatus(r.id).catch(() => null);
+      setPacks(p);
+    }).catch(() => {});
     roadCacheSize().then(setCache).catch(() => {});
   }, []);
   useFocusEffect(refresh);
@@ -33,6 +43,13 @@ export default function Offline() {
       <T color={t.muted}>
         Heading somewhere without reception? Download the area first (on Wi-Fi). The map, Surprise Me and exploration routes then work offline. Drives are always recorded offline anyway — roads get coloured once the road data is available.
       </T>
+      <Card style={{ marginTop: 14, gap: 6 }}>
+        <Row style={{ justifyContent: 'space-between' }}>
+          <Row gap={8}><Ionicons name="sparkles" size={16} color={WANDER_AMBER} /><T style={{ fontWeight: '800' }}>Offline discovery packs</T></Row>
+          <StatusTag kind="preview" />
+        </Row>
+        <T variant="small">{wanderer ? 'Wanderer preview is on: downloads also save the places worth exploring in the area, so Nearby and place pins work without reception.' : 'With Wanderer, downloads also save places worth exploring for the whole area. Switch on the free test preview in Profile › Wanderer.'}</T>
+      </Card>
       <Section title="Download the area on the Explore map">
         <Card style={{ gap: 12 }}>
           {bbox ? (
@@ -76,6 +93,11 @@ export default function Offline() {
                     <Progress value={mapPct} />
                     <T variant="small">Roads {Math.round(roadPct * 100)}%</T>
                     <Progress value={roadPct} color={t.accent} />
+                    {packs[r.id] ? (
+                      <Row gap={6}><Ionicons name="sparkles" size={14} color={WANDER_AMBER} />
+                        <T variant="small">{packs[r.id]!.status === 'ready' ? `${packs[r.id]!.places} places worth exploring saved` : packs[r.id]!.status === 'downloading' ? 'Saving places worth exploring…' : packs[r.id]!.status === 'partial' ? `${packs[r.id]!.places} places saved (some squares failed)` : 'Places download failed'}</T>
+                      </Row>
+                    ) : null}
                   </View>
                 </View>
               );

@@ -54,10 +54,11 @@ export const PATCHES: Record<string, PatchStyle> = {
 const FALLBACK: PatchStyle = { motif: 'compass', palette: 'forest', shape: 'circle', hint: 'Keep exploring.' };
 export const patchOf = (id: string): PatchStyle => PATCHES[id] ?? FALLBACK;
 
-export function progressText(a: Achievement, s: StatsSnapshot | null): string | null {
+export function progressText(a: Achievement, s: StatsSnapshot | null, fmtKm?: (km: number) => string): string | null {
   const p = patchOf(a.id);
   if (!s || !p.value || !p.goal) return null;
   const v = Math.min(p.value(s), p.goal);
+  if (p.unit === 'km' && fmtKm) return `${fmtKm(Math.floor(v * 10) / 10)} of ${fmtKm(p.goal)}`;
   const fmt = (n: number) => (p.unit === 'km' && n < 10 ? n.toFixed(1) : Math.floor(n).toLocaleString());
   const unit = p.unit === 'km' ? ' km' : p.unit === 'drives' ? (p.goal === 1 ? ' drive' : ' drives') : p.unit === 'roads' ? ' roads' : p.unit === 'states' ? ' states' : p.unit === 'members' ? ' people' : '';
   return `${fmt(v)} of ${p.goal.toLocaleString()}${unit}`;

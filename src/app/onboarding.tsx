@@ -1,7 +1,9 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Redirect, router } from 'expo-router';
 import React, { useState } from 'react';
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, View } from 'react-native';
+import { Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, View, useWindowDimensions } from 'react-native';
+import { SceneArt } from '../components/art';
+import { enableAutoTrack } from '../services/autoTrack';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Avatar, Button, Input, Row, T } from '../components/ui';
 import { kvSet } from '../data/db';
@@ -9,7 +11,7 @@ import { saveMe } from '../services/bootstrap';
 import { getPendingInvite } from '../services/invite';
 import { openBatterySettings, requestTrackingPermissions } from '../services/tracking';
 import { store, useApp } from '../state/store';
-import { PROFILE_EMOJI, ROAD_COLORS, radius, useTheme } from '../theme';
+import { PROFILE_EMOJI, ROAD_COLORS, WANDER_AMBER, radius, useTheme } from '../theme';
 
 /** Three friendly steps: welcome → your name & colour → permissions. */
 export default function Onboarding() {
@@ -22,6 +24,8 @@ export default function Onboarding() {
   const [emoji, setEmoji] = useState(me.emoji);
   const [perm, setPerm] = useState<{ fg: boolean; bg: boolean } | null>(null);
   const onboarded = useApp((s) => s.onboarded);
+  const [auto, setAuto] = useState(false);
+  const { width } = useWindowDimensions();
 
   const finish = async () => {
     await kvSet('onboarded', true);
@@ -38,21 +42,24 @@ export default function Onboarding() {
     <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1, backgroundColor: t.bg }}>
       <ScrollView contentContainerStyle={{ flexGrow: 1, padding: 24, paddingTop: insets.top + 32, paddingBottom: insets.bottom + 24, gap: 20 }} keyboardShouldPersistTaps="handled">
         {step === 0 ? (
-          <View style={{ flex: 1, gap: 18, justifyContent: 'center' }}>
-            <View style={{ width: 96, height: 96, borderRadius: 28, backgroundColor: t.primary, alignItems: 'center', justifyContent: 'center', alignSelf: 'center' }}>
-              <Ionicons name="trail-sign" size={52} color={t.primaryText} />
+          <View style={{ flex: 1, gap: 16 }}>
+            <View style={{ marginHorizontal: -24, marginTop: -(insets.top + 32), borderBottomLeftRadius: 32, borderBottomRightRadius: 32, overflow: 'hidden' }}>
+              <SceneArt motif="road" palette="dusk" width={width} height={insets.top + 250} crop />
+              <View style={{ position: 'absolute', left: 24, right: 24, bottom: 20 }}>
+                <T style={{ color: '#fff', fontSize: 12, fontWeight: '800', letterSpacing: 1.8 }}>FIND THE ROADS YOU’VE NEVER DRIVEN</T>
+                <T style={{ color: '#fff', fontFamily: 'Fraunces_600SemiBold', fontSize: 38, lineHeight: 42 }}>Road Less{'\n'}Travelled</T>
+              </View>
             </View>
-            <T variant="hero" center>Road Less Travelled</T>
-            <T center color={t.muted}>Every road you drive gets coloured in. Fill the map with your own adventures, find roads you’ve never been down, and keep a journal of the places you discover.</T>
-            <View style={{ gap: 14, marginTop: 10 }}>
+            <T color={t.muted}>Every road you drive gets coloured in. Wander without a plan, stop at places worth the detour, and collect patches as your map fills up.</T>
+            <View style={{ gap: 14 }}>
               {[
-                ['color-palette', 'Your roads, your colour', 'Each person’s explored roads show in their own colour.'],
-                ['dice', 'Surprise me', 'Get a nearby road you’ve never driven.'],
-                ['diamond', 'Hidden gems', 'Save beaches, waterfalls and lookouts with photos.'],
-              ].map(([icon, title, text]) => (
+                ['compass', WANDER_AMBER, 'Wander', 'Roads you’ve never driven glow amber. Just pick one.'],
+                ['location', '#7A5AA6', 'Places worth a stop', 'Lookouts, waterfalls, beaches and picnic spots near you.'],
+                ['ribbon', t.accent, 'Adventure Passport', 'Collect embroidered patches as you explore.'],
+              ].map(([icon, color, title, text]) => (
                 <Row key={title} gap={14}>
-                  <View style={{ width: 44, height: 44, borderRadius: 14, backgroundColor: t.primary + '1F', alignItems: 'center', justifyContent: 'center' }}>
-                    <Ionicons name={icon as any} size={22} color={t.primary} />
+                  <View style={{ width: 44, height: 44, borderRadius: 14, backgroundColor: color + '22', alignItems: 'center', justifyContent: 'center' }}>
+                    <Ionicons name={icon as any} size={22} color={color} />
                   </View>
                   <View style={{ flex: 1 }}>
                     <T style={{ fontWeight: '700' }}>{title}</T>
@@ -66,7 +73,8 @@ export default function Onboarding() {
           </View>
         ) : step === 1 ? (
           <View style={{ flex: 1, gap: 18 }}>
-            <T variant="title">Make it yours</T>
+            <T variant="eyebrow">Step 1 of 2</T>
+            <T variant="display">Make it yours</T>
             <View style={{ alignItems: 'center', gap: 8 }}>
               <Avatar emoji={emoji} color={color} size={88} />
               <View style={{ height: 8, width: 160, borderRadius: 4, backgroundColor: color }} />
@@ -93,7 +101,8 @@ export default function Onboarding() {
           </View>
         ) : (
           <View style={{ flex: 1, gap: 18 }}>
-            <T variant="title">Recording your drives</T>
+            <T variant="eyebrow">Step 2 of 2</T>
+            <T variant="display">Recording your drives</T>
             <T color={t.muted}>To colour in the roads you drive, the app needs your location — including when your screen is locked or Google Maps is open.</T>
             <View style={{ backgroundColor: t.card, borderRadius: radius.md, padding: 16, gap: 12 }}>
               {Platform.OS === 'ios' ? (
@@ -122,6 +131,19 @@ export default function Onboarding() {
             <View style={{ flex: 1 }} />
             {!perm?.bg ? (
               <Button title={perm ? 'Try again' : 'Allow location'} size="lg" icon="location" onPress={async () => { const p = await requestTrackingPermissions(); setPerm({ fg: p.foreground, bg: p.background }); }} />
+            ) : null}
+            {perm?.bg ? (
+              <View style={{ backgroundColor: t.card, borderRadius: radius.md, padding: 16, gap: 10, borderWidth: 2, borderColor: auto ? t.primary : t.border }}>
+                <Row gap={12}>
+                  <Ionicons name="car-sport" size={24} color={t.primary} />
+                  <View style={{ flex: 1 }}>
+                    <T style={{ fontWeight: '800' }}>Record drives automatically?</T>
+                    <T variant="small">Optional and free. Drives are saved without tapping anything; walks and stops aren’t kept. You can pause or turn it off any time.</T>
+                  </View>
+                </Row>
+                <Button title={auto ? 'Automatic recording is on' : 'Turn on automatic recording'} icon={auto ? 'checkmark-circle' : 'flash'} kind={auto ? 'secondary' : 'primary'} disabled={auto}
+                  onPress={async () => { const r = await enableAutoTrack(); if (r.ok) setAuto(true); else Alert.alert('Automatic recording', r.reason ?? 'Something went wrong.'); }} />
+              </View>
             ) : null}
             {perm?.bg ? <Button title="Stop Samsung pausing the app" kind="secondary" icon="battery-charging" onPress={() => openBatterySettings()} /> : null}
             <Button title={perm?.bg ? 'Start exploring' : 'Skip for now'} kind={perm?.bg ? 'primary' : 'ghost'} size="lg" onPress={finish} />

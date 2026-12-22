@@ -99,3 +99,29 @@ export async function placesNear(p: LonLat, radiusKm: number, onLoaded?: () => v
   await loadPlacesFor(box, 12, onLoaded ?? (() => {}), maxTiles);
   return nearestPlaces(cachedPlaces(box), p, 400).filter((x) => x.distance <= radiusKm * 1000);
 }
+
+/**
+ * Offline discovery pack (Wanderer): every places map square in an area, saved on the phone so
+ * "Nearby" and the map's place pins work without reception. Downloaded a block at a time.
+ */
+export async function downloadPlacesPack(bounds: [number, number, number, number], onProgress?: (done: number, total: number) => void): Promise<{ places: number; failed: number }> {
+  const tiles = placeTilesFor(bounds, 2000);
+  const missing: string[] = [];
+  for (const t of tiles) if (!(await cachedTile(t))) missing.push(t);
+  let done = tiles.length - missing.length, failed = 0;
+  onProgress?.(done, tiles.length);
+  // blocks of up to 3×3 neighbouring squares per request
+  const blocks = new Map<string, string[]>();
+  for (const t of missing) {
+    const [x, y] = t.split('_').map(Number);
+    const k = `${Math.floor(x / 3)}:${Math.floor(y / 3)}`;
+    if (!blocks.has(k)) blocks.set(k, []);
+    blocks.get(k)!.push(t);
+  }
+  for (const b of blocks.values()) {
+    if (!(await downloadTiles(b))) failed += b.length;
+    done += b.length;
+    onProgress?.(done, tiles.length);
+  }
+  return { places: cachedPlaces(bounds).length, failed };
+}

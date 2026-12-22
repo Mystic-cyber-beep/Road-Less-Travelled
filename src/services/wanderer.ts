@@ -26,7 +26,7 @@ export const WANDERER_FEATURES: WandererFeature[] = [
   { icon: 'analytics', title: 'Exploration insights', text: 'Month-by-month adventure, everyday and work driving, new versus familiar road, your favourite day to explore, adventure streaks and the towns you explore most.', status: 'preview', route: '/insights' },
   { icon: 'images', title: 'Trip albums and story recaps', text: 'Every photo from a trip in one album, turned into a recap card to share.', status: 'planned' },
   { icon: 'trophy', title: 'Custom and group challenges', text: 'Create your own challenges and share adventures and bucket lists with friends and family.', status: 'planned' },
-  { icon: 'cloud-download', title: 'Offline discovery packs', text: 'Download places worth exploring for a whole region before a trip without reception.', status: 'planned' },
+  { icon: 'cloud-download', title: 'Offline discovery packs', text: 'When you download an area for offline use, the places worth exploring there are saved too, so Nearby and place pins work without reception.', status: 'preview', route: '/offline' },
   { icon: 'color-palette', title: 'Map themes and trip colours', text: 'Different map styles and a colour per trip.', status: 'planned' },
   { icon: 'cloud-upload', title: 'More photo backup', text: 'Generous photo storage instead of the free 100 photos.', status: 'planned' },
 ];

@@ -35,7 +35,12 @@ export async function seedSampleData() {
       const failed = await ensureTiles(keys);
       if (failed.length === keys.length) continue;
       const net = await loadNetwork(keys);
-      const route = walk(net, tr.center, tr.km * 1000, tr.seed);
+      // a few tries from different roads: some starts are dead ends
+      let route: LonLat[] = [];
+      for (let k = 0; k < 10 && pathLength(route) < tr.km * 600; k++) {
+        const r = walk(net, tr.center, tr.km * 1000, tr.seed + k * 101, k);
+        if (pathLength(r) > pathLength(route)) route = r;
+      }
       if (route.length < 2) continue;
       const id = uuid();
       const pts = densify(route, 25);
@@ -70,11 +75,13 @@ export async function seedSampleData() {
 }
 
 /** A drive along real roads: keep going, prefer straight on, avoid going back. */
-function walk(net: RoadNetwork, center: LonLat, targetM: number, seed: number): LonLat[] {
+const pathLength = (l: LonLat[]) => l.reduce((s, p, i) => (i ? s + haversine(l[i - 1], p) : 0), 0);
+
+function walk(net: RoadNetwork, center: LonLat, targetM: number, seed: number, nth = 0): LonLat[] {
   let s = seed;
   const rand = () => { s = (s * 1103515245 + 12345) % 2147483648; return s / 2147483648; };
   const major = (h?: string | null) => !!h && /primary|secondary|tertiary|unclassified|residential/.test(h);
-  const start = net.pieces.filter((p) => major((p as any).highway)).sort((a, b) => haversine(a.a, center) - haversine(b.a, center))[Math.floor(rand() * 5)];
+  const start = net.pieces.filter((p) => major(p.highway)).sort((a, b) => haversine(a.a, center) - haversine(b.a, center))[nth * 7 + Math.floor(rand() * 5)];
   if (!start) return [];
   const used = new Set<number>([net.byId.get(start.id)!]);
   const out: LonLat[] = [start.a, start.b];
@@ -87,7 +94,9 @@ function walk(net: RoadNetwork, center: LonLat, targetM: number, seed: number): 
       const fwd = e.to === p.nb;
       const b = fwd ? p.bearing : (p.bearing + 180) % 360;
       const turn = Math.abs(((b - bearing + 540) % 360) - 180);
-      return { e, p, fwd, b, score: -turn / 60 + rand() * 1.5 + (major((p as any).highway) ? 1 : 0) };
+      // dead ends score low so the drive keeps going
+      const onward = (net.adj.get(e.to) ?? []).filter((x) => !used.has(x.piece) && x.piece !== e.piece).length;
+      return { e, p, fwd, b, score: -turn / 60 + rand() * 1.5 + (major(p.highway) ? 1 : 0) + (onward ? 1.5 : -3) };
     }).sort((x, y) => y.score - x.score);
     const c = scored[0];
     used.add(c.e.piece);

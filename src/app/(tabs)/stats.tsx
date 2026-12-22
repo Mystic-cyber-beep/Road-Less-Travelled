@@ -3,7 +3,7 @@ import React, { useCallback, useState } from 'react';
 import { ActivityIndicator, Modal, Pressable, ScrollView, View, useWindowDimensions } from 'react-native';
 import { router } from 'expo-router';
 import { Patch, Topo } from '../../components/art';
-import { BigStat, ScreenHeader, StatusTag } from '../../components/brand';
+import { BigStat, ScreenHeader, StatusShield, StatusTag } from '../../components/brand';
 import { Avatar, Button, Card, Chip, Input, Progress, Row, Section, T } from '../../components/ui';
 import { ACHIEVEMENTS, Achievement, StatsSnapshot } from '../../core/achievements';
 import { level, nextUp, patchOf, progressText } from '../../core/passport';
@@ -17,6 +17,8 @@ import { useApp } from '../../state/store';
 import { fmtDate, fmtKm, radius, useTheme } from '../../theme';
 
 const km = (v: number) => fmtKm(v * 1000, v < 100 ? 1 : 0);
+/** whole numbers for goals ("21 of 50 km", or miles where the phone uses miles) */
+const kmShort = (v: number) => fmtKm(v * 1000, 0);
 
 export default function Stats() {
   const t = useTheme();
@@ -115,7 +117,7 @@ export default function Stats() {
                     <View style={{ flex: 1, gap: 3 }}>
                       <Row style={{ justifyContent: 'space-between' }}>
                         <T style={{ fontWeight: '800', flex: 1 }} numberOfLines={1}>{a.title}</T>
-                        <T variant="small" color={t.accent} style={{ fontWeight: '700' }}>{progressText(a, snap) ?? ''}</T>
+                        <T variant="small" color={t.accent} style={{ fontWeight: '700' }}>{progressText(a, snap, kmShort) ?? ''}</T>
                       </Row>
                       <T variant="small" numberOfLines={2}>{ps.hint}</T>
                       <Progress value={prog} color={t.accent} height={5} />
@@ -127,7 +129,7 @@ export default function Stats() {
           </Section>
         ) : null}
 
-        <Section title="Your trip mix" right={<Pressable onPress={() => router.push('/wanderer')} hitSlop={8}><T variant="small" color={t.primary} style={{ fontWeight: '700' }}>More insights ›</T></Pressable>}>
+        <Section title="Your trip mix" right={<Pressable onPress={() => router.push('/insights')} hitSlop={8}><T variant="small" color={t.primary} style={{ fontWeight: '700' }}>More insights ›</T></Pressable>}>
           <Card style={{ gap: 12 }}>
             {mix && mixTotal > 0 ? (
               <>
@@ -160,7 +162,7 @@ export default function Stats() {
                   style={({ pressed }) => [{ width: cell, alignItems: 'center', paddingVertical: 12, paddingHorizontal: 4, borderRadius: radius.md, backgroundColor: done ? t.card : 'transparent', gap: 6 }, pressed && { opacity: 0.7 }]}>
                   <Patch motif={ps.motif} palette={ps.palette} shape={ps.shape} size={Math.min(88, cell - 16)} locked={!done} progress={prog} />
                   <T style={{ fontWeight: '800', fontSize: 13, lineHeight: 16, textAlign: 'center', color: done ? t.text : t.muted }} numberOfLines={2}>{a.title}</T>
-                  <T variant="small" style={{ fontSize: 11, lineHeight: 14, textAlign: 'center' }} numberOfLines={1}>{done ? fmtDate(unlockedAt[a.id]) : progressText(a, snap) ?? 'Not yet'}</T>
+                  <T variant="small" style={{ fontSize: 11, lineHeight: 14, textAlign: 'center' }} numberOfLines={1}>{done ? fmtDate(unlockedAt[a.id]) : progressText(a, snap, kmShort) ?? 'Not yet'}</T>
                 </Pressable>
               );
             })}
@@ -209,6 +211,7 @@ export default function Stats() {
       ) : null}
       </View>
     </ScrollView>
+    <StatusShield />
     <PatchDetail a={open} snap={snap} unlockedAt={open ? unlockedAt[open.id] : undefined} onClose={() => setOpen(null)} />
     </View>
   );
@@ -227,7 +230,7 @@ function PatchDetail({ a, snap, unlockedAt, onClose }: { a: Achievement | null; 
           <T variant="eyebrow" color={unlockedAt ? t.accent : t.muted}>{unlockedAt ? `Collected ${fmtDate(unlockedAt)}` : `${Math.round(prog * 100)}% of the way`}</T>
           <T variant="display" center>{a.title}</T>
           <T center>{a.description}</T>
-          {progressText(a, snap) ? <T variant="small" center>{progressText(a, snap)}</T> : null}
+          {progressText(a, snap, kmShort) ? <T variant="small" center>{progressText(a, snap, kmShort)}</T> : null}
           {!unlockedAt ? <View style={{ alignSelf: 'stretch', marginTop: 4 }}><Progress value={prog} color={t.accent} /></View> : null}
           {!unlockedAt ? <T variant="small" center style={{ marginTop: 4 }}>Tip: {ps.hint}</T> : null}
           <Button title="Close" kind="secondary" onPress={onClose} style={{ alignSelf: 'stretch', marginTop: 8 }} />

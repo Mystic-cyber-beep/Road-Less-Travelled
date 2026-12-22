@@ -4,7 +4,7 @@ import { Pressable, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { Patch } from '../../components/art';
-import { ScreenHeader } from '../../components/brand';
+import { ScreenHeader, StatusShield } from '../../components/brand';
 import { useWanderer } from '../../services/wanderer';
 import { Avatar, Card, Chip, Divider, Input, ListItem, Row, Section, T, ToggleRow } from '../../components/ui';
 import { saveMe, savePrefs } from '../../services/bootstrap';
@@ -25,6 +25,7 @@ export default function Profile() {
   const [pickEmoji, setPickEmoji] = useState(false);
 
   return (
+    <View style={{ flex: 1, backgroundColor: t.bg }}>
     <ScrollView style={{ backgroundColor: t.bg }} contentContainerStyle={{ paddingBottom: 40 }} keyboardShouldPersistTaps="handled">
       <ScreenHeader eyebrow="Profile" title={me.name || 'You'} subtitle="Your colours, family, backup and privacy" seed={29} />
       <View style={{ padding: 16 }}>
@@ -132,5 +133,7 @@ export default function Profile() {
       <T variant="small" center style={{ marginTop: 24 }}>Road Less Travelled 1.0 · Maps © OpenStreetMap contributors, OpenFreeMap</T>
       </View>
     </ScrollView>
+      <StatusShield />
+    </View>
   );
 }

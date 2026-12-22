@@ -1,7 +1,9 @@
 import { OfflineManager } from '@maplibre/maplibre-react-native';
 import { BBox } from '../core/geo';
 import { tilesForBBox } from '../core/roads';
-import { getDb, uuid } from '../data/db';
+import { getDb, kvGet, kvSet, uuid } from '../data/db';
+import { store } from '../state/store';
+import { downloadPlacesPack } from './places';
 import { MAP_STYLES } from '../theme';
 import { PRIORITY, ensureTiles } from './roadData';
 
@@ -87,7 +89,19 @@ export async function downloadRegion(name: string, bbox: BBox): Promise<string> 
       await db.runAsync("UPDATE offline_regions SET status = 'failed' WHERE id = ?", id);
       emit();
     });
+  // Wanderer (test preview): places worth exploring for the whole area too
+  if (store.get().wandererPreview) {
+    kvSet(`offline:places:${id}`, { status: 'downloading', places: 0 }).catch(() => {});
+    downloadPlacesPack(bounds)
+      .then((r) => kvSet(`offline:places:${id}`, { status: r.failed ? 'partial' : 'ready', places: r.places }))
+      .catch(() => kvSet(`offline:places:${id}`, { status: 'failed', places: 0 }))
+      .finally(emit);
+  }
   return id;
+}
+
+export async function placesPackStatus(id: string): Promise<{ status: string; places: number } | null> {
+  return kvGet(`offline:places:${id}`, null);
 }
 
 export async function deleteRegion(id: string) {

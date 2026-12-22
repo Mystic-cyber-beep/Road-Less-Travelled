@@ -5,7 +5,7 @@ import React, { useCallback, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, FlatList, Pressable, View, useWindowDimensions } from 'react-native';
 import { SceneArt } from '../../components/art';
 import { PLACE_ART, categoryArt } from '../../components/artMap';
-import { FilterChips, ScreenHeader, Segmented, StatusTag } from '../../components/brand';
+import { FilterChips, ScreenHeader, Segmented, StatusShield, StatusTag } from '../../components/brand';
 import { Button, Card, Row, T } from '../../components/ui';
 import { LonLat, haversine } from '../../core/geo';
 import { PLACE_KINDS, Place, PlaceKind, placeLabel, placeNotes } from '../../core/places';
@@ -43,11 +43,15 @@ export default function Discoveries() {
       const o = here ? { p: here, exact: true } : mapState.zoom >= 9 ? { p: mapState.center, exact: false } : null;
       setOrigin(o);
       if (!o) return;
-      const update = async () => setNear(await placesNear(o.p, NEAR_KM));
-      await update();
-      // a slow first download finishes after the call returns when Explore is loading too
-      setTimeout(update, 4000);
-      loadedAt.current = Date.now();
+      // when the map is already downloading places, this call returns early: check again until
+      // the places arrive (a first download can take up to a minute on the free server)
+      let found = await placesNear(o.p, NEAR_KM);
+      for (let i = 0; i < 20 && !found.length; i++) {
+        await new Promise((r) => setTimeout(r, 3000));
+        found = await placesNear(o.p, NEAR_KM);
+      }
+      setNear(found);
+      if (found.length) loadedAt.current = Date.now();
     } finally {
       setLoadingNear(false);
     }
@@ -135,6 +139,7 @@ export default function Discoveries() {
       <View style={{ position: 'absolute', bottom: 16, left: 16, right: 16 }}>
         <Button title="Save a place here" icon="add-circle" size="lg" onPress={addHere} />
       </View>
+      <StatusShield />
     </View>
   );
 }

@@ -111,3 +111,30 @@ export function BigStat({ value, label, color }: { value: string; label: string;
     </View>
   );
 }
+
+/** Equal-width pills that always fit on one line (no sideways scrolling). */
+export function PillRow<K extends string>({ options, value, onChange }: { options: { key: K; label: string; color?: string }[]; value: K; onChange: (k: K) => void }) {
+  const t = useTheme();
+  return (
+    <View style={{ flexDirection: 'row', gap: 6, paddingHorizontal: 16 }}>
+      {options.map((o) => {
+        const on = o.key === value;
+        const c = o.color ?? t.primary;
+        return (
+          <Pressable key={o.key} onPress={() => onChange(o.key)} accessibilityRole="button" accessibilityState={{ selected: on }}
+            style={{ flex: 1, height: 38, borderRadius: radius.pill, backgroundColor: on ? c : t.card, borderWidth: 1, borderColor: on ? c : t.border, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 5, paddingHorizontal: 6 }}>
+            {o.color ? <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: on ? '#fff' : c }} /> : null}
+            <T numberOfLines={1} adjustsFontSizeToFit style={{ fontSize: 13.5, fontWeight: '800', color: on ? '#fff' : t.text }}>{o.label}</T>
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
+
+/** Keeps scrolled content from showing through behind the status bar. */
+export function StatusShield() {
+  const t = useTheme();
+  const insets = useSafeAreaInsets();
+  return <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, height: insets.top, backgroundColor: t.paper, opacity: 0.97 }} />;
+}
