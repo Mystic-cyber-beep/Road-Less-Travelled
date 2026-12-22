@@ -94,7 +94,8 @@ appshot 5-explore-start 20
 # bring the map in close the way a person would: search a real place (Morialta, Adelaide foothills)
 if tap "Search a place or address|Search places"; then
   sleep 2; adb shell input text "Morialta%sConservation%sPark"; sleep 6
-  tap "^Morialta" && sleep 8
+  adb exec-out screencap -p > "$OUT/5-search.png"
+  tap "Montacute, South Australia|Woodforde, South Australia" && sleep 10
   tap "^Close"; sleep 4
 fi
 appshot 5-explore-local 20

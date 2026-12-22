@@ -65,7 +65,15 @@ export async function searchPlaces(q: string, near?: LonLat): Promise<Place[]> {
         bbox: p.extent ? [p.extent[0], p.extent[3], p.extent[2], p.extent[1]] : undefined,
       };
     });
-    if (out.length) return out;
+    // the same park or beach is often mapped twice (its boundary and its name point): show it once
+    const seen = new Set<string>();
+    const unique = out.filter((pl) => {
+      const key = `${pl.name.toLowerCase()}|${pl.detail.toLowerCase()}`;
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    });
+    if (unique.length) return unique;
   } catch {}
   // fallback: Nominatim
   await nominatimThrottle();
