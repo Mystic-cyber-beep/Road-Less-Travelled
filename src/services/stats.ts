@@ -56,7 +56,7 @@ export async function personStats(userId: string): Promise<PersonStats> {
   const db = await getDb();
   const rows = await exploredFor([userId]);
   const t = totals(rows.map(rowToPiece));
-  const j = await db.getFirstAsync<{ n: number; d: number }>("SELECT COUNT(*) AS n, COALESCE(SUM(distance_m),0) AS d FROM journeys WHERE user_id = ? AND status <> 'recording'", userId);
+  const j = await db.getFirstAsync<{ n: number; d: number }>("SELECT COUNT(*) AS n, COALESCE(SUM(distance_m),0) AS d FROM journeys WHERE user_id = ? AND status <> 'recording' AND activity = 'drive'", userId);
   const pl = await db.getFirstAsync<{ n: number }>('SELECT COUNT(*) AS n FROM place_visits WHERE user_id = ?', userId);
   return { userId, uniqueKm: t.uniqueKm, uniqueRoads: t.uniqueRoads, unsealedKm: t.unsealedKm, drivenKm: (j?.d ?? 0) / 1000, journeys: j?.n ?? 0, places: pl?.n ?? 0 };
 }
@@ -81,8 +81,8 @@ export async function snapshot(): Promise<StatsSnapshot> {
   const me = store.get().me;
   const db = await getDb();
   const ps = await personStats(me.id);
-  const longest = await db.getFirstAsync<{ d: number }>('SELECT COALESCE(MAX(distance_m),0) AS d FROM journeys WHERE user_id = ?', me.id);
-  const starts = await db.getAllAsync<{ started_at: number }>("SELECT started_at FROM journeys WHERE user_id = ? AND status = 'complete' AND distance_m > 500", me.id);
+  const longest = await db.getFirstAsync<{ d: number }>("SELECT COALESCE(MAX(distance_m),0) AS d FROM journeys WHERE user_id = ? AND activity = 'drive'", me.id);
+  const starts = await db.getAllAsync<{ started_at: number }>("SELECT started_at FROM journeys WHERE user_id = ? AND status = 'complete' AND distance_m > 500 AND activity = 'drive'", me.id);
   const night = starts.filter((s) => { const h = new Date(s.started_at).getHours(); return h >= 20 || h < 4; }).length;
   const early = starts.filter((s) => { const h = new Date(s.started_at).getHours(); return h >= 4 && h < 7; }).length;
   const states = await db.getFirstAsync<{ n: number }>('SELECT COUNT(DISTINCT state) AS n FROM place_visits WHERE user_id = ? AND state IS NOT NULL', me.id);

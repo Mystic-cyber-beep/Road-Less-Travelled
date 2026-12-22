@@ -37,7 +37,8 @@
         "android.permission.POST_NOTIFICATIONS",
         "android.permission.WAKE_LOCK",
         "android.permission.INTERNET",
-        "android.permission.ACCESS_NETWORK_STATE"
+        "android.permission.ACCESS_NETWORK_STATE",
+        "android.permission.ACTIVITY_RECOGNITION"
       ],
       "blockedPermissions": [
         "android.permission.RECORD_AUDIO",
@@ -92,6 +93,12 @@
         }
       ],
       "expo-sqlite",
+      [
+        "expo-sensors",
+        {
+          "motionPermission": "Road Less Travelled can count your steps on walks you record. Steps stay on your phone."
+        }
+      ],
       "expo-sharing",
       "expo-font",
       "expo-image",

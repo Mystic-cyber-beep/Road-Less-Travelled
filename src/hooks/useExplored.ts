@@ -83,3 +83,30 @@ export function useExploredGeoJSON(): FC {
 
   return fc;
 }
+
+/** Your recorded walks as dashed lines (only you see them; never shared with family). */
+export function useWalksGeoJSON(): GeoJSON.FeatureCollection {
+  const me = useApp((s) => s.me);
+  const show = useApp((s) => s.showWalks);
+  const version = useApp((s) => s.dataVersion);
+  const [fc, setFc] = useState<GeoJSON.FeatureCollection>(EMPTY);
+  useEffect(() => {
+    let cancelled = false;
+    if (!show) { setFc(EMPTY); return; }
+    (async () => {
+      const db = await require('../data/db').getDb();
+      const rows: { route: string | null }[] = await db.getAllAsync("SELECT route FROM journeys WHERE user_id = ? AND activity = 'walk' AND status = 'complete'", me.id);
+      const { decodePolyline } = require('../core/geo');
+      const features: GeoJSON.Feature[] = [];
+      for (const r of rows) {
+        for (const enc of (r.route ? JSON.parse(r.route) : []) as string[]) {
+          const coordinates = decodePolyline(enc);
+          if (coordinates.length >= 2) features.push({ type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates } });
+        }
+      }
+      if (!cancelled) setFc({ type: 'FeatureCollection', features });
+    })().catch(() => {});
+    return () => { cancelled = true; };
+  }, [me.id, show, version]);
+  return fc;
+}

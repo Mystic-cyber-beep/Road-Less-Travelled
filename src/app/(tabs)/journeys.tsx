@@ -1,3 +1,4 @@
+import { WALK_COLOR } from '../../core/walk';
 import { Ionicons } from '@expo/vector-icons';
 import { router, useFocusEffect } from 'expo-router';
 import React, { useCallback, useMemo, useState } from 'react';
@@ -29,9 +30,13 @@ export interface JourneyRow {
   places: string | null;
   purpose: string | null;
   note: string | null;
+  activity: string;
+  steps: number | null;
+  photos: string;
 }
 
 type Filter = 'all' | Purpose;
+type Activity = 'all' | 'drive' | 'walk';
 
 export default function Journeys() {
   const t = useTheme();
@@ -40,19 +45,25 @@ export default function Journeys() {
   const [rows, setRows] = useState<JourneyRow[]>([]);
   const [refreshing, setRefreshing] = useState(false);
   const [filter, setFilter] = useState<Filter>('all');
+  const [activity, setActivity] = useState<Activity>('all');
   const [tagging, setTagging] = useState<JourneyRow | null>(null);
 
   const load = useCallback(async () => {
     const db = await getDb();
-    setRows(await db.getAllAsync<JourneyRow>('SELECT id, started_at, ended_at, status, role, distance_m, new_m, repeat_m, title, error, route, places, purpose, note FROM journeys WHERE user_id = ? ORDER BY started_at DESC', me.id));
+    setRows(await db.getAllAsync<JourneyRow>('SELECT id, started_at, ended_at, status, role, distance_m, new_m, repeat_m, title, error, route, places, purpose, note, activity, steps, photos FROM journeys WHERE user_id = ? ORDER BY started_at DESC', me.id));
   }, [me.id]);
 
   useFocusEffect(useCallback(() => { load(); }, [load, version]));
 
-  const shown = useMemo(() => filter === 'all' ? rows : rows.filter((r) => r.status === 'complete' && effectivePurpose(r).purpose === filter), [rows, filter]);
+  const shown = useMemo(() => rows
+    .filter((r) => activity === 'all' || r.activity === activity)
+    .filter((r) => filter === 'all' || (r.status === 'complete' && effectivePurpose(r).purpose === filter)), [rows, filter, activity]);
   const sections = groupByMonth(shown);
-  const total = rows.reduce((s, r) => s + r.distance_m, 0);
-  const totalNew = rows.reduce((s, r) => s + r.new_m, 0);
+  const drives = rows.filter((r) => r.activity !== 'walk');
+  const walks = rows.filter((r) => r.activity === 'walk');
+  const total = drives.reduce((s, r) => s + r.distance_m, 0);
+  const totalNew = drives.reduce((s, r) => s + r.new_m, 0);
+  const walked = walks.reduce((s, r) => s + r.distance_m, 0);
 
   return (
     <View style={{ flex: 1, backgroundColor: t.bg }}>
@@ -72,9 +83,24 @@ export default function Journeys() {
                   <BigStat value={fmtKm(totalNew, 0)} label="of new road" color={t.primary} />
                 </Row>
               ) : null}
+              {walks.length ? (
+                <Row gap={6} style={{ marginTop: 10 }}>
+                  <Ionicons name="walk" size={16} color={WALK_COLOR} />
+                  <T variant="small" style={{ fontWeight: '700' }} color={WALK_COLOR}>{walks.length} {walks.length === 1 ? 'walk' : 'walks'} · {fmtKm(walked, 1)} on foot</T>
+                </Row>
+              ) : null}
             </ScreenHeader>
             {rows.length ? (
               <View style={{ marginTop: 14 }}>
+                {walks.length ? (
+                  <View style={{ marginBottom: 8 }}>
+                    <PillRow<Activity> value={activity} onChange={setActivity} options={[
+                      { key: 'all', label: 'Everything' },
+                      { key: 'drive', label: 'Drives' },
+                      { key: 'walk', label: 'Walks', color: WALK_COLOR },
+                    ]} />
+                  </View>
+                ) : null}
                 <PillRow<Filter> value={filter} onChange={setFilter} options={[
                   { key: 'all', label: 'All' },
                   { key: 'adventure', label: 'Adventure', color: PURPOSES.adventure.color },
@@ -129,7 +155,8 @@ function JournalCard({ j, onTag }: { j: JourneyRow; onTag: () => void }) {
   }, [j.route]);
   const places = useMemo<string[]>(() => { try { return j.places ? JSON.parse(j.places) : []; } catch { return []; } }, [j.places]);
   const { purpose, guessed } = effectivePurpose(j);
-  const pc = PURPOSES[purpose].color;
+  const walk = j.activity === 'walk';
+  const pc = walk ? WALK_COLOR : PURPOSES[purpose].color;
   const newShare = j.distance_m > 0 ? Math.min(1, j.new_m / j.distance_m) : 0;
   const d = new Date(j.started_at);
   const when = d.toLocaleDateString(deviceLocale(), { weekday: 'short', day: 'numeric', month: 'short' }) + ' · ' + d.toLocaleTimeString(deviceLocale(), { hour: 'numeric', minute: '2-digit' });
@@ -146,12 +173,12 @@ function JournalCard({ j, onTag }: { j: JourneyRow; onTag: () => void }) {
         <RouteThumb segs={segs} color={pc} size={92} seed={j.started_at % 97} />
       ) : (
         <View style={{ width: 92, height: 92, borderRadius: 16, backgroundColor: t.paper, alignItems: 'center', justifyContent: 'center' }}>
-          <Ionicons name={status ? (status.icon as any) : 'car-sport'} size={30} color={status?.color ?? t.muted} />
+          <Ionicons name={status ? (status.icon as any) : walk ? 'walk' : 'car-sport'} size={30} color={status?.color ?? (walk ? WALK_COLOR : t.muted)} />
         </View>
       )}
       <View style={{ flex: 1, gap: 3, minWidth: 0 }}>
         <T variant="eyebrow" color={t.muted} style={{ fontSize: 10.5, letterSpacing: 1 }} numberOfLines={1}>{when}{j.ended_at ? ` · ${fmtDuration(j.ended_at - j.started_at)}` : ''}</T>
-        <T style={{ fontFamily: 'Fraunces_600SemiBold', fontSize: 18, lineHeight: 22 }} numberOfLines={2}>{j.title ?? (j.role === 'passenger' ? 'Passenger trip' : 'Drive')}</T>
+        <T style={{ fontFamily: 'Fraunces_600SemiBold', fontSize: 18, lineHeight: 22 }} numberOfLines={2}>{j.title ?? (walk ? 'Walk' : j.role === 'passenger' ? 'Passenger trip' : 'Drive')}</T>
         {places.length > 2 ? <T variant="small" numberOfLines={1}>via {places.slice(1, -1).join(', ')}</T> : null}
         {j.note ? <T variant="small" numberOfLines={2} style={{ fontStyle: 'italic' }}>“{j.note}”</T> : null}
         {status ? (
@@ -161,13 +188,17 @@ function JournalCard({ j, onTag }: { j: JourneyRow; onTag: () => void }) {
             <Row style={{ justifyContent: 'space-between' }} gap={6}>
               <PurposePill purpose={purpose} guessed={guessed} onPress={onTag} small />
               <T variant="small" numberOfLines={1} style={{ flexShrink: 1 }}>
+                {walk ? <T variant="small" color={WALK_COLOR} style={{ fontWeight: '800' }}>WALK  </T> : null}
                 <T variant="small" color={t.text} style={{ fontWeight: '700' }}>{fmtKm(j.distance_m)}</T>
-                {j.new_m >= 50 ? <T variant="small" color={t.primary} style={{ fontWeight: '700' }}>{'  ·  '}{fmtKm(Math.min(j.new_m, j.distance_m))} new</T> : null}
+                {walk && j.steps != null ? <T variant="small">{'  ·  '}{j.steps.toLocaleString(deviceLocale())} steps</T> : null}
+                {!walk && j.new_m >= 50 ? <T variant="small" color={t.primary} style={{ fontWeight: '700' }}>{'  ·  '}{fmtKm(Math.min(j.new_m, j.distance_m))} new</T> : null}
               </T>
             </Row>
-            <View style={{ height: 5, borderRadius: 3, backgroundColor: t.cardAlt, overflow: 'hidden' }}>
-              <View style={{ width: `${newShare * 100}%`, height: '100%', backgroundColor: t.primary }} />
-            </View>
+            {!walk ? (
+              <View style={{ height: 5, borderRadius: 3, backgroundColor: t.cardAlt, overflow: 'hidden' }}>
+                <View style={{ width: `${newShare * 100}%`, height: '100%', backgroundColor: t.primary }} />
+              </View>
+            ) : null}
           </View>
         )}
       </View>

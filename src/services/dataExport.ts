@@ -79,6 +79,7 @@ export async function deleteAllJourneys() {
   await discardJourney();
   const js = await db.getAllAsync<{ id: string }>('SELECT id FROM journeys WHERE user_id = ?', me);
   const ps = await db.getAllAsync<{ piece_id: string }>('SELECT piece_id FROM explored WHERE user_id = ?', me);
+  for (const j of js) await require('./tripPhotos').forgetTripPhotos(j.id);
   await inTransaction(async () => {
     for (const j of js) await db.runAsync("INSERT OR IGNORE INTO pending_deletes (kind, id) VALUES ('journey', ?)", j.id);
     for (const p of ps) await db.runAsync("INSERT OR IGNORE INTO pending_deletes (kind, id) VALUES ('piece', ?)", p.piece_id);

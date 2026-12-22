@@ -1,0 +1,47 @@
+import * as FileSystem from 'expo-file-system/legacy';
+import { getDb } from '../data/db';
+import { bumpData } from '../state/store';
+import { keepPhoto } from './discoveries';
+import { Photo } from './sync';
+
+/**
+ * Photos on a journey. Always private: they're never shown to family or anyone else, and
+ * they're backed up (to your own private folder) only once the cloud backup has a place for
+ * them. Stored resized, like place photos.
+ */
+export interface TripPhoto extends Photo { at?: number }
+
+export async function tripPhotos(journeyId: string): Promise<TripPhoto[]> {
+  const db = await getDb();
+  const r = await db.getFirstAsync<{ photos: string | null }>('SELECT photos FROM journeys WHERE id = ?', journeyId);
+  try { return JSON.parse(r?.photos || '[]'); } catch { return []; }
+}
+
+async function setTripPhotos(journeyId: string, photos: TripPhoto[]) {
+  const db = await getDb();
+  await db.runAsync('UPDATE journeys SET photos = ?, synced = 0 WHERE id = ?', JSON.stringify(photos), journeyId);
+  bumpData();
+}
+
+export async function addTripPhotos(journeyId: string, uris: string[]) {
+  const kept: TripPhoto[] = [];
+  for (const u of uris) kept.push({ ...(await keepPhoto(u)), at: Date.now() });
+  await setTripPhotos(journeyId, [...(await tripPhotos(journeyId)), ...kept]);
+}
+
+export async function removeTripPhoto(journeyId: string, photo: TripPhoto) {
+  const db = await getDb();
+  const left = (await tripPhotos(journeyId)).filter((p) => !(p.local === photo.local && p.remote === photo.remote));
+  if (photo.local) await FileSystem.deleteAsync(photo.local, { idempotent: true }).catch(() => {});
+  if (photo.remote) await db.runAsync("INSERT OR IGNORE INTO pending_deletes (kind, id) VALUES ('photo', ?)", photo.remote);
+  await setTripPhotos(journeyId, left);
+}
+
+/** When a journey is deleted: its photo files go too (and their backup copies at the next sync). */
+export async function forgetTripPhotos(journeyId: string) {
+  const db = await getDb();
+  for (const p of await tripPhotos(journeyId)) {
+    if (p.local) await FileSystem.deleteAsync(p.local, { idempotent: true }).catch(() => {});
+    if (p.remote) await db.runAsync("INSERT OR IGNORE INTO pending_deletes (kind, id) VALUES ('photo', ?)", p.remote);
+  }
+}

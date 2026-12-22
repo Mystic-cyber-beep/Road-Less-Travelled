@@ -23,6 +23,8 @@ export type RecordingState = {
   seg: number;
   startedAt: number;
   role: 'driver' | 'passenger';
+  /** a walk (absent: a drive) */
+  activity?: 'walk';
   /** set while recording was started automatically (drive detection state) */
   auto?: import('../core/driveDetect').DetectState;
 };
@@ -67,6 +69,8 @@ export interface AppState {
   /** Test builds only: try Wanderer features without paying. No billing exists. */
   wandererPreview: boolean;
   purposePrefs: PurposePrefs;
+  /** your recorded walks on the Explore map */
+  showWalks: boolean;
   cloud: CloudState;
   toast: { id: number; text: string; icon?: string } | null;
   settings: { allowUnsealed: boolean; allow4wd: boolean; maxDetour: number; defaultRole: 'driver' | 'passenger'; units: 'auto' | 'km' | 'mi' };
@@ -110,6 +114,7 @@ export const store = new Store<AppState>({
   themePref: 'system',
   wandererPreview: false,
   purposePrefs: { workPrivate: true },
+  showWalks: true,
   viewMode: { kind: 'me' },
   showUnexplored: true,
   cloud: { configured: false, signedIn: false, email: null, syncing: false, lastSync: null, error: null, familyId: null, familyName: null, inviteCode: null, isFamilyOwner: false, backup: null },

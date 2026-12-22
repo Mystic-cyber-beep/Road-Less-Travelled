@@ -1,3 +1,6 @@
+import { deviceLocale } from '../../theme';
+import { WALK_COLOR } from '../../core/walk';
+import { getDb } from '../../data/db';
 import { useFocusEffect } from 'expo-router';
 import React, { useCallback, useState } from 'react';
 import { ActivityIndicator, Modal, Pressable, ScrollView, View, useWindowDimensions } from 'react-native';
@@ -31,6 +34,7 @@ export default function Stats() {
   const [unlockedAt, setUnlockedAt] = useState<Record<string, number>>({});
   const [mix, setMix] = useState<Record<Purpose, number> | null>(null);
   const [open, setOpen] = useState<Achievement | null>(null);
+  const [onFoot, setOnFoot] = useState<{ n: number; d: number; steps: number | null } | null>(null);
   const [family, setFamily] = useState<{ people: (PersonStats & { name: string; color: string; emoji: string | null })[]; combined: { uniqueKm: number; uniqueRoads: number; sharedRoads: number } } | null>(null);
 
   useFocusEffect(useCallback(() => {
@@ -42,6 +46,9 @@ export default function Stats() {
       const m: Record<Purpose, number> = { adventure: 0, everyday: 0, work: 0 };
       for (const r of rows) m[effectivePurpose(r).purpose] += r.distance_m;
       setMix(m);
+      const w = await (await getDb()).getFirstAsync<{ n: number; d: number; steps: number | null }>(
+        "SELECT COUNT(*) AS n, COALESCE(SUM(distance_m), 0) AS d, SUM(steps) AS steps FROM journeys WHERE user_id = ? AND activity = 'walk' AND status = 'complete'", me.id);
+      setOnFoot(w && w.n ? w : null);
       if (members.length > 1) {
         const visible = members.filter((m) => m.sharing || m.userId === me.id);
         const people = await Promise.all(visible.map(async (m) => ({
@@ -104,6 +111,19 @@ export default function Stats() {
           </Row>
           <T variant="small">New road counts once, however often you drive it.</T>
         </Card>
+
+        {onFoot ? (
+          <Section title="On foot">
+            <Card style={{ gap: 10 }}>
+              <Row gap={12} style={{ alignItems: 'flex-start' }}>
+                <BigStat value={String(onFoot.n)} label={onFoot.n === 1 ? 'walk' : 'walks'} color={WALK_COLOR} />
+                <BigStat value={km(onFoot.d / 1000)} label="walked" color={WALK_COLOR} />
+                <BigStat value={onFoot.steps != null ? onFoot.steps.toLocaleString(deviceLocale()) : '—'} label="steps counted" />
+              </Row>
+              <T variant="small">Walks are kept apart from driving: they don’t colour roads or count towards driving patches. Steps only show when your phone counted them.</T>
+            </Card>
+          </Section>
+        ) : null}
 
         {next.length ? (
           <Section title="Next adventures">

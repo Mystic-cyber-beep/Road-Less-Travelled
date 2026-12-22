@@ -7,6 +7,7 @@ import { PRIORITY, ensureTiles, loadNetwork, tilesAlongTrack } from './roadData'
 import { reverseGeocode } from './geocode';
 import { checkAchievements } from './stats';
 import { requestBackup } from './sync';
+import { walkDistance } from '../core/walk';
 
 /**
  * Turns a recorded journey into explored road pieces. Works fully offline when the road
@@ -21,8 +22,9 @@ interface PointRow { seg: number; t: number; lat: number; lon: number; acc: numb
 
 export async function processJourney(journeyId: string, opts: { quiet?: boolean } = {}): Promise<'complete' | 'pending' | 'empty'> {
   const db = await getDb();
-  const j = await db.getFirstAsync<{ user_id: string; started_at: number; ended_at: number | null }>('SELECT user_id, started_at, ended_at FROM journeys WHERE id = ?', journeyId);
+  const j = await db.getFirstAsync<{ user_id: string; started_at: number; ended_at: number | null; activity: string | null }>('SELECT user_id, started_at, ended_at, activity FROM journeys WHERE id = ?', journeyId);
   if (!j) return 'empty';
+  if (j.activity === 'walk') return processWalk(journeyId, j, opts);
   const rows = await db.getAllAsync<PointRow>('SELECT seg, t, lat, lon, acc, speed, heading FROM points WHERE journey_id = ? ORDER BY t', journeyId);
   const setMsg = (message: string) => store.set({ processing: { journeyId, message } });
 
@@ -119,7 +121,7 @@ export async function processJourney(journeyId: string, opts: { quiet?: boolean 
   return 'complete';
 }
 
-async function describePlaces(track: LonLat[], userId: string, at: number): Promise<string[]> {
+async function describePlaces(track: LonLat[], userId: string, at: number, record = true): Promise<string[]> {
   if (!track.length) return [];
   // sample: start, end and every ~8 km
   const samples: LonLat[] = [track[0]];
@@ -139,9 +141,46 @@ async function describePlaces(track: LonLat[], userId: string, at: number): Prom
     const r = await reverseGeocode(p);
     if (!r?.place) continue;
     if (!names.includes(r.place)) names.push(r.place);
-    await db.runAsync('INSERT OR IGNORE INTO place_visits (user_id, place, state, first_at) VALUES (?, ?, ?, ?)', userId, `${r.place}|${r.state ?? ''}`, r.state, at);
+    if (record) await db.runAsync('INSERT OR IGNORE INTO place_visits (user_id, place, state, first_at) VALUES (?, ?, ?, ?)', userId, `${r.place}|${r.state ?? ''}`, r.state, at);
   }
   return names;
+}
+
+/**
+ * A walk keeps its own route, distance and steps. It never colours roads or adds to your
+ * driving totals, so walking a street doesn't make it "explored" for a drive.
+ */
+async function processWalk(journeyId: string, j: { user_id: string; started_at: number }, opts: { quiet?: boolean }): Promise<'complete' | 'empty'> {
+  const db = await getDb();
+  const rows = await db.getAllAsync<PointRow>('SELECT seg, t, lat, lon, acc, speed, heading FROM points WHERE journey_id = ? ORDER BY t', journeyId);
+  const segs = new Map<number, PointRow[]>();
+  for (const r of rows) {
+    let l = segs.get(r.seg);
+    if (!l) segs.set(r.seg, (l = []));
+    l.push(r);
+  }
+  let distance = 0;
+  const routes: string[] = [];
+  for (const pts of segs.values()) {
+    distance += walkDistance(pts);
+    const line = simplify(pts.filter((p) => p.acc == null || p.acc <= 30).map((p) => [p.lon, p.lat] as LonLat), 3);
+    if (line.length >= 2) routes.push(encodePolyline(line));
+  }
+  const good = rows.filter((r) => r.acc == null || r.acc <= 30).map((r) => [r.lon, r.lat] as LonLat);
+  const places = distance >= 50 ? await describePlaces(good, j.user_id, j.started_at, false).catch(() => [] as string[]) : [];
+  const h = new Date(j.started_at).getHours();
+  const part = h < 5 ? 'Night' : h < 12 ? 'Morning' : h < 17 ? 'Afternoon' : h < 21 ? 'Evening' : 'Night';
+  const title = places.length ? `${part} walk in ${places[0]}` : `${part} walk`;
+  await db.runAsync(
+    "UPDATE journeys SET status = 'complete', distance_m = ?, new_m = 0, repeat_m = 0, route = ?, places = ?, title = COALESCE(title, ?), error = NULL, updated_at = ?, synced = 0 WHERE id = ?",
+    distance, JSON.stringify(routes), JSON.stringify(places), title, Date.now(), journeyId,
+  );
+  store.set({ processing: null });
+  bumpData();
+  if (!opts.quiet) toast(distance >= 50 ? `Walk saved: ${fmtKm(distance, 1)}` : 'Walk saved', 'walk');
+  await checkAchievements(!opts.quiet);
+  requestBackup();
+  return distance >= 50 ? 'complete' : 'empty';
 }
 
 function makeTitle(startedAt: number, places: string[]): string {
@@ -184,6 +223,7 @@ export async function deleteJourney(journeyId: string): Promise<void> {
   const db = await getDb();
   const j = await db.getFirstAsync<{ user_id: string }>('SELECT user_id FROM journeys WHERE id = ?', journeyId);
   if (!j) return;
+  await require('./tripPhotos').forgetTripPhotos(journeyId);
   await inTransaction(async () => {
     const orphans = await db.getAllAsync<{ piece_id: string }>(
       `SELECT jp.piece_id FROM journey_pieces jp WHERE jp.journey_id = ?

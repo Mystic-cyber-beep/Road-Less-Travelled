@@ -212,6 +212,47 @@ describe('recording a drive in the background', () => {
   });
 });
 
+describe('walking', () => {
+  let m: ReturnType<typeof load>;
+  beforeAll(() => {
+    require('expo-sqlite').__resetAll();
+    m = load();
+  });
+
+  test('a walk records with its own notification, is kept apart from driving and colours no roads', async () => {
+    const r = await m.tracking.startJourney('passenger', 'walk');
+    expect(r.ok).toBe(true);
+    expect(g.__loc.options.foregroundService.notificationTitle).toBe('Recording your walk');
+    const rec = m.store.store.get().recording!;
+    expect(rec.activity).toBe('walk');
+    // walking pace along Main Road
+    await deliver(drive([[0, 0], [1200, 0]], { speed: 1.4, dt: 3, noise: 4, seed: 9 }));
+    const id = await m.tracking.finishJourney();
+    expect(await m.processing.processJourney(id!)).toBe('complete');
+    const db = await m.db.getDb();
+    const j = await db.getFirstAsync<any>('SELECT * FROM journeys WHERE id = ?', id);
+    expect(j.activity).toBe('walk');
+    expect(j.status).toBe('complete');
+    expect(j.distance_m).toBeGreaterThan(1000);
+    expect(j.distance_m).toBeLessThan(1400);
+    expect(j.new_m).toBe(0);
+    expect(j.steps).toBeNull(); // step counting not switched on: never estimated
+    expect(j.title).toMatch(/walk/);
+    expect((await db.getFirstAsync<{ n: number }>('SELECT COUNT(*) AS n FROM explored'))!.n).toBe(0);
+    expect((await db.getFirstAsync<{ n: number }>('SELECT COUNT(*) AS n FROM place_visits'))!.n).toBe(0);
+    const ps = await m.stats.personStats(m.store.store.get().me.id);
+    expect(ps.journeys).toBe(0);
+    expect(ps.drivenKm).toBe(0);
+  });
+
+  test('an automatic drive check never starts while a walk is recording', async () => {
+    await m.tracking.startJourney('passenger', 'walk');
+    expect(await m.tracking.startAutoCheck({ phase: 'checking' } as any, 'driver')).toBe(false);
+    expect(m.store.store.get().recording?.activity).toBe('walk');
+    await m.tracking.discardJourney();
+  });
+});
+
 describe('accounts are kept separate', () => {
   test('stats only count each person’s own roads; family totals count shared roads once', async () => {
     require('expo-sqlite').__resetAll();

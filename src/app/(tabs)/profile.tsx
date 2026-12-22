@@ -1,6 +1,7 @@
 import { router } from 'expo-router';
-import React, { useState } from 'react';
-import { Pressable, ScrollView, Text, View } from 'react-native';
+import React, { useEffect, useState } from 'react';
+import { Alert, Pressable, ScrollView, Text, View } from 'react-native';
+import { disableSteps, enableSteps, stepsEnabled } from '../../services/steps';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { Patch } from '../../components/art';
@@ -23,6 +24,8 @@ export default function Profile() {
   const [name, setName] = useState(me.name);
   const wanderer = useWanderer();
   const [pickEmoji, setPickEmoji] = useState(false);
+  const [steps, setSteps] = useState(false);
+  useEffect(() => { stepsEnabled().then(setSteps).catch(() => {}); }, []);
 
   return (
     <View style={{ flex: 1, backgroundColor: t.bg }}>
@@ -87,6 +90,15 @@ export default function Profile() {
           <ListItem icon="car-sport" title="Automatic recording" subtitle={autoTrackLabel(autoTrack)} onPress={() => router.push('/auto-recording')} />
           <Divider />
           <ListItem icon="apps" title="Home screen widgets" subtitle="Start and stop from your home screen" onPress={() => router.push('/tracking-help')} />
+          <Divider />
+          <ToggleRow icon="walk" title="Count steps on walks" value={steps}
+            subtitle="Uses your phone’s step counter while you record a walk. Steps stay on this phone."
+            onChange={async (v) => {
+              if (!v) { await disableSteps(); setSteps(false); return; }
+              const r = await enableSteps();
+              if (!r.ok) Alert.alert('Step counting', r.reason ?? 'Not available on this phone.');
+              setSteps(r.ok);
+            }} />
         </Card>
       </Section>
 

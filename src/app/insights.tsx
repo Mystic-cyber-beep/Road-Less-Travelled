@@ -27,7 +27,7 @@ function Insights() {
   const [js, setJs] = useState<InsightJourney[] | null>(null);
 
   useFocusEffect(useCallback(() => {
-    getDb().then((db) => db.getAllAsync<InsightJourney>("SELECT started_at, distance_m, new_m, purpose, places FROM journeys WHERE user_id = ? AND status = 'complete'", me.id)).then(setJs).catch(() => setJs([]));
+    getDb().then((db) => db.getAllAsync<InsightJourney>("SELECT started_at, distance_m, new_m, purpose, places FROM journeys WHERE user_id = ? AND status = 'complete' AND activity = 'drive'", me.id)).then(setJs).catch(() => setJs([]));
   }, [me.id, version]));
 
   if (!js) return null;

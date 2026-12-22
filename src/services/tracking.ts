@@ -112,7 +112,24 @@ export async function openBatterySettings() {
  * `auto`: an automatically detected drive. Both need fixes even when standing still, so the
  * end of the drive can be noticed (a manual journey only needs fixes when moving).
  */
-export async function startUpdates(role: 'driver' | 'passenger', mode: 'manual' | 'checking' | 'auto' = 'manual') {
+export async function startUpdates(role: 'driver' | 'passenger', mode: 'manual' | 'checking' | 'auto' | 'walk' = 'manual') {
+  if (mode === 'walk') {
+    await Location.startLocationUpdatesAsync(LOCATION_TASK, {
+      accuracy: Location.Accuracy.BestForNavigation,
+      timeInterval: 3000,
+      distanceInterval: 4,
+      pausesUpdatesAutomatically: false,
+      activityType: Location.LocationActivityType.Fitness,
+      showsBackgroundLocationIndicator: true,
+      foregroundService: {
+        notificationTitle: 'Recording your walk',
+        notificationBody: 'Road Less Travelled is recording your walk. Tap to open.',
+        notificationColor: '#1F8A70',
+        killServiceOnDestroy: false,
+      },
+    });
+    return;
+  }
   const title = mode === 'checking' ? 'Checking for a drive…' : mode === 'auto' ? 'Recording your drive (automatic)' : 'Recording your drive';
   const body =
     mode === 'checking'
@@ -165,9 +182,14 @@ export async function startAutoCheck(auto: RecordingState['auto'], role: 'driver
   }
 }
 
-export async function startJourney(role: 'driver' | 'passenger'): Promise<{ ok: boolean; reason?: string }> {
+export async function startJourney(role: 'driver' | 'passenger', activity: 'drive' | 'walk' = 'drive'): Promise<{ ok: boolean; reason?: string }> {
   const running = await currentRec();
   if (running) {
+    if (running.auto && activity === 'walk') {
+      // not a drive after all: the automatic check is dropped and the walk starts fresh
+      await discardJourney();
+      return startJourney(role, 'walk');
+    }
     if (running.auto) {
       await setRec({ ...running, auto: undefined, role });
       await startUpdates(role, 'manual').catch(() => {});
@@ -176,7 +198,7 @@ export async function startJourney(role: 'driver' | 'passenger'): Promise<{ ok: 
   }
   let perms = await permissionStatus();
   if (!perms.foreground || !perms.background) perms = await requestTrackingPermissions();
-  if (!perms.foreground) return { ok: false, reason: 'Location permission is needed to record drives.' };
+  if (!perms.foreground) return { ok: false, reason: `Location permission is needed to record ${activity === 'walk' ? 'walks' : 'drives'}.` };
   if (!perms.servicesEnabled) return { ok: false, reason: 'Turn on Location in your phone settings first.' };
   if (!perms.background)
     return {
@@ -190,13 +212,14 @@ export async function startJourney(role: 'driver' | 'passenger'): Promise<{ ok: 
   const now = Date.now();
   const me = store.get().me;
   await db.runAsync(
-    'INSERT INTO journeys (id, user_id, started_at, status, role, updated_at, purpose) VALUES (?, ?, ?, ?, ?, ?, ?)',
-    id, me.id, now, 'recording', role, now, store.get().purposePrefs.defaultPurpose ?? null,
+    'INSERT INTO journeys (id, user_id, started_at, status, role, updated_at, purpose, activity) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+    id, me.id, now, 'recording', role, now, store.get().purposePrefs.defaultPurpose ?? null, activity,
   );
-  await setRec({ journeyId: id, state: 'recording', seg: 0, startedAt: now, role });
+  await setRec({ journeyId: id, state: 'recording', seg: 0, startedAt: now, role, ...(activity === 'walk' ? { activity } : {}) });
   store.set({ live: { distance: 0, fixes: 0, lastFixAt: null, speed: null, track: [] } });
   try {
-    await startUpdates(role);
+    await startUpdates(role, activity === 'walk' ? 'walk' : 'manual');
+    if (activity === 'walk') await require('./steps').beginStepCount(id).catch(() => {});
   } catch (e: any) {
     await setRec(null);
     await db.runAsync('DELETE FROM journeys WHERE id = ?', id);
@@ -221,7 +244,7 @@ export async function resumeJourney() {
   const now = Date.now();
   const auto = rec.auto ? { ...rec.auto, lastMovingAt: now, lastFixAt: now } : undefined;
   await setRec({ ...rec, state: 'recording', seg: rec.seg + 1, auto });
-  await startUpdates(rec.role, rec.auto ? 'auto' : 'manual');
+  await startUpdates(rec.role, rec.activity === 'walk' ? 'walk' : rec.auto ? 'auto' : 'manual');
   const db = await getDb();
   await db.runAsync("UPDATE journeys SET status = 'recording', updated_at = ? WHERE id = ?", Date.now(), rec.journeyId);
 }
@@ -238,6 +261,10 @@ export async function finishJourney(): Promise<string | null> {
   const ended = rec.auto?.phase === 'driving' ? Math.max(rec.startedAt, rec.auto.lastMovingAt + 30_000) : Date.now();
   await db.runAsync("UPDATE journeys SET status = 'processing', ended_at = ?, updated_at = ? WHERE id = ?", ended, Date.now(), rec.journeyId);
   if (rec.auto?.phase === 'driving') await db.runAsync('DELETE FROM points WHERE journey_id = ? AND t > ?', rec.journeyId, ended);
+  if (rec.activity === 'walk') {
+    const steps = await require('./steps').endStepCount(rec.journeyId, rec.startedAt, ended).catch(() => null);
+    if (steps != null) await db.runAsync('UPDATE journeys SET steps = ? WHERE id = ?', steps, rec.journeyId);
+  }
   await setRec(null);
   require('./autoTrack').afterRecording().catch(() => {});
   return rec.journeyId;
@@ -273,7 +300,7 @@ export async function restoreRecording() {
   if (rec.auto && (await require('./autoTrack').checkAutoIdle())) return;
   if (rec.state === 'recording' && !(await Location.hasStartedLocationUpdatesAsync(LOCATION_TASK).catch(() => false))) {
     try {
-      await startUpdates(rec.role, rec.auto ? (rec.auto.phase === 'checking' ? 'checking' : 'auto') : 'manual');
+      await startUpdates(rec.role, rec.activity === 'walk' ? 'walk' : rec.auto ? (rec.auto.phase === 'checking' ? 'checking' : 'auto') : 'manual');
     } catch {}
   }
 }

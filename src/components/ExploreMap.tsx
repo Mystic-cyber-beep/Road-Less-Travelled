@@ -1,10 +1,11 @@
+import { WALK_COLOR } from '../core/walk';
 import { Ionicons } from '@expo/vector-icons';
 import { Camera, CameraRef, GeoJSONSource, Layer, Map, MapRef, Marker, OfflineManager, UserLocation } from '@maplibre/maplibre-react-native';
 import React, { forwardRef, useImperativeHandle, useMemo, useRef, useState } from 'react';
 import { View } from 'react-native';
 import { LonLat } from '../core/geo';
 import { PLACE_KINDS, Place, placeLabel } from '../core/places';
-import { useExploredGeoJSON } from '../hooks/useExplored';
+import { useExploredGeoJSON, useWalksGeoJSON } from '../hooks/useExplored';
 import { categoryOf } from '../services/discoveries';
 import { onMapIdle } from '../services/roadPrefetch';
 import { mapState, rememberView } from '../state/mapState';
@@ -71,6 +72,7 @@ export const ExploreMap = forwardRef<ExploreMapHandle, Props>(function ExploreMa
   const camRef = useRef<CameraRef>(null);
   const showUnexplored = useApp((s) => s.showUnexplored);
   const explored = useExploredGeoJSON();
+  const walks = useWalksGeoJSON();
   const [styleFailed, setStyleFailed] = useState(false);
   const styleUrl = styleFailed ? (t.dark ? MAP_STYLE_FALLBACK : MAP_STYLES.light) : t.dark ? MAP_STYLES.dark : MAP_STYLES.light;
 
@@ -187,6 +189,13 @@ export const ExploreMap = forwardRef<ExploreMapHandle, Props>(function ExploreMa
           }}
         />
       ) : null}
+
+      <GeoJSONSource id="rlt-walks" data={p.showExplored === false ? emptyFC : (walks as any)} tolerance={0.5}>
+        <Layer id="rlt-walks-casing" type="line" minzoom={11} layout={{ 'line-cap': 'round', 'line-join': 'round' }}
+          paint={{ 'line-color': casing, 'line-opacity': 0.9, 'line-width': ['interpolate', ['linear'], ['zoom'], 11, 3, 15, 6, 18, 9] as any }} />
+        <Layer id="rlt-walks-line" type="line" minzoom={11} layout={{ 'line-cap': 'round', 'line-join': 'round' }}
+          paint={{ 'line-color': WALK_COLOR, 'line-width': ['interpolate', ['linear'], ['zoom'], 11, 1.6, 15, 3.4, 18, 5.5] as any, 'line-dasharray': [1.2, 1.4] }} />
+      </GeoJSONSource>
 
       <GeoJSONSource id="rlt-explored" data={p.showExplored === false ? emptyFC : (explored as any)} tolerance={0.3}>
         <Layer

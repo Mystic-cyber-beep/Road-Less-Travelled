@@ -182,14 +182,20 @@ async function pushJourneys(uid: string) {
   const db = await getDb();
   const rows = await db.getAllAsync<any>("SELECT * FROM journeys WHERE user_id = ? AND synced = 0 AND status IN ('complete', 'pending')", uid);
   const { journal } = await cloudCaps();
+  if (journal) await db.runAsync("UPDATE journeys SET synced = 0 WHERE user_id = ? AND synced = 2", uid);
   for (const r of rows) {
+    if (!journal && r.activity === 'walk') {
+      // today's backup can't tell a walk from a drive: walks wait on the phone (synced = 2)
+      await db.runAsync('UPDATE journeys SET synced = 2 WHERE id = ?', r.id);
+      continue;
+    }
     const pieces = await db.getAllAsync<{ piece_id: string }>('SELECT piece_id FROM journey_pieces WHERE journey_id = ?', r.id);
     const { error } = await sb.from('journeys').upsert({
       id: r.id, user_id: uid, started_at: iso(r.started_at), ended_at: iso(r.ended_at), role: r.role,
       distance_m: r.distance_m, new_m: r.new_m, repeat_m: r.repeat_m, title: r.title,
       places: r.places ? JSON.parse(r.places) : null, route: r.route ? JSON.parse(r.route) : null,
       pieces: pieces.map((p) => p.piece_id).join(','),
-      ...(journal ? { purpose: r.purpose ?? null, note: r.note ?? null, activity: r.activity ?? 'drive', steps: r.steps ?? null } : {}),
+      ...(journal ? { purpose: r.purpose ?? null, note: r.note ?? null, activity: r.activity ?? 'drive', steps: r.steps ?? null, photos: await uploadTripPhotos(uid, r) } : {}),
     });
     if (error) throw error;
     // pending journeys sync again once processed
@@ -198,6 +204,28 @@ async function pushJourneys(uid: string) {
 }
 
 export interface Photo { local?: string; remote?: string }
+
+/** Trip photos go to your own private folder (<you>/trip-<journey>/): family can't read them. */
+async function uploadTripPhotos(uid: string, r: any): Promise<string[]> {
+  const sb = (await cloud())!;
+  const db = await getDb();
+  let photos: Photo[] = [];
+  try { photos = JSON.parse(r.photos || '[]'); } catch {}
+  let changed = false;
+  for (const ph of photos) {
+    if (ph.remote || !ph.local) continue;
+    const info = await FileSystem.getInfoAsync(ph.local);
+    if (!info.exists) continue;
+    const b64 = await FileSystem.readAsStringAsync(ph.local, { encoding: FileSystem.EncodingType.Base64 });
+    const path = `${uid}/trip-${r.id}/${ph.local.split('/').pop()}`;
+    const { error } = await sb.storage.from('photos').upload(path, base64ToBytes(b64), { contentType: 'image/jpeg', upsert: true });
+    if (error) throw error;
+    ph.remote = path;
+    changed = true;
+  }
+  if (changed) await db.runAsync('UPDATE journeys SET photos = ? WHERE id = ?', JSON.stringify(photos), r.id);
+  return photos.map((p) => p.remote).filter(Boolean) as string[];
+}
 
 async function pushDiscoveries(uid: string) {
   const sb = (await cloud())!;
@@ -258,11 +286,12 @@ async function restoreOwn(uid: string) {
   await inTransaction(async () => {
     for (const j of journeys) {
       await db.runAsync(
-        `INSERT OR IGNORE INTO journeys (id, user_id, started_at, ended_at, status, role, distance_m, new_m, repeat_m, title, places, route, updated_at, synced, purpose, note, activity, steps)
-         VALUES (?, ?, ?, ?, 'complete', ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?, ?, ?)`,
+        `INSERT OR IGNORE INTO journeys (id, user_id, started_at, ended_at, status, role, distance_m, new_m, repeat_m, title, places, route, updated_at, synced, purpose, note, activity, steps, photos)
+         VALUES (?, ?, ?, ?, 'complete', ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?, ?, ?, ?)`,
         j.id, uid, ms(j.started_at), ms(j.ended_at), j.role, j.distance_m, j.new_m, j.repeat_m, j.title,
         j.places ? JSON.stringify(j.places) : null, j.route ? JSON.stringify(j.route) : null, Date.now(),
         j.purpose ?? null, j.note ?? null, j.activity ?? 'drive', j.steps ?? null,
+        JSON.stringify(((j.photos ?? []) as string[]).map((p) => ({ remote: p }))),
       );
       for (const pid of (j.pieces ?? '').split(',').filter(Boolean)) {
         await db.runAsync('INSERT OR IGNORE INTO journey_pieces (journey_id, piece_id) VALUES (?, ?)', j.id, pid);

@@ -1,3 +1,4 @@
+import { WALK_COLOR } from '../../core/walk';
 import { PURPOSE_KEYS, purposeColor, purposeLabel } from '../../core/purpose';
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
@@ -43,6 +44,7 @@ export default function ExploreScreen() {
   const me = useApp((s) => s.me);
   const members = useApp((s) => s.members);
   const viewMode = useApp((s) => s.viewMode);
+  const showWalks = useApp((s) => s.showWalks);
   const showUnexplored = useApp((s) => s.showUnexplored);
   const recording = useApp((s) => s.recording);
   const live = useApp((s) => s.live);
@@ -74,7 +76,7 @@ export default function ExploreScreen() {
 
   // Driving safety: when the driver is moving, only the essential controls are shown.
   const moving = !!live.speed && live.speed > 3 && !!live.lastFixAt && now - live.lastFixAt < 30_000;
-  const driverLocked = !!recording && recording.role === 'driver' && recording.state === 'recording' && moving;
+  const driverLocked = !!recording && recording.activity !== 'walk' && recording.role === 'driver' && recording.state === 'recording' && moving;
 
   useEffect(() => {
     if (!recording) return;
@@ -248,9 +250,10 @@ export default function ExploreScreen() {
     router.push({ pathname: '/discovery/[id]', params: { id: 'new', lat: String(p[1]), lon: String(p[0]) } });
   };
 
-  const start = async (role: 'driver' | 'passenger') => {
+  const start = async (choice: 'driver' | 'passenger' | 'walk') => {
     setStartOpen(false);
-    const r = await startJourney(role);
+    const role = choice === 'walk' ? 'passenger' : choice;
+    const r = await startJourney(role, choice === 'walk' ? 'walk' : 'drive');
     if (!r.ok) {
       Alert.alert('Can’t start recording', r.reason ?? 'Unknown problem', [
         { text: 'Help', onPress: () => router.push('/tracking-help') },
@@ -260,15 +263,16 @@ export default function ExploreScreen() {
     }
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
     setFollow(true);
-    toast(role === 'driver' ? 'Recording. You can lock your phone or open Google Maps.' : 'Recording started — enjoy the ride!', 'radio-button-on');
+    toast(choice === 'walk' ? 'Recording your walk. You can lock your phone.' : role === 'driver' ? 'Recording. You can lock your phone or open Google Maps.' : 'Recording started — enjoy the ride!', choice === 'walk' ? 'walk' : 'radio-button-on');
   };
 
   const finish = () => {
-    Alert.alert('Finish this drive?', 'Your journey will be saved and the roads you explored coloured in.', [
+    const walk = recording?.activity === 'walk';
+    Alert.alert(walk ? 'Finish this walk?' : 'Finish this drive?', walk ? 'Your walk will be saved with its route and distance.' : 'Your journey will be saved and the roads you explored coloured in.', [
       { text: 'Keep recording', style: 'cancel' },
       {
         text: 'Discard', style: 'destructive', onPress: () =>
-          Alert.alert('Discard journey?', 'This drive won’t be saved.', [{ text: 'Cancel', style: 'cancel' }, { text: 'Discard', style: 'destructive', onPress: () => discardJourney() }]),
+          Alert.alert(walk ? 'Discard walk?' : 'Discard journey?', walk ? 'This walk won’t be saved.' : 'This drive won’t be saved.', [{ text: 'Cancel', style: 'cancel' }, { text: 'Discard', style: 'destructive', onPress: () => discardJourney() }]),
       },
       {
         text: 'Finish', onPress: async () => {
@@ -358,6 +362,10 @@ export default function ExploreScreen() {
                     }} />
                   );
                 })}
+              </View>
+              <T variant="label" style={{ fontSize: 11 }}>On foot</T>
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+                <Chip label="My walks" icon="walk" selected={showWalks} color={WALK_COLOR} onPress={() => store.set({ showWalks: !showWalks })} />
               </View>
               {!wander ? (
                 <>
@@ -692,7 +700,7 @@ function RecordingBar({ recording, distance, now, locked, lastFixAt, onPause, on
           <View>
             <T variant="h2">{paused ? 'Paused' : 'Recording'} · {fmtClock(now - recording.startedAt)}</T>
             <T variant="small">
-              {recording.auto ? 'Automatic · ' : ''}{recording.role === 'driver' ? 'Driver' : 'Passenger'} · {paused ? 'not recording' : gpsOk ? 'GPS good' : 'waiting for GPS…'}
+              {recording.auto ? 'Automatic · ' : ''}{recording.activity === 'walk' ? 'Walking' : recording.role === 'driver' ? 'Driver' : 'Passenger'} · {paused ? 'not recording' : gpsOk ? 'GPS good' : 'waiting for GPS…'}
             </T>
           </View>
         </Row>
@@ -711,13 +719,13 @@ function RecordingBar({ recording, distance, now, locked, lastFixAt, onPause, on
   );
 }
 
-function StartSheet({ open, onClose, onStart }: { open: boolean; onClose: () => void; onStart: (r: 'driver' | 'passenger') => void }) {
+function StartSheet({ open, onClose, onStart }: { open: boolean; onClose: () => void; onStart: (r: 'driver' | 'passenger' | 'walk') => void }) {
   const t = useTheme();
   const insets = useSafeAreaInsets();
-  const choice = (role: 'driver' | 'passenger', icon: any, title: string, text: string) => (
-    <Pressable onPress={() => onStart(role)} style={({ pressed }) => [{ flex: 1, backgroundColor: t.cardAlt, borderRadius: radius.md, padding: 16, gap: 8, alignItems: 'center' }, pressed && { opacity: 0.8 }]}>
-      <View style={{ width: 64, height: 64, borderRadius: 32, backgroundColor: t.primary, alignItems: 'center', justifyContent: 'center' }}>
-        <Ionicons name={icon} size={32} color={t.primaryText} />
+  const choice = (role: 'driver' | 'passenger' | 'walk', icon: any, title: string, text: string) => (
+    <Pressable onPress={() => onStart(role)} accessibilityRole="button" accessibilityLabel={title} style={({ pressed }) => [{ flex: 1, backgroundColor: t.cardAlt, borderRadius: radius.md, padding: 16, gap: 8, alignItems: 'center' }, pressed && { opacity: 0.8 }]}>
+      <View style={{ width: 56, height: 56, borderRadius: 28, backgroundColor: role === 'walk' ? WALK_COLOR : t.primary, alignItems: 'center', justifyContent: 'center' }}>
+        <Ionicons name={icon} size={28} color={t.primaryText} />
       </View>
       <T variant="h2">{title}</T>
       <T variant="small" center>{text}</T>
@@ -732,6 +740,7 @@ function StartSheet({ open, onClose, onStart }: { open: boolean; onClose: () => 
         <Row gap={12} style={{ alignItems: 'stretch' }}>
           {choice('driver', 'car-sport', 'I’m driving', 'Big simple buttons while you drive')}
           {choice('passenger', 'happy', 'Passenger', 'Explore the map while you ride')}
+          {choice('walk', 'walk', 'Walking', 'A walk, kept apart from your drives')}
         </Row>
         <Row style={{ backgroundColor: t.primary + '14', padding: 12, borderRadius: radius.sm }}>
           <Ionicons name="lock-closed" size={18} color={t.primary} />

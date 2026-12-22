@@ -1,9 +1,13 @@
 import { Stack, router, useLocalSearchParams } from 'expo-router';
 import React, { useEffect, useRef, useState } from 'react';
-import { Alert, ScrollView, TextInput, View } from 'react-native';
+import { Alert, Image, Modal, Pressable, ScrollView, TextInput, View } from 'react-native';
+import * as ImagePicker from 'expo-image-picker';
+import { WALK_COLOR } from '../../core/walk';
+import { TripPhoto, addTripPhotos, removeTripPhoto, tripPhotos } from '../../services/tripPhotos';
+import { photoUrl } from '../../services/sync';
 import { ExploreMap, ExploreMapHandle } from '../../components/ExploreMap';
 import { Ionicons } from '@expo/vector-icons';
-import { BigStat, PurposePill, StatusTag } from '../../components/brand';
+import { BigStat, PurposePill } from '../../components/brand';
 import { PurposeSheet } from '../../components/PurposeSheet';
 import { Button, Card, Row, T } from '../../components/ui';
 import { effectivePurpose, isPurpose } from '../../core/purpose';
@@ -15,7 +19,7 @@ import { shareJourneyGpx } from '../../services/dataExport';
 import { deleteJourney, processJourney } from '../../services/processing';
 import { rowToPiece } from '../../services/stats';
 import { bumpData, useApp } from '../../state/store';
-import { fmtDate, fmtDuration, fmtKm, radius, useTheme } from '../../theme';
+import { deviceLocale, fmtDate, fmtDuration, fmtKm, radius, useTheme } from '../../theme';
 
 export default function JourneyDetail() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -49,6 +53,7 @@ export default function JourneyDetail() {
   if (!j) return <View style={{ flex: 1, backgroundColor: t.bg }} />;
   const dur = j.ended_at ? j.ended_at - j.started_at : 0;
   const purpose = effectivePurpose(j);
+  const walk = j.activity === 'walk';
   let places: string[] = [];
   try { places = j.places ? JSON.parse(j.places) : []; } catch {}
 
@@ -62,11 +67,11 @@ export default function JourneyDetail() {
     <ScrollView style={{ flex: 1, backgroundColor: t.bg }} contentContainerStyle={{ padding: 16, gap: 14, paddingBottom: 40 }}>
       <Stack.Screen options={{ title: fmtDate(j.started_at) }} />
       <View style={{ height: 300, borderRadius: radius.lg, overflow: 'hidden' }}>
-        <ExploreMap ref={mapRef} prefetchRoads={false} route={null} track={null} highlight={newLines} highlightColor={me.color} showExplored={false}
+        <ExploreMap ref={mapRef} prefetchRoads={false} route={null} track={null} highlight={walk ? undefined : newLines} highlightColor={me.color} showExplored={false}
           altRoute={route} initial={route[0]?.length ? { center: route[0][0], zoom: 12 } : undefined} />
       </View>
-      <T variant="small" center>Highlighted: roads explored for the first time on this trip. Dashed: the route driven.</T>
-      <T variant="eyebrow" color={t.muted}>{fmtDate(j.started_at, true)} · {j.role === 'passenger' ? 'Passenger' : 'Driver'}{dur ? ` · ${fmtDuration(dur)}` : ''}</T>
+      <T variant="small" center>{walk ? 'Dashed: the way you walked. Walks don’t colour roads.' : 'Highlighted: roads explored for the first time on this trip. Dashed: the route driven.'}</T>
+      <T variant="eyebrow" color={walk ? WALK_COLOR : t.muted}>{fmtDate(j.started_at, true)} · {walk ? 'Walk' : j.role === 'passenger' ? 'Passenger' : 'Driver'}{dur ? ` · ${fmtDuration(dur)}` : ''}</T>
       <TextInput
         value={title}
         onChangeText={setTitle}
@@ -88,11 +93,19 @@ export default function JourneyDetail() {
         </Card>
       ) : null}
       <Card>
-        <Row gap={12} style={{ alignItems: 'flex-start' }}>
-          <BigStat value={fmtKm(j.distance_m)} label="driven" />
-          <BigStat value={fmtKm(Math.min(j.new_m, j.distance_m))} label="new road" color={t.primary} />
-          <BigStat value={fmtKm(j.repeat_m)} label="familiar road" />
-        </Row>
+        {walk ? (
+          <Row gap={12} style={{ alignItems: 'flex-start' }}>
+            <BigStat value={fmtKm(j.distance_m)} label="walked" color={WALK_COLOR} />
+            <BigStat value={j.steps != null ? Number(j.steps).toLocaleString(deviceLocale()) : '—'} label={j.steps != null ? 'steps' : 'steps not counted'} />
+            <BigStat value={dur ? fmtDuration(dur) : '—'} label="time" />
+          </Row>
+        ) : (
+          <Row gap={12} style={{ alignItems: 'flex-start' }}>
+            <BigStat value={fmtKm(j.distance_m)} label="driven" />
+            <BigStat value={fmtKm(Math.min(j.new_m, j.distance_m))} label="new road" color={t.primary} />
+            <BigStat value={fmtKm(j.repeat_m)} label="familiar road" />
+          </Row>
+        )}
       </Card>
       {places.length ? (
         <Card style={{ gap: 0 }}>
@@ -114,19 +127,13 @@ export default function JourneyDetail() {
         <TextInput value={note} onChangeText={setNote} onEndEditing={() => setJourneyNote(id, note)} multiline
           placeholder="What did you find? A good café, a view, a road worth repeating…" placeholderTextColor={t.muted}
           style={{ fontSize: 16, color: t.text, minHeight: 60, textAlignVertical: 'top', fontStyle: note ? 'italic' : 'normal' }} />
-        <T variant="small">Kept on this phone only for now.</T>
+        <T variant="small">Private to you. Never shown to family.</T>
       </Card>
-      <Card style={{ gap: 6, borderWidth: 1, borderStyle: 'dashed', borderColor: t.border, backgroundColor: 'transparent', elevation: 0, shadowOpacity: 0 }}>
-        <Row style={{ justifyContent: 'space-between' }}>
-          <Row gap={8}><Ionicons name="images-outline" size={18} color={t.muted} /><T style={{ fontWeight: '700' }}>Trip photos</T></Row>
-          <StatusTag kind="planned" />
-        </Row>
-        <T variant="small">Photos from this trip in one album, with a story recap to share. Planned for Wanderer+. For now, add photos to a place in Discoveries.</T>
-      </Card>
+      <TripPhotosCard journeyId={id} />
       <Row gap={10}>
         <Button title="Export GPX" icon="share-outline" kind="secondary" style={{ flex: 1 }} onPress={() => shareJourneyGpx(id, title || 'journey')} />
         <Button title="Delete" icon="trash" kind="danger" style={{ flex: 1 }} onPress={() =>
-          Alert.alert('Delete this journey?', 'Roads explored only on this drive will be un-coloured. This can’t be undone.', [
+          Alert.alert('Delete this journey?', walk ? 'The walk and its photos will be deleted. This can’t be undone.' : 'Roads explored only on this drive will be un-coloured, and the trip’s photos deleted. This can’t be undone.', [
             { text: 'Cancel', style: 'cancel' },
             { text: 'Delete', style: 'destructive', onPress: async () => { await deleteJourney(id); router.back(); } },
           ])}
@@ -135,5 +142,67 @@ export default function JourneyDetail() {
       <PurposeSheet visible={tagging} current={isPurpose(j.purpose) ? j.purpose : null} onClose={() => setTagging(false)}
         onPick={async (p) => { await setPurpose(id, p); setJ({ ...j, purpose: p }); setTagging(false); }} />
     </ScrollView>
+  );
+}
+
+function TripPhotosCard({ journeyId }: { journeyId: string }) {
+  const t = useTheme();
+  const version = useApp((s) => s.dataVersion);
+  const [photos, setPhotos] = useState<TripPhoto[]>([]);
+  const [urls, setUrls] = useState<Record<string, string>>({});
+  const [view, setView] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  useEffect(() => { tripPhotos(journeyId).then(setPhotos).catch(() => {}); }, [journeyId, version]);
+  useEffect(() => {
+    (async () => {
+      const next: Record<string, string> = {};
+      for (const p of photos) if (!p.local && p.remote) { const u = await photoUrl(p.remote); if (u) next[p.remote] = u; }
+      if (Object.keys(next).length) setUrls((o) => ({ ...o, ...next }));
+    })().catch(() => {});
+  }, [photos]);
+  const src = (p: TripPhoto) => p.local ?? (p.remote ? urls[p.remote] : undefined);
+
+  const add = async (camera: boolean) => {
+    const perm = camera ? await ImagePicker.requestCameraPermissionsAsync() : await ImagePicker.requestMediaLibraryPermissionsAsync();
+    if (!perm.granted) return Alert.alert('Photos', 'Permission is needed to add photos.');
+    const res = camera
+      ? await ImagePicker.launchCameraAsync({ quality: 0.9, exif: false })
+      : await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 0.9, allowsMultipleSelection: true, selectionLimit: 12, exif: false });
+    if (res.canceled) return;
+    setBusy(true);
+    try { await addTripPhotos(journeyId, res.assets.map((a) => a.uri)); } finally { setBusy(false); }
+  };
+
+  return (
+    <Card style={{ gap: 10 }}>
+      <Row style={{ justifyContent: 'space-between' }}>
+        <Row gap={8}><Ionicons name="images" size={18} color={t.primary} /><T style={{ fontWeight: '700' }}>Trip photos</T></Row>
+        <T variant="small">{photos.length ? `${photos.length} photo${photos.length === 1 ? '' : 's'} · private` : 'Private to you'}</T>
+      </Row>
+      {photos.length ? (
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+          {photos.map((p, i) => (
+            <Pressable key={(p.local ?? p.remote ?? '') + i} onPress={() => setView(src(p) ?? null)} accessibilityLabel={`Trip photo ${i + 1}`}
+              onLongPress={() => Alert.alert('Remove this photo?', 'It will be deleted from this trip.', [
+                { text: 'Cancel', style: 'cancel' }, { text: 'Remove', style: 'destructive', onPress: () => removeTripPhoto(journeyId, p) }])}>
+              {src(p) ? <Image source={{ uri: src(p) }} style={{ width: 98, height: 98, borderRadius: 12, backgroundColor: t.cardAlt }} />
+                : <View style={{ width: 98, height: 98, borderRadius: 12, backgroundColor: t.cardAlt }} />}
+            </Pressable>
+          ))}
+        </View>
+      ) : (
+        <T variant="small">Add the photos you took on this trip. They stay with the journey in your journal and in your Memories.</T>
+      )}
+      <Row gap={10}>
+        <Button title={busy ? 'Adding…' : 'Add photos'} icon="images-outline" kind="secondary" loading={busy} style={{ flex: 1 }} onPress={() => add(false)} />
+        <Button title="Camera" icon="camera-outline" kind="secondary" style={{ flex: 1 }} onPress={() => add(true)} />
+      </Row>
+      {photos.length ? <T variant="small">Hold a photo to remove it.</T> : null}
+      <Modal visible={!!view} transparent animationType="fade" onRequestClose={() => setView(null)}>
+        <Pressable style={{ flex: 1, backgroundColor: '#000e', justifyContent: 'center' }} onPress={() => setView(null)} accessibilityLabel="Close photo">
+          {view ? <Image source={{ uri: view }} style={{ width: '100%', height: '80%' }} resizeMode="contain" /> : null}
+        </Pressable>
+      </Modal>
+    </Card>
   );
 }
