@@ -1,5 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+  <!-- Android 11+ hides other apps' widget providers unless the host declares them. -->
+  <queries>
+    <package android:name="app.roadlesstravelled" />
+    <intent>
+      <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+    </intent>
+  </queries>
   <application android:label="Widget host" android:theme="@android:style/Theme.DeviceDefault.NoActionBar">
     <activity android:name=".MainActivity" android:exported="true">
       <intent-filter>
