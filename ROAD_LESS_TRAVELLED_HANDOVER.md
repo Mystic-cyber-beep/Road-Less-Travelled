@@ -5,7 +5,7 @@
 > commercial planning). Upload this file into any AI conversation to give it the full project
 > context.
 >
-> **Last updated:** 22 December 2026 (late evening: founder direction incl. challenges and walking merged; Explore redesign in progress) · **App test build:** Android 1.0.26 / iPhone IPA (branch
+> **Last updated:** 22 December 2026 (night: first Explore redesign built and checked on the emulator) · **App test build:** Android 1.0.33+ / iPhone IPA (branch `claude/hopeful-carson-w8t3ch`) · **Family release (main):** Android 1.0.12
 > `claude/hopeful-carson-w8t3ch`) · **Family release (main):** Android 1.0.12
 >
 > **Kept up to date by:** Claude, at the end of every significant development session (see the
@@ -143,11 +143,12 @@ different roads, find hidden gems and make memories, ideally together in the rea
 | Accurate road matching; driving the same road twice doesn't add unique km | ✅ Tested (unit tests for parallel roads and repeats) |
 | Family view: each member in their own colour; filters Me / Family / one person / None | ✅ Tested |
 | "Surprise me" (a nearby road you've never driven) and exploration routes (routing runs on the phone) | ✅ Tested |
-| Wander / Explore freely mode: unfamiliar roads glow amber at junction zoom, nearby places suggested, no destination needed | 🟡 First pass built (commit f9c2bd9); awaiting emulator screenshots and Kara's test. Suggestions are hidden while recording |
+| Wander / Explore freely mode: unfamiliar roads glow amber at junction zoom, nearby places suggested, no destination needed | ✅ Works on the CI emulator, light and dark (screenshots in `docs/screenshots/`). ⏳ Not yet tried on a phone. Suggestions are hidden while recording |
 | Local adventure ideas: choose time (30 min / 1 h / half-day) and terrain; "Explore your backyard" | 📋 Planned |
-| Built-in places worth exploring as map pins | 🟡 Test catalogue built: lookouts, waterfalls, beaches, picnic spots, nature reserves and campgrounds from OpenStreetMap (works worldwide), clustered pins, place card with access notes, Save for later, Directions; labelled "test catalogue". Curated and government sources, scenic drives and walks still 📋 |
+| Built-in places worth exploring as map pins | ✅ Test catalogue works on the emulator: 73 real places loaded around Morialta (lookouts, waterfalls, beaches, picnic spots, reserves, campgrounds from OpenStreetMap), clustered pins, place card with access notes, Save for later, Directions, labelled "test catalogue". 🟡 The first download for an area can take up to about 40 s on the free server (cached for 30 days after). Curated and government sources, scenic drives and walks still 📋 |
 | Hidden Gems: a user deliberately publishes one photo and pin for nearby explorers | 📋 Concept only. Not released until consent, moderation, reporting, removal and age safeguards exist |
-| Place search worldwide (was limited to Australia until December 2026) | ☑️ Built, not yet proven on a phone |
+| Place search worldwide (was limited to Australia until December 2026); duplicates removed | ✅ Works on the emulator (found Morialta Conservation Park) |
+| New Explore look: search bar with the road badge, serif headings, "Where to next?" card with Start adventure, Surprise me and automatic-recording status; starts near you instead of a world map | ✅ On the emulator, light and dark. ⏳ Kara's review on the Samsung |
 | Offline maps: download an area for trips without reception | ✅ Tested |
 | Map reopens where you left it (it used to always start on Adelaide) | ☑️ Built |
 | Filter by date, date range, place or trip; zoomed-out country and state summary | 📋 Planned |
@@ -345,6 +346,8 @@ See section 15.
 | Achievement goals say "km" even for miles users | Fix in the achievements redesign |
 | "Into the Outback" achievement is Australia-specific | Fine as content, but rethink for a worldwide catalogue |
 | Photos have no thumbnails yet (galleries would load full images) | Phase 2 |
+| Pressing Back on the map after first-time setup reopened the setup screen | ✅ Fixed (1.0.28+) and checked on the emulator |
+| Places worth exploring load slowly the first time in an area (public OpenStreetMap server, up to about 40 s) | Cached for 30 days afterwards; moving to our own place data is part of the Phase 1 data move |
 | Source repository is public (needed for free builds); the family site must move to its own repository first | Waiting on Kara (section 16) |
 
 ---
@@ -549,6 +552,8 @@ someone goes.
   loading, accounts, backup and restore, family sharing, deletion, units, platform-file safety.
 - 29 database privacy (row-level security) tests.
 - Android release build.
+- Emulator walkthrough of the app: first-time setup, Explore, search, a destination, Wander, a
+  place card, Back behaviour, dark mode (screenshots published with every build).
 - Emulator screenshots of both widgets at 9 sizes in light and dark mode, plus recording and the
   help screen.
 - iPhone build.
@@ -698,10 +703,8 @@ development.
 
 ## 17. Recommended next steps
 
-1. **Claude:** finish the first visual delivery. The Explore redesign is pushed (commit f9c2bd9:
-   Wander mode, places from OpenStreetMap, the "Where to next?" card). Still to do: check the
-   emulator screenshots, fix what looks wrong, and give Kara the version number with a short
-   pass/fail test.
+1. **Kara:** install the Explore test build (1.0.33 or later) and run the short pass/fail test
+   in `docs/TEST_EXPLORE.md`; send back what passed, what failed and what you'd change.
 2. **Claude:** review automatic recording and make its status understandable; write a
    real-device test script for it.
 3. **Kara:** on the Samsung, tap Start/Stop on a widget and take a short drive; check the widget
@@ -726,6 +729,7 @@ development.
 
 | Date | Session summary |
 |---|---|
+| 2026-12-22 (night, later) | **Explore redesign checked and fixed on the emulator:** the test now walks through setup, search, Wander, a place card and dark mode. Fixes: Back reopened setup; the map started on a world view; Wander did nothing without a location fix; search showed duplicates; the legend said green in Wander; place pins too small. CI now retries Maven Central rate limits. Build 1.0.33+ for Kara with a pass/fail test |
 | 2026-12-22 (night) | **Explore redesign, first pass (code):** Wander mode (unfamiliar roads amber), a test catalogue of places worth exploring from OpenStreetMap with clustered pins and place cards, a new search bar, a serif display font, a "Where to next?" card with Start adventure, Surprise me and automatic-recording status. 93 automated tests pass. **Kara added** real-world challenges, walking and a possible future Rediscovery link; sections 2, 5, 15, 16 and 17 updated to match |
 | 2026-12-22 (late evening) | **Kara added journey purpose** (Work, Everyday, Adventure colours, purpose map, Work vs Adventure insights). Sections 2, 5, 9, 10, 15 and 16 updated to match (document only) |
 | 2026-12-22 (evening) | **Founder direction added by Kara:** the visual redesign moves forward (Explore first), Wander / Explore freely mode, built-in places worth exploring, local adventure ideas, Hidden Gems as a concept, automatic recording as an essential free feature. Widgets confirmed showing 119 km on the Samsung. Sections 2, 5, 7, 9, 13, 15, 16 and 17 reconciled with it (no code changes) |

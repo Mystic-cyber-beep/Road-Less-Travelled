@@ -7,7 +7,7 @@
 ## Where things stand
 
 - **Released to the family (main):** 1.0.12 (Android APK, GitHub release `android-latest`).
-- **Test branch:** `claude/hopeful-carson-w8t3ch` (APK 1.0.26+). Prerelease APK `android-latest-claude-hopeful-carson-w8t3ch`;
+- **Test branch:** `claude/hopeful-carson-w8t3ch` (APK 1.0.33+). Prerelease APK `android-latest-claude-hopeful-carson-w8t3ch`;
   unsigned iPhone IPA `ios-latest-claude-hopeful-carson-w8t3ch`. **Do not merge to main until Kara approves.**
 - **Current phase:** Phase 1 (secure foundations and worldwide basics).
 
@@ -15,6 +15,7 @@
 
 | Date | What | Where |
 |---|---|---|
+| 2026-12-22 | **Explore redesign, first pass**: Wander mode (unfamiliar roads amber), places worth exploring from OpenStreetMap (test catalogue, clustered pins, place card, Save for later, Directions, 30-day cache), new search bar, serif display font (Fraunces), "Where to next?" card with automatic-recording status, starts near you. Fixed: Back reopened setup, search duplicates. Emulator walkthrough in CI. Kara's test: `docs/TEST_EXPLORE.md` | `src/app/(tabs)/index.tsx`, `src/core/places.ts`, `src/services/places.ts`, `ExploreMap.tsx` |
 | 2026-12 | **Widget root cause fixed**: the app bundled the no-op `RoadWidgets.ts` stub instead of the Android/iPhone widget code (Metro tries `.ts` before `.tsx`), so widgets never updated. Also an empty widget folder on Android. Widget status and a Refresh button in Reliable recording | `src/widgets/`, `widgets.ts`, test `platformFiles.test.ts` |
 | 2026-12 | New photos resized to 2048 px before saving and backup (≈5× smaller) | `discoveries.ts` |
 | 2026-12 | Privacy policy, terms and store listing drafts | `docs/legal/`, `docs/store/` |
@@ -28,7 +29,7 @@
 
 ## Next up (Phase 1, in order)
 
-1. 🟡 Widgets verified on the CI emulator (they update, draw the map, adapt from 1×1 to 4×4, light and dark). Waiting for Kara to check on her Samsung (APK 1.0.26+) and the girls' iPhones. Not yet seen on the emulator: the recording state, because the test app is still on onboarding.
+1. 🟡 Widgets verified on the CI emulator (they update, draw the map, adapt from 1×1 to 4×4, light and dark). Waiting for Kara to check on her Samsung (APK 1.0.33+) and the girls' iPhones. Not yet seen on the emulator: the recording state, because the test app is still on onboarding.
 2. 🟡 Photo pipeline: new photos are resized to at most 2048 px (done); thumbnails and backup quotas come with the gallery (Phase 2).
 3. ⬜ Road tiles from OSM extracts on static hosting (move off public Overpass), and a geocoder on a commercial-use plan.
 4. 🟡 Versioned migrations: the phone database already migrates by `PRAGMA user_version` (`src/data/db.ts`); server `supabase/schema.sql` is idempotent. Add numbered server migration files before the first schema change.
