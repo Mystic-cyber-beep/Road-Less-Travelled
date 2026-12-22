@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react';
 import { mergeToLines } from '../core/explore';
 import { ViewMode, useApp } from '../state/store';
 import { exploredFor, rowToPiece } from '../services/stats';
+import { dominantPurpose, piecePurposes, purposeColor, PurposeKey } from '../core/purpose';
+import { piecePurposeRows } from '../services/journal';
 
 export type FC = GeoJSON.FeatureCollection<GeoJSON.LineString, { color: string; slot: number; user: string }>;
 const EMPTY: FC = { type: 'FeatureCollection', features: [] };
@@ -9,7 +11,7 @@ const EMPTY: FC = { type: 'FeatureCollection', features: [] };
 /** Users whose roads are visible in a view mode. */
 export function usersForView(mode: ViewMode, meId: string, members: { userId: string; sharing: boolean }[]): string[] {
   switch (mode.kind) {
-    case 'me': return [meId];
+    case 'me': case 'purpose': return [meId];
     case 'member': return [mode.userId];
     case 'family': {
       const ids = new Set([meId, ...members.filter((m) => m.sharing).map((m) => m.userId)]);
@@ -41,6 +43,26 @@ export function useExploredGeoJSON(): FC {
         let l = byUser.get(r.user_id);
         if (!l) byUser.set(r.user_id, (l = []));
         l.push(r);
+      }
+      if (mode.kind === 'purpose') {
+        // your roads, each in the colour of the most adventurous trip that drove it
+        const pp = piecePurposes(await piecePurposeRows(me.id));
+        const groups = new Map<PurposeKey, typeof rows>();
+        for (const r of rows) {
+          const k = dominantPurpose(pp.get(r.piece_id));
+          if (!mode.show.includes(k)) continue;
+          let l = groups.get(k);
+          if (!l) groups.set(k, (l = []));
+          l.push(r);
+        }
+        const features: FC['features'] = [];
+        for (const [k, l] of groups) {
+          for (const line of mergeToLines(l.map(rowToPiece))) {
+            features.push({ type: 'Feature', properties: { color: purposeColor(k), slot: 0, user: me.id }, geometry: { type: 'LineString', coordinates: line } });
+          }
+        }
+        if (!cancelled) setFc({ type: 'FeatureCollection', features });
+        return;
       }
       const order = ids.filter((id) => byUser.has(id));
       const n = order.length;

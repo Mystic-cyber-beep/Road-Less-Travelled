@@ -15,7 +15,7 @@
  */
 import { randomUUID } from 'node:crypto';
 import * as http from 'node:http';
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { Client, Pool } from 'pg';
 
@@ -47,7 +47,7 @@ function httpError(status: number, code: string, message: string) {
   return Object.assign(new Error(message), { status, code });
 }
 
-export async function startFakeSupabase(conn: { host: string; port: number; user: string }): Promise<FakeSupabase> {
+export async function startFakeSupabase(conn: { host: string; port: number; user: string }, opts: { migrations?: boolean } = {}): Promise<FakeSupabase> {
   const dbName = `rlt_cloud_${process.pid}_${Date.now() % 100000}`;
   const admin = new Client({ ...conn, database: 'postgres' });
   await admin.connect();
@@ -56,6 +56,12 @@ export async function startFakeSupabase(conn: { host: string; port: number; user
   const pool = new Pool({ ...conn, database: dbName, max: 4 });
   await pool.query(readFileSync(join(ROOT, 'supabase/tests/stubs.sql'), 'utf8'));
   await pool.query(readFileSync(join(ROOT, 'supabase/schema.sql'), 'utf8'));
+  // prepared migrations (not yet applied to the live server), when a test asks for them
+  if (opts.migrations) {
+    for (const f of readdirSync(join(ROOT, 'supabase/migrations')).filter((x) => x.endsWith('.sql')).sort()) {
+      await pool.query(readFileSync(join(ROOT, 'supabase/migrations', f), 'utf8'));
+    }
+  }
 
   const columns = new Map<string, Set<string>>();
   for (const r of (await pool.query(`select table_name, column_name from information_schema.columns where table_schema = 'public'`)).rows) {

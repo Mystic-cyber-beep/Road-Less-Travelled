@@ -1,3 +1,4 @@
+import { PurposePrefs, applyPurposePrefs } from '../core/purpose';
 import NetInfo from '@react-native-community/netinfo';
 import { AppState as RNAppState } from 'react-native';
 import { getDb, kvGet, kvSet } from '../data/db';
@@ -24,6 +25,8 @@ export async function bootstrap() {
   const settings = { ...store.get().settings, ...(await kvGet<Partial<AppState['settings']>>('settings', {})) };
   const showUnexplored = await kvGet<boolean>('showUnexplored', true);
   const wandererPreview = await kvGet<boolean>('wanderer:preview', false);
+  const purposePrefs = { workPrivate: true, ...(await kvGet<PurposePrefs>('purpose:prefs', {})) };
+  applyPurposePrefs(purposePrefs);
   const db = await getDb();
   const members = (await db.getAllAsync<any>('SELECT * FROM members')).map(
     (m): Member => ({ userId: m.user_id, name: m.name, color: m.color, emoji: m.emoji, sharing: !!m.sharing }),
@@ -36,7 +39,7 @@ export async function bootstrap() {
     const last = await (await getDb()).getFirstAsync<{ lon1: number; lat1: number }>('SELECT lon1, lat1 FROM explored ORDER BY last_at DESC LIMIT 1').catch(() => null);
     if (last) Object.assign(mapState, { center: [last.lon1, last.lat1], zoom: 10.5 });
   }
-  store.set({ me, onboarded, themePref, settings, members, showUnexplored, wandererPreview });
+  store.set({ me, onboarded, themePref, settings, members, showUnexplored, wandererPreview, purposePrefs });
   await loadAutoTrack().catch(() => {});
   await restoreRecording().catch(() => {});
   store.set({ ready: true });

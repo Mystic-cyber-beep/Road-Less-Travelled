@@ -158,6 +158,8 @@ drop policy if exists members_leave on public.family_members;
 create policy members_leave on public.family_members for delete to authenticated using (user_id = (select auth.uid()));
 
 -- Explored roads: yours, plus family members who have sharing turned on.
+-- (If supabase/migrations/20261223_journal_privacy.sql has been applied, run it again after
+-- re-running this file: it narrows this policy so family can't read work-only roads.)
 drop policy if exists explored_own on public.explored_pieces;
 drop policy if exists explored_family on public.explored_pieces;
 drop policy if exists explored_read on public.explored_pieces;

@@ -148,8 +148,8 @@ export async function startAutoCheck(auto: RecordingState['auto'], role: 'driver
   const id = uuid();
   const now = Date.now();
   await db.runAsync(
-    'INSERT INTO journeys (id, user_id, started_at, status, role, updated_at) VALUES (?, ?, ?, ?, ?, ?)',
-    id, store.get().me.id, now, 'recording', role, now,
+    'INSERT INTO journeys (id, user_id, started_at, status, role, updated_at, purpose) VALUES (?, ?, ?, ?, ?, ?, ?)',
+    id, store.get().me.id, now, 'recording', role, now, store.get().purposePrefs.defaultPurpose ?? null,
   );
   await setRec({ journeyId: id, state: 'recording', seg: 0, startedAt: now, role, auto });
   store.set({ live: { distance: 0, fixes: 0, lastFixAt: null, speed: null, track: [] } });
@@ -190,8 +190,8 @@ export async function startJourney(role: 'driver' | 'passenger'): Promise<{ ok: 
   const now = Date.now();
   const me = store.get().me;
   await db.runAsync(
-    'INSERT INTO journeys (id, user_id, started_at, status, role, updated_at) VALUES (?, ?, ?, ?, ?, ?)',
-    id, me.id, now, 'recording', role, now,
+    'INSERT INTO journeys (id, user_id, started_at, status, role, updated_at, purpose) VALUES (?, ?, ?, ?, ?, ?, ?)',
+    id, me.id, now, 'recording', role, now, store.get().purposePrefs.defaultPurpose ?? null,
   );
   await setRec({ journeyId: id, state: 'recording', seg: 0, startedAt: now, role });
   store.set({ live: { distance: 0, fixes: 0, lastFixAt: null, speed: null, track: [] } });

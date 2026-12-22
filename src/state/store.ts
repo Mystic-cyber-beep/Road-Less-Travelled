@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react';
+import type { PurposeKey, PurposePrefs } from '../core/purpose';
 
 export interface Me {
   id: string; // 'local' until signed in to the cloud
@@ -29,7 +30,9 @@ export type RecordingState = {
 /** Automatic recording: on/off, and an optional privacy pause. */
 export type AutoTrackState = { enabled: boolean; pausedUntil: number | null };
 
-export type ViewMode = { kind: 'me' } | { kind: 'family' } | { kind: 'member'; userId: string } | { kind: 'none' };
+export type ViewMode = { kind: 'me' } | { kind: 'family' } | { kind: 'member'; userId: string } | { kind: 'none' }
+  /** your own roads coloured by why you drove them */
+  | { kind: 'purpose'; show: PurposeKey[] };
 
 export interface CloudState {
   configured: boolean;
@@ -63,6 +66,7 @@ export interface AppState {
   showUnexplored: boolean;
   /** Test builds only: try Wanderer features without paying. No billing exists. */
   wandererPreview: boolean;
+  purposePrefs: PurposePrefs;
   cloud: CloudState;
   toast: { id: number; text: string; icon?: string } | null;
   settings: { allowUnsealed: boolean; allow4wd: boolean; maxDetour: number; defaultRole: 'driver' | 'passenger'; units: 'auto' | 'km' | 'mi' };
@@ -105,6 +109,7 @@ export const store = new Store<AppState>({
   dataVersion: 0,
   themePref: 'system',
   wandererPreview: false,
+  purposePrefs: { workPrivate: true },
   viewMode: { kind: 'me' },
   showUnexplored: true,
   cloud: { configured: false, signedIn: false, email: null, syncing: false, lastSync: null, error: null, familyId: null, familyName: null, inviteCode: null, isFamilyOwner: false, backup: null },

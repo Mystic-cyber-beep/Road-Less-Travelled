@@ -2,6 +2,7 @@ import * as FileSystem from 'expo-file-system/legacy';
 import { getDb, kvGet, kvSet, inTransaction } from '../data/db';
 import { BackupSummary, Member, bumpData, setCloud, store } from '../state/store';
 import { cloud, currentUserId, loadFamily, pushProfile } from './cloud';
+import { isWorkOnly, piecePurposes } from '../core/purpose';
 
 /**
  * Two-way sync between the phone's database and the cloud:
@@ -10,6 +11,22 @@ import { cloud, currentUserId, loadFamily, pushProfile } from './cloud';
  * Each step is idempotent, so a lost connection mid-sync just resumes next time.
  */
 let syncing: Promise<void> | null = null;
+
+/**
+ * What the cloud backup can hold. The journal fields (purpose, notes, wishlist, walking, trip
+ * photos) and per-road privacy arrive with an additive migration (supabase/migrations) that
+ * the owner applies; until then they stay on the phone and work-only roads are held back.
+ */
+let caps: { journal: boolean } | null = null;
+export async function cloudCaps(): Promise<{ journal: boolean }> {
+  if (caps) return caps;
+  const sb = (await cloud())!;
+  const { error } = await sb.from('explored_pieces').select('private').limit(1);
+  caps = { journal: !error };
+  return caps;
+}
+/** for tests: the server changed */
+export function resetCloudCaps() { caps = null; }
 
 const iso = (ms: number | null | undefined) => (ms == null ? null : new Date(ms).toISOString());
 const ms = (s: string | null) => (s ? Date.parse(s) : null);
@@ -21,6 +38,7 @@ export function fullSync(opts: { restore?: boolean } = {}): Promise<void> {
     const uid = await currentUserId();
     if (!sb || !uid) return;
     setCloud({ syncing: true, error: null });
+    caps = null; // the server may have been upgraded since the last sync
     try {
       await pushProfile();
       const restored = await kvGet<boolean>(`restored:${uid}`, false);
@@ -107,23 +125,55 @@ async function pushDeletes(uid: string) {
   }
 }
 
+/**
+ * Roads only ever driven on Work trips (while "Keep work roads private" is on). With the
+ * journal migration they're backed up marked private, which family can't read; without it
+ * they're kept off the server entirely (synced = 2: held back, not lost).
+ */
+async function workOnlyPieces(uid: string): Promise<Set<string>> {
+  if (store.get().purposePrefs.workPrivate === false) return new Set();
+  const db = await getDb();
+  const rows = await db.getAllAsync<{ piece_id: string; purpose: string | null }>(
+    "SELECT jp.piece_id, j.purpose FROM journey_pieces jp JOIN journeys j ON j.id = jp.journey_id WHERE j.user_id = ? AND j.activity = 'drive'", uid);
+  const out = new Set<string>();
+  for (const [pid, s] of piecePurposes(rows)) if (isWorkOnly(s)) out.add(pid);
+  return out;
+}
+
 async function pushExplored(uid: string) {
   const sb = (await cloud())!;
   const db = await getDb();
+  const { journal } = await cloudCaps();
+  const work = await workOnlyPieces(uid);
+  if (journal) await db.runAsync('UPDATE explored SET synced = 0 WHERE user_id = ? AND synced = 2', uid);
   for (;;) {
     const rows = await db.getAllAsync<any>('SELECT * FROM explored WHERE user_id = ? AND synced = 0 LIMIT 500', uid);
     if (!rows.length) break;
-    const { error } = await sb.from('explored_pieces').upsert(
-      rows.map((r) => ({
-        user_id: uid, piece_id: r.piece_id, way_id: r.way_id, seq: r.seq, lon1: r.lon1, lat1: r.lat1, lon2: r.lon2, lat2: r.lat2,
-        len: r.len, name: r.name, highway: r.highway, unsealed: !!r.unsealed, first_at: iso(r.first_at), last_at: iso(r.last_at), times: r.times,
-      })),
-    );
-    if (error) throw error;
-    await db.runAsync(
-      `UPDATE explored SET synced = 1 WHERE user_id = ? AND piece_id IN (${rows.map(() => '?').join(',')})`,
-      uid, ...rows.map((r) => r.piece_id),
-    );
+    const send = journal ? rows : rows.filter((r) => !work.has(r.piece_id));
+    const held = journal ? [] : rows.filter((r) => work.has(r.piece_id));
+    if (send.length) {
+      const { error } = await sb.from('explored_pieces').upsert(
+        send.map((r) => ({
+          user_id: uid, piece_id: r.piece_id, way_id: r.way_id, seq: r.seq, lon1: r.lon1, lat1: r.lat1, lon2: r.lon2, lat2: r.lat2,
+          len: r.len, name: r.name, highway: r.highway, unsealed: !!r.unsealed, first_at: iso(r.first_at), last_at: iso(r.last_at), times: r.times,
+          ...(journal ? { private: work.has(r.piece_id) } : {}),
+        })),
+      );
+      if (error) throw error;
+      await db.runAsync(
+        `UPDATE explored SET synced = 1 WHERE user_id = ? AND piece_id IN (${send.map(() => '?').join(',')})`,
+        uid, ...send.map((r) => r.piece_id),
+      );
+    }
+    if (held.length) {
+      // may have been backed up before the trip was tagged Work: take it off the server
+      const ids = held.map((r) => r.piece_id);
+      for (let i = 0; i < ids.length; i += 100) {
+        const { error } = await sb.from('explored_pieces').delete().eq('user_id', uid).in('piece_id', ids.slice(i, i + 100));
+        if (error) throw error;
+      }
+      await db.runAsync(`UPDATE explored SET synced = 2 WHERE user_id = ? AND piece_id IN (${ids.map(() => '?').join(',')})`, uid, ...ids);
+    }
   }
 }
 
@@ -131,6 +181,7 @@ async function pushJourneys(uid: string) {
   const sb = (await cloud())!;
   const db = await getDb();
   const rows = await db.getAllAsync<any>("SELECT * FROM journeys WHERE user_id = ? AND synced = 0 AND status IN ('complete', 'pending')", uid);
+  const { journal } = await cloudCaps();
   for (const r of rows) {
     const pieces = await db.getAllAsync<{ piece_id: string }>('SELECT piece_id FROM journey_pieces WHERE journey_id = ?', r.id);
     const { error } = await sb.from('journeys').upsert({
@@ -138,6 +189,7 @@ async function pushJourneys(uid: string) {
       distance_m: r.distance_m, new_m: r.new_m, repeat_m: r.repeat_m, title: r.title,
       places: r.places ? JSON.parse(r.places) : null, route: r.route ? JSON.parse(r.route) : null,
       pieces: pieces.map((p) => p.piece_id).join(','),
+      ...(journal ? { purpose: r.purpose ?? null, note: r.note ?? null, activity: r.activity ?? 'drive', steps: r.steps ?? null } : {}),
     });
     if (error) throw error;
     // pending journeys sync again once processed
@@ -168,6 +220,7 @@ async function pushDiscoveries(uid: string) {
       id: r.id, user_id: uid, title: r.title, note: r.note, category: r.category, lat: r.lat, lon: r.lon,
       visited_at: iso(r.visited_at), photos: photos.map((p) => p.remote).filter(Boolean), shared: !!r.shared,
       created_at: iso(r.created_at), updated_at: iso(r.updated_at),
+      ...((await cloudCaps()).journal ? { wish: !!r.wish } : {}),
     });
     if (error) throw error;
     await db.runAsync('UPDATE discoveries SET synced = 1, photos = ? WHERE id = ?', JSON.stringify(photos), r.id);
@@ -205,10 +258,11 @@ async function restoreOwn(uid: string) {
   await inTransaction(async () => {
     for (const j of journeys) {
       await db.runAsync(
-        `INSERT OR IGNORE INTO journeys (id, user_id, started_at, ended_at, status, role, distance_m, new_m, repeat_m, title, places, route, updated_at, synced)
-         VALUES (?, ?, ?, ?, 'complete', ?, ?, ?, ?, ?, ?, ?, ?, 1)`,
+        `INSERT OR IGNORE INTO journeys (id, user_id, started_at, ended_at, status, role, distance_m, new_m, repeat_m, title, places, route, updated_at, synced, purpose, note, activity, steps)
+         VALUES (?, ?, ?, ?, 'complete', ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?, ?, ?)`,
         j.id, uid, ms(j.started_at), ms(j.ended_at), j.role, j.distance_m, j.new_m, j.repeat_m, j.title,
         j.places ? JSON.stringify(j.places) : null, j.route ? JSON.stringify(j.route) : null, Date.now(),
+        j.purpose ?? null, j.note ?? null, j.activity ?? 'drive', j.steps ?? null,
       );
       for (const pid of (j.pieces ?? '').split(',').filter(Boolean)) {
         await db.runAsync('INSERT OR IGNORE INTO journey_pieces (journey_id, piece_id) VALUES (?, ?)', j.id, pid);
@@ -218,10 +272,10 @@ async function restoreOwn(uid: string) {
   const discs = await fetchAll<any>((a, b) => sb.from('discoveries').select('*').eq('user_id', uid).range(a, b));
   for (const d of discs) {
     await db.runAsync(
-      `INSERT OR IGNORE INTO discoveries (id, user_id, title, note, category, lat, lon, visited_at, photos, shared, created_at, updated_at, synced)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1)`,
+      `INSERT OR IGNORE INTO discoveries (id, user_id, title, note, category, lat, lon, visited_at, photos, shared, created_at, updated_at, synced, wish)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?)`,
       d.id, uid, d.title, d.note, d.category, d.lat, d.lon, ms(d.visited_at), JSON.stringify((d.photos ?? []).map((p: string) => ({ remote: p }))),
-      d.shared ? 1 : 0, ms(d.created_at), ms(d.updated_at),
+      d.shared ? 1 : 0, ms(d.created_at), ms(d.updated_at), d.wish ? 1 : 0,
     );
   }
   const places = await fetchAll<any>((a, b) => sb.from('place_visits').select('*').eq('user_id', uid).range(a, b));

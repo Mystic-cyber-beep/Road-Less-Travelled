@@ -1,3 +1,4 @@
+import { PURPOSE_KEYS, purposeColor, purposeLabel } from '../../core/purpose';
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { router, useFocusEffect } from 'expo-router';
@@ -285,7 +286,7 @@ export default function ExploreScreen() {
     ...members.filter((m) => m.userId !== me.id && m.sharing).map((m) => ({ key: m.userId, label: m.name, dot: m.color, mode: { kind: 'member', userId: m.userId } as const })),
   ];
   const isMode = (m: any) => JSON.stringify(m) === JSON.stringify(viewMode);
-  const layersLabel = viewMode.kind === 'none' ? 'Roads hidden' : viewMode.kind === 'family' ? 'Family' : viewMode.kind === 'member' ? (members.find((m) => m.userId === (viewMode as any).userId)?.name ?? 'Layers') : 'Layers';
+  const layersLabel = viewMode.kind === 'purpose' ? 'By purpose' : viewMode.kind === 'none' ? 'Roads hidden' : viewMode.kind === 'family' ? 'Family' : viewMode.kind === 'member' ? (members.find((m) => m.userId === (viewMode as any).userId)?.name ?? 'Layers') : 'Layers';
 
   const visiblePlaces = showPlaces || wander ? places : [];
   // nearest to you, or (no location fix) nearest the middle of the map, without distances
@@ -345,6 +346,19 @@ export default function ExploreScreen() {
                 ))}
                 <Chip label="None" icon="eye-off" selected={viewMode.kind === 'none'} onPress={() => store.set({ viewMode: viewMode.kind === 'none' ? { kind: 'me' } : { kind: 'none' } })} />
               </View>
+              <T variant="label" style={{ fontSize: 11 }}>Colour by trip purpose</T>
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+                {PURPOSE_KEYS.map((k) => {
+                  const on = viewMode.kind === 'purpose' && viewMode.show.includes(k);
+                  return (
+                    <Chip key={k} label={purposeLabel(k)} dot={purposeColor(k)} selected={on} onPress={() => {
+                      const cur = viewMode.kind === 'purpose' ? viewMode.show : [];
+                      const show = on ? cur.filter((x) => x !== k) : [...cur, k];
+                      store.set({ viewMode: show.length ? { kind: 'purpose', show } : { kind: 'me' } });
+                    }} />
+                  );
+                })}
+              </View>
               {!wander ? (
                 <>
                   <T variant="label" style={{ fontSize: 11 }}>Roads to explore</T>
@@ -353,7 +367,7 @@ export default function ExploreScreen() {
                   </View>
                 </>
               ) : null}
-              <MapLegend wander={wander} mine={me.color} />
+              <MapLegend wander={wander} mine={me.color} purpose={viewMode.kind === 'purpose'} />
             </View>
           ) : null}
         </View>
@@ -549,8 +563,18 @@ function PanelView({ panel, setPanel, destination, wander, onSurprise, onExplore
   }
 }
 
-function MapLegend({ wander, mine }: { wander: boolean; mine: string }) {
+function MapLegend({ wander, mine, purpose }: { wander: boolean; mine: string; purpose?: boolean }) {
   const swatch = (c: string, w = 5, o = 1) => <View style={{ width: 22, height: w, borderRadius: 3, backgroundColor: c, opacity: o }} />;
+  if (purpose) {
+    return (
+      <View style={{ gap: 6 }}>
+        <T variant="small" style={{ fontSize: 12 }}>
+          Your roads in the colour of why you drove them. A road driven for several purposes shows the most adventurous. Only you see this view; work-only roads are never shown to family.
+        </T>
+        {wander ? <Row gap={6}>{swatch(WANDER_AMBER, 4, 0.85)}<T variant="small" style={{ fontSize: 12 }}>Never driven</T></Row> : null}
+      </View>
+    );
+  }
   return (
     <Row gap={14} style={{ flexWrap: 'wrap' }}>
       <Row gap={6}>{swatch(mine)}<T variant="small" style={{ fontSize: 12 }}>Your roads</T></Row>

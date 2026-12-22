@@ -1,0 +1,157 @@
+/**
+ * Trip purposes, notes and the wishlist in the cloud backup, and work-road privacy, end to end
+ * (real sync code against real PostgreSQL with the real security rules; see test/fake-supabase.ts).
+ *  - "today's server": the live schema, without the prepared migration
+ *  - "after the migration": with supabase/migrations applied
+ * Needs a PostgreSQL server (RLT_PG_HOST...). Skipped otherwise.
+ */
+import { FakeSupabase, startFakeSupabase } from '../../../test/fake-supabase';
+
+jest.setTimeout(120_000);
+jest.mock('@react-native-community/netinfo', () => ({
+  fetch: async () => ({ isConnected: true, isInternetReachable: true }),
+  addEventListener: () => () => {},
+}));
+jest.mock('@react-native-async-storage/async-storage', () => require('@react-native-async-storage/async-storage/jest/async-storage-mock'));
+
+const PG = process.env.RLT_PG_HOST;
+const d = PG ? describe : describe.skip;
+const g = globalThis as any;
+const realFetch = g.fetch;
+const conn = () => ({ host: PG!, port: Number(process.env.RLT_PG_PORT ?? 5432), user: process.env.RLT_PG_USER ?? 'postgres' });
+
+function phone() {
+  jest.resetModules();
+  return {
+    cloud: require('../cloud') as typeof import('../cloud'),
+    sync: require('../sync') as typeof import('../sync'),
+    store: require('../../state/store') as typeof import('../../state/store'),
+    db: require('../../data/db') as typeof import('../../data/db'),
+    disc: require('../discoveries') as typeof import('../discoveries'),
+    journal: require('../journal') as typeof import('../journal'),
+  };
+}
+type Phone = ReturnType<typeof phone>;
+
+async function newPhone(fake: FakeSupabase, name: string, color: string): Promise<Phone> {
+  require('expo-sqlite').__resetAll();
+  const p = phone();
+  p.store.store.set({ me: { ...p.store.store.get().me, name, color, shareHistory: true }, onboarded: true });
+  await p.cloud.setCloudConfig({ url: fake.url, anonKey: fake.anonKey });
+  return p;
+}
+
+let n = 0;
+/** A finished drive over `pieces` road pieces (ids given), recorded before signing in. */
+async function drive(p: Phone, ids: string[], title: string) {
+  const db = await p.db.getDb();
+  const id = p.db.uuid();
+  const t = Date.UTC(2026, 11, 20, 1, 0, 0) + n++ * 1000;
+  await db.runAsync(
+    `INSERT INTO journeys (id, user_id, started_at, ended_at, status, role, distance_m, new_m, repeat_m, title, updated_at, synced)
+     VALUES (?, 'local', ?, ?, 'complete', 'driver', ?, ?, 0, ?, ?, 0)`, id, t, t + 600_000, ids.length * 50, ids.length * 50, title, t);
+  for (const [i, pid] of ids.entries()) {
+    await db.runAsync(
+      `INSERT OR IGNORE INTO explored (user_id, piece_id, way_id, seq, lon1, lat1, lon2, lat2, len, name, highway, unsealed, first_at, last_at, times, first_journey, synced)
+       VALUES ('local', ?, 77, ?, 138.6, -34.9, 138.6005, -34.9, 50, 'Main Road', 'residential', 0, ?, ?, 1, ?, 0)`, pid, i, t, t, id);
+    await db.runAsync('INSERT INTO journey_pieces (journey_id, piece_id) VALUES (?, ?)', id, pid);
+  }
+  return id;
+}
+const local = async (p: Phone, sql: string, ...args: any[]) => Number((await (await p.db.getDb()).getFirstAsync<{ n: number }>(sql, ...args))!.n);
+const server = async (f: FakeSupabase, sql: string, params: unknown[] = []) => Number((await f.pool.query(sql, params)).rows[0].n);
+
+for (const migrated of [false, true]) {
+  d(migrated ? 'after the journal migration' : 'today’s server (journal migration not applied)', () => {
+    let fake: FakeSupabase;
+    let kara: Phone;
+    let sav: Phone;
+    let karaId = '';
+    let work = '';
+    const tag = migrated ? 'm' : 'l';
+
+    beforeAll(async () => {
+      fake = await startFakeSupabase(conn(), { migrations: migrated });
+      g.fetch = realFetch;
+    });
+    afterAll(async () => { await fake?.close(); });
+
+    test('roads driven only for work never reach family members', async () => {
+      kara = await newPhone(fake, 'Kara', '#E5484D');
+      await drive(kara, [`${tag}home-1`, `${tag}home-2`, `${tag}shared`], 'Shops');
+      work = await drive(kara, [`${tag}client-1`, `${tag}client-2`, `${tag}shared`], 'Client visit');
+      await kara.journal.setPurpose(work, 'work');
+      await kara.journal.setJourneyNote(work, 'Client at 12 Example St');
+      await kara.cloud.signUp(`kara-${tag}@example.com`, 'correct-horse-1');
+      karaId = kara.store.store.get().me.id;
+      expect(kara.store.store.get().cloud.error ?? null).toBeNull();
+      await kara.cloud.createFamily('Family');
+
+      sav = await newPhone(fake, 'Savannah', '#3A86FF');
+      await sav.cloud.signUp(`sav-${tag}@example.com`, 'another-pass-1');
+      await sav.cloud.joinFamily(kara.store.store.get().cloud.inviteCode!);
+      // Savannah sees the everyday roads, including the one also driven for work, but no work-only road
+      const seen = (await (await sav.db.getDb()).getAllAsync<{ piece_id: string }>('SELECT piece_id FROM explored WHERE user_id = ? ORDER BY piece_id', karaId)).map((r) => r.piece_id);
+      expect(seen).toEqual([`${tag}home-1`, `${tag}home-2`, `${tag}shared`]);
+      // Kara keeps all her roads
+      expect(await local(kara, 'SELECT COUNT(*) n FROM explored WHERE user_id = ?', karaId)).toBe(5);
+      if (migrated) {
+        // backed up, but marked private
+        expect(await server(fake, 'select count(*) n from public.explored_pieces where user_id = $1 and private', [karaId])).toBe(2);
+      } else {
+        // kept off the server until the migration, not lost
+        expect(await server(fake, 'select count(*) n from public.explored_pieces where user_id = $1', [karaId])).toBe(3);
+        expect(await local(kara, 'SELECT COUNT(*) n FROM explored WHERE user_id = ? AND synced = 2', karaId)).toBe(2);
+        expect(kara.store.store.get().cloud.backup?.waiting).toBe(0);
+      }
+    });
+
+    test('re-tagging a work trip as an adventure shares its roads; tagging it work again hides them', async () => {
+      await kara.journal.setPurpose(work, 'adventure');
+      await kara.sync.fullSync();
+      await sav.sync.fullSync();
+      expect(await local(sav, 'SELECT COUNT(*) n FROM explored WHERE user_id = ?', karaId)).toBe(5);
+      await kara.journal.setPurpose(work, 'work');
+      await kara.sync.fullSync();
+      await sav.sync.fullSync();
+      expect(await local(sav, 'SELECT COUNT(*) n FROM explored WHERE user_id = ?', karaId)).toBe(3);
+      expect(await local(sav, "SELECT COUNT(*) n FROM explored WHERE piece_id LIKE '%client%'")).toBe(0);
+    });
+
+    test('turning work privacy off shares work roads again', async () => {
+      await kara.journal.savePurposePrefs({ workPrivate: false });
+      await kara.sync.fullSync();
+      await sav.sync.fullSync();
+      expect(await local(sav, 'SELECT COUNT(*) n FROM explored WHERE user_id = ?', karaId)).toBe(5);
+      await kara.journal.savePurposePrefs({ workPrivate: true });
+      await kara.sync.fullSync();
+      await sav.sync.fullSync();
+      expect(await local(sav, 'SELECT COUNT(*) n FROM explored WHERE user_id = ?', karaId)).toBe(3);
+    });
+
+    test(migrated ? 'purpose, notes and the wishlist are backed up and restored' : 'purpose, notes and the wishlist stay on the phone', async () => {
+      await kara.disc.saveDiscovery({ title: 'Upper falls', note: null as any, category: 'waterfall', lat: -34.9, lon: 138.7, visited_at: Date.now(), photos: [], shared: true, wish: true } as any);
+      await kara.sync.fullSync();
+      expect(kara.store.store.get().cloud.error ?? null).toBeNull();
+      const fresh = await newPhone(fake, '', '#FF5A5F');
+      await fresh.cloud.signIn(`kara-${tag}@example.com`, 'correct-horse-1');
+      const db = await fresh.db.getDb();
+      const j = await db.getFirstAsync<any>('SELECT * FROM journeys WHERE id = ?', work);
+      const w = await db.getFirstAsync<any>("SELECT * FROM discoveries WHERE title = 'Upper falls'");
+      expect(j).toBeTruthy();
+      expect(w).toBeTruthy();
+      if (migrated) {
+        expect(j).toMatchObject({ purpose: 'work', note: 'Client at 12 Example St', activity: 'drive' });
+        expect(w.wish).toBe(1);
+        // private roads come back to their owner
+        expect(await local(fresh, 'SELECT COUNT(*) n FROM explored WHERE user_id = ?', karaId)).toBe(5);
+      } else {
+        expect(j.purpose).toBeNull();
+        expect(w.wish).toBe(0);
+        // work-only roads were held back: they are still on the original phone, not lost
+        expect(await local(fresh, 'SELECT COUNT(*) n FROM explored WHERE user_id = ?', karaId)).toBe(3);
+        expect(await local(kara, 'SELECT COUNT(*) n FROM explored WHERE user_id = ?', karaId)).toBe(5);
+      }
+    });
+  });
+}

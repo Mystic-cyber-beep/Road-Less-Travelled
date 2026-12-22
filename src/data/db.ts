@@ -63,6 +63,13 @@ const MIGRATIONS: string[] = [
   ALTER TABLE journeys ADD COLUMN note TEXT;
   ALTER TABLE discoveries ADD COLUMN wish INTEGER NOT NULL DEFAULT 0;
   `,
+  // v3 (additive): walking journeys (activity, steps when the phone counted them) and private
+  // trip photos. Every existing journey is a drive.
+  `
+  ALTER TABLE journeys ADD COLUMN activity TEXT NOT NULL DEFAULT 'drive';
+  ALTER TABLE journeys ADD COLUMN steps INTEGER;
+  ALTER TABLE journeys ADD COLUMN photos TEXT NOT NULL DEFAULT '[]';
+  `,
 ];
 
 let dbPromise: Promise<SQLite.SQLiteDatabase> | null = null;

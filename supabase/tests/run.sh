@@ -11,3 +11,15 @@ q -f stubs.sql
 q -f ../schema.sql
 q -f ../schema.sql   # must be safe to run twice
 q -f rls_test.sql 2>&1 | grep -E 'ok:|FAILED|PASSED|ERROR' 
+
+# Prepared migrations (not yet applied to the live server): apply them on top, check the
+# original rules still hold and the new privacy rules work.
+DB2=rlt_rls_test2_$$
+createdb "$DB2"
+trap 'dropdb --if-exists "$DB"; dropdb --if-exists "$DB2"' EXIT
+q2() { psql -X -q -v ON_ERROR_STOP=1 -d "$DB2" "$@"; }
+q2 -f stubs.sql
+q2 -f ../schema.sql
+for m in ../migrations/*.sql; do q2 -f "$m"; q2 -f "$m"; done   # each must be safe to run twice
+q2 -f rls_test.sql 2>&1 | grep -E 'FAILED|PASSED|ERROR'
+q2 -f rls_journal_test.sql 2>&1 | grep -E 'ok:|FAILED|PASSED|ERROR'

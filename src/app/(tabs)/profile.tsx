@@ -68,6 +68,9 @@ export default function Profile() {
 
       <Section title="Family & backup">
         <Card style={{ paddingVertical: 4 }}>
+          <ListItem icon="color-palette" title="Trip purposes" onPress={() => router.push('/purposes')}
+            subtitle="Adventure, Everyday and Work colours, default tag, work privacy" />
+          <Divider />
           <ListItem icon="cloud-upload" title="Account & backup" onPress={() => router.push('/account')}
             subtitle={cloud.signedIn ? `Backed up as ${cloud.email}` : cloud.configured ? 'Not signed in — your data is only on this phone' : 'Set up free cloud backup'} />
           <Divider />
