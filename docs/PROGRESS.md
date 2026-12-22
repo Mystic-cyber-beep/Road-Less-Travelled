@@ -14,6 +14,7 @@
 
 | Date | What | Where |
 |---|---|---|
+| 2026-12 | **Widget root cause fixed**: the app bundled the no-op `RoadWidgets.ts` stub instead of the Android/iPhone widget code (Metro tries `.ts` before `.tsx`), so widgets never updated. Also an empty widget folder on Android. Widget status and a Refresh button in Reliable recording | `src/widgets/`, `widgets.ts`, test `platformFiles.test.ts` |
 | 2026-12 | New photos resized to 2048 px before saving and backup (≈5× smaller) | `discoveries.ts` |
 | 2026-12 | Privacy policy, terms and store listing drafts | `docs/legal/`, `docs/store/` |
 | 2026-12 | Worldwide basics: search no longer limited to Australia; km/miles setting (automatic by locale); dates and numbers follow the phone's locale; "My state" replaces the SA-only shortcut | `theme.ts`, `geocode.ts`, Profile → Distances |
