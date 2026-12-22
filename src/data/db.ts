@@ -56,6 +56,13 @@ const MIGRATIONS: string[] = [
   );
   CREATE TABLE IF NOT EXISTS pending_deletes (kind TEXT NOT NULL, id TEXT NOT NULL, PRIMARY KEY (kind, id));
   `,
+  // v2 (additive): journey purpose and journal note; discoveries you want to visit (wishlist).
+  // Kept on this phone for now: the cloud backup tables don't have these columns yet.
+  `
+  ALTER TABLE journeys ADD COLUMN purpose TEXT;
+  ALTER TABLE journeys ADD COLUMN note TEXT;
+  ALTER TABLE discoveries ADD COLUMN wish INTEGER NOT NULL DEFAULT 0;
+  `,
 ];
 
 let dbPromise: Promise<SQLite.SQLiteDatabase> | null = null;

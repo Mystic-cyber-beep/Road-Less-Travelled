@@ -2,6 +2,10 @@ import { router } from 'expo-router';
 import React, { useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Ionicons } from '@expo/vector-icons';
+import { Patch } from '../../components/art';
+import { ScreenHeader } from '../../components/brand';
+import { useWanderer } from '../../services/wanderer';
 import { Avatar, Card, Chip, Divider, Input, ListItem, Row, Section, T, ToggleRow } from '../../components/ui';
 import { saveMe, savePrefs } from '../../services/bootstrap';
 import { autoTrackLabel } from '../../services/autoTrack';
@@ -17,10 +21,23 @@ export default function Profile() {
   const settings = useApp((s) => s.settings);
   const autoTrack = useApp((s) => s.autoTrack);
   const [name, setName] = useState(me.name);
+  const wanderer = useWanderer();
   const [pickEmoji, setPickEmoji] = useState(false);
 
   return (
-    <ScrollView style={{ backgroundColor: t.bg }} contentContainerStyle={{ padding: 16, paddingTop: insets.top + 16, paddingBottom: 40 }} keyboardShouldPersistTaps="handled">
+    <ScrollView style={{ backgroundColor: t.bg }} contentContainerStyle={{ paddingBottom: 40 }} keyboardShouldPersistTaps="handled">
+      <ScreenHeader eyebrow="Profile" title={me.name || 'You'} subtitle="Your colours, family, backup and privacy" seed={29} />
+      <View style={{ padding: 16 }}>
+      <Pressable onPress={() => router.push('/wanderer')} accessibilityRole="button" accessibilityLabel="Wanderer, the proposed premium plan"
+        style={({ pressed }) => [{ backgroundColor: '#1F3B2E', borderRadius: 20, padding: 16, flexDirection: 'row', alignItems: 'center', gap: 14, overflow: 'hidden', marginBottom: 16 }, pressed && { opacity: 0.85 }]}>
+        <Patch motif="compass" palette="gold" shape="hex" size={56} />
+        <View style={{ flex: 1 }}>
+          <T style={{ color: '#F2C46D', fontSize: 11, fontWeight: '800', letterSpacing: 1.4 }}>{wanderer ? 'WANDERER PREVIEW ON' : 'WANDERER'}</T>
+          <T style={{ color: '#fff', fontFamily: 'Fraunces_600SemiBold', fontSize: 19 }}>Plan adventures, see more</T>
+          <T style={{ color: '#ffffffcc', fontSize: 13 }}>Adventure Planner and insights · test preview</T>
+        </View>
+        <Ionicons name="chevron-forward" size={22} color="#fff" />
+      </Pressable>
       <Card style={{ gap: 16 }}>
         <Row>
           <Pressable onPress={() => setPickEmoji(!pickEmoji)} accessibilityLabel="Change icon">
@@ -113,6 +130,7 @@ export default function Profile() {
         </Card>
       </Section>
       <T variant="small" center style={{ marginTop: 24 }}>Road Less Travelled 1.0 · Maps © OpenStreetMap contributors, OpenFreeMap</T>
+      </View>
     </ScrollView>
   );
 }

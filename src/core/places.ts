@@ -73,12 +73,30 @@ export function placesQuery([w, s, e, n]: [number, number, number, number]): str
 out center tags 1500;`;
 }
 
+/** Named places of some kinds across a large area, for the Adventure Planner (smaller answer). */
+export function namedPlacesQuery([w, s, e, n]: [number, number, number, number], kinds: PlaceKind[], limit = 600): string {
+  const bb = `(${s},${w},${n},${e})`;
+  const parts: Record<PlaceKind, string[]> = {
+    lookout: [`node["tourism"="viewpoint"]["name"]${bb};`],
+    waterfall: [`node["waterway"="waterfall"]["name"]${bb};`, `node["natural"="waterfall"]["name"]${bb};`],
+    beach: [`nwr["natural"="beach"]["name"]${bb};`],
+    picnic: [`nwr["leisure"="picnic_site"]["name"]${bb};`, `node["tourism"="picnic_site"]["name"]${bb};`],
+    reserve: [`nwr["leisure"="nature_reserve"]["name"]${bb};`, `nwr["boundary"="national_park"]["name"]${bb};`],
+    camp: [`nwr["tourism"="camp_site"]["name"]${bb};`],
+  };
+  return `[out:json][timeout:45];
+(
+  ${kinds.flatMap((k) => parts[k]).join('\n  ')}
+);
+out center tags ${limit};`;
+}
+
 function kindOf(tags: Record<string, string>): PlaceKind | null {
   if (tags.tourism === 'viewpoint') return 'lookout';
   if (tags.waterway === 'waterfall' || tags.natural === 'waterfall') return 'waterfall';
   if (tags.natural === 'beach') return 'beach';
   if (tags.leisure === 'picnic_site' || tags.tourism === 'picnic_site') return 'picnic';
-  if (tags.leisure === 'nature_reserve') return 'reserve';
+  if (tags.leisure === 'nature_reserve' || tags.boundary === 'national_park') return 'reserve';
   if (tags.tourism === 'camp_site') return 'camp';
   return null;
 }

@@ -61,6 +61,8 @@ export interface AppState {
   themePref: 'system' | 'light' | 'dark';
   viewMode: ViewMode;
   showUnexplored: boolean;
+  /** Test builds only: try Wanderer features without paying. No billing exists. */
+  wandererPreview: boolean;
   cloud: CloudState;
   toast: { id: number; text: string; icon?: string } | null;
   settings: { allowUnsealed: boolean; allow4wd: boolean; maxDetour: number; defaultRole: 'driver' | 'passenger'; units: 'auto' | 'km' | 'mi' };
@@ -102,6 +104,7 @@ export const store = new Store<AppState>({
   processing: null,
   dataVersion: 0,
   themePref: 'system',
+  wandererPreview: false,
   viewMode: { kind: 'me' },
   showUnexplored: true,
   cloud: { configured: false, signedIn: false, email: null, syncing: false, lastSync: null, error: null, familyId: null, familyName: null, inviteCode: null, isFamilyOwner: false, backup: null },

@@ -21,6 +21,7 @@ import { prefetchAround } from '../../services/roadPrefetch';
 import { discardJourney, finishJourney, pauseJourney, resumeJourney, startJourney } from '../../services/tracking';
 import { familyDiscoveries } from '../../services/sync';
 import { mapState } from '../../state/mapState';
+import { savePlaceForLater } from '../../services/placeActions';
 import { store, toast, useApp } from '../../state/store';
 import { WANDER_AMBER, cardShadow, fmtClock, fmtDate, fmtDuration, fmtKm, radius, useTheme } from '../../theme';
 
@@ -60,6 +61,8 @@ export default function ExploreScreen() {
   const [now, setNow] = useState(Date.now());
   // Wander: no destination, unfamiliar roads stand out, places worth a stop appear nearby.
   const [wander, setWander] = useState(false);
+  const [layersOpen, setLayersOpen] = useState(false);
+  const [cardSmall, setCardSmall] = useState(false);
   const [showPlaces, setShowPlaces] = useState(true);
   const [places, setPlaces] = useState<Place[]>([]);
   const [here, setHere] = useState<LonLat | null>(null);
@@ -88,6 +91,7 @@ export default function ExploreScreen() {
       getHere().then((p) => { if (p && mapState.zoom < 3) { setHere(p); mapRef.current?.flyTo(p, 12.5); } }).catch(() => {});
     }
     kvGet('explore:wander', false).then(setWander).catch(() => {});
+    kvGet('explore:cardSmall', false).then(setCardSmall).catch(() => {});
     kvGet('explore:places', true).then(setShowPlaces).catch(() => {});
   }, []);
 
@@ -227,12 +231,7 @@ export default function ExploreScreen() {
     setPanel({ kind: 'place', place });
   };
 
-  const savePlace = (place: Place) => {
-    router.push({
-      pathname: '/discovery/[id]',
-      params: { id: 'new', lat: String(place.lonlat[1]), lon: String(place.lonlat[0]), title: placeLabel(place), category: PLACE_KINDS[place.kind].discovery },
-    });
-  };
+  const savePlace = (place: Place) => savePlaceForLater(place);
 
   const onMapPress = async (p: LonLat) => {
     if (driverLocked || Date.now() - placeTapAt.current < 600) return;
@@ -286,6 +285,7 @@ export default function ExploreScreen() {
     ...members.filter((m) => m.userId !== me.id && m.sharing).map((m) => ({ key: m.userId, label: m.name, dot: m.color, mode: { kind: 'member', userId: m.userId } as const })),
   ];
   const isMode = (m: any) => JSON.stringify(m) === JSON.stringify(viewMode);
+  const layersLabel = viewMode.kind === 'none' ? 'Roads hidden' : viewMode.kind === 'family' ? 'Family' : viewMode.kind === 'member' ? (members.find((m) => m.userId === (viewMode as any).userId)?.name ?? 'Layers') : 'Layers';
 
   const visiblePlaces = showPlaces || wander ? places : [];
   // nearest to you, or (no location fix) nearest the middle of the map, without distances
@@ -331,15 +331,31 @@ export default function ExploreScreen() {
               <Avatar emoji={me.emoji} color={me.color} size={32} />
             )}
           </Pressable>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingRight: 12 }}>
+          <Row gap={8}>
             <Chip label="Wander" icon="compass" selected={wander} color={WANDER_AMBER} onPress={toggleWander} />
             <Chip label="Places" icon="location" selected={showPlaces || wander} onPress={wander ? undefined : toggleShowPlaces} />
-            {viewChips.map((c) => (
-              <Chip key={c.key} label={c.label} dot={'dot' in c ? c.dot : undefined} icon={'icon' in c ? c.icon : undefined} selected={isMode(c.mode)} onPress={() => store.set({ viewMode: c.mode })} />
-            ))}
-            {!wander ? <Chip label="Unexplored" icon="leaf" selected={showUnexplored} color="#16A34A" onPress={() => savePrefs({ showUnexplored: !showUnexplored })} /> : null}
-            <Chip label="Hide roads" icon="eye-off" selected={viewMode.kind === 'none'} onPress={() => store.set({ viewMode: viewMode.kind === 'none' ? { kind: 'me' } : { kind: 'none' } })} />
-          </ScrollView>
+            <Chip label={layersLabel} icon="layers" selected={layersOpen} onPress={() => setLayersOpen(!layersOpen)} />
+          </Row>
+          {layersOpen ? (
+            <View style={[{ backgroundColor: t.overlay, borderRadius: 20, padding: 14, gap: 10, borderWidth: 1, borderColor: t.border }, cardShadow(t)]}>
+              <T variant="label" style={{ fontSize: 11 }}>Whose roads</T>
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+                {viewChips.map((c) => (
+                  <Chip key={c.key} label={c.label} dot={'dot' in c ? c.dot : undefined} icon={'icon' in c ? c.icon : undefined} selected={isMode(c.mode)} onPress={() => store.set({ viewMode: c.mode })} />
+                ))}
+                <Chip label="None" icon="eye-off" selected={viewMode.kind === 'none'} onPress={() => store.set({ viewMode: viewMode.kind === 'none' ? { kind: 'me' } : { kind: 'none' } })} />
+              </View>
+              {!wander ? (
+                <>
+                  <T variant="label" style={{ fontSize: 11 }}>Roads to explore</T>
+                  <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+                    <Chip label="Show in green" icon="leaf" selected={showUnexplored} color="#16A34A" onPress={() => savePrefs({ showUnexplored: !showUnexplored })} />
+                  </View>
+                </>
+              ) : null}
+              <MapLegend wander={wander} mine={me.color} />
+            </View>
+          ) : null}
         </View>
       ) : null}
 
@@ -384,6 +400,7 @@ export default function ExploreScreen() {
             wander={wander} km={myKm} nearby={nearby} showDistance={!!here} autoLabel={autoTrackLabel(autoTrack)} autoOn={isAutoActive(autoTrack)}
             surpriseLoading={loading?.what === 'surprise'}
             onStart={() => setStartOpen(true)} onSurprise={() => doSurprise(false)} onPlace={onPlacePress}
+            small={cardSmall} onToggleSmall={() => { setCardSmall(!cardSmall); kvSet('explore:cardSmall', !cardSmall).catch(() => {}); }} mine={me.color}
           />
         ) : (
           <Row gap={10}>
@@ -532,15 +549,43 @@ function PanelView({ panel, setPanel, destination, wander, onSurprise, onExplore
   }
 }
 
-function AdventureCard({ wander, km, nearby, showDistance, autoLabel, autoOn, surpriseLoading, onStart, onSurprise, onPlace }: {
+function MapLegend({ wander, mine }: { wander: boolean; mine: string }) {
+  const swatch = (c: string, w = 5, o = 1) => <View style={{ width: 22, height: w, borderRadius: 3, backgroundColor: c, opacity: o }} />;
+  return (
+    <Row gap={14} style={{ flexWrap: 'wrap' }}>
+      <Row gap={6}>{swatch(mine)}<T variant="small" style={{ fontSize: 12 }}>Your roads</T></Row>
+      {wander ? <Row gap={6}>{swatch(WANDER_AMBER, 4, 0.85)}<T variant="small" style={{ fontSize: 12 }}>Never driven</T></Row> : null}
+      <Row gap={6}><View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: '#7A5AA6' }} /><T variant="small" style={{ fontSize: 12 }}>Places</T></Row>
+    </Row>
+  );
+}
+
+function AdventureCard({ wander, km, nearby, showDistance, autoLabel, autoOn, surpriseLoading, onStart, onSurprise, onPlace, small, onToggleSmall, mine }: {
   wander: boolean; km: number; nearby: (Place & { distance: number })[]; showDistance: boolean; autoLabel: string; autoOn: boolean; surpriseLoading: boolean;
-  onStart: () => void; onSurprise: () => void; onPlace: (p: Place) => void;
+  onStart: () => void; onSurprise: () => void; onPlace: (p: Place) => void; small: boolean; onToggleSmall: () => void; mine: string;
 }) {
   const t = useTheme();
   const placesLine = nearby.length ? ` · ${nearby.length === 3 ? '3+' : nearby.length} place${nearby.length === 1 ? '' : 's'} nearby` : '';
+  if (small) {
+    return (
+      <View style={[{ backgroundColor: t.overlay, borderRadius: 22, padding: 8, paddingLeft: 16, flexDirection: 'row', alignItems: 'center', gap: 10, borderWidth: 1, borderColor: t.border }, cardShadow(t)]}>
+        <Pressable onPress={onToggleSmall} accessibilityRole="button" accessibilityLabel="Show the adventure card" style={{ flex: 1 }}>
+          <T variant="displaySm" numberOfLines={1}>{wander ? 'Wandering' : 'Where to next?'}</T>
+          <T variant="small" numberOfLines={1} style={{ fontSize: 12 }}>{wander ? 'Amber roads are new to you' : `${fmtKm(km)} explored`}</T>
+        </Pressable>
+        <Button title="Start" icon="play" onPress={onStart} />
+        <Pressable onPress={onToggleSmall} hitSlop={10} accessibilityLabel="Show more" style={{ padding: 6 }}>
+          <Ionicons name="chevron-up" size={22} color={t.muted} />
+        </Pressable>
+      </View>
+    );
+  }
   return (
-    <View style={[{ backgroundColor: t.overlay, borderRadius: 26, paddingHorizontal: 18, paddingTop: 16, paddingBottom: 12, gap: 12, borderWidth: 1, borderColor: t.border }, cardShadow(t)]}>
-      <View style={{ gap: 3 }}>
+    <View style={[{ backgroundColor: t.overlay, borderRadius: 26, paddingHorizontal: 18, paddingTop: 14, paddingBottom: 12, gap: 12, borderWidth: 1, borderColor: t.border }, cardShadow(t)]}>
+      <Pressable onPress={onToggleSmall} hitSlop={12} accessibilityLabel="Make the card smaller" style={{ position: 'absolute', right: 12, top: 10, padding: 6, zIndex: 2 }}>
+        <Ionicons name="chevron-down" size={22} color={t.muted} />
+      </Pressable>
+      <View style={{ gap: 3, paddingRight: 30 }}>
         <T variant="label" color={wander ? WANDER_AMBER : t.primary} style={{ fontSize: 11 }}>
           {wander ? 'Wandering · no destination needed' : 'Adventure is closer than you think'}
         </T>
@@ -573,11 +618,19 @@ function AdventureCard({ wander, km, nearby, showDistance, autoLabel, autoOn, su
         <Button title={surpriseLoading ? 'Finding…' : wander ? 'New road' : 'Surprise me'} icon="dice" size="lg" kind="secondary" loading={surpriseLoading} onPress={onSurprise} style={{ flex: 1 }} />
       </Row>
 
-      <Pressable onPress={() => router.push('/auto-recording')} accessibilityRole="button" hitSlop={6}
-        style={{ flexDirection: 'row', alignItems: 'center', gap: 7, alignSelf: 'center' }}>
-        <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: autoOn ? t.primary : t.muted }} />
-        <T variant="small" style={{ fontSize: 12 }}>{autoOn ? 'Automatic recording is on' : autoLabel.replace('Automatic recording off', 'Automatic recording is off · set up')}</T>
-      </Pressable>
+      {wander ? <MapLegend wander mine={mine} /> : null}
+
+      <Row style={{ justifyContent: 'space-between' }}>
+        <Pressable onPress={() => router.push('/auto-recording')} accessibilityRole="button" hitSlop={6}
+          style={{ flexDirection: 'row', alignItems: 'center', gap: 7, flexShrink: 1 }}>
+          <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: autoOn ? t.primary : t.muted }} />
+          <T variant="small" numberOfLines={1} style={{ fontSize: 12, flexShrink: 1 }}>{autoOn ? 'Auto-recording on' : 'Auto-recording off · set up'}</T>
+        </Pressable>
+        <Pressable onPress={() => router.push('/plan')} accessibilityRole="button" hitSlop={6} style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
+          <Ionicons name="sparkles" size={14} color={WANDER_AMBER} />
+          <T variant="small" style={{ fontSize: 12, fontWeight: '800', color: t.dark ? WANDER_AMBER : '#B5650F' }}>Plan a trip</T>
+        </Pressable>
+      </Row>
     </View>
   );
 }

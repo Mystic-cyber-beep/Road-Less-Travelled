@@ -86,7 +86,7 @@ export async function snapshot(): Promise<StatsSnapshot> {
   const night = starts.filter((s) => { const h = new Date(s.started_at).getHours(); return h >= 20 || h < 4; }).length;
   const early = starts.filter((s) => { const h = new Date(s.started_at).getHours(); return h >= 4 && h < 7; }).length;
   const states = await db.getFirstAsync<{ n: number }>('SELECT COUNT(DISTINCT state) AS n FROM place_visits WHERE user_id = ? AND state IS NOT NULL', me.id);
-  const disc = await db.getFirstAsync<{ n: number; c: number }>('SELECT COUNT(*) AS n, COUNT(DISTINCT category) AS c FROM discoveries WHERE user_id = ?', me.id);
+  const disc = await db.getFirstAsync<{ n: number; c: number }>('SELECT COUNT(*) AS n, COUNT(DISTINCT category) AS c FROM discoveries WHERE user_id = ? AND wish = 0', me.id);
   // Outback: explored roads in SA (lon 129–141) north of Port Augusta's latitude, or in the NT
   const outback = await db.getFirstAsync<{ x: number }>(
     'SELECT 1 AS x FROM explored WHERE user_id = ? AND ((lat1 > ? AND lon1 BETWEEN 129 AND 141) OR (lat1 > -26 AND lon1 BETWEEN 129 AND 138)) LIMIT 1',

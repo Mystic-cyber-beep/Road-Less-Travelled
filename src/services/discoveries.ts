@@ -33,6 +33,8 @@ export interface Discovery {
   visited_at: number;
   photos: Photo[];
   shared: boolean;
+  /** on your wishlist (want to go), not yet visited */
+  wish?: boolean;
   created_at: number;
   updated_at: number;
   mine: boolean;
@@ -46,13 +48,13 @@ export async function listDiscoveries(): Promise<Discovery[]> {
   const db = await getDb();
   const me = store.get().me.id;
   const rows = await db.getAllAsync<any>('SELECT * FROM discoveries WHERE user_id = ? ORDER BY visited_at DESC', me);
-  return rows.map((r) => ({ ...r, photos: JSON.parse(r.photos || '[]'), shared: !!r.shared, mine: true }));
+  return rows.map((r) => ({ ...r, photos: JSON.parse(r.photos || '[]'), shared: !!r.shared, wish: !!r.wish, mine: true }));
 }
 
 export async function getDiscovery(id: string): Promise<Discovery | null> {
   const db = await getDb();
   const r = await db.getFirstAsync<any>('SELECT * FROM discoveries WHERE id = ?', id);
-  return r ? { ...r, photos: JSON.parse(r.photos || '[]'), shared: !!r.shared, mine: r.user_id === store.get().me.id } : null;
+  return r ? { ...r, photos: JSON.parse(r.photos || '[]'), shared: !!r.shared, wish: !!r.wish, mine: r.user_id === store.get().me.id } : null;
 }
 
 /** Longest edge kept for photos: sharp on any phone screen, about 0.4–0.8 MB instead of 3–6 MB. */
@@ -103,13 +105,13 @@ export async function saveDiscovery(d: Omit<Discovery, 'id' | 'user_id' | 'creat
       if (ph.remote) await db.runAsync("INSERT OR IGNORE INTO pending_deletes (kind, id) VALUES ('photo', ?)", ph.remote);
     }
     await db.runAsync(
-      'UPDATE discoveries SET title = ?, note = ?, category = ?, lat = ?, lon = ?, visited_at = ?, photos = ?, shared = ?, updated_at = ?, synced = 0 WHERE id = ?',
-      d.title, d.note, d.category, d.lat, d.lon, d.visited_at, JSON.stringify(d.photos), d.shared ? 1 : 0, now, id,
+      'UPDATE discoveries SET title = ?, note = ?, category = ?, lat = ?, lon = ?, visited_at = ?, photos = ?, shared = ?, wish = ?, updated_at = ?, synced = 0 WHERE id = ?',
+      d.title, d.note, d.category, d.lat, d.lon, d.visited_at, JSON.stringify(d.photos), d.shared ? 1 : 0, d.wish ? 1 : 0, now, id,
     );
   } else {
     await db.runAsync(
-      'INSERT INTO discoveries (id, user_id, title, note, category, lat, lon, visited_at, photos, shared, created_at, updated_at, synced) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0)',
-      id, me, d.title, d.note, d.category, d.lat, d.lon, d.visited_at, JSON.stringify(d.photos), d.shared ? 1 : 0, now, now,
+      'INSERT INTO discoveries (id, user_id, title, note, category, lat, lon, visited_at, photos, shared, wish, created_at, updated_at, synced) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0)',
+      id, me, d.title, d.note, d.category, d.lat, d.lon, d.visited_at, JSON.stringify(d.photos), d.shared ? 1 : 0, d.wish ? 1 : 0, now, now,
     );
   }
   bumpData();

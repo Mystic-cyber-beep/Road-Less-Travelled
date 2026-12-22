@@ -37,6 +37,10 @@ export interface Theme {
   record: string;
   overlay: string;
   shadow: string;
+  /** Warm map-paper tone for headers and illustrated panels */
+  paper: string;
+  /** Contour lines and engraved details on paper */
+  contour: string;
 }
 
 const light: Theme = {
@@ -55,6 +59,8 @@ const light: Theme = {
   record: '#E5484D',
   overlay: 'rgba(255,255,255,0.94)',
   shadow: '#2B2418',
+  paper: '#EDE4D0',
+  contour: '#8A7B5A',
 };
 
 const dark: Theme = {
@@ -73,6 +79,8 @@ const dark: Theme = {
   record: '#FF6369',
   overlay: 'rgba(24,33,28,0.95)',
   shadow: '#000000',
+  paper: '#16211B',
+  contour: '#7FA88F',
 };
 
 export function useTheme(): Theme {

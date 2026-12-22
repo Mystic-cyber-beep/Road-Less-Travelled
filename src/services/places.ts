@@ -60,13 +60,13 @@ export function cachedPlaces(bounds: [number, number, number, number]): Place[] 
  * Make sure the places for the area in view are loaded; calls `onLoaded` after each new tile.
  * Skips when zoomed out too far (the map would be cluttered and the download large).
  */
-export async function loadPlacesFor(bounds: [number, number, number, number], zoom: number, onLoaded: () => void): Promise<void> {
+export async function loadPlacesFor(bounds: [number, number, number, number], zoom: number, onLoaded: () => void, maxTiles = 12): Promise<void> {
   if (zoom < MIN_ZOOM || busy) return;
   busy = true;
   try {
     const missing: string[] = [];
     let fromCache = false;
-    for (const tile of placeTilesFor(bounds, 12)) {
+    for (const tile of placeTilesFor(bounds, maxTiles)) {
       const had = mem.has(tile);
       const r = await cachedTile(tile);
       if (!had && mem.has(tile)) fromCache = true;
@@ -84,4 +84,18 @@ export function nearestPlaces(places: Place[], here: LonLat, limit = 3): (Place 
     .map((p) => ({ ...p, distance: haversine(here, p.lonlat) }))
     .sort((a, b) => a.distance - b.distance)
     .slice(0, limit);
+}
+
+/** A box of roughly `radiusKm` around a point. */
+export function boxAround(p: LonLat, radiusKm: number): [number, number, number, number] {
+  const dLat = radiusKm / 111;
+  const dLon = radiusKm / (111 * Math.max(0.2, Math.cos((p[1] * Math.PI) / 180)));
+  return [p[0] - dLon, p[1] - dLat, p[0] + dLon, p[1] + dLat];
+}
+
+/** Places within about `radiusKm` (loading them if needed), nearest first. */
+export async function placesNear(p: LonLat, radiusKm: number, onLoaded?: () => void, maxTiles = 16): Promise<(Place & { distance: number })[]> {
+  const box = boxAround(p, radiusKm);
+  await loadPlacesFor(box, 12, onLoaded ?? (() => {}), maxTiles);
+  return nearestPlaces(cachedPlaces(box), p, 400).filter((x) => x.distance <= radiusKm * 1000);
 }

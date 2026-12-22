@@ -8,13 +8,13 @@ import { Theme, cardShadow, radius, useTheme } from '../theme';
 export type IconName = keyof typeof Ionicons.glyphMap;
 
 export function T({ children, style, variant = 'body', color, numberOfLines, center }: {
-  children: ReactNode; style?: StyleProp<TextStyle>; variant?: 'hero' | 'title' | 'h2' | 'body' | 'small' | 'label' | 'stat' | 'display' | 'displaySm';
+  children: ReactNode; style?: StyleProp<TextStyle>; variant?: 'hero' | 'title' | 'h2' | 'body' | 'small' | 'label' | 'stat' | 'display' | 'displaySm' | 'displayLg' | 'eyebrow' | 'serifNum';
   color?: string; numberOfLines?: number; center?: boolean;
 }) {
   const t = useTheme();
   const v = VARIANTS[variant];
   return (
-    <Text numberOfLines={numberOfLines} style={[{ color: color ?? (variant === 'small' || variant === 'label' ? t.muted : t.text) }, v, center && { textAlign: 'center' }, style]}>
+    <Text numberOfLines={numberOfLines} style={[{ color: color ?? (variant === 'small' || variant === 'label' ? t.muted : variant === 'eyebrow' ? t.accent : t.text) }, v, center && { textAlign: 'center' }, style]}>
       {children}
     </Text>
   );
@@ -24,6 +24,11 @@ const VARIANTS: Record<string, TextStyle> = {
   hero: { fontSize: 30, fontWeight: '800', letterSpacing: -0.5 },
   /** Editorial serif for invitations and headings ("Where to next?") */
   display: { fontFamily: 'Fraunces_600SemiBold', fontSize: 26, lineHeight: 31, letterSpacing: -0.3 },
+  displayLg: { fontFamily: 'Fraunces_600SemiBold', fontSize: 34, lineHeight: 40, letterSpacing: -0.6 },
+  /** Small spaced capitals above headings */
+  eyebrow: { fontSize: 12, fontWeight: '800', letterSpacing: 1.6, textTransform: 'uppercase' },
+  /** Big serif numbers in stats and the passport */
+  serifNum: { fontFamily: 'Fraunces_700Bold', fontSize: 28, lineHeight: 32, letterSpacing: -0.5 },
   displaySm: { fontFamily: 'Fraunces_600SemiBold', fontSize: 20, lineHeight: 25, letterSpacing: -0.2 },
   title: { fontSize: 24, fontWeight: '800', letterSpacing: -0.3 },
   h2: { fontSize: 18, fontWeight: '700' },

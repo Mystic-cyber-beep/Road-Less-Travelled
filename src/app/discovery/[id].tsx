@@ -4,6 +4,7 @@ import * as ImagePicker from 'expo-image-picker';
 import { Stack, router, useLocalSearchParams } from 'expo-router';
 import React, { useEffect, useState } from 'react';
 import { Alert, KeyboardAvoidingView, Linking, Platform, Pressable, ScrollView, Switch, View } from 'react-native';
+import { Segmented } from '../../components/brand';
 import { Button, Chip, Input, Row, T } from '../../components/ui';
 import { googleMapsUrl } from '../../core/router';
 import { CATEGORIES, categoryOf, deleteDiscovery, getDiscovery, keepPhoto, saveDiscovery } from '../../services/discoveries';
@@ -15,7 +16,7 @@ import { fmtDate, radius, useTheme } from '../../theme';
 
 /** Add / edit a discovery (or view a family member's shared one). */
 export default function DiscoveryScreen() {
-  const params = useLocalSearchParams<{ id: string; lat?: string; lon?: string; family?: string; title?: string; category?: string; note?: string }>();
+  const params = useLocalSearchParams<{ id: string; lat?: string; lon?: string; family?: string; title?: string; category?: string; note?: string; wish?: string }>();
   const t = useTheme();
   const members = useApp((s) => s.members);
   const isNew = params.id === 'new';
@@ -30,6 +31,7 @@ export default function DiscoveryScreen() {
   const [photos, setPhotos] = useState<Photo[]>([]);
   const [urls, setUrls] = useState<Record<string, string>>({});
   const [shared, setShared] = useState(true);
+  const [wish, setWish] = useState(params.wish === '1');
   const [owner, setOwner] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
@@ -54,7 +56,7 @@ export default function DiscoveryScreen() {
         const d = await getDiscovery(params.id);
         if (d) {
           setTitle(d.title); setNote(d.note ?? ''); setCategory(d.category); setLat(d.lat); setLon(d.lon);
-          setVisitedAt(d.visited_at); setPhotos(d.photos); setShared(d.shared);
+          setVisitedAt(d.visited_at); setPhotos(d.photos); setShared(d.shared); setWish(!!d.wish);
         }
       }
       setLoaded(true);
@@ -90,7 +92,7 @@ export default function DiscoveryScreen() {
     if (!isFinite(lat) || !isFinite(lon)) return Alert.alert('Location', 'No location for this discovery.');
     setSaving(true);
     try {
-      await saveDiscovery({ id: isNew ? undefined : params.id, title: title.trim(), note: note.trim() || null, category, lat, lon, visited_at: visitedAt, photos, shared });
+      await saveDiscovery({ id: isNew ? undefined : params.id, title: title.trim(), note: note.trim() || null, category, lat, lon, visited_at: visitedAt, photos, shared, wish });
       router.back();
     } finally {
       setSaving(false);
@@ -103,7 +105,7 @@ export default function DiscoveryScreen() {
 
   return (
     <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1, backgroundColor: t.bg }}>
-      <Stack.Screen options={{ title: isNew ? 'New discovery' : readOnly ? `${owner ?? 'Family'}’s discovery` : 'Discovery' }} />
+      <Stack.Screen options={{ title: isNew ? (wish ? 'Save for later' : 'New discovery') : readOnly ? `${owner ?? 'Family'}’s discovery` : 'Discovery' }} />
       <ScrollView contentContainerStyle={{ padding: 16, gap: 16, paddingBottom: 40 }} keyboardShouldPersistTaps="handled">
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 10 }}>
           {photos.map((p, i) => {
@@ -135,18 +137,20 @@ export default function DiscoveryScreen() {
           </View>
         ) : (
           <>
+            <Segmented<'wish' | 'been'> value={wish ? 'wish' : 'been'} onChange={(k) => { setWish(k === 'wish'); if (k === 'been' && wish) setVisitedAt(Date.now()); }}
+              options={[{ key: 'wish', label: 'Want to go', icon: 'bookmark-outline' }, { key: 'been', label: 'Been there', icon: 'checkmark-circle-outline' }]} />
             <Input label="Name" value={title} onChangeText={setTitle} placeholder="e.g. Secret swimming hole" />
             <T variant="label">Category</T>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
               {CATEGORIES.map((x) => <Chip key={x.id} label={x.label} icon={x.icon as any} color={x.color} selected={category === x.id} onPress={() => setCategory(x.id)} />)}
             </View>
             <Input label="Notes" value={note} onChangeText={setNote} placeholder="What made it special? Best time to visit?" multiline style={{ minHeight: 100, textAlignVertical: 'top' }} />
-            <T variant="label">Date visited</T>
+            {!wish ? <><T variant="label">Date visited</T>
             <Row>
               <Pressable onPress={() => shiftDate(-1)} hitSlop={8} accessibilityLabel="Previous day"><Ionicons name="chevron-back-circle" size={34} color={t.primary} /></Pressable>
               <T style={{ flex: 1, textAlign: 'center', fontWeight: '700' }}>{fmtDate(visitedAt)}</T>
               <Pressable onPress={() => shiftDate(1)} hitSlop={8} accessibilityLabel="Next day"><Ionicons name="chevron-forward-circle" size={34} color={visitedAt > Date.now() - 86400000 ? t.border : t.primary} /></Pressable>
-            </Row>
+            </Row></> : null}
             <Row style={{ justifyContent: 'space-between' }}>
               <View style={{ flex: 1 }}>
                 <T style={{ fontWeight: '600' }}>Share with family</T>

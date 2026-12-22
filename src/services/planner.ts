@@ -1,0 +1,61 @@
+import { LonLat } from '../core/geo';
+import { Candidate, MOODS, Mood, Plan, TIME_BUDGETS, TimeBudget, distanceKm, pickPlans } from '../core/planner';
+import { Place, namedPlacesQuery, parsePlaces } from '../core/places';
+import { getDb, kvGet, kvSet } from '../data/db';
+import { mapState } from '../state/mapState';
+import { store } from '../state/store';
+import { getHere } from './exploreActions';
+import { boxAround, cachedPlaces } from './places';
+import { overpassRequest } from './roadData';
+
+/**
+ * Adventure Planner (Wanderer preview). Only the rough area is sent to OpenStreetMap's public
+ * server (like any map); your explored roads never leave the phone: freshness is worked out here.
+ */
+const TTL = 7 * 24 * 3600 * 1000;
+
+async function placesFor(center: LonLat, budget: TimeBudget, mood: Mood, onProgress: (m: string) => void): Promise<{ places: Place[]; offline: boolean }> {
+  const b = TIME_BUDGETS[budget];
+  const box = boxAround(center, b.maxKm * 1.1);
+  const kinds = MOODS[mood].kinds;
+  const key = `planner:v1:${center[0].toFixed(1)}:${center[1].toFixed(1)}:${budget}:${kinds.join(',')}`;
+  const cached = await kvGet<{ at: number; places: Place[] } | null>(key, null).catch(() => null);
+  if (cached && Date.now() - cached.at < TTL) return { places: cached.places, offline: false };
+  onProgress(budget === 'day' ? 'Searching a wide area for places worth the drive… this can take up to a minute.' : 'Looking for places worth the drive…');
+  try {
+    const places = parsePlaces(await overpassRequest(namedPlacesQuery(box, kinds), 60_000));
+    kvSet(key, { at: Date.now(), places }).catch(() => {});
+    return { places, offline: false };
+  } catch {
+    // no reception or the free server is busy: use places already saved on the phone
+    return { places: cached?.places ?? cachedPlaces(box), offline: true };
+  }
+}
+
+async function exploredNear(p: LonLat, userIds: string[]): Promise<number> {
+  const db = await getDb();
+  const dLat = 0.03, dLon = 0.03 / Math.max(0.2, Math.cos((p[1] * Math.PI) / 180));
+  const q = `SELECT COALESCE(SUM(len), 0) AS m FROM explored WHERE user_id IN (${userIds.map(() => '?').join(',')}) AND lat1 BETWEEN ? AND ? AND lon1 BETWEEN ? AND ?`;
+  const r = await db.getFirstAsync<{ m: number }>(q, ...userIds, p[1] - dLat, p[1] + dLat, p[0] - dLon, p[0] + dLon);
+  return (r?.m ?? 0) / 1000;
+}
+
+export async function planAdventures(budget: TimeBudget, mood: Mood, onProgress: (m: string) => void, again = 0): Promise<{ plans: Plan[]; from: LonLat; exact: boolean; offline: boolean; searched: number }> {
+  onProgress('Finding where you are…');
+  const here = await getHere().catch(() => null);
+  const from = here ?? (mapState.zoom >= 8 ? mapState.center : null);
+  if (!from) throw new Error('Allow location, or open the area you want to explore on the map first.');
+  const { places, offline } = await placesFor(from, budget, mood, onProgress);
+  onProgress('Checking which areas you’ve already explored…');
+  const b = TIME_BUDGETS[budget];
+  const near = places
+    .map((p) => ({ ...p, distanceKm: distanceKm(from, p.lonlat) }))
+    .filter((p) => p.name && p.distanceKm >= b.minKm * 0.5 && p.distanceKm <= b.maxKm * 1.25)
+    .sort((x, y) => Math.abs(x.distanceKm - b.idealKm) - Math.abs(y.distanceKm - b.idealKm))
+    .slice(0, 160);
+  const me = store.get().me.id;
+  const cands: Candidate[] = [];
+  for (const p of near) cands.push({ ...p, exploredKmNear: await exploredNear(p.lonlat, [me, 'local']) });
+  const seed = Math.floor(Date.now() / 3_600_000) * 31 + again * 7919;
+  return { plans: pickPlans(cands, budget, mood, 3, seed), from, exact: !!here, offline, searched: near.length };
+}

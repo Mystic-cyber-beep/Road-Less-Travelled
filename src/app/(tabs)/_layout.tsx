@@ -36,7 +36,7 @@ export default function TabsLayout() {
       <Tabs.Screen name="index" options={{ title: 'Explore', tabBarIcon: icon('map-outline', 'map'), tabBarBadge: recording ? '●' : undefined, tabBarBadgeStyle: { backgroundColor: 'transparent', color: t.record, fontSize: 14 } }} />
       <Tabs.Screen name="journeys" options={{ title: 'Journeys', tabBarIcon: icon('car-outline', 'car') }} />
       <Tabs.Screen name="discoveries" options={{ title: 'Discoveries', tabBarIcon: icon('diamond-outline', 'diamond') }} />
-      <Tabs.Screen name="stats" options={{ title: 'Statistics', tabBarIcon: icon('stats-chart-outline', 'stats-chart') }} />
+      <Tabs.Screen name="stats" options={{ title: 'Passport', tabBarIcon: icon('ribbon-outline', 'ribbon') }} />
       <Tabs.Screen name="profile" options={{ title: 'Profile', tabBarIcon: icon('person-circle-outline', 'person-circle') }} />
     </Tabs>
   );

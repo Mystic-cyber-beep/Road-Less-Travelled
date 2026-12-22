@@ -67,6 +67,9 @@ function AppStack() {
       <Stack.Screen name="join" options={{ headerShown: false }} />
       <Stack.Screen name="track" options={{ headerShown: false, animation: 'none' }} />
       <Stack.Screen name="auto-recording" options={{ title: 'Automatic recording' }} />
+      <Stack.Screen name="wanderer" options={{ headerShown: false, ...noPad }} />
+      <Stack.Screen name="plan" options={{ title: 'Adventure Planner' }} />
+      <Stack.Screen name="insights" options={{ title: 'Exploration insights' }} />
       <Stack.Screen name="rlt/join" options={{ headerShown: false }} />
       <Stack.Screen name="rlt/auth" options={{ title: 'Road Less Travelled' }} />
     </Stack>

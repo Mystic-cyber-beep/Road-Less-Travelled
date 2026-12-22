@@ -1,0 +1,108 @@
+import { haversine, LonLat } from '../core/geo';
+import { RoadNetwork } from '../core/roads';
+import { getDb, kvGet, kvSet, uuid } from '../data/db';
+import { bumpData, store } from '../state/store';
+import { processPending } from './processing';
+import { ensureTiles, loadNetwork, tilesAround } from './roadData';
+
+/**
+ * Sample journeys and places for the emulator screenshots ONLY. `EXPO_PUBLIC_SAMPLE_DATA` is set
+ * in the CI emulator build and nowhere else, so in every other build this whole function is a
+ * no-op (the condition is fixed when the app is built). It also refuses to run if any journey
+ * exists, so it can never mix with real data.
+ */
+export async function seedSampleData() {
+  if (process.env.EXPO_PUBLIC_SAMPLE_DATA !== '1') return;
+  if (await kvGet('sample:seeded', false)) return;
+  const db = await getDb();
+  const n = await db.getFirstAsync<{ n: number }>('SELECT COUNT(*) AS n FROM journeys');
+  if ((n?.n ?? 0) > 0) return;
+  await kvSet('sample:seeded', true);
+  const me = store.get().me.id;
+  const day = 86400e3;
+  const now = Date.now();
+  const trips: { at: number; center: LonLat; km: number; purpose?: string; note?: string; seed: number }[] = [
+    { at: now - 1 * day - 3 * 3600e3, center: [138.712, -34.905], km: 9, purpose: 'adventure', note: 'Stopped at the lookout. Worth going back at sunset.', seed: 3 },
+    { at: now - 4 * day, center: [138.80, -35.02], km: 7, seed: 5 },
+    { at: now - 9 * day, center: [138.645, -34.925], km: 5, purpose: 'work', seed: 7 },
+    { at: now - 17 * day, center: [138.76, -34.97], km: 8, purpose: 'adventure', seed: 11 },
+    { at: now - 38 * day, center: [138.62, -34.89], km: 4, purpose: 'everyday', seed: 13 },
+    { at: now - 70 * day, center: [138.83, -35.06], km: 7, seed: 17 },
+  ];
+  for (const tr of trips) {
+    try {
+      const keys = tilesAround(tr.center, 2500);
+      const failed = await ensureTiles(keys);
+      if (failed.length === keys.length) continue;
+      const net = await loadNetwork(keys);
+      const route = walk(net, tr.center, tr.km * 1000, tr.seed);
+      if (route.length < 2) continue;
+      const id = uuid();
+      const pts = densify(route, 25);
+      const speed = 13; // m/s
+      let t = tr.at;
+      await db.runAsync("INSERT INTO journeys (id, user_id, started_at, ended_at, status, role, updated_at, synced, purpose, note) VALUES (?, ?, ?, ?, 'pending', 'driver', ?, 1, ?, ?)",
+        id, me, tr.at, tr.at + (pts.length * 25) / speed * 1000, now, tr.purpose ?? null, tr.note ?? null);
+      for (let i = 0; i < pts.length; i++) {
+        if (i) t += (haversine(pts[i - 1], pts[i]) / speed) * 1000;
+        await db.runAsync('INSERT INTO points (journey_id, seg, t, lat, lon, acc, speed, heading) VALUES (?, 0, ?, ?, ?, 8, ?, NULL)', id, Math.round(t), pts[i][1], pts[i][0], speed);
+      }
+    } catch (e) {
+      console.warn('[sample] trip failed', String(e));
+    }
+  }
+  const disc = [
+    { title: 'Morialta Falls', category: 'waterfall', lat: -34.9017, lon: 138.7225, wish: 0, note: 'Second falls is the prettiest. Steep track back up.' },
+    { title: 'Mount Lofty Summit', category: 'lookout', lat: -34.9785, lon: 138.7085, wish: 0, note: 'Café at the top. Go early on weekends.' },
+    { title: 'Stirling bakery', category: 'food', lat: -35.0045, lon: 138.7180, wish: 0, note: null },
+    { title: 'Waterfall Gully', category: 'waterfall', lat: -34.9665, lon: 138.6800, wish: 1, note: null },
+    { title: 'Cleland Wildlife Park', category: 'wildlife', lat: -34.9670, lon: 138.6990, wish: 1, note: null },
+  ];
+  for (const [i, d] of disc.entries()) {
+    await db.runAsync('INSERT INTO discoveries (id, user_id, title, note, category, lat, lon, visited_at, photos, shared, wish, created_at, updated_at, synced) VALUES (?, ?, ?, ?, ?, ?, ?, ?, \'[]\', 0, ?, ?, ?, 1)',
+      uuid(), me, d.title, d.note, d.category, d.lat, d.lon, now - (i + 1) * 5 * day, d.wish, now - (i + 1) * 4 * day, now);
+  }
+  bumpData();
+  await processPending().catch(() => {});
+  await processPending().catch(() => {});
+  bumpData();
+  console.log('[sample] sample journeys ready');
+}
+
+/** A drive along real roads: keep going, prefer straight on, avoid going back. */
+function walk(net: RoadNetwork, center: LonLat, targetM: number, seed: number): LonLat[] {
+  let s = seed;
+  const rand = () => { s = (s * 1103515245 + 12345) % 2147483648; return s / 2147483648; };
+  const major = (h?: string | null) => !!h && /primary|secondary|tertiary|unclassified|residential/.test(h);
+  const start = net.pieces.filter((p) => major((p as any).highway)).sort((a, b) => haversine(a.a, center) - haversine(b.a, center))[Math.floor(rand() * 5)];
+  if (!start) return [];
+  const used = new Set<number>([net.byId.get(start.id)!]);
+  const out: LonLat[] = [start.a, start.b];
+  let node = start.nb, bearing = start.bearing, dist = start.len;
+  while (dist < targetM) {
+    const edges = (net.adj.get(node) ?? []).filter((e) => !used.has(e.piece));
+    if (!edges.length) break;
+    const scored = edges.map((e) => {
+      const p = net.pieces[e.piece];
+      const fwd = e.to === p.nb;
+      const b = fwd ? p.bearing : (p.bearing + 180) % 360;
+      const turn = Math.abs(((b - bearing + 540) % 360) - 180);
+      return { e, p, fwd, b, score: -turn / 60 + rand() * 1.5 + (major((p as any).highway) ? 1 : 0) };
+    }).sort((x, y) => y.score - x.score);
+    const c = scored[0];
+    used.add(c.e.piece);
+    out.push(c.fwd ? c.p.b : c.p.a);
+    node = c.e.to; bearing = c.b; dist += c.p.len;
+  }
+  return out;
+}
+
+function densify(line: LonLat[], stepM: number): LonLat[] {
+  const out: LonLat[] = [line[0]];
+  for (let i = 1; i < line.length; i++) {
+    const a = line[i - 1], b = line[i];
+    const n = Math.max(1, Math.round(haversine(a, b) / stepM));
+    for (let k = 1; k <= n; k++) out.push([a[0] + ((b[0] - a[0]) * k) / n, a[1] + ((b[1] - a[1]) * k) / n]);
+  }
+  return out;
+}

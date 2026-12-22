@@ -151,13 +151,14 @@ export const ExploreMap = forwardRef<ExploreMapHandle, Props>(function ExploreMa
           source="openmaptiles"
           source-layer="transportation"
           minzoom={11}
-          filter={['all', ['==', ['geometry-type'], 'LineString'], ['match', ['get', 'class'], ['primary', 'secondary', 'tertiary', 'minor', 'track'], true, false]] as any}
+          filter={['all', ['==', ['geometry-type'], 'LineString'], ['match', ['get', 'class'], ['primary', 'secondary', 'tertiary'], true, false]] as any}
           layout={{ 'line-cap': 'round', 'line-join': 'round' }}
           paint={{
+            // a soft halo on the bigger unfamiliar roads only, so dense suburbs stay readable
             'line-color': WANDER_AMBER,
-            'line-opacity': t.dark ? 0.22 : 0.18,
+            'line-opacity': t.dark ? 0.18 : 0.14,
             'line-blur': 3,
-            'line-width': ['interpolate', ['linear'], ['zoom'], 11, 4, 14, 10, 17, 18] as any,
+            'line-width': ['interpolate', ['linear'], ['zoom'], 11, 3, 14, 7, 17, 12] as any,
           }}
         />
       ) : null}
@@ -172,9 +173,16 @@ export const ExploreMap = forwardRef<ExploreMapHandle, Props>(function ExploreMa
           layout={{ 'line-cap': 'round', 'line-join': 'round' }}
           paint={{
             'line-color': p.wander ? WANDER_AMBER : UNEXPLORED_GREEN,
-            'line-opacity': p.wander ? (t.dark ? 0.85 : 0.8) : t.dark ? 0.45 : 0.5,
+            // Wander: main roads stand out, side streets are a quieter amber so junctions stay readable
+            'line-opacity': (p.wander
+              ? ['match', ['get', 'class'], ['minor', 'track'], t.dark ? 0.6 : 0.55, t.dark ? 0.85 : 0.8]
+              : t.dark ? 0.45 : 0.5) as any,
             'line-width': (p.wander
-              ? ['interpolate', ['linear'], ['zoom'], 9, 0.8, 12, 2.2, 15, 4.5, 18, 9]
+              ? ['interpolate', ['linear'], ['zoom'],
+                9, 0.6,
+                12, ['match', ['get', 'class'], ['minor', 'track'], 1.0, 2.0],
+                15, ['match', ['get', 'class'], ['minor', 'track'], 2.0, 3.6],
+                18, ['match', ['get', 'class'], ['minor', 'track'], 4.0, 7]]
               : ['interpolate', ['linear'], ['zoom'], 9, 0.6, 12, 1.6, 15, 3.5, 18, 7]) as any,
           }}
         />
@@ -187,8 +195,9 @@ export const ExploreMap = forwardRef<ExploreMapHandle, Props>(function ExploreMa
           layout={{ 'line-cap': 'round', 'line-join': 'round' }}
           paint={{
             'line-color': casing,
-            'line-opacity': 0.9,
-            'line-width': ['interpolate', ['linear'], ['zoom'], 6, 2.2, 10, 3.5, 14, 7, 18, 14] as any,
+            'line-opacity': 0.95,
+            // your own roads are the strongest thing on the map
+            'line-width': ['interpolate', ['linear'], ['zoom'], 6, 2.6, 10, 4.2, 14, 8.5, 18, 16] as any,
           }}
         />
         <Layer
@@ -197,7 +206,7 @@ export const ExploreMap = forwardRef<ExploreMapHandle, Props>(function ExploreMa
           layout={{ 'line-cap': 'round', 'line-join': 'round' }}
           paint={{
             'line-color': ['get', 'color'] as any,
-            'line-width': ['interpolate', ['linear'], ['zoom'], 6, 1.4, 10, 2.4, 14, 4.5, 18, 9] as any,
+            'line-width': ['interpolate', ['linear'], ['zoom'], 6, 1.6, 10, 2.8, 14, 5.5, 18, 10.5] as any,
             'line-offset': ['interpolate', ['linear'], ['zoom'], 6, ['*', ['get', 'slot'], 1.2], 10, ['*', ['get', 'slot'], 2.2], 14, ['*', ['get', 'slot'], 4.2], 18, ['*', ['get', 'slot'], 8.5]] as any,
           }}
         />
