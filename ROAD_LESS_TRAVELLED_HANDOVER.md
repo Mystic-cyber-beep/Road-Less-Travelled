@@ -5,7 +5,7 @@
 > commercial planning). Upload this file into any AI conversation to give it the full project
 > context.
 >
-> **Last updated:** 23 December 2026 (overnight: cohesive redesign of Explore, Journeys, Discoveries and the Adventure Passport, plus a Wanderer preview) · **App test build:** Android 1.0.39+ / iPhone IPA (branch `claude/hopeful-carson-w8t3ch`) · **Family release (main):** Android 1.0.12
+> **Last updated:** 23 December 2026 (day: the integrated test build of the morning milestone — purpose map, walking, trip photos and Memories, Adventures, Hidden Gems test flow, verified destination photos, the "Where to next?" widget and recording readiness) · **App test build:** Android 1.0.45+ / iPhone IPA (branch `claude/hopeful-carson-w8t3ch`) · **Family release (main):** Android 1.0.12
 >
 > **Kept up to date by:** Claude, at the end of every significant development session (see the
 > change log at the bottom). The detailed sources behind it live in the repository: `docs/PRODUCT_VISION.md`,
@@ -162,10 +162,41 @@ sample data in light and dark mode. **Nothing below is proven on a real phone ye
   shared publicly), "Friendly challenges" (*Planned*), and the planned Wanderer features (trip
   albums and story recaps, custom and group challenges, map themes, more photo backup).
 
-**Not built:** walking, friendly or custom challenges, community Hidden Gems, trip albums and
+*(This list was true overnight. Most of it is now built: see "Integrated test build" below.)*
+**Not built (overnight):** walking, friendly or custom challenges, community Hidden Gems, trip albums and
 recaps, purpose colours on the map itself, the large widget's "Where to next?" redesign, and
 in-app purchase. Purpose tags, journal notes and "want to go" are kept **on the phone only**: the
 cloud backup doesn't carry them yet (needs an additive cloud schema change, decision 19).
+
+## Integrated test build — 23 December 2026: what's real
+One build with every item from the morning milestone (Android test build **1.0.45 or later**,
+installs over the top). Checked by 142 automated tests, the privacy tests on a local copy of the
+server (including the two prepared updates), and the CI emulator walkthrough with sample data.
+**None of it is proven on a real phone yet.** Kara's test: `docs/TEST_INTEGRATED.md`.
+Screenshots: `docs/screenshots/integrated-*.png`.
+
+| Feature | Status |
+|---|---|
+| **Purpose-coloured map:** colour by Adventure / Everyday / Work (Layers chips, or Profile › Trip purposes), your own colours, a default purpose for new trips, untagged roads grey, overlaps resolved Adventure > Everyday > Work; totals unchanged | ☑️ Built and tested in code and on the emulator |
+| **Work roads private** (on by default): roads driven only on Work trips never reach family. Today's server: they're kept on the phone, not backed up. With the prepared update: backed up as private and hidden from family by the server's own rules | ☑️ Tested against a real copy of the server, both ways (journalSync and RLS tests) |
+| **Prepared server update 1** (`supabase/migrations/20261223_journal_privacy.sql`): backs up purpose, notes, walks, steps, trip photos and "want to go"; private roads. Additive, re-runnable | 📋 Prepared and tested locally. **Not applied** (decision 19) |
+| **Walking:** Start › Walking; own notification, jitter-resistant distance, dashed green line, Walks filter, Passport "On foot"; walks never colour roads, count as drives or trigger automatic drive checks | ☑️ Built and tested (recording pipeline tests) |
+| **Step counts:** optional (Profile › Recording), from the phone's own step counter with permission; never estimated | ☑️ Built; ⏳ needs a real phone (the emulator has no step sensor) |
+| **Trip photos:** add from the library or camera on any journey, view, remove; private (never shown to family); deleted with the journey; backed up only once server update 1 is approved | ☑️ Built; ⏳ real phone |
+| **Memories:** month-by-month timeline of drives, walks, trip and place photos, places and patches, with seasonal illustrations | ☑️ Built and tested |
+| **Story recaps** (Wanderer preview): monthly or yearly illustrated story pages; share a numbers-only summary (no map, routes or places) | ☑️ Built (preview) |
+| **Adventures:** five starter adventures with actionable steps (new streets, new road, stopping at public parks, lookouts, beaches and waterfalls, walks, saving places, new towns), time limits and stamps. Progress only from what you do after starting: explored roads, where trips end (and public places a walk passes), places you save | ☑️ Built and tested end to end (a recorded drive ending at a lookout) |
+| **Family challenge:** one shared new-road goal; each person's total from roads already shared, nothing else; anyone who stops sharing drops out | ☑️ Built and tested |
+| **Custom challenges** (Wanderer preview): name, badge, up to six steps with sensible limits, time limit | ☑️ Built (preview) |
+| **Challenges with friends outside the family** | 📋 Not built: needs a server change and approval |
+| **Hidden Gems, test mode:** suggest a saved place; 18+ confirmation; consent and public-access confirmations; contact details and street addresses refused; places near home-like spots or any work stop blocked; review queue with a moderator checklist; approve or reject; approved gems in Nearby with a badge; report hides at once; withdraw any time. **Everything stays on the phone (tested: no network calls)** | ☑️ Built and tested (test mode only) |
+| **Prepared server update 2** (`supabase/migrations/20261224_hidden_gems.sql`): pending by default, moderator-only decisions, submitter identity unreadable, 18+ and consent required by the database, 5 a day, one report per person, 3 reports hide, withdrawal, no anonymous access | 📋 Prepared; 16 privacy tests pass locally. **Not applied; public submissions stay off** (decision 14) |
+| **Catalogue:** botanic gardens and named heritage sites added (not mine shafts or private gardens); a History mood in the planner | ☑️ Built and tested |
+| **Real destination photos:** only via the place's own Wikidata link from OpenStreetMap (never by name or position); the Wikidata item must be within 3 km and not a person; its photo (P18) shown only under CC0, public domain, CC BY or CC BY-SA, with author, licence and a tappable link to the Commons page; source, licence link and review date stored; lazy, cached 30 days, kept for offline; requests carry only the item id and file name | ☑️ Built and tested; checked live for Morialta Conservation Park (Peripitus, CC BY-SA 4.0) and Mount Lofty Botanic Garden. Shown on Nearby, the map's place sheet, the planner, saved places and the wishlist |
+| Kara's two Commons candidates (Morialta (3rd) Falls by John Morton; "Lonely HDR", Henley Beach; both CC BY 2.0) | 📋 Not attached yet: neither is the photo the map's Wikidata link points to, so the app can't verify them automatically. Next step: a small reviewed list that ties each checked photo to one exact map place, with the same credit display |
+| **Large widget "Where to next?":** map with km explored and auto status on top; underneath your next adventure step, the closest place on your list, or a nearby place (changes daily), and **Start adventure**. iPhone large widget gets the idea card | ☑️ Built; ⏳ Samsung check |
+| **Recording readiness:** Profile › Automatic recording shows Ready / what to fix (on, not paused, Allow all the time, precise location, location services, notifications, battery, watching) with one-tap fixes, and a "Recently" log (left, checking, not a drive, saved, paused, blocked, no location) so a missed trip can be explained. Explore shows "Auto-recording ready" or "needs attention". Detection itself is unchanged | ☑️ Built and tested; ⏳ the real-device driving checklist (section I of the test) |
+| In-app purchase, billing, public publishing, live server changes | Not built and not switched on |
 
 ### Status legend (used throughout)
 
@@ -796,38 +827,35 @@ development.
 | 11 | Age policy: 16+ only, or younger members inside a parent-managed family | Parent-managed family members, with strict defaults |
 | 12 | RevenueCat account creation (free) | Yes, when Phase 4 starts |
 | 13 | Source for built-in places (OpenStreetMap, government open data such as park and trail datasets, curated lists) and their licences | OpenStreetMap plus government open data with attribution; verify each licence first |
-| 14 | Hidden Gems public publishing: moderation approach and minimum age | Design now; release only after moderation and safeguards are approved |
+| 14 | Hidden Gems public publishing: moderation approach and minimum age | The full flow works in test mode on the phone, and server update 2 is prepared (18+, moderator approval, reports, withdrawal). Keep public submissions off until moderators, terms and launch are approved |
 | 15 | Brand line to test: "Adventure is closer than you think." | Use it in the redesign and store drafts for testing |
 | 16 | Journey purpose colours: default palette and default purpose for new journeys | Built for review: Adventure terracotta, Everyday blue, Work slate (kept apart from amber "never driven" roads and purple lookout pins). Untagged trips show a dashed suggestion; no default purpose until you choose one. Easy to change |
-| 17 | Walking: when to add it, and whether steps come from the phone's health data | After launch; manual walks first, health data only after a policy review |
+| 17 | Walking: when to add it, and whether steps come from the phone's health data | Done for the test build: manual walks, optional steps from the phone's own step counter (not health apps). Health-app data only after a policy review |
 | 18 | Any future Rediscovery Isle connection | Not now. A written proposal once Road Less Travelled is stable |
-| 19 | Back up purpose tags, journal notes and "want to go" in the cloud (an additive change: three new optional columns on the existing tables; nothing removed) | Yes, before the next family release, so a phone change never loses them |
-| 20 | Work trips and family sharing: should roads first explored on a Work trip be hidden from family members' maps? | Yes, as an option ("Keep work roads private", on by default), built together with decision 19 |
+| 19 | Apply prepared server update 1 (`20261223_journal_privacy.sql`): backs up purpose tags, notes, walks, steps, trip photos and "want to go", and lets work-only roads be backed up privately. Additive, nothing removed, tested on a copy | Yes, before the next family release, so a phone change never loses them. Claude applies it only after your explicit approval |
+| 20 | Work trips and family sharing: roads driven only on Work trips hidden from family | Built: "Keep work roads private", on by default. Confirm you're happy with the default |
+| 22 | Real-phone sign-off of the integrated build (`docs/TEST_INTEGRATED.md`), then whether to merge it to `main` for the family | Test first; merge only after sections A–I pass |
 | 21 | Wanderer launch set and whether testers keep the free preview | Launch with Planner, insights, offline packs, trip albums and recaps, custom and group challenges; testers and family get complimentary access |
 
 ---
 
 ## 17. Recommended next steps
 
-1. **Kara:** install test build **1.0.39 or later** and run the 15-minute test in
-   `docs/TEST_REDESIGN.md` (it replaces `docs/TEST_EXPLORE.md`). Send back what passed, what
-   failed, and what still doesn't feel like the brand.
-2. **Kara and ChatGPT:** review the redesign screenshots (`docs/screenshots/redesign-*.png`)
-   against the travel-gallery, topographic and patch references: patch art style, purpose
-   colours, illustration style, and the Wanderer page and its price.
-3. **Kara:** decisions 19–21 (cloud backup of the new fields, work-trip privacy, the Wanderer
-   launch set).
-4. **Claude:** after Kara's test, fix what failed; then the cloud backup of purpose, notes and
-   wishlist (with approval), purpose colours on the map, and the large widget's "Where to next?"
-   redesign.
-5. **Claude:** review automatic recording on a real phone with a step-by-step test script;
-   challenges (starter set) and walking only after the founder confirms their order.
-6. **Kara:** on the Samsung, tap Start/Stop on a widget and take a short drive; check the widget
-   updates afterwards.
-7. **Kara:** open the developer accounts (Google first, then start its 12-tester clock; then
-   Apple), check the name, and register a domain.
-8. **Claude, in parallel:** Phase 1 (thumbnails, road data and search providers, signing-key
-   plan, verified email, crash reporting, age gate).
+1. **Kara:** install test build **1.0.45 or later** over the top and run `docs/TEST_INTEGRATED.md`
+   (sections A–H parked or on foot; section I is the driving checklist). Send back what passed,
+   what failed and what doesn't feel right.
+2. **Kara and ChatGPT:** review the screenshots (`docs/screenshots/integrated-*.png`): purpose
+   map colours, walk styling, Memories and recap art, Adventures, Hidden Gems wording, photo
+   credits and the "Where to next?" widget.
+3. **Kara:** decisions 19 (apply server update 1), 14 (Hidden Gems launch rules), 20 and 22.
+4. **Claude:** fix what fails in Kara's test. With approval, apply server update 1 to the live
+   server (after a backup) and verify restore on a second phone.
+5. **Claude:** after the driving checklist, tune automatic detection from the "Recently" log
+   (missed starts, short trips) without changing what already works.
+6. **Kara:** open the developer accounts (Google first, then Apple), check the name, register a
+   domain.
+7. **Claude, in parallel:** Phase 1 (road data and search providers, signing-key plan, verified
+   email, crash reporting); a reviewed list of extra licensed photos for popular places.
 
 ---
 
@@ -835,6 +863,7 @@ development.
 
 | Date | Session summary |
 |---|---|
+| 2026-12-23 (day) | **Integrated test build (1.0.45+), the whole morning milestone in one build:** purpose-coloured map with chosen colours, default purpose and private work roads; walking with optional real step counts; private trip photos; Memories and illustrated recaps (preview); Adventures with real progress, stamps, a family challenge and custom challenges (preview); Hidden Gems full flow in test mode (nothing published); gardens and heritage sites; verified Wikimedia Commons destination photos with credits; "Where to next?" large widget; automatic-recording readiness and recent-activity log. Two server updates prepared and tested locally, **not applied**. Local database migrations v3–v4 are additive. 142 automated tests plus RLS tests. Test script `docs/TEST_INTEGRATED.md` |
 | 2026-12-23 (overnight) | **Cohesive redesign (test build 1.0.39+):** original artwork kit (patches, contours, route drawings, illustrations); Journeys travel journal with purpose tags, filters and notes; Discoveries with Nearby, Want to go and Been there; Adventure Passport replacing Statistics; restrained amber and Layers on Explore; illustrated onboarding with optional automatic recording; Wanderer preview with Adventure Planner, insights and offline discovery packs (no billing). Additive database migration (purpose, note, want-to-go; phone only). Emulator walkthrough now covers every new screen with sample data (emulator build only). 105 automated tests |
 | 2026-12-22 (night, later) | **Explore redesign checked and fixed on the emulator:** the test now walks through setup, search, Wander, a place card and dark mode. Fixes: Back reopened setup; the map started on a world view; Wander did nothing without a location fix; search showed duplicates; the legend said green in Wander; place pins too small. CI now retries Maven Central rate limits. Build 1.0.34 for Kara with a pass/fail test |
 | 2026-12-22 (night) | **Explore redesign, first pass (code):** Wander mode (unfamiliar roads amber), a test catalogue of places worth exploring from OpenStreetMap with clustered pins and place cards, a new search bar, a serif display font, a "Where to next?" card with Start adventure, Surprise me and automatic-recording status. 93 automated tests pass. **Kara added** real-world challenges, walking and a possible future Rediscovery link; sections 2, 5, 15, 16 and 17 updated to match |
