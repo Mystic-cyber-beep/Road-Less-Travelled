@@ -77,7 +77,7 @@ function Insights() {
               <Row key={k} gap={6}><View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: PURPOSES[k].color }} /><T variant="small">{PURPOSES[k].label} · {fmtKm(pk[k] * 1000, 0)}</T></Row>
             ))}
           </Row>
-          <T variant="small">Kilometres driven each month, by trip purpose.</T>
+          <T variant="small">Distance driven each month, by trip purpose.</T>
         </Card>
       </Section>
 

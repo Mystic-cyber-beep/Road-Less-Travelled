@@ -53,7 +53,8 @@ export function topPlaces(js: InsightJourney[], n = 5): { name: string; trips: n
 export function newShare(js: InsightJourney[], since = 0): number | null {
   const r = js.filter((j) => j.started_at >= since);
   const d = r.reduce((s, j) => s + j.distance_m, 0);
-  return d > 0 ? r.reduce((s, j) => s + j.new_m, 0) / d : null;
+  // matching can credit slightly more new road than the recorded distance: never show over 100%
+  return d > 0 ? Math.min(1, r.reduce((s, j) => s + j.new_m, 0) / d) : null;
 }
 
 export function purposeKm(js: InsightJourney[]): Record<Purpose, number> {

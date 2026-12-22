@@ -107,7 +107,16 @@ function excluded(tags: Record<string, string>): boolean {
   if (/^(private|no|customers|military|permit)$/.test(access)) return true;
   if (tags.disused || tags.abandoned || tags['disused:tourism'] || tags['abandoned:tourism']) return true;
   if (tags.tourism === 'camp_site' && tags.backcountry === 'yes' && !tags.name) return true;
+  // conservation covenants on private land (South Australia's Heritage Agreements and the like)
+  if (tags.ownership === 'private') return true;
+  if (/heritage agreement|covenant/i.test(`${tags.protection_title ?? ''} ${tags.name ?? ''}`)) return true;
   return false;
+}
+
+/** Also checked on places saved by older versions, before these rules existed. */
+export function isSuggestable(p: Place): boolean {
+  const n = p.name ?? '';
+  return !/heritage agreement|covenant|^unnamed\b/i.test(n);
 }
 
 export function parsePlaces(json: any): Place[] {

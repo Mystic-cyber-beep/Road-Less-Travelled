@@ -1,5 +1,5 @@
 import { haversine, LonLat } from '../core/geo';
-import { Place, parsePlaces, placeTileBBox, placeTileKey, placeTilesFor, placesQuery } from '../core/places';
+import { Place, isSuggestable, parsePlaces, placeTileBBox, placeTileKey, placeTilesFor, placesQuery } from '../core/places';
 import { kvGet, kvSet } from '../data/db';
 import { overpassRequest } from './roadData';
 
@@ -52,7 +52,7 @@ async function downloadTiles(tiles: string[]): Promise<boolean> {
 /** Places cached in memory for the box (instant, no network). */
 export function cachedPlaces(bounds: [number, number, number, number]): Place[] {
   const out: Place[] = [];
-  for (const tile of placeTilesFor(bounds, 40)) out.push(...(mem.get(tile) ?? []));
+  for (const tile of placeTilesFor(bounds, 40)) out.push(...(mem.get(tile) ?? []).filter(isSuggestable));
   return out;
 }
 

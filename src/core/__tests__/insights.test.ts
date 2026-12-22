@@ -25,3 +25,7 @@ test('favourite day, top places, new share', () => {
   expect(newShare([j(1, 10, 5), j(2, 10, 0)])).toBeCloseTo(0.25);
   expect(newShare([])).toBeNull();
 });
+
+test('new-road share never goes over 100%', () => {
+  expect(newShare([{ started_at: 1, distance_m: 1000, new_m: 1050 } as any])).toBe(1);
+});
