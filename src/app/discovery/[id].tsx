@@ -2,6 +2,8 @@ import { Ionicons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
 import { Stack, router, useLocalSearchParams } from 'expo-router';
+import { SavedPlacePhoto } from '../../components/PlacePhoto';
+import { rememberPlaceRef } from '../../services/placePhotos';
 import React, { useEffect, useState } from 'react';
 import { Alert, KeyboardAvoidingView, Linking, Platform, Pressable, ScrollView, Switch, View } from 'react-native';
 import { Segmented } from '../../components/brand';
@@ -16,7 +18,7 @@ import { fmtDate, radius, useTheme } from '../../theme';
 
 /** Add / edit a discovery (or view a family member's shared one). */
 export default function DiscoveryScreen() {
-  const params = useLocalSearchParams<{ id: string; lat?: string; lon?: string; family?: string; title?: string; category?: string; note?: string; wish?: string }>();
+  const params = useLocalSearchParams<{ id: string; lat?: string; lon?: string; family?: string; title?: string; category?: string; note?: string; wish?: string; ref?: string }>();
   const t = useTheme();
   const members = useApp((s) => s.members);
   const isNew = params.id === 'new';
@@ -92,7 +94,8 @@ export default function DiscoveryScreen() {
     if (!isFinite(lat) || !isFinite(lon)) return Alert.alert('Location', 'No location for this discovery.');
     setSaving(true);
     try {
-      await saveDiscovery({ id: isNew ? undefined : params.id, title: title.trim(), note: note.trim() || null, category, lat, lon, visited_at: visitedAt, photos, shared, wish });
+      const savedId = await saveDiscovery({ id: isNew ? undefined : params.id, title: title.trim(), note: note.trim() || null, category, lat, lon, visited_at: visitedAt, photos, shared, wish });
+      if (isNew && params.ref) await rememberPlaceRef(savedId, params.ref);
       router.back();
     } finally {
       setSaving(false);
@@ -107,6 +110,7 @@ export default function DiscoveryScreen() {
     <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1, backgroundColor: t.bg }}>
       <Stack.Screen options={{ title: isNew ? (wish ? 'Save for later' : 'New discovery') : readOnly ? `${owner ?? 'Family'}’s discovery` : 'Discovery' }} />
       <ScrollView contentContainerStyle={{ padding: 16, gap: 16, paddingBottom: 40 }} keyboardShouldPersistTaps="handled">
+        {!photos.length && isFinite(lat) ? <SavedPlacePhoto discoveryId={isNew ? null : params.id} refJson={params.ref} lonlat={[lon, lat]} /> : null}
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 10 }}>
           {photos.map((p, i) => {
             const uri = p.local ?? (p.remote ? urls[p.remote] : undefined);

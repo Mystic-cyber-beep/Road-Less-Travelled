@@ -21,6 +21,8 @@ export interface Place {
   source: PlaceSource;
   /** facts worth showing before someone goes, when the map has them */
   info: { fee?: string; hours?: string; access?: string; description?: string; wheelchair?: string; website?: string };
+  /** the Wikidata item the map itself links this place to (e.g. "Q1234"): the only way photos are found */
+  wikidata?: string;
 }
 
 export const PLACE_KINDS: Record<PlaceKind, { label: string; icon: string; color: string; discovery: string }> = {
@@ -151,7 +153,8 @@ export function parsePlaces(json: any): Place[] {
     if (tags.wheelchair) info.wheelchair = tags.wheelchair;
     const site = tags.website ?? tags['contact:website'];
     if (site && /^https:\/\//.test(site)) info.website = site;
-    out.push({ id, kind, name: (tags.name ?? '').trim() || null, lonlat: [lon, lat], source: 'osm', info });
+    const wd = /^Q\d{1,10}$/.test(tags.wikidata ?? '') ? tags.wikidata : undefined;
+    out.push({ id, kind, name: (tags.name ?? '').trim() || null, lonlat: [lon, lat], source: 'osm', info, ...(wd ? { wikidata: wd } : {}) });
   }
   return out;
 }

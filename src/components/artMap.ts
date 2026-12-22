@@ -1,4 +1,4 @@
-import type { PlaceKind } from '../core/places';
+import type { Place, PlaceKind } from '../core/places';
 import type { Motif, PaletteName } from './art';
 
 /** Which illustration stands in for a photo, by built-in place kind and discovery category. */
@@ -28,3 +28,21 @@ export const CATEGORY_ART: Record<string, { motif: Motif; palette: PaletteName }
   other: { motif: 'compass', palette: 'gold' },
 };
 export const categoryArt = (id: string) => CATEGORY_ART[id] ?? CATEGORY_ART.other;
+
+/** Varied fallback art: each place gets one of a few scenes for its kind, always the same one. */
+const VARIANTS: Record<PlaceKind, { motif: Motif; palette: PaletteName }[]> = {
+  lookout: [{ motif: 'peaks', palette: 'dusk' }, { motif: 'summit', palette: 'gold' }, { motif: 'hills', palette: 'desert' }],
+  waterfall: [{ motif: 'waterfall', palette: 'ocean' }, { motif: 'waterfall', palette: 'forest' }, { motif: 'waterfall', palette: 'meadow' }],
+  beach: [{ motif: 'coast', palette: 'ocean' }, { motif: 'coast', palette: 'dusk' }, { motif: 'coast', palette: 'gold' }],
+  picnic: [{ motif: 'picnic', palette: 'meadow' }, { motif: 'picnic', palette: 'gold' }, { motif: 'leaf', palette: 'meadow' }],
+  reserve: [{ motif: 'forest', palette: 'forest' }, { motif: 'trailhead', palette: 'meadow' }, { motif: 'leaf', palette: 'forest' }],
+  camp: [{ motif: 'camp', palette: 'night' }, { motif: 'camp', palette: 'forest' }, { motif: 'night', palette: 'night' }],
+  garden: [{ motif: 'leaf', palette: 'berry' }, { motif: 'leaf', palette: 'meadow' }, { motif: 'picnic', palette: 'berry' }],
+  heritage: [{ motif: 'town', palette: 'desert' }, { motif: 'books', palette: 'gold' }, { motif: 'town', palette: 'dusk' }],
+};
+export function placeArt(p: Pick<Place, 'id' | 'kind'>): { motif: Motif; palette: PaletteName } {
+  const list = VARIANTS[p.kind] ?? [PLACE_ART[p.kind]];
+  let h = 0;
+  for (let i = 0; i < p.id.length; i++) h = (h * 31 + p.id.charCodeAt(i)) >>> 0;
+  return list[h % list.length];
+}

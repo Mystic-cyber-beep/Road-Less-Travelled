@@ -2,8 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import React, { useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, View, useWindowDimensions } from 'react-native';
-import { SceneArt } from '../components/art';
-import { PLACE_ART } from '../components/artMap';
+import { PlacePhoto } from '../components/PlacePhoto';
 import { StatusTag } from '../components/brand';
 import { WandererGate } from '../components/WandererGate';
 import { Button, Card, Row, T } from '../components/ui';
@@ -103,10 +102,9 @@ function PlanCard({ p, exact }: { p: Plan; exact: boolean }) {
   const t = useTheme();
   const { width } = useWindowDimensions();
   const k = PLACE_KINDS[p.kind];
-  const art = PLACE_ART[p.kind];
   return (
     <View style={{ borderRadius: radius.lg, overflow: 'hidden', backgroundColor: t.card, borderWidth: t.dark ? 1 : 0, borderColor: t.border, shadowColor: t.shadow, shadowOpacity: t.dark ? 0 : 0.08, shadowRadius: 12, shadowOffset: { width: 0, height: 4 }, elevation: t.dark ? 0 : 3 }}>
-      <SceneArt motif={art.motif} palette={art.palette} width={width - 32} height={110} />
+      <PlacePhoto place={p} width={width - 32} height={140} />
       <View style={{ position: 'absolute', left: 12, top: 12, backgroundColor: k.color, borderRadius: radius.pill, paddingHorizontal: 10, paddingVertical: 4, flexDirection: 'row', gap: 5, alignItems: 'center' }}>
         <Ionicons name={k.icon as any} size={13} color="#fff" /><T style={{ color: '#fff', fontWeight: '800', fontSize: 12 }}>{k.label}</T>
       </View>

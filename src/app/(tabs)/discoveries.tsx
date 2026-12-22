@@ -4,6 +4,7 @@ import { router, useFocusEffect } from 'expo-router';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, FlatList, Pressable, View, useWindowDimensions } from 'react-native';
 import { SceneArt } from '../../components/art';
+import { PlacePhoto, SavedPlacePhoto } from '../../components/PlacePhoto';
 import { PLACE_ART, categoryArt } from '../../components/artMap';
 import { FilterChips, ScreenHeader, Segmented, StatusShield, StatusTag } from '../../components/brand';
 import { Button, Card, Row, T } from '../../components/ui';
@@ -167,13 +168,19 @@ function PlaceCard({ p, exact, saved }: { p: Near; exact: boolean; saved: boolea
   const t = useTheme();
   const { width } = useWindowDimensions();
   const k = PLACE_KINDS[p.kind];
-  const art = PLACE_ART[p.kind];
   const notes = placeNotes(p).slice(0, 2);
   return (
     <View style={{ marginHorizontal: 16, borderRadius: radius.lg, overflow: 'hidden', backgroundColor: t.card, borderWidth: t.dark ? 1 : 0, borderColor: t.border,
       shadowColor: t.shadow, shadowOpacity: t.dark ? 0 : 0.08, shadowRadius: 12, shadowOffset: { width: 0, height: 4 }, elevation: t.dark ? 0 : 3 }}>
       <Pressable onPress={() => showPlaceOnMap(p)} accessibilityLabel={`${placeLabel(p)}, show on map`}>
-        <SceneArt motif={art.motif} palette={art.palette} width={width - 32} height={118} />
+        {(p as any).gem?.photos?.length ? (
+          <View>
+            <Image source={{ uri: (p as any).gem.photos[0] }} style={{ width: width - 32, height: 150 }} contentFit="cover" />
+            <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, backgroundColor: '#0000008C', paddingHorizontal: 10, paddingVertical: 4 }}>
+              <T style={{ color: '#fff', fontSize: 10.5, fontWeight: '600' }}>Photo shared with the Hidden Gem (test)</T>
+            </View>
+          </View>
+        ) : <PlacePhoto place={p} width={width - 32} height={150} />}
         <Row gap={6} style={{ position: 'absolute', left: 12, top: 12 }}>
           <View style={{ backgroundColor: k.color, borderRadius: radius.pill, paddingHorizontal: 10, paddingVertical: 4, flexDirection: 'row', alignItems: 'center', gap: 5 }}>
             <Ionicons name={k.icon as any} size={13} color="#fff" /><T style={{ color: '#fff', fontWeight: '800', fontSize: 12 }}>{k.label}</T>
@@ -182,7 +189,6 @@ function PlaceCard({ p, exact, saved }: { p: Near; exact: boolean; saved: boolea
         <View style={{ position: 'absolute', right: 12, top: 12, backgroundColor: '#000000AA', borderRadius: radius.pill, paddingHorizontal: 10, paddingVertical: 4 }}>
           <T style={{ color: '#fff', fontWeight: '800', fontSize: 12 }}>{exact ? fmtKm(p.distance) + ' away' : fmtKm(p.distance) + ' from map centre'}</T>
         </View>
-        <View style={{ position: 'absolute', right: 10, bottom: 8 }}><T style={{ color: '#ffffffcc', fontSize: 10, fontWeight: '700' }}>ILLUSTRATION</T></View>
       </Pressable>
       <View style={{ padding: 14, gap: 6 }}>
         {p.source === 'community' ? (
@@ -220,7 +226,10 @@ function DiscoveryCard({ d }: { d: Discovery }) {
       {photo ? (
         <Image source={{ uri: photo }} style={{ width: 112, minHeight: 112 }} contentFit="cover" />
       ) : (
-        <SceneArt motif={art.motif} palette={art.palette} width={112} height={124} />
+        <View style={{ width: 112, height: 124 }}>
+          <SceneArt motif={art.motif} palette={art.palette} width={112} height={124} />
+          {d.mine ? <View style={{ position: 'absolute', left: 0, top: 0 }}><SavedPlacePhoto discoveryId={d.id} lonlat={[d.lon, d.lat]} width={112} height={124} /></View> : null}
+        </View>
       )}
       <View style={{ flex: 1, padding: 12, gap: 4 }}>
         <Row gap={6}>

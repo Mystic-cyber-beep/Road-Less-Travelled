@@ -4,13 +4,14 @@ import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { router, useFocusEffect } from 'expo-router';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, Image, Linking, Modal, Pressable, ScrollView, View } from 'react-native';
+import { ActivityIndicator, Alert, Image, Linking, Modal, Pressable, ScrollView, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ExploreMap, ExploreMapHandle, MapPin } from '../../components/ExploreMap';
 import { Avatar, Button, Chip, IconButton, Row, T } from '../../components/ui';
 import { Suggestion } from '../../core/explore';
 import { LonLat, haversine } from '../../core/geo';
 import { PLACE_KINDS, Place, placeLabel, placeNotes } from '../../core/places';
+import { PlacePhoto } from '../../components/PlacePhoto';
 import { ExplorationPlan, googleMapsUrl } from '../../core/router';
 import { getDb, kvGet, kvSet } from '../../data/db';
 import { autoReadiness, autoTrackLabel, isAutoActive } from '../../services/autoTrack';
@@ -443,6 +444,7 @@ function PanelView({ panel, setPanel, destination, wander, onSurprise, onExplore
   here: LonLat | null; onSavePlace: (p: Place) => void;
 }) {
   const t = useTheme();
+  const { width: winWidth } = useWindowDimensions();
   const box = [{ backgroundColor: t.overlay, borderRadius: radius.lg, padding: 16, gap: 12 }, cardShadow(t)];
   const close = <IconButton icon="close" label="Close" size={34} bg={t.cardAlt} onPress={() => setPanel({ kind: 'none' })} />;
 
@@ -465,6 +467,7 @@ function PanelView({ panel, setPanel, destination, wander, onSurprise, onExplore
             </Row>
             {close}
           </Row>
+          <PlacePhoto place={p} width={Math.min(winWidth, 560) - 64} height={150} onlyPhoto radius={14} />
           {p.info.description ? <T variant="small" numberOfLines={3}>{p.info.description}</T> : null}
           {notes.length ? (
             <Row gap={6} style={{ flexWrap: 'wrap' }}>
