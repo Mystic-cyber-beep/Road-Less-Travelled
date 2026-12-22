@@ -22,8 +22,9 @@
   readiness/log (`widgets/*`, `services/widgets.ts`, `services/autoTrack.ts`, `app/auto-recording.tsx`). Local
   migrations v3 (walk, steps, photos) and v4 (challenges, place_stops), additive. **Prepared, not applied:**
   `supabase/migrations/20261223_journal_privacy.sql`, `20261224_hidden_gems.sql` (tests in `supabase/tests/`).
-  142 tests. Test script `docs/TEST_INTEGRATED.md`. iPhone CI runs were cancelled before starting (no Mac runner):
-  re-run when available.
+  142 tests. Test script `docs/TEST_INTEGRATED.md`. CI run 46: tests, privacy, APK and emulator
+  walkthrough all green; screenshots `docs/screenshots/integrated-*.png`. The iPhone build is still unproven (its runs were
+  cancelled or cut short by newer pushes; last failure was a 15-minute stop, not a compile error to fix).
 - **2026-12-23 overnight — cohesive redesign (test build 1.0.39+).** Original art kit (`src/components/art.tsx`:
   patches, contours, route thumbnails, scenes) and brand components (`brand.tsx`). Journeys travel journal with
   purpose tags (`core/purpose.ts`), filters and notes; Discoveries with Nearby / Want to go / Been there;

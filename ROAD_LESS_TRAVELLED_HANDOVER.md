@@ -172,7 +172,7 @@ cloud backup doesn't carry them yet (needs an additive cloud schema change, deci
 One build with every item from the morning milestone (Android test build **1.0.46 or later**,
 installs over the top). Checked by 142 automated tests, the privacy tests on a local copy of the
 server (including the two prepared updates), and the CI emulator walkthrough with sample data.
-**None of it is proven on a real phone yet.** Kara's test: `docs/TEST_INTEGRATED.md`.
+CI run 46 (tests, privacy, APK, emulator walkthrough) is green. The iPhone build for these changes hasn't completed yet. **None of it is proven on a real phone yet.** Kara's test: `docs/TEST_INTEGRATED.md`.
 Screenshots: `docs/screenshots/integrated-*.png`.
 
 | Feature | Status |
