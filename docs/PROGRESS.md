@@ -7,13 +7,13 @@
 ## Where things stand
 
 - **Released to the family (main):** 1.0.12 (Android APK, GitHub release `android-latest`).
-- **Test branch:** `claude/hopeful-carson-w8t3ch` (APK 1.0.36+). Prerelease APK `android-latest-claude-hopeful-carson-w8t3ch`;
+- **Test branch:** `claude/hopeful-carson-w8t3ch` (APK 1.0.39+). Prerelease APK `android-latest-claude-hopeful-carson-w8t3ch`;
   unsigned iPhone IPA `ios-latest-claude-hopeful-carson-w8t3ch`. **Do not merge to main until Kara approves.**
 - **Current phase:** Phase 1 (secure foundations and worldwide basics).
 
 ## Done (newest first)
 
-- **2026-12-23 overnight — cohesive redesign (test build 1.0.36+).** Original art kit (`src/components/art.tsx`:
+- **2026-12-23 overnight — cohesive redesign (test build 1.0.39+).** Original art kit (`src/components/art.tsx`:
   patches, contours, route thumbnails, scenes) and brand components (`brand.tsx`). Journeys travel journal with
   purpose tags (`core/purpose.ts`), filters and notes; Discoveries with Nearby / Want to go / Been there;
   Adventure Passport (`core/passport.ts`, levels, next adventures, patch collection); restrained amber and

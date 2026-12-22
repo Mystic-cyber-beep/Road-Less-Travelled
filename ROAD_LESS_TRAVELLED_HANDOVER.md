@@ -5,7 +5,7 @@
 > commercial planning). Upload this file into any AI conversation to give it the full project
 > context.
 >
-> **Last updated:** 23 December 2026 (overnight: cohesive redesign of Explore, Journeys, Discoveries and the Adventure Passport, plus a Wanderer preview) · **App test build:** Android 1.0.36+ / iPhone IPA (branch `claude/hopeful-carson-w8t3ch`) · **Family release (main):** Android 1.0.12
+> **Last updated:** 23 December 2026 (overnight: cohesive redesign of Explore, Journeys, Discoveries and the Adventure Passport, plus a Wanderer preview) · **App test build:** Android 1.0.39+ / iPhone IPA (branch `claude/hopeful-carson-w8t3ch`) · **Family release (main):** Android 1.0.12
 >
 > **Kept up to date by:** Claude, at the end of every significant development session (see the
 > change log at the bottom). The detailed sources behind it live in the repository: `docs/PRODUCT_VISION.md`,
@@ -99,7 +99,7 @@ Give Kara a concrete, short visual test build with a clearly stated version and 
 ---
 
 ### Overnight redesign — 23 December 2026: what's real
-Built on the test branch (Android test build **1.0.36 or later**), checked on the CI emulator with
+Built on the test branch (Android test build **1.0.39 or later**), checked on the CI emulator with
 sample data in light and dark mode. **Nothing below is proven on a real phone yet.** Kara's
 15-minute test: `docs/TEST_REDESIGN.md`. Screenshots: `docs/screenshots/redesign-*.png`.
 
@@ -117,7 +117,8 @@ sample data in light and dark mode. **Nothing below is proven on a real phone ye
   trips get a dashed *suggested* tag (Adventure when lots of new road; Work is never guessed).
   Purpose filters, a purpose picker, a journal note per trip, and a "the way you went" timeline.
 - **Discoveries:** Nearby (built-in places from OpenStreetMap, labelled *Test catalogue*, with
-  kind filters, distance, access notes, Save for later, Directions), **Want to go** (wishlist)
+  kind filters, distance, access notes, Save for later, Directions; private land such as South
+  Australian Heritage Agreements and duplicate map entries are filtered out), **Want to go** (wishlist)
   and **Been there**, illustrated cards where there's no photo (labelled *Illustration*), and
   first-run states that explain what to do.
 - **Adventure Passport** (replaces Statistics; the tab is now "Passport"): level and progress to
@@ -783,7 +784,7 @@ development.
 
 ## 17. Recommended next steps
 
-1. **Kara:** install test build **1.0.36 or later** and run the 15-minute test in
+1. **Kara:** install test build **1.0.39 or later** and run the 15-minute test in
    `docs/TEST_REDESIGN.md` (it replaces `docs/TEST_EXPLORE.md`). Send back what passed, what
    failed, and what still doesn't feel like the brand.
 2. **Kara and ChatGPT:** review the redesign screenshots (`docs/screenshots/redesign-*.png`)
@@ -809,7 +810,7 @@ development.
 
 | Date | Session summary |
 |---|---|
-| 2026-12-23 (overnight) | **Cohesive redesign (test build 1.0.36+):** original artwork kit (patches, contours, route drawings, illustrations); Journeys travel journal with purpose tags, filters and notes; Discoveries with Nearby, Want to go and Been there; Adventure Passport replacing Statistics; restrained amber and Layers on Explore; illustrated onboarding with optional automatic recording; Wanderer preview with Adventure Planner, insights and offline discovery packs (no billing). Additive database migration (purpose, note, want-to-go; phone only). Emulator walkthrough now covers every new screen with sample data (emulator build only). 105 automated tests |
+| 2026-12-23 (overnight) | **Cohesive redesign (test build 1.0.39+):** original artwork kit (patches, contours, route drawings, illustrations); Journeys travel journal with purpose tags, filters and notes; Discoveries with Nearby, Want to go and Been there; Adventure Passport replacing Statistics; restrained amber and Layers on Explore; illustrated onboarding with optional automatic recording; Wanderer preview with Adventure Planner, insights and offline discovery packs (no billing). Additive database migration (purpose, note, want-to-go; phone only). Emulator walkthrough now covers every new screen with sample data (emulator build only). 105 automated tests |
 | 2026-12-22 (night, later) | **Explore redesign checked and fixed on the emulator:** the test now walks through setup, search, Wander, a place card and dark mode. Fixes: Back reopened setup; the map started on a world view; Wander did nothing without a location fix; search showed duplicates; the legend said green in Wander; place pins too small. CI now retries Maven Central rate limits. Build 1.0.34 for Kara with a pass/fail test |
 | 2026-12-22 (night) | **Explore redesign, first pass (code):** Wander mode (unfamiliar roads amber), a test catalogue of places worth exploring from OpenStreetMap with clustered pins and place cards, a new search bar, a serif display font, a "Where to next?" card with Start adventure, Surprise me and automatic-recording status. 93 automated tests pass. **Kara added** real-world challenges, walking and a possible future Rediscovery link; sections 2, 5, 15, 16 and 17 updated to match |
 | 2026-12-22 (late evening) | **Kara added journey purpose** (Work, Everyday, Adventure colours, purpose map, Work vs Adventure insights). Sections 2, 5, 9, 10, 15 and 16 updated to match (document only) |

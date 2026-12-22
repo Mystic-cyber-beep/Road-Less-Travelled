@@ -1,6 +1,6 @@
 # Morning test: the cohesive redesign (Samsung)
 
-**Build:** Road Less Travelled **1.0.36 or later**, from the test branch's Android release
+**Build:** Road Less Travelled **1.0.39 or later**, from the test branch's Android release
 (`android-latest-claude-hopeful-carson-w8t3ch`). It installs over the top. Your journeys,
 roads, places and patches stay. The update adds three empty fields to the phone's database
 (trip purpose, journal note, "want to go"); nothing existing is changed or removed.
