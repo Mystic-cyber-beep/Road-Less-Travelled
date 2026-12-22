@@ -1,11 +1,14 @@
 import * as FileSystem from 'expo-file-system/legacy';
-import { fitRadius, MiniMapRoad, renderMiniMap, toBase64 } from '../core/miniMap';
+import * as Location from 'expo-location';
+import { Platform } from 'react-native';
+import { fitRadius, MiniMapBaseRoad, MiniMapRoad, renderMiniMap, toBase64 } from '../core/miniMap';
+import { MAIN_CLASSES, tileKeyFor, Way } from '../core/roads';
 import { LonLat } from '../core/geo';
 import { getDb, kvGet, kvSet } from '../data/db';
 import { store } from '../state/store';
 import { fmtKm } from '../theme';
 import type { RoadWidgetProps } from '../widgets/types';
-import { autoTrackLabel, isAutoActive } from './autoTrack';
+import { isAutoActive } from './autoTrack';
 
 /**
  * Keeps the home-screen widgets up to date: status, distance, controls and the mini map.
@@ -28,6 +31,10 @@ export function updateWidgetsSoon(delayMs = 1500, redrawMap = false) {
   (timer as any).unref?.();
 }
 
+export function refreshWidgetsOnLeave() {
+  updateWidgetsSoon(0, Date.now() - lastMapAt > 15 * 60_000);
+}
+
 function widgetsModule(): typeof import('../widgets') | null {
   try {
     return require('../widgets');
@@ -41,57 +48,94 @@ export async function updateWidgets(redrawMap = false) {
   const dir = w?.widgetsDirectory;
   if (!w || !dir) return; // no widgets on this platform
   const recording = store.get().recording;
-  const stale = Date.now() - lastMapAt > (recording ? 2 * 60_000 : 6 * 3600_000);
-  let maps = await kvGet<{ light: string; dark: string } | null>('widgetMaps', null);
+  const stale = Date.now() - lastMapAt > (recording ? 4 * 60_000 : 6 * 3600_000);
+  let maps = await kvGet<WidgetMaps | null>('widgetMaps', null);
+  if (maps && !maps.lightSquare) maps = null; // drawn by an older version
   if (redrawMap || stale || !maps) {
-    maps = (await drawMaps(dir).catch(() => null)) ?? maps;
     lastMapAt = Date.now();
+    try {
+      maps = (await drawMaps(dir)) ?? maps;
+      await kvSet('widgetMapError', null);
+    } catch (e: any) {
+      // keep the previous map; remember why, for the help screen
+      console.warn('widget map', e);
+      await kvSet('widgetMapError', `${new Date().toISOString()} ${String(e?.message ?? e)}`);
+    }
   }
-  w.updateRoadWidgets(await widgetProps(maps));
+  const badge = Platform.OS === 'ios' ? await ensureBadge(dir) : null;
+  w.updateRoadWidgets({ ...(await widgetProps(maps)), badge });
 }
 
-export async function widgetProps(maps: { light: string; dark: string } | null): Promise<RoadWidgetProps> {
+/** iPhone widgets can only show images from the shared folder: put the road badge there once. */
+async function ensureBadge(dir: string): Promise<string | null> {
+  const file = `${dir.endsWith('/') ? dir : `${dir}/`}road-badge-v1.png`;
+  try {
+    const info = await FileSystem.getInfoAsync(file);
+    if (!info.exists) {
+      const { BADGE_PNG_BASE64 } = require('../widgets/badgeData');
+      await FileSystem.writeAsStringAsync(file, BADGE_PNG_BASE64, { encoding: FileSystem.EncodingType.Base64 });
+    }
+    return file;
+  } catch {
+    return null;
+  }
+}
+
+type WidgetMaps = { light: string; dark: string; lightSquare: string; darkSquare: string };
+
+export async function widgetProps(maps: WidgetMaps | null): Promise<RoadWidgetProps> {
   const s = store.get();
   const rec = s.recording;
   const auto = s.autoTrack;
   const db = await getDb();
   const mine = await db.getFirstAsync<{ m: number }>('SELECT COALESCE(SUM(len), 0) AS m FROM explored WHERE user_id = ?', s.me.id);
-  const exploredLine = `${fmtKm(mine?.m ?? 0)} explored`;
   const autoOn = isAutoActive(auto);
-  const secondary = !auto.enabled ? '' : autoOn ? 'Pause auto' : 'Resume auto';
+  const secondary = !auto.enabled ? '' : autoOn ? 'Pause' : 'Resume';
   const secondaryUrl = autoOn ? 'roadlesstravelled://track?action=pause' : 'roadlesstravelled://track?action=resume';
-  const base = { secondary, secondaryUrl, mapLight: maps?.light ?? null, mapDark: maps?.dark ?? null };
+  const base = {
+    badge: null as string | null,
+    secondary,
+    secondaryUrl,
+    mapLight: maps?.light ?? null,
+    mapDark: maps?.dark ?? null,
+    mapLightSquare: maps?.lightSquare ?? null,
+    mapDarkSquare: maps?.darkSquare ?? null,
+    explored: fmtKm(mine?.m ?? 0),
+  };
   const stop = { action: 'Stop', actionUrl: 'roadlesstravelled://track?action=stop' };
   const start = { action: 'Start', actionUrl: 'roadlesstravelled://track?action=start' };
 
+  // short texts: they have to fit a 1×1 widget
   if (rec?.auto?.phase === 'checking') {
-    return { ...base, ...stop, mode: 'checking', headline: 'On the move', status: 'Checking for a drive…', sub: 'Stops by itself if you’re not driving' };
+    return { ...base, ...stop, mode: 'checking', headline: 'Moving…', status: 'Checking', sub: 'checking for a drive' };
   }
   if (rec) {
-    const distance = rec.state === 'paused' ? 'Paused' : fmtKm(s.live.distance);
+    const paused = rec.state === 'paused';
     return {
       ...base,
       ...stop,
       mode: 'recording',
-      headline: distance,
-      status: rec.auto ? 'Recording (automatic)' : 'Recording your drive',
-      sub: rec.auto ? 'Ends by itself when you park' : exploredLine,
+      headline: paused ? 'Paused' : fmtKm(s.live.distance),
+      status: paused ? 'Paused' : 'Recording',
+      sub: rec.auto ? 'this drive · auto' : 'this drive',
     };
   }
-  if (auto.enabled && !autoOn) return { ...base, ...start, mode: 'paused', headline: fmtKm(mine?.m ?? 0), status: 'Auto-recording paused', sub: autoTrackLabel(auto).replace('Automatic recording paused ', 'Resumes ').replace(/^Resumes until /, 'Resumes ') };
-  if (autoOn) return { ...base, ...start, mode: 'auto', headline: fmtKm(mine?.m ?? 0), status: 'Auto-recording on', sub: 'Records by itself when you drive' };
-  return { ...base, ...start, mode: 'idle', headline: fmtKm(mine?.m ?? 0), status: 'Ready to explore', sub: 'of roads explored' };
+  const explored = fmtKm(mine?.m ?? 0);
+  if (auto.enabled && !autoOn) return { ...base, ...start, mode: 'paused', headline: explored, status: 'Auto paused', sub: 'explored' };
+  if (autoOn) return { ...base, ...start, mode: 'auto', headline: explored, status: 'Auto on', sub: 'explored' };
+  return { ...base, ...start, mode: 'idle', headline: explored, status: 'Ready', sub: 'explored' };
 }
 
-/** Draw light and dark mini maps into the folder the widgets can read. */
-async function drawMaps(dir: string): Promise<{ light: string; dark: string } | null> {
+/** Draw the mini maps (wide and square, light and dark) into the folder the widgets can read. */
+async function drawMaps(dir: string): Promise<WidgetMaps> {
   const s = store.get();
   const db = await getDb();
-  // centre: where you are now, else the end of your latest drive, else your latest road
+  // centre: where you are now, else the end of your latest drive, else your latest road,
+  // else the phone's last known position (no GPS is switched on for this)
   let here: LonLat | null = s.live.track.length ? s.live.track[s.live.track.length - 1] : null;
   if (!here) {
     const p = await db.getFirstAsync<{ lon: number; lat: number }>(
-      "SELECT p.lon, p.lat FROM points p JOIN journeys j ON j.id = p.journey_id WHERE j.user_id = ? ORDER BY p.t DESC LIMIT 1",
+      'SELECT p.lon, p.lat FROM points p JOIN journeys j ON j.id = p.journey_id WHERE j.user_id = ? ORDER BY p.t DESC LIMIT 1',
       s.me.id,
     );
     if (p) here = [p.lon, p.lat];
@@ -101,7 +145,12 @@ async function drawMaps(dir: string): Promise<{ light: string; dark: string } | 
     const e = await db.getFirstAsync<{ lon1: number; lat1: number }>('SELECT lon1, lat1 FROM explored WHERE user_id = ? ORDER BY last_at DESC LIMIT 1', s.me.id);
     if (e) center = [e.lon1, e.lat1];
   }
-  if (!center) return null;
+  if (!center) {
+    const last = await Location.getLastKnownPositionAsync().catch(() => null);
+    if (last) center = here = [last.coords.longitude, last.coords.latitude];
+  }
+  // nothing known yet: an empty landscape (the widget says to go for a drive)
+  if (!center) center = [138.6, -34.93];
 
   // your roads and the family's shared roads nearby (≤ 12 km)
   const dLat = 12_000 / 111_320;
@@ -116,19 +165,64 @@ async function drawMaps(dir: string): Promise<{ light: string; dark: string } | 
     center[1] - dLat, center[1] + dLat, center[0] - dLon, center[0] + dLon, ...ids,
   );
   const roads: MiniMapRoad[] = rows.map((r) => ({ a: [r.lon1, r.lat1], b: [r.lon2, r.lat2], color: colors.get(r.user_id)!, mine: r.user_id === s.me.id }));
-  const radiusM = fitRadius(center, roads.filter((r) => r.mine));
+  // a little tighter than "fit everything", so the roads fill the widget
+  const radiusM = fitRadius(center, roads.filter((r) => r.mine)) * 0.9;
+  const base = await baseRoads(center, radiusM * 2.2);
+
   const folder = dir.endsWith('/') ? dir : `${dir}/`;
   const stamp = Date.now();
-  const out = { light: `${folder}map-light-${stamp}.png`, dark: `${folder}map-dark-${stamp}.png` };
+  const out: WidgetMaps = {
+    light: `${folder}map-light-${stamp}.png`,
+    dark: `${folder}map-dark-${stamp}.png`,
+    lightSquare: `${folder}map-light-sq-${stamp}.png`,
+    darkSquare: `${folder}map-dark-sq-${stamp}.png`,
+  };
   const track = s.recording ? s.live.track : undefined;
-  for (const dark of [false, true]) {
-    // 4×2 widget ≈ 340×170 pt; drawn at 2× for sharpness
-    const png = renderMiniMap({ width: 680, height: 340, center, radiusM, roads, track, here, dark, scale: 2 });
-    await FileSystem.writeAsStringAsync(dark ? out.dark : out.light, toBase64(png), { encoding: FileSystem.EncodingType.Base64 });
+  // wide for 4×2-type widgets (~360×170), square for taller ones and iPhone large; drawn at 2×
+  const shapes = [
+    { w: 720, h: 340, light: out.light, dark: out.dark },
+    { w: 560, h: 560, light: out.lightSquare, dark: out.darkSquare },
+  ];
+  for (const shape of shapes) {
+    for (const dark of [false, true]) {
+      const png = renderMiniMap({ width: shape.w, height: shape.h, center, radiusM, roads, base, track, here, dark, scale: 2 });
+      await FileSystem.writeAsStringAsync(dark ? shape.dark : shape.light, toBase64(png), { encoding: FileSystem.EncodingType.Base64 });
+    }
   }
   // remove older maps (new names make the widgets reload the image)
-  const old = await kvGet<{ light: string; dark: string } | null>('widgetMaps', null);
+  const old = await kvGet<Partial<WidgetMaps> | null>('widgetMaps', null);
   await kvSet('widgetMaps', out);
-  if (old) for (const f of [old.light, old.dark]) await FileSystem.deleteAsync(f, { idempotent: true }).catch(() => {});
+  for (const f of Object.values(old ?? {})) if (f) await FileSystem.deleteAsync(f, { idempotent: true }).catch(() => {});
+  return out;
+}
+
+/** Roads around `center` from the local road cache (never downloads), for map context. */
+async function baseRoads(center: LonLat, halfM: number): Promise<MiniMapBaseRoad[]> {
+  const db = await getDb();
+  const dLat = halfM / 111_320;
+  const dLon = dLat / Math.max(0.2, Math.cos((center[1] * Math.PI) / 180));
+  const keys = new Set<string>();
+  const step = 0.05;
+  for (let lon = center[0] - dLon; lon <= center[0] + dLon + step; lon += step)
+    for (let lat = center[1] - dLat; lat <= center[1] + dLat + step; lat += step)
+      keys.add(tileKeyFor(Math.min(lon, center[0] + dLon), Math.min(lat, center[1] + dLat)));
+  const list = [...keys].slice(0, 36);
+  if (!list.length) return [];
+  const rows = await db.getAllAsync<{ data: string }>(`SELECT data FROM road_tiles WHERE key IN (${list.map(() => '?').join(',')})`, ...list);
+  const major = new Set(MAIN_CLASSES.slice(0, 5).concat(['motorway_link', 'trunk_link', 'primary_link']));
+  const out: MiniMapBaseRoad[] = [];
+  for (const r of rows) {
+    let ways: Way[];
+    try {
+      ways = JSON.parse(r.data);
+    } catch {
+      continue;
+    }
+    for (const w of ways) {
+      if (w.c.length < 2) continue;
+      const inView = w.c.some((p) => Math.abs(p[0] - center[0]) <= dLon && Math.abs(p[1] - center[1]) <= dLat);
+      if (inView) out.push({ pts: w.c, major: major.has(w.h) });
+    }
+  }
   return out;
 }

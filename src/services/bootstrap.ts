@@ -47,6 +47,9 @@ export async function bootstrap() {
       require('./autoTrack').checkAutoIdle().catch(() => {});
       afterConnect();
     }
+    // leaving the app (usually to the home screen): bring the widgets up to date, with a fresh
+    // map if the last one is more than 15 minutes old (roads may have loaded since)
+    if (s === 'background') require('./widgets').refreshWidgetsOnLeave();
   });
 }
 

@@ -3,7 +3,7 @@ export type RoadWidgetProps = {
   mode: 'recording' | 'checking' | 'paused' | 'auto' | 'idle';
   /** big line: distance so far, or total explored */
   headline: string;
-  /** e.g. "Recording your drive", "Auto-recording on" */
+  /** one or two words: "Ready", "Recording", "Auto on" */
   status: string;
   /** small line under the headline */
   sub: string;
@@ -12,20 +12,30 @@ export type RoadWidgetProps = {
   /** second button on the larger widget (pause/resume automatic recording); '' for none */
   secondary: string;
   secondaryUrl: string;
-  /** file:// PNG of the mini map, light and dark versions (null until first drawn) */
+  /** iPhone: the road badge image in the shared folder (Android has it built in) */
+  badge: string | null;
+  /** total explored, e.g. "128.4 km" */
+  explored: string;
+  /** file:// PNGs of the mini map: wide (≈2:1) and square, light and dark (null until first drawn) */
   mapLight: string | null;
   mapDark: string | null;
+  mapLightSquare: string | null;
+  mapDarkSquare: string | null;
 };
 
 export const EMPTY_WIDGET: RoadWidgetProps = {
   mode: 'idle',
-  headline: 'Ready',
-  status: 'Road Less Travelled',
-  sub: 'Tap Start when you set off',
+  headline: '0 km',
+  status: 'Ready',
+  sub: 'explored',
   action: 'Start',
   actionUrl: 'roadlesstravelled://track?action=start',
   secondary: '',
   secondaryUrl: 'roadlesstravelled://',
+  badge: null,
+  explored: '0 km',
   mapLight: null,
   mapDark: null,
+  mapLightSquare: null,
+  mapDarkSquare: null,
 };

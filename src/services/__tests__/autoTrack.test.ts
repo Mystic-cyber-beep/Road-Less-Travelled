@@ -165,10 +165,10 @@ describe('automatic journey recording', () => {
 
   test('widget text follows the state', async () => {
     let p = await m.widgets.widgetProps(null);
-    expect(p).toMatchObject({ mode: 'auto', action: 'Start', status: 'Auto-recording on', secondary: 'Pause auto' });
+    expect(p).toMatchObject({ mode: 'auto', action: 'Start', status: 'Auto on', secondary: 'Pause' });
     await m.auto.pauseAutoTrack('hour');
     p = await m.widgets.widgetProps(null);
-    expect(p).toMatchObject({ mode: 'paused', secondary: 'Resume auto' });
+    expect(p).toMatchObject({ mode: 'paused', secondary: 'Resume' });
     await m.auto.resumeAutoTrack();
     await m.tracking.startJourney('driver');
     p = await m.widgets.widgetProps(null);

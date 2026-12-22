@@ -13,13 +13,22 @@ export interface MiniMapRoad {
   mine: boolean;
 }
 
+/** A road from the local road cache, drawn faintly underneath (not yet explored). */
+export interface MiniMapBaseRoad {
+  pts: LonLat[];
+  /** motorway … tertiary: drawn a little wider */
+  major: boolean;
+}
+
 export interface MiniMapInput {
   width: number;
   height: number;
   center: LonLat;
-  /** half the width of the area shown, in metres (the map zooms in on smaller areas) */
+  /** half the width or height of the area shown (whichever is smaller), in metres */
   radiusM: number;
   roads: MiniMapRoad[];
+  /** nearby roads not explored yet, for context */
+  base?: MiniMapBaseRoad[];
   /** the drive being recorded now */
   track?: LonLat[];
   trackColor?: string;
@@ -87,24 +96,39 @@ class Canvas {
   }
 }
 
+/** Light and dark map palettes: warm parchment by day, deep forest at night. */
+const PALETTE = {
+  light: {
+    top: [244, 238, 224] as RGB, bottom: [234, 226, 206] as RGB, contour: [221, 211, 186] as RGB,
+    minor: [190, 205, 180] as RGB, major: [166, 188, 158] as RGB, edge: [212, 200, 172] as RGB,
+    here: [47, 107, 79] as RGB, halo: [255, 252, 244] as RGB,
+  },
+  dark: {
+    top: [27, 41, 34] as RGB, bottom: [17, 27, 22] as RGB, contour: [38, 56, 47] as RGB,
+    minor: [52, 74, 62] as RGB, major: [66, 92, 77] as RGB, edge: [8, 14, 11] as RGB,
+    here: [140, 206, 164] as RGB, halo: [14, 22, 18] as RGB,
+  },
+};
+
 export function renderMiniMap(input: MiniMapInput): Uint8Array {
   const { width: W, height: H, dark } = input;
   const k = input.scale ?? 2;
+  const pal = dark ? PALETTE.dark : PALETTE.light;
   const cv = new Canvas(W, H);
 
-  // ── background: soft gradient with faint contour lines
-  const top: RGB = dark ? [24, 36, 30] : [246, 241, 228];
-  const bottom: RGB = dark ? [15, 24, 20] : [233, 228, 210];
-  const contour: RGB = dark ? [52, 74, 62] : [212, 203, 178];
+  // ── background: soft gradient, faint contour lines, and a gentle vignette towards the edges
   for (let y = 0; y < H; y++) {
-    const g = mix(top, bottom, y / H);
+    const g = mix(pal.top, pal.bottom, y / H);
+    const vy = (y / H - 0.5) * 2;
     for (let x = 0; x < W; x++) {
       const u = x / (90 * k);
       const v = y / (90 * k);
       const f = Math.sin(u * 1.7 + Math.sin(v * 1.3) * 1.6) + Math.cos(v * 1.9 - Math.sin(u * 0.9) * 1.4) + 0.5 * Math.sin((u + v) * 2.3);
       const band = Math.abs(((f * 3) % 1 + 1) % 1 - 0.5); // distance to the nearest contour level
       const line = Math.max(0, 1 - Math.abs(band - 0.5) * 18 * (1 / Math.max(0.6, k / 2)));
-      cv.set(x, y, mix(g, contour, line * 0.55));
+      const vx = (x / W - 0.5) * 2;
+      const vig = Math.max(0, Math.sqrt(vx * vx * 0.6 + vy * vy * 0.6) - 0.45) * 0.55;
+      cv.set(x, y, mix(mix(g, pal.contour, line * 0.5), pal.edge, Math.min(0.45, vig)));
     }
   }
 
@@ -112,7 +136,7 @@ export function renderMiniMap(input: MiniMapInput): Uint8Array {
   const [clon, clat] = input.center;
   const mPerDegLat = 111_320;
   const mPerDegLon = 111_320 * Math.cos((clat * Math.PI) / 180);
-  const mPerPx = (input.radiusM * 2) / W;
+  const mPerPx = (input.radiusM * 2) / Math.min(W, H);
   const P = (p: LonLat): [number, number] => [
     W / 2 + ((p[0] - clon) * mPerDegLon) / mPerPx,
     H / 2 - ((p[1] - clat) * mPerDegLat) / mPerPx,
@@ -120,8 +144,25 @@ export function renderMiniMap(input: MiniMapInput): Uint8Array {
   const visible = (a: [number, number], b: [number, number]) =>
     !(Math.max(a[0], b[0]) < -8 || Math.min(a[0], b[0]) > W + 8 || Math.max(a[1], b[1]) < -8 || Math.min(a[1], b[1]) > H + 8);
 
+  // ── unexplored roads nearby: thin and quiet, so your roads stand out
+  // (thinner when zoomed out, where a town's streets would otherwise become a solid block)
+  const zoomOut = Math.min(1, Math.max(0.55, 4 / mPerPx));
+  for (const major of [false, true]) {
+    const w = (major ? 1.5 : 0.9) * k * zoomOut;
+    const c = major ? pal.major : pal.minor;
+    for (const r of input.base ?? []) {
+      if (r.major !== major) continue;
+      let prev = P(r.pts[0]);
+      for (let i = 1; i < r.pts.length; i++) {
+        const cur = P(r.pts[i]);
+        if (visible(prev, cur)) cv.line(prev[0], prev[1], cur[0], cur[1], w, c);
+        prev = cur;
+      }
+    }
+  }
+
   // family first (thinner, softer), then yours on top; outlines before fills so joints are clean
-  const bg: RGB = dark ? [20, 30, 25] : [240, 235, 220];
+  const bg = mix(pal.top, pal.bottom, 0.5);
   const layers: { mine: boolean; casing: boolean }[] = [
     { mine: false, casing: false },
     { mine: true, casing: true },
@@ -134,29 +175,32 @@ export function renderMiniMap(input: MiniMapInput): Uint8Array {
       const b = P(r.b);
       if (!visible(a, b)) continue;
       const c = hexToRgb(r.color);
-      if (!layer.mine) cv.line(a[0], a[1], b[0], b[1], 1.6 * k, mix(c, bg, 0.3));
-      else if (layer.casing) cv.line(a[0], a[1], b[0], b[1], 3.6 * k, dark ? mix(c, [0, 0, 0], 0.6) : mix(c, [255, 255, 255], 0.6));
-      else cv.line(a[0], a[1], b[0], b[1], 2.2 * k, c);
+      if (!layer.mine) cv.line(a[0], a[1], b[0], b[1], 1.7 * k, mix(c, bg, 0.25));
+      else if (layer.casing) cv.line(a[0], a[1], b[0], b[1], 4.2 * k, dark ? mix(c, [0, 0, 0], 0.65) : pal.halo);
+      else cv.line(a[0], a[1], b[0], b[1], 2.6 * k, c);
     }
   }
 
   // the drive in progress: a bold line in the app's green
   if (input.track && input.track.length > 1) {
-    const c = hexToRgb(input.trackColor ?? '#2F6B4F');
-    for (let i = 1; i < input.track.length; i++) {
-      const a = P(input.track[i - 1]);
-      const b = P(input.track[i]);
-      if (visible(a, b)) cv.line(a[0], a[1], b[0], b[1], 3 * k, c, 1);
+    const c = hexToRgb(input.trackColor ?? (dark ? '#8CCEA4' : '#2F6B4F'));
+    for (let pass = 0; pass < 2; pass++) {
+      for (let i = 1; i < input.track.length; i++) {
+        const a = P(input.track[i - 1]);
+        const b = P(input.track[i]);
+        if (!visible(a, b)) continue;
+        if (pass === 0) cv.line(a[0], a[1], b[0], b[1], 5.2 * k, pal.halo, 1);
+        else cv.line(a[0], a[1], b[0], b[1], 3.2 * k, c, 1);
+      }
     }
   }
 
   // you are here
   if (input.here) {
     const [x, y] = P(input.here);
-    const green: RGB = dark ? [124, 196, 150] : [47, 107, 79];
-    cv.disc(x, y, 10 * k, green, 0.2);
-    cv.disc(x, y, 5.2 * k, dark ? [14, 22, 18] : [255, 255, 255], 1);
-    cv.disc(x, y, 3.6 * k, green, 1);
+    cv.disc(x, y, 12 * k, pal.here, 0.16);
+    cv.disc(x, y, 5.6 * k, pal.halo, 1);
+    cv.disc(x, y, 3.8 * k, pal.here, 1);
   }
   return encodePng(W, H, cv.px);
 }

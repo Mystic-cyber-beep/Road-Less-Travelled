@@ -1,79 +1,174 @@
 import { Box, Column, Image, Row, Spacer, Text } from '@expo/ui/jetpack-compose';
-import { background, cornerRadius, fillMaxSize, fillMaxWidth, height, openURL, padding, paddingAll, size, width } from '@expo/ui/jetpack-compose/modifiers';
+import { background, cornerRadius, fillMaxSize, height, openURL, padding, paddingAll, size, width } from '@expo/ui/jetpack-compose/modifiers';
 import { createWidget, widgetsDirectory as dir, type WidgetEnvironment } from 'expo-widgets';
 import { EMPTY_WIDGET, type RoadWidgetProps } from './types';
 
 /*
- * Android home-screen widgets. Code inside a 'widget' function runs in the widget's own small
- * runtime: everything it uses (colours included) must be declared inside it.
+ * Android home-screen widgets (Jetpack Glance).
+ *
+ * Code inside a 'widget' function runs in the widget's own small runtime: everything it uses
+ * (colours included) must be declared inside it. `env.widthDp` / `env.heightDp` are the size the
+ * launcher actually gives the widget (added by patches/expo-widgets*.patch), so each layout
+ * adapts as the widget is resized. Glance can't share space proportionally, so pieces are
+ * anchored to corners with full-size Boxes instead.
+ *
+ * Images: widget_badge and widget_ic_* are drawables built into the app (plugins/withRoadWidgets),
+ * so they show even before the app has run; the maps are files the app draws.
  */
 
-/** Small (2×2): status, distance and a big Start / Stop button. */
+/** Small: the road badge and a Start / Stop button. 1×1, 2×1 (default), 3×1, 2×2 and up. */
 const RoadTracker = (p: RoadWidgetProps, env: WidgetEnvironment) => {
   'widget';
+  const w = Number((env as any).widthDp) || 160;
+  const h = Number((env as any).heightDp) || 80;
   const dark = env.colorScheme === 'dark';
-  const bg = dark ? '#16221C' : '#F4EFE2';
-  const ink = dark ? '#EEF2EF' : '#1F2A24';
-  const muted = dark ? '#A9B5AE' : '#5B6760';
-  const dot = p.mode === 'recording' ? '#D9483B' : p.mode === 'checking' ? '#E0A030' : p.mode === 'paused' ? '#9AA19C' : '#4E9C74';
-  const button = p.mode === 'recording' || p.mode === 'checking' ? '#B9473B' : '#2F6B4F';
-  return (
-    <Column verticalArrangement="spaceBetween" modifiers={[fillMaxSize(), background(bg), cornerRadius(26), paddingAll(14), openURL('roadlesstravelled://')]}>
-      <Row verticalAlignment="center">
-        <Box modifiers={[size(9, 9), background(dot), cornerRadius(5)]} />
-        <Spacer modifiers={[width(6)]} />
-        <Text color={muted} maxLines={1} style={{ fontSize: 12, fontWeight: '600' }}>{p.status}</Text>
-      </Row>
-      <Column>
-        <Text color={ink} maxLines={1} style={{ fontSize: 26, fontWeight: '700' }}>{p.headline}</Text>
-        <Text color={muted} maxLines={1} style={{ fontSize: 12 }}>{p.sub}</Text>
-      </Column>
-      <Box contentAlignment="center" modifiers={[fillMaxWidth(), height(42), background(button), cornerRadius(21), openURL(p.actionUrl)]}>
-        <Text color="#FFFFFF" style={{ fontSize: 15, fontWeight: '700' }}>{p.action}</Text>
+  const bg = dark ? '#17271F' : '#F6F0E2';
+  const ink = dark ? '#F1EEE4' : '#1D2B24';
+  const muted = dark ? '#A8B7AD' : '#6A746C';
+  const live = p.mode === 'recording' || p.mode === 'checking';
+  const accent = live ? '#C4553F' : dark ? '#3F8A63' : '#2F6B4F';
+  const dotColor = p.mode === 'recording' ? '#E0533F' : p.mode === 'checking' ? '#E2A84E' : p.mode === 'paused' ? '#9AA19C' : '#5DB07F';
+  const glyph = live ? 'widget_ic_stop' : 'widget_ic_play';
+
+  // the badge with a little status light on its shoulder
+  const badge = (s: number) => (
+    <Box contentAlignment="topEnd" modifiers={[size(s, s)]}>
+      <Image source={{ uri: 'widget_badge' }} contentScale="fit" modifiers={[size(s, s)]} />
+      {live || p.mode === 'auto' || p.mode === 'paused' ? (
+        <Box contentAlignment="center" modifiers={[size(13, 13), background(bg), cornerRadius(7)]}>
+          <Box modifiers={[size(9, 9), background(dotColor), cornerRadius(5)]} />
+        </Box>
+      ) : null}
+    </Box>
+  );
+  const pill = (label: boolean, big: boolean) => (
+    <Row verticalAlignment="center" modifiers={[background(accent), cornerRadius(big ? 20 : 18), label ? padding(big ? 16 : 13, big ? 10 : 8, big ? 18 : 15, big ? 10 : 8) : paddingAll(big ? 12 : 10), openURL(p.actionUrl)]}>
+      <Image source={{ uri: glyph }} tint="#FFFFFF" modifiers={[size(big ? 14 : 12, big ? 14 : 12)]} />
+      {label ? <Spacer modifiers={[width(7)]} /> : null}
+      {label ? <Text color="#FFFFFF" maxLines={1} style={{ fontSize: big ? 15 : 14, fontWeight: 'bold' }}>{p.action}</Text> : null}
+    </Row>
+  );
+
+  // 1×1: just the badge; tapping anywhere starts or stops
+  if (w < 120 && h < 120) {
+    const s = Math.max(36, Math.min(w, h) - 26);
+    return (
+      <Box contentAlignment="center" modifiers={[fillMaxSize(), background(bg), cornerRadius(22), openURL(p.actionUrl)]}>
+        {badge(s)}
+        <Box contentAlignment="bottomEnd" modifiers={[fillMaxSize(), paddingAll(6)]}>
+          <Box contentAlignment="center" modifiers={[size(24, 24), background(accent), cornerRadius(12)]}>
+            <Image source={{ uri: glyph }} tint="#FFFFFF" modifiers={[size(10, 10)]} />
+          </Box>
+        </Box>
       </Box>
-    </Column>
+    );
+  }
+
+  // one row high: badge on the left, button on the right, the numbers in between if there's room
+  if (h < 130) {
+    const s = Math.max(30, Math.min(46, h - 22));
+    const showText = w >= 230;
+    return (
+      <Box modifiers={[fillMaxSize(), background(bg), cornerRadius(24), openURL('roadlesstravelled://')]}>
+        <Row verticalAlignment="center" modifiers={[fillMaxSize(), padding(12, 0, 12, 0)]}>
+          {badge(s)}
+          {showText ? <Spacer modifiers={[width(10)]} /> : null}
+          {showText ? (
+            <Column>
+              <Text color={ink} maxLines={1} style={{ fontSize: 17, fontWeight: 'bold' }}>{p.headline}</Text>
+              <Text color={muted} maxLines={1} style={{ fontSize: 11 }}>{p.mode === 'idle' ? p.sub : `${p.status} · ${p.sub}`}</Text>
+            </Column>
+          ) : null}
+        </Row>
+        <Box contentAlignment="centerEnd" modifiers={[fillMaxSize(), padding(0, 0, 12, 0)]}>
+          {pill(w >= 150, false)}
+        </Box>
+      </Box>
+    );
+  }
+
+  // two rows or more: badge, numbers, button, centred
+  const s = Math.max(36, Math.min(72, Math.min(w * 0.42, h - 118)));
+  return (
+    <Box contentAlignment="center" modifiers={[fillMaxSize(), background(bg), cornerRadius(26), openURL('roadlesstravelled://')]}>
+      <Column horizontalAlignment="center" verticalArrangement="center" modifiers={[paddingAll(10)]}>
+        {badge(s)}
+        <Spacer modifiers={[height(8)]} />
+        <Text color={ink} maxLines={1} style={{ fontSize: 18, fontWeight: 'bold' }}>{p.headline}</Text>
+        <Text color={muted} maxLines={1} style={{ fontSize: 11 }}>{p.mode === 'idle' ? p.sub : `${p.status} · ${p.sub}`}</Text>
+        <Spacer modifiers={[height(10)]} />
+        {pill(w >= 110, true)}
+      </Column>
+    </Box>
   );
 };
 
-/** Larger (4×2 and up): your explored roads on a mini map, status and controls. */
+/** Large: mostly map, with a status chip, kilometres explored and compact controls on top. */
 const RoadExplorer = (p: RoadWidgetProps, env: WidgetEnvironment) => {
   'widget';
+  const w = Number((env as any).widthDp) || 330;
+  const h = Number((env as any).heightDp) || 170;
   const dark = env.colorScheme === 'dark';
-  const bg = dark ? '#16221C' : '#F4EFE2';
-  const card = dark ? '#16221CE6' : '#FBF8F0E6';
-  const ink = dark ? '#EEF2EF' : '#1F2A24';
-  const muted = dark ? '#A9B5AE' : '#5B6760';
-  const dot = p.mode === 'recording' ? '#D9483B' : p.mode === 'checking' ? '#E0A030' : p.mode === 'paused' ? '#9AA19C' : '#4E9C74';
-  const button = p.mode === 'recording' || p.mode === 'checking' ? '#B9473B' : '#2F6B4F';
-  const map = dark ? p.mapDark : p.mapLight;
+  const bg = dark ? '#16241D' : '#EFE7D4';
+  const chip = dark ? '#14211BE6' : '#FCF8EFEB';
+  const ink = dark ? '#F1EEE4' : '#1D2B24';
+  const muted = dark ? '#A8B7AD' : '#6A746C';
+  const live = p.mode === 'recording' || p.mode === 'checking';
+  const accent = live ? '#C4553F' : dark ? '#3F8A63' : '#2F6B4F';
+  const dotColor = p.mode === 'recording' ? '#E0533F' : p.mode === 'checking' ? '#E2A84E' : p.mode === 'paused' ? '#9AA19C' : '#5DB07F';
+  const square = w / h < 1.55;
+  const map = dark
+    ? (square ? p.mapDarkSquare : p.mapDark) ?? p.mapDark ?? p.mapDarkSquare
+    : (square ? p.mapLightSquare : p.mapLight) ?? p.mapLight ?? p.mapLightSquare;
+  const roomy = w >= 300;
+  const pad = w >= 260 ? 10 : 8;
+
   return (
-    <Box modifiers={[fillMaxSize(), background(bg), cornerRadius(26), openURL('roadlesstravelled://')]}>
+    <Box modifiers={[fillMaxSize(), background(bg), cornerRadius(24), openURL('roadlesstravelled://')]}>
       {map ? <Image source={{ uri: map }} contentScale="crop" modifiers={[fillMaxSize()]} /> : null}
-      <Column verticalArrangement="spaceBetween" modifiers={[fillMaxSize(), paddingAll(12)]}>
-        <Row verticalAlignment="center" modifiers={[background(card), cornerRadius(14), padding(10, 6, 12, 6)]}>
-          <Box modifiers={[size(9, 9), background(dot), cornerRadius(5)]} />
+      {!map ? (
+        <Box contentAlignment="center" modifiers={[fillMaxSize()]}>
+          <Text color={muted} maxLines={2} style={{ fontSize: 12, textAlign: 'center' }}>Open the app once to draw your map</Text>
+        </Box>
+      ) : null}
+
+      {/* top left: who we are and what's happening */}
+      <Box contentAlignment="topStart" modifiers={[fillMaxSize(), paddingAll(pad)]}>
+        <Row verticalAlignment="center" modifiers={[background(chip), cornerRadius(14), padding(5, 5, 11, 5)]}>
+          <Image source={{ uri: 'widget_badge' }} contentScale="fit" modifiers={[size(20, 20)]} />
           <Spacer modifiers={[width(6)]} />
-          <Text color={ink} maxLines={1} style={{ fontSize: 12, fontWeight: '600' }}>{p.status}</Text>
+          {p.mode !== 'idle' ? <Box modifiers={[size(7, 7), background(dotColor), cornerRadius(4)]} /> : null}
+          {p.mode !== 'idle' ? <Spacer modifiers={[width(5)]} /> : null}
+          <Text color={ink} maxLines={1} style={{ fontSize: 12, fontWeight: 'bold' }}>{p.mode === 'idle' ? 'Explored roads' : p.status}</Text>
         </Row>
-        <Row verticalAlignment="bottom" modifiers={[fillMaxWidth()]}>
-          <Column modifiers={[background(card), cornerRadius(16), padding(12, 8, 12, 8)]}>
-            <Text color={ink} maxLines={1} style={{ fontSize: 22, fontWeight: '700' }}>{p.headline}</Text>
-            <Text color={muted} maxLines={1} style={{ fontSize: 11 }}>{p.sub}</Text>
-          </Column>
-          <Spacer modifiers={[fillMaxWidth(0.01)]} />
-          <Column horizontalAlignment="end">
-            {p.secondary ? (
-              <Box contentAlignment="center" modifiers={[background(card), cornerRadius(17), padding(14, 8, 14, 8), openURL(p.secondaryUrl)]}>
-                <Text color={ink} style={{ fontSize: 12, fontWeight: '600' }}>{p.secondary}</Text>
-              </Box>
-            ) : null}
-            <Spacer modifiers={[height(6)]} />
-            <Box contentAlignment="center" modifiers={[background(button), cornerRadius(21), padding(22, 11, 22, 11), openURL(p.actionUrl)]}>
-              <Text color="#FFFFFF" style={{ fontSize: 15, fontWeight: '700' }}>{p.action}</Text>
-            </Box>
-          </Column>
+      </Box>
+
+      {/* bottom left: kilometres */}
+      <Box contentAlignment="bottomStart" modifiers={[fillMaxSize(), paddingAll(pad)]}>
+        <Column modifiers={[background(chip), cornerRadius(16), padding(12, 7, 14, 8)]}>
+          <Text color={ink} maxLines={1} style={{ fontSize: w >= 260 ? 20 : 17, fontWeight: 'bold' }}>{p.headline}</Text>
+          <Text color={muted} maxLines={1} style={{ fontSize: 11 }}>{p.sub}</Text>
+        </Column>
+      </Box>
+
+      {/* bottom right: controls */}
+      <Box contentAlignment="bottomEnd" modifiers={[fillMaxSize(), paddingAll(pad)]}>
+        <Row verticalAlignment="center">
+          {p.secondary && roomy ? (
+            <Row verticalAlignment="center" modifiers={[background(chip), cornerRadius(18), padding(11, 9, 13, 9), openURL(p.secondaryUrl)]}>
+              <Image source={{ uri: p.secondary === 'Pause' ? 'widget_ic_pause' : 'widget_ic_play' }} tint={ink} modifiers={[size(11, 11)]} />
+              <Spacer modifiers={[width(6)]} />
+              <Text color={ink} maxLines={1} style={{ fontSize: 12, fontWeight: 'bold' }}>{p.secondary}</Text>
+            </Row>
+          ) : null}
+          {p.secondary && roomy ? <Spacer modifiers={[width(6)]} /> : null}
+          <Row verticalAlignment="center" modifiers={[background(accent), cornerRadius(20), w >= 220 ? padding(15, 10, 17, 10) : paddingAll(12), openURL(p.actionUrl)]}>
+            <Image source={{ uri: live ? 'widget_ic_stop' : 'widget_ic_play' }} tint="#FFFFFF" modifiers={[size(13, 13)]} />
+            {w >= 220 ? <Spacer modifiers={[width(7)]} /> : null}
+            {w >= 220 ? <Text color="#FFFFFF" maxLines={1} style={{ fontSize: 14, fontWeight: 'bold' }}>{p.action}</Text> : null}
+          </Row>
         </Row>
-      </Column>
+      </Box>
     </Box>
   );
 };

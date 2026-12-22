@@ -1,78 +1,90 @@
 import { HStack, Image, Link, Spacer, Text, VStack, ZStack } from '@expo/ui/swift-ui';
-import { aspectRatio, background, clipShape, containerBackground, font, foregroundStyle, frame, padding, resizable, widgetURL } from '@expo/ui/swift-ui/modifiers';
+import { aspectRatio, background, clipShape, containerBackground, font, foregroundStyle, frame, lineLimit, padding, resizable, widgetURL } from '@expo/ui/swift-ui/modifiers';
 import { createWidget, widgetsDirectory as dir, type WidgetEnvironment } from 'expo-widgets';
 import { EMPTY_WIDGET, type RoadWidgetProps } from './types';
 
 /*
- * iPhone home-screen widgets (same data and look as Android). Taps open the app through a
- * roadlesstravelled:// link: iOS doesn't let a widget start GPS recording by itself.
+ * iPhone home-screen widgets: the same design as Android, adapting to the size chosen
+ * (env.widgetFamily). Taps open the app through a roadlesstravelled:// link: iOS doesn't let
+ * a widget start GPS recording by itself. The road badge and maps are files in the shared
+ * app-group folder written by the app (services/widgets.ts).
  */
 
-/** Small: status, distance, and the whole widget is the Start / Stop button. */
+/** Small: the road badge, the numbers and a Start / Stop button. */
 const RoadTracker = (p: RoadWidgetProps, env: WidgetEnvironment) => {
   'widget';
   const dark = env.colorScheme === 'dark';
-  const bg = dark ? '#16221C' : '#F4EFE2';
-  const ink = dark ? '#EEF2EF' : '#1F2A24';
-  const muted = dark ? '#A9B5AE' : '#5B6760';
-  const dot = p.mode === 'recording' ? '#D9483B' : p.mode === 'checking' ? '#E0A030' : p.mode === 'paused' ? '#9AA19C' : '#4E9C74';
-  const button = p.mode === 'recording' || p.mode === 'checking' ? '#B9473B' : '#2F6B4F';
+  const bg = dark ? '#17271F' : '#F6F0E2';
+  const ink = dark ? '#F1EEE4' : '#1D2B24';
+  const muted = dark ? '#A8B7AD' : '#6A746C';
+  const live = p.mode === 'recording' || p.mode === 'checking';
+  const accent = live ? '#C4553F' : dark ? '#3F8A63' : '#2F6B4F';
   return (
-    <VStack alignment="leading" spacing={6} modifiers={[containerBackground(bg, 'widget'), widgetURL(p.actionUrl), padding({ all: 14 })]}>
-      <HStack spacing={6}>
-        <Text modifiers={[foregroundStyle(dot), font({ size: 10 })]}>●</Text>
-        <Text modifiers={[foregroundStyle(muted), font({ size: 12, weight: 'semibold' })]}>{p.status}</Text>
-      </HStack>
+    <VStack spacing={4} modifiers={[containerBackground(bg, 'widget'), widgetURL(p.actionUrl)]}>
+      {p.badge ? (
+        <Image uiImage={p.badge} modifiers={[resizable(), frame({ width: 54, height: 54 })]} />
+      ) : (
+        <Image systemName="road.lanes" modifiers={[font({ size: 34 }), foregroundStyle(accent)]} />
+      )}
       <Spacer />
-      <Text modifiers={[foregroundStyle(ink), font({ size: 26, weight: 'bold', design: 'rounded' })]}>{p.headline}</Text>
-      <Text modifiers={[foregroundStyle(muted), font({ size: 12 })]}>{p.sub}</Text>
-      <Text modifiers={[foregroundStyle('#FFFFFF'), font({ size: 15, weight: 'bold' }), frame({ maxWidth: 1000, minHeight: 36 }), background(button), clipShape('capsule')]}>
-        {p.action}
-      </Text>
+      <Text modifiers={[foregroundStyle(ink), font({ size: 20, weight: 'bold', design: 'rounded' }), lineLimit(1)]}>{p.headline}</Text>
+      <Text modifiers={[foregroundStyle(muted), font({ size: 11 }), lineLimit(1)]}>{p.mode === 'idle' ? p.sub : `${p.status} · ${p.sub}`}</Text>
+      <Spacer />
+      <HStack spacing={6} modifiers={[padding({ leading: 16, trailing: 18, top: 8, bottom: 8 }), background(accent), clipShape('capsule')]}>
+        <Image systemName={live ? 'stop.fill' : 'play.fill'} modifiers={[font({ size: 12 }), foregroundStyle('#FFFFFF')]} />
+        <Text modifiers={[foregroundStyle('#FFFFFF'), font({ size: 15, weight: 'bold' })]}>{p.action}</Text>
+      </HStack>
     </VStack>
   );
 };
 
-/** Medium and large: mini map of your explored roads with status and controls. */
+/** Small, medium and large: mostly map, with a status chip, kilometres explored and controls. */
 const RoadExplorer = (p: RoadWidgetProps, env: WidgetEnvironment) => {
   'widget';
   const dark = env.colorScheme === 'dark';
-  const bg = dark ? '#16221C' : '#F4EFE2';
-  const card = dark ? '#16221CE6' : '#FBF8F0E6';
-  const ink = dark ? '#EEF2EF' : '#1F2A24';
-  const muted = dark ? '#A9B5AE' : '#5B6760';
-  const dot = p.mode === 'recording' ? '#D9483B' : p.mode === 'checking' ? '#E0A030' : p.mode === 'paused' ? '#9AA19C' : '#4E9C74';
-  const button = p.mode === 'recording' || p.mode === 'checking' ? '#B9473B' : '#2F6B4F';
-  const map = dark ? p.mapDark : p.mapLight;
+  const bg = dark ? '#16241D' : '#EFE7D4';
+  const chip = dark ? '#14211BE6' : '#FCF8EFEB';
+  const ink = dark ? '#F1EEE4' : '#1D2B24';
+  const muted = dark ? '#A8B7AD' : '#6A746C';
+  const live = p.mode === 'recording' || p.mode === 'checking';
+  const accent = live ? '#C4553F' : dark ? '#3F8A63' : '#2F6B4F';
+  const dot = p.mode === 'recording' ? '#E0533F' : p.mode === 'checking' ? '#E2A84E' : p.mode === 'paused' ? '#9AA19C' : '#5DB07F';
+  const family = String(env.widgetFamily ?? 'systemMedium');
+  const small = family === 'systemSmall';
+  const square = family !== 'systemMedium';
+  const map = dark
+    ? (square ? p.mapDarkSquare : p.mapDark) ?? p.mapDark ?? p.mapDarkSquare
+    : (square ? p.mapLightSquare : p.mapLight) ?? p.mapLight ?? p.mapLightSquare;
   return (
     <ZStack modifiers={[containerBackground(bg, 'widget')]}>
       {map ? <Image uiImage={map} modifiers={[resizable(), aspectRatio({ contentMode: 'fill' })]} /> : null}
-      <VStack alignment="leading" modifiers={[padding({ all: 12 })]}>
-        <HStack spacing={6} modifiers={[padding({ leading: 10, trailing: 12, top: 6, bottom: 6 }), background(card), clipShape('capsule')]}>
-          <Text modifiers={[foregroundStyle(dot), font({ size: 10 })]}>●</Text>
-          <Text modifiers={[foregroundStyle(ink), font({ size: 12, weight: 'semibold' })]}>{p.status}</Text>
+      <VStack alignment="leading" modifiers={[padding({ all: small ? 9 : 11 })]}>
+        <HStack spacing={6} modifiers={[padding({ leading: 5, trailing: 11, top: 5, bottom: 5 }), background(chip), clipShape('capsule')]}>
+          {p.badge ? <Image uiImage={p.badge} modifiers={[resizable(), frame({ width: 20, height: 20 })]} /> : null}
+          {p.mode !== 'idle' ? <Text modifiers={[foregroundStyle(dot), font({ size: 9 })]}>●</Text> : null}
+          <Text modifiers={[foregroundStyle(ink), font({ size: 12, weight: 'semibold' }), lineLimit(1)]}>{p.mode === 'idle' ? (small ? 'Explored' : 'Explored roads') : p.status}</Text>
         </HStack>
         <Spacer />
         <HStack alignment="bottom">
-          <VStack alignment="leading" spacing={1} modifiers={[padding({ leading: 12, trailing: 12, top: 8, bottom: 8 }), background(card), clipShape('roundedRectangle', 16)]}>
-            <Text modifiers={[foregroundStyle(ink), font({ size: 22, weight: 'bold', design: 'rounded' })]}>{p.headline}</Text>
-            <Text modifiers={[foregroundStyle(muted), font({ size: 11 })]}>{p.sub}</Text>
+          <VStack alignment="leading" spacing={0} modifiers={[padding({ leading: 12, trailing: 13, top: 7, bottom: 8 }), background(chip), clipShape('roundedRectangle', 16)]}>
+            <Text modifiers={[foregroundStyle(ink), font({ size: small ? 16 : 20, weight: 'bold', design: 'rounded' }), lineLimit(1)]}>{p.headline}</Text>
+            <Text modifiers={[foregroundStyle(muted), font({ size: 11 }), lineLimit(1)]}>{p.sub}</Text>
           </VStack>
           <Spacer />
-          <VStack alignment="trailing" spacing={6}>
-            {p.secondary ? (
-              <Link destination={p.secondaryUrl}>
-                <Text modifiers={[foregroundStyle(ink), font({ size: 12, weight: 'semibold' }), padding({ leading: 14, trailing: 14, top: 8, bottom: 8 }), background(card), clipShape('capsule')]}>
-                  {p.secondary}
-                </Text>
-              </Link>
-            ) : null}
-            <Link destination={p.actionUrl}>
-              <Text modifiers={[foregroundStyle('#FFFFFF'), font({ size: 15, weight: 'bold' }), padding({ leading: 22, trailing: 22, top: 11, bottom: 11 }), background(button), clipShape('capsule')]}>
-                {p.action}
-              </Text>
+          {p.secondary && !small ? (
+            <Link destination={p.secondaryUrl}>
+              <HStack spacing={5} modifiers={[padding({ leading: 11, trailing: 13, top: 9, bottom: 9 }), background(chip), clipShape('capsule')]}>
+                <Image systemName={p.secondary === 'Pause' ? 'pause.fill' : 'play.fill'} modifiers={[font({ size: 10 }), foregroundStyle(ink)]} />
+                <Text modifiers={[foregroundStyle(ink), font({ size: 12, weight: 'semibold' })]}>{p.secondary}</Text>
+              </HStack>
             </Link>
-          </VStack>
+          ) : null}
+          <Link destination={p.actionUrl}>
+            <HStack spacing={6} modifiers={[padding(small ? { all: 11 } : { leading: 15, trailing: 17, top: 10, bottom: 10 }), background(accent), clipShape('capsule')]}>
+              <Image systemName={live ? 'stop.fill' : 'play.fill'} modifiers={[font({ size: 12 }), foregroundStyle('#FFFFFF')]} />
+              {small ? null : <Text modifiers={[foregroundStyle('#FFFFFF'), font({ size: 14, weight: 'bold' })]}>{p.action}</Text>}
+            </HStack>
+          </Link>
         </HStack>
       </VStack>
     </ZStack>

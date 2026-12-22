@@ -68,6 +68,7 @@
       ]
     },
     "plugins": [
+      "./plugins/withRoadWidgets",
       "./plugins/withoutPushEntitlement",
       "expo-router",
       [
@@ -128,7 +129,7 @@
             {
               "name": "RoadTracker",
               "displayName": "Road Less Travelled",
-              "description": "Start and stop journeys and see whether you're recording.",
+              "description": "A little road badge with a Start / Stop button.",
               "ios": {
                 "supportedFamilies": [
                   "systemSmall"
@@ -137,9 +138,9 @@
               },
               "android": {
                 "targetCellWidth": 2,
-                "targetCellHeight": 2,
+                "targetCellHeight": 1,
                 "minWidth": 110,
-                "minHeight": 110,
+                "minHeight": 40,
                 "resizeMode": "both",
                 "initialLayout": "src/widgets/RoadWidgets.android.tsx"
               }
@@ -147,9 +148,10 @@
             {
               "name": "RoadExplorer",
               "displayName": "Explored roads",
-              "description": "A mini map of the roads you've explored, with recording controls.",
+              "description": "A mini map of the roads you've explored, with Start / Stop.",
               "ios": {
                 "supportedFamilies": [
+                  "systemSmall",
                   "systemMedium",
                   "systemLarge"
                 ],
