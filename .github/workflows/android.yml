@@ -172,7 +172,8 @@ jobs:
         with:
           gradle-version: '8.10.2'
       - name: Build the widget host (test-only app)
-        run: gradle -p tools/widget-host :app:assembleDebug --no-daemon -q
+        # Maven Central sometimes answers 429 (too many requests): wait and try again
+        run: for i in 1 2 3; do gradle -p tools/widget-host :app:assembleDebug --no-daemon -q && break; [ $i = 3 ] && exit 1; sleep 90; done
       - run: npm ci
       - name: Build an x86_64 copy of the app for the emulator
         run: |
@@ -181,7 +182,7 @@ jobs:
           cd android
           sed -i 's/^org.gradle.jvmargs=.*/org.gradle.jvmargs=-Xmx6g -XX:MaxMetaspaceSize=1g/' gradle.properties
           sed -i 's/^reactNativeArchitectures=.*/reactNativeArchitectures=x86_64/' gradle.properties
-          ./gradlew assembleRelease --no-daemon -PreactNativeArchitectures=x86_64
+          for i in 1 2 3; do ./gradlew assembleRelease --no-daemon -PreactNativeArchitectures=x86_64 && break; [ $i = 3 ] && exit 1; sleep 90; done
           mkdir -p ../apk && cp app/build/outputs/apk/release/*.apk ../apk/
       - name: Enable KVM for the emulator
         run: |
