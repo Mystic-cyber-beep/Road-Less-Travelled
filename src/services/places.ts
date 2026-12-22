@@ -32,7 +32,9 @@ async function downloadTiles(tiles: string[]): Promise<boolean> {
     Math.max(...boxes.map((b) => b[2])), Math.max(...boxes.map((b) => b[3])),
   ];
   try {
+    const t0 = Date.now();
     const all = parsePlaces(await overpassRequest(placesQuery(box), 40_000));
+    console.log(`[places] ${all.length} places for ${tiles.length} map squares in ${Date.now() - t0} ms`);
     const byTile = new Map<string, Place[]>(tiles.map((k) => [k, []]));
     for (const p of all) byTile.get(placeTileKey(p.lonlat[0], p.lonlat[1]))?.push(p);
     for (const [tile, places] of byTile) {
@@ -40,7 +42,8 @@ async function downloadTiles(tiles: string[]): Promise<boolean> {
       kvSet(cacheKey(tile), { at: Date.now(), places }).catch(() => {});
     }
     return true;
-  } catch {
+  } catch (e: any) {
+    console.warn(`[places] download failed: ${e?.message ?? e}`);
     for (const t of tiles) failedAt.set(t, Date.now());
     return false;
   }

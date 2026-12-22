@@ -324,7 +324,7 @@ export default function ExploreScreen() {
             <T color={destination ? t.text : t.muted} numberOfLines={1} style={{ flex: 1 }}>{destination ? destination.name : 'Search places, towns or roads'}</T>
             {!destination ? <Ionicons name="search" size={20} color={t.muted} /> : null}
             {destination ? (
-              <Pressable hitSlop={10} onPress={() => { store.set({ destination: null }); setPanel({ kind: 'none' }); }}>
+              <Pressable hitSlop={10} accessibilityRole="button" accessibilityLabel="Clear destination" onPress={() => { store.set({ destination: null }); setPanel({ kind: 'none' }); }}>
                 <Ionicons name="close-circle" size={22} color={t.muted} />
               </Pressable>
             ) : (
@@ -373,7 +373,7 @@ export default function ExploreScreen() {
           </Row>
         ) : null}
 
-        {!driverLocked ? <PanelView panel={panel} setPanel={setPanel} destination={destination} onSurprise={doSurprise} onExploreRoute={doExploreRoute} routeLoading={loading?.what === 'route'} openGoogle={openGoogle} here={here} onSavePlace={savePlace} /> : null}
+        {!driverLocked ? <PanelView panel={panel} setPanel={setPanel} destination={destination} wander={wander} onSurprise={doSurprise} onExploreRoute={doExploreRoute} routeLoading={loading?.what === 'route'} openGoogle={openGoogle} here={here} onSavePlace={savePlace} /> : null}
 
         {recording ? (
           <RecordingBar recording={recording} distance={live.distance} now={now} locked={driverLocked} lastFixAt={live.lastFixAt}
@@ -398,8 +398,8 @@ export default function ExploreScreen() {
   );
 }
 
-function PanelView({ panel, setPanel, destination, onSurprise, onExploreRoute, routeLoading, openGoogle, here, onSavePlace }: {
-  panel: Panel; setPanel: (p: Panel) => void; destination: { name: string; detail: string; lonlat: LonLat } | null;
+function PanelView({ panel, setPanel, destination, wander, onSurprise, onExploreRoute, routeLoading, openGoogle, here, onSavePlace }: {
+  panel: Panel; setPanel: (p: Panel) => void; destination: { name: string; detail: string; lonlat: LonLat } | null; wander: boolean;
   onSurprise: (again: boolean) => void; onExploreRoute: () => void; routeLoading: boolean; openGoogle: (u: string) => void;
   here: LonLat | null; onSavePlace: (p: Place) => void;
 }) {
@@ -473,10 +473,12 @@ function PanelView({ panel, setPanel, destination, onSurprise, onExploreRoute, r
         <View style={box}>
           <Row style={{ justifyContent: 'space-between', alignItems: 'flex-start' }}>
             <View style={{ flex: 1 }}>
-              <T variant="h2" numberOfLines={2}>{destination.name}</T>
+              <T variant="displaySm" numberOfLines={2}>{destination.name}</T>
               {destination.detail ? <T variant="small" numberOfLines={2}>{destination.detail}</T> : null}
               <T variant="small" style={{ marginTop: 4 }}>
-                <T variant="small" color="#16A34A">Green</T> roads are unexplored · coloured roads are explored
+                {wander
+                  ? <><T variant="small" color={WANDER_AMBER}>Amber</T> roads are new to you · coloured roads are explored</>
+                  : <><T variant="small" color="#16A34A">Green</T> roads are unexplored · coloured roads are explored</>}
               </T>
             </View>
             {close}

@@ -96,10 +96,11 @@ if tap "Search a place or address|Search places"; then
   sleep 2; adb shell input text "Morialta%sConservation%sPark"; sleep 6
   adb exec-out screencap -p > "$OUT/5-search.png"
   tap "Montacute, South Australia|Woodforde, South Australia" && sleep 10
-  tap "^Close"; sleep 4
+  adb exec-out screencap -p > "$OUT/5-destination.png"
+  tap "Clear destination"; sleep 4
 fi
 appshot 5-explore-local 20
-tap "^Wander" && appshot 6-wander 30
+tap "^Wander" && appshot 6-wander 45
 if tap "(Lookout|Waterfall|Beach|Picnic spot|Nature reserve|Campground)$"; then appshot 7-place 4; tap "^Close"; sleep 1; fi
 tap "^Wander" && sleep 3
 # Back on the map must leave the app, never reopen first-time setup
@@ -113,5 +114,5 @@ tap "^Wander"; adb shell cmd uimode night no
 kill $GEO 2>/dev/null || true
 
 adb logcat -d > "$OUT/logcat-full.txt"
-grep -iE "WidgetHost|widget|glance|ReactNativeJS|AndroidRuntime|FATAL" "$OUT/logcat-full.txt" | tail -400 > "$OUT/logcat.txt" || true
+grep -iE "WidgetHost|widget|glance|ReactNativeJS|\[places\]|AndroidRuntime|FATAL" "$OUT/logcat-full.txt" | tail -400 > "$OUT/logcat.txt" || true
 ls -la "$OUT"
