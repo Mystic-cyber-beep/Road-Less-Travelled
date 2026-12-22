@@ -77,6 +77,9 @@ tap() { # tap the first element whose text or accessibility label matches the re
 }
 appshot() { sleep "${2:-3}"; adb exec-out screencap -p > "$OUT/$1.png"; }
 
+# keep the emulator's GPS fed (Adelaide Hills) so "where am I" answers quickly
+( for i in $(seq 1 150); do adb emu geo fix 138.80 -35.02 > /dev/null 2>&1; sleep 2; done ) &
+GEO=$!
 adb shell am start -W -n app.roadlesstravelled/.MainActivity > /dev/null
 sleep 8
 if tap "Let.s go"; then
@@ -84,16 +87,19 @@ if tap "Let.s go"; then
   sleep 1; tap "^Next" ; sleep 3
   tap "Skip for now|Start exploring"; sleep 6
 fi
-appshot 5-explore-start 10
-tap "^Wander" && appshot 6-wander 25
-tap "(Lookout|Waterfall|Beach|Picnic spot|Nature reserve|Campground)$" && appshot 7-place 4
-adb shell input keyevent KEYCODE_BACK; sleep 1
-tap "^Close" ; sleep 1
-tap "^Wander" && appshot 8-explore-local 6
+appshot 5-explore-start 20
+tap "^Wander" && appshot 6-wander 30
+if tap "(Lookout|Waterfall|Beach|Picnic spot|Nature reserve|Campground)$"; then appshot 7-place 4; tap "^Close"; sleep 1; fi
+tap "^Wander" && appshot 8-explore-local 8
+# Back on the map must leave the app, never reopen first-time setup
+adb shell input keyevent KEYCODE_BACK; sleep 3
+adb exec-out screencap -p > "$OUT/8-after-back.png"
+adb shell am start -W -n app.roadlesstravelled/.MainActivity > /dev/null; sleep 6
 adb shell cmd uimode night yes
 appshot 9-explore-dark 10
 tap "^Wander" && appshot 9-wander-dark 12
 tap "^Wander"; adb shell cmd uimode night no
+kill $GEO 2>/dev/null || true
 
 adb logcat -d > "$OUT/logcat-full.txt"
 grep -iE "WidgetHost|widget|glance|ReactNativeJS|AndroidRuntime|FATAL" "$OUT/logcat-full.txt" | tail -400 > "$OUT/logcat.txt" || true

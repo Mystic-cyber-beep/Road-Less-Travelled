@@ -20,6 +20,7 @@ import { processJourney } from '../../services/processing';
 import { prefetchAround } from '../../services/roadPrefetch';
 import { discardJourney, finishJourney, pauseJourney, resumeJourney, startJourney } from '../../services/tracking';
 import { familyDiscoveries } from '../../services/sync';
+import { mapState } from '../../state/mapState';
 import { store, toast, useApp } from '../../state/store';
 import { WANDER_AMBER, cardShadow, fmtClock, fmtDate, fmtDuration, fmtKm, radius, useTheme } from '../../theme';
 
@@ -82,6 +83,10 @@ export default function ExploreScreen() {
   }, [recording?.state]);
 
   useEffect(() => {
+    // first visit with no saved view and no drives yet: start near you, not on a world map
+    if (mapState.zoom < 3) {
+      getHere().then((p) => { if (p && mapState.zoom < 3) { setHere(p); mapRef.current?.flyTo(p, 12.5); } }).catch(() => {});
+    }
     kvGet('explore:wander', false).then(setWander).catch(() => {});
     kvGet('explore:places', true).then(setShowPlaces).catch(() => {});
   }, []);
@@ -110,6 +115,11 @@ export default function ExploreScreen() {
       if (p) {
         setHere(p);
         if (!recording) { setFollow(false); mapRef.current?.flyTo(p, 13.5); }
+      } else if ((viewRef.current?.zoom ?? 0) < 11) {
+        // no location: wander around the area on screen instead, close enough to see roads
+        const c = mapState.zoom > 4 ? mapState.center : null;
+        if (c) mapRef.current?.flyTo(c, 13.5);
+        else toast('Allow location, or zoom in on an area, to wander near you', 'compass');
       }
     }
   };

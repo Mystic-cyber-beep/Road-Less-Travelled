@@ -1,5 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
-import { router } from 'expo-router';
+import { Redirect, router } from 'expo-router';
 import React, { useState } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -21,6 +21,7 @@ export default function Onboarding() {
   const [color, setColor] = useState(me.color);
   const [emoji, setEmoji] = useState(me.emoji);
   const [perm, setPerm] = useState<{ fg: boolean; bg: boolean } | null>(null);
+  const onboarded = useApp((s) => s.onboarded);
 
   const finish = async () => {
     await kvSet('onboarded', true);
@@ -29,6 +30,9 @@ export default function Onboarding() {
     // opened from a family invitation: carry on to joining
     if (await getPendingInvite()) router.push('/family');
   };
+
+  // Already set up (for example after pressing Back on the map): never show setup again.
+  if (onboarded) return <Redirect href="/" />;
 
   return (
     <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1, backgroundColor: t.bg }}>
