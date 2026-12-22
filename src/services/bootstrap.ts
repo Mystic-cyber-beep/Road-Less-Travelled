@@ -1,7 +1,8 @@
 import NetInfo from '@react-native-community/netinfo';
 import { AppState as RNAppState } from 'react-native';
 import { getDb, kvGet, kvSet } from '../data/db';
-import { AppState, DEFAULT_ME, Me, Member, store } from '../state/store';
+import { AppState, bumpData, DEFAULT_ME, Me, Member, store } from '../state/store';
+import { setUnits } from '../theme';
 import { initCloud } from './cloud';
 import { processPending } from './processing';
 import { fullSync } from './sync';
@@ -25,6 +26,7 @@ export async function bootstrap() {
   const members = (await db.getAllAsync<any>('SELECT * FROM members')).map(
     (m): Member => ({ userId: m.user_id, name: m.name, color: m.color, emoji: m.emoji, sharing: !!m.sharing }),
   );
+  setUnits(settings.units ?? 'auto');
   store.set({ me, onboarded, themePref, settings, members, showUnexplored });
   await loadAutoTrack().catch(() => {});
   await restoreRecording().catch(() => {});
@@ -64,7 +66,13 @@ async function afterConnect() {
 }
 
 export async function savePrefs(patch: Partial<Pick<AppState, 'themePref' | 'settings' | 'showUnexplored'>>) {
+  const unitsChanged = !!patch.settings && patch.settings.units !== store.get().settings.units;
+  if (patch.settings) setUnits(patch.settings.units ?? 'auto');
   store.set(patch);
+  if (unitsChanged) {
+    bumpData(); // re-render every distance on screen
+    updateWidgetsSoon(300);
+  }
   if (patch.themePref) await kvSet('theme', patch.themePref);
   if (patch.settings) await kvSet('settings', patch.settings);
   if (patch.showUnexplored !== undefined) await kvSet('showUnexplored', patch.showUnexplored);

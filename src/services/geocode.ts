@@ -8,7 +8,6 @@ import { USER_AGENT } from './roadData';
  */
 const PHOTON = 'https://photon.komoot.io/api/';
 const NOMINATIM = 'https://nominatim.openstreetmap.org';
-const AU_BBOX = '112.5,-44.0,154.0,-9.0';
 
 export interface Place {
   id: string;
@@ -50,7 +49,7 @@ export async function searchPlaces(q: string, near?: LonLat): Promise<Place[]> {
   const query = q.trim();
   if (query.length < 2) return [];
   try {
-    let url = `${PHOTON}?q=${encodeURIComponent(query)}&limit=10&lang=en&bbox=${AU_BBOX}`;
+    let url = `${PHOTON}?q=${encodeURIComponent(query)}&limit=10&lang=en`;
     if (near) url += `&lat=${near[1].toFixed(4)}&lon=${near[0].toFixed(4)}&location_bias_scale=0.3`;
     const json = await getJson(url);
     const out: Place[] = (json.features ?? []).map((f: any, i: number) => {
@@ -70,7 +69,7 @@ export async function searchPlaces(q: string, near?: LonLat): Promise<Place[]> {
   } catch {}
   // fallback: Nominatim
   await nominatimThrottle();
-  const json = await getJson(`${NOMINATIM}/search?q=${encodeURIComponent(query)}&format=jsonv2&countrycodes=au&limit=10&addressdetails=1`);
+  const json = await getJson(`${NOMINATIM}/search?q=${encodeURIComponent(query)}&format=jsonv2&limit=10&addressdetails=1`);
   return (json ?? []).map((r: any) => ({
     id: `${r.osm_type}${r.osm_id}`,
     name: r.name || r.display_name.split(',')[0],
@@ -85,6 +84,7 @@ export async function searchPlaces(q: string, near?: LonLat): Promise<Place[]> {
 export interface ReverseResult {
   place: string | null; // suburb / town / locality
   state: string | null;
+  country: string | null;
   road: string | null;
   label: string;
 }
@@ -95,7 +95,7 @@ export async function reverseGeocode(p: LonLat): Promise<ReverseResult | null> {
     const r = await getJson(`${NOMINATIM}/reverse?lat=${p[1]}&lon=${p[0]}&format=jsonv2&zoom=16&addressdetails=1`);
     const a = r?.address ?? {};
     const place = a.suburb ?? a.town ?? a.village ?? a.hamlet ?? a.locality ?? a.city_district ?? a.city ?? a.county ?? null;
-    return { place, state: a.state ?? null, road: a.road ?? null, label: [a.road, place].filter(Boolean).join(', ') || r?.display_name || '' };
+    return { place, state: a.state ?? a.province ?? a.region ?? null, country: a.country ?? null, road: a.road ?? null, label: [a.road, place].filter(Boolean).join(', ') || r?.display_name || '' };
   } catch {
     return null;
   }
@@ -113,7 +113,7 @@ export interface Area {
 export async function searchAreas(q: string): Promise<Area[]> {
   await nominatimThrottle();
   const json = await getJson(
-    `${NOMINATIM}/search?q=${encodeURIComponent(q)}&format=jsonv2&countrycodes=au&limit=8&polygon_geojson=1&polygon_threshold=0.0015`,
+    `${NOMINATIM}/search?q=${encodeURIComponent(q)}&format=jsonv2&limit=8&polygon_geojson=1&polygon_threshold=0.0015`,
     25000,
   );
   return (json ?? [])

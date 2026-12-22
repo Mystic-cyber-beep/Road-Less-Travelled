@@ -76,7 +76,7 @@ export default function SearchScreen() {
         ListEmptyComponent={
           q.trim().length < 2 ? (
             <View style={{ padding: 24, gap: 8 }}>
-              <T variant="small" center>Search anywhere in Australia. Pick a result to see which roads around it you’ve explored, then navigate there or plan an exploration route.</T>
+              <T variant="small" center>Search anywhere in the world. Pick a result to see which roads around it you’ve explored, then navigate there or plan an exploration route.</T>
             </View>
           ) : undefined
         }

@@ -6,7 +6,7 @@ import { MAIN_CLASSES, tileKeyFor, Way } from '../core/roads';
 import { LonLat } from '../core/geo';
 import { getDb, kvGet, kvSet } from '../data/db';
 import { store } from '../state/store';
-import { fmtKm } from '../theme';
+import { fmtKm, setUnits } from '../theme';
 import type { RoadWidgetProps } from '../widgets/types';
 import { isAutoActive } from './autoTrack';
 
@@ -47,6 +47,8 @@ export async function updateWidgets(redrawMap = false) {
   const w = widgetsModule();
   const dir = w?.widgetsDirectory;
   if (!w || !dir) return; // no widgets on this platform
+  // Background tasks can run before bootstrap(): pick up the saved km/miles choice.
+  setUnits((await kvGet<{ units?: 'auto' | 'km' | 'mi' }>('settings', {})).units ?? 'auto');
   const recording = store.get().recording;
   const stale = Date.now() - lastMapAt > (recording ? 4 * 60_000 : 6 * 3600_000);
   let maps = await kvGet<WidgetMaps | null>('widgetMaps', null);

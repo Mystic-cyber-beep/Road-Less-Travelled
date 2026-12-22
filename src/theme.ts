@@ -1,7 +1,7 @@
 import { useColorScheme } from 'react-native';
 import { useApp } from './state/store';
 
-/** Free OpenStreetMap vector maps from OpenFreeMap (no key, no usage limits, all of Australia). */
+/** Free OpenStreetMap vector maps from OpenFreeMap (no key, worldwide coverage). */
 export const MAP_STYLES = {
   light: 'https://tiles.openfreemap.org/styles/liberty',
   dark: 'https://tiles.openfreemap.org/styles/dark',
@@ -93,10 +93,42 @@ export function cardShadow(t: Theme) {
   };
 }
 
+export type UnitPref = 'auto' | 'km' | 'mi';
+/** Countries whose road signs use miles. */
+const MILES_REGIONS = new Set(['US', 'GB', 'LR', 'MM', 'PR', 'VI', 'GU', 'AS', 'MP', 'IM', 'JE', 'GG', 'FK']);
+
+/** The phone's locale, e.g. "en-AU" (undefined lets Intl pick the device default). */
+export function deviceLocale(): string | undefined {
+  try {
+    return Intl.NumberFormat().resolvedOptions().locale;
+  } catch {
+    return undefined;
+  }
+}
+
+function localeUsesMiles(): boolean {
+  const region = (deviceLocale() ?? '').split(/[-_]/).find((part, i) => i > 0 && /^[A-Z]{2}$/.test(part));
+  return !!region && MILES_REGIONS.has(region);
+}
+
+let unitPref: UnitPref = 'auto';
+let useMiles = localeUsesMiles();
+/** Called at start-up and whenever the user changes the setting. */
+export function setUnits(pref: UnitPref) {
+  unitPref = pref;
+  useMiles = pref === 'mi' || (pref === 'auto' && localeUsesMiles());
+}
+export const unitsAreMiles = () => useMiles;
+export const unitLabel = () => (useMiles ? 'mi' : 'km');
+export const currentUnitPref = () => unitPref;
+
+const M_PER_MI = 1609.344;
+
+/** Format a distance in metres in the user's units (km or miles). The name is historical. */
 export function fmtKm(m: number, digits?: number): string {
-  const km = m / 1000;
-  const d = digits ?? (km < 10 ? 1 : 0);
-  return `${km.toLocaleString('en-AU', { minimumFractionDigits: d, maximumFractionDigits: d })} km`;
+  const v = m / (useMiles ? M_PER_MI : 1000);
+  const d = digits ?? (v < 10 ? 1 : 0);
+  return `${v.toLocaleString(deviceLocale(), { minimumFractionDigits: d, maximumFractionDigits: d })} ${useMiles ? 'mi' : 'km'}`;
 }
 
 export function fmtDuration(ms: number): string {
@@ -114,6 +146,6 @@ export function fmtClock(ms: number): string {
 
 export function fmtDate(ms: number, withTime = false): string {
   const d = new Date(ms);
-  const date = d.toLocaleDateString('en-AU', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
-  return withTime ? `${date}, ${d.toLocaleTimeString('en-AU', { hour: 'numeric', minute: '2-digit' })}` : date;
+  const date = d.toLocaleDateString(deviceLocale(), { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
+  return withTime ? `${date}, ${d.toLocaleTimeString(deviceLocale(), { hour: 'numeric', minute: '2-digit' })}` : date;
 }

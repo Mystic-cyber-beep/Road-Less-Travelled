@@ -6,13 +6,13 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Avatar, Card, Chip, Input, Progress, Row, Section, Stat, T } from '../../components/ui';
 import { ACHIEVEMENTS, StatsSnapshot } from '../../core/achievements';
 import { usersForView } from '../../hooks/useExplored';
-import { Area, areaAt, searchAreas } from '../../services/geocode';
+import { Area, areaAt, reverseGeocode, searchAreas } from '../../services/geocode';
 import { getHere } from '../../services/exploreActions';
 import { PersonStats, areaExploration, checkAchievements, familyStats, personStats, snapshot } from '../../services/stats';
 import { useApp } from '../../state/store';
-import { fmtDate, radius, useTheme } from '../../theme';
+import { fmtDate, fmtKm, radius, useTheme } from '../../theme';
 
-const km = (v: number) => `${v.toLocaleString('en-AU', { maximumFractionDigits: v < 100 ? 1 : 0 })} km`;
+const km = (v: number) => fmtKm(v * 1000, v < 100 ? 1 : 0);
 
 export default function Stats() {
   const t = useTheme();
@@ -160,7 +160,12 @@ function AreaCard() {
         <Row gap={8} style={{ flexWrap: 'wrap' }}>
           <Chip label="Where I am" icon="locate" onPress={() => quick('your suburb', async () => { const h = await getHere(); return h ? areaAt(h, 14) : null; })} />
           <Chip label="My council area" icon="business" onPress={() => quick('your council area', async () => { const h = await getHere(); return h ? areaAt(h, 10) : null; })} />
-          <Chip label="South Australia" icon="flag" onPress={() => quick('South Australia', async () => (await searchAreas('South Australia'))[0] ?? null)} />
+          <Chip label="My state" icon="flag" onPress={() => quick('your state', async () => {
+            const h = await getHere();
+            const r = h ? await reverseGeocode(h) : null;
+            if (!r?.state) return null;
+            return (await searchAreas([r.state, r.country].filter(Boolean).join(', ')))[0] ?? null;
+          })} />
         </Row>
         <Input value={q} onChangeText={setQ} placeholder="Search a suburb, town, region or state" returnKeyType="search"
           onSubmitEditing={async () => { if (q.trim().length < 2) return; setBusy('Searching…'); try { setOptions(await searchAreas(q)); } catch {} setBusy(null); }} />

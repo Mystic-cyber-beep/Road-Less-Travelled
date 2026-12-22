@@ -1,3 +1,4 @@
+import { fmtKm } from '../theme';
 import { LonLat, encodePolyline, simplify, haversine } from '../core/geo';
 import { DEFAULT_MATCH, GpsPoint, drivenDistance, matchTrack } from '../core/matcher';
 import { getDb, inTransaction } from '../data/db';
@@ -111,7 +112,7 @@ export async function processJourney(journeyId: string, opts: { quiet?: boolean 
   );
   store.set({ processing: null });
   bumpData();
-  if (!opts.quiet) toast(newM > 0 ? `${(newM / 1000).toFixed(1)} km of new road explored!` : 'Journey saved — all familiar roads this time.', 'sparkles');
+  if (!opts.quiet) toast(newM > 0 ? `${fmtKm(newM, 1)} of new road explored!` : 'Journey saved — all familiar roads this time.', 'sparkles');
   await checkAchievements(!opts.quiet);
   requestBackup();
   require('./widgets').updateWidgetsSoon(2000, true);

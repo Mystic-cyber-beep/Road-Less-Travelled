@@ -1,3 +1,4 @@
+import { fmtKm } from '../theme';
 import * as Location from 'expo-location';
 import { pickSurprise, suggestRoads, Suggestion } from '../core/explore';
 import { LonLat, haversine, projectToSegment } from '../core/geo';
@@ -71,7 +72,7 @@ export async function explorationRoute(dest: LonLat, onProgress: (msg: string) =
   const from = (await getHere()) ?? mapState.center;
   const dist = haversine(from, dest);
   if (dist > MAX_ROUTE_KM * 1000) {
-    return { plan: null, from, reason: `That's ${Math.round(dist / 1000)} km away. Exploration routes work for trips up to ${MAX_ROUTE_KM} km — use Google Maps to get there, then try Surprise Me nearby.` };
+    return { plan: null, from, reason: `That's ${fmtKm(dist, 0)} away. Exploration routes work for trips up to ${fmtKm(MAX_ROUTE_KM * 1000, 0)} — use Google Maps to get there, then try Surprise Me nearby.` };
   }
   const margin = Math.max(3000, dist * 0.3);
   const keys = tilesForCorridor(from, dest, margin);

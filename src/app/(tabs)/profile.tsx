@@ -96,6 +96,15 @@ export default function Profile() {
             </Row>
           </View>
           <Divider />
+          <View style={{ paddingVertical: 12, gap: 8 }}>
+            <T style={{ fontWeight: '600' }}>Distances</T>
+            <Row gap={8}>
+              {(['auto', 'km', 'mi'] as const).map((u) => (
+                <Chip key={u} label={u === 'auto' ? 'Automatic' : u === 'km' ? 'Kilometres' : 'Miles'} selected={(settings.units ?? 'auto') === u} onPress={() => savePrefs({ settings: { ...settings, units: u } })} />
+              ))}
+            </Row>
+          </View>
+          <Divider />
           <ListItem icon="download" title="Offline maps" subtitle="Download areas for country trips without reception" onPress={() => router.push('/offline')} />
           <Divider />
           <ListItem icon="battery-charging" title="Reliable recording" subtitle="Permissions & Samsung battery settings" onPress={() => router.push('/tracking-help')} />

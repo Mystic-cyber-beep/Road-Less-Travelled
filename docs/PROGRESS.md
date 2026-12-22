@@ -1,0 +1,61 @@
+# Progress tracker
+
+> Update this file at the end of every working session, and keep entries short.
+> Vision: `PRODUCT_VISION.md` · Plan and risks: `ROADMAP.md` · Owner steps: `LAUNCH_CHECKLIST.md`.
+
+## Where things stand
+
+- **Released to the family (main):** 1.0.12 (Android APK, GitHub release `android-latest`).
+- **Test branch:** `claude/hopeful-carson-w8t3ch`. Prerelease APK `android-latest-claude-hopeful-carson-w8t3ch`;
+  unsigned iPhone IPA `ios-latest-claude-hopeful-carson-w8t3ch`. **Do not merge to main until Kara approves.**
+- **Current phase:** Phase 1 (secure foundations and worldwide basics).
+
+## Done (newest first)
+
+| Date | What | Where |
+|---|---|---|
+| 2026-12 | Worldwide basics: search no longer limited to Australia; km/miles setting (automatic by locale); dates and numbers follow the phone's locale; "My state" replaces the SA-only shortcut | `theme.ts`, `geocode.ts`, Profile → Distances |
+| 2026-12 | Product vision, roadmap, risks, costs, free/premium split, launch checklist | `docs/` |
+| 2026-12 | Widgets redesign: map-first explorer widget, compact road-badge tracker, sizes that adapt (patched expo-widgets passes the real size) | `src/widgets/`, `patches/`, `plugins/withRoadWidgets.js` |
+| 2026-12 | Emulator CI job that screenshots widgets at several sizes, light and dark | `tools/widget-host/`, `android.yml` → `widget-preview` |
+| 2026-12 | Automatic journey recording (opt-in, privacy pause, "checking for a drive"), first widgets, earthy icon, iPhone build in CI | |
+| 2026-11 | Clickable invitation links (family site on GitHub Pages), server hardening, row-level security tests (29) | `site/`, `supabase/` |
+| 2026-11 | Supabase backup and restore, family groups, export and deletion, offline maps, exploration routes, achievements, area completion | |
+
+## Next up (Phase 1, in order)
+
+1. ⬜ Check widget screenshots from CI and fix whatever looks wrong; Kara checks them on her Samsung.
+2. ⬜ Photo pipeline: resize to at most 2048 px, thumbnails, backup quotas (keep existing photos).
+3. ⬜ Road tiles from OSM extracts on static hosting (move off public Overpass), and a geocoder on a commercial-use plan.
+4. ⬜ Versioned migrations for the local SQLite and server databases.
+5. ⬜ Production Android signing key (needs Kara's OK and a planned reinstall after backup).
+6. ⬜ Verified email sign-up and custom SMTP (needs a domain).
+7. ⬜ Crash reporting (Sentry free tier, location data stripped).
+8. ⬜ Privacy policy and terms drafts; age gate.
+
+Then Phase 2: trips, journey notes and timeline, place favourites, collections and wishlist,
+galleries, and groups v2 with per-group sharing.
+
+## Waiting on Kara
+
+- Create the public `mystic-cyber-beep.github.io` repository (family site), then make this repository private.
+- Supabase auth URL settings (see README "Server").
+- Developer accounts (Google US$25, Apple US$99 a year), name/trademark check, domain.
+- Approve Supabase Pro when the beta starts.
+- Test the new widgets on the Samsung (branch APK installs over the top and keeps data).
+
+## Rules for every session
+
+- Preserve all existing user data. Make no destructive database changes; schema changes are additive and migrate.
+- Purchase nothing, publish nothing, switch on no live payments, broaden no tokens without Kara's approval.
+- Never touch Rediscovery Isle.
+- Never weaken security to make testing easier. Only the public anon key goes into the app.
+- The app is worldwide: no Australia-only assumptions in code (content such as specific achievements is fine).
+- Keep CI green: `npm test` (needs local Postgres, see README), `npx tsc --noEmit`, privacy tests.
+
+## Known gaps and notes
+
+- Achievement descriptions use fixed km goals (e.g. "Explore 100 km"); show them in miles for miles users when achievements are redesigned (Phase 3).
+- Default map centre before the first location fix is Adelaide (`mapState.ts`). Harmless, but change it to the last known position.
+- The "Into the Outback" achievement is Australia-specific content.
+- Android signs with the public Expo debug key (see ROADMAP R6).

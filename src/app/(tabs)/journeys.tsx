@@ -7,7 +7,7 @@ import { Card, Empty, Row, T } from '../../components/ui';
 import { getDb } from '../../data/db';
 import { processPending } from '../../services/processing';
 import { useApp } from '../../state/store';
-import { fmtDate, fmtDuration, fmtKm, useTheme } from '../../theme';
+import { deviceLocale, fmtDate, fmtDuration, fmtKm, useTheme } from '../../theme';
 
 export interface JourneyRow {
   id: string;
@@ -101,7 +101,7 @@ function JourneyCard({ j }: { j: JourneyRow }) {
 function groupByMonth(rows: JourneyRow[]) {
   const out: { title: string; data: JourneyRow[] }[] = [];
   for (const r of rows) {
-    const title = new Date(r.started_at).toLocaleDateString('en-AU', { month: 'long', year: 'numeric' });
+    const title = new Date(r.started_at).toLocaleDateString(deviceLocale(), { month: 'long', year: 'numeric' });
     let s = out[out.length - 1];
     if (!s || s.title !== title) out.push((s = { title, data: [] }));
     s.data.push(r);

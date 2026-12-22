@@ -63,7 +63,7 @@ export interface AppState {
   showUnexplored: boolean;
   cloud: CloudState;
   toast: { id: number; text: string; icon?: string } | null;
-  settings: { allowUnsealed: boolean; allow4wd: boolean; maxDetour: number; defaultRole: 'driver' | 'passenger' };
+  settings: { allowUnsealed: boolean; allow4wd: boolean; maxDetour: number; defaultRole: 'driver' | 'passenger'; units: 'auto' | 'km' | 'mi' };
   /** A place chosen in search, shown on the Explore map. */
   destination: { name: string; detail: string; lonlat: [number, number] } | null;
   /** Ask the Explore map to fly somewhere (e.g. "show on map" from a discovery). */
@@ -107,7 +107,7 @@ export const store = new Store<AppState>({
   cloud: { configured: false, signedIn: false, email: null, syncing: false, lastSync: null, error: null, familyId: null, familyName: null, inviteCode: null, isFamilyOwner: false, backup: null },
   toast: null,
   autoTrack: { enabled: false, pausedUntil: null },
-  settings: { allowUnsealed: true, allow4wd: false, maxDetour: 0.5, defaultRole: 'driver' },
+  settings: { allowUnsealed: true, allow4wd: false, maxDetour: 0.5, defaultRole: 'driver', units: 'auto' },
   destination: null,
   focus: null,
 });
