@@ -145,6 +145,22 @@ appshot 24-plan-results 2; swipe_up; appshot 24-plan-results-2 2
 adb shell input keyevent KEYCODE_BACK; sleep 2
 tap "^Profile\|" && appshot 25-profile 4
 tap "Wanderer, the proposed" && appshot 26-wanderer 4 && swipe_up && appshot 26-wanderer-2 2 && adb shell input keyevent KEYCODE_BACK && sleep 2
+# ---- New in this build: purposes, walks, adventures, memories and recap, Hidden Gems ----
+open_link() { adb shell am start -W -a android.intent.action.VIEW -d "roadlesstravelled://$1" app.roadlesstravelled > /dev/null; sleep "${2:-4}"; }
+back() { adb shell input keyevent KEYCODE_BACK; sleep 2; }
+tap "^Explore\|" && sleep 2
+tap "^Start adventure" && appshot 30-start-sheet 3 && back
+open_link purposes && appshot 31-purposes 1 && tap "Show my roads by purpose" && appshot 32-purpose-map 12
+tap "^Journeys\|" && sleep 3 && tap "^Walks" && appshot 33-walks 3 && tap "(Morning|Afternoon|Evening|Night) walk" && appshot 34-walk-detail 8 && back
+open_link adventures 6 && appshot 35-adventures 2 && swipe_up && appshot 35-adventures-2 2 && back
+open_link challenge-new && appshot 36-custom-challenge 2 && back
+open_link memories 6 && appshot 37-memories 2 && swipe_up && appshot 37-memories-2 2
+tap "recap" && appshot 38-recap 4 && adb shell input swipe 950 1200 120 1200 250 && appshot 38-recap-2 2 && adb shell input swipe 950 1200 120 1200 250 && appshot 38-recap-3 2 && back
+back
+open_link gems && appshot 39-gems 2 && tap "^Review queue" && appshot 40-gems-review 2 && back
+open_link auto-recording && appshot 41-auto-recording 2 && back
+tap "^Discoveries\|" && sleep 4 && tap "^Been there" && sleep 2 && tap "Morialta Falls" && appshot 42-discovery-gem-button 3 && swipe_up && appshot 42-discovery-2 2 && back
+
 adb shell cmd uimode night yes; sleep 3
 tap "^Journeys\|" && appshot 27-journeys-dark 5
 tap "^Passport\|" && appshot 28-passport-dark 5

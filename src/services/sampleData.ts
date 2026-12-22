@@ -67,9 +67,38 @@ export async function seedSampleData() {
     await db.runAsync('INSERT INTO discoveries (id, user_id, title, note, category, lat, lon, visited_at, photos, shared, wish, created_at, updated_at, synced) VALUES (?, ?, ?, ?, ?, ?, ?, ?, \'[]\', 0, ?, ?, ?, 1)',
       uuid(), me, d.title, d.note, d.category, d.lat, d.lon, now - (i + 1) * 5 * day, d.wish, now - (i + 1) * 4 * day, now);
   }
+  // two walks (a loop through Morialta, and one around Stirling with steps counted)
+  const walks: { at: number; center: LonLat; r: number; steps: number | null; title?: string }[] = [
+    { at: now - 2 * day - 6 * 3600e3, center: [138.7215, -34.9025], r: 380, steps: null },
+    { at: now - 12 * day, center: [138.7185, -35.0035], r: 260, steps: 3840 },
+  ];
+  for (const w of walks) {
+    const id = uuid();
+    const n = Math.round((2 * Math.PI * w.r) / 4);
+    await db.runAsync("INSERT INTO journeys (id, user_id, started_at, ended_at, status, role, updated_at, synced, activity, steps) VALUES (?, ?, ?, ?, 'pending', 'passenger', ?, 1, 'walk', ?)",
+      id, me, w.at, w.at + n * 3000, now, w.steps);
+    for (let i = 0; i <= n; i++) {
+      const a = (i / n) * 2 * Math.PI;
+      const wob = 1 + 0.12 * Math.sin(a * 5);
+      const lon = w.center[0] + ((w.r * wob * Math.cos(a)) / (111320 * Math.cos((w.center[1] * Math.PI) / 180)));
+      const lat = w.center[1] + (w.r * wob * Math.sin(a)) / 110574;
+      await db.runAsync('INSERT INTO points (journey_id, seg, t, lat, lon, acc, speed, heading) VALUES (?, 0, ?, ?, ?, 6, 1.3, NULL)', id, w.at + i * 3000, lat, lon);
+    }
+  }
   bumpData();
   await processPending().catch(() => {});
   await processPending().catch(() => {});
+  // an adventure in progress (started before the drives, so they count) and a sample Hidden Gem
+  try {
+    const { startStarter } = require('./challenges');
+    await startStarter('backyard', now - 20 * day);
+    const { submitGem, moderateGem } = require('./gems');
+    const g = await submitGem('sample', { title: 'Fern Gully Falls (sample)', description: 'A short shady walk to a seasonal waterfall. Best after rain. Sample gem for the test build.',
+      category: 'waterfall', lonlat: [138.7262, -34.8995], consentAccess: true, consentPublic: true, consentPhotos: true, photos: 0 }, []);
+    await moderateGem(g.id, true);
+  } catch (e) {
+    console.warn('[sample] extras failed', String(e));
+  }
   bumpData();
   console.log('[sample] sample journeys ready');
 }
