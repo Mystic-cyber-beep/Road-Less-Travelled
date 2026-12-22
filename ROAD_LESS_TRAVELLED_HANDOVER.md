@@ -5,7 +5,7 @@
 > commercial planning). Upload this file into any AI conversation to give it the full project
 > context.
 >
-> **Last updated:** 22 December 2026 · **App test build:** Android 1.0.26 / iPhone IPA (branch
+> **Last updated:** 22 December 2026 (evening: founder direction merged into all sections) · **App test build:** Android 1.0.26 / iPhone IPA (branch
 > `claude/hopeful-carson-w8t3ch`) · **Family release (main):** Android 1.0.12
 >
 > **Kept up to date by:** Claude, at the end of every significant development session (see the
@@ -117,6 +117,10 @@ different roads, find hidden gems and make memories, ideally together in the rea
 | Accurate road matching; driving the same road twice doesn't add unique km | ✅ Tested (unit tests for parallel roads and repeats) |
 | Family view: each member in their own colour; filters Me / Family / one person / None | ✅ Tested |
 | "Surprise me" (a nearby road you've never driven) and exploration routes (routing runs on the phone) | ✅ Tested |
+| Wander / Explore freely mode: unfamiliar roads clear at junction zoom, optional nearby suggestions, no destination needed | 📋 Planned (founder priority, first redesign) |
+| Local adventure ideas: choose time (30 min / 1 h / half-day) and terrain; "Explore your backyard" | 📋 Planned |
+| Built-in places worth exploring (beaches, waterfalls, lookouts, walks, parks, scenic drives) as map pins, from licensed sources, South Australia first | 📋 Planned; sample catalogue first, clearly labelled, until data source and licensing are verified |
+| Hidden Gems: a user deliberately publishes one photo and pin for nearby explorers | 📋 Concept only. Not released until consent, moderation, reporting, removal and age safeguards exist |
 | Place search worldwide (was limited to Australia until December 2026) | ☑️ Built, not yet proven on a phone |
 | Offline maps: download an area for trips without reception | ✅ Tested |
 | Map reopens where you left it (it used to always start on Adelaide) | ☑️ Built |
@@ -133,8 +137,8 @@ different roads, find hidden gems and make memories, ideally together in the rea
 ### Home-screen widgets
 | Feature | Status |
 |---|---|
-| Road badge widget (small): road illustration and Start/Stop; adapts from 1×1 to 2×2 | ✅ Tested on the CI emulator; ⏳ waiting for Kara's Samsung |
-| Explorer map widget (large): mostly map, km card, compact Start/Stop and pause; adapts from about 3×2 to 4×4; light and dark | ✅ Tested on the CI emulator; ⏳ Samsung |
+| Road badge widget (small): road illustration and Start/Stop; adapts from 1×1 to 2×2 | ✅ Shows the real 119 km on Kara's Samsung (display confirmed). ⏳ Start/Stop and refresh after a drive not yet confirmed on a device |
+| Explorer map widget (large): mostly map, km card, compact Start/Stop and pause; adapts from about 3×2 to 4×4; light and dark | ✅ Shows the real 119 km on the Samsung. 🟡 Redesign requested: an invitation to explore ("Where to next?", "Start adventure") with a more legible map. ⏳ Start/Stop on a device |
 | iPhone widgets (small, medium, large) | ☑️ Builds successfully; not yet seen on an iPhone |
 | Widget status and a "Refresh widgets" button (Profile → Reliable recording) | ✅ Tested on the emulator |
 
@@ -236,9 +240,13 @@ different roads, find hidden gems and make memories, ideally together in the rea
 - the age gate;
 - reviewing the legal drafts.
 
+**Next (founder priority, 22 Dec):** the visual redesign starting with Explore (Wander mode,
+unfamiliar-road visibility, sample discovery pins), then the other screens and the large widget;
+automatic-recording clarity and real-device verification.
+
 **Planned:**
-- **Phase 2:** trips, timeline, collections, wishlist, galleries, groups v2.
-- **Phase 3:** challenges, badges, recaps and the premium redesign.
+- **Phase 2:** trips, timeline, collections, wishlist, galleries, groups v2, built-in places catalogue.
+- **Phase 3:** challenges, badges, recaps, local adventure ideas.
 - **Phase 4:** subscriptions and beta.
 - **Phase 5:** launch.
 - **Phase 6:** social and community features.
@@ -292,8 +300,9 @@ See section 15.
 
 | Issue | Status |
 |---|---|
-| **Widgets never updated (fixed 22 Dec).** The app was packaged with an empty stand-in instead of the widget code, so widgets showed only placeholders, with no map and no working Start | ✅ Fixed in 1.0.26 and verified on the emulator; ⏳ confirm on the Samsung |
+| **Widgets never updated (fixed 22 Dec; display now confirmed on the Samsung).** The app was packaged with an empty stand-in instead of the widget code, so widgets showed only placeholders, with no map and no working Start | ✅ Fixed in 1.0.26; real roads (119 km) shown on the Samsung |
 | Widget recording state (Stop and distance while driving) not yet seen in an automated test | ⏳ Check on a real phone |
+| Kara forgot to press Start on an outing. Automatic recording was ON (Driver) in settings afterwards, but it's unknown whether it was on during that trip or whether detection failed | ⏳ Review the automatic-drive code; make readiness, permissions, battery restrictions and paused/active status visible; verify on real phones |
 | Android signed with the public Expo development key | Must fix before beta; needs one reinstall after a verified backup |
 | Email confirmation is switched off on the server (it was switched off for family testing) | Must switch back on before launch |
 | Road data and search use free public OpenStreetMap servers not meant for commercial apps | Must move before launch (low cost) |
@@ -357,9 +366,9 @@ still looks "developer-made".
 | Recaps | Yearly recap card | Monthly and yearly, custom share cards |
 | Challenges and badges | Starter set plus 1 custom challenge | Full catalogue, seasonal, unlimited custom, group challenges |
 | Groups | 1 group, up to 6 people | Unlimited groups; shared trips, bucket lists, albums |
-| Widgets | Road badge widget | Map widget plus future widgets |
+| Widgets | Both widgets (the map widget is an invitation to explore, so keep it free) | Future extra widgets |
 | Map customisation | Your road colour | Map themes, colour per trip |
-| Explore routes / Surprise me | A few a week | Unlimited |
+| Wander mode, Surprise me, built-in places, browsing Hidden Gems | ✅ Free (core discovery stays free) | Richer filters, custom adventure planning, offline discovery packs |
 | Offline maps | 1 area | Unlimited |
 | Export and account deletion | ✅ always | ✅ |
 
@@ -504,13 +513,17 @@ approval.**
 - iPhone build.
 
 **Real-device testing to date:**
-- Kara on Samsung (1.0.12 line): map, recording, backup, family invitations, email links. She
-  reported the earlier widget problems.
+- Kara on Samsung (1.0.12 line): map, recording, backup, family invitations, email links.
+- Kara on Samsung (1.0.26): both widgets display the real explored roads (119 km). Display only;
+  Start/Stop, recording state and refresh after a drive are not yet confirmed.
+- Automatic recording settings show ON with Driver selected; a missed outing is unexplained.
 
 **Still needs real-device testing:**
-1. **Samsung:** the new widgets (1.0.26) at different sizes; Start/Stop from a widget; the map
-   updating after a drive.
-2. **Samsung:** automatic recording over several real drives, plus battery use; the privacy pause.
+1. **Samsung:** Start/Stop from a widget; the widget map updating after a drive.
+2. **Samsung and iPhone, automatic recording:** consecutive and short drives; locked screen;
+   detection delay and missing start of the drive; automatic stop and save; no duplicates;
+   offline loss and recovery; battery; privacy pause and resume; no false walk or cycle records;
+   Android foreground-service restrictions and notification fallback.
 3. **Samsung:** worldwide search; km/miles; the map reopening where it was left.
 4. **iPhone:** everything. Install, location "Always", background recording, automatic mode,
    widgets, invitation links, backup and restore.
@@ -544,6 +557,19 @@ approval.**
 first, and start the store accounts and closed testing early so Google's 14-day clock runs during
 development.
 
+**Revised 22 December (founder direction):** the visual redesign moves forward and runs
+**alongside** Phase 1, not after Phase 2. Launch, security and privacy gates are unchanged.
+
+0. **Now, in parallel with Phase 1: first visual delivery**
+   - Explore screen redesign on the test branch: Wander / Explore freely, explored vs unfamiliar
+     roads at junction zoom, optional nearby suggestions, sample (clearly labelled) discovery pins
+     with clustering, nothing interactive for a driver in motion.
+   - A short destination-free demo scenario, screenshots, a stated version and a simple
+     pass/fail test for Kara.
+   - Then the same visual language through Journeys, Discoveries, Statistics, Profile,
+     onboarding (with a clear automatic-recording opt-in) and the large widget.
+   - Automatic recording: review the code, show readiness, permissions, battery restrictions
+     and paused/active status clearly; verify on real phones.
 1. **Phase 1: secure foundations (now, about 3–4 weeks)**
    - Confirm the widgets on real phones.
    - Worldwide basics (☑️ done).
@@ -558,13 +584,16 @@ development.
    - Trips, notes, timeline and calendar.
    - Favourites, ratings, custom categories, collections, wishlist.
    - Galleries and albums; photo GPS import (opt-in).
+   - Built-in places catalogue: licensed sources, South Australia first, a worldwide data model;
+     source, access and seasonal caveats shown.
    - **Groups v2:** several private groups with per-group sharing. The existing family becomes
      the first group, with its data kept.
 3. **Phase 3: challenges, recaps and the premium redesign (about 4–6 weeks)**
    - Challenge framework (public roads only, never speed).
    - Illustrated badges.
    - Yearly recap cards.
-   - Full visual redesign of every screen (section 8).
+   - Local adventure ideas (time and terrain).
+   - Finish the redesign of any remaining screens (section 8).
 4. **Phase 4: commercial readiness and private beta (about 3–4 weeks, overlaps Phase 3)**
    - RevenueCat sandbox, paywall, trial.
    - Store listings and screenshots.
@@ -574,9 +603,12 @@ development.
 6. **Phase 6: growth.**
    - Shared trips, bucket lists, meetup spots (opening in any navigation app), shared albums.
    - Seasonal and community challenges, advanced recaps, offline packs.
+   - Hidden Gems public publishing, only once consent, moderation, reporting, removal and age
+     safeguards are ready.
 
 **Smallest worthwhile commercial version (v1.0):**
-- the map, recording and widgets;
+- the map, recording (automatic recording free) and widgets;
+- Wander mode with built-in places worth exploring;
 - trips and a timeline;
 - places with collections and galleries;
 - about 10 challenges with badges, plus area completion;
@@ -603,26 +635,34 @@ development.
 | 10 | Legal review of the privacy policy and terms | Recommended before launch |
 | 11 | Age policy: 16+ only, or younger members inside a parent-managed family | Parent-managed family members, with strict defaults |
 | 12 | RevenueCat account creation (free) | Yes, when Phase 4 starts |
+| 13 | Source for built-in places (OpenStreetMap, government open data such as park and trail datasets, curated lists) and their licences | OpenStreetMap plus government open data with attribution; verify each licence first |
+| 14 | Hidden Gems public publishing: moderation approach and minimum age | Design now; release only after moderation and safeguards are approved |
+| 15 | Brand line to test: "Adventure is closer than you think." | Use it in the redesign and store drafts for testing |
 
 ---
 
 ## 17. Recommended next steps
 
-1. **Kara:** install test build 1.0.26 on the Samsung. Check both widgets (resize them, tap
-   Start/Stop, take a short drive), then report what you see.
-2. **Kara:** open the developer accounts (Google first, then start its 12-tester clock; then
+1. **Claude:** build the first visual delivery: the redesigned Explore screen (Wander mode,
+   unfamiliar roads, sample discovery pins) on the test branch, with a version number,
+   screenshots and a short pass/fail test for Kara.
+2. **Claude:** review automatic recording and make its status understandable; write a
+   real-device test script for it.
+3. **Kara:** on the Samsung, tap Start/Stop on a widget and take a short drive; check the widget
+   updates afterwards.
+4. **Kara:** open the developer accounts (Google first, then start its 12-tester clock; then
    Apple), check the name, and register a domain.
-3. **Claude:** finish Phase 1 (thumbnails, road data and search providers, signing-key plan,
+5. **Claude, in parallel:** Phase 1 (thumbnails, road data and search providers, signing-key plan,
    verified email, crash reporting, age gate).
-4. **ChatGPT and Kara:** refine the brand and visual direction for the Phase 3 redesign:
+6. **ChatGPT and Kara:** refine the brand and visual direction for the redesign:
    - onboarding flow and copy;
    - the badge art style;
    - the paywall comparison;
    - store screenshot captions.
 
    Feed decisions back through this document.
-5. **Claude:** start the Phase 2 data model (trips, groups v2, collections) so future migrations
-   never risk user data.
+7. **Claude:** the Phase 2 data model (trips, groups v2, collections, built-in places) so future
+   migrations never risk user data.
 
 ---
 
@@ -630,6 +670,7 @@ development.
 
 | Date | Session summary |
 |---|---|
+| 2026-12-22 (evening) | **Founder direction added by Kara:** the visual redesign moves forward (Explore first), Wander / Explore freely mode, built-in places worth exploring, local adventure ideas, Hidden Gems as a concept, automatic recording as an essential free feature. Widgets confirmed showing 119 km on the Samsung. Sections 2, 5, 7, 9, 13, 15, 16 and 17 reconciled with it (no code changes) |
 | 2026-12-22 | **Widgets fixed and redesigned.** Root cause: the app bundled an empty stand-in instead of the widget code, so widgets never updated. A second Android bug (empty image folder) also fixed. New map-first explorer widget and compact road-badge widget, adaptive sizes, light and dark, verified on the CI emulator; widget status and Refresh button added. **Commercial vision adopted.** Vision, audit, roadmap, free/premium split, risks, cost model, launch checklist; privacy policy, terms and store listing drafts. **Worldwide basics:** global search, km/miles, locale dates, map remembers its position. **Photos** resized before backup. **This handover document created.** Test build Android 1.0.26; iPhone build passing |
 | 2026-12 (earlier) | Automatic recording (opt-in), first widgets, earthy icon, iPhone build in CI |
 | 2026-11 | Clickable family invitation links, server hardening and privacy tests, Supabase backup and restore, family groups, export and deletion, offline maps, exploration routes, achievements, area completion. Family release 1.0.12 |
