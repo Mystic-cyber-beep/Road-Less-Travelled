@@ -5,8 +5,7 @@
 > commercial planning). Upload this file into any AI conversation to give it the full project
 > context.
 >
-> **Last updated:** 22 December 2026 (night: first Explore redesign built and checked on the emulator) · **App test build:** Android 1.0.34+ / iPhone IPA (branch `claude/hopeful-carson-w8t3ch`) · **Family release (main):** Android 1.0.12
-> `claude/hopeful-carson-w8t3ch`) · **Family release (main):** Android 1.0.12
+> **Last updated:** 23 December 2026 (overnight: cohesive redesign of Explore, Journeys, Discoveries and the Adventure Passport, plus a Wanderer preview) · **App test build:** Android 1.0.36+ / iPhone IPA (branch `claude/hopeful-carson-w8t3ch`) · **Family release (main):** Android 1.0.12
 >
 > **Kept up to date by:** Claude, at the end of every significant development session (see the
 > change log at the bottom). The detailed sources behind it live in the repository: `docs/PRODUCT_VISION.md`,
@@ -99,6 +98,49 @@ Give Kara a concrete, short visual test build with a clearly stated version and 
 
 ---
 
+### Overnight redesign — 23 December 2026: what's real
+Built on the test branch (Android test build **1.0.36 or later**), checked on the CI emulator with
+sample data in light and dark mode. **Nothing below is proven on a real phone yet.** Kara's
+15-minute test: `docs/TEST_REDESIGN.md`. Screenshots: `docs/screenshots/redesign-*.png`.
+
+**Implemented and working on the emulator (real functionality, real data):**
+- One visual language across the app: warm map-paper headers with contour lines, Fraunces
+  serif headings and numbers, original vector artwork (embroidered patches, topographic
+  textures, route drawings, landscape illustrations). No licensed or stock images, and no
+  fabricated photos.
+- **Explore:** amber "never driven" roads are now restrained (main roads stronger than side
+  streets, halo only on main roads), your own roads are wider and stronger, the clipped chip row
+  is replaced by Wander · Places · Layers (whose roads, roads to explore, legend), the bottom
+  card collapses to one line, and "Plan a trip" leads to the planner.
+- **Journeys as a travel journal:** route drawing for every trip, date and time, duration, places
+  passed, distance and new road, and a purpose tag (**Adventure / Everyday / Work**). Untagged
+  trips get a dashed *suggested* tag (Adventure when lots of new road; Work is never guessed).
+  Purpose filters, a purpose picker, a journal note per trip, and a "the way you went" timeline.
+- **Discoveries:** Nearby (built-in places from OpenStreetMap, labelled *Test catalogue*, with
+  kind filters, distance, access notes, Save for later, Directions), **Want to go** (wishlist)
+  and **Been there**, illustrated cards where there's no photo (labelled *Illustration*), and
+  first-run states that explain what to do.
+- **Adventure Passport** (replaces Statistics; the tab is now "Passport"): level and progress to
+  the next level, headline numbers, **Next adventures** (the three nearest patches with a concrete
+  tip), trip mix by purpose, and all 27 achievements as embroidered patches with readable names,
+  dates collected, progress rings and a detail view. **Existing achievement ids and unlock rules
+  are unchanged, so everything already collected stays collected.**
+- **Onboarding:** illustrated welcome; after location is allowed, an optional, clearly explained
+  "Turn on automatic recording" (still free).
+- **Wanderer preview** (proposed premium, see section 9): Adventure Planner, Exploration insights
+  and offline discovery packs work in the test build after switching on a free preview in
+  Profile › Wanderer. **There is no billing code; nothing can be charged.**
+
+**Visual demonstration only (shown, clearly labelled, not interactive):**
+- "Trip photos" panel on a journey (*Planned*), "Community Hidden Gems" (*Planned*; nothing is
+  shared publicly), "Friendly challenges" (*Planned*), and the planned Wanderer features (trip
+  albums and story recaps, custom and group challenges, map themes, more photo backup).
+
+**Not built:** walking, friendly or custom challenges, community Hidden Gems, trip albums and
+recaps, purpose colours on the map itself, the large widget's "Where to next?" redesign, and
+in-app purchase. Purpose tags, journal notes and "want to go" are kept **on the phone only**: the
+cloud backup doesn't carry them yet (needs an additive cloud schema change, decision 19).
+
 ### Status legend (used throughout)
 
 | Mark | Meaning |
@@ -167,13 +209,13 @@ different roads, find hidden gems and make memories, ideally together in the rea
 | Accurate road matching; driving the same road twice doesn't add unique km | ✅ Tested (unit tests for parallel roads and repeats) |
 | Family view: each member in their own colour; filters Me / Family / one person / None | ✅ Tested |
 | "Surprise me" (a nearby road you've never driven) and exploration routes (routing runs on the phone) | ✅ Tested |
-| Wander / Explore freely mode: unfamiliar roads glow amber at junction zoom, nearby places suggested, no destination needed | ✅ Works on the CI emulator, light and dark (screenshots in `docs/screenshots/`). ⏳ Not yet tried on a phone. Suggestions are hidden while recording |
-| Local adventure ideas: choose time (30 min / 1 h / half-day) and terrain; "Explore your backyard" | 📋 Planned |
+| Wander / Explore freely mode: unfamiliar roads amber at junction zoom (main roads stronger, side streets quieter), nearby places, legend, no destination needed | ✅ Works on the CI emulator, light and dark. ⏳ Not yet tried on a phone. Suggestions are hidden while recording |
+| Adventure Planner (Wanderer preview): choose an hour or two / half a day / a whole day and a mood (coast, lookouts, waterfalls, bush, picnic, anything); up to three real places at the right distance, favouring areas you haven't explored, with drive time and "Explore route" | ☑️ Built and unit-tested; the emulator walkthrough covers it. ⏳ Real phone. Relies on the public OpenStreetMap server (a wide search can take up to a minute) |
 | Built-in places worth exploring as map pins | ✅ Test catalogue works on the emulator: 73 real places loaded around Morialta (lookouts, waterfalls, beaches, picnic spots, reserves, campgrounds from OpenStreetMap), clustered pins, place card with access notes, Save for later, Directions, labelled "test catalogue". 🟡 The first download for an area can take up to about 40 s on the free server (cached for 30 days after). Curated and government sources, scenic drives and walks still 📋 |
 | Hidden Gems: a user deliberately publishes one photo and pin for nearby explorers | 📋 Concept only. Not released until consent, moderation, reporting, removal and age safeguards exist |
 | Place search worldwide (was limited to Australia until December 2026); duplicates removed | ✅ Works on the emulator (found Morialta Conservation Park) |
-| New Explore look: search bar with the road badge, serif headings, "Where to next?" card with Start adventure, Surprise me and automatic-recording status; starts near you instead of a world map | ✅ On the emulator, light and dark. ⏳ Kara's review on the Samsung |
-| Offline maps: download an area for trips without reception | ✅ Tested |
+| New Explore look: search bar with the road badge, serif headings, "Where to next?" card (collapsible) with Start adventure, Surprise me, automatic-recording status and Plan a trip; Wander · Places · Layers controls that fit on one line | ✅ On the emulator, light and dark. ⏳ Kara's review on the Samsung |
+| Offline maps: download an area for trips without reception | ✅ Tested. With the Wanderer preview on, the download also saves places worth exploring (offline discovery pack, ☑️ built) |
 | Map reopens where you left it (it used to always start on Adelaide) | ☑️ Built |
 | Filter by date, date range, place or trip; zoomed-out country and state summary | 📋 Planned |
 
@@ -182,10 +224,11 @@ different roads, find hidden gems and make memories, ideally together in the rea
 |---|---|
 | Manual Start/Stop; keeps recording with the screen locked and offline | ✅ Tested (Android) |
 | Automatic recording (opt-in): notices driving, "Checking for a drive" banner, privacy pause (1 h / until tomorrow) | ☑️ Built and unit-tested; not yet proven on real phones |
-| Journeys list: route, distance, new km vs repeat km, rename, GPX export, delete (removes roads only that journey explored) | ✅ Tested |
-| Journey notes, trimming or correcting a recording, trips (groups of journeys), calendar ("what did I do on this date?") | 📋 Planned |
-| Journey purpose tags (Work, Everyday, Adventure, unclassified) with user-chosen colours; a default purpose; set while parked or edited afterwards | 📋 Planned (data model designed now, built after the first visual milestone) |
-| Purpose-coloured map view with per-purpose filters; roads driven for several purposes keep separate histories; private "Work vs Adventure" breakdown and recap line | 📋 Planned |
+| Journeys as a travel journal: route drawing, date, duration, places passed, distance, new road, purpose tag; rename, GPX export, delete (removes roads only that journey explored) | ✅ Core tested; ☑️ new journal look on the emulator |
+| Journal note per journey | ☑️ Built (kept on the phone; not in the cloud backup yet) |
+| Trimming or correcting a recording, trips (groups of journeys), calendar ("what did I do on this date?") | 📋 Planned |
+| Journey purpose tags (Adventure, Everyday, Work) with suggested tags for untagged trips, purpose filters in Journeys, trip mix in the Passport | ☑️ Built and unit-tested; on the emulator. Kept on the phone only for now. User-chosen colours and a default purpose 📋 |
+| Purpose-coloured map view with per-purpose filters; roads driven for several purposes keep separate histories | 📋 Planned. Private "Work vs Adventure" breakdown: ☑️ built (Passport trip mix, and monthly in Wanderer insights) |
 
 ### Home-screen widgets
 | Feature | Status |
@@ -200,17 +243,18 @@ different roads, find hidden gems and make memories, ideally together in the rea
 |---|---|
 | Save a place from the map (long-press) or from where you are now: title, category (12), notes, date, photos, private/shared | ✅ Tested |
 | Photos backed up privately; new photos resized to 2048 px | ✅ Backup tested; ☑️ resizing built |
-| Favourite flag, rating, custom categories, collections, wishlist, save from a past journey, link to journeys and trips | 📋 Planned |
+| Wishlist: "Want to go" vs "Been there" (Save for later from a place adds to Want to go) | ☑️ Built (on the phone only for now) |
+| Favourite flag, rating, custom categories, collections, save from a past journey, link to journeys and trips | 📋 Planned |
 | Galleries, albums, captions, "on this day", jump from a photo to its place on the map, photo GPS and date import | 📋 Planned |
 
 ### Challenges, statistics and achievements
 | Feature | Status |
 |---|---|
-| 19 achievements (unique km, journeys, towns, states, discoveries, family) | ✅ Tested (they use icons, not illustrated badges yet) |
-| Statistics: unique km vs total km, roads, unsealed km, towns, states, journeys | ✅ Tested |
+| 27 achievements as embroidered collectible patches in the Adventure Passport: readable names, criteria, progress ("13 of 31 mi"), dates collected, next-adventure tips, levels | ☑️ Built; existing unlocks preserved (same ids and rules). ✅ Seen on the emulator |
+| Statistics (now in the Passport): unique km vs total km, roads, unsealed km, towns, journeys, trip mix by purpose | ✅ Tested (numbers); ☑️ new layout |
 | Area completion %: suburb, council area, your state or any searched area, counting public roads | ✅ Works; relies on public OpenStreetMap servers (see risks) |
 | km or miles (automatic by region, or chosen in Profile); dates in the phone's format | ☑️ Built and unit-tested |
-| Choose-your-own challenges, illustrated collectible badges, seasonal challenges, monthly and yearly recaps | 📋 Planned |
+| Choose-your-own challenges, seasonal challenges, monthly and yearly recaps | 📋 Planned (shown as *Planned* in the Passport) |
 | Local exploration challenges (new parks, beaches, trails, streets, towns; checklists, passport stamps, starter challenge near home) | 📋 Planned |
 | Friendly group comparison of area exploration (opt-in, consented aggregates only, cooperative options, no speed or raw-distance rankings) | 📋 Planned |
 | Walking as its own activity (manual Start/Stop first, own colour, separate walking stats, steps only where the phone measures them reliably) | 📋 Planned expansion, not a current feature |
@@ -451,8 +495,17 @@ still looks "developer-made".
 - cross-platform entitlements, restore purchases and clear cancellation links;
 - complimentary access for approved test and family accounts.
 
-**Status:** 📋 Planned. **No payments are active, and none will be switched on without Kara's
+**Status:** 📋 Billing planned, not built. **No payments are active, and none will be switched on without Kara's
 approval.**
+
+**Wanderer preview in the test build (23 December 2026):** a free switch in Profile › Wanderer
+unlocks three working premium features so they can be judged before any pricing decision:
+**Adventure Planner**, **Exploration insights** (monthly purpose chart, new-road share, adventure
+streak, favourite day, places you pass most) and **offline discovery packs**. The Wanderer page
+shows the proposed price as "proposed · not on sale yet", lists what stays free forever, and
+marks every other benefit *Planned*. Recommended launch set: Planner, insights, offline packs,
+trip albums and recaps, custom and group challenges. Core discovery, recording, the Passport,
+purpose tags and export stay free.
 
 ---
 
@@ -719,33 +772,36 @@ development.
 | 13 | Source for built-in places (OpenStreetMap, government open data such as park and trail datasets, curated lists) and their licences | OpenStreetMap plus government open data with attribution; verify each licence first |
 | 14 | Hidden Gems public publishing: moderation approach and minimum age | Design now; release only after moderation and safeguards are approved |
 | 15 | Brand line to test: "Adventure is closer than you think." | Use it in the redesign and store drafts for testing |
-| 16 | Journey purpose colours: default palette and default purpose for new journeys | Work blue, Adventure purple, Everyday neutral; new journeys unclassified until you choose a default |
+| 16 | Journey purpose colours: default palette and default purpose for new journeys | Built for review: Adventure terracotta, Everyday blue, Work slate (kept apart from amber "never driven" roads and purple lookout pins). Untagged trips show a dashed suggestion; no default purpose until you choose one. Easy to change |
 | 17 | Walking: when to add it, and whether steps come from the phone's health data | After launch; manual walks first, health data only after a policy review |
 | 18 | Any future Rediscovery Isle connection | Not now. A written proposal once Road Less Travelled is stable |
+| 19 | Back up purpose tags, journal notes and "want to go" in the cloud (an additive change: three new optional columns on the existing tables; nothing removed) | Yes, before the next family release, so a phone change never loses them |
+| 20 | Work trips and family sharing: should roads first explored on a Work trip be hidden from family members' maps? | Yes, as an option ("Keep work roads private", on by default), built together with decision 19 |
+| 21 | Wanderer launch set and whether testers keep the free preview | Launch with Planner, insights, offline packs, trip albums and recaps, custom and group challenges; testers and family get complimentary access |
 
 ---
 
 ## 17. Recommended next steps
 
-1. **Kara:** install the Explore test build (1.0.34 or later) and run the short pass/fail test
-   in `docs/TEST_EXPLORE.md`; send back what passed, what failed and what you'd change.
-2. **Claude:** review automatic recording and make its status understandable; write a
-   real-device test script for it.
-3. **Kara:** on the Samsung, tap Start/Stop on a widget and take a short drive; check the widget
+1. **Kara:** install test build **1.0.36 or later** and run the 15-minute test in
+   `docs/TEST_REDESIGN.md` (it replaces `docs/TEST_EXPLORE.md`). Send back what passed, what
+   failed, and what still doesn't feel like the brand.
+2. **Kara and ChatGPT:** review the redesign screenshots (`docs/screenshots/redesign-*.png`)
+   against the travel-gallery, topographic and patch references: patch art style, purpose
+   colours, illustration style, and the Wanderer page and its price.
+3. **Kara:** decisions 19–21 (cloud backup of the new fields, work-trip privacy, the Wanderer
+   launch set).
+4. **Claude:** after Kara's test, fix what failed; then the cloud backup of purpose, notes and
+   wishlist (with approval), purpose colours on the map, and the large widget's "Where to next?"
+   redesign.
+5. **Claude:** review automatic recording on a real phone with a step-by-step test script;
+   challenges (starter set) and walking only after the founder confirms their order.
+6. **Kara:** on the Samsung, tap Start/Stop on a widget and take a short drive; check the widget
    updates afterwards.
-4. **Kara:** open the developer accounts (Google first, then start its 12-tester clock; then
+7. **Kara:** open the developer accounts (Google first, then start its 12-tester clock; then
    Apple), check the name, and register a domain.
-5. **Claude, in parallel:** Phase 1 (thumbnails, road data and search providers, signing-key plan,
-   verified email, crash reporting, age gate).
-6. **ChatGPT and Kara:** refine the brand and visual direction for the redesign:
-   - onboarding flow and copy;
-   - the badge art style;
-   - the paywall comparison;
-   - store screenshot captions.
-
-   Feed decisions back through this document.
-7. **Claude:** the Phase 2 data model (trips, groups v2, collections, built-in places) so future
-   migrations never risk user data.
+8. **Claude, in parallel:** Phase 1 (thumbnails, road data and search providers, signing-key
+   plan, verified email, crash reporting, age gate).
 
 ---
 
@@ -753,6 +809,7 @@ development.
 
 | Date | Session summary |
 |---|---|
+| 2026-12-23 (overnight) | **Cohesive redesign (test build 1.0.36+):** original artwork kit (patches, contours, route drawings, illustrations); Journeys travel journal with purpose tags, filters and notes; Discoveries with Nearby, Want to go and Been there; Adventure Passport replacing Statistics; restrained amber and Layers on Explore; illustrated onboarding with optional automatic recording; Wanderer preview with Adventure Planner, insights and offline discovery packs (no billing). Additive database migration (purpose, note, want-to-go; phone only). Emulator walkthrough now covers every new screen with sample data (emulator build only). 105 automated tests |
 | 2026-12-22 (night, later) | **Explore redesign checked and fixed on the emulator:** the test now walks through setup, search, Wander, a place card and dark mode. Fixes: Back reopened setup; the map started on a world view; Wander did nothing without a location fix; search showed duplicates; the legend said green in Wander; place pins too small. CI now retries Maven Central rate limits. Build 1.0.34 for Kara with a pass/fail test |
 | 2026-12-22 (night) | **Explore redesign, first pass (code):** Wander mode (unfamiliar roads amber), a test catalogue of places worth exploring from OpenStreetMap with clustered pins and place cards, a new search bar, a serif display font, a "Where to next?" card with Start adventure, Surprise me and automatic-recording status. 93 automated tests pass. **Kara added** real-world challenges, walking and a possible future Rediscovery link; sections 2, 5, 15, 16 and 17 updated to match |
 | 2026-12-22 (late evening) | **Kara added journey purpose** (Work, Everyday, Adventure colours, purpose map, Work vs Adventure insights). Sections 2, 5, 9, 10, 15 and 16 updated to match (document only) |
