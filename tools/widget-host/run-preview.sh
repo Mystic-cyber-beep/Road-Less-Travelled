@@ -36,6 +36,13 @@ sleep 30
 adb exec-out screencap -p > "$OUT/0-app.png"
 adb shell input keyevent KEYCODE_HOME
 sleep 12
+# the help screen shows the widgets' last update and any error
+adb shell am start -W -a android.intent.action.VIEW -d "roadlesstravelled://tracking-help" app.roadlesstravelled > /dev/null
+sleep 6
+for i in 1 2 3 4; do adb shell input swipe 540 1800 540 500 300; sleep 1; done
+adb exec-out screencap -p > "$OUT/0-help.png"
+adb shell input keyevent KEYCODE_HOME
+sleep 8
 
 for mode in no yes; do
   adb shell cmd uimode night $mode

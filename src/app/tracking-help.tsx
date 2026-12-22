@@ -3,14 +3,26 @@ import React, { useCallback, useState } from 'react';
 import { Linking, Platform, ScrollView, View } from 'react-native';
 import { Button, Card, Row, Section, T } from '../components/ui';
 import { PermissionStatus, openBatterySettings, permissionStatus, requestTrackingPermissions } from '../services/tracking';
-import { useTheme } from '../theme';
+import { fmtDate, useTheme } from '../theme';
+import { updateWidgets, widgetStatus, WidgetStatus } from '../services/widgets';
 import { Ionicons } from '@expo/vector-icons';
 
 /** Checklist that makes background recording reliable (Samsung / Android and iPhone), and widget help. */
 export default function TrackingHelp() {
   const t = useTheme();
   const [st, setSt] = useState<PermissionStatus | null>(null);
-  const refresh = useCallback(() => { permissionStatus().then(setSt).catch(() => {}); }, []);
+  const [ws, setWs] = useState<WidgetStatus | null>(null);
+  const [redrawing, setRedrawing] = useState(false);
+  const refresh = useCallback(() => {
+    permissionStatus().then(setSt).catch(() => {});
+    widgetStatus().then(setWs).catch(() => {});
+  }, []);
+  const redraw = async () => {
+    setRedrawing(true);
+    await updateWidgets(true).catch(() => {});
+    setWs(await widgetStatus().catch(() => null));
+    setRedrawing(false);
+  };
   useFocusEffect(refresh);
 
   const Item = ({ ok, title, text, action }: { ok: boolean | undefined; title: string; text: string; action?: React.ReactNode }) => (
@@ -59,6 +71,13 @@ export default function TrackingHelp() {
               : 'To add one: touch and hold an empty part of the home screen, tap Widgets, find Road Less Travelled, then touch and hold a widget and drag it into place.'}
           </T>
           <T variant="small">Tapping Start opens the app for a moment to begin recording (phones only allow GPS recording to be started by the app itself), then you can lock your phone.</T>
+          <Row gap={8}>
+            <Ionicons name={ws && !ws.error ? 'checkmark-circle' : 'information-circle'} size={18} color={ws && !ws.error ? t.primary : t.accent} />
+            <T variant="small" style={{ flex: 1 }}>
+              {!ws ? 'Widgets haven’t been updated yet.' : ws.error ? `Last widget update had a problem (${fmtDate(ws.at, true)}): ${ws.error}` : `Widgets last updated ${fmtDate(ws.at, true)}.`}
+            </T>
+          </Row>
+          <Button title="Refresh widgets" icon="refresh" kind="secondary" size="sm" loading={redrawing} onPress={redraw} />
         </Card>
       </Section>
       <Section title="Battery use">

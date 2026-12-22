@@ -26,7 +26,7 @@ export function updateWidgetsSoon(delayMs = 1500, redrawMap = false) {
     timer = null;
     const map = wantMap;
     wantMap = false;
-    updateWidgets(map).catch(() => {});
+    updateWidgets(map).catch((e) => noteStatus(`update failed: ${String(e?.message ?? e)}`));
   }, delayMs);
   (timer as any).unref?.();
 }
@@ -35,18 +35,30 @@ export function refreshWidgetsOnLeave() {
   updateWidgetsSoon(0, Date.now() - lastMapAt > 15 * 60_000);
 }
 
+let moduleError: string | null = null;
 function widgetsModule(): typeof import('../widgets') | null {
   try {
     return require('../widgets');
-  } catch {
+  } catch (e: any) {
+    moduleError = String(e?.message ?? e);
     return null;
   }
 }
 
+export interface WidgetStatus { at: number; error: string | null }
+/** The last widget update and what went wrong, if anything (shown on the help screen). */
+async function noteStatus(error: string | null) {
+  await kvSet('widgetStatus', { at: Date.now(), error } satisfies WidgetStatus).catch(() => {});
+}
+export const widgetStatus = () => kvGet<WidgetStatus | null>('widgetStatus', null);
+
 export async function updateWidgets(redrawMap = false) {
   const w = widgetsModule();
   const dir = w?.widgetsDirectory;
-  if (!w || !dir) return; // no widgets on this platform
+  if (!w || !dir) {
+    if (Platform.OS === 'android' || Platform.OS === 'ios') await noteStatus(!w ? `widgets unavailable: ${moduleError}` : 'no widget folder');
+    return; // no widgets on this platform
+  }
   // Background tasks can run before bootstrap(): pick up the saved km/miles choice.
   setUnits((await kvGet<{ units?: 'auto' | 'km' | 'mi' }>('settings', {})).units ?? 'auto');
   const recording = store.get().recording;
@@ -57,16 +69,17 @@ export async function updateWidgets(redrawMap = false) {
     lastMapAt = Date.now();
     try {
       maps = (await drawMaps(dir)) ?? maps;
-      await kvSet('widgetMapError', null);
+      mapError = null;
     } catch (e: any) {
       // keep the previous map; remember why, for the help screen
-      console.warn('widget map', e);
-      await kvSet('widgetMapError', `${new Date().toISOString()} ${String(e?.message ?? e)}`);
+      mapError = `map: ${String(e?.message ?? e)}`;
     }
   }
   const badge = Platform.OS === 'ios' ? await ensureBadge(dir) : null;
   w.updateRoadWidgets({ ...(await widgetProps(maps)), badge });
+  await noteStatus(mapError);
 }
+let mapError: string | null = null;
 
 /** iPhone widgets can only show images from the shared folder: put the road badge there once. */
 async function ensureBadge(dir: string): Promise<string | null> {
