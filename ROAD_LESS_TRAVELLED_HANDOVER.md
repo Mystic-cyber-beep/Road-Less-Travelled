@@ -5,7 +5,7 @@
 > commercial planning). Upload this file into any AI conversation to give it the full project
 > context.
 >
-> **Last updated:** 22 December 2026 (evening: founder direction, including journey purpose, merged into all sections) · **App test build:** Android 1.0.26 / iPhone IPA (branch
+> **Last updated:** 22 December 2026 (late evening: founder direction incl. challenges and walking merged; Explore redesign in progress) · **App test build:** Android 1.0.26 / iPhone IPA (branch
 > `claude/hopeful-carson-w8t3ch`) · **Family release (main):** Android 1.0.12
 >
 > **Kept up to date by:** Claude, at the end of every significant development session (see the
@@ -143,9 +143,9 @@ different roads, find hidden gems and make memories, ideally together in the rea
 | Accurate road matching; driving the same road twice doesn't add unique km | ✅ Tested (unit tests for parallel roads and repeats) |
 | Family view: each member in their own colour; filters Me / Family / one person / None | ✅ Tested |
 | "Surprise me" (a nearby road you've never driven) and exploration routes (routing runs on the phone) | ✅ Tested |
-| Wander / Explore freely mode: unfamiliar roads clear at junction zoom, optional nearby suggestions, no destination needed | 📋 Planned (founder priority, first redesign) |
+| Wander / Explore freely mode: unfamiliar roads glow amber at junction zoom, nearby places suggested, no destination needed | 🟡 First pass built (commit f9c2bd9); awaiting emulator screenshots and Kara's test. Suggestions are hidden while recording |
 | Local adventure ideas: choose time (30 min / 1 h / half-day) and terrain; "Explore your backyard" | 📋 Planned |
-| Built-in places worth exploring (beaches, waterfalls, lookouts, walks, parks, scenic drives) as map pins, from licensed sources, South Australia first | 📋 Planned; sample catalogue first, clearly labelled, until data source and licensing are verified |
+| Built-in places worth exploring as map pins | 🟡 Test catalogue built: lookouts, waterfalls, beaches, picnic spots, nature reserves and campgrounds from OpenStreetMap (works worldwide), clustered pins, place card with access notes, Save for later, Directions; labelled "test catalogue". Curated and government sources, scenic drives and walks still 📋 |
 | Hidden Gems: a user deliberately publishes one photo and pin for nearby explorers | 📋 Concept only. Not released until consent, moderation, reporting, removal and age safeguards exist |
 | Place search worldwide (was limited to Australia until December 2026) | ☑️ Built, not yet proven on a phone |
 | Offline maps: download an area for trips without reception | ✅ Tested |
@@ -186,6 +186,11 @@ different roads, find hidden gems and make memories, ideally together in the rea
 | Area completion %: suburb, council area, your state or any searched area, counting public roads | ✅ Works; relies on public OpenStreetMap servers (see risks) |
 | km or miles (automatic by region, or chosen in Profile); dates in the phone's format | ☑️ Built and unit-tested |
 | Choose-your-own challenges, illustrated collectible badges, seasonal challenges, monthly and yearly recaps | 📋 Planned |
+| Local exploration challenges (new parks, beaches, trails, streets, towns; checklists, passport stamps, starter challenge near home) | 📋 Planned |
+| Friendly group comparison of area exploration (opt-in, consented aggregates only, cooperative options, no speed or raw-distance rankings) | 📋 Planned |
+| Walking as its own activity (manual Start/Stop first, own colour, separate walking stats, steps only where the phone measures them reliably) | 📋 Planned expansion, not a current feature |
+| Automatic walking detection, Health Connect / Apple Health | 📋 To investigate later (permissions and store policy first) |
+| Optional future link with Rediscovery Isle (consent-based verification of a completed challenge only) | 📋 Proposal later. Nothing built or connected; the projects stay fully separate |
 
 ### Accounts, family and privacy
 | Feature | Status |
@@ -275,7 +280,8 @@ automatic-recording clarity and real-device verification.
 **Planned:**
 - **Phase 2:** trips, timeline, collections, wishlist, galleries, groups v2, built-in places catalogue,
   journey purpose tags and the purpose-coloured map.
-- **Phase 3:** challenges, badges, recaps, local adventure ideas.
+- **Phase 3:** challenges (local exploration, passport stamps, group cooperative challenges), badges, recaps, local adventure ideas.
+- **Later:** walking as an activity type; automatic walking and health integrations investigated; a possible Rediscovery link proposed.
 - **Phase 4:** subscriptions and beta.
 - **Phase 5:** launch.
 - **Phase 6:** social and community features.
@@ -632,6 +638,8 @@ development.
    - Illustrated badges.
    - Yearly recap cards.
    - Local adventure ideas (time and terrain).
+   - Local exploration challenges with checklists and passport stamps; opt-in group
+     comparison by area exploration (consented aggregates only).
    - Finish the redesign of any remaining screens (section 8).
 4. **Phase 4: commercial readiness and private beta (about 3–4 weeks, overlaps Phase 3)**
    - RevenueCat sandbox, paywall, trial.
@@ -644,6 +652,11 @@ development.
    - Seasonal and community challenges, advanced recaps, offline packs.
    - Hidden Gems public publishing, only once consent, moderation, reporting, removal and age
      safeguards are ready.
+   - Walking as its own activity (manual first), separate from driving stats; activity type
+     (drive/walk) kept separate from purpose (work/everyday/adventure) in the data model.
+   - Investigate automatic walking detection and Health Connect / Apple Health.
+   - Propose a minimal, consent-based connection with Rediscovery Isle (verification of a
+     completed challenge or chosen achievement only). Not before the standalone app works.
 
 **Smallest worthwhile commercial version (v1.0):**
 - the map, recording (automatic recording free) and widgets;
@@ -678,14 +691,17 @@ development.
 | 14 | Hidden Gems public publishing: moderation approach and minimum age | Design now; release only after moderation and safeguards are approved |
 | 15 | Brand line to test: "Adventure is closer than you think." | Use it in the redesign and store drafts for testing |
 | 16 | Journey purpose colours: default palette and default purpose for new journeys | Work blue, Adventure purple, Everyday neutral; new journeys unclassified until you choose a default |
+| 17 | Walking: when to add it, and whether steps come from the phone's health data | After launch; manual walks first, health data only after a policy review |
+| 18 | Any future Rediscovery Isle connection | Not now. A written proposal once Road Less Travelled is stable |
 
 ---
 
 ## 17. Recommended next steps
 
-1. **Claude:** build the first visual delivery: the redesigned Explore screen (Wander mode,
-   unfamiliar roads, sample discovery pins) on the test branch, with a version number,
-   screenshots and a short pass/fail test for Kara.
+1. **Claude:** finish the first visual delivery. The Explore redesign is pushed (commit f9c2bd9:
+   Wander mode, places from OpenStreetMap, the "Where to next?" card). Still to do: check the
+   emulator screenshots, fix what looks wrong, and give Kara the version number with a short
+   pass/fail test.
 2. **Claude:** review automatic recording and make its status understandable; write a
    real-device test script for it.
 3. **Kara:** on the Samsung, tap Start/Stop on a widget and take a short drive; check the widget
@@ -710,6 +726,7 @@ development.
 
 | Date | Session summary |
 |---|---|
+| 2026-12-22 (night) | **Explore redesign, first pass (code):** Wander mode (unfamiliar roads amber), a test catalogue of places worth exploring from OpenStreetMap with clustered pins and place cards, a new search bar, a serif display font, a "Where to next?" card with Start adventure, Surprise me and automatic-recording status. 93 automated tests pass. **Kara added** real-world challenges, walking and a possible future Rediscovery link; sections 2, 5, 15, 16 and 17 updated to match |
 | 2026-12-22 (late evening) | **Kara added journey purpose** (Work, Everyday, Adventure colours, purpose map, Work vs Adventure insights). Sections 2, 5, 9, 10, 15 and 16 updated to match (document only) |
 | 2026-12-22 (evening) | **Founder direction added by Kara:** the visual redesign moves forward (Explore first), Wander / Explore freely mode, built-in places worth exploring, local adventure ideas, Hidden Gems as a concept, automatic recording as an essential free feature. Widgets confirmed showing 119 km on the Samsung. Sections 2, 5, 7, 9, 13, 15, 16 and 17 reconciled with it (no code changes) |
 | 2026-12-22 | **Widgets fixed and redesigned.** Root cause: the app bundled an empty stand-in instead of the widget code, so widgets never updated. A second Android bug (empty image folder) also fixed. New map-first explorer widget and compact road-badge widget, adaptive sizes, light and dark, verified on the CI emulator; widget status and Refresh button added. **Commercial vision adopted.** Vision, audit, roadmap, free/premium split, risks, cost model, launch checklist; privacy policy, terms and store listing drafts. **Worldwide basics:** global search, km/miles, locale dates, map remembers its position. **Photos** resized before backup. **This handover document created.** Test build Android 1.0.26; iPhone build passing |
