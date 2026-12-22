@@ -14,6 +14,8 @@
 
 | Date | What | Where |
 |---|---|---|
+| 2026-12 | New photos resized to 2048 px before saving and backup (≈5× smaller) | `discoveries.ts` |
+| 2026-12 | Privacy policy and terms drafts | `docs/legal/` |
 | 2026-12 | Worldwide basics: search no longer limited to Australia; km/miles setting (automatic by locale); dates and numbers follow the phone's locale; "My state" replaces the SA-only shortcut | `theme.ts`, `geocode.ts`, Profile → Distances |
 | 2026-12 | Product vision, roadmap, risks, costs, free/premium split, launch checklist | `docs/` |
 | 2026-12 | Widgets redesign: map-first explorer widget, compact road-badge tracker, sizes that adapt (patched expo-widgets passes the real size) | `src/widgets/`, `patches/`, `plugins/withRoadWidgets.js` |
@@ -27,11 +29,11 @@
 1. ⬜ Check widget screenshots from CI and fix whatever looks wrong; Kara checks them on her Samsung.
 2. 🟡 Photo pipeline: new photos are resized to at most 2048 px (done); thumbnails and backup quotas come with the gallery (Phase 2).
 3. ⬜ Road tiles from OSM extracts on static hosting (move off public Overpass), and a geocoder on a commercial-use plan.
-4. ⬜ Versioned migrations for the local SQLite and server databases.
+4. 🟡 Versioned migrations: the phone database already migrates by `PRAGMA user_version` (`src/data/db.ts`); server `supabase/schema.sql` is idempotent. Add numbered server migration files before the first schema change.
 5. ⬜ Production Android signing key (needs Kara's OK and a planned reinstall after backup).
 6. ⬜ Verified email sign-up and custom SMTP (needs a domain).
 7. ⬜ Crash reporting (Sentry free tier, location data stripped).
-8. ⬜ Privacy policy and terms drafts; age gate.
+8. 🟡 Privacy policy and terms drafts done (`docs/legal/`, for Kara and a lawyer to review); age gate still to do.
 
 Then Phase 2: trips, journey notes and timeline, place favourites, collections and wishlist,
 galleries, and groups v2 with per-group sharing.
