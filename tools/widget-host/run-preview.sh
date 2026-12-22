@@ -77,6 +77,9 @@ tap() { # tap the first element whose text or accessibility label matches the re
 }
 appshot() { sleep "${2:-3}"; adb exec-out screencap -p > "$OUT/$1.png"; }
 
+# the emulator image starts with location switched off
+adb shell cmd location set-location-enabled true || adb shell settings put secure location_mode 3 || true
+adb shell appops set app.roadlesstravelled android:mock_location allow > /dev/null 2>&1 || true
 # keep the emulator's GPS fed (Adelaide Hills) so "where am I" answers quickly
 ( for i in $(seq 1 150); do adb emu geo fix 138.80 -35.02 > /dev/null 2>&1; sleep 2; done ) &
 GEO=$!
