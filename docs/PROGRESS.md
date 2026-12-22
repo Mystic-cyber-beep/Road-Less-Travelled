@@ -25,7 +25,7 @@
 ## Next up (Phase 1, in order)
 
 1. ⬜ Check widget screenshots from CI and fix whatever looks wrong; Kara checks them on her Samsung.
-2. ⬜ Photo pipeline: resize to at most 2048 px, thumbnails, backup quotas (keep existing photos).
+2. 🟡 Photo pipeline: new photos are resized to at most 2048 px (done); thumbnails and backup quotas come with the gallery (Phase 2).
 3. ⬜ Road tiles from OSM extracts on static hosting (move off public Overpass), and a geocoder on a commercial-use plan.
 4. ⬜ Versioned migrations for the local SQLite and server databases.
 5. ⬜ Production Android signing key (needs Kara's OK and a planned reinstall after backup).

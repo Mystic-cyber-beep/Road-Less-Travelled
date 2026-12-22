@@ -1,3 +1,4 @@
+import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import * as FileSystem from 'expo-file-system/legacy';
 import { getDb, uuid } from '../data/db';
 import { bumpData, store } from '../state/store';
@@ -54,11 +55,36 @@ export async function getDiscovery(id: string): Promise<Discovery | null> {
   return r ? { ...r, photos: JSON.parse(r.photos || '[]'), shared: !!r.shared, mine: r.user_id === store.get().me.id } : null;
 }
 
-/** Copy a picked photo into app storage so it survives the picker's cache being cleared. */
+/** Longest edge kept for photos: sharp on any phone screen, about 0.4–0.8 MB instead of 3–6 MB. */
+export const PHOTO_MAX_EDGE = 2048;
+
+/** A copy of the photo no larger than PHOTO_MAX_EDGE, or null if it can't be resized (keep the original then). */
+async function shrinkPhoto(uri: string): Promise<string | null> {
+  try {
+    const ctx = ImageManipulator.manipulate(uri);
+    let img = await ctx.renderAsync();
+    const long = Math.max(img.width, img.height);
+    if (long > PHOTO_MAX_EDGE) {
+      ctx.resize(img.width >= img.height ? { width: PHOTO_MAX_EDGE } : { height: PHOTO_MAX_EDGE });
+      img = await ctx.renderAsync();
+    }
+    const out = await img.saveAsync({ compress: 0.8, format: SaveFormat.JPEG });
+    return out.uri;
+  } catch {
+    return null;
+  }
+}
+
+/** Copy a picked photo into app storage (resized for backup) so it survives the picker's cache being cleared. */
 export async function keepPhoto(uri: string): Promise<Photo> {
   await FileSystem.makeDirectoryAsync(PHOTO_DIR(), { intermediates: true }).catch(() => {});
   const dest = `${PHOTO_DIR()}${uuid()}.jpg`;
-  await FileSystem.copyAsync({ from: uri, to: dest });
+  const small = await shrinkPhoto(uri);
+  if (small) {
+    await FileSystem.moveAsync({ from: small, to: dest }).catch(() => FileSystem.copyAsync({ from: small, to: dest }));
+  } else {
+    await FileSystem.copyAsync({ from: uri, to: dest });
+  }
   return { local: dest };
 }
 

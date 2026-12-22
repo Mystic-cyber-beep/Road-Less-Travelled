@@ -77,8 +77,8 @@ export default function DiscoveryScreen() {
     const perm = camera ? await ImagePicker.requestCameraPermissionsAsync() : await ImagePicker.requestMediaLibraryPermissionsAsync();
     if (!perm.granted) return Alert.alert('Photos', 'Permission is needed to add photos.');
     const res = camera
-      ? await ImagePicker.launchCameraAsync({ quality: 0.7, exif: false })
-      : await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 0.7, allowsMultipleSelection: true, selectionLimit: 6, exif: false });
+      ? await ImagePicker.launchCameraAsync({ quality: 0.9, exif: false })
+      : await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 0.9, allowsMultipleSelection: true, selectionLimit: 6, exif: false });
     if (res.canceled) return;
     const kept: Photo[] = [];
     for (const a of res.assets) kept.push(await keepPhoto(a.uri));
