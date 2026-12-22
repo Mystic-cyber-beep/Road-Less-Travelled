@@ -136,7 +136,7 @@ swipe_up; appshot 19-passport-2 2
 swipe_up; appshot 19-passport-3 2
 tap "Collected|Not yet collected" && appshot 20-patch-detail 3 && tap "^Close" && sleep 1
 adb shell input swipe 540 700 540 1900 300; adb shell input swipe 540 700 540 1900 300; sleep 1
-swipe_up; sleep 1
+adb shell input swipe 540 1800 540 900 600; sleep 2
 tap "More insights" && appshot 21-insights-locked 4 && tap "Preview it free" && appshot 22-insights 5 && swipe_up && appshot 22-insights-2 2 && adb shell input keyevent KEYCODE_BACK && sleep 2
 tap "^Explore\|" && sleep 3
 tap "Plan a trip" && sleep 3 && { ! adb exec-out uiautomator dump /dev/tty 2>/dev/null | grep -q "Preview it free" || { tap "Preview it free"; sleep 2; }; } && appshot 23-plan 2 && tap "Plan my adventure" && sleep 5

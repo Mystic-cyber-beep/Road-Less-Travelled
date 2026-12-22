@@ -97,7 +97,8 @@ export function boxAround(p: LonLat, radiusKm: number): [number, number, number,
 export async function placesNear(p: LonLat, radiusKm: number, onLoaded?: () => void, maxTiles = 16): Promise<(Place & { distance: number })[]> {
   const box = boxAround(p, radiusKm);
   await loadPlacesFor(box, 12, onLoaded ?? (() => {}), maxTiles);
-  return nearestPlaces(cachedPlaces(box), p, 400).filter((x) => x.distance <= radiusKm * 1000);
+  const near = nearestPlaces(cachedPlaces(box), p, 400).filter((x) => x.distance <= radiusKm * 1000);
+  return dedupeByName(near);
 }
 
 /**
@@ -124,4 +125,16 @@ export async function downloadPlacesPack(bounds: [number, number, number, number
     onProgress?.(done, tiles.length);
   }
   return { places: cachedPlaces(bounds).length, failed };
+}
+
+/** OpenStreetMap often maps one place twice (a point and an area, or a waterfall and its lookout):
+ *  keep the first of any places sharing a name within 400 m. */
+export function dedupeByName<T extends Place>(list: T[]): T[] {
+  const kept: T[] = [];
+  for (const x of list) {
+    const n = (x.name ?? '').trim().toLowerCase();
+    if (n && kept.some((k) => (k.name ?? '').trim().toLowerCase() === n && haversine(k.lonlat, x.lonlat) < 400)) continue;
+    kept.push(x);
+  }
+  return kept;
 }
