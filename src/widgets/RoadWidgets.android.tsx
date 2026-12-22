@@ -126,7 +126,7 @@ const RoadExplorer = (p: RoadWidgetProps, env: WidgetEnvironment) => {
   return (
     <Box modifiers={[fillMaxSize(), background(bg), cornerRadius(24), openURL('roadlesstravelled://')]}>
       {map ? <Image source={{ uri: map }} contentScale="crop" modifiers={[fillMaxSize()]} /> : null}
-      {!map ? (
+      {!map && h >= 150 ? (
         <Box contentAlignment="center" modifiers={[fillMaxSize()]}>
           <Text color={muted} maxLines={2} style={{ fontSize: 12, textAlign: 'center' }}>Open the app once to draw your map</Text>
         </Box>

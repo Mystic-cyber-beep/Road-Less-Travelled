@@ -54,18 +54,22 @@ export const widgetStatus = () => kvGet<WidgetStatus | null>('widgetStatus', nul
 
 export async function updateWidgets(redrawMap = false) {
   const w = widgetsModule();
-  const dir = w?.widgetsDirectory;
-  if (!w || !dir) {
-    if (Platform.OS === 'android' || Platform.OS === 'ios') await noteStatus(!w ? `widgets unavailable: ${moduleError}` : 'no widget folder');
+  if (!w) {
+    if (Platform.OS === 'android' || Platform.OS === 'ios') await noteStatus(`widgets unavailable: ${moduleError}`);
     return; // no widgets on this platform
   }
+  const dir = await widgetFolder(w.widgetsDirectory);
   // Background tasks can run before bootstrap(): pick up the saved km/miles choice.
   setUnits((await kvGet<{ units?: 'auto' | 'km' | 'mi' }>('settings', {})).units ?? 'auto');
   const recording = store.get().recording;
   const stale = Date.now() - lastMapAt > (recording ? 4 * 60_000 : 6 * 3600_000);
   let maps = await kvGet<WidgetMaps | null>('widgetMaps', null);
   if (maps && !maps.lightSquare) maps = null; // drawn by an older version
-  if (redrawMap || stale || !maps) {
+  if (!dir) {
+    // No shared folder for images: still update the text and buttons, just without a map.
+    mapError = 'no folder for widget images';
+    maps = null;
+  } else if (redrawMap || stale || !maps) {
     lastMapAt = Date.now();
     try {
       maps = (await drawMaps(dir)) ?? maps;
@@ -75,11 +79,24 @@ export async function updateWidgets(redrawMap = false) {
       mapError = `map: ${String(e?.message ?? e)}`;
     }
   }
-  const badge = Platform.OS === 'ios' ? await ensureBadge(dir) : null;
+  const badge = Platform.OS === 'ios' && dir ? await ensureBadge(dir) : null;
   w.updateRoadWidgets({ ...(await widgetProps(maps)), badge });
   await noteStatus(mapError);
 }
 let mapError: string | null = null;
+
+/**
+ * The folder the widgets read images from. expo-widgets reports it, but on Android that value can
+ * come back empty; it is always the app's files folder + "ExpoWidgets", which the app can create.
+ * (On iPhone it must be the shared app-group folder, so there's no fallback there.)
+ */
+async function widgetFolder(reported: string | null | undefined): Promise<string | null> {
+  let dir = reported || (Platform.OS === 'android' && FileSystem.documentDirectory ? `${FileSystem.documentDirectory}ExpoWidgets/` : null);
+  if (!dir) return null;
+  if (!dir.endsWith('/')) dir += '/';
+  await FileSystem.makeDirectoryAsync(dir, { intermediates: true }).catch(() => {});
+  return dir;
+}
 
 /** iPhone widgets can only show images from the shared folder: put the road badge there once. */
 async function ensureBadge(dir: string): Promise<string | null> {
