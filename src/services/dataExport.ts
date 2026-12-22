@@ -18,10 +18,12 @@ export async function exportAll(): Promise<void> {
     app: 'Road Less Travelled',
     exportedAt: new Date().toISOString(),
     profile: { name: me.name, color: me.color, emoji: me.emoji, shareHistory: me.shareHistory },
-    journeys: journeys.map((j) => ({ ...j, places: j.places ? JSON.parse(j.places) : [], route: j.route ? JSON.parse(j.route) : [] })),
+    journeys: journeys.map((j) => ({ ...j, places: j.places ? JSON.parse(j.places) : [], route: j.route ? JSON.parse(j.route) : [], photos: JSON.parse(j.photos || '[]') })),
     exploredRoadPieces: explored,
     discoveries: discoveries.map((d) => ({ ...d, photos: JSON.parse(d.photos || '[]') })),
     places,
+    challenges: (await db.getAllAsync<any>('SELECT * FROM challenges WHERE user_id = ?', me.id)).map((c) => ({ ...c, spec: JSON.parse(c.spec) })),
+    placeStops: await db.getAllAsync<any>('SELECT * FROM place_stops WHERE user_id = ?', me.id),
   };
   const stamp = new Date().toISOString().slice(0, 10);
   const dir = `${FileSystem.cacheDirectory}export-${stamp}/`;
@@ -88,6 +90,7 @@ export async function deleteAllJourneys() {
     await db.runAsync('DELETE FROM journeys WHERE user_id = ?', me);
     await db.runAsync('DELETE FROM explored WHERE user_id = ?', me);
     await db.runAsync('DELETE FROM place_visits WHERE user_id = ?', me);
+    await db.runAsync('DELETE FROM place_stops WHERE user_id = ?', me);
   });
   bumpData();
 }

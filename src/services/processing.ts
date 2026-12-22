@@ -115,6 +115,7 @@ export async function processJourney(journeyId: string, opts: { quiet?: boolean 
   store.set({ processing: null });
   bumpData();
   if (!opts.quiet) toast(newM > 0 ? `${fmtKm(newM, 1)} of new road explored!` : 'Journey saved — all familiar roads this time.', 'sparkles');
+  await require('./challenges').afterTrip(journeyId, all.length ? [all[all.length - 1]] : [], !opts.quiet).catch(() => {});
   await checkAchievements(!opts.quiet);
   requestBackup();
   require('./widgets').updateWidgetsSoon(2000, true);
@@ -178,6 +179,7 @@ async function processWalk(journeyId: string, j: { user_id: string; started_at: 
   store.set({ processing: null });
   bumpData();
   if (!opts.quiet) toast(distance >= 50 ? `Walk saved: ${fmtKm(distance, 1)}` : 'Walk saved', 'walk');
+  await require('./challenges').afterTrip(journeyId, good, !opts.quiet).catch(() => {});
   await checkAchievements(!opts.quiet);
   requestBackup();
   return distance >= 50 ? 'complete' : 'empty';
@@ -241,6 +243,7 @@ export async function deleteJourney(journeyId: string): Promise<void> {
       j.user_id, journeyId,
     );
     await db.runAsync('DELETE FROM journey_pieces WHERE journey_id = ?', journeyId);
+    await db.runAsync('DELETE FROM place_stops WHERE journey_id = ?', journeyId);
     await db.runAsync('DELETE FROM points WHERE journey_id = ?', journeyId);
     await db.runAsync('DELETE FROM journeys WHERE id = ?', journeyId);
     await db.runAsync("INSERT OR IGNORE INTO pending_deletes (kind, id) VALUES ('journey', ?)", journeyId);

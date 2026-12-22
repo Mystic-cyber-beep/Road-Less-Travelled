@@ -70,6 +70,18 @@ const MIGRATIONS: string[] = [
   ALTER TABLE journeys ADD COLUMN steps INTEGER;
   ALTER TABLE journeys ADD COLUMN photos TEXT NOT NULL DEFAULT '[]';
   `,
+  // v4 (additive): adventures and challenges you've started, and public places a trip stopped
+  // at (for their progress). Both stay on this phone.
+  `
+  CREATE TABLE IF NOT EXISTS challenges (
+    id TEXT PRIMARY KEY NOT NULL, user_id TEXT NOT NULL, kind TEXT NOT NULL, spec TEXT NOT NULL,
+    started_at INTEGER NOT NULL, ends_at INTEGER, completed_at INTEGER, ended INTEGER NOT NULL DEFAULT 0
+  );
+  CREATE TABLE IF NOT EXISTS place_stops (
+    user_id TEXT NOT NULL, place_id TEXT NOT NULL, kind TEXT NOT NULL, name TEXT, at INTEGER NOT NULL, journey_id TEXT NOT NULL, lat REAL, lon REAL,
+    PRIMARY KEY (user_id, place_id, journey_id)
+  );
+  `,
 ];
 
 let dbPromise: Promise<SQLite.SQLiteDatabase> | null = null;
@@ -132,6 +144,7 @@ export async function wipePersonalData(): Promise<void> {
   await db.execAsync(`
     DELETE FROM journeys; DELETE FROM points; DELETE FROM journey_pieces; DELETE FROM explored;
     DELETE FROM members; DELETE FROM discoveries; DELETE FROM place_visits; DELETE FROM pending_deletes;
+    DELETE FROM challenges; DELETE FROM place_stops;
     DELETE FROM kv WHERE k NOT IN ('theme');
   `);
 }
