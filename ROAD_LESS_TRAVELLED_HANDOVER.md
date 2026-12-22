@@ -5,7 +5,7 @@
 > commercial planning). Upload this file into any AI conversation to give it the full project
 > context.
 >
-> **Last updated:** 22 December 2026 (night: first Explore redesign built and checked on the emulator) · **App test build:** Android 1.0.33+ / iPhone IPA (branch `claude/hopeful-carson-w8t3ch`) · **Family release (main):** Android 1.0.12
+> **Last updated:** 22 December 2026 (night: first Explore redesign built and checked on the emulator) · **App test build:** Android 1.0.34+ / iPhone IPA (branch `claude/hopeful-carson-w8t3ch`) · **Family release (main):** Android 1.0.12
 > `claude/hopeful-carson-w8t3ch`) · **Family release (main):** Android 1.0.12
 >
 > **Kept up to date by:** Claude, at the end of every significant development session (see the
@@ -703,7 +703,7 @@ development.
 
 ## 17. Recommended next steps
 
-1. **Kara:** install the Explore test build (1.0.33 or later) and run the short pass/fail test
+1. **Kara:** install the Explore test build (1.0.34 or later) and run the short pass/fail test
    in `docs/TEST_EXPLORE.md`; send back what passed, what failed and what you'd change.
 2. **Claude:** review automatic recording and make its status understandable; write a
    real-device test script for it.
@@ -729,7 +729,7 @@ development.
 
 | Date | Session summary |
 |---|---|
-| 2026-12-22 (night, later) | **Explore redesign checked and fixed on the emulator:** the test now walks through setup, search, Wander, a place card and dark mode. Fixes: Back reopened setup; the map started on a world view; Wander did nothing without a location fix; search showed duplicates; the legend said green in Wander; place pins too small. CI now retries Maven Central rate limits. Build 1.0.33+ for Kara with a pass/fail test |
+| 2026-12-22 (night, later) | **Explore redesign checked and fixed on the emulator:** the test now walks through setup, search, Wander, a place card and dark mode. Fixes: Back reopened setup; the map started on a world view; Wander did nothing without a location fix; search showed duplicates; the legend said green in Wander; place pins too small. CI now retries Maven Central rate limits. Build 1.0.34 for Kara with a pass/fail test |
 | 2026-12-22 (night) | **Explore redesign, first pass (code):** Wander mode (unfamiliar roads amber), a test catalogue of places worth exploring from OpenStreetMap with clustered pins and place cards, a new search bar, a serif display font, a "Where to next?" card with Start adventure, Surprise me and automatic-recording status. 93 automated tests pass. **Kara added** real-world challenges, walking and a possible future Rediscovery link; sections 2, 5, 15, 16 and 17 updated to match |
 | 2026-12-22 (late evening) | **Kara added journey purpose** (Work, Everyday, Adventure colours, purpose map, Work vs Adventure insights). Sections 2, 5, 9, 10, 15 and 16 updated to match (document only) |
 | 2026-12-22 (evening) | **Founder direction added by Kara:** the visual redesign moves forward (Explore first), Wander / Explore freely mode, built-in places worth exploring, local adventure ideas, Hidden Gems as a concept, automatic recording as an essential free feature. Widgets confirmed showing 119 km on the Samsung. Sections 2, 5, 7, 9, 13, 15, 16 and 17 reconciled with it (no code changes) |

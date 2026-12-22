@@ -1,6 +1,6 @@
 # Explore redesign: 10-minute test (Samsung)
 
-**Build:** Road Less Travelled 1.0.33 or later, from the test branch's Android release
+**Build:** Road Less Travelled 1.0.34 or later, from the test branch's Android release
 (`android-latest-claude-hopeful-carson-w8t3ch`). It installs over the top and keeps all your
 journeys, roads and places.
 
