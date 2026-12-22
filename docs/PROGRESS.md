@@ -6,7 +6,7 @@
 ## Where things stand
 
 - **Released to the family (main):** 1.0.12 (Android APK, GitHub release `android-latest`).
-- **Test branch:** `claude/hopeful-carson-w8t3ch`. Prerelease APK `android-latest-claude-hopeful-carson-w8t3ch`;
+- **Test branch:** `claude/hopeful-carson-w8t3ch` (APK 1.0.26+). Prerelease APK `android-latest-claude-hopeful-carson-w8t3ch`;
   unsigned iPhone IPA `ios-latest-claude-hopeful-carson-w8t3ch`. **Do not merge to main until Kara approves.**
 - **Current phase:** Phase 1 (secure foundations and worldwide basics).
 
@@ -27,7 +27,7 @@
 
 ## Next up (Phase 1, in order)
 
-1. ⬜ Check widget screenshots from CI and fix whatever looks wrong; Kara checks them on her Samsung.
+1. 🟡 Widgets verified on the CI emulator (they update, draw the map, adapt from 1×1 to 4×4, light and dark). Waiting for Kara to check on her Samsung (APK 1.0.26+) and the girls' iPhones. Not yet seen on the emulator: the recording state, because the test app is still on onboarding.
 2. 🟡 Photo pipeline: new photos are resized to at most 2048 px (done); thumbnails and backup quotas come with the gallery (Phase 2).
 3. ⬜ Road tiles from OSM extracts on static hosting (move off public Overpass), and a geocoder on a commercial-use plan.
 4. 🟡 Versioned migrations: the phone database already migrates by `PRAGMA user_version` (`src/data/db.ts`); server `supabase/schema.sql` is idempotent. Add numbered server migration files before the first schema change.
