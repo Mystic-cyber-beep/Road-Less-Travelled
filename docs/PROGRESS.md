@@ -1,6 +1,7 @@
 # Progress tracker
 
 > Update this file at the end of every working session, and keep entries short.
+> Shared briefing for Kara and other assistants: `../ROAD_LESS_TRAVELLED_HANDOVER.md` (update it too).
 > Vision: `PRODUCT_VISION.md` · Plan and risks: `ROADMAP.md` · Owner steps: `LAUNCH_CHECKLIST.md`.
 
 ## Where things stand

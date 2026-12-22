@@ -1,0 +1,600 @@
+# Road Less Travelled — Project Handover
+
+> **What this is:** the single shared briefing for everyone working on Road Less Travelled: the
+> owner (Kara), Claude (code and engineering) and ChatGPT (strategy, creative direction, UX and
+> commercial planning). Upload this file into any AI conversation to give it the full project
+> context.
+>
+> **Last updated:** 22 December 2026 · **App test build:** Android 1.0.26 / iPhone IPA (branch
+> `claude/hopeful-carson-w8t3ch`) · **Family release (main):** Android 1.0.12
+>
+> **Kept up to date by:** Claude, at the end of every significant development session (see the
+> change log at the bottom). The detailed sources behind it live in the repository: `docs/PRODUCT_VISION.md`,
+> `docs/ROADMAP.md`, `docs/PROGRESS.md`, `docs/LAUNCH_CHECKLIST.md`, `docs/legal/`, `docs/store/`.
+>
+> **Contains no passwords, keys, secrets or user data.**
+
+### Status legend (used throughout)
+
+| Mark | Meaning |
+|---|---|
+| ✅ **Tested** | Implemented and verified: automated tests in CI, the emulator in CI, and/or used on Kara's Samsung |
+| ☑️ **Built, not yet proven on a real phone** | Implemented and passes automated checks, but nobody has confirmed it on a real device yet |
+| 🟡 **Partial** | Some of it exists; the gaps are listed |
+| 📋 **Planned** | Not started; design or plan only |
+
+---
+
+## 1. Product vision and commercial goals
+
+**In one line:** *a living, interactive map of your life.* Every road you've travelled, every
+place you've discovered, every photo and adventure becomes part of your own personal world map.
+
+**Why it exists.** Kara travelled widely with her family and wished this app had existed.
+Favourite places saved in Google Maps are hard to organise and find again. The app makes
+exploring exciting, meaningful and rewarding. It encourages people to get outdoors, take
+different roads, find hidden gems and make memories, ideally together in the real world.
+
+**It is not:**
+- a navigation app;
+- a plain GPS tracker;
+- a generic travel journal;
+- another social network. There are no public feeds, no messaging strangers and no public
+  location tracking.
+
+**Brand lines (to test):**
+- *Explore more. Discover more. Live more.*
+- *Less scrolling. More exploring.*
+- *A living map of your life.*
+
+**Commercial goals:**
+- A real public release on the Apple App Store and Google Play, run as an independent business
+  with recurring subscription income alongside Kara's separate project, Rediscovery Isle. The two
+  projects never share code, data or accounts.
+- Australia is the first market, but the app is built for worldwide use from day one: worldwide
+  maps, kilometres or miles, any country, state or town.
+- Profitable, not an app that costs more to run than it earns.
+- About A$200 has been approved for the Apple and Google developer accounts.
+- A focused route to launch, not an endless development cycle.
+
+**The seven product pillars:**
+1. **Personal exploration map (the heart of the app).** Explored roads are coloured in, unexplored
+   roads are visible, unique and total distance are counted separately, and you can zoom from
+   your street out to the world.
+2. **Journey recording.** Manual and automatic recording that works offline and with the phone
+   locked. Journeys can be grouped into trips, and you can look back at any date.
+3. **Discoveries and favourite places.** Photos, notes, categories, collections and a wishlist.
+4. **Memories and galleries.** A personal travel diary, not a photo folder.
+5. **Challenges and achievements.** Reward discovery, never speed. Collectible illustrated badges.
+6. **Family, friends and private adventure groups.** Invitation-only, with granular sharing.
+   Meetup spots are shared on purpose, never live location.
+7. **Statistics and recaps.** Meaningful and inspiring, and shareable with sensitive places
+   excluded.
+
+---
+
+## 2. Current app functionality (what a user can do today)
+
+### Map and exploration
+| Feature | Status |
+|---|---|
+| Map with your explored roads coloured in your own colour; unexplored roads shown | ✅ Tested |
+| Accurate road matching; driving the same road twice doesn't add unique km | ✅ Tested (unit tests for parallel roads and repeats) |
+| Family view: each member in their own colour; filters Me / Family / one person / None | ✅ Tested |
+| "Surprise me" (a nearby road you've never driven) and exploration routes (routing runs on the phone) | ✅ Tested |
+| Place search worldwide (was limited to Australia until December 2026) | ☑️ Built, not yet proven on a phone |
+| Offline maps: download an area for trips without reception | ✅ Tested |
+| Map reopens where you left it (it used to always start on Adelaide) | ☑️ Built |
+| Filter by date, date range, place or trip; zoomed-out country and state summary | 📋 Planned |
+
+### Recording
+| Feature | Status |
+|---|---|
+| Manual Start/Stop; keeps recording with the screen locked and offline | ✅ Tested (Android) |
+| Automatic recording (opt-in): notices driving, "Checking for a drive" banner, privacy pause (1 h / until tomorrow) | ☑️ Built and unit-tested; not yet proven on real phones |
+| Journeys list: route, distance, new km vs repeat km, rename, GPX export, delete (removes roads only that journey explored) | ✅ Tested |
+| Journey notes, trimming or correcting a recording, trips (groups of journeys), calendar ("what did I do on this date?") | 📋 Planned |
+
+### Home-screen widgets
+| Feature | Status |
+|---|---|
+| Road badge widget (small): road illustration and Start/Stop; adapts from 1×1 to 2×2 | ✅ Tested on the CI emulator; ⏳ waiting for Kara's Samsung |
+| Explorer map widget (large): mostly map, km card, compact Start/Stop and pause; adapts from about 3×2 to 4×4; light and dark | ✅ Tested on the CI emulator; ⏳ Samsung |
+| iPhone widgets (small, medium, large) | ☑️ Builds successfully; not yet seen on an iPhone |
+| Widget status and a "Refresh widgets" button (Profile → Reliable recording) | ✅ Tested on the emulator |
+
+### Discoveries (saved places)
+| Feature | Status |
+|---|---|
+| Save a place from the map (long-press) or from where you are now: title, category (12), notes, date, photos, private/shared | ✅ Tested |
+| Photos backed up privately; new photos resized to 2048 px | ✅ Backup tested; ☑️ resizing built |
+| Favourite flag, rating, custom categories, collections, wishlist, save from a past journey, link to journeys and trips | 📋 Planned |
+| Galleries, albums, captions, "on this day", jump from a photo to its place on the map, photo GPS and date import | 📋 Planned |
+
+### Challenges, statistics and achievements
+| Feature | Status |
+|---|---|
+| 19 achievements (unique km, journeys, towns, states, discoveries, family) | ✅ Tested (they use icons, not illustrated badges yet) |
+| Statistics: unique km vs total km, roads, unsealed km, towns, states, journeys | ✅ Tested |
+| Area completion %: suburb, council area, your state or any searched area, counting public roads | ✅ Works; relies on public OpenStreetMap servers (see risks) |
+| km or miles (automatic by region, or chosen in Profile); dates in the phone's format | ☑️ Built and unit-tested |
+| Choose-your-own challenges, illustrated collectible badges, seasonal challenges, monthly and yearly recaps | 📋 Planned |
+
+### Accounts, family and privacy
+| Feature | Status |
+|---|---|
+| Works fully without an account; sign in to back up and restore on a new phone | ✅ Tested (automated end-to-end against the real database schema) |
+| Family group with clickable https invitation links (Messenger, SMS, WhatsApp, email): they open the app if it's installed, or an install page if not | ✅ Tested |
+| Sharing on or off (one switch for all your roads) | ✅ Tested |
+| Data export (JSON and GPX), delete journeys, delete account (removes server data and photos) | ✅ Tested |
+| Row-level security: each person sees only their own data plus what family members chose to share | ✅ 29 automated privacy tests on every build |
+| Multiple groups (friends, couples, travel companions), per-group sharing, shared trips, bucket lists, meetup spots, shared albums | 📋 Planned |
+| Age gate and younger-user safeguards | 📋 Planned |
+
+---
+
+## 3. Technical architecture and infrastructure
+
+| Layer | Choice |
+|---|---|
+| App | Expo SDK 58, React Native 0.88, TypeScript (strict), expo-router; one shared codebase for Android and iPhone |
+| Map | MapLibre with OpenFreeMap vector tiles (free, worldwide, no key) |
+| Road data | OpenStreetMap through the public Overpass API, cached on the phone in tiles of about 5 km |
+| Search and place names | Photon and Nominatim (public OpenStreetMap services) |
+| On-phone data | SQLite; versioned migrations (`PRAGMA user_version`). The phone is the main copy, so the app works offline |
+| Location | expo-location and expo-task-manager (background); Android foreground service; iOS "Always" for automatic mode |
+| Road matching | Runs on the phone after each drive; explored roads stored as about 50 m road pieces |
+| Backend | Supabase (free tier; data centre in Ireland): Postgres with row-level security, auth, private photo storage. Tables: profiles, families, family_members, explored_pieces, journeys, discoveries, place_visits |
+| Widgets | expo-widgets (Jetpack Glance on Android, WidgetKit on iPhone). Map images are drawn in the app (a small built-in PNG renderer) |
+| Family website and invites | GitHub Pages: invitation links, install page and email-confirmation page |
+| Builds | GitHub Actions: tests, privacy tests, Android APK, emulator widget screenshots, unsigned iPhone IPA. Free while the repository is public |
+| Distribution today | Android APK from GitHub Releases. iPhone: unsigned IPA for sideloading (SideStore); TestFlight needs the Apple account |
+
+---
+
+## 4. Android and iPhone status
+
+**Android:**
+- Kara uses the app daily on a Samsung.
+- Family release 1.0.12 is on `main`. Test build 1.0.26 is on the branch: it installs over the
+  top and keeps all data.
+- It is signed with Expo's public development key, which must change before public release (see
+  section 11).
+
+**iPhone:**
+- The same codebase builds successfully in CI on Xcode 26 (macOS 26 runner), as an unsigned IPA.
+- It has not yet been installed on the daughters' iPhones.
+- Options to install it:
+  - **SideStore:** free, but must be refreshed every 7 days.
+  - **Apple Developer Program:** US$99 a year; enables TestFlight and the App Store. This is the
+    recommended route now that a release is the goal.
+- iPhone-specific things still to prove on a real phone: background recording, automatic mode,
+  widgets, and invitation links opening the app.
+
+---
+
+## 5. Features: completed, in progress, planned
+
+**Completed (✅ or ☑️, see section 2):**
+- the map and matching;
+- manual recording;
+- automatic recording (☑️);
+- widgets (✅ on the emulator);
+- discoveries with photos;
+- 19 achievements, statistics and area completion;
+- offline maps;
+- exploration routes;
+- backup and restore;
+- family groups and invitation links;
+- export and deletion;
+- privacy tests;
+- worldwide search and km/miles (☑️);
+- the earthy app icon.
+
+**In progress (Phase 1, secure foundations):**
+- confirming the widgets on real phones;
+- the photo pipeline (resizing done; thumbnails and quotas to do);
+- moving road data and search off the public OpenStreetMap servers;
+- a production signing key;
+- verified email sign-up;
+- crash reporting;
+- the age gate;
+- reviewing the legal drafts.
+
+**Planned:**
+- **Phase 2:** trips, timeline, collections, wishlist, galleries, groups v2.
+- **Phase 3:** challenges, badges, recaps and the premium redesign.
+- **Phase 4:** subscriptions and beta.
+- **Phase 5:** launch.
+- **Phase 6:** social and community features.
+
+See section 15.
+
+---
+
+## 6. Current design direction
+
+**Brand feel:** a premium outdoor lifestyle and travel brand.
+- **Colours:** earthy forest green, sage, warm cream, with sunset amber and terracotta accents.
+- **Texture:** subtle topographic contour lines; photography up front.
+- **Overall:** clean, calm, welcoming, adventurous. The map stays central.
+
+**Avoid:**
+- generic developer or dashboard screens;
+- repetitive boxes and clutter;
+- excessive text;
+- oversized text or buttons;
+- unnecessary pop-ups;
+- big empty spaces.
+
+**Kara's reference images (December 2026):**
+- a dark-forest trail app with photo cards and a topographic background;
+- a photo-led travel gallery (location cards, masonry album, full-screen story view);
+- vintage outdoor patch badges (mountains, rivers, ribbon banners) as the model for achievement
+  badges;
+- a group trip planner (people and itinerary).
+
+**Already in the new style:**
+- the app icon;
+- the widgets: an illustrated road badge (sun, peak, winding road) and a topographic
+  parchment/forest map background.
+
+**Current app palette (in code):**
+
+| Role | Colour |
+|---|---|
+| Forest green (primary) | `#2F6B4F` |
+| Cream background | `#F6F0E2` |
+| Parchment | `#EFE7D4` |
+| Ink | `#1D2B24` |
+| Dark forest (dark mode) | `#17271F` |
+| Terracotta (live/recording) | `#C4553F` |
+| Amber | `#E2A84E` |
+
+---
+
+## 7. Known bugs and outstanding issues
+
+| Issue | Status |
+|---|---|
+| **Widgets never updated (fixed 22 Dec).** The app was packaged with an empty stand-in instead of the widget code, so widgets showed only placeholders, with no map and no working Start | ✅ Fixed in 1.0.26 and verified on the emulator; ⏳ confirm on the Samsung |
+| Widget recording state (Stop and distance while driving) not yet seen in an automated test | ⏳ Check on a real phone |
+| Android signed with the public Expo development key | Must fix before beta; needs one reinstall after a verified backup |
+| Email confirmation is switched off on the server (it was switched off for family testing) | Must switch back on before launch |
+| Road data and search use free public OpenStreetMap servers not meant for commercial apps | Must move before launch (low cost) |
+| Supabase free tier pauses after 7 idle days and has no backups | Upgrade to Pro (about A$39 a month) when the beta starts |
+| Achievement goals say "km" even for miles users | Fix in the achievements redesign |
+| "Into the Outback" achievement is Australia-specific | Fine as content, but rethink for a worldwide catalogue |
+| Photos have no thumbnails yet (galleries would load full images) | Phase 2 |
+| Source repository is public (needed for free builds); the family site must move to its own repository first | Waiting on Kara (section 16) |
+
+---
+
+## 8. Screens and features needing visual improvement
+
+These are reviewed from a paying customer's point of view. Everything below is functional but
+still looks "developer-made".
+
+1. **Onboarding:**
+   - a big plain icon, a long paragraph and an oversized "Let's go" button over empty space;
+   - it needs a photo- or illustration-led welcome, fewer words, and a clear location-permission
+     explanation.
+2. **Map screen:**
+   - styling of explored and unexplored roads;
+   - the floating controls and the recording banner;
+   - the bottom navigation icons.
+3. **Journeys:**
+   - currently a plain list grouped by month;
+   - it needs a timeline with route thumbnails, trip grouping and a calendar.
+4. **Discoveries:**
+   - currently a list with category icons;
+   - it needs photo-led cards, a masonry gallery and place detail pages with hero photos.
+5. **Statistics and achievements:**
+   - currently a dashboard-style layout with icon achievements;
+   - it needs illustrated collectible badges, progress rings or paths, and recap cards.
+6. **Family:**
+   - currently functional but plain;
+   - it needs member avatars, a combined-map preview, and group screens for v2.
+7. **Profile and settings:**
+   - long lists of toggles;
+   - they need grouping and calmer typography.
+8. **Not built yet:**
+   - a subscription/paywall screen with a clear Explorer vs Wanderer comparison;
+   - a splash screen refresh;
+   - loading states and transitions;
+   - a dark-mode pass across all screens.
+9. **Store screenshots and promotional art:** planned (see `docs/store/LISTING_DRAFT.md`).
+
+---
+
+## 9. Subscription model and proposed pricing
+
+| | **Explorer (free)** | **Wanderer (premium)** |
+|---|---|---|
+| Price | Free | **A$4.99 a month or A$39.99 a year** (provisional), **7-day free trial** |
+| Personal map, explored roads, unlimited journeys and history | ✅ forever | ✅ |
+| Manual and automatic recording, offline | ✅ | ✅ plus extras (trip auto-grouping, vehicle and passenger rules) |
+| Discoveries | Unlimited | Unlimited |
+| Photo backup | 100 photos (about 40 MB) | Generous fair use (e.g. 10,000 photos / 5 GB) |
+| Galleries | Basic (per place and journey) | Albums, trip stories, "on this day" |
+| Collections and wishlist | 3 collections | Unlimited |
+| Statistics | Core totals | Progress over time, area breakdowns, heatmaps |
+| Recaps | Yearly recap card | Monthly and yearly, custom share cards |
+| Challenges and badges | Starter set plus 1 custom challenge | Full catalogue, seasonal, unlimited custom, group challenges |
+| Groups | 1 group, up to 6 people | Unlimited groups; shared trips, bucket lists, albums |
+| Widgets | Road badge widget | Map widget plus future widgets |
+| Map customisation | Your road colour | Map themes, colour per trip |
+| Explore routes / Surprise me | A few a week | Unlimited |
+| Offline maps | 1 area | Unlimited |
+| Export and account deletion | ✅ always | ✅ |
+
+**Principles:**
+- The free version must be good enough that people recommend it.
+- **Existing memories and data are never held hostage.** If Wanderer lapses, everything you've
+  created stays visible, backed up and exportable. Only new premium-only items and storage
+  beyond the free limits pause.
+
+**Net income per subscriber (approximate):**
+- A$4.99 a month leaves about A$4.54 after GST, and about **A$3.86** after the store's 15%
+  small-business commission.
+- The annual plan works out to about A$2.57 a month after GST and commission.
+
+**Planned technology:**
+- RevenueCat (free up to US$2,500 a month in tracked revenue) with native Apple and Google billing;
+- cross-platform entitlements, restore purchases and clear cancellation links;
+- complimentary access for approved test and family accounts.
+
+**Status:** 📋 Planned. **No payments are active, and none will be switched on without Kara's
+approval.**
+
+---
+
+## 10. Security and privacy
+
+**In place (✅):**
+- **Row-level security** on every table. 29 automated tests prove one user can't read another's
+  data, and family members see only what was shared.
+- **Private photo storage** with short-lived signed links.
+- **Hardening:** no unused table permissions and no anonymous function calls.
+- **Only the public app key is in the app;** no server secrets in code or builds.
+- **Location consent:** location is recorded only while recording, or with automatic mode
+  switched on (opt-in). A privacy pause is available.
+- **Export and deletion:** full data export and account deletion in the app.
+- **Shared invitation pages** carry no personal data.
+
+**To do before launch:**
+- **Accounts and keys:**
+  - verified email sign-up and custom email sending;
+  - a production signing key (Android) and proper iOS signing;
+  - subscription entitlements checked on the server.
+- **Users and law:**
+  - an age gate and younger-user safeguards (no live location, strict defaults);
+  - a privacy policy and terms reviewed, ideally by a lawyer. Drafts are in `docs/legal/` and
+    cover the Australian Privacy Act, overseas storage in Ireland, and GDPR if launching in the
+    EU or UK.
+- **Infrastructure:**
+  - move road data and search to providers that allow commercial use;
+  - make the source repository private;
+  - crash reporting with location data stripped.
+- **Store declarations:**
+  - Apple privacy labels and Google's Data Safety form;
+  - Google's background-location declaration with a demo video.
+
+**Never:**
+- sell data, show ads or use third-party tracking;
+- share live location with groups;
+- weaken security to make testing easier.
+
+---
+
+## 11. Operating costs (current and projected)
+
+**Today: A$0 a month.**
+- Supabase free tier.
+- GitHub Actions free while the repository is public.
+- Free map tiles and OpenStreetMap services.
+
+**Projected monthly costs (rough planning estimates, AUD):**
+
+| Users | Backend | Maps, roads, search | Email | Other | **Total** | Paying at 5% → net income |
+|---|---|---|---|---|---|---|
+| 100 | Supabase Pro A$39 | A$0–5 | A$0 | — | **≈ A$45** | 5 → ≈ A$15 |
+| 1,000 | A$39 | ≈ A$5 | A$0 | — | **≈ A$50** | 50 → ≈ A$150 |
+| 10,000 | ≈ A$120 | ≈ A$20 | ≈ A$30 | search ≈ A$50 | **≈ A$250–350** | 500 → ≈ A$1,500 |
+| 50,000 | ≈ A$450–700 | ≈ A$40 | ≈ A$50 | search ≈ A$150, RevenueCat ≈ A$75 | **≈ A$800–1,100** | 2,500 → ≈ A$7,500 |
+
+**Fixed costs:**
+- Apple US$99 a year (about A$155).
+- Google US$25 once (about A$40).
+- A domain, about A$20–30 a year.
+- Optionally, a trademark at about A$250–400 per class.
+
+**Break-even** is about 15–20 paying subscribers.
+
+**Watch for these costs:**
+- **Photo storage and bandwidth:** fixed by thumbnails, quotas and caching.
+- **Raw GPS points kept forever:** simplify and compress them.
+- **Server-side geographic calculations:** keep matching on the phone, as now.
+- **Overuse of free public services.**
+
+---
+
+## 12. Apple and Google Play launch requirements
+
+**Kara must do:**
+- **Google Play Console (US$25):**
+  - Choose a personal or organisation account. An organisation account needs an ABN and a free
+    D-U-N-S number; it skips the rule below and shows a business name.
+  - A **personal account needs a closed test with at least 12 testers for 14 continuous days**
+    before production access.
+  - Set up a payments profile, then join the 15% fee tier.
+- **Apple Developer Program (US$99 a year):**
+  - Enrol as an individual (fastest) or an organisation (needs D-U-N-S).
+  - Sign the Paid Apps agreement, add bank and tax details, and join the Small Business Program
+    (15%).
+  - Create an App Store Connect API key so CI can upload to TestFlight. No Mac is needed.
+- **Name and domain:**
+  - Check the name with IP Australia (classes 9, 39, 42) and in the app stores.
+  - Register a domain.
+- **Testers and approvals:**
+  - Recruit 12 or more testers.
+  - Approve the legal texts, pricing and store listing.
+
+**Claude can do:**
+- production signing and release builds;
+- TestFlight and Play test uploads once the accounts exist;
+- RevenueCat sandbox integration;
+- store listing text (draft in `docs/store/`) and screenshots;
+- privacy forms and the background-location justification;
+- the launch-readiness checklist (`docs/LAUNCH_CHECKLIST.md`).
+
+**Name check so far:**
+- No Australian software (class 9) trademark found for "Road Less Travelled", and no app of that
+  name in either store.
+- US marks such as "THE ROAD LESS TRAVELED" exist, and the phrase is common (the Frost poem, a
+  Lonely Planet series).
+- Domain availability is not checked yet.
+
+---
+
+## 13. Testing results, and what still needs real-device testing
+
+**Automated (run on every build):**
+- 91 app tests: road matching, routing, drive detection, automatic recording, journeys, road
+  loading, accounts, backup and restore, family sharing, deletion, units, platform-file safety.
+- 29 database privacy (row-level security) tests.
+- Android release build.
+- Emulator screenshots of both widgets at 9 sizes in light and dark mode, plus recording and the
+  help screen.
+- iPhone build.
+
+**Real-device testing to date:**
+- Kara on Samsung (1.0.12 line): map, recording, backup, family invitations, email links. She
+  reported the earlier widget problems.
+
+**Still needs real-device testing:**
+1. **Samsung:** the new widgets (1.0.26) at different sizes; Start/Stop from a widget; the map
+   updating after a drive.
+2. **Samsung:** automatic recording over several real drives, plus battery use; the privacy pause.
+3. **Samsung:** worldwide search; km/miles; the map reopening where it was left.
+4. **iPhone:** everything. Install, location "Always", background recording, automatic mode,
+   widgets, invitation links, backup and restore.
+5. **Restore on a new phone, and the signing-key change** (one reinstall), before any key switch.
+
+---
+
+## 14. Important technical decisions and why
+
+| Decision | Reason |
+|---|---|
+| Expo / React Native, one codebase | Android and iPhone from the same code; small team; cloud builds without a Mac |
+| Phone is the main copy of the data (SQLite), the server is a backup | Works offline in the outback; fast; private by default; the server stays cheap |
+| Road matching on the phone | No server computing costs; works offline; privacy |
+| OpenStreetMap data and OpenFreeMap tiles | Free, worldwide, licensed for commercial use with attribution (ODbL) |
+| Supabase (Postgres with row-level security) | Free to start; row-level security gives strong privacy; easy auth and storage |
+| Data centre in Ireland | Chosen at setup; GDPR-grade. Kara agreed to keep it for now |
+| Family site on GitHub Pages in a separate public repository | Free hosting for invitation links, so the main source can become private |
+| GitHub Actions builds (no paid build service) | Free while the repository is public. iPhone builds use expensive macOS minutes once private, so they'll run only on demand |
+| expo-widgets, plus a small patch that tells widgets their real size | Lets widget layouts adapt when resized (the library didn't expose the size) |
+| Map images drawn in the app | Widgets can't run a live map. A pre-drawn image is reliable and light on battery |
+| Emulator screenshot job in CI | Lets widget changes be checked without Kara's phone. It found the root-cause bug |
+| Distances in km or miles chosen automatically by phone region | Worldwide from the start |
+| Freemium, never data-hostage | Trust, word of mouth, store-policy friendly |
+
+---
+
+## 15. Prioritised development roadmap
+
+**Fastest responsible route to launch:** do the data-model changes that are painful after launch
+first, and start the store accounts and closed testing early so Google's 14-day clock runs during
+development.
+
+1. **Phase 1: secure foundations (now, about 3–4 weeks)**
+   - Confirm the widgets on real phones.
+   - Worldwide basics (☑️ done).
+   - Photo thumbnails and quotas.
+   - Road data and search off the public servers.
+   - Production signing.
+   - Verified email.
+   - Crash reporting.
+   - Age gate.
+   - Legal review.
+2. **Phase 2: journeys, places and memories (about 4–6 weeks)**
+   - Trips, notes, timeline and calendar.
+   - Favourites, ratings, custom categories, collections, wishlist.
+   - Galleries and albums; photo GPS import (opt-in).
+   - **Groups v2:** several private groups with per-group sharing. The existing family becomes
+     the first group, with its data kept.
+3. **Phase 3: challenges, recaps and the premium redesign (about 4–6 weeks)**
+   - Challenge framework (public roads only, never speed).
+   - Illustrated badges.
+   - Yearly recap cards.
+   - Full visual redesign of every screen (section 8).
+4. **Phase 4: commercial readiness and private beta (about 3–4 weeks, overlaps Phase 3)**
+   - RevenueCat sandbox, paywall, trial.
+   - Store listings and screenshots.
+   - Supabase Pro.
+   - TestFlight and the Google closed test.
+5. **Phase 5: public launch.** Australia first; worldwide is a store setting.
+6. **Phase 6: growth.**
+   - Shared trips, bucket lists, meetup spots (opening in any navigation app), shared albums.
+   - Seasonal and community challenges, advanced recaps, offline packs.
+
+**Smallest worthwhile commercial version (v1.0):**
+- the map, recording and widgets;
+- trips and a timeline;
+- places with collections and galleries;
+- about 10 challenges with badges, plus area completion;
+- private groups with per-group sharing;
+- a yearly recap;
+- Wanderer with a trial;
+- worldwide support, export and deletion, verified accounts.
+
+---
+
+## 16. Decisions needing Kara's approval
+
+| # | Decision | Recommendation |
+|---|---|---|
+| 1 | Approve the test build for the family (merge the branch to `main`) after trying the widgets | Test 1.0.26 on the Samsung first |
+| 2 | Google Play account type: personal or organisation (ABN plus D-U-N-S) | Organisation if running as a business; personal is faster |
+| 3 | Apple account: individual or organisation | Same reasoning |
+| 4 | Final app name and store name; trademark registration; domain | Check IP Australia first. A distinctive store name, e.g. "Road Less Travelled: Explore" |
+| 5 | Pricing: A$4.99 a month or A$39.99 a year, 7-day trial; the free/premium split in section 9 | As proposed; review after the beta |
+| 6 | Supabase Pro (about A$39 a month) from the start of the beta | Yes, at the beta |
+| 7 | Production signing key switch (one reinstall after verifying the backup restores) | Yes, before the beta |
+| 8 | Road data and search providers (small monthly cost at scale) | Self-built road tiles on cheap static hosting; a search provider's free tier |
+| 9 | Make the main repository private (after the family site moves to its own repository) | Yes; then iPhone builds run only on demand to save minutes |
+| 10 | Legal review of the privacy policy and terms | Recommended before launch |
+| 11 | Age policy: 16+ only, or younger members inside a parent-managed family | Parent-managed family members, with strict defaults |
+| 12 | RevenueCat account creation (free) | Yes, when Phase 4 starts |
+
+---
+
+## 17. Recommended next steps
+
+1. **Kara:** install test build 1.0.26 on the Samsung. Check both widgets (resize them, tap
+   Start/Stop, take a short drive), then report what you see.
+2. **Kara:** open the developer accounts (Google first, then start its 12-tester clock; then
+   Apple), check the name, and register a domain.
+3. **Claude:** finish Phase 1 (thumbnails, road data and search providers, signing-key plan,
+   verified email, crash reporting, age gate).
+4. **ChatGPT and Kara:** refine the brand and visual direction for the Phase 3 redesign:
+   - onboarding flow and copy;
+   - the badge art style;
+   - the paywall comparison;
+   - store screenshot captions.
+
+   Feed decisions back through this document.
+5. **Claude:** start the Phase 2 data model (trips, groups v2, collections) so future migrations
+   never risk user data.
+
+---
+
+## Change log
+
+| Date | Session summary |
+|---|---|
+| 2026-12-22 | **Widgets fixed and redesigned.** Root cause: the app bundled an empty stand-in instead of the widget code, so widgets never updated. A second Android bug (empty image folder) also fixed. New map-first explorer widget and compact road-badge widget, adaptive sizes, light and dark, verified on the CI emulator; widget status and Refresh button added. **Commercial vision adopted.** Vision, audit, roadmap, free/premium split, risks, cost model, launch checklist; privacy policy, terms and store listing drafts. **Worldwide basics:** global search, km/miles, locale dates, map remembers its position. **Photos** resized before backup. **This handover document created.** Test build Android 1.0.26; iPhone build passing |
+| 2026-12 (earlier) | Automatic recording (opt-in), first widgets, earthy icon, iPhone build in CI |
+| 2026-11 | Clickable family invitation links, server hardening and privacy tests, Supabase backup and restore, family groups, export and deletion, offline maps, exploration routes, achievements, area completion. Family release 1.0.12 |
