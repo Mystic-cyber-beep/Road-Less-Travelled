@@ -75,7 +75,14 @@ export default function Journeys() {
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={async () => { setRefreshing(true); await processPending(); await load(); setRefreshing(false); }} />}
         ListHeaderComponent={
           <View>
-            <ScreenHeader eyebrow="Travel journal" title="Journeys" seed={11}>
+            <ScreenHeader eyebrow="Travel journal" title="Journeys" seed={11}
+              right={rows.length ? (
+                <Pressable onPress={() => router.push('/memories')} accessibilityRole="button" accessibilityLabel="Memories"
+                  style={{ flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: t.card, borderRadius: 20, paddingHorizontal: 12, paddingVertical: 8, marginTop: 4 }}>
+                  <Ionicons name="albums" size={16} color={t.primary} />
+                  <T style={{ fontWeight: '800', color: t.primary, fontSize: 14 }}>Memories</T>
+                </Pressable>
+              ) : undefined}>
               {rows.length ? (
                 <Row style={{ marginTop: 16, alignItems: 'flex-start' }} gap={12}>
                   <BigStat value={String(rows.length)} label={rows.length === 1 ? 'journey' : 'journeys'} />

@@ -71,6 +71,8 @@ function AppStack() {
       <Stack.Screen name="plan" options={{ title: 'Adventure Planner' }} />
       <Stack.Screen name="insights" options={{ title: 'Exploration insights' }} />
       <Stack.Screen name="purposes" options={{ title: 'Trip purposes' }} />
+      <Stack.Screen name="memories" options={{ headerShown: false, ...noPad }} />
+      <Stack.Screen name="recap" options={{ headerShown: false, animation: 'fade', ...noPad }} />
       <Stack.Screen name="rlt/join" options={{ headerShown: false }} />
       <Stack.Screen name="rlt/auth" options={{ title: 'Road Less Travelled' }} />
     </Stack>

@@ -1,0 +1,142 @@
+import { router } from 'expo-router';
+import React, { useMemo, useState } from 'react';
+import { Image, Pressable, ScrollView, View, useWindowDimensions } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Patch, RouteThumb, SceneArt } from '../components/art';
+import { BigStat, ScreenHeader, StatusTag } from '../components/brand';
+import { Card, Chip, Row, T } from '../components/ui';
+import { LonLat, decodePolyline } from '../core/geo';
+import { MonthMemory, monthArt } from '../core/memories';
+import { patchOf } from '../core/passport';
+import { PURPOSES } from '../core/purpose';
+import { WALK_COLOR } from '../core/walk';
+import { usePhotoUri, useMemories } from '../services/memories';
+import { deviceLocale, fmtKm, radius, useTheme } from '../theme';
+
+/** Memories: your exploring, month by month, with trip photos, places and patches. */
+export default function Memories() {
+  const t = useTheme();
+  const insets = useSafeAreaInsets();
+  const months = useMemories();
+  const years = useMemo(() => [...new Set((months ?? []).map((m) => m.year))], [months]);
+  const [year, setYear] = useState<number | null>(null);
+  const y = year ?? years[0] ?? new Date().getFullYear();
+  const shown = (months ?? []).filter((m) => m.year === y);
+
+  return (
+    <ScrollView style={{ flex: 1, backgroundColor: t.bg }} contentContainerStyle={{ paddingBottom: insets.bottom + 32 }}>
+      <ScreenHeader eyebrow="Your story so far" title="Memories" seed={41}
+        right={<Pressable onPress={() => router.back()} accessibilityRole="button" accessibilityLabel="Back" hitSlop={10}
+          style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: t.card, alignItems: 'center', justifyContent: 'center' }}>
+          <Ionicons name="close" size={22} color={t.text} />
+        </Pressable>}>
+        {years.length > 1 ? (
+          <Row gap={8} style={{ marginTop: 12, flexWrap: 'wrap' }}>
+            {years.map((yy) => <Chip key={yy} label={String(yy)} selected={yy === y} onPress={() => setYear(yy)} />)}
+          </Row>
+        ) : null}
+      </ScreenHeader>
+
+      {months && !months.length ? (
+        <View style={{ alignItems: 'center', padding: 28, gap: 12 }}>
+          <Patch motif="map" palette="dusk" size={120} />
+          <T variant="displaySm" center>Memories fill in as you explore</T>
+          <T variant="small" center style={{ maxWidth: 320 }}>Every drive, walk, photo and place you save is gathered here month by month, with a recap at the end of each month and year.</T>
+        </View>
+      ) : null}
+
+      {shown.length ? (
+        <Pressable onPress={() => router.push({ pathname: '/recap', params: { year: String(y) } })} accessibilityRole="button" accessibilityLabel={`Your ${y} recap`}
+          style={({ pressed }) => [{ margin: 16, marginBottom: 4, borderRadius: 22, overflow: 'hidden', backgroundColor: '#1F3B2E' }, pressed && { opacity: 0.9 }]}>
+          <SceneArt motif="horizon" palette="gold" width={400} height={110} crop />
+          <Row style={{ padding: 16, justifyContent: 'space-between' }}>
+            <View style={{ flex: 1 }}>
+              <Row gap={8}><T style={{ color: '#F2C46D', fontSize: 11, fontWeight: '800', letterSpacing: 1.4 }}>WANDERER</T><StatusTag kind="preview" /></Row>
+              <T style={{ color: '#fff', fontFamily: 'Fraunces_600SemiBold', fontSize: 22 }}>Your {y} recap</T>
+              <T style={{ color: '#ffffffcc', fontSize: 13 }}>The year’s roads, places and patches as a story</T>
+            </View>
+            <Ionicons name="play-circle" size={40} color="#F2C46D" />
+          </Row>
+        </Pressable>
+      ) : null}
+
+      {shown.map((m) => <MonthCard key={m.key} m={m} />)}
+    </ScrollView>
+  );
+}
+
+function MonthCard({ m }: { m: MonthMemory }) {
+  const t = useTheme();
+  const { width } = useWindowDimensions();
+  const art = monthArt(m.month);
+  const name = new Date(m.year, m.month, 1).toLocaleDateString(deviceLocale(), { month: 'long', year: 'numeric' });
+  return (
+    <Card style={{ marginHorizontal: 16, marginTop: 16, padding: 0, overflow: 'hidden' }}>
+      <View>
+        <SceneArt motif={art.motif} palette={art.palette} width={width - 32} height={96} crop />
+        <View style={{ position: 'absolute', left: 16, bottom: 10 }}>
+          <T style={{ color: '#fff', fontFamily: 'Fraunces_700Bold', fontSize: 24, textShadowColor: '#0008', textShadowRadius: 6 }}>{name}</T>
+        </View>
+        <Pressable onPress={() => router.push({ pathname: '/recap', params: { month: m.key } })} accessibilityRole="button" accessibilityLabel={`${name} recap`}
+          style={{ position: 'absolute', right: 12, top: 12, backgroundColor: '#0007', borderRadius: 14, paddingHorizontal: 10, paddingVertical: 5, flexDirection: 'row', gap: 4, alignItems: 'center' }}>
+          <Ionicons name="sparkles" size={13} color="#F2C46D" />
+          <T style={{ color: '#fff', fontSize: 12, fontWeight: '800' }}>Recap</T>
+        </Pressable>
+      </View>
+      <View style={{ padding: 14, gap: 12 }}>
+        <Row gap={10} style={{ alignItems: 'flex-start' }}>
+          <BigStat value={fmtKm(m.newM, 0)} label="new road" color={t.primary} />
+          <BigStat value={String(m.drives.length)} label={m.drives.length === 1 ? 'drive' : 'drives'} />
+          {m.walks.length ? <BigStat value={fmtKm(m.walkedM, 1)} label="walked" color={WALK_COLOR} /> : <BigStat value={String(m.towns.length)} label="places passed" />}
+        </Row>
+        {m.photos.length ? (
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6 }}>
+            {m.photos.slice(0, 12).map((p, i) => (
+              <Pressable key={p.uri + i} onPress={() => p.journeyId ? router.push(`/journey/${p.journeyId}`) : p.placeId ? router.push(`/discovery/${p.placeId}`) : undefined}>
+                <MemPhoto uri={p.uri} />
+              </Pressable>
+            ))}
+          </ScrollView>
+        ) : null}
+        {[...m.drives, ...m.walks].sort((a, b) => b.started_at - a.started_at).slice(0, 4).map((j) => {
+          let segs: LonLat[][] = [];
+          try { segs = j.route ? (JSON.parse(j.route) as string[]).map((e) => decodePolyline(e)) : []; } catch {}
+          const color = j.activity === 'walk' ? WALK_COLOR : PURPOSES[(j.purpose as any) in PURPOSES ? (j.purpose as keyof typeof PURPOSES) : 'adventure'].color;
+          return (
+            <Pressable key={j.id} onPress={() => router.push(`/journey/${j.id}`)} style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }}>
+              {segs.length ? <RouteThumb segs={segs} color={color} size={46} seed={j.started_at % 31} /> : <View style={{ width: 46, height: 46, borderRadius: 12, backgroundColor: t.paper }} />}
+              <View style={{ flex: 1 }}>
+                <T numberOfLines={1} style={{ fontWeight: '700' }}>{j.title ?? (j.activity === 'walk' ? 'Walk' : 'Drive')}</T>
+                <T variant="small" numberOfLines={1}>{new Date(j.started_at).toLocaleDateString(deviceLocale(), { weekday: 'short', day: 'numeric' })} · {fmtKm(j.distance_m)}{j.note ? ` · “${j.note}”` : ''}</T>
+              </View>
+            </Pressable>
+          );
+        })}
+        {m.drives.length + m.walks.length > 4 ? <T variant="small">and {m.drives.length + m.walks.length - 4} more in Journeys</T> : null}
+        {m.places.length ? (
+          <Row gap={6} style={{ flexWrap: 'wrap' }}>
+            <Ionicons name="location" size={14} color={t.muted} />
+            <T variant="small" style={{ flex: 1 }}>Places: {m.places.map((p) => p.title).join(', ')}</T>
+          </Row>
+        ) : null}
+        {m.patches.length ? (
+          <Row gap={8} style={{ flexWrap: 'wrap' }}>
+            {m.patches.slice(0, 6).map((id) => {
+              const p = patchOf(id);
+              return p ? <Patch key={id} motif={p.motif} palette={p.palette} shape={p.shape} size={38} /> : null;
+            })}
+            <T variant="small" style={{ flex: 1 }}>{m.patches.length} patch{m.patches.length === 1 ? '' : 'es'} collected</T>
+          </Row>
+        ) : null}
+      </View>
+    </Card>
+  );
+}
+
+function MemPhoto({ uri }: { uri: string }) {
+  const t = useTheme();
+  const u = usePhotoUri(uri);
+  return u ? <Image source={{ uri: u }} style={{ width: 86, height: 86, borderRadius: radius.md, backgroundColor: t.cardAlt }} />
+    : <View style={{ width: 86, height: 86, borderRadius: radius.md, backgroundColor: t.cardAlt }} />;
+}

@@ -24,7 +24,7 @@ export interface WandererFeature { icon: string; title: string; text: string; st
 export const WANDERER_FEATURES: WandererFeature[] = [
   { icon: 'sparkles', title: 'Adventure Planner', text: 'Tell it how long you have and what you feel like (coast, lookouts, waterfalls, bush, a picnic). It finds real places at the right distance, favouring areas you have never explored.', status: 'preview', route: '/plan' },
   { icon: 'analytics', title: 'Exploration insights', text: 'Month-by-month adventure, everyday and work driving, new versus familiar road, your favourite day to explore, adventure streaks and the towns you explore most.', status: 'preview', route: '/insights' },
-  { icon: 'images', title: 'Trip albums and story recaps', text: 'Every photo from a trip in one album, turned into a recap card to share.', status: 'planned' },
+  { icon: 'images', title: 'Story recaps', text: 'Each month and year of exploring told back to you as an illustrated story: new road, why you drove, your biggest trip, your photos and the patches you earned. Trip photos and Memories themselves are free.', status: 'preview', route: '/memories' },
   { icon: 'trophy', title: 'Custom and group challenges', text: 'Create your own challenges and share adventures and bucket lists with friends and family.', status: 'planned' },
   { icon: 'cloud-download', title: 'Offline discovery packs', text: 'When you download an area for offline use, the places worth exploring there are saved too, so Nearby and place pins work without reception.', status: 'preview', route: '/offline' },
   { icon: 'color-palette', title: 'Map themes and trip colours', text: 'Different map styles and a colour per trip.', status: 'planned' },
