@@ -254,9 +254,14 @@ export const ExploreMap = forwardRef<ExploreMapHandle, Props>(function ExploreMa
           layout={{ 'text-field': ['get', 'point_count_abbreviated'] as any, 'text-font': ['Noto Sans Bold'], 'text-size': 12, 'text-allow-overlap': true }}
           paint={{ 'text-color': t.primaryText }} />
         <Layer id="rlt-places-halo" type="circle" filter={['!', ['has', 'point_count']] as any}
-          paint={{ 'circle-color': placeHalo, 'circle-radius': ['interpolate', ['linear'], ['zoom'], 10, 6, 14, 10, 17, 12] as any }} />
+          paint={{
+            'circle-color': placeHalo, 'circle-radius': ['interpolate', ['linear'], ['zoom'], 10, 8, 14, 14, 17, 17] as any,
+            'circle-stroke-color': t.dark ? '#000' : '#3B3326', 'circle-stroke-opacity': 0.18, 'circle-stroke-width': 1,
+          }} />
         <Layer id="rlt-places-dot" type="circle" filter={['!', ['has', 'point_count']] as any}
-          paint={{ 'circle-color': ['get', 'color'] as any, 'circle-radius': ['interpolate', ['linear'], ['zoom'], 10, 4, 14, 7, 17, 9] as any }} />
+          paint={{ 'circle-color': ['get', 'color'] as any, 'circle-radius': ['interpolate', ['linear'], ['zoom'], 10, 5.5, 14, 10.5, 17, 13] as any }} />
+        <Layer id="rlt-places-core" type="circle" filter={['!', ['has', 'point_count']] as any}
+          paint={{ 'circle-color': placeHalo, 'circle-radius': ['interpolate', ['linear'], ['zoom'], 10, 1.5, 14, 3.5, 17, 4.5] as any }} />
         <Layer id="rlt-places-label" type="symbol" minzoom={12.5} filter={['all', ['!', ['has', 'point_count']], ['==', ['get', 'named'], 1]] as any}
           layout={{
             'text-field': ['get', 'label'] as any, 'text-font': ['Noto Sans Regular'], 'text-size': 11.5,
