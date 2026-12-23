@@ -29,7 +29,7 @@ export function curatedPhoto(p: Place): GalleryPhoto | null {
     key: `curated:${a.file}`, uri: '', asset: a.image, link: a.page,
     credit: creditLine({ author: a.author, licence: a.licence, file: a.file, page: a.page, licenceUrl: a.licenceUrl } as any),
     short: `© ${a.author} · ${a.licence}`,
-    ...(e.note && /autumn|winter|spring|summer/i.test(e.note) ? { caption: e.note.replace(/: say so$/i, '') } : {}),
+    ...(e.note && /\b(autumn|winter|spring|summer)\b/i.test(e.note) ? { caption: `Photographed in ${e.note.match(/\b(autumn|winter|spring|summer)\b/i)![1].toLowerCase()}` } : {}),
   };
 }
 
@@ -67,3 +67,24 @@ export function placeFromParam(s: string | undefined): Place | null {
     return { id: o.id, kind: o.kind, name: o.name ?? null, lonlat: o.lonlat, source: 'osm', info: {}, wikidata: o.wikidata, wikipedia: o.wikipedia, also: o.also };
   } catch { return null; }
 }
+
+/**
+ * Photo loading on this phone, counted (no places or photos recorded): shown in Profile › About
+ * this build, so a test can tell how often real photos load, and from where.
+ */
+export type PhotoStat = { shown: number; failed: number };
+const STATS_KEY = 'photos:loads';
+let pending: Record<'bundled' | 'online', PhotoStat> | null = null;
+let timer: any = null;
+export function notePhoto(kind: 'bundled' | 'online', ok: boolean) {
+  const { kvGet, kvSet } = require('../data/db');
+  const run = async () => {
+    const s = pending ?? (await kvGet(STATS_KEY, { bundled: { shown: 0, failed: 0 }, online: { shown: 0, failed: 0 } }));
+    pending = s;
+    s[kind][ok ? 'shown' : 'failed']++;
+    clearTimeout(timer);
+    timer = setTimeout(() => { kvSet(STATS_KEY, s).catch(() => {}); }, 2000);
+  };
+  run().catch(() => {});
+}
+export const photoStats = () => require('../data/db').kvGet(STATS_KEY, null) as Promise<Record<'bundled' | 'online', PhotoStat> | null>;

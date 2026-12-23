@@ -1,5 +1,6 @@
-import { router } from 'expo-router';
+import { router, useFocusEffect } from 'expo-router';
 import { appBuildLabel } from '../../services/buildInfo';
+import { photoStats } from '../../services/placeGallery';
 import React, { useEffect, useState } from 'react';
 import { Alert, Pressable, ScrollView, Text, View } from 'react-native';
 import { disableSteps, enableSteps, stepsEnabled } from '../../services/steps';
@@ -147,10 +148,20 @@ export default function Profile() {
         </Card>
       </Section>
       <T variant="small" center style={{ marginTop: 24 }}>Road Less Travelled · {appBuildLabel()}</T>
+      <PhotoStatsLine />
       <T variant="small" center>Maps © OpenStreetMap contributors, OpenFreeMap</T>
       </View>
     </ScrollView>
       <StatusShield />
     </View>
   );
+}
+
+/** How place photos have loaded on this phone (counts only), for testing. */
+function PhotoStatsLine() {
+  const [s, setS] = React.useState<Awaited<ReturnType<typeof photoStats>>>(null);
+  useFocusEffect(React.useCallback(() => { photoStats().then(setS).catch(() => {}); }, []));
+  if (!s) return null;
+  const shown = s.bundled.shown + s.online.shown, failed = s.bundled.failed + s.online.failed;
+  return <T variant="small" center>Place photos on this phone: {shown} shown ({s.bundled.shown} built in) · {failed} didn’t load</T>;
 }

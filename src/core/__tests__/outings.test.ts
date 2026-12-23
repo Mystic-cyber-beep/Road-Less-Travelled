@@ -118,3 +118,19 @@ describe('hills, scenic drives and generic names', () => {
     expect(list[2].context).toBeUndefined();
   });
 });
+
+test('a hills outing leads with a real place, and drives the scenic road on the way or just past it', () => {
+  const road = P('scenic:summit-road', 'scenic', 'Summit Road', [138.7065, -34.9925], {
+    info: { description: 'Along the top of the ranges.' },
+    route: { to: [138.726, -34.959], via: [[138.7085, -34.978]], km: 7, terrain: 'hills', sealed: true },
+  });
+  const summit = P('summit', 'lookout', 'Mount Lofty Summit', [138.7085, -34.9785], { info: { ele: 727 }, photo: true });
+  const falls2 = P('f2', 'waterfall', 'Second Falls, Waterfall Gully', [138.6795, -34.9705], { photo: true });
+  const r = buildOutings(home, [road, summit, falls2], { ...DEFAULT_PREFS, interests: ['hills', 'scenic'] }, 2, 5);
+  const o = r.outings[0];
+  expect(o.stops.find((s) => s.main)!.place.kind).not.toBe('scenic');
+  expect(o.stops.map((s) => s.place.id)).toContain('scenic:summit-road');
+  // with only Scenic drives chosen, the road itself can be the outing
+  const only = buildOutings(home, [road, summit], { ...DEFAULT_PREFS, interests: ['scenic'] }, 2, 5);
+  expect(only.outings[0].stops.find((s) => s.main)!.place.kind).toBe('scenic');
+});

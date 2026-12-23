@@ -24,10 +24,10 @@ test('regions and nearest-first sorting are worked out on the phone', () => {
   expect(regionOf([138.7085, -34.978])).toBe('hills');
   expect(regionOf([138.465, -35.262])).toBe('fleurieu');
   expect(regionOf([138.505, -35.076])).toBe('coast');
-  expect(regionOf([139.015, -34.57])).toBe('barossa');
+  expect(regionOf([139.015, -34.57])).toBe('barossa'); // Kaiser Stuhl
   expect(regionOf([151.2, -33.86])).toBe('elsewhere');
   const near = feed(SAMPLE_POSTS, { region: 'all', kind: 'all', nearFirst: true }, [138.46, -35.26]);
-  expect(near[0].place.name).toBe('Port Willunga');
+  expect(near[0].place.name).toBe('Maslin Beach');
   const falls = feed(SAMPLE_POSTS, { region: 'hills', kind: 'waterfall', nearFirst: true }, null);
   expect(falls.length).toBeGreaterThan(0);
   expect(falls.every((p) => p.place.kind === 'waterfall' && p.region === 'hills' && p.distance == null)).toBe(true);
@@ -41,4 +41,9 @@ test('curated photos are matched by kind, distance and name, never by name alone
   expect(curatedEntryFor({ kind: 'waterfall', name: 'First Falls', lonlat: [140.5, -37.0] }, list)).toBeNull();
   // the right place, the wrong kind (a café called Mount Lofty Summit wouldn't get the summit's photo)
   expect(curatedEntryFor({ kind: 'beach', name: 'Mount Lofty Summit', lonlat: [138.7085, -34.978] }, list)).toBeNull();
+});
+
+test('every sample post has a reviewed photo', () => {
+  const list = (curated as any).places;
+  for (const p of SAMPLE_POSTS) expect(list.find((e: any) => e.id === p.photoId)?.reviewed).toBe(true);
 });

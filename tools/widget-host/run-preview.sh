@@ -152,6 +152,7 @@ tap "^See the plan" && appshot 24-outing 6 && swipe_up && appshot 24-outing-2 2 
 adb shell input keyevent KEYCODE_BACK; sleep 2
 # the saved sample outing (built from real places): its itinerary with stops to tick off
 open_link plan 4 && tap "Mount Lofty Botanic Garden" && appshot 24-saved-outing 6 && swipe_up && appshot 24-saved-outing-2 2 && back && back
+open_link plan 4 && swipe_up && tap "Second Falls, Waterfall Gully" && appshot 44-hills-outing 6 && swipe_up && appshot 44-hills-outing-2 2 && swipe_up && appshot 44-hills-outing-3 2 && back && back
 tap "^Profile\|" && appshot 25-profile 4
 tap "Wanderer, the proposed" && appshot 26-wanderer 4 && swipe_up && appshot 26-wanderer-2 2 && adb shell input keyevent KEYCODE_BACK && sleep 2
 # ---- New in this build: purposes, walks, adventures, memories and recap, Hidden Gems ----

@@ -104,10 +104,19 @@ export async function seedSampleData() {
     const plan = buildOutings(home, [
       cand('sample:botanic', 'garden', 'Mount Lofty Botanic Garden', [138.7118, -34.9805], { wikidata: 'Q6921866' }),
       cand('sample:summit', 'lookout', 'Mount Lofty Summit', [138.7085, -34.9785]),
-      cand('sample:firstfalls', 'waterfall', 'First Falls, Waterfall Gully', [138.6693, -34.9647]),
+      cand('sample:secondfalls', 'waterfall', 'Second Falls, Waterfall Gully', [138.6795, -34.9705]),
       cand('sample:morialta', 'reserve', 'Morialta Conservation Park', [138.7128, -34.8972], { wikidata: 'Q6912146' }),
     ], { ...DEFAULT_PREFS, interests: ['gardens'] }, 1, 3).outings[0];
     if (plan) await saveOuting(home, plan);
+    // a hills outing with a scenic drive (every hero stop has a reviewed real photo)
+    const { scenicPlaces } = require('./outings');
+    const hills = buildOutings(home, [
+      { ...scenicPlaces().find((d: any) => d.id === 'scenic:summit-road'), exploredKmNear: 0 },
+      cand('sample:summit2', 'lookout', 'Mount Lofty Summit', [138.7085, -34.9785], { info: { ele: 727 } }),
+      cand('sample:secondfalls2', 'waterfall', 'Second Falls, Waterfall Gully', [138.6795, -34.9705]),
+      cand('sample:brownhill', 'reserve', 'Brownhill Creek', [138.642, -34.987]),
+    ], { ...DEFAULT_PREFS, interests: ['hills', 'scenic'] }, 1, 5).outings[0];
+    if (hills) await saveOuting(home, hills);
   } catch (e) {
     console.warn('[sample] extras failed', String(e));
   }

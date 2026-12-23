@@ -1,11 +1,12 @@
 {
- "about": "Places that may get a curated, reviewed real photo. 'near' is [lon, lat]; a photo is only bundled when reviewed is true, and only shown on a map place of one of these kinds, within km of near, whose name contains one of names.",
+ "about": "Places that may get a curated, reviewed real photo. 'near' is [lon, lat]; a photo is only bundled when reviewed is true, and only shown on a map place of one of these kinds, within km of near, whose name contains one of names. Reviewed 23 Dec 2026 against Commons thumbnails (right place, shows the place, suitable licence).",
  "places": [
   {
    "id": "morialta-first-falls",
    "title": "First Falls, Morialta Conservation Park",
    "names": [
-    "first falls"
+    "first falls",
+    "morialta falls"
    ],
    "kinds": [
     "waterfall"
@@ -15,9 +16,9 @@
     -34.899
    ],
    "km": 1.2,
-   "reviewed": false,
-   "file": "File:Looking_over_the_first_falls_at_Morialta_falls_in_Adelaide.jpg",
-   "note": "Not Waterfall Gully's First Falls"
+   "reviewed": true,
+   "file": "File:Morialta Falls in Adelaide.jpg",
+   "note": "Eagles Nest lookout across to First Falls. Kara's lead (from the top of the falls) reviewed too: this one shows the falls"
   },
   {
    "id": "mount-lofty-botanic-garden",
@@ -33,9 +34,9 @@
     -34.984
    ],
    "km": 2.0,
-   "reviewed": false,
+   "reviewed": true,
    "file": "File:Stunning_Autumn_Colours_in_the_Adelaide_Hills.jpg",
-   "note": "Autumn photo: say so"
+   "note": "Autumn: say so"
   },
   {
    "id": "mount-lofty-summit",
@@ -52,8 +53,9 @@
     -34.978
    ],
    "km": 1.0,
-   "reviewed": false,
-   "file": "File:ADH_Mount_Lofty_flinders_column.jpg"
+   "reviewed": true,
+   "file": "File:ADH_Mount_Lofty_flinders_column.jpg",
+   "note": "Flinders Column and the summit café terrace"
   },
   {
    "id": "waterfall-gully-second-falls",
@@ -69,9 +71,9 @@
     -34.9705
    ],
    "km": 1.0,
-   "reviewed": false,
+   "reviewed": true,
    "file": "File:Second_Falls_at_waterfall_gully_Adelaide.JPG",
-   "note": "Not First Falls"
+   "note": "Second Falls, not First Falls"
   },
   {
    "id": "waterfall-gully-first-falls",
@@ -138,7 +140,9 @@
     -34.896
    ],
    "km": 2.5,
-   "reviewed": false
+   "reviewed": true,
+   "file": "File:Morialta Falls.jpg",
+   "note": "First Falls after winter rain"
   },
   {
    "id": "black-hill-cp",
@@ -203,7 +207,9 @@
     -34.987
    ],
    "km": 2.0,
-   "reviewed": false
+   "reviewed": true,
+   "file": "File:Brownhill Creek path - panoramio.jpg",
+   "note": "The creek-side path"
   },
   {
    "id": "sturt-gorge",
@@ -238,7 +244,9 @@
     -35.076
    ],
    "km": 1.5,
-   "reviewed": false
+   "reviewed": true,
+   "file": "File:Hallett Cove Sugarloaf (48927310358).jpg",
+   "note": "The Sugarloaf and boardwalk from above"
   },
   {
    "id": "onkaparinga-gorge",
@@ -288,7 +296,9 @@
     -35.229
    ],
    "km": 1.5,
-   "reviewed": false
+   "reviewed": true,
+   "file": "File:Maslins Beach (158528175).jpeg",
+   "note": "Sunset over the beach and cliffs"
   },
   {
    "id": "sellicks-beach",
@@ -404,7 +414,9 @@
     -35.565
    ],
    "km": 1.0,
-   "reviewed": false
+   "reviewed": true,
+   "file": "File:Granite Island - panoramio.jpg",
+   "note": "Waves on the granite boulders"
   },
   {
    "id": "horseshoe-bay",
@@ -420,7 +432,9 @@
     -35.533
    ],
    "km": 0.8,
-   "reviewed": false
+   "reviewed": true,
+   "file": "File:Horseshoe Bay, Port Elliot 20250527-114108.jpg",
+   "note": "From the surf club"
   },
   {
    "id": "glenelg-beach",
@@ -452,7 +466,9 @@
     -35.017
    ],
    "km": 1.0,
-   "reviewed": false
+   "reviewed": true,
+   "file": "File:Brighton Jetty Sth Australia - panoramio.jpg",
+   "note": "Brighton Jetty"
   },
   {
    "id": "henley-beach",
@@ -468,7 +484,9 @@
     -34.92
    ],
    "km": 1.0,
-   "reviewed": false
+   "reviewed": true,
+   "file": "File:HENLEY BEACH JETTY - panoramio.jpg",
+   "note": "Henley Beach jetty"
   },
   {
    "id": "semaphore-beach",
@@ -501,7 +519,9 @@
     -34.851
    ],
    "km": 0.8,
-   "reviewed": false
+   "reviewed": true,
+   "file": "File:64 pounder gun firing - fort glanville.jpg",
+   "note": "A volunteer gun crew firing the 64-pounder"
   },
   {
    "id": "mount-barker-summit",

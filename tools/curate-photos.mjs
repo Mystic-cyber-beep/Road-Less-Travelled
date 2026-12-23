@@ -83,6 +83,8 @@ async function download(url, file) {
 }
 
 const manifest = JSON.parse(fs.readFileSync(MANIFEST, 'utf8'));
+// Commons titles use spaces; links often use underscores
+for (const p of manifest.places) if (p.file) p.file = p.file.replace(/_/g, ' ');
 const mode = process.argv[2];
 
 if (mode === 'bundle') {
@@ -107,10 +109,15 @@ if (mode === 'bundle') {
   const out = process.argv[3] ?? 'curated-review';
   fs.mkdirSync(out, { recursive: true });
   const report = [];
-  for (const p of manifest.places) {
+  for (const p of manifest.places.filter((x) => !x.reviewed)) {
     const [lon, lat] = p.near;
     const j = await api({ action: 'query', list: 'geosearch', gscoord: `${lat}|${lon}`, gsradius: String(Math.min(10000, Math.round((p.km ?? 1.5) * 1000))), gsnamespace: '6', gslimit: '40' });
     const titles = (j?.query?.geosearch ?? []).map((g) => g.title).filter((t) => /\.(jpe?g|png)$/i.test(t));
+    if (titles.length < 6) {
+      // few photos tagged with a location here: search file names and descriptions too
+      const q = await api({ action: 'query', list: 'search', srsearch: `${p.names[0]} South Australia`, srnamespace: '6', srlimit: '20' });
+      for (const r of q?.query?.search ?? []) if (/\.(jpe?g|png)$/i.test(r.title) && !titles.includes(r.title)) titles.push(r.title);
+    }
     if (p.file && !titles.includes(p.file)) titles.unshift(p.file);
     const meta = await info(titles, 480);
     const words = (p.names ?? []).flatMap((n) => n.toLowerCase().split(/\s+/)).filter((w) => w.length > 3);

@@ -262,6 +262,8 @@ export function buildOutings(from: LonLat, cands: OutingCandidate[], prefs: Outi
   // 1. destinations: worth the trip on their own, at a distance that fits the time
   const anchors = named
     .filter((c) => wanted(c, prefs))
+    // a scenic road is the way there, not the place you're going (unless it's all you asked for)
+    .filter((c) => c.kind !== 'scenic' || prefs.interests.every((i) => i === 'scenic'))
     .filter((c) => dist(c) >= T.minKm * 0.6 && dist(c) <= T.maxKm)
     .map((c) => {
       const d = dist(c);
@@ -288,7 +290,10 @@ export function buildOutings(from: LonLat, cands: OutingCandidate[], prefs: Outi
       // with Hills chosen, stops on the way are in the hills too
       .filter((c) => !prefs.interests.includes('hills') || prefs.interests.length > 1 || hilly(c))
       .map((c) => ({ c, ...along(from, a.c.lonlat, c.lonlat) }))
-      .filter((x) => x.t > 0.15 && x.t < 1.15 && x.offKm < Math.max(3, D * 0.12) && haversine(x.c.lonlat, a.c.lonlat) > 700)
+      .filter((x) => haversine(x.c.lonlat, a.c.lonlat) > 700 && (
+        (x.t > 0.15 && x.t < 1.15 && x.offKm < Math.max(3, D * 0.12))
+        // or just past the destination: a short loop on from it
+        || (x.t >= 1 && haversine(x.c.lonlat, a.c.lonlat) < Math.max(4000, D * 350))))
       .map((x) => ({ ...x, s: APPEAL[x.c.kind] * 0.6 + notability(x.c) + (prefs.newRoads ? 0.3 / (1 + x.c.exploredKmNear) : 0) - x.offKm * 0.05 + rand() * 0.25
         + (x.c.kind === 'scenic' && (prefs.interests.includes('scenic') || prefs.interests.includes('hills')) ? 0.6 : 0) + (x.c.photo ? 0.3 : 0) }))
       .sort((p, q) => q.s - p.s);

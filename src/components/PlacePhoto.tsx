@@ -3,7 +3,7 @@ import { Image } from 'expo-image';
 import { Linking, Pressable, View } from 'react-native';
 import { router } from 'expo-router';
 import { Place } from '../core/places';
-import { heroOf, placeParam, usePlaceGallery } from '../services/placeGallery';
+import { heroOf, notePhoto, placeParam, usePlaceGallery } from '../services/placeGallery';
 import { useSavedPlace } from '../services/placePhotos';
 import { useWindowDimensions } from 'react-native';
 import { SceneArt } from './art';
@@ -27,7 +27,9 @@ export function PlacePhoto({ place, width, height, onPress, onlyPhoto, radius = 
       <Pressable onPress={open} disabled={!open} accessibilityRole={open ? 'button' : undefined}
         accessibilityLabel={show ? `Photo of ${place.name ?? 'this place'}${gallery.length > 1 ? `, 1 of ${gallery.length}. Opens all photos` : ''}` : `Illustration of a ${place.kind}`}>
         {show ? (
-          <Image source={photo.asset ?? { uri: photo.uri }} style={{ width, height }} contentFit="cover" cachePolicy="disk" transition={200} onError={() => setFailed(photo.key)} />
+          <Image source={photo.asset ?? { uri: photo.uri }} style={{ width, height }} contentFit="cover" cachePolicy="disk" transition={200}
+            onLoad={() => notePhoto(photo.asset ? 'bundled' : 'online', true)}
+            onError={() => { notePhoto(photo.asset ? 'bundled' : 'online', false); setFailed(photo.key); }} />
         ) : (
           <SceneArt motif={art.motif} palette={art.palette} width={width} height={height} />
         )}

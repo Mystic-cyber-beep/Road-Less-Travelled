@@ -179,7 +179,8 @@ export function ToggleRow({ title, subtitle, value, onChange, icon }: { title: s
       title={title}
       subtitle={subtitle}
       chevron={false}
-      right={<Switch value={value} onValueChange={onChange} trackColor={{ true: t.primary, false: t.border }} thumbColor="#fff" />}
+      onPress={() => onChange(!value)}
+      right={<Switch value={value} onValueChange={onChange} accessibilityLabel={title} trackColor={{ true: t.primary, false: t.border }} thumbColor="#fff" />}
     />
   );
 }
