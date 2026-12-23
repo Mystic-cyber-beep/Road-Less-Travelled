@@ -6,7 +6,7 @@ import { AdventureMap, THEME_LABEL, heroPlace, stopPlace } from '../../component
 import { PlacePhoto } from '../../components/PlacePhoto';
 import { StatusTag } from '../../components/brand';
 import { Button, Card, Row, T } from '../../components/ui';
-import { SharedAdventure, directionLegs, directionPoints, estimate } from '../../core/adventures';
+import { SharedAdventure, directionLegs, directionPoints, estimate, routeCautions } from '../../core/adventures';
 import { REGIONS, regionOf } from '../../core/community';
 import { fmtDuration } from '../../core/outings';
 import { PLACE_KINDS } from '../../core/places';
@@ -115,10 +115,10 @@ export default function AdventureScreen() {
         })}
         {a.loop && a.returnViaName ? <Row gap={6}><Ionicons name="return-down-back" size={15} color="#4E7D5B" /><T variant="small" color="#4E7D5B" style={{ fontWeight: '700', flex: 1 }}>Back to the start {a.returnViaName}</T></Row> : null}
 
-        {a.cautions.length ? (
+        {routeCautions(a).length ? (
           <Card style={{ gap: 6 }}>
             <Row gap={8}><Ionicons name="alert-circle-outline" size={16} color={t.accent} /><T style={{ fontWeight: '800' }}>Before you go</T></Row>
-            {a.cautions.map((c) => <T key={c} variant="small">• {c}</T>)}
+            {routeCautions(a).map((c) => <T key={c} variant="small">• {c}</T>)}
             <T variant="small">• Access, opening hours and road conditions can change. A shared route is a suggestion, not a guarantee that it is open or safe today.</T>
           </Card>
         ) : null}

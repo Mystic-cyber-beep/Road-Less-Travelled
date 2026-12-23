@@ -17,6 +17,7 @@ import { hilly } from '../../core/outings';
 import { FeedFilter } from '../../core/community';
 import { CommunityHeader, PostCard, useFeed } from '../../components/CommunityFeed';
 import { AdventureCard } from '../../components/AdventureCard';
+import { TierLine } from '../../components/TierLine';
 import { scenicPlaces } from '../../services/outings';
 import { Discovery, categoryOf, listDiscoveries } from '../../services/discoveries';
 import { getHere } from '../../services/exploreActions';
@@ -215,6 +216,7 @@ function PlaceCard({ p, exact, saved }: { p: Near; exact: boolean; saved: boolea
           <Row gap={6}><Ionicons name="diamond" size={14} color="#8E4FA0" /><T style={{ color: '#8E4FA0', fontWeight: '800', fontSize: 12, letterSpacing: 0.6 }}>HIDDEN GEM · CHECKED BY A PERSON</T><StatusTag kind="test" /></Row>
         ) : null}
         <T style={{ fontFamily: 'Fraunces_600SemiBold', fontSize: 20, lineHeight: 25 }} numberOfLines={2}>{placeLabel(p)}</T>
+        <TierLine p={p} />
         {p.info.description ? <T variant="small" numberOfLines={2}>{p.info.description}</T> : null}
         {notes.length ? (
           <Row gap={6} style={{ flexWrap: 'wrap' }}>

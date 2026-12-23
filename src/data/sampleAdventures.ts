@@ -34,6 +34,7 @@ export const SAMPLE_ADVENTURES: SharedAdventure[] = [
     heroPhotoId: 'mount-lofty-summit',
     credit: 'Editorial sample',
     sample: true,
+    checked: '2026-12-23',
   },
   {
     id: 'adv:coast-henley-maslin',
@@ -62,6 +63,7 @@ export const SAMPLE_ADVENTURES: SharedAdventure[] = [
     heroPhotoId: 'hallett-cove-cp',
     credit: 'Editorial sample',
     sample: true,
+    checked: '2026-12-23',
   },
   {
     id: 'adv:foothills-falls',
@@ -88,5 +90,6 @@ export const SAMPLE_ADVENTURES: SharedAdventure[] = [
     heroPhotoId: 'morialta-first-falls',
     credit: 'Editorial sample',
     sample: true,
+    checked: '2026-12-23',
   },
 ];

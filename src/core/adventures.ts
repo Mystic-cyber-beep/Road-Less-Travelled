@@ -48,6 +48,8 @@ export interface SharedAdventure {
   heroPhotoId: string;
   credit: string;
   sample: boolean;
+  /** when a person last checked the route and its stops (ISO date); older than a year → a caution */
+  checked?: string;
   /** personal draft, on this phone only (never published in this build) */
   draft?: boolean;
   /** a draft's simplified line, trimmed; samples are drawn from their stops */
@@ -74,6 +76,19 @@ const KMH = { drive: 45, walk: 4 };
  * Rough distance and time, from straight lines between the route's points (an ESTIMATE, labelled
  * as one: real roads and traffic differ, and the route isn't checked against a road router yet).
  */
+/**
+ * Cautions to show, with a reminder when the route hasn't been checked for over a year (roads
+ * close, cafés shut, tracks wash out). A route never checked says so too.
+ */
+export function routeCautions(a: SharedAdventure, now = Date.now()): string[] {
+  const out = [...a.cautions];
+  const at = a.checked ? Date.parse(a.checked) : NaN;
+  if (a.draft) return out;
+  if (!Number.isFinite(at)) out.push('Nobody has checked this route yet: check roads and opening before you go');
+  else if (now - at > 365 * 86_400_000) out.push(`Last checked ${new Date(at).toLocaleDateString('en-AU', { month: 'long', year: 'numeric' })}: things may have changed, check roads and opening before you go`);
+  return out;
+}
+
 export function estimate(a: SharedAdventure, skip: Set<string> = new Set()): { km: number; moveMin: number; stopMin: number; totalMin: number } {
   const pts = routePoints(a, skip, true); // walks within a stop are in its time
   let m = 0;

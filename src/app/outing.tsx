@@ -16,6 +16,7 @@ import { startJourney } from '../services/tracking';
 import { store, toast } from '../state/store';
 import { fmtKm, radius, useTheme } from '../theme';
 import { OutingSummary } from '../components/OutingSummary';
+import { TierLine } from '../components/TierLine';
 
 /** One outing as an itinerary: follow it, skip or reorder stops, save it, tick off where you've been. */
 export default function OutingScreen() {
@@ -131,6 +132,7 @@ function StopCard({ st, n, count, savedId, visited }: { st: OutingStop; n: numbe
           {visited ? <Ionicons name="checkmark-circle" size={20} color={t.primary} /> : null}
         </Row>
         <T style={{ fontFamily: 'Fraunces_600SemiBold', fontSize: 20, lineHeight: 25 }}>{st.place.name}</T>
+        <TierLine p={st.place} />
         {st.place.context ? <T variant="small" color={t.muted}>{st.place.context[0].toUpperCase() + st.place.context.slice(1)}</T> : null}
         {st.place.route
           ? <Row gap={5}><Ionicons name="car-sport-outline" size={14} color={t.muted} /><T variant="small">Drive it{st.reversed ? ' (from the far end)' : ''}: about {Math.round(st.place.route.km)} km</T></Row>
