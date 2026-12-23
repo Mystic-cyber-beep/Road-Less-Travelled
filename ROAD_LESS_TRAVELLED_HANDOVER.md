@@ -168,6 +168,9 @@ recaps, purpose colours on the map itself, the large widget's "Where to next?" r
 in-app purchase. Purpose tags, journal notes and "want to go" are kept **on the phone only**: the
 cloud backup doesn't carry them yet (needs an additive cloud schema change, decision 19).
 
+### Real-device feedback: visible build number mismatch (23 December 2026)
+On the Samsung's App info screen the displayed version still reads 1.0.0, despite newer APK release names. Confirmed cause in current repo: app.json and package.json use version 1.0.0; app.config.js increments Android versionCode and iOS buildNumber from RLT_BUILD_NUMBER but does not update the human-readable Expo version. The Android workflow labels release files 1.0.<run number>. Do not infer an old installed build merely from the visible 1.0.0. In the next test APK, ensure the visible Android version (versionName) and an in-app Profile/About build label match the advertised APK release; keep monotonically increasing versionCode, same package ID/signature and non-destructive upgrade. Include actual build/commit identifier for support. Add a CI check that the packaged APK metadata matches its release label and verify the displayed version on a real phone. Do not require uninstall or a separate build solely for this cosmetic mismatch if another test APK is already being prepared.
+
 ## Integrated test build — 23 December 2026: what's real
 One build with every item from the morning milestone (Android test build **1.0.46 or later**,
 installs over the top). Checked by 142 automated tests, the privacy tests on a local copy of the
