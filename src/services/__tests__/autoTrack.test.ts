@@ -204,6 +204,60 @@ describe('automatic journey recording', () => {
     expect(p.ideaSub).toBe('Follow the Water · 0 of 1');
   });
 
+  test('automatic walks are their own opt-in: a real walk is kept as a walk, a short one is not', async () => {
+    const db = await m.db.getDb();
+    const before = await count('SELECT COUNT(*) n FROM journeys');
+    await m.auto.enableAutoTrack('walks');
+    expect(m.store.store.get().autoTrack).toMatchObject({ enabled: true, walks: true });
+    // a 14-minute walk, then standing still for 9 minutes
+    const t0 = Date.now() - 30 * 60_000;
+    await leaveZone();
+    await deliver(fixes(280, 1.3, 0, t0));
+    let rec = m.store.store.get().recording!;
+    expect(rec.activity).toBe('walk');
+    expect(rec.auto?.phase).toBe('walking');
+    await deliver(fixes(180, 0, 279 * 3 * 1.3, t0 + 280 * 3000));
+    expect(m.store.store.get().recording).toBeNull();
+    const j = await db.getFirstAsync<any>('SELECT * FROM journeys WHERE id = ?', rec.journeyId);
+    expect(j.activity).toBe('walk');
+    await m.processing.processPending();
+    const exploredBefore = await count('SELECT COUNT(*) n FROM explored');
+    expect(await count("SELECT COUNT(*) n FROM journeys WHERE activity = 'walk'")).toBe(1);
+    expect(await count('SELECT COUNT(*) n FROM journeys')).toBe(before + 1);
+    // walks never colour roads
+    expect(await count('SELECT COUNT(*) n FROM explored WHERE journey_id = ?', rec.journeyId).catch(() => 0)).toBe(0);
+    // a 5-minute stroll is deleted
+    const t1 = Date.now() - 20 * 60_000;
+    await leaveZone();
+    await deliver(fixes(100, 1.4, 0, t1));
+    rec = m.store.store.get().recording!;
+    expect(rec?.activity).toBe('walk');
+    await deliver(fixes(180, 0, 99 * 3 * 1.4, t1 + 100 * 3000));
+    expect(m.store.store.get().recording).toBeNull();
+    expect(await count("SELECT COUNT(*) n FROM journeys WHERE activity = 'walk'")).toBe(1);
+    expect(await count('SELECT COUNT(*) n FROM explored')).toBe(exploredBefore);
+    // turning walks off leaves drives on
+    await m.auto.disableAutoTrack('walks');
+    expect(m.store.store.get().autoTrack).toMatchObject({ enabled: true, walks: false });
+    expect(g.__loc.geofence).toBeTruthy();
+  });
+
+  test('walks only (drives off): a drive is not recorded', async () => {
+    await m.auto.disableAutoTrack();
+    expect(g.__loc.geofence).toBeNull();
+    await m.auto.enableAutoTrack('walks');
+    expect(m.store.store.get().autoTrack).toMatchObject({ enabled: false, walks: true });
+    expect(g.__loc.geofence).toBeTruthy();
+    const before = await count('SELECT COUNT(*) n FROM journeys');
+    await leaveZone();
+    await deliver(fixes(10, 14, 0, Date.now()));
+    expect(m.store.store.get().recording).toBeNull();
+    expect(await count('SELECT COUNT(*) n FROM journeys')).toBe(before);
+    await m.auto.disableAutoTrack('walks');
+    expect(g.__loc.geofence).toBeNull();
+    await m.auto.enableAutoTrack();
+  });
+
   test('turning it off removes the zone entirely', async () => {
     await m.auto.disableAutoTrack();
     expect(g.__loc.geofence).toBeNull();

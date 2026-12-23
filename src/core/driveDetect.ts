@@ -17,7 +17,7 @@ export interface DetectFix {
 }
 
 export interface DetectState {
-  phase: 'checking' | 'driving';
+  phase: 'checking' | 'driving' | 'walking';
   startedAt: number;
   origin: LonLat | null; // first good fix of the check
   originAt: number;
@@ -27,9 +27,15 @@ export interface DetectState {
   lastPosAt: number;
   stillAnchor: LonLat | null; // where we last counted as moving
   lastMovingAt: number;
+  /** during a walk: fixes at vehicle speed (getting into a car or bus ends the walk) */
+  fastInWalk?: number;
 }
 
-export type Decision = 'none' | 'confirm' | 'abandon' | 'end';
+export type Decision = 'none' | 'confirm' | 'walk' | 'abandon' | 'end';
+
+/** Which kinds of trip automatic recording should keep (each is its own opt-in). */
+export interface DetectOpts { drives: boolean; walks: boolean }
+export const DRIVES_ONLY: DetectOpts = { drives: true, walks: false };
 
 export const DETECT = {
   /** ≈ 25 km/h: faster than walking, running or most cycling */
@@ -48,6 +54,17 @@ export const DETECT = {
   /** no fixes at all for this long (phone off, underground car park) → over */
   gapEnd: 15 * 60_000,
   maxAccuracy: 50,
+  /** a walk: well away from where it started, at walking pace, after a few minutes */
+  walkAway: 250,
+  walkAfter: 3 * 60_000,
+  walkPaceMin: 0.5,
+  walkPaceMax: 2.6,
+  walkStillRadius: 40,
+  /** people pause on walks (a view, a chat): a longer stop ends it */
+  walkStopAfter: 8 * 60_000,
+  /** a walk is kept only if it's at least this long */
+  walkMinDuration: 10 * 60_000,
+  walkMinDistance: 500,
 };
 
 export function newDetectState(now: number): DetectState {
@@ -55,11 +72,11 @@ export function newDetectState(now: number): DetectState {
 }
 
 /** Feed new fixes; returns the new state and what should happen. */
-export function detectStep(s0: DetectState, fixes: DetectFix[], cfg = DETECT): { state: DetectState; decision: Decision } {
+export function detectStep(s0: DetectState, fixes: DetectFix[], cfg = DETECT, opts: DetectOpts = DRIVES_ONLY): { state: DetectState; decision: Decision } {
   let s = { ...s0 };
   for (const f of fixes) {
-    // a long silence ends a confirmed journey before this fix is considered
-    if (s.phase === 'driving' && f.t - s.lastFixAt > cfg.gapEnd) return { state: s, decision: 'end' };
+    // a long silence ends a confirmed journey or walk before this fix is considered
+    if (s.phase !== 'checking' && f.t - s.lastFixAt > cfg.gapEnd) return { state: s, decision: 'end' };
     s.lastFixAt = Math.max(s.lastFixAt, f.t);
     if (f.acc != null && f.acc > cfg.maxAccuracy) continue;
     const p: LonLat = [f.lon, f.lat];
@@ -74,10 +91,25 @@ export function detectStep(s0: DetectState, fixes: DetectFix[], cfg = DETECT): {
       const away = haversine(s.origin, p);
       const pace = f.t > s.originAt ? away / ((f.t - s.originAt) / 1000) : 0;
       if (s.fastFixes >= cfg.fastFixesNeeded || (away >= cfg.confirmDistance && pace >= cfg.confirmPace)) {
+        // a drive: kept only if drives are being recorded automatically
+        if (!opts.drives) return { state: { ...s, lastPos: p, lastPosAt: f.t }, decision: 'abandon' };
         s = { ...s, phase: 'driving', lastMovingAt: f.t, stillAnchor: p, lastPos: p, lastPosAt: f.t };
         return { state: s, decision: 'confirm' };
       }
+      if (opts.walks && s.fastFixes === 0 && away >= cfg.walkAway && f.t - s.originAt >= cfg.walkAfter && pace >= cfg.walkPaceMin && pace <= cfg.walkPaceMax) {
+        s = { ...s, phase: 'walking', lastMovingAt: f.t, stillAnchor: p, lastPos: p, lastPosAt: f.t, fastInWalk: 0 };
+        return { state: s, decision: 'walk' };
+      }
       if (f.t - s.startedAt > cfg.checkTimeout) return { state: { ...s, lastPos: p, lastPosAt: f.t }, decision: 'abandon' };
+    } else if (s.phase === 'walking') {
+      // getting into a car or onto a bus ends the walk (the drive is picked up on its own)
+      if (v != null && v >= cfg.driveSpeed && v < 70) s.fastInWalk = (s.fastInWalk ?? 0) + 1;
+      if ((s.fastInWalk ?? 0) >= cfg.fastFixesNeeded) return { state: { ...s, lastPos: p, lastPosAt: f.t }, decision: 'end' };
+      if (haversine(s.stillAnchor, p) > cfg.walkStillRadius) {
+        s.lastMovingAt = f.t;
+        s.stillAnchor = p;
+      }
+      if (f.t - s.lastMovingAt >= cfg.walkStopAfter) return { state: { ...s, lastPos: p, lastPosAt: f.t }, decision: 'end' };
     } else {
       if ((v != null && v >= cfg.stopSpeed && v < 70) || haversine(s.stillAnchor, p) > cfg.stillRadius) {
         s.lastMovingAt = f.t;
@@ -95,7 +127,8 @@ export function detectStep(s0: DetectState, fixes: DetectFix[], cfg = DETECT): {
 export function detectIdle(s: DetectState, now: number, cfg = DETECT): Decision {
   if (s.phase === 'checking') return now - s.startedAt > cfg.checkTimeout + 60_000 ? 'abandon' : 'none';
   if (now - s.lastFixAt > cfg.gapEnd) return 'end';
-  return now - s.lastMovingAt >= cfg.stopAfter + 60_000 ? 'end' : 'none';
+  const stop = s.phase === 'walking' ? cfg.walkStopAfter : cfg.stopAfter;
+  return now - s.lastMovingAt >= stop + 60_000 ? 'end' : 'none';
 }
 
 /** Walks keep tripping the zone: make it bigger after recent false alarms (saves battery). */
@@ -110,4 +143,9 @@ export function nextLocalHour(now: number, hour: number): number {
   d.setHours(hour, 0, 0, 0);
   if (d.getTime() <= now) d.setDate(d.getDate() + 1);
   return d.getTime();
+}
+
+/** Is a finished automatic walk worth keeping? (Short wanders to the letterbox aren't.) */
+export function walkWorthKeeping(durationMs: number, distanceM: number, cfg = DETECT): boolean {
+  return durationMs >= cfg.walkMinDuration && distanceM >= cfg.walkMinDistance;
 }

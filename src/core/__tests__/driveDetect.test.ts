@@ -93,3 +93,68 @@ describe('automatic drive detection', () => {
     expect(new Date(nextLocalHour(early, 6)).getDate()).toBe(21);
   });
 });
+
+describe('automatic walks (their own opt-in)', () => {
+  const both = { drives: true, walks: true };
+  const walksOnly = { drives: false, walks: true };
+  const run = (s0: any, fixes: DetectFix[], opts: any) => {
+    let s = s0;
+    for (const f of fixes) {
+      const r = detectStep(s, [f], DETECT, opts);
+      s = r.state;
+      if (r.decision !== 'none') return { decision: r.decision, state: s, at: f.t };
+    }
+    return { decision: 'none', state: s, at: 0 };
+  };
+
+  test('off by default: a walk is still thrown away', () => {
+    expect(run(newDetectState(T0), track(150, 1.4), undefined).decision).toBe('abandon');
+  });
+
+  test('with walks on, a steady walk becomes a walk after a few minutes', () => {
+    const r = run(newDetectState(T0), track(150, 1.4), both);
+    expect(r.decision).toBe('walk');
+    expect(r.state.phase).toBe('walking');
+    expect(r.at - T0).toBeGreaterThanOrEqual(DETECT.walkAfter);
+  });
+
+  test('pottering around (garden, shops) never becomes a walk', () => {
+    // back and forth within 100 m for 7 minutes
+    const fixes: DetectFix[] = Array.from({ length: 140 }, (_, i) => ({ t: T0 + i * 3000, lat: LAT, lon: 138.6 + ((i % 30) * 3) / M_PER_DEG_LON, speed: 1, acc: 8 }));
+    expect(run(newDetectState(T0), fixes, both).decision).toBe('abandon');
+  });
+
+  test('a drive is still a drive with walks on; with drives off it is thrown away', () => {
+    expect(run(newDetectState(T0), track(5, 15), both).decision).toBe('confirm');
+    expect(run(newDetectState(T0), track(5, 15), walksOnly).decision).toBe('abandon');
+  });
+
+  test('a walk ends after a long pause, but not a short one', () => {
+    let s = run(newDetectState(T0), track(150, 1.4), both).state;
+    const last = s.lastPosAt;
+    const x = (last - T0) / 1000 * 1.4;
+    // a 4-minute pause (a view) then walking again: still going
+    const pause = Array.from({ length: 80 }, (_, i) => ({ t: last + (i + 1) * 3000, lat: LAT, lon: 138.6 + x / M_PER_DEG_LON, speed: 0, acc: 8 }));
+    let r = run(s, pause, both);
+    expect(r.decision).toBe('none');
+    // then standing still for 9 minutes: over
+    const t1 = last + 81 * 3000;
+    const stand = Array.from({ length: 180 }, (_, i) => ({ t: t1 + i * 3000, lat: LAT, lon: 138.6 + x / M_PER_DEG_LON, speed: 0, acc: 8 }));
+    r = run(r.state, stand, both);
+    expect(r.decision).toBe('end');
+    expect(detectIdle({ ...s, lastMovingAt: T0 }, T0 + DETECT.walkStopAfter + 61_000)).toBe('end');
+  });
+
+  test('getting into a car ends the walk', () => {
+    const s = run(newDetectState(T0), track(150, 1.4), both).state;
+    const r = run(s, track(5, 15, { t0: s.lastPosAt + 3000, x0: 2000 }), both);
+    expect(r.decision).toBe('end');
+  });
+
+  test('only walks worth keeping are saved', () => {
+    const { walkWorthKeeping } = require('../driveDetect');
+    expect(walkWorthKeeping(12 * 60_000, 900)).toBe(true);
+    expect(walkWorthKeeping(6 * 60_000, 900)).toBe(false);
+    expect(walkWorthKeeping(20 * 60_000, 300)).toBe(false);
+  });
+});

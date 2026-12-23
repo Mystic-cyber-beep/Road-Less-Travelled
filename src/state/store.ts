@@ -30,7 +30,8 @@ export type RecordingState = {
 };
 
 /** Automatic recording: on/off, and an optional privacy pause. */
-export type AutoTrackState = { enabled: boolean; pausedUntil: number | null };
+/** enabled = drives are recorded automatically; walks = walks too (their own opt-in) */
+export type AutoTrackState = { enabled: boolean; pausedUntil: number | null; walks?: boolean };
 
 export type ViewMode = { kind: 'me' } | { kind: 'family' } | { kind: 'member'; userId: string } | { kind: 'none' }
   /** your own roads coloured by why you drove them */

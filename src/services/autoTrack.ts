@@ -1,7 +1,9 @@
 import * as Location from 'expo-location';
 import * as TaskManager from 'expo-task-manager';
 import { Platform } from 'react-native';
-import { detectIdle, detectStep, DetectFix, newDetectState, nextLocalHour, zoneRadius } from '../core/driveDetect';
+import { detectIdle, detectStep, DetectFix, newDetectState, nextLocalHour, walkWorthKeeping, zoneRadius } from '../core/driveDetect';
+import { haversine } from '../core/geo';
+import { getDb } from '../data/db';
 import { kvGet, kvSet } from '../data/db';
 import { AutoTrackState, store } from '../state/store';
 import { currentRec, discardJourney, finishJourney, permissionStatus, setRec, startAutoCheck, startUpdates } from './tracking';
@@ -42,23 +44,27 @@ async function saveAutoTrack(s: AutoTrackState) {
   require('./widgets').updateWidgetsSoon();
 }
 
+/** Watching in the background: for drives, walks or both (each is its own opt-in). */
+export const watchingOn = (s: AutoTrackState) => s.enabled || !!s.walks;
+const what = (s: AutoTrackState) => (s.enabled && s.walks ? 'drives and walks' : s.walks ? 'walks' : 'drives');
+
 export function autoTrackLabel(s: AutoTrackState, now = Date.now()): string {
-  if (!s.enabled) return 'Automatic recording off';
+  if (!watchingOn(s)) return 'Automatic recording off';
   if (s.pausedUntil && s.pausedUntil > now) {
     const d = new Date(s.pausedUntil);
     const sameDay = d.toDateString() === new Date(now).toDateString();
     const time = d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
     return `Automatic recording paused until ${sameDay ? time : `tomorrow ${time}`}`;
   }
-  return 'Automatic recording on';
+  return s.walks ? `Recording ${what(s)} automatically` : 'Automatic recording on';
 }
 
 export function isAutoActive(s = store.get().autoTrack, now = Date.now()) {
-  return s.enabled && !(s.pausedUntil && s.pausedUntil > now);
+  return watchingOn(s) && !(s.pausedUntil && s.pausedUntil > now);
 }
 
 /** Turn automatic recording on. Needs "Allow all the time" location. */
-export async function enableAutoTrack(): Promise<{ ok: boolean; reason?: string }> {
+export async function enableAutoTrack(which: 'drives' | 'walks' = 'drives'): Promise<{ ok: boolean; reason?: string }> {
   const { requestTrackingPermissions } = require('./tracking');
   let perms = await permissionStatus();
   if (!perms.foreground || !perms.background) perms = await requestTrackingPermissions();
@@ -71,7 +77,8 @@ export async function enableAutoTrack(): Promise<{ ok: boolean; reason?: string 
           : 'Automatic recording needs location set to "Allow all the time". Open Settings → Apps → Road Less Travelled → Permissions → Location.',
     };
   if (!perms.servicesEnabled) return { ok: false, reason: 'Turn on Location in your phone settings first.' };
-  await saveAutoTrack({ enabled: true, pausedUntil: null });
+  const cur = store.get().autoTrack;
+  await saveAutoTrack(which === 'walks' ? { ...cur, walks: true } : { ...cur, enabled: true, pausedUntil: cur.walks ? cur.pausedUntil : null });
   // the "Are you driving?" fallback is only needed on Android
   if (Platform.OS === 'android') await prepareDriveNotifications().catch(() => {});
   if (!(await currentRec())) await armHere();
@@ -79,9 +86,11 @@ export async function enableAutoTrack(): Promise<{ ok: boolean; reason?: string 
 }
 
 /** Off: the zone is removed, so nothing at all happens in the background. */
-export async function disableAutoTrack() {
-  await saveAutoTrack({ enabled: false, pausedUntil: null });
-  await stopZone();
+export async function disableAutoTrack(which: 'drives' | 'walks' = 'drives') {
+  const cur = store.get().autoTrack;
+  const next = which === 'walks' ? { ...cur, walks: false } : { ...cur, enabled: false };
+  await saveAutoTrack(watchingOn(next) ? next : { enabled: false, pausedUntil: null, walks: false });
+  if (!watchingOn(next)) await stopZone();
   const rec = await currentRec();
   if (rec?.auto?.phase === 'checking') await discardJourney();
 }
@@ -94,20 +103,20 @@ export async function disableAutoTrack() {
 export async function pauseAutoTrack(until: 'hour' | 'tomorrow' | number) {
   const now = Date.now();
   const t = until === 'hour' ? now + 3600_000 : until === 'tomorrow' ? nextLocalHour(now, 6) : until;
-  await saveAutoTrack({ enabled: true, pausedUntil: t });
+  await saveAutoTrack({ ...store.get().autoTrack, pausedUntil: t });
   const rec = await currentRec();
   if (rec?.auto) await discardJourney();
 }
 
 export async function resumeAutoTrack() {
-  await saveAutoTrack({ enabled: true, pausedUntil: null });
+  await saveAutoTrack({ ...store.get().autoTrack, pausedUntil: null });
   if (!(await currentRec())) await armHere();
 }
 
 /** On app start: keep the zone in place if automatic recording is on. */
 export async function ensureAutoTrack() {
   const s = await loadAutoTrack();
-  if (!s.enabled) return;
+  if (!watchingOn(s)) return;
   if (await currentRec()) return;
   const running = await Location.hasStartedGeofencingAsync(ZONE_TASK).catch(() => false);
   if (!running) await armHere();
@@ -115,11 +124,11 @@ export async function ensureAutoTrack() {
 
 async function onLeftZone() {
   const s = await loadAutoTrack();
-  if (!s.enabled) return stopZone();
+  if (!watchingOn(s)) return stopZone();
   if (await currentRec()) return; // already recording; a new zone is set when it ends
   if (s.pausedUntil) {
     if (s.pausedUntil > Date.now()) { await logAuto('paused'); return armHere(); } // paused: just move the zone along
-    await saveAutoTrack({ enabled: true, pausedUntil: null });
+    await saveAutoTrack({ ...s, pausedUntil: null });
   }
   const started = await startAutoCheck(newDetectState(Date.now()), store.get().settings.defaultRole);
   if (started) await logAuto('checking');
@@ -132,7 +141,7 @@ async function onLeftZone() {
 }
 
 // ─────────────────────────────── what automatic recording did recently (on this phone only)
-export type AutoEvent = 'watching' | 'no-position' | 'checking' | 'paused' | 'blocked' | 'drive' | 'not-drive' | 'saved';
+export type AutoEvent = 'watching' | 'no-position' | 'checking' | 'paused' | 'blocked' | 'drive' | 'not-drive' | 'saved' | 'walk' | 'walk-short' | 'walk-saved';
 const LOG_KEY = 'auto:log';
 export async function logAuto(e: AutoEvent) {
   const log = await kvGet<{ t: number; e: AutoEvent }[]>(LOG_KEY, []);
@@ -150,6 +159,9 @@ export const AUTO_EVENT_TEXT: Record<AutoEvent, string> = {
   drive: 'Driving confirmed: recording',
   'not-drive': 'Not a drive (walking or slow): deleted, nothing saved',
   saved: 'Drive saved after parking',
+  walk: 'A walk: recording it as a walk',
+  'walk-short': 'Walk too short to keep (under 10 minutes or 500 m): deleted',
+  'walk-saved': 'Walk saved',
 };
 
 /** Called by the recording task with new fixes for an automatic check or journey. */
@@ -159,7 +171,8 @@ export async function onAutoFixes(locations: Location.LocationObject[]) {
   const fixes: DetectFix[] = locations.map((l) => ({
     t: l.timestamp, lat: l.coords.latitude, lon: l.coords.longitude, speed: l.coords.speed ?? null, acc: l.coords.accuracy ?? null,
   }));
-  const { state, decision } = detectStep(rec.auto, fixes);
+  const at = store.get().autoTrack;
+  const { state, decision } = detectStep(rec.auto, fixes, undefined, { drives: !!at.enabled, walks: !!at.walks });
   await act(decision, { ...rec, auto: state });
 }
 
@@ -185,6 +198,16 @@ async function act(decision: ReturnType<typeof detectIdle>, rec: NonNullable<Awa
     await startUpdates(rec.role, 'auto').catch(() => {}); // update the notification
     return;
   }
+  if (decision === 'walk') {
+    // a real walk: keep recording it as a walk (never colours roads, never counts as driving)
+    await logAuto('walk');
+    const db = await getDb();
+    await db.runAsync("UPDATE journeys SET activity = 'walk' WHERE id = ?", rec.journeyId);
+    await setRec({ ...rec, activity: 'walk' });
+    await startUpdates(rec.role, 'walk').catch(() => {});
+    await require('./steps').beginStepCount(rec.journeyId).catch(() => {}); // only if step counting is on
+    return;
+  }
   if (decision === 'abandon') {
     // not a drive: forget everything about it
     const misses = await kvGet<number[]>(MISSES_KEY, []);
@@ -196,9 +219,21 @@ async function act(decision: ReturnType<typeof detectIdle>, rec: NonNullable<Awa
   }
   // 'end': save the journey; roads are coloured now if online, otherwise when back online
   await setRec(rec);
+  if (rec.auto?.phase === 'walking') {
+    // a stroll to the letterbox isn't worth a journal entry
+    const db = await getDb();
+    const pts = await db.getAllAsync<{ lat: number; lon: number }>('SELECT lat, lon FROM points WHERE journey_id = ? AND t <= ? ORDER BY t', rec.journeyId, rec.auto.lastMovingAt + 30_000);
+    let m = 0;
+    for (let i = 1; i < pts.length; i++) m += haversine([pts[i - 1].lon, pts[i - 1].lat], [pts[i].lon, pts[i].lat]);
+    if (!walkWorthKeeping(rec.auto.lastMovingAt - Math.min(rec.startedAt, rec.auto.originAt), m)) {
+      await logAuto('walk-short');
+      await discardJourney();
+      return;
+    }
+  }
   const id = await finishJourney(); // sets the next zone
   if (id) {
-    await logAuto('saved');
+    await logAuto(rec.auto?.phase === 'walking' ? 'walk-saved' : 'saved');
     const { processJourney } = require('./processing');
     processJourney(id, { quiet: true })
       .then(() => require('./sync').requestBackup?.())
@@ -209,7 +244,7 @@ async function act(decision: ReturnType<typeof detectIdle>, rec: NonNullable<Awa
 /** After any journey ends (automatic or not): watch for the next drive from here. */
 export async function afterRecording() {
   const s = store.get().autoTrack;
-  if (!s.enabled) return;
+  if (!watchingOn(s)) return;
   await armHere();
 }
 
@@ -242,8 +277,8 @@ export async function autoReadiness(): Promise<{ key: string; ok: boolean | null
     ? ((await Location.getForegroundPermissionsAsync().catch(() => null)) as any)?.android?.accuracy !== 'coarse'
     : ((await Location.getForegroundPermissionsAsync().catch(() => null)) as any)?.ios?.accuracy !== 'reduced';
   return [
-    { key: 'on', ok: s.enabled, text: s.enabled ? 'Automatic recording is on' : 'Automatic recording is off' },
-    ...(s.enabled ? [{ key: 'pause', ok: isAutoActive(s), text: isAutoActive(s) ? 'Not paused' : autoTrackLabel(s), fix: 'resume' as const }] : []),
+    { key: 'on', ok: watchingOn(s), text: watchingOn(s) ? `Automatic recording is on (${what(s)})` : 'Automatic recording is off' },
+    ...(watchingOn(s) ? [{ key: 'pause', ok: isAutoActive(s), text: isAutoActive(s) ? 'Not paused' : autoTrackLabel(s), fix: 'resume' as const }] : []),
     { key: 'always', ok: p.background, text: p.background ? `Location: ${Platform.OS === 'ios' ? 'Always' : 'Allow all the time'}` : `Location must be “${Platform.OS === 'ios' ? 'Always' : 'Allow all the time'}”`, fix: 'permissions' },
     { key: 'precise', ok: precise, text: precise ? 'Precise location on' : 'Precise location is off: roads can’t be matched', fix: 'settings' },
     { key: 'services', ok: p.servicesEnabled, text: p.servicesEnabled ? 'Location services on' : 'Location services are off', fix: 'settings' },
@@ -251,8 +286,8 @@ export async function autoReadiness(): Promise<{ key: string; ok: boolean | null
       { key: 'notify', ok: p.notifications, text: p.notifications ? 'Notifications allowed (for the recording notice and “Are you driving?”)' : 'Notifications are off: Android may block background starts without them', fix: 'settings' as const },
       { key: 'battery', ok: null, text: 'Battery: set Road Less Travelled to “Unrestricted” (Android can’t tell the app)', fix: 'battery' as const },
     ] : []),
-    ...(s.enabled && !rec ? [{ key: 'watching', ok: watching, text: watching ? 'Watching for your next drive' : 'Not watching yet: tap to start from here', fix: 'arm' as const }] : []),
-    ...(rec ? [{ key: 'rec', ok: true, text: rec.auto?.phase === 'checking' ? 'Checking for a drive right now' : 'Recording a journey right now' }] : []),
+    ...(watchingOn(s) && !rec ? [{ key: 'watching', ok: watching, text: watching ? `Watching for your next ${s.enabled ? 'drive' : 'walk'}` : 'Not watching yet: tap to start from here', fix: 'arm' as const }] : []),
+    ...(rec ? [{ key: 'rec', ok: true, text: rec.auto?.phase === 'checking' ? 'Checking whether you’re driving or walking right now' : rec.activity === 'walk' ? 'Recording a walk right now' : 'Recording a journey right now' }] : []),
   ];
 }
 

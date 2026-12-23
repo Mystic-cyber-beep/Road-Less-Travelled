@@ -18,17 +18,18 @@ export default function AutoRecording() {
   const [busy, setBusy] = useState(false);
   const active = isAutoActive(auto);
 
-  const toggle = async (on: boolean) => {
+  const toggle = async (on: boolean, which: 'drives' | 'walks' = 'drives') => {
     setBusy(true);
     try {
       if (on) {
-        const r = await enableAutoTrack();
+        const r = await enableAutoTrack(which);
         if (!r.ok) Alert.alert('Automatic recording', r.reason ?? 'Something went wrong.', [{ text: 'Help', onPress: () => router.push('/tracking-help') }, { text: 'OK' }]);
-      } else await disableAutoTrack();
+      } else await disableAutoTrack(which);
     } finally {
       setBusy(false);
     }
   };
+  const on = auto.enabled || !!auto.walks;
 
   return (
     <ScrollView style={{ backgroundColor: t.bg }} contentContainerStyle={{ padding: 16, paddingBottom: 40, gap: 4 }}>
@@ -39,12 +40,14 @@ export default function AutoRecording() {
       <Section title="Automatic recording">
         <Card style={{ paddingVertical: 4 }}>
           <ToggleRow icon="car-sport" title="Record my drives automatically" subtitle={autoTrackLabel(auto)} value={auto.enabled} onChange={(v) => !busy && toggle(v)} />
-          {auto.enabled ? (
+          <Divider />
+          <ToggleRow icon="walk" title="Record my walks automatically" subtitle={auto.walks ? 'Walks of 10 minutes or more are kept as walks' : 'Off: walks are only recorded when you press Start'} value={!!auto.walks} onChange={(v) => !busy && toggle(v, 'walks')} />
+          {on ? (
             <>
               <Divider />
               <View style={{ paddingVertical: 12, gap: 10 }}>
                 <T style={{ fontWeight: '600' }}>Privacy pause</T>
-                <T variant="small">Nothing is recorded while paused. A drive being recorded automatically is deleted.</T>
+                <T variant="small">Nothing is recorded while paused. A drive or walk being recorded automatically is deleted.</T>
                 {active ? (
                   <Row gap={8} style={{ flexWrap: 'wrap' }}>
                     <Button title="Pause for 1 hour" icon="pause" kind="secondary" size="sm" onPress={() => pauseAutoTrack('hour')} />
@@ -73,7 +76,8 @@ export default function AutoRecording() {
       <Section title="How it works">
         <Card style={{ gap: 10 }}>
           <T>• While you’re not driving, no GPS is used. The phone’s own low-power location system notices when you leave the place you stopped.</T>
-          <T>• Then the app checks for a few minutes. Driving speeds become a journey; a walk or bike ride is deleted straight away and never saved.</T>
+          <T>• Then the app checks for a few minutes. Driving speeds become a journey. A walk is deleted straight away and never saved, unless you’ve turned on automatic walks: then a steady walk of 10 minutes or more is kept as a walk (pottering around the garden or the shops isn’t). Bike rides aren’t recorded.</T>
+          <T>• Walks never colour roads or count as driving, and getting into a car ends a walk so nothing is counted twice.</T>
           <T>• The journey ends by itself after you’ve been parked for 5 minutes. Stops at traffic lights or in queues don’t end it.</T>
           <T>• No reception? Everything is recorded on the phone, and roads are coloured and backed up once you’re online.</T>
           <T variant="small" color={t.muted}>
@@ -117,7 +121,7 @@ function Readiness() {
     autoLog().then((l) => setLog([...l].reverse().slice(0, 8))).catch(() => {});
   }, []);
   useFocusEffect(useCallback(() => { load(); }, [load, auto, rec]));
-  if (!auto.enabled) return null;
+  if (!auto.enabled && !auto.walks) return null;
   const blocking = items.filter((i) => i.ok === false);
   const fix = async (i: Item) => {
     if (i.fix === 'permissions') await requestTrackingPermissions();

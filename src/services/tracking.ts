@@ -258,9 +258,10 @@ export async function finishJourney(): Promise<string | null> {
   } catch {}
   const db = await getDb();
   // an automatic journey ends when movement stopped, not minutes later when we noticed
-  const ended = rec.auto?.phase === 'driving' ? Math.max(rec.startedAt, rec.auto.lastMovingAt + 30_000) : Date.now();
+  const settled = rec.auto?.phase === 'driving' || rec.auto?.phase === 'walking';
+  const ended = settled ? Math.max(rec.startedAt, rec.auto!.lastMovingAt + 30_000) : Date.now();
   await db.runAsync("UPDATE journeys SET status = 'processing', ended_at = ?, updated_at = ? WHERE id = ?", ended, Date.now(), rec.journeyId);
-  if (rec.auto?.phase === 'driving') await db.runAsync('DELETE FROM points WHERE journey_id = ? AND t > ?', rec.journeyId, ended);
+  if (settled) await db.runAsync('DELETE FROM points WHERE journey_id = ? AND t > ?', rec.journeyId, ended);
   if (rec.activity === 'walk') {
     const steps = await require('./steps').endStepCount(rec.journeyId, rec.startedAt, ended).catch(() => null);
     if (steps != null) await db.runAsync('UPDATE journeys SET steps = ? WHERE id = ?', steps, rec.journeyId);
