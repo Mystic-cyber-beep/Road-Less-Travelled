@@ -2,10 +2,11 @@ import { router } from 'expo-router';
 import React, { useCallback, useState } from 'react';
 import { useFocusEffect } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
-import { Alert, Linking, Platform, Pressable, ScrollView, View } from 'react-native';
+import { Alert, Linking, Platform, Pressable, ScrollView, Share, View } from 'react-native';
 import { Button, Card, Chip, Divider, Row, Section, T, ToggleRow } from '../components/ui';
 import { AUTO_EVENT_TEXT, AutoEvent, AutoLogEntry, armNow, autoLog, autoReadiness, autoTrackLabel, disableAutoTrack, enableAutoTrack, isAutoActive, pauseAutoTrack, resumeAutoTrack } from '../services/autoTrack';
 import { savePrefs } from '../services/bootstrap';
+import { appBuildLabel } from '../services/buildInfo';
 import { openBatterySettings, requestTrackingPermissions } from '../services/tracking';
 import { useApp } from '../state/store';
 import { deviceLocale, useTheme } from '../theme';
@@ -172,6 +173,12 @@ function Readiness() {
             </Row>
           ))}
           <T variant="small" color={t.muted}>Kept on this phone only, so you can see why a trip was or wasn’t recorded.</T>
+          <Button title="Share diagnostics" icon="share-outline" size="sm" kind="ghost" onPress={async () => {
+            const all = await autoLog();
+            const lines = all.map((l) => `${new Date(l.t).toISOString().slice(0, 16)} ${l.e}${l.d ? ` (${l.d})` : ''}`);
+            const ready = items.map((i) => `${i.ok === true ? 'OK' : i.ok === false ? 'NO' : '?'} ${i.key}`);
+            Share.share({ message: [`Road Less Travelled ${appBuildLabel()} automatic recording`, `${Platform.OS} ${String(Platform.Version)}`, '', 'Readiness:', ...ready, '', 'Recently (no places or locations):', ...lines].join('\n') }).catch(() => {});
+          }} />
         </Card>
       ) : null}
     </Section>

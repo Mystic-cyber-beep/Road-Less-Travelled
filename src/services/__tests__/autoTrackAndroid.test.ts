@@ -120,7 +120,7 @@ describe('automatic recording on Android (quiet watcher)', () => {
     const log = await m.auto.autoLog();
     const blocked = log.filter((x) => x.e === 'blocked');
     expect(blocked.length).toBe(3);
-    expect(blocked[0].d).toBe('Android blocked starting from the background');
+    expect(blocked[0].d).toMatch(/^Android blocked starting from the background · noticed by (zone|watcher) · app \w+ · watcher /);
     const items = await m.auto.autoReadiness();
     expect(items.find((i) => i.key === 'proven')).toMatchObject({ ok: false });
     expect(items.find((i) => i.key === 'watching')).toMatchObject({ ok: false, fix: 'arm' });

@@ -59,17 +59,80 @@ index 8f13054..1dde69a 100644
      private const val TAG = "LocationTaskService"
      private var sServiceId = 481756
      const val META_DATA_FOREGROUND_SERVICE_ICON_KEY: String =
+diff --git a/node_modules/expo-location/android/src/main/java/expo/modules/location/taskConsumers/GeofencingTaskConsumer.kt b/node_modules/expo-location/android/src/main/java/expo/modules/location/taskConsumers/GeofencingTaskConsumer.kt
+index 9deb854..1b316b0 100644
+--- a/node_modules/expo-location/android/src/main/java/expo/modules/location/taskConsumers/GeofencingTaskConsumer.kt
++++ b/node_modules/expo-location/android/src/main/java/expo/modules/location/taskConsumers/GeofencingTaskConsumer.kt
+@@ -76,6 +76,13 @@ class GeofencingTaskConsumer(context: Context, taskManagerUtils: TaskManagerUtil
+     val eventType = eventTypeFromTransitionType(geofenceTransition)
+     val triggeringGeofences = event.triggeringGeofences ?: return
+ 
++    // Road Less Travelled: Android allows a foreground service to start for a few seconds after a
++    // geofence event. The JavaScript task runs later (from a scheduled job), after that window, so
++    // the location service is started here, now.
++    if (geofenceTransition == Geofence.GEOFENCE_TRANSITION_EXIT) {
++      LocationTaskConsumer.promoteFromBackgroundEvent()
++    }
++
+     for (geofence in triggeringGeofences) {
+       mRegions[geofence.requestId]?.let {
+         val data = PersistableBundle()
 diff --git a/node_modules/expo-location/android/src/main/java/expo/modules/location/taskConsumers/LocationTaskConsumer.kt b/node_modules/expo-location/android/src/main/java/expo/modules/location/taskConsumers/LocationTaskConsumer.kt
-index cec619a..4925b2b 100644
+index cec619a..054ee96 100644
 --- a/node_modules/expo-location/android/src/main/java/expo/modules/location/taskConsumers/LocationTaskConsumer.kt
 +++ b/node_modules/expo-location/android/src/main/java/expo/modules/location/taskConsumers/LocationTaskConsumer.kt
-@@ -188,7 +188,8 @@ class LocationTaskConsumer(context: Context, taskManagerUtils: TaskManagerUtilsI
+@@ -59,11 +59,13 @@ class LocationTaskConsumer(context: Context, taskManagerUtils: TaskManagerUtilsI
+ 
+   override fun didRegister(task: TaskInterface) {
+     mTask = task
++    synchronized(sLive) { sLive.add(this) }
+     startLocationUpdates()
+     maybeStartForegroundService()
+   }
+ 
+   override fun didUnregister() {
++    synchronized(sLive) { sLive.remove(this) }
+     stopLocationUpdates()
+     stopForegroundService()
+     mTask = null
+@@ -188,9 +190,11 @@ class LocationTaskConsumer(context: Context, taskManagerUtils: TaskManagerUtilsI
      if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) {
        return
      }
 -    if (!isForegrounded) {
-+    // Road Less Travelled: a running service can be updated from the background
+-      Log.w(TAG, "Foreground location task cannot be started while the app is in the background!")
+-      return
++    // Road Less Travelled: a running service can be updated from the background, and a new one is
++    // tried there too: Android allows it just after a reboot, an app update or a geofence event (the
++    // moments this app is woken in the background). Elsewhere the start is refused and caught below.
 +    if (!isForegrounded && mService == null) {
-       Log.w(TAG, "Foreground location task cannot be started while the app is in the background!")
-       return
++      Log.i(TAG, "Trying to start the foreground location service from the background")
      }
+     val task = mTask ?: run {
+       Log.w(TAG, "Location task is null")
+@@ -420,6 +424,25 @@ class LocationTaskConsumer(context: Context, taskManagerUtils: TaskManagerUtilsI
+   } //endregion
+ 
+   companion object {
++    private val sLive: MutableSet<LocationTaskConsumer> = java.util.Collections.newSetFromMap(java.util.WeakHashMap())
++
++    /**
++     * Road Less Travelled: called while a geofence event is being delivered, when Android allows a
++     * foreground service to start from the background: start (or keep) the service of every
++     * location task that asked for one, so the app can then start recording.
++     */
++    @JvmStatic
++    fun promoteFromBackgroundEvent() {
++      val list = synchronized(sLive) { sLive.toList() }
++      for (c in list) {
++        try {
++          c.maybeStartForegroundService(true)
++        } catch (e: RuntimeException) {
++          Log.w(TAG, "Could not start the foreground location service from a background event", e)
++        }
++      }
++    }
++
+     private const val TAG = "LocationTaskConsumer"
+     private const val FOREGROUND_SERVICE_KEY = "foregroundService"
+     private var sLastTimestamp: Long = 0

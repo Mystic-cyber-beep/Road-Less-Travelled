@@ -66,6 +66,13 @@ export function watchNotice(s: AutoTrackState = store.get().autoTrack, now = Dat
 
 /** Set once the watcher has been started by this app process (a new process means it was closed). */
 let watcherInProcess = false;
+
+/** Why a start failed, without any location: Android's reason, what noticed the move, app state. */
+function blockedDetail(via: 'zone' | 'watcher'): string {
+  const { AppState } = require('react-native');
+  const err = require('./tracking').lastStartError ?? 'unknown';
+  return `${err} · noticed by ${via} · app ${AppState.currentState ?? '?'} · watcher ${watcherInProcess ? 'started this run' : 'not started this run'}`;
+}
 const WATCH_SINCE = 'auto:watchSince';
 
 /** Start (or update) the quiet watcher. Only from the app, or while it is already running. */
@@ -185,11 +192,12 @@ async function onLeftZone() {
     if (s.pausedUntil > Date.now()) { await logAuto('paused'); return armHere(); } // paused: just move the zone along
     await saveAutoTrack({ ...s, pausedUntil: null });
   }
+  const via = 'zone';
   const started = await startAutoCheck(newDetectState(Date.now()), store.get().settings.defaultRole);
   if (started) await logAuto('checking');
   else {
     // Android may not allow recording to start from the background: offer a one-tap start
-    await logAuto('blocked', require('./tracking').lastStartError ?? undefined);
+    await logAuto('blocked', blockedDetail(via));
     await notifyPossibleDrive().catch(() => {});
     await armHere();
   }
@@ -443,10 +451,11 @@ export async function onWatchFixes(locations: Location.LocationObject[]) {
     const d = haversine([anchor.lon, anchor.lat], p);
     const moving = (l.coords.speed ?? 0) >= 5 && acc <= 100 && d >= 100;
     if (!moving && d < Math.max(300, 2 * acc, zoneRadius(misses, Date.now()))) continue;
+    const via = 'watcher';
     const started = await startAutoCheck(newDetectState(Date.now()), store.get().settings.defaultRole);
     if (started) await logAuto('checking');
     else {
-      await logAuto('blocked', require('./tracking').lastStartError ?? undefined);
+      await logAuto('blocked', blockedDetail(via));
       await notifyPossibleDrive().catch(() => {});
     }
     return;

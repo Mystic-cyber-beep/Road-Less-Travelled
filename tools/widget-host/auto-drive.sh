@@ -59,8 +59,25 @@ state "drive 3 (after the kill), after 2 min"
 park 340
 state "drive 3, parked 6.5 min"
 
+adb logcat -d > "$OUT/auto-logcat-before-reboot.txt"
+
+note "--- phone restarted, app not opened ---"
+adb reboot
+adb wait-for-device
+for i in $(seq 1 90); do [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = "1" ] && break; sleep 2; done
+sleep 45
+adb root > /dev/null 2>&1; sleep 3
+adb shell input keyevent 82 > /dev/null 2>&1
+state "45 s after the restart"
+park 60
+drive 120 20
+state "drive 4 (after the restart), after 2 min"
+park 340
+state "drive 4, parked 6.5 min"
+
 adb logcat -d > "$OUT/auto-logcat-full.txt"
-grep -iE "not allowed|ForegroundService|LocationTask|startForeground|mAllowStartForeground|Geofenc|ReactNativeJS|$APPID.*(died|Killing|restart)|Scheduling restart|AndroidRuntime" "$OUT/auto-logcat-full.txt" | grep -v "WidgetHost" | tail -300 > "$OUT/auto-logcat.txt" || true
+cat "$OUT/auto-logcat-before-reboot.txt" >> "$OUT/auto-logcat-full.txt"
+grep -iE "not allowed|ForegroundService|LocationTask|background location service|Trying to start|startForeground|mAllowStartForeground|Geofenc|ReactNativeJS|$APPID.*(died|Killing|restart)|Scheduling restart|AndroidRuntime" "$OUT/auto-logcat-full.txt" | grep -v "WidgetHost" | tail -300 > "$OUT/auto-logcat.txt" || true
 note "Android refusals: $(grep -ciE 'not allowed|mAllowStartForeground false' "$OUT/auto-logcat-full.txt")"
 
 # what the app itself says (Readiness and Recently)
