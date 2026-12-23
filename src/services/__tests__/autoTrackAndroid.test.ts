@@ -171,6 +171,19 @@ describe('automatic recording on Android (quiet watcher)', () => {
     await m.tracking.discardJourney();
   });
 
+  test('if the phone closes the app, opening it again says so and restarts watching', async () => {
+    g.__loc.foreground = true;
+    await m.auto.ensureAutoTrack();
+    g.__loc.started = false; // Samsung closed the app and its service
+    m = load(); // a new app process
+    await m.auto.loadAutoTrack();
+    await m.auto.ensureAutoTrack();
+    const log = (await m.auto.autoLog()).map((x) => x.e);
+    expect(log[log.length - 2]).toBe('watch-lost');
+    expect(log[log.length - 1]).toBe('watch-on');
+    expect(g.__loc.started).toBe(true);
+  });
+
   test('turning everything off stops the watcher and its notification', async () => {
     g.__loc.foreground = true;
     await m.auto.disableAutoTrack('walks');

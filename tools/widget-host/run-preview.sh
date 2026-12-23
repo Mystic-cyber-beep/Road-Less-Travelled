@@ -175,4 +175,6 @@ kill $GEO 2>/dev/null || true
 
 adb logcat -d > "$OUT/logcat-full.txt"
 grep -iE "WidgetHost|widget|glance|ReactNativeJS|\[places\]|\[sample\]|AndroidRuntime|FATAL" "$OUT/logcat-full.txt" | tail -400 > "$OUT/logcat.txt" || true
+# automatic recording in the background, as on Kara's Samsung (report: auto-report.txt)
+. "$DIR/auto-drive.sh"
 ls -la "$OUT"

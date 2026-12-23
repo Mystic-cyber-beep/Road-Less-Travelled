@@ -61,6 +61,8 @@ export async function bootstrap() {
     if (s === 'active') {
       refreshLive().catch(() => {});
       require('./autoTrack').checkAutoIdle().catch(() => {});
+      // opening the app is the moment Android allows starting the watcher again, if it was closed
+      require('./autoTrack').ensureAutoTrack().catch(() => {});
       afterConnect();
     }
     // leaving the app (usually to the home screen): bring the widgets up to date, with a fresh

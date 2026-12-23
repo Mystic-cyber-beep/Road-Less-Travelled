@@ -64,11 +64,20 @@ export function watchNotice(s: AutoTrackState = store.get().autoTrack, now = Dat
   return { title: `Ready for your next ${next}`, body: 'Starts recording by itself when you set off. Uses low-power location until then.' };
 }
 
+/** Set once the watcher has been started by this app process (a new process means it was closed). */
+let watcherInProcess = false;
+const WATCH_SINCE = 'auto:watchSince';
+
 /** Start (or update) the quiet watcher. Only from the app, or while it is already running. */
 export async function ensureWatcher(): Promise<boolean> {
   if (!wantsWatcher() || (await currentRec())) return false;
   try {
     await startUpdates('driver', 'watch');
+    if (!watcherInProcess) {
+      watcherInProcess = true;
+      await kvSet(WATCH_SINCE, Date.now());
+      await logAuto('watch-on');
+    }
     return true;
   } catch (e) {
     const { errorKind } = require('./tracking');
@@ -79,6 +88,8 @@ export async function ensureWatcher(): Promise<boolean> {
 
 async function stopWatcher() {
   if (await currentRec()) return;
+  watcherInProcess = false;
+  await kvSet(WATCH_SINCE, 0);
   if (await Location.hasStartedLocationUpdatesAsync(LOCATION_TASK).catch(() => false)) await Location.stopLocationUpdatesAsync(LOCATION_TASK).catch(() => {});
 }
 
@@ -156,6 +167,11 @@ export async function ensureAutoTrack() {
   const s = await loadAutoTrack();
   if (!watchingOn(s)) return;
   if (await currentRec()) return;
+  // the watcher was on, but this is a new app process: the phone (or an update) closed it
+  if (wantsWatcher(s) && !watcherInProcess && (await kvGet<number>(WATCH_SINCE, 0)) > 0) {
+    await logAuto('watch-lost');
+    await kvSet(WATCH_SINCE, 0);
+  }
   const running = await Location.hasStartedGeofencingAsync(ZONE_TASK).catch(() => false);
   if (!running) await armHere();
   else await ensureWatcher();
@@ -180,13 +196,13 @@ async function onLeftZone() {
 }
 
 // ─────────────────────────────── what automatic recording did recently (on this phone only)
-export type AutoEvent = 'watching' | 'no-position' | 'checking' | 'paused' | 'blocked' | 'drive' | 'not-drive' | 'saved' | 'walk' | 'walk-short' | 'walk-saved' | 'no-watcher';
+export type AutoEvent = 'watching' | 'no-position' | 'checking' | 'paused' | 'blocked' | 'drive' | 'not-drive' | 'saved' | 'walk' | 'walk-short' | 'walk-saved' | 'no-watcher' | 'watch-on' | 'watch-lost';
 const LOG_KEY = 'auto:log';
 export type AutoLogEntry = { t: number; e: AutoEvent; d?: string };
 export async function logAuto(e: AutoEvent, d?: string) {
   const log = await kvGet<AutoLogEntry[]>(LOG_KEY, []);
   // "watching" repeats after every trip: keep the latest only
-  const next = [...log.filter((x) => !((e === 'watching' || e === 'no-watcher') && x.e === e)), { t: Date.now(), e, ...(d ? { d } : {}) }].slice(-40);
+  const next = [...log.filter((x) => !((e === 'watching' || e === 'no-watcher' || e === 'watch-on') && x.e === e)), { t: Date.now(), e, ...(d ? { d } : {}) }].slice(-40);
   await kvSet(LOG_KEY, next).catch(() => {});
 }
 export const autoLog = () => kvGet<AutoLogEntry[]>(LOG_KEY, []);
@@ -203,6 +219,8 @@ export const AUTO_EVENT_TEXT: Record<AutoEvent, string> = {
   'walk-short': 'Walk too short to keep (under 10 minutes or 500 m): deleted',
   'walk-saved': 'Walk saved',
   'no-watcher': 'Couldn’t start watching in the background: open the app once',
+  'watch-on': 'Started watching quietly in the background',
+  'watch-lost': 'Watching had stopped since last time (the phone or an update closed the app): started again now',
 };
 
 /** Called by the recording task with new fixes for an automatic check or journey. */
