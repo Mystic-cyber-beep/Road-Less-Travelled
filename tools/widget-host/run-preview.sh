@@ -135,6 +135,7 @@ swipe_up; appshot 15-discoveries-nearby-2 2
 to_top; tap "^Want to go" && appshot 16-want-to-go 3
 to_top; tap "^Been there" && appshot 17-been-there 3
 to_top; tap "^Inspiration" && appshot 43-inspiration 6 && swipe_up && appshot 43-inspiration-2 3 && tap "^Adelaide Hills" && appshot 43-inspiration-hills 3
+to_top; tap "^Shared adventures" && appshot 46-inspiration-adventures 3 && swipe_up && appshot 46-inspiration-adventures-2 2
 tap "^Passport\|" && appshot 18-passport 8
 swipe_up; appshot 19-passport-2 2
 swipe_up; appshot 19-passport-3 2
@@ -154,6 +155,15 @@ adb shell input keyevent KEYCODE_BACK; sleep 2
 # the saved sample outing (built from real places): its itinerary with stops to tick off
 open_link plan 4 && tap "Mount Lofty Botanic Garden" && appshot 24-saved-outing 6 && swipe_up && appshot 24-saved-outing-2 2 && back && back
 open_link plan 4 && tap "Second Falls, Waterfall Gully" && appshot 44-hills-outing 6 && swipe_up && appshot 44-hills-outing-2 2 && swipe_up && appshot 44-hills-outing-3 2 && back && back
+# themed day: an op-shop day on Saturday (real OpenStreetMap places near the emulator's location)
+open_link plan 4 && tap "^Hills & mountains" && tap "^Op shops & vintage" && sleep 1 && swipe_up && tap "^Saturday" && appshot 47-thrift-plan 2
+tap "Plan my adventure" && sleep 5
+for i in $(seq 1 30); do adb shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1; adb pull /sdcard/ui.xml /tmp/ui.xml > /dev/null 2>&1; grep -q "Outings worth the trip\|Nothing good enough" /tmp/ui.xml && break; sleep 5; done
+appshot 47-thrift-results 2; swipe_up; appshot 47-thrift-results-2 2
+tap "^See the plan" && appshot 47-thrift-outing 6 && swipe_up && appshot 47-thrift-outing-2 2 && back
+to_top; tap "^Op shops & vintage" && tap "^Hills & mountains"; back
+# shared adventures: the editorial sample route and its directions
+open_link "route/adv:hills-summit-loop" 6 && appshot 45-shared-adventure 2 && swipe_up && appshot 45-shared-adventure-2 2 && swipe_up && appshot 45-shared-adventure-3 2 && back
 tap "^Profile\|" && appshot 25-profile 4
 tap "Wanderer, the proposed" && appshot 26-wanderer 4 && swipe_up && appshot 26-wanderer-2 2 && adb shell input keyevent KEYCODE_BACK && sleep 2
 # ---- New in this build: purposes, walks, adventures, memories and recap, Hidden Gems ----
