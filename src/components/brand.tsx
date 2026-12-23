@@ -38,21 +38,23 @@ export function ScreenHeader({ eyebrow, title, subtitle, right, seed = 3, childr
 
 export function Segmented<K extends string>({ options, value, onChange }: { options: { key: K; label: string; icon?: IconName; count?: number }[]; value: K; onChange: (k: K) => void }) {
   const t = useTheme();
-  return (
-    <View style={{ flexDirection: 'row', backgroundColor: t.dark ? '#0B110E' : '#E3DAC6', borderRadius: radius.pill, padding: 4, gap: 4 }}>
-      {options.map((o) => {
+  // more than three: each tab as wide as its words, scrolling sideways (never cut-off labels)
+  const scroll = options.length > 3;
+  const bar = { flexDirection: 'row' as const, backgroundColor: t.dark ? '#0B110E' : '#E3DAC6', borderRadius: radius.pill, padding: 4, gap: 4 };
+  const items = options.map((o) => {
         const on = o.key === value;
         return (
           <Pressable key={o.key} accessibilityRole="tab" accessibilityState={{ selected: on }} onPress={() => onChange(o.key)}
-            style={{ flex: 1, minHeight: 40, borderRadius: radius.pill, backgroundColor: on ? t.card : 'transparent', alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 6, paddingHorizontal: 6,
+            style={{ ...(scroll ? {} : { flex: 1 }), minHeight: 40, borderRadius: radius.pill, backgroundColor: on ? t.card : 'transparent', alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 6, paddingHorizontal: scroll ? 14 : 6,
               ...(on ? { shadowColor: t.shadow, shadowOpacity: 0.12, shadowRadius: 4, shadowOffset: { width: 0, height: 1 }, elevation: 2 } : {}) }}>
             {o.icon ? <Ionicons name={o.icon} size={15} color={on ? t.primary : t.muted} /> : null}
             <T numberOfLines={1} style={{ fontSize: 14, fontWeight: '700', color: on ? t.text : t.muted }}>{o.label}{o.count != null ? ` ${o.count}` : ''}</T>
           </Pressable>
         );
-      })}
-    </View>
-  );
+      });
+  return scroll
+    ? <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ borderRadius: radius.pill }} contentContainerStyle={bar}>{items}</ScrollView>
+    : <View style={bar}>{items}</View>;
 }
 
 export function PurposePill({ purpose, guessed, onPress, small }: { purpose: Purpose; guessed?: boolean; onPress?: () => void; small?: boolean }) {
