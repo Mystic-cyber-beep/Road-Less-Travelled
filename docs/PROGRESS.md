@@ -7,13 +7,15 @@
 ## Where things stand
 
 - **Released to the family (main):** 1.0.12 (Android APK, GitHub release `android-latest`).
-- **Test branch:** `claude/hopeful-carson-w8t3ch` (APK 1.0.54+). Prerelease APK `android-latest-claude-hopeful-carson-w8t3ch`;
+- **Test branch:** `claude/hopeful-carson-w8t3ch` (APK 1.0.56+). Prerelease APK `android-latest-claude-hopeful-carson-w8t3ch`;
   unsigned iPhone IPA `ios-latest-claude-hopeful-carson-w8t3ch`. **Do not merge to main until Kara approves.**
 - **Current phase:** Phase 1 (secure foundations and worldwide basics).
 
 ## Done (newest first)
 
-- **2026-12-23 night — 1.0.54.** Samsung recording, second fix: `patches/expo-location+58.0.24.patch` now lets a restored
+- **2026-12-23 night — 1.0.56.** The expo-location patch had never been compiled (Expo autolinks a prebuilt AAR from
+  `node_modules/expo-location/local-maven-repo`): `package.json` `expo.autolinking.android.buildFromSource: ["expo-location"]`, and
+  CI greps the APK dex for the patch's log string. **Any future native patch to an Expo module needs the same.** Samsung recording: `patches/expo-location+58.0.24.patch` now lets a restored
   location task start its foreground service from the background (refusal caught) and `GeofencingTaskConsumer` starts it on a
   zone exit (`LocationTaskConsumer.promoteFromBackgroundEvent`); `autoTrack` logs watch-on/watch-lost/blocked detail;
   `auto-recording.tsx` Share diagnostics; `tools/widget-host/auto-drive.sh` (background drives, kill, reboot). Hills/scenic:
