@@ -14,7 +14,10 @@ export function savePlaceForLater(place: Place) {
 }
 
 export function directionsTo(place: Place) {
-  Linking.openURL(googleMapsUrl(place.lonlat, { navigate: true })).catch(() => {});
+  // a scenic drive: to its start, then along the road to its end
+  const r = place.route;
+  const url = r ? googleMapsUrl(r.to, { waypoints: [place.lonlat, ...r.via], navigate: true }) : googleMapsUrl(place.lonlat, { navigate: true });
+  Linking.openURL(url).catch(() => {});
 }
 
 export function showPlaceOnMap(place: Place) {

@@ -133,6 +133,7 @@ appshot 15-discoveries-nearby 3
 swipe_up; appshot 15-discoveries-nearby-2 2
 tap "^Want to go" && appshot 16-want-to-go 3
 tap "^Been there" && appshot 17-been-there 3
+tap "^Inspiration" && appshot 43-inspiration 6 && swipe_up && appshot 43-inspiration-2 3 && tap "^Adelaide Hills" && appshot 43-inspiration-hills 3
 tap "^Passport\|" && appshot 18-passport 8
 swipe_up; appshot 19-passport-2 2
 swipe_up; appshot 19-passport-3 2
@@ -142,6 +143,7 @@ adb shell input swipe 540 1800 540 900 600; sleep 2
 tap "More insights" && appshot 21-insights-locked 4 && tap "Preview it free" && appshot 22-insights 5 && swipe_up && appshot 22-insights-2 2 && adb shell input keyevent KEYCODE_BACK && sleep 2
 tap "^Explore\|" && sleep 3
 tap "Plan a trip" && sleep 3 && { ! adb exec-out uiautomator dump /dev/tty 2>/dev/null | grep -q "Preview it free" || { tap "Preview it free"; sleep 2; }; } && appshot 23-plan 2
+tap "^Hills & mountains" && sleep 1
 swipe_up; appshot 23-plan-2 1; swipe_up; swipe_up; appshot 23-plan-3 1
 tap "Plan my adventure" && sleep 5
 for i in $(seq 1 30); do adb shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1; adb pull /sdcard/ui.xml /tmp/ui.xml > /dev/null 2>&1; grep -q "Outings worth the trip\|Nothing good enough" /tmp/ui.xml && break; sleep 5; done

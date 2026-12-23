@@ -76,6 +76,8 @@ jobs:
           java-version: 17
       - uses: gradle/actions/setup-gradle@v4
       - run: npm ci
+      - name: Bundle reviewed place photos (Wikimedia Commons; skipped if unreachable)
+        run: node tools/curate-photos.mjs bundle || echo "::warning::curated photos not bundled"
       - name: Generate native Android project
         run: npx expo prebuild --platform android --no-install --clean
       - name: Release signing key (optional repository secret)
@@ -180,6 +182,10 @@ jobs:
         # Maven Central sometimes answers 429 (too many requests): wait and try again
         run: for i in 1 2 3; do gradle -p tools/widget-host :app:assembleDebug --no-daemon -q && break; [ $i = 3 ] && exit 1; sleep 90; done
       - run: npm ci
+      - name: Bundle reviewed place photos, and find candidates for review
+        run: |
+          node tools/curate-photos.mjs bundle || echo "::warning::curated photos not bundled"
+          node tools/curate-photos.mjs discover widget-preview/curated || echo "::warning::photo discovery failed"
       - name: Build an x86_64 copy of the app for the emulator
         env:
           # sample journeys and places for the screenshots (this emulator-only build, never published)

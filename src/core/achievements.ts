@@ -44,7 +44,7 @@ export const ACHIEVEMENTS: Achievement[] = [
   km(10, 'Around the Block'),
   km(50, 'Local Legend'),
   km(100, 'Century'),
-  km(250, 'Wanderer'),
+  km(250, 'Long Way Round'),
   km(500, 'Trailblazer', 'compass'),
   km(1000, 'Thousand Roads', 'trophy'),
   km(2500, 'Great Southern Explorer', 'trophy'),

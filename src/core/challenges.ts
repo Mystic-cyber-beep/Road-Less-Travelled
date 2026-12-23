@@ -68,7 +68,7 @@ export const STARTERS: Record<string, ChallengeSpec> = {
 const KIND_WORDS: Record<PlaceKind, [string, string]> = {
   lookout: ['lookout', 'lookouts'], waterfall: ['waterfall', 'waterfalls'], beach: ['beach', 'beaches'],
   picnic: ['picnic spot', 'picnic spots'], reserve: ['park or reserve', 'parks or reserves'], camp: ['campground', 'campgrounds'],
-  garden: ['garden', 'gardens'], heritage: ['heritage site', 'heritage sites'],
+  garden: ['garden', 'gardens'], heritage: ['heritage site', 'heritage sites'], scenic: ['scenic drive', 'scenic drives'],
 };
 const or = (kinds: PlaceKind[], n: number) => kinds.map((k) => KIND_WORDS[k][n === 1 ? 0 : 1]).join(' or ');
 

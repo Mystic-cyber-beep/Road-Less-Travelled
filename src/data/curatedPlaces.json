@@ -1,0 +1,608 @@
+{
+ "about": "Places that may get a curated, reviewed real photo. 'near' is [lon, lat]; a photo is only bundled when reviewed is true, and only shown on a map place of one of these kinds, within km of near, whose name contains one of names.",
+ "places": [
+  {
+   "id": "morialta-first-falls",
+   "title": "First Falls, Morialta Conservation Park",
+   "names": [
+    "first falls"
+   ],
+   "kinds": [
+    "waterfall"
+   ],
+   "near": [
+    138.7215,
+    -34.899
+   ],
+   "km": 1.2,
+   "reviewed": false,
+   "file": "File:Looking_over_the_first_falls_at_Morialta_falls_in_Adelaide.jpg",
+   "note": "Not Waterfall Gully's First Falls"
+  },
+  {
+   "id": "mount-lofty-botanic-garden",
+   "title": "Mount Lofty Botanic Garden",
+   "names": [
+    "mount lofty botanic"
+   ],
+   "kinds": [
+    "garden"
+   ],
+   "near": [
+    138.717,
+    -34.984
+   ],
+   "km": 2.0,
+   "reviewed": false,
+   "file": "File:Stunning_Autumn_Colours_in_the_Adelaide_Hills.jpg",
+   "note": "Autumn photo: say so"
+  },
+  {
+   "id": "mount-lofty-summit",
+   "title": "Mount Lofty Summit",
+   "names": [
+    "mount lofty"
+   ],
+   "kinds": [
+    "lookout",
+    "heritage"
+   ],
+   "near": [
+    138.7085,
+    -34.978
+   ],
+   "km": 1.0,
+   "reviewed": false,
+   "file": "File:ADH_Mount_Lofty_flinders_column.jpg"
+  },
+  {
+   "id": "waterfall-gully-second-falls",
+   "title": "Second Falls, Waterfall Gully",
+   "names": [
+    "second falls"
+   ],
+   "kinds": [
+    "waterfall"
+   ],
+   "near": [
+    138.6795,
+    -34.9705
+   ],
+   "km": 1.0,
+   "reviewed": false,
+   "file": "File:Second_Falls_at_waterfall_gully_Adelaide.JPG",
+   "note": "Not First Falls"
+  },
+  {
+   "id": "waterfall-gully-first-falls",
+   "title": "First Falls, Waterfall Gully",
+   "names": [
+    "first falls",
+    "waterfall gully"
+   ],
+   "kinds": [
+    "waterfall"
+   ],
+   "near": [
+    138.6735,
+    -34.9665
+   ],
+   "km": 0.8,
+   "reviewed": false
+  },
+  {
+   "id": "morialta-second-falls",
+   "title": "Second Falls, Morialta",
+   "names": [
+    "second falls",
+    "morialta"
+   ],
+   "kinds": [
+    "waterfall"
+   ],
+   "near": [
+    138.729,
+    -34.8975
+   ],
+   "km": 1.0,
+   "reviewed": false
+  },
+  {
+   "id": "morialta-third-falls",
+   "title": "Third Falls, Morialta",
+   "names": [
+    "third falls",
+    "morialta"
+   ],
+   "kinds": [
+    "waterfall"
+   ],
+   "near": [
+    138.7345,
+    -34.8935
+   ],
+   "km": 1.0,
+   "reviewed": false
+  },
+  {
+   "id": "morialta-cp",
+   "title": "Morialta Conservation Park",
+   "names": [
+    "morialta"
+   ],
+   "kinds": [
+    "reserve"
+   ],
+   "near": [
+    138.72,
+    -34.896
+   ],
+   "km": 2.5,
+   "reviewed": false
+  },
+  {
+   "id": "black-hill-cp",
+   "title": "Black Hill Conservation Park",
+   "names": [
+    "black hill"
+   ],
+   "kinds": [
+    "reserve"
+   ],
+   "near": [
+    138.7,
+    -34.888
+   ],
+   "km": 2.5,
+   "reviewed": false
+  },
+  {
+   "id": "windy-point",
+   "title": "Windy Point Lookout",
+   "names": [
+    "windy point"
+   ],
+   "kinds": [
+    "lookout"
+   ],
+   "near": [
+    138.6325,
+    -35.0
+   ],
+   "km": 0.8,
+   "reviewed": false
+  },
+  {
+   "id": "belair-np",
+   "title": "Belair National Park",
+   "names": [
+    "belair"
+   ],
+   "kinds": [
+    "reserve"
+   ],
+   "near": [
+    138.652,
+    -35.01
+   ],
+   "km": 3.0,
+   "reviewed": false
+  },
+  {
+   "id": "brownhill-creek",
+   "title": "Brownhill Creek",
+   "names": [
+    "brownhill"
+   ],
+   "kinds": [
+    "reserve",
+    "picnic"
+   ],
+   "near": [
+    138.642,
+    -34.987
+   ],
+   "km": 2.0,
+   "reviewed": false
+  },
+  {
+   "id": "sturt-gorge",
+   "title": "Sturt Gorge",
+   "names": [
+    "sturt gorge"
+   ],
+   "kinds": [
+    "reserve"
+   ],
+   "near": [
+    138.59,
+    -35.035
+   ],
+   "km": 2.0,
+   "reviewed": false
+  },
+  {
+   "id": "hallett-cove-cp",
+   "title": "Hallett Cove Conservation Park (Sugarloaf)",
+   "names": [
+    "hallett cove",
+    "sugarloaf"
+   ],
+   "kinds": [
+    "reserve",
+    "heritage",
+    "lookout"
+   ],
+   "near": [
+    138.505,
+    -35.076
+   ],
+   "km": 1.5,
+   "reviewed": false
+  },
+  {
+   "id": "onkaparinga-gorge",
+   "title": "Onkaparinga River National Park",
+   "names": [
+    "onkaparinga"
+   ],
+   "kinds": [
+    "reserve",
+    "lookout"
+   ],
+   "near": [
+    138.57,
+    -35.165
+   ],
+   "km": 4.0,
+   "reviewed": false
+  },
+  {
+   "id": "port-willunga",
+   "title": "Port Willunga beach",
+   "names": [
+    "port willunga"
+   ],
+   "kinds": [
+    "beach",
+    "heritage"
+   ],
+   "near": [
+    138.465,
+    -35.262
+   ],
+   "km": 1.0,
+   "reviewed": false
+  },
+  {
+   "id": "maslin-beach",
+   "title": "Maslin Beach",
+   "names": [
+    "maslin"
+   ],
+   "kinds": [
+    "beach"
+   ],
+   "near": [
+    138.472,
+    -35.229
+   ],
+   "km": 1.5,
+   "reviewed": false
+  },
+  {
+   "id": "sellicks-beach",
+   "title": "Sellicks Beach",
+   "names": [
+    "sellicks"
+   ],
+   "kinds": [
+    "beach"
+   ],
+   "near": [
+    138.448,
+    -35.34
+   ],
+   "km": 2.0,
+   "reviewed": false
+  },
+  {
+   "id": "second-valley",
+   "title": "Second Valley",
+   "names": [
+    "second valley"
+   ],
+   "kinds": [
+    "beach"
+   ],
+   "near": [
+    138.22,
+    -35.51
+   ],
+   "km": 1.0,
+   "reviewed": false
+  },
+  {
+   "id": "rapid-bay",
+   "title": "Rapid Bay",
+   "names": [
+    "rapid bay"
+   ],
+   "kinds": [
+    "beach",
+    "heritage"
+   ],
+   "near": [
+    138.186,
+    -35.522
+   ],
+   "km": 1.2,
+   "reviewed": false
+  },
+  {
+   "id": "ingalalla-falls",
+   "title": "Ingalalla Falls",
+   "names": [
+    "ingalalla"
+   ],
+   "kinds": [
+    "waterfall"
+   ],
+   "near": [
+    138.36,
+    -35.56
+   ],
+   "km": 1.5,
+   "reviewed": false
+  },
+  {
+   "id": "deep-creek-cp",
+   "title": "Deep Creek Conservation Park",
+   "names": [
+    "deep creek"
+   ],
+   "kinds": [
+    "reserve",
+    "waterfall",
+    "beach"
+   ],
+   "near": [
+    138.235,
+    -35.62
+   ],
+   "km": 5.0,
+   "reviewed": false
+  },
+  {
+   "id": "waitpinga-beach",
+   "title": "Waitpinga Beach",
+   "names": [
+    "waitpinga"
+   ],
+   "kinds": [
+    "beach"
+   ],
+   "near": [
+    138.5,
+    -35.63
+   ],
+   "km": 1.5,
+   "reviewed": false
+  },
+  {
+   "id": "granite-island",
+   "title": "Granite Island",
+   "names": [
+    "granite island"
+   ],
+   "kinds": [
+    "reserve",
+    "beach"
+   ],
+   "near": [
+    138.632,
+    -35.565
+   ],
+   "km": 1.0,
+   "reviewed": false
+  },
+  {
+   "id": "horseshoe-bay",
+   "title": "Horseshoe Bay, Port Elliot",
+   "names": [
+    "horseshoe bay"
+   ],
+   "kinds": [
+    "beach"
+   ],
+   "near": [
+    138.682,
+    -35.533
+   ],
+   "km": 0.8,
+   "reviewed": false
+  },
+  {
+   "id": "glenelg-beach",
+   "title": "Glenelg Beach",
+   "names": [
+    "glenelg"
+   ],
+   "kinds": [
+    "beach"
+   ],
+   "near": [
+    138.511,
+    -34.98
+   ],
+   "km": 1.0,
+   "reviewed": false
+  },
+  {
+   "id": "brighton-beach",
+   "title": "Brighton Beach",
+   "names": [
+    "brighton"
+   ],
+   "kinds": [
+    "beach"
+   ],
+   "near": [
+    138.515,
+    -35.017
+   ],
+   "km": 1.0,
+   "reviewed": false
+  },
+  {
+   "id": "henley-beach",
+   "title": "Henley Beach",
+   "names": [
+    "henley"
+   ],
+   "kinds": [
+    "beach"
+   ],
+   "near": [
+    138.493,
+    -34.92
+   ],
+   "km": 1.0,
+   "reviewed": false
+  },
+  {
+   "id": "semaphore-beach",
+   "title": "Semaphore Beach",
+   "names": [
+    "semaphore"
+   ],
+   "kinds": [
+    "beach"
+   ],
+   "near": [
+    138.479,
+    -34.839
+   ],
+   "km": 1.0,
+   "reviewed": false
+  },
+  {
+   "id": "fort-glanville",
+   "title": "Fort Glanville",
+   "names": [
+    "fort glanville"
+   ],
+   "kinds": [
+    "heritage",
+    "reserve"
+   ],
+   "near": [
+    138.483,
+    -34.851
+   ],
+   "km": 0.8,
+   "reviewed": false
+  },
+  {
+   "id": "mount-barker-summit",
+   "title": "Mount Barker Summit",
+   "names": [
+    "mount barker"
+   ],
+   "kinds": [
+    "lookout"
+   ],
+   "near": [
+    138.874,
+    -35.068
+   ],
+   "km": 1.0,
+   "reviewed": false
+  },
+  {
+   "id": "para-wirra",
+   "title": "Para Wirra Conservation Park",
+   "names": [
+    "para wirra"
+   ],
+   "kinds": [
+    "reserve",
+    "picnic"
+   ],
+   "near": [
+    138.827,
+    -34.684
+   ],
+   "km": 3.0,
+   "reviewed": false
+  },
+  {
+   "id": "kaiser-stuhl",
+   "title": "Kaiser Stuhl Conservation Park",
+   "names": [
+    "kaiser stuhl"
+   ],
+   "kinds": [
+    "reserve",
+    "lookout"
+   ],
+   "near": [
+    139.015,
+    -34.57
+   ],
+   "km": 2.5,
+   "reviewed": false
+  },
+  {
+   "id": "torrens-gorge",
+   "title": "Torrens Gorge (Gorge Road)",
+   "names": [
+    "torrens gorge",
+    "gorge road"
+   ],
+   "kinds": [
+    "lookout",
+    "reserve"
+   ],
+   "near": [
+    138.77,
+    -34.86
+   ],
+   "km": 3.0,
+   "reviewed": false
+  },
+  {
+   "id": "cleland",
+   "title": "Cleland Conservation Park",
+   "names": [
+    "cleland"
+   ],
+   "kinds": [
+    "reserve"
+   ],
+   "near": [
+    138.695,
+    -34.965
+   ],
+   "km": 2.5,
+   "reviewed": false
+  },
+  {
+   "id": "horsnell-gully",
+   "title": "Horsnell Gully",
+   "names": [
+    "horsnell"
+   ],
+   "kinds": [
+    "reserve",
+    "heritage"
+   ],
+   "near": [
+    138.705,
+    -34.925
+   ],
+   "km": 2.0,
+   "reviewed": false
+  }
+ ]
+}

@@ -10,7 +10,11 @@ import { PLACE_ART, categoryArt } from '../../components/artMap';
 import { FilterChips, ScreenHeader, Segmented, StatusShield, StatusTag } from '../../components/brand';
 import { Button, Card, Row, T } from '../../components/ui';
 import { LonLat, haversine } from '../../core/geo';
-import { PLACE_KINDS, Place, PlaceKind, kindsLabel, placeLabel, placeNotes } from '../../core/places';
+import { PLACE_KINDS, Place, PlaceKind, kindsLabel, placeLabel, placeNotes, withContext } from '../../core/places';
+import { hilly } from '../../core/outings';
+import { FeedFilter } from '../../core/community';
+import { CommunityHeader, PostCard, useFeed } from '../../components/CommunityFeed';
+import { scenicPlaces } from '../../services/outings';
 import { Discovery, categoryOf, listDiscoveries } from '../../services/discoveries';
 import { getHere } from '../../services/exploreActions';
 import { directionsTo, savePlaceForLater, showPlaceOnMap } from '../../services/placeActions';
@@ -22,7 +26,7 @@ import { mapState } from '../../state/mapState';
 import { store, useApp } from '../../state/store';
 import { fmtDate, fmtKm, radius, useTheme } from '../../theme';
 
-type Tab = 'nearby' | 'wish' | 'been' | 'family';
+type Tab = 'nearby' | 'community' | 'wish' | 'been' | 'family';
 type Near = Place & { distance: number };
 const NEAR_KM = 25;
 
@@ -33,8 +37,10 @@ export default function Discoveries() {
   const [items, setItems] = useState<Discovery[]>([]);
   const [family, setFamily] = useState<any[]>([]);
   const [tab, setTab] = useState<Tab>('nearby');
-  const [kind, setKind] = useState<'all' | PlaceKind>('all');
+  const [kind, setKind] = useState<'all' | 'hills' | PlaceKind>('all');
   const [near, setNear] = useState<Near[] | null>(null);
+  const [feedF, setFeedF] = useState<FeedFilter>({ region: 'all', kind: 'all', nearFirst: true });
+  const posts = useFeed(feedF);
   const [origin, setOrigin] = useState<{ p: LonLat; exact: boolean } | null>(null);
   const [loadingNear, setLoadingNear] = useState(false);
   const loadedAt = useRef(0);
@@ -56,7 +62,9 @@ export default function Discoveries() {
       }
       // approved community Hidden Gems (test mode: from this phone) join the built-in places
       const gems = await gemsNear(o.p, NEAR_KM).catch(() => []);
-      setNear([...gems, ...found].sort((a, b) => a.distance - b.distance));
+      // the reviewed scenic drives whose start is in range join them
+      const drives = scenicPlaces().map((d) => ({ ...d, distance: haversine(o.p, d.lonlat) })).filter((d) => d.distance < NEAR_KM * 1000);
+      setNear(withContext([...gems, ...found, ...drives], haversine).sort((a, b) => a.distance - b.distance));
       if (found.length) loadedAt.current = Date.now();
     } finally {
       setLoadingNear(false);
@@ -78,8 +86,10 @@ export default function Discoveries() {
   const been = items.filter((d) => !d.wish);
   const savedNear = useMemo(() => new Set(near?.filter((p) => items.some((d) => haversine([d.lon, d.lat], p.lonlat) < 60)).map((p) => p.id) ?? []), [near, items]);
 
-  const nearShown = (near ?? []).filter((p) => kind === 'all' || p.kind === kind).filter((p) => p.name).slice(0, 60);
-  const data: (Discovery | Near)[] = tab === 'nearby' ? nearShown : tab === 'wish' ? wish : tab === 'been' ? been : famItems;
+  const nearShown = (near ?? [])
+    .filter((p) => kind === 'all' || (kind === 'hills' ? hilly(p) : p.kind === kind || (p.also ?? []).includes(kind)))
+    .filter((p) => p.name).slice(0, 60);
+  const data: any[] = tab === 'nearby' ? nearShown : tab === 'community' ? posts : tab === 'wish' ? wish : tab === 'been' ? been : famItems;
 
   const addHere = async () => {
     const here = await getHere();
@@ -88,6 +98,7 @@ export default function Discoveries() {
 
   const tabs: { key: Tab; label: string; count?: number }[] = [
     { key: 'nearby', label: 'Nearby' },
+    { key: 'community', label: 'Inspiration' },
     { key: 'wish', label: 'Want to go', count: wish.length || undefined },
     { key: 'been', label: 'Been there', count: been.length || undefined },
   ];
@@ -105,10 +116,12 @@ export default function Discoveries() {
               subtitle={`${been.length} visited · ${wish.length} on your list`}>
               <View style={{ marginTop: 16 }}><Segmented<Tab> options={tabs} value={tab} onChange={setTab} /></View>
             </ScreenHeader>
+            {tab === 'community' ? <CommunityHeader f={feedF} setF={setFeedF} /> : null}
             {tab === 'nearby' ? (
               <View style={{ gap: 10 }}>
-                <FilterChips<'all' | PlaceKind> value={kind} onChange={setKind} options={[
+                <FilterChips<'all' | 'hills' | PlaceKind> value={kind} onChange={setKind} options={[
                   { key: 'all', label: 'Everything', icon: 'apps' },
+                  { key: 'hills', label: 'Hills & mountains', icon: 'triangle' },
                   ...(Object.keys(PLACE_KINDS) as PlaceKind[]).map((k) => ({ key: k, label: PLACE_KINDS[k].label + (k === 'picnic' || k === 'camp' ? '' : 's'), icon: PLACE_KINDS[k].icon as any, color: PLACE_KINDS[k].color })),
                 ]} />
                 <Row gap={8} style={{ marginHorizontal: 20 }}>
@@ -122,7 +135,9 @@ export default function Discoveries() {
           </View>
         }
         ListEmptyComponent={
-          tab === 'nearby' ? (
+          tab === 'community' ? (
+            <EmptyState motif="compass" title="No sample posts here" text="Try another area or kind of place." />
+          ) : tab === 'nearby' ? (
             loadingNear || (origin && near == null) ? (
               <Row style={{ padding: 24, justifyContent: 'center' }}><ActivityIndicator color={t.primary} /><T variant="small" style={{ flex: 1 }}>Finding places near you… The first time in an area this can take up to a minute.</T></Row>
             ) : !origin ? (
@@ -138,7 +153,7 @@ export default function Discoveries() {
             <EmptyState motif="family" title="Nothing shared yet" text="Places your family share will show up here." />
           )
         }
-        renderItem={({ item }) => ('kind' in item && 'source' in item
+        renderItem={({ item }) => ('sample' in item ? <PostCard post={item} /> : 'kind' in item && 'source' in item
           ? <PlaceCard p={item as Near} exact={!!origin?.exact} saved={savedNear.has(item.id)} />
           : <DiscoveryCard d={item as Discovery} />)}
         ListFooterComponent={tab === 'nearby' && nearShown.length ? <HiddenGemsNote /> : undefined}

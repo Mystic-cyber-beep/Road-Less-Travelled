@@ -13,7 +13,7 @@ import { Patch, Topo } from '../../components/art';
 import { BigStat, ScreenHeader, StatusShield, StatusTag } from '../../components/brand';
 import { Avatar, Button, Card, Chip, Input, Progress, Row, Section, T } from '../../components/ui';
 import { ACHIEVEMENTS, Achievement, StatsSnapshot } from '../../core/achievements';
-import { level, nextUp, patchOf, progressText } from '../../core/passport';
+import { MILESTONES, level, patchOf, progressText } from '../../core/passport';
 import { PURPOSES, PURPOSE_ORDER, Purpose, effectivePurpose } from '../../core/purpose';
 import { purposeTotals } from '../../services/journal';
 import { usersForView } from '../../hooks/useExplored';
@@ -38,6 +38,8 @@ export default function Stats() {
   const [unlockedAt, setUnlockedAt] = useState<Record<string, number>>({});
   const [mix, setMix] = useState<Record<Purpose, number> | null>(null);
   const [open, setOpen] = useState<Achievement | null>(null);
+  const [allPatches, setAllPatches] = useState(false);
+  const [beenCount, setBeenCount] = useState(0);
   const [onFoot, setOnFoot] = useState<{ n: number; d: number; steps: number | null } | null>(null);
   const [family, setFamily] = useState<{ people: (PersonStats & { name: string; color: string; emoji: string | null })[]; combined: { uniqueKm: number; uniqueRoads: number; sharedRoads: number } } | null>(null);
 
@@ -46,6 +48,7 @@ export default function Stats() {
       setMine(await personStats(me.id));
       setSnap(await snapshot());
       setUnlockedAt(await checkAchievements(false));
+      setBeenCount((await (await getDb()).getFirstAsync<{ n: number }>('SELECT COUNT(*) AS n FROM discoveries WHERE user_id = ? AND COALESCE(wish, 0) = 0', me.id))?.n ?? 0);
       const rows = await purposeTotals(me.id);
       const m: Record<Purpose, number> = { adventure: 0, everyday: 0, work: 0 };
       for (const r of rows) m[effectivePurpose(r).purpose] += r.distance_m;
@@ -68,7 +71,8 @@ export default function Stats() {
   const lv = level(uniqueKm);
   const got = Object.keys(unlockedAt).length;
   const unlockedIds = new Set(Object.keys(unlockedAt));
-  const next = snap ? nextUp(snap, unlockedIds) : [];
+  const outingsDone = (useSavedOutings() ?? []).filter((o) => o.completedAt).length;
+  const milestones = MILESTONES.map((id) => ACHIEVEMENTS.find((a) => a.id === id)!).filter(Boolean);
   const cols = width >= 400 ? 3 : 3;
   const cell = Math.floor((width - 32 - (cols - 1) * 10) / cols);
   const mixTotal = mix ? mix.adventure + mix.everyday + mix.work : 0;
@@ -82,22 +86,22 @@ export default function Stats() {
           <Row gap={12}>
             <Avatar emoji={me.emoji} color={me.color} size={52} />
             <View style={{ flex: 1 }}>
-              <T style={{ color: '#ffffffcc', fontSize: 11, fontWeight: '800', letterSpacing: 1.4 }}>LEVEL {lv.level}</T>
-              <T style={{ color: '#fff', fontFamily: 'Fraunces_600SemiBold', fontSize: 24, lineHeight: 28 }}>{lv.title}</T>
-            </View>
-            <View style={{ alignItems: 'flex-end' }}>
-              <T style={{ color: '#fff', fontFamily: 'Fraunces_700Bold', fontSize: 26 }}>{got}</T>
-              <T style={{ color: '#ffffffcc', fontSize: 12 }}>of {ACHIEVEMENTS.length} patches</T>
+              <T style={{ color: '#fff', fontFamily: 'Fraunces_600SemiBold', fontSize: 22, lineHeight: 27 }}>Where you’ve been</T>
+              <T style={{ color: '#ffffffcc', fontSize: 12 }}>{lv.title} · level {lv.level}</T>
             </View>
           </Row>
-          {lv.to > lv.from ? (
-            <View style={{ gap: 6 }}>
-              <View style={{ height: 8, borderRadius: 4, backgroundColor: '#ffffff33', overflow: 'hidden' }}>
-                <View style={{ height: '100%', width: `${Math.min(100, ((uniqueKm - lv.from) / (lv.to - lv.from)) * 100)}%`, backgroundColor: '#F2A33A', borderRadius: 4 }} />
+          <Row gap={8} style={{ justifyContent: 'space-between' }}>
+            {[
+              { v: String(beenCount), l: beenCount === 1 ? 'place visited' : 'places visited' },
+              { v: String(outingsDone), l: outingsDone === 1 ? 'outing done' : 'outings done' },
+              { v: km(uniqueKm), l: 'new road' },
+            ].map((x) => (
+              <View key={x.l} style={{ flex: 1 }}>
+                <T style={{ color: '#fff', fontFamily: 'Fraunces_700Bold', fontSize: 24 }}>{x.v}</T>
+                <T style={{ color: '#ffffffcc', fontSize: 12 }}>{x.l}</T>
               </View>
-              <T style={{ color: '#ffffffdd', fontSize: 13 }}>{km(Math.max(0, lv.to - uniqueKm))} of new road to level {lv.level + 1}</T>
-            </View>
-          ) : null}
+            ))}
+          </Row>
         </View>
       </ScreenHeader>
 
@@ -130,29 +134,22 @@ export default function Stats() {
           </Section>
         ) : null}
 
-        {next.length ? (
-          <Section title="Next adventures">
-            <Card style={{ gap: 14 }}>
-              {next.map((a, i) => {
-                const ps = patchOf(a.id);
-                const prog = snap ? a.progress(snap) : 0;
-                return (
-                  <Pressable key={a.id} onPress={() => setOpen(a)} style={{ flexDirection: 'row', gap: 12, alignItems: 'center', paddingTop: i ? 14 : 0, borderTopWidth: i ? 1 : 0, borderTopColor: t.border }}>
-                    <Patch motif={ps.motif} palette={ps.palette} shape={ps.shape} size={60} locked progress={prog} />
-                    <View style={{ flex: 1, gap: 3 }}>
-                      <Row style={{ justifyContent: 'space-between' }}>
-                        <T style={{ fontWeight: '800', flex: 1 }} numberOfLines={1}>{a.title}</T>
-                        <T variant="small" color={t.accent} style={{ fontWeight: '700' }}>{progressText(a, snap, kmShort) ?? ''}</T>
-                      </Row>
-                      <T variant="small" numberOfLines={2}>{ps.hint}</T>
-                      <Progress value={prog} color={t.accent} height={5} />
-                    </View>
-                  </Pressable>
-                );
-              })}
-            </Card>
-          </Section>
-        ) : null}
+        <Section title="Milestones">
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
+            {milestones.map((a) => {
+              const ps = patchOf(a.id);
+              const done = !!unlockedAt[a.id];
+              return (
+                <Pressable key={a.id} onPress={() => setOpen(a)} accessibilityLabel={`${a.title}. ${done ? 'Collected' : 'Not yet'}`}
+                  style={({ pressed }) => [{ width: cell, alignItems: 'center', paddingVertical: 10, paddingHorizontal: 4, borderRadius: radius.md, backgroundColor: done ? t.card : 'transparent', gap: 6 }, pressed && { opacity: 0.7 }]}>
+                  <Patch motif={ps.motif} palette={ps.palette} shape={ps.shape} size={Math.min(76, cell - 20)} locked={!done} />
+                  <T style={{ fontWeight: '800', fontSize: 13, lineHeight: 16, textAlign: 'center', color: done ? t.text : t.muted }} numberOfLines={2}>{a.title}</T>
+                  <T variant="small" style={{ fontSize: 11, lineHeight: 14, textAlign: 'center' }} numberOfLines={2}>{done ? fmtDate(unlockedAt[a.id]) : a.description}</T>
+                </Pressable>
+              );
+            })}
+          </View>
+        </Section>
 
         <Section title="Your trip mix" right={<Pressable onPress={() => router.push('/insights')} hitSlop={8}><T variant="small" color={t.primary} style={{ fontWeight: '700' }}>More insights ›</T></Pressable>}>
           <Card style={{ gap: 12 }}>
@@ -176,8 +173,9 @@ export default function Stats() {
           </Card>
         </Section>
 
-        <Section title={`Patch collection · ${got} of ${ACHIEVEMENTS.length}`}>
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
+        <Section title="All patches">
+          <Button title={allPatches ? 'Hide patches' : `See all patches · ${got} collected`} icon={allPatches ? 'chevron-up' : 'chevron-down'} kind="ghost" size="sm" onPress={() => setAllPatches(!allPatches)} />
+          {allPatches ? <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
             {[...ACHIEVEMENTS].sort((a, b) => Number(!!unlockedAt[b.id]) - Number(!!unlockedAt[a.id])).map((a) => {
               const ps = patchOf(a.id);
               const done = !!unlockedAt[a.id];
@@ -191,18 +189,10 @@ export default function Stats() {
                 </Pressable>
               );
             })}
-          </View>
+          </View> : null}
+          <T variant="small" style={{ marginTop: 6 }}>Patches are a bit of fun, never a ranking. Everyone gets the same ones, members or not.</T>
         </Section>
 
-        <Section title="Friendly challenges">
-          <Card style={{ gap: 8, borderWidth: 1.5, borderStyle: 'dashed', borderColor: t.border, backgroundColor: 'transparent', elevation: 0, shadowOpacity: 0 }}>
-            <Row style={{ justifyContent: 'space-between' }}>
-              <T style={{ fontWeight: '800' }}>Challenge your family</T>
-              <StatusTag kind="planned" />
-            </Row>
-            <T variant="small">“Most new road this month”, “Visit three waterfalls before Easter”, team goals for the whole family. Designed and on the roadmap; not built yet, so there is nothing to join today. Your patches above already count.</T>
-          </Card>
-        </Section>
       </View>
 
       <View style={{ paddingHorizontal: 16 }}>

@@ -19,7 +19,7 @@ export function PlacePhoto({ place, width, height, onPress, onlyPhoto, radius = 
   const photo = heroOf(place, gallery);
   const [failed, setFailed] = useState<string | null>(null);
   const art = placeArt(place);
-  const show = photo && failed !== photo.uri;
+  const show = photo && failed !== photo.key;
   if (onlyPhoto && !show) return null;
   const open = onPress ?? (show ? () => router.push({ pathname: '/place-photos', params: { p: placeParam(place) } }) : undefined);
   return (
@@ -27,7 +27,7 @@ export function PlacePhoto({ place, width, height, onPress, onlyPhoto, radius = 
       <Pressable onPress={open} disabled={!open} accessibilityRole={open ? 'button' : undefined}
         accessibilityLabel={show ? `Photo of ${place.name ?? 'this place'}${gallery.length > 1 ? `, 1 of ${gallery.length}. Opens all photos` : ''}` : `Illustration of a ${place.kind}`}>
         {show ? (
-          <Image source={{ uri: photo.uri }} style={{ width, height }} contentFit="cover" cachePolicy="disk" transition={200} onError={() => setFailed(photo.uri)} />
+          <Image source={photo.asset ?? { uri: photo.uri }} style={{ width, height }} contentFit="cover" cachePolicy="disk" transition={200} onError={() => setFailed(photo.key)} />
         ) : (
           <SceneArt motif={art.motif} palette={art.palette} width={width} height={height} />
         )}

@@ -28,7 +28,7 @@ export default function PlacePhotos() {
       <T variant="eyebrow">{kinds}</T>
       {gallery.length ? gallery.map((g) => (
         <Card key={g.key} style={{ padding: 0, overflow: 'hidden' }}>
-          <Image source={{ uri: g.uri }} style={{ width: w, height: w * 0.66 }} contentFit="cover" cachePolicy="disk" accessibilityLabel={`Photo of ${placeLabel(place)}`} />
+          <Image source={g.asset ?? { uri: g.uri }} style={{ width: w, height: w * 0.66 }} contentFit="cover" cachePolicy="disk" accessibilityLabel={`Photo of ${placeLabel(place)}`} />
           <View style={{ padding: 12, gap: 6 }}>
             {g.caption ? <T>{g.caption}</T> : null}
             <Row gap={8} style={{ justifyContent: 'space-between' }}>

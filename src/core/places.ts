@@ -10,7 +10,7 @@ import { LonLat } from './geo';
  * places, government open data and community Hidden Gems can join the same map later.
  */
 
-export type PlaceKind = 'lookout' | 'waterfall' | 'beach' | 'picnic' | 'reserve' | 'camp' | 'garden' | 'heritage';
+export type PlaceKind = 'lookout' | 'waterfall' | 'beach' | 'picnic' | 'reserve' | 'camp' | 'garden' | 'heritage' | 'scenic';
 export type PlaceSource = 'osm' | 'curated' | 'community';
 
 export interface Place {
@@ -20,13 +20,17 @@ export interface Place {
   lonlat: LonLat;
   source: PlaceSource;
   /** facts worth showing before someone goes, when the map has them */
-  info: { fee?: string; hours?: string; access?: string; description?: string; wheelchair?: string; website?: string };
+  info: { fee?: string; hours?: string; access?: string; description?: string; wheelchair?: string; website?: string; ele?: number };
   /** the Wikidata item the map itself links this place to (e.g. "Q1234"): the main way photos are found */
   wikidata?: string;
   /** the map's own Wikipedia link ("en:Title"), used to find the Wikidata item when there's no direct link */
   wikipedia?: string;
   /** other kinds when one destination was mapped twice (a fort inside a conservation park) */
   also?: PlaceKind[];
+  /** scenic drives only: the road itself, from lonlat to `to` through `via`, about `km` long */
+  route?: { to: LonLat; via: LonLat[]; km: number; terrain: 'hills' | 'coast' | 'country'; sealed: boolean };
+  /** shown after a generic name so it's clear which place it is ("Cascades" · near Morialta Conservation Park) */
+  context?: string;
 }
 
 export const PLACE_KINDS: Record<PlaceKind, { label: string; icon: string; color: string; discovery: string }> = {
@@ -38,6 +42,7 @@ export const PLACE_KINDS: Record<PlaceKind, { label: string; icon: string; color
   camp: { label: 'Campground', icon: 'bonfire', color: '#B5563A', discovery: 'camp' },
   garden: { label: 'Garden', icon: 'flower', color: '#C0577A', discovery: 'walk' },
   heritage: { label: 'Heritage site', icon: 'library', color: '#7A6A4F', discovery: 'history' },
+  scenic: { label: 'Scenic drive', icon: 'car-sport', color: '#4E7D5B', discovery: 'other' },
 };
 
 export const placeLabel = (p: Place) => p.name ?? PLACE_KINDS[p.kind].label;
@@ -98,6 +103,7 @@ export function namedPlacesQuery([w, s, e, n]: [number, number, number, number],
     camp: [`nwr["tourism"="camp_site"]["name"]${bb};`],
     garden: [`nwr["leisure"="garden"]["garden:type"="botanical"]["name"]${bb};`, `nwr["leisure"="garden"]["name"~"[Bb]otanic|[Aa]rboretum"]${bb};`],
     heritage: [`nwr["historic"~"^(ruins|castle|fort|archaeological_site|mine|ship|aircraft|monastery)$"]["name"]${bb};`],
+    scenic: [], // from the reviewed list of scenic drives, not the map
   };
   return `[out:json][timeout:45];
 (
@@ -106,8 +112,19 @@ export function namedPlacesQuery([w, s, e, n]: [number, number, number, number],
 out center tags ${limit};`;
 }
 
+/** Names of buildings and dated plaques, which sometimes carry a viewpoint tag by mistake. */
+const BUILDING_NAME = /\b(hall|church|chapel|school|hotel|institute|station|cottage|homestead|house|shop|store)\b|\b1[6-9]\d\d\b/i;
+
+/** A name that only says what sort of place it is ("Cascades", "First Falls", "Lookout"). */
+export function genericName(name: string | null): boolean {
+  const words = (name ?? '').toLowerCase().replace(/[^a-z ]/g, ' ').split(/\s+/).filter(Boolean);
+  const GENERIC = /^(the|first|second|third|upper|lower|main|old|little|big|falls?|cascades?|waterfall|lookout|viewpoint|view|picnic|area|ground|beach|creek|gorge|rock|pool|spring|reserve|park)$/;
+  return words.length > 0 && words.length <= 3 && words.every((w) => GENERIC.test(w));
+}
+
 function kindOf(tags: Record<string, string>): PlaceKind | null {
-  if (tags.tourism === 'viewpoint') return 'lookout';
+  // a viewpoint tag on what is plainly a building ("Grange Hall, 1898") isn't a lookout
+  if (tags.tourism === 'viewpoint') return BUILDING_NAME.test(tags.name ?? '') ? null : 'lookout';
   if (tags.waterway === 'waterfall' || tags.natural === 'waterfall') return 'waterfall';
   if (tags.natural === 'beach') return 'beach';
   if (tags.leisure === 'picnic_site' || tags.tourism === 'picnic_site') return 'picnic';
@@ -157,6 +174,8 @@ export function parsePlaces(json: any): Place[] {
     if (tags.access && tags.access !== 'yes') info.access = tags.access;
     if (tags.description) info.description = tags.description.slice(0, 280);
     if (tags.wheelchair) info.wheelchair = tags.wheelchair;
+    const ele = parseFloat(tags.ele ?? '');
+    if (Number.isFinite(ele) && ele > -500 && ele < 9000) info.ele = Math.round(ele);
     const site = tags.website ?? tags['contact:website'];
     if (site && /^https:\/\//.test(site)) info.website = site;
     const wd = /^Q\d{1,10}$/.test(tags.wikidata ?? '') ? tags.wikidata : undefined;
@@ -194,7 +213,7 @@ export function coreName(name: string | null): string {
     .trim();
 }
 
-const RANK: PlaceKind[] = ['waterfall', 'lookout', 'beach', 'heritage', 'garden', 'picnic', 'camp', 'reserve'];
+const RANK: PlaceKind[] = ['waterfall', 'lookout', 'beach', 'heritage', 'garden', 'picnic', 'camp', 'reserve', 'scenic'];
 
 /**
  * One destination mapped more than once becomes one card: the same name within 400 m, the same
@@ -246,4 +265,22 @@ export function mergeSamePlaces<T extends Place>(list: T[], dist: (a: LonLat, b:
     };
   }
   return kept.map((k) => k.p);
+}
+
+/**
+ * Generic names ("Cascades", "First Falls") get the nearest named reserve as context, so two
+ * places with the same name in different parks are never confused (and never share a photo).
+ */
+export function withContext<T extends Place>(list: T[], dist: (a: LonLat, b: LonLat) => number): T[] {
+  const parks = list.filter((p) => p.kind === 'reserve' && p.name && !genericName(p.name));
+  return list.map((p) => {
+    if (p.context || !genericName(p.name)) return p;
+    let best: { n: string; d: number } | null = null;
+    for (const r of parks) {
+      if (r.id === p.id) continue;
+      const d = dist(r.lonlat, p.lonlat);
+      if (d < 4000 && (!best || d < best.d)) best = { n: r.name!, d };
+    }
+    return best ? { ...p, context: `near ${best.n}` } : p;
+  });
 }

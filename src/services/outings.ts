@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react';
 import { LonLat, haversine } from '../core/geo';
-import { Outing, OutingCandidate, OutingPrefs, OutingResult, OutingStop, buildOutings, recompute } from '../core/outings';
-import { PLACE_KINDS, PlaceKind, isSuggestable, mergeSamePlaces, placeLabel } from '../core/places';
+import { Outing, OutingCandidate, OutingPrefs, OutingResult, OutingStop, VISIT_MIN, buildOutings, recompute } from '../core/outings';
+import { PLACE_KINDS, Place, PlaceKind, isSuggestable, mergeSamePlaces, placeLabel, withContext } from '../core/places';
+import { SCENIC_DRIVES } from '../data/scenicDrives';
+import { curatedPhoto } from './placeGallery';
 import { getDb, kvGet, kvSet } from '../data/db';
 import { mapState } from '../state/mapState';
 import { bumpData, store, toast, useApp } from '../state/store';
@@ -15,6 +17,15 @@ import { exploredNear, placesFor } from './planner';
  */
 const ALL_KINDS: PlaceKind[] = ['lookout', 'waterfall', 'beach', 'picnic', 'reserve', 'camp', 'garden', 'heritage'];
 
+/** The reviewed scenic drives, as places the planner can use (its start is where it sits on the map). */
+export function scenicPlaces(): Place[] {
+  return SCENIC_DRIVES.map((d) => ({
+    id: d.id, kind: 'scenic' as const, name: d.name, lonlat: d.from, source: 'curated' as const,
+    info: { description: d.why },
+    route: { to: d.to, via: d.via, km: d.km, terrain: d.terrain, sealed: true },
+  }));
+}
+
 export async function planOutings(prefs: OutingPrefs, onProgress: (m: string) => void, again = 0):
   Promise<OutingResult & { from: LonLat; exact: boolean; offline: boolean }> {
   onProgress('Finding where you are…');
@@ -23,7 +34,7 @@ export async function planOutings(prefs: OutingPrefs, onProgress: (m: string) =>
   if (!from) throw new Error('Allow location, or open the area you want to explore on the map first.');
   const { places, offline } = await placesFor(from, prefs.time, 'any', onProgress, ALL_KINDS);
   onProgress('Choosing places worth the trip and checking which roads you know…');
-  const usable = mergeSamePlaces(places.filter((p) => p.name && isSuggestable(p)), haversine);
+  const usable = withContext([...mergeSamePlaces(places.filter((p) => p.name && isSuggestable(p)), haversine), ...scenicPlaces()], haversine);
   const me = store.get().me.id;
   // the explored check runs only for places that could be part of an outing (nearest first)
   const near = usable
@@ -31,7 +42,7 @@ export async function planOutings(prefs: OutingPrefs, onProgress: (m: string) =>
     .sort((a, b) => a.d - b.d)
     .slice(0, 400);
   const cands: OutingCandidate[] = [];
-  for (const { p } of near) cands.push({ ...p, exploredKmNear: prefs.newRoads ? await exploredNear(p.lonlat, [me, 'local']) : 0 });
+  for (const { p } of near) cands.push({ ...p, photo: !!curatedPhoto(p), exploredKmNear: prefs.newRoads ? await exploredNear(p.lonlat, [me, 'local']) : 0 });
   const seed = Math.floor(Date.now() / 3_600_000) * 31 + again * 7919;
   return { ...buildOutings(from, cands, prefs, 3, seed), from, exact: !!here, offline };
 }
@@ -183,3 +194,21 @@ export const plannedOuting = (id: string) => {
   const o = lastPlans?.outings.find((x) => x.id === id);
   return o && lastPlans ? { from: lastPlans.from, outing: o } : null;
 };
+
+/** Add a place to a saved outing where it adds the least time (never after the destination is reached last). */
+export async function addStop(id: string, place: Place): Promise<boolean> {
+  let added = false;
+  await updateOuting(id, (s) => {
+    if (s.outing.stops.some((x) => x.place.id === place.id)) return s;
+    const stop: OutingStop = { place: { ...place, exploredKmNear: 0 }, visitMin: Math.max(15, Math.round(((VISIT_MIN as any)[place.kind] ?? 30) * 0.8)), legKm: 0, legMin: 0, why: [], cautions: [], main: false };
+    let best: OutingStop[] | null = null, bestMin = Infinity;
+    for (let i = 0; i <= s.outing.stops.length; i++) {
+      const stops = [...s.outing.stops.slice(0, i), stop, ...s.outing.stops.slice(i)];
+      const r = recompute(s.from, stops);
+      if (r.totalMin < bestMin) { bestMin = r.totalMin; best = stops; }
+    }
+    added = true;
+    return { ...s, outing: { ...s.outing, ...recompute(s.from, best!) } };
+  });
+  return added;
+}

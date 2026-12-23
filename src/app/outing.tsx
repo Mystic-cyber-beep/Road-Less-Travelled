@@ -9,6 +9,7 @@ import { LonLat } from '../core/geo';
 import { Outing, OutingStop, fmtDuration, outingWaypoints } from '../core/outings';
 import { PLACE_KINDS, kindsLabel } from '../core/places';
 import { googleMapsUrl } from '../core/router';
+import { RoutePreview } from '../components/RoutePreview';
 import { deleteOuting, markVisited, moveStop, plannedOuting, saveOuting, skipStop, useSavedOutings } from '../services/outings';
 import { placeParam } from '../services/placeGallery';
 import { startJourney } from '../services/tracking';
@@ -49,7 +50,7 @@ export default function OutingScreen() {
       const r = await startJourney('driver');
       if (r.ok) toast('Recording your outing. You can lock your phone now.', 'radio-button-on');
     }
-    const stops = outingWaypoints(o).filter((_, i) => !(s?.visited[o.stops[i].place.id]));
+    const stops = outingWaypoints({ stops: o.stops.filter((x) => !s?.visited[x.place.id]) });
     // directions through the stops you haven't been to, ending back where you started
     Linking.openURL(googleMapsUrl(from, { waypoints: stops, navigate: true })).catch(() => {});
     return sid;
@@ -62,6 +63,7 @@ export default function OutingScreen() {
         <Row gap={8}><T variant="eyebrow" color={t.accent}>{o.style}</T><StatusTag kind="preview" /></Row>
         <T variant="display">{o.title}</T>
         <OutingSummary o={o} />
+        <RoutePreview from={from} stops={o.stops} width={width - 32} />
         <T variant="small">Estimated: {fmtDuration(o.driveMin)} driving and {fmtDuration(o.visitMin)} at the stops. Real roads, traffic and how long you linger will change it; after the trip, Journeys shows what you actually drove.</T>
         {s?.completedAt ? (
           <Card style={{ gap: 4, borderWidth: 1, borderColor: t.primary }}>
@@ -129,7 +131,10 @@ function StopCard({ st, n, count, savedId, visited }: { st: OutingStop; n: numbe
           {visited ? <Ionicons name="checkmark-circle" size={20} color={t.primary} /> : null}
         </Row>
         <T style={{ fontFamily: 'Fraunces_600SemiBold', fontSize: 20, lineHeight: 25 }}>{st.place.name}</T>
-        <Row gap={5}><Ionicons name="hourglass-outline" size={14} color={t.muted} /><T variant="small">Plan about {fmtDuration(st.visitMin)} here</T></Row>
+        {st.place.context ? <T variant="small" color={t.muted}>{st.place.context[0].toUpperCase() + st.place.context.slice(1)}</T> : null}
+        {st.place.route
+          ? <Row gap={5}><Ionicons name="car-sport-outline" size={14} color={t.muted} /><T variant="small">Drive it{st.reversed ? ' (from the far end)' : ''}: about {Math.round(st.place.route.km)} km</T></Row>
+          : <Row gap={5}><Ionicons name="hourglass-outline" size={14} color={t.muted} /><T variant="small">Plan about {fmtDuration(st.visitMin)} here</T></Row>}
         <View style={{ gap: 4 }}>
           {st.why.map((w) => <Row key={w} gap={6} style={{ alignItems: 'flex-start' }}><Ionicons name="star" size={12} color={t.accent} style={{ marginTop: 3 }} /><T variant="small" style={{ flex: 1 }}>{w}</T></Row>)}
           {st.cautions.map((c) => <Row key={c} gap={6} style={{ alignItems: 'flex-start' }}><Ionicons name="alert-circle-outline" size={13} color={t.muted} style={{ marginTop: 2 }} /><T variant="small" color={t.muted} style={{ flex: 1 }}>{c}</T></Row>)}

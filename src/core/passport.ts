@@ -76,8 +76,14 @@ export function nextUp(s: StatsSnapshot, unlockedIds: Set<string>, n = 3): Achie
 /** Passport level from unique km: gentle early levels, then slower. */
 export function level(uniqueKm: number): { level: number; title: string; from: number; to: number } {
   const steps = [0, 10, 50, 100, 250, 500, 1000, 2500, 5000, 10000];
-  const titles = ['Newcomer', 'Explorer', 'Local Legend', 'Pathfinder', 'Wanderer', 'Trailblazer', 'Road Scholar', 'Navigator', 'Legend of the Long Road', 'Atlas'];
+  const titles = ['Newcomer', 'Explorer', 'Local Legend', 'Pathfinder', 'Roamer', 'Trailblazer', 'Road Scholar', 'Navigator', 'Legend of the Long Road', 'Atlas'];
   let i = 0;
   while (i < steps.length - 1 && uniqueKm >= steps[i + 1]) i++;
   return { level: i + 1, title: titles[i], from: steps[i], to: steps[Math.min(i + 1, steps.length - 1)] };
 }
+
+/**
+ * The few milestones the Passport leads with (the full patch collection is still there, one tap
+ * away, and nothing already collected is ever taken away).
+ */
+export const MILESTONES: string[] = ['first_drive', 'gem_1', 'unique_km_100', 'places_5', 'gravel_1', 'family'];

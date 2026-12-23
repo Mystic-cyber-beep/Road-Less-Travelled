@@ -71,3 +71,50 @@ test('estimates and wording', () => {
   expect(fmtDuration(130)).toBe('2 h 15 min');
   expect(fmtDuration(120)).toBe('2 h');
 });
+
+describe('hills, scenic drives and generic names', () => {
+  const { hilly, outingWaypoints } = require('../outings');
+  const { genericName, withContext } = require('../places');
+  const { haversine } = require('../geo');
+  const scenic = P('scenic:gorge', 'scenic', 'Gorge Road', [138.7115, -34.8695], {
+    info: { description: 'Winds through the Torrens Gorge.' },
+    route: { to: [138.817, -34.8415], via: [[138.76, -34.859]], km: 20, terrain: 'hills', sealed: true },
+  });
+  const summit = P('summit', 'lookout', 'Mount Lofty Summit', [138.7085, -34.978], { wikidata: 'Q3', info: { ele: 710 } });
+
+  test('Hills & mountains only picks places with evidence of hills', () => {
+    expect(hilly(summit)).toBe(true);
+    expect(hilly(beach)).toBe(false);
+    expect(hilly(scenic)).toBe(true);
+    const r = buildOutings(home, [summit, beach, scenic, falls, picnicOnWay], { ...DEFAULT_PREFS, time: 'half', interests: ['hills'] }, 3, 3);
+    const all = r.outings.flatMap((o) => o.stops.map((s) => s.place.id));
+    expect(all).not.toContain('beach');
+    expect(r.outings.length).toBeGreaterThan(0);
+  });
+
+  test('a scenic drive counts the road itself, and directions follow it', () => {
+    const r = buildOutings(home, [scenic, falls, lookoutNear], { ...DEFAULT_PREFS, time: 'half', interests: ['scenic'] }, 3, 5);
+    expect(r.outings.length).toBeGreaterThan(0);
+    const o = r.outings[0];
+    const st = o.stops.find((s) => s.place.id === 'scenic:gorge')!;
+    expect(st).toBeTruthy();
+    expect(st.visitMin).toBe(0);
+    expect(o.totalKm).toBeGreaterThan(20); // the 20 km of road is included
+    const pts = outingWaypoints(o);
+    expect(pts.length).toBeGreaterThanOrEqual(o.stops.length + 2); // start, via and end of the road
+    expect(st.cautions.join(' ')).toMatch(/check the route/);
+  });
+
+  test('generic names get the nearest park, so two "Cascades" are never confused', () => {
+    expect(genericName('Cascades')).toBe(true);
+    expect(genericName('First Falls')).toBe(true);
+    expect(genericName('Morialta Falls')).toBe(false);
+    const list = withContext([
+      P('c1', 'waterfall', 'Cascades', [138.73, -34.895]),
+      P('m', 'reserve', 'Morialta Conservation Park', [138.72, -34.896]),
+      P('c2', 'waterfall', 'Cascades', [138.40, -35.60]),
+    ], haversine);
+    expect(list[0].context).toBe('near Morialta Conservation Park');
+    expect(list[2].context).toBeUndefined();
+  });
+});

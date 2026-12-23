@@ -65,3 +65,14 @@ describe('one destination mapped twice', () => {
     expect(mergeSamePlaces([P('a', 'lookout', 'Summit', [138.5, -35], { wikidata: 'Q1' }), P('b', 'reserve', 'Mount Lofty', [138.51, -35], { wikidata: 'Q1' })], haversine)).toHaveLength(1);
   });
 });
+
+describe('misclassified viewpoints', () => {
+  it('a building or dated plaque tagged as a viewpoint is not shown as a lookout', () => {
+    const places = parsePlaces({ elements: [
+      { type: 'node', id: 1, lon: 138.5, lat: -34.9, tags: { tourism: 'viewpoint', name: 'Grange Hall, 1898' } },
+      { type: 'node', id: 2, lon: 138.7, lat: -34.9, tags: { tourism: 'viewpoint', name: 'Windy Point', ele: '410' } },
+    ] });
+    expect(places.map((p) => p.name)).toEqual(['Windy Point']);
+    expect(places[0].info.ele).toBe(410);
+  });
+});

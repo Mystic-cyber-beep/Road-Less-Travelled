@@ -13,7 +13,7 @@ import { PLACE_KINDS, Place, PlaceKind, placeLabel } from './places';
  */
 
 export type OutingTime = 'short' | 'half' | 'day';
-export type Interest = 'coast' | 'views' | 'water' | 'bush' | 'picnic' | 'history' | 'gardens';
+export type Interest = 'hills' | 'scenic' | 'coast' | 'views' | 'water' | 'bush' | 'picnic' | 'history' | 'gardens';
 export type Effort = 'easy' | 'moderate' | 'active';
 
 export interface OutingPrefs {
@@ -34,7 +34,20 @@ export const OUTING_TIMES: Record<OutingTime, { label: string; detail: string; m
   day: { label: 'A whole day', detail: 'About 5 to 9 hours, there and back', maxMin: 540, minKm: 30, maxKm: 150, stops: 3 },
 };
 
-export const INTERESTS: Record<Interest, { label: string; icon: string; kinds: PlaceKind[] }> = {
+/**
+ * Hilly country, from evidence the map holds: a mapped elevation, a hills scenic drive, or a name
+ * that says hill, mount, range or gorge (waterfalls are in hilly country by nature).
+ */
+export function hilly(c: Place): boolean {
+  if (c.route) return c.route.terrain === 'hills';
+  if (c.kind === 'waterfall') return true;
+  if ((c.info.ele ?? 0) >= 250) return true;
+  return /\b(mount|mt|hills?|ranges?|gorge|summit|peak|gully|valley)\b/i.test(`${c.name ?? ''} ${c.context ?? ''}`);
+}
+
+export const INTERESTS: Record<Interest, { label: string; icon: string; kinds: PlaceKind[]; match?: (c: Place) => boolean }> = {
+  hills: { label: 'Hills & mountains', icon: 'triangle', kinds: ['lookout', 'waterfall', 'reserve', 'picnic', 'scenic', 'garden'], match: hilly },
+  scenic: { label: 'Scenic drives', icon: 'car-sport', kinds: ['scenic'] },
   coast: { label: 'Coast', icon: 'umbrella', kinds: ['beach'] },
   views: { label: 'Lookouts', icon: 'eye', kinds: ['lookout'] },
   water: { label: 'Waterfalls', icon: 'water', kinds: ['waterfall'] },
@@ -51,24 +64,29 @@ export const EFFORTS: Record<Effort, { label: string; detail: string; visit: num
 };
 
 /** Typical time spent at each kind of place (minutes), before the effort setting. */
-export const VISIT_MIN: Record<PlaceKind, number> = { waterfall: 60, lookout: 20, beach: 60, heritage: 45, garden: 60, picnic: 45, reserve: 50, camp: 30 };
+export const VISIT_MIN: Record<PlaceKind, number> = { waterfall: 60, lookout: 20, beach: 60, heritage: 45, garden: 60, picnic: 45, reserve: 50, camp: 30, scenic: 0 };
 
 /** How much a kind of place is a reason to go on its own (destinations), versus a good stop on the way. */
-const APPEAL: Record<PlaceKind, number> = { waterfall: 1, lookout: 0.9, beach: 0.9, heritage: 0.8, garden: 0.8, picnic: 0.35, reserve: 0.3, camp: 0.2 };
+const APPEAL: Record<PlaceKind, number> = { waterfall: 1, lookout: 0.9, beach: 0.9, heritage: 0.8, garden: 0.8, picnic: 0.35, reserve: 0.3, camp: 0.2, scenic: 0.85 };
 
 /** Stops that go well with a destination: something different to do on the same outing. */
 const GOES_WITH: Record<PlaceKind, PlaceKind[]> = {
-  beach: ['lookout', 'picnic', 'heritage', 'garden'],
-  waterfall: ['picnic', 'lookout', 'garden', 'heritage'],
-  lookout: ['picnic', 'waterfall', 'beach', 'heritage', 'garden'],
-  heritage: ['picnic', 'lookout', 'beach', 'garden'],
-  garden: ['picnic', 'lookout', 'heritage', 'waterfall'],
-  picnic: ['lookout', 'waterfall', 'beach'],
-  reserve: ['picnic', 'lookout', 'waterfall'],
+  beach: ['lookout', 'picnic', 'heritage', 'garden', 'scenic'],
+  waterfall: ['picnic', 'lookout', 'garden', 'heritage', 'scenic'],
+  lookout: ['picnic', 'waterfall', 'beach', 'heritage', 'garden', 'scenic'],
+  heritage: ['picnic', 'lookout', 'beach', 'garden', 'scenic'],
+  garden: ['picnic', 'lookout', 'heritage', 'waterfall', 'scenic'],
+  picnic: ['lookout', 'waterfall', 'beach', 'scenic'],
+  reserve: ['picnic', 'lookout', 'waterfall', 'scenic'],
   camp: ['lookout', 'waterfall'],
+  scenic: ['waterfall', 'lookout', 'picnic', 'garden', 'beach'],
 };
 
-export interface OutingCandidate extends Place { exploredKmNear: number }
+export interface OutingCandidate extends Place {
+  exploredKmNear: number;
+  /** has a reviewed real photo: preferred as a destination */
+  photo?: boolean;
+}
 
 export interface OutingStop {
   place: OutingCandidate;
@@ -78,6 +96,8 @@ export interface OutingStop {
   why: string[];
   cautions: string[];
   main: boolean;
+  /** scenic drives: driven from its `to` end back to the start */
+  reversed?: boolean;
 }
 
 export interface Outing {
@@ -118,10 +138,16 @@ export function fmtDuration(min: number): string {
   return r ? `${h} h ${r} min` : `${h} h`;
 }
 
-function kindsFor(p: OutingPrefs): PlaceKind[] {
-  const base = p.interests.length ? p.interests.flatMap((i) => INTERESTS[i].kinds) : (Object.keys(APPEAL) as PlaceKind[]);
-  return base.filter((k) => !(p.sealedOnly && k === 'camp'));
+/** Does this place answer one of the chosen interests (any good place when none is chosen)? */
+function wanted(c: Place, p: OutingPrefs): boolean {
+  if (p.sealedOnly && c.kind === 'camp') return false;
+  if (!p.interests.length) return true;
+  const kinds = [c.kind, ...(c.also ?? [])];
+  return p.interests.some((i) => INTERESTS[i].kinds.some((k) => kinds.includes(k)) && (!INTERESTS[i].match || INTERESTS[i].match!(c)));
 }
+
+/** Driving a scenic road itself: its length at a relaxed pace. */
+export const scenicMin = (km: number) => Math.max(5, Math.round((km / 45) * 60));
 
 /** Evidence that a place is worth the trip: things the map or Wikimedia actually say about it. */
 export function notability(c: Place): number {
@@ -131,9 +157,16 @@ export function notability(c: Place): number {
 /** Honest reasons to go, from facts only. */
 export function whyGo(c: OutingCandidate, prefs: OutingPrefs): string[] {
   const why: string[] = [];
+  if (c.route) {
+    if (c.info.description) why.push(c.info.description);
+    why.push(`About ${Math.round(c.route.km)} km of road: allow ${fmtDuration(scenicMin(c.route.km))} to drive it, with time to pull over`);
+    if (prefs.newRoads && c.exploredKmNear < 0.5) why.push('A road you haven’t driven before');
+    return why;
+  }
   if (c.info.description) why.push(c.info.description.length > 140 ? c.info.description.slice(0, 137).trimEnd() + '…' : c.info.description);
   const kinds = [c.kind, ...(c.also ?? [])].map((k) => PLACE_KINDS[k].label.toLowerCase());
-  why.push(`A public ${kinds.join(' and ')} on the map`);
+  why.push(`A public ${kinds.join(' and ')} on the map${c.context ? `, ${c.context}` : ''}`);
+  if ((c.info.ele ?? 0) >= 250) why.push(`About ${c.info.ele} m above sea level`);
   if (c.wikipedia) why.push('Has its own encyclopedia article');
   if (prefs.newRoads && c.exploredKmNear < 0.2) why.push('Roads around here are all new to you');
   else if (prefs.newRoads && c.exploredKmNear < 1.5) why.push('Mostly roads you haven’t driven');
@@ -144,6 +177,12 @@ export function whyGo(c: OutingCandidate, prefs: OutingPrefs): string[] {
 
 export function cautionsFor(c: Place, prefs: OutingPrefs): string[] {
   const out: string[] = [];
+  if (c.route) {
+    if (c.route.terrain === 'hills') out.push('Winding road: take it slowly and only stop where it’s safe to pull over');
+    out.push('From the app’s test list of scenic drives: check the route in Google Maps before you go');
+    if (prefs.sealedOnly && !c.route.sealed) out.push('Not all sealed');
+    return out;
+  }
   if (c.info.fee === 'yes') out.push('Entry fee may apply');
   if (c.info.hours) out.push(`Hours on the map: ${c.info.hours} (check before you go)`);
   if (c.info.access && c.info.access !== 'yes') out.push(`Access: ${c.info.access}`);
@@ -153,6 +192,7 @@ export function cautionsFor(c: Place, prefs: OutingPrefs): string[] {
 }
 
 function visitFor(k: PlaceKind, prefs: OutingPrefs, main: boolean) {
+  if (k === 'scenic') return 0;
   const base = VISIT_MIN[k] * EFFORTS[prefs.effort].visit * (main ? 1 : 0.8);
   return roundMin(Math.max(15, base));
 }
@@ -175,6 +215,10 @@ function rng(seed: number) {
 
 function styleOf(kinds: PlaceKind[]): string {
   const has = (k: PlaceKind) => kinds.includes(k);
+  if (has('scenic') && has('waterfall')) return 'Scenic drive and a waterfall';
+  if (has('scenic') && has('lookout')) return 'Scenic drive and views';
+  if (has('scenic') && has('beach')) return 'Coast drive and beach';
+  if (has('scenic')) return kinds.length > 1 ? 'Scenic drive day out' : 'Scenic drive';
   if (has('beach') && has('lookout')) return 'Coast and lookout';
   if (has('waterfall') && has('picnic')) return 'Waterfall walk and picnic';
   if (has('waterfall') && has('lookout')) return 'Waterfall and views';
@@ -191,10 +235,14 @@ function styleOf(kinds: PlaceKind[]): string {
 export function recompute(from: LonLat, stops: OutingStop[]): Pick<Outing, 'stops' | 'homeKm' | 'homeMin' | 'totalKm' | 'driveMin' | 'visitMin' | 'totalMin'> {
   let prev = from, km = 0, drive = 0, visit = 0;
   const out = stops.map((s) => {
-    const leg = legEstimate(prev, s.place.lonlat);
-    prev = s.place.lonlat;
-    km += leg.km; drive += leg.min; visit += s.visitMin;
-    return { ...s, legKm: leg.km, legMin: leg.min };
+    // a scenic drive: get to its nearer end, then drive the road itself
+    const r = s.place.route;
+    const start = r && haversine(prev, r.to) < haversine(prev, s.place.lonlat) ? r.to : s.place.lonlat;
+    const end = r ? (start === r.to ? s.place.lonlat : r.to) : s.place.lonlat;
+    const leg = legEstimate(prev, start);
+    prev = end;
+    km += leg.km + (r?.km ?? 0); drive += leg.min + (r ? scenicMin(r.km) : 0); visit += s.visitMin;
+    return { ...s, legKm: leg.km, legMin: leg.min, ...(r ? { reversed: start === r.to } : {}) };
   });
   const home = legEstimate(prev, from);
   km += home.km; drive += home.min;
@@ -208,20 +256,19 @@ export function recompute(from: LonLat, stops: OutingStop[]): Pick<Outing, 'stop
 export function buildOutings(from: LonLat, cands: OutingCandidate[], prefs: OutingPrefs, n = 3, seed = 1): OutingResult {
   const rand = rng(seed);
   const T = OUTING_TIMES[prefs.time];
-  const want = kindsFor(prefs);
   const named = cands.filter((c) => c.name && !(prefs.sealedOnly && c.kind === 'camp'));
-  const dist = (c: Place) => haversine(from, c.lonlat) / 1000;
+  const dist = (c: Place) => Math.min(haversine(from, c.lonlat), c.route ? haversine(from, c.route.to) : Infinity) / 1000;
 
   // 1. destinations: worth the trip on their own, at a distance that fits the time
   const anchors = named
-    .filter((c) => want.includes(c.kind) || (c.also ?? []).some((k) => want.includes(k)))
+    .filter((c) => wanted(c, prefs))
     .filter((c) => dist(c) >= T.minKm * 0.6 && dist(c) <= T.maxKm)
     .map((c) => {
       const d = dist(c);
       const fit = d < T.minKm ? d / T.minKm : 1 - 0.35 * Math.abs(d - (T.minKm + T.maxKm) / 2) / T.maxKm;
       const fresh = prefs.newRoads ? 1 / (1 + c.exploredKmNear / 1.5) : 0.5;
       const access = prefs.stepFree ? (c.info.wheelchair === 'yes' ? 0.3 : c.info.wheelchair === 'no' ? -1 : 0) : 0;
-      const quality = APPEAL[c.kind] + notability(c);
+      const quality = APPEAL[c.kind] + notability(c) + (c.photo ? 0.3 : 0);
       return { c, quality, score: quality * 1.4 + fit * 0.8 + fresh * 0.6 + access + rand() * (prefs.surprise ? 0.9 : 0.35) };
     })
     // an ordinary reserve or picnic ground with nothing known about it isn't a reason for an outing
@@ -238,9 +285,12 @@ export function buildOutings(from: LonLat, cands: OutingCandidate[], prefs: Outi
     const goes = GOES_WITH[a.c.kind];
     const extras = named
       .filter((c) => c.id !== a.c.id && goes.includes(c.kind) && !(prefs.stepFree && c.info.wheelchair === 'no'))
+      // with Hills chosen, stops on the way are in the hills too
+      .filter((c) => !prefs.interests.includes('hills') || prefs.interests.length > 1 || hilly(c))
       .map((c) => ({ c, ...along(from, a.c.lonlat, c.lonlat) }))
       .filter((x) => x.t > 0.15 && x.t < 1.15 && x.offKm < Math.max(3, D * 0.12) && haversine(x.c.lonlat, a.c.lonlat) > 700)
-      .map((x) => ({ ...x, s: APPEAL[x.c.kind] * 0.6 + notability(x.c) + (prefs.newRoads ? 0.3 / (1 + x.c.exploredKmNear) : 0) - x.offKm * 0.05 + rand() * 0.25 }))
+      .map((x) => ({ ...x, s: APPEAL[x.c.kind] * 0.6 + notability(x.c) + (prefs.newRoads ? 0.3 / (1 + x.c.exploredKmNear) : 0) - x.offKm * 0.05 + rand() * 0.25
+        + (x.c.kind === 'scenic' && (prefs.interests.includes('scenic') || prefs.interests.includes('hills')) ? 0.6 : 0) + (x.c.photo ? 0.3 : 0) }))
       .sort((p, q) => q.s - p.s);
 
     const chosen: typeof extras = [];
@@ -270,7 +320,7 @@ export function buildOutings(from: LonLat, cands: OutingCandidate[], prefs: Outi
     const freshKm = order.reduce((m, s) => m + s.place.exploredKmNear, 0) / order.length;
     outings.push({
       id: `outing:${order.map((s) => s.place.id).join('+')}`,
-      title: placeLabel(a.c),
+      title: a.c.context && a.c.name ? `${a.c.name}, ${a.c.context.replace(/^near /, '')}` : placeLabel(a.c),
       style: styleOf(kinds),
       ...r,
       newRoads: freshKm < 0.3 ? 'mostly new' : freshKm < 2 ? 'some new' : 'familiar',
@@ -290,5 +340,10 @@ export function buildOutings(from: LonLat, cands: OutingCandidate[], prefs: Outi
 
 /** Google Maps directions for the whole outing (stops as waypoints, ending back home). */
 export function outingWaypoints(o: Pick<Outing, 'stops'>): LonLat[] {
-  return o.stops.map((s) => s.place.lonlat);
+  return o.stops.flatMap((s) => {
+    const r = s.place.route;
+    if (!r) return [s.place.lonlat];
+    const pts = [s.place.lonlat, ...r.via, r.to];
+    return s.reversed ? pts.reverse() : pts;
+  });
 }

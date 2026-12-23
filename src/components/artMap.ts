@@ -11,6 +11,7 @@ export const PLACE_ART: Record<PlaceKind, { motif: Motif; palette: PaletteName }
   camp: { motif: 'camp', palette: 'night' },
   garden: { motif: 'leaf', palette: 'berry' },
   heritage: { motif: 'town', palette: 'desert' },
+  scenic: { motif: 'longroad', palette: 'meadow' },
 };
 
 export const CATEGORY_ART: Record<string, { motif: Motif; palette: PaletteName }> = {
@@ -39,6 +40,7 @@ const VARIANTS: Record<PlaceKind, { motif: Motif; palette: PaletteName }[]> = {
   camp: [{ motif: 'camp', palette: 'night' }, { motif: 'camp', palette: 'forest' }, { motif: 'night', palette: 'night' }],
   garden: [{ motif: 'leaf', palette: 'berry' }, { motif: 'leaf', palette: 'meadow' }, { motif: 'picnic', palette: 'berry' }],
   heritage: [{ motif: 'town', palette: 'desert' }, { motif: 'books', palette: 'gold' }, { motif: 'town', palette: 'dusk' }],
+  scenic: [{ motif: 'longroad', palette: 'meadow' }, { motif: 'road', palette: 'dusk' }, { motif: 'hills', palette: 'forest' }],
 };
 export function placeArt(p: Pick<Place, 'id' | 'kind'>): { motif: Motif; palette: PaletteName } {
   const list = VARIANTS[p.kind] ?? [PLACE_ART[p.kind]];
