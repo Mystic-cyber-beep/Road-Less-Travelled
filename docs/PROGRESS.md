@@ -18,6 +18,7 @@
   background task now calls `ensureStoredState()` (src/services/backgroundState.ts) first; bootstrap repairs stranded
   'recording' journeys and adopts 'local' rows. 1.0.56 emulator: two background drives recorded ✅; restart: watcher
   starts (BOOT_COMPLETED) but hit the bug above; force-kill: Android restarts the service after ~32 min (OS back-off).
+  1.0.57 emulator: drives 1, 2 and 4 (after restart, app never opened) each recorded and saved once ✅. Samsung still to test.
 - **1.0.56.** The expo-location patch had never been compiled (Expo autolinks a prebuilt AAR from
   `node_modules/expo-location/local-maven-repo`): `package.json` `expo.autolinking.android.buildFromSource: ["expo-location"]`, and
   CI greps the APK dex for the patch's log string. **Any future native patch to an Expo module needs the same.** Samsung recording: `patches/expo-location+58.0.24.patch` now lets a restored
