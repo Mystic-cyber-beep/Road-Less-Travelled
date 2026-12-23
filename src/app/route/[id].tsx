@@ -137,7 +137,7 @@ export default function AdventureScreen() {
           </Row>
         </Card>
 
-        <Row gap={6}><Ionicons name="person-circle-outline" size={15} color={t.muted} /><T variant="small" color={t.muted}>{a.draft ? 'Your private draft. It stays on this phone: sharing routes publicly isn’t switched on in this test build.' : `${a.credit}: real public places and reviewed photos, written up for testing. Not a member’s post.`}</T></Row>
+        <Row gap={6}><Ionicons name="person-circle-outline" size={15} color={t.muted} /><T variant="small" color={t.muted}>{a.draft ? 'Your private draft. It stays on this phone: sharing routes publicly isn’t switched on in this test build.' : `${a.credit}: real public places and reviewed photos, written up for testing. Not a member’s post.${a.checked ? ` Route checked by a person ${new Date(a.checked).toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' })}.` : ''}`}</T></Row>
         {a.draft ? <Button title="Delete this draft" icon="trash-outline" kind="ghost" onPress={() => Alert.alert('Delete this draft?', 'Your journey itself is not affected.', [
           { text: 'Cancel', style: 'cancel' },
           { text: 'Delete', style: 'destructive', onPress: async () => { await deleteDraft(a.id); router.back(); } },
