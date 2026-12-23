@@ -38,7 +38,7 @@ export function creditFrom(qid: string, file: string, ii: any, now = Date.now())
   const thumb = ii.thumburl ?? ii.url;
   if (!/^https:\/\/(upload|thumb)\.wikimedia\.org\//.test(thumb ?? '')) return null; // Wikimedia's own image servers only
   const pd = /public domain|^pd|^cc0/i.test(licence);
-  const author = strip(v('Artist')) || (pd ? 'Unknown author' : '');
+  const author = strip(v('Artist')).replace(/^User:/i, '') || (pd ? 'Unknown author' : '');
   if (!author) return null; // attribution licences need an author to credit
   const url = v('LicenseUrl').trim();
   return {

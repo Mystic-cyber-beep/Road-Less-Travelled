@@ -59,7 +59,7 @@ async function info(titles, width = 900) {
         licence,
         licenceOk: OK_LICENCE.test(licence) && !/nc|nd/i.test(licence),
         licenceUrl: m.LicenseUrl?.value ?? (/public domain|pd|cc0/i.test(licence) ? 'https://creativecommons.org/publicdomain/' : ''),
-        author: strip(m.Artist?.value).slice(0, 120) || 'Unknown author',
+        author: strip(m.Artist?.value).replace(/^User:/i, '').slice(0, 120) || 'Unknown author',
         credit: strip(m.Credit?.value).slice(0, 160),
         description: strip(m.ImageDescription?.value).slice(0, 240),
         date: strip(m.DateTimeOriginal?.value).slice(0, 20),
