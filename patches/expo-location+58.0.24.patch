@@ -1,0 +1,75 @@
+diff --git a/node_modules/expo-location/android/src/main/java/expo/modules/location/LocationModule.kt b/node_modules/expo-location/android/src/main/java/expo/modules/location/LocationModule.kt
+index 342934a..a884f88 100644
+--- a/node_modules/expo-location/android/src/main/java/expo/modules/location/LocationModule.kt
++++ b/node_modules/expo-location/android/src/main/java/expo/modules/location/LocationModule.kt
+@@ -1,5 +1,7 @@
+ package expo.modules.location
+ 
++import expo.modules.location.services.LocationTaskService
++
+ import android.Manifest
+ import android.app.Activity
+ import android.app.PendingIntent
+@@ -325,7 +327,8 @@ class LocationModule : Module(), SensorEventListener, ActivityEventListener {
+       if (!shouldUseForegroundService && isMissingBackgroundPermissions()) {
+         throw LocationBackgroundUnauthorizedException()
+       }
+-      if (!AppForegroundedSingleton.isForegrounded && options.foregroundService != null) {
++      // Road Less Travelled: changing a running foreground service from the background is allowed
++      if (!AppForegroundedSingleton.isForegrounded && options.foregroundService != null && !LocationTaskService.isAnyPromoted) {
+         throw ForegroundServiceStartNotAllowedException()
+       }
+ 
+diff --git a/node_modules/expo-location/android/src/main/java/expo/modules/location/services/LocationTaskService.kt b/node_modules/expo-location/android/src/main/java/expo/modules/location/services/LocationTaskService.kt
+index 8f13054..1dde69a 100644
+--- a/node_modules/expo-location/android/src/main/java/expo/modules/location/services/LocationTaskService.kt
++++ b/node_modules/expo-location/android/src/main/java/expo/modules/location/services/LocationTaskService.kt
+@@ -54,12 +54,14 @@ class LocationTaskService : Service() {
+   }
+ 
+   fun stop() {
++    isAnyPromoted = false
+     stopForeground(STOP_FOREGROUND_REMOVE)
+     stopSelf()
+   }
+ 
+   override fun onDestroy() {
+     isPromoted = false
++    isAnyPromoted = false
+     super.onDestroy()
+   }
+ 
+@@ -74,6 +76,7 @@ class LocationTaskService : Service() {
+     val notification = buildServiceNotification(serviceOptions)
+     startForeground(mServiceId, notification)
+     isPromoted = true
++    isAnyPromoted = true
+   }
+ 
+   //region private
+@@ -158,6 +161,11 @@ class LocationTaskService : Service() {
+   } //endregion
+ 
+   companion object {
++    // Road Less Travelled: true while a location foreground service is running, so its options
++    // (accuracy, notification) can be changed while the app is in the background.
++    @Volatile
++    var isAnyPromoted = false
++
+     private const val TAG = "LocationTaskService"
+     private var sServiceId = 481756
+     const val META_DATA_FOREGROUND_SERVICE_ICON_KEY: String =
+diff --git a/node_modules/expo-location/android/src/main/java/expo/modules/location/taskConsumers/LocationTaskConsumer.kt b/node_modules/expo-location/android/src/main/java/expo/modules/location/taskConsumers/LocationTaskConsumer.kt
+index cec619a..4925b2b 100644
+--- a/node_modules/expo-location/android/src/main/java/expo/modules/location/taskConsumers/LocationTaskConsumer.kt
++++ b/node_modules/expo-location/android/src/main/java/expo/modules/location/taskConsumers/LocationTaskConsumer.kt
+@@ -188,7 +188,8 @@ class LocationTaskConsumer(context: Context, taskManagerUtils: TaskManagerUtilsI
+     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) {
+       return
+     }
+-    if (!isForegrounded) {
++    // Road Less Travelled: a running service can be updated from the background
++    if (!isForegrounded && mService == null) {
+       Log.w(TAG, "Foreground location task cannot be started while the app is in the background!")
+       return
+     }

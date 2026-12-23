@@ -34,8 +34,10 @@ async function leaveZone() {
   await g.__tasks.get('rlt-auto-zone')({ data: { eventType: 2, region: {} }, error: null });
 }
 
+/** This suite checks the zone-only design (as on iPhone); Android's watcher is in autoTrackAndroid.test.ts. */
 function load() {
   jest.resetModules();
+  require('react-native').Platform.OS = 'ios';
   return {
     tracking: require('../tracking') as typeof import('../tracking'),
     auto: require('../autoTrack') as typeof import('../autoTrack'),
@@ -46,7 +48,7 @@ function load() {
   };
 }
 
-describe('automatic journey recording', () => {
+describe('automatic journey recording (zone wakes the app, as on iPhone)', () => {
   let m: ReturnType<typeof load>;
   const count = async (sql: string, ...a: any[]) => (await (await m.db.getDb()).getFirstAsync<{ n: number }>(sql, ...a))!.n;
   beforeAll(() => {
@@ -68,7 +70,7 @@ describe('automatic journey recording', () => {
     const r = await m.auto.enableAutoTrack();
     g.__loc.background = true;
     expect(r.ok).toBe(false);
-    expect(r.reason).toMatch(/Allow all the time/);
+    expect(r.reason).toMatch(/Always/);
   });
 
   test('a walk wakes a check that is then deleted completely, and the zone grows', async () => {
@@ -141,7 +143,7 @@ describe('automatic journey recording', () => {
     await m.auto.resumeAutoTrack();
   });
 
-  test('if Android refuses to start recording in the background, a one-tap notification is shown', async () => {
+  test('if recording can\'t start, one notification is shown', async () => {
     g.__loc.failStart = true;
     await leaveZone();
     g.__loc.failStart = false;

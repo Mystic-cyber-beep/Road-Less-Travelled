@@ -42,7 +42,12 @@ export async function setRec(r: RecordingState | null) {
 TaskManager.defineTask<TaskData>(LOCATION_TASK, async ({ data, error }) => {
   if (error || !data?.locations?.length) return;
   const rec = await currentRec();
-  if (!rec || rec.state !== 'recording') return;
+  if (!rec) {
+    // Android: the quiet watcher, waiting for the next drive or walk
+    await require('./autoTrack').onWatchFixes(data.locations).catch(() => {});
+    return;
+  }
+  if (rec.state !== 'recording') return;
   const db = await getDb();
   await inTransaction(async () => {
     for (const l of data.locations) {
@@ -55,7 +60,7 @@ TaskManager.defineTask<TaskData>(LOCATION_TASK, async ({ data, error }) => {
   });
   liveListeners.forEach((fn) => fn(data.locations));
   // automatic journeys: is it a drive, still a drive, or over?
-  if (rec.auto) await require('./autoTrack').onAutoFixes(data.locations).catch(() => {});
+  if (rec.auto) await require('./autoTrack').onAutoFixes(data.locations).catch((e: any) => { if (process.env.RLT_DEBUG) console.warn(e); });
   else require('./widgets').updateWidgetsSoon();
 });
 
@@ -112,7 +117,22 @@ export async function openBatterySettings() {
  * `auto`: an automatically detected drive. Both need fixes even when standing still, so the
  * end of the drive can be noticed (a manual journey only needs fixes when moving).
  */
-export async function startUpdates(role: 'driver' | 'passenger', mode: 'manual' | 'checking' | 'auto' | 'walk' = 'manual') {
+export async function startUpdates(role: 'driver' | 'passenger', mode: 'manual' | 'checking' | 'auto' | 'walk' | 'watch' = 'manual') {
+  if (mode === 'watch') {
+    // Android, automatic recording on and nothing recording: low-power location (Wi-Fi and mobile
+    // network, not GPS), only when the phone has moved. Keeping this one service running is what
+    // lets recording start by itself: Android won't let an app start one from the background.
+    const { title, body } = require('./autoTrack').watchNotice();
+    await Location.startLocationUpdatesAsync(LOCATION_TASK, {
+      accuracy: Location.Accuracy.Balanced,
+      timeInterval: 60_000,
+      distanceInterval: 75,
+      pausesUpdatesAutomatically: false,
+      showsBackgroundLocationIndicator: false,
+      foregroundService: { notificationTitle: title, notificationBody: body, notificationColor: '#2F6B4F', killServiceOnDestroy: false },
+    });
+    return;
+  }
   if (mode === 'walk') {
     await Location.startLocationUpdatesAsync(LOCATION_TASK, {
       accuracy: Location.Accuracy.BestForNavigation,
@@ -159,6 +179,16 @@ export async function startUpdates(role: 'driver' | 'passenger', mode: 'manual' 
  * Begin an automatic check (called when the phone leaves its stopping place). Points are kept
  * in a journey that is only shown once the detector says it is a drive; if not, it is deleted.
  */
+/** Why the last automatic start failed, as a category (never coordinates or personal data). */
+export let lastStartError: string | null = null;
+export function errorKind(e: any): string {
+  const m = String(e?.message ?? e ?? '');
+  if (/ForegroundServiceStartNotAllowed|background/i.test(m)) return 'Android blocked starting from the background';
+  if (/permission|unauthori[sz]ed/i.test(m)) return 'location permission missing';
+  if (/disabled|services/i.test(m)) return 'location turned off';
+  return 'other error';
+}
+
 export async function startAutoCheck(auto: RecordingState['auto'], role: 'driver' | 'passenger'): Promise<boolean> {
   if (await currentRec()) return false;
   const db = await getDb();
@@ -172,8 +202,11 @@ export async function startAutoCheck(auto: RecordingState['auto'], role: 'driver
   store.set({ live: { distance: 0, fixes: 0, lastFixAt: null, speed: null, track: [] } });
   try {
     await startUpdates(role, 'checking');
+    lastStartError = null;
+    require('./autoTrack').dismissDrivePrompt().catch(() => {});
     return true;
-  } catch {
+  } catch (e: any) {
+    lastStartError = errorKind(e);
     // Android can refuse to start recording from the background; the caller falls back to
     // a notification the person can tap
     await setRec(null);
@@ -219,6 +252,7 @@ export async function startJourney(role: 'driver' | 'passenger', activity: 'driv
   store.set({ live: { distance: 0, fixes: 0, lastFixAt: null, speed: null, track: [] } });
   try {
     await startUpdates(role, activity === 'walk' ? 'walk' : 'manual');
+    require('./autoTrack').dismissDrivePrompt().catch(() => {});
     if (activity === 'walk') await require('./steps').beginStepCount(id).catch(() => {});
   } catch (e: any) {
     await setRec(null);
@@ -232,7 +266,7 @@ export async function pauseJourney() {
   const rec = await currentRec();
   if (!rec || rec.state !== 'recording') return;
   await setRec({ ...rec, state: 'paused' });
-  if (await Location.hasStartedLocationUpdatesAsync(LOCATION_TASK)) await Location.stopLocationUpdatesAsync(LOCATION_TASK);
+  await releaseUpdates();
   const db = await getDb();
   await db.runAsync("UPDATE journeys SET status = 'paused', updated_at = ? WHERE id = ?", Date.now(), rec.journeyId);
 }
@@ -249,13 +283,28 @@ export async function resumeJourney() {
   await db.runAsync("UPDATE journeys SET status = 'recording', updated_at = ? WHERE id = ?", Date.now(), rec.journeyId);
 }
 
+/**
+ * Recording is over (or paused): go back to quietly watching if automatic recording needs it
+ * (Android), otherwise stop location altogether. Switching, rather than stopping and starting
+ * again, is what Android allows from the background.
+ */
+async function releaseUpdates() {
+  try {
+    if (require('./autoTrack').wantsWatcher()) {
+      try {
+        await startUpdates('driver', 'watch');
+        return;
+      } catch {}
+    }
+    if (await Location.hasStartedLocationUpdatesAsync(LOCATION_TASK)) await Location.stopLocationUpdatesAsync(LOCATION_TASK);
+  } catch {}
+}
+
 /** Stops recording; returns the journey id to process. */
 export async function finishJourney(): Promise<string | null> {
   const rec = await currentRec();
   if (!rec) return null;
-  try {
-    if (await Location.hasStartedLocationUpdatesAsync(LOCATION_TASK)) await Location.stopLocationUpdatesAsync(LOCATION_TASK);
-  } catch {}
+  await releaseUpdates();
   const db = await getDb();
   // an automatic journey ends when movement stopped, not minutes later when we noticed
   const settled = rec.auto?.phase === 'driving' || rec.auto?.phase === 'walking';
@@ -275,9 +324,7 @@ export async function finishJourney(): Promise<string | null> {
 export async function discardJourney() {
   const rec = await currentRec();
   if (!rec) return;
-  try {
-    if (await Location.hasStartedLocationUpdatesAsync(LOCATION_TASK)) await Location.stopLocationUpdatesAsync(LOCATION_TASK);
-  } catch {}
+  await releaseUpdates();
   const db = await getDb();
   await db.runAsync('DELETE FROM points WHERE journey_id = ?', rec.journeyId);
   await db.runAsync('DELETE FROM journeys WHERE id = ?', rec.journeyId);
@@ -293,6 +340,7 @@ export async function restoreRecording() {
   const rec = await currentRec();
   store.set({ recording: rec });
   if (!rec) {
+    if (require('./autoTrack').wantsWatcher()) return; // ensureAutoTrack starts it
     if (await Location.hasStartedLocationUpdatesAsync(LOCATION_TASK).catch(() => false)) await Location.stopLocationUpdatesAsync(LOCATION_TASK);
     return;
   }

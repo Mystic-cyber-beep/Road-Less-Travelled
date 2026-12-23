@@ -4,7 +4,7 @@ import { useFocusEffect } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { Alert, Linking, Platform, Pressable, ScrollView, View } from 'react-native';
 import { Button, Card, Chip, Divider, Row, Section, T, ToggleRow } from '../components/ui';
-import { AUTO_EVENT_TEXT, AutoEvent, armNow, autoLog, autoReadiness, autoTrackLabel, disableAutoTrack, enableAutoTrack, isAutoActive, pauseAutoTrack, resumeAutoTrack } from '../services/autoTrack';
+import { AUTO_EVENT_TEXT, AutoEvent, AutoLogEntry, armNow, autoLog, autoReadiness, autoTrackLabel, disableAutoTrack, enableAutoTrack, isAutoActive, pauseAutoTrack, resumeAutoTrack } from '../services/autoTrack';
 import { savePrefs } from '../services/bootstrap';
 import { openBatterySettings, requestTrackingPermissions } from '../services/tracking';
 import { useApp } from '../state/store';
@@ -97,7 +97,8 @@ export default function AutoRecording() {
             <>
               <T>Location must be set to <T style={{ fontWeight: '700' }}>Allow all the time</T>.</T>
               <T>Samsung phones: set battery use for Road Less Travelled to <T style={{ fontWeight: '700' }}>Unrestricted</T> so it isn’t put to sleep.</T>
-              <T>If Android won’t let recording start in the background, you’ll get an “Are you driving?” notification: one tap starts recording.</T>
+              <T>On Android a quiet “Ready for your next drive” notification stays while automatic recording is on. Android requires it: it’s what lets recording start by itself without you touching the phone. Until you move it uses low-power location (Wi-Fi and mobile network), not GPS.</T>
+              <T>After restarting your phone, open the app once so it can start watching again.</T>
               <Button title="Battery settings" icon="battery-charging" kind="secondary" size="sm" onPress={openBatterySettings} />
             </>
           )}
@@ -115,7 +116,7 @@ function Readiness() {
   const auto = useApp((s) => s.autoTrack);
   const rec = useApp((s) => s.recording);
   const [items, setItems] = useState<Item[]>([]);
-  const [log, setLog] = useState<{ t: number; e: AutoEvent }[]>([]);
+  const [log, setLog] = useState<AutoLogEntry[]>([]);
   const load = useCallback(() => {
     autoReadiness().then(setItems).catch(() => {});
     autoLog().then((l) => setLog([...l].reverse().slice(0, 8))).catch(() => {});
@@ -131,15 +132,25 @@ function Readiness() {
     else if (i.fix === 'arm') await armNow();
     setTimeout(load, 800);
   };
-  const ready = !blocking.length;
+  const setup = blocking.filter((i) => i.key !== 'proven');
+  const failed = items.some((i) => i.key === 'proven' && i.ok === false);
+  const unproven = items.some((i) => i.key === 'proven' && i.ok === null);
+  const ready = !setup.length && !failed;
+  const head = setup.length ? `Not ready: ${setup.length} thing${setup.length === 1 ? '' : 's'} to fix`
+    : failed ? 'Set up, but recent trips didn’t start by themselves'
+    : unproven ? 'Set up: not yet confirmed by a real trip'
+    : 'Ready: recent trips started by themselves';
+  const sub = setup.length ? 'Tap an item to fix it.'
+    : failed ? 'See Recently below. Until a trip confirms it, record by hand when you’ve stopped safely.'
+    : 'No need to open the app or tap anything. A notification shows while it watches and records.';
   return (
     <Section title="Readiness">
       <Card style={{ gap: 10 }}>
         <Row gap={10}>
-          <Ionicons name={ready ? 'checkmark-circle' : 'alert-circle'} size={28} color={ready ? '#2E8B57' : '#C4553F'} />
+          <Ionicons name={ready ? (unproven ? 'help-circle' : 'checkmark-circle') : 'alert-circle'} size={28} color={ready ? (unproven ? '#B8862F' : '#2E8B57') : '#C4553F'} />
           <View style={{ flex: 1 }}>
-            <T style={{ fontWeight: '800' }}>{ready ? 'Ready: your next drive will be recorded' : `Not ready: ${blocking.length} thing${blocking.length === 1 ? '' : 's'} to fix`}</T>
-            <T variant="small">{ready ? 'No need to open the app. You’ll see a notification while it records.' : 'Tap an item to fix it.'}</T>
+            <T style={{ fontWeight: '800' }}>{head}</T>
+            <T variant="small">{sub}</T>
           </View>
         </Row>
         {items.map((i) => (
@@ -157,7 +168,7 @@ function Readiness() {
           {log.map((l) => (
             <Row key={l.t + l.e} gap={10} style={{ alignItems: 'flex-start' }}>
               <T variant="small" style={{ width: 92 }}>{new Date(l.t).toLocaleString(deviceLocale(), { weekday: 'short', hour: 'numeric', minute: '2-digit' })}</T>
-              <T variant="small" style={{ flex: 1 }}>{AUTO_EVENT_TEXT[l.e]}</T>
+              <T variant="small" style={{ flex: 1 }}>{AUTO_EVENT_TEXT[l.e]}{l.d ? ` (${l.d})` : ''}</T>
             </Row>
           ))}
           <T variant="small" color={t.muted}>Kept on this phone only, so you can see why a trip was or wasn’t recorded.</T>
