@@ -2,7 +2,9 @@ import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import React, { useEffect, useState } from 'react';
 import { ActionSheetIOS, Alert, Platform, View, useWindowDimensions } from 'react-native';
-import { CommunityPost, FeedFilter, REGIONS, Region, SAMPLE_POSTS, feed } from '../core/community';
+import { CommunityPost, FeedFilter, REGIONS, Region, SAMPLE_POSTS, feed, regionOf } from '../core/community';
+import { SharedAdventure } from '../core/adventures';
+import { useAdventures } from '../services/adventures';
 import { LonLat } from '../core/geo';
 import { PLACE_KINDS, Place, PlaceKind } from '../core/places';
 import { getHere } from '../services/exploreActions';
@@ -23,9 +25,14 @@ export function CommunityHeader({ f, setF }: { f: FeedFilter; setF: (f: FeedFilt
   return (
     <View style={{ gap: 10 }}>
       <Card style={{ marginHorizontal: 16, gap: 6, borderWidth: 1.5, borderColor: t.accent }}>
-        <Row gap={8}><StatusTag kind="test" /><T style={{ fontWeight: '800', flex: 1 }}>Sample posts, for testing</T></Row>
-        <T variant="small">This is what a community feed of public places could look like. Every post here is a sample made for the test: the places and photo credits are real, the posts are not from members. Nothing is published, and nothing about you is shared.</T>
+        <Row gap={8}><StatusTag kind="test" /><T style={{ fontWeight: '800', flex: 1 }}>Sample posts and adventures, for testing</T></Row>
+        <T variant="small">This is what a community feed of public places and shared routes could look like. Every post and adventure here is a sample made for the test: the places, roads and photo credits are real, the posts are not from members. Your own drafts (from a journey) stay private on this phone. Nothing is published, and nothing about you is shared.</T>
       </Card>
+      <FilterChips<'all' | 'places' | 'adventures'> value={f.show ?? 'all'} onChange={(show) => setF({ ...f, show })} options={[
+        { key: 'all', label: 'Everything', icon: 'albums-outline' as any },
+        { key: 'places', label: 'Places', icon: 'image-outline' as any },
+        { key: 'adventures', label: 'Shared adventures', icon: 'git-branch-outline' as any },
+      ]} />
       <FilterChips<'all' | Region> value={f.region} onChange={(region) => setF({ ...f, region })} options={[
         { key: 'all', label: 'Everywhere', icon: 'earth' },
         ...(['hills', 'fleurieu', 'coast', 'barossa'] as Region[]).map((r) => ({ key: r, label: REGIONS[r], icon: 'location' as any })),
@@ -42,10 +49,27 @@ export function CommunityHeader({ f, setF }: { f: FeedFilter; setF: (f: FeedFilt
   );
 }
 
-export function useFeed(f: FeedFilter) {
+export type FeedItem = (CommunityPost & { distance: number | null }) | { adventure: SharedAdventure; saved: boolean; key: string };
+
+/** Place posts with shared adventures woven in (one after every two posts), drafts first. */
+export function useFeed(f: FeedFilter): FeedItem[] {
   const [here, setHere] = useState<LonLat | null>(null);
+  const { all, saved } = useAdventures();
   useEffect(() => { getHere().then((h) => setHere(h ?? (mapState.zoom >= 9 ? mapState.center : null))).catch(() => {}); }, []);
-  return feed(SAMPLE_POSTS, f, here);
+  const show = f.show ?? 'all';
+  const posts = show === 'adventures' ? [] : feed(SAMPLE_POSTS, f, here);
+  const advs = show === 'places' ? [] : all
+    .filter((a) => (f.region === 'all' || regionOf(a.start.lonlat) === f.region) && (f.kind === 'all' || a.stops.some((s) => s.kind === f.kind)))
+    .map((a) => ({ adventure: a, saved: saved.has(a.id), key: a.id }));
+  const drafts = advs.filter((x) => x.adventure.draft);
+  const shared = advs.filter((x) => !x.adventure.draft);
+  const out: FeedItem[] = [...drafts];
+  let i = 0;
+  for (const p of posts) {
+    out.push(p);
+    if (++i % 2 === 0 && shared.length) out.push(shared.shift()!);
+  }
+  return [...out, ...shared];
 }
 
 export function PostCard({ post }: { post: CommunityPost & { distance: number | null } }) {

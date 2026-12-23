@@ -70,7 +70,7 @@ export function PurposePill({ purpose, guessed, onPress, small }: { purpose: Pur
 }
 
 /** Honest labels: what is live, a preview in this test build, or still planned. */
-export function StatusTag({ kind }: { kind: 'live' | 'preview' | 'planned' | 'test' }) {
+export function StatusTag({ kind, label }: { kind: 'live' | 'preview' | 'planned' | 'test'; label?: string }) {
   const t = useTheme();
   const m = {
     live: { label: 'Available', color: t.primary },
@@ -80,7 +80,7 @@ export function StatusTag({ kind }: { kind: 'live' | 'preview' | 'planned' | 'te
   }[kind];
   return (
     <View style={{ borderRadius: radius.pill, borderWidth: 1, borderColor: m.color, paddingHorizontal: 7, paddingVertical: 1 }}>
-      <T style={{ fontSize: 10.5, fontWeight: '800', letterSpacing: 0.6, color: m.color, textTransform: 'uppercase' }}>{m.label}</T>
+      <T style={{ fontSize: 10.5, fontWeight: '800', letterSpacing: 0.6, color: m.color, textTransform: 'uppercase' }}>{label ?? m.label}</T>
     </View>
   );
 }

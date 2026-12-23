@@ -14,6 +14,7 @@ import { PLACE_KINDS, Place, PlaceKind, kindsLabel, placeLabel, placeNotes, with
 import { hilly } from '../../core/outings';
 import { FeedFilter } from '../../core/community';
 import { CommunityHeader, PostCard, useFeed } from '../../components/CommunityFeed';
+import { AdventureCard } from '../../components/AdventureCard';
 import { scenicPlaces } from '../../services/outings';
 import { Discovery, categoryOf, listDiscoveries } from '../../services/discoveries';
 import { getHere } from '../../services/exploreActions';
@@ -108,7 +109,7 @@ export default function Discoveries() {
     <View style={{ flex: 1, backgroundColor: t.bg }}>
       <FlatList
         data={data as any[]}
-        keyExtractor={(d) => d.id}
+        keyExtractor={(d) => d.key ?? d.id}
         contentContainerStyle={{ paddingBottom: 120, gap: 14 }}
         ListHeaderComponent={
           <View style={{ gap: 14 }}>
@@ -153,7 +154,7 @@ export default function Discoveries() {
             <EmptyState motif="family" title="Nothing shared yet" text="Places your family share will show up here." />
           )
         }
-        renderItem={({ item }) => ('sample' in item ? <PostCard post={item} /> : 'kind' in item && 'source' in item
+        renderItem={({ item }) => ('adventure' in item ? <AdventureCard a={item.adventure} saved={item.saved} /> : 'sample' in item ? <PostCard post={item} /> : 'kind' in item && 'source' in item
           ? <PlaceCard p={item as Near} exact={!!origin?.exact} saved={savedNear.has(item.id)} />
           : <DiscoveryCard d={item as Discovery} />)}
         ListFooterComponent={tab === 'nearby' && nearShown.length ? <HiddenGemsNote /> : undefined}

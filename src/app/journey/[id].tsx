@@ -130,6 +130,10 @@ export default function JourneyDetail() {
         <T variant="small">Private to you. Never shown to family.</T>
       </Card>
       <TripPhotosCard journeyId={id} />
+      {j.status === 'complete' && effectivePurpose(j).purpose !== 'work' ? (
+        <Button title="Create shareable adventure" icon="git-branch-outline" kind="secondary"
+          onPress={() => router.push({ pathname: '/route-draft', params: { journey: id } })} />
+      ) : null}
       <Row gap={10}>
         <Button title="Export GPX" icon="share-outline" kind="secondary" style={{ flex: 1 }} onPress={() => shareJourneyGpx(id, title || 'journey')} />
         <Button title="Delete" icon="trash" kind="danger" style={{ flex: 1 }} onPress={() =>

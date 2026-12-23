@@ -59,7 +59,7 @@ export const SAMPLE_POSTS: CommunityPost[] = [
   S('fort-glanville', 'Fort Glanville', 'heritage', [138.483, -34.851], 'A colonial-era fort on the Semaphore foreshore, with open days run by volunteers.', 'fort-glanville'),
 ];
 
-export interface FeedFilter { region: Region | 'all'; kind: PlaceKind | 'all'; nearFirst: boolean }
+export interface FeedFilter { region: Region | 'all'; kind: PlaceKind | 'all'; nearFirst: boolean; show?: 'all' | 'places' | 'adventures' }
 
 /** Posts to show, nearest first when the phone knows roughly where it is (worked out on the phone). */
 export function feed(posts: CommunityPost[], f: FeedFilter, here: LonLat | null): (CommunityPost & { distance: number | null })[] {
