@@ -74,7 +74,7 @@ function Builder() {
             </ScrollView>
             {s.kind === 'visit' ? (
               <Row gap={6} style={{ flexWrap: 'wrap' }}>
-                {(Object.keys(PLACE_KINDS) as PlaceKind[]).map((pk) => {
+                {(Object.keys(PLACE_KINDS) as PlaceKind[]).filter((k) => k !== 'scenic').map((pk) => {
                   const on = s.kinds?.includes(pk);
                   return <Chip key={pk} label={PLACE_KINDS[pk].label} dot={PLACE_KINDS[pk].color} selected={on}
                     onPress={() => set(i, { kinds: on ? s.kinds!.filter((x) => x !== pk) : [...(s.kinds ?? []), pk] })} />;
