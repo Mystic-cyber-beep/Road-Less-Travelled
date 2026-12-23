@@ -110,6 +110,8 @@ jobs:
           "$AAPT" dump badging "$NAME" | grep -E "^package:" | tee badging.txt
           grep -q "versionCode='${{ github.run_number }}'" badging.txt || { echo "::error::versionCode does not match the build number"; exit 1; }
           grep -q "versionName='1.0.${{ github.run_number }}'" badging.txt || { echo "::error::visible version does not match the release name"; exit 1; }
+          # the expo-location patch must be compiled in (Expo otherwise links a prebuilt, unpatched copy)
+          unzip -p "$NAME" 'classes*.dex' | grep -aq "Trying to start the foreground location service from the background" || { echo "::error::patched expo-location is not in the APK"; exit 1; }
           ls -la "$NAME"
       - uses: actions/upload-artifact@v4
         with:
@@ -198,6 +200,7 @@ jobs:
           sed -i 's/^reactNativeArchitectures=.*/reactNativeArchitectures=x86_64/' gradle.properties
           for i in 1 2 3; do ./gradlew assembleRelease --no-daemon -PreactNativeArchitectures=x86_64 && break; [ $i = 3 ] && exit 1; sleep 90; done
           mkdir -p ../apk && cp app/build/outputs/apk/release/*.apk ../apk/
+          unzip -p ../apk/*.apk 'classes*.dex' | grep -aq "Trying to start the foreground location service from the background" || { echo "::error::patched expo-location is not in the APK"; exit 1; }
       - name: Enable KVM for the emulator
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules

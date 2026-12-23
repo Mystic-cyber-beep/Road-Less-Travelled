@@ -124,7 +124,8 @@ export async function startUpdates(role: 'driver' | 'passenger', mode: 'manual' 
     // lets recording start by itself: Android won't let an app start one from the background.
     const { title, body } = require('./autoTrack').watchNotice();
     await Location.startLocationUpdatesAsync(LOCATION_TASK, {
-      accuracy: Location.Accuracy.Balanced,
+      // the emulator test build only simulates GPS, so it watches with GPS (phones never do)
+      accuracy: process.env.EXPO_PUBLIC_SAMPLE_DATA === '1' ? Location.Accuracy.High : Location.Accuracy.Balanced,
       timeInterval: 60_000,
       distanceInterval: 75,
       pausesUpdatesAutomatically: false,
