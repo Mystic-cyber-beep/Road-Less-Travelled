@@ -7,12 +7,22 @@
 ## Where things stand
 
 - **Released to the family (main):** 1.0.12 (Android APK, GitHub release `android-latest`).
-- **Test branch:** `claude/hopeful-carson-w8t3ch` (APK 1.0.46+). Prerelease APK `android-latest-claude-hopeful-carson-w8t3ch`;
+- **Test branch:** `claude/hopeful-carson-w8t3ch` (APK 1.0.50+). Prerelease APK `android-latest-claude-hopeful-carson-w8t3ch`;
   unsigned iPhone IPA `ios-latest-claude-hopeful-carson-w8t3ch`. **Do not merge to main until Kara approves.**
 - **Current phase:** Phase 1 (secure foundations and worldwide basics).
 
 ## Done (newest first)
 
+- **2026-12-23 evening — test build 1.0.50.** Version label: `app.config.js` sets versionName `1.0.<run>`,
+  `core/buildInfo.ts` + Profile footer, CI checks the APK with aapt2. Place photos: `core/photoLicence.ts`
+  (several P18s, `wikipediaRef`, `heroIndex`), `services/placePhotos.ts` (Wikipedia → Wikidata, up to 4 photos),
+  `services/placeGallery.ts`, `app/place-photos.tsx`; duplicates merged in `core/places.ts` (`mergeSamePlaces`).
+  Contributed photos, test mode: `core/contributions.ts`, `services/contributions.ts`, `app/photo-add.tsx`, review in
+  `app/gems.tsx`. A+ planner: `core/outings.ts` (pure: buildOutings, recompute, whyGo, cautions),
+  `services/outings.ts` (plan, save, skip, move, tick, checkOutings after each trip, Discoveries), `app/plan.tsx`,
+  `app/outing.tsx`. Automatic walks: `core/driveDetect.ts` ('walking' phase, `walkWorthKeeping`),
+  `services/autoTrack.ts` (`walks` opt-in), `app/auto-recording.tsx`. 173 tests. Test script `docs/TEST_1050.md`.
+  Not possible from the build server: a live Wikimedia check (rate-limited, HTTP 429).
 - **2026-12-23 day — integrated test build (1.0.46+).** Purpose map + work privacy (`core/purpose.ts`, `services/journal.ts`,
   `app/purposes.tsx`, `services/sync.ts` capability check); walking (`core/walk.ts`, `services/steps.ts`, tracking/processing);
   trip photos (`services/tripPhotos.ts`); Memories and recaps (`core/memories.ts`, `app/memories.tsx`, `app/recap.tsx`);

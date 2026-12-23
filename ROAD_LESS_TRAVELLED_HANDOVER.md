@@ -5,7 +5,7 @@
 > commercial planning). Upload this file into any AI conversation to give it the full project
 > context.
 >
-> **Last updated:** 23 December 2026 (day: the integrated test build of the morning milestone — purpose map, walking, trip photos and Memories, Adventures, Hidden Gems test flow, verified destination photos, the "Where to next?" widget and recording readiness) · **App test build:** Android 1.0.46+ / iPhone IPA (branch `claude/hopeful-carson-w8t3ch`) · **Family release (main):** Android 1.0.12
+> **Last updated:** 23 December 2026 (evening: test build 1.0.50 — A+ Adventure Planner outings, optional automatic walks, version fix, place photo galleries and contributed photos in test mode, merged duplicate places) · **App test build:** Android 1.0.50+ / iPhone IPA (branch `claude/hopeful-carson-w8t3ch`) · **Family release (main):** Android 1.0.12
 >
 > **Kept up to date by:** Claude, at the end of every significant development session (see the
 > change log at the bottom). The detailed sources behind it live in the repository: `docs/PRODUCT_VISION.md`,
@@ -189,6 +189,28 @@ Kara identifies planned adventures as a feature she is particularly excited to u
 - Estimate realistically from the actual start/return choice, driving route and stops, distinguish estimated from measured distance/time/new-road coverage, and avoid private/restricted roads, unsuitable terrain and unsafe conditions. No guidance or interactions requiring phone use while driving. Use user-selected vehicle, interests and walking ability; never claim an unverified site is open/safe. Show source and last check where possible.
 - A+ test: create a small reviewed set of real, appealing South Australian sample outings using the licensed discovery catalogue, including a 1–2 hour local trip and a half-day adventure. A user unfamiliar with the plan should be able to see the itinerary, authentic images, why each stop matters and the time/route; save it, adjust or skip a stop, then connect completed outings to Journeys, Discoveries and the Passport. Validate candidate routes/times and access for test itineraries; ask Kara to trial a real outing and judge whether the stops were worth the trip. Build and test actual planner improvements, not just illustrative content. Expand worldwide via dependable place and route data once quality is proven.
 - Keep core free discovery and spontaneous exploration enjoyable; premium should offer differentiated planning, custom/saved itineraries, sharing with invited groups (when available), offline packs and richer adventure memory/recap tools. No live subscription activation or new service costs are authorized.
+
+## Test build 1.0.50 — 23 December 2026 (evening): what's real
+One coherent build for Kara's Samsung with everything since 1.0.46, answering her Samsung feedback and
+the A+ Adventure Planner brief. Installs over the top. 173 automated tests pass, plus the privacy tests and
+the CI emulator walkthrough (CI run 50: tests, privacy, APK and emulator walkthrough all green). **None of the new parts is proven on a real phone yet.**
+Kara's test: `docs/TEST_1050.md`. Screenshots: `docs/screenshots/integrated-23-plan*.png`, `integrated-24-*.png`, `integrated-41-auto-recording.png`.
+
+| Feature | Status |
+|---|---|
+| **Version shows correctly:** App info (Android versionName) is now `1.0.<build>` instead of 1.0.0; Profile shows "Version 1.0.50 · <code id>"; CI fails the build if the APK's version doesn't match the release number | ☑️ Built and checked by CI on the APK itself; ⏳ Kara to confirm on the Samsung |
+| **Several photos per place:** up to 4 verified Commons photos per place (only from the place's own Wikidata link, or its Wikipedia article's item with a location check), gallery with author, licence and Commons link, "1 / n" badge; the top photo varies by day | ☑️ Built and tested in code. Live check from the build server wasn't possible (Wikimedia rate-limits that shared address), so coverage on the phone is unproven |
+| **Duplicate places merged:** same Wikidata item (within 3 km), same name (within 400 m), or the same core name ("Fort Glanville" vs "Fort Glanville Conservation Park", within 1.5 km) become one place with both kinds shown and photo links shared. Different places with similar names (Morialta Falls vs Morialta Conservation Park) stay separate | ☑️ Built and tested (Fort Glanville case in the tests); ⏳ Kara to confirm |
+| **Add your photo to a place (test mode):** 18+, own photo, right place, no people's faces or plates, consent; caption and credit name with contact details refused; location data (EXIF) stripped; review queue with checklist and reasons; approved photos join the gallery with credit; report hides at once; withdraw deletes; Contributor / Place Scout / Trail Photographer stamps. **Everything stays on the phone** | ☑️ Built and tested (test mode only). Public uploading needs storage, moderation and launch approval: not built |
+| **A+ Adventure Planner (Wanderer preview):** choose Short (1–2 h) / Half a day / A day out, interests (Coast, Views, Waterfalls & water, Bush & walks, Picnic, History, Gardens, or Anything good), walking effort, step-free, everyday car (2WD), new roads, or Surprise me. Builds up to three outings: a destination worth the trip plus different stops on the way, in driving order, fitted to the time **including the way home and time at each stop** | ☑️ Built and tested in code (10 planner tests); ⏳ Kara's real outing trial |
+| **Honest content:** every reason comes from map facts (waterfall, viewpoint, heritage listing, a Wikipedia article, the place's own description, facilities); cautions for fees, opening hours, step-free not confirmed, road surface not checked, camping/4WD; times labelled estimates; nothing invented. If nothing good fits, it says so and suggests how to widen (longer time, more interests, fewer restrictions) instead of offering filler | ☑️ Built and tested |
+| **Follow an outing:** itinerary with photos, why-go, cautions, visit and leg times, the way home and a "different way home" tip (Wander); Save for later; Start outing (records the trip and opens Google Maps through every stop and back); reorder, skip (never the destination), tick off | ☑️ Built; ⏳ real phone |
+| **Completed outings connect:** a recorded trip ending at (or a walk passing) a stop ticks it; reaching the destination completes the outing, links the trips in Journeys, puts the places in Discoveries › Been there (private; a wishlist place moves across and keeps your name and note), and the Passport's Adventures card counts outings done | ☑️ Built and tested end to end in code; ⏳ real outing |
+| Reviewed sample outings | 🟡 One sample outing from real places (Waterfall Gully First Falls → Mount Lofty Summit → Mount Lofty Botanic Garden) is built into the emulator build for the walkthrough; times are estimates, not driven. The planner itself builds outings from the live catalogue. A wider reviewed set (a 1–2 h trip and a half-day) needs Kara's trial |
+| Real road routing for times, avoiding unsealed/private roads | 📋 Not built: times are straight-line × 1.3 at typical speeds; road surface isn't checked (every stop says so). Needs a routing provider (cost/approval) |
+| **Automatic walks (separate opt-in, off by default):** Profile › Automatic recording › "Record my walks automatically". A steady walk (250 m from the start at walking pace after 3 minutes) is recorded as a walk; pottering about isn't; walks under 10 minutes or 500 m are deleted; a long pause (8 minutes) ends it; getting into a car ends it, so nothing is counted twice. Walks never colour roads. Drives-only, walks-only or both. Manual walking unchanged | ☑️ Built and tested (detection and end-to-end recording tests); ⏳ real walks on the Samsung. Cycling isn't recorded either way |
+| Expanding the verified SA catalogue with a reviewed list of photos | 📋 Next: needs a reviewed list tying each checked photo to one exact place |
+| iPhone build | Runs in CI; recent runs were delayed by GitHub's macOS runner shortage (not a code error) |
 
 ## Integrated test build — 23 December 2026: what's real
 One build with every item from the morning milestone (Android test build **1.0.46 or later**,
@@ -863,9 +885,10 @@ development.
 
 ## 17. Recommended next steps
 
-1. **Kara:** install test build **1.0.46 or later** over the top and run `docs/TEST_INTEGRATED.md`
-   (sections A–H parked or on foot; section I is the driving checklist). Send back what passed,
-   what failed and what doesn't feel right.
+1. **Kara:** install test build **1.0.50 or later** over the top and run `docs/TEST_1050.md`
+   (version, photos and duplicates, the Adventure Planner, automatic walks; then a real outing and
+   real walks), plus anything not yet tried from `docs/TEST_INTEGRATED.md`. Judge honestly whether
+   the planned outing was worth doing.
 2. **Kara and ChatGPT:** review the screenshots (`docs/screenshots/integrated-*.png`): purpose
    map colours, walk styling, Memories and recap art, Adventures, Hidden Gems wording, photo
    credits and the "Where to next?" widget.
@@ -885,6 +908,7 @@ development.
 
 | Date | Session summary |
 |---|---|
+| 2026-12-23 (evening) | **Test build 1.0.50, one coherent build:** visible version fixed (App info and Profile, guarded in CI); several verified photos per place with a gallery and daily-varied hero, Wikipedia-linked places, duplicate places merged (Fort Glanville); add-your-photo flow in test mode (EXIF stripped, review, report, withdraw, contributor stamps); **A+ Adventure Planner outings** (time incl. the way home, interests, effort, access, 2WD, new roads, Surprise me; honest reasons and cautions; widen when nothing fits; save, start, reorder, skip, tick off; completed outings reach Journeys, Discoveries and the Passport); **optional automatic walks**, separate from drives. 173 automated tests. No server change, no billing, nothing published. Test script `docs/TEST_1050.md` |
 | 2026-12-23 (day) | **Integrated test build (1.0.46+), the whole morning milestone in one build:** purpose-coloured map with chosen colours, default purpose and private work roads; walking with optional real step counts; private trip photos; Memories and illustrated recaps (preview); Adventures with real progress, stamps, a family challenge and custom challenges (preview); Hidden Gems full flow in test mode (nothing published); gardens and heritage sites; verified Wikimedia Commons destination photos with credits; "Where to next?" large widget; automatic-recording readiness and recent-activity log. Two server updates prepared and tested locally, **not applied**. Local database migrations v3–v4 are additive. 142 automated tests plus RLS tests. Test script `docs/TEST_INTEGRATED.md` |
 | 2026-12-23 (overnight) | **Cohesive redesign (test build 1.0.39+):** original artwork kit (patches, contours, route drawings, illustrations); Journeys travel journal with purpose tags, filters and notes; Discoveries with Nearby, Want to go and Been there; Adventure Passport replacing Statistics; restrained amber and Layers on Explore; illustrated onboarding with optional automatic recording; Wanderer preview with Adventure Planner, insights and offline discovery packs (no billing). Additive database migration (purpose, note, want-to-go; phone only). Emulator walkthrough now covers every new screen with sample data (emulator build only). 105 automated tests |
 | 2026-12-22 (night, later) | **Explore redesign checked and fixed on the emulator:** the test now walks through setup, search, Wander, a place card and dark mode. Fixes: Back reopened setup; the map started on a world view; Wander did nothing without a location fix; search showed duplicates; the legend said green in Wander; place pins too small. CI now retries Maven Central rate limits. Build 1.0.34 for Kara with a pass/fail test |
