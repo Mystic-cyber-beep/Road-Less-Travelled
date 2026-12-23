@@ -117,6 +117,7 @@ sleep 4
 # ---- The redesigned screens, with the emulator build's sample journeys and places ----
 open_link() { adb shell am start -W -a android.intent.action.VIEW -d "roadlesstravelled://$1" app.roadlesstravelled > /dev/null; sleep "${2:-4}"; }
 back() { adb shell input keyevent KEYCODE_BACK; sleep 2; }
+unlock() { if adb exec-out uiautomator dump /dev/tty 2>/dev/null | grep -q "Preview it free"; then tap "Preview it free"; sleep 2; fi; return 0; }
 swipe_up() { adb shell input swipe 540 1900 540 700 400; sleep 2; }
 # sample journeys need their roads downloaded and matched first (logged when ready)
 for i in $(seq 1 60); do adb logcat -d | grep -q "\[sample\] sample journeys ready" && break; sleep 5; done
@@ -153,10 +154,10 @@ appshot 24-plan-results 2; swipe_up; appshot 24-plan-results-2 2
 tap "^See the plan" && appshot 24-outing 6 && swipe_up && appshot 24-outing-2 2 && swipe_up && appshot 24-outing-3 2 && back
 adb shell input keyevent KEYCODE_BACK; sleep 2
 # the saved sample outing (built from real places): its itinerary with stops to tick off
-open_link plan 4 && tap "Mount Lofty Botanic Garden" && appshot 24-saved-outing 6 && swipe_up && appshot 24-saved-outing-2 2 && back && back
-open_link plan 4 && tap "Second Falls, Waterfall Gully" && appshot 44-hills-outing 6 && swipe_up && appshot 44-hills-outing-2 2 && swipe_up && appshot 44-hills-outing-3 2 && back && back
+open_link plan 4 && unlock && tap "Mount Lofty Botanic Garden" && appshot 24-saved-outing 6 && swipe_up && appshot 24-saved-outing-2 2 && back && back
+open_link plan 4 && unlock && tap "Second Falls, Waterfall Gully" && appshot 44-hills-outing 6 && swipe_up && appshot 44-hills-outing-2 2 && swipe_up && appshot 44-hills-outing-3 2 && back && back
 # themed day: an op-shop day on Saturday (real OpenStreetMap places near the emulator's location)
-open_link plan 4 && tap "^Anything good" && swipe_up && tap "^Op shops" && sleep 1 && appshot 47-thrift-interests 1 && swipe_up && tap "^Saturday" && appshot 47-thrift-plan 2
+open_link plan 4 && unlock && tap "^Anything good" && swipe_up && tap "^Op shops" && sleep 1 && appshot 47-thrift-interests 1 && swipe_up && tap "^Saturday" && appshot 47-thrift-plan 2
 swipe_up; swipe_up; tap "Plan my adventure" && sleep 5
 for i in $(seq 1 30); do adb shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1; adb pull /sdcard/ui.xml /tmp/ui.xml > /dev/null 2>&1; grep -q "Outings worth the trip\|Nothing good enough" /tmp/ui.xml && break; sleep 5; done
 appshot 47-thrift-results 2; swipe_up; appshot 47-thrift-results-2 2
