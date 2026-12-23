@@ -5,7 +5,7 @@
 > commercial planning). Upload this file into any AI conversation to give it the full project
 > context.
 >
-> **Last updated:** 23 December 2026 (night: test build 1.0.57 — Samsung automatic-recording fix compiled in, background drives proven on the emulator, restart fix, hills and scenic drives, 13 reviewed real photos, Inspiration sample feed, simpler Passport) · **App test build:** Android 1.0.57+ / iPhone IPA (branch `claude/hopeful-carson-w8t3ch`) · **Family release (main):** Android 1.0.12
+> **Last updated:** 24 December 2026 (test build 1.0.61 — shared adventures with four sample routes and private drafts from your own journeys, themed op-shop and food days with opening hours and careful diet wording, quality labels on every place, 16 reviewed real photos, no false recording alert after a restart; recording still unproven on the Samsung) · **App test build:** Android 1.0.61+ / iPhone IPA (branch `claude/hopeful-carson-w8t3ch`) · **Family release (main):** Android 1.0.12
 >
 > **Kept up to date by:** Claude, at the end of every significant development session (see the
 > change log at the bottom). The detailed sources behind it live in the repository: `docs/PRODUCT_VISION.md`,
@@ -249,6 +249,39 @@ The founder explicitly wants the app to work in every country (e.g. a Bali trip 
 - Acceptance for each pilot: show coverage by region/category (mapped candidates vs verified recommended places vs reviewed photos); demonstrate multiple actual, worthwhile half-day/short-day itinerary results with accurate photos and stop types, credible time/return route, closure/parking/access plus clearly marked uncertainty. Audit a representative sample and manually check each hero stop in the featured routes against independent source evidence; publish a short honest test results table (wrong place/category/photo, unsafe access, fake/closed entry, route timing, source freshness). Zero known hard failures in promoted test itineraries before telling the founder they are ready to test. Verify app installs and geographical search/recording/route handoff on devices and label what is still unverified. Set up maintainable data refresh plan and owner-visible coverage, not an arbitrary worldwide completeness claim. Do not delay the core recording fix.
 
 No paid data source, live database migration, public publishing, spending, store submission, billing activation, merge to main or changes to Rediscovery Isle authorised.
+
+## Test build 1.0.61 — shared adventures, themed days, quality labels (24 December 2026)
+One Android test APK over the existing app (install over the top, no uninstall). Test script: `docs/TEST_1060.md` (use 1.0.61 or later). Nothing published, no server change, no billing, no new paid service. Builds on 1.0.57; the founder's three 24 December sections are what it answers.
+
+**1. Automatic recording — still not proven on the Samsung.**
+| Change | Status |
+|---|---|
+| Emulator, 1.0.59: two background drives, then a drive after a phone restart (app never opened) | ✅ on the emulator: each recorded and saved once (same as 1.0.57). Drive straight after a force-kill: not recorded (Android's 32-minute restart back-off, unchanged) |
+| False alarm after a restart: the 1.0.59 emulator showed "Recording didn't start by itself" right after the restart, although the drive then recorded. Cause: the stopping-place zone fired before Android let that job use location. Now, when the watcher is running, this is logged quietly ("zone-deferred") and the watcher starts the drive; a real failure still alerts. The alert is also cleared once recording starts | ☑️ Built and unit-tested (the test fails without the fix). Emulator check: EMULATOR_RESULT |
+| Samsung two-drive test | ⏳ Kara (TEST_1060 section 0) |
+
+**2. Shared scenic routes and adventures** — ☑️ built, unit-tested, emulator screenshots; nothing published.
+- Discoveries › Inspiration shows places and shared adventures in one photo-first feed, with chips Everything / Places / Shared adventures. Cards: photo, title, area, loop or one-way, distance, time with stops, number of stops, route shape.
+- **Four editorial sample routes** (labelled SAMPLE ADVENTURE, "Editorial sample"): a hills summit loop (Brownhill Creek → Greenhill and Summit roads → Mount Lofty Summit → optional Botanic Garden → back down Norton Summit Road), the coast from Henley to Maslin, two gorges and their waterfalls (Morialta, Waterfall Gully), and new: Maslin → Port Willunga → Second Valley. Each stop has a reviewed real photo; each route shows the date a person checked it, and warns when that is over a year old.
+- Route page: hero photo, route shape ("the shape, not the exact roads"), honest time and distance estimates, start, stops with photos, optional stops with Include switches, road and cautions. **Take me on this adventure** opens Google Maps with ordered waypoints; long routes are split into Parts (never dropping a stop), with progress; the app says Google picks its own roads. Optional private recording, never a second journey.
+- **Create shareable adventure** from a finished, non-work journey: trims both ends (500 m default, adjustable), offers nearby public places to replace the start and finish, title, summary and theme, two safety checks, and **What others would see** before saving. Saved as a **private draft on the phone only**; the journey itself is unchanged. Publishing routes stays off until backend, moderation and Kara's approval.
+- 📋 Not yet: sharing drafts with family or the public, community route reports, explorer profiles (concept only).
+
+**3. Themed days: op shops & vintage, markets, farm gates and cafés** — ☑️ built and unit-tested; the emulator walkthrough step was fixed in 1.0.61 (1.0.59's taps missed): EMULATOR_THEMED.
+- New place kinds from OpenStreetMap (named only): op shops and vintage (`shop=charity`, `second_hand`, `antiques`), cafés, markets (`amenity=marketplace`), farm gates (`shop=farm`). Left out: closed (`opening_hours=closed/off`), ended (`end_date` in the past), vacant, disused or former businesses, private or wholesale-only farms.
+- Adventure Planner interests **Op shops & vintage** and **Markets, farm gates & cafés**; a **Which day?** choice leaves out places the map says are closed that day. The opening-hours reader is deliberately cautious: plain weekly hours only; anything else (public holidays, "first Sunday", months, sunrise) counts as unknown, never open, and the stop says "check before you go".
+- Op-shop days string several shops together with a café; "Anything good" never sends people to businesses, and the Explore map isn't filled with café pins (businesses have their own Nearby filters).
+- Optional café diet (vegan, vegetarian, gluten-free), kept on the phone. Wording follows the map exactly: "Mapped as fully vegan" vs "Vegan options on the map"; gluten-free always warns about cross-contact and coeliac disease; organic says "certification not checked". Allergy safety is never inferred.
+- 🟡 Coverage depends on OpenStreetMap, which is patchy for small businesses and hours. ATDW (the Australian Tourism Data Warehouse) not yet investigated. No statewide coverage table yet.
+
+**4. Quality gate** — ☑️ built and unit-tested.
+- Every place card and outing stop shows its tier: **Reviewed** (a person checked the place and photo), **Mapped · on Wikidata** (an independent record, not reviewed), **Mapped · not reviewed**, or **Member suggestion** (test). A name or a single tag never makes a place "Reviewed".
+- Regression suite for the handover's cases: Grange Hall 1898 not a lookout; the two First Falls keep their own photos (and one in Bali gets none); duplicates merged; café diet ambiguity; closed and vanished businesses; no photo and unknown access never pad an itinerary; seasonal closure; private access; stale shared route; places outside SA (Bali, Tasmania) read the same way.
+- 📋 Not yet: a review queue and report flow for map places (Hidden Gems have one), a global ingestion pipeline (Overture, Wikidata at scale), coverage tables for SA, another state and Bali.
+
+**5. Real photos** — 16 of 36 listed SA places now have a reviewed photo. New (Kara's leads), reviewed by eye on Commons thumbnails: **Port Willunga** old jetty pylons at sunset (Nolham, CC BY-SA 4.0), **Second Valley** cove and jetty (Luke Anderson, CC BY 2.0), **Belair National Park** lawns and pines (Yu Chu Chin, CC BY-SA 4.0). Rejected: plain sand-and-sea shots, close-up rocks, a plaque. They also appear as Inspiration sample posts.
+
+Automated checks: 230 tests, TypeScript clean. iPhone build: IPHONE_RESULT.
 
 ## Test build 1.0.57 — answers the founder's afternoon review (23 December 2026, night)
 One integrated Android test APK over the existing app (install over the top, no uninstall). Test script: `docs/TEST_1054.md` (use 1.0.57 or later). Nothing published, no server change, no billing.
@@ -562,6 +595,9 @@ different roads, find hidden gems and make memories, ideally together in the rea
 - privacy tests;
 - worldwide search and km/miles (☑️);
 - the earthy app icon.
+- shared adventures: four editorial sample routes and private drafts from your own journeys (☑️, 1.0.61; nothing published);
+- themed days: op shops & vintage, markets, farm gates and cafés, with day and diet choices (☑️, 1.0.61);
+- quality tier labels on every place and stop, and the quality-gate regression suite (☑️, 1.0.61).
 
 **In progress (Phase 1, secure foundations):**
 - confirming the widgets on real phones;
@@ -1039,6 +1075,7 @@ development.
 
 | Date | Session summary |
 |---|---|
+| 2026-12-24 | **Test build 1.0.61 (answers the three 24 December sections):** shared adventures in Inspiration (four labelled editorial routes with real photos, Google Maps handoff split into parts without dropping stops, optional private recording, route check dates) and private shareable drafts from your own non-work journeys (trim, public start/finish, preview of what others would see; nothing published); themed days (op shops & vintage, markets, farm gates, cafés) with a cautious opening-hours reader, day choice and map-exact diet wording; quality tier on every place and stop; regression suite for the quality-gate cases; three more reviewed photos (Port Willunga, Second Valley, Belair: 16 of 36); no false "didn't start" alert after a restart. 230 automated tests. Recording still unproven on the Samsung |
 | 2026-12-23 (night) | **Test build 1.0.57 (answers the afternoon review):** emulator proof that two background drives in a row now start, record and save by themselves (1.0.56) and, in 1.0.57, also after a phone restart with the app never opened (background-only processes now load the settings and account; stranded entries repaired); found that the 1.0.51/1.0.54 Android patch was never compiled (Expo used a prebuilt expo-location); now built from source and checked in CI; second Samsung automatic-recording fix (the location service now starts at the moments Android allows: zone exit, restart, update), shareable diagnostics, emulator restart test (first emulator run was invalid and is fixed); Hills & mountains and Scenic drives with five reviewed scenic roads, route preview, misclassified viewpoints and generic names fixed; 13 reviewed real Commons photos bundled (13 of 36 listed places); Inspiration sample feed (labelled, local only); simpler Passport. 194 automated tests. Recording still unproven on the Samsung |
 | 2026-12-23 (late evening) | **Test build 1.0.51: Samsung automatic recording fix.** Root cause: expo-location refuses to start location recording from the background and the zone event arrives late through a scheduled job, so every Android automatic start failed (Kara's seven blocked starts and repeated "Are you driving?" alerts). Now a quiet low-power watcher service stays running and is switched to recording and back (allowed by Android), with a small expo-location patch; one deduplicated fallback notification at most; the failure reason logged; Readiness separates set up from proven. Android simulation tests of the Samsung case. 181 automated tests. Not yet proven on the Samsung |
 | 2026-12-23 (evening) | **Test build 1.0.50, one coherent build:** visible version fixed (App info and Profile, guarded in CI); several verified photos per place with a gallery and daily-varied hero, Wikipedia-linked places, duplicate places merged (Fort Glanville); add-your-photo flow in test mode (EXIF stripped, review, report, withdraw, contributor stamps); **A+ Adventure Planner outings** (time incl. the way home, interests, effort, access, 2WD, new roads, Surprise me; honest reasons and cautions; widen when nothing fits; save, start, reorder, skip, tick off; completed outings reach Journeys, Discoveries and the Passport); **optional automatic walks**, separate from drives. 173 automated tests. No server change, no billing, nothing published. Test script `docs/TEST_1050.md` |

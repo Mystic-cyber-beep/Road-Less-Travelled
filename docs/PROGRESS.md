@@ -7,12 +7,22 @@
 ## Where things stand
 
 - **Released to the family (main):** 1.0.12 (Android APK, GitHub release `android-latest`).
-- **Test branch:** `claude/hopeful-carson-w8t3ch` (APK 1.0.57+). Prerelease APK `android-latest-claude-hopeful-carson-w8t3ch`;
+- **Test branch:** `claude/hopeful-carson-w8t3ch` (APK 1.0.61+). Prerelease APK `android-latest-claude-hopeful-carson-w8t3ch`;
   unsigned iPhone IPA `ios-latest-claude-hopeful-carson-w8t3ch`. **Do not merge to main until Kara approves.**
 - **Current phase:** Phase 1 (secure foundations and worldwide basics).
 
 ## Done (newest first)
 
+- **2026-12-24 — 1.0.61.** Shared adventures: `core/adventures.ts` (route points, estimates, `directionLegs` ≤9 waypoints
+  per part, `draftLine`/`trimToPlace`, `routeCautions` with `checked` dates), `data/sampleAdventures.ts` (4 editorial),
+  `services/adventures.ts` (saved, drafts, leg progress in kv), `components/AdventureCard.tsx`, `app/route/[id].tsx`,
+  `app/route-draft.tsx` (from a complete non-work journey; private draft only), feed mixing in `CommunityFeed.tsx`.
+  Themed days: kinds thrift/cafe/market/farm in `core/places.ts` (exclusions, diet tags as mapped, `THEMED_KINDS`, kept off
+  Explore and "Everything" via `cachedPlaces(..., includeThemed)`), `core/hours.ts` (cautious `dayState`), `core/outings.ts`
+  (interests thrift/food, `day`, `diet`, `servesDiet`, `closedThatDay`, `themedFacts`, repeatable kinds), plan.tsx day and
+  diet chips; `CATALOGUE_VERSION` 3. Quality: `core/quality.ts` tiers + `components/TierLine.tsx`; `qualityGate.test.ts`.
+  Recording: `zone-deferred` (no false alert when the watcher runs), prompt cleared by title. Photos: Port Willunga, Second
+  Valley, Belair reviewed (16/36). 230 tests. Test script `docs/TEST_1060.md`. **Recording still unproven on the Samsung.**
 - **2026-12-23 night — 1.0.57.** Background-only processes (after a restart/update) never ran `bootstrap`, so
   `store.autoTrack` was the default (off): checks were abandoned, the watcher stopped, journeys got user 'local'. Every
   background task now calls `ensureStoredState()` (src/services/backgroundState.ts) first; bootstrap repairs stranded
