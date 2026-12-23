@@ -7,12 +7,18 @@
 ## Where things stand
 
 - **Released to the family (main):** 1.0.12 (Android APK, GitHub release `android-latest`).
-- **Test branch:** `claude/hopeful-carson-w8t3ch` (APK 1.0.50+). Prerelease APK `android-latest-claude-hopeful-carson-w8t3ch`;
+- **Test branch:** `claude/hopeful-carson-w8t3ch` (APK 1.0.51+). Prerelease APK `android-latest-claude-hopeful-carson-w8t3ch`;
   unsigned iPhone IPA `ios-latest-claude-hopeful-carson-w8t3ch`. **Do not merge to main until Kara approves.**
 - **Current phase:** Phase 1 (secure foundations and worldwide basics).
 
 ## Done (newest first)
 
+- **2026-12-23 late evening — 1.0.51, Samsung automatic recording fix.** Root cause: expo-location throws
+  ForegroundServiceStartNotAllowed for any background start, and geofence events reach JS via a scheduled job. Fix: an
+  Android low-power watcher service (`startUpdates('watch')`, `autoTrack.onWatchFixes`, `ensureWatcher`) switched rather than
+  restarted (`tracking.releaseUpdates`), plus `patches/expo-location+58.0.24.patch` (changing a running service from the
+  background). Deduplicated fallback notification, failure category in the log, Readiness `proven`. Tests:
+  `services/__tests__/autoTrackAndroid.test.ts` (Samsung simulation); the zone suite now runs as iPhone. 181 tests.
 - **2026-12-23 evening — test build 1.0.50.** Version label: `app.config.js` sets versionName `1.0.<run>`,
   `core/buildInfo.ts` + Profile footer, CI checks the APK with aapt2. Place photos: `core/photoLicence.ts`
   (several P18s, `wikipediaRef`, `heroIndex`), `services/placePhotos.ts` (Wikipedia → Wikidata, up to 4 photos),

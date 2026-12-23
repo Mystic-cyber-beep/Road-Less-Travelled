@@ -5,7 +5,7 @@
 > commercial planning). Upload this file into any AI conversation to give it the full project
 > context.
 >
-> **Last updated:** 23 December 2026 (evening: test build 1.0.50 — A+ Adventure Planner outings, optional automatic walks, version fix, place photo galleries and contributed photos in test mode, merged duplicate places) · **App test build:** Android 1.0.50+ / iPhone IPA (branch `claude/hopeful-carson-w8t3ch`) · **Family release (main):** Android 1.0.12
+> **Last updated:** 23 December 2026 (late evening: test build 1.0.51 — fix for Samsung automatic recording failing to start in the background, on top of 1.0.50's Adventure Planner, automatic walks and place photos) · **App test build:** Android 1.0.51+ / iPhone IPA (branch `claude/hopeful-carson-w8t3ch`) · **Family release (main):** Android 1.0.12
 >
 > **Kept up to date by:** Claude, at the end of every significant development session (see the
 > change log at the bottom). The detailed sources behind it live in the repository: `docs/PRODUCT_VISION.md`,
@@ -201,6 +201,29 @@ Kara reports repeated “Are you driving? Tap to record this journey” notifica
 - Investigate the actual Android background failure, not merely hide the alert: permission and foreground-location service declarations, geofence/activity recognition transition timing, whether asynchronous Expo/JS startup loses the system's permitted background-start window, service lifecycle and Samsung battery settings. Official Android guidance: https://developer.android.com/develop/background-work/services/fgs/restrictions-bg-start and https://developer.android.com/develop/background-work/services/fgs/service-types. Investigate an Android-native geofence/activity transition receiver or other supported architecture if Expo's JS lifecycle is insufficient; use platform-approved APIs, proper background-location permission and clear opt-in. Don't assume a release to the store or subscription fixes OS restrictions. Record exact error category safely (e.g. service start not allowed, permission denied) so Readiness and Recently don't mislead.
 - Fix repeated notifications/rearms immediately: idempotent single recording/check state, dedupe and cooldown across overlapping events, cancel stale fallback notices when recording starts or ends, respect pause and drive/walk opt-ins. A single quiet actionable alert only if recording genuinely cannot start and user needs to act while stopped; never pop up repeated high-priority start prompts. Preserve legally required ongoing foreground recording notification/status, privacy pause and opt-out; do not hide active tracking or disable required notifications.
 - Real-device acceptance: after opt-in and readiness, lock phone and take consecutive drive trips without opening/tapping the app; confirm both start, stop, save separately, no missing start beyond clear measured tolerance, no duplicates or repeated prompts. Separately test automatic walks, walk-to-drive transition, pause, screen locked, app background/killed where supported, offline and battery behavior. Mark unsupported cases honestly. Until proven, manual recording while parked is the fallback. Prioritize this before launch and before adding more side features. No live backend changes, spending, or publication authorized.
+
+## Test build 1.0.51 — automatic recording fix for the Samsung (23 December 2026, late evening)
+Answers "Real Samsung automatic recording failure" (above). **Not yet proven on the Samsung: automatic recording stays unpassed until Kara's two-trip test.**
+
+**Root cause (found in the code, not guessed):** on Android, the stopping-place zone (geofence) only reaches the app through a
+*scheduled background job*, which runs after Android's short allowance for starting a location service has passed. Worse,
+expo-location itself refuses to start a location service whenever the app isn't open: it throws
+"ForegroundServiceStartNotAllowed" before even asking Android. So on Android **every** automatic start failed and fell back to the
+"Are you driving?" notification, again on each retry: Kara's seven blocked starts. Battery "Unrestricted" alone could not fix this.
+
+Further evidence from Kara (before installing 1.0.51): a 5-minute drive to West Lakes produced five "Are you driving?" alerts, one a minute from 2:54 to 2:58 pm (`docs/screenshots/samsung-repeated-prompts-1.0.50.jpg`). This matches the cause: each failed start re-armed the zone where the car was, the car left it within a minute, and the next start failed too.
+
+| Change | Status |
+|---|---|
+| **Quiet watcher (Android):** while automatic recording is on, one low-power location service keeps running with a silent notification "Ready for your next drive" (or walk). It uses Wi-Fi/mobile-network location, only when the phone has moved, not GPS. When the phone moves off, it switches the *same* service to checking, recording, and back to watching. Android allows changing a running service from the background; it's starting a new one that it blocks. expo-location is patched (`patches/expo-location+58.0.24.patch`) to allow exactly that and nothing more | ☑️ Built; tested with an Android simulation that refuses new background services like the Samsung: two drives in a row start and stop by themselves, no prompts. ⏳ Samsung |
+| Never stop and restart: finishing, discarding or pausing a recording goes straight back to watching | ☑️ Tested |
+| The zone stays as a backup; iPhone works as before (it wakes the app for the zone) | ☑️ Tested |
+| **No repeated alerts:** the fallback notification only when recording genuinely couldn't start, at most once every 30 minutes, replacing (not stacking), drives only, never while paused, cleared once recording starts. Reworded: "Recording didn't start by itself — once you've stopped safely, open the app" | ☑️ Tested (three failures → one notification) |
+| **Exact reason kept:** a category only (for example "Android blocked starting from the background", "location permission missing"), shown in Automatic recording › Recently. No coordinates | ☑️ Tested |
+| **Honest Readiness:** "Set up" is separate from "proven". After a failed start it says "Set up, but recent trips didn't start by themselves" and never promises the next drive; with no trip yet it says "not yet confirmed by a real trip"; Explore shows "needs attention" | ☑️ Tested |
+| Battery cost of the watcher | 📋 To measure on the Samsung over a normal day (Settings › Battery). Expected small (no GPS while watching) |
+| After restarting the phone | 🟡 Open the app once to start watching again (Android doesn't let it start by itself after a restart). Readiness says so |
+| Native geofence/activity-transition receiver | 📋 Not needed for this design; kept as the next option if the Samsung still blocks it |
 
 ## Test build 1.0.50 — 23 December 2026 (evening): what's real
 One coherent build for Kara's Samsung with everything since 1.0.46, answering her Samsung feedback and
@@ -897,7 +920,8 @@ development.
 
 ## 17. Recommended next steps
 
-1. **Kara:** install test build **1.0.50 or later** over the top and run `docs/TEST_1050.md`
+1. **Kara:** install test build **1.0.51 or later** over the top. First the automatic recording test at the top of
+   `docs/TEST_1050.md` (two drives in a row without touching the phone), then the rest of `docs/TEST_1050.md`
    (version, photos and duplicates, the Adventure Planner, automatic walks; then a real outing and
    real walks), plus anything not yet tried from `docs/TEST_INTEGRATED.md`. Judge honestly whether
    the planned outing was worth doing.
@@ -920,6 +944,7 @@ development.
 
 | Date | Session summary |
 |---|---|
+| 2026-12-23 (late evening) | **Test build 1.0.51: Samsung automatic recording fix.** Root cause: expo-location refuses to start location recording from the background and the zone event arrives late through a scheduled job, so every Android automatic start failed (Kara's seven blocked starts and repeated "Are you driving?" alerts). Now a quiet low-power watcher service stays running and is switched to recording and back (allowed by Android), with a small expo-location patch; one deduplicated fallback notification at most; the failure reason logged; Readiness separates set up from proven. Android simulation tests of the Samsung case. 181 automated tests. Not yet proven on the Samsung |
 | 2026-12-23 (evening) | **Test build 1.0.50, one coherent build:** visible version fixed (App info and Profile, guarded in CI); several verified photos per place with a gallery and daily-varied hero, Wikipedia-linked places, duplicate places merged (Fort Glanville); add-your-photo flow in test mode (EXIF stripped, review, report, withdraw, contributor stamps); **A+ Adventure Planner outings** (time incl. the way home, interests, effort, access, 2WD, new roads, Surprise me; honest reasons and cautions; widen when nothing fits; save, start, reorder, skip, tick off; completed outings reach Journeys, Discoveries and the Passport); **optional automatic walks**, separate from drives. 173 automated tests. No server change, no billing, nothing published. Test script `docs/TEST_1050.md` |
 | 2026-12-23 (day) | **Integrated test build (1.0.46+), the whole morning milestone in one build:** purpose-coloured map with chosen colours, default purpose and private work roads; walking with optional real step counts; private trip photos; Memories and illustrated recaps (preview); Adventures with real progress, stamps, a family challenge and custom challenges (preview); Hidden Gems full flow in test mode (nothing published); gardens and heritage sites; verified Wikimedia Commons destination photos with credits; "Where to next?" large widget; automatic-recording readiness and recent-activity log. Two server updates prepared and tested locally, **not applied**. Local database migrations v3–v4 are additive. 142 automated tests plus RLS tests. Test script `docs/TEST_INTEGRATED.md` |
 | 2026-12-23 (overnight) | **Cohesive redesign (test build 1.0.39+):** original artwork kit (patches, contours, route drawings, illustrations); Journeys travel journal with purpose tags, filters and notes; Discoveries with Nearby, Want to go and Been there; Adventure Passport replacing Statistics; restrained amber and Layers on Explore; illustrated onboarding with optional automatic recording; Wanderer preview with Adventure Planner, insights and offline discovery packs (no billing). Additive database migration (purpose, note, want-to-go; phone only). Emulator walkthrough now covers every new screen with sample data (emulator build only). 105 automated tests |
