@@ -10,7 +10,9 @@ import { LonLat } from './geo';
  * places, government open data and community Hidden Gems can join the same map later.
  */
 
-export type PlaceKind = 'lookout' | 'waterfall' | 'beach' | 'picnic' | 'reserve' | 'camp' | 'garden' | 'heritage' | 'scenic';
+export type PlaceKind = 'lookout' | 'waterfall' | 'beach' | 'picnic' | 'reserve' | 'camp' | 'garden' | 'heritage' | 'scenic' | 'thrift' | 'cafe' | 'market' | 'farm';
+/** Places for themed days out (op shops, cafés, markets, farm gates): businesses, so hours and facts matter more. */
+export const THEMED_KINDS: PlaceKind[] = ['thrift', 'cafe', 'market', 'farm'];
 export type PlaceSource = 'osm' | 'curated' | 'community';
 
 export interface Place {
@@ -20,7 +22,13 @@ export interface Place {
   lonlat: LonLat;
   source: PlaceSource;
   /** facts worth showing before someone goes, when the map has them */
-  info: { fee?: string; hours?: string; access?: string; description?: string; wheelchair?: string; website?: string; ele?: number };
+  info: {
+    fee?: string; hours?: string; access?: string; description?: string; wheelchair?: string; website?: string; ele?: number;
+    /** dietary and organic tags exactly as mapped ("only", "yes", "no"): facts from the map, never a safety guarantee */
+    diet?: { vegan?: string; vegetarian?: string; gluten_free?: string; organic?: string };
+    /** op shops: who runs it ("charity") or what it sells second-hand */
+    shop?: string;
+  };
   /** the Wikidata item the map itself links this place to (e.g. "Q1234"): the main way photos are found */
   wikidata?: string;
   /** the map's own Wikipedia link ("en:Title"), used to find the Wikidata item when there's no direct link */
@@ -43,6 +51,10 @@ export const PLACE_KINDS: Record<PlaceKind, { label: string; icon: string; color
   garden: { label: 'Garden', icon: 'flower', color: '#C0577A', discovery: 'walk' },
   heritage: { label: 'Heritage site', icon: 'library', color: '#7A6A4F', discovery: 'history' },
   scenic: { label: 'Scenic drive', icon: 'car-sport', color: '#4E7D5B', discovery: 'other' },
+  thrift: { label: 'Op shop & vintage', icon: 'shirt', color: '#A0527A', discovery: 'other' },
+  cafe: { label: 'Café', icon: 'cafe', color: '#8A5A3C', discovery: 'food' },
+  market: { label: 'Market', icon: 'basket', color: '#C2702E', discovery: 'food' },
+  farm: { label: 'Farm gate', icon: 'nutrition', color: '#6C8A2E', discovery: 'food' },
 };
 
 export const placeLabel = (p: Place) => p.name ?? PLACE_KINDS[p.kind].label;
@@ -87,12 +99,16 @@ export function placesQuery([w, s, e, n]: [number, number, number, number]): str
   nwr["leisure"="garden"]["garden:type"="botanical"]["name"]${bb};
   nwr["leisure"="garden"]["name"~"[Bb]otanic|[Aa]rboretum"]${bb};
   nwr["historic"~"^(ruins|castle|fort|archaeological_site|mine|ship|aircraft|monastery)$"]["name"]${bb};
+  nwr["shop"~"^(charity|second_hand|antiques)$"]["name"]${bb};
+  nwr["amenity"="cafe"]["name"]${bb};
+  nwr["amenity"="marketplace"]["name"]${bb};
+  nwr["shop"="farm"]["name"]${bb};
 );
-out center tags 1500;`;
+out center tags 2500;`;
 }
 
 /** Named places of some kinds across a large area, for the Adventure Planner (smaller answer). */
-export function namedPlacesQuery([w, s, e, n]: [number, number, number, number], kinds: PlaceKind[], limit = 600): string {
+export function namedPlacesQuery([w, s, e, n]: [number, number, number, number], kinds: PlaceKind[], limit = kinds.includes('cafe') ? 2500 : 600): string {
   const bb = `(${s},${w},${n},${e})`;
   const parts: Record<PlaceKind, string[]> = {
     lookout: [`node["tourism"="viewpoint"]["name"]${bb};`],
@@ -104,6 +120,10 @@ export function namedPlacesQuery([w, s, e, n]: [number, number, number, number],
     garden: [`nwr["leisure"="garden"]["garden:type"="botanical"]["name"]${bb};`, `nwr["leisure"="garden"]["name"~"[Bb]otanic|[Aa]rboretum"]${bb};`],
     heritage: [`nwr["historic"~"^(ruins|castle|fort|archaeological_site|mine|ship|aircraft|monastery)$"]["name"]${bb};`],
     scenic: [], // from the reviewed list of scenic drives, not the map
+    thrift: [`nwr["shop"~"^(charity|second_hand|antiques)$"]["name"]${bb};`],
+    cafe: [`nwr["amenity"="cafe"]["name"]${bb};`],
+    market: [`nwr["amenity"="marketplace"]["name"]${bb};`],
+    farm: [`nwr["shop"="farm"]["name"]${bb};`],
   };
   return `[out:json][timeout:45];
 (
@@ -132,6 +152,12 @@ function kindOf(tags: Record<string, string>): PlaceKind | null {
   if (tags.tourism === 'camp_site') return 'camp';
   if (tags.leisure === 'garden' && (tags['garden:type'] === 'botanical' || /botanic|arboretum/i.test(tags.name ?? ''))) return 'garden';
   if (/^(ruins|castle|fort|archaeological_site|mine|ship|aircraft|monastery)$/.test(tags.historic ?? '') && tags.name) return 'heritage';
+  // themed days: named businesses only
+  if (!tags.name) return null;
+  if (/^(charity|second_hand|antiques)$/.test(tags.shop ?? '')) return 'thrift';
+  if (tags.amenity === 'cafe') return 'cafe';
+  if (tags.amenity === 'marketplace') return 'market';
+  if (tags.shop === 'farm') return 'farm';
   return null;
 }
 
@@ -146,6 +172,11 @@ function excluded(tags: Record<string, string>): boolean {
   if (tags.historic === 'mine' && /shaft|adit/i.test(`${tags.mine ?? ''} ${tags['mine:type'] ?? ''} ${tags.man_made ?? ''}`)) return true;
   if (tags.leisure === 'garden' && /^(private|residential)$/.test(tags['garden:type'] ?? '')) return true;
   if (/heritage agreement|covenant/i.test(`${tags.protection_title ?? ''} ${tags.name ?? ''}`)) return true;
+  // businesses the map says have closed, or that only trade privately
+  if (/^(closed|off)$/i.test((tags.opening_hours ?? '').trim())) return true;
+  if (tags.end_date && /^\d{4}/.test(tags.end_date) && Date.parse(tags.end_date) < Date.now()) return true;
+  if (tags.shop === 'vacant' || tags['disused:shop'] || tags['disused:amenity'] || tags['was:shop'] || tags['was:amenity']) return true;
+  if (tags.shop === 'farm' && /^(no|private|wholesale)$/.test(tags.access ?? tags.wholesale ?? '')) return true;
   return false;
 }
 
@@ -176,6 +207,12 @@ export function parsePlaces(json: any): Place[] {
     if (tags.wheelchair) info.wheelchair = tags.wheelchair;
     const ele = parseFloat(tags.ele ?? '');
     if (Number.isFinite(ele) && ele > -500 && ele < 9000) info.ele = Math.round(ele);
+    const diet: NonNullable<Place['info']['diet']> = {};
+    for (const [k, tag] of [['vegan', 'diet:vegan'], ['vegetarian', 'diet:vegetarian'], ['gluten_free', 'diet:gluten_free'], ['organic', 'organic']] as const) {
+      if (/^(only|yes|no|limited)$/.test(tags[tag] ?? '')) diet[k] = tags[tag];
+    }
+    if (Object.keys(diet).length) info.diet = diet;
+    if (kind === 'thrift') info.shop = tags.shop;
     const site = tags.website ?? tags['contact:website'];
     if (site && /^https:\/\//.test(site)) info.website = site;
     const wd = /^Q\d{1,10}$/.test(tags.wikidata ?? '') ? tags.wikidata : undefined;
@@ -196,6 +233,15 @@ export function placeNotes(p: Place): string[] {
   else if (access === 'destination') notes.push('Local access only');
   else if (access && access !== 'yes') notes.push(`Access: ${access}`);
   if (wheelchair === 'yes') notes.push('Wheelchair accessible');
+  const d = p.info.diet ?? {};
+  if (d.vegan === 'only') notes.push('Fully vegan (on the map)');
+  else if (d.vegan === 'yes') notes.push('Vegan options (on the map)');
+  else if (d.vegetarian === 'only') notes.push('Fully vegetarian (on the map)');
+  else if (d.vegetarian === 'yes') notes.push('Vegetarian options (on the map)');
+  if (d.gluten_free === 'yes' || d.gluten_free === 'only') notes.push('Gluten-free options (ask about cross-contact)');
+  if (d.organic === 'yes' || d.organic === 'only') notes.push('Organic (not checked)');
+  if (p.info.shop === 'charity') notes.push('Charity op shop');
+  if (p.kind === 'farm') notes.push('Buy at the farm shop only');
   return notes;
 }
 
@@ -213,7 +259,7 @@ export function coreName(name: string | null): string {
     .trim();
 }
 
-const RANK: PlaceKind[] = ['waterfall', 'lookout', 'beach', 'heritage', 'garden', 'picnic', 'camp', 'reserve', 'scenic'];
+const RANK: PlaceKind[] = ['waterfall', 'lookout', 'beach', 'heritage', 'garden', 'market', 'farm', 'thrift', 'cafe', 'picnic', 'camp', 'reserve', 'scenic'];
 
 /**
  * One destination mapped more than once becomes one card: the same name within 400 m, the same

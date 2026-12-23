@@ -28,7 +28,7 @@ export async function placesFor(center: LonLat, budget: TimeBudget, mood: Mood, 
     return { places, offline: false };
   } catch {
     // no reception or the free server is busy: use places already saved on the phone
-    return { places: cached?.places ?? cachedPlaces(box), offline: true };
+    return { places: cached?.places ?? cachedPlaces(box, true), offline: true };
   }
 }
 

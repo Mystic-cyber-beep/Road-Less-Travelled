@@ -1,5 +1,5 @@
 import { haversine, LonLat } from '../core/geo';
-import { Place, isSuggestable, mergeSamePlaces, parsePlaces, placeTileBBox, placeTileKey, placeTilesFor, placesQuery } from '../core/places';
+import { Place, THEMED_KINDS, isSuggestable, mergeSamePlaces, parsePlaces, placeTileBBox, placeTileKey, placeTilesFor, placesQuery } from '../core/places';
 import { kvGet, kvSet } from '../data/db';
 import { overpassRequest } from './roadData';
 
@@ -14,7 +14,7 @@ const failedAt = new Map<string, number>();
 let busy = false;
 
 const cacheKey = (tile: string) => `places:v1:${tile}`;
-const CATALOGUE_VERSION = 2;
+const CATALOGUE_VERSION = 3; // 3: op shops, cafés, markets and farm gates joined
 
 /** From memory or the phone's cache; null when the tile still has to be downloaded. */
 async function cachedTile(tile: string): Promise<Place[] | null> {
@@ -51,10 +51,13 @@ async function downloadTiles(tiles: string[]): Promise<boolean> {
   }
 }
 
-/** Places cached in memory for the box (instant, no network). */
-export function cachedPlaces(bounds: [number, number, number, number]): Place[] {
+/**
+ * Places cached in memory for the box (instant, no network). Op shops, cafés, markets and farm
+ * gates only when asked for (Discoveries filters, themed days): they'd crowd the map otherwise.
+ */
+export function cachedPlaces(bounds: [number, number, number, number], includeThemed = false): Place[] {
   const out: Place[] = [];
-  for (const tile of placeTilesFor(bounds, 40)) out.push(...(mem.get(tile) ?? []).filter(isSuggestable));
+  for (const tile of placeTilesFor(bounds, 40)) out.push(...(mem.get(tile) ?? []).filter((p) => isSuggestable(p) && (includeThemed || !THEMED_KINDS.includes(p.kind))));
   return mergeSamePlaces(out, haversine);
 }
 
@@ -96,10 +99,10 @@ export function boxAround(p: LonLat, radiusKm: number): [number, number, number,
 }
 
 /** Places within about `radiusKm` (loading them if needed), nearest first. */
-export async function placesNear(p: LonLat, radiusKm: number, onLoaded?: () => void, maxTiles = 16): Promise<(Place & { distance: number })[]> {
+export async function placesNear(p: LonLat, radiusKm: number, onLoaded?: () => void, maxTiles = 16, includeThemed = false): Promise<(Place & { distance: number })[]> {
   const box = boxAround(p, radiusKm);
   await loadPlacesFor(box, 12, onLoaded ?? (() => {}), maxTiles);
-  const near = nearestPlaces(cachedPlaces(box), p, 400).filter((x) => x.distance <= radiusKm * 1000);
+  const near = nearestPlaces(cachedPlaces(box, includeThemed), p, includeThemed ? 900 : 400).filter((x) => x.distance <= radiusKm * 1000);
   return dedupeByName(near);
 }
 

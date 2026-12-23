@@ -33,14 +33,15 @@ export async function planOutings(prefs: OutingPrefs, onProgress: (m: string) =>
   const from = here ?? (mapState.zoom >= 8 ? mapState.center : null);
   if (!from) throw new Error('Allow location, or open the area you want to explore on the map first.');
   const { places, offline } = await placesFor(from, prefs.time, 'any', onProgress, ALL_KINDS);
+  // themed days: op shops, markets, farm gates and cafés, in their own (larger) search
+  const themedKinds: PlaceKind[] = [...(prefs.interests.includes('thrift') ? ['thrift' as const] : []), ...(prefs.interests.includes('food') ? ['market' as const, 'farm' as const, 'cafe' as const] : [])];
+  const themed = themedKinds.length ? (await placesFor(from, prefs.time, 'any', onProgress, themedKinds)).places : [];
   onProgress('Choosing places worth the trip and checking which roads you know…');
   const usable = withContext([...mergeSamePlaces(places.filter((p) => p.name && isSuggestable(p)), haversine), ...scenicPlaces()], haversine);
   const me = store.get().me.id;
   // the explored check runs only for places that could be part of an outing (nearest first)
-  const near = usable
-    .map((p) => ({ p, d: haversine(from, p.lonlat) }))
-    .sort((a, b) => a.d - b.d)
-    .slice(0, 400);
+  const nearest = (list: Place[], n: number) => list.map((p) => ({ p, d: haversine(from, p.lonlat) })).sort((a, b) => a.d - b.d).slice(0, n);
+  const near = [...nearest(usable, 400), ...nearest(mergeSamePlaces(themed.filter((p) => p.name && isSuggestable(p)), haversine), 400)];
   const cands: OutingCandidate[] = [];
   for (const { p } of near) cands.push({ ...p, photo: !!curatedPhoto(p), exploredKmNear: prefs.newRoads ? await exploredNear(p.lonlat, [me, 'local']) : 0 });
   const seed = Math.floor(Date.now() / 3_600_000) * 31 + again * 7919;

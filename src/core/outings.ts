@@ -1,5 +1,6 @@
 import { LonLat, haversine } from './geo';
-import { PLACE_KINDS, Place, PlaceKind, placeLabel } from './places';
+import { PLACE_KINDS, Place, PlaceKind, THEMED_KINDS, placeLabel } from './places';
+import { dayName, dayState } from './hours';
 
 /**
  * A+ Adventure Planner: whole outings, not a random destination.
@@ -13,7 +14,8 @@ import { PLACE_KINDS, Place, PlaceKind, placeLabel } from './places';
  */
 
 export type OutingTime = 'short' | 'half' | 'day';
-export type Interest = 'hills' | 'scenic' | 'coast' | 'views' | 'water' | 'bush' | 'picnic' | 'history' | 'gardens';
+export type Interest = 'hills' | 'scenic' | 'coast' | 'views' | 'water' | 'bush' | 'picnic' | 'history' | 'gardens' | 'thrift' | 'food';
+export type Diet = 'vegan' | 'vegetarian' | 'gluten_free';
 export type Effort = 'easy' | 'moderate' | 'active';
 
 export interface OutingPrefs {
@@ -24,7 +26,15 @@ export interface OutingPrefs {
   sealedOnly: boolean; // a 2WD outing: no campgrounds or backcountry places; road surface still to check
   newRoads: boolean; // favour areas you haven't explored
   surprise?: boolean;
+  /** the day of the outing (ms, local): op shops, markets and cafés known to be closed that day are left out */
+  day?: number;
+  /** cafés: only those the map says serve this (optional, private, never sent anywhere) */
+  diet?: Diet;
 }
+
+export const DIETS: Record<Diet, { label: string; tag: 'vegan' | 'vegetarian' | 'gluten_free' }> = {
+  vegan: { label: 'Vegan', tag: 'vegan' }, vegetarian: { label: 'Vegetarian', tag: 'vegetarian' }, gluten_free: { label: 'Gluten-free', tag: 'gluten_free' },
+};
 
 export const DEFAULT_PREFS: OutingPrefs = { time: 'half', interests: [], effort: 'moderate', stepFree: false, sealedOnly: false, newRoads: true };
 
@@ -55,6 +65,8 @@ export const INTERESTS: Record<Interest, { label: string; icon: string; kinds: P
   picnic: { label: 'Picnics', icon: 'restaurant', kinds: ['picnic'] },
   history: { label: 'History', icon: 'library', kinds: ['heritage'] },
   gardens: { label: 'Gardens', icon: 'flower', kinds: ['garden'] },
+  thrift: { label: 'Op shops & vintage', icon: 'shirt', kinds: ['thrift'] },
+  food: { label: 'Markets, farm gates & cafés', icon: 'basket', kinds: ['market', 'farm', 'cafe'] },
 };
 
 export const EFFORTS: Record<Effort, { label: string; detail: string; visit: number }> = {
@@ -64,10 +76,10 @@ export const EFFORTS: Record<Effort, { label: string; detail: string; visit: num
 };
 
 /** Typical time spent at each kind of place (minutes), before the effort setting. */
-export const VISIT_MIN: Record<PlaceKind, number> = { waterfall: 60, lookout: 20, beach: 60, heritage: 45, garden: 60, picnic: 45, reserve: 50, camp: 30, scenic: 0 };
+export const VISIT_MIN: Record<PlaceKind, number> = { waterfall: 60, lookout: 20, beach: 60, heritage: 45, garden: 60, picnic: 45, reserve: 50, camp: 30, scenic: 0, thrift: 30, cafe: 40, market: 60, farm: 30 };
 
 /** How much a kind of place is a reason to go on its own (destinations), versus a good stop on the way. */
-const APPEAL: Record<PlaceKind, number> = { waterfall: 1, lookout: 0.9, beach: 0.9, heritage: 0.8, garden: 0.8, picnic: 0.35, reserve: 0.3, camp: 0.2, scenic: 0.85 };
+const APPEAL: Record<PlaceKind, number> = { waterfall: 1, lookout: 0.9, beach: 0.9, heritage: 0.8, garden: 0.8, picnic: 0.35, reserve: 0.3, camp: 0.2, scenic: 0.85, thrift: 0.8, cafe: 0.4, market: 0.85, farm: 0.75 };
 
 /** Stops that go well with a destination: something different to do on the same outing. */
 const GOES_WITH: Record<PlaceKind, PlaceKind[]> = {
@@ -80,7 +92,28 @@ const GOES_WITH: Record<PlaceKind, PlaceKind[]> = {
   reserve: ['picnic', 'lookout', 'waterfall', 'scenic'],
   camp: ['lookout', 'waterfall'],
   scenic: ['waterfall', 'lookout', 'picnic', 'garden', 'beach'],
+  // themed days: more of the same theme, a café, and something to look at
+  thrift: ['thrift', 'cafe', 'market', 'lookout', 'garden'],
+  cafe: ['thrift', 'market', 'farm', 'lookout', 'garden'],
+  market: ['cafe', 'farm', 'thrift', 'lookout', 'picnic'],
+  farm: ['farm', 'cafe', 'market', 'lookout', 'scenic', 'picnic'],
 };
+
+/** Kinds where a themed day wants several stops of the same kind (an op-shop crawl, farm gates). */
+const REPEATABLE: PlaceKind[] = ['thrift', 'farm'];
+
+/** A café that serves the chosen diet, by the map's tags ("only" = fully vegan, etc.). */
+export function servesDiet(c: Place, d: Diet | undefined): boolean {
+  if (!d || c.kind !== 'cafe') return true;
+  const v = c.info.diet?.[DIETS[d].tag];
+  return v === 'yes' || v === 'only' || (d === 'vegetarian' && /^(yes|only)$/.test(c.info.diet?.vegan ?? ''));
+}
+
+/** Known to be closed on the outing's day (themed places only; unknown hours are kept, with a caution). */
+export function closedThatDay(c: Place, day: number | undefined): boolean {
+  if (day == null || !THEMED_KINDS.includes(c.kind)) return false;
+  return dayState(c.info.hours, new Date(day)).state === 'closed';
+}
 
 export interface OutingCandidate extends Place {
   exploredKmNear: number;
@@ -141,6 +174,9 @@ export function fmtDuration(min: number): string {
 /** Does this place answer one of the chosen interests (any good place when none is chosen)? */
 function wanted(c: Place, p: OutingPrefs): boolean {
   if (p.sealedOnly && c.kind === 'camp') return false;
+  if (!servesDiet(c, p.diet)) return false;
+  // businesses are only suggested for themed days, never as "anything good"
+  if (THEMED_KINDS.includes(c.kind) && !p.interests.some((i) => i === 'thrift' || i === 'food')) return false;
   if (!p.interests.length) return true;
   const kinds = [c.kind, ...(c.also ?? [])];
   return p.interests.some((i) => INTERESTS[i].kinds.some((k) => kinds.includes(k)) && (!INTERESTS[i].match || INTERESTS[i].match!(c)));
@@ -172,11 +208,41 @@ export function whyGo(c: OutingCandidate, prefs: OutingPrefs): string[] {
   else if (prefs.newRoads && c.exploredKmNear < 1.5) why.push('Mostly roads you haven’t driven');
   if (c.info.fee === 'no') why.push('Free entry');
   if (c.info.wheelchair === 'yes') why.push('Mapped as wheelchair accessible');
+  if (THEMED_KINDS.includes(c.kind)) why.push(...themedFacts(c, prefs));
   return why;
+}
+
+/** Facts the map holds about a business: shop type, diet tags, hours on the day. */
+export function themedFacts(c: Place, prefs: Pick<OutingPrefs, 'day'>): string[] {
+  const out: string[] = [];
+  if (c.info.shop === 'charity') out.push('A charity op shop');
+  else if (c.info.shop === 'second_hand') out.push('Second-hand goods');
+  else if (c.info.shop === 'antiques') out.push('Antiques and vintage');
+  const d = c.info.diet ?? {};
+  if (d.vegan === 'only') out.push('Mapped as fully vegan');
+  else if (d.vegan === 'yes') out.push('Vegan options on the map');
+  else if (d.vegetarian === 'only') out.push('Mapped as fully vegetarian');
+  else if (d.vegetarian === 'yes') out.push('Vegetarian options on the map');
+  if (d.gluten_free === 'only') out.push('Mapped as gluten-free only');
+  else if (d.gluten_free === 'yes') out.push('Gluten-free options on the map');
+  if (d.organic === 'only' || d.organic === 'yes') out.push(d.organic === 'only' ? 'Mapped as organic (certification not checked)' : 'Some organic food (certification not checked)');
+  if (prefs.day != null) {
+    const s = dayState(c.info.hours, new Date(prefs.day));
+    if (s.state === 'open') out.push(`Open ${dayName(new Date(prefs.day))} ${s.times}, says the map`);
+  }
+  return out;
 }
 
 export function cautionsFor(c: Place, prefs: OutingPrefs): string[] {
   const out: string[] = [];
+  if (THEMED_KINDS.includes(c.kind)) {
+    const known = prefs.day != null && dayState(c.info.hours, new Date(prefs.day)).state === 'open';
+    out.push(known ? 'Hours change: check before you go' : c.info.hours ? `Hours on the map: ${c.info.hours} (couldn’t confirm the day: check before you go)` : 'Opening hours aren’t on the map: check before you go');
+    if (c.info.diet?.gluten_free && c.info.diet.gluten_free !== 'no') out.push('Gluten-free options don’t mean no cross-contact: ask if you have coeliac disease or an allergy');
+    if (c.kind === 'farm') out.push('Farm gate: buy at the shop only, and don’t go onto the farm itself unless invited');
+    if (c.kind === 'market') out.push('Markets often run on set days only');
+    return out;
+  }
   if (c.route) {
     if (c.route.terrain === 'hills') out.push('Winding road: take it slowly and only stop where it’s safe to pull over');
     out.push('From the app’s test list of scenic drives: check the route in Google Maps before you go');
@@ -224,6 +290,11 @@ function styleOf(kinds: PlaceKind[]): string {
   if (has('waterfall') && has('lookout')) return 'Waterfall and views';
   if (has('heritage') && has('beach')) return 'History by the sea';
   if (has('heritage')) return kinds.length > 1 ? 'History day out' : 'A slice of history';
+  if (has('thrift') && has('cafe')) return 'Op-shop day with a café stop';
+  if (has('thrift')) return 'Op-shop day';
+  if ((has('market') || has('farm')) && has('cafe')) return 'Market, farm gate and café day';
+  if (has('market') || has('farm')) return 'Market and farm-gate day';
+  if (has('cafe')) return 'Café day out';
   if (has('garden')) return 'Gardens and fresh air';
   if (has('beach')) return 'Beach outing';
   if (has('waterfall')) return 'Waterfall outing';
@@ -256,7 +327,9 @@ export function recompute(from: LonLat, stops: OutingStop[]): Pick<Outing, 'stop
 export function buildOutings(from: LonLat, cands: OutingCandidate[], prefs: OutingPrefs, n = 3, seed = 1): OutingResult {
   const rand = rng(seed);
   const T = OUTING_TIMES[prefs.time];
-  const named = cands.filter((c) => c.name && !(prefs.sealedOnly && c.kind === 'camp'));
+  const named = cands.filter((c) => c.name && !(prefs.sealedOnly && c.kind === 'camp') && !closedThatDay(c, prefs.day) && servesDiet(c, prefs.diet)
+    // businesses only on themed days
+    && (!THEMED_KINDS.includes(c.kind) || prefs.interests.some((i) => i === 'thrift' || i === 'food')));
   const dist = (c: Place) => Math.min(haversine(from, c.lonlat), c.route ? haversine(from, c.route.to) : Infinity) / 1000;
 
   // 1. destinations: worth the trip on their own, at a distance that fits the time
@@ -270,7 +343,7 @@ export function buildOutings(from: LonLat, cands: OutingCandidate[], prefs: Outi
       const fit = d < T.minKm ? d / T.minKm : 1 - 0.35 * Math.abs(d - (T.minKm + T.maxKm) / 2) / T.maxKm;
       const fresh = prefs.newRoads ? 1 / (1 + c.exploredKmNear / 1.5) : 0.5;
       const access = prefs.stepFree ? (c.info.wheelchair === 'yes' ? 0.3 : c.info.wheelchair === 'no' ? -1 : 0) : 0;
-      const quality = APPEAL[c.kind] + notability(c) + (c.photo ? 0.3 : 0);
+      const quality = APPEAL[c.kind] + notability(c) + (c.photo ? 0.3 : 0) + (prefs.diet && c.kind === 'cafe' && c.info.diet?.[DIETS[prefs.diet].tag] === 'only' ? 0.45 : 0);
       return { c, quality, score: quality * 1.4 + fit * 0.8 + fresh * 0.6 + access + rand() * (prefs.surprise ? 0.9 : 0.35) };
     })
     // an ordinary reserve or picnic ground with nothing known about it isn't a reason for an outing
@@ -295,13 +368,16 @@ export function buildOutings(from: LonLat, cands: OutingCandidate[], prefs: Outi
         // or just past the destination: a short loop on from it
         || (x.t >= 1 && haversine(x.c.lonlat, a.c.lonlat) < Math.max(4000, D * 350))))
       .map((x) => ({ ...x, s: APPEAL[x.c.kind] * 0.6 + notability(x.c) + (prefs.newRoads ? 0.3 / (1 + x.c.exploredKmNear) : 0) - x.offKm * 0.05 + rand() * 0.25
-        + (x.c.kind === 'scenic' && (prefs.interests.includes('scenic') || prefs.interests.includes('hills')) ? 0.6 : 0) + (x.c.photo ? 0.3 : 0) }))
+        + (x.c.kind === 'scenic' && (prefs.interests.includes('scenic') || prefs.interests.includes('hills')) ? 0.6 : 0) + (x.c.photo ? 0.3 : 0)
+        // a themed day: stops that fit the theme come first (a café is welcome on any of them)
+        + (THEMED_KINDS.includes(x.c.kind) && wanted(x.c, prefs) ? 0.8 : 0) }))
       .sort((p, q) => q.s - p.s);
 
     const chosen: typeof extras = [];
     for (const e of extras) {
       if (chosen.length >= T.stops) break;
-      if (chosen.some((k) => k.c.kind === e.c.kind || haversine(k.c.lonlat, e.c.lonlat) < 1500)) continue;
+      const same = chosen.filter((k) => k.c.kind === e.c.kind).length + (e.c.kind === a.c.kind ? 1 : 0);
+      if ((REPEATABLE.includes(e.c.kind) ? same >= 2 : chosen.some((k) => k.c.kind === e.c.kind)) || chosen.some((k) => haversine(k.c.lonlat, e.c.lonlat) < (THEMED_KINDS.includes(e.c.kind) ? 300 : 1500))) continue;
       chosen.push(e);
     }
 

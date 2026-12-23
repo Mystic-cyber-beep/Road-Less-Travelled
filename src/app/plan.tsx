@@ -7,7 +7,19 @@ import { OutingSummary } from '../components/OutingSummary';
 import { Segmented, StatusTag } from '../components/brand';
 import { WandererGate } from '../components/WandererGate';
 import { Button, Card, Row, T } from '../components/ui';
-import { DEFAULT_PREFS, EFFORTS, Effort, INTERESTS, Interest, OUTING_TIMES, Outing, OutingPrefs, OutingTime, fmtDuration } from '../core/outings';
+import { DEFAULT_PREFS, DIETS, Diet, EFFORTS, Effort, INTERESTS, Interest, OUTING_TIMES, Outing, OutingPrefs, OutingTime, fmtDuration } from '../core/outings';
+
+type When = 'today' | 'tomorrow' | 'sat' | 'sun';
+const WHEN: Record<When, string> = { today: 'Today', tomorrow: 'Tomorrow', sat: 'Saturday', sun: 'Sunday' };
+/** Mid-morning on the chosen day (the next Saturday or Sunday, or today if it is one). */
+function dayFor(w: When): number {
+  const d = new Date();
+  d.setHours(10, 0, 0, 0);
+  if (w === 'tomorrow') d.setDate(d.getDate() + 1);
+  if (w === 'sat') d.setDate(d.getDate() + ((6 - d.getDay() + 7) % 7));
+  if (w === 'sun') d.setDate(d.getDate() + ((7 - d.getDay()) % 7));
+  return d.getTime();
+}
 import { PLACE_KINDS } from '../core/places';
 import { kvGet, kvSet } from '../data/db';
 import { SavedOuting, planOutings, rememberPlans, useSavedOutings } from '../services/outings';
@@ -27,6 +39,7 @@ function Planner() {
   const [busy, setBusy] = useState<string | null>(null);
   const [result, setResult] = useState<{ outings: Outing[]; widen: string[]; exact: boolean; offline: boolean; searched: number } | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [when, setWhen] = useState<When>('today');
   const saved = useSavedOutings();
   const again = useRef(0);
   const scroll = useRef<any>(null);
@@ -37,7 +50,7 @@ function Planner() {
     if (opts.shuffle || opts.surprise) again.current++;
     setBusy('Starting…'); setError(null);
     try {
-      const r = await planOutings({ ...prefs, surprise: !!opts.surprise }, setBusy, again.current);
+      const r = await planOutings({ ...prefs, surprise: !!opts.surprise, day: dayFor(when) }, setBusy, again.current);
       rememberPlans(r.from, r.outings);
       setResult(r);
       setTimeout(() => scroll.current?.scrollToEnd({ animated: true }), 250);
@@ -102,6 +115,30 @@ function Planner() {
           );
         })}
       </View>
+
+      {prefs.interests.some((i) => i === 'thrift' || i === 'food') ? (
+        <View style={{ gap: 8 }}>
+          <T variant="eyebrow">Which day?</T>
+          <Segmented<When> value={when} onChange={setWhen} options={(Object.keys(WHEN) as When[]).map((k) => ({ key: k, label: WHEN[k] }))} />
+          <T variant="small">Shops, markets and cafés the map says are closed that day are left out. Hours on the map can be out of date: each stop says what’s known.</T>
+        </View>
+      ) : null}
+      {prefs.interests.includes('food') ? (
+        <View style={{ gap: 8 }}>
+          <T variant="eyebrow">Cafés that suit you (optional, stays on your phone)</T>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+            {([undefined, 'vegan', 'vegetarian', 'gluten_free'] as (Diet | undefined)[]).map((d) => {
+              const on = prefs.diet === d;
+              return (
+                <Pressable key={d ?? 'any'} onPress={() => setPrefs({ ...prefs, diet: d })} accessibilityRole="radio" accessibilityState={{ selected: on }} style={chip(t, on)}>
+                  <T style={{ fontWeight: '700', fontSize: 14, color: on ? '#fff' : t.text }}>{d ? DIETS[d].label : 'Any café'}</T>
+                </Pressable>
+              );
+            })}
+          </View>
+          {prefs.diet ? <T variant="small">Only cafés the map lists with {DIETS[prefs.diet].label.toLowerCase()} food. That’s what the map says, not a promise: check the menu, and ask about allergies.</T> : null}
+        </View>
+      ) : null}
 
       <T variant="eyebrow" style={{ marginTop: 6 }}>On foot</T>
       <Segmented<Effort> value={prefs.effort} onChange={(e) => setPrefs({ ...prefs, effort: e })}

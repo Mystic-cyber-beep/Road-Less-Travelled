@@ -10,7 +10,9 @@ import { PLACE_ART, categoryArt } from '../../components/artMap';
 import { FilterChips, ScreenHeader, Segmented, StatusShield, StatusTag } from '../../components/brand';
 import { Button, Card, Row, T } from '../../components/ui';
 import { LonLat, haversine } from '../../core/geo';
-import { PLACE_KINDS, Place, PlaceKind, kindsLabel, placeLabel, placeNotes, withContext } from '../../core/places';
+import { PLACE_KINDS, Place, PlaceKind, kindsLabel, placeLabel, placeNotes, withContext, THEMED_KINDS } from '../../core/places';
+
+const KIND_PLURAL: Partial<Record<PlaceKind, string>> = { thrift: 'Op shops & vintage', cafe: 'Cafés', market: 'Markets', farm: 'Farm gates' };
 import { hilly } from '../../core/outings';
 import { FeedFilter } from '../../core/community';
 import { CommunityHeader, PostCard, useFeed } from '../../components/CommunityFeed';
@@ -56,10 +58,10 @@ export default function Discoveries() {
       if (!o) return;
       // when the map is already downloading places, this call returns early: check again until
       // the places arrive (a first download can take up to a minute on the free server)
-      let found = await placesNear(o.p, NEAR_KM);
+      let found = await placesNear(o.p, NEAR_KM, undefined, 16, true);
       for (let i = 0; i < 20 && !found.length; i++) {
         await new Promise((r) => setTimeout(r, 3000));
-        found = await placesNear(o.p, NEAR_KM);
+        found = await placesNear(o.p, NEAR_KM, undefined, 16, true);
       }
       // approved community Hidden Gems (test mode: from this phone) join the built-in places
       const gems = await gemsNear(o.p, NEAR_KM).catch(() => []);
@@ -88,7 +90,8 @@ export default function Discoveries() {
   const savedNear = useMemo(() => new Set(near?.filter((p) => items.some((d) => haversine([d.lon, d.lat], p.lonlat) < 60)).map((p) => p.id) ?? []), [near, items]);
 
   const nearShown = (near ?? [])
-    .filter((p) => kind === 'all' || (kind === 'hills' ? hilly(p) : p.kind === kind || (p.also ?? []).includes(kind)))
+    // "Everything" is places to explore; op shops, cafés, markets and farm gates have their own filters
+    .filter((p) => (kind === 'all' ? !THEMED_KINDS.includes(p.kind) : kind === 'hills' ? hilly(p) : p.kind === kind || (p.also ?? []).includes(kind)))
     .filter((p) => p.name).slice(0, 60);
   const data: any[] = tab === 'nearby' ? nearShown : tab === 'community' ? posts : tab === 'wish' ? wish : tab === 'been' ? been : famItems;
 
@@ -123,7 +126,7 @@ export default function Discoveries() {
                 <FilterChips<'all' | 'hills' | PlaceKind> value={kind} onChange={setKind} options={[
                   { key: 'all', label: 'Everything', icon: 'apps' },
                   { key: 'hills', label: 'Hills & mountains', icon: 'triangle' },
-                  ...(Object.keys(PLACE_KINDS) as PlaceKind[]).map((k) => ({ key: k, label: PLACE_KINDS[k].label + (k === 'picnic' || k === 'camp' ? '' : 's'), icon: PLACE_KINDS[k].icon as any, color: PLACE_KINDS[k].color })),
+                  ...(Object.keys(PLACE_KINDS) as PlaceKind[]).map((k) => ({ key: k, label: KIND_PLURAL[k] ?? PLACE_KINDS[k].label + (k === 'picnic' || k === 'camp' ? '' : 's'), icon: PLACE_KINDS[k].icon as any, color: PLACE_KINDS[k].color })),
                 ]} />
                 <Row gap={8} style={{ marginHorizontal: 20 }}>
                   <StatusTag kind="test" />

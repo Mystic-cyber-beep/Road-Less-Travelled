@@ -8,7 +8,7 @@ describe('places', () => {
         { type: 'node', id: 2, lon: 138.71, lat: -34.91, tags: { waterway: 'waterfall' } },
         { type: 'way', id: 3, center: { lon: 138.5, lat: -35.0 }, tags: { natural: 'beach', name: 'Moana Beach', fee: 'no' } },
         { type: 'node', id: 4, lon: 138.6, lat: -34.95, tags: { leisure: 'picnic_site', access: 'private' } },
-        { type: 'node', id: 5, lon: 138.6, lat: -34.95, tags: { amenity: 'cafe', name: 'Not a place' } },
+        { type: 'node', id: 5, lon: 138.6, lat: -34.95, tags: { amenity: 'fuel', name: 'Not a place' } },
         { type: 'relation', id: 6, center: { lon: 138.8, lat: -34.8 }, tags: { leisure: 'nature_reserve', name: 'Morialta', opening_hours: '24/7' } },
         { type: 'node', id: 1, lon: 138.7, lat: -34.9, tags: { tourism: 'viewpoint', name: 'Windy Point' } },
       ],

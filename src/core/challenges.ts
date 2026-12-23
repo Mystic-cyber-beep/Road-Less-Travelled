@@ -69,6 +69,7 @@ const KIND_WORDS: Record<PlaceKind, [string, string]> = {
   lookout: ['lookout', 'lookouts'], waterfall: ['waterfall', 'waterfalls'], beach: ['beach', 'beaches'],
   picnic: ['picnic spot', 'picnic spots'], reserve: ['park or reserve', 'parks or reserves'], camp: ['campground', 'campgrounds'],
   garden: ['garden', 'gardens'], heritage: ['heritage site', 'heritage sites'], scenic: ['scenic drive', 'scenic drives'],
+  thrift: ['op shop', 'op shops'], cafe: ['café', 'cafés'], market: ['market', 'markets'], farm: ['farm gate', 'farm gates'],
 };
 const or = (kinds: PlaceKind[], n: number) => kinds.map((k) => KIND_WORDS[k][n === 1 ? 0 : 1]).join(' or ');
 

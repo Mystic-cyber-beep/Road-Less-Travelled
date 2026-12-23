@@ -12,6 +12,10 @@ export const PLACE_ART: Record<PlaceKind, { motif: Motif; palette: PaletteName }
   garden: { motif: 'leaf', palette: 'berry' },
   heritage: { motif: 'town', palette: 'desert' },
   scenic: { motif: 'longroad', palette: 'meadow' },
+  thrift: { motif: 'chest', palette: 'berry' },
+  cafe: { motif: 'cafe', palette: 'desert' },
+  market: { motif: 'town', palette: 'gold' },
+  farm: { motif: 'country', palette: 'meadow' },
 };
 
 export const CATEGORY_ART: Record<string, { motif: Motif; palette: PaletteName }> = {
@@ -41,6 +45,10 @@ const VARIANTS: Record<PlaceKind, { motif: Motif; palette: PaletteName }[]> = {
   garden: [{ motif: 'leaf', palette: 'berry' }, { motif: 'leaf', palette: 'meadow' }, { motif: 'picnic', palette: 'berry' }],
   heritage: [{ motif: 'town', palette: 'desert' }, { motif: 'books', palette: 'gold' }, { motif: 'town', palette: 'dusk' }],
   scenic: [{ motif: 'longroad', palette: 'meadow' }, { motif: 'road', palette: 'dusk' }, { motif: 'hills', palette: 'forest' }],
+  thrift: [{ motif: 'chest', palette: 'berry' }, { motif: 'gem', palette: 'gold' }],
+  cafe: [{ motif: 'cafe', palette: 'desert' }, { motif: 'cafe', palette: 'berry' }],
+  market: [{ motif: 'town', palette: 'gold' }, { motif: 'picnic', palette: 'meadow' }],
+  farm: [{ motif: 'country', palette: 'meadow' }, { motif: 'hills', palette: 'gold' }],
 };
 export function placeArt(p: Pick<Place, 'id' | 'kind'>): { motif: Motif; palette: PaletteName } {
   const list = VARIANTS[p.kind] ?? [PLACE_ART[p.kind]];
