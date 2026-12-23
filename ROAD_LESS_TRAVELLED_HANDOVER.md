@@ -5,7 +5,7 @@
 > commercial planning). Upload this file into any AI conversation to give it the full project
 > context.
 >
-> **Last updated:** 23 December 2026 (late evening: test build 1.0.51 — fix for Samsung automatic recording failing to start in the background, on top of 1.0.50's Adventure Planner, automatic walks and place photos) · **App test build:** Android 1.0.51+ / iPhone IPA (branch `claude/hopeful-carson-w8t3ch`) · **Family release (main):** Android 1.0.12
+> **Last updated:** 23 December 2026 (night: test build 1.0.54 — second Samsung automatic-recording fix, hills and scenic drives, 13 reviewed real photos, Inspiration sample feed, simpler Passport) · **App test build:** Android 1.0.54+ / iPhone IPA (branch `claude/hopeful-carson-w8t3ch`) · **Family release (main):** Android 1.0.12
 >
 > **Kept up to date by:** Claude, at the end of every significant development session (see the
 > change log at the bottom). The detailed sources behind it live in the repository: `docs/PRODUCT_VISION.md`,
@@ -217,6 +217,46 @@ Kara reports repeated “Are you driving? Tap to record this journey” notifica
 5. **Simplify Passport/achievements.** Make progress secondary to the useful living map, Journeys, photos, discoveries and planning. Keep a small set of optional meaningful milestones (first outing/new place, personal exploration progress, completed challenge) and optional friendly adventures; don't require someone to collect dozens of badges just to use an everyday tracker. Existing earned achievements remain retrievable without overwhelming navigation; no loss of data. Reserve richer illustrated stamps for optional memories/challenges rather than plastering badges over every activity. “Wanderer” is the proposed premium membership identity, distinct from achievement rank (do not imply free users are lesser explorers); keep core tracking/map, community browsing/saving and basic discovery useful free. Premium should deliver excellent personalised planners, custom/shared adventures, richer insights/recaps and relevant offline tools, not a badge-based paywall. No billing activation.
 
 Next acceptance: one integrated Android test APK over the existing app, actual photos on each hero stop in reviewed example outings (not separate gallery buttons with no photos), hills mode, a clear place-led demo feed with map/save interaction and no public publishing, streamlined Passport, and real-phone recording bug diagnostics and test instructions. Preserve journeys, purpose/walk records, photos and backups. Provide screenshots of actual running screens, coverage counts, accurate changelog and device-test status. No main merge, paid service, production migration, live publication, store submission or Rediscovery change authorised.
+
+## Test build 1.0.54 — answers the founder's afternoon review (23 December 2026, night)
+One integrated Android test APK over the existing app (install over the top, no uninstall). Test script: `docs/TEST_1054.md`. Nothing published, no server change, no billing.
+
+**1. Automatic recording on Samsung — still not proven. Do not mark fixed until Kara's two-drive test passes.**
+
+What was found (in expo-location's native code, not guessed): when Android wakes the app *without opening it* — after a phone restart, after an app update, or when the stopping-place zone fires while the app has been closed (Samsung closes background apps) — Android restores the location task but expo-location skipped its foreground service because no screen was open. Those are exactly the moments Android *allows* a background start (geofence events, BOOT_COMPLETED and MY_PACKAGE_REPLACED are exemptions). Then the JavaScript job that tries to start recording runs later, outside the allowance, and is refused: "Recording didn't start by itself". 1.0.51's watcher only helped while the original app process stayed alive.
+
+| Change | Status |
+|---|---|
+| expo-location patch: a restored location task tries to start its service at those moments (refusal caught elsewhere); a zone **exit** starts the service immediately, natively, inside Android's allowance, before the JavaScript job runs | ☑️ Built (Android, `patches/expo-location+58.0.24.patch`). ⏳ Samsung |
+| Watcher restarted whenever the app comes to the front; "watcher lost" logged when the app had been closed | ☑️ Built and unit-tested |
+| Diagnostics: each failed start records Android's reason, what noticed the move (zone or watcher), app state, and whether the watcher had started in that run. **Share diagnostics** button sends this (times and events only, no places or locations) | ☑️ Built |
+| Emulator reproduction (Android 14, CI): app in background, two drives, process killed, a third drive, phone restart, a fourth drive | 🟡 First run invalid: the test tapped the switch's label, so automatic recording never turned on. Fixed (the whole row now toggles, which also helps people). Results of the 1.0.54 run to be added |
+| Battery, offline save, walk-to-drive, privacy pause, no duplicate prompts | 📋 In `docs/TEST_1054.md` section 0, needs the Samsung |
+| Native activity-recognition receiver | 📋 Next option if 1.0.54 still fails on the Samsung |
+
+**2. Hills & mountains and Scenic drives** — ☑️ built, unit-tested; 📋 Kara to judge quality.
+- Planner interests now start with **Hills & mountains** (places with evidence of hills: mapped elevation ≥ 250 m, waterfalls, mount/range/gorge names, hills scenic drives) and **Scenic drives**.
+- Five reviewed scenic drives (test list, SA): Gorge Road (Torrens Gorge), Greenhill Road, Summit Road, Norton Summit Road, the coast road Glenelg–Seacliff. Time includes driving the road itself; Google Maps directions follow it in the right direction; "check the route" caution.
+- A scenic road is the way there (a stop), not the destination, unless Scenic drives is the only interest; stops just past the destination are allowed (a loop).
+- **Route preview** on each plan (shape, not exact roads; scenic road in green). Skip, reorder and add stops re-estimate times.
+- Nearby gets Hills & mountains and Scenic drives filters; custom adventures don't offer scenic visits (a road visit can't be detected yet).
+- Classification fixes: buildings and dated plaques tagged as viewpoints (e.g. "Grange Hall, 1898") are no longer lookouts; generic names ("Cascades", "First Falls") show the nearest park ("near Morialta Conservation Park"), so same-named places are never confused or given each other's photos.
+- Example hills outing (emulator data): Second Falls, Waterfall Gully → Mount Lofty Summit → Summit Road.
+- Still to do: a larger quality-ranked seed set with parking/access, walk difficulty and closure checks per place (only facts from the map or official pages; nothing invented).
+
+**3. Real destination photos** — ☑️ built; photos reviewed by eye on Commons thumbnails.
+- 13 reviewed photos bundled with the app (shown offline, first time), with author, licence and link from Wikimedia Commons' own record: Morialta First Falls (Chris Abbott, CC BY-SA 4.0, from Eagles Nest; Kara's top-of-falls lead also reviewed), Morialta Conservation Park (Greenscope, CC BY-SA 4.0), Mount Lofty Botanic Garden (Chris Abbott, CC BY-SA 4.0, labelled autumn), Mount Lofty Summit (Flinders Column, CC BY-SA 3.0), Waterfall Gully Second Falls (Peripitus, CC BY-SA 3.0), Hallett Cove Sugarloaf (CC BY 2.0), Granite Island (CC BY 3.0), Horseshoe Bay Port Elliot (CC0), Brighton Jetty and Henley Beach jetty (CC BY-SA 3.0), Maslin Beach (CC BY 3.0), Fort Glanville (Peripitus, CC BY-SA 3.0), Brownhill Creek (CC BY-SA 3.0).
+- **Coverage: 13 of 36 listed SA places verified; the rest show a labelled ILLUSTRATION.** Not covered yet: Waterfall Gully First Falls, Morialta Second/Third Falls, Windy Point, Port Willunga, Second Valley, Sellicks, Deep Creek, Belair, Cleland and others (candidates were trains, moths, street signs: rejected).
+- Matching is by kind + distance + name together, never by name alone (tested: First Falls at Morialta vs Waterfall Gully).
+- Process: CI (`tools/curate-photos.mjs`) fetches candidates with licence data for a person to review; only reviewed files are bundled. Only CC0, public domain, CC BY and CC BY-SA. No Google images, no keys, no paid services.
+- Photo load counts (shown / didn't load / built in) on Profile, counts only.
+
+**4. Discoveries › Inspiration (sample feed)** — ☑️ built (local only, nothing published).
+13 photo-first sample posts of real public places with reviewed photos; every card marked SAMPLE and a banner says these are not member posts. Filters by area and kind; distance worked out on the phone; Want to go, Map, Photos, Add to outing. Share a photo / Suggest a gem point to the existing test-mode flows (consent, EXIF stripped, review, report, withdraw). No routes, live location, followers or messages. Public publication stays off until backend, moderation and Kara's approval.
+
+**5. Passport simplified** — ☑️ built. Leads with places visited, outings done and new road; six milestones; the full patch collection one tap away (nothing earned removed); the "Friendly challenges (planned)" card removed. "Wanderer" is no longer a level or patch name (now "Roamer" and "Long Way Round"), so it only means the membership.
+
+Automated checks: 192 tests, TypeScript clean.
 
 ## Test build 1.0.51 — automatic recording fix for the Samsung (23 December 2026, late evening)
 Answers "Real Samsung automatic recording failure" (above). **Not yet proven on the Samsung: automatic recording stays unpassed until Kara's two-trip test.**
@@ -960,6 +1000,7 @@ development.
 
 | Date | Session summary |
 |---|---|
+| 2026-12-23 (night) | **Test build 1.0.54 (answers the afternoon review):** second Samsung automatic-recording fix (the location service now starts at the moments Android allows: zone exit, restart, update), shareable diagnostics, emulator restart test (first emulator run was invalid and is fixed); Hills & mountains and Scenic drives with five reviewed scenic roads, route preview, misclassified viewpoints and generic names fixed; 13 reviewed real Commons photos bundled (13 of 36 listed places); Inspiration sample feed (labelled, local only); simpler Passport. 192 automated tests. Recording still unproven on the Samsung |
 | 2026-12-23 (late evening) | **Test build 1.0.51: Samsung automatic recording fix.** Root cause: expo-location refuses to start location recording from the background and the zone event arrives late through a scheduled job, so every Android automatic start failed (Kara's seven blocked starts and repeated "Are you driving?" alerts). Now a quiet low-power watcher service stays running and is switched to recording and back (allowed by Android), with a small expo-location patch; one deduplicated fallback notification at most; the failure reason logged; Readiness separates set up from proven. Android simulation tests of the Samsung case. 181 automated tests. Not yet proven on the Samsung |
 | 2026-12-23 (evening) | **Test build 1.0.50, one coherent build:** visible version fixed (App info and Profile, guarded in CI); several verified photos per place with a gallery and daily-varied hero, Wikipedia-linked places, duplicate places merged (Fort Glanville); add-your-photo flow in test mode (EXIF stripped, review, report, withdraw, contributor stamps); **A+ Adventure Planner outings** (time incl. the way home, interests, effort, access, 2WD, new roads, Surprise me; honest reasons and cautions; widen when nothing fits; save, start, reorder, skip, tick off; completed outings reach Journeys, Discoveries and the Passport); **optional automatic walks**, separate from drives. 173 automated tests. No server change, no billing, nothing published. Test script `docs/TEST_1050.md` |
 | 2026-12-23 (day) | **Integrated test build (1.0.46+), the whole morning milestone in one build:** purpose-coloured map with chosen colours, default purpose and private work roads; walking with optional real step counts; private trip photos; Memories and illustrated recaps (preview); Adventures with real progress, stamps, a family challenge and custom challenges (preview); Hidden Gems full flow in test mode (nothing published); gardens and heritage sites; verified Wikimedia Commons destination photos with credits; "Where to next?" large widget; automatic-recording readiness and recent-activity log. Two server updates prepared and tested locally, **not applied**. Local database migrations v3–v4 are additive. 142 automated tests plus RLS tests. Test script `docs/TEST_INTEGRATED.md` |

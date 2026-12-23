@@ -7,12 +7,21 @@
 ## Where things stand
 
 - **Released to the family (main):** 1.0.12 (Android APK, GitHub release `android-latest`).
-- **Test branch:** `claude/hopeful-carson-w8t3ch` (APK 1.0.51+). Prerelease APK `android-latest-claude-hopeful-carson-w8t3ch`;
+- **Test branch:** `claude/hopeful-carson-w8t3ch` (APK 1.0.54+). Prerelease APK `android-latest-claude-hopeful-carson-w8t3ch`;
   unsigned iPhone IPA `ios-latest-claude-hopeful-carson-w8t3ch`. **Do not merge to main until Kara approves.**
 - **Current phase:** Phase 1 (secure foundations and worldwide basics).
 
 ## Done (newest first)
 
+- **2026-12-23 night — 1.0.54.** Samsung recording, second fix: `patches/expo-location+58.0.24.patch` now lets a restored
+  location task start its foreground service from the background (refusal caught) and `GeofencingTaskConsumer` starts it on a
+  zone exit (`LocationTaskConsumer.promoteFromBackgroundEvent`); `autoTrack` logs watch-on/watch-lost/blocked detail;
+  `auto-recording.tsx` Share diagnostics; `tools/widget-host/auto-drive.sh` (background drives, kill, reboot). Hills/scenic:
+  `core/outings.ts` (`hilly`, interests, scenic stops, loop stops), `data/scenicDrives.ts`, `components/RoutePreview.tsx`,
+  `core/places.ts` (`genericName`, `withContext`, building-name viewpoints, `ele`). Photos: `tools/curate-photos.mjs`,
+  `data/curatedPlaces.json` (13 reviewed), `core/curated.ts`, generated `data/curatedAssets.generated.ts` (CI), placeGallery
+  `curatedPhoto`, `notePhoto`. Inspiration: `core/community.ts`, `components/CommunityFeed.tsx`. Passport: `MILESTONES`.
+  192 tests. Test script `docs/TEST_1054.md`. **Recording still unproven on the Samsung.**
 - **2026-12-23 late evening — 1.0.51, Samsung automatic recording fix.** Root cause: expo-location throws
   ForegroundServiceStartNotAllowed for any background start, and geofence events reach JS via a scheduled job. Fix: an
   Android low-power watcher service (`startUpdates('watch')`, `autoTrack.onWatchFixes`, `ensureWatcher`) switched rather than
