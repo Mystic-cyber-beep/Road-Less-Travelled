@@ -49,17 +49,49 @@ export function creditFrom(qid: string, file: string, ii: any, now = Date.now())
 
 /** The Wikidata item's own photo (P18), if the item really is this place (close enough, not a person). */
 export function p18From(entity: any, near: [number, number], maxKm = 3): string | null {
+  return p18AllFrom(entity, near, maxKm)[0] ?? null;
+}
+
+/**
+ * All of the item's own photos (P18, preferred first, at most `max`), if the item really is this
+ * place. `requireCoord`: items reached indirectly (through the map's Wikipedia link) must have a
+ * position, and it must be close, so an article about a whole region can't lend its picture.
+ */
+export function p18AllFrom(entity: any, near: [number, number], maxKm = 3, requireCoord = false, max = 4): string[] {
   const claims = entity?.claims ?? {};
-  if ((claims.P31 ?? []).some((c: any) => c?.mainsnak?.datavalue?.value?.id === 'Q5')) return null; // a person
+  if ((claims.P31 ?? []).some((c: any) => c?.mainsnak?.datavalue?.value?.id === 'Q5')) return []; // a person
   const coord = claims.P625?.[0]?.mainsnak?.datavalue?.value;
+  if (requireCoord && !(coord && typeof coord.latitude === 'number')) return [];
   if (coord && typeof coord.latitude === 'number') {
     const dLat = ((coord.latitude - near[1]) * Math.PI) / 180;
     const dLon = ((coord.longitude - near[0]) * Math.PI) / 180;
     const a = Math.sin(dLat / 2) ** 2 + Math.cos((near[1] * Math.PI) / 180) * Math.cos((coord.latitude * Math.PI) / 180) * Math.sin(dLon / 2) ** 2;
-    if (6371 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a)) > maxKm) return null;
+    if (6371 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a)) > maxKm) return [];
   }
-  const f = claims.P18?.find((c: any) => c?.rank !== 'deprecated')?.mainsnak?.datavalue?.value;
-  return typeof f === 'string' && f ? `File:${f}` : null;
+  const rank = (c: any) => (c?.rank === 'preferred' ? 0 : 1);
+  const files = (claims.P18 ?? [])
+    .filter((c: any) => c?.rank !== 'deprecated')
+    .sort((x: any, y: any) => rank(x) - rank(y))
+    .map((c: any) => c?.mainsnak?.datavalue?.value)
+    .filter((f: any) => typeof f === 'string' && f)
+    .map((f: string) => `File:${f}`);
+  return [...new Set<string>(files)].slice(0, max);
+}
+
+/** The map's Wikipedia link ("en:Fort Glanville") as a Wikidata site lookup, or null. */
+export function wikipediaRef(tag: string | undefined): { site: string; title: string } | null {
+  const m = /^([a-z]{2,3}(?:-[a-z]+)?):(.{1,200})$/.exec((tag ?? '').trim());
+  if (!m || /^https?$/.test(m[1])) return null;
+  return { site: `${m[1].replace('-', '_')}wiki`, title: m[2].trim() };
+}
+
+/** Which of several photos leads today: the same all day (no flicker while looking), a different one tomorrow. */
+export function heroIndex(n: number, seed: string, now = Date.now()): number {
+  if (n <= 1) return 0;
+  const day = Math.floor(now / 86_400_000);
+  let h = day;
+  for (let i = 0; i < seed.length; i++) h = (h * 31 + seed.charCodeAt(i)) | 0;
+  return Math.abs(h) % n;
 }
 
 /** "Photo: Jane Doe, CC BY-SA 4.0, via Wikimedia Commons" */

@@ -29,3 +29,39 @@ describe('places', () => {
     expect(placesQuery([138.6, -35, 138.7, -34.9])).toContain('(-35,138.6,-34.9,138.7)');
   });
 });
+
+describe('one destination mapped twice', () => {
+  const { mergeSamePlaces, coreName } = require('../places');
+  const { haversine } = require('../geo');
+  const P = (id: string, kind: any, name: string | null, lonlat: [number, number], extra: any = {}) => ({ id, kind, name, lonlat, source: 'osm', info: {}, ...extra });
+
+  test('core names drop the kind of place', () => {
+    expect(coreName('Fort Glanville Conservation Park')).toBe('fort glanville');
+    expect(coreName('Fort Glanville')).toBe('fort glanville');
+    expect(coreName('Morialta Falls')).toBe('morialta falls');
+    expect(coreName('Morialta Conservation Park')).toBe('morialta');
+  });
+
+  test('Fort Glanville: the fort and its conservation park become one card with both kinds', () => {
+    const out = mergeSamePlaces([
+      P('a', 'reserve', 'Fort Glanville Conservation Park', [138.4855, -34.8805], { wikidata: 'Q5471298' }),
+      P('b', 'heritage', 'Fort Glanville', [138.4862, -34.8810]),
+    ], haversine);
+    expect(out).toHaveLength(1);
+    expect(out[0]).toMatchObject({ kind: 'heritage', name: 'Fort Glanville', also: ['reserve'], wikidata: 'Q5471298' });
+  });
+
+  test('different destinations with related names stay apart', () => {
+    const out = mergeSamePlaces([
+      P('a', 'reserve', 'Morialta Conservation Park', [138.70, -34.90]),
+      P('b', 'waterfall', 'Morialta Falls', [138.715, -34.897]),
+      P('c', 'waterfall', 'Second Falls', [138.72, -34.895]),
+    ], haversine);
+    expect(out).toHaveLength(3);
+  });
+
+  test('same name far apart stays apart; same Wikidata item merges', () => {
+    expect(mergeSamePlaces([P('a', 'beach', 'Shelly Beach', [138.5, -35]), P('b', 'beach', 'Shelly Beach', [138.6, -35.1])], haversine)).toHaveLength(2);
+    expect(mergeSamePlaces([P('a', 'lookout', 'Summit', [138.5, -35], { wikidata: 'Q1' }), P('b', 'reserve', 'Mount Lofty', [138.51, -35], { wikidata: 'Q1' })], haversine)).toHaveLength(1);
+  });
+});

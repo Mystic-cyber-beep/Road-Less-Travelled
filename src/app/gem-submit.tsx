@@ -9,6 +9,7 @@ import { LonLat } from '../core/geo';
 import { Discovery, categoryOf, getDiscovery } from '../services/discoveries';
 import { getAge, myPrivateSpots, setAge, submitGem } from '../services/gems';
 import { radius, useTheme } from '../theme';
+import { Consent, Field } from '../components/forms';
 
 /** Suggest one of your saved places as a public Hidden Gem (test mode: stays on this phone). */
 export default function GemSubmit() {
@@ -125,23 +126,3 @@ export default function GemSubmit() {
   );
 }
 
-function Field({ label, value, onChange, max, multiline }: { label: string; value: string; onChange: (s: string) => void; max: number; multiline?: boolean }) {
-  const t = useTheme();
-  return (
-    <View style={{ gap: 6 }}>
-      <Row style={{ justifyContent: 'space-between' }}><T variant="eyebrow">{label}</T><T variant="small">{value.length}/{max}</T></Row>
-      <TextInput value={value} onChangeText={onChange} maxLength={max} multiline={multiline} accessibilityLabel={label}
-        style={{ backgroundColor: t.card, color: t.text, borderRadius: radius.md, padding: 12, fontSize: 16, minHeight: multiline ? 96 : undefined, textAlignVertical: multiline ? 'top' : 'center', borderWidth: 1, borderColor: t.border }} />
-    </View>
-  );
-}
-
-function Consent({ value, onChange, text }: { value: boolean; onChange: (v: boolean) => void; text: string }) {
-  const t = useTheme();
-  return (
-    <Row gap={10} style={{ alignItems: 'flex-start' }}>
-      <Switch value={value} onValueChange={onChange} trackColor={{ true: t.primary, false: t.border }} thumbColor="#fff" accessibilityLabel={text} />
-      <T variant="small" style={{ flex: 1 }}>{text}</T>
-    </Row>
-  );
-}

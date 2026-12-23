@@ -9,7 +9,7 @@ export function savePlaceForLater(place: Place) {
   router.push({
     pathname: '/discovery/[id]',
     params: { id: 'new', lat: String(place.lonlat[1]), lon: String(place.lonlat[0]), title: placeLabel(place), category: PLACE_KINDS[place.kind].discovery, wish: '1',
-      ...(place.wikidata ? { ref: JSON.stringify({ id: place.id, kind: place.kind, wikidata: place.wikidata }) } : {}) },
+      ...(place.wikidata || place.wikipedia ? { ref: JSON.stringify({ id: place.id, kind: place.kind, wikidata: place.wikidata, wikipedia: place.wikipedia }) } : {}) },
   });
 }
 

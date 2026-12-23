@@ -103,6 +103,11 @@ jobs:
           NAME="RoadLessTravelled-1.0.${{ github.run_number }}.apk"
           cp "$APK" "$NAME"
           echo "name=$NAME" >> "$GITHUB_OUTPUT"
+          # the version the phone shows (App info) must match the file name
+          AAPT=$(ls "$ANDROID_HOME"/build-tools/*/aapt2 | sort -V | tail -1)
+          "$AAPT" dump badging "$NAME" | grep -E "^package:" | tee badging.txt
+          grep -q "versionCode='${{ github.run_number }}'" badging.txt || { echo "::error::versionCode does not match the build number"; exit 1; }
+          grep -q "versionName='1.0.${{ github.run_number }}'" badging.txt || { echo "::error::visible version does not match the release name"; exit 1; }
           ls -la "$NAME"
       - uses: actions/upload-artifact@v4
         with:

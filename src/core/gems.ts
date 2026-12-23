@@ -37,7 +37,7 @@ export function privateSpots(endpoints: { lonlat: LonLat; work: boolean }[], min
   return out;
 }
 
-const CONTACT = [
+export const CONTACT = [
   /\b\d[\d\s-]{7,}\d\b/, // phone numbers
   /\S+@\S+\.\S+/, // emails
   /https?:\/\/|www\./i, // links

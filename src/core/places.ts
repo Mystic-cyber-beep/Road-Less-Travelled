@@ -21,8 +21,12 @@ export interface Place {
   source: PlaceSource;
   /** facts worth showing before someone goes, when the map has them */
   info: { fee?: string; hours?: string; access?: string; description?: string; wheelchair?: string; website?: string };
-  /** the Wikidata item the map itself links this place to (e.g. "Q1234"): the only way photos are found */
+  /** the Wikidata item the map itself links this place to (e.g. "Q1234"): the main way photos are found */
   wikidata?: string;
+  /** the map's own Wikipedia link ("en:Title"), used to find the Wikidata item when there's no direct link */
+  wikipedia?: string;
+  /** other kinds when one destination was mapped twice (a fort inside a conservation park) */
+  also?: PlaceKind[];
 }
 
 export const PLACE_KINDS: Record<PlaceKind, { label: string; icon: string; color: string; discovery: string }> = {
@@ -37,6 +41,8 @@ export const PLACE_KINDS: Record<PlaceKind, { label: string; icon: string; color
 };
 
 export const placeLabel = (p: Place) => p.name ?? PLACE_KINDS[p.kind].label;
+/** "Heritage site · Nature reserve" when one destination is more than one kind of place. */
+export const kindsLabel = (p: Place) => [p.kind, ...(p.also ?? [])].map((k) => PLACE_KINDS[k].label).join(' · ');
 
 /** Places are fetched and cached in squares of this many degrees (about 11 km). */
 export const PLACE_TILE_DEG = 0.1;
@@ -154,7 +160,8 @@ export function parsePlaces(json: any): Place[] {
     const site = tags.website ?? tags['contact:website'];
     if (site && /^https:\/\//.test(site)) info.website = site;
     const wd = /^Q\d{1,10}$/.test(tags.wikidata ?? '') ? tags.wikidata : undefined;
-    out.push({ id, kind, name: (tags.name ?? '').trim() || null, lonlat: [lon, lat], source: 'osm', info, ...(wd ? { wikidata: wd } : {}) });
+    const wp = /^[a-z]{2,3}(-[a-z]+)?:.{1,200}$/.test(tags.wikipedia ?? '') ? tags.wikipedia : undefined;
+    out.push({ id, kind, name: (tags.name ?? '').trim() || null, lonlat: [lon, lat], source: 'osm', info, ...(wd ? { wikidata: wd } : {}), ...(wp ? { wikipedia: wp } : {}) });
   }
   return out;
 }
@@ -171,4 +178,72 @@ export function placeNotes(p: Place): string[] {
   else if (access && access !== 'yes') notes.push(`Access: ${access}`);
   if (wheelchair === 'yes') notes.push('Wheelchair accessible');
   return notes;
+}
+
+/** A name without the words that only say what sort of place it is: "Fort Glanville Conservation Park" → "fort glanville". */
+export function coreName(name: string | null): string {
+  return (name ?? '')
+    .toLowerCase()
+    .replace(/[’'`]/g, '')
+    .replace(/\b(conservation|national|recreation|regional|state|linear|botanic)\s+(park|reserve|garden|gardens|heritage area)\b/g, ' ')
+    .replace(/\b(nature|conservation|game|flora and fauna)\s+reserve\b/g, ' ')
+    .replace(/\b(historic|heritage|state heritage)\s+(site|area|precinct)\b/g, ' ')
+    .replace(/\b(reserve|lookout|viewpoint|picnic (area|ground)|camp ?ground|campsite|camping area)\b/g, ' ')
+    .replace(/^the\s+/, '')
+    .replace(/[^a-z0-9]+/g, ' ')
+    .trim();
+}
+
+const RANK: PlaceKind[] = ['waterfall', 'lookout', 'beach', 'heritage', 'garden', 'picnic', 'camp', 'reserve'];
+
+/**
+ * One destination mapped more than once becomes one card: the same name within 400 m, the same
+ * Wikidata item, or the same core name ("Fort Glanville" and "Fort Glanville Conservation Park")
+ * within 1.5 km. The most specific kind leads; the others are listed; a photo link is shared.
+ * Different destinations with similar names (Morialta Falls, Morialta Conservation Park) stay apart.
+ */
+export function mergeSamePlaces<T extends Place>(list: T[], dist: (a: LonLat, b: LonLat) => number): T[] {
+  const kept: { p: T; n: string; c: string }[] = [];
+  // neighbours only: places are bucketed into squares of about 2 km
+  const cell = (ll: LonLat) => `${Math.floor(ll[0] / 0.02)}:${Math.floor(ll[1] / 0.02)}`;
+  const grid = new Map<string, number[]>();
+  const near = (ll: LonLat) => {
+    const [x, y] = [Math.floor(ll[0] / 0.02), Math.floor(ll[1] / 0.02)];
+    const out: number[] = [];
+    for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) out.push(...(grid.get(`${x + dx}:${y + dy}`) ?? []));
+    return out;
+  };
+  for (const x of list) {
+    const n = (x.name ?? '').trim().toLowerCase();
+    const c = coreName(x.name);
+    const i = near(x.lonlat).find((j) => {
+      const k = kept[j];
+      if (x.wikidata && k.p.wikidata === x.wikidata) return dist(k.p.lonlat, x.lonlat) < 3000;
+      if (!n) return false;
+      if (k.n === n) return dist(k.p.lonlat, x.lonlat) < 400;
+      return c.length >= 4 && k.c === c && dist(k.p.lonlat, x.lonlat) < 1500;
+    });
+    if (i === undefined) {
+      grid.set(cell(x.lonlat), [...(grid.get(cell(x.lonlat)) ?? []), kept.length]);
+      kept.push({ p: x, n, c });
+      continue;
+    }
+    const k = kept[i].p;
+    const [lead, other] = RANK.indexOf(x.kind) < RANK.indexOf(k.kind) ? [x, k] : [k, x];
+    const kinds = [...new Set([lead.kind, ...(lead.also ?? []), other.kind, ...(other.also ?? [])])].filter((q) => q !== lead.kind);
+    // keep the name people would search for: the shorter one when both name the same place
+    const name = other.name && lead.name && coreName(other.name) === coreName(lead.name) && other.name.length < lead.name.length ? other.name : lead.name;
+    kept[i] = {
+      ...kept[i],
+      p: {
+        ...lead,
+        name,
+        wikidata: lead.wikidata ?? other.wikidata,
+        wikipedia: lead.wikipedia ?? other.wikipedia,
+        info: { ...other.info, ...lead.info },
+        ...(kinds.length ? { also: kinds } : {}),
+      },
+    };
+  }
+  return kept.map((k) => k.p);
 }

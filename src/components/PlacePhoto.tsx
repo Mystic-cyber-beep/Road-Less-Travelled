@@ -1,9 +1,10 @@
 import React, { useState } from 'react';
 import { Image } from 'expo-image';
 import { Linking, Pressable, View } from 'react-native';
-import { creditLine } from '../core/photoLicence';
+import { router } from 'expo-router';
 import { Place } from '../core/places';
-import { usePlacePhoto, useSavedPlace } from '../services/placePhotos';
+import { heroOf, placeParam, usePlaceGallery } from '../services/placeGallery';
+import { useSavedPlace } from '../services/placePhotos';
 import { useWindowDimensions } from 'react-native';
 import { SceneArt } from './art';
 import { placeArt } from './artMap';
@@ -14,27 +15,34 @@ import { T } from './ui';
  * loading, or it failed to load) an illustration that's clearly labelled as one.
  */
 export function PlacePhoto({ place, width, height, onPress, onlyPhoto, radius = 0 }: { place: Place; width: number; height: number; onPress?: () => void; onlyPhoto?: boolean; radius?: number }) {
-  const photo = usePlacePhoto(place);
-  const [failed, setFailed] = useState(false);
+  const gallery = usePlaceGallery(place);
+  const photo = heroOf(place, gallery);
+  const [failed, setFailed] = useState<string | null>(null);
   const art = placeArt(place);
-  const show = photo && !failed;
+  const show = photo && failed !== photo.uri;
   if (onlyPhoto && !show) return null;
+  const open = onPress ?? (show ? () => router.push({ pathname: '/place-photos', params: { p: placeParam(place) } }) : undefined);
   return (
     <View style={{ width, height, overflow: 'hidden', borderRadius: radius }}>
-      <Pressable onPress={onPress} disabled={!onPress} accessibilityRole={onPress ? 'button' : undefined}
-        accessibilityLabel={show ? `Photo of ${place.name ?? 'this place'}` : `Illustration of a ${place.kind}`}>
+      <Pressable onPress={open} disabled={!open} accessibilityRole={open ? 'button' : undefined}
+        accessibilityLabel={show ? `Photo of ${place.name ?? 'this place'}${gallery.length > 1 ? `, 1 of ${gallery.length}. Opens all photos` : ''}` : `Illustration of a ${place.kind}`}>
         {show ? (
-          <Image source={{ uri: photo.uri }} style={{ width, height }} contentFit="cover" cachePolicy="disk" transition={200} onError={() => setFailed(true)} />
+          <Image source={{ uri: photo.uri }} style={{ width, height }} contentFit="cover" cachePolicy="disk" transition={200} onError={() => setFailed(photo.uri)} />
         ) : (
           <SceneArt motif={art.motif} palette={art.palette} width={width} height={height} />
         )}
       </Pressable>
+      {show && gallery.length > 1 ? (
+        <View pointerEvents="none" style={{ position: 'absolute', right: 8, top: 8, backgroundColor: '#0000008C', borderRadius: 10, paddingHorizontal: 8, paddingVertical: 3 }}>
+          <T style={{ color: '#fff', fontSize: 11, fontWeight: '700' }}>{`1 / ${gallery.length}`}</T>
+        </View>
+      ) : null}
       {show ? (
-        <Pressable onPress={() => Linking.openURL(photo.credit.page)} accessibilityRole="link"
-          accessibilityLabel={`${creditLine(photo.credit)}. Opens the photo’s page and licence.`}
+        <Pressable onPress={() => (photo.link ? Linking.openURL(photo.link) : open?.())} accessibilityRole="link"
+          accessibilityLabel={`${photo.credit}.${photo.link ? ' Opens the photo’s page and licence.' : ''}`}
           style={{ position: 'absolute', right: 0, bottom: 0, left: 0, backgroundColor: '#0000008C', paddingHorizontal: 10, paddingVertical: 4 }}>
           <T numberOfLines={width < 200 ? 2 : 1} style={{ color: '#fff', fontSize: width < 200 ? 9 : 10.5, fontWeight: '600' }}>
-            {width < 200 ? `© ${photo.credit.author} · ${photo.credit.licence}` : creditLine(photo.credit)}
+            {width < 200 ? photo.short : photo.credit}
           </T>
         </Pressable>
       ) : (

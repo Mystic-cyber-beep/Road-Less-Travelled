@@ -1,4 +1,5 @@
 import { router } from 'expo-router';
+import { appBuildLabel } from '../../services/buildInfo';
 import React, { useEffect, useState } from 'react';
 import { Alert, Pressable, ScrollView, Text, View } from 'react-native';
 import { disableSteps, enableSteps, stepsEnabled } from '../../services/steps';
@@ -145,7 +146,8 @@ export default function Profile() {
           <ListItem icon="shield-checkmark" title="Privacy & your data" subtitle="Export, delete journeys, delete account" onPress={() => router.push('/privacy')} />
         </Card>
       </Section>
-      <T variant="small" center style={{ marginTop: 24 }}>Road Less Travelled 1.0 · Maps © OpenStreetMap contributors, OpenFreeMap</T>
+      <T variant="small" center style={{ marginTop: 24 }}>Road Less Travelled · {appBuildLabel()}</T>
+      <T variant="small" center>Maps © OpenStreetMap contributors, OpenFreeMap</T>
       </View>
     </ScrollView>
       <StatusShield />

@@ -1,5 +1,5 @@
 import { haversine, LonLat } from '../core/geo';
-import { Place, isSuggestable, parsePlaces, placeTileBBox, placeTileKey, placeTilesFor, placesQuery } from '../core/places';
+import { Place, isSuggestable, mergeSamePlaces, parsePlaces, placeTileBBox, placeTileKey, placeTilesFor, placesQuery } from '../core/places';
 import { kvGet, kvSet } from '../data/db';
 import { overpassRequest } from './roadData';
 
@@ -55,7 +55,7 @@ async function downloadTiles(tiles: string[]): Promise<boolean> {
 export function cachedPlaces(bounds: [number, number, number, number]): Place[] {
   const out: Place[] = [];
   for (const tile of placeTilesFor(bounds, 40)) out.push(...(mem.get(tile) ?? []).filter(isSuggestable));
-  return out;
+  return mergeSamePlaces(out, haversine);
 }
 
 /**
@@ -129,14 +129,7 @@ export async function downloadPlacesPack(bounds: [number, number, number, number
   return { places: cachedPlaces(bounds).length, failed };
 }
 
-/** OpenStreetMap often maps one place twice (a point and an area, or a waterfall and its lookout):
- *  keep the first of any places sharing a name within 400 m. */
+/** OpenStreetMap often maps one place twice (a point and an area, a fort and its park): one card each. */
 export function dedupeByName<T extends Place>(list: T[]): T[] {
-  const kept: T[] = [];
-  for (const x of list) {
-    const n = (x.name ?? '').trim().toLowerCase();
-    if (n && kept.some((k) => (k.name ?? '').trim().toLowerCase() === n && haversine(k.lonlat, x.lonlat) < 400)) continue;
-    kept.push(x);
-  }
-  return kept;
+  return mergeSamePlaces(list, haversine);
 }

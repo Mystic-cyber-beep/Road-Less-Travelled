@@ -1,5 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
+import { placeParam } from '../../services/placeGallery';
 import { router, useFocusEffect } from 'expo-router';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, FlatList, Pressable, View, useWindowDimensions } from 'react-native';
@@ -9,7 +10,7 @@ import { PLACE_ART, categoryArt } from '../../components/artMap';
 import { FilterChips, ScreenHeader, Segmented, StatusShield, StatusTag } from '../../components/brand';
 import { Button, Card, Row, T } from '../../components/ui';
 import { LonLat, haversine } from '../../core/geo';
-import { PLACE_KINDS, Place, PlaceKind, placeLabel, placeNotes } from '../../core/places';
+import { PLACE_KINDS, Place, PlaceKind, kindsLabel, placeLabel, placeNotes } from '../../core/places';
 import { Discovery, categoryOf, listDiscoveries } from '../../services/discoveries';
 import { getHere } from '../../services/exploreActions';
 import { directionsTo, savePlaceForLater, showPlaceOnMap } from '../../services/placeActions';
@@ -183,7 +184,7 @@ function PlaceCard({ p, exact, saved }: { p: Near; exact: boolean; saved: boolea
         ) : <PlacePhoto place={p} width={width - 32} height={150} />}
         <Row gap={6} style={{ position: 'absolute', left: 12, top: 12 }}>
           <View style={{ backgroundColor: k.color, borderRadius: radius.pill, paddingHorizontal: 10, paddingVertical: 4, flexDirection: 'row', alignItems: 'center', gap: 5 }}>
-            <Ionicons name={k.icon as any} size={13} color="#fff" /><T style={{ color: '#fff', fontWeight: '800', fontSize: 12 }}>{k.label}</T>
+            <Ionicons name={k.icon as any} size={13} color="#fff" /><T style={{ color: '#fff', fontWeight: '800', fontSize: 12 }}>{kindsLabel(p)}</T>
           </View>
         </Row>
         <View style={{ position: 'absolute', right: 12, top: 12, backgroundColor: '#000000AA', borderRadius: radius.pill, paddingHorizontal: 10, paddingVertical: 4 }}>
@@ -205,6 +206,9 @@ function PlaceCard({ p, exact, saved }: { p: Near; exact: boolean; saved: boolea
           <Button title={saved ? 'Saved' : 'Save for later'} icon={saved ? 'bookmark' : 'bookmark-outline'} size="sm" kind={saved ? 'secondary' : 'primary'} disabled={saved} style={{ flex: 1 }} onPress={() => savePlaceForLater(p)} />
           <Button title="Directions" icon="navigate" size="sm" kind="secondary" style={{ flex: 1 }} onPress={() => directionsTo(p)} />
         </Row>
+        {p.source !== 'community' ? (
+          <Button title="Photos · add yours" icon="camera-outline" kind="ghost" size="sm" onPress={() => router.push({ pathname: '/place-photos', params: { p: placeParam(p) } })} />
+        ) : null}
         {p.source === 'community' ? (
           <Button title="Report this place" icon="flag-outline" kind="ghost" size="sm" onPress={() => Alert.alert('What’s wrong?', 'It will be hidden straight away and checked again.',
             [...REPORT_REASONS.map((r) => ({ text: r.label, onPress: () => reportGem(p.id.replace(/^gem:/, ''), r.key) })), { text: 'Cancel', style: 'cancel' as const }])} />

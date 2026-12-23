@@ -50,3 +50,23 @@ test('a real Commons answer (Morialta Conservation Park, checked 23 Dec 2026) is
   });
   expect(c && creditLine(c)).toBe('Photo: Peripitus, CC BY-SA 4.0, via Wikimedia Commons');
 });
+
+test('several photos, Wikipedia links and the daily lead photo', () => {
+  const { p18AllFrom, wikipediaRef, heroIndex } = require('../photoLicence');
+  const e = { claims: { P18: [
+    { rank: 'normal', mainsnak: { datavalue: { value: 'a.jpg' } } },
+    { rank: 'deprecated', mainsnak: { datavalue: { value: 'b.jpg' } } },
+    { rank: 'preferred', mainsnak: { datavalue: { value: 'c.jpg' } } },
+  ] } };
+  expect(p18AllFrom(e, [0, 0])).toEqual(['File:c.jpg', 'File:a.jpg']);
+  expect(p18AllFrom(e, [0, 0], 3, true)).toEqual([]); // no position: not trusted indirectly
+  expect(wikipediaRef('en:Fort Glanville')).toEqual({ site: 'enwiki', title: 'Fort Glanville' });
+  expect(wikipediaRef('https://en.wikipedia.org/wiki/X')).toBeNull();
+  expect(wikipediaRef('')).toBeNull();
+  const day = 86_400_000;
+  const t = 20_000 * day;
+  expect(heroIndex(3, 'osm:n1', t)).toBe(heroIndex(3, 'osm:n1', t + 3_600_000)); // steady within a day
+  const week = new Set(Array.from({ length: 7 }, (_, i) => heroIndex(3, 'osm:n1', t + i * day)));
+  expect(week.size).toBeGreaterThan(1); // changes across days
+  expect(heroIndex(1, 'x', t)).toBe(0);
+});

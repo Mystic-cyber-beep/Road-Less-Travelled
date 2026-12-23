@@ -2,6 +2,7 @@ import { WALK_COLOR } from '../../core/walk';
 import { PURPOSE_KEYS, purposeColor, purposeLabel } from '../../core/purpose';
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
+import { placeParam } from '../../services/placeGallery';
 import { router, useFocusEffect } from 'expo-router';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, Image, Linking, Modal, Pressable, ScrollView, View, useWindowDimensions } from 'react-native';
@@ -10,7 +11,7 @@ import { ExploreMap, ExploreMapHandle, MapPin } from '../../components/ExploreMa
 import { Avatar, Button, Chip, IconButton, Row, T } from '../../components/ui';
 import { Suggestion } from '../../core/explore';
 import { LonLat, haversine } from '../../core/geo';
-import { PLACE_KINDS, Place, placeLabel, placeNotes } from '../../core/places';
+import { PLACE_KINDS, Place, kindsLabel, placeLabel, placeNotes } from '../../core/places';
 import { PlacePhoto } from '../../components/PlacePhoto';
 import { ExplorationPlan, googleMapsUrl } from '../../core/router';
 import { getDb, kvGet, kvSet } from '../../data/db';
@@ -461,7 +462,7 @@ function PanelView({ panel, setPanel, destination, wander, onSurprise, onExplore
                 <Ionicons name={k.icon as any} size={22} color="#fff" />
               </View>
               <View style={{ flex: 1, gap: 2 }}>
-                <T variant="label" color={k.color}>{k.label}{here ? ` · ${fmtKm(haversine(here, p.lonlat))} away` : ''}</T>
+                <T variant="label" color={k.color}>{kindsLabel(p)}{here ? ` · ${fmtKm(haversine(here, p.lonlat))} away` : ''}</T>
                 <T variant="displaySm" numberOfLines={2}>{placeLabel(p)}</T>
               </View>
             </Row>
@@ -482,6 +483,7 @@ function PanelView({ panel, setPanel, destination, wander, onSurprise, onExplore
             <Button title="Save for later" icon="bookmark-outline" kind="secondary" style={{ flex: 1 }} onPress={() => onSavePlace(p)} />
             <Button title="Directions" icon="navigate" style={{ flex: 1 }} onPress={() => openGoogle(googleMapsUrl(p.lonlat, { navigate: true }))} />
           </Row>
+          <Button title="Photos · add yours" icon="camera-outline" kind="ghost" size="sm" onPress={() => router.push({ pathname: '/place-photos', params: { p: placeParam(p) } })} />
           <T variant="small" style={{ fontSize: 11, lineHeight: 15 }}>
             Test catalogue from OpenStreetMap. Check access, closures and fees before you go.
           </T>

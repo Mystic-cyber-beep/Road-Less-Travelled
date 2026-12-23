@@ -25,6 +25,7 @@ export async function exportAll(): Promise<void> {
     challenges: (await db.getAllAsync<any>('SELECT * FROM challenges WHERE user_id = ?', me.id)).map((c) => ({ ...c, spec: JSON.parse(c.spec) })),
     placeStops: await db.getAllAsync<any>('SELECT * FROM place_stops WHERE user_id = ?', me.id),
     hiddenGemSuggestions: await kvGet<any[]>('gems:test', []),
+    placePhotoContributions: (await kvGet<any[]>('contrib:test', [])).map(({ local, ...rest }: any) => rest),
   };
   const stamp = new Date().toISOString().slice(0, 10);
   const dir = `${FileSystem.cacheDirectory}export-${stamp}/`;
