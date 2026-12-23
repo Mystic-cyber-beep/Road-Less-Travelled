@@ -96,6 +96,18 @@ export async function seedSampleData() {
     const g = await submitGem('sample', { title: 'Fern Gully Falls (sample)', description: 'A short shady walk to a seasonal waterfall. Best after rain. Sample gem for the test build.',
       category: 'waterfall', lonlat: [138.7262, -34.8995], consentAccess: true, consentPublic: true, consentPhotos: true, photos: 0 }, []);
     await moderateGem(g.id, true);
+    // a saved outing (A+ planner) built from real places, with their Wikidata links for photos
+    const { buildOutings, DEFAULT_PREFS } = require('../core/outings');
+    const { saveOuting } = require('./outings');
+    const home: [number, number] = [138.60, -34.92];
+    const cand = (id: string, kind: string, name: string, lonlat: [number, number], extra: any = {}) => ({ id, kind, name, lonlat, source: 'osm', info: {}, exploredKmNear: 0, ...extra });
+    const plan = buildOutings(home, [
+      cand('sample:botanic', 'garden', 'Mount Lofty Botanic Garden', [138.7118, -34.9805], { wikidata: 'Q6921866' }),
+      cand('sample:summit', 'lookout', 'Mount Lofty Summit', [138.7085, -34.9785]),
+      cand('sample:firstfalls', 'waterfall', 'First Falls, Waterfall Gully', [138.6693, -34.9647]),
+      cand('sample:morialta', 'reserve', 'Morialta Conservation Park', [138.7128, -34.8972], { wikidata: 'Q6912146' }),
+    ], { ...DEFAULT_PREFS, interests: ['gardens'] }, 1, 3).outings[0];
+    if (plan) await saveOuting(home, plan);
   } catch (e) {
     console.warn('[sample] extras failed', String(e));
   }

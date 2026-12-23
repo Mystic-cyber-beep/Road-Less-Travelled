@@ -1,6 +1,6 @@
 import { LonLat } from '../core/geo';
 import { Candidate, MOODS, Mood, Plan, TIME_BUDGETS, TimeBudget, distanceKm, pickPlans } from '../core/planner';
-import { Place, namedPlacesQuery, parsePlaces } from '../core/places';
+import { Place, PlaceKind, namedPlacesQuery, parsePlaces } from '../core/places';
 import { getDb, kvGet, kvSet } from '../data/db';
 import { mapState } from '../state/mapState';
 import { store } from '../state/store';
@@ -14,10 +14,10 @@ import { overpassRequest } from './roadData';
  */
 const TTL = 7 * 24 * 3600 * 1000;
 
-async function placesFor(center: LonLat, budget: TimeBudget, mood: Mood, onProgress: (m: string) => void): Promise<{ places: Place[]; offline: boolean }> {
+export async function placesFor(center: LonLat, budget: TimeBudget, mood: Mood, onProgress: (m: string) => void, kindsOverride?: PlaceKind[]): Promise<{ places: Place[]; offline: boolean }> {
   const b = TIME_BUDGETS[budget];
   const box = boxAround(center, b.maxKm * 1.1);
-  const kinds = MOODS[mood].kinds;
+  const kinds = kindsOverride ?? MOODS[mood].kinds;
   const key = `planner:v1:${center[0].toFixed(1)}:${center[1].toFixed(1)}:${budget}:${kinds.join(',')}`;
   const cached = await kvGet<{ at: number; places: Place[] } | null>(key, null).catch(() => null);
   if (cached && Date.now() - cached.at < TTL) return { places: cached.places, offline: false };
@@ -32,7 +32,7 @@ async function placesFor(center: LonLat, budget: TimeBudget, mood: Mood, onProgr
   }
 }
 
-async function exploredNear(p: LonLat, userIds: string[]): Promise<number> {
+export async function exploredNear(p: LonLat, userIds: string[]): Promise<number> {
   const db = await getDb();
   const dLat = 0.03, dLon = 0.03 / Math.max(0.2, Math.cos((p[1] * Math.PI) / 180));
   const q = `SELECT COALESCE(SUM(len), 0) AS m FROM explored WHERE user_id IN (${userIds.map(() => '?').join(',')}) AND lat1 BETWEEN ? AND ? AND lon1 BETWEEN ? AND ?`;

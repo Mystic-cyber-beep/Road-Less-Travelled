@@ -78,6 +78,7 @@ function AppStack() {
       <Stack.Screen name="gem-submit" options={{ title: 'Suggest a Hidden Gem' }} />
       <Stack.Screen name="place-photos" options={{ title: 'Photos' }} />
       <Stack.Screen name="photo-add" options={{ title: 'Add your photo' }} />
+      <Stack.Screen name="outing" options={{ title: 'Your outing' }} />
       <Stack.Screen name="recap" options={{ headerShown: false, animation: 'fade', ...noPad }} />
       <Stack.Screen name="rlt/join" options={{ headerShown: false }} />
       <Stack.Screen name="rlt/auth" options={{ title: 'Road Less Travelled' }} />

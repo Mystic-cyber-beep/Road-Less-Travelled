@@ -105,6 +105,7 @@ export async function afterTrip(journeyId: string, pts: LonLat[], notify: boolea
       me, p.id, p.kind, p.name ?? PLACE_KINDS[p.kind].label, j.ended_at ?? j.started_at, journeyId, p.lonlat[1], p.lonlat[0]);
   }
   await checkChallenges(notify);
+  await (require('./outings') as typeof import('./outings')).checkOutings(notify).catch(() => {});
 }
 
 /** Mark challenges complete when their steps are all done; announce each once. */

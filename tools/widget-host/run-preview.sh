@@ -114,6 +114,8 @@ tap "^Wander"; adb shell cmd uimode night no
 sleep 4
 
 # ---- The redesigned screens, with the emulator build's sample journeys and places ----
+open_link() { adb shell am start -W -a android.intent.action.VIEW -d "roadlesstravelled://$1" app.roadlesstravelled > /dev/null; sleep "${2:-4}"; }
+back() { adb shell input keyevent KEYCODE_BACK; sleep 2; }
 swipe_up() { adb shell input swipe 540 1900 540 700 400; sleep 2; }
 # sample journeys need their roads downloaded and matched first (logged when ready)
 for i in $(seq 1 60); do adb logcat -d | grep -q "\[sample\] sample journeys ready" && break; sleep 5; done
@@ -139,15 +141,18 @@ adb shell input swipe 540 700 540 1900 300; adb shell input swipe 540 700 540 19
 adb shell input swipe 540 1800 540 900 600; sleep 2
 tap "More insights" && appshot 21-insights-locked 4 && tap "Preview it free" && appshot 22-insights 5 && swipe_up && appshot 22-insights-2 2 && adb shell input keyevent KEYCODE_BACK && sleep 2
 tap "^Explore\|" && sleep 3
-tap "Plan a trip" && sleep 3 && { ! adb exec-out uiautomator dump /dev/tty 2>/dev/null | grep -q "Preview it free" || { tap "Preview it free"; sleep 2; }; } && appshot 23-plan 2 && tap "Plan my adventure" && sleep 5
-for i in $(seq 1 24); do adb shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1; adb pull /sdcard/ui.xml /tmp/ui.xml > /dev/null 2>&1; grep -q "where you could go\|Nothing suitable" /tmp/ui.xml && break; sleep 5; done
+tap "Plan a trip" && sleep 3 && { ! adb exec-out uiautomator dump /dev/tty 2>/dev/null | grep -q "Preview it free" || { tap "Preview it free"; sleep 2; }; } && appshot 23-plan 2
+swipe_up; appshot 23-plan-2 1; swipe_up; swipe_up; appshot 23-plan-3 1
+tap "Plan my adventure" && sleep 5
+for i in $(seq 1 30); do adb shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1; adb pull /sdcard/ui.xml /tmp/ui.xml > /dev/null 2>&1; grep -q "Outings worth the trip\|Nothing good enough" /tmp/ui.xml && break; sleep 5; done
 appshot 24-plan-results 2; swipe_up; appshot 24-plan-results-2 2
+tap "^See the plan" && appshot 24-outing 6 && swipe_up && appshot 24-outing-2 2 && swipe_up && appshot 24-outing-3 2 && back
 adb shell input keyevent KEYCODE_BACK; sleep 2
+# the saved sample outing (built from real places): its itinerary with stops to tick off
+open_link plan 4 && tap "Mount Lofty Botanic Garden" && appshot 24-saved-outing 6 && swipe_up && appshot 24-saved-outing-2 2 && back && back
 tap "^Profile\|" && appshot 25-profile 4
 tap "Wanderer, the proposed" && appshot 26-wanderer 4 && swipe_up && appshot 26-wanderer-2 2 && adb shell input keyevent KEYCODE_BACK && sleep 2
 # ---- New in this build: purposes, walks, adventures, memories and recap, Hidden Gems ----
-open_link() { adb shell am start -W -a android.intent.action.VIEW -d "roadlesstravelled://$1" app.roadlesstravelled > /dev/null; sleep "${2:-4}"; }
-back() { adb shell input keyevent KEYCODE_BACK; sleep 2; }
 tap "^Explore\|" && sleep 2
 tap "^Start adventure" && appshot 30-start-sheet 3 && back
 open_link purposes && appshot 31-purposes 1 && swipe_up && swipe_up && appshot 31-purposes-2 1 && tap "Show my roads by purpose" && appshot 32-purpose-map 12

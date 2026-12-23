@@ -1,0 +1,294 @@
+import { LonLat, haversine } from './geo';
+import { PLACE_KINDS, Place, PlaceKind, placeLabel } from './places';
+
+/**
+ * A+ Adventure Planner: whole outings, not a random destination.
+ *
+ * An outing is one destination that's genuinely worth the trip, plus (when there's time) a few
+ * different stops on the way, in driving order, with an honest estimate of the whole outing:
+ * there, the stops, time at each, and home again. Every "why go" line comes from facts the map
+ * holds (its kind, its notes, a Wikipedia article, a fee tag, which roads you've driven), never
+ * invented scenery, opening hours or access. When nothing good fits, it says so and offers
+ * honest ways to widen the search instead of a filler suggestion.
+ */
+
+export type OutingTime = 'short' | 'half' | 'day';
+export type Interest = 'coast' | 'views' | 'water' | 'bush' | 'picnic' | 'history' | 'gardens';
+export type Effort = 'easy' | 'moderate' | 'active';
+
+export interface OutingPrefs {
+  time: OutingTime;
+  interests: Interest[]; // empty = anything good
+  effort: Effort;
+  stepFree: boolean; // prefer places mapped as wheelchair accessible; flag unknown ones
+  sealedOnly: boolean; // a 2WD outing: no campgrounds or backcountry places; road surface still to check
+  newRoads: boolean; // favour areas you haven't explored
+  surprise?: boolean;
+}
+
+export const DEFAULT_PREFS: OutingPrefs = { time: 'half', interests: [], effort: 'moderate', stepFree: false, sealedOnly: false, newRoads: true };
+
+export const OUTING_TIMES: Record<OutingTime, { label: string; detail: string; maxMin: number; minKm: number; maxKm: number; stops: number }> = {
+  short: { label: 'An hour or two', detail: 'Up to about 2 hours, there and back', maxMin: 135, minKm: 3, maxKm: 28, stops: 1 },
+  half: { label: 'Half a day', detail: 'About 3 to 5 hours, there and back', maxMin: 300, minKm: 10, maxKm: 70, stops: 2 },
+  day: { label: 'A whole day', detail: 'About 5 to 9 hours, there and back', maxMin: 540, minKm: 30, maxKm: 150, stops: 3 },
+};
+
+export const INTERESTS: Record<Interest, { label: string; icon: string; kinds: PlaceKind[] }> = {
+  coast: { label: 'Coast', icon: 'umbrella', kinds: ['beach'] },
+  views: { label: 'Lookouts', icon: 'eye', kinds: ['lookout'] },
+  water: { label: 'Waterfalls', icon: 'water', kinds: ['waterfall'] },
+  bush: { label: 'Bush walks', icon: 'leaf', kinds: ['reserve'] },
+  picnic: { label: 'Picnics', icon: 'restaurant', kinds: ['picnic'] },
+  history: { label: 'History', icon: 'library', kinds: ['heritage'] },
+  gardens: { label: 'Gardens', icon: 'flower', kinds: ['garden'] },
+};
+
+export const EFFORTS: Record<Effort, { label: string; detail: string; visit: number }> = {
+  easy: { label: 'Easy', detail: 'Short strolls', visit: 0.75 },
+  moderate: { label: 'Some walking', detail: 'Up to an hour on foot', visit: 1 },
+  active: { label: 'Active', detail: 'Longer walks', visit: 1.4 },
+};
+
+/** Typical time spent at each kind of place (minutes), before the effort setting. */
+export const VISIT_MIN: Record<PlaceKind, number> = { waterfall: 60, lookout: 20, beach: 60, heritage: 45, garden: 60, picnic: 45, reserve: 50, camp: 30 };
+
+/** How much a kind of place is a reason to go on its own (destinations), versus a good stop on the way. */
+const APPEAL: Record<PlaceKind, number> = { waterfall: 1, lookout: 0.9, beach: 0.9, heritage: 0.8, garden: 0.8, picnic: 0.35, reserve: 0.3, camp: 0.2 };
+
+/** Stops that go well with a destination: something different to do on the same outing. */
+const GOES_WITH: Record<PlaceKind, PlaceKind[]> = {
+  beach: ['lookout', 'picnic', 'heritage', 'garden'],
+  waterfall: ['picnic', 'lookout', 'garden', 'heritage'],
+  lookout: ['picnic', 'waterfall', 'beach', 'heritage', 'garden'],
+  heritage: ['picnic', 'lookout', 'beach', 'garden'],
+  garden: ['picnic', 'lookout', 'heritage', 'waterfall'],
+  picnic: ['lookout', 'waterfall', 'beach'],
+  reserve: ['picnic', 'lookout', 'waterfall'],
+  camp: ['lookout', 'waterfall'],
+};
+
+export interface OutingCandidate extends Place { exploredKmNear: number }
+
+export interface OutingStop {
+  place: OutingCandidate;
+  visitMin: number;
+  legKm: number; // estimated road distance from the previous point
+  legMin: number;
+  why: string[];
+  cautions: string[];
+  main: boolean;
+}
+
+export interface Outing {
+  id: string;
+  title: string;
+  style: string;
+  stops: OutingStop[]; // in driving order; the main destination is one of them
+  homeKm: number;
+  homeMin: number;
+  totalKm: number;
+  driveMin: number;
+  visitMin: number;
+  totalMin: number;
+  newRoads: 'mostly new' | 'some new' | 'familiar';
+  score: number;
+}
+
+export interface OutingResult {
+  outings: Outing[];
+  searched: number;
+  /** when nothing good fits: honest ways to widen the search */
+  widen: string[];
+}
+
+const WINDING = 1.3;
+/** Estimated road distance and time for a straight-line hop: country roads are quicker per km than town streets. */
+export function legEstimate(a: LonLat, b: LonLat): { km: number; min: number } {
+  const km = (haversine(a, b) / 1000) * WINDING;
+  const kmh = km < 8 ? 35 : km < 30 ? 55 : 75;
+  return { km, min: Math.max(3, Math.round((km / kmh) * 60)) };
+}
+
+export const roundMin = (m: number) => (m < 60 ? Math.round(m / 5) * 5 : Math.round(m / 15) * 15);
+export function fmtDuration(min: number): string {
+  const m = roundMin(min);
+  if (m < 60) return `${m} min`;
+  const h = Math.floor(m / 60), r = m % 60;
+  return r ? `${h} h ${r} min` : `${h} h`;
+}
+
+function kindsFor(p: OutingPrefs): PlaceKind[] {
+  const base = p.interests.length ? p.interests.flatMap((i) => INTERESTS[i].kinds) : (Object.keys(APPEAL) as PlaceKind[]);
+  return base.filter((k) => !(p.sealedOnly && k === 'camp'));
+}
+
+/** Evidence that a place is worth the trip: things the map or Wikimedia actually say about it. */
+export function notability(c: Place): number {
+  return (c.wikidata ? 0.45 : 0) + (c.wikipedia ? 0.3 : 0) + (c.info.description ? 0.25 : 0) + (c.info.website ? 0.1 : 0) + ((c.also?.length ?? 0) > 0 ? 0.15 : 0);
+}
+
+/** Honest reasons to go, from facts only. */
+export function whyGo(c: OutingCandidate, prefs: OutingPrefs): string[] {
+  const why: string[] = [];
+  if (c.info.description) why.push(c.info.description.length > 140 ? c.info.description.slice(0, 137).trimEnd() + '…' : c.info.description);
+  const kinds = [c.kind, ...(c.also ?? [])].map((k) => PLACE_KINDS[k].label.toLowerCase());
+  why.push(`A public ${kinds.join(' and ')} on the map`);
+  if (c.wikipedia) why.push('Has its own encyclopedia article');
+  if (prefs.newRoads && c.exploredKmNear < 0.2) why.push('Roads around here are all new to you');
+  else if (prefs.newRoads && c.exploredKmNear < 1.5) why.push('Mostly roads you haven’t driven');
+  if (c.info.fee === 'no') why.push('Free entry');
+  if (c.info.wheelchair === 'yes') why.push('Mapped as wheelchair accessible');
+  return why;
+}
+
+export function cautionsFor(c: Place, prefs: OutingPrefs): string[] {
+  const out: string[] = [];
+  if (c.info.fee === 'yes') out.push('Entry fee may apply');
+  if (c.info.hours) out.push(`Hours on the map: ${c.info.hours} (check before you go)`);
+  if (c.info.access && c.info.access !== 'yes') out.push(`Access: ${c.info.access}`);
+  if (prefs.stepFree && c.info.wheelchair !== 'yes') out.push(c.info.wheelchair === 'no' ? 'Mapped as not wheelchair accessible' : 'Step-free access not confirmed');
+  if (prefs.sealedOnly) out.push('Road surface not checked: confirm it’s sealed');
+  return out;
+}
+
+function visitFor(k: PlaceKind, prefs: OutingPrefs, main: boolean) {
+  const base = VISIT_MIN[k] * EFFORTS[prefs.effort].visit * (main ? 1 : 0.8);
+  return roundMin(Math.max(15, base));
+}
+
+/** How far along the way from a to b a point is (0 at a, 1 at b), and how far it sits off that line (km). */
+function along(a: LonLat, b: LonLat, p: LonLat): { t: number; offKm: number } {
+  const lat0 = (a[1] * Math.PI) / 180;
+  const x = (q: LonLat) => [(q[0] - a[0]) * Math.cos(lat0) * 111.32, (q[1] - a[1]) * 110.57];
+  const [bx, by] = x(b), [px, py] = x(p);
+  const L2 = bx * bx + by * by || 1;
+  const t = (px * bx + py * by) / L2;
+  const tc = Math.max(0, Math.min(1, t));
+  return { t, offKm: Math.hypot(px - tc * bx, py - tc * by) };
+}
+
+function rng(seed: number) {
+  let s = seed >>> 0 || 1;
+  return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 2 ** 32; };
+}
+
+function styleOf(kinds: PlaceKind[]): string {
+  const has = (k: PlaceKind) => kinds.includes(k);
+  if (has('beach') && has('lookout')) return 'Coast and lookout';
+  if (has('waterfall') && has('picnic')) return 'Waterfall walk and picnic';
+  if (has('waterfall') && has('lookout')) return 'Waterfall and views';
+  if (has('heritage') && has('beach')) return 'History by the sea';
+  if (has('heritage')) return kinds.length > 1 ? 'History day out' : 'A slice of history';
+  if (has('garden')) return 'Gardens and fresh air';
+  if (has('beach')) return 'Beach outing';
+  if (has('waterfall')) return 'Waterfall outing';
+  if (has('lookout')) return 'Lookout outing';
+  return 'Day out';
+}
+
+/** Total of an outing's legs and visits, given stops in order (re-used after skipping or reordering). */
+export function recompute(from: LonLat, stops: OutingStop[]): Pick<Outing, 'stops' | 'homeKm' | 'homeMin' | 'totalKm' | 'driveMin' | 'visitMin' | 'totalMin'> {
+  let prev = from, km = 0, drive = 0, visit = 0;
+  const out = stops.map((s) => {
+    const leg = legEstimate(prev, s.place.lonlat);
+    prev = s.place.lonlat;
+    km += leg.km; drive += leg.min; visit += s.visitMin;
+    return { ...s, legKm: leg.km, legMin: leg.min };
+  });
+  const home = legEstimate(prev, from);
+  km += home.km; drive += home.min;
+  return { stops: out, homeKm: home.km, homeMin: home.min, totalKm: km, driveMin: drive, visitMin: visit, totalMin: drive + visit };
+}
+
+/**
+ * Build up to `n` outings from places near `from`. Candidates should already be public, named
+ * places from the catalogue (the caller filters private and closed ones).
+ */
+export function buildOutings(from: LonLat, cands: OutingCandidate[], prefs: OutingPrefs, n = 3, seed = 1): OutingResult {
+  const rand = rng(seed);
+  const T = OUTING_TIMES[prefs.time];
+  const want = kindsFor(prefs);
+  const named = cands.filter((c) => c.name && !(prefs.sealedOnly && c.kind === 'camp'));
+  const dist = (c: Place) => haversine(from, c.lonlat) / 1000;
+
+  // 1. destinations: worth the trip on their own, at a distance that fits the time
+  const anchors = named
+    .filter((c) => want.includes(c.kind) || (c.also ?? []).some((k) => want.includes(k)))
+    .filter((c) => dist(c) >= T.minKm * 0.6 && dist(c) <= T.maxKm)
+    .map((c) => {
+      const d = dist(c);
+      const fit = d < T.minKm ? d / T.minKm : 1 - 0.35 * Math.abs(d - (T.minKm + T.maxKm) / 2) / T.maxKm;
+      const fresh = prefs.newRoads ? 1 / (1 + c.exploredKmNear / 1.5) : 0.5;
+      const access = prefs.stepFree ? (c.info.wheelchair === 'yes' ? 0.3 : c.info.wheelchair === 'no' ? -1 : 0) : 0;
+      const quality = APPEAL[c.kind] + notability(c);
+      return { c, quality, score: quality * 1.4 + fit * 0.8 + fresh * 0.6 + access + rand() * (prefs.surprise ? 0.9 : 0.35) };
+    })
+    // an ordinary reserve or picnic ground with nothing known about it isn't a reason for an outing
+    .filter((a) => a.quality >= 0.75)
+    .sort((x, y) => y.score - x.score);
+
+  const outings: Outing[] = [];
+  for (const a of anchors) {
+    if (outings.length >= n) break;
+    if (outings.some((o) => o.stops.some((s) => haversine(s.place.lonlat, a.c.lonlat) < 5000))) continue; // spread the ideas out
+    const D = dist(a.c);
+
+    // 2. stops on the way (or near the destination), of a different kind, worth a pause
+    const goes = GOES_WITH[a.c.kind];
+    const extras = named
+      .filter((c) => c.id !== a.c.id && goes.includes(c.kind) && !(prefs.stepFree && c.info.wheelchair === 'no'))
+      .map((c) => ({ c, ...along(from, a.c.lonlat, c.lonlat) }))
+      .filter((x) => x.t > 0.15 && x.t < 1.15 && x.offKm < Math.max(3, D * 0.12) && haversine(x.c.lonlat, a.c.lonlat) > 700)
+      .map((x) => ({ ...x, s: APPEAL[x.c.kind] * 0.6 + notability(x.c) + (prefs.newRoads ? 0.3 / (1 + x.c.exploredKmNear) : 0) - x.offKm * 0.05 + rand() * 0.25 }))
+      .sort((p, q) => q.s - p.s);
+
+    const chosen: typeof extras = [];
+    for (const e of extras) {
+      if (chosen.length >= T.stops) break;
+      if (chosen.some((k) => k.c.kind === e.c.kind || haversine(k.c.lonlat, e.c.lonlat) < 1500)) continue;
+      chosen.push(e);
+    }
+
+    // 3. driving order: stops by how far along the way they are; the destination at its place
+    const mk = (c: OutingCandidate, main: boolean): OutingStop => ({ place: c, visitMin: visitFor(c.kind, prefs, main), legKm: 0, legMin: 0, why: whyGo(c, prefs), cautions: cautionsFor(c, prefs), main });
+    let order = [...chosen.map((e) => ({ t: e.t, stop: mk(e.c, false) })), { t: 1, stop: mk(a.c, true) }].sort((x, y) => x.t - y.t).map((x) => x.stop);
+    let r = recompute(from, order);
+    // 4. fit the time: drop the weakest extra stops until it fits; skip the destination if it never does
+    while (r.totalMin > T.maxMin && order.length > 1) {
+      const weakest = [...order].filter((s) => !s.main).sort((x, y) => notability(x.place) - notability(y.place))[0];
+      order = order.filter((s) => s !== weakest);
+      r = recompute(from, order);
+    }
+    if (r.totalMin > T.maxMin * 1.1) continue;
+    if (prefs.time !== 'short' && r.totalMin < T.maxMin * 0.3 && order.length === 1 && chosen.length === 0) {
+      // a long-time request answered with a quick trip: only if it's a really strong destination
+      if (a.quality < 1.3) continue;
+    }
+
+    const kinds = order.map((s) => s.place.kind);
+    const freshKm = order.reduce((m, s) => m + s.place.exploredKmNear, 0) / order.length;
+    outings.push({
+      id: `outing:${order.map((s) => s.place.id).join('+')}`,
+      title: placeLabel(a.c),
+      style: styleOf(kinds),
+      ...r,
+      newRoads: freshKm < 0.3 ? 'mostly new' : freshKm < 2 ? 'some new' : 'familiar',
+      score: a.score,
+    });
+  }
+
+  const widen: string[] = [];
+  if (!outings.length) {
+    if (prefs.time !== 'day') widen.push('Allow more time: there may be something special a little further away.');
+    if (prefs.interests.length) widen.push('Add another interest, or choose “Anything good”.');
+    if (prefs.stepFree) widen.push('Few places here are mapped as step-free yet: try without that filter and check each place.');
+    widen.push('Move the map to another area and try again.');
+  }
+  return { outings, searched: named.length, widen };
+}
+
+/** Google Maps directions for the whole outing (stops as waypoints, ending back home). */
+export function outingWaypoints(o: Pick<Outing, 'stops'>): LonLat[] {
+  return o.stops.map((s) => s.place.lonlat);
+}
