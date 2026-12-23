@@ -26,7 +26,7 @@ test('regions and nearest-first sorting are worked out on the phone', () => {
   expect(regionOf([138.505, -35.076])).toBe('coast');
   expect(regionOf([139.015, -34.57])).toBe('barossa'); // Kaiser Stuhl
   expect(regionOf([151.2, -33.86])).toBe('elsewhere');
-  const near = feed(SAMPLE_POSTS, { region: 'all', kind: 'all', nearFirst: true }, [138.46, -35.26]);
+  const near = feed(SAMPLE_POSTS, { region: 'all', kind: 'all', nearFirst: true }, [138.475, -35.225]);
   expect(near[0].place.name).toBe('Maslin Beach');
   const falls = feed(SAMPLE_POSTS, { region: 'hills', kind: 'waterfall', nearFirst: true }, null);
   expect(falls.length).toBeGreaterThan(0);

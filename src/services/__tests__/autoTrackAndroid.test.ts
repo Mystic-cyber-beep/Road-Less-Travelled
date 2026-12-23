@@ -211,6 +211,27 @@ describe('automatic recording on Android (quiet watcher)', () => {
     expect(prompts()).toBe(0);
   });
 
+  test('after a restart, a zone exit Android refuses doesn’t raise a false alarm: the running watcher records the drive', async () => {
+    await m.tracking.discardJourney().catch(() => {});
+    g.__loc.foreground = true;
+    await m.auto.ensureAutoTrack();
+    expect(g.__loc.started).toBe(true);
+    g.__loc.foreground = false;
+    g.__notifications.length = 0;
+    g.__loc.failStart = true; // the zone job runs before Android lets the service use location (1.0.59 emulator)
+    await leaveZone();
+    g.__loc.failStart = false;
+    expect(prompts()).toBe(0);
+    const log = await m.auto.autoLog();
+    expect(log.some((x) => x.e === 'zone-deferred')).toBe(true);
+    expect((await m.auto.autoReadiness()).find((i) => i.key === 'proven')?.ok).not.toBe(false);
+    const t0 = Date.now();
+    await deliver(fixes(1, 12, 70000, t0, 3, 30));
+    expect(m.store.store.get().recording?.auto?.phase).toBe('checking');
+    expect(prompts()).toBe(0);
+    await m.tracking.discardJourney();
+  });
+
   test('a journey left saying "Recording now" is saved (with points) or removed (empty) when the app opens', async () => {
     const db = await m.db.getDb();
     const t = Date.now() - 600_000;

@@ -196,7 +196,13 @@ async function onLeftZone() {
   const via = 'zone';
   const started = await startAutoCheck(newDetectState(Date.now()), store.get().settings.defaultRole);
   if (started) await logAuto('checking');
-  else {
+  else if (Platform.OS === 'android' && (await Location.hasStartedLocationUpdatesAsync(LOCATION_TASK).catch(() => false))) {
+    // the zone can fire when the phone has only just started (or the app was closed) and Android
+    // won't let this job start recording yet; the watcher, which is running, starts it as soon
+    // as it sees the move. Don't alarm anyone: a real failure there still says so.
+    await logAuto('zone-deferred', blockedDetail(via));
+    await armHere();
+  } else {
     // Android may not allow recording to start from the background: offer a one-tap start
     await logAuto('blocked', blockedDetail(via));
     await notifyPossibleDrive().catch(() => {});
@@ -205,7 +211,7 @@ async function onLeftZone() {
 }
 
 // ─────────────────────────────── what automatic recording did recently (on this phone only)
-export type AutoEvent = 'watching' | 'no-position' | 'checking' | 'paused' | 'blocked' | 'drive' | 'not-drive' | 'saved' | 'walk' | 'walk-short' | 'walk-saved' | 'no-watcher' | 'watch-on' | 'watch-lost';
+export type AutoEvent = 'watching' | 'no-position' | 'checking' | 'paused' | 'blocked' | 'drive' | 'not-drive' | 'saved' | 'walk' | 'walk-short' | 'walk-saved' | 'no-watcher' | 'watch-on' | 'watch-lost' | 'zone-deferred';
 const LOG_KEY = 'auto:log';
 export type AutoLogEntry = { t: number; e: AutoEvent; d?: string };
 export async function logAuto(e: AutoEvent, d?: string) {
@@ -229,6 +235,7 @@ export const AUTO_EVENT_TEXT: Record<AutoEvent, string> = {
   'walk-saved': 'Walk saved',
   'no-watcher': 'Couldn’t start watching in the background: open the app once',
   'watch-on': 'Started watching quietly in the background',
+  'zone-deferred': 'Left the stopping place, but Android wasn’t ready yet: the watcher will start recording when it sees you moving',
   'watch-lost': 'Watching had stopped since last time (the phone or an update closed the app): started again now',
 };
 
@@ -425,7 +432,10 @@ async function notifyPossibleDrive() {
 export async function dismissDrivePrompt() {
   if (Platform.OS !== 'android') return;
   const N = require('expo-notifications');
-  await N.dismissNotificationAsync?.(PROMPT_ID);
+  await N.dismissNotificationAsync?.(PROMPT_ID).catch(() => {});
+  // also any copy posted under another id (a background job may have posted it)
+  const shown = await N.getPresentedNotificationsAsync?.().catch(() => []) ?? [];
+  for (const n of shown) if (n?.request?.content?.title === 'Recording didn’t start by itself') await N.dismissNotificationAsync(n.request.identifier).catch(() => {});
 }
 
 /**

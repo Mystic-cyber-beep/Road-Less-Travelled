@@ -1,5 +1,5 @@
 {
- "about": "Places that may get a curated, reviewed real photo. 'near' is [lon, lat]; a photo is only bundled when reviewed is true, and only shown on a map place of one of these kinds, within km of near, whose name contains one of names. Reviewed 23 Dec 2026 against Commons thumbnails (right place, shows the place, suitable licence).",
+ "about": "Places that may get a curated, reviewed real photo. 'near' is [lon, lat]; a photo is only bundled when reviewed is true, and only shown on a map place of one of these kinds, within km of near, whose name contains one of names. Reviewed 23–24 Dec 2026 against Commons thumbnails (right place, shows the place, suitable licence).",
  "places": [
   {
    "id": "morialta-first-falls",
@@ -190,7 +190,9 @@
     -35.01
    ],
    "km": 3.0,
-   "reviewed": false
+   "reviewed": true,
+   "file": "File:Belair National Park on 27 September 2025 - 21.jpg",
+   "note": "Lawns and old pines in the park, spring 2025 (Kara's lead). Reviewed 24 Dec 2026; rejected: a plaque, plain track"
   },
   {
    "id": "brownhill-creek",
@@ -280,7 +282,9 @@
     -35.262
    ],
    "km": 1.0,
-   "reviewed": false
+   "reviewed": true,
+   "file": "File:Port Willunga Old Jetty Sunset.jpg",
+   "note": "The old jetty's pylons at sunset (Kara's lead). Reviewed 24 Dec 2026; rejected: plain sand-and-sea shots that could be any beach"
   },
   {
    "id": "maslin-beach",
@@ -330,7 +334,9 @@
     -35.51
    ],
    "km": 1.0,
-   "reviewed": false
+   "reviewed": true,
+   "file": "File:Second Valley Beach (50074386452).jpg",
+   "note": "The cove and jetty from above (Kara's lead). Reviewed 24 Dec 2026; rejected: close-up rocks"
   },
   {
    "id": "rapid-bay",

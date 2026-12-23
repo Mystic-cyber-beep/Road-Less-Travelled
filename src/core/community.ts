@@ -56,6 +56,9 @@ export const SAMPLE_POSTS: CommunityPost[] = [
   S('brighton-beach', 'Brighton Beach', 'beach', [138.515, -35.017], 'Brighton’s jetty and a long sandy beach, a short walk from the train station.', 'brighton-beach'),
   S('henley-beach', 'Henley Beach', 'beach', [138.493, -34.92], 'Henley Square, the jetty and a long sandy beach on the Adelaide coast.', 'henley-beach'),
   S('brownhill-creek', 'Brownhill Creek', 'reserve', [138.642, -34.987], 'A shady creek-side path through the foothills, with picnic spots along the way.', 'brownhill-creek'),
+  S('port-willunga', 'Port Willunga', 'beach', [138.465, -35.262], 'The old jetty’s pylons standing in the sea, and cliffs with boat caves cut into them. Best at sunset.', 'port-willunga'),
+  S('second-valley', 'Second Valley', 'beach', [138.22, -35.51], 'A sheltered cove with a small jetty, rock pools and clear water, on the way down the Fleurieu.', 'second-valley'),
+  S('belair-np', 'Belair National Park', 'reserve', [138.652, -35.01], 'Big lawns, old pines and bush walks in the foothills, with picnic spots and tennis courts.', 'belair-np'),
   S('fort-glanville', 'Fort Glanville', 'heritage', [138.483, -34.851], 'A colonial-era fort on the Semaphore foreshore, with open days run by volunteers.', 'fort-glanville'),
 ];
 
