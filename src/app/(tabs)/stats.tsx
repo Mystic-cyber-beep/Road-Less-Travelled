@@ -3,6 +3,7 @@ import { WALK_COLOR } from '../../core/walk';
 import { Ionicons } from '@expo/vector-icons';
 import { challengeProgress } from '../../core/challenges';
 import { useChallenges } from '../../services/challenges';
+import { useSavedOutings } from '../../services/outings';
 import { getDb } from '../../data/db';
 import { useFocusEffect } from 'expo-router';
 import React, { useCallback, useState } from 'react';
@@ -354,6 +355,7 @@ function AdventuresEntry() {
   const list = useChallenges();
   const active = (list ?? []).filter((c) => !c.completed_at && !c.ended && !(c.ends_at && c.ends_at < Date.now()));
   const stamps = (list ?? []).filter((c) => c.completed_at).length;
+  const outings = (useSavedOutings() ?? []).filter((o) => o.completedAt).length;
   const first = active.find((c) => c.kind !== 'family');
   return (
     <Pressable onPress={() => router.push('/adventures')} accessibilityRole="button" accessibilityLabel="Adventures"
@@ -363,7 +365,7 @@ function AdventuresEntry() {
       <View style={{ flex: 1 }}>
         <T style={{ fontWeight: '800' }}>{first ? first.spec.title : 'Adventures'}</T>
         <T variant="small">{first ? `${Math.round(challengeProgress(first.spec, first.activity) * 100)}% done${active.length > 1 ? ` · ${active.length - 1} more going` : ''}`
-          : 'Pick a starter adventure: small missions that fill in as you explore.'}{stamps ? ` · ${stamps} stamp${stamps === 1 ? '' : 's'}` : ''}</T>
+          : 'Pick a starter adventure: small missions that fill in as you explore.'}{stamps ? ` · ${stamps} stamp${stamps === 1 ? '' : 's'}` : ''}{outings ? ` · ${outings} outing${outings === 1 ? '' : 's'} done` : ''}</T>
       </View>
       <Ionicons name="chevron-forward" size={20} color={t.muted} />
     </Pressable>

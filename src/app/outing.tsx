@@ -66,7 +66,10 @@ export default function OutingScreen() {
         {s?.completedAt ? (
           <Card style={{ gap: 4, borderWidth: 1, borderColor: t.primary }}>
             <Row gap={8}><Ionicons name="ribbon" size={20} color={t.primary} /><T style={{ fontWeight: '800', color: t.primary }}>Outing done</T></Row>
-            <T variant="small">Was it worth it? Save the places you loved in Discoveries, and add a photo to help others find them.</T>
+            <T variant="small">The places you reached are in Discoveries under Been there. Was it worth it? Add a photo to help others find them.</T>
+            {(s.trips ?? []).map((j, i) => (
+              <Button key={j} title={(s.trips ?? []).length > 1 ? `See trip ${i + 1} in Journeys` : 'See the trip in Journeys'} icon="map-outline" kind="ghost" size="sm" onPress={() => router.push(`/journey/${j}`)} />
+            ))}
           </Card>
         ) : null}
         <Row gap={8}>

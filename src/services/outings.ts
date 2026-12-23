@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { LonLat, haversine } from '../core/geo';
 import { Outing, OutingCandidate, OutingPrefs, OutingResult, OutingStop, buildOutings, recompute } from '../core/outings';
-import { PlaceKind, isSuggestable, mergeSamePlaces } from '../core/places';
+import { PLACE_KINDS, PlaceKind, isSuggestable, mergeSamePlaces, placeLabel } from '../core/places';
 import { getDb, kvGet, kvSet } from '../data/db';
 import { mapState } from '../state/mapState';
 import { bumpData, store, toast, useApp } from '../state/store';
@@ -44,6 +44,8 @@ export interface SavedOuting {
   outing: Outing;
   visited: Record<string, number>; // stop place id → when (from your recorded trips, or ticked by hand)
   completedAt?: number;
+  /** the recorded journeys that reached its stops (shown on the outing, linked to Journeys) */
+  trips?: string[];
 }
 
 const KEY = 'outings:saved';
@@ -82,15 +84,51 @@ export const moveStop = (id: string, placeId: string, by: -1 | 1) =>
     return { ...s, outing: { ...s.outing, ...recompute(s.from, stops) } };
   });
 
-export const markVisited = (id: string, placeId: string, on: boolean) =>
-  updateOuting(id, (s) => {
+/** Tick a stop off by hand. Ticking the destination completes the outing. */
+export async function markVisited(id: string, placeId: string, on: boolean) {
+  let finished: SavedOuting | null = null;
+  await updateOuting(id, (s) => {
     const visited = { ...s.visited };
     if (on) visited[placeId] = Date.now(); else delete visited[placeId];
+    const main = s.outing.stops.find((x) => x.main);
+    if (on && !s.completedAt && main?.place.id === placeId) {
+      finished = { ...s, visited, completedAt: Date.now() };
+      return finished;
+    }
     return { ...s, visited };
   });
+  if (finished) {
+    await rememberPlaces(finished);
+    toast(`Outing complete: ${(finished as SavedOuting).outing.title}. Its places are in Discoveries.`, 'ribbon');
+  }
+}
 
-const stopVisited = (stop: OutingStop, rows: { lat: number; lon: number; at: number }[], since: number) =>
-  rows.find((r) => r.at >= since && haversine([r.lon, r.lat], stop.place.lonlat) <= 350)?.at;
+/**
+ * A finished outing's places go into Discoveries as "Been there" (private, like any place you save):
+ * a place already on your wishlist moves to Been there; one you already have is left alone.
+ */
+async function rememberPlaces(s: SavedOuting) {
+  const { listDiscoveries, saveDiscovery } = require('./discoveries') as typeof import('./discoveries');
+  const mine = (await listDiscoveries()).filter((d) => d.mine);
+  for (const st of s.outing.stops) {
+    const at = s.visited[st.place.id];
+    if (!at) continue;
+    const near = mine.find((d) => haversine([d.lon, d.lat], st.place.lonlat) <= 150);
+    if (near && !near.wish) continue;
+    await saveDiscovery({
+      ...(near ? { id: near.id, note: near.note, photos: near.photos, shared: near.shared } : { note: `On the outing “${s.outing.title}”`, photos: [], shared: false }),
+      title: near?.title ?? placeLabel(st.place),
+      category: near?.category ?? PLACE_KINDS[st.place.kind].discovery,
+      lat: near?.lat ?? st.place.lonlat[1],
+      lon: near?.lon ?? st.place.lonlat[0],
+      visited_at: at,
+      wish: false,
+    }).catch(() => {});
+  }
+}
+
+const stopVisited = (stop: OutingStop, rows: { lat: number; lon: number; at: number; journey_id: string | null }[], since: number) =>
+  rows.find((r) => r.at >= since && haversine([r.lon, r.lat], stop.place.lonlat) <= 350);
 
 /**
  * After each recorded trip: tick off outing stops where a drive ended (or a walk passed), and
@@ -100,28 +138,35 @@ export async function checkOutings(notify = true): Promise<string[]> {
   const list = await savedOutings();
   if (!list.some((s) => !s.completedAt)) return [];
   const db = await getDb();
-  const rows = await db.getAllAsync<{ lat: number; lon: number; at: number }>('SELECT lat, lon, at FROM place_stops WHERE user_id = ?', store.get().me.id);
-  const done: string[] = [];
+  const rows = await db.getAllAsync<{ lat: number; lon: number; at: number; journey_id: string | null }>('SELECT lat, lon, at, journey_id FROM place_stops WHERE user_id = ?', store.get().me.id);
+  const done: SavedOuting[] = [];
   let changed = false;
   const next = list.map((s) => {
     if (s.completedAt) return s;
     const visited = { ...s.visited };
+    const trips = new Set(s.trips ?? []);
     for (const st of s.outing.stops) {
       if (visited[st.place.id]) continue;
-      const at = stopVisited(st, rows, s.savedAt);
-      if (at) { visited[st.place.id] = at; changed = true; }
+      const hit = stopVisited(st, rows, s.savedAt);
+      if (hit) {
+        visited[st.place.id] = hit.at;
+        if (hit.journey_id) trips.add(hit.journey_id);
+        changed = true;
+      }
     }
     const main = s.outing.stops.find((x) => x.main);
     if (main && visited[main.place.id]) {
       changed = true;
-      done.push(s.outing.title);
-      return { ...s, visited, completedAt: Date.now() };
+      const fin = { ...s, visited, trips: [...trips], completedAt: Date.now() };
+      done.push(fin);
+      return fin;
     }
-    return { ...s, visited };
+    return { ...s, visited, trips: [...trips] };
   });
   if (changed) await store_(next);
-  if (done.length && notify) toast(`Outing complete: ${done[0]}. Well explored!`, 'ribbon');
-  return done;
+  for (const s of done) await rememberPlaces(s);
+  if (done.length && notify) toast(`Outing complete: ${done[0].outing.title}. Its places are in Discoveries.`, 'ribbon');
+  return done.map((s) => s.outing.title);
 }
 
 export function useSavedOutings() {
