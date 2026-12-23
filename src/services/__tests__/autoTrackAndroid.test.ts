@@ -184,6 +184,45 @@ describe('automatic recording on Android (quiet watcher)', () => {
     expect(g.__loc.started).toBe(true);
   });
 
+  test('after a phone restart (app never opened): a drive still records, under the right account', async () => {
+    g.__loc.foreground = true;
+    await m.db.kvSet('me', { id: 'acct-1', name: 'Kara', color: '#000', emoji: '🚗', shareHistory: true });
+    await m.auto.ensureAutoTrack();
+    expect(g.__loc.started).toBe(true);
+    // the phone restarts: Android starts a new process for the background service only. Nothing
+    // the app loads on screen (settings, account, automatic recording) has been loaded.
+    m = load();
+    g.__loc.foreground = false;
+    expect(m.store.store.get().autoTrack.enabled).toBeFalsy();
+    const t0 = Date.now();
+    await deliver(fixes(1, 12, 40000, t0, 3, 30));
+    expect(m.store.store.get().recording?.auto?.phase).toBe('checking');
+    await deliver(fixes(60, 14, 40000, t0 + 3000));
+    expect(m.store.store.get().recording?.auto?.phase).toBe('driving');
+    const id = m.store.store.get().recording!.journeyId;
+    await deliver(fixes(120, 0, 40000 + 59 * 3 * 14, t0 + 200_000));
+    expect(m.store.store.get().recording).toBeNull();
+    const j = await (await m.db.getDb()).getFirstAsync<{ user_id: string; status: string }>('SELECT user_id, status FROM journeys WHERE id = ?', id);
+    expect(j).toMatchObject({ user_id: 'acct-1' });
+    expect(j!.status).not.toBe('recording');
+    expect(g.__loc.started).toBe(true); // still watching for the next drive
+    expect(title()).toMatch(/^Ready for your next drive/);
+    expect(g.__loc.geofence).toBeTruthy();
+    expect(prompts()).toBe(0);
+  });
+
+  test('a journey left saying "Recording now" is saved (with points) or removed (empty) when the app opens', async () => {
+    const db = await m.db.getDb();
+    const t = Date.now() - 600_000;
+    await db.runAsync("INSERT INTO journeys (id, user_id, started_at, status, role, updated_at) VALUES ('stranded-1', 'acct-1', ?, 'recording', 'driver', ?)", t, t);
+    await db.runAsync("INSERT INTO points (journey_id, seg, t, lat, lon) VALUES ('stranded-1', 0, ?, -34.9, 138.6)", t + 60_000);
+    await db.runAsync("INSERT INTO journeys (id, user_id, started_at, status, role, updated_at) VALUES ('stranded-2', 'acct-1', ?, 'recording', 'driver', ?)", t, t);
+    expect(await m.tracking.repairStrandedJourneys()).toEqual({ saved: 1, removed: 1 });
+    expect(await db.getFirstAsync('SELECT status, ended_at FROM journeys WHERE id = ?', 'stranded-1')).toEqual({ status: 'processing', ended_at: t + 60_000 });
+    expect(await db.getFirstAsync('SELECT id FROM journeys WHERE id = ?', 'stranded-2')).toBeNull();
+    expect(await count("SELECT COUNT(*) n FROM points WHERE journey_id = 'stranded-1'")).toBe(1);
+  });
+
   test('turning everything off stops the watcher and its notification', async () => {
     g.__loc.foreground = true;
     await m.auto.disableAutoTrack('walks');

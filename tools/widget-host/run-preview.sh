@@ -75,6 +75,7 @@ tap() { # tap the first element whose text or accessibility label matches the re
   done
   echo "not found on screen: $1"; return 1
 }
+to_top() { adb shell input swipe 540 700 540 2000 200; adb shell input swipe 540 700 540 2000 200; sleep 1; }
 appshot() { sleep "${2:-3}"; adb exec-out screencap -p > "$OUT/$1.png"; }
 
 # the emulator image starts with location switched off
@@ -131,9 +132,9 @@ tap "^Discoveries\|" && sleep 5
 for i in $(seq 1 18); do adb shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1; adb pull /sdcard/ui.xml /tmp/ui.xml > /dev/null 2>&1; grep -q "Save for later" /tmp/ui.xml && break; sleep 5; done
 appshot 15-discoveries-nearby 3
 swipe_up; appshot 15-discoveries-nearby-2 2
-tap "^Want to go" && appshot 16-want-to-go 3
-tap "^Been there" && appshot 17-been-there 3
-tap "^Inspiration" && appshot 43-inspiration 6 && swipe_up && appshot 43-inspiration-2 3 && tap "^Adelaide Hills" && appshot 43-inspiration-hills 3
+to_top; tap "^Want to go" && appshot 16-want-to-go 3
+to_top; tap "^Been there" && appshot 17-been-there 3
+to_top; tap "^Inspiration" && appshot 43-inspiration 6 && swipe_up && appshot 43-inspiration-2 3 && tap "^Adelaide Hills" && appshot 43-inspiration-hills 3
 tap "^Passport\|" && appshot 18-passport 8
 swipe_up; appshot 19-passport-2 2
 swipe_up; appshot 19-passport-3 2

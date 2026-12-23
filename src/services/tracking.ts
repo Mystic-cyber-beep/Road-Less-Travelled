@@ -41,6 +41,8 @@ export async function setRec(r: RecordingState | null) {
 // Android can run it headless after restarting the app process.
 TaskManager.defineTask<TaskData>(LOCATION_TASK, async ({ data, error }) => {
   if (error || !data?.locations?.length) return;
+  // a background-only process (after a restart or an update) hasn't loaded the settings yet
+  await require('./backgroundState').ensureStoredState().catch(() => {});
   const rec = await currentRec();
   if (!rec) {
     // Android: the quiet watcher, waiting for the next drive or walk
@@ -331,6 +333,32 @@ export async function discardJourney() {
   await db.runAsync('DELETE FROM journeys WHERE id = ?', rec.journeyId);
   await setRec(null);
   require('./autoTrack').afterRecording().catch(() => {});
+}
+
+/**
+ * Journeys left saying "Recording now" that aren't the one being recorded (the app was stopped
+ * part-way, e.g. by a phone restart): saved as they are if they have any points, so nothing
+ * recorded is lost, and removed if they are empty. Returns how many were saved and removed.
+ */
+export async function repairStrandedJourneys(): Promise<{ saved: number; removed: number }> {
+  const rec = await currentRec();
+  const db = await getDb();
+  const list = await db.getAllAsync<{ id: string; started_at: number; last: number | null }>(
+    "SELECT j.id, j.started_at, (SELECT MAX(t) FROM points p WHERE p.journey_id = j.id) AS last FROM journeys j WHERE j.status IN ('recording', 'paused')",
+  );
+  let saved = 0;
+  let removed = 0;
+  for (const j of list) {
+    if (j.id === rec?.journeyId) continue;
+    if (j.last != null) {
+      await db.runAsync("UPDATE journeys SET status = 'processing', ended_at = ?, updated_at = ? WHERE id = ?", Math.max(j.last, j.started_at), Date.now(), j.id);
+      saved++;
+    } else {
+      await db.runAsync('DELETE FROM journeys WHERE id = ?', j.id);
+      removed++;
+    }
+  }
+  return { saved, removed };
 }
 
 /**

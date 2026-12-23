@@ -8,7 +8,7 @@ import { mapState } from '../state/mapState';
 import { initCloud } from './cloud';
 import { processPending } from './processing';
 import { fullSync } from './sync';
-import { restoreRecording, refreshLive } from './tracking';
+import { repairStrandedJourneys, restoreRecording, refreshLive } from './tracking';
 import { resumeRegionProgress } from './offline';
 import { ensureAutoTrack, loadAutoTrack } from './autoTrack';
 import { updateWidgetsSoon } from './widgets';
@@ -42,6 +42,11 @@ export async function bootstrap() {
   store.set({ me, onboarded, themePref, settings, members, showUnexplored, wandererPreview, purposePrefs });
   await loadAutoTrack().catch(() => {});
   await restoreRecording().catch(() => {});
+  await repairStrandedJourneys().catch(() => {});
+  // journeys recorded in the background before the account had loaded belong to this phone's account
+  if (me.id !== 'local') {
+    for (const t of ['journeys', 'discoveries']) await db.runAsync(`UPDATE ${t} SET user_id = ?, synced = 0 WHERE user_id = 'local'`, me.id).catch(() => {});
+  }
   store.set({ ready: true });
   ensureAutoTrack().catch(() => {});
   updateWidgetsSoon(0);

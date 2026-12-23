@@ -32,6 +32,7 @@ const PROMPT_ID = 'rlt-drive-prompt';
 TaskManager.defineTask<{ eventType: Location.GeofencingEventType; region: Location.LocationRegion }>(ZONE_TASK, async ({ data, error }) => {
   if (error || !data) return;
   if (data.eventType !== Location.GeofencingEventType.Exit) return;
+  await require('./backgroundState').ensureStoredState().catch(() => {});
   await onLeftZone().catch(() => {});
 });
 
