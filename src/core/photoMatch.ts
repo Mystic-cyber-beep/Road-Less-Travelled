@@ -47,13 +47,21 @@ export interface PhotoPlace {
   area?: string;
 }
 
+/**
+ * How far the place's own Wikidata item (and its own image) may be from the map's point: a
+ * national park's map centre and its item's coordinate can be tens of kilometres apart.
+ */
+export function itemReachM(kind: PlaceKind): number {
+  return kind === 'reserve' ? 60_000 : kind === 'beach' || kind === 'camp' ? 10_000 : 5000;
+}
+
 /** Big places (a beach, a park) are photographed from further away than a lookout or a café. */
 export function reachM(kind: PlaceKind): number {
   return kind === 'beach' || kind === 'reserve' || kind === 'camp' ? 2500 : kind === 'garden' || kind === 'heritage' ? 1200 : 800;
 }
 
-const NOT_A_VIEW = /\b(map|maps|locator|location map|plan|diagram|logo|coat of arms|flag|seal|emblem|chart|graph|document|letter|newspaper|poster|advert|advertisement|stamp|postcard|screenshot|drawing|painting|sketch|illustration|engraving|lithograph|svg)\b/;
-const OFF_SUBJECT = /\b(road|rd|street|st|avenue|ave|parade|terrace|lane|highway|hwy|intersection|roundabout|house|houses|home|homes|residence|villa|church|chapel|cathedral|school|college|hotel|motel|pub|tavern|station|railway|bus|buses|tram|trams|train|trains|sign|signs|signage|council|chambers|town hall|portrait|grave|graves|cemetery|headstone|plaque|interior|inside|menu|car|cars|vehicle|ute|truck|motorbike|shop|shops|shopfront|store|restaurant|cafe|kiosk|toilet|toilets|carpark|car park|parking|bin|letterbox|mural|graffiti|library|playground|equipment|bench|bbq|barbecue|shelter|people|person|man|woman|girl|boy|children|selfie|wedding|family|protest|rally|crowd|team|band|concert|festival|election|campaign|mayor|police|ambulance|fire truck|construction|demolition|roadworks|storm damage|flood damage)\b/;
+const NOT_A_VIEW = /\b(map|maps|locator|location map|plan|diagram|logo|coat of arms|flag|seal|emblem|chart|graph|document|letter|newspaper|poster|advert|advertisement|stamp|postcard|screenshot|panel|information board|interpretive|noticeboard|drawing|painting|sketch|illustration|engraving|lithograph|svg)\b/;
+const OFF_SUBJECT = /\b(road|rd|street|st|avenue|ave|parade|terrace|lane|highway|hwy|intersection|roundabout|house|houses|home|homes|residence|villa|church|chapel|cathedral|school|college|hotel|motel|pub|tavern|station|railway|bus|buses|tram|trams|train|trains|sign|signs|signage|council|chambers|town hall|portrait|grave|graves|cemetery|headstone|plaque|interior|inside|menu|car|cars|vehicle|ute|truck|motorbike|shop|shops|shopfront|store|restaurant|cafe|kiosk|toilet|toilets|carpark|car park|parking|bin|letterbox|mural|graffiti|library|playground|equipment|bench|bbq|barbecue|shelter|people|person|man|woman|girl|boy|children|selfie|wedding|family|protest|rally|crowd|team|band|concert|festival|election|campaign|mayor|police|ambulance|fire truck|construction|demolition|roadworks|storm damage|flood damage|bushfire|burnt|burned|aftermath|visitor centre|visitors centre|visitor center|orchid|orchids|flower|flowers|wildflower|wildflowers|fungus|fungi|lichen|moss|moth|butterfly|beetle|insect|spider|lizard|skink|snake|frog|specimen|fossil|fossils|formation|seed|seeds|leaf|leaves|female|male|juvenile|pup|chick|nest)\b/;
 
 /** What a view of a place is called in a file's title ("Stormy weather at the beach", "Sailing past the jetty"). */
 const SCENE = /\b(beach|beaches|jetty|pier|sea|ocean|sand|sands|dune|dunes|coast|coastline|shore|foreshore|sunset|sunrise|dusk|dawn|morning|evening|view|views|vista|panorama|panoramic|landscape|seascape|wave|waves|surf|bay|cove|cliff|cliffs|headland|wetland|wetlands|lake|lagoon|creek|river|estuary|falls|waterfall|cascade|gorge|lookout|summit|trail|walk|track|boardwalk|path|park|reserve|garden|gardens|forest|bush|bushland|scrub|hills|hill|valley|range|ranges|aerial|from the air|ruins|fort|castle|mine|island|tide|reef|rocks|mangroves|marsh|swamp|pond|ponds)\b/;
@@ -129,7 +137,7 @@ export function rejectReason(f: CommonsFile, p: PhotoPlace, how: PhotoMatch): st
   if (hit(NOT_A_VIEW)) return 'not a photograph of the view';
   if (f.where) {
     const nearest = Math.min(haversine(f.where, p.lonlat), ...(p.related ?? []).map((r) => haversine(f.where!, r.lonlat)));
-    if (nearest > (how === 'p18' ? 5000 : reachM(p.kind))) return 'taken somewhere else';
+    if (nearest > (how === 'p18' ? itemReachM(p.kind) : reachM(p.kind))) return 'taken somewhere else';
   }
   if (how === 'p18') return null;
   if (hit(OFF_SUBJECT)) return 'something else in the picture';
@@ -139,13 +147,19 @@ export function rejectReason(f: CommonsFile, p: PhotoPlace, how: PhotoMatch): st
   if (how === 'search') {
     // found by name alone: the title must name it, and where it was taken must be close, or (no
     // position) the file must say which state it's in (there are Brighton Jetties in three states)
-    if (!mentions(f.title, names)) return 'does not name the place';
+    const hit = mentions(f.title, names);
+    if (!hit) return 'does not name the place';
+    if (!(hit === normName(p.name) && hit.includes(' ')) && !SCENE.test(words(f.title))) return 'the title may be about something else';
     if (!f.where && !(p.area && words(`${f.description} ${f.categories}`).includes(` ${normName(p.area)} `))) return 'no position and no state';
     return null;
   }
   // the title names the place; or the title says it's a view ("Spring morning at the beach") and
-  // the description (or, for a file taken right there, a category) names the place
-  if (mentions(f.title, names)) return null;
+  // the description (or, for a file taken right there, a category) names the place. A one-word
+  // name, or the name without its kind ("Fur Seal" for Fur Seal Lookout), is often something else
+  // (a town, an animal, a rock formation): then the title must also say it's a view.
+  const inTitle = mentions(f.title, names);
+  if (inTitle && (inTitle === normName(p.name) && inTitle.includes(' ') || SCENE.test(words(f.title)))) return null;
+  if (inTitle) return 'the title may be about something else';
   if (!SCENE.test(words(f.title))) return 'the title is about something else';
   if (namesOther(f.title)) return 'the title names another place';
   if (mentions(f.description, names)) return null;

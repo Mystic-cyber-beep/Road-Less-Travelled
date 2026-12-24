@@ -341,13 +341,13 @@
   "id": "osm:w59064710",
   "name": "Marino Conservation Park",
   "region": "adelaide",
-  "file": "File:Marino Conservation Park (December 2020 Bushfire Aftermath) (50701148198).jpg",
-  "licence": "CC BY 2.0",
-  "author": "Luke Anderson from Adelaide, Australia",
-  "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/f/fb/Marino_Conservation_Park_%28December_2020_Bushfire_Aftermath%29_%2850701148198%29.jpg/960px-Marino_Conservation_Park_%28December_2020_Bushfire_Aftermath%29_%2850701148198%29.jpg",
-  "page": "https://commons.wikimedia.org/wiki/File:Marino_Conservation_Park_(December_2020_Bushfire_Aftermath)_(50701148198).jpg",
+  "file": "File:Marino Conservation Park trail - panoramio.jpg",
+  "licence": "CC BY-SA 3.0",
+  "author": "Wikipedian",
+  "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/4/42/Marino_Conservation_Park_trail_-_panoramio.jpg/960px-Marino_Conservation_Park_trail_-_panoramio.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Marino_Conservation_Park_trail_-_panoramio.jpg",
   "reviewed": false,
-  "licenceUrl": "https://creativecommons.org/licenses/by/2.0",
+  "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
   "match": "category"
  },
  {
@@ -413,6 +413,19 @@
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
   "match": "category"
+ },
+ {
+  "id": "osm:r9136744",
+  "name": "Adelaide International Bird Sanctuary National Park-Winaityinaityi Pangkara National Park",
+  "region": "adelaide",
+  "file": "File:Adelaide International Bird Sanctuary banner.jpg",
+  "licence": "CC BY-SA 4.0",
+  "author": "PotMart186",
+  "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/4/4b/Adelaide_International_Bird_Sanctuary_banner.jpg/960px-Adelaide_International_Bird_Sanctuary_banner.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Adelaide_International_Bird_Sanctuary_banner.jpg",
+  "reviewed": false,
+  "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "match": "p18"
  },
  {
   "id": "osm:r9179727",
@@ -504,19 +517,6 @@
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
   "match": "p18"
- },
- {
-  "id": "osm:w176155039",
-  "name": "Wittunga Botanic Gardens",
-  "region": "adelaide",
-  "file": "File:Wittunga Botanic Gardens Adelaide, Native Flower.jpg",
-  "licence": "CC BY-SA 4.0",
-  "author": "Favephotos",
-  "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/0/0f/Wittunga_Botanic_Gardens_Adelaide%2C_Native_Flower.jpg/960px-Wittunga_Botanic_Gardens_Adelaide%2C_Native_Flower.jpg",
-  "page": "https://commons.wikimedia.org/wiki/File:Wittunga_Botanic_Gardens_Adelaide,_Native_Flower.jpg",
-  "reviewed": false,
-  "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
-  "match": "category"
  },
  {
   "id": "osm:w176155039",
@@ -886,19 +886,6 @@
   "id": "osm:r1345441",
   "name": "Anstey Hill Recreation Park",
   "region": "adelaide-hills",
-  "file": "File:Danaus plexippus - Anstey Hill.jpg",
-  "licence": "CC BY-SA 3.0",
-  "author": "Peripitus",
-  "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/9/92/Danaus_plexippus_-_Anstey_Hill.jpg/960px-Danaus_plexippus_-_Anstey_Hill.jpg",
-  "page": "https://commons.wikimedia.org/wiki/File:Danaus_plexippus_-_Anstey_Hill.jpg",
-  "reviewed": false,
-  "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
-  "match": "category"
- },
- {
-  "id": "osm:r1345441",
-  "name": "Anstey Hill Recreation Park",
-  "region": "adelaide-hills",
   "file": "File:Newmans model nursery ruins Anstey Hill.jpg",
   "licence": "CC BY-SA 3.0",
   "author": "Peripitus",
@@ -909,16 +896,16 @@
   "match": "category"
  },
  {
-  "id": "osm:r1345513",
-  "name": "Mylor Conservation Park",
+  "id": "osm:r1345441",
+  "name": "Anstey Hill Recreation Park",
   "region": "adelaide-hills",
-  "file": "File:Galah at Mylor Conservation Park South Australia.jpg",
-  "licence": "CC BY-SA 4.0",
-  "author": "PotMart186",
-  "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/4/4b/Galah_at_Mylor_Conservation_Park_South_Australia.jpg/960px-Galah_at_Mylor_Conservation_Park_South_Australia.jpg",
-  "page": "https://commons.wikimedia.org/wiki/File:Galah_at_Mylor_Conservation_Park_South_Australia.jpg",
+  "file": "File:Eucalypt in sunset after grassfire - Anstey Hill.jpg",
+  "licence": "CC BY-SA 3.0",
+  "author": "Peripitus",
+  "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/d/d4/Eucalypt_in_sunset_after_grassfire_-_Anstey_Hill.jpg/960px-Eucalypt_in_sunset_after_grassfire_-_Anstey_Hill.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Eucalypt_in_sunset_after_grassfire_-_Anstey_Hill.jpg",
   "reviewed": false,
-  "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
   "match": "category"
  },
  {
@@ -1066,19 +1053,6 @@
   "id": "osm:n322022911",
   "name": "Sellicks Beach",
   "region": "fleurieu",
-  "file": "File:Monarch Butterfly at Sellicks Beach.jpg",
-  "licence": "CC BY-SA 4.0",
-  "author": "Llamacake",
-  "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/8/8f/Monarch_Butterfly_at_Sellicks_Beach.jpg/960px-Monarch_Butterfly_at_Sellicks_Beach.jpg",
-  "page": "https://commons.wikimedia.org/wiki/File:Monarch_Butterfly_at_Sellicks_Beach.jpg",
-  "reviewed": false,
-  "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
-  "match": "category"
- },
- {
-  "id": "osm:n322022911",
-  "name": "Sellicks Beach",
-  "region": "fleurieu",
   "file": "File:Esplanade, Sellicks Beach 20261205-154552.jpg",
   "licence": "CC BY 4.0",
   "author": "RegionVisitor90",
@@ -1097,6 +1071,19 @@
   "author": "Luke Anderson from Adelaide, Australia",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/8/84/Sellicks_Beach_%2854285851239%29.jpg/960px-Sellicks_Beach_%2854285851239%29.jpg",
   "page": "https://commons.wikimedia.org/wiki/File:Sellicks_Beach_(54285851239).jpg",
+  "reviewed": false,
+  "licenceUrl": "https://creativecommons.org/licenses/by/2.0",
+  "match": "nearby"
+ },
+ {
+  "id": "osm:n322022911",
+  "name": "Sellicks Beach",
+  "region": "fleurieu",
+  "file": "File:Sellicks Beach (54285854168).jpg",
+  "licence": "CC BY 2.0",
+  "author": "Luke Anderson from Adelaide, Australia",
+  "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/4/48/Sellicks_Beach_%2854285854168%29.jpg/960px-Sellicks_Beach_%2854285854168%29.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Sellicks_Beach_(54285854168).jpg",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by/2.0",
   "match": "nearby"
@@ -1495,19 +1482,6 @@
   "id": "osm:r3311305",
   "name": "Coorong National Park",
   "region": "fleurieu",
-  "file": "File:Banded Stilts at the Coorong.JPG",
-  "licence": "CC BY-SA 3.0",
-  "author": "Hullwarren",
-  "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/e/e3/Banded_Stilts_at_the_Coorong.JPG/960px-Banded_Stilts_at_the_Coorong.JPG",
-  "page": "https://commons.wikimedia.org/wiki/File:Banded_Stilts_at_the_Coorong.JPG",
-  "reviewed": false,
-  "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
-  "match": "category"
- },
- {
-  "id": "osm:r3311305",
-  "name": "Coorong National Park",
-  "region": "fleurieu",
   "file": "File:The Coorong.JPG",
   "licence": "CC BY-SA 3.0",
   "author": "Hullwarren",
@@ -1515,20 +1489,19 @@
   "page": "https://commons.wikimedia.org/wiki/File:The_Coorong.JPG",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
-  "match": "category"
+  "match": "p18"
  },
  {
   "id": "osm:r3311305",
   "name": "Coorong National Park",
   "region": "fleurieu",
-  "file": "File:Entrance to Coorong.JPG",
-  "licence": "CC BY-SA 3.0",
-  "author": "Hullwarren",
-  "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/8/83/Entrance_to_Coorong.JPG/960px-Entrance_to_Coorong.JPG",
-  "page": "https://commons.wikimedia.org/wiki/File:Entrance_to_Coorong.JPG",
+  "file": "File:The Coorong South Australia.jpg",
+  "licence": "Public domain",
+  "author": "No machine-readable author provided. Boticario assumed (based on copyright claim",
+  "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/c/c0/The_Coorong_South_Australia.jpg/960px-The_Coorong_South_Australia.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:The_Coorong_South_Australia.jpg",
   "reviewed": false,
-  "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
-  "match": "category"
+  "match": "p18"
  },
  {
   "id": "osm:r3311305",
@@ -1539,6 +1512,19 @@
   "author": "June Lennie",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/7/7b/Sand_dune_in_Coorong_National_Park.jpg/960px-Sand_dune_in_Coorong_National_Park.jpg",
   "page": "https://commons.wikimedia.org/wiki/File:Sand_dune_in_Coorong_National_Park.jpg",
+  "reviewed": false,
+  "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "match": "category"
+ },
+ {
+  "id": "osm:r3311305",
+  "name": "Coorong National Park",
+  "region": "fleurieu",
+  "file": "File:Coorong Sunrise.jpg",
+  "licence": "CC BY-SA 4.0",
+  "author": "Mac1745",
+  "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/e/ed/Coorong_Sunrise.jpg/960px-Coorong_Sunrise.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Coorong_Sunrise.jpg",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
   "match": "category"
@@ -1651,19 +1637,6 @@
   "id": "osm:r555484",
   "name": "Spring Gully Conservation Park",
   "region": "clare",
-  "file": "File:Spring Gully CP.jpg",
-  "licence": "CC BY 2.5",
-  "author": "No machine-readable author provided. ScottDavis assumed (based on copyright clai",
-  "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/a/a6/Spring_Gully_CP.jpg/960px-Spring_Gully_CP.jpg",
-  "page": "https://commons.wikimedia.org/wiki/File:Spring_Gully_CP.jpg",
-  "reviewed": false,
-  "licenceUrl": "https://creativecommons.org/licenses/by/2.5",
-  "match": "category"
- },
- {
-  "id": "osm:r555484",
-  "name": "Spring Gully Conservation Park",
-  "region": "clare",
   "file": "File:View from Spring Gully2.jpg",
   "licence": "CC BY 2.5",
   "author": "No machine-readable author provided. ScottDavis assumed (based on copyright clai",
@@ -1672,19 +1645,6 @@
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by/2.5",
   "match": "category"
- },
- {
-  "id": "osm:n1579341480",
-  "name": "Tiddy Widdy Beach",
-  "region": "yorke",
-  "file": "File:Dark-spined Blind Snake (Anilios bicolor) near Tiddy Widdy Beach, Australia.jpg",
-  "licence": "CC0",
-  "author": "Max Tibby",
-  "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/4/45/Dark-spined_Blind_Snake_%28Anilios_bicolor%29_near_Tiddy_Widdy_Beach%2C_Australia.jpg/960px-Dark-spined_Blind_Snake_%28Anilios_bicolor%29_near_Tiddy_Widdy_Beach%2C_Australia.jpg",
-  "page": "https://commons.wikimedia.org/wiki/File:Dark-spined_Blind_Snake_(Anilios_bicolor)_near_Tiddy_Widdy_Beach,_Australia.jpg",
-  "reviewed": false,
-  "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/deed.en",
-  "match": "nearby"
  },
  {
   "id": "osm:w67291089",
@@ -1817,32 +1777,6 @@
   "match": "category"
  },
  {
-  "id": "osm:n550219922",
-  "name": "Fur Seal Lookout",
-  "region": "kangaroo-island",
-  "file": "File:New Zealand fur seal (Arctocephalus forsteri) male Kangaroo Island.jpg",
-  "licence": "CC BY-SA 4.0",
-  "author": "Charles J. Sharp",
-  "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/d/dd/New_Zealand_fur_seal_%28Arctocephalus_forsteri%29_male_Kangaroo_Island.jpg/960px-New_Zealand_fur_seal_%28Arctocephalus_forsteri%29_male_Kangaroo_Island.jpg",
-  "page": "https://commons.wikimedia.org/wiki/File:New_Zealand_fur_seal_(Arctocephalus_forsteri)_male_Kangaroo_Island.jpg",
-  "reviewed": false,
-  "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
-  "match": "nearby"
- },
- {
-  "id": "osm:n550219922",
-  "name": "Fur Seal Lookout",
-  "region": "kangaroo-island",
-  "file": "File:New Zealand fur seal (Arctocephalus forsteri) female with suckling pup Kangaroo Island.jpg",
-  "licence": "CC BY-SA 4.0",
-  "author": "Charles J. Sharp",
-  "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/4/4d/New_Zealand_fur_seal_%28Arctocephalus_forsteri%29_female_with_suckling_pup_Kangaroo_Island.jpg/960px-New_Zealand_fur_seal_%28Arctocephalus_forsteri%29_female_with_suckling_pup_Kangaroo_Island.jpg",
-  "page": "https://commons.wikimedia.org/wiki/File:New_Zealand_fur_seal_(Arctocephalus_forsteri)_female_with_suckling_pup_Kangaroo_Island.jpg",
-  "reviewed": false,
-  "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
-  "match": "nearby"
- },
- {
   "id": "osm:n2588531332",
   "name": "Remarkable Rocks Lookout",
   "region": "kangaroo-island",
@@ -1865,19 +1799,6 @@
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/b/ba/Sealink_Kangaroo_Island_ferry_at_Cape_Jervis%2C_South_Australia.jpg/960px-Sealink_Kangaroo_Island_ferry_at_Cape_Jervis%2C_South_Australia.jpg",
   "page": "https://commons.wikimedia.org/wiki/File:Sealink_Kangaroo_Island_ferry_at_Cape_Jervis,_South_Australia.jpg",
   "reviewed": false,
-  "match": "nearby"
- },
- {
-  "id": "osm:n4963779638",
-  "name": "Cape Jervis Lookout",
-  "region": "kangaroo-island",
-  "file": "File:Lighthouse - Cape Jervis (50604637671).jpg",
-  "licence": "CC BY-SA 2.0",
-  "author": "Michael Coghlan from Adelaide, Australia",
-  "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/3/33/Lighthouse_-_Cape_Jervis_%2850604637671%29.jpg/960px-Lighthouse_-_Cape_Jervis_%2850604637671%29.jpg",
-  "page": "https://commons.wikimedia.org/wiki/File:Lighthouse_-_Cape_Jervis_(50604637671).jpg",
-  "reviewed": false,
-  "licenceUrl": "https://creativecommons.org/licenses/by-sa/2.0",
   "match": "nearby"
  },
  {
@@ -2118,26 +2039,39 @@
   "id": "osm:r812876",
   "name": "Flinders Chase National Park",
   "region": "kangaroo-island",
-  "file": "File:Flinders Chase Visitor Centre.jpg",
-  "licence": "CC BY 3.0",
-  "author": "Xmhaoyu",
-  "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/0/0f/Flinders_Chase_Visitor_Centre.jpg/960px-Flinders_Chase_Visitor_Centre.jpg",
-  "page": "https://commons.wikimedia.org/wiki/File:Flinders_Chase_Visitor_Centre.jpg",
+  "file": "File:Kangaroo Island - Remarkable Rocks.jpg",
+  "licence": "CC BY-SA 2.0 de",
+  "author": "Roo72",
+  "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/2/22/Kangaroo_Island_-_Remarkable_Rocks.jpg/960px-Kangaroo_Island_-_Remarkable_Rocks.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Kangaroo_Island_-_Remarkable_Rocks.jpg",
   "reviewed": false,
-  "licenceUrl": "https://creativecommons.org/licenses/by/3.0",
-  "match": "category"
+  "licenceUrl": "https://creativecommons.org/licenses/by-sa/2.0/de/deed.en",
+  "match": "p18"
  },
  {
   "id": "osm:r812876",
   "name": "Flinders Chase National Park",
   "region": "kangaroo-island",
-  "file": "File:Flinders chase visitors centre.jpg",
-  "licence": "Public domain",
-  "author": "Muzzamo at English Wikipedia",
-  "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/3/33/Flinders_chase_visitors_centre.jpg/960px-Flinders_chase_visitors_centre.jpg",
-  "page": "https://commons.wikimedia.org/wiki/File:Flinders_chase_visitors_centre.jpg",
+  "file": "File:Remarkable Rocks 02.jpg",
+  "licence": "CC BY-SA 4.0",
+  "author": "Bernard Gagnon",
+  "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/b/b3/Remarkable_Rocks_02.jpg/960px-Remarkable_Rocks_02.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Remarkable_Rocks_02.jpg",
   "reviewed": false,
-  "match": "category"
+  "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "match": "p18"
+ },
+ {
+  "id": "osm:r812876",
+  "name": "Flinders Chase National Park",
+  "region": "kangaroo-island",
+  "file": "File:Flinders Chase NP 1.jpg",
+  "licence": "Public domain",
+  "author": "Unknown author",
+  "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/e/ea/Flinders_Chase_NP_1.jpg/960px-Flinders_Chase_NP_1.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Flinders_Chase_NP_1.jpg",
+  "reviewed": false,
+  "match": "p18"
  },
  {
   "id": "osm:r812876",
@@ -2153,19 +2087,6 @@
   "match": "category"
  },
  {
-  "id": "osm:r812876",
-  "name": "Flinders Chase National Park",
-  "region": "kangaroo-island",
-  "file": "File:Snake lagoon.jpg",
-  "licence": "CC BY-SA 4.0",
-  "author": "Mwarnes",
-  "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/3/3e/Snake_lagoon.jpg/960px-Snake_lagoon.jpg",
-  "page": "https://commons.wikimedia.org/wiki/File:Snake_lagoon.jpg",
-  "reviewed": false,
-  "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
-  "match": "category"
- },
- {
   "id": "osm:r1013440",
   "name": "Seal Bay Conservation Park",
   "region": "kangaroo-island",
@@ -2176,7 +2097,20 @@
   "page": "https://commons.wikimedia.org/wiki/File:Seal_Bay_Visitor_Centre.JPG",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
-  "match": "category"
+  "match": "p18"
+ },
+ {
+  "id": "osm:r1013440",
+  "name": "Seal Bay Conservation Park",
+  "region": "kangaroo-island",
+  "file": "File:Sea lion and pup in Seal Bay - Kangaroo Island.jpg",
+  "licence": "CC BY 2.5",
+  "author": "Didier B ( Sam67fr )",
+  "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/2/24/Sea_lion_and_pup_in_Seal_Bay_-_Kangaroo_Island.jpg/960px-Sea_lion_and_pup_in_Seal_Bay_-_Kangaroo_Island.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Sea_lion_and_pup_in_Seal_Bay_-_Kangaroo_Island.jpg",
+  "reviewed": false,
+  "licenceUrl": "https://creativecommons.org/licenses/by/2.5",
+  "match": "p18"
  },
  {
   "id": "osm:r1013440",
@@ -2189,32 +2123,20 @@
   "page": "https://commons.wikimedia.org/wiki/File:Board_walks_at_Seal_Bay.JPG",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
-  "match": "category"
+  "match": "p18"
  },
  {
   "id": "osm:r1013440",
   "name": "Seal Bay Conservation Park",
   "region": "kangaroo-island",
-  "file": "File:Boardwalks at seal bay.JPG",
-  "licence": "Public domain",
-  "author": "Muzzamo at English Wikipedia",
-  "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/2/22/Boardwalks_at_seal_bay.JPG/960px-Boardwalks_at_seal_bay.JPG",
-  "page": "https://commons.wikimedia.org/wiki/File:Boardwalks_at_seal_bay.JPG",
-  "reviewed": false,
-  "match": "category"
- },
- {
-  "id": "osm:r1013440",
-  "name": "Seal Bay Conservation Park",
-  "region": "kangaroo-island",
-  "file": "File:Seal Bay Conservation Park from lookout2.jpg",
+  "file": "File:Australian sea lion 03.JPG",
   "licence": "CC BY-SA 3.0",
-  "author": "Diceman",
-  "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/c/cc/Seal_Bay_Conservation_Park_from_lookout2.jpg/960px-Seal_Bay_Conservation_Park_from_lookout2.jpg",
-  "page": "https://commons.wikimedia.org/wiki/File:Seal_Bay_Conservation_Park_from_lookout2.jpg",
+  "author": "Peterdownunder",
+  "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/0/0c/Australian_sea_lion_03.JPG/960px-Australian_sea_lion_03.JPG",
+  "page": "https://commons.wikimedia.org/wiki/File:Australian_sea_lion_03.JPG",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
-  "match": "category"
+  "match": "p18"
  },
  {
   "id": "osm:r1013443",
@@ -2240,18 +2162,6 @@
   "page": "https://commons.wikimedia.org/wiki/File:Creek_Kelly_Hill_Conservation_Park_Kangaroo_Island_South_Australia.jpg",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
-  "match": "category"
- },
- {
-  "id": "osm:r1013443",
-  "name": "Kelly Hill Conservation Park",
-  "region": "kangaroo-island",
-  "file": "File:Kelly Hill caves visitors centre.JPG",
-  "licence": "Public domain",
-  "author": "Muzzamo at English Wikipedia",
-  "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/f/f7/Kelly_Hill_caves_visitors_centre.JPG/960px-Kelly_Hill_caves_visitors_centre.JPG",
-  "page": "https://commons.wikimedia.org/wiki/File:Kelly_Hill_caves_visitors_centre.JPG",
-  "reviewed": false,
   "match": "category"
  },
  {
@@ -2554,45 +2464,6 @@
   "match": "p18"
  },
  {
-  "id": "osm:r551773",
-  "name": "Naracoorte Caves National Park",
-  "region": "limestone-coast",
-  "file": "File:44. Entrance to Naracoorte caves.jpg",
-  "licence": "CC BY-SA 4.0",
-  "author": "BriMiDra",
-  "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/5/58/44._Entrance_to_Naracoorte_caves.jpg/960px-44._Entrance_to_Naracoorte_caves.jpg",
-  "page": "https://commons.wikimedia.org/wiki/File:44._Entrance_to_Naracoorte_caves.jpg",
-  "reviewed": false,
-  "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
-  "match": "category"
- },
- {
-  "id": "osm:r551773",
-  "name": "Naracoorte Caves National Park",
-  "region": "limestone-coast",
-  "file": "File:Naracoorte Caves 5.jpg",
-  "licence": "CC BY-SA 2.0",
-  "author": "Alan & Flora Botting",
-  "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/c/cd/Naracoorte_Caves_5.jpg/960px-Naracoorte_Caves_5.jpg",
-  "page": "https://commons.wikimedia.org/wiki/File:Naracoorte_Caves_5.jpg",
-  "reviewed": false,
-  "licenceUrl": "https://creativecommons.org/licenses/by-sa/2.0",
-  "match": "category"
- },
- {
-  "id": "osm:r551773",
-  "name": "Naracoorte Caves National Park",
-  "region": "limestone-coast",
-  "file": "File:Naracoorte Caves National Park VIC.jpg",
-  "licence": "CC BY 2.0",
-  "author": "Feral Arts",
-  "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/2/22/Naracoorte_Caves_National_Park_VIC.jpg/960px-Naracoorte_Caves_National_Park_VIC.jpg",
-  "page": "https://commons.wikimedia.org/wiki/File:Naracoorte_Caves_National_Park_VIC.jpg",
-  "reviewed": false,
-  "licenceUrl": "https://creativecommons.org/licenses/by/2.0",
-  "match": "category"
- },
- {
   "id": "osm:r6728473",
   "name": "Piccaninnie Ponds Conservation Park",
   "region": "limestone-coast",
@@ -2635,40 +2506,14 @@
   "id": "osm:r160864",
   "name": "Little Desert National Park",
   "region": "limestone-coast",
-  "file": "File:Little Desert, Victoria. (8746796900).jpg",
-  "licence": "CC BY 2.0",
-  "author": "Matt from Melbourne, Australia",
-  "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/3/3b/Little_Desert%2C_Victoria._%288746796900%29.jpg/960px-Little_Desert%2C_Victoria._%288746796900%29.jpg",
-  "page": "https://commons.wikimedia.org/wiki/File:Little_Desert,_Victoria._(8746796900).jpg",
+  "file": "File:LittleDesert.jpg",
+  "licence": "CC BY-SA 3.0",
+  "author": "Mussklprozz",
+  "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/e/e6/LittleDesert.jpg/960px-LittleDesert.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:LittleDesert.jpg",
   "reviewed": false,
-  "licenceUrl": "https://creativecommons.org/licenses/by/2.0",
-  "match": "category"
- },
- {
-  "id": "osm:r160864",
-  "name": "Little Desert National Park",
-  "region": "limestone-coast",
-  "file": "File:Purple wildflower Little Desert National ParK 2.jpg",
-  "licence": "CC BY-SA 4.0",
-  "author": "Molochhorridusarecool1970",
-  "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/2/25/Purple_wildflower_Little_Desert_National_ParK_2.jpg/960px-Purple_wildflower_Little_Desert_National_ParK_2.jpg",
-  "page": "https://commons.wikimedia.org/wiki/File:Purple_wildflower_Little_Desert_National_ParK_2.jpg",
-  "reviewed": false,
-  "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
-  "match": "category"
- },
- {
-  "id": "osm:r160864",
-  "name": "Little Desert National Park",
-  "region": "limestone-coast",
-  "file": "File:Purple orchid Little Desert National Park.jpg",
-  "licence": "CC BY-SA 4.0",
-  "author": "Molochhorridusarecool1970",
-  "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/e/e2/Purple_orchid_Little_Desert_National_Park.jpg/960px-Purple_orchid_Little_Desert_National_Park.jpg",
-  "page": "https://commons.wikimedia.org/wiki/File:Purple_orchid_Little_Desert_National_Park.jpg",
-  "reviewed": false,
-  "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
-  "match": "category"
+  "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+  "match": "p18"
  },
  {
   "id": "osm:r160864",
@@ -2682,6 +2527,44 @@
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
   "match": "category"
+ },
+ {
+  "id": "osm:r160864",
+  "name": "Little Desert National Park",
+  "region": "limestone-coast",
+  "file": "File:Bearded dragon Little Desert National Park.jpg",
+  "licence": "CC BY-SA 4.0",
+  "author": "Molochhorridusarecool1970",
+  "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/b/bb/Bearded_dragon_Little_Desert_National_Park.jpg/960px-Bearded_dragon_Little_Desert_National_Park.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Bearded_dragon_Little_Desert_National_Park.jpg",
+  "reviewed": false,
+  "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "match": "category"
+ },
+ {
+  "id": "osm:r160864",
+  "name": "Little Desert National Park",
+  "region": "limestone-coast",
+  "file": "File:Painted dragon Little Desert National Park.jpg",
+  "licence": "CC BY-SA 4.0",
+  "author": "Molochhorridusarecool1970",
+  "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/c/c0/Painted_dragon_Little_Desert_National_Park.jpg/960px-Painted_dragon_Little_Desert_National_Park.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Painted_dragon_Little_Desert_National_Park.jpg",
+  "reviewed": false,
+  "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "match": "category"
+ },
+ {
+  "id": "osm:r374610",
+  "name": "Lower Glenelg National Park",
+  "region": "limestone-coast",
+  "file": "File:Glenelg river island VIC Australia.jpg",
+  "licence": "Public domain",
+  "author": "Spewmaster at English Wikipedia",
+  "thumb": "https://upload.wikimedia.org/wikipedia/commons/f/fe/Glenelg_river_island_VIC_Australia.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Glenelg_river_island_VIC_Australia.jpg",
+  "reviewed": false,
+  "match": "p18"
  },
  {
   "id": "osm:r374610",
@@ -2720,19 +2603,6 @@
   "page": "https://commons.wikimedia.org/wiki/File:Glenelg_River_Scenery.jpg",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
-  "match": "category"
- },
- {
-  "id": "osm:r374610",
-  "name": "Lower Glenelg National Park",
-  "region": "limestone-coast",
-  "file": "File:Dipodium roseum - Lower Glenelg National Park.jpg",
-  "licence": "CC BY-SA 3.0",
-  "author": "Rkitko",
-  "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/b/b6/Dipodium_roseum_-_Lower_Glenelg_National_Park.jpg/960px-Dipodium_roseum_-_Lower_Glenelg_National_Park.jpg",
-  "page": "https://commons.wikimedia.org/wiki/File:Dipodium_roseum_-_Lower_Glenelg_National_Park.jpg",
-  "reviewed": false,
-  "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
   "match": "category"
  },
  {
@@ -3047,18 +2917,6 @@
   "match": "category"
  },
  {
-  "id": "osm:r16129246",
-  "name": "Mount Remarkable National Park",
-  "region": "flinders",
-  "file": "File:27 Mt Remarkable CP 03.JPG",
-  "licence": "Public domain",
-  "author": "Diceman~commonswiki",
-  "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/1/17/27_Mt_Remarkable_CP_03.JPG/960px-27_Mt_Remarkable_CP_03.JPG",
-  "page": "https://commons.wikimedia.org/wiki/File:27_Mt_Remarkable_CP_03.JPG",
-  "reviewed": false,
-  "match": "category"
- },
- {
   "id": "osm:r552150",
   "name": "Vulkathunha-Gammon Ranges National Park",
   "region": "flinders",
@@ -3170,19 +3028,6 @@
   "author": "Chuq",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/0/0f/Silo_art_at_Kimba%2C_South_Australia_1.jpg/960px-Silo_art_at_Kimba%2C_South_Australia_1.jpg",
   "page": "https://commons.wikimedia.org/wiki/File:Silo_art_at_Kimba,_South_Australia_1.jpg",
-  "reviewed": false,
-  "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
-  "match": "nearby"
- },
- {
-  "id": "osm:n10216809113",
-  "name": "Silo Art",
-  "region": "eyre",
-  "file": "File:Silo art information panel at Kimba, South Australia.jpg",
-  "licence": "CC BY-SA 4.0",
-  "author": "Chuq",
-  "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/7/75/Silo_art_information_panel_at_Kimba%2C_South_Australia.jpg/960px-Silo_art_information_panel_at_Kimba%2C_South_Australia.jpg",
-  "page": "https://commons.wikimedia.org/wiki/File:Silo_art_information_panel_at_Kimba,_South_Australia.jpg",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
   "match": "nearby"
@@ -3573,19 +3418,6 @@
   "match": "nearby"
  },
  {
-  "id": "osm:n475568575",
-  "name": "Maroondah Dam Lookout",
-  "region": "vic-yarra",
-  "file": "File:Maroondah Dam at capacity, October 2011.jpg",
-  "licence": "CC BY-SA 3.0",
-  "author": "Nickm57",
-  "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/4/43/Maroondah_Dam_at_capacity%2C_October_2011.jpg/960px-Maroondah_Dam_at_capacity%2C_October_2011.jpg",
-  "page": "https://commons.wikimedia.org/wiki/File:Maroondah_Dam_at_capacity,_October_2011.jpg",
-  "reviewed": false,
-  "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
-  "match": "nearby"
- },
- {
   "id": "osm:n3464533118",
   "name": "Lillydale Lake Lookout",
   "region": "vic-yarra",
@@ -3638,19 +3470,6 @@
   "match": "nearby"
  },
  {
-  "id": "osm:n3593584577",
-  "name": "Kangaroo",
-  "region": "vic-yarra",
-  "file": "File:Emu and Kangaroo decorative cast iron bracket.jpg",
-  "licence": "CC BY-SA 4.0",
-  "author": "Peterdownunder",
-  "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/9/91/Emu_and_Kangaroo_decorative_cast_iron_bracket.jpg/960px-Emu_and_Kangaroo_decorative_cast_iron_bracket.jpg",
-  "page": "https://commons.wikimedia.org/wiki/File:Emu_and_Kangaroo_decorative_cast_iron_bracket.jpg",
-  "reviewed": false,
-  "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
-  "match": "search"
- },
- {
   "id": "osm:n944851267",
   "name": "Sherbrooke Falls",
   "region": "vic-yarra",
@@ -3667,66 +3486,14 @@
   "id": "osm:r536709",
   "name": "Kinglake National Park",
   "region": "vic-yarra",
-  "file": "File:CSIRO ScienceImage 10317 The Kinglake National Park after the Black Saturday bushfires.jpg",
-  "licence": "CC BY 3.0",
-  "author": "Nick Pitsas, CSIRO",
-  "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/e/ea/CSIRO_ScienceImage_10317_The_Kinglake_National_Park_after_the_Black_Saturday_bushfires.jpg/960px-CSIRO_ScienceImage_10317_The_Kinglake_National_Park_after_the_Black_Saturday_bushfires.jpg",
-  "page": "https://commons.wikimedia.org/wiki/File:CSIRO_ScienceImage_10317_The_Kinglake_National_Park_after_the_Black_Saturday_bushfires.jpg",
+  "file": "File:Masons Falls.JPG",
+  "licence": "CC BY-SA 3.0",
+  "author": "Original uploader was FedLawyer at en.wikipedia",
+  "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/8/84/Masons_Falls.JPG/960px-Masons_Falls.JPG",
+  "page": "https://commons.wikimedia.org/wiki/File:Masons_Falls.JPG",
   "reviewed": false,
-  "licenceUrl": "https://creativecommons.org/licenses/by/3.0",
-  "match": "category"
- },
- {
-  "id": "osm:r536709",
-  "name": "Kinglake National Park",
-  "region": "vic-yarra",
-  "file": "File:CSIRO ScienceImage 10318 The Kinglake National Park after the Black Saturday bushfires.jpg",
-  "licence": "CC BY 3.0",
-  "author": "Nick Pitsas, CSIRO",
-  "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/2/26/CSIRO_ScienceImage_10318_The_Kinglake_National_Park_after_the_Black_Saturday_bushfires.jpg/960px-CSIRO_ScienceImage_10318_The_Kinglake_National_Park_after_the_Black_Saturday_bushfires.jpg",
-  "page": "https://commons.wikimedia.org/wiki/File:CSIRO_ScienceImage_10318_The_Kinglake_National_Park_after_the_Black_Saturday_bushfires.jpg",
-  "reviewed": false,
-  "licenceUrl": "https://creativecommons.org/licenses/by/3.0",
-  "match": "category"
- },
- {
-  "id": "osm:r536709",
-  "name": "Kinglake National Park",
-  "region": "vic-yarra",
-  "file": "File:CSIRO ScienceImage 10345 The Kinglake National Park after the Black Saturday bushfires.jpg",
-  "licence": "CC BY 3.0",
-  "author": "Nick Pitsas, CSIRO",
-  "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/4/4c/CSIRO_ScienceImage_10345_The_Kinglake_National_Park_after_the_Black_Saturday_bushfires.jpg/960px-CSIRO_ScienceImage_10345_The_Kinglake_National_Park_after_the_Black_Saturday_bushfires.jpg",
-  "page": "https://commons.wikimedia.org/wiki/File:CSIRO_ScienceImage_10345_The_Kinglake_National_Park_after_the_Black_Saturday_bushfires.jpg",
-  "reviewed": false,
-  "licenceUrl": "https://creativecommons.org/licenses/by/3.0",
-  "match": "category"
- },
- {
-  "id": "osm:r536709",
-  "name": "Kinglake National Park",
-  "region": "vic-yarra",
-  "file": "File:CSIRO ScienceImage 10439 The Kinglake National Park after the Black Saturday bushfires.jpg",
-  "licence": "CC BY 3.0",
-  "author": "Nick Pitsas, CSIRO",
-  "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/c/c7/CSIRO_ScienceImage_10439_The_Kinglake_National_Park_after_the_Black_Saturday_bushfires.jpg/960px-CSIRO_ScienceImage_10439_The_Kinglake_National_Park_after_the_Black_Saturday_bushfires.jpg",
-  "page": "https://commons.wikimedia.org/wiki/File:CSIRO_ScienceImage_10439_The_Kinglake_National_Park_after_the_Black_Saturday_bushfires.jpg",
-  "reviewed": false,
-  "licenceUrl": "https://creativecommons.org/licenses/by/3.0",
-  "match": "category"
- },
- {
-  "id": "osm:r5401082",
-  "name": "Lysterfield Park",
-  "region": "vic-yarra",
-  "file": "File:Platycercus elegans -Lysterfield Park, Melbourne, Victoria, Australia -juvenile-8.jpg",
-  "licence": "CC BY 2.0",
-  "author": "Wayne Butterworth from Melbourne, Australia",
-  "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/0/05/Platycercus_elegans_-Lysterfield_Park%2C_Melbourne%2C_Victoria%2C_Australia_-juvenile-8.jpg/960px-Platycercus_elegans_-Lysterfield_Park%2C_Melbourne%2C_Victoria%2C_Australia_-juvenile-8.jpg",
-  "page": "https://commons.wikimedia.org/wiki/File:Platycercus_elegans_-Lysterfield_Park,_Melbourne,_Victoria,_Australia_-juvenile-8.jpg",
-  "reviewed": false,
-  "licenceUrl": "https://creativecommons.org/licenses/by/2.0",
-  "match": "search"
+  "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+  "match": "p18"
  },
  {
   "id": "osm:r5401082",
@@ -3768,6 +3535,32 @@
   "match": "search"
  },
  {
+  "id": "osm:r5401082",
+  "name": "Lysterfield Park",
+  "region": "vic-yarra",
+  "file": "File:Platycercus elegans -Lysterfield Park, Melbourne, Victoria, Australia-8.jpg",
+  "licence": "CC BY 2.0",
+  "author": "Wayne Butterworth from Melbourne, Australia",
+  "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/4/4f/Platycercus_elegans_-Lysterfield_Park%2C_Melbourne%2C_Victoria%2C_Australia-8.jpg/960px-Platycercus_elegans_-Lysterfield_Park%2C_Melbourne%2C_Victoria%2C_Australia-8.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Platycercus_elegans_-Lysterfield_Park,_Melbourne,_Victoria,_Australia-8.jpg",
+  "reviewed": false,
+  "licenceUrl": "https://creativecommons.org/licenses/by/2.0",
+  "match": "search"
+ },
+ {
+  "id": "osm:r5891684",
+  "name": "Yarra Ranges National Park",
+  "region": "vic-yarra",
+  "file": "File:Yarra Ranges National Park.JPG",
+  "licence": "CC BY 3.0",
+  "author": "Mattinbgn ( talk · contribs )",
+  "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/1/1d/Yarra_Ranges_National_Park.JPG/960px-Yarra_Ranges_National_Park.JPG",
+  "page": "https://commons.wikimedia.org/wiki/File:Yarra_Ranges_National_Park.JPG",
+  "reviewed": false,
+  "licenceUrl": "https://creativecommons.org/licenses/by/3.0",
+  "match": "p18"
+ },
+ {
   "id": "osm:r5891684",
   "name": "Yarra Ranges National Park",
   "region": "vic-yarra",
@@ -3792,6 +3585,18 @@
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
   "match": "category"
+ },
+ {
+  "id": "osm:r9212909",
+  "name": "Dandenong Ranges National Park",
+  "region": "vic-yarra",
+  "file": "File:Sherbrooke forest Victoria 220rs.jpg",
+  "licence": "Public domain",
+  "author": "Patche99z",
+  "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/a/a6/Sherbrooke_forest_Victoria_220rs.jpg/960px-Sherbrooke_forest_Victoria_220rs.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Sherbrooke_forest_Victoria_220rs.jpg",
+  "reviewed": false,
+  "match": "p18"
  },
  {
   "id": "osm:r9212909",
@@ -3830,19 +3635,6 @@
   "page": "https://commons.wikimedia.org/wiki/File:Momentary_Bliss,_Dandenong_Ranges.jpg",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
-  "match": "category"
- },
- {
-  "id": "osm:r9212909",
-  "name": "Dandenong Ranges National Park",
-  "region": "vic-yarra",
-  "file": "File:The Dandenong Ranges.jpg",
-  "licence": "CC BY 4.0",
-  "author": "Jess miller",
-  "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/e/e6/The_Dandenong_Ranges.jpg/960px-The_Dandenong_Ranges.jpg",
-  "page": "https://commons.wikimedia.org/wiki/File:The_Dandenong_Ranges.jpg",
-  "reviewed": false,
-  "licenceUrl": "https://creativecommons.org/licenses/by/4.0",
   "match": "category"
  },
  {
@@ -3924,19 +3716,6 @@
   "match": "category"
  },
  {
-  "id": "osm:r9267288",
-  "name": "Bunyip State Park",
-  "region": "vic-yarra",
-  "file": "File:Bunyip State Forest October 2009.jpg",
-  "licence": "CC BY 3.0",
-  "author": "Melburnian",
-  "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/2/23/Bunyip_State_Forest_October_2009.jpg/960px-Bunyip_State_Forest_October_2009.jpg",
-  "page": "https://commons.wikimedia.org/wiki/File:Bunyip_State_Forest_October_2009.jpg",
-  "reviewed": false,
-  "licenceUrl": "https://creativecommons.org/licenses/by/3.0",
-  "match": "category"
- },
- {
   "id": "osm:r9267544",
   "name": "Warrandyte State Park",
   "region": "vic-yarra",
@@ -3948,19 +3727,6 @@
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by/3.0",
   "match": "p18"
- },
- {
-  "id": "osm:r9267544",
-  "name": "Warrandyte State Park",
-  "region": "vic-yarra",
-  "file": "File:Grassland Guardians of Warrandyte.jpg",
-  "licence": "CC BY-SA 4.0",
-  "author": "Nathannn20",
-  "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/7/78/Grassland_Guardians_of_Warrandyte.jpg/960px-Grassland_Guardians_of_Warrandyte.jpg",
-  "page": "https://commons.wikimedia.org/wiki/File:Grassland_Guardians_of_Warrandyte.jpg",
-  "reviewed": false,
-  "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
-  "match": "category"
  },
  {
   "id": "osm:w478365469",
@@ -4031,37 +3797,11 @@
   "id": "osm:n295230484",
   "name": "Anglesea",
   "region": "vic-great-ocean-road",
-  "file": "File:Anglesea-beach3.jpg",
-  "licence": "CC0",
-  "author": "NameNotUsed20",
-  "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/4/4c/Anglesea-beach3.jpg/960px-Anglesea-beach3.jpg",
-  "page": "https://commons.wikimedia.org/wiki/File:Anglesea-beach3.jpg",
-  "reviewed": false,
-  "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/deed.en",
-  "match": "nearby"
- },
- {
-  "id": "osm:n295230484",
-  "name": "Anglesea",
-  "region": "vic-great-ocean-road",
   "file": "File:Anglesea Beach - panoramio.jpg",
   "licence": "CC BY-SA 3.0",
   "author": "Shuicai",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/3/3a/Anglesea_Beach_-_panoramio.jpg/960px-Anglesea_Beach_-_panoramio.jpg",
   "page": "https://commons.wikimedia.org/wiki/File:Anglesea_Beach_-_panoramio.jpg",
-  "reviewed": false,
-  "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
-  "match": "nearby"
- },
- {
-  "id": "osm:n295230484",
-  "name": "Anglesea",
-  "region": "vic-great-ocean-road",
-  "file": "File:Anglesea - panoramio.jpg",
-  "licence": "CC BY-SA 3.0",
-  "author": "Shuicai",
-  "thumb": "https://upload.wikimedia.org/wikipedia/commons/2/20/Anglesea_-_panoramio.jpg",
-  "page": "https://commons.wikimedia.org/wiki/File:Anglesea_-_panoramio.jpg",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
   "match": "nearby"
@@ -4090,19 +3830,6 @@
   "page": "https://commons.wikimedia.org/wiki/File:Eagle_Rock,_Aireys_Inlet,_West_view_20230218_1.jpg",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
-  "match": "nearby"
- },
- {
-  "id": "osm:n831202200",
-  "name": "Eagle Rock Lookout",
-  "region": "vic-great-ocean-road",
-  "file": "File:Eagle Rock Victoria (60355216).jpeg",
-  "licence": "CC BY-SA 3.0",
-  "author": "Paul Carmona",
-  "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/a/a3/Eagle_Rock_Victoria_%2860355216%29.jpeg/960px-Eagle_Rock_Victoria_%2860355216%29.jpeg",
-  "page": "https://commons.wikimedia.org/wiki/File:Eagle_Rock_Victoria_(60355216).jpeg",
-  "reviewed": false,
-  "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
   "match": "nearby"
  },
  {
@@ -4135,19 +3862,6 @@
   "id": "osm:n2884647134",
   "name": "Maits Rest",
   "region": "vic-great-ocean-road",
-  "file": "File:GOR Maits Rest Rainforest-3875262 143.554496 (50).jpg",
-  "licence": "CC BY-SA 4.0",
-  "author": "RhonLee",
-  "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/b/bc/GOR_Maits_Rest_Rainforest-3875262_143.554496_%2850%29.jpg/960px-GOR_Maits_Rest_Rainforest-3875262_143.554496_%2850%29.jpg",
-  "page": "https://commons.wikimedia.org/wiki/File:GOR_Maits_Rest_Rainforest-3875262_143.554496_(50).jpg",
-  "reviewed": false,
-  "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
-  "match": "nearby"
- },
- {
-  "id": "osm:n2884647134",
-  "name": "Maits Rest",
-  "region": "vic-great-ocean-road",
   "file": "File:GOR Maits Rest Rainforest-3875262 143554496 (37).jpg",
   "licence": "CC BY-SA 4.0",
   "author": "RhonLee",
@@ -4166,19 +3880,6 @@
   "author": "RhonLee",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/3/33/GOR_Maits_Rest_Rainforest-3875262_143554496_%2849%29.jpg/960px-GOR_Maits_Rest_Rainforest-3875262_143554496_%2849%29.jpg",
   "page": "https://commons.wikimedia.org/wiki/File:GOR_Maits_Rest_Rainforest-3875262_143554496_(49).jpg",
-  "reviewed": false,
-  "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
-  "match": "nearby"
- },
- {
-  "id": "osm:n2884647134",
-  "name": "Maits Rest",
-  "region": "vic-great-ocean-road",
-  "file": "File:GOR Maits Rest Rainforest-3875262 143554496 (52).jpg",
-  "licence": "CC BY-SA 4.0",
-  "author": "RhonLee",
-  "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/a/ac/GOR_Maits_Rest_Rainforest-3875262_143554496_%2852%29.jpg/960px-GOR_Maits_Rest_Rainforest-3875262_143554496_%2852%29.jpg",
-  "page": "https://commons.wikimedia.org/wiki/File:GOR_Maits_Rest_Rainforest-3875262_143554496_(52).jpg",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
   "match": "nearby"
@@ -4613,32 +4314,6 @@
   "match": "nearby"
  },
  {
-  "id": "osm:w1007492933",
-  "name": "Eumeralla",
-  "region": "vic-great-ocean-road",
-  "file": "File:Eumeralla Formation ornithopod crura and tarsi.jpg",
-  "licence": "CC BY-SA 4.0",
-  "author": "Herne MC, Tait AM, Weisbecker V, Hall M, Nair JP, Cleeland M, Salisbury SW.",
-  "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/b/b1/Eumeralla_Formation_ornithopod_crura_and_tarsi.jpg/960px-Eumeralla_Formation_ornithopod_crura_and_tarsi.jpg",
-  "page": "https://commons.wikimedia.org/wiki/File:Eumeralla_Formation_ornithopod_crura_and_tarsi.jpg",
-  "reviewed": false,
-  "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
-  "match": "search"
- },
- {
-  "id": "osm:w1007492933",
-  "name": "Eumeralla",
-  "region": "vic-great-ocean-road",
-  "file": "File:Eumeralla Formation ornithopod pedes.jpg",
-  "licence": "CC BY-SA 4.0",
-  "author": "Herne MC, Tait AM, Weisbecker V, Hall M, Nair JP, Cleeland M, Salisbury SW.",
-  "thumb": "https://upload.wikimedia.org/wikipedia/commons/0/02/Eumeralla_Formation_ornithopod_pedes.jpg",
-  "page": "https://commons.wikimedia.org/wiki/File:Eumeralla_Formation_ornithopod_pedes.jpg",
-  "reviewed": false,
-  "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
-  "match": "search"
- },
- {
   "id": "osm:r9212137",
   "name": "Point Addis Marine National Park",
   "region": "vic-great-ocean-road",
@@ -4875,19 +4550,6 @@
   "id": "osm:w460354842",
   "name": "Kebun Raya Bali",
   "region": "bali",
-  "file": "File:Kebun Raya Bali Candi Bentar IMG 8794.jpg",
-  "licence": "CC0",
-  "author": "KRBali",
-  "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/a/a7/Kebun_Raya_Bali_Candi_Bentar_IMG_8794.jpg/960px-Kebun_Raya_Bali_Candi_Bentar_IMG_8794.jpg",
-  "page": "https://commons.wikimedia.org/wiki/File:Kebun_Raya_Bali_Candi_Bentar_IMG_8794.jpg",
-  "reviewed": false,
-  "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/deed.en",
-  "match": "category"
- },
- {
-  "id": "osm:w460354842",
-  "name": "Kebun Raya Bali",
-  "region": "bali",
   "file": "File:KEBUN RAYA BALI oleh IMROATIN HASANA.jpg",
   "licence": "CC BY-SA 4.0",
   "author": "Imroatinhasana",
@@ -4906,6 +4568,19 @@
   "author": "Anggabuana",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/b/b0/Kebun_Raya_Bali_Bedugul_5.jpg/960px-Kebun_Raya_Bali_Bedugul_5.jpg",
   "page": "https://commons.wikimedia.org/wiki/File:Kebun_Raya_Bali_Bedugul_5.jpg",
+  "reviewed": false,
+  "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "match": "nearby"
+ },
+ {
+  "id": "osm:w460354842",
+  "name": "Kebun Raya Bali",
+  "region": "bali",
+  "file": "File:Kebun Raya Bali Bedugul.jpg",
+  "licence": "CC BY-SA 4.0",
+  "author": "Anggabuana",
+  "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/2/23/Kebun_Raya_Bali_Bedugul.jpg/960px-Kebun_Raya_Bali_Bedugul.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Kebun_Raya_Bali_Bedugul.jpg",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
   "match": "nearby"

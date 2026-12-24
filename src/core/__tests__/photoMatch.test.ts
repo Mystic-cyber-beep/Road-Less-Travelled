@@ -45,6 +45,16 @@ test('photos of something else nearby, or of somewhere else, are not photos of t
   expect(rejectReason(F('Stormy weather at Henley Beach', { where: undefined }), henley, 'nearby')).toBe('no location');
 });
 
+test('a one-word name or a name without its kind must also be a view: not a fossil, an animal or a flower', () => {
+  const eum: PhotoPlace = { id: 'x', name: 'Eumeralla', kind: 'beach', lonlat: [142.0, -38.3], area: 'Victoria' };
+  expect(rejectReason(F('Eumeralla Formation ornithopod pedes', { where: undefined, categories: 'Fossils of Victoria' }), eum, 'search')).not.toBeNull();
+  const seal: PhotoPlace = { id: 'y', name: 'Fur Seal Lookout', kind: 'lookout', lonlat: [137.6, -36.0] };
+  expect(rejectReason(F('New Zealand fur seal (Arctocephalus forsteri) female with suckling pup Kangaroo Island', { where: [137.6005, -36.0005] }), seal, 'nearby')).not.toBeNull();
+  const park: PhotoPlace = { id: 'z', name: 'Little Desert National Park', kind: 'reserve', lonlat: [141.7, -36.5] };
+  expect(rejectReason(F('Purple orchid Little Desert National Park', { where: undefined }), park, 'category')).not.toBeNull();
+  expect(rejectReason(F('Sunset over Little Desert National Park', { where: undefined }), park, 'category')).toBeNull();
+});
+
 test('found by name alone: needs the name in the title and the right state (three states have a Brighton Jetty)', () => {
   const brighton: PhotoPlace = { id: 'osm:w29222096', name: 'Brighton Jetty', kind: 'beach', lonlat: [138.51318, -35.01746], area: 'South Australia' };
   expect(rejectReason(F('Brighton Jetty at dusk', { where: undefined, categories: 'Brighton, South Australia' }), brighton, 'search')).toBeNull();

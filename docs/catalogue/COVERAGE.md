@@ -9,13 +9,13 @@ A photo here is an openly licensed Wikimedia Commons file (CC0, public domain, C
 |  | Before | After |
 | --- | --- | --- |
 | Catalogue places (one per destination) | 1196 | 1192 |
-| Places with at least one photo | 86 (7%) | 172 (14%) |
+| Places with at least one photo | 86 (7%) | 167 (14%) |
 | Corroborated/reviewed (promoted) places | 259 | 259 |
-| Promoted places with a photo | 86 (33%) | 100 (39%) |
-| South Australian places with a photo | 57 of 787 | 121 of 783 |
-| Nature places (not businesses) with a photo | 85 of 698 | 171 of 694 |
-| Places with more than one photo | 0 | 94 |
-| Photos in all | 86 | 383 |
+| Promoted places with a photo | 86 (33%) | 99 (38%) |
+| South Australian places with a photo | 57 of 787 | 119 of 783 |
+| Nature places (not businesses) with a photo | 85 of 698 | 166 of 694 |
+| Places with more than one photo | 0 | 85 |
+| Photos in all | 86 | 358 |
 | Photos reviewed by a person | 0 | 0 |
 
 ### The places named after the Samsung review
@@ -39,21 +39,21 @@ A photo here is an openly licensed Wikimedia Commons file (CC0, public domain, C
 
 | Region | Total | Reviewed | Corroborated | Candidate | Openly licensed photo | Photo reviewed | Official site checked |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| Adelaide & the coast | 150 | 0 | 22 | 128 | 20 | 0 | 61 |
-| Adelaide Hills | 77 | 0 | 23 | 54 | 9 | 0 | 11 |
+| Adelaide & the coast | 150 | 0 | 22 | 128 | 21 | 0 | 61 |
+| Adelaide Hills | 77 | 0 | 23 | 54 | 8 | 0 | 11 |
 | Fleurieu Peninsula | 118 | 0 | 39 | 79 | 17 | 0 | 13 |
 | Barossa & Gawler | 21 | 0 | 2 | 19 | 4 | 0 | 2 |
 | Clare Valley & Mid North | 18 | 0 | 1 | 17 | 3 | 0 | 1 |
-| Yorke Peninsula | 50 | 0 | 9 | 41 | 8 | 0 | 4 |
-| Kangaroo Island | 82 | 0 | 28 | 54 | 17 | 0 | 3 |
+| Yorke Peninsula | 50 | 0 | 9 | 41 | 7 | 0 | 4 |
+| Kangaroo Island | 82 | 0 | 28 | 54 | 16 | 0 | 3 |
 | Murray River & Riverland | 60 | 0 | 15 | 45 | 4 | 0 | 3 |
 | Limestone Coast | 75 | 0 | 26 | 49 | 11 | 0 | 4 |
 | Flinders Ranges | 40 | 0 | 9 | 31 | 14 | 0 | 5 |
 | Eyre Peninsula | 92 | 0 | 35 | 57 | 14 | 0 | 4 |
-| Yarra Valley & Dandenongs (pilot) | 162 | 0 | 16 | 146 | 14 | 0 | 40 |
-| Great Ocean Road (pilot) | 104 | 0 | 23 | 81 | 27 | 0 | 4 |
+| Yarra Valley & Dandenongs (pilot) | 162 | 0 | 16 | 146 | 12 | 0 | 40 |
+| Great Ocean Road (pilot) | 104 | 0 | 23 | 81 | 26 | 0 | 4 |
 | Bali: Ubud & the north (pilot) | 143 | 0 | 11 | 132 | 10 | 0 | 4 |
-| **All** | 1192 | 0 | 259 | 933 | 172 | 0 | 159 |
+| **All** | 1192 | 0 | 259 | 933 | 167 | 0 | 159 |
 
 ## By region and kind
 

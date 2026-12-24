@@ -21,7 +21,7 @@ import * as fs from 'fs';
 import * as path from 'path';
 import { mergeSamePlaces, idsOf } from '../../src/core/canonical';
 import { LonLat, haversine } from '../../src/core/geo';
-import { CommonsFile, PhotoMatch, PhotoPlace, assignFiles, photoOf, plain, reachM, rejectReason } from '../../src/core/photoMatch';
+import { CommonsFile, PhotoMatch, PhotoPlace, assignFiles, itemReachM, photoOf, plain, reachM, rejectReason } from '../../src/core/photoMatch';
 import { Place, PlaceKind, THEMED_KINDS } from '../../src/core/places';
 
 export const UA = 'RoadLessTravelledCatalogue/1.0 (open-data catalogue build)';
@@ -177,7 +177,7 @@ export async function enrichPhotos(entries: Entry[], reviews: Record<string, Rev
   const p18 = new Map<string, string[]>();
   for (const e of entries) {
     const it = e.wikidata ? wd.get(e.wikidata) : undefined;
-    if (it && !it.person && (!it.coord || haversine(it.coord, e.lonlat) < 5000)) p18.set(e.id, it.p18);
+    if (it && !it.person && (!it.coord || haversine(it.coord, e.lonlat) < itemReachM(e.kind))) p18.set(e.id, it.p18);
   }
   const p18Info = await fileInfo([...p18.values()].flat());
   const place = (e: Entry): PhotoPlace => ({ id: e.id, name: e.name, kind: e.kind, lonlat: e.lonlat, aka: e.aka, related: (e.related ?? []).map((r) => ({ name: r.name, lonlat: r.lonlat })), area: areas[e.region] });
