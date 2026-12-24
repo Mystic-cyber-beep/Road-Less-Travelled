@@ -210,7 +210,7 @@ back
 # zoomed right out (Kara's 1.0.66 video: whole-world view, nothing tappable): search a country, then tap away
 tap "^Explore" > /dev/null; sleep 2
 if tap "Search a place or address|Search places"; then
-  sleep 2; adb shell input text "Australia"; sleep 6; tap "^Australia" ; sleep 6
+  sleep 2; adb shell input text "Australia"; sleep 6; tap "^Go to Australia" ; sleep 6
   appshot 58-zoomed-out 1
   tab_ms "Discoveries" "Discoveries nearby|Themed days|Thrifting day" | sed 's/^/zoomed out: /' | tee -a "$OUT/startup-check.txt"
   tab_ms "Explore" "explored|Loading your roads" | sed 's/^/zoomed out: /' | tee -a "$OUT/startup-check.txt"
@@ -220,7 +220,7 @@ fi
 tap "^Feed\|" && appshot 50-feed-empty 4
 tap "^(Test explorer A|Explorer A)" ; sleep 1
 tap "^Post$|^Create a post" && sleep 3
-tap "Search public places" && adb shell input text "Second%sValley" && sleep 3 && tap "^Tag Second Valley" && sleep 2
+tap "Search public places" && adb shell input text "Semaphore" && sleep 6 && appshot 51-post-mapped 1 && adb shell input keyevent $(printf "KEYCODE_DEL %.0s" $(seq 12)) && sleep 1 && adb shell input text "Second%sValley" && sleep 3 && tap "^Tag Second Valley" && sleep 2
 appshot 51-post-new 1
 tap "reviewed photo" && sleep 3
 tap "Your story|Where you went and what you found" && adb shell input text "Clear%swater%sand%srock%spools%sby%sthe%sjetty,%sa%sgreat%sswim%sstop." && adb shell input keyevent KEYCODE_BACK && sleep 1

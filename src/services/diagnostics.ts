@@ -1,3 +1,4 @@
+import { AppState } from 'react-native';
 import { kvGet, kvSet } from '../data/db';
 
 /**
@@ -50,8 +51,11 @@ export function watchStalls(forMs: number) {
   if (!current) return;
   const until = Date.now() + forMs;
   let last = Date.now();
+  // time spent in the background (the phone pauses the app) is not a freeze: restart the clock
+  const sub = AppState.addEventListener('change', () => { last = Date.now(); });
   const id = setInterval(() => {
     const now = Date.now();
+    if (AppState.currentState !== 'active') { last = now; return; }
     const gap = now - last - 250;
     last = now;
     if (gap > 500 && current) {
@@ -60,7 +64,7 @@ export function watchStalls(forMs: number) {
       if (!current.stallPhases.includes(lastPhase) && current.stallPhases.length < 8) current.stallPhases.push(lastPhase);
       saveSoon();
     }
-    if (now > until) clearInterval(id);
+    if (now > until) { clearInterval(id); sub.remove(); }
   }, 250);
 }
 

@@ -81,7 +81,7 @@ export default function SearchScreen() {
           ) : undefined
         }
         renderItem={({ item }) => (
-          <Pressable onPress={() => choose(item)} style={({ pressed }) => [{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingVertical: 12, gap: 14 }, pressed && { backgroundColor: t.cardAlt }]}>
+          <Pressable onPress={() => choose(item)} accessibilityRole="button" accessibilityLabel={`Go to ${item.name}${item.detail ? `, ${item.detail}` : ''}`} style={({ pressed }) => [{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingVertical: 12, gap: 14 }, pressed && { backgroundColor: t.cardAlt }]}>
             <View style={{ width: 36, height: 36, borderRadius: 18, backgroundColor: t.cardAlt, alignItems: 'center', justifyContent: 'center' }}>
               <Ionicons name={iconFor(item.kind)} size={18} color={t.primary} />
             </View>

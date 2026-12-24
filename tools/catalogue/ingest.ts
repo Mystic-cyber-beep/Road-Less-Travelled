@@ -107,7 +107,9 @@ async function regionPlaces(r: Region): Promise<(Place & { edited?: string })[]>
     .filter((p) => !genericName(p.name))
     .filter((p) => !excluded(p))
     .map((p) => ({ ...p, edited: edited.get(p.id) }));
-  const merged = mergeSamePlaces(parsed, haversine);
+  // the same name mapped twice nearby (a beach suburb's centre and the beach itself): keep the better record
+  const merged = mergeSamePlaces(parsed, haversine).sort((a, b) => evidenceScore(b) - evidenceScore(a))
+    .filter((p, i, all) => !all.slice(0, i).some((q) => q.kind === p.kind && (q.name ?? "").trim().toLowerCase() === (p.name ?? "").trim().toLowerCase() && haversine(q.lonlat, p.lonlat) < 2000));
   const out: (Place & { edited?: string })[] = [];
   for (const k of KINDS) {
     const ofKind = merged.filter((p) => p.kind === k);
