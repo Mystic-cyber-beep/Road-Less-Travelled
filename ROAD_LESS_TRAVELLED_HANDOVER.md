@@ -44,26 +44,34 @@ Status marks: ✅ seen working in the CI emulator walkthrough · ☑️ built an
   - Seen in the emulator: cold start, resume, Home → map → back, dark mode, and opening a place from Home.
   - Fixes for build 1.0.79: the label had low contrast, and the photo counter sat behind the button.
   - A brand preview page (large mark, lockups, the icon at 36–96 dp) and large-text screenshots are added to the walkthrough; they first appear in the 1.0.79 run.
-- **2. Community destination feed: ☑️ (merged; first screenshots in the 1.0.79 run).**
+- **2. Community destination feed: ✅ in the 1.0.80 emulator walkthrough** (feed by region, Bali filter, clearing the filter, labelled test posts with credited photos).
   - The place filter goes country → region → destination, plus All world, Nearby (25–250 km) and Search. The region comes from the tagged public place, never the poster's position. The choice is saved.
   - Seven clearly labelled test posts (each says "Test post"): SA (Second Valley, Morialta, Semaphore), Bali (Monkey Forest, Banyumala, Kebun Raya) and Croatia (Plitvice, map only, because there's no licensed photo).
   - Like (appreciation only) is separate from Pin. Pin opens "Pin to a board".
   - Tips (comment threads) are limited to approved posts, one reply level, with no links, emails or phone numbers and a rate limit. You can report a tip (hidden from you at once; three reports hide it for everyone), the moderator has Keep/Remove, blocked authors are hidden, and withdrawing a post removes its tips.
   - Prepared but **not applied**: migration `20261225_community_posts.sql` gains region columns, paging and `post_comments` with RLS. Local RLS tests pass.
   - No live backend is connected. All of this is stored on the phone in test mode.
-- **3. My Pins / Trips: ☑️ (merged; first screenshots in the 1.0.79 run).**
+- **3. My Pins / Trips: ✅ in the 1.0.80 emulator walkthrough** (boards, a board's photos, Plan from this board at 3 h with a skipped pin and its reason, the saved outing, the Bali board planned from Ubud, shared boards in test mode).
   - Named, photo-led boards. A pin can sit on several boards. Pin from the feed, Discover, the map's place card, a catalogue page or a shared route; "New board" is in the picker.
   - A pin opens its original post, place or route.
   - Each board has a map, an optional day-by-day itinerary and optional dates. "Want to go" items are copied once into a board, and the originals are never changed.
   - Plan from this board uses the time scale and the pins you tick. It fits only what the budget allows, and can add one extra nearby place clearly labelled as not on your board. It lists each skipped pin with the reason.
   - Unit tests cover 45 min and 3 h local boards, and a Bali board started in Ubud.
   - Shared boards (invite, roles, merge, revoke) are test mode only: two test accounts on one phone, no backend.
-- **4. Photo of the Week and curation: 🟡 in progress.** The weekly spotlight, member opt-in consent and test-mode moderator tools are being merged.
-  - Until they are merged, Home shows a real nearby licensed photo, or else a reviewed catalogue pick that changes weekly. It is labelled "Featured adventure · Editorial pick".
+- **4. Photo of the Week and curation: ☑️ merged after 1.0.80 (first seen in the next build).**
+  - The Home hero now shows the photo of the week: the region first, then the country, then a global pick. It is the same photo all week, never repeats in the following week, and always shows the photographer's credit.
+  - Before posting, a member can choose to have their photo considered for the photo of the week, and must confirm the photo is theirs. Moderators (test mode, `roadlesstravelled://spotlight-admin`) pick the photo for a week, can remove it, and choices expire at the end of the week.
+  - If there's no photo of the week, Home shows a nearby licensed photo, or else an editorial pick.
+  - **24 destinations are curated**: 22 in South Australia across 9 regions, plus 2 in Bali. Each has a licensed Commons photo that was looked at, its author, licence and the date it was checked; `docs/catalogue/CURATION.md` lists them all. The planner ranks curated places first, but other places are still offered.
+  - Gaps:
+    - Official parks and council pages couldn't be reached from the build environment, so the access, fee and season notes say "check before going". A person should confirm them before public promotion.
+    - The target was 30–40 places with a second international pilot. Wikimedia rate-limited the build environment, so 40 more candidates are waiting in `tools/catalogue/curation-pending.json`.
+    - No cafés, op shops or farm gates are curated yet, because there was no readable evidence that any is independent and open.
 - **5. Cohesive experience: 🟡.**
   - Passport collectibles are now understated single-ink stamps: a double ring, slight rotation, and a faint dashed outline until earned. Earned dates are kept.
   - The Milestones block is down to earned stamps plus one "Next" line, with all stamps behind a toggle. The wording says stamps, not patches.
-  - Walkthrough screenshots added: Home dark, and Home, Passport and Discover at 130 % text.
+  - Stamps ✅ in the 1.0.80 walkthrough. The emulator shows Home in dark mode ✅. The large-text and end-of-walkthrough dark screenshots didn't get captured in 1.0.80 because the script stopped on the planner screen; that's fixed for the next run.
+  - Fixed after 1.0.80: Home didn't scroll when a swipe started on the map preview.
 - **6. Reliability and beta readiness: ☑️ code and docs.**
   - Database upgrades are atomic and safe to re-run. This fixed an upgrade interrupted part-way, which could stop the app from starting. It's tested from the very first schema with populated data.
   - Recording fixes, unit-tested only, not yet checked on a phone or emulator:
