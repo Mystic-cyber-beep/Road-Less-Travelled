@@ -1,0 +1,189 @@
+import { Ionicons } from '@expo/vector-icons';
+import * as ImagePicker from 'expo-image-picker';
+import { router, Stack } from 'expo-router';
+import React, { useEffect, useMemo, useState } from 'react';
+import { Alert, Pressable, ScrollView, View, useWindowDimensions } from 'react-native';
+import { StatusTag } from '../components/brand';
+import { PostMap, PostPhoto, postPlace } from '../components/FeedPost';
+import { Button, Card, Input, Row, T, ToggleRow } from '../components/ui';
+import { SharedAdventure } from '../core/adventures';
+import * as C from '../core/communityPosts';
+import { CuratedPlace } from '../core/curated';
+import { LonLat, haversine } from '../core/geo';
+import { PLACE_KINDS, PlaceKind } from '../core/places';
+import { draftAdventures } from '../services/adventures';
+import { searchCatalogue, verified } from '../services/catalogue';
+import { act, currentActor, submit, useCommunity } from '../services/communityTest';
+import { keepPhoto } from '../services/discoveries';
+import { getHere } from '../services/exploreActions';
+import { curatedPhoto } from '../services/placeGallery';
+import { mapState } from '../state/mapState';
+import { toast } from '../state/store';
+import { fmtKm, radius, useTheme } from '../theme';
+
+/** Verified public places to tag: reviewed curated places, then the catalogue's verified entries. */
+function verifiedPlaces(text: string, here: LonLat | null): (C.PostPlace & { distance: number | null; sub: string })[] {
+  const curated = (require('../data/curatedPlaces.json').places as CuratedPlace[]).filter((p) => p.reviewed)
+    .map((p) => ({ id: `curated:${p.id}`, name: p.title, kind: p.kinds[0] as PlaceKind, lonlat: p.near as LonLat, verified: true, sub: 'Reviewed' }));
+  const cat = searchCatalogue({ text, tier: 'verified', near: here ?? undefined }, 120)
+    .map((e) => ({ id: e.id, name: e.name!, kind: e.kind, lonlat: e.lonlat, verified: verified(e), sub: e.tier === 'reviewed' ? 'Reviewed' : e.tier === 'corroborated' ? 'On Wikidata' : 'Official site checked' }));
+  const words = text.toLowerCase().split(/\s+/).filter(Boolean);
+  const all = [...curated.filter((p) => words.every((w) => p.name.toLowerCase().includes(w))), ...cat];
+  const seen = new Set<string>();
+  return all
+    .filter((p) => { const k = p.name.toLowerCase(); if (seen.has(k)) return false; seen.add(k); return true; })
+    .map((p) => ({ ...p, distance: here ? haversine(here, p.lonlat) : null }))
+    .sort((a, b) => (a.distance ?? 0) - (b.distance ?? 0))
+    .slice(0, 40);
+}
+
+export default function NewPost() {
+  const t = useTheme();
+  const { width } = useWindowDimensions();
+  const { s, actor } = useCommunity();
+  const who = actor === 'moderator' ? 'explorer-a' : actor;
+  const [here, setHere] = useState<LonLat | null>(null);
+  const [q, setQ] = useState('');
+  const [place, setPlace] = useState<C.PostPlace | null>(null);
+  const [photo, setPhoto] = useState<{ uri: string; credit?: string } | null>(null);
+  const [drafts, setDrafts] = useState<SharedAdventure[]>([]);
+  const [route, setRoute] = useState<SharedAdventure | null>(null);
+  const [caption, setCaption] = useState('');
+  const [name, setName] = useState('');
+  const [consentPublic, setConsentPublic] = useState(false);
+  const [consentRoute, setConsentRoute] = useState(false);
+  const [adult, setAdult] = useState(false);
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    getHere().then((h) => setHere(h ?? (mapState.zoom >= 8 ? mapState.center : null))).catch(() => {});
+    draftAdventures().then(setDrafts).catch(() => {});
+  }, []);
+  useEffect(() => { setName(s.profiles[who]?.name ?? C.TEST_ACCOUNTS[who].defaultName); }, [who, s.profiles[who]?.name]);
+  const options = useMemo(() => (place ? [] : verifiedPlaces(q, here)), [q, here, place]);
+
+  const draft: C.PostDraft | null = place ? {
+    place, caption, ...(photo ? { photo: photo.uri, photoCredit: photo.credit } : {}),
+    ...(route?.line ? { route: { line: route.line, from: route.start.name, to: route.stops[route.stops.length - 1]?.name ?? route.start.name, km: Math.round(lineKm(route.line)) } } : {}),
+    consentPublic, consentRoute, adult,
+  } : null;
+  const problems = draft ? C.draftProblems(draft) : ['Tag the public place this is about'];
+  const reviewedPhoto = place ? curatedPhoto(postPlace({ place })) : null;
+
+  const pick = async () => {
+    const r = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 0.9, exif: false });
+    if (r.canceled) return;
+    const kept = await keepPhoto(r.assets[0].uri); // re-encoded copy: no location or camera data
+    setPhoto({ uri: kept.local!, credit: `Photo: ${name.trim() || 'the author'}` });
+  };
+
+  const send = async () => {
+    if (!draft) return;
+    setBusy(true);
+    try {
+      if ((s.profiles[who]?.name ?? '') !== name.trim()) await act((st) => C.setProfile(st, who, name));
+      await submit(draft);
+      toast('Sent for review: the moderator sees it next');
+      router.back();
+    } catch (e: any) {
+      Alert.alert('Not sent', e.message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const inner = width - 64;
+  return (
+    <ScrollView style={{ flex: 1, backgroundColor: t.bg }} contentContainerStyle={{ padding: 16, gap: 14, paddingBottom: 60 }} keyboardShouldPersistTaps="handled">
+      <Stack.Screen options={{ title: 'Create a post' }} />
+      <Card style={{ gap: 6, backgroundColor: t.paper }}>
+        <Row gap={8}><StatusTag kind="test" /><T style={{ fontWeight: '800', flex: 1 }}>Posting as {C.TEST_ACCOUNTS[who].label}</T></Row>
+        <T variant="small">Stays on this phone in the test community. A moderator checks every post before anyone else sees it.</T>
+      </Card>
+
+      <Card style={{ gap: 8 }}>
+        <T variant="eyebrow">1 · Where was this?</T>
+        {place ? (
+          <Row gap={10}>
+            <Ionicons name="location" size={20} color={PLACE_KINDS[place.kind].color} />
+            <View style={{ flex: 1 }}><T style={{ fontWeight: '800' }}>{place.name}</T><T variant="small" color={t.muted}>{PLACE_KINDS[place.kind].label} · verified public place</T></View>
+            <Button title="Change" size="sm" kind="secondary" onPress={() => { setPlace(null); setPhoto(null); }} />
+          </Row>
+        ) : (
+          <>
+            <Input placeholder="Search verified places" value={q} onChangeText={setQ} accessibilityLabel="Search verified places" />
+            <T variant="small" color={t.muted}>Only reviewed or independently listed public places can be tagged, so a post never points at someone’s home or private land.</T>
+            {options.slice(0, 12).map((p) => (
+              <Pressable key={p.id} onPress={() => setPlace(p)} accessibilityRole="button" accessibilityLabel={`Tag ${p.name}`}
+                style={{ paddingVertical: 8, borderBottomWidth: 1, borderColor: t.border }}>
+                <Row gap={10}>
+                  <Ionicons name={PLACE_KINDS[p.kind].icon as any} size={18} color={PLACE_KINDS[p.kind].color} />
+                  <T style={{ flex: 1, fontWeight: '700' }} numberOfLines={1}>{p.name}</T>
+                  <T variant="small" color={t.muted}>{p.sub}{p.distance != null ? ` · ${fmtKm(p.distance, 0)}` : ''}</T>
+                </Row>
+              </Pressable>
+            ))}
+          </>
+        )}
+      </Card>
+
+      <Card style={{ gap: 8 }}>
+        <T variant="eyebrow">2 · Photo, route or both</T>
+        <Row gap={8} style={{ flexWrap: 'wrap' }}>
+          <Button title={photo ? 'Change photo' : 'Choose a photo'} icon="image-outline" size="sm" kind="secondary" onPress={pick} />
+          {reviewedPhoto ? <Button title="Use this place’s reviewed photo (test)" icon="images-outline" size="sm" kind="secondary"
+            onPress={() => setPhoto({ uri: 'place-photo', credit: `${reviewedPhoto.short} · test post` })} /> : null}
+        </Row>
+        <T variant="small" color={t.muted}>Your photo is copied without its location and camera details.</T>
+        {drafts.length ? (
+          <View style={{ gap: 6 }}>
+            <T variant="small" style={{ fontWeight: '800' }}>Add one of your trimmed route drafts</T>
+            {drafts.map((d) => (
+              <Pressable key={d.id} onPress={() => setRoute(route?.id === d.id ? null : d)} accessibilityRole="checkbox" accessibilityState={{ checked: route?.id === d.id }}>
+                <Row gap={8}>
+                  <Ionicons name={route?.id === d.id ? 'checkbox' : 'square-outline'} size={20} color={t.primary} />
+                  <T style={{ flex: 1 }} numberOfLines={1}>{d.title}</T>
+                </Row>
+              </Pressable>
+            ))}
+          </View>
+        ) : (
+          <T variant="small" color={t.muted}>To add a route: open a finished journey and tap “Create shareable adventure”. You trim the start and finish to public places there.</T>
+        )}
+      </Card>
+
+      <Card style={{ gap: 8 }}>
+        <T variant="eyebrow">3 · Your story</T>
+        <Input placeholder="Where you went and what you found" value={caption} onChangeText={setCaption} multiline maxLength={500} style={{ minHeight: 90 }} accessibilityLabel="Your story" />
+        <Input label="Explorer name (shown instead of your name)" value={name} onChangeText={setName} maxLength={30} />
+      </Card>
+
+      {draft && (photo || route) ? (
+        <Card style={{ gap: 8 }}>
+          <T variant="eyebrow">What other explorers will see</T>
+          <T style={{ fontWeight: '800' }}>{name || 'Explorer'} · this month</T>
+          <PostPhoto post={draft} width={inner} />
+          {draft.route ? <PostMap post={draft} width={inner} /> : null}
+          <T style={{ fontWeight: '800' }}>{place!.name}</T>
+          <T>{caption || 'Your story appears here.'}</T>
+          <T variant="small" color={t.muted}>Never shown: your account, email, exact time, home, live location or the rest of your journey.</T>
+        </Card>
+      ) : null}
+
+      <Card style={{ gap: 4 }}>
+        <ToggleRow title="Show this to other members" subtitle="After a moderator approves it. You can withdraw it at any time." value={consentPublic} onChange={setConsentPublic} />
+        {route ? <ToggleRow title="The route is trimmed and safe to share" subtitle="It starts and ends at public places, not at a home or workplace." value={consentRoute} onChange={setConsentRoute} /> : null}
+        <ToggleRow title="I’m 18 or over" value={adult} onChange={setAdult} />
+      </Card>
+
+      {problems.length ? <T variant="small" color={t.muted}>Still needed: {problems[0]}</T> : null}
+      <Button title="Send for review" icon="send" onPress={send} disabled={!!problems.length || busy} loading={busy} />
+    </ScrollView>
+  );
+}
+
+function lineKm(line: LonLat[]): number {
+  let m = 0;
+  for (let i = 1; i < line.length; i++) m += haversine(line[i - 1], line[i]);
+  return m / 1000;
+}

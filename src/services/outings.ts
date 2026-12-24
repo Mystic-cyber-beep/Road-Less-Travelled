@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react';
 import { LonLat, haversine } from '../core/geo';
-import { Outing, OutingCandidate, OutingPrefs, OutingResult, OutingStop, VISIT_MIN, buildOutings, recompute } from '../core/outings';
-import { PLACE_KINDS, Place, PlaceKind, isSuggestable, mergeSamePlaces, placeLabel, withContext } from '../core/places';
+import { INTERESTS, Outing, OutingCandidate, OutingPrefs, OutingResult, OutingStop, THEMED_INTERESTS, VISIT_MIN, buildOutings, recompute } from '../core/outings';
+import { PLACE_KINDS, Place, PlaceKind, THEMED_KINDS, isChain, isSuggestable, mergeSamePlaces, placeLabel, withContext } from '../core/places';
+import { asPlace, catalogueIn } from './catalogue';
+import { boxAround } from './places';
 import { SCENIC_DRIVES } from '../data/scenicDrives';
 import { curatedPhoto } from './placeGallery';
 import { getDb, kvGet, kvSet } from '../data/db';
@@ -34,8 +36,12 @@ export async function planOutings(prefs: OutingPrefs, onProgress: (m: string) =>
   if (!from) throw new Error('Allow location, or open the area you want to explore on the map first.');
   const { places, offline } = await placesFor(from, prefs.time, 'any', onProgress, ALL_KINDS);
   // themed days: op shops, markets, farm gates and cafés, in their own (larger) search
-  const themedKinds: PlaceKind[] = [...(prefs.interests.includes('thrift') ? ['thrift' as const] : []), ...(prefs.interests.includes('food') ? ['market' as const, 'farm' as const, 'cafe' as const] : [])];
-  const themed = themedKinds.length ? (await placesFor(from, prefs.time, 'any', onProgress, themedKinds)).places : [];
+  const themedKinds = [...new Set(prefs.interests.filter((i) => THEMED_INTERESTS.includes(i)).flatMap((i) => INTERESTS[i].kinds))];
+  const themedLive = themedKinds.length ? (await placesFor(from, prefs.time, 'any', onProgress, themedKinds)).places : [];
+  // the bundled catalogue too (works offline, carries checked facts): its entries lead when merged
+  const cat = catalogueIn(boxAround(from, 150)).map(asPlace);
+  const themed = [...cat.filter((p) => themedKinds.includes(p.kind)), ...themedLive].filter((p) => !isChain(p));
+  places.unshift(...cat.filter((p) => !THEMED_KINDS.includes(p.kind)));
   onProgress('Choosing places worth the trip and checking which roads you know…');
   const usable = withContext([...mergeSamePlaces(places.filter((p) => p.name && isSuggestable(p)), haversine), ...scenicPlaces()], haversine);
   const me = store.get().me.id;

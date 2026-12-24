@@ -18,6 +18,7 @@ import { FeedFilter } from '../../core/community';
 import { CommunityHeader, PostCard, useFeed } from '../../components/CommunityFeed';
 import { AdventureCard } from '../../components/AdventureCard';
 import { TierLine } from '../../components/TierLine';
+import { ThemedDays } from '../../components/ThemedDays';
 import { scenicPlaces } from '../../services/outings';
 import { Discovery, categoryOf, listDiscoveries } from '../../services/discoveries';
 import { getHere } from '../../services/exploreActions';
@@ -124,6 +125,7 @@ export default function Discoveries() {
             {tab === 'community' ? <CommunityHeader f={feedF} setF={setFeedF} /> : null}
             {tab === 'nearby' ? (
               <View style={{ gap: 10 }}>
+                <ThemedDays />
                 <FilterChips<'all' | 'hills' | PlaceKind> value={kind} onChange={setKind} options={[
                   { key: 'all', label: 'Everything', icon: 'apps' },
                   { key: 'hills', label: 'Hills & mountains', icon: 'triangle' },

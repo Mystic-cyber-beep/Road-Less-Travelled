@@ -181,6 +181,46 @@ open_link gems && appshot 39-gems 2 && tap "^Review queue" && appshot 40-gems-re
 open_link auto-recording && appshot 41-auto-recording 2 && back
 tap "^Discoveries\|" && sleep 4 && tap "^Been there" && sleep 2 && tap "Morialta Falls" && appshot 42-discovery-gem-button 3 && swipe_up && appshot 42-discovery-2 2 && back
 
+# ---- Community feed: post as test explorer A, approve as the test moderator, see it as explorer B ----
+tap "^Feed\|" && appshot 50-feed-empty 4
+tap "^(Test explorer A|Explorer A)" ; sleep 1
+tap "^Post$|^Create a post" && sleep 3
+tap "Search verified places" && adb shell input text "Second%sValley" && sleep 3 && tap "^Tag Second Valley" && sleep 2
+appshot 51-post-new 1
+tap "reviewed photo" && sleep 3
+tap "Your story|Where you went and what you found" && adb shell input text "Clear%swater%sand%srock%spools%sby%sthe%sjetty,%sa%sgreat%sswim%sstop." && adb shell input keyevent KEYCODE_BACK && sleep 1
+swipe_up; appshot 51-post-preview 2
+swipe_up; tap "^Show this to other members"; tap "^I.m 18 or over"; sleep 1; appshot 51-post-consent 1
+tap "^Send for review" && sleep 3 && appshot 51-post-sent 2
+tap "^My posts" && appshot 51-my-posts 2
+to_top; tap "^Moderator" && appshot 52-review-queue 3
+tap "^Approve" && sleep 2
+tap "^(Test explorer B|Explorer B)" && sleep 2 && tap "^All posts" ; appshot 53-feed-b 3
+swipe_up; appshot 53-feed-b-2 2
+tap "^Save$" && sleep 1 && to_top && tap "^Saved" && appshot 53-saved-b 2
+tap "^All posts" && sleep 1 && tap "More: report, block or withdraw" && sleep 1 && appshot 53-post-menu 1
+tap "^Report this post" && sleep 1 && tap "^Not this place" && sleep 2 && appshot 53-reported 2
+to_top; tap "^Moderator" && appshot 52-review-reported 3
+tap "^(Test explorer A|Explorer A)" && sleep 1 && tap "^My posts" && appshot 51-my-posts-approved 2 && tap "^All posts"
+
+# ---- Themed days and the discovery catalogue ----
+tap "^Discoveries\|" && sleep 3 && tap "^Nearby" ; to_top; appshot 54-themed-days 3
+open_link catalogue 5 && appshot 55-catalogue 2 && tap "Show coverage" && appshot 55-coverage 2
+swipe_up; swipe_up; appshot 55-catalogue-list 2; back
+open_link "catalogue?group=thrift" 5 && swipe_up && appshot 55-catalogue-thrift 2 && back
+open_link "catalogue?group=cafe" 5 && swipe_up && appshot 55-catalogue-cafes 2 && back
+open_link "plan?theme=cafes" 4 && unlock && sleep 2 && appshot 56-cafe-plan 2
+swipe_up; swipe_up; swipe_up; tap "Plan my adventure" && sleep 5
+for i in $(seq 1 30); do adb shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1; adb pull /sdcard/ui.xml /tmp/ui.xml > /dev/null 2>&1; grep -q "Outings worth the trip\|Nothing good enough" /tmp/ui.xml && break; sleep 5; done
+appshot 56-cafe-results 2; swipe_up; appshot 56-cafe-results-2 2
+tap "^See the plan" && appshot 56-cafe-outing 6 && swipe_up && appshot 56-cafe-outing-2 2 && back
+back
+open_link "plan?theme=markets" 4 && unlock && sleep 2
+swipe_up; swipe_up; swipe_up; tap "Plan my adventure" && sleep 5
+for i in $(seq 1 30); do adb shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1; adb pull /sdcard/ui.xml /tmp/ui.xml > /dev/null 2>&1; grep -q "Outings worth the trip\|Nothing good enough" /tmp/ui.xml && break; sleep 5; done
+appshot 57-markets-results 2
+back
+
 adb shell cmd uimode night yes; sleep 3
 tap "^Journeys\|" && appshot 27-journeys-dark 5
 tap "^Passport\|" && appshot 28-passport-dark 5

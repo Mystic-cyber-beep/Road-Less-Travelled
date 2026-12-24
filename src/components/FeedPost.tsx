@@ -1,0 +1,142 @@
+import { Ionicons } from '@expo/vector-icons';
+import { Image } from 'expo-image';
+import React from 'react';
+import { Alert, Linking, Pressable, View } from 'react-native';
+import Svg, { Circle, Polyline, Text as SvgText } from 'react-native-svg';
+import * as C from '../core/communityPosts';
+import { LonLat } from '../core/geo';
+import { PLACE_KINDS, Place } from '../core/places';
+import { googleMapsUrl } from '../core/router';
+import { showPlaceOnMap } from '../services/placeActions';
+import { act } from '../services/communityTest';
+import { toast } from '../state/store';
+import { fmtKm, radius, useTheme } from '../theme';
+import { PlacePhoto } from './PlacePhoto';
+import { Card, Row, T } from './ui';
+
+export const postPlace = (p: { place: C.PostPlace }): Place => ({ id: p.place.id, kind: p.place.kind, name: p.place.name, lonlat: p.place.lonlat, source: 'curated', info: {} });
+
+/** A small map of the post: the trimmed route with its public ends, or the place's pin. */
+export function PostMap({ post, width, height = 150 }: { post: Pick<C.PostDraft, 'place' | 'route'>; width: number; height?: number }) {
+  const t = useTheme();
+  const line = post.route?.line ?? [];
+  const pts: LonLat[] = line.length >= 2 ? line : [post.place.lonlat];
+  const lat0 = (pts[0][1] * Math.PI) / 180;
+  const xs = pts.map((p) => p[0] * Math.cos(lat0)), ys = pts.map((p) => -p[1]);
+  const minX = Math.min(...xs), maxX = Math.max(...xs), minY = Math.min(...ys), maxY = Math.max(...ys);
+  const pad = 26, span = Math.max(maxX - minX, maxY - minY, 0.01);
+  const k = Math.min((width - pad * 2) / Math.max(maxX - minX, span * 0.3), (height - pad * 2) / Math.max(maxY - minY, span * 0.3));
+  const ox = (width - (maxX - minX) * k) / 2, oy = (height - (maxY - minY) * k) / 2;
+  const P = (p: LonLat) => [ox + (p[0] * Math.cos(lat0) - minX) * k, oy + (-p[1] - minY) * k];
+  const [px, py] = P(post.place.lonlat);
+  const color = PLACE_KINDS[post.place.kind].color;
+  return (
+    <View style={{ borderRadius: radius.md, overflow: 'hidden', backgroundColor: t.cardAlt }} accessible
+      accessibilityLabel={post.route ? `Route map from ${post.route.from} to ${post.route.to}` : `Map pin: ${post.place.name}`}>
+      <Svg width={width} height={height}>
+        {line.length >= 2 ? <Polyline points={line.map((p) => P(p).join(',')).join(' ')} fill="none" stroke="#4E7D5B" strokeWidth={4} strokeLinejoin="round" strokeLinecap="round" /> : null}
+        {line.length >= 2 ? [P(line[0]), P(line[line.length - 1])].map(([x, y], i) => <Circle key={i} cx={x} cy={y} r={6} fill={t.text} stroke="#fff" strokeWidth={2} />) : null}
+        <Circle cx={px} cy={py} r={10} fill={color} stroke="#fff" strokeWidth={2.5} />
+        <SvgText x={Math.min(px + 14, width - 90)} y={py + 4} fontSize={12} fontWeight="bold" fill={t.text}>{post.place.name.slice(0, 26)}</SvgText>
+      </Svg>
+      <T variant="small" color={t.muted} style={{ paddingHorizontal: 10, paddingBottom: 8 }}>
+        {post.route ? `${post.route.from} → ${post.route.to} · about ${fmtKm(post.route.km * 1000, 0)} · trimmed by the author` : 'The tagged public place'}
+      </T>
+    </View>
+  );
+}
+
+export function PostPhoto({ post, width }: { post: Pick<C.PostDraft, 'photo' | 'photoCredit' | 'place'>; width: number }) {
+  const t = useTheme();
+  if (!post.photo) return null;
+  const h = Math.round(width * 0.72);
+  return (
+    <View>
+      {post.photo === 'place-photo'
+        ? <PlacePhoto place={postPlace(post)} width={width} height={h} onlyPhoto radius={radius.md} />
+        : <Image source={{ uri: post.photo }} style={{ width, height: h, borderRadius: radius.md }} contentFit="cover" accessibilityLabel={`Photo of ${post.place.name}`} />}
+      {post.photoCredit ? <T variant="small" color={t.muted} style={{ marginTop: 4 }}>{post.photoCredit}</T> : null}
+    </View>
+  );
+}
+
+/** "Take me on this adventure": Google Maps through the route (at most 9 stops on the way), or to the place. */
+export function takeMeThere(post: Pick<C.PostDraft, 'place' | 'route'>) {
+  const line = post.route?.line;
+  if (!line || line.length < 2) {
+    Linking.openURL(googleMapsUrl(post.place.lonlat, { navigate: true })).catch(() => {});
+    return;
+  }
+  const n = Math.min(9, line.length - 2);
+  const via = Array.from({ length: n }, (_, i) => line[Math.round(((i + 1) * (line.length - 1)) / (n + 1))]);
+  Alert.alert('Take me on this adventure', `Google Maps will go from ${post.route!.from} to ${post.route!.to} through ${n} points on the author’s route. Google picks its own roads between them, so check it follows the way you expect.`, [
+    { text: 'Cancel', style: 'cancel' },
+    { text: 'Open Google Maps', onPress: () => Linking.openURL(googleMapsUrl(line[line.length - 1], { origin: line[0], waypoints: via, navigate: true })).catch(() => {}) },
+  ]);
+}
+
+function menu(post: C.FeedPost, who: C.AccountId) {
+  const run = (fn: (s: C.CommunityState) => C.CommunityState, done: string) => act(fn).then(() => toast(done)).catch((e) => Alert.alert('Not done', e.message));
+  if (post.mine) {
+    Alert.alert('Your post', 'Withdraw it? It disappears from everyone’s feed straight away.', [
+      { text: 'Cancel', style: 'cancel' },
+      { text: 'Withdraw', style: 'destructive', onPress: () => run((s) => C.withdraw(s, who, post.id), 'Post withdrawn') },
+    ]);
+    return;
+  }
+  Alert.alert(post.authorName, 'What would you like to do?', [
+    { text: 'Report this post', onPress: () => Alert.alert('Report', 'Why should a moderator look at this?', [
+      ...(['private', 'unsafe', 'not_this_place'] as C.ReportReason[]).map((r) => ({ text: C.REPORT_REASONS[r], onPress: () => run((s) => C.report(s, who, post.id, r), 'Reported: hidden for you and sent to a moderator') })),
+    ], { cancelable: true }) },
+    { text: `Block ${post.authorName}`, style: 'destructive', onPress: () => run((s) => C.block(s, who, post.authorPublicId), `You won’t see ${post.authorName}’s posts`) },
+    { text: 'Cancel', style: 'cancel' },
+  ]);
+}
+
+/** A post in the community feed: who and when (month only), photo, map, story, and what you can do. */
+export function FeedPostCard({ post, who, width }: { post: C.FeedPost; who: C.AccountId; width: number }) {
+  const t = useTheme();
+  const inner = width - 32;
+  const run = (fn: (s: C.CommunityState) => C.CommunityState) => act(fn).catch((e) => Alert.alert('Not done', e.message));
+  return (
+    <Card style={{ marginHorizontal: 16, gap: 10 }}>
+      <Row gap={10}>
+        <View style={{ width: 36, height: 36, borderRadius: 18, backgroundColor: t.accent, alignItems: 'center', justifyContent: 'center' }}>
+          <T style={{ color: '#fff', fontWeight: '800' }}>{post.authorName.slice(0, 1).toUpperCase()}</T>
+        </View>
+        <View style={{ flex: 1 }}>
+          <T style={{ fontWeight: '800' }}>{post.authorName}{post.mine ? ' · you' : ''}</T>
+          <T variant="small" color={t.muted}>{post.month} · {PLACE_KINDS[post.place.kind].label}</T>
+        </View>
+        <Pressable onPress={() => menu(post, who)} hitSlop={12} accessibilityLabel="More: report, block or withdraw">
+          <Ionicons name="ellipsis-horizontal" size={22} color={t.muted} />
+        </Pressable>
+      </Row>
+      <PostPhoto post={post} width={inner} />
+      {post.route || !post.photo ? <PostMap post={post} width={inner} /> : null}
+      <Pressable onPress={() => showPlaceOnMap(postPlace(post))} accessibilityLabel={`Show ${post.place.name} on the map`}>
+        <Row gap={6}>
+          <Ionicons name="location" size={16} color={PLACE_KINDS[post.place.kind].color} />
+          <T style={{ fontWeight: '800', flex: 1 }}>{post.place.name}</T>
+        </Row>
+      </Pressable>
+      <T>{post.caption}</T>
+      <Row gap={18} style={{ flexWrap: 'wrap' }}>
+        <Action icon={post.appreciated ? 'heart' : 'heart-outline'} label={post.appreciations ? String(post.appreciations) : 'Appreciate'} color={post.appreciated ? '#C0577A' : undefined}
+          onPress={() => !post.mine && run((s) => C.toggleAppreciate(s, who, post.id))} />
+        <Action icon={post.saved ? 'bookmark' : 'bookmark-outline'} label={post.saved ? 'Saved' : 'Save'} onPress={() => run((s) => C.toggleSave(s, who, post.id))} />
+        <Action icon="map-outline" label="Map" onPress={() => showPlaceOnMap(postPlace(post))} />
+        <Action icon="navigate-outline" label={post.route ? 'Take me on this' : 'Take me there'} onPress={() => takeMeThere(post)} />
+      </Row>
+    </Card>
+  );
+}
+
+function Action({ icon, label, onPress, color }: { icon: any; label: string; onPress: () => void; color?: string }) {
+  const t = useTheme();
+  return (
+    <Pressable onPress={onPress} hitSlop={8} accessibilityRole="button" accessibilityLabel={label}>
+      <Row gap={5}><Ionicons name={icon} size={20} color={color ?? t.text} /><T variant="small" style={{ fontWeight: '700' }}>{label}</T></Row>
+    </Pressable>
+  );
+}

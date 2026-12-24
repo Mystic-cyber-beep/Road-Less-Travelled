@@ -107,3 +107,34 @@ describe('themed days in the planner', () => {
     for (const o of r.outings) for (const s of o.stops) expect(['thrift', 'cafe', 'market', 'farm']).not.toContain(s.place.kind);
   });
 });
+
+describe('cafés & foodie day, and markets & farm gates, as their own choices', () => {
+  const home: [number, number] = [138.6, -34.92];
+  const C = (id: string, kind: any, name: string, lon: number, extra: any = {}): OutingCandidate =>
+    ({ id, kind, name, lonlat: [lon, -35.005], source: 'osm', info: { hours: 'Mo-Su 08:00-16:00' }, exploredKmNear: 0, ...extra });
+  const cands = [
+    C('gj', 'cafe', "Gloria Jean's Coffees", 138.714),
+    C('mb', 'cafe', 'Muffin Break Stirling', 138.716, { info: { brand: 'Muffin Break', hours: 'Mo-Su 08:00-16:00' } }),
+    C('indie', 'cafe', 'Little Acre Foods', 138.73),
+    C('indie2', 'cafe', 'Bean Bar Stirling', 138.745),
+    C('mk', 'market', 'Stirling Market', 138.76, { info: { hours: 'Su 10:00-16:00' } }),
+    C('farm', 'farm', 'Beerenberg Farm', 138.80),
+  ];
+  test('a café day never suggests chains or franchises', () => {
+    const r = buildOutings(home, cands, { ...DEFAULT_PREFS, time: 'half', interests: ['cafes'], day: SAT }, 3, 2);
+    const ids = r.outings.flatMap((o) => o.stops.map((s) => s.place.id));
+    expect(ids.length).toBeGreaterThan(0);
+    expect(ids).not.toContain('gj');
+    expect(ids).not.toContain('mb');
+    for (const o of r.outings) expect(o.stops.some((s) => s.place.kind === 'cafe')).toBe(true); // a café day is built around cafés
+  });
+  test('markets & farm gates leave cafés out unless asked for', () => {
+    const r = buildOutings(home, cands, { ...DEFAULT_PREFS, time: 'half', interests: ['markets'], day: new Date(2026, 11, 27, 9).getTime() }, 3, 2);
+    expect(r.outings.length).toBeGreaterThan(0);
+    // the destination is a market or farm gate; a local café can come along as a stop, never a chain
+    for (const o of r.outings) expect(o.stops.some((s) => s.place.kind === 'market' || s.place.kind === 'farm')).toBe(true);
+    const ids = r.outings.flatMap((o) => o.stops.map((s) => s.place.id));
+    expect(ids).not.toContain('gj');
+    expect(ids).not.toContain('mb');
+  });
+});

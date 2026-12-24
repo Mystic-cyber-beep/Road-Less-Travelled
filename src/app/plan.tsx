@@ -1,5 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
-import { router } from 'expo-router';
+import { useLocalSearchParams, router } from 'expo-router';
 import React, { useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, Switch, View, useWindowDimensions } from 'react-native';
 import { PlacePhoto } from '../components/PlacePhoto';
@@ -7,7 +7,7 @@ import { OutingSummary } from '../components/OutingSummary';
 import { Segmented, StatusTag } from '../components/brand';
 import { WandererGate } from '../components/WandererGate';
 import { Button, Card, Row, T } from '../components/ui';
-import { DEFAULT_PREFS, DIETS, Diet, EFFORTS, Effort, INTERESTS, Interest, OUTING_TIMES, Outing, OutingPrefs, OutingTime, fmtDuration } from '../core/outings';
+import { VISIBLE_INTERESTS, isThemedDay, DEFAULT_PREFS, DIETS, Diet, EFFORTS, Effort, INTERESTS, Interest, OUTING_TIMES, Outing, OutingPrefs, OutingTime, fmtDuration } from '../core/outings';
 
 type When = 'today' | 'tomorrow' | 'sat' | 'sun';
 const WHEN: Record<When, string> = { today: 'Today', tomorrow: 'Tomorrow', sat: 'Saturday', sun: 'Sunday' };
@@ -43,7 +43,17 @@ function Planner() {
   const saved = useSavedOutings();
   const again = useRef(0);
   const scroll = useRef<any>(null);
-  React.useEffect(() => { kvGet<OutingPrefs | null>('outings:prefs', null).then((p) => p && setPrefsState({ ...DEFAULT_PREFS, ...p, surprise: false })); }, []);
+  const { theme } = useLocalSearchParams<{ theme?: string }>();
+  React.useEffect(() => {
+    kvGet<OutingPrefs | null>('outings:prefs', null).then((p) => {
+      const base = { ...DEFAULT_PREFS, ...(p ?? {}), surprise: false };
+      // opened from a themed-day card: start with just that theme (and a weekend day for markets)
+      if (theme === 'thrift' || theme === 'cafes' || theme === 'markets') {
+        setPrefsState({ ...base, interests: [theme] });
+        if (theme === 'markets') setWhen('sat');
+      } else if (p) setPrefsState(base);
+    });
+  }, [theme]);
   const setPrefs = (p: OutingPrefs) => { setPrefsState(p); kvSet('outings:prefs', p).catch(() => {}); };
 
   const run = async (opts: { shuffle?: boolean; surprise?: boolean } = {}) => {
@@ -105,7 +115,7 @@ function Planner() {
           <Ionicons name="sparkles" size={20} color={!prefs.interests.length ? '#fff' : t.accent} />
           <T style={{ fontWeight: '700', fontSize: 14, color: !prefs.interests.length ? '#fff' : t.text }}>Anything good</T>
         </Pressable>
-        {(Object.keys(INTERESTS) as Interest[]).map((k) => {
+        {VISIBLE_INTERESTS.map((k) => {
           const m = INTERESTS[k]; const on = prefs.interests.includes(k);
           return (
             <Pressable key={k} onPress={() => toggleInterest(k)} accessibilityRole="checkbox" accessibilityState={{ checked: on }} style={chip(t, on)}>
@@ -116,14 +126,14 @@ function Planner() {
         })}
       </View>
 
-      {prefs.interests.some((i) => i === 'thrift' || i === 'food') ? (
+      {isThemedDay(prefs) ? (
         <View style={{ gap: 8 }}>
           <T variant="eyebrow">Which day?</T>
           <Segmented<When> value={when} onChange={setWhen} options={(Object.keys(WHEN) as When[]).map((k) => ({ key: k, label: WHEN[k] }))} />
           <T variant="small">Shops, markets and cafés the map says are closed that day are left out. Hours on the map can be out of date: each stop says what’s known.</T>
         </View>
       ) : null}
-      {prefs.interests.includes('food') ? (
+      {prefs.interests.some((i) => i === 'cafes' || i === 'food') ? (
         <View style={{ gap: 8 }}>
           <T variant="eyebrow">Cafés that suit you (optional, stays on your phone)</T>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>

@@ -19,8 +19,9 @@ export const TIERS: Record<Tier, { label: string; detail: string; icon: string }
   community: { label: 'Member suggestion', detail: 'Suggested by a member and checked by a person (test)', icon: 'people-outline' },
 };
 
-export function placeTier(p: Pick<Place, 'source' | 'wikidata' | 'wikipedia' | 'route'>, reviewedPhoto: boolean): Tier {
+export function placeTier(p: Pick<Place, 'source' | 'wikidata' | 'wikipedia' | 'route'> & { cat?: { tier: string } }, reviewedPhoto: boolean): Tier {
   if (p.source === 'community') return 'community';
+  if (p.cat?.tier === 'reviewed') return 'reviewed';
   if (reviewedPhoto || (p.source === 'curated' && p.route)) return 'reviewed';
   if (p.wikidata || p.wikipedia) return 'corroborated';
   return 'mapped';

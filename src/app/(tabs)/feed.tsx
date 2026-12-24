@@ -1,0 +1,144 @@
+import { Ionicons } from '@expo/vector-icons';
+import { router } from 'expo-router';
+import React, { useState } from 'react';
+import { Alert, FlatList, Pressable, View, useWindowDimensions } from 'react-native';
+import { ScreenHeader, Segmented, StatusTag } from '../../components/brand';
+import { FeedPostCard, PostMap, PostPhoto } from '../../components/FeedPost';
+import { Button, Card, Empty, Row, T } from '../../components/ui';
+import * as C from '../../core/communityPosts';
+import { act, resetTestCommunity, setActor, useCommunity } from '../../services/communityTest';
+import { toast } from '../../state/store';
+import { useTheme } from '../../theme';
+
+type View_ = 'feed' | 'saved' | 'mine' | 'review';
+
+/**
+ * The community news feed: other explorers' photos and trimmed routes of real public places.
+ * In this test build it runs on the phone with two throwaway test accounts and a test moderator
+ * (services/communityTest.ts); nothing is published.
+ */
+export default function Feed() {
+  const t = useTheme();
+  const { width } = useWindowDimensions();
+  const { s, actor } = useCommunity();
+  const [view, setView] = useState<View_>('feed');
+  const who: C.AccountId = actor === 'moderator' ? 'explorer-a' : actor;
+  const mod = actor === 'moderator';
+  const v: View_ = mod ? 'review' : view === 'review' ? 'feed' : view;
+  const posts = v === 'feed' ? C.feedFor(s, who) : v === 'saved' ? C.savedFor(s, who) : v === 'mine' ? C.myPosts(s, who) : [];
+  const queue = mod ? C.reviewQueue(s, 'moderator') : [];
+  const waiting = C.reviewQueue(s, 'moderator').filter((p) => p.status === 'pending').length;
+
+  const header = (
+    <View style={{ gap: 12 }}>
+      <ScreenHeader eyebrow="Community" title="Adventure feed" subtitle="Real places other explorers went, with their photos and routes" seed={7}
+        right={!mod ? <Button title="Post" icon="add" size="sm" onPress={() => router.push('/post-new')} /> : undefined} />
+      <Card style={{ marginHorizontal: 16, gap: 8, borderWidth: 1.5, borderColor: t.accent }}>
+        <Row gap={8}><StatusTag kind="test" /><T style={{ fontWeight: '800', flex: 1 }}>Test community on this phone</T></Row>
+        <T variant="small">Two throwaway test explorers and a test moderator, so you can try the whole thing: post as one, approve as the moderator, see it as the other. Nothing leaves this phone and nothing is published.</T>
+        <Row gap={6} style={{ flexWrap: 'wrap' }}>
+          {(['explorer-a', 'explorer-b', 'moderator'] as C.Actor[]).map((a) => (
+            <Pressable key={a} onPress={() => setActor(a)} accessibilityRole="button" accessibilityState={{ selected: actor === a }}
+              style={{ paddingHorizontal: 12, paddingVertical: 7, borderRadius: 999, backgroundColor: actor === a ? t.primary : t.cardAlt }}>
+              <T variant="small" style={{ fontWeight: '800', color: actor === a ? '#fff' : t.text }}>
+                {a === 'moderator' ? `Moderator${waiting ? ` (${waiting})` : ''}` : s.profiles[a]?.name ?? C.TEST_ACCOUNTS[a].label}
+              </T>
+            </Pressable>
+          ))}
+        </Row>
+      </Card>
+      {!mod ? (
+        <Segmented<View_> value={v} onChange={setView} options={[
+          { key: 'feed', label: 'All posts', icon: 'newspaper-outline' as any },
+          { key: 'saved', label: 'Saved', icon: 'bookmark-outline' as any },
+          { key: 'mine', label: 'My posts', icon: 'person-outline' as any },
+        ]} />
+      ) : <T variant="eyebrow" style={{ marginHorizontal: 16 }}>Review queue</T>}
+    </View>
+  );
+
+  if (mod) {
+    return (
+      <View style={{ flex: 1, backgroundColor: t.bg }}>
+        <FlatList data={queue} keyExtractor={(p) => p.id} contentContainerStyle={{ paddingBottom: 120, gap: 14 }} ListHeaderComponent={header}
+          ListEmptyComponent={<Empty icon="checkmark-done-outline" title="Nothing to review" text="New posts and reported posts appear here." />}
+          renderItem={({ item }) => <ReviewCard p={item} width={width} />} />
+      </View>
+    );
+  }
+  return (
+    <View style={{ flex: 1, backgroundColor: t.bg }}>
+      <FlatList data={posts} keyExtractor={(p) => p.id} contentContainerStyle={{ paddingBottom: 120, gap: 14 }} ListHeaderComponent={header}
+        ListEmptyComponent={
+          <Empty icon={v === 'saved' ? 'bookmark-outline' : 'images-outline'}
+            title={v === 'feed' ? 'No posts in your feed yet' : v === 'saved' ? 'Nothing saved yet' : 'You haven’t posted yet'}
+            text={v === 'feed' ? 'Post a photo or a trimmed route of a public place as one test explorer, approve it as the moderator, then switch to the other explorer to see it here.' : v === 'saved' ? 'Tap Save on a post to keep it here.' : 'Share a photo or a route of a real public place you went to.'}
+            action={v !== 'saved' ? <Button title="Create a post" icon="add" onPress={() => router.push('/post-new')} /> : undefined} />
+        }
+        renderItem={({ item }) => v === 'mine' ? <MineCard p={item} width={width} who={who} /> : <FeedPostCard post={item} who={who} width={width} />}
+        ListFooterComponent={
+          <View style={{ gap: 10, marginTop: 6 }}>
+            <Card style={{ marginHorizontal: 16, gap: 6 }} onPress={() => router.navigate({ pathname: '/discoveries', params: { tab: 'community' } })}>
+              <Row gap={8}><Ionicons name="sparkles-outline" size={18} color={t.accent} /><T style={{ fontWeight: '800', flex: 1 }}>Editorial inspiration</T><Ionicons name="chevron-forward" size={18} color={t.muted} /></Row>
+              <T variant="small">Sample routes and places picked by the editors (labelled as samples, not members’ posts).</T>
+            </Card>
+            <Pressable onPress={() => Alert.alert('Reset the test community?', 'Deletes every test post, save, report and block on this phone. Your journeys and discoveries are not touched.', [
+              { text: 'Cancel', style: 'cancel' }, { text: 'Reset', style: 'destructive', onPress: () => resetTestCommunity().then(() => toast('Test community reset')) }])}>
+              <T variant="small" color={t.muted} center>Reset the test community</T>
+            </Pressable>
+          </View>
+        } />
+    </View>
+  );
+}
+
+const STATUS: Record<C.StoredPost['status'], { label: string; color: string }> = {
+  pending: { label: 'Waiting for review', color: '#C2702E' },
+  approved: { label: 'Approved · in the feed', color: '#3E7D4F' },
+  rejected: { label: 'Not approved', color: '#B5563A' },
+  hidden: { label: 'Hidden after reports', color: '#7A6A4F' },
+};
+
+function MineCard({ p, width, who }: { p: C.FeedPost; width: number; who: C.AccountId }) {
+  const t = useTheme();
+  return (
+    <Card style={{ marginHorizontal: 16, gap: 8 }}>
+      <Row gap={8}>
+        <View style={{ paddingHorizontal: 10, paddingVertical: 4, borderRadius: 999, backgroundColor: STATUS[p.status].color }}>
+          <T variant="small" style={{ color: '#fff', fontWeight: '800' }}>{STATUS[p.status].label}</T>
+        </View>
+        <T variant="small" color={t.muted} style={{ flex: 1 }}>{p.month}</T>
+      </Row>
+      <T style={{ fontWeight: '800' }}>{p.place.name}</T>
+      <PostPhoto post={p} width={width - 64} />
+      {p.route ? <PostMap post={p} width={width - 64} height={120} /> : null}
+      <T>{p.caption}</T>
+      {p.decisionNote ? <T variant="small" color={t.muted}>Moderator: {p.decisionNote}</T> : null}
+      <Button title="Withdraw" icon="trash-outline" kind="secondary" size="sm" onPress={() => Alert.alert('Withdraw this post?', 'It disappears from everyone’s feed straight away.', [
+        { text: 'Cancel', style: 'cancel' },
+        { text: 'Withdraw', style: 'destructive', onPress: () => act((s) => C.withdraw(s, who, p.id)).then(() => toast('Post withdrawn')).catch((e) => Alert.alert('Not done', e.message)) },
+      ])} />
+    </Card>
+  );
+}
+
+function ReviewCard({ p, width }: { p: C.StoredPost & { reports: number }; width: number }) {
+  const t = useTheme();
+  const decide = (d: 'approved' | 'rejected', note?: string) => act((s) => C.moderate(s, 'moderator', p.id, d, note)).then(() => toast(d === 'approved' ? 'Approved: now in the feed' : 'Not approved'));
+  return (
+    <Card style={{ marginHorizontal: 16, gap: 8 }}>
+      <Row gap={8}>
+        <T style={{ fontWeight: '800', flex: 1 }}>{p.authorName} · {p.place.name}</T>
+        <T variant="small" color={STATUS[p.status].color} style={{ fontWeight: '800' }}>{p.status === 'pending' ? 'New' : p.reports ? `${p.reports} report${p.reports > 1 ? 's' : ''}` : STATUS[p.status].label}</T>
+      </Row>
+      <T variant="small" color={t.muted}>Check: it’s this public place, the photo shows no people’s faces close up, homes, number plates or private land, and a route starts and ends at public places.</T>
+      <PostPhoto post={p} width={width - 64} />
+      {p.route ? <PostMap post={p} width={width - 64} height={130} /> : null}
+      <T>{p.caption}</T>
+      <Row gap={8}>
+        <Button title={p.status === 'approved' ? 'Keep' : 'Approve'} icon="checkmark" size="sm" onPress={() => decide('approved')} style={{ flex: 1 }} />
+        <Button title="Reject" icon="close" kind="secondary" size="sm" onPress={() => decide('rejected', 'Not suitable for the public feed')} style={{ flex: 1 }} />
+      </Row>
+    </Card>
+  );
+}

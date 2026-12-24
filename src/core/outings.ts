@@ -1,5 +1,5 @@
 import { LonLat, haversine } from './geo';
-import { PLACE_KINDS, Place, PlaceKind, THEMED_KINDS, placeLabel } from './places';
+import { PLACE_KINDS, Place, PlaceKind, THEMED_KINDS, isChain, placeLabel } from './places';
 import { dayName, dayState } from './hours';
 
 /**
@@ -14,7 +14,7 @@ import { dayName, dayState } from './hours';
  */
 
 export type OutingTime = 'short' | 'half' | 'day';
-export type Interest = 'hills' | 'scenic' | 'coast' | 'views' | 'water' | 'bush' | 'picnic' | 'history' | 'gardens' | 'thrift' | 'food';
+export type Interest = 'hills' | 'scenic' | 'coast' | 'views' | 'water' | 'bush' | 'picnic' | 'history' | 'gardens' | 'thrift' | 'food' | 'cafes' | 'markets';
 export type Diet = 'vegan' | 'vegetarian' | 'gluten_free';
 export type Effort = 'easy' | 'moderate' | 'active';
 
@@ -55,6 +55,11 @@ export function hilly(c: Place): boolean {
   return /\b(mount|mt|hills?|ranges?|gorge|summit|peak|gully|valley)\b/i.test(`${c.name ?? ''} ${c.context ?? ''}`);
 }
 
+/** Themed days (businesses): op shops, cafés, markets and farm gates. */
+export const THEMED_INTERESTS: Interest[] = ['thrift', 'cafes', 'markets', 'food'];
+export const isThemedDay = (p: { interests: Interest[] }) => p.interests.some((i) => THEMED_INTERESTS.includes(i));
+/** The choices offered on screen, in order. */
+export const VISIBLE_INTERESTS: Interest[] = ['hills', 'scenic', 'coast', 'views', 'water', 'bush', 'picnic', 'history', 'gardens', 'thrift', 'cafes', 'markets'];
 export const INTERESTS: Record<Interest, { label: string; icon: string; kinds: PlaceKind[]; match?: (c: Place) => boolean }> = {
   hills: { label: 'Hills & mountains', icon: 'triangle', kinds: ['lookout', 'waterfall', 'reserve', 'picnic', 'scenic', 'garden'], match: hilly },
   scenic: { label: 'Scenic drives', icon: 'car-sport', kinds: ['scenic'] },
@@ -66,6 +71,9 @@ export const INTERESTS: Record<Interest, { label: string; icon: string; kinds: P
   history: { label: 'History', icon: 'library', kinds: ['heritage'] },
   gardens: { label: 'Gardens', icon: 'flower', kinds: ['garden'] },
   thrift: { label: 'Op shops & vintage', icon: 'shirt', kinds: ['thrift'] },
+  cafes: { label: 'Cafés & foodie', icon: 'cafe', kinds: ['cafe'] },
+  markets: { label: 'Markets & farm gates', icon: 'basket', kinds: ['market', 'farm'] },
+  // older saved choice (before cafés and markets were separate): still understood, not offered
   food: { label: 'Markets, farm gates & cafés', icon: 'basket', kinds: ['market', 'farm', 'cafe'] },
 };
 
@@ -176,7 +184,7 @@ function wanted(c: Place, p: OutingPrefs): boolean {
   if (p.sealedOnly && c.kind === 'camp') return false;
   if (!servesDiet(c, p.diet)) return false;
   // businesses are only suggested for themed days, never as "anything good"
-  if (THEMED_KINDS.includes(c.kind) && !p.interests.some((i) => i === 'thrift' || i === 'food')) return false;
+  if (THEMED_KINDS.includes(c.kind) && (!isThemedDay(p) || isChain(c))) return false;
   if (!p.interests.length) return true;
   const kinds = [c.kind, ...(c.also ?? [])];
   return p.interests.some((i) => INTERESTS[i].kinds.some((k) => kinds.includes(k)) && (!INTERESTS[i].match || INTERESTS[i].match!(c)));
@@ -329,7 +337,7 @@ export function buildOutings(from: LonLat, cands: OutingCandidate[], prefs: Outi
   const T = OUTING_TIMES[prefs.time];
   const named = cands.filter((c) => c.name && !(prefs.sealedOnly && c.kind === 'camp') && !closedThatDay(c, prefs.day) && servesDiet(c, prefs.diet)
     // businesses only on themed days
-    && (!THEMED_KINDS.includes(c.kind) || prefs.interests.some((i) => i === 'thrift' || i === 'food')));
+    && (!THEMED_KINDS.includes(c.kind) || (isThemedDay(prefs) && !isChain(c))));
   const dist = (c: Place) => Math.min(haversine(from, c.lonlat), c.route ? haversine(from, c.route.to) : Infinity) / 1000;
 
   // 1. destinations: worth the trip on their own, at a distance that fits the time
@@ -343,7 +351,9 @@ export function buildOutings(from: LonLat, cands: OutingCandidate[], prefs: Outi
       const fit = d < T.minKm ? d / T.minKm : 1 - 0.35 * Math.abs(d - (T.minKm + T.maxKm) / 2) / T.maxKm;
       const fresh = prefs.newRoads ? 1 / (1 + c.exploredKmNear / 1.5) : 0.5;
       const access = prefs.stepFree ? (c.info.wheelchair === 'yes' ? 0.3 : c.info.wheelchair === 'no' ? -1 : 0) : 0;
-      const quality = APPEAL[c.kind] + notability(c) + (c.photo ? 0.3 : 0) + (prefs.diet && c.kind === 'cafe' && c.info.diet?.[DIETS[prefs.diet].tag] === 'only' ? 0.45 : 0);
+      // a café is a reason to go out when a café day is what you asked for
+      const chosen = THEMED_KINDS.includes(c.kind) && prefs.interests.some((i) => THEMED_INTERESTS.includes(i) && INTERESTS[i].kinds.includes(c.kind)) ? Math.max(0, 0.8 - APPEAL[c.kind]) : 0;
+      const quality = APPEAL[c.kind] + chosen + notability(c) + (c.photo ? 0.3 : 0) + (prefs.diet && c.kind === 'cafe' && c.info.diet?.[DIETS[prefs.diet].tag] === 'only' ? 0.45 : 0);
       return { c, quality, score: quality * 1.4 + fit * 0.8 + fresh * 0.6 + access + rand() * (prefs.surprise ? 0.9 : 0.35) };
     })
     // an ordinary reserve or picnic ground with nothing known about it isn't a reason for an outing

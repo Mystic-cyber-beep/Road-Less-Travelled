@@ -1,0 +1,196 @@
+import { LonLat } from './geo';
+import { PlaceKind } from './places';
+
+/**
+ * The community feed's rules, shared by the on-phone test backend and mirrored exactly by the
+ * prepared server migration (supabase/migrations/20261225_community_posts.sql, tested with two
+ * accounts in supabase/tests/rls_posts_test.sql).
+ *
+ * A post is about a real public place: a tagged, verified place is required, with a photo, a
+ * route the author trimmed (starting and ending at named public places), or both, and a short
+ * story. Posts wait for a moderator. Readers see an explorer name and the month, never an account,
+ * an email, an exact time, a home, live location or a raw journey.
+ */
+export type AccountId = 'explorer-a' | 'explorer-b';
+export type Actor = AccountId | 'moderator';
+export const TEST_ACCOUNTS: Record<AccountId, { label: string; defaultName: string }> = {
+  'explorer-a': { label: 'Test explorer A', defaultName: 'Explorer A (test)' },
+  'explorer-b': { label: 'Test explorer B', defaultName: 'Explorer B (test)' },
+};
+
+export const POST_KINDS: PlaceKind[] = ['lookout', 'waterfall', 'beach', 'picnic', 'reserve', 'camp', 'garden', 'heritage', 'scenic', 'thrift', 'cafe', 'market', 'farm'];
+export type ReportReason = 'private' | 'unsafe' | 'closed' | 'inappropriate' | 'not_this_place' | 'other';
+export const REPORT_REASONS: Record<ReportReason, string> = {
+  private: 'Shows private property or someone’s home',
+  unsafe: 'Unsafe or illegal access',
+  closed: 'Closed or no longer there',
+  inappropriate: 'Inappropriate photo or words',
+  not_this_place: 'Not this place',
+  other: 'Something else',
+};
+
+export interface PostPlace { id: string; name: string; kind: PlaceKind; lonlat: LonLat; verified: boolean }
+export interface PostDraft {
+  place: PostPlace;
+  caption: string;
+  /** the photo's file on the phone, already re-encoded without location data */
+  photo?: string;
+  photoCredit?: string;
+  /** a route the author trimmed: from and to are named public places */
+  route?: { line: LonLat[]; from: string; to: string; km: number };
+  consentPublic: boolean;
+  consentRoute: boolean;
+  adult: boolean;
+}
+
+export interface Profile { publicId: string; name: string; bio?: string }
+export interface StoredPost extends Omit<PostDraft, 'consentPublic' | 'consentRoute' | 'adult'> {
+  id: string;
+  account: AccountId;
+  authorPublicId: string;
+  authorName: string;
+  status: 'pending' | 'approved' | 'rejected' | 'hidden';
+  decisionNote?: string;
+  createdAt: number;
+}
+export interface CommunityState {
+  profiles: Partial<Record<AccountId, Profile>>;
+  posts: StoredPost[];
+  saves: Partial<Record<AccountId, string[]>>;
+  appreciations: Record<string, AccountId[]>;
+  reports: { post: string; by: AccountId; reason: ReportReason }[];
+  blocks: Partial<Record<AccountId, string[]>>;
+}
+export const EMPTY_COMMUNITY: CommunityState = { profiles: {}, posts: [], saves: {}, appreciations: {}, reports: [], blocks: {} };
+
+/** What a reader sees: no account, no exact time. */
+export interface FeedPost extends Omit<StoredPost, 'account' | 'createdAt'> { month: string; appreciations: number; appreciated: boolean; saved: boolean; mine: boolean; reportedByMe: boolean }
+
+export class PostError extends Error {}
+
+const CONTACT = /[\w.+-]+@[\w-]+\.[\w.]+|https?:\/\/|www\.|(\+?\d[\d ()-]{7,}\d)/i;
+
+/** Everything wrong with a draft, in plain words (empty when it can be submitted). */
+export function draftProblems(d: PostDraft): string[] {
+  const out: string[] = [];
+  if (!d.place?.id) out.push('Tag the public place this is about');
+  else if (!POST_KINDS.includes(d.place.kind)) out.push('Only public places can be tagged');
+  else if (!d.place.verified) out.push('This place isn’t verified yet: tag a reviewed or independently listed place (or suggest it as a Hidden Gem)');
+  const c = d.caption.trim();
+  if (c.length < 10) out.push('Write a few words about where you went and what you found (10 characters or more)');
+  if (c.length > 500) out.push('Keep the story under 500 characters');
+  if (CONTACT.test(c)) out.push('Leave out emails, phone numbers and links');
+  if (!d.photo && !d.route) out.push('Add a photo, a route, or both');
+  if (d.route) {
+    if (d.route.line.length < 2 || d.route.line.length > 400) out.push('The route needs between 2 and 400 points');
+    if (!d.route.from?.trim() || !d.route.to?.trim()) out.push('A route must start and finish at named public places');
+    if (!d.consentRoute) out.push('Confirm the route is trimmed and safe to share');
+  }
+  if (!d.consentPublic) out.push('Confirm you’re happy for this to be shown to other members');
+  if (!d.adult) out.push('Posting is for people 18 and over');
+  return out;
+}
+
+const monthOf = (t: number) => new Date(t).toLocaleDateString('en-AU', { month: 'long', year: 'numeric' });
+const ids = (n = 16) => Array.from({ length: n }, () => Math.floor(Math.random() * 16).toString(16)).join('');
+
+export function setProfile(s: CommunityState, who: AccountId, name: string, bio?: string): CommunityState {
+  const n = name.trim();
+  if (n.length < 2 || n.length > 30 || /@|https?:\/\//i.test(n)) throw new PostError('Choose an explorer name of 2–30 characters (not an email or link)');
+  const prev = s.profiles[who];
+  return { ...s, profiles: { ...s.profiles, [who]: { publicId: prev?.publicId ?? `p-${ids()}`, name: n, ...(bio?.trim() ? { bio: bio.trim().slice(0, 160) } : {}) } } };
+}
+
+export function submitPost(s: CommunityState, who: AccountId, d: PostDraft, now = Date.now()): { state: CommunityState; post: StoredPost } {
+  const prof = s.profiles[who];
+  if (!prof) throw new PostError('Choose an explorer name before posting');
+  const problems = draftProblems(d);
+  if (problems.length) throw new PostError(problems[0]);
+  if (s.posts.filter((p) => p.account === who && now - p.createdAt < 86_400_000).length >= 5) throw new PostError('That’s 5 posts today: try again tomorrow');
+  const post: StoredPost = {
+    id: `post-${ids()}`, account: who, authorPublicId: prof.publicId, authorName: prof.name,
+    place: d.place, caption: d.caption.trim(), ...(d.photo ? { photo: d.photo, photoCredit: d.photoCredit } : {}),
+    ...(d.route ? { route: { ...d.route, from: d.route.from.trim(), to: d.route.to.trim() } } : {}),
+    status: 'pending', createdAt: now,
+  };
+  return { state: { ...s, posts: [post, ...s.posts] }, post };
+}
+
+export function moderate(s: CommunityState, who: Actor, postId: string, decision: 'approved' | 'rejected', note?: string): CommunityState {
+  if (who !== 'moderator') throw new PostError('Only a moderator can approve or reject posts');
+  return { ...s, posts: s.posts.map((p) => (p.id === postId ? { ...p, status: decision, ...(note ? { decisionNote: note.slice(0, 300) } : {}) } : p)) };
+}
+
+/** The moderator's queue: waiting posts first, then reported ones. */
+export function reviewQueue(s: CommunityState, who: Actor): (StoredPost & { reports: number })[] {
+  if (who !== 'moderator') return [];
+  const reports = (id: string) => s.reports.filter((r) => r.post === id).length;
+  return s.posts.filter((p) => p.status === 'pending' || p.status === 'hidden' || (p.status === 'approved' && reports(p.id) > 0))
+    .map((p) => ({ ...p, reports: reports(p.id) }))
+    .sort((a, b) => (a.status === 'pending' ? 0 : 1) - (b.status === 'pending' ? 0 : 1) || b.createdAt - a.createdAt);
+}
+
+function view(s: CommunityState, who: AccountId, p: StoredPost): FeedPost {
+  const { account, createdAt, ...rest } = p;
+  const ap = s.appreciations[p.id] ?? [];
+  return {
+    ...rest, month: monthOf(createdAt), appreciations: ap.length, appreciated: ap.includes(who),
+    saved: (s.saves[who] ?? []).includes(p.id), mine: account === who,
+    reportedByMe: s.reports.some((r) => r.post === p.id && r.by === who),
+  };
+}
+
+/** Approved posts from everyone except explorers you blocked or posts you reported; newest first. */
+export function feedFor(s: CommunityState, who: AccountId): FeedPost[] {
+  const blocked = new Set(s.blocks[who] ?? []);
+  return s.posts
+    .filter((p) => p.status === 'approved' && !blocked.has(p.authorPublicId) && !s.reports.some((r) => r.post === p.id && r.by === who))
+    .sort((a, b) => b.createdAt - a.createdAt)
+    .map((p) => view(s, who, p));
+}
+export const savedFor = (s: CommunityState, who: AccountId) => feedFor(s, who).filter((p) => p.saved);
+/** Your own posts in every state, so you can see what's waiting, approved, hidden or turned down. */
+export const myPosts = (s: CommunityState, who: AccountId) => s.posts.filter((p) => p.account === who).map((p) => view(s, who, p));
+
+const visible = (s: CommunityState, who: AccountId, postId: string) => feedFor(s, who).some((p) => p.id === postId);
+
+export function toggleSave(s: CommunityState, who: AccountId, postId: string): CommunityState {
+  const cur = s.saves[who] ?? [];
+  if (cur.includes(postId)) return { ...s, saves: { ...s.saves, [who]: cur.filter((x) => x !== postId) } };
+  if (!visible(s, who, postId)) throw new PostError('Only posts in your feed can be saved');
+  return { ...s, saves: { ...s.saves, [who]: [...cur, postId] } };
+}
+
+export function toggleAppreciate(s: CommunityState, who: AccountId, postId: string): CommunityState {
+  const cur = s.appreciations[postId] ?? [];
+  if (cur.includes(who)) return { ...s, appreciations: { ...s.appreciations, [postId]: cur.filter((x) => x !== who) } };
+  if (!visible(s, who, postId)) throw new PostError('Only posts in your feed can be appreciated');
+  return { ...s, appreciations: { ...s.appreciations, [postId]: [...cur, who] } };
+}
+
+/** One report per person; three hide the post until a moderator looks. It leaves the reporter's feed at once. */
+export function report(s: CommunityState, who: AccountId, postId: string, reason: ReportReason): CommunityState {
+  if (s.reports.some((r) => r.post === postId && r.by === who)) throw new PostError('You’ve already reported this post');
+  if (!visible(s, who, postId)) throw new PostError('Only posts in your feed can be reported');
+  const reports = [...s.reports, { post: postId, by: who, reason }];
+  const n = reports.filter((r) => r.post === postId).length;
+  return { ...s, reports, posts: n >= 3 ? s.posts.map((p) => (p.id === postId && p.status === 'approved' ? { ...p, status: 'hidden' } : p)) : s.posts };
+}
+
+export function block(s: CommunityState, who: AccountId, authorPublicId: string): CommunityState {
+  if (s.profiles[who]?.publicId === authorPublicId) throw new PostError('You can’t block yourself');
+  const cur = s.blocks[who] ?? [];
+  return cur.includes(authorPublicId) ? s : { ...s, blocks: { ...s.blocks, [who]: [...cur, authorPublicId] } };
+}
+export function unblockAll(s: CommunityState, who: AccountId): CommunityState {
+  return { ...s, blocks: { ...s.blocks, [who]: [] } };
+}
+
+/** The author removes a post: gone from every feed, with its saves, appreciations and reports. */
+export function withdraw(s: CommunityState, who: AccountId, postId: string): CommunityState {
+  const p = s.posts.find((x) => x.id === postId);
+  if (!p || p.account !== who) throw new PostError('Only the author can withdraw a post');
+  const saves = Object.fromEntries(Object.entries(s.saves).map(([k, v]) => [k, (v ?? []).filter((x) => x !== postId)]));
+  const { [postId]: _, ...appreciations } = s.appreciations;
+  return { ...s, posts: s.posts.filter((x) => x.id !== postId), saves, appreciations, reports: s.reports.filter((r) => r.post !== postId) };
+}

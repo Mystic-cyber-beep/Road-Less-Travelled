@@ -1,6 +1,7 @@
 import { haversine, LonLat } from '../core/geo';
 import { Place, THEMED_KINDS, isSuggestable, mergeSamePlaces, parsePlaces, placeTileBBox, placeTileKey, placeTilesFor, placesQuery } from '../core/places';
 import { kvGet, kvSet } from '../data/db';
+import { asPlace, catalogueIn } from './catalogue';
 import { overpassRequest } from './roadData';
 
 /**
@@ -58,7 +59,8 @@ async function downloadTiles(tiles: string[]): Promise<boolean> {
  * gates only when asked for (Discoveries filters, themed days): they'd crowd the map otherwise.
  */
 export function cachedPlaces(bounds: [number, number, number, number], includeThemed = false): Place[] {
-  const out: Place[] = [];
+  // the bundled catalogue first (checked facts, works offline), so its entry leads when merged
+  const out: Place[] = catalogueIn(bounds).map(asPlace).filter((p) => isSuggestable(p) && (includeThemed || !THEMED_KINDS.includes(p.kind)));
   for (const tile of placeTilesFor(bounds, 40)) out.push(...(mem.get(tile) ?? []).filter((p) => isSuggestable(p) && (includeThemed || !THEMED_KINDS.includes(p.kind))));
   return mergeSamePlaces(out, haversine);
 }
