@@ -1,0 +1,171 @@
+import { Ionicons } from '@expo/vector-icons';
+import { Image } from 'expo-image';
+import { router } from 'expo-router';
+import React, { ReactNode, useState } from 'react';
+import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleProp, TextInput, View, ViewStyle } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Pin, PinSource, pinAsPlace, sourcePlace } from '../core/pins';
+import { heroOf, usePlaceGallery } from '../services/placeGallery';
+import { boardsWith, closePinPicker, pinFor, createBoard, openPinPicker, pinTo, sortBoards, summarise, unpin, usePinPicker, usePins } from '../services/pins';
+import { toast } from '../state/store';
+import { radius, useTheme } from '../theme';
+import { SceneArt } from './art';
+import { placeArt } from './artMap';
+import { Button, Row, T } from './ui';
+
+export { openPinPicker } from '../services/pins';
+export type { PinSource } from '../core/pins';
+
+/**
+ * The one Pin action, for any place card, feed post or shared route:
+ *
+ *   <PinButton source={{ kind: 'place', place }} />
+ *   <PinButton source={{ kind: 'post', postId: post.id, place: post.place, photo: post.photo, credit: post.photoCredit }} />
+ *   <PinButton source={{ kind: 'route', routeId: a.id, title: a.title, place: heroPlace(a) }} />
+ *
+ * It opens the "Pin to a board" sheet (choose boards, or make a new one). It shows "Pinned" when
+ * the place is already on a board. A like is never a pin: nothing is pinned without this sheet.
+ * `compact` gives a round icon button for photo overlays.
+ */
+export function PinButton({ source, compact, size = 'sm', kind = 'secondary', style, onLight }: {
+  source: PinSource; compact?: boolean; size?: 'sm' | 'md'; kind?: 'primary' | 'secondary' | 'ghost' | 'cta'; style?: StyleProp<ViewStyle>; onLight?: boolean;
+}) {
+  const t = useTheme();
+  const s = usePins();
+  const pinned = boardsWith(source, s).length > 0;
+  const name = source.kind === 'route' ? source.title : sourcePlace(source).name;
+  if (compact) {
+    return (
+      <Pressable onPress={() => openPinPicker(source)} accessibilityRole="button" accessibilityLabel={pinned ? `${name} is pinned. Change boards` : `Pin ${name} to a board`} hitSlop={8}
+        style={({ pressed }) => [{ width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: pinned ? t.cta : onLight ? t.card : '#000000AA' }, pressed && { opacity: 0.8 }, style]}>
+        <Ionicons name={pinned ? 'pin' : 'pin-outline'} size={20} color={pinned ? t.ctaText : onLight ? t.text : '#fff'} />
+      </Pressable>
+    );
+  }
+  return <Button title={pinned ? 'Pinned' : 'Pin'} icon={pinned ? 'pin' : 'pin-outline'} size={size} kind={pinned ? 'cta' : kind} style={style} onPress={() => openPinPicker(source)} />;
+}
+
+/** A bottom sheet: dimmed backdrop, rounded card from the bottom, closes on back or outside tap. */
+export function Sheet({ visible, onClose, title, subtitle, children }: { visible: boolean; onClose: () => void; title: string; subtitle?: string; children: ReactNode }) {
+  const t = useTheme();
+  const insets = useSafeAreaInsets();
+  return (
+    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose} statusBarTranslucent>
+      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
+        <Pressable style={{ flex: 1, backgroundColor: '#0000007A' }} onPress={onClose} accessibilityLabel="Close" />
+        <View style={{ backgroundColor: t.bg, borderTopLeftRadius: 24, borderTopRightRadius: 24, paddingTop: 10, paddingBottom: insets.bottom + 14, maxHeight: '82%' }}>
+          <View style={{ alignSelf: 'center', width: 40, height: 4, borderRadius: 2, backgroundColor: t.border, marginBottom: 10 }} />
+          <Row style={{ paddingHorizontal: 20, marginBottom: 6, alignItems: 'flex-start' }}>
+            <View style={{ flex: 1 }}>
+              <T style={{ fontFamily: 'Barlow_700Bold', fontSize: 21, lineHeight: 26 }}>{title}</T>
+              {subtitle ? <T variant="small" numberOfLines={2}>{subtitle}</T> : null}
+            </View>
+            <Pressable onPress={onClose} accessibilityRole="button" accessibilityLabel="Close" hitSlop={10} style={{ padding: 4 }}>
+              <Ionicons name="close" size={24} color={t.muted} />
+            </Pressable>
+          </Row>
+          {children}
+        </View>
+      </KeyboardAvoidingView>
+    </Modal>
+  );
+}
+
+/** A pin's picture: a post's own photo while it's published, else the place's verified photo, else an illustration. No credit (small thumbnails only). */
+export function PinThumb({ pin, size, radius: r = 10 }: { pin: Pin | null; size: number; radius?: number }) {
+  const place = pin ? pinAsPlace(pin) : null;
+  const gallery = usePlaceGallery(place);
+  const t = useTheme();
+  if (!pin || !place) return <View style={{ width: size, height: size, borderRadius: r, backgroundColor: t.cardAlt, alignItems: 'center', justifyContent: 'center' }}><Ionicons name="images-outline" size={size * 0.4} color={t.muted} /></View>;
+  const photo = pin.photo ? { uri: pin.photo } : (() => { const h = heroOf(place, gallery); return h ? (h.asset ?? { uri: h.uri }) : null; })();
+  const art = placeArt(place);
+  return (
+    <View style={{ width: size, height: size, borderRadius: r, overflow: 'hidden' }}>
+      {photo ? <Image source={photo as any} style={{ width: size, height: size }} contentFit="cover" cachePolicy="disk" /> : <SceneArt motif={art.motif} palette={art.palette} width={size} height={size} />}
+    </View>
+  );
+}
+
+/**
+ * The "Pin to a board" sheet, mounted once (root layout). Tap a board to pin or unpin there; one
+ * place can be on several boards. "New board" makes one and pins to it straight away.
+ */
+export function PinPickerHost() {
+  const source = usePinPicker();
+  const s = usePins();
+  const t = useTheme();
+  const [naming, setNaming] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const close = () => { setNaming(null); closePinPicker(); };
+  if (!source) return null;
+  const on = new Set(boardsWith(source, s));
+  const name = source.kind === 'route' ? source.title : sourcePlace(source).name;
+  const boards = sortBoards(s).map((b) => summarise(s, b));
+  const toggle = async (boardId: string, boardName: string) => {
+    if (busy) return;
+    setBusy(true);
+    try {
+      if (on.has(boardId)) {
+        const pin = pinFor(source, s);
+        if (pin) { await unpin(boardId, pin.id); toast(`Removed from ${boardName}`, 'pin-outline'); }
+      } else {
+        await pinTo([boardId], source);
+        toast(`Pinned to ${boardName}`, 'pin');
+      }
+    } finally { setBusy(false); }
+  };
+  const create = async () => {
+    const n = (naming ?? '').trim();
+    if (!n) return;
+    setBusy(true);
+    try {
+      const b = await createBoard({ name: n });
+      await pinTo([b.id], source);
+      toast(`Pinned to ${b.name}`, 'pin');
+      setNaming(null);
+    } finally { setBusy(false); }
+  };
+  return (
+    <Sheet visible onClose={close} title="Pin to a board" subtitle={`${name} · private to you`}>
+      <ScrollView style={{ maxHeight: 420 }} contentContainerStyle={{ paddingHorizontal: 16, paddingVertical: 6, gap: 8 }} keyboardShouldPersistTaps="handled">
+        {boards.map(({ board, count, cover }) => {
+          const sel = on.has(board.id);
+          return (
+            <Pressable key={board.id} onPress={() => toggle(board.id, board.name)} accessibilityRole="checkbox" accessibilityState={{ checked: sel }}
+              accessibilityLabel={`${board.name}, ${count} pin${count === 1 ? '' : 's'}${sel ? ', pinned here' : ''}`}
+              style={({ pressed }) => [{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 8, borderRadius: radius.md, backgroundColor: sel ? t.cardAlt : t.card, borderWidth: 1, borderColor: sel ? t.cta : t.border }, pressed && { opacity: 0.85 }]}>
+              <PinThumb pin={cover} size={52} />
+              <View style={{ flex: 1 }}>
+                <T style={{ fontWeight: '800', fontSize: 16 }} numberOfLines={1}>{board.name}</T>
+                <T variant="small">{count} pin{count === 1 ? '' : 's'}</T>
+              </View>
+              <Ionicons name={sel ? 'checkmark-circle' : 'add-circle-outline'} size={26} color={sel ? t.cta : t.muted} />
+            </Pressable>
+          );
+        })}
+        {naming === null ? (
+          <Pressable onPress={() => setNaming('')} accessibilityRole="button" accessibilityLabel="New board"
+            style={({ pressed }) => [{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 8, borderRadius: radius.md, borderWidth: 1.5, borderStyle: 'dashed', borderColor: t.border }, pressed && { opacity: 0.85 }]}>
+            <View style={{ width: 52, height: 52, borderRadius: 10, backgroundColor: t.cardAlt, alignItems: 'center', justifyContent: 'center' }}><Ionicons name="add" size={26} color={t.primary} /></View>
+            <T style={{ fontWeight: '800', fontSize: 16, flex: 1 }}>New board</T>
+          </Pressable>
+        ) : (
+          <View style={{ gap: 8, padding: 10, borderRadius: radius.md, backgroundColor: t.card, borderWidth: 1, borderColor: t.border }}>
+            <TextInput value={naming} onChangeText={setNaming} autoFocus placeholder="Board name, e.g. Bali 2027" placeholderTextColor={t.muted} maxLength={60}
+              onSubmitEditing={create} returnKeyType="done" accessibilityLabel="Board name"
+              style={{ fontSize: 17, color: t.text, paddingVertical: 8, paddingHorizontal: 10, borderRadius: radius.sm, backgroundColor: t.bg, borderWidth: 1, borderColor: t.border }} />
+            <Row gap={8}>
+              <Button title="Cancel" kind="ghost" size="sm" style={{ flex: 1 }} onPress={() => setNaming(null)} />
+              <Button title="Create & pin" icon="pin" kind="cta" size="sm" style={{ flex: 1.4 }} disabled={!naming.trim()} loading={busy} onPress={create} />
+            </Row>
+          </View>
+        )}
+      </ScrollView>
+      <Row gap={8} style={{ paddingHorizontal: 16, paddingTop: 10 }}>
+        <Button title="My Pins" icon="grid-outline" kind="ghost" size="sm" style={{ flex: 1 }} onPress={() => { close(); router.push('/pins'); }} />
+        <Button title="Done" kind="primary" size="sm" style={{ flex: 1 }} onPress={close} />
+      </Row>
+    </Sheet>
+  );
+}
+
