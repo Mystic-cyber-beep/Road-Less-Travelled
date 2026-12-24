@@ -1,3 +1,5 @@
+import { useSpotlight } from '../../services/spotlight';
+import { regionAt } from '../../core/spotlight';
 import { PinButton } from '../../components/PinButton';
 import { WALK_COLOR } from '../../core/walk';
 import { PURPOSE_KEYS, purposeColor, purposeLabel } from '../../core/purpose';
@@ -353,13 +355,23 @@ export default function ExploreScreen() {
       .map((p) => ({ p, s: suitability(p, !!curatedPhoto(p), isSuggestable, genericName) - (p.distance / 40_000) * 0.6 + (hasKnownPhoto(p) ? 0.4 : 0) }))
       .filter((x) => Number.isFinite(x.s)).sort((a, b) => b.s - a.s).slice(0, 10).map((x) => x.p)
     : [];
+  const spotRegion = here ? regionAt(here)?.id ?? null : null;
+  const { spotlight } = useSpotlight(spotRegion);
   const homeHero = useMemo(() => {
+    if (spotlight && (spotlight.asset || spotlight.uri)) {
+      const place: Place = { id: spotlight.place.id, name: spotlight.place.name, kind: spotlight.place.kind as PlaceKind, lonlat: spotlight.place.lonlat, source: 'osm', info: {} };
+      return {
+        place, label: spotlight.kind === 'member' ? 'PHOTO OF THE WEEK' : 'FEATURED THIS WEEK',
+        sub: spotlight.regionLabel.replace(/^Featured: |^Photo of the week · /, '') + (spotlight.sharedBy ? ` · shared by ${spotlight.sharedBy}` : ''),
+        photo: { source: spotlight.asset ?? { uri: spotlight.uri! }, credit: spotlight.credit, link: spotlight.link },
+      };
+    }
     const near = nearbyWide.find((p) => hasKnownPhoto(p));
     if (near) return { place: near, label: 'NEARBY · WORTH THE DETOUR' };
     const ed = editorialHero(origin);
     return ed ? { place: ed.place, label: 'FEATURED ADVENTURE', sub: ed.sub } : null;
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [nearbyWide.map((p) => p.id).join(','), origin?.[0] != null]);
+  }, [nearbyWide.map((p) => p.id).join(','), origin?.[0] != null, spotlight?.key]);
 
   const route = panel.kind === 'route' ? panel.plan.explore.coords : null;
   const altRoute = panel.kind === 'route' ? panel.plan.fastest.coords : null;

@@ -2,7 +2,8 @@ import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
 import React, { useEffect, useMemo, useState } from 'react';
-import { Pressable, ScrollView, View, useWindowDimensions } from 'react-native';
+import { Linking, Pressable, ScrollView, View, useWindowDimensions } from 'react-native';
+import { Image } from 'expo-image';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle, Path } from 'react-native-svg';
 import { LonLat } from '../core/geo';
@@ -22,6 +23,8 @@ export interface HomeHero {
   label: string;
   /** shown under the place name, e.g. "Editorial pick · Fleurieu Peninsula" */
   sub?: string;
+  /** a chosen photo (Photo of the week) instead of the place's own lead photo */
+  photo?: { source: number | { uri: string }; credit: string; link?: string };
 }
 
 /**
@@ -67,11 +70,21 @@ export function AdventureHome({ hero, nearby, here, version, week, km, autoLine,
 
         {/* Hero photo with the Explore action */}
         <View style={{ height: heroH, backgroundColor: t.header, overflow: 'hidden' }}>
-          {hero ? <PlacePhoto place={hero.place} width={width} height={heroH} noCount onPress={() => onPlace(hero.place)} /> : (
+          {hero?.photo ? (
+            <Pressable onPress={() => onPlace(hero.place)} accessibilityRole="imagebutton" accessibilityLabel={`Photo of ${placeLabel(hero.place)}`}>
+              <Image source={hero.photo.source} style={{ width, height: heroH }} contentFit="cover" transition={200} />
+            </Pressable>
+          ) : hero ? <PlacePhoto place={hero.place} width={width} height={heroH} noCount onPress={() => onPlace(hero.place)} /> : (
             <View style={{ flex: 1 }}><Topo width={width} height={heroH} seed={9} color={t.sage} opacity={0.14} /></View>
           )}
           <LinearGradient pointerEvents="none" colors={['rgba(16,35,29,0.35)', 'rgba(16,35,29,0)', 'rgba(16,35,29,0.25)', 'rgba(16,35,29,0.9)']} locations={[0, 0.22, 0.5, 1]}
             style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 }} />
+          {hero?.photo ? (
+            <Pressable onPress={() => hero.photo?.link && Linking.openURL(hero.photo.link)} accessibilityRole="link"
+              style={{ position: 'absolute', left: 0, right: 0, bottom: 0, paddingHorizontal: 12, paddingVertical: 5, backgroundColor: 'rgba(0,0,0,0.45)' }}>
+              <T style={{ color: '#E8E2D4', fontSize: 11, fontWeight: '700' }} numberOfLines={1}>{hero.photo.credit}</T>
+            </Pressable>
+          ) : null}
           <View pointerEvents="box-none" style={{ position: 'absolute', left: 18, right: 18, bottom: hero ? 40 : 22, gap: 10 }}>
             <Pressable disabled={!hero} onPress={() => hero && onPlace(hero.place)} accessibilityRole="button"
               accessibilityLabel={hero ? `${hero.label}: ${placeLabel(hero.place)}. ${whyGo(hero.place)}` : 'See what’s out there'} style={{ gap: 3 }}>
