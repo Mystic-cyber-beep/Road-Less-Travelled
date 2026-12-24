@@ -13,7 +13,7 @@ import { ensureTiles, loadNetwork, tilesAround } from './roadData';
  */
 export async function seedSampleData() {
   if (process.env.EXPO_PUBLIC_SAMPLE_DATA !== '1') return;
-  if (await kvGet('sample:seeded', false)) return;
+  if (await kvGet('sample:seeded', false)) { await seedSampleBoards().catch((e) => console.warn('[sample] boards', String(e))); return; }
   const db = await getDb();
   const n = await db.getFirstAsync<{ n: number }>('SELECT COUNT(*) AS n FROM journeys');
   if ((n?.n ?? 0) > 0) return;
@@ -86,6 +86,7 @@ export async function seedSampleData() {
     }
   }
   bumpData();
+  await seedSampleBoards().catch((e) => console.warn('[sample] boards', String(e)));
   await processPending().catch(() => {});
   await processPending().catch(() => {});
   // an adventure in progress (started before the drives, so they count) and a sample Hidden Gem
@@ -164,4 +165,50 @@ function densify(line: LonLat[], stepM: number): LonLat[] {
     for (let k = 1; k <= n; k++) out.push([a[0] + ((b[0] - a[0]) * k) / n, a[1] + ((b[1] - a[1]) * k) / n]);
   }
   return out;
+}
+
+/**
+ * Sample pin boards for the emulator screenshots (EXPO_PUBLIC_SAMPLE_DATA builds only, once):
+ * a local Adelaide Hills board and a future Bali trip with two itinerary days, made from real
+ * catalogue places, editorial sample posts and a sample shared route. Named "(sample)".
+ */
+export async function seedSampleBoards() {
+  if (process.env.EXPO_PUBLIC_SAMPLE_DATA !== '1') return;
+  if (await kvGet('sample:boards', false)) return;
+  await kvSet('sample:boards', true);
+  const pins = require('./pins') as typeof import('./pins');
+  const { catalogueEntryFor, asPlace } = require('./catalogue') as typeof import('./catalogue');
+  const { SAMPLE_POSTS } = require('../core/community') as typeof import('../core/community');
+  await pins.loadPins(true); // brings the sample Want to go places over too
+  const cat = (id: string) => { const e = catalogueEntryFor({ id }); return e ? asPlace(e) : null; };
+  const post = (id: string) => SAMPLE_POSTS.find((p) => p.id === `sample:${id}`);
+
+  const hills = await pins.createBoard({ name: 'Adelaide Hills escapes (sample)', region: 'Adelaide Hills' });
+  for (const id of ['osm:r552035', 'osm:w153931832']) { const p = cat(id); if (p) await pins.pinTo([hills.id], { kind: 'place', place: p }); }
+  for (const id of ['mount-lofty-summit', 'waterfall-gully-second-falls']) {
+    const p = post(id);
+    if (p) await pins.pinTo([hills.id], { kind: 'post', postId: p.id, place: { id: p.place.id, name: p.place.name ?? '', kind: p.place.kind, lonlat: p.place.lonlat } });
+  }
+  const { SAMPLE_ADVENTURES } = require('../data/sampleAdventures');
+  const adv = (SAMPLE_ADVENTURES as import('../core/adventures').SharedAdventure[] | undefined)?.find((a) => a.id === 'adv:hills-summit-loop');
+  if (adv) {
+    const { heroPlace } = require('../components/AdventureCard');
+    const hero = heroPlace(adv);
+    if (hero) await pins.pinTo([hills.id], { kind: 'route', routeId: adv.id, title: adv.title, place: hero });
+  }
+
+  const y = new Date().getFullYear() + 1;
+  const bali = await pins.createBoard({ name: `Bali ${y} (sample)`, region: 'Ubud & the north', country: 'ID', startsAt: Date.UTC(y, 6, 1), endsAt: Date.UTC(y, 6, 14) });
+  const ids = ['osm:r9732447', 'osm:w284575978', 'osm:n815318079', 'osm:n4423304495', 'osm:w460354842'];
+  const added: import('../core/pins').Pin[] = [];
+  for (const id of ids) { const p = cat(id); if (p) added.push(await pins.pinTo([bali.id], { kind: 'place', place: p })); }
+  if (added.length >= 4) {
+    await pins.updateBoard(bali.id, { start: { name: added[0].place.name, lonlat: added[0].place.lonlat, pinId: added[0].id } });
+    const d1 = await pins.addDay(bali.id, 'Day 1 · Ubud');
+    const d2 = await pins.addDay(bali.id, 'Day 2 · The north');
+    await pins.assignToDay(bali.id, added[0].id, d1.id);
+    await pins.assignToDay(bali.id, added[1].id, d1.id);
+    await pins.assignToDay(bali.id, added[2].id, d2.id);
+    await pins.assignToDay(bali.id, added[3].id, d2.id);
+  }
 }

@@ -184,6 +184,21 @@ open_link gems && appshot 39-gems 2 && tap "^Review queue" && appshot 40-gems-re
 open_link auto-recording && appshot 41-auto-recording 2 && back
 tap "^Discover\|" && sleep 4 && tap "^Been there" && sleep 2 && tap "Morialta Falls" && appshot 42-discovery-gem-button 3 && swipe_up && appshot 42-discovery-2 2 && back
 
+# ---- My Pins: boards overview, a board (photos, map, itinerary), plan from the board, pin picker ----
+# Sample boards (named "(sample)") come from sampleData.ts in this emulator build only.
+open_link pins 5 && appshot 60-pins 3
+tap "Adelaide Hills escapes" && appshot 61-board 5 && swipe_up && appshot 61-board-2 2 && to_top
+tap "^Map$" && appshot 62-board-map 4 && to_top
+tap "^Itinerary$" && appshot 62-board-itinerary 2 && back
+tap "Bali [0-9]{4}" && sleep 3 && tap "^Itinerary$" && appshot 64-bali-itinerary 3 && tap "^Map$" && appshot 64-bali-map 3
+tap "^Plan from this board" && sleep 4 && appshot 64-bali-plan 2 && tap "^Plan 3 h from this board" && sleep 4 && appshot 64-bali-plan-result 2 && back && back
+open_link pins 3 && tap "Adelaide Hills escapes" && sleep 3
+tap "^Plan from this board" && sleep 6 && tap "^Plan 3 h from this board" && sleep 4 && appshot 63-board-plan 2 && swipe_up && appshot 63-board-plan-2 2
+tap "^Save & open the outing" && appshot 63-board-outing 5 && back && back && back
+# the picker: pin a nearby place from Discover to a board
+tap "^Discover\|" && sleep 4 && tap "^Nearby" && sleep 2 && tap "^Pin$" && appshot 65-pin-picker 2 && tap "^Done" && sleep 1
+open_link pins/shared 3 && appshot 66-shared-boards 2 && back
+
 # ---- Start-up responsiveness (Samsung freeze report, 24 Dec): with the sample journeys and explored
 # roads loaded, reopen the app from cold and from the background and tap straight into each tab.
 # Every tab must answer within a few seconds; the times go into the log and the help screen trace.

@@ -149,3 +149,29 @@ test('itinerary days persist, and plan from the board saves a normal outing', as
   expect((await outings.savedOutings())[0].id).toBe(saved.id);
   expect(saved.outing.startName).toBe('Mandala Wisata Wenara Wana');
 });
+
+test('shared board (test mode): share from a private board, the other account accepts and copies into theirs without duplicates', async () => {
+  const { pins } = fresh();
+  const shared = require('../sharedBoards') as typeof import('../sharedBoards');
+  const S = require('../../core/sharedBoards') as typeof import('../../core/sharedBoards');
+  await pins.initPins();
+  const mine = await pins.createBoard({ name: 'Bali 2027', startsAt: Date.UTC(2027, 6, 1) });
+  const g = await pins.pinTo([mine.id], { kind: 'place', place: place('osm:n815318079', 'waterfall', 'Gitgit Waterfall', [115.13508, -8.19356]) });
+  await pins.updatePin(g.id, { note: 'our villa is next door' });
+  await shared.createSharedBoard('Bali with B');
+  const { kvGet } = require('../../data/db') as typeof import('../../data/db');
+  let s = await kvGet<any>('pins:shared:test:v1', null);
+  const id = s.boards[0].id;
+  expect(await shared.shareFromBoard(id, (await pins.listBoards()).find((b) => b.board.id === mine.id)!.pins)).toBe(1);
+  await shared.act((x, who) => S.invite(x, who, id, 'explorer-b', 'editor'));
+  await shared.setActor('explorer-b');
+  await shared.act((x, who) => S.accept(x, who, id));
+  s = await kvGet<any>('pins:shared:test:v1', null);
+  expect(JSON.stringify(s)).not.toMatch(/villa|2027/);
+  const theirs = await pins.createBoard({ name: 'B’s trip' });
+  await shared.copyToMyBoard(id, [s.boards[0].pins[0].id], theirs.id);
+  await shared.copyToMyBoard(id, [s.boards[0].pins[0].id], theirs.id);
+  const after = (await pins.listBoards()).find((b) => b.board.id === theirs.id)!;
+  expect(after.count).toBe(1);
+  expect(after.pins[0].id).toBe(g.id); // the same place is one pin (on this shared test phone)
+});
