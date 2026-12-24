@@ -13,6 +13,14 @@
 >
 > **Contains no passwords, keys, secrets or user data.**
 
+## Brand identity direction — 24 December 2026 night
+
+Founder correction: Road Less Travelled should be a complete, desirable **outdoor adventure lifestyle brand**, not merely an app with a new colour scheme. Even the logo needs replacing; the brand should feel good enough that someone would later wear it on natural-fibre clothing. This is a visual identity direction, not authorisation to purchase, manufacture or launch merchandise.
+
+First concept has been shown to the founder for selection: a bold, simple R with a winding/forking route cut into it, standalone mark in a deep eucalyptus-green app icon, clean condensed uppercase ROAD LESS TRAVELLED wordmark, tagline proposal "LIFE, MAPPED.", palette forest #173B31, ivory #F5F0E6, charcoal #25332D, sage #A5B197, golden amber #D68A35. **Concept only, not final approval.** The generated visual is a mood/identity board, not a depiction of actual mapped locations or finished app. Do not copy generic mountain/pin/compass badges or over-decorate; design for monochrome embroidery/print and tiny launcher icon. Keep brand independent of the user's selected route colours.
+
+Once the founder selects the mark, create proper reusable vector masters and exports (wordmark, standalone logo, monochrome/reversed versions, Android adaptive icon foreground/background, iOS icon, splash, widgets, brand tokens and approved accessible type), check contrast and small-size legibility, use consistently across app and eventual store/listing/social assets. Revise overly large repetitive card UI and contour wallpaper so the photo-led outdoor identity, map, journal and real adventures are the focus. Use realistic sample screens for approval, no production asset swap or publication based solely on the concept board. Continue the already approved functional and UI correction work while waiting for visual feedback; avoid concurrent branch stomps. Do not make unsupported trademark or natural-material claims.
+
 ## Founder correction after real Samsung review — 24 December 2026 night (supersedes tone direction below)
 
 The life map/journal and local feed are useful and the owner has tested them, but the visual result still feels generic, off-balance and too soft in wording. **Warmth means a cool, modern outdoor exploration/adventure brand for all ages, not self-help or patronising praise.** Keep the actual life map and useful stats; do not redesign the meaning out of them. Implement the following real fixes together in the next meaningful test build, not just another plan.
