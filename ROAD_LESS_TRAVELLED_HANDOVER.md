@@ -5,7 +5,7 @@
 > commercial planning). Upload this file into any AI conversation to give it the full project
 > context.
 >
-> **Last updated:** 24 December 2026, late night (test build 1.0.77: approved winding-road R brand across the app, Samsung review fixes, flexible planner time budget, one card per destination and 167 photo-covered catalogue places; earlier: one card per destination, so no more Henley Beach ×3, and 167 catalogue places with matched open photos, up from 86, in code, not yet in a build; test build 1.0.74: life-journal first pass: Explore welcome, My life mapped, Journeys by day, checked in the 1.0.73 emulator walkthrough; earlier, 1.0.72: the Samsung freeze at world view is fixed and confirmed by Kara on 1.0.67; Wander amber no longer covers purple; posts can tag any named public place such as Semaphore; no age question; open-data catalogue of 1,196 places in 14 regions, now with metro Adelaide beaches and jetties; recording still unproven on the Samsung) · **App test build:** Android 1.0.77+ / iPhone IPA (branch `claude/hopeful-carson-w8t3ch`) · **Family release (main):** Android 1.0.12
+> **Last updated:** 25 December 2026, early morning (test build 1.0.78: new photo-led Home on cold launch and the exact approved R everywhere, seen in the emulator walkthrough; 1.0.79+: regional community feed with tips, My Pins boards with Plan from this board, Passport stamps, atomic database upgrades, restore from export, launch and owner-decision docs, all merged and building) · **App test build:** Android 1.0.79+ / iPhone IPA (branch `claude/hopeful-carson-w8t3ch`) · **Family release (main):** Android 1.0.12
 >
 > **Kept up to date by:** Claude, at the end of every significant development session (see the
 > change log at the bottom). The detailed sources behind it live in the repository: `docs/PRODUCT_VISION.md`,
@@ -25,6 +25,64 @@ The founder is going to sleep and wants to wake on Christmas morning to a visibl
 - [ ] **4. Photo of the Week and discovery quality.** Land a genuine rotating home photo/spotlight sourced from properly attributed reviewed photos with clear place CTA and opt-in member feature rights, test moderator selection/expiry/removal and region fallback. Start with editorial labelled approved reused images until real public participation. Actually curate and verify more attractive SA hidden gems, local walks, waterfalls, scenic roads, useful independent cafés/thrift/farms/markets and international pilot destinations; match real photo subject/access/season/quality from legitimate evidence, not duplicate map tags or raw count growth. Prioritise high-quality featured and planner destinations with real photos. Report exact curated place count, licences and source checked dates; no misleading stock/AI photos, no scraping restricted imagery, no paid service. Keep cross-source dedupe and route/time fixes.
 - [ ] **5. Finish the cohesive experience.** Review each real screen: correct consistent brand and navigation, Discover/Feed typography, photo alignment, no clipped nav/labels or buttons covering content, actual Passport badges as subtle professional outdoor-brand stamps with earned status preserved, Life Mapped and daily journal using mature factual language. Reduce clutter, no new tab for each feature. Make it something a first-time older user can simply open and use without explanation or setup coaching. Verify phone-size/large font, light/dark, populated and empty data; keep current recordings, notes, saves, colour settings and privacy.
 - [ ] **6. Reliability and genuine beta readiness, in parallel with visible features.** Preserve startup/zoom/widget fixes and automatic recording; test old populated DB upgrade, closed/locked foreground/background recording, valid pause/resume and auto-stop/save/consecutive drives and walks in emulator; keep physical-device results separate. Prepare production signing and verified migration/backup-restore approach without invalidating the current APK or requiring a destructive reset. Prepare iOS build/test path and draft store listing assets in chosen brand (actual screenshots, icon, copy, privacy/location explanations, community policy and moderation plan). Work through docs/LAUNCH_CHECKLIST.md, prepare reversible code and sandbox credentials placeholders/sandbox plan for billing, test/export/deletion. For blockers requiring identity/payment/production approval show one concise exact decision list with links and prerequisites. No spending, new live keys, account opening, production migration, actual publishing or unapproved test signup.
+
+#### Developer response (25 Dec 2026, overnight): what is actually in the test builds
+
+Status marks: ✅ seen working in the CI emulator walkthrough · ☑️ built and unit-tested, not yet seen on a phone or emulator · 🟡 partial · 📋 planned or prepared only. Nothing here has been checked on Kara's Samsung yet.
+
+- **1. Home and exact brand: ✅ in test build 1.0.78** (APK on the rolling prerelease `android-latest-claude-hopeful-carson-w8t3ch`, commit 983505a).
+  - The R is drawn from `docs/brand/approved-mark-reference.svg` exactly: two pieces, with the road as the gap between them. Every icon, adaptive icon, splash, notification icon, widget badge and lockup was regenerated from it by `tools/brand/build-brand.js`.
+  - A cold launch opens Home, not the map, whatever Wander or collapsed-card state was saved. Home has:
+    - a forest masthead with the R, the ROAD LESS TRAVELLED wordmark and a menu button;
+    - a large real licensed photo with its credit, and a dark label pill such as "Nearby · worth the detour" or "Featured adventure";
+    - an amber EXPLORE button that opens the planner;
+    - Start recording and Just wander;
+    - a tappable preview of your own explored roads, in your colours on sage, that opens the live map;
+    - your week in numbers, photo-led nearby ideas, shortcuts to My Pins and Community, and auto-recording status.
+  - An active recording opens straight to the safe map/recording view.
+  - Back on the map, or tapping Home again, returns to Home. Search results, "show on map" and journey/purpose map links open the live map. The tab is now called Home.
+  - Seen in the emulator: cold start, resume, Home → map → back, dark mode, and opening a place from Home.
+  - Fixes for build 1.0.79: the label had low contrast, and the photo counter sat behind the button.
+  - A brand preview page (large mark, lockups, the icon at 36–96 dp) and large-text screenshots are added to the walkthrough; they first appear in the 1.0.79 run.
+- **2. Community destination feed: ☑️ (merged; first screenshots in the 1.0.79 run).**
+  - The place filter goes country → region → destination, plus All world, Nearby (25–250 km) and Search. The region comes from the tagged public place, never the poster's position. The choice is saved.
+  - Seven clearly labelled test posts (each says "Test post"): SA (Second Valley, Morialta, Semaphore), Bali (Monkey Forest, Banyumala, Kebun Raya) and Croatia (Plitvice, map only, because there's no licensed photo).
+  - Like (appreciation only) is separate from Pin. Pin opens "Pin to a board".
+  - Tips (comment threads) are limited to approved posts, one reply level, with no links, emails or phone numbers and a rate limit. You can report a tip (hidden from you at once; three reports hide it for everyone), the moderator has Keep/Remove, blocked authors are hidden, and withdrawing a post removes its tips.
+  - Prepared but **not applied**: migration `20261225_community_posts.sql` gains region columns, paging and `post_comments` with RLS. Local RLS tests pass.
+  - No live backend is connected. All of this is stored on the phone in test mode.
+- **3. My Pins / Trips: ☑️ (merged; first screenshots in the 1.0.79 run).**
+  - Named, photo-led boards. A pin can sit on several boards. Pin from the feed, Discover, the map's place card, a catalogue page or a shared route; "New board" is in the picker.
+  - A pin opens its original post, place or route.
+  - Each board has a map, an optional day-by-day itinerary and optional dates. "Want to go" items are copied once into a board, and the originals are never changed.
+  - Plan from this board uses the time scale and the pins you tick. It fits only what the budget allows, and can add one extra nearby place clearly labelled as not on your board. It lists each skipped pin with the reason.
+  - Unit tests cover 45 min and 3 h local boards, and a Bali board started in Ubud.
+  - Shared boards (invite, roles, merge, revoke) are test mode only: two test accounts on one phone, no backend.
+- **4. Photo of the Week and curation: 🟡 in progress.** The weekly spotlight, member opt-in consent and test-mode moderator tools are being merged.
+  - Until they are merged, Home shows a real nearby licensed photo, or else a reviewed catalogue pick that changes weekly. It is labelled "Featured adventure · Editorial pick".
+- **5. Cohesive experience: 🟡.**
+  - Passport collectibles are now understated single-ink stamps: a double ring, slight rotation, and a faint dashed outline until earned. Earned dates are kept.
+  - The Milestones block is down to earned stamps plus one "Next" line, with all stamps behind a toggle. The wording says stamps, not patches.
+  - Walkthrough screenshots added: Home dark, and Home, Passport and Discover at 130 % text.
+- **6. Reliability and beta readiness: ☑️ code and docs.**
+  - Database upgrades are atomic and safe to re-run. This fixed an upgrade interrupted part-way, which could stop the app from starting. It's tested from the very first schema with populated data.
+  - Recording fixes, unit-tested only, not yet checked on a phone or emulator:
+    - Finish while paused now ends the trip when it was paused;
+    - a paused automatic check resumes as a check;
+    - discarding a walk stops the step counter.
+  - Restore from an export file is in Profile › Privacy & your data. It only adds, never deletes, and runs in one transaction.
+  - Docs: `docs/RELEASE_SIGNING.md`, `docs/IOS_TEST_PATH.md`, `docs/store/` (listing, privacy and location wording, data safety drafts, community guidelines), `docs/BILLING_PLAN.md` (billing is switched off), `docs/RECORDING_TEST_MATRIX.md`, and an updated `docs/LAUNCH_CHECKLIST.md`.
+  - **Owner decisions:** the single list is `docs/OWNER_DECISIONS.md` (17 items). The first ones:
+    - Google Play developer account (US$25);
+    - 12+ testers for 14 days;
+    - Apple Developer Program (US$99 a year);
+    - production signing key;
+    - applying the three prepared migrations;
+    - private photo storage bucket;
+    - moderators and response times;
+    - a conflict to settle: the prepared hidden-gems migration still asks for 18+, against the no-age-gate decision;
+    - hosting for the privacy policy and account-deletion pages.
+- **Not done or not authorised:** no migration applied, nothing published, no payments, no store submission, no merge to main.
 
 ### Morning handover is a delivery, not a promise
 
@@ -1360,6 +1418,7 @@ development.
 
 | Date | Session summary |
 |---|---|
+| 25 Dec 2026 (overnight) | Christmas build mission. 1.0.78: photo-led Home as the cold-launch screen and the exact approved R regenerated into every asset (emulator-checked). Merged for 1.0.79: regional community feed (country → region → destination, Nearby, tips with report/block, labelled SA/Bali/Croatia test posts), My Pins / Trips (boards, pin picker, itinerary, Plan from this board, shared boards in test mode), Passport stamps, atomic DB upgrades with an old-schema test, recording fixes, restore from export, signing/iOS/store/billing docs and `docs/OWNER_DECISIONS.md`. 355 tests. Nothing applied, published or paid. |
 | 2026-12-24 (night, later) | **Duplicate places and photo coverage (code and catalogue, no new build number yet):** Henley Beach, Henley Beach Jetty and Henley Beach were the suburb, the beach and the jetty as three records; now one card per destination across catalogue, live and cached places, with the jetty a related point, old ids kept as aliases (no data reset) and no photo on two cards. Catalogue photo step: 86 → 167 places with an openly licensed, place-matched photo (358 photos); none marked reviewed yet. 278 automated tests |
 | 2026-12-24 (late night) | **Test builds 1.0.75–1.0.77:** approved winding-road R brand applied across the app: vector masters and icon exports from one script, palette tokens, Barlow type, forest headers, amber CTAs, photo-hero Explore welcome, onboarding and widget badge. Samsung review fixes: confident wording, measured feed media, Discover tab, compact controls. Flexible planner time budget (15 min–12 h, never exceeded, old plans migrate). One card per destination (Henley ×3 and Greenfields duplicates fixed) and catalogue photos 86 → 167 places (358 photos, none person-reviewed yet). 299 automated tests. Screenshots and Kara's review still to come |
 | 2026-12-24 (night) | **Test builds 1.0.73–1.0.74, life journal first pass:** Explore welcome when parked (real nearby place with licensed photo, Start recording / Just wander / Find an adventure, week strip, collapsible); My life mapped (day/week/month/year/all, Adventure/Everyday/Work/Unclassified/Walking split, steps only when recorded, places, first walk celebrated); Journeys grouped by day with day maps, photos, notes and month chips. Checked in the 1.0.73 emulator walkthrough with sample journeys; units, wording and row wrapping polished in 1.0.74. Semaphore tagging confirmed in the walkthrough. Empty-state screenshots and Kara's review still to do. 254 automated tests |

@@ -13,6 +13,15 @@
 
 ## Done (newest first)
 
+- **2026-12-25 (overnight) — 1.0.78 and 1.0.79.** Exact R from `docs/brand/approved-mark-reference.svg` (generator and
+  `BrandMark`). `components/AdventureHome.tsx` + `services/homeMap.ts`: Home overlay in `(tabs)/index.tsx` (`home` state,
+  `mapRequest` / `openLiveMap()`, back and tab-press return Home, recording bypasses Home); tab renamed Home. Merged helper
+  branches: regional feed + tips (`core/postRegions.ts`, `core/postComments.ts`, `FeedLocation.tsx`, `post-tips.tsx`),
+  My Pins (`core/pins.ts`, `services/pins.ts`, `PinButton.tsx`, `app/pins/*`), beta readiness (atomic migrations,
+  `data/__tests__/upgrade.test.ts`, `services/dataImport.ts`, recording fixes, docs). Passport `Stamp` (art.tsx; `Patch`
+  now renders as a stamp). Brand page `/brand`. 355 tests. Next: spotlight merge into the Home hero, review 1.0.79
+  screenshots (feed, pins, stamps, large text), real-phone check by Kara.
+
 - **2026-12-24 (late night) — 1.0.75–1.0.77.** Brand: `tools/brand/build-brand.js` (mark/lockup masters,
   icon/splash/widget exports), theme tokens (forest/ivory/charcoal/sage/amber; `header`, `cta`, `accentText`),
   Barlow fonts, forest `ScreenHeader` with `OnHeader` text context and light status bar, `BrandMark`/`BrandLockup`,
