@@ -434,7 +434,7 @@
       "ref": "https://commons.wikimedia.org/wiki/File:Port_Willunga_Old_Jetty_Sunset.jpg",
       "checked": "2026-12-24",
       "level": "photo",
-      "note": "earlier development-session review (23–24 Dec): the old jetty’s pylons in the sea at sunset; not re-viewed in this session. Licence and author as Commons reports them; no camera position"
+      "note": "thumbnail viewed: the old jetty’s timber pylons standing in the sea against the sunset over the gulf. Licence and author as Commons reports them; no camera position"
      },
      {
       "source": "Reviewer’s knowledge",
@@ -1316,6 +1316,288 @@
     "page": "https://commons.wikimedia.org/wiki/File:Golden_Sky_At_Tamblingan_Lake_(69070945).jpeg",
     "width": 900,
     "height": 596
+   }
+  },
+  {
+   "id": "innes-np",
+   "title": "Dhilba Guuranda-Innes National Park",
+   "names": [
+    "dhilba guuranda",
+    "innes national"
+   ],
+   "kinds": [
+    "reserve",
+    "beach",
+    "heritage"
+   ],
+   "near": [
+    136.89565,
+    -35.22691
+   ],
+   "km": 8.0,
+   "reviewed": true,
+   "file": "File:Innes National Park.jpg",
+   "note": "the park road winding through coastal heath towards limestone cliffs, a sandy cove and a lighthouse on the far headland",
+   "curation": {
+    "lonlat": [
+     136.89565,
+     -35.22691
+    ],
+    "placeId": "osm:r541798",
+    "wikidata": "Q1234100",
+    "region": "yorke",
+    "country": "AU",
+    "why": "The wild toe of Yorke Peninsula: the rusting wreck on Ethel Beach, the old gypsum town of Inneston, cliff-top lookouts and emus by the road.",
+    "access": "Park entry fee. Beaches have strong rips; stay back from cliff edges.",
+    "evidence": [
+     {
+      "source": "OpenStreetMap, via the bundled catalogue",
+      "ref": "osm:r541798",
+      "checked": "2026-12-24",
+      "level": "map",
+      "note": "the map record of this exact place (last edited 2026-10-31); coordinates from it"
+     },
+     {
+      "source": "Wikidata",
+      "ref": "Q1234100",
+      "checked": "2026-12-24",
+      "level": "wikidata",
+      "note": "item linked from the map record (catalogue build); not re-fetched in this session"
+     },
+     {
+      "source": "Official site",
+      "ref": "https://www.parks.sa.gov.au/parks/innes-national-park",
+      "checked": "2026-12-24",
+      "level": "official",
+      "note": "the catalogue build confirmed the page answers and names the place (automated); access details were not read from it"
+     },
+     {
+      "source": "Wikimedia Commons",
+      "ref": "https://commons.wikimedia.org/wiki/File:Innes_National_Park.jpg",
+      "checked": "2026-12-24",
+      "level": "photo",
+      "note": "thumbnail viewed: the park road winding through coastal heath towards limestone cliffs, a sandy cove and a lighthouse on the far headland. Licence and author as Commons reports them; no camera position"
+     },
+     {
+      "source": "Reviewer’s knowledge",
+      "checked": "2026-12-24",
+      "level": "knowledge",
+      "note": "why, access and walk notes written in our own words from general knowledge; the official park/council/tourism page was not reachable from this environment: confirm before promoting live"
+     }
+    ],
+    "reviewedBy": "development session (photo thumbnail and records checked; not a person’s approval)",
+    "reviewedAt": "2026-12-24"
+   },
+   "photo": {
+    "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/1/19/Innes_National_Park.jpg/960px-Innes_National_Park.jpg",
+    "author": "Foraminifera",
+    "licence": "CC BY-SA 3.0",
+    "licenceUrl": "http://creativecommons.org/licenses/by-sa/3.0/",
+    "page": "https://commons.wikimedia.org/wiki/File:Innes_National_Park.jpg",
+    "width": 900,
+    "height": 585
+   }
+  },
+  {
+   "id": "robe-obelisk",
+   "title": "Robe Obelisk",
+   "names": [
+    "obelisk"
+   ],
+   "kinds": [
+    "lookout",
+    "heritage"
+   ],
+   "near": [
+    139.74661,
+    -37.15561
+   ],
+   "km": 1.0,
+   "reviewed": true,
+   "file": "File:View of Robe coastline and Obelisk 20230214 2.jpg",
+   "note": "the red-and-white obelisk on the cliffs of Cape Dombey with waves breaking below, in late light",
+   "curation": {
+    "lonlat": [
+     139.74661,
+     -37.15561
+    ],
+    "placeId": "osm:n4563411393",
+    "region": "limestone-coast",
+    "country": "AU",
+    "why": "A red-and-white navigation marker from the 1850s on the cliffs of Cape Dombey, with a short coastal walk from the town.",
+    "access": "Free. Keep back from the cliff edge: it is undercut.",
+    "walk": {
+     "km": 1.5,
+     "min": 30,
+     "grade": "easy",
+     "note": "from the town"
+    },
+    "evidence": [
+     {
+      "source": "OpenStreetMap, via the bundled catalogue",
+      "ref": "osm:n4563411393",
+      "checked": "2026-12-24",
+      "level": "map",
+      "note": "the map record of this exact place (last edited 2024-03-18); coordinates from it"
+     },
+     {
+      "source": "Wikimedia Commons",
+      "ref": "https://commons.wikimedia.org/wiki/File:View_of_Robe_coastline_and_Obelisk_20230214_2.jpg",
+      "checked": "2026-12-24",
+      "level": "photo",
+      "note": "thumbnail viewed: the red-and-white obelisk on the cliffs of Cape Dombey with waves breaking below, in late light. Licence and author as Commons reports them; camera 314 m from the place"
+     },
+     {
+      "source": "Reviewer’s knowledge",
+      "checked": "2026-12-24",
+      "level": "knowledge",
+      "note": "why, access and walk notes written in our own words from general knowledge; the official park/council/tourism page was not reachable from this environment: confirm before promoting live"
+     }
+    ],
+    "reviewedBy": "development session (photo thumbnail and records checked; not a person’s approval)",
+    "reviewedAt": "2026-12-24"
+   },
+   "photo": {
+    "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/9/98/View_of_Robe_coastline_and_Obelisk_20230214_2.jpg/960px-View_of_Robe_coastline_and_Obelisk_20230214_2.jpg",
+    "author": "DXR",
+    "licence": "CC BY-SA 4.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "page": "https://commons.wikimedia.org/wiki/File:View_of_Robe_coastline_and_Obelisk_20230214_2.jpg",
+    "width": 900,
+    "height": 550
+   }
+  },
+  {
+   "id": "little-sahara",
+   "title": "Little Sahara",
+   "names": [
+    "little sahara"
+   ],
+   "kinds": [
+    "lookout"
+   ],
+   "near": [
+    137.24741,
+    -35.95204
+   ],
+   "km": 1.5,
+   "reviewed": true,
+   "file": "File:Little Sahara (147321121).jpeg",
+   "note": "a huge rippled white sand dune under a mackerel sky, one tiny distant figure on the crest",
+   "curation": {
+    "lonlat": [
+     137.24741,
+     -35.95204
+    ],
+    "placeId": "osm:n1940882805",
+    "region": "kangaroo-island",
+    "country": "AU",
+    "why": "Huge white sand dunes rising out of the bush near Vivonne Bay, big enough to sandboard down.",
+    "access": "Private land run as an attraction: fees for entry or board hire may apply.",
+    "evidence": [
+     {
+      "source": "OpenStreetMap, via the bundled catalogue",
+      "ref": "osm:n1940882805",
+      "checked": "2026-12-24",
+      "level": "map",
+      "note": "the map record of this exact place (last edited 2014-01-23); coordinates from it"
+     },
+     {
+      "source": "Wikimedia Commons",
+      "ref": "https://commons.wikimedia.org/wiki/File:Little_Sahara_(147321121).jpeg",
+      "checked": "2026-12-24",
+      "level": "photo",
+      "note": "thumbnail viewed: a huge rippled white sand dune under a mackerel sky, one tiny distant figure on the crest. Licence and author as Commons reports them; camera 134 m from the place"
+     },
+     {
+      "source": "Reviewer’s knowledge",
+      "checked": "2026-12-24",
+      "level": "knowledge",
+      "note": "why, access and walk notes written in our own words from general knowledge; the official park/council/tourism page was not reachable from this environment: confirm before promoting live"
+     }
+    ],
+    "reviewedBy": "development session (photo thumbnail and records checked; not a person’s approval)",
+    "reviewedAt": "2026-12-24"
+   },
+   "photo": {
+    "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/5/55/Little_Sahara_%28147321121%29.jpeg/960px-Little_Sahara_%28147321121%29.jpeg",
+    "author": "Deborah Pickett",
+    "licence": "CC BY 3.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by/3.0",
+    "page": "https://commons.wikimedia.org/wiki/File:Little_Sahara_(147321121).jpeg",
+    "width": 900,
+    "height": 604
+   }
+  },
+  {
+   "id": "naracoorte-caves",
+   "title": "Naracoorte Caves National Park",
+   "names": [
+    "naracoorte caves"
+   ],
+   "kinds": [
+    "reserve",
+    "heritage"
+   ],
+   "near": [
+    140.81498,
+    -37.05867
+   ],
+   "km": 3.0,
+   "reviewed": true,
+   "file": "File:Naracoorte Caves National Park 1.jpg",
+   "note": "inside a cave chamber, tree ferns growing in the light from openings in the cave roof",
+   "curation": {
+    "lonlat": [
+     140.81498,
+     -37.05867
+    ],
+    "placeId": "osm:r551773",
+    "wikidata": "Q1135796",
+    "region": "limestone-coast",
+    "country": "AU",
+    "why": "World Heritage-listed caves holding fossils of giant Ice Age animals; one cave can be explored on your own, others on guided tours.",
+    "access": "Tours and some caves have fees and set times: book or check the park page.",
+    "evidence": [
+     {
+      "source": "OpenStreetMap, via the bundled catalogue",
+      "ref": "osm:r551773",
+      "checked": "2026-12-24",
+      "level": "map",
+      "note": "the map record of this exact place (last edited 2026-10-04); coordinates from it"
+     },
+     {
+      "source": "Wikidata",
+      "ref": "Q1135796",
+      "checked": "2026-12-24",
+      "level": "wikidata",
+      "note": "item linked from the map record (catalogue build); not re-fetched in this session"
+     },
+     {
+      "source": "Wikimedia Commons",
+      "ref": "https://commons.wikimedia.org/wiki/File:Naracoorte_Caves_National_Park_1.jpg",
+      "checked": "2026-12-24",
+      "level": "photo",
+      "note": "thumbnail viewed: inside a cave chamber, tree ferns growing in the light from openings in the cave roof. Licence and author as Commons reports them; no camera position"
+     },
+     {
+      "source": "Reviewer’s knowledge",
+      "checked": "2026-12-24",
+      "level": "knowledge",
+      "note": "why, access and walk notes written in our own words from general knowledge; the official park/council/tourism page was not reachable from this environment: confirm before promoting live"
+     }
+    ],
+    "reviewedBy": "development session (photo thumbnail and records checked; not a person’s approval)",
+    "reviewedAt": "2026-12-24"
+   },
+   "photo": {
+    "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/5/5b/Naracoorte_Caves_National_Park_1.jpg/960px-Naracoorte_Caves_National_Park_1.jpg",
+    "author": "Feral Arts",
+    "licence": "CC BY 2.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by/2.0",
+    "page": "https://commons.wikimedia.org/wiki/File:Naracoorte_Caves_National_Park_1.jpg",
+    "width": 900,
+    "height": 675
    }
   }
  ]
