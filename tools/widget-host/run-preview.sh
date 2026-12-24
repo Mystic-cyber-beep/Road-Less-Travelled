@@ -147,10 +147,12 @@ adb shell input swipe 540 1800 540 900 600; sleep 2
 tap "More insights" && appshot 21-insights-locked 4 && tap "Preview it free" && appshot 22-insights 5 && swipe_up && appshot 22-insights-2 2 && adb shell input keyevent KEYCODE_BACK && sleep 2
 tap "^Explore\|" && sleep 3
 tap "Plan a trip|^Find an adventure" && sleep 3 && { ! adb exec-out uiautomator dump /dev/tty 2>/dev/null | grep -q "Preview it free" || { tap "Preview it free"; sleep 2; }; } && appshot 23-plan 2
+# the time scale: Half day, then one step more (4 h 30 min), planned with that custom budget
+tap "^Half day" && sleep 1 && tap "^More time" && sleep 1 && appshot 23-plan-budget 1
 tap "^Hills & mountains" && sleep 1
 swipe_up; appshot 23-plan-2 1; swipe_up; swipe_up; appshot 23-plan-3 1
 tap "Plan my adventure" && sleep 5
-for i in $(seq 1 30); do adb shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1; adb pull /sdcard/ui.xml /tmp/ui.xml > /dev/null 2>&1; grep -q "Outings worth the trip\|Nothing good enough" /tmp/ui.xml && break; sleep 5; done
+for i in $(seq 1 30); do adb shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1; adb pull /sdcard/ui.xml /tmp/ui.xml > /dev/null 2>&1; grep -q "Outings worth the trip\|Nothing worthwhile fits" /tmp/ui.xml && break; sleep 5; done
 appshot 24-plan-results 2; swipe_up; appshot 24-plan-results-2 2
 tap "^See the plan" && appshot 24-outing 6 && swipe_up && appshot 24-outing-2 2 && swipe_up && appshot 24-outing-3 2 && back
 adb shell input keyevent KEYCODE_BACK; sleep 2
@@ -160,7 +162,7 @@ open_link plan 4 && unlock && tap "Second Falls, Waterfall Gully" && appshot 44-
 # themed day: an op-shop day on Saturday (real OpenStreetMap places near the emulator's location)
 open_link plan 4 && unlock && tap "^Anything good" && swipe_up && tap "^Op shops" && sleep 1 && appshot 47-thrift-interests 1 && swipe_up && tap "^Saturday" && appshot 47-thrift-plan 2
 swipe_up; swipe_up; tap "Plan my adventure" && sleep 5
-for i in $(seq 1 30); do adb shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1; adb pull /sdcard/ui.xml /tmp/ui.xml > /dev/null 2>&1; grep -q "Outings worth the trip\|Nothing good enough" /tmp/ui.xml && break; sleep 5; done
+for i in $(seq 1 30); do adb shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1; adb pull /sdcard/ui.xml /tmp/ui.xml > /dev/null 2>&1; grep -q "Outings worth the trip\|Nothing worthwhile fits" /tmp/ui.xml && break; sleep 5; done
 appshot 47-thrift-results 2; swipe_up; appshot 47-thrift-results-2 2
 tap "^See the plan" && appshot 47-thrift-outing 6 && swipe_up && appshot 47-thrift-outing-2 2 && back
 back
@@ -247,13 +249,13 @@ open_link "catalogue?group=thrift" 5 && swipe_up && appshot 55-catalogue-thrift 
 open_link "catalogue?group=cafe" 5 && swipe_up && appshot 55-catalogue-cafes 2 && back
 open_link "plan?theme=cafes" 4 && unlock && sleep 2 && appshot 56-cafe-plan 2
 swipe_up; swipe_up; swipe_up; tap "Plan my adventure" && sleep 5
-for i in $(seq 1 30); do adb shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1; adb pull /sdcard/ui.xml /tmp/ui.xml > /dev/null 2>&1; grep -q "Outings worth the trip\|Nothing good enough" /tmp/ui.xml && break; sleep 5; done
+for i in $(seq 1 30); do adb shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1; adb pull /sdcard/ui.xml /tmp/ui.xml > /dev/null 2>&1; grep -q "Outings worth the trip\|Nothing worthwhile fits" /tmp/ui.xml && break; sleep 5; done
 appshot 56-cafe-results 2; swipe_up; appshot 56-cafe-results-2 2
 tap "^See the plan" && appshot 56-cafe-outing 6 && swipe_up && appshot 56-cafe-outing-2 2 && back
 back
 open_link "plan?theme=markets" 4 && unlock && sleep 2
 swipe_up; swipe_up; swipe_up; tap "Plan my adventure" && sleep 5
-for i in $(seq 1 30); do adb shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1; adb pull /sdcard/ui.xml /tmp/ui.xml > /dev/null 2>&1; grep -q "Outings worth the trip\|Nothing good enough" /tmp/ui.xml && break; sleep 5; done
+for i in $(seq 1 30); do adb shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1; adb pull /sdcard/ui.xml /tmp/ui.xml > /dev/null 2>&1; grep -q "Outings worth the trip\|Nothing worthwhile fits" /tmp/ui.xml && break; sleep 5; done
 appshot 57-markets-results 2
 back
 

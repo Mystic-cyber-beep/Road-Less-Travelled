@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { LonLat, haversine } from '../core/geo';
-import { INTERESTS, Outing, OutingCandidate, OutingPrefs, OutingResult, OutingStop, THEMED_INTERESTS, VISIT_MIN, buildOutings, recompute } from '../core/outings';
+import { INTERESTS, Outing, OutingCandidate, OutingPrefs, OutingResult, OutingStop, THEMED_INTERESTS, VISIT_MIN, budgetMinutes, budgetShape, buildOutings, recompute } from '../core/outings';
 import { PLACE_KINDS, Place, PlaceKind, THEMED_KINDS, isChain, isSuggestable, mergeSamePlaces, placeLabel, withContext } from '../core/places';
 import { asPlace, catalogueIn } from './catalogue';
 import { boxAround } from './places';
@@ -34,10 +34,12 @@ export async function planOutings(prefs: OutingPrefs, onProgress: (m: string) =>
   const here = await getHere().catch(() => null);
   const from = here ?? (mapState.zoom >= 8 ? mapState.center : null);
   if (!from) throw new Error('Allow location, or open the area you want to explore on the map first.');
-  const { places, offline } = await placesFor(from, prefs.time, 'any', onProgress, ALL_KINDS);
+  // how far to look follows the time you have (there and back, with time at the destination)
+  const reach = { maxKm: budgetShape(budgetMinutes(prefs)).maxKm };
+  const { places, offline } = await placesFor(from, reach, 'any', onProgress, ALL_KINDS);
   // themed days: op shops, markets, farm gates and cafés, in their own (larger) search
   const themedKinds = [...new Set(prefs.interests.filter((i) => THEMED_INTERESTS.includes(i)).flatMap((i) => INTERESTS[i].kinds))];
-  const themedLive = themedKinds.length ? (await placesFor(from, prefs.time, 'any', onProgress, themedKinds)).places : [];
+  const themedLive = themedKinds.length ? (await placesFor(from, reach, 'any', onProgress, themedKinds)).places : [];
   // the bundled catalogue too (works offline, carries checked facts): its entries lead when merged
   const cat = catalogueIn(boxAround(from, 150)).map(asPlace);
   const themed = [...cat.filter((p) => themedKinds.includes(p.kind)), ...themedLive].filter((p) => !isChain(p));

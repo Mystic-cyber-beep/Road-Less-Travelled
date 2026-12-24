@@ -14,14 +14,24 @@ import { overpassRequest } from './roadData';
  */
 const TTL = 7 * 24 * 3600 * 1000;
 
-export async function placesFor(center: LonLat, budget: TimeBudget, mood: Mood, onProgress: (m: string) => void, kindsOverride?: PlaceKind[]): Promise<{ places: Place[]; offline: boolean }> {
-  const b = TIME_BUDGETS[budget];
-  const box = boxAround(center, b.maxKm * 1.1);
+/**
+ * Search radii (km) for a time budget's reach: rounded up so nearby budgets share one cached search.
+ * Never less than 20 km, so a short budget with nothing in reach can still name the nearest good outing.
+ */
+const RADII = [20, 35, 50, 70, 100, 150];
+export const searchRadiusKm = (maxKm: number) => RADII.find((r) => r >= maxKm) ?? RADII[RADII.length - 1];
+
+/** Places to plan from: within an old preset's distance, or within `maxKm` (a time budget's reach). */
+export async function placesFor(center: LonLat, budget: TimeBudget | { maxKm: number }, mood: Mood, onProgress: (m: string) => void, kindsOverride?: PlaceKind[]): Promise<{ places: Place[]; offline: boolean }> {
+  const radius = typeof budget === 'string' ? TIME_BUDGETS[budget].maxKm : searchRadiusKm(budget.maxKm);
+  const box = boxAround(center, radius * 1.1);
   const kinds = kindsOverride ?? MOODS[mood].kinds;
-  const key = `planner:v1:${center[0].toFixed(1)}:${center[1].toFixed(1)}:${budget}:${kinds.join(',')}`;
+  const key = typeof budget === 'string'
+    ? `planner:v1:${center[0].toFixed(1)}:${center[1].toFixed(1)}:${budget}:${kinds.join(',')}`
+    : `planner:v1:${center[0].toFixed(1)}:${center[1].toFixed(1)}:r${radius}:${kinds.join(',')}`;
   const cached = await kvGet<{ at: number; places: Place[] } | null>(key, null).catch(() => null);
   if (cached && Date.now() - cached.at < TTL) return { places: cached.places, offline: false };
-  onProgress(budget === 'day' ? 'Searching a wide area for places worth the drive… this can take up to a minute.' : 'Looking for places worth the drive…');
+  onProgress(radius >= 100 ? 'Searching a wide area for places worth the drive… this can take up to a minute.' : 'Looking for places worth the drive…');
   try {
     const places = parsePlaces(await overpassRequest(namedPlacesQuery(box, kinds), 60_000));
     kvSet(key, { at: Date.now(), places }).catch(() => {});
