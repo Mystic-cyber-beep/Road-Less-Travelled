@@ -1,5 +1,6 @@
 import { LonLat } from './geo';
 import { PlaceKind } from './places';
+import type { PostRegion } from './postRegions';
 
 /**
  * The community feed's rules, shared by the on-phone test backend and mirrored exactly by the
@@ -108,6 +109,11 @@ export interface PostDraft {
   route?: { line: LonLat[]; from: string; to: string; km: number };
   consentPublic: boolean;
   consentRoute: boolean;
+  /**
+   * The tagged place's region (country → admin region → destination), worked out from the place
+   * itself when it was tagged: never from where the author lives or posted from. Older posts have none.
+   */
+  region?: PostRegion;
 }
 
 export interface Profile { publicId: string; name: string; bio?: string }
@@ -119,6 +125,29 @@ export interface StoredPost extends Omit<PostDraft, 'consentPublic' | 'consentRo
   status: 'pending' | 'approved' | 'rejected' | 'hidden';
   decisionNote?: string;
   createdAt: number;
+  /** a clearly labelled TEST post seeded by the app (never a real member's post) */
+  test?: boolean;
+}
+
+/**
+ * A tip on a public post: one level of replies (a reply to a reply joins the same thread), no
+ * direct messages. Readers see an explorer name and the month, never the account or exact time.
+ * 'deleted': the author took it back but it has replies, so a placeholder keeps the thread readable.
+ * 'removed': a moderator took it down. 'hidden': three reports, until a moderator looks.
+ */
+export interface PostComment {
+  id: string;
+  postId: string;
+  parentId?: string;
+  account: AccountId;
+  authorPublicId: string;
+  authorName: string;
+  text: string;
+  status: 'visible' | 'hidden' | 'deleted' | 'removed';
+  /** a moderator looked at its reports and kept it */
+  reviewed?: boolean;
+  createdAt: number;
+  test?: boolean;
 }
 export interface CommunityState {
   profiles: Partial<Record<AccountId, Profile>>;
@@ -127,15 +156,19 @@ export interface CommunityState {
   appreciations: Record<string, AccountId[]>;
   reports: { post: string; by: AccountId; reason: ReportReason }[];
   blocks: Partial<Record<AccountId, string[]>>;
+  comments: PostComment[];
+  commentReports: { comment: string; by: AccountId; reason: ReportReason }[];
+  /** when each account last commented (for the rate limit; kept when a comment is deleted) */
+  commentTimes: Partial<Record<AccountId, number[]>>;
 }
-export const EMPTY_COMMUNITY: CommunityState = { profiles: {}, posts: [], saves: {}, appreciations: {}, reports: [], blocks: {} };
+export const EMPTY_COMMUNITY: CommunityState = { profiles: {}, posts: [], saves: {}, appreciations: {}, reports: [], blocks: {}, comments: [], commentReports: [], commentTimes: {} };
 
 /** What a reader sees: no account, no exact time. */
-export interface FeedPost extends Omit<StoredPost, 'account' | 'createdAt'> { month: string; appreciations: number; appreciated: boolean; saved: boolean; mine: boolean; reportedByMe: boolean }
+export interface FeedPost extends Omit<StoredPost, 'account' | 'createdAt'> { month: string; appreciations: number; appreciated: boolean; saved: boolean; mine: boolean; reportedByMe: boolean; tips: number }
 
 export class PostError extends Error {}
 
-const CONTACT = /[\w.+-]+@[\w-]+\.[\w.]+|https?:\/\/|www\.|(\+?\d[\d ()-]{7,}\d)/i;
+export const CONTACT = /[\w.+-]+@[\w-]+\.[\w.]+|https?:\/\/|www\.|(\+?\d[\d ()-]{7,}\d)/i;
 
 /** Everything wrong with a draft, in plain words (empty when it can be submitted). */
 export function draftProblems(d: PostDraft): string[] {
@@ -156,8 +189,8 @@ export function draftProblems(d: PostDraft): string[] {
   return out;
 }
 
-const monthOf = (t: number) => new Date(t).toLocaleDateString('en-AU', { month: 'long', year: 'numeric' });
-const ids = (n = 16) => Array.from({ length: n }, () => Math.floor(Math.random() * 16).toString(16)).join('');
+export const monthOf = (t: number) => new Date(t).toLocaleDateString('en-AU', { month: 'long', year: 'numeric' });
+export const ids = (n = 16) => Array.from({ length: n }, () => Math.floor(Math.random() * 16).toString(16)).join('');
 
 export function setProfile(s: CommunityState, who: AccountId, name: string, bio?: string): CommunityState {
   const n = name.trim();
@@ -176,6 +209,7 @@ export function submitPost(s: CommunityState, who: AccountId, d: PostDraft, now 
     id: `post-${ids()}`, account: who, authorPublicId: prof.publicId, authorName: prof.name,
     place: d.place, caption: d.caption.trim(), ...(d.photo ? { photo: d.photo, photoCredit: d.photoCredit } : {}),
     ...(d.route ? { route: { ...d.route, from: d.route.from.trim(), to: d.route.to.trim() } } : {}),
+    ...(d.region ? { region: d.region } : {}),
     status: 'pending', createdAt: now,
   };
   return { state: { ...s, posts: [post, ...s.posts] }, post };
@@ -195,29 +229,47 @@ export function reviewQueue(s: CommunityState, who: Actor): (StoredPost & { repo
     .sort((a, b) => (a.status === 'pending' ? 0 : 1) - (b.status === 'pending' ? 0 : 1) || b.createdAt - a.createdAt);
 }
 
-function view(s: CommunityState, who: AccountId, p: StoredPost): FeedPost {
+/** How many tips each post shows this reader (blocked authors, reports and removals left out). */
+function tipCounts(s: CommunityState, who: AccountId): Map<string, number> {
+  const blocked = new Set(s.blocks[who] ?? []);
+  const reported = new Set((s.commentReports ?? []).filter((r) => r.by === who).map((r) => r.comment));
+  const n = new Map<string, number>();
+  for (const c of s.comments ?? []) {
+    if (c.status !== 'visible' || blocked.has(c.authorPublicId) || reported.has(c.id)) continue;
+    n.set(c.postId, (n.get(c.postId) ?? 0) + 1);
+  }
+  return n;
+}
+
+function view(s: CommunityState, who: AccountId, p: StoredPost, tips?: Map<string, number>, reported?: Set<string>): FeedPost {
   const { account, createdAt, ...rest } = p;
   const ap = s.appreciations[p.id] ?? [];
   return {
     ...rest, month: monthOf(createdAt), appreciations: ap.length, appreciated: ap.includes(who),
     saved: (s.saves[who] ?? []).includes(p.id), mine: account === who,
-    reportedByMe: s.reports.some((r) => r.post === p.id && r.by === who),
+    reportedByMe: reported ? reported.has(p.id) : s.reports.some((r) => r.post === p.id && r.by === who),
+    tips: (tips ?? tipCounts(s, who)).get(p.id) ?? 0,
   };
 }
 
 /** Approved posts from everyone except explorers you blocked or posts you reported; newest first. */
 export function feedFor(s: CommunityState, who: AccountId): FeedPost[] {
   const blocked = new Set(s.blocks[who] ?? []);
+  const reported = new Set(s.reports.filter((r) => r.by === who).map((r) => r.post));
+  const tips = tipCounts(s, who);
   return s.posts
-    .filter((p) => p.status === 'approved' && !blocked.has(p.authorPublicId) && !s.reports.some((r) => r.post === p.id && r.by === who))
+    .filter((p) => p.status === 'approved' && !blocked.has(p.authorPublicId) && !reported.has(p.id))
     .sort((a, b) => b.createdAt - a.createdAt)
-    .map((p) => view(s, who, p));
+    .map((p) => view(s, who, p, tips, reported));
 }
 export const savedFor = (s: CommunityState, who: AccountId) => feedFor(s, who).filter((p) => p.saved);
 /** Your own posts in every state, so you can see what's waiting, approved, hidden or turned down. */
-export const myPosts = (s: CommunityState, who: AccountId) => s.posts.filter((p) => p.account === who).map((p) => view(s, who, p));
+export const myPosts = (s: CommunityState, who: AccountId) => {
+  const tips = tipCounts(s, who);
+  return s.posts.filter((p) => p.account === who).map((p) => view(s, who, p, tips));
+};
 
-const visible = (s: CommunityState, who: AccountId, postId: string) => feedFor(s, who).some((p) => p.id === postId);
+export const visible = (s: CommunityState, who: AccountId, postId: string) => feedFor(s, who).some((p) => p.id === postId);
 
 export function toggleSave(s: CommunityState, who: AccountId, postId: string): CommunityState {
   const cur = s.saves[who] ?? [];
@@ -257,5 +309,9 @@ export function withdraw(s: CommunityState, who: AccountId, postId: string): Com
   if (!p || p.account !== who) throw new PostError('Only the author can withdraw a post');
   const saves = Object.fromEntries(Object.entries(s.saves).map(([k, v]) => [k, (v ?? []).filter((x) => x !== postId)]));
   const { [postId]: _, ...appreciations } = s.appreciations;
-  return { ...s, posts: s.posts.filter((x) => x.id !== postId), saves, appreciations, reports: s.reports.filter((r) => r.post !== postId) };
+  const gone = new Set((s.comments ?? []).filter((c) => c.postId === postId).map((c) => c.id));
+  return {
+    ...s, posts: s.posts.filter((x) => x.id !== postId), saves, appreciations, reports: s.reports.filter((r) => r.post !== postId),
+    comments: (s.comments ?? []).filter((c) => !gone.has(c.id)), commentReports: (s.commentReports ?? []).filter((r) => !gone.has(r.comment)),
+  };
 }

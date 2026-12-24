@@ -19,7 +19,10 @@ export interface Place {
   key?: string;
   osm?: { type: string; id: number };
   bbox?: [number, number, number, number];
+  /** the result's own address parts (for a community post's region: the place's, never the person's) */
+  address?: PlaceAddress;
 }
+export interface PlaceAddress { countryCode?: string; country?: string; state?: string; county?: string; city?: string; town?: string; village?: string; locality?: string; isoAdmin?: string }
 
 let lastNominatim = 0;
 async function nominatimThrottle() {
@@ -66,6 +69,7 @@ export async function searchPlaces(q: string, near?: LonLat): Promise<Place[]> {
         key: p.osm_key,
         osm: p.osm_id ? { type: p.osm_type, id: p.osm_id } : undefined,
         bbox: p.extent ? [p.extent[0], p.extent[3], p.extent[2], p.extent[1]] : undefined,
+        address: { countryCode: p.countrycode, country: p.country, state: p.state, county: p.county, city: p.city, locality: p.locality ?? p.district },
       };
     });
     // the same park or beach is often mapped twice (its boundary and its name point): show it once
@@ -90,6 +94,10 @@ export async function searchPlaces(q: string, near?: LonLat): Promise<Place[]> {
     key: r.category,
     osm: { type: r.osm_type?.[0]?.toUpperCase(), id: Number(r.osm_id) },
     bbox: r.boundingbox ? [Number(r.boundingbox[2]), Number(r.boundingbox[0]), Number(r.boundingbox[3]), Number(r.boundingbox[1])] : undefined,
+    address: r.address ? {
+      countryCode: r.address.country_code, country: r.address.country, state: r.address.state ?? r.address.province ?? r.address.region, county: r.address.county,
+      city: r.address.city, town: r.address.town, village: r.address.village, locality: r.address.suburb ?? r.address.hamlet, isoAdmin: r.address['ISO3166-2-lvl4'],
+    } : undefined,
   }));
 }
 

@@ -233,13 +233,25 @@ tap "^Send for review" && sleep 3 && appshot 51-post-sent 2
 tap "^My posts" && appshot 51-my-posts 2
 to_top; tap "^Moderator" && appshot 52-review-queue 3
 swipe_up; swipe_up; tap "^Approve" && sleep 2 && appshot 52-approved 1; to_top
-tap "^(Test explorer B|Explorer B)" && sleep 2 && tap "^All posts" ; appshot 53-feed-b 3
+tap "^(Test explorer B|Explorer B)" && sleep 2 && tap "^Posts$" ; appshot 53-feed-b 3
 swipe_up; appshot 53-feed-b-2 2
-tap "^Save$" && sleep 1 && to_top && tap "^Saved" && appshot 53-saved-b 2
-tap "^All posts" && sleep 1 && tap "More: report, block or withdraw" && sleep 1 && appshot 53-post-menu 1
+tap "^Pin$" && sleep 1 && to_top && tap "^Pinned$" && appshot 53-saved-b 2
+tap "^Posts$" && sleep 1 && tap "More: report, block or withdraw" && sleep 1 && appshot 53-post-menu 1
 tap "^Report this post" && sleep 1 && tap "^Not this place" && sleep 2 && appshot 53-reported 2
 to_top; tap "^Moderator" && appshot 52-review-reported 3
-tap "^(Test explorer A|Explorer A)" && sleep 1 && tap "^My posts" && appshot 51-my-posts-approved 2 && tap "^All posts"
+tap "^(Test explorer A|Explorer A)" && sleep 1 && tap "^My posts" && appshot 51-my-posts-approved 2 && tap "^Posts$"
+
+# ---- Regional feed: the place filter (All world → Bali), the labelled regional test posts, and a tip thread ----
+to_top; tap "^All world$" ; sleep 2; appshot 59-feed-region-all 2
+swipe_up; appshot 59-feed-region-all-2 2; to_top
+tap "^Showing posts from" && sleep 2 && appshot 59-feed-picker 1
+tap "Search a country, region or destination" && adb shell input text "Bali" && sleep 2 && appshot 59-feed-picker-search 1
+tap "^Show posts from Bali$" && sleep 2 && appshot 59-feed-bali 2
+swipe_up; appshot 59-feed-bali-2 2; to_top
+tap "^Only Australia$" && sleep 2 && appshot 59-feed-australia 2
+tap "^Tips: [1-9]" && sleep 3 && appshot 60-tips-thread 1
+tap "Add a useful tip" && adb shell input text "Test%stip:%sthe%sbest%slight%sis%searly%smorning." && sleep 1 && tap "^Send$" && sleep 2 && appshot 60-tips-added 1
+back; tap "Clear place filter" || { back; tap "Clear place filter"; }; sleep 2; appshot 59-feed-cleared 1
 
 # ---- Themed days and the discovery catalogue ----
 tap "^Discover\|" && sleep 3 && tap "^Nearby" ; to_top; appshot 54-themed-days 3
