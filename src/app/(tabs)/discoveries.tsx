@@ -1,6 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
-import { placeParam } from '../../services/placeGallery';
+import { leadPhotoKey, placeParam } from '../../services/placeGallery';
+import { photoClashes } from '../../core/canonical';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, FlatList, Pressable, View, useWindowDimensions } from 'react-native';
@@ -91,12 +92,15 @@ export default function Discoveries() {
   });
   const wish = items.filter((d) => d.wish);
   const been = items.filter((d) => !d.wish);
-  const savedNear = useMemo(() => new Set(near?.filter((p) => items.some((d) => haversine([d.lon, d.lat], p.lonlat) < 60)).map((p) => p.id) ?? []), [near, items]);
+  // saved at the card's position or at one of its related points (a jetty saved before it joined its beach)
+  const savedNear = useMemo(() => new Set(near?.filter((p) => items.some((d) => [p.lonlat, ...(p.related ?? []).map((r) => r.lonlat)].some((ll) => haversine([d.lon, d.lat], ll) < 60))).map((p) => p.id) ?? []), [near, items]);
 
   const nearShown = (near ?? [])
     // "Everything" is places to explore; op shops, cafés, markets and farm gates have their own filters
     .filter((p) => (kind === 'all' ? !THEMED_KINDS.includes(p.kind) : kind === 'hills' ? hilly(p) : p.kind === kind || (p.also ?? []).includes(kind)))
     .filter((p) => p.name).slice(0, 60);
+  // one photo never leads two cards in the list: later cards fall back to another photo or the illustration
+  const avoid = useMemo(() => photoClashes(nearShown, leadPhotoKey), [nearShown.map((p) => p.id).join(',')]);
   const data: any[] = tab === 'nearby' ? nearShown : tab === 'community' ? posts : tab === 'wish' ? wish : tab === 'been' ? been : famItems;
 
   const addHere = async () => {
@@ -163,7 +167,7 @@ export default function Discoveries() {
           )
         }
         renderItem={({ item }) => ('adventure' in item ? <AdventureCard a={item.adventure} saved={item.saved} /> : 'sample' in item ? <PostCard post={item} /> : 'kind' in item && 'source' in item
-          ? <PlaceCard p={item as Near} exact={!!origin?.exact} saved={savedNear.has(item.id)} />
+          ? <PlaceCard p={item as Near} exact={!!origin?.exact} saved={savedNear.has(item.id)} avoid={avoid.get(item.id)} />
           : <DiscoveryCard d={item as Discovery} />)}
         ListFooterComponent={tab === 'nearby' && nearShown.length ? <HiddenGemsNote /> : undefined}
       />
@@ -189,7 +193,7 @@ function EmptyState({ motif, title, text, action }: { motif: any; title: string;
   );
 }
 
-function PlaceCard({ p, exact, saved }: { p: Near; exact: boolean; saved: boolean }) {
+function PlaceCard({ p, exact, saved, avoid }: { p: Near; exact: boolean; saved: boolean; avoid?: string }) {
   const t = useTheme();
   const { width } = useWindowDimensions();
   const k = PLACE_KINDS[p.kind];
@@ -205,7 +209,7 @@ function PlaceCard({ p, exact, saved }: { p: Near; exact: boolean; saved: boolea
               <T style={{ color: '#fff', fontSize: 10.5, fontWeight: '600' }}>Photo shared with the Hidden Gem (test)</T>
             </View>
           </View>
-        ) : <PlacePhoto place={p} width={width - 32} height={150} />}
+        ) : <PlacePhoto place={p} width={width - 32} height={150} avoid={avoid} />}
         <Row gap={6} style={{ position: 'absolute', left: 12, top: 12 }}>
           <View style={{ backgroundColor: k.color, borderRadius: radius.pill, paddingHorizontal: 10, paddingVertical: 4, flexDirection: 'row', alignItems: 'center', gap: 5 }}>
             <Ionicons name={k.icon as any} size={13} color="#fff" /><T style={{ color: '#fff', fontWeight: '800', fontSize: 12 }}>{kindsLabel(p)}</T>
@@ -221,6 +225,7 @@ function PlaceCard({ p, exact, saved }: { p: Near; exact: boolean; saved: boolea
         ) : null}
         <T style={{ fontFamily: 'Fraunces_600SemiBold', fontSize: 20, lineHeight: 25 }} numberOfLines={2}>{placeLabel(p)}</T>
         <TierLine p={p} />
+        {p.related?.length ? <T variant="small" numberOfLines={2}>{`Also here: ${p.related.map((r) => r.name).join(', ')}`}</T> : null}
         {p.info.description ? <T variant="small" numberOfLines={2}>{p.info.description}</T> : null}
         {notes.length ? (
           <Row gap={6} style={{ flexWrap: 'wrap' }}>

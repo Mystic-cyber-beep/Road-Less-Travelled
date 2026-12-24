@@ -3,7 +3,9 @@ import { heroIndex, creditLine } from '../core/photoLicence';
 import { Place } from '../core/places';
 import { CuratedPlace, curatedEntryFor } from '../core/curated';
 import { useApp } from '../state/store';
+import { idsOf } from '../core/canonical';
 import { approvedFor } from './contributions';
+import { CataloguePhoto, catalogueEntryFor, cataloguePhotos } from './catalogue';
 import { placePhotos } from './placePhotos';
 
 /** One picture of a place, from Wikimedia Commons (verified, licensed) or a person's approved contribution. */
@@ -33,18 +35,52 @@ export function curatedPhoto(p: Place): GalleryPhoto | null {
   };
 }
 
+/** A Commons file name compared the same way everywhere ("File:A_b.jpg" and "File:A b.jpg" are one). */
+export const fileKey = (k: string) => k.replace(/^curated:/, '').replace(/_/g, ' ');
+
+/** The bundled catalogue's licensed photos of this place (they work offline once the thumbnail is cached). */
+export function catalogueGallery(p: Place): GalleryPhoto[] {
+  return cataloguePhotos(catalogueEntryFor(p)).map((c: CataloguePhoto) => ({
+    key: c.file, uri: c.thumb, link: c.page,
+    credit: creditLine({ author: c.author, licence: c.licence } as any),
+    short: `© ${c.author} · ${c.licence}`,
+    ...(c.of ? { caption: c.of } : {}),
+  }));
+}
+
+/** The picture a card would lead with, known without the network (for keeping lists free of repeats). */
+export function leadPhotoKey(p: Place): string | null {
+  const c = curatedPhoto(p);
+  if (c) return fileKey(c.key);
+  const cat = catalogueGallery(p)[0];
+  return cat ? fileKey(cat.key) : null;
+}
+
+/** Has a real licensed photo we know of (bundled or in the catalogue). */
+export const hasKnownPhoto = (p: Place) => !!leadPhotoKey(p);
+
 export async function placeGallery(p: Place): Promise<GalleryPhoto[]> {
-  const [commons, community] = await Promise.all([placePhotos(p).catch(() => []), approvedFor(p.id).catch(() => [])]);
+  // a contribution saved against any record folded into this card still belongs to it
+  const [commons, community] = await Promise.all([placePhotos(p).catch(() => []), approvedFor(idsOf(p)).catch(() => [])]);
   const curated = curatedPhoto(p);
+  const seen = new Set<string>(curated ? [fileKey(curated.key)] : []);
+  const fresh = (g: GalleryPhoto) => (seen.has(fileKey(g.key)) ? false : (seen.add(fileKey(g.key)), true));
   return [
     ...(curated ? [curated] : []),
-    ...commons.filter((c) => !curated || `curated:${c.credit.file}` !== curated.key).map((c) => ({ key: c.credit.file, uri: c.uri, credit: creditLine(c.credit), short: `© ${c.credit.author} · ${c.credit.licence}`, link: c.credit.page })),
+    ...catalogueGallery(p).filter(fresh),
+    ...commons.map((c) => ({ key: c.credit.file, uri: c.uri, credit: creditLine(c.credit), short: `© ${c.credit.author} · ${c.credit.licence}`, link: c.credit.page })).filter(fresh),
     ...community.map((c) => ({ key: c.id, uri: c.local, credit: `Photo: ${c.creditName} · shared by an explorer (test)`, short: `© ${c.creditName}`, caption: c.caption || undefined, contributionId: c.id })),
   ];
 }
 
-/** Today's lead photo is one of these: steady all day, a different one tomorrow. */
-export const heroOf = (p: Place, list: GalleryPhoto[]) => (list.length ? (list[0].asset ? list[0] : list[heroIndex(list.length, p.id)]) : null);
+/**
+ * Today's lead photo is one of these: steady all day, a different one tomorrow. `avoid`: a picture
+ * an earlier card in the same list already leads with (never the same photo on two cards).
+ */
+export const heroOf = (p: Place, list: GalleryPhoto[], avoid?: string | null) => {
+  const xs = avoid ? list.filter((g) => fileKey(g.key) !== fileKey(avoid)) : list;
+  return xs.length ? (xs[0].asset ? xs[0] : xs[heroIndex(xs.length, p.id)]) : null;
+};
 
 export function usePlaceGallery(p: Place | null | undefined) {
   const v = useApp((s) => s.dataVersion);
@@ -59,12 +95,14 @@ export function usePlaceGallery(p: Place | null | undefined) {
 }
 
 /** A place as a route parameter (only what's needed to find its photos again). */
-export const placeParam = (p: Place) => JSON.stringify({ id: p.id, kind: p.kind, name: p.name, lonlat: p.lonlat, wikidata: p.wikidata, wikipedia: p.wikipedia, also: p.also });
+export const placeParam = (p: Place) => JSON.stringify({ id: p.id, kind: p.kind, name: p.name, lonlat: p.lonlat, wikidata: p.wikidata, wikipedia: p.wikipedia, also: p.also, aliases: p.aliases, related: p.related });
 export function placeFromParam(s: string | undefined): Place | null {
   try {
     const o = JSON.parse(s ?? '');
     if (typeof o?.id !== 'string' || !Array.isArray(o.lonlat)) return null;
-    return { id: o.id, kind: o.kind, name: o.name ?? null, lonlat: o.lonlat, source: 'osm', info: {}, wikidata: o.wikidata, wikipedia: o.wikipedia, also: o.also };
+    return { id: o.id, kind: o.kind, name: o.name ?? null, lonlat: o.lonlat, source: 'osm', info: {}, wikidata: o.wikidata, wikipedia: o.wikipedia, also: o.also,
+      ...(Array.isArray(o.aliases) ? { aliases: o.aliases.filter((x: unknown) => typeof x === 'string') } : {}),
+      ...(Array.isArray(o.related) ? { related: o.related } : {}) };
   } catch { return null; }
 }
 

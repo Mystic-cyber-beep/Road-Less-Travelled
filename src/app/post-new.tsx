@@ -26,9 +26,15 @@ import { fmtKm, radius, useTheme } from '../theme';
 function verifiedPlaces(text: string, here: LonLat | null): (C.PostPlace & { distance: number | null; sub: string })[] {
   const curated = (require('../data/curatedPlaces.json').places as CuratedPlace[]).filter((p) => p.reviewed)
     .map((p) => ({ id: `curated:${p.id}`, name: p.title, kind: p.kinds[0] as PlaceKind, lonlat: p.near as LonLat, verified: true, sub: 'Reviewed' }));
-  const cat = searchCatalogue({ text, tier: 'verified', near: here ?? undefined }, 120)
-    .map((e) => ({ id: e.id, name: e.name!, kind: e.kind, lonlat: e.lonlat, verified: verified(e), sub: e.tier === 'reviewed' ? 'Reviewed' : e.tier === 'corroborated' ? 'On Wikidata' : 'Official site checked' }));
   const words = text.toLowerCase().split(/\s+/).filter(Boolean);
+  const cat = searchCatalogue({ text, tier: 'verified', near: here ?? undefined }, 120)
+    .flatMap((e) => {
+      const sub = e.tier === 'reviewed' ? 'Reviewed' : e.tier === 'corroborated' ? 'On Wikidata' : 'Official site checked';
+      // a specific point of the place (Henley Beach Jetty on Henley Beach) can be tagged at its own position
+      const points = (e.related ?? []).filter((r) => words.length && words.every((w) => r.name.toLowerCase().includes(w)))
+        .map((r) => ({ id: r.id, name: r.name, kind: r.kind, lonlat: r.lonlat, verified: verified(e), sub: `${sub} · at ${e.name}` }));
+      return [...points, { id: e.id, name: e.name!, kind: e.kind, lonlat: e.lonlat, verified: verified(e), sub }];
+    });
   const all = [...curated.filter((p) => words.every((w) => p.name.toLowerCase().includes(w))), ...cat];
   const seen = new Set<string>();
   return all

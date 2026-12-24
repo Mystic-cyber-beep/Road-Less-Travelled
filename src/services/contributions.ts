@@ -58,8 +58,10 @@ export async function reportContribution(id: string, reason: ReportReason) {
   await save((await all()).map((c) => (c.id === id ? { ...c, status: 'hidden', reports: [...c.reports, { reason, at: Date.now() }] } : c)));
 }
 
-export const approvedFor = async (placeId: string) => (await all()).filter((c) => c.placeId === placeId && c.status === 'approved');
-export const pendingFor = async (placeId: string) => (await all()).filter((c) => c.placeId === placeId && c.status === 'pending').length;
+/** By the place's id, or every id it answers to (a card that folded older records keeps their photos). */
+const forIds = (ids: string | string[]) => { const xs = Array.isArray(ids) ? ids : [ids]; return (c: Contribution) => xs.includes(c.placeId); };
+export const approvedFor = async (placeId: string | string[]) => (await all()).filter((c) => forIds(placeId)(c) && c.status === 'approved');
+export const pendingFor = async (placeId: string | string[]) => (await all()).filter((c) => forIds(placeId)(c) && c.status === 'pending').length;
 
 export function useContributions() {
   const v = useApp((s) => s.dataVersion);
