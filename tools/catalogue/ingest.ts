@@ -151,7 +151,7 @@ async function commonsLicences(files: string[]): Promise<Map<string, { licence: 
 /** The official site answers and mentions the place's name: light evidence, recorded with the date. */
 async function siteNamesPlace(url: string, name: string): Promise<boolean> {
   try {
-    const r = await fetch(url, { headers: { 'User-Agent': UA }, redirect: 'follow', signal: AbortSignal.timeout(15_000) });
+    const r = await fetch(url, { headers: { 'User-Agent': UA }, redirect: 'follow', signal: AbortSignal.timeout(8_000) });
     if (!r.ok) return false;
     const html = (await r.text()).slice(0, 400_000).toLowerCase().replace(/&amp;/g, '&').replace(/[’']/g, '');
     const words = name.toLowerCase().replace(/[’']/g, '').replace(/[^a-z0-9& ]+/g, ' ').split(/\s+/).filter((w) => w.length > 3);
@@ -185,14 +185,17 @@ async function main() {
   const files = [...new Set(kept.map((p) => (p.wikidata ? facts.get(p.wikidata)?.image : undefined)).filter(Boolean) as string[])];
   const licences = await commonsLicences(files);
 
-  // official sites: promoted places only (an independent record, or a themed business with a site)
+  // official sites: promoted places only (an independent record, or a themed business with a
+  // site), eight at a time, with a short timeout and an overall cap so the build stays bounded
   const siteOk = new Map<string, boolean>();
-  for (const p of kept) {
-    const site = p.info.website ?? (p.wikidata ? facts.get(p.wikidata)?.website : undefined);
-    if (!site || !(p.wikidata || THEMED_KINDS.includes(p.kind))) continue;
-    siteOk.set(p.id, await siteNamesPlace(site, p.name!));
-    await sleep(300);
+  const toCheck = kept.filter((p) => (p.info.website ?? (p.wikidata ? facts.get(p.wikidata)?.website : undefined)) && (p.wikidata || THEMED_KINDS.includes(p.kind))).slice(0, 900);
+  const t0 = Date.now();
+  for (let i = 0; i < toCheck.length && Date.now() - t0 < 15 * 60_000; i += 8) {
+    await Promise.all(toCheck.slice(i, i + 8).map(async (p) => {
+      siteOk.set(p.id, await siteNamesPlace((p.info.website ?? facts.get(p.wikidata!)?.website)!, p.name!));
+    }));
   }
+  console.log(`official sites: ${[...siteOk.values()].filter(Boolean).length} of ${siteOk.size} checked name the place`);
 
   const entries = kept.map((p) => {
     const f = p.wikidata ? facts.get(p.wikidata) : undefined;

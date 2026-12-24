@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
 import { placeParam } from '../../services/placeGallery';
-import { router, useFocusEffect } from 'expo-router';
+import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, FlatList, Pressable, View, useWindowDimensions } from 'react-native';
 import { SceneArt } from '../../components/art';
@@ -42,6 +42,8 @@ export default function Discoveries() {
   const [items, setItems] = useState<Discovery[]>([]);
   const [family, setFamily] = useState<any[]>([]);
   const [tab, setTab] = useState<Tab>('nearby');
+  const params = useLocalSearchParams<{ tab?: Tab }>();
+  useEffect(() => { if (params.tab) setTab(params.tab); }, [params.tab]);
   const [kind, setKind] = useState<'all' | 'hills' | PlaceKind>('all');
   const [near, setNear] = useState<Near[] | null>(null);
   const [feedF, setFeedF] = useState<FeedFilter>({ region: 'all', kind: 'all', nearFirst: true });

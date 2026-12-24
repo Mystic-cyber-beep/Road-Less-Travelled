@@ -92,3 +92,26 @@
 ## F. Launch (👤 approves each)
 - ⬜ Australia first; the worldwide rollout is a store setting.
 - ⬜ Monitor crashes, costs and reviews for 2 weeks; fast follow-up releases.
+
+## G. Community feed and catalogue: what the stores require (added 24 December 2026)
+Apple (App Review Guideline 1.2, user-generated content) and Google Play (User Generated Content
+policy) both require the items below before an app with member posts is approved.
+- ✅ 🤖 Report a post (in the app, one tap from the post) and block an author: built and tested
+  (on the phone and in the prepared server rules).
+- ✅ 🤖 Moderation before anything is shown to others (pending → approved), and authors can
+  withdraw at any time: built and tested in the test community.
+- ✅ 🤖 No contact details, links or exact times in posts; only verified public places can be
+  tagged; photos are re-encoded without location.
+- ⬜ 🤖 Terms of use for posts (what's allowed, removal, consequences) shown and accepted before
+  the first post: draft in docs/legal/TERMS_DRAFT.md needs a community section → 👤 review.
+- ⬜ 👤 A published way to contact the developer about content (support email on the listing).
+- ⬜ 👤 Who moderates, and how fast (stores expect timely action on reports): decide the
+  moderators and a response time (e.g. within 24 hours).
+- ⬜ 👤 Approve applying `supabase/migrations/20261224_hidden_gems.sql` and
+  `20261225_community_posts.sql` to the live project, plus a private storage bucket for post
+  photos. Until then the feed runs as an on-phone test community. A free second Supabase
+  project could serve as staging first (creating it needs 👤 approval).
+- ✅ 🤖 Map data attribution (OpenStreetMap ODbL) and photo credits (Commons licences) shown in
+  the app; the catalogue records each photo's licence and author.
+- ⬜ 🤖 Store listing copy and screenshots for the feed, themed days and catalogue (after the
+  next build's screenshots are approved).

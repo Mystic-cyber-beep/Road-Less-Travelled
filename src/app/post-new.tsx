@@ -171,7 +171,7 @@ export default function NewPost() {
       ) : null}
 
       <Card style={{ gap: 4 }}>
-        <ToggleRow title="Show this to other members" subtitle="After a moderator approves it. You can withdraw it at any time." value={consentPublic} onChange={setConsentPublic} />
+        <ToggleRow title="Show this to other members" subtitle="After a moderator approves it. You can withdraw it at any time. I follow the posting rules: real public places only, my own photo, no close-up faces of strangers, homes, number plates or private land, nothing unsafe or illegal to reach." value={consentPublic} onChange={setConsentPublic} />
         {route ? <ToggleRow title="The route is trimmed and safe to share" subtitle="It starts and ends at public places, not at a home or workplace." value={consentRoute} onChange={setConsentRoute} /> : null}
         <ToggleRow title="I’m 18 or over" value={adult} onChange={setAdult} />
       </Card>
