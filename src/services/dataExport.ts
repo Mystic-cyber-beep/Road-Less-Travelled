@@ -26,6 +26,8 @@ export async function exportAll(): Promise<void> {
     placeStops: await db.getAllAsync<any>('SELECT * FROM place_stops WHERE user_id = ?', me.id),
     hiddenGemSuggestions: await kvGet<any[]>('gems:test', []),
     placePhotoContributions: (await kvGet<any[]>('contrib:test', [])).map(({ local, ...rest }: any) => rest),
+    // My Pins: boards, pins, which board each pin is on, itinerary days
+    pins: await (async () => { const { boards, pins, entries, days } = await require('./pins').loadPins(true); return { boards, pins, boardPins: entries, days }; })().catch(() => null),
   };
   const stamp = new Date().toISOString().slice(0, 10);
   const dir = `${FileSystem.cacheDirectory}export-${stamp}/`;

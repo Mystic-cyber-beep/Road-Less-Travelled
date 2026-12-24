@@ -183,6 +183,9 @@ export async function loadPins(force = false): Promise<PinsState> {
 /** Create the tables and bring the Want to go list over (called on startup). */
 export async function initPins() { await loadPins(true); emit(); }
 
+/** Reload from storage (and bring over any Want to go places saved the old way since): on opening My Pins. */
+export async function refreshPins() { await loadPins(true); emit(); }
+
 async function refresh() { cache = await readAll(); emit(); return cache; }
 
 /** The pins state, kept current. */

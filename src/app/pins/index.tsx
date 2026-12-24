@@ -1,12 +1,12 @@
 import { Ionicons } from '@expo/vector-icons';
-import { router } from 'expo-router';
-import React, { useState } from 'react';
+import { router, useFocusEffect } from 'expo-router';
+import React, { useCallback, useState } from 'react';
 import { Pressable, ScrollView, TextInput, View, useWindowDimensions } from 'react-native';
 import { PinPhoto, boardWhen } from '../../components/PinBoard';
 import { Sheet } from '../../components/PinButton';
 import { SceneArt } from '../../components/art';
 import { Button, Row, T } from '../../components/ui';
-import { createBoard, sortBoards, summarise, usePins } from '../../services/pins';
+import { createBoard, refreshPins, sortBoards, summarise, usePins } from '../../services/pins';
 import { radius, useTheme } from '../../theme';
 
 /**
@@ -18,6 +18,7 @@ export default function PinsScreen() {
   const { width } = useWindowDimensions();
   const s = usePins();
   const [creating, setCreating] = useState(false);
+  useFocusEffect(useCallback(() => { refreshPins().catch(() => {}); }, []));
   const boards = sortBoards(s).map((b) => summarise(s, b));
   const gap = 12, col = Math.floor((width - 32 - gap) / 2);
   const places = s.pins.length;
