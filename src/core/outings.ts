@@ -214,7 +214,12 @@ export interface OutingCandidate extends Place {
   exploredKmNear: number;
   /** has a reviewed real photo: preferred as a destination */
   photo?: boolean;
+  /** a curated destination (src/data/curatedPlaces.json): checked by a reviewer, preferred over map-only places */
+  curated?: { access: string; walk?: string };
 }
+
+/** How much more a curated, reviewed destination is worth than an equal map-only place. */
+export const CURATED_BONUS = 0.5;
 
 export interface OutingStop {
   place: OutingCandidate;
@@ -310,6 +315,7 @@ export function whyGo(c: OutingCandidate, prefs: OutingPrefs): string[] {
     return why;
   }
   if (c.info.description) why.push(c.info.description.length > 140 ? c.info.description.slice(0, 137).trimEnd() + '…' : c.info.description);
+  if (c.curated) why.push(`A reviewed pick${c.curated.walk ? `: ${c.curated.walk}` : ''}`);
   const kinds = [c.kind, ...(c.also ?? [])].map((k) => PLACE_KINDS[k].label.toLowerCase());
   why.push(`A public ${kinds.join(' and ')} on the map${c.context ? `, ${c.context}` : ''}`);
   if ((c.info.ele ?? 0) >= 250) why.push(`About ${c.info.ele} m above sea level`);
@@ -343,8 +349,8 @@ export function themedFacts(c: Place, prefs: Pick<OutingPrefs, 'day'>): string[]
   return out;
 }
 
-export function cautionsFor(c: Place, prefs: OutingPrefs): string[] {
-  const out: string[] = [];
+export function cautionsFor(c: Place & { curated?: OutingCandidate['curated'] }, prefs: OutingPrefs): string[] {
+  const out: string[] = c.curated?.access ? [c.curated.access] : [];
   if (THEMED_KINDS.includes(c.kind)) {
     const known = prefs.day != null && dayState(c.info.hours, new Date(prefs.day)).state === 'open';
     out.push(known ? 'Hours change: check before you go' : c.info.hours ? `Hours on the map: ${c.info.hours} (couldn’t confirm the day: check before you go)` : 'Opening hours aren’t on the map: check before you go');
@@ -493,7 +499,7 @@ function planWithin(from: LonLat, named: OutingCandidate[], prefs: OutingPrefs, 
       const access = prefs.stepFree ? (c.info.wheelchair === 'yes' ? 0.3 : c.info.wheelchair === 'no' ? -1 : 0) : 0;
       // a café is a reason to go out when a café day is what you asked for
       const chosen = THEMED_KINDS.includes(c.kind) && prefs.interests.some((i) => THEMED_INTERESTS.includes(i) && INTERESTS[i].kinds.includes(c.kind)) ? Math.max(0, 0.8 - APPEAL[c.kind]) : 0;
-      const quality = APPEAL[c.kind] + chosen + notability(c) + (c.photo ? 0.3 : 0) + (prefs.diet && c.kind === 'cafe' && c.info.diet?.[DIETS[prefs.diet].tag] === 'only' ? 0.45 : 0);
+      const quality = APPEAL[c.kind] + chosen + notability(c) + (c.photo ? 0.3 : 0) + (c.curated ? CURATED_BONUS : 0) + (prefs.diet && c.kind === 'cafe' && c.info.diet?.[DIETS[prefs.diet].tag] === 'only' ? 0.45 : 0);
       return { c, quality, score: quality * 1.4 + fit * 0.8 + fresh * 0.6 + access + rand() * (prefs.surprise ? 0.9 : 0.35) };
     })
     // an ordinary reserve or picnic ground with nothing known about it isn't a reason for an outing
@@ -518,7 +524,7 @@ function planWithin(from: LonLat, named: OutingCandidate[], prefs: OutingPrefs, 
         // or just past the destination: a short loop on from it
         || (x.t >= 1 && haversine(x.c.lonlat, a.c.lonlat) < Math.max(4000, D * 350))))
       .map((x) => ({ ...x, s: APPEAL[x.c.kind] * 0.6 + notability(x.c) + (prefs.newRoads ? 0.3 / (1 + x.c.exploredKmNear) : 0) - x.offKm * 0.05 + rand() * 0.25
-        + (x.c.kind === 'scenic' && (prefs.interests.includes('scenic') || prefs.interests.includes('hills')) ? 0.6 : 0) + (x.c.photo ? 0.3 : 0)
+        + (x.c.kind === 'scenic' && (prefs.interests.includes('scenic') || prefs.interests.includes('hills')) ? 0.6 : 0) + (x.c.photo ? 0.3 : 0) + (x.c.curated ? CURATED_BONUS * 0.8 : 0)
         // a themed day: stops that fit the theme come first (a café is welcome on any of them)
         + (THEMED_KINDS.includes(x.c.kind) && wanted(x.c, prefs) ? 0.8 : 0) }))
       .sort((p, q) => q.s - p.s);

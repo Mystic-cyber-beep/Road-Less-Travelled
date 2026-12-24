@@ -20,17 +20,21 @@ export interface GalleryPhoto {
   asset?: number; // a reviewed photo bundled with the app (shown even offline, first time)
 }
 
-/** The bundled, reviewed real photo for this exact place, if there is one. */
+/**
+ * The reviewed real photo for this exact place, if there is one: bundled with the app (CI), or
+ * else Commons' own thumbnail of the same reviewed file (curated destinations carry its record).
+ */
 export function curatedPhoto(p: Place): GalleryPhoto | null {
   const { CURATED_ASSETS } = require('../data/curatedAssets.generated') as typeof import('../data/curatedAssets.generated');
   const list = require('../data/curatedPlaces.json').places as CuratedPlace[];
-  const e = curatedEntryFor(p, list.filter((x) => x.reviewed && CURATED_ASSETS[x.id]));
-  const a = e ? CURATED_ASSETS[e.id] : null;
-  if (!e || !a) return null;
+  const e = curatedEntryFor(p, list.filter((x) => x.reviewed && x.file && (CURATED_ASSETS[x.id] || x.photo)));
+  if (!e) return null;
+  const a = CURATED_ASSETS[e.id];
+  const m = a ? { author: a.author, licence: a.licence, page: a.page, licenceUrl: a.licenceUrl } : { author: e.photo!.author, licence: e.photo!.licence, page: e.photo!.page, licenceUrl: e.photo!.licenceUrl ?? null };
   return {
-    key: `curated:${a.file}`, uri: '', asset: a.image, link: a.page,
-    credit: creditLine({ author: a.author, licence: a.licence, file: a.file, page: a.page, licenceUrl: a.licenceUrl } as any),
-    short: `© ${a.author} · ${a.licence}`,
+    key: `curated:${(a?.file ?? e.file)!}`, uri: a ? '' : e.photo!.thumb, ...(a ? { asset: a.image } : {}), link: m.page,
+    credit: creditLine({ author: m.author, licence: m.licence, file: a?.file ?? e.file, page: m.page, licenceUrl: m.licenceUrl } as any),
+    short: `© ${m.author} · ${m.licence}`,
     ...(e.note && /\b(autumn|winter|spring|summer)\b/i.test(e.note) ? { caption: `Photographed in ${e.note.match(/\b(autumn|winter|spring|summer)\b/i)![1].toLowerCase()}` } : {}),
   };
 }
