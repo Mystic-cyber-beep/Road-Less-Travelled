@@ -4,6 +4,7 @@ import { Alert, ScrollView } from 'react-native';
 import { Card, Divider, ListItem, Section, T } from '../components/ui';
 import { initCloud } from '../services/cloud';
 import { deleteAllJourneys, deleteEverything, exportAll } from '../services/dataExport';
+import { findBackupFiles, importBackupFile, summaryText } from '../services/dataImport';
 import { useApp } from '../state/store';
 import { useTheme } from '../theme';
 
@@ -35,7 +36,25 @@ export default function Privacy() {
       </Card>
       <Section title="Your data">
         <Card style={{ paddingVertical: 4 }}>
-          <ListItem icon="download" title="Export all my data" subtitle="JSON (everything) and GPX (journeys)" onPress={() => guard(exportAll)} />
+          <ListItem icon="download" title="Export all my data" subtitle="JSON (everything) and GPX (journeys). Save the JSON file somewhere safe, such as Downloads, to restore it later" onPress={() => guard(exportAll)} />
+          <Divider />
+          <ListItem icon="cloud-upload" title="Restore from an export file" subtitle="Adds journeys, roads, discoveries and saved outings from a .json export. Never changes or deletes anything already here"
+            onPress={() => Alert.alert('Restore from an export file?', 'Choose the folder where you saved the export (usually Download). Anything already on this phone is kept as it is; only what’s missing is added.', [
+              { text: 'Cancel', style: 'cancel' },
+              { text: 'Choose folder', onPress: () => guard(async () => {
+                const files = await findBackupFiles();
+                if (!files) return;
+                if (!files.length) {
+                  Alert.alert('No export found there', 'Look for a file named like road-less-travelled-2026-12-25.json (from “Export all my data”), then choose the folder it is in.');
+                  return;
+                }
+                const restore = (uri: string) => guard(async () => Alert.alert('Restore finished', summaryText(await importBackupFile(uri))));
+                Alert.alert('Which export?', files.length > 2 ? `${files.length} exports found; the two newest are shown.` : 'Newest first.', [
+                  ...files.slice(0, 2).map((f) => ({ text: f.name.replace(/^road-less-travelled-|\.json$/gi, ''), onPress: () => restore(f.uri) })),
+                  { text: 'Cancel', style: 'cancel' as const },
+                ]);
+              }) },
+            ])} />
           <Divider />
           <ListItem icon="trash" danger title="Delete all journeys" subtitle="Removes every journey and all explored roads (here and in the backup)"
             onPress={() => Alert.alert('Delete all journeys?', 'All journeys and your explored roads will be permanently deleted. Discoveries are kept.', [

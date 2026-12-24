@@ -1,5 +1,9 @@
 # Store listing (DRAFT for Kara's review)
 
+> Superseded on 25 December 2026 by `GOOGLE_PLAY_LISTING.md`, `APP_STORE_LISTING.md`,
+> `PRIVACY_AND_LOCATION.md`, `DATA_SAFETY_DRAFT.md`, `COMMUNITY_POLICY.md`, `CONTENT_RATING.md`
+> and `SCREENSHOT_SHOTLIST.md`. Kept for history: some lines here promise more than the app does.
+
 Character limits are in brackets. Keep wording consistent across both stores.
 
 ## Names

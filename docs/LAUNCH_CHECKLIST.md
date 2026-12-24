@@ -3,6 +3,8 @@
 > ✅ done · ⬜ to do · 👤 Kara must do it (it needs her identity, payment or approval) ·
 > 🤖 Claude can do it alone.
 > Nothing here is purchased, published or switched on without Kara's approval.
+> 🟡 = prepared (drafted, planned or built) but not finished or not yet approved.
+> **The owner's decisions, in order, with prerequisites and costs: `docs/OWNER_DECISIONS.md`.**
 
 ## A. Developer accounts (👤, about A$200 approved)
 
@@ -13,8 +15,9 @@
 2. ⬜ 👤 Choose the account type:
    - **Personal:** fastest. Requires ID verification and a phone number, and **a closed test
      with at least 12 testers opted in for 14 continuous days** before you can apply for
-     production. Your legal name is shown publicly as the developer unless you set a
-     developer name.
+     production (Google's rule:
+     https://support.google.com/googleplay/android-developer/answer/14151465). Your legal name
+     is shown publicly as the developer unless you set a developer name.
    - **Organisation:** needs an ABN or registered business and a free **D-U-N-S number**
      (Dun & Bradstreet, can take 1–4 weeks). It skips the 12-tester rule and shows the
      business name. Recommended if you plan to run this as a business.
@@ -49,9 +52,16 @@
   organisation developer account and an Australian domain.
 
 ## B. Before beta (🤖 unless marked)
-- ⬜ 🤖 Production Android signing key, plus Play App Signing enrolment (👤 approves). Plan:
-  confirm the family's backups restore, then do a single reinstall.
-- ⬜ 🤖 iOS signing through the App Store Connect API key (after A3).
+- 🟡 🤖 Production Android signing key, plus Play App Signing enrolment (👤 approves). Plan
+  written (`docs/RELEASE_SIGNING.md`): own key, key rotation so testers update without an
+  uninstall (to prove on the emulator first), export/restore as the fallback, Play App Signing
+  with our own key. Key not created.
+- ✅ 🤖 Backup you can restore without the cloud: Profile › Privacy & your data › **Restore from
+  an export file** (additive, never deletes; jest-tested; Android folder picker; iPhone later).
+- ✅ 🤖 Database upgrades from the oldest shipped schema keep every row; each upgrade step is
+  atomic and safe to re-run (fixed 25 Dec; `src/data/__tests__/upgrade.test.ts`).
+- 🟡 🤖 iOS signing through the App Store Connect API key (after A3). Steps written
+  (`docs/IOS_TEST_PATH.md`); needs the Apple account.
 - ⬜ 👤🤖 Turn email confirmation back on and set up custom SMTP (Resend or Brevo free tier,
   needs your domain).
 - ⬜ 🤖 Road tiles and search moved off public OSM servers (see ROADMAP R1/R2).
@@ -63,6 +73,8 @@
   repository).
 
 ## C. Subscriptions (sandbox only until approved)
+- 🟡 🤖 Sandbox plan and provider comparison (`docs/BILLING_PLAN.md`); switched-off config
+  placeholder `src/config/billing.ts` (no SDK, no keys).
 - ⬜ 👤 Create a RevenueCat account (free up to US$2.5k in monthly tracked revenue).
 - ⬜ 🤖 Products: `wanderer_monthly` (A$4.99) and `wanderer_annual` (A$39.99), with a 7-day
   free trial. Entitlement `wanderer`.
@@ -72,22 +84,29 @@
 - ⬜ 🤖 Sandbox testing on both stores. Live payments stay off until 👤 approves.
 
 ## D. Store listings (🤖 drafts, 👤 approves)
-- ⬜ App name (30 chars), subtitle or short description (30 / 80 chars), full description,
-  keywords.
-- ⬜ Screenshots: phone 6.9" / 6.5" iPhone and Android phone (5–8 each), captioned, in the
-  brand style. Optional feature graphic (1024×500) and promo video.
-- ⬜ Privacy "nutrition" labels (Apple) and Data Safety form (Google): precise location,
-  photos, email, used for app functionality, not tracking, not sold.
-- ⬜ Background location declaration (Google) with a demo video; Apple "Always" location
-  purpose strings.
-- ⬜ Content rating questionnaires; target audience (not designed for children under 13).
+Drafts for all of this section are in `docs/store/` (25 Dec).
+- 🟡 App name (30 chars), subtitle or short description (30 / 80 chars), full description,
+  keywords: drafted (`GOOGLE_PLAY_LISTING.md`, `APP_STORE_LISTING.md`).
+- 🟡 Screenshots: phone 6.9" / 6.5" iPhone and Android phone (5–8 each), captioned, in the
+  brand style. Optional feature graphic (1024×500) and promo video. Shot list by walkthrough
+  name (`SCREENSHOT_SHOTLIST.md`); images not exported yet.
+- 🟡 Privacy "nutrition" labels (Apple) and Data Safety form (Google): draft answers
+  (`DATA_SAFETY_DRAFT.md`) → 👤 confirm.
+- 🟡 Background location declaration (Google) with a demo video; Apple "Always" location
+  purpose strings: declaration text drafted (`PRIVACY_AND_LOCATION.md`); purpose strings are in
+  `app.json`; 👤 demo video on a real phone.
+- 🟡 Content rating questionnaires; target audience (not designed for children under 13):
+  draft answers (`CONTENT_RATING.md`).
 - ⬜ Support URL, privacy policy URL, marketing URL.
 
 ## E. Testing
 - ⬜ 👤 Recruit 12+ testers (friends and family) for the Google closed test (14 days) and
   TestFlight.
-- ⬜ 🤖 Test plan: recording (locked, offline, Samsung battery settings), automatic mode,
+- 🟡 🤖 Test plan: recording (locked, offline, Samsung battery settings), automatic mode,
   widgets, restore on a new phone, invites, subscriptions in sandbox, deletion and export.
+  Recording, upgrade and export/restore: `docs/RECORDING_TEST_MATRIX.md` (jest, emulator and
+  real-phone results kept apart; real-phone list at the end). Sandbox subscriptions:
+  `docs/BILLING_PLAN.md`. Widgets and invites: still to write.
 
 ## F. Launch (👤 approves each)
 - ⬜ Australia first; the worldwide rollout is a store setting.
@@ -102,19 +121,22 @@ policy) both require the items below before an app with member posts is approved
   withdraw at any time: built and tested in the test community.
 - ✅ 🤖 No contact details, links or exact times in posts; only verified public places can be
   tagged; photos are re-encoded without location.
-- ⬜ 🤖 Terms of use for posts (what's allowed, removal, consequences) shown and accepted before
-  the first post: draft in docs/legal/TERMS_DRAFT.md needs a community section → 👤 review.
+- 🟡 🤖 Terms of use for posts (what's allowed, removal, consequences) shown and accepted before
+  the first post: guidelines, removals and consequences drafted in
+  `docs/store/COMMUNITY_POLICY.md`; still to copy into docs/legal/TERMS_DRAFT.md and show before
+  the first post → 👤 review.
 - ⬜ 👤 Age rating: Kara chose no 18+ gate (adventure app, moderated posts). Both stores' content
   questionnaires must still declare user-generated content and photo sharing, which usually means
   a teen-or-older rating; children's (Kids / Designed for Families) categories are out of scope.
 - ⬜ 👤 A published way to contact the developer about content (support email on the listing).
 - ⬜ 👤 Who moderates, and how fast (stores expect timely action on reports): decide the
-  moderators and a response time (e.g. within 24 hours).
+  moderators and a response time (e.g. within 24 hours). Proposed times in
+  `docs/store/COMMUNITY_POLICY.md`.
 - ⬜ 👤 Approve applying `supabase/migrations/20261224_hidden_gems.sql` and
   `20261225_community_posts.sql` to the live project, plus a private storage bucket for post
   photos. Until then the feed runs as an on-phone test community. A free second Supabase
   project could serve as staging first (creating it needs 👤 approval).
 - ✅ 🤖 Map data attribution (OpenStreetMap ODbL) and photo credits (Commons licences) shown in
   the app; the catalogue records each photo's licence and author.
-- ⬜ 🤖 Store listing copy and screenshots for the feed, themed days and catalogue (after the
-  next build's screenshots are approved).
+- 🟡 🤖 Store listing copy and screenshots for the feed, themed days and catalogue (after the
+  next build's screenshots are approved): copy drafted in `docs/store/`; images to follow.

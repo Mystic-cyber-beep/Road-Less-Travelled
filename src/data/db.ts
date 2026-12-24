@@ -84,6 +84,21 @@ const MIGRATIONS: string[] = [
   `,
 ];
 
+/**
+ * `ALTER TABLE … ADD COLUMN` fails if the column is already there (e.g. an older build was closed
+ * half-way through an upgrade, before steps were saved atomically). Such statements are dropped
+ * when the column exists, so every migration can safely run again. Nothing else is changed.
+ */
+async function withoutExistingColumns(db: SQLite.SQLiteDatabase, sql: string): Promise<string> {
+  const re = /ALTER\s+TABLE\s+(\w+)\s+ADD\s+COLUMN\s+(\w+)[^;]*;/gi;
+  let out = sql;
+  for (const m of sql.matchAll(re)) {
+    const cols = await db.getAllAsync<{ name: string }>(`PRAGMA table_info(${m[1]})`);
+    if (cols.some((c) => c.name.toLowerCase() === m[2].toLowerCase())) out = out.replace(m[0], '');
+  }
+  return out;
+}
+
 let dbPromise: Promise<SQLite.SQLiteDatabase> | null = null;
 
 export function getDb(): Promise<SQLite.SQLiteDatabase> {
@@ -94,9 +109,15 @@ export function getDb(): Promise<SQLite.SQLiteDatabase> {
       const row = await db.getFirstAsync<{ user_version: number }>('PRAGMA user_version');
       let v = row?.user_version ?? 0;
       while (v < MIGRATIONS.length) {
-        await db.execAsync(MIGRATIONS[v]);
-        v++;
-        await db.execAsync(`PRAGMA user_version = ${v}`);
+        const next = v + 1;
+        const sql = await withoutExistingColumns(db, MIGRATIONS[v]);
+        // each step and its version number are saved together: an app closed part-way through an
+        // upgrade simply runs that step again next time, instead of failing on every start
+        await db.withTransactionAsync(async () => {
+          await db.execAsync(sql);
+          await db.execAsync(`PRAGMA user_version = ${next}`);
+        });
+        v = next;
       }
       return db;
     })().catch((e) => {
