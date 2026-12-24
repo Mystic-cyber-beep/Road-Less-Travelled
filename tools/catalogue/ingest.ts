@@ -9,7 +9,10 @@
  *   4. Wikimedia Commons: the image's licence and author; only CC BY, CC BY-SA, CC0 and public
  *      domain are kept, and every photo starts as an unreviewed candidate.
  *   5. Official website check for promoted places: the site answers and names the place.
- *   6. tools/catalogue/reviews.json: places and photos a reviewer has checked (kept across runs).
+ *   6. One entry per destination (src/core/canonical.ts, the app's own rules), then more photos
+ *      per place from Commons (tools/catalogue/photos.ts: the item's images, its Commons
+ *      category, files taken close by that name the place), within a time budget.
+ *   7. tools/catalogue/reviews.json: places and photos a reviewer has checked (kept across runs).
  *
  * Output: src/data/catalogue.json (bundled in the app), docs/catalogue/COVERAGE.md (exact counts)
  * and docs/catalogue/photo-manifest.json. Nothing is scraped; no paid service is used.
@@ -21,6 +24,9 @@ import * as fs from 'fs';
 import * as path from 'path';
 import { haversine, LonLat } from '../../src/core/geo';
 import { Place, PlaceKind, THEMED_KINDS, genericName, isChain, isSuggestable, mergeSamePlaces, namedPlacesQuery, parsePlaces } from '../../src/core/places';
+import { Entry, canonicaliseEntries, configure as configurePhotos, enrichPhotos } from './photos';
+import { areasOf, writeCatalogue } from './photos-run';
+import { photoOrder } from './report';
 
 // maintained exclusions with reasons (tools/catalogue/exclusions.json)
 const EXCLUSIONS: { re: RegExp; kinds?: string[]; reason: string }[] = (() => {
@@ -43,7 +49,7 @@ const TODAY = new Date().toISOString().slice(0, 10);
 const OVERPASS = ['https://overpass-api.de/api/interpreter', 'https://overpass.private.coffee/api/interpreter'];
 
 interface Region { id: string; name: string; state: string; country: string; bbox: [number, number, number, number]; pilot?: boolean }
-type Review = { place?: 'ok' | 'reject'; photo?: 'ok' | 'reject'; note?: string; by: string; at: string; independent?: { source: string; at: string } };
+type Review = { place?: 'ok' | 'reject'; photo?: 'ok' | 'reject'; photos?: Record<string, 'ok' | 'reject'>; note?: string; by: string; at: string; independent?: { source: string; at: string } };
 
 /** How many of each kind to keep per region: the best-evidenced first, never padded. */
 const CAP: Partial<Record<PlaceKind, number>> = {
@@ -107,9 +113,9 @@ async function regionPlaces(r: Region): Promise<(Place & { edited?: string })[]>
     .filter((p) => !genericName(p.name))
     .filter((p) => !excluded(p))
     .map((p) => ({ ...p, edited: edited.get(p.id) }));
-  // the same name mapped twice nearby (a beach suburb's centre and the beach itself): keep the better record
-  const merged = mergeSamePlaces(parsed, haversine).sort((a, b) => evidenceScore(b) - evidenceScore(a))
-    .filter((p, i, all) => !all.slice(0, i).some((q) => q.kind === p.kind && (q.name ?? "").trim().toLowerCase() === (p.name ?? "").trim().toLowerCase() && haversine(q.lonlat, p.lonlat) < 2000));
+  // one record per destination (a beach suburb's centre, the beach itself and its jetty are one
+  // entry, the jetty a related point), by the app's own rules; better-evidenced records lead
+  const merged = mergeSamePlaces(parsed.sort((a, b) => evidenceScore(b) - evidenceScore(a)), haversine).sort((a, b) => evidenceScore(b) - evidenceScore(a));
   const out: (Place & { edited?: string })[] = [];
   for (const k of KINDS) {
     const ofKind = merged.filter((p) => p.kind === k);
@@ -243,6 +249,10 @@ async function main() {
       kind: p.kind,
       ...(p.also ? { also: p.also } : {}),
       name: p.name,
+      ...(p.feature ? { feature: p.feature } : {}),
+      ...(p.aliases?.length ? { aliases: p.aliases } : {}),
+      ...(p.aka?.length ? { aka: p.aka } : {}),
+      ...(p.related?.length ? { related: p.related.map((r) => ({ ...r, lonlat: [Number(r.lonlat[0].toFixed(5)), Number(r.lonlat[1].toFixed(5))] as LonLat })) } : {}),
       lonlat: [Number(p.lonlat[0].toFixed(5)), Number(p.lonlat[1].toFixed(5))] as LonLat,
       region: p.region,
       tier,
@@ -257,7 +267,7 @@ async function main() {
         ...(rv?.independent ? { independent: rv.independent } : {}),
       },
       ...(lic && rv?.photo !== 'reject'
-        ? { photo: { file: photoFile, licence: lic.licence, author: lic.author, thumb: lic.thumb, page: lic.page, reviewed: rv?.photo === 'ok' } }
+        ? { photo: { file: photoFile!, licence: lic.licence, author: lic.author, thumb: lic.thumb, page: lic.page, reviewed: rv?.photo === 'ok', match: 'p18' as const } }
         : {}),
     };
   }).filter((e) => reviews[e.id]?.place !== 'reject');
@@ -268,34 +278,15 @@ async function main() {
     regions: regions.map(({ id, name, state, country, pilot }) => ({ id, name, state, country, ...(pilot ? { pilot } : {}) })),
     places: entries,
   };
-  fs.writeFileSync(path.join(ROOT, 'src/data/catalogue.json'), JSON.stringify(catalogue));
-  fs.mkdirSync(path.join(ROOT, 'docs/catalogue'), { recursive: true });
-  fs.writeFileSync(path.join(ROOT, 'docs/catalogue/photo-manifest.json'), JSON.stringify(entries.filter((e) => e.photo).map((e) => ({ id: e.id, name: e.name, region: e.region, ...e.photo })), null, 1));
-  fs.writeFileSync(path.join(ROOT, 'docs/catalogue/COVERAGE.md'), coverage(catalogue.regions as Region[], entries));
-  console.log(`catalogue: ${entries.length} places, ${entries.filter((e) => e.photo).length} with an openly licensed photo`);
-}
-
-function coverage(regions: Region[], entries: { region: string; kind: PlaceKind; tier: string; photo?: { reviewed: boolean }; evidence: any }[]): string {
-  const kinds = KINDS;
-  const row = (cells: (string | number)[]) => `| ${cells.join(' | ')} |`;
-  const lines = [
-    `# Discovery catalogue coverage (built ${TODAY})`,
-    '',
-    'Exact counts from `src/data/catalogue.json`, produced by `tools/catalogue/ingest.ts`. Candidates are map entries that passed the app\'s rules; corroborated ones are also in Wikidata or Wikipedia; reviewed ones were checked for this app. Pilot regions (outside South Australia) are not claimed as verified.',
-    '',
-    '## By region and tier',
-    '',
-    row(['Region', 'Total', 'Reviewed', 'Corroborated', 'Candidate', 'Openly licensed photo', 'Photo reviewed', 'Official site checked']),
-    row(['---', '---', '---', '---', '---', '---', '---', '---']),
-  ];
-  const tot = (xs: typeof entries) => [xs.length, xs.filter((e) => e.tier === 'reviewed').length, xs.filter((e) => e.tier === 'corroborated').length, xs.filter((e) => e.tier === 'candidate').length, xs.filter((e) => e.photo).length, xs.filter((e) => e.photo?.reviewed).length, xs.filter((e) => e.evidence.site?.ok).length];
-  for (const r of regions) lines.push(row([r.name, ...tot(entries.filter((e) => e.region === r.id))]));
-  lines.push(row(['**All**', ...tot(entries)]));
-  lines.push('', '## By region and kind', '', row(['Region', ...kinds]), row(['---', ...kinds.map(() => '---')]));
-  for (const r of regions) lines.push(row([r.name, ...kinds.map((k) => entries.filter((e) => e.region === r.id && e.kind === k).length)]));
-  lines.push(row(['**All**', ...kinds.map((k) => entries.filter((e) => e.kind === k).length)]));
-  lines.push('', 'Chains and fast food are left out of op-shop, café, market and farm-gate entries (brand tags plus a maintained list). Leaving them out does not make the rest "independent": that label needs a reviewer\'s source.');
-  return lines.join('\n') + '\n';
+  // the committed catalogue, for the before/after photo counts
+  const prevFile = path.join(ROOT, 'src/data/catalogue.json');
+  const before: Entry[] = fs.existsSync(prevFile) ? JSON.parse(fs.readFileSync(prevFile, 'utf8')).places ?? [] : [];
+  // one entry per destination across regions too, then more photos (bounded: PHOTO_MINUTES, default 30)
+  const canonical = canonicaliseEntries(entries as Entry[]);
+  configurePhotos({ cache: path.join(ROOT, 'build/photo-cache'), minutes: Number(process.env.PHOTO_MINUTES ?? 30) });
+  await enrichPhotos(photoOrder(canonical), reviews, console.log, areasOf(catalogue.regions));
+  writeCatalogue(ROOT, catalogue, canonical, before);
+  console.log(`catalogue: ${canonical.length} places, ${canonical.filter((e) => e.photo).length} with an openly licensed photo`);
 }
 
 main().catch((e) => {

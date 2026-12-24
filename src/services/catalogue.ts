@@ -22,10 +22,13 @@ export interface CatalogueEvidence {
  * person has looked at it for this app; the others are matched by those rules only.
  */
 export interface CataloguePhoto {
-  file: string; licence: string; author: string; thumb: string; page: string; reviewed: boolean;
+  file: string; licence: string; author: string; thumb: string; reviewed: boolean;
+  /** left out when it is the file's own Commons page (see commonsPage) */
+  page?: string;
   licenceUrl?: string; match?: 'p18' | 'category' | 'nearby' | 'curated'; of?: string;
 }
-export interface CatalogueEntry extends Omit<Place, 'source'> { region: string; tier: CatalogueTier; evidence: CatalogueEvidence; photo?: CataloguePhoto; photos?: CataloguePhoto[] }
+/** `photo` leads; `more` holds further photos of the same place. */
+export interface CatalogueEntry extends Omit<Place, 'source'> { region: string; tier: CatalogueTier; evidence: CatalogueEvidence; photo?: CataloguePhoto; more?: CataloguePhoto[] }
 export interface CatalogueRegion { id: string; name: string; state: string; country: string; pilot?: boolean }
 
 let cache: { built: string; regions: CatalogueRegion[]; places: CatalogueEntry[]; byId: Map<string, CatalogueEntry> } | null = null;
@@ -51,10 +54,13 @@ export function catalogueEntryFor(p: Pick<Place, 'id'> & { aliases?: string[] })
   return null;
 }
 
-/** The entry's photos, reviewed first (older builds carry a single `photo`). */
+/** A Commons file's own page ("File:A b.jpg" → https://commons.wikimedia.org/wiki/File:A_b.jpg). */
+export const commonsPage = (file: string) => `https://commons.wikimedia.org/wiki/${encodeURI(file.replace(/ /g, '_'))}`;
+
+/** The entry's photos, reviewed first (the lead, then any more). */
 export function cataloguePhotos(e: CatalogueEntry | null): CataloguePhoto[] {
   if (!e) return [];
-  const list = e.photos?.length ? e.photos : e.photo ? [e.photo] : [];
+  const list = [...(e.photo ? [e.photo] : []), ...(e.more ?? [])];
   return [...list].sort((a, b) => Number(b.reviewed) - Number(a.reviewed));
 }
 
@@ -74,7 +80,7 @@ export function searchCatalogue(q: CatalogueQuery, limit = 200): (CatalogueEntry
   const words = (q.text ?? '').toLowerCase().split(/\s+/).filter(Boolean);
   return catalogue().places
     .filter((p) => (!q.region || p.region === q.region) && (!q.kinds?.length || q.kinds.includes(p.kind) || (p.also ?? []).some((k) => q.kinds!.includes(k)))
-      && (q.tier !== 'verified' || verified(p)) && (!q.photo || !!p.photo || !!p.photos?.length)
+      && (q.tier !== 'verified' || verified(p)) && (!q.photo || !!p.photo)
       // every name it answers to: "Henley Beach Jetty" finds the Henley Beach card
       && words.every((w) => `${namesOf(p).join(' ')} ${p.info.description ?? ''}`.toLowerCase().includes(w)))
     .map((p) => ({ ...p, distance: q.near ? haversine(q.near, p.lonlat) : null }))
@@ -89,7 +95,7 @@ export function coverage() {
     const xs = places.filter((p) => p.region === r.id);
     return {
       region: r, total: xs.length, reviewed: xs.filter((p) => p.tier === 'reviewed').length, verified: xs.filter(verified).length,
-      photos: xs.filter((p) => p.photo || p.photos?.length).length, themed: xs.filter((p) => THEMED_KINDS.includes(p.kind)).length,
+      photos: xs.filter((p) => p.photo).length, themed: xs.filter((p) => THEMED_KINDS.includes(p.kind)).length,
     };
   });
 }

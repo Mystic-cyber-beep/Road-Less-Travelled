@@ -1,1 +1,31 @@
-{ "about": "Places and photos checked for this app. by: who checked; place ok/reject; photo ok/reject. independent: a source for calling a business independent/locally owned.", "reviews": {} }
+{
+ "about": "Places and photos checked for this app. by: who checked; place ok/reject; photo ok/reject. independent: a source for calling a business independent/locally owned. photos: per-file decisions ({\"File:…\": \"ok\" | \"reject\"}); a reject is dropped on every build, an ok marks the photo reviewed (only a person may record ok).",
+ "reviews": {
+  "osm:n250734877": {
+   "photos": {
+    "File:Henley Beach, South Australia on 9 August 2025 - 01.jpg": "reject"
+   },
+   "note": "A street with parked cars, not the beach",
+   "by": "development session: thumbnail looked at, rejects only (not a person's approval)",
+   "at": "2026-12-24"
+  },
+  "osm:w23173471": {
+   "photos": {
+    "File:Grange Beach - panoramio.jpg": "reject",
+    "File:Grange Beach, South Australia (31113824464).jpg": "reject"
+   },
+   "note": "One shows a bather close up (a person as the subject); one is open sea that could be any beach",
+   "by": "development session: thumbnail looked at, rejects only (not a person's approval)",
+   "at": "2026-12-24"
+  },
+  "osm:w29222198": {
+   "photos": {
+    "File:Largs Bay Beach (14240736139).jpg": "reject",
+    "File:Largs Jetty SA - panoramio.jpg": "reject"
+   },
+   "note": "Sun glare on water (could be anywhere); an aerial jetty with dunes and no houses that may not be Largs Bay",
+   "by": "development session: thumbnail looked at, rejects only (not a person's approval)",
+   "at": "2026-12-24"
+  }
+ }
+}

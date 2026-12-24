@@ -5,7 +5,7 @@ import { CuratedPlace, curatedEntryFor } from '../core/curated';
 import { useApp } from '../state/store';
 import { idsOf } from '../core/canonical';
 import { approvedFor } from './contributions';
-import { CataloguePhoto, catalogueEntryFor, cataloguePhotos } from './catalogue';
+import { CataloguePhoto, catalogueEntryFor, cataloguePhotos, commonsPage } from './catalogue';
 import { placePhotos } from './placePhotos';
 
 /** One picture of a place, from Wikimedia Commons (verified, licensed) or a person's approved contribution. */
@@ -41,7 +41,7 @@ export const fileKey = (k: string) => k.replace(/^curated:/, '').replace(/_/g, '
 /** The bundled catalogue's licensed photos of this place (they work offline once the thumbnail is cached). */
 export function catalogueGallery(p: Place): GalleryPhoto[] {
   return cataloguePhotos(catalogueEntryFor(p)).map((c: CataloguePhoto) => ({
-    key: c.file, uri: c.thumb, link: c.page,
+    key: c.file, uri: c.thumb, link: c.page ?? commonsPage(c.file),
     credit: creditLine({ author: c.author, licence: c.licence } as any),
     short: `© ${c.author} · ${c.licence}`,
     ...(c.of ? { caption: c.of } : {}),
