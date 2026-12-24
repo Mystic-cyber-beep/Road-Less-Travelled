@@ -228,7 +228,7 @@ export function HomeMapPreview({ width, height, here, version }: { width: number
   })() : null;
   const bg = t.dark ? '#16261F' : '#E4E9DC';
   return (
-    <View style={{ width, height, backgroundColor: bg }} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+    <View pointerEvents="none" style={{ width, height, backgroundColor: bg }} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
       <Topo width={width} height={height} seed={13} color={t.dark ? '#6F8A78' : '#9AA88C'} opacity={0.16} hills={3} rings={6} />
       <Svg width={width} height={height} style={{ position: 'absolute' }}>
         {paths.map((p, i) => (

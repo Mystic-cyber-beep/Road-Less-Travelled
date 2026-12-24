@@ -153,7 +153,7 @@ to_top; tap "^Shared adventures" && appshot 46-inspiration-adventures 3 && swipe
 tap "^Passport\|" && appshot 18-passport 8
 swipe_up; appshot 19-passport-2 2
 swipe_up; appshot 19-passport-3 2
-tap "Collected|Not yet collected" && appshot 20-patch-detail 3 && tap "^Close" && sleep 1
+tap "[Cc]ollected|Not yet collected" && appshot 20-patch-detail 3 && tap "^Close" && sleep 1
 adb shell input swipe 540 700 540 1900 300; adb shell input swipe 540 700 540 1900 300; sleep 1
 adb shell input swipe 540 1800 540 900 600; sleep 2
 tap "More insights" && appshot 21-insights-locked 4 && tap "Preview it free" && appshot 22-insights 5 && swipe_up && appshot 22-insights-2 2 && adb shell input keyevent KEYCODE_BACK && sleep 2
@@ -297,6 +297,8 @@ swipe_up; swipe_up; swipe_up; tap "Plan my adventure" && sleep 5
 for i in $(seq 1 30); do adb shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1; adb pull /sdcard/ui.xml /tmp/ui.xml > /dev/null 2>&1; grep -q "Outings worth the trip\|Nothing worthwhile fits" /tmp/ui.xml && break; sleep 5; done
 appshot 57-markets-results 2
 back
+# back out of the planner screens to the tabs (relaunching if back left the app)
+back; back; adb shell am start -W -n app.roadlesstravelled/.MainActivity > /dev/null; sleep 4
 
 adb shell cmd uimode night yes; sleep 3
 tap "^Journeys\|" && appshot 27-journeys-dark 5
