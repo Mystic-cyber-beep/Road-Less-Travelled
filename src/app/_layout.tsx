@@ -67,6 +67,7 @@ function AppStack() {
       <Stack.Screen name="family" options={{ title: 'Family' }} />
       <Stack.Screen name="offline" options={{ title: 'Offline maps' }} />
       <Stack.Screen name="tracking-help" options={{ title: 'Reliable recording' }} />
+      <Stack.Screen name="brand" options={{ title: 'Brand' }} />
       <Stack.Screen name="privacy" options={{ title: 'Privacy & your data' }} />
       <Stack.Screen name="join" options={{ headerShown: false }} />
       <Stack.Screen name="track" options={{ headerShown: false, animation: 'none' }} />

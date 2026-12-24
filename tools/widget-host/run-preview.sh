@@ -96,6 +96,7 @@ to_map() { tap "^Open the live map|^Open map" > /dev/null && sleep 4; }
 appshot 4-home 20
 adb shell input swipe 540 1900 540 900 500; sleep 2; appshot 4-home-2 2
 adb shell input swipe 540 700 540 1900 300; sleep 1
+
 to_map
 appshot 5-explore-start 8
 # bring the map in close the way a person would: search a real place (Morialta, Adelaide foothills)
@@ -130,6 +131,7 @@ back() { adb shell input keyevent KEYCODE_BACK; sleep 2; }
 unlock() { if adb exec-out uiautomator dump /dev/tty 2>/dev/null | grep -q "Preview it free"; then tap "Preview it free"; sleep 2; fi; return 0; }
 swipe_up() { adb shell input swipe 540 1900 540 700 400; sleep 2; }
 # sample journeys need their roads downloaded and matched first (logged when ready)
+open_link brand 4 && appshot 4-brand 2 && swipe_up && appshot 4-brand-2 1; back
 for i in $(seq 1 60); do adb logcat -d | grep -q "\[sample\] sample journeys ready" && break; sleep 5; done
 tap "^Layers" && appshot 10-explore-layers 3 && tap "^Layers"
 tap "Make the card smaller" && appshot 11-card-small 3 && tap "Show the adventure card"
