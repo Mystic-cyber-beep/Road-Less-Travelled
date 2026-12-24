@@ -5,7 +5,7 @@ name: Discovery catalogue
 on:
   push:
     branches: ['**']
-    paths: ['tools/catalogue/**', '.github/workflows/catalogue.yml']
+    paths: ['tools/catalogue/**', 'src/core/canonical.ts', 'src/core/photoMatch.ts', '.github/workflows/catalogue.yml']
   workflow_dispatch:
 
 permissions:
@@ -27,8 +27,16 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npx tsc -p tools/catalogue
+      # Wikimedia answers from earlier runs, so photo searches only ask for what's new
+      - uses: actions/cache@v4
+        with:
+          path: build/photo-cache
+          key: photo-cache-${{ github.run_id }}
+          restore-keys: photo-cache-
       - run: node build/catalogue/tools/catalogue/ingest.js
         timeout-minutes: 75
+        env:
+          PHOTO_MINUTES: '35'
       - uses: actions/upload-artifact@v4
         if: always()
         with:

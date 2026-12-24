@@ -5,7 +5,7 @@ import { PLACE_KINDS, Place, PlaceKind, THEMED_KINDS, isChain, isSuggestable, me
 import { asPlace, catalogueIn } from './catalogue';
 import { boxAround } from './places';
 import { SCENIC_DRIVES } from '../data/scenicDrives';
-import { curatedPhoto } from './placeGallery';
+import { hasKnownPhoto } from './placeGallery';
 import { getDb, kvGet, kvSet } from '../data/db';
 import { mapState } from '../state/mapState';
 import { bumpData, store, toast, useApp } from '../state/store';
@@ -51,7 +51,7 @@ export async function planOutings(prefs: OutingPrefs, onProgress: (m: string) =>
   const nearest = (list: Place[], n: number) => list.map((p) => ({ p, d: haversine(from, p.lonlat) })).sort((a, b) => a.d - b.d).slice(0, n);
   const near = [...nearest(usable, 400), ...nearest(mergeSamePlaces(themed.filter((p) => p.name && isSuggestable(p)), haversine), 400)];
   const cands: OutingCandidate[] = [];
-  for (const { p } of near) cands.push({ ...p, photo: !!curatedPhoto(p), exploredKmNear: prefs.newRoads ? await exploredNear(p.lonlat, [me, 'local']) : 0 });
+  for (const { p } of near) cands.push({ ...p, photo: hasKnownPhoto(p), exploredKmNear: prefs.newRoads ? await exploredNear(p.lonlat, [me, 'local']) : 0 });
   const seed = Math.floor(Date.now() / 3_600_000) * 31 + again * 7919;
   return { ...buildOutings(from, cands, prefs, 3, seed), from, exact: !!here, offline };
 }

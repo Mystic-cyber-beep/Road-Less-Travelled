@@ -489,6 +489,7 @@ function PanelView({ panel, setPanel, destination, wander, onSurprise, onExplore
             {close}
           </Row>
           <PlacePhoto place={p} width={Math.min(winWidth, 560) - 64} height={150} onlyPhoto radius={14} />
+          {p.related?.length ? <T variant="small" numberOfLines={2}>{`Also here: ${p.related.map((r) => r.name).join(', ')}`}</T> : null}
           {p.info.description ? <T variant="small" numberOfLines={3}>{p.info.description}</T> : null}
           {notes.length ? (
             <Row gap={6} style={{ flexWrap: 'wrap' }}>

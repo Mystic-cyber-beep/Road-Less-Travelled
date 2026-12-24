@@ -1,4 +1,4 @@
 {
   "compilerOptions": { "target": "es2022", "module": "commonjs", "strict": true, "esModuleInterop": true, "skipLibCheck": true, "outDir": "../../build/catalogue", "rootDir": "../..", "types": ["node"], "lib": ["es2022", "dom"] },
-  "files": ["ingest.ts"]
+  "files": ["ingest.ts", "photos-run.ts"]
 }

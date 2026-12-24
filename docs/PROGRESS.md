@@ -13,6 +13,16 @@
 
 ## Done (newest first)
 
+- **2026-12-24 (night, later) — duplicates and photos.** `core/canonical.ts`: one card per destination (ids and
+  aliases, Wikidata, normalised names with per-kind distances, core names, jetty → related point of its beach;
+  businesses only with the same business); `mergeSamePlaces` now delegates to it; `Place` gains optional `feature`,
+  `aliases`, `aka`, `related`. Contributions and catalogue lookups go by every id a card answers to; Discoveries
+  and the place sheet show "Also here"; `photoClashes` keeps one photo off two cards; outings skip same-destination
+  stops. Catalogue photo step `tools/catalogue/photos.ts` (+ `photos-run.ts`, `report.ts`, rules in
+  `core/photoMatch.ts`), run by `ingest.ts` in CI with a cached answer store: 86 → 167 places with photos, 358
+  photos, 0 reviewed; galleries show catalogue photos. Tests: `canonical`, `photoMatch`, `catalogueCanonical`,
+  widget dedupe. Next: a person reviews the new photos (reviews.json `photos`), Tennyson Dunes candidates, check
+  Discoveries near Henley on the Samsung.
 - **2026-12-24 (night) — 1.0.73–1.0.74, life journal first pass.** `core/lifeMapped.ts` (periods, summary with
   unclassified kept and steps only when recorded, gentle headline, day grouping; tested), `/life` "My life mapped",
   Journeys sections by month with day cards (`DayThumb` day map, photo, places, note, trips), Explore `WelcomeCard`

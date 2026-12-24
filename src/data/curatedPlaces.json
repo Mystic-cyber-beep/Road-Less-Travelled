@@ -480,7 +480,7 @@
    "id": "henley-beach",
    "title": "Henley Beach",
    "names": [
-    "henley"
+    "henley beach"
    ],
    "kinds": [
     "beach"
@@ -509,6 +509,24 @@
    ],
    "km": 1.0,
    "reviewed": false
+  },
+  {
+   "id": "tennyson-dunes",
+   "title": "Tennyson Dunes Conservation Reserve",
+   "names": [
+    "tennyson dunes"
+   ],
+   "kinds": [
+    "reserve",
+    "beach"
+   ],
+   "near": [
+    138.4845,
+    -34.888
+   ],
+   "km": 1.2,
+   "reviewed": false,
+   "note": "Named photo-poor on the Samsung (24 Dec 2026); not in the catalogue. Candidates come from the photo discovery step for a person to review"
   },
   {
    "id": "fort-glanville",

@@ -1,5 +1,6 @@
 import { LonLat, haversine } from './geo';
 import { PLACE_KINDS, Place, PlaceKind, THEMED_KINDS, isChain, placeLabel } from './places';
+import { baseName, samePlace } from './canonical';
 import { dayName, dayState } from './hours';
 
 /**
@@ -436,6 +437,16 @@ export function recompute(from: LonLat, stops: OutingStop[]): Pick<Outing, 'stop
  * private and closed ones). An outing never runs over the budget: when nothing good fits, the
  * result is empty, says why, and offers the nearest step on the time scale that would work.
  */
+/**
+ * Two candidates that are one destination (records the merge didn't fold, e.g. from an old saved
+ * list) or a jetty and its own beach: never two stops of one outing.
+ */
+function sameStop(a: Place, b: Place): boolean {
+  if (samePlace(a, b, haversine)) return true;
+  const ba = baseName(a.name);
+  return a.kind === 'beach' && b.kind === 'beach' && ba.length >= 3 && ba === baseName(b.name) && haversine(a.lonlat, b.lonlat) < 1500;
+}
+
 export function buildOutings(from: LonLat, cands: OutingCandidate[], prefs: OutingPrefs, n = 3, seed = 1): OutingResult {
   const budget = budgetMinutes(prefs);
   const named = cands.filter((c) => c.name && !(prefs.sealedOnly && c.kind === 'camp') && !closedThatDay(c, prefs.day) && servesDiet(c, prefs.diet)
@@ -498,7 +509,7 @@ function planWithin(from: LonLat, named: OutingCandidate[], prefs: OutingPrefs, 
     // 2. stops on the way (or near the destination), of a different kind, worth a pause
     const goes = GOES_WITH[a.c.kind];
     const extras = named
-      .filter((c) => c.id !== a.c.id && goes.includes(c.kind) && !(prefs.stepFree && c.info.wheelchair === 'no'))
+      .filter((c) => !sameStop(c, a.c) && goes.includes(c.kind) && !(prefs.stepFree && c.info.wheelchair === 'no'))
       // with Hills chosen, stops on the way are in the hills too
       .filter((c) => !prefs.interests.includes('hills') || prefs.interests.length > 1 || hilly(c))
       .map((c) => ({ c, ...along(from, a.c.lonlat, c.lonlat) }))
@@ -516,7 +527,7 @@ function planWithin(from: LonLat, named: OutingCandidate[], prefs: OutingPrefs, 
     for (const e of extras) {
       if (chosen.length >= T.stops) break;
       const same = chosen.filter((k) => k.c.kind === e.c.kind).length + (e.c.kind === a.c.kind ? 1 : 0);
-      if ((REPEATABLE.includes(e.c.kind) ? same >= 2 : chosen.some((k) => k.c.kind === e.c.kind)) || chosen.some((k) => haversine(k.c.lonlat, e.c.lonlat) < (THEMED_KINDS.includes(e.c.kind) ? 300 : 1500))) continue;
+      if ((REPEATABLE.includes(e.c.kind) ? same >= 2 : chosen.some((k) => k.c.kind === e.c.kind)) || chosen.some((k) => haversine(k.c.lonlat, e.c.lonlat) < (THEMED_KINDS.includes(e.c.kind) ? 300 : 1500) || sameStop(k.c, e.c))) continue;
       chosen.push(e);
     }
 

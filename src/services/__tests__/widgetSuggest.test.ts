@@ -102,3 +102,28 @@ test('the bundled catalogue offers a checked place offline, and never a candidat
   expect(e).toBeDefined();
   expect(['reviewed', 'corroborated']).toContain(e!.tier); // a mapped-only candidate doesn't reach the widget
 });
+
+test('the widget, Discoveries and the planner rank one deduplicated list: old cache + catalogue + live give one Henley Beach', async () => {
+  // an older version's tile holds the suburb, the beach itself and the jetty (no "feature" yet)
+  const old: Place[] = [
+    { id: 'osm:n250734877', kind: 'beach', name: 'Henley Beach', lonlat: [138.4987, -34.91588], source: 'osm', info: {}, wikidata: 'Q12059873' },
+    { id: 'osm:w4000001', kind: 'beach', name: 'Henley Beach', lonlat: [138.4921, -34.9172], source: 'osm', info: {} },
+    { id: 'osm:w230622935', kind: 'beach', name: 'Henley Beach Jetty', lonlat: [138.49213, -34.91975], source: 'osm', info: {} },
+    { id: 'osm:r1530651', kind: 'reserve', name: 'Greenfields Wetlands', lonlat: [138.58262, -34.82559], source: 'osm', info: {} },
+    { id: 'osm:w100', kind: 'reserve', name: 'Greenfields Wetlands', lonlat: [138.5905, -34.8318], source: 'osm', info: {} },
+  ];
+  const { places, widgets, box } = await setup(tiles(...old), [], true);
+  await places.warmFromCache(box);
+  const list = places.cachedPlaces(box);
+  const names = list.map((p) => p.name);
+  expect(names.filter((n) => /^Henley Beach/.test(n ?? ''))).toEqual(['Henley Beach']);
+  expect(names.filter((n) => n === 'Greenfields Wetlands')).toHaveLength(1);
+  const henley = list.find((p) => p.name === 'Henley Beach')!;
+  expect(henley.related?.map((r) => r.name)).toEqual(['Henley Beach Jetty']);
+  // Discoveries' nearby list goes through the same merge
+  const near = places.dedupeByName(places.nearestPlaces(list, home, 400));
+  expect(near.filter((p) => /^Henley Beach/.test(p.name ?? ''))).toHaveLength(1);
+  // and the widget picks from it (never two Henley entries to rotate between)
+  const w = await widgets.whereNext();
+  expect(w.idea).not.toBe('Henley Beach Jetty');
+});

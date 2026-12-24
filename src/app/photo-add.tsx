@@ -29,7 +29,7 @@ export default function PhotoAdd() {
   const [tried, setTried] = useState(false);
   useEffect(() => {
     lastCreditName().then((n) => n && setName(n));
-    if (place) pendingFor(place.id).then(setPending);
+    if (place) pendingFor([place.id, ...(place.aliases ?? [])]).then(setPending);
   }, [p]);
   if (!place) return null;
   const draft = { caption, creditName: name, ownPhoto, rightPlace, noPeople, consentShow, photos: uris.length };

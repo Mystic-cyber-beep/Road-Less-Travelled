@@ -15,9 +15,10 @@ import { T } from './ui';
  * A place's real, licensed photo with its credit; otherwise (no verified photo, offline, still
  * loading, or it failed to load) an illustration that's clearly labelled as one.
  */
-export function PlacePhoto({ place, width, height, onPress, onlyPhoto, radius = 0 }: { place: Place; width: number; height: number; onPress?: () => void; onlyPhoto?: boolean; radius?: number }) {
+export function PlacePhoto({ place, width, height, onPress, onlyPhoto, radius = 0, avoid }: { place: Place; width: number; height: number; onPress?: () => void; onlyPhoto?: boolean; radius?: number; avoid?: string | null }) {
   const gallery = usePlaceGallery(place);
-  const photo = heroOf(place, gallery);
+  // `avoid`: the picture an earlier card in the same list leads with (never one photo on two cards)
+  const photo = heroOf(place, gallery, avoid);
   const [failed, setFailed] = useState<string | null>(null);
   const art = placeArt(place);
   const show = photo && failed !== photo.key;

@@ -44,3 +44,6 @@ yarn-error.*
 supabase/.secrets/
 build/
 .claude/worktrees/
+
+# catalogue tool builds and its Wikimedia answer cache
+/build/
