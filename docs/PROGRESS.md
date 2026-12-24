@@ -7,11 +7,23 @@
 ## Where things stand
 
 - **Released to the family (main):** 1.0.12 (Android APK, GitHub release `android-latest`).
-- **Test branch:** `claude/hopeful-carson-w8t3ch` (APK 1.0.61+). Prerelease APK `android-latest-claude-hopeful-carson-w8t3ch`;
+- **Test branch:** `claude/hopeful-carson-w8t3ch` (APK 1.0.66+). Prerelease APK `android-latest-claude-hopeful-carson-w8t3ch`;
   unsigned iPhone IPA `ios-latest-claude-hopeful-carson-w8t3ch`. **Do not merge to main until Kara approves.**
 - **Current phase:** Phase 1 (secure foundations and worldwide basics).
 
 ## Done (newest first)
+
+- **2026-12-24 (afternoon) — 1.0.65/1.0.66.** Samsung freeze: widget maps drawn in ~12 ms slices
+  (`renderMiniMapAsync`), background cached, `widgetMapAt` persisted, first refresh after 4 s, "Loading your
+  roads" instead of 0 km; `services/diagnostics.ts` start-up trace on Help (timings only); test
+  `miniMapNonblocking`. Widget: Grange Hall gone (revalidated cache v4, `suitability`/`pickNext` shared ranking,
+  wishlist separated), "Find a new road" fallback. Catalogue: `tools/catalogue` (CI workflow `catalogue.yml`,
+  Overpass + Wikidata + Commons + official-site check, `exclusions.json`), bundled `src/data/catalogue.json`
+  945 places / 14 regions (249 corroborated, 696 candidates, 0 reviewed, 81 licensed photos), screen
+  `app/catalogue.tsx`, counts `docs/catalogue/COVERAGE.md`. Community: Feed tab, `core/communityPosts.ts` +
+  `services/communityTest.ts` (two test explorers + moderator on the phone), `app/post-new.tsx`, prepared migration
+  `20261225_community_posts.sql` + `rls_posts_test.sql` (29 checks, NOT applied). Themed days: Cafés & foodie,
+  Markets & farm gates, Thrifting as first-class cards, chains excluded. 245 tests pass.
 
 - **2026-12-24 — 1.0.61.** Shared adventures: `core/adventures.ts` (route points, estimates, `directionLegs` ≤9 waypoints
   per part, `draftLine`/`trimToPlace`, `routeCautions` with `checked` dates), `data/sampleAdventures.ts` (4 editorial),
@@ -107,6 +119,11 @@ Then Phase 2: trips, journey notes and timeline, place favourites, collections a
 galleries, and groups v2 with per-group sharing.
 
 ## Waiting on Kara
+
+- Install 1.0.66 over the top on the Samsung: check start-up is responsive and purple roads appear; share the
+  Help → "App start-up check" if not.
+- Approve (or not) applying migrations 20261223/20261224/20261225 and a private post-photo bucket to the live
+  project, or creating a free staging project first; decide moderators and response time for posts.
 
 - Create the public `mystic-cyber-beep.github.io` repository (family site), then make this repository private.
 - Supabase auth URL settings (see README "Server").
