@@ -104,6 +104,9 @@ policy) both require the items below before an app with member posts is approved
   tagged; photos are re-encoded without location.
 - ⬜ 🤖 Terms of use for posts (what's allowed, removal, consequences) shown and accepted before
   the first post: draft in docs/legal/TERMS_DRAFT.md needs a community section → 👤 review.
+- ⬜ 👤 Age rating: Kara chose no 18+ gate (adventure app, moderated posts). Both stores' content
+  questionnaires must still declare user-generated content and photo sharing, which usually means
+  a teen-or-older rating; children's (Kids / Designed for Families) categories are out of scope.
 - ⬜ 👤 A published way to contact the developer about content (support email on the listing).
 - ⬜ 👤 Who moderates, and how fast (stores expect timely action on reports): decide the
   moderators and a response time (e.g. within 24 hours).

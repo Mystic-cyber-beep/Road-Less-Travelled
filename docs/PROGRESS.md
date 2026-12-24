@@ -7,12 +7,20 @@
 ## Where things stand
 
 - **Released to the family (main):** 1.0.12 (Android APK, GitHub release `android-latest`).
-- **Test branch:** `claude/hopeful-carson-w8t3ch` (APK 1.0.66+). Prerelease APK `android-latest-claude-hopeful-carson-w8t3ch`;
+- **Test branch:** `claude/hopeful-carson-w8t3ch` (APK 1.0.72+). Prerelease APK `android-latest-claude-hopeful-carson-w8t3ch`;
   unsigned iPhone IPA `ios-latest-claude-hopeful-carson-w8t3ch`. **Do not merge to main until Kara approves.**
 - **Current phase:** Phase 1 (secure foundations and worldwide basics).
 
 ## Done (newest first)
 
+- **2026-12-24 (evening) — 1.0.67–1.0.72.** Freeze root cause: `placeTilesFor` enumerated every 0.1° tile at
+  world view; now a window around the centre (`placeTilesWorld` test), places skipped below zoom 8, saved views
+  below zoom 5 ignored. Wander: unexplored layers always mounted (visibility toggle) so amber stays under purple.
+  Posts: `publicKindFor` admits named public places from Photon/Nominatim (`PostKind` adds 'area'), shown as
+  "Mapped" to moderators. Age gate removed (posts, gems, photos; migrations keep `adult_confirmed` default false).
+  Catalogue build 6 bundled: 1,196 places (259 corroborated, 937 candidates, 86 photos); beach suburbs, beach
+  resorts and jetties count as beaches; `exclusions.json`; same-name-nearby de-dup. Diagnostics ignore background
+  time; search rows have labels; walkthrough checks Semaphore in posts.
 - **2026-12-24 (afternoon) — 1.0.65/1.0.66.** Samsung freeze: widget maps drawn in ~12 ms slices
   (`renderMiniMapAsync`), background cached, `widgetMapAt` persisted, first refresh after 4 s, "Loading your
   roads" instead of 0 km; `services/diagnostics.ts` start-up trace on Help (timings only); test
@@ -120,8 +128,8 @@ galleries, and groups v2 with per-group sharing.
 
 ## Waiting on Kara
 
-- Install 1.0.66 over the top on the Samsung: check start-up is responsive and purple roads appear; share the
-  Help → "App start-up check" if not.
+- Install 1.0.72 over the top on the Samsung: check Wander colours, tag Semaphore/Shelly's in a post, and look
+  for metro beaches in Discoveries nearby. (Start-up responsiveness confirmed by Kara on 1.0.67.)
 - Approve (or not) applying migrations 20261223/20261224/20261225 and a private post-photo bucket to the live
   project, or creating a free staging project first; decide moderators and response time for posts.
 
