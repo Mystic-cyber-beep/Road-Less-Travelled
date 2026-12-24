@@ -212,7 +212,7 @@ export async function whereNext(): Promise<{ idea: string; ideaSub: string; idea
       const pick = pickNext(near, (p) => suitability(p, !!curatedPhoto(p), isSuggestable, genericName), day);
       if (pick) return { idea: pick.name!, ideaSub: `${fmtKm(pick.distance, 0)} away · tap for more ideas`, ideaUrl: 'roadlesstravelled://discoveries' };
     } catch {}
-    return { idea: 'Find a new road', ideaSub: 'Explore nearby: Wander shows new roads in amber', ideaUrl: 'roadlesstravelled://' };
+    return { idea: 'Find a new road', ideaSub: 'Wander shows new roads', ideaUrl: 'roadlesstravelled://' };
   }
   return { idea: 'Drive a new road', ideaSub: 'Wander shows them in amber', ideaUrl: 'roadlesstravelled://' };
 }

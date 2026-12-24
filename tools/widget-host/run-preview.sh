@@ -219,7 +219,7 @@ swipe_up; tap "^Show this to other members"; tap "^I.m 18 or over"; sleep 1; app
 tap "^Send for review" && sleep 3 && appshot 51-post-sent 2
 tap "^My posts" && appshot 51-my-posts 2
 to_top; tap "^Moderator" && appshot 52-review-queue 3
-tap "^Approve" && sleep 2
+swipe_up; swipe_up; tap "^Approve" && sleep 2 && appshot 52-approved 1; to_top
 tap "^(Test explorer B|Explorer B)" && sleep 2 && tap "^All posts" ; appshot 53-feed-b 3
 swipe_up; appshot 53-feed-b-2 2
 tap "^Save$" && sleep 1 && to_top && tap "^Saved" && appshot 53-saved-b 2

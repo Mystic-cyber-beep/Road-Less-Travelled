@@ -22,6 +22,21 @@ import * as path from 'path';
 import { haversine, LonLat } from '../../src/core/geo';
 import { Place, PlaceKind, THEMED_KINDS, genericName, isChain, isSuggestable, mergeSamePlaces, namedPlacesQuery, parsePlaces } from '../../src/core/places';
 
+// maintained exclusions with reasons (tools/catalogue/exclusions.json)
+const EXCLUSIONS: { re: RegExp; kinds?: string[]; reason: string }[] = (() => {
+  const file = require('path').join(__dirname, '../../../../tools/catalogue/exclusions.json');
+  const alt = require('path').join(process.cwd(), 'tools/catalogue/exclusions.json');
+  const fs = require('fs');
+  const raw = JSON.parse(fs.readFileSync(fs.existsSync(alt) ? alt : file, 'utf8'));
+  return raw.rules.map((r: any) => ({ re: new RegExp(r.pattern, 'i'), kinds: r.kinds, reason: r.reason }));
+})();
+let excludedCount = 0;
+function excluded(p: Place): boolean {
+  const hit = EXCLUSIONS.find((x) => (!x.kinds || x.kinds.includes(p.kind)) && x.re.test(p.name ?? ''));
+  if (hit) excludedCount++;
+  return !!hit;
+}
+
 const ROOT = path.resolve(__dirname, '../../../..');
 const UA = 'RoadLessTravelled-catalogue/1.0 (open-data catalogue build)';
 const TODAY = new Date().toISOString().slice(0, 10);
@@ -90,6 +105,7 @@ async function regionPlaces(r: Region): Promise<(Place & { edited?: string })[]>
     .filter((p) => p.name && isSuggestable(p))
     .filter((p) => !(THEMED_KINDS.includes(p.kind) && isChain(p)))
     .filter((p) => !genericName(p.name))
+    .filter((p) => !excluded(p))
     .map((p) => ({ ...p, edited: edited.get(p.id) }));
   const merged = mergeSamePlaces(parsed, haversine);
   const out: (Place & { edited?: string })[] = [];

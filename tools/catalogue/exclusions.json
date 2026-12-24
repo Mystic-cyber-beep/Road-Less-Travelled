@@ -1,0 +1,12 @@
+{
+  "about": "Maintained exclusions: map entries that pass the automatic rules but are not what the category promises. Each has a reason. Patterns are case-insensitive regular expressions on the name, optionally limited to some kinds.",
+  "rules": [
+    { "pattern": "saleyards?\\b", "kinds": ["market"], "reason": "livestock saleyard, not a public market" },
+    { "pattern": "^(toko|warung)\\b", "kinds": ["market"], "reason": "a single shop or eatery tagged as a market" },
+    { "pattern": "^market on road$|^morning market$|^street fish market$", "kinds": ["market"], "reason": "no proper name to find or check it by" },
+    { "pattern": "^(landmark|elders|ruralco|nutrien|bunnings|mitre 10)\\b", "kinds": ["farm", "market"], "reason": "rural or hardware supplies chain, not a farm gate" },
+    { "pattern": "[₽$€£]|\\d{2,}\\.\\d{3}", "reason": "joke or advertising name, not a place name" },
+    { "pattern": "\\bswing\\b", "kinds": ["cafe"], "reason": "a photo spot tagged as a café" },
+    { "pattern": "^bird hide$|^op-?shop$|^lookout$|^viewpoint$", "reason": "generic label, not a name" }
+  ]
+}

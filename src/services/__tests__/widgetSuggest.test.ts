@@ -13,10 +13,13 @@ const falls: Place = { id: 'osm:n2', kind: 'waterfall', name: 'Second Falls', lo
 const hall: Place = { id: 'osm:n3', kind: 'heritage', name: 'Old Institute Hall ruins', lonlat: [138.52, -34.91], source: 'osm', info: {} };
 const picnic: Place = { id: 'osm:n4', kind: 'picnic', name: 'Picnic area', lonlat: [138.5, -34.92], source: 'osm', info: {} };
 
-async function setup(tiles: Record<string, Place[]>, wish: { title: string; category: string; lon: number; lat: number }[] = []) {
+async function setup(tiles: Record<string, Place[]>, wish: { title: string; category: string; lon: number; lat: number }[] = [], withCatalogue = false) {
   require('expo-sqlite').__resetAll();
   jest.resetModules();
   jest.doMock('../roadData', () => ({ overpassRequest: () => Promise.reject(new Error('offline')) })); // no network at all
+  // these cases test the phone's own cache; the bundled catalogue has its own test below
+  if (!withCatalogue) jest.doMock('../../data/catalogue.json', () => ({ about: '', built: '', regions: [], places: [] }));
+  else jest.dontMock('../../data/catalogue.json');
   const db = require('../../data/db') as typeof import('../../data/db');
   const { store } = require('../../state/store') as typeof import('../../state/store');
   const places = require('../places') as typeof import('../places');
@@ -88,4 +91,14 @@ test('chains are recognised from brand tags and names; charity op shops are not 
   expect(isChain({ kind: 'thrift', name: 'Salvos Stores', info: { shop: 'charity', brand: 'Salvos Stores' } })).toBe(false);
   expect(isChain({ kind: 'thrift', name: 'Cash Converters', info: { shop: 'second_hand' } })).toBe(true);
   expect(parsePlaces({ elements: [{ type: 'node', id: 2, lat: 0, lon: 0, tags: { amenity: 'cafe', name: 'Quick', cuisine: 'fast_food' } }] })).toEqual([]);
+});
+
+test('the bundled catalogue offers a checked place offline, and never a candidate-only junk entry', async () => {
+  const { widgets } = await setup(tiles(grangeHall), [], true);
+  const w = await widgets.whereNext();
+  expect(w.idea).not.toMatch(/Grange Hall|Find a new road/);
+  const cat = require('../catalogue') as typeof import('../catalogue');
+  const e = cat.catalogue().places.find((p) => p.name === w.idea);
+  expect(e).toBeDefined();
+  expect(['reviewed', 'corroborated']).toContain(e!.tier); // a mapped-only candidate doesn't reach the widget
 });
