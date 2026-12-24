@@ -55,7 +55,7 @@ export function AdventureHome({ hero, nearby, here, version, week, km, autoLine,
   const ideas = nearby.filter((p) => p.id !== hero?.place.id).slice(0, 6);
 
   return (
-    <View style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, backgroundColor: t.bg }}>
+    <View style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, backgroundColor: t.bg, zIndex: 50, elevation: 50 }}>
       <ScrollView contentContainerStyle={{ paddingBottom: 28 }} showsVerticalScrollIndicator={false}>
         {/* Masthead */}
         <View style={{ backgroundColor: t.header, paddingTop: insets.top + 10, paddingBottom: 14, paddingHorizontal: 18 }}>

@@ -397,8 +397,8 @@ export default function ExploreScreen() {
         onRegionIdle={onRegionIdle}
       />
 
-      {/* Top: search + view chips (hidden for a driver on the move) */}
-      {!driverLocked ? (
+      {/* Top: search + view chips (hidden for a driver on the move, and under Home) */}
+      {!driverLocked && !showHome ? (
         <View style={{ position: 'absolute', top: insets.top + 10, left: 12, right: 12, gap: 10 }}>
           <Pressable accessibilityRole="search" accessibilityLabel="Search a place or address" onPress={() => router.push('/search')} style={[{ height: 54, borderRadius: radius.pill, backgroundColor: t.overlay, flexDirection: 'row', alignItems: 'center', paddingLeft: 7, paddingRight: 11, gap: 10, borderWidth: 1, borderColor: t.border }, cardShadow(t)]}>
             <Pressable onPress={() => setHome(true)} disabled={!!recording} accessibilityRole="button" accessibilityLabel="Home" hitSlop={6} style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: t.header, alignItems: 'center', justifyContent: 'center' }}><BrandMark size={22} color={t.headerText} /></Pressable>
@@ -457,8 +457,8 @@ export default function ExploreScreen() {
         </View>
       ) : null}
 
-      {/* Bottom area */}
-      <View style={{ position: 'absolute', left: 12, right: 12, bottom: 12, gap: 10 }} pointerEvents="box-none">
+      {/* Bottom area (not rendered under Home: on Android its shadowed cards would sit above Home and take its touches) */}
+      {!showHome ? <View style={{ position: 'absolute', left: 12, right: 12, bottom: 12, gap: 10 }} pointerEvents="box-none">
         <View style={{ alignSelf: 'flex-end' }}>
           <IconButton
             icon={follow ? 'navigate' : 'navigate-outline'}
@@ -506,7 +506,7 @@ export default function ExploreScreen() {
             <Button title={loading?.what === 'surprise' ? 'Finding…' : 'Surprise me'} icon="dice" size="lg" kind="secondary" loading={loading?.what === 'surprise'} onPress={() => doSurprise(false)} style={{ flex: 1 }} />
           </Row>
         )}
-      </View>
+      </View> : null}
 
       {showHome ? (
         <AdventureHome hero={homeHero} nearby={nearbyWide} here={here} version={version} week={week} km={myKm}

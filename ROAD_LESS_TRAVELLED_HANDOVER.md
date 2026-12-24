@@ -5,7 +5,7 @@
 > commercial planning). Upload this file into any AI conversation to give it the full project
 > context.
 >
-> **Last updated:** 25 December 2026, early morning (test build 1.0.78: new photo-led Home on cold launch and the exact approved R everywhere, seen in the emulator walkthrough; 1.0.79+: regional community feed with tips, My Pins boards with Plan from this board, Passport stamps, atomic database upgrades, restore from export, launch and owner-decision docs, all merged and building) · **App test build:** Android 1.0.79+ / iPhone IPA (branch `claude/hopeful-carson-w8t3ch`) · **Family release (main):** Android 1.0.12
+> **Last updated:** 25 December 2026, early morning (test build 1.0.78: new photo-led Home on cold launch and the exact approved R everywhere, seen in the emulator walkthrough; 1.0.79+: regional community feed with tips, My Pins boards with Plan from this board, Passport stamps, atomic database upgrades, restore from export, launch and owner-decision docs, all merged and building) · **App test build:** Android 1.0.82+ / iPhone IPA (branch `claude/hopeful-carson-w8t3ch`) · **Family release (main):** Android 1.0.12
 >
 > **Kept up to date by:** Claude, at the end of every significant development session (see the
 > change log at the bottom). The detailed sources behind it live in the repository: `docs/PRODUCT_VISION.md`,
@@ -71,7 +71,13 @@ Status marks: ✅ seen working in the CI emulator walkthrough · ☑️ built an
   - Passport collectibles are now understated single-ink stamps: a double ring, slight rotation, and a faint dashed outline until earned. Earned dates are kept.
   - The Milestones block is down to earned stamps plus one "Next" line, with all stamps behind a toggle. The wording says stamps, not patches.
   - Stamps ✅ in the 1.0.80 walkthrough. The emulator shows Home in dark mode ✅. The large-text and end-of-walkthrough dark screenshots didn't get captured in 1.0.80 because the script stopped on the planner screen; that's fixed for the next run.
-  - Fixed after 1.0.80: Home didn't scroll when a swipe started on the map preview.
+  - 1.0.82 walkthrough ✅:
+    - Home shows the photo of the week, "Featured this week: First Falls, Morialta", with its photographer credit.
+    - The stamp detail and the dark Journeys, Passport, Discover and Home screens all appear.
+    - Home, Passport and Discover at 130 % text are readable.
+  - Fixed after 1.0.82, in the next build:
+    - Home would not scroll on Android when a swipe started on the lower half. The shadowed map cards hidden underneath it were taking the touches, so they are no longer drawn while Home is showing.
+    - At large text sizes the six tab labels were cut short ("Journe…"); they now stay at a fixed size.
 - **6. Reliability and beta readiness: ☑️ code and docs.**
   - Database upgrades are atomic and safe to re-run. This fixed an upgrade interrupted part-way, which could stop the app from starting. It's tested from the very first schema with populated data.
   - Recording fixes, unit-tested only, not yet checked on a phone or emulator:

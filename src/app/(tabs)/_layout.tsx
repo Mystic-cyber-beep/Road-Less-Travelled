@@ -29,7 +29,9 @@ export default function TabsLayout() {
         // Android takes the touches. The tab bar adds the inset as bottom padding itself.
         tabBarStyle: { backgroundColor: t.card, borderTopColor: t.border, borderTopWidth: 1, height: TAB_CONTENT + insets.bottom, paddingTop: 6 },
         tabBarItemStyle: { paddingBottom: 6 },
-        tabBarLabelStyle: { fontSize: 12, fontWeight: '700' },
+        tabBarLabelStyle: { fontSize: 12.5, fontWeight: '700' },
+        // six tabs: at large text sizes the labels would be cut to "Journe…"; the screens themselves still scale
+        tabBarAllowFontScaling: false,
         sceneStyle: { backgroundColor: t.bg },
       }}
     >
