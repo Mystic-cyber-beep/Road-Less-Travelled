@@ -2,8 +2,10 @@ import { WALK_COLOR } from '../../core/walk';
 import { Ionicons } from '@expo/vector-icons';
 import { router, useFocusEffect } from 'expo-router';
 import React, { useCallback, useMemo, useState } from 'react';
-import { Pressable, RefreshControl, SectionList, View } from 'react-native';
-import { Patch, RouteThumb } from '../../components/art';
+import { Image, Pressable, RefreshControl, ScrollView, SectionList, View, useWindowDimensions } from 'react-native';
+import { DayThumb, Patch } from '../../components/art';
+import { LifeMappedCard } from '../../components/LifeMapped';
+import { DayGroup, groupByDay } from '../../core/lifeMapped';
 import { BigStat, PillRow, PurposePill, ScreenHeader, StatusShield } from '../../components/brand';
 import { PurposeSheet } from '../../components/PurposeSheet';
 import { Button, Row, T } from '../../components/ui';
@@ -12,7 +14,7 @@ import { Purpose, PURPOSES, effectivePurpose, isPurpose } from '../../core/purpo
 import { getDb } from '../../data/db';
 import { setPurpose } from '../../services/journal';
 import { processPending } from '../../services/processing';
-import { useApp } from '../../state/store';
+import { store, useApp } from '../../state/store';
 import { deviceLocale, fmtDuration, fmtKm, radius, useTheme } from '../../theme';
 
 export interface JourneyRow {
@@ -58,7 +60,8 @@ export default function Journeys() {
   const shown = useMemo(() => rows
     .filter((r) => activity === 'all' || r.activity === activity)
     .filter((r) => filter === 'all' || (r.status === 'complete' && effectivePurpose(r).purpose === filter)), [rows, filter, activity]);
-  const sections = groupByMonth(shown);
+  const sections = useMemo(() => groupByMonth(shown), [shown]);
+  const listRef = React.useRef<SectionList<DayGroup<JourneyRow>, { title: string; short: string; trips: JourneyRow[] }>>(null);
   const drives = rows.filter((r) => r.activity !== 'walk');
   const walks = rows.filter((r) => r.activity === 'walk');
   const total = drives.reduce((s, r) => s + r.distance_m, 0);
@@ -70,12 +73,14 @@ export default function Journeys() {
       <SectionList
         contentContainerStyle={{ paddingBottom: 40 }}
         sections={sections}
-        keyExtractor={(r) => r.id}
+        ref={listRef}
+        keyExtractor={(g) => g.key}
+        onScrollToIndexFailed={() => {}}
         stickySectionHeadersEnabled={false}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={async () => { setRefreshing(true); await processPending(); await load(); setRefreshing(false); }} />}
         ListHeaderComponent={
           <View>
-            <ScreenHeader eyebrow="Travel journal" title="Journeys" seed={11}
+            <ScreenHeader eyebrow="Your life journal" title="Journeys" seed={11}
               right={rows.length ? (
                 <Pressable onPress={() => router.push('/memories')} accessibilityRole="button" accessibilityLabel="Memories"
                   style={{ flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: t.card, borderRadius: 20, paddingHorizontal: 12, paddingVertical: 8, marginTop: 4 }}>
@@ -117,6 +122,17 @@ export default function Journeys() {
                 <T variant="small" style={{ marginHorizontal: 20, marginTop: 8 }}>
                   Tap a trip’s tag to change it. Dashed tags are suggestions from how much new road it had.
                 </T>
+                <View style={{ marginTop: 14 }}><LifeMappedCard rows={rows} /></View>
+                {sections.length > 1 ? (
+                  <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 16, gap: 8, marginTop: 14 }}>
+                    {sections.map((sec, i) => (
+                      <Pressable key={sec.title} onPress={() => listRef.current?.scrollToLocation({ sectionIndex: i, itemIndex: 0, viewOffset: 60 })} accessibilityRole="button" accessibilityLabel={`Jump to ${sec.title}`}
+                        style={{ backgroundColor: t.card, borderRadius: 16, paddingHorizontal: 12, paddingVertical: 7, borderWidth: 1, borderColor: t.border }}>
+                        <T variant="small" style={{ fontWeight: '700' }} color={t.text}>{sec.short}</T>
+                      </Pressable>
+                    ))}
+                  </ScrollView>
+                ) : null}
               </View>
             ) : null}
           </View>
@@ -127,11 +143,11 @@ export default function Journeys() {
         renderSectionHeader={({ section }) => (
           <Row style={{ marginTop: 22, marginBottom: 10, marginHorizontal: 20, justifyContent: 'space-between' }}>
             <T variant="displaySm">{section.title}</T>
-            <T variant="small">{fmtKm(section.data.reduce((s, r) => s + r.distance_m, 0), 0)} · {fmtKm(section.data.reduce((s, r) => s + r.new_m, 0), 0)} new</T>
+            <T variant="small">{fmtKm(section.trips.reduce((s, r) => s + r.distance_m, 0), 0)} · {fmtKm(section.trips.reduce((s, r) => s + Math.min(r.new_m, r.distance_m), 0), 0)} new</T>
           </Row>
         )}
-        ItemSeparatorComponent={() => <View style={{ height: 12 }} />}
-        renderItem={({ item }) => <JournalCard j={item} onTag={() => setTagging(item)} />}
+        ItemSeparatorComponent={() => <View style={{ height: 14 }} />}
+        renderItem={({ item }) => <DayCard day={item} onTag={setTagging} />}
       />
       <PurposeSheet visible={!!tagging} current={tagging && isPurpose(tagging.purpose) ? tagging.purpose : null} onClose={() => setTagging(null)}
         onPick={async (p) => { if (tagging) await setPurpose(tagging.id, p); setTagging(null); }} />
@@ -145,9 +161,9 @@ function EmptyJournal() {
   return (
     <View style={{ alignItems: 'center', padding: 28, gap: 12 }}>
       <Patch motif="trailhead" palette="forest" size={132} />
-      <T variant="displaySm" center>Your journal starts with one drive</T>
+      <T variant="displaySm" center>Every adventure starts somewhere</T>
       <T variant="small" center style={{ maxWidth: 320 }}>
-        Each trip you record lands here with its route, the places it passed and how much of it was new road. Tag trips as Adventure, Everyday or Work.
+        A walk round the block or a long drive to somewhere new: each one you record becomes a day in your journal, with its map, the places you passed and any photos or notes you add.
       </T>
       <Button title="Start an adventure" icon="play" onPress={() => router.navigate('/')} style={{ marginTop: 6, alignSelf: 'stretch' }} />
       <T variant="small" center color={t.muted}>Or switch on automatic recording in Profile so trips are saved without tapping anything.</T>
@@ -155,71 +171,109 @@ function EmptyJournal() {
   );
 }
 
-function JournalCard({ j, onTag }: { j: JourneyRow; onTag: () => void }) {
+function DayCard({ day, onTag }: { day: DayGroup<JourneyRow>; onTag: (j: JourneyRow) => void }) {
   const t = useTheme();
-  const segs = useMemo<LonLat[][]>(() => {
-    try { return j.route ? (JSON.parse(j.route) as string[]).map((e) => decodePolyline(e)) : []; } catch { return []; }
-  }, [j.route]);
-  const places = useMemo<string[]>(() => { try { return j.places ? JSON.parse(j.places) : []; } catch { return []; } }, [j.places]);
+  const { width } = useWindowDimensions();
+  const w = Math.min(width, 640) - 32;
+  const trips = useMemo(() => day.items.map((j) => {
+    let segs: LonLat[][] = [];
+    try { segs = j.route ? (JSON.parse(j.route) as string[]).map((e) => decodePolyline(e)) : []; } catch {}
+    return { segs, color: j.activity === 'walk' ? WALK_COLOR : PURPOSES[effectivePurpose(j).purpose].color };
+  }), [day.items]);
+  const drawable = trips.filter((x) => x.segs.some((s) => s.length >= 2));
+  const places = useMemo(() => {
+    const out: string[] = [];
+    for (const j of day.items) { try { for (const p of (j.places ? JSON.parse(j.places) : []) as string[]) if (!out.includes(p)) out.push(p); } catch {} }
+    return out;
+  }, [day.items]);
+  const photo = useMemo(() => {
+    for (const j of day.items) { try { const ps = JSON.parse(j.photos || '[]') as { local?: string }[]; const p = ps.find((x) => x.local); if (p?.local) return p.local; } catch {} }
+    return null;
+  }, [day.items]);
+  const note = day.items.map((j) => j.note).find((n) => n && n.trim());
+  const km = day.items.reduce((s, j) => s + j.distance_m, 0);
+  const walks = day.items.filter((j) => j.activity === 'walk').length;
+  const d = new Date(day.start);
+  const today = new Date(); const isToday = d.toDateString() === today.toDateString();
+  const title = isToday ? 'Today' : d.toLocaleDateString(deviceLocale(), { weekday: 'long', day: 'numeric', month: 'long' });
+  const summary = [`${day.items.length} ${day.items.length === 1 ? 'journey' : 'journeys'}`, fmtKm(km), walks ? `${walks} ${walks === 1 ? 'walk' : 'walks'}` : ''].filter(Boolean).join(' · ');
+  const first = drawable[0]?.segs.find((s) => s.length)?.[0];
+  return (
+    <View style={{ marginHorizontal: 16, backgroundColor: t.card, borderRadius: radius.lg, overflow: 'hidden', borderWidth: t.dark ? 1 : 0, borderColor: t.border,
+      shadowColor: t.shadow, shadowOpacity: t.dark ? 0 : 0.07, shadowRadius: 10, shadowOffset: { width: 0, height: 3 }, elevation: t.dark ? 0 : 2 }}>
+      <View style={{ paddingHorizontal: 16, paddingTop: 14, paddingBottom: 10, gap: 2 }}>
+        <T style={{ fontFamily: 'Fraunces_600SemiBold', fontSize: 21, lineHeight: 26 }} numberOfLines={1}>{title}</T>
+        <T variant="small" numberOfLines={1}>{isToday ? `${d.toLocaleDateString(deviceLocale(), { weekday: 'long', day: 'numeric', month: 'long' })} · ` : ''}{summary}</T>
+      </View>
+      {drawable.length ? (
+        <DayThumb trips={drawable} width={w} height={150} seed={day.start % 97} style={{ borderRadius: 0 }}>
+          {photo ? <Image source={{ uri: photo }} accessibilityLabel="Your photo from this day" style={{ position: 'absolute', right: 10, bottom: 10, width: 76, height: 76, borderRadius: 14, borderWidth: 3, borderColor: '#fff' }} /> : null}
+          {first ? (
+            <Pressable onPress={() => { store.set({ focus: { lonlat: first, zoom: 12.5, at: Date.now() } }); router.navigate('/'); }} accessibilityRole="button" accessibilityLabel="View this day on the map"
+              style={{ position: 'absolute', left: 10, bottom: 10, flexDirection: 'row', alignItems: 'center', gap: 5, backgroundColor: t.overlay, borderRadius: 14, paddingHorizontal: 10, paddingVertical: 6 }}>
+              <Ionicons name="map" size={14} color={t.primary} /><T variant="small" style={{ fontWeight: '700' }} color={t.primary}>On the map</T>
+            </Pressable>
+          ) : null}
+        </DayThumb>
+      ) : null}
+      <View style={{ paddingHorizontal: 16, paddingTop: 10, paddingBottom: 6, gap: 4 }}>
+        {places.length ? <T variant="small" numberOfLines={2} color={t.text}>{places.slice(0, 5).join(' · ')}</T> : null}
+        {note ? <T variant="small" numberOfLines={3} style={{ fontStyle: 'italic' }}>“{note}”</T> : null}
+      </View>
+      {day.items.map((j) => <TripRow key={j.id} j={j} onTag={() => onTag(j)} />)}
+      {isToday && !note && day.items.some((j) => j.status === 'complete') ? (
+        <Pressable onPress={() => router.push(`/journey/${day.items[day.items.length - 1].id}`)} accessibilityRole="button" accessibilityLabel="Add a note or photo about today"
+          style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 16, paddingVertical: 12, borderTopWidth: 1, borderTopColor: t.border }}>
+          <Ionicons name="create-outline" size={16} color={t.muted} />
+          <T variant="small" style={{ flex: 1 }}>Anything to remember about today? Add a note or photo (optional)</T>
+        </Pressable>
+      ) : <View style={{ height: 8 }} />}
+    </View>
+  );
+}
+
+function TripRow({ j, onTag }: { j: JourneyRow; onTag: () => void }) {
+  const t = useTheme();
   const { purpose, guessed } = effectivePurpose(j);
   const walk = j.activity === 'walk';
-  const pc = walk ? WALK_COLOR : PURPOSES[purpose].color;
-  const newShare = j.distance_m > 0 ? Math.min(1, j.new_m / j.distance_m) : 0;
   const d = new Date(j.started_at);
-  const when = d.toLocaleDateString(deviceLocale(), { weekday: 'short', day: 'numeric', month: 'short' }) + ' · ' + d.toLocaleTimeString(deviceLocale(), { hour: 'numeric', minute: '2-digit' });
+  const time = d.toLocaleTimeString(deviceLocale(), { hour: 'numeric', minute: '2-digit' });
   const status =
     j.status === 'recording' || j.status === 'paused' ? { label: 'Recording now', color: t.record, icon: 'radio-button-on' } :
     j.status === 'pending' ? { label: 'Waiting for reception to colour in roads', color: t.accent, icon: 'cloud-offline' } :
     j.status === 'processing' ? { label: 'Colouring in roads…', color: t.accent, icon: 'time' } : null;
-
+  const name = j.title ?? (walk ? 'Walk' : j.role === 'passenger' ? 'Passenger trip' : 'Drive');
   return (
-    <Pressable onPress={() => router.push(`/journey/${j.id}`)} accessibilityLabel={`${j.title ?? 'Drive'}, ${when}`}
-      style={({ pressed }) => [{ marginHorizontal: 16, backgroundColor: t.card, borderRadius: radius.lg, padding: 12, flexDirection: 'row', gap: 14,
-        borderWidth: t.dark ? 1 : 0, borderColor: t.border, shadowColor: t.shadow, shadowOpacity: t.dark ? 0 : 0.07, shadowRadius: 10, shadowOffset: { width: 0, height: 3 }, elevation: t.dark ? 0 : 2 }, pressed && { opacity: 0.88 }]}>
-      {segs.length ? (
-        <RouteThumb segs={segs} color={pc} size={92} seed={j.started_at % 97} />
-      ) : (
-        <View style={{ width: 92, height: 92, borderRadius: 16, backgroundColor: t.paper, alignItems: 'center', justifyContent: 'center' }}>
-          <Ionicons name={status ? (status.icon as any) : walk ? 'walk' : 'car-sport'} size={30} color={status?.color ?? (walk ? WALK_COLOR : t.muted)} />
-        </View>
-      )}
-      <View style={{ flex: 1, gap: 3, minWidth: 0 }}>
-        <T variant="eyebrow" color={t.muted} style={{ fontSize: 10.5, letterSpacing: 1 }} numberOfLines={1}>{when}{j.ended_at ? ` · ${fmtDuration(j.ended_at - j.started_at)}` : ''}</T>
-        <T style={{ fontFamily: 'Fraunces_600SemiBold', fontSize: 18, lineHeight: 22 }} numberOfLines={2}>{j.title ?? (walk ? 'Walk' : j.role === 'passenger' ? 'Passenger trip' : 'Drive')}</T>
-        {places.length > 2 ? <T variant="small" numberOfLines={1}>via {places.slice(1, -1).join(', ')}</T> : null}
-        {j.note ? <T variant="small" numberOfLines={2} style={{ fontStyle: 'italic' }}>“{j.note}”</T> : null}
+    <Pressable onPress={() => router.push(`/journey/${j.id}`)} accessibilityLabel={`${name}, ${time}`}
+      style={({ pressed }) => [{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 16, paddingVertical: 8 }, pressed && { backgroundColor: t.cardAlt }]}>
+      <View style={{ width: 4, alignSelf: 'stretch', borderRadius: 2, backgroundColor: walk ? WALK_COLOR : PURPOSES[purpose].color }} />
+      <View style={{ flex: 1, minWidth: 0 }}>
+        <T style={{ fontWeight: '700', fontSize: 15 }} numberOfLines={1}>{name}</T>
         {status ? (
-          <Row gap={6} style={{ marginTop: 4 }}><Ionicons name={status.icon as any} size={14} color={status.color} /><T variant="small" color={status.color} style={{ flex: 1 }}>{status.label}</T></Row>
+          <Row gap={6}><Ionicons name={status.icon as any} size={13} color={status.color} /><T variant="small" color={status.color} numberOfLines={1} style={{ flex: 1 }}>{status.label}</T></Row>
         ) : (
-          <View style={{ marginTop: 6, gap: 6 }}>
-            <Row style={{ justifyContent: 'space-between' }} gap={6}>
-              <PurposePill purpose={purpose} guessed={guessed} onPress={onTag} small />
-              <T variant="small" numberOfLines={1} style={{ flexShrink: 1 }}>
-                {walk ? <T variant="small" color={WALK_COLOR} style={{ fontWeight: '800' }}>WALK  </T> : null}
-                <T variant="small" color={t.text} style={{ fontWeight: '700' }}>{fmtKm(j.distance_m)}</T>
-                {walk && j.steps != null ? <T variant="small">{'  ·  '}{j.steps.toLocaleString(deviceLocale())} steps</T> : null}
-                {!walk && j.new_m >= 50 ? <T variant="small" color={t.primary} style={{ fontWeight: '700' }}>{'  ·  '}{fmtKm(Math.min(j.new_m, j.distance_m))} new</T> : null}
-              </T>
-            </Row>
-            {!walk ? (
-              <View style={{ height: 5, borderRadius: 3, backgroundColor: t.cardAlt, overflow: 'hidden' }}>
-                <View style={{ width: `${newShare * 100}%`, height: '100%', backgroundColor: t.primary }} />
-              </View>
-            ) : null}
-          </View>
+          <T variant="small" numberOfLines={1}>
+            {time}{j.ended_at ? ` · ${fmtDuration(j.ended_at - j.started_at)}` : ''} · {fmtKm(j.distance_m)}
+            {walk && j.steps != null ? ` · ${j.steps.toLocaleString(deviceLocale())} steps` : ''}
+            {!walk && j.new_m >= 50 ? <T variant="small" color={t.primary} style={{ fontWeight: '700' }}>{` · ${fmtKm(Math.min(j.new_m, j.distance_m))} new`}</T> : null}
+          </T>
         )}
       </View>
+      {!status && !walk ? <PurposePill purpose={purpose} guessed={guessed} onPress={onTag} small /> : null}
+      <Ionicons name="chevron-forward" size={16} color={t.muted} />
     </Pressable>
   );
 }
 
 function groupByMonth(rows: JourneyRow[]) {
-  const out: { title: string; data: JourneyRow[] }[] = [];
+  const out: { title: string; short: string; trips: JourneyRow[]; data: DayGroup<JourneyRow>[] }[] = [];
   for (const r of rows) {
-    const title = new Date(r.started_at).toLocaleDateString(deviceLocale(), { month: 'long', year: 'numeric' });
-    let s = out[out.length - 1];
-    if (!s || s.title !== title) out.push((s = { title, data: [] }));
-    s.data.push(r);
+    const d = new Date(r.started_at);
+    const title = d.toLocaleDateString(deviceLocale(), { month: 'long', year: 'numeric' });
+    let sec = out[out.length - 1];
+    if (!sec || sec.title !== title) out.push((sec = { title, short: d.toLocaleDateString(deviceLocale(), { month: 'short', year: '2-digit' }), trips: [], data: [] }));
+    sec.trips.push(r);
   }
+  for (const sec of out) sec.data = groupByDay(sec.trips);
   return out;
 }

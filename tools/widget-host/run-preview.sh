@@ -127,7 +127,8 @@ tap "^Journeys\|" && appshot 12-journeys 6
 swipe_up; appshot 12-journeys-more 2
 adb shell input swipe 540 700 540 1900 400; sleep 2
 tap "Purpose: " && appshot 13-purpose-sheet 3 && adb shell input keyevent KEYCODE_BACK && sleep 2
-tap "(?i)^(mon|tue|wed|thu|fri|sat|sun)[a-z]*,? " && appshot 14-journey-detail 8 && swipe_up && appshot 14-journey-detail-2 2 && adb shell input keyevent KEYCODE_BACK && sleep 2
+tap "^[A-Z][^|]*, [0-9]{1,2}:[0-9]{2}" && appshot 14-journey-detail 8 && swipe_up && appshot 14-journey-detail-2 2 && adb shell input keyevent KEYCODE_BACK && sleep 2
+to_top; tap "^My life mapped" && appshot 12-life 4 && tap "^Month$" && appshot 12-life-month 2 && tap "^All$" && appshot 12-life-all 2 && back
 tap "^Discoveries\|" && sleep 5
 # the first download of places for an area can take up to a minute on the free server
 for i in $(seq 1 18); do adb shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1; adb pull /sdcard/ui.xml /tmp/ui.xml > /dev/null 2>&1; grep -q "Save for later" /tmp/ui.xml && break; sleep 5; done
@@ -145,7 +146,7 @@ adb shell input swipe 540 700 540 1900 300; adb shell input swipe 540 700 540 19
 adb shell input swipe 540 1800 540 900 600; sleep 2
 tap "More insights" && appshot 21-insights-locked 4 && tap "Preview it free" && appshot 22-insights 5 && swipe_up && appshot 22-insights-2 2 && adb shell input keyevent KEYCODE_BACK && sleep 2
 tap "^Explore\|" && sleep 3
-tap "Plan a trip" && sleep 3 && { ! adb exec-out uiautomator dump /dev/tty 2>/dev/null | grep -q "Preview it free" || { tap "Preview it free"; sleep 2; }; } && appshot 23-plan 2
+tap "Plan a trip|^Find an adventure" && sleep 3 && { ! adb exec-out uiautomator dump /dev/tty 2>/dev/null | grep -q "Preview it free" || { tap "Preview it free"; sleep 2; }; } && appshot 23-plan 2
 tap "^Hills & mountains" && sleep 1
 swipe_up; appshot 23-plan-2 1; swipe_up; swipe_up; appshot 23-plan-3 1
 tap "Plan my adventure" && sleep 5
@@ -169,7 +170,7 @@ tap "^Profile\|" && appshot 25-profile 4
 tap "Wanderer, the proposed" && appshot 26-wanderer 4 && swipe_up && appshot 26-wanderer-2 2 && adb shell input keyevent KEYCODE_BACK && sleep 2
 # ---- New in this build: purposes, walks, adventures, memories and recap, Hidden Gems ----
 tap "^Explore\|" && sleep 2
-tap "^Start adventure" && appshot 30-start-sheet 3 && back
+tap "^Start adventure|^Start recording" && appshot 30-start-sheet 3 && back
 open_link purposes && appshot 31-purposes 1 && swipe_up && swipe_up && appshot 31-purposes-2 1 && tap "Show my roads by purpose" && appshot 32-purpose-map 12
 tap "^Journeys\|" && sleep 3 && tap "^Walks" && appshot 33-walks 3 && tap "(Morning|Afternoon|Evening|Night) walk" && appshot 34-walk-detail 8 && back
 open_link adventures 6 && appshot 35-adventures 2 && swipe_up && appshot 35-adventures-2 2 && back

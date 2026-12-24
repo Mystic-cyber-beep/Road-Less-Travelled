@@ -373,3 +373,29 @@ export function withContext<T extends Place>(list: T[], dist: (a: LonLat, b: Lon
     return best ? { ...p, context: `near ${best.n}` } : p;
   });
 }
+
+const WHY: Record<PlaceKind, string> = {
+  lookout: 'A view worth pulling over for',
+  waterfall: 'Running water and a short walk; best after rain',
+  beach: 'Sand, sea air and room to stretch your legs',
+  picnic: 'Somewhere to stop, unpack lunch and stay a while',
+  reserve: 'Trees, birdsong and tracks to wander',
+  camp: 'A base for a night under the stars',
+  garden: 'A quiet garden for a slow walk',
+  heritage: 'A piece of local history to stand in front of',
+  scenic: 'The drive itself is the reason to go',
+  thrift: 'A rummage for something with a past',
+  cafe: 'A local café for a coffee stop',
+  market: 'Local stalls and something good to eat',
+  farm: 'Fresh produce straight from where it grows',
+};
+
+/** One honest line on why a place might be worth the trip: its own description, else what the kind offers. */
+export function whyGo(p: Place): string {
+  const d = (p.info.description ?? '').replace(/\s+/g, ' ').trim();
+  if (d.length >= 20) {
+    const first = d.split(/(?<=[.!?])\s/)[0];
+    return first.length <= 110 ? first : first.slice(0, 107).replace(/\s+\S*$/, '') + '…';
+  }
+  return WHY[p.kind] ?? 'Somewhere new to explore';
+}

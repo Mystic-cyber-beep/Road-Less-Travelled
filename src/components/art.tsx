@@ -89,6 +89,33 @@ export function RouteThumb({ segs, size = 84, color, seed = 1, style, children }
   );
 }
 
+/** A day's map: every journey of the day in its own colour, on one shared projection. */
+export function DayThumb({ trips, width, height, seed = 1, style, children }: {
+  trips: { segs: LonLat[][]; color: string }[]; width: number; height: number; seed?: number; style?: StyleProp<ViewStyle>; children?: ReactNode;
+}) {
+  const t = useTheme();
+  const paper = t.dark ? '#1F2A24' : '#EFE8D8';
+  const drawn = useMemo(() => {
+    const all = trips.flatMap((x) => x.segs);
+    const box = Math.max(width, height);
+    const { paths } = projectRoute(all, box, 14);
+    // projectRoute centres within a square; shift into the wider frame
+    const dx = (width - box) / 2, dy = (height - box) / 2;
+    let i = 0;
+    return trips.map((x) => ({ color: x.color, paths: x.segs.filter((s) => s.length >= 2).map(() => paths[i++]).filter(Boolean) })).map((g) => ({ ...g, dx, dy }));
+  }, [trips, width, height]);
+  return (
+    <View style={[{ width, height, borderRadius: 18, overflow: 'hidden', backgroundColor: paper }, style]}>
+      <Topo width={width} height={height} seed={seed} opacity={t.dark ? 0.18 : 0.16} hills={3} rings={7} color={t.dark ? '#8FB59F' : '#8A7B5A'} />
+      <Svg width={width} height={height} style={{ position: 'absolute' }}>
+        {drawn.flatMap((g, gi) => g.paths.map((d, i) => <Path key={`h${gi}-${i}`} d={d} transform={`translate(${g.dx},${g.dy})`} stroke={t.dark ? '#000' : '#fff'} strokeOpacity={0.75} strokeWidth={6.5} fill="none" strokeLinecap="round" strokeLinejoin="round" />))}
+        {drawn.flatMap((g, gi) => g.paths.map((d, i) => <Path key={`p${gi}-${i}`} d={d} transform={`translate(${g.dx},${g.dy})`} stroke={g.color} strokeWidth={3.2} fill="none" strokeLinecap="round" strokeLinejoin="round" />))}
+      </Svg>
+      {children}
+    </View>
+  );
+}
+
 export function projectRoute(segs: LonLat[][], size: number, pad: number) {
   const all = segs.flat();
   if (all.length < 2) return { paths: [] as string[], start: null, end: null };

@@ -9,10 +9,13 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { ActivityIndicator, Alert, Image, Linking, Modal, Pressable, ScrollView, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ExploreMap, ExploreMapHandle, MapPin } from '../../components/ExploreMap';
+import { Patch } from '../../components/art';
 import { Avatar, Button, Chip, IconButton, Row, T } from '../../components/ui';
 import { Suggestion } from '../../core/explore';
 import { LonLat, haversine } from '../../core/geo';
-import { PLACE_KINDS, Place, genericName, isSuggestable, kindsLabel, placeLabel, placeNotes } from '../../core/places';
+import { PLACE_KINDS, Place, genericName, isSuggestable, kindsLabel, placeLabel, placeNotes, whyGo } from '../../core/places';
+import { LifeSummary, lifeSummary, periodRange } from '../../core/lifeMapped';
+import { LifeBar, lifeFacts } from '../../components/LifeMapped';
 import { PlacePhoto } from '../../components/PlacePhoto';
 import { ExplorationPlan, googleMapsUrl } from '../../core/router';
 import { getDb, kvGet, kvSet } from '../../data/db';
@@ -74,6 +77,7 @@ export default function ExploreScreen() {
   const [here, setHere] = useState<LonLat | null>(null);
   const [zoomedOut, setZoomedOut] = useState(false); // Wander's amber shows from suburb level
   const [myKm, setMyKm] = useState<number | null>(null); // null while loading: never show a false zero
+  const [week, setWeek] = useState<LifeSummary | null>(null);
   const autoTrack = useApp((s) => s.autoTrack);
   const viewRef = useRef<{ bounds: [number, number, number, number]; zoom: number } | null>(null);
   const placeTapAt = useRef(0);
@@ -151,6 +155,11 @@ export default function ExploreScreen() {
       getDb()
         .then((db) => db.getFirstAsync<{ m: number }>('SELECT COALESCE(SUM(len), 0) AS m FROM explored WHERE user_id = ?', store.get().me.id))
         .then((r) => setMyKm(r?.m ?? 0))
+        .catch(() => {});
+      const wk = periodRange('week');
+      getDb()
+        .then((db) => db.getAllAsync<any>('SELECT id, started_at, ended_at, status, distance_m, new_m, purpose, places, activity, steps FROM journeys WHERE user_id = ? AND started_at >= ?', store.get().me.id, wk.start))
+        .then((rows) => setWeek(lifeSummary(rows, wk)))
         .catch(() => {});
       listDiscoveries().then(setDiscoveries).catch(() => {});
       familyDiscoveries().then(setFamDisc).catch(() => {});
@@ -433,7 +442,7 @@ export default function ExploreScreen() {
           <AdventureCard
             wander={wander} zoomedOut={zoomedOut} km={myKm} nearby={nearby} showDistance={!!here} autoLabel={autoTrackLabel(autoTrack)} autoOn={isAutoActive(autoTrack)}
             surpriseLoading={loading?.what === 'surprise'}
-            onStart={() => setStartOpen(true)} onSurprise={() => doSurprise(false)} onPlace={onPlacePress}
+            onStart={() => setStartOpen(true)} onSurprise={() => doSurprise(false)} onPlace={onPlacePress} week={week} onWander={toggleWander}
             small={cardSmall} onToggleSmall={() => { setCardSmall(!cardSmall); kvSet('explore:cardSmall', !cardSmall).catch(() => {}); }} mine={me.color}
           />
         ) : (
@@ -607,9 +616,10 @@ function MapLegend({ wander, mine, purpose }: { wander: boolean; mine: string; p
   );
 }
 
-function AdventureCard({ wander, zoomedOut, km, nearby, showDistance, autoLabel, autoOn, surpriseLoading, onStart, onSurprise, onPlace, small, onToggleSmall, mine }: {
+function AdventureCard({ wander, zoomedOut, km, nearby, showDistance, autoLabel, autoOn, surpriseLoading, onStart, onSurprise, onPlace, small, onToggleSmall, mine, week, onWander }: {
   wander: boolean; zoomedOut?: boolean; km: number | null; nearby: (Place & { distance: number })[]; showDistance: boolean; autoLabel: string; autoOn: boolean; surpriseLoading: boolean;
   onStart: () => void; onSurprise: () => void; onPlace: (p: Place) => void; small: boolean; onToggleSmall: () => void; mine: string;
+  week: LifeSummary | null; onWander: () => void;
 }) {
   const t = useTheme();
   const autoReady = useAutoReady();
@@ -618,7 +628,7 @@ function AdventureCard({ wander, zoomedOut, km, nearby, showDistance, autoLabel,
     return (
       <View style={[{ backgroundColor: t.overlay, borderRadius: 22, padding: 8, paddingLeft: 16, flexDirection: 'row', alignItems: 'center', gap: 10, borderWidth: 1, borderColor: t.border }, cardShadow(t)]}>
         <Pressable onPress={onToggleSmall} accessibilityRole="button" accessibilityLabel="Show the adventure card" style={{ flex: 1 }}>
-          <T variant="displaySm" numberOfLines={1}>{wander ? 'Wandering' : 'Where to next?'}</T>
+          <T variant="displaySm" numberOfLines={1}>{wander ? 'Wandering' : 'Your world is waiting'}</T>
           <T variant="small" numberOfLines={1} style={{ fontSize: 12 }}>{wander ? (zoomedOut ? 'Zoom in to see new roads in amber' : 'Amber roads are new to you') : km == null ? 'Loading your roads…' : `${fmtKm(km)} explored`}</T>
         </Pressable>
         <Button title="Start" icon="play" onPress={onStart} />
@@ -627,6 +637,10 @@ function AdventureCard({ wander, zoomedOut, km, nearby, showDistance, autoLabel,
         </Pressable>
       </View>
     );
+  }
+  if (!wander) {
+    return <WelcomeCard km={km} featured={nearby[0] ?? null} showDistance={showDistance} week={week} autoLabel={autoLabel} autoOn={autoOn} autoReady={autoReady}
+      surpriseLoading={surpriseLoading} onStart={onStart} onSurprise={onSurprise} onPlace={onPlace} onToggleSmall={onToggleSmall} onWander={onWander} />;
   }
   return (
     <View style={[{ backgroundColor: t.overlay, borderRadius: 26, paddingHorizontal: 18, paddingTop: 14, paddingBottom: 12, gap: 12, borderWidth: 1, borderColor: t.border }, cardShadow(t)]}>
@@ -679,6 +693,79 @@ function AdventureCard({ wander, zoomedOut, km, nearby, showDistance, autoLabel,
         <Pressable onPress={() => router.push('/plan')} accessibilityRole="button" hitSlop={6} style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
           <Ionicons name="sparkles" size={14} color={WANDER_AMBER} />
           <T variant="small" style={{ fontSize: 12, fontWeight: '800', color: t.dark ? WANDER_AMBER : '#B5650F' }}>Plan a trip</T>
+        </Pressable>
+      </Row>
+    </View>
+  );
+}
+
+function greeting(): string {
+  const h = new Date().getHours();
+  return h < 5 ? 'Night owl' : h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening';
+}
+
+/** Parked, not recording: a warm, photo-led welcome with one real nearby idea. Collapsible; never blocks the map. */
+function WelcomeCard({ km, featured, showDistance, week, autoLabel, autoOn, autoReady, surpriseLoading, onStart, onSurprise, onPlace, onToggleSmall, onWander }: {
+  km: number | null; featured: (Place & { distance: number }) | null; showDistance: boolean; week: LifeSummary | null; autoLabel: string; autoOn: boolean; autoReady: boolean | null;
+  surpriseLoading: boolean; onStart: () => void; onSurprise: () => void; onPlace: (p: Place) => void; onToggleSmall: () => void; onWander: () => void;
+}) {
+  const t = useTheme();
+  const { width } = useWindowDimensions();
+  const w = Math.min(width, 560) - 24 - 28;
+  const facts = week ? lifeFacts(week).slice(0, 2) : [];
+  return (
+    <View style={[{ backgroundColor: t.overlay, borderRadius: 26, padding: 14, gap: 12, borderWidth: 1, borderColor: t.border }, cardShadow(t)]}>
+      <Pressable onPress={onToggleSmall} hitSlop={12} accessibilityLabel="Make the card smaller" style={{ position: 'absolute', right: 10, top: 8, padding: 6, zIndex: 2 }}>
+        <Ionicons name="chevron-down" size={22} color={t.muted} />
+      </Pressable>
+      <View style={{ gap: 2, paddingRight: 30, paddingHorizontal: 4 }}>
+        <T variant="label" color={t.primary} style={{ fontSize: 11 }}>{greeting()}</T>
+        <T variant="display" numberOfLines={1} adjustsFontSizeToFit>Your world is waiting</T>
+      </View>
+
+      {featured ? (
+        <Pressable onPress={() => onPlace(featured)} accessibilityRole="button" accessibilityLabel={`Featured nearby: ${placeLabel(featured)}. ${whyGo(featured)}`}
+          style={({ pressed }) => [{ borderRadius: 18, overflow: 'hidden', backgroundColor: t.cardAlt }, pressed && { opacity: 0.9 }]}>
+          <PlacePhoto place={featured} width={w} height={118} onPress={() => onPlace(featured)} />
+          <View style={{ padding: 12, gap: 2 }}>
+            <T variant="label" color={PLACE_KINDS[featured.kind].color} style={{ fontSize: 10.5 }} numberOfLines={1}>
+              Nearby · {PLACE_KINDS[featured.kind].label}{showDistance ? ` · ${fmtKm(featured.distance)} away` : ''}
+            </T>
+            <T style={{ fontFamily: 'Fraunces_600SemiBold', fontSize: 19, lineHeight: 23 }} numberOfLines={1}>{placeLabel(featured)}</T>
+            <T variant="small" numberOfLines={2}>{whyGo(featured)}</T>
+          </View>
+        </Pressable>
+      ) : (
+        <View style={{ borderRadius: 18, overflow: 'hidden', backgroundColor: t.cardAlt, flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12 }}>
+          <Patch motif="trailhead" palette="forest" size={58} />
+          <T variant="small" style={{ flex: 1 }}>Every adventure starts somewhere. Zoom in on an area to see places nearby, or let the planner suggest an outing.</T>
+        </View>
+      )}
+
+      <Button title="Start recording" icon="play" size="lg" onPress={onStart} />
+      <Row gap={10}>
+        <Button title="Just wander" icon="compass" kind="secondary" onPress={onWander} style={{ flex: 1 }} />
+        <Button title="Find an adventure" icon="sparkles" kind="secondary" onPress={() => router.push('/plan')} style={{ flex: 1 }} />
+      </Row>
+
+      <Pressable onPress={() => router.push('/life')} accessibilityRole="button" accessibilityLabel="My life mapped: your week in the world" style={{ gap: 6, paddingHorizontal: 4 }}>
+        <Row style={{ justifyContent: 'space-between' }}>
+          <T variant="small" style={{ fontWeight: '800', fontSize: 12 }} color={t.text}>Your week in the world</T>
+          <T variant="small" style={{ fontSize: 12 }} numberOfLines={1}>{week?.trips ? facts.join(' · ') : km == null ? 'Loading…' : km > 0 ? `${fmtKm(km)} explored so far` : 'Nothing yet this week'}</T>
+        </Row>
+        {week?.trips ? <LifeBar s={week} height={7} /> : null}
+      </Pressable>
+
+      <Row style={{ justifyContent: 'space-between', paddingHorizontal: 4 }}>
+        <Pressable onPress={() => router.push('/auto-recording')} accessibilityRole="button" hitSlop={6} style={{ flexDirection: 'row', alignItems: 'center', gap: 7, flexShrink: 1 }}>
+          <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: autoOn ? (autoReady === false ? '#C4553F' : t.primary) : t.muted }} />
+          <T variant="small" numberOfLines={1} style={{ fontSize: 12, flexShrink: 1, fontWeight: autoOn && autoReady === false ? '800' : undefined }}>
+            {autoOn ? (autoReady === false ? 'Auto-recording needs attention' : 'Auto-recording ready') : autoLabel.startsWith('Paused') ? autoLabel : 'Auto-recording off · set up'}
+          </T>
+        </Pressable>
+        <Pressable onPress={onSurprise} accessibilityRole="button" hitSlop={6} style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
+          {surpriseLoading ? <ActivityIndicator size="small" color={t.primary} /> : <Ionicons name="dice" size={14} color={t.primary} />}
+          <T variant="small" style={{ fontSize: 12, fontWeight: '800' }} color={t.primary}>Surprise road</T>
         </Pressable>
       </Row>
     </View>

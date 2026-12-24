@@ -1,0 +1,137 @@
+import { PurposeKey, isPurpose } from './purpose';
+
+/**
+ * "My life mapped": a private, non-judgemental look at a day, week, month, year or all time,
+ * worked out on the phone from recorded journeys. Only what was actually recorded is counted:
+ * no invented time outdoors, and untagged trips stay "unclassified" rather than guessed.
+ */
+export type Period = 'day' | 'week' | 'month' | 'year' | 'all';
+export const PERIODS: Period[] = ['day', 'week', 'month', 'year', 'all'];
+
+export interface LifeJourney {
+  id: string;
+  started_at: number;
+  ended_at: number | null;
+  status: string;
+  distance_m: number;
+  new_m: number;
+  purpose: string | null;
+  places: string | null;
+  activity: string;
+  steps: number | null;
+}
+
+export interface Range { start: number; end: number; period: Period }
+
+/** The period containing `now`, moved back (offset < 0) or forward by whole periods. Weeks start on Monday. */
+export function periodRange(period: Period, now = Date.now(), offset = 0): Range {
+  const d = new Date(now);
+  if (period === 'all') return { start: 0, end: Number.MAX_SAFE_INTEGER, period };
+  if (period === 'day') {
+    const s = new Date(d.getFullYear(), d.getMonth(), d.getDate() + offset);
+    return { start: s.getTime(), end: new Date(s.getFullYear(), s.getMonth(), s.getDate() + 1).getTime(), period };
+  }
+  if (period === 'week') {
+    const back = (d.getDay() + 6) % 7;
+    const s = new Date(d.getFullYear(), d.getMonth(), d.getDate() - back + offset * 7);
+    return { start: s.getTime(), end: new Date(s.getFullYear(), s.getMonth(), s.getDate() + 7).getTime(), period };
+  }
+  if (period === 'month') {
+    const s = new Date(d.getFullYear(), d.getMonth() + offset, 1);
+    return { start: s.getTime(), end: new Date(s.getFullYear(), s.getMonth() + 1, 1).getTime(), period };
+  }
+  const s = new Date(d.getFullYear() + offset, 0, 1);
+  return { start: s.getTime(), end: new Date(s.getFullYear() + 1, 0, 1).getTime(), period };
+}
+
+export interface LifeSummary {
+  trips: number;
+  drives: number;
+  walks: number;
+  /** recorded kilometres of driving by trip purpose; untagged trips are 'unclassified' */
+  km: Record<PurposeKey, number>;
+  driveKm: number;
+  walkKm: number;
+  newKm: number;
+  /** time spent on recorded journeys (not time outdoors, which isn't known) */
+  movingMs: number;
+  /** null when no walk recorded steps: never shown as zero */
+  steps: number | null;
+  places: { name: string; times: number }[];
+  /** the very first journeys of this kind in the whole history fall in this period */
+  firstWalk: boolean;
+  firstDrive: boolean;
+}
+
+const placesOf = (j: LifeJourney): string[] => {
+  try { const p = j.places ? JSON.parse(j.places) : []; return Array.isArray(p) ? p.filter((x) => typeof x === 'string' && x.trim()) : []; } catch { return []; }
+};
+
+const counted = (j: LifeJourney) => j.status === 'complete';
+
+export function lifeSummary(all: LifeJourney[], r: Range): LifeSummary {
+  const js = all.filter((j) => counted(j) && j.started_at >= r.start && j.started_at < r.end);
+  const km: Record<PurposeKey, number> = { adventure: 0, everyday: 0, work: 0, unclassified: 0 };
+  let driveKm = 0, walkKm = 0, newKm = 0, movingMs = 0, steps = 0, hasSteps = false, walks = 0;
+  const places = new Map<string, number>();
+  for (const j of js) {
+    const walk = j.activity === 'walk';
+    if (walk) {
+      walks++;
+      walkKm += j.distance_m / 1000;
+      if (j.steps != null) { steps += j.steps; hasSteps = true; }
+    } else {
+      driveKm += j.distance_m / 1000;
+      km[isPurpose(j.purpose) ? j.purpose : 'unclassified'] += j.distance_m / 1000;
+      newKm += Math.min(j.new_m, j.distance_m) / 1000;
+    }
+    if (j.ended_at && j.ended_at > j.started_at) movingMs += j.ended_at - j.started_at;
+    for (const p of new Set(placesOf(j))) places.set(p, (places.get(p) ?? 0) + 1);
+  }
+  const firstOf = (walk: boolean) => {
+    const first = all.filter((j) => counted(j) && (j.activity === 'walk') === walk).reduce<LifeJourney | null>((a, j) => (!a || j.started_at < a.started_at ? j : a), null);
+    return !!first && r.period !== 'all' && first.started_at >= r.start && first.started_at < r.end;
+  };
+  return {
+    trips: js.length,
+    drives: js.length - walks,
+    walks,
+    km,
+    driveKm,
+    walkKm,
+    newKm,
+    movingMs,
+    steps: hasSteps ? steps : null,
+    places: [...places.entries()].map(([name, times]) => ({ name, times })).sort((a, b) => b.times - a.times || a.name.localeCompare(b.name)),
+    firstWalk: firstOf(true),
+    firstDrive: firstOf(false),
+  };
+}
+
+/** A warm, factual line for the period. Never a judgement about a quiet stretch. */
+export function lifeHeadline(s: LifeSummary, period: Period): string {
+  const when = period === 'day' ? 'today' : period === 'week' ? 'this week' : period === 'month' ? 'this month' : period === 'year' ? 'this year' : 'so far';
+  if (!s.trips) return period === 'all' ? 'Every adventure starts somewhere' : 'A quiet stretch: the map will be here when you head out';
+  if (s.firstWalk) return 'Your first recorded walk: a lovely start';
+  if (s.firstDrive) return 'Your first recorded drive: the map begins';
+  if (s.newKm >= 1) return `${fmt(s.newKm)} km of road new to you ${when}`;
+  if (s.places.length) return `Out and about around ${s.places[0].name}`;
+  return `${s.trips} ${s.trips === 1 ? 'journey' : 'journeys'} ${when}`;
+}
+
+const fmt = (km: number) => (km >= 10 ? Math.round(km).toString() : km.toFixed(1));
+
+export interface DayGroup<J extends { started_at: number }> { key: string; start: number; items: J[] }
+
+/** Journeys grouped by local calendar day, newest day first, each day's trips in time order. */
+export function groupByDay<J extends { started_at: number }>(rows: J[]): DayGroup<J>[] {
+  const map = new Map<string, DayGroup<J>>();
+  for (const r of rows) {
+    const d = new Date(r.started_at);
+    const key = `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
+    let g = map.get(key);
+    if (!g) map.set(key, (g = { key, start: new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime(), items: [] }));
+    g.items.push(r);
+  }
+  return [...map.values()].sort((a, b) => b.start - a.start).map((g) => ({ ...g, items: g.items.sort((a, b) => a.started_at - b.started_at) }));
+}
