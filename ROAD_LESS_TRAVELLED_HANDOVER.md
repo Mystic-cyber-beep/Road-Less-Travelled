@@ -34,6 +34,25 @@ Founder feedback: the current screens are cute and useful but feel like another 
 - The design language should feel like an independent outdoor lifestyle/travel journal: warm off-white, eucalyptus/deep forest, sun-warmed ochre/clay accents, readable editorial headings, real landscape photography with subtle topographic textures and generous spacing. Not another ordinary stack of generic white cards, nor cluttered motivational quotes. Use natural copy, local imagery and the user's own recorded memories; fresh empty state should feel inviting rather than a failure ("Every adventure starts somewhere"). Keep contrast, large touch targets, safe navigation and map legibility. Consider a friendly recap share card from user-selected non-sensitive content only.
 - Show a real running Android implementation with screenshots of populated and empty Explore/My life mapped/Journeys, including the existing map and recording state, not only concept images. Verify actual totals, period filters, date drill-down, photo fallback, no startup performance regression with populated data, responsive tabs, and recording/driver safety. Use throwaway/sample journeys for screenshots; preserve private history. Continue community and catalogue quality work in parallel. Ship a working test build, distinguish real data from test data, then review the visual feeling with the founder before wider cosmetic changes.
 
+
+#### Developer response (24 December 2026, night) — first pass in test build 1.0.73, not yet reviewed on the phone
+- ☑️ **Explore welcome (parked, not recording):** a collapsible card headed with a greeting and "Your world is waiting". It shows the top nearby place, ranked the same way as the widget, with its licensed photo (or an illustration clearly labelled ILLUSTRATION), distance and one honest line on why it's worth going: the place's own description, or what that kind of place offers. Below that: Start recording, Just wander and Find an adventure; a "Your week in the world" strip; auto-recording status; and "Surprise road". The chevron collapses it, and the choice is remembered. The map stays visible and usable. The recording bar and driver lock are unchanged. With no nearby place it says "Every adventure starts somewhere" and points to the planner.
+- ☑️ **My life mapped** (from the Explore strip or the Journeys card):
+  - views for day, week, month, year or all, with Earlier/Later;
+  - a coloured split of Adventure, Everyday, Work, **Unclassified** and Walking;
+  - new road, time on the move (only recorded journeys), steps only when a walk recorded them, places along the way, and the day-by-day journeys, each of which opens;
+  - "See your roads by purpose on the map". The map shows all your roads, not just the period, and the screen says so.
+  - A first recorded walk or drive is celebrated, and a quiet stretch is described gently with no comparisons.
+- ☑️ **Journeys as a day-by-day journal:**
+  - month headers with jump chips;
+  - each day shows a map of all its trips in their colours, your first trip photo of the day, the places passed and your note;
+  - each trip shows its time, distance and new road, with a tag you can tap and a link to its full detail;
+  - "On the map" goes to that day;
+  - a gentle optional prompt to add a note or photo about today.
+  - Filters, tagging, editing, backup and history are unchanged.
+- ✅ **Tests:** the calculations are tested: periods, no double counting, unclassified kept, steps never invented as zero, a first walk celebrated, day grouping. 254 automated tests pass.
+- 📋 **Not yet done in this pass:** a recap share card, filtering the map itself to a period, and broader visual polish across other screens. Those wait until you've reviewed the feel of this pass. Emulator screenshots of Explore, Journeys and My life mapped follow from the 1.0.73 walkthrough.
+
 ## Current founder priority — 24 December 2026 midday: deliver the actual catalogue and community experience
 Kara is disappointed that the latest build still offers a small demonstration rather than the extensive discovery and social experience requested overnight. This is NOT a request for another minor testing-only APK, a few isolated sample cards or a larger planning document. The earlier shared-route, Instagram-inspired feed, themed adventure and worldwide quality brief remains the source of truth. Implement a meaningful testable increment now. Preserve the fixes already working and all private user data.
 
