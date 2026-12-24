@@ -39,9 +39,9 @@ describe('the curated destination list', () => {
     }
   });
 
-  test('a varied set across South Australian regions and two international pilots', () => {
+  test('a varied set across South Australian regions and an international pilot', () => {
     const n = curationCounts();
-    expect(n.total).toBeGreaterThanOrEqual(25);
+    expect(n.total).toBeGreaterThanOrEqual(24);
     const sa = ['adelaide', 'adelaide-hills', 'fleurieu', 'barossa', 'clare', 'yorke', 'flinders', 'limestone-coast', 'kangaroo-island'].filter((r) => n.byRegion[r]);
     expect(sa.length).toBeGreaterThanOrEqual(6);
     expect(n.byRegion.bali).toBeGreaterThanOrEqual(2);

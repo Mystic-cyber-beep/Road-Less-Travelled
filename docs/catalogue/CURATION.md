@@ -75,4 +75,107 @@ no paid APIs.
 - **Photo of the week** (`src/core/spotlight.ts`): landscape photos of scenic curated places form
   the editorial rotation for the Home hero, per region, until moderated member photos take over.
 
-CURATION_COUNTS_PLACEHOLDER
+## The current set (exact counts)
+
+**24 curated destinations**, all reviewed: 22 in South Australia across 9 regions, 2 in Bali (pilot). Each has an openly licensed Wikimedia Commons photo that was looked at (20 are also in the Photo of the week rotation). They sit alongside 30 older photo-only entries in the same file (13 of them with a reviewed photo).
+
+By region and main kind:
+
+| Region | waterfall | beach | lookout | reserve | heritage | Total |
+| --- | --- | --- | --- | --- | --- | --- |
+| Adelaide & the coast |  |  |  | 1 |  | 1 |
+| Adelaide Hills |  |  |  | 1 |  | 1 |
+| Fleurieu Peninsula | 1 | 3 |  | 2 | 1 | 7 |
+| Barossa & Gawler |  |  | 2 |  |  | 2 |
+| Clare Valley & Mid North |  |  |  |  | 1 | 1 |
+| Yorke Peninsula |  |  |  | 1 |  | 1 |
+| Kangaroo Island |  | 2 | 1 |  | 1 | 4 |
+| Limestone Coast |  |  | 1 | 3 |  | 4 |
+| Flinders Ranges |  |  | 1 |  |  | 1 |
+| Bali (pilot) | 1 |  | 1 |  |  | 2 |
+| **All** | 2 | 5 | 6 | 8 | 3 | **24** |
+
+Evidence behind them: 26 knowledge, 24 photo, 22 map, 13 wikidata, 3 official records; 22 are pinned to their OpenStreetMap record, 13 to a Wikidata item, and 3 have an official page the catalogue build confirmed names the place.
+
+### Every curated destination
+
+| Destination | Region | Kind | Walk | Photo (author, licence) | Evidence | Checked |
+| --- | --- | --- | --- | --- | --- | --- |
+| Hallett Cove Conservation Park | Adelaide & the coast | reserve/heritage/lookout | 2.2 km, moderate | [Hallett Cove Sugarloaf (48927310358).jpg](https://commons.wikimedia.org/wiki/File:Hallett_Cove_Sugarloaf_(48927310358).jpg) (Luke Anderson from Adelaide, Australia, CC BY 2.0) | knowledge, map, official, photo, wikidata | 2026-12-24 |
+| Horsnell Gully Conservation Park | Adelaide Hills | reserve/heritage | 3.0 km, moderate | [Horsnell Gully.JPG](https://commons.wikimedia.org/wiki/File:Horsnell_Gully.JPG) (Foraminifera, CC BY-SA 3.0) | knowledge, map, photo, wikidata | 2026-12-24 |
+| Ingalalla Falls | Fleurieu Peninsula | waterfall | 0.6 km, easy | [Ingalalla Waterfalls.jpg](https://commons.wikimedia.org/wiki/File:Ingalalla_Waterfalls.jpg) (GGrudge, CC BY 2.0) | knowledge, map, photo, wikidata | 2026-12-24 |
+| Ochre Point, Moana | Fleurieu Peninsula | reserve/beach/lookout | – | [Moana-Ochre-point-0857.jpg](https://commons.wikimedia.org/wiki/File:Moana-Ochre-point-0857.jpg) (Vmenkov, CC BY-SA 3.0) | knowledge, map, photo, wikidata | 2026-12-24 |
+| Onkaparinga River National Park | Fleurieu Peninsula | reserve/lookout | 3.0 km, hard | [Onkaparinga NP river.JPG](https://commons.wikimedia.org/wiki/File:Onkaparinga_NP_river.JPG) (Diceman, CC BY-SA 3.0) | knowledge, map, photo, wikidata | 2026-12-24 |
+| Port Willunga | Fleurieu Peninsula | beach/heritage | – | [Port Willunga Old Jetty Sunset.jpg](https://commons.wikimedia.org/wiki/File:Port_Willunga_Old_Jetty_Sunset.jpg) (Nolham, CC BY-SA 4.0) | knowledge, photo | 2026-12-24 |
+| Second Valley | Fleurieu Peninsula | beach | – | [Second Valley Beach (50074386452).jpg](https://commons.wikimedia.org/wiki/File:Second_Valley_Beach_(50074386452).jpg) (Luke Anderson from Adelaide, Australia, CC BY 2.0) | knowledge, photo | 2026-12-24 |
+| Talisker Conservation Park | Fleurieu Peninsula | heritage/reserve | 1.5 km, moderate | [Talisker Conservation Park open cut.JPG](https://commons.wikimedia.org/wiki/File:Talisker_Conservation_Park_open_cut.JPG) (Foraminifera, CC BY-SA 3.0) | knowledge, map, photo, wikidata | 2026-12-24 |
+| Waitpinga Beach | Fleurieu Peninsula | beach | – | [Waitpinga Beach, early evening, looking east, Jan 2012.](https://commons.wikimedia.org/wiki/File:Waitpinga_Beach,_early_evening,_looking_east,_Jan_2012.jpg) (DarrylLawson, CC BY-SA 3.0) | knowledge, map, photo, wikidata | 2026-12-24 |
+| Eden Valley Lookout | Barossa & Gawler | lookout | – | [Eden Valley Lookout.jpg](https://commons.wikimedia.org/wiki/File:Eden_Valley_Lookout.jpg) (Jeff Marquis, CC BY 2.0) | knowledge, map, photo | 2026-12-24 |
+| Menglers Hill Lookout | Barossa & Gawler | lookout | – | [Afternoon light, Menglers Hill Lookout, Barossa Valley,](https://commons.wikimedia.org/wiki/File:Afternoon_light,_Menglers_Hill_Lookout,_Barossa_Valley,_South_Australia_(6178264796).jpg) (Rexness, CC BY-SA 2.0) | knowledge, map, photo | 2026-12-24 |
+| Burra Monster Mine | Clare Valley & Mid North | heritage/lookout | – | [Burra Monster Mine, Burra, South Australia.jpg](https://commons.wikimedia.org/wiki/File:Burra_Monster_Mine,_Burra,_South_Australia.jpg) (Rabogna, CC BY-SA 4.0) | knowledge, map, photo | 2026-12-24 |
+| Dhilba Guuranda-Innes National Park | Yorke Peninsula | reserve/beach/heritage | – | [Innes National Park.jpg](https://commons.wikimedia.org/wiki/File:Innes_National_Park.jpg) (Foraminifera, CC BY-SA 3.0) | knowledge, map, official, photo, wikidata | 2026-12-24 |
+| Cape Willoughby Lighthouse | Kangaroo Island | heritage/lookout | – | [Cape Willoughby Light.jpg](https://commons.wikimedia.org/wiki/File:Cape_Willoughby_Light.jpg) (mrpbps, CC BY 2.0) | knowledge, map, photo, wikidata | 2026-12-24 |
+| Hanson Bay | Kangaroo Island | beach | – | [Hanson Bay, Kangaroo Island.jpg](https://commons.wikimedia.org/wiki/File:Hanson_Bay,_Kangaroo_Island.jpg) (Drmobs, CC BY-SA 4.0) | knowledge, map, photo | 2026-12-24 |
+| Little Sahara | Kangaroo Island | lookout | – | [Little Sahara (147321121).jpeg](https://commons.wikimedia.org/wiki/File:Little_Sahara_(147321121).jpeg) (Deborah Pickett, CC BY 3.0) | knowledge, map, photo | 2026-12-24 |
+| Ravine des Casoars | Kangaroo Island | beach/reserve | 7.0 km, moderate | [Ravine Des Casoars - panoramio - Wikipedian.jpg](https://commons.wikimedia.org/wiki/File:Ravine_Des_Casoars_-_panoramio_-_Wikipedian.jpg) (Wikipedian, CC BY-SA 3.0) | knowledge, map, photo | 2026-12-24 |
+| Canunda National Park | Limestone Coast | reserve/beach | – | [Mounce & Battye Rocks. Canunda National Park. South Aus](https://commons.wikimedia.org/wiki/File:Mounce_%26_Battye_Rocks._Canunda_National_Park._South_Australia.JPG) (Trotts, CC BY-SA 4.0) | knowledge, map, photo, wikidata | 2026-12-24 |
+| Ewens Ponds | Limestone Coast | reserve | – | [Ewens Ponds.jpg](https://commons.wikimedia.org/wiki/File:Ewens_Ponds.jpg) (Luridation, CC BY-SA 4.0) | knowledge, map, official, photo, wikidata | 2026-12-24 |
+| Naracoorte Caves National Park | Limestone Coast | reserve/heritage | – | [Naracoorte Caves National Park 1.jpg](https://commons.wikimedia.org/wiki/File:Naracoorte_Caves_National_Park_1.jpg) (Feral Arts, CC BY 2.0) | knowledge, map, photo, wikidata | 2026-12-24 |
+| Robe Obelisk | Limestone Coast | lookout/heritage | 1.5 km, easy | [View of Robe coastline and Obelisk 20230214 2.jpg](https://commons.wikimedia.org/wiki/File:View_of_Robe_coastline_and_Obelisk_20230214_2.jpg) (DXR, CC BY-SA 4.0) | knowledge, map, photo | 2026-12-24 |
+| Bunyeroo Valley Lookout and the Razorback | Flinders Ranges | lookout/scenic | – | [Bunyeroo Valley Lookout, Ikara-Flinders Ranges National](https://commons.wikimedia.org/wiki/File:Bunyeroo_Valley_Lookout,_Ikara-Flinders_Ranges_National_Park.jpg) (Afisch80, CC BY-SA 4.0) | knowledge, map, photo | 2026-12-24 |
+| Banyumala Twin Waterfalls | Bali (pilot) | waterfall | 1.0 km, moderate | [Banyumala Waterfall.jpg](https://commons.wikimedia.org/wiki/File:Banyumala_Waterfall.jpg) (Made agus devayana, CC BY-SA 4.0) | knowledge, map, photo, wikidata | 2026-12-24 |
+| Lake Tamblingan | Bali (pilot) | lookout/reserve | – | [Golden Sky At Tamblingan Lake (69070945).jpeg](https://commons.wikimedia.org/wiki/File:Golden_Sky_At_Tamblingan_Lake_(69070945).jpeg) (Goes Sena, CC BY 3.0) | knowledge, map, photo | 2026-12-24 |
+
+## Examples
+
+- **Second Valley** (Fleurieu Peninsula, beach): a tiny cove with a short jetty, rock pools and
+  sheltered clear water. Photo: aerial view of the cove and jetty, *Second Valley Beach
+  (50074386452).jpg* by Luke Anderson from Adelaide, Australia, CC BY 2.0, via Wikimedia Commons
+  (camera position about 330 m from the jetty, from the air). Evidence: Commons record and thumbnail checked
+  2026-12-24; reviewer's knowledge for access. No map record linked yet.
+- **Dhilba Guuranda-Innes National Park** (Yorke Peninsula): the wreck on Ethel Beach, the old
+  gypsum town of Inneston and cliff-top lookouts. Photo: the park road winding towards limestone
+  cliffs and a lighthouse, *Innes National Park.jpg* by Foraminifera, CC BY-SA 3.0. Evidence:
+  OpenStreetMap record osm:r541798 and Wikidata Q1234100 (catalogue build 2026-12-24); the
+  official park page (parks.sa.gov.au) answered and named the park in the catalogue build's
+  automated check on 2026-12-24; photo viewed 2026-12-24.
+- **Banyumala Twin Waterfalls** (Bali pilot): two falls side by side into a jungle pool above
+  Lovina. Photo: *Banyumala Waterfall.jpg* by Made agus devayana, CC BY-SA 4.0 (the Wikidata
+  item's own image). Evidence: osm:n4423304495, Wikidata Q56392780, photo viewed 2026-12-24.
+- **Bunyeroo Valley Lookout and the Razorback** (Flinders Ranges): the gravel road along the
+  Razorback ridge towards the ABC Range. Photo: *Bunyeroo Valley Lookout, Ikara-Flinders Ranges
+  National Park.jpg* by Afisch80, CC BY-SA 4.0, camera 70 m from the lookout's map record
+  (osm:n432482333). The entry was moved from the Razorback Lookout record (950 m away) to the
+  lookout the photo was actually taken from.
+
+## What is still unverified, and what was rejected
+
+- **Official pages were not read.** This environment cannot reach parks, council or tourism
+  sites (only Wikimedia, Wikidata and a few developer hosts). Access, fee, season and walk notes
+  are the reviewer's general knowledge, written as "check before going", and every entry says so
+  in its evidence. Three entries (Hallett Cove, Innes, Ewens Ponds) have an official page that the
+  catalogue build confirmed answers and names the place; that is a link check, not a reading.
+  Before these are promoted in a public release, a person should confirm each against its
+  official page (NPWS SA, the council or the operator) and record the date.
+- **Wikidata was not re-fetched** (rate-limited throughout this session); Wikidata ids come from
+  the map records in the bundled catalogue build of 2026-12-24.
+- **Walk lengths and times are approximate** and from general knowledge, not measured.
+- **Places without a map record** (Second Valley, Port Willunga) have coordinates from the reviewer and the photo's camera position; match them
+  to OpenStreetMap records in the next catalogue build.
+- **Not yet curated, because no suitable photo could be checked in this session** (Wikimedia
+  rate-limited the session's network for hours, so only some thumbnails could be downloaded):
+  40 write-ups are ready in `tools/catalogue/curation-pending.json` (not used by the app),
+  including Hindmarsh Falls, Deep Creek Waterfall, Blowhole Beach, Rapid Bay, Port Noarlunga
+  Reef, Stokes Bay, Little Blue Lake, Blue Lake, Alligator Gorge, Brachina Gorge, Kanyaka Station,
+  Kaiserstuhl, Spring Gully, Mintaro, Big Bend on the Murray, Coffin Bay, Sekumpul, Jatiluwih,
+  Campuhan Ridge, Willunga Farmers Market (whose own site did not pass the catalogue's automated
+  check) and the New Zealand pilot. Each needs its photo looked at (`tools/curate-photos.mjs
+  discover`) and the facts confirmed before it moves into `src/data/curatedPlaces.json`.
+- **No second international pilot yet**: the New Zealand write-ups are ready but none of their
+  photos could be fetched, so only Bali is curated outside Australia.
+- **Rejected photos**: a truck carrying Edithburgh's old jetty pylons; a Marino panorama that is
+  mostly suburban rooftops; a Remarkable Rocks "lookout panorama" in which the rocks can't be
+  seen; open water off Vivonne Bay that could be anywhere; a Spring Gully photo with no
+  machine-readable author. None of these places is curated with those photos.
+- **No independent cafés, op shops or farm gates** are curated yet: without the operator's site
+  or another source this session could read, "independent and open" can't be shown.

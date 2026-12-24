@@ -1,0 +1,944 @@
+{
+ "about": "Curated destination write-ups waiting for a photo to be looked at (docs/catalogue/CURATION.md). Not used by the app. Coordinates are from the map record (placeId) where there is one, else the reviewer's estimate; access notes are general knowledge to confirm against the official page. Add one to src/data/curatedPlaces.json only after its photo and place are checked.",
+ "written": "2026-12-24",
+ "pending": {
+  "port-noarlunga-reef": {
+   "id": "port-noarlunga-reef",
+   "title": "Port Noarlunga Reef",
+   "names": [
+    "port noarlunga"
+   ],
+   "kinds": [
+    "beach",
+    "heritage"
+   ],
+   "region": "adelaide",
+   "country": "AU",
+   "lonlat": [
+    138.46611,
+    -35.14909
+   ],
+   "why": "A long natural reef runs parallel to the beach, reached along the jetty; at the end an underwater snorkel trail with marker plaques follows the reef.",
+   "access": "Free. Snorkel only in calm, clear conditions and never alone; the jetty end is exposed in wind. It is an aquatic reserve: look, don’t take.",
+   "placeId": "osm:w29222325",
+   "walk": {
+    "km": 0.6,
+    "min": 15,
+    "grade": "easy",
+    "note": "along the jetty"
+   },
+   "km": 1.0
+  },
+  "tennyson-dunes": {
+   "id": "tennyson-dunes",
+   "title": "Tennyson Dunes",
+   "names": [
+    "tennyson"
+   ],
+   "kinds": [
+    "reserve",
+    "beach"
+   ],
+   "region": "adelaide",
+   "country": "AU",
+   "lonlat": [
+    138.48447,
+    -34.8881
+   ],
+   "why": "One of the last stretches of the natural dune system that once lined Adelaide’s whole coast, with paths through native coastal scrub to a quiet beach.",
+   "access": "Free. Stay on the paths so the dunes and their plants recover.",
+   "placeId": "osm:w75687586",
+   "walk": {
+    "km": 1.0,
+    "min": 20,
+    "grade": "easy"
+   },
+   "km": 1.0
+  },
+  "laratinga-wetlands": {
+   "id": "laratinga-wetlands",
+   "title": "Laratinga Wetlands",
+   "names": [
+    "laratinga"
+   ],
+   "kinds": [
+    "reserve"
+   ],
+   "region": "adelaide-hills",
+   "country": "AU",
+   "lonlat": [
+    138.8717,
+    -35.0627
+   ],
+   "why": "Ponds and reed beds on the edge of Mount Barker, built to clean the town’s water, that have become one of the Hills’ best places to watch waterbirds.",
+   "access": "Free, flat paths. Dogs on leads where allowed.",
+   "walk": {
+    "km": 2.0,
+    "min": 40,
+    "grade": "easy",
+    "note": "flat loop"
+   },
+   "km": 1.0
+  },
+  "mount-barker-summit": {
+   "id": "mount-barker-summit",
+   "title": "Mount Barker Summit",
+   "names": [
+    "mount barker summit"
+   ],
+   "kinds": [
+    "lookout"
+   ],
+   "region": "adelaide-hills",
+   "country": "AU",
+   "lonlat": [
+    138.874,
+    -35.068
+   ],
+   "why": "A small summit just outside the town with a 360-degree view over the eastern Hills, the plains towards the Murray and back to the ranges.",
+   "access": "Free. The last stretch is a short, steep walk.",
+   "km": 1.5
+  },
+  "hindmarsh-falls": {
+   "id": "hindmarsh-falls",
+   "title": "Hindmarsh Falls",
+   "names": [
+    "hindmarsh falls"
+   ],
+   "kinds": [
+    "waterfall"
+   ],
+   "region": "fleurieu",
+   "country": "AU",
+   "lonlat": [
+    138.58366,
+    -35.44337
+   ],
+   "why": "A short creek-side walk in the Hindmarsh Valley to a waterfall tumbling over granite, with rock pools above; a quiet alternative to the crowded coast near Victor Harbor.",
+   "access": "Free. Best after winter and spring rain; it can be a trickle in summer. Rocks near the falls are slippery.",
+   "placeId": "osm:n1722834719",
+   "season": "Winter and spring, after rain",
+   "walk": {
+    "km": 1.2,
+    "min": 30,
+    "grade": "easy",
+    "note": "return, creek-side path"
+   },
+   "km": 1.2
+  },
+  "deep-creek-waterfall": {
+   "id": "deep-creek-waterfall",
+   "title": "Deep Creek Waterfall",
+   "names": [
+    "deep creek waterfall",
+    "deep creek falls"
+   ],
+   "kinds": [
+    "waterfall"
+   ],
+   "region": "fleurieu",
+   "country": "AU",
+   "lonlat": [
+    138.23129,
+    -35.64283
+   ],
+   "why": "A hike down through the wild Deep Creek valley to a waterfall dropping into a fern-lined pool, in one of the Fleurieu’s largest pieces of bushland.",
+   "access": "Park entry fee. A steep track both ways: allow time, water and sturdy shoes. Closed on catastrophic fire danger days.",
+   "placeId": "osm:n318129209",
+   "season": "Winter and spring, after rain",
+   "walk": {
+    "km": 3.0,
+    "min": 120,
+    "grade": "hard",
+    "note": "return, steep"
+   },
+   "km": 1.5
+  },
+  "blowhole-beach": {
+   "id": "blowhole-beach",
+   "title": "Blowhole Beach",
+   "names": [
+    "blowhole beach"
+   ],
+   "kinds": [
+    "beach"
+   ],
+   "region": "fleurieu",
+   "country": "AU",
+   "lonlat": [
+    138.15514,
+    -35.65425
+   ],
+   "why": "A remote cove at the foot of Deep Creek’s cliffs, looking across Backstairs Passage to Kangaroo Island, reached by a steep track down the hill.",
+   "access": "Park entry fee. The road down is four-wheel drive only; most people walk it (steep climb back). Swimming is dangerous: strong rips.",
+   "placeId": "osm:w269000628",
+   "wikidata": "Q21956358",
+   "walk": {
+    "km": 3.0,
+    "min": 90,
+    "grade": "hard",
+    "note": "return from the Cobbler Hill car park, steep"
+   },
+   "km": 1.2
+  },
+  "rapid-bay": {
+   "id": "rapid-bay",
+   "title": "Rapid Bay Jetty",
+   "names": [
+    "rapid bay"
+   ],
+   "kinds": [
+    "beach",
+    "heritage"
+   ],
+   "region": "fleurieu",
+   "country": "AU",
+   "lonlat": [
+    138.1847,
+    -35.5215
+   ],
+   "why": "A long jetty in a dramatic cliff-lined bay, known among snorkellers and divers for leafy seadragons living around its pylons.",
+   "access": "Free. Snorkel or dive only in calm conditions and with care for the seadragons. Check which parts of the jetty are open.",
+   "walk": {
+    "km": 1.0,
+    "min": 25,
+    "grade": "easy",
+    "note": "along the jetty"
+   },
+   "km": 1.5
+  },
+  "willunga-farmers-market": {
+   "id": "willunga-farmers-market",
+   "title": "Willunga Farmers Market",
+   "names": [
+    "willunga farmers"
+   ],
+   "kinds": [
+    "market"
+   ],
+   "region": "fleurieu",
+   "country": "AU",
+   "lonlat": [
+    138.55488,
+    -35.26415
+   ],
+   "why": "A Saturday morning farmers market in Willunga’s town square, with produce from McLaren Vale and the southern Fleurieu.",
+   "access": "Saturday mornings (the map lists 8 am to noon): check the market’s own site before going.",
+   "placeId": "osm:n10297631259",
+   "website": "https://willungafarmersmarket.com.au/",
+   "km": 0.5
+  },
+  "whispering-wall": {
+   "id": "whispering-wall",
+   "title": "Whispering Wall",
+   "names": [
+    "whispering wall",
+    "barossa reservoir"
+   ],
+   "kinds": [
+    "heritage",
+    "lookout"
+   ],
+   "region": "barossa",
+   "country": "AU",
+   "lonlat": [
+    138.9617,
+    -34.6402
+   ],
+   "why": "The curved wall of the Barossa Reservoir dam carries a whisper from one end to the other, about 140 metres away.",
+   "access": "Free. Open in the daytime only; the gates have set hours.",
+   "km": 1.5
+  },
+  "kaiser-stuhl": {
+   "id": "kaiser-stuhl",
+   "title": "Kaiserstuhl Conservation Park",
+   "names": [
+    "kaiserstuhl",
+    "kaiser stuhl"
+   ],
+   "kinds": [
+    "reserve",
+    "lookout"
+   ],
+   "region": "barossa",
+   "country": "AU",
+   "lonlat": [
+    139.01166,
+    -34.58147
+   ],
+   "why": "Bushland on the range above the Barossa with rocky outcrops, wildflowers in spring and views out over the valley.",
+   "access": "Free. No dogs. Closed on catastrophic fire danger days.",
+   "placeId": "osm:r9138225",
+   "wikidata": "Q6348525",
+   "season": "Spring wildflowers",
+   "walk": {
+    "km": 2.5,
+    "min": 60,
+    "grade": "moderate"
+   },
+   "km": 2.5
+  },
+  "spring-gully-cp": {
+   "id": "spring-gully-cp",
+   "title": "Spring Gully Conservation Park",
+   "names": [
+    "spring gully"
+   ],
+   "kinds": [
+    "reserve",
+    "waterfall"
+   ],
+   "region": "clare",
+   "country": "AU",
+   "lonlat": [
+    138.59512,
+    -33.91296
+   ],
+   "why": "A small park near Sevenhill with tall red stringybark forest and a cascade that runs after rain, away from the Clare Valley’s cellar doors.",
+   "access": "Free. Tracks are steep near the cascade; it is dry much of the year.",
+   "placeId": "osm:r555484",
+   "wikidata": "Q7580545",
+   "season": "Winter and spring for the cascade",
+   "walk": {
+    "km": 2.0,
+    "min": 50,
+    "grade": "moderate"
+   },
+   "km": 2.5
+  },
+  "mintaro": {
+   "id": "mintaro",
+   "title": "Mintaro",
+   "names": [
+    "mintaro"
+   ],
+   "kinds": [
+    "heritage"
+   ],
+   "region": "clare",
+   "country": "AU",
+   "lonlat": [
+    138.7225,
+    -33.9175
+   ],
+   "why": "A slate-built village that was South Australia’s first State Heritage Area, almost unchanged since the bullock-team days.",
+   "access": "A public village: be respectful of homes; many buildings are private.",
+   "km": 1.5
+  },
+  "brachina-gorge": {
+   "id": "brachina-gorge",
+   "title": "Brachina Gorge Geological Trail",
+   "names": [
+    "brachina"
+   ],
+   "kinds": [
+    "lookout",
+    "scenic"
+   ],
+   "region": "flinders",
+   "country": "AU",
+   "lonlat": [
+    138.59031,
+    -31.33217
+   ],
+   "why": "A drive through a gorge where roadside signs explain each band of rock you pass, with yellow-footed rock-wallabies on the cliffs.",
+   "access": "Park entry fee. Unsealed road with creek crossings: closed after heavy rain.",
+   "placeId": "osm:n925557559",
+   "km": 3.0
+  },
+  "alligator-gorge": {
+   "id": "alligator-gorge",
+   "title": "Alligator Gorge",
+   "names": [
+    "alligator gorge"
+   ],
+   "kinds": [
+    "reserve",
+    "lookout"
+   ],
+   "region": "flinders",
+   "country": "AU",
+   "lonlat": [
+    138.0583,
+    -32.7366
+   ],
+   "why": "Steep steps lead down into a narrow red gorge whose walls close in to a couple of metres apart, in Mount Remarkable National Park.",
+   "access": "Park entry fee. Steep steps; the gorge floods after rain. The road in closes on fire danger days.",
+   "walk": {
+    "km": 2.0,
+    "min": 60,
+    "grade": "moderate",
+    "note": "down into the Narrows and back"
+   },
+   "km": 3.0
+  },
+  "warren-gorge": {
+   "id": "warren-gorge",
+   "title": "Warren Gorge",
+   "names": [
+    "warren gorge"
+   ],
+   "kinds": [
+    "reserve",
+    "camp"
+   ],
+   "region": "flinders",
+   "country": "AU",
+   "lonlat": [
+    137.8955,
+    -32.2205
+   ],
+   "why": "A quiet red-walled gorge north of Quorn where yellow-footed rock-wallabies are often seen on the cliffs in the early morning and evening.",
+   "access": "Unsealed road in. Bush camping area; no services.",
+   "km": 3.0
+  },
+  "little-blue-lake": {
+   "id": "little-blue-lake",
+   "title": "Little Blue Lake",
+   "names": [
+    "little blue lake"
+   ],
+   "kinds": [
+    "lookout",
+    "reserve"
+   ],
+   "region": "limestone-coast",
+   "country": "AU",
+   "lonlat": [
+    140.67993,
+    -37.92796
+   ],
+   "why": "A water-filled sinkhole in farmland near Mount Schank, a favourite cold swim for locals on hot days.",
+   "access": "Free. Very deep, cold water and no lifeguard; steps down are steep. Swim at your own risk.",
+   "placeId": "osm:n1115000383",
+   "season": "Summer for swimming",
+   "km": 1.0
+  },
+  "stokes-bay": {
+   "id": "stokes-bay",
+   "title": "Stokes Bay",
+   "names": [
+    "stokes bay"
+   ],
+   "kinds": [
+    "beach"
+   ],
+   "region": "kangaroo-island",
+   "country": "AU",
+   "lonlat": [
+    137.20859,
+    -35.6212
+   ],
+   "why": "A hidden beach reached by squeezing through a passage between huge boulders, with a large rock pool sheltered from the waves on the north coast.",
+   "access": "Free. Swim in the rock pool; the open beach can have rips.",
+   "placeId": "osm:w340559359",
+   "km": 1.0
+  },
+  "vivonne-bay": {
+   "id": "vivonne-bay",
+   "title": "Vivonne Bay",
+   "names": [
+    "vivonne bay"
+   ],
+   "kinds": [
+    "beach"
+   ],
+   "region": "kangaroo-island",
+   "country": "AU",
+   "lonlat": [
+    137.18674,
+    -35.9982
+   ],
+   "why": "A long curve of white sand on Kangaroo Island’s south coast with a jetty, a river mouth and very few people.",
+   "access": "Free. Strong rips: swim only where it is calm, near the jetty or the river mouth, and never alone.",
+   "placeId": "osm:n6404877763",
+   "km": 2.5
+  },
+  "remarkable-rocks": {
+   "id": "remarkable-rocks",
+   "title": "Remarkable Rocks",
+   "names": [
+    "remarkable rocks"
+   ],
+   "kinds": [
+    "lookout"
+   ],
+   "region": "kangaroo-island",
+   "country": "AU",
+   "lonlat": [
+    136.73089,
+    -36.04257
+   ],
+   "why": "Granite boulders on a dome above the sea, hollowed by wind and spray into strange shapes and coated in orange lichen.",
+   "access": "Park entry fee (Flinders Chase). Stay back from the dome’s seaward edge; it is slippery when wet.",
+   "placeId": "osm:n2588531332",
+   "km": 1.0
+  },
+  "sekumpul-falls": {
+   "id": "sekumpul-falls",
+   "title": "Sekumpul Waterfall",
+   "names": [
+    "sekumpul"
+   ],
+   "kinds": [
+    "waterfall"
+   ],
+   "region": "bali",
+   "country": "ID",
+   "lonlat": [
+    115.18269,
+    -8.17781
+   ],
+   "why": "A cluster of tall waterfalls in a deep green valley in north Bali, often called the island’s most beautiful.",
+   "access": "Entry fee; local guides are offered on the way. Long steep stairs and river crossings: not after heavy rain.",
+   "placeId": "osm:n1757186004",
+   "walk": {
+    "km": 2.0,
+    "min": 90,
+    "grade": "hard",
+    "note": "return, many steps"
+   },
+   "km": 1.0
+  },
+  "campuhan-ridge": {
+   "id": "campuhan-ridge",
+   "title": "Campuhan Ridge Walk",
+   "names": [
+    "campuhan"
+   ],
+   "kinds": [
+    "lookout",
+    "reserve"
+   ],
+   "region": "bali",
+   "country": "ID",
+   "lonlat": [
+    115.2526,
+    -8.5035
+   ],
+   "why": "A paved path along a grassy ridge between two river valleys, starting a few minutes from central Ubud.",
+   "access": "Free. Little shade: go early in the morning.",
+   "walk": {
+    "km": 4.0,
+    "min": 90,
+    "grade": "easy",
+    "note": "return"
+   },
+   "km": 1.5
+  },
+  "jatiluwih": {
+   "id": "jatiluwih",
+   "title": "Jatiluwih Rice Terraces",
+   "names": [
+    "jatiluwih"
+   ],
+   "kinds": [
+    "scenic",
+    "heritage"
+   ],
+   "region": "bali",
+   "country": "ID",
+   "lonlat": [
+    115.1325,
+    -8.37
+   ],
+   "why": "Sweeping rice terraces on the slopes of Mount Batukaru, part of Bali’s UNESCO-listed subak landscape, with walking paths through the fields.",
+   "access": "Entry fee. Stay on the paths: these are working farms.",
+   "km": 3.0
+  },
+  "blue-pools-makarora": {
+   "id": "blue-pools-makarora",
+   "title": "Blue Pools, Makarora",
+   "names": [
+    "blue pools"
+   ],
+   "kinds": [
+    "reserve",
+    "lookout"
+   ],
+   "region": "nz-south-island",
+   "country": "NZ",
+   "lonlat": [
+    169.2735,
+    -44.1576
+   ],
+   "why": "A short forest walk and swing bridges to clear blue pools where the Blue River meets the Makarora, on the road over Haast Pass.",
+   "access": "Free (Mount Aspiring National Park). Very cold water; the swing bridge has a limit on people.",
+   "walk": {
+    "km": 3.0,
+    "min": 60,
+    "grade": "easy",
+    "note": "return"
+   },
+   "km": 2.0
+  },
+  "truman-track": {
+   "id": "truman-track",
+   "title": "Truman Track",
+   "names": [
+    "truman track"
+   ],
+   "kinds": [
+    "beach",
+    "reserve"
+   ],
+   "region": "nz-south-island",
+   "country": "NZ",
+   "lonlat": [
+    171.3327,
+    -42.136
+   ],
+   "why": "A short walk through coastal forest and flax to a wild West Coast beach with rock platforms and a waterfall onto the sand.",
+   "access": "Free (Paparoa National Park). Check the tide: the beach is cut off at high tide.",
+   "walk": {
+    "km": 1.4,
+    "min": 30,
+    "grade": "easy",
+    "note": "return"
+   },
+   "km": 2.0
+  },
+  "lake-matheson": {
+   "id": "lake-matheson",
+   "title": "Lake Matheson",
+   "names": [
+    "lake matheson"
+   ],
+   "kinds": [
+    "reserve",
+    "lookout"
+   ],
+   "region": "nz-south-island",
+   "country": "NZ",
+   "lonlat": [
+    170.0254,
+    -43.4416
+   ],
+   "why": "A dark forest lake that mirrors Aoraki/Mount Cook and Mount Tasman on still mornings, with a loop walk to the viewpoints.",
+   "access": "Free. Reflections need calm, clear weather: go early.",
+   "walk": {
+    "km": 4.4,
+    "min": 90,
+    "grade": "easy",
+    "note": "loop"
+   },
+   "km": 2.5
+  },
+  "edithburgh-jetty": {
+   "id": "edithburgh-jetty",
+   "title": "Edithburgh Jetty",
+   "names": [
+    "edithburgh"
+   ],
+   "kinds": [
+    "beach",
+    "heritage"
+   ],
+   "region": "yorke",
+   "country": "AU",
+   "lonlat": [
+    137.74961,
+    -35.0848
+   ],
+   "why": "An old timber jetty whose pylons shelter soft corals, sponges and seadragons, a favourite shore dive and snorkel on Yorke Peninsula, with a tidal swimming pool nearby.",
+   "access": "Free. Snorkel or dive only in calm water; watch for boats and anglers.",
+   "placeId": "osm:w94059419",
+   "km": 1.0
+  },
+  "kanyaka-station": {
+   "id": "kanyaka-station",
+   "title": "Kanyaka Station ruins",
+   "names": [
+    "kanyaka"
+   ],
+   "kinds": [
+    "heritage"
+   ],
+   "region": "flinders",
+   "country": "AU",
+   "lonlat": [
+    138.29965,
+    -32.07256
+   ],
+   "why": "The stone ruins of a large 1850s sheep station on the road between Quorn and Hawker, with a short walk to a waterhole below Death Rock.",
+   "access": "Free. Ruins are fragile: don’t climb on the walls. Unsealed track from the highway.",
+   "placeId": "osm:n3324941769",
+   "wikidata": "Q6365795",
+   "km": 1.5
+  },
+  "stokes-hill-lookout": {
+   "id": "stokes-hill-lookout",
+   "title": "Stokes Hill Lookout",
+   "names": [
+    "stokes hill"
+   ],
+   "kinds": [
+    "lookout"
+   ],
+   "region": "flinders",
+   "country": "AU",
+   "lonlat": [
+    138.73614,
+    -31.45849
+   ],
+   "why": "A short climb from the road to a wide view of the outer walls of Wilpena Pound and the plains around them.",
+   "access": "Free (inside Ikara-Flinders Ranges National Park; park entry fee applies). Unsealed access road.",
+   "placeId": "osm:n772357603",
+   "km": 1.0
+  },
+  "banyu-wana-amertha": {
+   "id": "banyu-wana-amertha",
+   "title": "Banyu Wana Amertha Waterfalls",
+   "names": [
+    "banyu wana",
+    "amerta"
+   ],
+   "kinds": [
+    "waterfall"
+   ],
+   "region": "bali",
+   "country": "ID",
+   "lonlat": [
+    115.11824,
+    -8.20849
+   ],
+   "why": "Four waterfalls a short walk apart in the forest at Wanagiri, near the twin lakes, rarely as busy as Bali’s famous falls.",
+   "access": "Small entry fee. Steps and muddy paths after rain.",
+   "placeId": "osm:n7242489011",
+   "wikidata": "Q122947425",
+   "walk": {
+    "km": 1.5,
+    "min": 60,
+    "grade": "moderate",
+    "note": "return, steps"
+   },
+   "km": 1.0
+  },
+  "coffin-bay-np": {
+   "id": "coffin-bay-np",
+   "title": "Coffin Bay National Park",
+   "names": [
+    "coffin bay national"
+   ],
+   "kinds": [
+    "reserve",
+    "beach"
+   ],
+   "region": "eyre",
+   "country": "AU",
+   "lonlat": [
+    135.32304,
+    -34.5803
+   ],
+   "why": "Sheltered Yangie Bay, wild ocean beaches, emus and kangaroos on a long peninsula of dunes and limestone at the bottom of Eyre Peninsula.",
+   "access": "Park entry fee. Beyond Yangie Bay most tracks are four-wheel drive only.",
+   "placeId": "osm:r954167",
+   "wikidata": "Q1106855",
+   "km": 10.0
+  },
+  "tantanoola-caves": {
+   "id": "tantanoola-caves",
+   "title": "Tantanoola Caves",
+   "names": [
+    "tantanoola caves"
+   ],
+   "kinds": [
+    "reserve",
+    "heritage"
+   ],
+   "region": "limestone-coast",
+   "country": "AU",
+   "lonlat": [
+    140.50108,
+    -37.71474
+   ],
+   "why": "A dolomite cave of rose-tinted formations in an ancient sea cliff, one of the few show caves you can enter without stairs.",
+   "access": "Tours have fees and set times: check before going.",
+   "placeId": "osm:w54845222",
+   "wikidata": "Q21937530",
+   "km": 1.5
+  },
+  "blue-lake": {
+   "id": "blue-lake",
+   "title": "Blue Lake, Mount Gambier",
+   "names": [
+    "blue lake"
+   ],
+   "kinds": [
+    "lookout",
+    "reserve"
+   ],
+   "region": "limestone-coast",
+   "country": "AU",
+   "lonlat": [
+    140.77335,
+    -37.8435
+   ],
+   "why": "A volcanic crater lake on the edge of Mount Gambier that turns a vivid cobalt blue from about November to March, with a walking track around the rim.",
+   "access": "Free. The colour is strongest in summer; the rim walk follows a road in places.",
+   "placeId": "osm:n599547975",
+   "season": "November to March for the blue",
+   "walk": {
+    "km": 3.6,
+    "min": 60,
+    "grade": "easy",
+    "note": "rim loop"
+   },
+   "km": 1.5
+  },
+  "prospect-hill": {
+   "id": "prospect-hill",
+   "title": "Prospect Hill",
+   "names": [
+    "prospect hill"
+   ],
+   "kinds": [
+    "lookout"
+   ],
+   "region": "kangaroo-island",
+   "country": "AU",
+   "lonlat": [
+    137.74511,
+    -35.84299
+   ],
+   "why": "A sandhill climbed by a long stairway at the island’s narrowest point, with views to both coasts; Matthew Flinders climbed it in 1802.",
+   "access": "Free. Many steps to the top; windy.",
+   "placeId": "osm:n2588204207",
+   "km": 1.0
+  },
+  "big-bend-murray": {
+   "id": "big-bend-murray",
+   "title": "Big Bend, Murray River",
+   "names": [
+    "big bend"
+   ],
+   "kinds": [
+    "lookout"
+   ],
+   "region": "murray",
+   "country": "AU",
+   "lonlat": [
+    139.66585,
+    -34.63263
+   ],
+   "why": "Sheer orange limestone cliffs, among the tallest on the river, curve around a wide bend of the Murray; the lookout sits right on the clifftop.",
+   "access": "Free. Unfenced cliff edges: keep well back, especially with children.",
+   "placeId": "osm:n316602064",
+   "km": 1.5
+  },
+  "murray-river-np": {
+   "id": "murray-river-np",
+   "title": "Murray River National Park (Pike River)",
+   "names": [
+    "murray river national",
+    "pike river"
+   ],
+   "kinds": [
+    "reserve"
+   ],
+   "region": "murray",
+   "country": "AU",
+   "lonlat": [
+    140.57273,
+    -34.26838
+   ],
+   "why": "River red gum floodplains and quiet backwaters near Renmark and Paringa, best explored by canoe or on the riverside tracks.",
+   "access": "Free day entry; camping fees apply. Tracks close when the river floods.",
+   "placeId": "osm:r568850",
+   "wikidata": "Q1953824",
+   "km": 15.0
+  },
+  "hucks-lookout": {
+   "id": "hucks-lookout",
+   "title": "Hucks Lookout",
+   "names": [
+    "hucks lookout"
+   ],
+   "kinds": [
+    "lookout"
+   ],
+   "region": "flinders",
+   "country": "AU",
+   "lonlat": [
+    138.6972,
+    -31.47184
+   ],
+   "why": "A roadside lookout north of Wilpena looking back at the curving outer walls of Wilpena Pound across open plains.",
+   "access": "Free, roadside (park entry fee applies in the national park).",
+   "placeId": "osm:n268218334",
+   "km": 1.0
+  },
+  "lincoln-np": {
+   "id": "lincoln-np",
+   "title": "Lincoln National Park",
+   "names": [
+    "lincoln national"
+   ],
+   "kinds": [
+    "reserve",
+    "beach"
+   ],
+   "region": "eyre",
+   "country": "AU",
+   "lonlat": [
+    135.8996,
+    -34.83679
+   ],
+   "why": "Rugged cliffs, sheltered bays and huge dunes at Wanna on the peninsula south of Port Lincoln, with emus and sea eagles.",
+   "access": "Park entry fee. Some tracks are four-wheel drive only; ocean beaches have dangerous rips.",
+   "placeId": "osm:r954175",
+   "wikidata": "Q920056",
+   "km": 12.0
+  },
+  "black-hill-cp": {
+   "id": "black-hill-cp",
+   "title": "Black Hill Conservation Park",
+   "names": [
+    "black hill conservation"
+   ],
+   "kinds": [
+    "reserve",
+    "lookout"
+   ],
+   "region": "adelaide-hills",
+   "country": "AU",
+   "lonlat": [
+    138.72419,
+    -34.87473
+   ],
+   "why": "Steep bush tracks climb from the edge of Athelstone to the top of Black Hill, with wildflowers in spring and wide views over the city and gulf.",
+   "access": "Free. Steep and exposed in summer: take water. Closed on catastrophic fire danger days.",
+   "placeId": "osm:r552034",
+   "wikidata": "Q4920938",
+   "season": "Spring wildflowers",
+   "walk": {
+    "km": 4.0,
+    "min": 120,
+    "grade": "hard",
+    "note": "summit loop"
+   },
+   "km": 2.5
+  },
+  "gitgit-twin-falls": {
+   "id": "gitgit-twin-falls",
+   "title": "Gitgit Twin Waterfall",
+   "names": [
+    "twin waterfall",
+    "gitgit"
+   ],
+   "kinds": [
+    "waterfall"
+   ],
+   "region": "bali",
+   "country": "ID",
+   "lonlat": [
+    115.1382,
+    -8.2047
+   ],
+   "why": "Twin falls dropping side by side into a jungle pool in the hills south of Singaraja, a quieter neighbour of the main Gitgit fall.",
+   "access": "Small entry fee. Steps down and back; slippery after rain.",
+   "placeId": "osm:n428804451",
+   "km": 1.0
+  }
+ }
+}
