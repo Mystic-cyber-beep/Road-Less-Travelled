@@ -103,7 +103,7 @@ export function placesQuery([w, s, e, n]: [number, number, number, number]): str
   node["natural"="waterfall"]${bb};
   nwr["natural"="beach"]["name"]${bb};
   nwr["leisure"="beach_resort"]["name"]${bb};
-  node["place"~"^(suburb|locality|village)$"]["name"~" Beach$"]${bb};
+  nwr["place"~"^(suburb|locality|village)$"]["name"~" Beach$"]${bb};
   nwr["man_made"="pier"]["name"~"[Jj]etty"]${bb};
   nwr["leisure"="picnic_site"]${bb};
   node["tourism"="picnic_site"]${bb};
@@ -128,7 +128,7 @@ export function namedPlacesQuery([w, s, e, n]: [number, number, number, number],
     waterfall: [`node["waterway"="waterfall"]["name"]${bb};`, `node["natural"="waterfall"]["name"]${bb};`],
     beach: [`nwr["natural"="beach"]["name"]${bb};`, `nwr["leisure"="beach_resort"]["name"]${bb};`,
       // seaside suburbs named for their beach (Henley Beach, Brighton Beach) and town jetties
-      `node["place"~"^(suburb|locality|village)$"]["name"~" Beach$"]${bb};`, `nwr["man_made"="pier"]["name"~"[Jj]etty"]${bb};`],
+      `nwr["place"~"^(suburb|locality|village)$"]["name"~" Beach$"]${bb};`, `nwr["man_made"="pier"]["name"~"[Jj]etty"]${bb};`],
     picnic: [`nwr["leisure"="picnic_site"]["name"]${bb};`, `node["tourism"="picnic_site"]["name"]${bb};`],
     reserve: [`nwr["leisure"="nature_reserve"]["name"]${bb};`, `nwr["boundary"="national_park"]["name"]${bb};`],
     camp: [`nwr["tourism"="camp_site"]["name"]${bb};`],

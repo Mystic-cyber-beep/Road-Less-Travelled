@@ -1,104 +1,5 @@
 [
  {
-  "id": "osm:r582138",
-  "name": "Hallett Cove Conservation Park",
-  "region": "adelaide",
-  "file": "File:Hallett Cove Conservation Park P1000920.jpg",
-  "licence": "CC BY-SA 3.0",
-  "author": "User:Vmenkov",
-  "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/57/Hallett_Cove_Conservation_Park_P1000920.jpg/960px-Hallett_Cove_Conservation_Park_P1000920.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
-  "page": "https://commons.wikimedia.org/wiki/File:Hallett_Cove_Conservation_Park_P1000920.jpg",
-  "reviewed": false
- },
- {
-  "id": "osm:w59064710",
-  "name": "Marino Conservation Park",
-  "region": "adelaide",
-  "file": "File:Marino CP cropped panorama.jpg",
-  "licence": "CC BY-SA 3.0",
-  "author": "Diceman",
-  "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/39/Marino_CP_cropped_panorama.jpg/960px-Marino_CP_cropped_panorama.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
-  "page": "https://commons.wikimedia.org/wiki/File:Marino_CP_cropped_panorama.jpg",
-  "reviewed": false
- },
- {
-  "id": "osm:w1011542946",
-  "name": "Happy Valley Reservoir",
-  "region": "adelaide",
-  "file": "File:Happy Valley Reservoir 20070223.jpg",
-  "licence": "CC BY-SA 3.0",
-  "author": "ctbolt",
-  "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/2c/Happy_Valley_Reservoir_20070223.jpg/960px-Happy_Valley_Reservoir_20070223.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
-  "page": "https://commons.wikimedia.org/wiki/File:Happy_Valley_Reservoir_20070223.jpg",
-  "reviewed": false
- },
- {
-  "id": "osm:r1421712",
-  "name": "Belair National Park",
-  "region": "adelaide",
-  "file": "File:Belair Old Government House.jpg",
-  "licence": "Public domain",
-  "author": "tmyroadctfig",
-  "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/21/Belair_Old_Government_House.jpg/960px-Belair_Old_Government_House.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
-  "page": "https://commons.wikimedia.org/wiki/File:Belair_Old_Government_House.jpg",
-  "reviewed": false
- },
- {
-  "id": "osm:r9136744",
-  "name": "Adelaide International Bird Sanctuary National Park-Winaityinaityi Pangkara National Park",
-  "region": "adelaide",
-  "file": "File:Adelaide International Bird Sanctuary banner.jpg",
-  "licence": "CC BY-SA 4.0",
-  "author": "PotMart186",
-  "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/4b/Adelaide_International_Bird_Sanctuary_banner.jpg/960px-Adelaide_International_Bird_Sanctuary_banner.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
-  "page": "https://commons.wikimedia.org/wiki/File:Adelaide_International_Bird_Sanctuary_banner.jpg",
-  "reviewed": false
- },
- {
-  "id": "osm:w14306406",
-  "name": "Adelaide Botanic Gardens",
-  "region": "adelaide",
-  "file": "File:Palm house, Adelaide Botanic Gardens - oblique.JPG",
-  "licence": "CC BY-SA 3.0",
-  "author": "Peripitus",
-  "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/81/Palm_house%2C_Adelaide_Botanic_Gardens_-_oblique.JPG/960px-Palm_house%2C_Adelaide_Botanic_Gardens_-_oblique.JPG?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
-  "page": "https://commons.wikimedia.org/wiki/File:Palm_house,_Adelaide_Botanic_Gardens_-_oblique.JPG",
-  "reviewed": false
- },
- {
-  "id": "osm:w176155039",
-  "name": "Wittunga Botanic Gardens",
-  "region": "adelaide",
-  "file": "File:Wittunga Botanic Garden3.jpg",
-  "licence": "CC BY-SA 4.0",
-  "author": "IgottaWiki76",
-  "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/97/Wittunga_Botanic_Garden3.jpg/960px-Wittunga_Botanic_Garden3.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
-  "page": "https://commons.wikimedia.org/wiki/File:Wittunga_Botanic_Garden3.jpg",
-  "reviewed": false
- },
- {
-  "id": "osm:w76023149",
-  "name": "Fort Glanville",
-  "region": "adelaide",
-  "file": "File:10inch gun - fort glanville.jpg",
-  "licence": "CC BY-SA 3.0",
-  "author": "Peripitus",
-  "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/df/10inch_gun_-_fort_glanville.jpg/960px-10inch_gun_-_fort_glanville.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
-  "page": "https://commons.wikimedia.org/wiki/File:10inch_gun_-_fort_glanville.jpg",
-  "reviewed": false
- },
- {
-  "id": "osm:w27932512",
-  "name": "Adelaide Central Markets",
-  "region": "adelaide",
-  "file": "File:Adelaide Central Market.jpg",
-  "licence": "CC BY 2.5",
-  "author": "Scott W.",
-  "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/ab/Adelaide_Central_Market.jpg/960px-Adelaide_Central_Market.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
-  "page": "https://commons.wikimedia.org/wiki/File:Adelaide_Central_Market.jpg",
-  "reviewed": false
- },
- {
   "id": "osm:r552034",
   "name": "Black Hill Conservation Park",
   "region": "adelaide-hills",
@@ -176,6 +77,17 @@
   "reviewed": false
  },
  {
+  "id": "osm:r1421712",
+  "name": "Belair National Park",
+  "region": "adelaide-hills",
+  "file": "File:Belair Old Government House.jpg",
+  "licence": "Public domain",
+  "author": "tmyroadctfig",
+  "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/21/Belair_Old_Government_House.jpg/960px-Belair_Old_Government_House.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "page": "https://commons.wikimedia.org/wiki/File:Belair_Old_Government_House.jpg",
+  "reviewed": false
+ },
+ {
   "id": "osm:w153931832",
   "name": "Mount Lofty Botanic Garden",
   "region": "adelaide-hills",
@@ -195,6 +107,39 @@
   "author": "GGrudge",
   "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/15/Ingalalla_Waterfalls.jpg/960px-Ingalalla_Waterfalls.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
   "page": "https://commons.wikimedia.org/wiki/File:Ingalalla_Waterfalls.jpg",
+  "reviewed": false
+ },
+ {
+  "id": "osm:n158173492",
+  "name": "Christies Beach",
+  "region": "fleurieu",
+  "file": "File:Beach Road Christies Beach looking East.JPG",
+  "licence": "Public domain",
+  "author": "Garfieldfreak123",
+  "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/12/Beach_Road_Christies_Beach_looking_East.JPG/960px-Beach_Road_Christies_Beach_looking_East.JPG?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "page": "https://commons.wikimedia.org/wiki/File:Beach_Road_Christies_Beach_looking_East.JPG",
+  "reviewed": false
+ },
+ {
+  "id": "osm:n322022911",
+  "name": "Sellicks Beach",
+  "region": "fleurieu",
+  "file": "File:Sellicks Beach.jpg",
+  "licence": "CC BY-SA 3.0",
+  "author": "serge doublet",
+  "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/fb/Sellicks_Beach.jpg/960px-Sellicks_Beach.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "page": "https://commons.wikimedia.org/wiki/File:Sellicks_Beach.jpg",
+  "reviewed": false
+ },
+ {
+  "id": "osm:n2013133519",
+  "name": "Aldinga Beach",
+  "region": "fleurieu",
+  "file": "File:New conservation area - panoramio.jpg",
+  "licence": "CC BY-SA 3.0",
+  "author": "Wikipedian",
+  "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/68/New_conservation_area_-_panoramio.jpg/960px-New_conservation_area_-_panoramio.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "page": "https://commons.wikimedia.org/wiki/File:New_conservation_area_-_panoramio.jpg",
   "reviewed": false
  },
  {
@@ -341,6 +286,17 @@
   "reviewed": false
  },
  {
+  "id": "osm:r568849",
+  "name": "Chowilla Game Reserve",
+  "region": "murray",
+  "file": "File:CSIRO ScienceImage 4378 Pelicans black swans cormorants and other water birds.jpg",
+  "licence": "CC BY 3.0",
+  "author": "Willem van Aken, CSIRO",
+  "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/0c/CSIRO_ScienceImage_4378_Pelicans_black_swans_cormorants_and_other_water_birds.jpg/960px-CSIRO_ScienceImage_4378_Pelicans_black_swans_cormorants_and_other_water_birds.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "page": "https://commons.wikimedia.org/wiki/File:CSIRO_ScienceImage_4378_Pelicans_black_swans_cormorants_and_other_water_birds.jpg",
+  "reviewed": false
+ },
+ {
   "id": "osm:r548703",
   "name": "Canunda National Park",
   "region": "limestone-coast",
@@ -470,94 +426,6 @@
   "author": "Kr.afol",
   "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f7/Kanyaka-Station.JPG/960px-Kanyaka-Station.JPG?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
   "page": "https://commons.wikimedia.org/wiki/File:Kanyaka-Station.JPG",
-  "reviewed": false
- },
- {
-  "id": "osm:n3439003836",
-  "name": "Almonta Beach",
-  "region": "eyre",
-  "file": "File:Almonta Beach panorama - panoramio.jpg",
-  "licence": "CC BY-SA 3.0",
-  "author": "Wikipedian",
-  "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c5/Almonta_Beach_panorama_-_panoramio.jpg/960px-Almonta_Beach_panorama_-_panoramio.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
-  "page": "https://commons.wikimedia.org/wiki/File:Almonta_Beach_panorama_-_panoramio.jpg",
-  "reviewed": false
- },
- {
-  "id": "osm:n3444734996",
-  "name": "Long Beach",
-  "region": "eyre",
-  "file": "File:Good Place to Be Alone (22510096396).jpg",
-  "licence": "CC BY-SA 2.0",
-  "author": "Michael Coghlan from Adelaide, Australia",
-  "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/6a/Good_Place_to_Be_Alone_%2822510096396%29.jpg/960px-Good_Place_to_Be_Alone_%2822510096396%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
-  "page": "https://commons.wikimedia.org/wiki/File:Good_Place_to_Be_Alone_(22510096396).jpg",
-  "reviewed": false
- },
- {
-  "id": "osm:w561695510",
-  "name": "Cowrie Beach",
-  "region": "eyre",
-  "file": "File:Sunset at Lone Pine - South Australia (Explored).jpg",
-  "licence": "CC BY 2.0",
-  "author": "Jacqui Barker",
-  "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c5/Sunset_at_Lone_Pine_-_South_Australia_%28Explored%29.jpg/960px-Sunset_at_Lone_Pine_-_South_Australia_%28Explored%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
-  "page": "https://commons.wikimedia.org/wiki/File:Sunset_at_Lone_Pine_-_South_Australia_(Explored).jpg",
-  "reviewed": false
- },
- {
-  "id": "osm:r542961",
-  "name": "Gawler Ranges National Park",
-  "region": "eyre",
-  "file": "File:Gawler Rangest National Park.jpg",
-  "licence": "CC BY-SA 3.0",
-  "author": "Ghoongta",
-  "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/37/Gawler_Rangest_National_Park.jpg/960px-Gawler_Rangest_National_Park.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
-  "page": "https://commons.wikimedia.org/wiki/File:Gawler_Rangest_National_Park.jpg",
-  "reviewed": false
- },
- {
-  "id": "osm:r558094",
-  "name": "Lake Gilles Conservation Park",
-  "region": "eyre",
-  "file": "File:01 Lake Gilles 03.JPG",
-  "licence": "Public domain",
-  "author": "user:Diceman",
-  "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/13/01_Lake_Gilles_03.JPG/960px-01_Lake_Gilles_03.JPG?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
-  "page": "https://commons.wikimedia.org/wiki/File:01_Lake_Gilles_03.JPG",
-  "reviewed": false
- },
- {
-  "id": "osm:r954167",
-  "name": "Coffin Bay National Park",
-  "region": "eyre",
-  "file": "File:22 Yangie Bay 06.JPG",
-  "licence": "Public domain",
-  "author": "Diceman~commonswiki",
-  "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/5b/22_Yangie_Bay_06.JPG/960px-22_Yangie_Bay_06.JPG?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
-  "page": "https://commons.wikimedia.org/wiki/File:22_Yangie_Bay_06.JPG",
-  "reviewed": false
- },
- {
-  "id": "osm:r954174",
-  "name": "Memory Cove Wilderness Protection Area",
-  "region": "eyre",
-  "file": "File:Seaside Garden - Curtar Rocks Port Lincoln National Park - South Australia.jpg",
-  "licence": "CC BY 2.0",
-  "author": "Jacqui Barker",
-  "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/08/Seaside_Garden_-_Curtar_Rocks_Port_Lincoln_National_Park_-_South_Australia.jpg/960px-Seaside_Garden_-_Curtar_Rocks_Port_Lincoln_National_Park_-_South_Australia.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
-  "page": "https://commons.wikimedia.org/wiki/File:Seaside_Garden_-_Curtar_Rocks_Port_Lincoln_National_Park_-_South_Australia.jpg",
-  "reviewed": false
- },
- {
-  "id": "osm:r954175",
-  "name": "Lincoln National Park",
-  "region": "eyre",
-  "file": "File:Lincoln NP Wanna.jpg",
-  "licence": "CC BY-SA 3.0",
-  "author": "en:User:Ghoongta",
-  "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/01/Lincoln_NP_Wanna.jpg/960px-Lincoln_NP_Wanna.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
-  "page": "https://commons.wikimedia.org/wiki/File:Lincoln_NP_Wanna.jpg",
   "reviewed": false
  },
  {
@@ -880,14 +748,190 @@
   "reviewed": false
  },
  {
-  "id": "osm:r568849",
-  "name": "Chowilla Game Reserve",
-  "region": "murray",
-  "file": "File:CSIRO ScienceImage 4378 Pelicans black swans cormorants and other water birds.jpg",
-  "licence": "CC BY 3.0",
-  "author": "Willem van Aken, CSIRO",
-  "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/0c/CSIRO_ScienceImage_4378_Pelicans_black_swans_cormorants_and_other_water_birds.jpg/960px-CSIRO_ScienceImage_4378_Pelicans_black_swans_cormorants_and_other_water_birds.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
-  "page": "https://commons.wikimedia.org/wiki/File:CSIRO_ScienceImage_4378_Pelicans_black_swans_cormorants_and_other_water_birds.jpg",
+  "id": "osm:n173371721",
+  "name": "West Beach",
+  "region": "adelaide",
+  "file": "File:WestBeachOverview.jpg",
+  "licence": "CC BY-SA 3.0",
+  "author": "Lincoln Cooper",
+  "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/ff/WestBeachOverview.jpg/960px-WestBeachOverview.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "page": "https://commons.wikimedia.org/wiki/File:WestBeachOverview.jpg",
+  "reviewed": false
+ },
+ {
+  "id": "osm:r582138",
+  "name": "Hallett Cove Conservation Park",
+  "region": "adelaide",
+  "file": "File:Hallett Cove Conservation Park P1000920.jpg",
+  "licence": "CC BY-SA 3.0",
+  "author": "User:Vmenkov",
+  "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/57/Hallett_Cove_Conservation_Park_P1000920.jpg/960px-Hallett_Cove_Conservation_Park_P1000920.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "page": "https://commons.wikimedia.org/wiki/File:Hallett_Cove_Conservation_Park_P1000920.jpg",
+  "reviewed": false
+ },
+ {
+  "id": "osm:w59064710",
+  "name": "Marino Conservation Park",
+  "region": "adelaide",
+  "file": "File:Marino CP cropped panorama.jpg",
+  "licence": "CC BY-SA 3.0",
+  "author": "Diceman",
+  "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/39/Marino_CP_cropped_panorama.jpg/960px-Marino_CP_cropped_panorama.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "page": "https://commons.wikimedia.org/wiki/File:Marino_CP_cropped_panorama.jpg",
+  "reviewed": false
+ },
+ {
+  "id": "osm:w1011542946",
+  "name": "Happy Valley Reservoir",
+  "region": "adelaide",
+  "file": "File:Happy Valley Reservoir 20070223.jpg",
+  "licence": "CC BY-SA 3.0",
+  "author": "ctbolt",
+  "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/2c/Happy_Valley_Reservoir_20070223.jpg/960px-Happy_Valley_Reservoir_20070223.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "page": "https://commons.wikimedia.org/wiki/File:Happy_Valley_Reservoir_20070223.jpg",
+  "reviewed": false
+ },
+ {
+  "id": "osm:r9136744",
+  "name": "Adelaide International Bird Sanctuary National Park-Winaityinaityi Pangkara National Park",
+  "region": "adelaide",
+  "file": "File:Adelaide International Bird Sanctuary banner.jpg",
+  "licence": "CC BY-SA 4.0",
+  "author": "PotMart186",
+  "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/4b/Adelaide_International_Bird_Sanctuary_banner.jpg/960px-Adelaide_International_Bird_Sanctuary_banner.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "page": "https://commons.wikimedia.org/wiki/File:Adelaide_International_Bird_Sanctuary_banner.jpg",
+  "reviewed": false
+ },
+ {
+  "id": "osm:w14306406",
+  "name": "Adelaide Botanic Gardens",
+  "region": "adelaide",
+  "file": "File:Palm house, Adelaide Botanic Gardens - oblique.JPG",
+  "licence": "CC BY-SA 3.0",
+  "author": "Peripitus",
+  "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/81/Palm_house%2C_Adelaide_Botanic_Gardens_-_oblique.JPG/960px-Palm_house%2C_Adelaide_Botanic_Gardens_-_oblique.JPG?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "page": "https://commons.wikimedia.org/wiki/File:Palm_house,_Adelaide_Botanic_Gardens_-_oblique.JPG",
+  "reviewed": false
+ },
+ {
+  "id": "osm:w176155039",
+  "name": "Wittunga Botanic Gardens",
+  "region": "adelaide",
+  "file": "File:Wittunga Botanic Garden3.jpg",
+  "licence": "CC BY-SA 4.0",
+  "author": "IgottaWiki76",
+  "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/97/Wittunga_Botanic_Garden3.jpg/960px-Wittunga_Botanic_Garden3.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "page": "https://commons.wikimedia.org/wiki/File:Wittunga_Botanic_Garden3.jpg",
+  "reviewed": false
+ },
+ {
+  "id": "osm:w76023149",
+  "name": "Fort Glanville",
+  "region": "adelaide",
+  "file": "File:10inch gun - fort glanville.jpg",
+  "licence": "CC BY-SA 3.0",
+  "author": "Peripitus",
+  "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/df/10inch_gun_-_fort_glanville.jpg/960px-10inch_gun_-_fort_glanville.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "page": "https://commons.wikimedia.org/wiki/File:10inch_gun_-_fort_glanville.jpg",
+  "reviewed": false
+ },
+ {
+  "id": "osm:w27932512",
+  "name": "Adelaide Central Markets",
+  "region": "adelaide",
+  "file": "File:Adelaide Central Market.jpg",
+  "licence": "CC BY 2.5",
+  "author": "Scott W.",
+  "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/ab/Adelaide_Central_Market.jpg/960px-Adelaide_Central_Market.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "page": "https://commons.wikimedia.org/wiki/File:Adelaide_Central_Market.jpg",
+  "reviewed": false
+ },
+ {
+  "id": "osm:n3439003836",
+  "name": "Almonta Beach",
+  "region": "eyre",
+  "file": "File:Almonta Beach panorama - panoramio.jpg",
+  "licence": "CC BY-SA 3.0",
+  "author": "Wikipedian",
+  "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c5/Almonta_Beach_panorama_-_panoramio.jpg/960px-Almonta_Beach_panorama_-_panoramio.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "page": "https://commons.wikimedia.org/wiki/File:Almonta_Beach_panorama_-_panoramio.jpg",
+  "reviewed": false
+ },
+ {
+  "id": "osm:n3444734996",
+  "name": "Long Beach",
+  "region": "eyre",
+  "file": "File:Good Place to Be Alone (22510096396).jpg",
+  "licence": "CC BY-SA 2.0",
+  "author": "Michael Coghlan from Adelaide, Australia",
+  "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/6a/Good_Place_to_Be_Alone_%2822510096396%29.jpg/960px-Good_Place_to_Be_Alone_%2822510096396%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "page": "https://commons.wikimedia.org/wiki/File:Good_Place_to_Be_Alone_(22510096396).jpg",
+  "reviewed": false
+ },
+ {
+  "id": "osm:w561695510",
+  "name": "Cowrie Beach",
+  "region": "eyre",
+  "file": "File:Sunset at Lone Pine - South Australia (Explored).jpg",
+  "licence": "CC BY 2.0",
+  "author": "Jacqui Barker",
+  "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c5/Sunset_at_Lone_Pine_-_South_Australia_%28Explored%29.jpg/960px-Sunset_at_Lone_Pine_-_South_Australia_%28Explored%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "page": "https://commons.wikimedia.org/wiki/File:Sunset_at_Lone_Pine_-_South_Australia_(Explored).jpg",
+  "reviewed": false
+ },
+ {
+  "id": "osm:r542961",
+  "name": "Gawler Ranges National Park",
+  "region": "eyre",
+  "file": "File:Gawler Rangest National Park.jpg",
+  "licence": "CC BY-SA 3.0",
+  "author": "Ghoongta",
+  "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/37/Gawler_Rangest_National_Park.jpg/960px-Gawler_Rangest_National_Park.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "page": "https://commons.wikimedia.org/wiki/File:Gawler_Rangest_National_Park.jpg",
+  "reviewed": false
+ },
+ {
+  "id": "osm:r558094",
+  "name": "Lake Gilles Conservation Park",
+  "region": "eyre",
+  "file": "File:01 Lake Gilles 03.JPG",
+  "licence": "Public domain",
+  "author": "user:Diceman",
+  "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/13/01_Lake_Gilles_03.JPG/960px-01_Lake_Gilles_03.JPG?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "page": "https://commons.wikimedia.org/wiki/File:01_Lake_Gilles_03.JPG",
+  "reviewed": false
+ },
+ {
+  "id": "osm:r954167",
+  "name": "Coffin Bay National Park",
+  "region": "eyre",
+  "file": "File:22 Yangie Bay 06.JPG",
+  "licence": "Public domain",
+  "author": "Diceman~commonswiki",
+  "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/5b/22_Yangie_Bay_06.JPG/960px-22_Yangie_Bay_06.JPG?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "page": "https://commons.wikimedia.org/wiki/File:22_Yangie_Bay_06.JPG",
+  "reviewed": false
+ },
+ {
+  "id": "osm:r954174",
+  "name": "Memory Cove Wilderness Protection Area",
+  "region": "eyre",
+  "file": "File:Seaside Garden - Curtar Rocks Port Lincoln National Park - South Australia.jpg",
+  "licence": "CC BY 2.0",
+  "author": "Jacqui Barker",
+  "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/08/Seaside_Garden_-_Curtar_Rocks_Port_Lincoln_National_Park_-_South_Australia.jpg/960px-Seaside_Garden_-_Curtar_Rocks_Port_Lincoln_National_Park_-_South_Australia.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "page": "https://commons.wikimedia.org/wiki/File:Seaside_Garden_-_Curtar_Rocks_Port_Lincoln_National_Park_-_South_Australia.jpg",
+  "reviewed": false
+ },
+ {
+  "id": "osm:r954175",
+  "name": "Lincoln National Park",
+  "region": "eyre",
+  "file": "File:Lincoln NP Wanna.jpg",
+  "licence": "CC BY-SA 3.0",
+  "author": "en:User:Ghoongta",
+  "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/01/Lincoln_NP_Wanna.jpg/960px-Lincoln_NP_Wanna.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "page": "https://commons.wikimedia.org/wiki/File:Lincoln_NP_Wanna.jpg",
   "reviewed": false
  }
 ]

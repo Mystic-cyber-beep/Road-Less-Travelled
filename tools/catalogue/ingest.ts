@@ -111,9 +111,9 @@ async function regionPlaces(r: Region): Promise<(Place & { edited?: string })[]>
   const out: (Place & { edited?: string })[] = [];
   for (const k of KINDS) {
     const ofKind = merged.filter((p) => p.kind === k);
-    // nature places need an independent record or a description to be worth promoting; themed
+    // a named beach is public by nature, so it may join as a mapped candidate; other nature places need an independent record or a description to be worth promoting; themed
     // businesses need hours, a website or diet facts (evidence someone could check)
-    const usable = ofKind.filter((p) => (THEMED_KINDS.includes(k) ? !!(p.info.hours || p.info.website || p.info.diet || p.wikidata) || k !== 'cafe' : evidenceScore(p) >= 1 || k === 'waterfall' || k === 'lookout'));
+    const usable = ofKind.filter((p) => (THEMED_KINDS.includes(k) ? !!(p.info.hours || p.info.website || p.info.diet || p.wikidata) || k !== 'cafe' : evidenceScore(p) >= 1 || k === 'waterfall' || k === 'lookout' || k === 'beach'));
     out.push(...usable.sort((a, b) => evidenceScore(b) - evidenceScore(a)).slice(0, CAP[k]));
   }
   return out;
