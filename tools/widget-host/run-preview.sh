@@ -181,6 +181,31 @@ open_link gems && appshot 39-gems 2 && tap "^Review queue" && appshot 40-gems-re
 open_link auto-recording && appshot 41-auto-recording 2 && back
 tap "^Discoveries\|" && sleep 4 && tap "^Been there" && sleep 2 && tap "Morialta Falls" && appshot 42-discovery-gem-button 3 && swipe_up && appshot 42-discovery-2 2 && back
 
+# ---- Start-up responsiveness (Samsung freeze report, 24 Dec): with the sample journeys and explored
+# roads loaded, reopen the app from cold and from the background and tap straight into each tab.
+# Every tab must answer within a few seconds; the times go into the log and the help screen trace.
+tab_ms() { # tap a tab right away, report how long until its screen shows the given text
+  local t0=$(date +%s%N); tap "^$1" > /dev/null || true
+  for i in $(seq 1 20); do
+    if adb exec-out uiautomator dump /dev/tty 2>/dev/null | grep -Eq "$2"; then echo "$1 answered in $(( ($(date +%s%N) - t0) / 1000000 )) ms"; return 0; fi
+    sleep 0.5
+  done
+  echo "::warning::$1 did not answer within 10 s after start-up"; return 1
+}
+adb shell am force-stop app.roadlesstravelled
+adb shell am start -n app.roadlesstravelled/.MainActivity > /dev/null; sleep 3
+tab_ms "Discoveries" "Discoveries nearby|Themed days|Thrifting day" | tee -a "$OUT/startup-check.txt"
+tab_ms "Journeys" "Journeys|journal" | tee -a "$OUT/startup-check.txt"
+tab_ms "Explore" "explored|Loading your roads" | tee -a "$OUT/startup-check.txt"
+appshot 58-cold-start-explore 2
+adb shell input keyevent KEYCODE_HOME; sleep 20
+adb shell am start -n app.roadlesstravelled/.MainActivity > /dev/null; sleep 1
+tab_ms "Discoveries" "Discoveries nearby|Themed days|Thrifting day" | tee -a "$OUT/startup-check.txt"
+tab_ms "Explore" "explored|Loading your roads" | tee -a "$OUT/startup-check.txt"
+appshot 58-resume-explore 3
+open_link tracking-help 4; to_top; for i in 1 2 3 4 5; do swipe_up; done; appshot 58-startup-trace 1
+back
+
 # ---- Community feed: post as test explorer A, approve as the test moderator, see it as explorer B ----
 tap "^Feed\|" && appshot 50-feed-empty 4
 tap "^(Test explorer A|Explorer A)" ; sleep 1

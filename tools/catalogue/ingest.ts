@@ -180,6 +180,22 @@ async function main() {
     await sleep(8000);
   }
 
+  // regions the map server timed out on get one more try, after a pause
+  for (const r of regions.filter((x) => (!only || only.includes(x.id)) && !all.some((p) => p.region === x.id))) {
+    await sleep(60_000);
+    try {
+      const list = await regionPlaces(r);
+      console.log(`${r.id} (retry): ${list.length} places`);
+      for (const p of list) if (!all.some((q) => q.id === p.id)) all.push({ ...p, region: r.id });
+    } catch (e: any) {
+      console.log(`${r.id}: FAILED again ${e?.message ?? e}`);
+    }
+  }
+  for (const r of regions) {
+    const xs = all.filter((p) => p.region === r.id);
+    console.log(`${r.id}: ` + KINDS.map((k) => `${k} ${xs.filter((p) => p.kind === k).length}`).join(', '));
+  }
+
   const facts = await wikidataFacts([...new Set(all.map((p) => p.wikidata).filter(Boolean) as string[])]);
   const kept = all.filter((p) => !(p.wikidata && facts.get(p.wikidata)?.closed)); // closed or demolished, says Wikidata
   const files = [...new Set(kept.map((p) => (p.wikidata ? facts.get(p.wikidata)?.image : undefined)).filter(Boolean) as string[])];

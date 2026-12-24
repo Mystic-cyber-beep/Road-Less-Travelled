@@ -9,7 +9,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: catalogue-${{ github.ref }}
@@ -36,3 +36,16 @@ jobs:
           path: |
             src/data/catalogue.json
             docs/catalogue/
+      # also as a test prerelease, so the result can be fetched for review without artifact storage
+      - name: Publish the catalogue for review (test prerelease, not an app release)
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          [ -s src/data/catalogue.json ] || exit 0
+          TAG="catalogue-$(echo '${{ github.ref_name }}' | tr '/' '-')"
+          zip -qr catalogue.zip src/data/catalogue.json docs/catalogue
+          gh release delete "$TAG" --cleanup-tag -y || true
+          gh release create "$TAG" catalogue.zip --target "${{ github.sha }}" --prerelease \
+            --title "Discovery catalogue build (${{ github.ref_name }})" \
+            --notes "Open-data catalogue build for review: OpenStreetMap (ODbL), Wikidata (CC0), Commons (licences per photo). Not an app release."

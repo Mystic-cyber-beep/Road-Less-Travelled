@@ -110,26 +110,63 @@ const PALETTE = {
   },
 };
 
+const BACKGROUNDS = new Map<string, Uint8ClampedArray>();
+
+/** Draw the whole map at once (tests, and anywhere blocking briefly is fine). */
 export function renderMiniMap(input: MiniMapInput): Uint8Array {
+  const it = renderSteps(input);
+  for (;;) {
+    const r = it.next();
+    if (r.done) return r.value;
+  }
+}
+
+/**
+ * Draw the map a slice at a time, handing control back about every `sliceMs`, so the app stays
+ * responsive to taps while widget maps are drawn (a phone's JavaScript is far slower than a
+ * computer's: drawing four maps in one go froze the app for many seconds).
+ */
+export async function renderMiniMapAsync(input: MiniMapInput, sliceMs = 12): Promise<Uint8Array> {
+  const it = renderSteps(input);
+  let t0 = Date.now();
+  for (;;) {
+    const r = it.next();
+    if (r.done) return r.value;
+    if (Date.now() - t0 >= sliceMs) {
+      await new Promise((res) => setTimeout(res, 0));
+      t0 = Date.now();
+    }
+  }
+}
+
+function* renderSteps(input: MiniMapInput): Generator<void, Uint8Array, void> {
   const { width: W, height: H, dark } = input;
   const k = input.scale ?? 2;
   const pal = dark ? PALETTE.dark : PALETTE.light;
   const cv = new Canvas(W, H);
 
   // ── background: soft gradient, faint contour lines, and a gentle vignette towards the edges
-  for (let y = 0; y < H; y++) {
-    const g = mix(pal.top, pal.bottom, y / H);
-    const vy = (y / H - 0.5) * 2;
-    for (let x = 0; x < W; x++) {
-      const u = x / (90 * k);
-      const v = y / (90 * k);
-      const f = Math.sin(u * 1.7 + Math.sin(v * 1.3) * 1.6) + Math.cos(v * 1.9 - Math.sin(u * 0.9) * 1.4) + 0.5 * Math.sin((u + v) * 2.3);
-      const band = Math.abs(((f * 3) % 1 + 1) % 1 - 0.5); // distance to the nearest contour level
-      const line = Math.max(0, 1 - Math.abs(band - 0.5) * 18 * (1 / Math.max(0.6, k / 2)));
-      const vx = (x / W - 0.5) * 2;
-      const vig = Math.max(0, Math.sqrt(vx * vx * 0.6 + vy * vy * 0.6) - 0.45) * 0.55;
-      cv.set(x, y, mix(mix(g, pal.contour, line * 0.5), pal.edge, Math.min(0.45, vig)));
+  // (the same for every map of this size, so it is drawn once and reused)
+  const bgKey = `${W}x${H}:${dark ? 1 : 0}:${k}`;
+  const cached = BACKGROUNDS.get(bgKey);
+  if (cached) cv.px.set(cached);
+  else {
+    for (let y = 0; y < H; y++) {
+      const g = mix(pal.top, pal.bottom, y / H);
+      const vy = (y / H - 0.5) * 2;
+      for (let x = 0; x < W; x++) {
+        const u = x / (90 * k);
+        const v = y / (90 * k);
+        const f = Math.sin(u * 1.7 + Math.sin(v * 1.3) * 1.6) + Math.cos(v * 1.9 - Math.sin(u * 0.9) * 1.4) + 0.5 * Math.sin((u + v) * 2.3);
+        const band = Math.abs(((f * 3) % 1 + 1) % 1 - 0.5); // distance to the nearest contour level
+        const line = Math.max(0, 1 - Math.abs(band - 0.5) * 18 * (1 / Math.max(0.6, k / 2)));
+        const vx = (x / W - 0.5) * 2;
+        const vig = Math.max(0, Math.sqrt(vx * vx * 0.6 + vy * vy * 0.6) - 0.45) * 0.55;
+        cv.set(x, y, mix(mix(g, pal.contour, line * 0.5), pal.edge, Math.min(0.45, vig)));
+      }
+      yield;
     }
+    BACKGROUNDS.set(bgKey, cv.px.slice());
   }
 
   // ── projection: metres east/north of the centre → pixels
@@ -158,6 +195,7 @@ export function renderMiniMap(input: MiniMapInput): Uint8Array {
         if (visible(prev, cur)) cv.line(prev[0], prev[1], cur[0], cur[1], w, c);
         prev = cur;
       }
+      yield;
     }
   }
 
@@ -178,6 +216,7 @@ export function renderMiniMap(input: MiniMapInput): Uint8Array {
       if (!layer.mine) cv.line(a[0], a[1], b[0], b[1], 1.7 * k, mix(c, bg, 0.25));
       else if (layer.casing) cv.line(a[0], a[1], b[0], b[1], 4.2 * k, dark ? mix(c, [0, 0, 0], 0.65) : pal.halo);
       else cv.line(a[0], a[1], b[0], b[1], 2.6 * k, c);
+      yield;
     }
   }
 
@@ -191,6 +230,7 @@ export function renderMiniMap(input: MiniMapInput): Uint8Array {
         if (!visible(a, b)) continue;
         if (pass === 0) cv.line(a[0], a[1], b[0], b[1], 5.2 * k, pal.halo, 1);
         else cv.line(a[0], a[1], b[0], b[1], 3.2 * k, c, 1);
+        yield;
       }
     }
   }

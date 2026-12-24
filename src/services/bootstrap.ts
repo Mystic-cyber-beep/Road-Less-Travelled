@@ -12,6 +12,7 @@ import { repairStrandedJourneys, restoreRecording, refreshLive } from './trackin
 import { resumeRegionProgress } from './offline';
 import { ensureAutoTrack, loadAutoTrack } from './autoTrack';
 import { updateWidgetsSoon } from './widgets';
+import { notePhase, startTrace, watchStalls } from './diagnostics';
 
 let started = false;
 
@@ -19,6 +20,8 @@ let started = false;
 export async function bootstrap() {
   if (started) return;
   started = true;
+  startTrace();
+  notePhase('bootstrap start');
   const me = await kvGet<Me>('me', DEFAULT_ME);
   const onboarded = await kvGet<boolean>('onboarded', false);
   const themePref = await kvGet<AppState['themePref']>('theme', 'system');
@@ -28,6 +31,7 @@ export async function bootstrap() {
   const purposePrefs = { workPrivate: true, ...(await kvGet<PurposePrefs>('purpose:prefs', {})) };
   applyPurposePrefs(purposePrefs);
   const db = await getDb();
+  notePhase('settings loaded');
   const members = (await db.getAllAsync<any>('SELECT * FROM members')).map(
     (m): Member => ({ userId: m.user_id, name: m.name, color: m.color, emoji: m.emoji, sharing: !!m.sharing }),
   );
@@ -42,14 +46,17 @@ export async function bootstrap() {
   store.set({ me, onboarded, themePref, settings, members, showUnexplored, wandererPreview, purposePrefs });
   await loadAutoTrack().catch(() => {});
   await restoreRecording().catch(() => {});
+  notePhase('recording restored');
   await repairStrandedJourneys().catch(() => {});
   // journeys recorded in the background before the account had loaded belong to this phone's account
   if (me.id !== 'local') {
     for (const t of ['journeys', 'discoveries']) await db.runAsync(`UPDATE ${t} SET user_id = ?, synced = 0 WHERE user_id = 'local'`, me.id).catch(() => {});
   }
   store.set({ ready: true });
+  notePhase('ready (tabs shown)');
   ensureAutoTrack().catch(() => {});
-  updateWidgetsSoon(0);
+  // widgets refresh a little after opening, so the first screens and taps come first
+  updateWidgetsSoon(4000);
 
   initCloud()
     .then(() => afterConnect())
@@ -64,6 +71,8 @@ export async function bootstrap() {
   });
   RNAppState.addEventListener('change', (s) => {
     if (s === 'active') {
+      notePhase('resumed');
+      watchStalls(60_000);
       refreshLive().catch(() => {});
       require('./autoTrack').checkAutoIdle().catch(() => {});
       // opening the app is the moment Android allows starting the watcher again, if it was closed

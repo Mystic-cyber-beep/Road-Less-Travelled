@@ -72,7 +72,7 @@ export default function ExploreScreen() {
   const [showPlaces, setShowPlaces] = useState(true);
   const [places, setPlaces] = useState<Place[]>([]);
   const [here, setHere] = useState<LonLat | null>(null);
-  const [myKm, setMyKm] = useState(0);
+  const [myKm, setMyKm] = useState<number | null>(null); // null while loading: never show a false zero
   const autoTrack = useApp((s) => s.autoTrack);
   const viewRef = useRef<{ bounds: [number, number, number, number]; zoom: number } | null>(null);
   const placeTapAt = useRef(0);
@@ -604,7 +604,7 @@ function MapLegend({ wander, mine, purpose }: { wander: boolean; mine: string; p
 }
 
 function AdventureCard({ wander, km, nearby, showDistance, autoLabel, autoOn, surpriseLoading, onStart, onSurprise, onPlace, small, onToggleSmall, mine }: {
-  wander: boolean; km: number; nearby: (Place & { distance: number })[]; showDistance: boolean; autoLabel: string; autoOn: boolean; surpriseLoading: boolean;
+  wander: boolean; km: number | null; nearby: (Place & { distance: number })[]; showDistance: boolean; autoLabel: string; autoOn: boolean; surpriseLoading: boolean;
   onStart: () => void; onSurprise: () => void; onPlace: (p: Place) => void; small: boolean; onToggleSmall: () => void; mine: string;
 }) {
   const t = useTheme();
@@ -615,7 +615,7 @@ function AdventureCard({ wander, km, nearby, showDistance, autoLabel, autoOn, su
       <View style={[{ backgroundColor: t.overlay, borderRadius: 22, padding: 8, paddingLeft: 16, flexDirection: 'row', alignItems: 'center', gap: 10, borderWidth: 1, borderColor: t.border }, cardShadow(t)]}>
         <Pressable onPress={onToggleSmall} accessibilityRole="button" accessibilityLabel="Show the adventure card" style={{ flex: 1 }}>
           <T variant="displaySm" numberOfLines={1}>{wander ? 'Wandering' : 'Where to next?'}</T>
-          <T variant="small" numberOfLines={1} style={{ fontSize: 12 }}>{wander ? 'Amber roads are new to you' : `${fmtKm(km)} explored`}</T>
+          <T variant="small" numberOfLines={1} style={{ fontSize: 12 }}>{wander ? 'Amber roads are new to you' : km == null ? 'Loading your roads…' : `${fmtKm(km)} explored`}</T>
         </Pressable>
         <Button title="Start" icon="play" onPress={onStart} />
         <Pressable onPress={onToggleSmall} hitSlop={10} accessibilityLabel="Show more" style={{ padding: 6 }}>
@@ -635,7 +635,7 @@ function AdventureCard({ wander, km, nearby, showDistance, autoLabel, autoOn, su
         </T>
         <T variant="display" numberOfLines={1}>{wander ? 'Follow the amber roads' : 'Where to next?'}</T>
         <T variant="small" numberOfLines={2}>
-          {wander ? 'Amber roads are ones you’ve never driven. Pick any that look inviting.' : `${fmtKm(km)} of roads explored${placesLine}`}
+          {wander ? 'Amber roads are ones you’ve never driven. Pick any that look inviting.' : km == null ? 'Loading your explored roads…' : `${fmtKm(km)} of roads explored${placesLine}`}
         </T>
       </View>
 

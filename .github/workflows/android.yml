@@ -123,12 +123,21 @@ jobs:
         run: |
           TAG="android-latest"
           if [ "${{ github.ref_name }}" != "main" ]; then TAG="android-latest-$(echo '${{ github.ref_name }}' | tr '/' '-')"; fi
+          # create first under a temporary tag, and only then replace the old release, so a refusal
+          # from GitHub never leaves the family without a download
+          for i in 1 2 3; do
+            gh release delete "$TAG-next" --cleanup-tag -y > /dev/null 2>&1 || true
+            if gh release create "$TAG-next" "${{ steps.apk.outputs.name }}" \
+              --target "${{ github.sha }}" \
+              --title "Road Less Travelled 1.0.${{ github.run_number }} (${{ github.ref_name }})" \
+              --notes "Android APK built from ${{ github.sha }}. On your phone: open this page, tap the .apk file under Assets, then Install. See the README for step-by-step instructions." \
+              $([ "${{ github.ref_name }}" != "main" ] && echo --prerelease); then break; fi
+            [ $i = 3 ] && { echo "::error::GitHub refused to create the release (the previous download is kept)"; exit 1; }
+            sleep 30
+          done
           gh release delete "$TAG" --cleanup-tag -y || true
-          gh release create "$TAG" "${{ steps.apk.outputs.name }}" \
-            --target "${{ github.sha }}" \
-            --title "Road Less Travelled 1.0.${{ github.run_number }} (${{ github.ref_name }})" \
-            --notes "Android APK built from ${{ github.sha }}. On your phone: open this page, tap the .apk file under Assets, then Install. See the README for step-by-step instructions." \
-            $([ "${{ github.ref_name }}" != "main" ] && echo --prerelease)
+          gh release edit "$TAG-next" --tag "$TAG"
+          git push origin --delete "$TAG-next" > /dev/null 2>&1 || true
       # The family web page (invitation links, install page and the download) lives in a small
       # public repository served free by GitHub Pages, so this repository can stay private.
       # Needs the secret SITE_REPO_TOKEN: a fine-grained token with "Contents: read and write"

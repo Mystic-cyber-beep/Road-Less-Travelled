@@ -1,7 +1,7 @@
 import * as FileSystem from 'expo-file-system/legacy';
 import * as Location from 'expo-location';
 import { Platform } from 'react-native';
-import { fitRadius, MiniMapBaseRoad, MiniMapRoad, renderMiniMap, toBase64 } from '../core/miniMap';
+import { fitRadius, MiniMapBaseRoad, MiniMapRoad, renderMiniMapAsync, toBase64 } from '../core/miniMap';
 import { MAIN_CLASSES, tileKeyFor, Way } from '../core/roads';
 import { LonLat, haversine } from '../core/geo';
 import { getDb, kvGet, kvSet } from '../data/db';
@@ -63,6 +63,8 @@ export async function updateWidgets(redrawMap = false) {
   // Background tasks can run before bootstrap(): pick up the saved km/miles choice.
   setUnits((await kvGet<{ units?: 'auto' | 'km' | 'mi' }>('settings', {})).units ?? 'auto');
   const recording = store.get().recording;
+  // remembered across launches, so opening the app doesn't redraw maps that are still fresh
+  if (!lastMapAt) lastMapAt = await kvGet<number>('widgetMapAt', 0);
   const stale = Date.now() - lastMapAt > (recording ? 4 * 60_000 : 6 * 3600_000);
   let maps = await kvGet<WidgetMaps | null>('widgetMaps', null);
   if (maps && !maps.lightSquare) maps = null; // drawn by an older version
@@ -72,8 +74,11 @@ export async function updateWidgets(redrawMap = false) {
     maps = null;
   } else if (redrawMap || stale || !maps) {
     lastMapAt = Date.now();
+    await kvSet('widgetMapAt', lastMapAt).catch(() => {});
     try {
+      const t0 = Date.now();
       maps = (await drawMaps(dir)) ?? maps;
+      require('./diagnostics').notePhase('widget maps drawn', Date.now() - t0);
       mapError = null;
     } catch (e: any) {
       // keep the previous map; remember why, for the help screen
@@ -271,7 +276,7 @@ async function drawMaps(dir: string): Promise<WidgetMaps> {
   ];
   for (const shape of shapes) {
     for (const dark of [false, true]) {
-      const png = renderMiniMap({ width: shape.w, height: shape.h, center, radiusM, roads, base, track, here, dark, scale: 2 });
+      const png = await renderMiniMapAsync({ width: shape.w, height: shape.h, center, radiusM, roads, base, track, here, dark, scale: 2 });
       await FileSystem.writeAsStringAsync(dark ? shape.dark : shape.light, toBase64(png), { encoding: FileSystem.EncodingType.Base64 });
     }
   }
@@ -298,6 +303,7 @@ async function baseRoads(center: LonLat, halfM: number): Promise<MiniMapBaseRoad
   const major = new Set(MAIN_CLASSES.slice(0, 5).concat(['motorway_link', 'trunk_link', 'primary_link']));
   const out: MiniMapBaseRoad[] = [];
   for (const r of rows) {
+    await new Promise((res) => setTimeout(res, 0)); // a breath between tiles, for taps
     let ways: Way[];
     try {
       ways = JSON.parse(r.data);

@@ -1,11 +1,12 @@
 import { useFocusEffect } from 'expo-router';
 import React, { useCallback, useState } from 'react';
-import { Linking, Platform, ScrollView, View } from 'react-native';
+import { Linking, Platform, ScrollView, Share, View } from 'react-native';
 import { Button, Card, Row, Section, T } from '../components/ui';
 import { PermissionStatus, openBatterySettings, permissionStatus, requestTrackingPermissions } from '../services/tracking';
 import { fmtDate, useTheme } from '../theme';
 import { updateWidgets, widgetStatus, WidgetStatus } from '../services/widgets';
 import { Ionicons } from '@expo/vector-icons';
+import { describeLaunch, LaunchTrace, recentLaunches } from '../services/diagnostics';
 
 /** Checklist that makes background recording reliable (Samsung / Android and iPhone), and widget help. */
 export default function TrackingHelp() {
@@ -13,7 +14,9 @@ export default function TrackingHelp() {
   const [st, setSt] = useState<PermissionStatus | null>(null);
   const [ws, setWs] = useState<WidgetStatus | null>(null);
   const [redrawing, setRedrawing] = useState(false);
+  const [launches, setLaunches] = useState<LaunchTrace[]>([]);
   const refresh = useCallback(() => {
+    recentLaunches().then(setLaunches).catch(() => {});
     permissionStatus().then(setSt).catch(() => {});
     widgetStatus().then(setWs).catch(() => {});
   }, []);
@@ -78,6 +81,18 @@ export default function TrackingHelp() {
             </T>
           </Row>
           <Button title="Refresh widgets" icon="refresh" kind="secondary" size="sm" loading={redrawing} onPress={redraw} />
+        </Card>
+      </Section>
+      <Section title="App start-up check">
+        <Card style={{ gap: 8 }}>
+          <T variant="small">How quickly the app became usable on recent openings, and its longest pauses. Timings only: no places or personal details. If the app ever freezes, share this with the developer.</T>
+          {launches.slice(0, 3).map((l) => (
+            <T key={l.at} variant="small" color={l.longestStallMs > 2000 ? t.accent : t.muted}>
+              {describeLaunch(l)}
+            </T>
+          ))}
+          {!launches.length ? <T variant="small" color={t.muted}>Nothing recorded yet.</T> : null}
+          {launches.length ? <Button title="Share start-up check" icon="share-outline" kind="secondary" size="sm" onPress={() => Share.share({ message: launches.slice(0, 3).map(describeLaunch).join('\n\n') })} /> : null}
         </Card>
       </Section>
       <Section title="Battery use">
