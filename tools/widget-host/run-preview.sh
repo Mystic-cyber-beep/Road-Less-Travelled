@@ -207,6 +207,15 @@ open_link tracking-help 4; to_top; for i in 1 2 3 4 5; do swipe_up; done; appsho
 adb exec-out uiautomator dump /dev/tty 2>/dev/null | grep -o 'text="Launch [^"]*"' | head -3 | sed 's/&#10;/\n/g' >> "$OUT/startup-check.txt" || true
 back
 
+# zoomed right out (Kara's 1.0.66 video: whole-world view, nothing tappable): search a country, then tap away
+tap "^Explore" > /dev/null; sleep 2
+if tap "Search a place or address|Search places"; then
+  sleep 2; adb shell input text "Australia"; sleep 6; tap "^Australia" ; sleep 6
+  appshot 58-zoomed-out 1
+  tab_ms "Discoveries" "Discoveries nearby|Themed days|Thrifting day" | sed 's/^/zoomed out: /' | tee -a "$OUT/startup-check.txt"
+  tab_ms "Explore" "explored|Loading your roads" | sed 's/^/zoomed out: /' | tee -a "$OUT/startup-check.txt"
+fi
+
 # ---- Community feed: post as test explorer A, approve as the test moderator, see it as explorer B ----
 tap "^Feed\|" && appshot 50-feed-empty 4
 tap "^(Test explorer A|Explorer A)" ; sleep 1

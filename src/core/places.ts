@@ -74,14 +74,22 @@ export function placeTileBBox(key: string): [number, number, number, number] {
   return [r(x * PLACE_TILE_DEG), r(y * PLACE_TILE_DEG), r((x + 1) * PLACE_TILE_DEG), r((y + 1) * PLACE_TILE_DEG)];
 }
 
-/** Tile keys covering a [west, south, east, north] box, nearest the centre first. */
+/**
+ * Tile keys covering a [west, south, east, north] box, nearest the centre first, at most `max`.
+ * Only tiles within reach of the centre are ever looked at: a zoomed-out map (a whole country or
+ * the world) would otherwise mean millions of tiles listed and sorted on every map move, which
+ * froze the app (Samsung, 24 Dec 2026).
+ */
 export function placeTilesFor(b: [number, number, number, number], max = 12): string[] {
   const [w, s, e, n] = b;
   const x0 = Math.floor(w / PLACE_TILE_DEG), x1 = Math.floor(e / PLACE_TILE_DEG);
   const y0 = Math.floor(s / PLACE_TILE_DEG), y1 = Math.floor(n / PLACE_TILE_DEG);
   const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
+  const r = Math.ceil(Math.sqrt(Math.max(1, max))) + 1; // a square of side 2r around the centre holds the nearest `max`
   const keys: { k: string; d: number }[] = [];
-  for (let x = x0; x <= x1; x++) for (let y = y0; y <= y1; y++) keys.push({ k: `${x}_${y}`, d: (x - cx) ** 2 + (y - cy) ** 2 });
+  for (let x = Math.max(x0, Math.floor(cx - r)); x <= Math.min(x1, Math.ceil(cx + r)); x++)
+    for (let y = Math.max(y0, Math.floor(cy - r)); y <= Math.min(y1, Math.ceil(cy + r)); y++)
+      keys.push({ k: `${x}_${y}`, d: (x - cx) ** 2 + (y - cy) ** 2 });
   return keys.sort((a, b2) => a.d - b2.d).slice(0, max).map((k) => k.k);
 }
 

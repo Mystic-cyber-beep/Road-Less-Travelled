@@ -104,7 +104,9 @@ export default function ExploreScreen() {
   const refreshPlaces = useCallback(() => {
     const v = viewRef.current;
     if (!v) return;
-    setPlaces(cachedPlaces(v.bounds));
+    // place pins only once zoomed in to a region: zoomed out to a country or the world they'd be
+    // unreadable, and gathering them for the whole view is slow
+    setPlaces(v.zoom >= 8 ? cachedPlaces(v.bounds) : []);
   }, []);
 
   const onRegionIdle = useCallback((bounds: [number, number, number, number], zoom: number) => {

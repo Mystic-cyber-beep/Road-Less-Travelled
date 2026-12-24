@@ -37,9 +37,9 @@ export async function bootstrap() {
   );
   setUnits(settings.units ?? 'auto');
   const view = await kvGet<{ center: [number, number]; zoom: number } | null>('mapView', null);
-  if (view) Object.assign(mapState, view);
+  if (view && view.zoom >= 5) Object.assign(mapState, view);
   else {
-    // Upgrading from a version that didn't save the view: start near the latest explored road.
+    // No saved view, or one zoomed out to a continent: start near the latest explored road.
     const last = await (await getDb()).getFirstAsync<{ lon1: number; lat1: number }>('SELECT lon1, lat1 FROM explored ORDER BY last_at DESC LIMIT 1').catch(() => null);
     if (last) Object.assign(mapState, { center: [last.lon1, last.lat1], zoom: 10.5 });
   }
