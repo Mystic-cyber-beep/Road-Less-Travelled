@@ -152,6 +152,25 @@ export function AdventureHome({ hero, nearby, here, version, week, km, autoLine,
             </View>
           ) : null}
 
+          {/* One place for plans: pins and boards, the community and saved places */}
+          <Row gap={10}>
+            {([
+              { icon: 'bookmarks', label: 'My Pins', sub: 'Boards and trips', go: () => router.push('/pins') },
+              { icon: 'people', label: 'Community', sub: 'Posts by region', go: () => router.navigate('/feed') },
+            ] as const).map((x) => (
+              <Pressable key={x.label} onPress={x.go} accessibilityRole="button" accessibilityLabel={x.label}
+                style={({ pressed }) => [{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10, padding: 12, borderRadius: radius.md, backgroundColor: t.card, borderWidth: 1, borderColor: t.border }, pressed && { opacity: 0.85 }]}>
+                <View style={{ width: 38, height: 38, borderRadius: 19, backgroundColor: t.header, alignItems: 'center', justifyContent: 'center' }}>
+                  <Ionicons name={x.icon} size={18} color={t.headerText} />
+                </View>
+                <View style={{ flex: 1, minWidth: 0 }}>
+                  <T style={{ fontWeight: '800' }} numberOfLines={1}>{x.label}</T>
+                  <T variant="small" numberOfLines={2}>{x.sub}</T>
+                </View>
+              </Pressable>
+            ))}
+          </Row>
+
           {extra}
 
           <Pressable onPress={() => router.push('/auto-recording')} accessibilityRole="button" hitSlop={6} style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 4 }}>

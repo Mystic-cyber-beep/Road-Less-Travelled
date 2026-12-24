@@ -1,6 +1,7 @@
+import { openPinPicker } from '../../components/PinButton';
 import { Ionicons } from '@expo/vector-icons';
 import * as Location from 'expo-location';
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import React, { useEffect, useMemo, useState } from 'react';
 import { Alert, FlatList, Pressable, View, useWindowDimensions } from 'react-native';
 import { ScreenHeader, Segmented, StatusTag } from '../../components/brand';
@@ -44,7 +45,12 @@ export default function Feed() {
   const idx = useMemo(() => buildRegionIndex(feed), [feed]);
   const scoped = useMemo(() => postsIn(feed, idx, scope, here.at), [feed, idx, scope, here.at]);
   const posts = useMemo(() => (v === 'feed' ? scoped : v === 'saved' ? feed.filter((p) => p.saved) : v === 'mine' ? C.myPosts(s, who) : []), [v, scoped, feed, s, who]);
-  const shown = useMemo(() => posts.slice(0, pages * PAGE), [posts, pages]);
+  // a pin opened from My Pins shows just that post first, with a way back to everything
+  const { post: only } = useLocalSearchParams<{ post?: string }>();
+  const [focusId, setFocusId] = useState<string | null>(null);
+  useEffect(() => { if (only) { setFocusId(only); setView('feed'); } }, [only]);
+  const focused = focusId ? feed.find((p) => p.id === focusId) ?? null : null;
+  const shown = useMemo(() => (focused ? [focused] : posts.slice(0, pages * PAGE)), [focused, posts, pages]);
   useEffect(() => setPages(1), [scope, v, who]);
   // Nearby: only with location permission (asked only when the person taps Allow)
   useEffect(() => {
@@ -134,7 +140,8 @@ export default function Feed() {
   }
   return (
     <View style={{ flex: 1, backgroundColor: t.bg }}>
-      <FlatList data={shown} keyExtractor={(p) => p.id} contentContainerStyle={{ paddingBottom: 120, gap: 14 }} ListHeaderComponent={header}
+      <FlatList data={shown} keyExtractor={(p) => p.id} contentContainerStyle={{ paddingBottom: 120, gap: 14 }}
+        ListHeaderComponent={focused ? <View style={{ gap: 10 }}>{header}<Row style={{ marginHorizontal: 16 }}><Button title="Show all posts" icon="close" kind="secondary" size="sm" onPress={() => { setFocusId(null); router.setParams({ post: undefined } as any); }} /></Row></View> : header}
         initialNumToRender={3} maxToRenderPerBatch={4} windowSize={7}
         onEndReachedThreshold={0.6} onEndReached={() => shown.length < posts.length && setPages((n) => n + 1)}
         ListEmptyComponent={nearbyBlocked ? (
@@ -151,7 +158,8 @@ export default function Feed() {
             text={v === 'feed' ? 'Post a photo or a trimmed route of a public place as one test explorer, approve it as the moderator, then switch to the other explorer to see it here.' : v === 'saved' ? 'Tap Pin on a post to keep it here.' : 'Share a photo or a route of a real public place you went to.'}
             action={v !== 'saved' ? <Button title="Create a post" icon="add" onPress={() => router.push('/post-new')} /> : undefined} />
         )}
-        renderItem={({ item }) => v === 'mine' ? <MineCard p={item} width={width} who={who} /> : <FeedPostCard post={item} who={who} width={width} />}
+        renderItem={({ item }) => v === 'mine' ? <MineCard p={item} width={width} who={who} /> : <FeedPostCard post={item} who={who} width={width}
+          onPin={(post) => openPinPicker({ kind: 'post', postId: post.id, place: post.place as any, photo: post.photo ?? null, credit: post.photoCredit ?? post.authorName })} />}
         ListFooterComponent={
           <View style={{ gap: 10, marginTop: 6 }}>
             {shown.length < posts.length ? <T variant="small" center>Loading more posts…</T> : null}

@@ -1,3 +1,4 @@
+import { PinButton } from '../../components/PinButton';
 import { WALK_COLOR } from '../../core/walk';
 import { PURPOSE_KEYS, purposeColor, purposeLabel } from '../../core/purpose';
 import { Ionicons } from '@expo/vector-icons';
@@ -559,7 +560,7 @@ function PanelView({ panel, setPanel, destination, wander, onSurprise, onExplore
             </Row>
           ) : null}
           <Row>
-            <Button title="Save for later" icon="bookmark-outline" kind="secondary" style={{ flex: 1 }} onPress={() => onSavePlace(p)} />
+            <PinButton source={{ kind: 'place', place: p }} kind="secondary" style={{ flex: 1 }} />
             <Button title="Directions" icon="navigate" style={{ flex: 1 }} onPress={() => openGoogle(googleMapsUrl(p.lonlat, { navigate: true }))} />
           </Row>
           <Button title="Photos · add yours" icon="camera-outline" kind="ghost" size="sm" onPress={() => router.push({ pathname: '/place-photos', params: { p: placeParam(p) } })} />

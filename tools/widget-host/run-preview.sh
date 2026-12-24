@@ -143,7 +143,7 @@ tap "^[A-Z][^|]*, [0-9]{1,2}:[0-9]{2}" && appshot 14-journey-detail 8 && swipe_u
 to_top; tap "^My life mapped" && appshot 12-life 4 && tap "^Month$" && appshot 12-life-month 2 && tap "^All$" && appshot 12-life-all 2 && back
 tap "^Discover\|" && sleep 5
 # the first download of places for an area can take up to a minute on the free server
-for i in $(seq 1 18); do adb shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1; adb pull /sdcard/ui.xml /tmp/ui.xml > /dev/null 2>&1; grep -q "Save for later" /tmp/ui.xml && break; sleep 5; done
+for i in $(seq 1 18); do adb shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1; adb pull /sdcard/ui.xml /tmp/ui.xml > /dev/null 2>&1; grep -q "Save for later\|text=\"Pin\"\|Directions" /tmp/ui.xml && break; sleep 5; done
 appshot 15-discoveries-nearby 3
 swipe_up; appshot 15-discoveries-nearby-2 2
 to_top; tap "^Want to go" && appshot 16-want-to-go 3
