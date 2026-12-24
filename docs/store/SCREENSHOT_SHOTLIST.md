@@ -1,0 +1,39 @@
+# Store screenshot shot list
+
+Source: the CI emulator walkthrough (`tools/widget-host/run-preview.sh`, function `appshot`,
+artifact "widget-preview" of the Android workflow). Names below are the `appshot` names, so each
+store image can be regenerated from any build. Sample data only, never real journeys.
+
+When the new Home lands (build-mission item 1), add its walkthrough shot as #1 and push the rest
+down; Home shots are named by that work, so check `run-preview.sh` for the final name.
+
+## Phone, 6–8 images, in order
+| # | Caption (≤ 6 words, brand type over forest band) | appshot name | Shows |
+|---|---|---|---|
+| 1 | Every road you drive, coloured in | Home shot (new) or `5-explore-local` | Photo-led home / personal map with explored roads |
+| 2 | Find the roads you haven't | `6-wander` | Wander: unexplored roads highlighted nearby |
+| 3 | Places worth the trip | `15-discoveries-nearby` | Nearby places with credited photos |
+| 4 | A day out, planned | `24-plan-results` or `24-outing` | Planner results / outing with stops and times |
+| 5 | Your life, mapped | `12-life` (or `12-life-month`) | Week/month numbers and map |
+| 6 | Every trip, in your journal | `12-journeys` or `14-journey-detail` | Day cards with maps, notes |
+| 7 | Shared, moderated, local | `53-feed-b` | Approved community posts (sample members) |
+| 8 | Private by design | `41-auto-recording` or a Privacy screen shot | Automatic recording readiness / privacy controls |
+
+Optional extras: `9-explore-dark` (dark mode), `18-passport` (passport), `35-adventures`,
+`37-memories`, widgets (`2-*-large` from the widget host).
+
+## Rules
+- No real names, places of residence, or anyone's actual journeys; sample data and test members
+  ("Explorer A/B") only. Blur or avoid any address text.
+- Photos in the shots must be catalogue photos with commercial-use licences (CC0, CC BY, CC BY-SA)
+  and their credit visible somewhere in the app; avoid NC-licensed images.
+- No status bar clutter: use the emulator's demo mode (`adb shell settings put global
+  sysui_demo_allowed 1` and the demo-mode broadcasts) for a clean 12:00 clock and full battery.
+- Sizes: Google 1080×2400 (portrait, 9:20 OK, ≤ 8 images); Apple 6.9" 1320×2868 (needs the iPhone
+  build on a simulator; 📋 once the TestFlight job exists).
+- Feature graphic (Google, 1024×500) is designed separately: no screenshot.
+
+## To do (🤖)
+1. Add demo mode to `run-preview.sh` before the store pass.
+2. Export the chosen 8 at store size with captions (brand generator `tools/brand/`).
+3. Owner picks the final set.
