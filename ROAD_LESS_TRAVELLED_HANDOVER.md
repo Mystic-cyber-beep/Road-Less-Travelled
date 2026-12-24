@@ -5,7 +5,7 @@
 > commercial planning). Upload this file into any AI conversation to give it the full project
 > context.
 >
-> **Last updated:** 25 December 2026, early morning (test build 1.0.78: new photo-led Home on cold launch and the exact approved R everywhere, seen in the emulator walkthrough; 1.0.79+: regional community feed with tips, My Pins boards with Plan from this board, Passport stamps, atomic database upgrades, restore from export, launch and owner-decision docs, all merged and building) · **App test build:** Android 1.0.82+ / iPhone IPA (branch `claude/hopeful-carson-w8t3ch`) · **Family release (main):** Android 1.0.12
+> **Last updated:** 25 December 2026, morning (best integrated build 1.0.83, commit 42df1aa, all CI jobs and the emulator walkthrough passed; test build 1.0.78: new photo-led Home on cold launch and the exact approved R everywhere, seen in the emulator walkthrough; 1.0.79+: regional community feed with tips, My Pins boards with Plan from this board, Passport stamps, atomic database upgrades, restore from export, launch and owner-decision docs, all merged and building) · **App test build:** Android 1.0.83 / iPhone IPA (branch `claude/hopeful-carson-w8t3ch`) · **Family release (main):** Android 1.0.12
 >
 > **Kept up to date by:** Claude, at the end of every significant development session (see the
 > change log at the bottom). The detailed sources behind it live in the repository: `docs/PRODUCT_VISION.md`,
@@ -75,7 +75,7 @@ Status marks: ✅ seen working in the CI emulator walkthrough · ☑️ built an
     - Home shows the photo of the week, "Featured this week: First Falls, Morialta", with its photographer credit.
     - The stamp detail and the dark Journeys, Passport, Discover and Home screens all appear.
     - Home, Passport and Discover at 130 % text are readable.
-  - Fixed after 1.0.82, in the next build:
+  - Fixed in 1.0.83, ✅ in its walkthrough (Home scrolls down to Your map, the week, and My Pins / Community; tab labels are whole at 130 % text):
     - Home would not scroll on Android when a swipe started on the lower half. The shadowed map cards hidden underneath it were taking the touches, so they are no longer drawn while Home is showing.
     - At large text sizes the six tab labels were cut short ("Journe…"); they now stay at a fixed size.
 - **6. Reliability and beta readiness: ☑️ code and docs.**
