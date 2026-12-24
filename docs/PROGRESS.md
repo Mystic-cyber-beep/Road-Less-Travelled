@@ -13,6 +13,13 @@
 
 ## Done (newest first)
 
+- **2026-12-24 (night) — 1.0.73–1.0.74, life journal first pass.** `core/lifeMapped.ts` (periods, summary with
+  unclassified kept and steps only when recorded, gentle headline, day grouping; tested), `/life` "My life mapped",
+  Journeys sections by month with day cards (`DayThumb` day map, photo, places, note, trips), Explore `WelcomeCard`
+  (featured nearby place with `whyGo`, three actions, week strip). 1.0.73 walkthrough passed and screenshots reviewed;
+  1.0.74 fixes the headline units, lowercase description fragments and journey row truncation, and the start-up check
+  wording. Still to do: empty-state screenshots (walkthrough seeds samples at start-up), recap share card,
+  period-filtered map.
 - **2026-12-24 (evening) — 1.0.67–1.0.72.** Freeze root cause: `placeTilesFor` enumerated every 0.1° tile at
   world view; now a window around the centre (`placeTilesWorld` test), places skipped below zoom 8, saved views
   below zoom 5 ignored. Wander: unexplored layers always mounted (visibility toggle) so amber stays under purple.
@@ -128,7 +135,8 @@ galleries, and groups v2 with per-group sharing.
 
 ## Waiting on Kara
 
-- Install 1.0.72 over the top on the Samsung: check Wander colours, tag Semaphore/Shelly's in a post, and look
+- Install 1.0.74 over the top on the Samsung: review the feel of the Explore welcome, My life mapped and Journeys
+  by day with real journeys; check Wander colours, tag Semaphore/Shelly's in a post, and look
   for metro beaches in Discoveries nearby. (Start-up responsiveness confirmed by Kara on 1.0.67.)
 - Approve (or not) applying migrations 20261223/20261224/20261225 and a private post-photo bucket to the live
   project, or creating a free staging project first; decide moderators and response time for posts.
