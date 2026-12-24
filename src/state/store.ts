@@ -27,6 +27,8 @@ export type RecordingState = {
   activity?: 'walk';
   /** set while recording was started automatically (drive detection state) */
   auto?: import('../core/driveDetect').DetectState;
+  /** when it was paused (while paused): finishing then ends the journey here, not hours later */
+  pausedAt?: number;
 };
 
 /** Automatic recording: on/off, and an optional privacy pause. */

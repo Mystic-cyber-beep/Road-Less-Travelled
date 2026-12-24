@@ -268,7 +268,7 @@ export async function startJourney(role: 'driver' | 'passenger', activity: 'driv
 export async function pauseJourney() {
   const rec = await currentRec();
   if (!rec || rec.state !== 'recording') return;
-  await setRec({ ...rec, state: 'paused' });
+  await setRec({ ...rec, state: 'paused', pausedAt: Date.now() });
   await releaseUpdates();
   const db = await getDb();
   await db.runAsync("UPDATE journeys SET status = 'paused', updated_at = ? WHERE id = ?", Date.now(), rec.journeyId);
@@ -280,8 +280,10 @@ export async function resumeJourney() {
   // an automatic journey's stop timer starts again from now
   const now = Date.now();
   const auto = rec.auto ? { ...rec.auto, lastMovingAt: now, lastFixAt: now } : undefined;
-  await setRec({ ...rec, state: 'recording', seg: rec.seg + 1, auto });
-  await startUpdates(rec.role, rec.activity === 'walk' ? 'walk' : rec.auto ? 'auto' : 'manual');
+  const { pausedAt: _resumed, ...rest } = rec;
+  await setRec({ ...rest, state: 'recording', seg: rec.seg + 1, auto });
+  // a check that was paused is still a check (its notification and accuracy stay as they were)
+  await startUpdates(rec.role, rec.activity === 'walk' ? 'walk' : rec.auto ? (rec.auto.phase === 'checking' ? 'checking' : 'auto') : 'manual');
   const db = await getDb();
   await db.runAsync("UPDATE journeys SET status = 'recording', updated_at = ? WHERE id = ?", Date.now(), rec.journeyId);
 }
@@ -311,7 +313,8 @@ export async function finishJourney(): Promise<string | null> {
   const db = await getDb();
   // an automatic journey ends when movement stopped, not minutes later when we noticed
   const settled = rec.auto?.phase === 'driving' || rec.auto?.phase === 'walking';
-  const ended = settled ? Math.max(rec.startedAt, rec.auto!.lastMovingAt + 30_000) : Date.now();
+  // finished while paused (perhaps much later): it ended when it was paused
+  const ended = settled ? Math.max(rec.startedAt, rec.auto!.lastMovingAt + 30_000) : rec.state === 'paused' && rec.pausedAt ? Math.max(rec.startedAt, rec.pausedAt) : Date.now();
   await db.runAsync("UPDATE journeys SET status = 'processing', ended_at = ?, updated_at = ? WHERE id = ?", ended, Date.now(), rec.journeyId);
   if (settled) await db.runAsync('DELETE FROM points WHERE journey_id = ? AND t > ?', rec.journeyId, ended);
   if (rec.activity === 'walk') {
@@ -331,6 +334,8 @@ export async function discardJourney() {
   const db = await getDb();
   await db.runAsync('DELETE FROM points WHERE journey_id = ?', rec.journeyId);
   await db.runAsync('DELETE FROM journeys WHERE id = ?', rec.journeyId);
+  // a discarded walk must not leave the step counter running
+  if (rec.activity === 'walk') await require('./steps').endStepCount(rec.journeyId, rec.startedAt, Date.now()).catch(() => null);
   await setRec(null);
   require('./autoTrack').afterRecording().catch(() => {});
 }
