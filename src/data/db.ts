@@ -147,6 +147,8 @@ export async function wipePersonalData(): Promise<void> {
     DELETE FROM challenges; DELETE FROM place_stops;
     DELETE FROM kv WHERE k NOT IN ('theme');
   `);
+  // My Pins (created on startup by services/pins.ts; absent on a phone that never opened it)
+  await db.execAsync('DELETE FROM board_pins; DELETE FROM board_days; DELETE FROM pins; DELETE FROM pin_boards;').catch(() => {});
 }
 
 export function uuid(): string {

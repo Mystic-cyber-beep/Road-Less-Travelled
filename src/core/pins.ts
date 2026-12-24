@@ -197,6 +197,8 @@ export function reconcilePosts(pins: Pin[], available: (postId: string) => boole
 /** A Want to go entry (Discoveries) as the app stored it. */
 export interface WishEntry { id: string; title: string; category: string; lat: number; lon: number; note?: string | null; created_at: number; wish?: boolean }
 
+/** The place kind for a saved place's category (Discoveries). */
+export const kindForCategory = (c: string): PlaceKind => CATEGORY_KIND[c] ?? 'reserve';
 const CATEGORY_KIND: Record<string, PlaceKind> = {
   beach: 'beach', waterfall: 'waterfall', lookout: 'lookout', picnic: 'picnic', walk: 'reserve', camp: 'camp', history: 'heritage', food: 'cafe', wildlife: 'reserve',
 };

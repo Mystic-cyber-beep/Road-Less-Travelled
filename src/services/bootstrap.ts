@@ -53,6 +53,8 @@ export async function bootstrap() {
     for (const t of ['journeys', 'discoveries']) await db.runAsync(`UPDATE ${t} SET user_id = ?, synced = 0 WHERE user_id = 'local'`, me.id).catch(() => {});
   }
   store.set({ ready: true });
+  // My Pins: its tables, and the Want to go list brought into the "Want to go" board (once per entry)
+  require('./pins').initPins().catch((e: unknown) => console.warn('[pins] init', String(e)));
   notePhase('ready (tabs shown)');
   ensureAutoTrack().catch(() => {});
   // widgets refresh a little after opening, so the first screens and taps come first
