@@ -13,6 +13,16 @@
 >
 > **Contains no passwords, keys, secrets or user data.**
 
+## Founder north star — 24 December 2026 evening
+
+**A map of the life you're living.** Road Less Travelled should be the first app people reach for when they feel like going somewhere, whether a ten-minute walk near home, a spontaneous scenic drive or a trip overseas. It helps people notice what is around them, choose something worth doing, actually go, and build a meaningful lifelong map of places, roads, photos and memories. The map is personal by default; optional public adventure posts inspire real outings. Small everyday steps are meaningful in themselves, without judgement, pressure or comparing someone's worth by distance.
+
+Use this as the acceptance standard for the existing feature work, not another roadmap or a pause to redesign everything:
+- The adventure planner must give genuinely appealing, practical outings and real routes, not arbitrary nearby pins. Each suggested outing needs a clear reason to go, real place photos when licensed/available, worthwhile stops, sensible drive/walk time including return, route access and suitability, opening/seasonal considerations, and an easy way to change or skip stops. Do not fill empty areas with irrelevant attractions or present guessed distance as verified routing. Offer a truthful fallback when quality data is limited.
+- A user should be able to say "where was that beautiful spot?" and find it again from their private journey/map or photos, then deliberately share a safe public place or curated route if they choose. Familiar public places can be tagged even when not worthy of featured recommendations. Prioritise real existing evidence and separate user tags from editorial endorsement.
+- Design the repeat-use loop for **everywhere**, including regions with sparse data: discover → choose → go → automatically record → remember → optionally share → discover again. A good experience in Adelaide is the first proof, not the boundary of the product. Test authentic outings in multiple SA regions, elsewhere in Australia, then international pilots such as Bali; expand the same quality process in each region rather than implying a huge raw map catalogue means verified global coverage.
+- Judge the product by whether people actually want to take the suggested outing, find it worthwhile, and return for another. Keep the existing reliable tracking, privacy and launch requirements; do not expose private journeys or live locations or activate public posting/spend without authorisation. Keep the positive focus on living, not scrolling or collecting achievements.
+
 ## Current founder priority — 24 December 2026 midday: deliver the actual catalogue and community experience
 Kara is disappointed that the latest build still offers a small demonstration rather than the extensive discovery and social experience requested overnight. This is NOT a request for another minor testing-only APK, a few isolated sample cards or a larger planning document. The earlier shared-route, Instagram-inspired feed, themed adventure and worldwide quality brief remains the source of truth. Implement a meaningful testable increment now. Preserve the fixes already working and all private user data.
 
