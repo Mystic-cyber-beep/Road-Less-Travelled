@@ -7,7 +7,8 @@ import { OutingSummary } from '../components/OutingSummary';
 import { Segmented, StatusTag } from '../components/brand';
 import { WandererGate } from '../components/WandererGate';
 import { Button, Card, Row, T } from '../components/ui';
-import { VISIBLE_INTERESTS, isThemedDay, DEFAULT_PREFS, DIETS, Diet, EFFORTS, Effort, INTERESTS, Interest, OUTING_TIMES, Outing, OutingPrefs, OutingTime, fmtDuration } from '../core/outings';
+import { VISIBLE_INTERESTS, isThemedDay, DEFAULT_PREFS, DIETS, Diet, EFFORTS, Effort, INTERESTS, Interest, Outing, OutingPrefs, OutingResult, budgetMinutes, budgetShape, fmtBudget, normalizePrefs, withBudget } from '../core/outings';
+import { DurationScale } from '../components/DurationScale';
 
 type When = 'today' | 'tomorrow' | 'sat' | 'sun';
 const WHEN: Record<When, string> = { today: 'Today', tomorrow: 'Tomorrow', sat: 'Saturday', sun: 'Sunday' };
@@ -37,7 +38,7 @@ function Planner() {
   const t = useTheme();
   const [prefs, setPrefsState] = useState<OutingPrefs>(DEFAULT_PREFS);
   const [busy, setBusy] = useState<string | null>(null);
-  const [result, setResult] = useState<{ outings: Outing[]; widen: string[]; exact: boolean; offline: boolean; searched: number } | null>(null);
+  const [result, setResult] = useState<(Pick<OutingResult, 'outings' | 'widen' | 'searched' | 'budgetMin' | 'alternative'> & { exact: boolean; offline: boolean }) | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [when, setWhen] = useState<When>('today');
   const saved = useSavedOutings();
@@ -45,8 +46,9 @@ function Planner() {
   const scroll = useRef<any>(null);
   const { theme } = useLocalSearchParams<{ theme?: string }>();
   React.useEffect(() => {
-    kvGet<OutingPrefs | null>('outings:prefs', null).then((p) => {
-      const base = { ...DEFAULT_PREFS, ...(p ?? {}), surprise: false };
+    kvGet<Partial<OutingPrefs> | null>('outings:prefs', null).then((p) => {
+      // older saved choices (short / half / day) become a time budget; nothing else changes
+      const base = { ...normalizePrefs(p), surprise: false };
       // opened from a themed-day card: start with just that theme (and a weekend day for markets)
       if (theme === 'thrift' || theme === 'cafes' || theme === 'markets') {
         setPrefsState({ ...base, interests: [theme] });
@@ -56,11 +58,13 @@ function Planner() {
   }, [theme]);
   const setPrefs = (p: OutingPrefs) => { setPrefsState(p); kvSet('outings:prefs', p).catch(() => {}); };
 
-  const run = async (opts: { shuffle?: boolean; surprise?: boolean } = {}) => {
+  const run = async (opts: { shuffle?: boolean; surprise?: boolean; minutes?: number } = {}) => {
     if (opts.shuffle || opts.surprise) again.current++;
     setBusy('Starting…'); setError(null);
     try {
-      const r = await planOutings({ ...prefs, surprise: !!opts.surprise, day: dayFor(when) }, setBusy, again.current);
+      const use = opts.minutes ? withBudget(prefs, opts.minutes) : prefs;
+      if (opts.minutes) setPrefs(use);
+      const r = await planOutings({ ...use, surprise: !!opts.surprise, day: dayFor(when) }, setBusy, again.current);
       rememberPlans(r.from, r.outings);
       setResult(r);
       setTimeout(() => scroll.current?.scrollToEnd({ animated: true }), 250);
@@ -91,22 +95,8 @@ function Planner() {
       ) : null}
 
       <T variant="displaySm" style={{ marginTop: 4 }}>How long have you got?</T>
-      <View style={{ gap: 8 }}>
-        {(Object.keys(OUTING_TIMES) as OutingTime[]).map((k) => {
-          const b = OUTING_TIMES[k]; const on = prefs.time === k;
-          return (
-            <Pressable key={k} onPress={() => setPrefs({ ...prefs, time: k })} accessibilityRole="radio" accessibilityState={{ selected: on }}
-              style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, borderRadius: radius.md, backgroundColor: on ? t.primary : t.card, borderWidth: 1, borderColor: on ? t.primary : t.border }}>
-              <Ionicons name={k === 'short' ? 'time-outline' : k === 'half' ? 'partly-sunny-outline' : 'sunny-outline'} size={22} color={on ? '#fff' : t.primary} />
-              <View style={{ flex: 1 }}>
-                <T style={{ fontWeight: '800', color: on ? '#fff' : t.text }}>{b.label}</T>
-                <T variant="small" color={on ? '#ffffffcc' : t.muted}>{b.detail}, including time at each stop</T>
-              </View>
-              {on ? <Ionicons name="checkmark-circle" size={22} color="#fff" /> : null}
-            </Pressable>
-          );
-        })}
-      </View>
+      <DurationScale value={budgetMinutes(prefs)} onChange={(m) => setPrefs(withBudget(prefs, m))} />
+      <T variant="small">{budgetNote(budgetMinutes(prefs))}</T>
 
       <T variant="displaySm" style={{ marginTop: 6 }}>What do you love?</T>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
@@ -170,17 +160,20 @@ function Planner() {
 
       {result && !busy ? (
         <View style={{ gap: 14, marginTop: 6 }}>
-          <T variant="displaySm">{result.outings.length ? 'Outings worth the trip' : 'Nothing good enough nearby'}</T>
+          <T variant="displaySm">{result.outings.length ? `Outings worth the trip in ${fmtBudget(result.budgetMin ?? budgetMinutes(prefs))}` : `Nothing worthwhile fits in ${fmtBudget(result.budgetMin ?? budgetMinutes(prefs))}`}</T>
           {result.offline ? <T variant="small" color={t.accent}>No connection to the places server, so these use places already saved on your phone.</T> : null}
           {!result.outings.length ? (
             <Card style={{ gap: 8 }}>
               <T variant="small">Rather than send you somewhere ordinary, here’s what might help ({result.searched} places checked):</T>
               {result.widen.map((w) => <Row key={w} gap={8} style={{ alignItems: 'flex-start' }}><Ionicons name="arrow-forward-circle" size={16} color={t.primary} /><T variant="small" style={{ flex: 1 }}>{w}</T></Row>)}
+              {result.alternative ? (
+                <Button title={`Try ${fmtBudget(result.alternative.minutes)} instead`} icon="time-outline" kind="secondary" onPress={() => run({ minutes: result.alternative!.minutes })} />
+              ) : null}
             </Card>
           ) : null}
           {result.outings.map((o) => <OutingCard key={o.id} o={o} exact={result.exact} />)}
           {result.outings.length ? <Button title="Show me different outings" icon="shuffle" kind="secondary" onPress={() => run({ shuffle: true })} /> : null}
-          <T variant="small" center>Places from OpenStreetMap and Wikimedia (test catalogue). Times and distances are estimates. Check opening times, access, fees and conditions before you go. Your explored roads never leave your phone.</T>
+          <T variant="small" center>Places from OpenStreetMap and Wikimedia (test catalogue). Times and distances are estimates from straight-line distance, not a checked route. Check opening times, access, fees and conditions before you go. Your explored roads never leave your phone.</T>
         </View>
       ) : null}
 
@@ -192,6 +185,14 @@ function Planner() {
       ) : null}
     </ScrollView>
   );
+}
+
+/** What the chosen time allows, in plain words. */
+function budgetNote(min: number): string {
+  const b = budgetShape(min);
+  if (b.maxKm < 2) return 'That’s too short to drive somewhere and look around: the planner will suggest the shortest outing that works.';
+  const stops = b.stops === 0 ? 'one place, no extra stops' : `one place worth the trip and up to ${b.stops} stop${b.stops > 1 ? 's' : ''} on the way`;
+  return `Room for ${stops}. Driving there and back, time at each place and a few spare minutes all fit in ${fmtBudget(min)}. Times are estimates.`;
 }
 
 const chip = (t: any, on: boolean) => ({ width: '31.5%' as const, flexGrow: 1, alignItems: 'center' as const, gap: 6, paddingVertical: 12, borderRadius: radius.md, backgroundColor: on ? t.accent : t.card, borderWidth: 1, borderColor: on ? t.accent : t.border });

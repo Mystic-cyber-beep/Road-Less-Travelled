@@ -6,7 +6,7 @@ import { PlacePhoto } from '../components/PlacePhoto';
 import { StatusTag } from '../components/brand';
 import { Button, Card, Row, T } from '../components/ui';
 import { LonLat } from '../core/geo';
-import { Outing, OutingStop, fmtDuration, outingWaypoints } from '../core/outings';
+import { Outing, OutingStop, fmtBudget, fmtDuration, outingWaypoints, overBudget } from '../core/outings';
 import { PLACE_KINDS, kindsLabel } from '../core/places';
 import { googleMapsUrl } from '../core/router';
 import { RoutePreview } from '../components/RoutePreview';
@@ -65,7 +65,12 @@ export default function OutingScreen() {
         <T variant="display">{o.title}</T>
         <OutingSummary o={o} />
         <RoutePreview from={from} stops={o.stops} width={width - 32} />
-        <T variant="small">Estimated: {fmtDuration(o.driveMin)} driving and {fmtDuration(o.visitMin)} at the stops. Real roads, traffic and how long you linger will change it; after the trip, Journeys shows what you actually drove.</T>
+        <T variant="small">Estimated: {fmtDuration(o.driveMin)} driving, {fmtDuration(o.visitMin)} at the stops (walking there included){o.allowanceMin ? ` and ${fmtDuration(o.allowanceMin)} for parking and getting out` : ''}. Drive times come from straight-line distance, not a checked route: real roads, traffic and how long you linger will change it; after the trip, Journeys shows what you actually drove.</T>
+        {o.budgetMin != null ? (
+          <T variant="small" color={overBudget(o) ? t.accent : t.muted}>{overBudget(o)
+            ? `With your changes this is now about ${fmtBudget(Math.ceil(o.totalMin / 5) * 5)}, more than the ${fmtBudget(o.budgetMin)} you planned for. Skip a stop to bring it back.`
+            : `Planned to fit in ${fmtBudget(o.budgetMin)}.`}</T>
+        ) : null}
         {s?.completedAt ? (
           <Card style={{ gap: 4, borderWidth: 1, borderColor: t.primary }}>
             <Row gap={8}><Ionicons name="ribbon" size={20} color={t.primary} /><T style={{ fontWeight: '800', color: t.primary }}>Outing done</T></Row>

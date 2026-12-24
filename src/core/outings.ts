@@ -19,7 +19,10 @@ export type Diet = 'vegan' | 'vegetarian' | 'gluten_free';
 export type Effort = 'easy' | 'moderate' | 'active';
 
 export interface OutingPrefs {
-  time: OutingTime;
+  /** how much time you have for the whole outing, there and back (minutes, 15 min to 12 h) */
+  minutes?: number;
+  /** older saved choice (before the time scale): still read, and kept in step for older builds */
+  time?: OutingTime;
   interests: Interest[]; // empty = anything good
   effort: Effort;
   stepFree: boolean; // prefer places mapped as wheelchair accessible; flag unknown ones
@@ -36,13 +39,96 @@ export const DIETS: Record<Diet, { label: string; tag: 'vegan' | 'vegetarian' | 
   vegan: { label: 'Vegan', tag: 'vegan' }, vegetarian: { label: 'Vegetarian', tag: 'vegetarian' }, gluten_free: { label: 'Gluten-free', tag: 'gluten_free' },
 };
 
+/** Half a day: the default time budget (minutes). */
+export const DEFAULT_BUDGET = 240;
+// no `minutes` here, so `{ ...DEFAULT_PREFS, time: 'short' }` (older code and saved choices) still means 2 h
 export const DEFAULT_PREFS: OutingPrefs = { time: 'half', interests: [], effort: 'moderate', stepFree: false, sealedOnly: false, newRoads: true };
 
-export const OUTING_TIMES: Record<OutingTime, { label: string; detail: string; maxMin: number; minKm: number; maxKm: number; stops: number }> = {
-  short: { label: 'An hour or two', detail: 'Up to about 2 hours, there and back', maxMin: 135, minKm: 3, maxKm: 28, stops: 1 },
-  half: { label: 'Half a day', detail: 'About 3 to 5 hours, there and back', maxMin: 300, minKm: 10, maxKm: 70, stops: 2 },
-  day: { label: 'A whole day', detail: 'About 5 to 9 hours, there and back', maxMin: 540, minKm: 30, maxKm: 150, stops: 3 },
-};
+/** The old fixed choices, as a time budget (saved preferences and plans from before the time scale). */
+export const LEGACY_MINUTES: Record<OutingTime, number> = { short: 120, half: 240, day: 480 };
+
+/**
+ * The time scale: 15-minute steps up to 4 h, half-hour steps to 8 h, then hourly to 12 h.
+ * The scale moves by these steps; any whole number of minutes in range is still understood.
+ */
+export const MIN_BUDGET = 15;
+export const MAX_BUDGET = 720;
+export const BUDGET_STEPS: number[] = [
+  ...Array.from({ length: 16 }, (_, i) => 15 * (i + 1)), // 15 min … 4 h
+  ...Array.from({ length: 8 }, (_, i) => 270 + 30 * i), // 4 h 30 … 8 h
+  ...Array.from({ length: 4 }, (_, i) => 540 + 60 * i), // 9 h … 12 h
+];
+/** Shortcuts shown beside the scale (not the only choices). */
+export const BUDGET_SHORTCUTS: { label: string; minutes: number }[] = [
+  { label: '45 min', minutes: 45 }, { label: '2 h', minutes: 120 }, { label: 'Half day', minutes: 240 }, { label: 'Full day', minutes: 480 },
+];
+
+/** The nearest step on the scale. */
+export function snapBudget(min: number): number {
+  if (!Number.isFinite(min)) return DEFAULT_BUDGET;
+  return BUDGET_STEPS.reduce((best, s) => (Math.abs(s - min) < Math.abs(best - min) ? s : best), BUDGET_STEPS[0]);
+}
+/** One step up or down the scale. */
+export function stepBudget(min: number, dir: 1 | -1): number {
+  const i = BUDGET_STEPS.indexOf(snapBudget(min));
+  return BUDGET_STEPS[Math.max(0, Math.min(BUDGET_STEPS.length - 1, i + dir))];
+}
+
+/** The time budget in minutes, from the new field, or the old short/half/day choice. */
+export function budgetMinutes(p: Pick<OutingPrefs, 'minutes' | 'time'>): number {
+  if (typeof p.minutes === 'number' && Number.isFinite(p.minutes)) return Math.max(MIN_BUDGET, Math.min(MAX_BUDGET, Math.round(p.minutes)));
+  return LEGACY_MINUTES[p.time as OutingTime] ?? DEFAULT_BUDGET;
+}
+/** The nearest old category, kept beside the minutes so the saved choice stays readable by older builds. */
+export const legacyTime = (min: number): OutingTime => (min <= 180 ? 'short' : min <= 360 ? 'half' : 'day');
+
+/**
+ * Saved preferences (any version) made current: an old short/half/day choice becomes minutes,
+ * nothing else is changed or dropped.
+ */
+export function normalizePrefs(saved: Partial<OutingPrefs> | null | undefined): OutingPrefs {
+  const p = { ...DEFAULT_PREFS, ...(saved ?? {}) } as OutingPrefs;
+  const minutes = saved && (typeof saved.minutes === 'number' || saved.time) ? budgetMinutes(saved) : DEFAULT_BUDGET;
+  return { ...p, interests: Array.isArray(p.interests) ? p.interests : [], minutes, time: legacyTime(minutes) };
+}
+/** A new time budget, keeping the old field in step. */
+export const withBudget = (p: OutingPrefs, minutes: number): OutingPrefs => ({ ...p, minutes, time: legacyTime(minutes) });
+
+/** "45 min", "3 h", "4 h 30 min": exact, for the chosen budget. */
+export function fmtBudget(min: number): string {
+  const m = Math.round(min);
+  if (m < 60) return `${m} min`;
+  const h = Math.floor(m / 60), r = m % 60;
+  return r ? `${h} h ${r} min` : `${h} h`;
+}
+
+/** Parking, getting out and stretching your legs: a few minutes for each stop. */
+export const ALLOWANCE_PER_STOP = 5;
+/** The shortest useful time at a place (see visitFor). */
+const MIN_VISIT = 15;
+
+/** The longest straight-line distance (km) that an estimated drive of `min` minutes covers (inverse of legEstimate). */
+export function reachKm(min: number): number {
+  if (min <= 0) return 0;
+  const r75 = (min * 75) / 60, r55 = (min * 55) / 60, r35 = (min * 35) / 60;
+  const road = r75 >= 30 ? r75 : r55 >= 8 ? Math.min(r55, 30) : Math.min(r35, 8);
+  return road / WINDING;
+}
+
+/**
+ * What a time budget allows: how far to search, the distance a destination ideally sits at, the
+ * least distance worth the drive, and how many extra stops there is room for.
+ */
+export function budgetShape(minutes: number): { minutes: number; maxKm: number; idealKm: number; minKm: number; stops: number } {
+  // there and back with the shortest useful visit and its allowance: the furthest a destination can be
+  const oneWay = (minutes - MIN_VISIT - ALLOWANCE_PER_STOP) / 2;
+  const maxKm = Math.min(150, reachKm(oneWay));
+  // ideally about a fifth of the time each way, leaving room for the stops
+  const idealKm = Math.min(maxKm, reachKm(minutes * 0.22));
+  const minKm = idealKm * 0.3;
+  const stops = minutes < 75 ? 0 : minutes < 150 ? 1 : minutes < 300 ? 2 : minutes < 540 ? 3 : 4;
+  return { minutes, maxKm, idealKm, minKm, stops };
+}
 
 /**
  * Hilly country, from evidence the map holds: a mapped elevation, a hills scenic drive, or a name
@@ -151,16 +237,31 @@ export interface Outing {
   totalKm: number;
   driveMin: number;
   visitMin: number;
+  /** parking and getting out at each stop (older saved plans don't have it) */
+  allowanceMin?: number;
+  /** everything, there and back: driving + time at the stops (walking included) + allowance. An estimate. */
   totalMin: number;
+  /** the time budget it was planned for (older saved plans don't have it) */
+  budgetMin?: number;
   newRoads: 'mostly new' | 'some new' | 'familiar';
   score: number;
 }
+
+/** Is a plan (perhaps changed since) longer than the time budget it was made for? */
+export const overBudget = (o: Pick<Outing, 'totalMin' | 'budgetMin'>) => o.budgetMin != null && o.totalMin > o.budgetMin;
 
 export interface OutingResult {
   outings: Outing[];
   searched: number;
   /** when nothing good fits: honest ways to widen the search */
   widen: string[];
+  /** the time budget used (minutes) */
+  budgetMin?: number;
+  /**
+   * when nothing fits the budget: the quickest good outing found anyway, and the step on the
+   * time scale that would allow it (longer, or shorter when everything good is close by)
+   */
+  alternative?: { title: string; totalMin: number; minutes: number; longer: boolean };
 }
 
 const WINDING = 1.3;
@@ -311,7 +412,7 @@ function styleOf(kinds: PlaceKind[]): string {
 }
 
 /** Total of an outing's legs and visits, given stops in order (re-used after skipping or reordering). */
-export function recompute(from: LonLat, stops: OutingStop[]): Pick<Outing, 'stops' | 'homeKm' | 'homeMin' | 'totalKm' | 'driveMin' | 'visitMin' | 'totalMin'> {
+export function recompute(from: LonLat, stops: OutingStop[]): Pick<Outing, 'stops' | 'homeKm' | 'homeMin' | 'totalKm' | 'driveMin' | 'visitMin' | 'allowanceMin' | 'totalMin'> {
   let prev = from, km = 0, drive = 0, visit = 0;
   const out = stops.map((s) => {
     // a scenic drive: get to its nearer end, then drive the road itself
@@ -325,19 +426,47 @@ export function recompute(from: LonLat, stops: OutingStop[]): Pick<Outing, 'stop
   });
   const home = legEstimate(prev, from);
   km += home.km; drive += home.min;
-  return { stops: out, homeKm: home.km, homeMin: home.min, totalKm: km, driveMin: drive, visitMin: visit, totalMin: drive + visit };
+  const allowance = out.length * ALLOWANCE_PER_STOP;
+  return { stops: out, homeKm: home.km, homeMin: home.min, totalKm: km, driveMin: drive, visitMin: visit, allowanceMin: allowance, totalMin: drive + visit + allowance };
 }
 
 /**
- * Build up to `n` outings from places near `from`. Candidates should already be public, named
- * places from the catalogue (the caller filters private and closed ones).
+ * Build up to `n` outings from places near `from` that fit the time budget, there and back.
+ * Candidates should already be public, named places from the catalogue (the caller filters
+ * private and closed ones). An outing never runs over the budget: when nothing good fits, the
+ * result is empty, says why, and offers the nearest step on the time scale that would work.
  */
 export function buildOutings(from: LonLat, cands: OutingCandidate[], prefs: OutingPrefs, n = 3, seed = 1): OutingResult {
-  const rand = rng(seed);
-  const T = OUTING_TIMES[prefs.time];
+  const budget = budgetMinutes(prefs);
   const named = cands.filter((c) => c.name && !(prefs.sealedOnly && c.kind === 'camp') && !closedThatDay(c, prefs.day) && servesDiet(c, prefs.diet)
     // businesses only on themed days
     && (!THEMED_KINDS.includes(c.kind) || (isThemedDay(prefs) && !isChain(c))));
+  const outings = planWithin(from, named, prefs, budget, n, seed);
+
+  const widen: string[] = [];
+  let alternative: OutingResult['alternative'];
+  if (!outings.length) {
+    // is there a good outing at another step of the time scale? (closest to what you chose first)
+    const others = BUDGET_STEPS.filter((m) => m !== budget).sort((x, y) => Math.abs(x - budget) - Math.abs(y - budget) || x - y);
+    if (named.length) for (const m of others) {
+      const o = planWithin(from, named, prefs, m, 1, seed)[0];
+      if (o) { alternative = { title: o.title, totalMin: o.totalMin, minutes: m, longer: m > budget }; break; }
+    }
+    if (alternative?.longer) widen.push(`Nothing worthwhile fits in ${fmtBudget(budget)}. The nearest good outing, ${alternative.title}, needs about ${fmtBudget(alternative.minutes)} there and back (an estimate).`);
+    else if (alternative) widen.push(`The good places here are too close to fill ${fmtBudget(budget)}. ${alternative.title} fits in about ${fmtBudget(alternative.minutes)} there and back (an estimate).`);
+    else if (budget < MAX_BUDGET) widen.push('Allow more time: there may be something special a little further away.');
+    if (prefs.interests.length) widen.push('Add another interest, or choose “Anything good”.');
+    if (prefs.stepFree) widen.push('Few places here are mapped as step-free yet: try without that filter and check each place.');
+    widen.push('Move the map to another area and try again.');
+  }
+  return { outings, searched: named.length, widen, budgetMin: budget, ...(alternative ? { alternative } : {}) };
+}
+
+/** The outings for one time budget (see buildOutings). */
+function planWithin(from: LonLat, named: OutingCandidate[], prefs: OutingPrefs, budget: number, n: number, seed: number): Outing[] {
+  const rand = rng(seed);
+  const T = budgetShape(budget);
+  if (T.maxKm <= 0) return []; // not even time to drive somewhere and look around
   const dist = (c: Place) => Math.min(haversine(from, c.lonlat), c.route ? haversine(from, c.route.to) : Infinity) / 1000;
 
   // 1. destinations: worth the trip on their own, at a distance that fits the time
@@ -348,7 +477,7 @@ export function buildOutings(from: LonLat, cands: OutingCandidate[], prefs: Outi
     .filter((c) => dist(c) >= T.minKm * 0.6 && dist(c) <= T.maxKm)
     .map((c) => {
       const d = dist(c);
-      const fit = d < T.minKm ? d / T.minKm : 1 - 0.35 * Math.abs(d - (T.minKm + T.maxKm) / 2) / T.maxKm;
+      const fit = d < T.minKm ? d / T.minKm : 1 - 0.35 * Math.abs(d - T.idealKm) / T.maxKm;
       const fresh = prefs.newRoads ? 1 / (1 + c.exploredKmNear / 1.5) : 0.5;
       const access = prefs.stepFree ? (c.info.wheelchair === 'yes' ? 0.3 : c.info.wheelchair === 'no' ? -1 : 0) : 0;
       // a café is a reason to go out when a café day is what you asked for
@@ -396,13 +525,13 @@ export function buildOutings(from: LonLat, cands: OutingCandidate[], prefs: Outi
     let order = [...chosen.map((e) => ({ t: e.t, stop: mk(e.c, false) })), { t: 1, stop: mk(a.c, true) }].sort((x, y) => x.t - y.t).map((x) => x.stop);
     let r = recompute(from, order);
     // 4. fit the time: drop the weakest extra stops until it fits; skip the destination if it never does
-    while (r.totalMin > T.maxMin && order.length > 1) {
+    while (r.totalMin > budget && order.length > 1) {
       const weakest = [...order].filter((s) => !s.main).sort((x, y) => notability(x.place) - notability(y.place))[0];
       order = order.filter((s) => s !== weakest);
       r = recompute(from, order);
     }
-    if (r.totalMin > T.maxMin * 1.1) continue;
-    if (prefs.time !== 'short' && r.totalMin < T.maxMin * 0.3 && order.length === 1 && chosen.length === 0) {
+    if (r.totalMin > budget) continue; // never over the time you have
+    if (budget > 150 && r.totalMin < budget * 0.3 && order.length === 1 && chosen.length === 0) {
       // a long-time request answered with a quick trip: only if it's a really strong destination
       if (a.quality < 1.3) continue;
     }
@@ -414,19 +543,13 @@ export function buildOutings(from: LonLat, cands: OutingCandidate[], prefs: Outi
       title: a.c.context && a.c.name ? `${a.c.name}, ${a.c.context.replace(/^near /, '')}` : placeLabel(a.c),
       style: styleOf(kinds),
       ...r,
+      budgetMin: budget,
       newRoads: freshKm < 0.3 ? 'mostly new' : freshKm < 2 ? 'some new' : 'familiar',
       score: a.score,
     });
   }
 
-  const widen: string[] = [];
-  if (!outings.length) {
-    if (prefs.time !== 'day') widen.push('Allow more time: there may be something special a little further away.');
-    if (prefs.interests.length) widen.push('Add another interest, or choose “Anything good”.');
-    if (prefs.stepFree) widen.push('Few places here are mapped as step-free yet: try without that filter and check each place.');
-    widen.push('Move the map to another area and try again.');
-  }
-  return { outings, searched: named.length, widen };
+  return outings;
 }
 
 /** Google Maps directions for the whole outing (stops as waypoints, ending back home). */

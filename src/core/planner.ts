@@ -4,6 +4,10 @@ import { Place, PlaceKind } from './places';
 /**
  * Adventure Planner scoring (Wanderer): given places near you, how long you have and what you
  * feel like, pick a few good destinations, preferring areas you haven't explored yet.
+ *
+ * The older single-destination scorer. The planner screen now uses whole outings with a flexible
+ * time budget in minutes (core/outings.ts: budgetShape, buildOutings); these fixed presets remain
+ * only for this scorer and for reading searches cached under their names.
  */
 export type TimeBudget = 'short' | 'half' | 'day';
 export type Mood = 'any' | 'coast' | 'views' | 'water' | 'bush' | 'picnic' | 'history';

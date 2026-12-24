@@ -1,4 +1,4 @@
-import { DEFAULT_PREFS, OUTING_TIMES, buildOutings, fmtDuration, legEstimate, recompute, whyGo } from '../outings';
+import { DEFAULT_PREFS, buildOutings, fmtDuration, legEstimate, recompute, whyGo } from '../outings';
 import { OutingCandidate } from '../outings';
 
 // Adelaide-ish: home in the suburbs, the hills to the east, the coast to the west
@@ -23,8 +23,8 @@ test('a half-day outing has a real destination, a different stop on the way, and
   expect(main.place.id).toBe('falls');
   expect(o.stops.length).toBeGreaterThan(1); // something else worth doing on the way
   expect(new Set(o.stops.map((s) => s.place.kind)).size).toBe(o.stops.length); // all different kinds
-  expect(o.totalMin).toBeLessThanOrEqual(OUTING_TIMES.half.maxMin * 1.1);
-  expect(o.totalMin).toBe(o.driveMin + o.visitMin);
+  expect(o.totalMin).toBeLessThanOrEqual(240); // never over the budget
+  expect(o.totalMin).toBe(o.driveMin + o.visitMin + o.allowanceMin!);
   expect(o.homeKm).toBeGreaterThan(0); // the way home is counted
   // stops in driving order: the picnic ground is on the way, before the falls
   const ids = o.stops.map((s) => s.place.id);
@@ -41,7 +41,7 @@ test('an ordinary reserve with nothing known about it is never the reason for an
 
 test('a short outing stays short', () => {
   const r = buildOutings(home, cands, { ...DEFAULT_PREFS, time: 'short' }, 3, 3);
-  for (const o of r.outings) expect(o.totalMin).toBeLessThanOrEqual(OUTING_TIMES.short.maxMin * 1.1);
+  for (const o of r.outings) expect(o.totalMin).toBeLessThanOrEqual(120);
 });
 
 test('why go: facts only', () => {
