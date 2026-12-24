@@ -204,6 +204,7 @@ tab_ms "Discoveries" "Discoveries nearby|Themed days|Thrifting day" | tee -a "$O
 tab_ms "Explore" "explored|Loading your roads" | tee -a "$OUT/startup-check.txt"
 appshot 58-resume-explore 3
 open_link tracking-help 4; to_top; for i in 1 2 3 4 5; do swipe_up; done; appshot 58-startup-trace 1
+adb exec-out uiautomator dump /dev/tty 2>/dev/null | grep -o 'text="Launch [^"]*"' | head -3 | sed 's/&#10;/\n/g' >> "$OUT/startup-check.txt" || true
 back
 
 # ---- Community feed: post as test explorer A, approve as the test moderator, see it as explorer B ----
