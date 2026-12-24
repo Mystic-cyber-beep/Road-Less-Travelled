@@ -146,7 +146,9 @@ export const ExploreMap = forwardRef<ExploreMapHandle, Props>(function ExploreMa
         }}
       />
 
-      {showRoadsToExplore && p.wander ? (
+      {/* Always mounted, shown or hidden by visibility: a layer added later (e.g. on turning Wander
+          on) would be drawn on top of your explored roads, covering them in amber */}
+      {(
         <Layer
           id="rlt-unexplored-glow"
           type="line"
@@ -154,7 +156,7 @@ export const ExploreMap = forwardRef<ExploreMapHandle, Props>(function ExploreMa
           source-layer="transportation"
           minzoom={11}
           filter={['all', ['==', ['geometry-type'], 'LineString'], ['match', ['get', 'class'], ['primary', 'secondary', 'tertiary'], true, false]] as any}
-          layout={{ 'line-cap': 'round', 'line-join': 'round' }}
+          layout={{ 'line-cap': 'round', 'line-join': 'round', visibility: showRoadsToExplore && p.wander ? 'visible' : 'none' }}
           paint={{
             // a soft halo on the bigger unfamiliar roads only, so dense suburbs stay readable
             'line-color': WANDER_AMBER,
@@ -163,16 +165,17 @@ export const ExploreMap = forwardRef<ExploreMapHandle, Props>(function ExploreMa
             'line-width': ['interpolate', ['linear'], ['zoom'], 11, 3, 14, 7, 17, 12] as any,
           }}
         />
-      ) : null}
-      {showRoadsToExplore ? (
+      )}
+      {(
         <Layer
           id="rlt-unexplored"
           type="line"
           source="openmaptiles"
           source-layer="transportation"
-          minzoom={9}
+          // Wander's amber starts at suburb level: zoomed out it crowded the explored roads
+          minzoom={p.wander ? 11.5 : 9}
           filter={['all', ['==', ['geometry-type'], 'LineString'], ['match', ['get', 'class'], ['motorway', 'trunk', 'primary', 'secondary', 'tertiary', 'minor', 'track'], true, false]] as any}
-          layout={{ 'line-cap': 'round', 'line-join': 'round' }}
+          layout={{ 'line-cap': 'round', 'line-join': 'round', visibility: showRoadsToExplore ? 'visible' : 'none' }}
           paint={{
             'line-color': p.wander ? WANDER_AMBER : UNEXPLORED_GREEN,
             // Wander: main roads stand out, side streets are a quieter amber so junctions stay readable
@@ -188,7 +191,7 @@ export const ExploreMap = forwardRef<ExploreMapHandle, Props>(function ExploreMa
               : ['interpolate', ['linear'], ['zoom'], 9, 0.6, 12, 1.6, 15, 3.5, 18, 7]) as any,
           }}
         />
-      ) : null}
+      )}
 
       <GeoJSONSource id="rlt-walks" data={p.showExplored === false ? emptyFC : (walks as any)} tolerance={0.5}>
         <Layer id="rlt-walks-casing" type="line" minzoom={11} layout={{ 'line-cap': 'round', 'line-join': 'round' }}
@@ -203,10 +206,14 @@ export const ExploreMap = forwardRef<ExploreMapHandle, Props>(function ExploreMa
           type="line"
           layout={{ 'line-cap': 'round', 'line-join': 'round' }}
           paint={{
-            'line-color': casing,
+            // in Wander: the map's own land colour, so the amber beside your road simply disappears
+            'line-color': p.wander ? (t.dark ? '#1C211E' : '#F3EFE7') : casing,
             'line-opacity': 0.95,
-            // your own roads are the strongest thing on the map
-            'line-width': ['interpolate', ['linear'], ['zoom'], 6, 2.6, 10, 4.2, 14, 8.5, 18, 16] as any,
+            // your own roads are the strongest thing on the map. In Wander the edge is wider, so the
+            // other half of a divided road (mapped as two lines) doesn't show amber beside your road
+            'line-width': (p.wander
+              ? ['interpolate', ['linear'], ['zoom'], 6, 2.6, 10, 5, 12, 11, 14, 17, 18, 30]
+              : ['interpolate', ['linear'], ['zoom'], 6, 2.6, 10, 4.2, 14, 8.5, 18, 16]) as any,
           }}
         />
         <Layer
