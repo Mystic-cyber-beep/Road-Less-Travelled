@@ -1,0 +1,36 @@
+name: Discovery catalogue
+
+# Rebuilds the open-data discovery catalogue (OpenStreetMap, Wikidata, Commons) and uploads it
+# for review. It never commits or publishes anything: a developer reviews and commits the result.
+on:
+  push:
+    branches: ['**']
+    paths: ['tools/catalogue/**', '.github/workflows/catalogue.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: catalogue-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx tsc -p tools/catalogue
+      - run: node build/catalogue/tools/catalogue/ingest.js
+      - uses: actions/upload-artifact@v4
+        with:
+          name: catalogue
+          path: |
+            src/data/catalogue.json
+            docs/catalogue/

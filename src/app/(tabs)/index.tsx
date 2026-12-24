@@ -2,7 +2,8 @@ import { WALK_COLOR } from '../../core/walk';
 import { PURPOSE_KEYS, purposeColor, purposeLabel } from '../../core/purpose';
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
-import { placeParam } from '../../services/placeGallery';
+import { curatedPhoto, placeParam } from '../../services/placeGallery';
+import { suitability } from '../../core/quality';
 import { router, useFocusEffect } from 'expo-router';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, Image, Linking, Modal, Pressable, ScrollView, View, useWindowDimensions } from 'react-native';
@@ -11,7 +12,7 @@ import { ExploreMap, ExploreMapHandle, MapPin } from '../../components/ExploreMa
 import { Avatar, Button, Chip, IconButton, Row, T } from '../../components/ui';
 import { Suggestion } from '../../core/explore';
 import { LonLat, haversine } from '../../core/geo';
-import { PLACE_KINDS, Place, kindsLabel, placeLabel, placeNotes } from '../../core/places';
+import { PLACE_KINDS, Place, genericName, isSuggestable, kindsLabel, placeLabel, placeNotes } from '../../core/places';
 import { PlacePhoto } from '../../components/PlacePhoto';
 import { ExplorationPlan, googleMapsUrl } from '../../core/router';
 import { getDb, kvGet, kvSet } from '../../data/db';
@@ -297,7 +298,12 @@ export default function ExploreScreen() {
   const visiblePlaces = showPlaces || wander ? places : [];
   // nearest to you, or (no location fix) nearest the middle of the map, without distances
   const origin = here ?? ((viewRef.current?.zoom ?? 0) >= 11 ? mapState.center : null);
-  const nearby = origin && visiblePlaces.length ? nearestPlaces(visiblePlaces, origin, 3).filter((p) => p.distance < 25_000) : [];
+  // the same ranking as the widget: worth the trip and checked first, then closeness
+  const nearby = origin && visiblePlaces.length
+    ? nearestPlaces(visiblePlaces, origin, 40).filter((p) => p.distance < 25_000)
+      .map((p) => ({ p, s: suitability(p, !!curatedPhoto(p), isSuggestable, genericName) - (p.distance / 25_000) * 0.6 }))
+      .filter((x) => Number.isFinite(x.s)).sort((a, b) => b.s - a.s).slice(0, 3).map((x) => x.p)
+    : [];
 
   const route = panel.kind === 'route' ? panel.plan.explore.coords : null;
   const altRoute = panel.kind === 'route' ? panel.plan.fastest.coords : null;

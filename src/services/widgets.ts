@@ -186,20 +186,28 @@ export async function whereNext(): Promise<{ idea: string; ideaSub: string; idea
   const p = await db.getFirstAsync<{ lon: number; lat: number }>(
     'SELECT p.lon, p.lat FROM points p JOIN journeys j ON j.id = p.journey_id WHERE j.user_id = ? ORDER BY p.t DESC LIMIT 1', s.me.id);
   const here: LonLat | null = s.live.track.length ? s.live.track[s.live.track.length - 1] : p ? [p.lon, p.lat] : null;
-  const wish = await db.getAllAsync<{ title: string; lon: number; lat: number }>('SELECT title, lon, lat FROM discoveries WHERE user_id = ? AND wish = 1', s.me.id);
+  // your own list first (what you chose stays yours), but an old entry today's rules reject, such as
+  // a building once mapped as a lookout ("Grange Hall, 1898"), isn't put forward on the widget
+  const { BUILDING_NAME_RULE } = require('../core/places') as typeof import('../core/places');
+  const wish = (await db.getAllAsync<{ title: string; category: string; lon: number; lat: number }>('SELECT title, category, lon, lat FROM discoveries WHERE user_id = ? AND wish = 1', s.me.id))
+    .filter((w) => !(w.category === 'lookout' && BUILDING_NAME_RULE.test(w.title)));
   if (wish.length) {
     const best = here ? wish.map((w) => ({ ...w, d: haversine(here, [w.lon, w.lat]) })).sort((a, b) => a.d - b.d)[0] : { ...wish[0], d: NaN };
     return { idea: best.title, ideaSub: Number.isFinite(best.d) ? `On your list · ${fmtKm(best.d, 0)} away` : 'On your list', ideaUrl: 'roadlesstravelled://discoveries' };
   }
   if (here) {
     try {
-      const { nearestPlaces, cachedPlaces, boxAround } = require('./places') as typeof import('./places');
-      const near = nearestPlaces(cachedPlaces(boxAround(here, 15)), here, 20).filter((x) => x.name && x.distance > 800);
-      if (near.length) {
-        const pick = near[new Date().getDate() % Math.min(near.length, 5)]; // a different nearby idea each day
-        return { idea: pick.name!, ideaSub: `${fmtKm(pick.distance, 0)} away · tap for more ideas`, ideaUrl: 'roadlesstravelled://discoveries' };
-      }
+      const { nearestPlaces, cachedPlaces, boxAround, warmFromCache } = require('./places') as typeof import('./places');
+      await warmFromCache(boxAround(here, 40)); // the widget may be drawn in the background, before any map was opened
+      const { isSuggestable, genericName } = require('../core/places') as typeof import('../core/places');
+      const { suitability, pickNext } = require('../core/quality') as typeof import('../core/quality');
+      const { curatedPhoto } = require('./placeGallery') as typeof import('./placeGallery');
+      const near = nearestPlaces(cachedPlaces(boxAround(here, 40)), here, 300);
+      const day = Math.floor(Date.now() / 86_400_000);
+      const pick = pickNext(near, (p) => suitability(p, !!curatedPhoto(p), isSuggestable, genericName), day);
+      if (pick) return { idea: pick.name!, ideaSub: `${fmtKm(pick.distance, 0)} away · tap for more ideas`, ideaUrl: 'roadlesstravelled://discoveries' };
     } catch {}
+    return { idea: 'Find a new road', ideaSub: 'Explore nearby: Wander shows new roads in amber', ideaUrl: 'roadlesstravelled://' };
   }
   return { idea: 'Drive a new road', ideaSub: 'Wander shows them in amber', ideaUrl: 'roadlesstravelled://' };
 }

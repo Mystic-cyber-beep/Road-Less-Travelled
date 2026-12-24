@@ -42,3 +42,4 @@ yarn-error.*
 
 # Supabase setup: database password stays on this machine
 supabase/.secrets/
+build/

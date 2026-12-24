@@ -28,6 +28,8 @@ export interface Place {
     diet?: { vegan?: string; vegetarian?: string; gluten_free?: string; organic?: string };
     /** op shops: who runs it ("charity") or what it sells second-hand */
     shop?: string;
+    /** the brand the map gives a business (a chain or franchise); never used to claim a place is independent */
+    brand?: string;
   };
   /** the Wikidata item the map itself links this place to (e.g. "Q1234"): the main way photos are found */
   wikidata?: string;
@@ -133,7 +135,7 @@ out center tags ${limit};`;
 }
 
 /** Names of buildings and dated plaques, which sometimes carry a viewpoint tag by mistake. */
-const BUILDING_NAME = /\b(hall|church|chapel|school|hotel|institute|station|cottage|homestead|house|shop|store)\b|\b1[6-9]\d\d\b/i;
+export const BUILDING_NAME_RULE = /\b(hall|church|chapel|school|hotel|institute|station|cottage|homestead|house|shop|store)\b|\b1[6-9]\d\d\b/i;
 
 /** A name that only says what sort of place it is ("Cascades", "First Falls", "Lookout"). */
 export function genericName(name: string | null): boolean {
@@ -144,7 +146,7 @@ export function genericName(name: string | null): boolean {
 
 function kindOf(tags: Record<string, string>): PlaceKind | null {
   // a viewpoint tag on what is plainly a building ("Grange Hall, 1898") isn't a lookout
-  if (tags.tourism === 'viewpoint') return BUILDING_NAME.test(tags.name ?? '') ? null : 'lookout';
+  if (tags.tourism === 'viewpoint') return BUILDING_NAME_RULE.test(tags.name ?? '') ? null : 'lookout';
   if (tags.waterway === 'waterfall' || tags.natural === 'waterfall') return 'waterfall';
   if (tags.natural === 'beach') return 'beach';
   if (tags.leisure === 'picnic_site' || tags.tourism === 'picnic_site') return 'picnic';
@@ -180,10 +182,32 @@ function excluded(tags: Record<string, string>): boolean {
   return false;
 }
 
-/** Also checked on places saved by older versions, before these rules existed. */
+/**
+ * Chains and franchises: kept on the map, but never promoted in café, food or op-shop days. Evidence
+ * is the map's own brand tags plus this maintained list of names. No brand tag does NOT make a place
+ * independent: "Independent" is only ever shown for places a person checked.
+ */
+export const CHAIN_NAMES = /\b(starbucks|gloria jean'?s|mc ?caf[eé]|mcdonald'?s|muffin break|michel'?s patisserie|zarraffa'?s|the coffee club|coffee club|hudsons coffee|jamaica blue|esquires|cibo espresso|donut king|bakers delight|banjo'?s|brumby'?s|tim hortons|costa coffee|caff[eè] nero|pret a manger|dunkin'?|krispy kreme|gong cha|chatime|boost juice|max brenner|san churro|hungry jack'?s|kfc|subway|red rooster|oporto|domino'?s|pizza hut|nando'?s|guzman y gomez|zambrero|grill'?d|7-eleven|on the run|foodary|cash converters|cash generator|dôme|dome caf[eé]|degani|di bella|xpresso|coffee hit|j\.? ?co|lindt caf[eé])\b/i;
+
+export function isChain(p: Pick<Place, 'name' | 'kind' | 'info'>): boolean {
+  // charity op shops (Salvos, Vinnies, Red Cross) are part of the point of an op-shop day
+  if (p.kind === 'thrift' && p.info.shop === 'charity') return false;
+  return !!p.info.brand || CHAIN_NAMES.test(p.name ?? '');
+}
+
+/**
+ * Re-applies today's rules to a place that was parsed (and cached on the phone) by an older
+ * version: a lookout named like a building ("Grange Hall, 1898"), a conservation covenant, an
+ * unnamed business. Cached tiles, offline packs and memory all go through this before anything
+ * is suggested, so an old wrong category can't come back while data refreshes or offline.
+ */
 export function isSuggestable(p: Place): boolean {
   const n = p.name ?? '';
-  return !/heritage agreement|covenant|^unnamed\b/i.test(n);
+  if (/heritage agreement|covenant|^unnamed\b/i.test(n)) return false;
+  if (p.kind === 'lookout' && BUILDING_NAME_RULE.test(n)) return false;
+  if (THEMED_KINDS.includes(p.kind) && !n.trim()) return false;
+  if (p.kind === 'heritage' && !n.trim()) return false;
+  return true;
 }
 
 export function parsePlaces(json: any): Place[] {
@@ -213,6 +237,9 @@ export function parsePlaces(json: any): Place[] {
     }
     if (Object.keys(diet).length) info.diet = diet;
     if (kind === 'thrift') info.shop = tags.shop;
+    if (THEMED_KINDS.includes(kind) && (tags.brand || tags['brand:wikidata'])) info.brand = (tags.brand ?? tags['brand:wikidata']).slice(0, 60);
+    // fast food mapped as a café, or a chain's café inside a petrol station
+    if (kind === 'cafe' && /^(fast_food)$/.test(tags.cuisine ?? '')) continue;
     const site = tags.website ?? tags['contact:website'];
     if (site && /^https:\/\//.test(site)) info.website = site;
     const wd = /^Q\d{1,10}$/.test(tags.wikidata ?? '') ? tags.wikidata : undefined;

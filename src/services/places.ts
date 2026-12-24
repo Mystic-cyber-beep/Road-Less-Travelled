@@ -14,16 +14,18 @@ const failedAt = new Map<string, number>();
 let busy = false;
 
 const cacheKey = (tile: string) => `places:v1:${tile}`;
-const CATALOGUE_VERSION = 3; // 3: op shops, cafés, markets and farm gates joined
+const CATALOGUE_VERSION = 4; // 3: op shops, cafés, markets and farm gates joined; 4: building-named lookouts and chain brands re-checked
 
 /** From memory or the phone's cache; null when the tile still has to be downloaded. */
 async function cachedTile(tile: string): Promise<Place[] | null> {
   if (mem.has(tile)) return mem.get(tile)!;
   const cached = await kvGet<{ at: number; places: Place[]; v?: number } | null>(cacheKey(tile), null).catch(() => null);
   if (!cached) return null;
-  mem.set(tile, cached.places); // show stale places meanwhile; refreshed below when expired
+  // older versions' tiles are re-checked with today's rules before they're used, even offline
+  const places = (cached.places ?? []).filter(isSuggestable);
+  mem.set(tile, places); // show stale places meanwhile; refreshed below when expired
   // tiles saved before gardens and heritage sites joined the catalogue refresh when online
-  return Date.now() - cached.at < TTL && (cached.v ?? 1) >= CATALOGUE_VERSION ? cached.places : null;
+  return Date.now() - cached.at < TTL && (cached.v ?? 1) >= CATALOGUE_VERSION ? places : null;
 }
 
 /** Download several tiles in one request (kind to the free map servers), then split them up. */
@@ -40,7 +42,7 @@ async function downloadTiles(tiles: string[]): Promise<boolean> {
     const byTile = new Map<string, Place[]>(tiles.map((k) => [k, []]));
     for (const p of all) byTile.get(placeTileKey(p.lonlat[0], p.lonlat[1]))?.push(p);
     for (const [tile, places] of byTile) {
-      mem.set(tile, places);
+      mem.set(tile, places.filter(isSuggestable));
       kvSet(cacheKey(tile), { at: Date.now(), places, v: CATALOGUE_VERSION }).catch(() => {});
     }
     return true;
@@ -59,6 +61,11 @@ export function cachedPlaces(bounds: [number, number, number, number], includeTh
   const out: Place[] = [];
   for (const tile of placeTilesFor(bounds, 40)) out.push(...(mem.get(tile) ?? []).filter((p) => isSuggestable(p) && (includeThemed || !THEMED_KINDS.includes(p.kind))));
   return mergeSamePlaces(out, haversine);
+}
+
+/** Read the phone's cached tiles for a box into memory, with no network (widgets, background). */
+export async function warmFromCache(bounds: [number, number, number, number], maxTiles = 120): Promise<void> {
+  for (const tile of placeTilesFor(bounds, maxTiles)) if (!mem.has(tile)) await cachedTile(tile);
 }
 
 /**

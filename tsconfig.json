@@ -3,5 +3,5 @@
   "compilerOptions": {
     "strict": true
   },
-  "exclude": ["node_modules", "src/**/__tests__/**", "test/**"]
+  "exclude": ["node_modules", "src/**/__tests__/**", "test/**", "tools/**", "build/**"]
 }

@@ -1,0 +1,19 @@
+{
+ "about": "Regions the catalogue is built for. bbox is [west, south, east, north]. 'pilot' regions are outside South Australia and are candidates only: nothing there is claimed as verified.",
+ "regions": [
+  { "id": "adelaide", "name": "Adelaide & the coast", "state": "SA", "country": "AU", "bbox": [138.45, -35.10, 138.66, -34.70] },
+  { "id": "adelaide-hills", "name": "Adelaide Hills", "state": "SA", "country": "AU", "bbox": [138.66, -35.15, 139.05, -34.70] },
+  { "id": "fleurieu", "name": "Fleurieu Peninsula", "state": "SA", "country": "AU", "bbox": [138.10, -35.70, 139.00, -35.10] },
+  { "id": "barossa", "name": "Barossa & Gawler", "state": "SA", "country": "AU", "bbox": [138.65, -34.70, 139.20, -34.35] },
+  { "id": "clare", "name": "Clare Valley & Mid North", "state": "SA", "country": "AU", "bbox": [138.30, -34.30, 139.00, -33.40] },
+  { "id": "yorke", "name": "Yorke Peninsula", "state": "SA", "country": "AU", "bbox": [136.95, -35.35, 138.10, -33.80] },
+  { "id": "kangaroo-island", "name": "Kangaroo Island", "state": "SA", "country": "AU", "bbox": [136.50, -36.10, 138.15, -35.55] },
+  { "id": "murray", "name": "Murray River & Riverland", "state": "SA", "country": "AU", "bbox": [139.20, -35.40, 140.95, -33.95] },
+  { "id": "limestone-coast", "name": "Limestone Coast", "state": "SA", "country": "AU", "bbox": [139.60, -38.10, 141.00, -36.30] },
+  { "id": "flinders", "name": "Flinders Ranges", "state": "SA", "country": "AU", "bbox": [137.80, -32.70, 139.30, -30.50] },
+  { "id": "eyre", "name": "Eyre Peninsula", "state": "SA", "country": "AU", "bbox": [134.50, -35.00, 137.00, -32.40] },
+  { "id": "vic-yarra", "name": "Yarra Valley & Dandenongs (pilot)", "state": "VIC", "country": "AU", "bbox": [145.25, -37.95, 145.65, -37.60], "pilot": true },
+  { "id": "vic-great-ocean-road", "name": "Great Ocean Road (pilot)", "state": "VIC", "country": "AU", "bbox": [143.30, -38.85, 144.30, -38.30], "pilot": true },
+  { "id": "bali", "name": "Bali: Ubud & the north (pilot)", "state": "Bali", "country": "ID", "bbox": [114.90, -8.60, 115.45, -8.05], "pilot": true }
+ ]
+}
