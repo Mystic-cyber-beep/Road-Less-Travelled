@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react';
 import * as C from '../core/communityPosts';
+import { addTestPosts } from '../core/communitySeed';
+import * as T from '../core/postComments';
 import { kvGet, kvSet } from '../data/db';
 
 /**
@@ -11,6 +13,9 @@ import { kvGet, kvSet } from '../data/db';
  */
 const KEY = 'community:test:v1';
 const AS_KEY = 'community:test:as';
+/** bumped when the regional test posts change; the posts are added once per version (never duplicated) */
+const SEED_KEY = 'community:test:seeded';
+const SEED_VERSION = 1;
 
 let state: C.CommunityState | null = null;
 let actor: C.Actor = 'explorer-a';
@@ -19,8 +24,17 @@ const emit = () => listeners.forEach((f) => f());
 
 async function load(): Promise<C.CommunityState> {
   if (!state) {
-    state = { ...C.EMPTY_COMMUNITY, ...(await kvGet<C.CommunityState | null>(KEY, null)) };
+    // older saved states lack the comment fields: the defaults fill them in, nothing is dropped
+    let s: C.CommunityState = { ...C.EMPTY_COMMUNITY, ...(await kvGet<C.CommunityState | null>(KEY, null)) };
     actor = await kvGet<C.Actor>(AS_KEY, 'explorer-a');
+    if ((await kvGet<number>(SEED_KEY, 0)) < SEED_VERSION) {
+      try {
+        s = addTestPosts(s, (require('./communitySeed') as typeof import('./communitySeed')).testSeeds());
+        await kvSet(KEY, s);
+      } catch {}
+      await kvSet(SEED_KEY, SEED_VERSION);
+    }
+    state = s;
   }
   return state;
 }
@@ -44,6 +58,21 @@ export async function submit(draft: C.PostDraft): Promise<C.StoredPost> {
   const { state: next, post } = C.submitPost(cur, actor, draft);
   await commit(next);
   return post;
+}
+
+/** Add a tip (or a reply) as the current test explorer. */
+export async function addTip(postId: string, text: string, parentId?: string): Promise<void> {
+  const s = await load();
+  if (actor === 'moderator') throw new C.PostError('Switch to a test explorer to add a tip');
+  let cur = s;
+  if (!cur.profiles[actor]) cur = C.setProfile(cur, actor, C.TEST_ACCOUNTS[actor].defaultName);
+  await commit(T.addComment(cur, actor, postId, text, parentId).state);
+}
+
+/** Put the regional test posts (South Australia, Bali, Croatia) back, e.g. after a reset. */
+export async function addRegionalTestPosts(): Promise<void> {
+  const seeds = (require('./communitySeed') as typeof import('./communitySeed')).testSeeds();
+  await commit(addTestPosts(await load(), seeds));
 }
 
 export async function setActor(a: C.Actor): Promise<void> {

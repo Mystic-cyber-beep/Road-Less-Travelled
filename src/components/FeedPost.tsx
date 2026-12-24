@@ -1,16 +1,19 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
+import { router } from 'expo-router';
 import React, { ReactNode, useState } from 'react';
 import { Alert, Linking, Pressable, View } from 'react-native';
 import Svg, { Circle, Polyline, Text as SvgText } from 'react-native-svg';
 import * as C from '../core/communityPosts';
 import { LonLat } from '../core/geo';
 import { PLACE_KINDS, Place } from '../core/places';
+import { regionLine } from '../core/postRegions';
 import { googleMapsUrl } from '../core/router';
 import { showPlaceOnMap } from '../services/placeActions';
 import { act } from '../services/communityTest';
 import { toast } from '../state/store';
 import { fmtKm, radius, useTheme } from '../theme';
+import { StatusTag } from './brand';
 import { PlacePhoto } from './PlacePhoto';
 import { Card, Row, T } from './ui';
 
@@ -111,10 +114,20 @@ function menu(post: C.FeedPost, who: C.AccountId) {
   ]);
 }
 
-/** A post in the community feed: who and when (month only), photo, map, story, and what you can do. */
-export function FeedPostCard({ post, who, width }: { post: C.FeedPost; who: C.AccountId; width: number }) {
+/** Opens the post's tips (comments) screen. */
+export const openTips = (post: Pick<C.FeedPost, 'id'>) => router.push({ pathname: '/post-tips', params: { id: post.id } });
+
+/**
+ * A post in the community feed: who and when (month only), where (the tagged place and its region),
+ * photo, map, story, and what you can do: Like (a heart, appreciation only), Pin, tips, Map, Take me there.
+ *
+ * `onPin`: TODO(pinboards) the pinboards work wires this to "choose or create a board". Until it is
+ * passed, Pin keeps the post in the feed's own Pinned list (the existing private save).
+ */
+export function FeedPostCard({ post, who, width, onPin }: { post: C.FeedPost; who: C.AccountId; width: number; onPin?: (post: C.FeedPost) => void }) {
   const t = useTheme();
   const run = (fn: (s: C.CommunityState) => C.CommunityState) => act(fn).catch((e) => Alert.alert('Not done', e.message));
+  const pin = () => (onPin ? onPin(post) : run((s) => C.toggleSave(s, who, post.id)));
   return (
     <Card style={{ marginHorizontal: 16, padding: 0, overflow: 'hidden' }}>
       <Row gap={10} style={{ paddingHorizontal: 14, paddingVertical: 12 }}>
@@ -122,11 +135,14 @@ export function FeedPostCard({ post, who, width }: { post: C.FeedPost; who: C.Ac
           <T style={{ color: '#fff', fontWeight: '800' }}>{post.authorName.slice(0, 1).toUpperCase()}</T>
         </View>
         <View style={{ flex: 1, minWidth: 0 }}>
-          <T style={{ fontWeight: '800' }} numberOfLines={1}>{post.authorName}{post.mine ? ' · you' : ''}</T>
-          <Pressable onPress={() => showPlaceOnMap(postPlace(post))} accessibilityLabel={`Show ${post.place.name} on the map`}>
+          <Row gap={6}>
+            <T style={{ fontWeight: '800', flexShrink: 1 }} numberOfLines={1}>{post.authorName}{post.mine ? ' · you' : ''}</T>
+            {post.test ? <StatusTag kind="test" label="Test post" /> : null}
+          </Row>
+          <Pressable onPress={() => showPlaceOnMap(postPlace(post))} accessibilityLabel={`Show ${post.place.name} on the map. ${regionLine(post.region)}`}>
             <Row gap={4}>
               <Ionicons name="location" size={13} color={C.postKindInfo(post.place.kind).color} />
-              <T variant="small" color={t.muted} style={{ flex: 1 }} numberOfLines={2}>{post.place.name} · {post.month}</T>
+              <T variant="small" color={t.muted} style={{ flex: 1 }} numberOfLines={2}>{regionLine(post.region)} · {post.month}</T>
             </Row>
           </Pressable>
         </View>
@@ -143,24 +159,26 @@ export function FeedPostCard({ post, who, width }: { post: C.FeedPost; who: C.Ac
         )}
       </Measured>
       <View style={{ paddingHorizontal: 14, paddingTop: 10, paddingBottom: 14, gap: 10 }}>
-        <Row gap={18} style={{ flexWrap: 'wrap' }}>
-          <Action icon={post.appreciated ? 'heart' : 'heart-outline'} label={post.appreciations ? String(post.appreciations) : 'Appreciate'} color={post.appreciated ? '#C0577A' : undefined}
+        <Row gap={14} style={{ flexWrap: 'wrap', rowGap: 10 }}>
+          <Action icon={post.appreciated ? 'heart' : 'heart-outline'} label={post.appreciations ? String(post.appreciations) : 'Like'} color={post.appreciated ? '#C0577A' : undefined}
+            a11y={post.mine ? `${post.appreciations} likes on your post` : post.appreciated ? 'Unlike' : 'Like'}
             onPress={() => !post.mine && run((s) => C.toggleAppreciate(s, who, post.id))} />
-          <Action icon={post.saved ? 'bookmark' : 'bookmark-outline'} label={post.saved ? 'Saved' : 'Save'} onPress={() => run((s) => C.toggleSave(s, who, post.id))} />
+          <Action icon={post.saved ? 'bookmark' : 'bookmark-outline'} label={post.saved ? 'Pinned' : 'Pin'} a11y={post.saved ? 'Pinned: tap to unpin' : 'Pin'} onPress={pin} />
+          <Action icon="chatbubble-outline" label={post.tips === 1 ? '1 tip' : post.tips ? `${post.tips} tips` : 'Tips'} a11y={`Tips: ${post.tips}`} onPress={() => openTips(post)} />
           <Action icon="map-outline" label="Map" onPress={() => showPlaceOnMap(postPlace(post))} />
           <Action icon="navigate-outline" label={post.route ? 'Take me on this' : 'Take me there'} onPress={() => takeMeThere(post)} />
         </Row>
         <T><T style={{ fontWeight: '800' }}>{post.place.name} </T>{post.caption}</T>
-        <T variant="small" color={t.muted}>{C.postKindInfo(post.place.kind).label}</T>
+        <T variant="small" color={t.muted}>{C.postKindInfo(post.place.kind).label}{!post.photo ? ' · no photo yet, map only' : ''}</T>
       </View>
     </Card>
   );
 }
 
-function Action({ icon, label, onPress, color }: { icon: any; label: string; onPress: () => void; color?: string }) {
+function Action({ icon, label, onPress, color, a11y }: { icon: any; label: string; onPress: () => void; color?: string; a11y?: string }) {
   const t = useTheme();
   return (
-    <Pressable onPress={onPress} hitSlop={8} accessibilityRole="button" accessibilityLabel={label}>
+    <Pressable onPress={onPress} hitSlop={8} accessibilityRole="button" accessibilityLabel={a11y ?? label}>
       <Row gap={5}><Ionicons name={icon} size={20} color={color ?? t.text} /><T variant="small" style={{ fontWeight: '700' }}>{label}</T></Row>
     </Pressable>
   );

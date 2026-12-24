@@ -11,19 +11,22 @@ import * as C from '../core/communityPosts';
 import { CuratedPlace } from '../core/curated';
 import { LonLat, haversine } from '../core/geo';
 import { PLACE_KINDS, PlaceKind } from '../core/places';
+import { PostRegion, regionLine } from '../core/postRegions';
 import { draftAdventures } from '../services/adventures';
 import { searchCatalogue, verified } from '../services/catalogue';
 import { act, currentActor, submit, useCommunity } from '../services/communityTest';
 import { keepPhoto } from '../services/discoveries';
 import { getHere } from '../services/exploreActions';
-import { searchPlaces } from '../services/geocode';
+import { PlaceAddress, searchPlaces } from '../services/geocode';
+import { regionForTaggedPlace } from '../services/postRegion';
 import { curatedPhoto } from '../services/placeGallery';
 import { mapState } from '../state/mapState';
 import { toast } from '../state/store';
 import { fmtKm, radius, useTheme } from '../theme';
 
 /** Verified public places to tag: reviewed curated places, then the catalogue's verified entries. */
-function verifiedPlaces(text: string, here: LonLat | null): (C.PostPlace & { distance: number | null; sub: string })[] {
+type Option = C.PostPlace & { distance: number | null; sub: string; address?: PlaceAddress };
+function verifiedPlaces(text: string, here: LonLat | null): Option[] {
   const curated = (require('../data/curatedPlaces.json').places as CuratedPlace[]).filter((p) => p.reviewed)
     .map((p) => ({ id: `curated:${p.id}`, name: p.title, kind: p.kinds[0] as PlaceKind, lonlat: p.near as LonLat, verified: true, sub: 'Reviewed' }));
   const words = text.toLowerCase().split(/\s+/).filter(Boolean);
@@ -52,6 +55,13 @@ export default function NewPost() {
   const [here, setHere] = useState<LonLat | null>(null);
   const [q, setQ] = useState('');
   const [place, setPlace] = useState<C.PostPlace | null>(null);
+  // the tagged place's region (country → state/region → destination), from the place itself, never from this phone's location
+  const [region, setRegion] = useState<PostRegion | null>(null);
+  const tag = (o: Option) => {
+    const { distance, sub, address, ...p } = o;
+    setPlace(p);
+    setRegion(regionForTaggedPlace(p, address));
+  };
   const [photo, setPhoto] = useState<{ uri: string; credit?: string } | null>(null);
   const [drafts, setDrafts] = useState<SharedAdventure[]>([]);
   const [route, setRoute] = useState<SharedAdventure | null>(null);
@@ -59,7 +69,7 @@ export default function NewPost() {
   const [name, setName] = useState('');
   const [consentPublic, setConsentPublic] = useState(false);
   const [consentRoute, setConsentRoute] = useState(false);
-  const [mapped, setMapped] = useState<(C.PostPlace & { distance: number | null; sub: string })[]>([]);
+  const [mapped, setMapped] = useState<Option[]>([]);
   const [searching, setSearching] = useState(false);
   const [busy, setBusy] = useState(false);
 
@@ -81,7 +91,7 @@ export default function NewPost() {
             const kind = C.publicKindFor(r.key, r.kind);
             if (!kind || !r.name || /^\d/.test(r.name)) return [];
             return [{ id: `osm:${r.osm?.type ?? ''}${r.osm?.id ?? r.id}`, name: r.name, kind, lonlat: r.lonlat, verified: false, detail: r.detail,
-              sub: `Mapped${r.detail ? ` · ${r.detail.split(',')[0]}` : ''}`, distance: here ? haversine(here, r.lonlat) : null }];
+              sub: `Mapped${r.detail ? ` · ${r.detail.split(',')[0]}` : ''}`, distance: here ? haversine(here, r.lonlat) : null, address: r.address }];
           }));
         })
         .catch(() => live && setMapped([]))
@@ -99,7 +109,7 @@ export default function NewPost() {
   const draft: C.PostDraft | null = place ? {
     place, caption, ...(photo ? { photo: photo.uri, photoCredit: photo.credit } : {}),
     ...(route?.line ? { route: { line: route.line, from: route.start.name, to: route.stops[route.stops.length - 1]?.name ?? route.start.name, km: Math.round(lineKm(route.line)) } } : {}),
-    consentPublic, consentRoute,
+    consentPublic, consentRoute, ...(region ? { region } : {}),
   } : null;
   const problems = draft ? C.draftProblems(draft) : ['Tag the public place this is about'];
   const reviewedPhoto = place ? curatedPhoto(postPlace({ place })) : null;
@@ -141,14 +151,19 @@ export default function NewPost() {
           <Row gap={10}>
             <Ionicons name="location" size={20} color={C.postKindInfo(place.kind).color} />
             <View style={{ flex: 1 }}><T style={{ fontWeight: '800' }}>{place.name}</T><T variant="small" color={t.muted}>{C.postKindInfo(place.kind).label} · {place.verified ? 'checked public place' : `public place on the map${place.detail ? `, ${place.detail.split(',')[0]}` : ''}`}</T></View>
-            <Button title="Change" size="sm" kind="secondary" onPress={() => { setPlace(null); setPhoto(null); }} />
+            <Button title="Change" size="sm" kind="secondary" onPress={() => { setPlace(null); setRegion(null); setPhoto(null); }} />
           </Row>
+        ) : null}
+        {place ? (
+          <T variant="small" color={t.muted}>
+            {region ? `Region: ${regionLine(region)}. Found from the place itself, never from where you are.` : 'Region unknown: this post will show under All world, not under a country or destination.'}
+          </T>
         ) : (
           <>
             <Input placeholder="Search a beach, park, café, town…" value={q} onChangeText={setQ} accessibilityLabel="Search public places" />
             <T variant="small" color={t.muted}>Any named public place can be tagged: beaches, parks, lookouts, cafés, op shops, markets, towns. Addresses and homes can’t, so a post never points at someone’s home.{searching ? ' Searching the map…' : ''}</T>
             {options.slice(0, 12).map((p) => (
-              <Pressable key={p.id} onPress={() => setPlace(p)} accessibilityRole="button" accessibilityLabel={`Tag ${p.name}`}
+              <Pressable key={p.id} onPress={() => tag(p)} accessibilityRole="button" accessibilityLabel={`Tag ${p.name}`}
                 style={{ paddingVertical: 8, borderBottomWidth: 1, borderColor: t.border }}>
                 <Row gap={10}>
                   <Ionicons name={C.postKindInfo(p.kind).icon as any} size={18} color={C.postKindInfo(p.kind).color} />
@@ -198,6 +213,7 @@ export default function NewPost() {
           <T style={{ fontWeight: '800' }}>{name || 'Explorer'} · this month</T>
           <Measured estimate={inner}>{(w) => <View style={{ gap: 8 }}><PostPhoto post={draft} width={w} />{draft.route ? <PostMap post={draft} width={w} /> : null}</View>}</Measured>
           <T style={{ fontWeight: '800' }}>{place!.name}</T>
+          <T variant="small" color={t.muted}>{regionLine(region)}</T>
           <T>{caption || 'Your story appears here.'}</T>
           <T variant="small" color={t.muted}>Never shown: your account, email, exact time, home, live location or the rest of your journey.</T>
         </Card>
