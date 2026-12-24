@@ -167,8 +167,8 @@ export default function Discoveries() {
           : <DiscoveryCard d={item as Discovery} />)}
         ListFooterComponent={tab === 'nearby' && nearShown.length ? <HiddenGemsNote /> : undefined}
       />
-      <View style={{ position: 'absolute', bottom: 16, left: 16, right: 16 }}>
-        <Button title="Save a place here" icon="add-circle" size="lg" onPress={addHere} />
+      <View style={{ position: 'absolute', bottom: 12, right: 16 }}>
+        <Button title="Save a place" icon="add-circle" size="sm" onPress={addHere} />
       </View>
       <StatusShield />
     </View>

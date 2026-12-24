@@ -1,3 +1,4 @@
+import { Ionicons } from '@expo/vector-icons';
 import React, { useState } from 'react';
 import { Image } from 'expo-image';
 import { Linking, Pressable, View } from 'react-native';
@@ -35,7 +36,8 @@ export function PlacePhoto({ place, width, height, onPress, onlyPhoto, radius = 
         )}
       </Pressable>
       {show && gallery.length > 1 ? (
-        <View pointerEvents="none" style={{ position: 'absolute', right: 8, top: 8, backgroundColor: '#0000008C', borderRadius: 10, paddingHorizontal: 8, paddingVertical: 3 }}>
+        <View pointerEvents="none" style={{ position: 'absolute', right: 8, bottom: width < 200 ? 40 : 30, backgroundColor: '#0000008C', borderRadius: 10, paddingHorizontal: 8, paddingVertical: 3, flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+          <Ionicons name="images-outline" size={11} color="#fff" />
           <T style={{ color: '#fff', fontSize: 11, fontWeight: '700' }}>{`1 / ${gallery.length}`}</T>
         </View>
       ) : null}

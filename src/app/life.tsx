@@ -129,7 +129,7 @@ export default function LifeMapped() {
 
 function title(p: Period, offset: number): string {
   if (p === 'all') return 'Your whole map';
-  if (offset === 0) return p === 'day' ? 'Your day in the world' : p === 'week' ? 'Your week in the world' : p === 'month' ? 'Your month in the world' : 'Your year in the world';
+  if (offset === 0) return p === 'day' ? 'Your day in numbers' : p === 'week' ? 'Your week in numbers' : p === 'month' ? 'Your month in numbers' : 'Your year in numbers';
   if (offset === -1) return p === 'day' ? 'Yesterday' : p === 'week' ? 'Last week' : p === 'month' ? 'Last month' : 'Last year';
   return p === 'day' ? 'That day' : p === 'week' ? 'That week' : p === 'month' ? 'That month' : 'That year';
 }

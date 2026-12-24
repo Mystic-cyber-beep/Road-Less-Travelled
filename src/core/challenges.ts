@@ -93,7 +93,7 @@ export const STEP_HINT: Record<StepKind, string> = {
   new_road_km: 'Turn on Wander: amber roads are the ones you’ve never driven.',
   new_streets: 'Wander shows unfamiliar streets in amber near you.',
   visit: 'Counts when a drive or walk you record ends there, or when you save it in Discoveries.',
-  save_place: 'Discoveries › Save a place here, after you’ve been.',
+  save_place: 'Discover › Save a place, after you’ve been.',
   photo_place: 'Add a photo when you save a place.',
   walks: 'Start › Walking.',
   walk_km: 'Start › Walking. Steps are optional.',

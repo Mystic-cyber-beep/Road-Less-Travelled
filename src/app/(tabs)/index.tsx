@@ -628,7 +628,7 @@ function AdventureCard({ wander, zoomedOut, km, nearby, showDistance, autoLabel,
     return (
       <View style={[{ backgroundColor: t.overlay, borderRadius: 22, padding: 8, paddingLeft: 16, flexDirection: 'row', alignItems: 'center', gap: 10, borderWidth: 1, borderColor: t.border }, cardShadow(t)]}>
         <Pressable onPress={onToggleSmall} accessibilityRole="button" accessibilityLabel="Show the adventure card" style={{ flex: 1 }}>
-          <T variant="displaySm" numberOfLines={1}>{wander ? 'Wandering' : 'Your world is waiting'}</T>
+          <T variant="displaySm" numberOfLines={1}>{wander ? 'Wandering' : 'See what’s out there'}</T>
           <T variant="small" numberOfLines={1} style={{ fontSize: 12 }}>{wander ? (zoomedOut ? 'Zoom in to see new roads in amber' : 'Amber roads are new to you') : km == null ? 'Loading your roads…' : `${fmtKm(km)} explored`}</T>
         </Pressable>
         <Button title="Start" icon="play" onPress={onStart} />
@@ -720,7 +720,7 @@ function WelcomeCard({ km, featured, showDistance, week, autoLabel, autoOn, auto
       </Pressable>
       <View style={{ gap: 2, paddingRight: 30, paddingHorizontal: 4 }}>
         <T variant="label" color={t.primary} style={{ fontSize: 11 }}>{greeting()}</T>
-        <T variant="display" numberOfLines={1} adjustsFontSizeToFit>Your world is waiting</T>
+        <T variant="display" numberOfLines={1} adjustsFontSizeToFit>See what’s out there</T>
       </View>
 
       {featured ? (
@@ -738,7 +738,7 @@ function WelcomeCard({ km, featured, showDistance, week, autoLabel, autoOn, auto
       ) : (
         <View style={{ borderRadius: 18, overflow: 'hidden', backgroundColor: t.cardAlt, flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12 }}>
           <Patch motif="trailhead" palette="forest" size={58} />
-          <T variant="small" style={{ flex: 1 }}>Every adventure starts somewhere. Zoom in on an area to see places nearby, or let the planner suggest an outing.</T>
+          <T variant="small" style={{ flex: 1 }}>No places nearby yet. Zoom in on an area, or let the planner suggest an outing.</T>
         </View>
       )}
 
@@ -750,7 +750,7 @@ function WelcomeCard({ km, featured, showDistance, week, autoLabel, autoOn, auto
 
       <Pressable onPress={() => router.push('/life')} accessibilityRole="button" accessibilityLabel="My life mapped: your week in the world" style={{ gap: 6, paddingHorizontal: 4 }}>
         <Row style={{ justifyContent: 'space-between' }}>
-          <T variant="small" style={{ fontWeight: '800', fontSize: 12 }} color={t.text}>Your week in the world</T>
+          <T variant="small" style={{ fontWeight: '800', fontSize: 12 }} color={t.text}>Your week in numbers</T>
           <T variant="small" style={{ fontSize: 12 }} numberOfLines={1}>{week?.trips ? facts.join(' · ') : km == null ? 'Loading…' : km > 0 ? `${fmtKm(km)} explored so far` : 'Nothing yet this week'}</T>
         </Row>
         {week?.trips ? <LifeBar s={week} height={7} /> : null}

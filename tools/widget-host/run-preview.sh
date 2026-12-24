@@ -129,7 +129,7 @@ adb shell input swipe 540 700 540 1900 400; sleep 2
 tap "Purpose: " && appshot 13-purpose-sheet 3 && adb shell input keyevent KEYCODE_BACK && sleep 2
 tap "^[A-Z][^|]*, [0-9]{1,2}:[0-9]{2}" && appshot 14-journey-detail 8 && swipe_up && appshot 14-journey-detail-2 2 && adb shell input keyevent KEYCODE_BACK && sleep 2
 to_top; tap "^My life mapped" && appshot 12-life 4 && tap "^Month$" && appshot 12-life-month 2 && tap "^All$" && appshot 12-life-all 2 && back
-tap "^Discoveries\|" && sleep 5
+tap "^Discover\|" && sleep 5
 # the first download of places for an area can take up to a minute on the free server
 for i in $(seq 1 18); do adb shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1; adb pull /sdcard/ui.xml /tmp/ui.xml > /dev/null 2>&1; grep -q "Save for later" /tmp/ui.xml && break; sleep 5; done
 appshot 15-discoveries-nearby 3
@@ -180,7 +180,7 @@ tap "recap" && appshot 38-recap 4 && adb shell input swipe 950 1200 120 1200 250
 back
 open_link gems && appshot 39-gems 2 && tap "^Review queue" && appshot 40-gems-review 2 && back
 open_link auto-recording && appshot 41-auto-recording 2 && back
-tap "^Discoveries\|" && sleep 4 && tap "^Been there" && sleep 2 && tap "Morialta Falls" && appshot 42-discovery-gem-button 3 && swipe_up && appshot 42-discovery-2 2 && back
+tap "^Discover\|" && sleep 4 && tap "^Been there" && sleep 2 && tap "Morialta Falls" && appshot 42-discovery-gem-button 3 && swipe_up && appshot 42-discovery-2 2 && back
 
 # ---- Start-up responsiveness (Samsung freeze report, 24 Dec): with the sample journeys and explored
 # roads loaded, reopen the app from cold and from the background and tap straight into each tab.
@@ -195,14 +195,14 @@ tab_ms() { # tap a tab right away, report how long until its screen shows the gi
 }
 adb shell am force-stop app.roadlesstravelled
 adb shell am start -n app.roadlesstravelled/.MainActivity > /dev/null; sleep 3
-tab_ms "Discoveries" "Discoveries nearby|Themed days|Thrifting day" | tee -a "$OUT/startup-check.txt"
+tab_ms "Discover\|" "Discoveries nearby|Themed days|Thrifting day" | tee -a "$OUT/startup-check.txt"
 tab_ms "Journeys" "Journeys|journal" | tee -a "$OUT/startup-check.txt"
-tab_ms "Explore" "explored|Loading your roads|Your world is waiting" | tee -a "$OUT/startup-check.txt"
+tab_ms "Explore" "explored|Loading your roads|out there" | tee -a "$OUT/startup-check.txt"
 appshot 58-cold-start-explore 2
 adb shell input keyevent KEYCODE_HOME; sleep 20
 adb shell am start -n app.roadlesstravelled/.MainActivity > /dev/null; sleep 1
-tab_ms "Discoveries" "Discoveries nearby|Themed days|Thrifting day" | tee -a "$OUT/startup-check.txt"
-tab_ms "Explore" "explored|Loading your roads|Your world is waiting" | tee -a "$OUT/startup-check.txt"
+tab_ms "Discover\|" "Discoveries nearby|Themed days|Thrifting day" | tee -a "$OUT/startup-check.txt"
+tab_ms "Explore" "explored|Loading your roads|out there" | tee -a "$OUT/startup-check.txt"
 appshot 58-resume-explore 3
 open_link tracking-help 4; to_top; for i in 1 2 3 4 5; do swipe_up; done; appshot 58-startup-trace 1
 adb exec-out uiautomator dump /dev/tty 2>/dev/null | grep -o 'text="Launch [^"]*"' | head -3 | sed 's/&#10;/\n/g' >> "$OUT/startup-check.txt" || true
@@ -213,8 +213,8 @@ tap "^Explore" > /dev/null; sleep 2
 if tap "Search a place or address|Search places"; then
   sleep 2; adb shell input text "Australia"; sleep 6; tap "^Go to Australia" ; sleep 6
   appshot 58-zoomed-out 1
-  tab_ms "Discoveries" "Discoveries nearby|Themed days|Thrifting day" | sed 's/^/zoomed out: /' | tee -a "$OUT/startup-check.txt"
-  tab_ms "Explore" "explored|Loading your roads|Your world is waiting" | sed 's/^/zoomed out: /' | tee -a "$OUT/startup-check.txt"
+  tab_ms "Discover\|" "Discoveries nearby|Themed days|Thrifting day" | sed 's/^/zoomed out: /' | tee -a "$OUT/startup-check.txt"
+  tab_ms "Explore" "explored|Loading your roads|out there" | sed 's/^/zoomed out: /' | tee -a "$OUT/startup-check.txt"
 fi
 
 # ---- Community feed: post as test explorer A, approve as the test moderator, see it as explorer B ----
@@ -240,7 +240,7 @@ to_top; tap "^Moderator" && appshot 52-review-reported 3
 tap "^(Test explorer A|Explorer A)" && sleep 1 && tap "^My posts" && appshot 51-my-posts-approved 2 && tap "^All posts"
 
 # ---- Themed days and the discovery catalogue ----
-tap "^Discoveries\|" && sleep 3 && tap "^Nearby" ; to_top; appshot 54-themed-days 3
+tap "^Discover\|" && sleep 3 && tap "^Nearby" ; to_top; appshot 54-themed-days 3
 open_link catalogue 5 && appshot 55-catalogue 2 && tap "Show coverage" && appshot 55-coverage 2
 swipe_up; swipe_up; appshot 55-catalogue-list 2; back
 open_link "catalogue?group=thrift" 5 && swipe_up && appshot 55-catalogue-thrift 2 && back
@@ -260,7 +260,7 @@ back
 adb shell cmd uimode night yes; sleep 3
 tap "^Journeys\|" && appshot 27-journeys-dark 5
 tap "^Passport\|" && appshot 28-passport-dark 5
-tap "^Discoveries\|" && appshot 29-discoveries-dark 5
+tap "^Discover\|" && appshot 29-discoveries-dark 5
 adb shell cmd uimode night no
 kill $GEO 2>/dev/null || true
 

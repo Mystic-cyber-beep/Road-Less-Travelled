@@ -52,18 +52,18 @@ export function lifeFacts(s: LifeSummary): string[] {
   return out;
 }
 
-/** Compact "Your week in the world" card; opens the full My life mapped screen. */
+/** Compact "Your week in numbers" card; opens the full My life mapped screen. */
 export function LifeMappedCard({ rows, period = 'week' }: { rows: LifeJourney[]; period?: Period }) {
   const t = useTheme();
   const s = useMemo(() => lifeSummary(rows, periodRange(period)), [rows, period]);
   const facts = lifeFacts(s);
   return (
-    <Pressable onPress={() => router.push('/life')} accessibilityRole="button" accessibilityLabel="My life mapped. Your week in the world"
+    <Pressable onPress={() => router.push('/life')} accessibilityRole="button" accessibilityLabel="My life mapped. Your week in numbers"
       style={({ pressed }) => [{ marginHorizontal: 16, backgroundColor: t.card, borderRadius: radius.lg, padding: 16, gap: 10, borderWidth: 1, borderColor: t.border }, pressed && { opacity: 0.9 }]}>
       <Row style={{ justifyContent: 'space-between' }}>
         <View style={{ flex: 1 }}>
           <T variant="label" color={t.primary} style={{ fontSize: 11 }}>My life mapped</T>
-          <T style={{ fontFamily: 'Fraunces_600SemiBold', fontSize: 19, lineHeight: 24 }}>Your week in the world</T>
+          <T style={{ fontFamily: 'Fraunces_600SemiBold', fontSize: 19, lineHeight: 24 }}>Your week in numbers</T>
         </View>
         <Ionicons name="chevron-forward" size={20} color={t.muted} />
       </Row>

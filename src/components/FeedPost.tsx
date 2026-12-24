@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
-import React from 'react';
+import React, { ReactNode, useState } from 'react';
 import { Alert, Linking, Pressable, View } from 'react-native';
 import Svg, { Circle, Polyline, Text as SvgText } from 'react-native-svg';
 import * as C from '../core/communityPosts';
@@ -17,8 +17,9 @@ import { Card, Row, T } from './ui';
 export const postPlace = (p: { place: C.PostPlace }): Place => ({ id: p.place.id, kind: p.place.kind === 'area' ? 'scenic' : p.place.kind, name: p.place.name, lonlat: p.place.lonlat, source: 'curated', info: {} });
 
 /** A small map of the post: the trimmed route with its public ends, or the place's pin. */
-export function PostMap({ post, width, height = 150 }: { post: Pick<C.PostDraft, 'place' | 'route'>; width: number; height?: number }) {
+export function PostMap({ post, width, height: h0 = 150, square }: { post: Pick<C.PostDraft, 'place' | 'route'>; width: number; height?: number; square?: boolean }) {
   const t = useTheme();
+  const height = square ? Math.round(width * 0.8) : h0;
   const line = post.route?.line ?? [];
   const pts: LonLat[] = line.length >= 2 ? line : [post.place.lonlat];
   const lat0 = (pts[0][1] * Math.PI) / 180;
@@ -31,13 +32,13 @@ export function PostMap({ post, width, height = 150 }: { post: Pick<C.PostDraft,
   const [px, py] = P(post.place.lonlat);
   const color = C.postKindInfo(post.place.kind).color;
   return (
-    <View style={{ borderRadius: radius.md, overflow: 'hidden', backgroundColor: t.cardAlt }} accessible
+    <View style={{ width, borderRadius: square ? 0 : radius.md, overflow: 'hidden', backgroundColor: t.cardAlt }} accessible
       accessibilityLabel={post.route ? `Route map from ${post.route.from} to ${post.route.to}` : `Map pin: ${post.place.name}`}>
       <Svg width={width} height={height}>
         {line.length >= 2 ? <Polyline points={line.map((p) => P(p).join(',')).join(' ')} fill="none" stroke="#4E7D5B" strokeWidth={4} strokeLinejoin="round" strokeLinecap="round" /> : null}
         {line.length >= 2 ? [P(line[0]), P(line[line.length - 1])].map(([x, y], i) => <Circle key={i} cx={x} cy={y} r={6} fill={t.text} stroke="#fff" strokeWidth={2} />) : null}
         <Circle cx={px} cy={py} r={10} fill={color} stroke="#fff" strokeWidth={2.5} />
-        <SvgText x={Math.min(px + 14, width - 90)} y={py + 4} fontSize={12} fontWeight="bold" fill={t.text}>{post.place.name.slice(0, 26)}</SvgText>
+        <SvgText x={Math.max(4, Math.min(px + 14, width - 120))} y={py + 4} fontSize={12} fontWeight="bold" fill={t.text}>{post.place.name.slice(0, 26)}</SvgText>
       </Svg>
       <T variant="small" color={t.muted} style={{ paddingHorizontal: 10, paddingBottom: 8 }}>
         {post.route ? `${post.route.from} → ${post.route.to} · about ${fmtKm(post.route.km * 1000, 0)} · trimmed by the author` : 'The tagged public place'}
@@ -46,16 +47,33 @@ export function PostMap({ post, width, height = 150 }: { post: Pick<C.PostDraft,
   );
 }
 
-export function PostPhoto({ post, width }: { post: Pick<C.PostDraft, 'photo' | 'photoCredit' | 'place'>; width: number }) {
+/** The post's photo at exactly `width`, clipped to its bounds. `square` is the edge-to-edge feed look (4:5 crop). */
+export function PostPhoto({ post, width, square, creditInset }: { post: Pick<C.PostDraft, 'photo' | 'photoCredit' | 'place'>; width: number; square?: boolean; creditInset?: boolean }) {
   const t = useTheme();
   if (!post.photo) return null;
-  const h = Math.round(width * 0.72);
+  const h = Math.round(width * (square ? 1.0 : 0.72));
+  const r = square ? 0 : radius.md;
   return (
-    <View>
-      {post.photo === 'place-photo'
-        ? <PlacePhoto place={postPlace(post)} width={width} height={h} onlyPhoto radius={radius.md} />
-        : <Image source={{ uri: post.photo }} style={{ width, height: h, borderRadius: radius.md }} contentFit="cover" accessibilityLabel={`Photo of ${post.place.name}`} />}
-      {post.photoCredit ? <T variant="small" color={t.muted} style={{ marginTop: 4 }}>{post.photoCredit}</T> : null}
+    <View style={{ width, overflow: 'hidden' }}>
+      <View style={{ width, height: h, borderRadius: r, overflow: 'hidden', backgroundColor: t.cardAlt }}>
+        {post.photo === 'place-photo'
+          ? <PlacePhoto place={postPlace(post)} width={width} height={h} onlyPhoto radius={r} />
+          : <Image source={{ uri: post.photo }} style={{ width, height: h }} contentFit="cover" accessibilityLabel={`Photo of ${post.place.name}`} />}
+      </View>
+      {post.photoCredit ? <T variant="small" color={t.muted} numberOfLines={2} style={{ marginTop: 4, paddingHorizontal: creditInset ? 14 : 0 }}>{post.photoCredit}</T> : null}
+    </View>
+  );
+}
+
+/**
+ * Lays out media at the width it is actually given. Cards have margins and padding, so working the
+ * width out from the screen width overflows; this measures the container instead and clips to it.
+ */
+export function Measured({ estimate, children, style }: { estimate: number; children: (w: number) => ReactNode; style?: any }) {
+  const [w, setW] = useState(0);
+  return (
+    <View style={[{ alignSelf: 'stretch', overflow: 'hidden' }, style]} onLayout={(e) => { const x = Math.floor(e.nativeEvent.layout.width); if (x > 0 && Math.abs(x - w) > 1) setW(x); }}>
+      {children(Math.max(1, w || estimate))}
     </View>
   );
 }
@@ -96,38 +114,45 @@ function menu(post: C.FeedPost, who: C.AccountId) {
 /** A post in the community feed: who and when (month only), photo, map, story, and what you can do. */
 export function FeedPostCard({ post, who, width }: { post: C.FeedPost; who: C.AccountId; width: number }) {
   const t = useTheme();
-  const inner = width - 32;
   const run = (fn: (s: C.CommunityState) => C.CommunityState) => act(fn).catch((e) => Alert.alert('Not done', e.message));
   return (
-    <Card style={{ marginHorizontal: 16, gap: 10 }}>
-      <Row gap={10}>
-        <View style={{ width: 36, height: 36, borderRadius: 18, backgroundColor: t.accent, alignItems: 'center', justifyContent: 'center' }}>
+    <Card style={{ marginHorizontal: 16, padding: 0, overflow: 'hidden' }}>
+      <Row gap={10} style={{ paddingHorizontal: 14, paddingVertical: 12 }}>
+        <View style={{ width: 36, height: 36, borderRadius: 18, backgroundColor: t.primary, alignItems: 'center', justifyContent: 'center' }}>
           <T style={{ color: '#fff', fontWeight: '800' }}>{post.authorName.slice(0, 1).toUpperCase()}</T>
         </View>
-        <View style={{ flex: 1 }}>
-          <T style={{ fontWeight: '800' }}>{post.authorName}{post.mine ? ' · you' : ''}</T>
-          <T variant="small" color={t.muted}>{post.month} · {C.postKindInfo(post.place.kind).label}</T>
+        <View style={{ flex: 1, minWidth: 0 }}>
+          <T style={{ fontWeight: '800' }} numberOfLines={1}>{post.authorName}{post.mine ? ' · you' : ''}</T>
+          <Pressable onPress={() => showPlaceOnMap(postPlace(post))} accessibilityLabel={`Show ${post.place.name} on the map`}>
+            <Row gap={4}>
+              <Ionicons name="location" size={13} color={C.postKindInfo(post.place.kind).color} />
+              <T variant="small" color={t.muted} style={{ flex: 1 }} numberOfLines={2}>{post.place.name} · {post.month}</T>
+            </Row>
+          </Pressable>
         </View>
         <Pressable onPress={() => menu(post, who)} hitSlop={12} accessibilityLabel="More: report, block or withdraw">
           <Ionicons name="ellipsis-horizontal" size={22} color={t.muted} />
         </Pressable>
       </Row>
-      <PostPhoto post={post} width={inner} />
-      {post.route || !post.photo ? <PostMap post={post} width={inner} /> : null}
-      <Pressable onPress={() => showPlaceOnMap(postPlace(post))} accessibilityLabel={`Show ${post.place.name} on the map`}>
-        <Row gap={6}>
-          <Ionicons name="location" size={16} color={C.postKindInfo(post.place.kind).color} />
-          <T style={{ fontWeight: '800', flex: 1 }}>{post.place.name}</T>
+      <Measured estimate={width - 32}>
+        {(w) => (
+          <View style={{ gap: 2 }}>
+            <PostPhoto post={post} width={w} square creditInset />
+            {post.route || !post.photo ? <View style={{ paddingHorizontal: post.photo ? 14 : 0, paddingTop: post.photo ? 10 : 0 }}><PostMap post={post} width={post.photo ? w - 28 : w} square={!post.photo} /></View> : null}
+          </View>
+        )}
+      </Measured>
+      <View style={{ paddingHorizontal: 14, paddingTop: 10, paddingBottom: 14, gap: 10 }}>
+        <Row gap={18} style={{ flexWrap: 'wrap' }}>
+          <Action icon={post.appreciated ? 'heart' : 'heart-outline'} label={post.appreciations ? String(post.appreciations) : 'Appreciate'} color={post.appreciated ? '#C0577A' : undefined}
+            onPress={() => !post.mine && run((s) => C.toggleAppreciate(s, who, post.id))} />
+          <Action icon={post.saved ? 'bookmark' : 'bookmark-outline'} label={post.saved ? 'Saved' : 'Save'} onPress={() => run((s) => C.toggleSave(s, who, post.id))} />
+          <Action icon="map-outline" label="Map" onPress={() => showPlaceOnMap(postPlace(post))} />
+          <Action icon="navigate-outline" label={post.route ? 'Take me on this' : 'Take me there'} onPress={() => takeMeThere(post)} />
         </Row>
-      </Pressable>
-      <T>{post.caption}</T>
-      <Row gap={18} style={{ flexWrap: 'wrap' }}>
-        <Action icon={post.appreciated ? 'heart' : 'heart-outline'} label={post.appreciations ? String(post.appreciations) : 'Appreciate'} color={post.appreciated ? '#C0577A' : undefined}
-          onPress={() => !post.mine && run((s) => C.toggleAppreciate(s, who, post.id))} />
-        <Action icon={post.saved ? 'bookmark' : 'bookmark-outline'} label={post.saved ? 'Saved' : 'Save'} onPress={() => run((s) => C.toggleSave(s, who, post.id))} />
-        <Action icon="map-outline" label="Map" onPress={() => showPlaceOnMap(postPlace(post))} />
-        <Action icon="navigate-outline" label={post.route ? 'Take me on this' : 'Take me there'} onPress={() => takeMeThere(post)} />
-      </Row>
+        <T><T style={{ fontWeight: '800' }}>{post.place.name} </T>{post.caption}</T>
+        <T variant="small" color={t.muted}>{C.postKindInfo(post.place.kind).label}</T>
+      </View>
     </Card>
   );
 }

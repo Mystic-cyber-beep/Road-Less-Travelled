@@ -4,7 +4,7 @@ import { router, Stack } from 'expo-router';
 import React, { useEffect, useMemo, useState } from 'react';
 import { Alert, Pressable, ScrollView, View, useWindowDimensions } from 'react-native';
 import { StatusTag } from '../components/brand';
-import { PostMap, PostPhoto, postPlace } from '../components/FeedPost';
+import { Measured, PostMap, PostPhoto, postPlace } from '../components/FeedPost';
 import { Button, Card, Input, Row, T, ToggleRow } from '../components/ui';
 import { SharedAdventure } from '../core/adventures';
 import * as C from '../core/communityPosts';
@@ -146,8 +146,8 @@ export default function NewPost() {
                 style={{ paddingVertical: 8, borderBottomWidth: 1, borderColor: t.border }}>
                 <Row gap={10}>
                   <Ionicons name={C.postKindInfo(p.kind).icon as any} size={18} color={C.postKindInfo(p.kind).color} />
-                  <T style={{ flex: 1, fontWeight: '700' }} numberOfLines={1}>{p.name}</T>
-                  <T variant="small" color={t.muted}>{p.sub}{p.distance != null ? ` · ${fmtKm(p.distance, 0)}` : ''}</T>
+                  <T style={{ flex: 1, fontWeight: '700' }} numberOfLines={3}>{p.name}</T>
+                  <T variant="small" color={t.muted} numberOfLines={2} style={{ maxWidth: '42%', textAlign: 'right' }}>{p.sub}{p.distance != null ? ` · ${fmtKm(p.distance, 0)}` : ''}</T>
                 </Row>
               </Pressable>
             ))}
@@ -190,8 +190,7 @@ export default function NewPost() {
         <Card style={{ gap: 8 }}>
           <T variant="eyebrow">What other explorers will see</T>
           <T style={{ fontWeight: '800' }}>{name || 'Explorer'} · this month</T>
-          <PostPhoto post={draft} width={inner} />
-          {draft.route ? <PostMap post={draft} width={inner} /> : null}
+          <Measured estimate={inner}>{(w) => <View style={{ gap: 8 }}><PostPhoto post={draft} width={w} />{draft.route ? <PostMap post={draft} width={w} /> : null}</View>}</Measured>
           <T style={{ fontWeight: '800' }}>{place!.name}</T>
           <T>{caption || 'Your story appears here.'}</T>
           <T variant="small" color={t.muted}>Never shown: your account, email, exact time, home, live location or the rest of your journey.</T>

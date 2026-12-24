@@ -43,13 +43,13 @@ test('no steps recorded is unknown, not zero; a quiet period is not judged', () 
   const s = lifeSummary([j({ activity: 'walk', steps: null })], periodRange('day', at(2026, 12, 24)));
   expect(s.steps).toBeNull();
   const quiet = lifeSummary([], periodRange('week', at(2026, 12, 24)));
-  expect(lifeHeadline(quiet, 'week')).not.toMatch(/only|just|failed|lazy|0 km/i);
+  expect(lifeHeadline(quiet, 'week')).not.toMatch(/only|just|failed|lazy|0 km|lovely|well done|great job/i);
 });
 
 test('a first little walk is celebrated', () => {
   const s = lifeSummary([j({ activity: 'walk', distance_m: 400 }), j({ started_at: at(2026, 1, 1) })], periodRange('day', at(2026, 12, 24)));
   expect(s.firstWalk).toBe(true);
-  expect(lifeHeadline(s, 'day')).toMatch(/first recorded walk/i);
+  expect(lifeHeadline(s, 'day')).toBe('Your first walk mapped');
 });
 
 test('grouping by day: newest day first, trips in time order', () => {

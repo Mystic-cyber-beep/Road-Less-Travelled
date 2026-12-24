@@ -161,7 +161,7 @@ function EmptyJournal() {
   return (
     <View style={{ alignItems: 'center', padding: 28, gap: 12 }}>
       <Patch motif="trailhead" palette="forest" size={132} />
-      <T variant="displaySm" center>Every adventure starts somewhere</T>
+      <T variant="displaySm" center>Nothing mapped yet</T>
       <T variant="small" center style={{ maxWidth: 320 }}>
         A walk round the block or a long drive to somewhere new: each one you record becomes a day in your journal, with its map, the places you passed and any photos or notes you add.
       </T>
@@ -225,7 +225,7 @@ function DayCard({ day, onTag }: { day: DayGroup<JourneyRow>; onTag: (j: Journey
         <Pressable onPress={() => router.push(`/journey/${day.items[day.items.length - 1].id}`)} accessibilityRole="button" accessibilityLabel="Add a note or photo about today"
           style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 16, paddingVertical: 12, borderTopWidth: 1, borderTopColor: t.border }}>
           <Ionicons name="create-outline" size={16} color={t.muted} />
-          <T variant="small" style={{ flex: 1 }}>Anything to remember about today? Add a note or photo (optional)</T>
+          <T variant="small" style={{ flex: 1 }}>Add a note or photo from today</T>
         </Pressable>
       ) : <View style={{ height: 8 }} />}
     </View>

@@ -3,7 +3,7 @@ import { router } from 'expo-router';
 import React, { useState } from 'react';
 import { Alert, FlatList, Pressable, View, useWindowDimensions } from 'react-native';
 import { ScreenHeader, Segmented, StatusTag } from '../../components/brand';
-import { FeedPostCard, PostMap, PostPhoto } from '../../components/FeedPost';
+import { FeedPostCard, Measured, PostMap, PostPhoto } from '../../components/FeedPost';
 import { Button, Card, Empty, Row, T } from '../../components/ui';
 import * as C from '../../core/communityPosts';
 import { act, resetTestCommunity, setActor, useCommunity } from '../../services/communityTest';
@@ -22,6 +22,7 @@ export default function Feed() {
   const { width } = useWindowDimensions();
   const { s, actor } = useCommunity();
   const [view, setView] = useState<View_>('feed');
+  const [about, setAbout] = useState(false);
   const who: C.AccountId = actor === 'moderator' ? 'explorer-a' : actor;
   const mod = actor === 'moderator';
   const v: View_ = mod ? 'review' : view === 'review' ? 'feed' : view;
@@ -33,20 +34,22 @@ export default function Feed() {
     <View style={{ gap: 12 }}>
       <ScreenHeader eyebrow="Community" title="Adventure feed" subtitle="Real places other explorers went, with their photos and routes" seed={7}
         right={!mod ? <Button title="Post" icon="add" size="sm" onPress={() => router.push('/post-new')} /> : undefined} />
-      <Card style={{ marginHorizontal: 16, gap: 8, borderWidth: 1.5, borderColor: t.accent }}>
-        <Row gap={8}><StatusTag kind="test" /><T style={{ fontWeight: '800', flex: 1 }}>Test community on this phone</T></Row>
-        <T variant="small">Two throwaway test explorers and a test moderator, so you can try the whole thing: post as one, approve as the moderator, see it as the other. Nothing leaves this phone and nothing is published.</T>
+      <View style={{ marginHorizontal: 16, gap: 6, paddingHorizontal: 12, paddingVertical: 8, borderRadius: 14, borderWidth: 1, borderColor: t.border, backgroundColor: t.card }}>
         <Row gap={6} style={{ flexWrap: 'wrap' }}>
+          <Pressable onPress={() => setAbout((x) => !x)} accessibilityRole="button" accessibilityLabel="About the test community" hitSlop={6}>
+            <Row gap={4}><StatusTag kind="test" /><Ionicons name={about ? 'chevron-up' : 'information-circle-outline'} size={16} color={t.muted} /></Row>
+          </Pressable>
           {(['explorer-a', 'explorer-b', 'moderator'] as C.Actor[]).map((a) => (
             <Pressable key={a} onPress={() => setActor(a)} accessibilityRole="button" accessibilityState={{ selected: actor === a }}
-              style={{ paddingHorizontal: 12, paddingVertical: 7, borderRadius: 999, backgroundColor: actor === a ? t.primary : t.cardAlt }}>
+              style={{ paddingHorizontal: 10, paddingVertical: 6, minHeight: 32, justifyContent: 'center', borderRadius: 999, backgroundColor: actor === a ? t.primary : t.cardAlt }}>
               <T variant="small" style={{ fontWeight: '800', color: actor === a ? '#fff' : t.text }}>
                 {a === 'moderator' ? `Moderator${waiting ? ` (${waiting})` : ''}` : s.profiles[a]?.name ?? C.TEST_ACCOUNTS[a].label}
               </T>
             </Pressable>
           ))}
         </Row>
-      </Card>
+        {about ? <T variant="small">Test community on this phone: two throwaway test explorers and a test moderator, so you can try the whole thing. Post as one, approve as the moderator, see it as the other. Nothing leaves this phone and nothing is published.</T> : null}
+      </View>
       {!mod ? (
         <Segmented<View_> value={v} onChange={setView} options={[
           { key: 'feed', label: 'All posts', icon: 'newspaper-outline' as any },
@@ -110,8 +113,7 @@ function MineCard({ p, width, who }: { p: C.FeedPost; width: number; who: C.Acco
         <T variant="small" color={t.muted} style={{ flex: 1 }}>{p.month}</T>
       </Row>
       <T style={{ fontWeight: '800' }}>{p.place.name}</T>
-      <PostPhoto post={p} width={width - 64} />
-      {p.route ? <PostMap post={p} width={width - 64} height={120} /> : null}
+      <Measured estimate={width - 64}>{(w) => <View style={{ gap: 8 }}><PostPhoto post={p} width={w} />{p.route ? <PostMap post={p} width={w} height={120} /> : null}</View>}</Measured>
       <T>{p.caption}</T>
       {p.decisionNote ? <T variant="small" color={t.muted}>Moderator: {p.decisionNote}</T> : null}
       <Button title="Withdraw" icon="trash-outline" kind="secondary" size="sm" onPress={() => Alert.alert('Withdraw this post?', 'It disappears from everyone’s feed straight away.', [
@@ -133,8 +135,7 @@ function ReviewCard({ p, width }: { p: C.StoredPost & { reports: number }; width
       </Row>
       {!p.place.verified ? <T variant="small" color={t.accent} style={{ fontWeight: '700' }}>Tagged from the map, not independently checked: make sure it’s a real public place.</T> : null}
       <T variant="small" color={t.muted}>Check: it’s this public place, the photo shows no people’s faces close up, homes, number plates or private land, and a route starts and ends at public places.</T>
-      <PostPhoto post={p} width={width - 64} />
-      {p.route ? <PostMap post={p} width={width - 64} height={130} /> : null}
+      <Measured estimate={width - 64}>{(w) => <View style={{ gap: 8 }}><PostPhoto post={p} width={w} />{p.route ? <PostMap post={p} width={w} height={130} /> : null}</View>}</Measured>
       <T>{p.caption}</T>
       <Row gap={8}>
         <Button title={p.status === 'approved' ? 'Keep' : 'Approve'} icon="checkmark" size="sm" onPress={() => decide('approved')} style={{ flex: 1 }} />
