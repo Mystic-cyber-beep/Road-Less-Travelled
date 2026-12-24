@@ -275,7 +275,14 @@ adb shell cmd uimode night yes; sleep 3
 tap "^Journeys\|" && appshot 27-journeys-dark 5
 tap "^Passport\|" && appshot 28-passport-dark 5
 tap "^Discover\|" && appshot 29-discoveries-dark 5
+tap "^Home\|" && sleep 1 && tap "^Home\|" && appshot 29-home-dark 5
 adb shell cmd uimode night no
+# large text (older first-time users): Home, Passport and Discover at 130 % font size
+adb shell settings put system font_scale 1.3; sleep 5
+tap "^Home\|" && sleep 1 && tap "^Home\|" && appshot 59-large-home 6 && swipe_up && appshot 59-large-home-2 2
+tap "^Passport\|" && appshot 59-large-passport 4
+tap "^Discover\|" && appshot 59-large-discover 4
+adb shell settings put system font_scale 1.0; sleep 4
 kill $GEO 2>/dev/null || true
 
 adb logcat -d > "$OUT/logcat-full.txt"
