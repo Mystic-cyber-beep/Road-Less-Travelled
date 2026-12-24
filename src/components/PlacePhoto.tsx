@@ -15,7 +15,7 @@ import { T } from './ui';
  * A place's real, licensed photo with its credit; otherwise (no verified photo, offline, still
  * loading, or it failed to load) an illustration that's clearly labelled as one.
  */
-export function PlacePhoto({ place, width, height, onPress, onlyPhoto, radius = 0, avoid }: { place: Place; width: number; height: number; onPress?: () => void; onlyPhoto?: boolean; radius?: number; avoid?: string | null }) {
+export function PlacePhoto({ place, width, height, onPress, onLongPress, onlyPhoto, radius = 0, avoid }: { place: Place; width: number; height: number; onPress?: () => void; onLongPress?: () => void; onlyPhoto?: boolean; radius?: number; avoid?: string | null }) {
   const gallery = usePlaceGallery(place);
   // `avoid`: the picture an earlier card in the same list leads with (never one photo on two cards)
   const photo = heroOf(place, gallery, avoid);
@@ -26,7 +26,7 @@ export function PlacePhoto({ place, width, height, onPress, onlyPhoto, radius = 
   const open = onPress ?? (show ? () => router.push({ pathname: '/place-photos', params: { p: placeParam(place) } }) : undefined);
   return (
     <View style={{ width, height, overflow: 'hidden', borderRadius: radius }}>
-      <Pressable onPress={open} disabled={!open} accessibilityRole={open ? 'button' : undefined}
+      <Pressable onPress={open} onLongPress={onLongPress} delayLongPress={350} disabled={!open && !onLongPress} accessibilityRole={open ? 'button' : undefined}
         accessibilityLabel={show ? `Photo of ${place.name ?? 'this place'}${gallery.length > 1 ? `, 1 of ${gallery.length}. Opens all photos` : ''}` : `Illustration of a ${place.kind}`}>
         {show ? (
           <Image source={photo.asset ?? { uri: photo.uri }} style={{ width, height }} contentFit="cover" cachePolicy="disk" transition={200}

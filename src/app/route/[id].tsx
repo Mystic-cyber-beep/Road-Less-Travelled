@@ -4,6 +4,7 @@ import React, { useEffect, useState } from 'react';
 import { Alert, Linking, ScrollView, Switch, View, useWindowDimensions } from 'react-native';
 import { AdventureMap, THEME_LABEL, heroPlace, stopPlace } from '../../components/AdventureCard';
 import { PlacePhoto } from '../../components/PlacePhoto';
+import { PinButton } from '../../components/PinButton';
 import { StatusTag } from '../../components/brand';
 import { Button, Card, Row, T } from '../../components/ui';
 import { SharedAdventure, directionLegs, directionPoints, estimate, routeCautions } from '../../core/adventures';
@@ -131,8 +132,10 @@ export default function AdventureScreen() {
               icon="navigate" kind={i === leg ? 'primary' : 'secondary'} onPress={() => openLeg(i)} />
           ))}
           <Row gap={8}>
-            <Button title={isSaved ? 'Saved' : 'Save'} icon={isSaved ? 'bookmark' : 'bookmark-outline'} kind="secondary" style={{ flex: 1 }}
-              onPress={async () => toast((await toggleSavedAdventure(a.id)) ? 'Saved to your adventures.' : 'Removed from saved.', 'bookmark')} />
+            {hero ? <PinButton source={{ kind: 'route', routeId: a.id, title: a.title, place: hero }} size="md" style={{ flex: 1 }} /> : null}
+            {/* saved before My Pins: still shown so it can be taken off the old list */}
+            {isSaved || !hero ? <Button title={isSaved ? 'Saved' : 'Save'} icon={isSaved ? 'bookmark' : 'bookmark-outline'} kind="secondary" style={{ flex: 1 }}
+              onPress={async () => toast((await toggleSavedAdventure(a.id)) ? 'Saved to your adventures.' : 'Removed from saved.', 'bookmark')} /> : null}
             {!a.line ? <Button title="Add to outing" icon="add-circle-outline" kind="secondary" style={{ flex: 1 }} onPress={addToOuting} /> : null}
           </Row>
         </Card>

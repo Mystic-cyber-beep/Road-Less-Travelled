@@ -8,6 +8,8 @@ import React, { useEffect, useState } from 'react';
 import { Alert, KeyboardAvoidingView, Linking, Platform, Pressable, ScrollView, Switch, View } from 'react-native';
 import { Segmented } from '../../components/brand';
 import { Button, Chip, Input, Row, T } from '../../components/ui';
+import { PinButton } from '../../components/PinButton';
+import { kindForCategory } from '../../core/pins';
 import { googleMapsUrl } from '../../core/router';
 import { CATEGORIES, categoryOf, deleteDiscovery, getDiscovery, keepPhoto, saveDiscovery } from '../../services/discoveries';
 import { reverseGeocode } from '../../services/geocode';
@@ -169,6 +171,9 @@ export default function DiscoveryScreen() {
           <Button title="Show on map" icon="map" kind="secondary" style={{ flex: 1 }} onPress={() => { store.set({ focus: { lonlat: [lon, lat], zoom: 15, at: Date.now() } }); router.navigate('/'); }} />
           <Button title="Navigate" icon="navigate" kind="secondary" style={{ flex: 1 }} onPress={() => Linking.openURL(googleMapsUrl([lon, lat], { navigate: true }))} />
         </Row>
+        {!isNew && !readOnly ? (
+          <PinButton size="md" source={{ kind: 'place', place: { id: `wish:${params.id}`, kind: kindForCategory(category), name: title.trim() || 'Saved place', lonlat: [lon, lat], source: 'community', info: {} } }} />
+        ) : null}
         {!readOnly ? <Button title={isNew ? 'Save discovery' : 'Save changes'} icon="checkmark" size="lg" loading={saving} onPress={save} /> : null}
         {!isNew && !readOnly && !wish ? (
           <Button title="Suggest as a Hidden Gem" icon="diamond-outline" kind="secondary"

@@ -11,6 +11,7 @@ import { Text, View } from 'react-native';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useDriveNotificationTaps } from '../hooks/useDriveNotificationTaps';
 import { useLiveTracking } from '../hooks/useLiveTracking';
+import { PinPickerHost } from '../components/PinButton';
 import { bootstrap } from '../services/bootstrap';
 import { useApp } from '../state/store';
 import { cardShadow, useTheme } from '../theme';
@@ -37,6 +38,7 @@ export default function RootLayout() {
       <StatusBar style={t.dark ? 'light' : 'dark'} />
       <AppStack />
       <ToastHost />
+      <PinPickerHost />
     </SafeAreaProvider>
   );
 }
@@ -90,6 +92,10 @@ function AppStack() {
       <Stack.Screen name="recap" options={{ headerShown: false, animation: 'fade', ...noPad }} />
       <Stack.Screen name="rlt/join" options={{ headerShown: false }} />
       <Stack.Screen name="rlt/auth" options={{ title: 'Road Less Travelled' }} />
+      <Stack.Screen name="pins/index" options={{ title: 'My Pins' }} />
+      <Stack.Screen name="pins/[id]" options={{ title: '' }} />
+      <Stack.Screen name="pins/plan" options={{ title: 'Plan from this board' }} />
+      <Stack.Screen name="pins/shared" options={{ title: 'Shared boards (test)' }} />
     </Stack>
   );
 }

@@ -23,7 +23,8 @@ import { ThemedDays } from '../../components/ThemedDays';
 import { scenicPlaces } from '../../services/outings';
 import { Discovery, categoryOf, listDiscoveries } from '../../services/discoveries';
 import { getHere } from '../../services/exploreActions';
-import { directionsTo, savePlaceForLater, showPlaceOnMap, openLiveMap } from '../../services/placeActions';
+import { directionsTo, showPlaceOnMap, openLiveMap } from '../../services/placeActions';
+import { PinButton } from '../../components/PinButton';
 import { placesNear } from '../../services/places';
 import { gemsNear, reportGem } from '../../services/gems';
 import { REPORT_REASONS } from '../../core/gems';
@@ -125,10 +126,21 @@ export default function Discoveries() {
         ListHeaderComponent={
           <View style={{ gap: 14 }}>
             <ScreenHeader eyebrow="Places worth the detour" title="Discoveries" seed={23}
-              subtitle={`${been.length} visited · ${wish.length} on your list`}>
+              subtitle={`${been.length} visited · ${wish.length} on your list`}
+              right={<Pressable onPress={() => router.push('/pins')} accessibilityRole="button" accessibilityLabel="My Pins: your boards of places to go"
+                style={{ flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: t.cta, borderRadius: radius.pill, paddingHorizontal: 14, height: 40, marginTop: 4 }}>
+                <Ionicons name="pin" size={17} color={t.ctaText} /><T style={{ color: t.ctaText, fontWeight: '800', fontSize: 15 }}>My Pins</T>
+              </Pressable>}>
               <View style={{ marginTop: 16 }}><Segmented<Tab> options={tabs} value={tab} onChange={setTab} /></View>
             </ScreenHeader>
             {tab === 'community' ? <CommunityHeader f={feedF} setF={setFeedF} /> : null}
+            {tab === 'wish' ? (
+              <Pressable onPress={() => router.push('/pins')} accessibilityRole="button" style={{ marginHorizontal: 16, flexDirection: 'row', alignItems: 'center', gap: 10, padding: 12, borderRadius: radius.md, backgroundColor: t.card, borderWidth: 1, borderColor: t.cta }}>
+                <Ionicons name="pin" size={20} color={t.accent} />
+                <T variant="small" style={{ flex: 1 }}>These places are also on your “Want to go” board in My Pins, with your other boards and trips.</T>
+                <Ionicons name="chevron-forward" size={18} color={t.muted} />
+              </Pressable>
+            ) : null}
             {tab === 'nearby' ? (
               <View style={{ gap: 10 }}>
                 <ThemedDays />
@@ -233,7 +245,7 @@ function PlaceCard({ p, exact, saved, avoid }: { p: Near; exact: boolean; saved:
           </Row>
         ) : null}
         <Row gap={8} style={{ marginTop: 6 }}>
-          <Button title={saved ? 'Saved' : 'Save for later'} icon={saved ? 'bookmark' : 'bookmark-outline'} size="sm" kind={saved ? 'secondary' : 'primary'} disabled={saved} style={{ flex: 1 }} onPress={() => savePlaceForLater(p)} />
+          <PinButton source={{ kind: 'place', place: p }} kind="primary" style={{ flex: 1 }} />
           <Button title="Directions" icon="navigate" size="sm" kind="secondary" style={{ flex: 1 }} onPress={() => directionsTo(p)} />
         </Row>
         {p.source !== 'community' ? (

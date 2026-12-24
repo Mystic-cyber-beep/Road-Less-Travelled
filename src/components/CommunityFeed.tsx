@@ -10,7 +10,8 @@ import { PLACE_KINDS, Place, PlaceKind } from '../core/places';
 import { getHere } from '../services/exploreActions';
 import { addStop, savedOutings } from '../services/outings';
 import { placeParam } from '../services/placeGallery';
-import { savePlaceForLater, showPlaceOnMap } from '../services/placeActions';
+import { showPlaceOnMap } from '../services/placeActions';
+import { PinButton } from './PinButton';
 import { mapState } from '../state/mapState';
 import { toast } from '../state/store';
 import { fmtKm, radius, useTheme } from '../theme';
@@ -100,7 +101,7 @@ export function PostCard({ post }: { post: CommunityPost & { distance: number | 
         <T>{post.caption}</T>
         <Row gap={6}><Ionicons name="person-circle-outline" size={15} color={t.muted} /><T variant="small" color={t.muted}>{post.credit}</T></Row>
         <Row gap={6} style={{ flexWrap: 'wrap' }}>
-          <Button title="Want to go" icon="bookmark-outline" size="sm" kind="ghost" onPress={() => savePlaceForLater(place)} />
+          <PinButton source={{ kind: 'post', postId: post.id, place: { id: place.id, name: place.name ?? '', kind: place.kind, lonlat: place.lonlat } }} kind="ghost" />
           <Button title="Map" icon="map-outline" size="sm" kind="ghost" onPress={() => showPlaceOnMap(place)} />
           <Button title="Photos" icon="images-outline" size="sm" kind="ghost" onPress={() => router.push({ pathname: '/place-photos', params: { p: placeParam(place) } })} />
           <Button title="Add to outing" icon="add-circle-outline" size="sm" kind="ghost" onPress={addToOuting} />

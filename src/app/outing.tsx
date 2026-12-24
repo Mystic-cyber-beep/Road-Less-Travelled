@@ -87,14 +87,14 @@ export default function OutingScreen() {
         <T variant="small" color={t.muted}>Start opens Google Maps with every stop, and records the trip. Set everything up before you drive: never use the phone while driving.</T>
 
         <T variant="eyebrow" style={{ marginTop: 8 }}>The plan</T>
-        <Leg icon="home" text={s ? 'Start from where you planned it' : 'Start from here'} />
+        <Leg icon="home" text={o.startName ? `Start from ${o.startName}` : s ? 'Start from where you planned it' : 'Start from here'} />
         {o.stops.map((st, i) => (
           <View key={st.place.id} style={{ gap: 8 }}>
             <Leg icon="car" text={`about ${fmtDuration(st.legMin)} · ${fmtKm(st.legKm * 1000, 0)}`} />
             <StopCard st={st} n={i + 1} count={o.stops.length} savedId={s?.id ?? null} visited={!!s?.visited[st.place.id]} />
           </View>
         ))}
-        <Leg icon="car" text={`about ${fmtDuration(o.homeMin)} · ${fmtKm(o.homeKm * 1000, 0)} home`} />
+        <Leg icon="car" text={`about ${fmtDuration(o.homeMin)} · ${fmtKm(o.homeKm * 1000, 0)} ${o.startName ? `back to ${o.startName}` : 'home'}`} />
         <Card style={{ gap: 6, backgroundColor: t.paper }}>
           <Row gap={8}><Ionicons name="compass" size={18} color={t.primary} /><T style={{ fontWeight: '800' }}>A different way home?</T></Row>
           <T variant="small">Turn on Wander on the map before you head back: roads you’ve never driven show in amber, so you can choose a new route home.</T>
@@ -133,7 +133,7 @@ function StopCard({ st, n, count, savedId, visited }: { st: OutingStop; n: numbe
           <View style={{ width: 24, height: 24, borderRadius: 12, backgroundColor: st.main ? t.accent : k.color, alignItems: 'center', justifyContent: 'center' }}>
             <T style={{ color: '#fff', fontSize: 12, fontWeight: '800' }}>{n}</T>
           </View>
-          <T variant="label" color={st.main ? t.accent : k.color} style={{ flex: 1 }}>{st.main ? 'The destination · ' : 'On the way · '}{kindsLabel(st.place)}</T>
+          <T variant="label" color={st.main ? t.accent : k.color} style={{ flex: 1 }}>{st.main ? 'The destination · ' : st.extra ? 'Extra nearby, not on your board · ' : 'On the way · '}{kindsLabel(st.place)}</T>
           {visited ? <Ionicons name="checkmark-circle" size={20} color={t.primary} /> : null}
         </Row>
         <T style={{ fontFamily: 'Barlow_700Bold', fontSize: 20, lineHeight: 25 }}>{st.place.name}</T>

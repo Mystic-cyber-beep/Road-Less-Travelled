@@ -226,6 +226,8 @@ export interface OutingStop {
   main: boolean;
   /** scenic drives: driven from its `to` end back to the start */
   reversed?: boolean;
+  /** planned from a pin board: a worthwhile place nearby that is NOT on the board (shown as an optional extra) */
+  extra?: boolean;
 }
 
 export interface Outing {
@@ -246,6 +248,10 @@ export interface Outing {
   budgetMin?: number;
   newRoads: 'mostly new' | 'some new' | 'familiar';
   score: number;
+  /** where it starts and ends when that isn't simply "here" (a pin on a trip board, e.g. a place in Ubud) */
+  startName?: string;
+  /** planned from a pin board (its id) */
+  boardId?: string;
 }
 
 /** Is a plan (perhaps changed since) longer than the time budget it was made for? */
@@ -367,7 +373,8 @@ export function cautionsFor(c: Place, prefs: OutingPrefs): string[] {
   return out;
 }
 
-function visitFor(k: PlaceKind, prefs: OutingPrefs, main: boolean) {
+/** Time to plan at a place of this kind (minutes), for the chosen effort; a little less when it's a stop on the way. */
+export function visitFor(k: PlaceKind, prefs: Pick<OutingPrefs, 'effort'>, main: boolean) {
   if (k === 'scenic') return 0;
   const base = VISIT_MIN[k] * EFFORTS[prefs.effort].visit * (main ? 1 : 0.8);
   return roundMin(Math.max(15, base));

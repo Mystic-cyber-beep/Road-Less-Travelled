@@ -9,7 +9,8 @@ import { LonLat } from '../core/geo';
 import { PLACE_KINDS, PlaceKind, isChain } from '../core/places';
 import { CatalogueEntry, asPlace, catalogue, coverage, searchCatalogue, verified } from '../services/catalogue';
 import { getHere } from '../services/exploreActions';
-import { directionsTo, savePlaceForLater, showPlaceOnMap } from '../services/placeActions';
+import { directionsTo, showPlaceOnMap } from '../services/placeActions';
+import { PinButton } from '../components/PinButton';
 import { mapState } from '../state/mapState';
 import { fmtKm, radius, useTheme } from '../theme';
 
@@ -126,7 +127,7 @@ function EntryCard({ e, width }: { e: CatalogueEntry & { distance: number | null
       {e.kind === 'cafe' && e.info.diet ? <T variant="small" color={t.muted}>Diet tags on the map (not checked, never an allergy guarantee): {Object.entries(e.info.diet).map(([d, v]) => `${d.replace('_', '-')} ${v}`).join(', ')}</T> : null}
       <Row gap={8} style={{ flexWrap: 'wrap' }}>
         <Button title="Map" icon="map-outline" size="sm" kind="secondary" onPress={() => showPlaceOnMap(p)} />
-        <Button title="Save" icon="bookmark-outline" size="sm" kind="secondary" onPress={() => savePlaceForLater(p)} />
+        <PinButton source={{ kind: 'place', place: p }} />
         <Button title="Go" icon="navigate-outline" size="sm" kind="secondary" onPress={() => directionsTo(p)} />
         {e.info.website ? <Button title="Website" icon="globe-outline" size="sm" kind="secondary" onPress={() => Linking.openURL(e.info.website!).catch(() => {})} /> : null}
       </Row>
