@@ -59,7 +59,7 @@ export default function LifeMapped() {
       <View style={{ backgroundColor: t.card, borderRadius: radius.lg, padding: 18, gap: 12, borderWidth: 1, borderColor: t.border }}>
         {rows == null ? <T variant="small">Loading your journeys…</T> : (
           <>
-            <T style={{ fontFamily: 'Fraunces_600SemiBold', fontSize: 22, lineHeight: 28 }}>{lifeHeadline(s, period)}</T>
+            <T style={{ fontFamily: 'Fraunces_600SemiBold', fontSize: 22, lineHeight: 28 }}>{lifeHeadline(s, period, (km) => fmtKm(km * 1000))}</T>
             {s.trips ? (
               <>
                 <LifeBar s={s} height={16} />

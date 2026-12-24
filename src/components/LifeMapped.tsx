@@ -67,7 +67,7 @@ export function LifeMappedCard({ rows, period = 'week' }: { rows: LifeJourney[];
         </View>
         <Ionicons name="chevron-forward" size={20} color={t.muted} />
       </Row>
-      <T variant="small" color={t.text}>{lifeHeadline(s, period)}</T>
+      <T variant="small" color={t.text}>{lifeHeadline(s, period, (km) => fmtKm(km * 1000))}</T>
       {s.trips ? <LifeBar s={s} /> : null}
       {facts.length ? <T variant="small" numberOfLines={2}>{facts.join(' · ')}</T> : null}
     </Pressable>

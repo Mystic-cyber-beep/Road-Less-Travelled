@@ -109,12 +109,12 @@ export function lifeSummary(all: LifeJourney[], r: Range): LifeSummary {
 }
 
 /** A warm, factual line for the period. Never a judgement about a quiet stretch. */
-export function lifeHeadline(s: LifeSummary, period: Period): string {
+export function lifeHeadline(s: LifeSummary, period: Period, dist: (km: number) => string = (km) => `${fmt(km)} km`): string {
   const when = period === 'day' ? 'today' : period === 'week' ? 'this week' : period === 'month' ? 'this month' : period === 'year' ? 'this year' : 'so far';
   if (!s.trips) return period === 'all' ? 'Every adventure starts somewhere' : 'A quiet stretch: the map will be here when you head out';
   if (s.firstWalk) return 'Your first recorded walk: a lovely start';
   if (s.firstDrive) return 'Your first recorded drive: the map begins';
-  if (s.newKm >= 1) return `${fmt(s.newKm)} km of road new to you ${when}`;
+  if (s.newKm >= 1) return `${dist(s.newKm)} of road new to you ${when}`;
   if (s.places.length) return `Out and about around ${s.places[0].name}`;
   return `${s.trips} ${s.trips === 1 ? 'journey' : 'journeys'} ${when}`;
 }

@@ -393,7 +393,7 @@ const WHY: Record<PlaceKind, string> = {
 /** One honest line on why a place might be worth the trip: its own description, else what the kind offers. */
 export function whyGo(p: Place): string {
   const d = (p.info.description ?? '').replace(/\s+/g, ' ').trim();
-  if (d.length >= 20) {
+  if (d.length >= 20 && /^[A-Z0-9"“‘']/.test(d)) {
     const first = d.split(/(?<=[.!?])\s/)[0];
     return first.length <= 110 ? first : first.slice(0, 107).replace(/\s+\S*$/, '') + '…';
   }

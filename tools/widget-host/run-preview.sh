@@ -197,12 +197,12 @@ adb shell am force-stop app.roadlesstravelled
 adb shell am start -n app.roadlesstravelled/.MainActivity > /dev/null; sleep 3
 tab_ms "Discoveries" "Discoveries nearby|Themed days|Thrifting day" | tee -a "$OUT/startup-check.txt"
 tab_ms "Journeys" "Journeys|journal" | tee -a "$OUT/startup-check.txt"
-tab_ms "Explore" "explored|Loading your roads" | tee -a "$OUT/startup-check.txt"
+tab_ms "Explore" "explored|Loading your roads|Your world is waiting" | tee -a "$OUT/startup-check.txt"
 appshot 58-cold-start-explore 2
 adb shell input keyevent KEYCODE_HOME; sleep 20
 adb shell am start -n app.roadlesstravelled/.MainActivity > /dev/null; sleep 1
 tab_ms "Discoveries" "Discoveries nearby|Themed days|Thrifting day" | tee -a "$OUT/startup-check.txt"
-tab_ms "Explore" "explored|Loading your roads" | tee -a "$OUT/startup-check.txt"
+tab_ms "Explore" "explored|Loading your roads|Your world is waiting" | tee -a "$OUT/startup-check.txt"
 appshot 58-resume-explore 3
 open_link tracking-help 4; to_top; for i in 1 2 3 4 5; do swipe_up; done; appshot 58-startup-trace 1
 adb exec-out uiautomator dump /dev/tty 2>/dev/null | grep -o 'text="Launch [^"]*"' | head -3 | sed 's/&#10;/\n/g' >> "$OUT/startup-check.txt" || true
@@ -214,7 +214,7 @@ if tap "Search a place or address|Search places"; then
   sleep 2; adb shell input text "Australia"; sleep 6; tap "^Go to Australia" ; sleep 6
   appshot 58-zoomed-out 1
   tab_ms "Discoveries" "Discoveries nearby|Themed days|Thrifting day" | sed 's/^/zoomed out: /' | tee -a "$OUT/startup-check.txt"
-  tab_ms "Explore" "explored|Loading your roads" | sed 's/^/zoomed out: /' | tee -a "$OUT/startup-check.txt"
+  tab_ms "Explore" "explored|Loading your roads|Your world is waiting" | sed 's/^/zoomed out: /' | tee -a "$OUT/startup-check.txt"
 fi
 
 # ---- Community feed: post as test explorer A, approve as the test moderator, see it as explorer B ----

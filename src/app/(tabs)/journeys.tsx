@@ -252,7 +252,7 @@ function TripRow({ j, onTag }: { j: JourneyRow; onTag: () => void }) {
         {status ? (
           <Row gap={6}><Ionicons name={status.icon as any} size={13} color={status.color} /><T variant="small" color={status.color} numberOfLines={1} style={{ flex: 1 }}>{status.label}</T></Row>
         ) : (
-          <T variant="small" numberOfLines={1}>
+          <T variant="small" numberOfLines={2}>
             {time}{j.ended_at ? ` · ${fmtDuration(j.ended_at - j.started_at)}` : ''} · {fmtKm(j.distance_m)}
             {walk && j.steps != null ? ` · ${j.steps.toLocaleString(deviceLocale())} steps` : ''}
             {!walk && j.new_m >= 50 ? <T variant="small" color={t.primary} style={{ fontWeight: '700' }}>{` · ${fmtKm(Math.min(j.new_m, j.distance_m))} new`}</T> : null}
