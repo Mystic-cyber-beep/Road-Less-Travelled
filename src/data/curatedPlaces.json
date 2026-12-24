@@ -528,7 +528,7 @@
       "ref": "https://commons.wikimedia.org/wiki/File:Second_Valley_Beach_(50074386452).jpg",
       "checked": "2026-12-24",
       "level": "photo",
-      "note": "earlier development-session review (23–24 Dec): the cove and its jetty; not re-viewed in this session. Licence and author as Commons reports them; camera 330 m from the place"
+      "note": "thumbnail viewed: an aerial view of the cove: the short jetty off the rocks, turquoise water, a pebble beach and green headlands. Licence and author as Commons reports them; camera 330 m from the place"
      },
      {
       "source": "Reviewer’s knowledge",
@@ -577,11 +577,72 @@
     "waterfall"
    ],
    "near": [
-    138.36,
-    -35.56
+    138.34283,
+    -35.53108
    ],
    "km": 1.5,
-   "reviewed": false
+   "reviewed": true,
+   "file": "File:Ingalalla Waterfalls.jpg",
+   "note": "the falls running down dark rock into a pool, green bank and boulders, in spring light (portrait photo)",
+   "curation": {
+    "lonlat": [
+     138.34283,
+     -35.53108
+    ],
+    "placeId": "osm:n383963968",
+    "wikidata": "Q17051775",
+    "region": "fleurieu",
+    "country": "AU",
+    "why": "A waterfall in a small rocky gorge a few minutes from the road between Normanville and Second Valley, easy to pair with a swim at Second Valley.",
+    "access": "Free. Flows after rain, often dry by late summer. Short walk on uneven ground.",
+    "season": "Winter and spring, after rain",
+    "walk": {
+     "km": 0.6,
+     "min": 15,
+     "grade": "easy",
+     "note": "return"
+    },
+    "evidence": [
+     {
+      "source": "OpenStreetMap, via the bundled catalogue",
+      "ref": "osm:n383963968",
+      "checked": "2026-12-24",
+      "level": "map",
+      "note": "the map record of this exact place (last edited 2023-11-06); coordinates from it"
+     },
+     {
+      "source": "Wikidata",
+      "ref": "Q17051775",
+      "checked": "2026-12-24",
+      "level": "wikidata",
+      "note": "item linked from the map record (catalogue build); not re-fetched in this session"
+     },
+     {
+      "source": "Wikimedia Commons",
+      "ref": "https://commons.wikimedia.org/wiki/File:Ingalalla_Waterfalls.jpg",
+      "checked": "2026-12-24",
+      "level": "photo",
+      "note": "thumbnail viewed: the falls running down dark rock into a pool, green bank and boulders, in spring light (portrait photo). Licence and author as Commons reports them; no camera position"
+     },
+     {
+      "source": "Reviewer’s knowledge",
+      "checked": "2026-12-24",
+      "level": "knowledge",
+      "note": "why, access and walk notes written in our own words from general knowledge; the official park/council/tourism page was not reachable from this environment: confirm before promoting live"
+     }
+    ],
+    "reviewedBy": "development session (photo thumbnail and records checked; not a person’s approval)",
+    "reviewedAt": "2026-12-24"
+   },
+   "photo": {
+    "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/1/15/Ingalalla_Waterfalls.jpg/960px-Ingalalla_Waterfalls.jpg",
+    "author": "GGrudge",
+    "licence": "CC BY 2.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by/2.0",
+    "page": "https://commons.wikimedia.org/wiki/File:Ingalalla_Waterfalls.jpg",
+    "width": 900,
+    "height": 1350
+   }
   },
   {
    "id": "deep-creek-cp",
