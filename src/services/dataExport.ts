@@ -6,8 +6,11 @@ import { DEFAULT_ME, bumpData, store } from '../state/store';
 import { deleteAccountRemote, signOut } from './cloud';
 import { discardJourney } from './tracking';
 
-/** Export everything that's yours as JSON (all data) and GPX (journeys, for other apps). */
-export async function exportAll(): Promise<void> {
+/**
+ * Everything that's yours, as one JSON object. `format` 2 added journeyPieces, savedOutings,
+ * settings and purposePrefs; Profile › Privacy › Restore reads both 1 and 2 (dataImport.ts).
+ */
+export async function exportData() {
   const db = await getDb();
   const me = store.get().me;
   const journeys = await db.getAllAsync<any>('SELECT * FROM journeys WHERE user_id = ? ORDER BY started_at', me.id);
@@ -16,6 +19,7 @@ export async function exportAll(): Promise<void> {
   const places = await db.getAllAsync<any>('SELECT * FROM place_visits WHERE user_id = ?', me.id);
   const data = {
     app: 'Road Less Travelled',
+    format: 2,
     exportedAt: new Date().toISOString(),
     profile: { name: me.name, color: me.color, emoji: me.emoji, shareHistory: me.shareHistory },
     journeys: journeys.map((j) => ({ ...j, places: j.places ? JSON.parse(j.places) : [], route: j.route ? JSON.parse(j.route) : [], photos: JSON.parse(j.photos || '[]') })),
@@ -26,14 +30,25 @@ export async function exportAll(): Promise<void> {
     placeStops: await db.getAllAsync<any>('SELECT * FROM place_stops WHERE user_id = ?', me.id),
     hiddenGemSuggestions: await kvGet<any[]>('gems:test', []),
     placePhotoContributions: (await kvGet<any[]>('contrib:test', [])).map(({ local, ...rest }: any) => rest),
+    journeyPieces: await db.getAllAsync<{ journey_id: string; piece_id: string }>(
+      'SELECT jp.journey_id, jp.piece_id FROM journey_pieces jp JOIN journeys j ON j.id = jp.journey_id WHERE j.user_id = ?', me.id),
+    savedOutings: await kvGet<any[]>('outings:saved', []),
+    settings: await kvGet<Record<string, unknown> | null>('settings', null),
+    purposePrefs: await kvGet<Record<string, unknown> | null>('purpose:prefs', null),
   };
+  return { data, journeyIds: journeys.map((j) => j.id as string) };
+}
+
+/** Export everything that's yours as JSON (all data) and GPX (journeys, for other apps). */
+export async function exportAll(): Promise<void> {
+  const { data, journeyIds } = await exportData();
   const stamp = new Date().toISOString().slice(0, 10);
   const dir = `${FileSystem.cacheDirectory}export-${stamp}/`;
   await FileSystem.makeDirectoryAsync(dir, { intermediates: true }).catch(() => {});
   const jsonPath = `${dir}road-less-travelled-${stamp}.json`;
   await FileSystem.writeAsStringAsync(jsonPath, JSON.stringify(data, null, 1));
   const gpxPath = `${dir}road-less-travelled-journeys-${stamp}.gpx`;
-  await FileSystem.writeAsStringAsync(gpxPath, await journeysGpx(journeys.map((j) => j.id)));
+  await FileSystem.writeAsStringAsync(gpxPath, await journeysGpx(journeyIds));
   await Sharing.shareAsync(jsonPath, { mimeType: 'application/json', dialogTitle: 'Export your Road Less Travelled data' });
   await Sharing.shareAsync(gpxPath, { mimeType: 'application/gpx+xml', dialogTitle: 'Export your journeys (GPX)' });
 }
