@@ -47,7 +47,6 @@ export const CONTACT = [
 
 export function gemProblems(d: GemDraft, ctx: { adult: boolean | null; spots: LonLat[] }): string[] {
   const p: string[] = [];
-  if (ctx.adult !== true) p.push('Only people aged 18 or over can share Hidden Gems publicly.');
   if (!GEM_CATEGORIES[d.category]) p.push('For now, Hidden Gems are outdoor public places: beaches, waterfalls, lookouts, picnic spots, walks and campgrounds.');
   const title = d.title.trim(), desc = d.description.trim();
   if (title.length < 3 || title.length > 60) p.push('Give it a name of 3 to 60 letters.');

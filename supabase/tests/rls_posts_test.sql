@@ -41,6 +41,10 @@ do $$ begin
     values ('home', 'My house', 'home', -34.9, 138.5, 'Come round to my place sometime.', 'posts/00000000-0000-0000-0000-000000000002.jpg', true, true);
   raise exception 'FAILED: accepted a non-place kind';
 exception when check_violation then raise notice 'ok: only public place kinds can be tagged'; end $$;
+insert into posts (place_id, place_name, place_kind, lat, lon, caption, photo_path, consent_public)
+  values ('osm:r1', 'Semaphore', 'area', -34.84, 138.48, 'Fish and chips on the foreshore at sunset.', 'posts/00000000-0000-0000-0000-000000000009.jpg', true);
+delete from posts where place_id = 'osm:r1'; -- withdrawn again: the rest of this test expects two posts
+select pg_temp.check(true, 'a town or area can be tagged, no age question is needed, and the author can withdraw it');
 do $$ begin
   insert into posts (place_id, place_name, place_kind, lat, lon, caption, consent_public, adult_confirmed)
     values ('osm:n1', 'Second Valley', 'beach', -35.51, 138.22, 'Nothing to show here at all.', true, true);

@@ -19,7 +19,6 @@ export const MAX_PHOTOS_PER_PLACE = 3;
 
 export function contributionProblems(d: ContributionDraft, ctx: { adult: boolean | null; pendingHere: number }): string[] {
   const p: string[] = [];
-  if (ctx.adult !== true) p.push('Only people aged 18 or over can add photos for everyone to see.');
   if (d.photos < 1) p.push('Choose a photo.');
   if (d.photos + ctx.pendingHere > MAX_PHOTOS_PER_PLACE) p.push(`Up to ${MAX_PHOTOS_PER_PLACE} photos of one place can wait for review at a time.`);
   const cap = d.caption.trim(), name = d.creditName.trim();

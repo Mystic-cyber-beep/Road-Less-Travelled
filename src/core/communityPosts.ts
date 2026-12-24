@@ -6,7 +6,8 @@ import { PlaceKind } from './places';
  * prepared server migration (supabase/migrations/20261225_community_posts.sql, tested with two
  * accounts in supabase/tests/rls_posts_test.sql).
  *
- * A post is about a real public place: a tagged, verified place is required, with a photo, a
+ * A post is about a real public place: a named public place from the map is required (a beach,
+ * park, café, town and so on; never an address or a home), with a photo, a
  * route the author trimmed (starting and ending at named public places), or both, and a short
  * story. Posts wait for a moderator. Readers see an explorer name and the month, never an account,
  * an email, an exact time, a home, live location or a raw journey.
@@ -18,7 +19,70 @@ export const TEST_ACCOUNTS: Record<AccountId, { label: string; defaultName: stri
   'explorer-b': { label: 'Test explorer B', defaultName: 'Explorer B (test)' },
 };
 
-export const POST_KINDS: PlaceKind[] = ['lookout', 'waterfall', 'beach', 'picnic', 'reserve', 'camp', 'garden', 'heritage', 'scenic', 'thrift', 'cafe', 'market', 'farm'];
+/** What a post can be about: the app's place kinds, plus a named town, suburb or island ('area'). */
+export type PostKind = PlaceKind | 'area';
+export const POST_KINDS: PostKind[] = ['lookout', 'waterfall', 'beach', 'picnic', 'reserve', 'camp', 'garden', 'heritage', 'scenic', 'thrift', 'cafe', 'market', 'farm', 'area'];
+
+/**
+ * The public kind of a map search result (OpenStreetMap key and value), or null when it could be a
+ * home, an address or something private. Only these can be tagged in a post.
+ */
+export function publicKindFor(key: string | undefined, value: string | undefined): PostKind | null {
+  const v = (value ?? '').toLowerCase();
+  switch ((key ?? '').toLowerCase()) {
+    case 'natural':
+      if (v === 'beach' || v === 'bay' || v === 'coastline') return 'beach';
+      if (['peak', 'cliff', 'cape', 'ridge', 'saddle', 'rock', 'gorge', 'valley'].includes(v)) return 'lookout';
+      if (v === 'waterfall') return 'waterfall';
+      if (['wood', 'heath', 'wetland', 'scrub', 'water', 'spring', 'cave_entrance'].includes(v)) return 'reserve';
+      return null;
+    case 'waterway':
+      return v === 'waterfall' ? 'waterfall' : null;
+    case 'leisure':
+      if (v === 'beach_resort') return 'beach';
+      if (v === 'nature_reserve') return 'reserve';
+      if (v === 'garden') return 'garden';
+      if (['park', 'marina', 'common', 'recreation_ground', 'dog_park', 'playground'].includes(v)) return 'picnic';
+      if (v === 'picnic_table') return 'picnic';
+      return null;
+    case 'boundary':
+      return v === 'national_park' || v === 'protected_area' ? 'reserve' : null;
+    case 'tourism':
+      if (v === 'viewpoint') return 'lookout';
+      if (v === 'picnic_site') return 'picnic';
+      if (v === 'camp_site' || v === 'caravan_site') return 'camp';
+      if (['attraction', 'museum', 'gallery', 'artwork', 'zoo', 'aquarium', 'theme_park'].includes(v)) return 'heritage';
+      return null;
+    case 'historic':
+      return 'heritage';
+    case 'man_made':
+      if (['pier', 'lighthouse', 'jetty', 'breakwater', 'tower', 'observatory'].includes(v)) return v === 'tower' || v === 'observatory' ? 'lookout' : 'heritage';
+      return null;
+    case 'amenity':
+      if (['cafe', 'restaurant', 'ice_cream', 'pub', 'biergarten', 'food_court'].includes(v)) return 'cafe';
+      if (v === 'marketplace') return 'market';
+      return null;
+    case 'shop':
+      if (v === 'charity' || v === 'second_hand' || v === 'antiques') return 'thrift';
+      if (v === 'farm') return 'farm';
+      if (['bakery', 'deli', 'coffee', 'confectionery', 'chocolate'].includes(v)) return 'cafe';
+      return null;
+    case 'place':
+      return ['city', 'town', 'village', 'suburb', 'quarter', 'neighbourhood', 'hamlet', 'locality', 'island', 'islet'].includes(v) ? 'area' : null;
+    default:
+      return null;
+  }
+}
+
+const POST_KIND_INFO: Record<'area', { label: string; color: string; icon: string }> = {
+  area: { label: 'Town or area', color: '#6B7F5C', icon: 'business' },
+};
+/** Label, colour and icon for a post's place kind. */
+export function postKindInfo(kind: PostKind): { label: string; color: string; icon: string } {
+  if (kind === 'area') return POST_KIND_INFO.area;
+  const k = (require('./places') as typeof import('./places')).PLACE_KINDS[kind];
+  return { label: k.label, color: k.color, icon: k.icon };
+}
 export type ReportReason = 'private' | 'unsafe' | 'closed' | 'inappropriate' | 'not_this_place' | 'other';
 export const REPORT_REASONS: Record<ReportReason, string> = {
   private: 'Shows private property or someone’s home',
@@ -29,7 +93,11 @@ export const REPORT_REASONS: Record<ReportReason, string> = {
   other: 'Something else',
 };
 
-export interface PostPlace { id: string; name: string; kind: PlaceKind; lonlat: LonLat; verified: boolean }
+/**
+ * verified: independently confirmed (reviewed, on Wikidata or an official site). Places straight
+ * from the map can be tagged too: the moderator sees which is which, and readers see "Mapped".
+ */
+export interface PostPlace { id: string; name: string; kind: PostKind; lonlat: LonLat; verified: boolean; detail?: string }
 export interface PostDraft {
   place: PostPlace;
   caption: string;
@@ -40,11 +108,10 @@ export interface PostDraft {
   route?: { line: LonLat[]; from: string; to: string; km: number };
   consentPublic: boolean;
   consentRoute: boolean;
-  adult: boolean;
 }
 
 export interface Profile { publicId: string; name: string; bio?: string }
-export interface StoredPost extends Omit<PostDraft, 'consentPublic' | 'consentRoute' | 'adult'> {
+export interface StoredPost extends Omit<PostDraft, 'consentPublic' | 'consentRoute'> {
   id: string;
   account: AccountId;
   authorPublicId: string;
@@ -75,7 +142,6 @@ export function draftProblems(d: PostDraft): string[] {
   const out: string[] = [];
   if (!d.place?.id) out.push('Tag the public place this is about');
   else if (!POST_KINDS.includes(d.place.kind)) out.push('Only public places can be tagged');
-  else if (!d.place.verified) out.push('This place isn’t verified yet: tag a reviewed or independently listed place (or suggest it as a Hidden Gem)');
   const c = d.caption.trim();
   if (c.length < 10) out.push('Write a few words about where you went and what you found (10 characters or more)');
   if (c.length > 500) out.push('Keep the story under 500 characters');
@@ -87,7 +153,6 @@ export function draftProblems(d: PostDraft): string[] {
     if (!d.consentRoute) out.push('Confirm the route is trimmed and safe to share');
   }
   if (!d.consentPublic) out.push('Confirm you’re happy for this to be shown to other members');
-  if (!d.adult) out.push('Posting is for people 18 and over');
   return out;
 }
 

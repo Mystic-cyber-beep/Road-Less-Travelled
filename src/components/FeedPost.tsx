@@ -14,7 +14,7 @@ import { fmtKm, radius, useTheme } from '../theme';
 import { PlacePhoto } from './PlacePhoto';
 import { Card, Row, T } from './ui';
 
-export const postPlace = (p: { place: C.PostPlace }): Place => ({ id: p.place.id, kind: p.place.kind, name: p.place.name, lonlat: p.place.lonlat, source: 'curated', info: {} });
+export const postPlace = (p: { place: C.PostPlace }): Place => ({ id: p.place.id, kind: p.place.kind === 'area' ? 'scenic' : p.place.kind, name: p.place.name, lonlat: p.place.lonlat, source: 'curated', info: {} });
 
 /** A small map of the post: the trimmed route with its public ends, or the place's pin. */
 export function PostMap({ post, width, height = 150 }: { post: Pick<C.PostDraft, 'place' | 'route'>; width: number; height?: number }) {
@@ -29,7 +29,7 @@ export function PostMap({ post, width, height = 150 }: { post: Pick<C.PostDraft,
   const ox = (width - (maxX - minX) * k) / 2, oy = (height - (maxY - minY) * k) / 2;
   const P = (p: LonLat) => [ox + (p[0] * Math.cos(lat0) - minX) * k, oy + (-p[1] - minY) * k];
   const [px, py] = P(post.place.lonlat);
-  const color = PLACE_KINDS[post.place.kind].color;
+  const color = C.postKindInfo(post.place.kind).color;
   return (
     <View style={{ borderRadius: radius.md, overflow: 'hidden', backgroundColor: t.cardAlt }} accessible
       accessibilityLabel={post.route ? `Route map from ${post.route.from} to ${post.route.to}` : `Map pin: ${post.place.name}`}>
@@ -106,7 +106,7 @@ export function FeedPostCard({ post, who, width }: { post: C.FeedPost; who: C.Ac
         </View>
         <View style={{ flex: 1 }}>
           <T style={{ fontWeight: '800' }}>{post.authorName}{post.mine ? ' · you' : ''}</T>
-          <T variant="small" color={t.muted}>{post.month} · {PLACE_KINDS[post.place.kind].label}</T>
+          <T variant="small" color={t.muted}>{post.month} · {C.postKindInfo(post.place.kind).label}</T>
         </View>
         <Pressable onPress={() => menu(post, who)} hitSlop={12} accessibilityLabel="More: report, block or withdraw">
           <Ionicons name="ellipsis-horizontal" size={22} color={t.muted} />
@@ -116,7 +116,7 @@ export function FeedPostCard({ post, who, width }: { post: C.FeedPost; who: C.Ac
       {post.route || !post.photo ? <PostMap post={post} width={inner} /> : null}
       <Pressable onPress={() => showPlaceOnMap(postPlace(post))} accessibilityLabel={`Show ${post.place.name} on the map`}>
         <Row gap={6}>
-          <Ionicons name="location" size={16} color={PLACE_KINDS[post.place.kind].color} />
+          <Ionicons name="location" size={16} color={C.postKindInfo(post.place.kind).color} />
           <T style={{ fontWeight: '800', flex: 1 }}>{post.place.name}</T>
         </Row>
       </Pressable>

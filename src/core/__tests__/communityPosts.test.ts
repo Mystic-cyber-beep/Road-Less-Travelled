@@ -2,7 +2,7 @@ import * as C from '../communityPosts';
 
 const place: C.PostPlace = { id: 'osm:n1', name: 'Second Valley', kind: 'beach', lonlat: [138.22, -35.51], verified: true };
 const draft = (x: Partial<C.PostDraft> = {}): C.PostDraft => ({
-  place, caption: 'Clear water and rock pools by the jetty.', photo: 'file:///p1.jpg', consentPublic: true, consentRoute: false, adult: true, ...x,
+  place, caption: 'Clear water and rock pools by the jetty.', photo: 'file:///p1.jpg', consentPublic: true, consentRoute: false, ...x,
 });
 
 function twoExplorers() {
@@ -73,7 +73,7 @@ test('report hides the post for the reporter and queues it; block hides an explo
 
 test('drafts are checked like the server checks them', () => {
   expect(C.draftProblems(draft())).toEqual([]);
-  expect(C.draftProblems(draft({ place: { ...place, verified: false } }))[0]).toMatch(/verified/);
+  expect(C.draftProblems(draft({ place: { ...place, verified: false } }))).toEqual([]); // a mapped public place is fine
   expect(C.draftProblems(draft({ photo: undefined }))).toContain('Add a photo, a route, or both');
   expect(C.draftProblems(draft({ caption: 'Call me on 0412 345 678 anytime' }))).toContain('Leave out emails, phone numbers and links');
   expect(C.draftProblems(draft({ caption: 'Lovely, see me@example.com for more' }))).toContain('Leave out emails, phone numbers and links');
@@ -81,7 +81,6 @@ test('drafts are checked like the server checks them', () => {
   expect(C.draftProblems(draft({ photo: undefined, route }))).toContain('Confirm the route is trimmed and safe to share');
   expect(C.draftProblems(draft({ photo: undefined, route, consentRoute: true }))).toEqual([]);
   expect(C.draftProblems(draft({ route: { ...route, from: ' ' }, consentRoute: true }))[0]).toMatch(/named public places/);
-  expect(C.draftProblems(draft({ adult: false }))).toContain('Posting is for people 18 and over');
   expect(() => C.submitPost(C.EMPTY_COMMUNITY, 'explorer-a', draft())).toThrow(/explorer name/);
   expect(() => C.setProfile(C.EMPTY_COMMUNITY, 'explorer-a', 'me@example.com')).toThrow();
 });
@@ -91,4 +90,16 @@ test('five posts a day at most', () => {
   for (let i = 0; i < 5; i++) s = C.submitPost(s, 'explorer-a', draft(), 1000 + i).state;
   expect(() => C.submitPost(s, 'explorer-a', draft(), 2000)).toThrow(/5 posts/);
   expect(() => C.submitPost(s, 'explorer-a', draft(), 1000 + 86_400_001)).not.toThrow();
+});
+
+test('posts can tag any named public place from the map, never an address or a home', () => {
+  expect(C.publicKindFor('natural', 'beach')).toBe('beach');
+  expect(C.publicKindFor('place', 'suburb')).toBe('area'); // Semaphore
+  expect(C.publicKindFor('amenity', 'cafe')).toBe('cafe'); // Shelly's
+  expect(C.publicKindFor('man_made', 'pier')).toBe('heritage'); // Semaphore Jetty
+  expect(C.publicKindFor('shop', 'charity')).toBe('thrift');
+  expect(C.publicKindFor('place', 'house')).toBeNull();
+  expect(C.publicKindFor('building', 'house')).toBeNull();
+  expect(C.publicKindFor('highway', 'residential')).toBeNull();
+  expect(C.publicKindFor(undefined, 'beach')).toBeNull();
 });

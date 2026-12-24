@@ -16,7 +16,6 @@ export default function GemSubmit() {
   const t = useTheme();
   const { id } = useLocalSearchParams<{ id: string }>();
   const [d, setD] = useState<Discovery | null>(null);
-  const [age, setAgeState] = useState<'adult' | 'minor' | null | undefined>(undefined);
   const [spots, setSpots] = useState<LonLat[]>([]);
   const [title, setTitle] = useState('');
   const [desc, setDesc] = useState('');
@@ -28,7 +27,6 @@ export default function GemSubmit() {
   const [tried, setTried] = useState(false);
 
   useEffect(() => {
-    getAge().then(setAgeState);
     myPrivateSpots().then(setSpots).catch(() => {});
     getDiscovery(id).then((x) => {
       if (!x) return;
@@ -36,34 +34,7 @@ export default function GemSubmit() {
     });
   }, [id]);
 
-  if (age === undefined || !d) return null;
-  if (age === null) {
-    return (
-      <View style={{ flex: 1, backgroundColor: t.bg, padding: 20, gap: 14 }}>
-        <Card style={{ gap: 12 }}>
-          <Ionicons name="shield-checkmark" size={32} color={t.primary} />
-          <T variant="displaySm">Before you share publicly</T>
-          <T>Hidden Gems are seen by people you don’t know, so only adults can share them. Are you 18 or over?</T>
-          <Button title="Yes, I’m 18 or over" onPress={async () => { await setAge('adult'); setAgeState('adult'); }} />
-          <Button title="No, I’m under 18" kind="secondary" onPress={async () => { await setAge('minor'); setAgeState('minor'); }} />
-          <T variant="small">You can still save places for yourself and share them with your family.</T>
-        </Card>
-      </View>
-    );
-  }
-  if (age === 'minor') {
-    return (
-      <View style={{ flex: 1, backgroundColor: t.bg, padding: 20 }}>
-        <Card style={{ gap: 10 }}>
-          <Ionicons name="lock-closed" size={28} color={t.muted} />
-          <T variant="displaySm">Hidden Gems are for adults</T>
-          <T>To keep you safe, people under 18 can’t share places publicly. Your places stay yours, and you can share them with your family.</T>
-          <Button title="Back" kind="secondary" onPress={() => router.back()} />
-        </Card>
-      </View>
-    );
-  }
-
+  if (!d) return null;
   const photos = d.photos.map((p) => p.local).filter(Boolean) as string[];
   const draft = { title, description: desc, category, lonlat: [d.lon, d.lat] as LonLat, consentAccess, consentPublic, consentPhotos, photos: pick.length };
   const problems = gemProblems(draft, { adult: true, spots });

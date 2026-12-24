@@ -15,6 +15,8 @@ export interface Place {
   detail: string;
   lonlat: LonLat;
   kind: string;
+  /** OpenStreetMap key of the result (natural, amenity, place, …), when the search service gives it */
+  key?: string;
   osm?: { type: string; id: number };
   bbox?: [number, number, number, number];
 }
@@ -61,6 +63,7 @@ export async function searchPlaces(q: string, near?: LonLat): Promise<Place[]> {
         detail: photonDetail(p),
         lonlat: f.geometry.coordinates as LonLat,
         kind: p.osm_value ?? p.type ?? 'place',
+        key: p.osm_key,
         osm: p.osm_id ? { type: p.osm_type, id: p.osm_id } : undefined,
         bbox: p.extent ? [p.extent[0], p.extent[3], p.extent[2], p.extent[1]] : undefined,
       };
@@ -84,6 +87,7 @@ export async function searchPlaces(q: string, near?: LonLat): Promise<Place[]> {
     detail: r.display_name.split(',').slice(1, 4).join(',').trim(),
     lonlat: [Number(r.lon), Number(r.lat)] as LonLat,
     kind: r.type,
+    key: r.category,
     osm: { type: r.osm_type?.[0]?.toUpperCase(), id: Number(r.osm_id) },
     bbox: r.boundingbox ? [Number(r.boundingbox[2]), Number(r.boundingbox[0]), Number(r.boundingbox[3]), Number(r.boundingbox[1])] : undefined,
   }));

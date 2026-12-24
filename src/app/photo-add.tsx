@@ -18,7 +18,6 @@ export default function PhotoAdd() {
   const t = useTheme();
   const { p } = useLocalSearchParams<{ p: string }>();
   const place = placeFromParam(p);
-  const [age, setAgeState] = useState<'adult' | 'minor' | null | undefined>(undefined);
   const [pending, setPending] = useState(0);
   const [uris, setUris] = useState<string[]>([]);
   const [caption, setCaption] = useState('');
@@ -29,33 +28,10 @@ export default function PhotoAdd() {
   const [consentShow, setShow] = useState(false);
   const [tried, setTried] = useState(false);
   useEffect(() => {
-    getAge().then(setAgeState);
     lastCreditName().then((n) => n && setName(n));
     if (place) pendingFor(place.id).then(setPending);
   }, [p]);
-  if (!place || age === undefined) return null;
-  if (age !== 'adult') {
-    return (
-      <View style={{ flex: 1, backgroundColor: t.bg, padding: 20 }}>
-        <Card style={{ gap: 12 }}>
-          <Ionicons name="shield-checkmark" size={32} color={t.primary} />
-          <T variant="displaySm">{age === 'minor' ? 'Photo sharing is for adults' : 'Before you share a photo'}</T>
-          {age === 'minor' ? (
-            <>
-              <T>To keep you safe, people under 18 can’t add photos for everyone to see. Your own photos stay in your journeys and places.</T>
-              <Button title="Back" kind="secondary" onPress={() => router.back()} />
-            </>
-          ) : (
-            <>
-              <T>Photos on places are seen by people you don’t know, so only adults can add them. Are you 18 or over?</T>
-              <Button title="Yes, I’m 18 or over" onPress={async () => { await setAge('adult'); setAgeState('adult'); }} />
-              <Button title="No, I’m under 18" kind="secondary" onPress={async () => { await setAge('minor'); setAgeState('minor'); }} />
-            </>
-          )}
-        </Card>
-      </View>
-    );
-  }
+  if (!place) return null;
   const draft = { caption, creditName: name, ownPhoto, rightPlace, noPeople, consentShow, photos: uris.length };
   const problems = contributionProblems(draft, { adult: true, pendingHere: pending });
   const pick = async (camera: boolean) => {

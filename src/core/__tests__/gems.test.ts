@@ -8,9 +8,8 @@ test('a careful suggestion passes', () => {
   expect(gemProblems(ok, { adult: true, spots: [] })).toEqual([]);
 });
 
-test('under-18s and unconfirmed ages cannot publish', () => {
-  expect(gemProblems(ok, { adult: false, spots: [] })[0]).toMatch(/18 or over/);
-  expect(gemProblems(ok, { adult: null, spots: [] })[0]).toMatch(/18 or over/);
+test('no age gate: anyone can suggest a place (founder decision, 24 Dec 2026)', () => {
+  expect(gemProblems(ok, { adult: null, spots: [] })).toEqual([]);
 });
 
 test('contact details, addresses and private categories are refused', () => {

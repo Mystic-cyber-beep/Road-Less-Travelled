@@ -220,12 +220,12 @@ fi
 tap "^Feed\|" && appshot 50-feed-empty 4
 tap "^(Test explorer A|Explorer A)" ; sleep 1
 tap "^Post$|^Create a post" && sleep 3
-tap "Search verified places" && adb shell input text "Second%sValley" && sleep 3 && tap "^Tag Second Valley" && sleep 2
+tap "Search public places" && adb shell input text "Second%sValley" && sleep 3 && tap "^Tag Second Valley" && sleep 2
 appshot 51-post-new 1
 tap "reviewed photo" && sleep 3
 tap "Your story|Where you went and what you found" && adb shell input text "Clear%swater%sand%srock%spools%sby%sthe%sjetty,%sa%sgreat%sswim%sstop." && adb shell input keyevent KEYCODE_BACK && sleep 1
 swipe_up; appshot 51-post-preview 2
-swipe_up; tap "^Show this to other members"; tap "^I.m 18 or over"; sleep 1; appshot 51-post-consent 1
+swipe_up; tap "^Show this to other members"; sleep 1; appshot 51-post-consent 1
 tap "^Send for review" && sleep 3 && appshot 51-post-sent 2
 tap "^My posts" && appshot 51-my-posts 2
 to_top; tap "^Moderator" && appshot 52-review-queue 3

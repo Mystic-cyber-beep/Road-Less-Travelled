@@ -4,8 +4,7 @@ const ok = { caption: 'Best after rain', creditName: 'Kara', ownPhoto: true, rig
 
 test('photo contribution rules', () => {
   expect(contributionProblems(ok, { adult: true, pendingHere: 0 })).toEqual([]);
-  expect(contributionProblems(ok, { adult: false, pendingHere: 0 }).join()).toMatch(/18 or over/);
-  expect(contributionProblems(ok, { adult: null, pendingHere: 0 }).join()).toMatch(/18 or over/);
+  expect(contributionProblems(ok, { adult: null, pendingHere: 0 })).toEqual([]); // no age gate (founder, 24 Dec)
   expect(contributionProblems({ ...ok, photos: 2 }, { adult: true, pendingHere: 2 }).join()).toMatch(/Up to 3/);
   expect(contributionProblems({ ...ok, caption: 'Call 0412 345 678' }, { adult: true, pendingHere: 0 }).join()).toMatch(/phone numbers/);
   expect(contributionProblems({ ...ok, creditName: 'me@mail.com' }, { adult: true, pendingHere: 0 }).join()).toMatch(/emails/);

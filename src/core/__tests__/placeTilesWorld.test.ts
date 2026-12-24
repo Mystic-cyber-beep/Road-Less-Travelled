@@ -19,3 +19,13 @@ test('same nearest tiles as listing every tile, for a small box', () => {
   expect(new Set(placeTilesFor(b, 12))).toEqual(new Set(expected.slice(0, 12)));
   expect(placeTilesFor(b, 2000).length).toBe(all.length);
 });
+
+test('seaside suburbs named for their beach and town jetties count as beaches', () => {
+  const { parsePlaces } = require('../places');
+  const ps = parsePlaces({ elements: [
+    { type: 'node', id: 1, lat: -34.93, lon: 138.49, tags: { place: 'suburb', name: 'Henley Beach' } },
+    { type: 'way', id: 2, center: { lat: -34.84, lon: 138.48 }, tags: { man_made: 'pier', name: 'Semaphore Jetty' } },
+    { type: 'node', id: 3, lat: -34.9, lon: 138.6, tags: { place: 'suburb', name: 'Norwood' } },
+  ] });
+  expect(ps.map((p: any) => [p.name, p.kind])).toEqual([['Henley Beach', 'beach'], ['Semaphore Jetty', 'beach']]);
+});

@@ -102,6 +102,9 @@ export function placesQuery([w, s, e, n]: [number, number, number, number]): str
   node["waterway"="waterfall"]${bb};
   node["natural"="waterfall"]${bb};
   nwr["natural"="beach"]["name"]${bb};
+  nwr["leisure"="beach_resort"]["name"]${bb};
+  node["place"~"^(suburb|locality|village)$"]["name"~" Beach$"]${bb};
+  nwr["man_made"="pier"]["name"~"[Jj]etty"]${bb};
   nwr["leisure"="picnic_site"]${bb};
   node["tourism"="picnic_site"]${bb};
   nwr["leisure"="nature_reserve"]["name"]${bb};
@@ -123,7 +126,9 @@ export function namedPlacesQuery([w, s, e, n]: [number, number, number, number],
   const parts: Record<PlaceKind, string[]> = {
     lookout: [`node["tourism"="viewpoint"]["name"]${bb};`],
     waterfall: [`node["waterway"="waterfall"]["name"]${bb};`, `node["natural"="waterfall"]["name"]${bb};`],
-    beach: [`nwr["natural"="beach"]["name"]${bb};`],
+    beach: [`nwr["natural"="beach"]["name"]${bb};`, `nwr["leisure"="beach_resort"]["name"]${bb};`,
+      // seaside suburbs named for their beach (Henley Beach, Brighton Beach) and town jetties
+      `node["place"~"^(suburb|locality|village)$"]["name"~" Beach$"]${bb};`, `nwr["man_made"="pier"]["name"~"[Jj]etty"]${bb};`],
     picnic: [`nwr["leisure"="picnic_site"]["name"]${bb};`, `node["tourism"="picnic_site"]["name"]${bb};`],
     reserve: [`nwr["leisure"="nature_reserve"]["name"]${bb};`, `nwr["boundary"="national_park"]["name"]${bb};`],
     camp: [`nwr["tourism"="camp_site"]["name"]${bb};`],
@@ -156,7 +161,10 @@ function kindOf(tags: Record<string, string>): PlaceKind | null {
   // a viewpoint tag on what is plainly a building ("Grange Hall, 1898") isn't a lookout
   if (tags.tourism === 'viewpoint') return BUILDING_NAME_RULE.test(tags.name ?? '') ? null : 'lookout';
   if (tags.waterway === 'waterfall' || tags.natural === 'waterfall') return 'waterfall';
-  if (tags.natural === 'beach') return 'beach';
+  if (tags.natural === 'beach' || tags.leisure === 'beach_resort') return 'beach';
+  // a seaside suburb named for its beach, and a town jetty: where people go to the beach
+  if (/^(suburb|locality|village)$/.test(tags.place ?? '') && / Beach$/.test(tags.name ?? '')) return 'beach';
+  if (tags.man_made === 'pier' && /jetty/i.test(tags.name ?? '')) return 'beach';
   if (tags.leisure === 'picnic_site' || tags.tourism === 'picnic_site') return 'picnic';
   if (tags.leisure === 'nature_reserve' || tags.boundary === 'national_park') return 'reserve';
   if (tags.tourism === 'camp_site') return 'camp';

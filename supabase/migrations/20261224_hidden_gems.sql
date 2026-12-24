@@ -28,7 +28,8 @@ create table if not exists public.gems (
   decision_note text check (decision_note is null or char_length(decision_note) <= 300),
   consent_public boolean not null check (consent_public),
   consent_access boolean not null check (consent_access),
-  adult_confirmed boolean not null check (adult_confirmed),
+  -- no age gate (founder decision, 24 Dec 2026): kept as an optional flag, never required
+  adult_confirmed boolean not null default false,
   created_at timestamptz not null default now(),
   decided_at timestamptz
 );

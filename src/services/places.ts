@@ -15,7 +15,7 @@ const failedAt = new Map<string, number>();
 let busy = false;
 
 const cacheKey = (tile: string) => `places:v1:${tile}`;
-const CATALOGUE_VERSION = 4; // 3: op shops, cafés, markets and farm gates joined; 4: building-named lookouts and chain brands re-checked
+const CATALOGUE_VERSION = 5; // 5: beach suburbs and town jetties; 3: op shops, cafés, markets and farm gates joined; 4: building-named lookouts and chain brands re-checked
 
 /** From memory or the phone's cache; null when the tile still has to be downloaded. */
 async function cachedTile(tile: string): Promise<Place[] | null> {

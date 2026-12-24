@@ -131,6 +131,7 @@ function ReviewCard({ p, width }: { p: C.StoredPost & { reports: number }; width
         <T style={{ fontWeight: '800', flex: 1 }}>{p.authorName} · {p.place.name}</T>
         <T variant="small" color={STATUS[p.status].color} style={{ fontWeight: '800' }}>{p.status === 'pending' ? 'New' : p.reports ? `${p.reports} report${p.reports > 1 ? 's' : ''}` : STATUS[p.status].label}</T>
       </Row>
+      {!p.place.verified ? <T variant="small" color={t.accent} style={{ fontWeight: '700' }}>Tagged from the map, not independently checked: make sure it’s a real public place.</T> : null}
       <T variant="small" color={t.muted}>Check: it’s this public place, the photo shows no people’s faces close up, homes, number plates or private land, and a route starts and ends at public places.</T>
       <PostPhoto post={p} width={width - 64} />
       {p.route ? <PostMap post={p} width={width - 64} height={130} /> : null}

@@ -47,7 +47,7 @@ type Review = { place?: 'ok' | 'reject'; photo?: 'ok' | 'reject'; note?: string;
 
 /** How many of each kind to keep per region: the best-evidenced first, never padded. */
 const CAP: Partial<Record<PlaceKind, number>> = {
-  lookout: 25, waterfall: 25, beach: 25, reserve: 25, garden: 10, heritage: 20, thrift: 30, cafe: 30, market: 15, farm: 20,
+  lookout: 25, waterfall: 25, beach: 40, reserve: 25, garden: 10, heritage: 20, thrift: 45, cafe: 60, market: 15, farm: 20,
 };
 const KINDS = Object.keys(CAP) as PlaceKind[];
 

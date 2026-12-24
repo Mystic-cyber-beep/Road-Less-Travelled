@@ -35,7 +35,7 @@ create table if not exists public.posts (
   author_name text,
   place_id text not null check (char_length(place_id) between 3 and 80),
   place_name text not null check (char_length(place_name) between 2 and 80),
-  place_kind text not null check (place_kind in ('lookout', 'waterfall', 'beach', 'picnic', 'reserve', 'camp', 'garden', 'heritage', 'scenic', 'thrift', 'cafe', 'market', 'farm')),
+  place_kind text not null check (place_kind in ('lookout', 'waterfall', 'beach', 'picnic', 'reserve', 'camp', 'garden', 'heritage', 'scenic', 'thrift', 'cafe', 'market', 'farm', 'area')),
   lat double precision not null check (lat between -90 and 90),
   lon double precision not null check (lon between -180 and 180),
   caption text not null check (char_length(caption) between 10 and 500),
@@ -48,7 +48,8 @@ create table if not exists public.posts (
   decision_note text check (decision_note is null or char_length(decision_note) <= 300),
   consent_public boolean not null check (consent_public),
   consent_route boolean not null default false,
-  adult_confirmed boolean not null check (adult_confirmed),
+  -- no age gate (founder decision, 24 Dec 2026): kept as an optional flag, never required
+  adult_confirmed boolean not null default false,
   created_at timestamptz not null default now(),
   decided_at timestamptz,
   constraint route_needs_consent check (route is null or (consent_route and route_from is not null and route_to is not null)),

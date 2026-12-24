@@ -16,11 +16,10 @@ select pg_temp.as_user('00000000-0000-0000-0000-0000000000d1');
 insert into gems (title, description, category, lat, lon, consent_public, consent_access, adult_confirmed)
   values ('Secret Falls', 'A short walk to a pretty seasonal waterfall.', 'waterfall', -34.9, 138.7, true, true, true);
 select pg_temp.check((select status from my_gems() limit 1) = 'pending', 'a new suggestion waits for review');
-do $$ begin
-  insert into gems (title, description, category, lat, lon, consent_public, consent_access, adult_confirmed)
-    values ('Young one', 'Submitted without confirming age.', 'beach', -34.9, 138.5, true, true, false);
-  raise exception 'FAILED: accepted a submission without age confirmation';
-exception when check_violation then raise notice 'ok: under-18s (unconfirmed age) cannot publish'; end $$;
+insert into gems (title, description, category, lat, lon, consent_public, consent_access)
+  values ('No age asked', 'Submitted without any age question at all.', 'beach', -34.9, 138.5, true, true);
+select pg_temp.check((select count(*) from my_gems() where title = 'No age asked') = 1, 'no age gate: a suggestion is accepted without an age question');
+delete from gems where title = 'No age asked'; -- the rest of this test expects one suggestion
 do $$ begin
   insert into gems (title, description, category, lat, lon, consent_public, consent_access, adult_confirmed)
     values ('My house', 'Come and visit me at home sometime.', 'home', -34.9, 138.5, true, true, true);

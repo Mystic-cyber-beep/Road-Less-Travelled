@@ -16,6 +16,7 @@ import { searchCatalogue, verified } from '../services/catalogue';
 import { act, currentActor, submit, useCommunity } from '../services/communityTest';
 import { keepPhoto } from '../services/discoveries';
 import { getHere } from '../services/exploreActions';
+import { searchPlaces } from '../services/geocode';
 import { curatedPhoto } from '../services/placeGallery';
 import { mapState } from '../state/mapState';
 import { toast } from '../state/store';
@@ -52,7 +53,8 @@ export default function NewPost() {
   const [name, setName] = useState('');
   const [consentPublic, setConsentPublic] = useState(false);
   const [consentRoute, setConsentRoute] = useState(false);
-  const [adult, setAdult] = useState(false);
+  const [mapped, setMapped] = useState<(C.PostPlace & { distance: number | null; sub: string })[]>([]);
+  const [searching, setSearching] = useState(false);
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
@@ -60,12 +62,38 @@ export default function NewPost() {
     draftAdventures().then(setDrafts).catch(() => {});
   }, []);
   useEffect(() => { setName(s.profiles[who]?.name ?? C.TEST_ACCOUNTS[who].defaultName); }, [who, s.profiles[who]?.name]);
-  const options = useMemo(() => (place ? [] : verifiedPlaces(q, here)), [q, here, place]);
+  // public places from the map too (beaches, parks, cafés, towns…): searched as you type
+  useEffect(() => {
+    if (place || q.trim().length < 3) { setMapped([]); return; }
+    let live = true;
+    setSearching(true);
+    const id = setTimeout(() => {
+      searchPlaces(q, here ?? undefined)
+        .then((rs) => {
+          if (!live) return;
+          setMapped(rs.flatMap((r) => {
+            const kind = C.publicKindFor(r.key, r.kind);
+            if (!kind || !r.name || /^\d/.test(r.name)) return [];
+            return [{ id: `osm:${r.osm?.type ?? ''}${r.osm?.id ?? r.id}`, name: r.name, kind, lonlat: r.lonlat, verified: false, detail: r.detail,
+              sub: `Mapped${r.detail ? ` · ${r.detail.split(',')[0]}` : ''}`, distance: here ? haversine(here, r.lonlat) : null }];
+          }));
+        })
+        .catch(() => live && setMapped([]))
+        .finally(() => live && setSearching(false));
+    }, 500);
+    return () => { live = false; clearTimeout(id); };
+  }, [q, here, place]);
+  const options = useMemo(() => {
+    if (place) return [];
+    const checked = verifiedPlaces(q, here);
+    const names = new Set(checked.map((p) => p.name.toLowerCase()));
+    return [...checked.slice(0, q.trim() ? 8 : 12), ...mapped.filter((m) => !names.has(m.name.toLowerCase()))];
+  }, [q, here, place, mapped]);
 
   const draft: C.PostDraft | null = place ? {
     place, caption, ...(photo ? { photo: photo.uri, photoCredit: photo.credit } : {}),
     ...(route?.line ? { route: { line: route.line, from: route.start.name, to: route.stops[route.stops.length - 1]?.name ?? route.start.name, km: Math.round(lineKm(route.line)) } } : {}),
-    consentPublic, consentRoute, adult,
+    consentPublic, consentRoute,
   } : null;
   const problems = draft ? C.draftProblems(draft) : ['Tag the public place this is about'];
   const reviewedPhoto = place ? curatedPhoto(postPlace({ place })) : null;
@@ -105,19 +133,19 @@ export default function NewPost() {
         <T variant="eyebrow">1 · Where was this?</T>
         {place ? (
           <Row gap={10}>
-            <Ionicons name="location" size={20} color={PLACE_KINDS[place.kind].color} />
-            <View style={{ flex: 1 }}><T style={{ fontWeight: '800' }}>{place.name}</T><T variant="small" color={t.muted}>{PLACE_KINDS[place.kind].label} · verified public place</T></View>
+            <Ionicons name="location" size={20} color={C.postKindInfo(place.kind).color} />
+            <View style={{ flex: 1 }}><T style={{ fontWeight: '800' }}>{place.name}</T><T variant="small" color={t.muted}>{C.postKindInfo(place.kind).label} · {place.verified ? 'checked public place' : `public place on the map${place.detail ? `, ${place.detail.split(',')[0]}` : ''}`}</T></View>
             <Button title="Change" size="sm" kind="secondary" onPress={() => { setPlace(null); setPhoto(null); }} />
           </Row>
         ) : (
           <>
-            <Input placeholder="Search verified places" value={q} onChangeText={setQ} accessibilityLabel="Search verified places" />
-            <T variant="small" color={t.muted}>Only reviewed or independently listed public places can be tagged, so a post never points at someone’s home or private land.</T>
+            <Input placeholder="Search a beach, park, café, town…" value={q} onChangeText={setQ} accessibilityLabel="Search public places" />
+            <T variant="small" color={t.muted}>Any named public place can be tagged: beaches, parks, lookouts, cafés, op shops, markets, towns. Addresses and homes can’t, so a post never points at someone’s home.{searching ? ' Searching the map…' : ''}</T>
             {options.slice(0, 12).map((p) => (
               <Pressable key={p.id} onPress={() => setPlace(p)} accessibilityRole="button" accessibilityLabel={`Tag ${p.name}`}
                 style={{ paddingVertical: 8, borderBottomWidth: 1, borderColor: t.border }}>
                 <Row gap={10}>
-                  <Ionicons name={PLACE_KINDS[p.kind].icon as any} size={18} color={PLACE_KINDS[p.kind].color} />
+                  <Ionicons name={C.postKindInfo(p.kind).icon as any} size={18} color={C.postKindInfo(p.kind).color} />
                   <T style={{ flex: 1, fontWeight: '700' }} numberOfLines={1}>{p.name}</T>
                   <T variant="small" color={t.muted}>{p.sub}{p.distance != null ? ` · ${fmtKm(p.distance, 0)}` : ''}</T>
                 </Row>
@@ -173,7 +201,6 @@ export default function NewPost() {
       <Card style={{ gap: 4 }}>
         <ToggleRow title="Show this to other members" subtitle="After a moderator approves it. You can withdraw it at any time. I follow the posting rules: real public places only, my own photo, no close-up faces of strangers, homes, number plates or private land, nothing unsafe or illegal to reach." value={consentPublic} onChange={setConsentPublic} />
         {route ? <ToggleRow title="The route is trimmed and safe to share" subtitle="It starts and ends at public places, not at a home or workplace." value={consentRoute} onChange={setConsentRoute} /> : null}
-        <ToggleRow title="I’m 18 or over" value={adult} onChange={setAdult} />
       </Card>
 
       {problems.length ? <T variant="small" color={t.muted}>Still needed: {problems[0]}</T> : null}
