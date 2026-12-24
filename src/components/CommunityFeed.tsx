@@ -96,7 +96,7 @@ export function PostCard({ post }: { post: CommunityPost & { distance: number | 
           <T variant="small" color={PLACE_KINDS[place.kind].color} style={{ fontWeight: '700', flex: 1 }}>{PLACE_KINDS[place.kind].label} · {REGIONS[post.region]}</T>
           {post.distance != null ? <T variant="small">{fmtKm(post.distance)}</T> : null}
         </Row>
-        <T style={{ fontFamily: 'Fraunces_600SemiBold', fontSize: 20, lineHeight: 25 }}>{place.name}</T>
+        <T style={{ fontFamily: 'Barlow_700Bold', fontSize: 20, lineHeight: 25 }}>{place.name}</T>
         <T>{post.caption}</T>
         <Row gap={6}><Ionicons name="person-circle-outline" size={15} color={t.muted} /><T variant="small" color={t.muted}>{post.credit}</T></Row>
         <Row gap={6} style={{ flexWrap: 'wrap' }}>

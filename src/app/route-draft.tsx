@@ -133,7 +133,7 @@ export default function RouteDraftScreen() {
       <T variant="label">What others would see</T>
       {draft ? (
         <Card style={{ gap: 8 }}>
-          <T style={{ fontFamily: 'Fraunces_600SemiBold', fontSize: 20 }}>{draft.title}</T>
+          <T style={{ fontFamily: 'Barlow_700Bold', fontSize: 20 }}>{draft.title}</T>
           <T variant="small">{THEME_LABEL[theme]} · {fmtKm(trackLength(line!))} · from {draft.start.name} to {endName.trim() || '…'}</T>
           <AdventureMap a={draft} width={width - 60} height={150} />
           <T variant="small">{draft.summary}</T>

@@ -51,7 +51,7 @@ function Builder() {
         <Patch motif={LOOKS[look].motif} palette={LOOKS[look].palette} shape="arch" size={96} />
         <TextInput value={title} onChangeText={setTitle} placeholder="Name your adventure" placeholderTextColor={t.muted} maxLength={40}
           accessibilityLabel="Adventure name"
-          style={{ fontFamily: 'Fraunces_600SemiBold', fontSize: 22, color: t.text, textAlign: 'center', alignSelf: 'stretch', paddingVertical: 6, borderBottomWidth: 1, borderColor: t.border }} />
+          style={{ fontFamily: 'Barlow_700Bold', fontSize: 22, color: t.text, textAlign: 'center', alignSelf: 'stretch', paddingVertical: 6, borderBottomWidth: 1, borderColor: t.border }} />
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingTop: 6 }}>
           {LOOKS.map((l, i) => (
             <Pressable key={i} onPress={() => setLook(i)} accessibilityLabel={`Badge ${l.motif}`} accessibilityState={{ selected: i === look }}

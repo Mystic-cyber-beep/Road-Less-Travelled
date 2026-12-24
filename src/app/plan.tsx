@@ -219,7 +219,7 @@ function OutingCard({ o, exact }: { o: Outing; exact: boolean }) {
       <PlacePhoto place={main.place} width={width - 32} height={160} onPress={() => router.push({ pathname: '/outing', params: { plan: o.id } })} />
       <View style={{ padding: 14, gap: 8 }}>
         <T variant="eyebrow" color={t.accent}>{o.style}</T>
-        <T style={{ fontFamily: 'Fraunces_600SemiBold', fontSize: 22, lineHeight: 27 }}>{o.title}</T>
+        <T style={{ fontFamily: 'Barlow_700Bold', fontSize: 22, lineHeight: 27 }}>{o.title}</T>
         <OutingSummary o={o} />
         <View style={{ gap: 6, marginTop: 2 }}>
           {o.stops.map((s, i) => (

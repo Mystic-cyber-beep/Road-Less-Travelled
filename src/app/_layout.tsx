@@ -1,4 +1,6 @@
-import { Fraunces_600SemiBold, Fraunces_700Bold, useFonts } from '@expo-google-fonts/fraunces';
+import { Barlow_700Bold } from '@expo-google-fonts/barlow';
+import { BarlowCondensed_500Medium, BarlowCondensed_700Bold } from '@expo-google-fonts/barlow-condensed';
+import { useFonts } from 'expo-font';
 import { Ionicons } from '@expo/vector-icons';
 import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
@@ -19,7 +21,7 @@ export default function RootLayout() {
   const ready = useApp((s) => s.ready);
   const t = useTheme();
   // Display type for headings; text falls back to the system font if loading fails.
-  useFonts({ Fraunces_600SemiBold, Fraunces_700Bold });
+  useFonts({ Barlow_700Bold, BarlowCondensed_700Bold, BarlowCondensed_500Medium });
   useEffect(() => {
     bootstrap().finally(() => SplashScreen.hideAsync().catch(() => {}));
   }, []);
@@ -49,7 +51,7 @@ function AppStack() {
       screenOptions={{
         headerStyle: { backgroundColor: t.bg },
         headerTintColor: t.text,
-        headerTitleStyle: { fontWeight: '700' },
+        headerTitleStyle: { fontFamily: 'Barlow_700Bold', fontSize: 19 },
         headerShadowVisible: false,
         contentStyle: { backgroundColor: t.bg, paddingBottom: insets.bottom },
       }}

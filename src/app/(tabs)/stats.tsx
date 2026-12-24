@@ -81,12 +81,12 @@ export default function Stats() {
     <View style={{ flex: 1, backgroundColor: t.bg }}>
     <ScrollView contentContainerStyle={{ paddingBottom: 40 }}>
       <ScreenHeader eyebrow="Adventure Passport" title={me.name ? `${me.name}’s passport` : 'Your passport'} seed={5}>
-        <View style={{ marginTop: 16, backgroundColor: t.primary, borderRadius: 20, padding: 16, gap: 12, overflow: 'hidden' }}>
+        <View style={{ marginTop: 16, backgroundColor: 'rgba(245,240,230,0.08)', borderWidth: 1, borderColor: 'rgba(245,240,230,0.16)', borderRadius: 20, padding: 16, gap: 12, overflow: 'hidden' }}>
           <Topo width={width - 40} height={170} seed={41} color="#ffffff" opacity={0.12} />
           <Row gap={12}>
             <Avatar emoji={me.emoji} color={me.color} size={52} />
             <View style={{ flex: 1 }}>
-              <T style={{ color: '#fff', fontFamily: 'Fraunces_600SemiBold', fontSize: 22, lineHeight: 27 }}>Where you’ve been</T>
+              <T style={{ color: '#fff', fontFamily: 'Barlow_700Bold', fontSize: 22, lineHeight: 27 }}>Where you’ve been</T>
               <T style={{ color: '#ffffffcc', fontSize: 12 }}>{lv.title} · level {lv.level}</T>
             </View>
           </Row>
@@ -97,7 +97,7 @@ export default function Stats() {
               { v: km(uniqueKm), l: 'new road' },
             ].map((x) => (
               <View key={x.l} style={{ flex: 1 }}>
-                <T style={{ color: '#fff', fontFamily: 'Fraunces_700Bold', fontSize: 24 }}>{x.v}</T>
+                <T style={{ color: '#fff', fontFamily: 'BarlowCondensed_700Bold', fontSize: 24 }}>{x.v}</T>
                 <T style={{ color: '#ffffffcc', fontSize: 12 }}>{x.l}</T>
               </View>
             ))}
@@ -162,7 +162,7 @@ export default function Stats() {
                   {PURPOSE_ORDER.map((k) => (
                     <View key={k} style={{ flex: 1 }}>
                       <Row gap={6}><View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: PURPOSES[k].color }} /><T variant="small" style={{ fontWeight: '700' }}>{PURPOSES[k].label}</T></Row>
-                      <T style={{ fontFamily: 'Fraunces_600SemiBold', fontSize: 18 }}>{Math.round((mix[k] / mixTotal) * 100)}%</T>
+                      <T style={{ fontFamily: 'Barlow_700Bold', fontSize: 18 }}>{Math.round((mix[k] / mixTotal) * 100)}%</T>
                       <T variant="small">{km(mix[k] / 1000)}</T>
                     </View>
                   ))}

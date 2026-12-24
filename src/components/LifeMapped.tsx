@@ -63,7 +63,7 @@ export function LifeMappedCard({ rows, period = 'week' }: { rows: LifeJourney[];
       <Row style={{ justifyContent: 'space-between' }}>
         <View style={{ flex: 1 }}>
           <T variant="label" color={t.primary} style={{ fontSize: 11 }}>My life mapped</T>
-          <T style={{ fontFamily: 'Fraunces_600SemiBold', fontSize: 19, lineHeight: 24 }}>Your week in numbers</T>
+          <T style={{ fontFamily: 'Barlow_700Bold', fontSize: 19, lineHeight: 24 }}>Your week in numbers</T>
         </View>
         <Ionicons name="chevron-forward" size={20} color={t.muted} />
       </Row>

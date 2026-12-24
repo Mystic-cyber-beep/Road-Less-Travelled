@@ -131,7 +131,7 @@ function StopCard({ st, n, count, savedId, visited }: { st: OutingStop; n: numbe
           <T variant="label" color={st.main ? t.accent : k.color} style={{ flex: 1 }}>{st.main ? 'The destination · ' : 'On the way · '}{kindsLabel(st.place)}</T>
           {visited ? <Ionicons name="checkmark-circle" size={20} color={t.primary} /> : null}
         </Row>
-        <T style={{ fontFamily: 'Fraunces_600SemiBold', fontSize: 20, lineHeight: 25 }}>{st.place.name}</T>
+        <T style={{ fontFamily: 'Barlow_700Bold', fontSize: 20, lineHeight: 25 }}>{st.place.name}</T>
         <TierLine p={st.place} />
         {st.place.context ? <T variant="small" color={t.muted}>{st.place.context[0].toUpperCase() + st.place.context.slice(1)}</T> : null}
         {st.place.route

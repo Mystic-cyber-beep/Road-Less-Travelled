@@ -1,5 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
-import React, { ReactNode } from 'react';
+import React, { ReactNode, createContext, useContext } from 'react';
 import {
   ActivityIndicator, Pressable, StyleProp, StyleSheet, Switch, Text, TextInput, TextInputProps, TextStyle, View, ViewStyle,
 } from 'react-native';
@@ -13,24 +13,32 @@ export function T({ children, style, variant = 'body', color, numberOfLines, cen
   color?: string; numberOfLines?: number; center?: boolean;
 }) {
   const t = useTheme();
+  const onHeader = useContext(HeaderCtx);
   const v = VARIANTS[variant];
+  const muted = onHeader ? t.headerMuted : t.muted;
   return (
-    <Text numberOfLines={numberOfLines} adjustsFontSizeToFit={adjustsFontSizeToFit} style={[{ color: color ?? (variant === 'small' || variant === 'label' ? t.muted : variant === 'eyebrow' ? t.accent : t.text) }, v, center && { textAlign: 'center' }, style]}>
+    <Text numberOfLines={numberOfLines} adjustsFontSizeToFit={adjustsFontSizeToFit} style={[{ color: color ?? (variant === 'small' || variant === 'label' ? muted : variant === 'eyebrow' ? (onHeader ? t.sage : t.accentText) : onHeader ? t.headerText : t.text) }, v, center && { textAlign: 'center' }, style]}>
       {children}
     </Text>
   );
 }
 
+const HeaderCtx = createContext(false);
+/** Text inside defaults to the brand header colours (ivory on forest). Cards inside reset it with OffHeader. */
+export const OnHeader = ({ children }: { children: ReactNode }) => <HeaderCtx.Provider value>{children}</HeaderCtx.Provider>;
+export const OffHeader = ({ children }: { children: ReactNode }) => <HeaderCtx.Provider value={false}>{children}</HeaderCtx.Provider>;
+
 const VARIANTS: Record<string, TextStyle> = {
   hero: { fontSize: 30, fontWeight: '800', letterSpacing: -0.5 },
-  /** Editorial serif for invitations and headings ("Where to next?") */
-  display: { fontFamily: 'Fraunces_600SemiBold', fontSize: 26, lineHeight: 31, letterSpacing: -0.3 },
-  displayLg: { fontFamily: 'Fraunces_600SemiBold', fontSize: 34, lineHeight: 40, letterSpacing: -0.6 },
+  /** Strong contemporary sans for headings ("Where to next?") */
+  display: { fontFamily: 'Barlow_700Bold', fontSize: 25, lineHeight: 30, letterSpacing: -0.2 },
+  /** Brand display: bold condensed capitals, as in the wordmark */
+  displayLg: { fontFamily: 'BarlowCondensed_700Bold', fontSize: 34, lineHeight: 38, letterSpacing: 0.6, textTransform: 'uppercase' },
   /** Small spaced capitals above headings */
   eyebrow: { fontSize: 12, fontWeight: '800', letterSpacing: 1.6, textTransform: 'uppercase' },
-  /** Big serif numbers in stats and the passport */
-  serifNum: { fontFamily: 'Fraunces_700Bold', fontSize: 28, lineHeight: 32, letterSpacing: -0.5 },
-  displaySm: { fontFamily: 'Fraunces_600SemiBold', fontSize: 20, lineHeight: 25, letterSpacing: -0.2 },
+  /** Big condensed numbers in stats and the passport */
+  serifNum: { fontFamily: 'BarlowCondensed_700Bold', fontSize: 32, lineHeight: 36, letterSpacing: 0.2 },
+  displaySm: { fontFamily: 'Barlow_700Bold', fontSize: 19, lineHeight: 24, letterSpacing: -0.1 },
   title: { fontSize: 24, fontWeight: '800', letterSpacing: -0.3 },
   h2: { fontSize: 18, fontWeight: '700' },
   body: { fontSize: 16, lineHeight: 22 },
@@ -45,10 +53,10 @@ export function Card({ children, style, onPress }: { children: ReactNode; style?
   if (onPress)
     return (
       <Pressable onPress={onPress} style={({ pressed }) => [base, cardShadowLite(t), pressed && { opacity: 0.85 }, style]}>
-        {children}
+        <OffHeader>{children}</OffHeader>
       </Pressable>
     );
-  return <View style={[base, cardShadowLite(t), style]}>{children}</View>;
+  return <View style={[base, cardShadowLite(t), style]}><OffHeader>{children}</OffHeader></View>;
 }
 
 const cardShadowLite = (t: Theme): ViewStyle => ({
@@ -56,12 +64,12 @@ const cardShadowLite = (t: Theme): ViewStyle => ({
 });
 
 export function Button({ title, onPress, icon, kind = 'primary', size = 'md', disabled, loading, style, color }: {
-  title: string; onPress?: () => void; icon?: IconName; kind?: 'primary' | 'secondary' | 'ghost' | 'danger' | 'accent';
+  title: string; onPress?: () => void; icon?: IconName; kind?: 'primary' | 'secondary' | 'ghost' | 'danger' | 'accent' | 'cta';
   size?: 'md' | 'lg' | 'xl' | 'sm'; disabled?: boolean; loading?: boolean; style?: StyleProp<ViewStyle>; color?: string;
 }) {
   const t = useTheme();
-  const bg = color ?? { primary: t.primary, secondary: t.cardAlt, ghost: 'transparent', danger: t.danger, accent: t.accent }[kind];
-  const fg = kind === 'secondary' || kind === 'ghost' ? (kind === 'ghost' ? t.primary : t.text) : kind === 'primary' && !color ? t.primaryText : '#FFFFFF';
+  const bg = color ?? { primary: t.primary, secondary: t.cardAlt, ghost: 'transparent', danger: t.danger, accent: t.accent, cta: t.cta }[kind];
+  const fg = kind === 'secondary' || kind === 'ghost' ? (kind === 'ghost' ? t.primary : t.text) : kind === 'cta' ? t.ctaText : kind === 'primary' && !color ? t.primaryText : kind === 'accent' && !color ? t.ctaText : '#FFFFFF';
   const h = { sm: 36, md: 48, lg: 56, xl: 72 }[size];
   const fs = { sm: 14, md: 16, lg: 17, xl: 20 }[size];
   return (
@@ -79,7 +87,7 @@ export function Button({ title, onPress, icon, kind = 'primary', size = 'md', di
       ]}
     >
       {loading ? <ActivityIndicator color={fg} /> : icon ? <Ionicons name={icon} size={fs + 4} color={fg} /> : null}
-      <Text style={{ color: fg, fontSize: fs, fontWeight: '700' }} numberOfLines={1}>{title}</Text>
+      <Text style={{ color: fg, fontSize: fs, fontWeight: '700', letterSpacing: kind === 'cta' ? 0.4 : 0 }} numberOfLines={1}>{title}</Text>
     </Pressable>
   );
 }
@@ -121,8 +129,8 @@ export function Chip({ label, selected, onPress, color, icon, dot }: { label: st
       ]}
     >
       {dot ? <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: dot, borderWidth: selected ? 1.5 : 0, borderColor: '#fff' }} /> : null}
-      {icon ? <Ionicons name={icon} size={16} color={selected ? '#fff' : t.text} /> : null}
-      <Text style={{ color: selected ? '#fff' : t.text, fontWeight: '600', fontSize: 14 }}>{label}</Text>
+      {icon ? <Ionicons name={icon} size={16} color={selected ? (color ? '#fff' : t.primaryText) : t.text} /> : null}
+      <Text style={{ color: selected ? (color ? '#fff' : t.primaryText) : t.text, fontWeight: '600', fontSize: 14 }}>{label}</Text>
     </Pressable>
   );
 }

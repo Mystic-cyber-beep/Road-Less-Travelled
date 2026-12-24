@@ -59,18 +59,18 @@ function Story({ year, month }: { year?: number; month?: string }) {
     <Page key="cover" w={width} h={pageH} seed={3}>
       <SceneArt motif={art.motif} palette={art.palette} width={width - 48} height={(width - 48) * 0.75} style={{ borderRadius: 24, overflow: 'hidden' }} crop />
       <T style={{ color: GOLD, fontSize: 13, fontWeight: '800', letterSpacing: 2, marginTop: 24 }}>{(me.name || 'YOUR').toUpperCase()}’S RECAP</T>
-      <T style={{ color: INK, fontFamily: 'Fraunces_700Bold', fontSize: 44, lineHeight: 50 }}>{label}</T>
+      <T style={{ color: INK, fontFamily: 'BarlowCondensed_700Bold', fontSize: 44, lineHeight: 50 }}>{label}</T>
       <T style={{ color: INK + 'cc', fontSize: 17 }}>The roads you found, the places you stopped, the patches you earned.</T>
     </Page>,
     <Page key="road" w={width} h={pageH} seed={7}>
       <T style={{ color: GOLD, fontSize: 13, fontWeight: '800', letterSpacing: 2 }}>NEW ROAD</T>
-      <T style={{ color: INK, fontFamily: 'Fraunces_700Bold', fontSize: 64 }}>{fmtKm(r.newM, r.newM < 10_000 ? 1 : 0)}</T>
+      <T style={{ color: INK, fontFamily: 'BarlowCondensed_700Bold', fontSize: 64 }}>{fmtKm(r.newM, r.newM < 10_000 ? 1 : 0)}</T>
       <T style={{ color: INK + 'dd', fontSize: 18 }}>of road you had never driven, out of {fmtKm(r.drivenM, 0)} in {r.drives} drive{r.drives === 1 ? '' : 's'}.</T>
       {r.towns.length ? <T style={{ color: INK + 'cc', fontSize: 16, marginTop: 18 }}>You passed through {r.towns.length} place{r.towns.length === 1 ? '' : 's'}: {r.towns.slice(0, 8).join(', ')}{r.towns.length > 8 ? '…' : ''}</T> : null}
     </Page>,
     <Page key="mix" w={width} h={pageH} seed={11}>
       <T style={{ color: GOLD, fontSize: 13, fontWeight: '800', letterSpacing: 2 }}>WHY YOU DROVE</T>
-      <T style={{ color: INK, fontFamily: 'Fraunces_700Bold', fontSize: 40, lineHeight: 46 }}>{Math.round((r.purposeM.adventure / totalPurpose) * 100)}% adventure</T>
+      <T style={{ color: INK, fontFamily: 'BarlowCondensed_700Bold', fontSize: 40, lineHeight: 46 }}>{Math.round((r.purposeM.adventure / totalPurpose) * 100)}% adventure</T>
       <View style={{ flexDirection: 'row', height: 18, borderRadius: 9, overflow: 'hidden', marginVertical: 18 }}>
         {PURPOSE_ORDER.map((k) => <View key={k} style={{ flex: r.purposeM[k] || 0.0001, backgroundColor: PURPOSES[k].color }} />)}
       </View>
@@ -83,7 +83,7 @@ function Story({ year, month }: { year?: number; month?: string }) {
       <Page key="best" w={width} h={pageH} seed={17}>
         <T style={{ color: GOLD, fontSize: 13, fontWeight: '800', letterSpacing: 2 }}>THE BIG ONE</T>
         <RouteThumb segs={bestSegs} color={GOLD} size={width - 120} seed={5} style={{ alignSelf: 'center', marginVertical: 16 }} />
-        <T style={{ color: INK, fontFamily: 'Fraunces_700Bold', fontSize: 28 }}>{best.title ?? 'Your longest drive'}</T>
+        <T style={{ color: INK, fontFamily: 'BarlowCondensed_700Bold', fontSize: 28 }}>{best.title ?? 'Your longest drive'}</T>
         <T style={{ color: INK + 'cc', fontSize: 16 }}>{fmtKm(best.distance_m)} · {new Date(best.started_at).toLocaleDateString(deviceLocale(), { day: 'numeric', month: 'long' })}</T>
       </Page>,
     ] : []),
@@ -98,7 +98,7 @@ function Story({ year, month }: { year?: number; month?: string }) {
     ] : []),
     <Page key="patches" w={width} h={pageH} seed={29}>
       <T style={{ color: GOLD, fontSize: 13, fontWeight: '800', letterSpacing: 2 }}>PATCHES COLLECTED</T>
-      <T style={{ color: INK, fontFamily: 'Fraunces_700Bold', fontSize: 52 }}>{r.patches.length}</T>
+      <T style={{ color: INK, fontFamily: 'BarlowCondensed_700Bold', fontSize: 52 }}>{r.patches.length}</T>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 14, marginTop: 8 }}>
         {r.patches.slice(0, 9).map((id) => {
           const p = patchOf(id);
@@ -114,7 +114,7 @@ function Story({ year, month }: { year?: number; month?: string }) {
     </Page>,
     <Page key="end" w={width} h={pageH} seed={31}>
       <Patch motif="compass" palette="gold" shape="hex" size={140} />
-      <T style={{ color: INK, fontFamily: 'Fraunces_700Bold', fontSize: 34, marginTop: 18 }}>Adventure is closer than you think.</T>
+      <T style={{ color: INK, fontFamily: 'BarlowCondensed_700Bold', fontSize: 34, marginTop: 18 }}>Adventure is closer than you think.</T>
       <T style={{ color: INK + 'cc', fontSize: 16, marginTop: 6 }}>Where to next?</T>
       <Pressable accessibilityRole="button" onPress={() => Share.share({ message:
         `My ${label} on Road Less Travelled: ${fmtKm(r.newM, 0)} of new road, ${r.drives} drives${r.walks ? `, ${r.walks} walks` : ''}, ${r.places} places saved and ${r.patches.length} patches collected.` })}

@@ -219,7 +219,7 @@ function PlaceCard({ p, exact, saved }: { p: Near; exact: boolean; saved: boolea
         {p.source === 'community' ? (
           <Row gap={6}><Ionicons name="diamond" size={14} color="#8E4FA0" /><T style={{ color: '#8E4FA0', fontWeight: '800', fontSize: 12, letterSpacing: 0.6 }}>HIDDEN GEM · CHECKED BY A PERSON</T><StatusTag kind="test" /></Row>
         ) : null}
-        <T style={{ fontFamily: 'Fraunces_600SemiBold', fontSize: 20, lineHeight: 25 }} numberOfLines={2}>{placeLabel(p)}</T>
+        <T style={{ fontFamily: 'Barlow_700Bold', fontSize: 20, lineHeight: 25 }} numberOfLines={2}>{placeLabel(p)}</T>
         <TierLine p={p} />
         {p.info.description ? <T variant="small" numberOfLines={2}>{p.info.description}</T> : null}
         {notes.length ? (
@@ -267,7 +267,7 @@ function DiscoveryCard({ d }: { d: Discovery }) {
           </View>
           {d.ownerName ? <T variant="small" color={d.ownerColor}>{d.ownerName}</T> : null}
         </Row>
-        <T style={{ fontFamily: 'Fraunces_600SemiBold', fontSize: 18, lineHeight: 22 }} numberOfLines={2}>{d.title}</T>
+        <T style={{ fontFamily: 'Barlow_700Bold', fontSize: 18, lineHeight: 22 }} numberOfLines={2}>{d.title}</T>
         {d.note ? <T variant="small" numberOfLines={2}>{d.note}</T> : null}
         <T variant="small">{d.wish ? 'On your list since ' + fmtDate(d.created_at) : fmtDate(d.visited_at)}{d.photos.length ? ` · ${d.photos.length} photo${d.photos.length > 1 ? 's' : ''}` : ''}</T>
       </View>

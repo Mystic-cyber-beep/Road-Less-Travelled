@@ -7,7 +7,7 @@ import { disableSteps, enableSteps, stepsEnabled } from '../../services/steps';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { Patch } from '../../components/art';
-import { ScreenHeader, StatusShield } from '../../components/brand';
+import { ScreenHeader, StatusShield, BrandLockup } from '../../components/brand';
 import { useWanderer } from '../../services/wanderer';
 import { Avatar, Card, Chip, Divider, Input, ListItem, Row, Section, T, ToggleRow } from '../../components/ui';
 import { saveMe, savePrefs } from '../../services/bootstrap';
@@ -39,7 +39,7 @@ export default function Profile() {
         <Patch motif="compass" palette="gold" shape="hex" size={56} />
         <View style={{ flex: 1 }}>
           <T style={{ color: '#F2C46D', fontSize: 11, fontWeight: '800', letterSpacing: 1.4 }}>{wanderer ? 'WANDERER PREVIEW ON' : 'WANDERER'}</T>
-          <T style={{ color: '#fff', fontFamily: 'Fraunces_600SemiBold', fontSize: 19 }}>Plan adventures, see more</T>
+          <T style={{ color: '#fff', fontFamily: 'Barlow_700Bold', fontSize: 19 }}>Plan adventures, see more</T>
           <T style={{ color: '#ffffffcc', fontSize: 13 }}>Adventure Planner and insights · test preview</T>
         </View>
         <Ionicons name="chevron-forward" size={22} color="#fff" />
@@ -147,7 +147,8 @@ export default function Profile() {
           <ListItem icon="shield-checkmark" title="Privacy & your data" subtitle="Export, delete journeys, delete account" onPress={() => router.push('/privacy')} />
         </Card>
       </Section>
-      <T variant="small" center style={{ marginTop: 24 }}>Road Less Travelled · {appBuildLabel()}</T>
+      <View style={{ alignItems: 'center', marginTop: 28, marginBottom: 6, opacity: 0.9 }}><BrandLockup size={40} tagline /></View>
+      <T variant="small" center>{appBuildLabel()}</T>
       <PhotoStatsLine />
       <T variant="small" center>Maps © OpenStreetMap contributors, OpenFreeMap</T>
       </View>

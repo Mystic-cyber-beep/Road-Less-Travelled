@@ -92,13 +92,13 @@ export default function Journeys() {
                 <Row style={{ marginTop: 16, alignItems: 'flex-start' }} gap={12}>
                   <BigStat value={String(rows.length)} label={rows.length === 1 ? 'journey' : 'journeys'} />
                   <BigStat value={fmtKm(total, 0)} label="driven" />
-                  <BigStat value={fmtKm(totalNew, 0)} label="of new road" color={t.primary} />
+                  <BigStat value={fmtKm(totalNew, 0)} label="of new road" color={t.cta} />
                 </Row>
               ) : null}
               {walks.length ? (
                 <Row gap={6} style={{ marginTop: 10 }}>
-                  <Ionicons name="walk" size={16} color={WALK_COLOR} />
-                  <T variant="small" style={{ fontWeight: '700' }} color={WALK_COLOR}>{walks.length} {walks.length === 1 ? 'walk' : 'walks'} · {fmtKm(walked, 1)} on foot</T>
+                  <Ionicons name="walk" size={16} color={t.sage} />
+                  <T variant="small" style={{ fontWeight: '700' }} color={t.sage}>{walks.length} {walks.length === 1 ? 'walk' : 'walks'} · {fmtKm(walked, 1)} on foot</T>
                 </Row>
               ) : null}
             </ScreenHeader>
@@ -202,7 +202,7 @@ function DayCard({ day, onTag }: { day: DayGroup<JourneyRow>; onTag: (j: Journey
     <View style={{ marginHorizontal: 16, backgroundColor: t.card, borderRadius: radius.lg, overflow: 'hidden', borderWidth: t.dark ? 1 : 0, borderColor: t.border,
       shadowColor: t.shadow, shadowOpacity: t.dark ? 0 : 0.07, shadowRadius: 10, shadowOffset: { width: 0, height: 3 }, elevation: t.dark ? 0 : 2 }}>
       <View style={{ paddingHorizontal: 16, paddingTop: 14, paddingBottom: 10, gap: 2 }}>
-        <T style={{ fontFamily: 'Fraunces_600SemiBold', fontSize: 21, lineHeight: 26 }} numberOfLines={1}>{title}</T>
+        <T style={{ fontFamily: 'Barlow_700Bold', fontSize: 21, lineHeight: 26 }} numberOfLines={1}>{title}</T>
         <T variant="small" numberOfLines={1}>{isToday ? `${d.toLocaleDateString(deviceLocale(), { weekday: 'long', day: 'numeric', month: 'long' })} · ` : ''}{summary}</T>
       </View>
       {drawable.length ? (

@@ -80,7 +80,7 @@ export function AdventureCard({ a, saved }: { a: SharedAdventure; saved: boolean
             <T variant="small" color={t.primary} style={{ fontWeight: '700', flex: 1 }}>{THEME_LABEL[a.theme]} · {REGIONS[regionOf(a.start.lonlat)]}</T>
             {saved ? <Ionicons name="bookmark" size={16} color={t.primary} /> : null}
           </Row>
-          <T style={{ fontFamily: 'Fraunces_600SemiBold', fontSize: 20, lineHeight: 25 }}>{a.title}</T>
+          <T style={{ fontFamily: 'Barlow_700Bold', fontSize: 20, lineHeight: 25 }}>{a.title}</T>
           <Row gap={14} style={{ flexWrap: 'wrap' }}>
             <Row gap={4}><Ionicons name={a.activity === 'walk' ? 'walk-outline' : 'car-outline'} size={14} color={t.muted} /><T variant="small">{a.loop ? 'Loop' : 'One way'} · {fmtKm(e.km * 1000)}</T></Row>
             <Row gap={4}><Ionicons name="time-outline" size={14} color={t.muted} /><T variant="small">about {fmtDuration(e.totalMin)} with stops</T></Row>

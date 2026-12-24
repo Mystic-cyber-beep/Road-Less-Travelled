@@ -71,7 +71,7 @@ export default function AdventureScreen() {
           {a.draft ? <StatusTag kind="test" label="Private draft" /> : <StatusTag kind="test" label="Sample adventure" />}
           <T variant="small" color={t.primary} style={{ fontWeight: '700' }}>{THEME_LABEL[a.theme]} · {REGIONS[regionOf(a.start.lonlat)]}</T>
         </Row>
-        <T style={{ fontFamily: 'Fraunces_600SemiBold', fontSize: 26, lineHeight: 32 }}>{a.title}</T>
+        <T style={{ fontFamily: 'Barlow_700Bold', fontSize: 26, lineHeight: 32 }}>{a.title}</T>
         <Row gap={14} style={{ flexWrap: 'wrap' }}>
           <Row gap={4}><Ionicons name={a.activity === 'walk' ? 'walk-outline' : 'car-outline'} size={15} color={t.muted} /><T variant="small">{a.loop ? 'Loop' : 'One way'} · about {fmtKm(e.km * 1000)}</T></Row>
           <Row gap={4}><Ionicons name="time-outline" size={15} color={t.muted} /><T variant="small">about {fmtDuration(e.totalMin)} ({fmtDuration(e.moveMin)} {a.activity === 'walk' ? 'walking' : 'driving'}, {fmtDuration(e.stopMin)} at stops)</T></Row>

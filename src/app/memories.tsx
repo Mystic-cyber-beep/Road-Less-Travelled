@@ -53,7 +53,7 @@ export default function Memories() {
           <Row style={{ padding: 16, justifyContent: 'space-between' }}>
             <View style={{ flex: 1 }}>
               <Row gap={8}><T style={{ color: '#F2C46D', fontSize: 11, fontWeight: '800', letterSpacing: 1.4 }}>WANDERER</T><StatusTag kind="preview" /></Row>
-              <T style={{ color: '#fff', fontFamily: 'Fraunces_600SemiBold', fontSize: 22 }}>Your {y} recap</T>
+              <T style={{ color: '#fff', fontFamily: 'Barlow_700Bold', fontSize: 22 }}>Your {y} recap</T>
               <T style={{ color: '#ffffffcc', fontSize: 13 }}>The year’s roads, places and patches as a story</T>
             </View>
             <Ionicons name="play-circle" size={40} color="#F2C46D" />
@@ -76,7 +76,7 @@ function MonthCard({ m }: { m: MonthMemory }) {
       <View>
         <SceneArt motif={art.motif} palette={art.palette} width={width - 32} height={96} crop />
         <View style={{ position: 'absolute', left: 16, bottom: 10 }}>
-          <T style={{ color: '#fff', fontFamily: 'Fraunces_700Bold', fontSize: 24, textShadowColor: '#0008', textShadowRadius: 6 }}>{name}</T>
+          <T style={{ color: '#fff', fontFamily: 'BarlowCondensed_700Bold', fontSize: 24, textShadowColor: '#0008', textShadowRadius: 6 }}>{name}</T>
         </View>
         <Pressable onPress={() => router.push({ pathname: '/recap', params: { month: m.key } })} accessibilityRole="button" accessibilityLabel={`${name} recap`}
           style={{ position: 'absolute', right: 12, top: 12, backgroundColor: '#0007', borderRadius: 14, paddingHorizontal: 10, paddingVertical: 5, flexDirection: 'row', gap: 4, alignItems: 'center' }}>

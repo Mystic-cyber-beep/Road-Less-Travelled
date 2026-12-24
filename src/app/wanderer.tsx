@@ -27,12 +27,12 @@ export default function WandererScreen() {
         <View style={{ alignItems: 'center', marginTop: 4 }}>
           <Patch motif="compass" palette="gold" shape="hex" size={120} />
           <T style={{ color: '#F2C46D', fontSize: 12, fontWeight: '800', letterSpacing: 1.8, marginTop: 10 }}>ROAD LESS TRAVELLED</T>
-          <T style={{ color: '#fff', fontFamily: 'Fraunces_600SemiBold', fontSize: 38, lineHeight: 44 }}>Wanderer</T>
+          <T style={{ color: '#fff', fontFamily: 'Barlow_700Bold', fontSize: 38, lineHeight: 44 }}>Wanderer</T>
           <T center style={{ color: '#ffffffd9', marginTop: 6, maxWidth: 330 }}>
             For people who make a habit of adventure: plans built around how long you have, and a richer picture of where you’ve been.
           </T>
           <View style={{ marginTop: 16, backgroundColor: '#ffffff14', borderRadius: radius.lg, paddingVertical: 12, paddingHorizontal: 18, alignItems: 'center' }}>
-            <T style={{ color: '#fff', fontFamily: 'Fraunces_700Bold', fontSize: 26 }}>{WANDERER_PRICE.month}<T style={{ color: '#ffffffcc', fontSize: 15 }}> / month</T></T>
+            <T style={{ color: '#fff', fontFamily: 'BarlowCondensed_700Bold', fontSize: 26 }}>{WANDERER_PRICE.month}<T style={{ color: '#ffffffcc', fontSize: 15 }}> / month</T></T>
             <T style={{ color: '#ffffffcc', fontSize: 13 }}>or {WANDERER_PRICE.year} a year · {WANDERER_PRICE.trialDays}-day free trial</T>
             <T style={{ color: '#F2C46D', fontSize: 11.5, fontWeight: '700', marginTop: 4 }}>PROPOSED PRICE · NOT ON SALE YET</T>
           </View>

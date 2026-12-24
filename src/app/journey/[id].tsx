@@ -78,7 +78,7 @@ export default function JourneyDetail() {
         onEndEditing={saveTitle}
         placeholder="Name this journey"
         placeholderTextColor={t.muted}
-        style={{ fontSize: 26, fontFamily: 'Fraunces_600SemiBold', color: t.text, paddingVertical: 2 }}
+        style={{ fontSize: 26, fontFamily: 'Barlow_700Bold', color: t.text, paddingVertical: 2 }}
       />
       {j.status === 'complete' ? (
         <Row gap={8}>

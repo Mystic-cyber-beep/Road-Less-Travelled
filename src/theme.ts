@@ -41,46 +41,74 @@ export interface Theme {
   paper: string;
   /** Contour lines and engraved details on paper */
   contour: string;
+  /** Brand header band (deep forest) and the text on it */
+  header: string;
+  headerText: string;
+  headerMuted: string;
+  /** Golden amber call to action ("Explore", "Find an adventure") and its text */
+  cta: string;
+  ctaText: string;
+  /** Amber dark enough for small text on ivory */
+  accentText: string;
+  /** Sage supporting tone */
+  sage: string;
 }
+
+/** Founder-approved brand palette (docs/brand). Independent of the road colours people choose. */
+export const BRAND = { forest: '#173B31', ivory: '#F5F0E6', charcoal: '#25332D', sage: '#A5B197', amber: '#D68A35' } as const;
 
 const light: Theme = {
   dark: false,
-  bg: '#F6F3EC',
-  card: '#FFFFFF',
-  cardAlt: '#EFEBE1',
-  text: '#1C2620',
-  muted: '#66756C',
-  tabInactive: '#3D4A42',
-  border: '#E3DDD0',
-  primary: '#2F6B4F',
-  primaryText: '#FFFFFF',
-  accent: '#E07A3F',
-  danger: '#D64545',
+  bg: BRAND.ivory,
+  card: '#FFFDF8',
+  cardAlt: '#ECE6D8',
+  text: BRAND.charcoal,
+  muted: '#5E6962',
+  tabInactive: '#3E4A44',
+  border: '#E1D9C8',
+  primary: BRAND.forest,
+  primaryText: BRAND.ivory,
+  accent: BRAND.amber,
+  danger: '#C8423B',
   record: '#E5484D',
-  overlay: 'rgba(255,255,255,0.94)',
-  shadow: '#2B2418',
-  paper: '#EDE4D0',
-  contour: '#8A7B5A',
+  overlay: 'rgba(255,253,248,0.95)',
+  shadow: '#1B241F',
+  paper: '#EAE3D3',
+  contour: '#8C8670',
+  header: BRAND.forest,
+  headerText: BRAND.ivory,
+  headerMuted: '#C9D0BE',
+  cta: BRAND.amber,
+  ctaText: BRAND.charcoal,
+  accentText: '#9A5A16',
+  sage: BRAND.sage,
 };
 
 const dark: Theme = {
   dark: true,
-  bg: '#0E1411',
-  card: '#18211C',
-  cardAlt: '#212C26',
-  text: '#EEF3EF',
-  muted: '#93A39A',
+  bg: '#0F1A16',
+  card: '#172520',
+  cardAlt: '#20302A',
+  text: '#EEF0EA',
+  muted: '#9AA89F',
   tabInactive: '#C9D4CD',
-  border: '#2A372F',
-  primary: '#5FB38A',
-  primaryText: '#08130D',
-  accent: '#F09A5B',
+  border: '#28392F',
+  primary: BRAND.sage,
+  primaryText: '#10231D',
+  accent: '#E39A4B',
   danger: '#F26D6D',
   record: '#FF6369',
-  overlay: 'rgba(24,33,28,0.95)',
+  overlay: 'rgba(23,37,32,0.95)',
   shadow: '#000000',
-  paper: '#16211B',
-  contour: '#7FA88F',
+  paper: '#10231D',
+  contour: '#6F8A78',
+  header: '#10231D',
+  headerText: BRAND.ivory,
+  headerMuted: '#A9B5A6',
+  cta: '#E39A4B',
+  ctaText: '#10231D',
+  accentText: '#E9A75E',
+  sage: BRAND.sage,
 };
 
 export function useTheme(): Theme {

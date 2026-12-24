@@ -1,6 +1,7 @@
 import { WALK_COLOR } from '../../core/walk';
 import { PURPOSE_KEYS, purposeColor, purposeLabel } from '../../core/purpose';
 import { Ionicons } from '@expo/vector-icons';
+import { LinearGradient } from 'expo-linear-gradient';
 import * as Haptics from 'expo-haptics';
 import { curatedPhoto, placeParam } from '../../services/placeGallery';
 import { suitability } from '../../core/quality';
@@ -10,6 +11,7 @@ import { ActivityIndicator, Alert, Image, Linking, Modal, Pressable, ScrollView,
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ExploreMap, ExploreMapHandle, MapPin } from '../../components/ExploreMap';
 import { Patch } from '../../components/art';
+import { BrandMark } from '../../components/brand';
 import { Avatar, Button, Chip, IconButton, Row, T } from '../../components/ui';
 import { Suggestion } from '../../core/explore';
 import { LonLat, haversine } from '../../core/geo';
@@ -31,9 +33,8 @@ import { familyDiscoveries } from '../../services/sync';
 import { mapState } from '../../state/mapState';
 import { savePlaceForLater } from '../../services/placeActions';
 import { store, toast, useApp } from '../../state/store';
-import { WANDER_AMBER, cardShadow, fmtClock, fmtDate, fmtDuration, fmtKm, radius, useTheme } from '../../theme';
+import { BRAND, WANDER_AMBER, cardShadow, fmtClock, fmtDate, fmtDuration, fmtKm, radius, useTheme } from '../../theme';
 
-const BADGE = require('../../../assets/widget/widget_badge.png');
 
 type Panel =
   | { kind: 'none' }
@@ -346,7 +347,7 @@ export default function ExploreScreen() {
       {!driverLocked ? (
         <View style={{ position: 'absolute', top: insets.top + 10, left: 12, right: 12, gap: 10 }}>
           <Pressable accessibilityRole="search" accessibilityLabel="Search a place or address" onPress={() => router.push('/search')} style={[{ height: 54, borderRadius: radius.pill, backgroundColor: t.overlay, flexDirection: 'row', alignItems: 'center', paddingLeft: 7, paddingRight: 11, gap: 10, borderWidth: 1, borderColor: t.border }, cardShadow(t)]}>
-            <Image source={BADGE} style={{ width: 40, height: 40, borderRadius: 20 }} />
+            <View style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: t.header, alignItems: 'center', justifyContent: 'center' }}><BrandMark size={24} color={t.headerText} /></View>
             <T color={destination ? t.text : t.muted} numberOfLines={1} style={{ flex: 1 }}>{destination ? destination.name : 'Search places, towns or roads'}</T>
             {!destination ? <Ionicons name="search" size={20} color={t.muted} /> : null}
             {destination ? (
@@ -714,41 +715,38 @@ function WelcomeCard({ km, featured, showDistance, week, autoLabel, autoOn, auto
   const w = Math.min(width, 560) - 24 - 28;
   const facts = week ? lifeFacts(week).slice(0, 2) : [];
   return (
-    <View style={[{ backgroundColor: t.overlay, borderRadius: 26, padding: 14, gap: 12, borderWidth: 1, borderColor: t.border }, cardShadow(t)]}>
-      <Pressable onPress={onToggleSmall} hitSlop={12} accessibilityLabel="Make the card smaller" style={{ position: 'absolute', right: 10, top: 8, padding: 6, zIndex: 2 }}>
-        <Ionicons name="chevron-down" size={22} color={t.muted} />
-      </Pressable>
-      <View style={{ gap: 2, paddingRight: 30, paddingHorizontal: 4 }}>
-        <T variant="label" color={t.primary} style={{ fontSize: 11 }}>{greeting()}</T>
-        <T variant="display" numberOfLines={1} adjustsFontSizeToFit>See what’s out there</T>
-      </View>
-
-      {featured ? (
-        <Pressable onPress={() => onPlace(featured)} accessibilityRole="button" accessibilityLabel={`Featured nearby: ${placeLabel(featured)}. ${whyGo(featured)}`}
-          style={({ pressed }) => [{ borderRadius: 18, overflow: 'hidden', backgroundColor: t.cardAlt }, pressed && { opacity: 0.9 }]}>
-          <PlacePhoto place={featured} width={w} height={118} onPress={() => onPlace(featured)} />
-          <View style={{ padding: 12, gap: 2 }}>
-            <T variant="label" color={PLACE_KINDS[featured.kind].color} style={{ fontSize: 10.5 }} numberOfLines={1}>
-              Nearby · {PLACE_KINDS[featured.kind].label}{showDistance ? ` · ${fmtKm(featured.distance)} away` : ''}
-            </T>
-            <T style={{ fontFamily: 'Fraunces_600SemiBold', fontSize: 19, lineHeight: 23 }} numberOfLines={1}>{placeLabel(featured)}</T>
-            <T variant="small" numberOfLines={2}>{whyGo(featured)}</T>
-          </View>
-        </Pressable>
-      ) : (
-        <View style={{ borderRadius: 18, overflow: 'hidden', backgroundColor: t.cardAlt, flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12 }}>
-          <Patch motif="trailhead" palette="forest" size={58} />
-          <T variant="small" style={{ flex: 1 }}>No places nearby yet. Zoom in on an area, or let the planner suggest an outing.</T>
+    <View style={[{ backgroundColor: t.overlay, borderRadius: 24, padding: 10, gap: 10, borderWidth: 1, borderColor: t.border }, cardShadow(t)]}>
+      <View style={{ borderRadius: 18, overflow: 'hidden', backgroundColor: t.header }}>
+        {featured ? <PlacePhoto place={featured} width={w + 8} height={170} onPress={() => onPlace(featured)} /> : <View style={{ height: 120 }} />}
+        <LinearGradient pointerEvents="none" colors={['rgba(16,35,29,0.0)', 'rgba(16,35,29,0.55)', 'rgba(16,35,29,0.92)']} locations={[0, 0.45, 1]}
+          style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 }} />
+        <View pointerEvents="box-none" style={{ position: 'absolute', left: 14, right: 14, top: 12, flexDirection: 'row', alignItems: 'center', gap: 7 }}>
+          <View style={{ width: 26, height: 26, borderRadius: 13, backgroundColor: 'rgba(16,35,29,0.7)', alignItems: 'center', justifyContent: 'center' }}><BrandMark size={16} color={BRAND.ivory} /></View>
+          <T variant="label" color={BRAND.ivory} style={{ fontSize: 11, flex: 1, textShadowColor: '#0008', textShadowRadius: 4 }}>{greeting()}</T>
+          <Pressable onPress={onToggleSmall} hitSlop={12} accessibilityLabel="Make the card smaller" style={{ width: 32, height: 32, borderRadius: 16, backgroundColor: 'rgba(16,35,29,0.7)', alignItems: 'center', justifyContent: 'center' }}>
+            <Ionicons name="chevron-down" size={20} color={BRAND.ivory} />
+          </Pressable>
         </View>
-      )}
+        <Pressable onPress={() => featured && onPlace(featured)} disabled={!featured} accessibilityRole="button"
+          accessibilityLabel={featured ? `Featured nearby: ${placeLabel(featured)}. ${whyGo(featured)}` : 'See what’s out there'}
+          style={{ position: 'absolute', left: 14, right: 14, bottom: featured ? 30 : 12, gap: 2 }}>
+          <T style={{ fontFamily: 'BarlowCondensed_700Bold', fontSize: 30, lineHeight: 32, letterSpacing: 0.6, color: BRAND.ivory, textTransform: 'uppercase' }} numberOfLines={1} adjustsFontSizeToFit>See what’s out there</T>
+          {featured ? (
+            <T style={{ color: BRAND.ivory, fontSize: 13.5, fontWeight: '700' }} numberOfLines={1}>
+              {placeLabel(featured)}<T style={{ color: '#E8E2D4', fontSize: 13, fontWeight: '400' }}>{` · ${PLACE_KINDS[featured.kind].label}${showDistance ? ` · ${fmtKm(featured.distance)}` : ''}`}</T>
+            </T>
+          ) : <T style={{ color: '#E8E2D4', fontSize: 13 }}>No places nearby yet: zoom in on an area or let the planner suggest one.</T>}
+        </Pressable>
+      </View>
+      {featured ? <T variant="small" numberOfLines={2} style={{ paddingHorizontal: 6, marginTop: -2 }}>{whyGo(featured)}</T> : null}
 
-      <Button title="Start recording" icon="play" size="lg" onPress={onStart} />
+      <Button title="Find an adventure" icon="arrow-forward" kind="cta" size="lg" onPress={() => router.push('/plan')} />
       <Row gap={10}>
         <Button title="Just wander" icon="compass" kind="secondary" onPress={onWander} style={{ flex: 1 }} />
-        <Button title="Find an adventure" icon="sparkles" kind="secondary" onPress={() => router.push('/plan')} style={{ flex: 1 }} />
+        <Button title="Start recording" icon="play" onPress={onStart} style={{ flex: 1 }} />
       </Row>
 
-      <Pressable onPress={() => router.push('/life')} accessibilityRole="button" accessibilityLabel="My life mapped: your week in the world" style={{ gap: 6, paddingHorizontal: 4 }}>
+      <Pressable onPress={() => router.push('/life')} accessibilityRole="button" accessibilityLabel="My life mapped: your week in numbers" style={{ gap: 6, paddingHorizontal: 4 }}>
         <Row style={{ justifyContent: 'space-between' }}>
           <T variant="small" style={{ fontWeight: '800', fontSize: 12 }} color={t.text}>Your week in numbers</T>
           <T variant="small" style={{ fontSize: 12 }} numberOfLines={1}>{week?.trips ? facts.join(' · ') : km == null ? 'Loading…' : km > 0 ? `${fmtKm(km)} explored so far` : 'Nothing yet this week'}</T>

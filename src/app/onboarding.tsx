@@ -2,7 +2,8 @@ import { Ionicons } from '@expo/vector-icons';
 import { Redirect, router } from 'expo-router';
 import React, { useState } from 'react';
 import { Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, View, useWindowDimensions } from 'react-native';
-import { SceneArt } from '../components/art';
+import { Topo } from '../components/art';
+import { BrandLockup } from '../components/brand';
 import { enableAutoTrack } from '../services/autoTrack';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Avatar, Button, Input, Row, T } from '../components/ui';
@@ -44,10 +45,13 @@ export default function Onboarding() {
         {step === 0 ? (
           <View style={{ flex: 1, gap: 16 }}>
             <View style={{ marginHorizontal: -24, marginTop: -(insets.top + 32), borderBottomLeftRadius: 32, borderBottomRightRadius: 32, overflow: 'hidden' }}>
-              <SceneArt motif="road" palette="dusk" width={width} height={insets.top + 250} crop />
-              <View style={{ position: 'absolute', left: 24, right: 24, bottom: 20 }}>
-                <T style={{ color: '#fff', fontSize: 12, fontWeight: '800', letterSpacing: 1.8 }}>FIND THE ROADS YOU’VE NEVER DRIVEN</T>
-                <T style={{ color: '#fff', fontFamily: 'Fraunces_600SemiBold', fontSize: 38, lineHeight: 42 }}>Road Less{'\n'}Travelled</T>
+              <View style={{ backgroundColor: t.header, paddingTop: insets.top + 40, paddingBottom: 28, paddingHorizontal: 24, gap: 26 }}>
+                <Topo width={width} height={insets.top + 260} seed={17} color={t.sage} opacity={0.12} />
+                <BrandLockup color={t.headerText} size={64} tagline />
+                <View style={{ gap: 6 }}>
+                  <T style={{ color: t.sage, fontSize: 12, fontWeight: '800', letterSpacing: 1.8 }}>FIND THE ROADS YOU’VE NEVER DRIVEN</T>
+                  <T style={{ color: t.headerText, fontFamily: 'Barlow_700Bold', fontSize: 26, lineHeight: 31 }}>Every road you drive, walk and wander, mapped.</T>
+                </View>
               </View>
             </View>
             <T color={t.muted}>Every road you drive gets coloured in. Wander without a plan, stop at places worth the detour, and collect patches as your map fills up.</T>

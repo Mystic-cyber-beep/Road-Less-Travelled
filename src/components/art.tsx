@@ -73,11 +73,11 @@ export function RouteThumb({ segs, size = 84, color, seed = 1, style, children }
   segs: LonLat[][]; size?: number; color: string; seed?: number; style?: StyleProp<ViewStyle>; children?: ReactNode;
 }) {
   const t = useTheme();
-  const paper = t.dark ? '#1F2A24' : '#EFE8D8';
+  const paper = t.dark ? '#1F2A24' : '#E7EADF';
   const { paths, start, end } = useMemo(() => projectRoute(segs, size, 10), [segs, size]);
   return (
     <View style={[{ width: size, height: size, borderRadius: 16, overflow: 'hidden', backgroundColor: paper }, style]}>
-      <Topo width={size} height={size} seed={seed} opacity={t.dark ? 0.18 : 0.16} hills={2} rings={6} color={t.dark ? '#8FB59F' : '#8A7B5A'} />
+      <Topo width={size} height={size} seed={seed} opacity={t.dark ? 0.18 : 0.16} hills={2} rings={6} color={t.dark ? '#8FB59F' : '#8E9A80'} />
       <Svg width={size} height={size} style={{ position: 'absolute' }}>
         {paths.map((d, i) => <Path key={'h' + i} d={d} stroke={t.dark ? '#000' : '#fff'} strokeOpacity={0.7} strokeWidth={6} fill="none" strokeLinecap="round" strokeLinejoin="round" />)}
         {paths.map((d, i) => <Path key={'p' + i} d={d} stroke={color} strokeWidth={3} fill="none" strokeLinecap="round" strokeLinejoin="round" />)}
@@ -94,7 +94,7 @@ export function DayThumb({ trips, width, height, seed = 1, style, children }: {
   trips: { segs: LonLat[][]; color: string }[]; width: number; height: number; seed?: number; style?: StyleProp<ViewStyle>; children?: ReactNode;
 }) {
   const t = useTheme();
-  const paper = t.dark ? '#1F2A24' : '#EFE8D8';
+  const paper = t.dark ? '#1F2A24' : '#E7EADF';
   const drawn = useMemo(() => {
     const all = trips.flatMap((x) => x.segs);
     const box = Math.max(width, height);
@@ -106,7 +106,7 @@ export function DayThumb({ trips, width, height, seed = 1, style, children }: {
   }, [trips, width, height]);
   return (
     <View style={[{ width, height, borderRadius: 18, overflow: 'hidden', backgroundColor: paper }, style]}>
-      <Topo width={width} height={height} seed={seed} opacity={t.dark ? 0.18 : 0.16} hills={3} rings={7} color={t.dark ? '#8FB59F' : '#8A7B5A'} />
+      <Topo width={width} height={height} seed={seed} opacity={t.dark ? 0.18 : 0.16} hills={3} rings={7} color={t.dark ? '#8FB59F' : '#8E9A80'} />
       <Svg width={width} height={height} style={{ position: 'absolute' }}>
         {drawn.flatMap((g, gi) => g.paths.map((d, i) => <Path key={`h${gi}-${i}`} d={d} transform={`translate(${g.dx},${g.dy})`} stroke={t.dark ? '#000' : '#fff'} strokeOpacity={0.75} strokeWidth={6.5} fill="none" strokeLinecap="round" strokeLinejoin="round" />))}
         {drawn.flatMap((g, gi) => g.paths.map((d, i) => <Path key={`p${gi}-${i}`} d={d} transform={`translate(${g.dx},${g.dy})`} stroke={g.color} strokeWidth={3.2} fill="none" strokeLinecap="round" strokeLinejoin="round" />))}

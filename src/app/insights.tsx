@@ -93,7 +93,7 @@ function Insights() {
           <Card style={{ gap: 10 }}>
             {places.map((p, i) => (
               <Row key={p.name} style={{ justifyContent: 'space-between' }}>
-                <Row gap={10} style={{ flex: 1 }}><T style={{ fontFamily: 'Fraunces_600SemiBold', width: 20 }}>{i + 1}</T><T style={{ flex: 1 }} numberOfLines={1}>{p.name}</T></Row>
+                <Row gap={10} style={{ flex: 1 }}><T style={{ fontFamily: 'Barlow_700Bold', width: 20 }}>{i + 1}</T><T style={{ flex: 1 }} numberOfLines={1}>{p.name}</T></Row>
                 <T variant="small">{p.trips} trip{p.trips > 1 ? 's' : ''}</T>
               </Row>
             ))}

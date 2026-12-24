@@ -14,11 +14,11 @@ import { EMPTY_WIDGET, type RoadWidgetProps } from './types';
 const RoadTracker = (p: RoadWidgetProps, env: WidgetEnvironment) => {
   'widget';
   const dark = env.colorScheme === 'dark';
-  const bg = dark ? '#17271F' : '#F6F0E2';
-  const ink = dark ? '#F1EEE4' : '#1D2B24';
+  const bg = dark ? '#10231D' : '#F5F0E6';
+  const ink = dark ? '#F5F0E6' : '#25332D';
   const muted = dark ? '#A8B7AD' : '#6A746C';
   const live = p.mode === 'recording' || p.mode === 'checking';
-  const accent = live ? '#C4553F' : dark ? '#3F8A63' : '#2F6B4F';
+  const accent = live ? '#C4553F' : dark ? '#2E5A4B' : '#173B31';
   return (
     <VStack spacing={4} modifiers={[containerBackground(bg, 'widget'), widgetURL(p.actionUrl)]}>
       {p.badge ? (
@@ -44,10 +44,10 @@ const RoadExplorer = (p: RoadWidgetProps, env: WidgetEnvironment) => {
   const dark = env.colorScheme === 'dark';
   const bg = dark ? '#16241D' : '#EFE7D4';
   const chip = dark ? '#14211BE6' : '#FCF8EFEB';
-  const ink = dark ? '#F1EEE4' : '#1D2B24';
+  const ink = dark ? '#F5F0E6' : '#25332D';
   const muted = dark ? '#A8B7AD' : '#6A746C';
   const live = p.mode === 'recording' || p.mode === 'checking';
-  const accent = live ? '#C4553F' : dark ? '#3F8A63' : '#2F6B4F';
+  const accent = live ? '#C4553F' : dark ? '#2E5A4B' : '#173B31';
   const dot = p.mode === 'recording' ? '#E0533F' : p.mode === 'checking' ? '#E2A84E' : p.mode === 'paused' ? '#9AA19C' : '#5DB07F';
   const family = String(env.widgetFamily ?? 'systemMedium');
   const small = family === 'systemSmall';
