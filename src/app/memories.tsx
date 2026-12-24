@@ -54,7 +54,7 @@ export default function Memories() {
             <View style={{ flex: 1 }}>
               <Row gap={8}><T style={{ color: '#F2C46D', fontSize: 11, fontWeight: '800', letterSpacing: 1.4 }}>WANDERER</T><StatusTag kind="preview" /></Row>
               <T style={{ color: '#fff', fontFamily: 'Barlow_700Bold', fontSize: 22 }}>Your {y} recap</T>
-              <T style={{ color: '#ffffffcc', fontSize: 13 }}>The year’s roads, places and patches as a story</T>
+              <T style={{ color: '#ffffffcc', fontSize: 13 }}>The year’s roads, places and stamps as a story</T>
             </View>
             <Ionicons name="play-circle" size={40} color="#F2C46D" />
           </Row>
@@ -126,7 +126,7 @@ function MonthCard({ m }: { m: MonthMemory }) {
               const p = patchOf(id);
               return p ? <Patch key={id} motif={p.motif} palette={p.palette} shape={p.shape} size={38} /> : null;
             })}
-            <T variant="small" style={{ flex: 1 }}>{m.patches.length} patch{m.patches.length === 1 ? '' : 'es'} collected</T>
+            <T variant="small" style={{ flex: 1 }}>{m.patches.length} stamp{m.patches.length === 1 ? '' : 's'} collected</T>
           </Row>
         ) : null}
       </View>

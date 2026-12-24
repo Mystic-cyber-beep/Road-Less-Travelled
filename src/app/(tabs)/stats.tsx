@@ -9,7 +9,7 @@ import { useFocusEffect } from 'expo-router';
 import React, { useCallback, useState } from 'react';
 import { ActivityIndicator, Modal, Pressable, ScrollView, View, useWindowDimensions } from 'react-native';
 import { router } from 'expo-router';
-import { Patch, Topo } from '../../components/art';
+import { Stamp, Topo } from '../../components/art';
 import { BigStat, ScreenHeader, StatusShield, StatusTag } from '../../components/brand';
 import { Avatar, Button, Card, Chip, Input, Progress, Row, Section, T } from '../../components/ui';
 import { ACHIEVEMENTS, Achievement, StatsSnapshot } from '../../core/achievements';
@@ -129,26 +129,44 @@ export default function Stats() {
                 <BigStat value={km(onFoot.d / 1000)} label="walked" color={WALK_COLOR} />
                 <BigStat value={onFoot.steps != null ? onFoot.steps.toLocaleString(deviceLocale()) : '—'} label="steps counted" />
               </Row>
-              <T variant="small">Walks are kept apart from driving: they don’t colour roads or count towards driving patches. Steps only show when your phone counted them.</T>
+              <T variant="small">Walks are kept apart from driving: they don’t colour roads or count towards driving stamps. Steps only show when your phone counted them.</T>
             </Card>
           </Section>
         ) : null}
 
-        <Section title="Milestones">
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
-            {milestones.map((a) => {
-              const ps = patchOf(a.id);
-              const done = !!unlockedAt[a.id];
-              return (
-                <Pressable key={a.id} onPress={() => setOpen(a)} accessibilityLabel={`${a.title}. ${done ? 'Collected' : 'Not yet'}`}
-                  style={({ pressed }) => [{ width: cell, alignItems: 'center', paddingVertical: 10, paddingHorizontal: 4, borderRadius: radius.md, backgroundColor: done ? t.card : 'transparent', gap: 6 }, pressed && { opacity: 0.7 }]}>
-                  <Patch motif={ps.motif} palette={ps.palette} shape={ps.shape} size={Math.min(76, cell - 20)} locked={!done} />
-                  <T style={{ fontWeight: '800', fontSize: 13, lineHeight: 16, textAlign: 'center', color: done ? t.text : t.muted }} numberOfLines={2}>{a.title}</T>
-                  <T variant="small" style={{ fontSize: 11, lineHeight: 14, textAlign: 'center' }} numberOfLines={2}>{done ? fmtDate(unlockedAt[a.id]) : a.description}</T>
-                </Pressable>
-              );
-            })}
-          </View>
+        <Section title="Stamps" right={<T variant="small">{got} of {ACHIEVEMENTS.length}</T>}>
+          {(() => {
+            const earned = milestones.filter((a) => unlockedAt[a.id]);
+            const next = [...ACHIEVEMENTS].filter((a) => !unlockedAt[a.id]).map((a) => ({ a, p: snap ? a.progress(snap) : 0 })).sort((x, y) => y.p - x.p)[0];
+            return (
+              <Card style={{ gap: 12 }}>
+                {earned.length ? (
+                  <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+                    {earned.slice(0, 6).map((a, i) => {
+                      const ps = patchOf(a.id);
+                      return (
+                        <Pressable key={a.id} onPress={() => setOpen(a)} accessibilityLabel={`${a.title}, collected ${fmtDate(unlockedAt[a.id])}`} style={{ width: cell - 4, alignItems: 'center', gap: 4 }}>
+                          <Stamp motif={ps.motif} palette={ps.palette} size={Math.min(64, cell - 30)} seed={i + 1} />
+                          <T style={{ fontWeight: '700', fontSize: 12, lineHeight: 15, textAlign: 'center' }} numberOfLines={2}>{a.title}</T>
+                        </Pressable>
+                      );
+                    })}
+                  </View>
+                ) : <T variant="small">Stamps mark firsts: your first new road, first walk, first town. None yet.</T>}
+                {next ? (
+                  <Pressable onPress={() => setOpen(next.a)} accessibilityRole="button" style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingTop: earned.length ? 10 : 0, borderTopWidth: earned.length ? 1 : 0, borderTopColor: t.border }}>
+                    <Stamp motif={patchOf(next.a.id).motif} size={44} locked progress={next.p} />
+                    <View style={{ flex: 1 }}>
+                      <T variant="label">Next</T>
+                      <T style={{ fontWeight: '700' }} numberOfLines={1}>{next.a.title}</T>
+                      <T variant="small" numberOfLines={2}>{progressText(next.a, snap, kmShort) ?? next.a.description}</T>
+                    </View>
+                    <Ionicons name="chevron-forward" size={16} color={t.muted} />
+                  </Pressable>
+                ) : null}
+              </Card>
+            );
+          })()}
         </Section>
 
         <Section title="Your trip mix" right={<Pressable onPress={() => router.push('/insights')} hitSlop={8}><T variant="small" color={t.primary} style={{ fontWeight: '700' }}>More insights ›</T></Pressable>}>
@@ -173,8 +191,8 @@ export default function Stats() {
           </Card>
         </Section>
 
-        <Section title="All patches">
-          <Button title={allPatches ? 'Hide patches' : `See all patches · ${got} collected`} icon={allPatches ? 'chevron-up' : 'chevron-down'} kind="ghost" size="sm" onPress={() => setAllPatches(!allPatches)} />
+        <Section title="All stamps">
+          <Button title={allPatches ? 'Hide stamps' : `See all stamps · ${got} collected`} icon={allPatches ? 'chevron-up' : 'chevron-down'} kind="ghost" size="sm" onPress={() => setAllPatches(!allPatches)} />
           {allPatches ? <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
             {[...ACHIEVEMENTS].sort((a, b) => Number(!!unlockedAt[b.id]) - Number(!!unlockedAt[a.id])).map((a) => {
               const ps = patchOf(a.id);
@@ -183,14 +201,14 @@ export default function Stats() {
               return (
                 <Pressable key={a.id} onPress={() => setOpen(a)} accessibilityLabel={`${a.title}. ${done ? 'Collected' : 'Not yet collected'}`}
                   style={({ pressed }) => [{ width: cell, alignItems: 'center', paddingVertical: 12, paddingHorizontal: 4, borderRadius: radius.md, backgroundColor: done ? t.card : 'transparent', gap: 6 }, pressed && { opacity: 0.7 }]}>
-                  <Patch motif={ps.motif} palette={ps.palette} shape={ps.shape} size={Math.min(88, cell - 16)} locked={!done} progress={prog} />
+                  <Stamp motif={ps.motif} palette={ps.palette} size={Math.min(80, cell - 20)} locked={!done} progress={prog} seed={a.id.length} />
                   <T style={{ fontWeight: '800', fontSize: 13, lineHeight: 16, textAlign: 'center', color: done ? t.text : t.muted }} numberOfLines={2}>{a.title}</T>
                   <T variant="small" style={{ fontSize: 11, lineHeight: 14, textAlign: 'center' }} numberOfLines={1}>{done ? fmtDate(unlockedAt[a.id]) : progressText(a, snap, kmShort) ?? 'Not yet'}</T>
                 </Pressable>
               );
             })}
           </View> : null}
-          <T variant="small" style={{ marginTop: 6 }}>Patches are a bit of fun, never a ranking. Everyone gets the same ones, members or not.</T>
+          <T variant="small" style={{ marginTop: 6 }}>Stamps are a record of firsts, never a ranking. Everyone gets the same ones, members or not.</T>
         </Section>
 
       </View>
@@ -241,7 +259,7 @@ function PatchDetail({ a, snap, unlockedAt, onClose }: { a: Achievement | null; 
     <Modal visible transparent animationType="fade" onRequestClose={onClose} statusBarTranslucent>
       <Pressable onPress={onClose} style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.55)', alignItems: 'center', justifyContent: 'center', padding: 24 }}>
         <Pressable style={{ backgroundColor: t.card, borderRadius: 28, padding: 24, alignItems: 'center', gap: 10, width: '100%', maxWidth: 380 }}>
-          <Patch motif={ps.motif} palette={ps.palette} shape={ps.shape} size={170} locked={!unlockedAt} progress={prog} />
+          <Stamp motif={ps.motif} palette={ps.palette} size={170} locked={!unlockedAt} progress={prog} seed={3} />
           <T variant="eyebrow" color={unlockedAt ? t.accent : t.muted}>{unlockedAt ? `Collected ${fmtDate(unlockedAt)}` : `${Math.round(prog * 100)}% of the way`}</T>
           <T variant="display" center>{a.title}</T>
           <T center>{a.description}</T>
@@ -351,7 +369,7 @@ function AdventuresEntry() {
     <Pressable onPress={() => router.push('/adventures')} accessibilityRole="button" accessibilityLabel="Adventures"
       style={({ pressed }) => [{ marginTop: 16, backgroundColor: t.card, borderRadius: radius.lg, padding: 14, flexDirection: 'row', gap: 12, alignItems: 'center',
         borderWidth: 1, borderColor: t.border }, pressed && { opacity: 0.85 }]}>
-      <Patch motif={first?.spec.motif ?? 'signpost'} palette={first?.spec.palette ?? 'meadow'} size={52} />
+      <Stamp motif={first?.spec.motif ?? 'signpost'} palette={first?.spec.palette ?? 'meadow'} size={52} seed={2} />
       <View style={{ flex: 1 }}>
         <T style={{ fontWeight: '800' }}>{first ? first.spec.title : 'Adventures'}</T>
         <T variant="small">{first ? `${Math.round(challengeProgress(first.spec, first.activity) * 100)}% done${active.length > 1 ? ` · ${active.length - 1} more going` : ''}`

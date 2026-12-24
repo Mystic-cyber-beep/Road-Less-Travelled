@@ -28,7 +28,7 @@ export default function Recap() {
         style={{ position: 'absolute', zIndex: 5, top: insets.top + 10, right: 16, width: 40, height: 40, borderRadius: 20, backgroundColor: '#0006', alignItems: 'center', justifyContent: 'center' }}>
         <Ionicons name="close" size={22} color="#fff" />
       </Pressable>
-      <WandererGate title="Your story, told back to you" text="Monthly and yearly recaps turn your roads, places, walks and patches into an illustrated story you can share.">
+      <WandererGate title="Your story, told back to you" text="Monthly and yearly recaps turn your roads, places, walks and stamps into a story you can share.">
         <Story year={params.year ? Number(params.year) : undefined} month={params.month} />
       </WandererGate>
     </View>
@@ -60,7 +60,7 @@ function Story({ year, month }: { year?: number; month?: string }) {
       <SceneArt motif={art.motif} palette={art.palette} width={width - 48} height={(width - 48) * 0.75} style={{ borderRadius: 24, overflow: 'hidden' }} crop />
       <T style={{ color: GOLD, fontSize: 13, fontWeight: '800', letterSpacing: 2, marginTop: 24 }}>{(me.name || 'YOUR').toUpperCase()}’S RECAP</T>
       <T style={{ color: INK, fontFamily: 'BarlowCondensed_700Bold', fontSize: 44, lineHeight: 50 }}>{label}</T>
-      <T style={{ color: INK + 'cc', fontSize: 17 }}>The roads you found, the places you stopped, the patches you earned.</T>
+      <T style={{ color: INK + 'cc', fontSize: 17 }}>The roads you found, the places you stopped, the stamps you collected.</T>
     </Page>,
     <Page key="road" w={width} h={pageH} seed={7}>
       <T style={{ color: GOLD, fontSize: 13, fontWeight: '800', letterSpacing: 2 }}>NEW ROAD</T>
@@ -97,7 +97,7 @@ function Story({ year, month }: { year?: number; month?: string }) {
       </Page>,
     ] : []),
     <Page key="patches" w={width} h={pageH} seed={29}>
-      <T style={{ color: GOLD, fontSize: 13, fontWeight: '800', letterSpacing: 2 }}>PATCHES COLLECTED</T>
+      <T style={{ color: GOLD, fontSize: 13, fontWeight: '800', letterSpacing: 2 }}>STAMPS COLLECTED</T>
       <T style={{ color: INK, fontFamily: 'BarlowCondensed_700Bold', fontSize: 52 }}>{r.patches.length}</T>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 14, marginTop: 8 }}>
         {r.patches.slice(0, 9).map((id) => {
@@ -117,7 +117,7 @@ function Story({ year, month }: { year?: number; month?: string }) {
       <T style={{ color: INK, fontFamily: 'BarlowCondensed_700Bold', fontSize: 34, marginTop: 18 }}>Adventure is closer than you think.</T>
       <T style={{ color: INK + 'cc', fontSize: 16, marginTop: 6 }}>Where to next?</T>
       <Pressable accessibilityRole="button" onPress={() => Share.share({ message:
-        `My ${label} on Road Less Travelled: ${fmtKm(r.newM, 0)} of new road, ${r.drives} drives${r.walks ? `, ${r.walks} walks` : ''}, ${r.places} places saved and ${r.patches.length} patches collected.` })}
+        `My ${label} on Road Less Travelled: ${fmtKm(r.newM, 0)} of new road, ${r.drives} drives${r.walks ? `, ${r.walks} walks` : ''}, ${r.places} places saved and ${r.patches.length} stamps collected.` })}
         style={{ marginTop: 24, backgroundColor: GOLD, borderRadius: 26, paddingVertical: 14, paddingHorizontal: 22, flexDirection: 'row', gap: 8, alignItems: 'center', alignSelf: 'flex-start' }}>
         <Ionicons name="share-outline" size={20} color="#1F3B2E" />
         <T style={{ color: '#1F3B2E', fontWeight: '800', fontSize: 16 }}>Share a summary</T>

@@ -222,8 +222,13 @@ function Scene({ m, p }: { m: Motif; p: PatchPalette }) {
   }
 }
 
-/** An embroidered-patch collectible. `progress` (0–1) draws a ring around locked patches. */
-export function Patch({ motif, palette = 'forest', shape = 'circle', size = 96, locked, progress }: {
+/** Collectibles everywhere now render as single-ink passport stamps (the owner's brand direction). */
+export function Patch({ motif, palette, size, locked, progress }: { motif: Motif; palette?: PaletteName; shape?: PatchShape; size?: number; locked?: boolean; progress?: number }) {
+  return <Stamp motif={motif} palette={palette} size={size} locked={locked} progress={progress} seed={motif.length} />;
+}
+
+/** The earlier embroidered-patch look, kept for reference. `progress` (0–1) draws a ring around locked patches. */
+export function EmbroideredPatch({ motif, palette = 'forest', shape = 'circle', size = 96, locked, progress }: {
   motif: Motif; palette?: PaletteName; shape?: PatchShape; size?: number; locked?: boolean; progress?: number;
 }) {
   const t = useTheme();
@@ -293,5 +298,47 @@ export function SceneArt({ motif, palette = 'forest', width, height, style, crop
       </Svg>
       <Topo width={width} height={height} seed={motif.length * 13} opacity={t.dark ? 0.12 : 0.1} color="#000" hills={2} rings={5} />
     </View>
+  );
+}
+
+/** Stamp inks: muted, outdoor-brand tones, one per patch palette. */
+const STAMP_INK: Record<PaletteName, string> = {
+  forest: '#173B31', dusk: '#6B3F52', ocean: '#2D5A6B', desert: '#8A4A2A', night: '#2E3D5C', meadow: '#4E6B37', gold: '#8C6414', berry: '#7E3146',
+};
+
+/**
+ * A passport stamp: a single-ink, slightly rotated rubber-stamp of the patch's scene, inside a
+ * double ring. Earned stamps are inked; not-yet ones are a faint dashed outline.
+ */
+export function Stamp({ motif, palette = 'forest', size = 72, locked, progress, seed = 0 }: {
+  motif: Motif; palette?: PaletteName; size?: number; locked?: boolean; progress?: number; seed?: number;
+}) {
+  const t = useTheme();
+  const ink = locked ? (t.dark ? '#5C6A62' : '#B5AD9B') : t.dark ? '#C9D3BE' : STAMP_INK[palette];
+  const paper = t.dark ? '#16211C' : '#FBF8F1';
+  const mix = (a: number) => ink + Math.round(a * 255).toString(16).padStart(2, '0');
+  const p: PatchPalette = { sky: paper, far: mix(0.32), near: mix(0.62), ground: ink, accent: mix(0.5), rim: ink, thread: paper };
+  const id = `st-${motif}-${palette}-${locked ? 1 : 0}-${t.dark ? 1 : 0}`;
+  const rot = ((seed * 37) % 13) - 6;
+  const ring = locked && progress != null && progress > 0 ? Math.min(0.999, progress) : 0;
+  return (
+    <Svg width={size} height={size} viewBox="0 0 120 120">
+      <Defs><ClipPath id={id}><Circle cx={60} cy={60} r={41} /></ClipPath></Defs>
+      <G transform={`rotate(${rot} 60 60)`} opacity={locked ? 0.75 : 0.92}>
+        <Circle cx={60} cy={60} r={55} stroke={ink} strokeWidth={locked ? 2 : 3.2} fill="none" strokeDasharray={locked ? '5 5' : undefined} />
+        <Circle cx={60} cy={60} r={47} stroke={ink} strokeWidth={1.4} fill="none" strokeDasharray={locked ? '3 5' : undefined} />
+        {!locked ? (
+          <G clipPath={`url(#${id})`}>
+            <Rect x={0} y={0} width={120} height={120} fill={paper} />
+            <Scene m={motif} p={p} />
+          </G>
+        ) : <Circle cx={60} cy={60} r={6} fill={ink} opacity={0.5} />}
+        {[0, 1, 2, 3].map((i) => { const a = (i * Math.PI) / 2 + Math.PI / 4; return <Circle key={i} cx={60 + Math.cos(a) * 51} cy={60 + Math.sin(a) * 51} r={1.6} fill={ink} />; })}
+      </G>
+      {ring ? (
+        <Circle cx={60} cy={60} r={58} stroke={t.cta} strokeWidth={3.5} fill="none" strokeLinecap="round"
+          strokeDasharray={`${(ring * 2 * Math.PI * 58).toFixed(1)} 400`} transform="rotate(-90 60 60)" />
+      ) : null}
+    </Svg>
   );
 }

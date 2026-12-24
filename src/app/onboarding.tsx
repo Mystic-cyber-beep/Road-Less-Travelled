@@ -54,12 +54,12 @@ export default function Onboarding() {
                 </View>
               </View>
             </View>
-            <T color={t.muted}>Every road you drive gets coloured in. Wander without a plan, stop at places worth the detour, and collect patches as your map fills up.</T>
+            <T color={t.muted}>Every road you drive gets coloured in. Wander without a plan, stop at places worth the detour, and collect passport stamps as your map fills up.</T>
             <View style={{ gap: 14 }}>
               {[
                 ['compass', WANDER_AMBER, 'Wander', 'Roads you’ve never driven glow amber. Just pick one.'],
                 ['location', '#7A5AA6', 'Places worth a stop', 'Lookouts, waterfalls, beaches and picnic spots near you.'],
-                ['ribbon', t.accent, 'Adventure Passport', 'Collect embroidered patches as you explore.'],
+                ['ribbon', t.accent, 'Adventure Passport', 'A stamp for each first: new roads, towns, walks.'],
               ].map(([icon, color, title, text]) => (
                 <Row key={title} gap={14}>
                   <View style={{ width: 44, height: 44, borderRadius: 14, backgroundColor: color + '22', alignItems: 'center', justifyContent: 'center' }}>

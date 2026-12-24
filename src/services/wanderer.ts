@@ -24,7 +24,7 @@ export interface WandererFeature { icon: string; title: string; text: string; st
 export const WANDERER_FEATURES: WandererFeature[] = [
   { icon: 'sparkles', title: 'Adventure Planner', text: 'Tell it how long you have and what you feel like (coast, lookouts, waterfalls, bush, a picnic). It finds real places at the right distance, favouring areas you have never explored.', status: 'preview', route: '/plan' },
   { icon: 'analytics', title: 'Exploration insights', text: 'Month-by-month adventure, everyday and work driving, new versus familiar road, your favourite day to explore, adventure streaks and the towns you explore most.', status: 'preview', route: '/insights' },
-  { icon: 'images', title: 'Story recaps', text: 'Each month and year of exploring told back to you as an illustrated story: new road, why you drove, your biggest trip, your photos and the patches you earned. Trip photos and Memories themselves are free.', status: 'preview', route: '/memories' },
+  { icon: 'images', title: 'Story recaps', text: 'Each month and year of exploring told back to you as an illustrated story: new road, why you drove, your biggest trip, your photos and the stamps you collected. Trip photos and Memories themselves are free.', status: 'preview', route: '/memories' },
   { icon: 'trophy', title: 'Custom challenges', text: 'Build your own adventures from real steps (stop at three waterfalls, walk 20 km, explore new streets) with a name, badge and time limit. Starter adventures and family challenges stay free. Challenges with friends outside your family are planned.', status: 'preview', route: '/challenge-new' },
   { icon: 'cloud-download', title: 'Offline discovery packs', text: 'When you download an area for offline use, the places worth exploring there are saved too, so Nearby and place pins work without reception.', status: 'preview', route: '/offline' },
   { icon: 'color-palette', title: 'Map themes and trip colours', text: 'Different map styles and a colour per trip.', status: 'planned' },
@@ -38,7 +38,7 @@ export const FREE_FEATURES = [
   'Wander mode and unfamiliar roads',
   'Nearby places, Save for later, Surprise me',
   'Discoveries with photos and notes',
-  'Adventure Passport patches',
+  'Adventure Passport stamps',
   'Trip tags: Adventure, Everyday, Work',
   'Family sharing and both widgets',
   'Export and delete your data, always',
