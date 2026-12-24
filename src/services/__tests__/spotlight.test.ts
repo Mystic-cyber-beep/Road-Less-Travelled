@@ -1,0 +1,87 @@
+/**
+ * Photo of the week on the phone (test mode): two test explorers and the test moderator, stored
+ * like the rest of the test community. Nothing is sent anywhere.
+ */
+const fetchSpy = jest.fn(async () => { throw new Error('offline'); });
+
+function fresh() {
+  require('expo-sqlite').__resetAll();
+  jest.resetModules();
+  (globalThis as any).fetch = fetchSpy;
+  const C = require('../../core/communityPosts') as typeof import('../../core/communityPosts');
+  const community = require('../communityTest') as typeof import('../communityTest');
+  const sp = require('../spotlight') as typeof import('../spotlight');
+  return { C, community, sp };
+}
+const place = { id: 'osm:n383963968', name: 'Ingalalla Falls', kind: 'waterfall' as const, lonlat: [138.34283, -35.53108] as [number, number], verified: true };
+
+test('the editorial pool is reviewed, licensed photos of exact scenic places, landscape first', () => {
+  const { sp } = fresh();
+  const pool = sp.editorialPool();
+  expect(pool.length).toBeGreaterThanOrEqual(10);
+  for (const c of pool) {
+    expect(c.kind).toBe('editorial');
+    expect(c.asset != null || /^https:\/\/upload\.wikimedia\.org\//.test(c.uri ?? '')).toBe(true);
+    expect(c.author.length).toBeGreaterThan(1);
+    expect(['waterfall', 'beach', 'lookout', 'reserve', 'scenic', 'garden']).toContain(c.place.kind);
+  }
+  expect(pool.filter((c) => c.landscape).length).toBeGreaterThanOrEqual(8);
+});
+
+test('post with consent → moderator approves and picks → hero for the region; withdrawn → editorial; cached for offline', async () => {
+  const { C, community, sp } = fresh();
+  const now = Date.now();
+  // explorer A posts a photo and asks for it to be featured
+  await community.setActor('explorer-a');
+  const post = await community.submit({ place, caption: 'Running well after the rain this week.', photo: 'file:///kept/a1.jpg', consentPublic: true, consentRoute: false });
+  await sp.setFeatureConsent(post.id, true, true);
+  // explorer B posts one without asking
+  await community.setActor('explorer-b');
+  const other = await community.submit({ place, caption: 'Quiet morning at the falls, no one else here.', photo: 'file:///kept/b1.jpg', consentPublic: true, consentRoute: false });
+  // B can't speak for A's post
+  await expect(sp.setFeatureConsent(post.id, false, false)).rejects.toThrow(/author/);
+
+  await community.setActor('moderator');
+  await expect(sp.selectForWeek(post.id)).rejects.toThrow(/not approved yet/);
+  await community.act((s) => C.moderate(s, 'moderator', post.id, 'approved'));
+  await community.act((s) => C.moderate(s, 'moderator', other.id, 'approved'));
+  await expect(sp.selectForWeek(other.id)).rejects.toThrow(/didn’t ask/);
+  const view = await sp.moderatorView();
+  expect(view.eligible.map((p) => p.id)).toEqual([post.id]);
+  await sp.selectForWeek(post.id); // its own region: the Fleurieu
+
+  const hero = (await sp.currentSpotlight('fleurieu', now))!;
+  expect(hero.kind).toBe('member');
+  expect(hero.place).toEqual({ id: place.id, name: place.name, lonlat: place.lonlat, kind: 'waterfall' });
+  expect(hero.uri).toBe('file:///kept/a1.jpg');
+  expect(hero.regionLabel).toBe('Featured: Fleurieu Peninsula');
+  expect(hero.credit).toBe('Photo: Explorer A (test) · member photo');
+  // the global photo is still the editorial one
+  expect((await sp.currentSpotlight(null, now))!.kind).toBe('editorial');
+  // offline: the cached choice comes back at once
+  expect((await sp.cachedSpotlight('fleurieu', now))!.key).toBe(hero.key);
+
+  // the author withdraws: gone from the hero straight away
+  await community.setActor('explorer-a');
+  await community.act((s) => C.withdraw(s, 'explorer-a', post.id));
+  const after = (await sp.currentSpotlight('fleurieu', now))!;
+  expect(after.kind).toBe('editorial');
+  expect(after.key).not.toBe(hero.key);
+  expect(fetchSpy).not.toHaveBeenCalled();
+});
+
+test('the moderator removes a pick and the editorial photo shows; a cached photo expires with its week', async () => {
+  const { C, community, sp } = fresh();
+  const S = require('../../core/spotlight') as typeof import('../../core/spotlight');
+  await community.setActor('explorer-a');
+  const post = await community.submit({ place, caption: 'Running well after the rain this week.', photo: 'file:///kept/a1.jpg', consentPublic: true, consentRoute: false });
+  await sp.setFeatureConsent(post.id, true, true);
+  await community.setActor('moderator');
+  await community.act((s) => C.moderate(s, 'moderator', post.id, 'approved'));
+  await sp.selectForWeek(post.id, 'global');
+  expect((await sp.currentSpotlight())!.kind).toBe('member');
+  await sp.removeSelection(S.weekKey(), 'global', 'Better photo coming');
+  expect((await sp.currentSpotlight())!.kind).toBe('editorial');
+  const nextWeek = S.weekEnds() + 3 * 86_400_000;
+  expect(await sp.cachedSpotlight(null, nextWeek)).toBeNull();
+});

@@ -6,6 +6,7 @@ import { asPlace, catalogueIn } from './catalogue';
 import { boxAround } from './places';
 import { SCENIC_DRIVES } from '../data/scenicDrives';
 import { hasKnownPhoto } from './placeGallery';
+import { curatedFor, curatedNear, plannerNote } from './curation';
 import { getDb, kvGet, kvSet } from '../data/db';
 import { mapState } from '../state/mapState';
 import { bumpData, store, toast, useApp } from '../state/store';
@@ -44,6 +45,10 @@ export async function planOutings(prefs: OutingPrefs, onProgress: (m: string) =>
   const cat = catalogueIn(boxAround(from, 150)).map(asPlace);
   const themed = [...cat.filter((p) => themedKinds.includes(p.kind)), ...themedLive].filter((p) => !isChain(p));
   places.unshift(...cat.filter((p) => !THEMED_KINDS.includes(p.kind)));
+  // curated, reviewed destinations lead (they fold into the same card as their map record)
+  const curated = curatedNear(from, 150);
+  places.unshift(...curated.filter((p) => !THEMED_KINDS.includes(p.kind)));
+  themed.unshift(...curated.filter((p) => themedKinds.includes(p.kind)));
   onProgress('Choosing places worth the trip and checking which roads you know…');
   const usable = withContext([...mergeSamePlaces(places.filter((p) => p.name && isSuggestable(p)), haversine), ...scenicPlaces()], haversine);
   const me = store.get().me.id;
@@ -51,7 +56,14 @@ export async function planOutings(prefs: OutingPrefs, onProgress: (m: string) =>
   const nearest = (list: Place[], n: number) => list.map((p) => ({ p, d: haversine(from, p.lonlat) })).sort((a, b) => a.d - b.d).slice(0, n);
   const near = [...nearest(usable, 400), ...nearest(mergeSamePlaces(themed.filter((p) => p.name && isSuggestable(p)), haversine), 400)];
   const cands: OutingCandidate[] = [];
-  for (const { p } of near) cands.push({ ...p, photo: hasKnownPhoto(p), exploredKmNear: prefs.newRoads ? await exploredNear(p.lonlat, [me, 'local']) : 0 });
+  for (const { p } of near) {
+    const cur = curatedFor(p);
+    cands.push({
+      ...p, ...(cur && !p.info.description ? { info: { ...p.info, description: cur.curation.why } } : {}),
+      photo: hasKnownPhoto(p) || !!cur, ...(cur ? { curated: plannerNote(cur) } : {}),
+      exploredKmNear: prefs.newRoads ? await exploredNear(p.lonlat, [me, 'local']) : 0,
+    });
+  }
   const seed = Math.floor(Date.now() / 3_600_000) * 31 + again * 7919;
   return { ...buildOutings(from, cands, prefs, 3, seed), from, exact: !!here, offline };
 }

@@ -1,5 +1,5 @@
 {
- "about": "Places that may get a curated, reviewed real photo. 'near' is [lon, lat]; a photo is only bundled when reviewed is true, and only shown on a map place of one of these kinds, within km of near, whose name contains one of names. Reviewed 23–24 Dec 2026 against Commons thumbnails (right place, shows the place, suitable licence).",
+ "about": "Places that may get a curated, reviewed real photo. 'near' is [lon, lat]; a photo is only bundled when reviewed is true, and only shown on a map place of one of these kinds, within km of near, whose name contains one of names. Entries with 'curation' are curated destinations (docs/catalogue/CURATION.md): why it is worth going, access, evidence with checked dates, and Commons' own record of the photo ('photo'). Reviewed 23–25 Dec 2026 against Commons thumbnails (right place, shows the place, suitable licence).",
  "places": [
   {
    "id": "morialta-first-falls",
@@ -231,9 +231,10 @@
   },
   {
    "id": "hallett-cove-cp",
-   "title": "Hallett Cove Conservation Park (Sugarloaf)",
+   "title": "Hallett Cove Conservation Park",
    "names": [
     "hallett cove",
+    "hallett cove conservation",
     "sugarloaf"
    ],
    "kinds": [
@@ -242,34 +243,161 @@
     "lookout"
    ],
    "near": [
-    138.505,
-    -35.076
+    138.49987,
+    -35.07326
    ],
    "km": 1.5,
    "reviewed": true,
    "file": "File:Hallett Cove Sugarloaf (48927310358).jpg",
-   "note": "The Sugarloaf and boardwalk from above"
+   "note": "The Sugarloaf and boardwalk from above",
+   "curation": {
+    "lonlat": [
+     138.49987,
+     -35.07326
+    ],
+    "placeId": "osm:r582138",
+    "wikidata": "Q5642917",
+    "region": "adelaide",
+    "country": "AU",
+    "why": "A cliff-top boardwalk past the Sugarloaf, a pale eroded hill, and rock scratched by glaciers about 280 million years ago, right on the edge of the suburbs.",
+    "access": "Free. Stay on the boardwalk and steps: the cliffs are crumbly. Check the park page for track closures after storms.",
+    "walk": {
+     "km": 2.2,
+     "min": 60,
+     "grade": "moderate",
+     "note": "boardwalk with steps"
+    },
+    "evidence": [
+     {
+      "source": "OpenStreetMap, via the bundled catalogue",
+      "ref": "osm:r582138",
+      "checked": "2026-12-24",
+      "level": "map",
+      "note": "the map record of this exact place (last edited 2026-02-15); coordinates from it"
+     },
+     {
+      "source": "Wikidata",
+      "ref": "Q5642917",
+      "checked": "2026-12-24",
+      "level": "wikidata",
+      "note": "item linked from the map record (catalogue build); not re-fetched in this session"
+     },
+     {
+      "source": "Official site",
+      "ref": "https://www.parks.sa.gov.au/parks/hallett-cove-conservation-park",
+      "checked": "2026-12-24",
+      "level": "official",
+      "note": "the catalogue build confirmed the page answers and names the place (automated); access details were not read from it"
+     },
+     {
+      "source": "Wikimedia Commons",
+      "ref": "https://commons.wikimedia.org/wiki/File:Hallett_Cove_Sugarloaf_(48927310358).jpg",
+      "checked": "2026-12-24",
+      "level": "photo",
+      "note": "thumbnail viewed: an aerial view of the pale and red eroded Sugarloaf with the boardwalk curving around it. Licence and author as Commons reports them; camera 413 m from the place"
+     },
+     {
+      "source": "Reviewer’s knowledge",
+      "checked": "2026-12-24",
+      "level": "knowledge",
+      "note": "why, access and walk notes written in our own words from general knowledge; the official park/council/tourism page was not reachable from this environment: confirm before promoting live"
+     }
+    ],
+    "reviewedBy": "development session (photo thumbnail and records checked; not a person’s approval)",
+    "reviewedAt": "2026-12-24"
+   },
+   "photo": {
+    "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/a/a8/Hallett_Cove_Sugarloaf_%2848927310358%29.jpg/960px-Hallett_Cove_Sugarloaf_%2848927310358%29.jpg",
+    "author": "Luke Anderson from Adelaide, Australia",
+    "licence": "CC BY 2.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by/2.0",
+    "page": "https://commons.wikimedia.org/wiki/File:Hallett_Cove_Sugarloaf_(48927310358).jpg",
+    "width": 900,
+    "height": 675
+   }
   },
   {
    "id": "onkaparinga-gorge",
    "title": "Onkaparinga River National Park",
    "names": [
-    "onkaparinga"
+    "onkaparinga",
+    "onkaparinga gorge",
+    "onkaparinga river national"
    ],
    "kinds": [
     "reserve",
     "lookout"
    ],
    "near": [
-    138.57,
-    -35.165
+    138.55524,
+    -35.15908
    ],
    "km": 4.0,
-   "reviewed": false
+   "reviewed": true,
+   "file": "File:Onkaparinga NP river.JPG",
+   "note": "a still pool of the Onkaparinga River between rock slabs and reeds, the gorge wall behind",
+   "curation": {
+    "lonlat": [
+     138.55524,
+     -35.15908
+    ],
+    "placeId": "osm:r552045",
+    "wikidata": "Q1140071",
+    "region": "fleurieu",
+    "country": "AU",
+    "why": "A deep river gorge on the southern edge of Adelaide, with lookouts on the rim and steep tracks down to rock pools on the river.",
+    "access": "Free. Gorge tracks are steep and rough; parts close on high fire danger days and after heavy rain.",
+    "walk": {
+     "km": 3.0,
+     "min": 90,
+     "grade": "hard",
+     "note": "down to the river and back"
+    },
+    "evidence": [
+     {
+      "source": "OpenStreetMap, via the bundled catalogue",
+      "ref": "osm:r552045",
+      "checked": "2026-12-24",
+      "level": "map",
+      "note": "the map record of this exact place (last edited 2026-02-15); coordinates from it"
+     },
+     {
+      "source": "Wikidata",
+      "ref": "Q1140071",
+      "checked": "2026-12-24",
+      "level": "wikidata",
+      "note": "item linked from the map record (catalogue build); not re-fetched in this session"
+     },
+     {
+      "source": "Wikimedia Commons",
+      "ref": "https://commons.wikimedia.org/wiki/File:Onkaparinga_NP_river.JPG",
+      "checked": "2026-12-24",
+      "level": "photo",
+      "note": "thumbnail viewed: a still pool of the Onkaparinga River between rock slabs and reeds, the gorge wall behind. Licence and author as Commons reports them; no camera position"
+     },
+     {
+      "source": "Reviewer’s knowledge",
+      "checked": "2026-12-24",
+      "level": "knowledge",
+      "note": "why, access and walk notes written in our own words from general knowledge; the official park/council/tourism page was not reachable from this environment: confirm before promoting live"
+     }
+    ],
+    "reviewedBy": "development session (photo thumbnail and records checked; not a person’s approval)",
+    "reviewedAt": "2026-12-24"
+   },
+   "photo": {
+    "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/0/0f/Onkaparinga_NP_river.JPG/960px-Onkaparinga_NP_river.JPG",
+    "author": "Diceman",
+    "licence": "CC BY-SA 3.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "page": "https://commons.wikimedia.org/wiki/File:Onkaparinga_NP_river.JPG",
+    "width": 900,
+    "height": 675
+   }
   },
   {
    "id": "port-willunga",
-   "title": "Port Willunga beach",
+   "title": "Port Willunga",
    "names": [
     "port willunga"
    ],
@@ -284,7 +412,49 @@
    "km": 1.0,
    "reviewed": true,
    "file": "File:Port Willunga Old Jetty Sunset.jpg",
-   "note": "The old jetty's pylons at sunset (Kara's lead). Reviewed 24 Dec 2026; rejected: plain sand-and-sea shots that could be any beach"
+   "note": "The old jetty's pylons at sunset (Kara's lead). Reviewed 24 Dec 2026; rejected: plain sand-and-sea shots that could be any beach",
+   "curation": {
+    "lonlat": [
+     138.465,
+     -35.262
+    ],
+    "region": "fleurieu",
+    "country": "AU",
+    "why": "The pylons of the old jetty still stand in the sea, and fishermen’s boat caves are cut into the cliffs above a long sandy beach; best at sunset.",
+    "access": "Free. Keep away from the cliff base: rock falls happen.",
+    "evidence": [
+     {
+      "source": "Reviewer",
+      "checked": "2026-12-24",
+      "level": "knowledge",
+      "note": "coordinates set by the reviewer from the photo’s camera position and general knowledge; not yet matched to a map record"
+     },
+     {
+      "source": "Wikimedia Commons",
+      "ref": "https://commons.wikimedia.org/wiki/File:Port_Willunga_Old_Jetty_Sunset.jpg",
+      "checked": "2026-12-24",
+      "level": "photo",
+      "note": "thumbnail viewed: the old jetty’s timber pylons standing in the sea against the sunset over the gulf. Licence and author as Commons reports them; no camera position"
+     },
+     {
+      "source": "Reviewer’s knowledge",
+      "checked": "2026-12-24",
+      "level": "knowledge",
+      "note": "why, access and walk notes written in our own words from general knowledge; the official park/council/tourism page was not reachable from this environment: confirm before promoting live"
+     }
+    ],
+    "reviewedBy": "development session (photo thumbnail and records checked; not a person’s approval)",
+    "reviewedAt": "2026-12-24"
+   },
+   "photo": {
+    "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/4/45/Port_Willunga_Old_Jetty_Sunset.jpg/960px-Port_Willunga_Old_Jetty_Sunset.jpg",
+    "author": "Nolham",
+    "licence": "CC BY-SA 4.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "page": "https://commons.wikimedia.org/wiki/File:Port_Willunga_Old_Jetty_Sunset.jpg",
+    "width": 900,
+    "height": 676
+   }
   },
   {
    "id": "maslin-beach",
@@ -330,13 +500,55 @@
     "beach"
    ],
    "near": [
-    138.22,
-    -35.51
+    138.2186,
+    -35.5115
    ],
    "km": 1.0,
    "reviewed": true,
    "file": "File:Second Valley Beach (50074386452).jpg",
-   "note": "The cove and jetty from above (Kara's lead). Reviewed 24 Dec 2026; rejected: close-up rocks"
+   "note": "The cove and jetty from above (Kara's lead). Reviewed 24 Dec 2026; rejected: close-up rocks",
+   "curation": {
+    "lonlat": [
+     138.2186,
+     -35.5115
+    ],
+    "region": "fleurieu",
+    "country": "AU",
+    "why": "A tiny cove with a short jetty, rock pools and sheltered clear water, tucked between headlands on the road down the Fleurieu.",
+    "access": "Free. Rocks are slippery; jumping off the jetty is a local habit but check depth and conditions.",
+    "evidence": [
+     {
+      "source": "Reviewer",
+      "checked": "2026-12-24",
+      "level": "knowledge",
+      "note": "coordinates set by the reviewer from the photo’s camera position and general knowledge; not yet matched to a map record"
+     },
+     {
+      "source": "Wikimedia Commons",
+      "ref": "https://commons.wikimedia.org/wiki/File:Second_Valley_Beach_(50074386452).jpg",
+      "checked": "2026-12-24",
+      "level": "photo",
+      "note": "thumbnail viewed: an aerial view of the cove: the short jetty off the rocks, turquoise water, a pebble beach and green headlands. Licence and author as Commons reports them; camera 330 m from the place"
+     },
+     {
+      "source": "Reviewer’s knowledge",
+      "checked": "2026-12-24",
+      "level": "knowledge",
+      "note": "why, access and walk notes written in our own words from general knowledge; the official park/council/tourism page was not reachable from this environment: confirm before promoting live"
+     }
+    ],
+    "reviewedBy": "development session (photo thumbnail and records checked; not a person’s approval)",
+    "reviewedAt": "2026-12-24"
+   },
+   "photo": {
+    "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/7/7e/Second_Valley_Beach_%2850074386452%29.jpg/960px-Second_Valley_Beach_%2850074386452%29.jpg",
+    "author": "Luke Anderson from Adelaide, Australia",
+    "licence": "CC BY 2.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by/2.0",
+    "page": "https://commons.wikimedia.org/wiki/File:Second_Valley_Beach_(50074386452).jpg",
+    "width": 900,
+    "height": 675
+   }
   },
   {
    "id": "rapid-bay",
@@ -365,11 +577,72 @@
     "waterfall"
    ],
    "near": [
-    138.36,
-    -35.56
+    138.34283,
+    -35.53108
    ],
    "km": 1.5,
-   "reviewed": false
+   "reviewed": true,
+   "file": "File:Ingalalla Waterfalls.jpg",
+   "note": "the falls running down dark rock into a pool, green bank and boulders, in spring light (portrait photo)",
+   "curation": {
+    "lonlat": [
+     138.34283,
+     -35.53108
+    ],
+    "placeId": "osm:n383963968",
+    "wikidata": "Q17051775",
+    "region": "fleurieu",
+    "country": "AU",
+    "why": "A waterfall in a small rocky gorge a few minutes from the road between Normanville and Second Valley, easy to pair with a swim at Second Valley.",
+    "access": "Free. Flows after rain, often dry by late summer. Short walk on uneven ground.",
+    "season": "Winter and spring, after rain",
+    "walk": {
+     "km": 0.6,
+     "min": 15,
+     "grade": "easy",
+     "note": "return"
+    },
+    "evidence": [
+     {
+      "source": "OpenStreetMap, via the bundled catalogue",
+      "ref": "osm:n383963968",
+      "checked": "2026-12-24",
+      "level": "map",
+      "note": "the map record of this exact place (last edited 2023-11-06); coordinates from it"
+     },
+     {
+      "source": "Wikidata",
+      "ref": "Q17051775",
+      "checked": "2026-12-24",
+      "level": "wikidata",
+      "note": "item linked from the map record (catalogue build); not re-fetched in this session"
+     },
+     {
+      "source": "Wikimedia Commons",
+      "ref": "https://commons.wikimedia.org/wiki/File:Ingalalla_Waterfalls.jpg",
+      "checked": "2026-12-24",
+      "level": "photo",
+      "note": "thumbnail viewed: the falls running down dark rock into a pool, green bank and boulders, in spring light (portrait photo). Licence and author as Commons reports them; no camera position"
+     },
+     {
+      "source": "Reviewer’s knowledge",
+      "checked": "2026-12-24",
+      "level": "knowledge",
+      "note": "why, access and walk notes written in our own words from general knowledge; the official park/council/tourism page was not reachable from this environment: confirm before promoting live"
+     }
+    ],
+    "reviewedBy": "development session (photo thumbnail and records checked; not a person’s approval)",
+    "reviewedAt": "2026-12-24"
+   },
+   "photo": {
+    "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/1/15/Ingalalla_Waterfalls.jpg/960px-Ingalalla_Waterfalls.jpg",
+    "author": "GGrudge",
+    "licence": "CC BY 2.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by/2.0",
+    "page": "https://commons.wikimedia.org/wiki/File:Ingalalla_Waterfalls.jpg",
+    "width": 900,
+    "height": 1350
+   }
   },
   {
    "id": "deep-creek-cp",
@@ -399,11 +672,65 @@
     "beach"
    ],
    "near": [
-    138.5,
-    -35.63
+    138.4997,
+    -35.63584
    ],
    "km": 1.5,
-   "reviewed": false
+   "reviewed": true,
+   "file": "File:Waitpinga Beach, early evening, looking east, Jan 2012.jpg",
+   "note": "the long surf beach from the dunes in evening light, breaking waves and a headland, two distant anglers too small to identify",
+   "curation": {
+    "lonlat": [
+     138.4997,
+     -35.63584
+    ],
+    "placeId": "osm:w268882815",
+    "wikidata": "Q21896703",
+    "region": "fleurieu",
+    "country": "AU",
+    "why": "A wild Southern Ocean surf beach backed by dunes, with a cliff-top section of the Heysen Trail heading west to Kings Head.",
+    "access": "Free. Not a swimming beach for most people: big surf and strong rips, no patrol.",
+    "evidence": [
+     {
+      "source": "OpenStreetMap, via the bundled catalogue",
+      "ref": "osm:w268882815",
+      "checked": "2026-12-24",
+      "level": "map",
+      "note": "the map record of this exact place (last edited 2023-09-18); coordinates from it"
+     },
+     {
+      "source": "Wikidata",
+      "ref": "Q21896703",
+      "checked": "2026-12-24",
+      "level": "wikidata",
+      "note": "item linked from the map record (catalogue build); not re-fetched in this session"
+     },
+     {
+      "source": "Wikimedia Commons",
+      "ref": "https://commons.wikimedia.org/wiki/File:Waitpinga_Beach,_early_evening,_looking_east,_Jan_2012.jpg",
+      "checked": "2026-12-24",
+      "level": "photo",
+      "note": "thumbnail viewed: the long surf beach from the dunes in evening light, breaking waves and a headland, two distant anglers too small to identify. Licence and author as Commons reports them; no camera position"
+     },
+     {
+      "source": "Reviewer’s knowledge",
+      "checked": "2026-12-24",
+      "level": "knowledge",
+      "note": "why, access and walk notes written in our own words from general knowledge; the official park/council/tourism page was not reachable from this environment: confirm before promoting live"
+     }
+    ],
+    "reviewedBy": "development session (photo thumbnail and records checked; not a person’s approval)",
+    "reviewedAt": "2026-12-24"
+   },
+   "photo": {
+    "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/9/92/Waitpinga_Beach%2C_early_evening%2C_looking_east%2C_Jan_2012.jpg/960px-Waitpinga_Beach%2C_early_evening%2C_looking_east%2C_Jan_2012.jpg",
+    "author": "DarrylLawson",
+    "licence": "CC BY-SA 3.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "page": "https://commons.wikimedia.org/wiki/File:Waitpinga_Beach,_early_evening,_looking_east,_Jan_2012.jpg",
+    "width": 900,
+    "height": 675
+   }
   },
   {
    "id": "granite-island",
@@ -633,20 +960,1258 @@
   },
   {
    "id": "horsnell-gully",
-   "title": "Horsnell Gully",
+   "title": "Horsnell Gully Conservation Park",
    "names": [
-    "horsnell"
+    "horsnell",
+    "horsnell gully"
    ],
    "kinds": [
     "reserve",
     "heritage"
    ],
    "near": [
-    138.705,
-    -34.925
+    138.70487,
+    -34.93551
    ],
    "km": 2.0,
-   "reviewed": false
+   "reviewed": true,
+   "file": "File:Horsnell Gully.JPG",
+   "note": "a stone ruin of the old farm under tall gums on green grass in the gully",
+   "curation": {
+    "lonlat": [
+     138.70487,
+     -34.93551
+    ],
+    "placeId": "osm:w56255423",
+    "wikidata": "Q5906407",
+    "region": "adelaide-hills",
+    "country": "AU",
+    "why": "A quiet, steep-sided gully below Norton Summit with the stone ruins of an early farm, and tracks that link to Morialta and the Yurrebilla Trail.",
+    "access": "Free. Tracks are steep in places; parks close on catastrophic fire danger days.",
+    "walk": {
+     "km": 3.0,
+     "min": 90,
+     "grade": "moderate"
+    },
+    "evidence": [
+     {
+      "source": "OpenStreetMap, via the bundled catalogue",
+      "ref": "osm:w56255423",
+      "checked": "2026-12-24",
+      "level": "map",
+      "note": "the map record of this exact place (last edited 2026-02-15); coordinates from it"
+     },
+     {
+      "source": "Wikidata",
+      "ref": "Q5906407",
+      "checked": "2026-12-24",
+      "level": "wikidata",
+      "note": "item linked from the map record (catalogue build); not re-fetched in this session"
+     },
+     {
+      "source": "Wikimedia Commons",
+      "ref": "https://commons.wikimedia.org/wiki/File:Horsnell_Gully.JPG",
+      "checked": "2026-12-24",
+      "level": "photo",
+      "note": "thumbnail viewed: a stone ruin of the old farm under tall gums on green grass in the gully. Licence and author as Commons reports them; no camera position"
+     },
+     {
+      "source": "Reviewer’s knowledge",
+      "checked": "2026-12-24",
+      "level": "knowledge",
+      "note": "why, access and walk notes written in our own words from general knowledge; the official park/council/tourism page was not reachable from this environment: confirm before promoting live"
+     }
+    ],
+    "reviewedBy": "development session (photo thumbnail and records checked; not a person’s approval)",
+    "reviewedAt": "2026-12-24"
+   },
+   "photo": {
+    "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/5/58/Horsnell_Gully.JPG/960px-Horsnell_Gully.JPG",
+    "author": "Foraminifera",
+    "licence": "CC BY-SA 3.0",
+    "licenceUrl": "http://creativecommons.org/licenses/by-sa/3.0/",
+    "page": "https://commons.wikimedia.org/wiki/File:Horsnell_Gully.JPG",
+    "width": 900,
+    "height": 600
+   }
+  },
+  {
+   "id": "menglers-hill",
+   "title": "Menglers Hill Lookout",
+   "names": [
+    "mengler",
+    "menglers hill"
+   ],
+   "kinds": [
+    "lookout"
+   ],
+   "near": [
+    138.99942,
+    -34.53728
+   ],
+   "km": 1.0,
+   "reviewed": true,
+   "file": "File:Afternoon light, Menglers Hill Lookout, Barossa Valley, South Australia (6178264796).jpg",
+   "note": "the sculpture park lawn with carved stone pieces and the view out over the valley floor under an afternoon sky",
+   "curation": {
+    "lonlat": [
+     138.99942,
+     -34.53728
+    ],
+    "placeId": "osm:n952758657",
+    "region": "barossa",
+    "country": "AU",
+    "why": "The classic view down over the Barossa’s vineyards and villages, with a small sculpture park of carved stone on the hillside.",
+    "access": "Free, roadside car park.",
+    "evidence": [
+     {
+      "source": "OpenStreetMap, via the bundled catalogue",
+      "ref": "osm:n952758657",
+      "checked": "2026-12-24",
+      "level": "map",
+      "note": "the map record of this exact place (last edited 2013-07-19); coordinates from it"
+     },
+     {
+      "source": "Wikimedia Commons",
+      "ref": "https://commons.wikimedia.org/wiki/File:Afternoon_light,_Menglers_Hill_Lookout,_Barossa_Valley,_South_Australia_(6178264796).jpg",
+      "checked": "2026-12-24",
+      "level": "photo",
+      "note": "thumbnail viewed: the sculpture park lawn with carved stone pieces and the view out over the valley floor under an afternoon sky. Licence and author as Commons reports them; camera 93 m from the place"
+     },
+     {
+      "source": "Reviewer’s knowledge",
+      "checked": "2026-12-24",
+      "level": "knowledge",
+      "note": "why, access and walk notes written in our own words from general knowledge; the official park/council/tourism page was not reachable from this environment: confirm before promoting live"
+     }
+    ],
+    "reviewedBy": "development session (photo thumbnail and records checked; not a person’s approval)",
+    "reviewedAt": "2026-12-24"
+   },
+   "photo": {
+    "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/1/10/Afternoon_light%2C_Menglers_Hill_Lookout%2C_Barossa_Valley%2C_South_Australia_%286178264796%29.jpg/960px-Afternoon_light%2C_Menglers_Hill_Lookout%2C_Barossa_Valley%2C_South_Australia_%286178264796%29.jpg",
+    "author": "Rexness",
+    "licence": "CC BY-SA 2.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+    "page": "https://commons.wikimedia.org/wiki/File:Afternoon_light,_Menglers_Hill_Lookout,_Barossa_Valley,_South_Australia_(6178264796).jpg",
+    "width": 900,
+    "height": 600
+   }
+  },
+  {
+   "id": "banyumala-falls",
+   "title": "Banyumala Twin Waterfalls",
+   "names": [
+    "banyumala"
+   ],
+   "kinds": [
+    "waterfall"
+   ],
+   "near": [
+    115.10166,
+    -8.2173
+   ],
+   "km": 1.0,
+   "reviewed": true,
+   "file": "File:Banyumala Waterfall.jpg",
+   "note": "the two falls side by side dropping through thick green vines into a dark pool",
+   "curation": {
+    "lonlat": [
+     115.10166,
+     -8.2173
+    ],
+    "placeId": "osm:n4423304495",
+    "wikidata": "Q56392780",
+    "region": "bali",
+    "country": "ID",
+    "why": "Two veils of water falling side by side into a jungle pool in the hills above Lovina, quieter than Bali’s better-known falls.",
+    "access": "Small entry fee. Steep steps down and back; swimming at your own risk.",
+    "walk": {
+     "km": 1.0,
+     "min": 40,
+     "grade": "moderate",
+     "note": "return, steep steps"
+    },
+    "evidence": [
+     {
+      "source": "OpenStreetMap, via the bundled catalogue",
+      "ref": "osm:n4423304495",
+      "checked": "2026-12-24",
+      "level": "map",
+      "note": "the map record of this exact place (last edited 2026-03-17); coordinates from it"
+     },
+     {
+      "source": "Wikidata",
+      "ref": "Q56392780",
+      "checked": "2026-12-24",
+      "level": "wikidata",
+      "note": "item linked from the map record (catalogue build); not re-fetched in this session"
+     },
+     {
+      "source": "Wikimedia Commons",
+      "ref": "https://commons.wikimedia.org/wiki/File:Banyumala_Waterfall.jpg",
+      "checked": "2026-12-24",
+      "level": "photo",
+      "note": "thumbnail viewed: the two falls side by side dropping through thick green vines into a dark pool. Licence and author as Commons reports them; no camera position"
+     },
+     {
+      "source": "Reviewer’s knowledge",
+      "checked": "2026-12-24",
+      "level": "knowledge",
+      "note": "why, access and walk notes written in our own words from general knowledge; the official park/council/tourism page was not reachable from this environment: confirm before promoting live"
+     }
+    ],
+    "reviewedBy": "development session (photo thumbnail and records checked; not a person’s approval)",
+    "reviewedAt": "2026-12-24"
+   },
+   "photo": {
+    "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/7/77/Banyumala_Waterfall.jpg/960px-Banyumala_Waterfall.jpg",
+    "author": "Made agus devayana",
+    "licence": "CC BY-SA 4.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "page": "https://commons.wikimedia.org/wiki/File:Banyumala_Waterfall.jpg",
+    "width": 900,
+    "height": 600
+   }
+  },
+  {
+   "id": "razorback-lookout",
+   "title": "Bunyeroo Valley Lookout and the Razorback",
+   "names": [
+    "bunyeroo valley lookout",
+    "razorback"
+   ],
+   "kinds": [
+    "lookout",
+    "scenic"
+   ],
+   "near": [
+    138.58659,
+    -31.40457
+   ],
+   "km": 1.5,
+   "reviewed": true,
+   "file": "File:Bunyeroo Valley Lookout, Ikara-Flinders Ranges National Park.jpg",
+   "note": "the gravel road winding along the Razorback ridge through native pines towards the ABC Range under a blue sky",
+   "curation": {
+    "lonlat": [
+     138.58659,
+     -31.40457
+    ],
+    "placeId": "osm:n432482333",
+    "region": "flinders",
+    "country": "AU",
+    "why": "The Bunyeroo Valley road winds along a narrow ridge, the Razorback, towards the jagged ABC Range: one of the great views of the Flinders, best early or late in the day.",
+    "access": "Park entry fee (Ikara-Flinders Ranges). Unsealed road: check it is open after rain.",
+    "evidence": [
+     {
+      "source": "OpenStreetMap, via the bundled catalogue",
+      "ref": "osm:n432482333",
+      "checked": "2026-12-24",
+      "level": "map",
+      "note": "the map record of this exact place (last edited 2011-06-22); coordinates from it"
+     },
+     {
+      "source": "Wikimedia Commons",
+      "ref": "https://commons.wikimedia.org/wiki/File:Bunyeroo_Valley_Lookout,_Ikara-Flinders_Ranges_National_Park.jpg",
+      "checked": "2026-12-24",
+      "level": "photo",
+      "note": "thumbnail viewed: the gravel road winding along the Razorback ridge through native pines towards the ABC Range under a blue sky. Licence and author as Commons reports them; camera 209 m from the place"
+     },
+     {
+      "source": "Reviewer’s knowledge",
+      "checked": "2026-12-24",
+      "level": "knowledge",
+      "note": "why, access and walk notes written in our own words from general knowledge; the official park/council/tourism page was not reachable from this environment: confirm before promoting live"
+     }
+    ],
+    "reviewedBy": "development session (photo thumbnail and records checked; not a person’s approval)",
+    "reviewedAt": "2026-12-24"
+   },
+   "photo": {
+    "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/9/9c/Bunyeroo_Valley_Lookout%2C_Ikara-Flinders_Ranges_National_Park.jpg/960px-Bunyeroo_Valley_Lookout%2C_Ikara-Flinders_Ranges_National_Park.jpg",
+    "author": "Afisch80",
+    "licence": "CC BY-SA 4.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "page": "https://commons.wikimedia.org/wiki/File:Bunyeroo_Valley_Lookout,_Ikara-Flinders_Ranges_National_Park.jpg",
+    "width": 900,
+    "height": 643
+   }
+  },
+  {
+   "id": "ewens-ponds",
+   "title": "Ewens Ponds",
+   "names": [
+    "ewens ponds"
+   ],
+   "kinds": [
+    "reserve"
+   ],
+   "near": [
+    140.7885,
+    -38.02512
+   ],
+   "km": 1.5,
+   "reviewed": true,
+   "file": "File:Ewens Ponds.jpg",
+   "note": "an underwater view through the ponds’ clear water over weed beds, as a snorkeller sees it",
+   "curation": {
+    "lonlat": [
+     140.7885,
+     -38.02512
+    ],
+    "placeId": "osm:r551775",
+    "wikidata": "Q18164788",
+    "region": "limestone-coast",
+    "country": "AU",
+    "why": "Spring-fed ponds of astonishingly clear water linked by a channel, where snorkellers float over underwater gardens.",
+    "access": "Snorkelling and diving rules apply (check the park page); entry from the boardwalk only.",
+    "evidence": [
+     {
+      "source": "OpenStreetMap, via the bundled catalogue",
+      "ref": "osm:r551775",
+      "checked": "2026-12-24",
+      "level": "map",
+      "note": "the map record of this exact place (last edited 2026-02-11); coordinates from it"
+     },
+     {
+      "source": "Wikidata",
+      "ref": "Q18164788",
+      "checked": "2026-12-24",
+      "level": "wikidata",
+      "note": "item linked from the map record (catalogue build); not re-fetched in this session"
+     },
+     {
+      "source": "Official site",
+      "ref": "https://www.environment.sa.gov.au/parks/Find_a_Park/Browse_by_region/Limestone_Coast/ewens-ponds-conservation-park",
+      "checked": "2026-12-24",
+      "level": "official",
+      "note": "the catalogue build confirmed the page answers and names the place (automated); access details were not read from it"
+     },
+     {
+      "source": "Wikimedia Commons",
+      "ref": "https://commons.wikimedia.org/wiki/File:Ewens_Ponds.jpg",
+      "checked": "2026-12-24",
+      "level": "photo",
+      "note": "thumbnail viewed: an underwater view through the ponds’ clear water over weed beds, as a snorkeller sees it. Licence and author as Commons reports them; no camera position"
+     },
+     {
+      "source": "Reviewer’s knowledge",
+      "checked": "2026-12-24",
+      "level": "knowledge",
+      "note": "why, access and walk notes written in our own words from general knowledge; the official park/council/tourism page was not reachable from this environment: confirm before promoting live"
+     }
+    ],
+    "reviewedBy": "development session (photo thumbnail and records checked; not a person’s approval)",
+    "reviewedAt": "2026-12-24"
+   },
+   "photo": {
+    "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/7/7e/Ewens_Ponds.jpg/960px-Ewens_Ponds.jpg",
+    "author": "Luridation",
+    "licence": "CC BY-SA 4.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "page": "https://commons.wikimedia.org/wiki/File:Ewens_Ponds.jpg",
+    "width": 900,
+    "height": 500
+   },
+   "spotlight": false
+  },
+  {
+   "id": "lake-tamblingan",
+   "title": "Lake Tamblingan",
+   "names": [
+    "tamblingan"
+   ],
+   "kinds": [
+    "lookout",
+    "reserve"
+   ],
+   "near": [
+    115.091,
+    -8.26408
+   ],
+   "km": 2.5,
+   "reviewed": true,
+   "file": "File:Golden Sky At Tamblingan Lake (69070945).jpeg",
+   "note": "traditional wooden canoes pulled up on the lake shore at dusk, forested crater rim and a small shrine behind (the photographer’s signature is small in the corner)",
+   "curation": {
+    "lonlat": [
+     115.091,
+     -8.26408
+    ],
+    "placeId": "osm:n4884870922",
+    "region": "bali",
+    "country": "ID",
+    "why": "A misty crater lake ringed by forest near Munduk, with small lakeside temples and traditional canoes, far from the busy south.",
+    "access": "Small entry fee. Temples are places of worship: dress and behave respectfully.",
+    "evidence": [
+     {
+      "source": "OpenStreetMap, via the bundled catalogue",
+      "ref": "osm:n4884870922",
+      "checked": "2026-12-24",
+      "level": "map",
+      "note": "the map record of this exact place (last edited 2026-03-17); coordinates from it"
+     },
+     {
+      "source": "Wikimedia Commons",
+      "ref": "https://commons.wikimedia.org/wiki/File:Golden_Sky_At_Tamblingan_Lake_(69070945).jpeg",
+      "checked": "2026-12-24",
+      "level": "photo",
+      "note": "thumbnail viewed: traditional wooden canoes pulled up on the lake shore at dusk, forested crater rim and a small shrine behind (the photographer’s signature is small in the corner). Licence and author as Commons reports them; no camera position"
+     },
+     {
+      "source": "Reviewer’s knowledge",
+      "checked": "2026-12-24",
+      "level": "knowledge",
+      "note": "why, access and walk notes written in our own words from general knowledge; the official park/council/tourism page was not reachable from this environment: confirm before promoting live"
+     }
+    ],
+    "reviewedBy": "development session (photo thumbnail and records checked; not a person’s approval)",
+    "reviewedAt": "2026-12-24"
+   },
+   "photo": {
+    "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/a/a9/Golden_Sky_At_Tamblingan_Lake_%2869070945%29.jpeg/960px-Golden_Sky_At_Tamblingan_Lake_%2869070945%29.jpeg",
+    "author": "Goes Sena",
+    "licence": "CC BY 3.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by/3.0",
+    "page": "https://commons.wikimedia.org/wiki/File:Golden_Sky_At_Tamblingan_Lake_(69070945).jpeg",
+    "width": 900,
+    "height": 596
+   }
+  },
+  {
+   "id": "innes-np",
+   "title": "Dhilba Guuranda-Innes National Park",
+   "names": [
+    "dhilba guuranda",
+    "innes national"
+   ],
+   "kinds": [
+    "reserve",
+    "beach",
+    "heritage"
+   ],
+   "near": [
+    136.89565,
+    -35.22691
+   ],
+   "km": 8.0,
+   "reviewed": true,
+   "file": "File:Innes National Park.jpg",
+   "note": "the park road winding through coastal heath towards limestone cliffs, a sandy cove and a lighthouse on the far headland",
+   "curation": {
+    "lonlat": [
+     136.89565,
+     -35.22691
+    ],
+    "placeId": "osm:r541798",
+    "wikidata": "Q1234100",
+    "region": "yorke",
+    "country": "AU",
+    "why": "The wild toe of Yorke Peninsula: the rusting wreck on Ethel Beach, the old gypsum town of Inneston, cliff-top lookouts and emus by the road.",
+    "access": "Park entry fee. Beaches have strong rips; stay back from cliff edges.",
+    "evidence": [
+     {
+      "source": "OpenStreetMap, via the bundled catalogue",
+      "ref": "osm:r541798",
+      "checked": "2026-12-24",
+      "level": "map",
+      "note": "the map record of this exact place (last edited 2026-10-31); coordinates from it"
+     },
+     {
+      "source": "Wikidata",
+      "ref": "Q1234100",
+      "checked": "2026-12-24",
+      "level": "wikidata",
+      "note": "item linked from the map record (catalogue build); not re-fetched in this session"
+     },
+     {
+      "source": "Official site",
+      "ref": "https://www.parks.sa.gov.au/parks/innes-national-park",
+      "checked": "2026-12-24",
+      "level": "official",
+      "note": "the catalogue build confirmed the page answers and names the place (automated); access details were not read from it"
+     },
+     {
+      "source": "Wikimedia Commons",
+      "ref": "https://commons.wikimedia.org/wiki/File:Innes_National_Park.jpg",
+      "checked": "2026-12-24",
+      "level": "photo",
+      "note": "thumbnail viewed: the park road winding through coastal heath towards limestone cliffs, a sandy cove and a lighthouse on the far headland. Licence and author as Commons reports them; no camera position"
+     },
+     {
+      "source": "Reviewer’s knowledge",
+      "checked": "2026-12-24",
+      "level": "knowledge",
+      "note": "why, access and walk notes written in our own words from general knowledge; the official park/council/tourism page was not reachable from this environment: confirm before promoting live"
+     }
+    ],
+    "reviewedBy": "development session (photo thumbnail and records checked; not a person’s approval)",
+    "reviewedAt": "2026-12-24"
+   },
+   "photo": {
+    "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/1/19/Innes_National_Park.jpg/960px-Innes_National_Park.jpg",
+    "author": "Foraminifera",
+    "licence": "CC BY-SA 3.0",
+    "licenceUrl": "http://creativecommons.org/licenses/by-sa/3.0/",
+    "page": "https://commons.wikimedia.org/wiki/File:Innes_National_Park.jpg",
+    "width": 900,
+    "height": 585
+   }
+  },
+  {
+   "id": "robe-obelisk",
+   "title": "Robe Obelisk",
+   "names": [
+    "obelisk"
+   ],
+   "kinds": [
+    "lookout",
+    "heritage"
+   ],
+   "near": [
+    139.74661,
+    -37.15561
+   ],
+   "km": 1.0,
+   "reviewed": true,
+   "file": "File:View of Robe coastline and Obelisk 20230214 2.jpg",
+   "note": "the red-and-white obelisk on the cliffs of Cape Dombey with waves breaking below, in late light",
+   "curation": {
+    "lonlat": [
+     139.74661,
+     -37.15561
+    ],
+    "placeId": "osm:n4563411393",
+    "region": "limestone-coast",
+    "country": "AU",
+    "why": "A red-and-white navigation marker from the 1850s on the cliffs of Cape Dombey, with a short coastal walk from the town.",
+    "access": "Free. Keep back from the cliff edge: it is undercut.",
+    "walk": {
+     "km": 1.5,
+     "min": 30,
+     "grade": "easy",
+     "note": "from the town"
+    },
+    "evidence": [
+     {
+      "source": "OpenStreetMap, via the bundled catalogue",
+      "ref": "osm:n4563411393",
+      "checked": "2026-12-24",
+      "level": "map",
+      "note": "the map record of this exact place (last edited 2024-03-18); coordinates from it"
+     },
+     {
+      "source": "Wikimedia Commons",
+      "ref": "https://commons.wikimedia.org/wiki/File:View_of_Robe_coastline_and_Obelisk_20230214_2.jpg",
+      "checked": "2026-12-24",
+      "level": "photo",
+      "note": "thumbnail viewed: the red-and-white obelisk on the cliffs of Cape Dombey with waves breaking below, in late light. Licence and author as Commons reports them; camera 314 m from the place"
+     },
+     {
+      "source": "Reviewer’s knowledge",
+      "checked": "2026-12-24",
+      "level": "knowledge",
+      "note": "why, access and walk notes written in our own words from general knowledge; the official park/council/tourism page was not reachable from this environment: confirm before promoting live"
+     }
+    ],
+    "reviewedBy": "development session (photo thumbnail and records checked; not a person’s approval)",
+    "reviewedAt": "2026-12-24"
+   },
+   "photo": {
+    "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/9/98/View_of_Robe_coastline_and_Obelisk_20230214_2.jpg/960px-View_of_Robe_coastline_and_Obelisk_20230214_2.jpg",
+    "author": "DXR",
+    "licence": "CC BY-SA 4.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "page": "https://commons.wikimedia.org/wiki/File:View_of_Robe_coastline_and_Obelisk_20230214_2.jpg",
+    "width": 900,
+    "height": 550
+   }
+  },
+  {
+   "id": "little-sahara",
+   "title": "Little Sahara",
+   "names": [
+    "little sahara"
+   ],
+   "kinds": [
+    "lookout"
+   ],
+   "near": [
+    137.24741,
+    -35.95204
+   ],
+   "km": 1.5,
+   "reviewed": true,
+   "file": "File:Little Sahara (147321121).jpeg",
+   "note": "a huge rippled white sand dune under a mackerel sky, one tiny distant figure on the crest",
+   "curation": {
+    "lonlat": [
+     137.24741,
+     -35.95204
+    ],
+    "placeId": "osm:n1940882805",
+    "region": "kangaroo-island",
+    "country": "AU",
+    "why": "Huge white sand dunes rising out of the bush near Vivonne Bay, big enough to sandboard down.",
+    "access": "Private land run as an attraction: fees for entry or board hire may apply.",
+    "evidence": [
+     {
+      "source": "OpenStreetMap, via the bundled catalogue",
+      "ref": "osm:n1940882805",
+      "checked": "2026-12-24",
+      "level": "map",
+      "note": "the map record of this exact place (last edited 2014-01-23); coordinates from it"
+     },
+     {
+      "source": "Wikimedia Commons",
+      "ref": "https://commons.wikimedia.org/wiki/File:Little_Sahara_(147321121).jpeg",
+      "checked": "2026-12-24",
+      "level": "photo",
+      "note": "thumbnail viewed: a huge rippled white sand dune under a mackerel sky, one tiny distant figure on the crest. Licence and author as Commons reports them; camera 134 m from the place"
+     },
+     {
+      "source": "Reviewer’s knowledge",
+      "checked": "2026-12-24",
+      "level": "knowledge",
+      "note": "why, access and walk notes written in our own words from general knowledge; the official park/council/tourism page was not reachable from this environment: confirm before promoting live"
+     }
+    ],
+    "reviewedBy": "development session (photo thumbnail and records checked; not a person’s approval)",
+    "reviewedAt": "2026-12-24"
+   },
+   "photo": {
+    "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/5/55/Little_Sahara_%28147321121%29.jpeg/960px-Little_Sahara_%28147321121%29.jpeg",
+    "author": "Deborah Pickett",
+    "licence": "CC BY 3.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by/3.0",
+    "page": "https://commons.wikimedia.org/wiki/File:Little_Sahara_(147321121).jpeg",
+    "width": 900,
+    "height": 604
+   }
+  },
+  {
+   "id": "naracoorte-caves",
+   "title": "Naracoorte Caves National Park",
+   "names": [
+    "naracoorte caves"
+   ],
+   "kinds": [
+    "reserve",
+    "heritage"
+   ],
+   "near": [
+    140.81498,
+    -37.05867
+   ],
+   "km": 3.0,
+   "reviewed": true,
+   "file": "File:Naracoorte Caves National Park 1.jpg",
+   "note": "inside a cave chamber, tree ferns growing in the light from openings in the cave roof",
+   "curation": {
+    "lonlat": [
+     140.81498,
+     -37.05867
+    ],
+    "placeId": "osm:r551773",
+    "wikidata": "Q1135796",
+    "region": "limestone-coast",
+    "country": "AU",
+    "why": "World Heritage-listed caves holding fossils of giant Ice Age animals; one cave can be explored on your own, others on guided tours.",
+    "access": "Tours and some caves have fees and set times: book or check the park page.",
+    "evidence": [
+     {
+      "source": "OpenStreetMap, via the bundled catalogue",
+      "ref": "osm:r551773",
+      "checked": "2026-12-24",
+      "level": "map",
+      "note": "the map record of this exact place (last edited 2026-10-04); coordinates from it"
+     },
+     {
+      "source": "Wikidata",
+      "ref": "Q1135796",
+      "checked": "2026-12-24",
+      "level": "wikidata",
+      "note": "item linked from the map record (catalogue build); not re-fetched in this session"
+     },
+     {
+      "source": "Wikimedia Commons",
+      "ref": "https://commons.wikimedia.org/wiki/File:Naracoorte_Caves_National_Park_1.jpg",
+      "checked": "2026-12-24",
+      "level": "photo",
+      "note": "thumbnail viewed: inside a cave chamber, tree ferns growing in the light from openings in the cave roof. Licence and author as Commons reports them; no camera position"
+     },
+     {
+      "source": "Reviewer’s knowledge",
+      "checked": "2026-12-24",
+      "level": "knowledge",
+      "note": "why, access and walk notes written in our own words from general knowledge; the official park/council/tourism page was not reachable from this environment: confirm before promoting live"
+     }
+    ],
+    "reviewedBy": "development session (photo thumbnail and records checked; not a person’s approval)",
+    "reviewedAt": "2026-12-24"
+   },
+   "photo": {
+    "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/5/5b/Naracoorte_Caves_National_Park_1.jpg/960px-Naracoorte_Caves_National_Park_1.jpg",
+    "author": "Feral Arts",
+    "licence": "CC BY 2.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by/2.0",
+    "page": "https://commons.wikimedia.org/wiki/File:Naracoorte_Caves_National_Park_1.jpg",
+    "width": 900,
+    "height": 675
+   }
+  },
+  {
+   "id": "moana-ochre-point",
+   "title": "Ochre Point, Moana",
+   "names": [
+    "moana sands",
+    "ochre point"
+   ],
+   "kinds": [
+    "reserve",
+    "beach",
+    "lookout"
+   ],
+   "near": [
+    138.47338,
+    -35.2031
+   ],
+   "km": 1.5,
+   "reviewed": true,
+   "file": "File:Moana-Ochre-point-0857.jpg",
+   "note": "bright orange-red boulders along the shore below the point, surf on the left and the sandy cliff and beach beyond",
+   "curation": {
+    "lonlat": [
+     138.47338,
+     -35.2031
+    ],
+    "placeId": "osm:w59064715",
+    "wikidata": "Q18346254",
+    "region": "fleurieu",
+    "country": "AU",
+    "why": "Boulders and cliffs of vivid orange ochre where Moana beach ends, with surf on one side and the dunes of Moana Sands behind.",
+    "access": "Free. Keep back from the soft cliff edge; stay on paths through the dunes.",
+    "evidence": [
+     {
+      "source": "OpenStreetMap, via the bundled catalogue",
+      "ref": "osm:w59064715",
+      "checked": "2026-12-24",
+      "level": "map",
+      "note": "the map record of this exact place (last edited 2026-02-15); coordinates from it"
+     },
+     {
+      "source": "Wikidata",
+      "ref": "Q18346254",
+      "checked": "2026-12-24",
+      "level": "wikidata",
+      "note": "item linked from the map record (catalogue build); not re-fetched in this session"
+     },
+     {
+      "source": "Wikimedia Commons",
+      "ref": "https://commons.wikimedia.org/wiki/File:Moana-Ochre-point-0857.jpg",
+      "checked": "2026-12-24",
+      "level": "photo",
+      "note": "thumbnail viewed: bright orange-red boulders along the shore below the point, surf on the left and the sandy cliff and beach beyond. Licence and author as Commons reports them; no camera position"
+     },
+     {
+      "source": "Reviewer’s knowledge",
+      "checked": "2026-12-24",
+      "level": "knowledge",
+      "note": "why, access and walk notes written in our own words from general knowledge; the official park/council/tourism page was not reachable from this environment: confirm before promoting live"
+     }
+    ],
+    "reviewedBy": "development session (photo thumbnail and records checked; not a person’s approval)",
+    "reviewedAt": "2026-12-24"
+   },
+   "photo": {
+    "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/8/83/Moana-Ochre-point-0857.jpg/960px-Moana-Ochre-point-0857.jpg",
+    "author": "Vmenkov",
+    "licence": "CC BY-SA 3.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "page": "https://commons.wikimedia.org/wiki/File:Moana-Ochre-point-0857.jpg",
+    "width": 960,
+    "height": 720
+   }
+  },
+  {
+   "id": "talisker-cp",
+   "title": "Talisker Conservation Park",
+   "names": [
+    "talisker"
+   ],
+   "kinds": [
+    "heritage",
+    "reserve"
+   ],
+   "near": [
+    138.15508,
+    -35.62289
+   ],
+   "km": 2.0,
+   "reviewed": true,
+   "file": "File:Talisker Conservation Park open cut.JPG",
+   "note": "the fenced open cut of the old mine among gum trees, with a trail sign",
+   "curation": {
+    "lonlat": [
+     138.15508,
+     -35.62289
+    ],
+    "placeId": "osm:r582119",
+    "wikidata": "Q3083587",
+    "region": "fleurieu",
+    "country": "AU",
+    "why": "Bush hills near Cape Jervis hiding the remains of a 19th-century silver-lead mine: an open cut, old workings and stone ruins along a short walking trail.",
+    "access": "Free. Old mine workings: stay on the track and behind fences. Unsealed road in.",
+    "walk": {
+     "km": 1.5,
+     "min": 40,
+     "grade": "moderate"
+    },
+    "evidence": [
+     {
+      "source": "OpenStreetMap, via the bundled catalogue",
+      "ref": "osm:r582119",
+      "checked": "2026-12-24",
+      "level": "map",
+      "note": "the map record of this exact place (last edited 2026-02-14); coordinates from it"
+     },
+     {
+      "source": "Wikidata",
+      "ref": "Q3083587",
+      "checked": "2026-12-24",
+      "level": "wikidata",
+      "note": "item linked from the map record (catalogue build); not re-fetched in this session"
+     },
+     {
+      "source": "Wikimedia Commons",
+      "ref": "https://commons.wikimedia.org/wiki/File:Talisker_Conservation_Park_open_cut.JPG",
+      "checked": "2026-12-24",
+      "level": "photo",
+      "note": "thumbnail viewed: the fenced open cut of the old mine among gum trees, with a trail sign. Licence and author as Commons reports them; no camera position"
+     },
+     {
+      "source": "Reviewer’s knowledge",
+      "checked": "2026-12-24",
+      "level": "knowledge",
+      "note": "why, access and walk notes written in our own words from general knowledge; the official park/council/tourism page was not reachable from this environment: confirm before promoting live"
+     }
+    ],
+    "reviewedBy": "development session (photo thumbnail and records checked; not a person’s approval)",
+    "reviewedAt": "2026-12-24"
+   },
+   "photo": {
+    "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/3/31/Talisker_Conservation_Park_open_cut.JPG/960px-Talisker_Conservation_Park_open_cut.JPG",
+    "author": "Foraminifera",
+    "licence": "CC BY-SA 3.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+    "page": "https://commons.wikimedia.org/wiki/File:Talisker_Conservation_Park_open_cut.JPG",
+    "width": 960,
+    "height": 720
+   },
+   "spotlight": false
+  },
+  {
+   "id": "eden-valley-lookout",
+   "title": "Eden Valley Lookout",
+   "names": [
+    "eden valley lookout"
+   ],
+   "kinds": [
+    "lookout"
+   ],
+   "near": [
+    139.09329,
+    -34.63102
+   ],
+   "km": 1.0,
+   "reviewed": true,
+   "file": "File:Eden Valley Lookout.jpg",
+   "note": "rolling dry grazing land, a vineyard and scattered gums under a pale sky, from the lookout",
+   "curation": {
+    "lonlat": [
+     139.09329,
+     -34.63102
+    ],
+    "placeId": "osm:n3924785645",
+    "region": "barossa",
+    "country": "AU",
+    "why": "A quiet roadside lookout on the high ground of the Eden Valley, looking over rolling grazing country and vineyards away from the Barossa crowds.",
+    "access": "Free, roadside. Pull fully off the road.",
+    "evidence": [
+     {
+      "source": "OpenStreetMap, via the bundled catalogue",
+      "ref": "osm:n3924785645",
+      "checked": "2026-12-24",
+      "level": "map",
+      "note": "the map record of this exact place (last edited 2016-01-03); coordinates from it"
+     },
+     {
+      "source": "Wikimedia Commons",
+      "ref": "https://commons.wikimedia.org/wiki/File:Eden_Valley_Lookout.jpg",
+      "checked": "2026-12-24",
+      "level": "photo",
+      "note": "thumbnail viewed: rolling dry grazing land, a vineyard and scattered gums under a pale sky, from the lookout. Licence and author as Commons reports them; no camera position"
+     },
+     {
+      "source": "Reviewer’s knowledge",
+      "checked": "2026-12-24",
+      "level": "knowledge",
+      "note": "why, access and walk notes written in our own words from general knowledge; the official park/council/tourism page was not reachable from this environment: confirm before promoting live"
+     }
+    ],
+    "reviewedBy": "development session (photo thumbnail and records checked; not a person’s approval)",
+    "reviewedAt": "2026-12-24"
+   },
+   "photo": {
+    "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/3/31/Eden_Valley_Lookout.jpg/960px-Eden_Valley_Lookout.jpg",
+    "author": "Jeff Marquis",
+    "licence": "CC BY 2.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by/2.0",
+    "page": "https://commons.wikimedia.org/wiki/File:Eden_Valley_Lookout.jpg",
+    "width": 960,
+    "height": 720
+   },
+   "spotlight": false
+  },
+  {
+   "id": "burra-monster-mine",
+   "title": "Burra Monster Mine",
+   "names": [
+    "burra copper mine",
+    "burra mine",
+    "monster mine"
+   ],
+   "kinds": [
+    "heritage",
+    "lookout"
+   ],
+   "near": [
+    138.92562,
+    -33.67626
+   ],
+   "km": 1.0,
+   "reviewed": true,
+   "file": "File:Burra Monster Mine, Burra, South Australia.jpg",
+   "note": "the stone engine house ruins and other mine buildings on the hillside with an old ore wagon in front (the open cut itself is not in view)",
+   "curation": {
+    "lonlat": [
+     138.92562,
+     -33.67626
+    ],
+    "placeId": "osm:n699545263",
+    "region": "clare",
+    "country": "AU",
+    "why": "The huge open cut of Burra’s 1840s copper mine, now holding a pool of startling blue-green water, with stone engine houses and a lookout above.",
+    "access": "The lookout and some mine buildings need a heritage pass or entry fee: check before going. Stay behind fences.",
+    "evidence": [
+     {
+      "source": "OpenStreetMap, via the bundled catalogue",
+      "ref": "osm:n699545263",
+      "checked": "2026-12-24",
+      "level": "map",
+      "note": "the map record of this exact place (last edited 2010-04-17); coordinates from it"
+     },
+     {
+      "source": "Wikimedia Commons",
+      "ref": "https://commons.wikimedia.org/wiki/File:Burra_Monster_Mine,_Burra,_South_Australia.jpg",
+      "checked": "2026-12-24",
+      "level": "photo",
+      "note": "thumbnail viewed: the stone engine house ruins and other mine buildings on the hillside with an old ore wagon in front (the open cut itself is not in view). Licence and author as Commons reports them; no camera position"
+     },
+     {
+      "source": "Reviewer’s knowledge",
+      "checked": "2026-12-24",
+      "level": "knowledge",
+      "note": "why, access and walk notes written in our own words from general knowledge; the official park/council/tourism page was not reachable from this environment: confirm before promoting live"
+     }
+    ],
+    "reviewedBy": "development session (photo thumbnail and records checked; not a person’s approval)",
+    "reviewedAt": "2026-12-24"
+   },
+   "photo": {
+    "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/3/38/Burra_Monster_Mine%2C_Burra%2C_South_Australia.jpg/960px-Burra_Monster_Mine%2C_Burra%2C_South_Australia.jpg",
+    "author": "Rabogna",
+    "licence": "CC BY-SA 4.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "page": "https://commons.wikimedia.org/wiki/File:Burra_Monster_Mine,_Burra,_South_Australia.jpg",
+    "width": 960,
+    "height": 641
+   },
+   "spotlight": false
+  },
+  {
+   "id": "ravine-des-casoars",
+   "title": "Ravine des Casoars",
+   "names": [
+    "ravine des casoars"
+   ],
+   "kinds": [
+    "beach",
+    "reserve"
+   ],
+   "near": [
+    136.58204,
+    -35.79329
+   ],
+   "km": 1.5,
+   "reviewed": true,
+   "file": "File:Ravine Des Casoars - panoramio - Wikipedian.jpg",
+   "note": "the creek running out across the sand to the sea between two dark cliffs, footprints on the beach",
+   "curation": {
+    "lonlat": [
+     136.58204,
+     -35.79329
+    ],
+    "placeId": "osm:w339927223",
+    "region": "kangaroo-island",
+    "country": "AU",
+    "why": "A walk down a creek valley in Flinders Chase to a wild beach between cliffs, with sea caves to explore at low tide.",
+    "access": "Park entry fee. Check the track is open (parts of Flinders Chase were rebuilt after the 2019–20 fires). Caves only at low tide in calm seas.",
+    "walk": {
+     "km": 7.0,
+     "min": 180,
+     "grade": "moderate",
+     "note": "return"
+    },
+    "evidence": [
+     {
+      "source": "OpenStreetMap, via the bundled catalogue",
+      "ref": "osm:w339927223",
+      "checked": "2026-12-24",
+      "level": "map",
+      "note": "the map record of this exact place (last edited 2026-09-20); coordinates from it"
+     },
+     {
+      "source": "Wikimedia Commons",
+      "ref": "https://commons.wikimedia.org/wiki/File:Ravine_Des_Casoars_-_panoramio_-_Wikipedian.jpg",
+      "checked": "2026-12-24",
+      "level": "photo",
+      "note": "thumbnail viewed: the creek running out across the sand to the sea between two dark cliffs, footprints on the beach. Licence and author as Commons reports them; no camera position"
+     },
+     {
+      "source": "Reviewer’s knowledge",
+      "checked": "2026-12-24",
+      "level": "knowledge",
+      "note": "why, access and walk notes written in our own words from general knowledge; the official park/council/tourism page was not reachable from this environment: confirm before promoting live"
+     }
+    ],
+    "reviewedBy": "development session (photo thumbnail and records checked; not a person’s approval)",
+    "reviewedAt": "2026-12-24"
+   },
+   "photo": {
+    "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/5/54/Ravine_Des_Casoars_-_panoramio_-_Wikipedian.jpg/960px-Ravine_Des_Casoars_-_panoramio_-_Wikipedian.jpg",
+    "author": "Wikipedian",
+    "licence": "CC BY-SA 3.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "page": "https://commons.wikimedia.org/wiki/File:Ravine_Des_Casoars_-_panoramio_-_Wikipedian.jpg",
+    "width": 960,
+    "height": 720
+   }
+  },
+  {
+   "id": "cape-willoughby",
+   "title": "Cape Willoughby Lighthouse",
+   "names": [
+    "cape willoughby"
+   ],
+   "kinds": [
+    "heritage",
+    "lookout"
+   ],
+   "near": [
+    138.13051,
+    -35.84073
+   ],
+   "km": 1.5,
+   "reviewed": true,
+   "file": "File:Cape Willoughby Light.jpg",
+   "note": "the white lighthouse tower against a deep blue sky with the sea behind (portrait photo)",
+   "curation": {
+    "lonlat": [
+     138.13051,
+     -35.84073
+    ],
+    "placeId": "osm:w63946082",
+    "wikidata": "Q18386570",
+    "region": "kangaroo-island",
+    "country": "AU",
+    "why": "South Australia’s first lighthouse, on the wind-blown eastern tip of Kangaroo Island, looking across Backstairs Passage to the mainland.",
+    "access": "Grounds open; tower tours have fees and set times. Unsealed road in.",
+    "evidence": [
+     {
+      "source": "OpenStreetMap, via the bundled catalogue",
+      "ref": "osm:w63946082",
+      "checked": "2026-12-24",
+      "level": "map",
+      "note": "the map record of this exact place (last edited 2026-02-14); coordinates from it"
+     },
+     {
+      "source": "Wikidata",
+      "ref": "Q18386570",
+      "checked": "2026-12-24",
+      "level": "wikidata",
+      "note": "item linked from the map record (catalogue build); not re-fetched in this session"
+     },
+     {
+      "source": "Wikimedia Commons",
+      "ref": "https://commons.wikimedia.org/wiki/File:Cape_Willoughby_Light.jpg",
+      "checked": "2026-12-24",
+      "level": "photo",
+      "note": "thumbnail viewed: the white lighthouse tower against a deep blue sky with the sea behind (portrait photo). Licence and author as Commons reports them; no camera position"
+     },
+     {
+      "source": "Reviewer’s knowledge",
+      "checked": "2026-12-24",
+      "level": "knowledge",
+      "note": "why, access and walk notes written in our own words from general knowledge; the official park/council/tourism page was not reachable from this environment: confirm before promoting live"
+     }
+    ],
+    "reviewedBy": "development session (photo thumbnail and records checked; not a person’s approval)",
+    "reviewedAt": "2026-12-24"
+   },
+   "photo": {
+    "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/d/d8/Cape_Willoughby_Light.jpg/960px-Cape_Willoughby_Light.jpg",
+    "author": "mrpbps",
+    "licence": "CC BY 2.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by/2.0",
+    "page": "https://commons.wikimedia.org/wiki/File:Cape_Willoughby_Light.jpg",
+    "width": 960,
+    "height": 1346
+   }
+  },
+  {
+   "id": "hanson-bay",
+   "title": "Hanson Bay",
+   "names": [
+    "hanson bay"
+   ],
+   "kinds": [
+    "beach"
+   ],
+   "near": [
+    136.85346,
+    -36.01633
+   ],
+   "km": 1.5,
+   "reviewed": true,
+   "file": "File:Hanson Bay, Kangaroo Island.jpg",
+   "note": "coastal heath with small yellow wildflowers above the bay, white surf and the sand beach curving away under a streaky sky, one distant walker",
+   "curation": {
+    "lonlat": [
+     136.85346,
+     -36.01633
+    ],
+    "placeId": "osm:w367790802",
+    "region": "kangaroo-island",
+    "country": "AU",
+    "why": "A sheltered curve of white sand at the mouth of the South West River, near Flinders Chase, usually with hardly anyone on it.",
+    "access": "Free. Unpatrolled: check conditions before swimming.",
+    "evidence": [
+     {
+      "source": "OpenStreetMap, via the bundled catalogue",
+      "ref": "osm:w367790802",
+      "checked": "2026-12-24",
+      "level": "map",
+      "note": "the map record of this exact place (last edited 2017-01-02); coordinates from it"
+     },
+     {
+      "source": "Wikimedia Commons",
+      "ref": "https://commons.wikimedia.org/wiki/File:Hanson_Bay,_Kangaroo_Island.jpg",
+      "checked": "2026-12-24",
+      "level": "photo",
+      "note": "thumbnail viewed: coastal heath with small yellow wildflowers above the bay, white surf and the sand beach curving away under a streaky sky, one distant walker. Licence and author as Commons reports them; no camera position"
+     },
+     {
+      "source": "Reviewer’s knowledge",
+      "checked": "2026-12-24",
+      "level": "knowledge",
+      "note": "why, access and walk notes written in our own words from general knowledge; the official park/council/tourism page was not reachable from this environment: confirm before promoting live"
+     }
+    ],
+    "reviewedBy": "development session (photo thumbnail and records checked; not a person’s approval)",
+    "reviewedAt": "2026-12-24"
+   },
+   "photo": {
+    "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/f/fd/Hanson_Bay%2C_Kangaroo_Island.jpg/960px-Hanson_Bay%2C_Kangaroo_Island.jpg",
+    "author": "Drmobs",
+    "licence": "CC BY-SA 4.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "page": "https://commons.wikimedia.org/wiki/File:Hanson_Bay,_Kangaroo_Island.jpg",
+    "width": 960,
+    "height": 720
+   }
+  },
+  {
+   "id": "canunda-np",
+   "title": "Canunda National Park",
+   "names": [
+    "canunda"
+   ],
+   "kinds": [
+    "reserve",
+    "beach"
+   ],
+   "near": [
+    140.25552,
+    -37.73278
+   ],
+   "km": 6.0,
+   "reviewed": true,
+   "file": "File:Mounce & Battye Rocks. Canunda National Park. South Australia.JPG",
+   "note": "weathered limestone rock stacks standing in blue-green sea off a shell beach with tussock grass",
+   "curation": {
+    "lonlat": [
+     140.25552,
+     -37.73278
+    ],
+    "placeId": "osm:r548703",
+    "wikidata": "Q1033936",
+    "region": "limestone-coast",
+    "country": "AU",
+    "why": "Towering coastal dunes and wave-cut rocks like Mounce and Battye Rocks along a wild stretch of the Limestone Coast near Southend.",
+    "access": "Park fees may apply for camping. Many tracks are four-wheel drive only; the coast has dangerous rips.",
+    "evidence": [
+     {
+      "source": "OpenStreetMap, via the bundled catalogue",
+      "ref": "osm:r548703",
+      "checked": "2026-12-24",
+      "level": "map",
+      "note": "the map record of this exact place (last edited 2026-02-11); coordinates from it"
+     },
+     {
+      "source": "Wikidata",
+      "ref": "Q1033936",
+      "checked": "2026-12-24",
+      "level": "wikidata",
+      "note": "item linked from the map record (catalogue build); not re-fetched in this session"
+     },
+     {
+      "source": "Wikimedia Commons",
+      "ref": "https://commons.wikimedia.org/wiki/File:Mounce_%26_Battye_Rocks._Canunda_National_Park._South_Australia.JPG",
+      "checked": "2026-12-24",
+      "level": "photo",
+      "note": "thumbnail viewed: weathered limestone rock stacks standing in blue-green sea off a shell beach with tussock grass. Licence and author as Commons reports them; no camera position"
+     },
+     {
+      "source": "Reviewer’s knowledge",
+      "checked": "2026-12-24",
+      "level": "knowledge",
+      "note": "why, access and walk notes written in our own words from general knowledge; the official park/council/tourism page was not reachable from this environment: confirm before promoting live"
+     }
+    ],
+    "reviewedBy": "development session (photo thumbnail and records checked; not a person’s approval)",
+    "reviewedAt": "2026-12-24"
+   },
+   "photo": {
+    "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/8/8a/Mounce_%26_Battye_Rocks._Canunda_National_Park._South_Australia.JPG/960px-Mounce_%26_Battye_Rocks._Canunda_National_Park._South_Australia.JPG",
+    "author": "Trotts",
+    "licence": "CC BY-SA 4.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "page": "https://commons.wikimedia.org/wiki/File:Mounce_%26_Battye_Rocks._Canunda_National_Park._South_Australia.JPG",
+    "width": 960,
+    "height": 640
+   }
   }
  ]
 }

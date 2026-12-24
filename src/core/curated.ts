@@ -12,7 +12,43 @@ export interface CuratedPlace {
   file?: string;
   reviewed: boolean;
   note?: string;
+  /**
+   * A curated destination (docs/catalogue/CURATION.md): set for places a person picked as worth
+   * the trip and checked (exact place, access, why, photo). Older entries only pin a photo.
+   */
+  curation?: Curation;
+  /** Commons' own record of the photo (fetched, never typed), so it can be shown before CI bundles it */
+  photo?: { thumb: string; author: string; licence: string; licenceUrl?: string; page: string; width: number; height: number };
+  /** never lead the Photo of the week with this photo (it isn't a scenic view of the place) */
+  spotlight?: false;
 }
+
+/** Why a destination is worth going to, and how well that was checked. */
+export interface Curation {
+  /** the exact place: [lon, lat] of the thing itself (the falls, the beach, the lookout) */
+  lonlat: [number, number];
+  /** the map/catalogue record this is (osm:…), so it folds into the same card */
+  placeId?: string;
+  wikidata?: string;
+  /** featured region (src/core/spotlight.ts SPOTLIGHT_REGIONS) */
+  region: string;
+  country: string;
+  /** in our own words: why it's worth going */
+  why: string;
+  /** public access, fees, closures, tides, seasons: what to check before going */
+  access: string;
+  season?: string;
+  /** approximate walk from the car park, when there is one */
+  walk?: { km: number; min: number; grade: 'easy' | 'moderate' | 'hard'; note?: string };
+  /** where the facts came from and when they were checked; level says how strong each is */
+  evidence: { source: string; ref?: string; checked: string; level: 'official' | 'wikidata' | 'map' | 'photo' | 'knowledge'; note?: string }[];
+  /** who reviewed it and when (a development session is named as one, never as a person) */
+  reviewedBy: string;
+  reviewedAt: string;
+}
+
+/** Curated, reviewed destinations: the planner and featured picks prefer these. */
+export const isCuratedDestination = (e: CuratedPlace): e is CuratedPlace & { curation: Curation } => e.reviewed && !!e.curation;
 
 /**
  * The curated entry for a map place, if it is exactly that place: one of the entry's kinds, within

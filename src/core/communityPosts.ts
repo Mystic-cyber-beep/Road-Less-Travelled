@@ -114,6 +114,10 @@ export interface PostDraft {
    * itself when it was tagged: never from where the author lives or posted from. Older posts have none.
    */
   region?: PostRegion;
+  /** optional: the author asks for the photo to be considered for the Home "Photo of the week" */
+  featureConsent?: boolean;
+  /** optional: the author confirms the photo is theirs (or they have the rights) to be featured and credited */
+  rightsConfirmed?: boolean;
 }
 
 export interface Profile { publicId: string; name: string; bio?: string }

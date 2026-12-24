@@ -82,6 +82,8 @@ export async function setActor(a: C.Actor): Promise<void> {
   emit();
 }
 export const currentActor = () => actor;
+/** The stored test community (for features built on it, such as the photo of the week). */
+export const communityState = () => load();
 
 /** Delete every test post, save, report and block (the test accounts start again). */
 export async function resetTestCommunity(): Promise<void> {
