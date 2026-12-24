@@ -20,6 +20,12 @@ export function directionsTo(place: Place) {
   Linking.openURL(url).catch(() => {});
 }
 
+/** Go to the live map (not Home) from anywhere. */
+export function openLiveMap() {
+  store.set({ mapRequest: Date.now() });
+  router.navigate('/');
+}
+
 export function showPlaceOnMap(place: Place) {
   store.set({ focus: { lonlat: place.lonlat, zoom: 15, at: Date.now() } });
   router.navigate('/');

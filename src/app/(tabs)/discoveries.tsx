@@ -23,7 +23,7 @@ import { ThemedDays } from '../../components/ThemedDays';
 import { scenicPlaces } from '../../services/outings';
 import { Discovery, categoryOf, listDiscoveries } from '../../services/discoveries';
 import { getHere } from '../../services/exploreActions';
-import { directionsTo, savePlaceForLater, showPlaceOnMap } from '../../services/placeActions';
+import { directionsTo, savePlaceForLater, showPlaceOnMap, openLiveMap } from '../../services/placeActions';
 import { placesNear } from '../../services/places';
 import { gemsNear, reportGem } from '../../services/gems';
 import { REPORT_REASONS } from '../../core/gems';
@@ -154,7 +154,7 @@ export default function Discoveries() {
             loadingNear || (origin && near == null) ? (
               <Row style={{ padding: 24, justifyContent: 'center' }}><ActivityIndicator color={t.primary} /><T variant="small" style={{ flex: 1 }}>Finding places near you… The first time in an area this can take up to a minute.</T></Row>
             ) : !origin ? (
-              <EmptyState motif="compass" title="Where are you exploring?" text="Allow location, or open an area on the Explore map, and places worth a stop will appear here." action={<Button title="Open the map" icon="map" kind="secondary" onPress={() => router.navigate('/')} />} />
+              <EmptyState motif="compass" title="Where are you exploring?" text="Allow location, or open an area on the Explore map, and places worth a stop will appear here." action={<Button title="Open the map" icon="map" kind="secondary" onPress={() => openLiveMap()} />} />
             ) : (
               <EmptyState motif="forest" title="Nothing found here yet" text="The test catalogue has no named places of this kind nearby. Try another kind, or look somewhere else on the map." />
             )

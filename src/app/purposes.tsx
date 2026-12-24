@@ -1,3 +1,4 @@
+import { openLiveMap } from '../services/placeActions';
 import React from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
@@ -70,7 +71,7 @@ export default function Purposes() {
 
       <Section title="On the map">
         <Card>
-          <Pressable onPress={() => { store.set({ viewMode: { kind: 'purpose', show: ['adventure', 'everyday', 'work', 'unclassified'] } }); router.navigate('/'); }}
+          <Pressable onPress={() => { store.set({ viewMode: { kind: 'purpose', show: ['adventure', 'everyday', 'work', 'unclassified'] } }); openLiveMap(); }}
             accessibilityRole="button" style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
             <Ionicons name="color-palette" size={20} color={t.primary} />
             <T style={{ flex: 1, fontWeight: '700', color: t.primary }}>Show my roads by purpose</T>

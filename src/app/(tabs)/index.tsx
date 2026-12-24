@@ -3,11 +3,14 @@ import { PURPOSE_KEYS, purposeColor, purposeLabel } from '../../core/purpose';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import * as Haptics from 'expo-haptics';
-import { curatedPhoto, placeParam } from '../../services/placeGallery';
+import { curatedPhoto, hasKnownPhoto, placeParam } from '../../services/placeGallery';
+import { asPlace, searchCatalogue } from '../../services/catalogue';
+import { AdventureHome } from '../../components/AdventureHome';
 import { suitability } from '../../core/quality';
-import { router, useFocusEffect } from 'expo-router';
+import { router, useFocusEffect, useNavigation } from 'expo-router';
+import { setStatusBarStyle } from 'expo-status-bar';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, Image, Linking, Modal, Pressable, ScrollView, View, useWindowDimensions } from 'react-native';
+import { ActivityIndicator, Alert, BackHandler, Image, Linking, Modal, Pressable, ScrollView, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ExploreMap, ExploreMapHandle, MapPin } from '../../components/ExploreMap';
 import { Patch } from '../../components/art';
@@ -15,7 +18,7 @@ import { BrandMark } from '../../components/brand';
 import { Avatar, Button, Chip, IconButton, Row, T } from '../../components/ui';
 import { Suggestion } from '../../core/explore';
 import { LonLat, haversine } from '../../core/geo';
-import { PLACE_KINDS, Place, genericName, isSuggestable, kindsLabel, placeLabel, placeNotes, whyGo } from '../../core/places';
+import { PLACE_KINDS, Place, PlaceKind, genericName, isSuggestable, kindsLabel, placeLabel, placeNotes, whyGo } from '../../core/places';
 import { LifeSummary, lifeSummary, periodRange } from '../../core/lifeMapped';
 import { LifeBar, lifeFacts } from '../../components/LifeMapped';
 import { PlacePhoto } from '../../components/PlacePhoto';
@@ -80,12 +83,36 @@ export default function ExploreScreen() {
   const [myKm, setMyKm] = useState<number | null>(null); // null while loading: never show a false zero
   const [week, setWeek] = useState<LifeSummary | null>(null);
   const autoTrack = useApp((s) => s.autoTrack);
+  const autoReady = useAutoReady();
   const viewRef = useRef<{ bounds: [number, number, number, number]; zoom: number } | null>(null);
   const placeTapAt = useRef(0);
+  // Home (the photo-led adventure hub) is what a parked cold launch opens to; the live map sits underneath.
+  const [home, setHome] = useState(true);
+  const navigation = useNavigation();
 
   // Driving safety: when the driver is moving, only the essential controls are shown.
   const moving = !!live.speed && live.speed > 3 && !!live.lastFixAt && now - live.lastFixAt < 30_000;
   const driverLocked = !!recording && recording.activity !== 'walk' && recording.role === 'driver' && recording.state === 'recording' && moving;
+
+  const showHome = home && !recording && !driverLocked;
+  // leaving for the map: a destination from search, a journey "On the map", or recording
+  useEffect(() => { if (destination) setHome(false); }, [destination]);
+  useEffect(() => { if (focus) setHome(false); }, [focus]);
+  const mapRequest = useApp((s) => s.mapRequest);
+  useEffect(() => { if (mapRequest) setHome(false); }, [mapRequest]);
+  // tapping the Home tab again returns to Home; Android back on the map goes Home before leaving the app
+  useEffect(() => navigation.addListener('tabPress' as any, () => { if (navigation.isFocused() && !store.get().recording) setHome(true); }), [navigation]);
+  useFocusEffect(useCallback(() => {
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+      if (!home && !store.get().recording && panel.kind === 'none') { setHome(true); return true; }
+      return false;
+    });
+    return () => sub.remove();
+  }, [home, panel.kind]));
+  useFocusEffect(useCallback(() => {
+    setStatusBarStyle(showHome || t.dark ? 'light' : 'dark');
+    return () => setStatusBarStyle(t.dark ? 'light' : 'dark');
+  }, [showHome, t.dark]));
 
   useEffect(() => {
     if (!recording) return;
@@ -319,6 +346,20 @@ export default function ExploreScreen() {
       .filter((x) => Number.isFinite(x.s)).sort((a, b) => b.s - a.s).slice(0, 3).map((x) => x.p)
     : [];
 
+  // Home: more nearby ideas, and a hero that is always a real licensed photo of an actual place
+  const nearbyWide = origin && places.length
+    ? nearestPlaces(places, origin, 60).filter((p) => p.distance < 40_000)
+      .map((p) => ({ p, s: suitability(p, !!curatedPhoto(p), isSuggestable, genericName) - (p.distance / 40_000) * 0.6 + (hasKnownPhoto(p) ? 0.4 : 0) }))
+      .filter((x) => Number.isFinite(x.s)).sort((a, b) => b.s - a.s).slice(0, 10).map((x) => x.p)
+    : [];
+  const homeHero = useMemo(() => {
+    const near = nearbyWide.find((p) => hasKnownPhoto(p));
+    if (near) return { place: near, label: 'NEARBY · WORTH THE DETOUR' };
+    const ed = editorialHero(origin);
+    return ed ? { place: ed.place, label: 'FEATURED ADVENTURE', sub: ed.sub } : null;
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [nearbyWide.map((p) => p.id).join(','), origin?.[0] != null]);
+
   const route = panel.kind === 'route' ? panel.plan.explore.coords : null;
   const altRoute = panel.kind === 'route' ? panel.plan.fastest.coords : null;
   const highlight = panel.kind === 'surprise' ? panel.s.lines : undefined;
@@ -347,7 +388,7 @@ export default function ExploreScreen() {
       {!driverLocked ? (
         <View style={{ position: 'absolute', top: insets.top + 10, left: 12, right: 12, gap: 10 }}>
           <Pressable accessibilityRole="search" accessibilityLabel="Search a place or address" onPress={() => router.push('/search')} style={[{ height: 54, borderRadius: radius.pill, backgroundColor: t.overlay, flexDirection: 'row', alignItems: 'center', paddingLeft: 7, paddingRight: 11, gap: 10, borderWidth: 1, borderColor: t.border }, cardShadow(t)]}>
-            <View style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: t.header, alignItems: 'center', justifyContent: 'center' }}><BrandMark size={24} color={t.headerText} /></View>
+            <Pressable onPress={() => setHome(true)} disabled={!!recording} accessibilityRole="button" accessibilityLabel="Home" hitSlop={6} style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: t.header, alignItems: 'center', justifyContent: 'center' }}><BrandMark size={22} color={t.headerText} /></Pressable>
             <T color={destination ? t.text : t.muted} numberOfLines={1} style={{ flex: 1 }}>{destination ? destination.name : 'Search places, towns or roads'}</T>
             {!destination ? <Ionicons name="search" size={20} color={t.muted} /> : null}
             {destination ? (
@@ -454,9 +495,26 @@ export default function ExploreScreen() {
         )}
       </View>
 
+      {showHome ? (
+        <AdventureHome hero={homeHero} nearby={nearbyWide} here={here} version={version} week={week} km={myKm}
+          autoLine={{ label: isAutoActive(autoTrack) ? (autoReady === false ? 'Auto-recording needs attention' : 'Auto-recording ready') : autoTrackLabel(autoTrack).startsWith('Paused') ? autoTrackLabel(autoTrack) : 'Auto-recording off · set up', warn: isAutoActive(autoTrack) && autoReady === false }}
+          onOpenMap={() => setHome(false)} onStart={() => setStartOpen(true)}
+          onWander={() => { setHome(false); if (!wander) toggleWander(); }}
+          onPlace={(p) => { setHome(false); onPlacePress(p); setTimeout(() => mapRef.current?.flyTo(p.lonlat, 14), 250); }} />
+      ) : null}
       <StartSheet open={startOpen} onClose={() => setStartOpen(false)} onStart={start} />
     </View>
   );
+}
+
+/** With no nearby photo yet (no location, or places still loading): a reviewed catalogue photo, rotating weekly. */
+function editorialHero(near: LonLat | null): { place: Place; sub: string } | null {
+  const scenic: PlaceKind[] = ['waterfall', 'beach', 'lookout', 'reserve', 'scenic'];
+  const list = searchCatalogue({ kinds: scenic, photo: true, tier: 'verified', ...(near ? { near } : {}) }, 40);
+  if (!list.length) return null;
+  const week = Math.floor(Date.now() / (7 * 86_400_000));
+  const pick = near ? list[week % Math.min(5, list.length)] : list[week % list.length];
+  return { place: asPlace(pick), sub: `Editorial pick · ${PLACE_KINDS[pick.kind].label}` };
 }
 
 function PanelView({ panel, setPanel, destination, wander, onSurprise, onExploreRoute, routeLoading, openGoogle, here, onSavePlace }: {

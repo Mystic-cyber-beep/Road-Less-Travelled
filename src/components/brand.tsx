@@ -3,29 +3,23 @@ import React, { ReactNode } from 'react';
 import { useFocusEffect } from 'expo-router';
 import { setStatusBarStyle } from 'expo-status-bar';
 import { Pressable, ScrollView, useWindowDimensions, View } from 'react-native';
-import Svg, { Defs, Mask, Path, Rect } from 'react-native-svg';
+import Svg, { Path } from 'react-native-svg';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Purpose, PURPOSES } from '../core/purpose';
 import { radius, useTheme } from '../theme';
 import { Topo } from './art';
 import { IconName, OnHeader, Row, T } from './ui';
 
-/** The approved mark: a bold R with a winding road cut through it (same geometry as tools/brand/build-brand.js). */
-export const MARK_R = 'M14 10 H58 C77 10 88 21 88 35 C88 47 80 55 69 58 L90 90 H63 L46 61 H40 V90 H14 Z M40 31 H56 C61 31 63.5 33.5 63.5 37 C63.5 40.5 61 43 56 43 H40 Z';
-export const MARK_ROAD = 'M8 61 C 26 54, 44 49, 62 47.5 C 72 46.8, 80 44, 87 38.5 C 82 47, 73 52.5, 62 55.5 C 44 60, 26 67, 8 77 Z';
-let maskSeq = 0;
+/** The approved mark: the two-piece R with the winding, forked road as negative space (docs/brand/approved-mark-reference.svg). */
+export const MARK_PIECES = [
+  'M0 1 H116 C175 1 211 27 211 74 C211 111 193 134 159 143 L213 213 H134 C112 191 72 174 71 159 C69 143 88 133 105 126 C131 113 142 101 153 84 C164 71 177 64 191 61 C166 61 147 71 136 81 C128 88 123 89 113 82 C84 64 43 65 0 65 Z',
+  'M0 73 C30 73 62 78 81 86 C106 98 91 109 66 118 C43 127 29 139 22 154 C12 175 25 195 43 213 H0 Z',
+];
 export function BrandMark({ size = 28, color }: { size?: number; color?: string }) {
   const t = useTheme();
-  const id = React.useMemo(() => `rltmark${++maskSeq}`, []);
   return (
-    <Svg width={size} height={size} viewBox="0 0 100 100" accessibilityLabel="Road Less Travelled">
-      <Defs>
-        <Mask id={id} maskUnits="userSpaceOnUse" x="0" y="0" width="100" height="100">
-          <Rect width="100" height="100" fill="#fff" />
-          <Path d={MARK_ROAD} fill="#000" />
-        </Mask>
-      </Defs>
-      <Path d={MARK_R} fill={color ?? t.primary} fillRule="evenodd" mask={`url(#${id})`} />
+    <Svg width={size} height={size} viewBox="0 0 213 213" accessibilityLabel="Road Less Travelled">
+      {MARK_PIECES.map((d, i) => <Path key={i} d={d} fill={color ?? t.primary} />)}
     </Svg>
   );
 }

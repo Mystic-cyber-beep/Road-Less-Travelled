@@ -91,7 +91,13 @@ if tap "Let.s go"; then
   sleep 1; tap "^Next" ; sleep 3
   tap "Skip for now|Start exploring"; sleep 6
 fi
-appshot 5-explore-start 20
+# Home: the parked, cold-launch adventure hub (brand masthead, real photo, Explore, your map)
+to_map() { tap "^Open the live map|^Open map" > /dev/null && sleep 4; }
+appshot 4-home 20
+adb shell input swipe 540 1900 540 900 500; sleep 2; appshot 4-home-2 2
+adb shell input swipe 540 700 540 1900 300; sleep 1
+to_map
+appshot 5-explore-start 8
 # bring the map in close the way a person would: search a real place (Morialta, Adelaide foothills)
 if tap "Search a place or address|Search places"; then
   sleep 2; adb shell input text "Morialta%sConservation%sPark"; sleep 6
@@ -104,11 +110,15 @@ appshot 5-explore-local 20
 tap "^Wander" && appshot 6-wander 45
 if tap "(Lookout|Waterfall|Beach|Picnic spot|Nature reserve|Campground)$"; then appshot 7-place 4; tap "^Close"; sleep 1; fi
 tap "^Wander" && sleep 3
-# Back on the map must leave the app, never reopen first-time setup
+# Back on the map goes Home; back on Home leaves the app (never reopens first-time setup)
+adb shell input keyevent KEYCODE_BACK; sleep 3
+adb exec-out screencap -p > "$OUT/8-back-home.png"
 adb shell input keyevent KEYCODE_BACK; sleep 3
 adb exec-out screencap -p > "$OUT/8-after-back.png"
 adb shell am start -W -n app.roadlesstravelled/.MainActivity > /dev/null; sleep 6
 adb shell cmd uimode night yes
+appshot 9-home-dark 10
+to_map
 appshot 9-explore-dark 10
 tap "^Wander" && appshot 9-wander-dark 12
 tap "^Wander"; adb shell cmd uimode night no
@@ -145,8 +155,8 @@ tap "Collected|Not yet collected" && appshot 20-patch-detail 3 && tap "^Close" &
 adb shell input swipe 540 700 540 1900 300; adb shell input swipe 540 700 540 1900 300; sleep 1
 adb shell input swipe 540 1800 540 900 600; sleep 2
 tap "More insights" && appshot 21-insights-locked 4 && tap "Preview it free" && appshot 22-insights 5 && swipe_up && appshot 22-insights-2 2 && adb shell input keyevent KEYCODE_BACK && sleep 2
-tap "^Explore\|" && sleep 3
-tap "Plan a trip|^Find an adventure" && sleep 3 && { ! adb exec-out uiautomator dump /dev/tty 2>/dev/null | grep -q "Preview it free" || { tap "Preview it free"; sleep 2; }; } && appshot 23-plan 2
+tap "^Home\|" && sleep 3
+tap "Plan a trip|^Find an adventure|^Explore: find an adventure" && sleep 3 && { ! adb exec-out uiautomator dump /dev/tty 2>/dev/null | grep -q "Preview it free" || { tap "Preview it free"; sleep 2; }; } && appshot 23-plan 2
 # the time scale: Half day, then one step more (4 h 30 min), planned with that custom budget
 tap "^Half day" && sleep 1 && tap "^More time" && sleep 1 && appshot 23-plan-budget 1
 tap "^Hills & mountains" && sleep 1
@@ -171,7 +181,7 @@ open_link "route/adv:hills-summit-loop" 6 && appshot 45-shared-adventure 2 && sw
 tap "^Profile\|" && appshot 25-profile 4
 tap "Wanderer, the proposed" && appshot 26-wanderer 4 && swipe_up && appshot 26-wanderer-2 2 && adb shell input keyevent KEYCODE_BACK && sleep 2
 # ---- New in this build: purposes, walks, adventures, memories and recap, Hidden Gems ----
-tap "^Explore\|" && sleep 2
+tap "^Home\|" && sleep 2
 tap "^Start adventure|^Start recording" && appshot 30-start-sheet 3 && back
 open_link purposes && appshot 31-purposes 1 && swipe_up && swipe_up && appshot 31-purposes-2 1 && tap "Show my roads by purpose" && appshot 32-purpose-map 12
 tap "^Journeys\|" && sleep 3 && tap "^Walks" && appshot 33-walks 3 && tap "(Morning|Afternoon|Evening|Night) walk" && appshot 34-walk-detail 8 && back
@@ -199,24 +209,24 @@ adb shell am force-stop app.roadlesstravelled
 adb shell am start -n app.roadlesstravelled/.MainActivity > /dev/null; sleep 3
 tab_ms "Discover\|" "Discoveries nearby|Themed days|Thrifting day" | tee -a "$OUT/startup-check.txt"
 tab_ms "Journeys" "Journeys|journal" | tee -a "$OUT/startup-check.txt"
-tab_ms "Explore" "explored|Loading your roads|out there" | tee -a "$OUT/startup-check.txt"
-appshot 58-cold-start-explore 2
+tab_ms "Home\|" "explored|Loading your roads|out there|Open the live map|EXPLORE" | tee -a "$OUT/startup-check.txt"
+appshot 58-cold-start-home 2
 adb shell input keyevent KEYCODE_HOME; sleep 20
 adb shell am start -n app.roadlesstravelled/.MainActivity > /dev/null; sleep 1
 tab_ms "Discover\|" "Discoveries nearby|Themed days|Thrifting day" | tee -a "$OUT/startup-check.txt"
-tab_ms "Explore" "explored|Loading your roads|out there" | tee -a "$OUT/startup-check.txt"
-appshot 58-resume-explore 3
+tab_ms "Home\|" "explored|Loading your roads|out there|Open the live map|EXPLORE" | tee -a "$OUT/startup-check.txt"
+appshot 58-resume-home 3
 open_link tracking-help 4; to_top; for i in 1 2 3 4 5; do swipe_up; done; appshot 58-startup-trace 1
 adb exec-out uiautomator dump /dev/tty 2>/dev/null | grep -o 'text="Launch [^"]*"' | head -3 | sed 's/&#10;/\n/g' >> "$OUT/startup-check.txt" || true
 back
 
 # zoomed right out (Kara's 1.0.66 video: whole-world view, nothing tappable): search a country, then tap away
-tap "^Explore" > /dev/null; sleep 2
+tap "^Home\|" > /dev/null; sleep 2; to_map
 if tap "Search a place or address|Search places"; then
   sleep 2; adb shell input text "Australia"; sleep 6; tap "^Go to Australia" ; sleep 6
   appshot 58-zoomed-out 1
   tab_ms "Discover\|" "Discoveries nearby|Themed days|Thrifting day" | sed 's/^/zoomed out: /' | tee -a "$OUT/startup-check.txt"
-  tab_ms "Explore" "explored|Loading your roads|out there" | sed 's/^/zoomed out: /' | tee -a "$OUT/startup-check.txt"
+  tab_ms "Home\|" "explored|Loading your roads|out there|Open the live map|EXPLORE" | sed 's/^/zoomed out: /' | tee -a "$OUT/startup-check.txt"
 fi
 
 # ---- Community feed: post as test explorer A, approve as the test moderator, see it as explorer B ----

@@ -1,3 +1,4 @@
+import { openLiveMap } from '../services/placeActions';
 import { Ionicons } from '@expo/vector-icons';
 import { router, useFocusEffect } from 'expo-router';
 import React, { useCallback, useMemo, useState } from 'react';
@@ -118,7 +119,7 @@ export default function LifeMapped() {
 
       <Button title="See your roads by purpose on the map" icon="map" kind="secondary" onPress={() => {
         store.set({ viewMode: { kind: 'purpose', show: [...PURPOSE_KEYS] } });
-        router.navigate('/');
+        openLiveMap();
       }} />
       <T variant="small" style={{ fontSize: 12 }}>
         Private to you. Only journeys you recorded are counted; time without a recording isn’t guessed. Trips you haven’t tagged show as unclassified. The map shows all your roads, not just this period.

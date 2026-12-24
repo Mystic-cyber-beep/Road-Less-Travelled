@@ -79,6 +79,8 @@ export interface AppState {
   destination: { name: string; detail: string; lonlat: [number, number] } | null;
   /** Ask the Explore map to fly somewhere (e.g. "show on map" from a discovery). */
   focus: { lonlat: [number, number]; zoom?: number; at: number } | null;
+  /** Ask the Home tab to show the live map (set by openLiveMap). */
+  mapRequest: number;
 }
 
 type Listener = () => void;
@@ -124,6 +126,7 @@ export const store = new Store<AppState>({
   settings: { allowUnsealed: true, allow4wd: false, maxDetour: 0.5, defaultRole: 'driver', units: 'auto' },
   destination: null,
   focus: null,
+  mapRequest: 0,
 });
 
 export function useApp<S>(selector: (s: AppState) => S): S {
