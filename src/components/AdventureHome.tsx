@@ -67,7 +67,7 @@ export function AdventureHome({ hero, nearby, here, version, week, km, autoLine,
 
         {/* Hero photo with the Explore action */}
         <View style={{ height: heroH, backgroundColor: t.header, overflow: 'hidden' }}>
-          {hero ? <PlacePhoto place={hero.place} width={width} height={heroH} onPress={() => onPlace(hero.place)} /> : (
+          {hero ? <PlacePhoto place={hero.place} width={width} height={heroH} noCount onPress={() => onPlace(hero.place)} /> : (
             <View style={{ flex: 1 }}><Topo width={width} height={heroH} seed={9} color={t.sage} opacity={0.14} /></View>
           )}
           <LinearGradient pointerEvents="none" colors={['rgba(16,35,29,0.35)', 'rgba(16,35,29,0)', 'rgba(16,35,29,0.25)', 'rgba(16,35,29,0.9)']} locations={[0, 0.22, 0.5, 1]}
@@ -75,7 +75,7 @@ export function AdventureHome({ hero, nearby, here, version, week, km, autoLine,
           <View pointerEvents="box-none" style={{ position: 'absolute', left: 18, right: 18, bottom: hero ? 40 : 22, gap: 10 }}>
             <Pressable disabled={!hero} onPress={() => hero && onPlace(hero.place)} accessibilityRole="button"
               accessibilityLabel={hero ? `${hero.label}: ${placeLabel(hero.place)}. ${whyGo(hero.place)}` : 'See what’s out there'} style={{ gap: 3 }}>
-              {hero ? <T variant="label" color={BRAND.amber} style={{ fontSize: 11.5, letterSpacing: 1.6 }}>{hero.label}</T> : null}
+              {hero ? <View style={{ alignSelf: 'flex-start', backgroundColor: 'rgba(16,35,29,0.72)', borderRadius: 6, paddingHorizontal: 8, paddingVertical: 3 }}><T variant="label" color={BRAND.amber} style={{ fontSize: 11.5, letterSpacing: 1.6 }}>{hero.label}</T></View> : null}
               <T style={{ fontFamily: 'BarlowCondensed_700Bold', fontSize: 40, lineHeight: 42, letterSpacing: 0.6, color: BRAND.ivory, textTransform: 'uppercase' }} numberOfLines={2} adjustsFontSizeToFit>
                 {hero ? placeLabel(hero.place) : 'See what’s out there'}
               </T>

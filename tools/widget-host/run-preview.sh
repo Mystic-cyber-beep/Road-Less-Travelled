@@ -94,7 +94,7 @@ fi
 # Home: the parked, cold-launch adventure hub (brand masthead, real photo, Explore, your map)
 to_map() { tap "^Open the live map|^Open map" > /dev/null && sleep 4; }
 appshot 4-home 20
-adb shell input swipe 540 1900 540 900 500; sleep 2; appshot 4-home-2 2
+adb shell input swipe 540 1700 540 500 600; sleep 2; appshot 4-home-2 2
 adb shell input swipe 540 700 540 1900 300; sleep 1
 
 to_map

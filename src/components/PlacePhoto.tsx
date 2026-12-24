@@ -15,7 +15,7 @@ import { T } from './ui';
  * A place's real, licensed photo with its credit; otherwise (no verified photo, offline, still
  * loading, or it failed to load) an illustration that's clearly labelled as one.
  */
-export function PlacePhoto({ place, width, height, onPress, onLongPress, onlyPhoto, radius = 0, avoid }: { place: Place; width: number; height: number; onPress?: () => void; onLongPress?: () => void; onlyPhoto?: boolean; radius?: number; avoid?: string | null }) {
+export function PlacePhoto({ place, width, height, onPress, onLongPress, onlyPhoto, radius = 0, avoid, noCount }: { noCount?: boolean; place: Place; width: number; height: number; onPress?: () => void; onLongPress?: () => void; onlyPhoto?: boolean; radius?: number; avoid?: string | null }) {
   const gallery = usePlaceGallery(place);
   // `avoid`: the picture an earlier card in the same list leads with (never one photo on two cards)
   const photo = heroOf(place, gallery, avoid);
@@ -36,7 +36,7 @@ export function PlacePhoto({ place, width, height, onPress, onLongPress, onlyPho
           <SceneArt motif={art.motif} palette={art.palette} width={width} height={height} />
         )}
       </Pressable>
-      {show && gallery.length > 1 ? (
+      {show && !noCount && gallery.length > 1 ? (
         <View pointerEvents="none" style={{ position: 'absolute', right: 8, bottom: width < 200 ? 40 : 30, backgroundColor: '#0000008C', borderRadius: 10, paddingHorizontal: 8, paddingVertical: 3, flexDirection: 'row', alignItems: 'center', gap: 4 }}>
           <Ionicons name="images-outline" size={11} color="#fff" />
           <T style={{ color: '#fff', fontSize: 11, fontWeight: '700' }}>{`1 / ${gallery.length}`}</T>
