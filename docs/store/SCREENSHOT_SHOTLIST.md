@@ -4,13 +4,14 @@ Source: the CI emulator walkthrough (`tools/widget-host/run-preview.sh`, functio
 artifact "widget-preview" of the Android workflow). Names below are the `appshot` names, so each
 store image can be regenerated from any build. Sample data only, never real journeys.
 
-When the new Home lands (build-mission item 1), add its walkthrough shot as #1 and push the rest
-down; Home shots are named by that work, so check `run-preview.sh` for the final name.
+The adventure Home (build-mission item 1) is shot as `4-home` (and `4-home-2` scrolled,
+`9-home-dark` in dark mode, `58-cold-start-home` after a cold start).
 
 ## Phone, 6–8 images, in order
 | # | Caption (≤ 6 words, brand type over forest band) | appshot name | Shows |
 |---|---|---|---|
-| 1 | Every road you drive, coloured in | Home shot (new) or `5-explore-local` | Photo-led home / personal map with explored roads |
+| 1 | See where you've been. Go where you haven't. | `4-home` | Photo-led adventure Home with the personal map preview |
+| 1b | Every road you drive, coloured in | `5-explore-local` | Live map with explored roads |
 | 2 | Find the roads you haven't | `6-wander` | Wander: unexplored roads highlighted nearby |
 | 3 | Places worth the trip | `15-discoveries-nearby` | Nearby places with credited photos |
 | 4 | A day out, planned | `24-plan-results` or `24-outing` | Planner results / outing with stops and times |
@@ -19,7 +20,7 @@ down; Home shots are named by that work, so check `run-preview.sh` for the final
 | 7 | Shared, moderated, local | `53-feed-b` | Approved community posts (sample members) |
 | 8 | Private by design | `41-auto-recording` or a Privacy screen shot | Automatic recording readiness / privacy controls |
 
-Optional extras: `9-explore-dark` (dark mode), `18-passport` (passport), `35-adventures`,
+Optional extras: `9-home-dark` / `9-explore-dark` (dark mode), `18-passport` (passport), `35-adventures`,
 `37-memories`, widgets (`2-*-large` from the widget host).
 
 ## Rules
