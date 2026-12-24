@@ -13,6 +13,13 @@
 
 ## Done (newest first)
 
+- **2026-12-24 (late night) — 1.0.75–1.0.77.** Brand: `tools/brand/build-brand.js` (mark/lockup masters,
+  icon/splash/widget exports), theme tokens (forest/ivory/charcoal/sage/amber; `header`, `cta`, `accentText`),
+  Barlow fonts, forest `ScreenHeader` with `OnHeader` text context and light status bar, `BrandMark`/`BrandLockup`,
+  Explore photo-hero welcome. Samsung review: wording, `Measured` feed media, Discover tab, compact controls.
+  Planner `minutes` budget with `DurationScale`. `core/canonical.ts` one card per destination; catalogue photo step
+  (`tools/catalogue/photos.ts`, `core/photoMatch.ts`), 167 places with photos. 299 tests. Next: walkthrough
+  screenshots, large-text check, a person reviewing the new photos (`tools/catalogue/reviews.json`).
 - **2026-12-24 (night, later) — duplicates and photos.** `core/canonical.ts`: one card per destination (ids and
   aliases, Wikidata, normalised names with per-kind distances, core names, jetty → related point of its beach;
   businesses only with the same business); `mergeSamePlaces` now delegates to it; `Place` gains optional `feature`,
@@ -145,8 +152,8 @@ galleries, and groups v2 with per-group sharing.
 
 ## Waiting on Kara
 
-- Install 1.0.74 over the top on the Samsung: review the feel of the Explore welcome, My life mapped and Journeys
-  by day with real journeys; check Wander colours, tag Semaphore/Shelly's in a post, and look
+- Install 1.0.77 over the top on the Samsung: review the new brand, Explore welcome, feed, planner time scale and
+  Discover (Henley now one card); check Wander colours, tag Semaphore/Shelly's in a post, and look
   for metro beaches in Discoveries nearby. (Start-up responsiveness confirmed by Kara on 1.0.67.)
 - Approve (or not) applying migrations 20261223/20261224/20261225 and a private post-photo bucket to the live
   project, or creating a free staging project first; decide moderators and response time for posts.

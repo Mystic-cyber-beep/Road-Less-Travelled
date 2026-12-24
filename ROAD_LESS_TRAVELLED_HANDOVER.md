@@ -5,7 +5,7 @@
 > commercial planning). Upload this file into any AI conversation to give it the full project
 > context.
 >
-> **Last updated:** 24 December 2026, night (later: one card per destination, so no more Henley Beach ×3, and 167 catalogue places with matched open photos, up from 86, in code, not yet in a build; test build 1.0.74: life-journal first pass: Explore welcome, My life mapped, Journeys by day, checked in the 1.0.73 emulator walkthrough; earlier, 1.0.72: the Samsung freeze at world view is fixed and confirmed by Kara on 1.0.67; Wander amber no longer covers purple; posts can tag any named public place such as Semaphore; no age question; open-data catalogue of 1,196 places in 14 regions, now with metro Adelaide beaches and jetties; recording still unproven on the Samsung) · **App test build:** Android 1.0.74+ / iPhone IPA (branch `claude/hopeful-carson-w8t3ch`) · **Family release (main):** Android 1.0.12
+> **Last updated:** 24 December 2026, late night (test build 1.0.77: approved winding-road R brand across the app, Samsung review fixes, flexible planner time budget, one card per destination and 167 photo-covered catalogue places; earlier: one card per destination, so no more Henley Beach ×3, and 167 catalogue places with matched open photos, up from 86, in code, not yet in a build; test build 1.0.74: life-journal first pass: Explore welcome, My life mapped, Journeys by day, checked in the 1.0.73 emulator walkthrough; earlier, 1.0.72: the Samsung freeze at world view is fixed and confirmed by Kara on 1.0.67; Wander amber no longer covers purple; posts can tag any named public place such as Semaphore; no age question; open-data catalogue of 1,196 places in 14 regions, now with metro Adelaide beaches and jetties; recording still unproven on the Samsung) · **App test build:** Android 1.0.77+ / iPhone IPA (branch `claude/hopeful-carson-w8t3ch`) · **Family release (main):** Android 1.0.12
 >
 > **Kept up to date by:** Claude, at the end of every significant development session (see the
 > change log at the bottom). The detailed sources behind it live in the repository: `docs/PRODUCT_VISION.md`,
@@ -35,6 +35,29 @@ Apply the approved premium outdoor-adventure brand consistently to **every actua
 - More photos are central to the brand, not a nice-to-have: every hero/featured recommendation should use a correctly matched verified reusable real photo when available; expand reviewed photo coverage with actual rights/credits as detailed below. Never use generated mood-board imagery as a photo of a real destination. Prioritise photos and genuine quality over raw candidate counts. No restricted scraping/unapproved services.
 - Provide actual updated screenshots from each primary page and a running integrated test APK, not a fresh concept deck alone. Compare side by side against current Samsung screenshots, test narrow/large text layouts, no clipped labels, overlapping cards or photo overflow, and working existing features. Use only sample data for screenshots. Maintain quality gates and no live release or purchases. This is a cohesive identity pass, not a separate navigation-app redesign or another bunch of feature placeholders.
 
+#### Developer response (24 December 2026, night): brand applied in test build 1.0.76, screenshots pending
+- ☑️ **The approved mark, redrawn as clean vectors:** the bold R with the winding road cut through it (a true cut-out, so it works on clothing, embroidery and any background), and the condensed ROAD LESS TRAVELLED / LIFE, MAPPED. lockup matched to the board. Everything is built from one source by `tools/brand/build-brand.js`:
+  - masters in `docs/brand/svg/` (forest, ivory, black and white marks; positive, reversed and mono lockups; app icon) and `docs/brand/tokens.json`;
+  - exports: iPhone icon, Android adaptive foreground, background and monochrome, splash, favicon, notification icon and widget badge.
+  - It is not trademark-cleared.
+- ☑️ **Across the app:**
+  - the palette (forest #173B31, ivory #F5F0E6, charcoal #25332D, sage #A5B197, amber #D68A35) is set as theme tokens; road colours and dark mode are unchanged;
+  - Barlow Condensed capitals for brand display and Barlow for headings, replacing the serif;
+  - a forest header band with the R on every tab screen, with light status-bar icons and ivory/sage text inside it;
+  - amber call-to-action buttons with dark text (4.75:1 contrast; white on amber fails);
+  - journal map thumbnails in a sage map tone, with the beige contour wallpaper removed from headers.
+- ☑️ **Screens:**
+  - Explore welcome: a photo hero with the mark and SEE WHAT’S OUT THERE, an amber Find an adventure button, and compact Just wander and Start recording buttons;
+  - onboarding: a forest hero with the lockup;
+  - Profile: the lockup in the footer;
+  - Planner: an amber Plan my adventure button;
+  - widgets: the new badge and brand colours.
+- 🟡 **Not yet done:**
+  - side-by-side screenshots of every primary page against your Samsung screenshots (emulator walkthrough to follow);
+  - large-text checks;
+  - real outdoor imagery in the onboarding hero (bundled photos are only added in CI, so it uses the brand band rather than generated imagery);
+  - further per-screen polish of Passport and Profile.
+
 ## Founder correction after real Samsung review — 24 December 2026 night (supersedes tone direction below)
 
 The life map/journal and local feed are useful and the owner has tested them, but the visual result still feels generic, off-balance and too soft in wording. **Warmth means a cool, modern outdoor exploration/adventure brand for all ages, not self-help or patronising praise.** Keep the actual life map and useful stats; do not redesign the meaning out of them. Implement the following real fixes together in the next meaningful test build, not just another plan.
@@ -55,6 +78,25 @@ The life map/journal and local feed are useful and the owner has tested them, bu
 - ☑️ **One card per destination** across the bundled catalogue, live tiles and older cached tiles (`src/core/canonical.ts`, used by Discoveries, the map, the widget, the planner and the catalogue build): same record or alias, same Wikidata item, same normalised name within a distance that suits the kind (areas 2 km, points 400 m, a business only the same business within 150 m), same core name, and a jetty becomes a **related point** of the beach with the same base name ("Also here: Henley Beach Jetty" on the card and place sheet; its own coordinates kept; "Henley Beach Jetty" still finds the card in search and can be tagged at its own position). Distinct beaches that share a word (Semaphore Park Beach, Semaphore Jetty) stay apart. A photo is never a reason to merge, and one photo never leads two cards in a list. Old ids stay as aliases, so saves, contributed photos and saved outings keyed by them still find the card; nothing was reset. Outings never use the same destination twice.
 - ☑️ **Real photos:** the catalogue's licensed photos are now shown on cards and in galleries (they weren't before). New photo step (`tools/catalogue/photos.ts`): the Wikidata item's own images, its Commons category, files taken close by, then a strict name search. Each file must name the place, have been taken near it, be CC0/public domain/CC BY/CC BY-SA with an author, and not be a street, building, person, map, close-up or old archive picture; one file per place. **Before → after: 86 → 167 places with a photo (7% → 14% of 1,192), promoted places with a photo 86 → 99 of 259, 86 → 358 photos, 85 places with several.** Named places: Henley Beach 3 photos, Brighton Jetty 4, Grange Beach/Jetty, Largs Bay Jetty, Semaphore Jetty, Glenelg Jetty, West Lakes Shore Beach and Greenfields Wetlands 1 each; Semaphore Park Beach and Tennyson Beach have none that pass the checks; Tennyson Dunes isn't in the catalogue (a curated entry now asks the photo discovery step for candidates). 🟡 None of the new photos is marked reviewed: the photos for the named places were looked at during development and six weak or doubtful ones were rejected in `tools/catalogue/reviews.json`, but approval needs a person. Exact counts in `docs/catalogue/COVERAGE.md`.
 
+
+**Developer response (24 December 2026, night): visual, tone and planner fixes, in test build 1.0.76; not yet proven on the phone**
+- ☑️ **Tone:** "a lovely start" and similar lines are removed. My life mapped, the Explore strip and Journeys use concise lines from the data: "Your first walk mapped", "6.5 km of new road this week", "Your week in numbers", "Nothing mapped yet", "See what’s out there". A test guards against praise words.
+- ☑️ **Feed photo overflow:** media is measured from the actual container (`onLayout`) and clipped. Feed posts are edge-to-edge, photo-first cards; preview, moderator and my-posts cards use the measured width too.
+- ☑️ **Polish:**
+  - the tab reads Discover;
+  - long names wrap in the post place picker;
+  - the photo count badge sits clear of the distance and kind badges;
+  - Save a place is a small corner button instead of a full-width bar;
+  - the test community panel is one row of account chips, with the explanation behind an info toggle.
+- ☑️ **Flexible time budget:**
+  - a duration scale from 15 min to 12 h (15-minute steps to 4 h, 30-minute steps to 8 h, then hourly), with − and + buttons, screen-reader adjustable steps and shortcuts (45 min, 2 h, Half day, Full day);
+  - the minutes are saved; old short/half/day settings map to 2 h, 4 h and 8 h;
+  - radius, destinations, stops and order come from the budget: drive there, time at stops, parking and drive back;
+  - it never exceeds the budget (the 110% tolerance is gone);
+  - when nothing fits it suggests the nearest budget that works, with no padding;
+  - times are labelled as estimates;
+  - tests cover 30, 45 and 90 min, 3 h, 4 h 30, a full day, empty results, changed stops, old saved plans and the filters.
+- 🟡 **Still to check:** the time scale and results on the running app, narrow and large-text layouts, and the status bar while scrolling on the Samsung.
 
 **Flexible Adventure Planner time budget (owner explicit request):**
 - Replace three fixed presets "An hour or two", "Half a day", "A whole day" with an adjustable horizontal duration scale/slider (e.g. 15 minutes–12 hours, 15-minute steps up to a few hours then sensible longer increments; show selected value clearly, e.g. 45 min, 3 h, 4 h 30 min). Accessible increment/decrement or typed fallback, common shortcuts optional, not the only choices. User should choose how much time they actually have, not conform to categories.
@@ -1227,6 +1269,7 @@ development.
 | Date | Session summary |
 |---|---|
 | 2026-12-24 (night, later) | **Duplicate places and photo coverage (code and catalogue, no new build number yet):** Henley Beach, Henley Beach Jetty and Henley Beach were the suburb, the beach and the jetty as three records; now one card per destination across catalogue, live and cached places, with the jetty a related point, old ids kept as aliases (no data reset) and no photo on two cards. Catalogue photo step: 86 → 167 places with an openly licensed, place-matched photo (358 photos); none marked reviewed yet. 278 automated tests |
+| 2026-12-24 (late night) | **Test builds 1.0.75–1.0.77:** approved winding-road R brand applied across the app: vector masters and icon exports from one script, palette tokens, Barlow type, forest headers, amber CTAs, photo-hero Explore welcome, onboarding and widget badge. Samsung review fixes: confident wording, measured feed media, Discover tab, compact controls. Flexible planner time budget (15 min–12 h, never exceeded, old plans migrate). One card per destination (Henley ×3 and Greenfields duplicates fixed) and catalogue photos 86 → 167 places (358 photos, none person-reviewed yet). 299 automated tests. Screenshots and Kara's review still to come |
 | 2026-12-24 (night) | **Test builds 1.0.73–1.0.74, life journal first pass:** Explore welcome when parked (real nearby place with licensed photo, Start recording / Just wander / Find an adventure, week strip, collapsible); My life mapped (day/week/month/year/all, Adventure/Everyday/Work/Unclassified/Walking split, steps only when recorded, places, first walk celebrated); Journeys grouped by day with day maps, photos, notes and month chips. Checked in the 1.0.73 emulator walkthrough with sample journeys; units, wording and row wrapping polished in 1.0.74. Semaphore tagging confirmed in the walkthrough. Empty-state screenshots and Kara's review still to do. 254 automated tests |
 | 2026-12-24 (evening) | **Test builds 1.0.65–1.0.72:** Samsung start-up freeze traced from Kara's video to the nearby-places lookup listing ~6 million tiles at world view; fixed (1.0.67, Kara confirmed taps and purple roads). Widget maps drawn in slices; start-up timing trace on Help (background time no longer counted). Wander amber layer kept under purple. Posts tag any named public place from map search (no addresses or homes; "Mapped" flagged for moderators). 18+ question removed from posts, gems and photos at Kara's request (migrations keep an optional column; RLS tests pass). Open-data catalogue build 6: 1,196 places, 14 regions (259 corroborated, 937 candidates, 86 photos), with metro Adelaide beaches and jetties, maintained exclusions and de-duplication. 249 automated tests. Recording still unproven on the Samsung |
 | 2026-12-24 | **Test build 1.0.61 (answers the three 24 December sections):** shared adventures in Inspiration (four labelled editorial routes with real photos, Google Maps handoff split into parts without dropping stops, optional private recording, route check dates) and private shareable drafts from your own non-work journeys (trim, public start/finish, preview of what others would see; nothing published); themed days (op shops & vintage, markets, farm gates, cafés) with a cautious opening-hours reader, day choice and map-exact diet wording; quality tier on every place and stop; regression suite for the quality-gate cases; three more reviewed photos (Port Willunga, Second Valley, Belair: 16 of 36); no false "didn't start" alert after a restart. 230 automated tests. Recording still unproven on the Samsung |
