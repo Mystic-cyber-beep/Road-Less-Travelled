@@ -152,7 +152,7 @@ function Planner() {
       </Card>
 
       <Row gap={8}>
-        <Button title={result ? 'Plan again' : 'Plan my adventure'} icon="map" size="lg" loading={!!busy} style={{ flex: 1.4 }} onPress={() => run()} />
+        <Button title={result ? 'Plan again' : 'Plan my adventure'} icon="map" kind="cta" size="lg" loading={!!busy} style={{ flex: 1.4 }} onPress={() => run()} />
         <Button title="Surprise me" icon="shuffle" size="lg" kind="secondary" disabled={!!busy} style={{ flex: 1 }} onPress={() => run({ surprise: true })} />
       </Row>
       {busy ? <Row><ActivityIndicator color={t.primary} /><T variant="small" style={{ flex: 1 }}>{busy}</T></Row> : null}
