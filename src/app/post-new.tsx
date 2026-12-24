@@ -4,6 +4,7 @@ import { router, Stack } from 'expo-router';
 import React, { useEffect, useMemo, useState } from 'react';
 import { Alert, Pressable, ScrollView, View, useWindowDimensions } from 'react-native';
 import { StatusTag } from '../components/brand';
+import { FeatureChoice, FeatureConsent } from '../components/FeatureConsent';
 import { Measured, PostMap, PostPhoto, postPlace } from '../components/FeedPost';
 import { Button, Card, Input, Row, T, ToggleRow } from '../components/ui';
 import { SharedAdventure } from '../core/adventures';
@@ -59,6 +60,7 @@ export default function NewPost() {
   const [name, setName] = useState('');
   const [consentPublic, setConsentPublic] = useState(false);
   const [consentRoute, setConsentRoute] = useState(false);
+  const [feature, setFeature] = useState<FeatureChoice>({ feature: false, rights: false });
   const [mapped, setMapped] = useState<(C.PostPlace & { distance: number | null; sub: string })[]>([]);
   const [searching, setSearching] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -116,7 +118,9 @@ export default function NewPost() {
     setBusy(true);
     try {
       if ((s.profiles[who]?.name ?? '') !== name.trim()) await act((st) => C.setProfile(st, who, name));
-      await submit(draft);
+      const post = await submit(draft);
+      // Photo of the week: the author's optional choices, kept with the post in the test community
+      if (photo && feature.feature) await require('../services/spotlight').setFeatureConsent(post.id, feature.feature, feature.rights).catch(() => {});
       toast('Sent for review: the moderator sees it next');
       router.back();
     } catch (e: any) {
@@ -205,6 +209,7 @@ export default function NewPost() {
 
       <Card style={{ gap: 4 }}>
         <ToggleRow title="Show this to other members" subtitle="After a moderator approves it. You can withdraw it at any time. I follow the posting rules: real public places only, my own photo, no close-up faces of strangers, homes, number plates or private land, nothing unsafe or illegal to reach." value={consentPublic} onChange={setConsentPublic} />
+        {photo ? <FeatureConsent value={feature} onChange={setFeature} /> : null}
         {route ? <ToggleRow title="The route is trimmed and safe to share" subtitle="It starts and ends at public places, not at a home or workplace." value={consentRoute} onChange={setConsentRoute} /> : null}
       </Card>
 
