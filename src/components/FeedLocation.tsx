@@ -151,7 +151,7 @@ export function FeedSearch({ scope, crumbs, count, nodes, onChange, onBrowse }: 
     <View style={{ gap: 8 }}>
       <View style={{ marginHorizontal: 16, flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 14, minHeight: 50, borderRadius: radius.pill, backgroundColor: t.card, borderWidth: 1.5, borderColor: typing ? t.primary : t.border }}>
         <Ionicons name="search" size={20} color={t.muted} />
-        <TextInput value={q} onChangeText={setQ} placeholder="Search any place, city or country" placeholderTextColor={t.muted} autoCorrect={false} returnKeyType="search"
+        <TextInput value={q} onChangeText={setQ} placeholder="Search any place, city or country" placeholderTextColor={t.muted} autoCorrect={false} autoComplete="off" spellCheck={false} returnKeyType="search"
           accessibilityLabel="Search any place, city or country" style={{ flex: 1, fontSize: 16, color: t.text, paddingVertical: 10 }} />
         {state === 'busy' ? <ActivityIndicator color={t.primary} /> : null}
         {typing ? (

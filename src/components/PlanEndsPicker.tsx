@@ -51,6 +51,15 @@ export function PlanEndsPicker({ ends, onChange, here, budget }: { ends: PlanEnd
   );
 }
 
+// streets, buildings and shops are rarely a start or finish: towns, suburbs and landmarks first
+const SKIP_KEYS = ['highway', 'building', 'shop', 'office', 'craft', 'railway', 'public_transport'];
+const PLACE_RANK: Record<string, number> = { city: 0, town: 0, village: 1, suburb: 1, island: 1, hamlet: 2, locality: 2, neighbourhood: 2, state: 3, region: 3, country: 4 };
+export function placesFirst(list: Found[]): Found[] {
+  return list.filter((r) => !(r.key && SKIP_KEYS.includes(r.key)))
+    .map((r, i) => ({ r, i, k: r.key === 'place' || r.key === 'boundary' ? PLACE_RANK[r.kind] ?? 2.5 : 3.5 }))
+    .sort((a, b) => a.k - b.k || a.i - b.i).map((x) => x.r);
+}
+
 export function EndSheet({ which, near, onClose, onPick }: { which: 'start' | 'finish' | null; near: LonLat | null; onClose: () => void; onPick: (e: PlanEnd | null) => void }) {
   const t = useTheme();
   const [q, setQ] = useState('');
@@ -64,7 +73,7 @@ export function EndSheet({ which, near, onClose, onPick }: { which: 'start' | 'f
     const my = ++seq.current;
     const timer = setTimeout(async () => {
       setLoading(true); setError(null);
-      try { const r = await searchPlaces(q, near ?? mapState.center); if (my === seq.current) setResults(r.slice(0, 8)); }
+      try { const r = await searchPlaces(q, near ?? mapState.center); if (my === seq.current) setResults(placesFirst(r).slice(0, 8)); }
       catch { if (my === seq.current) setError('Search needs an internet connection.'); }
       finally { if (my === seq.current) setLoading(false); }
     }, 350);
@@ -86,7 +95,7 @@ export function EndSheet({ which, near, onClose, onPick }: { which: 'start' | 'f
       <View style={{ paddingHorizontal: 20, gap: 8 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 12, borderRadius: radius.md, backgroundColor: t.cardAlt }}>
         <Ionicons name="search" size={18} color={t.muted} />
-        <TextInput value={q} onChangeText={setQ} placeholder="Search a town or place" placeholderTextColor={t.muted} autoCorrect={false}
+        <TextInput value={q} onChangeText={setQ} placeholder="Search a town or place" placeholderTextColor={t.muted} autoCorrect={false} autoComplete="off" spellCheck={false}
           accessibilityLabel="Search a town or place" style={{ flex: 1, paddingVertical: 12, color: t.text, fontSize: 16 }} />
         {loading ? <ActivityIndicator color={t.primary} /> : null}
       </View>

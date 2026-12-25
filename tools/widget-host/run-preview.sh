@@ -213,24 +213,24 @@ open_link pins/shared 3 && appshot 66-shared-boards 2 && back
 
 # ---- Christmas afternoon feedback (25 Dec): My Pins during an active recording, and Start + Finish ----
 # 1. Active recording -> My Pins -> back: the recording carries on (clock and distance from the same start).
-rec_line() { adb shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1; adb pull /sdcard/ui.xml /tmp/ui.xml > /dev/null 2>&1; grep -o '(Recording|Paused) · [0-9:]*' -E /tmp/ui.xml | head -1; }
+rec_line() { for i in 1 2 3; do adb shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1; adb pull /sdcard/ui.xml /tmp/ui.xml > /dev/null 2>&1; l=$(grep -oE '(Recording|Paused)[^"]{0,16}' /tmp/ui.xml | head -1); [ -n "$l" ] && { echo "$l"; return; }; sleep 2; done; echo "(not readable)"; }
 open_link "track?action=start" 10
-tap "^Home\|" && sleep 3 && appshot 70-recording-map 2
+appshot 70-recording-map 2
 echo "before: $(rec_line)" > "$OUT/70-recording-report.txt"
 tap "^My Pins$" && appshot 70-recording-pins 3
 tap "Adelaide Hills escapes" && appshot 70-recording-board 4 && back
 back && sleep 2 && appshot 70-recording-back 1
 echo "after My Pins and back: $(rec_line)" >> "$OUT/70-recording-report.txt"
-tap "^Plan$" && sleep 3 && unlock && appshot 70-recording-plan 2 && back
+tap "^Plan$" ; sleep 4; unlock; appshot 70-recording-plan 2; back
 echo "after the planner and back: $(rec_line)" >> "$OUT/70-recording-report.txt"
-tap "^Feed\|" && sleep 4 && appshot 71-feed-my-pins 2 && tap "^My Pins$" && appshot 71-feed-to-pins 3 && back
-tap "^Home\|" && sleep 3 && appshot 70-recording-still 2
+tap "^Feed" ; sleep 4; appshot 71-feed-my-pins 2; tap "^My Pins$" && appshot 71-feed-to-pins 3 && back
+tap "^Home" ; sleep 3; appshot 70-recording-still 2
 echo "after the feed and back: $(rec_line)" >> "$OUT/70-recording-report.txt"
 open_link "track?action=stop" 8
-# 2. One way from the Fleurieu (Victor Harbor) to Adelaide in 2 h with Hills & mountains
+# 2. One way from the Fleurieu (Goolwa) to Adelaide in 2 h with Hills & mountains
 open_link plan 4 && unlock && sleep 2
-tap "^Start: " && sleep 2 && tap "Search a town or place" && adb shell input text "Victor%sHarbor" && sleep 6 && appshot 72-start-search 1 && tap "^Choose Victor Harbor" && sleep 2
-tap "^Finish: " && sleep 2 && tap "Search a town or place" && adb shell input text "Adelaide" && sleep 6 && tap "^Choose Adelaide" && sleep 2
+tap "^Start: " && sleep 2 && tap "Search a town or place" && adb shell input text "Goolwa" && sleep 7 && appshot 72-start-search 1 && tap "^Choose Goolwa" && sleep 2
+tap "^Finish: " && sleep 2 && tap "Search a town or place" && adb shell input text "Adelaide" && sleep 7 && tap "^Choose Adelaide, .*South Australia" && sleep 2
 appshot 72-ends 1
 tap "^2 h$" && sleep 1 && appshot 72-ends-budget 1
 swipe_up; tap "^Hills & mountains" && sleep 1 && appshot 72-hills-chip 1
@@ -246,8 +246,8 @@ to_top; tap "^45 min$" && sleep 1 && swipe_up; swipe_up; swipe_up; tap "Plan my 
 back
 # 4. A future base in Bali (Ubud), finishing in Seminyak
 open_link plan 4 && unlock && sleep 2
-tap "^Start: " && sleep 2 && tap "Search a town or place" && adb shell input text "Ubud" && sleep 6 && tap "^Choose Ubud" && sleep 2
-tap "^Finish: " && sleep 2 && tap "Search a town or place" && adb shell input text "Seminyak" && sleep 6 && tap "^Choose Seminyak" && sleep 2
+tap "^Start: " && sleep 2 && tap "Search a town or place" && adb shell input text "Ubud" && sleep 7 && appshot 76-bali-start-search 1 && tap "^Choose Ubud, .*Bali" && sleep 2
+tap "^Finish: " && sleep 2 && tap "Search a town or place" && adb shell input text "Seminyak" && sleep 7 && tap "^Choose Seminyak" && sleep 2
 tap "^Full day" && sleep 1 && appshot 76-bali-ends 1
 swipe_up; swipe_up; swipe_up; tap "Plan my adventure" && sleep 5
 for i in $(seq 1 36); do adb shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1; adb pull /sdcard/ui.xml /tmp/ui.xml > /dev/null 2>&1; grep -q "Stops on the way\|Nothing worthwhile fits\|drive alone is longer" /tmp/ui.xml && break; sleep 5; done
@@ -315,10 +315,10 @@ to_top; tap "^Moderator" && appshot 52-review-reported 3
 tap "^(Test explorer A|Explorer A)" && sleep 1 && tap "^My posts" && appshot 51-my-posts-approved 2 && tap "^Posts$"
 
 # ---- Worldwide feed (25 Dec 14:30): search any place directly, no Change first; labelled test posts ----
-fsearch() { to_top; tap "Search any place, city or country" && adb shell input text "$1" && sleep 9; }
+fsearch() { to_top; tap "Search any place, city or country" && for w in $1; do adb shell input text "$w"; sleep 1; done && sleep 9; }
 to_top; tap "^Worldwide$" ; sleep 2; appshot 59-feed-region-all 2
 swipe_up; appshot 59-feed-region-all-2 2; to_top
-fsearch "Victor%sHarbour" && appshot 78-feed-search-victor 1 && tap "^Show posts from Victor Harbo" && sleep 2 && appshot 78-feed-victor 2
+fsearch "Victor %sHarbour" && appshot 78-feed-search-victor 1 && tap "^Show posts from Victor Harbo" && sleep 2 && appshot 78-feed-victor 2
 fsearch "Florence" && appshot 79-feed-search-florence 1 && tap "^Show posts from Florence, .*Italy" && sleep 2 && appshot 79-feed-florence 2
 fsearch "Tuscany" && tap "^Show posts from Tuscany" && sleep 2 && appshot 79-feed-tuscany 2
 fsearch "Siena" && tap "^Show posts from Siena" && sleep 2 && appshot 79-feed-siena 2
