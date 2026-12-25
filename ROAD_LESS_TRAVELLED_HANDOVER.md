@@ -5,13 +5,39 @@
 > commercial planning). Upload this file into any AI conversation to give it the full project
 > context.
 >
-> **Last updated:** 25 December 2026, late night (test build 1.0.89: My Pins tab with map view and Find location, Passport moved into Journeys and Profile, Save to Road Less Travelled from a link or the Android share sheet, zoomed-out world summary; 1.0.88: recording start race fixed, map by day; 1.0.87: recommendation gate, hidden gem nearby, report wrong place, planner Start + Finish, worldwide Feed search; 433 automated tests; emulator walkthrough running; best fully-checked integrated build 1.0.84) · **App test build:** Android 1.0.89 / iPhone IPA (branch `claude/hopeful-carson-w8t3ch`) · **Family release (main):** Android 1.0.12
+> **Last updated:** 25 December 2026, late night (test build 1.0.89: My Pins tab with map view and Find location, Passport moved into Journeys and Profile, Save to Road Less Travelled from a link or the Android share sheet, zoomed-out world summary; 1.0.88: recording start race fixed, map by day; 1.0.87: recommendation gate, hidden gem nearby, report wrong place, planner Start + Finish, worldwide Feed search; 438 automated tests; emulator walkthrough running; best fully-checked integrated build 1.0.84) · **App test build:** Android 1.0.89 / iPhone IPA (branch `claude/hopeful-carson-w8t3ch`) · **Family release (main):** Android 1.0.12
 >
 > **Kept up to date by:** Claude, at the end of every significant development session (see the
 > change log at the bottom). The detailed sources behind it live in the repository: `docs/PRODUCT_VISION.md`,
 > `docs/ROADMAP.md`, `docs/PROGRESS.md`, `docs/LAUNCH_CHECKLIST.md`, `docs/legal/`, `docs/store/`.
 >
 > **Contains no passwords, keys, secrets or user data.**
+
+### Developer response (25 Dec, late night) to 18:50 QA — arrival points and whole-outing time
+
+**Status: ☑️ built and unit-tested; in the next test build; not proven on your phone.**
+
+- ☑️ **"Find a hidden gem nearby" now checks the whole outing, not the straight line.** It adds:
+  - the drive there and back (padded by 25% and labelled an estimate, because it isn't routed);
+  - the walk from the car park **both ways** (from reviewed walk data);
+  - about 40 minutes there, plus a 10% buffer.
+
+  Each card shows the breakdown, e.g. "About 1 h 50 in all · 50 min driving there and back (estimate) · 20 min walking there and back · 40 min there". Places that don't fit are left out, and the screen says how many.
+- ☑️ **4WD-only access is rejected in an ordinary car.** There is an "Ordinary car / 4WD" switch; the default is an ordinary car.
+- ☑️ **Origin is explicit: "Near me" or "This map area".** Browsing north Bali from an Adelaide phone uses Bali when you choose This map area. It never silently swaps to or from GPS, and if the chosen origin isn't available it says so.
+- ☑️ **Arrival points are separate from the place.** Curated entries can now carry a reviewed arrival point (car park or entrance, vehicle, source, date checked), and navigation (here and in the rest of the app) goes there.
+  - **None are filled in yet.** The sources you cited (parks.sa.gov.au, nationalparks.nsw.gov.au, the Buleleng tourism page) aren't reachable from this environment, and I won't guess car-park coordinates.
+  - Until a place has one, the button says **"Open in maps"** (not "Navigate"), with an honest line: "The car park isn't confirmed in the app yet: maps will go to the place itself, so follow the signs to the car park."
+- ✅ Tests use your fixtures' published numbers, with no coordinates:
+  - Blowhole Beach's 2.5-hour return walk is rejected for a 2-hour outing and fits a half day;
+  - its 4WD-only road is rejected in an ordinary car;
+  - Robertson Lookout's sealed 2WD car park and 200 m path fits;
+  - "4WD recommended after rain" isn't mistaken for 4WD-only.
+- 📋 **Not yet:**
+  - routed drive times (needs an approved routing provider; OSRM's public demo isn't for production use);
+  - live closures;
+  - the same whole-outing rule inside the multi-stop planner (it already counts stop time; walk-both-ways is next);
+  - filling arrival points from official sources (needs those hosts allowed).
 
 ### Developer response (25 Dec, late night) to 18:31 and 18:38 — built now, and what is still open
 
@@ -206,7 +232,7 @@ Current source check: `core/quality.ts` gives a mapped-only lookout 0.9 base app
 
 | Region | Verified (reviewed) | Public park/beach, two sources | Not verified (never suggested) |
 |---|---|---|---|
-| 25 Dec 2026 (late night) | **18:31/18:38 answered with builds:** My Pins is a tab (Home · Journeys · Feed · Discover · My Pins · Profile) with New board, Add from link, a real-map view of every pin and a Find location list; Passport moved to Journeys and Profile (nothing removed); Save to Road Less Travelled from a pasted link or the Android share sheet (Google/Apple Maps positions, social posts kept to find later, nothing fetched or copied, unsafe links refused); zoomed-out world summary with real region counts and pin areas. Photo coverage recounted honestly (164/1,192 places, 357 distinct images; no growth this session). Competitor sites, official tourism and park sources not reachable from this environment. 433 tests. |
+| 25 Dec 2026 (late night) | **18:31/18:38 answered with builds:** My Pins is a tab (Home · Journeys · Feed · Discover · My Pins · Profile) with New board, Add from link, a real-map view of every pin and a Find location list; Passport moved to Journeys and Profile (nothing removed); Save to Road Less Travelled from a pasted link or the Android share sheet (Google/Apple Maps positions, social posts kept to find later, nothing fetched or copied, unsafe links refused); zoomed-out world summary with real region counts and pin areas. Photo coverage recounted honestly (164/1,192 places, 357 distinct images; no growth this session). Competitor sites, official tourism and park sources not reachable from this environment. **18:50 QA:** the hidden-gem finder counts the whole outing (drive both ways padded, walk both ways, time there, buffer), rejects 4WD-only access in an ordinary car, asks Near me or This map area, and navigates only to reviewed arrival points (none filled yet; says so honestly). 438 tests. |
 | 25 Dec 2026 (night) | **Samsung recording fault found:** location batches ran side by side, so several could each start a journey (two at 12:41), a stranded row got a late batch (15 km in 0 min), and race losers logged a false "couldn't start · unknown". Batches and start/finish now serialised; typed start result; the departure's fixes kept; Record while checking keeps the same journey; times cover their own fixes; existing rows repaired reversibly, overlaps only counted. **Map by day:** calendar chip and Layers row, presets, calendar and range, only recorded routes, summary, Journeys/My life mapped links. 422 tests. Not yet proven on the Samsung. |
 | 25 Dec 2026 (evening) | **Release blocker answered in code:** one recommendation gate for every suggestion (verified = reviewed; public park/beach confirmed by OSM + Wikidata type at the place; everything else never suggested, lookouts only when reviewed), applied to the widget, Home, Discover, planner, board extras and Feed empty state, including cached places; Find a hidden gem nearby; Report wrong place with a persistent review queue (test mode); per-region verified counts (lookouts: 8 verified, 239 held back). Also planner Start + Finish (one-way, future base anywhere, corridor stops, honest too-long), My Pins from Feed and recording, worldwide Feed search (250 countries, no location bias), photo identity fixes. 408 tests. parks.sa.gov.au is blocked in this environment. Nothing published, paid or migrated. |
 | Adelaide & the coast | 1 | 13 | 27 |

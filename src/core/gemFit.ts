@@ -1,0 +1,43 @@
+/**
+ * Does an outing really fit the time? Not the straight line to the pin: the drive there and back
+ * (an estimate, padded because it isn't routed), any walk from the car park both ways, time there,
+ * and a buffer. A beach that is close as the crow flies but is a 2.5-hour return hike, or only
+ * reachable by 4WD, doesn't fit a two-hour outing in an ordinary car.
+ */
+export interface FitInput {
+  /** one-way drive estimate in minutes (from straight-line distance) */
+  driveMin: number;
+  /** is the drive time routed (true) or estimated from distance (false)? */
+  routed: boolean;
+  /** the walk from the car park, one way, in minutes (when known) */
+  walkMin?: number;
+  /** the access note, checked for 4WD-only access */
+  access?: string;
+  vehicle: '2wd' | '4wd';
+}
+export interface Fit {
+  fits: boolean;
+  totalMin: number;
+  parts: { drive: number; walk: number; stay: number; buffer: number };
+  reason?: 'too-long' | '4wd-only';
+  approximate: boolean;
+}
+
+export const STAY_MIN = 40;
+/** Straight-line estimates are padded by this much, because the roads are rarely straight. */
+export const UNROUTED_PAD = 1.25;
+
+export const needs4wd = (access?: string) => !!access && /\b(4WD|4x4|four[- ]wheel[- ]drive)\b[^.]*\b(only|required|needed)\b|\b(only|required)\b[^.]*\b(4WD|4x4)\b/i.test(access);
+
+export function gemFit(x: FitInput, minutes: number): Fit {
+  const drive = Math.round(2 * x.driveMin * (x.routed ? 1 : UNROUTED_PAD));
+  const walk = 2 * (x.walkMin ?? 0);
+  const stay = STAY_MIN;
+  const buffer = Math.round((drive + walk + stay) * 0.1);
+  const totalMin = drive + walk + stay + buffer;
+  const base = { totalMin, parts: { drive, walk, stay, buffer }, approximate: !x.routed };
+  if (x.vehicle === '2wd' && needs4wd(x.access)) return { ...base, fits: false, reason: '4wd-only' };
+  return { ...base, fits: totalMin <= minutes, ...(totalMin > minutes ? { reason: 'too-long' as const } : {}) };
+}
+
+export const fmtMin = (m: number) => (m < 60 ? `${m} min` : `${Math.floor(m / 60)} h${m % 60 ? ` ${m % 60}` : ''}`);

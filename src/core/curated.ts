@@ -40,6 +40,12 @@ export interface Curation {
   season?: string;
   /** approximate walk from the car park, when there is one */
   walk?: { km: number; min: number; grade: 'easy' | 'moderate' | 'hard'; note?: string };
+  /**
+   * Where to arrive by car, when a person has checked it against an official source: the car park
+   * or entrance, not the falls, the cliff platform or the middle of the beach. Navigation goes here;
+   * without it the app says the pin is the place itself and the car park isn't confirmed.
+   */
+  arrival?: { lonlat: [number, number]; label: string; vehicle: '2wd' | '4wd'; source: string; checked: string };
   /** where the facts came from and when they were checked; level says how strong each is */
   evidence: { source: string; ref?: string; checked: string; level: 'official' | 'wikidata' | 'map' | 'photo' | 'knowledge'; note?: string }[];
   /** who reviewed it and when (a development session is named as one, never as a person) */

@@ -353,6 +353,12 @@ open_link place-reports 4 && appshot 82-review-queue 1 && back
 # the same screen from several regions (fixes the emulator's location for each), then home again
 gem_at() { for i in 1 2 3; do adb emu geo fix $1 $2 > /dev/null 2>&1; sleep 2; done; open_link gem-nearby 8; appshot "84-gem-$3" 2; }
 gem_at 138.6178 -35.5520 victor-harbor; gem_at 137.2100 -35.7700 kangaroo-island; gem_at 140.7400 -34.1800 riverland; gem_at 115.2625 -8.5069 ubud; gem_at 133.88 -23.70 alice-springs
+# 18:50 QA: the whole outing (drive both ways, walk both ways, time there); half day; 4WD; and from a browsed
+# map area (north Bali) while the phone is in Adelaide: the origin is chosen, never silently swapped
+for i in 1 2 3; do adb emu geo fix 138.6007 -34.9285 > /dev/null 2>&1; sleep 2; done
+open_link gem-nearby 8; tap "^Half day" && sleep 4 && appshot 84-gem-fit-halfday 1; tap "^Ordinary car" && sleep 4 && appshot 84-gem-4wd 1
+back; tap "^Home\\|" ; to_map; tap "Search a place or address" && sleep 2 && adb shell input text "Munduk" && sleep 8 && tap "^Munduk" && sleep 8
+open_link gem-nearby 8; tap "^This map area" && sleep 6 && appshot 84-gem-from-map-bali 1; back
 for i in 1 2 3; do adb emu geo fix 138.80 -35.02 > /dev/null 2>&1; sleep 2; done; back
 
 # ---- 18:31/18:38: My Pins as a tab, Save from a link (paste and the Android share sheet), world view ----

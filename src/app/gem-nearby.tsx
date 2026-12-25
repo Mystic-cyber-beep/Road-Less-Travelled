@@ -8,7 +8,8 @@ import { TierLine } from '../components/TierLine';
 import { useThemeStatusBar } from '../components/brand';
 import { Button, Card, Row, T } from '../components/ui';
 import { LonLat } from '../core/geo';
-import { fmtDuration } from '../core/outings';
+import { fmtMin } from '../core/gemFit';
+import { googleMapsUrl } from '../core/router';
 import { PLACE_KINDS } from '../core/places';
 import { listDiscoveries } from '../services/discoveries';
 import { getHere } from '../services/exploreActions';
@@ -26,6 +27,11 @@ export default function GemNearby() {
   const reports = useReports();
   const [minutes, setMinutes] = useState(120);
   const [here, setHere] = useState<{ at: LonLat; exact: boolean } | null>(null);
+  // where from: your position, or the area you were browsing on the map. Never silently swapped:
+  // planning Bali from Adelaide must use Bali, and "near me" must use where you are.
+  const browsing = mapState.zoom >= 9;
+  const [from, setFrom] = useState<'me' | 'map'>('me');
+  const [vehicle, setVehicle] = useState<'2wd' | '4wd'>('2wd');
   const [res, setRes] = useState<Awaited<ReturnType<typeof gemsNear>> | null>(null);
   const [page, setPage] = useState(0);
   const [busy, setBusy] = useState(true);
@@ -34,16 +40,21 @@ export default function GemNearby() {
   const load = useCallback(async () => {
     setBusy(true); setError(null);
     try {
-      const at = await getHere().catch(() => null);
-      const origin = at ? { at, exact: true } : mapState.zoom >= 9 ? { at: mapState.center, exact: false } : null;
+      const origin = from === 'map'
+        ? (browsing ? { at: mapState.center, exact: false } : null)
+        : await getHere().then((at) => (at ? { at, exact: true } : null)).catch(() => null);
       setHere(origin);
-      if (!origin) { setError('Allow location, or open the area on the map first.'); return; }
+      if (!origin) {
+        setRes(null);
+        setError(from === 'map' ? 'Open the area you want on the map first (zoomed in to a town or region), then come back.' : 'Your location isn’t available. Allow location, or choose “This map area”.');
+        return;
+      }
       const been = (await listDiscoveries().catch(() => [])).filter((d) => !d.wish).map((d) => [d.lon, d.lat] as LonLat);
       const ids = new Set(await dismissedGems());
-      setRes(await gemsNear(origin.at, minutes, { ids, visited: been }));
+      setRes(await gemsNear(origin.at, minutes, { ids, visited: been }, vehicle));
       setPage(0);
     } finally { setBusy(false); }
-  }, [minutes, reports.length]);
+  }, [minutes, reports.length, from, vehicle]);
   useEffect(() => { load(); }, [load]);
 
   const shown = (res?.gems ?? []).slice(page * 3, page * 3 + 3);
@@ -68,9 +79,18 @@ export default function GemNearby() {
           </Pressable>
         ))}
       </Row>
-      <T variant="small">{`Up to about ${fmtDuration(Math.max(15, Math.round(minutes / 3)))} each way, leaving time to look around. ${here && !here.exact ? 'Measured from the middle of the map.' : ''}`}</T>
+      <Row gap={8} style={{ flexWrap: 'wrap' }}>
+        {([['me', 'Near me', 'locate'], ['map', 'This map area', 'map']] as const).map(([k, label, icon]) => (
+          <Chip key={k} on={from === k} label={label} icon={icon} onPress={() => setFrom(k)} />
+        ))}
+        <Chip on={vehicle === '4wd'} label={vehicle === '4wd' ? '4WD' : 'Ordinary car'} icon="car-outline" onPress={() => setVehicle(vehicle === '2wd' ? '4wd' : '2wd')} />
+      </Row>
+      <T variant="small">{`The whole outing fits: the drive there and back (padded, because it's estimated), any walk from the car park both ways, about 40 minutes there and a buffer. ${here ? (here.exact ? 'From where you are now.' : 'From the middle of the map you were browsing.') : ''}`}</T>
       {busy ? <Row><ActivityIndicator color={t.primary} /><T variant="small">Checking verified places near you…</T></Row> : null}
       {error ? <Card><T>{error}</T></Card> : null}
+      {!busy && res && (res.tooLong || res.fourWd) ? (
+        <T variant="small" color={t.muted}>{[res.tooLong ? `${res.tooLong} verified place${res.tooLong === 1 ? '' : 's'} left out because the drive and walk wouldn't fit` : '', res.fourWd ? `${res.fourWd} need${res.fourWd === 1 ? 's' : ''} a 4WD` : ''].filter(Boolean).join(' · ')}</T>
+      ) : null}
       {!busy && res && !shown.length ? (
         <Card style={{ gap: 8 }}>
           <T style={{ fontWeight: '800' }}>No verified places within reach yet</T>
@@ -83,8 +103,19 @@ export default function GemNearby() {
       ) : null}
       {shown.map((g) => <GemCard key={g.place.id} g={g} width={width - 32} />)}
       {shown.length ? <Button title="Show me something different" icon="shuffle" kind="secondary" onPress={different} /> : null}
-      <T variant="small" center color={t.muted}>Drive times are estimates from straight-line distance. Check access, closures, tides and fire danger before you go.</T>
+      <T variant="small" center color={t.muted}>Drive times are estimates from straight-line distance, not a routed journey. Check access, closures, tides and fire danger before you go.</T>
     </ScrollView>
+  );
+}
+
+function Chip({ on, label, icon, onPress }: { on: boolean; label: string; icon: string; onPress: () => void }) {
+  const t = useTheme();
+  return (
+    <Pressable onPress={onPress} accessibilityRole="radio" accessibilityState={{ selected: on }} accessibilityLabel={label}
+      style={{ flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, paddingVertical: 8, borderRadius: radius.pill, backgroundColor: on ? t.header : t.card, borderWidth: 1, borderColor: on ? t.header : t.border }}>
+      <Ionicons name={icon as any} size={15} color={on ? t.cta : t.muted} />
+      <T variant="small" style={{ fontWeight: '800', color: on ? '#fff' : t.text }}>{label}</T>
+    </Pressable>
   );
 }
 
@@ -98,7 +129,8 @@ function GemCard({ g, width }: { g: Gem; width: number }) {
         <Row gap={8}><Ionicons name={k.icon as any} size={14} color={k.color} /><T variant="eyebrow" color={t.accentText}>{k.label}</T></Row>
         <T style={{ fontFamily: 'Barlow_700Bold', fontSize: 21, lineHeight: 26 }}>{g.place.name}</T>
         <TierLine p={g.place} />
-        <T variant="small" style={{ fontWeight: '700', color: t.text }}>{`About ${fmtDuration(g.driveMin)} drive · ${fmtKm(g.km * 1000, 0)} (estimate)`}</T>
+        <T variant="small" style={{ fontWeight: '700', color: t.text }}>{`About ${fmtMin(g.fit.totalMin)} in all · ${fmtKm(g.km * 1000, 0)} away`}</T>
+        <T variant="small" color={t.muted}>{[`${fmtMin(g.fit.parts.drive)} driving there and back${g.fit.approximate ? ' (estimate)' : ''}`, g.fit.parts.walk ? `${fmtMin(g.fit.parts.walk)} walking there and back` : '', `${fmtMin(g.fit.parts.stay)} there`].filter(Boolean).join(' · ')}</T>
         <T variant="small">{g.why}</T>
         {g.access ? <Row gap={6} style={{ alignItems: 'flex-start' }}><Ionicons name="key-outline" size={14} color={t.muted} style={{ marginTop: 2 }} /><T variant="small" style={{ flex: 1 }}>{g.access}</T></Row> : null}
         {g.walk ? <Row gap={6} style={{ alignItems: 'flex-start' }}><Ionicons name="walk-outline" size={14} color={t.muted} style={{ marginTop: 2 }} /><T variant="small" style={{ flex: 1 }}>{g.walk}</T></Row> : null}
@@ -109,9 +141,11 @@ function GemCard({ g, width }: { g: Gem; width: number }) {
           </Pressable>
         ) : null}
         <Row gap={8} style={{ marginTop: 4 }}>
-          <Button title="Navigate" icon="navigate" style={{ flex: 1 }} onPress={() => directionsTo(g.place)} />
+          <Button title={g.arrival ? 'Navigate' : 'Open in maps'} icon="navigate" style={{ flex: 1 }}
+            onPress={() => (g.arrival ? Linking.openURL(googleMapsUrl(g.arrival.lonlat, { navigate: true })).catch(() => {}) : directionsTo(g.place))} />
           <PinButton source={{ kind: 'place', place: g.place }} kind="secondary" style={{ flex: 1 }} />
         </Row>
+        <T variant="small" color={g.arrival ? t.muted : t.accentText}>{g.arrival ? `Navigates to ${g.arrival.label} (checked), not the ${k.label.toLowerCase()} itself.` : g.walk || /car ?park|parking|trailhead|track/i.test(g.access ?? '') ? 'The car park isn’t confirmed in the app yet: maps will go to the place itself, so follow the signs to the car park.' : 'Maps will go to the place itself; check where to park.'}</T>
         <ReportPlaceButton place={g.place} compact />
       </View>
     </View>

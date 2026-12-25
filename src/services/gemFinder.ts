@@ -2,6 +2,7 @@ import { LonLat, haversine } from '../core/geo';
 import { DEFAULT_PREFS, cautionsFor, legEstimate } from '../core/outings';
 import { Place, THEMED_KINDS, mergeSamePlaces, whyGo } from '../core/places';
 import { Verdict } from '../core/verification';
+import { Fit, gemFit } from '../core/gemFit';
 import { kvGet, kvSet } from '../data/db';
 import { asPlace, catalogueIn } from './catalogue';
 import { curatedFor, curatedNear, plannerNote } from './curation';
@@ -26,6 +27,10 @@ export interface Gem {
   access?: string;
   walk?: string;
   cautions: string[];
+  /** the whole outing: drive both ways, walk both ways, time there, buffer */
+  fit: Fit;
+  /** a reviewed car park or entrance to navigate to; without it, the pin is the place itself */
+  arrival?: { lonlat: LonLat; label: string };
   source?: { label: string; url?: string };
   photo: boolean;
 }
@@ -38,7 +43,7 @@ export const dismissedGems = () => kvGet<string[]>(DISMISSED, []);
 export async function dismissGems(ids: string[]) { await kvSet(DISMISSED, [...new Set([...(await dismissedGems()), ...ids])].slice(-300)); }
 export async function resetDismissed() { await kvSet(DISMISSED, []); }
 
-export async function gemsNear(here: LonLat, minutes: number, exclude: { ids: Set<string>; visited: LonLat[] }): Promise<{ gems: Gem[]; checked: number; unverifiedNearby: number }> {
+export async function gemsNear(here: LonLat, minutes: number, exclude: { ids: Set<string>; visited: LonLat[] }, vehicle: '2wd' | '4wd' = '2wd'): Promise<{ gems: Gem[]; checked: number; unverifiedNearby: number; tooLong: number; fourWd: number }> {
   await loadReports().catch(() => []);
   const maxDrive = Math.max(15, Math.round(minutes / 3));
   const reachKm = Math.min(120, maxDrive * 1.1);
@@ -48,7 +53,7 @@ export async function gemsNear(here: LonLat, minutes: number, exclude: { ids: Se
     ...scenicPlaces().filter((d) => haversine(here, d.lonlat) <= reachKm * 1000),
   ].filter((p) => p.name && !THEMED_KINDS.includes(p.kind)), haversine);
   const out: Gem[] = [];
-  let unverifiedNearby = 0;
+  let unverifiedNearby = 0, tooLong = 0, fourWd = 0;
   for (const p of pool) {
     const v = verdictFor(p);
     if (v === 'unverified') { unverifiedNearby++; continue; }
@@ -58,12 +63,16 @@ export async function gemsNear(here: LonLat, minutes: number, exclude: { ids: Se
     if (leg.min > maxDrive || haversine(here, p.lonlat) < 500) continue;
     const cur = curatedFor(p);
     const note = cur ? plannerNote(cur) : null;
+    const fit = gemFit({ driveMin: leg.min, routed: false, walkMin: cur?.curation.walk?.min, access: cur?.curation.access, vehicle }, minutes);
+    if (!fit.fits) { if (fit.reason === '4wd-only') fourWd++; else tooLong++; continue; }
+    const arr = cur?.curation.arrival && (vehicle === '4wd' || cur.curation.arrival.vehicle === '2wd') ? cur.curation.arrival : null;
     const wd = p.wikidata;
     out.push({
       place: p, verdict: v, km: leg.km, driveMin: leg.min,
       why: cur?.curation.why ?? p.info.description ?? whyGo(p),
       ...(note?.access ? { access: note.access } : {}), ...(note?.walk ? { walk: note.walk } : {}),
       cautions: cautionsFor(p, DEFAULT_PREFS).slice(0, 2),
+      fit, ...(arr ? { arrival: { lonlat: arr.lonlat, label: arr.label } } : {}),
       ...(cur ? { source: { label: `Reviewed for the app (${cur.curation.evidence.map((e) => e.source).slice(0, 2).join('; ')})`, ...(cur.curation.evidence.find((e) => e.ref?.startsWith('http'))?.ref ? { url: cur.curation.evidence.find((e) => e.ref?.startsWith('http'))!.ref } : {}) } }
         : wd ? { source: { label: `OpenStreetMap and Wikidata ${wd}`, url: `https://www.wikidata.org/wiki/${wd}` } } : {}),
       photo: hasKnownPhoto(p) || !!cur,
@@ -77,5 +86,5 @@ export async function gemsNear(here: LonLat, minutes: number, exclude: { ids: Se
     if (varied.filter((x) => x.place.kind === g.place.kind).length >= 2 && out.some((o) => !varied.includes(o) && !varied.some((v) => v.place.kind === o.place.kind))) continue;
     varied.push(g);
   }
-  return { gems: varied, checked: pool.length, unverifiedNearby };
+  return { gems: varied, checked: pool.length, unverifiedNearby, tooLong, fourWd };
 }
