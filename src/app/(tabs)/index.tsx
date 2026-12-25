@@ -1,6 +1,9 @@
 import { useSpotlight } from '../../services/spotlight';
 import { regionAt } from '../../core/spotlight';
 import { PinButton } from '../../components/PinButton';
+import { MapRangeSheet, MapRangeSummary } from '../../components/MapRangePicker';
+import { ALL_TIME } from '../../core/mapRange';
+import { setMapRange, useRangeMap } from '../../services/mapRange';
 import { ReportPlaceButton } from '../../components/ReportPlace';
 import { TierLine } from '../../components/TierLine';
 import { WALK_COLOR } from '../../core/walk';
@@ -81,6 +84,20 @@ export default function ExploreScreen() {
   // Wander: no destination, unfamiliar roads stand out, places worth a stop appear nearby.
   const [wander, setWander] = useState(false);
   const [layersOpen, setLayersOpen] = useState(false);
+  const [rangeOpen, setRangeOpen] = useState(false);
+  const rangeMap = useRangeMap();
+  // fit the chosen day or period once its routes have loaded
+  const fittedFor = useRef<string>('');
+  useEffect(() => {
+    const r = rangeMap.range;
+    if (r.kind !== 'range' || !rangeMap.map?.bounds.length) return;
+    const key = `${r.start}-${r.end}`;
+    if (fittedFor.current === key) return;
+    fittedFor.current = key;
+    setFollow(false);
+    mapRef.current?.fitTo(rangeMap.map.bounds, { top: insets.top + 190, bottom: 220, left: 40, right: 40 });
+  }, [rangeMap.map, rangeMap.range]);
+  useEffect(() => { if (rangeMap.range.kind === 'all') fittedFor.current = ''; }, [rangeMap.range]);
   const [cardSmall, setCardSmall] = useState(false);
   const [showPlaces, setShowPlaces] = useState(true);
   const [places, setPlaces] = useState<Place[]>([]);
@@ -159,6 +176,7 @@ export default function ExploreScreen() {
     Haptics.selectionAsync().catch(() => {});
     const on = !wander;
     setWander(on);
+    if (on) setMapRange(ALL_TIME); // Wander needs every road you've ever explored
     kvSet('explore:wander', on).catch(() => {});
     if (on) {
       if (!showPlaces) { setShowPlaces(true); kvSet('explore:places', true).catch(() => {}); }
@@ -390,6 +408,8 @@ export default function ExploreScreen() {
         altRoute={altRoute}
         destination={destination?.lonlat ?? null}
         track={recording ? live.track : null}
+        showExplored={rangeMap.range.kind === 'all'}
+        rangeLines={rangeMap.range.kind === 'range' ? rangeMap.map?.fc ?? null : null}
         follow={follow}
         onFollowChange={setFollow}
         onPress={onMapPress}
@@ -421,9 +441,20 @@ export default function ExploreScreen() {
             <Chip label={layersLabel} icon="layers" selected={layersOpen} onPress={() => setLayersOpen(!layersOpen)} />
             {/* My Pins from the map, recording or not (a passenger or parked: hidden for a moving driver) */}
             <Chip label="My Pins" icon="bookmarks" selected={false} onPress={() => router.push('/pins')} />
+            {/* when: all time, or one day / period (Wander needs every road, so it's all time there) */}
+            {!wander ? <Chip label={rangeMap.range.kind === 'range' ? rangeMap.range.label : 'All time'} icon="calendar" selected={rangeMap.range.kind === 'range'} onPress={() => setRangeOpen(true)} /> : null}
           </Row>
+          {rangeMap.range.kind === 'range' && !wander ? <MapRangeSummary range={rangeMap.range} map={rangeMap.map} loading={rangeMap.loading} onChange={() => setRangeOpen(true)} /> : null}
           {layersOpen ? (
             <View style={[{ backgroundColor: t.overlay, borderRadius: 20, padding: 14, gap: 10, borderWidth: 1, borderColor: t.border }, cardShadow(t)]}>
+              {!wander ? (
+                <Pressable onPress={() => { setLayersOpen(false); setRangeOpen(true); }} accessibilityRole="button" accessibilityLabel={`When: ${rangeMap.range.kind === 'range' ? rangeMap.range.label : 'All time'}. Change`}
+                  style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                  <Ionicons name="calendar-outline" size={16} color={t.primary} />
+                  <T style={{ flex: 1, fontWeight: '700' }}>{`When: ${rangeMap.range.kind === 'range' ? rangeMap.range.label : 'All time'}`}</T>
+                  <T variant="small" style={{ fontWeight: '800', color: t.primary }}>Change</T>
+                </Pressable>
+              ) : null}
               <T variant="label" style={{ fontSize: 11 }}>Whose roads</T>
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
                 {viewChips.map((c) => (
@@ -521,6 +552,7 @@ export default function ExploreScreen() {
           onPlace={(p) => { setHome(false); onPlacePress(p); setTimeout(() => mapRef.current?.flyTo(p.lonlat, 14), 250); }} />
       ) : null}
       <StartSheet open={startOpen} onClose={() => setStartOpen(false)} onStart={start} />
+      <MapRangeSheet visible={rangeOpen} onClose={() => setRangeOpen(false)} value={rangeMap.range} />
     </View>
   );
 }
@@ -868,7 +900,7 @@ function RecordingBar({ recording, distance, now, locked, lastFixAt, onPause, on
           </View>
         </Row>
         <Row>
-          <Button title="Record this drive" icon="radio-button-on" style={{ flex: 1 }} color={t.record} onPress={onKeep} />
+          <Button title="Record it" icon="radio-button-on" style={{ flex: 1 }} color={t.record} onPress={onKeep} />
           <Button title="Not driving" icon="walk" kind="secondary" style={{ flex: 1 }} onPress={onNotDriving} />
         </Row>
       </View>

@@ -195,7 +195,8 @@ async function onLeftZone() {
   }
   const via = 'zone';
   const started = await startAutoCheck(newDetectState(Date.now()), store.get().settings.defaultRole);
-  if (started) await logAuto('checking');
+  if (started === 'started') await logAuto('checking');
+  else if (started === 'busy') return; // already recording: a new zone is set when it ends
   else if (Platform.OS === 'android' && (await Location.hasStartedLocationUpdatesAsync(LOCATION_TASK).catch(() => false))) {
     // the zone can fire when the phone has only just started (or the app was closed) and Android
     // won't let this job start recording yet; the watcher, which is running, starts it as soon
@@ -211,7 +212,7 @@ async function onLeftZone() {
 }
 
 // ─────────────────────────────── what automatic recording did recently (on this phone only)
-export type AutoEvent = 'watching' | 'no-position' | 'checking' | 'paused' | 'blocked' | 'drive' | 'not-drive' | 'saved' | 'walk' | 'walk-short' | 'walk-saved' | 'no-watcher' | 'watch-on' | 'watch-lost' | 'zone-deferred';
+export type AutoEvent = 'watching' | 'no-position' | 'checking' | 'paused' | 'blocked' | 'drive' | 'not-drive' | 'saved' | 'walk' | 'walk-short' | 'walk-saved' | 'no-watcher' | 'watch-on' | 'watch-lost' | 'zone-deferred' | 'manual' | 'manual-walk' | 'manual-promoted' | 'repaired';
 const LOG_KEY = 'auto:log';
 export type AutoLogEntry = { t: number; e: AutoEvent; d?: string };
 export async function logAuto(e: AutoEvent, d?: string) {
@@ -237,6 +238,10 @@ export const AUTO_EVENT_TEXT: Record<AutoEvent, string> = {
   'watch-on': 'Started watching quietly in the background',
   'zone-deferred': 'Left the stopping place, but Android wasn’t ready yet: the watcher will start recording when it sees you moving',
   'watch-lost': 'Watching had stopped since last time (the phone or an update closed the app): started again now',
+  manual: 'Drive started by hand (Record pressed)',
+  'manual-walk': 'Walk started by hand',
+  'manual-promoted': 'Record pressed while checking: the same journey carries on (no second journey)',
+  repaired: 'Journey times checked against their recorded points (reversible)',
 };
 
 /** Called by the recording task with new fixes for an automatic check or journey. */
@@ -454,17 +459,24 @@ export async function onWatchFixes(locations: Location.LocationObject[]) {
   if (await currentRec()) return;
   const anchor = await kvGet<{ lat: number; lon: number; at: number } | null>(ANCHOR_KEY, null);
   const misses = await kvGet<number[]>(MISSES_KEY, []);
-  for (const l of locations) {
+  for (let i = 0; i < locations.length; i++) {
+    const l = locations[i];
     const acc = l.coords.accuracy ?? 999;
     if (acc > 200) continue;
+    // a late batch from the journey that just ended (timed before we started watching from
+    // here) is not a new departure
+    if (anchor && l.timestamp < anchor.at) continue;
     const p: [number, number] = [l.coords.longitude, l.coords.latitude];
     if (!anchor) { await kvSet(ANCHOR_KEY, { lat: p[1], lon: p[0], at: l.timestamp }); return; }
     const d = haversine([anchor.lon, anchor.lat], p);
     const moving = (l.coords.speed ?? 0) >= 5 && acc <= 100 && d >= 100;
     if (!moving && d < Math.max(300, 2 * acc, zoneRadius(misses, Date.now()))) continue;
     const via = 'watcher';
-    const started = await startAutoCheck(newDetectState(Date.now()), store.get().settings.defaultRole);
-    if (started) await logAuto('checking');
+    // the fixes from this departure on are real measured points: they start the journey
+    const seed = locations.slice(i).filter((x) => (x.coords.accuracy ?? 999) <= 200);
+    const started = await startAutoCheck(newDetectState(Date.now()), store.get().settings.defaultRole, seed);
+    if (started === 'started') await logAuto('checking');
+    else if (started === 'busy') return; // another start won: not a failure, nothing to report
     else {
       await logAuto('blocked', blockedDetail(via));
       await notifyPossibleDrive().catch(() => {});

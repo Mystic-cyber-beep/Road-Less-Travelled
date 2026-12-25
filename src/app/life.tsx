@@ -1,3 +1,4 @@
+import { ALL_TIME, periodMapRange } from '../core/mapRange';
 import { openLiveMap } from '../services/placeActions';
 import { Ionicons } from '@expo/vector-icons';
 import { router, useFocusEffect } from 'expo-router';
@@ -117,12 +118,18 @@ export default function LifeMapped() {
         </View>
       ) : null}
 
-      <Button title="See your roads by purpose on the map" icon="map" kind="secondary" onPress={() => {
-        store.set({ viewMode: { kind: 'purpose', show: [...PURPOSE_KEYS] } });
+      {period !== 'all' ? (
+        <Button title={`Show ${periodMapRange(period, offset).kind === 'range' ? (periodMapRange(period, offset) as any).label.replace(/^This /, 'this ').replace(/^Today$/, 'today') : 'it'} on the map`} icon="calendar" kind="cta" onPress={() => {
+          store.set({ mapRange: periodMapRange(period, offset), viewMode: { kind: 'purpose', show: [...PURPOSE_KEYS] } });
+          openLiveMap();
+        }} />
+      ) : null}
+      <Button title="See all your roads by purpose on the map" icon="map" kind="secondary" onPress={() => {
+        store.set({ mapRange: ALL_TIME, viewMode: { kind: 'purpose', show: [...PURPOSE_KEYS] } });
         openLiveMap();
       }} />
       <T variant="small" style={{ fontSize: 12 }}>
-        Private to you. Only journeys you recorded are counted; time without a recording isn’t guessed. Trips you haven’t tagged show as unclassified. The map shows all your roads, not just this period.
+        Private to you. Only journeys you recorded are counted; time without a recording isn’t guessed. Trips you haven’t tagged show as unclassified. “Show … on the map” draws only the routes recorded in this period; “all your roads” shows your whole explored map.
       </T>
     </ScrollView>
   );

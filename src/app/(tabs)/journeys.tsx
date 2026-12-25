@@ -1,3 +1,5 @@
+import { dayRange } from '../../core/mapRange';
+import { MapRangeSheet } from '../../components/MapRangePicker';
 import { WALK_COLOR } from '../../core/walk';
 import { Ionicons } from '@expo/vector-icons';
 import { router, useFocusEffect } from 'expo-router';
@@ -42,6 +44,8 @@ type Activity = 'all' | 'drive' | 'walk';
 
 export default function Journeys() {
   const t = useTheme();
+  const [calOpen, setCalOpen] = useState(false);
+  const mapRange = useApp((s) => s.mapRange);
   const me = useApp((s) => s.me);
   const version = useApp((s) => s.dataVersion);
   const [rows, setRows] = useState<JourneyRow[]>([]);
@@ -82,11 +86,17 @@ export default function Journeys() {
           <View>
             <ScreenHeader eyebrow="Your life journal" title="Journeys" seed={11}
               right={rows.length ? (
-                <Pressable onPress={() => router.push('/memories')} accessibilityRole="button" accessibilityLabel="Memories"
-                  style={{ flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: t.card, borderRadius: 20, paddingHorizontal: 12, paddingVertical: 8, marginTop: 4 }}>
-                  <Ionicons name="albums" size={16} color={t.primary} />
-                  <T style={{ fontWeight: '800', color: t.primary, fontSize: 14 }}>Memories</T>
-                </Pressable>
+                <Row gap={8}>
+                  <Pressable onPress={() => setCalOpen(true)} accessibilityRole="button" accessibilityLabel="Calendar: show a day on the map"
+                    style={{ width: 38, height: 38, alignItems: 'center', justifyContent: 'center', backgroundColor: t.card, borderRadius: 19, marginTop: 4 }}>
+                    <Ionicons name="calendar" size={18} color={t.primary} />
+                  </Pressable>
+                  <Pressable onPress={() => router.push('/memories')} accessibilityRole="button" accessibilityLabel="Memories"
+                    style={{ flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: t.card, borderRadius: 20, paddingHorizontal: 12, paddingVertical: 8, marginTop: 4 }}>
+                    <Ionicons name="albums" size={16} color={t.primary} />
+                    <T style={{ fontWeight: '800', color: t.primary, fontSize: 14 }}>Memories</T>
+                  </Pressable>
+                </Row>
               ) : undefined}>
               {rows.length ? (
                 <Row style={{ marginTop: 16, alignItems: 'flex-start' }} gap={12}>
@@ -152,6 +162,7 @@ export default function Journeys() {
       <PurposeSheet visible={!!tagging} current={tagging && isPurpose(tagging.purpose) ? tagging.purpose : null} onClose={() => setTagging(null)}
         onPick={async (p) => { if (tagging) await setPurpose(tagging.id, p); setTagging(null); }} />
       <StatusShield />
+      <MapRangeSheet visible={calOpen} onClose={() => setCalOpen(false)} value={mapRange} onPicked={() => router.navigate('/')} />
     </View>
   );
 }
@@ -209,7 +220,7 @@ function DayCard({ day, onTag }: { day: DayGroup<JourneyRow>; onTag: (j: Journey
         <DayThumb trips={drawable} width={w} height={150} seed={day.start % 97} style={{ borderRadius: 0 }}>
           {photo ? <Image source={{ uri: photo }} accessibilityLabel="Your photo from this day" style={{ position: 'absolute', right: 10, bottom: 10, width: 76, height: 76, borderRadius: 14, borderWidth: 3, borderColor: '#fff' }} /> : null}
           {first ? (
-            <Pressable onPress={() => { store.set({ focus: { lonlat: first, zoom: 12.5, at: Date.now() } }); router.navigate('/'); }} accessibilityRole="button" accessibilityLabel="View this day on the map"
+            <Pressable onPress={() => { store.set({ mapRange: dayRange(day.start), focus: { lonlat: first, zoom: 12.5, at: Date.now() } }); router.navigate('/'); }} accessibilityRole="button" accessibilityLabel="View this day on the map"
               style={{ position: 'absolute', left: 10, bottom: 10, flexDirection: 'row', alignItems: 'center', gap: 5, backgroundColor: t.overlay, borderRadius: 14, paddingHorizontal: 10, paddingVertical: 6 }}>
               <Ionicons name="map" size={14} color={t.primary} /><T variant="small" style={{ fontWeight: '700' }} color={t.primary}>On the map</T>
             </Pressable>

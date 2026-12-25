@@ -5,7 +5,7 @@
 > commercial planning). Upload this file into any AI conversation to give it the full project
 > context.
 >
-> **Last updated:** 25 December 2026, evening (test build 1.0.87+: recommendation gate for the release-blocking lookout failure, Find a hidden gem nearby, Report wrong place, planner Start + Finish, worldwide Feed search; 408 automated tests pass; emulator walkthrough running; best fully-checked integrated build 1.0.84) · **App test build:** Android 1.0.87+ / iPhone IPA (branch `claude/hopeful-carson-w8t3ch`) · **Family release (main):** Android 1.0.12
+> **Last updated:** 25 December 2026, night (test build 1.0.88: recording start race fixed (duplicate journeys, 0-minute journeys, false "couldn't start"), map by day, plus the recommendation gate, Find a hidden gem nearby, Report wrong place, planner Start + Finish and worldwide Feed search from 1.0.87; 422 automated tests pass; emulator walkthrough running; best fully-checked integrated build 1.0.84) · **App test build:** Android 1.0.88 / iPhone IPA (branch `claude/hopeful-carson-w8t3ch`) · **Family release (main):** Android 1.0.12
 >
 > **Kept up to date by:** Claude, at the end of every significant development session (see the
 > change log at the bottom). The detailed sources behind it live in the repository: `docs/PRODUCT_VISION.md`,
@@ -32,6 +32,43 @@ Concrete code concern to investigate, not established root cause: `tracking.star
 The founder's Journeys screen shows five entries for 25 December (display total 230 km). First entry starts 11:36, lasts 23 min and shows 10 km. **Two entries start at 12:41 exactly:** one shows 15 km in **0 min**, the other 38 km in 38 min; both show the same named origin (redacted). The next entries start at 13:28 and 14:01. This supersedes the earlier assumption of a wholly unrecorded first hour: some history exists from near departure; there appears to be a gap between about 11:59 and 12:41, and the zero-duration entry plus overlapping start/origin are strong evidence of a save, timestamp, recovery or segmentation defect. Do not assume whole first leg truly missing, or that all five entries/230 km are genuine non-overlapping distance, or that automatic recording succeeded. Founder said she started manually around 12:30; reconcile with displayed 12:41 and diagnostics, do not treat that start as reliably automatic.
 
 **Build a fix, not just more logging:** inspect the actual journey save/recovery/auto-manual promotion paths and timestamps of recorded samples versus row creation; check pending fix replay, stale locations, partial journey finalisation, finish/re-arm and duplicate writes. Derive duration and distance from valid ordered time-stamped fixes; preserve real buffered points once, not duplicate segments or assign recovered points the manual-start timestamp. Ensure only one active recorder and idempotent finalisation per journey identity, and distinguish real stops from accidental trip fragmentation. Test a route that starts automatically, stops or briefly loses detection, then is manually started while a check is pending; overlapping watcher events and repeated saves; late/recovered samples; 15 km with zero duration; repeated roads legitimately driven at different times. Assert non-overlapping sample ownership and consistent journey/day/lifetime/new-road totals, no silent dropping or inventing points. If existing rows are suspect, retain originals/backups and flag or offer reversible repair only when actual stored evidence supports it; never erase history or fabricate missing GPS. Correlate a safe diagnostic export and timestamps with this report. Physical Samsung test remains required, including complete start-to-stop without tapping. No raw routes or personal locations are included here.
+
+### Developer response (25 Dec, night) — recording fault found and fixed in code; map by day built
+
+**Status: ☑️ built and tested in automated tests, in test build 1.0.88. Not yet proven on your Samsung. Automatic recording stays a release blocker until you've done a full drive, start to stop, without tapping.**
+
+**What caused the two 12:41 journeys and the "couldn't start · unknown" entries** (✅ reproduced in a test, then fixed):
+- Android hands the app location fixes in batches, and the app handled batches **side by side**. When you set off, several batches arrived together. Each one checked "am I recording?", saw "no", and **each started a journey**. That gave two (or more) rows with the same start time.
+- The last one to start became "the" recording, and the other row was left stranded. On the next app start that stranded row was saved with whatever fixes had landed in it. A **delayed batch** is timed earlier than the row was created, so its end time became its start time: **15 km in 0 min**.
+- A batch that lost the race reported "Recording couldn't start by itself · unknown", although nothing had actually failed. Two of those at the minute a drive was saved is exactly this pattern.
+- The new test replays it: three batches at once on the old code gave **3 journeys**, and the fixed code gives **1**.
+
+**Fixes:**
+- ☑️ Location batches are now handled **one at a time, in order**. Start, finish, discard, pause and resume never overlap either.
+- ☑️ A start now reports what really happened: *started*, *already recording* (not a failure, so not logged and no notification), or *failed* (a real Android refusal, still reported once with its reason).
+- ☑️ The fixes from the moment the watcher saw you move off are **kept as the start of the journey**, once, and the journey starts when they do. Before, they were thrown away, which is one reason the start of a trip could be missing.
+- ☑️ Pressing Record while a check is pending carries on **the same journey** (logged as "Record pressed while checking"), never a second one beside it. Manual starts are now logged too, so the next diagnostics can tell manual from automatic.
+- ☑️ A late batch from a drive that has just ended can no longer look like a new departure.
+- ☑️ A journey's start and end always cover its own recorded fixes, so there are **no more "0 min" journeys**. Points are never moved, added or dropped.
+- ☑️ **Your existing history:** once, in the background after start-up, journeys whose times don't cover their own recorded points are widened to them. The original times are kept, so this is reversible (`undoJourneyTimeRepair`). Overlapping journeys are **only counted** in the recording log, never merged or deleted. Nothing is guessed or filled in for the 11:59–12:41 gap: if no fixes were recorded, it stays a gap.
+- ☑️ "Record this dri…" is now **"Record it"**, which fits.
+- 📋 Not yet known: whether the 11:59–12:41 gap was the watcher missing you, or those fixes landing in the stranded row (the 15 km). After this build, a diagnostics export (Automatic recording → share) from a real drive will show every start, and whether it was automatic or manual. Please don't uninstall: install over the top as usual.
+- 📋 Slow-walk classification and long-delay detection are unchanged. The Samsung test drive (start to stop, locked, two trips in a row) is still needed.
+
+**Map by day** (☑️ built; emulator screenshots due from the 1.0.88 walkthrough):
+- A **calendar chip** on the map (shows "All time" until you pick) and a "When" row in Layers.
+- Options: Today, Yesterday, This week, This month, This year, any day from a calendar, two taps for a range, All time. Calendar dots mark days you recorded.
+- Only the routes **recorded in that time** are drawn: a road driven twice that day shows both trips, and walks are dashed. "By purpose" applies. The map fits to them.
+- A card shows the journeys, km driven, km walked and time, with **All time** to go back. An empty day says "Nothing recorded in this time."
+- Local days: a trip across midnight shows each part on its own day, and daylight-saving days are handled.
+- Separate journeys, pauses and recording gaps are **never joined** by an invented line.
+- Your explored roads, stats, Wander and history don't change. Wander always uses all time. Recording carries on while you look.
+- **Journeys:** "On the map" on each day card now shows **that day only**, and a new calendar button sits next to Memories.
+- **My life mapped:** "Show this week/month/year on the map".
+- ✅ 422 automated tests pass, including new ones for:
+  - the race (three batches, double Record press, finishing while fixes arrive, a stale batch, a real refusal still reported);
+  - late batches and the reversible repair of existing rows;
+  - day ranges across midnight, gaps, repeated roads, purpose filter, other accounts excluded, empty days.
 
 ## RELEASE-BLOCKING discovery failure — founder's real-world test, 25 Dec 2026 15:31 Adelaide
 
@@ -77,6 +114,7 @@ Current source check: `core/quality.ts` gives a mapped-only lookout 0.9 base app
 
 | Region | Verified (reviewed) | Public park/beach, two sources | Not verified (never suggested) |
 |---|---|---|---|
+| 25 Dec 2026 (night) | **Samsung recording fault found:** location batches ran side by side, so several could each start a journey (two at 12:41), a stranded row got a late batch (15 km in 0 min), and race losers logged a false "couldn't start · unknown". Batches and start/finish now serialised; typed start result; the departure's fixes kept; Record while checking keeps the same journey; times cover their own fixes; existing rows repaired reversibly, overlaps only counted. **Map by day:** calendar chip and Layers row, presets, calendar and range, only recorded routes, summary, Journeys/My life mapped links. 422 tests. Not yet proven on the Samsung. |
 | 25 Dec 2026 (evening) | **Release blocker answered in code:** one recommendation gate for every suggestion (verified = reviewed; public park/beach confirmed by OSM + Wikidata type at the place; everything else never suggested, lookouts only when reviewed), applied to the widget, Home, Discover, planner, board extras and Feed empty state, including cached places; Find a hidden gem nearby; Report wrong place with a persistent review queue (test mode); per-region verified counts (lookouts: 8 verified, 239 held back). Also planner Start + Finish (one-way, future base anywhere, corridor stops, honest too-long), My Pins from Feed and recording, worldwide Feed search (250 countries, no location bias), photo identity fixes. 408 tests. parks.sa.gov.au is blocked in this environment. Nothing published, paid or migrated. |
 | Adelaide & the coast | 1 | 13 | 27 |
 | Adelaide Hills | 1 | 15 | 18 |

@@ -13,6 +13,8 @@
 
 ## Done (newest first)
 
+- **25 Dec (night), Samsung recording:** batches and transitions serialised in `services/tracking.ts` (the cause of duplicate 12:41 journeys, a 0-minute journey and false "unknown" blocked entries; `recordingRaces.test.ts` reproduces it on the old code); `startAutoCheck` returns started/busy/failed; the watcher's departure fixes seed the journey; journey times fit their fixes; one-off reversible repair of old rows (`repairJourneyTimes` / `undoJourneyTimeRepair`). Map by day: `core/mapRange.ts`, `services/mapRange.ts`, `components/MapRangePicker.tsx`, map layer `rlt-range`; links from Journeys and My life mapped. Next: Kara's start-to-stop Samsung drive and a diagnostics export.
+
 - **25 Dec (evening), release blocker:** recommendation gate (`core/verification.ts`, `services/recommend.ts`, bundled Wikidata types `data/placeTypes.json`) on every suggestion surface; Find a hidden gem nearby (`app/gem-nearby.tsx`, `services/gemFinder.ts`); Report wrong place + review queue (`services/placeReports.ts`, `components/ReportPlace.tsx`, `app/place-reports.tsx`); regression tests; walkthrough 81–84 in five regions. Lookouts now need a reviewer. Next: allow parks.sa.gov.au (and council/tourism hosts) so official sources can be reviewed; grow reviewed destinations by region; check Kara's exact places when she names them.
 - **25 Dec (afternoon):** planner Start + Finish (one-way, corridor stops, too-long message, ends saved; same in Plan from this board); My Pins from Feed, map chip and recording bar; worldwide Feed search (ISO countries, geocoder without bias, alias folding, region backfill, honest empty state); photo identity fixes merged.
 

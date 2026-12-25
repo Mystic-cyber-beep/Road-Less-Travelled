@@ -140,6 +140,13 @@ swipe_up; appshot 12-journeys-more 2
 adb shell input swipe 540 700 540 1900 400; sleep 2
 tap "Purpose: " && appshot 13-purpose-sheet 3 && adb shell input keyevent KEYCODE_BACK && sleep 2
 tap "^[A-Z][^|]*, [0-9]{1,2}:[0-9]{2}" && appshot 14-journey-detail 8 && swipe_up && appshot 14-journey-detail-2 2 && adb shell input keyevent KEYCODE_BACK && sleep 2
+# map by day (25 Dec 17:39): one day's recorded routes only, a calendar, back to all time
+tap "^Journeys\|" ; sleep 2; tap "^View this day on the map" && sleep 6 && appshot 85-map-day 3
+tap "^Change the time shown" && sleep 2 && appshot 85-range-sheet 1 && tap "^Show This month" && sleep 5 && appshot 85-map-month 2
+tap "^Change the time shown" && sleep 2 && tap "^Show Yesterday" && sleep 4 && appshot 85-map-yesterday 1
+tap "^All time$" && sleep 4 && appshot 85-map-all-time 2
+tap "^Layers" && sleep 1 && appshot 85-layers-when 1 && tap "^Layers"
+tap "^Journeys\|" ; sleep 2; to_top; tap "^Calendar: show a day" && sleep 2 && appshot 86-journeys-calendar 1 && back
 to_top; tap "^My life mapped" && appshot 12-life 4 && tap "^Month$" && appshot 12-life-month 2 && tap "^All$" && appshot 12-life-all 2 && back
 tap "^Discover\|" && sleep 5
 # the first download of places for an area can take up to a minute on the free server

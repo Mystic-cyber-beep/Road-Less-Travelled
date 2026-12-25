@@ -247,7 +247,7 @@ describe('walking', () => {
 
   test('an automatic drive check never starts while a walk is recording', async () => {
     await m.tracking.startJourney('passenger', 'walk');
-    expect(await m.tracking.startAutoCheck({ phase: 'checking' } as any, 'driver')).toBe(false);
+    expect(await m.tracking.startAutoCheck({ phase: 'checking' } as any, 'driver')).toBe('busy');
     expect(m.store.store.get().recording?.activity).toBe('walk');
     await m.tracking.discardJourney();
   });

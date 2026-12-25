@@ -68,6 +68,8 @@ export interface AppState {
   dataVersion: number;
   themePref: 'system' | 'light' | 'dark';
   viewMode: ViewMode;
+  /** The live map's time filter (core/mapRange.ts): all time, or one day / period. Not stored. */
+  mapRange: import('../core/mapRange').MapRange;
   showUnexplored: boolean;
   /** Test builds only: try Wanderer features without paying. No billing exists. */
   wandererPreview: boolean;
@@ -121,6 +123,7 @@ export const store = new Store<AppState>({
   purposePrefs: { workPrivate: true },
   showWalks: true,
   viewMode: { kind: 'me' },
+  mapRange: { kind: 'all' },
   showUnexplored: true,
   cloud: { configured: false, signedIn: false, email: null, syncing: false, lastSync: null, error: null, familyId: null, familyName: null, inviteCode: null, isFamilyOwner: false, backup: null },
   toast: null,

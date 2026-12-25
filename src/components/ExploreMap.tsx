@@ -33,6 +33,8 @@ interface Props {
   onPress?: (p: LonLat) => void;
   onLongPress?: (p: LonLat) => void;
   showExplored?: boolean;
+  /** Only the routes recorded in a chosen day or period (replaces the lifetime roads while set). */
+  rangeLines?: GeoJSON.FeatureCollection | null;
   interactive?: boolean;
   initial?: { center: LonLat; zoom: number };
   /** Download road data for the area in view once the map settles (main map only). */
@@ -226,6 +228,15 @@ export const ExploreMap = forwardRef<ExploreMapHandle, Props>(function ExploreMa
             'line-offset': ['interpolate', ['linear'], ['zoom'], 6, ['*', ['get', 'slot'], 1.2], 10, ['*', ['get', 'slot'], 2.2], 14, ['*', ['get', 'slot'], 4.2], 18, ['*', ['get', 'slot'], 8.5]] as any,
           }}
         />
+      </GeoJSONSource>
+
+      <GeoJSONSource id="rlt-range" data={p.rangeLines ?? emptyFC} tolerance={0.4}>
+        <Layer id="rlt-range-casing" type="line" layout={{ 'line-cap': 'round', 'line-join': 'round' }}
+          paint={{ 'line-color': casing, 'line-opacity': 0.95, 'line-width': ['interpolate', ['linear'], ['zoom'], 6, 3, 10, 5, 14, 9, 18, 16] as any }} />
+        <Layer id="rlt-range-drive" type="line" filter={['==', ['get', 'walk'], 0] as any} layout={{ 'line-cap': 'round', 'line-join': 'round' }}
+          paint={{ 'line-color': ['get', 'color'] as any, 'line-width': ['interpolate', ['linear'], ['zoom'], 6, 2, 10, 3.2, 14, 6, 18, 11] as any }} />
+        <Layer id="rlt-range-walk" type="line" filter={['==', ['get', 'walk'], 1] as any} layout={{ 'line-cap': 'round', 'line-join': 'round' }}
+          paint={{ 'line-color': ['get', 'color'] as any, 'line-width': ['interpolate', ['linear'], ['zoom'], 6, 1.8, 14, 4, 18, 6] as any, 'line-dasharray': [1.2, 1.4] }} />
       </GeoJSONSource>
 
       <GeoJSONSource id="rlt-alt-route" data={altFC}>

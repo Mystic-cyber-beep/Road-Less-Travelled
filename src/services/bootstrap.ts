@@ -48,6 +48,18 @@ export async function bootstrap() {
   await restoreRecording().catch(() => {});
   notePhase('recording restored');
   await repairStrandedJourneys().catch(() => {});
+  // once, in the background: journeys whose times don't cover their own fixes ("15 km in 0 min"),
+  // widened to the fixes with the originals kept (reversible). Never blocks start-up.
+  setTimeout(() => {
+    (async () => {
+      const { kvGet: get, kvSet: set } = require('../data/db') as typeof import('../data/db');
+      if (await get<boolean>('repair:journeyTimes:v1', false)) return;
+      const r = await require('./tracking').repairJourneyTimes();
+      await set('repair:journeyTimes:v1', true);
+      if (r.fixed || r.overlapping) await require('./autoTrack').logAuto('repaired', `${r.fixed} journey times fixed from their own fixes · ${r.overlapping} overlapping pairs kept as they are`).catch(() => {});
+      if (r.fixed) require('../state/store').bumpData();
+    })().catch(() => {});
+  }, 8000);
   // journeys recorded in the background before the account had loaded belong to this phone's account
   if (me.id !== 'local') {
     for (const t of ['journeys', 'discoveries']) await db.runAsync(`UPDATE ${t} SET user_id = ?, synced = 0 WHERE user_id = 'local'`, me.id).catch(() => {});
