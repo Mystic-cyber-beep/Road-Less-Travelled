@@ -52,6 +52,12 @@ export function foundAsPlace(r: Found): Place {
  * Mount Barker Summit (the lookout on the mountain) comes before a house on Mount Barker Road.
  */
 export interface KnownMatch { place: Place; detail: string }
+/** The same place listed twice: within 300 m, or the same name within 5 km (a park's centre and its entrance). */
+function sameSpot(p: Place, name: string, at: LonLat): boolean {
+  const d = haversine(p.lonlat, at);
+  return d < 300 || (d < 5000 && (p.name ?? '').trim().toLowerCase() === name.trim().toLowerCase());
+}
+
 export function knownMatches(query: string, limit = 4): KnownMatch[] {
   const q = query.trim().toLowerCase();
   const words = q.split(/\s+/).filter((w) => w.length > 1);
@@ -64,11 +70,12 @@ export function knownMatches(query: string, limit = 4): KnownMatch[] {
     const names = [e.title.toLowerCase(), ...e.names];
     if (!words.every((w) => names.some((n) => n.includes(w)))) continue;
     const at = (e.curation?.lonlat ?? e.near) as LonLat;
+    if (out.some((o) => sameSpot(o.place, e.title, at))) continue;
     out.push({ place: { id: e.curation?.placeId ?? `curated:${e.id}`, kind: e.kinds[0], name: e.title, lonlat: at, source: 'osm', info: {}, ...(e.wikidata ?? e.curation?.wikidata ? { wikidata: e.wikidata ?? e.curation?.wikidata } : {}) } as Place,
       detail: e.curation ? `Reviewed place · ${e.curation.region}` : 'A place in Road Less Travelled', score: score(e.title) + (e.curation ? 1 : 0) });
   }
   for (const e of searchCatalogue({ text: q }, 6)) {
-    if (out.some((o) => haversine(o.place.lonlat, e.lonlat) < 300)) continue;
+    if (out.some((o) => sameSpot(o.place, e.name ?? '', e.lonlat))) continue;
     const { asPlace } = require('./catalogue') as typeof import('./catalogue');
     out.push({ place: asPlace(e), detail: `${regionName.get(e.region) ?? 'Catalogue'} · from our catalogue`, score: score(e.name ?? '') + (e.tier === 'reviewed' ? 0.5 : 0) });
   }

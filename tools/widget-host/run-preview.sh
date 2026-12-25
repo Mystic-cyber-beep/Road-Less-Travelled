@@ -128,6 +128,7 @@ sleep 4
 # ---- The redesigned screens, with the emulator build's sample journeys and places ----
 open_link() { adb shell am start -W -a android.intent.action.VIEW -d "roadlesstravelled://$1" app.roadlesstravelled > /dev/null; sleep "${2:-4}"; }
 back() { adb shell input keyevent KEYCODE_BACK; sleep 2; }
+kb_down() { if adb shell dumpsys input_method | grep -q 'mInputShown=true'; then adb shell input keyevent KEYCODE_BACK; sleep 1; fi; }
 unlock() { if adb exec-out uiautomator dump /dev/tty 2>/dev/null | grep -q "Preview it free"; then tap "Preview it free"; sleep 2; fi; return 0; }
 swipe_up() { adb shell input swipe 540 1900 540 700 400; sleep 2; }
 # sample journeys need their roads downloaded and matched first (logged when ready)
@@ -382,12 +383,12 @@ back; back
 # ---- 19:23 Samsung test: Instagram share -> Morialta -> board -> Open Instagram post -> swipe the photos; keyboard; Mount Barker ----
 adb shell am start -W -a android.intent.action.SEND -t text/plain --es android.intent.extra.TEXT "'https://www.instagram.com/share/reel/BAabc123XYZ?igsh=xyz'" -n app.roadlesstravelled/.MainActivity > /dev/null; sleep 6
 tap "Place, town or landmark" && sleep 2 && appshot 91-keyboard-search 1 && adb shell input text "Morialta" && sleep 8 && appshot 91-search-morialta 1
-tap "^Choose Morialta Conservation Park" ; sleep 2
-tap "New board name" && sleep 2 && adb shell input text "Hills%sweekend" && sleep 1 && appshot 91-keyboard-newboard 1
+tap "^Choose Morialta Conservation Park" ; sleep 2; appshot 91-chosen 1
+swipe_up; tap "New board name" && sleep 2 && adb shell input text "Hills%sweekend" && sleep 1 && appshot 91-keyboard-newboard 1
 tap "Your note" && sleep 2 && adb shell input text "Go%searly" && sleep 1 && appshot 91-keyboard-note 1
-adb shell input keyevent KEYCODE_BACK; sleep 1; tap "^Save Morialta" ; sleep 5; appshot 91-board-with-source 2
-tap "^Open Instagram post" ; sleep 5; appshot 91-open-instagram 1; back; sleep 2
-tap "^1 / |See all .* photos" ; sleep 5; appshot 92-gallery-1 1; adb shell input swipe 900 700 150 700 300; sleep 2; appshot 92-gallery-2 1; tap "^Next photo" ; sleep 2; appshot 92-gallery-3 1; back
+kb_down; swipe_up; tap "^Save Morialta" ; sleep 5; appshot 91-board-with-source 2
+if tap "^Open Instagram post|Open the Instagram post|^Open Instagram"; then sleep 5; appshot 91-open-instagram 1; open_link pins 4; tap "Hills weekend" ; sleep 3; fi
+if tap "^1 / |See all .* photos|^Photo of Morialta"; then sleep 5; appshot 92-gallery-1 1; adb shell input swipe 900 700 150 700 300; sleep 2; appshot 92-gallery-2 1; tap "^Next photo" ; sleep 2; appshot 92-gallery-3 1; back; else appshot 92-no-gallery-button 1; fi
 open_link add-link 5; adb shell input text "Mount%sBarker%sSummit" ; tap "^Continue" ; sleep 9; appshot 93-mount-barker-search 1; back
 open_link scenic-drives 5 && appshot 94-scenic-drives 1 && swipe_up && appshot 94-scenic-drives-2 1
 to_top; tap "^1 / |See all .* photos" ; sleep 4; appshot 94-drive-gallery 1; adb shell input swipe 900 700 150 700 300; sleep 2; appshot 94-drive-gallery-2 1; back

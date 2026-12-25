@@ -74,4 +74,9 @@ describe('19:23 Samsung test regressions', () => {
     expect(m.place.lonlat[0]).toBeCloseTo(138.921, 2);
     expect(imp.knownMatches('Morialta')[0].place.name).toMatch(/Morialta/);
   });
+  test('a place is listed once, even when its catalogue point is the park centre and ours the entrance', () => {
+    const imp = require('../linkImports') as typeof import('../linkImports');
+    const names = imp.knownMatches('Morialta', 8).map((m) => m.place.name.toLowerCase());
+    expect(names.filter((n) => n === 'morialta conservation park')).toHaveLength(1);
+  });
 });

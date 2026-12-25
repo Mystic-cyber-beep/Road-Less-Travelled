@@ -197,3 +197,10 @@ galleries, and groups v2 with per-group sharing.
 - The map reopens where it was left (first run: world view; upgrades: the latest explored road).
 - The "Into the Outback" achievement is Australia-specific content.
 - Android signs with the public Expo debug key (see ROADMAP R6).
+
+## 25 Dec 2026 (late): 21:40 / 20:59 round
+- Done: 12 reviewed Commons drive photos (all 5 new routes) with credits and the swipeable gallery, proven on the 1.0.92 emulator walkthrough; own-photo pin covers; fixes for a second share, the "Saved place" label and duplicate search results (Mount Barker, and Morialta, merged by name within 5 km).
+- Not proven: the Instagram → Morialta → board → Open post → gallery path. The walkthrough script was at fault (an off-screen tap and a blind Back) and is fixed for 1.0.93.
+- Place-photo pass: blocked by Wikimedia 429s for about 2 h. 0 added; the 88-place shortlist is kept in the session scratchpad, not the repo.
+- Recording: the drive after a process kill was missed. Android restart back-off of 32 min; the geofence woke the app after 7.5 min. Next: an earlier wake signal, then a Samsung check.
+- Kara: no interim downloads. Send one link only when the walkthrough proves the flows.
