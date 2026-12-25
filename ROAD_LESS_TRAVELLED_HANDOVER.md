@@ -81,7 +81,7 @@ Build 1.0.92 passed every CI job (tests, privacy, APK, iPhone build, emulator wa
   - Next: look at waking on the earliest movement signal, and a Samsung check on your phone once a build is ready.
 - ❓ The "recording clock while you browse" check is still unreadable by the walkthrough (a test-reading problem; the screenshots show "Recording · 0:11" and the Pause/Finish controls staying on screen).
 
-A new integrated build (1.0.93) is running with these fixes. I'll only send you a link once its screenshots prove the Instagram → board → photos flow.
+The next integrated build is running with these fixes (the first try, 1.0.93, stopped at a type error in a new test, now fixed). I'll only send you a link once its screenshots prove the Instagram → board → photos flow.
 
 ### Developer response (25 Dec, evening) to 21:40 and 20:59 — one integrated build, no interim downloads
 
