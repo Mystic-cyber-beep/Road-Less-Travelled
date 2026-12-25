@@ -332,6 +332,21 @@ tap "^Tips: [1-9]" && sleep 3 && appshot 60-tips-thread 1
 tap "Add a useful tip" && adb shell input text "Test%stip:%sthe%sbest%slight%sis%searly%smorning." && sleep 1 && tap "^Send$" && sleep 2 && appshot 60-tips-added 1
 back; to_top; tap "^Worldwide$" ; sleep 2; appshot 59-feed-cleared 1
 
+# ---- Release blocker (25 Dec 15:31): verified-only recommendations, hidden gem nearby, report wrong place ----
+open_link gem-nearby 6 && appshot 81-gem-nearby 3 && swipe_up && appshot 81-gem-nearby-2 1
+to_top; tap "^Half day in all" && sleep 4 && appshot 81-gem-halfday 1
+swipe_up; swipe_up; tap "^Show me something different" && sleep 3 && to_top && appshot 81-gem-different 1
+tap "^Report wrong place: " && sleep 2 && appshot 82-report-sheet 1 && tap "^Not what it says" && sleep 1 && tap "^Report and hide it" && sleep 3 && appshot 82-report-hidden 1
+back; tap "^Discover\|" && sleep 3 && tap "^Nearby" ; to_top; appshot 83-discover-verified 4 && swipe_up && appshot 83-discover-verified-2 1
+to_top; tap "^Also show [0-9]+ unverified" && sleep 2 && appshot 83-discover-unverified 1 && swipe_up && swipe_up && appshot 83-discover-unverified-2 1
+to_top; tap "^Hide unverified map places" ; sleep 1
+tap "^Lookouts$" && sleep 2 && appshot 83-discover-lookouts 1 && tap "^Everything$" ; sleep 1
+open_link place-reports 4 && appshot 82-review-queue 1 && back
+# the same screen from several regions (fixes the emulator's location for each), then home again
+gem_at() { for i in 1 2 3; do adb emu geo fix $1 $2 > /dev/null 2>&1; sleep 2; done; open_link gem-nearby 8; appshot "84-gem-$3" 2; }
+gem_at 138.6178 -35.5520 victor-harbor; gem_at 137.2100 -35.7700 kangaroo-island; gem_at 140.7400 -34.1800 riverland; gem_at 115.2625 -8.5069 ubud; gem_at 133.88 -23.70 alice-springs
+for i in 1 2 3; do adb emu geo fix 138.80 -35.02 > /dev/null 2>&1; sleep 2; done; back
+
 # ---- Themed days and the discovery catalogue ----
 tap "^Discover\|" && sleep 3 && tap "^Nearby" ; to_top; appshot 54-themed-days 3
 open_link catalogue 5 && appshot 55-catalogue 2 && tap "Show coverage" && appshot 55-coverage 2

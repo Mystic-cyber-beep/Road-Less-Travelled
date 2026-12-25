@@ -20,6 +20,8 @@ async function setup(tiles: Record<string, Place[]>, wish: { title: string; cate
   // these cases test the phone's own cache; the bundled catalogue has its own test below
   if (!withCatalogue) jest.doMock('../../data/catalogue.json', () => ({ about: '', built: '', regions: [], places: [] }));
   else jest.dontMock('../../data/catalogue.json');
+  // the recommendation gate: a waterfall needs a reviewer, so these fixtures stand for reviewed places
+  jest.doMock('../curation', () => ({ ...jest.requireActual('../curation'), curatedFor: (p: { wikidata?: string }) => (p.wikidata === 'Q1' || p.wikidata === 'Q2' ? { curation: { why: '', evidence: [] } } : null) }));
   const db = require('../../data/db') as typeof import('../../data/db');
   const { store } = require('../../state/store') as typeof import('../../state/store');
   const places = require('../places') as typeof import('../places');
@@ -55,6 +57,13 @@ test('only Grange Hall and a generic picnic area nearby: a neutral idea, not fil
   const { widgets } = await setup(tiles(grangeHall, picnic));
   const w = await widgets.whereNext();
   expect(w.idea).toBe('Find a new road');
+});
+
+test('map-only places with no independent evidence never reach the widget (release blocker, 25 Dec)', async () => {
+  const fakeLookout: Place = { id: 'osm:n7', kind: 'lookout', name: 'Smith Road Lookout', lonlat: [138.52, -34.93], source: 'osm', info: {} };
+  const unconfirmedFalls: Place = { ...falls, id: 'osm:n8', name: 'Other Falls', wikidata: undefined, lonlat: [138.6, -34.95] };
+  const { widgets } = await setup(tiles(fakeLookout, unconfirmedFalls));
+  expect((await widgets.whereNext()).idea).toBe('Find a new road');
 });
 
 test("an old wishlist entry for the hall stays in the user's list but isn't put on the widget", async () => {

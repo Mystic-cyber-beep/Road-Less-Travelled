@@ -209,7 +209,10 @@ export async function whereNext(): Promise<{ idea: string; ideaSub: string; idea
       const { curatedPhoto } = require('./placeGallery') as typeof import('./placeGallery');
       const near = nearestPlaces(cachedPlaces(boxAround(here, 40)), here, 300);
       const day = Math.floor(Date.now() / 86_400_000);
-      const pick = pickNext(near, (p) => suitability(p, !!curatedPhoto(p), isSuggestable, genericName), day);
+      // the same recommendation gate as the app: verified or type-confirmed only, never a reported place
+      const { isRecommendable } = require('./recommend') as typeof import('./recommend');
+      await (require('./placeReports') as typeof import('./placeReports')).loadReports().catch(() => []);
+      const pick = pickNext(near, (p) => (isRecommendable(p) ? suitability(p, !!curatedPhoto(p), isSuggestable, genericName) : -Infinity), day);
       if (pick) return { idea: pick.name!, ideaSub: `${fmtKm(pick.distance, 0)} away · tap for more ideas`, ideaUrl: 'roadlesstravelled://discoveries' };
     } catch {}
     return { idea: 'Find a new road', ideaSub: 'Wander shows new roads', ideaUrl: 'roadlesstravelled://' };

@@ -1,4 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
+import { recommendOnly, verdictFor } from '../../services/recommend';
+import { useReports } from '../../services/placeReports';
+import { ReportPlaceButton } from '../../components/ReportPlace';
 import { Image } from 'expo-image';
 import { leadPhotoKey, placeParam } from '../../services/placeGallery';
 import { photoClashes } from '../../core/canonical';
@@ -44,6 +47,8 @@ export default function Discoveries() {
   const [items, setItems] = useState<Discovery[]>([]);
   const [family, setFamily] = useState<any[]>([]);
   const [tab, setTab] = useState<Tab>('nearby');
+  const [showUnverified, setShowUnverified] = useState(false);
+  useReports(); // a report hides the place here at once
   const params = useLocalSearchParams<{ tab?: Tab }>();
   useEffect(() => { if (params.tab) setTab(params.tab); }, [params.tab]);
   const [kind, setKind] = useState<'all' | 'hills' | PlaceKind>('all');
@@ -96,10 +101,15 @@ export default function Discoveries() {
   // saved at the card's position or at one of its related points (a jetty saved before it joined its beach)
   const savedNear = useMemo(() => new Set(near?.filter((p) => items.some((d) => [p.lonlat, ...(p.related ?? []).map((r) => r.lonlat)].some((ll) => haversine([d.lon, d.lat], ll) < 60))).map((p) => p.id) ?? []), [near, items]);
 
-  const nearShown = (near ?? [])
+  const ofKind = (near ?? [])
     // "Everything" is places to explore; op shops, cafés, markets and farm gates have their own filters
     .filter((p) => (kind === 'all' ? !THEMED_KINDS.includes(p.kind) : kind === 'hills' ? hilly(p) : p.kind === kind || (p.also ?? []).includes(kind)))
-    .filter((p) => p.name).slice(0, 60);
+    .filter((p) => p.name);
+  // the recommendation gate: by default only verified or type-confirmed places (a themed filter
+  // shows its businesses, labelled); unverified map places only when asked for, and labelled
+  const recommended = recommendOnly(ofKind, { themedAllowed: THEMED_KINDS.includes(kind as PlaceKind) });
+  const unverifiedCount = ofKind.filter((p) => verdictFor(p) === 'unverified').length;
+  const nearShown = (showUnverified ? [...recommended, ...ofKind.filter((p) => verdictFor(p) === 'unverified')] : recommended).slice(0, 60);
   // one photo never leads two cards in the list: later cards fall back to another photo or the illustration
   const avoid = useMemo(() => photoClashes(nearShown, leadPhotoKey), [nearShown.map((p) => p.id).join(',')]);
   const data: any[] = tab === 'nearby' ? nearShown : tab === 'community' ? posts : tab === 'wish' ? wish : tab === 'been' ? been : famItems;
@@ -152,9 +162,17 @@ export default function Discoveries() {
                 <Row gap={8} style={{ marginHorizontal: 20 }}>
                   <StatusTag kind="test" />
                   <T variant="small" style={{ flex: 1 }}>
-                    {origin ? `Within ${NEAR_KM} km of ${origin.exact ? 'you' : 'the map'}` : 'Near you'} · from OpenStreetMap. Some places will be missing: check access before you go.
+                    {origin ? `Within ${NEAR_KM} km of ${origin.exact ? 'you' : 'the map'}` : 'Near you'} · {showUnverified ? 'verified places first, then map-only places (not verified: check before you go)' : 'verified places only: checked, or confirmed by two independent records'}
                   </T>
                 </Row>
+                {unverifiedCount ? (
+                  <Pressable onPress={() => setShowUnverified((v) => !v)} accessibilityRole="switch" accessibilityState={{ checked: showUnverified }}
+                    accessibilityLabel={showUnverified ? 'Hide unverified map places' : `Also show ${unverifiedCount} unverified map places`}
+                    style={{ marginHorizontal: 20, flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 6 }}>
+                    <Ionicons name={showUnverified ? 'eye-off-outline' : 'eye-outline'} size={16} color={t.primary} />
+                    <T variant="small" style={{ fontWeight: '800', color: t.primary }}>{showUnverified ? 'Hide unverified map places' : `Also show ${unverifiedCount} unverified map place${unverifiedCount === 1 ? '' : 's'}`}</T>
+                  </Pressable>
+                ) : null}
               </View>
             ) : null}
           </View>
@@ -168,7 +186,9 @@ export default function Discoveries() {
             ) : !origin ? (
               <EmptyState motif="compass" title="Where are you exploring?" text="Allow location, or open an area on the Explore map, and places worth a stop will appear here." action={<Button title="Open the map" icon="map" kind="secondary" onPress={() => openLiveMap()} />} />
             ) : (
-              <EmptyState motif="forest" title="Nothing found here yet" text="The test catalogue has no named places of this kind nearby. Try another kind, or look somewhere else on the map." />
+              <EmptyState motif="forest" title={unverifiedCount ? 'No verified places of this kind nearby yet' : 'Nothing found here yet'}
+                text={unverifiedCount ? `Rather than suggest somewhere unchecked, nothing is listed. There ${unverifiedCount === 1 ? 'is 1 map-only place' : `are ${unverifiedCount} map-only places`} you can look at yourself (not verified), or try another kind of place.` : 'The test catalogue has no named places of this kind nearby. Try another kind, or look somewhere else on the map.'}
+                action={unverifiedCount ? <Button title="Show unverified map places" icon="eye-outline" kind="secondary" onPress={() => setShowUnverified(true)} /> : undefined} />
             )
           ) : tab === 'wish' ? (
             <EmptyState motif="map" title="Your list of places to go" text="Tap Save for later on any nearby place (or long-press the map) to build a list of places you want to see." action={<Button title="Browse nearby" icon="compass" kind="secondary" onPress={() => setTab('nearby')} />} />
@@ -251,6 +271,7 @@ function PlaceCard({ p, exact, saved, avoid }: { p: Near; exact: boolean; saved:
         {p.source !== 'community' ? (
           <Button title="Photos · add yours" icon="camera-outline" kind="ghost" size="sm" onPress={() => router.push({ pathname: '/place-photos', params: { p: placeParam(p) } })} />
         ) : null}
+        {p.source !== 'community' ? <ReportPlaceButton place={p} compact /> : null}
         {p.source === 'community' ? (
           <Button title="Report this place" icon="flag-outline" kind="ghost" size="sm" onPress={() => Alert.alert('What’s wrong?', 'It will be hidden straight away and checked again.',
             [...REPORT_REASONS.map((r) => ({ text: r.label, onPress: () => reportGem(p.id.replace(/^gem:/, ''), r.key) })), { text: 'Cancel', style: 'cancel' as const }])} />

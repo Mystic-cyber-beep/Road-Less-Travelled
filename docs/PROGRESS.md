@@ -13,6 +13,9 @@
 
 ## Done (newest first)
 
+- **25 Dec (evening), release blocker:** recommendation gate (`core/verification.ts`, `services/recommend.ts`, bundled Wikidata types `data/placeTypes.json`) on every suggestion surface; Find a hidden gem nearby (`app/gem-nearby.tsx`, `services/gemFinder.ts`); Report wrong place + review queue (`services/placeReports.ts`, `components/ReportPlace.tsx`, `app/place-reports.tsx`); regression tests; walkthrough 81–84 in five regions. Lookouts now need a reviewer. Next: allow parks.sa.gov.au (and council/tourism hosts) so official sources can be reviewed; grow reviewed destinations by region; check Kara's exact places when she names them.
+- **25 Dec (afternoon):** planner Start + Finish (one-way, corridor stops, too-long message, ends saved; same in Plan from this board); My Pins from Feed, map chip and recording bar; worldwide Feed search (ISO countries, geocoder without bias, alias folding, region backfill, honest empty state); photo identity fixes merged.
+
 - **2026-12-25 (overnight) — 1.0.78 and 1.0.79.** Exact R from `docs/brand/approved-mark-reference.svg` (generator and
   `BrandMark`). `components/AdventureHome.tsx` + `services/homeMap.ts`: Home overlay in `(tabs)/index.tsx` (`home` state,
   `mapRequest` / `openLiveMap()`, back and tab-press return Home, recording bypasses Home); tab renamed Home. Merged helper

@@ -371,7 +371,9 @@ function extrasNear(pts: LonLat[]): OutingCandidate[] {
     const lons = pts.map((p) => p[0]), lats = pts.map((p) => p[1]);
     const pad = 0.05;
     const box: [number, number, number, number] = [Math.min(...lons) - pad, Math.min(...lats) - pad, Math.max(...lons) + pad, Math.max(...lats) + pad];
-    return catalogueIn(box).slice(0, 400).map((e) => { const p = asPlace(e); return { ...p, photo: hasKnownPhoto(p), exploredKmNear: 0 }; });
+    const { isRecommendable } = require('./recommend') as typeof import('./recommend');
+    // the one optional extra is a recommendation: verified or type-confirmed only
+    return catalogueIn(box).slice(0, 400).map(asPlace).filter(isRecommendable).map((p) => ({ ...p, photo: hasKnownPhoto(p), exploredKmNear: 0 }));
   } catch {
     return [];
   }

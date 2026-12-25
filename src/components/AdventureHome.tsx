@@ -114,6 +114,9 @@ export function AdventureHome({ hero, nearby, here, version, week, km, autoLine,
             <Button title="Start recording" icon="play" onPress={onStart} style={{ flex: 1 }} />
             <Button title="Just wander" icon="compass" kind="secondary" onPress={onWander} style={{ flex: 1 }} />
           </Row>
+          <Row>
+            <Button title="Find a hidden gem nearby" icon="diamond-outline" kind="cta" onPress={() => router.push('/gem-nearby')} style={{ flex: 1 }} />
+          </Row>
 
           {/* Your map */}
           <Pressable onPress={onOpenMap} accessibilityRole="button" accessibilityLabel="Open the live map"

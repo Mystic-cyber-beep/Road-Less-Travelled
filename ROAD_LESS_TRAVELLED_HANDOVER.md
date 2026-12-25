@@ -5,7 +5,7 @@
 > commercial planning). Upload this file into any AI conversation to give it the full project
 > context.
 >
-> **Last updated:** 25 December 2026, morning (best integrated build 1.0.83, commit 42df1aa, all CI jobs and the emulator walkthrough passed; test build 1.0.78: new photo-led Home on cold launch and the exact approved R everywhere, seen in the emulator walkthrough; 1.0.79+: regional community feed with tips, My Pins boards with Plan from this board, Passport stamps, atomic database upgrades, restore from export, launch and owner-decision docs, all merged and building) · **App test build:** Android 1.0.83 / iPhone IPA (branch `claude/hopeful-carson-w8t3ch`) · **Family release (main):** Android 1.0.12
+> **Last updated:** 25 December 2026, evening (test build 1.0.87+: recommendation gate for the release-blocking lookout failure, Find a hidden gem nearby, Report wrong place, planner Start + Finish, worldwide Feed search; 408 automated tests pass; emulator walkthrough running; best fully-checked integrated build 1.0.84) · **App test build:** Android 1.0.87+ / iPhone IPA (branch `claude/hopeful-carson-w8t3ch`) · **Family release (main):** Android 1.0.12
 >
 > **Kept up to date by:** Claude, at the end of every significant development session (see the
 > change log at the bottom). The detailed sources behind it live in the repository: `docs/PRODUCT_VISION.md`,
@@ -24,6 +24,62 @@ Current source check: `core/quality.ts` gives a mapped-only lookout 0.9 base app
 - **Report wrong place** prominently on cards/details, reason “Not a lookout / wrong location / closed or inaccessible / duplicate / wrong photo”, hide for that user immediately (even old cached result), maintain persistent review queue with canonical/alias ID, source and safely optional user explanation, local test if live backend unapproved; update/reject canonical record and invalidate all recommendation surfaces. Keep exact historical visit/saved data. Do not expose location history or personally identifying data. Add regression fixtures using false viewpoint tags, hall names, unrelated photo, inaccessible area, duplicate tags and valid public lookout with official evidence; include real verified examples, low-coverage and no-candidate fallback tests. Investigate exact reported IDs once founder supplies them.
 - SA research starter: National Parks SA ranger articles describe a genuine Punchbowl Lookout (Piggott Range Road, Gate 9 car park, trail about 2 km return), Sundews ridge, river gorge waterholes, wetland boardwalks; verify access/closures and each exact place before promoting. Sources: https://www.parks.sa.gov.au/parks/onkaparinga-river-national-park ; https://www.parks.sa.gov.au/insider-tips/ranger-tips-onkaparinga ; https://www.parks.sa.gov.au/insider-tips/5-treasures-onkaparinga . Official parks pages offer a CC BY 3.0 AU site licence but inspect specific image/third-party exclusions before using any image. These are examples of the type of quality evidence needed globally, not a claim these are the places she visited. Use official trail/park/council and local tourism sources in each launch region; give regional priority to Fleurieu, Adelaide Hills and a varied national/international pipeline, not just obvious beaches. The user's discovery needs are global; don't hard-code local exceptions or assume the 24 reviewed photos solve it.
 - **Proof:** run actual Android test selecting recommended lookouts/hidden gems in several regions, include verified type, coordinates and public entrance for each, show map/photo/result, prove old faulty/cached pins are never automatically recommended and report/refresh works. Test that a low-density region offers genuine useful choices or a clearly stated coverage gap. Ship an actual improved catalogue and tested APK; count verified attractions and photo coverage by region, not raw tags. Hold launch/paid planner claims until founder can take a successful spontaneous outing.
+
+### Developer response (25 Dec, evening) — what is built, and what still needs your phone
+
+**Status: ☑️ built and unit-tested, in test build 1.0.87+ (emulator walkthrough running). Not yet proven on your phone. Launch and paid-planner claims stay on hold, as you asked.**
+
+- ☑️ **One gate for every suggestion** (`src/core/verification.ts`, `src/services/recommend.ts`). Each place gets a verdict at the moment it's picked, so it applies to cached tiles and old saved results too:
+  - **Verified**: a reviewer checked the exact place, its access and why it's worth going (the curated destinations and the reviewed scenic drives).
+  - **Public park or beach, confirmed by two sources**: the map's tag and its Wikidata "instance of" agree. The Wikidata item stands at the place. The type is itself public: a declared national, conservation, recreation or state park, a beach, or a botanic garden. It is labelled "details not reviewed".
+  - **Not verified**: the map alone. It is never suggested. Discover shows it only when you tap "Also show N unverified map places", labelled.
+  - **Hidden**: reported by you, private or no access, or a hall/institute/oval/car park and the like.
+  - **A lookout is never suggested unless a person reviewed it.** A viewpoint tag, a hill, a point or a suburb of the same name doesn't count. Neither does a reviewed photo on its own. The same goes for waterfalls, caves, gardens and heritage sites.
+  - Search and the map stay complete. Nothing you saved or visited is removed.
+- ☑️ **The gate is applied everywhere the app suggests a place**: the widget's Where to next, Home's nearby places and hero, Discover's default list, the planner's destinations and on-the-way stops, and the board's optional extra stop. Themed days (cafés, op shops, markets, farm gates) are exempt only when you choose that theme, and they stay labelled. The Feed's "no posts here yet" places are gated too.
+- ☑️ **Never padded.** When nothing nearby is verified, the screen says so plainly: "No verified places of this kind nearby yet. Rather than suggest somewhere unchecked, nothing is listed." It also says how many unverified map places exist, and you choose whether to look at them.
+- ☑️ **Find a hidden gem nearby** (a new button on Home, below Start recording / Just wander):
+  - choose 1 hour, 2 hours or a half day;
+  - you get three photo-led verified places at a time, of varied kinds, each with the estimated drive, why it's worth it, access and walk notes (for reviewed places), caveats and its source link;
+  - Navigate opens directions in one tap; you can also pin it;
+  - "Show me something different" skips the ones shown and the places you've already been;
+  - "No verified places within reach yet" is stated honestly, with "Allow more time".
+- ☑️ **Report wrong place** is on every Discover card, the map's place sheet, every planner stop and every gem card. The reasons are: not what it says (e.g. not a lookout), wrong location, closed/private/no public access, duplicate, wrong photo, or something else, plus an optional note.
+  - The place is hidden from all your suggestions at once (cached ones too).
+  - It goes into a persistent **Reported places** review queue (Profile → Reported places; test mode, on this phone), with its ids, source and Wikidata id. There you can confirm it (keep hidden) or dismiss it (show again).
+  - Only the place and your note are stored, never your location or journeys. Saved pins and history stay.
+- ✅ **Regression tests** (408 automated tests pass), covering:
+  - a false viewpoint tag; "Grange Hall" and "Uraidla Institute"; a hill and a point named like lookouts;
+  - an item at the wrong location; a suburb called "… Beach"; marine and game reserves;
+  - private access (even with a photo); a valid reviewed lookout; a reported reviewed place;
+  - the gate never padding; old cached faulty pins never reaching the widget; no-candidate fallback.
+- ✅ **Counts by region** (bundled catalogue, places to explore only, after the gate):
+
+| Region | Verified (reviewed) | Public park/beach, two sources | Not verified (never suggested) |
+|---|---|---|---|
+| 25 Dec 2026 (evening) | **Release blocker answered in code:** one recommendation gate for every suggestion (verified = reviewed; public park/beach confirmed by OSM + Wikidata type at the place; everything else never suggested, lookouts only when reviewed), applied to the widget, Home, Discover, planner, board extras and Feed empty state, including cached places; Find a hidden gem nearby; Report wrong place with a persistent review queue (test mode); per-region verified counts (lookouts: 8 verified, 239 held back). Also planner Start + Finish (one-way, future base anywhere, corridor stops, honest too-long), My Pins from Feed and recording, worldwide Feed search (250 countries, no location bias), photo identity fixes. 408 tests. parks.sa.gov.au is blocked in this environment. Nothing published, paid or migrated. |
+| Adelaide & the coast | 1 | 13 | 27 |
+| Adelaide Hills | 1 | 15 | 18 |
+| Fleurieu Peninsula | 5 | 25 | 44 |
+| Barossa & Gawler | 2 | 2 | 2 |
+| Clare Valley & Mid North | 1 | 1 | 8 |
+| Yorke Peninsula | 1 | 9 | 31 |
+| Kangaroo Island | 5 | 24 | 47 |
+| Murray River & Riverland | 0 | 9 | 29 |
+| Limestone Coast | 4 | 17 | 40 |
+| Flinders Ranges | 2 | 6 | 28 |
+| Eyre Peninsula | 0 | 35 | 42 |
+| Yarra Valley & Dandenongs (pilot) | 0 | 7 | 49 |
+| Great Ocean Road (pilot) | 0 | 10 | 69 |
+| Bali: Ubud & the north (pilot) | 2 | 1 | 61 |
+
+  By kind: **lookouts 8 verified, 239 no longer suggested**; waterfalls 2 verified, 71 held back for review; parks 10 + 113; beaches 4 + 56; gardens 0 + 5; heritage 0 + 17 held back. The honest reading: only about **24 reviewed destinations** are truly verified, and outside parks and beaches **coverage is thin**. So the app will now often say "nothing verified nearby" rather than send you to a non-lookout. Filling that needs reviewed places region by region.
+- 📋 **Official sources (parks.sa.gov.au) are blocked here.** The research host isn't in this environment's network allowlist, so I couldn't read the National Parks SA pages you listed. I did NOT add Punchbowl Lookout or other places from memory. To let the next session review official park and council pages and promote real lookouts (Punchbowl Lookout and others) with car park/trailhead and access, allow **www.parks.sa.gov.au** (and any council or tourism hosts you trust) in the environment's network settings.
+- 📋 Still to do:
+  - review the exact places you followed once you can share their names (privately, by name only);
+  - grow reviewed destinations in Fleurieu, the Hills and beyond in batches;
+  - put a live shared review queue behind your approval of the backend.
+- ☑️ **Proof run:** the emulator walkthrough (screens 81–84) opens Find a hidden gem nearby at the Hills test location, a half-day option, something different, a report and its hidden result, verified-only Discover vs "Also show unverified", lookouts, and the review queue. It then repeats the gem screen from Victor Harbor, Kangaroo Island, the Riverland, Ubud and Alice Springs (a no-coverage area), so that region's empty state shows.
 
 ## Christmas afternoon phone feedback — 25 Dec 2026, 14:22 Adelaide (next implementation)
 
@@ -49,6 +105,27 @@ Kara is using the 1.0.83 Feed. The prominent green “Showing posts from” card
 - **Actual feed matching:** selecting a real geographic entity should filter approved posts by canonical tagged public place ID, administrative parents or geographic bounds/reasonable chosen radius, including spot/locality name, not merely match preseeded broad region labels. Handle spelling aliases, diacritics/local scripts, ambiguous same-name cities (show country/region), region/country changes, precise place vs broader surrounding area, consistent count and pagination. Feed's current picker searches only existing region nodes and a limited static country list; locality is display-only per core/postRegions.ts. Fix this limitation. Backfill older posts' missing region using their existing public tagged place only, preserving ID, likes, pins and privacy; offline unknown remains honestly unknown with safe retry. Never infer region from poster's private location. Saved/my posts unaffected.
 - **Worldwide experience:** decouple global map/geography search from editorial catalogue and post availability. Users can choose any destination in any country even with zero posts. Give a truthful attractive empty state “No community posts here yet” with relevant Discover/plan/save options and real publicly mapped places for that selected area (clearly distinct from editorial and user posts); don't create fake community content. Provide browsing/search for all countries, with dynamic destinations beyond the SA/Victoria/Bali pilots. Grow catalog/verified photos/outings by region using the quality brief immediately above; prioritize international breadth alongside SA and never imply every location has been reviewed. No fabricated photos/reviews/venues, no paywalls for basic destination search. The existing test feed remains explicitly local until live backend is approved. Test against real geographic suggestions and labelled test posts from multiple regions, including Italy and a non-pilot region.
 - Acceptance: Feed search directly without opening Change first: Victor Harbor and Victor Harbour return same destination and correct posts if present; Italy → Tuscany → e.g. Florence/Siena, and Bali/Ubud search from Australia return correct places without location bias; another nonpilot nation searchable; countries with no posts still selectable; same-name cities disambiguated; older tagged posts become findable; Nearby vs worldwide still correct; no startup freeze; no private location exposure. Show real Android screenshots and publish a passing integrated test APK. Keep the user's existing history and boards.
+
+### Developer response (25 Dec, evening) to 14:22, 14:26 and 14:30
+
+- ☑️ **My Pins from everywhere.** There is a My Pins chip on the map and My Pins / Plan buttons in the recording bar (when not locked), plus a My Pins button in the Feed header. Emulator 1.0.84: recording → My Pins → back keeps the same recording running (screens 70-recording-pins / 70-recording-back).
+- ☑️ **Start + Finish in the Adventure Planner.**
+  - Start is your location, a searched town or place, or the middle of the map. Finish is back at the start, or anywhere else.
+  - The budget is the whole trip. The direct drive and spare time are shown.
+  - Stops come from the corridor along the way, never back towards the start.
+  - If the direct drive is longer than your time, you are told so and offered a realistic time.
+  - Ends are kept on save and reopen, and used in the preview, directions (finishing at your chosen place) and completion.
+  - Plan from this board has the same Start/Finish.
+  - Private ends never go into public posts.
+  - Unit tests cover the five acceptance cases. The emulator run for 1.0.84 failed at the start search (it picked a street called Ubud in Java). That is fixed: towns are ranked before streets, and the walkthrough uses Goolwa → Adelaide. Screens are due in the next build's walkthrough.
+- ☑️ Interest chips are centred and wrap; the planner has dark status-bar text.
+- 🟡 **Photos:** wrong photos removed (167 → 164 places), and all 24 curated destinations have reviewed photos (11 with 2+ views). Coverage could not grow from Wikimedia under strict place-identity rules: see `docs/catalogue/PHOTO_COVERAGE.md`. More needs reviewed open-licence sources by region.
+- ☑️ **Worldwide Feed search.**
+  - There is an always-visible "Search any place, city or country" field, with Worldwide / Nearby / recent chips and Browse countries (all 250 ISO countries and territories).
+  - Real geocoder results have no location bias. Victor Harbor and Victor Harbour give the same place. Florence, Siena, Tuscany and Kyoto are matched by place, region or radius.
+  - There is an honest "No community posts here yet" state with Plan from here / Show on map / verified nearby places.
+  - Older posts get their region filled from their own public place.
+  - Labelled test posts were added for Victor Harbor, Florence, Siena and Kyoto.
 
 ## Christmas Eve overnight BUILD MISSION — 25 Dec 2026, 00:38 Adelaide
 

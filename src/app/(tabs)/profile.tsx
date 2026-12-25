@@ -90,6 +90,7 @@ export default function Profile() {
       <Section title="Recording">
         <Card style={{ paddingVertical: 4 }}>
           <ListItem icon="car-sport" title="Automatic recording" subtitle={autoTrackLabel(autoTrack)} onPress={() => router.push('/auto-recording')} />
+          <ListItem icon="flag-outline" title="Reported places" subtitle="Review queue (test mode, this phone)" onPress={() => router.push('/place-reports')} />
           <Divider />
           <ListItem icon="apps" title="Home screen widgets" subtitle="Start and stop from your home screen" onPress={() => router.push('/tracking-help')} />
           <Divider />

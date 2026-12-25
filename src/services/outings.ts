@@ -12,6 +12,8 @@ import { mapState } from '../state/mapState';
 import { bumpData, store, toast, useApp } from '../state/store';
 import { getHere } from './exploreActions';
 import { exploredNear, placesFor } from './planner';
+import { loadReports } from './placeReports';
+import { recommendOnly } from './recommend';
 
 /**
  * A+ Adventure Planner (Wanderer preview): plan, save, adjust and follow whole outings.
@@ -97,11 +99,13 @@ export async function planOutings(prefs: OutingPrefs, onProgress: (m: string) =>
   places.unshift(...curated.filter((p) => !THEMED_KINDS.includes(p.kind)));
   themed.unshift(...curated.filter((p) => themedKinds.includes(p.kind)));
   onProgress('Choosing places worth the trip and checking which roads you know…');
-  const usable = withContext([...mergeSamePlaces(places.filter((p) => p.name && isSuggestable(p)), haversine), ...scenicPlaces()], haversine);
+  // the recommendation gate: destinations and stops are verified or type-confirmed places only
+  await loadReports().catch(() => []);
+  const usable = recommendOnly(withContext([...mergeSamePlaces(places.filter((p) => p.name && isSuggestable(p)), haversine), ...scenicPlaces()], haversine));
   const me = store.get().me.id;
   // the explored check runs only for places that could be part of an outing (nearest first)
   const nearest = (list: Place[], n: number) => list.map((p) => ({ p, d: to ? toSegment(from!, to, p.lonlat) : haversine(from!, p.lonlat) })).sort((a, b) => a.d - b.d).slice(0, n);
-  const near = [...nearest(usable, 400), ...nearest(mergeSamePlaces(themed.filter((p) => p.name && isSuggestable(p)), haversine), 400)];
+  const near = [...nearest(usable, 400), ...nearest(recommendOnly(mergeSamePlaces(themed.filter((p) => p.name && isSuggestable(p)), haversine), { themedAllowed: true }), 400)];
   const cands: OutingCandidate[] = [];
   for (const { p } of near) {
     const cur = curatedFor(p);

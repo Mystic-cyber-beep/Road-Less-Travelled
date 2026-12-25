@@ -24,7 +24,11 @@ export default function RootLayout() {
   // Display type for headings; text falls back to the system font if loading fails.
   useFonts({ Barlow_700Bold, BarlowCondensed_700Bold, BarlowCondensed_500Medium });
   useEffect(() => {
-    bootstrap().finally(() => SplashScreen.hideAsync().catch(() => {}));
+    bootstrap().finally(() => {
+      SplashScreen.hideAsync().catch(() => {});
+      // reported places: hidden from every suggestion, so load them early (small, local)
+      (require('../services/placeReports') as typeof import('../services/placeReports')).loadReports().catch(() => {});
+    });
   }, []);
   useEffect(() => {
     SystemUI.setBackgroundColorAsync(t.bg).catch(() => {});
@@ -83,6 +87,8 @@ function AppStack() {
       <Stack.Screen name="adventures" options={{ headerShown: false, ...noPad }} />
       <Stack.Screen name="challenge-new" options={{ title: 'New adventure' }} />
       <Stack.Screen name="gems" options={{ title: 'Hidden Gems' }} />
+      <Stack.Screen name="gem-nearby" options={{ title: 'Hidden gem nearby' }} />
+      <Stack.Screen name="place-reports" options={{ title: 'Reported places' }} />
       <Stack.Screen name="gem-submit" options={{ title: 'Suggest a Hidden Gem' }} />
       <Stack.Screen name="place-photos" options={{ title: 'Photos' }} />
       <Stack.Screen name="photo-add" options={{ title: 'Add your photo' }} />

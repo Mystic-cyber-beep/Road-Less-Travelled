@@ -1,6 +1,8 @@
 import { useSpotlight } from '../../services/spotlight';
 import { regionAt } from '../../core/spotlight';
 import { PinButton } from '../../components/PinButton';
+import { ReportPlaceButton } from '../../components/ReportPlace';
+import { TierLine } from '../../components/TierLine';
 import { WALK_COLOR } from '../../core/walk';
 import { PURPOSE_KEYS, purposeColor, purposeLabel } from '../../core/purpose';
 import { Ionicons } from '@expo/vector-icons';
@@ -10,6 +12,7 @@ import { curatedPhoto, hasKnownPhoto, placeParam } from '../../services/placeGal
 import { asPlace, searchCatalogue } from '../../services/catalogue';
 import { AdventureHome } from '../../components/AdventureHome';
 import { suitability } from '../../core/quality';
+import { isRecommendable } from '../../services/recommend';
 import { router, useFocusEffect, useNavigation } from 'expo-router';
 import { setStatusBarStyle } from 'expo-status-bar';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -345,14 +348,14 @@ export default function ExploreScreen() {
   // the same ranking as the widget: worth the trip and checked first, then closeness
   const nearby = origin && visiblePlaces.length
     ? nearestPlaces(visiblePlaces, origin, 40).filter((p) => p.distance < 25_000)
-      .map((p) => ({ p, s: suitability(p, !!curatedPhoto(p), isSuggestable, genericName) - (p.distance / 25_000) * 0.6 }))
+      .map((p) => ({ p, s: (isRecommendable(p) ? suitability(p, !!curatedPhoto(p), isSuggestable, genericName) : -Infinity) - (p.distance / 25_000) * 0.6 }))
       .filter((x) => Number.isFinite(x.s)).sort((a, b) => b.s - a.s).slice(0, 3).map((x) => x.p)
     : [];
 
   // Home: more nearby ideas, and a hero that is always a real licensed photo of an actual place
   const nearbyWide = origin && places.length
     ? nearestPlaces(places, origin, 60).filter((p) => p.distance < 40_000)
-      .map((p) => ({ p, s: suitability(p, !!curatedPhoto(p), isSuggestable, genericName) - (p.distance / 40_000) * 0.6 + (hasKnownPhoto(p) ? 0.4 : 0) }))
+      .map((p) => ({ p, s: (isRecommendable(p) ? suitability(p, !!curatedPhoto(p), isSuggestable, genericName) : -Infinity) - (p.distance / 40_000) * 0.6 + (hasKnownPhoto(p) ? 0.4 : 0) }))
       .filter((x) => Number.isFinite(x.s)).sort((a, b) => b.s - a.s).slice(0, 10).map((x) => x.p)
     : [];
   const spotRegion = here ? regionAt(here)?.id ?? null : null;
@@ -578,8 +581,10 @@ function PanelView({ panel, setPanel, destination, wander, onSurprise, onExplore
             <Button title="Directions" icon="navigate" style={{ flex: 1 }} onPress={() => openGoogle(googleMapsUrl(p.lonlat, { navigate: true }))} />
           </Row>
           <Button title="Photos · add yours" icon="camera-outline" kind="ghost" size="sm" onPress={() => router.push({ pathname: '/place-photos', params: { p: placeParam(p) } })} />
+          <TierLine p={p} />
+          <ReportPlaceButton place={p} compact />
           <T variant="small" style={{ fontSize: 11, lineHeight: 15 }}>
-            Test catalogue from OpenStreetMap. Check access, closures and fees before you go.
+            Check access, closures and fees before you go.
           </T>
         </View>
       );
