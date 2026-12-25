@@ -94,7 +94,7 @@ export function PinPhoto({ pin, width, height, onPress, onLongPress, rounded = r
   return (
     <View style={{ width, height, borderRadius: rounded, overflow: 'hidden' }}>
       {/* a real photo opens the photos; no photo: a compact name card (not a giant generic picture) */}
-      <PlacePhoto place={pinAsPlace(pin)} width={width} height={height} onPress={onPress} onLongPress={onLongPress} compact sub={pin.note ?? undefined} />
+      <PlacePhoto place={pinAsPlace(pin)} width={width} height={height} onPress={onPress} onLongPress={onLongPress} compact sub={pin.note ?? undefined} generic={!(pin.place.kind in PLACE_KINDS)} />
     </View>
   );
 }

@@ -5,7 +5,7 @@ import { ActivityIndicator, Keyboard, Linking, Pressable, ScrollView, TextInput,
 import { placesFirst } from '../components/PlanEndsPicker';
 import { useThemeStatusBar } from '../components/brand';
 import { Button, Card, Row, T } from '../components/ui';
-import { LonLat } from '../core/geo';
+import { LonLat, haversine } from '../core/geo';
 import { APP_LABEL, SharedLink, parseShared, searchTextFor } from '../core/linkImport';
 import { Place as Found, searchPlaces } from '../services/geocode';
 import { KnownMatch, foundAsPlace, knownMatches, linkPlace, pendingImports, saveImported, savePending } from '../services/linkImports';
@@ -47,6 +47,14 @@ export default function AddLink() {
   const [near, setNear] = useState<'anywhere' | 'board'>('anywhere');
   const [known, setKnown] = useState<KnownMatch[]>([]);
 
+  // shared again while this screen is open: show the new link (never the previous one)
+  const lastText = useRef(params.text);
+  useEffect(() => {
+    if (!params.text || params.text === lastText.current) return;
+    lastText.current = params.text;
+    setRaw(String(params.text)); setShared(parseShared(String(params.text))); setPendingId(null); setNote(''); setChoice(null); setResults([]); setKnown([]);
+  }, [params.text]);
+
   // reopening a "Find location" pin
   useEffect(() => {
     if (!params.pending) return;
@@ -76,7 +84,8 @@ export default function AddLink() {
       try {
         const r = placesFirst(await searchPlaces(query, bias ?? undefined))
           // a place we already know is shown once, from our own reviewed record
-          .filter((x) => !k.some((m) => Math.abs(m.place.lonlat[0] - x.lonlat[0]) < 0.003 && Math.abs(m.place.lonlat[1] - x.lonlat[1]) < 0.003)).slice(0, 8);
+          .filter((x) => !k.some((m) => (Math.abs(m.place.lonlat[0] - x.lonlat[0]) < 0.003 && Math.abs(m.place.lonlat[1] - x.lonlat[1]) < 0.003)
+            || (m.place.name?.toLowerCase() === x.name.toLowerCase() && haversine(m.place.lonlat, x.lonlat) < 3000))).slice(0, 8);
         if (my === seq.current) setResults(r);
       }
       catch { if (my === seq.current) setSearchError('Search needs a connection. You can save it to find later.'); }

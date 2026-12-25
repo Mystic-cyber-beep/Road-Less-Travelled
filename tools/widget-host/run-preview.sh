@@ -370,7 +370,7 @@ tap "^Board Bali" ; tap "^Save Tegenungan" && sleep 4 && appshot 88-add-link-sav
 # the real share sheet route: another app sends text/plain to Road Less Travelled
 adb shell am start -W -a android.intent.action.SEND -t text/plain --es android.intent.extra.TEXT "'https://www.instagram.com/reel/C1abcDEF/?igsh=abc'" -n app.roadlesstravelled/.MainActivity > /dev/null; sleep 6
 appshot 89-share-instagram 1
-fsearch2() { tap "Search for the place" && for w in $1; do adb shell input text "$w"; sleep 1; done && sleep 8; }
+fsearch2() { tap "Place, town or landmark" && for w in $1; do adb shell input text "$w"; sleep 1; done && sleep 8; }
 fsearch2 "Tegenungan" && appshot 89-share-search 1
 tap "^Keep it to find the location later|^Choose Tegenungan" ; sleep 3; appshot 89-share-after 2
 adb shell am start -W -a android.intent.action.SEND -t text/plain --es android.intent.extra.TEXT "'Piazzale Michelangelo https://maps.app.goo.gl/AbCdEf123'" -n app.roadlesstravelled/.MainActivity > /dev/null; sleep 8
@@ -381,7 +381,7 @@ back; back
 
 # ---- 19:23 Samsung test: Instagram share -> Morialta -> board -> Open Instagram post -> swipe the photos; keyboard; Mount Barker ----
 adb shell am start -W -a android.intent.action.SEND -t text/plain --es android.intent.extra.TEXT "'https://www.instagram.com/share/reel/BAabc123XYZ?igsh=xyz'" -n app.roadlesstravelled/.MainActivity > /dev/null; sleep 6
-tap "Search for the place" && sleep 2 && appshot 91-keyboard-search 1 && adb shell input text "Morialta" && sleep 8 && appshot 91-search-morialta 1
+tap "Place, town or landmark" && sleep 2 && appshot 91-keyboard-search 1 && adb shell input text "Morialta" && sleep 8 && appshot 91-search-morialta 1
 tap "^Choose Morialta Conservation Park" ; sleep 2
 tap "New board name" && sleep 2 && adb shell input text "Hills%sweekend" && sleep 1 && appshot 91-keyboard-newboard 1
 tap "Your note" && sleep 2 && adb shell input text "Go%searly" && sleep 1 && appshot 91-keyboard-note 1

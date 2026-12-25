@@ -15,9 +15,9 @@ import { T } from './ui';
  * A place's real, licensed photo with its credit; otherwise (no verified photo, offline, still
  * loading, or it failed to load) an illustration that's clearly labelled as one.
  */
-export function PlacePhoto({ place, width, height, onPress, onLongPress, onlyPhoto, radius = 0, avoid, noCount, compact, sub }: { noCount?: boolean; place: Place; width: number; height: number; onPress?: () => void; onLongPress?: () => void; onlyPhoto?: boolean; radius?: number; avoid?: string | null;
+export function PlacePhoto({ place, width, height, onPress, onLongPress, onlyPhoto, radius = 0, avoid, noCount, compact, sub, generic }: { noCount?: boolean; place: Place; width: number; height: number; onPress?: () => void; onLongPress?: () => void; onlyPhoto?: boolean; radius?: number; avoid?: string | null;
   /** no photo: a small branded name card instead of a big illustration (boards, lists) */
-  compact?: boolean; sub?: string }) {
+  compact?: boolean; sub?: string; generic?: boolean }) {
   const gallery = usePlaceGallery(place);
   // `avoid`: the picture an earlier card in the same list leads with (never one photo on two cards)
   const photo = heroOf(place, gallery, avoid);
@@ -29,7 +29,7 @@ export function PlacePhoto({ place, width, height, onPress, onLongPress, onlyPho
   const gallery0 = show ? () => router.push({ pathname: '/place-photos', params: { p: placeParam(place), start: photo.key } }) : undefined;
   const open = gallery0 ?? onPress;
   if (!show && compact) {
-    return <CompactPlaceCard place={place} width={width} height={height} radius={radius} sub={sub} onPress={onPress} onLongPress={onLongPress} />;
+    return <CompactPlaceCard place={place} width={width} height={height} radius={radius} sub={sub} generic={generic} onPress={onPress} onLongPress={onLongPress} />;
   }
   return (
     <View style={{ width, height, overflow: 'hidden', borderRadius: radius }}>
@@ -71,8 +71,9 @@ export function PlacePhoto({ place, width, height, onPress, onLongPress, onlyPho
  * No licensed photo yet: a compact, honest card with the real name and where it is, in the app's
  * own colours, instead of a giant generic illustration (a castle for a mountain summit).
  */
-function CompactPlaceCard({ place, width, height, radius, sub, onPress, onLongPress }: { place: Place; width: number; height: number; radius: number; sub?: string; onPress?: () => void; onLongPress?: () => void }) {
-  const k = PLACE_KINDS[place.kind] ?? PLACE_KINDS.lookout;
+function CompactPlaceCard({ place, width, height, radius, sub, generic, onPress, onLongPress }: { place: Place; width: number; height: number; radius: number; sub?: string; generic?: boolean; onPress?: () => void; onLongPress?: () => void }) {
+  // a place saved without a known type (a search result or a link) isn't called a heritage site
+  const k = generic || !PLACE_KINDS[place.kind] ? { label: 'Saved place', icon: 'bookmark', color: '#3E6B55' } : PLACE_KINDS[place.kind];
   return (
     <Pressable onPress={onPress} onLongPress={onLongPress} delayLongPress={350} disabled={!onPress && !onLongPress} accessibilityRole={onPress ? 'button' : undefined}
       accessibilityLabel={`${place.name ?? 'Saved place'}. No photo yet`}
