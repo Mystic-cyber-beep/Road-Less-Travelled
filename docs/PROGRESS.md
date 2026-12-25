@@ -204,3 +204,9 @@ galleries, and groups v2 with per-group sharing.
 - Place-photo pass: blocked by Wikimedia 429s for about 2 h. 0 added; the 88-place shortlist is kept in the session scratchpad, not the repo.
 - Recording: the drive after a process kill was missed. Android restart back-off of 32 min; the geofence woke the app after 7.5 min. Next: an earlier wake signal, then a Samsung check.
 - Kara: no interim downloads. Send one link only when the walkthrough proves the flows.
+
+## 25 Dec 2026 (night): build 1.0.94
+- CI all green. The walkthrough proves the Instagram share → save → board → Open post → gallery path, and Morialta listed once.
+- Ready for Kara's single on-phone pass (install over the top).
+- Open: recording right after a process kill (Android restart back-off), place-photo gaps (Wikimedia 429s), worldwide routes.
+- Note: CI's jest type-checks test files and local runs don't; run `npx tsc --noEmit` against the tests before pushing.
