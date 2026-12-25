@@ -3,7 +3,7 @@ import React, { useState } from 'react';
 import { Image } from 'expo-image';
 import { Linking, Pressable, View } from 'react-native';
 import { router } from 'expo-router';
-import { Place } from '../core/places';
+import { PLACE_KINDS, Place } from '../core/places';
 import { heroOf, notePhoto, placeParam, usePlaceGallery } from '../services/placeGallery';
 import { useSavedPlace } from '../services/placePhotos';
 import { useWindowDimensions } from 'react-native';
@@ -15,7 +15,9 @@ import { T } from './ui';
  * A place's real, licensed photo with its credit; otherwise (no verified photo, offline, still
  * loading, or it failed to load) an illustration that's clearly labelled as one.
  */
-export function PlacePhoto({ place, width, height, onPress, onLongPress, onlyPhoto, radius = 0, avoid, noCount }: { noCount?: boolean; place: Place; width: number; height: number; onPress?: () => void; onLongPress?: () => void; onlyPhoto?: boolean; radius?: number; avoid?: string | null }) {
+export function PlacePhoto({ place, width, height, onPress, onLongPress, onlyPhoto, radius = 0, avoid, noCount, compact, sub }: { noCount?: boolean; place: Place; width: number; height: number; onPress?: () => void; onLongPress?: () => void; onlyPhoto?: boolean; radius?: number; avoid?: string | null;
+  /** no photo: a small branded name card instead of a big illustration (boards, lists) */
+  compact?: boolean; sub?: string }) {
   const gallery = usePlaceGallery(place);
   // `avoid`: the picture an earlier card in the same list leads with (never one photo on two cards)
   const photo = heroOf(place, gallery, avoid);
@@ -23,7 +25,12 @@ export function PlacePhoto({ place, width, height, onPress, onLongPress, onlyPho
   const art = placeArt(place);
   const show = photo && failed !== photo.key;
   if (onlyPhoto && !show) return null;
-  const open = onPress ?? (show ? () => router.push({ pathname: '/place-photos', params: { p: placeParam(place) } }) : undefined);
+  // a real photo always opens the photos (starting with this one); onPress is for the no-photo case
+  const gallery0 = show ? () => router.push({ pathname: '/place-photos', params: { p: placeParam(place), start: photo.key } }) : undefined;
+  const open = gallery0 ?? onPress;
+  if (!show && compact) {
+    return <CompactPlaceCard place={place} width={width} height={height} radius={radius} sub={sub} onPress={onPress} onLongPress={onLongPress} />;
+  }
   return (
     <View style={{ width, height, overflow: 'hidden', borderRadius: radius }}>
       <Pressable onPress={open} onLongPress={onLongPress} delayLongPress={350} disabled={!open && !onLongPress} accessibilityRole={open ? 'button' : undefined}
@@ -37,10 +44,11 @@ export function PlacePhoto({ place, width, height, onPress, onLongPress, onlyPho
         )}
       </Pressable>
       {show && !noCount && gallery.length > 1 ? (
-        <View pointerEvents="none" style={{ position: 'absolute', right: 8, bottom: width < 200 ? 40 : 30, backgroundColor: '#0000008C', borderRadius: 10, paddingHorizontal: 8, paddingVertical: 3, flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-          <Ionicons name="images-outline" size={11} color="#fff" />
-          <T style={{ color: '#fff', fontSize: 11, fontWeight: '700' }}>{`1 / ${gallery.length}`}</T>
-        </View>
+        <Pressable onPress={gallery0} hitSlop={10} accessibilityRole="button" accessibilityLabel={`See all ${gallery.length} photos`}
+          style={{ position: 'absolute', right: 8, bottom: width < 200 ? 40 : 30, backgroundColor: '#0000008C', borderRadius: 10, paddingHorizontal: 8, paddingVertical: 4, flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+          <Ionicons name="images-outline" size={12} color="#fff" />
+          <T style={{ color: '#fff', fontSize: 11.5, fontWeight: '800' }}>{`1 / ${gallery.length}`}</T>
+        </Pressable>
       ) : null}
       {show ? (
         <Pressable onPress={() => (photo.link ? Linking.openURL(photo.link) : open?.())} accessibilityRole="link"
@@ -56,6 +64,31 @@ export function PlacePhoto({ place, width, height, onPress, onLongPress, onlyPho
         </View>
       )}
     </View>
+  );
+}
+
+/**
+ * No licensed photo yet: a compact, honest card with the real name and where it is, in the app's
+ * own colours, instead of a giant generic illustration (a castle for a mountain summit).
+ */
+function CompactPlaceCard({ place, width, height, radius, sub, onPress, onLongPress }: { place: Place; width: number; height: number; radius: number; sub?: string; onPress?: () => void; onLongPress?: () => void }) {
+  const k = PLACE_KINDS[place.kind] ?? PLACE_KINDS.lookout;
+  return (
+    <Pressable onPress={onPress} onLongPress={onLongPress} delayLongPress={350} disabled={!onPress && !onLongPress} accessibilityRole={onPress ? 'button' : undefined}
+      accessibilityLabel={`${place.name ?? 'Saved place'}. No photo yet`}
+      style={{ width, height, borderRadius: radius, overflow: 'hidden', backgroundColor: '#1F3A2E', padding: Math.min(14, width / 12), justifyContent: 'space-between' }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+        <View style={{ width: 26, height: 26, borderRadius: 13, backgroundColor: k.color, alignItems: 'center', justifyContent: 'center' }}>
+          <Ionicons name={k.icon as any} size={14} color="#fff" />
+        </View>
+        <T style={{ color: '#E8C46A', fontSize: 10.5, fontWeight: '800', letterSpacing: 0.6 }} numberOfLines={1}>{k.label.toUpperCase()}</T>
+      </View>
+      <View style={{ gap: 2 }}>
+        <T style={{ color: '#fff', fontFamily: 'Barlow_700Bold', fontSize: width < 200 ? 15 : 19, lineHeight: width < 200 ? 18 : 23 }} numberOfLines={3}>{place.name ?? 'Saved place'}</T>
+        {sub ? <T style={{ color: '#D9D4C7', fontSize: 11 }} numberOfLines={1}>{sub}</T> : null}
+        <T style={{ color: '#9A958A', fontSize: 9.5, fontWeight: '700' }}>NO PHOTO YET</T>
+      </View>
+    </Pressable>
   );
 }
 

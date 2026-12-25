@@ -8,6 +8,8 @@ import { LonLat } from '../core/geo';
 import { Board, Pin, pinAsPlace, pinLabel, placeKindOf } from '../core/pins';
 import { PLACE_KINDS } from '../core/places';
 import { showPlaceOnMap } from '../services/placeActions';
+import { PinLink, openLabel, openPinLink } from '../services/linkImports';
+import { toast } from '../state/store';
 import { radius, useTheme } from '../theme';
 import { PlacePhoto } from './PlacePhoto';
 import { T } from './ui';
@@ -30,6 +32,26 @@ export function openPinSource(p: Pin) {
   if (p.postId && !p.withdrawn && !p.postId.startsWith('sample:')) return router.navigate({ pathname: '/(tabs)/feed', params: { post: p.postId } });
   showPlaceOnMap(pinAsPlace(p));
 }
+
+/**
+ * The visible "Open Instagram post" (or Google Maps link, or original) button on a pin saved from
+ * another app. Opens it in its own app or the browser; says so plainly if it can't be opened.
+ */
+export function PinSourceButton({ links, compact }: { links: PinLink[]; compact?: boolean }) {
+  const t = useTheme();
+  const l = links[0];
+  if (!l?.url) return null;
+  const label = openLabel(l);
+  return (
+    <Pressable onPress={async () => { if (!(await openPinLink(l))) toast('Couldn’t open that link. The post may have been removed or made private.', 'alert-circle-outline'); }}
+      accessibilityRole="link" accessibilityLabel={`${label}${links.length > 1 ? `, 1 of ${links.length} saved sources` : ''}`} hitSlop={6}
+      style={{ flexDirection: 'row', alignItems: 'center', gap: 5, alignSelf: 'flex-start', paddingHorizontal: compact ? 8 : 10, paddingVertical: compact ? 4 : 6, borderRadius: radius.pill, backgroundColor: t.cardAlt, borderWidth: 1, borderColor: t.border }}>
+      <Ionicons name={APP_ICON[l.app] as any} size={compact ? 13 : 15} color={t.primary} />
+      <T style={{ fontSize: compact ? 11.5 : 13, fontWeight: '800', color: t.primary }} numberOfLines={1}>{label}</T>
+    </Pressable>
+  );
+}
+const APP_ICON: Record<string, string> = { instagram: 'logo-instagram', tiktok: 'logo-tiktok', youtube: 'logo-youtube', facebook: 'logo-facebook', pinterest: 'logo-pinterest', 'google-maps': 'map', 'apple-maps': 'map', geo: 'location', web: 'globe-outline', text: 'document-text-outline' };
 
 /** "1–14 Jul 2027", "From 3 Mar 2027", or "Someday". */
 export function boardWhen(b: Pick<Board, 'startsAt' | 'endsAt' | 'someday'>): string {
@@ -57,7 +79,8 @@ export function PinPhoto({ pin, width, height, onPress, onLongPress, rounded = r
   }
   return (
     <View style={{ width, height, borderRadius: rounded, overflow: 'hidden' }}>
-      <PlacePhoto place={pinAsPlace(pin)} width={width} height={height} onPress={onPress} onLongPress={onLongPress} />
+      {/* a real photo opens the photos; no photo: a compact name card (not a giant generic picture) */}
+      <PlacePhoto place={pinAsPlace(pin)} width={width} height={height} onPress={onPress} onLongPress={onLongPress} compact sub={pin.note ?? undefined} />
     </View>
   );
 }

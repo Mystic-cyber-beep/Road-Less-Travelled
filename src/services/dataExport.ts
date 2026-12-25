@@ -36,6 +36,9 @@ export async function exportData() {
     settings: await kvGet<Record<string, unknown> | null>('settings', null),
     purposePrefs: await kvGet<Record<string, unknown> | null>('purpose:prefs', null),
     // My Pins: boards, pins, which board each pin is on, itinerary days
+    // links each pin was saved from (kept privately), and shared posts still waiting for a place
+    pinSourceLinks: await kvGet<Record<string, unknown>>('pins:links', {}),
+    pinsToFind: await kvGet<unknown[]>('pins:pending', []),
     pins: await (async () => { const { boards, pins, entries, days } = await require('./pins').loadPins(true); return { boards, pins, boardPins: entries, days }; })().catch(() => null),
   };
   return { data, journeyIds: journeys.map((j) => j.id as string) };

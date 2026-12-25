@@ -1,19 +1,21 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router, useLocalSearchParams } from 'expo-router';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, Linking, Pressable, ScrollView, TextInput, View } from 'react-native';
+import { ActivityIndicator, Keyboard, Linking, Pressable, ScrollView, TextInput, View } from 'react-native';
 import { placesFirst } from '../components/PlanEndsPicker';
 import { useThemeStatusBar } from '../components/brand';
 import { Button, Card, Row, T } from '../components/ui';
 import { LonLat } from '../core/geo';
 import { APP_LABEL, SharedLink, parseShared, searchTextFor } from '../core/linkImport';
 import { Place as Found, searchPlaces } from '../services/geocode';
-import { foundAsPlace, linkPlace, pendingImports, saveImported, savePending } from '../services/linkImports';
+import { KnownMatch, foundAsPlace, knownMatches, linkPlace, pendingImports, saveImported, savePending } from '../services/linkImports';
+import { KeyboardScroll, KeyboardScrollHandle, revealOnFocus } from '../components/KeyboardScroll';
+import { centreOf } from '../core/pins';
 import { createBoard, sortBoards, usePins } from '../services/pins';
 import { toast } from '../state/store';
 import { radius, useTheme } from '../theme';
 
-type Choice = { kind: 'link'; name: string; at: LonLat } | { kind: 'found'; r: Found } | null;
+type Choice = { kind: 'link'; name: string; at: LonLat } | { kind: 'found'; r: Found } | { kind: 'known'; k: KnownMatch } | null;
 
 /**
  * Save to Road Less Travelled: from the share sheet (a Google Maps place, an Instagram reel, a
@@ -39,6 +41,11 @@ export default function AddLink() {
   const [note, setNote] = useState('');
   const [busy, setBusy] = useState(false);
   const seq = useRef(0);
+  const scrollRef = useRef<KeyboardScrollHandle>(null);
+  const focus = revealOnFocus(scrollRef);
+  // search anywhere (default), or around the board's own places when you choose to
+  const [near, setNear] = useState<'anywhere' | 'board'>('anywhere');
+  const [known, setKnown] = useState<KnownMatch[]>([]);
 
   // reopening a "Find location" pin
   useEffect(() => {
@@ -59,18 +66,31 @@ export default function AddLink() {
   // worldwide search, no location bias (a Bali reel shared from Adelaide finds Bali)
   useEffect(() => {
     const query = q.trim();
-    if (query.length < 2) { setResults([]); return; }
+    if (query.length < 2) { setResults([]); setKnown([]); return; }
     const my = ++seq.current;
+    const bias = near === 'board' ? boardCentre : undefined;
     const h = setTimeout(async () => {
       setSearching(true); setSearchError(null);
-      try { const r = placesFirst(await searchPlaces(query)).slice(0, 8); if (my === seq.current) setResults(r); }
+      const k = knownMatches(query);
+      if (my === seq.current) setKnown(k);
+      try {
+        const r = placesFirst(await searchPlaces(query, bias ?? undefined))
+          // a place we already know is shown once, from our own reviewed record
+          .filter((x) => !k.some((m) => Math.abs(m.place.lonlat[0] - x.lonlat[0]) < 0.003 && Math.abs(m.place.lonlat[1] - x.lonlat[1]) < 0.003)).slice(0, 8);
+        if (my === seq.current) setResults(r);
+      }
       catch { if (my === seq.current) setSearchError('Search needs a connection. You can save it to find later.'); }
       finally { if (my === seq.current) setSearching(false); }
     }, 450);
     return () => clearTimeout(h);
-  }, [q]);
+  }, [q, near]);
 
   const boards = useMemo(() => sortBoards(pins), [pins]);
+  const boardName = boards.find((b) => b.id === boardId)?.name;
+  const boardCentre = useMemo(() => {
+    const ids = new Set(pins.entries.filter((e) => e.boardId === boardId).map((e) => e.pinId));
+    return centreOf(pins.pins.filter((p) => ids.has(p.id)).map((p) => p.place.lonlat));
+  }, [pins, boardId]);
   useEffect(() => { if (!boardId && boards.length) setBoardId((boards.find((b) => b.system !== 'wish') ?? boards[0]).id); }, [boards.length]);
 
   const target = async (): Promise<string[]> => {
@@ -81,7 +101,7 @@ export default function AddLink() {
     if (!shared || !choice) return;
     setBusy(true);
     try {
-      const place = choice.kind === 'link' ? linkPlace(choice.name, choice.at) : foundAsPlace(choice.r);
+      const place = choice.kind === 'link' ? linkPlace(choice.name, choice.at) : choice.kind === 'known' ? choice.k.place : foundAsPlace(choice.r);
       const ids = await target();
       await saveImported(place, ids, shared, note, pendingId ?? undefined);
       toast(`Saved ${place.name} to your board`, 'bookmark');
@@ -103,19 +123,19 @@ export default function AddLink() {
 
   if (!shared) {
     return (
-      <ScrollView style={{ flex: 1, backgroundColor: t.bg }} contentContainerStyle={{ padding: 16, gap: 12 }} keyboardShouldPersistTaps="handled">
+      <KeyboardScroll style={{ flex: 1, backgroundColor: t.bg }} contentContainerStyle={{ padding: 16, gap: 12 }}>
         <T variant="eyebrow">Add from a link</T>
         <T variant="display">Save a place you saw somewhere else</T>
         <T variant="small">Paste a Google Maps or Apple Maps link, a post or reel link, a blog, or just the place’s name. Tip: in other apps, tap Share → Road Less Travelled.</T>
         <TextInput value={raw} onChangeText={setRaw} placeholder="Paste a link or type a place" placeholderTextColor={t.muted} multiline autoFocus autoCapitalize="none" autoCorrect={false}
           accessibilityLabel="Link or place to add" style={[input, { minHeight: 90, textAlignVertical: 'top' }]} />
-        <Button title="Continue" icon="arrow-forward" kind="cta" disabled={!raw.trim()} onPress={() => setShared(parseShared(raw))} />
-      </ScrollView>
+        <Button title="Continue" icon="arrow-forward" kind="cta" disabled={!raw.trim()} onPress={() => { Keyboard.dismiss(); setShared(parseShared(raw)); }} />
+      </KeyboardScroll>
     );
   }
 
   return (
-    <ScrollView style={{ flex: 1, backgroundColor: t.bg }} contentContainerStyle={{ padding: 16, gap: 14, paddingBottom: 48 }} keyboardShouldPersistTaps="handled">
+    <KeyboardScroll ref={scrollRef} style={{ flex: 1, backgroundColor: t.bg }} contentContainerStyle={{ padding: 16, gap: 14, paddingBottom: 48 }}>
       <View style={{ gap: 4 }}>
         <T variant="eyebrow">Save to Road Less Travelled</T>
         <T variant="displaySm">{pendingId ? 'Find the location' : 'Where is it?'}</T>
@@ -148,13 +168,34 @@ export default function AddLink() {
       <View style={{ gap: 8 }}>
         <T variant="label" style={{ fontSize: 11 }}>{shared.lonlat ? 'Or search for it' : 'Search for the place'}</T>
         <TextInput value={q} onChangeText={setQ} placeholder="Place, town or landmark, anywhere" placeholderTextColor={t.muted} autoCorrect={false} spellCheck={false} autoComplete="off"
-          accessibilityLabel="Search for the place" style={input} />
+          accessibilityLabel="Search for the place" style={input} returnKeyType="search" onSubmitEditing={() => Keyboard.dismiss()} {...focus} />
+        {boardCentre ? (
+          <Row gap={8}>
+            {([['anywhere', 'Anywhere in the world'], ['board', `Near ${boardName ?? 'this board'}`]] as const).map(([k, label]) => (
+              <Pressable key={k} onPress={() => setNear(k)} accessibilityRole="radio" accessibilityState={{ selected: near === k }} accessibilityLabel={`Search ${label}`}
+                style={{ paddingHorizontal: 12, paddingVertical: 6, borderRadius: radius.pill, backgroundColor: near === k ? t.primary : t.card, borderWidth: 1, borderColor: near === k ? t.primary : t.border }}>
+                <T variant="small" style={{ fontWeight: '800', color: near === k ? t.primaryText : t.text }} numberOfLines={1}>{label}</T>
+              </Pressable>
+            ))}
+          </Row>
+        ) : null}
+        {known.map((m) => {
+          const on = choice?.kind === 'known' && choice.k.place.id === m.place.id;
+          return (
+            <Pressable key={m.place.id} onPress={() => { Keyboard.dismiss(); setChoice({ kind: 'known', k: m }); }} accessibilityRole="radio" accessibilityState={{ selected: on }} accessibilityLabel={`Choose ${m.place.name}, ${m.detail}`}
+              style={{ flexDirection: 'row', alignItems: 'center', gap: 10, padding: 12, borderRadius: radius.md, backgroundColor: t.card, borderWidth: 1.5, borderColor: on ? t.cta : t.border }}>
+              <Ionicons name={on ? 'radio-button-on' : 'radio-button-off'} size={20} color={on ? t.cta : t.muted} />
+              <View style={{ flex: 1 }}><T style={{ fontWeight: '800' }} numberOfLines={1}>{m.place.name}</T><T variant="small" numberOfLines={1}>{m.detail}</T></View>
+              <Ionicons name="checkmark-circle" size={16} color={t.primary} />
+            </Pressable>
+          );
+        })}
         {searching ? <Row gap={8}><ActivityIndicator color={t.primary} /><T variant="small">Searching…</T></Row> : null}
         {searchError ? <T variant="small" color={t.accentText}>{searchError}</T> : null}
         {results.map((r) => {
           const on = choice?.kind === 'found' && choice.r.id === r.id;
           return (
-            <Pressable key={r.id} onPress={() => setChoice({ kind: 'found', r })} accessibilityRole="radio" accessibilityState={{ selected: on }} accessibilityLabel={`Choose ${r.name}, ${r.detail}`}
+            <Pressable key={r.id} onPress={() => { Keyboard.dismiss(); setChoice({ kind: 'found', r }); }} accessibilityRole="radio" accessibilityState={{ selected: on }} accessibilityLabel={`Choose ${r.name}, ${r.detail}`}
               style={{ flexDirection: 'row', alignItems: 'center', gap: 10, padding: 12, borderRadius: radius.md, backgroundColor: t.card, borderWidth: 1.5, borderColor: on ? t.cta : t.border }}>
               <Ionicons name={on ? 'radio-button-on' : 'radio-button-off'} size={20} color={on ? t.cta : t.muted} />
               <View style={{ flex: 1 }}><T style={{ fontWeight: '700' }} numberOfLines={1}>{r.name}</T><T variant="small" numberOfLines={1}>{r.detail}</T></View>
@@ -176,13 +217,13 @@ export default function AddLink() {
             );
           })}
         </View>
-        <TextInput value={newBoard} onChangeText={setNewBoard} placeholder="Or a new board, e.g. Bali 2027" placeholderTextColor={t.muted} maxLength={60} accessibilityLabel="New board name" style={input} />
+        <TextInput value={newBoard} onChangeText={setNewBoard} placeholder="Or a new board, e.g. Bali 2027" placeholderTextColor={t.muted} maxLength={60} accessibilityLabel="New board name" style={input} {...focus} />
       </View>
 
-      <TextInput value={note} onChangeText={setNote} placeholder="Your note (optional)" placeholderTextColor={t.muted} multiline maxLength={500} accessibilityLabel="Your note" style={[input, { minHeight: 60, textAlignVertical: 'top' }]} />
-      <Button title={choice ? `Save ${choice.kind === 'link' ? choice.name : choice.r.name}` : 'Choose the place first'} icon="bookmark" kind="cta" disabled={!choice || busy || (!boardId && !newBoard.trim())} onPress={save} />
+      <TextInput value={note} onChangeText={setNote} placeholder="Your note (optional)" placeholderTextColor={t.muted} multiline maxLength={500} accessibilityLabel="Your note" style={[input, { minHeight: 60, textAlignVertical: 'top' }]} {...focus} />
+      <Button title={choice ? `Save ${choice.kind === 'link' ? choice.name : choice.kind === 'known' ? choice.k.place.name : choice.r.name}` : 'Choose the place first'} icon="bookmark" kind="cta" disabled={!choice || busy || (!boardId && !newBoard.trim())} onPress={save} />
       {!choice ? <Button title="Keep it to find the location later" icon="time-outline" kind="secondary" disabled={busy} onPress={later} /> : null}
       <T variant="small" color={t.muted}>Private to you. We keep the link so you can open it again; we don’t copy the post’s photos or words, and nothing is shared.</T>
-    </ScrollView>
+    </KeyboardScroll>
   );
 }

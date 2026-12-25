@@ -878,17 +878,20 @@
    "id": "mount-barker-summit",
    "title": "Mount Barker Summit",
    "names": [
+    "mount barker summit",
     "mount barker"
    ],
    "kinds": [
     "lookout"
    ],
    "near": [
-    138.874,
-    -35.068
+    138.921,
+    -35.0661
    ],
    "km": 1.0,
-   "reviewed": false
+   "reviewed": false,
+   "wikidata": "Q3321686",
+   "note": "Summit position from Wikidata Q3321686 (the mountain, not the town; the earlier position was the town). Founder research 25 Dec: Mount Barker Council lists a public lookout off Mount Summit Road, about 500 m return to the summit (not fetched here). No licensed summit photo yet: SA Government Local Places Guide p41 is a lead to check for credits first."
   },
   {
    "id": "para-wirra",

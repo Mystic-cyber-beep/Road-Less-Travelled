@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
-import { LonLat } from '../core/geo';
-import { SharedLink, SourceApp } from '../core/linkImport';
+import { LonLat, haversine } from '../core/geo';
+import { Linking } from 'react-native';
+import { SharedLink, SourceApp, safeUrl } from '../core/linkImport';
 import { Place, PlaceKind } from '../core/places';
 import { kvGet, kvSet, uuid } from '../data/db';
 import { Place as Found } from './geocode';
@@ -20,13 +21,22 @@ const PENDING = 'pins:pending';
 const listeners = new Set<() => void>();
 const emit = () => listeners.forEach((f) => f());
 
-export const pinLinks = () => kvGet<Record<string, PinLink>>(LINKS, {});
+/**
+ * pinId → the links it was saved from, newest first. Several posts can inspire the same place:
+ * each is kept (one pin on the board, a short list of sources). Older saves stored one link.
+ */
+export async function pinLinks(): Promise<Record<string, PinLink[]>> {
+  const raw = await kvGet<Record<string, PinLink | PinLink[]>>(LINKS, {});
+  const out: Record<string, PinLink[]> = {};
+  for (const [k, v] of Object.entries(raw)) out[k] = Array.isArray(v) ? v : v ? [v] : [];
+  return out;
+}
 export const pendingImports = () => kvGet<PendingImport[]>(PENDING, []);
 
 const KIND_BY_OSM: Record<string, PlaceKind> = {
   waterfall: 'waterfall', viewpoint: 'lookout', beach: 'beach', bay: 'beach', picnic_site: 'picnic', camp_site: 'camp', caravan_site: 'camp',
   park: 'reserve', nature_reserve: 'reserve', national_park: 'reserve', protected_area: 'reserve', wood: 'reserve', forest: 'reserve', peak: 'lookout', cave_entrance: 'reserve',
-  garden: 'garden', museum: 'heritage', castle: 'heritage', ruins: 'heritage', monument: 'heritage', memorial: 'heritage', lighthouse: 'heritage', archaeological_site: 'heritage', attraction: 'heritage',
+  garden: 'garden', museum: 'heritage', castle: 'heritage', ruins: 'heritage', monument: 'heritage', memorial: 'heritage', lighthouse: 'heritage', archaeological_site: 'heritage',
   cafe: 'cafe', marketplace: 'market', farm: 'farm', second_hand: 'thrift', charity: 'thrift',
 };
 
@@ -34,6 +44,35 @@ const KIND_BY_OSM: Record<string, PlaceKind> = {
 export function foundAsPlace(r: Found): Place {
   const kind = (KIND_BY_OSM[r.kind] ?? 'area') as PlaceKind;
   return { id: r.osm ? `osm:${r.osm.type[0].toLowerCase()}${r.osm.id}` : `geo:${r.lonlat[0].toFixed(5)},${r.lonlat[1].toFixed(5)}`, kind, name: r.name, lonlat: r.lonlat, source: 'osm', info: {} };
+}
+
+/**
+ * Places the app already knows, for the Save screen's search: reviewed destinations and the
+ * catalogue, exact public landmarks before any street address the search service returns.
+ * Mount Barker Summit (the lookout on the mountain) comes before a house on Mount Barker Road.
+ */
+export interface KnownMatch { place: Place; detail: string }
+export function knownMatches(query: string, limit = 4): KnownMatch[] {
+  const q = query.trim().toLowerCase();
+  const words = q.split(/\s+/).filter((w) => w.length > 1);
+  if (!words.length) return [];
+  const { catalogue, searchCatalogue } = require('./catalogue') as typeof import('./catalogue');
+  const regionName = new Map(catalogue().regions.map((r) => [r.id, `${r.name.replace(/ \(pilot\)$/, '')}, ${r.country === 'AU' ? r.state : r.country}`]));
+  const out: (KnownMatch & { score: number })[] = [];
+  const score = (name: string) => (name.toLowerCase() === q ? 3 : name.toLowerCase().startsWith(q) ? 2 : 1);
+  for (const e of require('../data/curatedPlaces.json').places as import('../core/curated').CuratedPlace[]) {
+    const names = [e.title.toLowerCase(), ...e.names];
+    if (!words.every((w) => names.some((n) => n.includes(w)))) continue;
+    const at = (e.curation?.lonlat ?? e.near) as LonLat;
+    out.push({ place: { id: e.curation?.placeId ?? `curated:${e.id}`, kind: e.kinds[0], name: e.title, lonlat: at, source: 'osm', info: {}, ...(e.wikidata ?? e.curation?.wikidata ? { wikidata: e.wikidata ?? e.curation?.wikidata } : {}) } as Place,
+      detail: e.curation ? `Reviewed place · ${e.curation.region}` : 'A place in Road Less Travelled', score: score(e.title) + (e.curation ? 1 : 0) });
+  }
+  for (const e of searchCatalogue({ text: q }, 6)) {
+    if (out.some((o) => haversine(o.place.lonlat, e.lonlat) < 300)) continue;
+    const { asPlace } = require('./catalogue') as typeof import('./catalogue');
+    out.push({ place: asPlace(e), detail: `${regionName.get(e.region) ?? 'Catalogue'} · from our catalogue`, score: score(e.name ?? '') + (e.tier === 'reviewed' ? 0.5 : 0) });
+  }
+  return out.sort((a, b) => b.score - a.score).slice(0, limit).map(({ place, detail }) => ({ place, detail }));
 }
 
 /** A position the link itself gave, confirmed by the person. */
@@ -46,7 +85,8 @@ export async function saveImported(place: Place, boardIds: string[], link: Share
   if (note?.trim()) await updatePin(pin.id, { note: note.trim().slice(0, 500) });
   if (link.url || link.app !== 'text') {
     const all = await pinLinks();
-    all[pin.id] = { url: link.url, app: link.app, at: Date.now() };
+    const had = all[pin.id] ?? [];
+    all[pin.id] = [{ url: link.url, app: link.app, at: Date.now() }, ...had.filter((l) => !link.url || l.url !== link.url)].slice(0, 12);
     await kvSet(LINKS, all);
   }
   if (pendingId) await removePending(pendingId);
@@ -70,8 +110,39 @@ export function usePendingImports(): PendingImport[] {
   useEffect(() => { const f = () => { pendingImports().then(setList).catch(() => {}); }; f(); listeners.add(f); return () => { listeners.delete(f); }; }, []);
   return list;
 }
-export function usePinLink(pinId: string): PinLink | null {
-  const [l, setL] = useState<PinLink | null>(null);
-  useEffect(() => { const f = () => { pinLinks().then((m) => setL(m[pinId] ?? null)).catch(() => {}); }; f(); listeners.add(f); return () => { listeners.delete(f); }; }, [pinId]);
+export function usePinLinks(pinId: string): PinLink[] {
+  const [l, setL] = useState<PinLink[]>([]);
+  useEffect(() => { const f = () => { pinLinks().then((m) => setL(m[pinId] ?? [])).catch(() => {}); }; f(); listeners.add(f); return () => { listeners.delete(f); }; }, [pinId]);
   return l;
+}
+/** Every pin's links at once (for a board's cards). */
+export function useAllPinLinks(): Record<string, PinLink[]> {
+  const [m, setM] = useState<Record<string, PinLink[]>>({});
+  useEffect(() => { const f = () => { pinLinks().then(setM).catch(() => {}); }; f(); listeners.add(f); return () => { listeners.delete(f); }; }, []);
+  return m;
+}
+
+/** "Open Instagram post", "Open Google Maps link", "Open original". */
+export function openLabel(l: Pick<PinLink, 'app'>): string {
+  switch (l.app) {
+    case 'instagram': return 'Open Instagram post';
+    case 'tiktok': return 'Open TikTok video';
+    case 'youtube': return 'Open YouTube video';
+    case 'facebook': return 'Open Facebook post';
+    case 'pinterest': return 'Open Pinterest pin';
+    case 'google-maps': return 'Open Google Maps link';
+    case 'apple-maps': return 'Open Apple Maps link';
+    default: return 'Open original';
+  }
+}
+
+/**
+ * Open a saved source in its own app (Android/iOS hand Instagram links to Instagram when it's
+ * installed) or the browser. The link is checked again before opening; nothing is fetched.
+ * Returns false, so the screen can say so, when it can't be opened.
+ */
+export async function openPinLink(l: PinLink): Promise<boolean> {
+  const safe = l.url ? safeUrl(l.url) : null;
+  if (!safe?.ok) return false;
+  try { await Linking.openURL(safe.url.toString()); return true; } catch { return false; }
 }

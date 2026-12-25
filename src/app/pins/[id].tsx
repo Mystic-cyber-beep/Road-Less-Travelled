@@ -2,7 +2,9 @@ import { Ionicons } from '@expo/vector-icons';
 import { router, useLocalSearchParams, useNavigation } from 'expo-router';
 import React, { useEffect, useMemo, useState } from 'react';
 import { Alert, Pressable, ScrollView, TextInput, View, useWindowDimensions } from 'react-native';
-import { BoardMap, PinBadge, PinPhoto, boardWhen, openPinSource, pinSourceLine } from '../../components/PinBoard';
+import { BoardMap, PinBadge, PinPhoto, PinSourceButton, boardWhen, openPinSource, pinSourceLine } from '../../components/PinBoard';
+import { openLabel, openPinLink, useAllPinLinks, usePinLinks } from '../../services/linkImports';
+import { APP_LABEL } from '../../core/linkImport';
 import { PinThumb, Sheet } from '../../components/PinButton';
 import { Segmented } from '../../components/brand';
 import { Button, Row, T } from '../../components/ui';
@@ -85,6 +87,7 @@ export default function BoardScreen() {
 /** Two columns of photos with a gentle masonry rhythm, each with its place and where it came from. */
 function PhotoGrid({ pins, width, onMenu }: { pins: Pin[]; width: number; onMenu: (p: Pin) => void }) {
   const t = useTheme();
+  const links = useAllPinLinks();
   const gap = 12, col = Math.floor((width - gap) / 2);
   const rhythm = [1.3, 1.0, 1.15, 0.9, 1.2, 1.05];
   const cols: Pin[][] = [[], []];
@@ -98,16 +101,17 @@ function PhotoGrid({ pins, width, onMenu }: { pins: Pin[]; width: number; onMenu
             return (
               <View key={p.id} style={{ gap: 5 }}>
                 <View>
-                  <PinPhoto pin={p} width={col} height={h} onPress={() => openPinSource(p)} onLongPress={() => onMenu(p)} />
+                  <PinPhoto pin={p} width={col} height={h} onPress={() => (links[p.id]?.length ? onMenu(p) : openPinSource(p))} onLongPress={() => onMenu(p)} />
                   <PinBadge visited={!!p.visitedAt} />
                 </View>
                 <Pressable onPress={() => onMenu(p)} onLongPress={() => onMenu(p)} accessibilityRole="button" accessibilityLabel={`${pinLabel(p)}: more options`} style={{ flexDirection: 'row', gap: 4, paddingHorizontal: 2 }}>
                   <View style={{ flex: 1 }}>
                     <T style={{ fontWeight: '800', fontSize: 14.5, lineHeight: 19 }} numberOfLines={2}>{pinLabel(p)}</T>
-                    <T variant="small" style={{ fontSize: 12 }} numberOfLines={1}>{pinSourceLine(p)}</T>
+                    <T variant="small" style={{ fontSize: 12 }} numberOfLines={1}>{links[p.id]?.length ? `Saved from ${APP_LABEL[links[p.id][0].app]}` : pinSourceLine(p)}</T>
                   </View>
                   <Ionicons name="ellipsis-vertical" size={16} color={t.muted} style={{ marginTop: 2 }} />
                 </Pressable>
+                {links[p.id]?.length ? <PinSourceButton links={links[p.id]} compact /> : null}
               </View>
             );
           })}
@@ -243,6 +247,7 @@ function Small({ icon, label, onPress, disabled }: { icon: any; label: string; o
 function PinMenu({ s, board, pin, onClose }: { s: PinsState; board: Board; pin: Pin | null; onClose: () => void }) {
   const [step, setStep] = useState<'menu' | 'move' | 'copy'>('menu');
   useEffect(() => { setStep('menu'); }, [pin?.id]);
+  const links = usePinLinks(pin?.id ?? '');
   if (!pin) return null;
   const others = sortBoards(s).filter((b) => b.id !== board.id).map((b) => summarise(s, b));
   const close = () => { setStep('menu'); onClose(); };
@@ -254,8 +259,12 @@ function PinMenu({ s, board, pin, onClose }: { s: PinsState; board: Board; pin: 
       <ScrollView style={{ maxHeight: 460 }} contentContainerStyle={{ paddingHorizontal: 16, paddingVertical: 8, gap: 8 }}>
         {step === 'menu' ? (
           <>
-            <Item icon="open-outline" title={pin.origin === 'route' ? 'Open the route' : pin.postId && !pin.withdrawn ? 'Open the post' : 'Show on the map'} onPress={() => { close(); openPinSource(pin); }} />
-            {pin.origin === 'route' || (pin.postId && !pin.withdrawn) ? <Item icon="map-outline" title="Show on the map" onPress={() => { close(); showPlaceOnMap(pinAsPlace(pin)); }} /> : null}
+            {links.filter((l) => l.url).map((l, i) => (
+              <Item key={`${l.url}${i}`} icon="open-outline" title={i === 0 ? openLabel(l) : `${openLabel(l)} (${i + 1})`}
+                onPress={async () => { close(); if (!(await openPinLink(l))) toast('Couldn’t open that link. The post may have been removed or made private.', 'alert-circle-outline'); }} />
+            ))}
+            {!links.length ? <Item icon="open-outline" title={pin.origin === 'route' ? 'Open the route' : pin.postId && !pin.withdrawn ? 'Open the post' : 'Show on the map'} onPress={() => { close(); openPinSource(pin); }} /> : null}
+            {links.length || pin.origin === 'route' || (pin.postId && !pin.withdrawn) ? <Item icon="map-outline" title="Show on the map" onPress={() => { close(); showPlaceOnMap(pinAsPlace(pin)); }} /> : null}
             <Item icon="navigate-outline" title="Directions" onPress={() => { close(); directionsTo(pinAsPlace(pin)); }} />
             <Item icon="image-outline" title="Use as board cover" onPress={async () => { await setCover(board.id, pin.id); close(); toast('Cover updated', 'image-outline'); }} />
             <Item icon={pin.visitedAt ? 'checkmark-circle' : 'checkmark-circle-outline'} title={pin.visitedAt ? 'Visited (tap to undo)' : 'Mark as visited'} onPress={async () => { await updatePin(pin.id, { visitedAt: pin.visitedAt ? null : Date.now() }); close(); }} />

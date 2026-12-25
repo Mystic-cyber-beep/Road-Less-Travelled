@@ -12,6 +12,8 @@ export interface CuratedPlace {
   file?: string;
   reviewed: boolean;
   note?: string;
+  /** the Wikidata item of the place itself (the mountain, not the town), when it is known */
+  wikidata?: string;
   /**
    * A curated destination (docs/catalogue/CURATION.md): set for places a person picked as worth
    * the trip and checked (exact place, access, why, photo). Older entries only pin a photo.

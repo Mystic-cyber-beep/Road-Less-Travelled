@@ -379,6 +379,19 @@ tap "^Home\|" ; sleep 2; tap "^Home\|" ; to_map; tap "Search a place or address"
 tap "Fleurieu Peninsula" ; sleep 6; appshot 90-world-region-tap 2
 back; back
 
+# ---- 19:23 Samsung test: Instagram share -> Morialta -> board -> Open Instagram post -> swipe the photos; keyboard; Mount Barker ----
+adb shell am start -W -a android.intent.action.SEND -t text/plain --es android.intent.extra.TEXT "'https://www.instagram.com/share/reel/BAabc123XYZ?igsh=xyz'" -n app.roadlesstravelled/.MainActivity > /dev/null; sleep 6
+tap "Search for the place" && sleep 2 && appshot 91-keyboard-search 1 && adb shell input text "Morialta" && sleep 8 && appshot 91-search-morialta 1
+tap "^Choose Morialta Conservation Park" ; sleep 2
+tap "New board name" && sleep 2 && adb shell input text "Hills%sweekend" && sleep 1 && appshot 91-keyboard-newboard 1
+tap "Your note" && sleep 2 && adb shell input text "Go%searly" && sleep 1 && appshot 91-keyboard-note 1
+adb shell input keyevent KEYCODE_BACK; sleep 1; tap "^Save Morialta" ; sleep 5; appshot 91-board-with-source 2
+tap "^Open Instagram post" ; sleep 5; appshot 91-open-instagram 1; back; sleep 2
+tap "^1 / |See all .* photos" ; sleep 5; appshot 92-gallery-1 1; adb shell input swipe 900 700 150 700 300; sleep 2; appshot 92-gallery-2 1; tap "^Next photo" ; sleep 2; appshot 92-gallery-3 1; back
+open_link add-link 5; adb shell input text "Mount%sBarker%sSummit" ; tap "^Continue" ; sleep 9; appshot 93-mount-barker-search 1; back
+open_link scenic-drives 5 && appshot 94-scenic-drives 1 && swipe_up && appshot 94-scenic-drives-2 1
+tap "^Coastal roads" ; sleep 1; tap "^45 min" ; sleep 1; appshot 94-scenic-coast-45 1; to_top; tap "^All$" ; tap "^Any time" ; back
+
 # ---- Themed days and the discovery catalogue ----
 tap "^Discover\|" && sleep 3 && tap "^Nearby" ; to_top; appshot 54-themed-days 3
 open_link catalogue 5 && appshot 55-catalogue 2 && tap "Show coverage" && appshot 55-coverage 2

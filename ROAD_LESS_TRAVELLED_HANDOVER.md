@@ -5,7 +5,7 @@
 > commercial planning). Upload this file into any AI conversation to give it the full project
 > context.
 >
-> **Last updated:** 25 December 2026, late night (test build 1.0.89: My Pins tab with map view and Find location, Passport moved into Journeys and Profile, Save to Road Less Travelled from a link or the Android share sheet, zoomed-out world summary; 1.0.88: recording start race fixed, map by day; 1.0.87: recommendation gate, hidden gem nearby, report wrong place, planner Start + Finish, worldwide Feed search; 438 automated tests; emulator walkthrough running; best fully-checked integrated build 1.0.84) · **App test build:** Android 1.0.89 / iPhone IPA (branch `claude/hopeful-carson-w8t3ch`) · **Family release (main):** Android 1.0.12
+> **Last updated:** 25 December 2026, night (next test build after 1.0.90: saved pins open their Instagram post or other source, photos and the 1 / 5 badge open a full-screen swipeable gallery, compact cards instead of generic art, keyboard-aware Save screen, real places first in search, Mount Barker Summit identity fixed, Scenic drives collection with 5 new sourced routes; 1.0.89–90: My Pins tab, Save to Road Less Travelled, world summary, whole-outing gem fit; 443 automated tests; emulator walkthrough running) · **App test build:** Android 1.0.91 (expected) / iPhone IPA (branch `claude/hopeful-carson-w8t3ch`) · **Family release (main):** Android 1.0.12
 >
 > **Kept up to date by:** Claude, at the end of every significant development session (see the
 > change log at the bottom). The detailed sources behind it live in the repository: `docs/PRODUCT_VISION.md`,
@@ -25,6 +25,59 @@ Kara successfully shared an Instagram link, selected Morialta Conservation Park,
 - **Founder-led discovery until real users:** she wants actual editorial content and real scenic drives before community grows. Existing 5 SA scenic drive entries are not sufficient. Create a prominent curated/photo-led **Scenic drives** collection with Sunset drives, Sunrise drives, Hills & mountains, Coastal roads, Forest/rural and short spontaneous loops; make “go somewhere right now” usable, including new road coverage and start/finish/time. Distinguish scenic road experience from single POI: real timed route, recognizable start/end, ordered road waypoints, verified legal/safe lookout/parking stops, surface/closure/vehicle access, travel/dwell/walk time and alternative if conditions aren't suitable. Sunrise/sunset tags based on actual orientation/horizon and opening/access (don't promise view or recommend driving unsafe at dusk); compute local day/time/sunrise/sunset for chosen date/location, verify safe public parking and latest closure/weather context, no claim all directions west/east guarantee good view. Give a choice of full route or shortened worthwhile section that fits user's 45min/3h time budget; use past-drive novelty without exposing history. Keep editorial cards visibly branded and labelled Road Less Travelled Picks, not fabricated member posts, feed browse by area, save to boards, view mapped route and plan. Include genuine lesser-known attractions, real photos and local independent stops.
 - **Concrete official scenic drive research to seed actual new entries across regions, not merely slogans:** [Hills & Seascapes Discovery Drive, Route 52](https://southaustralia.com/products/fleurieu-peninsula/attraction/hills-and-seascapes-discovery-drive-tourist-route-52) is an 85 km route via Torrens Vale, Parawa, Ingalalla Falls, Tapanappa Lookout, Delamere, Rapid Bay, Second Valley, Normanville; verify actual route and parking, current conditions and select shorter subsets. [Route 31 Coastal Drive](https://southaustralia.com/products/adelaide/attraction/route-31-coastal-drive) is O'Sullivan Beach to Sellicks Beach, 31 km; [Forktree Road / Carrickalinga Lookout](https://southaustralia.com/products/fleurieu-peninsula/attraction/carrickalinga-lookout) is a real coastal viewpoint, verify exact access and time suitability. [Tourist Drive 50](https://southaustralia.com/products/fleurieu-peninsula/attraction/tourist-drive-route-50) is 73 km Goolwa/Fleurieu/Coorong regional route; derive actual route, not straight-line pins. International: [NZ Southern Scenic Route](https://www.newzealand.com/au/feature/south-island-southern-scenic-itinerary/) describes Dunedin → Catlins → Invercargill → Fiordland; split into real practical segments. [Norwegian Public Roads Administration's 18 Scenic Routes](https://www.nasjonaleturistveger.no/en/routes) with viewpoints, access, route maps and GPX leads (verify licence/seasonal closures before reuse), e.g. [Atlantic Road](https://www.nasjonaleturistveger.no/en/routes/atlanterhavsvegen/) / Eldhusøya and [Rondane](https://www.nasjonaleturistveger.no/en/routes/rondane/). Use official descriptions as factual evidence, paraphrase; not blanket permission to copy their photos, routes, descriptions or data. Add actual new route records with appropriate licensed photos from independent sources and source links, validate geometry and access. These are examples of legitimate route packs, not proof the worldwide goal is met. Research across globally varied urban/rural regions, not hard-coded SA.
 - **Proof:** real Samsung flow from Instagram → save → open source → return → swipe 5 actual photographs → map separately. First-class pins success acknowledged; now fix the actual regressions, preserve existing pins and all private data, and deliver meaningful new editorial route/photo catalogue coverage plus evidence, not just test counts. In case source research is blocked in Claude environment, use these source-backed facts as input and continue via authorized/browsable sources or a permitted data transfer; don't claim blocked images have been fetched or licence verified when not.
+
+### Developer response (25 Dec, night) to the 19:23 Samsung test — fixed in the next test build
+
+**Status: ☑️ built and unit-tested (443 tests) with new emulator walkthrough steps 91–94. Not yet proven on your Samsung. Your existing pins and links are untouched and carry over.**
+
+- ☑️ **Saved pins open the original post.**
+  - A pin saved from another app now has a visible **"Open Instagram post"** button on its board card. It says "Open Google Maps link" or "Open original" for other sources.
+  - The pin's menu lists each source, with **Show on the map** and **Directions** as separate actions.
+  - Pins you've already saved (Morialta) get the button too: links saved by the earlier build are read as they are.
+  - The link is checked again before it's opened, in Instagram if it's installed, otherwise the browser. If it can't open, it says the post may have been removed or made private.
+  - Saving a second post about the same place keeps both links: still one pin, with a short list of sources.
+  - Links stay through moving or copying the pin, restarting and resolving a "Find location" item. They're now in your data export. They aren't in the cloud backup yet, because pins themselves aren't.
+  - ✅ A test uses an `instagram.com/share/reel/…` link (made up for the test): save → restart → "Open Instagram post" opens exactly that link; a second post is kept too; a private-network link is refused.
+- ☑️ **Photos open the gallery.**
+  - Root cause, as you described: a pin's tap handler replaced the gallery, and the "1 / 5" badge wasn't touchable. Now a real photo always opens the photos, starting with the one you tapped, and the "1 / 5" badge is a button.
+  - The gallery is now **full screen and swipeable**, with a "2 / 5" counter, next/previous arrows, a thumbnail strip, each photo's credit and a **Licence** link.
+  - A photo that fails to load is dropped from the count.
+  - 🟡 Pinch-zoom works on iPhone only. On Android, tap Licence for the full-size original.
+- ☑️ **No more castle for a mountain.**
+  - Board cards without a licensed photo now show a compact card in the app's colours, with the real name, its type and "No photo yet", instead of a big generic illustration.
+  - A search result that is only a generic "attraction" is no longer called a heritage site.
+  - 📋 Not built yet: choosing your own photo as a private cover.
+- ☑️ **Keyboard.**
+  - The Save screen now adds the keyboard's height below the content, and scrolls the field you're typing in up into view: search, new board and note.
+  - Choosing a place closes the keyboard, and Search on the keyboard closes it too.
+  - Needs checking on your Samsung; walkthrough screenshots 91 show each field with the keyboard open on the emulator.
+- ☑️ **Search finds the real place first.**
+  - Places the app already knows (reviewed places and our catalogue) are listed first, with their region, ahead of street addresses. Morialta Conservation Park comes first and keeps its 5 photos.
+  - There's an optional **"Near ⟨board⟩"** switch beside "Anywhere in the world". Nothing is Adelaide-only, and nothing is chosen for you.
+- ☑️ **Mount Barker Summit identity fixed.**
+  - Our record's position was actually in Mount Barker **town**, about 4 km from the summit. It now uses the mountain's Wikidata item, Q3321686 (138.921, −35.0661), as a lookout.
+  - 📋 No photo yet. The SA Government guide PDF (cdn.environment.sa.gov.au) isn't reachable from here, so its credits couldn't be checked. The Commons photo is a distant view from Mount Lofty, not the summit, so it isn't used as the main photo.
+  - The car park isn't confirmed, so the app says so rather than routing to the summit pin.
+- ☑️ **Scenic drives: a Road Less Travelled picks collection** (Home → "Scenic drives: our picks", and a card at the top of Discover).
+  - **5 new sourced routes**, each linked to its official page and described in our own words:
+    - Route 31 Coastal Drive, O'Sullivan Beach → Sellicks Beach, 31 km;
+    - Hills & Seascapes Route 52, 85 km;
+    - the Southern Scenic Route in the Catlins, Dunedin → Invercargill;
+    - Invercargill → Te Anau;
+    - the Atlantic Road in Norway.
+  - They join the 5 SA drives already in the app (10 in all).
+  - Each route lists its towns in order (positions from Wikidata). The card says maps chooses the roads between them.
+  - **Shorter sections** for when time is short: Port Willunga → Sellicks; Rapid Bay → Second Valley → Normanville; Owaka → Papatowai.
+  - Filters: Coastal roads, Hills & mountains, Country & forest, Near me, and the time you have (45 min, 1½ h, 3 h, any). When the full route doesn't fit the time, the screen shows the shorter section instead.
+  - Today's **sunrise and sunset time at the route** (calculated, ✅ tested). There are **no** "sunset drive" tags: whether a road faces the sunset hasn't been checked.
+  - Drive it (Google Maps through the towns in order), Map, and Pin to a board.
+  - 📋 Not yet:
+    - photos for the drives;
+    - Forktree Road / Carrickalinga Lookout, Tourist Drive 50 and Rondane (each needs the lookout or parking position, or the route itself, checked from sources not reachable here);
+    - a routed drive time;
+    - "new roads for you" ranking on drives.
+- 📋 **Instagram previews:** not added. Meta's oEmbed needs a Meta developer app and access token, which is a new account and key, so that's your call. Until then the app opens the post itself and copies nothing.
+- 🟡 **The proof you asked for** (Instagram → save → open source → back → swipe 5 photos → map) runs on the emulator in walkthrough steps 91–92. The real check is on your Samsung after installing over the top.
 
 ### Developer response (25 Dec, late night) to 18:50 QA — arrival points and whole-outing time
 
@@ -245,6 +298,7 @@ Current source check: `core/quality.ts` gives a mapped-only lookout 0.9 base app
 
 | Region | Verified (reviewed) | Public park/beach, two sources | Not verified (never suggested) |
 |---|---|---|---|
+| 25 Dec 2026 (night) | **19:23 Samsung test fixed:** visible Open Instagram post / original on imported pins (several sources kept per place); photos and the 1 / 5 badge open a full-screen swipeable gallery with credits; compact name cards instead of generic illustrations; keyboard-aware Save screen; known places first in search with an optional Near-this-board switch; Mount Barker Summit moved from the town to the summit (Wikidata Q3321686). Scenic drives collection (Road Less Travelled picks) with 5 new sourced routes (Route 31, Route 52, Catlins, Invercargill–Te Anau, Atlantic Road), shorter sections, time filter, today's sunrise/sunset. 443 tests. |
 | 25 Dec 2026 (late night) | **18:31/18:38 answered with builds:** My Pins is a tab (Home · Journeys · Feed · Discover · My Pins · Profile) with New board, Add from link, a real-map view of every pin and a Find location list; Passport moved to Journeys and Profile (nothing removed); Save to Road Less Travelled from a pasted link or the Android share sheet (Google/Apple Maps positions, social posts kept to find later, nothing fetched or copied, unsafe links refused); zoomed-out world summary with real region counts and pin areas. Photo coverage recounted honestly (164/1,192 places, 357 distinct images; no growth this session). Competitor sites, official tourism and park sources not reachable from this environment. **18:50 QA:** the hidden-gem finder counts the whole outing (drive both ways padded, walk both ways, time there, buffer), rejects 4WD-only access in an ordinary car, asks Near me or This map area, and navigates only to reviewed arrival points (none filled yet; says so honestly). 438 tests. |
 | 25 Dec 2026 (night) | **Samsung recording fault found:** location batches ran side by side, so several could each start a journey (two at 12:41), a stranded row got a late batch (15 km in 0 min), and race losers logged a false "couldn't start · unknown". Batches and start/finish now serialised; typed start result; the departure's fixes kept; Record while checking keeps the same journey; times cover their own fixes; existing rows repaired reversibly, overlaps only counted. **Map by day:** calendar chip and Layers row, presets, calendar and range, only recorded routes, summary, Journeys/My life mapped links. 422 tests. Not yet proven on the Samsung. |
 | 25 Dec 2026 (evening) | **Release blocker answered in code:** one recommendation gate for every suggestion (verified = reviewed; public park/beach confirmed by OSM + Wikidata type at the place; everything else never suggested, lookouts only when reviewed), applied to the widget, Home, Discover, planner, board extras and Feed empty state, including cached places; Find a hidden gem nearby; Report wrong place with a persistent review queue (test mode); per-region verified counts (lookouts: 8 verified, 239 held back). Also planner Start + Finish (one-way, future base anywhere, corridor stops, honest too-long), My Pins from Feed and recording, worldwide Feed search (250 countries, no location bias), photo identity fixes. 408 tests. parks.sa.gov.au is blocked in this environment. Nothing published, paid or migrated. |

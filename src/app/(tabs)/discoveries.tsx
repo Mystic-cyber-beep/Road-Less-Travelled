@@ -144,6 +144,17 @@ export default function Discoveries() {
               <View style={{ marginTop: 16 }}><Segmented<Tab> options={tabs} value={tab} onChange={setTab} /></View>
             </ScreenHeader>
             {tab === 'community' ? <CommunityHeader f={feedF} setF={setFeedF} /> : null}
+            {tab !== 'community' && tab !== 'wish' ? (
+              <Pressable onPress={() => router.push('/scenic-drives')} accessibilityRole="button" accessibilityLabel="Scenic drives: Road Less Travelled picks"
+                style={{ marginHorizontal: 16, marginTop: 12, flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, borderRadius: radius.md, backgroundColor: t.header }}>
+                <Ionicons name="car-sport" size={24} color={t.cta} />
+                <View style={{ flex: 1 }}>
+                  <T style={{ color: '#fff', fontWeight: '800' }}>Scenic drives</T>
+                  <T variant="small" style={{ color: '#D9D4C7' }}>Coastal roads, hills and long routes · our picks</T>
+                </View>
+                <Ionicons name="chevron-forward" size={18} color="#D9D4C7" />
+              </Pressable>
+            ) : null}
             {tab === 'wish' ? (
               <Pressable onPress={() => router.navigate('/boards')} accessibilityRole="button" style={{ marginHorizontal: 16, flexDirection: 'row', alignItems: 'center', gap: 10, padding: 12, borderRadius: radius.md, backgroundColor: t.card, borderWidth: 1, borderColor: t.cta }}>
                 <Ionicons name="pin" size={20} color={t.accent} />

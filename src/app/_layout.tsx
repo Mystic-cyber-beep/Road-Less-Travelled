@@ -90,6 +90,7 @@ function AppStack() {
       <Stack.Screen name="challenge-new" options={{ title: 'New adventure' }} />
       <Stack.Screen name="gems" options={{ title: 'Hidden Gems' }} />
       <Stack.Screen name="gem-nearby" options={{ title: 'Hidden gem nearby' }} />
+      <Stack.Screen name="scenic-drives" options={{ title: 'Scenic drives' }} />
       <Stack.Screen name="place-reports" options={{ title: 'Reported places' }} />
       <Stack.Screen name="gem-submit" options={{ title: 'Suggest a Hidden Gem' }} />
       <Stack.Screen name="place-photos" options={{ title: 'Photos' }} />
