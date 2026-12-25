@@ -10,6 +10,7 @@ import { PLACE_KINDS } from '../core/places';
 import { showPlaceOnMap } from '../services/placeActions';
 import { PinLink, openLabel, openPinLink } from '../services/linkImports';
 import { toast } from '../state/store';
+import { usePinCovers } from '../services/pinCovers';
 import { radius, useTheme } from '../theme';
 import { PlacePhoto } from './PlacePhoto';
 import { T } from './ui';
@@ -66,6 +67,19 @@ export function boardWhen(b: Pick<Board, 'startsAt' | 'endsAt' | 'someday'>): st
  * verified photo (or a clearly labelled illustration). Never a made-up photo.
  */
 export function PinPhoto({ pin, width, height, onPress, onLongPress, rounded = radius.md }: { pin: Pin; width: number; height: number; onPress?: () => void; onLongPress?: () => void; rounded?: number }) {
+  const covers = usePinCovers();
+  const own = covers[pin.id];
+  if (own) {
+    return (
+      <Pressable onPress={onPress} onLongPress={onLongPress} delayLongPress={350} accessibilityRole="button" accessibilityLabel={`${pinLabel(pin)}, your own photo. Opens it; long-press for more`}
+        style={{ width, height, borderRadius: rounded, overflow: 'hidden' }}>
+        <Image source={{ uri: own.local }} style={{ width, height }} contentFit="cover" transition={150} />
+        <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, bottom: 0, backgroundColor: '#0000008C', paddingHorizontal: 8, paddingVertical: 3 }}>
+          <T numberOfLines={1} style={{ color: '#fff', fontSize: 9.5, fontWeight: '600' }}>Your photo · private</T>
+        </View>
+      </Pressable>
+    );
+  }
   if (pin.photo) {
     return (
       <Pressable onPress={onPress} onLongPress={onLongPress} delayLongPress={350} accessibilityRole="button" accessibilityLabel={`${pinLabel(pin)}. Opens it; long-press for more`}

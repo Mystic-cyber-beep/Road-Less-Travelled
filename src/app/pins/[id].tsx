@@ -4,6 +4,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { Alert, Pressable, ScrollView, TextInput, View, useWindowDimensions } from 'react-native';
 import { BoardMap, PinBadge, PinPhoto, PinSourceButton, boardWhen, openPinSource, pinSourceLine } from '../../components/PinBoard';
 import { openLabel, openPinLink, useAllPinLinks, usePinLinks } from '../../services/linkImports';
+import { choosePinCover, removePinCover, usePinCovers } from '../../services/pinCovers';
 import { APP_LABEL } from '../../core/linkImport';
 import { PinThumb, Sheet } from '../../components/PinButton';
 import { Segmented } from '../../components/brand';
@@ -248,6 +249,7 @@ function PinMenu({ s, board, pin, onClose }: { s: PinsState; board: Board; pin: 
   const [step, setStep] = useState<'menu' | 'move' | 'copy'>('menu');
   useEffect(() => { setStep('menu'); }, [pin?.id]);
   const links = usePinLinks(pin?.id ?? '');
+  const covers = usePinCovers();
   if (!pin) return null;
   const others = sortBoards(s).filter((b) => b.id !== board.id).map((b) => summarise(s, b));
   const close = () => { setStep('menu'); onClose(); };
@@ -267,6 +269,8 @@ function PinMenu({ s, board, pin, onClose }: { s: PinsState; board: Board; pin: 
             {links.length || pin.origin === 'route' || (pin.postId && !pin.withdrawn) ? <Item icon="map-outline" title="Show on the map" onPress={() => { close(); showPlaceOnMap(pinAsPlace(pin)); }} /> : null}
             <Item icon="navigate-outline" title="Directions" onPress={() => { close(); directionsTo(pinAsPlace(pin)); }} />
             <Item icon="image-outline" title="Use as board cover" onPress={async () => { await setCover(board.id, pin.id); close(); toast('Cover updated', 'image-outline'); }} />
+            <Item icon="camera-outline" title={covers[pin.id] ? 'Choose a different photo of mine' : 'Use my own photo for this pin'} onPress={async () => { close(); if (await choosePinCover(pin.id)) toast('Your photo is this pin’s cover (private)', 'image-outline'); }} />
+            {covers[pin.id] ? <Item icon="close-circle-outline" title="Stop using my photo" onPress={async () => { await removePinCover(pin.id); close(); }} /> : null}
             <Item icon={pin.visitedAt ? 'checkmark-circle' : 'checkmark-circle-outline'} title={pin.visitedAt ? 'Visited (tap to undo)' : 'Mark as visited'} onPress={async () => { await updatePin(pin.id, { visitedAt: pin.visitedAt ? null : Date.now() }); close(); }} />
             {others.length ? <Item icon="arrow-forward-outline" title="Move to another board" onPress={() => setStep('move')} /> : null}
             {others.length ? <Item icon="copy-outline" title="Also pin to another board" onPress={() => setStep('copy')} /> : null}

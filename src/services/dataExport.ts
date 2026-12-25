@@ -39,6 +39,7 @@ export async function exportData() {
     // links each pin was saved from (kept privately), and shared posts still waiting for a place
     pinSourceLinks: await kvGet<Record<string, unknown>>('pins:links', {}),
     pinsToFind: await kvGet<unknown[]>('pins:pending', []),
+    pinOwnCovers: await kvGet<Record<string, unknown>>('pins:covers', {}),
     pins: await (async () => { const { boards, pins, entries, days } = await require('./pins').loadPins(true); return { boards, pins, boardPins: entries, days }; })().catch(() => null),
   };
   return { data, journeyIds: journeys.map((j) => j.id as string) };
