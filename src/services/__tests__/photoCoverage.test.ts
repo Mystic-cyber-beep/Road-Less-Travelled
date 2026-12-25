@@ -11,6 +11,7 @@ import { catalogue, catalogueSameAs, cataloguePhotos } from '../catalogue';
 import { catalogueGallery, hasKnownPhoto } from '../placeGallery';
 import { configure, enrichPhotos, Entry } from '../../../tools/catalogue/photos';
 import { featuredStats, photoCoverage, photoStats } from '../../../tools/catalogue/report';
+import { reviewedNamesOf } from '../../../tools/catalogue/photos-run';
 
 const withPhotos = () => catalogue().places.filter((e) => e.photo && e.name && e.name.includes(' ') && !['cafe', 'thrift'].includes(e.kind));
 
@@ -71,4 +72,15 @@ test('the coverage report counts places, promoted places, featured views and gap
   expect(md).toContain('| Promoted places (corroborated or reviewed) with a photo | 0 of 1 (0%) | 1 of 1 (100%) |');
   expect(md).toContain('| Region R | 2 |');
   expect(md).toContain('| X Beach | 1 | 3 |');
+});
+
+test("a reviewer's name for a featured place helps find its photos; unreviewed or unmapped entries add nothing", () => {
+  const base = { kind: 'reserve' as const, lonlat: [138.47, -35.18] as [number, number], region: 'fleurieu', tier: 'corroborated', info: {}, evidence: {} };
+  const entries: Entry[] = [{ ...base, id: 'osm:w1', name: 'Moana Sands Conservation Park', aliases: ['osm:n2'] }];
+  expect(reviewedNamesOf([
+    { title: 'Ochre Point, Moana', reviewed: true, curation: { placeId: 'osm:n2' } },
+    { title: 'Somewhere unchecked', reviewed: false, curation: { placeId: 'osm:w1' } },
+    { title: 'Not on the map', reviewed: true, curation: {} },
+    { title: 'Moana Sands Conservation Park', reviewed: true, curation: { placeId: 'osm:w1' } },
+  ], entries)).toEqual({ 'osm:w1': ['Ochre Point'] });
 });

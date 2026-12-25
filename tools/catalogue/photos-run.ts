@@ -20,6 +20,22 @@ const STATES: Record<string, string> = { SA: 'South Australia', VIC: 'Victoria',
 /** Region id → the state or island a file found by name must mention. */
 export const areasOf = (regions: { id: string; state: string }[]) => Object.fromEntries(regions.map((r) => [r.id, STATES[r.state] ?? r.state]));
 
+/**
+ * Names a reviewer gave catalogue places (src/data/curatedPlaces.json: a curated destination's
+ * title, for the map record it was checked against): catalogue id → names.
+ */
+export function reviewedNamesOf(curated: { title: string; reviewed?: boolean; curation?: { placeId?: string } }[], entries: Entry[]): Record<string, string[]> {
+  const byId = new Map<string, Entry>();
+  for (const e of entries) for (const id of [e.id, ...(e.aliases ?? [])]) if (!byId.has(id)) byId.set(id, e);
+  const out: Record<string, string[]> = {};
+  for (const c of curated) {
+    const e = c.reviewed && c.curation?.placeId ? byId.get(c.curation.placeId) : undefined;
+    const t = c.title.split(',')[0].trim(); // "Ochre Point, Moana" → "Ochre Point"
+    if (e && t && t !== e.name) (out[e.id] ??= []).push(t);
+  }
+  return out;
+}
+
 /** Wikimedia's own image server, without tracking parameters (smaller catalogue, same picture). */
 export const cleanThumb = (u: string) => u.replace(/^https:\/\/thumb\.wikimedia\.org\//, 'https://upload.wikimedia.org/').replace(/\?.*$/, '');
 
@@ -53,7 +69,8 @@ async function main() {
   const merged = canonicaliseEntries(raw.places);
   console.log(`merge: ${raw.places.length} records → ${merged.length} destinations`);
   const order = photoOrder(merged);
-  await enrichPhotos(order, reviews, console.log, areasOf(raw.regions));
+  const curated = JSON.parse(fs.readFileSync(path.join(ROOT, 'src/data/curatedPlaces.json'), 'utf8')).places;
+  await enrichPhotos(order, reviews, console.log, areasOf(raw.regions), reviewedNamesOf(curated, merged));
   // catalogue order as before (by region, then kind), so diffs stay readable
   writeCatalogue(ROOT, raw, merged, before);
   const n = merged.filter((e) => e.photo).length;

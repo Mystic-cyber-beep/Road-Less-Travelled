@@ -3,6 +3,19 @@
   "id": "osm:n312248793",
   "name": "Light's Vision",
   "region": "adelaide",
+  "file": "File:Light's Vision.jpg",
+  "licence": "CC BY 2.0",
+  "author": "Rob Chandler",
+  "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/8/8a/Light%27s_Vision.jpg/960px-Light%27s_Vision.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Light%27s_Vision.jpg",
+  "reviewed": false,
+  "licenceUrl": "https://creativecommons.org/licenses/by/2.0",
+  "match": "item"
+ },
+ {
+  "id": "osm:n312248793",
+  "name": "Light's Vision",
+  "region": "adelaide",
   "file": "File:RV90 Montefiore Hill, North Adelaide 20230824.jpg",
   "licence": "CC BY-SA 4.0",
   "author": "RegionVisitor90",
@@ -10,7 +23,7 @@
   "page": "https://commons.wikimedia.org/wiki/File:RV90_Montefiore_Hill,_North_Adelaide_20230824.jpg",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
-  "match": "nearby"
+  "match": "category"
  },
  {
   "id": "osm:n312248793",
@@ -23,7 +36,20 @@
   "page": "https://commons.wikimedia.org/wiki/File:Montefiore_Hill_@_Palmer_Gardens_24_August_2023.jpg",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
-  "match": "nearby"
+  "match": "category"
+ },
+ {
+  "id": "osm:n312248793",
+  "name": "Light's Vision",
+  "region": "adelaide",
+  "file": "File:OIC n adelaide lights vision 1.jpg",
+  "licence": "CC BY 3.0",
+  "author": "Orderinchaos",
+  "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/e/e5/OIC_n_adelaide_lights_vision_1.jpg/960px-OIC_n_adelaide_lights_vision_1.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:OIC_n_adelaide_lights_vision_1.jpg",
+  "reviewed": false,
+  "licenceUrl": "https://creativecommons.org/licenses/by/3.0",
+  "match": "category"
  },
  {
   "id": "osm:n1909723293",
@@ -211,14 +237,53 @@
   "id": "osm:w29222191",
   "name": "Semaphore Jetty",
   "region": "adelaide",
-  "file": "File:Semaphore Foreshore In 2020.jpg",
-  "licence": "CC BY-SA 2.0",
-  "author": "Michael Coghlan",
-  "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/7/75/Semaphore_Foreshore_In_2020.jpg/960px-Semaphore_Foreshore_In_2020.jpg",
-  "page": "https://commons.wikimedia.org/wiki/File:Semaphore_Foreshore_In_2020.jpg",
+  "file": "File:Semaphore Jetty, Adelaide (DSCF4231).jpg",
+  "licence": "CC BY-SA 4.0",
+  "author": "Yu Chu Chin",
+  "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/7/72/Semaphore_Jetty%2C_Adelaide_%28DSCF4231%29.jpg/960px-Semaphore_Jetty%2C_Adelaide_%28DSCF4231%29.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Semaphore_Jetty,_Adelaide_(DSCF4231).jpg",
   "reviewed": false,
-  "licenceUrl": "https://creativecommons.org/licenses/by-sa/2.0",
-  "match": "nearby"
+  "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "match": "item"
+ },
+ {
+  "id": "osm:w29222191",
+  "name": "Semaphore Jetty",
+  "region": "adelaide",
+  "file": "File:Semaphore Jetty, Adelaide (DSCF4166).jpg",
+  "licence": "CC BY-SA 4.0",
+  "author": "Yu Chu Chin",
+  "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/2/2c/Semaphore_Jetty%2C_Adelaide_%28DSCF4166%29.jpg/960px-Semaphore_Jetty%2C_Adelaide_%28DSCF4166%29.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Semaphore_Jetty,_Adelaide_(DSCF4166).jpg",
+  "reviewed": false,
+  "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "match": "category"
+ },
+ {
+  "id": "osm:w29222191",
+  "name": "Semaphore Jetty",
+  "region": "adelaide",
+  "file": "File:Semaphore Jetty, Adelaide (DSCF4148).jpg",
+  "licence": "CC BY-SA 4.0",
+  "author": "Yu Chu Chin",
+  "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/5/58/Semaphore_Jetty%2C_Adelaide_%28DSCF4148%29.jpg/960px-Semaphore_Jetty%2C_Adelaide_%28DSCF4148%29.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Semaphore_Jetty,_Adelaide_(DSCF4148).jpg",
+  "reviewed": false,
+  "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "match": "category"
+ },
+ {
+  "id": "osm:w29222191",
+  "name": "Semaphore Jetty",
+  "region": "adelaide",
+  "file": "File:Semaphore Jetty, Adelaide (DSCF4165).jpg",
+  "licence": "CC BY-SA 4.0",
+  "author": "Yu Chu Chin",
+  "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/0/0d/Semaphore_Jetty%2C_Adelaide_%28DSCF4165%29.jpg/960px-Semaphore_Jetty%2C_Adelaide_%28DSCF4165%29.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Semaphore_Jetty,_Adelaide_(DSCF4165).jpg",
+  "reviewed": false,
+  "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "match": "category"
  },
  {
   "id": "osm:w29222198",
@@ -792,19 +857,6 @@
   "match": "p18"
  },
  {
-  "id": "osm:r558130",
-  "name": "Para Wirra Conservation Park",
-  "region": "adelaide-hills",
-  "file": "File:Twiggy bush-pea Pultenaea acerosa (8183908647).jpg",
-  "licence": "CC BY 2.0",
-  "author": "Paul Asman and Jill Lenoble",
-  "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/1/1f/Twiggy_bush-pea_Pultenaea_acerosa_%288183908647%29.jpg/960px-Twiggy_bush-pea_Pultenaea_acerosa_%288183908647%29.jpg",
-  "page": "https://commons.wikimedia.org/wiki/File:Twiggy_bush-pea_Pultenaea_acerosa_(8183908647).jpg",
-  "reviewed": false,
-  "licenceUrl": "https://creativecommons.org/licenses/by/2.0",
-  "match": "nearby"
- },
- {
   "id": "osm:r1345431",
   "name": "Cobbler Creek Recreation Park",
   "region": "adelaide-hills",
@@ -826,19 +878,6 @@
   "author": "Peripitus",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/a/a3/Cobbler_creek_recreation_park_valley.jpg/960px-Cobbler_creek_recreation_park_valley.jpg",
   "page": "https://commons.wikimedia.org/wiki/File:Cobbler_creek_recreation_park_valley.jpg",
-  "reviewed": false,
-  "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
-  "match": "category"
- },
- {
-  "id": "osm:r1345431",
-  "name": "Cobbler Creek Recreation Park",
-  "region": "adelaide-hills",
-  "file": "File:Red gum cobbler creek.jpg",
-  "licence": "CC BY-SA 4.0",
-  "author": "Peripitus",
-  "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/a/ac/Red_gum_cobbler_creek.jpg/960px-Red_gum_cobbler_creek.jpg",
-  "page": "https://commons.wikimedia.org/wiki/File:Red_gum_cobbler_creek.jpg",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
   "match": "category"
@@ -1261,45 +1300,6 @@
   "id": "osm:w29222325",
   "name": "Port Noarlunga Jetty",
   "region": "fleurieu",
-  "file": "File:Port Noarlunga Beach (49979673142).jpg",
-  "licence": "CC BY 2.0",
-  "author": "Luke Anderson from Adelaide, Australia",
-  "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/9/9a/Port_Noarlunga_Beach_%2849979673142%29.jpg/960px-Port_Noarlunga_Beach_%2849979673142%29.jpg",
-  "page": "https://commons.wikimedia.org/wiki/File:Port_Noarlunga_Beach_(49979673142).jpg",
-  "reviewed": false,
-  "licenceUrl": "https://creativecommons.org/licenses/by/2.0",
-  "match": "nearby"
- },
- {
-  "id": "osm:w29222325",
-  "name": "Port Noarlunga Jetty",
-  "region": "fleurieu",
-  "file": "File:Port Noarlunga Beach (49979673037).jpg",
-  "licence": "CC BY 2.0",
-  "author": "Luke Anderson from Adelaide, Australia",
-  "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/e/e8/Port_Noarlunga_Beach_%2849979673037%29.jpg/960px-Port_Noarlunga_Beach_%2849979673037%29.jpg",
-  "page": "https://commons.wikimedia.org/wiki/File:Port_Noarlunga_Beach_(49979673037).jpg",
-  "reviewed": false,
-  "licenceUrl": "https://creativecommons.org/licenses/by/2.0",
-  "match": "nearby"
- },
- {
-  "id": "osm:w29222325",
-  "name": "Port Noarlunga Jetty",
-  "region": "fleurieu",
-  "file": "File:Port Noarlunga Beach (49979673227).jpg",
-  "licence": "CC BY 2.0",
-  "author": "Luke Anderson from Adelaide, Australia",
-  "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/7/72/Port_Noarlunga_Beach_%2849979673227%29.jpg/960px-Port_Noarlunga_Beach_%2849979673227%29.jpg",
-  "page": "https://commons.wikimedia.org/wiki/File:Port_Noarlunga_Beach_(49979673227).jpg",
-  "reviewed": false,
-  "licenceUrl": "https://creativecommons.org/licenses/by/2.0",
-  "match": "nearby"
- },
- {
-  "id": "osm:w29222325",
-  "name": "Port Noarlunga Jetty",
-  "region": "fleurieu",
   "file": "File:Port Noarlunga Jetty (50361392331).jpg",
   "licence": "CC BY 2.0",
   "author": "Luke Anderson from Adelaide, Australia",
@@ -1307,7 +1307,46 @@
   "page": "https://commons.wikimedia.org/wiki/File:Port_Noarlunga_Jetty_(50361392331).jpg",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by/2.0",
-  "match": "nearby"
+  "match": "category"
+ },
+ {
+  "id": "osm:w29222325",
+  "name": "Port Noarlunga Jetty",
+  "region": "fleurieu",
+  "file": "File:Port Noarlunga Jetty (50361391811).jpg",
+  "licence": "CC BY 2.0",
+  "author": "Luke Anderson from Adelaide, Australia",
+  "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/a/ab/Port_Noarlunga_Jetty_%2850361391811%29.jpg/960px-Port_Noarlunga_Jetty_%2850361391811%29.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Port_Noarlunga_Jetty_(50361391811).jpg",
+  "reviewed": false,
+  "licenceUrl": "https://creativecommons.org/licenses/by/2.0",
+  "match": "category"
+ },
+ {
+  "id": "osm:w29222325",
+  "name": "Port Noarlunga Jetty",
+  "region": "fleurieu",
+  "file": "File:Port Noarlunga Jetty (49040670357).jpg",
+  "licence": "CC BY 2.0",
+  "author": "Luke Anderson from Adelaide, Australia",
+  "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/e/ea/Port_Noarlunga_Jetty_%2849040670357%29.jpg/960px-Port_Noarlunga_Jetty_%2849040670357%29.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Port_Noarlunga_Jetty_(49040670357).jpg",
+  "reviewed": false,
+  "licenceUrl": "https://creativecommons.org/licenses/by/2.0",
+  "match": "category"
+ },
+ {
+  "id": "osm:w29222325",
+  "name": "Port Noarlunga Jetty",
+  "region": "fleurieu",
+  "file": "File:Jetty Twilight (121555909).jpeg",
+  "licence": "CC BY 3.0",
+  "author": "George Papanicolaou",
+  "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/e/e4/Jetty_Twilight_%28121555909%29.jpeg/960px-Jetty_Twilight_%28121555909%29.jpeg",
+  "page": "https://commons.wikimedia.org/wiki/File:Jetty_Twilight_(121555909).jpeg",
+  "reviewed": false,
+  "licenceUrl": "https://creativecommons.org/licenses/by/3.0",
+  "match": "category"
  },
  {
   "id": "osm:w120287154",
@@ -1430,11 +1469,11 @@
   "id": "osm:r552045",
   "name": "Onkaparinga River National Park",
   "region": "fleurieu",
-  "file": "File:Onkapringa River NP echidna P1000586.jpg",
+  "file": "File:Onkapringa River NP landscape P1000608.jpg",
   "licence": "CC BY-SA 3.0",
   "author": "Vmenkov",
-  "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/c/c6/Onkapringa_River_NP_echidna_P1000586.jpg/960px-Onkapringa_River_NP_echidna_P1000586.jpg",
-  "page": "https://commons.wikimedia.org/wiki/File:Onkapringa_River_NP_echidna_P1000586.jpg",
+  "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/1/10/Onkapringa_River_NP_landscape_P1000608.jpg/960px-Onkapringa_River_NP_landscape_P1000608.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Onkapringa_River_NP_landscape_P1000608.jpg",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
   "match": "category"
@@ -1443,11 +1482,11 @@
   "id": "osm:r552045",
   "name": "Onkaparinga River National Park",
   "region": "fleurieu",
-  "file": "File:Onkapringa River NP echidna P1000587.jpg",
+  "file": "File:Onkapringa River NP landscape P1000609.jpg",
   "licence": "CC BY-SA 3.0",
   "author": "Vmenkov",
-  "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/4/4d/Onkapringa_River_NP_echidna_P1000587.jpg/960px-Onkapringa_River_NP_echidna_P1000587.jpg",
-  "page": "https://commons.wikimedia.org/wiki/File:Onkapringa_River_NP_echidna_P1000587.jpg",
+  "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/0/0f/Onkapringa_River_NP_landscape_P1000609.jpg/960px-Onkapringa_River_NP_landscape_P1000609.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Onkapringa_River_NP_landscape_P1000609.jpg",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
   "match": "category"
@@ -1456,11 +1495,11 @@
   "id": "osm:r552045",
   "name": "Onkaparinga River National Park",
   "region": "fleurieu",
-  "file": "File:Onkapringa River NP echidna P1000588.jpg",
+  "file": "File:Onkapringa River NP landscape P1000610.jpg",
   "licence": "CC BY-SA 3.0",
   "author": "Vmenkov",
-  "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/f/fa/Onkapringa_River_NP_echidna_P1000588.jpg/960px-Onkapringa_River_NP_echidna_P1000588.jpg",
-  "page": "https://commons.wikimedia.org/wiki/File:Onkapringa_River_NP_echidna_P1000588.jpg",
+  "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/4/48/Onkapringa_River_NP_landscape_P1000610.jpg/960px-Onkapringa_River_NP_landscape_P1000610.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Onkapringa_River_NP_landscape_P1000610.jpg",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
   "match": "category"
@@ -1605,7 +1644,7 @@
   "page": "https://commons.wikimedia.org/wiki/File:Chateau_Yaldara.jpg",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by/2.0",
-  "match": "search"
+  "match": "item"
  },
  {
   "id": "osm:n699545263",
@@ -1764,19 +1803,6 @@
   "match": "p18"
  },
  {
-  "id": "osm:r541798",
-  "name": "Dhilba Guuranda-Innes National Park",
-  "region": "yorke",
-  "file": "File:Spotted Dove at Dhilba Guuranda-Innes National Park SA.jpg",
-  "licence": "CC BY-SA 4.0",
-  "author": "PotMart186",
-  "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/e/e1/Spotted_Dove_at_Dhilba_Guuranda-Innes_National_Park_SA.jpg/960px-Spotted_Dove_at_Dhilba_Guuranda-Innes_National_Park_SA.jpg",
-  "page": "https://commons.wikimedia.org/wiki/File:Spotted_Dove_at_Dhilba_Guuranda-Innes_National_Park_SA.jpg",
-  "reviewed": false,
-  "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
-  "match": "category"
- },
- {
   "id": "osm:n2588531332",
   "name": "Remarkable Rocks Lookout",
   "region": "kangaroo-island",
@@ -1790,16 +1816,17 @@
   "match": "nearby"
  },
  {
-  "id": "osm:n4963779638",
-  "name": "Cape Jervis Lookout",
+  "id": "osm:n6404877763",
+  "name": "Vivonne Bay",
   "region": "kangaroo-island",
-  "file": "File:Sealink Kangaroo Island ferry at Cape Jervis, South Australia.jpg",
-  "licence": "Public domain",
-  "author": " (WT-shared) Inas at wts wikivoyage",
-  "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/b/ba/Sealink_Kangaroo_Island_ferry_at_Cape_Jervis%2C_South_Australia.jpg/960px-Sealink_Kangaroo_Island_ferry_at_Cape_Jervis%2C_South_Australia.jpg",
-  "page": "https://commons.wikimedia.org/wiki/File:Sealink_Kangaroo_Island_ferry_at_Cape_Jervis,_South_Australia.jpg",
+  "file": "File:Vivonne Bay, Kangaroo Island.jpg",
+  "licence": "CC BY-SA 4.0",
+  "author": "World4srk",
+  "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/f/fa/Vivonne_Bay%2C_Kangaroo_Island.jpg/960px-Vivonne_Bay%2C_Kangaroo_Island.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Vivonne_Bay,_Kangaroo_Island.jpg",
   "reviewed": false,
-  "match": "nearby"
+  "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "match": "item"
  },
  {
   "id": "osm:n6404877763",
@@ -1825,20 +1852,7 @@
   "page": "https://commons.wikimedia.org/wiki/File:Little_Sahara_Panorama_-_panoramio.jpg",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
-  "match": "nearby"
- },
- {
-  "id": "osm:n1940882805",
-  "name": "Little Sahara",
-  "region": "kangaroo-island",
-  "file": "File:Little Sahara (147321121).jpeg",
-  "licence": "CC BY 3.0",
-  "author": "Deborah Pickett",
-  "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/5/55/Little_Sahara_%28147321121%29.jpeg/960px-Little_Sahara_%28147321121%29.jpeg",
-  "page": "https://commons.wikimedia.org/wiki/File:Little_Sahara_(147321121).jpeg",
-  "reviewed": false,
-  "licenceUrl": "https://creativecommons.org/licenses/by/3.0",
-  "match": "nearby"
+  "match": "category"
  },
  {
   "id": "osm:n1940882805",
@@ -1851,7 +1865,7 @@
   "page": "https://commons.wikimedia.org/wiki/File:Little_Sahara_(147321123).jpeg",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by/3.0",
-  "match": "nearby"
+  "match": "category"
  },
  {
   "id": "osm:n1940882805",
@@ -1864,7 +1878,20 @@
   "page": "https://commons.wikimedia.org/wiki/File:Vegetation_amongst_sand_-_panoramio.jpg",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
-  "match": "nearby"
+  "match": "category"
+ },
+ {
+  "id": "osm:n1940882805",
+  "name": "Little Sahara",
+  "region": "kangaroo-island",
+  "file": "File:First large dune (Jan 2005) - panoramio.jpg",
+  "licence": "CC BY-SA 3.0",
+  "author": "Wikipedian",
+  "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/e/ea/First_large_dune_%28Jan_2005%29_-_panoramio.jpg/960px-First_large_dune_%28Jan_2005%29_-_panoramio.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:First_large_dune_(Jan_2005)_-_panoramio.jpg",
+  "reviewed": false,
+  "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+  "match": "category"
  },
  {
   "id": "osm:n2588204207",
@@ -1906,19 +1933,6 @@
   "match": "nearby"
  },
  {
-  "id": "osm:w183668731",
-  "name": "West Bay",
-  "region": "kangaroo-island",
-  "file": "File:DSCN3344 Eucalyptus leucoxylon, West Bay, Flinders Chase National Park, Kangaroo Island, South Australia (15362450248).jpg",
-  "licence": "CC BY 2.0",
-  "author": "John Jennings from Australia",
-  "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/8/8f/DSCN3344_Eucalyptus_leucoxylon%2C_West_Bay%2C_Flinders_Chase_National_Park%2C_Kangaroo_Island%2C_South_Australia_%2815362450248%29.jpg/960px-DSCN3344_Eucalyptus_leucoxylon%2C_West_Bay%2C_Flinders_Chase_National_Park%2C_Kangaroo_Island%2C_South_Australia_%2815362450248%29.jpg",
-  "page": "https://commons.wikimedia.org/wiki/File:DSCN3344_Eucalyptus_leucoxylon,_West_Bay,_Flinders_Chase_National_Park,_Kangaroo_Island,_South_Australia_(15362450248).jpg",
-  "reviewed": false,
-  "licenceUrl": "https://creativecommons.org/licenses/by/2.0",
-  "match": "nearby"
- },
- {
   "id": "osm:w183669925",
   "name": "Vivonne Bay Jetty",
   "region": "kangaroo-island",
@@ -1935,6 +1949,19 @@
   "id": "osm:w339927223",
   "name": "Ravine Des Casoars",
   "region": "kangaroo-island",
+  "file": "File:Ravine Des Casoars - panoramio.jpg",
+  "licence": "CC BY-SA 3.0",
+  "author": "Wikipedian",
+  "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/d/db/Ravine_Des_Casoars_-_panoramio.jpg/960px-Ravine_Des_Casoars_-_panoramio.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Ravine_Des_Casoars_-_panoramio.jpg",
+  "reviewed": false,
+  "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+  "match": "item"
+ },
+ {
+  "id": "osm:w339927223",
+  "name": "Ravine Des Casoars",
+  "region": "kangaroo-island",
   "file": "File:Ravine Des Casoars - panoramio - Wikipedian.jpg",
   "licence": "CC BY-SA 3.0",
   "author": "Wikipedian",
@@ -1942,7 +1969,7 @@
   "page": "https://commons.wikimedia.org/wiki/File:Ravine_Des_Casoars_-_panoramio_-_Wikipedian.jpg",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
-  "match": "nearby"
+  "match": "category"
  },
  {
   "id": "osm:w339927223",
@@ -1955,7 +1982,7 @@
   "page": "https://commons.wikimedia.org/wiki/File:Ravine_Des_Casoars_looking_east_-_panoramio.jpg",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
-  "match": "nearby"
+  "match": "category"
  },
  {
   "id": "osm:w339927223",
@@ -1968,20 +1995,7 @@
   "page": "https://commons.wikimedia.org/wiki/File:Northern_cliff-face_-_panoramio.jpg",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
-  "match": "nearby"
- },
- {
-  "id": "osm:w339927223",
-  "name": "Ravine Des Casoars",
-  "region": "kangaroo-island",
-  "file": "File:Ravine Des Casoars - panoramio.jpg",
-  "licence": "CC BY-SA 3.0",
-  "author": "Wikipedian",
-  "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/d/db/Ravine_Des_Casoars_-_panoramio.jpg/960px-Ravine_Des_Casoars_-_panoramio.jpg",
-  "page": "https://commons.wikimedia.org/wiki/File:Ravine_Des_Casoars_-_panoramio.jpg",
-  "reviewed": false,
-  "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
-  "match": "nearby"
+  "match": "category"
  },
  {
   "id": "osm:w1091917926",
@@ -2021,6 +2035,18 @@
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by/2.0",
   "match": "p18"
+ },
+ {
+  "id": "osm:w63946082",
+  "name": "Cape Willoughby Conservation Park",
+  "region": "kangaroo-island",
+  "file": "File:Australia kangaroo island cape willoughby.jpg",
+  "licence": "Public domain",
+  "author": " (WT-shared) Inas at wts wikivoyage",
+  "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/c/c9/Australia_kangaroo_island_cape_willoughby.jpg/960px-Australia_kangaroo_island_cape_willoughby.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Australia_kangaroo_island_cape_willoughby.jpg",
+  "reviewed": false,
+  "match": "search"
  },
  {
   "id": "osm:w657420639",
@@ -2376,53 +2402,52 @@
   "id": "osm:n599547975",
   "name": "Blue Lake",
   "region": "limestone-coast",
-  "file": "File:Blue Lake Mt Gambier SA.jpg",
-  "licence": "CC BY-SA 4.0",
-  "author": "Michele Lunam",
-  "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/e/ef/Blue_Lake_Mt_Gambier_SA.jpg/960px-Blue_Lake_Mt_Gambier_SA.jpg",
-  "page": "https://commons.wikimedia.org/wiki/File:Blue_Lake_Mt_Gambier_SA.jpg",
+  "file": "File:Blue Lake, Mount Gambier.jpg",
+  "licence": "Public domain",
+  "author": "Admella1859 ( talk )",
+  "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/b/be/Blue_Lake%2C_Mount_Gambier.jpg/960px-Blue_Lake%2C_Mount_Gambier.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Blue_Lake,_Mount_Gambier.jpg",
   "reviewed": false,
-  "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
-  "match": "nearby"
+  "match": "item"
  },
  {
   "id": "osm:n599547975",
   "name": "Blue Lake",
   "region": "limestone-coast",
-  "file": "File:(AUS-South Australia) Blue Lake, Mount Gambier 2025-12-11 - 1.jpg",
-  "licence": "CC BY 4.0",
-  "author": "S5A-0043",
-  "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/d/d3/%28AUS-South_Australia%29_Blue_Lake%2C_Mount_Gambier_2025-12-11_-_1.jpg/960px-%28AUS-South_Australia%29_Blue_Lake%2C_Mount_Gambier_2025-12-11_-_1.jpg",
-  "page": "https://commons.wikimedia.org/wiki/File:(AUS-South_Australia)_Blue_Lake,_Mount_Gambier_2025-12-11_-_1.jpg",
+  "file": "File:Mount Gambier Blue Lake.jpg",
+  "licence": "CC BY-SA 3.0",
+  "author": "No machine-readable author provided. Roo72 assumed (based on copyright claims).",
+  "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/2/2f/Mount_Gambier_Blue_Lake.jpg/960px-Mount_Gambier_Blue_Lake.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Mount_Gambier_Blue_Lake.jpg",
   "reviewed": false,
-  "licenceUrl": "https://creativecommons.org/licenses/by/4.0",
-  "match": "nearby"
+  "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+  "match": "category"
  },
  {
   "id": "osm:n599547975",
   "name": "Blue Lake",
   "region": "limestone-coast",
-  "file": "File:Blue Lake (Mount Gambier, Dec 2019).jpg",
-  "licence": "CC BY 4.0",
-  "author": "Onmaditque",
-  "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/e/ed/Blue_Lake_%28Mount_Gambier%2C_Dec_2019%29.jpg/960px-Blue_Lake_%28Mount_Gambier%2C_Dec_2019%29.jpg",
-  "page": "https://commons.wikimedia.org/wiki/File:Blue_Lake_(Mount_Gambier,_Dec_2019).jpg",
+  "file": "File:Blue Lake - Mount Gambier - Australia.jpg",
+  "licence": "CC BY-SA 2.5",
+  "author": "Didier B ( Sam67fr )",
+  "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/c/c7/Blue_Lake_-_Mount_Gambier_-_Australia.jpg/960px-Blue_Lake_-_Mount_Gambier_-_Australia.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Blue_Lake_-_Mount_Gambier_-_Australia.jpg",
   "reviewed": false,
-  "licenceUrl": "https://creativecommons.org/licenses/by/4.0",
-  "match": "nearby"
+  "licenceUrl": "https://creativecommons.org/licenses/by-sa/2.5",
+  "match": "category"
  },
  {
   "id": "osm:n599547975",
   "name": "Blue Lake",
   "region": "limestone-coast",
-  "file": "File:Blue Lake (Mount Gambier, Dec 2016).jpg",
-  "licence": "CC BY-SA 4.0",
-  "author": "Thom Devereux",
-  "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/d/d4/Blue_Lake_%28Mount_Gambier%2C_Dec_2016%29.jpg/960px-Blue_Lake_%28Mount_Gambier%2C_Dec_2016%29.jpg",
-  "page": "https://commons.wikimedia.org/wiki/File:Blue_Lake_(Mount_Gambier,_Dec_2016).jpg",
+  "file": "File:Mount Gambier Blue Lake Banner.jpg",
+  "licence": "CC BY-SA 3.0",
+  "author": "No machine-readable author provided. Roo72 assumed (based on copyright claims).",
+  "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/c/c5/Mount_Gambier_Blue_Lake_Banner.jpg/960px-Mount_Gambier_Blue_Lake_Banner.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Mount_Gambier_Blue_Lake_Banner.jpg",
   "reviewed": false,
-  "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
-  "match": "nearby"
+  "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+  "match": "category"
  },
  {
   "id": "osm:w1133753266",
@@ -2519,19 +2544,6 @@
   "id": "osm:r160864",
   "name": "Little Desert National Park",
   "region": "limestone-coast",
-  "file": "File:Echidna Little Desert National Park.jpg",
-  "licence": "CC BY-SA 4.0",
-  "author": "Molochhorridusarecool1970",
-  "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/6/61/Echidna_Little_Desert_National_Park.jpg/960px-Echidna_Little_Desert_National_Park.jpg",
-  "page": "https://commons.wikimedia.org/wiki/File:Echidna_Little_Desert_National_Park.jpg",
-  "reviewed": false,
-  "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
-  "match": "category"
- },
- {
-  "id": "osm:r160864",
-  "name": "Little Desert National Park",
-  "region": "limestone-coast",
   "file": "File:Bearded dragon Little Desert National Park.jpg",
   "licence": "CC BY-SA 4.0",
   "author": "Molochhorridusarecool1970",
@@ -2550,6 +2562,19 @@
   "author": "Molochhorridusarecool1970",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/c/c0/Painted_dragon_Little_Desert_National_Park.jpg/960px-Painted_dragon_Little_Desert_National_Park.jpg",
   "page": "https://commons.wikimedia.org/wiki/File:Painted_dragon_Little_Desert_National_Park.jpg",
+  "reviewed": false,
+  "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "match": "category"
+ },
+ {
+  "id": "osm:r160864",
+  "name": "Little Desert National Park",
+  "region": "limestone-coast",
+  "file": "File:Broken tree, Little Desert National Park.JPG",
+  "licence": "CC BY-SA 4.0",
+  "author": "Enguerrand Blanchy",
+  "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/6/6a/Broken_tree%2C_Little_Desert_National_Park.JPG/960px-Broken_tree%2C_Little_Desert_National_Park.JPG",
+  "page": "https://commons.wikimedia.org/wiki/File:Broken_tree,_Little_Desert_National_Park.JPG",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
   "match": "category"
@@ -2604,19 +2629,6 @@
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
   "match": "category"
- },
- {
-  "id": "osm:r548808",
-  "name": "Little Dip Conservation Park",
-  "region": "limestone-coast",
-  "file": "File:Sternopriscus tasmanicus South Australia Little Dip Conservation Park.JPG",
-  "licence": "CC BY-SA 3.0",
-  "author": "Michael Munich",
-  "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/9/9c/Sternopriscus_tasmanicus_South_Australia_Little_Dip_Conservation_Park.JPG/960px-Sternopriscus_tasmanicus_South_Australia_Little_Dip_Conservation_Park.JPG",
-  "page": "https://commons.wikimedia.org/wiki/File:Sternopriscus_tasmanicus_South_Australia_Little_Dip_Conservation_Park.JPG",
-  "reviewed": false,
-  "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
-  "match": "search"
  },
  {
   "id": "osm:n418751925",
@@ -2682,19 +2694,6 @@
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by/3.0",
   "match": "nearby"
- },
- {
-  "id": "osm:n418752066",
-  "name": "Wangarra Lookout",
-  "region": "flinders",
-  "file": "File:Ctenophorus modestus, Wangarra, Lookout Trail, Flinders Ranges SA 5434, Australia imported from iNaturalist photo 349753841.jpg",
-  "licence": "CC BY-SA 4.0",
-  "author": "(c) Lachlan Copeland, some rights reserved (CC BY-SA)",
-  "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/9/98/Ctenophorus_modestus%2C_Wangarra%2C_Lookout_Trail%2C_Flinders_Ranges_SA_5434%2C_Australia_imported_from_iNaturalist_photo_349753841.jpg/960px-Ctenophorus_modestus%2C_Wangarra%2C_Lookout_Trail%2C_Flinders_Ranges_SA_5434%2C_Australia_imported_from_iNaturalist_photo_349753841.jpg",
-  "page": "https://commons.wikimedia.org/wiki/File:Ctenophorus_modestus,_Wangarra,_Lookout_Trail,_Flinders_Ranges_SA_5434,_Australia_imported_from_iNaturalist_photo_349753841.jpg",
-  "reviewed": false,
-  "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
-  "match": "search"
  },
  {
   "id": "osm:n772357603",
@@ -3147,7 +3146,7 @@
   "page": "https://commons.wikimedia.org/wiki/File:Tumby_Bay_Jetty.jpg",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
-  "match": "nearby"
+  "match": "category"
  },
  {
   "id": "osm:w169448137",
@@ -3199,7 +3198,7 @@
   "page": "https://commons.wikimedia.org/wiki/File:Elliston_Jetty,_2017_(02).jpg",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
-  "match": "nearby"
+  "match": "category"
  },
  {
   "id": "osm:w959755366",
@@ -3212,7 +3211,7 @@
   "page": "https://commons.wikimedia.org/wiki/File:Elliston_Jetty,_2017_(03).jpg",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
-  "match": "nearby"
+  "match": "category"
  },
  {
   "id": "osm:w959755366",
@@ -3225,7 +3224,7 @@
   "page": "https://commons.wikimedia.org/wiki/File:Elliston_Jetty,_2017_(01).jpg",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
-  "match": "nearby"
+  "match": "category"
  },
  {
   "id": "osm:w959755366",
@@ -3238,7 +3237,7 @@
   "page": "https://commons.wikimedia.org/wiki/File:Elliston_Jetty,_July_2026_04.jpg",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
-  "match": "nearby"
+  "match": "category"
  },
  {
   "id": "osm:r542961",
@@ -3264,19 +3263,6 @@
   "page": "https://commons.wikimedia.org/wiki/File:01_Lake_Gilles_03.JPG",
   "reviewed": false,
   "match": "p18"
- },
- {
-  "id": "osm:r558094",
-  "name": "Lake Gilles Conservation Park",
-  "region": "eyre",
-  "file": "File:Gilbert's Whistler Lake Gilles SA by Grahame Drady Wiki.jpg",
-  "licence": "CC BY-SA 4.0",
-  "author": "Podargus strigoides",
-  "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/5/5a/Gilbert%27s_Whistler_Lake_Gilles_SA_by_Grahame_Drady_Wiki.jpg/960px-Gilbert%27s_Whistler_Lake_Gilles_SA_by_Grahame_Drady_Wiki.jpg",
-  "page": "https://commons.wikimedia.org/wiki/File:Gilbert%27s_Whistler_Lake_Gilles_SA_by_Grahame_Drady_Wiki.jpg",
-  "reviewed": false,
-  "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
-  "match": "category"
  },
  {
   "id": "osm:r558094",
@@ -3494,45 +3480,6 @@
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
   "match": "p18"
- },
- {
-  "id": "osm:r5401082",
-  "name": "Lysterfield Park",
-  "region": "vic-yarra",
-  "file": "File:Egretta novaehollandiae -Lysterfield Park, Melbourne, Victoria, Australia -flying-8 (1).jpg",
-  "licence": "CC BY 2.0",
-  "author": "Wayne Butterworth from Melbourne, Australia",
-  "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/3/3e/Egretta_novaehollandiae_-Lysterfield_Park%2C_Melbourne%2C_Victoria%2C_Australia_-flying-8_%281%29.jpg/960px-Egretta_novaehollandiae_-Lysterfield_Park%2C_Melbourne%2C_Victoria%2C_Australia_-flying-8_%281%29.jpg",
-  "page": "https://commons.wikimedia.org/wiki/File:Egretta_novaehollandiae_-Lysterfield_Park,_Melbourne,_Victoria,_Australia_-flying-8_(1).jpg",
-  "reviewed": false,
-  "licenceUrl": "https://creativecommons.org/licenses/by/2.0",
-  "match": "search"
- },
- {
-  "id": "osm:r5401082",
-  "name": "Lysterfield Park",
-  "region": "vic-yarra",
-  "file": "File:Egretta novaehollandiae -Lysterfield Park, Melbourne, Victoria, Australia -flying-8.jpg",
-  "licence": "CC BY 2.0",
-  "author": "Wayne Butterworth from Melbourne, Australia",
-  "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/c/ca/Egretta_novaehollandiae_-Lysterfield_Park%2C_Melbourne%2C_Victoria%2C_Australia_-flying-8.jpg/960px-Egretta_novaehollandiae_-Lysterfield_Park%2C_Melbourne%2C_Victoria%2C_Australia_-flying-8.jpg",
-  "page": "https://commons.wikimedia.org/wiki/File:Egretta_novaehollandiae_-Lysterfield_Park,_Melbourne,_Victoria,_Australia_-flying-8.jpg",
-  "reviewed": false,
-  "licenceUrl": "https://creativecommons.org/licenses/by/2.0",
-  "match": "search"
- },
- {
-  "id": "osm:r5401082",
-  "name": "Lysterfield Park",
-  "region": "vic-yarra",
-  "file": "File:Egretta novaehollandiae -Lysterfield Park, Melbourne, Victoria, Australia-8.jpg",
-  "licence": "CC BY 2.0",
-  "author": "Wayne Butterworth from Melbourne, Australia",
-  "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/6/6e/Egretta_novaehollandiae_-Lysterfield_Park%2C_Melbourne%2C_Victoria%2C_Australia-8.jpg/960px-Egretta_novaehollandiae_-Lysterfield_Park%2C_Melbourne%2C_Victoria%2C_Australia-8.jpg",
-  "page": "https://commons.wikimedia.org/wiki/File:Egretta_novaehollandiae_-Lysterfield_Park,_Melbourne,_Victoria,_Australia-8.jpg",
-  "reviewed": false,
-  "licenceUrl": "https://creativecommons.org/licenses/by/2.0",
-  "match": "search"
  },
  {
   "id": "osm:r5401082",
@@ -3791,7 +3738,7 @@
   "page": "https://commons.wikimedia.org/wiki/File:Aire_River.jpg",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
-  "match": "search"
+  "match": "item"
  },
  {
   "id": "osm:n295230484",
@@ -4129,7 +4076,7 @@
   "page": "https://commons.wikimedia.org/wiki/File:Henderson_Falls_Lorne_Victoria_Australia_-_panoramio.jpg",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
-  "match": "nearby"
+  "match": "item"
  },
  {
   "id": "osm:n2450436278",
@@ -4142,7 +4089,7 @@
   "page": "https://commons.wikimedia.org/wiki/File:150208-009_Lower_Kalimna_Falls.jpg",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
-  "match": "nearby"
+  "match": "item"
  },
  {
   "id": "osm:n3614119132",
@@ -4356,6 +4303,19 @@
   "id": "osm:n4884870922",
   "name": "tamblingan lake",
   "region": "bali",
+  "file": "File:Lake Tamblingan.jpg",
+  "licence": "CC BY 2.0",
+  "author": "Dave",
+  "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/e/e6/Lake_Tamblingan.jpg/960px-Lake_Tamblingan.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Lake_Tamblingan.jpg",
+  "reviewed": false,
+  "licenceUrl": "https://creativecommons.org/licenses/by/2.0",
+  "match": "search"
+ },
+ {
+  "id": "osm:n4884870922",
+  "name": "tamblingan lake",
+  "region": "bali",
   "file": "File:Bali Tamblingan Lake Milky Way.jpg",
   "licence": "CC BY 2.0",
   "author": "Zexsen Xie",
@@ -4376,6 +4336,19 @@
   "page": "https://commons.wikimedia.org/wiki/File:Golden_Sky_At_Tamblingan_Lake_(69070945).jpeg",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by/3.0",
+  "match": "search"
+ },
+ {
+  "id": "osm:n4884870922",
+  "name": "tamblingan lake",
+  "region": "bali",
+  "file": "File:Lake Tamblingan - Bali S4E2541 (30019550602).jpg",
+  "licence": "CC BY-SA 2.0",
+  "author": "Francesco Veronesi from Italy",
+  "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/0/01/Lake_Tamblingan_-_Bali_S4E2541_%2830019550602%29.jpg/960px-Lake_Tamblingan_-_Bali_S4E2541_%2830019550602%29.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Lake_Tamblingan_-_Bali_S4E2541_(30019550602).jpg",
+  "reviewed": false,
+  "licenceUrl": "https://creativecommons.org/licenses/by-sa/2.0",
   "match": "search"
  },
  {
@@ -4522,6 +4495,19 @@
   "match": "nearby"
  },
  {
+  "id": "osm:r23150246",
+  "name": "Pantai Lovina",
+  "region": "bali",
+  "file": "File:Lovina, sunset (6826846740).jpg",
+  "licence": "CC BY 2.0",
+  "author": "Arian Zwegers",
+  "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/c/c5/Lovina%2C_sunset_%286826846740%29.jpg/960px-Lovina%2C_sunset_%286826846740%29.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Lovina,_sunset_(6826846740).jpg",
+  "reviewed": false,
+  "licenceUrl": "https://creativecommons.org/licenses/by/2.0",
+  "match": "category"
+ },
+ {
   "id": "osm:r9732447",
   "name": "Mandala Wisata Wenara Wana",
   "region": "bali",
@@ -4550,6 +4536,19 @@
   "id": "osm:w460354842",
   "name": "Kebun Raya Bali",
   "region": "bali",
+  "file": "File:DJI 0128 Bali Botanic Garden.jpg",
+  "licence": "CC BY-SA 4.0",
+  "author": "Bali Botanic Garden",
+  "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/4/41/DJI_0128_Bali_Botanic_Garden.jpg/960px-DJI_0128_Bali_Botanic_Garden.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:DJI_0128_Bali_Botanic_Garden.jpg",
+  "reviewed": false,
+  "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "match": "category"
+ },
+ {
+  "id": "osm:w460354842",
+  "name": "Kebun Raya Bali",
+  "region": "bali",
   "file": "File:KEBUN RAYA BALI oleh IMROATIN HASANA.jpg",
   "licence": "CC BY-SA 4.0",
   "author": "Imroatinhasana",
@@ -4568,19 +4567,6 @@
   "author": "Anggabuana",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/b/b0/Kebun_Raya_Bali_Bedugul_5.jpg/960px-Kebun_Raya_Bali_Bedugul_5.jpg",
   "page": "https://commons.wikimedia.org/wiki/File:Kebun_Raya_Bali_Bedugul_5.jpg",
-  "reviewed": false,
-  "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
-  "match": "nearby"
- },
- {
-  "id": "osm:w460354842",
-  "name": "Kebun Raya Bali",
-  "region": "bali",
-  "file": "File:Kebun Raya Bali Bedugul.jpg",
-  "licence": "CC BY-SA 4.0",
-  "author": "Anggabuana",
-  "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/2/23/Kebun_Raya_Bali_Bedugul.jpg/960px-Kebun_Raya_Bali_Bedugul.jpg",
-  "page": "https://commons.wikimedia.org/wiki/File:Kebun_Raya_Bali_Bedugul.jpg",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
   "match": "nearby"

@@ -121,3 +121,14 @@ test("a place's own Commons category is looked up only under a full name that sa
   expect(ownCategoryName({ name: 'The Wheatsheaf Hotel' })).toBeNull();
   expect(ownCategoryName({ name: null })).toBeNull();
 });
+
+test('a plant or animal photographed at the place is not a photo of the place', () => {
+  const creek: PhotoPlace = { id: 'osm:w2', name: 'Cobbler Creek Recreation Park', kind: 'reserve', lonlat: [138.66, -34.80], area: 'South Australia' };
+  const at: [number, number] = [138.661, -34.801];
+  expect(rejectReason(F('Columba livia (rock pigeon) in Cobbler creek', { where: at }), creek, 'category')).not.toBeNull();
+  expect(rejectReason(F('Red gum, Cobbler Creek', { where: at, description: 'Eucalyptus camaldulensis' }), creek, 'nearby')).not.toBeNull();
+  expect(rejectReason(F('Australian Spotted Crake Porzana fluminea Cobbler Creek', { where: at }), creek, 'category')).not.toBeNull();
+  expect(rejectReason(F('Emu, Cobbler Creek Recreation Park', { where: at }), creek, 'category')).not.toBeNull();
+  // the view itself still counts
+  expect(rejectReason(F('Cobbler Creek Recreation Park walking trail', { where: at }), creek, 'category')).toBeNull();
+});

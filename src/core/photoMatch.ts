@@ -66,6 +66,12 @@ export function reachM(kind: PlaceKind): number {
 const NOT_A_VIEW = /\b(map|maps|locator|location map|plan|diagram|logo|coat of arms|flag|seal|emblem|chart|graph|document|letter|newspaper|poster|advert|advertisement|stamp|postcard|screenshot|panel|information board|interpretive|noticeboard|drawing|painting|sketch|illustration|engraving|lithograph|svg)\b/;
 const OFF_SUBJECT = /\b(road|rd|street|st|avenue|ave|parade|terrace|lane|highway|hwy|intersection|roundabout|house|houses|home|homes|residence|villa|church|chapel|cathedral|school|college|hotel|motel|pub|tavern|station|railway|bus|buses|tram|trams|train|trains|sign|signs|signage|council|chambers|town hall|portrait|grave|graves|cemetery|headstone|plaque|interior|inside|menu|car|cars|vehicle|ute|truck|motorbike|shop|shops|shopfront|store|restaurant|cafe|kiosk|toilet|toilets|carpark|car park|parking|bin|letterbox|mural|graffiti|library|playground|equipment|bench|bbq|barbecue|shelter|people|person|man|woman|girl|boy|children|selfie|wedding|family|protest|rally|crowd|team|band|concert|festival|election|campaign|mayor|police|ambulance|fire truck|construction|demolition|roadworks|storm damage|flood damage|bushfire|burnt|burned|aftermath|visitor centre|visitors centre|visitor center|orchid|orchids|flower|flowers|wildflower|wildflowers|fungus|fungi|lichen|moss|moth|butterfly|beetle|insect|spider|lizard|skink|snake|frog|specimen|fossil|fossils|formation|seed|seeds|leaf|leaves|female|male|juvenile|pup|chick|nest)\b/;
 
+/** Plants and animals named in a file's title: a picture of them, not of the place ("Kangaroo Island" is a place, so no kangaroos). */
+const WILDLIFE = /\b(gum|gums|eucalyptus|banksia|acacia|melaleuca|grevillea|hakea|callistemon|leptospermum|xanthorrhoea|allocasuarina|casuarina|correa|hibbertia|pultenaea|calytrix|goodenia|dianella|lomandra|olearia|westringia|myoporum|atriplex|rhagodia|eremophila|kunzea|bursaria|pittosporum|exocarpos|santalum|dodonaea|pimelea|thomasia|epacris|brachyloma|xanthosia|goodia|caladenia|pterostylis|diuris|thelymitra|bird|birds|galah|cockatoo|parrot|rosella|honeyeater|kookaburra|magpie|pigeon|dove|duck|ducks|swan|swans|heron|egret|ibis|gull|gulls|pelican|cormorant|wren|robin|finch|ferry|ferries|crake|emu|emus|dolphin|dolphins|monkey|monkeys|macaque|macaques|wallaby|koala|echidna|possum)\b/;
+
+/** A species' Latin name in a file's title ("Columba livia", "Eucalyptus leucoxylon"): a picture of the plant or animal. */
+const SPECIES = /\b[A-Z][a-z]{3,} [a-z]{3,}(us|um|is|ii|ae|ea|ia|ensis|oides|atus|ata|ana|anus|ica|icus|ella|ellus)\b/;
+
 /** What a view of a place is called in a file's title ("Stormy weather at the beach", "Sailing past the jetty"). */
 const SCENE = /\b(beach|beaches|jetty|pier|sea|ocean|sand|sands|dune|dunes|coast|coastline|shore|foreshore|sunset|sunrise|dusk|dawn|morning|evening|view|views|vista|panorama|panoramic|landscape|seascape|wave|waves|surf|bay|cove|cliff|cliffs|headland|wetland|wetlands|lake|lagoon|creek|river|estuary|falls|waterfall|cascade|gorge|lookout|summit|trail|walk|track|boardwalk|path|park|reserve|garden|gardens|forest|bush|bushland|scrub|hills|hill|valley|range|ranges|aerial|from the air|ruins|fort|castle|mine|island|tide|reef|rocks|mangroves|marsh|swamp|pond|ponds)\b/;
 /** A title that names a place ("Grange Beach", "Fort Glanville") which isn't ours: some other place. */
@@ -107,6 +113,7 @@ export function namesToFind(p: PhotoPlace): string[] {
 }
 
 const words = (s: string) => ` ${normName(s)} `;
+const KANGAROO = / kangaroos? (?!island )/;
 /** Does the text mention one of these names as whole words? */
 export function mentions(text: string, names: string[]): string | null {
   const t = words(text);
@@ -144,6 +151,9 @@ export function rejectReason(f: CommonsFile, p: PhotoPlace, how: PhotoMatch): st
   }
   if (how === 'p18') return null;
   if (hit(OFF_SUBJECT)) return 'something else in the picture';
+  if (KANGAROO.test(words(f.title)) && !/kangaroo/.test(own.replace(/kangaroo island/g, ''))) return 'a plant or animal';
+  if (words(f.title).match(new RegExp(WILDLIFE.source, 'g'))?.some((w) => !own.includes(` ${w.trim()} `))) return 'a plant or animal';
+  if (SPECIES.test(`${f.title} ${f.description}`) && !SPECIES.test([p.name, ...(p.aka ?? [])].join(' '))) return 'a plant or animal (a species name)';
   if (archival(f)) return 'an old archive picture';
   const names = namesToFind(p);
   if (how === 'nearby' && !f.where) return 'no location';
@@ -166,6 +176,10 @@ export function rejectReason(f: CommonsFile, p: PhotoPlace, how: PhotoMatch): st
   if (!SCENE.test(words(f.title))) return 'the title is about something else';
   if (namesOther(f.title)) return 'the title names another place';
   if (mentions(f.description, names)) return null;
+  // in the place's own Commons category, titled as a view of it ("Waterfall in winter", "View
+  // from the summit") and taken right there (its position was checked above): the category is the
+  // name. A file with no position needs the place named in its text.
+  if (how === 'category' && f.where) return null;
   if (how === 'nearby' && mentions(f.categories, names)) return null;
   return 'does not name the place';
 }

@@ -146,8 +146,8 @@ async function generated(params: Record<string, string>): Promise<CommonsFile[]>
 export const nearbyFiles = (at: LonLat, radiusM: number) =>
   generated({ generator: 'geosearch', ggscoord: `${at[1]}|${at[0]}`, ggsradius: String(Math.min(10000, Math.round(radiusM))), ggsnamespace: '6', ggslimit: '50' });
 /** Files whose text matches the name (Commons search), for places with nothing tagged nearby. */
-export const searchFiles = (name: string) =>
-  generated({ generator: 'search', gsrsearch: `"${name.replace(/"/g, '')}" filetype:bitmap`, gsrnamespace: '6', gsrlimit: '20' });
+export const searchFiles = (name: string, area?: string) =>
+  generated({ generator: 'search', gsrsearch: `"${name.replace(/"/g, '')}"${area ? ` "${area.replace(/"/g, '')}"` : ''} filetype:bitmap`, gsrnamespace: '6', gsrlimit: '20' });
 export const categoryFiles = (category: string) =>
   generated({ generator: 'categorymembers', gcmtitle: `Category:${category.replace(/^Category:/, '')}`, gcmtype: 'file', gcmlimit: '50' });
 
@@ -240,7 +240,7 @@ const asPhoto = (f: CommonsFile, how: PhotoMatch, reviewed: boolean, of?: string
  * Photos for every entry, in the order given (put the most important places first: with a time
  * budget, the rest keep the photos they had). Mutates and returns the entries.
  */
-export async function enrichPhotos(entries: Entry[], reviews: Record<string, Review>, log = console.log, areas: Record<string, string> = {}): Promise<Entry[]> {
+export async function enrichPhotos(entries: Entry[], reviews: Record<string, Review>, log = console.log, areas: Record<string, string> = {}, reviewedNames: Record<string, string[]> = {}): Promise<Entry[]> {
   const byId = new Map(entries.map((e) => [e.id, e]));
   // places the map doesn't link to Wikidata: an item with their exact name, standing there
   // (remembered in evidence.item, so a later run needn't look again)
@@ -263,9 +263,12 @@ export async function enrichPhotos(entries: Entry[], reviews: Record<string, Rev
     if (it && !it.person && (!it.coord || haversine(it.coord, e.lonlat) < itemReachM(e.kind))) p18.set(e.id, it.p18);
   }
   const p18Info = await fileInfo([...p18.values()].flat());
+  log(`photos: ${[...p18.values()].flat().length} item images, ${p18Info.size} read from Commons`);
   // a lookup that failed (rate limits, time): every place keeps what it had as well
   const wholeRunPartial = apiFailures() > startFailures;
-  const place = (e: Entry): PhotoPlace => ({ id: e.id, name: e.name, kind: e.kind, lonlat: e.lonlat, aka: e.aka, related: (e.related ?? []).map((r) => ({ name: r.name, lonlat: r.lonlat })), area: areas[e.region] });
+  // other names a reviewer gave the place (a curated destination's title: "Ochre Point" for Moana
+  // Sands Conservation Park), so files named that way are found too; only for matching
+  const place = (e: Entry): PhotoPlace => ({ id: e.id, name: e.name, kind: e.kind, lonlat: e.lonlat, aka: [...(e.aka ?? []), ...(reviewedNames[e.id] ?? [])], related: (e.related ?? []).map((r) => ({ name: r.name, lonlat: r.lonlat })), area: areas[e.region] });
   const consider = (e: Entry, f: CommonsFile, how: PhotoMatch) => {
     if (rejectReason(f, place(e), how)) return;
     found.push({ placeId: e.id, file: f, how, d: f.where ? haversine(f.where, e.lonlat) : 0 });
@@ -289,13 +292,18 @@ export async function enrichPhotos(entries: Entry[], reviews: Record<string, Rev
       for (const r of e.related ?? []) for (const f of await nearbyFiles(r.lonlat, 500)) consider(e, f, 'nearby');
       // nothing tagged close by: look the name up (strict: the title names it, and it's there)
       if (!found.some((x) => x.placeId === e.id) && e.name && e.name.length >= 8) for (const f of await searchFiles(e.name)) consider(e, f, 'search');
+      // a common name ("Shell Beach") finds other states' files first: ask again with the state or island
+      if (!found.some((x) => x.placeId === e.id) && e.name && e.name.length >= 8 && areas[e.region] && process.env.PHOTO_AREA_SEARCH !== '0') for (const f of await searchFiles(e.name, areas[e.region])) if (f.where) consider(e, f, 'search'); // and it must have been taken there: "Victoria" is in many a file about elsewhere
     }
+    // a featured place with fewer than two views: look up the names a reviewer gave it as well
+    if (found.filter((x) => x.placeId === e.id).length < 2) for (const n of reviewedNames[e.id] ?? []) if (n.length >= 8) for (const f of await searchFiles(n)) consider(e, f, 'search');
     done.add(e.id);
     if (wholeRunPartial || apiFailures() > before) partial.add(e.id);
     if (++n % 25 === 0) log(`photos: ${n} places searched, ${apiCalls()} requests`);
   }
 
   const chosen = assignFiles(found, 4);
+  log(`photos: ${found.length} files matched, for ${new Set(found.map((x) => x.placeId)).size} places; ${partial.size} places' lookups were cut short (${apiFailures()} failed requests)`);
   for (const e of entries) {
     const rv = reviews[e.id] ?? (e.aliases ?? []).map((a) => reviews[a]).find(Boolean);
     const decided = rv?.photos ?? {};
