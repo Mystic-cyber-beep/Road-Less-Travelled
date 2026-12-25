@@ -49,7 +49,7 @@ async function main() {
   const before: Entry[] = JSON.parse(JSON.stringify(raw.places));
   const reviewsPath = path.join(ROOT, 'tools/catalogue/reviews.json');
   const reviews: Record<string, Review> = fs.existsSync(reviewsPath) ? JSON.parse(fs.readFileSync(reviewsPath, 'utf8')).reviews : {};
-  configure({ cache: path.join(ROOT, 'build/photo-cache'), minutes: Number(process.env.PHOTO_MINUTES ?? 90) });
+  configure({ cache: path.join(ROOT, 'build/photo-cache'), minutes: Number(process.env.PHOTO_MINUTES ?? 90), offline: process.env.PHOTO_OFFLINE === '1' });
   const merged = canonicaliseEntries(raw.places);
   console.log(`merge: ${raw.places.length} records → ${merged.length} destinations`);
   const order = photoOrder(merged);

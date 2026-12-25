@@ -1,5 +1,5 @@
 import { LonLat, haversine } from '../core/geo';
-import { idsOf, namesOf } from '../core/canonical';
+import { idsOf, namesOf, samePlace } from '../core/canonical';
 import { Place, PlaceKind, THEMED_KINDS } from '../core/places';
 
 /**
@@ -52,6 +52,32 @@ export function catalogueEntryFor(p: Pick<Place, 'id'> & { aliases?: string[] })
     if (e) return e;
   }
   return null;
+}
+
+/**
+ * The catalogue entry that is this place: by id first, else (a place reached another way: a live
+ * map record, a feed post's tagged place, an older pin) the entry that is the same destination by
+ * the merge rules (src/core/canonical.ts: same Wikidata item, or the same name close by). Never a
+ * different place nearby. Remembered per place, so lists don't scan the catalogue on each render.
+ */
+const sameMemo = new Map<string, CatalogueEntry | null>();
+export function catalogueSameAs(p: Pick<Place, 'id' | 'kind' | 'name' | 'lonlat'> & Partial<Pick<Place, 'aliases' | 'wikidata' | 'also' | 'feature'>>): CatalogueEntry | null {
+  const direct = catalogueEntryFor(p);
+  if (direct) return direct;
+  if (!p.lonlat || !Number.isFinite(p.lonlat[0]) || !Number.isFinite(p.lonlat[1]) || (!p.name && !p.wikidata)) return null;
+  const key = `${p.id}|${p.kind}|${p.name ?? ''}|${p.wikidata ?? ''}|${p.lonlat[0].toFixed(5)},${p.lonlat[1].toFixed(5)}`;
+  if (sameMemo.has(key)) return sameMemo.get(key)!;
+  const me = { ...p, source: 'osm', info: {} } as Place;
+  let best: { e: CatalogueEntry; d: number } | null = null;
+  for (const e of catalogue().places) {
+    if (Math.abs(e.lonlat[1] - p.lonlat[1]) > 0.05 || Math.abs(e.lonlat[0] - p.lonlat[0]) > 0.06) continue;
+    if (!samePlace(asPlace(e), me, haversine)) continue;
+    const d = haversine(e.lonlat, p.lonlat);
+    if (!best || d < best.d) best = { e, d };
+  }
+  if (sameMemo.size > 2000) sameMemo.clear();
+  sameMemo.set(key, best?.e ?? null);
+  return best?.e ?? null;
 }
 
 /** A Commons file's own page ("File:A b.jpg" → https://commons.wikimedia.org/wiki/File:A_b.jpg). */

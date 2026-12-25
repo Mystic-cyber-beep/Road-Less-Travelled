@@ -13,6 +13,9 @@ import type { PlaceKind } from './places';
  *  - a real photograph: JPEG/PNG/WebP, at least 640 px, not a map, diagram, logo or document;
  *  - identity, by how the file was found:
  *      p18       the place's own Wikidata item's image (the item is linked from the map);
+ *      item      the image of a Wikidata item the map doesn't link, but which has the place's exact
+ *                full name and stands where it is (itemNamed); held to the category rules below,
+ *                because the link is ours, not the map's;
  *      category  in the Commons category of that item, AND the file's own title or description
  *                names the place (a suburb's category is full of streets and churches);
  *      nearby    taken within a short distance (by the file's own coordinates), AND its title,
@@ -22,7 +25,7 @@ import type { PlaceKind } from './places';
  *    pictures are left out unless found as the item's own image.
  * The same picture is never given to two places (see assignFiles).
  */
-export type PhotoMatch = 'p18' | 'category' | 'nearby' | 'search';
+export type PhotoMatch = 'p18' | 'item' | 'category' | 'nearby' | 'search';
 
 export interface CommonsFile {
   file: string; // "File:Henley Beach Jetty.jpg"
@@ -167,6 +170,28 @@ export function rejectReason(f: CommonsFile, p: PhotoPlace, how: PhotoMatch): st
   return 'does not name the place';
 }
 
+/**
+ * Is a Wikidata item (its labels and other names, in any language) the place itself? Only by the
+ * place's exact full name, of at least two words ("Ingalalla Falls", never "Ingalalla" or "Falls"),
+ * and the caller checks the item stands within itemReachM of the place. A town or suburb that
+ * shares a one-word name never qualifies.
+ */
+export function itemNamed(p: Pick<PhotoPlace, 'name' | 'aka'>, labels: string[]): boolean {
+  const ours = new Set([p.name, ...(p.aka ?? [])].filter((n): n is string => !!n).map(normName).filter((n) => n.includes(' ') && n.length >= 6));
+  return labels.some((l) => ours.has(normName(l)));
+}
+
+/**
+ * The Commons category a place without a Wikidata item may have under its own name: only a name of
+ * two words or more that ends in what the place is ("Ingalalla Falls", "Hindmarsh Valley Falls"),
+ * so a town's or suburb's category is never taken for the place. Null when there's no such name.
+ */
+export function ownCategoryName(p: Pick<PhotoPlace, 'name'>): string | null {
+  const n = (p.name ?? '').trim();
+  if (!/\s/.test(n) || n.length < 8) return null;
+  return /\b(falls|waterfall|cascades?|beach|jetty|pier|lookout|gorge|gardens?|conservation park|national park|recreation park|reserve|wetlands?|lagoon|lake|summit|cove|caves?|blowhole|bay|point|headland|island|dunes|creek|forest|trail)$/i.test(n) ? n : null;
+}
+
 /** When the picture is of a related point (the jetty on its beach), say which. */
 export function photoOf(f: CommonsFile, p: PhotoPlace): string | undefined {
   const label = `${f.title} ${f.description} ${f.categories}`;
@@ -178,7 +203,7 @@ export function photoOf(f: CommonsFile, p: PhotoPlace): string | undefined {
   return undefined;
 }
 
-const MATCH_ORDER: Record<PhotoMatch, number> = { p18: 0, category: 1, nearby: 2, search: 3 };
+const MATCH_ORDER: Record<PhotoMatch, number> = { p18: 0, item: 1, category: 2, nearby: 3, search: 4 };
 
 /**
  * Every file goes to one place only: its own Wikidata image first, then its category, then the
