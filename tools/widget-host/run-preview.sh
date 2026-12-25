@@ -390,6 +390,7 @@ tap "^Open Instagram post" ; sleep 5; appshot 91-open-instagram 1; back; sleep 2
 tap "^1 / |See all .* photos" ; sleep 5; appshot 92-gallery-1 1; adb shell input swipe 900 700 150 700 300; sleep 2; appshot 92-gallery-2 1; tap "^Next photo" ; sleep 2; appshot 92-gallery-3 1; back
 open_link add-link 5; adb shell input text "Mount%sBarker%sSummit" ; tap "^Continue" ; sleep 9; appshot 93-mount-barker-search 1; back
 open_link scenic-drives 5 && appshot 94-scenic-drives 1 && swipe_up && appshot 94-scenic-drives-2 1
+to_top; tap "^1 / |See all .* photos" ; sleep 4; appshot 94-drive-gallery 1; adb shell input swipe 900 700 150 700 300; sleep 2; appshot 94-drive-gallery-2 1; back
 tap "^Coastal roads" ; sleep 1; tap "^45 min" ; sleep 1; appshot 94-scenic-coast-45 1; to_top; tap "^All$" ; tap "^Any time" ; back
 
 # ---- Themed days and the discovery catalogue ----

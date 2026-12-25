@@ -66,9 +66,20 @@ export function leadPhotoKey(p: Place): string | null {
 /** Has a real licensed photo we know of (bundled or in the catalogue). */
 export const hasKnownPhoto = (p: Place) => !!leadPhotoKey(p);
 
+/** A scenic drive's own photos, hero first (src/data/drivePhotos.json, bundled with the app). */
+export function drivePhotos(routeId: string): GalleryPhoto[] {
+  const { DRIVE_PHOTOS } = require('../data/drivePhotos.generated') as typeof import('../data/drivePhotos.generated');
+  return DRIVE_PHOTOS.filter((d) => d.route === routeId).sort((a, b) => Number(b.hero) - Number(a.hero)).map((d) => ({
+    key: `drive:${d.file}`, uri: '', asset: d.image, caption: d.caption, link: d.page,
+    credit: `Photo: ${d.author} · ${d.licence}${d.resized ? ' · resized' : ''} · Wikimedia Commons`, short: `© ${d.author} · ${d.licence}`,
+  }));
+}
+
 export async function placeGallery(p: Place): Promise<GalleryPhoto[]> {
   // a contribution saved against any record folded into this card still belongs to it
   const [commons, community] = await Promise.all([placePhotos(p).catch(() => []), approvedFor(idsOf(p)).catch(() => [])]);
+  // a scenic drive: its reviewed, bundled photos (the road, its stops and its end), credited
+  if (p.id.startsWith('scenic:')) return drivePhotos(p.id);
   const curated = curatedPhoto(p);
   const seen = new Set<string>(curated ? [fileKey(curated.key)] : []);
   const fresh = (g: GalleryPhoto) => (seen.has(fileKey(g.key)) ? false : (seen.add(fileKey(g.key)), true));

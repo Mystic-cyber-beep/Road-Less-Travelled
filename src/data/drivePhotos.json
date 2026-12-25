@@ -1,0 +1,99 @@
+{
+ "_note": "Scenic drive photos (founder research 20:59, 25 Dec): each file was looked at before use. tools/drive-photos.mjs fetches author, licence and licence link from Commons (never typed), saves a 960 px copy in assets/drives/ and writes src/data/drivePhotos.generated.ts. use:false = reviewed and left out, with why.",
+ "photos": [
+  {
+   "route": "scenic:route-31-coastal",
+   "file": "Sunset over the old jetty , Port Willunga.jpg",
+   "caption": "Sunset over the old jetty pylons at Port Willunga, on the route",
+   "use": true
+  },
+  {
+   "route": "scenic:route-31-coastal",
+   "file": "Sellick Beach looking north.jpg",
+   "caption": "Sellicks Beach looking north, at the end of the route",
+   "use": true,
+   "hero": true
+  },
+  {
+   "route": "scenic:route-31-coastal",
+   "file": "Esplanade, Sellicks Beach 20261205-154552.jpg",
+   "caption": "The Esplanade at Sellicks Beach, near the south end of the route",
+   "use": false,
+   "why": "Reviewed 25 Dec: an ordinary suburban street, not a picture of why the drive is worth it"
+  },
+  {
+   "route": "scenic:route-52-hills-seascapes",
+   "file": "Rapid Bay Coastline - South Australia.jpg",
+   "caption": "The coastline at Rapid Bay, on the route",
+   "use": true,
+   "hero": true
+  },
+  {
+   "route": "scenic:route-52-hills-seascapes",
+   "file": "Rapid Bay shoreline.JPG",
+   "caption": "The shore at Rapid Bay",
+   "use": true
+  },
+  {
+   "route": "scenic:nz-catlins",
+   "file": "View over Tautuku Bay 2.jpg",
+   "caption": "Tautuku Bay in the Catlins, near Papatowai",
+   "use": true,
+   "hero": true
+  },
+  {
+   "route": "scenic:nz-catlins",
+   "file": "Tautuku Bay - panoramio (1).jpg",
+   "caption": "Tautuku Bay, the Catlins",
+   "use": true
+  },
+  {
+   "route": "scenic:nz-southern-scenic-west",
+   "file": "Lake Te Anau from the shore 11.jpg",
+   "caption": "Lake Te Anau from the shore at Te Anau, the end of the route",
+   "use": true,
+   "hero": true
+  },
+  {
+   "route": "scenic:nz-southern-scenic-west",
+   "file": "Clifden Suspension Bridge Southland I.jpg",
+   "caption": "The historic Clifden Suspension Bridge near Tuatapere (a side stop; not driven over)",
+   "use": false,
+   "why": "Side stop whose current public access is not verified (founder brief: include only once mapped and verified)"
+  },
+  {
+   "route": "scenic:no-atlantic-road",
+   "file": "Atlantic Ocean Road.jpg",
+   "caption": "Storseisundet Bridge on the Atlantic Road",
+   "use": true
+  },
+  {
+   "route": "scenic:no-atlantic-road",
+   "file": "Averøy Atlanterhavsvegen lub 2025-07-26 img20 Storseisundbrua.jpg",
+   "caption": "Storseisundbrua on the Atlantic Road",
+   "use": true,
+   "hero": true
+  },
+  {
+   "route": "scenic:coast-glenelg-seacliff",
+   "file": "Brighton-201212-03.jpg",
+   "caption": "Brighton Jetty at sunset, on the coast road",
+   "use": true,
+   "hero": true
+  },
+  {
+   "route": "scenic:summit-road",
+   "file": "ADH Mount Lofty view Adelaide.jpg",
+   "caption": "The view from Mount Lofty towards Adelaide (from the summit, not the road)",
+   "use": true,
+   "hero": true
+  },
+  {
+   "route": "scenic:norton-summit-road",
+   "file": "Norton Summit Road, Norton Summit 20260928-120842.jpg",
+   "caption": "Norton Summit Road near the Scenic Hotel",
+   "use": true,
+   "hero": true
+  }
+ ]
+}

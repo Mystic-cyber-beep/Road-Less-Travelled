@@ -2,6 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import React, { useEffect, useMemo, useState } from 'react';
 import { Linking, Pressable, ScrollView, View, useWindowDimensions } from 'react-native';
 import { PinButton } from '../components/PinButton';
+import { PlacePhoto } from '../components/PlacePhoto';
 import { RoutePreview } from '../components/RoutePreview';
 import { useThemeStatusBar } from '../components/brand';
 import { Button, Card, Row, T } from '../components/ui';
@@ -96,7 +97,7 @@ function DriveCard({ d, section, min, width }: { d: ScenicDrive; section: boolea
   const navigate = () => Linking.openURL(googleMapsUrl(leg.to, { waypoints: [leg.from, ...leg.via], navigate: true })).catch(() => {});
   return (
     <View style={{ borderRadius: radius.lg, overflow: 'hidden', backgroundColor: t.card, borderWidth: 1, borderColor: t.border }}>
-      <RoutePreview from={leg.from} to={leg.to} stops={leg.via.map((ll, i) => ({ place: { id: `${d.id}:${i}`, kind: 'scenic', name: '', lonlat: ll, source: 'curated', info: {} } as any, main: false, reversed: false } as any))} width={width} height={140} />
+      <PlacePhoto place={place} width={width} height={Math.round(width * 0.56)} compact sub={d.region} />
       <View style={{ padding: 14, gap: 6 }}>
         <T variant="eyebrow" color={t.accentText}>{[d.region ?? 'South Australia', d.country && d.country !== 'AU' ? ({ NZ: 'New Zealand', NO: 'Norway' } as Record<string, string>)[d.country] : null].filter(Boolean).join(' · ')}</T>
         <T style={{ fontFamily: 'Barlow_700Bold', fontSize: 20, lineHeight: 25 }}>{section ? `${leg.name}` : d.name}</T>
@@ -105,6 +106,7 @@ function DriveCard({ d, section, min, width }: { d: ScenicDrive; section: boolea
         <T variant="small">{d.why}</T>
         {sun ? <Row gap={6}><Ionicons name="partly-sunny-outline" size={14} color={t.muted} /><T variant="small">{`Today there: sunrise ${fmtClock(sun.rise, tz)}, sunset ${fmtClock(sun.set, tz)}`}</T></Row> : null}
         {d.check ? <Row gap={6} style={{ alignItems: 'flex-start' }}><Ionicons name="alert-circle-outline" size={14} color={t.accentText} style={{ marginTop: 2 }} /><T variant="small" style={{ flex: 1 }}>{d.check}</T></Row> : null}
+        <RoutePreview from={leg.from} to={leg.to} stops={leg.via.map((ll, i) => ({ place: { id: `${d.id}:${i}`, kind: 'scenic', name: '', lonlat: ll, source: 'curated', info: {} } as any, main: false, reversed: false } as any))} width={width - 28} height={110} />
         {d.waypoints === 'towns' ? <T variant="small" color={t.muted}>The route goes through these towns in order; maps chooses the roads between them, so follow the route signs.</T> : null}
         {d.source ? (
           <Pressable onPress={() => Linking.openURL(d.source!.url).catch(() => {})} accessibilityRole="link">
