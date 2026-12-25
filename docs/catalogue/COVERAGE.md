@@ -8,14 +8,14 @@ A photo here is an openly licensed Wikimedia Commons file (CC0, public domain, C
 
 |  | Before | After |
 | --- | --- | --- |
-| Catalogue places (one per destination) | 1196 | 1192 |
-| Places with at least one photo | 86 (7%) | 167 (14%) |
+| Catalogue places (one per destination) | 1192 | 1192 |
+| Places with at least one photo | 167 (14%) | 164 (14%) |
 | Corroborated/reviewed (promoted) places | 259 | 259 |
-| Promoted places with a photo | 86 (33%) | 99 (38%) |
-| South Australian places with a photo | 57 of 787 | 119 of 783 |
-| Nature places (not businesses) with a photo | 85 of 698 | 166 of 694 |
-| Places with more than one photo | 0 | 85 |
-| Photos in all | 86 | 358 |
+| Promoted places with a photo | 99 (38%) | 99 (38%) |
+| South Australian places with a photo | 119 of 783 | 115 of 783 |
+| Nature places (not businesses) with a photo | 166 of 694 | 163 of 694 |
+| Places with more than one photo | 85 | 85 |
+| Photos in all | 358 | 357 |
 | Photos reviewed by a person | 0 | 0 |
 
 ### The places named after the Samsung review
@@ -23,17 +23,17 @@ A photo here is an openly licensed Wikimedia Commons file (CC0, public domain, C
 | Place | Catalogue entry | Photos before | Photos after | How matched |
 | --- | --- | --- | --- | --- |
 | Semaphore Park Beach | osm:w75687584 | 0 | 0 | – |
-| West Lakes Shore Beach | osm:w75687585 | 0 | 1 | search |
+| West Lakes Shore Beach | osm:w75687585 | 1 | 1 | search |
 | Tennyson Beach | osm:w75687586 | 0 | 0 | – |
-| Semaphore Jetty | osm:w29222191 | 0 | 1 | nearby |
-| Largs Bay Jetty | osm:w29222198 | 0 | 1 | nearby |
-| Grange Jetty | part of Grange Beach | 0 | 1 | nearby |
-| Grange Beach | osm:w23173471 | 0 | 1 | nearby |
-| Henley Beach Jetty | part of Henley Beach | 0 | 3 | p18, category |
-| Henley Beach | osm:n250734877 | 1 | 3 | p18, category |
-| Brighton Jetty | osm:w29222096 | 0 | 4 | nearby |
-| Glenelg Jetty | osm:w29222079 | 0 | 1 | nearby |
-| Greenfields Wetlands | osm:r1530651 | 0 | 1 | search |
+| Semaphore Jetty | osm:w29222191 | 1 | 4 | item, category |
+| Largs Bay Jetty | osm:w29222198 | 1 | 1 | nearby |
+| Grange Jetty | part of Grange Beach | 1 | 1 | nearby |
+| Grange Beach | osm:w23173471 | 1 | 1 | nearby |
+| Henley Beach Jetty | part of Henley Beach | 3 | 3 | p18, category |
+| Henley Beach | osm:n250734877 | 3 | 3 | p18, category |
+| Brighton Jetty | osm:w29222096 | 4 | 4 | nearby |
+| Glenelg Jetty | osm:w29222079 | 1 | 1 | nearby |
+| Greenfields Wetlands | osm:r1530651 | 1 | 1 | search |
 
 ## By region and tier
 
@@ -45,15 +45,15 @@ A photo here is an openly licensed Wikimedia Commons file (CC0, public domain, C
 | Barossa & Gawler | 21 | 0 | 2 | 19 | 4 | 0 | 2 |
 | Clare Valley & Mid North | 18 | 0 | 1 | 17 | 3 | 0 | 1 |
 | Yorke Peninsula | 50 | 0 | 9 | 41 | 7 | 0 | 4 |
-| Kangaroo Island | 82 | 0 | 28 | 54 | 16 | 0 | 3 |
+| Kangaroo Island | 82 | 0 | 28 | 54 | 14 | 0 | 3 |
 | Murray River & Riverland | 60 | 0 | 15 | 45 | 4 | 0 | 3 |
-| Limestone Coast | 75 | 0 | 26 | 49 | 11 | 0 | 4 |
-| Flinders Ranges | 40 | 0 | 9 | 31 | 14 | 0 | 5 |
+| Limestone Coast | 75 | 0 | 26 | 49 | 10 | 0 | 4 |
+| Flinders Ranges | 40 | 0 | 9 | 31 | 13 | 0 | 5 |
 | Eyre Peninsula | 92 | 0 | 35 | 57 | 14 | 0 | 4 |
 | Yarra Valley & Dandenongs (pilot) | 162 | 0 | 16 | 146 | 12 | 0 | 40 |
 | Great Ocean Road (pilot) | 104 | 0 | 23 | 81 | 26 | 0 | 4 |
-| Bali: Ubud & the north (pilot) | 143 | 0 | 11 | 132 | 10 | 0 | 4 |
-| **All** | 1192 | 0 | 259 | 933 | 167 | 0 | 159 |
+| Bali: Ubud & the north (pilot) | 143 | 0 | 11 | 132 | 11 | 0 | 4 |
+| **All** | 1192 | 0 | 259 | 933 | 164 | 0 | 159 |
 
 ## By region and kind
 

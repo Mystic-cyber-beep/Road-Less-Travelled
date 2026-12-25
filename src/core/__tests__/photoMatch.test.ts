@@ -1,4 +1,4 @@
-import { CommonsFile, PhotoPlace, assignFiles, namesToFind, photoOf, rejectReason, usableFile } from '../photoMatch';
+import { CommonsFile, PhotoPlace, assignFiles, itemNamed, namesToFind, ownCategoryName, photoOf, rejectReason, usableFile } from '../photoMatch';
 
 const henley: PhotoPlace = {
   id: 'osm:n250734877', name: 'Henley Beach', kind: 'beach', lonlat: [138.4921, -34.9172], aka: ['Henley Beach Jetty'],
@@ -83,4 +83,52 @@ test('a photo of the related jetty says so; one file goes to one place only', ()
   ]);
   expect(out.get('b')?.map((x) => x.file.title)).toEqual(['Coast near Grange and Henley']);
   expect(out.get('a')?.map((x) => x.file.title)).toEqual(['Item image']);
+});
+
+describe('a Wikidata item the map does not link (item)', () => {
+  const falls: PhotoPlace = { id: 'osm:n1', name: 'Ingalalla Falls', kind: 'waterfall', lonlat: [138.2525, -35.5452], area: 'South Australia' };
+  test('only an item with the exact full name counts as the place', () => {
+    expect(itemNamed(falls, ['Ingalalla Falls'])).toBe(true);
+    expect(itemNamed(falls, ['ingalalla  falls'])).toBe(true);
+    expect(itemNamed(falls, ['Ingalalla'])).toBe(false); // the town or the creek, not the falls
+    expect(itemNamed(falls, ['Ingalalla Falls Road'])).toBe(false);
+    expect(itemNamed({ name: 'Brighton' }, ['Brighton'])).toBe(false); // a one-word name is never enough
+    expect(itemNamed({ name: 'Pantai Pandawa', aka: ['Pandawa Beach'] }, ['Pandawa Beach'])).toBe(true);
+  });
+  test("its image is held to the strict rules, not taken on the item's word", () => {
+    const at: [number, number] = [138.2526, -35.5455];
+    expect(rejectReason(F('Ingalalla Falls in winter', { where: at, categories: '' }), falls, 'item')).toBeNull();
+    // the p18 route would take this; an item we linked ourselves must name the place
+    expect(rejectReason(F('IMG 2041', { where: at, categories: '' }), falls, 'p18')).toBeNull();
+    expect(rejectReason(F('IMG 2041', { where: at, categories: '' }), falls, 'item')).not.toBeNull();
+    expect(rejectReason(F('Ingalalla Falls road sign', { where: at, categories: '' }), falls, 'item')).not.toBeNull();
+    expect(rejectReason(F('Ingalalla Falls', { where: [138.40, -35.60], categories: '' }), falls, 'item')).toBe('taken somewhere else');
+  });
+  test('a map-linked item image outranks one we linked, which outranks category and nearby files', () => {
+    const f = F('Ingalalla Falls');
+    const out = assignFiles([{ placeId: 'b', file: f, how: 'nearby', d: 10 }, { placeId: 'a', file: f, how: 'item', d: 50 }]);
+    expect(out.get('a')?.[0].how).toBe('item');
+    expect(out.has('b')).toBe(false);
+  });
+});
+
+test("a place's own Commons category is looked up only under a full name that says what it is", () => {
+  expect(ownCategoryName({ name: 'Ingalalla Falls' })).toBe('Ingalalla Falls');
+  expect(ownCategoryName({ name: 'Deep Creek Conservation Park' })).toBe('Deep Creek Conservation Park');
+  expect(ownCategoryName({ name: 'Hallett Cove' })).toBe('Hallett Cove'); // a cove: its files must still name it and be there
+  expect(ownCategoryName({ name: 'Semaphore' })).toBeNull(); // a suburb's category is not the beach
+  expect(ownCategoryName({ name: 'Victor Harbor' })).toBeNull();
+  expect(ownCategoryName({ name: 'The Wheatsheaf Hotel' })).toBeNull();
+  expect(ownCategoryName({ name: null })).toBeNull();
+});
+
+test('a plant or animal photographed at the place is not a photo of the place', () => {
+  const creek: PhotoPlace = { id: 'osm:w2', name: 'Cobbler Creek Recreation Park', kind: 'reserve', lonlat: [138.66, -34.80], area: 'South Australia' };
+  const at: [number, number] = [138.661, -34.801];
+  expect(rejectReason(F('Columba livia (rock pigeon) in Cobbler creek', { where: at }), creek, 'category')).not.toBeNull();
+  expect(rejectReason(F('Red gum, Cobbler Creek', { where: at, description: 'Eucalyptus camaldulensis' }), creek, 'nearby')).not.toBeNull();
+  expect(rejectReason(F('Australian Spotted Crake Porzana fluminea Cobbler Creek', { where: at }), creek, 'category')).not.toBeNull();
+  expect(rejectReason(F('Emu, Cobbler Creek Recreation Park', { where: at }), creek, 'category')).not.toBeNull();
+  // the view itself still counts
+  expect(rejectReason(F('Cobbler Creek Recreation Park walking trail', { where: at }), creek, 'category')).toBeNull();
 });

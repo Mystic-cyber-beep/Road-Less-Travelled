@@ -5,7 +5,7 @@ import { CuratedPlace, curatedEntryFor } from '../core/curated';
 import { useApp } from '../state/store';
 import { idsOf } from '../core/canonical';
 import { approvedFor } from './contributions';
-import { CataloguePhoto, catalogueEntryFor, cataloguePhotos, commonsPage } from './catalogue';
+import { CataloguePhoto, catalogueSameAs, cataloguePhotos, commonsPage } from './catalogue';
 import { placePhotos } from './placePhotos';
 
 /** One picture of a place, from Wikimedia Commons (verified, licensed) or a person's approved contribution. */
@@ -42,9 +42,12 @@ export function curatedPhoto(p: Place): GalleryPhoto | null {
 /** A Commons file name compared the same way everywhere ("File:A_b.jpg" and "File:A b.jpg" are one). */
 export const fileKey = (k: string) => k.replace(/^curated:/, '').replace(/_/g, ' ');
 
-/** The bundled catalogue's licensed photos of this place (they work offline once the thumbnail is cached). */
+/**
+ * The bundled catalogue's licensed photos of this place (they work offline once the thumbnail is
+ * cached): the canonical entry's whole gallery, wherever the place came from (catalogueSameAs).
+ */
 export function catalogueGallery(p: Place): GalleryPhoto[] {
-  return cataloguePhotos(catalogueEntryFor(p)).map((c: CataloguePhoto) => ({
+  return cataloguePhotos(catalogueSameAs(p)).map((c: CataloguePhoto) => ({
     key: c.file, uri: c.thumb, link: c.page ?? commonsPage(c.file),
     credit: creditLine({ author: c.author, licence: c.licence } as any),
     short: `© ${c.author} · ${c.licence}`,

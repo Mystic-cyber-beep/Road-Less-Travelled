@@ -12,7 +12,7 @@ import { PLACE_KINDS, kindsLabel } from '../core/places';
 import { googleMapsUrl } from '../core/router';
 import { RoutePreview } from '../components/RoutePreview';
 import { deleteOuting, markVisited, moveStop, plannedOuting, saveOuting, skipStop, useSavedOutings } from '../services/outings';
-import { placeParam } from '../services/placeGallery';
+import { heroOf, placeParam, usePlaceGallery } from '../services/placeGallery';
 import { startJourney } from '../services/tracking';
 import { store, toast } from '../state/store';
 import { fmtKm, radius, useTheme } from '../theme';
@@ -128,9 +128,12 @@ function StopCard({ st, n, count, savedId, visited }: { st: OutingStop; n: numbe
   const t = useTheme();
   const { width } = useWindowDimensions();
   const k = PLACE_KINDS[st.place.kind];
+  // the destination's photo already leads the page: its card shows another view, when there is one
+  const gallery = usePlaceGallery(st.main ? st.place : null);
+  const avoid = st.main && gallery.length > 1 ? heroOf(st.place, gallery)?.key : undefined;
   return (
     <Card style={{ padding: 0, overflow: 'hidden', borderWidth: st.main ? 2 : 0, borderColor: t.accent }}>
-      <PlacePhoto place={st.place} width={width - 32 - (st.main ? 4 : 0)} height={140} />
+      <PlacePhoto place={st.place} width={width - 32 - (st.main ? 4 : 0)} height={140} avoid={avoid} />
       <View style={{ padding: 14, gap: 8 }}>
         <Row gap={8}>
           <View style={{ width: 24, height: 24, borderRadius: 12, backgroundColor: st.main ? t.accent : k.color, alignItems: 'center', justifyContent: 'center' }}>
