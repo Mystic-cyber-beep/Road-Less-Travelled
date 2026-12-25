@@ -77,7 +77,7 @@ export default function Feed() {
     <View style={{ gap: 12 }}>
       <ScreenHeader eyebrow="Community" title="Adventure feed" subtitle="Real places other explorers went, with their photos and routes" seed={7}
         right={<Row gap={6}>
-          <Button title="My Pins" icon="bookmarks-outline" kind="secondary" size="sm" onPress={() => router.push('/pins')} />
+          <Button title="My Pins" icon="bookmarks-outline" kind="secondary" size="sm" onPress={() => router.navigate('/boards')} />
           {!mod ? <Button title="Post" icon="add" size="sm" onPress={() => router.push('/post-new')} /> : null}
         </Row>} />
       <View style={{ marginHorizontal: 16, gap: 6, paddingHorizontal: 12, paddingVertical: 8, borderRadius: 14, borderWidth: 1, borderColor: t.border, backgroundColor: t.card }}>

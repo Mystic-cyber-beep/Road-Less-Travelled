@@ -4,6 +4,8 @@ import { PinButton } from '../../components/PinButton';
 import { MapRangeSheet, MapRangeSummary } from '../../components/MapRangePicker';
 import { ALL_TIME } from '../../core/mapRange';
 import { setMapRange, useRangeMap } from '../../services/mapRange';
+import { worldFC } from '../../services/worldSummary';
+import { usePins } from '../../services/pins';
 import { ReportPlaceButton } from '../../components/ReportPlace';
 import { TierLine } from '../../components/TierLine';
 import { WALK_COLOR } from '../../core/walk';
@@ -85,6 +87,10 @@ export default function ExploreScreen() {
   const [wander, setWander] = useState(false);
   const [layersOpen, setLayersOpen] = useState(false);
   const [rangeOpen, setRangeOpen] = useState(false);
+  // zoomed out to a country or the world: a light summary of real coverage and your pins
+  const [zoomedOutFar, setZoomedOutFar] = useState(false);
+  const pinsState = usePins();
+  const worldData = useMemo(() => (zoomedOutFar ? worldFC(pinsState.pins) : null), [zoomedOutFar, pinsState.pins]);
   const rangeMap = useRangeMap();
   // fit the chosen day or period once its routes have loaded
   const fittedFor = useRef<string>('');
@@ -167,6 +173,7 @@ export default function ExploreScreen() {
 
   const onRegionIdle = useCallback((bounds: [number, number, number, number], zoom: number) => {
     viewRef.current = { bounds, zoom };
+    setZoomedOutFar(zoom < 8);
     setZoomedOut(zoom < 11.5);
     refreshPlaces();
     if (store.get().onboarded) loadPlacesFor(bounds, zoom, refreshPlaces).catch(() => {});
@@ -409,6 +416,8 @@ export default function ExploreScreen() {
         destination={destination?.lonlat ?? null}
         track={recording ? live.track : null}
         showExplored={rangeMap.range.kind === 'all'}
+        world={zoomedOutFar ? worldData : null}
+        onWorldPress={(b) => { setFollow(false); mapRef.current?.fitTo([[b[0], b[1]], [b[2], b[3]]], { top: insets.top + 150, bottom: 220, left: 40, right: 40 }); }}
         rangeLines={rangeMap.range.kind === 'range' ? rangeMap.map?.fc ?? null : null}
         follow={follow}
         onFollowChange={setFollow}
@@ -440,7 +449,7 @@ export default function ExploreScreen() {
             <Chip label="Places" icon="location" selected={showPlaces || wander} onPress={wander ? undefined : toggleShowPlaces} />
             <Chip label={layersLabel} icon="layers" selected={layersOpen} onPress={() => setLayersOpen(!layersOpen)} />
             {/* My Pins from the map, recording or not (a passenger or parked: hidden for a moving driver) */}
-            <Chip label="My Pins" icon="bookmarks" selected={false} onPress={() => router.push('/pins')} />
+            <Chip label="My Pins" icon="bookmarks" selected={false} onPress={() => router.navigate('/boards')} />
             {/* when: all time, or one day / period (Wander needs every road, so it's all time there) */}
             {!wander ? <Chip label={rangeMap.range.kind === 'range' ? rangeMap.range.label : 'All time'} icon="calendar" selected={rangeMap.range.kind === 'range'} onPress={() => setRangeOpen(true)} /> : null}
           </Row>
@@ -923,7 +932,7 @@ function RecordingBar({ recording, distance, now, locked, lastFixAt, onPause, on
       {locked ? <T variant="small" center>Eyes on the road — exploring controls are for passengers or when parked.</T> : (
         // passengers and parked: boards and the planner open over the map; recording carries on
         <Row gap={8}>
-          <Button title="My Pins" icon="bookmarks-outline" kind="secondary" size="sm" style={{ flex: 1 }} onPress={() => router.push('/pins')} />
+          <Button title="My Pins" icon="bookmarks-outline" kind="secondary" size="sm" style={{ flex: 1 }} onPress={() => router.navigate('/boards')} />
           <Button title="Plan" icon="map-outline" kind="secondary" size="sm" style={{ flex: 1 }} onPress={() => router.push('/plan')} />
         </Row>
       )}

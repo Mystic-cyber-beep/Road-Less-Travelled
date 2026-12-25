@@ -5,13 +5,54 @@
 > commercial planning). Upload this file into any AI conversation to give it the full project
 > context.
 >
-> **Last updated:** 25 December 2026, night (test build 1.0.88: recording start race fixed (duplicate journeys, 0-minute journeys, false "couldn't start"), map by day, plus the recommendation gate, Find a hidden gem nearby, Report wrong place, planner Start + Finish and worldwide Feed search from 1.0.87; 422 automated tests pass; emulator walkthrough running; best fully-checked integrated build 1.0.84) · **App test build:** Android 1.0.88 / iPhone IPA (branch `claude/hopeful-carson-w8t3ch`) · **Family release (main):** Android 1.0.12
+> **Last updated:** 25 December 2026, late night (test build 1.0.89: My Pins tab with map view and Find location, Passport moved into Journeys and Profile, Save to Road Less Travelled from a link or the Android share sheet, zoomed-out world summary; 1.0.88: recording start race fixed, map by day; 1.0.87: recommendation gate, hidden gem nearby, report wrong place, planner Start + Finish, worldwide Feed search; 433 automated tests; emulator walkthrough running; best fully-checked integrated build 1.0.84) · **App test build:** Android 1.0.89 / iPhone IPA (branch `claude/hopeful-carson-w8t3ch`) · **Family release (main):** Android 1.0.12
 >
 > **Kept up to date by:** Claude, at the end of every significant development session (see the
 > change log at the bottom). The detailed sources behind it live in the repository: `docs/PRODUCT_VISION.md`,
 > `docs/ROADMAP.md`, `docs/PROGRESS.md`, `docs/LAUNCH_CHECKLIST.md`, `docs/legal/`, `docs/store/`.
 >
 > **Contains no passwords, keys, secrets or user data.**
+
+### Developer response (25 Dec, late night) to 18:31 and 18:38 — built now, and what is still open
+
+**Status: ☑️ built and unit-tested, in test build 1.0.89 (emulator walkthrough runs after the build). Not proven on your phone. I'm not claiming world-class, A++++++ or worldwide quality: the gaps below are real.**
+
+- ☑️ **My Pins is a tab.** The tabs are now Home · Journeys · Feed · Discover · **My Pins** · Profile.
+  - The My Pins tab has a proper header with counts, and **New board** and **Add from link** at the top.
+  - A **map/list switch** shows every pin on the real map, fitted to where they are (Adelaide and Bali together). Tap a pin to open its board.
+  - A **Find location** list holds links that are waiting for a place.
+  - Home's main actions are now "Hidden gem nearby" and **My Pins**, right under Start recording / Just wander.
+  - The old /pins link still works. Boards, pins and data are untouched.
+- ☑️ **Passport is not deleted.** It moved from the tab bar to a prominent **Adventure Passport** card at the top of Journeys, and to Profile. Same screen, same stamps and milestones (it has a close button).
+- ☑️ **Save to Road Less Travelled (Add from link).**
+  - Paste a Google Maps or Apple Maps link, a geo: link, an Instagram/TikTok/YouTube/Pinterest post, a blog, or just a name.
+  - **On Android the app is in the share sheet**: Share → Road Less Travelled opens the same screen. It's a small native config plugin, and CI builds it; it has not been tried on your phone.
+  - A map link gives the exact place (the place pin, not the map view). A post has no location, so you search our worldwide map (no location bias) or keep it under **Find location**. Nothing is ever guessed.
+  - Choose a board or make a new one, and add a note.
+  - The original link is kept privately so you can open it in its app. **Nothing is fetched from the link.** No photos or words are copied, nothing is shared, and there are no accounts or APIs.
+  - Private, local, IP-address and login links are refused. Text is capped at 2,000 characters, and tracking parameters are removed.
+  - Saving the same place twice gives one pin, and the same post twice gives one Find location item.
+  - ✅ 9 tests cover the parsing (Google place/short/search links, Apple, geo:, Instagram, blog, plain text, unsafe links, impossible coordinates) and saving.
+  - 📋 Not built: the iOS share extension (needs an Xcode extension target, which our CI iPhone build doesn't have yet), Google Maps short links resolved to a position (that would mean fetching Google; for now you confirm the place by search), and batch import of a Google Takeout saved-places export.
+- ☑️ **The world view is no longer empty.** Zoomed out below city level, the map keeps the start-up freeze protection and shows a light summary instead:
+  - each catalogue region with its **real counts** ("Fleurieu Peninsula · 30 verified · 17 with photos");
+  - your pins grouped by area (about 1°, never an exact address).
+  - Tap one to fly there and its places load. No invented posts, no heatmap.
+  - The map tiles themselves are OpenFreeMap's worldwide basemap. The walkthrough zooms out to Australia and taps a region. I have **not** tested rendering in NZ, Italy, Croatia, the USA or South Africa on a phone.
+- 🟡 **Photos: no new photos this session.** I recounted from the bundled data, counting distinct images:
+  - **164 of 1,192 places have a photo (14%)**, 85 have more than one, and there are **357 distinct images**;
+  - 37 of the 54 curated entries have photo data;
+  - by region: Adelaide & coast 21/150, Hills 8/77, Fleurieu 17/118, Barossa 4/21, Clare 3/18, Yorke 7/50, Kangaroo Island 14/82, Riverland 4/60, Limestone Coast 10/75, Flinders 13/40, Eyre 14/92, Yarra Valley 12/162, Great Ocean Road 26/104, Bali 11/143.
+
+  The strict "exact place" rule found no more on Wikimedia. Official tourism and park galleries (parks.sa.gov.au etc.) are blocked in this environment, so that batch can't run from here. This is the biggest visible gap, and I'm not hiding it.
+- 📋 **Competitor scorecard: not done.** The product sites (Fog of World, Wandrer, Polarsteps, Roadtrippers, Wanderlog, Atlas Obscura, AllTrails, Mapstr) aren't reachable from this environment, and I won't write a scorecard from memory and call it observation. Allowing those hosts, or a session with a browser, would make a real one possible.
+- 📋 **Still open from the mandate:**
+  - a region-agnostic ingest pipeline with Overture/regional OSM extracts (no new data source added this session);
+  - more verified places beyond about 24 reviewed (needs official sources allowed);
+  - "something different" built on untravelled eligible roads (Surprise me already uses unexplored roads; the gem finder now excludes visited and dismissed places);
+  - a live shared community (still test mode on this phone, clearly labelled);
+  - the per-region benchmark tasks.
+- ✅ 433 automated tests pass. The tab change also updated the emulator walkthrough: Passport via Journeys, and the new steps 87–90 (My Pins tab and map, paste a Google Maps link, the Android share sheet with an Instagram reel and a Maps share, the world view of Australia).
 
 ## 18:38 founder clarification — no more tiny patches; make the full product feel complete
 
@@ -154,6 +195,7 @@ Current source check: `core/quality.ts` gives a mapped-only lookout 0.9 base app
 
 | Region | Verified (reviewed) | Public park/beach, two sources | Not verified (never suggested) |
 |---|---|---|---|
+| 25 Dec 2026 (late night) | **18:31/18:38 answered with builds:** My Pins is a tab (Home · Journeys · Feed · Discover · My Pins · Profile) with New board, Add from link, a real-map view of every pin and a Find location list; Passport moved to Journeys and Profile (nothing removed); Save to Road Less Travelled from a pasted link or the Android share sheet (Google/Apple Maps positions, social posts kept to find later, nothing fetched or copied, unsafe links refused); zoomed-out world summary with real region counts and pin areas. Photo coverage recounted honestly (164/1,192 places, 357 distinct images; no growth this session). Competitor sites, official tourism and park sources not reachable from this environment. 433 tests. |
 | 25 Dec 2026 (night) | **Samsung recording fault found:** location batches ran side by side, so several could each start a journey (two at 12:41), a stranded row got a late batch (15 km in 0 min), and race losers logged a false "couldn't start · unknown". Batches and start/finish now serialised; typed start result; the departure's fixes kept; Record while checking keeps the same journey; times cover their own fixes; existing rows repaired reversibly, overlaps only counted. **Map by day:** calendar chip and Layers row, presets, calendar and range, only recorded routes, summary, Journeys/My life mapped links. 422 tests. Not yet proven on the Samsung. |
 | 25 Dec 2026 (evening) | **Release blocker answered in code:** one recommendation gate for every suggestion (verified = reviewed; public park/beach confirmed by OSM + Wikidata type at the place; everything else never suggested, lookouts only when reviewed), applied to the widget, Home, Discover, planner, board extras and Feed empty state, including cached places; Find a hidden gem nearby; Report wrong place with a persistent review queue (test mode); per-region verified counts (lookouts: 8 verified, 239 held back). Also planner Start + Finish (one-way, future base anywhere, corridor stops, honest too-long), My Pins from Feed and recording, worldwide Feed search (250 countries, no location bias), photo identity fixes. 408 tests. parks.sa.gov.au is blocked in this environment. Nothing published, paid or migrated. |
 | Adelaide & the coast | 1 | 13 | 27 |

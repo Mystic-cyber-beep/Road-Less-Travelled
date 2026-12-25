@@ -114,8 +114,9 @@ export function AdventureHome({ hero, nearby, here, version, week, km, autoLine,
             <Button title="Start recording" icon="play" onPress={onStart} style={{ flex: 1 }} />
             <Button title="Just wander" icon="compass" kind="secondary" onPress={onWander} style={{ flex: 1 }} />
           </Row>
-          <Row>
-            <Button title="Find a hidden gem nearby" icon="diamond-outline" kind="cta" onPress={() => router.push('/gem-nearby')} style={{ flex: 1 }} />
+          <Row gap={10}>
+            <Button title="Hidden gem nearby" icon="diamond-outline" kind="cta" onPress={() => router.push('/gem-nearby')} style={{ flex: 1.25 }} />
+            <Button title="My Pins" icon="bookmarks" kind="secondary" onPress={() => router.navigate('/boards')} style={{ flex: 1 }} />
           </Row>
 
           {/* Your map */}
@@ -171,7 +172,7 @@ export function AdventureHome({ hero, nearby, here, version, week, km, autoLine,
           {/* One place for plans: pins and boards, the community and saved places */}
           <Row gap={10}>
             {([
-              { icon: 'bookmarks', label: 'My Pins', sub: 'Boards and trips', go: () => router.push('/pins') },
+              { icon: 'bookmarks', label: 'My Pins', sub: 'Boards and trips', go: () => router.navigate('/boards') },
               { icon: 'people', label: 'Community', sub: 'Posts by region', go: () => router.navigate('/feed') },
             ] as const).map((x) => (
               <Pressable key={x.label} onPress={x.go} accessibilityRole="button" accessibilityLabel={x.label}

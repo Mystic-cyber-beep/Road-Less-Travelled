@@ -7,17 +7,23 @@ import { Sheet } from '../../components/PinButton';
 import { SceneArt } from '../../components/art';
 import { Button, Row, T } from '../../components/ui';
 import { createBoard, refreshPins, sortBoards, summarise, usePins } from '../../services/pins';
+import { ScreenHeader } from '../../components/brand';
+import { PinsMap } from '../../components/PinsMap';
+import { APP_LABEL } from '../../core/linkImport';
+import { usePendingImports } from '../../services/linkImports';
 import { radius, useTheme } from '../../theme';
 
 /**
  * My Pins: every board as a photo cover with its name and count. One place for places you want
  * to go: Want to go, trips somewhere else, local ideas. Private to you.
  */
-export default function PinsScreen() {
+export default function PinsScreen({ asTab }: { asTab?: boolean } = {}) {
   const t = useTheme();
   const { width } = useWindowDimensions();
   const s = usePins();
+  const pending = usePendingImports();
   const [creating, setCreating] = useState(false);
+  const [asMap, setAsMap] = useState(false);
   useFocusEffect(useCallback(() => { refreshPins().catch(() => {}); }, []));
   const boards = sortBoards(s).map((b) => summarise(s, b));
   const gap = 12, col = Math.floor((width - 32 - gap) / 2);
@@ -25,13 +31,47 @@ export default function PinsScreen() {
 
   return (
     <View style={{ flex: 1, backgroundColor: t.bg }}>
+      {asTab ? (
+        <ScreenHeader eyebrow="Places you want to go" title="My Pins" seed={23}
+          subtitle={boards.length ? `${boards.length} board${boards.length === 1 ? '' : 's'} · ${places} place${places === 1 ? '' : 's'} · private to you` : 'Private to you'} />
+      ) : null}
       <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 48, gap: 16 }}>
-        <View style={{ gap: 4 }}>
-          <T variant="eyebrow">Places you want to go</T>
-          <T variant="small">{boards.length ? `${boards.length} board${boards.length === 1 ? '' : 's'} · ${places} place${places === 1 ? '' : 's'} · private to you` : 'Private to you'}</T>
-        </View>
+        {!asTab ? (
+          <View style={{ gap: 4 }}>
+            <T variant="eyebrow">Places you want to go</T>
+            <T variant="small">{boards.length ? `${boards.length} board${boards.length === 1 ? '' : 's'} · ${places} place${places === 1 ? '' : 's'} · private to you` : 'Private to you'}</T>
+          </View>
+        ) : null}
+        <Row gap={8}>
+          <Button title="New board" icon="add" kind="cta" size="sm" style={{ flex: 1 }} onPress={() => setCreating(true)} />
+          <Button title="Add from link" icon="link" kind="secondary" size="sm" style={{ flex: 1 }} onPress={() => router.push('/add-link')} />
+          {places ? (
+            <Pressable onPress={() => setAsMap(!asMap)} accessibilityRole="switch" accessibilityState={{ checked: asMap }} accessibilityLabel={asMap ? 'Show boards as a list' : 'Show all pins on a map'}
+              style={{ width: 44, height: 40, borderRadius: radius.pill, backgroundColor: t.card, borderWidth: 1, borderColor: t.border, alignItems: 'center', justifyContent: 'center' }}>
+              <Ionicons name={asMap ? 'grid-outline' : 'map-outline'} size={20} color={t.primary} />
+            </Pressable>
+          ) : null}
+        </Row>
+        {asMap ? <PinsMap pins={s.pins} width={width - 32} /> : null}
+        {pending.length ? (
+          <View style={{ gap: 8 }}>
+            <T variant="label" style={{ fontSize: 11 }}>{`Find location · ${pending.length}`}</T>
+            {pending.slice(0, 6).map((p) => (
+              <Pressable key={p.id} onPress={() => router.push({ pathname: '/add-link', params: { pending: p.id } })} accessibilityRole="button"
+                accessibilityLabel={`Find the location for ${p.link.name ?? `a link from ${APP_LABEL[p.link.app]}`}`}
+                style={{ flexDirection: 'row', alignItems: 'center', gap: 10, padding: 12, borderRadius: radius.md, backgroundColor: t.card, borderWidth: 1, borderColor: t.border }}>
+                <Ionicons name="help-circle-outline" size={22} color={t.accentText} />
+                <View style={{ flex: 1 }}>
+                  <T style={{ fontWeight: '800' }} numberOfLines={1}>{p.link.name ?? `Saved from ${APP_LABEL[p.link.app]}`}</T>
+                  <T variant="small" numberOfLines={1}>{p.note ?? p.link.url ?? 'Tap to confirm where it is'}</T>
+                </View>
+                <T variant="small" style={{ fontWeight: '800', color: t.primary }}>Find</T>
+              </Pressable>
+            ))}
+          </View>
+        ) : null}
 
-        {s.ready && !boards.length ? (
+        {!asMap && s.ready && !boards.length ? (
           <View style={{ borderRadius: radius.lg, overflow: 'hidden', backgroundColor: t.card }}>
             <SceneArt motif="map" palette="forest" width={width - 32} height={150} />
             <View style={{ padding: 16, gap: 8 }}>
@@ -42,7 +82,7 @@ export default function PinsScreen() {
           </View>
         ) : null}
 
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap }}>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap, display: asMap ? 'none' : 'flex' }}>
           {boards.map(({ board, count, cover }) => (
             <Pressable key={board.id} onPress={() => router.push(`/pins/${board.id}`)} accessibilityRole="button"
               accessibilityLabel={`${board.name}, ${count} pin${count === 1 ? '' : 's'}. Open the board`} style={{ width: col, gap: 6 }}>

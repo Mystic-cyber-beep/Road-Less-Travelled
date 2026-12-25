@@ -137,7 +137,7 @@ export default function Discoveries() {
           <View style={{ gap: 14 }}>
             <ScreenHeader eyebrow="Places worth the detour" title="Discoveries" seed={23}
               subtitle={`${been.length} visited · ${wish.length} on your list`}
-              right={<Pressable onPress={() => router.push('/pins')} accessibilityRole="button" accessibilityLabel="My Pins: your boards of places to go"
+              right={<Pressable onPress={() => router.navigate('/boards')} accessibilityRole="button" accessibilityLabel="My Pins: your boards of places to go"
                 style={{ flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: t.cta, borderRadius: radius.pill, paddingHorizontal: 14, height: 40, marginTop: 4 }}>
                 <Ionicons name="pin" size={17} color={t.ctaText} /><T style={{ color: t.ctaText, fontWeight: '800', fontSize: 15 }}>My Pins</T>
               </Pressable>}>
@@ -145,7 +145,7 @@ export default function Discoveries() {
             </ScreenHeader>
             {tab === 'community' ? <CommunityHeader f={feedF} setF={setFeedF} /> : null}
             {tab === 'wish' ? (
-              <Pressable onPress={() => router.push('/pins')} accessibilityRole="button" style={{ marginHorizontal: 16, flexDirection: 'row', alignItems: 'center', gap: 10, padding: 12, borderRadius: radius.md, backgroundColor: t.card, borderWidth: 1, borderColor: t.cta }}>
+              <Pressable onPress={() => router.navigate('/boards')} accessibilityRole="button" style={{ marginHorizontal: 16, flexDirection: 'row', alignItems: 'center', gap: 10, padding: 12, borderRadius: radius.md, backgroundColor: t.card, borderWidth: 1, borderColor: t.cta }}>
                 <Ionicons name="pin" size={20} color={t.accent} />
                 <T variant="small" style={{ flex: 1 }}>These places are also on your “Want to go” board in My Pins, with your other boards and trips.</T>
                 <Ionicons name="chevron-forward" size={18} color={t.muted} />

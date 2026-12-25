@@ -1,27 +1,27 @@
-import { deviceLocale } from '../../theme';
-import { WALK_COLOR } from '../../core/walk';
+import { deviceLocale } from '../theme';
+import { WALK_COLOR } from '../core/walk';
 import { Ionicons } from '@expo/vector-icons';
-import { challengeProgress } from '../../core/challenges';
-import { useChallenges } from '../../services/challenges';
-import { useSavedOutings } from '../../services/outings';
-import { getDb } from '../../data/db';
+import { challengeProgress } from '../core/challenges';
+import { useChallenges } from '../services/challenges';
+import { useSavedOutings } from '../services/outings';
+import { getDb } from '../data/db';
 import { useFocusEffect } from 'expo-router';
 import React, { useCallback, useState } from 'react';
 import { ActivityIndicator, Modal, Pressable, ScrollView, View, useWindowDimensions } from 'react-native';
 import { router } from 'expo-router';
-import { Stamp, Topo } from '../../components/art';
-import { BigStat, ScreenHeader, StatusShield, StatusTag } from '../../components/brand';
-import { Avatar, Button, Card, Chip, Input, Progress, Row, Section, T } from '../../components/ui';
-import { ACHIEVEMENTS, Achievement, StatsSnapshot } from '../../core/achievements';
-import { MILESTONES, level, patchOf, progressText } from '../../core/passport';
-import { PURPOSES, PURPOSE_ORDER, Purpose, effectivePurpose } from '../../core/purpose';
-import { purposeTotals } from '../../services/journal';
-import { usersForView } from '../../hooks/useExplored';
-import { Area, areaAt, reverseGeocode, searchAreas } from '../../services/geocode';
-import { getHere } from '../../services/exploreActions';
-import { PersonStats, areaExploration, checkAchievements, familyStats, personStats, snapshot } from '../../services/stats';
-import { useApp } from '../../state/store';
-import { fmtDate, fmtKm, radius, useTheme } from '../../theme';
+import { Stamp, Topo } from '../components/art';
+import { BigStat, ScreenHeader, StatusShield, StatusTag } from '../components/brand';
+import { Avatar, Button, Card, Chip, Input, Progress, Row, Section, T } from '../components/ui';
+import { ACHIEVEMENTS, Achievement, StatsSnapshot } from '../core/achievements';
+import { MILESTONES, level, patchOf, progressText } from '../core/passport';
+import { PURPOSES, PURPOSE_ORDER, Purpose, effectivePurpose } from '../core/purpose';
+import { purposeTotals } from '../services/journal';
+import { usersForView } from '../hooks/useExplored';
+import { Area, areaAt, reverseGeocode, searchAreas } from '../services/geocode';
+import { getHere } from '../services/exploreActions';
+import { PersonStats, areaExploration, checkAchievements, familyStats, personStats, snapshot } from '../services/stats';
+import { useApp } from '../state/store';
+import { fmtDate, fmtKm, radius, useTheme } from '../theme';
 
 const km = (v: number) => fmtKm(v * 1000, v < 100 ? 1 : 0);
 /** whole numbers for goals ("21 of 50 km", or miles where the phone uses miles) */
@@ -80,7 +80,11 @@ export default function Stats() {
   return (
     <View style={{ flex: 1, backgroundColor: t.bg }}>
     <ScrollView contentContainerStyle={{ paddingBottom: 40 }}>
-      <ScreenHeader eyebrow="Adventure Passport" title={me.name ? `${me.name}’s passport` : 'Your passport'} seed={5}>
+      <ScreenHeader eyebrow="Adventure Passport" title={me.name ? `${me.name}’s passport` : 'Your passport'} seed={5}
+        right={<Pressable onPress={() => (router.canGoBack() ? router.back() : router.navigate('/journeys'))} accessibilityRole="button" accessibilityLabel="Back" hitSlop={10}
+          style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: t.card, alignItems: 'center', justifyContent: 'center' }}>
+          <Ionicons name="close" size={22} color={t.text} />
+        </Pressable>}>
         <View style={{ marginTop: 16, backgroundColor: 'rgba(245,240,230,0.08)', borderWidth: 1, borderColor: 'rgba(245,240,230,0.16)', borderRadius: 20, padding: 16, gap: 12, overflow: 'hidden' }}>
           <Topo width={width - 40} height={170} seed={41} color="#ffffff" opacity={0.12} />
           <Row gap={12}>

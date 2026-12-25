@@ -112,6 +112,16 @@ export default function Journeys() {
                 </Row>
               ) : null}
             </ScreenHeader>
+            {/* the Passport (milestones and stamps) lives here now, with Profile; My Pins took its tab */}
+            <Pressable onPress={() => router.push('/stats')} accessibilityRole="button" accessibilityLabel="Adventure Passport: milestones and stamps"
+              style={{ marginHorizontal: 16, marginTop: 12, flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, borderRadius: 18, backgroundColor: t.card, borderWidth: 1, borderColor: t.border }}>
+              <View style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: t.header, alignItems: 'center', justifyContent: 'center' }}><Ionicons name="ribbon" size={22} color={t.cta} /></View>
+              <View style={{ flex: 1 }}>
+                <T style={{ fontWeight: '800' }}>Adventure Passport</T>
+                <T variant="small">Milestones, stamps and areas explored</T>
+              </View>
+              <Ionicons name="chevron-forward" size={18} color={t.muted} />
+            </Pressable>
             {rows.length ? (
               <View style={{ marginTop: 14 }}>
                 {walks.length ? (

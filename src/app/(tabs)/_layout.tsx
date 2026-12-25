@@ -39,7 +39,8 @@ export default function TabsLayout() {
       <Tabs.Screen name="journeys" options={{ title: 'Journeys', tabBarIcon: icon('car-outline', 'car') }} />
       <Tabs.Screen name="feed" options={{ title: 'Feed', tabBarIcon: icon('images-outline', 'images') }} />
       <Tabs.Screen name="discoveries" options={{ title: 'Discover', tabBarIcon: icon('diamond-outline', 'diamond') }} />
-      <Tabs.Screen name="stats" options={{ title: 'Passport', tabBarIcon: icon('ribbon-outline', 'ribbon') }} />
+      {/* My Pins is a first-class tab; the Passport opens from Journeys and Profile */}
+      <Tabs.Screen name="boards" options={{ title: 'My Pins', tabBarIcon: icon('bookmarks-outline', 'bookmarks') }} />
       <Tabs.Screen name="profile" options={{ title: 'Profile', tabBarIcon: icon('person-circle-outline', 'person-circle') }} />
     </Tabs>
   );

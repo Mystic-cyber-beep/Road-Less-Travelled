@@ -35,6 +35,9 @@ interface Props {
   showExplored?: boolean;
   /** Only the routes recorded in a chosen day or period (replaces the lifetime roads while set). */
   rangeLines?: GeoJSON.FeatureCollection | null;
+  /** Zoomed out (below 8): real coverage regions and your pin areas; tap to fly there. */
+  world?: GeoJSON.FeatureCollection | null;
+  onWorldPress?: (bbox: [number, number, number, number]) => void;
   interactive?: boolean;
   initial?: { center: LonLat; zoom: number };
   /** Download road data for the area in view once the map settles (main map only). */
@@ -256,6 +259,21 @@ export const ExploreMap = forwardRef<ExploreMapHandle, Props>(function ExploreMa
       <GeoJSONSource id="rlt-track" data={trackFC}>
         <Layer id="rlt-track-line" type="line" layout={{ 'line-cap': 'round', 'line-join': 'round' }}
           paint={{ 'line-color': t.record, 'line-width': 3, 'line-opacity': 0.8, 'line-dasharray': [2, 1.2] }} />
+      </GeoJSONSource>
+
+      <GeoJSONSource id="rlt-world" data={p.world ?? emptyFC} hitbox={{ top: 16, bottom: 16, left: 16, right: 16 }}
+        onPress={(e) => {
+          const f: any = e.nativeEvent.features?.[0];
+          const b = String(f?.properties?.bbox ?? '').split(',').map(Number);
+          if (b.length === 4 && b.every(Number.isFinite)) p.onWorldPress?.(b as [number, number, number, number]);
+        }}>
+        <Layer id="rlt-world-region" type="circle" maxzoom={8} filter={['==', ['get', 'kind'], 'region'] as any}
+          paint={{ 'circle-color': t.primary, 'circle-opacity': 0.9, 'circle-radius': ['interpolate', ['linear'], ['get', 'n'], 0, 9, 40, 16, 120, 22] as any, 'circle-stroke-color': '#fff', 'circle-stroke-width': 2 }} />
+        <Layer id="rlt-world-pins" type="circle" maxzoom={8} filter={['==', ['get', 'kind'], 'pins'] as any}
+          paint={{ 'circle-color': t.cta, 'circle-radius': 11, 'circle-stroke-color': '#fff', 'circle-stroke-width': 2, 'circle-translate': [14, -14] }} />
+        <Layer id="rlt-world-label" type="symbol" minzoom={3.5} maxzoom={8}
+          layout={{ 'text-field': ['get', 'label'] as any, 'text-size': 11.5, 'text-font': ['Noto Sans Bold'], 'text-offset': [0, 1.6], 'text-anchor': 'top', 'text-max-width': 12, 'text-optional': true }}
+          paint={{ 'text-color': t.text, 'text-halo-color': placeHalo, 'text-halo-width': 1.6 }} />
       </GeoJSONSource>
 
       <GeoJSONSource

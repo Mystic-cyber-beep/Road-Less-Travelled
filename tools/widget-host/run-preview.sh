@@ -157,13 +157,14 @@ to_top; tap "^Want to go" && appshot 16-want-to-go 3
 to_top; tap "^Been there" && appshot 17-been-there 3
 to_top; tap "^Inspiration" && appshot 43-inspiration 6 && swipe_up && appshot 43-inspiration-2 3 && tap "^Adelaide Hills" && appshot 43-inspiration-hills 3
 to_top; tap "^Shared adventures" && appshot 46-inspiration-adventures 3 && swipe_up && appshot 46-inspiration-adventures-2 2
-tap "^Passport\|" && appshot 18-passport 8
+tap "^Journeys\|" && sleep 2 && to_top && appshot 18-journeys-passport-entry 1 && tap "^Adventure Passport" && appshot 18-passport 8
 swipe_up; appshot 19-passport-2 2
 swipe_up; appshot 19-passport-3 2
 tap "[Cc]ollected|Not yet collected" && appshot 20-patch-detail 3 && tap "^Close" && sleep 1
 adb shell input swipe 540 700 540 1900 300; adb shell input swipe 540 700 540 1900 300; sleep 1
 adb shell input swipe 540 1800 540 900 600; sleep 2
 tap "More insights" && appshot 21-insights-locked 4 && tap "Preview it free" && appshot 22-insights 5 && swipe_up && appshot 22-insights-2 2 && adb shell input keyevent KEYCODE_BACK && sleep 2
+back  # the Passport is a screen above the tabs now
 tap "^Home\|" && sleep 3
 tap "Plan a trip|^Find an adventure|^Explore: find an adventure" && sleep 3 && { ! adb exec-out uiautomator dump /dev/tty 2>/dev/null | grep -q "Preview it free" || { tap "Preview it free"; sleep 2; }; } && appshot 23-plan 2
 # the time scale: Half day, then one step more (4 h 30 min), planned with that custom budget
@@ -354,6 +355,24 @@ gem_at() { for i in 1 2 3; do adb emu geo fix $1 $2 > /dev/null 2>&1; sleep 2; d
 gem_at 138.6178 -35.5520 victor-harbor; gem_at 137.2100 -35.7700 kangaroo-island; gem_at 140.7400 -34.1800 riverland; gem_at 115.2625 -8.5069 ubud; gem_at 133.88 -23.70 alice-springs
 for i in 1 2 3; do adb emu geo fix 138.80 -35.02 > /dev/null 2>&1; sleep 2; done; back
 
+# ---- 18:31/18:38: My Pins as a tab, Save from a link (paste and the Android share sheet), world view ----
+tap "^My Pins\|" && sleep 3 && appshot 87-pins-tab 3 && swipe_up && appshot 87-pins-tab-2 1 && to_top
+tap "Show all pins on a map" && sleep 6 && appshot 87-pins-map 2 && tap "Show boards as a list" ; sleep 1
+tap "^Add from link" && sleep 2 && adb shell input text "https://www.google.com/maps/place/Tegenungan+Waterfall/@-8.5752,115.2878,17z/data=!3m1!4b1!3d-8.5753556!4d115.2899169" && sleep 1 && appshot 88-add-link-paste 1
+tap "^Continue" && sleep 6 && appshot 88-add-link-place 1 && swipe_up && appshot 88-add-link-board 1
+tap "^Board Bali" ; tap "^Save Tegenungan" && sleep 4 && appshot 88-add-link-saved 2 ; back
+# the real share sheet route: another app sends text/plain to Road Less Travelled
+adb shell am start -W -a android.intent.action.SEND -t text/plain --es android.intent.extra.TEXT "'https://www.instagram.com/reel/C1abcDEF/?igsh=abc'" -n app.roadlesstravelled/.MainActivity > /dev/null; sleep 6
+appshot 89-share-instagram 1
+fsearch2() { tap "Search for the place" && for w in $1; do adb shell input text "$w"; sleep 1; done && sleep 8; }
+fsearch2 "Tegenungan" && appshot 89-share-search 1
+tap "^Keep it to find the location later|^Choose Tegenungan" ; sleep 3; appshot 89-share-after 2
+adb shell am start -W -a android.intent.action.SEND -t text/plain --es android.intent.extra.TEXT "'Piazzale Michelangelo https://maps.app.goo.gl/AbCdEf123'" -n app.roadlesstravelled/.MainActivity > /dev/null; sleep 8
+appshot 89-share-maps-text 1; back
+tap "^Home\|" ; sleep 2; tap "^Home\|" ; to_map; tap "Search a place or address" && sleep 2 && adb shell input text "Australia" && sleep 8 && tap "^Australia" && sleep 8 && appshot 90-world-australia 3
+tap "Fleurieu Peninsula" ; sleep 6; appshot 90-world-region-tap 2
+back; back
+
 # ---- Themed days and the discovery catalogue ----
 tap "^Discover\|" && sleep 3 && tap "^Nearby" ; to_top; appshot 54-themed-days 3
 open_link catalogue 5 && appshot 55-catalogue 2 && tap "Show coverage" && appshot 55-coverage 2
@@ -376,14 +395,15 @@ back; back; adb shell am start -W -n app.roadlesstravelled/.MainActivity > /dev/
 
 adb shell cmd uimode night yes; sleep 3
 tap "^Journeys\|" && appshot 27-journeys-dark 5
-tap "^Passport\|" && appshot 28-passport-dark 5
+open_link stats 5 && appshot 28-passport-dark 3; back
 tap "^Discover\|" && appshot 29-discoveries-dark 5
 tap "^Home\|" && sleep 1 && tap "^Home\|" && appshot 29-home-dark 5
 adb shell cmd uimode night no
 # large text (older first-time users): Home, Passport and Discover at 130 % font size
 adb shell settings put system font_scale 1.3; sleep 5
 tap "^Home\|" && sleep 1 && tap "^Home\|" && appshot 59-large-home 6 && swipe_up && appshot 59-large-home-2 2
-tap "^Passport\|" && appshot 59-large-passport 4
+open_link stats 5 && appshot 59-large-passport 3; back
+tap "^My Pins\|" && appshot 59-large-pins 4
 tap "^Discover\|" && appshot 59-large-discover 4
 adb shell settings put system font_scale 1.0; sleep 4
 kill $GEO 2>/dev/null || true

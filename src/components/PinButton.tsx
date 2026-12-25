@@ -162,7 +162,7 @@ export function PinPickerHost() {
         )}
       </ScrollView>
       <Row gap={8} style={{ paddingHorizontal: 16, paddingTop: 10 }}>
-        <Button title="My Pins" icon="grid-outline" kind="ghost" size="sm" style={{ flex: 1 }} onPress={() => { close(); router.push('/pins'); }} />
+        <Button title="My Pins" icon="grid-outline" kind="ghost" size="sm" style={{ flex: 1 }} onPress={() => { close(); router.navigate('/boards'); }} />
         <Button title="Done" kind="primary" size="sm" style={{ flex: 1 }} onPress={close} />
       </Row>
     </Sheet>
