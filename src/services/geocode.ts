@@ -101,6 +101,18 @@ export async function searchPlaces(q: string, near?: LonLat): Promise<Place[]> {
   }));
 }
 
+/** The address of a public place (country, state, town), for placing an older post's tagged place. */
+export async function reverseAddress(p: LonLat): Promise<PlaceAddress | null> {
+  await nominatimThrottle();
+  const r = await getJson(`${NOMINATIM}/reverse?lat=${p[1]}&lon=${p[0]}&format=jsonv2&zoom=14&addressdetails=1`);
+  const a = r?.address;
+  if (!a?.country_code) return null;
+  return {
+    countryCode: a.country_code, country: a.country, state: a.state ?? a.province ?? a.region, county: a.county,
+    city: a.city, town: a.town, village: a.village, locality: a.suburb ?? a.hamlet, isoAdmin: a['ISO3166-2-lvl4'],
+  };
+}
+
 export interface ReverseResult {
   place: string | null; // suburb / town / locality
   state: string | null;

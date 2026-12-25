@@ -6,7 +6,7 @@ import { catalogueGallery, curatedPhoto } from './placeGallery';
 import { regionForTaggedPlace } from './postRegion';
 
 /**
- * The regional TEST posts: South Australia, Bali (Indonesia) and Croatia, written for the test by
+ * The regional TEST posts: South Australia, Bali (Indonesia), Croatia, Italy and Japan, written for the test by
  * the two test explorers. Real public places; photos only where the app already has a licensed,
  * credited photo of that exact place (a reviewed bundled photo or its Commons photo in the
  * catalogue), otherwise the post is map-only. Regions come from the same code that tags real posts.
@@ -69,6 +69,29 @@ export function testSeeds(): SeedPost[] {
       address: { countryCode: 'HR', country: 'Croatia', state: 'Lika-Senj County', town: 'Plitvička Jezera' },
       place: { id: 'test:plitvice-lakes-np', name: 'Plitvice Lakes National Park', kind: 'reserve', lonlat: [15.61, 44.88], verified: false },
       caption: 'Test post (map only, no photo): Plitvice Lakes National Park. Boardwalks over terraced lakes and waterfalls, best early before the tour buses.',
+    }),
+    seed({
+      key: 'granite-island', account: 'explorer-a', daysAgo: 12, locality: 'Victor Harbor',
+      place: { id: 'test:granite-island', name: 'Granite Island', kind: 'reserve', lonlat: [138.6268, -35.5644], verified: false },
+      caption: 'Test post: the causeway walk out to Granite Island from Victor Harbor, then the loop path around the boulders. Windy, so bring a jacket.',
+    }),
+    seed({
+      key: 'piazzale-michelangelo', account: 'explorer-b', daysAgo: 70, mapOnly: true,
+      address: { countryCode: 'IT', country: 'Italy', state: 'Tuscany', city: 'Florence' },
+      place: { id: 'test:piazzale-michelangelo', name: 'Piazzale Michelangelo', kind: 'lookout', lonlat: [11.2650, 43.7629], verified: false },
+      caption: 'Test post (map only, no photo): the view over Florence from Piazzale Michelangelo at sunset. A steep walk up from the river, worth it.',
+    }),
+    seed({
+      key: 'piazza-del-campo', account: 'explorer-a', daysAgo: 72, mapOnly: true,
+      address: { countryCode: 'IT', country: 'Italy', state: 'Tuscany', city: 'Siena' },
+      place: { id: 'test:piazza-del-campo', name: 'Piazza del Campo', kind: 'heritage', lonlat: [11.3317, 43.3184], verified: false },
+      caption: 'Test post (map only, no photo): Siena’s shell-shaped square. Climb the Torre del Mangia early for the view over the Tuscan hills.',
+    }),
+    seed({
+      key: 'fushimi-inari', account: 'explorer-b', daysAgo: 90, mapOnly: true,
+      address: { countryCode: 'JP', country: 'Japan', state: 'Kyoto Prefecture', city: 'Kyoto' },
+      place: { id: 'test:fushimi-inari', name: 'Fushimi Inari-taisha', kind: 'heritage', lonlat: [135.7727, 34.9671], verified: false },
+      caption: 'Test post (map only, no photo): the torii gate paths of Fushimi Inari. Quiet beyond the halfway point, start before 8am.',
     }),
   ];
 }

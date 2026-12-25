@@ -11,6 +11,7 @@ function valid(x: any): x is FeedScope {
   if (!x || typeof x !== 'object') return false;
   if (x.kind === 'all') return true;
   if (x.kind === 'nearby') return typeof x.km === 'number' && x.km > 0 && x.km <= 500;
+  if (x.kind === 'place') return typeof x.name === 'string' && Array.isArray(x.lonlat) && x.lonlat.length === 2 && x.lonlat.every((n: any) => typeof n === 'number') && typeof x.radiusKm === 'number' && ['country', 'admin', 'place'].includes(x.level);
   return x.kind === 'region' && typeof x.country === 'string' && /^[A-Z]{2}$/.test(x.country);
 }
 

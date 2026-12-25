@@ -1,4 +1,5 @@
 import { LonLat, haversine } from './geo';
+import { ISO_COUNTRIES } from '../data/countries';
 
 /**
  * Where a community post is, for finding posts by destination: always the TAGGED PUBLIC PLACE's
@@ -24,16 +25,12 @@ export interface PostRegion {
   source: 'catalogue' | 'map';
 }
 
-/** A small, static list of countries for the picker (posts can come from anywhere; this only helps search). */
-export const COUNTRIES: Record<string, string> = {
-  AU: 'Australia', NZ: 'New Zealand', ID: 'Indonesia', HR: 'Croatia', JP: 'Japan', TH: 'Thailand', VN: 'Vietnam', MY: 'Malaysia',
-  SG: 'Singapore', PH: 'Philippines', IN: 'India', LK: 'Sri Lanka', NP: 'Nepal', CN: 'China', KR: 'South Korea', TW: 'Taiwan',
-  US: 'United States', CA: 'Canada', MX: 'Mexico', BR: 'Brazil', AR: 'Argentina', CL: 'Chile', PE: 'Peru',
-  GB: 'United Kingdom', IE: 'Ireland', FR: 'France', DE: 'Germany', IT: 'Italy', ES: 'Spain', PT: 'Portugal', NL: 'Netherlands',
-  BE: 'Belgium', CH: 'Switzerland', AT: 'Austria', GR: 'Greece', NO: 'Norway', SE: 'Sweden', FI: 'Finland', DK: 'Denmark', IS: 'Iceland',
-  SI: 'Slovenia', ME: 'Montenegro', TR: 'Turkey', MA: 'Morocco', ZA: 'South Africa', KE: 'Kenya', TZ: 'Tanzania', EG: 'Egypt',
-  FJ: 'Fiji', PG: 'Papua New Guinea', AE: 'United Arab Emirates',
-};
+/** Short everyday names where the ISO name is long (the full list is in data/countries.ts). */
+const SHORT_NAMES: Record<string, string> = { US: 'United States', GB: 'United Kingdom', RU: 'Russia', KR: 'South Korea', KP: 'North Korea', IR: 'Iran', SY: 'Syria', LA: 'Laos', BO: 'Bolivia', VE: 'Venezuela', TZ: 'Tanzania', MD: 'Moldova', FM: 'Micronesia', VA: 'Vatican City', PS: 'Palestine', TW: 'Taiwan', CD: 'DR Congo', CG: 'Republic of the Congo' };
+/** Every ISO 3166-1 country and territory by code (posts can come from anywhere; any country can be chosen). */
+export const COUNTRIES: Record<string, string> = Object.fromEntries(ISO_COUNTRIES.map(([c, n]) => [c, SHORT_NAMES[c] ?? n]));
+/** Other names people type for a country ("USA", "Holland"…), by code. */
+const COUNTRY_ALIASES: Record<string, string[]> = Object.fromEntries(ISO_COUNTRIES.map(([c, n, a]) => [c, [n, ...a, ...(c === 'NL' ? ['Holland'] : []), ...(c === 'GB' ? ['UK', 'Britain', 'England', 'Scotland', 'Wales'] : [])]]));
 
 /** ISO 3166-2 codes for admin regions the catalogue uses, and common ones a map search returns by name. */
 const ADMIN_CODES: Record<string, Record<string, string>> = {
@@ -49,6 +46,8 @@ const ADMIN_NAMES: Record<string, string> = {
 };
 
 export const slug = (s: string) => s.toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/&/g, 'and').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+/** A name for matching: no accents or case, and common spelling variants folded (Victor Harbour = Victor Harbor). */
+export const nameKey = (s: string) => slug(s).replace(/harbour/g, 'harbor').replace(/centre/g, 'center').replace(/^(mount|mt)-/, 'mt-').replace(/-(mount|mt)-/g, '-mt-').replace(/saint-/g, 'st-');
 
 /** An admin region from a code or name ("SA", "South Australia", "Bali"), with its ISO code when known. */
 export function adminOf(country: string, nameOrCode: string | null | undefined): PostRegion['admin'] | undefined {
@@ -111,11 +110,58 @@ export function regionLine(r: PostRegion | undefined | null): string {
 export type FeedScope =
   | { kind: 'all' }
   | { kind: 'nearby'; km: number }
-  | { kind: 'region'; country: string; admin?: string; destination?: string };
+  | { kind: 'region'; country: string; admin?: string; destination?: string }
+  | FeedPlace;
+
+/**
+ * A real place chosen by searching (any town, landmark, state or country, with or without posts):
+ * posts match by where their tagged public place is (inside its bounds, or within a radius of a town
+ * or spot), or by the region names they carry. Never by where anyone lives or posted from.
+ */
+export interface FeedPlace {
+  kind: 'place';
+  name: string;
+  /** "South Australia, Australia": tells same-name places apart */
+  sub: string;
+  lonlat: LonLat;
+  /** west, south, east, north */
+  bbox?: [number, number, number, number];
+  country?: string;
+  admin?: string;
+  level: 'country' | 'admin' | 'place';
+  /** for a town or spot: how far around it counts (km) */
+  radiusKm: number;
+}
+
+/** How far around a searched town or spot counts: its own size, at least a few km, at most 60. */
+export function placeRadiusKm(lonlat: LonLat, bbox?: [number, number, number, number]): number {
+  if (!bbox) return 10;
+  const half = Math.max(haversine(lonlat, [bbox[0], lonlat[1]]), haversine(lonlat, [bbox[2], lonlat[1]]), haversine(lonlat, [lonlat[0], bbox[1]]), haversine(lonlat, [lonlat[0], bbox[3]])) / 1000;
+  return Math.round(Math.min(60, Math.max(6, half + 3)));
+}
+
+const inBox = (p: LonLat, b: [number, number, number, number], padDeg = 0) => p[0] >= b[0] - padDeg && p[0] <= b[2] + padDeg && p[1] >= b[1] - padDeg && p[1] <= b[3] + padDeg;
+
+/** Does a post belong to a searched place? (country / state by region or bounds; a town or spot by distance or name) */
+export function postAtPlace(p: { region?: PostRegion; place: { lonlat: LonLat; name?: string | null } }, f: FeedPlace): boolean {
+  const r = p.region;
+  if (f.level === 'country') return !!f.country && r?.country === f.country;
+  if (f.level === 'admin') {
+    if (r && f.country && r.country !== f.country) return false;
+    if (r?.admin && f.admin && (nameKey(r.admin.name) === nameKey(f.admin) || nameKey(r.admin.name) === nameKey(f.name))) return true;
+    return !!f.bbox && inBox(p.place.lonlat, f.bbox);
+  }
+  if (haversine(p.place.lonlat, f.lonlat) <= f.radiusKm * 1000) return true;
+  if (f.bbox && inBox(p.place.lonlat, f.bbox, 0.02)) return true;
+  // the same name in the post's own region (and the same country): a locality or destination
+  const k = nameKey(f.name);
+  return !!r && (!f.country || r.country === f.country) && [r.locality, r.destination, p.place.name].some((x) => !!x && nameKey(x) === k);
+}
 export const ALL: FeedScope = { kind: 'all' };
 
 export const scopeKey = (s: FeedScope): string | null =>
-  s.kind !== 'region' ? null : [s.country, s.admin, s.destination].filter(Boolean).join('/');
+  s.kind === 'place' ? `place:${nameKey(s.name)}@${s.lonlat[0].toFixed(2)},${s.lonlat[1].toFixed(2)}`
+    : s.kind !== 'region' ? null : [s.country, s.admin, s.destination].filter(Boolean).join('/');
 
 export interface RegionNode { key: string; name: string; level: 'country' | 'admin' | 'destination'; count: number; parent?: string; children: string[] }
 
@@ -170,6 +216,7 @@ export function buildRegionIndex<P extends { region?: PostRegion; place: { lonla
 /** The posts for a scope, by lookup (All returns the list as it is; Nearby only checks nearby cells). */
 export function postsIn<P extends { region?: PostRegion; place: { lonlat: LonLat } }>(all: P[], idx: RegionIndex<P>, scope: FeedScope, here?: LonLat | null): P[] {
   if (scope.kind === 'all') return all;
+  if (scope.kind === 'place') return all.filter((p) => postAtPlace(p as any, scope));
   if (scope.kind === 'region') return idx.byKey.get(scopeKey(scope)!) ?? [];
   if (!here) return [];
   const m = scope.km * 1000;
@@ -185,8 +232,9 @@ export function postsIn<P extends { region?: PostRegion; place: { lonlat: LonLat
 
 /** "Australia › South Australia › Fleurieu Peninsula" for a region scope (names from the index or the static list). */
 export function scopeCrumbs(scope: FeedScope, nodes: Map<string, RegionNode>): string[] {
-  if (scope.kind === 'all') return ['All world'];
+  if (scope.kind === 'all') return ['Worldwide'];
   if (scope.kind === 'nearby') return [`Nearby · within ${scope.km} km`];
+  if (scope.kind === 'place') return [scope.sub ? `${scope.name}, ${scope.sub}` : scope.name];
   const keys = [scope.country, scope.admin && scope.admin !== '-' && `${scope.country}/${scope.admin}`, scope.destination && `${scope.country}/${scope.admin ?? '-'}/${scope.destination}`].filter((x): x is string => !!x);
   return keys.map((k, i) => nodes.get(k)?.name ?? (i === 0 ? COUNTRIES[k] ?? k : k.split('/').pop()!.replace(/-/g, ' ')));
 }
@@ -212,10 +260,13 @@ export function placeOptions(nodes: Map<string, RegionNode>, text: string, limit
     while (p) { chain.push(p.name); p = p.parent ? nodes.get(p.parent) : undefined; }
     return chain.join(' · ') || (n.level === 'country' ? 'Country' : '');
   };
-  for (const n of nodes.values()) if (!q || slug(n.name).includes(q) || slug(sub(n)).includes(q)) out.push({ key: n.key, name: n.name, sub: sub(n), count: n.count, level: n.level });
+  const qk = nameKey(text);
+  for (const n of nodes.values()) if (!q || slug(n.name).includes(q) || nameKey(n.name).includes(qk) || slug(sub(n)).includes(q)) out.push({ key: n.key, name: n.name, sub: sub(n), count: n.count, level: n.level });
   if (q) for (const [code, name] of Object.entries(COUNTRIES)) {
-    if (!nodes.has(code) && (slug(name).includes(q) || code.toLowerCase() === q)) out.push({ key: code, name, sub: 'Country · no posts yet', count: 0, level: 'country' });
+    if (!nodes.has(code) && ((COUNTRY_ALIASES[code] ?? [name]).some((n) => slug(n).includes(q)) || slug(name).includes(q) || code.toLowerCase() === q)) out.push({ key: code, name, sub: 'Country · no posts yet', count: 0, level: 'country' });
   }
+  // a country with posts found by another of its names ("USA", "Holland")
+  if (q) for (const n of nodes.values()) if (n.level === 'country' && !out.some((o) => o.key === n.key) && (COUNTRY_ALIASES[n.key] ?? []).some((a) => slug(a).includes(q))) out.push({ key: n.key, name: n.name, sub: 'Country', count: n.count, level: 'country' });
   const rank = { country: 0, admin: 1, destination: 2 };
   return out.sort((a, b) => (b.count > 0 ? 1 : 0) - (a.count > 0 ? 1 : 0) || (q ? 0 : rank[a.level] - rank[b.level]) || b.count - a.count || a.name.localeCompare(b.name)).slice(0, limit);
 }
@@ -229,4 +280,9 @@ export function nearestRegionId(p: LonLat, entries: { lonlat: LonLat; region: st
     if (d <= maxKm * 1000 && (!best || d < best.d)) best = { id: e.region, d };
   }
   return best?.id ?? null;
+}
+
+/** Every country and territory, A–Z, with how many posts each has (none is fine: it can still be chosen). */
+export function allCountries(nodes: Map<string, RegionNode>): { code: string; name: string; count: number }[] {
+  return Object.entries(COUNTRIES).map(([code, name]) => ({ code, name, count: nodes.get(code)?.count ?? 0 })).sort((a, b) => a.name.localeCompare(b.name));
 }

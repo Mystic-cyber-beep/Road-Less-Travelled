@@ -319,3 +319,20 @@ export function withdraw(s: CommunityState, who: AccountId, postId: string): Com
     comments: (s.comments ?? []).filter((c) => !gone.has(c.id)), commentReports: (s.commentReports ?? []).filter((r) => !gone.has(r.comment)),
   };
 }
+
+/**
+ * Older posts saved before regions existed: give them the region of their own TAGGED PUBLIC PLACE
+ * (never the poster's location). Everything else about each post (id, likes, saves, pins) is kept;
+ * a post whose place can't be placed stays unknown and is tried again later.
+ */
+export function backfillRegions(s: CommunityState, regionFor: (place: PostPlace) => PostRegion | null | undefined): { state: CommunityState; filled: number } {
+  let filled = 0;
+  const posts = s.posts.map((p) => {
+    if (p.region) return p;
+    const r = regionFor(p.place);
+    if (!r) return p;
+    filled++;
+    return { ...p, region: r };
+  });
+  return filled ? { state: { ...s, posts }, filled } : { state: s, filled: 0 };
+}

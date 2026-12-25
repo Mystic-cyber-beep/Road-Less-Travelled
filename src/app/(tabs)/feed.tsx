@@ -5,7 +5,8 @@ import { router, useLocalSearchParams } from 'expo-router';
 import React, { useEffect, useMemo, useState } from 'react';
 import { Alert, FlatList, Pressable, View, useWindowDimensions } from 'react-native';
 import { ScreenHeader, Segmented, StatusTag } from '../../components/brand';
-import { FeedLocationBar, FeedLocationPicker } from '../../components/FeedLocation';
+import { FeedLocationPicker, FeedSearch } from '../../components/FeedLocation';
+import { FeedPlaceEmpty } from '../../components/FeedPlaceEmpty';
 import { FeedPostCard, Measured, PostMap, PostPhoto } from '../../components/FeedPost';
 import { Button, Card, Empty, Row, T } from '../../components/ui';
 import * as C from '../../core/communityPosts';
@@ -103,10 +104,10 @@ export default function Feed() {
         ]} />
       ) : <T variant="eyebrow" style={{ marginHorizontal: 16 }}>Review queue</T>}
       {v === 'feed' ? (
-        <FeedLocationBar scope={scope} crumbs={crumbs} count={posts.length} countries={idx.countries} nodes={idx.nodes} onChange={setFeedScope} onEdit={() => setPicking(true)} />
+        <FeedSearch scope={scope} crumbs={crumbs} count={posts.length} nodes={idx.nodes} onChange={setFeedScope} onBrowse={() => setPicking(true)} />
       ) : null}
       {v === 'feed' && scope.kind === 'all' && idx.unknown > 0 ? (
-        <T variant="small" style={{ marginHorizontal: 16 }}>{idx.unknown === 1 ? '1 older post has' : `${idx.unknown} older posts have`} no known region: {idx.unknown === 1 ? 'it shows' : 'they show'} here under All world only.</T>
+        <T variant="small" style={{ marginHorizontal: 16 }}>{idx.unknown === 1 ? '1 older post has' : `${idx.unknown} older posts have`} no known region: {idx.unknown === 1 ? 'it shows' : 'they show'} here under Worldwide only.</T>
       ) : null}
       <FeedLocationPicker visible={picking} scope={scope} nodes={idx.nodes} countries={idx.countries} onPick={setFeedScope} onClose={() => setPicking(false)} />
     </View>
@@ -151,10 +152,12 @@ export default function Feed() {
           <Empty icon="navigate-outline" title="Nearby needs your location"
             text="Nearby shows posts about places close to this phone. Your location is used only on this phone to pick them and is never posted or shared. You can also choose a country or destination instead."
             action={<Row gap={8}><Button title="Allow location" icon="navigate" onPress={allowNearby} /><Button title="Choose a place" kind="secondary" onPress={() => setPicking(true)} /></Row>} />
+        ) : v === 'feed' && (scope.kind === 'place' || scope.kind === 'region') ? (
+          <FeedPlaceEmpty scope={scope} title={crumbs[crumbs.length - 1]} onWorldwide={() => setFeedScope({ kind: 'all' })} />
         ) : v === 'feed' && scope.kind !== 'all' && feed.length ? (
           <Empty icon="map-outline" title={scope.kind === 'nearby' ? (here.at ? `No posts within ${scope.km} km yet` : 'Finding where you are…') : `No posts from ${crumbs[crumbs.length - 1]} yet`}
-            text={scope.kind === 'nearby' ? 'Try a wider distance, or pick a destination you’re planning to visit.' : 'Nobody has shared a place here yet. Choose another place, or go back to All world.'}
-            action={<Row gap={8}><Button title="All world" icon="earth" onPress={() => setFeedScope({ kind: 'all' })} /><Button title="Change place" kind="secondary" onPress={() => setPicking(true)} /></Row>} />
+            text={scope.kind === 'nearby' ? 'Try a wider distance, or pick a destination you’re planning to visit.' : 'Nobody has shared a place here yet. Choose another place, or go back to Worldwide.'}
+            action={<Row gap={8}><Button title="Worldwide" icon="earth" onPress={() => setFeedScope({ kind: 'all' })} /><Button title="Change place" kind="secondary" onPress={() => setPicking(true)} /></Row>} />
         ) : (
           <Empty icon={v === 'saved' ? 'bookmark-outline' : 'images-outline'}
             title={v === 'feed' ? 'No posts in your feed yet' : v === 'saved' ? 'Nothing pinned yet' : 'You haven’t posted yet'}

@@ -54,7 +54,7 @@ test('the index answers country, region and destination filters by lookup; unkno
   expect(ids({ kind: 'nearby', km: 50 })).toEqual([]);
   expect(R.scopeCrumbs(R.scopeFromKey('AU/au-sa/fleurieu-peninsula'), idx.nodes)).toEqual(['Australia', 'South Australia', 'Fleurieu Peninsula']);
   expect(R.scopeCrumbs(R.scopeFromKey('NZ'), idx.nodes)).toEqual(['New Zealand']);
-  expect(R.scopeCrumbs(R.ALL, idx.nodes)).toEqual(['All world']);
+  expect(R.scopeCrumbs(R.ALL, idx.nodes)).toEqual(['Worldwide']);
 });
 
 test('the picker search finds regions with posts first, and any listed country', () => {

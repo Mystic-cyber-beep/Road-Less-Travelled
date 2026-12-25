@@ -15,7 +15,7 @@ const KEY = 'community:test:v1';
 const AS_KEY = 'community:test:as';
 /** bumped when the regional test posts change; the posts are added once per version (never duplicated) */
 const SEED_KEY = 'community:test:seeded';
-const SEED_VERSION = 1;
+const SEED_VERSION = 2; // 2: Victor Harbor, Italy (Florence, Siena) and Japan (Kyoto)
 
 let state: C.CommunityState | null = null;
 let actor: C.Actor = 'explorer-a';
@@ -34,9 +34,40 @@ async function load(): Promise<C.CommunityState> {
       } catch {}
       await kvSet(SEED_KEY, SEED_VERSION);
     }
+    // older posts without a region: from their own tagged public place (offline, from the catalogue)
+    try {
+      const { regionForTaggedPlace } = require('./postRegion') as typeof import('./postRegion');
+      const b = C.backfillRegions(s, (place) => regionForTaggedPlace(place, null));
+      if (b.filled) { s = b.state; await kvSet(KEY, s); }
+    } catch {}
     state = s;
+    setTimeout(() => { backfillOnline().catch(() => {}); }, 4000);
   }
   return state;
+}
+
+/**
+ * The rest (places outside the catalogue's regions): the public place's own address from the map,
+ * a few at a time and slowly, never blocking start-up. Offline, they stay unknown and are retried
+ * next time.
+ */
+let backfilling = false;
+async function backfillOnline() {
+  if (backfilling || !state) return;
+  const todo = state.posts.filter((p) => !p.region).slice(0, 5);
+  if (!todo.length) return;
+  backfilling = true;
+  try {
+    const { reverseAddress } = require('./geocode') as typeof import('./geocode');
+    const { regionFromAddress } = require('../core/postRegions') as typeof import('../core/postRegions');
+    const found = new Map<string, NonNullable<ReturnType<typeof regionFromAddress>>>();
+    for (const p of todo) {
+      const a = await reverseAddress(p.place.lonlat).catch(() => null);
+      const r = a ? regionFromAddress(a) : null;
+      if (r) found.set(p.id, r);
+    }
+    if (found.size && state) await commit(C.backfillRegions(state, (place) => { const p = state!.posts.find((x) => x.place === place); return p ? found.get(p.id) : null; }).state);
+  } finally { backfilling = false; }
 }
 
 async function commit(next: C.CommunityState) {

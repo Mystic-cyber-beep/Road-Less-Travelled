@@ -160,7 +160,7 @@ export default function NewPost() {
         ) : null}
         {place ? (
           <T variant="small" color={t.muted}>
-            {region ? `Region: ${regionLine(region)}. Found from the place itself, never from where you are.` : 'Region unknown: this post will show under All world, not under a country or destination.'}
+            {region ? `Region: ${regionLine(region)}. Found from the place itself, never from where you are.` : 'Region unknown: this post will show under Worldwide, not under a country or destination.'}
           </T>
         ) : (
           <>

@@ -314,17 +314,23 @@ tap "^Report this post" && sleep 1 && tap "^Not this place" && sleep 2 && appsho
 to_top; tap "^Moderator" && appshot 52-review-reported 3
 tap "^(Test explorer A|Explorer A)" && sleep 1 && tap "^My posts" && appshot 51-my-posts-approved 2 && tap "^Posts$"
 
-# ---- Regional feed: the place filter (All world → Bali), the labelled regional test posts, and a tip thread ----
-to_top; tap "^All world$" ; sleep 2; appshot 59-feed-region-all 2
+# ---- Worldwide feed (25 Dec 14:30): search any place directly, no Change first; labelled test posts ----
+fsearch() { to_top; tap "Search any place, city or country" && adb shell input text "$1" && sleep 9; }
+to_top; tap "^Worldwide$" ; sleep 2; appshot 59-feed-region-all 2
 swipe_up; appshot 59-feed-region-all-2 2; to_top
-tap "^Showing posts from" && sleep 2 && appshot 59-feed-picker 1
-tap "Search a country, region or destination" && adb shell input text "Bali" && sleep 2 && appshot 59-feed-picker-search 1
-tap "^Show posts from Bali$" && sleep 2 && appshot 59-feed-bali 2
+fsearch "Victor%sHarbour" && appshot 78-feed-search-victor 1 && tap "^Show posts from Victor Harbo" && sleep 2 && appshot 78-feed-victor 2
+fsearch "Florence" && appshot 79-feed-search-florence 1 && tap "^Show posts from Florence, .*Italy" && sleep 2 && appshot 79-feed-florence 2
+fsearch "Tuscany" && tap "^Show posts from Tuscany" && sleep 2 && appshot 79-feed-tuscany 2
+fsearch "Siena" && tap "^Show posts from Siena" && sleep 2 && appshot 79-feed-siena 2
+fsearch "Kyoto" && tap "^Show posts from Kyoto" && sleep 2 && appshot 80-feed-kyoto 2
+fsearch "Peru" && tap "^Show posts from Peru" && sleep 2 && appshot 80-feed-peru-empty 2
+fsearch "Hahndorf" && tap "^Show posts from Hahndorf" && sleep 2 && appshot 80-feed-hahndorf-empty 2 && swipe_up && appshot 80-feed-hahndorf-empty-2 1 && to_top
+to_top; tap "^Browse countries" && sleep 2 && appshot 59-feed-picker 1 && swipe_up && swipe_up && appshot 59-feed-picker-all 1 && tap "^Close place picker" ; sleep 1
+fsearch "Ubud" && appshot 59-feed-picker-search 1 && tap "^Show posts from Ubud" && sleep 2 && appshot 59-feed-bali 2
 swipe_up; appshot 59-feed-bali-2 2; to_top
-tap "^Only Australia$" && sleep 2 && appshot 59-feed-australia 2
 tap "^Tips: [1-9]" && sleep 3 && appshot 60-tips-thread 1
 tap "Add a useful tip" && adb shell input text "Test%stip:%sthe%sbest%slight%sis%searly%smorning." && sleep 1 && tap "^Send$" && sleep 2 && appshot 60-tips-added 1
-back; tap "Clear place filter" || { back; tap "Clear place filter"; }; sleep 2; appshot 59-feed-cleared 1
+back; to_top; tap "^Worldwide$" ; sleep 2; appshot 59-feed-cleared 1
 
 # ---- Themed days and the discovery catalogue ----
 tap "^Discover\|" && sleep 3 && tap "^Nearby" ; to_top; appshot 54-themed-days 3
