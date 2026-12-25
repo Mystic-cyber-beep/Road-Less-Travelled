@@ -42,6 +42,14 @@ export function BrandLockup({ color, size = 34, tagline }: { color?: string; siz
 }
 
 /** Light status-bar icons while a dark brand header is on screen. */
+/** Status bar text that suits the theme (dark text on light screens): for screens without the forest header. */
+export function useThemeStatusBar() {
+  const t = useTheme();
+  useFocusEffect(React.useCallback(() => {
+    setStatusBarStyle(t.dark ? 'light' : 'dark');
+  }, [t.dark]));
+}
+
 export function useLightStatusBar() {
   const t = useTheme();
   useFocusEffect(React.useCallback(() => {

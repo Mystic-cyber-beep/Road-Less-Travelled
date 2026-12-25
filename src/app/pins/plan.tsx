@@ -1,3 +1,4 @@
+import { useThemeStatusBar } from '../../components/brand';
 import { Ionicons } from '@expo/vector-icons';
 import { router, useLocalSearchParams } from 'expo-router';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
@@ -7,6 +8,7 @@ import { OutingSummary } from '../../components/OutingSummary';
 import { PinThumb, Sheet } from '../../components/PinButton';
 import { RoutePreview } from '../../components/RoutePreview';
 import { StatusTag } from '../../components/brand';
+import { EndSheet } from '../../components/PlanEndsPicker';
 import { Button, Card, Row, T } from '../../components/ui';
 import { LonLat } from '../../core/geo';
 import { fmtBudget, fmtDuration } from '../../core/outings';
@@ -30,6 +32,7 @@ export default function PlanFromBoard() {
   const { width } = useWindowDimensions();
   const { id, minutes: m0 } = useLocalSearchParams<{ id: string; minutes?: string }>();
   const s = usePins();
+  useThemeStatusBar();
   const board = s.boards.find((b) => b.id === id) ?? null;
   const pins = useMemo(() => (board ? boardPins(s, board.id) : []), [s, board]);
   const [minutes, setMinutes] = useState(Number(m0) || 180);
@@ -38,6 +41,8 @@ export default function PlanFromBoard() {
   const [start, setStart] = useState<Start | null>(null);
   const [extra, setExtra] = useState(true);
   const [picking, setPicking] = useState(false);
+  const [searching, setSearching] = useState<'start' | 'finish' | null>(null);
+  const [finish, setFinish] = useState<{ lonlat: LonLat; name: string } | null>(null);
   const [busy, setBusy] = useState(false);
   const [plan, setPlan] = useState<(BoardPlan & { from: LonLat; startName: string }) | null>(null);
   const scroll = useRef<any>(null);
@@ -50,7 +55,7 @@ export default function PlanFromBoard() {
     return () => clearTimeout(t0);
   }, []);
   useEffect(() => { if (located && board && pins.length && !start) { const c = chooseStart(board, pins, here); if (c) setStart(c); } }, [board?.id, pins.length, here, located]);
-  useEffect(() => { setPlan(null); }, [minutes, chosen, start, extra]);
+  useEffect(() => { setPlan(null); }, [minutes, chosen, start, extra, finish]);
   if (!board) return <View style={{ flex: 1, backgroundColor: t.bg }} />;
   const sel = chosen ?? new Set(pins.map((p) => p.id));
   const toggle = (pid: string) => { const n = new Set(sel); if (n.has(pid)) n.delete(pid); else n.add(pid); setChosen(n); };
@@ -58,7 +63,7 @@ export default function PlanFromBoard() {
   const run = async () => {
     setBusy(true);
     try {
-      const r = await planBoard(board.id, { minutes, pinIds: [...sel], start, extra, here });
+      const r = await planBoard(board.id, { minutes, pinIds: [...sel], start, extra, here, finish });
       setPlan(r);
       setTimeout(() => scroll.current?.scrollToEnd({ animated: true }), 250);
     } finally { setBusy(false); }
@@ -89,6 +94,13 @@ export default function PlanFromBoard() {
             <T variant="small" color={t.primary} style={{ fontWeight: '700' }}>Change</T>
           </Pressable>
           {start?.pinId && here ? <T variant="small">Planned there, not from where your phone is now: for a trip somewhere else, start from the pin nearest where you’ll stay.</T> : null}
+          <T variant="displaySm" style={{ marginTop: 4 }}>Finishing at</T>
+          <Pressable onPress={() => setSearching('finish')} accessibilityRole="button" accessibilityLabel={`Finishing at ${finish?.name ?? 'the start'}. Change`}
+            style={{ flexDirection: 'row', alignItems: 'center', gap: 10, padding: 12, borderRadius: radius.md, backgroundColor: t.card, borderWidth: 1, borderColor: t.border }}>
+            <Ionicons name="flag" size={20} color={t.primary} />
+            <T style={{ flex: 1, fontWeight: '800' }} numberOfLines={1}>{finish?.name ?? 'Back to the start'}</T>
+            <T variant="small" color={t.primary} style={{ fontWeight: '700' }}>Change</T>
+          </Pressable>
         </View>
 
         <View style={{ gap: 8 }}>
@@ -134,6 +146,7 @@ export default function PlanFromBoard() {
           {here ? (
             <StartRow icon="locate" title="Your location" sub="Where your phone is now" on={!start?.pinId && start?.name === 'Your location'} onPress={() => { setStart({ from: here, name: 'Your location' }); setPicking(false); }} />
           ) : <T variant="small">Your location isn’t available: choose a pin.</T>}
+          <StartRow icon="search" title="Search a town or place…" sub="A base anywhere, even one you haven’t reached yet" on={false} onPress={() => { setPicking(false); setSearching('start'); }} />
           {board.start && !board.start.pinId ? <StartRow icon="home-outline" title={board.start.name} sub="This board’s start" on={start?.name === board.start.name} onPress={() => { setStart({ from: board.start!.lonlat, name: board.start!.name }); setPicking(false); }} /> : null}
           {pins.filter((p) => p.origin !== 'route').map((p) => (
             <StartRow key={p.id} thumb={<PinThumb pin={p} size={40} />} title={p.place.name} sub="A pin on this board" on={start?.pinId === p.id}
@@ -141,6 +154,12 @@ export default function PlanFromBoard() {
           ))}
         </ScrollView>
       </Sheet>
+      <EndSheet which={searching} near={start?.from ?? here} onClose={() => setSearching(null)}
+        onPick={(e) => {
+          if (searching === 'start') { if (e) setStart({ from: e.lonlat, name: e.name }); else if (here) setStart({ from: here, name: 'Your location' }); }
+          else setFinish(e ? { lonlat: e.lonlat, name: e.name } : null);
+          setSearching(null);
+        }} />
     </View>
   );
 }
@@ -165,9 +184,9 @@ function Result({ plan, width, onSave, onMore }: { plan: BoardPlan & { from: Lon
       {o ? (
         <Card style={{ gap: 10 }}>
           <Row gap={8}><T variant="eyebrow" color={t.accentText}>{o.style}</T><StatusTag kind="preview" /></Row>
-          <T style={{ fontFamily: 'Barlow_700Bold', fontSize: 22, lineHeight: 27 }}>{`${fmtBudget(plan.budgetMin)} from ${plan.startName}`}</T>
+          <T style={{ fontFamily: 'Barlow_700Bold', fontSize: 22, lineHeight: 27 }}>{`${fmtBudget(plan.budgetMin)} from ${plan.startName}${o.finish ? ` to ${o.finish.name}` : ''}`}</T>
           <OutingSummary o={o} />
-          <RoutePreview from={plan.from} stops={o.stops} width={width - 32} height={150} />
+          <RoutePreview from={plan.from} to={o.finish?.lonlat} stops={o.stops} width={width - 32} height={150} />
           <View style={{ gap: 8 }}>
             {o.stops.map((st, i) => (
               <Row key={st.place.id} gap={8}>
@@ -181,7 +200,7 @@ function Result({ plan, width, onSave, onMore }: { plan: BoardPlan & { from: Lon
               </Row>
             ))}
           </View>
-          <T variant="small">{`About ${fmtDuration(o.totalMin)} in all, back at ${plan.startName}: estimated from straight-line distance, not a checked route. Real roads, traffic and lingering will change it.`}</T>
+          <T variant="small">{`About ${fmtDuration(o.totalMin)} in all, ${o.finish ? `finishing at ${o.finish.name}` : `back at ${plan.startName}`}: estimated from straight-line distance, not a checked route. Real roads, traffic and lingering will change it.`}</T>
           <Button title="Save & open the outing" icon="navigate" kind="primary" onPress={onSave} />
           <T variant="small" color={t.muted}>On the outing you can skip or reorder stops, and start it in Google Maps.</T>
         </Card>

@@ -377,7 +377,7 @@ function extrasNear(pts: LonLat[]): OutingCandidate[] {
   }
 }
 
-export interface BoardPlanRequest { minutes: number; pinIds?: string[]; start?: { from: LonLat; name: string; pinId?: string } | null; extra?: boolean; here?: LonLat | null }
+export interface BoardPlanRequest { minutes: number; pinIds?: string[]; start?: { from: LonLat; name: string; pinId?: string } | null; extra?: boolean; here?: LonLat | null; finish?: { lonlat: LonLat; name: string } | null }
 
 /**
  * "Plan from this board": the chosen pins (all by default), the time you have, and where to start
@@ -392,8 +392,8 @@ export async function planBoard(boardId: string, req: BoardPlanRequest): Promise
   const start = req.start ?? chooseStart(board, all, req.here ?? null);
   if (!start) return null;
   const prefs: OutingPrefs = withBudget(normalizePrefs(await kvGet<Partial<OutingPrefs> | null>('outings:prefs', null)), req.minutes);
-  const extras = req.extra === false ? [] : extrasNear([start.from, ...pins.map((p) => p.place.lonlat)].filter((p) => haversine(p, start.from) < 60_000));
-  const plan = planFromBoard({ boardId, boardName: board.name, from: start.from, startName: start.name, startPinId: start.pinId, pins, extras, prefs: { ...prefs, interests: [] } });
+  const extras = req.extra === false ? [] : extrasNear([start.from, ...(req.finish ? [req.finish.lonlat] : []), ...pins.map((p) => p.place.lonlat)].filter((p) => haversine(p, start.from) < 60_000));
+  const plan = planFromBoard({ boardId, boardName: board.name, from: start.from, startName: start.name, startPinId: start.pinId, ...(req.finish ? { finish: req.finish } : {}), pins, extras, prefs: { ...prefs, interests: [] } });
   return { ...plan, from: start.from, startName: start.name };
 }
 

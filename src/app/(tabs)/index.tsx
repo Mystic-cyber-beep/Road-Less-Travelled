@@ -412,10 +412,12 @@ export default function ExploreScreen() {
               <Avatar emoji={me.emoji} color={me.color} size={32} />
             )}
           </Pressable>
-          <Row gap={8}>
+          <Row gap={8} style={{ flexWrap: 'wrap' }}>
             <Chip label="Wander" icon="compass" selected={wander} color={WANDER_AMBER} onPress={toggleWander} />
             <Chip label="Places" icon="location" selected={showPlaces || wander} onPress={wander ? undefined : toggleShowPlaces} />
             <Chip label={layersLabel} icon="layers" selected={layersOpen} onPress={() => setLayersOpen(!layersOpen)} />
+            {/* My Pins from the map, recording or not (a passenger or parked: hidden for a moving driver) */}
+            <Chip label="My Pins" icon="bookmarks" selected={false} onPress={() => router.push('/pins')} />
           </Row>
           {layersOpen ? (
             <View style={[{ backgroundColor: t.overlay, borderRadius: 20, padding: 14, gap: 10, borderWidth: 1, borderColor: t.border }, cardShadow(t)]}>
@@ -881,7 +883,13 @@ function RecordingBar({ recording, distance, now, locked, lastFixAt, onPause, on
         </Row>
         <T variant="stat">{fmtKm(distance)}</T>
       </Row>
-      {locked ? <T variant="small" center>Eyes on the road — exploring controls are for passengers or when parked.</T> : null}
+      {locked ? <T variant="small" center>Eyes on the road — exploring controls are for passengers or when parked.</T> : (
+        // passengers and parked: boards and the planner open over the map; recording carries on
+        <Row gap={8}>
+          <Button title="My Pins" icon="bookmarks-outline" kind="secondary" size="sm" style={{ flex: 1 }} onPress={() => router.push('/pins')} />
+          <Button title="Plan" icon="map-outline" kind="secondary" size="sm" style={{ flex: 1 }} onPress={() => router.push('/plan')} />
+        </Row>
+      )}
       <Row>
         {paused ? (
           <Button title="Resume" icon="play" size="xl" style={{ flex: 1 }} onPress={onResume} />

@@ -257,6 +257,13 @@ export interface Outing {
   startName?: string;
   /** planned from a pin board (its id) */
   boardId?: string;
+  /**
+   * a one-way plan: where it ends (somewhere other than the start). homeKm / homeMin are then the
+   * last leg to here, and the totals are start → stops → finish. Older plans have none: round trips.
+   */
+  finish?: { lonlat: LonLat; name: string };
+  /** one-way plans: the direct drive start → finish, for comparison (an estimate) */
+  directMin?: number;
 }
 
 /** Is a plan (perhaps changed since) longer than the time budget it was made for? */
@@ -274,6 +281,8 @@ export interface OutingResult {
    * time scale that would allow it (longer, or shorter when everything good is close by)
    */
   alternative?: { title: string; totalMin: number; minutes: number; longer: boolean };
+  /** one-way plans: the direct drive, and whether it alone is longer than the time you have */
+  direct?: { km: number; min: number; tooLong: boolean };
 }
 
 const WINDING = 1.3;
@@ -426,7 +435,7 @@ function styleOf(kinds: PlaceKind[]): string {
 }
 
 /** Total of an outing's legs and visits, given stops in order (re-used after skipping or reordering). */
-export function recompute(from: LonLat, stops: OutingStop[]): Pick<Outing, 'stops' | 'homeKm' | 'homeMin' | 'totalKm' | 'driveMin' | 'visitMin' | 'allowanceMin' | 'totalMin'> {
+export function recompute(from: LonLat, stops: OutingStop[], to: LonLat = from): Pick<Outing, 'stops' | 'homeKm' | 'homeMin' | 'totalKm' | 'driveMin' | 'visitMin' | 'allowanceMin' | 'totalMin'> {
   let prev = from, km = 0, drive = 0, visit = 0;
   const out = stops.map((s) => {
     // a scenic drive: get to its nearer end, then drive the road itself
@@ -438,7 +447,7 @@ export function recompute(from: LonLat, stops: OutingStop[]): Pick<Outing, 'stop
     km += leg.km + (r?.km ?? 0); drive += leg.min + (r ? scenicMin(r.km) : 0); visit += s.visitMin;
     return { ...s, legKm: leg.km, legMin: leg.min, ...(r ? { reversed: start === r.to } : {}) };
   });
-  const home = legEstimate(prev, from);
+  const home = legEstimate(prev, to);
   km += home.km; drive += home.min;
   const allowance = out.length * ALLOWANCE_PER_STOP;
   return { stops: out, homeKm: home.km, homeMin: home.min, totalKm: km, driveMin: drive, visitMin: visit, allowanceMin: allowance, totalMin: drive + visit + allowance };
@@ -460,11 +469,13 @@ function sameStop(a: Place, b: Place): boolean {
   return a.kind === 'beach' && b.kind === 'beach' && ba.length >= 3 && ba === baseName(b.name) && haversine(a.lonlat, b.lonlat) < 1500;
 }
 
-export function buildOutings(from: LonLat, cands: OutingCandidate[], prefs: OutingPrefs, n = 3, seed = 1): OutingResult {
+export function buildOutings(from: LonLat, cands: OutingCandidate[], prefs: OutingPrefs, n = 3, seed = 1, finish?: LonLat): OutingResult {
   const budget = budgetMinutes(prefs);
   const named = cands.filter((c) => c.name && !(prefs.sealedOnly && c.kind === 'camp') && !closedThatDay(c, prefs.day) && servesDiet(c, prefs.diet)
     // businesses only on themed days
     && (!THEMED_KINDS.includes(c.kind) || (isThemedDay(prefs) && !isChain(c))));
+  // a different finish: plan stops along the way there, never a loop back to the start
+  if (finish && haversine(from, finish) > 1500) return buildOneWay(from, finish, named, prefs, budget, n, seed);
   const outings = planWithin(from, named, prefs, budget, n, seed);
 
   const widen: string[] = [];
@@ -484,6 +495,95 @@ export function buildOutings(from: LonLat, cands: OutingCandidate[], prefs: Outi
     widen.push('Move the map to another area and try again.');
   }
   return { outings, searched: named.length, widen, budgetMin: budget, ...(alternative ? { alternative } : {}) };
+}
+
+/** The smallest step on the time scale that is at least `min`. */
+const stepAtLeast = (min: number) => BUDGET_STEPS.find((m) => m >= min) ?? MAX_BUDGET;
+
+/**
+ * One-way: start → worthwhile stops along the way → finish, all inside the time budget (the whole
+ * trip: driving, time at the stops and a few minutes at each). Stops come from a corridor around the
+ * direct line, in the order you reach them, so there is no backtracking. If the direct drive alone
+ * is longer than the budget, nothing is invented: the result says so and suggests a realistic budget.
+ */
+function buildOneWay(from: LonLat, finish: LonLat, named: OutingCandidate[], prefs: OutingPrefs, budget: number, n: number, seed: number): OutingResult {
+  const d = legEstimate(from, finish);
+  if (d.min > budget) {
+    const need = stepAtLeast(d.min + 15);
+    return {
+      outings: [], searched: named.length, budgetMin: budget, direct: { km: d.km, min: d.min, tooLong: true },
+      alternative: { title: 'The direct drive', totalMin: d.min, minutes: need, longer: true },
+      widen: [`The drive alone is about ${fmtDuration(d.min)} (${Math.round(d.km)} km, an estimate), longer than the ${fmtBudget(budget)} you have. Allow about ${fmtBudget(need)}, or choose a nearer finish.`],
+    };
+  }
+  const outings = oneWayWithin(from, finish, named, prefs, budget, n, seed);
+  const widen: string[] = [];
+  let alternative: OutingResult['alternative'];
+  if (!outings.length) {
+    const spare = budget - d.min;
+    widen.push(`The drive alone is about ${fmtDuration(d.min)}, leaving about ${fmtDuration(spare)} for stops: nothing worthwhile fits along the way in that time.`);
+    for (const m of BUDGET_STEPS.filter((x) => x > budget)) {
+      const o = oneWayWithin(from, finish, named, prefs, m, 1, seed)[0];
+      if (o) { alternative = { title: o.title, totalMin: o.totalMin, minutes: m, longer: true }; break; }
+    }
+    if (prefs.interests.length) widen.push('Add another interest, or choose “Anything good”.');
+  }
+  return { outings, searched: named.length, widen, budgetMin: budget, direct: { km: d.km, min: d.min, tooLong: false }, ...(alternative ? { alternative } : {}) };
+}
+
+function oneWayWithin(from: LonLat, finish: LonLat, named: OutingCandidate[], prefs: OutingPrefs, budget: number, n: number, seed: number): Outing[] {
+  const rand = rng(seed);
+  const direct = legEstimate(from, finish);
+  const spare = budget - direct.min;
+  if (spare < 20) return [];
+  const T = budgetShape(spare);
+  const cands = named
+    .filter((c) => wanted(c, prefs) && !(prefs.stepFree && c.info.wheelchair === 'no'))
+    .filter((c) => c.kind !== 'scenic' || prefs.interests.includes('scenic') || prefs.interests.includes('hills') || !prefs.interests.length)
+    .map((c) => {
+      const a = along(from, finish, c.lonlat);
+      // roughly what the stop costs: the detour off the direct line and back, plus time there
+      const detourMin = Math.round(legEstimate([0, 0], [(a.offKm / 111.32) * 2, 0]).min * (a.offKm < 0.5 ? 0.3 : 1));
+      const chosen = THEMED_KINDS.includes(c.kind) && prefs.interests.some((i) => THEMED_INTERESTS.includes(i) && INTERESTS[i].kinds.includes(c.kind)) ? Math.max(0, 0.8 - APPEAL[c.kind]) : 0;
+      const quality = APPEAL[c.kind] + chosen + notability(c) + (c.photo ? 0.3 : 0) + (c.curated ? CURATED_BONUS : 0);
+      const fresh = prefs.newRoads ? 1 / (1 + c.exploredKmNear / 1.5) : 0.5;
+      const cost = detourMin + visitFor(c.kind, prefs, false) + ALLOWANCE_PER_STOP;
+      return { c, t: a.t, offKm: a.offKm, cost, quality, score: quality * 1.4 + fresh * 0.5 - (cost / Math.max(30, spare)) * 0.8 + rand() * (prefs.surprise ? 0.9 : 0.3) };
+    })
+    // on the way: between the ends (a little either side), and a detour the spare time allows
+    .filter((x) => x.t > -0.05 && x.t < 1.05 && x.cost <= spare && x.quality >= 0.75)
+    .sort((x, y) => y.score - x.score);
+
+  const outings: Outing[] = [];
+  const mk = (c: OutingCandidate, main: boolean): OutingStop => ({ place: c, visitMin: visitFor(c.kind, prefs, main), legKm: 0, legMin: 0, why: whyGo(c, prefs), cautions: cautionsFor(c, prefs), main });
+  for (const a of cands) {
+    if (outings.length >= n) break;
+    if (outings.some((o) => o.stops.some((s) => s.main && haversine(s.place.lonlat, a.c.lonlat) < 5000))) continue;
+    const picked: typeof cands = [a];
+    for (const e of cands) {
+      if (picked.length >= T.stops + 1) break;
+      if (picked.includes(e) || picked.some((k) => sameStop(k.c, e.c) || haversine(k.c.lonlat, e.c.lonlat) < 1500 || (!REPEATABLE.includes(e.c.kind) && k.c.kind === e.c.kind))) continue;
+      picked.push(e);
+    }
+    let order = picked.sort((x, y) => x.t - y.t).map((x) => mk(x.c, x === a));
+    let r = recompute(from, order, finish);
+    while (r.totalMin > budget && order.length > 1) {
+      const weakest = [...order].filter((s) => !s.main).sort((x, y) => notability(x.place) - notability(y.place))[0];
+      order = order.filter((s) => s !== weakest);
+      r = recompute(from, order, finish);
+    }
+    if (r.totalMin > budget) continue; // never over the time you have
+    const freshKm = order.reduce((m, s) => m + s.place.exploredKmNear, 0) / order.length;
+    outings.push({
+      id: `oneway:${order.map((s) => s.place.id).join('+')}>${finish[0].toFixed(3)},${finish[1].toFixed(3)}`,
+      title: a.c.context && a.c.name ? `${a.c.name}, ${a.c.context.replace(/^near /, '')}` : placeLabel(a.c),
+      style: `On the way: ${styleOf(order.map((s) => s.place.kind)).replace(/^./, (ch) => ch.toLowerCase())}`,
+      ...r, budgetMin: budget, directMin: direct.min,
+      newRoads: freshKm < 0.3 ? 'mostly new' : freshKm < 2 ? 'some new' : 'familiar',
+      score: a.score,
+    });
+  }
+  return outings;
 }
 
 /** The outings for one time budget (see buildOutings). */

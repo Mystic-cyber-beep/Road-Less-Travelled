@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { LonLat, haversine } from '../core/geo';
-import { INTERESTS, Outing, OutingCandidate, OutingPrefs, OutingResult, OutingStop, THEMED_INTERESTS, VISIT_MIN, budgetMinutes, budgetShape, buildOutings, recompute } from '../core/outings';
+import { INTERESTS, Outing, OutingCandidate, OutingPrefs, OutingResult, OutingStop, THEMED_INTERESTS, VISIT_MIN, budgetMinutes, budgetShape, buildOutings, legEstimate, recompute } from '../core/outings';
 import { PLACE_KINDS, Place, PlaceKind, THEMED_KINDS, isChain, isSuggestable, mergeSamePlaces, placeLabel, withContext } from '../core/places';
 import { asPlace, catalogueIn } from './catalogue';
 import { boxAround } from './places';
@@ -29,31 +29,78 @@ export function scenicPlaces(): Place[] {
   }));
 }
 
-export async function planOutings(prefs: OutingPrefs, onProgress: (m: string) => void, again = 0):
-  Promise<OutingResult & { from: LonLat; exact: boolean; offline: boolean }> {
-  onProgress('Finding where you are…');
-  const here = await getHere().catch(() => null);
-  const from = here ?? (mapState.zoom >= 8 ? mapState.center : null);
-  if (!from) throw new Error('Allow location, or open the area you want to explore on the map first.');
-  // how far to look follows the time you have (there and back, with time at the destination)
-  const reach = { maxKm: budgetShape(budgetMinutes(prefs)).maxKm };
-  const { places, offline } = await placesFor(from, reach, 'any', onProgress, ALL_KINDS);
-  // themed days: op shops, markets, farm gates and cafés, in their own (larger) search
+/** A start or finish for a plan: a named point (your location, a searched town or place, a map point). */
+export interface PlanEnd { lonlat: LonLat; name: string; kind?: 'here' | 'place' | 'map' }
+/** Where a plan starts and ends. No start: where you are. No finish: back to the start. */
+export interface PlanEnds { start?: PlanEnd | null; finish?: PlanEnd | null }
+
+export const loadPlanEnds = () => kvGet<PlanEnds>('outings:ends', {});
+export const savePlanEnds = (e: PlanEnds) => kvSet('outings:ends', e);
+
+/** Points to search around: the start, or for a one-way trip the start, the finish and points between. */
+function searchPoints(from: LonLat, to: LonLat | null): LonLat[] {
+  if (!to) return [from];
+  const km = haversine(from, to) / 1000;
+  const n = Math.min(6, Math.max(1, Math.ceil(km / 40)));
+  return Array.from({ length: n + 1 }, (_, i) => [from[0] + ((to[0] - from[0]) * i) / n, from[1] + ((to[1] - from[1]) * i) / n] as LonLat);
+}
+
+/** Distance (m) from p to the segment a–b (the straight line between start and finish). */
+function toSegment(a: LonLat, b: LonLat, p: LonLat): number {
+  const lat0 = (a[1] * Math.PI) / 180;
+  const x = (q: LonLat) => [(q[0] - a[0]) * Math.cos(lat0) * 111_320, (q[1] - a[1]) * 110_570];
+  const [bx, by] = x(b), [px, py] = x(p);
+  const L2 = bx * bx + by * by || 1;
+  const t = Math.max(0, Math.min(1, (px * bx + py * by) / L2));
+  return Math.hypot(px - t * bx, py - t * by);
+}
+
+export async function planOutings(prefs: OutingPrefs, onProgress: (m: string) => void, again = 0, ends: PlanEnds = {}):
+  Promise<OutingResult & { from: LonLat; exact: boolean; offline: boolean; start: PlanEnd; finish: PlanEnd | null }> {
+  let from: LonLat | null = ends.start?.lonlat ?? null;
+  let here: LonLat | null = null;
+  if (!from) {
+    onProgress('Finding where you are…');
+    here = await getHere().catch(() => null);
+    from = here ?? (mapState.zoom >= 8 ? mapState.center : null);
+  }
+  if (!from) throw new Error('Allow location, choose a start, or open the area you want to explore on the map first.');
+  const start: PlanEnd = ends.start ?? { lonlat: from, name: here ? 'Your location' : 'The middle of the map', kind: here ? 'here' : 'map' };
+  const to = ends.finish && haversine(from, ends.finish.lonlat) > 1500 ? ends.finish.lonlat : null;
+  const finish = to ? ends.finish! : null;
+  const budget = budgetMinutes(prefs);
+  // how far to look follows the time you have: around the start for a round trip; for a one-way trip,
+  // a corridor around the way there, as wide as the spare time allows
+  const spareMin = to ? Math.max(0, budget - legEstimate(from, to).min) : budget;
+  const reach = to ? { maxKm: Math.min(60, Math.max(8, spareMin * 0.35)) } : { maxKm: budgetShape(budget).maxKm };
+  const points = searchPoints(from, to);
   const themedKinds = [...new Set(prefs.interests.filter((i) => THEMED_INTERESTS.includes(i)).flatMap((i) => INTERESTS[i].kinds))];
-  const themedLive = themedKinds.length ? (await placesFor(from, reach, 'any', onProgress, themedKinds)).places : [];
+  const places: Place[] = [];
+  const themedLive: Place[] = [];
+  let offline = false;
+  for (const [i, pt] of points.entries()) {
+    if (points.length > 1) onProgress(`Looking along the way (${i + 1} of ${points.length})…`);
+    const r = await placesFor(pt, reach, 'any', points.length > 1 ? () => {} : onProgress, ALL_KINDS);
+    places.push(...r.places); offline = offline || r.offline;
+    // themed days: op shops, markets, farm gates and cafés, in their own (larger) search
+    if (themedKinds.length) themedLive.push(...(await placesFor(pt, reach, 'any', () => {}, themedKinds)).places);
+  }
   // the bundled catalogue too (works offline, carries checked facts): its entries lead when merged
-  const cat = catalogueIn(boxAround(from, 150)).map(asPlace);
+  const wide = to ? reach.maxKm + haversine(from, to) / 2000 : 150;
+  const mid: LonLat = to ? [(from[0] + to[0]) / 2, (from[1] + to[1]) / 2] : from;
+  const inCorridor = (p: Place) => !to || toSegment(from!, to, p.lonlat) <= reach.maxKm * 1000;
+  const cat = catalogueIn(boxAround(mid, wide)).map(asPlace).filter(inCorridor);
   const themed = [...cat.filter((p) => themedKinds.includes(p.kind)), ...themedLive].filter((p) => !isChain(p));
   places.unshift(...cat.filter((p) => !THEMED_KINDS.includes(p.kind)));
   // curated, reviewed destinations lead (they fold into the same card as their map record)
-  const curated = curatedNear(from, 150);
+  const curated = curatedNear(mid, wide).filter(inCorridor);
   places.unshift(...curated.filter((p) => !THEMED_KINDS.includes(p.kind)));
   themed.unshift(...curated.filter((p) => themedKinds.includes(p.kind)));
   onProgress('Choosing places worth the trip and checking which roads you know…');
   const usable = withContext([...mergeSamePlaces(places.filter((p) => p.name && isSuggestable(p)), haversine), ...scenicPlaces()], haversine);
   const me = store.get().me.id;
   // the explored check runs only for places that could be part of an outing (nearest first)
-  const nearest = (list: Place[], n: number) => list.map((p) => ({ p, d: haversine(from, p.lonlat) })).sort((a, b) => a.d - b.d).slice(0, n);
+  const nearest = (list: Place[], n: number) => list.map((p) => ({ p, d: to ? toSegment(from!, to, p.lonlat) : haversine(from!, p.lonlat) })).sort((a, b) => a.d - b.d).slice(0, n);
   const near = [...nearest(usable, 400), ...nearest(mergeSamePlaces(themed.filter((p) => p.name && isSuggestable(p)), haversine), 400)];
   const cands: OutingCandidate[] = [];
   for (const { p } of near) {
@@ -65,7 +112,10 @@ export async function planOutings(prefs: OutingPrefs, onProgress: (m: string) =>
     });
   }
   const seed = Math.floor(Date.now() / 3_600_000) * 31 + again * 7919;
-  return { ...buildOutings(from, cands, prefs, 3, seed), from, exact: !!here, offline };
+  const res = buildOutings(from, cands, prefs, 3, seed, to ?? undefined);
+  // the plan carries its own ends, so a saved plan reopens, replans and gives directions with them
+  const outings = res.outings.map((o) => ({ ...o, ...(ends.start ? { startName: start.name } : {}), ...(finish ? { finish: { lonlat: finish.lonlat, name: finish.name } } : {}) }));
+  return { ...res, outings, from, exact: !!ends.start || !!here, offline, start, finish };
 }
 
 /** A saved outing: the plan as it was made, your changes, and which stops you've been to. */
@@ -103,7 +153,7 @@ export async function deleteOuting(id: string) {
 
 /** Skip a stop (never the destination) and re-estimate. */
 export const skipStop = (id: string, placeId: string) =>
-  updateOuting(id, (s) => ({ ...s, outing: { ...s.outing, ...recompute(s.from, s.outing.stops.filter((x) => x.main || x.place.id !== placeId)) } }));
+  updateOuting(id, (s) => ({ ...s, outing: { ...s.outing, ...recompute(s.from, s.outing.stops.filter((x) => x.main || x.place.id !== placeId), s.outing.finish?.lonlat) } }));
 
 /** Move a stop earlier or later and re-estimate. */
 export const moveStop = (id: string, placeId: string, by: -1 | 1) =>
@@ -113,7 +163,7 @@ export const moveStop = (id: string, placeId: string, by: -1 | 1) =>
     const j = i + by;
     if (i < 0 || j < 0 || j >= stops.length) return s;
     [stops[i], stops[j]] = [stops[j], stops[i]];
-    return { ...s, outing: { ...s.outing, ...recompute(s.from, stops) } };
+    return { ...s, outing: { ...s.outing, ...recompute(s.from, stops, s.outing.finish?.lonlat) } };
   });
 
 /** Tick a stop off by hand. Ticking the destination completes the outing. */
@@ -225,11 +275,11 @@ export async function addStop(id: string, place: Place): Promise<boolean> {
     let best: OutingStop[] | null = null, bestMin = Infinity;
     for (let i = 0; i <= s.outing.stops.length; i++) {
       const stops = [...s.outing.stops.slice(0, i), stop, ...s.outing.stops.slice(i)];
-      const r = recompute(s.from, stops);
+      const r = recompute(s.from, stops, s.outing.finish?.lonlat);
       if (r.totalMin < bestMin) { bestMin = r.totalMin; best = stops; }
     }
     added = true;
-    return { ...s, outing: { ...s.outing, ...recompute(s.from, best!) } };
+    return { ...s, outing: { ...s.outing, ...recompute(s.from, best!, s.outing.finish?.lonlat) } };
   });
   return added;
 }

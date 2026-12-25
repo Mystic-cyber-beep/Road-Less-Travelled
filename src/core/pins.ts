@@ -307,6 +307,8 @@ export interface BoardPlanInput {
   startName: string;
   /** the pin the outing starts at (it's the start, not a stop) */
   startPinId?: string;
+  /** a one-way plan: where it finishes (leave out to come back to the start) */
+  finish?: { lonlat: LonLat; name: string };
   /** the pins to choose from (the ones you ticked) */
   pins: Pin[];
   /** catalogue places near the pins, for ONE optional worthwhile extra (leave out for none) */
@@ -342,6 +344,12 @@ export function planFromBoard(input: BoardPlanInput): BoardPlan {
   const budget = budgetMinutes(input.prefs);
   const prefs: OutingPrefs = { ...input.prefs, newRoads: false };
   const omitted: Omitted[] = [];
+  // one way: if the drive to the finish alone is longer than the time, say so rather than plan
+  if (input.finish) {
+    const d = legEstimate(input.from, input.finish.lonlat);
+    if (d.min > budget) return { outing: null, included: [], omitted, extra: null, budgetMin: budget,
+      note: `The drive from ${input.startName} to ${input.finish.name} alone is about ${fmtDuration(d.min)} (an estimate), more than ${fmtBudget(budget)}. Allow more time, or choose a nearer finish.` };
+  }
   const pool: Pin[] = [];
   for (const p of input.pins) {
     if (p.id === input.startPinId) continue; // the start itself
@@ -359,7 +367,7 @@ export function planFromBoard(input: BoardPlanInput): BoardPlan {
   const fits: Pin[] = [];
   for (const p of pool) {
     const km = haversine(input.from, p.place.lonlat) / 1000;
-    const solo = recompute(input.from, [stopFor(asCandidate(p), true)]);
+    const solo = recompute(input.from, [stopFor(asCandidate(p), true)], input.finish?.lonlat);
     if (solo.totalMin <= budget) { fits.push(p); continue; }
     const each = legEstimate(input.from, p.place.lonlat).min;
     omitted.push({
@@ -384,7 +392,7 @@ export function planFromBoard(input: BoardPlanInput): BoardPlan {
     let b: { stops: OutingStop[]; total: number } | null = null;
     for (let i = 0; i <= order.length; i++) {
       const stops = withMain([...order.slice(0, i), stop, ...order.slice(i)]);
-      const total = recompute(input.from, stops).totalMin;
+      const total = recompute(input.from, stops, input.finish?.lonlat).totalMin;
       if (!b || total < b.total) b = { stops, total };
     }
     return b!;
@@ -419,14 +427,14 @@ export function planFromBoard(input: BoardPlanInput): BoardPlan {
   }
 
   order = withMain(order);
-  let r = recompute(input.from, order);
+  let r = recompute(input.from, order, input.finish?.lonlat);
   // the destination gets a little more time than a stop on the way: if that tips it over, drop the extra, then the last pin added
   while (r.totalMin > budget && order.length > 1) {
     const drop = order.find((s) => s.extra) ?? [...order].reverse().find((s) => !s.main)!;
     order = order.filter((s) => s !== drop);
     if (drop.extra) extra = null;
     else omitted.push({ pinId: input.pins.find((p) => p.place.id === drop.place.id)!.id, name: drop.place.name ?? '', reason: `Didn’t fit with the others in ${fmtBudget(budget)}: plan it another time, or allow more time` });
-    r = recompute(input.from, order);
+    r = recompute(input.from, order, input.finish?.lonlat);
   }
   if (r.totalMin > budget) {
     const only = order[0];
@@ -444,6 +452,7 @@ export function planFromBoard(input: BoardPlanInput): BoardPlan {
     score: 0,
     startName: input.startName,
     boardId: input.boardId,
+    ...(input.finish ? { finish: input.finish, directMin: legEstimate(input.from, input.finish.lonlat).min } : {}),
   };
   return { outing, included, omitted, extra, budgetMin: budget };
 }

@@ -211,6 +211,52 @@ tap "^Save & open the outing" && appshot 63-board-outing 5 && back && back && ba
 tap "^Discover\|" && sleep 4 && tap "^Nearby" && sleep 2 && tap "^Pin$" && appshot 65-pin-picker 2 && tap "^Done" && sleep 1
 open_link pins/shared 3 && appshot 66-shared-boards 2 && back
 
+# ---- Christmas afternoon feedback (25 Dec): My Pins during an active recording, and Start + Finish ----
+# 1. Active recording -> My Pins -> back: the recording carries on (clock and distance from the same start).
+rec_line() { adb shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1; adb pull /sdcard/ui.xml /tmp/ui.xml > /dev/null 2>&1; grep -o '(Recording|Paused) · [0-9:]*' -E /tmp/ui.xml | head -1; }
+open_link "track?action=start" 10
+tap "^Home\|" && sleep 3 && appshot 70-recording-map 2
+echo "before: $(rec_line)" > "$OUT/70-recording-report.txt"
+tap "^My Pins$" && appshot 70-recording-pins 3
+tap "Adelaide Hills escapes" && appshot 70-recording-board 4 && back
+back && sleep 2 && appshot 70-recording-back 1
+echo "after My Pins and back: $(rec_line)" >> "$OUT/70-recording-report.txt"
+tap "^Plan$" && sleep 3 && unlock && appshot 70-recording-plan 2 && back
+echo "after the planner and back: $(rec_line)" >> "$OUT/70-recording-report.txt"
+tap "^Feed\|" && sleep 4 && appshot 71-feed-my-pins 2 && tap "^My Pins$" && appshot 71-feed-to-pins 3 && back
+tap "^Home\|" && sleep 3 && appshot 70-recording-still 2
+echo "after the feed and back: $(rec_line)" >> "$OUT/70-recording-report.txt"
+open_link "track?action=stop" 8
+# 2. One way from the Fleurieu (Victor Harbor) to Adelaide in 2 h with Hills & mountains
+open_link plan 4 && unlock && sleep 2
+tap "^Start: " && sleep 2 && tap "Search a town or place" && adb shell input text "Victor%sHarbor" && sleep 6 && appshot 72-start-search 1 && tap "^Choose Victor Harbor" && sleep 2
+tap "^Finish: " && sleep 2 && tap "Search a town or place" && adb shell input text "Adelaide" && sleep 6 && tap "^Choose Adelaide" && sleep 2
+appshot 72-ends 1
+tap "^2 h$" && sleep 1 && appshot 72-ends-budget 1
+swipe_up; tap "^Hills & mountains" && sleep 1 && appshot 72-hills-chip 1
+swipe_up; swipe_up; tap "Plan my adventure" && sleep 5
+for i in $(seq 1 36); do adb shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1; adb pull /sdcard/ui.xml /tmp/ui.xml > /dev/null 2>&1; grep -q "Stops on the way\|Nothing worthwhile fits\|drive alone is longer" /tmp/ui.xml && break; sleep 5; done
+appshot 73-oneway-results 2; swipe_up; appshot 73-oneway-results-2 2
+tap "^See the plan" && appshot 73-oneway-outing 6 && swipe_up && appshot 73-oneway-outing-2 2 && swipe_up && appshot 73-oneway-outing-3 2
+tap "^Save for later" && sleep 2 && back
+# saved: reopen it from the planner's list (it keeps its start and finish)
+back; open_link plan 4 && unlock && appshot 74-saved-oneway 2
+# 3. The same trip in 45 min: the drive alone is longer, said plainly
+to_top; tap "^45 min$" && sleep 1 && swipe_up; swipe_up; swipe_up; tap "Plan my adventure" && sleep 8 && appshot 75-too-long 2
+back
+# 4. A future base in Bali (Ubud), finishing in Seminyak
+open_link plan 4 && unlock && sleep 2
+tap "^Start: " && sleep 2 && tap "Search a town or place" && adb shell input text "Ubud" && sleep 6 && tap "^Choose Ubud" && sleep 2
+tap "^Finish: " && sleep 2 && tap "Search a town or place" && adb shell input text "Seminyak" && sleep 6 && tap "^Choose Seminyak" && sleep 2
+tap "^Full day" && sleep 1 && appshot 76-bali-ends 1
+swipe_up; swipe_up; swipe_up; tap "Plan my adventure" && sleep 5
+for i in $(seq 1 36); do adb shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1; adb pull /sdcard/ui.xml /tmp/ui.xml > /dev/null 2>&1; grep -q "Stops on the way\|Nothing worthwhile fits\|drive alone is longer" /tmp/ui.xml && break; sleep 5; done
+appshot 76-bali-results 2; swipe_up; appshot 76-bali-results-2 2
+# back to the defaults (your location, round trip) for the rest of the walkthrough
+to_top; tap "^Start: " && sleep 2 && tap "^Choose Your location" && sleep 1
+tap "^Finish: " && sleep 2 && tap "^Choose Back to the start" && sleep 1 && appshot 77-roundtrip-again 1
+back
+
 # ---- Start-up responsiveness (Samsung freeze report, 24 Dec): with the sample journeys and explored
 # roads loaded, reopen the app from cold and from the background and tap straight into each tab.
 # Every tab must answer within a few seconds; the times go into the log and the help screen trace.

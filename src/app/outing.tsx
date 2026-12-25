@@ -1,3 +1,4 @@
+import { useThemeStatusBar } from '../components/brand';
 import { Ionicons } from '@expo/vector-icons';
 import { router, useLocalSearchParams } from 'expo-router';
 import React, { useEffect, useState } from 'react';
@@ -24,6 +25,7 @@ export default function OutingScreen() {
   const { width } = useWindowDimensions();
   const { id, plan } = useLocalSearchParams<{ id?: string; plan?: string }>();
   const saved = useSavedOutings();
+  useThemeStatusBar();
   const [savedId, setSavedId] = useState<string | undefined>(id);
   useEffect(() => { if (id) setSavedId(id); }, [id]);
   const s = saved?.find((x) => x.id === savedId) ?? null;
@@ -52,8 +54,9 @@ export default function OutingScreen() {
       if (r.ok) toast('Recording your outing. You can lock your phone now.', 'radio-button-on');
     }
     const stops = outingWaypoints({ stops: o.stops.filter((x) => !s?.visited[x.place.id]) });
-    // directions through the stops you haven't been to, ending back where you started
-    Linking.openURL(googleMapsUrl(from, { waypoints: stops, navigate: true })).catch(() => {});
+    // directions through the stops you haven't been to, ending at the finish (or back where you
+    // started); a chosen start that isn't where you are is the route's origin
+    Linking.openURL(googleMapsUrl(o.finish?.lonlat ?? from, { waypoints: stops, navigate: true, ...(o.startName ? { origin: from } : {}) })).catch(() => {});
     return sid;
   };
 
@@ -64,7 +67,7 @@ export default function OutingScreen() {
         <Row gap={8}><T variant="eyebrow" color={t.accent}>{o.style}</T><StatusTag kind="preview" /></Row>
         <T variant="display">{o.title}</T>
         <OutingSummary o={o} />
-        <RoutePreview from={from} stops={o.stops} width={width - 32} />
+        <RoutePreview from={from} to={o.finish?.lonlat} stops={o.stops} width={width - 32} />
         <T variant="small">Estimated: {fmtDuration(o.driveMin)} driving, {fmtDuration(o.visitMin)} at the stops (walking there included){o.allowanceMin ? ` and ${fmtDuration(o.allowanceMin)} for parking and getting out` : ''}. Drive times come from straight-line distance, not a checked route: real roads, traffic and how long you linger will change it; after the trip, Journeys shows what you actually drove.</T>
         {o.budgetMin != null ? (
           <T variant="small" color={overBudget(o) ? t.accent : t.muted}>{overBudget(o)
@@ -94,11 +97,11 @@ export default function OutingScreen() {
             <StopCard st={st} n={i + 1} count={o.stops.length} savedId={s?.id ?? null} visited={!!s?.visited[st.place.id]} />
           </View>
         ))}
-        <Leg icon="car" text={`about ${fmtDuration(o.homeMin)} · ${fmtKm(o.homeKm * 1000, 0)} ${o.startName ? `back to ${o.startName}` : 'home'}`} />
-        <Card style={{ gap: 6, backgroundColor: t.paper }}>
+        <Leg icon={o.finish ? 'flag' : 'car'} text={`about ${fmtDuration(o.homeMin)} · ${fmtKm(o.homeKm * 1000, 0)} ${o.finish ? `to ${o.finish.name} (finish)` : o.startName ? `back to ${o.startName}` : 'home'}`} />
+        {o.finish ? null : <Card style={{ gap: 6, backgroundColor: t.paper }}>
           <Row gap={8}><Ionicons name="compass" size={18} color={t.primary} /><T style={{ fontWeight: '800' }}>A different way home?</T></Row>
           <T variant="small">Turn on Wander on the map before you head back: roads you’ve never driven show in amber, so you can choose a new route home.</T>
-        </Card>
+        </Card>}
         {s ? (
           <Button title="Delete this outing" icon="trash-outline" kind="ghost" size="sm" onPress={() =>
             Alert.alert('Delete this outing?', 'Your recorded journeys and saved places stay.', [

@@ -23,7 +23,11 @@ function dayFor(w: When): number {
 }
 import { PLACE_KINDS } from '../core/places';
 import { kvGet, kvSet } from '../data/db';
-import { SavedOuting, planOutings, rememberPlans, useSavedOutings } from '../services/outings';
+import { PlanEnds, SavedOuting, loadPlanEnds, planOutings, rememberPlans, savePlanEnds, useSavedOutings } from '../services/outings';
+import { PlanEndsPicker } from '../components/PlanEndsPicker';
+import { useThemeStatusBar } from '../components/brand';
+import { getHere } from '../services/exploreActions';
+import { LonLat } from '../core/geo';
 import { fmtKm, radius, useTheme } from '../theme';
 
 export default function PlanScreen() {
@@ -38,13 +42,19 @@ function Planner() {
   const t = useTheme();
   const [prefs, setPrefsState] = useState<OutingPrefs>(DEFAULT_PREFS);
   const [busy, setBusy] = useState<string | null>(null);
-  const [result, setResult] = useState<(Pick<OutingResult, 'outings' | 'widen' | 'searched' | 'budgetMin' | 'alternative'> & { exact: boolean; offline: boolean }) | null>(null);
+  const [result, setResult] = useState<(Pick<OutingResult, 'outings' | 'widen' | 'searched' | 'budgetMin' | 'alternative' | 'direct'> & { exact: boolean; offline: boolean }) | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [when, setWhen] = useState<When>('today');
   const saved = useSavedOutings();
   const again = useRef(0);
   const scroll = useRef<any>(null);
   const { theme } = useLocalSearchParams<{ theme?: string }>();
+  useThemeStatusBar();
+  // where it starts and ends (kept between visits): your location and back, unless you choose
+  const [ends, setEndsState] = useState<PlanEnds>({});
+  const [here, setHere] = useState<LonLat | null>(null);
+  React.useEffect(() => { loadPlanEnds().then((e) => setEndsState(e ?? {})).catch(() => {}); getHere().then((p) => p && setHere(p)).catch(() => {}); }, []);
+  const setEnds = (e: PlanEnds) => { setEndsState(e); savePlanEnds(e).catch(() => {}); setResult(null); };
   React.useEffect(() => {
     kvGet<Partial<OutingPrefs> | null>('outings:prefs', null).then((p) => {
       // older saved choices (short / half / day) become a time budget; nothing else changes
@@ -64,7 +74,7 @@ function Planner() {
     try {
       const use = opts.minutes ? withBudget(prefs, opts.minutes) : prefs;
       if (opts.minutes) setPrefs(use);
-      const r = await planOutings({ ...use, surprise: !!opts.surprise, day: dayFor(when) }, setBusy, again.current);
+      const r = await planOutings({ ...use, surprise: !!opts.surprise, day: dayFor(when) }, setBusy, again.current, ends);
       rememberPlans(r.from, r.outings);
       setResult(r);
       setTimeout(() => scroll.current?.scrollToEnd({ animated: true }), 250);
@@ -94,9 +104,12 @@ function Planner() {
         </View>
       ) : null}
 
-      <T variant="displaySm" style={{ marginTop: 4 }}>How long have you got?</T>
+      <T variant="displaySm" style={{ marginTop: 4 }}>Where from, and where to?</T>
+      <PlanEndsPicker ends={ends} onChange={setEnds} here={here} budget={budgetMinutes(prefs)} />
+
+      <T variant="displaySm" style={{ marginTop: 4 }}>How long have you got, in all?</T>
       <DurationScale value={budgetMinutes(prefs)} onChange={(m) => setPrefs(withBudget(prefs, m))} />
-      <T variant="small">{budgetNote(budgetMinutes(prefs))}</T>
+      <T variant="small">{budgetNote(budgetMinutes(prefs), !!ends.finish)}</T>
 
       <T variant="displaySm" style={{ marginTop: 6 }}>What do you love?</T>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
@@ -110,7 +123,7 @@ function Planner() {
           return (
             <Pressable key={k} onPress={() => toggleInterest(k)} accessibilityRole="checkbox" accessibilityState={{ checked: on }} style={chip(t, on)}>
               <Ionicons name={m.icon as any} size={20} color={on ? '#fff' : t.accent} />
-              <T style={{ fontWeight: '700', fontSize: 14, color: on ? '#fff' : t.text }}>{m.label}</T>
+              <T style={{ fontWeight: '700', fontSize: 14, textAlign: 'center', color: on ? '#fff' : t.text }} numberOfLines={2}>{m.label}</T>
             </Pressable>
           );
         })}
@@ -160,11 +173,12 @@ function Planner() {
 
       {result && !busy ? (
         <View style={{ gap: 14, marginTop: 6 }}>
-          <T variant="displaySm">{result.outings.length ? `Outings worth the trip in ${fmtBudget(result.budgetMin ?? budgetMinutes(prefs))}` : `Nothing worthwhile fits in ${fmtBudget(result.budgetMin ?? budgetMinutes(prefs))}`}</T>
+          <T variant="displaySm">{result.direct?.tooLong ? 'The drive alone is longer than your time'
+            : result.outings.length ? `${result.direct ? 'Stops on the way' : 'Outings worth the trip'} in ${fmtBudget(result.budgetMin ?? budgetMinutes(prefs))}` : `Nothing worthwhile fits in ${fmtBudget(result.budgetMin ?? budgetMinutes(prefs))}`}</T>
           {result.offline ? <T variant="small" color={t.accent}>No connection to the places server, so these use places already saved on your phone.</T> : null}
           {!result.outings.length ? (
             <Card style={{ gap: 8 }}>
-              <T variant="small">Rather than send you somewhere ordinary, here’s what might help ({result.searched} places checked):</T>
+              <T variant="small">{result.direct?.tooLong ? 'No stops have been invented to fill the gap:' : `Rather than send you somewhere ordinary, here’s what might help (${result.searched} places checked):`}</T>
               {result.widen.map((w) => <Row key={w} gap={8} style={{ alignItems: 'flex-start' }}><Ionicons name="arrow-forward-circle" size={16} color={t.primary} /><T variant="small" style={{ flex: 1 }}>{w}</T></Row>)}
               {result.alternative ? (
                 <Button title={`Try ${fmtBudget(result.alternative.minutes)} instead`} icon="time-outline" kind="secondary" onPress={() => run({ minutes: result.alternative!.minutes })} />
@@ -188,14 +202,15 @@ function Planner() {
 }
 
 /** What the chosen time allows, in plain words. */
-function budgetNote(min: number): string {
+function budgetNote(min: number, oneWay = false): string {
+  if (oneWay) return `The whole trip in ${fmtBudget(min)}: the drive to your finish, time at each stop, and a few spare minutes. Stops are chosen along the way, so there’s no doubling back. Times are estimates.`;
   const b = budgetShape(min);
   if (b.maxKm < 2) return 'That’s too short to drive somewhere and look around: the planner will suggest the shortest outing that works.';
   const stops = b.stops === 0 ? 'one place, no extra stops' : `one place worth the trip and up to ${b.stops} stop${b.stops > 1 ? 's' : ''} on the way`;
   return `Room for ${stops}. Driving there and back, time at each place and a few spare minutes all fit in ${fmtBudget(min)}. Times are estimates.`;
 }
 
-const chip = (t: any, on: boolean) => ({ width: '31.5%' as const, flexGrow: 1, alignItems: 'center' as const, gap: 6, paddingVertical: 12, borderRadius: radius.md, backgroundColor: on ? t.accent : t.card, borderWidth: 1, borderColor: on ? t.accent : t.border });
+const chip = (t: any, on: boolean) => ({ width: '31.5%' as const, flexGrow: 1, alignItems: 'center' as const, justifyContent: 'center' as const, gap: 6, paddingVertical: 12, paddingHorizontal: 8, borderRadius: radius.md, backgroundColor: on ? t.accent : t.card, borderWidth: 1, borderColor: on ? t.accent : t.border });
 
 function Toggle({ value, onChange, title, text }: { value: boolean; onChange: (v: boolean) => void; title: string; text: string }) {
   const t = useTheme();
@@ -221,6 +236,7 @@ function OutingCard({ o, exact }: { o: Outing; exact: boolean }) {
       <View style={{ padding: 14, gap: 8 }}>
         <T variant="eyebrow" color={t.accent}>{o.style}</T>
         <T style={{ fontFamily: 'Barlow_700Bold', fontSize: 22, lineHeight: 27 }}>{o.title}</T>
+        {o.startName || o.finish ? <T variant="small" style={{ fontWeight: '700' }} numberOfLines={2}>{o.startName ?? 'Your location'} → {o.finish ? o.finish.name : 'back again'}</T> : null}
         <OutingSummary o={o} />
         <View style={{ gap: 6, marginTop: 2 }}>
           {o.stops.map((s, i) => (

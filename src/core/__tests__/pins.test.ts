@@ -174,3 +174,36 @@ describe('plan from this board', () => {
     expect(r.omitted[0].reason).toMatch(/too far/);
   });
 });
+
+describe('plan from this board with a chosen start and finish', () => {
+  const prefs = (min: number) => withBudget({ ...DEFAULT_PREFS }, min);
+  const ubud: [number, number] = [115.2625, -8.5069];
+  const lovina = { lonlat: [115.025, -8.158] as [number, number], name: 'Lovina' };
+  const bali = [pin(monkey), pin(palace), pin(gitgit), pin(banyumala), pin(kebun)];
+
+  test('a future base in Bali, finishing somewhere else in Bali: Bali places only, ending at the finish', () => {
+    const r = planFromBoard({ boardId: 'bali', boardName: 'Bali trip', from: ubud, startName: 'Ubud', finish: lovina, pins: bali, prefs: prefs(480) });
+    const o = r.outing!;
+    expect(o).not.toBeNull();
+    expect(o.finish).toEqual(lovina);
+    expect(o.directMin).toBeGreaterThan(0);
+    expect(o.totalMin).toBeLessThanOrEqual(480);
+    for (const s of o.stops) expect(s.place.lonlat[0]).toBeGreaterThan(115);
+    // the last leg goes to Lovina, not back to Ubud
+    const last = o.stops[o.stops.length - 1].place.lonlat;
+    const toLovina = Math.hypot(last[0] - lovina.lonlat[0], last[1] - lovina.lonlat[1]);
+    const toUbud = Math.hypot(last[0] - ubud[0], last[1] - ubud[1]);
+    expect(toLovina).toBeLessThan(toUbud);
+  });
+
+  test('a finish too far for the time is refused clearly, nothing invented', () => {
+    const r = planFromBoard({ boardId: 'bali', boardName: 'Bali trip', from: ubud, startName: 'Ubud', finish: lovina, pins: bali, prefs: prefs(45) });
+    expect(r.outing).toBeNull();
+    expect(r.note).toMatch(/to Lovina alone is about/);
+  });
+
+  test('no finish: still a round trip (unchanged)', () => {
+    const r = planFromBoard({ boardId: 'bali', boardName: 'Bali trip', from: ubud, startName: 'Ubud', pins: bali, prefs: prefs(180) });
+    expect(r.outing?.finish).toBeUndefined();
+  });
+});
