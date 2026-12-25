@@ -90,7 +90,7 @@ Kara successfully shared an Instagram link, selected Morialta Conservation Park,
   - ❌ The drive straight **after Android killed the app's process** wasn't recorded: Android took several minutes to restart the location service, and by then the drive was over.
   - That is the case most like your Samsung. It needs your phone to confirm, and probably a geofence-based wake-up (the emulator can't test that reliably). I won't call recording reliable until it's proven.
   - The check that recording carries on while you browse other screens didn't give readable evidence this run either.
-- ⏳ **More place photos:** a reviewed photo pass for the biggest gaps (places with no photo across SA and the pilot regions) is running now. Counts will be reported only after each photo has been looked at.
+- 📋 **More place photos: no new place photos this round.** The reviewed pass for the biggest gaps (88 places shortlisted across all 14 regions) was blocked: Wikimedia refused almost every request here for about 2 hours (rate limit). I didn't work around the limit, and I haven't added unreviewed photos. The place-photo counts are unchanged, and I'm not calling that progress. The shortlist is ready to run again.
 - 📋 **Still open:**
   - more worldwide routes and destinations (official sources mostly blocked here);
   - the competitor fixes;
