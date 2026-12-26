@@ -14,6 +14,18 @@
   { "id": "eyre", "name": "Eyre Peninsula", "state": "SA", "country": "AU", "bbox": [134.50, -35.00, 137.00, -32.40] },
   { "id": "vic-yarra", "name": "Yarra Valley & Dandenongs (pilot)", "state": "VIC", "country": "AU", "bbox": [145.25, -37.95, 145.65, -37.60], "pilot": true },
   { "id": "vic-great-ocean-road", "name": "Great Ocean Road (pilot)", "state": "VIC", "country": "AU", "bbox": [143.30, -38.85, 144.30, -38.30], "pilot": true },
-  { "id": "bali", "name": "Bali: Ubud & the north (pilot)", "state": "Bali", "country": "ID", "bbox": [114.90, -8.60, 115.45, -8.05], "pilot": true }
+  { "id": "bali", "name": "Bali: Ubud & the north (pilot)", "state": "Bali", "country": "ID", "bbox": [114.90, -8.60, 115.45, -8.05], "pilot": true },
+  { "id": "nsw-blue-mountains", "name": "Blue Mountains (pilot)", "state": "NSW", "country": "AU", "bbox": [150.20, -33.85, 150.55, -33.55], "pilot": true },
+  { "id": "tas-hobart", "name": "Hobart & kunanyi/Mt Wellington (pilot)", "state": "TAS", "country": "AU", "bbox": [147.00, -43.20, 147.55, -42.75], "pilot": true },
+  { "id": "qld-sunshine-hinterland", "name": "Sunshine Coast & hinterland (pilot)", "state": "QLD", "country": "AU", "bbox": [152.75, -26.85, 153.12, -26.35], "pilot": true },
+  { "id": "wa-margaret-river", "name": "Margaret River (pilot)", "state": "WA", "country": "AU", "bbox": [114.95, -34.15, 115.25, -33.50], "pilot": true },
+  { "id": "nz-queenstown", "name": "Queenstown, Arrowtown & Wānaka (pilot)", "state": "Otago", "country": "NZ", "bbox": [168.40, -45.20, 169.25, -44.60], "pilot": true },
+  { "id": "nz-coromandel", "name": "Coromandel Peninsula (pilot)", "state": "Coromandel", "country": "NZ", "bbox": [175.40, -37.20, 175.95, -36.50], "pilot": true },
+  { "id": "it-dolomites", "name": "Dolomites: Val Gardena to Cortina (pilot)", "state": "Dolomites", "country": "IT", "bbox": [11.60, 46.45, 12.32, 46.70], "pilot": true },
+  { "id": "it-cinque-terre", "name": "Cinque Terre & Portovenere (pilot)", "state": "Cinque Terre", "country": "IT", "bbox": [9.55, 44.03, 9.90, 44.20], "pilot": true },
+  { "id": "hr-split", "name": "Split, Trogir & Omiš (pilot)", "state": "Dalmatia", "country": "HR", "bbox": [16.20, 43.30, 16.75, 43.60], "pilot": true },
+  { "id": "hr-plitvice", "name": "Plitvice Lakes (pilot)", "state": "Plitvice", "country": "HR", "bbox": [15.50, 44.80, 15.70, 44.95], "pilot": true },
+  { "id": "no-lofoten", "name": "Lofoten (pilot)", "state": "Lofoten", "country": "NO", "bbox": [13.00, 67.85, 14.50, 68.35], "pilot": true },
+  { "id": "no-geiranger", "name": "Geirangerfjord (pilot)", "state": "Geiranger", "country": "NO", "bbox": [6.80, 61.95, 7.35, 62.20], "pilot": true }
  ]
 }

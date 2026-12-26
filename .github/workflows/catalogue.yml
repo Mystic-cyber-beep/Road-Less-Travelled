@@ -18,7 +18,7 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 300
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -34,9 +34,9 @@ jobs:
           key: photo-cache-${{ github.run_id }}
           restore-keys: photo-cache-
       - run: node build/catalogue/tools/catalogue/ingest.js
-        timeout-minutes: 75
+        timeout-minutes: 280
         env:
-          PHOTO_MINUTES: '35'
+          PHOTO_MINUTES: '150'
       - uses: actions/upload-artifact@v4
         if: always()
         with:

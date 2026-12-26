@@ -3,7 +3,7 @@ name: Android APK
 on:
   push:
     branches: ['**']
-    paths-ignore: ['**.md', 'docs/**', 'tools/harvest/**', '.github/workflows/harvest.yml']
+    paths-ignore: ['**.md', 'docs/**', 'tools/harvest/**', 'tools/catalogue/**', '.github/workflows/catalogue.yml', '.github/workflows/harvest.yml']
   workflow_dispatch:
 
 permissions:
