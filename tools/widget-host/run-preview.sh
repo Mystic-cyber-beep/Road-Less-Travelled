@@ -73,7 +73,16 @@ tap() { # tap the first element whose text or accessibility label matches the re
     if xy=$(python3 "$DIR/ui.py" /tmp/ui.xml "$1"); then adb shell input tap $xy; return 0; fi
     sleep 2
   done
-  echo "not found on screen: $1"; return 1
+  echo "not found on screen: $1"
+  # what was on screen instead (the first 80 misses), so a failed step can be read without a re-run
+  mkdir -p "$OUT/missed"; FAILS=$(( $(cat "$OUT/missed/index.txt" 2>/dev/null | wc -l) + 1 ))
+  if [ "$FAILS" -le 80 ]; then
+    n=$(printf '%02d' "$FAILS")
+    adb exec-out screencap -p > "$OUT/missed/$n.png" 2>/dev/null
+    cp /tmp/ui.xml "$OUT/missed/$n.xml" 2>/dev/null
+    echo "$n: $1" >> "$OUT/missed/index.txt"
+  fi
+  return 1
 }
 to_top() { adb shell input swipe 540 700 540 2000 200; adb shell input swipe 540 700 540 2000 200; sleep 1; }
 appshot() { sleep "${2:-3}"; adb exec-out screencap -p > "$OUT/$1.png"; }
