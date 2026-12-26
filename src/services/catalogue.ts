@@ -14,7 +14,11 @@ export interface CatalogueEvidence {
   site?: { ok: boolean; checked: string };
   review?: { place?: 'ok' | 'reject'; photo?: 'ok' | 'reject'; by: string; at: string; note?: string };
   independent?: { source: string; at: string };
+  /** a Road Less Travelled pick (src/data/worldPicks.json): why it's worth going, and how it was confirmed to exist */
+  pick?: { why: string; existsBy: string[]; hiddenGem: boolean; sun?: 'sunrise' | 'sunset'; sunWhy?: string; walkMin?: number; accessToCheck: boolean; at: string };
 }
+/** Where to drive to (a car park), when one was checked: curated places carry their own. */
+export interface CatalogueArrival { lonlat: [number, number]; label: string; vehicle: '2wd' | '4wd'; source: string; checked: string }
 /**
  * An openly licensed Commons photo of this exact place. `match` says how it was tied to the place:
  * the Wikidata item's own photo (p18), a file in the item's Commons category (category), or a file
@@ -28,23 +32,50 @@ export interface CataloguePhoto {
   licenceUrl?: string; match?: 'p18' | 'category' | 'nearby' | 'curated'; of?: string;
 }
 /** `photo` leads; `more` holds further photos of the same place. */
-export interface CatalogueEntry extends Omit<Place, 'source'> { region: string; tier: CatalogueTier; evidence: CatalogueEvidence; photo?: CataloguePhoto; more?: CataloguePhoto[] }
+export interface CatalogueEntry extends Omit<Place, 'source'> { region: string; tier: CatalogueTier; evidence: CatalogueEvidence; photo?: CataloguePhoto; more?: CataloguePhoto[]; arrival?: CatalogueArrival }
 export interface CatalogueRegion { id: string; name: string; state: string; country: string; pilot?: boolean }
 
 let cache: { built: string; regions: CatalogueRegion[]; places: CatalogueEntry[]; byId: Map<string, CatalogueEntry> } | null = null;
 export function catalogue() {
   if (!cache) {
     const raw = require('../data/catalogue.json');
-    const places: CatalogueEntry[] = raw.places ?? [];
+    const picks = require('../data/worldPicks.json');
+    const places: CatalogueEntry[] = mergePicks(raw.places ?? [], picks.places ?? []);
     // every id an entry answers to, so a save or photo keyed by an older record still finds it
     const byId = new Map<string, CatalogueEntry>();
     for (const e of places) for (const id of idsOf(e)) if (!byId.has(id)) byId.set(id, e);
-    cache = { built: raw.built ?? '', regions: raw.regions ?? [], places, byId };
+    const regionIds = new Set((raw.regions ?? []).map((r: CatalogueRegion) => r.id));
+    cache = { built: raw.built ?? '', regions: [...(raw.regions ?? []), ...(picks.regions ?? []).filter((r: CatalogueRegion) => !regionIds.has(r.id))], places, byId };
   }
   return cache;
 }
 
 /** The catalogue entry for a place (by its id or any id folded into it), if there is one. */
+/**
+ * Worldwide picks join the open-data catalogue, but a pick the catalogue already has (same item,
+ * or the same place by the app's own rules) only lends it what it lacks: the reason to go,
+ * photos, the car park. One entry per destination, never two.
+ */
+export function mergePicks(base: CatalogueEntry[], picks: CatalogueEntry[]): CatalogueEntry[] {
+  if (!picks.length) return base;
+  const out = [...base];
+  for (const k of picks) {
+    const me = asPlace(k);
+    const same = base.find((e) => (k.wikidata && e.wikidata === k.wikidata) || (Math.abs(e.lonlat[1] - k.lonlat[1]) < 0.05 && Math.abs(e.lonlat[0] - k.lonlat[0]) < 0.06 && samePlace(asPlace(e), me, haversine)));
+    if (!same) { out.push(k); continue; }
+    const i = out.indexOf(same);
+    out[i] = {
+      ...same,
+      aliases: [...new Set([...(same.aliases ?? []), k.id])],
+      evidence: { ...same.evidence, pick: k.evidence.pick },
+      info: { ...k.info, ...same.info, description: same.info?.description ?? k.info?.description },
+      ...(!same.photo && k.photo ? { photo: k.photo, more: k.more } : {}),
+      ...(!same.arrival && k.arrival ? { arrival: k.arrival } : {}),
+    };
+  }
+  return out;
+}
+
 export function catalogueEntryFor(p: Pick<Place, 'id'> & { aliases?: string[] }): CatalogueEntry | null {
   const { byId } = catalogue();
   for (const id of idsOf(p)) {

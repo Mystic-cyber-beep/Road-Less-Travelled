@@ -145,7 +145,7 @@ function GemCard({ g, width }: { g: Gem; width: number }) {
             onPress={() => (g.arrival ? Linking.openURL(googleMapsUrl(g.arrival.lonlat, { navigate: true })).catch(() => {}) : directionsTo(g.place))} />
           <PinButton source={{ kind: 'place', place: g.place }} kind="secondary" style={{ flex: 1 }} />
         </Row>
-        <T variant="small" color={g.arrival ? t.muted : t.accentText}>{g.arrival ? `Navigates to ${g.arrival.label} (checked), not the ${k.label.toLowerCase()} itself.` : g.walk || /car ?park|parking|trailhead|track/i.test(g.access ?? '') ? 'The car park isn’t confirmed in the app yet: maps will go to the place itself, so follow the signs to the car park.' : 'Maps will go to the place itself; check where to park.'}</T>
+        <T variant="small" color={g.arrival ? t.muted : t.accentText}>{g.arrival ? `Navigates to ${g.arrival.label}${/^OpenStreetMap/.test(g.arrival.source) ? ' (the nearest public car park on the map)' : ' (checked)'}, not the ${k.label.toLowerCase()} itself.` : g.walk || /car ?park|parking|trailhead|track/i.test(g.access ?? '') ? 'The car park isn’t confirmed in the app yet: maps will go to the place itself, so follow the signs to the car park.' : 'Maps will go to the place itself; check where to park.'}</T>
         <ReportPlaceButton place={g.place} compact />
       </View>
     </View>

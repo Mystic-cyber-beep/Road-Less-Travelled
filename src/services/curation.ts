@@ -46,6 +46,19 @@ export function curatedFor(p: Place): CuratedDestination | null {
   return curatedEntryFor(p, curatedDestinations()) as CuratedDestination | null;
 }
 
+/**
+ * Where to drive to for this place: a reviewed curated car park first, else a public car park the
+ * harvest found on OpenStreetMap within 600 m of the confirmed place (src/data/catalogue.json).
+ */
+export function arrivalFor(p: Place): { lonlat: [number, number]; label: string; vehicle: '2wd' | '4wd'; source: string; checked: string } | null {
+  const own = curatedFor(p)?.curation.arrival;
+  if (own) return own;
+  const { catalogueSameAs } = require('./catalogue') as typeof import('./catalogue');
+  return catalogueSameAs(p)?.arrival ?? null;
+}
+/** A car park from the map rather than one a person checked on the ground. */
+export const arrivalFromMap = (a: { source: string } | null | undefined) => !!a && /^OpenStreetMap/.test(a.source);
+
 /** What the planner needs to know about a curated destination: what to check before going, and the walk. */
 export function plannerNote(e: CuratedDestination): { access: string; walk?: string } {
   const w = e.curation.walk;

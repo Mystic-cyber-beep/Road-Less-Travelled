@@ -5,7 +5,7 @@ import { Verdict } from '../core/verification';
 import { Fit, gemFit } from '../core/gemFit';
 import { kvGet, kvSet } from '../data/db';
 import { asPlace, catalogueIn } from './catalogue';
-import { curatedFor, curatedNear, plannerNote } from './curation';
+import { curatedFor, arrivalFor, curatedNear, plannerNote } from './curation';
 import { scenicPlaces } from './outings';
 import { boxAround } from './places';
 import { hasKnownPhoto } from './placeGallery';
@@ -30,7 +30,7 @@ export interface Gem {
   /** the whole outing: drive both ways, walk both ways, time there, buffer */
   fit: Fit;
   /** a reviewed car park or entrance to navigate to; without it, the pin is the place itself */
-  arrival?: { lonlat: LonLat; label: string };
+  arrival?: { lonlat: LonLat; label: string; source: string };
   source?: { label: string; url?: string };
   photo: boolean;
 }
@@ -65,14 +65,15 @@ export async function gemsNear(here: LonLat, minutes: number, exclude: { ids: Se
     const note = cur ? plannerNote(cur) : null;
     const fit = gemFit({ driveMin: leg.min, routed: false, walkMin: cur?.curation.walk?.min, access: cur?.curation.access, vehicle }, minutes);
     if (!fit.fits) { if (fit.reason === '4wd-only') fourWd++; else tooLong++; continue; }
-    const arr = cur?.curation.arrival && (vehicle === '4wd' || cur.curation.arrival.vehicle === '2wd') ? cur.curation.arrival : null;
+    const own = arrivalFor(p);
+    const arr = own && (vehicle === '4wd' || own.vehicle === '2wd') ? own : null;
     const wd = p.wikidata;
     out.push({
       place: p, verdict: v, km: leg.km, driveMin: leg.min,
       why: cur?.curation.why ?? p.info.description ?? whyGo(p),
       ...(note?.access ? { access: note.access } : {}), ...(note?.walk ? { walk: note.walk } : {}),
       cautions: cautionsFor(p, DEFAULT_PREFS).slice(0, 2),
-      fit, ...(arr ? { arrival: { lonlat: arr.lonlat, label: arr.label } } : {}),
+      fit, ...(arr ? { arrival: { lonlat: arr.lonlat, label: arr.label, source: arr.source } } : {}),
       ...(cur ? { source: { label: `Reviewed for the app (${cur.curation.evidence.map((e) => e.source).slice(0, 2).join('; ')})`, ...(cur.curation.evidence.find((e) => e.ref?.startsWith('http'))?.ref ? { url: cur.curation.evidence.find((e) => e.ref?.startsWith('http'))!.ref } : {}) } }
         : wd ? { source: { label: `OpenStreetMap and Wikidata ${wd}`, url: `https://www.wikidata.org/wiki/${wd}` } } : {}),
       photo: hasKnownPhoto(p) || !!cur,

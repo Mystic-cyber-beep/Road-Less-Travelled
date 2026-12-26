@@ -6,7 +6,7 @@ import { asPlace, catalogueIn } from './catalogue';
 import { boxAround } from './places';
 import { SCENIC_DRIVES } from '../data/scenicDrives';
 import { hasKnownPhoto } from './placeGallery';
-import { curatedFor, curatedNear, plannerNote } from './curation';
+import { curatedFor, arrivalFor, curatedNear, plannerNote } from './curation';
 import { getDb, kvGet, kvSet } from '../data/db';
 import { mapState } from '../state/mapState';
 import { bumpData, store, toast, useApp } from '../state/store';
@@ -55,6 +55,11 @@ function toSegment(a: LonLat, b: LonLat, p: LonLat): number {
   const L2 = bx * bx + by * by || 1;
   const t = Math.max(0, Math.min(1, (px * bx + py * by) / L2));
   return Math.hypot(px - t * bx, py - t * by);
+}
+
+function mapArrival(p: Place, sealedOnly?: boolean): [number, number] | null {
+  const a = arrivalFor(p);
+  return a && (!sealedOnly || a.vehicle === '2wd') ? a.lonlat : null;
 }
 
 export async function planOutings(prefs: OutingPrefs, onProgress: (m: string) => void, again = 0, ends: PlanEnds = {}):
@@ -116,6 +121,8 @@ export async function planOutings(prefs: OutingPrefs, onProgress: (m: string) =>
       photo: hasKnownPhoto(p) || !!cur,
       // the reviewed walk counts in the time there; a checked car park is where the drive goes
       ...(cur ? { curated: { ...plannerNote(cur), ...(cur.curation.walk ? { walkMin: cur.curation.walk.min } : {}), ...(cur.curation.arrival && (!prefs.sealedOnly || cur.curation.arrival.vehicle === '2wd') ? { arrival: cur.curation.arrival.lonlat } : {}) } } : {}),
+      // no curated record: a public car park found on the map near the confirmed place
+      ...(!cur && mapArrival(p, prefs.sealedOnly) ? { curated: { access: '', arrival: mapArrival(p, prefs.sealedOnly)! } } : {}),
       exploredKmNear: prefs.newRoads ? await exploredNear(p.lonlat, [me, 'local']) : 0,
     });
   }
