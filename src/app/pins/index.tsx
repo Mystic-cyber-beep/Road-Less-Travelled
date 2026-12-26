@@ -12,6 +12,7 @@ import { PinsMap } from '../../components/PinsMap';
 import { APP_LABEL } from '../../core/linkImport';
 import { usePendingImports } from '../../services/linkImports';
 import { radius, useTheme } from '../../theme';
+import { useTabClearance } from '../../components/tabBar';
 
 /**
  * My Pins: every board as a photo cover with its name and count. One place for places you want
@@ -19,6 +20,7 @@ import { radius, useTheme } from '../../theme';
  */
 export default function PinsScreen({ asTab }: { asTab?: boolean } = {}) {
   const t = useTheme();
+  const clear = useTabClearance();
   const { width } = useWindowDimensions();
   const s = usePins();
   const pending = usePendingImports();
@@ -35,7 +37,7 @@ export default function PinsScreen({ asTab }: { asTab?: boolean } = {}) {
         <ScreenHeader eyebrow="Places you want to go" title="My Pins" seed={23}
           subtitle={boards.length ? `${boards.length} board${boards.length === 1 ? '' : 's'} · ${places} place${places === 1 ? '' : 's'} · private to you` : 'Private to you'} />
       ) : null}
-      <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 48, gap: 16 }}>
+      <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: asTab ? clear : 48, gap: 16 }}>
         {!asTab ? (
           <View style={{ gap: 4 }}>
             <T variant="eyebrow">Places you want to go</T>

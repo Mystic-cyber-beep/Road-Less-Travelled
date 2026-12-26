@@ -14,9 +14,11 @@ import { saveMe, savePrefs } from '../../services/bootstrap';
 import { autoTrackLabel } from '../../services/autoTrack';
 import { useApp } from '../../state/store';
 import { PROFILE_EMOJI, ROAD_COLORS, useTheme } from '../../theme';
+import { useTabClearance } from '../../components/tabBar';
 
 export default function Profile() {
   const t = useTheme();
+  const clear = useTabClearance();
   const insets = useSafeAreaInsets();
   const me = useApp((s) => s.me);
   const cloud = useApp((s) => s.cloud);
@@ -31,7 +33,7 @@ export default function Profile() {
 
   return (
     <View style={{ flex: 1, backgroundColor: t.bg }}>
-    <ScrollView style={{ backgroundColor: t.bg }} contentContainerStyle={{ paddingBottom: 40 }} keyboardShouldPersistTaps="handled">
+    <ScrollView style={{ backgroundColor: t.bg }} contentContainerStyle={{ paddingBottom: clear }} keyboardShouldPersistTaps="handled">
       <ScreenHeader eyebrow="Profile" title={me.name || 'You'} subtitle="Your colours, family, backup and privacy" seed={29} />
       <View style={{ padding: 16 }}>
       <Pressable onPress={() => router.push('/wanderer')} accessibilityRole="button" accessibilityLabel="Wanderer, the proposed premium plan"

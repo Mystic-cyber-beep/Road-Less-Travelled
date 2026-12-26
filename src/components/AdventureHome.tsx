@@ -16,6 +16,7 @@ import { BrandLockup } from './brand';
 import { LifeBar, lifeFacts } from './LifeMapped';
 import { PlacePhoto } from './PlacePhoto';
 import { Button, Row, T } from './ui';
+import { useTabClearance } from './tabBar';
 
 export interface HomeHero {
   place: Place & { distance?: number };
@@ -47,6 +48,7 @@ export function AdventureHome({ hero, nearby, here, version, week, km, autoLine,
   extra?: React.ReactNode;
 }) {
   const t = useTheme();
+  const clear = useTabClearance();
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
   const W = Math.min(width, 640);
@@ -56,7 +58,7 @@ export function AdventureHome({ hero, nearby, here, version, week, km, autoLine,
 
   return (
     <View style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, backgroundColor: t.bg, zIndex: 50, elevation: 50 }}>
-      <ScrollView contentContainerStyle={{ paddingBottom: 28 }} showsVerticalScrollIndicator={false}>
+      <ScrollView contentContainerStyle={{ paddingBottom: clear }} showsVerticalScrollIndicator={false}>
         {/* Masthead */}
         <View style={{ backgroundColor: t.header, paddingTop: insets.top + 10, paddingBottom: 14, paddingHorizontal: 18 }}>
           <Row style={{ justifyContent: 'space-between' }}>

@@ -476,6 +476,17 @@ open_link stats 5 && appshot 59-large-passport 3; back
 tap "^My Pins\|" && appshot 59-large-pins 4
 tap "^Discover\|" && appshot 59-large-discover 4
 adb shell settings put system font_scale 1.0; sleep 4
+# ---- 26 Dec: the floating tab bar on every primary tab; the last card scrolls clear of it ----
+end_of_list() { for i in 1 2 3 4 5 6 7 8 9 10; do adb shell input swipe 540 1900 540 500 250; done; sleep 2; }
+tap "^Feed\|" && sleep 4 && appshot 97-nav-feed 1 && end_of_list && appshot 97-nav-feed-end 1
+tap "^Discover\|" && sleep 4 && appshot 97-nav-discover 1 && end_of_list && appshot 97-nav-discover-end 1
+tap "^My Pins\|" && sleep 3 && appshot 97-nav-pins 1 && end_of_list && appshot 97-nav-pins-end 1
+tap "^Journeys\|" && sleep 3 && appshot 97-nav-journeys 1
+tap "^Profile\|" && sleep 3 && end_of_list && appshot 97-nav-profile-end 1
+tap "^Home\|" && sleep 3 && appshot 97-nav-home 2
+adb shell cmd uimode night yes; sleep 3; tap "^My Pins\|" && appshot 97-nav-pins-dark 3; tap "^Home\|" && appshot 97-nav-home-dark 3; adb shell cmd uimode night no; sleep 2
+# the map with its controls while recording (the bar must not cover follow/record buttons or the map credit)
+open_link "track?action=start" 10 && appshot 97-nav-recording-map 2 && open_link "track?action=stop" 8
 kill $GEO 2>/dev/null || true
 
 adb logcat -d > "$OUT/logcat-full.txt"

@@ -48,6 +48,7 @@ import { mapState } from '../../state/mapState';
 import { savePlaceForLater } from '../../services/placeActions';
 import { store, toast, useApp } from '../../state/store';
 import { BRAND, WANDER_AMBER, cardShadow, fmtClock, fmtDate, fmtDuration, fmtKm, radius, useTheme } from '../../theme';
+import { useTabClearance } from '../../components/tabBar';
 
 
 type Panel =
@@ -60,6 +61,7 @@ type Panel =
 
 export default function ExploreScreen() {
   const t = useTheme();
+  const clear = useTabClearance();
   const insets = useSafeAreaInsets();
   const mapRef = useRef<ExploreMapHandle>(null);
   const me = useApp((s) => s.me);
@@ -408,6 +410,7 @@ export default function ExploreScreen() {
   return (
     <View style={{ flex: 1, backgroundColor: t.bg }}>
       <ExploreMap
+        bottomInset={clear}
         ref={mapRef}
         pins={pins}
         highlight={highlight}
@@ -503,7 +506,7 @@ export default function ExploreScreen() {
       ) : null}
 
       {/* Bottom area (not rendered under Home: on Android its shadowed cards would sit above Home and take its touches) */}
-      {!showHome ? <View style={{ position: 'absolute', left: 12, right: 12, bottom: 12, gap: 10 }} pointerEvents="box-none">
+      {!showHome ? <View style={{ position: 'absolute', left: 12, right: 12, bottom: clear - 2, gap: 10 }} pointerEvents="box-none">
         <View style={{ alignSelf: 'flex-end' }}>
           <IconButton
             icon={follow ? 'navigate' : 'navigate-outline'}

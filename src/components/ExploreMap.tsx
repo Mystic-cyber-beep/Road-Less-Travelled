@@ -21,6 +21,8 @@ export interface ExploreMapHandle {
 }
 
 interface Props {
+  /** space kept clear at the bottom (the floating tab bar), so the map credit stays visible */
+  bottomInset?: number;
   pins?: MapPin[];
   highlight?: LonLat[][]; // suggestion / journey lines
   highlightColor?: string;
@@ -121,7 +123,7 @@ export const ExploreMap = forwardRef<ExploreMapHandle, Props>(function ExploreMa
       mapStyle={styleUrl}
       logo={false}
       attribution
-      attributionPosition={{ bottom: 8, left: 8 }}
+      attributionPosition={{ bottom: (p.bottomInset ?? 0) + 8, left: 8 }}
       compass
       compassPosition={{ top: 130, right: 14 }}
       compassHiddenFacingNorth

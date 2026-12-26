@@ -35,6 +35,7 @@ import { familyDiscoveries } from '../../services/sync';
 import { mapState } from '../../state/mapState';
 import { store, useApp } from '../../state/store';
 import { fmtDate, fmtKm, radius, useTheme } from '../../theme';
+import { useTabClearance } from '../../components/tabBar';
 
 type Tab = 'nearby' | 'community' | 'wish' | 'been' | 'family';
 type Near = Place & { distance: number };
@@ -42,6 +43,7 @@ const NEAR_KM = 25;
 
 export default function Discoveries() {
   const t = useTheme();
+  const clear = useTabClearance();
   const version = useApp((s) => s.dataVersion);
   const members = useApp((s) => s.members);
   const [items, setItems] = useState<Discovery[]>([]);
@@ -132,7 +134,7 @@ export default function Discoveries() {
       <FlatList
         data={data as any[]}
         keyExtractor={(d) => d.key ?? d.id}
-        contentContainerStyle={{ paddingBottom: 120, gap: 14 }}
+        contentContainerStyle={{ paddingBottom: clear, gap: 14 }}
         ListHeaderComponent={
           <View style={{ gap: 14 }}>
             <ScreenHeader eyebrow="Places worth the detour" title="Discoveries" seed={23}
@@ -214,7 +216,7 @@ export default function Discoveries() {
           : <DiscoveryCard d={item as Discovery} />)}
         ListFooterComponent={tab === 'nearby' && nearShown.length ? <HiddenGemsNote /> : undefined}
       />
-      <View style={{ position: 'absolute', bottom: 12, right: 16 }}>
+      <View style={{ position: 'absolute', bottom: clear - 2, right: 16 }}>
         <Button title="Save a place" icon="add-circle" size="sm" onPress={addHere} />
       </View>
       <StatusShield />

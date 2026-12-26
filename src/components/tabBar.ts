@@ -1,0 +1,17 @@
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
+/**
+ * The floating tab bar: a rounded capsule inset from the screen edges, floating above the
+ * system navigation (Samsung buttons or gesture bar, the iPhone Home indicator). Screens draw
+ * behind it, so anything at the bottom of a tab screen uses tabClearance to stay clear of it.
+ */
+export const TAB_BAR = { height: 64, side: 12, gap: 8, radius: 32 } as const;
+
+/** Distance from the screen's bottom edge to the bar's top edge. */
+export const tabBarTop = (insetBottom: number) => insetBottom + TAB_BAR.gap + TAB_BAR.height;
+
+/** Bottom space a tab screen keeps free: its last card or control sits 14 px above the bar. */
+export function useTabClearance(): number {
+  const insets = useSafeAreaInsets();
+  return tabBarTop(insets.bottom) + 14;
+}

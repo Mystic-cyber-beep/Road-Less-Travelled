@@ -19,6 +19,7 @@ import { getHere } from '../../services/exploreActions';
 import { setFeedScope, useFeedScope } from '../../services/feedScope';
 import { toast } from '../../state/store';
 import { useTheme } from '../../theme';
+import { useTabClearance } from '../../components/tabBar';
 
 type View_ = 'feed' | 'saved' | 'mine' | 'review';
 /** posts drawn per page: more load as you scroll (the list never renders the whole feed at once) */
@@ -31,6 +32,7 @@ const PAGE = 8;
  */
 export default function Feed() {
   const t = useTheme();
+  const clear = useTabClearance();
   const { width } = useWindowDimensions();
   const { s, actor } = useCommunity();
   const [view, setView] = useState<View_>('feed');
@@ -118,7 +120,7 @@ export default function Feed() {
   if (mod) {
     return (
       <View style={{ flex: 1, backgroundColor: t.bg }}>
-        <FlatList data={queue} keyExtractor={(p) => p.id} contentContainerStyle={{ paddingBottom: 120, gap: 14 }} ListHeaderComponent={header}
+        <FlatList data={queue} keyExtractor={(p) => p.id} contentContainerStyle={{ paddingBottom: clear, gap: 14 }} ListHeaderComponent={header}
           ListEmptyComponent={<EmptyCard style={{ marginHorizontal: 16 }} icon="checkmark-done-outline" eyebrow="Review queue" title="No posts to review" text="New posts and reported posts appear here." />}
           renderItem={({ item }) => <ReviewCard p={item} width={width} />}
           ListFooterComponent={
@@ -145,7 +147,7 @@ export default function Feed() {
   }
   return (
     <View style={{ flex: 1, backgroundColor: t.bg }}>
-      <FlatList data={shown} keyExtractor={(p) => p.id} contentContainerStyle={{ paddingBottom: 120, gap: 14 }}
+      <FlatList data={shown} keyExtractor={(p) => p.id} contentContainerStyle={{ paddingBottom: clear, gap: 14 }}
         ListHeaderComponent={focused ? <View style={{ gap: 10 }}>{header}<Row style={{ marginHorizontal: 16 }}><Button title="Show all posts" icon="close" kind="secondary" size="sm" onPress={() => { setFocusId(null); router.setParams({ post: undefined } as any); }} /></Row></View> : header}
         initialNumToRender={3} maxToRenderPerBatch={4} windowSize={7}
         onEndReachedThreshold={0.6} onEndReached={() => shown.length < posts.length && setPages((n) => n + 1)}

@@ -18,6 +18,7 @@ import { setPurpose } from '../../services/journal';
 import { processPending } from '../../services/processing';
 import { store, useApp } from '../../state/store';
 import { deviceLocale, fmtDuration, fmtKm, radius, useTheme } from '../../theme';
+import { useTabClearance } from '../../components/tabBar';
 
 export interface JourneyRow {
   id: string;
@@ -44,6 +45,7 @@ type Activity = 'all' | 'drive' | 'walk';
 
 export default function Journeys() {
   const t = useTheme();
+  const clear = useTabClearance();
   const [calOpen, setCalOpen] = useState(false);
   const mapRange = useApp((s) => s.mapRange);
   const me = useApp((s) => s.me);
@@ -75,7 +77,7 @@ export default function Journeys() {
   return (
     <View style={{ flex: 1, backgroundColor: t.bg }}>
       <SectionList
-        contentContainerStyle={{ paddingBottom: 40 }}
+        contentContainerStyle={{ paddingBottom: clear }}
         sections={sections}
         ref={listRef}
         keyExtractor={(g) => g.key}

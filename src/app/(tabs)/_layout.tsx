@@ -3,10 +3,9 @@ import { Redirect, Tabs } from 'expo-router';
 import React from 'react';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useApp } from '../../state/store';
-import { useTheme } from '../../theme';
+import { BRAND, useTheme } from '../../theme';
+import { TAB_BAR } from '../../components/tabBar';
 
-/** Height of the tab buttons themselves, above the system navigation bar. */
-const TAB_CONTENT = 64;
 
 export default function TabsLayout() {
   const t = useTheme();
@@ -16,20 +15,30 @@ export default function TabsLayout() {
   if (!onboarded) return <Redirect href="/onboarding" />;
 
   const icon = (name: keyof typeof Ionicons.glyphMap, active: keyof typeof Ionicons.glyphMap) =>
-    ({ color, focused }: { color: any; focused: boolean }) => <Ionicons name={focused ? active : name} size={26} color={color} />;
+    ({ color, focused }: { color: any; focused: boolean }) => <Ionicons name={focused ? active : name} size={22} color={color} />;
 
   return (
     <Tabs
+      // the bar floats above the system inset by itself (its bottom offset), so it adds no inset padding
+      safeAreaInsets={{ bottom: 0 }}
       screenOptions={{
         headerShown: false,
-        tabBarActiveTintColor: t.primary,
+        // a floating capsule inset from the edges; screens draw behind it and keep
+        // useTabClearance() free at the bottom. It floats above the system navigation
+        // (Samsung buttons or gestures, iPhone Home indicator), so it never takes their touches.
+        tabBarActiveTintColor: t.dark ? BRAND.forest : BRAND.ivory,
         tabBarInactiveTintColor: t.tabInactive,
-        // The height must include the system navigation bar (Samsung's buttons or gesture
-        // bar): a fixed height here would squash the tabs underneath those buttons, where
-        // Android takes the touches. The tab bar adds the inset as bottom padding itself.
-        tabBarStyle: { backgroundColor: t.card, borderTopColor: t.border, borderTopWidth: 1, height: TAB_CONTENT + insets.bottom, paddingTop: 6 },
-        tabBarItemStyle: { paddingBottom: 6 },
-        tabBarLabelStyle: { fontSize: 12.5, fontWeight: '700' },
+        tabBarActiveBackgroundColor: t.dark ? BRAND.ivory : BRAND.forest,
+        tabBarHideOnKeyboard: true,
+        tabBarStyle: {
+          position: 'absolute', left: TAB_BAR.side, right: TAB_BAR.side, bottom: insets.bottom + TAB_BAR.gap,
+          height: TAB_BAR.height, borderRadius: TAB_BAR.radius, paddingTop: 0, paddingBottom: 0, paddingHorizontal: 5,
+          backgroundColor: t.dark ? t.header : t.card, borderTopWidth: 0, borderWidth: 1, borderColor: t.border,
+          elevation: 10, shadowColor: '#000', shadowOpacity: 0.16, shadowRadius: 14, shadowOffset: { width: 0, height: 5 },
+        },
+        tabBarItemStyle: { marginVertical: 6, marginHorizontal: 1, borderRadius: TAB_BAR.radius - 6, overflow: 'hidden', paddingTop: 3, paddingBottom: 4 },
+        tabBarIconStyle: { marginBottom: -1 },
+        tabBarLabelStyle: { fontSize: 11, fontWeight: '700' },
         // six tabs: at large text sizes the labels would be cut to "Journe…"; the screens themselves still scale
         tabBarAllowFontScaling: false,
         sceneStyle: { backgroundColor: t.bg },
