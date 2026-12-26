@@ -77,7 +77,9 @@ adb shell kill -9 $P 2>/dev/null || adb shell am kill $APPID
 sleep 20
 park 40
 state "3b: 60 s after the kill (nothing should be recording or checking)"
+MOVE_AT=$(adb shell date +%s | tr -d '\r')
 drive 30 20
+SENSED_AT=$(adb shell date +%s | tr -d '\r')
 adb shell cmd deviceidle tempwhitelist -d 10000 $APPID > /dev/null 2>&1
 adb shell am broadcast -a app.roadlesstravelled.motion.TEST -n $APPID/app.roadlesstravelled.motion.MotionReceiver --ei activity 0 > /dev/null 2>&1
 note "3b: 'driving started' sensed at $(date -u +%H:%M:%S)"
@@ -87,6 +89,15 @@ drive 90 20
 state "drive 3b (after the kill, movement sensed), after 2 min"
 park 340
 state "drive 3b, parked 6.5 min"
+# how quickly the wake-up turns into saved GPS fixes, and what the saved drive covers (device clock)
+adb root > /dev/null 2>&1
+J3B=$(adb shell "sqlite3 /data/data/$APPID/files/SQLite/roadlesstravelled.db \"select j.id||'|'||min(p.t)/1000||'|'||max(p.t)/1000||'|'||count(*)||'|'||j.status from journeys j join points p on p.journey_id=j.id where j.started_at >= ($SENSED_AT-120)*1000 group by j.id order by j.started_at limit 1\"" 2>/dev/null | tr -d '\r')
+if [ -n "$J3B" ]; then
+  IFS='|' read -r JID FIRST LAST NPTS JSTATUS <<< "$J3B"
+  note "3b latency: movement began $MOVE_AT, sensed $SENSED_AT, first saved fix $FIRST ($((FIRST - SENSED_AT)) s after sensing, $((FIRST - MOVE_AT)) s after moving off), last fix $LAST, $NPTS fixes, $JSTATUS"
+else
+  note "3b latency: no journey with fixes after the wake-up"
+fi
 
 adb logcat -d > "$OUT/auto-logcat-before-reboot.txt"
 
