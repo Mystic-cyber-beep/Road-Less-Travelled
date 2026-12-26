@@ -72,6 +72,6 @@ class MotionReceiver : BroadcastReceiver() {
 
   private fun testHookEnabled(ctx: Context): Boolean = try {
     val ai = ctx.packageManager.getApplicationInfo(ctx.packageName, PackageManager.GET_META_DATA)
-    ai.metaData?.getString("app.roadlesstravelled.MOTION_TEST_HOOK") == "true"
+    ai.metaData?.get("app.roadlesstravelled.MOTION_TEST_HOOK")?.toString() == "true" // Android reads "true" as a boolean
   } catch (e: Exception) { false }
 }

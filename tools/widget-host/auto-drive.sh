@@ -69,11 +69,14 @@ note "--- killed again; this time the phone senses driving (Play services transi
 # briefly allow-lists the app so it may start its location service. The emulator has no real
 # movement to sense, so the walkthrough sends the same event to the app (test build only) with
 # the same short allow-listing. What happens next is the app's real code path.
+# a clean start: wait until the app is only watching again (no check or recording left over)
+for i in $(seq 1 60); do titles | grep -qE "Checking|Recording" || break; park 10; done
+state "3b: before the kill (should be only watching)"
 P=$(adb shell pidof $APPID)
 adb shell kill -9 $P 2>/dev/null || adb shell am kill $APPID
 sleep 20
 park 40
-state "3b: 60 s after the kill"
+state "3b: 60 s after the kill (nothing should be recording or checking)"
 drive 30 20
 adb shell cmd deviceidle tempwhitelist -d 10000 $APPID > /dev/null 2>&1
 adb shell am broadcast -a app.roadlesstravelled.motion.TEST -n $APPID/app.roadlesstravelled.motion.MotionReceiver --ei activity 0 > /dev/null 2>&1

@@ -3,6 +3,7 @@ import * as TaskManager from 'expo-task-manager';
 import { Platform } from 'react-native';
 import { detectIdle, detectStep, DetectFix, newDetectState, nextLocalHour, walkWorthKeeping, zoneRadius } from '../core/driveDetect';
 import { haversine } from '../core/geo';
+import { autoFalseStart } from '../core/motion';
 import { getDb } from '../data/db';
 import { kvGet, kvSet } from '../data/db';
 import { AutoTrackState, store } from '../state/store';
@@ -321,6 +322,17 @@ async function act(decision: ReturnType<typeof detectIdle>, rec: NonNullable<Awa
     for (let i = 1; i < pts.length; i++) m += haversine([pts[i - 1].lon, pts[i - 1].lat], [pts[i].lon, pts[i].lat]);
     if (!walkWorthKeeping(rec.auto.lastMovingAt - Math.min(rec.startedAt, rec.auto.originAt), m)) {
       await logAuto('walk-short');
+      await discardJourney();
+      return;
+    }
+  }
+  if (rec.auto?.phase !== 'walking') {
+    // an automatic "drive" that never left the spot (a wake-up after parking, one stray fix):
+    // nothing was driven, so it isn't kept as an empty "Short trip" in the journal
+    const db = await getDb();
+    const pts = await db.getAllAsync<{ lat: number; lon: number }>('SELECT lat, lon FROM points WHERE journey_id = ? ORDER BY t', rec.journeyId);
+    if (autoFalseStart(pts.map((p) => [p.lon, p.lat] as [number, number]))) {
+      await logAuto('not-drive');
       await discardJourney();
       return;
     }

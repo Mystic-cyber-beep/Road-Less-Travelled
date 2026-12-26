@@ -1,3 +1,4 @@
+import { haversine } from './geo';
 /**
  * What the phone's movement sensing did while the app was closed (Android activity transitions).
  * Kept on the phone: the kind of movement and when, never where.
@@ -24,4 +25,10 @@ export function newWakeUps(events: MotionEvent[], since: number): { t: number; w
 export function lastMovementStart(events: MotionEvent[]): MotionEvent | null {
   const xs = events.filter((x) => x.e === 'transition' && x.x === 'enter' && x.a !== 'still');
   return xs.length ? xs[xs.length - 1] : null;
+}
+
+/** An automatic drive with almost no track: fewer than 3 fixes, or under 50 m from the first. */
+export function autoFalseStart(track: [number, number][]): boolean {
+  if (track.length < 3) return true;
+  return !track.some((p) => haversine(track[0], p) >= 50);
 }
