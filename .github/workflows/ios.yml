@@ -11,7 +11,7 @@ on:
   push:
     # the feature branch builds too while it is being tested (free while the repository is public)
     branches: [main, claude/hopeful-carson-w8t3ch]
-    paths-ignore: ['**.md', 'docs/**', 'site/**']
+    paths-ignore: ['**.md', 'docs/**', 'site/**', 'tools/harvest/**', '.github/workflows/harvest.yml']
   workflow_dispatch:
 
 permissions:

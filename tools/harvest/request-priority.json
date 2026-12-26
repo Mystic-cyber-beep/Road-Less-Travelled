@@ -1,0 +1,1413 @@
+{
+ "about": "Priority photo gaps: promoted catalogue places with no photo, chosen across all regions (25 Dec photo pass, blocked then by rate limits). Public place names and ids only.",
+ "places": [
+  {
+   "id": "osm:n9878401847",
+   "name": "St Kilda Beach",
+   "wikidata": "Q21956298",
+   "region": "adelaide",
+   "country": "AU",
+   "kinds": [
+    "beach"
+   ],
+   "approx": [
+    138.53335,
+    -34.73859
+   ],
+   "areaName": "South Australia",
+   "tier": "corroborated"
+  },
+  {
+   "id": "osm:n273211954",
+   "name": "Sugarloaf Hill",
+   "wikidata": "Q21967511",
+   "region": "adelaide-hills",
+   "country": "AU",
+   "kinds": [
+    "lookout"
+   ],
+   "approx": [
+    138.67789,
+    -34.95427
+   ],
+   "areaName": "South Australia",
+   "tier": "corroborated"
+  },
+  {
+   "id": "osm:w253156692",
+   "name": "Parsons Beach",
+   "wikidata": "Q21956310",
+   "region": "fleurieu",
+   "country": "AU",
+   "kinds": [
+    "beach"
+   ],
+   "approx": [
+    138.46865,
+    -35.63111
+   ],
+   "areaName": "South Australia",
+   "tier": "corroborated"
+  },
+  {
+   "id": "osm:r558129",
+   "name": "Hale Conservation Park",
+   "wikidata": "Q18165642",
+   "region": "barossa",
+   "country": "AU",
+   "kinds": [
+    "reserve"
+   ],
+   "approx": [
+    138.90888,
+    -34.68809
+   ],
+   "areaName": "South Australia",
+   "tier": "corroborated"
+  },
+  {
+   "id": "osm:n10801056387",
+   "name": "Neagles Rock Lookout",
+   "wikidata": null,
+   "region": "clare",
+   "country": "AU",
+   "kinds": [
+    "lookout"
+   ],
+   "approx": [
+    138.60776,
+    -33.84909
+   ],
+   "areaName": "South Australia",
+   "tier": "candidate"
+  },
+  {
+   "id": "osm:w332917581",
+   "name": "Butler's Beach",
+   "wikidata": null,
+   "region": "yorke",
+   "country": "AU",
+   "kinds": [
+    "beach"
+   ],
+   "approx": [
+    137.11736,
+    -35.23859
+   ],
+   "areaName": "South Australia",
+   "tier": "candidate"
+  },
+  {
+   "id": "osm:w265310276",
+   "name": "Snelling Beach",
+   "wikidata": "Q21956424",
+   "region": "kangaroo-island",
+   "country": "AU",
+   "kinds": [
+    "beach"
+   ],
+   "approx": [
+    137.07257,
+    -35.6671
+   ],
+   "areaName": "South Australia",
+   "tier": "corroborated"
+  },
+  {
+   "id": "osm:n360124295",
+   "name": "Mannum Falls",
+   "wikidata": null,
+   "region": "murray",
+   "country": "AU",
+   "kinds": [
+    "waterfall"
+   ],
+   "approx": [
+    139.21591,
+    -34.92768
+   ],
+   "areaName": "South Australia",
+   "tier": "candidate"
+  },
+  {
+   "id": "osm:n1115000383",
+   "name": "Little Blue Lake",
+   "wikidata": null,
+   "region": "limestone-coast",
+   "country": "AU",
+   "kinds": [
+    "lookout"
+   ],
+   "approx": [
+    140.67993,
+    -37.92796
+   ],
+   "areaName": "South Australia",
+   "tier": "candidate"
+  },
+  {
+   "id": "osm:n1333627706",
+   "name": "Rawnsley Lookout",
+   "wikidata": null,
+   "region": "flinders",
+   "country": "AU",
+   "kinds": [
+    "lookout"
+   ],
+   "approx": [
+    138.65254,
+    -31.61358
+   ],
+   "areaName": "South Australia",
+   "tier": "candidate"
+  },
+  {
+   "id": "osm:n2753159308",
+   "name": "Greenly Beach",
+   "wikidata": null,
+   "region": "eyre",
+   "country": "AU",
+   "kinds": [
+    "beach"
+   ],
+   "approx": [
+    135.35865,
+    -34.36283
+   ],
+   "areaName": "South Australia",
+   "tier": "candidate"
+  },
+  {
+   "id": "osm:r9212911",
+   "name": "William Ricketts Sanctuary",
+   "wikidata": "Q98786085",
+   "region": "vic-yarra",
+   "country": "AU",
+   "kinds": [
+    "reserve"
+   ],
+   "approx": [
+    145.35545,
+    -37.83262
+   ],
+   "areaName": "Victoria",
+   "tier": "corroborated"
+  },
+  {
+   "id": "osm:n14001482514",
+   "name": "Carisbrook Falls",
+   "wikidata": "Q140477022",
+   "region": "vic-great-ocean-road",
+   "country": "AU",
+   "kinds": [
+    "waterfall"
+   ],
+   "approx": [
+    143.80984,
+    -38.68725
+   ],
+   "areaName": "Victoria",
+   "tier": "corroborated"
+  },
+  {
+   "id": "osm:n1757186004",
+   "name": "Sekumpul Waterfall",
+   "wikidata": null,
+   "region": "bali",
+   "country": "ID",
+   "kinds": [
+    "waterfall"
+   ],
+   "approx": [
+    115.18269,
+    -8.17781
+   ],
+   "areaName": "Bali: Ubud & the north",
+   "tier": "candidate"
+  },
+  {
+   "id": "osm:w75687586",
+   "name": "Tennyson Beach",
+   "wikidata": null,
+   "region": "adelaide",
+   "country": "AU",
+   "kinds": [
+    "beach"
+   ],
+   "approx": [
+    138.48447,
+    -34.8881
+   ],
+   "areaName": "South Australia",
+   "tier": "candidate"
+  },
+  {
+   "id": "osm:r1345457",
+   "name": "Montacute Conservation Park",
+   "wikidata": "Q6903139",
+   "region": "adelaide-hills",
+   "country": "AU",
+   "kinds": [
+    "reserve"
+   ],
+   "approx": [
+    138.78195,
+    -34.88626
+   ],
+   "areaName": "South Australia",
+   "tier": "corroborated"
+  },
+  {
+   "id": "osm:w269000628",
+   "name": "Blowhole Beach",
+   "wikidata": "Q21956358",
+   "region": "fleurieu",
+   "country": "AU",
+   "kinds": [
+    "beach"
+   ],
+   "approx": [
+    138.15514,
+    -35.65425
+   ],
+   "areaName": "South Australia",
+   "tier": "corroborated"
+  },
+  {
+   "id": "osm:n1856748002",
+   "name": "Devils Nose",
+   "wikidata": null,
+   "region": "barossa",
+   "country": "AU",
+   "kinds": [
+    "lookout"
+   ],
+   "approx": [
+    138.81941,
+    -34.671
+   ],
+   "areaName": "South Australia",
+   "tier": "candidate"
+  },
+  {
+   "id": "osm:n699545348",
+   "name": "Peacock's Chimney National Trust",
+   "wikidata": null,
+   "region": "clare",
+   "country": "AU",
+   "kinds": [
+    "heritage"
+   ],
+   "approx": [
+    138.93133,
+    -33.67677
+   ],
+   "areaName": "South Australia",
+   "tier": "candidate"
+  },
+  {
+   "id": "osm:w858379833",
+   "name": "Berry Bay",
+   "wikidata": null,
+   "region": "yorke",
+   "country": "AU",
+   "kinds": [
+    "beach"
+   ],
+   "approx": [
+    137.01263,
+    -34.91132
+   ],
+   "areaName": "South Australia",
+   "tier": "candidate"
+  },
+  {
+   "id": "osm:w340559359",
+   "name": "Stokes Bay Beach",
+   "wikidata": null,
+   "region": "kangaroo-island",
+   "country": "AU",
+   "kinds": [
+    "beach"
+   ],
+   "approx": [
+    137.20859,
+    -35.6212
+   ],
+   "areaName": "South Australia",
+   "tier": "candidate"
+  },
+  {
+   "id": "osm:w1219504124",
+   "name": "Pangarinda Botanic Garden",
+   "wikidata": null,
+   "region": "murray",
+   "country": "AU",
+   "kinds": [
+    "garden"
+   ],
+   "approx": [
+    139.39827,
+    -35.3189
+   ],
+   "areaName": "South Australia",
+   "tier": "candidate"
+  },
+  {
+   "id": "osm:r548808",
+   "name": "Little Dip Conservation Park",
+   "wikidata": "Q18349883",
+   "region": "limestone-coast",
+   "country": "AU",
+   "kinds": [
+    "reserve"
+   ],
+   "approx": [
+    139.79269,
+    -37.23217
+   ],
+   "areaName": "South Australia",
+   "tier": "corroborated"
+  },
+  {
+   "id": "osm:n12074625146",
+   "name": "Kanalla Falls",
+   "wikidata": null,
+   "region": "flinders",
+   "country": "AU",
+   "kinds": [
+    "waterfall"
+   ],
+   "approx": [
+    138.51196,
+    -31.49985
+   ],
+   "areaName": "South Australia",
+   "tier": "candidate"
+  },
+  {
+   "id": "osm:w215665877",
+   "name": "Locks Well Beach",
+   "wikidata": null,
+   "region": "eyre",
+   "country": "AU",
+   "kinds": [
+    "beach"
+   ],
+   "approx": [
+    135.02474,
+    -33.74312
+   ],
+   "areaName": "South Australia",
+   "tier": "candidate"
+  },
+  {
+   "id": "osm:n973522024",
+   "name": "Burkes Lookout",
+   "wikidata": "Q120453929",
+   "region": "vic-yarra",
+   "country": "AU",
+   "kinds": [
+    "lookout"
+   ],
+   "approx": [
+    145.3468,
+    -37.8349
+   ],
+   "areaName": "Victoria",
+   "tier": "corroborated"
+  },
+  {
+   "id": "osm:n3261103294",
+   "name": "Straw Falls",
+   "wikidata": null,
+   "region": "vic-great-ocean-road",
+   "country": "AU",
+   "kinds": [
+    "waterfall"
+   ],
+   "approx": [
+    143.91689,
+    -38.50686
+   ],
+   "areaName": "Victoria",
+   "tier": "candidate"
+  },
+  {
+   "id": "osm:n275573945",
+   "name": "Air Terjun Aling-Aling",
+   "wikidata": null,
+   "region": "bali",
+   "country": "ID",
+   "kinds": [
+    "waterfall"
+   ],
+   "approx": [
+    115.10628,
+    -8.17679
+   ],
+   "areaName": "Bali: Ubud & the north",
+   "tier": "candidate"
+  },
+  {
+   "id": "osm:w75687584",
+   "name": "Semaphore Park Beach",
+   "wikidata": null,
+   "region": "adelaide",
+   "country": "AU",
+   "kinds": [
+    "beach"
+   ],
+   "approx": [
+    138.47561,
+    -34.85725
+   ],
+   "areaName": "South Australia",
+   "tier": "candidate"
+  },
+  {
+   "id": "osm:w269742186",
+   "name": "Tunkalilla Beach",
+   "wikidata": "Q21896706",
+   "region": "fleurieu",
+   "country": "AU",
+   "kinds": [
+    "beach"
+   ],
+   "approx": [
+    138.32675,
+    -35.63912
+   ],
+   "areaName": "South Australia",
+   "tier": "corroborated"
+  },
+  {
+   "id": "osm:n9748921248",
+   "name": "Pink Lake Viewing Area",
+   "wikidata": null,
+   "region": "yorke",
+   "country": "AU",
+   "kinds": [
+    "lookout"
+   ],
+   "approx": [
+    137.58524,
+    -35.04169
+   ],
+   "areaName": "South Australia",
+   "tier": "candidate"
+  },
+  {
+   "id": "osm:w1019645509",
+   "name": "Vivonne Bay Beach",
+   "wikidata": null,
+   "region": "kangaroo-island",
+   "country": "AU",
+   "kinds": [
+    "beach"
+   ],
+   "approx": [
+    137.18986,
+    -35.9797
+   ],
+   "areaName": "South Australia",
+   "tier": "candidate"
+  },
+  {
+   "id": "osm:n6433469500",
+   "name": "Heading's Cliff Lookout",
+   "wikidata": null,
+   "region": "murray",
+   "country": "AU",
+   "kinds": [
+    "lookout"
+   ],
+   "approx": [
+    140.80105,
+    -34.0729
+   ],
+   "areaName": "South Australia",
+   "tier": "candidate"
+  },
+  {
+   "id": "osm:n641273650",
+   "name": "Centenary Tower Lookout",
+   "wikidata": null,
+   "region": "limestone-coast",
+   "country": "AU",
+   "kinds": [
+    "lookout"
+   ],
+   "approx": [
+    140.75628,
+    -37.8403
+   ],
+   "areaName": "South Australia",
+   "tier": "candidate"
+  },
+  {
+   "id": "osm:n432824727",
+   "name": "Great Wall of China viewpoint",
+   "wikidata": null,
+   "region": "flinders",
+   "country": "AU",
+   "kinds": [
+    "lookout"
+   ],
+   "approx": [
+    138.68365,
+    -31.18563
+   ],
+   "areaName": "South Australia",
+   "tier": "candidate"
+  },
+  {
+   "id": "osm:n12978945643",
+   "name": "Organ Pipes",
+   "wikidata": null,
+   "region": "eyre",
+   "country": "AU",
+   "kinds": [
+    "lookout"
+   ],
+   "approx": [
+    135.29648,
+    -32.53911
+   ],
+   "areaName": "South Australia",
+   "tier": "candidate"
+  },
+  {
+   "id": "osm:n1603114378",
+   "name": "Shiprock Falls",
+   "wikidata": null,
+   "region": "vic-yarra",
+   "country": "AU",
+   "kinds": [
+    "waterfall"
+   ],
+   "approx": [
+    145.5971,
+    -37.88312
+   ],
+   "areaName": "Victoria",
+   "tier": "candidate"
+  },
+  {
+   "id": "osm:n2077014220",
+   "name": "Marriners Lookout",
+   "wikidata": null,
+   "region": "vic-great-ocean-road",
+   "country": "AU",
+   "kinds": [
+    "lookout"
+   ],
+   "approx": [
+    143.66766,
+    -38.73682
+   ],
+   "areaName": "Victoria",
+   "tier": "candidate"
+  },
+  {
+   "id": "osm:n5234482708",
+   "name": "Nungnung",
+   "wikidata": null,
+   "region": "bali",
+   "country": "ID",
+   "kinds": [
+    "waterfall"
+   ],
+   "approx": [
+    115.22919,
+    -8.32867
+   ],
+   "areaName": "Bali: Ubud & the north",
+   "tier": "candidate"
+  },
+  {
+   "id": "osm:r911680",
+   "name": "O'Halloran Hill Recreation Park",
+   "wikidata": "Q19876777",
+   "region": "adelaide",
+   "country": "AU",
+   "kinds": [
+    "reserve"
+   ],
+   "approx": [
+    138.54635,
+    -35.04872
+   ],
+   "areaName": "South Australia",
+   "tier": "corroborated"
+  },
+  {
+   "id": "osm:n1345538189",
+   "name": "Knights Beach",
+   "wikidata": "Q21956305",
+   "region": "fleurieu",
+   "country": "AU",
+   "kinds": [
+    "beach"
+   ],
+   "approx": [
+    138.67823,
+    -35.53644
+   ],
+   "areaName": "South Australia",
+   "tier": "corroborated"
+  },
+  {
+   "id": "osm:n1579341480",
+   "name": "Tiddy Widdy Beach",
+   "wikidata": "Q24189906",
+   "region": "yorke",
+   "country": "AU",
+   "kinds": [
+    "beach"
+   ],
+   "approx": [
+    137.93997,
+    -34.40078
+   ],
+   "areaName": "South Australia",
+   "tier": "corroborated"
+  },
+  {
+   "id": "osm:n1556731674",
+   "name": "Weirs Cove",
+   "wikidata": null,
+   "region": "kangaroo-island",
+   "country": "AU",
+   "kinds": [
+    "lookout"
+   ],
+   "approx": [
+    136.71821,
+    -36.05502
+   ],
+   "areaName": "South Australia",
+   "tier": "candidate"
+  },
+  {
+   "id": "osm:n1917037369",
+   "name": "Roonka Ruins",
+   "wikidata": "Q3441884",
+   "region": "murray",
+   "country": "AU",
+   "kinds": [
+    "heritage"
+   ],
+   "approx": [
+    139.63692,
+    -34.3006
+   ],
+   "areaName": "South Australia",
+   "tier": "corroborated"
+  },
+  {
+   "id": "osm:n14301206569",
+   "name": "Cave Garden Sink Hole",
+   "wikidata": null,
+   "region": "limestone-coast",
+   "country": "AU",
+   "kinds": [
+    "lookout"
+   ],
+   "approx": [
+    140.78051,
+    -37.82905
+   ],
+   "areaName": "South Australia",
+   "tier": "candidate"
+  },
+  {
+   "id": "osm:r555481",
+   "name": "Mount Brown Conservation Park",
+   "wikidata": "Q6919879",
+   "region": "flinders",
+   "country": "AU",
+   "kinds": [
+    "reserve"
+   ],
+   "approx": [
+    138.03782,
+    -32.47382
+   ],
+   "areaName": "South Australia",
+   "tier": "corroborated"
+  },
+  {
+   "id": "osm:r6343688",
+   "name": "Sleaford Mere Conservation Park",
+   "wikidata": "Q18378611",
+   "region": "eyre",
+   "country": "AU",
+   "kinds": [
+    "reserve"
+   ],
+   "approx": [
+    135.74489,
+    -34.83626
+   ],
+   "areaName": "South Australia",
+   "tier": "corroborated"
+  },
+  {
+   "id": "osm:n5215392409",
+   "name": "Olinda Creek waterfall lower",
+   "wikidata": null,
+   "region": "vic-yarra",
+   "country": "AU",
+   "kinds": [
+    "waterfall"
+   ],
+   "approx": [
+    145.37408,
+    -37.83583
+   ],
+   "areaName": "Victoria",
+   "tier": "candidate"
+  },
+  {
+   "id": "osm:n2876063712",
+   "name": "Teddy's Lookout",
+   "wikidata": null,
+   "region": "vic-great-ocean-road",
+   "country": "AU",
+   "kinds": [
+    "lookout"
+   ],
+   "approx": [
+    143.97895,
+    -38.55424
+   ],
+   "areaName": "Victoria",
+   "tier": "candidate"
+  },
+  {
+   "id": "osm:n5002610612",
+   "name": "Air Terjun Tukad Cepung",
+   "wikidata": null,
+   "region": "bali",
+   "country": "ID",
+   "kinds": [
+    "waterfall"
+   ],
+   "approx": [
+    115.3879,
+    -8.44232
+   ],
+   "areaName": "Bali: Ubud & the north",
+   "tier": "candidate"
+  },
+  {
+   "id": "osm:n7841763824",
+   "name": "Black Cliff Lookout",
+   "wikidata": null,
+   "region": "adelaide",
+   "country": "AU",
+   "kinds": [
+    "lookout"
+   ],
+   "approx": [
+    138.49559,
+    -35.07481
+   ],
+   "areaName": "South Australia",
+   "tier": "candidate"
+  },
+  {
+   "id": "osm:n1349114800",
+   "name": "Boomer Beach",
+   "wikidata": "Q21956296",
+   "region": "fleurieu",
+   "country": "AU",
+   "kinds": [
+    "beach"
+   ],
+   "approx": [
+    138.67321,
+    -35.5362
+   ],
+   "areaName": "South Australia",
+   "tier": "corroborated"
+  },
+  {
+   "id": "osm:w332915147",
+   "name": "Meteor Bay",
+   "wikidata": null,
+   "region": "yorke",
+   "country": "AU",
+   "kinds": [
+    "beach"
+   ],
+   "approx": [
+    137.16015,
+    -35.23738
+   ],
+   "areaName": "South Australia",
+   "tier": "candidate"
+  },
+  {
+   "id": "osm:w650590870",
+   "name": "Western River Cove",
+   "wikidata": null,
+   "region": "kangaroo-island",
+   "country": "AU",
+   "kinds": [
+    "beach"
+   ],
+   "approx": [
+    136.97079,
+    -35.67617
+   ],
+   "areaName": "South Australia",
+   "tier": "candidate"
+  },
+  {
+   "id": "osm:n1114937123",
+   "name": "Cape Northumberland viewing platform",
+   "wikidata": null,
+   "region": "limestone-coast",
+   "country": "AU",
+   "kinds": [
+    "lookout"
+   ],
+   "approx": [
+    140.66229,
+    -38.06075
+   ],
+   "areaName": "South Australia",
+   "tier": "candidate"
+  },
+  {
+   "id": "osm:r1603829",
+   "name": "Lake Torrens National Park",
+   "wikidata": "Q1631337",
+   "region": "flinders",
+   "country": "AU",
+   "kinds": [
+    "reserve"
+   ],
+   "approx": [
+    137.64848,
+    -31.05029
+   ],
+   "areaName": "South Australia",
+   "tier": "corroborated"
+  },
+  {
+   "id": "osm:r1421744",
+   "name": "Venus Bay Conservation Park",
+   "wikidata": "Q18395301",
+   "region": "eyre",
+   "country": "AU",
+   "kinds": [
+    "reserve"
+   ],
+   "approx": [
+    134.60166,
+    -33.16944
+   ],
+   "areaName": "South Australia",
+   "tier": "corroborated"
+  },
+  {
+   "id": "osm:n475568575",
+   "name": "Maroondah Dam Lookout",
+   "wikidata": null,
+   "region": "vic-yarra",
+   "country": "AU",
+   "kinds": [
+    "lookout"
+   ],
+   "approx": [
+    145.54948,
+    -37.64072
+   ],
+   "areaName": "Victoria",
+   "tier": "candidate"
+  },
+  {
+   "id": "osm:n1660311007",
+   "name": "Sentinel Rock Lookout",
+   "wikidata": null,
+   "region": "vic-great-ocean-road",
+   "country": "AU",
+   "kinds": [
+    "lookout"
+   ],
+   "approx": [
+    143.44994,
+    -38.79878
+   ],
+   "areaName": "Victoria",
+   "tier": "candidate"
+  },
+  {
+   "id": "osm:n1070188647",
+   "name": "Gunung Tapak",
+   "wikidata": "Q25291291",
+   "region": "bali",
+   "country": "ID",
+   "kinds": [
+    "lookout"
+   ],
+   "approx": [
+    115.13858,
+    -8.27051
+   ],
+   "areaName": "Bali: Ubud & the north",
+   "tier": "corroborated"
+  },
+  {
+   "id": "osm:w120134260",
+   "name": "Basham Beach",
+   "wikidata": "Q21956303",
+   "region": "fleurieu",
+   "country": "AU",
+   "kinds": [
+    "beach"
+   ],
+   "approx": [
+    138.69707,
+    -35.5224
+   ],
+   "areaName": "South Australia",
+   "tier": "corroborated"
+  },
+  {
+   "id": "osm:n6099186247",
+   "name": "Point Ellen",
+   "wikidata": null,
+   "region": "kangaroo-island",
+   "country": "AU",
+   "kinds": [
+    "lookout"
+   ],
+   "approx": [
+    137.18855,
+    -35.99689
+   ],
+   "areaName": "South Australia",
+   "tier": "candidate"
+  },
+  {
+   "id": "osm:n1129188796",
+   "name": "Doorway Rock",
+   "wikidata": null,
+   "region": "limestone-coast",
+   "country": "AU",
+   "kinds": [
+    "lookout"
+   ],
+   "approx": [
+    139.74432,
+    -37.16141
+   ],
+   "areaName": "South Australia",
+   "tier": "candidate"
+  },
+  {
+   "id": "osm:n2751300691",
+   "name": "Mount Camel Beach",
+   "wikidata": null,
+   "region": "eyre",
+   "country": "AU",
+   "kinds": [
+    "beach"
+   ],
+   "approx": [
+    134.75426,
+    -33.28957
+   ],
+   "areaName": "South Australia",
+   "tier": "candidate"
+  },
+  {
+   "id": "osm:n7576828785",
+   "name": "Griffith Falls",
+   "wikidata": null,
+   "region": "vic-yarra",
+   "country": "AU",
+   "kinds": [
+    "waterfall"
+   ],
+   "approx": [
+    145.33005,
+    -37.86605
+   ],
+   "areaName": "Victoria",
+   "tier": "candidate"
+  },
+  {
+   "id": "osm:w1546168262",
+   "name": "Point Roadknight Beach",
+   "wikidata": null,
+   "region": "vic-great-ocean-road",
+   "country": "AU",
+   "kinds": [
+    "beach"
+   ],
+   "approx": [
+    144.18125,
+    -38.42487
+   ],
+   "areaName": "Victoria",
+   "tier": "candidate"
+  },
+  {
+   "id": "osm:n9459540568",
+   "name": "Candi Tebing Tegallinggah",
+   "wikidata": null,
+   "region": "bali",
+   "country": "ID",
+   "kinds": [
+    "heritage"
+   ],
+   "approx": [
+    115.30659,
+    -8.52717
+   ],
+   "areaName": "Bali: Ubud & the north",
+   "tier": "candidate"
+  },
+  {
+   "id": "osm:w102537788",
+   "name": "Green Bay",
+   "wikidata": null,
+   "region": "fleurieu",
+   "country": "AU",
+   "kinds": [
+    "beach"
+   ],
+   "approx": [
+    138.68064,
+    -35.5367
+   ],
+   "areaName": "South Australia",
+   "tier": "candidate"
+  },
+  {
+   "id": "osm:n799155481",
+   "name": "Billygoat Falls",
+   "wikidata": null,
+   "region": "kangaroo-island",
+   "country": "AU",
+   "kinds": [
+    "waterfall"
+   ],
+   "approx": [
+    136.90939,
+    -35.69525
+   ],
+   "areaName": "South Australia",
+   "tier": "candidate"
+  },
+  {
+   "id": "osm:r548811",
+   "name": "Beachport Conservation Park",
+   "wikidata": "Q18357120",
+   "region": "limestone-coast",
+   "country": "AU",
+   "kinds": [
+    "reserve"
+   ],
+   "approx": [
+    139.97751,
+    -37.45293
+   ],
+   "areaName": "South Australia",
+   "tier": "corroborated"
+  },
+  {
+   "id": "osm:n10765545158",
+   "name": "Whites Knob Lookout",
+   "wikidata": null,
+   "region": "eyre",
+   "country": "AU",
+   "kinds": [
+    "lookout"
+   ],
+   "approx": [
+    136.39687,
+    -33.12264
+   ],
+   "areaName": "South Australia",
+   "tier": "candidate"
+  },
+  {
+   "id": "osm:n11346204625",
+   "name": "Mathinna Falls",
+   "wikidata": null,
+   "region": "vic-yarra",
+   "country": "AU",
+   "kinds": [
+    "waterfall"
+   ],
+   "approx": [
+    145.57325,
+    -37.60705
+   ],
+   "areaName": "Victoria",
+   "tier": "candidate"
+  },
+  {
+   "id": "osm:w1009405740",
+   "name": "Urquhart Bluff",
+   "wikidata": null,
+   "region": "vic-great-ocean-road",
+   "country": "AU",
+   "kinds": [
+    "beach"
+   ],
+   "approx": [
+    144.15646,
+    -38.43332
+   ],
+   "areaName": "Victoria",
+   "tier": "candidate"
+  },
+  {
+   "id": "osm:n5199364121",
+   "name": "Twin Lakes Viewpoint",
+   "wikidata": null,
+   "region": "bali",
+   "country": "ID",
+   "kinds": [
+    "lookout"
+   ],
+   "approx": [
+    115.10008,
+    -8.24667
+   ],
+   "areaName": "Bali: Ubud & the north",
+   "tier": "candidate"
+  },
+  {
+   "id": "osm:w253027255",
+   "name": "Kings Beach",
+   "wikidata": null,
+   "region": "fleurieu",
+   "country": "AU",
+   "kinds": [
+    "beach"
+   ],
+   "approx": [
+    138.5817,
+    -35.60224
+   ],
+   "areaName": "South Australia",
+   "tier": "candidate"
+  },
+  {
+   "id": "osm:r1013438",
+   "name": "Cape Gantheaume Conservation Park",
+   "wikidata": "Q5034828",
+   "region": "kangaroo-island",
+   "country": "AU",
+   "kinds": [
+    "reserve"
+   ],
+   "approx": [
+    137.50184,
+    -36.00045
+   ],
+   "areaName": "South Australia",
+   "tier": "corroborated"
+  },
+  {
+   "id": "osm:n12609319086",
+   "name": "Don Falls",
+   "wikidata": null,
+   "region": "vic-yarra",
+   "country": "AU",
+   "kinds": [
+    "waterfall"
+   ],
+   "approx": [
+    145.59677,
+    -37.71492
+   ],
+   "areaName": "Victoria",
+   "tier": "candidate"
+  },
+  {
+   "id": "osm:w1008257656",
+   "name": "Grey River",
+   "wikidata": null,
+   "region": "vic-great-ocean-road",
+   "country": "AU",
+   "kinds": [
+    "beach"
+   ],
+   "approx": [
+    143.83981,
+    -38.68437
+   ],
+   "areaName": "Victoria",
+   "tier": "candidate"
+  },
+  {
+   "id": "osm:n2952600162",
+   "name": "Balian",
+   "wikidata": null,
+   "region": "bali",
+   "country": "ID",
+   "kinds": [
+    "beach"
+   ],
+   "approx": [
+    114.96435,
+    -8.5027
+   ],
+   "areaName": "Bali: Ubud & the north",
+   "tier": "candidate"
+  },
+  {
+   "id": "osm:n1722834719",
+   "name": "Hindmarsh Falls",
+   "wikidata": null,
+   "region": "fleurieu",
+   "country": "AU",
+   "kinds": [
+    "waterfall"
+   ],
+   "approx": [
+    138.58366,
+    -35.44337
+   ],
+   "areaName": "South Australia",
+   "tier": "candidate"
+  },
+  {
+   "id": "osm:n1942385825",
+   "name": "Seal Bay Viewing Platform",
+   "wikidata": null,
+   "region": "kangaroo-island",
+   "country": "AU",
+   "kinds": [
+    "lookout"
+   ],
+   "approx": [
+    137.31887,
+    -35.99451
+   ],
+   "areaName": "South Australia",
+   "tier": "candidate"
+  },
+  {
+   "id": "osm:n582184057",
+   "name": "Wye River Falls",
+   "wikidata": null,
+   "region": "vic-great-ocean-road",
+   "country": "AU",
+   "kinds": [
+    "waterfall"
+   ],
+   "approx": [
+    143.81863,
+    -38.61478
+   ],
+   "areaName": "Victoria",
+   "tier": "candidate"
+  },
+  {
+   "id": "osm:n5672710944",
+   "name": "Blahmantung Waterfall",
+   "wikidata": null,
+   "region": "bali",
+   "country": "ID",
+   "kinds": [
+    "waterfall"
+   ],
+   "approx": [
+    115.00171,
+    -8.29971
+   ],
+   "areaName": "Bali: Ubud & the north",
+   "tier": "candidate"
+  },
+  {
+   "id": "osm:w224350177",
+   "name": "Carrickalinga Beach",
+   "wikidata": null,
+   "region": "fleurieu",
+   "country": "AU",
+   "kinds": [
+    "beach"
+   ],
+   "approx": [
+    138.32649,
+    -35.41455
+   ],
+   "areaName": "South Australia",
+   "tier": "candidate"
+  },
+  {
+   "id": "osm:n1268355359",
+   "name": "Jebbs Pool",
+   "wikidata": null,
+   "region": "vic-great-ocean-road",
+   "country": "AU",
+   "kinds": [
+    "lookout"
+   ],
+   "approx": [
+    143.94394,
+    -38.56622
+   ],
+   "areaName": "Victoria",
+   "tier": "candidate"
+  },
+  {
+   "id": "osm:w224350180",
+   "name": "Normanville Beach",
+   "wikidata": null,
+   "region": "fleurieu",
+   "country": "AU",
+   "kinds": [
+    "beach"
+   ],
+   "approx": [
+    138.30745,
+    -35.44595
+   ],
+   "areaName": "South Australia",
+   "tier": "candidate"
+  },
+  {
+   "id": "osm:r7247030",
+   "name": "Newland Head Conservation Park",
+   "wikidata": "Q7018316",
+   "region": "fleurieu",
+   "country": "AU",
+   "kinds": [
+    "reserve"
+   ],
+   "approx": [
+    138.51959,
+    -35.62356
+   ],
+   "areaName": "South Australia",
+   "tier": "corroborated"
+  },
+  {
+   "id": "osm:n1349114798",
+   "name": "Middleton Point",
+   "wikidata": null,
+   "region": "fleurieu",
+   "country": "AU",
+   "kinds": [
+    "lookout"
+   ],
+   "approx": [
+    138.70856,
+    -35.51493
+   ],
+   "areaName": "South Australia",
+   "tier": "candidate"
+  }
+ ]
+}

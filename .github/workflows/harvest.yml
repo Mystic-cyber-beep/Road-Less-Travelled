@@ -1,0 +1,43 @@
+name: Place and photo harvest
+
+# Verifies requested places (Wikidata, OpenStreetMap) and gathers openly licensed photo
+# candidates for review. Runs only when a request file changes or by hand; it never changes the
+# app: a reviewer copies accepted results into the app's data in a separate commit.
+on:
+  push:
+    branches: ['claude/**']
+    paths: ['tools/harvest/request-*.json', 'tools/harvest/harvest.mjs']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: harvest-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  harvest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: ImageMagick for contact sheets
+        run: command -v montage || (sudo apt-get update -q && sudo apt-get install -y -q imagemagick)
+      - name: Harvest
+        run: node tools/harvest/harvest.mjs harvest-out tools/harvest/request-*.json
+      - name: Publish for review (prerelease asset, not an app release)
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          rm -rf harvest-out/cache
+          (cd harvest-out && zip -qr ../harvest.zip .)
+          TAG="photo-harvest-$(echo '${{ github.ref_name }}' | tr '/' '-')"
+          gh release delete "$TAG" --cleanup-tag -y || true
+          gh release create "$TAG" harvest.zip --target "${{ github.sha }}" --prerelease \
+            --title "Place and photo harvest (${{ github.ref_name }})" \
+            --notes "Candidates for review only. Not used by the app until accepted."
