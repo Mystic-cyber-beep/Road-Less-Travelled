@@ -73,9 +73,20 @@ jobs:
         run: |
           TAG="ios-latest"
           if [ "${{ github.ref_name }}" != "main" ]; then TAG="ios-latest-$(echo '${{ github.ref_name }}' | tr '/' '-')"; fi
+          # create under a temporary tag first, and only then replace the old release: GitHub sometimes
+          # refuses to create a release (HTTP 403), and a refusal must never leave no download
+          ok=
+          for i in 1 2 3 4; do
+            gh release delete "$TAG-next" --cleanup-tag -y > /dev/null 2>&1 || true
+            T="${{ github.sha }}"; [ $i -gt 2 ] && T="${{ github.event.repository.default_branch }}"
+            gh release create "$TAG-next" "${{ steps.ipa.outputs.name }}" \
+              --target "$T" \
+              --title "Road Less Travelled for iPhone 1.0.${{ github.run_number }} (${{ github.ref_name }})" \
+              --notes "Unsigned iPhone build from ${{ github.sha }}. Install it privately with SideStore or AltStore using a free Apple ID (see the README's iPhone section)." \
+              --prerelease && { ok=1; break; }
+            sleep 60
+          done
+          [ -n "$ok" ] || { echo "::error::GitHub refused to create the release (the previous download is kept)"; exit 1; }
           gh release delete "$TAG" --cleanup-tag -y || true
-          gh release create "$TAG" "${{ steps.ipa.outputs.name }}" \
-            --target "${{ github.sha }}" \
-            --title "Road Less Travelled for iPhone 1.0.${{ github.run_number }} (${{ github.ref_name }})" \
-            --notes "Unsigned iPhone build. Install it privately with SideStore or AltStore using a free Apple ID (see the README's iPhone section)." \
-            --prerelease
+          gh release edit "$TAG-next" --tag "$TAG"
+          git push origin --delete "$TAG-next" > /dev/null 2>&1 || true
