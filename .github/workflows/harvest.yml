@@ -32,7 +32,7 @@ jobs:
       - name: ImageMagick for contact sheets
         run: command -v montage || (sudo apt-get update -q && sudo apt-get install -y -q imagemagick)
       # answers from Wikidata, Commons and OpenStreetMap kept between runs: a re-run only asks for what's new
-      - uses: actions/cache@v4
+      - uses: actions/cache/restore@v4
         with:
           path: harvest-cache
           key: harvest-cache-${{ github.run_id }}
@@ -42,6 +42,12 @@ jobs:
           HARVEST_CACHE: harvest-cache
           HARVEST_MINUTES: ${{ inputs.minutes || '80' }}
         run: node tools/harvest/harvest.mjs harvest-out tools/harvest/request-*.json
+      # kept even if publishing fails below, so the next round doesn't ask again for what's done
+      - uses: actions/cache/save@v4
+        if: always()
+        with:
+          path: harvest-cache
+          key: harvest-cache-${{ github.run_id }}
       - name: Publish for review (prerelease asset, not an app release)
         if: always()
         env:
@@ -49,8 +55,17 @@ jobs:
         run: |
           rm -rf harvest-out/cache
           (cd harvest-out && zip -qr ../harvest.zip .)
-          TAG="photo-harvest-$(echo '${{ github.ref_name }}' | tr '/' '-')"
-          gh release delete "$TAG" --cleanup-tag -y || true
-          gh release create "$TAG" harvest.zip --target "${{ github.sha }}" --prerelease \
-            --title "Place and photo harvest (${{ github.ref_name }})" \
-            --notes "Candidates for review only. Not used by the app until accepted."
+          # a new release for every round, and older rounds removed only once it exists: GitHub sometimes
+          # refuses to create a release (HTTP 403), and a refusal must not lose the last good one
+          PREFIX="photo-harvest-$(echo '${{ github.ref_name }}' | tr '/' '-')"
+          TAG="$PREFIX-r${{ github.run_number }}"
+          ok=
+          for i in 1 2 3 4; do
+            gh release create "$TAG" harvest.zip --target "${{ github.sha }}" --prerelease \
+              --title "Place and photo harvest, round ${{ github.run_number }} (${{ github.ref_name }})" \
+              --notes "Candidates for review only. Not used by the app until accepted." && { ok=1; break; }
+            sleep 60
+          done
+          [ -n "$ok" ] || { echo "::error::GitHub refused to create the release"; exit 1; }
+          gh release list --limit 100 --json tagName -q '.[].tagName' | grep "^$PREFIX" | grep -vx "$TAG" \
+            | while read -r old; do gh release delete "$old" --cleanup-tag -y || true; done

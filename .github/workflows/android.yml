@@ -136,7 +136,7 @@ jobs:
               --notes "Android APK built from ${{ github.sha }}. On your phone: open this page, tap the .apk file under Assets, then Install. See the README for step-by-step instructions." \
               $([ "${{ github.ref_name }}" != "main" ] && echo --prerelease); then break; fi
             [ $i = 3 ] && { echo "::error::GitHub refused to create the release (the previous download is kept)"; exit 1; }
-            sleep 30
+            sleep 60
           done
           gh release delete "$TAG" --cleanup-tag -y || true
           gh release edit "$TAG-next" --tag "$TAG"
@@ -240,15 +240,19 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           [ -d widget-preview ] || exit 0
-          TAG="widget-preview-$(echo '${{ github.ref_name }}' | tr '/' '-')"
           (cd widget-preview && zip -qr ../widget-preview.zip .)
-          gh release delete "$TAG" --cleanup-tag -y || true
-          # GitHub refuses this token a tag on a commit that changes a workflow: then the tag goes on the
-          # default branch instead (the screenshots don't depend on where the tag points)
-          for target in "${{ github.sha }}" "${{ github.event.repository.default_branch }}"; do
-            gh release create "$TAG" widget-preview.zip --target "$target" --prerelease \
-              --title "Widget screenshots (test emulator, ${{ github.ref_name }})" \
-              --notes "Automated emulator screenshots of the home-screen widgets (built from ${{ github.sha }}). Test data only; not an app release." && exit 0
-            echo "::warning::release refused with the tag on $target"
+          # a new release for every build, and older ones removed only once it exists: GitHub sometimes
+          # refuses to create a release (HTTP 403), and a refusal must not lose the last screenshots
+          PREFIX="widget-preview-$(echo '${{ github.ref_name }}' | tr '/' '-')"
+          TAG="$PREFIX-b${{ github.run_number }}"
+          ok=
+          for i in 1 2 3 4; do
+            T="${{ github.sha }}"; [ $i -gt 2 ] && T="${{ github.event.repository.default_branch }}"
+            gh release create "$TAG" widget-preview.zip --target "$T" --prerelease \
+              --title "Widget screenshots (test emulator, ${{ github.ref_name }}, build ${{ github.run_number }})" \
+              --notes "Automated emulator screenshots (built from ${{ github.sha }}). Test data only; not an app release." && { ok=1; break; }
+            sleep 60
           done
-          exit 1
+          [ -n "$ok" ] || { echo "::error::GitHub refused to create the release"; exit 1; }
+          gh release list --limit 100 --json tagName -q '.[].tagName' | grep "^$PREFIX" | grep -vx "$TAG" \
+            | while read -r old; do gh release delete "$old" --cleanup-tag -y || true; done
