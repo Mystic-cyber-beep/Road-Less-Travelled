@@ -394,6 +394,28 @@ open_link scenic-drives 5 && appshot 94-scenic-drives 1 && swipe_up && appshot 9
 to_top; tap "^1 / |See all .* photos" ; sleep 4; appshot 94-drive-gallery 1; adb shell input swipe 900 700 150 700 300; sleep 2; appshot 94-drive-gallery-2 1; back
 tap "^Coastal roads" ; sleep 1; tap "^45 min" ; sleep 1; appshot 94-scenic-coast-45 1; to_top; tap "^All$" ; tap "^Any time" ; back
 
+# ---- 26 Dec: zoomable gallery on Android (double-tap in, drag around, double-tap out, then swipe on) ----
+# both taps in one adb shell so they land inside the double-tap window; the counter must not move while zoomed
+gcount() { adb exec-out uiautomator dump /dev/tty 2>/dev/null | grep -o 'text="[0-9]* / [0-9]*"' | head -1; }
+dtap() { adb shell "input tap $1 $2; input tap $1 $2"; sleep 2; }
+open_link scenic-drives 5; to_top
+if tap "^1 / |See all .* photos"; then
+  sleep 4; appshot 96-gallery-normal 1; echo "before zoom: $(gcount)" > "$OUT/gallery-zoom-check.txt"
+  dtap 540 700; appshot 96-gallery-zoomed 1
+  adb shell input swipe 700 700 300 760 400; sleep 2; appshot 96-gallery-zoomed-drag 1; echo "zoomed, after a drag: $(gcount)" >> "$OUT/gallery-zoom-check.txt"
+  dtap 540 700; appshot 96-gallery-zoomed-out 1
+  adb shell input swipe 900 700 150 700 300; sleep 2; appshot 96-gallery-next-after-zoom 1; echo "after zoom out and a swipe: $(gcount)" >> "$OUT/gallery-zoom-check.txt"
+  back
+else appshot 96-gallery-no-button 1; fi
+back
+# ---- 26 Dec: the Feed's region shortcuts (regions people posted from) and an honest empty region ----
+tap "^Feed\|" && sleep 3; to_top; tap "^Worldwide$" ; sleep 2; appshot 96-feed-regions 1
+if tap "^Region: South Australia"; then sleep 2; appshot 96-feed-region-sa 1; fi
+to_top; if tap "^Region: Bali"; then sleep 2; appshot 96-feed-region-bali 1; fi
+to_top; tap "^Browse countries" && sleep 2 && appshot 96-feed-region-picker 1; tap "^Close place picker" ; sleep 1
+fsearch "Hahndorf" && tap "^Show posts from Hahndorf" && sleep 2 && appshot 96-feed-region-empty 2
+to_top; tap "^Worldwide$" ; sleep 1
+
 # ---- Themed days and the discovery catalogue ----
 tap "^Discover\|" && sleep 3 && tap "^Nearby" ; to_top; appshot 54-themed-days 3
 open_link catalogue 5 && appshot 55-catalogue 2 && tap "Show coverage" && appshot 55-coverage 2

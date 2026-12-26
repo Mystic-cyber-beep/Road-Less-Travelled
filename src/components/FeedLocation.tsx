@@ -3,7 +3,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, FlatList, Modal, Pressable, TextInput, View } from 'react-native';
 import { recentFeedPlaces, rememberFeedPlace, searchFeedPlaces } from '../services/feedPlaces';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { FeedPlace, FeedScope, RegionNode, allCountries, placeOptions, scopeFromKey, scopeKey } from '../core/postRegions';
+import { FeedPlace, FeedScope, RegionNode, allCountries, placeOptions, regionShortcuts, scopeFromKey, scopeKey } from '../core/postRegions';
 import { radius, useTheme } from '../theme';
 import { Input, Row, T } from './ui';
 
@@ -123,6 +123,7 @@ export function FeedSearch({ scope, crumbs, count, nodes, onChange, onBrowse }: 
     return () => clearTimeout(timer);
   }, [q, retry]);
   const local = useMemo(() => (q.trim() ? placeOptions(nodes, q, 6) : []), [q, nodes]);
+  const regions = useMemo(() => regionShortcuts(nodes), [nodes]);
   const choose = (s: FeedScope) => {
     onChange(s); setQ('');
     if (s.kind === 'place') rememberFeedPlace(s).then(() => recentFeedPlaces().then(setRecent)).catch(() => {});
@@ -185,6 +186,15 @@ export function FeedSearch({ scope, crumbs, count, nodes, onChange, onBrowse }: 
               : item === 'nearby' ? chip('Nearby', scope.kind === 'nearby', () => onChange({ kind: 'nearby', km: scope.kind === 'nearby' ? scope.km : 50 }), 'navigate')
               : item === 'browse' ? chip('Browse countries', false, onBrowse, 'list')
               : (() => { const r = recent.find((x) => `r:${scopeKey(x)}` === item)!; return chip(r.name, placeKey === scopeKey(r), () => choose(r), 'time-outline', `Recent: ${r.name}, ${r.sub}`); })()} />
+          {regions.length ? (
+            <View style={{ gap: 6 }}>
+              <T variant="eyebrow" style={{ marginHorizontal: 16 }}>Regions with posts</T>
+              <FlatList horizontal data={regions} keyExtractor={(n) => n.key} showsHorizontalScrollIndicator={false}
+                contentContainerStyle={{ gap: 8, paddingHorizontal: 16 }} keyboardShouldPersistTaps="handled"
+                renderItem={({ item: n }) => chip(`${n.name} · ${n.count}`, scopeKey(scope) === n.key, () => onChange(scopeFromKey(n.key)), n.level === 'country' ? 'flag-outline' : 'map-outline',
+                  `Region: ${n.name}, ${n.count === 1 ? '1 post' : `${n.count} posts`}`)} />
+            </View>
+          ) : null}
         </>
       )}
     </View>

@@ -8,6 +8,7 @@ import { choosePinCover, removePinCover, usePinCovers } from '../../services/pin
 import { APP_LABEL } from '../../core/linkImport';
 import { PinThumb, Sheet } from '../../components/PinButton';
 import { Segmented } from '../../components/brand';
+import { EmptyCard } from '../../components/EmptyCard';
 import { Button, Row, T } from '../../components/ui';
 import { Board, BoardDay, Pin, centreOf, dayEstimate, itinerary, pinAsPlace, pinLabel } from '../../core/pins';
 import { fmtDuration } from '../../core/outings';
@@ -47,9 +48,9 @@ export default function BoardScreen() {
 
   if (!board) {
     return s.ready ? (
-      <View style={{ flex: 1, backgroundColor: t.bg, padding: 20, gap: 12 }}>
-        <T>This board is no longer here.</T>
-        <Button title="My Pins" icon="grid-outline" onPress={() => router.replace('/pins')} />
+      <View style={{ flex: 1, backgroundColor: t.bg, padding: 16 }}>
+        <EmptyCard icon="albums-outline" title="This board is no longer here" text="It may have been deleted on this phone. Your other boards are in My Pins."
+          action={<Button title="My Pins" icon="grid-outline" onPress={() => router.replace('/boards')} />} />
       </View>
     ) : <View style={{ flex: 1, backgroundColor: t.bg }} />;
   }
@@ -58,18 +59,21 @@ export default function BoardScreen() {
   return (
     <View style={{ flex: 1, backgroundColor: t.bg }}>
       <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 56, gap: 14 }}>
-        <T variant="small">{board.system === 'wish' ? `Your Want to go list · ${pins.length} pin${pins.length === 1 ? '' : 's'}` : facts}</T>
+        <View style={{ gap: 2 }}>
+          <T variant="eyebrow">{board.system === 'wish' ? 'Want to go' : board.region ? `Board · ${board.region}` : 'Board'}</T>
+          <T variant="small">{board.system === 'wish' ? `Your Want to go list · ${pins.length} pin${pins.length === 1 ? '' : 's'}` : facts}</T>
+        </View>
         {pins.length ? (
           <Button title="Plan from this board" icon="time-outline" kind="cta" size="lg" onPress={() => router.push({ pathname: '/pins/plan', params: { id: board.id } })} />
         ) : null}
         <Segmented<View_> value={tab} onChange={setTab} options={[{ key: 'photos', label: 'Photos', icon: 'images-outline' }, { key: 'map', label: 'Map', icon: 'map-outline' }, { key: 'plan', label: 'Itinerary', icon: 'list-outline' }]} />
         {!pins.length ? (
-          <View style={{ padding: 18, borderRadius: radius.md, borderWidth: 1.5, borderStyle: 'dashed', borderColor: t.border, gap: 8, alignItems: 'center' }}>
-            <Ionicons name="pin-outline" size={28} color={t.muted} />
-            <T center style={{ fontWeight: '800' }}>Nothing pinned here yet</T>
-            <T variant="small" center>Tap Pin on a place in Discover, a photo in the Feed, or a shared route, and choose this board.</T>
-            <Button title="Find places" icon="compass-outline" kind="secondary" size="sm" onPress={() => router.navigate('/(tabs)/discoveries')} />
-          </View>
+          <EmptyCard icon="pin-outline" tone="dashed" title="Nothing pinned here yet"
+            text="Tap Pin on a place in Discover, a photo in the Feed, or a shared route, and choose this board. Or save a post from Instagram, TikTok or Google Maps."
+            action={<Row gap={8}>
+              <Button title="Find places" icon="compass-outline" kind="secondary" size="sm" onPress={() => router.navigate('/(tabs)/discoveries')} />
+              <Button title="Add from link" icon="link" kind="secondary" size="sm" onPress={() => router.push('/add-link')} />
+            </Row>} />
         ) : tab === 'photos' ? (
           <PhotoGrid pins={pins} width={width - 32} onMenu={setMenu} />
         ) : tab === 'map' ? (
@@ -246,6 +250,7 @@ function Small({ icon, label, onPress, disabled }: { icon: any; label: string; o
 
 /** Long-press menu: open, map, directions, cover, visited, move, copy, remove. */
 function PinMenu({ s, board, pin, onClose }: { s: PinsState; board: Board; pin: Pin | null; onClose: () => void }) {
+  const t = useTheme();
   const [step, setStep] = useState<'menu' | 'move' | 'copy'>('menu');
   useEffect(() => { setStep('menu'); }, [pin?.id]);
   const links = usePinLinks(pin?.id ?? '');
@@ -253,8 +258,15 @@ function PinMenu({ s, board, pin, onClose }: { s: PinsState; board: Board; pin: 
   if (!pin) return null;
   const others = sortBoards(s).filter((b) => b.id !== board.id).map((b) => summarise(s, b));
   const close = () => { setStep('menu'); onClose(); };
+  // a menu of plain rows (icon, words), like the rest of the app's sheets, rather than a stack of buttons
   const Item = ({ icon, title, onPress, danger }: { icon: any; title: string; onPress: () => void; danger?: boolean }) => (
-    <Button title={title} icon={icon} kind={danger ? 'ghost' : 'secondary'} color={undefined} style={{ justifyContent: 'flex-start' }} onPress={onPress} />
+    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={title}
+      style={({ pressed }) => [{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 50, paddingHorizontal: 12, borderRadius: radius.md, backgroundColor: pressed ? t.cardAlt : t.card, borderWidth: 1, borderColor: t.border }]}>
+      <View style={{ width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: (danger ? t.danger : t.primary) + '1A' }}>
+        <Ionicons name={icon} size={18} color={danger ? t.danger : t.primary} />
+      </View>
+      <T style={{ flex: 1, fontWeight: '700', color: danger ? t.danger : t.text }} numberOfLines={1}>{title}</T>
+    </Pressable>
   );
   return (
     <Sheet visible onClose={close} title={pinLabel(pin)} subtitle={pinSourceLine(pin)}>
