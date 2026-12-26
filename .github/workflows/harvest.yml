@@ -27,7 +27,16 @@ jobs:
           node-version: 22
       - name: ImageMagick for contact sheets
         run: command -v montage || (sudo apt-get update -q && sudo apt-get install -y -q imagemagick)
+      # answers from Wikidata, Commons and OpenStreetMap kept between runs: a re-run only asks for what's new
+      - uses: actions/cache@v4
+        with:
+          path: harvest-cache
+          key: harvest-cache-${{ github.run_id }}
+          restore-keys: harvest-cache-
       - name: Harvest
+        env:
+          HARVEST_CACHE: harvest-cache
+          HARVEST_MINUTES: '255'
         run: node tools/harvest/harvest.mjs harvest-out tools/harvest/request-*.json
       - name: Publish for review (prerelease asset, not an app release)
         if: always()

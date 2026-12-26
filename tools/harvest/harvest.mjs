@@ -197,7 +197,9 @@ async function download(url, file) {
 async function main() {
   const [out, ...reqs] = process.argv.slice(2);
   if (!out || !reqs.length) { console.error('usage: harvest.mjs <out-dir> <request.json>…'); process.exit(2); }
-  OUT = path.resolve(out); CACHE = path.join(OUT, 'cache');
+  OUT = path.resolve(out); CACHE = process.env.HARVEST_CACHE ? path.resolve(process.env.HARVEST_CACHE) : path.join(OUT, 'cache');
+  // stop looking up new places in time to write the summary and contact sheets (the job's own limit loses them)
+  const deadline = Date.now() + (Number(process.env.HARVEST_MINUTES || 0) || 1e6) * 60_000;
   fs.mkdirSync(CACHE, { recursive: true }); fs.mkdirSync(path.join(OUT, 'thumbs'), { recursive: true }); fs.mkdirSync(path.join(OUT, 'sheets'), { recursive: true });
   const all = reqs.flatMap((f) => JSON.parse(fs.readFileSync(f, 'utf8')).places.map((p) => ({ ...p, request: path.basename(f) })));
   const places = all.filter((p, i) => all.findIndex((q) => q.id === p.id) === i); // a place in two requests is looked up once
@@ -209,7 +211,9 @@ async function main() {
   const items = await wikidata([...new Set(todo.map((p) => p.wikidata).filter((q) => /^Q\d+$/.test(q ?? '')))]);
   const results = {};
   let ovUsed = 0;
+  let stoppedAt = null;
   for (const [i, p] of todo.entries()) {
+    if (Date.now() > deadline) { stoppedAt = i; console.log(`[harvest] time limit: stopping after ${i} of ${todo.length} places (run again: the cache keeps what's done)`); break; }
     const item = p.wikidata ? items[p.wikidata] ?? { missing: true } : null;
     const at = item?.lonlat ?? p.approx ?? null;
     const check = {
@@ -241,7 +245,7 @@ async function main() {
   sheets(results);
   const n = Object.values(results);
   const summary = {
-    places: n.length, withItem: n.filter((r) => r.check.item && !r.check.item.missing).length, itemMissing: n.filter((r) => r.check.item?.missing).length,
+    places: n.length, requested: todo.length, ...(stoppedAt != null ? { stoppedAtTimeLimit: stoppedAt } : {}), withItem: n.filter((r) => r.check.item && !r.check.item.missing).length, itemMissing: n.filter((r) => r.check.item?.missing).length,
     itemFar: n.filter((r) => (r.check.item?.distFromApproxKm ?? 0) > 5).map((r) => r.place.id),
     withCandidates: n.filter((r) => r.candidates.length).length, candidates: n.reduce((s, r) => s + r.candidates.length, 0),
     exists: n.filter((r) => r.check.exists).length, notConfirmed: n.filter((r) => !r.check.exists).map((r) => r.place.id),
