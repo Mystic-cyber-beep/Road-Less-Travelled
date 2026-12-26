@@ -5,7 +5,7 @@
 > commercial planning). Upload this file into any AI conversation to give it the full project
 > context.
 >
-> **Last updated:** 25 December 2026, night (next test build after 1.0.90: saved pins open their Instagram post or other source, photos and the 1 / 5 badge open a full-screen swipeable gallery, compact cards instead of generic art, keyboard-aware Save screen, real places first in search, Mount Barker Summit identity fixed, Scenic drives collection with 5 new sourced routes; 1.0.89–90: My Pins tab, Save to Road Less Travelled, world summary, whole-outing gem fit; 442 automated tests; emulator walkthrough running) · **App test build:** Android 1.0.91 (expected) / iPhone IPA (branch `claude/hopeful-carson-w8t3ch`) · **Family release (main):** Android 1.0.12
+> **Last updated:** 26 December 2026 (consolidated build in progress: movement-sensing recording wake-up, photo/place verification pipeline, 12 worldwide pilot regions, planner days and fixes, pin restore fix, zoomable galleries; 472 automated tests) · **App test build:** Android 1.0.97+ in CI, not offered for install (download pause) / iPhone IPA (branch `claude/hopeful-carson-w8t3ch`) · **Family release (main):** Android 1.0.12
 >
 > **Kept up to date by:** Claude, at the end of every significant development session (see the
 > change log at the bottom). The detailed sources behind it live in the repository: `docs/PRODUCT_VISION.md`,
@@ -23,6 +23,81 @@ Kara wants everything above fixed, not another list of work done in isolation or
 3. Expand real quality globally: actual worthwhile hidden gems and scenic, sunrise/sunset, food, nature and thrifting outings across SA, other Australian states, Bali, NZ, Italy, Croatia and Norway as initial proof regions. This is not a restriction on worldwide search. Use region-agnostic discovery with scalable source-backed enrichment and clear distinction between verified recommended destinations and raw mapped results; show actual photo and access coverage by region. Verify public entrance/parking, walking time, suitable road access, closure uncertainty, actual route and time budget (include travel, stops and return or chosen finish). Test the real user task: unfamiliar location + 45 min/3 h + start/finish/board → attractive, credible plan. No generic halls labelled lookouts, duplicate destinations, fabricated photos or unverified sunset claims.
 4. Finish the existing UX rather than inventing new menus. Confirm Home's photo/map, prominent My Pins, swipeable and zoomable galleries, visible keyboard, source links, location search, flexible planner, board itineraries, regional Feed and proper Passport brand style. Add private pin source/cover persistence and restore tests; iOS share flow and signed beta requirements where practical. Benchmark competitor tasks and fix roughness. Keep live community and shared boards clearly test-mode until an approved backend is connected; prepare staging/launch checklist without spending or applying production changes.
 5. Run full CI and end-to-end walkthrough against the integrated APK. Provide before/after counts by region, screenshot proof of actual imagery and complete flows, real test outcomes and exact unresolved blockers. No more APK links to Kara until a substantial integrated package meets the gate; only one focused device pass then. Preserve her data, existing installation and backups; no production publish, merge, paid service or live migration without approval. Do not pause merely to write another plan; work through available tasks and report only genuinely unavoidable blockers.
+
+### Developer response (26 Dec) to "execute the remaining work": what is built, what is proven, what is still open
+
+No download links until the consolidated build passes its full walkthrough. Status marks: ✅ tested, ☑️ built (automated tests pass; emulator or phone proof pending), 🟡 partial, 📋 planned.
+
+**1. Recording after Android or Samsung closes the app (release blocker)**
+- **Cause, from the 1.0.92/1.0.94 emulator logs:**
+  - after the process was killed, Android scheduled the location service's restart **32 minutes** later;
+  - a closed app gets only a few background location updates an hour;
+  - so the geofence woke it 7½ minutes late, after the test drive had ended.
+- ☑️ **Fix: movement sensing (Android activity transitions).**
+  - Google Play services tells the app "in a vehicle" or "walking" even while the app is closed. Android then briefly allows the app to start its location service; this is a documented exemption.
+  - A small native module (`modules/rlt-motion`) restores the app's location tasks and starts the watcher. The watcher then starts recording from real GPS fixes, exactly as when nothing was closed.
+  - It registers again after a phone restart or an app update.
+- **Permission:** an optional "Physical activity" permission is asked for when automatic recording is turned on. There is a readiness row for it and log entries ("the phone sensed you setting off and woke automatic recording").
+- **Privacy:** only the kind of movement and its time are kept, never a position.
+- ☑️ **Emulator regression added:**
+  - drive 3b: kill the app, then simulate "driving started" with the same short allow-listing Play services gives (test build only);
+  - a journey integrity check (no overlaps, no zero-minute or empty journeys, points inside their journey's times);
+  - a recording-while-browsing check read from Android's notification and the database (the ticking clock made the screen unreadable to the test).
+- 📋 **Needs your phone:** Play services' real detection while driving can't be produced on an emulator, so the Samsung drive is the final proof.
+
+**2. Photos and place verification that survive source outages**
+- ☑️ **New CI harvest** (`tools/harvest`, `.github/workflows/harvest.yml`), run on GitHub's machines because this development container is rate-limited by Wikimedia and Openverse. For every requested place it fetches:
+  - Wikidata: existence, coordinates, image, Commons category, official website, with a name search within 15 km when no ID is known;
+  - an OpenStreetMap name match within 3 km;
+  - Commons and Openverse (Flickr etc.) photo candidates, with licence and author from the source;
+  - the nearest public car park, trailhead or entrance, for arrival points.
+- It outputs contact sheets so each photo is looked at before use. Nothing reaches the app until accepted.
+- **Requests committed:**
+  - the 88-place priority list;
+  - 177 photo gaps: all 160 promoted places with no photo, plus 17 curated destinations;
+  - 380 proposed worldwide places (195 hidden gems, 17 sunrise and 25 sunset spots, each with the physical reason).
+- Credits now name the real source (for example "via Flickr").
+
+**3. Worldwide places**
+- ☑️ **12 new pilot regions** in the open-data catalogue build, with the same rules as SA (no chains, private, closed or building "lookouts"; duplicates merged): Blue Mountains, Hobart & kunanyi, Sunshine Coast hinterland, Margaret River, Queenstown/Wānaka, Coromandel, the Dolomites, Cinque Terre, Split/Trogir/Omiš, Plitvice, Lofoten and Geirangerfjord. Running in CI now.
+- Everything starts as a candidate. "Recommended" still needs verification.
+- 📋 9 proposed scenic drives outside SA are waiting for their sources and road positions to be checked.
+
+**4. Planner** ☑️ (13 new scenario tests on the real planner)
+- **Results:**
+  - Ubud full day: 2 stops, 5 h.
+  - Adelaide → Victor Harbor in 5 h: 3 stops, 4 h 45 min.
+  - Adelaide round trip in 45 min: Norton Summit Road, 40 min.
+  - Nullarbor: an honest "nothing checked within 150 km".
+- **Fixed:**
+  1. one-way "alternatives" that repeated the same stops;
+  2. zig-zag stop orders (every order of up to 7 stops is now tried);
+  3. Bali, Norway, NZ and Croatia drive times far too short;
+  4. reviewed walking time left out of the time at a stop;
+  5. long budgets sending you far for one stop;
+  6. the same place pinned twice being planned twice;
+  7. misleading reasons;
+  8. an empty state that blamed your time budget.
+- **New:**
+  - Plan from this board: one outing, **split into days** (stay in one place, or move on each day), or your own days, each with its drives and a route preview;
+  - "Put these days on the board" only adds, and never overwrites your days.
+- **Weak:** too few reviewed places near Ubud and Lorne, so short budgets there are often empty. The harvest is the fix.
+
+**5. Pinboards, feed, galleries, brand**
+- ☑️ **Found and fixed: restoring a backup was silently dropping all of My Pins.** It now restores:
+  - boards, pins, days, private source links, waiting shares and own-photo covers;
+  - without changing anything already on the phone and without duplicates.
+  - 5 new round-trip tests.
+- ☑️ **Gallery:** pinch, double-tap zoom and drag on Android too; swiping pauses while zoomed; a dark header.
+- ☑️ **One visual language:** shared empty-state cards, eyebrow headings, brand tiles, and icon rows in the pin menu.
+- ☑️ **Feed:** "Regions with posts" chips. ☑️ **Passport:** a My Pins card.
+- 📋 Screenshots of all of this come from the next walkthrough.
+
+**Still needs your approval (kept separate, not blocking):**
+- a live shared community backend;
+- iPhone TestFlight;
+- store listings;
+- an Openverse API key, which would raise the photo search quota (free, but needs an account).
 
 ## 21:40 founder instruction — stop repeated phone downloads; deliver one substantial integrated build
 
@@ -43,6 +118,7 @@ Next consolidated package should materially address the accumulated brief, not m
 
 | Scenic route ID | Original file / caption (license confirmed on original file page) | Author | License |
 |---|---|---|---|
+| 26 Dec 2026 | Movement-sensing wake-up for recording after Android closes the app (native module, emulator regression with simulated transition, journey integrity check). CI photo/place harvest (Wikidata, OSM, Commons, Openverse, arrival points) with 645 requested places; 12 worldwide pilot catalogue regions; planner: 8 bugs fixed, board → days; restore no longer drops My Pins; Android zoomable gallery; brand consistency. 472 tests. No install link yet. |
 | 25 Dec 2026 (night) | Build 1.0.94: all CI green. Instagram share → Morialta (listed once) → new board with fields visible above the keyboard → Open Instagram post → 1/5 gallery swipe, proven on the emulator. Ready for one on-phone pass (install over the top). Open: recording straight after the app is killed (not new), place-photo gaps. |
 | 25 Dec 2026 (late) | Build 1.0.92 reviewed: drive photos, gallery swipe, Mount Barker and Instagram-share search proven on the emulator. The Morialta → board → Open post → photos path still unproven (walkthrough script fault, fixed). Duplicate Morialta result fixed. Post-kill recording gap diagnosed: Android delays the killed service's restart by 32 min, and the geofence woke the app after 7½ min. No download link; 1.0.93 running. 442 tests. |
 | 25 Dec 2026 (evening) | **21:40 / 20:59:** no interim download links from now on. 12 reviewed Commons photos bundled for 8 scenic routes (all 5 new ones), with credits and the gallery; 2 left out with reasons. Your own photo as a pin's private cover. Fixes from reviewing the 1.0.91 walkthrough (second share, 'Saved place' label, duplicate search result, walkthrough taps). Recording evidence: 3 of 4 emulator drives recorded by themselves; the one right after the app's process was killed was missed (open). 447 tests. |
