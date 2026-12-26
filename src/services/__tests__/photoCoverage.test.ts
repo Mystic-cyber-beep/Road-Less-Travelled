@@ -84,3 +84,25 @@ test("a reviewer's name for a featured place helps find its photos; unreviewed o
     { title: 'Moana Sands Conservation Park', reviewed: true, curation: { placeId: 'osm:w1' } },
   ], entries)).toEqual({ 'osm:w1': ['Ochre Point'] });
 });
+
+describe('a catalogue rebuild never loses a photo', () => {
+  const { keepPhotos } = require('../../../tools/catalogue/photos');
+  const ph = (file: string) => ({ file, licence: 'CC BY-SA 4.0', author: 'A', thumb: 't', page: 'p', reviewed: false });
+  const e = (id: string, files: string[], aliases?: string[]) => ({ id, ...(aliases ? { aliases } : {}), name: id, kind: 'beach', lonlat: [138.5, -34.9], region: 'adelaide', info: {}, source: 'osm',
+    ...(files.length ? { photo: ph(files[0]) } : {}), ...(files.length > 1 ? { more: files.slice(1).map(ph) } : {}) });
+  test('photos of the last build come back, after the new ones, by id or alias, never twice', () => {
+    const before = [e('osm:w1', ['File:A.jpg', 'File:B.jpg']), e('osm:w2', ['File:C.jpg'])];
+    const after = [e('osm:w1', ['File:B.jpg']), e('osm:w9', [], ['osm:w2'])];
+    expect(keepPhotos(before, after, {})).toEqual({ places: 2, photos: 2 });
+    expect([after[0].photo!.file, ...(after[0] as any).more.map((p: any) => p.file)]).toEqual(['File:B.jpg', 'File:A.jpg']);
+    expect(after[1].photo!.file).toBe('File:C.jpg');
+  });
+  test("a photo a person turned down doesn't come back", () => {
+    const before = [e('osm:w1', ['File:Street_with_cars.jpg', 'File:Beach.jpg']), e('osm:w2', ['File:X.jpg'])];
+    const after = [e('osm:w1', []), e('osm:w2', [])];
+    keepPhotos(before, after, { 'osm:w1': { photos: { 'File:Street with cars.jpg': 'reject' }, by: 'x', at: 'y' }, 'osm:w2': { photo: 'reject', by: 'x', at: 'y' } });
+    expect(after[0].photo!.file).toBe('File:Beach.jpg');
+    expect((after[0] as any).more).toBeUndefined();
+    expect(after[1].photo).toBeUndefined();
+  });
+});

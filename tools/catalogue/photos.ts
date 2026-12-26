@@ -363,7 +363,42 @@ export function photoCounts(entries: Entry[]) {
     reviewedPhotos: entries.reduce((s, e) => s + allPhotos(e).filter((p) => p.reviewed).length, 0),
     multi: entries.filter((e) => n(e) > 1).length,
     promoted: promoted.length, promotedWithPhoto: promoted.filter(has).length,
-    sa: entries.filter((e) => !/^(vic-|bali)/.test(e.region)).length, saWithPhoto: entries.filter((e) => !/^(vic-|bali)/.test(e.region) && has(e)).length,
+    sa: entries.filter((e) => isSouthAustralia(e.region)).length, saWithPhoto: entries.filter((e) => isSouthAustralia(e.region) && has(e)).length,
     nature: entries.filter((e) => !THEMED_KINDS.includes(e.kind)).length, natureWithPhoto: entries.filter((e) => !THEMED_KINDS.includes(e.kind) && has(e)).length,
   };
+}
+
+/** South Australian regions are the ones regions.json doesn't mark as a pilot (every pilot is elsewhere). */
+const PILOTS = new Set<string>(((): string[] => { try { const r = require('./regions.json'); return (r.regions ?? r).filter((x: { pilot?: boolean }) => x.pilot).map((x: { id: string }) => x.id); } catch { return []; } })());
+export const isSouthAustralia = (region: string) => !PILOTS.has(region) && !/^(vic|nsw|tas|qld|wa|nz|it|hr|no)-|^bali$/.test(region);
+
+/**
+ * A rebuild must never lose a photo (the photo step is time-limited and Commons can refuse
+ * requests): every photo of the previous build comes back to the same destination (by id or
+ * alias), after the new build's own, never twice, and never one a person turned down.
+ * The same rule as tools/catalogue/keep-photos.mjs, which applies it to a downloaded build.
+ */
+export function keepPhotos(before: Entry[], after: Entry[], reviews: Record<string, Review>): { places: number; photos: number } {
+  const ids = (e: Entry) => [e.id, ...((e as { aliases?: string[] }).aliases ?? [])];
+  const norm = (f: string) => f.replace(/_/g, ' ').toLowerCase();
+  const old = new Map<string, Entry>();
+  for (const e of before) if (allPhotos(e).length) for (const id of ids(e)) if (!old.has(id)) old.set(id, e);
+  const rejected = (e: Entry, file: string) => ids(e).some((id) => {
+    const r = reviews[id];
+    return !!r && (r.photo === 'reject' || r.place === 'reject' || Object.entries(r.photos ?? {}).some(([f, v]) => v === 'reject' && norm(f) === norm(file)));
+  });
+  let places = 0, photos = 0;
+  for (const e of after) {
+    const was = ids(e).map((id) => old.get(id)).find(Boolean);
+    if (!was) continue;
+    const now = allPhotos(e);
+    const seen = new Set(now.map((p) => p.file));
+    const add = allPhotos(was).filter((p) => !seen.has(p.file) && !rejected(e, p.file));
+    if (!add.length) continue;
+    const list = [...now, ...add];
+    e.photo = list[0];
+    if (list.length > 1) e.more = list.slice(1); else delete e.more;
+    places++; photos += add.length;
+  }
+  return { places, photos };
 }

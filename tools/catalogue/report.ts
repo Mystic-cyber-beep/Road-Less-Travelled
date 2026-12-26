@@ -1,5 +1,5 @@
 import { PlaceKind } from '../../src/core/places';
-import { Entry, allPhotos, photoCounts } from './photos';
+import { Entry, allPhotos, isSouthAustralia, photoCounts } from './photos';
 
 export const KINDS: PlaceKind[] = ['lookout', 'waterfall', 'beach', 'reserve', 'garden', 'heritage', 'thrift', 'cafe', 'market', 'farm'];
 interface Region { id: string; name: string }
@@ -80,7 +80,7 @@ export function coverage(built: string, regions: Region[], entries: Entry[], bef
 export function photoOrder(entries: Entry[]): Entry[] {
   const pri = new Set(PRIORITY.map((n) => entryNamed(entries, n)).filter(Boolean));
   const themed = (e: Entry) => ['thrift', 'cafe', 'market', 'farm'].includes(e.kind);
-  const pilot = (e: Entry) => /^(vic-|bali)/.test(e.region);
+  const pilot = (e: Entry) => !isSouthAustralia(e.region);
   const score = (e: Entry) => (pri.has(e) ? 0 : 10) + (e.tier === 'candidate' ? 2 : 0) + (pilot(e) ? 3 : 0) + (themed(e) ? 4 : 0);
   return [...entries].sort((a, b) => score(a) - score(b));
 }

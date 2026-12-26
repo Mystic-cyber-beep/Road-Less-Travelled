@@ -24,7 +24,7 @@ import * as fs from 'fs';
 import * as path from 'path';
 import { haversine, LonLat } from '../../src/core/geo';
 import { Place, PlaceKind, THEMED_KINDS, genericName, isChain, isSuggestable, mergeSamePlaces, namedPlacesQuery, parsePlaces } from '../../src/core/places';
-import { Entry, canonicaliseEntries, configure as configurePhotos, enrichPhotos } from './photos';
+import { Entry, canonicaliseEntries, configure as configurePhotos, enrichPhotos, keepPhotos } from './photos';
 import { areasOf, writeCatalogue } from './photos-run';
 import { photoOrder } from './report';
 
@@ -285,6 +285,8 @@ async function main() {
   const canonical = canonicaliseEntries(entries as Entry[]);
   configurePhotos({ cache: path.join(ROOT, 'build/photo-cache'), minutes: Number(process.env.PHOTO_MINUTES ?? 30) });
   await enrichPhotos(photoOrder(canonical), reviews, console.log, areasOf(catalogue.regions));
+  const carried = keepPhotos(before, canonical, reviews);
+  console.log(`kept from the previous build: ${carried.photos} photos on ${carried.places} places`);
   writeCatalogue(ROOT, catalogue, canonical, before);
   console.log(`catalogue: ${canonical.length} places, ${canonical.filter((e) => e.photo).length} with an openly licensed photo`);
 }

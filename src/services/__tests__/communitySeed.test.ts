@@ -25,8 +25,13 @@ test('a tagged place gets its region from the place, not from anywhere else', ()
   expect(regionLine(regionForTaggedPlace({ id: 'osm:n123', lonlat: [138.5, -34.98] }, { countryCode: 'au', state: 'South Australia', city: 'Adelaide', locality: 'Glenelg' })))
     .toBe('Glenelg · Adelaide & the coast · South Australia');
   // outside it, the map address
-  expect(regionLine(regionForTaggedPlace({ id: 'osm:n9', lonlat: [168.66, -45.03] }, { countryCode: 'nz', state: 'Otago', town: 'Queenstown' })))
-    .toBe('Queenstown · Otago · New Zealand');
+  expect(regionLine(regionForTaggedPlace({ id: 'osm:n9', lonlat: [170.50, -45.87] }, { countryCode: 'nz', state: 'Otago', town: 'Dunedin' })))
+    .toBe('Dunedin · Otago · New Zealand');
   // nothing known
   expect(regionForTaggedPlace({ id: 'osm:n9', lonlat: [0, 0] }, null)).toBeNull();
+});
+
+test('a place inside a new pilot region names that region', () => {
+  expect(regionLine(regionForTaggedPlace({ id: 'osm:n9', lonlat: [168.66, -45.03] }, { countryCode: 'nz', state: 'Otago', town: 'Queenstown' })))
+    .toMatch(/Queenstown, Arrowtown & Wānaka · Otago · New Zealand$/);
 });
