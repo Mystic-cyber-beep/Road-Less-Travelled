@@ -33,7 +33,7 @@
     138.717,
     -34.984
    ],
-   "km": 2.0,
+   "km": 2,
    "reviewed": true,
    "file": "File:Stunning_Autumn_Colours_in_the_Adelaide_Hills.jpg",
    "note": "Autumn: say so"
@@ -52,7 +52,7 @@
     138.7085,
     -34.978
    ],
-   "km": 1.0,
+   "km": 1,
    "reviewed": true,
    "file": "File:ADH_Mount_Lofty_flinders_column.jpg",
    "note": "Flinders Column and the summit café terrace"
@@ -70,7 +70,7 @@
     138.6795,
     -34.9705
    ],
-   "km": 1.0,
+   "km": 1,
    "reviewed": true,
    "file": "File:Second_Falls_at_waterfall_gully_Adelaide.JPG",
    "note": "Second Falls, not First Falls"
@@ -106,7 +106,7 @@
     138.729,
     -34.8975
    ],
-   "km": 1.0,
+   "km": 1,
    "reviewed": false
   },
   {
@@ -123,7 +123,7 @@
     138.7345,
     -34.8935
    ],
-   "km": 1.0,
+   "km": 1,
    "reviewed": true,
    "file": "File:Morialta Third Falls.jpg",
    "note": "Third Falls over the mossy rock face",
@@ -182,7 +182,7 @@
    ],
    "near": [
     138.6325,
-    -35.0
+    -35
    ],
    "km": 0.8,
    "reviewed": false
@@ -200,7 +200,7 @@
     138.652,
     -35.01
    ],
-   "km": 3.0,
+   "km": 3,
    "reviewed": true,
    "file": "File:Belair National Park on 27 September 2025 - 21.jpg",
    "note": "Lawns and old pines in the park, spring 2025 (Kara's lead). Reviewed 24 Dec 2026; rejected: a plaque, plain track"
@@ -219,7 +219,7 @@
     138.642,
     -34.987
    ],
-   "km": 2.0,
+   "km": 2,
    "reviewed": true,
    "file": "File:Brownhill Creek path - panoramio.jpg",
    "note": "The creek-side path"
@@ -237,7 +237,7 @@
     138.59,
     -35.035
    ],
-   "km": 2.0,
+   "km": 2,
    "reviewed": false
   },
   {
@@ -343,7 +343,7 @@
     138.55524,
     -35.15908
    ],
-   "km": 4.0,
+   "km": 4,
    "reviewed": true,
    "file": "File:Onkaparinga NP river.JPG",
    "note": "a still pool of the Onkaparinga River between rock slabs and reeds, the gorge wall behind",
@@ -359,7 +359,7 @@
     "why": "A deep river gorge on the southern edge of Adelaide, with lookouts on the rim and steep tracks down to rock pools on the river.",
     "access": "Free. Gorge tracks are steep and rough; parts close on high fire danger days and after heavy rain.",
     "walk": {
-     "km": 3.0,
+     "km": 3,
      "min": 90,
      "grade": "hard",
      "note": "down to the river and back"
@@ -420,7 +420,7 @@
     138.465,
     -35.262
    ],
-   "km": 1.0,
+   "km": 1,
    "reviewed": true,
    "file": "File:Port Willunga Old Jetty Sunset.jpg",
    "note": "The old jetty's pylons at sunset (Kara's lead). Reviewed 24 Dec 2026; rejected: plain sand-and-sea shots that could be any beach",
@@ -498,7 +498,7 @@
     138.448,
     -35.34
    ],
-   "km": 2.0,
+   "km": 2,
    "reviewed": false
   },
   {
@@ -514,7 +514,7 @@
     138.2186,
     -35.5115
    ],
-   "km": 1.0,
+   "km": 1,
    "reviewed": true,
    "file": "File:Second Valley Beach (50074386452).jpg",
    "note": "The cove and jetty from above (Kara's lead). Reviewed 24 Dec 2026; rejected: close-up rocks",
@@ -670,7 +670,7 @@
     138.235,
     -35.62
    ],
-   "km": 5.0,
+   "km": 5,
    "reviewed": true,
    "file": "File:A walk through Deep Creek Conservation Park 02.jpg",
    "note": "Coastal heath and the sea from a walking track",
@@ -768,7 +768,7 @@
     138.632,
     -35.565
    ],
-   "km": 1.0,
+   "km": 1,
    "reviewed": true,
    "file": "File:Granite Island - panoramio.jpg",
    "note": "Waves on the granite boulders"
@@ -804,7 +804,7 @@
     138.511,
     -34.98
    ],
-   "km": 1.0,
+   "km": 1,
    "reviewed": false
   },
   {
@@ -820,7 +820,7 @@
     138.515,
     -35.017
    ],
-   "km": 1.0,
+   "km": 1,
    "reviewed": true,
    "file": "File:Brighton Jetty Sth Australia - panoramio.jpg",
    "note": "Brighton Jetty"
@@ -838,7 +838,7 @@
     138.493,
     -34.92
    ],
-   "km": 1.0,
+   "km": 1,
    "reviewed": true,
    "file": "File:HENLEY BEACH JETTY - panoramio.jpg",
    "note": "Henley Beach jetty"
@@ -856,7 +856,7 @@
     138.479,
     -34.839
    ],
-   "km": 1.0,
+   "km": 1,
    "reviewed": true,
    "file": "File:Semaphore SA 5019, Australia - panoramio (1).jpg",
    "note": "The Semaphore jetty from the beach",
@@ -921,7 +921,7 @@
     138.921,
     -35.0661
    ],
-   "km": 1.0,
+   "km": 1,
    "reviewed": true,
    "wikidata": "Q3321686",
    "note": "The summit seen from Mount Lofty",
@@ -950,7 +950,7 @@
     138.827,
     -34.684
    ],
-   "km": 3.0,
+   "km": 3,
    "reviewed": false
   },
   {
@@ -985,7 +985,7 @@
     138.77,
     -34.86
    ],
-   "km": 3.0,
+   "km": 3,
    "reviewed": false
   },
   {
@@ -1030,7 +1030,7 @@
     138.70487,
     -34.93551
    ],
-   "km": 2.0,
+   "km": 2,
    "reviewed": true,
    "file": "File:Horsnell Gully.JPG",
    "note": "a stone ruin of the old farm under tall gums on green grass in the gully",
@@ -1046,7 +1046,7 @@
     "why": "A quiet, steep-sided gully below Norton Summit with the stone ruins of an early farm, and tracks that link to Morialta and the Yurrebilla Trail.",
     "access": "Free. Tracks are steep in places; parks close on catastrophic fire danger days.",
     "walk": {
-     "km": 3.0,
+     "km": 3,
      "min": 90,
      "grade": "moderate"
     },
@@ -1106,7 +1106,7 @@
     138.99942,
     -34.53728
    ],
-   "km": 1.0,
+   "km": 1,
    "reviewed": true,
    "file": "File:Afternoon light, Menglers Hill Lookout, Barossa Valley, South Australia (6178264796).jpg",
    "note": "the sculpture park lawn with carved stone pieces and the view out over the valley floor under an afternoon sky",
@@ -1168,7 +1168,7 @@
     115.10166,
     -8.2173
    ],
-   "km": 1.0,
+   "km": 1,
    "reviewed": true,
    "file": "File:Banyumala Waterfall.jpg",
    "note": "the two falls side by side dropping through thick green vines into a dark pool",
@@ -1184,7 +1184,7 @@
     "why": "Two veils of water falling side by side into a jungle pool in the hills above Lovina, quieter than Bali’s better-known falls.",
     "access": "Small entry fee. Steep steps down and back; swimming at your own risk.",
     "walk": {
-     "km": 1.0,
+     "km": 1,
      "min": 40,
      "grade": "moderate",
      "note": "return, steep steps"
@@ -1452,7 +1452,7 @@
     136.89565,
     -35.22691
    ],
-   "km": 8.0,
+   "km": 8,
    "reviewed": true,
    "file": "File:Innes National Park.jpg",
    "note": "the park road winding through coastal heath towards limestone cliffs, a sandy cove and a lighthouse on the far headland",
@@ -1530,7 +1530,7 @@
     139.74661,
     -37.15561
    ],
-   "km": 1.0,
+   "km": 1,
    "reviewed": true,
    "file": "File:View of Robe coastline and Obelisk 20230214 2.jpg",
    "note": "the red-and-white obelisk on the cliffs of Cape Dombey with waves breaking below, in late light",
@@ -1661,7 +1661,7 @@
     140.81498,
     -37.05867
    ],
-   "km": 3.0,
+   "km": 3,
    "reviewed": true,
    "file": "File:Naracoorte Caves National Park 1.jpg",
    "note": "inside a cave chamber, tree ferns growing in the light from openings in the cave roof",
@@ -1805,7 +1805,7 @@
     138.15508,
     -35.62289
    ],
-   "km": 2.0,
+   "km": 2,
    "reviewed": true,
    "file": "File:Talisker Conservation Park open cut.JPG",
    "note": "the fenced open cut of the old mine among gum trees, with a trail sign",
@@ -1881,7 +1881,7 @@
     139.09329,
     -34.63102
    ],
-   "km": 1.0,
+   "km": 1,
    "reviewed": true,
    "file": "File:Eden Valley Lookout.jpg",
    "note": "rolling dry grazing land, a vineyard and scattered gums under a pale sky, from the lookout",
@@ -1947,7 +1947,7 @@
     138.92562,
     -33.67626
    ],
-   "km": 1.0,
+   "km": 1,
    "reviewed": true,
    "file": "File:Burra Monster Mine, Burra, South Australia.jpg",
    "note": "the stone engine house ruins and other mine buildings on the hillside with an old ore wagon in front (the open cut itself is not in view)",
@@ -2026,7 +2026,7 @@
     "why": "A walk down a creek valley in Flinders Chase to a wild beach between cliffs, with sea caves to explore at low tide.",
     "access": "Park entry fee. Check the track is open (parts of Flinders Chase were rebuilt after the 2019–20 fires). Caves only at low tide in calm seas.",
     "walk": {
-     "km": 7.0,
+     "km": 7,
      "min": 180,
      "grade": "moderate",
      "note": "return"
@@ -2213,7 +2213,7 @@
     140.25552,
     -37.73278
    ],
-   "km": 6.0,
+   "km": 6,
    "reviewed": true,
    "file": "File:Mounce & Battye Rocks. Canunda National Park. South Australia.JPG",
    "note": "weathered limestone rock stacks standing in blue-green sea off a shell beach with tussock grass",
@@ -2299,7 +2299,7 @@
     "why": "A paved footpath along a grassy ridge between two river valleys, a few minutes' walk from central Ubud: palms, rice fields and big sky without a drive.",
     "access": "Free, on foot only (no motorbikes or cars on the path). The path starts beside the Warwick Ibah hotel at the Campuhan bridge on Jalan Raya Campuhan. Little shade: early morning or late afternoon.",
     "walk": {
-     "km": 4.0,
+     "km": 4,
      "min": 75,
      "grade": "easy",
      "note": "there and back along the ridge (about 2 km each way); a short climb at the start"

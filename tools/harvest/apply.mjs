@@ -78,15 +78,19 @@ function apply() {
   const curFile = path.join(ROOT, 'src/data/curatedPlaces.json');
   const cur = read(curFile);
   const world = new Map(read(path.join(ROOT, 'tools/harvest/request-world.json')).places.map((p) => [p.id, p]));
-  const stats = { catalogue: 0, cataloguePhotos: 0, arrivals: 0, curated: 0, picks: 0, picksWithPhoto: 0, rejected: 0 };
+  const stats = { catalogue: 0, cataloguePhotos: 0, arrivals: 0, curated: 0, picks: 0, picksWithPhoto: 0, rejected: 0, notCommons: 0 };
   const picks = [];
   for (const [id, a] of Object.entries(acc)) {
     if (a.place === 'reject') { stats.rejected++; continue; }
+    // the app shows Wikimedia Commons photos only (a reviewed licence record and credit page, and phones
+    // never contact other photo hosts); a photo accepted from elsewhere is kept in accepted.json, not shown
+    const photos = a.photos.filter((p) => p.file.startsWith('File:'));
+    stats.notCommons += a.photos.length - photos.length;
     const e = byId.get(id);
     if (e) {
       const all = [...(e.photo ? [e.photo] : []), ...(e.more ?? [])];
       const had = new Set(all.map((p) => p.file));
-      const add = a.photos.filter((p) => !had.has(p.file));
+      const add = photos.filter((p) => !had.has(p.file));
       if (add.length) {
         const list = all.length ? [...all, ...add] : add;
         delete e.photo; delete e.more;
@@ -99,7 +103,7 @@ function apply() {
     }
     const c = cur.places.find((x) => x.id === id);
     if (c) {
-      const commons = a.photos.find((p) => p.file.startsWith('File:'));
+      const commons = photos[0];
       if (commons && !c.file) { c.file = commons.file; c.reviewed = true; c.note = `${c.note ? c.note + '. ' : ''}Photo from the ${a.at} harvest, looked at by the development session`; stats.curated++; }
       continue;
     }
@@ -111,9 +115,9 @@ function apply() {
         ...(a.wikidata ? { wikidata: a.wikidata } : {}),
         evidence: { pick: { why: w.why, existsBy: a.existsBy, hiddenGem: !!w.hiddenGem, ...(w.sun ? { sun: w.sun, sunWhy: w.sunWhy } : {}), ...(w.walkMinOneWay ? { walkMin: w.walkMinOneWay } : {}), accessToCheck: w.accessToCheck !== false, at: a.at } },
         ...(a.arrival ? { arrival: a.arrival } : {}),
-        ...(a.photos.length ? { photo: a.photos[0] } : {}), ...(a.photos.length > 1 ? { more: a.photos.slice(1) } : {}),
+        ...(photos.length ? { photo: photos[0] } : {}), ...(photos.length > 1 ? { more: photos.slice(1) } : {}),
       });
-      stats.picks++; if (a.photos.length) stats.picksWithPhoto++;
+      stats.picks++; if (photos.length) stats.picksWithPhoto++;
     }
   }
   fs.writeFileSync(catFile, JSON.stringify(cat));

@@ -1,0 +1,259 @@
+{
+ "about": "Harvest results a person accepted (tools/harvest/apply.mjs). Licence, author and links are copied from the source, not typed.",
+ "places": {
+  "osm:r9212911": {
+   "name": "William Ricketts Sanctuary",
+   "place": "ok",
+   "note": "the sanctuary’s sculptures among the ferns",
+   "exists": true,
+   "existsBy": [
+    "wikidata Q98786085",
+    "OpenStreetMap \"William Ricketts Sanctuary\" 7 m from the estimate"
+   ],
+   "wikidata": "Q98786085",
+   "lonlat": [
+    145.3554404,
+    -37.8325648
+   ],
+   "arrival": {
+    "lonlat": [
+     145.3568,
+     -37.83324
+    ],
+    "label": "car park 141 m away",
+    "vehicle": "2wd",
+    "source": "OpenStreetMap way/1548310434: nearest public car park",
+    "checked": "2026-12-26"
+   },
+   "photos": [
+    {
+     "file": "File:William Ricketts.jpg",
+     "licence": "CC BY-SA 3.0",
+     "author": "Pierre247",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/6e/William_Ricketts.jpg/960px-William_Ricketts.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+     "of": "William Ricketts"
+    },
+    {
+     "file": "flickr:2e0d9964-312b-4dfa-9be8-63e67ab5c914",
+     "licence": "CC BY-SA 2.0",
+     "author": "Looking Glass",
+     "thumb": "https://live.staticflickr.com/4103/5017421675_967d34ecea_b.jpg",
+     "page": "https://www.flickr.com/photos/31157339@N00/5017421675",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by-sa/2.0/",
+     "of": "27 potter's sanctuary"
+    },
+    {
+     "file": "flickr:e156c911-64fa-48cf-a6c8-da97a3fe773d",
+     "licence": "CC BY-SA 2.0",
+     "author": "Looking Glass",
+     "thumb": "https://live.staticflickr.com/4150/5017345981_b678528d48_b.jpg",
+     "page": "https://www.flickr.com/photos/31157339@N00/5017345981",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by-sa/2.0/",
+     "of": "12 potter's sanctuary"
+    }
+   ],
+   "by": "development session: each photo looked at for subject and quality; licence from the source",
+   "at": "2026-12-26"
+  },
+  "osm:n14001482514": {
+   "name": "Carisbrook Falls",
+   "place": "ok",
+   "note": "the long cascade; the creek shot left out",
+   "exists": true,
+   "existsBy": [
+    "wikidata Q140477022",
+    "OpenStreetMap \"Carisbrook Falls\" 88 m from the estimate"
+   ],
+   "wikidata": "Q140477022",
+   "lonlat": [
+    143.80912932477418,
+    -38.68669
+   ],
+   "arrival": {
+    "lonlat": [
+     143.80979,
+     -38.69192
+    ],
+    "label": "car park 585 m away",
+    "vehicle": "2wd",
+    "source": "OpenStreetMap way/322609523: nearest public car park",
+    "checked": "2026-12-26"
+   },
+   "photos": [
+    {
+     "file": "flickr:42bcc368-b921-4949-9ea7-5dad53699f23",
+     "licence": "CC BY-SA 2.0",
+     "author": "Rexness",
+     "thumb": "https://live.staticflickr.com/4139/4890341198_6e61b4320e_b.jpg",
+     "page": "https://www.flickr.com/photos/25287507@N02/4890341198",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by-sa/2.0/",
+     "of": "Carisbrook Falls - Otway Ranges, Victoria Australia"
+    },
+    {
+     "file": "flickr:16a63e90-8dda-48ea-935c-1428a933cade",
+     "licence": "CC BY-SA 2.0",
+     "author": "Rexness",
+     "thumb": "https://live.staticflickr.com/4097/4890346666_3cc721b914_b.jpg",
+     "page": "https://www.flickr.com/photos/25287507@N02/4890346666",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by-sa/2.0/",
+     "of": "Carisbrook Falls - Otway Ranges, Victoria Australia"
+    }
+   ],
+   "by": "development session: each photo looked at for subject and quality; licence from the source",
+   "at": "2026-12-26"
+  },
+  "osm:n1757186004": {
+   "name": "Sekumpul Waterfall",
+   "place": "ok",
+   "note": "its own Wikidata image and its Commons category",
+   "exists": true,
+   "existsBy": [
+    "wikidata Q110660812 (name search within 15 km)",
+    "OpenStreetMap \"Sekumpul Waterfall\" 28 m from the estimate"
+   ],
+   "wikidata": "Q110660812",
+   "lonlat": [
+    115.182547,
+    -8.1776
+   ],
+   "arrival": null,
+   "photos": [
+    {
+     "file": "File:Ketinggian Air Terjun Sekumpul.jpg",
+     "licence": "CC BY-SA 4.0",
+     "author": "Putu Andika Panendra",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/59/Ketinggian_Air_Terjun_Sekumpul.jpg/960px-Ketinggian_Air_Terjun_Sekumpul.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+     "of": "Air Terjun Sekumpul juga dikenal dengan nama Air Terjun Gerombong. Air terjun ini memiliki ketinggian sekitar 100 m Loka"
+    },
+    {
+     "file": "File:Air Terjun Sekumpul.jpg",
+     "licence": "CC BY-SA 4.0",
+     "author": "Nyoman Gita Astadi",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/28/Air_Terjun_Sekumpul.jpg/960px-Air_Terjun_Sekumpul.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+     "of": "Air Terjun Sekumpul adalah airb terjun kembar yang terletak di Kabupaten Buleleng, dengan pemandangan yang masih asri"
+    },
+    {
+     "file": "File:Keindahan Air Terjun Buleleng.jpg",
+     "licence": "CC BY-SA 4.0",
+     "author": "Putu Andika Panendra",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b8/Keindahan_Air_Terjun_Buleleng.jpg/960px-Keindahan_Air_Terjun_Buleleng.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+     "of": "Air Terjun Sekumpul juga dikenal dengan nama Air Terjun Gerombong. Air terjun ini memiliki ketinggian sekitar 100 m Loka"
+    },
+    {
+     "file": "File:Sekumpul-cious.jpg",
+     "licence": "CC BY-SA 3.0",
+     "author": "Ciousmagz",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/66/Sekumpul-cious.jpg/960px-Sekumpul-cious.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+     "of": "sekumpul waterfall explorer bali"
+    }
+   ],
+   "by": "development session: each photo looked at for subject and quality; licence from the source",
+   "at": "2026-12-26"
+  },
+  "osm:w269000628": {
+   "name": "Blowhole Beach",
+   "place": "ok",
+   "note": "the cove; a footprint close-up left out",
+   "exists": true,
+   "existsBy": [
+    "wikidata Q21956358",
+    "OpenStreetMap \"Blowhole Beach\" 25 m from the estimate"
+   ],
+   "wikidata": "Q21956358",
+   "lonlat": [
+    138.155,
+    -35.654444444444
+   ],
+   "arrival": {
+    "lonlat": [
+     138.1572,
+     -35.65506
+    ],
+    "label": "car park 210 m away",
+    "vehicle": "2wd",
+    "source": "OpenStreetMap way/1530063612: nearest public car park",
+    "checked": "2026-12-26"
+   },
+   "photos": [
+    {
+     "file": "File:Blowhole Beach looking North East.JPG",
+     "licence": "Public domain",
+     "author": "RetroBorg (talk) (Uploads)",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a5/Blowhole_Beach_looking_North_East.JPG/960px-Blowhole_Beach_looking_North_East.JPG?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "of": "Blowhole Beach looking North East."
+    },
+    {
+     "file": "File:Blowhole Beach.JPG",
+     "licence": "Public domain",
+     "author": "RetroBorg (talk) (Uploads)",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/57/Blowhole_Beach.JPG/960px-Blowhole_Beach.JPG?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "of": "Looking down at Blowhole Beach"
+    }
+   ],
+   "by": "development session: each photo looked at for subject and quality; licence from the source",
+   "at": "2026-12-26"
+  },
+  "osm:w340559359": {
+   "name": "Stokes Bay Beach",
+   "place": "ok",
+   "note": "the beach, both photos taken within 100 m",
+   "exists": true,
+   "existsBy": [
+    "OpenStreetMap \"Stokes Bay Beach\" 0 m from the estimate"
+   ],
+   "wikidata": null,
+   "lonlat": [
+    137.20859,
+    -35.6212
+   ],
+   "arrival": {
+    "lonlat": [
+     137.20639,
+     -35.62409
+    ],
+    "label": "car park 378 m away",
+    "vehicle": "2wd",
+    "source": "OpenStreetMap way/258581937: nearest public car park",
+    "checked": "2026-12-26"
+   },
+   "photos": [
+    {
+     "file": "File:Stokes Bay (northeast) - panoramio.jpg",
+     "licence": "CC BY-SA 3.0",
+     "author": "Wikipedian",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/3b/Stokes_Bay_%28northeast%29_-_panoramio.jpg/960px-Stokes_Bay_%28northeast%29_-_panoramio.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+     "of": "Stokes Bay (northeast)"
+    },
+    {
+     "file": "File:Stokes Bay (southwest) - panoramio.jpg",
+     "licence": "CC BY-SA 3.0",
+     "author": "Wikipedian",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/1e/Stokes_Bay_%28southwest%29_-_panoramio.jpg/960px-Stokes_Bay_%28southwest%29_-_panoramio.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+     "of": "Stokes Bay (southwest)"
+    }
+   ],
+   "by": "development session: each photo looked at for subject and quality; licence from the source",
+   "at": "2026-12-26"
+  }
+ }
+}
