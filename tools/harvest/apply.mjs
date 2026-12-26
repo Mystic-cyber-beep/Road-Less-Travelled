@@ -20,6 +20,7 @@
  */
 import fs from 'node:fs';
 import path from 'node:path';
+import { screen } from './screen.mjs';
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '../..');
 const ACCEPTED = path.join(ROOT, 'tools/harvest/accepted.json');
@@ -53,7 +54,10 @@ function accept(candFile, decFile) {
   for (const [id, d] of Object.entries(dec)) {
     const r = cand[id];
     if (!r) { console.log(`not in the harvest: ${id}`); continue; }
-    const photos = (d.photos ?? []).map((k) => r.candidates.find((c) => c.n === k)).filter(Boolean).map(asPhoto);
+    // the screen's facts win over a look: a photo geotagged far away or named for elsewhere is never accepted
+    const out = new Map(screen(r).verdicts.filter((v) => v.out).map((v) => [v.n, v.out]));
+    for (const k of d.photos ?? []) if (out.has(k)) console.log(`refused ${id} #${k}: ${out.get(k)}`);
+    const photos = (d.photos ?? []).filter((k) => !out.has(k)).map((k) => r.candidates.find((c) => c.n === k)).filter(Boolean).map(asPhoto);
     acc.places[id] = {
       name: r.place.name, place: d.place ?? 'ok', ...(d.note ? { note: d.note } : {}),
       exists: !!r.check.exists, existsBy: r.check.existsBy ?? [], wikidata: r.place.wikidata ?? null,

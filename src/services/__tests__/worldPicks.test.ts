@@ -49,3 +49,23 @@ describe('harvest apply rules', () => {
     expect(out).toEqual(['car park 450 m away', null, null, 'reserve', 'heritage', 'waterfall']);
   });
 });
+
+test('the harvest screen rules out photos of somewhere else before anyone looks', () => {
+  const { execFileSync } = require('child_process');
+  const entry = {
+    place: { id: 'osm:n1', name: 'St Kilda Beach', region: 'adelaide', country: 'AU', kinds: ['beach'], areaName: 'South Australia' },
+    check: { exists: true },
+    candidates: [
+      { n: 1, file: 'File:Melbourne (AU), St Kilda Beach -- 2019 -- 1590.jpg', licence: 'CC BY-SA 4.0', width: 6720, distM: 672922, how: 'named' },
+      { n: 2, file: 'File:Summer sunset at St Kilda Beach, Melbourne.jpg', licence: 'CC BY-SA 2.0', width: 3911, distM: null, how: 'named' },
+      { n: 3, file: 'File:St Kilda beach SA.jpg', caption: 'St Kilda, South Australia', licence: 'CC BY 4.0', width: 2000, distM: 240, how: 'nearby, named' },
+      { n: 4, file: 'File:Map of St Kilda.png', licence: 'CC BY-SA 4.0', width: 2000, distM: 100, how: 'named' },
+      { n: 5, file: 'File:St Kilda mangroves.jpg', licence: 'CC BY-NC 4.0', width: 2000, distM: 100, how: 'named' },
+    ],
+  };
+  const script = `import('./tools/harvest/screen.mjs').then(({ screen }) => console.log(JSON.stringify(screen(${JSON.stringify(entry)}))))`;
+  const s = JSON.parse(execFileSync(process.execPath, ['--input-type=module', '-e', script], { cwd: require('path').resolve(__dirname, '../../..') }).toString());
+  expect(s.verdicts.map((v: any) => (v.out ? 'out' : 'look'))).toEqual(['out', 'out', 'look', 'out', 'out']);
+  expect(s.verdicts[0].out).toMatch(/673 km away/);
+  expect(s.verdicts[1].out).toMatch(/Melbourne/);
+});
