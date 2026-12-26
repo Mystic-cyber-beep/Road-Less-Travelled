@@ -48,3 +48,14 @@ export const KeyboardScroll = forwardRef<KeyboardScrollHandle, ScrollViewProps &
 export function revealOnFocus(scroll: React.RefObject<KeyboardScrollHandle | null>) {
   return { onFocus: () => setTimeout(() => scroll.current?.reveal(), 120) };
 }
+
+/** The keyboard's height while it's open (0 when closed), for layouts the window doesn't resize (Android modals). */
+export function useKeyboardHeight(): number {
+  const [kb, setKb] = useState(0);
+  useEffect(() => {
+    const show = Keyboard.addListener(Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow', (e) => setKb(e.endCoordinates.height));
+    const hide = Keyboard.addListener(Platform.OS === 'ios' ? 'keyboardWillHide' : 'keyboardDidHide', () => setKb(0));
+    return () => { show.remove(); hide.remove(); };
+  }, []);
+  return kb;
+}

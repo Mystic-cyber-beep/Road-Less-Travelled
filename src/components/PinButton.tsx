@@ -1,8 +1,9 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
-import React, { ReactNode, useState } from 'react';
-import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleProp, TextInput, View, ViewStyle } from 'react-native';
+import React, { ReactNode, useEffect, useRef, useState } from 'react';
+import { Keyboard, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleProp, TextInput, View, ViewStyle, useWindowDimensions } from 'react-native';
+import { useKeyboardHeight } from './KeyboardScroll';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Pin, PinSource, pinAsPlace, sourcePlace } from '../core/pins';
 import { heroOf, usePlaceGallery } from '../services/placeGallery';
@@ -49,11 +50,18 @@ export function PinButton({ source, compact, size = 'sm', kind = 'secondary', st
 export function Sheet({ visible, onClose, title, subtitle, children }: { visible: boolean; onClose: () => void; title: string; subtitle?: string; children: ReactNode }) {
   const t = useTheme();
   const insets = useSafeAreaInsets();
+  // Android draws edge to edge, so the keyboard covers the sheet unless it's lifted by hand
+  const kb = useKeyboardHeight();
+  const lift = Platform.OS === 'android' ? kb : 0;
+  const winH = useWindowDimensions().height;
+  // closing the sheet also closes the keyboard (it otherwise stays up over the screen below)
+  const wasOpen = useRef(false);
+  useEffect(() => { if (wasOpen.current && !visible) Keyboard.dismiss(); wasOpen.current = visible; }, [visible]);
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose} statusBarTranslucent>
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
         <Pressable style={{ flex: 1, backgroundColor: '#0000007A' }} onPress={onClose} accessibilityLabel="Close" />
-        <View style={{ backgroundColor: t.bg, borderTopLeftRadius: 24, borderTopRightRadius: 24, paddingTop: 10, paddingBottom: insets.bottom + 14, maxHeight: '82%' }}>
+        <View style={{ backgroundColor: t.bg, borderTopLeftRadius: 24, borderTopRightRadius: 24, paddingTop: 10, paddingBottom: lift ? 10 : insets.bottom + 14, marginBottom: lift, maxHeight: lift ? (winH - lift) * 0.9 : '82%' }}>
           <View style={{ alignSelf: 'center', width: 40, height: 4, borderRadius: 2, backgroundColor: t.border, marginBottom: 10 }} />
           <Row style={{ paddingHorizontal: 20, marginBottom: 6, alignItems: 'flex-start' }}>
             <View style={{ flex: 1 }}>

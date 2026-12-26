@@ -99,7 +99,7 @@ export function EndSheet({ which, near, onClose, onPick }: { which: 'start' | 'f
           accessibilityLabel="Search a town or place" style={{ flex: 1, paddingVertical: 12, color: t.text, fontSize: 16 }} />
         {loading ? <ActivityIndicator color={t.primary} /> : null}
       </View>
-      <ScrollView style={{ maxHeight: 380 }} keyboardShouldPersistTaps="handled">
+      <ScrollView style={{ maxHeight: 380, flexShrink: 1 }} keyboardShouldPersistTaps="handled">
         {error ? <T variant="small" style={{ paddingVertical: 8 }}>{error}</T> : null}
         {!q.trim() ? (
           <>
