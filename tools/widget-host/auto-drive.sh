@@ -90,13 +90,23 @@ state "drive 3b (after the kill, movement sensed), after 2 min"
 park 340
 state "drive 3b, parked 6.5 min"
 # how quickly the wake-up turns into saved GPS fixes, and what the saved drive covers (device clock)
-adb root > /dev/null 2>&1
-J3B=$(adb shell "sqlite3 /data/data/$APPID/files/SQLite/roadlesstravelled.db \"select j.id||'|'||min(p.t)/1000||'|'||max(p.t)/1000||'|'||count(*)||'|'||j.status from journeys j join points p on p.journey_id=j.id where j.started_at >= ($SENSED_AT-120)*1000 group by j.id order by j.started_at limit 1\"" 2>/dev/null | tr -d '\r')
-if [ -n "$J3B" ]; then
-  IFS='|' read -r JID FIRST LAST NPTS JSTATUS <<< "$J3B"
-  note "3b latency: movement began $MOVE_AT, sensed $SENSED_AT, first saved fix $FIRST ($((FIRST - SENSED_AT)) s after sensing, $((FIRST - MOVE_AT)) s after moving off), last fix $LAST, $NPTS fixes, $JSTATUS"
-else
-  note "3b latency: no journey with fixes after the wake-up"
+adb root > /dev/null 2>&1; sleep 2
+D=$(adb shell "ls /data/data/$APPID/files/SQLite/*.db 2>/dev/null" | tr -d '\r' | head -1)
+if [ -n "$D" ]; then
+  adb pull "$D" "$OUT/lat.db" > /dev/null 2>&1; for x in wal shm; do adb pull "$D-$x" "$OUT/lat.db-$x" > /dev/null 2>&1; done
+  note "3b latency: $(python3 - "$OUT/lat.db" "$MOVE_AT" "$SENSED_AT" <<'PY'
+import sqlite3, sys
+db = sqlite3.connect(sys.argv[1]); move, sensed = int(sys.argv[2]), int(sys.argv[3])
+r = db.execute("select j.id, j.status, min(p.t), max(p.t), count(*) from journeys j join points p on p.journey_id = j.id "
+               "where j.started_at >= ? group by j.id order by j.started_at limit 1", ((sensed - 120) * 1000,)).fetchone()
+if not r: print("no journey with fixes after the wake-up")
+else:
+    first, last = r[2] // 1000, r[3] // 1000
+    print(f"moved off {move}, sensed {sensed}; first saved fix {first - sensed:+d} s after sensing ({first - move} s after moving off); "
+          f"last fix {last - sensed} s after sensing; {r[4]} fixes; journey {r[1]}")
+PY
+)"
+  rm -f "$OUT"/lat.db*
 fi
 
 adb logcat -d > "$OUT/auto-logcat-before-reboot.txt"

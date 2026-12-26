@@ -128,6 +128,14 @@ sleep 4
 # ---- The redesigned screens, with the emulator build's sample journeys and places ----
 open_link() { adb shell am start -W -a android.intent.action.VIEW -d "roadlesstravelled://$1" app.roadlesstravelled > /dev/null; sleep "${2:-4}"; }
 back() { adb shell input keyevent KEYCODE_BACK; sleep 2; }
+# choose a search result in a sheet the way a person does (keyboard up); if that first tap only closed the
+# keyboard, say so in the report (an app problem to fix) and tap once more so the walkthrough carries on
+choose() {
+  tap "$1" || return 1; sleep 2
+  if adb exec-out uiautomator dump /dev/tty 2>/dev/null | grep -q "$2"; then
+    echo "$1: the first tap only closed the keyboard" >> "$OUT/sheet-taps.txt"; tap "$1"; sleep 2
+  else echo "$1: chosen with the first tap" >> "$OUT/sheet-taps.txt"; fi
+}
 kb_down() { if adb shell dumpsys input_method | grep -q 'mInputShown=true'; then adb shell input keyevent KEYCODE_BACK; sleep 1; fi; }
 unlock() { if adb exec-out uiautomator dump /dev/tty 2>/dev/null | grep -q "Preview it free"; then tap "Preview it free"; sleep 2; fi; return 0; }
 swipe_up() { adb shell input swipe 540 1900 540 700 400; sleep 2; }
@@ -257,8 +265,8 @@ kill $DRIVE 2>/dev/null || true
 open_link "track?action=stop" 8
 # 2. One way from the Fleurieu (Goolwa) to Adelaide in 2 h with Hills & mountains
 open_link plan 4 && unlock && sleep 2
-tap "^Start: " && sleep 2 && tap "Search a town or place" && adb shell input text "Goolwa" && sleep 7 && appshot 72-start-search 1 && tap "^Choose Goolwa" && sleep 2 && appshot 72-start-chosen 1
-tap "^Finish: " && sleep 2 && tap "Search a town or place" && adb shell input text "Adelaide" && sleep 7 && tap "^Choose Adelaide, .*South Australia" && sleep 2
+tap "^Start: " && sleep 2 && tap "Search a town or place" && adb shell input text "Goolwa" && sleep 7 && appshot 72-start-search 1 && choose "^Choose Goolwa" "Where do you start"; cp /tmp/ui.xml "$OUT/72-start-search-ui.xml" 2>/dev/null; appshot 72-start-chosen 1
+tap "^Finish: " && sleep 2 && tap "Search a town or place" && adb shell input text "Adelaide" && sleep 7 && choose "^Choose Adelaide, .*South Australia" "Where do you finish"
 appshot 72-ends 1
 tap "^2 h$" && sleep 1 && appshot 72-ends-budget 1
 swipe_up; tap "^Hills & mountains" && sleep 1 && appshot 72-hills-chip 1
@@ -274,8 +282,8 @@ to_top; tap "^45 min$" && sleep 1 && swipe_up; swipe_up; swipe_up; tap "Plan my 
 back
 # 4. A future base in Bali (Ubud), finishing in Seminyak
 open_link plan 4 && unlock && sleep 2
-tap "^Start: " && sleep 2 && tap "Search a town or place" && adb shell input text "Ubud" && sleep 7 && appshot 76-bali-start-search 1 && tap "^Choose Ubud, .*Bali" && sleep 2
-tap "^Finish: " && sleep 2 && tap "Search a town or place" && adb shell input text "Seminyak" && sleep 7 && tap "^Choose Seminyak" && sleep 2
+tap "^Start: " && sleep 2 && tap "Search a town or place" && adb shell input text "Ubud" && sleep 7 && appshot 76-bali-start-search 1 && choose "^Choose Ubud, .*Bali" "Where do you start"
+tap "^Finish: " && sleep 2 && tap "Search a town or place" && adb shell input text "Seminyak" && sleep 7 && choose "^Choose Seminyak" "Where do you finish"
 tap "^Full day" && sleep 1 && appshot 76-bali-ends 1
 swipe_up; swipe_up; swipe_up; tap "Plan my adventure" && sleep 5
 for i in $(seq 1 36); do adb shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1; adb pull /sdcard/ui.xml /tmp/ui.xml > /dev/null 2>&1; grep -q "Stops on the way\|Nothing worthwhile fits\|drive alone is longer" /tmp/ui.xml && break; sleep 5; done
@@ -286,7 +294,7 @@ tap "^Finish: " && sleep 2 && tap "^Choose Back to the start" && sleep 1 && apps
 back
 # An unfamiliar start typed in (26 Dec): Lorne on the Great Ocean Road, 45 min then half a day, there and back
 open_link plan 4 && unlock && sleep 2
-tap "^Start: " && sleep 2 && tap "Search a town or place" && adb shell input text "Lorne" && sleep 7 && appshot 95-plan-lorne-search 1 && tap "^Choose Lorne" && sleep 2
+tap "^Start: " && sleep 2 && tap "Search a town or place" && adb shell input text "Lorne" && sleep 7 && appshot 95-plan-lorne-search 1 && choose "^Choose Lorne" "Where do you start"
 tap "^45 min$" && sleep 1 && swipe_up; swipe_up; swipe_up; tap "Plan my adventure" && sleep 8 && appshot 95-plan-lorne-45 2
 to_top; tap "^Half day" && sleep 1 && swipe_up; swipe_up; swipe_up; tap "Plan again|Plan my adventure" && sleep 8 && appshot 95-plan-lorne-half 2 && swipe_up && appshot 95-plan-lorne-half-2 2
 tap "^See the plan" && appshot 95-plan-lorne-outing 6 && back
@@ -478,13 +486,15 @@ tap "^Discover\|" && appshot 59-large-discover 4
 adb shell settings put system font_scale 1.0; sleep 4
 # ---- 26 Dec: the floating tab bar on every primary tab; the last card scrolls clear of it ----
 end_of_list() { for i in 1 2 3 4 5 6 7 8 9 10; do adb shell input swipe 540 1900 540 500 250; done; sleep 2; }
-tap "^Feed\|" && sleep 4 && appshot 97-nav-feed 1 && end_of_list && appshot 97-nav-feed-end 1
-tap "^Discover\|" && sleep 4 && appshot 97-nav-discover 1 && end_of_list && appshot 97-nav-discover-end 1
-tap "^My Pins\|" && sleep 3 && appshot 97-nav-pins 1 && end_of_list && appshot 97-nav-pins-end 1
-tap "^Journeys\|" && sleep 3 && appshot 97-nav-journeys 1
-tap "^Profile\|" && sleep 3 && end_of_list && appshot 97-nav-profile-end 1
-tap "^Home\|" && sleep 3 && appshot 97-nav-home 2
-adb shell cmd uimode night yes; sleep 3; tap "^My Pins\|" && appshot 97-nav-pins-dark 3; tap "^Home\|" && appshot 97-nav-home-dark 3; adb shell cmd uimode night no; sleep 2
+# each tab opened by its link (the screen before may be a page without the bar), then its own tab tapped
+tab97() { open_link "$1" 4; tap "^$2\\|" > /dev/null; sleep 3; }
+tab97 feed Feed && appshot 97-nav-feed 1 && end_of_list && appshot 97-nav-feed-end 1
+tab97 discoveries Discover && appshot 97-nav-discover 1 && end_of_list && appshot 97-nav-discover-end 1
+tab97 boards "My Pins" && appshot 97-nav-pins 1 && end_of_list && appshot 97-nav-pins-end 1
+tab97 journeys Journeys && appshot 97-nav-journeys 1
+tab97 profile Profile && end_of_list && appshot 97-nav-profile-end 1
+tab97 "" Home && appshot 97-nav-home 2
+adb shell cmd uimode night yes; sleep 3; tab97 boards "My Pins"; appshot 97-nav-pins-dark 2; tab97 "" Home; appshot 97-nav-home-dark 2; adb shell cmd uimode night no; sleep 2
 # the map with its controls while recording (the bar must not cover follow/record buttons or the map credit)
 open_link "track?action=start" 10 && appshot 97-nav-recording-map 2 && open_link "track?action=stop" 8
 kill $GEO 2>/dev/null || true

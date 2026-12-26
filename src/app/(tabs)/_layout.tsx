@@ -36,9 +36,9 @@ export default function TabsLayout() {
           backgroundColor: t.dark ? t.header : t.card, borderTopWidth: 0, borderWidth: 1, borderColor: t.border,
           elevation: 10, shadowColor: '#000', shadowOpacity: 0.16, shadowRadius: 14, shadowOffset: { width: 0, height: 5 },
         },
-        tabBarItemStyle: { marginVertical: 6, marginHorizontal: 1, borderRadius: TAB_BAR.radius - 6, overflow: 'hidden', paddingTop: 3, paddingBottom: 4 },
+        tabBarItemStyle: { marginVertical: 5, marginHorizontal: 1, borderRadius: TAB_BAR.radius - 5, overflow: 'hidden', paddingTop: 4, paddingBottom: 5 },
         tabBarIconStyle: { marginBottom: -1 },
-        tabBarLabelStyle: { fontSize: 11, fontWeight: '700' },
+        tabBarLabelStyle: { fontSize: 11, lineHeight: 14, fontWeight: '700' },
         // six tabs: at large text sizes the labels would be cut to "Journe…"; the screens themselves still scale
         tabBarAllowFontScaling: false,
         sceneStyle: { backgroundColor: t.bg },
