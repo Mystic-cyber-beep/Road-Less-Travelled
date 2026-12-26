@@ -127,6 +127,12 @@ appshot auto-2-readiness 2
 swipe_up; appshot auto-3-recently 2
 swipe_up; appshot auto-4-recently-2 2
 open_link journeys 4 2>/dev/null; appshot auto-5-journeys 3
+# movement sensing refused (Settings › Apps › Permissions › Physical activity: Don't allow): the readiness
+# list must say so and offer the fix; automatic recording itself carries on with the watcher
+adb shell pm revoke $APPID android.permission.ACTIVITY_RECOGNITION > /dev/null 2>&1
+open_link auto-recording 4; appshot auto-6-motion-refused 2
+note "movement sensing refused: $(adb shell dumpsys notification --noredact 2>/dev/null | grep -o 'android.title=String (Ready for your next drive)' | head -1 || true)"
+adb shell pm grant $APPID android.permission.ACTIVITY_RECOGNITION > /dev/null 2>&1
 # every journey checked: no overlaps, no zero-minute or empty journeys, times match points
 adb root > /dev/null 2>&1; sleep 2
 D=$(adb shell "ls /data/data/$APPID/files/SQLite/*.db 2>/dev/null" | tr -d '\r' | head -1)
