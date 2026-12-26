@@ -159,7 +159,7 @@ async function commonsCandidates(place, item) {
 const OV_LICENCE = { by: 'CC BY', 'by-sa': 'CC BY-SA', cc0: 'CC0', pdm: 'Public domain' };
 async function openverseCandidates(place, area) {
   const q = new URLSearchParams({ q: `${place.name} ${area}`.trim(), license: 'by,by-sa,cc0,pdm', page_size: '8', mature: 'false' });
-  const j = await getJson(`https://api.openverse.org/v1/images/?${q}`, 'openverse');
+  const j = await getJson(`https://api.openverse.org/v1/images/?${q}`, 'openverse', { tries: 1 });
   const tokens = nameTokens(place.name);
   return (j?.results ?? [])
     .filter((r) => (r.width ?? 0) >= 800 || !r.width)
@@ -243,7 +243,8 @@ async function main() {
     try { cands = await commonsCandidates(p, item?.missing ? null : item); } catch (e) { console.log(`[harvest] commons failed for ${p.id}: ${e}`); }
     const rank = { item: 0, category: 1, named: 2, 'nearby, named': 3 };
     cands.sort((a, b) => (rank[a.how] ?? 9) - (rank[b.how] ?? 9) || (b.width ?? 0) - (a.width ?? 0));
-    if (cands.length < 3 && ovUsed < Number(process.env.OPENVERSE_MAX || 180)) {
+    // Openverse without a key allows only a few searches: after three refusals it's left alone for this run
+    if (cands.length < 3 && ovUsed < Number(process.env.OPENVERSE_MAX || 180) && (tally['openverse 429'] ?? 0) < 3) {
       ovUsed++;
       try { cands.push(...(await openverseCandidates(p, p.areaName ?? p.region ?? ''))); } catch (e) { console.log(`[harvest] openverse failed for ${p.id}: ${e}`); }
     }
