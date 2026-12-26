@@ -50,6 +50,12 @@ the background to notice when you start driving, then records that drive. You ca
 
 Your phone shows a notification while recording is active.
 
+On Android, if you allow "Physical activity", the phone tells the app when you start moving in a
+vehicle or on foot, so automatic recording can restart if Android has closed the app. The app
+keeps only the kind of movement and the time (the last 30, on your phone); it never stores a
+position with them and never sends them anywhere. Without this permission automatic recording
+still works while its background notification is running.
+
 ## Services that receive data to make the app work
 
 These services receive limited data to show maps and road information. **They never receive your

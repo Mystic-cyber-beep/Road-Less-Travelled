@@ -72,6 +72,12 @@
 - ⬜ 👤 Make the source repository private (after the family site has its own public
   repository).
 
+- ☑️ 🤖 Recording after Android closes the app: movement-sensing wake-up (activity transitions)
+  built 26 Dec; emulator regression with a simulated transition; 👤 a real Samsung drive is the
+  final proof. Play declaration text in `docs/store/PRIVACY_AND_LOCATION.md`.
+- ☑️ 🤖 Backup restore now brings back My Pins (boards, pins, days, source links, covers); before
+  26 Dec it silently left them out. 5 round-trip tests.
+
 ## C. Subscriptions (sandbox only until approved)
 - 🟡 🤖 Sandbox plan and provider comparison (`docs/BILLING_PLAN.md`); switched-off config
   placeholder `src/config/billing.ts` (no SDK, no keys).

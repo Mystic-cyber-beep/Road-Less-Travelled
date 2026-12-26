@@ -27,6 +27,18 @@ data is never sold. You can export, restore or delete everything from Profile �
 - Not used for: advertising, analytics, selling, or anything when no recording is on (apart from
   the automatic watcher described above, which keeps nothing).
 
+## Physical activity (Android ACTIVITY_RECOGNITION), added 26 Dec 2026
+- **What for:** Google Play services' activity transitions ("in a vehicle", "walking") wake
+  automatic recording after Android or the phone maker closes the app; Android allows the app to
+  restart its location service for a few seconds after such an event (a documented exemption).
+  Also used, as before, for step counts on recorded walks.
+- **When asked:** only when the person turns on automatic recording, with an in-app explanation
+  first ("Notice when you set off…"); optional; a readiness row offers it again.
+- **Data:** the movement kind and time only, last 30 events, on the phone; never a position,
+  never uploaded. Data safety: not collected (stays on device).
+- **Review note for Play:** no fitness tracking or advertising use; transitions only restart the
+  user-enabled recording.
+
 ## Google Play: background location declaration (Play Console › App content › Sensitive permissions)
 - **Core feature that needs it:** "Recording drives and walks to colour in the roads the user has
   explored, including optional automatic recording of trips."
