@@ -1,0 +1,547 @@
+{
+ "about": "Scenic drives outside Adelaide, proposed for src/data/scenicDrives.ts after checking. Same fields as ScenicDrive plus minutes (driving time estimate without stops) and sun. Waypoints are towns and places along the road (waypoints: \"towns\"), from general knowledge, to about 1 km; check against the official route map before adding. Sources are official tourism or road-authority sites; facts are paraphrased.",
+ "generated": "2026-12-26",
+ "drives": [
+  {
+   "id": "scenic:great-ocean-road",
+   "name": "Great Ocean Road (B100), Torquay to Allansford",
+   "region": "Great Ocean Road, Victoria",
+   "country": "AU",
+   "terrain": "coast",
+   "km": 243,
+   "minutes": 240,
+   "waypoints": "towns",
+   "from": [
+    144.318,
+    -38.331
+   ],
+   "to": [
+    142.59,
+    -38.385
+   ],
+   "via": [
+    [
+     143.977,
+     -38.542
+    ],
+    [
+     143.671,
+     -38.757
+    ],
+    [
+     143.39,
+     -38.68
+    ],
+    [
+     143.157,
+     -38.695
+    ],
+    [
+     142.877,
+     -38.605
+    ]
+   ],
+   "why": "Built by returned WWI soldiers as a memorial, the road clings to the cliffs past Lorne and Apollo Bay, climbs through the Otways rainforest, then runs along the limestone stacks of the Port Campbell coast.",
+   "source": {
+    "label": "Visit Victoria: Great Ocean Road",
+    "url": "https://www.visitmelbourne.com/regions/great-ocean-road"
+   },
+   "section": {
+    "name": "Princetown to Peterborough (the Twelve Apostles coast)",
+    "from": [
+     143.157,
+     -38.695
+    ],
+    "to": [
+     142.877,
+     -38.605
+    ],
+    "via": [
+     [
+      143.105,
+      -38.665
+     ],
+     [
+      143.071,
+      -38.647
+     ]
+    ],
+    "km": 32
+   },
+   "check": "Very busy at holiday times; narrow and winding between Lorne and Apollo Bay. Landslips occasionally close sections: check VicTraffic first.",
+   "sun": null
+  },
+  {
+   "id": "scenic:grand-pacific-drive",
+   "name": "Grand Pacific Drive, Royal National Park to Kiama",
+   "region": "Sydney south coast, NSW",
+   "country": "AU",
+   "terrain": "coast",
+   "km": 110,
+   "minutes": 150,
+   "waypoints": "towns",
+   "from": [
+    151.054,
+    -34.06
+   ],
+   "to": [
+    150.86,
+    -34.671
+   ],
+   "via": [
+    [
+     150.982,
+     -34.209
+    ],
+    [
+     150.97,
+     -34.253
+    ],
+    [
+     150.893,
+     -34.425
+    ],
+    [
+     150.855,
+     -34.56
+    ]
+   ],
+   "why": "Through the forest of Royal National Park to Bald Hill lookout, then over the Sea Cliff Bridge that curves out around the cliffs, down the Illawarra coast to Kiama's blowhole.",
+   "source": {
+    "label": "Grand Pacific Drive (official site)",
+    "url": "https://www.grandpacificdrive.com.au/"
+   },
+   "section": {
+    "name": "Stanwell Tops to Thirroul over the Sea Cliff Bridge",
+    "from": [
+     150.982,
+     -34.209
+    ],
+    "to": [
+     150.924,
+     -34.317
+    ],
+    "via": [
+     [
+      150.97,
+      -34.253
+     ]
+    ],
+    "km": 15
+   },
+   "check": "Royal National Park has an entry fee for vehicles stopping in the park; Lawrence Hargrave Drive is narrow and busy on weekends.",
+   "sun": null
+  },
+  {
+   "id": "scenic:great-eastern-drive",
+   "name": "Great Eastern Drive, Orford to St Helens",
+   "region": "East coast, Tasmania",
+   "country": "AU",
+   "terrain": "coast",
+   "km": 176,
+   "minutes": 180,
+   "waypoints": "towns",
+   "from": [
+    147.873,
+    -42.559
+   ],
+   "to": [
+    148.24,
+    -41.321
+   ],
+   "via": [
+    [
+     147.913,
+     -42.509
+    ],
+    [
+     148.073,
+     -42.123
+    ],
+    [
+     148.298,
+     -41.874
+    ],
+    [
+     148.247,
+     -41.464
+    ]
+   ],
+   "why": "Tasmania's east coast: Spiky Bridge, Swansea, the side road to Freycinet and Wineglass Bay, Bicheno's blowhole and the turn-off to the Bay of Fires.",
+   "source": {
+    "label": "Great Eastern Drive (official site)",
+    "url": "https://www.greateasterndrive.com.au/"
+   },
+   "section": {
+    "name": "Swansea to Bicheno",
+    "from": [
+     148.073,
+     -42.123
+    ],
+    "to": [
+     148.298,
+     -41.874
+    ],
+    "via": [],
+    "km": 40
+   },
+   "check": "Allow extra time for the Freycinet side trip (Coles Bay Road, about 28 km each way). Wildlife on the road at dusk.",
+   "sun": "sunrise",
+   "sunWhy": "the road runs along the east-facing coast; beaches like Friendly Beaches and Binalong Bay face the sunrise"
+  },
+  {
+   "id": "scenic:caves-road-margaret-river",
+   "name": "Caves Road, Dunsborough to Augusta",
+   "region": "Margaret River, Western Australia",
+   "country": "AU",
+   "terrain": "country",
+   "km": 110,
+   "minutes": 120,
+   "waypoints": "towns",
+   "from": [
+    115.105,
+    -33.615
+   ],
+   "to": [
+    115.159,
+    -34.314
+   ],
+   "via": [
+    [
+     115.032,
+     -33.646
+    ],
+    [
+     115.042,
+     -33.95
+    ],
+    [
+     115.07,
+     -34.15
+    ],
+    [
+     115.136,
+     -34.374
+    ]
+   ],
+   "why": "A winding road behind the coast past Yallingup, wineries, the limestone caves and the tall karri trees of Boranup Forest, ending near Cape Leeuwin.",
+   "source": {
+    "label": "Margaret River Busselton Tourism",
+    "url": "https://www.margaretriver.com/"
+   },
+   "section": {
+    "name": "Boranup Drive through the karri forest",
+    "from": [
+     115.07,
+     -34.13
+    ],
+    "to": [
+     115.07,
+     -34.17
+    ],
+    "via": [],
+    "km": 14
+   },
+   "check": "Boranup Drive is unsealed (usually fine for 2WD). Watch for kangaroos at dawn and dusk.",
+   "sun": null
+  },
+  {
+   "id": "scenic:milford-road",
+   "name": "Milford Road (SH94), Te Anau to Milford Sound",
+   "region": "Fiordland, New Zealand",
+   "country": "NZ",
+   "terrain": "hills",
+   "km": 119,
+   "minutes": 150,
+   "waypoints": "towns",
+   "from": [
+    167.717,
+    -45.414
+   ],
+   "to": [
+    167.925,
+    -44.672
+   ],
+   "via": [
+    [
+     167.83,
+     -45.19
+    ],
+    [
+     168.012,
+     -45.073
+    ],
+    [
+     168.11,
+     -44.822
+    ],
+    [
+     168.021,
+     -44.765
+    ]
+   ],
+   "why": "Along Lake Te Anau, up the Eglinton Valley past Mirror Lakes, over the Divide and through the Homer Tunnel to the walls and waterfalls of Milford Sound.",
+   "source": {
+    "label": "NZ Transport Agency: Milford Road",
+    "url": "https://www.milfordroad.co.nz/"
+   },
+   "section": {
+    "name": "Te Anau to Mirror Lakes",
+    "from": [
+     167.717,
+     -45.414
+    ],
+    "to": [
+     168.012,
+     -45.073
+    ],
+    "via": [
+     [
+      167.83,
+      -45.19
+     ]
+    ],
+    "km": 57
+   },
+   "check": "No fuel past Te Anau. Avalanche risk in winter and spring: chains may be required and the road can close. Check NZTA road status.",
+   "sun": null
+  },
+  {
+   "id": "scenic:no-geiranger-trollstigen",
+   "name": "National Tourist Route Geiranger–Trollstigen",
+   "region": "Møre og Romsdal, Norway",
+   "country": "NO",
+   "terrain": "hills",
+   "km": 104,
+   "minutes": 180,
+   "waypoints": "towns",
+   "from": [
+    7.207,
+    62.101
+   ],
+   "to": [
+    7.69,
+    62.567
+   ],
+   "via": [
+    [
+     7.157,
+     62.119
+    ],
+    [
+     7.18,
+     62.22
+    ],
+    [
+     7.26,
+     62.296
+    ],
+    [
+     7.665,
+     62.453
+    ]
+   ],
+   "why": "Up the Eagle Road hairpins above Geirangerfjord, a ferry across Norddalsfjord, through Valldal's strawberry valley, then down the eleven hairpins of Trollstigen to Åndalsnes.",
+   "source": {
+    "label": "Norwegian Scenic Routes: Geiranger–Trollstigen",
+    "url": "https://www.nasjonaleturistveger.no/en/routes/geiranger-trollstigen/"
+   },
+   "section": {
+    "name": "Trollstigen plateau and hairpins",
+    "from": [
+     7.665,
+     62.453
+    ],
+    "to": [
+     7.69,
+     62.5
+    ],
+    "via": [],
+    "km": 12
+   },
+   "check": "Trollstigen closes in winter (roughly late May to October open). Includes the Eidsdal–Linge ferry. Narrow hairpins; large vehicles have limits.",
+   "sun": null
+  },
+  {
+   "id": "scenic:no-lofoten",
+   "name": "National Tourist Route Lofoten (E10)",
+   "region": "Lofoten, Norway",
+   "country": "NO",
+   "terrain": "coast",
+   "km": 230,
+   "minutes": 270,
+   "waypoints": "towns",
+   "from": [
+    14.79,
+    68.41
+   ],
+   "to": [
+    13.003,
+    67.879
+   ],
+   "via": [
+    [
+     14.568,
+     68.234
+    ],
+    [
+     13.612,
+     68.147
+    ],
+    [
+     13.132,
+     67.948
+    ],
+    [
+     13.089,
+     67.932
+    ]
+   ],
+   "why": "Down the chain of Lofoten islands on bridges and causeways, past white beaches, fishing villages of red cabins and steep peaks straight out of the sea.",
+   "source": {
+    "label": "Norwegian Scenic Routes: Lofoten",
+    "url": "https://www.nasjonaleturistveger.no/en/routes/lofoten/"
+   },
+   "section": {
+    "name": "Hamnøy to Å",
+    "from": [
+     13.132,
+     67.948
+    ],
+    "to": [
+     13.003,
+     67.879
+    ],
+    "via": [
+     [
+      13.089,
+      67.932
+     ]
+    ],
+    "km": 12
+   },
+   "check": "Busy in summer with narrow bridges and limited parking in villages; no wild parking on private land. Midnight sun late May to mid July.",
+   "sun": "sunset",
+   "sunWhy": "in summer the midnight sun stays low over the north-west-facing beaches"
+  },
+  {
+   "id": "scenic:it-amalfi-coast-ss163",
+   "name": "Amalfi Coast Road (SS163), Positano to Vietri sul Mare",
+   "region": "Campania, Italy",
+   "country": "IT",
+   "terrain": "coast",
+   "km": 50,
+   "minutes": 120,
+   "waypoints": "towns",
+   "from": [
+    14.485,
+    40.628
+   ],
+   "to": [
+    14.727,
+    40.672
+   ],
+   "via": [
+    [
+     14.531,
+     40.611
+    ],
+    [
+     14.603,
+     40.634
+    ],
+    [
+     14.64,
+     40.65
+    ],
+    [
+     14.682,
+     40.663
+    ]
+   ],
+   "why": "A narrow road cut into the cliffs above the sea, linking Positano, Praiano, Amalfi, Atrani, Minori and Maiori.",
+   "source": {
+    "label": "ANAS (Italian state roads)",
+    "url": "https://www.stradeanas.it/"
+   },
+   "section": {
+    "name": "Positano to Amalfi",
+    "from": [
+     14.485,
+     40.628
+    ],
+    "to": [
+     14.603,
+     40.634
+    ],
+    "via": [
+     [
+      14.531,
+      40.611
+     ]
+    ],
+    "km": 17
+   },
+   "check": "Very narrow with buses; summer traffic restrictions by number plate have applied to non-resident vehicles; parking is scarce and costly. Consider the bus or ferry in peak season.",
+   "sun": null
+  },
+  {
+   "id": "scenic:hr-makarska-riviera",
+   "name": "Adriatic coast road (D8), Omiš to Makarska",
+   "region": "Dalmatia, Croatia",
+   "country": "HR",
+   "terrain": "coast",
+   "km": 40,
+   "minutes": 60,
+   "waypoints": "towns",
+   "from": [
+    16.69,
+    43.444
+   ],
+   "to": [
+    17.022,
+    43.297
+   ],
+   "via": [
+    [
+     16.781,
+     43.42
+    ],
+    [
+     16.931,
+     43.371
+    ],
+    [
+     16.967,
+     43.339
+    ]
+   ],
+   "why": "The coast road under the Biokovo mountains, from the Cetina gorge at Omiš along pebble beaches and pine-shaded villages to Makarska.",
+   "source": {
+    "label": "Hrvatske ceste (Croatian Roads)",
+    "url": "https://hrvatske-ceste.hr/"
+   },
+   "section": {
+    "name": "Brela to Makarska",
+    "from": [
+     16.931,
+     43.371
+    ],
+    "to": [
+     17.022,
+     43.297
+    ],
+    "via": [
+     [
+      16.967,
+      43.339
+     ]
+    ],
+    "km": 15
+   },
+   "check": "Heavy summer traffic; the Biokovo Skywalk road above Makarska is a separate toll road with limited vehicle numbers.",
+   "sun": "sunset",
+   "sunWhy": "the road faces south-west over the sea towards Brač"
+  }
+ ]
+}
