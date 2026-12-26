@@ -238,6 +238,9 @@ rec_line() { # Android's own record (the screen's ticking clock keeps the UI dum
   adb root > /dev/null 2>&1
   n=$(adb shell "sqlite3 /data/data/app.roadlesstravelled/files/SQLite/roadlesstravelled.db \"select count(*) from points p join journeys j on j.id=p.journey_id where j.status='recording'\"" 2>/dev/null | tr -d '\r')
   echo "${t:-no recording notification} | points in the open journey: ${n:-?}"; }
+# a moving GPS track for the whole test (along Greenhill Road, about 40 km/h): points must keep growing
+( for i in $(seq 1 400); do adb emu geo fix $(awk "BEGIN{printf \"%.5f\", 138.700 + $i * 0.00012}") -34.950 > /dev/null 2>&1; sleep 1; done ) &
+DRIVE=$!
 open_link "track?action=start" 10
 appshot 70-recording-map 2
 echo "before: $(rec_line)" > "$OUT/70-recording-report.txt"
@@ -250,6 +253,7 @@ echo "after the planner and back: $(rec_line)" >> "$OUT/70-recording-report.txt"
 tap "^Feed" ; sleep 4; appshot 71-feed-my-pins 2; tap "^My Pins$" && appshot 71-feed-to-pins 3 && back
 tap "^Home" ; sleep 3; appshot 70-recording-still 2
 echo "after the feed and back: $(rec_line)" >> "$OUT/70-recording-report.txt"
+kill $DRIVE 2>/dev/null || true
 open_link "track?action=stop" 8
 # 2. One way from the Fleurieu (Goolwa) to Adelaide in 2 h with Hills & mountains
 open_link plan 4 && unlock && sleep 2
