@@ -7,7 +7,7 @@
 ## Where things stand
 
 - **Released to the family (main):** 1.0.12 (Android APK, GitHub release `android-latest`).
-- **Test branch:** `claude/hopeful-carson-w8t3ch` (APK 1.0.72+). Prerelease APK `android-latest-claude-hopeful-carson-w8t3ch`;
+- **Test branch:** `claude/hopeful-carson-w8t3ch` (APK 1.0.100+ in CI, not offered: Kara's download pause). Prerelease APK `android-latest-claude-hopeful-carson-w8t3ch`;
   unsigned iPhone IPA `ios-latest-claude-hopeful-carson-w8t3ch`. **Do not merge to main until Kara approves.**
 - **Current phase:** Phase 1 (secure foundations and worldwide basics).
 
@@ -197,6 +197,40 @@ galleries, and groups v2 with per-group sharing.
 - The map reopens where it was left (first run: world view; upgrades: the latest explored road).
 - The "Into the Outback" achievement is Australia-specific content.
 - Android signs with the public Expo debug key (see ROADMAP R6).
+
+## 26 Dec 2026: "execute the remaining work, no interim installs"
+
+No install links until the gate is met (Kara's pause). Status marks: ✅ tested, ☑️ built (emulator/CI) not proven on a phone.
+
+- ☑️ **Recording after Android kills the app** (the release blocker). Cause (from 1.0.92 logs): Android
+  delays restarting a killed location service (32 min seen) and only allows a few background
+  fixes an hour. Fix: a small native module (`modules/rlt-motion`) asks Google Play services
+  for activity transitions (in a vehicle, walking, running, cycling, still); a transition wakes
+  the app and Android's documented short exemption lets it restart the watcher. Asked for only when
+  automatic recording is turned on (explanation first); readiness row; re-registers after a phone
+  restart or app update. Keeps only movement kind + time on the phone (never a position).
+  Emulator proof (run 98, clean test): killed while only watching → nothing for 60 s → movement
+  sensed 07:03:29 → watcher back in 4 s → recording automatically by 2 min. A real Samsung drive is the
+  final proof. Without movement sensing, a drive straight after a kill is still missed (Android's
+  restart delay), as before.
+- ☑️ Automatic false starts (fewer than 3 fixes or under 50 m) are not saved as empty "Short trip"s.
+- ☑️ Walkthrough: journey check (13 journeys, 0 problems: no empty, overlapping or out-of-range
+  points); recording-while-browsing now drives a moving GPS track so the point count must grow.
+- ☑️ **Keyboard**: every bottom sheet with a text box (start/finish search, new board, notes,
+  report) sat behind the keyboard on Android; it now sits above it, and closes the keyboard on close.
+- ✅ (jest) **Catalogue** rebuilt for 26 regions: 1192 → 2334 places, promoted 259 → 489; places with a
+  photo 164 → 269, promoted with a photo 99 → 199. New: Blue Mountains, Hobart, Sunshine Coast
+  hinterland, Margaret River, Queenstown, Coromandel, Dolomites, Cinque Terre, Split, Plitvice,
+  Lofoten, Geiranger. A rebuild can no longer lose a photo (`keepPhotos`, honours rejections).
+- ☑️ **Nine worldwide scenic drives** (Great Ocean Road … Makarska Riviera), town waypoints checked.
+- ✅ (jest) **Worldwide picks** path: harvest → accepted.json → `src/data/worldPicks.json`, merged into
+  the catalogue without duplicating a destination; OSM car parks within 600 m become the
+  navigation target (labelled as from the map).
+- ✅ (jest) **Planner** (helper branch): best order of up to 7 stops, slower road pace by country,
+  board → days (stay in one place / move on), 13 scenario tests.
+- ✅ (jest) **Backup restore now brings back My Pins** (before, a restore silently left them out).
+- 🟡 **Photo harvest**: CI tool built (`tools/harvest`); the first full run stalled on one hung
+  request for 4.5 h; fixed (timeouts, self time limit, cache) and re-running.
 
 ## 25 Dec 2026 (late): 21:40 / 20:59 round
 - Done: 12 reviewed Commons drive photos (all 5 new routes) with credits and the swipeable gallery, proven on the 1.0.92 emulator walkthrough; own-photo pin covers; fixes for a second share, the "Saved place" label and duplicate search results (Mount Barker, and Morialta, merged by name within 5 km).
