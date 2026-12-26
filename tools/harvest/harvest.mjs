@@ -87,6 +87,27 @@ async function wikidata(ids) {
   return out;
 }
 
+/** Places sent without a Wikidata id: search by name, keep the nearest item within 15 km of the estimate. */
+async function findItems(places) {
+  const found = {};
+  for (const p of places) {
+    if (p.wikidata || !p.approx) continue;
+    const j = await wm(WD, { action: 'wbsearchentities', search: p.name, language: 'en', type: 'item', limit: '7' });
+    const ids = (j?.search ?? []).map((x) => x.id);
+    if (!ids.length) continue;
+    const items = await wikidata(ids);
+    let best = null;
+    for (const id of ids) {
+      const it = items[id];
+      if (!it?.lonlat) continue;
+      const d = haversine(it.lonlat, p.approx);
+      if (d <= 15000 && (!best || d < best.d)) best = { id, d };
+    }
+    if (best) found[p.id] = best.id;
+  }
+  return found;
+}
+
 async function imageInfo(titles) {
   const out = {};
   for (let i = 0; i < titles.length; i += 50) {
@@ -146,17 +167,21 @@ async function openverseCandidates(place, area) {
 async function arrival(place, at) {
   if (!at) return null;
   const [lon, lat] = at;
-  const q = `[out:json][timeout:25];(nwr(around:1200,${lat},${lon})[amenity=parking][access!~"private|no|customers"];node(around:1500,${lat},${lon})[highway=trailhead];node(around:1500,${lat},${lon})[entrance];node(around:800,${lat},${lon})[tourism=viewpoint];);out center 40;`;
+  const tok = nameTokens(place.name).sort((a, b) => b.length - a.length)[0];
+  const namedQ = tok ? `nwr(around:3000,${lat},${lon})["name"~"${tok.replace(/[^a-z0-9]/g, '.')}",i];` : '';
+  const q = `[out:json][timeout:25];(nwr(around:1200,${lat},${lon})[amenity=parking][access!~"private|no|customers"];node(around:1500,${lat},${lon})[highway=trailhead];node(around:1500,${lat},${lon})[entrance];node(around:800,${lat},${lon})[tourism=viewpoint];${namedQ});out center 60;`;
   const j = await getJson('https://overpass-api.de/api/interpreter', 'overpass', { body: 'data=' + encodeURIComponent(q) });
   if (!j) return { checked: false };
   const pts = (j.elements ?? []).map((e) => {
     const p = e.type === 'node' ? [e.lon, e.lat] : e.center ? [e.center.lon, e.center.lat] : null;
     const t = e.tags ?? {};
-    const kind = t.amenity === 'parking' ? 'parking' : t.highway === 'trailhead' ? 'trailhead' : t.tourism === 'viewpoint' ? 'viewpoint' : 'entrance';
+    const isNamed = tok && String(t.name ?? '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').includes(tok);
+    const kind = t.amenity === 'parking' ? 'parking' : t.highway === 'trailhead' ? 'trailhead' : t.tourism === 'viewpoint' ? 'viewpoint' : t.entrance ? 'entrance' : isNamed ? 'named' : 'other';
     return p && { kind, lonlat: p.map((v) => +v.toFixed(5)), name: t.name ?? null, distM: Math.round(haversine(at, p)), fee: t.fee ?? null, osm: `${e.type}/${e.id}` };
   }).filter(Boolean).sort((a, b) => a.distM - b.distM);
   const best = (k) => pts.find((p) => p.kind === k) ?? null;
-  return { checked: true, parking: best('parking'), trailhead: best('trailhead'), entrance: best('entrance'), viewpoint: best('viewpoint'), counts: Object.fromEntries(['parking', 'trailhead', 'entrance', 'viewpoint'].map((k) => [k, pts.filter((p) => p.kind === k).length])) };
+  const named = pts.filter((p) => p.kind === 'named' || (tok && String(p.name ?? '').toLowerCase().includes(tok)));
+  return { checked: true, osmNamed: named.slice(0, 3), parking: best('parking'), trailhead: best('trailhead'), entrance: best('entrance'), viewpoint: best('viewpoint'), counts: Object.fromEntries(['parking', 'trailhead', 'entrance', 'viewpoint'].map((k) => [k, pts.filter((p) => p.kind === k).length])) };
 }
 
 async function download(url, file) {
@@ -174,10 +199,13 @@ async function main() {
   if (!out || !reqs.length) { console.error('usage: harvest.mjs <out-dir> <request.json>…'); process.exit(2); }
   OUT = path.resolve(out); CACHE = path.join(OUT, 'cache');
   fs.mkdirSync(CACHE, { recursive: true }); fs.mkdirSync(path.join(OUT, 'thumbs'), { recursive: true }); fs.mkdirSync(path.join(OUT, 'sheets'), { recursive: true });
-  const places = reqs.flatMap((f) => JSON.parse(fs.readFileSync(f, 'utf8')).places.map((p) => ({ ...p, request: path.basename(f) })));
+  const all = reqs.flatMap((f) => JSON.parse(fs.readFileSync(f, 'utf8')).places.map((p) => ({ ...p, request: path.basename(f) })));
+  const places = all.filter((p, i) => all.findIndex((q) => q.id === p.id) === i); // a place in two requests is looked up once
   const limit = Number(process.env.HARVEST_LIMIT || 0) || places.length;
   const todo = places.slice(0, limit);
   console.log(`[harvest] ${todo.length} places`);
+  const searched = await findItems(todo);
+  for (const p of todo) if (!p.wikidata && searched[p.id]) { p.wikidata = searched[p.id]; p.wikidataFoundBy = 'name search within 15 km'; }
   const items = await wikidata([...new Set(todo.map((p) => p.wikidata).filter((q) => /^Q\d+$/.test(q ?? '')))]);
   const results = {};
   let ovUsed = 0;
@@ -204,6 +232,8 @@ async function main() {
     }
     let arr = null;
     try { arr = await arrival(p, at); } catch (e) { arr = { checked: false, error: String(e) }; }
+    check.exists = !!(item && !item.missing && item.lonlat && (check.item.distFromApproxKm ?? 0) <= 15) || !!arr?.osmNamed?.length;
+    check.existsBy = [item && !item.missing && item.lonlat ? `wikidata ${p.wikidata}${p.wikidataFoundBy ? ' (' + p.wikidataFoundBy + ')' : ''}` : null, arr?.osmNamed?.length ? `OpenStreetMap "${arr.osmNamed[0].name}" ${arr.osmNamed[0].distM} m from the estimate` : null].filter(Boolean);
     results[p.id] = { place: p, check, lonlat: at, arrival: arr, candidates: cands };
     if (i % 10 === 0) { console.log(`[harvest] ${i + 1}/${todo.length} ${p.id}: ${cands.length} candidates`); fs.writeFileSync(path.join(OUT, 'candidates.json'), JSON.stringify(results, null, 1)); }
   }
@@ -214,6 +244,7 @@ async function main() {
     places: n.length, withItem: n.filter((r) => r.check.item && !r.check.item.missing).length, itemMissing: n.filter((r) => r.check.item?.missing).length,
     itemFar: n.filter((r) => (r.check.item?.distFromApproxKm ?? 0) > 5).map((r) => r.place.id),
     withCandidates: n.filter((r) => r.candidates.length).length, candidates: n.reduce((s, r) => s + r.candidates.length, 0),
+    exists: n.filter((r) => r.check.exists).length, notConfirmed: n.filter((r) => !r.check.exists).map((r) => r.place.id),
     withParking: n.filter((r) => r.arrival?.parking).length, arrivalChecked: n.filter((r) => r.arrival?.checked).length, openverseCalls: ovUsed,
   };
   fs.writeFileSync(path.join(OUT, 'summary.json'), JSON.stringify(summary, null, 1));

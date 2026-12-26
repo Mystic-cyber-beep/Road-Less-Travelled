@@ -8,8 +8,6 @@ import android.util.Log
 import com.google.android.gms.location.ActivityTransition
 import com.google.android.gms.location.ActivityTransitionResult
 import com.google.android.gms.location.DetectedActivity
-import expo.modules.location.taskConsumers.LocationTaskConsumer
-import expo.modules.taskmanager.TaskService
 
 /**
  * Woken by Google Play services when the phone starts moving in a vehicle or on foot, and by the
@@ -58,12 +56,17 @@ class MotionReceiver : BroadcastReceiver() {
   /** Restore the app's location tasks in this process, then start the watcher's service. */
   private fun wake(ctx: Context, why: String) {
     try {
-      TaskService(ctx) // restores the registered location tasks if this process has just started
-      LocationTaskConsumer.promoteFromBackgroundEvent()
+      // expo-task-manager and expo-location are prebuilt libraries in this app, so they are
+      // reached at run time: TaskService restores the registered location tasks if this process
+      // has just started; promoteFromBackgroundEvent (our patch to expo-location) starts the
+      // watcher's foreground service while Android allows it.
+      Class.forName("expo.modules.taskmanager.TaskService").getConstructor(Context::class.java).newInstance(ctx)
+      Class.forName("expo.modules.location.taskConsumers.LocationTaskConsumer").getMethod("promoteFromBackgroundEvent").invoke(null)
       Motion.record(ctx, "woke", -1, -1, why)
-    } catch (e: Exception) {
-      Log.w(Motion.TAG, "could not wake the location watcher", e)
-      Motion.record(ctx, "wake-failed", -1, -1, e.javaClass.simpleName)
+    } catch (e: Throwable) {
+      val cause = (e as? java.lang.reflect.InvocationTargetException)?.targetException ?: e
+      Log.w(Motion.TAG, "could not wake the location watcher", cause)
+      Motion.record(ctx, "wake-failed", -1, -1, cause.javaClass.simpleName)
     }
   }
 

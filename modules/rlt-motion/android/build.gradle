@@ -16,7 +16,4 @@ android {
 
 dependencies {
   implementation 'com.google.android.gms:play-services-location:21.0.1'
-  // the location watcher and its tasks: woken here when Android allows a background start
-  implementation project(':expo-task-manager')
-  implementation project(':expo-location')
 }
