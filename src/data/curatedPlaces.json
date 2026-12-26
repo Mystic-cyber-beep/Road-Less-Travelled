@@ -2215,6 +2215,66 @@
     "width": 960,
     "height": 640
    }
+  },
+  {
+   "id": "campuhan-ridge-walk",
+   "title": "Campuhan Ridge Walk",
+   "names": [
+    "campuhan",
+    "tjampuhan",
+    "bukit campuhan"
+   ],
+   "kinds": [
+    "reserve"
+   ],
+   "near": [
+    115.2547,
+    -8.5045
+   ],
+   "km": 2.5,
+   "reviewed": true,
+   "file": "File:Campuhan Ridge Walk, Ubud, Bali (15003625958).jpg",
+   "note": "chosen by Kara (handover 26 Dec, licence checked on Commons); subject to be confirmed in the build's screenshot",
+   "curation": {
+    "lonlat": [
+     115.2547,
+     -8.5045
+    ],
+    "region": "bali",
+    "country": "ID",
+    "why": "A paved footpath along a grassy ridge between two river valleys, a few minutes' walk from central Ubud: palms, rice fields and big sky without a drive.",
+    "access": "Free, on foot only (no motorbikes or cars on the path). The path starts beside the Warwick Ibah hotel at the Campuhan bridge on Jalan Raya Campuhan. Little shade: early morning or late afternoon.",
+    "walk": {
+     "km": 4.0,
+     "min": 75,
+     "grade": "easy",
+     "note": "there and back along the ridge (about 2 km each way); a short climb at the start"
+    },
+    "evidence": [
+     {
+      "source": "Indonesia Ministry of Tourism (indonesia.travel)",
+      "ref": "https://www.indonesia.travel/id/id/travel-ideas/adventure/15-destinasi-instagrammable-di-bali-yang-harus-sobat-pesona-kunjungi",
+      "checked": "2026-12-26",
+      "level": "official",
+      "note": "found by Kara: a ~2 km pedestrian ridge trail between the rivers, signed lane beside Warwick Ibah, 5-10 min on foot from central Ubud. Not re-read from this build machine"
+     },
+     {
+      "source": "Wikimedia Commons",
+      "ref": "https://commons.wikimedia.org/wiki/File:Campuhan_Ridge_Walk,_Ubud,_Bali_(15003625958).jpg",
+      "checked": "2026-12-26",
+      "level": "photo",
+      "note": "chosen by Kara: Fabio Achilli, CC BY 2.0 (licence reviewed on Commons). The app's build takes author and licence from Commons itself"
+     },
+     {
+      "source": "Reviewer's knowledge",
+      "checked": "2026-12-26",
+      "level": "knowledge",
+      "note": "start point estimated to about 100 m (the lane beside Warwick Ibah); walk time an estimate for an easy pace, not measured"
+     }
+    ],
+    "reviewedBy": "development session from Kara's sources (not yet seen in person)",
+    "reviewedAt": "2026-12-26"
+   }
   }
  ]
 }

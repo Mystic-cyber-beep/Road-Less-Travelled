@@ -102,6 +102,8 @@ describe('My Pins: export, then restore into an empty install', () => {
     await m.fs.deleteAsync(ids.cover, { idempotent: true });
     const s = await m.imp.importBackup(m.imp.parseBackup(file));
     expect(s).toMatchObject({ pins: 2, photosMissing: 1 });
+    // said plainly: the backup holds references, not the photo itself
+    expect(m.imp.summaryText(s)).toMatch(/1 of your own photo isn’t on this phone, and the backup file doesn’t contain photos themselves/);
     expect(await m.covers.pinCovers()).toEqual({});
     expect(await m.links.pinLinks()).toEqual({ [ids.mor.id]: [IG] });
   });

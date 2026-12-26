@@ -99,10 +99,17 @@ describe('(a) an unfamiliar start, 45 min to a full day', () => {
         expect(r.alternative!.minutes).toBeGreaterThan(m);
       }
     }
-    // the reviewed places are in the hills north of Ubud, about 33–37 km away: on Bali's roads that's
-    // over an hour each way, so 45 min and 1½ h are honestly empty, and 3 h doesn't reach them either
+    // the hill places are 33–37 km away (over an hour each way on Bali's roads); 45 min is honestly empty
     expect((await plan(UBUD, 45)).outings).toEqual([]);
-    expect((await plan(UBUD, 180)).outings).toEqual([]);
+    // 3 h: the Campuhan Ridge Walk, a few minutes from the centre, whose own walk (about 75 min there
+    // and back) is the outing; the walk is counted in the time there, and nothing far is squeezed in
+    const three = await plan(UBUD, 180);
+    expect(three.outings.length).toBeGreaterThan(0);
+    const ridge = three.outings[0].stops.find((s) => /Campuhan/.test(s.place.name ?? ''));
+    expect(ridge).toBeTruthy();
+    expect(ridge!.visitMin).toBeGreaterThanOrEqual(75);
+    expect(ridge!.legMin).toBeLessThanOrEqual(15);
+    expect(three.outings[0].totalMin).toBeLessThanOrEqual(180);
     const day = await plan(UBUD, 480);
     expect(day.outings.length).toBeGreaterThan(0);
     const o = day.outings[0];
@@ -255,6 +262,36 @@ describe('(c) a saved board into an outing, and into a holiday', () => {
     expect(p.days[0].pinIds.sort()).toEqual(['granite', 'horseshoe', 'willunga']);
     const sat = p.days[0].outing.stops.map((s) => s.place.name);
     expect(sat.indexOf('Granite Island') - sat.indexOf('Horseshoe Bay')).not.toBe(2); // not Granite → Willunga → Horseshoe
+  });
+
+  test('two people bring Bali pins to one shared board, then it is split into days', () => {
+    const S = require('../../core/sharedBoards') as typeof import('../../core/sharedBoards');
+    // A's pins carry private notes and photos; B's include the same waterfall under another record
+    const a = ['Gitgit Waterfall', 'Banyumala Waterfall', 'Kebun Raya Bali'].map((n, i) => ({ ...pinOf(n, `a${i}`), note: 'our villa is near here', photo: 'file:///a-private.jpg' }));
+    const gitgitAgain: Pin = { id: 'b0', origin: 'place', createdAt: 2, place: { id: 'curated:gitgit-copy', name: 'Gitgit Waterfall', kind: 'waterfall', lonlat: [a[0].place.lonlat[0] + 0.0002, a[0].place.lonlat[1] + 0.0001] } };
+    const b = [gitgitAgain, pinOf('Sekumpul Waterfall', 'b1'), pinOf('Mandala Wisata Wenara Wana', 'b2')];
+    let s = S.createShared(S.EMPTY_SHARED, 'explorer-a', 'Bali 2027 together', 'sb1', 1);
+    s = S.invite(s, 'explorer-a', 'sb1', 'explorer-b', 'editor');
+    s = S.accept(s, 'explorer-b', 'sb1');
+    let k = 0;
+    s = S.addPins(s, 'explorer-a', 'sb1', a.map((p) => S.publicPin(p, 'explorer-a', `sp${++k}`, k))).state;
+    const r = S.addPins(s, 'explorer-b', 'sb1', b.map((p) => S.publicPin(p, 'explorer-b', `sp${++k}`, k)));
+    s = r.state;
+    const board = s.boards[0];
+    // one Gitgit, everyone credited for what they added, nothing private on the shared board
+    expect(r.added).toBe(2);
+    expect(board.pins.map((p) => p.place.name).sort()).toEqual(['Banyumala Waterfall', 'Gitgit Waterfall', 'Kebun Raya Bali', 'Mandala Wisata Wenara Wana', 'Sekumpul Waterfall']);
+    expect(board.pins.filter((p) => p.addedBy === 'explorer-b').map((p) => p.place.name).sort()).toEqual(['Mandala Wisata Wenara Wana', 'Sekumpul Waterfall']);
+    expect(JSON.stringify(s)).not.toMatch(/villa|a-private|note|photo/);
+    // the combined pins, as days from a base in Ubud (6 h a day)
+    const pins: Pin[] = board.pins.map((p) => ({ id: p.id, origin: 'place', createdAt: p.addedAt, place: p.place as Pin['place'] }));
+    const plan = splitIntoDays({ boardId: 'sb1', boardName: board.name, from: UBUD, startName: 'Ubud', pins, prefs: withBudget(DEFAULT_PREFS, 360), mode: 'base' });
+    report.push(`Shared Bali board (2 people, 5 places), base Ubud, 6 h days: ${plan.days.length} days, ${plan.omitted.length} left out`);
+    checkDays(plan, 360, 'shared-bali');
+    const placed = plan.days.flatMap((d) => d.pinIds);
+    expect(placed.length + plan.omitted.length).toBe(5);
+    expect(new Set(placed).size).toBe(placed.length); // nothing in two days
+    expect(plan.days.length).toBeGreaterThanOrEqual(2);
   });
 
   test('pins from Bali: a road trip from Ubud with honest Bali drive times', () => {

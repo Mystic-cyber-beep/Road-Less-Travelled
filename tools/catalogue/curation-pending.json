@@ -939,6 +939,37 @@
    "access": "Small entry fee. Steps down and back; slippery after rain.",
    "placeId": "osm:n428804451",
    "km": 1.0
+  },
+  "kajeng-rice-field-walk": {
+   "id": "kajeng-rice-field-walk",
+   "title": "Kajeng rice-field walk",
+   "names": [
+    "kajeng",
+    "sweet orange"
+   ],
+   "kinds": [
+    "reserve"
+   ],
+   "region": "bali",
+   "country": "ID",
+   "lonlat": [
+    115.2617,
+    -8.5016
+   ],
+   "why": "An easy loop through working rice fields that starts from Jalan Kajeng in the middle of Ubud, past the Sweet Orange warung.",
+   "access": "To confirm: that the footpath from Jalan Kajeng into the fields is public, and the exact start. Keep to the short loop (no jungle or waterfall extension in a short plan).",
+   "walk": {
+    "km": 3.0,
+    "min": 50,
+    "grade": "easy",
+    "note": "loop, 40-60 min before stops (a firsthand route description, not measured)"
+   },
+   "km": 1.0,
+   "file": "File:Kajeng rice fields, Ubud ,Bali.jpg",
+   "pendingWhy": "Kara (26 Dec): candidate only until public footpath access and the route are confirmed by a local or official source. Photo (photocon, CC BY-SA 4.0) is geotagged at -8.50158, 115.26174: where it was taken, not the entrance.",
+   "sources": [
+    "https://igoa-adventure.com/kajeng-rice-field-ubud-market-tukad-cepung/"
+   ]
   }
  }
 }

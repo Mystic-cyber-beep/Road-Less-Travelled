@@ -334,7 +334,8 @@ export function summaryText(s: ImportSummary): string {
   const parts = words.filter(([n]) => n > 0).map(([n, one, many]) => `${n} ${n === 1 ? one : many}`);
   const added = parts.length ? `Restored ${parts.join(', ')}.` : 'Nothing new to restore: everything in this backup is already on this phone.';
   const kept = s.alreadyHere ? ` ${s.alreadyHere} item${s.alreadyHere === 1 ? ' was' : 's were'} already here and left unchanged.` : '';
-  const photos = s.photosMissing ? ` ${s.photosMissing} photo${s.photosMissing === 1 ? ' isn’t' : 's aren’t'} on this phone any more, so ${s.photosMissing === 1 ? 'it was' : 'they were'} left out.` : '';
+  // a backup file lists your own photos but doesn't hold them: say so, rather than let a cover quietly vanish
+  const photos = s.photosMissing ? ` ${s.photosMissing} of your own photo${s.photosMissing === 1 ? ' isn’t' : 's aren’t'} on this phone, and the backup file doesn’t contain photos themselves (only which photo goes where), so ${s.photosMissing === 1 ? 'it was' : 'they were'} left out. Everything else from the backup is back; copy the photos across to keep them.` : '';
   return added + kept + photos;
 }
 

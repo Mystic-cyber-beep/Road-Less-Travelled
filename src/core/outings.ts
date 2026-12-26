@@ -121,6 +121,9 @@ export function reachKm(min: number, at?: LonLat): number {
  * What a time budget allows: how far to search, the distance a destination ideally sits at, the
  * least distance worth the drive, and how many extra stops there is room for.
  */
+/** A destination whose reviewed walk takes at least a third of the time (and 40 min): close by is fine then. */
+export const walkFills = (c: { curated?: { walkMin?: number } }, budget: number) => (c.curated?.walkMin ?? 0) >= Math.max(40, budget / 3);
+
 export function budgetShape(minutes: number): { minutes: number; maxKm: number; idealKm: number; minKm: number; stops: number } {
   return budgetShapeAt(minutes);
 }
@@ -682,10 +685,11 @@ function planWithin(from: LonLat, named: OutingCandidate[], prefs: OutingPrefs, 
     .filter((c) => wanted(c, prefs))
     // a scenic road is the way there, not the place you're going (unless it's all you asked for)
     .filter((c) => c.kind !== 'scenic' || prefs.interests.every((i) => i === 'scenic'))
-    .filter((c) => dist(c) >= T.minKm * 0.6 && dist(c) <= T.maxKm)
+    // a close place still makes an outing when its own reviewed walk is the outing (Ubud's ridge walk)
+    .filter((c) => (dist(c) >= T.minKm * 0.6 || walkFills(c, budget)) && dist(c) <= T.maxKm)
     .map((c) => {
       const d = dist(c);
-      const fit = d < T.minKm ? d / T.minKm : 1 - 0.35 * Math.abs(d - T.idealKm) / T.maxKm;
+      const fit = walkFills(c, budget) && d < T.minKm ? 0.9 : d < T.minKm ? d / T.minKm : 1 - 0.35 * Math.abs(d - T.idealKm) / T.maxKm;
       const fresh = prefs.newRoads ? 1 / (1 + c.exploredKmNear / 1.5) : 0.5;
       const access = prefs.stepFree ? (c.info.wheelchair === 'yes' ? 0.3 : c.info.wheelchair === 'no' ? -1 : 0) : 0;
       // a café is a reason to go out when a café day is what you asked for
