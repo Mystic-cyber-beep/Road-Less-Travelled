@@ -54,7 +54,7 @@ export function catalogue() {
 /**
  * Worldwide picks join the open-data catalogue, but a pick the catalogue already has (same item,
  * or the same place by the app's own rules) only lends it what it lacks: the reason to go,
- * photos, the car park. One entry per destination, never two.
+ * photos it doesn't have yet (after its own), the car park. One entry per destination, never two.
  */
 export function mergePicks(base: CatalogueEntry[], picks: CatalogueEntry[]): CatalogueEntry[] {
   if (!picks.length) return base;
@@ -64,12 +64,17 @@ export function mergePicks(base: CatalogueEntry[], picks: CatalogueEntry[]): Cat
     const same = base.find((e) => (k.wikidata && e.wikidata === k.wikidata) || (Math.abs(e.lonlat[1] - k.lonlat[1]) < 0.05 && Math.abs(e.lonlat[0] - k.lonlat[0]) < 0.06 && samePlace(asPlace(e), me, haversine)));
     if (!same) { out.push(k); continue; }
     const i = out.indexOf(same);
+    // the entry's own photos lead; the pick's looked-at photos it doesn't have yet follow them
+    const own = [...(same.photo ? [same.photo] : []), ...(same.more ?? [])];
+    const had = new Set(own.map((p) => p.file.replace(/_/g, ' ')));
+    const extra = [...(k.photo ? [k.photo] : []), ...(k.more ?? [])].filter((p) => !had.has(p.file.replace(/_/g, ' ')));
+    const photos = [...own, ...extra];
     out[i] = {
       ...same,
       aliases: [...new Set([...(same.aliases ?? []), k.id])],
       evidence: { ...same.evidence, pick: k.evidence.pick },
       info: { ...k.info, ...same.info, description: same.info?.description ?? k.info?.description },
-      ...(!same.photo && k.photo ? { photo: k.photo, more: k.more } : {}),
+      ...(photos.length ? { photo: photos[0], ...(photos.length > 1 ? { more: photos.slice(1) } : { more: undefined }) } : {}),
       ...(!same.arrival && k.arrival ? { arrival: k.arrival } : {}),
     };
   }

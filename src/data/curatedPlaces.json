@@ -169,7 +169,9 @@
     -34.888
    ],
    "km": 2.5,
-   "reviewed": false
+   "reviewed": true,
+   "file": "File:Black Hill Conservation Park on 27 June 2025 14.jpg",
+   "note": "Photo from the 2026-12-26 harvest, looked at by the development session"
   },
   {
    "id": "windy-point",
@@ -576,7 +578,9 @@
     -35.522
    ],
    "km": 1.2,
-   "reviewed": false
+   "reviewed": true,
+   "file": "File:R.Bay.jpg",
+   "note": "Photo from the 2026-12-26 harvest, looked at by the development session"
   },
   {
    "id": "ingalalla-falls",
@@ -986,7 +990,9 @@
     -34.86
    ],
    "km": 3,
-   "reviewed": false
+   "reviewed": true,
+   "file": "File:B31 Gorge Road @ Kangaroo Creek Reservoir Lookout, Paracombe 20241231-092245.jpg",
+   "note": "Photo from the 2026-12-26 harvest, looked at by the development session"
   },
   {
    "id": "cleland",

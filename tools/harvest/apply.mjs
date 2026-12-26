@@ -78,14 +78,21 @@ function apply() {
   const curFile = path.join(ROOT, 'src/data/curatedPlaces.json');
   const cur = read(curFile);
   const world = new Map(read(path.join(ROOT, 'tools/harvest/request-world.json')).places.map((p) => [p.id, p]));
-  const stats = { catalogue: 0, cataloguePhotos: 0, arrivals: 0, curated: 0, picks: 0, picksWithPhoto: 0, rejected: 0, notCommons: 0 };
+  // a photo shows one place: one already on another entry isn't added again
+  const usedBy = new Map();
+  for (const x of cat.places) for (const f of [x.photo, ...(x.more ?? [])].filter(Boolean)) usedBy.set(f.file.replace(/_/g, ' '), x.id);
+  const stats = { catalogue: 0, cataloguePhotos: 0, arrivals: 0, curated: 0, picks: 0, picksWithPhoto: 0, rejected: 0, notCommons: 0, onAnotherPlace: 0 };
   const picks = [];
   for (const [id, a] of Object.entries(acc)) {
     if (a.place === 'reject') { stats.rejected++; continue; }
     // the app shows Wikimedia Commons photos only (a reviewed licence record and credit page, and phones
     // never contact other photo hosts); a photo accepted from elsewhere is kept in accepted.json, not shown
-    const photos = a.photos.filter((p) => p.file.startsWith('File:'));
-    stats.notCommons += a.photos.length - photos.length;
+    const commons = a.photos.filter((p) => p.file.startsWith('File:'));
+    stats.notCommons += a.photos.length - commons.length;
+    const owner = byId.get(id)?.id ?? `pick:${id}`;
+    const photos = commons.filter((p) => { const by = usedBy.get(p.file.replace(/_/g, ' ')); return !by || by === owner; });
+    stats.onAnotherPlace += commons.length - photos.length;
+    for (const p of photos) usedBy.set(p.file.replace(/_/g, ' '), owner);
     const e = byId.get(id);
     if (e) {
       const all = [...(e.photo ? [e.photo] : []), ...(e.more ?? [])];

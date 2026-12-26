@@ -28,6 +28,12 @@ describe('worldwide picks join the catalogue without duplicating a destination',
     expect(out[0].photo?.file).toBe('File:Own.jpg');
     expect(out[0].info.description).toBe('Own words');
   });
+  test("the pick's other photos follow the entry's own, without repeating one", () => {
+    const own = { file: 'File:Own.jpg', licence: 'CC0', author: 'B', thumb: 'x', reviewed: true };
+    const withOwn = [entry({ ...base[0], photo: own, more: [{ ...own, file: 'File:Own_2.jpg' }] })];
+    const out = mergePicks(withOwn, [pick({ more: [{ ...own, file: 'File:Own 2.jpg' }, { ...own, file: 'File:Falls.jpg' }] })]);
+    expect([out[0].photo, ...(out[0].more ?? [])].map((p) => p!.file)).toEqual(['File:Own.jpg', 'File:Own_2.jpg', 'File:Sekumpul.jpg', 'File:Falls.jpg']);
+  });
   test('a new place is added as its own entry', () => {
     const out = mergePicks(base, [pick({ id: 'pick:gubavica', name: 'Gubavica Waterfall', lonlat: [16.7, 43.45], wikidata: undefined })]);
     expect(out.map((e) => e.id)).toEqual(['osm:n1', 'pick:gubavica']);
