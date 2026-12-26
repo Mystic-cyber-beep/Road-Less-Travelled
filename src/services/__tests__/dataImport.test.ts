@@ -98,7 +98,7 @@ describe('export, then restore on a fresh install', () => {
     expect(await m.db.kvGet('outings:saved', [])).toHaveLength(1);
     expect(await m.db.kvGet('settings', null)).toEqual({ units: 'mi', defaultRole: 'passenger' });
     expect(m.store.store.get().purposePrefs.defaultPurpose).toBe('adventure');
-    expect(m.imp.summaryText(s)).toMatch(/^Restored 3 journeys, 4 road sections, 1 discovery, 1 place, 1 adventure, 1 saved outing, 1 board, 1 pin\. 1 photo isn’t on this phone/);
+    expect(m.imp.summaryText(s)).toMatch(/^Restored 3 journeys, 4 road sections, 1 discovery, 1 place, 1 adventure, 1 saved outing, 1 board, 1 pin\. 1 of your own photo isn’t on this phone, and the backup file doesn’t contain photos themselves/);
   });
 
   test('restored journeys keep their roads: deleting one removes only roads no other journey explored', async () => {

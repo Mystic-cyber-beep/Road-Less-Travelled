@@ -2274,6 +2274,14 @@
     ],
     "reviewedBy": "development session from Kara's sources (not yet seen in person)",
     "reviewedAt": "2026-12-26"
+   },
+   "photo": {
+    "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/3/35/Campuhan_Ridge_Walk%2C_Ubud%2C_Bali_%2815003625958%29.jpg/960px-Campuhan_Ridge_Walk%2C_Ubud%2C_Bali_%2815003625958%29.jpg",
+    "author": "Fabio Achilli",
+    "licence": "CC BY 2.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by/2.0",
+    "page": "https://commons.wikimedia.org/wiki/File:Campuhan_Ridge_Walk,_Ubud,_Bali_(15003625958).jpg",
+    "recordFrom": "Kara's check of the Commons page (26 Dec); Commons was not reachable from the development machine. The build re-reads author and licence from Commons for the bundled photo."
    }
   }
  ]
