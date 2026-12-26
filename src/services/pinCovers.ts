@@ -10,6 +10,8 @@ export interface PinCover { local: string; at: number }
 const KEY = 'pins:covers';
 const listeners = new Set<() => void>();
 export const pinCovers = () => kvGet<Record<string, PinCover>>(KEY, {});
+/** Tell open screens the covers changed (after a restore). */
+export function notifyPinCovers() { listeners.forEach((f) => f()); }
 
 export async function setPinCover(pinId: string, local: string) {
   const all = await pinCovers();

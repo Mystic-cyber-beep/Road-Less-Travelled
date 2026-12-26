@@ -20,6 +20,8 @@ const LINKS = 'pins:links';
 const PENDING = 'pins:pending';
 const listeners = new Set<() => void>();
 const emit = () => listeners.forEach((f) => f());
+/** Tell open screens the saved links changed (after a restore). */
+export const notifyPinLinks = emit;
 
 /**
  * pinId → the links it was saved from, newest first. Several posts can inspire the same place:
