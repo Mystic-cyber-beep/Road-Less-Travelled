@@ -49,7 +49,7 @@ export const fileKey = (k: string) => k.replace(/^curated:/, '').replace(/_/g, '
 export function catalogueGallery(p: Place): GalleryPhoto[] {
   return cataloguePhotos(catalogueSameAs(p)).map((c: CataloguePhoto) => ({
     key: c.file, uri: c.thumb, link: c.page ?? commonsPage(c.file),
-    credit: creditLine({ author: c.author, licence: c.licence } as any),
+    credit: creditLine({ author: c.author, licence: c.licence, file: c.file } as any),
     short: `© ${c.author} · ${c.licence}`,
     ...(c.of ? { caption: c.of } : {}),
   }));

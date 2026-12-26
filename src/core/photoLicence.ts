@@ -95,4 +95,11 @@ export function heroIndex(n: number, seed: string, now = Date.now()): number {
 }
 
 /** "Photo: Jane Doe, CC BY-SA 4.0, via Wikimedia Commons" */
-export const creditLine = (c: PhotoCredit) => `Photo: ${c.author}, ${c.licence}, via Wikimedia Commons`;
+/** Where a photo comes from, by its id: Commons files ("File:…"), or "flickr:123" etc. found through Openverse. */
+export function photoSource(file?: string | null): string {
+  const m = /^([a-z][a-z0-9_]*):/.exec(file ?? '');
+  if (!m || /^file$/i.test(m[1])) return 'Wikimedia Commons';
+  const names: Record<string, string> = { flickr: 'Flickr', wikimedia: 'Wikimedia Commons', geographorguk: 'Geograph', nappy: 'Nappy', rawpixel: 'rawpixel', stocksnap: 'StockSnap', inaturalist: 'iNaturalist' };
+  return names[m[1]] ?? m[1];
+}
+export const creditLine = (c: PhotoCredit & { file?: string }) => `Photo: ${c.author}, ${c.licence}, via ${photoSource(c.file)}`;

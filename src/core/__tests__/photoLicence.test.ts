@@ -70,3 +70,13 @@ test('several photos, Wikipedia links and the daily lead photo', () => {
   expect(week.size).toBeGreaterThan(1); // changes across days
   expect(heroIndex(1, 'x', t)).toBe(0);
 });
+
+describe('photo credit names the real source', () => {
+  const { creditLine, photoSource } = require('../photoLicence') as typeof import('../photoLicence');
+  test('Commons files and photos found through Openverse are credited to where they live', () => {
+    expect(photoSource('File:Morialta Falls.jpg')).toBe('Wikimedia Commons');
+    expect(photoSource('flickr:8c1f')).toBe('Flickr');
+    expect(photoSource(undefined)).toBe('Wikimedia Commons');
+    expect(creditLine({ author: 'A. Walker', licence: 'CC BY 2.0', file: 'flickr:1' } as any)).toBe('Photo: A. Walker, CC BY 2.0, via Flickr');
+  });
+});
