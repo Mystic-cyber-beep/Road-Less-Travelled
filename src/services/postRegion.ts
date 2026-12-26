@@ -16,7 +16,10 @@ export function regionForTaggedPlace(place: Pick<C.PostPlace, 'id' | 'lonlat'>, 
   const { regions, places } = catalogue();
   const id = catalogueEntryFor({ id: place.id })?.region ?? nearestRegionId(place.lonlat, places);
   const r = id ? regions.find((x) => x.id === id) : null;
-  if (r && (!fromMap || fromMap.country === r.country.toUpperCase())) {
+  // a picks group ("New Zealand: South Island (picks)") gathers places across a whole state: it is
+  // not a destination, so the place's own map address is used when there is one
+  const group = !!r && r.id.startsWith('picks-');
+  if (r && (!fromMap || (!group && fromMap.country === r.country.toUpperCase()))) {
     const loc = locality ?? address?.town ?? address?.village ?? address?.locality ?? (fromMap?.destination !== fromMap?.admin?.name ? address?.city : undefined);
     return regionFromCatalogue(r, loc ?? undefined);
   }

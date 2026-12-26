@@ -27,6 +27,8 @@ test('a tagged place gets its region from the place, not from anywhere else', ()
   // outside it, the map address
   expect(regionLine(regionForTaggedPlace({ id: 'osm:n9', lonlat: [170.50, -45.87] }, { countryCode: 'nz', state: 'Otago', town: 'Dunedin' })))
     .toBe('Dunedin · Otago · New Zealand');
+  // near a worldwide pick but with no map address: the picks group's name, without "(picks)"
+  expect(regionLine(regionForTaggedPlace({ id: 'osm:n9', lonlat: [170.50, -45.87] }, null))).not.toMatch(/picks/i);
   // nothing known
   expect(regionForTaggedPlace({ id: 'osm:n9', lonlat: [0, 0] }, null)).toBeNull();
 });

@@ -61,7 +61,7 @@ export function adminOf(country: string, nameOrCode: string | null | undefined):
 /** A catalogue region record ({ name, state, country }) as a post region. */
 export function regionFromCatalogue(r: { name: string; state: string; country: string }, locality?: string): PostRegion {
   const country = r.country.toUpperCase();
-  const destination = r.name.replace(/\s*\(pilot\)\s*$/i, '').replace(/^Bali:\s*/i, '').trim();
+  const destination = r.name.replace(/\s*\((pilot|picks)\)\s*$/i, '').replace(/^Bali:\s*/i, '').trim();
   return {
     country, countryName: COUNTRIES[country] ?? country, admin: adminOf(country, r.state), destination,
     ...(locality && locality !== destination ? { locality } : {}), source: 'catalogue',
