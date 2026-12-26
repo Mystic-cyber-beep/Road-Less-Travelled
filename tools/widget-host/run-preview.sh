@@ -257,7 +257,7 @@ kill $DRIVE 2>/dev/null || true
 open_link "track?action=stop" 8
 # 2. One way from the Fleurieu (Goolwa) to Adelaide in 2 h with Hills & mountains
 open_link plan 4 && unlock && sleep 2
-tap "^Start: " && sleep 2 && tap "Search a town or place" && adb shell input text "Goolwa" && sleep 7 && appshot 72-start-search 1 && tap "^Choose Goolwa" && sleep 2
+tap "^Start: " && sleep 2 && tap "Search a town or place" && adb shell input text "Goolwa" && sleep 7 && appshot 72-start-search 1 && tap "^Choose Goolwa" && sleep 2 && appshot 72-start-chosen 1
 tap "^Finish: " && sleep 2 && tap "Search a town or place" && adb shell input text "Adelaide" && sleep 7 && tap "^Choose Adelaide, .*South Australia" && sleep 2
 appshot 72-ends 1
 tap "^2 h$" && sleep 1 && appshot 72-ends-budget 1

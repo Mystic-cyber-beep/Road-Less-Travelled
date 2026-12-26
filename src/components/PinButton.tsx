@@ -51,7 +51,7 @@ export function Sheet({ visible, onClose, title, subtitle, children }: { visible
   const t = useTheme();
   const insets = useSafeAreaInsets();
   // Android draws edge to edge, so the keyboard covers the sheet unless it's lifted by hand
-  const kb = useKeyboardHeight();
+  const kb = useKeyboardHeight(300);
   const lift = Platform.OS === 'android' ? kb : 0;
   const winH = useWindowDimensions().height;
   // closing the sheet also closes the keyboard (it otherwise stays up over the screen below)

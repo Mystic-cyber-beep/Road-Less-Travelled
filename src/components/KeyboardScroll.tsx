@@ -50,12 +50,18 @@ export function revealOnFocus(scroll: React.RefObject<KeyboardScrollHandle | nul
 }
 
 /** The keyboard's height while it's open (0 when closed), for layouts the window doesn't resize (Android modals). */
-export function useKeyboardHeight(): number {
+export function useKeyboardHeight(hideDelayMs = 0): number {
   const [kb, setKb] = useState(0);
   useEffect(() => {
-    const show = Keyboard.addListener(Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow', (e) => setKb(e.endCoordinates.height));
-    const hide = Keyboard.addListener(Platform.OS === 'ios' ? 'keyboardWillHide' : 'keyboardDidHide', () => setKb(0));
-    return () => { show.remove(); hide.remove(); };
-  }, []);
+    let timer: ReturnType<typeof setTimeout> | null = null;
+    const show = Keyboard.addListener(Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow', (e) => { if (timer) clearTimeout(timer); setKb(e.endCoordinates.height); });
+    // a tap on a list row can close the keyboard: dropping the layout at once would move the row away
+    // from the finger and Android would cancel the tap, so the drop can wait a moment
+    const hide = Keyboard.addListener(Platform.OS === 'ios' ? 'keyboardWillHide' : 'keyboardDidHide', () => {
+      if (timer) clearTimeout(timer);
+      if (hideDelayMs) timer = setTimeout(() => setKb(0), hideDelayMs); else setKb(0);
+    });
+    return () => { show.remove(); hide.remove(); if (timer) clearTimeout(timer); };
+  }, [hideDelayMs]);
   return kb;
 }
