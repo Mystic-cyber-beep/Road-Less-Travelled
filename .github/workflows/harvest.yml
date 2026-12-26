@@ -8,6 +8,10 @@ on:
     branches: ['claude/**']
     paths: ['tools/harvest/request-*.json', 'tools/harvest/harvest.mjs']
   workflow_dispatch:
+    inputs:
+      minutes:
+        description: 'Minutes to spend looking up places (the rest of the job writes the sheets); a re-run continues from the cache'
+        default: '80'
 
 permissions:
   contents: write
@@ -36,7 +40,7 @@ jobs:
       - name: Harvest
         env:
           HARVEST_CACHE: harvest-cache
-          HARVEST_MINUTES: '255'
+          HARVEST_MINUTES: ${{ inputs.minutes || '80' }}
         run: node tools/harvest/harvest.mjs harvest-out tools/harvest/request-*.json
       - name: Publish for review (prerelease asset, not an app release)
         if: always()

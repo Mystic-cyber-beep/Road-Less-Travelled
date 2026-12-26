@@ -192,6 +192,15 @@ async function arrival(place, at) {
 }
 
 async function download(url, file) {
+  // thumbnails are kept in the cache too, so a later round doesn't fetch them again
+  const kept = path.join(CACHE, 'thumbs', crypto.createHash('sha1').update(url).digest('hex') + '.jpg');
+  if (fs.existsSync(kept)) { fs.copyFileSync(kept, file); return true; }
+  const ok = await fetchThumb(url, file);
+  if (ok) { fs.mkdirSync(path.dirname(kept), { recursive: true }); fs.copyFileSync(file, kept); }
+  return ok;
+}
+
+async function fetchThumb(url, file) {
   for (let i = 0; i < 3 && (i === 0 || Date.now() < DEADLINE); i++) {
     const res = await fetch(url, { signal: AbortSignal.timeout(45_000), headers: { 'User-Agent': UA } }).catch(() => null);
     await sleep(400);
