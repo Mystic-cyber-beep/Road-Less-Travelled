@@ -47,8 +47,9 @@ async function getJson(url, host, opts = {}) {
   const key = crypto.createHash('sha1').update(url + (opts.body ?? '')).digest('hex');
   const file = path.join(CACHE, key + '.json');
   if (fs.existsSync(file)) return JSON.parse(fs.readFileSync(file, 'utf8'));
-  for (let i = 0; i < 5; i++) {
-    const res = await fetch(url, { method: opts.body ? 'POST' : 'GET', body: opts.body, headers: { 'User-Agent': UA, ...(opts.body ? { 'Content-Type': 'application/x-www-form-urlencoded' } : {}) } }).catch((e) => ({ ok: false, status: 0, e }));
+  const tries = opts.tries ?? 5;
+  for (let i = 0; i < tries; i++) {
+    const res = await fetch(url, { signal: AbortSignal.timeout(opts.timeoutMs ?? 45_000), method: opts.body ? 'POST' : 'GET', body: opts.body, headers: { 'User-Agent': UA, ...(opts.body ? { 'Content-Type': 'application/x-www-form-urlencoded' } : {}) } }).catch((e) => ({ ok: false, status: 0, e }));
     await sleep(pause[host]);
     if (res.ok) {
       const j = await res.json().catch(() => null);
@@ -170,7 +171,7 @@ async function arrival(place, at) {
   const tok = nameTokens(place.name).sort((a, b) => b.length - a.length)[0];
   const namedQ = tok ? `nwr(around:3000,${lat},${lon})["name"~"${tok.replace(/[^a-z0-9]/g, '.')}",i];` : '';
   const q = `[out:json][timeout:25];(nwr(around:1200,${lat},${lon})[amenity=parking][access!~"private|no|customers"];node(around:1500,${lat},${lon})[highway=trailhead];node(around:1500,${lat},${lon})[entrance];node(around:800,${lat},${lon})[tourism=viewpoint];${namedQ});out center 60;`;
-  const j = await getJson('https://overpass-api.de/api/interpreter', 'overpass', { body: 'data=' + encodeURIComponent(q) });
+  const j = await getJson('https://overpass-api.de/api/interpreter', 'overpass', { body: 'data=' + encodeURIComponent(q), tries: 2, timeoutMs: 40_000 });
   if (!j) return { checked: false };
   const pts = (j.elements ?? []).map((e) => {
     const p = e.type === 'node' ? [e.lon, e.lat] : e.center ? [e.center.lon, e.center.lat] : null;
@@ -186,9 +187,9 @@ async function arrival(place, at) {
 
 async function download(url, file) {
   for (let i = 0; i < 3; i++) {
-    const res = await fetch(url, { headers: { 'User-Agent': UA } }).catch(() => null);
+    const res = await fetch(url, { signal: AbortSignal.timeout(45_000), headers: { 'User-Agent': UA } }).catch(() => null);
     await sleep(400);
-    if (res?.ok) { fs.writeFileSync(file, Buffer.from(await res.arrayBuffer())); return true; }
+    if (res?.ok) { const buf = await res.arrayBuffer().catch(() => null); if (buf) { fs.writeFileSync(file, Buffer.from(buf)); return true; } }
     await sleep(3000 * (i + 1));
   }
   return false;
@@ -239,7 +240,8 @@ async function main() {
     check.exists = !!(item && !item.missing && item.lonlat && (check.item.distFromApproxKm ?? 0) <= 15) || !!arr?.osmNamed?.length;
     check.existsBy = [item && !item.missing && item.lonlat ? `wikidata ${p.wikidata}${p.wikidataFoundBy ? ' (' + p.wikidataFoundBy + ')' : ''}` : null, arr?.osmNamed?.length ? `OpenStreetMap "${arr.osmNamed[0].name}" ${arr.osmNamed[0].distM} m from the estimate` : null].filter(Boolean);
     results[p.id] = { place: p, check, lonlat: at, arrival: arr, candidates: cands };
-    if (i % 10 === 0) { console.log(`[harvest] ${i + 1}/${todo.length} ${p.id}: ${cands.length} candidates`); fs.writeFileSync(path.join(OUT, 'candidates.json'), JSON.stringify(results, null, 1)); }
+    console.log(`[harvest] ${i + 1}/${todo.length} ${p.id}: ${cands.length} candidates`);
+    if (i % 5 === 0) { fs.writeFileSync(path.join(OUT, 'candidates.json'), JSON.stringify(results, null, 1)); }
   }
   fs.writeFileSync(path.join(OUT, 'candidates.json'), JSON.stringify(results, null, 1));
   sheets(results);
