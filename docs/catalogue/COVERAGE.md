@@ -15,7 +15,7 @@ A photo here is an openly licensed Wikimedia Commons file (CC0, public domain, C
 | South Australian places with a photo | 115 of 785 | 115 of 785 |
 | Nature places (not businesses) with a photo | 265 of 1370 | 267 of 1370 |
 | Places with more than one photo | 91 | 91 |
-| Photos in all | 470 | 473 |
+| Photos in all | 470 | 472 |
 | Photos reviewed by a person | 0 | 0 |
 
 ### The places named after the Samsung review

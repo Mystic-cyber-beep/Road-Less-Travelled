@@ -105,4 +105,12 @@ describe('a catalogue rebuild never loses a photo', () => {
     expect((after[0] as any).more).toBeUndefined();
     expect(after[1].photo).toBeUndefined();
   });
+  test('a photo found again on a neighbouring place stays where it was (the jetty, not the bay)', () => {
+    const before = [e('osm:jetty', ['File:From the jetty.jpg']), e('osm:bay', ['File:Bay.jpg'])];
+    const after = [e('osm:jetty', []), e('osm:bay', ['File:Bay.jpg', 'File:From the jetty.jpg'])];
+    keepPhotos(before, after, {});
+    expect(after[0].photo!.file).toBe('File:From the jetty.jpg');
+    expect(after[1].photo!.file).toBe('File:Bay.jpg');
+    expect((after[1] as any).more).toBeUndefined();
+  });
 });

@@ -38,5 +38,26 @@ for (const e of next.places ?? []) {
   if (list.length > 1) e.more = list.slice(1);
   places++; photos += add.length; if (!now.length) gained++;
 }
+// one destination per photo file: where the previous build had it, else its own item before a nearby find
+const owner = new Map();
+for (const e of prev.places ?? []) for (const p of photosOf(e)) if (!owner.has(norm(p.file))) owner.set(norm(p.file), e.id);
+const holders = new Map();
+for (const e of next.places ?? []) for (const p of photosOf(e)) holders.set(norm(p.file), [...(holders.get(norm(p.file)) ?? []), e]);
+const rank = (e, f) => { const l = photosOf(e); const i = l.findIndex((p) => norm(p.file) === f); return (l[i].match === 'item' ? 0 : 2) + (i === 0 ? 0 : 1); };
+let dropped = 0;
+for (const [f, hs] of holders) {
+  const uniq = [...new Set(hs)];
+  if (uniq.length < 2) continue;
+  const prevId = owner.get(f);
+  const keep = uniq.find((e) => ids(e).includes(prevId)) ?? [...uniq].sort((a, b) => rank(a, f) - rank(b, f))[0];
+  for (const e of uniq) {
+    if (e === keep) continue;
+    const list = photosOf(e).filter((p) => norm(p.file) !== f);
+    delete e.photo; delete e.more;
+    if (list[0]) e.photo = list[0];
+    if (list.length > 1) e.more = list.slice(1);
+    dropped++;
+  }
+}
 fs.writeFileSync(nextFile, JSON.stringify(next));
-console.log(`kept from the previous build: ${photos} photos on ${places} places (${gained} would have had none)`);
+console.log(`kept from the previous build: ${photos} photos on ${places} places (${gained} would have had none); ${dropped} copies of a photo already on another place removed`);

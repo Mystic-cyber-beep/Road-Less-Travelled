@@ -400,5 +400,40 @@ export function keepPhotos(before: Entry[], after: Entry[], reviews: Record<stri
     if (list.length > 1) e.more = list.slice(1); else delete e.more;
     places++; photos += add.length;
   }
+  onePlacePerFile(after, before);
   return { places, photos };
+}
+
+/**
+ * A photo file belongs to one destination. When a rebuild lists it on two (a jetty's photo
+ * found again as a "nearby" photo of the bay), it stays where the previous build had it,
+ * otherwise where the new build matched it best (its own item before a nearby find).
+ */
+export function onePlacePerFile(after: Entry[], before: Entry[] = []): number {
+  const norm = (f: string) => f.replace(/_/g, ' ').toLowerCase();
+  const owner = new Map<string, string>();
+  for (const e of before) for (const p of allPhotos(e)) if (!owner.has(norm(p.file))) owner.set(norm(p.file), e.id);
+  const holders = new Map<string, Entry[]>();
+  for (const e of after) for (const p of allPhotos(e)) holders.set(norm(p.file), [...(holders.get(norm(p.file)) ?? []), e]);
+  const rank = (e: Entry, f: string) => {
+    const i = allPhotos(e).findIndex((p) => norm(p.file) === f);
+    const p = allPhotos(e)[i] as Photo & { match?: string };
+    return (p.match === 'item' ? 0 : 2) + (i === 0 ? 0 : 1);
+  };
+  let dropped = 0;
+  for (const [f, hs] of holders) {
+    const uniq = [...new Set(hs)];
+    if (uniq.length < 2) continue;
+    const prev = owner.get(f);
+    const keep = uniq.find((e) => e.id === prev || ((e as { aliases?: string[] }).aliases ?? []).includes(prev ?? '')) ?? [...uniq].sort((a, b) => rank(a, f) - rank(b, f))[0];
+    for (const e of uniq) {
+      if (e === keep) continue;
+      const list = allPhotos(e).filter((p) => norm(p.file) !== f);
+      delete e.photo; delete e.more;
+      if (list[0]) e.photo = list[0];
+      if (list.length > 1) e.more = list.slice(1);
+      dropped++;
+    }
+  }
+  return dropped;
 }
