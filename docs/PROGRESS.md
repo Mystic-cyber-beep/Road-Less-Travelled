@@ -198,6 +198,17 @@ galleries, and groups v2 with per-group sharing.
 - The "Into the Outback" achievement is Australia-specific content.
 - Android signs with the public Expo debug key (see ROADMAP R6).
 
+## 26 Dec 2026 (evening): Kara's QA evidence and floating navigation
+
+- Floating capsule tab bar (six tabs, shared bottom clearance `useTabClearance`, hidden while typing). To verify in walkthrough 97-*.
+- Android sheets above the keyboard. Build 1.0.100 showed results visible but a tap only closed the keyboard; the sheet now waits 300 ms before settling (screenshot 72-start-chosen).
+- Ubud 3 h → Campuhan Ridge Walk (curated, from Kara's sources); Kajeng pending until access is confirmed.
+- Tests (486): in-place upgrade keeps everything with no duplicates; two-person shared Bali board → days; restore message honest about photo bytes; one destination per photo file in the catalogue.
+- Recording test now measures wake-up → first saved fix, the last fix and the fix count, and checks Physical activity refused.
+- Build 1.0.100: all green. Recording kept growing while browsing (3 → 51 → 64 → 98 points); 3b clean (only watching before the kill, nothing for 60 s, woke on movement, recorded, saved); journey check 13/0.
+- Catalogue #11 merged: 271/2334 with a photo; promoted 199/489; SA 115/785.
+- Next: harvest #3 review → accepted.json → apply, then shipped counts by region.
+
 ## 26 Dec 2026: "execute the remaining work, no interim installs"
 
 No install links until the gate is met (Kara's pause). Status marks: ✅ tested, ☑️ built (emulator/CI) not proven on a phone.
