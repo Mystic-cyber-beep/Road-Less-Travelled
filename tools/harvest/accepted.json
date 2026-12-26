@@ -13852,6 +13852,883 @@
    ],
    "by": "development session: each photo looked at for subject and quality; licence from the source",
    "at": "2026-12-26"
+  },
+  "latefossen": {
+   "name": "Låtefossen",
+   "place": "ok",
+   "note": "falls",
+   "exists": true,
+   "existsBy": [
+    "wikidata Q37387 (name search within 15 km)"
+   ],
+   "wikidata": "Q37387",
+   "lonlat": [
+    6.5851666666667,
+    59.947666666667
+   ],
+   "arrival": null,
+   "photos": [
+    {
+     "file": "File:Brücke und Zwillingswasserfall Låtefossen Låtefoss in Norwegen IMG 2274WI.jpg",
+     "licence": "CC BY-SA 4.0",
+     "author": "Kora27",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/7d/Br%C3%BCcke_und_Zwillingswasserfall_L%C3%A5tefossen_L%C3%A5tefoss_in_Norwegen_IMG_2274WI.jpg/960px-Br%C3%BCcke_und_Zwillingswasserfall_L%C3%A5tefossen_L%C3%A5tefoss_in_Norwegen_IMG_2274WI.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+     "of": "Brücke und Zwillingswasserfall Låtefossen / Låtefoss in Norwegen. Odda Kommune, Hordaland."
+    },
+    {
+     "file": "File:Der Zwillingswasserfall in Norwegen. 2H1A1386WI.jpg",
+     "licence": "CC BY-SA 4.0",
+     "author": "Kora27",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/3f/Der_Zwillingswasserfall_in_Norwegen._2H1A1386WI.jpg/960px-Der_Zwillingswasserfall_in_Norwegen._2H1A1386WI.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+     "of": "Wasserfall Låtefossen / Låtefoss in Norwegen. Odda Kommune, Hordaland."
+    },
+    {
+     "file": "File:Låtefossen - Hordaland, Norway (32209528180).jpg",
+     "licence": "CC BY 2.0",
+     "author": "Daniel Zimmermann from Bayern, Deutschland (Germany)",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/27/L%C3%A5tefossen_-_Hordaland%2C_Norway_%2832209528180%29.jpg/960px-L%C3%A5tefossen_-_Hordaland%2C_Norway_%2832209528180%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by/2.0",
+     "of": "Norway 2016 Photo by Daniel Zimmermann"
+    },
+    {
+     "file": "File:Der Zwillingswasserfall in Norwegen...IMG 2298ВЕ.jpg",
+     "licence": "CC BY-SA 4.0",
+     "author": "Kora27",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/99/Der_Zwillingswasserfall_in_Norwegen...IMG_2298%D0%92%D0%95.jpg/960px-Der_Zwillingswasserfall_in_Norwegen...IMG_2298%D0%92%D0%95.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+     "of": "Der Zwillingswasserfall Låtefossen / Låtefoss zwischen Felsen in Norwegen. Odda Kommune, Hordaland."
+    },
+    {
+     "file": "File:00 N223 Låtefossen - Norwegen.jpg",
+     "licence": "CC BY-SA 4.0",
+     "author": "W. Bulach",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/8b/00_N223_L%C3%A5tefossen_-_Norwegen.jpg/960px-00_N223_L%C3%A5tefossen_-_Norwegen.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+     "of": "Unterer Teil des Låtefossen an der Fernstraße R13 (old). Der Zwillingswasserfall liegt in der norwegischen Provinz Horda"
+    }
+   ],
+   "by": "development session: each photo looked at for subject and quality; licence from the source",
+   "at": "2026-12-26"
+  },
+  "kjosfossen": {
+   "name": "Kjosfossen",
+   "place": "ok",
+   "note": "falls",
+   "exists": true,
+   "existsBy": [
+    "wikidata Q4566399 (name search within 15 km)"
+   ],
+   "wikidata": "Q4566399",
+   "lonlat": [
+    7.13565,
+    60.74695
+   ],
+   "arrival": null,
+   "photos": [
+    {
+     "file": "File:Kjosfossen og Kjosfossen haldeplass Rallarveien 2018 (0990).jpg",
+     "licence": "CC BY-SA 4.0",
+     "author": "Tomas Wangen",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d0/Kjosfossen_og_Kjosfossen_haldeplass_Rallarveien_2018_%280990%29.jpg/960px-Kjosfossen_og_Kjosfossen_haldeplass_Rallarveien_2018_%280990%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+     "of": "From the Navvy Road (local \"rallarvegen\") along the Bergen Railway"
+    },
+    {
+     "file": "File:Kjosfossen haldeplass Rallarvegen 2018 (145906).jpg",
+     "licence": "CC BY-SA 4.0",
+     "author": "Tore Sætre",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/cc/Kjosfossen_haldeplass_Rallarvegen_2018_%28145906%29.jpg/960px-Kjosfossen_haldeplass_Rallarvegen_2018_%28145906%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+     "of": "Kjosfossen Station on the Flåm railway"
+    },
+    {
+     "file": "File:Kjosfossen haldeplass Rallarvegen 2018 (145902).jpg",
+     "licence": "CC BY-SA 4.0",
+     "author": "Tore Sætre",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/db/Kjosfossen_haldeplass_Rallarvegen_2018_%28145902%29.jpg/960px-Kjosfossen_haldeplass_Rallarvegen_2018_%28145902%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+     "of": "Kjosfossen Station on the Flåm railway"
+    }
+   ],
+   "by": "development session: each photo looked at for subject and quality; licence from the source",
+   "at": "2026-12-26"
+  },
+  "borgund-stave-church": {
+   "name": "Borgund Stave Church",
+   "place": "ok",
+   "note": "church",
+   "exists": true,
+   "existsBy": [
+    "wikidata Q755010 (name search within 15 km)"
+   ],
+   "wikidata": "Q755010",
+   "lonlat": [
+    7.81224,
+    61.04724
+   ],
+   "arrival": null,
+   "photos": [
+    {
+     "file": "File:2018 Borgund Stave Church.jpg",
+     "licence": "CC BY-SA 2.0",
+     "author": "mendhak",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/73/2018_Borgund_Stave_Church.jpg/960px-2018_Borgund_Stave_Church.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+     "of": "Borgund Stave church, about 800 years old and made entirely of wood. It's located near Lærdal and to get it you have to "
+    },
+    {
+     "file": "File:00 5847 Stabkirche Borgund - Lærdal.jpg",
+     "licence": "CC BY-SA 4.0",
+     "author": "W. Bulach",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/69/00_5847_Stabkirche_Borgund_-_L%C3%A6rdal.jpg/960px-00_5847_Stabkirche_Borgund_-_L%C3%A6rdal.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+     "of": "Old and new Church. The Borgund church was probably built around the end of the 12th century. It is one of Norway's best"
+    },
+    {
+     "file": "File:00 5836 Stabkirche Borgund - Lærdal.jpg",
+     "licence": "CC BY-SA 4.0",
+     "author": "W. Bulach",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/3e/00_5836_Stabkirche_Borgund_-_L%C3%A6rdal.jpg/960px-00_5836_Stabkirche_Borgund_-_L%C3%A6rdal.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+     "of": "The Borgund church was probably built around the end of the 12th century. It is one of Norway's best preserved stave chu"
+    },
+    {
+     "file": "File:10 2024 Sogn og Fjordane 26.jpg",
+     "licence": "CC BY-SA 4.0",
+     "author": "Øyvind Holmstad",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c0/10_2024_Sogn_og_Fjordane_26.jpg/960px-10_2024_Sogn_og_Fjordane_26.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+     "of": "Exterior of Borgund Stave Church at Laerdal, Western Norway."
+    }
+   ],
+   "by": "development session: each photo looked at for subject and quality; licence from the source",
+   "at": "2026-12-26"
+  },
+  "urnes-stave-church": {
+   "name": "Urnes Stave Church",
+   "place": "ok",
+   "note": "church",
+   "exists": true,
+   "existsBy": [
+    "wikidata Q210678 (name search within 15 km)"
+   ],
+   "wikidata": "Q210678",
+   "lonlat": [
+    7.3225,
+    61.298055555556
+   ],
+   "arrival": null,
+   "photos": [
+    {
+     "file": "File:2023-07-04-Stabkirche Urnes-6781.jpg",
+     "licence": "CC BY-SA 4.0",
+     "author": "Superbass",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/4c/2023-07-04-Stabkirche_Urnes-6781.jpg/960px-2023-07-04-Stabkirche_Urnes-6781.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+     "of": "Stabkirche Urnes"
+    }
+   ],
+   "by": "development session: each photo looked at for subject and quality; licence from the source",
+   "at": "2026-12-26"
+  },
+  "briksdal-glacier": {
+   "name": "Briksdalsbreen",
+   "place": "ok",
+   "note": "glacier",
+   "exists": true,
+   "existsBy": [
+    "wikidata Q917018 (name search within 15 km)"
+   ],
+   "wikidata": "Q917018",
+   "lonlat": [
+    6.89,
+    61.665833333333
+   ],
+   "arrival": null,
+   "photos": [
+    {
+     "file": "File:Briksdalsbreen in Briksdalen, Sogn og Fjordane, Norway, 2013 June - 2.jpg",
+     "licence": "CC BY-SA 3.0",
+     "author": "Ximonic (Simo Räsänen)",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/9b/Briksdalsbreen_in_Briksdalen%2C_Sogn_og_Fjordane%2C_Norway%2C_2013_June_-_2.jpg/960px-Briksdalsbreen_in_Briksdalen%2C_Sogn_og_Fjordane%2C_Norway%2C_2013_June_-_2.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+     "of": "Briksdalsbreen in Briksdalen, Stryn municipality, Sogn og Fjordane, Norway in 2013 June."
+    },
+    {
+     "file": "File:Briksdalsbreen with glacial lake, Sogn og Fjordane, Norway, 2013 June.jpg",
+     "licence": "CC BY-SA 4.0",
+     "author": "Ximonic (Simo Räsänen)",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/db/Briksdalsbreen_with_glacial_lake%2C_Sogn_og_Fjordane%2C_Norway%2C_2013_June.jpg/960px-Briksdalsbreen_with_glacial_lake%2C_Sogn_og_Fjordane%2C_Norway%2C_2013_June.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+     "of": "Briksdalsbreen and its glacial lake in Briksdalen, Stryn municipality, Sogn og Fjordane, Norway in 2013 June."
+    },
+    {
+     "file": "File:Briksdalsbreen and the lake in Briksdalen, Stryn, Sogn og Fjordane, Norway, 2003 July.jpg",
+     "licence": "CC BY-SA 4.0",
+     "author": "Ximonic, Simo Räsänen (post-processing) &amp; Aulikki Räsänen (photograph)",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d4/Briksdalsbreen_and_the_lake_in_Briksdalen%2C_Stryn%2C_Sogn_og_Fjordane%2C_Norway%2C_2003_July.jpg/960px-Briksdalsbreen_and_the_lake_in_Briksdalen%2C_Stryn%2C_Sogn_og_Fjordane%2C_Norway%2C_2003_July.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+     "of": "Briksdalsbreen and the glacial lake in Briksdalen, Stryn, Sogn og Fjordane, Norway in 2003 July."
+    },
+    {
+     "file": "File:Briksdalsbreen-close-18july2006.jpg",
+     "licence": "CC BY-SA 3.0",
+     "author": "Jens Vinsrygg",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/fd/Briksdalsbreen-close-18july2006.jpg/960px-Briksdalsbreen-close-18july2006.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "http://creativecommons.org/licenses/by-sa/3.0/",
+     "of": "Briksdalsbreen from the lake"
+    },
+    {
+     "file": "File:Briksdalsbreen in September 2026 (01).jpg",
+     "licence": "CC BY-SA 4.0",
+     "author": "Pretzelles",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/3c/Briksdalsbreen_in_September_2026_%2801%29.jpg/960px-Briksdalsbreen_in_September_2026_%2801%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+     "of": "Briksdalsbreen in September 2026."
+    }
+   ],
+   "by": "development session: each photo looked at for subject and quality; licence from the source",
+   "at": "2026-12-26"
+  },
+  "dalsnibba": {
+   "name": "Dalsnibba",
+   "place": "ok",
+   "note": "viewpoint",
+   "exists": true,
+   "existsBy": [
+    "wikidata Q1158087 (name search within 15 km)"
+   ],
+   "wikidata": "Q1158087",
+   "lonlat": [
+    7.2691666666667,
+    62.048611111111
+   ],
+   "arrival": null,
+   "photos": [
+    {
+     "file": "File:\"Die höchste mit dem Auto erreichbare Fjordaussicht Europas\". 02.jpg",
+     "licence": "CC BY-SA 4.0",
+     "author": "Holger Uwe Schmitt",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/cb/%22Die_h%C3%B6chste_mit_dem_Auto_erreichbare_Fjordaussicht_Europas%22._02.jpg/960px-%22Die_h%C3%B6chste_mit_dem_Auto_erreichbare_Fjordaussicht_Europas%22._02.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+     "of": "The 1500 meter high mountain Dalsnibba."
+    },
+    {
+     "file": "File:\"Die höchste mit dem Auto erreichbare Fjordaussicht Europas\". 05.jpg",
+     "licence": "CC BY-SA 4.0",
+     "author": "Holger Uwe Schmitt",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d5/%22Die_h%C3%B6chste_mit_dem_Auto_erreichbare_Fjordaussicht_Europas%22._05.jpg/960px-%22Die_h%C3%B6chste_mit_dem_Auto_erreichbare_Fjordaussicht_Europas%22._05.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+     "of": "The 1500 meter high mountain Dalsnibba."
+    },
+    {
+     "file": "File:\"Die höchste mit dem Auto erreichbare Fjordaussicht Europas\". 06.jpg",
+     "licence": "CC BY-SA 4.0",
+     "author": "Holger Uwe Schmitt",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/cd/%22Die_h%C3%B6chste_mit_dem_Auto_erreichbare_Fjordaussicht_Europas%22._06.jpg/960px-%22Die_h%C3%B6chste_mit_dem_Auto_erreichbare_Fjordaussicht_Europas%22._06.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+     "of": "The 1500 meter high mountain Dalsnibba."
+    },
+    {
+     "file": "File:\"Die höchste mit dem Auto erreichbare Fjordaussicht Europas\". 04.jpg",
+     "licence": "CC BY-SA 4.0",
+     "author": "Holger Uwe Schmitt",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/0d/%22Die_h%C3%B6chste_mit_dem_Auto_erreichbare_Fjordaussicht_Europas%22._04.jpg/960px-%22Die_h%C3%B6chste_mit_dem_Auto_erreichbare_Fjordaussicht_Europas%22._04.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+     "of": "The 1500 meter high mountain Dalsnibba."
+    },
+    {
+     "file": "File:\"Die höchste mit dem Auto erreichbare Fjordaussicht Europas\". 03.jpg",
+     "licence": "CC BY-SA 4.0",
+     "author": "Holger Uwe Schmitt",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/8d/%22Die_h%C3%B6chste_mit_dem_Auto_erreichbare_Fjordaussicht_Europas%22._03.jpg/960px-%22Die_h%C3%B6chste_mit_dem_Auto_erreichbare_Fjordaussicht_Europas%22._03.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+     "of": "The 1500 meter high mountain Dalsnibba."
+    }
+   ],
+   "by": "development session: each photo looked at for subject and quality; licence from the source",
+   "at": "2026-12-26"
+  },
+  "flydalsjuvet": {
+   "name": "Flydalsjuvet",
+   "place": "ok",
+   "note": "viewpoint",
+   "exists": true,
+   "existsBy": [
+    "wikidata Q134077562 (name search within 15 km)"
+   ],
+   "wikidata": "Q134077562",
+   "lonlat": [
+    7.22201,
+    62.08782
+   ],
+   "arrival": null,
+   "photos": [
+    {
+     "file": "File:Norwegen - 2010-08-05 - Geiranger vom Flydalsjuvet aus - panoramio.jpg",
+     "licence": "CC BY 3.0",
+     "author": "giggel",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/88/Norwegen_-_2010-08-05_-_Geiranger_vom_Flydalsjuvet_aus_-_panoramio.jpg/960px-Norwegen_-_2010-08-05_-_Geiranger_vom_Flydalsjuvet_aus_-_panoramio.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by/3.0",
+     "of": "Norwegen - 2010-08-05 - Geiranger vom Flydalsjuvet aus"
+    },
+    {
+     "file": "File:View of Geiranger, as seen from Flydalsjuvet Viewpoint 20150604 1.jpg",
+     "licence": "CC BY-SA 4.0",
+     "author": "DXR",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/54/View_of_Geiranger%2C_as_seen_from_Flydalsjuvet_Viewpoint_20150604_1.jpg/960px-View_of_Geiranger%2C_as_seen_from_Flydalsjuvet_Viewpoint_20150604_1.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+     "of": "A view of Geiranger town as well as the nearby Geirangerfjorden as seen from the Flydalsjuvet viewpoint"
+    },
+    {
+     "file": "File:Geirangerfjord Viewed from Flydalsjuvet Viewpoint - 2013.08 - panoramio.jpg",
+     "licence": "CC BY 3.0",
+     "author": "rheins",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/2c/Geirangerfjord_Viewed_from_Flydalsjuvet_Viewpoint_-_2013.08_-_panoramio.jpg/960px-Geirangerfjord_Viewed_from_Flydalsjuvet_Viewpoint_-_2013.08_-_panoramio.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by/3.0",
+     "of": "Geirangerfjord Viewed from Flydalsjuvet Viewpoint - 2013.08"
+    },
+    {
+     "file": "File:2010-08-05 - Geiranger - Costa Magica im engen Fjord vom Aussichtspunkt Flydalsjuvet aus - panoramio.jpg",
+     "licence": "CC BY 3.0",
+     "author": "Edgar El",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e1/2010-08-05_-_Geiranger_-_Costa_Magica_im_engen_Fjord_vom_Aussichtspunkt_Flydalsjuvet_aus_-_panoramio.jpg/960px-2010-08-05_-_Geiranger_-_Costa_Magica_im_engen_Fjord_vom_Aussichtspunkt_Flydalsjuvet_aus_-_panoramio.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by/3.0",
+     "of": "Part of Geiranger"
+    },
+    {
+     "file": "File:View to Geiranger from Flydalsjuvet, 2013 June.jpg",
+     "licence": "CC BY-SA 3.0",
+     "author": "Ximonic (Simo Räsänen)",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f3/View_to_Geiranger_from_Flydalsjuvet%2C_2013_June.jpg/960px-View_to_Geiranger_from_Flydalsjuvet%2C_2013_June.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+     "of": "A view to Geiranger and Geirangerfjorden from Flydalsjuvet in Stranda municipality, Møre og Romsdal, Norway in 2013 June"
+    }
+   ],
+   "by": "development session: each photo looked at for subject and quality; licence from the source",
+   "at": "2026-12-26"
+  },
+  "ornesvingen": {
+   "name": "Ørnesvingen",
+   "place": "ok",
+   "note": "viewpoint",
+   "exists": true,
+   "existsBy": [
+    "wikidata Q18689760 (name search within 15 km)"
+   ],
+   "wikidata": "Q18689760",
+   "lonlat": [
+    7.1667927,
+    62.126084
+   ],
+   "arrival": null,
+   "photos": [
+    {
+     "file": "File:Stranda Geirangerfjord lub 2025-07-29 img08.jpg",
+     "licence": "CC BY 4.0",
+     "author": "Lukas Beck",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f0/Stranda_Geirangerfjord_lub_2025-07-29_img08.jpg/960px-Stranda_Geirangerfjord_lub_2025-07-29_img08.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by/4.0",
+     "of": "Geirangerfjord in Stranda Municipality, Møre og Romsdal, Norway"
+    },
+    {
+     "file": "File:Norwegen 1998 (356) Adlerstraße (48966195608).jpg",
+     "licence": "CC BY-SA 2.0",
+     "author": "Rüdiger Stehn from Kiel, Deutschland",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/dc/Norwegen_1998_%28356%29_Adlerstra%C3%9Fe_%2848966195608%29.jpg/960px-Norwegen_1998_%28356%29_Adlerstra%C3%9Fe_%2848966195608%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+     "of": "Fahrt von Innvik nach Trollstigen (Tag 6): Blick von der &lt;a href=\"https://de.wikipedia.org/wiki/Adlerstraße\" rel=\"nor"
+    }
+   ],
+   "by": "development session: each photo looked at for subject and quality; licence from the source",
+   "at": "2026-12-26"
+  },
+  "mardalsfossen": {
+   "name": "Mardalsfossen",
+   "place": "ok",
+   "note": "falls",
+   "exists": true,
+   "existsBy": [
+    "wikidata Q1471951 (name search within 15 km)"
+   ],
+   "wikidata": "Q1471951",
+   "lonlat": [
+    8.1199,
+    62.4714
+   ],
+   "arrival": null,
+   "photos": [
+    {
+     "file": "File:Mardalsfossen i Eikesdal.jpg",
+     "licence": "CC BY-SA 4.0",
+     "author": "Ottis",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f5/Mardalsfossen_i_Eikesdal.jpg/960px-Mardalsfossen_i_Eikesdal.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+     "of": "Mardalsfossen i Eikesdal."
+    },
+    {
+     "file": "File:Mardalsfossen.jpg",
+     "licence": "CC BY-SA 2.0",
+     "author": "Ernst Vikne",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/cd/Mardalsfossen.jpg/960px-Mardalsfossen.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+     "of": "Mardalsfossen"
+    },
+    {
+     "file": "File:Mardalsfossen 01.jpg",
+     "licence": "CC BY-SA 2.0",
+     "author": "Unknown author",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/97/Mardalsfossen_01.jpg/960px-Mardalsfossen_01.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by-sa/2.0"
+    },
+    {
+     "file": "File:2012-07 Mardalsfossen.jpg",
+     "licence": "CC BY-SA 3.0",
+     "author": "Chell Hill",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/3c/2012-07_Mardalsfossen.jpg/960px-2012-07_Mardalsfossen.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+     "of": "Mardalsfossen in Nesset, Norway"
+    },
+    {
+     "file": "File:Mardalsfossen Waterfall Norway 2004.jpg",
+     "licence": "Public domain",
+     "author": "Peter John Acklam",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/27/Mardalsfossen_Waterfall_Norway_2004.jpg/960px-Mardalsfossen_Waterfall_Norway_2004.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "of": "The Mardalsfossen waterfall in Romsdal, Norway. The photograph shows the Mardalsfossen waterfall in the valley Eikesdale"
+    }
+   ],
+   "by": "development session: each photo looked at for subject and quality; licence from the source",
+   "at": "2026-12-26"
+  },
+  "reine": {
+   "name": "Reine",
+   "place": "ok",
+   "note": "village",
+   "exists": true,
+   "existsBy": [
+    "wikidata Q593597 (name search within 15 km)"
+   ],
+   "wikidata": "Q593597",
+   "lonlat": [
+    13.089444444444,
+    67.932222222222
+   ],
+   "arrival": null,
+   "photos": [
+    {
+     "file": "File:Reine i Lofoten LC0148.jpg",
+     "licence": "CC BY-SA 2.0 de",
+     "author": "Jörg Hempel",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/4b/Reine_i_Lofoten_LC0148.jpg/960px-Reine_i_Lofoten_LC0148.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by-sa/2.0/de/deed.en",
+     "of": "Reine on the Lofoten island Moskenesøy"
+    },
+    {
+     "file": "File:Lofoten - Fischerdorf Reine.jpg",
+     "licence": "CC BY 4.0",
+     "author": "Ralf Hüsges",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/0f/Lofoten_-_Fischerdorf_Reine.jpg/960px-Lofoten_-_Fischerdorf_Reine.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by/4.0",
+     "of": "Fischerdorf Reine"
+    },
+    {
+     "file": "File:Hammarskaftet at Reine, Lofoten, Norway, 2015 September.jpg",
+     "licence": "CC BY-SA 3.0",
+     "author": "Ximonic (Simo Räsänen)",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/2f/Hammarskaftet_at_Reine%2C_Lofoten%2C_Norway%2C_2015_September.jpg/960px-Hammarskaftet_at_Reine%2C_Lofoten%2C_Norway%2C_2015_September.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+     "of": "Hammarskaftet mountain behind some houses of Reine as seen over Reinevågen, Moskenes, Lofoten, Norway in 2015 September."
+    }
+   ],
+   "by": "development session: each photo looked at for subject and quality; licence from the source",
+   "at": "2026-12-26"
+  },
+  "reinebringen": {
+   "name": "Reinebringen",
+   "place": "ok",
+   "note": "peak",
+   "exists": true,
+   "existsBy": [
+    "wikidata Q31652043 (name search within 15 km)"
+   ],
+   "wikidata": "Q31652043",
+   "lonlat": [
+    13.07532,
+    67.9261
+   ],
+   "arrival": null,
+   "photos": [
+    {
+     "file": "File:Fjellet Reinebringen i høstfarger.jpg",
+     "licence": "CC BY-SA 4.0",
+     "author": "Lofotenfriluftsrad",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d6/Fjellet_Reinebringen_i_h%C3%B8stfarger.jpg/960px-Fjellet_Reinebringen_i_h%C3%B8stfarger.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+     "of": "Fjellet Reinebringen i høstfarger"
+    },
+    {
+     "file": "File:Reinebringen by Night, Lofoten, Norway.jpg",
+     "licence": "CC BY-SA 2.0",
+     "author": "Christoph Strässler",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/4a/Reinebringen_by_Night%2C_Lofoten%2C_Norway.jpg/960px-Reinebringen_by_Night%2C_Lofoten%2C_Norway.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+     "of": "Reinebringen"
+    }
+   ],
+   "by": "development session: each photo looked at for subject and quality; licence from the source",
+   "at": "2026-12-26"
+  },
+  "hamnoy": {
+   "name": "Hamnøy",
+   "place": "ok",
+   "note": "village",
+   "exists": true,
+   "existsBy": [
+    "wikidata Q1776894 (name search within 15 km)"
+   ],
+   "wikidata": "Q1776894",
+   "lonlat": [
+    13.131666666667,
+    67.945555555556
+   ],
+   "arrival": null,
+   "photos": [
+    {
+     "file": "File:Hamnoy Lofoten Noorwegen.jpg",
+     "licence": "CC BY-SA 4.0",
+     "author": "Luxil",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/59/Hamnoy_Lofoten_Noorwegen.jpg/960px-Hamnoy_Lofoten_Noorwegen.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+     "of": "Hamnøy, Lofoten, Noorwegen"
+    },
+    {
+     "file": "File:Hamnøy Harbor (15390311826).jpg",
+     "licence": "CC BY-SA 2.0",
+     "author": "Christoph Strässler from Oberdorf BL, Schweiz",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/07/Hamn%C3%B8y_Harbor_%2815390311826%29.jpg/960px-Hamn%C3%B8y_Harbor_%2815390311826%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+     "of": "Hamnøy Harbor"
+    },
+    {
+     "file": "File:Hamnoy Red Cabins.jpg",
+     "licence": "CC BY-SA 2.0",
+     "author": "Eric Kilby",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/6d/Hamnoy_Red_Cabins.jpg/960px-Hamnoy_Red_Cabins.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+     "of": "Hamnoy Red Cabins"
+    },
+    {
+     "file": "File:Hamnoy marina.jpg",
+     "licence": "CC BY-SA 4.0",
+     "author": "Giladtop",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/33/Hamnoy_marina.jpg/960px-Hamnoy_marina.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0"
+    },
+    {
+     "file": "File:Hamnoy le port.jpg",
+     "licence": "CC BY-SA 4.0",
+     "author": "Wikibphil",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a2/Hamnoy_le_port.jpg/960px-Hamnoy_le_port.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+     "of": "photo d'hamnoy le port"
+    },
+    {
+     "file": "File:Aurora Wave.jpg",
+     "licence": "CC BY-SA 2.0",
+     "author": "Eric Kilby",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f4/Aurora_Wave.jpg/960px-Aurora_Wave.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+     "of": "Aurora Wave"
+    }
+   ],
+   "by": "development session: each photo looked at for subject and quality; licence from the source",
+   "at": "2026-12-26"
+  },
+  "nusfjord": {
+   "name": "Nusfjord",
+   "place": "ok",
+   "note": "village",
+   "exists": true,
+   "existsBy": [
+    "wikidata Q116897991 (name search within 15 km)"
+   ],
+   "wikidata": "Q116897991",
+   "lonlat": [
+    13.34564,
+    68.03591
+   ],
+   "arrival": null,
+   "photos": [
+    {
+     "file": "File:Nusfjord in Flakstad, Nordland, Norway, 2022 June - 2.jpg",
+     "licence": "CC BY-SA 4.0",
+     "author": "Ximonic (Simo Räsänen)",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/1d/Nusfjord_in_Flakstad%2C_Nordland%2C_Norway%2C_2022_June_-_2.jpg/960px-Nusfjord_in_Flakstad%2C_Nordland%2C_Norway%2C_2022_June_-_2.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+     "of": "Nusfjord fishing village in Flakstad, Nordland, Norway in 2022 June."
+    },
+    {
+     "file": "File:Buildings of Nusfjord fishing village by Nusfjorden in Flakstad, Nordland, Norway, 2022 June.jpg",
+     "licence": "CC BY-SA 4.0",
+     "author": "Ximonic (Simo Räsänen)",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/cf/Buildings_of_Nusfjord_fishing_village_by_Nusfjorden_in_Flakstad%2C_Nordland%2C_Norway%2C_2022_June.jpg/960px-Buildings_of_Nusfjord_fishing_village_by_Nusfjorden_in_Flakstad%2C_Nordland%2C_Norway%2C_2022_June.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+     "of": "Buildings of Nusfjord fishing village by Nusfjorden in Flakstad, Nordland, Norway in 2022 June."
+    },
+    {
+     "file": "File:Nusfjord lub 2025-07-23.jpg",
+     "licence": "CC BY 4.0",
+     "author": "Lukas Beck",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/76/Nusfjord_lub_2025-07-23.jpg/960px-Nusfjord_lub_2025-07-23.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by/4.0",
+     "of": "Nusfjord in the municipality of Flakstad, Nordland, Norway. Vikten is a small, remote village in the southeast of the is"
+    },
+    {
+     "file": "File:Nusfjord kraftstasjon.jpg",
+     "licence": "CC BY-SA 4.0",
+     "author": "PeltonMan",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/43/Nusfjord_kraftstasjon.jpg/960px-Nusfjord_kraftstasjon.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+     "of": "Nusfjord kraftstasjon fra 1905. Fredet kulturminne"
+    },
+    {
+     "file": "File:Houses of Nusfjord in Flakstad, Nordland, Norway, 2022 June.jpg",
+     "licence": "CC BY-SA 4.0",
+     "author": "Ximonic (Simo Räsänen)",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/49/Houses_of_Nusfjord_in_Flakstad%2C_Nordland%2C_Norway%2C_2022_June.jpg/960px-Houses_of_Nusfjord_in_Flakstad%2C_Nordland%2C_Norway%2C_2022_June.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+     "of": "Houses of Nusfjord fishing village in Flakstad, Nordland, Norway in 2022 June."
+    }
+   ],
+   "by": "development session: each photo looked at for subject and quality; licence from the source",
+   "at": "2026-12-26"
+  },
+  "roros": {
+   "name": "Røros",
+   "place": "ok",
+   "note": "town",
+   "exists": true,
+   "existsBy": [
+    "wikidata Q10428572 (name search within 15 km)"
+   ],
+   "wikidata": "Q10428572",
+   "lonlat": [
+    11.3842,
+    62.57468
+   ],
+   "arrival": null,
+   "photos": [
+    {
+     "file": "File:Røros - Kjerkgata (736986804).jpg",
+     "licence": "CC BY-SA 2.0",
+     "author": "Randi Hausken from Bærum, Norway",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/73/R%C3%B8ros_-_Kjerkgata_%28736986804%29.jpg/960px-R%C3%B8ros_-_Kjerkgata_%28736986804%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+     "of": "From Røros - Kjerkgata"
+    },
+    {
+     "file": "File:Bergstaden Røros Røros kirke Bergstadens Ziir Hyttklokka Trøndelag Norway (2022.10.01).jpg",
+     "licence": "CC BY-SA 4.0",
+     "author": "Geir Hval (www.MacWhale.eu)",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/4a/Bergstaden_R%C3%B8ros_R%C3%B8ros_kirke_Bergstadens_Ziir_Hyttklokka_Tr%C3%B8ndelag_Norway_%282022.10.01%29.jpg/960px-Bergstaden_R%C3%B8ros_R%C3%B8ros_kirke_Bergstadens_Ziir_Hyttklokka_Tr%C3%B8ndelag_Norway_%282022.10.01%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+     "of": "Høst på Røros, Trøndelag"
+    },
+    {
+     "file": "File:Bergstaden Røros Røros kirke Bergstadens Ziir Slegghaugan Smelthytta Trøndelag Norway (2022.08.04).jpg",
+     "licence": "CC BY-SA 4.0",
+     "author": "Geir Hval (www.MacWhale.eu)",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/4e/Bergstaden_R%C3%B8ros_R%C3%B8ros_kirke_Bergstadens_Ziir_Slegghaugan_Smelthytta_Tr%C3%B8ndelag_Norway_%282022.08.04%29.jpg/960px-Bergstaden_R%C3%B8ros_R%C3%B8ros_kirke_Bergstadens_Ziir_Slegghaugan_Smelthytta_Tr%C3%B8ndelag_Norway_%282022.08.04%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+     "of": "Bergstaden Røros - med Røros kirke (Bergstadens Ziir) fra 1784 til venstre og Slegghaugan med Smelthytta (opprinnelig fr"
+    },
+    {
+     "file": "File:Bergstaden Røros Røros kirke Bergstadens Ziir Hyttklokka Trøndelag Norway (2022.08.04).jpg",
+     "licence": "CC BY-SA 4.0",
+     "author": "Geir Hval (www.MacWhale.eu)",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c7/Bergstaden_R%C3%B8ros_R%C3%B8ros_kirke_Bergstadens_Ziir_Hyttklokka_Tr%C3%B8ndelag_Norway_%282022.08.04%29.jpg/960px-Bergstaden_R%C3%B8ros_R%C3%B8ros_kirke_Bergstadens_Ziir_Hyttklokka_Tr%C3%B8ndelag_Norway_%282022.08.04%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+     "of": "Røros med Hyttklokka og Bergstadens Ziir, Trøndelag"
+    },
+    {
+     "file": "File:Brødrene Krogs Uldvarefabrik, Røros, South view 20150616 1.jpg",
+     "licence": "CC BY-SA 4.0",
+     "author": "DXR",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/aa/Br%C3%B8drene_Krogs_Uldvarefabrik%2C_R%C3%B8ros%2C_South_view_20150616_1.jpg/960px-Br%C3%B8drene_Krogs_Uldvarefabrik%2C_R%C3%B8ros%2C_South_view_20150616_1.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+     "of": "A south view of the Brødrene Krogs Uldvarefabrik in Røros"
+    }
+   ],
+   "by": "development session: each photo looked at for subject and quality; licence from the source",
+   "at": "2026-12-26"
+  },
+  "saltstraumen": {
+   "name": "Saltstraumen",
+   "place": "ok",
+   "note": "current",
+   "exists": true,
+   "existsBy": [
+    "wikidata Q141754155 (name search within 15 km)"
+   ],
+   "wikidata": "Q141754155",
+   "lonlat": [
+    14.626462,
+    67.232299
+   ],
+   "arrival": null,
+   "photos": [
+    {
+     "file": "File:Saltstraumen - panoramio.jpg",
+     "licence": "CC BY-SA 3.0",
+     "author": "Paul Berzinn",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/3a/Saltstraumen_-_panoramio.jpg/960px-Saltstraumen_-_panoramio.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+     "of": "Saltstraumen"
+    },
+    {
+     "file": "File:Saltstraumen and Børvasstindene - Bodø, Norway 2023-07-17 (03).jpg",
+     "licence": "CC BY-SA 4.0",
+     "author": "Ryan Hodnett",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/9b/Saltstraumen_and_B%C3%B8rvasstindene_-_Bod%C3%B8%2C_Norway_2023-07-17_%2803%29.jpg/960px-Saltstraumen_and_B%C3%B8rvasstindene_-_Bod%C3%B8%2C_Norway_2023-07-17_%2803%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+     "of": "Saltstraumen and Børvasstindene in Bodø, Norway."
+    },
+    {
+     "file": "File:Saltstraumen - Bodø, Norway 2023-07-17 (01).jpg",
+     "licence": "CC BY-SA 4.0",
+     "author": "Ryan Hodnett",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/93/Saltstraumen_-_Bod%C3%B8%2C_Norway_2023-07-17_%2801%29.jpg/960px-Saltstraumen_-_Bod%C3%B8%2C_Norway_2023-07-17_%2801%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+     "of": "Saltstraumen in Bodø, Norway."
+    }
+   ],
+   "by": "development session: each photo looked at for subject and quality; licence from the source",
+   "at": "2026-12-26"
+  },
+  "gaustatoppen": {
+   "name": "Gaustatoppen",
+   "place": "ok",
+   "note": "summit",
+   "exists": true,
+   "existsBy": [
+    "wikidata Q15694975 (name search within 15 km)"
+   ],
+   "wikidata": "Q15694975",
+   "lonlat": [
+    8.65569444,
+    59.85044444
+   ],
+   "arrival": null,
+   "photos": [
+    {
+     "file": "File:Gaustatoppen (21810404605).jpg",
+     "licence": "CC BY-SA 2.0",
+     "author": "NVE from Norway",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/13/Gaustatoppen_%2821810404605%29.jpg/960px-Gaustatoppen_%2821810404605%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+     "of": "Gausta, Rjukan"
+    },
+    {
+     "file": "File:Gaustatoppen again.jpg",
+     "licence": "CC BY 2.0",
+     "author": "Julian-G. Albert",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/0c/Gaustatoppen_again.jpg/960px-Gaustatoppen_again.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by/2.0",
+     "of": "Gaustatoppen again"
+    },
+    {
+     "file": "File:Gaustatoppen - panoramio (2).jpg",
+     "licence": "CC BY-SA 3.0",
+     "author": "Janusz Cimoszuk",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c2/Gaustatoppen_-_panoramio_%282%29.jpg/960px-Gaustatoppen_-_panoramio_%282%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+     "of": "Gaustatoppen"
+    },
+    {
+     "file": "File:Gaustatoppen - panoramio (1).jpg",
+     "licence": "CC BY 3.0",
+     "author": "balepc",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/81/Gaustatoppen_-_panoramio_%281%29.jpg/960px-Gaustatoppen_-_panoramio_%281%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by/3.0",
+     "of": "Gaustatoppen"
+    },
+    {
+     "file": "File:Kvitåvatn from Gaustatoppen.jpg",
+     "licence": "CC BY-SA 4.0",
+     "author": "Krib",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/2b/Kvit%C3%A5vatn_from_Gaustatoppen.jpg/960px-Kvit%C3%A5vatn_from_Gaustatoppen.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+     "of": "Kvitåvatn seen from Gaustatoppen looking northwest"
+    }
+   ],
+   "by": "development session: each photo looked at for subject and quality; licence from the source",
+   "at": "2026-12-26"
   }
  }
 }
