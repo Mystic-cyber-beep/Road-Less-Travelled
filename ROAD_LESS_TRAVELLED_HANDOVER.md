@@ -13,6 +13,15 @@
 >
 > **Contains no passwords, keys, secrets or user data.**
 
+## 27 Dec 10:17 founder-approved enhancement — choose your own adventure theme
+
+Connor suggested allowing people to choose an app theme; Kara likes the neutral original but approved optional more colourful alternatives. Keep the approved Road Less Travelled forest/ivory/amber brand as the default, and the R-road logo, typography, navigation, layout and imagery recognisably the same throughout.
+
+- Add a simple Profile → Appearance selector with visual palette previews: Forest (original, default), Coastal (ocean blue and sand), Outback (terracotta and warm gold), Sunset (plum and burnt orange). Offer the original theme to everyone and do not replace it, or change it automatically on upgrade. Keep map road colours/purpose colours as separate personal settings and ensure recording/safety/status colours remain understandable.
+- Implement using shared semantic theme tokens, not scattered screen-specific colour overrides. Apply across Home, map controls, Journeys, Feed, Discover, My Pins, Profile, Passport, planner, sheets, buttons, floating navigation and supported widgets. Preserve existing light/dark/system preference, readable contrast, icons and accessible controls; show palette previews with text labels and selected state, and allow changing back in one tap.
+- Save personal preference across app restarts and upgrades without modifying journeys, pins, notes, imagery, location permissions or map data. Check every palette in light/dark (including map/recording controls and floating bar), and test switching/resetting and persistence. Keep actual place photos true to life; do not tint them as a theme.
+- Fold this into the next consolidated build; do not hold up the current preview or the higher-priority real photographs, genuine worldwide recommendations, recording reliability and working planner/boards. No extra APK download for this feature alone. Work through reversible blockers and test through Profile → Appearance, recording what hasn't been verified.
+
 ## 26 Dec 19:41 founder design request — floating bottom navigation
 
 Kara explicitly wants the floating bottom bar she sees in modern apps: a rounded horizontal capsule, inset from both sides, with content visible around/beneath it instead of a full-width rectangular footer. Use that interaction pattern with our own Road Less Travelled outdoor brand (not an Instagram copy). Apply it consistently across all primary tabs in the consolidated build, no separate download.
