@@ -7,7 +7,7 @@
 ## Where things stand
 
 - **Released to the family (main):** 1.0.12 (Android APK, GitHub release `android-latest`).
-- **Test branch:** `claude/hopeful-carson-w8t3ch` (APK 1.0.100+ in CI, not offered: Kara's download pause). Prerelease APK `android-latest-claude-hopeful-carson-w8t3ch`;
+- **Test branch:** `claude/hopeful-carson-w8t3ch` (APK 1.0.109 in CI, not offered: Kara's download pause). Prerelease APK `android-latest-claude-hopeful-carson-w8t3ch`;
   unsigned iPhone IPA `ios-latest-claude-hopeful-carson-w8t3ch`. **Do not merge to main until Kara approves.**
 - **Current phase:** Phase 1 (secure foundations and worldwide basics).
 
@@ -197,6 +197,16 @@ galleries, and groups v2 with per-group sharing.
 - The map reopens where it was left (first run: world view; upgrades: the latest explored road).
 - The "Into the Outback" achievement is Australia-specific content.
 - Android signs with the public Expo debug key (see ROADMAP R6).
+
+## 26 Dec 2026 (night): photos in the app, build 1.0.107 reviewed, CI releases fixed
+
+- Harvest round 4 reviewed by eye on contact sheets: 119 of 154 places accepted (wrong place, plaques, vehicles, insects, archive prints and portraits rejected). Only Wikimedia Commons photos are used; a photo is never put on two places. The app now ships 821 photos on 383 of 2,423 places (was 555 on 284); promoted 275/552 (50%, was 43%).
+- A worldwide pick's extra photos now follow the catalogue entry's own photos instead of being dropped (test added). 488 tests, tsc clean.
+- Build 1.0.107 passed. Recording 3b latency: first saved fix 10 s after sensing (40 s after moving off, the test's deliberate 30 s gap), last fix 121 s after sensing, 33 fixes, journey processing. Floating bar (97-*): six tabs, clear of content, light and dark. Permission-refused readiness screen shows "Not ready: 1 thing to fix".
+- Walkthrough: 80 missed taps recorded with a screenshot and layout each. Causes fixed in the scripts: sheet layout offset while the keyboard is up (Android pans the pop-up; tapping what you see works), tab label matching, board card centre opening its cover gallery, controls now below the fold, and a stray back. App note: inside a pop-up the accessibility positions are ~750 px off while the keyboard is up (TalkBack); 📋 to look at.
+- Mount Barker Summit's photo (hazy sky, 960 px) removed: it made a poor Home hero.
+- CI: GitHub refuses a release tag on a commit that changes a workflow file. Releases now tag the default branch when that happens, are created before the old one is removed, and harvest keeps its cache on failure.
+- Harvest round 5 (the last 192 requested places) running; then the same review.
 
 ## 26 Dec 2026 (evening): Kara's QA evidence and floating navigation
 
