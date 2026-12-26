@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { LonLat, haversine } from '../core/geo';
-import { INTERESTS, Outing, OutingCandidate, OutingPrefs, OutingResult, OutingStop, THEMED_INTERESTS, VISIT_MIN, budgetMinutes, budgetShape, buildOutings, legEstimate, recompute } from '../core/outings';
+import { INTERESTS, Outing, OutingCandidate, OutingPrefs, OutingResult, OutingStop, THEMED_INTERESTS, VISIT_MIN, budgetMinutes, budgetShapeAt, buildOutings, legEstimate, recompute } from '../core/outings';
 import { PLACE_KINDS, Place, PlaceKind, THEMED_KINDS, isChain, isSuggestable, mergeSamePlaces, placeLabel, withContext } from '../core/places';
 import { asPlace, catalogueIn } from './catalogue';
 import { boxAround } from './places';
@@ -74,7 +74,7 @@ export async function planOutings(prefs: OutingPrefs, onProgress: (m: string) =>
   // how far to look follows the time you have: around the start for a round trip; for a one-way trip,
   // a corridor around the way there, as wide as the spare time allows
   const spareMin = to ? Math.max(0, budget - legEstimate(from, to).min) : budget;
-  const reach = to ? { maxKm: Math.min(60, Math.max(8, spareMin * 0.35)) } : { maxKm: budgetShape(budget).maxKm };
+  const reach = to ? { maxKm: Math.min(60, Math.max(8, spareMin * 0.35)) } : { maxKm: budgetShapeAt(budget, from).maxKm };
   const points = searchPoints(from, to);
   const themedKinds = [...new Set(prefs.interests.filter((i) => THEMED_INTERESTS.includes(i)).flatMap((i) => INTERESTS[i].kinds))];
   const places: Place[] = [];
@@ -101,7 +101,9 @@ export async function planOutings(prefs: OutingPrefs, onProgress: (m: string) =>
   onProgress('Choosing places worth the trip and checking which roads you know…');
   // the recommendation gate: destinations and stops are verified or type-confirmed places only
   await loadReports().catch(() => []);
-  const usable = recommendOnly(withContext([...mergeSamePlaces(places.filter((p) => p.name && isSuggestable(p)), haversine), ...scenicPlaces()], haversine));
+  // the reviewed scenic drives in reach (either end), not every drive in the world
+  const drives = scenicPlaces().filter((d) => [d.lonlat, d.route!.to].some((e) => (to ? toSegment(from!, to, e) <= reach.maxKm * 1000 : haversine(from!, e) <= wide * 1000)));
+  const usable = recommendOnly(withContext([...mergeSamePlaces(places.filter((p) => p.name && isSuggestable(p)), haversine), ...drives], haversine));
   const me = store.get().me.id;
   // the explored check runs only for places that could be part of an outing (nearest first)
   const nearest = (list: Place[], n: number) => list.map((p) => ({ p, d: to ? toSegment(from!, to, p.lonlat) : haversine(from!, p.lonlat) })).sort((a, b) => a.d - b.d).slice(0, n);
@@ -111,7 +113,9 @@ export async function planOutings(prefs: OutingPrefs, onProgress: (m: string) =>
     const cur = curatedFor(p);
     cands.push({
       ...p, ...(cur && !p.info.description ? { info: { ...p.info, description: cur.curation.why } } : {}),
-      photo: hasKnownPhoto(p) || !!cur, ...(cur ? { curated: plannerNote(cur) } : {}),
+      photo: hasKnownPhoto(p) || !!cur,
+      // the reviewed walk counts in the time there; a checked car park is where the drive goes
+      ...(cur ? { curated: { ...plannerNote(cur), ...(cur.curation.walk ? { walkMin: cur.curation.walk.min } : {}), ...(cur.curation.arrival && (!prefs.sealedOnly || cur.curation.arrival.vehicle === '2wd') ? { arrival: cur.curation.arrival.lonlat } : {}) } } : {}),
       exploredKmNear: prefs.newRoads ? await exploredNear(p.lonlat, [me, 'local']) : 0,
     });
   }

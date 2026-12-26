@@ -3,7 +3,7 @@ import { idsOf, samePlace } from './canonical';
 import { PLACE_KINDS, Place, PlaceKind, PlaceSource, THEMED_KINDS } from './places';
 import {
   Outing, OutingCandidate, OutingPrefs, OutingStop, budgetMinutes, cautionsFor, fmtBudget, fmtDuration, legEstimate, notability,
-  recompute, visitFor, whyGo,
+  bestOrder, recompute, sameStop, visitFor, whyGo,
 } from './outings';
 
 /**
@@ -355,6 +355,9 @@ export function planFromBoard(input: BoardPlanInput): BoardPlan {
     if (p.id === input.startPinId) continue; // the start itself
     if (p.origin === 'route') { omitted.push({ pinId: p.id, name: pinLabel(p), reason: 'A shared route: open it to follow its own stops' }); continue; }
     if (p.place.kind === 'scenic') { omitted.push({ pinId: p.id, name: pinLabel(p), reason: 'A scenic drive: open it on the map to drive it' }); continue; }
+    // the same place pinned twice (e.g. from a post and from its place card): one stop
+    const twin = pool.find((q) => samePinPlace(q.place, p.place) || sameStop(pinAsPlace(q), pinAsPlace(p)));
+    if (twin) { omitted.push({ pinId: p.id, name: pinLabel(p), reason: `The same place as ${pinLabel(twin)}: planned once` }); continue; }
     pool.push(p);
   }
   const stopFor = (c: OutingCandidate, main: boolean, extra = false): OutingStop => ({
@@ -426,7 +429,8 @@ export function planFromBoard(input: BoardPlanInput): BoardPlan {
     if (options[0]) { order = options[0].stops; extra = options[0].c; }
   }
 
-  order = withMain(order);
+  // the best driving order for the stops chosen (no zig-zag), each keeping its role
+  order = withMain(bestOrder(input.from, order, input.finish?.lonlat ?? input.from));
   let r = recompute(input.from, order, input.finish?.lonlat);
   // the destination gets a little more time than a stop on the way: if that tips it over, drop the extra, then the last pin added
   while (r.totalMin > budget && order.length > 1) {

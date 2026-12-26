@@ -7,7 +7,7 @@ import { OutingSummary } from '../components/OutingSummary';
 import { Segmented, StatusTag } from '../components/brand';
 import { WandererGate } from '../components/WandererGate';
 import { Button, Card, Row, T } from '../components/ui';
-import { VISIBLE_INTERESTS, isThemedDay, DEFAULT_PREFS, DIETS, Diet, EFFORTS, Effort, INTERESTS, Interest, Outing, OutingPrefs, OutingResult, budgetMinutes, budgetShape, fmtBudget, normalizePrefs, withBudget } from '../core/outings';
+import { VISIBLE_INTERESTS, isThemedDay, DEFAULT_PREFS, DIETS, Diet, EFFORTS, Effort, INTERESTS, Interest, Outing, OutingPrefs, OutingResult, budgetMinutes, budgetShape, fmtBudget, fmtDuration, normalizePrefs, withBudget } from '../core/outings';
 import { DurationScale } from '../components/DurationScale';
 
 type When = 'today' | 'tomorrow' | 'sat' | 'sun';
@@ -238,6 +238,7 @@ function OutingCard({ o, exact }: { o: Outing; exact: boolean }) {
         <T style={{ fontFamily: 'Barlow_700Bold', fontSize: 22, lineHeight: 27 }}>{o.title}</T>
         {o.startName || o.finish ? <T variant="small" style={{ fontWeight: '700' }} numberOfLines={2}>{o.startName ?? 'Your location'} → {o.finish ? o.finish.name : 'back again'}</T> : null}
         <OutingSummary o={o} />
+        {o.budgetMin && o.totalMin < o.budgetMin * 0.6 ? <T variant="small" color={t.muted}>{`Uses about ${fmtDuration(o.totalMin)} of your ${fmtBudget(o.budgetMin)}: nothing else checked fits nicely with it, so there’s time to linger.`}</T> : null}
         <View style={{ gap: 6, marginTop: 2 }}>
           {o.stops.map((s, i) => (
             <Row key={s.place.id} gap={8}>

@@ -216,6 +216,17 @@ tap "^Plan from this board" && sleep 4 && appshot 64-bali-plan 2 && tap "^Plan 3
 open_link pins 3 && tap "Adelaide Hills escapes" && sleep 3
 tap "^Plan from this board" && sleep 6 && tap "^Plan 3 h from this board" && sleep 4 && appshot 63-board-plan 2 && swipe_up && appshot 63-board-plan-2 2
 tap "^Save & open the outing" && appshot 63-board-outing 5 && back && back && back
+# Plan a holiday board as days (26 Dec): the board's own days, a split from one base, then a road trip
+open_link pins 3 && tap "Bali [0-9]{4}" && sleep 3
+tap "^Plan it as days" && sleep 6 && appshot 95-plan-board-mydays 1
+tap "^Plan my days" && sleep 4 && appshot 95-plan-board-mydays-result 2 && swipe_up && appshot 95-plan-board-mydays-result-2 2
+to_top; tap "^Split into days" && sleep 1 && tap "^Full day" && sleep 1 && appshot 95-plan-board-split 1
+tap "^Plan days of 8 h" && sleep 5 && appshot 95-plan-board-split-result 2 && swipe_up && appshot 95-plan-board-split-result-2 2 && swipe_up && appshot 95-plan-board-split-result-3 2
+to_top; tap "^Move on each day" && sleep 1 && tap "^Plan days of 8 h" && sleep 5 && appshot 95-plan-board-roadtrip 2 && swipe_up && appshot 95-plan-board-roadtrip-2 2
+# put the split on the board (the sample board already has days: confirm), then its itinerary
+to_top; tap "^Stay in one place" && sleep 1 && tap "^Plan days of 8 h" && sleep 5
+for i in 1 2 3 4 5; do tap "^Put these days on the board" && break; swipe_up; done
+sleep 2; tap "^Arrange$" ; sleep 4; appshot 95-plan-board-days-saved 2 && back
 # the picker: pin a nearby place from Discover to a board
 tap "^Discover\|" && sleep 4 && tap "^Nearby" && sleep 2 && tap "^Pin$" && appshot 65-pin-picker 2 && tap "^Done" && sleep 1
 open_link pins/shared 3 && appshot 66-shared-boards 2 && back
@@ -268,6 +279,14 @@ appshot 76-bali-results 2; swipe_up; appshot 76-bali-results-2 2
 # back to the defaults (your location, round trip) for the rest of the walkthrough
 to_top; tap "^Start: " && sleep 2 && tap "^Choose Your location" && sleep 1
 tap "^Finish: " && sleep 2 && tap "^Choose Back to the start" && sleep 1 && appshot 77-roundtrip-again 1
+back
+# An unfamiliar start typed in (26 Dec): Lorne on the Great Ocean Road, 45 min then half a day, there and back
+open_link plan 4 && unlock && sleep 2
+tap "^Start: " && sleep 2 && tap "Search a town or place" && adb shell input text "Lorne" && sleep 7 && appshot 95-plan-lorne-search 1 && tap "^Choose Lorne" && sleep 2
+tap "^45 min$" && sleep 1 && swipe_up; swipe_up; swipe_up; tap "Plan my adventure" && sleep 8 && appshot 95-plan-lorne-45 2
+to_top; tap "^Half day" && sleep 1 && swipe_up; swipe_up; swipe_up; tap "Plan again|Plan my adventure" && sleep 8 && appshot 95-plan-lorne-half 2 && swipe_up && appshot 95-plan-lorne-half-2 2
+tap "^See the plan" && appshot 95-plan-lorne-outing 6 && back
+to_top; tap "^Start: " && sleep 2 && tap "^Choose Your location" && sleep 1
 back
 
 # ---- Start-up responsiveness (Samsung freeze report, 24 Dec): with the sample journeys and explored

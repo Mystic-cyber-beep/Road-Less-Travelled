@@ -109,11 +109,12 @@ export const ALLOWANCE_PER_STOP = 5;
 const MIN_VISIT = 15;
 
 /** The longest straight-line distance (km) that an estimated drive of `min` minutes covers (inverse of legEstimate). */
-export function reachKm(min: number): number {
+export function reachKm(min: number, at?: LonLat): number {
   if (min <= 0) return 0;
-  const r75 = (min * 75) / 60, r55 = (min * 55) / 60, r35 = (min * 35) / 60;
+  const { winding, speed } = roadPace(at);
+  const r75 = (min * 75 * speed) / 60, r55 = (min * 55 * speed) / 60, r35 = (min * 35 * speed) / 60;
   const road = r75 >= 30 ? r75 : r55 >= 8 ? Math.min(r55, 30) : Math.min(r35, 8);
-  return road / WINDING;
+  return road / winding;
 }
 
 /**
@@ -121,11 +122,16 @@ export function reachKm(min: number): number {
  * least distance worth the drive, and how many extra stops there is room for.
  */
 export function budgetShape(minutes: number): { minutes: number; maxKm: number; idealKm: number; minKm: number; stops: number } {
+  return budgetShapeAt(minutes);
+}
+/** budgetShape for a start somewhere in particular: slower roads (Bali, Norway's fjords) reach less far. */
+export function budgetShapeAt(minutes: number, at?: LonLat): { minutes: number; maxKm: number; idealKm: number; minKm: number; stops: number } {
   // there and back with the shortest useful visit and its allowance: the furthest a destination can be
   const oneWay = (minutes - MIN_VISIT - ALLOWANCE_PER_STOP) / 2;
-  const maxKm = Math.min(150, reachKm(oneWay));
-  // ideally about a fifth of the time each way, leaving room for the stops
-  const idealKm = Math.min(maxKm, reachKm(minutes * 0.22));
+  const maxKm = Math.min(150, reachKm(oneWay, at));
+  // ideally about a fifth of the time each way, leaving room for the stops; past five hours, more time
+  // means more stops rather than a destination ever further away (a full day isn't five hours in the car)
+  const idealKm = Math.min(maxKm, reachKm(Math.min(minutes, 300) * 0.22, at));
   const minKm = idealKm * 0.3;
   const stops = minutes < 75 ? 0 : minutes < 150 ? 1 : minutes < 300 ? 2 : minutes < 540 ? 3 : 4;
   return { minutes, maxKm, idealKm, minKm, stops };
@@ -214,8 +220,12 @@ export interface OutingCandidate extends Place {
   exploredKmNear: number;
   /** has a reviewed real photo: preferred as a destination */
   photo?: boolean;
-  /** a curated destination (src/data/curatedPlaces.json): checked by a reviewer, preferred over map-only places */
-  curated?: { access: string; walk?: string };
+  /**
+   * a curated destination (src/data/curatedPlaces.json): checked by a reviewer, preferred over map-only
+   * places. `walkMin`: the reviewed walk from the car park (return), counted in the time there;
+   * `arrival`: a checked car park or entrance, where the drive goes instead of the place itself.
+   */
+  curated?: { access: string; walk?: string; walkMin?: number; arrival?: LonLat };
 }
 
 /** How much more a curated, reviewed destination is worth than an equal map-only place. */
@@ -286,10 +296,29 @@ export interface OutingResult {
 }
 
 const WINDING = 1.3;
+
+/**
+ * How roads go in a region, for straight-line estimates: how much longer the road is than the straight
+ * line, and how fast it is compared with Australian country roads. Bali's roads wind over volcanoes
+ * through villages (Ubud to Munduk, about 33 km apart, is well over an hour); Norway's follow fjords.
+ * Rough, deliberately cautious factors, not routing: every time on screen still says it's an estimate.
+ */
+const PACES: { box: [number, number, number, number]; winding: number; speed: number }[] = [
+  { box: [94, -11.5, 141.5, 6.5], winding: 1.5, speed: 0.45 }, // Indonesia (Bali, Lombok, Java…)
+  { box: [4, 57.8, 31.5, 71.5], winding: 1.45, speed: 0.8 }, // Norway
+  { box: [166, -47.6, 179, -34], winding: 1.4, speed: 0.9 }, // New Zealand
+  { box: [13.3, 42.3, 19.5, 46.6], winding: 1.35, speed: 0.85 }, // Croatia
+];
+export function roadPace(at?: LonLat): { winding: number; speed: number } {
+  if (at) for (const p of PACES) if (at[0] >= p.box[0] && at[0] <= p.box[2] && at[1] >= p.box[1] && at[1] <= p.box[3]) return p;
+  return { winding: WINDING, speed: 1 };
+}
+
 /** Estimated road distance and time for a straight-line hop: country roads are quicker per km than town streets. */
 export function legEstimate(a: LonLat, b: LonLat): { km: number; min: number } {
-  const km = (haversine(a, b) / 1000) * WINDING;
-  const kmh = km < 8 ? 35 : km < 30 ? 55 : 75;
+  const pace = roadPace([(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]);
+  const km = (haversine(a, b) / 1000) * pace.winding;
+  const kmh = (km < 8 ? 35 : km < 30 ? 55 : 75) * pace.speed;
   return { km, min: Math.max(3, Math.round((km / kmh) * 60)) };
 }
 
@@ -329,7 +358,8 @@ export function whyGo(c: OutingCandidate, prefs: OutingPrefs): string[] {
     if (prefs.newRoads && c.exploredKmNear < 0.5) why.push('A road you haven’t driven before');
     return why;
   }
-  if (c.info.description) why.push(c.info.description.length > 140 ? c.info.description.slice(0, 137).trimEnd() + '…' : c.info.description);
+  const desc = aboutThePlace(c);
+  if (desc) why.push(desc.length > 140 ? desc.slice(0, 137).trimEnd() + '…' : desc);
   if (c.curated) why.push(`A reviewed pick${c.curated.walk ? `: ${c.curated.walk}` : ''}`);
   const kinds = [c.kind, ...(c.also ?? [])].map((k) => PLACE_KINDS[k].label.toLowerCase());
   why.push(`A public ${kinds.join(' and ')} on the map${c.context ? `, ${c.context}` : ''}`);
@@ -341,6 +371,17 @@ export function whyGo(c: OutingCandidate, prefs: OutingPrefs): string[] {
   if (c.info.wheelchair === 'yes') why.push('Mapped as wheelchair accessible');
   if (THEMED_KINDS.includes(c.kind)) why.push(...themedFacts(c, prefs));
   return why;
+}
+
+/**
+ * The place's description, unless it describes something else: a Wikidata line such as "village in
+ * Bali in Indonesia" on a beach is about the settlement, not a reason to go to the beach.
+ */
+export function aboutThePlace(c: Pick<Place, 'kind' | 'info'>): string | null {
+  const d = c.info.description?.trim();
+  if (!d) return null;
+  if (/^(a |an )?(village|town|city|suburb|locality|hamlet|human settlement|regency|district|administrative)\b/i.test(d)) return null;
+  return d;
 }
 
 /** Facts the map holds about a business: shop type, diet tags, hours on the day. */
@@ -380,6 +421,8 @@ export function cautionsFor(c: Place & { curated?: OutingCandidate['curated'] },
     if (prefs.sealedOnly && !c.route.sealed) out.push('Not all sealed');
     return out;
   }
+  // a big park mapped as an area: its pin is the middle, not a car park or an entrance
+  if (c.kind === 'reserve' && !c.curated && /^osm:[rw]/.test(c.id)) out.push('A large park: the pin is its middle, not an entrance. Choose a walk and check where to park before you go');
   if (c.info.fee === 'yes') out.push('Entry fee may apply');
   if (c.info.hours) out.push(`Hours on the map: ${c.info.hours} (check before you go)`);
   if (c.info.access && c.info.access !== 'yes') out.push(`Access: ${c.info.access}`);
@@ -394,6 +437,19 @@ export function visitFor(k: PlaceKind, prefs: Pick<OutingPrefs, 'effort'>, main:
   const base = VISIT_MIN[k] * EFFORTS[prefs.effort].visit * (main ? 1 : 0.8);
   return roundMin(Math.max(15, base));
 }
+
+/**
+ * Time to plan at a place: the usual time for its kind (visitFor), but never less than the reviewed
+ * walk from the car park and back plus a little time at the place itself.
+ */
+export function stayFor(c: Pick<OutingCandidate, 'kind' | 'curated'>, prefs: Pick<OutingPrefs, 'effort'>, main: boolean): number {
+  const base = visitFor(c.kind, prefs, main);
+  const walk = c.curated?.walkMin;
+  return walk && c.kind !== 'scenic' ? Math.max(base, roundMin(walk + 15)) : base;
+}
+
+/** Where the drive to a stop ends: a checked car park or entrance when there is one, else the place. */
+export const arrivalOf = (p: Pick<OutingCandidate, 'lonlat'> & { curated?: OutingCandidate['curated'] }): LonLat => p.curated?.arrival ?? p.lonlat;
 
 /** How far along the way from a to b a point is (0 at a, 1 at b), and how far it sits off that line (km). */
 function along(a: LonLat, b: LonLat, p: LonLat): { t: number; offKm: number } {
@@ -440,18 +496,40 @@ export function recompute(from: LonLat, stops: OutingStop[], to: LonLat = from):
   const out = stops.map((s) => {
     // a scenic drive: get to its nearer end, then drive the road itself
     const r = s.place.route;
-    const start = r && haversine(prev, r.to) < haversine(prev, s.place.lonlat) ? r.to : s.place.lonlat;
-    const end = r ? (start === r.to ? s.place.lonlat : r.to) : s.place.lonlat;
+    const at = arrivalOf(s.place);
+    const start = r && haversine(prev, r.to) < haversine(prev, s.place.lonlat) ? r.to : at;
+    const end = r ? (start === r.to ? s.place.lonlat : r.to) : at;
     const leg = legEstimate(prev, start);
     prev = end;
     km += leg.km + (r?.km ?? 0); drive += leg.min + (r ? scenicMin(r.km) : 0); visit += s.visitMin;
     return { ...s, legKm: leg.km, legMin: leg.min, ...(r ? { reversed: start === r.to } : {}) };
   });
-  const home = legEstimate(prev, to);
+  // finishing at the last stop itself (a road trip's overnight stop): no drive left to do
+  const home = haversine(prev, to) < 50 ? { km: 0, min: 0 } : legEstimate(prev, to);
   km += home.km; drive += home.min;
   const allowance = out.length * ALLOWANCE_PER_STOP;
   return { stops: out, homeKm: home.km, homeMin: home.min, totalKm: km, driveMin: drive, visitMin: visit, allowanceMin: allowance, totalMin: drive + visit + allowance };
 }
+
+/**
+ * The driving order with the least total time (then the least distance), trying every order of up to
+ * seven stops, so an outing never zig-zags: no driving the length of a scenic road only to come back
+ * for a stop on it. Each stop keeps its role (destination, extra). Larger lists are returned as given.
+ */
+export function bestOrder(from: LonLat, stops: OutingStop[], to: LonLat = from): OutingStop[] {
+  if (stops.length < 2 || stops.length > 7) return stops;
+  const cost = (o: OutingStop[]) => { const r = recompute(from, o, to); return r.totalMin * 1000 + r.totalKm; };
+  let best = stops, bestCost = cost(stops);
+  const permute = (rest: OutingStop[], acc: OutingStop[]) => {
+    if (!rest.length) { const c = cost(acc); if (c < bestCost - 1e-6) { best = acc; bestCost = c; } return; }
+    for (let i = 0; i < rest.length; i++) permute([...rest.slice(0, i), ...rest.slice(i + 1)], [...acc, rest[i]]);
+  };
+  permute(stops, []);
+  return best;
+}
+
+/** The same outing twice (the same stops, perhaps another one the "destination"): shown once. */
+const stopsKey = (stops: OutingStop[]) => stops.map((s) => s.place.id).sort().join('+');
 
 /**
  * Build up to `n` outings from places near `from` that fit the time budget, there and back.
@@ -463,7 +541,7 @@ export function recompute(from: LonLat, stops: OutingStop[], to: LonLat = from):
  * Two candidates that are one destination (records the merge didn't fold, e.g. from an old saved
  * list) or a jetty and its own beach: never two stops of one outing.
  */
-function sameStop(a: Place, b: Place): boolean {
+export function sameStop(a: Place, b: Place): boolean {
   if (samePlace(a, b, haversine)) return true;
   const ba = baseName(a.name);
   return a.kind === 'beach' && b.kind === 'beach' && ba.length >= 3 && ba === baseName(b.name) && haversine(a.lonlat, b.lonlat) < 1500;
@@ -489,6 +567,8 @@ export function buildOutings(from: LonLat, cands: OutingCandidate[], prefs: Outi
     }
     if (alternative?.longer) widen.push(`Nothing worthwhile fits in ${fmtBudget(budget)}. The nearest good outing, ${alternative.title}, needs about ${fmtBudget(alternative.minutes)} there and back (an estimate).`);
     else if (alternative) widen.push(`The good places here are too close to fill ${fmtBudget(budget)}. ${alternative.title} fits in about ${fmtBudget(alternative.minutes)} there and back (an estimate).`);
+    else if (!named.some((c) => haversine(from, c.lonlat) <= 150_000 || (c.route && haversine(from, c.route.to) <= 150_000)))
+      widen.push('No checked places worth the trip are known within about 150 km of here yet. Rather than pad the day with ordinary spots, the planner leaves it empty: search the map for this area, or start somewhere else.');
     else if (budget < MAX_BUDGET) widen.push('Allow more time: there may be something special a little further away.');
     if (prefs.interests.length) widen.push('Add another interest, or choose “Anything good”.');
     if (prefs.stepFree) widen.push('Few places here are mapped as step-free yet: try without that filter and check each place.');
@@ -547,7 +627,7 @@ function oneWayWithin(from: LonLat, finish: LonLat, named: OutingCandidate[], pr
       const chosen = THEMED_KINDS.includes(c.kind) && prefs.interests.some((i) => THEMED_INTERESTS.includes(i) && INTERESTS[i].kinds.includes(c.kind)) ? Math.max(0, 0.8 - APPEAL[c.kind]) : 0;
       const quality = APPEAL[c.kind] + chosen + notability(c) + (c.photo ? 0.3 : 0) + (c.curated ? CURATED_BONUS : 0);
       const fresh = prefs.newRoads ? 1 / (1 + c.exploredKmNear / 1.5) : 0.5;
-      const cost = detourMin + visitFor(c.kind, prefs, false) + ALLOWANCE_PER_STOP;
+      const cost = detourMin + stayFor(c, prefs, false) + ALLOWANCE_PER_STOP;
       return { c, t: a.t, offKm: a.offKm, cost, quality, score: quality * 1.4 + fresh * 0.5 - (cost / Math.max(30, spare)) * 0.8 + rand() * (prefs.surprise ? 0.9 : 0.3) };
     })
     // on the way: between the ends (a little either side), and a detour the spare time allows
@@ -555,24 +635,28 @@ function oneWayWithin(from: LonLat, finish: LonLat, named: OutingCandidate[], pr
     .sort((x, y) => y.score - x.score);
 
   const outings: Outing[] = [];
-  const mk = (c: OutingCandidate, main: boolean): OutingStop => ({ place: c, visitMin: visitFor(c.kind, prefs, main), legKm: 0, legMin: 0, why: whyGo(c, prefs), cautions: cautionsFor(c, prefs), main });
+  const mk = (c: OutingCandidate, main: boolean): OutingStop => ({ place: c, visitMin: stayFor(c, prefs, main), legKm: 0, legMin: 0, why: whyGo(c, prefs), cautions: cautionsFor(c, prefs), main });
   for (const a of cands) {
     if (outings.length >= n) break;
-    if (outings.some((o) => o.stops.some((s) => s.main && haversine(s.place.lonlat, a.c.lonlat) < 5000))) continue;
+    // different ideas, not the same stops with another one called the destination
+    if (outings.some((o) => o.stops.some((s) => haversine(s.place.lonlat, a.c.lonlat) < 5000))) continue;
     const picked: typeof cands = [a];
+    const otherMains = outings.flatMap((o) => o.stops.filter((s) => s.main).map((s) => s.place.lonlat));
     for (const e of cands) {
       if (picked.length >= T.stops + 1) break;
+      if (otherMains.some((m) => haversine(m, e.c.lonlat) < 5000)) continue; // another outing's destination
       if (picked.includes(e) || picked.some((k) => sameStop(k.c, e.c) || haversine(k.c.lonlat, e.c.lonlat) < 1500 || (!REPEATABLE.includes(e.c.kind) && k.c.kind === e.c.kind))) continue;
       picked.push(e);
     }
-    let order = picked.sort((x, y) => x.t - y.t).map((x) => mk(x.c, x === a));
+    let order = bestOrder(from, picked.sort((x, y) => x.t - y.t).map((x) => mk(x.c, x === a)), finish);
     let r = recompute(from, order, finish);
     while (r.totalMin > budget && order.length > 1) {
       const weakest = [...order].filter((s) => !s.main).sort((x, y) => notability(x.place) - notability(y.place))[0];
-      order = order.filter((s) => s !== weakest);
+      order = bestOrder(from, order.filter((s) => s !== weakest), finish);
       r = recompute(from, order, finish);
     }
     if (r.totalMin > budget) continue; // never over the time you have
+    if (outings.some((o) => stopsKey(o.stops) === stopsKey(r.stops))) continue;
     const freshKm = order.reduce((m, s) => m + s.place.exploredKmNear, 0) / order.length;
     outings.push({
       id: `oneway:${order.map((s) => s.place.id).join('+')}>${finish[0].toFixed(3)},${finish[1].toFixed(3)}`,
@@ -589,7 +673,7 @@ function oneWayWithin(from: LonLat, finish: LonLat, named: OutingCandidate[], pr
 /** The outings for one time budget (see buildOutings). */
 function planWithin(from: LonLat, named: OutingCandidate[], prefs: OutingPrefs, budget: number, n: number, seed: number): Outing[] {
   const rand = rng(seed);
-  const T = budgetShape(budget);
+  const T = budgetShapeAt(budget, from);
   if (T.maxKm <= 0) return []; // not even time to drive somewhere and look around
   const dist = (c: Place) => Math.min(haversine(from, c.lonlat), c.route ? haversine(from, c.route.to) : Infinity) / 1000;
 
@@ -637,24 +721,27 @@ function planWithin(from: LonLat, named: OutingCandidate[], prefs: OutingPrefs, 
       .sort((p, q) => q.s - p.s);
 
     const chosen: typeof extras = [];
+    const otherMains = outings.flatMap((o) => o.stops.filter((s) => s.main).map((s) => s.place.lonlat));
     for (const e of extras) {
       if (chosen.length >= T.stops) break;
+      if (otherMains.some((m) => haversine(m, e.c.lonlat) < 5000)) continue; // another outing's destination
       const same = chosen.filter((k) => k.c.kind === e.c.kind).length + (e.c.kind === a.c.kind ? 1 : 0);
       if ((REPEATABLE.includes(e.c.kind) ? same >= 2 : chosen.some((k) => k.c.kind === e.c.kind)) || chosen.some((k) => haversine(k.c.lonlat, e.c.lonlat) < (THEMED_KINDS.includes(e.c.kind) ? 300 : 1500) || sameStop(k.c, e.c))) continue;
       chosen.push(e);
     }
 
     // 3. driving order: stops by how far along the way they are; the destination at its place
-    const mk = (c: OutingCandidate, main: boolean): OutingStop => ({ place: c, visitMin: visitFor(c.kind, prefs, main), legKm: 0, legMin: 0, why: whyGo(c, prefs), cautions: cautionsFor(c, prefs), main });
-    let order = [...chosen.map((e) => ({ t: e.t, stop: mk(e.c, false) })), { t: 1, stop: mk(a.c, true) }].sort((x, y) => x.t - y.t).map((x) => x.stop);
+    const mk = (c: OutingCandidate, main: boolean): OutingStop => ({ place: c, visitMin: stayFor(c, prefs, main), legKm: 0, legMin: 0, why: whyGo(c, prefs), cautions: cautionsFor(c, prefs), main });
+    let order = bestOrder(from, [...chosen.map((e) => ({ t: e.t, stop: mk(e.c, false) })), { t: 1, stop: mk(a.c, true) }].sort((x, y) => x.t - y.t).map((x) => x.stop));
     let r = recompute(from, order);
     // 4. fit the time: drop the weakest extra stops until it fits; skip the destination if it never does
     while (r.totalMin > budget && order.length > 1) {
       const weakest = [...order].filter((s) => !s.main).sort((x, y) => notability(x.place) - notability(y.place))[0];
-      order = order.filter((s) => s !== weakest);
+      order = bestOrder(from, order.filter((s) => s !== weakest));
       r = recompute(from, order);
     }
     if (r.totalMin > budget) continue; // never over the time you have
+    if (outings.some((o) => stopsKey(o.stops) === stopsKey(r.stops))) continue;
     if (budget > 150 && r.totalMin < budget * 0.3 && order.length === 1 && chosen.length === 0) {
       // a long-time request answered with a quick trip: only if it's a really strong destination
       if (a.quality < 1.3) continue;
@@ -680,7 +767,7 @@ function planWithin(from: LonLat, named: OutingCandidate[], prefs: OutingPrefs, 
 export function outingWaypoints(o: Pick<Outing, 'stops'>): LonLat[] {
   return o.stops.flatMap((s) => {
     const r = s.place.route;
-    if (!r) return [s.place.lonlat];
+    if (!r) return [arrivalOf(s.place)];
     const pts = [s.place.lonlat, ...r.via, r.to];
     return s.reversed ? pts.reverse() : pts;
   });
