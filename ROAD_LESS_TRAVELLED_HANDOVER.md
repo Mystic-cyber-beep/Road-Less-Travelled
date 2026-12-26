@@ -13,6 +13,17 @@
 >
 > **Contains no passwords, keys, secrets or user data.**
 
+## 26 Dec 19:41 founder design request — floating bottom navigation
+
+Kara explicitly wants the floating bottom bar she sees in modern apps: a rounded horizontal capsule, inset from both sides, with content visible around/beneath it instead of a full-width rectangular footer. Use that interaction pattern with our own Road Less Travelled outdoor brand (not an Instagram copy). Apply it consistently across all primary tabs in the consolidated build, no separate download.
+
+- Current implementation: `src/app/(tabs)/_layout.tsx` uses a solid full-width tab bar. Replace with a polished floating pill, ivory in light mode, deep forest in dark mode, subtle elevation/shadow, restrained forest active segment with ivory icon/label (or equivalent high-contrast tonal active pill), amber only as a purposeful accent. Use the approved typography/brand colours. Avoid flashy glass blur or generic glossy styling.
+- Keep all six existing destinations (Home, Journeys, Feed, Discover, My Pins, Profile), their readable small labels and recognizable icons. My Pins remains first-class; Passport stays in Journeys/Profile. Preserve recording dot, tab reselection, accessibility labels and selection state, navigation history and existing deep links. Don't remove a tab to fit. Responsive inset/spacing and labels; preserve adequate tap targets at narrow Samsung screen widths, large text and iPhone widths, use a compact accessible fallback if necessary.
+- Float above the real bottom system inset for both Samsung three-button and gesture navigation, and iPhone Home indicator. Content extends behind the bar visually but has enough bottom padding to scroll its final card/action clear of it. Map attribution, location recenter, wandering/recording controls, Start/Pause/Finish, planner and Save a place here must remain fully reachable and separate; use a shared bottom clearance rather than a fixed guess. Hide/adjust for keyboard and full-screen media/modal appropriately; no flicker or obscured inputs.
+- Verify all six tabs, map controls while recording (without stopping recording), Feed scroll to last card, Discover CTA, My Pins, large text, dark/light, landscape/narrow layout, Android three-button/gesture and iPhone safe area. Capture actual full-screen Home/map, Feed, My Pins and active-recording screenshots. Ensure accessible hit targets, contrast, no overlap and no scrolling regression. Work through reversible blockers, test the real entry point and state what couldn't be verified.
+
+This is a UI polish requirement, not permission for another interim APK, data deletion, or production publish. Continue the other consolidated quality/recording/photo work in parallel.
+
 ## 26 Dec evening — independent QA evidence and concrete Bali content leads (download pause continues)
 
 Current 1.0.100 APK exists; [exact Android CI](https://github.com/Mystic-cyber-beep/Road-Less-Travelled/actions/runs/51915153582) passed package, privacy and unit jobs (468 passed, 15 skipped), walkthrough still running at this check. Don't request installation. The following are targeted finish-line tests/content, not a new design round.
