@@ -41,7 +41,7 @@ export const nameTokens = (name) => String(name).toLowerCase().normalize('NFD').
   .split(/[^a-z0-9]+/).filter((w) => w.length > 3 && !['park', 'conservation', 'national', 'reserve', 'beach', 'road', 'lookout', 'the', 'and', 'falls', 'walk', 'trail', 'south', 'north', 'east', 'west', 'mount', 'lake'].includes(w));
 export const licenceOk = (l) => OK_LICENCE.test(String(l ?? '').trim());
 
-let OUT, CACHE;
+let OUT, CACHE, DEADLINE = Infinity;
 const pause = { wikimedia: 1200, openverse: 4000, overpass: 2500 };
 async function getJson(url, host, opts = {}) {
   const key = crypto.createHash('sha1').update(url + (opts.body ?? '')).digest('hex');
@@ -56,7 +56,9 @@ async function getJson(url, host, opts = {}) {
       if (j) { fs.writeFileSync(file, JSON.stringify(j)); return j; }
     }
     const wait = Number(res.headers?.get?.('retry-after')) || 0;
-    if (res.status === 429 || res.status >= 500 || res.status === 0) { await sleep(Math.max(wait * 1000, 5000 * 2 ** i)); continue; }
+    // past the time limit, no more waiting: the place is saved with what it has and the run ends
+    if (Date.now() > DEADLINE) return null;
+    if (res.status === 429 || res.status >= 500 || res.status === 0) { await sleep(Math.min(60_000, Math.max(wait * 1000, 5000 * 2 ** i))); continue; }
     return null; // 4xx other than 429: a real answer (not found), don't retry
   }
   return null;
@@ -186,7 +188,7 @@ async function arrival(place, at) {
 }
 
 async function download(url, file) {
-  for (let i = 0; i < 3; i++) {
+  for (let i = 0; i < 3 && (i === 0 || Date.now() < DEADLINE); i++) {
     const res = await fetch(url, { signal: AbortSignal.timeout(45_000), headers: { 'User-Agent': UA } }).catch(() => null);
     await sleep(400);
     if (res?.ok) { const buf = await res.arrayBuffer().catch(() => null); if (buf) { fs.writeFileSync(file, Buffer.from(buf)); return true; } }
@@ -201,6 +203,7 @@ async function main() {
   OUT = path.resolve(out); CACHE = process.env.HARVEST_CACHE ? path.resolve(process.env.HARVEST_CACHE) : path.join(OUT, 'cache');
   // stop looking up new places in time to write the summary and contact sheets (the job's own limit loses them)
   const deadline = Date.now() + (Number(process.env.HARVEST_MINUTES || 0) || 1e6) * 60_000;
+  DEADLINE = deadline + 5 * 60_000; // a place already started gets five minutes to finish
   fs.mkdirSync(CACHE, { recursive: true }); fs.mkdirSync(path.join(OUT, 'thumbs'), { recursive: true }); fs.mkdirSync(path.join(OUT, 'sheets'), { recursive: true });
   const all = reqs.flatMap((f) => JSON.parse(fs.readFileSync(f, 'utf8')).places.map((p) => ({ ...p, request: path.basename(f) })));
   const places = all.filter((p, i) => all.findIndex((q) => q.id === p.id) === i); // a place in two requests is looked up once
