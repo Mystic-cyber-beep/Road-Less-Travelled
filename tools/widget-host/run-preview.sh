@@ -151,8 +151,8 @@ choose() {
   else echo "$1: chosen with the first tap" >> "$OUT/sheet-taps.txt"; fi
 }
 kb_down() { if adb shell dumpsys input_method | grep -q 'mInputShown=true'; then adb shell input keyevent KEYCODE_BACK; sleep 1; fi; }
-# the planner's answer, whichever heading it has (up to 5 min: a wide search on the emulator is slow)
-plan_wait() { for i in $(seq 1 60); do adb shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1; adb pull /sdcard/ui.xml /tmp/ui.xml > /dev/null 2>&1; grep -q "Outings worth the trip\|Stops on the way\|Nothing worthwhile fits\|The drive alone is longer" /tmp/ui.xml && return 0; sleep 5; done; echo "planner gave no answer in 5 min"; return 1; }
+# the planner's answer, whichever heading it has (up to 8 min: a wide search on the emulator is slow)
+plan_wait() { for i in $(seq 1 96); do adb shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1; adb pull /sdcard/ui.xml /tmp/ui.xml > /dev/null 2>&1; grep -q "Outings worth the trip\|Stops on the way\|Nothing worthwhile fits\|The drive alone is longer" /tmp/ui.xml && return 0; sleep 5; done; echo "planner gave no answer in 8 min"; return 1; }
 # tap something further down the screen: look, then scroll a little at a time (up to 4 times)
 seek() { for k in 1 2 3 4 5; do adb shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1; adb pull /sdcard/ui.xml /tmp/ui.xml > /dev/null 2>&1; if xy=$(python3 "$DIR/ui.py" /tmp/ui.xml "$1"); then adb shell input tap $xy; return 0; fi; [ $k = 5 ] || { adb shell input swipe 540 1500 540 900 400; sleep 1; }; done; tap "$1"; }
 unlock() { if adb exec-out uiautomator dump /dev/tty 2>/dev/null | grep -q "Preview it free"; then tap "Preview it free"; sleep 2; fi; return 0; }
@@ -165,10 +165,10 @@ tap "Make the card smaller" && appshot 11-card-small 3 && tap "Show the adventur
 tap "^Journeys\|" && appshot 12-journeys 6
 swipe_up; appshot 12-journeys-more 2
 adb shell input swipe 540 700 540 1900 400; sleep 2
-tap "Purpose: " && appshot 13-purpose-sheet 3 && adb shell input keyevent KEYCODE_BACK && sleep 2
-tap "^[A-Z][^|]*, [0-9]{1,2}:[0-9]{2}" && appshot 14-journey-detail 8 && swipe_up && appshot 14-journey-detail-2 2 && adb shell input keyevent KEYCODE_BACK && sleep 2
+seek "Purpose: " && appshot 13-purpose-sheet 3 && adb shell input keyevent KEYCODE_BACK && sleep 2
+seek "^[A-Z][^|]*, [0-9]{1,2}:[0-9]{2}" && appshot 14-journey-detail 8 && swipe_up && appshot 14-journey-detail-2 2 && adb shell input keyevent KEYCODE_BACK && sleep 2
 # map by day (25 Dec 17:39): one day's recorded routes only, a calendar, back to all time
-tap "^Journeys\|" ; sleep 2; tap "^View this day on the map" && sleep 6 && appshot 85-map-day 3
+tap "^Journeys\|" ; sleep 2; to_top; seek "^View this day on the map" && sleep 6 && appshot 85-map-day 3
 tap "^Change the time shown" && sleep 2 && appshot 85-range-sheet 1 && tap "^Show This month" && sleep 5 && appshot 85-map-month 2
 tap "^Change the time shown" && sleep 2 && tap "^Show Yesterday" && sleep 4 && appshot 85-map-yesterday 1
 tap "^All time$" && sleep 4 && appshot 85-map-all-time 2
@@ -221,7 +221,7 @@ tap "Wanderer, the proposed" && appshot 26-wanderer 4 && swipe_up && appshot 26-
 tap "^Home\|" && sleep 2
 tap "^Start adventure|^Start recording" && appshot 30-start-sheet 3 && back
 open_link purposes && appshot 31-purposes 1 && swipe_up && swipe_up && appshot 31-purposes-2 1 && tap "Show my roads by purpose" && appshot 32-purpose-map 12
-tap "^Journeys\|" && sleep 3 && tap "^Walks" && appshot 33-walks 3 && tap "(Morning|Afternoon|Evening|Night) walk" && appshot 34-walk-detail 8 && back
+tap "^Journeys\|" && sleep 3 && tap "^Walks" && appshot 33-walks 3 && seek "(Morning|Afternoon|Evening|Night) walk" && appshot 34-walk-detail 8 && back
 open_link adventures 6 && appshot 35-adventures 2 && swipe_up && appshot 35-adventures-2 2 && back
 open_link challenge-new && appshot 36-custom-challenge 2 && back
 open_link memories 6 && appshot 37-memories 2 && swipe_up && appshot 37-memories-2 2
@@ -238,20 +238,20 @@ tap "Adelaide Hills escapes" && appshot 61-board 5 && swipe_up && appshot 61-boa
 tap "^Map$" && appshot 62-board-map 4 && to_top
 tap "^Itinerary$" && appshot 62-board-itinerary 2 && back
 tap "Bali [0-9]{4}" && sleep 3 && tap "^Itinerary$" && appshot 64-bali-itinerary 3 && tap "^Map$" && appshot 64-bali-map 3
-tap "^Plan from this board" && sleep 4 && appshot 64-bali-plan 2 && tap "^Plan 3 h from this board" && sleep 4 && appshot 64-bali-plan-result 2 && back && back
+tap "^Plan from this board" && sleep 4 && appshot 64-bali-plan 2 && seek "^Plan 3 h from this board" && sleep 4 && appshot 64-bali-plan-result 2 && back && back
 open_link pins 3 && tap "Adelaide Hills escapes" && sleep 3
-tap "^Plan from this board" && sleep 6 && tap "^Plan 3 h from this board" && sleep 4 && appshot 63-board-plan 2 && swipe_up && appshot 63-board-plan-2 2
-tap "^Save & open the outing" && appshot 63-board-outing 5 && back && back && back
+tap "^Plan from this board" && sleep 6 && seek "^Plan 3 h from this board" && sleep 4 && appshot 63-board-plan 2 && swipe_up && appshot 63-board-plan-2 2
+seek "^Save & open the outing" && appshot 63-board-outing 5 && back && back && back
 # Plan a holiday board as days (26 Dec): the board's own days, a split from one base, then a road trip
 open_link pins 3 && tap "Bali [0-9]{4}" && sleep 3
 tap "^Plan it as days" && sleep 6 && appshot 95-plan-board-mydays 1
-tap "^Plan my days" && sleep 4 && appshot 95-plan-board-mydays-result 2 && swipe_up && appshot 95-plan-board-mydays-result-2 2
+seek "^Plan my days" && sleep 4 && appshot 95-plan-board-mydays-result 2 && swipe_up && appshot 95-plan-board-mydays-result-2 2
 to_top; tap "^Split into days" && sleep 1 && tap "^Full day" && sleep 1 && appshot 95-plan-board-split 1
-tap "^Plan days of 8 h" && sleep 5 && appshot 95-plan-board-split-result 2 && swipe_up && appshot 95-plan-board-split-result-2 2 && swipe_up && appshot 95-plan-board-split-result-3 2
-to_top; tap "^Move on each day" && sleep 1 && tap "^Plan days of 8 h" && sleep 5 && appshot 95-plan-board-roadtrip 2 && swipe_up && appshot 95-plan-board-roadtrip-2 2
+seek "^Plan days of 8 h" && sleep 5 && appshot 95-plan-board-split-result 2 && swipe_up && appshot 95-plan-board-split-result-2 2 && swipe_up && appshot 95-plan-board-split-result-3 2
+to_top; tap "^Move on each day" && sleep 1 && seek "^Plan days of 8 h" && sleep 5 && appshot 95-plan-board-roadtrip 2 && swipe_up && appshot 95-plan-board-roadtrip-2 2
 # put the split on the board (the sample board already has days: confirm), then its itinerary
-to_top; tap "^Stay in one place" && sleep 1 && tap "^Plan days of 8 h" && sleep 5
-for i in 1 2 3 4 5; do tap "^Put these days on the board" && break; swipe_up; done
+to_top; tap "^Stay in one place" && sleep 1 && seek "^Plan days of 8 h" && sleep 5
+seek "^Put these days on the board"
 sleep 2; tap "^Arrange$" ; sleep 4; appshot 95-plan-board-days-saved 2 && back
 # the picker: pin a nearby place from Discover to a board
 tap "^Discover\|" && sleep 4 && tap "^Nearby" && sleep 2 && tap "^Pin$" && appshot 65-pin-picker 2 && tap "^Done" && sleep 1
@@ -370,7 +370,7 @@ to_top; tap "^Moderator" && appshot 52-review-queue 3
 swipe_up; swipe_up; tap "^Approve" && sleep 2 && appshot 52-approved 1; to_top
 tap "^(Test explorer B|Explorer B)" && sleep 2 && tap "^Posts$" ; appshot 53-feed-b 3
 swipe_up; appshot 53-feed-b-2 2
-tap "^Pin$" && sleep 1 && to_top && tap "^Pinned$" && appshot 53-saved-b 2
+tap "^Pin$" && sleep 2 && tap "^Want to go, " && sleep 1 && tap "^Done$" && sleep 1 && to_top && tap "^Pinned$" && appshot 53-saved-b 2
 tap "^Posts$" && sleep 1 && tap "More: report, block or withdraw" && sleep 1 && appshot 53-post-menu 1
 tap "^Report this post" && sleep 1 && tap "^Not this place" && sleep 2 && appshot 53-reported 2
 to_top; tap "^Moderator" && appshot 52-review-reported 3
