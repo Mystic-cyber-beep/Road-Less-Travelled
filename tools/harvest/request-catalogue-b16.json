@@ -1,0 +1,425 @@
+{
+ "about": "Places whose photos catalogue build 16 found automatically: harvested so each photo is looked at before it ships. Public place names and ids only.",
+ "places": [
+  {
+   "id": "osm:n2484527627",
+   "name": "Perrys Lookdown",
+   "wikidata": "Q7169997",
+   "region": "nsw-blue-mountains",
+   "kinds": [
+    "lookout"
+   ],
+   "approx": [
+    150.34676,
+    -33.59963
+   ],
+   "country": "AU",
+   "areaName": "Blue Mountains"
+  },
+  {
+   "id": "osm:w9289929",
+   "name": "Bellerive Beach",
+   "wikidata": "Q21922235",
+   "region": "tas-hobart",
+   "kinds": [
+    "beach"
+   ],
+   "approx": [
+    147.37754,
+    -42.8797
+   ],
+   "country": "AU",
+   "areaName": "Hobart & kunanyi/Mt Wellington"
+  },
+  {
+   "id": "osm:w279934434",
+   "name": "Roches Beach",
+   "wikidata": "Q21956043",
+   "region": "tas-hobart",
+   "kinds": [
+    "beach"
+   ],
+   "approx": [
+    147.4999,
+    -42.89916
+   ],
+   "country": "AU",
+   "areaName": "Hobart & kunanyi/Mt Wellington"
+  },
+  {
+   "id": "osm:r6214305",
+   "name": "East Risdon State Reserve",
+   "wikidata": "Q60754344",
+   "region": "tas-hobart",
+   "kinds": [
+    "reserve"
+   ],
+   "approx": [
+    147.32932,
+    -42.82921
+   ],
+   "country": "AU",
+   "areaName": "Hobart & kunanyi/Mt Wellington"
+  },
+  {
+   "id": "osm:n2968379126",
+   "name": "Sunshine Beach",
+   "wikidata": "Q7641436",
+   "region": "qld-sunshine-hinterland",
+   "kinds": [
+    "beach"
+   ],
+   "approx": [
+    153.11178,
+    -26.40513
+   ],
+   "country": "AU",
+   "areaName": "Sunshine Coast & hinterland"
+  },
+  {
+   "id": "osm:w30142404",
+   "name": "Alexandra Headland Beach",
+   "wikidata": "Q21956560",
+   "region": "qld-sunshine-hinterland",
+   "kinds": [
+    "beach"
+   ],
+   "approx": [
+    153.10914,
+    -26.66992
+   ],
+   "country": "AU",
+   "areaName": "Sunshine Coast & hinterland"
+  },
+  {
+   "id": "osm:w30142434",
+   "name": "Maroochydore Beach",
+   "wikidata": "Q21956519",
+   "region": "qld-sunshine-hinterland",
+   "kinds": [
+    "beach"
+   ],
+   "approx": [
+    153.10462,
+    -26.65936
+   ],
+   "country": "AU",
+   "areaName": "Sunshine Coast & hinterland"
+  },
+  {
+   "id": "osm:w61281920",
+   "name": "Little Cove",
+   "wikidata": "Q21923974",
+   "region": "qld-sunshine-hinterland",
+   "kinds": [
+    "beach"
+   ],
+   "approx": [
+    153.09576,
+    -26.3838
+   ],
+   "country": "AU",
+   "areaName": "Sunshine Coast & hinterland"
+  },
+  {
+   "id": "osm:w193844693",
+   "name": "Alexandria Bay",
+   "wikidata": "Q21923975",
+   "region": "qld-sunshine-hinterland",
+   "kinds": [
+    "beach"
+   ],
+   "approx": [
+    153.11607,
+    -26.38508
+   ],
+   "country": "AU",
+   "areaName": "Sunshine Coast & hinterland"
+  },
+  {
+   "id": "osm:w732232319",
+   "name": "Palmview Conservation Park",
+   "wikidata": "Q21934751",
+   "region": "qld-sunshine-hinterland",
+   "kinds": [
+    "reserve"
+   ],
+   "approx": [
+    153.05571,
+    -26.7545
+   ],
+   "country": "AU",
+   "areaName": "Sunshine Coast & hinterland"
+  },
+  {
+   "id": "osm:r8281067",
+   "name": "Eudlo Creek National Park",
+   "wikidata": "Q682401",
+   "region": "qld-sunshine-hinterland",
+   "kinds": [
+    "reserve"
+   ],
+   "approx": [
+    152.95961,
+    -26.70809
+   ],
+   "country": "AU",
+   "areaName": "Sunshine Coast & hinterland"
+  },
+  {
+   "id": "osm:r8283972",
+   "name": "Maroochy River Conservation Park",
+   "wikidata": "Q21932720",
+   "region": "qld-sunshine-hinterland",
+   "kinds": [
+    "reserve"
+   ],
+   "approx": [
+    153.09505,
+    -26.63209
+   ],
+   "country": "AU",
+   "areaName": "Sunshine Coast & hinterland"
+  },
+  {
+   "id": "osm:w320346809",
+   "name": "Gnarabup Beach",
+   "wikidata": "Q21955706",
+   "region": "wa-margaret-river",
+   "kinds": [
+    "beach"
+   ],
+   "approx": [
+    114.98971,
+    -33.98438
+   ],
+   "country": "AU",
+   "areaName": "Margaret River"
+  },
+  {
+   "id": "osm:r7709175",
+   "name": "Leeuwin-Naturaliste National Park",
+   "wikidata": "Q60167",
+   "region": "wa-margaret-river",
+   "kinds": [
+    "reserve"
+   ],
+   "approx": [
+    115.07699,
+    -33.95337
+   ],
+   "country": "AU",
+   "areaName": "Margaret River"
+  },
+  {
+   "id": "osm:w1534841555",
+   "name": "Wallcliffe House",
+   "wikidata": "Q7963008",
+   "region": "wa-margaret-river",
+   "kinds": [
+    "heritage"
+   ],
+   "approx": [
+    114.99541,
+    -33.97072
+   ],
+   "country": "AU",
+   "areaName": "Margaret River"
+  },
+  {
+   "id": "osm:n496009090",
+   "name": "Ben Lomond",
+   "wikidata": "Q4886070",
+   "region": "nz-queenstown",
+   "kinds": [
+    "lookout"
+   ],
+   "approx": [
+    168.61556,
+    -45.00704
+   ],
+   "country": "NZ",
+   "areaName": "Queenstown, Arrowtown & Wānaka"
+  },
+  {
+   "id": "osm:w30473059",
+   "name": "Queenstown Gardens",
+   "wikidata": "Q7271100",
+   "region": "nz-queenstown",
+   "kinds": [
+    "garden"
+   ],
+   "approx": [
+    168.66044,
+    -45.03638
+   ],
+   "country": "NZ",
+   "areaName": "Queenstown, Arrowtown & Wānaka"
+  },
+  {
+   "id": "osm:n1063576380",
+   "name": "Waiau Falls",
+   "wikidata": "Q34761764",
+   "region": "nz-coromandel",
+   "kinds": [
+    "waterfall"
+   ],
+   "approx": [
+    175.54724,
+    -36.83234
+   ],
+   "country": "NZ",
+   "areaName": "Coromandel Peninsula"
+  },
+  {
+   "id": "osm:n313381712",
+   "name": "Cooks Beach",
+   "wikidata": "Q65431132",
+   "region": "nz-coromandel",
+   "kinds": [
+    "beach"
+   ],
+   "approx": [
+    175.74496,
+    -36.83438
+   ],
+   "country": "NZ",
+   "areaName": "Coromandel Peninsula"
+  },
+  {
+   "id": "osm:w154482086",
+   "name": "Ōtama Beach",
+   "wikidata": "Q7108416",
+   "region": "nz-coromandel",
+   "kinds": [
+    "beach"
+   ],
+   "approx": [
+    175.75641,
+    -36.70629
+   ],
+   "country": "NZ",
+   "areaName": "Coromandel Peninsula"
+  },
+  {
+   "id": "osm:w87921753",
+   "name": "Hahei Beach",
+   "wikidata": "Q32214508",
+   "region": "nz-coromandel",
+   "kinds": [
+    "beach"
+   ],
+   "approx": [
+    175.80865,
+    -36.839
+   ],
+   "country": "NZ",
+   "areaName": "Coromandel Peninsula"
+  },
+  {
+   "id": "osm:w154482140",
+   "name": "Whangapoua Beach",
+   "wikidata": "Q49325279",
+   "region": "nz-coromandel",
+   "kinds": [
+    "beach"
+   ],
+   "approx": [
+    175.61576,
+    -36.7122
+   ],
+   "country": "NZ",
+   "areaName": "Coromandel Peninsula"
+  },
+  {
+   "id": "osm:w1570018555",
+   "name": "Hou-a-Tanga",
+   "wikidata": "Q32143143",
+   "region": "nz-coromandel",
+   "kinds": [
+    "beach"
+   ],
+   "approx": [
+    175.70794,
+    -36.83144
+   ],
+   "country": "NZ",
+   "areaName": "Coromandel Peninsula"
+  },
+  {
+   "id": "osm:n1886594527",
+   "name": "Monte Piana",
+   "wikidata": "Q872637",
+   "region": "it-dolomites",
+   "kinds": [
+    "lookout"
+   ],
+   "approx": [
+    12.24267,
+    46.61586
+   ],
+   "country": "IT",
+   "areaName": "Dolomites: Val Gardena to Cortina"
+  },
+  {
+   "id": "osm:r15597286",
+   "name": "Parco Naturale Regionale delle Dolomiti d’Ampezzo",
+   "wikidata": "Q3895680",
+   "region": "it-dolomites",
+   "kinds": [
+    "reserve"
+   ],
+   "approx": [
+    12.12228,
+    46.59657
+   ],
+   "country": "IT",
+   "areaName": "Dolomites: Val Gardena to Cortina"
+  },
+  {
+   "id": "osm:w243203509",
+   "name": "Schloss Velthurns",
+   "wikidata": "Q2243854",
+   "region": "it-dolomites",
+   "kinds": [
+    "heritage"
+   ],
+   "approx": [
+    11.60034,
+    46.66994
+   ],
+   "country": "IT",
+   "areaName": "Dolomites: Val Gardena to Cortina"
+  },
+  {
+   "id": "osm:w199512063",
+   "name": "Castello di Andraz",
+   "wikidata": "Q1010815",
+   "region": "it-dolomites",
+   "kinds": [
+    "heritage"
+   ],
+   "approx": [
+    11.98886,
+    46.50448
+   ],
+   "country": "IT",
+   "areaName": "Dolomites: Val Gardena to Cortina"
+  },
+  {
+   "id": "osm:w316398320",
+   "name": "Forte Landro",
+   "wikidata": "Q3748681",
+   "region": "it-dolomites",
+   "kinds": [
+    "heritage"
+   ],
+   "approx": [
+    12.23338,
+    46.64469
+   ],
+   "country": "IT",
+   "areaName": "Dolomites: Val Gardena to Cortina"
+  }
+ ]
+}
