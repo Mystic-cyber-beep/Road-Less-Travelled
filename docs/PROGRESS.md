@@ -210,6 +210,8 @@ galleries, and groups v2 with per-group sharing.
 - Fix: a post near Dunedin was labelled "New Zealand: South Island (picks)". Picks groups are no longer used as a post's region when the map address is known, and "(picks)" never shows (test). 488 tests.
 - Catalogue build 16 (+66 photos on 28 places) merged locally with nothing lost, held back until its new photos are checked by eye (Wikimedia rate-limited the thumbnail check; retrying slowly).
 - iPhone 96: GitHub had no Mac runner (capacity), not a code fault; the next push rebuilds.
+- Harvest round 7 reviewed (75 places on 13 sheets): 68 places accepted with 280 photos. Rejected: rugby matches, a playground, a shop strip, sea shells, a cathedral interior mislinked to Lokrum, crowds, generic countryside for Pienza, archive prints. The 28 places catalogue build 16 found photos for were checked here too; 17 passed, so build 16's unchecked photos are not merged (superseded). Shipped now: 2,543 places, 510 with a photo; worldwide picks 222 (216 with a photo), new Italy, Croatia and Norway groups. 488 tests, tsc clean. 625/647 requested places looked up; round 8 running for the rest.
+- iPhone 97 (rerun after the capacity failure) published.
 
 ## 26 Dec 2026 (evening): Kara's QA evidence and floating navigation
 
