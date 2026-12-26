@@ -9,13 +9,13 @@ A photo here is an openly licensed Wikimedia Commons file (CC0, public domain, C
 |  | Before | After |
 | --- | --- | --- |
 | Catalogue places (one per destination) | 2334 | 2334 |
-| Places with at least one photo | 269 (12%) | 271 (12%) |
+| Places with at least one photo | 271 (12%) | 280 (12%) |
 | Corroborated/reviewed (promoted) places | 489 | 489 |
-| Promoted places with a photo | 199 (41%) | 199 (41%) |
+| Promoted places with a photo | 199 (41%) | 208 (43%) |
 | South Australian places with a photo | 115 of 785 | 115 of 785 |
-| Nature places (not businesses) with a photo | 265 of 1370 | 267 of 1370 |
-| Places with more than one photo | 91 | 91 |
-| Photos in all | 470 | 472 |
+| Nature places (not businesses) with a photo | 267 of 1370 | 276 of 1370 |
+| Places with more than one photo | 91 | 116 |
+| Photos in all | 472 | 546 |
 | Photos reviewed by a person | 0 | 0 |
 
 ### The places named after the Samsung review
@@ -50,22 +50,22 @@ A photo here is an openly licensed Wikimedia Commons file (CC0, public domain, C
 | Limestone Coast | 76 | 0 | 26 | 50 | 10 | 0 | 4 |
 | Flinders Ranges | 40 | 0 | 9 | 31 | 13 | 0 | 5 |
 | Eyre Peninsula | 92 | 0 | 35 | 57 | 14 | 0 | 4 |
-| Yarra Valley & Dandenongs (pilot) | 162 | 0 | 16 | 146 | 12 | 0 | 39 |
-| Great Ocean Road (pilot) | 104 | 0 | 23 | 81 | 26 | 0 | 4 |
+| Yarra Valley & Dandenongs (pilot) | 162 | 0 | 16 | 146 | 12 | 0 | 33 |
+| Great Ocean Road (pilot) | 104 | 0 | 23 | 81 | 26 | 0 | 2 |
 | Bali: Ubud & the north (pilot) | 143 | 0 | 11 | 132 | 11 | 0 | 4 |
-| Blue Mountains (pilot) | 147 | 0 | 28 | 119 | 10 | 0 | 17 |
-| Hobart & kunanyi/Mt Wellington (pilot) | 171 | 0 | 33 | 138 | 12 | 0 | 24 |
-| Sunshine Coast & hinterland (pilot) | 162 | 0 | 32 | 130 | 10 | 0 | 17 |
-| Margaret River (pilot) | 60 | 0 | 17 | 43 | 7 | 0 | 5 |
+| Blue Mountains (pilot) | 147 | 0 | 28 | 119 | 13 | 0 | 15 |
+| Hobart & kunanyi/Mt Wellington (pilot) | 171 | 0 | 33 | 138 | 14 | 0 | 20 |
+| Sunshine Coast & hinterland (pilot) | 162 | 0 | 32 | 130 | 14 | 0 | 17 |
+| Margaret River (pilot) | 60 | 0 | 17 | 43 | 7 | 0 | 7 |
 | Queenstown, Arrowtown & Wānaka (pilot) | 77 | 0 | 14 | 63 | 4 | 0 | 22 |
 | Coromandel Peninsula (pilot) | 81 | 0 | 20 | 61 | 5 | 0 | 3 |
 | Dolomites: Val Gardena to Cortina (pilot) | 80 | 0 | 21 | 59 | 18 | 0 | 11 |
 | Cinque Terre & Portovenere (pilot) | 87 | 0 | 22 | 65 | 13 | 0 | 5 |
-| Split, Trogir & Omiš (pilot) | 161 | 0 | 26 | 135 | 21 | 0 | 8 |
+| Split, Trogir & Omiš (pilot) | 161 | 0 | 26 | 135 | 21 | 0 | 7 |
 | Plitvice Lakes (pilot) | 20 | 0 | 4 | 16 | 3 | 0 | 2 |
 | Lofoten (pilot) | 58 | 0 | 9 | 49 | 3 | 0 | 9 |
 | Geirangerfjord (pilot) | 36 | 0 | 4 | 32 | 1 | 0 | 1 |
-| **All** | 2334 | 0 | 489 | 1845 | 271 | 0 | 280 |
+| **All** | 2334 | 0 | 489 | 1845 | 280 | 0 | 267 |
 
 ## By region and kind
 
