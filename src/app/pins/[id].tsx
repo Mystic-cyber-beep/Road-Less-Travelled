@@ -60,7 +60,10 @@ export default function BoardScreen() {
       <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 56, gap: 14 }}>
         <T variant="small">{board.system === 'wish' ? `Your Want to go list · ${pins.length} pin${pins.length === 1 ? '' : 's'}` : facts}</T>
         {pins.length ? (
-          <Button title="Plan from this board" icon="time-outline" kind="cta" size="lg" onPress={() => router.push({ pathname: '/pins/plan', params: { id: board.id } })} />
+          <View style={{ gap: 8 }}>
+            <Button title="Plan from this board" icon="time-outline" kind="cta" size="lg" onPress={() => router.push({ pathname: '/pins/plan', params: { id: board.id } })} />
+            {pins.length >= 3 ? <Button title="Plan it as days" icon="calendar-outline" kind="secondary" size="sm" onPress={() => router.push({ pathname: '/pins/plan', params: { id: board.id, mode: s.days.some((d) => d.boardId === board.id) && s.entries.some((e) => e.boardId === board.id && e.dayId) ? 'mine' : 'days' } })} /> : null}
+          </View>
         ) : null}
         <Segmented<View_> value={tab} onChange={setTab} options={[{ key: 'photos', label: 'Photos', icon: 'images-outline' }, { key: 'map', label: 'Map', icon: 'map-outline' }, { key: 'plan', label: 'Itinerary', icon: 'list-outline' }]} />
         {!pins.length ? (
