@@ -42,6 +42,9 @@ export const nameTokens = (name) => String(name).toLowerCase().normalize('NFD').
 export const licenceOk = (l) => OK_LICENCE.test(String(l ?? '').trim());
 
 let OUT, CACHE, DEADLINE = Infinity;
+/** answers by host and status, printed every 10 places: a refusal shows in the log, not as "0 candidates" */
+const tally = {};
+const count = (host, status) => { const k = `${host} ${status}`; tally[k] = (tally[k] ?? 0) + 1; };
 const pause = { wikimedia: 1200, openverse: 4000, overpass: 2500 };
 async function getJson(url, host, opts = {}) {
   const key = crypto.createHash('sha1').update(url + (opts.body ?? '')).digest('hex');
@@ -51,6 +54,7 @@ async function getJson(url, host, opts = {}) {
   for (let i = 0; i < tries; i++) {
     const res = await fetch(url, { signal: AbortSignal.timeout(opts.timeoutMs ?? 45_000), method: opts.body ? 'POST' : 'GET', body: opts.body, headers: { 'User-Agent': UA, ...(opts.body ? { 'Content-Type': 'application/x-www-form-urlencoded' } : {}) } }).catch((e) => ({ ok: false, status: 0, e }));
     await sleep(pause[host]);
+    count(host, res.status);
     if (res.ok) {
       const j = await res.json().catch(() => null);
       if (j) { fs.writeFileSync(file, JSON.stringify(j)); return j; }
@@ -191,7 +195,9 @@ async function download(url, file) {
   for (let i = 0; i < 3 && (i === 0 || Date.now() < DEADLINE); i++) {
     const res = await fetch(url, { signal: AbortSignal.timeout(45_000), headers: { 'User-Agent': UA } }).catch(() => null);
     await sleep(400);
+    count('thumbs', res?.status ?? 0);
     if (res?.ok) { const buf = await res.arrayBuffer().catch(() => null); if (buf) { fs.writeFileSync(file, Buffer.from(buf)); return true; } }
+    if (res && res.status !== 429 && res.status < 500) return false; // a real refusal (a wrong size is a 400): asking again won't help
     await sleep(3000 * (i + 1));
   }
   return false;
@@ -235,7 +241,7 @@ async function main() {
     cands = cands.slice(0, 6).map((c, n) => ({ n: n + 1, ...c, distM: c.lonlat && at ? Math.round(haversine(c.lonlat, at)) : null }));
     for (const c of cands) {
       const f = path.join(OUT, 'thumbs', `${p.id.replace(/[^a-z0-9-]/gi, '_')}-${c.n}.jpg`);
-      const small = c.source === 'commons' ? c.thumb.replace(/\/960px-/, '/400px-') : c.openverseId ? `https://api.openverse.org/v1/images/${c.openverseId}/thumb/` : c.thumb;
+      const small = c.source === 'commons' ? c.thumb.replace(/\/960px-/, '/330px-') /* Wikimedia serves listed widths only (400 px is refused) */ : c.openverseId ? `https://api.openverse.org/v1/images/${c.openverseId}/thumb/` : c.thumb;
       c.thumbFile = (await download(small, f)) ? path.basename(f) : null;
     }
     let arr = null;
@@ -244,6 +250,7 @@ async function main() {
     check.existsBy = [item && !item.missing && item.lonlat ? `wikidata ${p.wikidata}${p.wikidataFoundBy ? ' (' + p.wikidataFoundBy + ')' : ''}` : null, arr?.osmNamed?.length ? `OpenStreetMap "${arr.osmNamed[0].name}" ${arr.osmNamed[0].distM} m from the estimate` : null].filter(Boolean);
     results[p.id] = { place: p, check, lonlat: at, arrival: arr, candidates: cands };
     console.log(`[harvest] ${i + 1}/${todo.length} ${p.id}: ${cands.length} candidates`);
+    if (i % 10 === 9) console.log(`[harvest] answers so far: ${JSON.stringify(tally)}`);
     if (i % 5 === 0) { fs.writeFileSync(path.join(OUT, 'candidates.json'), JSON.stringify(results, null, 1)); }
   }
   fs.writeFileSync(path.join(OUT, 'candidates.json'), JSON.stringify(results, null, 1));
@@ -254,6 +261,7 @@ async function main() {
     itemFar: n.filter((r) => (r.check.item?.distFromApproxKm ?? 0) > 5).map((r) => r.place.id),
     withCandidates: n.filter((r) => r.candidates.length).length, candidates: n.reduce((s, r) => s + r.candidates.length, 0),
     exists: n.filter((r) => r.check.exists).length, notConfirmed: n.filter((r) => !r.check.exists).map((r) => r.place.id),
+    answers: tally,
     withParking: n.filter((r) => r.arrival?.parking).length, arrivalChecked: n.filter((r) => r.arrival?.checked).length, openverseCalls: ovUsed,
   };
   fs.writeFileSync(path.join(OUT, 'summary.json'), JSON.stringify(summary, null, 1));

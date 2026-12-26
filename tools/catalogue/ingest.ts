@@ -155,7 +155,7 @@ async function commonsLicences(files: string[]): Promise<Map<string, { licence: 
   const out = new Map();
   for (let i = 0; i < files.length; i += 40) {
     const batch = files.slice(i, i + 40);
-    const url = `https://commons.wikimedia.org/w/api.php?action=query&format=json&prop=imageinfo&iiprop=extmetadata|url&iiurlwidth=800&titles=${encodeURIComponent(batch.join('|'))}`;
+    const url = `https://commons.wikimedia.org/w/api.php?action=query&format=json&prop=imageinfo&iiprop=extmetadata|url&iiurlwidth=960&titles=${encodeURIComponent(batch.join('|'))}`;
     const j = await getJson(url).catch(() => ({ query: { pages: {} } }));
     const norm = new Map<string, string>((j.query?.normalized ?? []).map((n: any) => [n.to, n.from]));
     for (const pg of Object.values<any>(j.query?.pages ?? {})) {

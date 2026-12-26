@@ -65,7 +65,7 @@ async function lookup(p: Place, qid: string, strict: boolean): Promise<Cached> {
   const ent = await getJson(`https://www.wikidata.org/wiki/Special:EntityData/${qid}.json`);
   const files = p18AllFrom(ent?.entities?.[qid], p.lonlat, 3, strict);
   if (!files.length) return { at: Date.now(), credit: null };
-  const q = `https://commons.wikimedia.org/w/api.php?action=query&format=json&prop=imageinfo&iiprop=url%7Cmime%7Cextmetadata&iiurlwidth=800&titles=${encodeURIComponent(files.join('|'))}`;
+  const q = `https://commons.wikimedia.org/w/api.php?action=query&format=json&prop=imageinfo&iiprop=url%7Cmime%7Cextmetadata&iiurlwidth=960&titles=${encodeURIComponent(files.join('|'))}`;
   const res = (await getJson(q))?.query ?? {};
   const pages: any[] = Object.values(res.pages ?? {});
   const norm = new Map<string, string>((res.normalized ?? []).map((n: any) => [n.from, n.to]));
