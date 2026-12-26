@@ -124,7 +124,18 @@
     -34.8935
    ],
    "km": 1.0,
-   "reviewed": false
+   "reviewed": true,
+   "file": "File:Morialta Third Falls.jpg",
+   "note": "Third Falls over the mossy rock face",
+   "photo": {
+    "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/4/49/Morialta_Third_Falls.jpg/960px-Morialta_Third_Falls.jpg",
+    "author": "EisenRa",
+    "licence": "CC BY-SA 4.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "page": "https://commons.wikimedia.org/wiki/File:Morialta_Third_Falls.jpg",
+    "width": 960,
+    "height": 1440
+   }
   },
   {
    "id": "morialta-cp",
@@ -660,7 +671,18 @@
     -35.62
    ],
    "km": 5.0,
-   "reviewed": false
+   "reviewed": true,
+   "file": "File:A walk through Deep Creek Conservation Park 02.jpg",
+   "note": "Coastal heath and the sea from a walking track",
+   "photo": {
+    "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/a/a8/A_walk_through_Deep_Creek_Conservation_Park_02.jpg/960px-A_walk_through_Deep_Creek_Conservation_Park_02.jpg",
+    "author": "Ruby Ward",
+    "licence": "CC BY-SA 4.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "page": "https://commons.wikimedia.org/wiki/File:A_walk_through_Deep_Creek_Conservation_Park_02.jpg",
+    "width": 960,
+    "height": 330
+   }
   },
   {
    "id": "waitpinga-beach",
@@ -835,7 +857,18 @@
     -34.839
    ],
    "km": 1.0,
-   "reviewed": false
+   "reviewed": true,
+   "file": "File:Semaphore SA 5019, Australia - panoramio (1).jpg",
+   "note": "The Semaphore jetty from the beach",
+   "photo": {
+    "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/3/33/Semaphore_SA_5019%2C_Australia_-_panoramio_%281%29.jpg/960px-Semaphore_SA_5019%2C_Australia_-_panoramio_%281%29.jpg",
+    "author": "Matthew Summerton",
+    "licence": "CC BY-SA 3.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "page": "https://commons.wikimedia.org/wiki/File:Semaphore_SA_5019,_Australia_-_panoramio_(1).jpg",
+    "width": 960,
+    "height": 716
+   }
   },
   {
    "id": "tennyson-dunes",
@@ -889,9 +922,19 @@
     -35.0661
    ],
    "km": 1.0,
-   "reviewed": false,
+   "reviewed": true,
    "wikidata": "Q3321686",
-   "note": "Summit position from Wikidata Q3321686 (the mountain, not the town; the earlier position was the town). Founder research 25 Dec: Mount Barker Council lists a public lookout off Mount Summit Road, about 500 m return to the summit (not fetched here). No licensed summit photo yet: SA Government Local Places Guide p41 is a lead to check for credits first."
+   "note": "The summit seen from Mount Lofty",
+   "file": "File:Mt barker from mt lofty.jpg",
+   "photo": {
+    "thumb": "https://upload.wikimedia.org/wikipedia/commons/7/78/Mt_barker_from_mt_lofty.jpg",
+    "author": "Mazzone at English Wikipedia",
+    "licence": "CC BY-SA 3.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "page": "https://commons.wikimedia.org/wiki/File:Mt_barker_from_mt_lofty.jpg",
+    "width": 960,
+    "height": 641
+   }
   },
   {
    "id": "para-wirra",
@@ -959,7 +1002,18 @@
     -34.965
    ],
    "km": 2.5,
-   "reviewed": false
+   "reviewed": true,
+   "file": "File:Cleland Wildlife Park 20250708-103151.jpg",
+   "note": "A kangaroo on the path in Cleland Wildlife Park",
+   "photo": {
+    "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/2/21/Cleland_Wildlife_Park_20250708-103151.jpg/960px-Cleland_Wildlife_Park_20250708-103151.jpg",
+    "author": "RegionVisitor90",
+    "licence": "CC0",
+    "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "page": "https://commons.wikimedia.org/wiki/File:Cleland_Wildlife_Park_20250708-103151.jpg",
+    "width": 960,
+    "height": 720
+   }
   },
   {
    "id": "horsnell-gully",
