@@ -51,9 +51,18 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           [ -s src/data/catalogue.json ] || exit 0
-          TAG="catalogue-$(echo '${{ github.ref_name }}' | tr '/' '-')"
           zip -qr catalogue.zip src/data/catalogue.json docs/catalogue
-          gh release delete "$TAG" --cleanup-tag -y || true
-          gh release create "$TAG" catalogue.zip --target "${{ github.sha }}" --prerelease \
-            --title "Discovery catalogue build (${{ github.ref_name }})" \
-            --notes "Open-data catalogue build for review: OpenStreetMap (ODbL), Wikidata (CC0), Commons (licences per photo). Not an app release."
+          # a new release for every build, and older ones removed only once it exists: GitHub sometimes
+          # refuses to create a release (HTTP 403), and a refusal must not lose the last good build
+          PREFIX="catalogue-$(echo '${{ github.ref_name }}' | tr '/' '-')"
+          TAG="$PREFIX-b${{ github.run_number }}"
+          ok=
+          for i in 1 2 3 4; do
+            gh release create "$TAG" catalogue.zip --target "${{ github.sha }}" --prerelease \
+              --title "Discovery catalogue build ${{ github.run_number }} (${{ github.ref_name }})" \
+              --notes "Open-data catalogue build for review: OpenStreetMap (ODbL), Wikidata (CC0), Commons (licences per photo). Not an app release." && { ok=1; break; }
+            sleep 60
+          done
+          [ -n "$ok" ] || { echo "::error::GitHub refused to create the release"; exit 1; }
+          gh release list --limit 100 --json tagName -q '.[].tagName' | grep "^$PREFIX" | grep -vx "$TAG" \
+            | while read -r old; do gh release delete "$old" --cleanup-tag -y || true; done
