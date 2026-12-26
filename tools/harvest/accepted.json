@@ -9712,6 +9712,4146 @@
    ],
    "by": "development session: each photo looked at for subject and quality; licence from the source",
    "at": "2026-12-26"
+  },
+  "osm:n2484527627": {
+   "name": "Perrys Lookdown",
+   "place": "ok",
+   "note": "Perrys Lookdown views",
+   "exists": true,
+   "existsBy": [
+    "wikidata Q7169997",
+    "OpenStreetMap \"Perrys Lookdown\" 5 m from the estimate"
+   ],
+   "wikidata": "Q7169997",
+   "lonlat": [
+    150.34671666667,
+    -33.59965
+   ],
+   "arrival": {
+    "lonlat": [
+     150.34552,
+     -33.59898
+    ],
+    "label": "car park 134 m away",
+    "vehicle": "2wd",
+    "source": "OpenStreetMap node/11608956415: nearest public car park",
+    "checked": "2026-12-26"
+   },
+   "photos": [
+    {
+     "file": "File:Perrys Lookdown - panoramio (2).jpg",
+     "licence": "CC BY 3.0",
+     "author": "Maurice van Creij",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/ce/Perrys_Lookdown_-_panoramio_%282%29.jpg/960px-Perrys_Lookdown_-_panoramio_%282%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by/3.0",
+     "of": "Perrys Lookdown"
+    },
+    {
+     "file": "File:Perrys Lookdown 2010.jpg",
+     "licence": "CC BY-SA 3.0",
+     "author": "Poyt448 Peter Woodard",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/5a/Perrys_Lookdown_2010.jpg/960px-Perrys_Lookdown_2010.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+     "of": "Perrys Lookdown, Blue Mountains National Park, NSW Australia"
+    },
+    {
+     "file": "File:Perrys Lookdown - panoramio (3).jpg",
+     "licence": "CC BY 3.0",
+     "author": "Maurice van Creij",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/fb/Perrys_Lookdown_-_panoramio_%283%29.jpg/960px-Perrys_Lookdown_-_panoramio_%283%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by/3.0",
+     "of": "Perrys Lookdown"
+    },
+    {
+     "file": "File:Perrys Lookdown - panoramio.jpg",
+     "licence": "CC BY 3.0",
+     "author": "Maurice van Creij",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/71/Perrys_Lookdown_-_panoramio.jpg/960px-Perrys_Lookdown_-_panoramio.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by/3.0",
+     "of": "Perrys Lookdown"
+    },
+    {
+     "file": "File:Perrys Lookdown - panoramio (4).jpg",
+     "licence": "CC BY 3.0",
+     "author": "Maurice van Creij",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f4/Perrys_Lookdown_-_panoramio_%284%29.jpg/960px-Perrys_Lookdown_-_panoramio_%284%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by/3.0",
+     "of": "Perrys Lookdown"
+    }
+   ],
+   "by": "development session: each photo looked at for subject and quality; licence from the source",
+   "at": "2026-12-26"
+  },
+  "osm:r6214305": {
+   "name": "East Risdon State Reserve",
+   "place": "ok",
+   "note": "Bedlam Walls in the reserve",
+   "exists": true,
+   "existsBy": [
+    "wikidata Q60754344",
+    "OpenStreetMap \"East Risdon State Reserve\" 297 m from the estimate"
+   ],
+   "wikidata": "Q60754344",
+   "lonlat": [
+    147.32975,
+    -42.82655555555556
+   ],
+   "arrival": null,
+   "photos": [
+    {
+     "file": "File:East Risdon State Reserve 20171120-048.jpg",
+     "licence": "CC0",
+     "author": "Gary Houston",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f4/East_Risdon_State_Reserve_20171120-048.jpg/960px-East_Risdon_State_Reserve_20171120-048.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+     "of": "Coast of East Risdon State Reserve on the Derwent River, looking north towards Mount Direction."
+    },
+    {
+     "file": "File:Bedlam Walls 20171120-081.jpg",
+     "licence": "CC0",
+     "author": "Gary Houston",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/4b/Bedlam_Walls_20171120-081.jpg/960px-Bedlam_Walls_20171120-081.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+     "of": "Caves in Bedlam Walls cliffs on the Derwent River, East Risdon State Reserve."
+    },
+    {
+     "file": "File:Bedlam Walls 20171120-078.jpg",
+     "licence": "CC0",
+     "author": "Gary Houston",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/8a/Bedlam_Walls_20171120-078.jpg/960px-Bedlam_Walls_20171120-078.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+     "of": "Bedlam Walls cliffs on the Derwent River, East Risdon State Reserve."
+    }
+   ],
+   "by": "development session: each photo looked at for subject and quality; licence from the source",
+   "at": "2026-12-26"
+  },
+  "osm:n2968379126": {
+   "name": "Sunshine Beach",
+   "place": "ok",
+   "note": "beach",
+   "exists": true,
+   "existsBy": [
+    "wikidata Q7641436",
+    "OpenStreetMap \"Sunshine Beach\" 356 m from the estimate"
+   ],
+   "wikidata": "Q7641436",
+   "lonlat": [
+    153.105,
+    -26.407
+   ],
+   "arrival": {
+    "lonlat": [
+     153.10938,
+     -26.40891
+    ],
+    "label": "car park 486 m away",
+    "vehicle": "2wd",
+    "source": "OpenStreetMap way/1389233138: nearest public car park",
+    "checked": "2026-12-26"
+   },
+   "photos": [
+    {
+     "file": "File:Sunshine Beach.jpg",
+     "licence": "CC BY-SA 4.0",
+     "author": "Bjarte K. Frønsdal",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/2a/Sunshine_Beach.jpg/960px-Sunshine_Beach.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+     "of": "photo beach Australia"
+    },
+    {
+     "file": "File:Sunshine Beach seen from the Sunshine Beach Surf Life Saving Club.jpeg",
+     "licence": "CC BY-SA 4.0",
+     "author": "Kgbo",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/5e/Sunshine_Beach_seen_from_the_Sunshine_Beach_Surf_Life_Saving_Club.jpeg/960px-Sunshine_Beach_seen_from_the_Sunshine_Beach_Surf_Life_Saving_Club.jpeg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+     "of": "Sunshine Beach seen from the Sunshine Beach Surf Life Saving Club"
+    }
+   ],
+   "by": "development session: each photo looked at for subject and quality; licence from the source",
+   "at": "2026-12-26"
+  },
+  "osm:w30142404": {
+   "name": "Alexandra Headland Beach",
+   "place": "ok",
+   "note": "beach",
+   "exists": true,
+   "existsBy": [
+    "wikidata Q21956560",
+    "OpenStreetMap \"Alexandra Headland Beach\" 46 m from the estimate"
+   ],
+   "wikidata": "Q21956560",
+   "lonlat": [
+    153.10888888889,
+    -26.670277777778
+   ],
+   "arrival": {
+    "lonlat": [
+     153.10788,
+     -26.67017
+    ],
+    "label": "car park 101 m away",
+    "vehicle": "2wd",
+    "source": "OpenStreetMap way/388623278: nearest public car park",
+    "checked": "2026-12-26"
+   },
+   "photos": [
+    {
+     "file": "File:Alexandra Headland Beach, Queensland 04.jpg",
+     "licence": "CC BY-SA 4.0",
+     "author": "Kgbo",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/39/Alexandra_Headland_Beach%2C_Queensland_04.jpg/960px-Alexandra_Headland_Beach%2C_Queensland_04.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+     "of": "Alexandra Headland Beach, Queensland"
+    },
+    {
+     "file": "File:Alexandra Headland beach, Queensland 03.jpg",
+     "licence": "CC BY-SA 4.0",
+     "author": "Kgbo",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/8b/Alexandra_Headland_beach%2C_Queensland_03.jpg/960px-Alexandra_Headland_beach%2C_Queensland_03.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+     "of": "Alexandra Headland beach, Queensland"
+    },
+    {
+     "file": "File:Alexandra Headland Beach, Queensland 08.jpg",
+     "licence": "CC BY-SA 4.0",
+     "author": "Kgbo",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/68/Alexandra_Headland_Beach%2C_Queensland_08.jpg/960px-Alexandra_Headland_Beach%2C_Queensland_08.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+     "of": "Alexandra Headland Beach, Queensland"
+    },
+    {
+     "file": "File:Alexandra Headland Surf Life Saviers at Alexandra Headland Beach, Queensland.jpg",
+     "licence": "CC BY-SA 4.0",
+     "author": "Chris Olszewski",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/ca/Alexandra_Headland_Surf_Life_Saviers_at_Alexandra_Headland_Beach%2C_Queensland.jpg/960px-Alexandra_Headland_Surf_Life_Saviers_at_Alexandra_Headland_Beach%2C_Queensland.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+     "of": "Alexandra Headland Surf Life Saviers at Alexandra Headland Beach, Queensland"
+    }
+   ],
+   "by": "development session: each photo looked at for subject and quality; licence from the source",
+   "at": "2026-12-26"
+  },
+  "osm:w61281920": {
+   "name": "Little Cove",
+   "place": "ok",
+   "note": "cove",
+   "exists": true,
+   "existsBy": [
+    "wikidata Q21923974",
+    "OpenStreetMap \"Little Cove\" 66 m from the estimate"
+   ],
+   "wikidata": "Q21923974",
+   "lonlat": [
+    153.09583,
+    -26.38439
+   ],
+   "arrival": {
+    "lonlat": [
+     153.09679,
+     -26.38488
+    ],
+    "label": "Free parking (car park)",
+    "vehicle": "2wd",
+    "source": "OpenStreetMap node/10767554807: nearest public car park",
+    "checked": "2026-12-26"
+   },
+   "photos": [
+    {
+     "file": "File:Little Cove, Noosa Heads, Queensland, 2024, 04.jpg",
+     "licence": "CC BY-SA 4.0",
+     "author": "Chris Olszewski",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/36/Little_Cove%2C_Noosa_Heads%2C_Queensland%2C_2024%2C_04.jpg/960px-Little_Cove%2C_Noosa_Heads%2C_Queensland%2C_2024%2C_04.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+     "of": "Little Cove, Noosa Heads, Queensland, 2024"
+    },
+    {
+     "file": "File:Little Cove, Noosa Heads, Queensland, 2024, 05.jpg",
+     "licence": "CC BY-SA 4.0",
+     "author": "Chris Olszewski",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/17/Little_Cove%2C_Noosa_Heads%2C_Queensland%2C_2024%2C_05.jpg/960px-Little_Cove%2C_Noosa_Heads%2C_Queensland%2C_2024%2C_05.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+     "of": "Little Cove, Noosa Heads, Queensland, 2024"
+    },
+    {
+     "file": "File:Little Cove, Noosa Heads, Queensland 02.jpg",
+     "licence": "CC BY-SA 4.0",
+     "author": "Kgbo",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c4/Little_Cove%2C_Noosa_Heads%2C_Queensland_02.jpg/960px-Little_Cove%2C_Noosa_Heads%2C_Queensland_02.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+     "of": "Little Cove, Noosa Heads, Queensland"
+    },
+    {
+     "file": "File:Little Cove, Noosa Heads, Queensland, 2024, 06.jpg",
+     "licence": "CC BY-SA 4.0",
+     "author": "Chris Olszewski",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/85/Little_Cove%2C_Noosa_Heads%2C_Queensland%2C_2024%2C_06.jpg/960px-Little_Cove%2C_Noosa_Heads%2C_Queensland%2C_2024%2C_06.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+     "of": "Little Cove, Noosa Heads, Queensland, 2024"
+    }
+   ],
+   "by": "development session: each photo looked at for subject and quality; licence from the source",
+   "at": "2026-12-26"
+  },
+  "osm:w193844693": {
+   "name": "Alexandria Bay",
+   "place": "ok",
+   "note": "bay",
+   "exists": true,
+   "existsBy": [
+    "wikidata Q21923975",
+    "OpenStreetMap \"Alexandria Bay\" 135 m from the estimate"
+   ],
+   "wikidata": "Q21923975",
+   "lonlat": [
+    153.11534,
+    -26.3861
+   ],
+   "arrival": null,
+   "photos": [
+    {
+     "file": "File:Alexandria Bay beach, Noosa National Park, Queensland, Australia.jpg",
+     "licence": "CC BY 4.0",
+     "author": "Jack Bain",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/73/Alexandria_Bay_beach%2C_Noosa_National_Park%2C_Queensland%2C_Australia.jpg/960px-Alexandria_Bay_beach%2C_Noosa_National_Park%2C_Queensland%2C_Australia.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by/4.0",
+     "of": "Alexandria Bay is between Hells Gates and Devils Kitchen in Noosa National Park. It’s a three kilometre scenic hike to r"
+    },
+    {
+     "file": "File:Alexandria Bay and Hell's Gates at the windy winter day (4804055073).jpg",
+     "licence": "CC BY 2.0",
+     "author": "Tatters ✾ from Brisbane, Australia",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/9a/Alexandria_Bay_and_Hell%27s_Gates_at_the_windy_winter_day_%284804055073%29.jpg/960px-Alexandria_Bay_and_Hell%27s_Gates_at_the_windy_winter_day_%284804055073%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by/2.0",
+     "of": "Noosa national park, Queensland, Australia 2 shots stitch Have to say, when I flat the horizon - the shot does not look "
+    },
+    {
+     "file": "File:Hell's gate and Alexandria Beach, Noosa, QLD - panoramio.jpg",
+     "licence": "CC BY-SA 3.0",
+     "author": "Sue Allen",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f9/Hell%27s_gate_and_Alexandria_Beach%2C_Noosa%2C_QLD_-_panoramio.jpg/960px-Hell%27s_gate_and_Alexandria_Beach%2C_Noosa%2C_QLD_-_panoramio.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+     "of": "Hell's gate and Alexandria Beach, Noosa, QLD"
+    }
+   ],
+   "by": "development session: each photo looked at for subject and quality; licence from the source",
+   "at": "2026-12-26"
+  },
+  "osm:r8283972": {
+   "name": "Maroochy River Conservation Park",
+   "place": "ok",
+   "note": "river at twilight",
+   "exists": true,
+   "existsBy": [
+    "wikidata Q21932720",
+    "OpenStreetMap \"Maroochy River\" 1202 m from the estimate"
+   ],
+   "wikidata": "Q21932720",
+   "lonlat": [
+    153.09361111111,
+    -26.636388888889
+   ],
+   "arrival": null,
+   "photos": [
+    {
+     "file": "File:Twilight over Maroochy River, Mudjimba, Queensland, 2023, 01.jpg",
+     "licence": "CC BY-SA 4.0",
+     "author": "Kgbo",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a4/Twilight_over_Maroochy_River%2C_Mudjimba%2C_Queensland%2C_2023%2C_01.jpg/960px-Twilight_over_Maroochy_River%2C_Mudjimba%2C_Queensland%2C_2023%2C_01.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+     "of": "Twilight over Maroochy River, Mudjimba, Queensland, 2023"
+    },
+    {
+     "file": "File:Twilight over Maroochy River, Mudjimba, Queensland, 2023, 02.jpg",
+     "licence": "CC BY-SA 4.0",
+     "author": "Kgbo",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e0/Twilight_over_Maroochy_River%2C_Mudjimba%2C_Queensland%2C_2023%2C_02.jpg/960px-Twilight_over_Maroochy_River%2C_Mudjimba%2C_Queensland%2C_2023%2C_02.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+     "of": "Twilight over Maroochy River, Mudjimba, Queensland, 2023"
+    }
+   ],
+   "by": "development session: each photo looked at for subject and quality; licence from the source",
+   "at": "2026-12-26"
+  },
+  "osm:r7709175": {
+   "name": "Leeuwin-Naturaliste National Park",
+   "place": "ok",
+   "note": "coast",
+   "exists": true,
+   "existsBy": [
+    "wikidata Q60167",
+    "OpenStreetMap \"Leeuwin-Naturaliste National Park\" 31836 m from the estimate"
+   ],
+   "wikidata": "Q60167",
+   "lonlat": [
+    115.047,
+    -34.2386
+   ],
+   "arrival": null,
+   "photos": [
+    {
+     "file": "File:Leeuwin-Naturaliste.jpg",
+     "licence": "CC BY-SA 2.0",
+     "author": "Bram Souffreau",
+     "thumb": "https://upload.wikimedia.org/wikipedia/commons/3/3b/Leeuwin-Naturaliste.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+     "of": "A spot in the Leeuwin-Naturaliste National Park. The park stretches 120 kilometres from Cape Leeuwin to Cape Naturaliste"
+    }
+   ],
+   "by": "development session: each photo looked at for subject and quality; licence from the source",
+   "at": "2026-12-26"
+  },
+  "osm:w1534841555": {
+   "name": "Wallcliffe House",
+   "place": "ok",
+   "note": "ruins",
+   "exists": true,
+   "existsBy": [
+    "wikidata Q7963008",
+    "OpenStreetMap \"Wallcliffe House\" 57 m from the estimate"
+   ],
+   "wikidata": "Q7963008",
+   "lonlat": [
+    114.995,
+    -33.9711
+   ],
+   "arrival": {
+    "lonlat": [
+     114.99666,
+     -33.97288
+    ],
+    "label": "car park 250 m away",
+    "vehicle": "2wd",
+    "source": "OpenStreetMap node/1853717415: nearest public car park",
+    "checked": "2026-12-26"
+   },
+   "photos": [
+    {
+     "file": "File:Ruins of Wallcliffe House, September 2016 01.jpg",
+     "licence": "CC BY-SA 4.0",
+     "author": "Calistemon",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/75/Ruins_of_Wallcliffe_House%2C_September_2016_01.jpg/960px-Ruins_of_Wallcliffe_House%2C_September_2016_01.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+     "of": "The ruins of Wallcliffe House, Prevelly, Western Australia."
+    },
+    {
+     "file": "File:Walcliffe House - Aerial.jpg",
+     "licence": "CC BY-SA 4.0",
+     "author": "JiminyStriker",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/2a/Walcliffe_House_-_Aerial.jpg/960px-Walcliffe_House_-_Aerial.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+     "of": "An aerial view of Walcliffe House taken in January 2025."
+    },
+    {
+     "file": "File:Ruins of Wallcliffe House, September 2016 02.jpg",
+     "licence": "CC BY-SA 4.0",
+     "author": "Calistemon",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b9/Ruins_of_Wallcliffe_House%2C_September_2016_02.jpg/960px-Ruins_of_Wallcliffe_House%2C_September_2016_02.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+     "of": "The ruins of Wallcliffe House, Prevelly, Western Australia."
+    }
+   ],
+   "by": "development session: each photo looked at for subject and quality; licence from the source",
+   "at": "2026-12-26"
+  },
+  "osm:n496009090": {
+   "name": "Ben Lomond",
+   "place": "ok",
+   "note": "summit views",
+   "exists": true,
+   "existsBy": [
+    "wikidata Q4886070",
+    "OpenStreetMap \"Ben Lomond\" 35 m from the estimate"
+   ],
+   "wikidata": "Q4886070",
+   "lonlat": [
+    168.616,
+    -45.0072
+   ],
+   "arrival": null,
+   "photos": [
+    {
+     "file": "File:View from Ben Lomond over Lake Wakatipu towards the Remarkables in spring.jpg",
+     "licence": "CC BY 3.0",
+     "author": "Pseudopanax at English Wikipedia",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a5/View_from_Ben_Lomond_over_Lake_Wakatipu_towards_the_Remarkables_in_spring.jpg/960px-View_from_Ben_Lomond_over_Lake_Wakatipu_towards_the_Remarkables_in_spring.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by/3.0",
+     "of": "View from Ben Lomond over Lake Wakatipu towards the Remarkables in spring"
+    },
+    {
+     "file": "File:View down snow-covered Ben Lomond to snow-dusted Bowen Peak in spring.jpg",
+     "licence": "Public domain",
+     "author": "Pseudopanax at English Wikipedia",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/73/View_down_snow-covered_Ben_Lomond_to_snow-dusted_Bowen_Peak_in_spring.jpg/960px-View_down_snow-covered_Ben_Lomond_to_snow-dusted_Bowen_Peak_in_spring.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "of": "View down snow-covered Ben Lomond to snow-dusted Bowen Peak in spring"
+    },
+    {
+     "file": "File:View north from Ben Lomond saddle in spring.jpg",
+     "licence": "Public domain",
+     "author": "Pseudopanax at English Wikipedia",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/7d/View_north_from_Ben_Lomond_saddle_in_spring.jpg/960px-View_north_from_Ben_Lomond_saddle_in_spring.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "of": "View north from Ben Lomond saddle in spring"
+    },
+    {
+     "file": "File:Snow-dusted Ben Lomond from near beginning of Ben Lomond track.jpg",
+     "licence": "Public domain",
+     "author": "Pseudopanax at English Wikipedia",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c7/Snow-dusted_Ben_Lomond_from_near_beginning_of_Ben_Lomond_track.jpg/960px-Snow-dusted_Ben_Lomond_from_near_beginning_of_Ben_Lomond_track.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "of": "Snow-dusted Ben Lomond from near beginning of Ben Lomond track"
+    }
+   ],
+   "by": "development session: each photo looked at for subject and quality; licence from the source",
+   "at": "2026-12-26"
+  },
+  "osm:w30473059": {
+   "name": "Queenstown Gardens",
+   "place": "ok",
+   "note": "gardens peninsula",
+   "exists": true,
+   "existsBy": [
+    "wikidata Q7271100",
+    "OpenStreetMap \"Queenstown Ice Arena\" 132 m from the estimate"
+   ],
+   "wikidata": "Q7271100",
+   "lonlat": [
+    168.66,
+    -45.0377
+   ],
+   "arrival": {
+    "lonlat": [
+     168.66236,
+     -45.0331
+    ],
+    "label": "car park 544 m away",
+    "vehicle": "2wd",
+    "source": "OpenStreetMap node/5616392059: nearest public car park",
+    "checked": "2026-12-26"
+   },
+   "photos": [
+    {
+     "file": "File:Lake Esplanade, Queenstown (482920) (9481942521).jpg",
+     "licence": "CC BY 2.0",
+     "author": "Robert Linsdell from St. Andrews, Canada",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/ef/Lake_Esplanade%2C_Queenstown_%28482920%29_%289481942521%29.jpg/960px-Lake_Esplanade%2C_Queenstown_%28482920%29_%289481942521%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by/2.0",
+     "of": "Lake Esplanade, Queenstown, South Island, New Zealand"
+    },
+    {
+     "file": "File:Lake Esplanade, Queenstown (482917) (9481925921).jpg",
+     "licence": "CC BY 2.0",
+     "author": "Robert Linsdell from St. Andrews, Canada",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/cc/Lake_Esplanade%2C_Queenstown_%28482917%29_%289481925921%29.jpg/960px-Lake_Esplanade%2C_Queenstown_%28482917%29_%289481925921%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by/2.0",
+     "of": "Lake Esplanade, Queenstown, South Island, New Zealand"
+    },
+    {
+     "file": "File:Queenstown.Gardens.jpg",
+     "licence": "CC BY-SA 3.0",
+     "author": "fr:Utilisateur:FRED The original uploader was FRED at French Wikipedia.",
+     "thumb": "https://upload.wikimedia.org/wikipedia/commons/6/64/Queenstown.Gardens.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled",
+     "reviewed": false,
+     "licenceUrl": "http://creativecommons.org/licenses/by-sa/3.0/",
+     "of": "Photo jardin botanique de Queenstown"
+    }
+   ],
+   "by": "development session: each photo looked at for subject and quality; licence from the source",
+   "at": "2026-12-26"
+  },
+  "osm:n1063576380": {
+   "name": "Waiau Falls",
+   "place": "ok",
+   "note": "falls",
+   "exists": true,
+   "existsBy": [
+    "wikidata Q34761764",
+    "OpenStreetMap \"Waiau Falls\" 5 m from the estimate"
+   ],
+   "wikidata": "Q34761764",
+   "lonlat": [
+    175.547281,
+    -36.832314
+   ],
+   "arrival": {
+    "lonlat": [
+     175.5471,
+     -36.83255
+    ],
+    "label": "Waiau waterfall car park (car park)",
+    "vehicle": "2wd",
+    "source": "OpenStreetMap way/258828606: nearest public car park",
+    "checked": "2026-12-26"
+   },
+   "photos": [
+    {
+     "file": "File:Waiau Falls.jpg",
+     "licence": "CC BY-SA 3.0",
+     "author": "Quilt Phase",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/8b/Waiau_Falls.jpg/960px-Waiau_Falls.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+     "of": "Waiau Falls"
+    }
+   ],
+   "by": "development session: each photo looked at for subject and quality; licence from the source",
+   "at": "2026-12-26"
+  },
+  "osm:n313381712": {
+   "name": "Cooks Beach",
+   "place": "ok",
+   "note": "bay",
+   "exists": true,
+   "existsBy": [
+    "wikidata Q65431132",
+    "OpenStreetMap \"Cooks Beach\" 306 m from the estimate"
+   ],
+   "wikidata": "Q65431132",
+   "lonlat": [
+    175.746,
+    -36.837
+   ],
+   "arrival": null,
+   "photos": [
+    {
+     "file": "File:Cook's Bay near Whitianga, New Zealand.jpg",
+     "licence": "CC BY-SA 2.0",
+     "author": "Steve Cadman from London, U.K.",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/96/Cook%27s_Bay_near_Whitianga%2C_New_Zealand.jpg/960px-Cook%27s_Bay_near_Whitianga%2C_New_Zealand.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+     "of": "Cooks Bay near Whitianga; Coromandel peninsula, North Island, New Zealand"
+    }
+   ],
+   "by": "development session: each photo looked at for subject and quality; licence from the source",
+   "at": "2026-12-26"
+  },
+  "osm:w154482086": {
+   "name": "Ōtama Beach",
+   "place": "ok",
+   "note": "beach",
+   "exists": true,
+   "existsBy": [
+    "wikidata Q7108416"
+   ],
+   "wikidata": "Q7108416",
+   "lonlat": [
+    175.748917,
+    -36.7085
+   ],
+   "arrival": {
+    "lonlat": [
+     175.74749,
+     -36.70841
+    ],
+    "label": "car park 128 m away",
+    "vehicle": "2wd",
+    "source": "OpenStreetMap node/1666803454: nearest public car park",
+    "checked": "2026-12-26"
+   },
+   "photos": [
+    {
+     "file": "File:Otama Beach.jpg",
+     "licence": "CC BY-SA 3.0",
+     "author": "Pseudopanax at English Wikipedia",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/38/Otama_Beach.jpg/960px-Otama_Beach.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+     "of": "Otama Beach"
+    },
+    {
+     "file": "File:Waves lapping on Otama Beach.jpg",
+     "licence": "Public domain",
+     "author": "Pseudopanax at English Wikipedia",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d7/Waves_lapping_on_Otama_Beach.jpg/960px-Waves_lapping_on_Otama_Beach.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "of": "Waves lapping on Otama Beach"
+    },
+    {
+     "file": "File:Otama Beach 130628 - 01.JPG",
+     "licence": "CC BY-SA 4.0",
+     "author": "L-Bit",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/ff/Otama_Beach_130628_-_01.JPG/960px-Otama_Beach_130628_-_01.JPG?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+     "of": "Sunset at Otama Beach, Coromandel, New Zealand. The white cloud is not a contrail. From horizon: Great Barrier Island, C"
+    }
+   ],
+   "by": "development session: each photo looked at for subject and quality; licence from the source",
+   "at": "2026-12-26"
+  },
+  "osm:w87921753": {
+   "name": "Hahei Beach",
+   "place": "ok",
+   "note": "beach",
+   "exists": true,
+   "existsBy": [
+    "wikidata Q32214508",
+    "OpenStreetMap \"Hahei Beach Road\" 138 m from the estimate"
+   ],
+   "wikidata": "Q32214508",
+   "lonlat": [
+    175.806639,
+    -36.838667
+   ],
+   "arrival": {
+    "lonlat": [
+     175.80679,
+     -36.83888
+    ],
+    "label": "car park 27 m away",
+    "vehicle": "2wd",
+    "source": "OpenStreetMap node/13444250101: nearest public car park",
+    "checked": "2026-12-26"
+   },
+   "photos": [
+    {
+     "file": "File:NZ110415 Hahei 01.jpg",
+     "licence": "CC BY-SA 3.0",
+     "author": "Oren Rozen",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a1/NZ110415_Hahei_01.jpg/960px-NZ110415_Hahei_01.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+     "of": "The Beach at Hahei, New Zealand"
+    },
+    {
+     "file": "File:Hahei Beach.jpg",
+     "licence": "Public domain",
+     "author": "Entropy1963",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d6/Hahei_Beach.jpg/960px-Hahei_Beach.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "of": "Hahei Beach, New Zealand - Waikaranga Island on the right, Okorotere Island on the far right"
+    },
+    {
+     "file": "File:Hahei Beach 1.jpg",
+     "licence": "Public domain",
+     "author": "Entropy1963",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b2/Hahei_Beach_1.jpg/960px-Hahei_Beach_1.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "of": "Hahei Beach, New Zealand - Waikaranga Island on the left"
+    },
+    {
+     "file": "File:Hahei Islands.JPG",
+     "licence": "CC BY-SA 3.0",
+     "author": "Andy king50",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/7e/Hahei_Islands.JPG/960px-Hahei_Islands.JPG?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+     "of": "Islands at Hahei beach, New Zealand: Waikaranga Island, Okorotere Island, Mahurangi Island, Te Karaka Island (left to ri"
+    }
+   ],
+   "by": "development session: each photo looked at for subject and quality; licence from the source",
+   "at": "2026-12-26"
+  },
+  "osm:w154482140": {
+   "name": "Whangapoua Beach",
+   "place": "ok",
+   "note": "beach",
+   "exists": true,
+   "existsBy": [
+    "wikidata Q49325279",
+    "OpenStreetMap \"Whangapoua Store\" 49 m from the estimate"
+   ],
+   "wikidata": "Q49325279",
+   "lonlat": [
+    175.61475,
+    -36.714
+   ],
+   "arrival": {
+    "lonlat": [
+     175.61487,
+     -36.71371
+    ],
+    "label": "car park 34 m away",
+    "vehicle": "2wd",
+    "source": "OpenStreetMap way/1017500417: nearest public car park",
+    "checked": "2026-12-26"
+   },
+   "photos": [
+    {
+     "file": "File:Whangapoua Sunset.jpg",
+     "licence": "CC BY-SA 4.0",
+     "author": "Skyviewphotography",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/cc/Whangapoua_Sunset.jpg/960px-Whangapoua_Sunset.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+     "of": "Aerial drone shot photograph of Whangapoua beach"
+    },
+    {
+     "file": "File:Whangapoua Beach and Pungapunga Island.jpg",
+     "licence": "CC BY-SA 3.0",
+     "author": "Pseudopanax at English Wikipedia",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c4/Whangapoua_Beach_and_Pungapunga_Island.jpg/960px-Whangapoua_Beach_and_Pungapunga_Island.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+     "of": "Whangapoua Beach and Pungapunga Island"
+    },
+    {
+     "file": "File:Whangapoua.jpg",
+     "licence": "CC BY 3.0",
+     "author": "Pseudopanax at English Wikipedia",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/28/Whangapoua.jpg/960px-Whangapoua.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by/3.0",
+     "of": "Whangapoua from Motuto Point"
+    }
+   ],
+   "by": "development session: each photo looked at for subject and quality; licence from the source",
+   "at": "2026-12-26"
+  },
+  "osm:n1886594527": {
+   "name": "Monte Piana",
+   "place": "ok",
+   "note": "summit",
+   "exists": true,
+   "existsBy": [
+    "wikidata Q872637",
+    "OpenStreetMap \"Monte Piana\" 254 m from the estimate"
+   ],
+   "wikidata": "Q872637",
+   "lonlat": [
+    12.23944444,
+    46.61527778
+   ],
+   "arrival": null,
+   "photos": [
+    {
+     "file": "File:Monte Piana 2324 m, 2012-07-04.jpg",
+     "licence": "CC BY-SA 4.0",
+     "author": "2015 Michael 2015",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/3c/Monte_Piana_2324_m%2C_2012-07-04.jpg/960px-Monte_Piana_2324_m%2C_2012-07-04.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+     "of": "Der Monte Piana (2324 m), im Hintergrund links ist die Hohe Gaisl (3146 m) und rechts der Dürrenstein (2839 m)."
+    },
+    {
+     "file": "File:Aussicht Monte Piana.jpg",
+     "licence": "CC BY-SA 3.0",
+     "author": "Steinsplitter",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/38/Aussicht_Monte_Piana.jpg/960px-Aussicht_Monte_Piana.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+     "of": "Aussicht vom Monte Piana aus."
+    },
+    {
+     "file": "File:Drei Zinnen von Paternkofel.jpg",
+     "licence": "CC BY-SA 4.0",
+     "author": "Tesla Delacroix",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/39/Drei_Zinnen_von_Paternkofel.jpg/960px-Drei_Zinnen_von_Paternkofel.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+     "of": "Blick auf die Nordwände der Drei Zinnen, fotografiert vom Paternkofel."
+    }
+   ],
+   "by": "development session: each photo looked at for subject and quality; licence from the source",
+   "at": "2026-12-26"
+  },
+  "osm:r15597286": {
+   "name": "Parco Naturale Regionale delle Dolomiti d’Ampezzo",
+   "place": "ok",
+   "note": "park",
+   "exists": true,
+   "existsBy": [
+    "wikidata Q3895680",
+    "OpenStreetMap \"Parco Naturale Regionale delle Dolomiti d’Ampezzo\" 1286 m from the estimate"
+   ],
+   "wikidata": "Q3895680",
+   "lonlat": [
+    12.105556,
+    46.595278
+   ],
+   "arrival": null,
+   "photos": [
+    {
+     "file": "File:5torri.jpg",
+     "licence": "CC BY-SA 4.0",
+     "author": "Alf.picerno",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/30/5torri.jpg/960px-5torri.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+     "of": "parco naturale regionale delle Dolomiti d'Ampezzo (Q3895680)"
+    },
+    {
+     "file": "File:Ancora più su.jpg",
+     "licence": "CC BY-SA 4.0",
+     "author": "Ceccarellianna",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/47/Ancora_pi%C3%B9_su.jpg/960px-Ancora_pi%C3%B9_su.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+     "of": "Parco naturale regionale delle Dolomiti d'Ampezzo (Q3895680)"
+    },
+    {
+     "file": "File:Alberi a zigzag.jpg",
+     "licence": "CC BY-SA 4.0",
+     "author": "Marco Granara",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/71/Alberi_a_zigzag.jpg/960px-Alberi_a_zigzag.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+     "of": "Parco naturale regionale delle Dolomiti d'Ampezzo (Q3895680)"
+    }
+   ],
+   "by": "development session: each photo looked at for subject and quality; licence from the source",
+   "at": "2026-12-26"
+  },
+  "osm:w243203509": {
+   "name": "Schloss Velthurns",
+   "place": "ok",
+   "note": "castle",
+   "exists": true,
+   "existsBy": [
+    "wikidata Q2243854",
+    "OpenStreetMap \"Schloss Velthurns\" 1 m from the estimate"
+   ],
+   "wikidata": "Q2243854",
+   "lonlat": [
+    11.600342,
+    46.669931
+   ],
+   "arrival": {
+    "lonlat": [
+     11.59948,
+     46.66993
+    ],
+    "label": "car park 66 m away",
+    "vehicle": "2wd",
+    "source": "OpenStreetMap way/635733757: nearest public car park",
+    "checked": "2026-12-26"
+   },
+   "photos": [
+    {
+     "file": "File:Castel Velturno 01.JPG",
+     "licence": "CC BY-SA 3.0",
+     "author": "Costantinus",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/90/Castel_Velturno_01.JPG/960px-Castel_Velturno_01.JPG?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+     "of": "Velturno castle"
+    },
+    {
+     "file": "File:Castel Velturno 03.jpg",
+     "licence": "CC BY-SA 4.0",
+     "author": "Syrio",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/84/Castel_Velturno_03.jpg/960px-Castel_Velturno_03.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+     "of": "Velthurns Castle (Feldthurns, South Tyrol, Italy)"
+    },
+    {
+     "file": "File:Castel Velturno 02.jpg",
+     "licence": "CC BY-SA 4.0",
+     "author": "Syrio",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a9/Castel_Velturno_02.jpg/960px-Castel_Velturno_02.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+     "of": "Velthurns Castle (Feldthurns, South Tyrol, Italy)"
+    },
+    {
+     "file": "File:Castel Velturno 04.jpg",
+     "licence": "CC BY-SA 4.0",
+     "author": "Syrio",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/34/Castel_Velturno_04.jpg/960px-Castel_Velturno_04.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+     "of": "Velthurns Castle (Feldthurns, South Tyrol, Italy)"
+    },
+    {
+     "file": "File:Castel Velturno 05.jpg",
+     "licence": "CC BY-SA 4.0",
+     "author": "Syrio",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c6/Castel_Velturno_05.jpg/960px-Castel_Velturno_05.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+     "of": "Velthurns Castle (Feldthurns, South Tyrol, Italy)"
+    }
+   ],
+   "by": "development session: each photo looked at for subject and quality; licence from the source",
+   "at": "2026-12-26"
+  },
+  "osm:w199512063": {
+   "name": "Castello di Andraz",
+   "place": "ok",
+   "note": "castle ruin",
+   "exists": true,
+   "existsBy": [
+    "wikidata Q1010815",
+    "OpenStreetMap \"Castello di Andraz\" 19 m from the estimate"
+   ],
+   "wikidata": "Q1010815",
+   "lonlat": [
+    11.989092,
+    46.504415
+   ],
+   "arrival": {
+    "lonlat": [
+     11.99009,
+     46.50572
+    ],
+    "label": "car park 164 m away",
+    "vehicle": "2wd",
+    "source": "OpenStreetMap way/1375804766: nearest public car park",
+    "checked": "2026-12-26"
+   },
+   "photos": [
+    {
+     "file": "File:Burgruine Andraz.jpg",
+     "licence": "CC BY-SA 3.0",
+     "author": "Unterillertaler",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/0c/Burgruine_Andraz.jpg/960px-Burgruine_Andraz.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+     "of": "Burgruine Andraz"
+    },
+    {
+     "file": "File:Castello di Andraz.jpg",
+     "licence": "CC BY-SA 4.0",
+     "author": "Remo.lanzoni",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/5b/Castello_di_Andraz.jpg/960px-Castello_di_Andraz.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+     "of": "Castello di Andraz"
+    },
+    {
+     "file": "File:Livinallongo del Col di Lana - Castello di Andraz - 2025-09-03 18-41-40 001.jpg",
+     "licence": "CC BY-SA 4.0",
+     "author": "Jessyangeli90",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/2b/Livinallongo_del_Col_di_Lana_-_Castello_di_Andraz_-_2025-09-03_18-41-40_001.jpg/960px-Livinallongo_del_Col_di_Lana_-_Castello_di_Andraz_-_2025-09-03_18-41-40_001.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+     "of": "Castello di Andraz"
+    },
+    {
+     "file": "File:Castello di Andraz 2.jpg",
+     "licence": "CC BY-SA 4.0",
+     "author": "ValentinaSilvestri",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/ce/Castello_di_Andraz_2.jpg/960px-Castello_di_Andraz_2.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+     "of": "Andraz Castle"
+    }
+   ],
+   "by": "development session: each photo looked at for subject and quality; licence from the source",
+   "at": "2026-12-26"
+  },
+  "osm:w316398320": {
+   "name": "Forte Landro",
+   "place": "ok",
+   "note": "fort",
+   "exists": true,
+   "existsBy": [
+    "wikidata Q3748681",
+    "OpenStreetMap \"Forte Landro\" 11 m from the estimate"
+   ],
+   "wikidata": "Q3748681",
+   "lonlat": [
+    12.23351944,
+    46.64468056
+   ],
+   "arrival": {
+    "lonlat": [
+     12.23269,
+     46.64572
+    ],
+    "label": "car park 132 m away",
+    "vehicle": "2wd",
+    "source": "OpenStreetMap node/880654402: nearest public car park",
+    "checked": "2026-12-26"
+   },
+   "photos": [
+    {
+     "file": "File:Forte di Landro.jpg",
+     "licence": "CC BY-SA 3.0",
+     "author": "Unknown author",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e3/Forte_di_Landro.jpg/960px-Forte_di_Landro.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "http://creativecommons.org/licenses/by-sa/3.0/"
+    },
+    {
+     "file": "File:Forte di Landro 02.jpg",
+     "licence": "CC BY-SA 3.0",
+     "author": "Llorenzi",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/64/Forte_di_Landro_02.jpg/960px-Forte_di_Landro_02.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+     "of": "Forte di Landro"
+    },
+    {
+     "file": "File:Forte di Landro 01.JPG",
+     "licence": "CC BY-SA 3.0",
+     "author": "Llorenzi",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/39/Forte_di_Landro_01.JPG/960px-Forte_di_Landro_01.JPG?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+     "of": "Forte di Landro"
+    }
+   ],
+   "by": "development session: each photo looked at for subject and quality; licence from the source",
+   "at": "2026-12-26"
+  },
+  "split-apple-rock": {
+   "name": "Split Apple Rock",
+   "place": "ok",
+   "note": "rock and beach",
+   "exists": true,
+   "existsBy": [
+    "wikidata Q13322038 (name search within 15 km)"
+   ],
+   "wikidata": "Q13322038",
+   "lonlat": [
+    173.020155,
+    -41.018293
+   ],
+   "arrival": null,
+   "photos": [
+    {
+     "file": "File:The split apple rock (4448821244).jpg",
+     "licence": "CC BY-SA 2.0",
+     "author": "Rosino",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/46/The_split_apple_rock_%284448821244%29.jpg/960px-The_split_apple_rock_%284448821244%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+     "of": "Kaiteriteri, New Zealand [2067]"
+    },
+    {
+     "file": "File:Split Apple Rock 4 (30883205774).jpg",
+     "licence": "CC BY 2.0",
+     "author": "Tony Hisgett from Birmingham, UK",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/93/Split_Apple_Rock_4_%2830883205774%29.jpg/960px-Split_Apple_Rock_4_%2830883205774%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by/2.0",
+     "of": "Made of granite, the split to produce two sides of the 'apple' was a natural occurrence."
+    },
+    {
+     "file": "File:Split Apple Rock (15916976324).jpg",
+     "licence": "CC BY-SA 2.0",
+     "author": "Christoph Strässler from Oberdorf BL, Schweiz",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d6/Split_Apple_Rock_%2815916976324%29.jpg/960px-Split_Apple_Rock_%2815916976324%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+     "of": "Split Apple Rock"
+    },
+    {
+     "file": "File:Split Apple Rock 1 (31609335511).jpg",
+     "licence": "CC BY 2.0",
+     "author": "Tony Hisgett from Birmingham, UK",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/1a/Split_Apple_Rock_1_%2831609335511%29.jpg/960px-Split_Apple_Rock_1_%2831609335511%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by/2.0",
+     "of": "Made of granite, the cleft to produce two sides of the 'apple' was a natural occurrence."
+    },
+    {
+     "file": "File:Split Apple Rock Beach 2 (30883198094).jpg",
+     "licence": "CC BY 2.0",
+     "author": "Tony Hisgett from Birmingham, UK",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/01/Split_Apple_Rock_Beach_2_%2830883198094%29.jpg/960px-Split_Apple_Rock_Beach_2_%2830883198094%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by/2.0",
+     "of": "Split Apple Rock Beach 2"
+    },
+    {
+     "file": "File:Split Apple Rock Beach (31609326931).jpg",
+     "licence": "CC BY 2.0",
+     "author": "Tony Hisgett from Birmingham, UK",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a2/Split_Apple_Rock_Beach_%2831609326931%29.jpg/960px-Split_Apple_Rock_Beach_%2831609326931%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by/2.0",
+     "of": "Split Apple Rock Beach"
+    }
+   ],
+   "by": "development session: each photo looked at for subject and quality; licence from the source",
+   "at": "2026-12-26"
+  },
+  "devils-punchbowl-falls": {
+   "name": "Devils Punchbowl Falls",
+   "place": "ok",
+   "note": "falls",
+   "exists": true,
+   "existsBy": [
+    "wikidata Q32178821 (name search within 15 km)"
+   ],
+   "wikidata": "Q32178821",
+   "lonlat": [
+    171.567006,
+    -42.932956
+   ],
+   "arrival": null,
+   "photos": [
+    {
+     "file": "File:Devil's Punchbowl Falls, New Zealand.jpg",
+     "licence": "CC BY-SA 4.0",
+     "author": "Michal Klajban",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/be/Devil%27s_Punchbowl_Falls%2C_New_Zealand.jpg/960px-Devil%27s_Punchbowl_Falls%2C_New_Zealand.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+     "of": "Devil's Punchbowl Falls, New Zealand"
+    },
+    {
+     "file": "File:Arthur's Pass National Park 02.JPG",
+     "licence": "CC BY-SA 4.0",
+     "author": "Superchilum",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/35/Arthur%27s_Pass_National_Park_02.JPG/960px-Arthur%27s_Pass_National_Park_02.JPG?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+     "of": "Arthur's Pass National Park"
+    },
+    {
+     "file": "File:Arthur's Pass National Park 07.JPG",
+     "licence": "CC BY-SA 4.0",
+     "author": "Superchilum",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/94/Arthur%27s_Pass_National_Park_07.JPG/960px-Arthur%27s_Pass_National_Park_07.JPG?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+     "of": "Arthur's Pass National Park"
+    }
+   ],
+   "by": "development session: each photo looked at for subject and quality; licence from the source",
+   "at": "2026-12-26"
+  },
+  "arrowtown": {
+   "name": "Arrowtown",
+   "place": "ok",
+   "note": "historic main street",
+   "exists": true,
+   "existsBy": [
+    "wikidata Q79310230 (name search within 15 km)"
+   ],
+   "wikidata": "Q79310230",
+   "lonlat": [
+    168.833037,
+    -44.938813
+   ],
+   "arrival": null,
+   "photos": [
+    {
+     "file": "File:Post Office, Arrowtown 489.jpg",
+     "licence": "CC BY-SA 4.0",
+     "author": "Schwede66",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/72/Post_Office%2C_Arrowtown_489.jpg/960px-Post_Office%2C_Arrowtown_489.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+     "of": "Post Office, Arrowtown"
+    },
+    {
+     "file": "File:Post Office, Arrowtown 486.jpg",
+     "licence": "CC BY-SA 4.0",
+     "author": "Schwede66",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/da/Post_Office%2C_Arrowtown_486.jpg/960px-Post_Office%2C_Arrowtown_486.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+     "of": "Post Office, Arrowtown"
+    },
+    {
+     "file": "File:Arrowtown 5 (30887058403).jpg",
+     "licence": "CC BY 2.0",
+     "author": "Tony Hisgett from Birmingham, UK",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/85/Arrowtown_5_%2830887058403%29.jpg/960px-Arrowtown_5_%2830887058403%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by/2.0",
+     "of": "Arrowtown 5"
+    }
+   ],
+   "by": "development session: each photo looked at for subject and quality; licence from the source",
+   "at": "2026-12-26"
+  },
+  "akaroa": {
+   "name": "Akaroa",
+   "place": "ok",
+   "note": "town and harbour",
+   "exists": true,
+   "existsBy": [
+    "wikidata Q416098 (name search within 15 km)"
+   ],
+   "wikidata": "Q416098",
+   "lonlat": [
+    172.96818888889,
+    -43.804141666667
+   ],
+   "arrival": null,
+   "photos": [
+    {
+     "file": "File:Akaroa township.jpg",
+     "licence": "CC BY 3.0",
+     "author": "J Montagu (HerrSchnapps)",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/39/Akaroa_township.jpg/960px-Akaroa_township.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by/3.0",
+     "of": "Akaroa township, Canterbury, New Zealand - taken from the end of wharf"
+    },
+    {
+     "file": "File:Akaroa - Akaroa9964.jpg",
+     "licence": "CC0",
+     "author": "lumoplank",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d5/Akaroa_-_Akaroa9964.jpg/960px-Akaroa_-_Akaroa9964.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+     "of": "The residential waterfront of Akaroa Harbour, with houses on the hillside above a shingle beach."
+    },
+    {
+     "file": "File:Akaroa, New Zealand.jpg",
+     "licence": "CC BY 2.0",
+     "author": "Jonathan Keelty",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d9/Akaroa%2C_New_Zealand.jpg/960px-Akaroa%2C_New_Zealand.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by/2.0",
+     "of": "The township of Akaroa - a quaint French -influenced settlement on Banks Peninsula near Christchurch, New Zealand. A rea"
+    },
+    {
+     "file": "File:Akaroa - Akaroa9959.jpg",
+     "licence": "CC0",
+     "author": "lumoplank",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/47/Akaroa_-_Akaroa9959.jpg/960px-Akaroa_-_Akaroa9959.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+     "of": "View over Akaroa Harbour and its surrounding farmland and hills from the Banks Peninsula hillsides."
+    },
+    {
+     "file": "File:Akaroa - Akaroa9960.jpg",
+     "licence": "CC0",
+     "author": "lumoplank",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/8d/Akaroa_-_Akaroa9960.jpg/960px-Akaroa_-_Akaroa9960.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+     "of": "A street in the township of Akaroa lined with heritage timber buildings, including a two-storey Victorian building with "
+    }
+   ],
+   "by": "development session: each photo looked at for subject and quality; licence from the source",
+   "at": "2026-12-26"
+  },
+  "cascata-del-varone": {
+   "name": "Cascata del Varone",
+   "place": "ok",
+   "note": "falls park entrance",
+   "exists": true,
+   "existsBy": [
+    "wikidata Q3661554 (name search within 15 km)"
+   ],
+   "wikidata": "Q3661554",
+   "lonlat": [
+    10.834331,
+    45.911417
+   ],
+   "arrival": null,
+   "photos": [
+    {
+     "file": "File:2021 — Erste Julireise Mateus2019 — Batch (303).jpg",
+     "licence": "CC BY-SA 3.0",
+     "author": "Mateus2019",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b8/2021_%E2%80%94_Erste_Julireise_Mateus2019_%E2%80%94_Batch_%28303%29.jpg/960px-2021_%E2%80%94_Erste_Julireise_Mateus2019_%E2%80%94_Batch_%28303%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+     "of": "Parco Grotta Cascata Varone, comune di Tenno, province of Trento, Italy"
+    },
+    {
+     "file": "File:2021 — Erste Julireise Mateus2019 — Batch (302).jpg",
+     "licence": "CC BY-SA 3.0",
+     "author": "Mateus2019",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f8/2021_%E2%80%94_Erste_Julireise_Mateus2019_%E2%80%94_Batch_%28302%29.jpg/960px-2021_%E2%80%94_Erste_Julireise_Mateus2019_%E2%80%94_Batch_%28302%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+     "of": "Parco Grotta Cascata Varone, Tenno, province of Trento, Italy"
+    }
+   ],
+   "by": "development session: each photo looked at for subject and quality; licence from the source",
+   "at": "2026-12-26"
+  },
+  "cascata-delle-marmore": {
+   "name": "Cascata delle Marmore",
+   "place": "ok",
+   "note": "falls",
+   "exists": true,
+   "existsBy": [
+    "wikidata Q38580 (name search within 15 km)"
+   ],
+   "wikidata": "Q38580",
+   "lonlat": [
+    12.715222222222222,
+    42.55105555555556
+   ],
+   "arrival": null,
+   "photos": [
+    {
+     "file": "File:0918CascataMarmore.JPG",
+     "licence": "CC BY-SA 3.0",
+     "author": "Geobia",
+     "thumb": "https://upload.wikimedia.org/wikipedia/commons/4/46/0918CascataMarmore.JPG?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+     "of": "Cascata delle Marmore"
+    },
+    {
+     "file": "File:0917CascataMarmore.JPG",
+     "licence": "CC BY-SA 3.0",
+     "author": "Geobia",
+     "thumb": "https://upload.wikimedia.org/wikipedia/commons/3/37/0917CascataMarmore.JPG?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+     "of": "Cascata delle Marmore"
+    },
+    {
+     "file": "File:\" Secondo salto \".JPG",
+     "licence": "CC BY-SA 3.0",
+     "author": "Carlo grifone",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/fd/%22_Secondo_salto_%22.JPG/960px-%22_Secondo_salto_%22.JPG?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+     "of": "Cascata delle Marmore"
+    },
+    {
+     "file": "File:\" L'arcobaleno sulle cascate \".JPG",
+     "licence": "CC BY-SA 3.0",
+     "author": "Carlo grifone",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/88/%22_L%27arcobaleno_sulle_cascate_%22.JPG/960px-%22_L%27arcobaleno_sulle_cascate_%22.JPG?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+     "of": "Cascata delle Marmore"
+    },
+    {
+     "file": "File:\" Primo balzo \".JPG",
+     "licence": "CC BY-SA 3.0",
+     "author": "Carlo grifone",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/64/%22_Primo_balzo_%22.JPG/960px-%22_Primo_balzo_%22.JPG?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+     "of": "Cascata delle Marmore"
+    },
+    {
+     "file": "File:Aerial image of Cascata delle Marmore (view from the northwest).jpg",
+     "licence": "CC BY-SA 4.0",
+     "author": "Carsten Steger",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/49/Aerial_image_of_Cascata_delle_Marmore_%28view_from_the_northwest%29.jpg/960px-Aerial_image_of_Cascata_delle_Marmore_%28view_from_the_northwest%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+     "of": "Aerial image of Cascata delle Marmore (view from the northwest)"
+    }
+   ],
+   "by": "development session: each photo looked at for subject and quality; licence from the source",
+   "at": "2026-12-26"
+  },
+  "civita-di-bagnoregio": {
+   "name": "Civita di Bagnoregio",
+   "place": "ok",
+   "note": "hill town",
+   "exists": true,
+   "existsBy": [
+    "wikidata Q431470 (name search within 15 km)"
+   ],
+   "wikidata": "Q431470",
+   "lonlat": [
+    12.113888888889,
+    42.627777777778
+   ],
+   "arrival": null,
+   "photos": [
+    {
+     "file": "File:Civita (Bagnoregio) - Panorama.jpg",
+     "licence": "CC BY-SA 4.0",
+     "author": "User:New2022",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/4a/Civita_%28Bagnoregio%29_-_Panorama.jpg/960px-Civita_%28Bagnoregio%29_-_Panorama.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+     "of": "Civita (Bagnoregio) - Panorama"
+    },
+    {
+     "file": "File:Civita di Bagnoregio (2022) 3.jpg",
+     "licence": "CC BY-SA 4.0",
+     "author": "Einaz80",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/97/Civita_di_Bagnoregio_%282022%29_3.jpg/960px-Civita_di_Bagnoregio_%282022%29_3.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+     "of": "The medieval village seen from the pedestrian access bridge (Bagnoregio, Viterbo, Lazio, Italy)"
+    },
+    {
+     "file": "File:Civita di Bagnoregio (2022) 4.jpg",
+     "licence": "CC BY-SA 4.0",
+     "author": "Einaz80",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f2/Civita_di_Bagnoregio_%282022%29_4.jpg/960px-Civita_di_Bagnoregio_%282022%29_4.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+     "of": "View of the medieval village (Bagnoregio, Viterbo, Lazio, Italy)"
+    },
+    {
+     "file": "File:Civita Bagnoregio panoramica.jpg",
+     "licence": "CC BY-SA 4.0",
+     "author": "Tommaso.magliocca95",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d1/Civita_Bagnoregio_panoramica.jpg/960px-Civita_Bagnoregio_panoramica.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+     "of": "Museo geologico delle frane di Civita di Bagnoregio"
+    },
+    {
+     "file": "File:Bagnoregio, Province of Viterbo, Italy - panoramio (9).jpg",
+     "licence": "CC BY-SA 3.0",
+     "author": "trolvag",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/3f/Bagnoregio%2C_Province_of_Viterbo%2C_Italy_-_panoramio_%289%29.jpg/960px-Bagnoregio%2C_Province_of_Viterbo%2C_Italy_-_panoramio_%289%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+     "of": "Bagnoregio, Province of Viterbo, Italy"
+    },
+    {
+     "file": "File:Bagnoregio, Province of Viterbo, Italy - panoramio (7).jpg",
+     "licence": "CC BY-SA 3.0",
+     "author": "trolvag",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/63/Bagnoregio%2C_Province_of_Viterbo%2C_Italy_-_panoramio_%287%29.jpg/960px-Bagnoregio%2C_Province_of_Viterbo%2C_Italy_-_panoramio_%287%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+     "of": "Bagnoregio, Province of Viterbo, Italy"
+    }
+   ],
+   "by": "development session: each photo looked at for subject and quality; licence from the source",
+   "at": "2026-12-26"
+  },
+  "pitigliano": {
+   "name": "Pitigliano",
+   "place": "ok",
+   "note": "town",
+   "exists": true,
+   "existsBy": [
+    "wikidata Q214929 (name search within 15 km)"
+   ],
+   "wikidata": "Q214929",
+   "lonlat": [
+    11.668333333333,
+    42.634444444444
+   ],
+   "arrival": null,
+   "photos": [
+    {
+     "file": "File:Pitigliano 001.jpg",
+     "licence": "CC BY-SA 4.0",
+     "author": "Costaetrusca",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/dd/Pitigliano_001.jpg/960px-Pitigliano_001.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+     "of": "roverella"
+    },
+    {
+     "file": "File:Pitigliano, via santa chiara vista dal cavalcavia 01.jpg",
+     "licence": "CC BY-SA 4.0",
+     "author": "Sailko",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/07/Pitigliano%2C_via_santa_chiara_vista_dal_cavalcavia_01.jpg/960px-Pitigliano%2C_via_santa_chiara_vista_dal_cavalcavia_01.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+     "of": "Pitigliano"
+    },
+    {
+     "file": "File:Pitigliano, via sata chiara vista dal cavalcavia 02.jpg",
+     "licence": "CC BY-SA 4.0",
+     "author": "Sailko",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/73/Pitigliano%2C_via_sata_chiara_vista_dal_cavalcavia_02.jpg/960px-Pitigliano%2C_via_sata_chiara_vista_dal_cavalcavia_02.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+     "of": "Pitigliano"
+    },
+    {
+     "file": "File:Pitigliano - Palazzo Orsini - 2025-09-01 16-08-10 001.JPG",
+     "licence": "CC BY-SA 4.0",
+     "author": "Albarubescens",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/0f/Pitigliano_-_Palazzo_Orsini_-_2025-09-01_16-08-10_001.JPG/960px-Pitigliano_-_Palazzo_Orsini_-_2025-09-01_16-08-10_001.JPG?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+     "of": "Palazzo Orsini"
+    }
+   ],
+   "by": "development session: each photo looked at for subject and quality; licence from the source",
+   "at": "2026-12-26"
+  },
+  "cappella-di-vitaleta": {
+   "name": "Cappella della Madonna di Vitaleta",
+   "place": "ok",
+   "note": "chapel",
+   "exists": true,
+   "existsBy": [
+    "wikidata Q3657492 (name search within 15 km)"
+   ],
+   "wikidata": "Q3657492",
+   "lonlat": [
+    11.634355,
+    43.070857
+   ],
+   "arrival": null,
+   "photos": [
+    {
+     "file": "File:Cap vitaleta.jpg",
+     "licence": "CC BY-SA 3.0",
+     "author": "Vignaccia76",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/6e/Cap_vitaleta.jpg/960px-Cap_vitaleta.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "http://creativecommons.org/licenses/by-sa/3.0/",
+     "of": "Cappella della Madonna di Vitaleta (San Quirico d'Orcia) - Siena"
+    },
+    {
+     "file": "File:Cappella della Madonna di Vitaleta Panorama.jpg",
+     "licence": "CC BY-SA 4.0",
+     "author": "Costaetrusca",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/39/Cappella_della_Madonna_di_Vitaleta_Panorama.jpg/960px-Cappella_della_Madonna_di_Vitaleta_Panorama.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+     "of": "Cappella della Madonna di Vitaleta"
+    },
+    {
+     "file": "File:Cappella della Madonna di Vitaleta Panorama 2.jpg",
+     "licence": "CC BY-SA 4.0",
+     "author": "Costaetrusca",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/95/Cappella_della_Madonna_di_Vitaleta_Panorama_2.jpg/960px-Cappella_della_Madonna_di_Vitaleta_Panorama_2.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+     "of": "Cappella della Madonna di Vitaleta"
+    },
+    {
+     "file": "File:San Quirico d'Orcia - Cappella della Madonna di Vitaleta - Incontro al tramonto.JPG",
+     "licence": "CC BY-SA 4.0",
+     "author": "Monica_Rondoni",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/04/San_Quirico_d%27Orcia_-_Cappella_della_Madonna_di_Vitaleta_-_Incontro_al_tramonto.JPG/960px-San_Quirico_d%27Orcia_-_Cappella_della_Madonna_di_Vitaleta_-_Incontro_al_tramonto.JPG?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+     "of": "Nei pressi di San Quirico d’Orcia, immersa in uno skyline di rara bellezza, la piccola Cappella della Madonna di Vitalet"
+    },
+    {
+     "file": "File:San Quirico d'Orcia - Cappella della Madonna di Vitaleta - skyline.JPG",
+     "licence": "CC BY-SA 4.0",
+     "author": "Monica_Rondoni",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/93/San_Quirico_d%27Orcia_-_Cappella_della_Madonna_di_Vitaleta_-_skyline.JPG/960px-San_Quirico_d%27Orcia_-_Cappella_della_Madonna_di_Vitaleta_-_skyline.JPG?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+     "of": "La chiesetta è celebre per il suo profilo isolato e iconico incorniciato da file di cipressi e dolci colline coltivate, "
+    }
+   ],
+   "by": "development session: each photo looked at for subject and quality; licence from the source",
+   "at": "2026-12-26"
+  },
+  "sassi-di-matera": {
+   "name": "Sassi di Matera",
+   "place": "ok",
+   "note": "sassi",
+   "exists": true,
+   "existsBy": [
+    "wikidata Q2350404 (name search within 15 km)"
+   ],
+   "wikidata": "Q2350404",
+   "lonlat": [
+    16.6083,
+    40.6667
+   ],
+   "arrival": null,
+   "photos": [
+    {
+     "file": "File:Matera boenisch nov 2005.jpg",
+     "licence": "CC BY-SA 2.0 de",
+     "author": "Bönisch",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a0/Matera_boenisch_nov_2005.jpg/960px-Matera_boenisch_nov_2005.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by-sa/2.0/de/deed.en",
+     "of": "Matera, Italy."
+    },
+    {
+     "file": "File:\"1993 wurden die Sassi di Matera als einzigartiges Zeugnis der Grottenkultur von der UNESCO zum Weltkulturerbe erklärt\". 01.jpg",
+     "licence": "CC BY-SA 4.0",
+     "author": "Holger Uwe Schmitt",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/63/%221993_wurden_die_Sassi_di_Matera_als_einzigartiges_Zeugnis_der_Grottenkultur_von_der_UNESCO_zum_Weltkulturerbe_erkl%C3%A4rt%22._01.jpg/960px-%221993_wurden_die_Sassi_di_Matera_als_einzigartiges_Zeugnis_der_Grottenkultur_von_der_UNESCO_zum_Weltkulturerbe_erkl%C3%A4rt%22._01.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+     "of": "UNESCO World Heritage Matera."
+    },
+    {
+     "file": "File:\"1993 wurden die Sassi di Matera als einzigartiges Zeugnis der Grottenkultur von der UNESCO zum Weltkulturerbe erklärt\". 02.jpg",
+     "licence": "CC BY-SA 4.0",
+     "author": "Holger Uwe Schmitt",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/04/%221993_wurden_die_Sassi_di_Matera_als_einzigartiges_Zeugnis_der_Grottenkultur_von_der_UNESCO_zum_Weltkulturerbe_erkl%C3%A4rt%22._02.jpg/960px-%221993_wurden_die_Sassi_di_Matera_als_einzigartiges_Zeugnis_der_Grottenkultur_von_der_UNESCO_zum_Weltkulturerbe_erkl%C3%A4rt%22._02.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+     "of": "UNESCO World Heritage Matera."
+    },
+    {
+     "file": "File:\"1993 wurden die Sassi di Matera als einzigartiges Zeugnis der Grottenkultur von der UNESCO zum Weltkulturerbe erklärt\". 09.jpg",
+     "licence": "CC BY-SA 4.0",
+     "author": "Holger Uwe Schmitt",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/47/%221993_wurden_die_Sassi_di_Matera_als_einzigartiges_Zeugnis_der_Grottenkultur_von_der_UNESCO_zum_Weltkulturerbe_erkl%C3%A4rt%22._09.jpg/960px-%221993_wurden_die_Sassi_di_Matera_als_einzigartiges_Zeugnis_der_Grottenkultur_von_der_UNESCO_zum_Weltkulturerbe_erkl%C3%A4rt%22._09.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+     "of": "UNESCO World Heritage Matera."
+    },
+    {
+     "file": "File:\"1993 wurden die Sassi di Matera als einzigartiges Zeugnis der Grottenkultur von der UNESCO zum Weltkulturerbe erklärt\". 11.jpg",
+     "licence": "CC BY-SA 4.0",
+     "author": "Holger Uwe Schmitt",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/cb/%221993_wurden_die_Sassi_di_Matera_als_einzigartiges_Zeugnis_der_Grottenkultur_von_der_UNESCO_zum_Weltkulturerbe_erkl%C3%A4rt%22._11.jpg/960px-%221993_wurden_die_Sassi_di_Matera_als_einzigartiges_Zeugnis_der_Grottenkultur_von_der_UNESCO_zum_Weltkulturerbe_erkl%C3%A4rt%22._11.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+     "of": "UNESCO World Heritage Matera."
+    },
+    {
+     "file": "File:\"1993 wurden die Sassi di Matera als einzigartiges Zeugnis der Grottenkultur von der UNESCO zum Weltkulturerbe erklärt\". 03.jpg",
+     "licence": "CC BY-SA 4.0",
+     "author": "Holger Uwe Schmitt",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/16/%221993_wurden_die_Sassi_di_Matera_als_einzigartiges_Zeugnis_der_Grottenkultur_von_der_UNESCO_zum_Weltkulturerbe_erkl%C3%A4rt%22._03.jpg/960px-%221993_wurden_die_Sassi_di_Matera_als_einzigartiges_Zeugnis_der_Grottenkultur_von_der_UNESCO_zum_Weltkulturerbe_erkl%C3%A4rt%22._03.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+     "of": "UNESCO World Heritage Matera."
+    }
+   ],
+   "by": "development session: each photo looked at for subject and quality; licence from the source",
+   "at": "2026-12-26"
+  },
+  "polignano-a-mare": {
+   "name": "Polignano a Mare",
+   "place": "ok",
+   "note": "cliff town",
+   "exists": true,
+   "existsBy": [
+    "wikidata Q51842 (name search within 15 km)"
+   ],
+   "wikidata": "Q51842",
+   "lonlat": [
+    17.220277777778,
+    40.996111111111
+   ],
+   "arrival": null,
+   "photos": [
+    {
+     "file": "File:Polignano a mare -Lama Monachile.jpg",
+     "licence": "CC BY-SA 4.0",
+     "author": "ParisTaras",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/9f/Polignano_a_mare_-Lama_Monachile.jpg/960px-Polignano_a_mare_-Lama_Monachile.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+     "of": "Polignano a mare -Lama Monachile"
+    },
+    {
+     "file": "File:A view at Polignano a Mare.jpg",
+     "licence": "CC BY-SA 4.0",
+     "author": "Maksimsokolov",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/6b/A_view_at_Polignano_a_Mare.jpg/960px-A_view_at_Polignano_a_Mare.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+     "of": "A view at Polignano a Mare"
+    },
+    {
+     "file": "File:70044 Polignano a mare BA, Italy - panoramio (2).jpg",
+     "licence": "CC BY-SA 3.0",
+     "author": "Luca Margheriti",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f3/70044_Polignano_a_mare_BA%2C_Italy_-_panoramio_%282%29.jpg/960px-70044_Polignano_a_mare_BA%2C_Italy_-_panoramio_%282%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+     "of": "70044 Polignano a mare BA, Italy"
+    },
+    {
+     "file": "File:70044 Polignano A Mare BA, Italy - panoramio (4).jpg",
+     "licence": "CC BY-SA 3.0",
+     "author": "Luca Margheriti",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d3/70044_Polignano_A_Mare_BA%2C_Italy_-_panoramio_%284%29.jpg/960px-70044_Polignano_A_Mare_BA%2C_Italy_-_panoramio_%284%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+     "of": "70044 Polignano A Mare BA, Italy"
+    },
+    {
+     "file": "File:70044 Polignano A Mare BA, Italy - panoramio (7).jpg",
+     "licence": "CC BY-SA 3.0",
+     "author": "Luca Margheriti",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/24/70044_Polignano_A_Mare_BA%2C_Italy_-_panoramio_%287%29.jpg/960px-70044_Polignano_A_Mare_BA%2C_Italy_-_panoramio_%287%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+     "of": "70044 Polignano A Mare BA, Italy"
+    },
+    {
+     "file": "File:Alba Di Polignano.jpg",
+     "licence": "CC0",
+     "author": "Gianluca972",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/0a/Alba_Di_Polignano.jpg/960px-Alba_Di_Polignano.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+     "of": "Alba dalla località Polignano"
+    }
+   ],
+   "by": "development session: each photo looked at for subject and quality; licence from the source",
+   "at": "2026-12-26"
+  },
+  "scala-dei-turchi": {
+   "name": "Scala dei Turchi",
+   "place": "ok",
+   "note": "white cliffs",
+   "exists": true,
+   "existsBy": [
+    "wikidata Q3951389 (name search within 15 km)"
+   ],
+   "wikidata": "Q3951389",
+   "lonlat": [
+    13.47268,
+    37.28993
+   ],
+   "arrival": null,
+   "photos": [
+    {
+     "file": "File:Scala dei Turchi panorama.jpg",
+     "licence": "CC BY 3.0",
+     "author": "Carnby",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/4c/Scala_dei_Turchi_panorama.jpg/960px-Scala_dei_Turchi_panorama.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by/3.0",
+     "of": "Panorama of Scala dei Turchi, Realmonte (province of Agrigento), Sicily, Italy"
+    },
+    {
+     "file": "File:92010 Realmonte, Province of Agrigento, Italy - panoramio (1).jpg",
+     "licence": "CC BY-SA 3.0",
+     "author": "trolvag",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/fc/92010_Realmonte%2C_Province_of_Agrigento%2C_Italy_-_panoramio_%281%29.jpg/960px-92010_Realmonte%2C_Province_of_Agrigento%2C_Italy_-_panoramio_%281%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+     "of": "92010 Realmonte, Province of Agrigento, Italy"
+    },
+    {
+     "file": "File:Contrada Punta Grande, 42, 92010 Punta Grande AG, Italy - panoramio.jpg",
+     "licence": "CC BY-SA 3.0",
+     "author": "trolvag",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/68/Contrada_Punta_Grande%2C_42%2C_92010_Punta_Grande_AG%2C_Italy_-_panoramio.jpg/960px-Contrada_Punta_Grande%2C_42%2C_92010_Punta_Grande_AG%2C_Italy_-_panoramio.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+     "of": "Contrada Punta Grande, 42, 92010 Punta Grande AG, Italy"
+    },
+    {
+     "file": "File:Scala dei Turchi 02.jpg",
+     "licence": "CC BY-SA 4.0",
+     "author": "GLORIA GILDA",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/78/Scala_dei_Turchi_02.jpg/960px-Scala_dei_Turchi_02.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+     "of": "Scala dei Turchi (Q55401169)"
+    },
+    {
+     "file": "File:Agrigento - Italy (14860272318).jpg",
+     "licence": "CC BY 2.0",
+     "author": "Rodrigo Silva",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/0a/Agrigento_-_Italy_%2814860272318%29.jpg/960px-Agrigento_-_Italy_%2814860272318%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by/2.0",
+     "of": "Sicily - Scali di Tuti"
+    },
+    {
+     "file": "File:Beautiful Sicily (50380684828).jpg",
+     "licence": "CC BY-SA 2.0",
+     "author": "Hervé Simon",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/34/Beautiful_Sicily_%2850380684828%29.jpg/960px-Beautiful_Sicily_%2850380684828%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+     "of": "Scala dei Turchi, Realmonte (Agrigento), Sicilia &lt;a href=\"https://www.fluidr.com/photos/125601701@N03/interesting\" re"
+    }
+   ],
+   "by": "development session: each photo looked at for subject and quality; licence from the source",
+   "at": "2026-12-26"
+  },
+  "riserva-dello-zingaro": {
+   "name": "Riserva Naturale dello Zingaro",
+   "place": "ok",
+   "note": "coast",
+   "exists": true,
+   "existsBy": [
+    "wikidata Q1435077 (name search within 15 km)",
+    "OpenStreetMap \"Riserva naturale orientata dello Zingaro\" 1075 m from the estimate"
+   ],
+   "wikidata": "Q1435077",
+   "lonlat": [
+    12.790833,
+    38.104238
+   ],
+   "arrival": null,
+   "photos": [
+    {
+     "file": "File:Zingaro Sicilia 2005-09-30-1.jpg",
+     "licence": "CC BY-SA 2.5",
+     "author": "User:StefanC",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/89/Zingaro_Sicilia_2005-09-30-1.jpg/960px-Zingaro_Sicilia_2005-09-30-1.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by-sa/2.5",
+     "of": "Zingaro-Naturpark (Sizilien)/Zingaro Natural Reserve (Sicily)"
+    },
+    {
+     "file": "File:5 Zingaro (15) (12841395363).jpg",
+     "licence": "CC BY-SA 2.0",
+     "author": "xorge",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/fb/5_Zingaro_%2815%29_%2812841395363%29.jpg/960px-5_Zingaro_%2815%29_%2812841395363%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+     "of": "Vue de la Sicile."
+    },
+    {
+     "file": "File:5 Zingaro (17) (12841377973).jpg",
+     "licence": "CC BY-SA 2.0",
+     "author": "xorge",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/1e/5_Zingaro_%2817%29_%2812841377973%29.jpg/960px-5_Zingaro_%2817%29_%2812841377973%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+     "of": "Vue de la Sicile."
+    },
+    {
+     "file": "File:5 Zingaro (19) (12841714754).jpg",
+     "licence": "CC BY-SA 2.0",
+     "author": "xorge",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c8/5_Zingaro_%2819%29_%2812841714754%29.jpg/960px-5_Zingaro_%2819%29_%2812841714754%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+     "of": "Vue de la Sicile."
+    },
+    {
+     "file": "File:5 Zingaro (14) (12841335985).jpg",
+     "licence": "CC BY-SA 2.0",
+     "author": "xorge",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/07/5_Zingaro_%2814%29_%2812841335985%29.jpg/960px-5_Zingaro_%2814%29_%2812841335985%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+     "of": "Vue de la Sicile."
+    }
+   ],
+   "by": "development session: each photo looked at for subject and quality; licence from the source",
+   "at": "2026-12-26"
+  },
+  "gola-di-gorropu": {
+   "name": "Gola di Gorropu",
+   "place": "ok",
+   "note": "gorge",
+   "exists": true,
+   "existsBy": [
+    "wikidata Q1534505 (name search within 15 km)",
+    "OpenStreetMap \"Gorropu\" 25 m from the estimate"
+   ],
+   "wikidata": "Q1534505",
+   "lonlat": [
+    9.50166667,
+    40.18527778
+   ],
+   "arrival": null,
+   "photos": [
+    {
+     "file": "File:Gorropu - interno.JPG",
+     "licence": "CC BY 3.0",
+     "author": "Pigiosu",
+     "thumb": "https://upload.wikimedia.org/wikipedia/commons/d/d1/Gorropu_-_interno.JPG?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by/3.0",
+     "of": "Interno del canyon"
+    },
+    {
+     "file": "File:Canyon Gorropu - Orgosolo, Nuoro, Italy - August 10, 2020 03.jpg",
+     "licence": "CC BY 4.0",
+     "author": "Giorgio Galeotti",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/57/Canyon_Gorropu_-_Orgosolo%2C_Nuoro%2C_Italy_-_August_10%2C_2020_03.jpg/960px-Canyon_Gorropu_-_Orgosolo%2C_Nuoro%2C_Italy_-_August_10%2C_2020_03.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by/4.0",
+     "of": "Gola di Gorropu - Orgosolo, Nuoro, Italia"
+    },
+    {
+     "file": "File:Canyon Gorropu - Orgosolo, Nuoro, Italy - August 10, 2020 02.jpg",
+     "licence": "CC BY 4.0",
+     "author": "Giorgio Galeotti",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/3f/Canyon_Gorropu_-_Orgosolo%2C_Nuoro%2C_Italy_-_August_10%2C_2020_02.jpg/960px-Canyon_Gorropu_-_Orgosolo%2C_Nuoro%2C_Italy_-_August_10%2C_2020_02.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by/4.0",
+     "of": "Gola di Gorropu - Orgosolo, Nuoro, Italia"
+    },
+    {
+     "file": "File:Canyon Gorropu's Entrance - Urzulei, Nuoro, Italy - August 10, 2020.jpg",
+     "licence": "CC BY 4.0",
+     "author": "Giorgio Galeotti",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/60/Canyon_Gorropu%27s_Entrance_-_Urzulei%2C_Nuoro%2C_Italy_-_August_10%2C_2020.jpg/960px-Canyon_Gorropu%27s_Entrance_-_Urzulei%2C_Nuoro%2C_Italy_-_August_10%2C_2020.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by/4.0",
+     "of": "Ingresso alla Gola di Gorropu - Urzulei, Nuoro, Italia"
+    },
+    {
+     "file": "File:Canyon Gorropu - Orgosolo, Nuoro, Italy - August 10, 2020 01.jpg",
+     "licence": "CC BY 4.0",
+     "author": "Giorgio Galeotti",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/de/Canyon_Gorropu_-_Orgosolo%2C_Nuoro%2C_Italy_-_August_10%2C_2020_01.jpg/960px-Canyon_Gorropu_-_Orgosolo%2C_Nuoro%2C_Italy_-_August_10%2C_2020_01.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by/4.0",
+     "of": "Gola di Gorropu - Orgosolo, Nuoro, Italia"
+    }
+   ],
+   "by": "development session: each photo looked at for subject and quality; licence from the source",
+   "at": "2026-12-26"
+  },
+  "cala-goloritze": {
+   "name": "Cala Goloritzé",
+   "place": "ok",
+   "note": "cove",
+   "exists": true,
+   "existsBy": [
+    "wikidata Q2933429 (name search within 15 km)"
+   ],
+   "wikidata": "Q2933429",
+   "lonlat": [
+    9.68978,
+    40.10793
+   ],
+   "arrival": null,
+   "photos": [
+    {
+     "file": "File:Cala Goloritzé 1.JPG",
+     "licence": "CC BY-SA 3.0",
+     "author": "Mentnafunangann",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/1a/Cala_Goloritz%C3%A9_1.JPG/960px-Cala_Goloritz%C3%A9_1.JPG?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+     "of": "La spiaggia di Cala Goloritzé"
+    },
+    {
+     "file": "File:Cala Coloritze.JPG",
+     "licence": "CC BY-SA 2.5",
+     "author": "Yesuitus2001",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/8b/Cala_Coloritze.JPG/960px-Cala_Coloritze.JPG?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by-sa/2.5",
+     "of": "Strand Cala Coloritze bei Baunei"
+    },
+    {
+     "file": "File:Cala Coloritze vom Land.JPG",
+     "licence": "CC BY-SA 2.5",
+     "author": "Yesuitus2001",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/89/Cala_Coloritze_vom_Land.JPG/960px-Cala_Coloritze_vom_Land.JPG?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by-sa/2.5",
+     "of": "Felsenstrand Cala Goloritze bei Baunei, Sardegna"
+    },
+    {
+     "file": "File:Arco di roccia presso Cala Goloritzè - panoramio.jpg",
+     "licence": "CC BY-SA 3.0",
+     "author": "Carlo Pelagalli",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f7/Arco_di_roccia_presso_Cala_Goloritz%C3%A8_-_panoramio.jpg/960px-Arco_di_roccia_presso_Cala_Goloritz%C3%A8_-_panoramio.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+     "of": "Arco di roccia presso Cala Goloritzè"
+    },
+    {
+     "file": "File:Cala Goloritzè - panoramio - Carlo Pelagalli.jpg",
+     "licence": "CC BY-SA 3.0",
+     "author": "Carlo Pelagalli",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a5/Cala_Goloritz%C3%A8_-_panoramio_-_Carlo_Pelagalli.jpg/960px-Cala_Goloritz%C3%A8_-_panoramio_-_Carlo_Pelagalli.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+     "of": "Cala Goloritzè"
+    },
+    {
+     "file": "File:Cala Goloritzè - panoramio.jpg",
+     "licence": "CC BY-SA 3.0",
+     "author": "Carlo Pelagalli",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/af/Cala_Goloritz%C3%A8_-_panoramio.jpg/960px-Cala_Goloritz%C3%A8_-_panoramio.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+     "of": "Cala Goloritzè"
+    }
+   ],
+   "by": "development session: each photo looked at for subject and quality; licence from the source",
+   "at": "2026-12-26"
+  },
+  "manarola": {
+   "name": "Manarola",
+   "place": "ok",
+   "note": "village",
+   "exists": true,
+   "existsBy": [
+    "wikidata Q917970 (name search within 15 km)",
+    "OpenStreetMap \"Manarola\" 0 m from the estimate"
+   ],
+   "wikidata": "Q917970",
+   "lonlat": [
+    9.7274815,
+    44.1063262
+   ],
+   "arrival": {
+    "lonlat": [
+     9.73165,
+     44.10768
+    ],
+    "label": "car park 365 m away",
+    "vehicle": "2wd",
+    "source": "OpenStreetMap node/13861662806: nearest public car park",
+    "checked": "2026-12-26"
+   },
+   "photos": [
+    {
+     "file": "File:Manarola NW Cinque Terre Sep23 A7C 07237.jpg",
+     "licence": "CC BY-SA 4.0",
+     "author": "This Photo was taken by Timothy A. Gonsalves. Feel free to use my photos, but please mention me as the author. I would m",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a3/Manarola_NW_Cinque_Terre_Sep23_A7C_07237.jpg/960px-Manarola_NW_Cinque_Terre_Sep23_A7C_07237.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+     "of": "Manarola village and harbour, with ferry, viewed from near the cemetery, Cinque Terre, Liguria, Italy"
+    },
+    {
+     "file": "File:Cinque Terre (Italy, October 2020) - 59 (50543729497).jpg",
+     "licence": "CC BY-SA 2.0",
+     "author": "Bruno Rijsman",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/87/Cinque_Terre_%28Italy%2C_October_2020%29_-_59_%2850543729497%29.jpg/960px-Cinque_Terre_%28Italy%2C_October_2020%29_-_59_%2850543729497%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+     "of": "Cinque Terre (Italy, October 2020) - 59"
+    },
+    {
+     "file": "File:20160812 041 Cinque Terre - Manarola (28796171910).jpg",
+     "licence": "CC BY 2.0",
+     "author": "Sjaak Kempe from Groningen, The Netherlands",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/2c/20160812_041_Cinque_Terre_-_Manarola_%2828796171910%29.jpg/960px-20160812_041_Cinque_Terre_-_Manarola_%2828796171910%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by/2.0",
+     "of": "20160812 041 Cinque Terre - Manarola"
+    },
+    {
+     "file": "File:20160812 043 Cinque Terre - Manarola (29082304085).jpg",
+     "licence": "CC BY 2.0",
+     "author": "Sjaak Kempe from Groningen, The Netherlands",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c3/20160812_043_Cinque_Terre_-_Manarola_%2829082304085%29.jpg/960px-20160812_043_Cinque_Terre_-_Manarola_%2829082304085%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by/2.0",
+     "of": "20160812 043 Cinque Terre - Manarola"
+    }
+   ],
+   "by": "development session: each photo looked at for subject and quality; licence from the source",
+   "at": "2026-12-26"
+  },
+  "san-fruttuoso": {
+   "name": "Abbazia di San Fruttuoso",
+   "place": "ok",
+   "note": "abbey cove",
+   "exists": true,
+   "existsBy": [
+    "wikidata Q334365 (name search within 15 km)",
+    "OpenStreetMap \"Abbazia di San Fruttuoso\" 5 m from the estimate"
+   ],
+   "wikidata": "Q334365",
+   "lonlat": [
+    9.1751418679,
+    44.316465173
+   ],
+   "arrival": null,
+   "photos": [
+    {
+     "file": "File:Sanfruttuoso01.jpg",
+     "licence": "CC BY 2.0",
+     "author": "aloa",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/7b/Sanfruttuoso01.jpg/960px-Sanfruttuoso01.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by/2.0",
+     "of": "Camogli, Liguria, Italia"
+    },
+    {
+     "file": "File:Camogli - Abbazia di San Fruttuoso - 2023-09-24 21-15-07 001.jpg",
+     "licence": "CC BY-SA 4.0",
+     "author": "Irin Acassi",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/4b/Camogli_-_Abbazia_di_San_Fruttuoso_-_2023-09-24_21-15-07_001.jpg/960px-Camogli_-_Abbazia_di_San_Fruttuoso_-_2023-09-24_21-15-07_001.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+     "of": "Abbazia di San Fruttuoso"
+    },
+    {
+     "file": "File:San Fruttuoso Camogli 02.JPG",
+     "licence": "CC BY-SA 3.0",
+     "author": "Superchilum",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/52/San_Fruttuoso_Camogli_02.JPG/960px-San_Fruttuoso_Camogli_02.JPG?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+     "of": "San Fruttuoso di Camogli, Liguria, Italy"
+    },
+    {
+     "file": "File:36 Abtei San Fruttuoso 1 (7776513172).jpg",
+     "licence": "CC BY-SA 2.0",
+     "author": "VillageHero from Ulm, Germany",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/4e/36_Abtei_San_Fruttuoso_1_%287776513172%29.jpg/960px-36_Abtei_San_Fruttuoso_1_%287776513172%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+     "of": "Abtei mit faszinierender Geschichte (und nach wie vor nur per Boot/Fuß erreichbar) by https://www.flickr.com/photos/vill"
+    },
+    {
+     "file": "File:Camogli-IMG 1460.JPG",
+     "licence": "CC BY 2.5",
+     "author": "Twice25 &amp; Rinina25",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/8b/Camogli-IMG_1460.JPG/960px-Camogli-IMG_1460.JPG?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by/2.5",
+     "of": "Camogli, abbazia di San Fruttuoso"
+    }
+   ],
+   "by": "development session: each photo looked at for subject and quality; licence from the source",
+   "at": "2026-12-26"
+  },
+  "bellagio": {
+   "name": "Bellagio",
+   "place": "ok",
+   "note": "lakeside town",
+   "exists": true,
+   "existsBy": [
+    "wikidata Q244095 (name search within 15 km)",
+    "OpenStreetMap \"Bellagio-Seta\" 16 m from the estimate"
+   ],
+   "wikidata": "Q244095",
+   "lonlat": [
+    9.2619444444444,
+    45.9875
+   ],
+   "arrival": {
+    "lonlat": [
+     9.25865,
+     45.98412
+    ],
+    "label": "Parcheggio Lido (car park)",
+    "vehicle": "2wd",
+    "source": "OpenStreetMap way/372764458: nearest public car park",
+    "checked": "2026-12-26"
+   },
+   "photos": [
+    {
+     "file": "File:Lac de Côme - Bellagio.jpg",
+     "licence": "CC BY 3.0",
+     "author": "Jean-Christophe BENOIST",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/1b/Lac_de_C%C3%B4me_-_Bellagio.jpg/960px-Lac_de_C%C3%B4me_-_Bellagio.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by/3.0",
+     "of": "Bellagio, Lakefront"
+    },
+    {
+     "file": "File:20170603 Bellagio dall'ingresso del paese.jpg",
+     "licence": "CC BY-SA 4.0",
+     "author": "Melancholia~itwiki",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/fc/20170603_Bellagio_dall%27ingresso_del_paese.jpg/960px-20170603_Bellagio_dall%27ingresso_del_paese.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+     "of": "Panorama di Bellagio visto dall'ingresso del paese"
+    },
+    {
+     "file": "File:14 MT Plinio Bellagio 230923.jpg",
+     "licence": "CC BY-SA 4.0",
+     "author": "NAC",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/37/14_MT_Plinio_Bellagio_230923.jpg/960px-14_MT_Plinio_Bellagio_230923.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+     "of": "M/T \"Plinio\" arriving at Bellagio."
+    }
+   ],
+   "by": "development session: each photo looked at for subject and quality; licence from the source",
+   "at": "2026-12-26"
+  },
+  "orrido-di-bellano": {
+   "name": "Orrido di Bellano",
+   "place": "ok",
+   "note": "gorge",
+   "exists": true,
+   "existsBy": [
+    "wikidata Q3886164 (name search within 15 km)",
+    "OpenStreetMap \"Orrido di Bellano\" 17 m from the estimate"
+   ],
+   "wikidata": "Q3886164",
+   "lonlat": [
+    9.30508,
+    46.04249
+   ],
+   "arrival": {
+    "lonlat": [
+     9.30206,
+     46.04288
+    ],
+    "label": "car park 237 m away",
+    "vehicle": "2wd",
+    "source": "OpenStreetMap node/3663525198: nearest public car park",
+    "checked": "2026-12-26"
+   },
+   "photos": [
+    {
+     "file": "File:Orrido di Bellano3.jpg",
+     "licence": "CC BY-SA 3.0",
+     "author": "Francescogb",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/2e/Orrido_di_Bellano3.jpg/960px-Orrido_di_Bellano3.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+     "of": "Orrido of Bellano (Lecco - Italy)"
+    },
+    {
+     "file": "File:Cascata Orrido di Bellano.jpg",
+     "licence": "CC BY-SA 4.0",
+     "author": "Maurizio Moro5153",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/45/Cascata_Orrido_di_Bellano.jpg/960px-Cascata_Orrido_di_Bellano.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+     "of": "Orrido di Bellano"
+    },
+    {
+     "file": "File:Bellano - Orrido di Bellano.jpg",
+     "licence": "CC BY-SA 4.0",
+     "author": "Polloscheggia",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b9/Bellano_-_Orrido_di_Bellano.jpg/960px-Bellano_-_Orrido_di_Bellano.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+     "of": "Orrido di Bellano"
+    },
+    {
+     "file": "File:Bellano - Orrido di Bellano - 202209051830 2.jpg",
+     "licence": "CC BY-SA 4.0",
+     "author": "Ysogo",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/30/Bellano_-_Orrido_di_Bellano_-_202209051830_2.jpg/960px-Bellano_-_Orrido_di_Bellano_-_202209051830_2.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+     "of": "Bellano - Orrido di Bellano"
+    },
+    {
+     "file": "File:Bellano - Orrido di Bellano - 202209051830 3.jpg",
+     "licence": "CC BY-SA 4.0",
+     "author": "Ysogo",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/44/Bellano_-_Orrido_di_Bellano_-_202209051830_3.jpg/960px-Bellano_-_Orrido_di_Bellano_-_202209051830_3.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+     "of": "Bellano - Orrido di Bellano"
+    },
+    {
+     "file": "File:Bellano - Orrido di Bellano - 202209051830 4.jpg",
+     "licence": "CC BY-SA 4.0",
+     "author": "Ysogo",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d6/Bellano_-_Orrido_di_Bellano_-_202209051830_4.jpg/960px-Bellano_-_Orrido_di_Bellano_-_202209051830_4.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+     "of": "Bellano - Orrido di Bellano"
+    }
+   ],
+   "by": "development session: each photo looked at for subject and quality; licence from the source",
+   "at": "2026-12-26"
+  },
+  "sacra-di-san-michele": {
+   "name": "Sacra di San Michele",
+   "place": "ok",
+   "note": "abbey",
+   "exists": true,
+   "existsBy": [
+    "wikidata Q19881 (name search within 15 km)",
+    "OpenStreetMap \"Chiesa Abbaziale di San Michele\" 23 m from the estimate"
+   ],
+   "wikidata": "Q19881",
+   "lonlat": [
+    7.343282,
+    45.097786
+   ],
+   "arrival": {
+    "lonlat": [
+     7.34741,
+     45.09557
+    ],
+    "label": "car park 407 m away",
+    "vehicle": "2wd",
+    "source": "OpenStreetMap way/158843216: nearest public car park",
+    "checked": "2026-12-26"
+   },
+   "photos": [
+    {
+     "file": "File:Sant'Ambrogio di Torino - Sacra di San Michele - 2025-09-29 15-35-04 003.jpeg",
+     "licence": "CC BY-SA 4.0",
+     "author": "Federico_Milesi",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b0/Sant%27Ambrogio_di_Torino_-_Sacra_di_San_Michele_-_2025-09-29_15-35-04_003.jpeg/960px-Sant%27Ambrogio_di_Torino_-_Sacra_di_San_Michele_-_2025-09-29_15-35-04_003.jpeg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+     "of": "Sacra di San Michele"
+    },
+    {
+     "file": "File:2190SacraSMichele.jpg",
+     "licence": "CC BY-SA 3.0",
+     "author": "Geobia",
+     "thumb": "https://upload.wikimedia.org/wikipedia/commons/1/1a/2190SacraSMichele.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+     "of": "Sacra di San Michele"
+    },
+    {
+     "file": "File:2191SacraSMichele.jpg",
+     "licence": "CC BY-SA 3.0",
+     "author": "Geobia",
+     "thumb": "https://upload.wikimedia.org/wikipedia/commons/b/b7/2191SacraSMichele.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+     "of": "Sacra di San Michele"
+    },
+    {
+     "file": "File:2195SacraSMichele.jpg",
+     "licence": "CC BY-SA 3.0",
+     "author": "Geobia",
+     "thumb": "https://upload.wikimedia.org/wikipedia/commons/3/34/2195SacraSMichele.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+     "of": "Sacra di San Michele"
+    },
+    {
+     "file": "File:2217SacraSMichele.jpg",
+     "licence": "CC BY-SA 3.0",
+     "author": "Geobia",
+     "thumb": "https://upload.wikimedia.org/wikipedia/commons/5/5e/2217SacraSMichele.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+     "of": "Sacra di San Michele"
+    },
+    {
+     "file": "File:2210SacraSMichele.jpg",
+     "licence": "CC BY-SA 3.0",
+     "author": "Geobia",
+     "thumb": "https://upload.wikimedia.org/wikipedia/commons/2/26/2210SacraSMichele.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+     "of": "Sacra di San Michele - Ingresso della Chiesa dalla terrazza"
+    }
+   ],
+   "by": "development session: each photo looked at for subject and quality; licence from the source",
+   "at": "2026-12-26"
+  },
+  "lago-di-sorapis": {
+   "name": "Lago di Sorapis",
+   "place": "ok",
+   "note": "lake",
+   "exists": true,
+   "existsBy": [
+    "wikidata Q15410555 (name search within 15 km)",
+    "OpenStreetMap \"Sorapis-Gruppe (SOIUSA)\" 1486 m from the estimate"
+   ],
+   "wikidata": "Q15410555",
+   "lonlat": [
+    12.2236,
+    46.5204
+   ],
+   "arrival": null,
+   "photos": [
+    {
+     "file": "File:Lago di Sorapis 1.jpg",
+     "licence": "CC BY-SA 4.0",
+     "author": "kallerna",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d1/Lago_di_Sorapis_1.jpg/960px-Lago_di_Sorapis_1.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+     "of": "Lake Sorapiss, a lake in the Dolomites, Northern Italy."
+    },
+    {
+     "file": "File:Lago di Sorapis and La Cesta.jpg",
+     "licence": "CC BY-SA 4.0",
+     "author": "kallerna",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/34/Lago_di_Sorapis_and_La_Cesta.jpg/960px-Lago_di_Sorapis_and_La_Cesta.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+     "of": "Lake Sorapiss, and La Cesta (2,768 m) in the Dolomites of Italy."
+    },
+    {
+     "file": "File:Lago di Sorapis 3.jpg",
+     "licence": "CC BY-SA 4.0",
+     "author": "kallerna",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/94/Lago_di_Sorapis_3.jpg/960px-Lago_di_Sorapis_3.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+     "of": "Lake Sorapiss, a lake in the Dolomites, Northern Italy."
+    },
+    {
+     "file": "File:Lago Sorapis.jpg",
+     "licence": "CC BY-SA 4.0",
+     "author": "ZzKilo",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/af/Lago_Sorapis.jpg/960px-Lago_Sorapis.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+     "of": "Parco naturale regionale delle Dolomiti d'Ampezzo (Q3895680)"
+    },
+    {
+     "file": "File:Lago di Sorapis.stone.jpg",
+     "licence": "CC BY 3.0",
+     "author": "Grazyna Chlebicka",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/87/Lago_di_Sorapis.stone.jpg/960px-Lago_di_Sorapis.stone.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by/3.0"
+    }
+   ],
+   "by": "development session: each photo looked at for subject and quality; licence from the source",
+   "at": "2026-12-26"
+  },
+  "monte-isola": {
+   "name": "Monte Isola",
+   "place": "ok",
+   "note": "island",
+   "exists": true,
+   "existsBy": [
+    "wikidata Q105239 (name search within 15 km)",
+    "OpenStreetMap \"Municipio di Monte Isola\" 311 m from the estimate"
+   ],
+   "wikidata": "Q105239",
+   "lonlat": [
+    10.083333333333,
+    45.716666666667
+   ],
+   "arrival": null,
+   "photos": [
+    {
+     "file": "File:Panorama di Montisola da Sulzano (Foto Luca Giarelli).jpg",
+     "licence": "CC BY-SA 3.0",
+     "author": "Luca Giarelli",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/0a/Panorama_di_Montisola_da_Sulzano_%28Foto_Luca_Giarelli%29.jpg/960px-Panorama_di_Montisola_da_Sulzano_%28Foto_Luca_Giarelli%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+     "of": "Montisola from sulzano"
+    },
+    {
+     "file": "File:Carzano, Lago d'Iseo.jpg",
+     "licence": "CC BY 2.0",
+     "author": "Jon Shave",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/37/Carzano%2C_Lago_d%27Iseo.jpg/960px-Carzano%2C_Lago_d%27Iseo.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by/2.0",
+     "of": "E' isola di Loreto"
+    },
+    {
+     "file": "File:BS Monte Isola rocca Martinengo.jpg",
+     "licence": "CC BY-SA 4.0",
+     "author": "Lauramagri712",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/1b/BS_Monte_Isola_rocca_Martinengo.jpg/960px-BS_Monte_Isola_rocca_Martinengo.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+     "of": "Castello Oldofredi"
+    },
+    {
+     "file": "File:Castello Oldofredi di Peschiera Maraglio.jpg",
+     "licence": "CC BY-SA 4.0",
+     "author": "Ocia87",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/20/Castello_Oldofredi_di_Peschiera_Maraglio.jpg/960px-Castello_Oldofredi_di_Peschiera_Maraglio.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+     "of": "Castello Oldofredi"
+    }
+   ],
+   "by": "development session: each photo looked at for subject and quality; licence from the source",
+   "at": "2026-12-26"
+  },
+  "castelluccio-di-norcia": {
+   "name": "Castelluccio di Norcia",
+   "place": "ok",
+   "note": "hill village",
+   "exists": true,
+   "existsBy": [
+    "OpenStreetMap \"Castelluccio\" 124 m from the estimate"
+   ],
+   "wikidata": null,
+   "lonlat": [
+    13.206,
+    42.828
+   ],
+   "arrival": null,
+   "photos": [
+    {
+     "file": "File:Castelluccio, Monti Sibillini.jpg",
+     "licence": "CC BY-SA 4.0",
+     "author": "Giacomo Alessandroni",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d5/Castelluccio%2C_Monti_Sibillini.jpg/960px-Castelluccio%2C_Monti_Sibillini.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+     "of": "piani di Castelluccio, villaggio."
+    },
+    {
+     "file": "File:Castelluccio di Norcia - November 2015.jpg",
+     "licence": "CC BY 2.0",
+     "author": "Enrico Pighetti",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e8/Castelluccio_di_Norcia_-_November_2015.jpg/960px-Castelluccio_di_Norcia_-_November_2015.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by/2.0",
+     "of": "View of Castelluccio (Norcia), a village in Umbria, in the Apennine Mountains of central Italy. The photo shows the old "
+    },
+    {
+     "file": "File:Castelluccio di Norcia in front of Monte Vettore with snow.jpg",
+     "licence": "CC BY 2.0",
+     "author": "Enrico Pighetti",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/ff/Castelluccio_di_Norcia_in_front_of_Monte_Vettore_with_snow.jpg/960px-Castelluccio_di_Norcia_in_front_of_Monte_Vettore_with_snow.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by/2.0",
+     "of": "View of Castelluccio (Norcia), a village in Umbria, in the Apennine Mountains of central Italy. The photo shows the hist"
+    },
+    {
+     "file": "File:La luce dell'alba incontra Castelluccio.jpg",
+     "licence": "CC BY 2.0",
+     "author": "Enrico Pighetti",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/18/La_luce_dell%27alba_incontra_Castelluccio.jpg/960px-La_luce_dell%27alba_incontra_Castelluccio.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by/2.0",
+     "of": "View of Castelluccio (Norcia), a village in Umbria, in the Apennine Mountains of central Italy. The photo shows the cent"
+    },
+    {
+     "file": "File:Una gelida mattina di novembre a Castelluccio.jpg",
+     "licence": "CC BY 2.0",
+     "author": "Enrico Pighetti",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/7b/Una_gelida_mattina_di_novembre_a_Castelluccio.jpg/960px-Una_gelida_mattina_di_novembre_a_Castelluccio.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by/2.0",
+     "of": "View of Castelluccio (Norcia), a village in Umbria, in the Apennine Mountains of central Italy. The photo shows the hist"
+    }
+   ],
+   "by": "development session: each photo looked at for subject and quality; licence from the source",
+   "at": "2026-12-26"
+  },
+  "atrani": {
+   "name": "Atrani",
+   "place": "ok",
+   "note": "village",
+   "exists": true,
+   "existsBy": [
+    "wikidata Q30022417 (name search within 15 km)",
+    "OpenStreetMap \"Escher in Atrani\" 90 m from the estimate"
+   ],
+   "wikidata": "Q30022417",
+   "lonlat": [
+    14.60933,
+    40.63617
+   ],
+   "arrival": null,
+   "photos": [
+    {
+     "file": "File:Atrani (1).jpg",
+     "licence": "CC BY-SA 3.0",
+     "author": "Ugeorge",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/2f/Atrani_%281%29.jpg/960px-Atrani_%281%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+     "of": "Atrani"
+    },
+    {
+     "file": "File:Santa Maria Maddalena (Atrani).jpg",
+     "licence": "CC BY 4.0",
+     "author": "Bernard Gagnon",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/20/Santa_Maria_Maddalena_%28Atrani%29.jpg/960px-Santa_Maria_Maddalena_%28Atrani%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by/4.0",
+     "of": "Santa Maria Maddalena church, Atrani, Italy"
+    },
+    {
+     "file": "File:Atrani (Italy).jpg",
+     "licence": "CC BY 4.0",
+     "author": "Bernard Gagnon",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/1b/Atrani_%28Italy%29.jpg/960px-Atrani_%28Italy%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by/4.0",
+     "of": "View of Atrani on Amalfi Coast, Italy"
+    },
+    {
+     "file": "File:Atrani - Santa Maria Maddalena.jpg",
+     "licence": "CC BY-SA 4.0",
+     "author": "Ingo Mehling",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/fe/Atrani_-_Santa_Maria_Maddalena.jpg/960px-Atrani_-_Santa_Maria_Maddalena.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+     "of": "Atrani - Collegiata Santa Maria Maddalena"
+    },
+    {
+     "file": "File:Atrani coast by night.jpg",
+     "licence": "CC BY-SA 4.0",
+     "author": "Arnoldius",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c6/Atrani_coast_by_night.jpg/960px-Atrani_coast_by_night.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+     "of": "Die Küste unterhalb der Bögen der Amalfitana in Atrani, Kampanien, Italien."
+    },
+    {
+     "file": "File:Atrani Piazza Umberto I.jpg",
+     "licence": "CC BY-SA 4.0",
+     "author": "Arnoldius",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/02/Atrani_Piazza_Umberto_I.jpg/960px-Atrani_Piazza_Umberto_I.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+     "of": "Der Platz Piazza Umberto I. unterhalb und hinter den Bögen der Amalfitana in Atrani, Kampanien, Italien."
+    }
+   ],
+   "by": "development session: each photo looked at for subject and quality; licence from the source",
+   "at": "2026-12-26"
+  },
+  "plitvice-lakes": {
+   "name": "Plitvice Lakes National Park",
+   "place": "ok",
+   "note": "lakes",
+   "exists": true,
+   "existsBy": [
+    "wikidata Q189849 (name search within 15 km)",
+    "OpenStreetMap \"Plitvice\" 153 m from the estimate"
+   ],
+   "wikidata": "Q189849",
+   "lonlat": [
+    15.616035,
+    44.880445
+   ],
+   "arrival": {
+    "lonlat": [
+     15.61895,
+     44.88409
+    ],
+    "label": "car park 466 m away",
+    "vehicle": "2wd",
+    "source": "OpenStreetMap way/97726867: nearest public car park",
+    "checked": "2026-12-26"
+   },
+   "photos": [
+    {
+     "file": "File:1.Plitvice Lakes.jpg",
+     "licence": "CC BY-SA 4.0",
+     "author": "Nayeemkhan78",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/2a/1.Plitvice_Lakes.jpg/960px-1.Plitvice_Lakes.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+     "of": "A view of Plitvice lakes, located close to the capital city of Zagreb"
+    },
+    {
+     "file": "File:Plitvice Lakes National Park (2).jpg",
+     "licence": "CC BY 2.0",
+     "author": "Pablo BM from London, England",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/9d/Plitvice_Lakes_National_Park_%282%29.jpg/960px-Plitvice_Lakes_National_Park_%282%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by/2.0",
+     "of": "Plitvice Lakes National Park."
+    },
+    {
+     "file": "File:Plitvicer Seen 1.jpg",
+     "licence": "CC BY-SA 3.0",
+     "author": "Unknown author",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/57/Plitvicer_Seen_1.jpg/960px-Plitvicer_Seen_1.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "http://creativecommons.org/licenses/by-sa/3.0/"
+    },
+    {
+     "file": "File:Aerial view of the Big Waterfall at Plitvica stream in Croatia (48607659011).jpg",
+     "licence": "CC BY 2.0",
+     "author": "dronepicr",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/ca/Aerial_view_of_the_Big_Waterfall_at_Plitvica_stream_in_Croatia_%2848607659011%29.jpg/960px-Aerial_view_of_the_Big_Waterfall_at_Plitvica_stream_in_Croatia_%2848607659011%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by/2.0",
+     "of": "Aerial view of the Big Waterfall at Plitvica stream in Croatia"
+    },
+    {
+     "file": "File:20210621 105256 Croatia.jpg",
+     "licence": "CC BY-SA 4.0",
+     "author": "NerijusTertelis",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/71/20210621_105256_Croatia.jpg/960px-20210621_105256_Croatia.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+     "of": "Croatia"
+    }
+   ],
+   "by": "development session: each photo looked at for subject and quality; licence from the source",
+   "at": "2026-12-26"
+  },
+  "skradinski-buk": {
+   "name": "Skradinski buk, Krka National Park",
+   "place": "ok",
+   "note": "falls",
+   "exists": true,
+   "existsBy": [
+    "OpenStreetMap \"Skradinski Buk\" 124 m from the estimate"
+   ],
+   "wikidata": null,
+   "lonlat": [
+    15.963,
+    43.806
+   ],
+   "arrival": {
+    "lonlat": [
+     15.96609,
+     43.8017
+    ],
+    "label": "car park 539 m away",
+    "vehicle": "2wd",
+    "source": "OpenStreetMap way/168342406: nearest public car park",
+    "checked": "2026-12-26"
+   },
+   "photos": [
+    {
+     "file": "File:Krka Nationalpark BW 2024-09-30 14-27-53.jpg",
+     "licence": "CC BY-SA 4.0",
+     "author": "Berthold Werner",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c1/Krka_Nationalpark_BW_2024-09-30_14-27-53.jpg/960px-Krka_Nationalpark_BW_2024-09-30_14-27-53.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+     "of": "Ein beeindruckendes Schauspiel bilden die Wasserfälle im Krka Nationalpark"
+    },
+    {
+     "file": "File:Nationalpark Krka Kroatien 07.JPG",
+     "licence": "CC BY-SA 2.5",
+     "author": "Böhringer Friedrich",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/97/Nationalpark_Krka_Kroatien_07.JPG/960px-Nationalpark_Krka_Kroatien_07.JPG?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by-sa/2.5",
+     "of": "Der Nationalpark Krka umfasst auf einer Fläche von 109 km² den ca. 45 km langen Flussabschnitt der Krka zwischen Knin un"
+    },
+    {
+     "file": "File:Nationalpark Krka Kroatien 08.jpg",
+     "licence": "CC BY-SA 2.5",
+     "author": "Böhringer Friedrich",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f7/Nationalpark_Krka_Kroatien_08.jpg/960px-Nationalpark_Krka_Kroatien_08.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by-sa/2.5",
+     "of": "Der Nationalpark Krka umfasst auf einer Fläche von 109 km² den ca. 45 km langen Flussabschnitt der Krka zwischen Knin un"
+    },
+    {
+     "file": "File:Nationalpark Krka Kroatien 14.jpg",
+     "licence": "CC BY-SA 2.5",
+     "author": "Böhringer Friedrich",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/dc/Nationalpark_Krka_Kroatien_14.jpg/960px-Nationalpark_Krka_Kroatien_14.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by-sa/2.5",
+     "of": "Der Nationalpark Krka umfasst auf einer Fläche von 109 km² den ca. 45 km langen Flussabschnitt der Krka zwischen Knin un"
+    },
+    {
+     "file": "File:Nationalpark Krka Kroatien 11.jpg",
+     "licence": "CC BY-SA 2.5",
+     "author": "Böhringer Friedrich",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e6/Nationalpark_Krka_Kroatien_11.jpg/960px-Nationalpark_Krka_Kroatien_11.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by-sa/2.5",
+     "of": "Der Nationalpark Krka umfasst auf einer Fläche von 109 km² den ca. 45 km langen Flussabschnitt der Krka zwischen Knin un"
+    }
+   ],
+   "by": "development session: each photo looked at for subject and quality; licence from the source",
+   "at": "2026-12-26"
+  },
+  "roski-slap": {
+   "name": "Roški slap",
+   "place": "ok",
+   "note": "falls",
+   "exists": true,
+   "existsBy": [
+    "wikidata Q12758400 (name search within 15 km)",
+    "OpenStreetMap \"Roski slap\" 545 m from the estimate"
+   ],
+   "wikidata": "Q12758400",
+   "lonlat": [
+    15.975012,
+    43.903757
+   ],
+   "arrival": {
+    "lonlat": [
+     15.97729,
+     43.90383
+    ],
+    "label": "car park 183 m away",
+    "vehicle": "2wd",
+    "source": "OpenStreetMap way/966984136: nearest public car park",
+    "checked": "2026-12-26"
+   },
+   "photos": [
+    {
+     "file": "File:20250917 122549 HDR.jpg",
+     "licence": "CC0",
+     "author": "Harald Hetzner",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/64/20250917_122549_HDR.jpg/960px-20250917_122549_HDR.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+     "of": "Roški Waterfall of Krka river in Croatia"
+    },
+    {
+     "file": "File:31.03.2016. Bogatić Kroatien - panoramio (10).jpg",
+     "licence": "CC BY-SA 3.0",
+     "author": "Sandor Bordas",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/6f/31.03.2016._Bogati%C4%87_Kroatien_-_panoramio_%2810%29.jpg/960px-31.03.2016._Bogati%C4%87_Kroatien_-_panoramio_%2810%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+     "of": "31.03.2016. _ Bogatić _ Kroatien"
+    },
+    {
+     "file": "File:31.03.2016. Bogatić Kroatien - panoramio (11).jpg",
+     "licence": "CC BY-SA 3.0",
+     "author": "Sandor Bordas",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/88/31.03.2016._Bogati%C4%87_Kroatien_-_panoramio_%2811%29.jpg/960px-31.03.2016._Bogati%C4%87_Kroatien_-_panoramio_%2811%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+     "of": "31.03.2016. _ Bogatić _ Kroatien"
+    }
+   ],
+   "by": "development session: each photo looked at for subject and quality; licence from the source",
+   "at": "2026-12-26"
+  },
+  "rastoke": {
+   "name": "Rastoke",
+   "place": "ok",
+   "note": "mill village",
+   "exists": true,
+   "existsBy": [
+    "wikidata Q1013007 (name search within 15 km)",
+    "OpenStreetMap \"Rastoke\" 15 m from the estimate"
+   ],
+   "wikidata": "Q1013007",
+   "lonlat": [
+    15.587644444444,
+    45.121263888889
+   ],
+   "arrival": {
+    "lonlat": [
+     15.58743,
+     45.1207
+    ],
+    "label": "car park 64 m away",
+    "vehicle": "2wd",
+    "source": "OpenStreetMap way/368176378: nearest public car park",
+    "checked": "2026-12-26"
+   },
+   "photos": [
+    {
+     "file": "File:47240, Rastoke, Croatia - panoramio (18).jpg",
+     "licence": "CC BY 3.0",
+     "author": "Laci30",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/41/47240%2C_Rastoke%2C_Croatia_-_panoramio_%2818%29.jpg/960px-47240%2C_Rastoke%2C_Croatia_-_panoramio_%2818%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by/3.0",
+     "of": "47240, Rastoke, Croatia"
+    },
+    {
+     "file": "File:47240, Rastoke, Croatia - panoramio (13).jpg",
+     "licence": "CC BY 3.0",
+     "author": "Laci30",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/54/47240%2C_Rastoke%2C_Croatia_-_panoramio_%2813%29.jpg/960px-47240%2C_Rastoke%2C_Croatia_-_panoramio_%2813%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by/3.0",
+     "of": "47240, Rastoke, Croatia"
+    },
+    {
+     "file": "File:47240, Rastoke, Croatia - panoramio (17).jpg",
+     "licence": "CC BY 3.0",
+     "author": "Laci30",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/44/47240%2C_Rastoke%2C_Croatia_-_panoramio_%2817%29.jpg/960px-47240%2C_Rastoke%2C_Croatia_-_panoramio_%2817%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by/3.0",
+     "of": "47240, Rastoke, Croatia"
+    }
+   ],
+   "by": "development session: each photo looked at for subject and quality; licence from the source",
+   "at": "2026-12-26"
+  },
+  "motovun": {
+   "name": "Motovun",
+   "place": "ok",
+   "note": "hill town",
+   "exists": true,
+   "existsBy": [
+    "OpenStreetMap \"Motovun: povijest u pokretu\" 62 m from the estimate"
+   ],
+   "wikidata": null,
+   "lonlat": [
+    13.829,
+    45.337
+   ],
+   "arrival": {
+    "lonlat": [
+     13.82889,
+     45.33663
+    ],
+    "label": "car park 42 m away",
+    "vehicle": "2wd",
+    "source": "OpenStreetMap way/298667652: nearest public car park",
+    "checked": "2026-12-26"
+   },
+   "photos": [
+    {
+     "file": "File:Motovun 松露村 - panoramio.jpg",
+     "licence": "CC BY 3.0",
+     "author": "lienyuan lee",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/3b/Motovun_%E6%9D%BE%E9%9C%B2%E6%9D%91_-_panoramio.jpg/960px-Motovun_%E6%9D%BE%E9%9C%B2%E6%9D%91_-_panoramio.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by/3.0",
+     "of": "Motovun 松露村"
+    },
+    {
+     "file": "File:New Gates Tower (Motovun) 02.jpg",
+     "licence": "CC BY-SA 4.0",
+     "author": "Андрей Романенко",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/68/New_Gates_Tower_%28Motovun%29_02.jpg/960px-New_Gates_Tower_%28Motovun%29_02.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+     "of": "New Gates Tower (Motovun)"
+    },
+    {
+     "file": "File:Motovun (2024-10-06 2).jpg",
+     "licence": "CC BY-SA 4.0",
+     "author": "Olgierd Rudak",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/ea/Motovun_%282024-10-06_2%29.jpg/960px-Motovun_%282024-10-06_2%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+     "of": "Motovun, widok na Stari grad (Stare Miasto)"
+    },
+    {
+     "file": "File:Motovun (2024-10-06 1).jpg",
+     "licence": "CC BY-SA 4.0",
+     "author": "Olgierd Rudak",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/42/Motovun_%282024-10-06_1%29.jpg/960px-Motovun_%282024-10-06_1%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+     "of": "Motovun, plac Trg Andrea Antico, po lewej crkva svetog Stjepana prvomučenika, Istria, Chorwacja"
+    }
+   ],
+   "by": "development session: each photo looked at for subject and quality; licence from the source",
+   "at": "2026-12-26"
+  },
+  "groznjan": {
+   "name": "Grožnjan",
+   "place": "ok",
+   "note": "hill town",
+   "exists": true,
+   "existsBy": [
+    "wikidata Q97372848 (name search within 15 km)"
+   ],
+   "wikidata": "Q97372848",
+   "lonlat": [
+    13.7224477,
+    45.3786453
+   ],
+   "arrival": {
+    "lonlat": [
+     13.72242,
+     45.37998
+    ],
+    "label": "car park 148 m away",
+    "vehicle": "2wd",
+    "source": "OpenStreetMap way/181881230: nearest public car park",
+    "checked": "2026-12-26"
+   },
+   "photos": [
+    {
+     "file": "File:Groznjan von Südosten.jpg",
+     "licence": "CC BY-SA 4.0",
+     "author": "Niki.L",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/2f/Groznjan_von_S%C3%BCdosten.jpg/960px-Groznjan_von_S%C3%BCdosten.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+     "of": "Grožnjan, Istrien, Kroatien"
+    },
+    {
+     "file": "File:Groznjan Istria.jpg",
+     "licence": "CC BY-SA 3.0",
+     "author": "Aconcagua (talk)",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/fc/Groznjan_Istria.jpg/960px-Groznjan_Istria.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+     "of": "Grožnjan, Istria"
+    },
+    {
+     "file": "File:Croatia Grožnjan Loggia Trg Lode-1577.jpg",
+     "licence": "CC BY-SA 4.0",
+     "author": "Isiwal",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b1/Croatia_Gro%C5%BEnjan_Loggia_Trg_Lode-1577.jpg/960px-Croatia_Gro%C5%BEnjan_Loggia_Trg_Lode-1577.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+     "of": "The loggia of Grožnjan was built in 1554. The city's court hearings were held here. The Fonticus gallery is located abov"
+    },
+    {
+     "file": "File:Croatia Grožnjan ulica Umberta Gorjana-1574.jpg",
+     "licence": "CC BY-SA 4.0",
+     "author": "Isiwal",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/5d/Croatia_Gro%C5%BEnjan_ulica_Umberta_Gorjana-1574.jpg/960px-Croatia_Gro%C5%BEnjan_ulica_Umberta_Gorjana-1574.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+     "of": "On the left side of the street Umberta Gorjana in Grožnjan there is the palace Spinotti-Morteani. It was built in 1681 a"
+    },
+    {
+     "file": "File:Kirche Cosma und Damian Grožnjan.jpg",
+     "licence": "CC BY-SA 4.0",
+     "author": "Elmar Zenner",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/95/Kirche_Cosma_und_Damian_Gro%C5%BEnjan.jpg/960px-Kirche_Cosma_und_Damian_Gro%C5%BEnjan.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+     "of": "Kirche der Heiligen Cosma und Damian vor dem Stadttor Grožnjans."
+    }
+   ],
+   "by": "development session: each photo looked at for subject and quality; licence from the source",
+   "at": "2026-12-26"
+  },
+  "hum-istria": {
+   "name": "Hum",
+   "place": "ok",
+   "note": "tiny town",
+   "exists": true,
+   "existsBy": [
+    "wikidata Q657683 (name search within 15 km)"
+   ],
+   "wikidata": "Q657683",
+   "lonlat": [
+    14.0505,
+    45.3483
+   ],
+   "arrival": {
+    "lonlat": [
+     14.04889,
+     45.3488
+    ],
+    "label": "car park 137 m away",
+    "vehicle": "2wd",
+    "source": "OpenStreetMap way/525188787: nearest public car park",
+    "checked": "2026-12-26"
+   },
+   "photos": [
+    {
+     "file": "File:Хум, 2023 рік.jpg",
+     "licence": "CC BY-SA 4.0",
+     "author": "Anton.ash",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b7/%D0%A5%D1%83%D0%BC%2C_2023_%D1%80%D1%96%D0%BA.jpg/960px-%D0%A5%D1%83%D0%BC%2C_2023_%D1%80%D1%96%D0%BA.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+     "of": "Хум, 2023 рік"
+    },
+    {
+     "file": "File:Blick auf Hum.jpg",
+     "licence": "CC BY-SA 4.0",
+     "author": "Van de Schaufel",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/ef/Blick_auf_Hum.jpg/960px-Blick_auf_Hum.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+     "of": "Blick auf Hum"
+    },
+    {
+     "file": "File:Hum Croatia.jpg",
+     "licence": "CC BY-SA 4.0",
+     "author": "Sheeba Samuel",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d1/Hum_Croatia.jpg/960px-Hum_Croatia.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+     "of": "Hum Croatia, The smallest town in the world"
+    },
+    {
+     "file": "File:Hum 01.jpg",
+     "licence": "CC BY-SA 3.0",
+     "author": "AnaJur",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/5d/Hum_01.jpg/960px-Hum_01.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+     "of": "Hum, Istria, Croatia"
+    },
+    {
+     "file": "File:Gasse in Hum - panoramio.jpg",
+     "licence": "CC BY 3.0",
+     "author": "Andre, Schade",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e1/Gasse_in_Hum_-_panoramio.jpg/960px-Gasse_in_Hum_-_panoramio.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by/3.0",
+     "of": "Gasse in Hum"
+    },
+    {
+     "file": "File:Hum 1.jpg",
+     "licence": "CC BY-SA 3.0",
+     "author": "MayaSimFan",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/8f/Hum_1.jpg/960px-Hum_1.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "http://creativecommons.org/licenses/by-sa/3.0/",
+     "of": "Hum, Croatia, bell tower"
+    }
+   ],
+   "by": "development session: each photo looked at for subject and quality; licence from the source",
+   "at": "2026-12-26"
+  },
+  "rovinj": {
+   "name": "Rovinj",
+   "place": "ok",
+   "note": "harbour",
+   "exists": true,
+   "existsBy": [
+    "wikidata Q26224647 (name search within 15 km)",
+    "OpenStreetMap \"Luka Rovinj\" 181 m from the estimate"
+   ],
+   "wikidata": "Q26224647",
+   "lonlat": [
+    13.63612,
+    45.08032
+   ],
+   "arrival": null,
+   "photos": [
+    {
+     "file": "File:Harbour (33099877393).jpg",
+     "licence": "CC BY 2.0",
+     "author": "jjmusgrove from Glen Allen, VA, United States",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/53/Harbour_%2833099877393%29.jpg/960px-Harbour_%2833099877393%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by/2.0",
+     "of": "Harbour‎ in Rovinj."
+    },
+    {
+     "file": "File:Rovinj Port.jpg",
+     "licence": "CC BY-SA 3.0",
+     "author": "Maskaravivek",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/5d/Rovinj_Port.jpg/960px-Rovinj_Port.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+     "of": "rovinj port"
+    },
+    {
+     "file": "File:Hafen von Rovinj, 2019, 3.jpg",
+     "licence": "CC BY-SA 4.0",
+     "author": "Wistula",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/96/Hafen_von_Rovinj%2C_2019%2C_3.jpg/960px-Hafen_von_Rovinj%2C_2019%2C_3.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+     "of": "Hafen von Rovinj"
+    },
+    {
+     "file": "File:I found Nemo (14198945012).jpg",
+     "licence": "CC BY-SA 2.0",
+     "author": "Gord Webster from Victoria, Canada",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c6/I_found_Nemo_%2814198945012%29.jpg/960px-I_found_Nemo_%2814198945012%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+     "of": "Rovinj harbour."
+    }
+   ],
+   "by": "development session: each photo looked at for subject and quality; licence from the source",
+   "at": "2026-12-26"
+  },
+  "cape-kamenjak": {
+   "name": "Cape Kamenjak (Rt Kamenjak)",
+   "place": "ok",
+   "note": "cape coast",
+   "exists": true,
+   "existsBy": [
+    "OpenStreetMap \"Rt Kamenjak\" 1405 m from the estimate"
+   ],
+   "wikidata": null,
+   "lonlat": [
+    13.909,
+    44.775
+   ],
+   "arrival": {
+    "lonlat": [
+     13.90793,
+     44.77385
+    ],
+    "label": "car park 153 m away",
+    "vehicle": "2wd",
+    "source": "OpenStreetMap node/5859408295: nearest public car park",
+    "checked": "2026-12-26"
+   },
+   "photos": [
+    {
+     "file": "File:Značajni krajobraz Donji Kamenjak i medulinski arhipelag.jpg",
+     "licence": "CC BY-SA 4.0",
+     "author": "Anne2be",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/55/Zna%C4%8Dajni_krajobraz_Donji_Kamenjak_i_medulinski_arhipelag.jpg/960px-Zna%C4%8Dajni_krajobraz_Donji_Kamenjak_i_medulinski_arhipelag.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+     "of": "Uvala Portić - Značajni krajobraz Donji Kamenjak i medulinski arhipelag"
+    },
+    {
+     "file": "File:Uvala Mala Kolumbarica, Kamenjak, Istria (2024-10-09).jpg",
+     "licence": "CC BY-SA 4.0",
+     "author": "Olgierd Rudak",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/24/Uvala_Mala_Kolumbarica%2C_Kamenjak%2C_Istria_%282024-10-09%29.jpg/960px-Uvala_Mala_Kolumbarica%2C_Kamenjak%2C_Istria_%282024-10-09%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+     "of": "Zatoka Mala Kolumbarica, półwysep Kamenjak, Istria, Chorwacja"
+    },
+    {
+     "file": "File:Kamenjak večer - Chorvatsko - panoramio.jpg",
+     "licence": "CC BY 3.0",
+     "author": "Pavel Špindler",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/ce/Kamenjak_ve%C4%8Der_-_Chorvatsko_-_panoramio.jpg/960px-Kamenjak_ve%C4%8Der_-_Chorvatsko_-_panoramio.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by/3.0",
+     "of": "Kamenjak večer - Chorvatsko"
+    },
+    {
+     "file": "File:Kamenjak večer I. - Chorvatsko - panoramio.jpg",
+     "licence": "CC BY 3.0",
+     "author": "Pavel Špindler",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/2e/Kamenjak_ve%C4%8Der_I._-_Chorvatsko_-_panoramio.jpg/960px-Kamenjak_ve%C4%8Der_I._-_Chorvatsko_-_panoramio.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by/3.0",
+     "of": "Kamenjak večer I. - Chorvatsko"
+    }
+   ],
+   "by": "development session: each photo looked at for subject and quality; licence from the source",
+   "at": "2026-12-26"
+  },
+  "velika-paklenica": {
+   "name": "Velika Paklenica canyon",
+   "place": "ok",
+   "note": "canyon park",
+   "exists": true,
+   "existsBy": [
+    "OpenStreetMap \"TS Paklenica\" 568 m from the estimate"
+   ],
+   "wikidata": null,
+   "lonlat": [
+    15.47,
+    44.3
+   ],
+   "arrival": {
+    "lonlat": [
+     15.46963,
+     44.29972
+    ],
+    "label": "car park 43 m away",
+    "vehicle": "2wd",
+    "source": "OpenStreetMap way/364635651: nearest public car park",
+    "checked": "2026-12-26"
+   },
+   "photos": [
+    {
+     "file": "File:National park Paklenica in 2014 (2).JPG",
+     "licence": "CC BY 3.0",
+     "author": "Chmee2",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/87/National_park_Paklenica_in_2014_%282%29.JPG/960px-National_park_Paklenica_in_2014_%282%29.JPG?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by/3.0",
+     "of": "National park Paklenica, Croatia"
+    },
+    {
+     "file": "File:National park Paklenica in 2014 (1).JPG",
+     "licence": "CC BY 3.0",
+     "author": "Chmee2",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f9/National_park_Paklenica_in_2014_%281%29.JPG/960px-National_park_Paklenica_in_2014_%281%29.JPG?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by/3.0",
+     "of": "National park Paklenica, Croatia"
+    },
+    {
+     "file": "File:National park Paklenica in 2014 (5).JPG",
+     "licence": "CC BY 3.0",
+     "author": "Chmee2",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/cd/National_park_Paklenica_in_2014_%285%29.JPG/960px-National_park_Paklenica_in_2014_%285%29.JPG?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by/3.0",
+     "of": "National park Paklenica, Croatia"
+    }
+   ],
+   "by": "development session: each photo looked at for subject and quality; licence from the source",
+   "at": "2026-12-26"
+  },
+  "biokovo-skywalk": {
+   "name": "Biokovo Skywalk",
+   "place": "ok",
+   "note": "skywalk",
+   "exists": true,
+   "existsBy": [
+    "wikidata Q134701241 (name search within 15 km)",
+    "OpenStreetMap \"Info-Center Park Prirode Biokovo\" 2 m from the estimate"
+   ],
+   "wikidata": "Q134701241",
+   "lonlat": [
+    17.0847897,
+    43.2854326
+   ],
+   "arrival": {
+    "lonlat": [
+     17.08498,
+     43.28551
+    ],
+    "label": "Vilenjača (car park)",
+    "vehicle": "2wd",
+    "source": "OpenStreetMap way/1396837774: nearest public car park",
+    "checked": "2026-12-26"
+   },
+   "photos": [
+    {
+     "file": "File:1. Nebeska šetnica (Biokovo).jpg",
+     "licence": "CC BY-SA 4.0",
+     "author": "Marko Jukić -Majkl",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/0d/1._Nebeska_%C5%A1etnica_%28Biokovo%29.jpg/960px-1._Nebeska_%C5%A1etnica_%28Biokovo%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+     "of": "skywalk (Biokovo)"
+    },
+    {
+     "file": "File:2. SKYWALK (BIOKOVO).jpg",
+     "licence": "CC BY-SA 4.0",
+     "author": "Marko Jukić -Majkl",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/51/2._SKYWALK_%28BIOKOVO%29.jpg/960px-2._SKYWALK_%28BIOKOVO%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+     "of": "skywalk (Biokovo)"
+    },
+    {
+     "file": "File:3. SKYWALK (BIOKOVO).jpg",
+     "licence": "CC BY-SA 4.0",
+     "author": "Marko Jukić -Majkl",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a5/3._SKYWALK_%28BIOKOVO%29.jpg/960px-3._SKYWALK_%28BIOKOVO%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+     "of": "skywalk (Biokovo)"
+    },
+    {
+     "file": "File:8. SKYWALK (BIOKOVO).jpg",
+     "licence": "CC BY-SA 4.0",
+     "author": "Marko Jukić -Majkl",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/3a/8._SKYWALK_%28BIOKOVO%29.jpg/960px-8._SKYWALK_%28BIOKOVO%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+     "of": "skywalk (Biokovo)"
+    },
+    {
+     "file": "File:4. SKYWALK (BIOKOVO).jpg",
+     "licence": "CC BY-SA 4.0",
+     "author": "Marko Jukić -Majkl",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/30/4._SKYWALK_%28BIOKOVO%29.jpg/960px-4._SKYWALK_%28BIOKOVO%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+     "of": "skywalk (Biokovo)"
+    }
+   ],
+   "by": "development session: each photo looked at for subject and quality; licence from the source",
+   "at": "2026-12-26"
+  },
+  "zlatni-rat": {
+   "name": "Zlatni Rat beach",
+   "place": "ok",
+   "note": "beach",
+   "exists": true,
+   "existsBy": [
+    "OpenStreetMap \"Zlatni rat\" 461 m from the estimate"
+   ],
+   "wikidata": null,
+   "lonlat": [
+    16.64,
+    43.256
+   ],
+   "arrival": {
+    "lonlat": [
+     16.63619,
+     43.25963
+    ],
+    "label": "car park 508 m away",
+    "vehicle": "2wd",
+    "source": "OpenStreetMap node/431580203: nearest public car park",
+    "checked": "2026-12-26"
+   },
+   "photos": [
+    {
+     "file": "File:The Adriatic Sea near the Zlatni rat Beach in Bol, Croatia (48608973522).jpg",
+     "licence": "CC BY 2.0",
+     "author": "dronepicr",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/17/The_Adriatic_Sea_near_the_Zlatni_rat_Beach_in_Bol%2C_Croatia_%2848608973522%29.jpg/960px-The_Adriatic_Sea_near_the_Zlatni_rat_Beach_in_Bol%2C_Croatia_%2848608973522%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by/2.0",
+     "of": "Croatia"
+    },
+    {
+     "file": "File:Windsurfers and kitesurfers on Zlatni Rat .JPG",
+     "licence": "CC BY 3.0",
+     "author": "Roni Marinkovic",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/68/Windsurfers_and_kitesurfers_on_Zlatni_Rat_.JPG/960px-Windsurfers_and_kitesurfers_on_Zlatni_Rat_.JPG?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by/3.0",
+     "of": "Windsurfers and Kitesurfers on Zlatni rat beach"
+    },
+    {
+     "file": "File:Bol na Braču - veliki valovi na plaži Zlatni rat.JPG",
+     "licence": "CC BY-SA 4.0",
+     "author": "Silverije",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/80/Bol_na_Bra%C4%8Du_-_veliki_valovi_na_pla%C5%BEi_Zlatni_rat.JPG/960px-Bol_na_Bra%C4%8Du_-_veliki_valovi_na_pla%C5%BEi_Zlatni_rat.JPG?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+     "of": "Bol, Island of Brač, Croatia - Zlatni rat beach"
+    }
+   ],
+   "by": "development session: each photo looked at for subject and quality; licence from the source",
+   "at": "2026-12-26"
+  },
+  "vidova-gora": {
+   "name": "Vidova gora",
+   "place": "ok",
+   "note": "summit views",
+   "exists": true,
+   "existsBy": [
+    "wikidata Q1748837 (name search within 15 km)",
+    "OpenStreetMap \"Vidova gora\" 4 m from the estimate"
+   ],
+   "wikidata": "Q1748837",
+   "lonlat": [
+    16.619777777778,
+    43.279694444444
+   ],
+   "arrival": {
+    "lonlat": [
+     16.62227,
+     43.2822
+    ],
+    "label": "car park 344 m away",
+    "vehicle": "2wd",
+    "source": "OpenStreetMap way/1096133192: nearest public car park",
+    "checked": "2026-12-26"
+   },
+   "photos": [
+    {
+     "file": "File:Aleppo trees (Pinus halepensis) at the Vidova Gora viewpoint, Croatia (PPL1-Corrected) julesvernex2.jpg",
+     "licence": "CC BY-SA 4.0",
+     "author": "Jules Verne Times Two",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f6/Aleppo_trees_%28Pinus_halepensis%29_at_the_Vidova_Gora_viewpoint%2C_Croatia_%28PPL1-Corrected%29_julesvernex2.jpg/960px-Aleppo_trees_%28Pinus_halepensis%29_at_the_Vidova_Gora_viewpoint%2C_Croatia_%28PPL1-Corrected%29_julesvernex2.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+     "of": "Aleppo trees (Pinus halepensis) at the Vidova Gora viewpoint, Croatia (PPL1-Corrected)"
+    },
+    {
+     "file": "File:Vidova GORA.JPG",
+     "licence": "Public domain",
+     "author": "Kelovy",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/30/Vidova_GORA.JPG/960px-Vidova_GORA.JPG?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "of": "Vidova Gora, Brač, Croatia"
+    },
+    {
+     "file": "File:J32 661 Brač, Kamm Ri Osten.jpg",
+     "licence": "CC BY-SA 4.0",
+     "author": "Falk2",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/52/J32_661_Bra%C4%8D%2C_Kamm_Ri_Osten.jpg/960px-J32_661_Bra%C4%8D%2C_Kamm_Ri_Osten.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+     "of": "Der rechts vom Kamm liegende Gipfel ist der Velike Koštilo, 602 Meter hoch."
+    }
+   ],
+   "by": "development session: each photo looked at for subject and quality; licence from the source",
+   "at": "2026-12-26"
+  },
+  "stiniva": {
+   "name": "Stiniva cove, Vis",
+   "place": "ok",
+   "note": "cove",
+   "exists": true,
+   "existsBy": [
+    "OpenStreetMap \"Uvala Stiniva\" 2062 m from the estimate"
+   ],
+   "wikidata": null,
+   "lonlat": [
+    16.198,
+    43.017
+   ],
+   "arrival": null,
+   "photos": [
+    {
+     "file": "File:Aerial view of Stiniva Bay on Vis island in Croatia (48608287593).jpg",
+     "licence": "CC BY 2.0",
+     "author": "dronepicr",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/de/Aerial_view_of_Stiniva_Bay_on_Vis_island_in_Croatia_%2848608287593%29.jpg/960px-Aerial_view_of_Stiniva_Bay_on_Vis_island_in_Croatia_%2848608287593%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by/2.0",
+     "of": "Croatia"
+    },
+    {
+     "file": "File:Stiniva Bay on Vis island in Croatia, a view from above (48608650526).jpg",
+     "licence": "CC BY 2.0",
+     "author": "dronepicr",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/29/Stiniva_Bay_on_Vis_island_in_Croatia%2C_a_view_from_above_%2848608650526%29.jpg/960px-Stiniva_Bay_on_Vis_island_in_Croatia%2C_a_view_from_above_%2848608650526%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by/2.0",
+     "of": "Croatia"
+    },
+    {
+     "file": "File:Stiniva Cove on Vis island in Croatia, a view from above (48608663521).jpg",
+     "licence": "CC BY 2.0",
+     "author": "dronepicr",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/08/Stiniva_Cove_on_Vis_island_in_Croatia%2C_a_view_from_above_%2848608663521%29.jpg/960px-Stiniva_Cove_on_Vis_island_in_Croatia%2C_a_view_from_above_%2848608663521%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by/2.0",
+     "of": "Croatia"
+    },
+    {
+     "file": "File:Yachts in the Adriatic Sea at Stiniva Cove on Vis island in Croatia (48608815322).jpg",
+     "licence": "CC BY 2.0",
+     "author": "dronepicr",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d1/Yachts_in_the_Adriatic_Sea_at_Stiniva_Cove_on_Vis_island_in_Croatia_%2848608815322%29.jpg/960px-Yachts_in_the_Adriatic_Sea_at_Stiniva_Cove_on_Vis_island_in_Croatia_%2848608815322%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by/2.0",
+     "of": "Croatia"
+    },
+    {
+     "file": "File:Luftbild von der Bucht Stiniva auf der Insel Vis in Kroatien (48608286123).jpg",
+     "licence": "CC BY 2.0",
+     "author": "dronepicr",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/4c/Luftbild_von_der_Bucht_Stiniva_auf_der_Insel_Vis_in_Kroatien_%2848608286123%29.jpg/960px-Luftbild_von_der_Bucht_Stiniva_auf_der_Insel_Vis_in_Kroatien_%2848608286123%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by/2.0",
+     "of": "Croatia"
+    },
+    {
+     "file": "File:Ankerplatz an der Bucht Stiniva auf der Insel Vis in Kroatien (48608305248).jpg",
+     "licence": "CC BY 2.0",
+     "author": "dronepicr",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d9/Ankerplatz_an_der_Bucht_Stiniva_auf_der_Insel_Vis_in_Kroatien_%2848608305248%29.jpg/960px-Ankerplatz_an_der_Bucht_Stiniva_auf_der_Insel_Vis_in_Kroatien_%2848608305248%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by/2.0",
+     "of": "Croatia"
+    }
+   ],
+   "by": "development session: each photo looked at for subject and quality; licence from the source",
+   "at": "2026-12-26"
+  },
+  "lokrum": {
+   "name": "Lokrum Island",
+   "place": "ok",
+   "note": "island",
+   "exists": true,
+   "existsBy": [
+    "OpenStreetMap \"Lokrum\" 183 m from the estimate"
+   ],
+   "wikidata": null,
+   "lonlat": [
+    18.121,
+    42.626
+   ],
+   "arrival": null,
+   "photos": [
+    {
+     "file": "File:Lokrum Island in the Adriatic Sea off Dubrovnik (3) (29817067020).jpg",
+     "licence": "CC BY 2.0",
+     "author": "Richard Mortel from Riyadh, Saudi Arabia",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/98/Lokrum_Island_in_the_Adriatic_Sea_off_Dubrovnik_%283%29_%2829817067020%29.jpg/960px-Lokrum_Island_in_the_Adriatic_Sea_off_Dubrovnik_%283%29_%2829817067020%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by/2.0",
+     "of": "Lokrum Island in the Adriatic Sea off Dubrovnik (3)"
+    },
+    {
+     "file": "File:Lokrum Island in the Adriatic Sea off Dubrovnik (4) (29816921560).jpg",
+     "licence": "CC BY 2.0",
+     "author": "Richard Mortel from Riyadh, Saudi Arabia",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/83/Lokrum_Island_in_the_Adriatic_Sea_off_Dubrovnik_%284%29_%2829816921560%29.jpg/960px-Lokrum_Island_in_the_Adriatic_Sea_off_Dubrovnik_%284%29_%2829816921560%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by/2.0",
+     "of": "Lokrum Island in the Adriatic Sea off Dubrovnik (4)"
+    },
+    {
+     "file": "File:Adriatic Sea - view from Lokrum.jpg",
+     "licence": "CC BY-SA 3.0",
+     "author": "Pudelek (Marcin Szala)",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a5/Adriatic_Sea_-_view_from_Lokrum.jpg/960px-Adriatic_Sea_-_view_from_Lokrum.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+     "of": "Adriatic Sea - view from Lokrum island"
+    }
+   ],
+   "by": "development session: each photo looked at for subject and quality; licence from the source",
+   "at": "2026-12-26"
+  },
+  "ston-walls": {
+   "name": "Walls of Ston",
+   "place": "ok",
+   "note": "walls",
+   "exists": true,
+   "existsBy": [
+    "wikidata Q3434339 (name search within 15 km)"
+   ],
+   "wikidata": "Q3434339",
+   "lonlat": [
+    17.697,
+    42.838
+   ],
+   "arrival": {
+    "lonlat": [
+     17.69703,
+     42.83839
+    ],
+    "label": "car park 44 m away",
+    "vehicle": "2wd",
+    "source": "OpenStreetMap way/1233345266: nearest public car park",
+    "checked": "2026-12-26"
+   },
+   "photos": [
+    {
+     "file": "File:City walls with Mali Ston in the background, Ston, Croatia (PPL1-Enhanced) julesvernex2.jpg",
+     "licence": "CC BY-SA 4.0",
+     "author": "Jules Verne Times Two",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/9a/City_walls_with_Mali_Ston_in_the_background%2C_Ston%2C_Croatia_%28PPL1-Enhanced%29_julesvernex2.jpg/960px-City_walls_with_Mali_Ston_in_the_background%2C_Ston%2C_Croatia_%28PPL1-Enhanced%29_julesvernex2.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+     "of": "City walls with Mali Ston in the background, Ston, Croatia (PPL1-Enhanced)"
+    },
+    {
+     "file": "File:Aerial image of Ston (view from the southwest).jpg",
+     "licence": "CC BY-SA 4.0",
+     "author": "Carsten Steger",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/57/Aerial_image_of_Ston_%28view_from_the_southwest%29.jpg/960px-Aerial_image_of_Ston_%28view_from_the_southwest%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+     "of": "Aerial image of Ston, Mali Ston, and the city walls of Ston (view from the southwest)"
+    },
+    {
+     "file": "File:Befestigung bei Ston 01.jpg",
+     "licence": "CC BY-SA 2.5",
+     "author": "Harald Rossa",
+     "thumb": "https://upload.wikimedia.org/wikipedia/commons/c/cf/Befestigung_bei_Ston_01.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by-sa/2.5",
+     "of": "Befestigung bei Ston"
+    },
+    {
+     "file": "File:Befestigung bei Ston 04.jpg",
+     "licence": "CC BY-SA 2.5",
+     "author": "Harald Rossa",
+     "thumb": "https://upload.wikimedia.org/wikipedia/commons/5/58/Befestigung_bei_Ston_04.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by-sa/2.5",
+     "of": "Befestigung bei Ston"
+    }
+   ],
+   "by": "development session: each photo looked at for subject and quality; licence from the source",
+   "at": "2026-12-26"
+  },
+  "vransko-jezero": {
+   "name": "Vransko jezero Nature Park",
+   "place": "ok",
+   "note": "lake",
+   "exists": true,
+   "existsBy": [
+    "wikidata Q12639312 (name search within 15 km)",
+    "OpenStreetMap \"Vransko jezero\" 550 m from the estimate"
+   ],
+   "wikidata": "Q12639312",
+   "lonlat": [
+    15.57037,
+    43.89195
+   ],
+   "arrival": null,
+   "photos": [
+    {
+     "file": "File:Jezero Vrana.jpg",
+     "licence": "CC BY-SA 4.0",
+     "author": "This Photo was taken by Miha Peče. Feel free to use my photos, but please mention me as the author. I would much appreci",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/8d/Jezero_Vrana.jpg/960px-Jezero_Vrana.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+     "of": "Lake Vrana in Central Dalmatia"
+    },
+    {
+     "file": "File:PP10 Lake Vrana -Zadar, Šibenik- Knin 01.jpg",
+     "licence": "CC BY-SA 4.0",
+     "author": "Miroslav.vajdic",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/01/PP10_Lake_Vrana_-Zadar%2C_%C5%A0ibenik-_Knin_01.jpg/960px-PP10_Lake_Vrana_-Zadar%2C_%C5%A0ibenik-_Knin_01.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+     "of": "Vransko jezero"
+    },
+    {
+     "file": "File:PP10 Lake Vrana -Zadar, Šibenik- Knin 02.jpg",
+     "licence": "CC BY-SA 4.0",
+     "author": "Miroslav.vajdic",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e6/PP10_Lake_Vrana_-Zadar%2C_%C5%A0ibenik-_Knin_02.jpg/960px-PP10_Lake_Vrana_-Zadar%2C_%C5%A0ibenik-_Knin_02.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+     "of": "Vransko jezero"
+    },
+    {
+     "file": "File:PP10 Lake Vrana -Zadar, Šibenik- Knin 05.jpg",
+     "licence": "CC BY-SA 4.0",
+     "author": "Miroslav.vajdic",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/5c/PP10_Lake_Vrana_-Zadar%2C_%C5%A0ibenik-_Knin_05.jpg/960px-PP10_Lake_Vrana_-Zadar%2C_%C5%A0ibenik-_Knin_05.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+     "of": "Vransko jezero"
+    },
+    {
+     "file": "File:Jezero Vrana Zadar, Šibenik- Knin - PP10.jpg",
+     "licence": "CC BY-SA 4.0",
+     "author": "Miroslav.vajdic",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/54/Jezero_Vrana_Zadar%2C_%C5%A0ibenik-_Knin_-_PP10.jpg/960px-Jezero_Vrana_Zadar%2C_%C5%A0ibenik-_Knin_-_PP10.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+     "of": "PP10 Lake Vrana Zadar,Šibenik- Knin"
+    }
+   ],
+   "by": "development session: each photo looked at for subject and quality; licence from the source",
+   "at": "2026-12-26"
+  },
+  "primosten": {
+   "name": "Primošten",
+   "place": "ok",
+   "note": "town",
+   "exists": true,
+   "existsBy": [
+    "wikidata Q837474 (name search within 15 km)",
+    "OpenStreetMap \"Harbour Master Primosten\" 511 m from the estimate"
+   ],
+   "wikidata": "Q837474",
+   "lonlat": [
+    15.916666666667,
+    43.583333333333
+   ],
+   "arrival": null,
+   "photos": [
+    {
+     "file": "File:Aerial image of Primošten (view from the southeast).jpg",
+     "licence": "CC BY-SA 4.0",
+     "author": "Carsten Steger",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/df/Aerial_image_of_Primo%C5%A1ten_%28view_from_the_southeast%29.jpg/960px-Aerial_image_of_Primo%C5%A1ten_%28view_from_the_southeast%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+     "of": "Aerial image of Primošten (view from the southeast)"
+    },
+    {
+     "file": "File:HR-Primosten-2.jpg",
+     "licence": "CC BY-SA 4.0",
+     "author": "SchiDD",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/bd/HR-Primosten-2.jpg/960px-HR-Primosten-2.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+     "of": "Primošten (dt.: Groß Kap-Zesto, ital: Capocesto) in Dalmatien, Hauptplatz"
+    }
+   ],
+   "by": "development session: each photo looked at for subject and quality; licence from the source",
+   "at": "2026-12-26"
+  },
+  "vojak-ucka": {
+   "name": "Vojak, Učka",
+   "place": "ok",
+   "note": "summit tower",
+   "exists": true,
+   "existsBy": [
+    "wikidata Q1857887 (name search within 15 km)",
+    "OpenStreetMap \"Vojak\" 0 m from the estimate"
+   ],
+   "wikidata": "Q1857887",
+   "lonlat": [
+    14.2019647,
+    45.2849507
+   ],
+   "arrival": {
+    "lonlat": [
+     14.20259,
+     45.28624
+    ],
+    "label": "car park 151 m away",
+    "vehicle": "2wd",
+    "source": "OpenStreetMap way/44526489: nearest public car park",
+    "checked": "2026-12-26"
+   },
+   "photos": [
+    {
+     "file": "File:Gipfel des Vojak.JPG",
+     "licence": "CC BY-SA 4.0",
+     "author": "Martin Sommer",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d9/Gipfel_des_Vojak.JPG/960px-Gipfel_des_Vojak.JPG?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+     "of": "Top of the Vojak (mountain)"
+    },
+    {
+     "file": "File:Aussichtsturm (Vojak).jpg",
+     "licence": "CC BY-SA 4.0",
+     "author": "APneunzehn74",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/18/Aussichtsturm_%28Vojak%29.jpg/960px-Aussichtsturm_%28Vojak%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+     "of": "Aussichtsturm aus Stein auf dem 1401 Meter hohem Gipfel des Vojak im Ucka Gebirge"
+    },
+    {
+     "file": "File:Vojak (7896097880).jpg",
+     "licence": "CC BY 2.0",
+     "author": "Niels Mickers from The Netherlands",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/8b/Vojak_%287896097880%29.jpg/960px-Vojak_%287896097880%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by/2.0",
+     "of": "The Vojak peak from Učka Mountain."
+    }
+   ],
+   "by": "development session: each photo looked at for subject and quality; licence from the source",
+   "at": "2026-12-26"
+  },
+  "mljet-lakes": {
+   "name": "Mljet National Park lakes",
+   "place": "ok",
+   "note": "lakes",
+   "exists": true,
+   "existsBy": [
+    "OpenStreetMap \"Suvernica Np Mljet\" 629 m from the estimate"
+   ],
+   "wikidata": null,
+   "lonlat": [
+    17.36,
+    42.78
+   ],
+   "arrival": null,
+   "photos": [
+    {
+     "file": "File:Veliko jezero, Mljet, Croatia.jpg",
+     "licence": "CC BY-SA 2.0",
+     "author": "Vladimer Shioshvili",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/63/Veliko_jezero%2C_Mljet%2C_Croatia.jpg/960px-Veliko_jezero%2C_Mljet%2C_Croatia.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+     "of": "Great Lake, Mljet, Croatia."
+    },
+    {
+     "file": "File:Mljet island near Polace - panoramio.jpg",
+     "licence": "CC BY-SA 3.0",
+     "author": "Michael Karavanov",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/8f/Mljet_island_near_Polace_-_panoramio.jpg/960px-Mljet_island_near_Polace_-_panoramio.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+     "of": "Mljet island near Polace"
+    },
+    {
+     "file": "File:Yachts in Polace Marina on Mljet island, Croatia (48739084612).jpg",
+     "licence": "CC BY 2.0",
+     "author": "dronepicr",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f6/Yachts_in_Polace_Marina_on_Mljet_island%2C_Croatia_%2848739084612%29.jpg/960px-Yachts_in_Polace_Marina_on_Mljet_island%2C_Croatia_%2848739084612%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by/2.0",
+     "of": "Croatia"
+    },
+    {
+     "file": "File:Kanal zwischen den Salzwasserseen Veliko Jezero und Malo Jezero auf Mljet, Kroatien (48738869431).jpg",
+     "licence": "CC BY 2.0",
+     "author": "dronepicr",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f2/Kanal_zwischen_den_Salzwasserseen_Veliko_Jezero_und_Malo_Jezero_auf_Mljet%2C_Kroatien_%2848738869431%29.jpg/960px-Kanal_zwischen_den_Salzwasserseen_Veliko_Jezero_und_Malo_Jezero_auf_Mljet%2C_Kroatien_%2848738869431%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by/2.0",
+     "of": "Croatia"
+    },
+    {
+     "file": "File:Canal between the lakes Veliko Jezero and Malo Jezero on Mljet, Croatia (48739050212).jpg",
+     "licence": "CC BY 2.0",
+     "author": "dronepicr",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b0/Canal_between_the_lakes_Veliko_Jezero_and_Malo_Jezero_on_Mljet%2C_Croatia_%2848739050212%29.jpg/960px-Canal_between_the_lakes_Veliko_Jezero_and_Malo_Jezero_on_Mljet%2C_Croatia_%2848739050212%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by/2.0",
+     "of": "Croatia"
+    },
+    {
+     "file": "File:Road along the lake Veliko Jezero on Mljet, Croatia (48739047462).jpg",
+     "licence": "CC BY 2.0",
+     "author": "dronepicr",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/fc/Road_along_the_lake_Veliko_Jezero_on_Mljet%2C_Croatia_%2848739047462%29.jpg/960px-Road_along_the_lake_Veliko_Jezero_on_Mljet%2C_Croatia_%2848739047462%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by/2.0",
+     "of": "Croatia"
+    }
+   ],
+   "by": "development session: each photo looked at for subject and quality; licence from the source",
+   "at": "2026-12-26"
+  },
+  "preikestolen": {
+   "name": "Preikestolen (Pulpit Rock)",
+   "place": "ok",
+   "note": "rock",
+   "exists": true,
+   "existsBy": [
+    "OpenStreetMap \"Preikestolen 50 Meter / 4000 Meter P\" 121 m from the estimate"
+   ],
+   "wikidata": null,
+   "lonlat": [
+    6.19,
+    58.986
+   ],
+   "arrival": null,
+   "photos": [
+    {
+     "file": "File:Preikestolen 4 (52606781593).jpg",
+     "licence": "CC BY 2.0",
+     "author": "Maarten Heerlien from Voorschoten, The Netherlands",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f1/Preikestolen_4_%2852606781593%29.jpg/960px-Preikestolen_4_%2852606781593%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by/2.0",
+     "of": "The for some reason impopulair one of the two tips of Preikestolen; Norway_20220729_DSC0312"
+    },
+    {
+     "file": "File:Hike to Preikestolen 7 (52605780417).jpg",
+     "licence": "CC BY 2.0",
+     "author": "Maarten Heerlien from Voorschoten, The Netherlands",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/3f/Hike_to_Preikestolen_7_%2852605780417%29.jpg/960px-Hike_to_Preikestolen_7_%2852605780417%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by/2.0",
+     "of": "Norway_20220729_DSC0306"
+    },
+    {
+     "file": "File:Hike to Preikestolen 8 (52605780272).jpg",
+     "licence": "CC BY 2.0",
+     "author": "Maarten Heerlien from Voorschoten, The Netherlands",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/8a/Hike_to_Preikestolen_8_%2852605780272%29.jpg/960px-Hike_to_Preikestolen_8_%2852605780272%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by/2.0",
+     "of": "Norway_20220729_DSC0307"
+    },
+    {
+     "file": "File:Hike to Preikestolen 6 (52606782498).jpg",
+     "licence": "CC BY 2.0",
+     "author": "Maarten Heerlien from Voorschoten, The Netherlands",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/af/Hike_to_Preikestolen_6_%2852606782498%29.jpg/960px-Hike_to_Preikestolen_6_%2852606782498%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by/2.0",
+     "of": "Norway_20220729_DSC0304"
+    },
+    {
+     "file": "File:Preikestolen (14365055963).png",
+     "licence": "CC BY-SA 2.0",
+     "author": "David Völgyes",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a1/Preikestolen_%2814365055963%29.png/960px-Preikestolen_%2814365055963%29.png?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+     "of": "Preikestolen"
+    },
+    {
+     "file": "File:Preikestolen 3 (52606536284).jpg",
+     "licence": "CC BY 2.0",
+     "author": "Maarten Heerlien from Voorschoten, The Netherlands",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d4/Preikestolen_3_%2852606536284%29.jpg/960px-Preikestolen_3_%2852606536284%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by/2.0",
+     "of": "Nothing says vacation like standing in line for a long time in the middle of nature to have your picture taken; Norway_2"
+    }
+   ],
+   "by": "development session: each photo looked at for subject and quality; licence from the source",
+   "at": "2026-12-26"
+  },
+  "steinsdalsfossen": {
+   "name": "Steinsdalsfossen",
+   "place": "ok",
+   "note": "falls",
+   "exists": true,
+   "existsBy": [
+    "wikidata Q1789467 (name search within 15 km)",
+    "OpenStreetMap \"Steinsdalsfossen\" 8 m from the estimate"
+   ],
+   "wikidata": "Q1789467",
+   "lonlat": [
+    6.102778,
+    60.370833
+   ],
+   "arrival": {
+    "lonlat": [
+     6.10799,
+     60.37025
+    ],
+    "label": "car park 294 m away",
+    "vehicle": "2wd",
+    "source": "OpenStreetMap way/1084628205: nearest public car park",
+    "checked": "2026-12-26"
+   },
+   "photos": [
+    {
+     "file": "File:Steinsdalsfossen.jpg",
+     "licence": "CC BY-SA 3.0",
+     "author": "Andreas Sandberg",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/7f/Steinsdalsfossen.jpg/960px-Steinsdalsfossen.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "http://creativecommons.org/licenses/by-sa/3.0/",
+     "of": "Steinsdalsfossen (Øvsthusfossen/Øfsthusfossen) in Kvam, Hordaland, Norway"
+    },
+    {
+     "file": "File:\"Der Steinsdalsfossen gilt als einer der meistbesuchten Wasserfälle Norwegens\" 02.jpg",
+     "licence": "CC BY-SA 4.0",
+     "author": "Holger Uwe Schmitt",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/ee/%22Der_Steinsdalsfossen_gilt_als_einer_der_meistbesuchten_Wasserf%C3%A4lle_Norwegens%22_02.jpg/960px-%22Der_Steinsdalsfossen_gilt_als_einer_der_meistbesuchten_Wasserf%C3%A4lle_Norwegens%22_02.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+     "of": "The Steinsdals waterfall."
+    },
+    {
+     "file": "File:\"Der Steinsdalsfossen gilt als einer der meistbesuchten Wasserfälle Norwegens\" 09.jpg",
+     "licence": "CC BY-SA 4.0",
+     "author": "Holger Uwe Schmitt",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/54/%22Der_Steinsdalsfossen_gilt_als_einer_der_meistbesuchten_Wasserf%C3%A4lle_Norwegens%22_09.jpg/960px-%22Der_Steinsdalsfossen_gilt_als_einer_der_meistbesuchten_Wasserf%C3%A4lle_Norwegens%22_09.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+     "of": "The Steinsdals waterfall."
+    },
+    {
+     "file": "File:\"Der Steinsdalsfossen gilt als einer der meistbesuchten Wasserfälle Norwegens\" 01.jpg",
+     "licence": "CC BY-SA 4.0",
+     "author": "Holger Uwe Schmitt",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f1/%22Der_Steinsdalsfossen_gilt_als_einer_der_meistbesuchten_Wasserf%C3%A4lle_Norwegens%22_01.jpg/960px-%22Der_Steinsdalsfossen_gilt_als_einer_der_meistbesuchten_Wasserf%C3%A4lle_Norwegens%22_01.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+     "of": "The Steinsdals waterfall."
+    },
+    {
+     "file": "File:\"Der Steinsdalsfossen gilt als einer der meistbesuchten Wasserfälle Norwegens\" 04.jpg",
+     "licence": "CC BY-SA 4.0",
+     "author": "Holger Uwe Schmitt",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/0c/%22Der_Steinsdalsfossen_gilt_als_einer_der_meistbesuchten_Wasserf%C3%A4lle_Norwegens%22_04.jpg/960px-%22Der_Steinsdalsfossen_gilt_als_einer_der_meistbesuchten_Wasserf%C3%A4lle_Norwegens%22_04.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+     "of": "The Steinsdals waterfall."
+    }
+   ],
+   "by": "development session: each photo looked at for subject and quality; licence from the source",
+   "at": "2026-12-26"
+  },
+  "voringsfossen": {
+   "name": "Vøringsfossen",
+   "place": "ok",
+   "note": "falls",
+   "exists": true,
+   "existsBy": [
+    "wikidata Q38588 (name search within 15 km)",
+    "OpenStreetMap \"Vøringsfossen\" 23 m from the estimate"
+   ],
+   "wikidata": "Q38588",
+   "lonlat": [
+    7.2511388888889,
+    60.426888888889
+   ],
+   "arrival": {
+    "lonlat": [
+     7.25443,
+     60.42715
+    ],
+    "label": "car park 183 m away",
+    "vehicle": "2wd",
+    "source": "OpenStreetMap node/770553968: nearest public car park",
+    "checked": "2026-12-26"
+   },
+   "photos": [
+    {
+     "file": "File:Vøringfossen.jpg",
+     "licence": "CC BY 2.0",
+     "author": "Kenny Louie",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/fb/V%C3%B8ringfossen.jpg/960px-V%C3%B8ringfossen.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by/2.0",
+     "of": "Vøringsfossen in Eidfjord, Hordaland, Norway"
+    },
+    {
+     "file": "File:00 N216 Vøringsfossen - Norwegen.jpg",
+     "licence": "CC BY-SA 4.0",
+     "author": "W. Bulach",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/ac/00_N216_V%C3%B8ringsfossen_-_Norwegen.jpg/960px-00_N216_V%C3%B8ringsfossen_-_Norwegen.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+     "of": "Veringfossen von der Schlucht aus gesehen. Der Wasserfall liegt in Norwegen am Rand des Gebirges Hardangervidda in Eidfj"
+    },
+    {
+     "file": "File:\"Der Blick auf den Vöringsfossen mit dem imposanten Taleinschnitt ist ein tolles Erlebnis\" 05.jpg",
+     "licence": "CC BY-SA 4.0",
+     "author": "Holger Uwe Schmitt",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e6/%22Der_Blick_auf_den_V%C3%B6ringsfossen_mit_dem_imposanten_Taleinschnitt_ist_ein_tolles_Erlebnis%22_05.jpg/960px-%22Der_Blick_auf_den_V%C3%B6ringsfossen_mit_dem_imposanten_Taleinschnitt_ist_ein_tolles_Erlebnis%22_05.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+     "of": "The Foeringsfossen waterfall."
+    },
+    {
+     "file": "File:\"Der Blick auf den Vöringsfossen mit dem imposanten Taleinschnitt ist ein tolles Erlebnis\" 11.jpg",
+     "licence": "CC BY-SA 4.0",
+     "author": "Holger Uwe Schmitt",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/8d/%22Der_Blick_auf_den_V%C3%B6ringsfossen_mit_dem_imposanten_Taleinschnitt_ist_ein_tolles_Erlebnis%22_11.jpg/960px-%22Der_Blick_auf_den_V%C3%B6ringsfossen_mit_dem_imposanten_Taleinschnitt_ist_ein_tolles_Erlebnis%22_11.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+     "of": "The Foeringsfossen waterfall."
+    },
+    {
+     "file": "File:\"Der Blick auf den Vöringsfossen mit dem imposanten Taleinschnitt ist ein tolles Erlebnis\" 01.jpg",
+     "licence": "CC BY-SA 4.0",
+     "author": "Holger Uwe Schmitt",
+     "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/80/%22Der_Blick_auf_den_V%C3%B6ringsfossen_mit_dem_imposanten_Taleinschnitt_ist_ein_tolles_Erlebnis%22_01.jpg/960px-%22Der_Blick_auf_den_V%C3%B6ringsfossen_mit_dem_imposanten_Taleinschnitt_ist_ein_tolles_Erlebnis%22_01.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+     "of": "The Foeringsfossen waterfall."
+    }
+   ],
+   "by": "development session: each photo looked at for subject and quality; licence from the source",
+   "at": "2026-12-26"
   }
  }
 }
