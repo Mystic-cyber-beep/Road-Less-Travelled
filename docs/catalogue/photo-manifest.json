@@ -7,6 +7,7 @@
   "licence": "CC BY 2.0",
   "author": "Rob Chandler",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/8/8a/Light%27s_Vision.jpg/960px-Light%27s_Vision.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Light%27s_Vision.jpg",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by/2.0",
   "match": "item"
@@ -19,6 +20,7 @@
   "licence": "CC BY-SA 4.0",
   "author": "RegionVisitor90",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/f/f5/RV90_Montefiore_Hill%2C_North_Adelaide_20230824.jpg/960px-RV90_Montefiore_Hill%2C_North_Adelaide_20230824.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:RV90_Montefiore_Hill,_North_Adelaide_20230824.jpg",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
   "match": "category"
@@ -31,6 +33,7 @@
   "licence": "CC BY-SA 4.0",
   "author": "RegionVisitor90",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/e/e7/Montefiore_Hill_%40_Palmer_Gardens_24_August_2023.jpg/960px-Montefiore_Hill_%40_Palmer_Gardens_24_August_2023.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Montefiore_Hill_@_Palmer_Gardens_24_August_2023.jpg",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
   "match": "category"
@@ -43,6 +46,7 @@
   "licence": "CC BY 3.0",
   "author": "Orderinchaos",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/e/e5/OIC_n_adelaide_lights_vision_1.jpg/960px-OIC_n_adelaide_lights_vision_1.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:OIC_n_adelaide_lights_vision_1.jpg",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by/3.0",
   "match": "category"
@@ -67,6 +71,7 @@
   "licence": "CC BY-SA 3.0",
   "author": "Lincoln Cooper",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/f/ff/WestBeachOverview.jpg/960px-WestBeachOverview.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:WestBeachOverview.jpg",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
   "match": "p18"
@@ -79,6 +84,7 @@
   "licence": "CC0",
   "author": "cuchulain",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/5/53/Trees_near_beach.jpg/960px-Trees_near_beach.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Trees_near_beach.jpg",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/deed.en",
   "match": "nearby"
@@ -91,6 +97,7 @@
   "licence": "CC BY 3.0",
   "author": "cuchulain",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/2/20/West_beach_Adelaide.jpg/960px-West_beach_Adelaide.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:West_beach_Adelaide.jpg",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by/3.0",
   "match": "nearby"
@@ -103,6 +110,7 @@
   "licence": "CC BY 3.0",
   "author": "cuchulain",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/c/c3/Beach_plants.jpg/960px-Beach_plants.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Beach_plants.jpg",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by/3.0",
   "match": "nearby"
@@ -115,6 +123,7 @@
   "licence": "CC BY-SA 3.0",
   "author": "Vmenkov",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/5/59/Henley-Beach-helicopter-2099.jpg/960px-Henley-Beach-helicopter-2099.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Henley-Beach-helicopter-2099.jpg",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
   "match": "p18"
@@ -127,6 +136,7 @@
   "licence": "CC BY-SA 4.0",
   "author": "Yu Chu Chin",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/1/17/Henley_Beach%2C_South_Australia_on_9_August_2025_-_02.jpg/960px-Henley_Beach%2C_South_Australia_on_9_August_2025_-_02.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Henley_Beach,_South_Australia_on_9_August_2025_-_02.jpg",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
   "match": "category"
@@ -139,6 +149,7 @@
   "licence": "CC BY-SA 4.0",
   "author": "Yu Chu Chin",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/b/b4/Henley_Beach%2C_South_Australia_on_9_August_2025_-_03.jpg/960px-Henley_Beach%2C_South_Australia_on_9_August_2025_-_03.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Henley_Beach,_South_Australia_on_9_August_2025_-_03.jpg",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
   "match": "category"
@@ -151,9 +162,10 @@
   "licence": "CC BY-SA 3.0",
   "author": "salnig",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/b/b5/Grange_Beach_-_panoramio_%281%29.jpg/960px-Grange_Beach_-_panoramio_%281%29.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Grange_Beach_-_panoramio_(1).jpg",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
-  "match": "search"
+  "match": "nearby"
  },
  {
   "id": "osm:w23173471",
@@ -175,6 +187,59 @@
   "licence": "CC BY 2.0",
   "author": "eGuide Travel",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/4/45/Glenelg_Beach_in_summer.jpg/960px-Glenelg_Beach_in_summer.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Glenelg_Beach_in_summer.jpg",
+  "reviewed": false,
+  "licenceUrl": "https://creativecommons.org/licenses/by/2.0",
+  "match": "nearby"
+ },
+ {
+  "id": "osm:w29222096",
+  "name": "Brighton Jetty",
+  "region": "adelaide",
+  "file": "File:Brighton Beach (50332680916).jpg",
+  "licence": "CC BY 2.0",
+  "author": "Luke Anderson from Adelaide, Australia",
+  "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/5/58/Brighton_Beach_%2850332680916%29.jpg/960px-Brighton_Beach_%2850332680916%29.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Brighton_Beach_(50332680916).jpg",
+  "reviewed": false,
+  "licenceUrl": "https://creativecommons.org/licenses/by/2.0",
+  "match": "nearby"
+ },
+ {
+  "id": "osm:w29222096",
+  "name": "Brighton Jetty",
+  "region": "adelaide",
+  "file": "File:Brighton Beach (50332680816).jpg",
+  "licence": "CC BY 2.0",
+  "author": "Luke Anderson from Adelaide, Australia",
+  "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/5/58/Brighton_Beach_%2850332680816%29.jpg/960px-Brighton_Beach_%2850332680816%29.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Brighton_Beach_(50332680816).jpg",
+  "reviewed": false,
+  "licenceUrl": "https://creativecommons.org/licenses/by/2.0",
+  "match": "nearby"
+ },
+ {
+  "id": "osm:w29222096",
+  "name": "Brighton Jetty",
+  "region": "adelaide",
+  "file": "File:Brighton Beach Adelaide - panoramio.jpg",
+  "licence": "CC BY-SA 3.0",
+  "author": "salnig",
+  "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/1/1d/Brighton_Beach_Adelaide_-_panoramio.jpg/960px-Brighton_Beach_Adelaide_-_panoramio.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Brighton_Beach_Adelaide_-_panoramio.jpg",
+  "reviewed": false,
+  "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+  "match": "nearby"
+ },
+ {
+  "id": "osm:w29222096",
+  "name": "Brighton Jetty",
+  "region": "adelaide",
+  "file": "File:Brighton Beach (50332844717).jpg",
+  "licence": "CC BY 2.0",
+  "author": "Luke Anderson from Adelaide, Australia",
+  "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/e/ee/Brighton_Beach_%2850332844717%29.jpg/960px-Brighton_Beach_%2850332844717%29.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Brighton_Beach_(50332844717).jpg",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by/2.0",
   "match": "nearby"
@@ -204,54 +269,6 @@
   "match": "search"
  },
  {
-  "id": "osm:w29222096",
-  "name": "Brighton Jetty",
-  "region": "adelaide",
-  "file": "File:Brighton Beach (50332680916).jpg",
-  "licence": "CC BY 2.0",
-  "author": "Luke Anderson from Adelaide, Australia",
-  "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/5/58/Brighton_Beach_%2850332680916%29.jpg/960px-Brighton_Beach_%2850332680916%29.jpg",
-  "reviewed": false,
-  "licenceUrl": "https://creativecommons.org/licenses/by/2.0",
-  "match": "nearby"
- },
- {
-  "id": "osm:w29222096",
-  "name": "Brighton Jetty",
-  "region": "adelaide",
-  "file": "File:Brighton Beach (50332680816).jpg",
-  "licence": "CC BY 2.0",
-  "author": "Luke Anderson from Adelaide, Australia",
-  "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/5/58/Brighton_Beach_%2850332680816%29.jpg/960px-Brighton_Beach_%2850332680816%29.jpg",
-  "reviewed": false,
-  "licenceUrl": "https://creativecommons.org/licenses/by/2.0",
-  "match": "nearby"
- },
- {
-  "id": "osm:w29222096",
-  "name": "Brighton Jetty",
-  "region": "adelaide",
-  "file": "File:Brighton Beach Adelaide - panoramio.jpg",
-  "licence": "CC BY-SA 3.0",
-  "author": "salnig",
-  "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/1/1d/Brighton_Beach_Adelaide_-_panoramio.jpg/960px-Brighton_Beach_Adelaide_-_panoramio.jpg",
-  "reviewed": false,
-  "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
-  "match": "nearby"
- },
- {
-  "id": "osm:w29222096",
-  "name": "Brighton Jetty",
-  "region": "adelaide",
-  "file": "File:Brighton Beach (50332844717).jpg",
-  "licence": "CC BY 2.0",
-  "author": "Luke Anderson from Adelaide, Australia",
-  "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/e/ee/Brighton_Beach_%2850332844717%29.jpg/960px-Brighton_Beach_%2850332844717%29.jpg",
-  "reviewed": false,
-  "licenceUrl": "https://creativecommons.org/licenses/by/2.0",
-  "match": "nearby"
- },
- {
   "id": "osm:w29222191",
   "name": "Semaphore Jetty",
   "region": "adelaide",
@@ -259,6 +276,7 @@
   "licence": "CC BY-SA 4.0",
   "author": "Yu Chu Chin",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/7/72/Semaphore_Jetty%2C_Adelaide_%28DSCF4231%29.jpg/960px-Semaphore_Jetty%2C_Adelaide_%28DSCF4231%29.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Semaphore_Jetty,_Adelaide_(DSCF4231).jpg",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
   "match": "item"
@@ -271,6 +289,7 @@
   "licence": "CC BY-SA 4.0",
   "author": "Yu Chu Chin",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/2/2c/Semaphore_Jetty%2C_Adelaide_%28DSCF4166%29.jpg/960px-Semaphore_Jetty%2C_Adelaide_%28DSCF4166%29.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Semaphore_Jetty,_Adelaide_(DSCF4166).jpg",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
   "match": "category"
@@ -283,6 +302,7 @@
   "licence": "CC BY-SA 4.0",
   "author": "Yu Chu Chin",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/5/58/Semaphore_Jetty%2C_Adelaide_%28DSCF4148%29.jpg/960px-Semaphore_Jetty%2C_Adelaide_%28DSCF4148%29.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Semaphore_Jetty,_Adelaide_(DSCF4148).jpg",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
   "match": "category"
@@ -295,6 +315,7 @@
   "licence": "CC BY-SA 4.0",
   "author": "Yu Chu Chin",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/0/0d/Semaphore_Jetty%2C_Adelaide_%28DSCF4165%29.jpg/960px-Semaphore_Jetty%2C_Adelaide_%28DSCF4165%29.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Semaphore_Jetty,_Adelaide_(DSCF4165).jpg",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
   "match": "category"
@@ -307,6 +328,7 @@
   "licence": "CC BY 2.0",
   "author": "FotoSleuth",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/a/a0/Largs_Bay_Beach_%2814447553153%29.jpg/960px-Largs_Bay_Beach_%2814447553153%29.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Largs_Bay_Beach_(14447553153).jpg",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by/2.0",
   "match": "nearby"
@@ -331,6 +353,7 @@
   "licence": "CC BY-SA 3.0",
   "author": "Vmenkov",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/b/b7/Hallett_Cove_Conservation_Park_P1000927.jpg/960px-Hallett_Cove_Conservation_Park_P1000927.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Hallett_Cove_Conservation_Park_P1000927.jpg",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
   "match": "p18"
@@ -343,6 +366,7 @@
   "licence": "CC BY-SA 3.0",
   "author": "Vmenkov",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/5/57/Hallett_Cove_Conservation_Park_P1000920.jpg/960px-Hallett_Cove_Conservation_Park_P1000920.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Hallett_Cove_Conservation_Park_P1000920.jpg",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
   "match": "p18"
@@ -355,6 +379,7 @@
   "licence": "CC BY-SA 3.0",
   "author": "Vmenkov",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/e/ee/Hallett_Cove_Conservation_Park_P1000893.jpg/960px-Hallett_Cove_Conservation_Park_P1000893.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Hallett_Cove_Conservation_Park_P1000893.jpg",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
   "match": "category"
@@ -367,6 +392,7 @@
   "licence": "CC BY-SA 3.0",
   "author": "Vmenkov",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/2/20/Hallett_Cove_Conservation_Park_P1000894.jpg/960px-Hallett_Cove_Conservation_Park_P1000894.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Hallett_Cove_Conservation_Park_P1000894.jpg",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
   "match": "category"
@@ -379,6 +405,7 @@
   "licence": "CC BY-SA 3.0",
   "author": "Diceman",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/3/39/Marino_CP_cropped_panorama.jpg/960px-Marino_CP_cropped_panorama.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Marino_CP_cropped_panorama.jpg",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
   "match": "p18"
@@ -391,6 +418,7 @@
   "licence": "CC BY-SA 3.0",
   "author": "Diceman",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/1/14/Marino_CP_uncropped_panorama.jpg/960px-Marino_CP_uncropped_panorama.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Marino_CP_uncropped_panorama.jpg",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
   "match": "category"
@@ -403,6 +431,7 @@
   "licence": "CC BY-SA 3.0",
   "author": "Diceman",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/f/ff/Marino_CP_south_panorama.jpg/960px-Marino_CP_south_panorama.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Marino_CP_south_panorama.jpg",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
   "match": "category"
@@ -415,6 +444,7 @@
   "licence": "CC BY-SA 3.0",
   "author": "Wikipedian",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/4/42/Marino_Conservation_Park_trail_-_panoramio.jpg/960px-Marino_Conservation_Park_trail_-_panoramio.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Marino_Conservation_Park_trail_-_panoramio.jpg",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
   "match": "category"
@@ -427,6 +457,7 @@
   "licence": "CC BY-SA 3.0",
   "author": "ctbolt",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/2/2c/Happy_Valley_Reservoir_20070223.jpg/960px-Happy_Valley_Reservoir_20070223.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Happy_Valley_Reservoir_20070223.jpg",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
   "match": "p18"
@@ -439,6 +470,7 @@
   "licence": "Public domain",
   "author": "tmyroadctfig",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/2/21/Belair_Old_Government_House.jpg/960px-Belair_Old_Government_House.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Belair_Old_Government_House.jpg",
   "reviewed": false,
   "match": "p18"
  },
@@ -450,6 +482,7 @@
   "licence": "CC BY-SA 4.0",
   "author": "Yu Chu Chin",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/1/1a/Belair_National_Park_on_27_September_2025_-_01.jpg/960px-Belair_National_Park_on_27_September_2025_-_01.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Belair_National_Park_on_27_September_2025_-_01.jpg",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
   "match": "category"
@@ -462,6 +495,7 @@
   "licence": "CC BY-SA 4.0",
   "author": "Yu Chu Chin",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/6/63/Belair_National_Park_on_27_September_2025_-_02.jpg/960px-Belair_National_Park_on_27_September_2025_-_02.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Belair_National_Park_on_27_September_2025_-_02.jpg",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
   "match": "category"
@@ -474,6 +508,7 @@
   "licence": "CC BY-SA 4.0",
   "author": "Yu Chu Chin",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/8/89/Belair_National_Park_on_27_September_2025_-_03.jpg/960px-Belair_National_Park_on_27_September_2025_-_03.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Belair_National_Park_on_27_September_2025_-_03.jpg",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
   "match": "category"
@@ -486,6 +521,7 @@
   "licence": "CC BY-SA 4.0",
   "author": "PotMart186",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/4/4b/Adelaide_International_Bird_Sanctuary_banner.jpg/960px-Adelaide_International_Bird_Sanctuary_banner.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Adelaide_International_Bird_Sanctuary_banner.jpg",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
   "match": "p18"
@@ -498,6 +534,7 @@
   "licence": "CC BY-SA 3.0",
   "author": "Wikipedian",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/c/ce/Brownhill_Creek_path_-_panoramio.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Brownhill_Creek_path_-_panoramio.jpg",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
   "match": "nearby"
@@ -522,6 +559,7 @@
   "licence": "CC BY-SA 3.0",
   "author": "Peripitus",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/8/81/Palm_house%2C_Adelaide_Botanic_Gardens_-_oblique.JPG/960px-Palm_house%2C_Adelaide_Botanic_Gardens_-_oblique.JPG",
+  "page": "https://commons.wikimedia.org/wiki/File:Palm_house,_Adelaide_Botanic_Gardens_-_oblique.JPG",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
   "match": "p18"
@@ -534,6 +572,7 @@
   "licence": "CC BY-SA 3.0",
   "author": "Peripitus",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/b/b5/Black_cube_water_sculpture_adelaide_botanic_gardens.JPG/960px-Black_cube_water_sculpture_adelaide_botanic_gardens.JPG",
+  "page": "https://commons.wikimedia.org/wiki/File:Black_cube_water_sculpture_adelaide_botanic_gardens.JPG",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
   "match": "category"
@@ -546,6 +585,7 @@
   "licence": "CC0",
   "author": "Dinkum",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/8/84/Botanic_Garden_Adelaide_South_Australia.JPG/960px-Botanic_Garden_Adelaide_South_Australia.JPG",
+  "page": "https://commons.wikimedia.org/wiki/File:Botanic_Garden_Adelaide_South_Australia.JPG",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/deed.en",
   "match": "category"
@@ -558,6 +598,7 @@
   "licence": "CC0",
   "author": "Dinkum",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/2/26/Alley_of_trees_in_botanic_garden_Adelaide.jpg/960px-Alley_of_trees_in_botanic_garden_Adelaide.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Alley_of_trees_in_botanic_garden_Adelaide.jpg",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/deed.en",
   "match": "category"
@@ -570,6 +611,7 @@
   "licence": "CC BY-SA 4.0",
   "author": "IgottaWiki76",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/9/97/Wittunga_Botanic_Garden3.jpg/960px-Wittunga_Botanic_Garden3.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Wittunga_Botanic_Garden3.jpg",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
   "match": "p18"
@@ -582,6 +624,7 @@
   "licence": "CC BY-SA 4.0",
   "author": "IgottaWiki76",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/0/0f/Wittunga_Botanic_Garden.jpg/960px-Wittunga_Botanic_Garden.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Wittunga_Botanic_Garden.jpg",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
   "match": "category"
@@ -594,6 +637,7 @@
   "licence": "CC BY-SA 4.0",
   "author": "IgottaWiki76",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/8/8e/Wittunga_Botanic_Garden_lake.jpg/960px-Wittunga_Botanic_Garden_lake.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Wittunga_Botanic_Garden_lake.jpg",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
   "match": "category"
@@ -606,6 +650,7 @@
   "licence": "CC BY-SA 3.0",
   "author": "Peripitus",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/d/df/10inch_gun_-_fort_glanville.jpg/960px-10inch_gun_-_fort_glanville.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:10inch_gun_-_fort_glanville.jpg",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
   "match": "p18"
@@ -618,6 +663,7 @@
   "licence": "CC BY 3.0",
   "author": "Peripitus",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/7/7e/16_Pounder_cannon_-_fort_glanville.jpg/960px-16_Pounder_cannon_-_fort_glanville.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:16_Pounder_cannon_-_fort_glanville.jpg",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by/3.0",
   "match": "category"
@@ -630,6 +676,7 @@
   "licence": "CC BY 3.0",
   "author": "Peripitus",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/c/ca/64_pounder_cannon_-_fort_glanville.jpg/960px-64_pounder_cannon_-_fort_glanville.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:64_pounder_cannon_-_fort_glanville.jpg",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by/3.0",
   "match": "category"
@@ -642,6 +689,7 @@
   "licence": "CC BY 3.0",
   "author": "Peripitus",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/2/2c/Loading_16pounder_cannon_Fort_Glanville_Adelaide.jpg/960px-Loading_16pounder_cannon_Fort_Glanville_Adelaide.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Loading_16pounder_cannon_Fort_Glanville_Adelaide.jpg",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by/3.0",
   "match": "category"
@@ -654,6 +702,7 @@
   "licence": "CC BY 2.5",
   "author": "Scott W.",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/a/ab/Adelaide_Central_Market.jpg/960px-Adelaide_Central_Market.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Adelaide_Central_Market.jpg",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by/2.5",
   "match": "p18"
@@ -666,6 +715,7 @@
   "licence": "CC BY-SA 4.0",
   "author": "Yu Chu Chin",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/0/03/Black_Hill_Conservation_Park_on_27_June_2025_27.jpg/960px-Black_Hill_Conservation_Park_on_27_June_2025_27.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Black_Hill_Conservation_Park_on_27_June_2025_27.jpg",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
   "match": "p18"
@@ -678,6 +728,7 @@
   "licence": "CC BY-SA 3.0",
   "author": "Peripitus",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/a/a6/Black_hill_Conservation_Park_Tree.JPG/960px-Black_hill_Conservation_Park_Tree.JPG",
+  "page": "https://commons.wikimedia.org/wiki/File:Black_hill_Conservation_Park_Tree.JPG",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
   "match": "category"
@@ -690,6 +741,7 @@
   "licence": "CC BY-SA 4.0",
   "author": "Yu Chu Chin",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/9/9f/Black_Hill_Conservation_Park_on_27_June_2025_02.jpg/960px-Black_Hill_Conservation_Park_on_27_June_2025_02.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Black_Hill_Conservation_Park_on_27_June_2025_02.jpg",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
   "match": "category"
@@ -702,6 +754,7 @@
   "licence": "CC BY-SA 4.0",
   "author": "Yu Chu Chin",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/2/2e/Black_Hill_Conservation_Park_on_27_June_2025_03.jpg/960px-Black_Hill_Conservation_Park_on_27_June_2025_03.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Black_Hill_Conservation_Park_on_27_June_2025_03.jpg",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
   "match": "category"
@@ -714,6 +767,7 @@
   "licence": "CC BY-SA 4.0",
   "author": "Peripitus",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/a/a3/Totness_recreation_Park.jpg/960px-Totness_recreation_Park.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Totness_recreation_Park.jpg",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
   "match": "p18"
@@ -726,6 +780,7 @@
   "licence": "CC BY-SA 4.0",
   "author": "Peripitus",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/5/55/Woodland_walkway_-_Totness_recreation_park.jpg/960px-Woodland_walkway_-_Totness_recreation_park.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Woodland_walkway_-_Totness_recreation_park.jpg",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
   "match": "category"
@@ -738,6 +793,7 @@
   "licence": "CC BY-SA 4.0",
   "author": "Peripitus",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/6/65/Boardwalk_-_Totness_recreation_park.jpg/960px-Boardwalk_-_Totness_recreation_park.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Boardwalk_-_Totness_recreation_park.jpg",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
   "match": "category"
@@ -750,6 +806,7 @@
   "licence": "CC BY-SA 4.0",
   "author": "Peripitus",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/f/f6/Open_woodland_-_Totness_recreation_park.jpg/960px-Open_woodland_-_Totness_recreation_park.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Open_woodland_-_Totness_recreation_park.jpg",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
   "match": "category"
@@ -762,6 +819,7 @@
   "licence": "CC BY-SA 4.0",
   "author": "Peripitus",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/c/ce/Giants_cave_-_morialta_falls_park.jpg/960px-Giants_cave_-_morialta_falls_park.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Giants_cave_-_morialta_falls_park.jpg",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
   "match": "p18"
@@ -774,6 +832,7 @@
   "licence": "CC BY 2.0",
   "author": "John Morton from Adelaide",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/9/9b/Morialta_%283rd%29_Falls_%2850089520143%29.jpg/960px-Morialta_%283rd%29_Falls_%2850089520143%29.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Morialta_(3rd)_Falls_(50089520143).jpg",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by/2.0",
   "match": "category"
@@ -786,6 +845,7 @@
   "licence": "CC BY 2.0",
   "author": "John Morton from Adelaide",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/a/a5/Morialta_%281st%29_Falls_%2850090094271%29.jpg/960px-Morialta_%281st%29_Falls_%2850090094271%29.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Morialta_(1st)_Falls_(50090094271).jpg",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by/2.0",
   "match": "category"
@@ -798,6 +858,7 @@
   "licence": "CC BY 2.0",
   "author": "John Morton from Adelaide",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/e/e3/Morialta_%282nd%29_Falls_%2850090094541%29.jpg/960px-Morialta_%282nd%29_Falls_%2850090094541%29.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Morialta_(2nd)_Falls_(50090094541).jpg",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by/2.0",
   "match": "category"
@@ -810,6 +871,7 @@
   "licence": "CC BY-SA 3.0",
   "author": "Foraminifera",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/5/58/Horsnell_Gully.JPG/960px-Horsnell_Gully.JPG",
+  "page": "https://commons.wikimedia.org/wiki/File:Horsnell_Gully.JPG",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
   "match": "p18"
@@ -822,6 +884,7 @@
   "licence": "CC BY-SA 3.0",
   "author": "Peripitus",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/d/d0/Para_Wirra_Park_-_Lake_and_Island.JPG/960px-Para_Wirra_Park_-_Lake_and_Island.JPG",
+  "page": "https://commons.wikimedia.org/wiki/File:Para_Wirra_Park_-_Lake_and_Island.JPG",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
   "match": "p18"
@@ -834,6 +897,7 @@
   "licence": "CC BY-SA 4.0",
   "author": "Peripitus",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/7/7b/Cobbler_creek_grassy_woodland.jpg/960px-Cobbler_creek_grassy_woodland.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Cobbler_creek_grassy_woodland.jpg",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
   "match": "p18"
@@ -846,6 +910,7 @@
   "licence": "CC BY-SA 4.0",
   "author": "Peripitus",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/a/a3/Cobbler_creek_recreation_park_valley.jpg/960px-Cobbler_creek_recreation_park_valley.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Cobbler_creek_recreation_park_valley.jpg",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
   "match": "category"
@@ -858,6 +923,7 @@
   "licence": "CC BY-SA 4.0",
   "author": "Peripitus",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/f/fd/The_Grove_Way_-_Cobbler_Creek_Recreation_Park.jpg/960px-The_Grove_Way_-_Cobbler_Creek_Recreation_Park.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:The_Grove_Way_-_Cobbler_Creek_Recreation_Park.jpg",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
   "match": "category"
@@ -870,6 +936,7 @@
   "licence": "CC BY-SA 4.0",
   "author": "Hterrin",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/4/4c/Pod_of_Kangaroos_Anstey_Hill.jpg/960px-Pod_of_Kangaroos_Anstey_Hill.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Pod_of_Kangaroos_Anstey_Hill.jpg",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
   "match": "p18"
@@ -882,6 +949,7 @@
   "licence": "CC BY-SA 3.0",
   "author": "Peripitus",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/3/3a/Anstey_Hill_recreation_park.jpg/960px-Anstey_Hill_recreation_park.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Anstey_Hill_recreation_park.jpg",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
   "match": "category"
@@ -894,6 +962,7 @@
   "licence": "CC BY-SA 3.0",
   "author": "Peripitus",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/9/9b/Newmans_model_nursery_ruins_Anstey_Hill.jpg/960px-Newmans_model_nursery_ruins_Anstey_Hill.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Newmans_model_nursery_ruins_Anstey_Hill.jpg",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
   "match": "category"
@@ -906,6 +975,7 @@
   "licence": "CC BY-SA 3.0",
   "author": "Peripitus",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/d/d4/Eucalypt_in_sunset_after_grassfire_-_Anstey_Hill.jpg/960px-Eucalypt_in_sunset_after_grassfire_-_Anstey_Hill.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Eucalypt_in_sunset_after_grassfire_-_Anstey_Hill.jpg",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
   "match": "category"
@@ -918,6 +988,7 @@
   "licence": "CC BY-SA 3.0",
   "author": "Nicktwiggy at English Wikipedia",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/9/99/Mt_Lofty_Botanic_Gardens.JPG/960px-Mt_Lofty_Botanic_Gardens.JPG",
+  "page": "https://commons.wikimedia.org/wiki/File:Mt_Lofty_Botanic_Gardens.JPG",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
   "match": "p18"
@@ -930,6 +1001,7 @@
   "licence": "CC BY-SA 4.0",
   "author": "Angiogram2006",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/e/e3/Mount_Lofty_Botanical_garden.jpg/960px-Mount_Lofty_Botanical_garden.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Mount_Lofty_Botanical_garden.jpg",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
   "match": "category"
@@ -942,6 +1014,7 @@
   "licence": "CC BY-SA 4.0",
   "author": "Hardlinerr",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/0/0e/Autumn_reflections_over_Mt_Lofty_Botanical_Gardens.jpg/960px-Autumn_reflections_over_Mt_Lofty_Botanical_Gardens.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Autumn_reflections_over_Mt_Lofty_Botanical_Gardens.jpg",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
   "match": "category"
@@ -954,6 +1027,7 @@
   "licence": "CC BY-SA 4.0",
   "author": "Yu Chu Chin",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/2/2d/Mount_Lofty_Botanic_Gardens_%2810_May_2025%29_-_01.jpg/960px-Mount_Lofty_Botanic_Gardens_%2810_May_2025%29_-_01.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Mount_Lofty_Botanic_Gardens_(10_May_2025)_-_01.jpg",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
   "match": "category"
@@ -978,6 +1052,7 @@
   "licence": "CC BY 2.0",
   "author": "GGrudge",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/1/15/Ingalalla_Waterfalls.jpg/960px-Ingalalla_Waterfalls.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Ingalalla_Waterfalls.jpg",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by/2.0",
   "match": "p18"
@@ -990,6 +1065,7 @@
   "licence": "Public domain",
   "author": "Garfieldfreak123",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/1/12/Beach_Road_Christies_Beach_looking_East.JPG/960px-Beach_Road_Christies_Beach_looking_East.JPG",
+  "page": "https://commons.wikimedia.org/wiki/File:Beach_Road_Christies_Beach_looking_East.JPG",
   "reviewed": false,
   "match": "p18"
  },
@@ -1001,6 +1077,7 @@
   "licence": "Public domain",
   "author": "Garfieldfreak123",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/b/ba/Christies_Beach_Coastline.JPG/960px-Christies_Beach_Coastline.JPG",
+  "page": "https://commons.wikimedia.org/wiki/File:Christies_Beach_Coastline.JPG",
   "reviewed": false,
   "match": "category"
  },
@@ -1012,6 +1089,7 @@
   "licence": "CC BY-SA 3.0",
   "author": "Vmenkov",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/2/29/Christies-Beach-0839-0840-0841.jpg/960px-Christies-Beach-0839-0840-0841.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Christies-Beach-0839-0840-0841.jpg",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
   "match": "category"
@@ -1024,6 +1102,7 @@
   "licence": "CC BY-SA 3.0",
   "author": "Vmenkov",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/6/6d/Christies-Beach-0839.jpg/960px-Christies-Beach-0839.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Christies-Beach-0839.jpg",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
   "match": "category"
@@ -1036,6 +1115,7 @@
   "licence": "CC BY-SA 3.0",
   "author": "serge doublet",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/f/fb/Sellicks_Beach.jpg/960px-Sellicks_Beach.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Sellicks_Beach.jpg",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
   "match": "p18"
@@ -1048,6 +1128,7 @@
   "licence": "CC BY 4.0",
   "author": "RegionVisitor90",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/9/92/Esplanade%2C_Sellicks_Beach_20261205-154552.jpg/960px-Esplanade%2C_Sellicks_Beach_20261205-154552.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Esplanade,_Sellicks_Beach_20261205-154552.jpg",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by/4.0",
   "match": "category"
@@ -1060,6 +1141,7 @@
   "licence": "CC BY 2.0",
   "author": "Luke Anderson from Adelaide, Australia",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/8/84/Sellicks_Beach_%2854285851239%29.jpg/960px-Sellicks_Beach_%2854285851239%29.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Sellicks_Beach_(54285851239).jpg",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by/2.0",
   "match": "nearby"
@@ -1072,6 +1154,7 @@
   "licence": "CC BY 2.0",
   "author": "Luke Anderson from Adelaide, Australia",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/4/48/Sellicks_Beach_%2854285854168%29.jpg/960px-Sellicks_Beach_%2854285854168%29.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Sellicks_Beach_(54285854168).jpg",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by/2.0",
   "match": "nearby"
@@ -1084,6 +1167,7 @@
   "licence": "CC BY-SA 3.0",
   "author": "Wikipedian",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/6/68/New_conservation_area_-_panoramio.jpg/960px-New_conservation_area_-_panoramio.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:New_conservation_area_-_panoramio.jpg",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
   "match": "p18"
@@ -1096,6 +1180,7 @@
   "licence": "CC BY-SA 4.0",
   "author": "5349U11",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/6/6d/Aldinga_Beach_looking_at_Dunes.jpg/960px-Aldinga_Beach_looking_at_Dunes.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Aldinga_Beach_looking_at_Dunes.jpg",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
   "match": "category"
@@ -1108,6 +1193,7 @@
   "licence": "CC BY 3.0",
   "author": "noah.odonoghue",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/8/8b/Aldinga_Beach_SA_5173%2C_Australia_-_panoramio.jpg/960px-Aldinga_Beach_SA_5173%2C_Australia_-_panoramio.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Aldinga_Beach_SA_5173,_Australia_-_panoramio.jpg",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by/3.0",
   "match": "category"
@@ -1120,6 +1206,7 @@
   "licence": "CC BY 3.0",
   "author": "John Coppi, CSIRO",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/f/ff/CSIRO_ScienceImage_4571_Gully_erosion_near_Aldinga_Beach_south_of_Adelaide_South_Australia_1992.jpg/960px-CSIRO_ScienceImage_4571_Gully_erosion_near_Aldinga_Beach_south_of_Adelaide_South_Australia_1992.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:CSIRO_ScienceImage_4571_Gully_erosion_near_Aldinga_Beach_south_of_Adelaide_South_Australia_1992.jpg",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by/3.0",
   "match": "category"
@@ -1168,6 +1255,7 @@
   "licence": "CC BY-SA 3.0",
   "author": "Vmenkov",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/2/2a/Maslin-Beach-1264.jpg/960px-Maslin-Beach-1264.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Maslin-Beach-1264.jpg",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
   "match": "category"
@@ -1180,6 +1268,7 @@
   "licence": "CC BY-SA 3.0",
   "author": "Vmenkov",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/f/f0/Maslin-Beach-1265.jpg/960px-Maslin-Beach-1265.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Maslin-Beach-1265.jpg",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
   "match": "category"
@@ -1192,6 +1281,7 @@
   "licence": "CC BY-SA 3.0",
   "author": "Vmenkov",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/4/4a/Maslin-Beach-1283.jpg/960px-Maslin-Beach-1283.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Maslin-Beach-1283.jpg",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
   "match": "category"
@@ -1204,6 +1294,7 @@
   "licence": "CC BY-SA 3.0",
   "author": "Vmenkov",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/9/91/Maslin-Beach-1284.jpg/960px-Maslin-Beach-1284.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Maslin-Beach-1284.jpg",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
   "match": "category"
@@ -1216,6 +1307,7 @@
   "licence": "CC BY-SA 4.0",
   "author": "BowlCurtain",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/6/66/Big_Hills_Hoist%2C_O%27Sullivan_Beach%2C_South_Australia.jpg/960px-Big_Hills_Hoist%2C_O%27Sullivan_Beach%2C_South_Australia.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Big_Hills_Hoist,_O%27Sullivan_Beach,_South_Australia.jpg",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
   "match": "nearby"
@@ -1228,6 +1320,7 @@
   "licence": "CC0",
   "author": "RegionVisitor90",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/b/b3/Horseshoe_Bay%2C_Port_Elliot_20250527-114108.jpg/960px-Horseshoe_Bay%2C_Port_Elliot_20250527-114108.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Horseshoe_Bay,_Port_Elliot_20250527-114108.jpg",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/deed.en",
   "match": "nearby"
@@ -1240,6 +1333,7 @@
   "licence": "CC BY 2.0",
   "author": "Luke Anderson from Adelaide, Australia",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/f/fc/Port_Noarlunga_Jetty_%2850361392331%29.jpg/960px-Port_Noarlunga_Jetty_%2850361392331%29.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Port_Noarlunga_Jetty_(50361392331).jpg",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by/2.0",
   "match": "category"
@@ -1252,6 +1346,7 @@
   "licence": "CC BY 2.0",
   "author": "Luke Anderson from Adelaide, Australia",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/a/ab/Port_Noarlunga_Jetty_%2850361391811%29.jpg/960px-Port_Noarlunga_Jetty_%2850361391811%29.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Port_Noarlunga_Jetty_(50361391811).jpg",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by/2.0",
   "match": "category"
@@ -1264,6 +1359,7 @@
   "licence": "CC BY 2.0",
   "author": "Luke Anderson from Adelaide, Australia",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/e/ea/Port_Noarlunga_Jetty_%2849040670357%29.jpg/960px-Port_Noarlunga_Jetty_%2849040670357%29.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Port_Noarlunga_Jetty_(49040670357).jpg",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by/2.0",
   "match": "category"
@@ -1276,6 +1372,7 @@
   "licence": "CC BY 3.0",
   "author": "George Papanicolaou",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/e/e4/Jetty_Twilight_%28121555909%29.jpeg/960px-Jetty_Twilight_%28121555909%29.jpeg",
+  "page": "https://commons.wikimedia.org/wiki/File:Jetty_Twilight_(121555909).jpeg",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by/3.0",
   "match": "category"
@@ -1312,6 +1409,7 @@
   "licence": "CC BY 3.0",
   "author": "qwesy qwesy",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/d/d3/Granite_Island_Nature_Park_-_panoramio_%281%29.jpg/960px-Granite_Island_Nature_Park_-_panoramio_%281%29.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Granite_Island_Nature_Park_-_panoramio_(1).jpg",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by/3.0",
   "match": "p18"
@@ -1324,6 +1422,7 @@
   "licence": "CC BY 3.0",
   "author": "qwesy qwesy",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/9/98/Granite_Island_Nature_Park_-_panoramio_%283%29.jpg/960px-Granite_Island_Nature_Park_-_panoramio_%283%29.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Granite_Island_Nature_Park_-_panoramio_(3).jpg",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by/3.0",
   "match": "nearby"
@@ -1336,6 +1435,7 @@
   "licence": "CC BY 3.0",
   "author": "Qwesy",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/b/b3/Granite_Island_-_panoramio.jpg/960px-Granite_Island_-_panoramio.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Granite_Island_-_panoramio.jpg",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by/3.0",
   "match": "nearby"
@@ -1348,6 +1448,7 @@
   "licence": "CC BY 3.0",
   "author": "qwesy qwesy",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/1/1b/Granite_Island_Nature_Park_-_panoramio_%285%29.jpg/960px-Granite_Island_Nature_Park_-_panoramio_%285%29.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Granite_Island_Nature_Park_-_panoramio_(5).jpg",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by/3.0",
   "match": "nearby"
@@ -1360,6 +1461,7 @@
   "licence": "CC BY-SA 3.0",
   "author": "Vmenkov",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/8/83/Moana-Ochre-point-0857.jpg/960px-Moana-Ochre-point-0857.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Moana-Ochre-point-0857.jpg",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
   "match": "p18"
@@ -1372,6 +1474,7 @@
   "licence": "CC BY-SA 4.0",
   "author": "Sharleen Wang",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/7/7a/South_Australia_Recreation_Park_Onkaparinga_River.jpg/960px-South_Australia_Recreation_Park_Onkaparinga_River.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:South_Australia_Recreation_Park_Onkaparinga_River.jpg",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
   "match": "p18"
@@ -1384,6 +1487,7 @@
   "licence": "CC BY-SA 3.0",
   "author": "Diceman",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/0/0f/Onkaparinga_NP_river.JPG/960px-Onkaparinga_NP_river.JPG",
+  "page": "https://commons.wikimedia.org/wiki/File:Onkaparinga_NP_river.JPG",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
   "match": "p18"
@@ -1396,6 +1500,7 @@
   "licence": "CC BY-SA 3.0",
   "author": "Vmenkov",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/1/10/Onkapringa_River_NP_landscape_P1000608.jpg/960px-Onkapringa_River_NP_landscape_P1000608.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Onkapringa_River_NP_landscape_P1000608.jpg",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
   "match": "category"
@@ -1408,6 +1513,7 @@
   "licence": "CC BY-SA 3.0",
   "author": "Vmenkov",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/0/0f/Onkapringa_River_NP_landscape_P1000609.jpg/960px-Onkapringa_River_NP_landscape_P1000609.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Onkapringa_River_NP_landscape_P1000609.jpg",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
   "match": "category"
@@ -1420,6 +1526,7 @@
   "licence": "CC BY-SA 3.0",
   "author": "Vmenkov",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/4/48/Onkapringa_River_NP_landscape_P1000610.jpg/960px-Onkapringa_River_NP_landscape_P1000610.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Onkapringa_River_NP_landscape_P1000610.jpg",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
   "match": "category"
@@ -1432,6 +1539,7 @@
   "licence": "CC BY-SA 3.0",
   "author": "Foraminifera",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/3/31/Talisker_Conservation_Park_open_cut.JPG/960px-Talisker_Conservation_Park_open_cut.JPG",
+  "page": "https://commons.wikimedia.org/wiki/File:Talisker_Conservation_Park_open_cut.JPG",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
   "match": "category"
@@ -1444,6 +1552,7 @@
   "licence": "CC BY-SA 3.0",
   "author": "Hullwarren",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/4/42/The_Coorong.JPG/960px-The_Coorong.JPG",
+  "page": "https://commons.wikimedia.org/wiki/File:The_Coorong.JPG",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
   "match": "p18"
@@ -1456,6 +1565,7 @@
   "licence": "Public domain",
   "author": "No machine-readable author provided. Boticario assumed (based on copyright claim",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/c/c0/The_Coorong_South_Australia.jpg/960px-The_Coorong_South_Australia.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:The_Coorong_South_Australia.jpg",
   "reviewed": false,
   "match": "p18"
  },
@@ -1467,6 +1577,7 @@
   "licence": "CC BY-SA 4.0",
   "author": "June Lennie",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/7/7b/Sand_dune_in_Coorong_National_Park.jpg/960px-Sand_dune_in_Coorong_National_Park.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Sand_dune_in_Coorong_National_Park.jpg",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
   "match": "category"
@@ -1479,6 +1590,7 @@
   "licence": "CC BY-SA 4.0",
   "author": "Mac1745",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/e/ed/Coorong_Sunrise.jpg/960px-Coorong_Sunrise.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Coorong_Sunrise.jpg",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
   "match": "category"
@@ -1539,6 +1651,7 @@
   "licence": "CC BY-SA 3.0",
   "author": "Foraminifera",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/1/11/Kaiserstuhl_South_Australia.JPG/960px-Kaiserstuhl_South_Australia.JPG",
+  "page": "https://commons.wikimedia.org/wiki/File:Kaiserstuhl_South_Australia.JPG",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
   "match": "p18"
@@ -1551,6 +1664,7 @@
   "licence": "CC BY 2.0",
   "author": "Graeme Churchard",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/e/ea/Chateau_Yaldara.jpg/960px-Chateau_Yaldara.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Chateau_Yaldara.jpg",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by/2.0",
   "match": "item"
@@ -1575,6 +1689,7 @@
   "licence": "CC BY-SA 3.0",
   "author": "Fairv8",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/c/cc/Old_Gilbert_River_bridge_at_Tarlee.JPG",
+  "page": "https://commons.wikimedia.org/wiki/File:Old_Gilbert_River_bridge_at_Tarlee.JPG",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
   "match": "search"
@@ -1587,6 +1702,7 @@
   "licence": "CC BY 2.5",
   "author": "No machine-readable author provided. ScottDavis assumed (based on copyright clai",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/a/ab/View_from_Spring_Gully2.jpg/960px-View_from_Spring_Gully2.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:View_from_Spring_Gully2.jpg",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by/2.5",
   "match": "category"
@@ -1659,6 +1775,7 @@
   "licence": "CC BY-SA 4.0",
   "author": "DXR",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/8/80/Marion_Bay_Jetty%2C_Northwest_view_20230209_2.jpg/960px-Marion_Bay_Jetty%2C_Northwest_view_20230209_2.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Marion_Bay_Jetty,_Northwest_view_20230209_2.jpg",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
   "match": "nearby"
@@ -1683,6 +1800,7 @@
   "licence": "CC BY 3.0",
   "author": "Bilby",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/a/ae/Troubridge_Island_Lighthouse.jpg/960px-Troubridge_Island_Lighthouse.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Troubridge_Island_Lighthouse.jpg",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by/3.0",
   "match": "p18"
@@ -1695,6 +1813,7 @@
   "licence": "CC BY-SA 3.0",
   "author": "Foraminifera",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/1/19/Innes_National_Park.jpg/960px-Innes_National_Park.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Innes_National_Park.jpg",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
   "match": "p18"
@@ -1707,6 +1826,7 @@
   "licence": "CC BY-SA 3.0",
   "author": "Wikipedian",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/2/23/Remarkable_Rocks_lookout_panorama_-_panoramio.jpg/960px-Remarkable_Rocks_lookout_panorama_-_panoramio.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Remarkable_Rocks_lookout_panorama_-_panoramio.jpg",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
   "match": "nearby"
@@ -1719,9 +1839,23 @@
   "licence": "CC BY-SA 4.0",
   "author": "World4srk",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/f/fa/Vivonne_Bay%2C_Kangaroo_Island.jpg/960px-Vivonne_Bay%2C_Kangaroo_Island.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Vivonne_Bay,_Kangaroo_Island.jpg",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
   "match": "item"
+ },
+ {
+  "id": "osm:n6404877763",
+  "name": "Vivonne Bay",
+  "region": "kangaroo-island",
+  "file": "File:View from Vivonne Bay jetty looking east - panoramio.jpg",
+  "licence": "CC BY-SA 3.0",
+  "author": "Wikipedian",
+  "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/9/92/View_from_Vivonne_Bay_jetty_looking_east_-_panoramio.jpg/960px-View_from_Vivonne_Bay_jetty_looking_east_-_panoramio.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:View_from_Vivonne_Bay_jetty_looking_east_-_panoramio.jpg",
+  "reviewed": false,
+  "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+  "match": "nearby"
  },
  {
   "id": "osm:n6404877763",
@@ -1731,6 +1865,7 @@
   "licence": "CC BY-SA 3.0",
   "author": "Wikipedian",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/9/9f/Boats_on_Vivonne_Bay_-_panoramio.jpg/960px-Boats_on_Vivonne_Bay_-_panoramio.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Boats_on_Vivonne_Bay_-_panoramio.jpg",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
   "match": "nearby"
@@ -1743,6 +1878,7 @@
   "licence": "CC BY-SA 3.0",
   "author": "Wikipedian",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/d/d3/Little_Sahara_Panorama_-_panoramio.jpg/960px-Little_Sahara_Panorama_-_panoramio.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Little_Sahara_Panorama_-_panoramio.jpg",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
   "match": "category"
@@ -1755,6 +1891,7 @@
   "licence": "CC BY 3.0",
   "author": "Deborah Pickett",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/a/a8/Little_Sahara_%28147321123%29.jpeg/960px-Little_Sahara_%28147321123%29.jpeg",
+  "page": "https://commons.wikimedia.org/wiki/File:Little_Sahara_(147321123).jpeg",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by/3.0",
   "match": "category"
@@ -1767,6 +1904,7 @@
   "licence": "CC BY-SA 3.0",
   "author": "Wikipedian",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/f/f6/Vegetation_amongst_sand_-_panoramio.jpg/960px-Vegetation_amongst_sand_-_panoramio.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Vegetation_amongst_sand_-_panoramio.jpg",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
   "match": "category"
@@ -1779,6 +1917,7 @@
   "licence": "CC BY-SA 3.0",
   "author": "Wikipedian",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/e/ea/First_large_dune_%28Jan_2005%29_-_panoramio.jpg/960px-First_large_dune_%28Jan_2005%29_-_panoramio.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:First_large_dune_(Jan_2005)_-_panoramio.jpg",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
   "match": "category"
@@ -1791,6 +1930,7 @@
   "licence": "CC BY-SA 3.0",
   "author": "Wikipedian",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/2/2b/Prospect_Hill_lookout_northern_panorama_-_panoramio.jpg/960px-Prospect_Hill_lookout_northern_panorama_-_panoramio.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Prospect_Hill_lookout_northern_panorama_-_panoramio.jpg",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
   "match": "nearby"
@@ -1803,6 +1943,7 @@
   "licence": "CC BY-SA 3.0",
   "author": "Wikipedian",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/0/07/Prospect_Hill_lookout_western_panorama_-_panoramio.jpg/960px-Prospect_Hill_lookout_western_panorama_-_panoramio.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Prospect_Hill_lookout_western_panorama_-_panoramio.jpg",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
   "match": "nearby"
@@ -1815,6 +1956,7 @@
   "licence": "CC BY-SA 3.0",
   "author": "Wikipedian",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/e/ec/Prospect_Hill_looking_southwest_-_panoramio.jpg/960px-Prospect_Hill_looking_southwest_-_panoramio.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Prospect_Hill_looking_southwest_-_panoramio.jpg",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
   "match": "nearby"
@@ -1839,6 +1981,7 @@
   "licence": "CC BY-SA 3.0",
   "author": "Wikipedian",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/d/db/Ravine_Des_Casoars_-_panoramio.jpg/960px-Ravine_Des_Casoars_-_panoramio.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Ravine_Des_Casoars_-_panoramio.jpg",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
   "match": "item"
@@ -1851,6 +1994,7 @@
   "licence": "CC BY-SA 3.0",
   "author": "Wikipedian",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/5/54/Ravine_Des_Casoars_-_panoramio_-_Wikipedian.jpg/960px-Ravine_Des_Casoars_-_panoramio_-_Wikipedian.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Ravine_Des_Casoars_-_panoramio_-_Wikipedian.jpg",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
   "match": "category"
@@ -1863,6 +2007,7 @@
   "licence": "CC BY-SA 3.0",
   "author": "Wikipedian",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/b/bb/Ravine_Des_Casoars_looking_east_-_panoramio.jpg/960px-Ravine_Des_Casoars_looking_east_-_panoramio.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Ravine_Des_Casoars_looking_east_-_panoramio.jpg",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
   "match": "category"
@@ -1875,6 +2020,7 @@
   "licence": "CC BY-SA 3.0",
   "author": "Wikipedian",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/8/8c/Northern_cliff-face_-_panoramio.jpg/960px-Northern_cliff-face_-_panoramio.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Northern_cliff-face_-_panoramio.jpg",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
   "match": "category"
@@ -1887,6 +2033,7 @@
   "licence": "CC BY-SA 3.0",
   "author": "Wikipedian",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/c/c2/Emu_Bay_jetty_-_panoramio.jpg/960px-Emu_Bay_jetty_-_panoramio.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Emu_Bay_jetty_-_panoramio.jpg",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
   "match": "nearby"
@@ -1911,6 +2058,7 @@
   "licence": "CC BY 2.0",
   "author": "mrpbps",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/d/d8/Cape_Willoughby_Light.jpg/960px-Cape_Willoughby_Light.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Cape_Willoughby_Light.jpg",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by/2.0",
   "match": "p18"
@@ -1934,6 +2082,7 @@
   "licence": "CC BY 3.0",
   "author": "djambalawa ( talk )",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/e/ed/AustralianPelicansMcArthurRiverMouth.jpg/960px-AustralianPelicansMcArthurRiverMouth.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:AustralianPelicansMcArthurRiverMouth.jpg",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by/3.0",
   "match": "p18"
@@ -1946,6 +2095,7 @@
   "licence": "CC BY-SA 2.0 de",
   "author": "Roo72",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/2/22/Kangaroo_Island_-_Remarkable_Rocks.jpg/960px-Kangaroo_Island_-_Remarkable_Rocks.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Kangaroo_Island_-_Remarkable_Rocks.jpg",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by-sa/2.0/de/deed.en",
   "match": "p18"
@@ -1958,6 +2108,7 @@
   "licence": "CC BY-SA 4.0",
   "author": "Bernard Gagnon",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/b/b3/Remarkable_Rocks_02.jpg/960px-Remarkable_Rocks_02.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Remarkable_Rocks_02.jpg",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
   "match": "p18"
@@ -1970,6 +2121,7 @@
   "licence": "Public domain",
   "author": "Unknown author",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/e/ea/Flinders_Chase_NP_1.jpg/960px-Flinders_Chase_NP_1.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Flinders_Chase_NP_1.jpg",
   "reviewed": false,
   "match": "p18"
  },
@@ -1981,6 +2133,7 @@
   "licence": "CC BY-SA 4.0",
   "author": "GrahamWitt",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/0/08/Remarkable_Rocks_by_Graham.jpg/960px-Remarkable_Rocks_by_Graham.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Remarkable_Rocks_by_Graham.jpg",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
   "match": "category"
@@ -1993,6 +2146,7 @@
   "licence": "CC BY-SA 3.0",
   "author": "Peterdownunder",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/5/5c/Seal_Bay_Visitor_Centre.JPG/960px-Seal_Bay_Visitor_Centre.JPG",
+  "page": "https://commons.wikimedia.org/wiki/File:Seal_Bay_Visitor_Centre.JPG",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
   "match": "p18"
@@ -2005,6 +2159,7 @@
   "licence": "CC BY 2.5",
   "author": "Didier B ( Sam67fr )",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/2/24/Sea_lion_and_pup_in_Seal_Bay_-_Kangaroo_Island.jpg/960px-Sea_lion_and_pup_in_Seal_Bay_-_Kangaroo_Island.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Sea_lion_and_pup_in_Seal_Bay_-_Kangaroo_Island.jpg",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by/2.5",
   "match": "p18"
@@ -2017,6 +2172,7 @@
   "licence": "CC BY-SA 3.0",
   "author": "Peterdownunder",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/5/5e/Board_walks_at_Seal_Bay.JPG/960px-Board_walks_at_Seal_Bay.JPG",
+  "page": "https://commons.wikimedia.org/wiki/File:Board_walks_at_Seal_Bay.JPG",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
   "match": "p18"
@@ -2029,6 +2185,7 @@
   "licence": "CC BY-SA 3.0",
   "author": "Peterdownunder",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/0/0c/Australian_sea_lion_03.JPG/960px-Australian_sea_lion_03.JPG",
+  "page": "https://commons.wikimedia.org/wiki/File:Australian_sea_lion_03.JPG",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
   "match": "p18"
@@ -2041,6 +2198,7 @@
   "licence": "CC BY 3.0",
   "author": "Xmhaoyu",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/5/56/Stalactite_in_Kelly_Hill.JPG/960px-Stalactite_in_Kelly_Hill.JPG",
+  "page": "https://commons.wikimedia.org/wiki/File:Stalactite_in_Kelly_Hill.JPG",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by/3.0",
   "match": "category"
@@ -2053,6 +2211,7 @@
   "licence": "CC BY-SA 4.0",
   "author": "Yuri Obst",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/9/9e/Creek_Kelly_Hill_Conservation_Park_Kangaroo_Island_South_Australia.jpg/960px-Creek_Kelly_Hill_Conservation_Park_Kangaroo_Island_South_Australia.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Creek_Kelly_Hill_Conservation_Park_Kangaroo_Island_South_Australia.jpg",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
   "match": "category"
@@ -2065,6 +2224,7 @@
   "licence": "CC BY-SA 3.0",
   "author": "Peterdownunder",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/a/a9/Pelican_Lagoon.JPG/960px-Pelican_Lagoon.JPG",
+  "page": "https://commons.wikimedia.org/wiki/File:Pelican_Lagoon.JPG",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
   "match": "p18"
@@ -2077,6 +2237,7 @@
   "licence": "CC BY-SA 4.0",
   "author": "KangarooIslandedit",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/2/24/Pelican_Lagoon_view.jpg/960px-Pelican_Lagoon_view.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Pelican_Lagoon_view.jpg",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
   "match": "category"
@@ -2089,6 +2250,7 @@
   "licence": "CC BY-SA 4.0",
   "author": "KangarooIslandedit",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/b/b0/Pelican_Lagoon_sunset.jpg/960px-Pelican_Lagoon_sunset.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Pelican_Lagoon_sunset.jpg",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
   "match": "category"
@@ -2125,6 +2287,7 @@
   "licence": "CC0",
   "author": "RegionVisitor90",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/8/8a/Shell_Hill_Reserve%2C_Black_Hill_20251107-105850.jpg/960px-Shell_Hill_Reserve%2C_Black_Hill_20251107-105850.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Shell_Hill_Reserve,_Black_Hill_20251107-105850.jpg",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/deed.en",
   "match": "nearby"
@@ -2137,6 +2300,7 @@
   "licence": "CC BY 3.0",
   "author": "Willem van Aken, CSIRO",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/0/0c/CSIRO_ScienceImage_4378_Pelicans_black_swans_cormorants_and_other_water_birds.jpg/960px-CSIRO_ScienceImage_4378_Pelicans_black_swans_cormorants_and_other_water_birds.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:CSIRO_ScienceImage_4378_Pelicans_black_swans_cormorants_and_other_water_birds.jpg",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by/3.0",
   "match": "p18"
@@ -2149,6 +2313,7 @@
   "licence": "CC BY-SA 4.0",
   "author": "Kaarenmax19",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/f/fa/Murray_River%2C_overlooking_Chowilla_floodplain_from_Headings_Cliffs%2C_South_Australia.JPG/960px-Murray_River%2C_overlooking_Chowilla_floodplain_from_Headings_Cliffs%2C_South_Australia.JPG",
+  "page": "https://commons.wikimedia.org/wiki/File:Murray_River,_overlooking_Chowilla_floodplain_from_Headings_Cliffs,_South_Australia.JPG",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
   "match": "category"
@@ -2161,6 +2326,7 @@
   "licence": "CC BY 3.0",
   "author": "Willem van Aken, CSIRO",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/6/61/CSIRO_ScienceImage_4404_Chowilla_creek_scene_Chowilla_SA.jpg/960px-CSIRO_ScienceImage_4404_Chowilla_creek_scene_Chowilla_SA.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:CSIRO_ScienceImage_4404_Chowilla_creek_scene_Chowilla_SA.jpg",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by/3.0",
   "match": "category"
@@ -2173,6 +2339,7 @@
   "licence": "CC BY 3.0",
   "author": "Willem van Aken, CSIRO",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/a/ae/CSIRO_ScienceImage_4388_Water_lillies_swamp_warts_in_backwaters_of_the_Murray_River_north_of_Renmark_at_Chowilla_SA_1993.jpg/960px-CSIRO_ScienceImage_4388_Water_lillies_swamp_warts_in_backwaters_of_the_Murray_River_north_of_Renmark_at_Chowilla_SA_1993.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:CSIRO_ScienceImage_4388_Water_lillies_swamp_warts_in_backwaters_of_the_Murray_River_north_of_Renmark_at_Chowilla_SA_1993.jpg",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by/3.0",
   "match": "category"
@@ -2185,6 +2352,7 @@
   "licence": "CC BY-SA 4.0",
   "author": "Yuri Obst",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/2/20/Pike_River_Murray_River_National_Park_Riverland_South_Australia.jpg/960px-Pike_River_Murray_River_National_Park_Riverland_South_Australia.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Pike_River_Murray_River_National_Park_Riverland_South_Australia.jpg",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
   "match": "category"
@@ -2197,6 +2365,7 @@
   "licence": "CC BY-SA 2.0",
   "author": "Public_Domain",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/8/8f/Murray_River%2C_Murray_River_National_Park.jpg/960px-Murray_River%2C_Murray_River_National_Park.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Murray_River,_Murray_River_National_Park.jpg",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by-sa/2.0",
   "match": "category"
@@ -2209,6 +2378,7 @@
   "licence": "Public domain",
   "author": "Admella1859 ( talk )",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/b/be/Blue_Lake%2C_Mount_Gambier.jpg/960px-Blue_Lake%2C_Mount_Gambier.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Blue_Lake,_Mount_Gambier.jpg",
   "reviewed": false,
   "match": "item"
  },
@@ -2220,6 +2390,7 @@
   "licence": "CC BY-SA 3.0",
   "author": "No machine-readable author provided. Roo72 assumed (based on copyright claims).",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/2/2f/Mount_Gambier_Blue_Lake.jpg/960px-Mount_Gambier_Blue_Lake.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Mount_Gambier_Blue_Lake.jpg",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
   "match": "category"
@@ -2232,6 +2403,7 @@
   "licence": "CC BY-SA 2.5",
   "author": "Didier B ( Sam67fr )",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/c/c7/Blue_Lake_-_Mount_Gambier_-_Australia.jpg/960px-Blue_Lake_-_Mount_Gambier_-_Australia.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Blue_Lake_-_Mount_Gambier_-_Australia.jpg",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by-sa/2.5",
   "match": "category"
@@ -2244,6 +2416,7 @@
   "licence": "CC BY-SA 3.0",
   "author": "No machine-readable author provided. Roo72 assumed (based on copyright claims).",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/c/c5/Mount_Gambier_Blue_Lake_Banner.jpg/960px-Mount_Gambier_Blue_Lake_Banner.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Mount_Gambier_Blue_Lake_Banner.jpg",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
   "match": "category"
@@ -2329,6 +2502,7 @@
   "licence": "CC BY 2.0",
   "author": "Feral Arts",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/5/5b/Naracoorte_Caves_National_Park_1.jpg/960px-Naracoorte_Caves_National_Park_1.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Naracoorte_Caves_National_Park_1.jpg",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by/2.0",
   "match": "p18"
@@ -2341,6 +2515,7 @@
   "licence": "CC BY 2.0",
   "author": "Mark Whatmough",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/d/dc/Cave_diving_at_Piccaninnie_Ponds.jpg/960px-Cave_diving_at_Piccaninnie_Ponds.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Cave_diving_at_Piccaninnie_Ponds.jpg",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by/2.0",
   "match": "p18"
@@ -2365,6 +2540,7 @@
   "licence": "CC BY-SA 4.0",
   "author": "Cassie Jackson",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/1/1a/Tantanoola_Caves.jpg/960px-Tantanoola_Caves.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Tantanoola_Caves.jpg",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
   "match": "p18"
@@ -2377,6 +2553,7 @@
   "licence": "CC BY-SA 3.0",
   "author": "Mussklprozz",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/e/e6/LittleDesert.jpg/960px-LittleDesert.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:LittleDesert.jpg",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
   "match": "p18"
@@ -2389,6 +2566,7 @@
   "licence": "CC BY-SA 4.0",
   "author": "Molochhorridusarecool1970",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/b/bb/Bearded_dragon_Little_Desert_National_Park.jpg/960px-Bearded_dragon_Little_Desert_National_Park.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Bearded_dragon_Little_Desert_National_Park.jpg",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
   "match": "category"
@@ -2401,6 +2579,7 @@
   "licence": "CC BY-SA 4.0",
   "author": "Molochhorridusarecool1970",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/c/c0/Painted_dragon_Little_Desert_National_Park.jpg/960px-Painted_dragon_Little_Desert_National_Park.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Painted_dragon_Little_Desert_National_Park.jpg",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
   "match": "category"
@@ -2413,6 +2592,7 @@
   "licence": "CC BY-SA 4.0",
   "author": "Enguerrand Blanchy",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/6/6a/Broken_tree%2C_Little_Desert_National_Park.JPG/960px-Broken_tree%2C_Little_Desert_National_Park.JPG",
+  "page": "https://commons.wikimedia.org/wiki/File:Broken_tree,_Little_Desert_National_Park.JPG",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
   "match": "category"
@@ -2425,6 +2605,7 @@
   "licence": "Public domain",
   "author": "Spewmaster at English Wikipedia",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/f/fe/Glenelg_river_island_VIC_Australia.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Glenelg_river_island_VIC_Australia.jpg",
   "reviewed": false,
   "match": "p18"
  },
@@ -2436,6 +2617,7 @@
   "licence": "CC BY-SA 4.0",
   "author": "Dancar79",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/a/af/Jetty_along_Glenelg_River%2C_Victoria.jpg/960px-Jetty_along_Glenelg_River%2C_Victoria.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Jetty_along_Glenelg_River,_Victoria.jpg",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
   "match": "category"
@@ -2448,6 +2630,7 @@
   "licence": "CC BY-SA 4.0",
   "author": "Dancar79",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/e/e5/Morning_Mist_along_Glenelg_River%2C_Victoria.jpg/960px-Morning_Mist_along_Glenelg_River%2C_Victoria.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Morning_Mist_along_Glenelg_River,_Victoria.jpg",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
   "match": "category"
@@ -2460,6 +2643,7 @@
   "licence": "CC BY-SA 4.0",
   "author": "Dancar79",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/0/0a/Glenelg_River_Scenery.jpg/960px-Glenelg_River_Scenery.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Glenelg_River_Scenery.jpg",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
   "match": "category"
@@ -2472,6 +2656,7 @@
   "licence": "CC BY 3.0",
   "author": "John Coppi, CSIRO",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/0/0a/CSIRO_ScienceImage_4682_Casneauxs_Tree_with_the_ramparts_of_Wilpena_Pound_in_the_background_Flinders_Ranges_SA_1992.jpg/960px-CSIRO_ScienceImage_4682_Casneauxs_Tree_with_the_ramparts_of_Wilpena_Pound_in_the_background_Flinders_Ranges_SA_1992.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:CSIRO_ScienceImage_4682_Casneauxs_Tree_with_the_ramparts_of_Wilpena_Pound_in_the_background_Flinders_Ranges_SA_1992.jpg",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by/3.0",
   "match": "p18"
@@ -2484,6 +2669,7 @@
   "licence": "CC BY-SA 3.0",
   "author": "Peter Neaum",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/a/a6/Panorama_showing_the_Cazneaux_Tree%2C_with_Wilpena_Pound_in_the_background.jpg/960px-Panorama_showing_the_Cazneaux_Tree%2C_with_Wilpena_Pound_in_the_background.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Panorama_showing_the_Cazneaux_Tree,_with_Wilpena_Pound_in_the_background.jpg",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
   "match": "category"
@@ -2496,6 +2682,7 @@
   "licence": "CC BY 3.0",
   "author": "Peter Neaum",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/c/c6/Panorama_showing_the_Cazneaux_Tree%2C_Wilpena_Pound_and_the_range_beyond._Peter_Neaum._-_panoramio.jpg/960px-Panorama_showing_the_Cazneaux_Tree%2C_Wilpena_Pound_and_the_range_beyond._Peter_Neaum._-_panoramio.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Panorama_showing_the_Cazneaux_Tree,_Wilpena_Pound_and_the_range_beyond._Peter_Neaum._-_panoramio.jpg",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by/3.0",
   "match": "category"
@@ -2508,6 +2695,7 @@
   "licence": "CC BY 2.0",
   "author": "Heather from Adelaide, Australia",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/6/66/Cazneaux_Tree_-_Flinders_Ranges_National_Park_-_South_Australia_-_30_Dec._2005.jpg/960px-Cazneaux_Tree_-_Flinders_Ranges_National_Park_-_South_Australia_-_30_Dec._2005.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Cazneaux_Tree_-_Flinders_Ranges_National_Park_-_South_Australia_-_30_Dec._2005.jpg",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by/2.0",
   "match": "category"
@@ -2652,6 +2840,7 @@
   "licence": "CC BY-SA 3.0",
   "author": "self",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/c/c1/Rawnsley_Bluff_%28Flinders_Rangers%29.jpg/960px-Rawnsley_Bluff_%28Flinders_Rangers%29.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Rawnsley_Bluff_(Flinders_Rangers).jpg",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
   "match": "p18"
@@ -2664,6 +2853,7 @@
   "licence": "CC BY-SA 4.0",
   "author": "DXR",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/e/e6/Appealinna_Ruins%2C_Flinders_Ranges_20230211_2.jpg/960px-Appealinna_Ruins%2C_Flinders_Ranges_20230211_2.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Appealinna_Ruins,_Flinders_Ranges_20230211_2.jpg",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
   "match": "category"
@@ -2676,6 +2866,7 @@
   "licence": "CC BY-SA 4.0",
   "author": "DXR",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/5/5a/Appealinna_Ruins%2C_Flinders_Ranges_20230211_1.jpg/960px-Appealinna_Ruins%2C_Flinders_Ranges_20230211_1.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Appealinna_Ruins,_Flinders_Ranges_20230211_1.jpg",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
   "match": "category"
@@ -2688,6 +2879,7 @@
   "licence": "CC BY-SA 4.0",
   "author": "L. J. LaBarthe",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/1/14/Ikara-Flinders_Ranges_National_Park_02.jpg/960px-Ikara-Flinders_Ranges_National_Park_02.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Ikara-Flinders_Ranges_National_Park_02.jpg",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
   "match": "nearby"
@@ -2700,6 +2892,7 @@
   "licence": "CC BY-SA 3.0",
   "author": "Maelgwn",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/b/ba/Mountremarkableslope.jpg/960px-Mountremarkableslope.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Mountremarkableslope.jpg",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
   "match": "p18"
@@ -2712,6 +2905,7 @@
   "licence": "Public domain",
   "author": "Diceman~commonswiki",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/0/00/27_Mt_Remarkable_panorama_A.jpg/960px-27_Mt_Remarkable_panorama_A.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:27_Mt_Remarkable_panorama_A.jpg",
   "reviewed": false,
   "match": "category"
  },
@@ -2723,6 +2917,7 @@
   "licence": "CC BY-SA 3.0",
   "author": "Diceman",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/1/1f/Mt_Remarkable_summit.jpg/960px-Mt_Remarkable_summit.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Mt_Remarkable_summit.jpg",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
   "match": "category"
@@ -2735,6 +2930,7 @@
   "licence": "Public domain",
   "author": "Itsonlyme at English Wikipedia",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/7/71/Benbonyathe_Hill_%28NE%29.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Benbonyathe_Hill_(NE).jpg",
   "reviewed": false,
   "match": "p18"
  },
@@ -2746,6 +2942,7 @@
   "licence": "CC BY-SA 3.0",
   "author": "Peter Neaum",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/0/06/IMGP7018_-_Grindell%27s_Hut_pan_-_Vulkathunha-Gammon_Ranges_National_Park.jpg/960px-IMGP7018_-_Grindell%27s_Hut_pan_-_Vulkathunha-Gammon_Ranges_National_Park.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:IMGP7018_-_Grindell%27s_Hut_pan_-_Vulkathunha-Gammon_Ranges_National_Park.jpg",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
   "match": "category"
@@ -2758,6 +2955,7 @@
   "licence": "CC BY-SA 3.0",
   "author": "Kr.afol",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/f/f7/Kanyaka-Station.JPG/960px-Kanyaka-Station.JPG",
+  "page": "https://commons.wikimedia.org/wiki/File:Kanyaka-Station.JPG",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
   "match": "p18"
@@ -2770,6 +2968,7 @@
   "licence": "CC BY-SA 4.0",
   "author": "DXR",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/f/f3/Kanyaka_Station%2C_West_view_20230211_1.jpg/960px-Kanyaka_Station%2C_West_view_20230211_1.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Kanyaka_Station,_West_view_20230211_1.jpg",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
   "match": "category"
@@ -2782,6 +2981,7 @@
   "licence": "CC BY-SA 4.0",
   "author": "DXR",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/9/93/Kanyaka_Station%2C_North_view_20230211_1.jpg/960px-Kanyaka_Station%2C_North_view_20230211_1.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Kanyaka_Station,_North_view_20230211_1.jpg",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
   "match": "category"
@@ -2794,6 +2994,7 @@
   "licence": "CC BY-SA 4.0",
   "author": "Sam Wilson",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/8/8e/Old_shearers%27_buildings_at_Kanyaka_Station%2C_1989.png/960px-Old_shearers%27_buildings_at_Kanyaka_Station%2C_1989.png",
+  "page": "https://commons.wikimedia.org/wiki/File:Old_shearers%27_buildings_at_Kanyaka_Station,_1989.png",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
   "match": "category"
@@ -2890,6 +3091,7 @@
   "licence": "CC BY-SA 3.0",
   "author": "Wikipedian",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/c/c5/Almonta_Beach_panorama_-_panoramio.jpg/960px-Almonta_Beach_panorama_-_panoramio.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Almonta_Beach_panorama_-_panoramio.jpg",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
   "match": "p18"
@@ -2902,6 +3104,7 @@
   "licence": "CC BY-SA 3.0",
   "author": "Wikipedian",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/4/45/Almonta_Beach_looking_southwest_-_panoramio.jpg/960px-Almonta_Beach_looking_southwest_-_panoramio.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Almonta_Beach_looking_southwest_-_panoramio.jpg",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
   "match": "nearby"
@@ -2914,6 +3117,7 @@
   "licence": "CC BY-SA 2.0",
   "author": "Michael Coghlan from Adelaide, Australia",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/6/6a/Good_Place_to_Be_Alone_%2822510096396%29.jpg/960px-Good_Place_to_Be_Alone_%2822510096396%29.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Good_Place_to_Be_Alone_(22510096396).jpg",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by-sa/2.0",
   "match": "p18"
@@ -2926,6 +3130,7 @@
   "licence": "CC BY 2.0",
   "author": "Jacqui Barker",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/c/c5/Sunset_at_Lone_Pine_-_South_Australia_%28Explored%29.jpg/960px-Sunset_at_Lone_Pine_-_South_Australia_%28Explored%29.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Sunset_at_Lone_Pine_-_South_Australia_(Explored).jpg",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by/2.0",
   "match": "p18"
@@ -3034,6 +3239,7 @@
   "licence": "CC BY-SA 3.0",
   "author": "Ghoongta",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/3/37/Gawler_Rangest_National_Park.jpg/960px-Gawler_Rangest_National_Park.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Gawler_Rangest_National_Park.jpg",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
   "match": "p18"
@@ -3046,6 +3252,7 @@
   "licence": "Public domain",
   "author": "Diceman",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/1/13/01_Lake_Gilles_03.JPG/960px-01_Lake_Gilles_03.JPG",
+  "page": "https://commons.wikimedia.org/wiki/File:01_Lake_Gilles_03.JPG",
   "reviewed": false,
   "match": "p18"
  },
@@ -3057,6 +3264,7 @@
   "licence": "Public domain",
   "author": "Diceman",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/d/d0/01_Lake_Gilles_05.JPG/960px-01_Lake_Gilles_05.JPG",
+  "page": "https://commons.wikimedia.org/wiki/File:01_Lake_Gilles_05.JPG",
   "reviewed": false,
   "match": "category"
  },
@@ -3068,6 +3276,7 @@
   "licence": "Public domain",
   "author": "Diceman",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/a/ad/01_Lake_Gilles_07.JPG/960px-01_Lake_Gilles_07.JPG",
+  "page": "https://commons.wikimedia.org/wiki/File:01_Lake_Gilles_07.JPG",
   "reviewed": false,
   "match": "category"
  },
@@ -3079,6 +3288,7 @@
   "licence": "Public domain",
   "author": "Diceman~commonswiki",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/5/5b/22_Yangie_Bay_06.JPG/960px-22_Yangie_Bay_06.JPG",
+  "page": "https://commons.wikimedia.org/wiki/File:22_Yangie_Bay_06.JPG",
   "reviewed": false,
   "match": "p18"
  },
@@ -3090,6 +3300,7 @@
   "licence": "CC BY-SA 3.0",
   "author": "User Tirin on en.wikipedia",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/2/25/Coffin_Bay_National_Park_sunrise.jpg/960px-Coffin_Bay_National_Park_sunrise.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Coffin_Bay_National_Park_sunrise.jpg",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
   "match": "category"
@@ -3102,6 +3313,7 @@
   "licence": "Public domain",
   "author": "Diceman~commonswiki",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/d/d4/19_Coffin_Bay_CP_lookout_12.JPG/960px-19_Coffin_Bay_CP_lookout_12.JPG",
+  "page": "https://commons.wikimedia.org/wiki/File:19_Coffin_Bay_CP_lookout_12.JPG",
   "reviewed": false,
   "match": "category"
  },
@@ -3113,6 +3325,7 @@
   "licence": "CC BY-SA 3.0",
   "author": "The original uploader was Tirin at English Wikipedia .",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/f/f8/Coffin_Bay_National_Park_limestone_cliffs.jpg/960px-Coffin_Bay_National_Park_limestone_cliffs.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Coffin_Bay_National_Park_limestone_cliffs.jpg",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
   "match": "category"
@@ -3125,6 +3338,7 @@
   "licence": "CC BY 2.0",
   "author": "Jacqui Barker",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/0/08/Seaside_Garden_-_Curtar_Rocks_Port_Lincoln_National_Park_-_South_Australia.jpg/960px-Seaside_Garden_-_Curtar_Rocks_Port_Lincoln_National_Park_-_South_Australia.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Seaside_Garden_-_Curtar_Rocks_Port_Lincoln_National_Park_-_South_Australia.jpg",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by/2.0",
   "match": "p18"
@@ -3137,6 +3351,7 @@
   "licence": "CC BY-SA 3.0",
   "author": "en:User:Ghoongta",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/0/01/Lincoln_NP_Wanna.jpg/960px-Lincoln_NP_Wanna.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Lincoln_NP_Wanna.jpg",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
   "match": "p18"
@@ -3149,6 +3364,7 @@
   "licence": "CC BY-SA 4.0",
   "author": "Macropod",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/c/c8/Costal_track%2C_Lincoln_National_Park%2C_South_Australia.JPG/960px-Costal_track%2C_Lincoln_National_Park%2C_South_Australia.JPG",
+  "page": "https://commons.wikimedia.org/wiki/File:Costal_track,_Lincoln_National_Park,_South_Australia.JPG",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
   "match": "category"
@@ -3245,6 +3461,7 @@
   "licence": "CC BY-SA 3.0",
   "author": "Original uploader was FedLawyer at en.wikipedia",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/8/84/Masons_Falls.JPG/960px-Masons_Falls.JPG",
+  "page": "https://commons.wikimedia.org/wiki/File:Masons_Falls.JPG",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
   "match": "p18"
@@ -3269,6 +3486,7 @@
   "licence": "CC BY 3.0",
   "author": "Mattinbgn ( talk · contribs )",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/1/1d/Yarra_Ranges_National_Park.JPG/960px-Yarra_Ranges_National_Park.JPG",
+  "page": "https://commons.wikimedia.org/wiki/File:Yarra_Ranges_National_Park.JPG",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by/3.0",
   "match": "p18"
@@ -3305,6 +3523,7 @@
   "licence": "Public domain",
   "author": "Patche99z",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/a/a6/Sherbrooke_forest_Victoria_220rs.jpg/960px-Sherbrooke_forest_Victoria_220rs.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Sherbrooke_forest_Victoria_220rs.jpg",
   "reviewed": false,
   "match": "p18"
  },
@@ -3388,6 +3607,7 @@
   "licence": "CC BY-SA 4.0",
   "author": "Tony f",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/b/b1/Churchill-channel.jpg/960px-Churchill-channel.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Churchill-channel.jpg",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
   "match": "p18"
@@ -3424,6 +3644,7 @@
   "licence": "CC BY 3.0",
   "author": "Nick carson",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/d/dc/Warrandyte_State_Park_backburning_08.JPG/960px-Warrandyte_State_Park_backburning_08.JPG",
+  "page": "https://commons.wikimedia.org/wiki/File:Warrandyte_State_Park_backburning_08.JPG",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by/3.0",
   "match": "p18"
@@ -3436,6 +3657,7 @@
   "licence": "CC BY 2.0",
   "author": "Chris Phutully from Australia",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/4/42/National_Rhododendron_Garden_%2810220988783%29.jpg/960px-National_Rhododendron_Garden_%2810220988783%29.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:National_Rhododendron_Garden_(10220988783).jpg",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by/2.0",
   "match": "p18"
@@ -3484,6 +3706,7 @@
   "licence": "CC BY-SA 3.0",
   "author": "The original uploader was Jaimierodd at English Wikipedia .",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/8/8c/Aire_River.jpg/960px-Aire_River.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Aire_River.jpg",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
   "match": "item"
@@ -3580,6 +3803,7 @@
   "licence": "CC BY-SA 4.0",
   "author": "Dietmar Rabich",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/4/4e/Beech_Forest_%28AU%29%2C_Great_Otway_National_Park%2C_Beauchamp_Falls_--_2019_--_1271.jpg/960px-Beech_Forest_%28AU%29%2C_Great_Otway_National_Park%2C_Beauchamp_Falls_--_2019_--_1271.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Beech_Forest_(AU),_Great_Otway_National_Park,_Beauchamp_Falls_--_2019_--_1271.jpg",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
   "match": "p18"
@@ -3616,6 +3840,7 @@
   "licence": "CC BY-SA 3.0",
   "author": "Mikeybear",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/4/42/20100102_Triplet_Falls_-_Otway_Ranges_-_Victoria_-_Australia.JPG/960px-20100102_Triplet_Falls_-_Otway_Ranges_-_Victoria_-_Australia.JPG",
+  "page": "https://commons.wikimedia.org/wiki/File:20100102_Triplet_Falls_-_Otway_Ranges_-_Victoria_-_Australia.JPG",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
   "match": "p18"
@@ -3640,6 +3865,7 @@
   "licence": "CC BY-SA 4.0",
   "author": "Ari Moore",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/d/d4/Erskine_Falls.jpg/960px-Erskine_Falls.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Erskine_Falls.jpg",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
   "match": "p18"
@@ -3688,6 +3914,7 @@
   "licence": "CC BY-SA 3.0",
   "author": "Diliff",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/3/36/Hopetoun_falls.jpg/960px-Hopetoun_falls.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Hopetoun_falls.jpg",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
   "match": "p18"
@@ -3736,6 +3963,7 @@
   "licence": "CC BY 4.0",
   "author": "1geel0ng1",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/0/02/Glasgow_Falls.jpg/960px-Glasgow_Falls.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Glasgow_Falls.jpg",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by/4.0",
   "match": "p18"
@@ -3748,6 +3976,7 @@
   "licence": "CC BY 4.0",
   "author": "1geel0ng1",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/3/37/Sabine_Falls.jpg/960px-Sabine_Falls.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Sabine_Falls.jpg",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by/4.0",
   "match": "p18"
@@ -3784,6 +4013,7 @@
   "licence": "CC BY 4.0",
   "author": "1geel0ng1",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/e/e4/Slender_Falls.jpg/960px-Slender_Falls.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Slender_Falls.jpg",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by/4.0",
   "match": "p18"
@@ -3796,6 +4026,7 @@
   "licence": "CC BY-SA 3.0",
   "author": "Shuicai",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/e/e1/Henderson_Falls_Lorne_Victoria_Australia_-_panoramio.jpg/960px-Henderson_Falls_Lorne_Victoria_Australia_-_panoramio.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Henderson_Falls_Lorne_Victoria_Australia_-_panoramio.jpg",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
   "match": "item"
@@ -3808,6 +4039,7 @@
   "licence": "CC BY-SA 4.0",
   "author": "Faj2323",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/2/28/150208-009_Lower_Kalimna_Falls.jpg/960px-150208-009_Lower_Kalimna_Falls.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:150208-009_Lower_Kalimna_Falls.jpg",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
   "match": "item"
@@ -3844,6 +4076,7 @@
   "licence": "CC BY-SA 4.0",
   "author": "XXMores",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/e/ee/Sunrise_over_the_beach.jpg/960px-Sunrise_over_the_beach.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Sunrise_over_the_beach.jpg",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
   "match": "p18"
@@ -3892,6 +4125,7 @@
   "licence": "CC BY-SA 4.0",
   "author": "Michael J Fromholtz",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/b/ba/Bells_Beach_2019.jpg/960px-Bells_Beach_2019.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Bells_Beach_2019.jpg",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
   "match": "p18"
@@ -3928,6 +4162,7 @@
   "licence": "CC BY 2.0",
   "author": "Rob Young from United Kingdom",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/1/1d/Johanna_Beach%2C_Victoria_%281303948110%29.jpg/960px-Johanna_Beach%2C_Victoria_%281303948110%29.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Johanna_Beach,_Victoria_(1303948110).jpg",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by/2.0",
   "match": "p18"
@@ -3940,6 +4175,7 @@
   "licence": "CC BY 3.0",
   "author": "Emin Başar ÖZDEMİR",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/d/d2/Aireys_Inlet_-_Fairhaven_VIC_3231%2C_Australia_-_panoramio_%283%29.jpg/960px-Aireys_Inlet_-_Fairhaven_VIC_3231%2C_Australia_-_panoramio_%283%29.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Aireys_Inlet_-_Fairhaven_VIC_3231,_Australia_-_panoramio_(3).jpg",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by/3.0",
   "match": "p18"
@@ -3952,6 +4188,7 @@
   "licence": "CC BY 2.0",
   "author": "Tom Reynolds from Melbourne, Australia",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/a/ab/Fairhaven-weekend-saturday045_%281671298325%29.jpg/960px-Fairhaven-weekend-saturday045_%281671298325%29.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Fairhaven-weekend-saturday045_(1671298325).jpg",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by/2.0",
   "match": "p18"
@@ -3976,6 +4213,7 @@
   "licence": "CC BY-SA 2.0",
   "author": "Tony Bowden from Tallinn, Estonia",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/6/6a/Point_Addis_Marine_National_Park.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Point_Addis_Marine_National_Park.jpg",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by-sa/2.0",
   "match": "p18"
@@ -3988,6 +4226,7 @@
   "licence": "Public domain",
   "author": "Biatch at English Wikipedia",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/0/08/Lake_elizabeth.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Lake_elizabeth.jpg",
   "reviewed": false,
   "match": "p18"
  },
@@ -4011,6 +4250,7 @@
   "licence": "CC BY-SA 3.0",
   "author": "Rudolph89",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/6/67/Pittosporum_tenuifolium_11.JPG/960px-Pittosporum_tenuifolium_11.JPG",
+  "page": "https://commons.wikimedia.org/wiki/File:Pittosporum_tenuifolium_11.JPG",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
   "match": "p18"
@@ -4071,6 +4311,7 @@
   "licence": "CC BY-SA 4.0",
   "author": "Made agus devayana",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/7/77/Banyumala_Waterfall.jpg/960px-Banyumala_Waterfall.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Banyumala_Waterfall.jpg",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
   "match": "p18"
@@ -4119,6 +4360,7 @@
   "licence": "CC BY-SA 4.0",
   "author": "Ken Eckert",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/e/e2/Gitgit_Waterfall%2C_Campuhan_area%2C_Bali%2C_Indonesia.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Gitgit_Waterfall,_Campuhan_area,_Bali,_Indonesia.jpg",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
   "match": "p18"
@@ -4131,6 +4373,7 @@
   "licence": "CC BY-SA 3.0",
   "author": "Stefan Fussan",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/6/6f/Spray_Waterfall_%28Banyu-Wana-Waterfalls%29_SF0001.jpg/960px-Spray_Waterfall_%28Banyu-Wana-Waterfalls%29_SF0001.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Spray_Waterfall_(Banyu-Wana-Waterfalls)_SF0001.jpg",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
   "match": "p18"
@@ -4143,6 +4386,7 @@
   "licence": "CC BY-SA 3.0",
   "author": "Stefan Fussan",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/e/e5/Two_Waterfall_%28Banyu-Wana-Waterfalls%29_SF0001.jpg/960px-Two_Waterfall_%28Banyu-Wana-Waterfalls%29_SF0001.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Two_Waterfall_(Banyu-Wana-Waterfalls)_SF0001.jpg",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
   "match": "p18"
@@ -4155,6 +4399,7 @@
   "licence": "CC BY-SA 3.0",
   "author": "Stefan Fussan",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/4/47/Banyu_Wana_Amertha_Waterfall_SF0001.jpg/960px-Banyu_Wana_Amertha_Waterfall_SF0001.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Banyu_Wana_Amertha_Waterfall_SF0001.jpg",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
   "match": "p18"
@@ -4203,6 +4448,7 @@
   "licence": "CC BY-SA 3.0",
   "author": "Unknown",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/c/c0/Morning_of_Lovina_Beach_200507-6.jpg/960px-Morning_of_Lovina_Beach_200507-6.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Morning_of_Lovina_Beach_200507-6.jpg",
   "reviewed": false,
   "match": "p18"
  },
@@ -4226,6 +4472,7 @@
   "licence": "CC BY-SA 3.0",
   "author": "Merbabu",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/4/46/Monkey_Forest.jpg/960px-Monkey_Forest.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Monkey_Forest.jpg",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
   "match": "p18"
@@ -4238,6 +4485,7 @@
   "licence": "Public domain",
   "author": "No machine-readable author provided. Hullie assumed (based on copyright claims).",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/3/38/Bali_Botanic_Garden_entrance_gate_Indonesia.jpg/960px-Bali_Botanic_Garden_entrance_gate_Indonesia.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Bali_Botanic_Garden_entrance_gate_Indonesia.jpg",
   "reviewed": false,
   "match": "p18"
  },
@@ -4285,6 +4533,7 @@
   "licence": "CC BY-SA 4.0",
   "author": "Michael Gunther",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/8/85/Entrance_Gate%2C_Ubud_Palace%2C_Bali_1639.jpg/960px-Entrance_Gate%2C_Ubud_Palace%2C_Bali_1639.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Entrance_Gate,_Ubud_Palace,_Bali_1639.jpg",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
   "match": "p18"
@@ -4333,6 +4582,7 @@
   "licence": "CC BY-SA 3.0",
   "author": "Poyt448 Peter Woodard",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/5/5a/Perrys_Lookdown_2010.jpg/960px-Perrys_Lookdown_2010.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Perrys_Lookdown_2010.jpg",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
   "match": "p18"
@@ -4345,6 +4595,7 @@
   "licence": "CC BY-SA 4.0",
   "author": "Chris.sherlock2",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/a/ad/Duke_and_Duchess_of_York_Lookout_04.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Duke_and_Duchess_of_York_Lookout_04.jpg",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
   "match": "p18"
@@ -4357,6 +4608,7 @@
   "licence": "CC BY-SA 4.0",
   "author": "Maksym Kozlenko",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/a/af/Govetts_leap.jpg/960px-Govetts_leap.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Govetts_leap.jpg",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
   "match": "p18"
@@ -4369,6 +4621,7 @@
   "licence": "CC BY 2.0",
   "author": "Photographic Collection from Australia",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/8/85/Bridal_Veil_Falls_at_Leura_%282549703242%29.jpg/960px-Bridal_Veil_Falls_at_Leura_%282549703242%29.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Bridal_Veil_Falls_at_Leura_(2549703242).jpg",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by/2.0",
   "match": "p18"
@@ -4381,6 +4634,7 @@
   "licence": "CC BY-SA 3.0",
   "author": "JERRYE &amp; ROY KLOTZ MD",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/b/bf/KATOOMBA_FALLS.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:KATOOMBA_FALLS.jpg",
   "reviewed": false,
   "match": "p18"
  },
@@ -4392,6 +4646,7 @@
   "licence": "CC BY 3.0",
   "author": "Maurice van Creij",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/c/c9/Beauchamp_Falls_-_panoramio_%287%29.jpg/960px-Beauchamp_Falls_-_panoramio_%287%29.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Beauchamp_Falls_-_panoramio_(7).jpg",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by/3.0",
   "match": "p18"
@@ -4404,6 +4659,7 @@
   "licence": "CC BY-SA 3.0",
   "author": "Diliff",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/3/30/Upper_Wentworth_Falls_3%2C_NSW%2C_Australia_-_Nov_2008.jpg/960px-Upper_Wentworth_Falls_3%2C_NSW%2C_Australia_-_Nov_2008.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Upper_Wentworth_Falls_3,_NSW,_Australia_-_Nov_2008.jpg",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
   "match": "p18"
@@ -4416,6 +4672,7 @@
   "licence": "CC BY-SA 3.0",
   "author": "Adam.J.W.C.",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/c/ce/Rainforest%2CbluemountainsNSW.jpg/960px-Rainforest%2CbluemountainsNSW.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Rainforest,bluemountainsNSW.jpg",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
   "match": "p18"
@@ -4428,6 +4685,7 @@
   "licence": "CC BY-SA 4.0",
   "author": "Chris.sherlock2",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/f/ff/Wentworth_Falls_Lake_Park_38.jpg/960px-Wentworth_Falls_Lake_Park_38.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Wentworth_Falls_Lake_Park_38.jpg",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
   "match": "p18"
@@ -4440,6 +4698,7 @@
   "licence": "CC BY 4.0",
   "author": "Heritage Council of NSW",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/5/56/595_-_Weatherboard_Inn_Archaeological_Site_-_PCO_Plan_Number_595_%285045260p1%29.jpg/960px-595_-_Weatherboard_Inn_Archaeological_Site_-_PCO_Plan_Number_595_%285045260p1%29.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:595_-_Weatherboard_Inn_Archaeological_Site_-_PCO_Plan_Number_595_(5045260p1).jpg",
   "reviewed": false,
   "match": "p18"
  },
@@ -4451,6 +4710,7 @@
   "licence": "CC BY-SA 2.0",
   "author": "jacobharrisau",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/5/52/Alum_Cliffs_at_Taroona%2C_Tasmania.jpg/960px-Alum_Cliffs_at_Taroona%2C_Tasmania.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Alum_Cliffs_at_Taroona,_Tasmania.jpg",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by-sa/2.0",
   "match": "item"
@@ -4463,6 +4723,7 @@
   "licence": "CC BY-SA 2.0",
   "author": "Cowirrie",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/6/6b/Pelvarata_Falls.jpg/960px-Pelvarata_Falls.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Pelvarata_Falls.jpg",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by-sa/2.0",
   "match": "p18"
@@ -4475,6 +4736,7 @@
   "licence": "CC BY-SA 3.0",
   "author": "JJ Harrison ( https://www.jjharrison.com.au/ )",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/c/c5/Silver_Falls_2.jpg/960px-Silver_Falls_2.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Silver_Falls_2.jpg",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
   "match": "item"
@@ -4487,6 +4749,20 @@
   "licence": "CC BY-SA 3.0",
   "author": "JJ Harrison ( https://www.jjharrison.com.au/ )",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/4/4f/Strickland_Falls.jpg/960px-Strickland_Falls.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Strickland_Falls.jpg",
+  "reviewed": false,
+  "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+  "match": "item"
+ },
+ {
+  "id": "osm:n6390673085",
+  "name": "New Town Falls",
+  "region": "tas-hobart",
+  "file": "File:New Town Falls.jpg",
+  "licence": "CC BY-SA 3.0",
+  "author": "JJ Harrison ( https://www.jjharrison.com.au/ )",
+  "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/d/db/New_Town_Falls.jpg/960px-New_Town_Falls.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:New_Town_Falls.jpg",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
   "match": "item"
@@ -4499,6 +4775,7 @@
   "licence": "CC BY-SA 4.0",
   "author": "Jimmyjrg",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/3/31/Little_Howrah_Beach_sign.jpg/960px-Little_Howrah_Beach_sign.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Little_Howrah_Beach_sign.jpg",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
   "match": "p18"
@@ -4511,6 +4788,7 @@
   "licence": "CC BY-SA 2.0",
   "author": "jacobharrisau",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/2/2e/Taroona_Hinsby_Beach.jpg/960px-Taroona_Hinsby_Beach.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Taroona_Hinsby_Beach.jpg",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by-sa/2.0",
   "match": "p18"
@@ -4523,6 +4801,7 @@
   "licence": "CC BY-SA 4.0",
   "author": "Spaceboy56",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/a/af/Early_morning_Long_Beach_Sandy_Bay_2.jpg/960px-Early_morning_Long_Beach_Sandy_Bay_2.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Early_morning_Long_Beach_Sandy_Bay_2.jpg",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
   "match": "p18"
@@ -4535,6 +4814,7 @@
   "licence": "CC BY-SA 3.0",
   "author": "mknife",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/4/44/Seven_Mile_beach_12_March_2013_-_panoramio.jpg/960px-Seven_Mile_beach_12_March_2013_-_panoramio.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Seven_Mile_beach_12_March_2013_-_panoramio.jpg",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
   "match": "p18"
@@ -4547,6 +4827,7 @@
   "licence": "CC BY-SA 3.0",
   "author": "zpunout",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/c/ca/Beach_at_Snug%2C_near_Hobart%2C_Australia_-_panoramio.jpg/960px-Beach_at_Snug%2C_near_Hobart%2C_Australia_-_panoramio.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Beach_at_Snug,_near_Hobart,_Australia_-_panoramio.jpg",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
   "match": "p18"
@@ -4559,6 +4840,7 @@
   "licence": "CC BY-SA 3.0",
   "author": "Stephen Edmonds",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/0/0b/Afternoon_stroll_-_panoramio.jpg/960px-Afternoon_stroll_-_panoramio.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Afternoon_stroll_-_panoramio.jpg",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
   "match": "p18"
@@ -4571,6 +4853,7 @@
   "licence": "CC BY-SA 3.0",
   "author": "JJ Harrison ( https://www.jjharrison.com.au/ )",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/5/5d/Salamanca_Market_2010.jpg/960px-Salamanca_Market_2010.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Salamanca_Market_2010.jpg",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
   "match": "p18"
@@ -4583,6 +4866,7 @@
   "licence": "CC BY 2.0",
   "author": "thinboyfatter",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/8/82/Caloundra%2C_Queensland_-_Golden_Beach_1.jpg/960px-Caloundra%2C_Queensland_-_Golden_Beach_1.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Caloundra,_Queensland_-_Golden_Beach_1.jpg",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by/2.0",
   "match": "p18"
@@ -4595,6 +4879,7 @@
   "licence": "CC BY 2.0",
   "author": "Flickr user: Mountain/ \\Ash",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/7/71/Peregian_Beach%2C_2012.jpg/960px-Peregian_Beach%2C_2012.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Peregian_Beach,_2012.jpg",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by/2.0",
   "match": "p18"
@@ -4607,6 +4892,7 @@
   "licence": "CC BY 3.0",
   "author": "Tanya Dedyukhina",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/1/18/Mooloolaba_Beach_-_panoramio.jpg/960px-Mooloolaba_Beach_-_panoramio.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Mooloolaba_Beach_-_panoramio.jpg",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by/3.0",
   "match": "p18"
@@ -4619,8 +4905,22 @@
   "licence": "CC BY-SA 3.0",
   "author": "Bconradwilliams",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/6/61/Noosa_Main_Beach%2C_Queensland%2C_Australia.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Noosa_Main_Beach,_Queensland,_Australia.jpg",
   "reviewed": false,
   "match": "p18"
+ },
+ {
+  "id": "osm:w193848579",
+  "name": "Tea Tree Bay",
+  "region": "qld-sunshine-hinterland",
+  "file": "File:Tea Tree Bay 4.jpg",
+  "licence": "CC BY-SA 4.0",
+  "author": "Misaochan2",
+  "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/b/b2/Tea_Tree_Bay_4.jpg/960px-Tea_Tree_Bay_4.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Tea_Tree_Bay_4.jpg",
+  "reviewed": false,
+  "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "match": "item"
  },
  {
   "id": "osm:r1506302",
@@ -4630,6 +4930,7 @@
   "licence": "CC BY 2.5",
   "author": "No machine-readable author provided. RaffiKojian assumed (based on copyright cla",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/0/04/Noosa_head-raffi_kojian-CIMG6549.JPG/960px-Noosa_head-raffi_kojian-CIMG6549.JPG",
+  "page": "https://commons.wikimedia.org/wiki/File:Noosa_head-raffi_kojian-CIMG6549.JPG",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by/2.5",
   "match": "p18"
@@ -4642,6 +4943,7 @@
   "licence": "CC BY-SA 3.0",
   "author": "albinfo",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/5/59/Mount_Coolum_003.jpg/960px-Mount_Coolum_003.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Mount_Coolum_003.jpg",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
   "match": "p18"
@@ -4654,6 +4956,7 @@
   "licence": "Public domain",
   "author": "Unknown author",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/5/5b/Fraser_Island_Cathedral_cliffs.jpg/960px-Fraser_Island_Cathedral_cliffs.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Fraser_Island_Cathedral_cliffs.jpg",
   "reviewed": false,
   "match": "p18"
  },
@@ -4665,6 +4968,7 @@
   "licence": "CC BY-SA 3.0",
   "author": "Unknown",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/5/56/Glasshouse_mountain.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Glasshouse_mountain.jpg",
   "reviewed": false,
   "match": "p18"
  },
@@ -4676,6 +4980,7 @@
   "licence": "CC BY-SA 3.0",
   "author": "Michal Hope",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/4/48/Mooloolah_River_National_Park_-_panoramio.jpg/960px-Mooloolah_River_National_Park_-_panoramio.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Mooloolah_River_National_Park_-_panoramio.jpg",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
   "match": "p18"
@@ -4688,6 +4993,7 @@
   "licence": "CC BY-SA 4.0",
   "author": "Calistemon",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/1/1d/Redgate_Beach%2C_Leeuwin-Naturaliste_National_Park%2C_February_2021_01.jpg/960px-Redgate_Beach%2C_Leeuwin-Naturaliste_National_Park%2C_February_2021_01.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Redgate_Beach,_Leeuwin-Naturaliste_National_Park,_February_2021_01.jpg",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
   "match": "p18"
@@ -4700,6 +5006,7 @@
   "licence": "CC BY 2.5 au",
   "author": "Gnangarra",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/6/64/Meelup_beach_gnangarra_11.JPG/960px-Meelup_beach_gnangarra_11.JPG",
+  "page": "https://commons.wikimedia.org/wiki/File:Meelup_beach_gnangarra_11.JPG",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by/2.5/au/deed.en",
   "match": "p18"
@@ -4712,6 +5019,7 @@
   "licence": "CC BY-SA 4.0",
   "author": "Bahnfrend",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/c/c4/Yallingup_Beach%2C_2015_%2801%29.JPG/960px-Yallingup_Beach%2C_2015_%2801%29.JPG",
+  "page": "https://commons.wikimedia.org/wiki/File:Yallingup_Beach,_2015_(01).JPG",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
   "match": "item"
@@ -4724,6 +5032,7 @@
   "licence": "CC BY-SA 4.0",
   "author": "Bahnfrend",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/2/25/Smiths_Beach%2C_2015_%2804%29.JPG/960px-Smiths_Beach%2C_2015_%2804%29.JPG",
+  "page": "https://commons.wikimedia.org/wiki/File:Smiths_Beach,_2015_(04).JPG",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
   "match": "item"
@@ -4736,6 +5045,7 @@
   "licence": "CC BY-SA 4.0",
   "author": "Jessica Meeuwig",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/d/df/Tiger_shark_%40_Geographe_Marine_Park.jpg/960px-Tiger_shark_%40_Geographe_Marine_Park.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Tiger_shark_@_Geographe_Marine_Park.jpg",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
   "match": "p18"
@@ -4748,6 +5058,7 @@
   "licence": "CC BY-SA 2.0",
   "author": "Bram Souffreau",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/3/3b/Leeuwin-Naturaliste.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Leeuwin-Naturaliste.jpg",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by-sa/2.0",
   "match": "p18"
@@ -4760,6 +5071,7 @@
   "licence": "CC BY-SA 4.0",
   "author": "Calistemon",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/7/75/Ruins_of_Wallcliffe_House%2C_September_2016_01.jpg/960px-Ruins_of_Wallcliffe_House%2C_September_2016_01.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Ruins_of_Wallcliffe_House,_September_2016_01.jpg",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
   "match": "p18"
@@ -4772,6 +5084,7 @@
   "licence": "CC BY-SA 3.0",
   "author": "Grapeman4",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/1/1b/Ben-Lomond-mountain.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Ben-Lomond-mountain.jpg",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
   "match": "p18"
@@ -4784,6 +5097,7 @@
   "licence": "CC BY-SA 4.0",
   "author": "Sgroey",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/6/65/Sugar_Loaf_2.jpg/960px-Sugar_Loaf_2.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Sugar_Loaf_2.jpg",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
   "match": "p18"
@@ -4796,6 +5110,7 @@
   "licence": "Public domain",
   "author": "Wikikiwiman at English Wikipedia",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/4/42/MilfordSound.jpg/960px-MilfordSound.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:MilfordSound.jpg",
   "reviewed": false,
   "match": "p18"
  },
@@ -4807,6 +5122,7 @@
   "licence": "CC BY-SA 3.0",
   "author": "fr:Utilisateur:FRED The original uploader was FRED at French Wikipedia .",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/6/64/Queenstown.Gardens.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Queenstown.Gardens.jpg",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
   "match": "p18"
@@ -4819,6 +5135,7 @@
   "licence": "CC BY-SA 3.0",
   "author": "Quilt Phase",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/8/8b/Waiau_Falls.jpg/960px-Waiau_Falls.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Waiau_Falls.jpg",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
   "match": "p18"
@@ -4831,6 +5148,7 @@
   "licence": "CC BY-SA 2.0",
   "author": "Steve Cadman from London, U.K.",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/9/96/Cook%27s_Bay_near_Whitianga%2C_New_Zealand.jpg/960px-Cook%27s_Bay_near_Whitianga%2C_New_Zealand.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Cook%27s_Bay_near_Whitianga,_New_Zealand.jpg",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by-sa/2.0",
   "match": "p18"
@@ -4843,6 +5161,7 @@
   "licence": "CC BY-SA 4.0",
   "author": "W. Bulach",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/4/40/00_23_0963_Hot_Water_Beach_-_NZ%2C_Coromandel.jpg/960px-00_23_0963_Hot_Water_Beach_-_NZ%2C_Coromandel.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:00_23_0963_Hot_Water_Beach_-_NZ,_Coromandel.jpg",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
   "match": "p18"
@@ -4855,6 +5174,7 @@
   "licence": "CC BY-SA 3.0",
   "author": "Pseudopanax at English Wikipedia",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/4/43/Overlooking_New_Chums_Beach.jpg/960px-Overlooking_New_Chums_Beach.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Overlooking_New_Chums_Beach.jpg",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
   "match": "p18"
@@ -4867,6 +5187,7 @@
   "licence": "CC BY 4.0",
   "author": "Prosperosity",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/f/f4/Pauanui_Beach_20170812_152104.jpg/960px-Pauanui_Beach_20170812_152104.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Pauanui_Beach_20170812_152104.jpg",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by/4.0",
   "match": "p18"
@@ -4879,6 +5200,7 @@
   "licence": "Public domain",
   "author": "Autodelta85 at Italian Wikipedia",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/7/7f/Sta_Croce.jpg/960px-Sta_Croce.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Sta_Croce.jpg",
   "reviewed": false,
   "match": "p18"
  },
@@ -4890,6 +5212,7 @@
   "licence": "CC BY-SA 3.0",
   "author": "No machine-readable author provided. Alex1011 assumed (based on copyright claims",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/3/33/Neuner.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Neuner.jpg",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
   "match": "p18"
@@ -4902,6 +5225,7 @@
   "licence": "CC BY 2.5",
   "author": "No machine-readable author provided. Alex1011 assumed (based on copyright claims",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/a/a3/Wengen2.jpg/960px-Wengen2.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Wengen2.jpg",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by/2.5",
   "match": "p18"
@@ -4914,6 +5238,7 @@
   "licence": "CC BY-SA 4.0",
   "author": "2015 Michael 2015",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/3/3c/Monte_Piana_2324_m%2C_2012-07-04.jpg/960px-Monte_Piana_2324_m%2C_2012-07-04.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Monte_Piana_2324_m,_2012-07-04.jpg",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
   "match": "p18"
@@ -4926,6 +5251,7 @@
   "licence": "CC BY-SA 3.0",
   "author": "Svíčková",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/7/74/Hohe_Gaisl_from_Auronzo_hut.JPG/960px-Hohe_Gaisl_from_Auronzo_hut.JPG",
+  "page": "https://commons.wikimedia.org/wiki/File:Hohe_Gaisl_from_Auronzo_hut.JPG",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
   "match": "p18"
@@ -4938,6 +5264,7 @@
   "licence": "CC BY 2.5",
   "author": "No machine-readable author provided. Alex1011 assumed (based on copyright claims",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/e/e5/ArmZehnerKreuzkofel.jpg/960px-ArmZehnerKreuzkofel.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:ArmZehnerKreuzkofel.jpg",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by/2.5",
   "match": "p18"
@@ -4950,6 +5277,7 @@
   "licence": "CC BY-SA 4.0",
   "author": "Szalmo",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/7/7f/Gruppo_del_Catinaccio_dal_%22Rosengarten%22_%28%22giardino_delle_rose%22%29.jpg/960px-Gruppo_del_Catinaccio_dal_%22Rosengarten%22_%28%22giardino_delle_rose%22%29.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Gruppo_del_Catinaccio_dal_%22Rosengarten%22_(%22giardino_delle_rose%22).jpg",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
   "match": "p18"
@@ -4962,6 +5290,7 @@
   "licence": "CC BY-SA 4.0",
   "author": "Pkuczynski",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/c/c8/V%C3%B6lser_Weiher_%28Piotr_Kuczynski%29.jpg/960px-V%C3%B6lser_Weiher_%28Piotr_Kuczynski%29.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:V%C3%B6lser_Weiher_(Piotr_Kuczynski).jpg",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
   "match": "p18"
@@ -4974,6 +5303,7 @@
   "licence": "CC BY-SA 4.0",
   "author": "Luigi Rossini",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/a/ac/Seceda_e_nuvole.jpg/960px-Seceda_e_nuvole.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Seceda_e_nuvole.jpg",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
   "match": "p18"
@@ -4986,6 +5316,7 @@
   "licence": "CC BY-SA 4.0",
   "author": "ChSchaulz",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/5/57/Pragser_Wildsee_Perpektive.jpg/960px-Pragser_Wildsee_Perpektive.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Pragser_Wildsee_Perpektive.jpg",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
   "match": "p18"
@@ -4998,6 +5329,7 @@
   "licence": "CC BY-SA 4.0",
   "author": "Daniele Bonaldo",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/0/02/Tre_cime_di_Lavaredo.jpg/960px-Tre_cime_di_Lavaredo.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Tre_cime_di_Lavaredo.jpg",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
   "match": "p18"
@@ -5010,6 +5342,7 @@
   "licence": "CC BY-SA 3.0",
   "author": "Mattana",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/5/58/Dolomites%2C_Parco_naturale_regionale_delle_Dolomiti_d%27Ampezzo_004.JPG/960px-Dolomites%2C_Parco_naturale_regionale_delle_Dolomiti_d%27Ampezzo_004.JPG",
+  "page": "https://commons.wikimedia.org/wiki/File:Dolomites,_Parco_naturale_regionale_delle_Dolomiti_d%27Ampezzo_004.JPG",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
   "match": "p18"
@@ -5022,6 +5355,7 @@
   "licence": "CC BY-SA 3.0",
   "author": "Costantinus",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/9/90/Castel_Velturno_01.JPG/960px-Castel_Velturno_01.JPG",
+  "page": "https://commons.wikimedia.org/wiki/File:Castel_Velturno_01.JPG",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
   "match": "p18"
@@ -5034,6 +5368,7 @@
   "licence": "CC BY-SA 3.0",
   "author": "Fotograf: Stefan Kuhn",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/4/4e/Schloss_Summersberg_%28Suedtirol%29.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Schloss_Summersberg_(Suedtirol).jpg",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
   "match": "p18"
@@ -5046,6 +5381,7 @@
   "licence": "CC BY-SA 3.0",
   "author": "Unterillertaler",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/0/0c/Burgruine_Andraz.jpg/960px-Burgruine_Andraz.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Burgruine_Andraz.jpg",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
   "match": "p18"
@@ -5058,6 +5394,7 @@
   "licence": "CC BY-SA 3.0",
   "author": "Oliver Abels ( SBT )",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/5/5c/Brixen_Sarns_Schloss_Pallaus_%2814316%29.JPG/960px-Brixen_Sarns_Schloss_Pallaus_%2814316%29.JPG",
+  "page": "https://commons.wikimedia.org/wiki/File:Brixen_Sarns_Schloss_Pallaus_(14316).JPG",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
   "match": "p18"
@@ -5070,6 +5407,7 @@
   "licence": "CC BY-SA 3.0",
   "author": "Unknown",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/e/e3/Forte_di_Landro.jpg/960px-Forte_di_Landro.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Forte_di_Landro.jpg",
   "reviewed": false,
   "match": "p18"
  },
@@ -5081,6 +5419,7 @@
   "licence": "CC BY-SA 3.0",
   "author": "Wolfgang Moroder",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/2/2b/Fischburg_Gr%C3%B6den.jpg/960px-Fischburg_Gr%C3%B6den.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Fischburg_Gr%C3%B6den.jpg",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
   "match": "p18"
@@ -5093,6 +5432,7 @@
   "licence": "CC BY-SA 3.0",
   "author": "Wolfgang Moroder",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/3/33/Col_Pincan_Overview.jpg/960px-Col_Pincan_Overview.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Col_Pincan_Overview.jpg",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
   "match": "p18"
@@ -5105,6 +5445,7 @@
   "licence": "CC BY-SA 4.0",
   "author": "Palickap",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/6/63/Monterosso_al_Mare%2C_spiaggia_%281%29.jpg/960px-Monterosso_al_Mare%2C_spiaggia_%281%29.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Monterosso_al_Mare,_spiaggia_(1).jpg",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
   "match": "p18"
@@ -5117,6 +5458,7 @@
   "licence": "CC BY-SA 3.0",
   "author": "Bernd Gehrmann",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/4/42/Corniglia_costa.jpg/960px-Corniglia_costa.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Corniglia_costa.jpg",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
   "match": "p18"
@@ -5129,6 +5471,7 @@
   "licence": "CC BY-SA 4.0",
   "author": "AndyScuffi",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/7/70/Sentiero_CAI_444.jpg/960px-Sentiero_CAI_444.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Sentiero_CAI_444.jpg",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
   "match": "p18"
@@ -5141,6 +5484,7 @@
   "licence": "CC BY-SA 4.0",
   "author": "Barbaras99",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/4/40/Baia_di_Byron.jpg/960px-Baia_di_Byron.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Baia_di_Byron.jpg",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
   "match": "p18"
@@ -5153,6 +5497,7 @@
   "licence": "CC BY-SA 3.0",
   "author": "William Domenichini",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/9/9f/La_Spezia_-_Castel_S.Giorgio.JPG/960px-La_Spezia_-_Castel_S.Giorgio.JPG",
+  "page": "https://commons.wikimedia.org/wiki/File:La_Spezia_-_Castel_S.Giorgio.JPG",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
   "match": "p18"
@@ -5165,6 +5510,7 @@
   "licence": "CC BY-SA 4.0",
   "author": "Donatella Chiapponi",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/5/59/Villa_romana_del_Varignano.jpg/960px-Villa_romana_del_Varignano.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Villa_romana_del_Varignano.jpg",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
   "match": "p18"
@@ -5177,6 +5523,7 @@
   "licence": "CC BY-SA 3.0",
   "author": "Davide Papalini",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/5/52/Vernazza-castello.jpg/960px-Vernazza-castello.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Vernazza-castello.jpg",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
   "match": "p18"
@@ -5189,6 +5536,7 @@
   "licence": "CC BY-SA 2.5",
   "author": "Lorenzo Maffucci",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/1/13/Portovenere%2C_castello_Doria.jpg/960px-Portovenere%2C_castello_Doria.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Portovenere,_castello_Doria.jpg",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by-sa/2.5",
   "match": "p18"
@@ -5201,6 +5549,7 @@
   "licence": "CC BY-SA 4.0",
   "author": "Agapito Malteni",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/b/b8/Eremo_di_Sant%27Antonio_del_Mesco.jpeg/960px-Eremo_di_Sant%27Antonio_del_Mesco.jpeg",
+  "page": "https://commons.wikimedia.org/wiki/File:Eremo_di_Sant%27Antonio_del_Mesco.jpeg",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
   "match": "p18"
@@ -5213,6 +5562,7 @@
   "licence": "CC BY 2.5",
   "author": "Davide Papalini",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/4/48/Levanto-IMG_1291.JPG/960px-Levanto-IMG_1291.JPG",
+  "page": "https://commons.wikimedia.org/wiki/File:Levanto-IMG_1291.JPG",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by/2.5",
   "match": "p18"
@@ -5225,6 +5575,7 @@
   "licence": "CC BY-SA 3.0",
   "author": "Davide Papalini",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/d/d0/Le_Grazie_%28Porto_Venere%29-panorama6.jpg/960px-Le_Grazie_%28Porto_Venere%29-panorama6.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Le_Grazie_(Porto_Venere)-panorama6.jpg",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
   "match": "p18"
@@ -5237,6 +5588,7 @@
   "licence": "CC BY-SA 4.0",
   "author": "Tatiana Yalovaya",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/2/2a/Castello_di_Bonassola_%28cropped%29.JPG",
+  "page": "https://commons.wikimedia.org/wiki/File:Castello_di_Bonassola_(cropped).JPG",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
   "match": "p18"
@@ -5249,6 +5601,7 @@
   "licence": "CC BY-SA 3.0",
   "author": "Massimilianogalardi",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/3/3f/Riomaggiore_038.jpg/960px-Riomaggiore_038.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Riomaggiore_038.jpg",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
   "match": "p18"
@@ -5261,6 +5614,7 @@
   "licence": "CC BY-SA 4.0",
   "author": "Draceane",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/4/4d/Vela_stra%C5%BEa_%28G._Selo%29%2C_k%C5%99%C3%AD%C5%BE.jpg/960px-Vela_stra%C5%BEa_%28G._Selo%29%2C_k%C5%99%C3%AD%C5%BE.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Vela_stra%C5%BEa_(G._Selo),_k%C5%99%C3%AD%C5%BE.jpg",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
   "match": "p18"
@@ -5273,6 +5627,7 @@
   "licence": "CC BY 2.0",
   "author": "dronepicr",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/4/48/Strand_Bacvice_in_Split%2C_Kroatien_%2848608740097%29.jpg/960px-Strand_Bacvice_in_Split%2C_Kroatien_%2848608740097%29.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Strand_Bacvice_in_Split,_Kroatien_(48608740097).jpg",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by/2.0",
   "match": "p18"
@@ -5285,6 +5640,7 @@
   "licence": "CC BY 3.0",
   "author": "Tengilorg",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/7/7a/Kasuni_beach_Split.jpg/960px-Kasuni_beach_Split.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Kasuni_beach_Split.jpg",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by/3.0",
   "match": "p18"
@@ -5297,6 +5653,7 @@
   "licence": "CC BY 2.0",
   "author": "dronepicr",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/a/ae/Firule_Beach_with_a_view_to_Marina_Zenta_in_Split%2C_Croatia_%2848608227168%29.jpg/960px-Firule_Beach_with_a_view_to_Marina_Zenta_in_Split%2C_Croatia_%2848608227168%29.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Firule_Beach_with_a_view_to_Marina_Zenta_in_Split,_Croatia_(48608227168).jpg",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by/2.0",
   "match": "p18"
@@ -5309,6 +5666,7 @@
   "licence": "CC BY-SA 2.5",
   "author": "Pantana",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/7/77/Trogir%2C_Pantana_012.jpg/960px-Trogir%2C_Pantana_012.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Trogir,_Pantana_012.jpg",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by-sa/2.5",
   "match": "p18"
@@ -5321,6 +5679,7 @@
   "licence": "CC BY-SA 3.0 hr",
   "author": "Unknown authorUnknown author",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/9/97/Crkva_sv._Tudora_kod_Nere%C5%BEi%C5%A1%C4%87a.jpg/960px-Crkva_sv._Tudora_kod_Nere%C5%BEi%C5%A1%C4%87a.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Crkva_sv._Tudora_kod_Nere%C5%BEi%C5%A1%C4%87a.jpg",
   "reviewed": false,
   "match": "p18"
  },
@@ -5332,6 +5691,7 @@
   "licence": "CC BY 3.0",
   "author": "Николай Максимович",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/9/93/Castell%27Abbadessa%2C_Croatia_-_panoramio.jpg/960px-Castell%27Abbadessa%2C_Croatia_-_panoramio.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Castell%27Abbadessa,_Croatia_-_panoramio.jpg",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by/3.0",
   "match": "p18"
@@ -5344,6 +5704,7 @@
   "licence": "CC BY-SA 4.0",
   "author": "Draceane",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/b/bc/Ka%C5%A1tel_Gomilica_2018-08-08_vstup_2.jpg/960px-Ka%C5%A1tel_Gomilica_2018-08-08_vstup_2.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Ka%C5%A1tel_Gomilica_2018-08-08_vstup_2.jpg",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
   "match": "p18"
@@ -5356,6 +5717,7 @@
   "licence": "CC BY-SA 3.0",
   "author": "Alecconnell",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/6/63/Diokletian_Palace.JPG",
+  "page": "https://commons.wikimedia.org/wiki/File:Diokletian_Palace.JPG",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
   "match": "p18"
@@ -5368,6 +5730,7 @@
   "licence": "CC BY-SA 4.0",
   "author": "Argo Navis",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/9/9f/Ad_basilicas_pictas_archaeological_site_in_Split_20210427_001.jpg/960px-Ad_basilicas_pictas_archaeological_site_in_Split_20210427_001.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Ad_basilicas_pictas_archaeological_site_in_Split_20210427_001.jpg",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
   "match": "p18"
@@ -5380,6 +5743,7 @@
   "licence": "CC BY-SA 3.0",
   "author": "Peranz",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/0/0e/Draga%C4%8D_1.jpg/960px-Draga%C4%8D_1.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Draga%C4%8D_1.jpg",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
   "match": "p18"
@@ -5392,6 +5756,7 @@
   "licence": "CC BY-SA 3.0",
   "author": "Peranz",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/3/38/Bile_1.jpg/960px-Bile_1.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Bile_1.jpg",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
   "match": "p18"
@@ -5404,6 +5769,7 @@
   "licence": "CC BY-SA 3.0",
   "author": "Peranz",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/1/1d/Barbarinac.jpg/960px-Barbarinac.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Barbarinac.jpg",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
   "match": "p18"
@@ -5416,6 +5782,7 @@
   "licence": "CC BY-SA 2.0",
   "author": "Carole Raddato from FRANKFURT, Germany",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/b/bd/The_Amphitheatre%2C_erected_in_the_latter_half_of_the_2nd_century_AD%2C_the_fights_in_the_arena_could_be_watched_by_some_17%2C000_spectators%2C_Salona_%2812248989063%29.jpg/960px-The_Amphitheatre%2C_erected_in_the_latter_half_of_the_2nd_century_AD%2C_the_fights_in_the_arena_could_be_watched_by_some_17%2C000_spectators%2C_Salona_%2812248989063%29.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:The_Amphitheatre,_erected_in_the_latter_half_of_the_2nd_century_AD,_the_fights_in_the_arena_could_be_watched_by_some_17,000_spectators,_Salona_(12248989063).jpg",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by-sa/2.0",
   "match": "p18"
@@ -5428,6 +5795,7 @@
   "licence": "CC BY-SA 3.0",
   "author": "Pudelek (Marcin Szala)",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/6/6f/Salona_-_amphitheatre_-_panorama.jpg/960px-Salona_-_amphitheatre_-_panorama.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Salona_-_amphitheatre_-_panorama.jpg",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
   "match": "p18"
@@ -5440,6 +5808,7 @@
   "licence": "CC BY-SA 4.0",
   "author": "Argo Navis",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/a/a4/Cindro_Palace_in_Split_20210427_001.jpg/960px-Cindro_Palace_in_Split_20210427_001.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Cindro_Palace_in_Split_20210427_001.jpg",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
   "match": "p18"
@@ -5452,6 +5821,7 @@
   "licence": "Public domain",
   "author": "Ernest Hébrard (recoloured by DIREKTOR)",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/1/16/Diocletian%27s_Palace_%28original_appearance%29.jpg/960px-Diocletian%27s_Palace_%28original_appearance%29.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Diocletian%27s_Palace_(original_appearance).jpg",
   "reviewed": false,
   "match": "p18"
  },
@@ -5463,6 +5833,7 @@
   "licence": "CC BY-SA 4.0",
   "author": "VitVit",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/6/63/Split_Arcibiskupsk%C3%BD_pal%C3%A1c_1.jpg/960px-Split_Arcibiskupsk%C3%BD_pal%C3%A1c_1.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Split_Arcibiskupsk%C3%BD_pal%C3%A1c_1.jpg",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
   "match": "p18"
@@ -5475,6 +5846,7 @@
   "licence": "CC BY-SA 3.0",
   "author": "Kaiser87",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/a/a8/Topovi_na_tvr%C4%91avi_Gripe.JPG/960px-Topovi_na_tvr%C4%91avi_Gripe.JPG",
+  "page": "https://commons.wikimedia.org/wiki/File:Topovi_na_tvr%C4%91avi_Gripe.JPG",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
   "match": "p18"
@@ -5487,6 +5859,7 @@
   "licence": "CC BY-SA 4.0",
   "author": "Argo Navis",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/5/5d/Ruins_of_St._Benedict%2C_Split_20200523_02.jpg/960px-Ruins_of_St._Benedict%2C_Split_20200523_02.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Ruins_of_St._Benedict,_Split_20200523_02.jpg",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
   "match": "p18"
@@ -5499,6 +5872,7 @@
   "licence": "CC BY 3.0",
   "author": "Василиса Поселкова",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/b/b9/Ribarnica_-_panoramio.jpg/960px-Ribarnica_-_panoramio.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Ribarnica_-_panoramio.jpg",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by/3.0",
   "match": "p18"
@@ -5511,6 +5885,7 @@
   "licence": "CC BY-SA 4.0",
   "author": "Frombowen",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/3/35/Pazar_%2854592%29.jpg/960px-Pazar_%2854592%29.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Pazar_(54592).jpg",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
   "match": "p18"
@@ -5523,6 +5898,7 @@
   "licence": "CC BY-SA 4.0",
   "author": "Antonio Pejić",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/4/44/Plitvicka_jezera_veliki_slap.jpg/960px-Plitvicka_jezera_veliki_slap.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Plitvicka_jezera_veliki_slap.jpg",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
   "match": "p18"
@@ -5535,6 +5911,7 @@
   "licence": "CC BY-SA 4.0",
   "author": "Karl Gruber",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/2/29/Plitvica_in_Autumn_1403.JPG/960px-Plitvica_in_Autumn_1403.JPG",
+  "page": "https://commons.wikimedia.org/wiki/File:Plitvica_in_Autumn_1403.JPG",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
   "match": "p18"
@@ -5547,6 +5924,7 @@
   "licence": "CC BY 2.0",
   "author": "Pablo BM from London, England",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/9/9d/Plitvice_Lakes_National_Park_%282%29.jpg/960px-Plitvice_Lakes_National_Park_%282%29.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Plitvice_Lakes_National_Park_(2).jpg",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by/2.0",
   "match": "p18"
@@ -5559,6 +5937,7 @@
   "licence": "CC BY-SA 4.0",
   "author": "Zysko serhii",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/9/9e/Duck_on_the_lake.jpg/960px-Duck_on_the_lake.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Duck_on_the_lake.jpg",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
   "match": "p18"
@@ -5571,6 +5950,7 @@
   "licence": "CC BY-SA 2.0",
   "author": "Thomas Faivre-Duboz from Paris, France",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/b/bb/Eggum_-_boulder_beach.jpg/960px-Eggum_-_boulder_beach.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Eggum_-_boulder_beach.jpg",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by-sa/2.0",
   "match": "p18"
@@ -5583,6 +5963,7 @@
   "licence": "CC BY-SA 3.0",
   "author": "Hans Olav Lien",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/0/07/Lofotodden_in_Moskenes%2C_Lofoten.jpg/960px-Lofotodden_in_Moskenes%2C_Lofoten.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Lofotodden_in_Moskenes,_Lofoten.jpg",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
   "match": "p18"
@@ -5595,6 +5976,7 @@
   "licence": "CC BY-SA 4.0",
   "author": "Gerd Eichmann",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/c/c2/Austv%C3%A5g%C3%B8ya_Nord-10-2019-gje.jpg/960px-Austv%C3%A5g%C3%B8ya_Nord-10-2019-gje.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Austv%C3%A5g%C3%B8ya_Nord-10-2019-gje.jpg",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
   "match": "p18"
@@ -5607,6 +5989,7 @@
   "licence": "CC BY-SA 3.0",
   "author": "Cato Edvardsen",
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/a/a7/Tverr%C3%A5dalskyrkja_02.jpg/960px-Tverr%C3%A5dalskyrkja_02.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Tverr%C3%A5dalskyrkja_02.jpg",
   "reviewed": false,
   "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
   "match": "p18"

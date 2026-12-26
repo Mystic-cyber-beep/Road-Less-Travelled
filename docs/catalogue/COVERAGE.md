@@ -8,14 +8,14 @@ A photo here is an openly licensed Wikimedia Commons file (CC0, public domain, C
 
 |  | Before | After |
 | --- | --- | --- |
-| Catalogue places (one per destination) | 1192 | 2334 |
-| Places with at least one photo | 164 (14%) | 269 (12%) |
-| Corroborated/reviewed (promoted) places | 259 | 489 |
-| Promoted places with a photo | 99 (38%) | 199 (41%) |
-| South Australian places with a photo | 115 of 783 | 115 of 785 |
-| Nature places (not businesses) with a photo | 163 of 694 | 265 of 1370 |
-| Places with more than one photo | 85 | 91 |
-| Photos in all | 357 | 470 |
+| Catalogue places (one per destination) | 2334 | 2334 |
+| Places with at least one photo | 269 (12%) | 271 (12%) |
+| Corroborated/reviewed (promoted) places | 489 | 489 |
+| Promoted places with a photo | 199 (41%) | 199 (41%) |
+| South Australian places with a photo | 115 of 785 | 115 of 785 |
+| Nature places (not businesses) with a photo | 265 of 1370 | 267 of 1370 |
+| Places with more than one photo | 91 | 91 |
+| Photos in all | 470 | 473 |
 | Photos reviewed by a person | 0 | 0 |
 
 ### The places named after the Samsung review
@@ -27,11 +27,11 @@ A photo here is an openly licensed Wikimedia Commons file (CC0, public domain, C
 | Tennyson Beach | osm:w75687586 | 0 | 0 | – |
 | Semaphore Jetty | osm:w29222191 | 4 | 4 | item, category |
 | Largs Bay Jetty | osm:w29222198 | 1 | 1 | nearby |
-| Grange Jetty | part of Grange Beach | 1 | 2 | search |
-| Grange Beach | osm:w23173471 | 1 | 2 | search |
+| Grange Jetty | part of Grange Beach | 2 | 2 | nearby, search |
+| Grange Beach | osm:w23173471 | 2 | 2 | nearby, search |
 | Henley Beach Jetty | part of Henley Beach | 3 | 3 | p18, category |
 | Henley Beach | osm:r9095868 | 3 | 3 | p18, category |
-| Brighton Jetty | osm:w29222096 | 4 | 6 | search, nearby |
+| Brighton Jetty | osm:w29222096 | 6 | 6 | nearby, search |
 | Glenelg Jetty | osm:w29222079 | 1 | 1 | nearby |
 | Greenfields Wetlands | osm:r1530651 | 1 | 1 | search |
 
@@ -39,7 +39,7 @@ A photo here is an openly licensed Wikimedia Commons file (CC0, public domain, C
 
 | Region | Total | Reviewed | Corroborated | Candidate | Openly licensed photo | Photo reviewed | Official site checked |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| Adelaide & the coast | 150 | 0 | 22 | 128 | 21 | 0 | 61 |
+| Adelaide & the coast | 150 | 0 | 22 | 128 | 21 | 0 | 60 |
 | Adelaide Hills | 77 | 0 | 23 | 54 | 8 | 0 | 11 |
 | Fleurieu Peninsula | 118 | 0 | 39 | 79 | 17 | 0 | 12 |
 | Barossa & Gawler | 21 | 0 | 2 | 19 | 4 | 0 | 2 |
@@ -52,11 +52,11 @@ A photo here is an openly licensed Wikimedia Commons file (CC0, public domain, C
 | Eyre Peninsula | 92 | 0 | 35 | 57 | 14 | 0 | 4 |
 | Yarra Valley & Dandenongs (pilot) | 162 | 0 | 16 | 146 | 12 | 0 | 39 |
 | Great Ocean Road (pilot) | 104 | 0 | 23 | 81 | 26 | 0 | 4 |
-| Bali: Ubud & the north (pilot) | 143 | 0 | 11 | 132 | 11 | 0 | 3 |
+| Bali: Ubud & the north (pilot) | 143 | 0 | 11 | 132 | 11 | 0 | 4 |
 | Blue Mountains (pilot) | 147 | 0 | 28 | 119 | 10 | 0 | 17 |
-| Hobart & kunanyi/Mt Wellington (pilot) | 171 | 0 | 33 | 138 | 11 | 0 | 24 |
-| Sunshine Coast & hinterland (pilot) | 162 | 0 | 32 | 130 | 9 | 0 | 17 |
-| Margaret River (pilot) | 60 | 0 | 17 | 43 | 7 | 0 | 7 |
+| Hobart & kunanyi/Mt Wellington (pilot) | 171 | 0 | 33 | 138 | 12 | 0 | 24 |
+| Sunshine Coast & hinterland (pilot) | 162 | 0 | 32 | 130 | 10 | 0 | 17 |
+| Margaret River (pilot) | 60 | 0 | 17 | 43 | 7 | 0 | 5 |
 | Queenstown, Arrowtown & Wānaka (pilot) | 77 | 0 | 14 | 63 | 4 | 0 | 22 |
 | Coromandel Peninsula (pilot) | 81 | 0 | 20 | 61 | 5 | 0 | 3 |
 | Dolomites: Val Gardena to Cortina (pilot) | 80 | 0 | 21 | 59 | 18 | 0 | 11 |
@@ -65,7 +65,7 @@ A photo here is an openly licensed Wikimedia Commons file (CC0, public domain, C
 | Plitvice Lakes (pilot) | 20 | 0 | 4 | 16 | 3 | 0 | 2 |
 | Lofoten (pilot) | 58 | 0 | 9 | 49 | 3 | 0 | 9 |
 | Geirangerfjord (pilot) | 36 | 0 | 4 | 32 | 1 | 0 | 1 |
-| **All** | 2334 | 0 | 489 | 1845 | 269 | 0 | 282 |
+| **All** | 2334 | 0 | 489 | 1845 | 271 | 0 | 280 |
 
 ## By region and kind
 
