@@ -206,7 +206,10 @@ galleries, and groups v2 with per-group sharing.
 - Walkthrough: 80 missed taps recorded with a screenshot and layout each. Causes fixed in the scripts: sheet layout offset while the keyboard is up (Android pans the pop-up; tapping what you see works), tab label matching, board card centre opening its cover gallery, controls now below the fold, and a stray back. App note: inside a pop-up the accessibility positions are ~750 px off while the keyboard is up (TalkBack); 📋 to look at.
 - Mount Barker Summit's photo (hazy sky, 960 px) removed: it made a poor Home hero.
 - CI: GitHub refuses a release tag on a commit that changes a workflow file. Releases now tag the default branch when that happens, are created before the old one is removed, and harvest keeps its cache on failure.
-- Harvest round 5 (the last 192 requested places) running; then the same review.
+- Harvest round 5 reviewed: 77 more places accepted (89 shown; 72 places rejected in round 4 with unchanged photos skipped). Shipped now: 2,497 places, 456 with a photo, 1,027 photos. 536/619 requested places looked up; round 6 running for the rest.
+- Fix: a post near Dunedin was labelled "New Zealand: South Island (picks)". Picks groups are no longer used as a post's region when the map address is known, and "(picks)" never shows (test). 488 tests.
+- Catalogue build 16 (+66 photos on 28 places) merged locally with nothing lost, held back until its new photos are checked by eye (Wikimedia rate-limited the thumbnail check; retrying slowly).
+- iPhone 96: GitHub had no Mac runner (capacity), not a code fault; the next push rebuilds.
 
 ## 26 Dec 2026 (evening): Kara's QA evidence and floating navigation
 
