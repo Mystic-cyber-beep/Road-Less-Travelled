@@ -926,19 +926,9 @@
     -35.0661
    ],
    "km": 1,
-   "reviewed": true,
+   "reviewed": false,
    "wikidata": "Q3321686",
-   "note": "The summit seen from Mount Lofty",
-   "file": "File:Mt barker from mt lofty.jpg",
-   "photo": {
-    "thumb": "https://upload.wikimedia.org/wikipedia/commons/7/78/Mt_barker_from_mt_lofty.jpg",
-    "author": "Mazzone at English Wikipedia",
-    "licence": "CC BY-SA 3.0",
-    "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
-    "page": "https://commons.wikimedia.org/wiki/File:Mt_barker_from_mt_lofty.jpg",
-    "width": 960,
-    "height": 641
-   }
+   "note": "No photo yet: the only open photo (from Mount Lofty) is mostly hazy sky and too small for the Home hero (seen in build 107)"
   },
   {
    "id": "para-wirra",

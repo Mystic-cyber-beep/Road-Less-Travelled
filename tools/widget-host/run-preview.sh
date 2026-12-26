@@ -140,12 +140,21 @@ back() { adb shell input keyevent KEYCODE_BACK; sleep 2; }
 # choose a search result in a sheet the way a person does (keyboard up); if that first tap only closed the
 # keyboard, say so in the report (an app problem to fix) and tap once more so the walkthrough carries on
 choose() {
+  # inside a pop-up sheet Android slides the whole window up over the keyboard, but the screen layout
+  # (what uiautomator and TalkBack read) keeps the unmoved positions, about 750 px lower (build 107,
+  # 72-start-search-ui.xml against 72-start-search.png): a tap there lands on the keyboard. Closing
+  # the keyboard first puts the sheet back where the layout says it is.
+  sleep 2; kb_down
   tap "$1" || return 1; sleep 2
   if adb exec-out uiautomator dump /dev/tty 2>/dev/null | grep -q "$2"; then
-    echo "$1: the first tap only closed the keyboard" >> "$OUT/sheet-taps.txt"; tap "$1"; sleep 2
+    echo "$1: still open after the first tap" >> "$OUT/sheet-taps.txt"; tap "$1"; sleep 2
   else echo "$1: chosen with the first tap" >> "$OUT/sheet-taps.txt"; fi
 }
 kb_down() { if adb shell dumpsys input_method | grep -q 'mInputShown=true'; then adb shell input keyevent KEYCODE_BACK; sleep 1; fi; }
+# the planner's answer, whichever heading it has (up to 5 min: a wide search on the emulator is slow)
+plan_wait() { for i in $(seq 1 60); do adb shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1; adb pull /sdcard/ui.xml /tmp/ui.xml > /dev/null 2>&1; grep -q "Outings worth the trip\|Stops on the way\|Nothing worthwhile fits\|The drive alone is longer" /tmp/ui.xml && return 0; sleep 5; done; echo "planner gave no answer in 5 min"; return 1; }
+# tap something further down the screen: look, then scroll a little at a time (up to 4 times)
+seek() { for k in 1 2 3 4 5; do adb shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1; adb pull /sdcard/ui.xml /tmp/ui.xml > /dev/null 2>&1; if xy=$(python3 "$DIR/ui.py" /tmp/ui.xml "$1"); then adb shell input tap $xy; return 0; fi; [ $k = 5 ] || { adb shell input swipe 540 1500 540 900 400; sleep 1; }; done; tap "$1"; }
 unlock() { if adb exec-out uiautomator dump /dev/tty 2>/dev/null | grep -q "Preview it free"; then tap "Preview it free"; sleep 2; fi; return 0; }
 swipe_up() { adb shell input swipe 540 1900 540 700 400; sleep 2; }
 # sample journeys need their roads downloaded and matched first (logged when ready)
@@ -187,10 +196,10 @@ tap "^Home\|" && sleep 3
 tap "Plan a trip|^Find an adventure|^Explore: find an adventure" && sleep 3 && { ! adb exec-out uiautomator dump /dev/tty 2>/dev/null | grep -q "Preview it free" || { tap "Preview it free"; sleep 2; }; } && appshot 23-plan 2
 # the time scale: Half day, then one step more (4 h 30 min), planned with that custom budget
 tap "^Half day" && sleep 1 && tap "^More time" && sleep 1 && appshot 23-plan-budget 1
-tap "^Hills & mountains" && sleep 1
+seek "^Hills & mountains" && sleep 1
 swipe_up; appshot 23-plan-2 1; swipe_up; swipe_up; appshot 23-plan-3 1
-tap "Plan my adventure" && sleep 5
-for i in $(seq 1 30); do adb shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1; adb pull /sdcard/ui.xml /tmp/ui.xml > /dev/null 2>&1; grep -q "Outings worth the trip\|Nothing worthwhile fits" /tmp/ui.xml && break; sleep 5; done
+seek "Plan my adventure" && sleep 5
+plan_wait
 appshot 24-plan-results 2; swipe_up; appshot 24-plan-results-2 2
 tap "^See the plan" && appshot 24-outing 6 && swipe_up && appshot 24-outing-2 2 && swipe_up && appshot 24-outing-3 2 && back
 adb shell input keyevent KEYCODE_BACK; sleep 2
@@ -198,9 +207,9 @@ adb shell input keyevent KEYCODE_BACK; sleep 2
 open_link plan 4 && unlock && tap "Mount Lofty Botanic Garden" && appshot 24-saved-outing 6 && swipe_up && appshot 24-saved-outing-2 2 && back && back
 open_link plan 4 && unlock && tap "Second Falls, Waterfall Gully" && appshot 44-hills-outing 6 && swipe_up && appshot 44-hills-outing-2 2 && swipe_up && appshot 44-hills-outing-3 2 && back && back
 # themed day: an op-shop day on Saturday (real OpenStreetMap places near the emulator's location)
-open_link plan 4 && unlock && tap "^Anything good" && swipe_up && tap "^Op shops" && sleep 1 && appshot 47-thrift-interests 1 && swipe_up && tap "^Saturday" && appshot 47-thrift-plan 2
+open_link plan 4 && unlock && seek "^Anything good" && seek "^Op shops" && sleep 1 && appshot 47-thrift-interests 1 && swipe_up && tap "^Saturday" && appshot 47-thrift-plan 2
 swipe_up; swipe_up; tap "Plan my adventure" && sleep 5
-for i in $(seq 1 30); do adb shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1; adb pull /sdcard/ui.xml /tmp/ui.xml > /dev/null 2>&1; grep -q "Outings worth the trip\|Nothing worthwhile fits" /tmp/ui.xml && break; sleep 5; done
+plan_wait
 appshot 47-thrift-results 2; swipe_up; appshot 47-thrift-results-2 2
 tap "^See the plan" && appshot 47-thrift-outing 6 && swipe_up && appshot 47-thrift-outing-2 2 && back
 back
@@ -355,7 +364,7 @@ tap "reviewed photo" && sleep 3
 tap "Your story|Where you went and what you found" && adb shell input text "Clear%swater%sand%srock%spools%sby%sthe%sjetty,%sa%sgreat%sswim%sstop." && adb shell input keyevent KEYCODE_BACK && sleep 1
 swipe_up; appshot 51-post-preview 2
 swipe_up; tap "^Show this to other members"; sleep 1; appshot 51-post-consent 1
-tap "^Send for review" && sleep 3 && appshot 51-post-sent 2
+kb_down; seek "^Send for review" && sleep 3 && appshot 51-post-sent 2
 tap "^My posts" && appshot 51-my-posts 2
 to_top; tap "^Moderator" && appshot 52-review-queue 3
 swipe_up; swipe_up; tap "^Approve" && sleep 2 && appshot 52-approved 1; to_top
@@ -435,7 +444,8 @@ if tap "^Open Instagram post|Open the Instagram post|^Open Instagram"; then slee
 if tap "^1 / |See all .* photos|^Photo of Morialta"; then sleep 5; appshot 92-gallery-1 1; adb shell input swipe 900 700 150 700 300; sleep 2; appshot 92-gallery-2 1; tap "^Next photo" ; sleep 2; appshot 92-gallery-3 1; back; else appshot 92-no-gallery-button 1; fi
 open_link add-link 5; adb shell input text "Mount%sBarker%sSummit" ; tap "^Continue" ; sleep 9; appshot 93-mount-barker-search 1; back
 open_link scenic-drives 5 && appshot 94-scenic-drives 1 && swipe_up && appshot 94-scenic-drives-2 1
-to_top; tap "^1 / |See all .* photos" ; sleep 4; appshot 94-drive-gallery 1; adb shell input swipe 900 700 150 700 300; sleep 2; appshot 94-drive-gallery-2 1; back
+# back only if the gallery opened: a back from the list itself leaves the page (build 107)
+to_top; if tap "^1 / |See all .* photos|^Photo of "; then sleep 4; appshot 94-drive-gallery 1; adb shell input swipe 900 700 150 700 300; sleep 2; appshot 94-drive-gallery-2 1; back; fi
 tap "^Coastal roads" ; sleep 1; tap "^45 min" ; sleep 1; appshot 94-scenic-coast-45 1; to_top; tap "^All$" ; tap "^Any time" ; back
 
 # ---- 26 Dec: zoomable gallery on Android (double-tap in, drag around, double-tap out, then swipe on) ----
@@ -468,13 +478,13 @@ open_link "catalogue?group=thrift" 5 && swipe_up && appshot 55-catalogue-thrift 
 open_link "catalogue?group=cafe" 5 && swipe_up && appshot 55-catalogue-cafes 2 && back
 open_link "plan?theme=cafes" 4 && unlock && sleep 2 && appshot 56-cafe-plan 2
 swipe_up; swipe_up; swipe_up; tap "Plan my adventure" && sleep 5
-for i in $(seq 1 30); do adb shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1; adb pull /sdcard/ui.xml /tmp/ui.xml > /dev/null 2>&1; grep -q "Outings worth the trip\|Nothing worthwhile fits" /tmp/ui.xml && break; sleep 5; done
+plan_wait
 appshot 56-cafe-results 2; swipe_up; appshot 56-cafe-results-2 2
 tap "^See the plan" && appshot 56-cafe-outing 6 && swipe_up && appshot 56-cafe-outing-2 2 && back
 back
 open_link "plan?theme=markets" 4 && unlock && sleep 2
 swipe_up; swipe_up; swipe_up; tap "Plan my adventure" && sleep 5
-for i in $(seq 1 30); do adb shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1; adb pull /sdcard/ui.xml /tmp/ui.xml > /dev/null 2>&1; grep -q "Outings worth the trip\|Nothing worthwhile fits" /tmp/ui.xml && break; sleep 5; done
+plan_wait
 appshot 57-markets-results 2
 back
 # back out of the planner screens to the tabs (relaunching if back left the app)

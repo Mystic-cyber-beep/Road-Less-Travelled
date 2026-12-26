@@ -3,7 +3,8 @@
 Matches the element's text or content description (accessibility label).
 
 The tab bar floats over the screen (content shows beneath it), so a card running under the bar is
-tapped on its part above the bar, as a person would; the bar's own tabs are tapped as they are."""
+tapped on its part above the bar, as a person would; the bar's own tabs are tapped as they are.
+An element holding smaller buttons of its own is tapped on a part that is only its own."""
 import re, sys, xml.etree.ElementTree as ET
 
 TABS = {'Home', 'Journeys', 'Feed', 'Discover', 'My Pins', 'Profile'}
@@ -16,11 +17,22 @@ bar_top = min(tab_tops) - 40 if len(tab_tops) >= 4 else None  # the capsule star
 
 for node in nodes:
     text, desc = node.get('text') or '', node.get('content-desc') or ''
-    # "text|label", or the label alone (buttons that expose their words only as a label)
-    if pat.search(text + '|' + desc) or (desc and not text and pat.search(desc)):
+    # "text|label", the text alone (a tab's label: "^My Pins$" must match "My Pins", not "My Pins|"),
+    # or the label alone (buttons that expose their words only as a label)
+    if pat.search(text + '|' + desc) or (text and pat.search(text)) or (desc and not text and pat.search(desc)):
         x1, y1, x2, y2 = box(node)
         if bar_top and text not in TABS and y1 < bar_top < y2:
             y2 = bar_top - 10
-        print((x1 + x2) // 2, (y1 + y2) // 2)
+        # a card holding its own buttons (a board's cover photo opens the gallery, the rest opens the
+        # board) is tapped where only the card answers: the point nearest its centre that isn't on one
+        inner = [box(c) for c in node.iter('node') if c is not node and c.get('clickable') == 'true']
+        cx, cy = (x1 + x2) // 2, (y1 + y2) // 2
+        free = lambda x, y: not any(a <= x <= c and b <= y <= d for a, b, c, d in inner)
+        if inner and not free(cx, cy):
+            pts = [(x1 + (x2 - x1) * i // 12, y1 + (y2 - y1) * j // 12) for i in range(1, 12) for j in range(1, 12)]
+            pts = sorted((p for p in pts if free(*p)), key=lambda p: (p[0] - cx) ** 2 + (p[1] - cy) ** 2)
+            if pts:
+                cx, cy = pts[0]
+        print(cx, cy)
         sys.exit(0)
 sys.exit(1)
