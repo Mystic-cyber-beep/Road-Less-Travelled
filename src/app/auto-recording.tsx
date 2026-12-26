@@ -131,6 +131,7 @@ function Readiness() {
     else if (i.fix === 'battery') await openBatterySettings();
     else if (i.fix === 'resume') await resumeAutoTrack();
     else if (i.fix === 'arm') await armNow();
+    else if (i.fix === 'motion') { const M = require('../services/motion'); if (await M.requestMotion()) await M.ensureMotion(); else await Linking.openSettings(); }
     setTimeout(load, 800);
   };
   const setup = blocking.filter((i) => i.key !== 'proven');

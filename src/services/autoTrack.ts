@@ -134,6 +134,13 @@ export async function enableAutoTrack(which: 'drives' | 'walks' = 'drives'): Pro
   await saveAutoTrack(which === 'walks' ? { ...cur, walks: true } : { ...cur, enabled: true, pausedUntil: cur.walks ? cur.pausedUntil : null });
   // the "Are you driving?" fallback is only needed on Android
   if (Platform.OS === 'android') await prepareDriveNotifications().catch(() => {});
+  if (Platform.OS === 'android') {
+    const M = require('./motion') as typeof import('./motion');
+    if (M.motionSupported()) {
+      if (await M.requestMotion()) await M.ensureMotion();
+      else await logAuto('motion-off');
+    }
+  }
   if (!(await currentRec())) await armHere();
   else await ensureWatcher();
   return { ok: true };
@@ -144,7 +151,7 @@ export async function disableAutoTrack(which: 'drives' | 'walks' = 'drives') {
   const cur = store.get().autoTrack;
   const next = which === 'walks' ? { ...cur, walks: false } : { ...cur, enabled: false };
   await saveAutoTrack(watchingOn(next) ? next : { enabled: false, pausedUntil: null, walks: false });
-  if (!watchingOn(next)) await stopZone();
+  if (!watchingOn(next)) { await stopZone(); await require('./motion').endMotion().catch(() => {}); }
   const rec = await currentRec();
   if (rec?.auto?.phase === 'checking') await discardJourney();
   if (!watchingOn(next)) await stopWatcher();
@@ -174,6 +181,11 @@ export async function resumeAutoTrack() {
 export async function ensureAutoTrack() {
   const s = await loadAutoTrack();
   if (!watchingOn(s)) return;
+  if (Platform.OS === 'android') {
+    const M = require('./motion') as typeof import('./motion');
+    for (const w of await M.takeWakeUps().catch(() => [])) await logAuto('motion-woke', w.why);
+    if (M.motionAllowed()) await M.ensureMotion().catch(() => {});
+  }
   if (await currentRec()) return;
   // the watcher was on, but this is a new app process: the phone (or an update) closed it
   if (wantsWatcher(s) && !watcherInProcess && (await kvGet<number>(WATCH_SINCE, 0)) > 0) {
@@ -212,7 +224,7 @@ async function onLeftZone() {
 }
 
 // ─────────────────────────────── what automatic recording did recently (on this phone only)
-export type AutoEvent = 'watching' | 'no-position' | 'checking' | 'paused' | 'blocked' | 'drive' | 'not-drive' | 'saved' | 'walk' | 'walk-short' | 'walk-saved' | 'no-watcher' | 'watch-on' | 'watch-lost' | 'zone-deferred' | 'manual' | 'manual-walk' | 'manual-promoted' | 'repaired';
+export type AutoEvent = 'watching' | 'no-position' | 'checking' | 'paused' | 'blocked' | 'drive' | 'not-drive' | 'saved' | 'walk' | 'walk-short' | 'walk-saved' | 'no-watcher' | 'watch-on' | 'watch-lost' | 'zone-deferred' | 'manual' | 'manual-walk' | 'manual-promoted' | 'repaired' | 'motion-woke' | 'motion-off';
 const LOG_KEY = 'auto:log';
 export type AutoLogEntry = { t: number; e: AutoEvent; d?: string };
 export async function logAuto(e: AutoEvent, d?: string) {
@@ -242,6 +254,8 @@ export const AUTO_EVENT_TEXT: Record<AutoEvent, string> = {
   'manual-walk': 'Walk started by hand',
   'manual-promoted': 'Record pressed while checking: the same journey carries on (no second journey)',
   repaired: 'Journey times checked against their recorded points (reversible)',
+  'motion-woke': 'Android had closed the app: the phone sensed you setting off and woke automatic recording',
+  'motion-off': 'Movement sensing not allowed: if Android closes the app, the next drive may be missed',
 };
 
 /** Called by the recording task with new fixes for an automatic check or journey. */
@@ -350,7 +364,7 @@ async function armHere() {
 }
 
 /** Is everything in place for the next drive to be recorded by itself? */
-export async function autoReadiness(): Promise<{ key: string; ok: boolean | null; text: string; fix?: 'permissions' | 'settings' | 'battery' | 'resume' | 'arm' }[]> {
+export async function autoReadiness(): Promise<{ key: string; ok: boolean | null; text: string; fix?: 'permissions' | 'settings' | 'battery' | 'resume' | 'arm' | 'motion' }[]> {
   const s = store.get().autoTrack;
   const p = await permissionStatus();
   const watching = await Location.hasStartedGeofencingAsync(ZONE_TASK).catch(() => false);
@@ -369,6 +383,9 @@ export async function autoReadiness(): Promise<{ key: string; ok: boolean | null
     ...(Platform.OS === 'android' ? [
       { key: 'notify', ok: p.notifications, text: p.notifications ? 'Notifications allowed (for the recording notice)' : 'Notifications are off: Android needs them to show recording is on', fix: 'settings' as const },
       { key: 'battery', ok: null, text: 'Battery: set Road Less Travelled to “Unrestricted” (Android can’t tell the app)', fix: 'battery' as const },
+      ...(require('./motion').motionSupported() ? [require('./motion').motionAllowed()
+        ? { key: 'motion', ok: true, text: 'Movement sensing on: recording comes back if Android closes the app' }
+        : { key: 'motion', ok: false, text: 'Allow “Physical activity” so recording comes back if Android closes the app', fix: 'motion' as const }] : []),
     ] : []),
     ...(watchingOn(s) && !rec ? [Platform.OS === 'android'
       ? { key: 'watching', ok: watcherOn, text: watcherOn ? 'Watching quietly in the background (the “Ready for your next…” notification)' : 'Not watching yet: tap to start', fix: 'arm' as const }

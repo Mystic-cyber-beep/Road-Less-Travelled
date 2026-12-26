@@ -1,0 +1,7 @@
+{
+  "name": "rlt-motion",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Android activity transitions (driving, walking) that wake automatic recording after Android closes the app.",
+  "main": "index.ts"
+}

@@ -1,0 +1,18 @@
+/**
+ * Android activity transitions (see android/…/Motion.kt). On iPhone, in tests, or in a build
+ * without the module, every call is a harmless no-op.
+ */
+type Native = { hasPermission(): boolean; isOn(): boolean; start(): Promise<string>; stop(): Promise<void>; events(): string };
+let native: Native | null = null;
+try {
+  // eslint-disable-next-line @typescript-eslint/no-var-requires
+  native = require('expo-modules-core').requireOptionalNativeModule('RltMotion') as Native | null;
+} catch {
+  native = null;
+}
+export const motionAvailable = () => !!native;
+export const motionPermission = () => { try { return native?.hasPermission() ?? false; } catch { return false; } };
+export const motionOn = () => { try { return native?.isOn() ?? false; } catch { return false; } };
+export async function startMotion(): Promise<string> { try { return native ? await native.start() : 'unavailable'; } catch (e) { return `error: ${String(e)}`; } }
+export async function stopMotion(): Promise<void> { try { await native?.stop(); } catch { /* nothing to stop */ } }
+export function motionEventsRaw(): string { try { return native?.events() ?? '[]'; } catch { return '[]'; } }

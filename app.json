@@ -72,6 +72,7 @@
       "./plugins/withRoadWidgets",
       "./plugins/withoutPushEntitlement",
       "./plugins/withShareIntent",
+      "./plugins/withMotionTestHook",
       "expo-router",
       [
         "expo-location",

@@ -22,6 +22,7 @@ adb root > /dev/null 2>&1; sleep 3
 adb shell pm grant $APPID android.permission.ACCESS_FINE_LOCATION 2>/dev/null
 adb shell pm grant $APPID android.permission.ACCESS_BACKGROUND_LOCATION 2>/dev/null
 adb shell pm grant $APPID android.permission.POST_NOTIFICATIONS 2>/dev/null
+adb shell pm grant $APPID android.permission.ACTIVITY_RECOGNITION 2>/dev/null
 X=0; fix; sleep 2
 adb logcat -c
 # turn on automatic recording in the app, as a person would
@@ -63,6 +64,27 @@ state "drive 3 (after the kill), after 2 min"
 park 340
 state "drive 3, parked 6.5 min"
 
+note "--- killed again; this time the phone senses driving (Play services transition, simulated) ---"
+# On a phone, Google Play services sends "in a vehicle" a minute or two into a drive and Android
+# briefly allow-lists the app so it may start its location service. The emulator has no real
+# movement to sense, so the walkthrough sends the same event to the app (test build only) with
+# the same short allow-listing. What happens next is the app's real code path.
+P=$(adb shell pidof $APPID)
+adb shell kill -9 $P 2>/dev/null || adb shell am kill $APPID
+sleep 20
+park 40
+state "3b: 60 s after the kill"
+drive 30 20
+adb shell cmd deviceidle tempwhitelist -d 10000 $APPID > /dev/null 2>&1
+adb shell am broadcast -a app.roadlesstravelled.motion.TEST -n $APPID/app.roadlesstravelled.motion.MotionReceiver --ei activity 0 > /dev/null 2>&1
+note "3b: 'driving started' sensed at $(date -u +%H:%M:%S)"
+sleep 4
+state "3b: 4 s after movement was sensed"
+drive 90 20
+state "drive 3b (after the kill, movement sensed), after 2 min"
+park 340
+state "drive 3b, parked 6.5 min"
+
 adb logcat -d > "$OUT/auto-logcat-before-reboot.txt"
 
 note "--- phone restarted, app not opened ---"
@@ -81,7 +103,7 @@ state "drive 4, parked 6.5 min"
 
 adb logcat -d > "$OUT/auto-logcat-full.txt"
 cat "$OUT/auto-logcat-before-reboot.txt" >> "$OUT/auto-logcat-full.txt"
-grep -iE "not allowed|ForegroundService|LocationTask|background location service|Trying to start|startForeground|mAllowStartForeground|Geofenc|ReactNativeJS|$APPID.*(died|Killing|restart)|Scheduling restart|AndroidRuntime" "$OUT/auto-logcat-full.txt" | grep -v "WidgetHost" | tail -300 > "$OUT/auto-logcat.txt" || true
+grep -iE "RltMotion|not allowed|ForegroundService|LocationTask|background location service|Trying to start|startForeground|mAllowStartForeground|Geofenc|ReactNativeJS|$APPID.*(died|Killing|restart)|Scheduling restart|AndroidRuntime" "$OUT/auto-logcat-full.txt" | grep -v "WidgetHost" | tail -300 > "$OUT/auto-logcat.txt" || true
 note "Android refusals: $(grep -ciE 'not allowed|mAllowStartForeground false' "$OUT/auto-logcat-full.txt")"
 
 # what the app itself says (Readiness and Recently)
@@ -91,4 +113,11 @@ appshot auto-2-readiness 2
 swipe_up; appshot auto-3-recently 2
 swipe_up; appshot auto-4-recently-2 2
 open_link journeys 4 2>/dev/null; appshot auto-5-journeys 3
+# every journey checked: no overlaps, no zero-minute or empty journeys, times match points
+adb root > /dev/null 2>&1; sleep 2
+D=$(adb shell "ls /data/data/$APPID/files/SQLite/*.db 2>/dev/null" | tr -d '\r' | head -1)
+if [ -n "$D" ]; then adb pull "$D" "$OUT/journeys-copy.db" > /dev/null 2>&1; for x in wal shm; do adb pull "$D-$x" "$OUT/journeys-copy.db-$x" > /dev/null 2>&1; done
+  python3 "$DIR/journey-check.py" "$OUT/journeys-copy.db" > "$OUT/journey-check.txt" 2>&1; rm -f "$OUT"/journeys-copy.db*
+  note "journey check: $(grep -E '^(journeys|problems):' "$OUT/journey-check.txt" | tr '\n' ' ')"
+else note "journey check: database not found"; fi
 note "end: $(date -u +%H:%M:%S)"

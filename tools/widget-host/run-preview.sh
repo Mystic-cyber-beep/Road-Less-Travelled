@@ -222,7 +222,11 @@ open_link pins/shared 3 && appshot 66-shared-boards 2 && back
 
 # ---- Christmas afternoon feedback (25 Dec): My Pins during an active recording, and Start + Finish ----
 # 1. Active recording -> My Pins -> back: the recording carries on (clock and distance from the same start).
-rec_line() { for i in 1 2 3; do adb shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1; adb pull /sdcard/ui.xml /tmp/ui.xml > /dev/null 2>&1; l=$(grep -oE '(Recording|Paused)[^"]{0,16}' /tmp/ui.xml | head -1); [ -n "$l" ] && { echo "$l"; return; }; sleep 2; done; echo "(not readable)"; }
+rec_line() { # Android's own record (the screen's ticking clock keeps the UI dump from settling)
+  local t n; t=$(adb shell dumpsys notification --noredact 2>/dev/null | grep -o "android.title=String (Recording[^)]*)" | head -1 | sed 's/android.title=String (//; s/)$//')
+  adb root > /dev/null 2>&1
+  n=$(adb shell "sqlite3 /data/data/app.roadlesstravelled/files/SQLite/roadlesstravelled.db \"select count(*) from points p join journeys j on j.id=p.journey_id where j.status='recording'\"" 2>/dev/null | tr -d '\r')
+  echo "${t:-no recording notification} | points in the open journey: ${n:-?}"; }
 open_link "track?action=start" 10
 appshot 70-recording-map 2
 echo "before: $(rec_line)" > "$OUT/70-recording-report.txt"

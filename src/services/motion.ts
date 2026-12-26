@@ -1,0 +1,48 @@
+import { Platform, PermissionsAndroid } from 'react-native';
+import { motionAvailable, motionPermission, startMotion, stopMotion, motionEventsRaw } from '../../modules/rlt-motion';
+import { parseMotionEvents, newWakeUps, lastMovementStart, MotionEvent } from '../core/motion';
+import { kvGet, kvSet } from '../data/db';
+
+/**
+ * Android: movement sensing ("Physical activity" permission) lets automatic recording come back
+ * when Android or Samsung has closed the app. Optional: without it, recording still works while
+ * the app's background watcher keeps running.
+ */
+export const motionSupported = () => Platform.OS === 'android' && motionAvailable();
+export const motionAllowed = () => motionSupported() && motionPermission();
+
+export async function requestMotion(): Promise<boolean> {
+  if (!motionSupported()) return false;
+  if (motionPermission()) return true;
+  try {
+    const r = await PermissionsAndroid.request('android.permission.ACTIVITY_RECOGNITION' as any, {
+      title: 'Notice when you set off',
+      message: 'Road Less Travelled uses your phone’s movement sensing (driving or walking, never where) to restart automatic recording if Android closes the app. It stays on your phone.',
+      buttonPositive: 'Allow',
+      buttonNegative: 'Not now',
+    });
+    return r === PermissionsAndroid.RESULTS.GRANTED;
+  } catch {
+    return false;
+  }
+}
+
+/** Register for transitions (again): after enabling, and on every app start, while watching. */
+export async function ensureMotion(): Promise<string> {
+  if (!motionSupported()) return 'unsupported';
+  return startMotion();
+}
+export async function endMotion() { if (motionSupported()) await stopMotion(); }
+
+export const motionEvents = (): MotionEvent[] => parseMotionEvents(motionEventsRaw());
+export const lastMotion = () => lastMovementStart(motionEvents());
+
+const SEEN = 'auto:motionSeen';
+/** Native wake-ups since the app last looked, to show in the automatic-recording log. */
+export async function takeWakeUps(): Promise<{ t: number; why: string }[]> {
+  if (!motionSupported()) return [];
+  const since = await kvGet<number>(SEEN, 0);
+  const xs = newWakeUps(motionEvents(), since);
+  if (xs.length) await kvSet(SEEN, xs[xs.length - 1].t);
+  return xs;
+}
