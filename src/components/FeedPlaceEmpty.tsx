@@ -13,6 +13,7 @@ import { openPinPicker } from '../services/pins';
 import { store } from '../state/store';
 import { radius, useTheme } from '../theme';
 import { Button, Row, T } from './ui';
+import { EmptyCard } from './EmptyCard';
 
 /**
  * A chosen place with no community posts yet: says so plainly (nothing is made up), and offers
@@ -32,11 +33,7 @@ export function FeedPlaceEmpty({ scope, title, onWorldwide }: { scope: FeedScope
   const name = place?.name ?? title;
   return (
     <View style={{ marginHorizontal: 16, gap: 12, paddingTop: 6 }}>
-      <View style={{ alignItems: 'center', gap: 6, paddingVertical: 10 }}>
-        <Ionicons name="images-outline" size={34} color={t.muted} />
-        <T variant="displaySm" center>No community posts here yet</T>
-        <T variant="small" center>Nobody has shared {name} yet. Be the first when you go, or plan a visit.</T>
-      </View>
+      <EmptyCard icon="images-outline" eyebrow={name} title="No community posts here yet" text={`Nobody has shared ${name} yet. Be the first when you go, or plan a visit.`} />
       <Row gap={8} style={{ flexWrap: 'wrap' }}>
         {place && place.level !== 'country' ? (
           <Button title="Plan an outing from here" icon="map" size="sm" style={{ flexGrow: 1 }} onPress={async () => {

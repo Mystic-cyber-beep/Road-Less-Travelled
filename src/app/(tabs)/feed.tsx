@@ -7,8 +7,9 @@ import { Alert, FlatList, Pressable, View, useWindowDimensions } from 'react-nat
 import { ScreenHeader, Segmented, StatusTag } from '../../components/brand';
 import { FeedLocationPicker, FeedSearch } from '../../components/FeedLocation';
 import { FeedPlaceEmpty } from '../../components/FeedPlaceEmpty';
+import { EmptyCard } from '../../components/EmptyCard';
 import { FeedPostCard, Measured, PostMap, PostPhoto } from '../../components/FeedPost';
-import { Button, Card, Empty, Row, T } from '../../components/ui';
+import { Button, Card, Row, T } from '../../components/ui';
 import * as C from '../../core/communityPosts';
 import { LonLat } from '../../core/geo';
 import { commentQueue, moderateComment } from '../../core/postComments';
@@ -118,7 +119,7 @@ export default function Feed() {
     return (
       <View style={{ flex: 1, backgroundColor: t.bg }}>
         <FlatList data={queue} keyExtractor={(p) => p.id} contentContainerStyle={{ paddingBottom: 120, gap: 14 }} ListHeaderComponent={header}
-          ListEmptyComponent={<Empty icon="checkmark-done-outline" title="No posts to review" text="New posts and reported posts appear here." />}
+          ListEmptyComponent={<EmptyCard style={{ marginHorizontal: 16 }} icon="checkmark-done-outline" eyebrow="Review queue" title="No posts to review" text="New posts and reported posts appear here." />}
           renderItem={({ item }) => <ReviewCard p={item} width={width} />}
           ListFooterComponent={
             <View style={{ gap: 10, marginTop: 8 }}>
@@ -149,17 +150,17 @@ export default function Feed() {
         initialNumToRender={3} maxToRenderPerBatch={4} windowSize={7}
         onEndReachedThreshold={0.6} onEndReached={() => shown.length < posts.length && setPages((n) => n + 1)}
         ListEmptyComponent={nearbyBlocked ? (
-          <Empty icon="navigate-outline" title="Nearby needs your location"
+          <EmptyCard style={{ marginHorizontal: 16 }} icon="navigate-outline" eyebrow="Nearby" title="Nearby needs your location"
             text="Nearby shows posts about places close to this phone. Your location is used only on this phone to pick them and is never posted or shared. You can also choose a country or destination instead."
             action={<Row gap={8}><Button title="Allow location" icon="navigate" onPress={allowNearby} /><Button title="Choose a place" kind="secondary" onPress={() => setPicking(true)} /></Row>} />
         ) : v === 'feed' && (scope.kind === 'place' || scope.kind === 'region') ? (
           <FeedPlaceEmpty scope={scope} title={crumbs[crumbs.length - 1]} onWorldwide={() => setFeedScope({ kind: 'all' })} />
         ) : v === 'feed' && scope.kind !== 'all' && feed.length ? (
-          <Empty icon="map-outline" title={scope.kind === 'nearby' ? (here.at ? `No posts within ${scope.km} km yet` : 'Finding where you are…') : `No posts from ${crumbs[crumbs.length - 1]} yet`}
+          <EmptyCard style={{ marginHorizontal: 16 }} icon="map-outline" title={scope.kind === 'nearby' ? (here.at ? `No posts within ${scope.km} km yet` : 'Finding where you are…') : `No posts from ${crumbs[crumbs.length - 1]} yet`}
             text={scope.kind === 'nearby' ? 'Try a wider distance, or pick a destination you’re planning to visit.' : 'Nobody has shared a place here yet. Choose another place, or go back to Worldwide.'}
             action={<Row gap={8}><Button title="Worldwide" icon="earth" onPress={() => setFeedScope({ kind: 'all' })} /><Button title="Change place" kind="secondary" onPress={() => setPicking(true)} /></Row>} />
         ) : (
-          <Empty icon={v === 'saved' ? 'bookmark-outline' : 'images-outline'}
+          <EmptyCard style={{ marginHorizontal: 16 }} icon={v === 'saved' ? 'bookmark-outline' : 'images-outline'}
             title={v === 'feed' ? 'No posts in your feed yet' : v === 'saved' ? 'Nothing pinned yet' : 'You haven’t posted yet'}
             text={v === 'feed' ? 'Post a photo or a trimmed route of a public place as one test explorer, approve it as the moderator, then switch to the other explorer to see it here.' : v === 'saved' ? 'Tap Pin on a post to keep it here.' : 'Share a photo or a route of a real public place you went to.'}
             action={v !== 'saved' ? <Button title="Create a post" icon="add" onPress={() => router.push('/post-new')} /> : undefined} />

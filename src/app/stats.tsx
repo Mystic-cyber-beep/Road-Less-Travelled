@@ -4,6 +4,8 @@ import { Ionicons } from '@expo/vector-icons';
 import { challengeProgress } from '../core/challenges';
 import { useChallenges } from '../services/challenges';
 import { useSavedOutings } from '../services/outings';
+import { usePins } from '../services/pins';
+import { PinThumb } from '../components/PinButton';
 import { getDb } from '../data/db';
 import { useFocusEffect } from 'expo-router';
 import React, { useCallback, useState } from 'react';
@@ -90,8 +92,8 @@ export default function Stats() {
           <Row gap={12}>
             <Avatar emoji={me.emoji} color={me.color} size={52} />
             <View style={{ flex: 1 }}>
-              <T style={{ color: '#fff', fontFamily: 'Barlow_700Bold', fontSize: 22, lineHeight: 27 }}>Where you’ve been</T>
-              <T style={{ color: '#ffffffcc', fontSize: 12 }}>{lv.title} · level {lv.level}</T>
+              <T style={{ color: t.headerText, fontFamily: 'Barlow_700Bold', fontSize: 22, lineHeight: 27 }}>Where you’ve been</T>
+              <T style={{ color: t.headerMuted, fontSize: 12 }}>{lv.title} · level {lv.level}</T>
             </View>
           </Row>
           <Row gap={8} style={{ justifyContent: 'space-between' }}>
@@ -101,8 +103,8 @@ export default function Stats() {
               { v: km(uniqueKm), l: 'new road' },
             ].map((x) => (
               <View key={x.l} style={{ flex: 1 }}>
-                <T style={{ color: '#fff', fontFamily: 'BarlowCondensed_700Bold', fontSize: 24 }}>{x.v}</T>
-                <T style={{ color: '#ffffffcc', fontSize: 12 }}>{x.l}</T>
+                <T style={{ color: t.headerText, fontFamily: 'BarlowCondensed_700Bold', fontSize: 24 }}>{x.v}</T>
+                <T style={{ color: t.headerMuted, fontSize: 12 }}>{x.l}</T>
               </View>
             ))}
           </Row>
@@ -111,6 +113,7 @@ export default function Stats() {
 
       <View style={{ paddingHorizontal: 16 }}>
         <AdventuresEntry />
+        <PinsEntry />
         <Card style={{ marginTop: 16, gap: 16 }}>
           <Row gap={12} style={{ alignItems: 'flex-start' }}>
             <BigStat value={km(uniqueKm)} label="new road explored" color={t.primary} />
@@ -378,6 +381,43 @@ function AdventuresEntry() {
         <T style={{ fontWeight: '800' }}>{first ? first.spec.title : 'Adventures'}</T>
         <T variant="small">{first ? `${Math.round(challengeProgress(first.spec, first.activity) * 100)}% done${active.length > 1 ? ` · ${active.length - 1} more going` : ''}`
           : 'Pick a starter adventure: small missions that fill in as you explore.'}{stamps ? ` · ${stamps} stamp${stamps === 1 ? '' : 's'}` : ''}{outings ? ` · ${outings} outing${outings === 1 ? '' : 's'} done` : ''}</T>
+      </View>
+      <Ionicons name="chevron-forward" size={20} color={t.muted} />
+    </Pressable>
+  );
+}
+
+/**
+ * My Pins in the passport: places you want to go and how many of them you've been to since, so the
+ * passport, the boards and the map read as one story (want to go → went). Opens My Pins.
+ */
+function PinsEntry() {
+  const t = useTheme();
+  const s = usePins();
+  if (!s.ready) return null;
+  const visited = s.pins.filter((p) => p.visitedAt).length;
+  const latest = [...s.pins].sort((a, b) => b.createdAt - a.createdAt).slice(0, 3);
+  return (
+    <Pressable onPress={() => router.navigate('/boards')} accessibilityRole="button" accessibilityLabel={`My Pins: ${s.pins.length} places to go, ${visited} visited`}
+      style={({ pressed }) => [{ marginTop: 12, backgroundColor: t.card, borderRadius: radius.lg, padding: 14, flexDirection: 'row', gap: 12, alignItems: 'center',
+        borderWidth: 1, borderColor: t.border }, pressed && { opacity: 0.85 }]}>
+      {latest.length ? (
+        <View style={{ width: 52, height: 52 }}>
+          {latest.map((p, i) => (
+            <View key={p.id} style={{ position: 'absolute', left: i * 6, top: i * 6, borderRadius: 10, overflow: 'hidden', borderWidth: 2, borderColor: t.card }}>
+              <PinThumb pin={p} size={40} />
+            </View>
+          ))}
+        </View>
+      ) : (
+        <View style={{ width: 52, height: 52, borderRadius: 26, backgroundColor: t.primary + '1A', alignItems: 'center', justifyContent: 'center' }}>
+          <Ionicons name="bookmarks-outline" size={24} color={t.primary} />
+        </View>
+      )}
+      <View style={{ flex: 1 }}>
+        <T variant="eyebrow">My Pins</T>
+        <T style={{ fontWeight: '800' }}>{s.pins.length ? `${s.pins.length} place${s.pins.length === 1 ? '' : 's'} to go · ${visited} visited` : 'Places you want to go'}</T>
+        <T variant="small">{s.pins.length ? `On ${s.boards.length} board${s.boards.length === 1 ? '' : 's'}. Mark a pin visited when you’ve been.` : 'Pin places from Discover, the Feed or a link, then plan an outing from a board.'}</T>
       </View>
       <Ionicons name="chevron-forward" size={20} color={t.muted} />
     </Pressable>

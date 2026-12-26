@@ -4,7 +4,7 @@ import React, { useCallback, useState } from 'react';
 import { Pressable, ScrollView, TextInput, View, useWindowDimensions } from 'react-native';
 import { PinPhoto, boardWhen } from '../../components/PinBoard';
 import { Sheet } from '../../components/PinButton';
-import { SceneArt } from '../../components/art';
+import { EmptyCard } from '../../components/EmptyCard';
 import { Button, Row, T } from '../../components/ui';
 import { createBoard, refreshPins, sortBoards, summarise, usePins } from '../../services/pins';
 import { ScreenHeader } from '../../components/brand';
@@ -55,7 +55,7 @@ export default function PinsScreen({ asTab }: { asTab?: boolean } = {}) {
         {asMap ? <PinsMap pins={s.pins} width={width - 32} /> : null}
         {pending.length ? (
           <View style={{ gap: 8 }}>
-            <T variant="label" style={{ fontSize: 11 }}>{`Find location · ${pending.length}`}</T>
+            <T variant="eyebrow">{`Find the location · ${pending.length}`}</T>
             {pending.slice(0, 6).map((p) => (
               <Pressable key={p.id} onPress={() => router.push({ pathname: '/add-link', params: { pending: p.id } })} accessibilityRole="button"
                 accessibilityLabel={`Find the location for ${p.link.name ?? `a link from ${APP_LABEL[p.link.app]}`}`}
@@ -72,16 +72,15 @@ export default function PinsScreen({ asTab }: { asTab?: boolean } = {}) {
         ) : null}
 
         {!asMap && s.ready && !boards.length ? (
-          <View style={{ borderRadius: radius.lg, overflow: 'hidden', backgroundColor: t.card }}>
-            <SceneArt motif="map" palette="forest" width={width - 32} height={150} />
-            <View style={{ padding: 16, gap: 8 }}>
-              <T variant="displaySm">Pin places you want to go</T>
-              <T variant="small">Tap Pin on any place, feed photo or shared route to keep it on a board: a trip like “Bali 2027”, or “Local hidden gems”. When you’re ready, plan an outing straight from a board.</T>
-              <Button title="New board" icon="add" kind="cta" onPress={() => setCreating(true)} />
-            </View>
-          </View>
+          <EmptyCard icon="bookmarks-outline" eyebrow="My Pins" title="Pin places you want to go"
+            text="Tap Pin on any place, feed photo or shared route to keep it on a board: a trip like “Bali 2027”, or “Local hidden gems”. When you’re ready, plan an outing straight from a board."
+            action={<Row gap={8}>
+              <Button title="Find places" icon="compass-outline" kind="secondary" onPress={() => router.navigate('/(tabs)/discoveries')} />
+              <Button title="Add from link" icon="link" kind="secondary" onPress={() => router.push('/add-link')} />
+            </Row>} />
         ) : null}
 
+        {!asMap && boards.length ? <T variant="eyebrow">{`Your boards · ${boards.length}`}</T> : null}
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap, display: asMap ? 'none' : 'flex' }}>
           {boards.map(({ board, count, cover }) => (
             <Pressable key={board.id} onPress={() => router.push(`/pins/${board.id}`)} accessibilityRole="button"
@@ -89,9 +88,11 @@ export default function PinsScreen({ asTab }: { asTab?: boolean } = {}) {
               {cover ? (
                 <PinPhoto pin={cover} width={col} height={Math.round(col * 1.15)} onPress={() => router.push(`/pins/${board.id}`)} />
               ) : (
-                <View style={{ width: col, height: Math.round(col * 1.15), borderRadius: radius.md, backgroundColor: t.cardAlt, alignItems: 'center', justifyContent: 'center', gap: 6 }}>
-                  <Ionicons name="pin-outline" size={30} color={t.muted} />
-                  <T variant="small">No pins yet</T>
+                <View style={{ width: col, height: Math.round(col * 1.15), borderRadius: radius.md, backgroundColor: t.header, alignItems: 'center', justifyContent: 'center', gap: 8, padding: 12 }}>
+                  <View style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: t.headerText + '1F', alignItems: 'center', justifyContent: 'center' }}>
+                    <Ionicons name="pin-outline" size={22} color={t.headerText} />
+                  </View>
+                  <T variant="eyebrow" color={t.sage} center>No pins yet</T>
                 </View>
               )}
               <View style={{ paddingHorizontal: 2 }}>

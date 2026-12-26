@@ -286,3 +286,19 @@ export function nearestRegionId(p: LonLat, entries: { lonlat: LonLat; region: st
 export function allCountries(nodes: Map<string, RegionNode>): { code: string; name: string; count: number }[] {
   return Object.entries(COUNTRIES).map(([code, name]) => ({ code, name, count: nodes.get(code)?.count ?? 0 })).sort((a, b) => a.name.localeCompare(b.name));
 }
+
+/**
+ * The feed's region shortcuts: the regions people have actually posted from, biggest first, as
+ * one-tap chips under the search (South Australia · 4, Bali · 3, Split-Dalmatia · 1 …). A country
+ * with states or provinces is shown by those, so the chips are regions you'd plan a trip around;
+ * a country without them is shown whole. Nothing here is invented: every chip has posts.
+ */
+export function regionShortcuts(nodes: Map<string, RegionNode>, limit = 8): RegionNode[] {
+  const byCount = (a: RegionNode, b: RegionNode) => b.count - a.count || a.name.localeCompare(b.name);
+  const out: RegionNode[] = [];
+  for (const c of [...nodes.values()].filter((n) => n.level === 'country' && n.count > 0).sort(byCount)) {
+    const admins = c.children.map((k) => nodes.get(k)).filter((n): n is RegionNode => !!n && n.level === 'admin' && n.count > 0).sort(byCount);
+    out.push(...(admins.length ? admins : [c]));
+  }
+  return out.sort(byCount).slice(0, limit);
+}

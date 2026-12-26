@@ -103,3 +103,18 @@ test('seeded test posts are approved, labelled, idempotent and carry their tips'
   expect(feed[0].tips).toBe(2);
   expect(feed[0].authorName).toBe('Explorer B (test)');
 });
+
+test('region shortcuts: regions people posted from, biggest first, states rather than whole countries; none invented', () => {
+  const sg = R.regionFromAddress({ countryCode: 'SG', city: 'Singapore' })!;
+  const posts = [
+    post('sv', sa, [138.22, -35.51]), post('mf', hills, [138.72, -34.9]), post('ubud', bali, [115.26, -8.52]),
+    post('plit', hr, [15.61, 44.88]), post('sg', sg, [103.85, 1.29]), post('old', undefined, [138.5, -34.9]),
+  ];
+  const idx = R.buildRegionIndex(posts);
+  const chips = R.regionShortcuts(idx.nodes);
+  expect(chips.map((n) => `${n.name} · ${n.count}`)).toEqual(['South Australia · 2', 'Bali · 1', 'Lika-Senj County · 1', 'Singapore · 1']);
+  // each chip opens exactly its own posts
+  expect(chips.map((n) => R.postsIn(posts, idx, R.scopeFromKey(n.key)).map((p) => p.id).join(','))).toEqual(['sv,mf', 'ubud', 'plit', 'sg']);
+  expect(R.regionShortcuts(idx.nodes, 2)).toHaveLength(2);
+  expect(R.regionShortcuts(R.buildRegionIndex([]).nodes)).toEqual([]);
+});
