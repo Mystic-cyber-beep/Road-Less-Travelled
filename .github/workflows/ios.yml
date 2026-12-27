@@ -157,22 +157,28 @@ jobs:
           umask 077
           printf '%s\n' "$P8" > "$RUNNER_TEMP/asc.p8"
           grep -q 'BEGIN PRIVATE KEY' "$RUNNER_TEMP/asc.p8" || { echo "::error::ASC_KEY_P8 should be the whole .p8 file, from -----BEGIN PRIVATE KEY----- to -----END PRIVATE KEY-----"; exit 1; }
-      - name: Archive (signed by Apple's cloud signing)
+      # Signing a normal archive asks Apple for a development profile, which needs a registered
+      # iPhone. So archive unsigned, stamp the entitlements on with a local ad-hoc signature,
+      # and let the export step do the real App Store signing.
+      - name: Archive (unsigned)
         working-directory: ios
-        env:
-          KEY_ID: ${{ secrets.ASC_KEY_ID }}
-          ISSUER: ${{ secrets.ASC_ISSUER_ID }}
-          TEAM: ${{ secrets.APPLE_TEAM_ID }}
         run: |
           set -o pipefail
           xcodebuild -workspace RoadLessTravelled.xcworkspace -scheme RoadLessTravelled \
             -configuration Release -destination 'generic/platform=iOS' \
             -archivePath "$RUNNER_TEMP/RLT.xcarchive" \
-            -allowProvisioningUpdates \
-            -authenticationKeyPath "$RUNNER_TEMP/asc.p8" -authenticationKeyID "$KEY_ID" -authenticationKeyIssuerID "$ISSUER" \
-            DEVELOPMENT_TEAM="$TEAM" CODE_SIGN_STYLE=Automatic \
-            archive | tee "$RUNNER_TEMP/archive.log" | grep -E '^(\*\*|error:|.*error:|Signing|ld:)' || (tail -200 "$RUNNER_TEMP/archive.log"; exit 1)
-      - name: Upload to TestFlight
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            archive | tee "$RUNNER_TEMP/archive.log" | grep -E '^(\*\*|error:|.*error:|ld:)' || (tail -200 "$RUNNER_TEMP/archive.log"; exit 1)
+      - name: Stamp the entitlements (ad hoc)
+        working-directory: ios
+        run: |
+          APP="$RUNNER_TEMP/RLT.xcarchive/Products/Applications/RoadLessTravelled.app"
+          ls "$APP/PlugIns"
+          for f in "$APP"/Frameworks/*; do [ -e "$f" ] && codesign --force --sign - "$f"; done
+          codesign --force --sign - --entitlements ExpoWidgetsTarget/ExpoWidgetsTarget.entitlements "$APP/PlugIns/ExpoWidgetsTarget.appex"
+          codesign --force --sign - --entitlements RoadLessTravelled/RoadLessTravelled.entitlements "$APP"
+          codesign --verify --deep --strict "$APP"
+      - name: Sign for the App Store, check it, then upload to TestFlight
         env:
           KEY_ID: ${{ secrets.ASC_KEY_ID }}
           ISSUER: ${{ secrets.ASC_ISSUER_ID }}
@@ -191,11 +197,24 @@ jobs:
             <key>manageAppVersionAndBuildNumber</key><false/>
           </dict></plist>
           PLIST
-          xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/RLT.xcarchive" \
-            -exportOptionsPlist "$RUNNER_TEMP/export.plist" -exportPath "$RUNNER_TEMP/export" \
-            -allowProvisioningUpdates \
-            -authenticationKeyPath "$RUNNER_TEMP/asc.p8" -authenticationKeyID "$KEY_ID" -authenticationKeyIssuerID "$ISSUER" \
-            | tee "$RUNNER_TEMP/export.log" | grep -E '^(\*\*|error:|.*error:|Upload|Progress)' || (tail -200 "$RUNNER_TEMP/export.log"; exit 1)
+          sign() { # $1 = options plist, $2 = output folder
+            xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/RLT.xcarchive" \
+              -exportOptionsPlist "$1" -exportPath "$2" \
+              -allowProvisioningUpdates \
+              -authenticationKeyPath "$RUNNER_TEMP/asc.p8" -authenticationKeyID "$KEY_ID" -authenticationKeyIssuerID "$ISSUER" \
+              > "$RUNNER_TEMP/export.log" 2>&1 || { tail -200 "$RUNNER_TEMP/export.log"; exit 1; }
+            grep -E '^(\*\*|Upload|Progress)' "$RUNNER_TEMP/export.log" || true
+          }
+          # First a local copy, to prove the app and its widgets kept their shared App Group
+          sed 's#<string>upload</string>#<string>export</string>#' "$RUNNER_TEMP/export.plist" > "$RUNNER_TEMP/check.plist"
+          sign "$RUNNER_TEMP/check.plist" "$RUNNER_TEMP/check"
+          unzip -q "$RUNNER_TEMP"/check/*.ipa -d "$RUNNER_TEMP/check/x"
+          for b in "$RUNNER_TEMP"/check/x/Payload/*.app "$RUNNER_TEMP"/check/x/Payload/*.app/PlugIns/*.appex; do
+            codesign -d --entitlements - --xml "$b" 2>/dev/null | grep -q 'group.app.roadlesstravelled' \
+              || { echo "::error::$(basename "$b") lost its App Group when signed"; exit 1; }
+            echo "$(basename "$b"): signed, App Group present"
+          done
+          sign "$RUNNER_TEMP/export.plist" "$RUNNER_TEMP/export"
           echo "Uploaded build 1.0.${{ github.run_number }}. It appears in App Store Connect → TestFlight after Apple's processing (usually 5–30 minutes)."
       - name: Remove the key file
         if: always()
