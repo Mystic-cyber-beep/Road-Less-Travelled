@@ -1,4 +1,6 @@
-# Phone check (about 40 minutes, once Claude says the build is ready)
+# Phone check (about 1½ hours, including the walk, the 10-minute wait and the drive)
+
+Android build: **1.0.119** (Profile shows the number). It passed its emulator check on 28 December; this is its first time on a real phone.
 
 Install over the top. Never uninstall, clear data or force-stop.
 

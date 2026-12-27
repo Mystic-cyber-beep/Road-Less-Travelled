@@ -1,0 +1,412 @@
+{
+ "note": "Reviewed and accepted, waiting to be added to src/data/catalogue.json with the next app build.",
+ "places": [
+  {
+   "id": "osm:n247038521",
+   "name": "Sylvia Falls",
+   "add": [
+    {
+     "file": "File:Sylvia Falls - Blue Mountains.jpg",
+     "licence": "CC BY-SA 4.0",
+     "author": "Artefotograf",
+     "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/3/31/Sylvia_Falls_-_Blue_Mountains.jpg/960px-Sylvia_Falls_-_Blue_Mountains.jpg",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+     "match": "search"
+    }
+   ]
+  },
+  {
+   "id": "osm:w1336340271",
+   "name": "Salamanca Market",
+   "add": [
+    {
+     "file": "File:Salamanca Market, in Hobart, Tasmania.jpg",
+     "licence": "CC BY-SA 2.0",
+     "author": "Dave Snowden",
+     "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/a/af/Salamanca_Market%2C_in_Hobart%2C_Tasmania.jpg/960px-Salamanca_Market%2C_in_Hobart%2C_Tasmania.jpg",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+     "match": "category"
+    },
+    {
+     "file": "File:Salamanca Market July 2017.jpg",
+     "licence": "CC BY-SA 4.0",
+     "author": "Nick-D",
+     "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/d/db/Salamanca_Market_July_2017.jpg/960px-Salamanca_Market_July_2017.jpg",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+     "match": "category"
+    }
+   ]
+  },
+  {
+   "id": "osm:n3051485165",
+   "name": "Obi Valley Lookout",
+   "add": [
+    {
+     "file": "File:Obi Valley lookout, Kondalilla National Park, Queensland, 2023, 01.jpg",
+     "licence": "CC BY-SA 4.0",
+     "author": "Kgbo",
+     "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/5/5c/Obi_Valley_lookout%2C_Kondalilla_National_Park%2C_Queensland%2C_2023%2C_01.jpg/960px-Obi_Valley_lookout%2C_Kondalilla_National_Park%2C_Queensland%2C_2023%2C_01.jpg",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+     "match": "search"
+    },
+    {
+     "file": "File:Obi Valley from lookout, Kondalilla National Park, Queensland, 2023.jpg",
+     "licence": "CC BY-SA 4.0",
+     "author": "Kgbo",
+     "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/4/47/Obi_Valley_from_lookout%2C_Kondalilla_National_Park%2C_Queensland%2C_2023.jpg/960px-Obi_Valley_from_lookout%2C_Kondalilla_National_Park%2C_Queensland%2C_2023.jpg",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+     "match": "search"
+    }
+   ]
+  },
+  {
+   "id": "osm:w103532197",
+   "name": "Military Jetty",
+   "add": [
+    {
+     "file": "File:Military Jetty Caloundra - panoramio.jpg",
+     "licence": "CC BY-SA 3.0",
+     "author": "Lobster1",
+     "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/b/b3/Military_Jetty_Caloundra_-_panoramio.jpg/960px-Military_Jetty_Caloundra_-_panoramio.jpg",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+     "match": "nearby"
+    }
+   ]
+  },
+  {
+   "id": "osm:n1934943589",
+   "name": "Windmills Lookout",
+   "add": [
+    {
+     "file": "File:Windmills Beach, Leeuwin-Naturaliste National Park, October 2023 02.jpg",
+     "licence": "CC BY-SA 4.0",
+     "author": "Calistemon",
+     "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/8/89/Windmills_Beach%2C_Leeuwin-Naturaliste_National_Park%2C_October_2023_02.jpg/960px-Windmills_Beach%2C_Leeuwin-Naturaliste_National_Park%2C_October_2023_02.jpg",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+     "match": "nearby"
+    },
+    {
+     "file": "File:Windmills Beach, Leeuwin-Naturaliste National Park, October 2023 01.jpg",
+     "licence": "CC BY-SA 4.0",
+     "author": "Calistemon",
+     "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/6/6d/Windmills_Beach%2C_Leeuwin-Naturaliste_National_Park%2C_October_2023_01.jpg/960px-Windmills_Beach%2C_Leeuwin-Naturaliste_National_Park%2C_October_2023_01.jpg",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+     "match": "nearby"
+    }
+   ]
+  },
+  {
+   "id": "osm:w185622328",
+   "name": "Eagle Bay",
+   "add": [
+    {
+     "file": "File:Eagle Bay, Western Australia, 2015 (02).JPG",
+     "licence": "CC BY-SA 4.0",
+     "author": "Bahnfrend",
+     "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/2/20/Eagle_Bay%2C_Western_Australia%2C_2015_%2802%29.JPG/960px-Eagle_Bay%2C_Western_Australia%2C_2015_%2802%29.JPG",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+     "match": "nearby"
+    }
+   ]
+  },
+  {
+   "id": "osm:n10156180723",
+   "name": "Bennett's Bluff Viewpoint",
+   "add": [
+    {
+     "file": "File:Mt Earnslaw from Bennetts Bluff lookout.jpg",
+     "licence": "Public domain",
+     "author": "Pseudopanax at English Wikipedia",
+     "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/3/36/Mt_Earnslaw_from_Bennetts_Bluff_lookout.jpg/960px-Mt_Earnslaw_from_Bennetts_Bluff_lookout.jpg",
+     "reviewed": false,
+     "match": "nearby"
+    }
+   ]
+  },
+  {
+   "id": "osm:w87921813",
+   "name": "Mares Leg Cove",
+   "add": [
+    {
+     "file": "File:Mare's Leg Cove kz9.jpg",
+     "licence": "CC BY-SA 4.0",
+     "author": "Krzysztof Ziarnek, Kenraiz",
+     "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/b/b7/Mare%27s_Leg_Cove_kz9.jpg/960px-Mare%27s_Leg_Cove_kz9.jpg",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+     "match": "nearby"
+    }
+   ]
+  },
+  {
+   "id": "osm:n1886607282",
+   "name": "Monte Piano",
+   "add": [
+    {
+     "file": "File:Da Monte Piano (1).jpg",
+     "licence": "CC BY-SA 4.0",
+     "author": "Bruno Spatuzzi",
+     "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/4/40/Da_Monte_Piano_%281%29.jpg/960px-Da_Monte_Piano_%281%29.jpg",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+     "match": "nearby"
+    },
+    {
+     "file": "File:Monte Piano (1).jpg",
+     "licence": "CC BY-SA 4.0",
+     "author": "Bruno Spatuzzi",
+     "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/d/d6/Monte_Piano_%281%29.jpg/960px-Monte_Piano_%281%29.jpg",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+     "match": "nearby"
+    },
+    {
+     "file": "File:Da Monte Piano (2).jpg",
+     "licence": "CC BY-SA 4.0",
+     "author": "Bruno Spatuzzi",
+     "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/8/83/Da_Monte_Piano_%282%29.jpg/960px-Da_Monte_Piano_%282%29.jpg",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+     "match": "nearby"
+    }
+   ]
+  },
+  {
+   "id": "osm:w142955197",
+   "name": "Žnjan",
+   "add": [
+    {
+     "file": "File:Croatia Split beach Znjan panorama.jpg",
+     "licence": "CC BY-SA 4.0",
+     "author": "Klapi",
+     "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/d/d8/Croatia_Split_beach_Znjan_panorama.jpg/960px-Croatia_Split_beach_Znjan_panorama.jpg",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+     "match": "nearby"
+    }
+   ]
+  },
+  {
+   "id": "osm:w142955252",
+   "name": "Ovčice",
+   "add": [
+    {
+     "file": "File:Aerial view of Ovcice beach in Split, Croatia (48608738747).jpg",
+     "licence": "CC BY 2.0",
+     "author": "dronepicr",
+     "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/1/14/Aerial_view_of_Ovcice_beach_in_Split%2C_Croatia_%2848608738747%29.jpg/960px-Aerial_view_of_Ovcice_beach_in_Split%2C_Croatia_%2848608738747%29.jpg",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by/2.0",
+     "match": "nearby"
+    },
+    {
+     "file": "File:Aerial view of Ovcice Beach in Split, Croatia (48608734797).jpg",
+     "licence": "CC BY 2.0",
+     "author": "dronepicr",
+     "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/e/e1/Aerial_view_of_Ovcice_Beach_in_Split%2C_Croatia_%2848608734797%29.jpg/960px-Aerial_view_of_Ovcice_Beach_in_Split%2C_Croatia_%2848608734797%29.jpg",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by/2.0",
+     "match": "nearby"
+    }
+   ]
+  },
+  {
+   "id": "osm:n4978038132",
+   "name": "Mali Prštavac",
+   "add": [
+    {
+     "file": "File:Mali Prstavac Waterfall at Gradinsko Lake in Plitvice Lakes National Park, Croatia (48669954983).jpg",
+     "licence": "CC BY 2.0",
+     "author": "dronepicr",
+     "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/f/f1/Mali_Prstavac_Waterfall_at_Gradinsko_Lake_in_Plitvice_Lakes_National_Park%2C_Croatia_%2848669954983%29.jpg/960px-Mali_Prstavac_Waterfall_at_Gradinsko_Lake_in_Plitvice_Lakes_National_Park%2C_Croatia_%2848669954983%29.jpg",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by/2.0",
+     "match": "nearby"
+    }
+   ]
+  },
+  {
+   "id": "osm:n5728162820",
+   "name": "Veliki Prštavac",
+   "add": [
+    {
+     "file": "File:Wasserfall Veliki Prstavac am See Gradinsko Jezero im Nationalpark Plitvicer Seen, Kroatien (48669945088).jpg",
+     "licence": "CC BY 2.0",
+     "author": "dronepicr",
+     "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/7/70/Wasserfall_Veliki_Prstavac_am_See_Gradinsko_Jezero_im_Nationalpark_Plitvicer_Seen%2C_Kroatien_%2848669945088%29.jpg/960px-Wasserfall_Veliki_Prstavac_am_See_Gradinsko_Jezero_im_Nationalpark_Plitvicer_Seen%2C_Kroatien_%2848669945088%29.jpg",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by/2.0",
+     "match": "nearby"
+    },
+    {
+     "file": "File:Veliki Prstavac Waterfall at Gradinsko Lake in Plitvice Lakes National Park, Croatia (48670446922).jpg",
+     "licence": "CC BY 2.0",
+     "author": "dronepicr",
+     "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/4/4c/Veliki_Prstavac_Waterfall_at_Gradinsko_Lake_in_Plitvice_Lakes_National_Park%2C_Croatia_%2848670446922%29.jpg/960px-Veliki_Prstavac_Waterfall_at_Gradinsko_Lake_in_Plitvice_Lakes_National_Park%2C_Croatia_%2848670446922%29.jpg",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by/2.0",
+     "match": "nearby"
+    }
+   ]
+  },
+  {
+   "id": "osm:n5744588437",
+   "name": "Velike kaskade",
+   "add": [
+    {
+     "file": "File:Velike Kaskade late March.jpg",
+     "licence": "CC BY 2.0",
+     "author": "Donald Judge from England",
+     "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/9/95/Velike_Kaskade_late_March.jpg/960px-Velike_Kaskade_late_March.jpg",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by/2.0",
+     "match": "nearby"
+    }
+   ]
+  },
+  {
+   "id": "osm:n276497630",
+   "name": "Ørnesvingen",
+   "add": [
+    {
+     "file": "File:Panoramic view of Geirangerfjorden from Ørnesvingen 20150604 1.jpg",
+     "licence": "CC BY-SA 4.0",
+     "author": "DXR",
+     "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/9/90/Panoramic_view_of_Geirangerfjorden_from_%C3%98rnesvingen_20150604_1.jpg/960px-Panoramic_view_of_Geirangerfjorden_from_%C3%98rnesvingen_20150604_1.jpg",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+     "match": "nearby"
+    },
+    {
+     "file": "File:Ørnesvingen view point.jpg",
+     "licence": "CC BY-SA 4.0",
+     "author": "Davide Mauro",
+     "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/b/ba/%C3%98rnesvingen_view_point.jpg/960px-%C3%98rnesvingen_view_point.jpg",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+     "match": "nearby"
+    }
+   ]
+  },
+  {
+   "id": "osm:n10004254599",
+   "name": "Skageflå",
+   "add": [
+    {
+     "file": "File:Path to Skageflå Farm - 2013.08.jpg",
+     "licence": "CC BY 3.0",
+     "author": "rheins",
+     "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/7/71/Path_to_Skagefl%C3%A5_Farm_-_2013.08.jpg/960px-Path_to_Skagefl%C3%A5_Farm_-_2013.08.jpg",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by/3.0",
+     "match": "nearby"
+    },
+    {
+     "file": "File:Panorama of Geirangerfjord from Skagefla.jpg",
+     "licence": "CC BY-SA 4.0",
+     "author": "Carsten Steger",
+     "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/1/13/Panorama_of_Geirangerfjord_from_Skagefla.jpg/960px-Panorama_of_Geirangerfjord_from_Skagefla.jpg",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+     "match": "nearby"
+    },
+    {
+     "file": "File:Skageflå Farm on the Cliff - 2013.08.jpg",
+     "licence": "CC BY 3.0",
+     "author": "rheins",
+     "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/8/83/Skagefl%C3%A5_Farm_on_the_Cliff_-_2013.08.jpg/960px-Skagefl%C3%A5_Farm_on_the_Cliff_-_2013.08.jpg",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by/3.0",
+     "match": "nearby"
+    }
+   ]
+  },
+  {
+   "id": "osm:n2968451606",
+   "name": "Dalsnibba",
+   "add": [
+    {
+     "file": "File:Dalsnibba Panorama 001.jpg",
+     "licence": "CC BY-SA 4.0",
+     "author": "Spike",
+     "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/b/b9/Dalsnibba_Panorama_001.jpg/960px-Dalsnibba_Panorama_001.jpg",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+     "match": "nearby"
+    },
+    {
+     "file": "File:Dalsnibba view - panoramio.jpg",
+     "licence": "CC BY 3.0",
+     "author": "TomasEE",
+     "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/c/c9/Dalsnibba_view_-_panoramio.jpg/960px-Dalsnibba_view_-_panoramio.jpg",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by/3.0",
+     "match": "nearby"
+    },
+    {
+     "file": "File:A view towards Geirangerfjord from Dalsnibba, Møre og Romsdal, Norway, 2013 June.jpg",
+     "licence": "CC BY-SA 3.0",
+     "author": "Own work",
+     "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/d/da/A_view_towards_Geirangerfjord_from_Dalsnibba%2C_M%C3%B8re_og_Romsdal%2C_Norway%2C_2013_June.jpg/960px-A_view_towards_Geirangerfjord_from_Dalsnibba%2C_M%C3%B8re_og_Romsdal%2C_Norway%2C_2013_June.jpg",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+     "match": "nearby"
+    }
+   ]
+  },
+  {
+   "id": "osm:n3948905387",
+   "name": "Hellesyltfossen",
+   "add": [
+    {
+     "file": "File:Waterfall - Hellesylt, Norway - panoramio.jpg",
+     "licence": "CC BY-SA 3.0",
+     "author": "Sergey Ashmarin",
+     "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/b/b9/Waterfall_-_Hellesylt%2C_Norway_-_panoramio.jpg/960px-Waterfall_-_Hellesylt%2C_Norway_-_panoramio.jpg",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+     "match": "nearby"
+    }
+   ]
+  },
+  {
+   "id": "osm:n3949061028",
+   "name": "Brudesløret",
+   "add": [
+    {
+     "file": "File:Norwegen 1998 (346) Brudesløret, Geirangerfjord (48013981432).jpg",
+     "licence": "CC BY-SA 2.0",
+     "author": "Rüdiger Stehn from Kiel, Deutschland",
+     "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/b/b2/Norwegen_1998_%28346%29_Brudesl%C3%B8ret%2C_Geirangerfjord_%2848013981432%29.jpg/960px-Norwegen_1998_%28346%29_Brudesl%C3%B8ret%2C_Geirangerfjord_%2848013981432%29.jpg",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+     "match": "nearby"
+    }
+   ]
+  },
+  {
+   "id": "osm:n8371418456",
+   "name": "Storsæterfossen",
+   "add": [
+    {
+     "file": "File:Storsæterfossen (28301916670).jpg",
+     "licence": "CC BY-SA 2.0",
+     "author": "Markus Trienke",
+     "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/9/95/Stors%C3%A6terfossen_%2828301916670%29.jpg/960px-Stors%C3%A6terfossen_%2828301916670%29.jpg",
+     "reviewed": false,
+     "licenceUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+     "match": "nearby"
+    }
+   ]
+  }
+ ]
+}
