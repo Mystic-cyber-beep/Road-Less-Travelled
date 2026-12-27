@@ -3,7 +3,11 @@ appId: app.roadlesstravelled
 ---
 - runScript: { file: step.js, env: { STEP: 'me?from=-35.0200,138.8000&to=-35.0150,138.8060&speed=10' } }
 - runFlow: { file: go.yaml, env: { LINK: 'roadlesstravelled:///' } }
-- tapOn: { text: 'Open the live map|Open map', optional: true }
+- runFlow:
+    when: { visible: 'Explore' }
+    commands:
+      - swipe: { start: '50%, 70%', end: '50%, 35%' }
+      - tapOn: { text: 'Open the live map|Live map', optional: true }
 - tapOn: 'Follow my location'
 - waitForAnimationToEnd: { timeout: 6000 }
 - runFlow: { file: go.yaml, env: { LINK: 'roadlesstravelled://live/new?kind=meet' } }

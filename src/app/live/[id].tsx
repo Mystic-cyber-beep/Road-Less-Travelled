@@ -83,7 +83,7 @@ export default function LiveSessionScreen() {
       ) : null}
 
       <Row gap={10}>
-        <Button title="See the map" icon="map" style={{ flex: 1 }} kind={watcher ? 'cta' : 'primary'} onPress={() => { store.set({ mapRequest: Date.now() }); router.navigate('/'); }} />
+        <Button title="See the map" icon="map" style={{ flex: 1 }} kind={watcher ? 'cta' : 'primary'} onPress={() => { store.set({ mapRequest: Date.now(), mapEveryone: Date.now() }); router.navigate('/'); }} />
         {s.host ? <Button title="Invite" icon="person-add" kind="secondary" style={{ flex: 1 }} onPress={() => sendInvite(s, live.codes[s.id])} /> : null}
       </Row>
 

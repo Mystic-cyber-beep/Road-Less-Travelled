@@ -26,7 +26,7 @@ describe('what is said about someone', () => {
     expect([leftLabel(now + 90 * min, now), leftLabel(now + 5 * min, now), leftLabel(now, now), leftLabel(now + 120 * min, now)]).toEqual(['1 h 30 min left', '5 min left', 'Ended', '2 h left']);
     expect(ago(now - 40_000, now)).toBe('40 sec ago');
     expect(sharingWith([ses({ members: [mem({ me: true, name: 'Me' })] })])).toBe('nobody yet');
-    expect(sharingWith([ses({ members: [mem(), mem({ name: 'Cy' }), mem({ name: 'Dee' }), mem({ name: 'Asker', status: 'asked' })] })])).toBe('Ben Lee and 2 others');
+    expect(sharingWith([ses({ members: [mem(), mem({ name: 'Cy' }), mem({ name: 'Dee' }), mem({ name: 'Asker', status: 'asked' })] })])).toBe('3 people');
   });
 });
 

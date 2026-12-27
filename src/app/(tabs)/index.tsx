@@ -136,6 +136,24 @@ export default function ExploreScreen() {
   const group = useMemo((): LonLat[] => sharing.flatMap((s) => [...visible(s, now).filter((m) => !m.me).map((m): LonLat => [m.pos!.lon, m.pos!.lat]), ...(s.meeting ? [[s.meeting.lon, s.meeting.lat] as LonLat] : [])]), [sharing, now]);
   const personIn = person ? sharing.find((s) => s.id === person.s) ?? null : null;
 
+  // everyone in view, in the part of the map that the buttons above and the card below leave free
+  const bottomH = useRef(300);
+  const { height } = useWindowDimensions();
+  const seeEveryone = () => {
+    setFollow(false);
+    const own = live.track.length ? live.track[live.track.length - 1] : here;
+    mapRef.current?.fitTo([...group, ...(own ? [own] : [])], { top: insets.top + 175, bottom: Math.min(bottomH.current + clear + 34, height * 0.62), left: 56, right: 84 });
+  };
+  const everyone = useApp((s) => s.mapEveryone), everyoneDone = useRef(everyone);
+  useEffect(() => {
+    if (everyone === everyoneDone.current || !group.length) return;
+    everyoneDone.current = everyone;
+    const timer = setTimeout(() => seeRef.current(), 700); // once the card below has settled
+    return () => clearTimeout(timer);
+  }, [everyone, !group.length]);
+  // while someone is on the map the card makes room; it goes back to how you keep it afterwards
+  useEffect(() => { if (group.length) { setCardSmall(true); return () => { kvGet('explore:cardSmall', false).then(setCardSmall, () => {}); }; } }, [!group.length]);
+  const seeRef = useRef(seeEveryone); seeRef.current = seeEveryone;
   const showHome = home && !recording && !driverLocked;
   // leaving for the map: a destination from search, a journey "On the map", or recording
   useEffect(() => { if (destination) setHome(false); }, [destination]);
@@ -508,13 +526,10 @@ export default function ExploreScreen() {
       ) : null}
 
       {/* Bottom area (not rendered under Home: on Android its shadowed cards would sit above Home and take its touches) */}
-      {!showHome ? <View style={{ position: 'absolute', left: 12, right: 12, bottom: clear - 2, gap: 10 }} pointerEvents="box-none">
+      {!showHome ? <View style={{ position: 'absolute', left: 12, right: 12, bottom: clear - 2, gap: 10 }} pointerEvents="box-none" onLayout={(e) => { bottomH.current = e.nativeEvent.layout.height - (group.length ? 116 : 58); }}>
         <View style={{ alignSelf: 'flex-end', gap: 10 }}>
           {group.length ? (
-            <IconButton icon="people" label="See everyone" color={t.primary} onPress={() => {
-              setFollow(false);
-              mapRef.current?.fitTo([...group, ...(live.track.length ? [live.track[live.track.length - 1]] : here ? [here] : [])], { top: insets.top + 150, bottom: 330, left: 60, right: 60 });
-            }} />
+            <IconButton icon="people" label="See everyone" color={t.primary} onPress={seeEveryone} />
           ) : null}
           <IconButton
             icon={follow ? 'navigate' : 'navigate-outline'}

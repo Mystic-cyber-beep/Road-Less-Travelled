@@ -222,6 +222,9 @@ export function fmtKm(m: number, digits?: number): string {
   return `${v.toLocaleString(deviceLocale(), { minimumFractionDigits: d, maximumFractionDigits: d })} ${useMiles ? 'mi' : 'km'}`;
 }
 
+/** A few metres, or the same in feet for people who use miles. */
+export const fmtShort = (m: number) => (useMiles ? `${Math.round((m * 3.281) / 5) * 5} ft` : `${Math.round(m)} m`);
+
 export function fmtDuration(ms: number): string {
   const mins = Math.round(ms / 60000);
   if (mins < 60) return `${mins} min`;

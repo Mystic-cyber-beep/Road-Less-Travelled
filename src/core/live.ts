@@ -9,7 +9,7 @@ import { MarkerId, Motion, isMarker } from './vehicleMarkers';
  *  - an old position is always shown as old, with its time. It never pretends to move.
  */
 export type LiveKind = 'share' | 'meet' | 'convoy';
-export const KIND_LABEL: Record<LiveKind, string> = { share: 'Live Journey', meet: 'Meet Up', convoy: 'Convoy' };
+export const KIND_LABEL: Record<LiveKind, string> = { share: 'Share my journey', meet: 'Meet Up', convoy: 'Convoy' };
 export type MemberStatus = 'asked' | 'in' | 'arrived' | 'finished' | 'left';
 
 export interface LivePin { lat: number; lon: number; name: string | null; note: string | null; at: number }
@@ -81,7 +81,7 @@ export function sharingWith(ss: LiveSession[]): string {
   const names = [...new Set(ss.flatMap((s) => s.members.filter((m) => !m.me && m.status !== 'asked' && m.status !== 'left').map((m) => m.name)))];
   if (!names.length) return 'nobody yet';
   if (names.length <= 2) return names.join(' and ');
-  return `${names[0]} and ${names.length - 1} others`;
+  return `${names.length} people`;
 }
 
 // ───────────────────────── when to send

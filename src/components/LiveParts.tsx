@@ -14,7 +14,7 @@ import { admit, block, confirmAdult, liveProblem, liveState, newInvite, newWebIn
 import { useLiveKeeper, useNow } from '../services/liveUi';
 import { mapState } from '../state/mapState';
 import { toast } from '../state/store';
-import { cardShadow, fmtKm, radius, useTheme } from '../theme';
+import { cardShadow, fmtKm, fmtShort, radius, useTheme } from '../theme';
 import { MARKER_ART } from './MapPeople';
 import { Sheet } from './PinButton';
 import { tabBarTop, TAB_BAR } from './tabBar';
@@ -152,7 +152,7 @@ export function PersonSheet({ s, m, here, onClose, onMap }: { s: LiveSession | n
         <Row gap={14}>
           <MarkerBadge marker={m.marker} color={m.color} size={56} />
           <T variant="small" style={{ flex: 1 }}>
-            {m.pos ? `${m.pos.acc != null ? `Accurate to about ${Math.max(5, Math.round(m.pos.acc))} m. ` : ''}${at && me ? `${fmtKm(haversine(me, at))} from you in a straight line.` : ''}${l.fresh === 'old' ? ' No news since then: they may have no reception, or have moved.' : ''}`
+            {m.pos ? `${m.pos.acc != null ? `Accurate to about ${fmtShort(Math.max(5, m.pos.acc))}. ` : ''}${at && me ? `${fmtKm(haversine(me, at))} from you in a straight line.` : ''}${l.fresh === 'old' ? ' No news since then: they may have no reception, or have moved.' : ''}`
               : m.status === 'arrived' && s.meeting ? `Parked at ${s.meeting.name ?? 'the meeting place'}.` : 'No location to show.'}
           </T>
         </Row>

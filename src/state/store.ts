@@ -93,6 +93,8 @@ export interface AppState {
   focus: { lonlat: [number, number]; zoom?: number; at: number } | null;
   /** Ask the Home tab to show the live map (set by openLiveMap). */
   mapRequest: number;
+  /** "See the map" from a live share: frame everyone, once */
+  mapEveryone: number;
 }
 
 type Listener = () => void;
@@ -142,6 +144,7 @@ export const store = new Store<AppState>({
   destination: null,
   focus: null,
   mapRequest: 0,
+  mapEveryone: 0,
 });
 
 export function useApp<S>(selector: (s: AppState) => S): S {
