@@ -289,3 +289,10 @@ No install links until the gate is met (Kara's pause). Status marks: ✅ tested,
 - Recording: drives 1, 2, 3b and 4 (after a restart) all recorded. 3b: first saved fix +32 s after sensing (62 s after moving off; build 110 was +9 s), 27 fixes.
 - Cause of the misses (80): the "Arrange the board in these days?" dialog shows its button as ARRANGE, so the script never closed it and every later step was blocked behind it. Fixed (both spellings, plus a back-press if the dialog is still up), along with the journey row and More insights steps. Job limit raised to 240 minutes.
 - Journey check and the Short trip follow-up were not reached; check them in build 112.
+
+### Build 112 (27 Dec, first build with colour palettes and driving time) ✅ passed
+- Palettes: Coastal, Outback and Sunset screenshots on Profile, Journeys and Home, light and dark, then back to Forest. Header, buttons and tab bar recolour; photos and map road colours unchanged. ☑️ on the emulator, not yet on a phone.
+- Driving time: journey detail shows "9 min driving time · – stopped · 11 min start to finish"; Journeys header shows "49 min driving". ☑️
+- Recording: drives 1, 2, 3b and 4 recorded; 3b first fix +9 s after sensing (39 s after moving off), 35 fixes.
+- Journey check: 14 journeys, 1 flagged problem (the 1-point, 0.2 min Short trip). A second 0 km Short trip (2 min, 48 points) also appears. 📋 Look at whether a stationary "Checking for a drive" period is being saved as a journey; data kept as is (never-lose-data rule).
+- Walkthrough misses (80): planner buttons above the visible part (fixed with a scroll-up seek), a stacked screen left open before the Discover tab (fixed: back out to the tabs first), and Android dialog buttons in capitals, e.g. REPORT THIS POST (fixed: the matcher retries ignoring case). The palette picker shots now scroll the colour cards into view.

@@ -84,7 +84,11 @@ tap() { # tap the first element whose text or accessibility label matches the re
   fi
   return 1
 }
-to_top() { adb shell input swipe 540 700 540 2000 200; adb shell input swipe 540 700 540 2000 200; sleep 1; }
+to_top() { for k in 1 2 3 4; do adb shell input swipe 540 700 540 2000 150; done; sleep 1; }
+# like seek, but scrolling back up the page (for buttons above the part on screen)
+seek_up() { for k in 1 2 3 4 5 6; do adb shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1; adb pull /sdcard/ui.xml /tmp/ui.xml > /dev/null 2>&1; if xy=$(python3 "$DIR/ui.py" /tmp/ui.xml "$1"); then adb shell input tap $xy; return 0; fi; [ $k = 6 ] || { adb shell input swipe 540 900 540 1500 400; sleep 1; }; done; tap "$1"; }
+# back out of stacked screens until the tab bar shows
+to_tabs() { for k in 1 2 3 4; do adb exec-out uiautomator dump /dev/tty 2>/dev/null | grep -q 'text="Discover"' && return 0; adb shell input keyevent KEYCODE_BACK; sleep 2; done; }
 appshot() { sleep "${2:-3}"; adb exec-out screencap -p > "$OUT/$1.png"; }
 
 # the emulator image starts with location switched off
@@ -246,18 +250,18 @@ seek "^Save & open the outing" && appshot 63-board-outing 5 && back && back && b
 open_link pins 3 && tap "Bali [0-9]{4}" && sleep 3
 tap "^Plan it as days" && sleep 6 && appshot 95-plan-board-mydays 1
 seek "^Plan my days" && sleep 4 && appshot 95-plan-board-mydays-result 2 && swipe_up && appshot 95-plan-board-mydays-result-2 2
-to_top; tap "^Split into days" && sleep 1 && tap "^Full day" && sleep 1 && appshot 95-plan-board-split 1
+seek_up "^Split into days" && sleep 1 && tap "^Full day" && sleep 1 && appshot 95-plan-board-split 1
 seek "^Plan days of 8 h" && sleep 5 && appshot 95-plan-board-split-result 2 && swipe_up && appshot 95-plan-board-split-result-2 2 && swipe_up && appshot 95-plan-board-split-result-3 2
-to_top; tap "^Move on each day" && sleep 1 && seek "^Plan days of 8 h" && sleep 5 && appshot 95-plan-board-roadtrip 2 && swipe_up && appshot 95-plan-board-roadtrip-2 2
+seek_up "^Move on each day" && sleep 1 && seek "^Plan days of 8 h" && sleep 5 && appshot 95-plan-board-roadtrip 2 && swipe_up && appshot 95-plan-board-roadtrip-2 2
 # put the split on the board (the sample board already has days: confirm), then its itinerary
-to_top; tap "^Stay in one place" && sleep 1 && seek "^Plan days of 8 h" && sleep 5
+seek_up "^Stay in one place" && sleep 1 && seek "^Plan days of 8 h" && sleep 5
 seek "^Put these days on the board"
 sleep 2; tap "^(Arrange|ARRANGE)$" ; sleep 4
 # never leave a dialog up for the steps after this
 adb exec-out uiautomator dump /dev/tty 2>/dev/null | grep -q "Arrange the board" && { adb shell input keyevent KEYCODE_BACK; sleep 1; }
  appshot 95-plan-board-days-saved 2 && back
 # the picker: pin a nearby place from Discover to a board
-tap "^Discover\|" && sleep 4 && tap "^Nearby" && sleep 2 && tap "^Pin$" && appshot 65-pin-picker 2 && tap "^Done" && sleep 1
+to_tabs; tap "^Discover\|" && sleep 4 && tap "^Nearby" && sleep 2 && tap "^Pin$" && appshot 65-pin-picker 2 && tap "^Done" && sleep 1
 open_link pins/shared 3 && appshot 66-shared-boards 2 && back
 
 # ---- Christmas afternoon feedback (25 Dec): My Pins during an active recording, and Start + Finish ----
@@ -520,14 +524,14 @@ adb shell cmd uimode night yes; sleep 3; tab97 boards "My Pins"; appshot 97-nav-
 # the map with its controls while recording (the bar must not cover follow/record buttons or the map credit)
 open_link "track?action=start" 10 && appshot 97-nav-recording-map 2 && open_link "track?action=stop" 8
 # colour palettes (Profile → App → Colours): the picker, then each palette on Journeys and Home, light and dark; back to Forest
-tab97 profile Profile; seek "^Forest colours" && appshot 98-colours-picker 1
+tab97 profile Profile; seek "^Forest colours" && adb shell input swipe 540 1500 540 800 500; appshot 98-colours-picker 1
 for pal in Coastal Outback Sunset; do
-  tab97 profile Profile; seek "^$pal colours" && sleep 1 && appshot "98-colours-$pal-picker" 1
+  tab97 profile Profile; seek "^$pal colours" && sleep 1 && adb shell input swipe 540 1500 540 800 500 && appshot "98-colours-$pal-picker" 1
   tab97 journeys Journeys && appshot "98-colours-$pal-journeys" 2
   tab97 "" Home && appshot "98-colours-$pal-home" 2
   adb shell cmd uimode night yes; sleep 3; tab97 journeys Journeys; appshot "98-colours-$pal-journeys-dark" 2; adb shell cmd uimode night no; sleep 2
 done
-tab97 profile Profile; seek "^Forest colours" && sleep 1 && appshot 98-colours-forest-again 1
+tab97 profile Profile; seek "^Forest colours" && sleep 1 && adb shell input swipe 540 1500 540 800 500 && appshot 98-colours-forest-again 1
 kill $GEO 2>/dev/null || true
 
 adb logcat -d > "$OUT/logcat-full.txt"
