@@ -283,3 +283,9 @@ No install links until the gate is met (Kara's pause). Status marks: ✅ tested,
 - Ready for Kara's single on-phone pass (install over the top).
 - Open: recording right after a process kill (Android restart back-off), place-photo gaps (Wikimedia 429s), worldwide routes.
 - Note: CI's jest type-checks test files and local runs don't; run `npx tsc --noEmit` against the tests before pushing.
+
+### Build 111 (27 Dec, Android walkthrough)
+- The walkthrough job hit its 190-minute limit and was stopped, but its screenshots and the recording report uploaded.
+- Recording: drives 1, 2, 3b and 4 (after a restart) all recorded. 3b: first saved fix +32 s after sensing (62 s after moving off; build 110 was +9 s), 27 fixes.
+- Cause of the misses (80): the "Arrange the board in these days?" dialog shows its button as ARRANGE, so the script never closed it and every later step was blocked behind it. Fixed (both spellings, plus a back-press if the dialog is still up), along with the journey row and More insights steps. Job limit raised to 240 minutes.
+- Journey check and the Short trip follow-up were not reached; check them in build 112.

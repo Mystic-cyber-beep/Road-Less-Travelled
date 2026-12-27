@@ -166,7 +166,7 @@ tap "^Journeys\|" && appshot 12-journeys 6
 swipe_up; appshot 12-journeys-more 2
 adb shell input swipe 540 700 540 1900 400; sleep 2
 seek "Purpose: " && appshot 13-purpose-sheet 3 && adb shell input keyevent KEYCODE_BACK && sleep 2
-seek "^[A-Z][^|]*, [0-9]{1,2}:[0-9]{2}" && appshot 14-journey-detail 8 && swipe_up && appshot 14-journey-detail-2 2 && adb shell input keyevent KEYCODE_BACK && sleep 2
+tap "^Journeys\|" ; sleep 2; seek "^[A-Z][^|]*, [0-9]{1,2}:[0-9]{2}" && appshot 14-journey-detail 8 && swipe_up && appshot 14-journey-detail-2 2 && adb shell input keyevent KEYCODE_BACK && sleep 2
 # map by day (25 Dec 17:39): one day's recorded routes only, a calendar, back to all time
 tap "^Journeys\|" ; sleep 2; to_top; seek "^View this day on the map" && sleep 6 && appshot 85-map-day 3
 tap "^Change the time shown" && sleep 2 && appshot 85-range-sheet 1 && tap "^Show This month" && sleep 5 && appshot 85-map-month 2
@@ -190,7 +190,7 @@ swipe_up; appshot 19-passport-3 2
 tap "[Cc]ollected|Not yet collected" && appshot 20-patch-detail 3 && tap "^Close" && sleep 1
 adb shell input swipe 540 700 540 1900 300; adb shell input swipe 540 700 540 1900 300; sleep 1
 adb shell input swipe 540 1800 540 900 600; sleep 2
-tap "More insights" && appshot 21-insights-locked 4 && tap "Preview it free" && appshot 22-insights 5 && swipe_up && appshot 22-insights-2 2 && adb shell input keyevent KEYCODE_BACK && sleep 2
+seek "More insights" && appshot 21-insights-locked 4 && tap "Preview it free" && appshot 22-insights 5 && swipe_up && appshot 22-insights-2 2 && adb shell input keyevent KEYCODE_BACK && sleep 2
 back  # the Passport is a screen above the tabs now
 tap "^Home\|" && sleep 3
 tap "Plan a trip|^Find an adventure|^Explore: find an adventure" && sleep 3 && { ! adb exec-out uiautomator dump /dev/tty 2>/dev/null | grep -q "Preview it free" || { tap "Preview it free"; sleep 2; }; } && appshot 23-plan 2
@@ -252,7 +252,10 @@ to_top; tap "^Move on each day" && sleep 1 && seek "^Plan days of 8 h" && sleep 
 # put the split on the board (the sample board already has days: confirm), then its itinerary
 to_top; tap "^Stay in one place" && sleep 1 && seek "^Plan days of 8 h" && sleep 5
 seek "^Put these days on the board"
-sleep 2; tap "^Arrange$" ; sleep 4; appshot 95-plan-board-days-saved 2 && back
+sleep 2; tap "^(Arrange|ARRANGE)$" ; sleep 4
+# never leave a dialog up for the steps after this
+adb exec-out uiautomator dump /dev/tty 2>/dev/null | grep -q "Arrange the board" && { adb shell input keyevent KEYCODE_BACK; sleep 1; }
+ appshot 95-plan-board-days-saved 2 && back
 # the picker: pin a nearby place from Discover to a board
 tap "^Discover\|" && sleep 4 && tap "^Nearby" && sleep 2 && tap "^Pin$" && appshot 65-pin-picker 2 && tap "^Done" && sleep 1
 open_link pins/shared 3 && appshot 66-shared-boards 2 && back

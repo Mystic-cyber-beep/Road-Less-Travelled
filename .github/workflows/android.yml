@@ -178,7 +178,7 @@ jobs:
     needs: test
     if: github.ref_name != 'main'
     runs-on: ubuntu-latest
-    timeout-minutes: 190
+    timeout-minutes: 240
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
