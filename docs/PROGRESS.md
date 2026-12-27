@@ -198,6 +198,15 @@ galleries, and groups v2 with per-group sharing.
 - The "Into the Outback" achievement is Australia-specific content.
 - Android signs with the public Expo debug key (see ROADMAP R6).
 
+## 27 Dec 2026: colour palettes and driving time (founder notes 10:17 and 10:22)
+
+- ☑️ Profile → App → Colours: Forest (default, unchanged), Coastal, Outback, Sunset. `themeFor(palette, dark)` overrides the semantic tokens only; saved as kv `palette`; the floating tab bar uses theme tokens now. Tests: Forest identical to before, WCAG contrast for every palette light and dark, saving/changing back (11 tests). Widgets stay Forest.
+- ☑️ Driving time: `core/driveTime.ts` (parked stop = within 60 m for 3 min or more; a GPS gap over 2 min with movement is estimated time and distance). Migration v5 adds `moving_ms, stopped_ms, est_ms, est_m` (NULL until worked out); worked out when a journey is processed and, for older journeys, after start-up from their own fixes (journey itself unchanged, tested). Shown on the journey, day cards, Journeys header (follows the purpose filter) and My life mapped. 8 tests.
+- 🟡 Overlapping journeys aren't merged in time totals yet; per-leg times in an outing to do.
+- 📋 Secret Spots on-arrival discoveries; work summary/export prototype after Samsung accuracy is proven.
+- iPhone: build 98 passed; TestFlight needs the Apple Developer Program (US$99/yr, approval).
+- 507 tests, tsc clean.
+
 ## 26 Dec 2026 (night): photos in the app, build 1.0.107 reviewed, CI releases fixed
 
 - Harvest round 4 reviewed by eye on contact sheets: 119 of 154 places accepted (wrong place, plaques, vehicles, insects, archive prints and portraits rejected). Only Wikimedia Commons photos are used; a photo is never put on two places. The app now ships 821 photos on 383 of 2,423 places (was 555 on 284); promoted 275/552 (50%, was 43%).
