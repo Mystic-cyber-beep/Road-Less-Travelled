@@ -2,8 +2,8 @@ import * as Location from 'expo-location';
 import * as TaskManager from 'expo-task-manager';
 import { Linking, PermissionsAndroid, Platform } from 'react-native';
 import { getDb, kvGet, kvSet, uuid, inTransaction } from '../data/db';
-import { GpsPoint, drivenDistance, drivenPoints } from '../core/matcher';
-import { walkDistance, walkPoints } from '../core/walk';
+import { GpsPoint, drivenDistanceOf, drivenPoints } from '../core/matcher';
+import { walkDistanceOf, walkPoints } from '../core/walk';
 import { bounded, lane } from '../core/bounded';
 import { STOP, newStopWatch, readStopWatch, stepStopWatch } from '../core/stopWatch';
 import { RecordingState, bumpData, store, toast } from '../state/store';
@@ -677,9 +677,11 @@ export async function refreshLive() {
   let d = 0;
   const track: [number, number][] = [];
   for (const pts of segs.values()) {
-    const fixes = pts.map((p) => ({ ...p, acc: p.acc ?? null }));
-    d += rec.activity === 'walk' ? walkDistance(fixes) : drivenDistance(pts);
-    for (const p of rec.activity === 'walk' ? walkPoints(fixes) : drivenPoints(pts)) track.push([p.lon, p.lat]);
+    // cleaned once, then measured and drawn from the same fixes
+    const walk = rec.activity === 'walk' ? walkPoints(pts as (GpsPoint & { acc: number | null })[]) : null;
+    const drive = walk ? null : drivenPoints(pts);
+    d += walk ? walkDistanceOf(walk) : drivenDistanceOf(drive!);
+    for (const p of (walk ?? drive)!) track.push([p.lon, p.lat]);
   }
   const last = rows[rows.length - 1];
   store.set({ live: { distance: d, fixes: rows.length, lastFixAt: last?.t ?? null, speed: last?.speed ?? null, track } });

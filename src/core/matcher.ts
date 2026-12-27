@@ -75,17 +75,19 @@ export function cleanPoints(points: GpsPoint[], opts: MatchOptions = DEFAULT_MAT
   let support = 0; // fixes that agreed with `out`, counting those skipped for being too close
   let away: GpsPoint[] = []; // consecutive fixes that contradict `out` but agree with each other
   const dist = (a: GpsPoint, b: GpsPoint) => haversine([a.lon, a.lat], [b.lon, b.lat]);
-  const speed = (a: GpsPoint, b: GpsPoint) => dist(a, b) / Math.max(0.5, (b.t - a.t) / 1000);
+  const over = (m: number, a: GpsPoint, b: GpsPoint) => m / Math.max(0.5, (b.t - a.t) / 1000);
+  const speed = (a: GpsPoint, b: GpsPoint) => over(dist(a, b), a, b);
   for (const p of points) {
     if (!isFinite(p.lat) || !isFinite(p.lon)) continue;
     if (p.acc != null && p.acc > opts.maxAccuracy) continue;
     const last = out[out.length - 1];
     if (!last) { out.push(p); support = 1; continue; }
-    const v = speed(last, p);
+    const moved = dist(last, p); // worked out once: this runs for every fix of a trip, again and again while recording
+    const v = over(moved, last, p);
     const prev = away[away.length - 1];
     // a single first fix kilometres away is doubted a little below the limit (driving: 180 km/h), and stays doubted while
     // the fixes after it agree with each other (waiting makes any distance look reachable)
-    const doubted = support === 1 && dist(last, p) > 2000 && (v > maxSpeed * 0.7 || (prev != null && speed(prev, p) <= maxSpeed));
+    const doubted = support === 1 && moved > 2000 && (v > maxSpeed * 0.7 || (prev != null && speed(prev, p) <= maxSpeed));
     if (v > maxSpeed || doubted) { // driving, > 250 km/h: GPS glitch
       if (prev && speed(prev, p) > maxSpeed) away = [];
       away.push(p);
@@ -99,7 +101,7 @@ export function cleanPoints(points: GpsPoint[], opts: MatchOptions = DEFAULT_MAT
     }
     away = [];
     support++;
-    if (dist(last, p) < opts.minSpacing) continue;
+    if (moved < opts.minSpacing) continue;
     out.push(p);
   }
   return out;
@@ -115,8 +117,10 @@ const bigGap = (ms: number, m: number) => ms > 5 * 60_000 && m > 5000;
  * Total distance driven (m) from raw GPS, robust to glitches. Positions are lightly smoothed
  * first: summing raw fixes would add the GPS jitter's zig-zag to the distance.
  */
-export function drivenDistance(points: GpsPoint[]): number {
-  const clean = drivenPoints(points);
+export const drivenDistance = (points: GpsPoint[]): number => drivenDistanceOf(drivenPoints(points));
+
+/** The same, for fixes `drivenPoints` has already cleaned. */
+export function drivenDistanceOf(clean: GpsPoint[]): number {
   const W = 2; // moving average over 5 fixes, not across time gaps
   const sm: { lon: number; lat: number; t: number }[] = clean.map((p, i) => {
     let lon = 0, lat = 0, n = 0;

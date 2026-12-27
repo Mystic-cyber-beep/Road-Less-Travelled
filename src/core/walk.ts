@@ -21,7 +21,8 @@ function settleRests(p: WalkFix[]): WalkFix[] {
     // metres on a flat map: exact enough over a few metres, and this runs for every pair of nearby fixes
     const ky = 111_195, kx = ky * Math.cos((lat * Math.PI) / 180);
     const inside = (q: WalkFix) => {
-      const x = (q.lon - lon / n) * kx, y = (q.lat - lat / n) * ky, r = Math.max(R, Math.min(30, 1.2 * (q.acc ?? 0)));
+      const x = (q.lon - lon / n) * kx, y = (q.lat - lat / n) * ky, a = 1.2 * (q.acc ?? 0);
+      const r = a <= R ? R : a >= 30 ? 30 : a;
       return x * x + y * y <= r * r;
     };
     while (j < p.length && inside(p[j])) { lon += p[j].lon; lat += p[j].lat; n++; j++; }
@@ -39,15 +40,19 @@ function settleRests(p: WalkFix[]): WalkFix[] {
  * counts once it has moved clearly away from the last counted one (a person standing still
  * for ten minutes doesn't "walk" 300 m of jitter), and impossible jumps are dropped.
  */
-export function walkDistance(fixes: WalkFix[]): number {
-  // drop poor fixes and impossible jumps first
-  const ok = settleRests(walkPoints(fixes));
+export const walkDistance = (fixes: WalkFix[]): number => walkDistanceOf(walkPoints(fixes)); // poor fixes and impossible jumps dropped first
+
+/** The same, for fixes `walkPoints` has already cleaned. */
+export function walkDistanceOf(clean: WalkFix[]): number {
+  const ok = settleRests(clean);
   // average each fix with its neighbours (within 20 s) to take out jitter
   const W = 4;
   const sm = ok.map((f, i) => {
     let lon = 0, lat = 0, n = 0;
-    for (let k = Math.max(0, i - W); k <= Math.min(ok.length - 1, i + W); k++) {
-      if (Math.abs(ok[k].t - f.t) > 20_000) continue;
+    const to = Math.min(ok.length - 1, i + W);
+    for (let k = Math.max(0, i - W); k <= to; k++) {
+      const dt = ok[k].t - f.t;
+      if (dt > 20_000 || dt < -20_000) continue;
       lon += ok[k].lon; lat += ok[k].lat; n++;
     }
     return { lon: lon / n, lat: lat / n, acc: f.acc };
