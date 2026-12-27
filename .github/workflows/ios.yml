@@ -36,7 +36,8 @@ permissions:
   actions: read
 
 concurrency:
-  group: ios-${{ github.ref }}
+  # a push must not cancel a TestFlight upload under way
+  group: ios-${{ github.ref }}-${{ github.event_name }}
   cancel-in-progress: true
 
 jobs:

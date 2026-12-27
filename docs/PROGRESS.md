@@ -296,3 +296,16 @@ No install links until the gate is met (Kara's pause). Status marks: ✅ tested,
 - Recording: drives 1, 2, 3b and 4 recorded; 3b first fix +9 s after sensing (39 s after moving off), 35 fixes.
 - Journey check: 14 journeys, 1 flagged problem (the 1-point, 0.2 min Short trip). A second 0 km Short trip (2 min, 48 points) also appears. 📋 Look at whether a stationary "Checking for a drive" period is being saved as a journey; data kept as is (never-lose-data rule).
 - Walkthrough misses (80): planner buttons above the visible part (fixed with a scroll-up seek), a stacked screen left open before the Discover tab (fixed: back out to the tabs first), and Android dialog buttons in capitals, e.g. REPORT THIS POST (fixed: the matcher retries ignoring case). The palette picker shots now scroll the colour cards into view.
+
+### Build 113 (27 Dec) ✅ passed, and what its review found
+- Recording: drives 1, 2, 3b and 4 recorded; 3b first fix +9 s after sensing, 35 fixes. Palette screens good. Walkthrough misses 80 → 50.
+- 🐞 **Distance fault found and fixed (for build 114):** when a recording's first GPS fix is an old one from somewhere else, the jump filter trusted it and threw away the real fixes after it. Reproduced in a test: a 1.3 km drive came out as 0 m, or as 11–13 km. Walks had the same fault. The live number and the saved one were also worked out differently (live 8.3 mi in the test drive). Now a lone first fix gives way once later fixes agree with each other, and live = saved. Raw fixes were always kept. 19 new tests (526 in all). ☑️ not yet proven on a phone.
+- The 63-point "Short trip" at 0 km is very likely this fault (it matches the test drive with 63 points); the 1-point one is the script's own 10-second start and stop. Neither comes from a parked "Checking for a drive": those are already dropped. Build 114 saves the test drive's fixes to confirm (`70-recording-fixes.txt`).
+- 📋 Already saved journeys keep their old numbers. Offer a safe re-measure of affected ones from their stored fixes (points never changed).
+- 🐞 **Feed search fixed:** with the keyboard open, the first tap on a result only closed the keyboard. Same fix on Shared boards and the journey page.
+- Script faults fixed: search box cleared between searches, buttons found by scrolling, no swipes across the time slider, back to the tabs first, location kept fed, app brought back if Chrome is in front.
+
+### iPhone TestFlight (27 Dec) 🟡 waiting for one step in the Apple portal
+- App entry exists (Road Less Travelled: Explore). Key checked: Admin, team ID matches. The app archives.
+- Xcode's cloud signing is refused with this key (NOT_AUTHORIZED), so signing now uses a temporary distribution certificate and profiles made through the API and removed after each run (`tools/ios/signing.mjs`). Run 52082262006 proved that part.
+- **Blocked on:** the App Group `group.app.roadlesstravelled` must be created and assigned to both app IDs in the developer portal (no API for it; Kara). Then run ios.yml with `testflight=true` and, while the archive is kept (3 days), `archive_run=52080221429`. Better: a fresh archive, so the distance fix is in it.
