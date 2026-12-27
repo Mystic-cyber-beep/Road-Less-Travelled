@@ -33,7 +33,7 @@ export default function SharedBoards() {
 
   return (
     <View style={{ flex: 1, backgroundColor: t.bg }}>
-      <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 48, gap: 14 }}>
+      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 16, paddingBottom: 48, gap: 14 }}>
         <Card style={{ gap: 6, borderWidth: 1.5, borderColor: t.cta }}>
           <Row gap={8}><StatusTag kind="test" /><T style={{ fontWeight: '800', flex: 1 }}>Test mode, on this phone only</T></Row>
           <T variant="small">Two throwaway test accounts take turns on this phone to try shared boards: invite, accept, add pins, merge and remove access. Nothing is sent anywhere and no real person is involved. Only public places and shared routes are ever shared: never your private boards, dates, notes, where you’ll stay or your journeys.</T>

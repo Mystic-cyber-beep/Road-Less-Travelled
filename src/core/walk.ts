@@ -1,6 +1,11 @@
 import { haversine } from './geo';
+import { DEFAULT_MATCH, cleanPoints } from './matcher';
 
 export interface WalkFix { lon: number; lat: number; t: number; acc: number | null }
+
+/** A walk's fixes without poor ones, impossible jumps (over 25 km/h) or an old first fix from elsewhere. */
+export const walkPoints = (fixes: WalkFix[]): WalkFix[] =>
+  cleanPoints(fixes, { ...DEFAULT_MATCH, minSpacing: 0, maxAccuracy: 30 }, 7) as WalkFix[];
 
 /**
  * Distance walked. On foot GPS noise is as large as the movement itself, so a fix only
@@ -9,13 +14,7 @@ export interface WalkFix { lon: number; lat: number; t: number; acc: number | nu
  */
 export function walkDistance(fixes: WalkFix[]): number {
   // drop poor fixes and impossible jumps first
-  const ok: WalkFix[] = [];
-  for (const f of fixes) {
-    if (f.acc != null && f.acc > 30) continue;
-    const p = ok[ok.length - 1];
-    if (p && haversine([p.lon, p.lat], [f.lon, f.lat]) / Math.max(1, (f.t - p.t) / 1000) > 7) continue;
-    ok.push(f);
-  }
+  const ok = walkPoints(fixes);
   // average each fix with its neighbours (within 20 s) to take out jitter
   const W = 4;
   const sm = ok.map((f, i) => {

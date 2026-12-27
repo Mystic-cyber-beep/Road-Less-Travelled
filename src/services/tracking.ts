@@ -2,7 +2,8 @@ import * as Location from 'expo-location';
 import * as TaskManager from 'expo-task-manager';
 import { Linking, PermissionsAndroid, Platform } from 'react-native';
 import { getDb, kvGet, kvSet, uuid, inTransaction } from '../data/db';
-import { haversine } from '../core/geo';
+import { GpsPoint, drivenDistance, drivenPoints } from '../core/matcher';
+import { walkDistance, walkPoints } from '../core/walk';
 import { RecordingState, store } from '../state/store';
 
 /**
@@ -453,20 +454,19 @@ export async function refreshLive() {
     'SELECT lat, lon, t, acc, speed, seg FROM points WHERE journey_id = ? ORDER BY t',
     rec.journeyId,
   );
+  // measured the way the saved journey will be, so the number doesn't change when it's finished
+  const segs = new Map<number, GpsPoint[]>();
+  for (const r of rows) {
+    const l = segs.get(r.seg) ?? [];
+    if (!l.length) segs.set(r.seg, l);
+    l.push({ lon: r.lon, lat: r.lat, t: r.t, acc: r.acc, speed: r.speed, heading: null });
+  }
   let d = 0;
   const track: [number, number][] = [];
-  let prev: (typeof rows)[number] | null = null;
-  for (const r of rows) {
-    if (r.acc != null && r.acc > 50) continue;
-    if (prev && prev.seg === r.seg) {
-      const s = haversine([prev.lon, prev.lat], [r.lon, r.lat]);
-      const dt = Math.max(0.5, (r.t - prev.t) / 1000);
-      if (s / dt > 70) continue;
-      if (s < 5) continue;
-      d += s;
-    }
-    track.push([r.lon, r.lat]);
-    prev = r;
+  for (const pts of segs.values()) {
+    const fixes = pts.map((p) => ({ ...p, acc: p.acc ?? null }));
+    d += rec.activity === 'walk' ? walkDistance(fixes) : drivenDistance(pts);
+    for (const p of rec.activity === 'walk' ? walkPoints(fixes) : drivenPoints(pts)) track.push([p.lon, p.lat]);
   }
   const last = rows[rows.length - 1];
   store.set({ live: { distance: d, fixes: rows.length, lastFixAt: last?.t ?? null, speed: last?.speed ?? null, track } });

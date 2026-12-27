@@ -64,7 +64,7 @@ export default function JourneyDetail() {
   };
 
   return (
-    <ScrollView style={{ flex: 1, backgroundColor: t.bg }} contentContainerStyle={{ padding: 16, gap: 14, paddingBottom: 40 }}>
+    <ScrollView style={{ flex: 1, backgroundColor: t.bg }} contentContainerStyle={{ padding: 16, gap: 14, paddingBottom: 40 }} keyboardShouldPersistTaps="handled">
       <Stack.Screen options={{ title: fmtDate(j.started_at) }} />
       <View style={{ height: 300, borderRadius: radius.lg, overflow: 'hidden' }}>
         <ExploreMap ref={mapRef} prefetchRoads={false} route={null} track={null} highlight={walk ? undefined : newLines} highlightColor={me.color} showExplored={false}

@@ -1,13 +1,13 @@
 import { fmtKm } from '../theme';
 import { LonLat, encodePolyline, simplify, haversine } from '../core/geo';
-import { DEFAULT_MATCH, GpsPoint, drivenDistance, matchTrack } from '../core/matcher';
+import { DEFAULT_MATCH, GpsPoint, drivenDistance, drivenPoints, matchTrack } from '../core/matcher';
 import { getDb, inTransaction } from '../data/db';
 import { bumpData, store, toast } from '../state/store';
 import { PRIORITY, ensureTiles, loadNetwork, tilesAlongTrack } from './roadData';
 import { reverseGeocode } from './geocode';
 import { checkAchievements } from './stats';
 import { requestBackup } from './sync';
-import { walkDistance } from '../core/walk';
+import { walkDistance, walkPoints } from '../core/walk';
 
 /**
  * Turns a recorded journey into explored road pieces. Works fully offline when the road
@@ -39,7 +39,7 @@ export async function processJourney(journeyId: string, opts: { quiet?: boolean 
   const routes: string[] = [];
   for (const pts of segs.values()) {
     distance += drivenDistance(pts);
-    const line = simplify(pts.filter((p) => p.acc == null || p.acc <= 50).map((p) => [p.lon, p.lat] as LonLat), 4);
+    const line = simplify(drivenPoints(pts).map((p) => [p.lon, p.lat] as LonLat), 4);
     if (line.length >= 2) routes.push(encodePolyline(line));
   }
 
@@ -51,7 +51,8 @@ export async function processJourney(journeyId: string, opts: { quiet?: boolean 
   }
 
   setMsg('Loading road map…');
-  const all = rows.filter((r) => r.acc == null || r.acc <= DEFAULT_MATCH.maxAccuracy).map((r) => [r.lon, r.lat] as LonLat);
+  // the same cleaned fixes: an old first fix must not name the journey or fetch roads elsewhere
+  const all = [...segs.values()].flatMap((pts) => drivenPoints(pts)).filter((p) => p.acc == null || p.acc <= DEFAULT_MATCH.maxAccuracy).map((p) => [p.lon, p.lat] as LonLat);
   const keys = tilesAlongTrack(all);
   const failed = await ensureTiles(keys, (d, n) => setMsg(`Downloading roads ${d}/${n}…`), 2, false, PRIORITY.normal);
   if (failed.length) {
@@ -165,10 +166,10 @@ async function processWalk(journeyId: string, j: { user_id: string; started_at: 
   const routes: string[] = [];
   for (const pts of segs.values()) {
     distance += walkDistance(pts);
-    const line = simplify(pts.filter((p) => p.acc == null || p.acc <= 30).map((p) => [p.lon, p.lat] as LonLat), 3);
+    const line = simplify(walkPoints(pts).map((p) => [p.lon, p.lat] as LonLat), 3);
     if (line.length >= 2) routes.push(encodePolyline(line));
   }
-  const good = rows.filter((r) => r.acc == null || r.acc <= 30).map((r) => [r.lon, r.lat] as LonLat);
+  const good = [...segs.values()].flatMap((pts) => walkPoints(pts)).map((r) => [r.lon, r.lat] as LonLat);
   const places = distance >= 50 ? await describePlaces(good, j.user_id, j.started_at, false).catch(() => [] as string[]) : [];
   const h = new Date(j.started_at).getHours();
   const part = h < 5 ? 'Night' : h < 12 ? 'Morning' : h < 17 ? 'Afternoon' : h < 21 ? 'Evening' : 'Night';

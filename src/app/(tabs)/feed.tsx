@@ -147,7 +147,7 @@ export default function Feed() {
   }
   return (
     <View style={{ flex: 1, backgroundColor: t.bg }}>
-      <FlatList data={shown} keyExtractor={(p) => p.id} contentContainerStyle={{ paddingBottom: clear, gap: 14 }}
+      <FlatList data={shown} keyExtractor={(p) => p.id} keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingBottom: clear, gap: 14 }}
         ListHeaderComponent={focused ? <View style={{ gap: 10 }}>{header}<Row style={{ marginHorizontal: 16 }}><Button title="Show all posts" icon="close" kind="secondary" size="sm" onPress={() => { setFocusId(null); router.setParams({ post: undefined } as any); }} /></Row></View> : header}
         initialNumToRender={3} maxToRenderPerBatch={4} windowSize={7}
         onEndReachedThreshold={0.6} onEndReached={() => shown.length < posts.length && setPages((n) => n + 1)}
