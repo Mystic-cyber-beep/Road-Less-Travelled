@@ -305,6 +305,11 @@ No install links until the gate is met (Kara's pause). Status marks: ✅ tested,
 - 🐞 **Feed search fixed:** with the keyboard open, the first tap on a result only closed the keyboard. Same fix on Shared boards and the journey page.
 - Script faults fixed: search box cleared between searches, buttons found by scrolling, no swipes across the time slider, back to the tabs first, location kept fed, app brought back if Chrome is in front.
 
+### Stuck walk / blank opening screen (27 Dec, physical Samsung) ☑️ code + fault tests, not proven on a phone
+- src/core/bounded.ts (time limits, native lane), src/core/stopWatch.ts (stopping), tracking.ts (save first; syncUpdates reconciles the location service with what's recorded; updateRec can't revive a finished trip), bootstrap.ts (hydrate from storage, then services; retry), _layout.tsx (opening/recovery screen, ErrorBoundary), index.tsx (Finish inside the card), canonical.ts (place merging 10x faster), widgets.ts (once a minute while recording), patches/expo-sensors (steps with the screen locked, built from source).
+- Tests: src/services/__tests__/stuckWalk.test.ts, src/core/__tests__/stopping.test.ts. Emulator replay: 72-walk-check.txt and 72-*.png.
+- **Next:** read 72-walk-check.txt in the next build's results, then upload a new TestFlight build and give one short phone checklist. Remaining brief items are listed in the handover.
+
 ### iPhone TestFlight (27 Dec) ☑️ build 1.0.109 uploaded, ready for internal testers
 - App entry exists (Road Less Travelled: Explore). Key checked: Admin, team ID matches. The app archives.
 - Xcode's cloud signing is refused with this key (NOT_AUTHORIZED), so signing now uses a temporary distribution certificate and profiles made through the API and removed after each run (`tools/ios/signing.mjs`). Run 52082262006 proved that part.

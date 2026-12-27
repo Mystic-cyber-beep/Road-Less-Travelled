@@ -5,13 +5,29 @@
 > commercial planning). Upload this file into any AI conversation to give it the full project
 > context.
 >
-> **Last updated:** 27 December 2026 (iPhone build 1.0.109 signed and in private TestFlight, ready for internal testers; colour palettes; driving time per journey, day and period; verified photos in the app: 526 of 2,556 places (rounds 7–8 added 344 photos on 84 places); build 1.0.112 passed on the emulator with palettes and driving time; build 1.0.113 passed; distance and Feed search faults fixed for 1.0.114; iPhone 100 built unsigned; Apple app IDs registered and TestFlight signing works but waits for the App Group in the Apple portal, nothing uploaded yet; CI release fix; earlier today: floating tab bar, Ubud 3-hour plan, upgrade and shared-board tests, movement-sensing recording wake-up, photo/place verification pipeline, 12 worldwide pilot regions; 526 automated tests) · **App test build:** Android 1.0.113 passed, 1.0.114 in CI, not offered for install (download pause) / iPhone IPA (branch `claude/hopeful-carson-w8t3ch`) · **Family release (main):** Android 1.0.12
+> **Last updated:** 27 December 2026 (stuck walk and blank opening screen fixed in code, not yet proven on a phone; iPhone build 1.0.109 signed and in private TestFlight, ready for internal testers; colour palettes; driving time per journey, day and period; verified photos in the app: 526 of 2,556 places (rounds 7–8 added 344 photos on 84 places); build 1.0.112 passed on the emulator with palettes and driving time; build 1.0.113 passed; distance and Feed search faults fixed for 1.0.114; iPhone 100 built unsigned; Apple app IDs registered and TestFlight signing works but waits for the App Group in the Apple portal, nothing uploaded yet; CI release fix; earlier today: floating tab bar, Ubud 3-hour plan, upgrade and shared-board tests, movement-sensing recording wake-up, photo/place verification pipeline, 12 worldwide pilot regions; 526 automated tests) · **App test build:** Android 1.0.113 passed, 1.0.114 in CI, not offered for install (download pause) / iPhone IPA (branch `claude/hopeful-carson-w8t3ch`) · **Family release (main):** Android 1.0.12
 >
 > **Kept up to date by:** Claude, at the end of every significant development session (see the
 > change log at the bottom). The detailed sources behind it live in the repository: `docs/PRODUCT_VISION.md`,
 > `docs/ROADMAP.md`, `docs/PROGRESS.md`, `docs/LAUNCH_CHECKLIST.md`, `docs/legal/`, `docs/store/`.
 >
 > **Contains no passwords, keys, secrets or user data.**
+
+## 27 Dec night developer update — stuck walk, blank opening screen, stopping by itself
+
+**Status: ☑️ fixed in code and tested with injected faults (550 automated tests); emulator replay runs in the next Android build; not yet proven on a phone.** The exact cause on the founder's phone isn't proven: the installed build number and its launch trace are still needed. These real faults were found, and each could produce what was seen:
+
+- **Finish waited on the phone's location service** before saving, with no time limit. Now the end of the trip is saved first, then location, steps and the map are tidied up with time limits. Pressing Finish twice saves once. If storage refuses (full phone), the trip stays recording, says so and offers Try again.
+- **The app opened to a blank screen** until the location service answered. It now opens from stored data alone. If storage is slow or fails, it says so and offers Try again; it never starts empty.
+- **The widget's Stop link** showed an empty screen until the save ended. It now goes straight to the app.
+- **The app could freeze itself during walks:** every location fix refreshed the widgets, and each refresh merged all places within about 40 km. Measured with 6,000 places on a fast computer: 0.93 s, now 0.09 s, and at most once a minute while recording. The Explore screen also redrew itself every second; only the clock does now.
+- **Finish is confirmed inside the recording card**, not in a system pop-up that might not open.
+- **Trips started by hand now end by themselves** after standing still (walk 8 min, drive 5 min), ended when the movement did, with every point kept. The card shows the countdown and a "Keep going" choice. Losing GPS isn't treated as stopping (only after 30 min of silence).
+- **Automatic walks could miss their own end:** the phone was asked for fixes only while moving. Fixed.
+- **Sitting still adds much less distance** to a walk (simulated GPS drift for 10 minutes: up to 82 m before, under 45 m in the worst of 60 runs now).
+- **Android steps stopped arriving with the screen locked**, so a partial count could look complete. Counting now continues when locked; pauses are left out; if the app was closed mid-walk, no number is shown.
+
+**Still to do from the brief below:** 📋 physical QA gate on a Samsung and an iPhone (1 km walk, 200 counted steps, 10–20 km drive); 📋 one preflight screen with storage warnings; 📋 shareable incident log; 📋 large-history profiling; 📋 staging load tests and service targets. TestFlight 1.0.109 does not have these fixes: wait for the next upload before testing walks.
 
 ## 27 Dec evening — physical Samsung walking failure: tracking quality is the release gate
 
@@ -2095,6 +2111,7 @@ development.
 
 | Date | Session summary |
 |---|---|
+| 27 Dec 2026 (night) | Stuck walk and blank opening screen: saving separated from the location service, recoverable opening, in-card Finish, trips started by hand end by themselves, widget refresh freeze removed, steps count with the screen locked. 550 tests pass; not yet proven on a phone. |
 | 27 Dec 2026 (TestFlight) | First signed iPhone build, 1.0.109, uploaded to private TestFlight and accepted by Apple as ready for internal testers. Includes the distance and Feed search fixes. No testers invited yet; not yet run on a real iPhone. |
 | 27 Dec 2026 (later) | Build 1.0.112 passed on the emulator (palettes, driving time, recording); 1.0.113 running with test-script fixes. Apple app IDs registered, App Store Connect entry created as Road Less Travelled: Explore, first signed private TestFlight build started (not yet uploaded). Later: 1.0.113 passed; distance and Feed search faults found and fixed for 1.0.114; TestFlight waits for the App Group. |
 | 27 Dec 2026 | Optional colour palettes (Forest default, Coastal, Outback, Sunset; contrast-tested light and dark). Driving time per journey/day/period from the recorded fixes (parked stops excluded, GPS gaps flagged as estimated), free, with old journeys filled in without changes. Photo rounds 7–8: 526/2,556 places with a verified photo. Build 1.0.110: recording 3b +9 s; walkthrough misses traced to the script and fixed. iPhone 98 built; TestFlight needs the Apple Developer Program (approval). 507 tests. Founder enrolled in the Apple Developer Program (individual) and Google Play Console (personal); signed TestFlight pipeline next. Build 1.0.111: automatic recording passed in every case expected (background, back-to-back, after a kill with movement sensed, after a restart); 3b first fix +32 s after sensing (watching); the walkthrough hit its 190-min limit because an ARRANGE dialog was never closed. Script fixed, limit 240 min; build 1.0.112 (first with palettes and driving time) running. |
