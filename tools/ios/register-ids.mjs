@@ -3,32 +3,7 @@
 // Reads the key from the environment (ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_P8); never prints it.
 // The App Group itself (group.app.roadlesstravelled) cannot be created through the API: Xcode's
 // automatic signing registers and assigns it during the signed TestFlight build.
-import crypto from 'node:crypto';
-
-const { ASC_KEY_ID: kid, ASC_ISSUER_ID: iss, ASC_KEY_P8: p8 } = process.env;
-if (!kid || !iss || !p8) { console.error('Missing ASC_KEY_ID, ASC_ISSUER_ID or ASC_KEY_P8'); process.exit(1); }
-
-const b64 = (o) => Buffer.from(typeof o === 'string' ? o : JSON.stringify(o)).toString('base64url');
-function token() {
-  const now = Math.floor(Date.now() / 1000);
-  const head = b64({ alg: 'ES256', kid, typ: 'JWT' });
-  const body = b64({ iss, iat: now, exp: now + 15 * 60, aud: 'appstoreconnect-v1' });
-  const sig = crypto.sign('sha256', Buffer.from(`${head}.${body}`), { key: p8, dsaEncoding: 'ieee-p1363' });
-  return `${head}.${body}.${sig.toString('base64url')}`;
-}
-async function api(path, init = {}) {
-  const r = await fetch(`https://api.appstoreconnect.apple.com${path}`, {
-    ...init,
-    headers: { Authorization: `Bearer ${token()}`, 'Content-Type': 'application/json' },
-  });
-  const text = await r.text();
-  const json = text ? JSON.parse(text) : {};
-  if (!r.ok) {
-    const why = (json.errors || []).map((e) => `${e.title}: ${e.detail}`).join('; ');
-    throw new Error(`${init.method || 'GET'} ${path.split('?')[0]} → HTTP ${r.status} ${why}`);
-  }
-  return json;
-}
+import { api } from './asc.mjs';
 
 const IDS = [
   { identifier: 'app.roadlesstravelled', name: 'Road Less Travelled' },

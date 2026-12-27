@@ -1,18 +1,7 @@
 // Read-only check of what the App Store Connect key may do. Only sends GET requests, changes
 // nothing, and prints status codes and Apple's error titles: never the key, names, emails or IDs.
-import crypto from 'node:crypto';
+import { iss, kid, p8, token } from './asc.mjs';
 
-const { ASC_KEY_ID: kid, ASC_ISSUER_ID: iss, ASC_KEY_P8: p8 } = process.env;
-if (!kid || !iss || !p8) { console.error('Missing ASC_KEY_ID, ASC_ISSUER_ID or ASC_KEY_P8'); process.exit(1); }
-
-const b64 = (o) => Buffer.from(typeof o === 'string' ? o : JSON.stringify(o)).toString('base64url');
-function token() {
-  const now = Math.floor(Date.now() / 1000);
-  const head = b64({ alg: 'ES256', kid, typ: 'JWT' });
-  const body = b64({ iss, iat: now, exp: now + 15 * 60, aud: 'appstoreconnect-v1' });
-  const sig = crypto.sign('sha256', Buffer.from(`${head}.${body}`), { key: p8, dsaEncoding: 'ieee-p1363' });
-  return `${head}.${body}.${sig.toString('base64url')}`;
-}
 async function get(path) {
   const r = await fetch(`https://api.appstoreconnect.apple.com${path}`, { headers: { Authorization: `Bearer ${token()}` } });
   const text = await r.text();
