@@ -112,3 +112,44 @@ export function accuracyRing(p: LonLat, acc: number | null, sides = 40): LonLat[
   ring[sides] = ring[0];
   return ring;
 }
+
+// ───────────────────────── driving, or on foot?
+export type Travel = 'drive' | 'walk' | 'unsure';
+/** `steady`: the present unbroken stretch at walking pace; `quick`: since when it has been faster than anyone walks. */
+export interface TravelState {
+  as: Travel;
+  parkedSince: number | null; // slow or still since
+  steady: { t: number; lat: number; lon: number; last: number } | null;
+  quick: number | null;
+  at: number; lat: number; lon: number;
+}
+const FOOT = { min: 0.6, max: 2.6 }, VEHICLE = 5.5; // m/s
+/**
+ * Someone parks and walks the last bit: which marker is right? Only a clear answer changes it. Walking
+ * is a minute and a half of unbroken steps' pace that really gets somewhere, after having stopped (a
+ * queue of cars stops and starts, so it never qualifies). Parked and pottering is "unsure": a plain dot.
+ * This is only for the marker other people see; the recording is never touched by it.
+ */
+export function stepTravel(s: TravelState | null, f: Fix, began: 'drive' | 'walk'): TravelState {
+  if (!s) return { as: began, parkedSince: null, steady: null, quick: null, at: f.t, lat: f.lat, lon: f.lon };
+  if (f.t <= s.at || (f.acc ?? 999) > 35) return s; // a poor position decides nothing
+  const dt = (f.t - s.at) / 1000, d = haversine([s.lon, s.lat], [f.lon, f.lat]);
+  const speed = f.speed != null && f.speed >= 0 ? f.speed : d / dt;
+  const n: TravelState = { ...s, at: f.t, lat: f.lat, lon: f.lon };
+  if (speed >= VEHICLE) {
+    n.quick = s.quick ?? f.t; n.steady = null; n.parkedSince = null;
+    if (s.as === 'drive' || f.t - n.quick >= 8_000) n.as = 'drive';
+    return n;
+  }
+  n.quick = null;
+  if (speed > FOOT.max) { n.steady = null; n.parkedSince = null; return n; }
+  n.parkedSince = s.parkedSince ?? f.t;
+  if (speed < FOOT.min || dt > 40) n.steady = null;
+  else n.steady = s.steady ? { ...s.steady, last: f.t } : { t: f.t, lat: f.lat, lon: f.lon, last: f.t };
+  if (n.as === 'walk') return n; // standing still on a walk is still a walk
+  const w = n.steady;
+  if (w && f.t - w.t >= 90_000 && haversine([w.lon, w.lat], [f.lon, f.lat]) >= 60) n.as = 'walk';
+  else if (n.as === 'drive' && w && f.t - n.parkedSince >= 60_000 && f.t - w.t >= 20_000) n.as = 'unsure';
+  return n;
+}
+export const travelMarker = (look: MapLook, as: Travel): MarkerId => (as === 'unsure' ? 'dot' : as === 'walk' ? look.walk : look.drive);

@@ -1,0 +1,32 @@
+# Meet Up: the app drives in, parks nearby, walks the rest; Sam sees one meet-up throughout
+appId: app.roadlesstravelled
+---
+- runScript: { file: step.js, env: { STEP: 'me?from=-35.0200,138.8000&to=-35.0160,138.8040&speed=12' } }
+- runFlow: { file: go.yaml, env: { LINK: 'roadlesstravelled://live/new?kind=meet' } }
+- extendedWaitUntil: { visible: 'Where to meet.*', timeout: 20000 }
+- tapOn: 'Where to meet.*'
+- tapOn: '.*[Tt]he middle of the map.*'
+- scrollUntilVisible: { element: 'A passenger', direction: DOWN }
+- tapOn: 'A passenger'
+- scrollUntilVisible: { element: 'Create meet up', direction: DOWN }
+- tapOn: 'Create meet up'
+- waitForAnimationToEnd: { timeout: 6000 }
+- runFlow: close-share.yaml
+- extendedWaitUntil: { visible: 'They can see where you are', timeout: 20000 }
+- runScript: { file: step.js, env: { STEP: 'join?who=Sam' } }
+- runScript: { file: step.js, env: { STEP: 'agree?who=Sam' } }
+- extendedWaitUntil: { visible: '.*both agreed to this place.*', timeout: 30000 }
+- scrollUntilVisible: { element: 'I.ve parked, walk the rest', direction: DOWN }
+- takeScreenshot: 10-drive-there
+- tapOn: 'I.ve parked, walk the rest'
+- runScript: { file: step.js, env: { STEP: 'me?to=-35.0150,138.8060&speed=1.4' } }
+- extendedWaitUntil: { visible: 'Walk there', timeout: 40000 }
+- takeScreenshot: 10-walking-the-rest
+- runScript: { file: step.js, env: { STEP: check, WANT: 'sharing=1,marker=walk' } }
+- scrollUntilVisible: { element: 'I.m here', direction: DOWN }
+- tapOn: 'I.m here'
+- extendedWaitUntil: { visible: 'We.ve met', timeout: 20000 }
+- tapOn: 'We.ve met'
+- extendedWaitUntil: { notVisible: 'Sharing with Sam.*', timeout: 20000 }
+- runScript: { file: step.js, env: { STEP: check, WANT: 'sharing=0,positions=0' } }
+- runFlow: finish.yaml

@@ -4,7 +4,7 @@ import { AppState } from 'react-native';
 import { bounded } from '../core/bounded';
 import { LonLat, projectToSegment } from '../core/geo';
 import { LiveKind, LivePin, LiveSession, Pickup, Sent, cleanCode, arriveWithin, hasArrived, nearPrivate, readSessions, shareTrail, shouldSend, SpotWarning, spotWarnings } from '../core/live';
-import { Motion, markerFor, stepMotion } from '../core/vehicleMarkers';
+import { Motion, Travel, TravelState, markerFor, stepMotion, stepTravel, travelMarker } from '../core/vehicleMarkers';
 import { kvGet, kvSet } from '../data/db';
 import { store } from '../state/store';
 import { cloud } from './cloud';
@@ -53,10 +53,12 @@ export interface LiveState {
   sentAt: number | null;
   showTrail: boolean;
   tellBattery: boolean;
+  /** driving, on foot, or not sure, as the people you share with see it */
+  travel: Travel;
   /** stops this phone still has to tell the server about */
   stopping: boolean;
 }
-let state: LiveState = { mode: 'preview', adult: false, sessions: [], readAt: null, offline: false, codes: {}, hidden: false, sentAt: null, showTrail: false, tellBattery: false, stopping: false };
+let state: LiveState = { mode: 'preview', adult: false, sessions: [], readAt: null, offline: false, codes: {}, hidden: false, sentAt: null, showTrail: false, tellBattery: false, travel: 'drive', stopping: false };
 const subs = new Set<() => void>();
 function set(p: Partial<LiveState>) { state = { ...state, ...p }; subs.forEach((f) => f()); }
 export const liveState = () => state;
@@ -183,7 +185,7 @@ export function refreshLiveSessions(): Promise<void> {
       let sessions = readSessions(r.sessions, sent - Number(r.now));
       // a stop pressed here counts at once, whatever the server still says
       sessions = sessions.filter((s) => !kept.stops.some((x) => x.id === s.id && x.do !== 'off'))
-        .map((s) => (kept.stops.some((x) => x.id === s.id || x.do === 'finish') ? { ...s, members: s.members.map((m) => (m.me ? { ...m, sharing: false, pos: null } : m)) } : s));
+        .map((s) => (kept.stops.some((x) => x.id === s.id || (x.do === 'finish' && s.kind !== 'meet')) ? { ...s, members: s.members.map((m) => (m.me ? { ...m, sharing: false, pos: null } : m)) } : s));
       await reconcile(sessions);
       set({ sessions, readAt: Date.now(), offline: false });
     } catch (e) {
@@ -205,6 +207,7 @@ async function reconcile(sessions: LiveSession[]) {
 
 // ───────────────────────── sending
 let motion: Motion | null = null;
+let travel: TravelState | null = null, travelOf: string | null = null;
 let last: Sent | null = null;
 let busy = false;
 let spots: { at: number; list: LonLat[] } | null = null;
@@ -224,10 +227,15 @@ export function onRecordedFixes(locations: LocationObject[]) {
 async function take(locations: LocationObject[]) {
   await loadLive();
   if (kept.stops.length) flushStops().catch(() => {});
-  if (!kept.sharing.length) { recent = []; return; }
+  if (!kept.sharing.length) { recent = []; travel = null; return; }
   for (const l of locations) {
     const c = l.coords;
-    motion = stepMotion(motion, { t: l.timestamp, lat: c.latitude, lon: c.longitude, speed: c.speed ?? null, heading: c.heading ?? null, acc: c.accuracy ?? null });
+    const f = { t: l.timestamp, lat: c.latitude, lon: c.longitude, speed: c.speed ?? null, heading: c.heading ?? null, acc: c.accuracy ?? null };
+    motion = stepMotion(motion, f);
+    const began = store.get().recording?.activity === 'walk' ? 'walk' as const : 'drive' as const, id = store.get().recording?.journeyId ?? null;
+    if (id !== travelOf) { travel = null; travelOf = id; } // a new recording says plainly what it is
+    travel = stepTravel(travel, f, began);
+    if (travel.as !== state.travel) set({ travel: travel.as });
     if ((c.accuracy ?? 999) <= 50) recent = [...recent.slice(-300), [c.longitude, c.latitude]];
   }
   const l = locations[locations.length - 1], now = Date.now();
@@ -241,7 +249,7 @@ async function take(locations: LocationObject[]) {
     if (nearPrivate([here.lon, here.lat], list)) { if (!state.hidden) set({ hidden: true }); return; }
     const mode = state.mode;
     const p = {
-      lat: here.lat, lon: here.lon, acc: here.acc == null ? null : Math.round(here.acc), heading: motion.heading, moving: motion.moving, at: l.timestamp,
+      lat: here.lat, lon: here.lon, acc: here.acc == null ? null : Math.round(here.acc), heading: motion.heading, moving: motion.moving, at: l.timestamp, marker: travelMarker(look(), travel?.as ?? 'drive'),
       ...((await batteryLow()) ? { low: true } : {}),
       ...(state.showTrail ? { trail: shareTrail(recent, list) } : {}),
     };
@@ -250,7 +258,9 @@ async function take(locations: LocationObject[]) {
     last = { at: now, lat: here.lat, lon: here.lon, moving: motion.moving };
     set({ offline: false, hidden: false, sentAt: Date.now() });
     if (kept.sharing.some((id) => !on.includes(id))) await refreshLiveSessions(); // one of them ended or ran out
-    for (const s of state.sessions) { const near = arriveWithin(s); if (near && on.includes(s.id) && hasArrived(s.meeting, here, motion, now, near)) await arrive(s.id).catch(() => {}); }
+    // stopped for a while: with the screen locked this phone hasn't heard whether the place was agreed or moved
+    if (!motion.moving && motion.slowSince != null && now - motion.slowSince >= 45_000 && state.sessions.some((s) => s.kind === 'meet' && on.includes(s.id))) await refreshLiveSessions();
+    for (const s of state.sessions) { const near = arriveWithin(s); if (near && on.includes(s.id) && hasArrived(s.meeting, here, motion, now, near, s.kind === 'meet' ? 30 : 60)) await arrive(s.id).catch(() => {}); }
   } catch (e) {
     last = { at: now - 2000, lat: here.lat, lon: here.lon, moving: motion.moving }; // try again soon, not at every fix
     if (isNetwork(e)) set({ offline: true });
@@ -360,6 +370,12 @@ export const setAccess = (id: string, pin: Pick<LivePin, 'lat' | 'lon' | 'name' 
 /** Yes to exactly the place that was on the screen: if it was changed meanwhile, the server says no. */
 export const agreeSpot = (id: string, pin: LivePin) => then(api().place(id, 'agree', { lat: pin.lat, lon: pin.lon, at: pin.stamp ?? pin.at }));
 export const declineSpot = (id: string) => then(api().place(id, 'decline', null));
+/** Parked, and walking the last bit: the drive is saved, the walk is its own journey, and the meet-up carries on. */
+export async function parkAndWalk(): Promise<{ ok: boolean; reason?: string }> {
+  const T = require('./tracking') as typeof import('./tracking');
+  await T.finishJourney(); // throws if it couldn't be saved: then nothing changes
+  return T.startJourney('passenger', 'walk');
+}
 /** "We've met" / "Picked up": it ends for both, and this phone stops sending at once. */
 export async function doneMeeting(id: string) {
   await keep({ sharing: kept.sharing.filter((x) => x !== id) });

@@ -124,19 +124,20 @@ export function shareTrail(track: LonLat[], spots: LonLat[], maxM = 1500, maxPts
 export const round5 = (n: number) => Math.round(n * 1e5) / 1e5;
 
 /** Parked at the agreed spot: stopped, close, and with a position good enough to say so. */
-export function hasArrived(meeting: LivePin | null, p: { lat: number; lon: number; acc: number | null }, m: Motion, now: number, within = 120): boolean {
+export function hasArrived(meeting: LivePin | null, p: { lat: number; lon: number; acc: number | null }, m: Motion, now: number, within = 120, acc = 60): boolean {
   if (!meeting || m.moving || m.slowSince == null || now - m.slowSince < 45_000) return false;
-  return (p.acc ?? 999) <= 60 && haversine([meeting.lon, meeting.lat], [p.lon, p.lat]) <= within;
+  return (p.acc ?? 999) <= acc && haversine([meeting.lon, meeting.lat], [p.lon, p.lat]) <= within;
 }
 /**
  * How close counts as arriving by itself, or null for "wait to be told". Never before both agreed on the
- * place (asking for a pick-up from where you stand must not end your own sharing). In a pick-up only the
- * driver arrives by themselves, and closer in: whoever waits on foot has a hand free to say "I'm here".
+ * place (asking for a pick-up from where you stand must not end your own sharing). A meet-up needs you at
+ * the spot itself: parking nearby and walking the rest isn't arriving. In a pick-up only the driver
+ * arrives by themselves: whoever waits on foot has a hand free to say "I'm here".
  */
 export function arriveWithin(s: LiveSession): number | null {
   if (s.kind !== 'meet') return 120;
   if (!s.agreed || s.suggestion) return null;
-  return !s.pickup ? 120 : iWalk(s) ? null : 50;
+  return s.pickup && iWalk(s) ? null : 40;
 }
 
 /** A rough "how far", straight across the map (never a promise about the road). */
@@ -168,7 +169,8 @@ export function goTo(m: LiveMember, s: LiveSession, now: number): GoTarget {
 /** On foot in this one? A pick-up says so; otherwise the marker does. */
 export function iWalk(s: LiveSession): boolean {
   const me = s.members.find((m) => m.me);
-  return s.pickup ? (s.pickup === 'host_rides') === s.host : !!me && onFoot(me.marker);
+  // a driver who has parked and set off on foot is walking now, whatever the plan was
+  return (!!me && onFoot(me.marker)) || (!!s.pickup && (s.pickup === 'host_rides') === s.host);
 }
 /** About how long on foot (roads and paths are longer than a straight line). */
 export const aboutWalkMinutes = (m: number) => Math.max(1, Math.round((m * 1.3) / 80));

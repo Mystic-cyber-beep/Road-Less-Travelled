@@ -1,5 +1,5 @@
 import { LiveMember, LiveSession, aboutMinutes, ago, arriveWithin, cleanCode, goTo, hasArrived, iWalk, inviteText, leftLabel, memberLine, nearPrivate, readSessions, shareTrail, sharingWith, shouldSend, spotWarnings, visible } from '../live';
-import { DEFAULT_LOOK, accuracyRing, fadingTrail, readLook, stepMotion } from '../vehicleMarkers';
+import { DEFAULT_LOOK, TravelState, accuracyRing, fadingTrail, readLook, stepMotion, stepTravel, travelMarker } from '../vehicleMarkers';
 import { haversine, LonLat } from '../geo';
 import { googleMapsUrl } from '../router';
 
@@ -129,6 +129,33 @@ describe('the personal marker', () => {
   });
 });
 
+describe('driving or on foot', () => {
+  /** speeds in m/s, a fix every `every` seconds, heading east */
+  const go = (speeds: number[], from: TravelState | null = null, every = 5, acc = 8) => {
+    let st = from, x = from ? from.lon : 138.6, t = from ? from.at : now;
+    const seen = new Set<string>();
+    for (const v of speeds) { t += every * 1000; x += (v * every) / 91_300; st = stepTravel(st, { t, lat: -34.92, lon: x, speed: v, heading: 90, acc }, 'drive'); seen.add(st.as); }
+    return { st: st!, seen };
+  };
+  const n = (k: number, v: number) => Array(k).fill(v) as number[];
+  test('park, walk to the others, walk back and drive off', () => {
+    const park = go([...n(20, 14), ...n(14, 0)]);
+    expect([...park.seen]).toEqual(['drive']); // standing still isn't walking
+    const walk = go(n(30, 1.4), park.st);
+    expect([...walk.seen]).toEqual(['drive', 'unsure', 'walk']);
+    expect(go(n(60, 0), walk.st).st.as).toBe('walk'); // waiting on foot
+    expect(go([6, 7, 9, 12], walk.st).st.as).toBe('drive');
+  });
+  test('a queue of cars, a slow car park, poor GPS and one wild fix never make a walker', () => {
+    const queue = Array.from({ length: 30 }, () => [2, 2.2, 1.5, 0, 0, 0, 3.5, 2]).flat();
+    expect(go(queue).seen.has('walk')).toBe(false);
+    expect(go([...n(10, 14), ...n(80, 1.4)], null, 5, 80).seen.has('walk')).toBe(false);
+    const w = go([...n(20, 14), ...n(14, 0), ...n(30, 1.4)]).st;
+    expect(go([1.4, 9, 1.4, 1.4], w).st.as).toBe('walk');
+    expect(travelMarker(DEFAULT_LOOK, 'unsure')).toBe('dot');
+  });
+});
+
 describe('meeting places', () => {
   test('near home, beside a fast road or nowhere near a road is said; unknown roads are not guessed at', () => {
     const p: [number, number] = [138.6, -34.9];
@@ -143,7 +170,7 @@ describe('meeting places', () => {
     expect(iWalk({ pickup: 'host_rides', host: true, members: [me(true, 'car')] } as any)).toBe(true);
     expect(iWalk({ pickup: 'host_rides', host: false, members: [me(false, 'car')] } as any)).toBe(false);
     const s = (p: any) => arriveWithin(ses({ kind: 'meet', members: [mem({ me: true })], ...p }));
-    expect([s({}), s({ agreed: true }), s({ agreed: true, pickup: 'host_drives' }), s({ agreed: true, pickup: 'host_rides' }), s({ pickup: 'host_drives' })]).toEqual([null, 120, 50, null, null]);
+    expect([s({}), s({ agreed: true }), s({ agreed: true, pickup: 'host_drives' }), s({ agreed: true, pickup: 'host_rides' }), s({ pickup: 'host_drives' })]).toEqual([null, 40, 40, null, null]);
     expect(iWalk({ pickup: null, host: true, members: [me(true, 'walkdog')] } as any)).toBe(true);
     expect(googleMapsUrl([138.6, -34.9], { walk: true })).toContain('travelmode=walking');
     expect(googleMapsUrl([138.6, -34.9])).toContain('travelmode=driving');

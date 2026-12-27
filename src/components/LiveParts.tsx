@@ -10,10 +10,10 @@ import { LonLat, haversine } from '../core/geo';
 import { LiveKind, LiveMember, LivePin, LiveSession, SPOT_WARNING, SpotWarning, aboutMinutes, aboutWalkMinutes, appleMapsUrl, clock, goTo, iWalk, inviteText, leftLabel, memberLine, sharingWith } from '../core/live';
 import { googleMapsUrl } from '../core/router';
 import { MarkerId, isMarker, onFoot } from '../core/vehicleMarkers';
-import { admit, agreeSpot, arrive, block, checkSpot, confirmAdult, declineSpot, doneMeeting, liveProblem, liveState, newInvite, newWebInvite, stopAll, useLive } from '../services/live';
+import { admit, agreeSpot, arrive, block, checkSpot, confirmAdult, declineSpot, doneMeeting, liveProblem, liveState, newInvite, newWebInvite, parkAndWalk, stopAll, useLive } from '../services/live';
 import { useLiveKeeper, useNow } from '../services/liveUi';
 import { mapState } from '../state/mapState';
-import { toast } from '../state/store';
+import { toast, useApp } from '../state/store';
 import { cardShadow, fmtKm, fmtShort, radius, useTheme } from '../theme';
 import { MARKER_ART } from './MapPeople';
 import { Sheet } from './PinButton';
@@ -214,6 +214,7 @@ export function SpotDetails({ pin, note, onNote }: { pin: { lat: number; lon: nu
 export function MeetingCard({ s, busy, act, onSuggest }: { s: LiveSession; busy: boolean; act: (p: Promise<unknown>, done?: string) => void; onSuggest: () => void }) {
   const t = useTheme();
   const me = s.members.find((m) => m.me), other = s.members.find((m) => !m.me), walk = iWalk(s);
+  const driving = useApp((x) => x.recording?.state === 'recording' && !x.recording.auto && x.recording.activity !== 'walk');
   const name = other?.name ?? 'the other person', first = name.split(' ')[0];
   const sug = s.suggestion, m = s.meeting;
   const place = (p: LivePin) => <View style={{ flex: 1, gap: 2 }}><T style={{ fontWeight: '800', fontSize: 17 }}>{p.name ?? 'The chosen spot'}</T>{p.note ? <T>“{p.note}”</T> : null}</View>;
@@ -242,6 +243,7 @@ export function MeetingCard({ s, busy, act, onSuggest }: { s: LiveSession; busy:
           {other ? <Button title="I’m here" icon="location" kind="secondary" style={{ flex: 1 }} disabled={busy} onPress={() => act(arrive(s.id), `${first} can see you’ve arrived`)} /> : null}
         </Row>
       ) : null}
+      {m && !here && s.agreed && me?.sharing && driving ? <Button title="I’ve parked, walk the rest" icon="walk" kind="secondary" disabled={busy} onPress={() => act(parkAndWalk().then((r) => { if (!r.ok) throw new Error(r.reason ?? 'walk'); }), 'Drive saved. Now recording your walk.')} /> : null}
       {Platform.OS === 'ios' && m && !here && (s.agreed || s.host) ? <Button title="Open in Apple Maps" icon="map-outline" kind="ghost" size="sm" onPress={() => go(appleMapsUrl(m, walk))} /> : null}
       {here || there ? <Button title={s.pickup ? (walk ? 'I’m in the car' : `Picked up ${first}`) : 'We’ve met'} icon="checkmark-circle" kind="cta" size="lg" disabled={busy} onPress={() => { doneMeeting(s.id).then(() => { toast('All done. Sharing has ended for both of you.', 'checkmark-circle'); router.navigate('/'); }, said); }} /> : null}
       {m && !sug && (s.agreed || s.host) && !here ? <Pressable onPress={onSuggest} accessibilityRole="button" hitSlop={8} style={{ alignSelf: 'center', padding: 4 }}><T variant="small" style={{ fontWeight: '700' }}>{other ? 'Suggest another place' : 'Change the place'}</T></Pressable> : null}

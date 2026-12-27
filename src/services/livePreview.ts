@@ -127,7 +127,7 @@ export const preview: Backend = {
   },
   async post(p) {
     const now = Date.now(), on = (await load()).filter((s) => s.endsAt > now && s.me.sharing && (s.me.until ?? 0) > now);
-    for (const s of on) s.me.pos = p;
+    for (const s of on) { s.me.pos = p; if (p.marker) s.me.marker = p.marker; }
     await save();
     return on.map((s) => s.id);
   },

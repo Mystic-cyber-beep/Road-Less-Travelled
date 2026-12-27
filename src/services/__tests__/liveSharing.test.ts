@@ -228,6 +228,32 @@ d('live sharing between accounts', () => {
     expect(await rows('select count(*) n from private.live_positions')).toBe(0);
   });
 
+  test('drives, parks round the corner, walks the rest: one meet-up throughout, and parking is not arriving', async () => {
+    const id = await ana.live.createSession({ kind: 'meet', minutes: 90, sharing: true, meeting: { lat: -35.1, lon: 138.7, name: 'Test Markets' } });
+    await ben.live.joinInvite(ana.live.liveState().codes[id]);
+    await ben.live.agreeSpot(id, (await see(ben, id))!.meeting!);
+    ana.store.store.set({ recording: { journeyId: 'd1', activity: 'drive', state: 'recording' } as any });
+    await drive(ana, fix(-35.05, 138.7));
+    expect(other(await see(ben, id), 'Ana').marker).toBe('car');
+    later(90);
+    ana.live.onRecordedFixes([fix(-35.1009, 138.7, { ago: 60_000, speed: 0 }), fix(-35.1009, 138.7, { speed: 0 })]); // parked 100 m away
+    await until(() => ana.live.liveState().sentAt != null);
+    await new Promise((r) => setTimeout(r, 200));
+    expect(other(await see(ben, id), 'Ana')).toMatchObject({ status: 'in', sharing: true });
+    // "I've parked": the drive is finished and a walk begins; the meet-up is the same one
+    await ana.live.onRecordingFinished(true);
+    ana.store.store.set({ recording: { journeyId: 'w1', activity: 'walk', state: 'recording' } as any });
+    later(20);
+    await drive(ana, fix(-35.1006, 138.7, { speed: 1.4 }));
+    expect(other(await see(ben, id), 'Ana')).toMatchObject({ marker: 'walk', status: 'in', sharing: true });
+    expect(await rows('select count(*) n from private.live_sessions where ended_at is null')).toBe(1);
+    later(90);
+    ana.live.onRecordedFixes([fix(-35.1, 138.7, { ago: 60_000, speed: 0 }), fix(-35.1, 138.7, { speed: 0 })]);
+    await until(() => ana.live.liveState().sessions.some((s) => s.members.some((m) => m.me && m.status === 'arrived')));
+    ana.store.store.set({ recording: null });
+    await ana.live.doneMeeting(id);
+  });
+
   test('Convoy of five: let in one by one, one opts out, the leader stops and leaves', async () => {
     const five = [ana, ben, await person(fake, 'Cass', '#06D6A0'), await person(fake, 'Dev', '#8338EC'), await person(fake, 'Eli', '#FF9F1C')];
     const id = await ana.live.createSession({ kind: 'convoy', minutes: 180, sharing: true, title: 'Hills run' });

@@ -3,7 +3,8 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { AccessibilityInfo } from 'react-native';
 import { LonLat } from '../core/geo';
 import { LiveMember, LiveSession, memberLine, visible } from '../core/live';
-import { MarkerId, Motion, accuracyRing, fadingTrail, markerFor, onFoot, stepMotion } from '../core/vehicleMarkers';
+import { MarkerId, Motion, accuracyRing, fadingTrail, markerFor, onFoot, stepMotion, travelMarker } from '../core/vehicleMarkers';
+import { useLive } from '../services/live';
 import { useLook } from '../services/mapLook';
 import { useApp } from '../state/store';
 import { WANDER_AMBER, useTheme } from '../theme';
@@ -46,6 +47,7 @@ export function MeMarker() {
   const me = useApp((s) => s.me);
   const activity = useApp((s) => s.recording?.activity);
   const recording = useApp((s) => s.recording?.state === 'recording');
+  const live = useLive();
   const track = useApp((s) => (s.recording ? s.live.track : null));
   const pos = useCurrentPosition();
   const motion = useRef<Motion | null>(null);
@@ -71,7 +73,8 @@ export function MeMarker() {
     type: 'FeatureCollection',
     features: !look.trail || !recording || !track ? [] : fadingTrail(track).map((x) => ({ type: 'Feature', properties: { o: x.o }, geometry: { type: 'LineString', coordinates: x.line } })),
   }), [track, look.trail, recording]);
-  const id = markerFor(look, activity);
+  const sharing = live.sessions.some((s) => s.members.some((m) => m.me && m.sharing));
+  const id = sharing && activity !== 'walk' ? travelMarker(look, live.travel) : markerFor(look, activity); // the same one they see
   const heading = m?.heading ?? null;
   const shown = useGlide(at, still);
   // pictures come from the point's own properties: a picture named directly in a layer isn't drawn on Android

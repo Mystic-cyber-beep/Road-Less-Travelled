@@ -293,6 +293,10 @@ begin
       for share of m
     on conflict (session_id, user_id) do update set lat = excluded.lat, lon = excluded.lon, acc = excluded.acc, heading = excluded.heading, moving = excluded.moving, at = excluded.at, trail = excluded.trail, low = excluded.low
       where excluded.at >= private.live_positions.at;
+    -- parked and walking now: the marker follows, the session doesn't change
+    if p->>'marker' ~ '^[a-z0-9]{1,12}$' then
+      update private.live_members set marker = p->>'marker' where user_id = uid and sharing and status = 'in' and until > now() and marker <> p->>'marker';
+    end if;
   end if;
   perform private.live_purge();
   select coalesce(jsonb_agg(m.session_id), '[]'::jsonb) into n from private.live_members m join private.live_sessions s on s.id = m.session_id
