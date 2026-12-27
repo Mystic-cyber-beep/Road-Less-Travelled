@@ -13,6 +13,12 @@
 >
 > **Contains no passwords, keys, secrets or user data.**
 
+## 27 Dec 12:58 founder decision — individual developer accounts first, private beta only
+
+The founder prefers to enrol as an individual initially, to avoid the cost and administration of incorporating a company just to test. Apple Developer Program (US$99/year, local checkout price) and Google Play Console (US$25 one-time) are the intended private-beta route, not authority to spend, publish or use live data. Apple supports requesting conversion to an organisation later when the founder has a verified legal entity and D-U-N-S; Google supports conversion with a verified organisational payments profile. No accounts or payments have been confirmed.
+
+Prepare a concrete signing and beta upload checklist for the owner: stable application/bundle identifiers and version codes, owner-controlled developer accounts, existing Android signing key continuity (in-place installation preserves data; test upgrades before directing the owner to a store install), iOS provisioning/signing and App Store Connect TestFlight metadata, Android AAB/internal and closed testing setup. First external TestFlight build requires beta review. New Google personal accounts generally need at least 12 opted-in closed testers for 14 consecutive days before production access application; use genuine testers and keep it private until owner approval. Ensure any store/privacy disclosures are consistent with actual location, photo, backup and community features. Flag account-only steps for owner and avoid posting account IDs, credentials, signing keys, tokens, customer or tester details into this public handover. Keep unsigned IPA separate from an installable TestFlight build. Do not purchase, submit a review, merge, publish, change live service or expose private data without explicit approval. Continue core accuracy/quality work in parallel.
+
 ## 27 Dec 10:22 founder ideas — Secret Spots, stronger Wanderer value and a work-travel pilot
 
 These are product opportunities raised by the founder and a collaborator. Continue fixing the core app first; integrate only bounded, tested additions into a consolidated preview, and do not spend, contact a prospective partner, promise sponsorship, publish or enable a live backend without separate approval. A tested 1.0.110 preview has already been offered to the founder; no additional APK solely for these ideas.
