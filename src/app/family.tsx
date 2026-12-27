@@ -48,7 +48,7 @@ export default function Family() {
   if (!cloud.signedIn) {
     return (
       <ScrollView style={{ backgroundColor: t.bg }} contentContainerStyle={{ padding: 16, gap: 16 }}>
-        <T>Family sharing is private: only people you invite can join, and each person chooses whether to share their explored roads. There’s no live location tracking.</T>
+        <T>Family sharing is private: only people you invite can join, and each person chooses whether to share their explored roads. Nobody here can see where you are now.</T>
         {invite ? (
           <Card style={{ gap: 6 }}>
             <T style={{ fontWeight: '700' }}>You’ve been invited to join a family group 🎉</T>

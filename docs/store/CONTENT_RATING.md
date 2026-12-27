@@ -7,7 +7,7 @@ Owner decision (24 Dec): no 18+ gate; moderated posts; not a children's app.
 |---|---|---|
 | Violence, fear, sexuality, profanity, drugs, gambling | No | None in app content |
 | Does the app allow users to interact or exchange content? | **Yes** | Community feed (moderated posts, photos) and family groups |
-| Can users share their physical location with others? | **No** for live location. Note in free text: "Members can share explored roads with invited family; posts tag public places, never live location." | |
+| Can users share their physical location with others? | **No** while live sharing is switched off. **Yes** from the release that switches it on (invited adults only, time-limited, started by the user each time). Note in free text: "Members can share explored roads with invited family; posts tag public places, never live location." | |
 | Does the app share user-provided personal information with third parties? | No | |
 | Digital purchases | No in this build; **Yes** once Wanderer launches | Re-submit the questionnaire then |
 | Unrestricted internet access / web browser | No | Links open the system browser only for map credits and help |

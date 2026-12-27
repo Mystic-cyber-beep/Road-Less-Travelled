@@ -72,6 +72,8 @@ const log: string[] = [];
       b.session = r.id;
       return { code: r.code, id: r.id };
     },
+    /** the web link and number for someone without the app */
+    web: async (q) => { const b = await bot(q.get('who') ?? 'Sam'); return direct(b, 'live_web_invite', { p_session: b.session }); },
     /** companions use the app's invitation code (as if they had received the link) */
     join: async (q) => {
       for (const n of (q.get('who') ?? 'Sam').split(',')) { const b = await bot(n); b.session = await direct(b, 'live_join', { p_code: q.get('code') ?? code, p: card(b) }); }

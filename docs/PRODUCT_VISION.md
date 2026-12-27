@@ -85,7 +85,7 @@ with recurring subscription income, and cost less to run than it earns.
    - Private, invitation-only groups for families, friends, couples and travel companions,
      with working invitation links.
    - Shared road trips and adventures, shared bucket lists, and meetup spots that someone
-     chooses to share (never anyone's live location).
+     chooses to share (never anyone's live location; live sharing is separate, voluntary and time-limited).
    - Open a meetup in the navigation app of your choice.
    - Group and individual challenges, combined maps with a colour per person, shared
      discoveries, photos and albums.

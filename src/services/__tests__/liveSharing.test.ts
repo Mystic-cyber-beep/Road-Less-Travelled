@@ -263,3 +263,27 @@ describe('the preview, on one phone with made-up people', () => {
     } finally { g.fetch = was; }
   });
 });
+
+describe('recording comes first', () => {
+  test('a sharing service that breaks in every way costs a recording nothing', async () => {
+    g.__sqliteDbs = new Map(); g.__phoneStorage = new Map();
+    jest.resetModules();
+    const calls = { fixes: 0, finish: 0 };
+    jest.doMock('../live', () => ({ onRecordedFixes: () => { calls.fixes++; throw new Error('broken'); }, onRecordingFinished: () => { calls.finish++; throw new Error('broken'); } }));
+    const was = g.fetch;
+    g.fetch = async () => { throw new TypeError('Network request failed'); };
+    try {
+      require('react-native').Platform.OS = 'android';
+      const tracking = require('../tracking') as typeof import('../tracking'), db = require('../../data/db') as typeof import('../../data/db');
+      expect((await tracking.startJourney('driver', 'drive')).ok).toBe(true);
+      const t0 = realNow() + ahead, batch = g.__tasks.get('rlt-location-recording');
+      for (let k = 0; k < 4; k++) await batch({ data: { locations: Array.from({ length: 5 }, (_, i) => ({ ...fix(-34.9, 138.6 + (k * 5 + i) * 0.0004), timestamp: t0 + (k * 5 + i) * 3000 })) }, error: null });
+      later(70);
+      const id = await tracking.finishJourney();
+      expect(calls).toEqual({ fixes: 4, finish: 1 });
+      const d1 = await db.getDb();
+      expect(await d1.getFirstAsync<any>('SELECT COUNT(*) n FROM points WHERE journey_id = ?', id!)).toEqual({ n: 20 });
+      expect((await d1.getFirstAsync<any>('SELECT status, ended_at FROM journeys WHERE id = ?', id!)).status).not.toBe('recording');
+    } finally { g.fetch = was; jest.dontMock('../live'); }
+  });
+});

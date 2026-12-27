@@ -46,7 +46,7 @@ where you haven't.
 **Explore together**
 - Private groups for family and friends, joined only by invitation.
 - See your combined map in each person's colour.
-- You choose exactly what to share. Your live location is never shared.
+- You choose exactly what to share. Nobody can see where you are unless you start a live share yourself, and it always ends.
 
 **Private by design**
 - Your journeys stay on your phone and in your private backup. No ads, and your data is never sold.

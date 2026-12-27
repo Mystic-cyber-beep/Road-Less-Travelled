@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow,noarchive"><meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self'; worker-src 'self'; img-src 'self' data: blob: https://tiles.openfreemap.org; connect-src 'self' https://tiles.openfreemap.org https://sbskjaijjgebbcnrrhgy.supabase.co; form-action 'none'; base-uri 'none'">
+<meta property="og:title" content="A private invitation on Road Less Travelled">
+<meta property="og:description" content="Only for the person it was sent to. It runs out by itself.">
+<title>Private invitation · Road Less Travelled</title><link rel="stylesheet" href="../style.css"><link rel="stylesheet" href="maplibre-gl.css"><link rel="stylesheet" href="live.css"><link rel="icon" href="../icon.png">
+<script src="../common.js"></script><script src="maplibre-gl-csp.js"></script><script src="live.js"></script>
+</head><body>
+<main id="app">
+  <img class="logo" src="../icon.png" alt="" width="72" height="72">
+  <h1>You’re invited</h1>
+  <p class="lead">Someone wants to share where they are with you on Road Less Travelled.</p>
+  <div class="card hidden" id="not-phone"><b>Open this link on your phone.</b> Road Less Travelled is a phone app for Android and iPhone.</div>
+  <a class="btn" id="open" href="#">Open in the app</a>
+  <p class="muted under"><small>Opening it shares nothing about you.</small></p>
+  <div class="card" id="code-card"><div class="muted center">Invitation code</div><div class="code small" id="code">—</div><div class="muted center"><small>If the app asks: Share live → I have an invitation code.</small></div></div>
+</main>
+<main id="pin" class="hidden">
+  <img class="logo" src="../icon.png" alt="" width="72" height="72">
+  <h1>Follow a journey</h1>
+  <p class="lead">Enter the 6-digit number they gave you. This link opens once, in this browser only.</p>
+  <label class="muted" for="number">6-digit number</label>
+  <input id="number" inputmode="numeric" autocomplete="one-time-code" maxlength="6">
+  <button class="btn" id="go" type="button">See where they are</button>
+  <p class="center" id="wrong" role="alert"></p>
+</main>
+<div id="view" class="hidden">
+  <div id="map" role="img" aria-label="Map"></div>
+  <div id="card" aria-live="polite"><div class="row"><span id="dot"></span><div><b id="name"></b><div class="muted" id="state"></div></div></div><p class="muted" id="ends"></p>
+    <button class="btn secondary" id="find" type="button">Centre the map</button><p class="muted"><small>Not an emergency service. Positions can be late or off by some metres.</small></p></div>
+</div>
+</body></html>

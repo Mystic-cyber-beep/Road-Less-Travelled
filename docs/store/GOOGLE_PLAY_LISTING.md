@@ -55,7 +55,7 @@ own map. Unexplored roads stand out, so the next detour is easy to find.
 
 **Share on your terms**
 - Private family groups by invitation only. Each person chooses whether their explored roads are
-  shared. Live location is never shared.
+  shared. Nobody can see where you are unless you start a live share yourself, and it always ends.
 - A moderated community feed of public places: every post is reviewed before others see it, no
   contact details or exact times, and photos are stripped of location data. Report or block in
   one tap.

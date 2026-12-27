@@ -178,6 +178,7 @@ export async function startFakeSupabase(conn: { host: string; port: number; user
       );
       opts.onRpc?.(fn, claimsOf(authz?.replace(/^Bearer /, ''))?.sub, info.void ? null : out.rows[0].r);
       if (info.void) return send(res, 204, null);
+      if (out.rows[0].r === null) { res.writeHead(200, { 'Content-Type': 'application/json' }); res.end('null'); return; } // as PostgREST answers
       return send(res, 200, out.rows[0].r);
     }
     const table = path.replace(/^\//, '');

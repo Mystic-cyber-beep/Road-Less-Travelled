@@ -31,7 +31,7 @@ export default function Privacy() {
         <T variant="small">• GPS is recorded only while you’re recording a drive, and a notification shows whenever it is.</T>
         <T variant="small">• Raw GPS points stay on this phone. The backup holds your journeys’ simplified routes, explored road sections and discoveries.</T>
         <T variant="small">• Nothing is ever public. Only family members you invite can see your explored roads, and only if “Share my exploration” is on. Journeys (dates and routes) are never shared.</T>
-        <T variant="small">• There is no live location sharing or family tracking.</T>
+        <T variant="small">• Nobody can follow you, and family can’t see where you are now. Live sharing is off until you start it yourself, only for people you invite, and it always ends.</T>
         <T variant="small">• Map, search and road data come from OpenStreetMap services; they see map areas you view or search for, not who you are.</T>
       </Card>
       <Section title="Your data">

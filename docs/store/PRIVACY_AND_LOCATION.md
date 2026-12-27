@@ -8,7 +8,7 @@ here claims a test result.
 Road Less Travelled uses your location to record the roads you drive and the walks you take, only
 while a recording is on: one you start, or one automatic recording starts after you've turned it
 on. A notification shows whenever recording is on. Your journeys are stored on your phone; backing
-them up to your account is optional. Live location is never shared, there are no ads and your
+them up to your account is optional. Nobody can see where you are unless you start a live share yourself, there are no ads and your
 data is never sold. You can export, restore or delete everything from Profile › Privacy & your data.
 
 ## Why background location ("Allow all the time" / "Always")

@@ -2,10 +2,11 @@ import { Ionicons } from '@expo/vector-icons';
 import { router, useLocalSearchParams } from 'expo-router';
 import React, { useState } from 'react';
 import { ActivityIndicator, Alert, Linking, ScrollView, View } from 'react-native';
-import { EyesOnRoad, PersonRow, PersonSheet, PreviewNote, said, sendInvite, sessionTitle } from '../../components/LiveParts';
+import { EyesOnRoad, PersonRow, PersonSheet, PreviewNote, said, sendInvite, sendWebInvite, sessionTitle } from '../../components/LiveParts';
 import { Sheet } from '../../components/PinButton';
 import { EndSheet } from '../../components/PlanEndsPicker';
 import { Button, Card, Chip, Divider, Empty, Input, ListItem, Row, Section, T } from '../../components/ui';
+import { LIVE_WEB_READY } from '../../config/links';
 import { googleMapsUrl } from '../../core/router';
 import { leftLabel, clock } from '../../core/live';
 import { useDriverLocked } from '../../hooks/useDriverLocked';
@@ -85,6 +86,8 @@ export default function LiveSessionScreen() {
         <Button title="See the map" icon="map" style={{ flex: 1 }} kind={watcher ? 'cta' : 'primary'} onPress={() => { store.set({ mapRequest: Date.now() }); router.navigate('/'); }} />
         {s.host ? <Button title="Invite" icon="person-add" kind="secondary" style={{ flex: 1 }} onPress={() => sendInvite(s, live.codes[s.id])} /> : null}
       </Row>
+
+      {LIVE_WEB_READY && s.host && s.kind === 'share' && live.mode === 'server' ? <Button title="They don’t have the app" icon="globe-outline" kind="ghost" onPress={() => sendWebInvite(s)} /> : null}
 
       <Section title={watcher ? 'Following' : 'People'} style={{ marginTop: 6 }}>
         <Card style={{ paddingVertical: 4 }}>

@@ -11,3 +11,7 @@ export const WEB_HOST = 'mystic-cyber-beep.github.io';
 export const WEB_BASE = `https://${WEB_HOST}/rlt`;
 export const INVITE_URL = `${WEB_BASE}/join`;
 export const AUTH_URL = `${WEB_BASE}/auth`;
+/** Live-sharing invitations, and the read-only view for someone without the app (site/rlt/live). */
+export const LIVE_URL = `${WEB_BASE}/live`;
+/** The page is written and tested but not published yet: until it is, the app doesn't offer it. */
+export const LIVE_WEB_READY = false;

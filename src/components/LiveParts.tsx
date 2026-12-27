@@ -5,12 +5,12 @@ import { router } from 'expo-router';
 import React, { ReactNode, useState } from 'react';
 import { Alert, Linking, Platform, Pressable, Share, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { WEB_BASE } from '../config/links';
+import { LIVE_URL } from '../config/links';
 import { LonLat, haversine } from '../core/geo';
-import { LiveKind, LiveMember, LiveSession, aboutMinutes, appleMapsUrl, goTo, inviteText, leftLabel, memberLine, sharingWith } from '../core/live';
+import { LiveKind, LiveMember, LiveSession, aboutMinutes, appleMapsUrl, clock, goTo, inviteText, leftLabel, memberLine, sharingWith } from '../core/live';
 import { googleMapsUrl } from '../core/router';
 import { MarkerId, isMarker } from '../core/vehicleMarkers';
-import { admit, block, confirmAdult, liveProblem, liveState, newInvite, stopAll, useLive } from '../services/live';
+import { admit, block, confirmAdult, liveProblem, liveState, newInvite, newWebInvite, stopAll, useLive } from '../services/live';
 import { useLiveKeeper, useNow } from '../services/liveUi';
 import { mapState } from '../state/mapState';
 import { toast } from '../state/store';
@@ -90,7 +90,7 @@ export function PreviewNote() {
   );
 }
 
-export const inviteUrl = (code: string) => `${WEB_BASE}/live#code=${code}`;
+export const inviteUrl = (code: string) => `${LIVE_URL}#code=${code}`;
 export async function sendInvite(s: LiveSession, code: string | undefined) {
   if (liveState().mode === 'preview') {
     Alert.alert('Preview', 'This is where you’d choose who to send the private link to, in Messages or any other app. In the preview, made-up people join instead.');
@@ -99,6 +99,16 @@ export async function sendInvite(s: LiveSession, code: string | undefined) {
   try {
     const c = code ?? (await newInvite(s.id));
     await Share.share({ message: inviteText(s.kind, inviteUrl(c), Math.min(s.endsAt, Date.now() + 4 * 3600_000), s.meeting?.name) });
+  } catch (e) { said(e); }
+}
+
+/** For someone without the app: a link that opens once, and a number to tell them another way. */
+export async function sendWebInvite(s: LiveSession) {
+  try {
+    const { code, pin } = await newWebInvite(s.id);
+    Alert.alert(`Their number is ${pin}`, 'Tell them this number yourself, not in the same message as the link. The link opens once, on one phone, and shows only this journey.', [
+      { text: 'Send the link', onPress: () => { Share.share({ message: `Follow my drive on a private map. It opens once, until ${clock(s.endsAt)}. Ask me for the 6-digit number:\n${LIVE_URL}#view=${code}` }).catch(() => {}); } },
+    ]);
   } catch (e) { said(e); }
 }
 
