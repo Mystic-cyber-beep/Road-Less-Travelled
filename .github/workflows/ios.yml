@@ -244,12 +244,18 @@ jobs:
             <key>manageAppVersionAndBuildNumber</key><false/>
           </dict></plist>
           PLIST
+          # An unsigned archive does not say whose app it is; the export step looks here for the team
+          INFO="$RUNNER_TEMP/RLT.xcarchive/Info.plist"
+          /usr/libexec/PlistBuddy -c "Delete :ApplicationProperties:Team" "$INFO" 2>/dev/null || true
+          /usr/libexec/PlistBuddy -c "Add :ApplicationProperties:Team string $TEAM" "$INFO"
+          /usr/libexec/PlistBuddy -c "Delete :ApplicationProperties:SigningIdentity" "$INFO" 2>/dev/null || true
+          /usr/libexec/PlistBuddy -c "Add :ApplicationProperties:SigningIdentity string Apple Distribution" "$INFO"
           sign() { # $1 = options plist, $2 = output folder
             xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/RLT.xcarchive" \
               -exportOptionsPlist "$1" -exportPath "$2" \
               -allowProvisioningUpdates \
               -authenticationKeyPath "$RUNNER_TEMP/asc.p8" -authenticationKeyID "$KEY_ID" -authenticationKeyIssuerID "$ISSUER" \
-              > "$RUNNER_TEMP/export.log" 2>&1 || { tail -200 "$RUNNER_TEMP/export.log"; exit 1; }
+              > "$RUNNER_TEMP/export.log" 2>&1 || { grep -E 'error:|\*\*' "$RUNNER_TEMP/export.log"; python3 tools/ios/signing-log.py "$TMPDIR"; exit 1; }
             grep -E '^(\*\*|Upload|Progress)' "$RUNNER_TEMP/export.log" || true
           }
           # First a local copy, to prove the app and its widgets kept their shared App Group
