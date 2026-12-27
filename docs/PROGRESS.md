@@ -305,7 +305,8 @@ No install links until the gate is met (Kara's pause). Status marks: ✅ tested,
 - 🐞 **Feed search fixed:** with the keyboard open, the first tap on a result only closed the keyboard. Same fix on Shared boards and the journey page.
 - Script faults fixed: search box cleared between searches, buttons found by scrolling, no swipes across the time slider, back to the tabs first, location kept fed, app brought back if Chrome is in front.
 
-### iPhone TestFlight (27 Dec) 🟡 waiting for one step in the Apple portal
+### iPhone TestFlight (27 Dec) ☑️ build 1.0.109 uploaded, ready for internal testers
 - App entry exists (Road Less Travelled: Explore). Key checked: Admin, team ID matches. The app archives.
 - Xcode's cloud signing is refused with this key (NOT_AUTHORIZED), so signing now uses a temporary distribution certificate and profiles made through the API and removed after each run (`tools/ios/signing.mjs`). Run 52082262006 proved that part.
-- **Blocked on:** the App Group `group.app.roadlesstravelled` must be created and assigned to both app IDs in the developer portal (no API for it; Kara). Then run ios.yml with `testflight=true` and, while the archive is kept (3 days), `archive_run=52080221429`. Better: a fresh archive, so the distance fix is in it.
+- App Group made by Kara and assigned to both IDs. Run 52090782584 (fresh archive of a9dee08) signed and uploaded 1.0.109; Apple's status: VALID, READY_FOR_BETA_TESTING, encryption question answered. No tester groups yet.
+- **Next:** Kara makes an internal group and adds testers, then the first test on a real iPhone. Status check any time: ios.yml with `check_key=true` (read-only).
