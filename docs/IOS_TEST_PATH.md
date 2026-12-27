@@ -71,3 +71,29 @@ Same list as `docs/RECORDING_TEST_MATRIX.md` › "Still needed on a real phone",
   apps for geofence exits, but not after the person force-quits the app from the app switcher).
 - Low Power Mode on.
 - Widgets show explored roads and Start/Stop works.
+
+## 6. Replacing the first (Admin) key with one that can do less
+
+The upload job makes a fresh signing certificate and two profiles on every run and deletes them
+afterwards, which is why it was set up with an Admin key. An Admin key can also change users and
+every app, so it should not stay in GitHub longer than needed. Nothing here is urgent or switched on yet.
+
+What Apple says: only the Account Holder or an Admin can make a team key; a team key covers every
+app in the account (it can't be limited to one); a Developer role can upload builds and use internal
+TestFlight but can't release. Managing certificates and profiles needs separate access.
+([keys](https://developer.apple.com/help/app-store-connect/get-started/app-store-connect-api/),
+[roles](https://developer.apple.com/help/app-store-connect/reference/account-management/role-permissions/))
+
+Plan, in this order so uploads never stop working:
+1. 🤖 Change the job to reuse one lasting certificate and two App Store profiles instead of making
+   them each time. They live in GitHub secrets as an encrypted file with its own password, and the
+   certificate is renewed once a year.
+2. 👤 Make a second team key with the **Developer** role, named "RLT upload only", and put it in the
+   same three GitHub secrets (never in chat).
+3. 🤖 Run the read-only key check, then one TestFlight upload with it. If Apple refuses the upload,
+   try **App Manager** (which can also submit for review, so Developer is preferred).
+4. 👤 Once an upload succeeds, revoke the Admin key in App Store Connect. Revoking is permanent, so
+   it comes last.
+
+Until then: the key is only in GitHub secrets, only the hand-started job reads it, forks and pull
+requests can't, and the job deletes its temporary certificate and key file even when it fails.

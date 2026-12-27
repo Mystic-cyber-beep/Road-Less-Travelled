@@ -46,11 +46,25 @@ export async function cloud(): Promise<SupabaseClient | null> {
   if (!client || key !== clientKey) {
     client = createClient(cfg.url, cfg.anonKey, {
       auth: { storage: AsyncStorage, autoRefreshToken: true, persistSession: true, detectSessionInUrl: false },
+      global: { fetch: timedFetch },
     });
     clientKey = key;
   }
   return client;
 }
+
+/** A stuck connection must not hold up every later backup: requests give up (photos get longer) and are tried again. */
+export const REQUEST_LIMIT = { ms: 30_000, photo: 180_000 };
+const timedFetch: typeof fetch = async (input, init) => {
+  const stop = new AbortController();
+  const url = typeof input === 'string' ? input : (input as any).url ?? String(input);
+  const timer = setTimeout(() => stop.abort(), url.includes('/storage/v1/') ? REQUEST_LIMIT.photo : REQUEST_LIMIT.ms);
+  const theirs = init?.signal;
+  const pass = () => stop.abort();
+  if (theirs?.aborted) stop.abort(); else theirs?.addEventListener('abort', pass);
+  try { return await fetch(input, { ...init, signal: stop.signal }); }
+  finally { clearTimeout(timer); theirs?.removeEventListener('abort', pass); }
+};
 
 let appStateSub: { remove(): void } | null = null;
 

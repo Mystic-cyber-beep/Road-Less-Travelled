@@ -284,7 +284,8 @@ npm ci
 npm run typecheck
 npm test                     # map matching, routing, stats, achievements, record→process→delete
 bash supabase/tests/run.sh   # privacy (RLS) tests against a local PostgreSQL, if installed
-RLT_PG_HOST=localhost npx jest cloudSync   # accounts, backup & family sharing against a local stand-in for Supabase
+RLT_PG_HOST=localhost npx jest cloud       # accounts, backup & family sharing (and backup in trouble) against a local stand-in for Supabase
+bash supabase/tests/load.sh  # thousands of made-up people at once on a throwaway local database
 npx expo prebuild --platform android && cd android && ./gradlew assembleRelease
 ```
 

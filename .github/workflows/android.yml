@@ -56,7 +56,14 @@ jobs:
           RLT_PG_PORT: '5432'
           RLT_PG_USER: postgres
           PGPASSWORD: postgres
-        run: npx jest --ci src/services/__tests__/cloudSync.test.ts
+        run: npx jest --ci src/services/__tests__/cloudSync.test.ts src/services/__tests__/cloudTrouble.test.ts
+      - name: Many made-up people at once - nothing leaks, fails or is stored twice
+        run: |
+          export PATH="$PATH:$(ls -d /usr/lib/postgresql/*/bin | tail -1)"
+          USERS=800 CLIENTS=20 SECS=4 bash supabase/tests/load.sh
+          # and the leak check itself works: with a hole opened on purpose, the run must fail
+          if LEAK=1 USERS=400 CLIENTS=10 SECS=2 bash supabase/tests/load.sh > leak.txt 2>&1; then echo "::error::a deliberate leak went unnoticed"; exit 1; fi
+          grep -q 'FAILED: leak' leak.txt
 
   apk:
     needs: test

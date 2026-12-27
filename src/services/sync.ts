@@ -29,6 +29,49 @@ export async function cloudCaps(): Promise<{ journal: boolean }> {
 /** for tests: the server changed */
 export function resetCloudCaps() { caps = null; }
 
+/**
+ * What `synced` means: 0 to send, 3 being sent, 1 on the server, 2 deliberately kept on this phone.
+ * Every edit puts a record back to 0, so one changed while its old copy was on the way (slow
+ * reception, a drive finishing) isn't mistaken for backed up: only a 3 becomes a 1.
+ */
+const TABLES = ['explored', 'journeys', 'discoveries', 'place_visits'] as const;
+async function releaseUnsent(uid: string) {
+  const db = await getDb();
+  for (const t of TABLES) await db.runAsync(`UPDATE ${t} SET synced = 0 WHERE user_id = ? AND synced = 3`, uid);
+}
+
+/** The server read this record and won't take it (as opposed to no reception, or a busy server). */
+function refused(e: any): boolean {
+  return /^2[23]/.test(String(e?.code ?? '')) || ['400', '413', '415', '422'].includes(String(e?.statusCode ?? ''));
+}
+
+/** Runs each in turn. One the server refuses doesn't hold up the rest; anything else stops here. */
+async function eachOne<T>(items: readonly T[], send: (item: T) => Promise<void>) {
+  let first: unknown = null;
+  for (const item of items) {
+    try { await send(item); } catch (e) {
+      if (!refused(e)) throw e;
+      first ??= e;
+    }
+  }
+  if (first) throw first;
+}
+
+/** After a failure, try again by itself: soon, then less and less often. */
+export const RETRY_MINUTES = [1, 5, 15, 60];
+let failures = 0;
+let retryTimer: ReturnType<typeof setTimeout> | null = null;
+function retryLater() {
+  if (retryTimer) clearTimeout(retryTimer);
+  retryTimer = setTimeout(() => { retryTimer = null; fullSync().catch(() => {}); }, RETRY_MINUTES[Math.min(failures++, RETRY_MINUTES.length - 1)] * 60_000);
+  (retryTimer as any)?.unref?.();
+}
+function stopRetrying() {
+  failures = 0;
+  if (retryTimer) clearTimeout(retryTimer);
+  retryTimer = null;
+}
+
 const iso = (ms: number | null | undefined) => (ms == null ? null : new Date(ms).toISOString());
 const ms = (s: string | null) => (s ? Date.parse(s) : null);
 
@@ -41,7 +84,7 @@ export function fullSync(opts: { restore?: boolean } = {}): Promise<void> {
   syncing = (async () => {
     const sb = await cloud();
     const uid = await currentUserId();
-    if (!sb || !uid) return;
+    if (!sb || !uid) { stopRetrying(); return; }
     setCloud({ syncing: true, error: null });
     caps = null; // the server may have been upgraded since the last sync
     try {
@@ -51,20 +94,19 @@ export function fullSync(opts: { restore?: boolean } = {}): Promise<void> {
         await restoreOwn(uid);
         await kvSet(`restored:${uid}`, true);
       }
-      await pushDeletes(uid);
-      await pushExplored(uid);
-      await pushJourneys(uid);
-      await pushDiscoveries(uid);
-      await pushPlaces(uid);
+      await releaseUnsent(uid);
+      await eachOne([pushDeletes, pushExplored, pushJourneys, pushDiscoveries, pushPlaces], (step) => step(uid));
       await loadFamily();
       await pullFamily(uid);
       setCloud({ backup: await backupSummary(uid) });
       const now = Date.now();
       await kvSet('lastSync', now);
       setCloud({ lastSync: now });
+      stopRetrying();
       bumpData();
     } catch (e: any) {
       setCloud({ error: e?.message ?? String(e) });
+      retryLater();
     } finally {
       setCloud({ syncing: false });
       syncing = null;
@@ -85,9 +127,9 @@ export async function backupSummary(uid: string): Promise<BackupSummary> {
   let photos = 0, photosWaiting = 0;
   for (const r of photoRows) for (const ph of JSON.parse(r.photos || '[]') as Photo[]) { photos++; if (!ph.remote) photosWaiting++; }
   const waiting =
-    (await one("SELECT COUNT(*) n FROM journeys WHERE (user_id = 'local' OR (user_id = ? AND synced = 0)) AND status = 'complete'", uid)) +
-    (await one("SELECT COUNT(*) n FROM explored WHERE user_id = 'local' OR (user_id = ? AND synced = 0)", uid)) +
-    (await one("SELECT COUNT(*) n FROM discoveries WHERE user_id = 'local' OR (user_id = ? AND synced = 0)", uid)) +
+    (await one("SELECT COUNT(*) n FROM journeys WHERE (user_id = 'local' OR (user_id = ? AND synced IN (0, 3))) AND status = 'complete'", uid)) +
+    (await one("SELECT COUNT(*) n FROM explored WHERE user_id = 'local' OR (user_id = ? AND synced IN (0, 3))", uid)) +
+    (await one("SELECT COUNT(*) n FROM discoveries WHERE user_id = 'local' OR (user_id = ? AND synced IN (0, 3))", uid)) +
     photosWaiting;
   return { journeys, roads, discoveries, photos, waiting };
 }
@@ -125,8 +167,12 @@ async function pushDeletes(uid: string) {
   // photos of deleted discoveries
   const photos = by('photo');
   if (photos.length) {
-    await sb.storage.from('photos').remove(photos);
-    await db.runAsync(`DELETE FROM pending_deletes WHERE kind = 'photo'`);
+    for (let i = 0; i < photos.length; i += 200) {
+      const chunk = photos.slice(i, i + 200);
+      const { error } = await sb.storage.from('photos').remove(chunk);
+      if (error) throw error;
+      await db.runAsync(`DELETE FROM pending_deletes WHERE kind = 'photo' AND id IN (${chunk.map(() => '?').join(',')})`, ...chunk);
+    }
   }
 }
 
@@ -135,11 +181,11 @@ async function pushDeletes(uid: string) {
  * journal migration they're backed up marked private, which family can't read; without it
  * they're kept off the server entirely (synced = 2: held back, not lost).
  */
-async function workOnlyPieces(uid: string): Promise<Set<string>> {
+async function workOnlyPieces(uid: string, among: string[]): Promise<Set<string>> {
   if (store.get().purposePrefs.workPrivate === false) return new Set();
   const db = await getDb();
   const rows = await db.getAllAsync<{ piece_id: string; purpose: string | null }>(
-    "SELECT jp.piece_id, j.purpose FROM journey_pieces jp JOIN journeys j ON j.id = jp.journey_id WHERE j.user_id = ? AND j.activity = 'drive'", uid);
+    "SELECT jp.piece_id, j.purpose FROM journey_pieces jp JOIN journeys j ON j.id = jp.journey_id WHERE j.user_id = ? AND j.activity = 'drive' AND jp.piece_id IN (" + among.map(() => '?').join(',') + ')', uid, ...among);
   const out = new Set<string>();
   for (const [pid, s] of piecePurposes(rows)) if (isWorkOnly(s)) out.add(pid);
   return out;
@@ -149,50 +195,61 @@ async function pushExplored(uid: string) {
   const sb = (await cloud())!;
   const db = await getDb();
   const { journal } = await cloudCaps();
-  const work = await workOnlyPieces(uid);
   if (journal) await db.runAsync('UPDATE explored SET synced = 0 WHERE user_id = ? AND synced = 2', uid);
+  const mark = (ids: string[], from: number, to: number) => db.runAsync(
+    `UPDATE explored SET synced = ? WHERE user_id = ? AND synced = ? AND piece_id IN (${ids.map(() => '?').join(',')})`, to, uid, from, ...ids);
+  let refusal: unknown = null;
+
+  /** Sends these pieces; if the server refuses the lot, halves them until only the bad one is left out. */
+  const send = async (rows: any[], work: Set<string>): Promise<void> => {
+    if (!rows.length) return;
+    const { error } = await sb.from('explored_pieces').upsert(
+      rows.map((r) => ({
+        user_id: uid, piece_id: r.piece_id, way_id: r.way_id, seq: r.seq, lon1: r.lon1, lat1: r.lat1, lon2: r.lon2, lat2: r.lat2,
+        len: r.len, name: r.name, highway: r.highway, unsealed: !!r.unsealed, first_at: iso(r.first_at), last_at: iso(r.last_at), times: r.times,
+        ...(journal ? { private: work.has(r.piece_id) } : {}),
+      })),
+    );
+    if (!error) { await mark(rows.map((r) => r.piece_id), 3, 1); return; }
+    if (!refused(error)) throw error;
+    if (rows.length === 1) { refusal ??= error; return; }
+    await send(rows.slice(0, rows.length >> 1), work);
+    await send(rows.slice(rows.length >> 1), work);
+  };
+
   for (;;) {
-    const rows = await db.getAllAsync<any>('SELECT * FROM explored WHERE user_id = ? AND synced = 0 LIMIT 500', uid);
-    if (!rows.length) break;
-    const send = journal ? rows : rows.filter((r) => !work.has(r.piece_id));
-    const held = journal ? [] : rows.filter((r) => work.has(r.piece_id));
-    if (send.length) {
-      const { error } = await sb.from('explored_pieces').upsert(
-        send.map((r) => ({
-          user_id: uid, piece_id: r.piece_id, way_id: r.way_id, seq: r.seq, lon1: r.lon1, lat1: r.lat1, lon2: r.lon2, lat2: r.lat2,
-          len: r.len, name: r.name, highway: r.highway, unsealed: !!r.unsealed, first_at: iso(r.first_at), last_at: iso(r.last_at), times: r.times,
-          ...(journal ? { private: work.has(r.piece_id) } : {}),
-        })),
-      );
+    // marked as on their way first, then read: whatever changes from here on is sent again
+    const next = (await db.getAllAsync<{ piece_id: string }>('SELECT piece_id FROM explored WHERE user_id = ? AND synced = 0 LIMIT 500', uid)).map((r) => r.piece_id);
+    if (!next.length) break;
+    await mark(next, 0, 3);
+    const rows = await db.getAllAsync<any>(`SELECT * FROM explored WHERE user_id = ? AND synced = 3 AND piece_id IN (${next.map(() => '?').join(',')})`, uid, ...next);
+    const work = await workOnlyPieces(uid, next);
+    await send(journal ? rows : rows.filter((r) => !work.has(r.piece_id)), work);
+    // may have been backed up before the trip was tagged Work: take those off the server
+    const held = journal ? [] : rows.filter((r) => work.has(r.piece_id)).map((r) => r.piece_id as string);
+    for (let i = 0; i < held.length; i += 100) {
+      const { error } = await sb.from('explored_pieces').delete().eq('user_id', uid).in('piece_id', held.slice(i, i + 100));
       if (error) throw error;
-      await db.runAsync(
-        `UPDATE explored SET synced = 1 WHERE user_id = ? AND piece_id IN (${send.map(() => '?').join(',')})`,
-        uid, ...send.map((r) => r.piece_id),
-      );
     }
-    if (held.length) {
-      // may have been backed up before the trip was tagged Work: take it off the server
-      const ids = held.map((r) => r.piece_id);
-      for (let i = 0; i < ids.length; i += 100) {
-        const { error } = await sb.from('explored_pieces').delete().eq('user_id', uid).in('piece_id', ids.slice(i, i + 100));
-        if (error) throw error;
-      }
-      await db.runAsync(`UPDATE explored SET synced = 2 WHERE user_id = ? AND piece_id IN (${ids.map(() => '?').join(',')})`, uid, ...ids);
-    }
+    if (held.length) await mark(held, 3, 2);
   }
+  if (refusal) throw refusal;
 }
 
 async function pushJourneys(uid: string) {
   const sb = (await cloud())!;
   const db = await getDb();
-  const rows = await db.getAllAsync<any>("SELECT * FROM journeys WHERE user_id = ? AND synced = 0 AND status IN ('complete', 'pending')", uid);
   const { journal } = await cloudCaps();
   if (journal) await db.runAsync("UPDATE journeys SET synced = 0 WHERE user_id = ? AND synced = 2", uid);
-  for (const r of rows) {
+  const waiting = await db.getAllAsync<{ id: string }>("SELECT id FROM journeys WHERE user_id = ? AND synced = 0 AND status IN ('complete', 'pending')", uid);
+  await eachOne(waiting, async ({ id }) => {
+    await db.runAsync('UPDATE journeys SET synced = 3 WHERE id = ? AND synced = 0', id);
+    const r = await db.getFirstAsync<any>('SELECT * FROM journeys WHERE id = ? AND synced = 3', id);
+    if (!r) return; // deleted, or changed again this instant: next time
     if (!journal && r.activity === 'walk') {
       // today's backup can't tell a walk from a drive: walks wait on the phone (synced = 2)
-      await db.runAsync('UPDATE journeys SET synced = 2 WHERE id = ?', r.id);
-      continue;
+      await db.runAsync('UPDATE journeys SET synced = 2 WHERE id = ? AND synced = 3', r.id);
+      return;
     }
     const pieces = await db.getAllAsync<{ piece_id: string }>('SELECT piece_id FROM journey_pieces WHERE journey_id = ?', r.id);
     const { error } = await sb.from('journeys').upsert({
@@ -204,16 +261,27 @@ async function pushJourneys(uid: string) {
     });
     if (error) throw error;
     // pending journeys sync again once processed
-    if (r.status === 'complete') await db.runAsync('UPDATE journeys SET synced = 1 WHERE id = ?', r.id);
-  }
+    await db.runAsync('UPDATE journeys SET synced = ? WHERE id = ? AND synced = 3', r.status === 'complete' ? 1 : 0, r.id);
+  });
 }
 
 export interface Photo { local?: string; remote?: string }
 
+/** Notes which photos are on the server without undoing photos added or removed meanwhile. */
+async function rememberUploaded(table: 'journeys' | 'discoveries', id: string, sent: Photo[]) {
+  const db = await getDb();
+  const at = new Map(sent.filter((p) => p.local && p.remote).map((p) => [p.local, p.remote]));
+  const row = await db.getFirstAsync<{ photos: string | null }>(`SELECT photos FROM ${table} WHERE id = ?`, id);
+  if (!row || !at.size) return;
+  let now: Photo[] = [];
+  try { now = JSON.parse(row.photos || '[]'); } catch { return; }
+  await db.runAsync(`UPDATE ${table} SET photos = ? WHERE id = ? AND photos IS ?`,
+    JSON.stringify(now.map((p) => (!p.remote && p.local && at.has(p.local) ? { ...p, remote: at.get(p.local) } : p))), id, row.photos);
+}
+
 /** Trip photos go to your own private folder (<you>/trip-<journey>/): family can't read them. */
 async function uploadTripPhotos(uid: string, r: any): Promise<string[]> {
   const sb = (await cloud())!;
-  const db = await getDb();
   let photos: Photo[] = [];
   try { photos = JSON.parse(r.photos || '[]'); } catch {}
   let changed = false;
@@ -228,15 +296,18 @@ async function uploadTripPhotos(uid: string, r: any): Promise<string[]> {
     ph.remote = path;
     changed = true;
   }
-  if (changed) await db.runAsync('UPDATE journeys SET photos = ? WHERE id = ?', JSON.stringify(photos), r.id);
+  if (changed) await rememberUploaded('journeys', r.id, photos);
   return photos.map((p) => p.remote).filter(Boolean) as string[];
 }
 
 async function pushDiscoveries(uid: string) {
   const sb = (await cloud())!;
   const db = await getDb();
-  const rows = await db.getAllAsync<any>('SELECT * FROM discoveries WHERE user_id = ? AND synced = 0', uid);
-  for (const r of rows) {
+  const waiting = await db.getAllAsync<{ id: string }>('SELECT id FROM discoveries WHERE user_id = ? AND synced = 0', uid);
+  await eachOne(waiting, async ({ id }) => {
+    await db.runAsync('UPDATE discoveries SET synced = 3 WHERE id = ? AND synced = 0', id);
+    const r = await db.getFirstAsync<any>('SELECT * FROM discoveries WHERE id = ? AND synced = 3', id);
+    if (!r) return;
     const photos: Photo[] = JSON.parse(r.photos || '[]');
     for (const ph of photos) {
       if (ph.remote || !ph.local) continue;
@@ -256,18 +327,20 @@ async function pushDiscoveries(uid: string) {
       ...((await cloudCaps()).journal ? { wish: !!r.wish } : {}),
     });
     if (error) throw error;
-    await db.runAsync('UPDATE discoveries SET synced = 1, photos = ? WHERE id = ?', JSON.stringify(photos), r.id);
-  }
+    await rememberUploaded('discoveries', r.id, photos);
+    await db.runAsync('UPDATE discoveries SET synced = 1 WHERE id = ? AND synced = 3', r.id);
+  });
 }
 
 async function pushPlaces(uid: string) {
   const sb = (await cloud())!;
   const db = await getDb();
-  const rows = await db.getAllAsync<any>('SELECT * FROM place_visits WHERE user_id = ? AND synced = 0', uid);
+  await db.runAsync('UPDATE place_visits SET synced = 3 WHERE user_id = ? AND synced = 0', uid);
+  const rows = await db.getAllAsync<any>('SELECT * FROM place_visits WHERE user_id = ? AND synced = 3', uid);
   if (!rows.length) return;
   const { error } = await sb.from('place_visits').upsert(rows.map((r) => ({ user_id: uid, place: r.place, state: r.state, first_at: iso(r.first_at) })));
   if (error) throw error;
-  await db.runAsync('UPDATE place_visits SET synced = 1 WHERE user_id = ?', uid);
+  await db.runAsync('UPDATE place_visits SET synced = 1 WHERE user_id = ? AND synced = 3', uid);
 }
 
 async function fetchAll<T>(build: (from: number, to: number) => PromiseLike<{ data: T[] | null; error: any }>): Promise<T[]> {
