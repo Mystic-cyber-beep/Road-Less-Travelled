@@ -27,7 +27,7 @@ export default function LifeMapped() {
   const [offset, setOffset] = useState(0);
 
   useFocusEffect(useCallback(() => {
-    getDb().then((db) => db.getAllAsync<Row_>('SELECT id, started_at, ended_at, status, distance_m, new_m, purpose, places, activity, steps, title, role FROM journeys WHERE user_id = ? ORDER BY started_at DESC', me.id))
+    getDb().then((db) => db.getAllAsync<Row_>('SELECT id, started_at, ended_at, status, distance_m, new_m, purpose, places, activity, steps, moving_ms, title, role FROM journeys WHERE user_id = ? ORDER BY started_at DESC', me.id))
       .then(setRows).catch(() => setRows([]));
   }, [me.id, version]));
 

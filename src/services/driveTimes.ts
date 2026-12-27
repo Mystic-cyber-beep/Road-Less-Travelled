@@ -1,0 +1,34 @@
+import { driveTime } from '../core/driveTime';
+import { getDb } from '../data/db';
+
+/**
+ * Driving time (moving, parked, estimated across GPS gaps) for a journey, computed from the fixes it
+ * already has and saved in its own columns. Only adds numbers: the journey's points, route, distance
+ * and times are never changed. A journey without fixes (e.g. restored from a backup) counts its whole
+ * start-to-end time as estimated.
+ */
+export async function saveDriveTime(journeyId: string): Promise<void> {
+  const db = await getDb();
+  const j = await db.getFirstAsync<{ started_at: number; ended_at: number | null; distance_m: number }>('SELECT started_at, ended_at, distance_m FROM journeys WHERE id = ?', journeyId);
+  if (!j) return;
+  const pts = await db.getAllAsync<{ t: number; lat: number; lon: number }>('SELECT t, lat, lon FROM points WHERE journey_id = ? ORDER BY t', journeyId);
+  if (pts.length < 2) {
+    const span = j.ended_at && j.ended_at > j.started_at ? j.ended_at - j.started_at : 0;
+    await db.runAsync('UPDATE journeys SET moving_ms = ?, stopped_ms = 0, est_ms = ?, est_m = ? WHERE id = ?', span, span, j.distance_m, journeyId);
+    return;
+  }
+  const r = driveTime(pts);
+  await db.runAsync('UPDATE journeys SET moving_ms = ?, stopped_ms = ?, est_ms = ?, est_m = ? WHERE id = ?', Math.round(r.movingMs), Math.round(r.stoppedMs), Math.round(r.estMs), r.estM, journeyId);
+}
+
+/** Journeys finished before driving time existed (or whose numbers are missing): filled in, a few at a time. */
+export async function backfillDriveTimes(batch = 25): Promise<number> {
+  const db = await getDb();
+  let done = 0;
+  for (;;) {
+    const rows = await db.getAllAsync<{ id: string }>("SELECT id FROM journeys WHERE moving_ms IS NULL AND status = 'complete' LIMIT ?", batch);
+    if (!rows.length) return done;
+    for (const r of rows) { await saveDriveTime(r.id); done++; }
+    await new Promise((res) => setTimeout(res, 0)); // let the screen draw between batches
+  }
+}

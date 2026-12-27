@@ -13,7 +13,7 @@ import { Avatar, Card, Chip, Divider, Input, ListItem, Row, Section, T, ToggleRo
 import { saveMe, savePrefs } from '../../services/bootstrap';
 import { autoTrackLabel } from '../../services/autoTrack';
 import { useApp } from '../../state/store';
-import { PROFILE_EMOJI, ROAD_COLORS, useTheme } from '../../theme';
+import { PALETTES, PROFILE_EMOJI, ROAD_COLORS, themeFor, useTheme } from '../../theme';
 import { useTabClearance } from '../../components/tabBar';
 
 export default function Profile() {
@@ -23,6 +23,7 @@ export default function Profile() {
   const me = useApp((s) => s.me);
   const cloud = useApp((s) => s.cloud);
   const themePref = useApp((s) => s.themePref);
+  const palette = useApp((s) => s.palette);
   const settings = useApp((s) => s.settings);
   const autoTrack = useApp((s) => s.autoTrack);
   const [name, setName] = useState(me.name);
@@ -133,6 +134,36 @@ export default function Profile() {
               {(['system', 'light', 'dark'] as const).map((m) => (
                 <Chip key={m} label={m === 'system' ? 'Automatic' : m === 'light' ? 'Light' : 'Dark'} icon={m === 'system' ? 'phone-portrait' : m === 'light' ? 'sunny' : 'moon'} selected={themePref === m} onPress={() => savePrefs({ themePref: m })} />
               ))}
+            </Row>
+          </View>
+          <Divider />
+          <View style={{ paddingVertical: 12, gap: 8 }}>
+            <T style={{ fontWeight: '600' }}>Colours</T>
+            <T variant="small">Forest is the original. Maps, road colours and photos stay the same.</T>
+            <Row gap={8} style={{ flexWrap: 'wrap' }}>
+              {PALETTES.map((p) => {
+                const pv = themeFor(p.id, t.dark);
+                const sel = palette === p.id;
+                return (
+                  <Pressable key={p.id} onPress={() => savePrefs({ palette: p.id })} accessibilityRole="radio" accessibilityState={{ checked: sel }}
+                    accessibilityLabel={`${p.name} colours: ${p.blurb}${sel ? ', chosen' : ''}`}
+                    style={{ width: '47%', borderRadius: 14, borderWidth: sel ? 2.5 : 1, borderColor: sel ? t.cta : t.border, overflow: 'hidden', backgroundColor: pv.bg }}>
+                    <View style={{ height: 34, backgroundColor: pv.header, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 10, gap: 6 }}>
+                      <View style={{ width: 12, height: 12, borderRadius: 6, backgroundColor: pv.cta }} />
+                      <View style={{ width: 12, height: 12, borderRadius: 6, backgroundColor: pv.sage }} />
+                      <View style={{ flex: 1 }} />
+                      {sel ? <Ionicons name="checkmark-circle" size={18} color={pv.headerText} /> : null}
+                    </View>
+                    <View style={{ padding: 10, gap: 4 }}>
+                      <Text style={{ color: pv.text, fontWeight: '700' }}>{p.name}{p.id === 'forest' ? ' (original)' : ''}</Text>
+                      <Text style={{ color: pv.muted, fontSize: 12 }} numberOfLines={2}>{p.blurb}</Text>
+                      <View style={{ alignSelf: 'flex-start', marginTop: 2, backgroundColor: pv.cta, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 3 }}>
+                        <Text style={{ color: pv.ctaText, fontSize: 11, fontWeight: '700' }}>Explore</Text>
+                      </View>
+                    </View>
+                  </Pressable>
+                );
+              })}
             </Row>
           </View>
           <Divider />

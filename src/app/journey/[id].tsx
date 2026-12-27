@@ -106,6 +106,19 @@ export default function JourneyDetail() {
             <BigStat value={fmtKm(j.repeat_m)} label="familiar road" />
           </Row>
         )}
+        {j.moving_ms != null ? (
+          <View accessible accessibilityLabel={`${walk ? 'On foot' : 'Driving time'} ${fmtDuration(j.moving_ms)}${j.stopped_ms ? `, stopped ${fmtDuration(j.stopped_ms)}` : ''}${j.est_ms ? `, ${fmtDuration(j.est_ms)} of it estimated where the GPS was missing` : ''}`}
+            style={{ marginTop: 12, paddingTop: 12, borderTopWidth: 1, borderTopColor: t.border, gap: 4 }}>
+            <Row gap={12} style={{ alignItems: 'flex-start' }}>
+              <BigStat value={fmtDuration(j.moving_ms)} label={walk ? 'on foot' : 'driving time'} />
+              <BigStat value={j.stopped_ms ? fmtDuration(j.stopped_ms) : '—'} label="stopped" />
+              <BigStat value={dur ? fmtDuration(dur) : '—'} label="start to finish" />
+            </Row>
+            {j.est_ms ? (
+              <T variant="small" color={t.muted}>Includes {fmtDuration(j.est_ms)}{j.est_m ? ` and ${fmtKm(j.est_m)}` : ''} estimated where the GPS was missing.</T>
+            ) : null}
+          </View>
+        ) : null}
       </Card>
       {places.length ? (
         <Card style={{ gap: 0 }}>

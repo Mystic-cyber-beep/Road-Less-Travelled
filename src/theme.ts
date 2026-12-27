@@ -111,11 +111,64 @@ const dark: Theme = {
   sage: BRAND.sage,
 };
 
+/**
+ * Optional colour palettes (Profile → Appearance, founder-approved 27 Dec). Forest is the brand and the
+ * default for everyone; the others recolour the same semantic tokens (header band, buttons, calls to
+ * action, paper tones) and nothing else: the logo, type, layout, map road and purpose colours, recording
+ * red and real photos stay as they are. Each palette has a light and a dark set (contrast tested).
+ */
+export type PaletteId = 'forest' | 'coastal' | 'outback' | 'sunset';
+export const PALETTES: { id: PaletteId; name: string; blurb: string }[] = [
+  { id: 'forest', name: 'Forest', blurb: 'The original: forest, ivory and amber' },
+  { id: 'coastal', name: 'Coastal', blurb: 'Ocean blue and sand' },
+  { id: 'outback', name: 'Outback', blurb: 'Terracotta and warm gold' },
+  { id: 'sunset', name: 'Sunset', blurb: 'Plum and burnt orange' },
+];
+
+const VARIANTS: Record<Exclude<PaletteId, 'forest'>, { light: Partial<Theme>; dark: Partial<Theme> }> = {
+  coastal: {
+    light: { bg: '#F6F1E7', card: '#FFFDF8', cardAlt: '#E9E2D2', text: '#1F2D36', muted: '#56656E', tabInactive: '#38474F', border: '#DED6C4',
+      primary: '#1E4E6B', primaryText: '#F6F1E7', accent: '#D9A441', paper: '#E8E0CD', contour: '#7F8A8C', header: '#1E4E6B', headerText: '#F6F1E7',
+      headerMuted: '#C3D5DE', cta: '#D9A441', ctaText: '#1F2D36', accentText: '#7E5710', sage: '#9DB8C2', shadow: '#13222B' },
+    dark: { bg: '#0E1820', card: '#15232D', cardAlt: '#1D2F3B', text: '#EDF1F2', muted: '#9AAAB2', tabInactive: '#CAD6DC', border: '#263845',
+      primary: '#9DB8C2', primaryText: '#0E1E28', accent: '#E6B45E', paper: '#0E1E28', contour: '#5E7F8F', header: '#0E1E28', headerText: '#F6F1E7',
+      headerMuted: '#A8BDC7', cta: '#E6B45E', ctaText: '#0E1E28', accentText: '#EDC074', sage: '#9DB8C2', overlay: 'rgba(21,35,45,0.95)' },
+  },
+  outback: {
+    light: { bg: '#F7EFE3', card: '#FFFCF6', cardAlt: '#EEDFCB', text: '#2E2118', muted: '#6E5F54', tabInactive: '#4A3D34', border: '#E3D2BA',
+      primary: '#7A3B22', primaryText: '#F7EFE3', accent: '#E0A33A', paper: '#EADBC4', contour: '#9A7E62', header: '#7A3B22', headerText: '#F7EFE3',
+      headerMuted: '#E6C9B3', cta: '#E0A33A', ctaText: '#2E2118', accentText: '#8C5A0E', sage: '#C9A27E', shadow: '#2A1A10' },
+    dark: { bg: '#1A120D', card: '#241912', cardAlt: '#30221A', text: '#F1E9E0', muted: '#B3A190', tabInactive: '#E0D3C6', border: '#3B2A1F',
+      primary: '#D9946A', primaryText: '#24140C', accent: '#E8B04E', paper: '#24140C', contour: '#8C6A52', header: '#24140C', headerText: '#F7EFE3',
+      headerMuted: '#CDB2A0', cta: '#E8B04E', ctaText: '#24140C', accentText: '#F0BE63', sage: '#C9A27E', overlay: 'rgba(36,25,18,0.95)' },
+  },
+  sunset: {
+    light: { bg: '#F7F0EC', card: '#FFFBF9', cardAlt: '#ECE0DD', text: '#2A1E27', muted: '#6B5C66', tabInactive: '#463A42', border: '#E3D3CE',
+      primary: '#4A2340', primaryText: '#F7F0EC', accent: '#D9682B', paper: '#E9DCD7', contour: '#937E8B', header: '#4A2340', headerText: '#F7F0EC',
+      headerMuted: '#D9C3D2', cta: '#D9682B', ctaText: '#2A1424', accentText: '#A4481A', sage: '#B89AB0', shadow: '#22121E' },
+    dark: { bg: '#160F15', card: '#21161F', cardAlt: '#2C1E29', text: '#F2EAF0', muted: '#B3A2AE', tabInactive: '#E2D5DE', border: '#382634',
+      primary: '#C9A3C0', primaryText: '#21101C', accent: '#EC8048', paper: '#21101C', contour: '#7E6577', header: '#21101C', headerText: '#F7F0EC',
+      headerMuted: '#C7B3C1', cta: '#EC8048', ctaText: '#21101C', accentText: '#F2955F', sage: '#B89AB0', overlay: 'rgba(33,22,31,0.95)' },
+  },
+};
+
+/** The full token set for a palette in light or dark (unknown ids fall back to Forest). */
+export function themeFor(palette: PaletteId | string | undefined, isDark: boolean): Theme {
+  const base = isDark ? dark : light;
+  const v = VARIANTS[palette as Exclude<PaletteId, 'forest'>];
+  return v ? { ...base, ...(isDark ? v.dark : v.light) } : base;
+}
+
+const cache = new Map<string, Theme>();
 export function useTheme(): Theme {
   const pref = useApp((s) => s.themePref);
+  const palette = useApp((s) => s.palette);
   const sys = useColorScheme();
   const isDark = pref === 'dark' || (pref === 'system' && sys === 'dark');
-  return isDark ? dark : light;
+  const key = `${palette}:${isDark}`;
+  let th = cache.get(key);
+  if (!th) { th = themeFor(palette, isDark); cache.set(key, th); }
+  return th;
 }
 
 export const radius = { sm: 10, md: 16, lg: 22, pill: 999 };

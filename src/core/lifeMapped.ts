@@ -19,6 +19,8 @@ export interface LifeJourney {
   places: string | null;
   activity: string;
   steps: number | null;
+  /** measured moving time (parked stops left out), when worked out */
+  moving_ms?: number | null;
 }
 
 export interface Range { start: number; end: number; period: Period }
@@ -53,7 +55,7 @@ export interface LifeSummary {
   driveKm: number;
   walkKm: number;
   newKm: number;
-  /** time spent on recorded journeys (not time outdoors, which isn't known) */
+  /** time on the move on recorded journeys: measured moving time, parked stops left out (start to finish for journeys not yet measured) */
   movingMs: number;
   /** null when no walk recorded steps: never shown as zero */
   steps: number | null;
@@ -85,7 +87,8 @@ export function lifeSummary(all: LifeJourney[], r: Range): LifeSummary {
       km[isPurpose(j.purpose) ? j.purpose : 'unclassified'] += j.distance_m / 1000;
       newKm += Math.min(j.new_m, j.distance_m) / 1000;
     }
-    if (j.ended_at && j.ended_at > j.started_at) movingMs += j.ended_at - j.started_at;
+    if (j.moving_ms != null) movingMs += j.moving_ms;
+    else if (j.ended_at && j.ended_at > j.started_at) movingMs += j.ended_at - j.started_at;
     for (const p of new Set(placesOf(j))) places.set(p, (places.get(p) ?? 0) + 1);
   }
   const firstOf = (walk: boolean) => {

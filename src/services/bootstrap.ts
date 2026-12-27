@@ -25,6 +25,7 @@ export async function bootstrap() {
   const me = await kvGet<Me>('me', DEFAULT_ME);
   const onboarded = await kvGet<boolean>('onboarded', false);
   const themePref = await kvGet<AppState['themePref']>('theme', 'system');
+  const palette = await kvGet<AppState['palette']>('palette', 'forest');
   const settings = { ...store.get().settings, ...(await kvGet<Partial<AppState['settings']>>('settings', {})) };
   const showUnexplored = await kvGet<boolean>('showUnexplored', true);
   const wandererPreview = await kvGet<boolean>('wanderer:preview', false);
@@ -43,7 +44,7 @@ export async function bootstrap() {
     const last = await (await getDb()).getFirstAsync<{ lon1: number; lat1: number }>('SELECT lon1, lat1 FROM explored ORDER BY last_at DESC LIMIT 1').catch(() => null);
     if (last) Object.assign(mapState, { center: [last.lon1, last.lat1], zoom: 10.5 });
   }
-  store.set({ me, onboarded, themePref, settings, members, showUnexplored, wandererPreview, purposePrefs });
+  store.set({ me, onboarded, themePref, palette, settings, members, showUnexplored, wandererPreview, purposePrefs });
   await loadAutoTrack().catch(() => {});
   await restoreRecording().catch(() => {});
   notePhase('recording restored');
@@ -60,6 +61,8 @@ export async function bootstrap() {
       if (r.fixed) require('../state/store').bumpData();
     })().catch(() => {});
   }, 8000);
+  // driving time for journeys from before it was measured, worked out from their own fixes
+  setTimeout(() => { require('./driveTimes').backfillDriveTimes().then((n: number) => { if (n) require('../state/store').bumpData(); }).catch(() => {}); }, 10_000);
   // journeys recorded in the background before the account had loaded belong to this phone's account
   if (me.id !== 'local') {
     for (const t of ['journeys', 'discoveries']) await db.runAsync(`UPDATE ${t} SET user_id = ?, synced = 0 WHERE user_id = 'local'`, me.id).catch(() => {});
@@ -109,7 +112,7 @@ async function afterConnect() {
   if (store.get().cloud.signedIn) await fullSync().catch(() => {});
 }
 
-export async function savePrefs(patch: Partial<Pick<AppState, 'themePref' | 'settings' | 'showUnexplored'>>) {
+export async function savePrefs(patch: Partial<Pick<AppState, 'themePref' | 'palette' | 'settings' | 'showUnexplored'>>) {
   const unitsChanged = !!patch.settings && patch.settings.units !== store.get().settings.units;
   if (patch.settings) setUnits(patch.settings.units ?? 'auto');
   store.set(patch);
@@ -118,6 +121,7 @@ export async function savePrefs(patch: Partial<Pick<AppState, 'themePref' | 'set
     updateWidgetsSoon(300);
   }
   if (patch.themePref) await kvSet('theme', patch.themePref);
+  if (patch.palette) await kvSet('palette', patch.palette);
   if (patch.settings) await kvSet('settings', patch.settings);
   if (patch.showUnexplored !== undefined) await kvSet('showUnexplored', patch.showUnexplored);
 }

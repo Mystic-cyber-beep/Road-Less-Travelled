@@ -3,7 +3,7 @@ import { Redirect, Tabs } from 'expo-router';
 import React from 'react';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useApp } from '../../state/store';
-import { BRAND, useTheme } from '../../theme';
+import { useTheme } from '../../theme';
 import { TAB_BAR } from '../../components/tabBar';
 
 
@@ -26,9 +26,9 @@ export default function TabsLayout() {
         // a floating capsule inset from the edges; screens draw behind it and keep
         // useTabClearance() free at the bottom. It floats above the system navigation
         // (Samsung buttons or gestures, iPhone Home indicator), so it never takes their touches.
-        tabBarActiveTintColor: t.dark ? BRAND.forest : BRAND.ivory,
+        tabBarActiveTintColor: t.dark ? t.header : t.headerText,
         tabBarInactiveTintColor: t.tabInactive,
-        tabBarActiveBackgroundColor: t.dark ? BRAND.ivory : BRAND.forest,
+        tabBarActiveBackgroundColor: t.dark ? t.headerText : t.header,
         tabBarHideOnKeyboard: true,
         tabBarStyle: {
           position: 'absolute', left: TAB_BAR.side, right: TAB_BAR.side, bottom: insets.bottom + TAB_BAR.gap,

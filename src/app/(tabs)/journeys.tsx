@@ -18,6 +18,7 @@ import { setPurpose } from '../../services/journal';
 import { processPending } from '../../services/processing';
 import { store, useApp } from '../../state/store';
 import { deviceLocale, fmtDuration, fmtKm, radius, useTheme } from '../../theme';
+import { sumDriveTime } from '../../core/driveTime';
 import { useTabClearance } from '../../components/tabBar';
 
 export interface JourneyRow {
@@ -38,6 +39,10 @@ export interface JourneyRow {
   activity: string;
   steps: number | null;
   photos: string;
+  /** driving (or walking) time from its fixes, parked stops left out; null until worked out */
+  moving_ms?: number | null;
+  /** of which estimated across GPS gaps */
+  est_ms?: number | null;
 }
 
 type Filter = 'all' | Purpose;
@@ -58,7 +63,7 @@ export default function Journeys() {
 
   const load = useCallback(async () => {
     const db = await getDb();
-    setRows(await db.getAllAsync<JourneyRow>('SELECT id, started_at, ended_at, status, role, distance_m, new_m, repeat_m, title, error, route, places, purpose, note, activity, steps, photos FROM journeys WHERE user_id = ? ORDER BY started_at DESC', me.id));
+    setRows(await db.getAllAsync<JourneyRow>('SELECT id, started_at, ended_at, status, role, distance_m, new_m, repeat_m, title, error, route, places, purpose, note, activity, steps, photos, moving_ms, est_ms FROM journeys WHERE user_id = ? ORDER BY started_at DESC', me.id));
   }, [me.id]);
 
   useFocusEffect(useCallback(() => { load(); }, [load, version]));
@@ -68,8 +73,11 @@ export default function Journeys() {
     .filter((r) => filter === 'all' || (r.status === 'complete' && effectivePurpose(r).purpose === filter)), [rows, filter, activity]);
   const sections = useMemo(() => groupByMonth(shown), [shown]);
   const listRef = React.useRef<SectionList<DayGroup<JourneyRow>, { title: string; short: string; trips: JourneyRow[] }>>(null);
-  const drives = rows.filter((r) => r.activity !== 'walk');
-  const walks = rows.filter((r) => r.activity === 'walk');
+  // the header follows the purpose filter (e.g. Work: that period's work kilometres and driving time)
+  const counted = filter === 'all' ? rows : shown;
+  const drives = counted.filter((r) => r.activity !== 'walk' && r.status === 'complete');
+  const walks = counted.filter((r) => r.activity === 'walk');
+  const driveTime = sumDriveTime(drives);
   const total = drives.reduce((s, r) => s + r.distance_m, 0);
   const totalNew = drives.reduce((s, r) => s + r.new_m, 0);
   const walked = walks.reduce((s, r) => s + r.distance_m, 0);
@@ -102,10 +110,16 @@ export default function Journeys() {
               ) : undefined}>
               {rows.length ? (
                 <Row style={{ marginTop: 16, alignItems: 'flex-start' }} gap={12}>
-                  <BigStat value={String(rows.length)} label={rows.length === 1 ? 'journey' : 'journeys'} />
+                  <BigStat value={String(counted.length)} label={counted.length === 1 ? 'journey' : 'journeys'} />
                   <BigStat value={fmtKm(total, 0)} label="driven" />
                   <BigStat value={fmtKm(totalNew, 0)} label="of new road" color={t.cta} />
                 </Row>
+              ) : null}
+              {driveTime.movingMs ? (
+                <View accessible accessibilityLabel={`${fmtDuration(driveTime.movingMs)} driving${driveTime.estMs ? `, ${fmtDuration(driveTime.estMs)} of it estimated` : ''}`} style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 10 }}>
+                  <Ionicons name="time" size={16} color={t.headerMuted} />
+                  <T variant="small" style={{ fontWeight: '700' }} color={t.headerMuted}>{fmtDuration(driveTime.movingMs)} driving{driveTime.estMs >= 60_000 ? ` · ${fmtDuration(driveTime.estMs)} estimated` : ''}</T>
+                </View>
               ) : null}
               {walks.length ? (
                 <Row gap={6} style={{ marginTop: 10 }}>
@@ -219,7 +233,8 @@ function DayCard({ day, onTag }: { day: DayGroup<JourneyRow>; onTag: (j: Journey
   const d = new Date(day.start);
   const today = new Date(); const isToday = d.toDateString() === today.toDateString();
   const title = isToday ? 'Today' : d.toLocaleDateString(deviceLocale(), { weekday: 'long', day: 'numeric', month: 'long' });
-  const summary = [`${day.items.length} ${day.items.length === 1 ? 'journey' : 'journeys'}`, fmtKm(km), walks ? `${walks} ${walks === 1 ? 'walk' : 'walks'}` : ''].filter(Boolean).join(' · ');
+  const dayDrive = sumDriveTime(day.items.filter((j) => j.activity !== 'walk' && j.status === 'complete'));
+  const summary = [`${day.items.length} ${day.items.length === 1 ? 'journey' : 'journeys'}`, fmtKm(km), dayDrive.movingMs >= 60_000 ? `${fmtDuration(dayDrive.movingMs)} driving` : '', walks ? `${walks} ${walks === 1 ? 'walk' : 'walks'}` : ''].filter(Boolean).join(' · ');
   const first = drawable[0]?.segs.find((s) => s.length)?.[0];
   return (
     <View style={{ marginHorizontal: 16, backgroundColor: t.card, borderRadius: radius.lg, overflow: 'hidden', borderWidth: t.dark ? 1 : 0, borderColor: t.border,
@@ -276,7 +291,7 @@ function TripRow({ j, onTag }: { j: JourneyRow; onTag: () => void }) {
           <Row gap={6}><Ionicons name={status.icon as any} size={13} color={status.color} /><T variant="small" color={status.color} numberOfLines={1} style={{ flex: 1 }}>{status.label}</T></Row>
         ) : (
           <T variant="small" numberOfLines={2}>
-            {time}{j.ended_at ? ` · ${fmtDuration(j.ended_at - j.started_at)}` : ''} · {fmtKm(j.distance_m)}
+            {time}{j.moving_ms != null ? ` · ${fmtDuration(j.moving_ms)}${walk ? '' : ' driving'}` : j.ended_at ? ` · ${fmtDuration(j.ended_at - j.started_at)}` : ''} · {fmtKm(j.distance_m)}
             {walk && j.steps != null ? ` · ${j.steps.toLocaleString(deviceLocale())} steps` : ''}
             {!walk && j.new_m >= 50 ? <T variant="small" color={t.primary} style={{ fontWeight: '700' }}>{` · ${fmtKm(Math.min(j.new_m, j.distance_m))} new`}</T> : null}
           </T>

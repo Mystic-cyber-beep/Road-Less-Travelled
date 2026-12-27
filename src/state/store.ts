@@ -67,6 +67,8 @@ export interface AppState {
   processing: { journeyId: string; message: string } | null;
   dataVersion: number;
   themePref: 'system' | 'light' | 'dark';
+  /** Colour palette (theme.ts PALETTES); Forest unless the person picks another. */
+  palette: import('../theme').PaletteId;
   viewMode: ViewMode;
   /** The live map's time filter (core/mapRange.ts): all time, or one day / period. Not stored. */
   mapRange: import('../core/mapRange').MapRange;
@@ -119,6 +121,7 @@ export const store = new Store<AppState>({
   processing: null,
   dataVersion: 0,
   themePref: 'system',
+  palette: 'forest',
   wandererPreview: false,
   purposePrefs: { workPrivate: true },
   showWalks: true,

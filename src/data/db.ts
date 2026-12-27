@@ -82,6 +82,14 @@ const MIGRATIONS: string[] = [
     PRIMARY KEY (user_id, place_id, journey_id)
   );
   `,
+  // v5 (additive): driving time worked out from each journey's own fixes (services/driveTimes.ts):
+  // moving and parked time, and how much was estimated across GPS gaps. NULL until worked out.
+  `
+  ALTER TABLE journeys ADD COLUMN moving_ms INTEGER;
+  ALTER TABLE journeys ADD COLUMN stopped_ms INTEGER;
+  ALTER TABLE journeys ADD COLUMN est_ms INTEGER;
+  ALTER TABLE journeys ADD COLUMN est_m REAL;
+  `,
 ];
 
 /**

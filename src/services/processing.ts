@@ -24,6 +24,7 @@ export async function processJourney(journeyId: string, opts: { quiet?: boolean 
   const db = await getDb();
   const j = await db.getFirstAsync<{ user_id: string; started_at: number; ended_at: number | null; activity: string | null }>('SELECT user_id, started_at, ended_at, activity FROM journeys WHERE id = ?', journeyId);
   if (!j) return 'empty';
+  await require('./driveTimes').saveDriveTime(journeyId).catch(() => {});
   if (j.activity === 'walk') return processWalk(journeyId, j, opts);
   const rows = await db.getAllAsync<PointRow>('SELECT seg, t, lat, lon, acc, speed, heading FROM points WHERE journey_id = ? ORDER BY t', journeyId);
   const setMsg = (message: string) => store.set({ processing: { journeyId, message } });
