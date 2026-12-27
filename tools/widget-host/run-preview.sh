@@ -516,6 +516,15 @@ tab97 "" Home && appshot 97-nav-home 2
 adb shell cmd uimode night yes; sleep 3; tab97 boards "My Pins"; appshot 97-nav-pins-dark 2; tab97 "" Home; appshot 97-nav-home-dark 2; adb shell cmd uimode night no; sleep 2
 # the map with its controls while recording (the bar must not cover follow/record buttons or the map credit)
 open_link "track?action=start" 10 && appshot 97-nav-recording-map 2 && open_link "track?action=stop" 8
+# colour palettes (Profile → App → Colours): the picker, then each palette on Journeys and Home, light and dark; back to Forest
+tab97 profile Profile; seek "^Forest colours" && appshot 98-colours-picker 1
+for pal in Coastal Outback Sunset; do
+  tab97 profile Profile; seek "^$pal colours" && sleep 1 && appshot "98-colours-$pal-picker" 1
+  tab97 journeys Journeys && appshot "98-colours-$pal-journeys" 2
+  tab97 "" Home && appshot "98-colours-$pal-home" 2
+  adb shell cmd uimode night yes; sleep 3; tab97 journeys Journeys; appshot "98-colours-$pal-journeys-dark" 2; adb shell cmd uimode night no; sleep 2
+done
+tab97 profile Profile; seek "^Forest colours" && sleep 1 && appshot 98-colours-forest-again 1
 kill $GEO 2>/dev/null || true
 
 adb logcat -d > "$OUT/logcat-full.txt"
