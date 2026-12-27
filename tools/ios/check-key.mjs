@@ -29,3 +29,16 @@ const certs = await get('/v1/certificates?limit=50');
 say('Certificates', certs, ` | ${certs.data.map((c) => c.attributes.certificateType).join(', ') || 'none'}`);
 const profiles = await get('/v1/profiles?limit=50');
 say('Profiles', profiles, ` | ${profiles.data.map((p) => p.attributes.profileType).join(', ') || 'none'}`);
+// Is the newest upload ready for private testers? VALID + IN_BETA_TESTING / READY_FOR_BETA_TESTING means yes
+if (app.data[0]) {
+  const id = app.data[0].id;
+  const builds = await get(`/v1/builds?filter[app]=${id}&sort=-uploadedDate&limit=5`);
+  say('Uploaded builds', builds, ` | found: ${builds.data.length}`);
+  for (const b of builds.data) {
+    const beta = await get(`/v1/builds/${b.id}/buildBetaDetail`);
+    const a = beta.data.attributes || {};
+    console.log(`  build ${b.attributes.version}: ${b.attributes.processingState}, internal testing ${a.internalBuildState || 'unknown'}, outside testing ${a.externalBuildState || 'unknown'}, encryption question ${b.attributes.usesNonExemptEncryption === false ? 'answered' : 'NOT answered'}`);
+  }
+  const groups = await get(`/v1/betaGroups?filter[app]=${id}&limit=20`);
+  say('Tester groups', groups, ` | internal: ${groups.data.filter((g) => g.attributes.isInternalGroup).length}, external: ${groups.data.filter((g) => !g.attributes.isInternalGroup).length}`);
+}
