@@ -12,6 +12,9 @@ on:
       minutes:
         description: 'Minutes to spend looking up places (the rest of the job writes the sheets); a re-run continues from the cache'
         default: '80'
+      sheets_for:
+        description: 'Only make contact sheets of the new photos in this catalogue build number'
+        default: ''
 
 permissions:
   contents: write
@@ -21,7 +24,26 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  sheets:
+    if: github.event_name == 'workflow_dispatch' && inputs.sheets_for != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      GH_TOKEN: ${{ github.token }}
+      BUILD: ${{ inputs.sheets_for }}
+      BRANCH: ${{ github.ref_name }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: command -v montage || (sudo apt-get update -q && sudo apt-get install -y -q imagemagick)
+      - run: |
+          B="$(echo "$BRANCH" | tr '/' '-')"
+          gh release download "catalogue-$B-b$BUILD" -p catalogue.zip -D new && unzip -q new/catalogue.zip -d new
+          node tools/harvest/catalogue-sheets.mjs src/data/catalogue.json new/src/data/catalogue.json sheets
+          zip -qr sheets.zip sheets
+          gh release create "photo-review-$B-r$GITHUB_RUN_NUMBER" sheets.zip --target "${{ github.event.repository.default_branch }}" --prerelease \
+            --title "Photo review sheets (catalogue build $BUILD)" --notes "Contact sheets for review; credits are in new-photos.json. Not an app release."
   harvest:
+    if: github.event_name != 'workflow_dispatch' || inputs.sheets_for == ''
     runs-on: ubuntu-latest
     timeout-minutes: 300
     steps:
