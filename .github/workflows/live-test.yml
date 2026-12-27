@@ -40,7 +40,7 @@ jobs:
       - id: key
         run: echo "k=$(git ls-files -s src assets modules plugins patches app.json app.config.js package-lock.json scripts tsconfig.json babel.config.js metro.config.js index.ts index.js | sha256sum | cut -c1-32)" >> "$GITHUB_OUTPUT"
       - id: apk
-        uses: actions/cache@v4
+        uses: actions/cache/restore@v4
         with: { path: apk, key: 'live-apk-${{ steps.key.outputs.k }}' }
       - name: Build an x86_64 test copy of the app
         if: steps.apk.outputs.cache-hit != 'true'
@@ -52,6 +52,10 @@ jobs:
           sed -i 's/^reactNativeArchitectures=.*/reactNativeArchitectures=x86_64/' gradle.properties
           for i in 1 2 3; do ./gradlew assembleRelease --no-daemon -PreactNativeArchitectures=x86_64 && break; [ $i = 3 ] && exit 1; sleep 90; done
           mkdir -p ../apk && cp app/build/outputs/apk/release/*.apk ../apk/
+      # kept even when the walkthrough fails, so a repeat run skips the build
+      - uses: actions/cache/save@v4
+        if: steps.apk.outputs.cache-hit != 'true'
+        with: { path: apk, key: 'live-apk-${{ steps.key.outputs.k }}' }
       - name: Install Maestro
         run: |
           curl -fsSL https://get.maestro.mobile.dev | bash
@@ -87,7 +91,7 @@ jobs:
       - id: key
         run: echo "k=$(git ls-files -s src assets modules plugins patches app.json app.config.js package-lock.json scripts tsconfig.json babel.config.js metro.config.js index.ts index.js | shasum -a 256 | cut -c1-32)" >> "$GITHUB_OUTPUT"
       - id: app
-        uses: actions/cache@v4
+        uses: actions/cache/restore@v4
         with: { path: simapp, key: 'live-simapp-${{ steps.key.outputs.k }}' }
       - name: Use the newest Xcode 26
         run: |
@@ -104,6 +108,9 @@ jobs:
             -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath build ARCHS=arm64 ONLY_ACTIVE_ARCH=NO \
             CODE_SIGN_IDENTITY="-" CODE_SIGNING_REQUIRED=NO build | tee "$RUNNER_TEMP/x.log" | grep -E '^(\*\*|.*error:|ld:)' || (tail -150 "$RUNNER_TEMP/x.log"; exit 1)
           mkdir -p ../simapp && cp -R build/Build/Products/Release-iphonesimulator/RoadLessTravelled.app ../simapp/
+      - uses: actions/cache/save@v4
+        if: steps.app.outputs.cache-hit != 'true'
+        with: { path: simapp, key: 'live-simapp-${{ steps.key.outputs.k }}' }
       - name: Database and Maestro
         run: |
           brew list postgresql@16 > /dev/null 2>&1 || brew install -q postgresql@16
@@ -118,6 +125,7 @@ jobs:
         run: |
           SIM=$(xcrun simctl list devices available -j | node -e 'const d=JSON.parse(require("fs").readFileSync(0));const a=Object.entries(d.devices).filter(([k])=>/iOS/.test(k)).sort(([x],[y])=>x.localeCompare(y,"en",{numeric:true})).flatMap(([,v])=>v).filter(x=>/^iPhone \d+( Pro)?$/.test(x.name));console.log(a[a.length-1].udid)')
           xcrun simctl boot "$SIM" && xcrun simctl bootstatus "$SIM" -b
+          bash tools/live-test/open-ios.sh simapp/RoadLessTravelled.app out "$SIM"
           bash tools/live-test/run.sh ios simapp/RoadLessTravelled.app out "$SIM"
       - name: Keep the screenshots and results
         if: always()
