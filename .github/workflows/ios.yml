@@ -15,7 +15,7 @@ on:
   workflow_dispatch:
     inputs:
       testflight:
-        description: 'Also sign the app and upload it to TestFlight (internal testers only; needs the App Store Connect key secrets)'
+        description: 'Only sign the app and upload it to TestFlight (internal testers only; needs the App Store Connect key secrets)'
         type: boolean
         default: false
       register_ids:
@@ -74,7 +74,7 @@ jobs:
         run: node tools/ios/check-key.mjs
 
   ipa:
-    if: github.event_name != 'workflow_dispatch' || !(inputs.register_ids || inputs.check_key || inputs.archive_run)
+    if: github.event_name != 'workflow_dispatch' || !(inputs.register_ids || inputs.check_key || inputs.testflight)
     runs-on: macos-26
     timeout-minutes: 90
     env:
