@@ -308,6 +308,7 @@ No install links until the gate is met (Kara's pause). Status marks: ✅ tested,
 ### Stuck walk / blank opening screen (27 Dec, physical Samsung) ☑️ code + fault tests, not proven on a phone
 - src/core/bounded.ts (time limits, native lane), src/core/stopWatch.ts (stopping), tracking.ts (save first; syncUpdates reconciles the location service with what's recorded; updateRec can't revive a finished trip), bootstrap.ts (hydrate from storage, then services; retry), _layout.tsx (opening/recovery screen, ErrorBoundary), index.tsx (Finish inside the card), canonical.ts (place merging 10x faster), widgets.ts (once a minute while recording), patches/expo-sensors (steps with the screen locked, built from source).
 - Tests: src/services/__tests__/stuckWalk.test.ts, src/core/__tests__/stopping.test.ts. Emulator replay: 72-walk-check.txt and 72-*.png.
+- Installed on the founder's Samsung: 1.0.111 (25f7776). Its finishNow, restoreRecording and _layout have these faults, and it predates the distance fix 0cee6a8.
 - **Next:** read 72-walk-check.txt in the next build's results, then upload a new TestFlight build and give one short phone checklist. Remaining brief items are listed in the handover.
 
 ### iPhone TestFlight (27 Dec) ☑️ build 1.0.109 uploaded, ready for internal testers

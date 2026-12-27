@@ -15,7 +15,7 @@
 
 ## 27 Dec night developer update — stuck walk, blank opening screen, stopping by itself
 
-**Status: ☑️ fixed in code and tested with injected faults (550 automated tests); emulator replay runs in the next Android build; not yet proven on a phone.** The exact cause on the founder's phone isn't proven: the installed build number and its launch trace are still needed. These real faults were found, and each could produce what was seen:
+**Status: ☑️ fixed in code and tested with injected faults (550 automated tests); emulator replay runs in the next Android build; not yet proven on a phone.** The exact cause on the founder's phone isn't proven: the founder's installed version is 1.0.111, and its code (25f7776) has the Finish, opening, widget and auto-stop faults listed below; that is a strong match, not proof. The phone's launch trace would settle it. These real faults were found, and each could produce what was seen:
 
 - **Finish waited on the phone's location service** before saving, with no time limit. Now the end of the trip is saved first, then location, steps and the map are tidied up with time limits. Pressing Finish twice saves once. If storage refuses (full phone), the trip stays recording, says so and offers Try again.
 - **The app opened to a blank screen** until the location service answered. It now opens from stored data alone. If storage is slow or fails, it says so and offers Try again; it never starts empty.
@@ -2111,6 +2111,7 @@ development.
 
 | Date | Session summary |
 |---|---|
+| 27 Dec 2026 (night, later) | Installed Samsung version confirmed by the founder as 1.0.111. Checked against its source: Finish and opening both wait on the location service without a time limit, the opening view is an empty background, and hand-started trips have no auto-stop. It also predates the 0cee6a8 distance fix, so its 1.8 km may be inaccurate. |
 | 27 Dec 2026 (night) | Stuck walk and blank opening screen: saving separated from the location service, recoverable opening, in-card Finish, trips started by hand end by themselves, widget refresh freeze removed, steps count with the screen locked. 550 tests pass; not yet proven on a phone. |
 | 27 Dec 2026 (TestFlight) | First signed iPhone build, 1.0.109, uploaded to private TestFlight and accepted by Apple as ready for internal testers. Includes the distance and Feed search fixes. No testers invited yet; not yet run on a real iPhone. |
 | 27 Dec 2026 (later) | Build 1.0.112 passed on the emulator (palettes, driving time, recording); 1.0.113 running with test-script fixes. Apple app IDs registered, App Store Connect entry created as Road Less Travelled: Explore, first signed private TestFlight build started (not yet uploaded). Later: 1.0.113 passed; distance and Feed search faults found and fixed for 1.0.114; TestFlight waits for the App Group. |
