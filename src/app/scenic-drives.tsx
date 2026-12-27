@@ -80,7 +80,7 @@ export default function ScenicDrives() {
           </Pressable>
         ))}
       </Row>
-      {filter === 'near' && !here ? <Card><T variant="small">Your location isn’t available yet. Allow location, or browse All.</T></Card> : null}
+      {filter === 'near' && !here ? <Card><T variant="small">Your location isn’t available yet. If it doesn’t appear, check location is allowed, or browse All.</T></Card> : null}
       {!list.length ? <Card><T variant="small">{time ? 'Nothing in this list fits that time yet. Try a bit longer, or All.' : 'No drives here yet. We add regions as they’re researched.'}</T></Card> : null}
       {list.map(({ d, section, min }) => <DriveCard key={`${d.id}${section}`} d={d} section={section} min={min} width={width - 32} />)}
       <T variant="small" center color={t.muted}>Times are estimates, not a routed journey. Check road conditions, closures and fire danger first, and don’t plan to drive unfamiliar winding roads in the dark.</T>

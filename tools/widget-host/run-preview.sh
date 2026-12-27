@@ -161,7 +161,7 @@ choose() {
 }
 kb_down() { if adb shell dumpsys input_method | grep -q 'mInputShown=true'; then adb shell input keyevent KEYCODE_BACK; sleep 1; fi; }
 # the planner's answer, whichever heading it has (up to 8 min: a wide search on the emulator is slow)
-plan_wait() { for i in $(seq 1 96); do rm -f /tmp/ui.xml; adb shell rm -f /sdcard/ui.xml; adb shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1; adb pull /sdcard/ui.xml /tmp/ui.xml > /dev/null 2>&1; grep -q "Outings worth the trip\|Stops on the way\|Nothing worthwhile fits\|The drive alone is longer" /tmp/ui.xml && return 0; sleep 5; done; echo "planner gave no answer in 8 min"; return 1; }
+plan_wait() { for i in $(seq 1 96); do rm -f /tmp/ui.xml; adb shell rm -f /sdcard/ui.xml; adb shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1; adb pull /sdcard/ui.xml /tmp/ui.xml > /dev/null 2>&1; grep -q "Outings worth the trip\|Stops on the way\|Nothing worthwhile fits\|The drive alone is longer" /tmp/ui.xml && return 0; grep -q "Choose a start above" /tmp/ui.xml && { echo "planner: no location"; return 1; }; sleep 5; done; echo "planner gave no answer in 8 min"; return 1; }
 # tap something further down the screen: look, then scroll a little at a time (up to 4 times)
 seek() { for k in 1 2 3 4 5 6 7; do rm -f /tmp/ui.xml; adb shell rm -f /sdcard/ui.xml; adb shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1; adb pull /sdcard/ui.xml /tmp/ui.xml > /dev/null 2>&1; if xy=$(python3 "$DIR/ui.py" /tmp/ui.xml "$1" 2>/dev/null); then adb shell input tap $xy; return 0; fi; [ $k = 7 ] || { adb shell input swipe 24 1500 24 800 400; sleep 1; }; done; tap "$1"; }
 unlock() { if adb exec-out uiautomator dump /dev/tty 2>/dev/null | grep -q "Preview it free"; then tap "Preview it free"; sleep 2; fi; return 0; }

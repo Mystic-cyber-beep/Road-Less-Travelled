@@ -10,7 +10,7 @@ import { curatedFor, arrivalFor, curatedNear, plannerNote } from './curation';
 import { getDb, kvGet, kvSet } from '../data/db';
 import { mapState } from '../state/mapState';
 import { bumpData, store, toast, useApp } from '../state/store';
-import { getHere } from './exploreActions';
+import { getHere, lastKnownPlace, noLocationReason } from './exploreActions';
 import { exploredNear, placesFor } from './planner';
 import { loadReports } from './placeReports';
 import { recommendOnly } from './recommend';
@@ -63,16 +63,17 @@ function mapArrival(p: Place, sealedOnly?: boolean): [number, number] | null {
 }
 
 export async function planOutings(prefs: OutingPrefs, onProgress: (m: string) => void, again = 0, ends: PlanEnds = {}):
-  Promise<OutingResult & { from: LonLat; exact: boolean; offline: boolean; start: PlanEnd; finish: PlanEnd | null }> {
+  Promise<OutingResult & { from: LonLat; exact: boolean; measuredFrom: string | null; offline: boolean; start: PlanEnd; finish: PlanEnd | null }> {
   let from: LonLat | null = ends.start?.lonlat ?? null;
-  let here: LonLat | null = null;
+  let here: LonLat | null = null, old = false;
   if (!from) {
     onProgress('Finding where you are…');
     here = await getHere().catch(() => null);
     from = here ?? (mapState.zoom >= 8 ? mapState.center : null);
+    if (!from) { from = await lastKnownPlace(); old = !!from; }
   }
-  if (!from) throw new Error('Allow location, choose a start, or open the area you want to explore on the map first.');
-  const start: PlanEnd = ends.start ?? { lonlat: from, name: here ? 'Your location' : 'The middle of the map', kind: here ? 'here' : 'map' };
+  if (!from) throw new Error(`${await noLocationReason()} Choose a start above, or open the area you want to explore on the map first.`);
+  const start: PlanEnd = ends.start ?? { lonlat: from, name: here ? 'Your location' : old ? 'Where your phone last knew you were' : 'The middle of the map', kind: here ? 'here' : 'map' };
   const to = ends.finish && haversine(from, ends.finish.lonlat) > 1500 ? ends.finish.lonlat : null;
   const finish = to ? ends.finish! : null;
   const budget = budgetMinutes(prefs);
@@ -130,7 +131,7 @@ export async function planOutings(prefs: OutingPrefs, onProgress: (m: string) =>
   const res = buildOutings(from, cands, prefs, 3, seed, to ?? undefined);
   // the plan carries its own ends, so a saved plan reopens, replans and gives directions with them
   const outings = res.outings.map((o) => ({ ...o, ...(ends.start ? { startName: start.name } : {}), ...(finish ? { finish: { lonlat: finish.lonlat, name: finish.name } } : {}) }));
-  return { ...res, outings, from, exact: !!ends.start || !!here, offline, start, finish };
+  return { ...res, outings, from, exact: !!ends.start || !!here, measuredFrom: ends.start || here ? null : old ? 'where your phone last knew you were' : 'the middle of the map', offline, start, finish };
 }
 
 /** A saved outing: the plan as it was made, your changes, and which stops you've been to. */

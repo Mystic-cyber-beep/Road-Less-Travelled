@@ -42,7 +42,7 @@ function Planner() {
   const t = useTheme();
   const [prefs, setPrefsState] = useState<OutingPrefs>(DEFAULT_PREFS);
   const [busy, setBusy] = useState<string | null>(null);
-  const [result, setResult] = useState<(Pick<OutingResult, 'outings' | 'widen' | 'searched' | 'budgetMin' | 'alternative' | 'direct'> & { exact: boolean; offline: boolean }) | null>(null);
+  const [result, setResult] = useState<(Pick<OutingResult, 'outings' | 'widen' | 'searched' | 'budgetMin' | 'alternative' | 'direct'> & { measuredFrom: string | null; offline: boolean }) | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [when, setWhen] = useState<When>('today');
   const saved = useSavedOutings();
@@ -185,7 +185,7 @@ function Planner() {
               ) : null}
             </Card>
           ) : null}
-          {result.outings.map((o) => <OutingCard key={o.id} o={o} exact={result.exact} />)}
+          {result.outings.map((o) => <OutingCard key={o.id} o={o} measuredFrom={result.measuredFrom} />)}
           {result.outings.length ? <Button title="Show me different outings" icon="shuffle" kind="secondary" onPress={() => run({ shuffle: true })} /> : null}
           <T variant="small" center>Places from OpenStreetMap and Wikimedia (test catalogue). Times and distances are estimates from straight-line distance, not a checked route. Check opening times, access, fees and conditions before you go. Your explored roads never leave your phone.</T>
         </View>
@@ -225,7 +225,7 @@ function Toggle({ value, onChange, title, text }: { value: boolean; onChange: (v
   );
 }
 
-function OutingCard({ o, exact }: { o: Outing; exact: boolean }) {
+function OutingCard({ o, measuredFrom }: { o: Outing; measuredFrom: string | null }) {
   const t = useTheme();
   const { width } = useWindowDimensions();
   const main = o.stops.find((s) => s.main)!;
@@ -250,7 +250,7 @@ function OutingCard({ o, exact }: { o: Outing; exact: boolean }) {
             </Row>
           ))}
         </View>
-        {!exact ? <T variant="small" color={t.muted}>Measured from the middle of the map (location not available).</T> : null}
+        {measuredFrom ? <T variant="small" color={t.muted}>Measured from {measuredFrom} (location not available now).</T> : null}
         <Button title="See the plan" icon="chevron-forward" size="sm" onPress={() => router.push({ pathname: '/outing', params: { plan: o.id } })} />
       </View>
     </Pressable>

@@ -12,7 +12,7 @@ import { fmtMin } from '../core/gemFit';
 import { googleMapsUrl } from '../core/router';
 import { PLACE_KINDS } from '../core/places';
 import { listDiscoveries } from '../services/discoveries';
-import { getHere } from '../services/exploreActions';
+import { getHere, noLocationReason } from '../services/exploreActions';
 import { GEM_TIMES, Gem, dismissGems, dismissedGems, gemsNear, resetDismissed } from '../services/gemFinder';
 import { directionsTo } from '../services/placeActions';
 import { useReports } from '../services/placeReports';
@@ -46,7 +46,7 @@ export default function GemNearby() {
       setHere(origin);
       if (!origin) {
         setRes(null);
-        setError(from === 'map' ? 'Open the area you want on the map first (zoomed in to a town or region), then come back.' : 'Your location isn’t available. Allow location, or choose “This map area”.');
+        setError(from === 'map' ? 'Open the area you want on the map first (zoomed in to a town or region), then come back.' : `${await noLocationReason()} You can choose “This map area” instead.`);
         return;
       }
       const been = (await listDiscoveries().catch(() => [])).filter((d) => !d.wish).map((d) => [d.lon, d.lat] as LonLat);

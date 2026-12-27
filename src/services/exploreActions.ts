@@ -1,6 +1,7 @@
 import { fmtKm } from '../theme';
 import * as Location from 'expo-location';
 import { pickSurprise, suggestRoads, Suggestion } from '../core/explore';
+import { bounded } from '../core/bounded';
 import { LonLat, haversine, projectToSegment } from '../core/geo';
 import { ExplorationPlan, planExploration } from '../core/router';
 import { getDb } from '../data/db';
@@ -10,6 +11,16 @@ import { usersForView } from '../hooks/useExplored';
 import { PRIORITY, areaNetwork, ensureTiles, loadNetwork, setRoadFocus, tilesAround, tilesForCorridor } from './roadData';
 import { exploredIdSet } from './stats';
 
+/** How long to wait for the phone to work out where it is (indoors it may never manage). */
+export const FIND_MS = 12_000;
+
+const at = (loc: Location.LocationObject | null | undefined): LonLat | null => (loc ? [loc.coords.longitude, loc.coords.latitude] : null);
+const got = <T>(r: { state: string; value?: T }): T | null => (r.state === 'done' ? r.value ?? null : null);
+
+/**
+ * Where you are, or null. Never waits longer than a few seconds: a phone that can't get a fix now
+ * may never answer, so then its own fix from the last half hour is used.
+ */
 export async function getHere(): Promise<LonLat | null> {
   try {
     const perm = await Location.getForegroundPermissionsAsync();
@@ -17,14 +28,26 @@ export async function getHere(): Promise<LonLat | null> {
       const req = await Location.requestForegroundPermissionsAsync();
       if (!req.granted) return mapState.userPos;
     }
-    const last = await Location.getLastKnownPositionAsync({ maxAge: 120_000, requiredAccuracy: 200 });
-    const loc = last ?? (await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced }));
-    const p: LonLat = [loc.coords.longitude, loc.coords.latitude];
+    const p = at(got(await bounded(() => Location.getLastKnownPositionAsync({ maxAge: 120_000, requiredAccuracy: 200 }), 4000)))
+      ?? at(got(await bounded(() => Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced }), FIND_MS)))
+      ?? at(got(await bounded(() => Location.getLastKnownPositionAsync({ maxAge: 30 * 60_000, requiredAccuracy: 1000 }), 4000)));
+    if (!p) return mapState.userPos;
     mapState.userPos = p;
     return p;
   } catch {
     return mapState.userPos;
   }
+}
+
+/** The last place the phone knew it was, however long ago. Only for a start that says it's old. */
+export async function lastKnownPlace(): Promise<LonLat | null> {
+  return at(got(await bounded(() => Location.getLastKnownPositionAsync(), 4000)));
+}
+
+/** Why there's no location, in plain words: not allowed, or allowed but the phone can't find itself. */
+export async function noLocationReason(): Promise<string> {
+  const perm = got(await bounded(() => Location.getForegroundPermissionsAsync(), 4000));
+  return perm?.granted ? 'Your phone couldn’t work out where you are just now.' : 'Location isn’t allowed for this app.';
 }
 
 /** Whose exploration counts as "explored" for suggestions: the current map view (me by default). */

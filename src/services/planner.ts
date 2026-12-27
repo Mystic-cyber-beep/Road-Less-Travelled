@@ -4,7 +4,7 @@ import { Place, PlaceKind, namedPlacesQuery, parsePlaces } from '../core/places'
 import { getDb, kvGet, kvSet } from '../data/db';
 import { mapState } from '../state/mapState';
 import { store } from '../state/store';
-import { getHere } from './exploreActions';
+import { getHere, noLocationReason } from './exploreActions';
 import { boxAround, cachedPlaces } from './places';
 import { overpassRequest } from './roadData';
 
@@ -54,7 +54,7 @@ export async function planAdventures(budget: TimeBudget, mood: Mood, onProgress:
   onProgress('Finding where you are…');
   const here = await getHere().catch(() => null);
   const from = here ?? (mapState.zoom >= 8 ? mapState.center : null);
-  if (!from) throw new Error('Allow location, or open the area you want to explore on the map first.');
+  if (!from) throw new Error(`${await noLocationReason()} Open the area you want to explore on the map first.`);
   const { places, offline } = await placesFor(from, budget, mood, onProgress);
   onProgress('Checking which areas you’ve already explored…');
   const b = TIME_BUDGETS[budget];

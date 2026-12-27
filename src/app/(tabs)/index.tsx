@@ -39,7 +39,7 @@ import { autoReadiness, autoTrackLabel, isAutoActive } from '../../services/auto
 import { cachedPlaces, loadPlacesFor, nearestPlaces } from '../../services/places';
 import { savePrefs } from '../../services/bootstrap';
 import { listDiscoveries, Discovery } from '../../services/discoveries';
-import { RoadInfo, explorationRoute, getHere, roadInfoAt, surpriseMe } from '../../services/exploreActions';
+import { RoadInfo, explorationRoute, getHere, noLocationReason, roadInfoAt, surpriseMe } from '../../services/exploreActions';
 import { processJourney } from '../../services/processing';
 import { prefetchAround } from '../../services/roadPrefetch';
 import { discardJourney, finishJourney, keepRecording, pauseJourney, resumeJourney, startJourney } from '../../services/tracking';
@@ -192,7 +192,7 @@ export default function ExploreScreen() {
         // no location: wander around the area on screen instead, close enough to see roads
         const c = mapState.zoom > 4 ? mapState.center : null;
         if (c) mapRef.current?.flyTo(c, 13.5);
-        else toast('Allow location, or zoom in on an area, to wander near you', 'compass');
+        else toast('Location isn’t available: zoom in on an area to wander there', 'compass');
       }
     }
   };
@@ -504,7 +504,7 @@ export default function ExploreScreen() {
             color={follow ? t.primary : t.text}
             onPress={async () => {
               const here = await getHere();
-              if (!here) return Alert.alert('Location', 'Allow location access to see where you are.');
+              if (!here) return Alert.alert('Location', await noLocationReason());
               setFollow(true);
               mapRef.current?.flyTo(here, 15);
             }}
