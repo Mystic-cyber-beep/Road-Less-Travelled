@@ -205,7 +205,7 @@ galleries, and groups v2 with per-group sharing.
 - 🟡 Overlapping journeys aren't merged in time totals yet; per-leg times in an outing to do.
 - Walkthrough adds 98-colours-* screenshots (picker, each palette on Journeys and Home, light and dark, back to Forest); runs in the build after 111.
 - 📋 Secret Spots on-arrival discoveries; work summary/export prototype after Samsung accuracy is proven.
-- iPhone: build 98 passed; TestFlight needs the Apple Developer Program (US$99/yr, approval).
+- iPhone: build 98 passed. 27 Dec: Kara enrolled in the Apple Developer Program (individual) and Google Play Console (personal). Next: App Store Connect app record, API key as GitHub secrets (Kara adds them), signed TestFlight upload from CI.
 - 507 tests, tsc clean.
 
 ## 26 Dec 2026 (night): photos in the app, build 1.0.107 reviewed, CI releases fixed
