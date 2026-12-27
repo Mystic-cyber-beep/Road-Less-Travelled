@@ -231,10 +231,10 @@ export function chooseWaypoints(net: RoadNetwork, r: RouteResult, explored: Set<
 }
 
 /** Google Maps directions URL (opens the Google Maps app on Android/iOS). */
-export function googleMapsUrl(dest: LonLat, opts: { origin?: LonLat; waypoints?: LonLat[]; navigate?: boolean } = {}): string {
+export function googleMapsUrl(dest: LonLat, opts: { origin?: LonLat; waypoints?: LonLat[]; navigate?: boolean; walk?: boolean } = {}): string {
   // Built by hand: React Native's URLSearchParams is incomplete.
   const f = (p: LonLat) => `${p[1].toFixed(6)},${p[0].toFixed(6)}`;
-  const q: [string, string][] = [['api', '1'], ['destination', f(dest)], ['travelmode', 'driving']];
+  const q: [string, string][] = [['api', '1'], ['destination', f(dest)], ['travelmode', opts.walk ? 'walking' : 'driving']];
   if (opts.origin) q.push(['origin', f(opts.origin)]);
   if (opts.waypoints?.length) q.push(['waypoints', opts.waypoints.map(f).join('|')]);
   if (opts.navigate) q.push(['dir_action', 'navigate']);

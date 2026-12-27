@@ -2,8 +2,8 @@ import type { LocationObject } from 'expo-location';
 import { useEffect, useSyncExternalStore } from 'react';
 import { AppState } from 'react-native';
 import { bounded } from '../core/bounded';
-import { LonLat } from '../core/geo';
-import { LiveKind, LivePin, LiveSession, Sent, cleanCode, hasArrived, nearPrivate, readSessions, shareTrail, shouldSend } from '../core/live';
+import { LonLat, projectToSegment } from '../core/geo';
+import { LiveKind, LivePin, LiveSession, Pickup, Sent, cleanCode, arriveWithin, hasArrived, nearPrivate, readSessions, shareTrail, shouldSend, SpotWarning, spotWarnings } from '../core/live';
 import { Motion, markerFor, stepMotion } from '../core/vehicleMarkers';
 import { kvGet, kvSet } from '../data/db';
 import { store } from '../state/store';
@@ -22,8 +22,8 @@ import { look } from './mapLook';
  *  3. Stop means stop: this phone stops sending at that moment, even before the server answers.
  */
 export interface Card { name: string; color: string; marker: string }
-export interface NewSession { kind: LiveKind; minutes: number; until_finish?: boolean; title?: string | null; sharing?: boolean; meeting?: { lat: number; lon: number; name?: string | null; note?: string | null } | null }
-export interface Peek { kind: LiveKind; from: string; title: string | null; endsAt: number; people: number; mine: boolean }
+export interface NewSession { kind: LiveKind; minutes: number; pickup?: Pickup | null; mutual?: boolean; until_finish?: boolean; title?: string | null; sharing?: boolean; meeting?: { lat: number; lon: number; name?: string | null; note?: string | null } | null }
+export interface Peek { kind: LiveKind; pickup: Pickup | null; from: string; title: string | null; endsAt: number; people: number; mine: boolean }
 export interface Backend {
   create(p: NewSession & Card): Promise<{ id: string; code: string }>;
   invite(id: string): Promise<string>;
@@ -31,14 +31,15 @@ export interface Backend {
   peek(code: string): Promise<any>;
   join(code: string, me: Card): Promise<string>;
   admit(id: string, user: string, yes: boolean): Promise<void>;
-  sharing(id: string, on: boolean, minutes?: number): Promise<void>;
+  sharing(id: string, on: boolean, minutes?: number, marker?: string): Promise<void>;
+  done(id: string): Promise<void>;
   post(p: any): Promise<string[]>;
   read(): Promise<{ now: number; sessions: any[] }>;
   leave(id: string, end: boolean): Promise<void>;
   finish(): Promise<void>;
   arrive(id: string): Promise<void>;
   extend(id: string, minutes: number): Promise<void>;
-  place(id: string, what: 'meeting' | 'access', pin: { lat: number; lon: number; name?: string | null; note?: string | null } | null): Promise<void>;
+  place(id: string, what: 'meeting' | 'access' | 'agree' | 'decline', pin: { lat: number; lon: number; name?: string | null; note?: string | null; at?: number } | null): Promise<void>;
   block(user: string, reason?: string): Promise<void>;
 }
 
@@ -51,17 +52,21 @@ export interface LiveState {
   hidden: boolean;
   sentAt: number | null;
   showTrail: boolean;
+  tellBattery: boolean;
   /** stops this phone still has to tell the server about */
   stopping: boolean;
 }
-let state: LiveState = { mode: 'preview', adult: false, sessions: [], readAt: null, offline: false, codes: {}, hidden: false, sentAt: null, showTrail: false, stopping: false };
+let state: LiveState = { mode: 'preview', adult: false, sessions: [], readAt: null, offline: false, codes: {}, hidden: false, sentAt: null, showTrail: false, tellBattery: false, stopping: false };
 const subs = new Set<() => void>();
 function set(p: Partial<LiveState>) { state = { ...state, ...p }; subs.forEach((f) => f()); }
 export const liveState = () => state;
 export const useLive = () => useSyncExternalStore((f) => { subs.add(f); return () => subs.delete(f); }, liveState, liveState);
 
 // ───────────────────────── what survives closing the app: which session, never a position
-interface Kept { mode: Mode; codes: Record<string, string>; sharing: string[]; showTrail: boolean; stops: Stop[] }
+interface Kept { mode: Mode; codes: Record<string, string>; sharing: string[]; showTrail: boolean; tellBattery?: boolean; stops: Stop[];
+  /** agreed meeting places, so they still show with no reception after the app was closed. A chosen place, never a position. */
+  places?: KeptPlace[] }
+interface KeptPlace { id: string; kind: LiveKind; title: string | null; host: boolean; endsAt: number; meeting: LivePin; pickup: Pickup | null }
 type Stop = { do: 'off' | 'leave' | 'end' | 'finish'; id?: string; mode: Mode };
 const KEY = 'live:kept';
 let kept: Kept = { mode: 'preview', codes: {}, sharing: [], showTrail: false, stops: [] };
@@ -69,9 +74,17 @@ let loading: Promise<void> | null = null;
 export function loadLive(): Promise<void> {
   loading ??= (async () => {
     kept = { ...kept, ...(await kvGet<Partial<Kept>>(KEY, {})) };
-    set({ mode: kept.mode, codes: kept.codes, showTrail: kept.showTrail, adult: await kvGet('live:adult', false), stopping: kept.stops.length > 0 });
+    set({ mode: kept.mode, codes: kept.codes, showTrail: kept.showTrail, tellBattery: !!kept.tellBattery, sessions: state.sessions.length ? state.sessions : fromKept(), adult: await kvGet('live:adult', false), stopping: kept.stops.length > 0 });
   })().catch(() => { loading = null; });
   return loading;
+}
+/** Before the server has answered: the places you agreed to meet at, and nobody's position. */
+function fromKept(): LiveSession[] {
+  const now = Date.now(), c = card();
+  return (kept.places ?? []).filter((p) => p.endsAt > now && !kept.stops.some((x) => x.id === p.id && x.do !== 'off')).map((p) => ({
+    ...p, maxEndsAt: p.endsAt, untilFinish: false, mutual: false, agreed: false, suggestion: null,
+    members: [{ id: 'me', me: true, host: p.host, ...c, marker: markerFor(look(), store.get().recording?.activity), status: 'in', sharing: kept.sharing.includes(p.id), until: null, pos: null, statusAt: null, access: null }],
+  }));
 }
 async function keep(p: Partial<Kept>) { kept = { ...kept, ...p }; await kvSet(KEY, kept); }
 
@@ -95,7 +108,8 @@ const server: Backend = {
   peek: (code) => rpc('live_peek', { p_code: code }),
   join: (code, p) => rpc('live_join', { p_code: code, p }),
   admit: (id, user, yes) => rpc('live_admit', { p_session: id, p_user: user, p_yes: yes }),
-  sharing: (id, on, minutes) => rpc('live_sharing', { p_session: id, p_on: on, p_minutes: minutes ?? null }),
+  sharing: (id, on, minutes, marker) => rpc('live_sharing', { p_session: id, p_on: on, p_minutes: minutes ?? null, p_marker: marker ?? null }),
+  done: (id) => rpc('live_done', { p_session: id }),
   post: (p) => rpc('live_post', { p }),
   read: () => rpc('live_read'),
   leave: (id, end) => rpc('live_leave', { p_session: id, p_end: end }),
@@ -142,6 +156,7 @@ export function liveProblem(e: any): string {
   const m = String(e?.message ?? e);
   if (/live_link/.test(m)) return 'This invitation isn’t valid any more. Links are private, work once and run out. Ask for a new one.';
   if (/live_full/.test(m)) return 'This one is full.';
+  if (/live_changed/.test(m)) return 'The place was changed just now. Have another look.';
   if (/live_ended/.test(m)) return 'This has already ended.';
   if (/live_limit/.test(m)) return 'You already have a few of these running. End one first.';
   if (/live_adults_only/.test(m)) return 'Live sharing is only for people 18 or over for now.';
@@ -173,7 +188,7 @@ export function refreshLiveSessions(): Promise<void> {
       set({ sessions, readAt: Date.now(), offline: false });
     } catch (e) {
       if (isNetwork(e)) set({ offline: true });
-      else { await keep({ sharing: [] }); set({ sessions: [], offline: false }); }
+      else { await keep({ sharing: [], places: [] }); set({ sessions: [], offline: false }); }
     }
   })().finally(() => { reading = null; });
   return reading;
@@ -183,6 +198,8 @@ async function reconcile(sessions: LiveSession[]) {
   const sharing = sessions.filter((s) => s.members.some((m) => m.me && m.sharing)).map((s) => s.id);
   const codes = Object.fromEntries(Object.entries(kept.codes).filter(([id]) => sessions.some((s) => s.id === id)));
   if (sharing.join() !== kept.sharing.join() || Object.keys(codes).length !== Object.keys(kept.codes).length) { await keep({ sharing, codes }); set({ codes }); }
+  const places = sessions.flatMap((s): KeptPlace[] => (s.meeting ? [{ id: s.id, kind: s.kind, title: s.title, host: s.host, endsAt: s.endsAt, meeting: s.meeting, pickup: s.pickup }] : []));
+  if (JSON.stringify(places) !== JSON.stringify(kept.places ?? [])) await keep({ places });
   if (!sharing.length) { last = null; if (state.hidden || state.sentAt) set({ hidden: false, sentAt: null }); }
 }
 
@@ -225,6 +242,7 @@ async function take(locations: LocationObject[]) {
     const mode = state.mode;
     const p = {
       lat: here.lat, lon: here.lon, acc: here.acc == null ? null : Math.round(here.acc), heading: motion.heading, moving: motion.moving, at: l.timestamp,
+      ...((await batteryLow()) ? { low: true } : {}),
       ...(state.showTrail ? { trail: shareTrail(recent, list) } : {}),
     };
     if (!kept.sharing.length) return; // stopped while we were checking
@@ -232,7 +250,7 @@ async function take(locations: LocationObject[]) {
     last = { at: now, lat: here.lat, lon: here.lon, moving: motion.moving };
     set({ offline: false, hidden: false, sentAt: Date.now() });
     if (kept.sharing.some((id) => !on.includes(id))) await refreshLiveSessions(); // one of them ended or ran out
-    for (const s of state.sessions) if (on.includes(s.id) && hasArrived(s.meeting, here, motion, now)) await arrive(s.id).catch(() => {});
+    for (const s of state.sessions) { const near = arriveWithin(s); if (near && on.includes(s.id) && hasArrived(s.meeting, here, motion, now, near)) await arrive(s.id).catch(() => {}); }
   } catch (e) {
     last = { at: now - 2000, lat: here.lat, lon: here.lon, moving: motion.moving }; // try again soon, not at every fix
     if (isNetwork(e)) set({ offline: true });
@@ -318,7 +336,7 @@ export async function peekInvite(raw: string): Promise<Peek> {
   const code = cleanCode(raw);
   if (!code) throw new Error('live_link');
   const r = await api().peek(code);
-  return { kind: r.kind, from: r.from, title: r.title ?? null, endsAt: r.ends_at + (Date.now() - r.now), people: r.people, mine: !!r.mine };
+  return { kind: r.kind, pickup: r.pickup ?? null, from: r.from, title: r.title ?? null, endsAt: r.ends_at + (Date.now() - r.now), people: r.people, mine: !!r.mine };
 }
 export async function joinInvite(raw: string): Promise<string> {
   const id = await api().join(cleanCode(raw) ?? '', card());
@@ -327,7 +345,7 @@ export async function joinInvite(raw: string): Promise<string> {
 }
 export async function startSharing(id: string, minutes?: number) {
   await flushStops(); // an earlier stop must not arrive after this
-  await api().sharing(id, true, minutes);
+  await api().sharing(id, true, minutes, card().marker); // the marker for how you travel now, not when you joined
   last = null;
   await keep({ sharing: [...new Set([...kept.sharing, id])] });
   await refreshLiveSessions();
@@ -339,6 +357,37 @@ export const arrive = (id: string) => then(api().arrive(id));
 export const extend = (id: string, minutes: number) => then(api().extend(id, minutes));
 export const setMeeting = (id: string, pin: Pick<LivePin, 'lat' | 'lon' | 'name' | 'note'> | null) => then(api().place(id, 'meeting', pin));
 export const setAccess = (id: string, pin: Pick<LivePin, 'lat' | 'lon' | 'name' | 'note'> | null) => then(api().place(id, 'access', pin));
+/** Yes to exactly the place that was on the screen: if it was changed meanwhile, the server says no. */
+export const agreeSpot = (id: string, pin: LivePin) => then(api().place(id, 'agree', { lat: pin.lat, lon: pin.lon, at: pin.stamp ?? pin.at }));
+export const declineSpot = (id: string) => then(api().place(id, 'decline', null));
+/** "We've met" / "Picked up": it ends for both, and this phone stops sending at once. */
+export async function doneMeeting(id: string) {
+  await keep({ sharing: kept.sharing.filter((x) => x !== id) });
+  await then(api().done(id));
+}
+/** What this phone knows against a meeting place: near home, beside a fast road, or away from any road. */
+export async function checkSpot(p: LonLat): Promise<SpotWarning[]> {
+  const mine = (await privateSpots()) ?? [];
+  const near = await bounded(async () => {
+    const R = require('./roadData') as typeof import('./roadData');
+    const keys = R.tilesAround(p, 200);
+    if ((await R.missingTiles(keys)).length) await R.ensureTiles(keys, undefined, 1, false, R.PRIORITY.normal);
+    if ((await R.missingTiles(keys)).length) return null; // roads not known here: say nothing about them
+    const net = await R.loadNetwork(keys);
+    return net.near(p, 160).map((i) => ({ h: net.pieces[i].highway, m: projectToSegment(p, net.pieces[i].a, net.pieces[i].b).dist }));
+  }, 12_000);
+  return spotWarnings(p, mine, near.state === 'done' ? near.value : null);
+}
+/** Say "battery low" to the people you share with, only if you switched that on. Never how much is left. */
+export async function setTellBattery(on: boolean) { await keep({ tellBattery: on }); set({ tellBattery: on }); }
+async function batteryLow(): Promise<boolean> {
+  if (!kept.tellBattery) return false;
+  try {
+    const B = require('expo-battery') as typeof import('expo-battery');
+    const r = await bounded(async () => ({ level: await B.getBatteryLevelAsync(), state: await B.getBatteryStateAsync() }), 1500);
+    return r.state === 'done' && r.value.level >= 0 && r.value.level <= 0.15 && r.value.state !== B.BatteryState.CHARGING && r.value.state !== B.BatteryState.FULL;
+  } catch { return false; }
+}
 export const block = (user: string, reason?: string) => then(api().block(user, reason));
 
 // ───────────────────────── while the app is open

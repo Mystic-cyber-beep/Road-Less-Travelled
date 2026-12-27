@@ -12,7 +12,7 @@ import { radius, useTheme } from '../../theme';
 
 const CHOICES: { kind: LiveKind; title: string; sub: string }[] = [
   { kind: 'share', title: 'Share my journey', sub: 'One person follows your drive until you finish' },
-  { kind: 'meet', title: 'Meet up', sub: 'Pick a spot and see each other arrive' },
+  { kind: 'meet', title: 'Meet up', sub: 'Pick a spot, or ask for a pick-up' },
   { kind: 'convoy', title: 'Convoy', sub: 'Travel together with everyone on one map' },
 ];
 

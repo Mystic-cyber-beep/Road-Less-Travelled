@@ -83,6 +83,9 @@ const log: string[] = [];
     drive: async (q) => { await drive(await bot(q.get('who') ?? 'Sam'), pt(q.get('from')), pt(q.get('to')), Number(q.get('speed') ?? 14)); return { ok: true }; },
     /** stopped in a real-life tricky spot: confirms a pin with a note */
     parked: async (q) => { const b = await bot(q.get('who') ?? 'Sam'); const at = q.get('at') ? pt(q.get('at')) : b.at!; await drive(b, at, at, 0); await direct(b, 'live_place', { p_session: b.session, p_what: 'access', p_pin: { lat: at[1], lon: at[0], name: 'Confirmed spot', note: q.get('note') } }); return { ok: true }; },
+    /** says yes to the place on offer, or suggests another */
+    agree: async (q) => { const b = await bot(q.get('who') ?? 'Sam'); const s = (await direct(b, 'live_read')).sessions.find((x: any) => x.id === b.session); const p = s.suggestion ?? s.meeting; await direct(b, 'live_place', { p_session: b.session, p_what: 'agree', p_pin: { lat: p.lat, lon: p.lon, at: p.at } }); return { ok: true }; },
+    suggest: async (q) => { const b = await bot(q.get('who') ?? 'Sam'); const [lon, lat] = pt(q.get('at')); await direct(b, 'live_place', { p_session: b.session, p_what: 'meeting', p_pin: { lat, lon, name: q.get('name'), note: q.get('note') } }); return { ok: true }; },
     arrive: async (q) => { const b = await bot(q.get('who') ?? 'Sam'); clearInterval(b.timer); await direct(b, 'live_arrive', { p_session: b.session }); return { ok: true }; },
     leave: async (q) => { const b = await bot(q.get('who') ?? 'Sam'); clearInterval(b.timer); await direct(b, 'live_leave', { p_session: b.session, p_end: true }); return { ok: true }; },
     reception: async (q) => { reachable = q.get('on') !== '0'; return { reachable }; },

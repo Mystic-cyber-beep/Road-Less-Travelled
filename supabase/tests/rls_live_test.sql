@@ -70,8 +70,10 @@ select pg_temp.ok(pg_temp.pos(2) = 'null'::jsonb, 'a position is not returned af
 select pg_temp.act(2); select pg_temp.ok(public.live_post(pg_temp.at(-34.5)) = '[]'::jsonb, 'and the phone is told to stop sending');
 reset role; select pg_temp.ok((select count(*) from private.live_positions where user_id::text like '%2') = 0, 'and it is deleted'); set role authenticated;
 select pg_temp.act(1); select public.live_arrive(pg_temp.g('s2')::uuid);
-reset role; select pg_temp.ok((select ends_at < now() + interval '11 minutes' from private.live_sessions where id = pg_temp.g('s2')::uuid), 'once everyone sharing has arrived it winds up by itself'); set role authenticated;
+reset role; select pg_temp.ok((select ends_at > now() + interval '30 minutes' from private.live_sessions where id = pg_temp.g('s2')::uuid), 'the meeting place stays while the other person is still coming, even with their sharing timed out'); set role authenticated;
 select pg_temp.act(2); select pg_temp.ok(public.live_read()::text like '%arrived%' and public.live_read()::text not like '%34.7%', 'arrived is shown without the position');
+select public.live_arrive(pg_temp.g('s2')::uuid);
+reset role; select pg_temp.ok((select ends_at < now() + interval '11 minutes' from private.live_sessions where id = pg_temp.g('s2')::uuid), 'once both have arrived it winds up by itself'); set role authenticated;
 select pg_temp.act(1); select public.live_leave(pg_temp.g('s2')::uuid);
 
 -- convoy: a request, not a door
@@ -95,6 +97,36 @@ select pg_temp.act(1); select public.live_leave(pg_temp.g('s3')::uuid);
 select pg_temp.act(2); select pg_temp.ok(jsonb_array_length(public.live_read()->'sessions') = 1, 'a convoy carries on when its host leaves');
 select public.live_leave(pg_temp.g('s3')::uuid);
 reset role; select pg_temp.ok((select ended_at is not null from private.live_sessions where id = pg_temp.g('s3')::uuid), 'and ends when the last person leaves'); set role authenticated;
+
+-- a pick-up between people who don't know each other: the place only, until both choose to share
+select pg_temp.act(1);
+insert into v select 's5', r->>'id' from public.live_create(('{"kind":"meet","minutes":600,"mutual":true,"pickup":"host_rides","sharing":true,"meeting":{"lat":-34.95,"lon":138.61,"name":"Test Kiosk"},' || substr(pg_temp.me(1), 2))::jsonb) r;
+insert into v select 'c5', public.live_invite(pg_temp.g('s5')::uuid); select public.live_post(pg_temp.at(-34.31) || '{"low":true}');
+select public.live_place(pg_temp.g('s5')::uuid, 'access', '{"lat":-34.31,"lon":138.6,"note":"side gate"}');
+create or replace function pg_temp.s5() returns jsonb language sql as $$ select s from jsonb_array_elements(public.live_read()->'sessions') s where s->>'id' = pg_temp.g('s5') $$;
+select pg_temp.ok((pg_temp.s5()->>'max_ends_at')::bigint - (public.live_read()->>'now')::bigint <= 120 * 60000 + 1000, 'between strangers it lasts two hours at most');
+select pg_temp.act(2);
+select pg_temp.ok(public.live_peek(pg_temp.g('c5'))->>'pickup' = 'host_rides' and public.live_peek(pg_temp.g('c5'))::text not like '%34.%', 'a pick-up invitation says so, and not where');
+select public.live_join(pg_temp.g('c5'), pg_temp.me(2)::jsonb);
+select pg_temp.ok(pg_temp.s5()->'meeting'->>'name' = 'Test Kiosk' and pg_temp.s5()::text not like '%34.31%', 'one person sharing is not enough: the other sees only the meeting place');
+select public.live_sharing(pg_temp.g('s5')::uuid, true, null, 'walkhat'); select public.live_post(pg_temp.at(-34.41));
+select pg_temp.ok((pg_temp.pos(1)->>'lat')::numeric = -34.31 and (pg_temp.pos(1)->>'low')::boolean, 'once both share, both see, and a low battery is said without a number');
+select pg_temp.act(1); select pg_temp.ok((pg_temp.pos(2)->>'lat')::numeric = -34.41 and pg_temp.s5()::text like '%walkhat%', 'with the marker for how they travel');
+select public.live_sharing(pg_temp.g('s5')::uuid, false);
+select pg_temp.ok(pg_temp.pos(2) = 'null'::jsonb, 'switching your own off hides theirs from you too');
+select pg_temp.act(2);
+select pg_temp.ok(pg_temp.fails($q$select public.live_place(pg_temp.g('s5')::uuid, 'agree', '{"at":1}')$q$, 'live_changed'), 'a yes must name the place that was on the screen');
+select public.live_place(pg_temp.g('s5')::uuid, 'meeting', '{"lat":-34.96,"lon":138.62,"name":"Test Library","note":"main entrance"}');
+select pg_temp.ok(pg_temp.s5()->'meeting'->>'name' = 'Test Kiosk' and (pg_temp.s5()->'suggestion'->>'mine')::boolean, 'a suggestion changes nothing by itself');
+select pg_temp.ok(pg_temp.fails($q$select public.live_place(pg_temp.g('s5')::uuid, 'agree', pg_temp.s5()->'suggestion')$q$, 'live_changed'), 'and you cannot say yes to your own');
+select pg_temp.act(3); select pg_temp.ok(pg_temp.fails($q$select public.live_place(pg_temp.g('s5')::uuid, 'agree', '{}')$q$, 'live_ended') and pg_temp.fails($q$select public.live_done(pg_temp.g('s5')::uuid)$q$, 'live_ended'), 'outsiders can neither agree nor end it');
+select pg_temp.act(1); select public.live_place(pg_temp.g('s5')::uuid, 'agree', pg_temp.s5()->'suggestion');
+select pg_temp.ok(pg_temp.s5()->'meeting'->>'name' = 'Test Library' and (pg_temp.s5()->>'agreed')::boolean and pg_temp.s5()->'suggestion' = 'null'::jsonb, 'the other person''s yes changes it for both');
+select public.live_arrive(pg_temp.g('s5')::uuid);
+select pg_temp.ok((pg_temp.s5()->>'ends_at')::bigint - (public.live_read()->>'now')::bigint > 60 * 60000, 'someone can say they are there without sharing, and it stays while the other is on the way');
+select pg_temp.act(2); select public.live_done(pg_temp.g('s5')::uuid);
+select pg_temp.act(1); select pg_temp.ok(pg_temp.s5() is null, 'picked up: over for both');
+reset role; select pg_temp.ok((select count(*) from private.live_positions) = 0 and (select meeting is null and suggestion is null from private.live_sessions where id = pg_temp.g('s5')::uuid), 'and the positions and places are gone'); set role authenticated;
 
 -- the web view for one person without the app
 select pg_temp.act(1);

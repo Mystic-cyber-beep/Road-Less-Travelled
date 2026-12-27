@@ -39,6 +39,13 @@ create table if not exists private.live_sessions (
   until_finish boolean not null default false,
   ended_at timestamptz,
   meeting jsonb,
+  -- Meet Up only. pickup: one of them is on foot. mutual: people who don't know each other see only the
+  -- meeting place until both have chosen to share. suggestion: another spot, waiting for the other's yes
+  pickup text check (pickup in ('host_rides', 'host_drives')),
+  mutual boolean not null default false,
+  agreed boolean not null default false,
+  suggestion jsonb,
+  suggested_by uuid references auth.users(id) on delete set null,
   check (ends_at <= max_ends_at and max_ends_at <= created_at + interval '12 hours 1 minute')
 );
 create index if not exists live_sessions_ends on private.live_sessions (ends_at);
@@ -65,6 +72,7 @@ create table if not exists private.live_positions (
   lon double precision not null check (lon between -180 and 180),
   acc real, heading real, moving boolean not null default false,
   at timestamptz not null, trail jsonb,
+  low boolean not null default false, -- "my battery is low", only if the person chose to say so; never a percentage
   primary key (session_id, user_id),
   foreign key (session_id, user_id) references private.live_members (session_id, user_id) on delete cascade
 );
@@ -185,12 +193,14 @@ begin
   perform private.live_purge();
   most := case k when 'meet' then 360 when 'share' then 720 when 'convoy' then 720 end;
   if most is null then raise exception 'live_bad_kind'; end if;
+  if k = 'meet' and coalesce((p->>'mutual')::boolean, false) then most := 120; end if; -- kept short between people who don't know each other
   mins := greatest(5, least(most, coalesce((p->>'minutes')::int, 60)));
   perform pg_advisory_xact_lock(hashtextextended('live:' || uid::text, 0)); -- the limit holds even for two taps at once
   if (select count(*) from private.live_sessions where host = uid and ended_at is null and ends_at > now()) >= 3 then raise exception 'live_limit'; end if;
-  insert into private.live_sessions (kind, host, title, ends_at, max_ends_at, until_finish, meeting)
+  insert into private.live_sessions (kind, host, title, ends_at, max_ends_at, until_finish, meeting, pickup, mutual)
     values (k, uid, nullif(left(trim(p->>'title'), 60), ''), now() + make_interval(mins => mins), now() + make_interval(mins => most),
-      k = 'share' and coalesce((p->>'until_finish')::boolean, false), private.live_pin(p->'meeting'))
+      k = 'share' and coalesce((p->>'until_finish')::boolean, false), private.live_pin(p->'meeting'),
+      case when k = 'meet' then p->>'pickup' end, k = 'meet' and coalesce((p->>'mutual')::boolean, false))
     returning * into s;
   insert into private.live_members (session_id, user_id, name, color, marker, status, sharing, until)
     values (s.id, uid, left(trim(p->>'name'), 40), p->>'color', coalesce(p->>'marker', 'dot'), 'in', k = 'share' or coalesce((p->>'sharing')::boolean, false), s.ends_at);
@@ -210,7 +220,7 @@ end $$;
 create or replace function private.live_peek(p_code text) returns jsonb language plpgsql stable security definer set search_path = '' as $$
 declare uid uuid := private.live_me(); r jsonb;
 begin
-  select jsonb_build_object('kind', s.kind, 'from', h.name, 'title', s.title, 'ends_at', private.live_ms(s.ends_at), 'now', private.live_ms(now()),
+  select jsonb_build_object('kind', s.kind, 'pickup', s.pickup, 'from', h.name, 'title', s.title, 'ends_at', private.live_ms(s.ends_at), 'now', private.live_ms(now()),
       'people', (select count(*) from private.live_members m where m.session_id = s.id and m.status in ('in', 'arrived', 'finished')), 'mine', s.host = uid)
     into r from private.live_invites i join private.live_sessions s on s.id = i.session_id join private.live_members h on h.session_id = s.id and h.user_id = s.host
     where i.code_hash = private.live_hash(p_code) and i.expires_at > now() and i.uses_left > 0 and s.ended_at is null and s.ends_at > now() and not private.live_blocked(uid, s.host);
@@ -254,7 +264,7 @@ begin
 end $$;
 
 -- your own sharing only: there is no way to name anyone else here
-create or replace function private.live_sharing(p_session uuid, p_on boolean, p_minutes integer default null) returns void language plpgsql security definer set search_path = '' as $$
+create or replace function private.live_sharing(p_session uuid, p_on boolean, p_minutes integer default null, p_marker text default null) returns void language plpgsql security definer set search_path = '' as $$
 declare uid uuid := private.live_me(); o record;
 begin
   select * into o from private.live_open(p_session, uid);
@@ -264,8 +274,8 @@ begin
     return;
   end if;
   if (o.m).status = 'asked' or ((o.s).kind = 'share' and (o.s).host <> uid) then raise exception 'live_not_yours'; end if;
-  update private.live_members set sharing = true, status = 'in', status_at = now(),
-      until = least((o.s).ends_at, now() + make_interval(mins => greatest(5, coalesce(p_minutes, 1440)))) where session_id = p_session and user_id = uid;
+  update private.live_members set sharing = true, status = 'in', status_at = now(), marker = coalesce(p_marker, marker),
+      until = least((o.s).ends_at, now() + make_interval(mins => greatest(5, coalesce(p_minutes, case when (o.s).mutual then 60 else 1440 end)))) where session_id = p_session and user_id = uid;
 end $$;
 
 -- one call from the phone updates every session you are sharing with; the answer lists those still running
@@ -276,12 +286,12 @@ begin
   tr := p->'trail';
   if jsonb_typeof(tr) is distinct from 'array' or jsonb_array_length(tr) > 60 or pg_column_size(tr) > 6000 then tr := null; end if;
   if t > now() - interval '10 minutes' then
-    insert into private.live_positions (session_id, user_id, lat, lon, acc, heading, moving, at, trail)
-      select m.session_id, uid, round(la::numeric, 5), round(lo::numeric, 5), (p->>'acc')::real, (p->>'heading')::real, coalesce((p->>'moving')::boolean, false), t, tr
+    insert into private.live_positions (session_id, user_id, lat, lon, acc, heading, moving, at, trail, low)
+      select m.session_id, uid, round(la::numeric, 5), round(lo::numeric, 5), (p->>'acc')::real, (p->>'heading')::real, coalesce((p->>'moving')::boolean, false), t, tr, coalesce((p->>'low')::boolean, false)
       from private.live_members m join private.live_sessions s on s.id = m.session_id
       where m.user_id = uid and m.sharing and m.status = 'in' and m.until > now() and s.ended_at is null and s.ends_at > now()
       for share of m
-    on conflict (session_id, user_id) do update set lat = excluded.lat, lon = excluded.lon, acc = excluded.acc, heading = excluded.heading, moving = excluded.moving, at = excluded.at, trail = excluded.trail
+    on conflict (session_id, user_id) do update set lat = excluded.lat, lon = excluded.lon, acc = excluded.acc, heading = excluded.heading, moving = excluded.moving, at = excluded.at, trail = excluded.trail, low = excluded.low
       where excluded.at >= private.live_positions.at;
   end if;
   perform private.live_purge();
@@ -297,10 +307,12 @@ begin
   return jsonb_build_object('now', private.live_ms(now()), 'sessions', coalesce((
     select jsonb_agg(jsonb_build_object('id', s.id, 'kind', s.kind, 'title', s.title, 'host', s.host = uid, 'ends_at', private.live_ms(s.ends_at), 'max_ends_at', private.live_ms(s.max_ends_at),
       'until_finish', s.until_finish, 'meeting', case when me.status <> 'asked' then s.meeting end,
+      'pickup', s.pickup, 'mutual', s.mutual, 'agreed', s.agreed, 'suggestion', s.suggestion || jsonb_build_object('mine', s.suggested_by = uid),
       'members', (select jsonb_agg(jsonb_build_object('id', m.user_id, 'me', m.user_id = uid, 'host', m.user_id = s.host, 'name', m.name, 'color', m.color, 'marker', m.marker, 'status', m.status,
-            'status_at', private.live_ms(m.status_at), 'sharing', m.sharing and m.until > now(), 'until', private.live_ms(m.until), 'access', case when me.status <> 'asked' then m.access end,
-            'pos', case when me.status <> 'asked' and m.sharing and m.until > now() and p.at is not null then jsonb_build_object('lat', p.lat, 'lon', p.lon, 'acc', p.acc, 'heading', p.heading,
-              'moving', p.moving, 'at', private.live_ms(p.at), 'trail', p.trail) end) order by m.user_id <> s.host, m.status_at)
+            'status_at', private.live_ms(m.status_at), 'sharing', m.sharing and m.until > now(), 'until', private.live_ms(m.until), 'access', case when me.status <> 'asked' and (not s.mutual or m.user_id = uid or (me.sharing and me.until > now())) then m.access end,
+            'pos', case when me.status <> 'asked' and m.sharing and m.until > now() and p.at is not null
+              and (not s.mutual or m.user_id = uid or (me.sharing and me.until > now())) then jsonb_build_object('lat', p.lat, 'lon', p.lon, 'acc', p.acc, 'heading', p.heading,
+              'moving', p.moving, 'at', private.live_ms(p.at), 'trail', p.trail, 'low', p.low) end) order by m.user_id <> s.host, m.status_at)
           from private.live_members m left join private.live_positions p on p.session_id = m.session_id and p.user_id = m.user_id
           where m.session_id = s.id and m.status not in ('left', 'removed') and (m.user_id = uid or not private.live_blocked(uid, m.user_id))
             -- someone waiting sees only the host's name; someone watching a journey sees only whose it is
@@ -316,7 +328,7 @@ begin
   delete from private.live_positions where session_id = p_session;
   delete from private.live_invites where session_id = p_session;
   delete from private.live_web where session_id = p_session;
-  update private.live_sessions set ended_at = now(), meeting = null where id = p_session and ended_at is null;
+  update private.live_sessions set ended_at = now(), meeting = null, suggestion = null where id = p_session and ended_at is null;
 end $$;
 
 -- leave (or, for the person sharing a journey or who set up a meet-up, end it for everyone)
@@ -346,17 +358,20 @@ begin
   end loop;
 end $$;
 
--- parked at the agreed place; when everyone sharing has arrived, it winds up by itself 10 minutes later
+-- at the agreed place; when everyone has arrived, it winds up by itself 10 minutes later
 create or replace function private.live_arrive(p_session uuid) returns void language plpgsql security definer set search_path = '' as $$
 declare uid uuid := private.live_me(); o record;
 begin
   select * into o from private.live_open(p_session, uid);
-  if (o.s).meeting is null or not (o.m).sharing or (o.m).status <> 'in' then return; end if;
+  -- at a meet-up you can say "I'm here" without ever sharing where you are
+  if (o.s).meeting is null or (o.m).status <> 'in' or not ((o.m).sharing or (o.s).kind = 'meet') then return; end if;
   update private.live_members set status = 'arrived', status_at = now(), sharing = false, until = null where session_id = p_session and user_id = uid;
   delete from private.live_positions where session_id = p_session and user_id = uid;
-  if not exists (select 1 from private.live_members where session_id = p_session and sharing and until > now()) then
-    if (o.s).kind = 'share' then perform private.live_end_session(p_session);
-    else update private.live_sessions set ends_at = least(ends_at, now() + interval '10 minutes') where id = p_session; end if;
+  if (o.s).kind = 'share' then perform private.live_end_session(p_session);
+  -- meet up: someone still on their way (even with sharing off or a flat phone) keeps the meeting place; a convoy goes by who is sharing
+  elsif not exists (select 1 from private.live_members where session_id = p_session and status = 'in' and ((o.s).kind = 'meet' or (sharing and until > now()))) then
+    if (select count(*) from private.live_members where session_id = p_session and status in ('arrived', 'finished')) > 1 or (o.s).kind = 'convoy' then
+      update private.live_sessions set ends_at = least(ends_at, now() + interval '10 minutes') where id = p_session; end if;
   end if;
 end $$;
 
@@ -377,13 +392,38 @@ declare uid uuid := private.live_me(); o record;
 begin
   select * into o from private.live_open(p_session, uid);
   if (o.m).status = 'asked' then raise exception 'live_not_yours'; end if;
-  if p_what = 'meeting' then
+  if p_what = 'meeting' and (o.s).kind = 'meet' and exists (select 1 from private.live_members where session_id = p_session and user_id <> uid and status in ('in', 'arrived')) then
+    -- two people: either may suggest another spot, and it changes only when the other one says yes
+    update private.live_sessions set suggestion = private.live_pin(p_pin), suggested_by = uid where id = p_session;
+  elsif p_what = 'meeting' then
     if (o.s).host <> uid then raise exception 'live_not_yours'; end if;
-    update private.live_sessions set meeting = private.live_pin(p_pin) where id = p_session;
+    update private.live_sessions set meeting = private.live_pin(p_pin), agreed = false where id = p_session;
+  elsif p_what = 'agree' then
+    -- a yes is to the spot that was on the screen (its time), never to one swapped in meanwhile
+    if (o.s).kind <> 'meet' then raise exception 'live_not_yours'; end if;
+    if (o.s).suggestion is not null then
+      if (o.s).suggested_by = uid or (o.s).suggestion->>'at' is distinct from p_pin->>'at' then raise exception 'live_changed'; end if;
+      update private.live_sessions set meeting = suggestion, suggestion = null, suggested_by = null, agreed = true where id = p_session;
+      update private.live_members set status = 'in', status_at = now() where session_id = p_session and status = 'arrived'; -- a new place: nobody is there yet
+    else
+      if (o.s).host = uid or (o.s).meeting is null or (o.s).meeting->>'at' is distinct from p_pin->>'at' then raise exception 'live_changed'; end if;
+      update private.live_sessions set agreed = true where id = p_session;
+    end if;
+  elsif p_what = 'decline' then
+    update private.live_sessions set suggestion = null, suggested_by = null where id = p_session and kind = 'meet';
   else
     if p_pin is not null and not (o.m).sharing then raise exception 'live_not_yours'; end if;
     update private.live_members set access = private.live_pin(p_pin) where session_id = p_session and user_id = uid;
   end if;
+end $$;
+
+-- "We've met" / "Picked up": either of the two ends it for both, and everything about it goes
+create or replace function private.live_done(p_session uuid) returns void language plpgsql security definer set search_path = '' as $$
+declare uid uuid := private.live_me(); o record;
+begin
+  select * into o from private.live_open(p_session, uid);
+  if (o.s).kind <> 'meet' then raise exception 'live_not_yours'; end if;
+  perform private.live_end_session(p_session);
 end $$;
 
 -- block someone you share a session with: out of each other's sessions now, and links between you stop working
@@ -454,7 +494,8 @@ create or replace function public.live_invite(p_session uuid) returns text langu
 create or replace function public.live_peek(p_code text) returns jsonb language sql stable security invoker set search_path = '' as $$ select private.live_peek(p_code) $$;
 create or replace function public.live_join(p_code text, p jsonb) returns uuid language sql security invoker set search_path = '' as $$ select private.live_join(p_code, p) $$;
 create or replace function public.live_admit(p_session uuid, p_user uuid, p_yes boolean) returns void language sql security invoker set search_path = '' as $$ select private.live_admit(p_session, p_user, p_yes) $$;
-create or replace function public.live_sharing(p_session uuid, p_on boolean, p_minutes integer default null) returns void language sql security invoker set search_path = '' as $$ select private.live_sharing(p_session, p_on, p_minutes) $$;
+create or replace function public.live_sharing(p_session uuid, p_on boolean, p_minutes integer default null, p_marker text default null) returns void language sql security invoker set search_path = '' as $$ select private.live_sharing(p_session, p_on, p_minutes, p_marker) $$;
+create or replace function public.live_done(p_session uuid) returns void language sql security invoker set search_path = '' as $$ select private.live_done(p_session) $$;
 create or replace function public.live_post(p jsonb) returns jsonb language sql security invoker set search_path = '' as $$ select private.live_post(p) $$;
 create or replace function public.live_read() returns jsonb language sql stable security invoker set search_path = '' as $$ select private.live_read() $$;
 create or replace function public.live_leave(p_session uuid, p_end boolean default false) returns void language sql security invoker set search_path = '' as $$ select private.live_leave(p_session, p_end) $$;
@@ -471,7 +512,7 @@ do $$ declare f record; begin
   for f in select p.oid::regprocedure as sig, n.nspname, p.proname from pg_proc p join pg_namespace n on n.oid = p.pronamespace where p.proname like 'live\_%' and n.nspname in ('public', 'private', 'live_door') loop
     execute format('revoke execute on function %s from public, anon, authenticated', f.sig);
     -- helpers stay closed to everyone; the app's functions open to signed-in people only
-    if f.nspname in ('public', 'live_door') or f.proname in ('live_ready', 'live_adult', 'live_create', 'live_invite', 'live_peek', 'live_join', 'live_admit', 'live_sharing', 'live_post', 'live_read', 'live_leave', 'live_finish', 'live_arrive', 'live_extend', 'live_place', 'live_block', 'live_web_invite') then
+    if f.nspname in ('public', 'live_door') or f.proname in ('live_ready', 'live_adult', 'live_create', 'live_invite', 'live_peek', 'live_join', 'live_admit', 'live_sharing', 'live_post', 'live_read', 'live_leave', 'live_finish', 'live_arrive', 'live_extend', 'live_place', 'live_block', 'live_done', 'live_web_invite') then
       execute format('grant execute on function %s to authenticated', f.sig);
     end if;
   end loop;

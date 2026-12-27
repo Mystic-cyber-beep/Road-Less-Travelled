@@ -1,0 +1,37 @@
+# Pick me up: the app is on foot; Sam drives, suggests another entrance, the app says yes, both arrive
+appId: app.roadlesstravelled
+---
+- runScript: { file: step.js, env: { STEP: 'me?from=-35.0200,138.8000&to=-35.0190,138.8010&speed=1.4' } }
+- runFlow: { file: go.yaml, env: { LINK: 'roadlesstravelled://live/new?kind=meet' } }
+- extendedWaitUntil: { visible: 'Pick me up', timeout: 20000 }
+- tapOn: 'Pick me up'
+- tapOn: 'Where to pick me up.*'
+- tapOn: '.*[Tt]he middle of the map.*'
+- scrollUntilVisible: { element: 'Main entrance', direction: DOWN }
+- tapOn: 'Main entrance'
+- takeScreenshot: 09-pick-me-up
+- tapOn: 'Ask for a pick-up'
+- waitForAnimationToEnd: { timeout: 6000 }
+- runFlow: close-share.yaml
+- extendedWaitUntil: { visible: 'They can see where you are', timeout: 20000 }
+- runScript: { file: step.js, env: { STEP: 'join?who=Sam' } }
+- runScript: { file: step.js, env: { STEP: 'share?who=Sam' } }
+- runScript: { file: step.js, env: { STEP: 'drive?who=Sam&from=-35.0350,138.7900&to=-35.0205,138.8005&speed=16' } }
+- runScript: { file: step.js, env: { STEP: 'suggest?who=Sam&at=-35.0195,138.8005&name=Test%20Library&note=Pick-up%20bay' } }
+- extendedWaitUntil: { visible: 'Test Library', timeout: 30000 }
+- takeScreenshot: 09-suggests-instead
+- tapOn: 'Works for me'
+- extendedWaitUntil: { visible: '.*both agreed to this place.*', timeout: 20000 }
+- takeScreenshot: 09-agreed
+- tapOn: 'See the map'
+- extendedWaitUntil: { visible: 'See everyone', timeout: 20000 }
+- waitForAnimationToEnd: { timeout: 8000 }
+- takeScreenshot: 09-pickup-map
+- tapOn: 'Sharing with Sam.*'
+- runScript: { file: step.js, env: { STEP: 'arrive?who=Sam' } }
+- extendedWaitUntil: { visible: 'Sam is there.*', timeout: 30000 }
+- takeScreenshot: 09-sam-is-there
+- tapOn: 'I.m in the car'
+- extendedWaitUntil: { notVisible: 'Sharing with Sam.*', timeout: 20000 }
+- runScript: { file: step.js, env: { STEP: check, WANT: 'sharing=0,positions=0' } }
+- runFlow: finish.yaml

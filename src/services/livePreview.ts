@@ -15,7 +15,7 @@ import type { Backend, Card } from './live';
 const KEY = 'live:preview';
 interface Bot { id: string; name: string; color: string; marker: string; path: LonLat[]; speed: number; bornAt: number; joinAt: number; askAt?: number; admitted?: boolean; gone?: boolean; stopAfterM?: number; quietAfterM?: number }
 interface Sess {
-  id: string; kind: LiveKind; title: string | null; createdAt: number; endsAt: number; maxEndsAt: number; untilFinish: boolean; meeting: any; bots: Bot[];
+  id: string; kind: LiveKind; title: string | null; createdAt: number; endsAt: number; maxEndsAt: number; untilFinish: boolean; meeting: any; pickup?: any; mutual?: boolean; agreedAt?: number; bots: Bot[];
   me: Card & { sharing: boolean; until: number | null; status: string; statusAt: number; access: any; pos: any };
 }
 let all: Sess[] | null = null;
@@ -65,6 +65,7 @@ function botMember(b: Bot, s: Sess, now: number) {
   const base = { id: b.id, me: false, host: false, name: b.name, color: b.color, marker: b.marker, access: null as any, status_at: b.joinAt, until: s.endsAt };
   if (s.kind === 'convoy' && !b.admitted) return { ...base, status: 'asked', sharing: false, pos: null };
   if (s.kind === 'share') return { ...base, status: 'in', sharing: false, pos: null };
+  if (s.mutual && !s.me.sharing) return { ...base, status: 'in', sharing: false, pos: null };
   if (!b.path.length) return { ...base, status: 'in', sharing: true, pos: null };
   let m = Math.max(0, (now - b.joinAt) / 1000) * b.speed / PACE, at = now, moving = true;
   if (b.stopAfterM != null && m > b.stopAfterM) { m = b.stopAfterM; moving = false; }
@@ -85,12 +86,12 @@ async function cast(s: Sess) {
   const here = (await getHere().catch(() => null)) ?? ([138.6, -34.93] as LonLat);
   const to: LonLat = s.meeting ? [s.meeting.lon, s.meeting.lat] : here;
   const now = Date.now(), who = s.kind === 'convoy' ? CAST : CAST.slice(0, 1);
-  s.bots = who.map((b, i) => ({ ...b, ...(s.kind === 'convoy' ? {} : { quietAfterM: undefined, stopAfterM: undefined }), path: [], bornAt: now, joinAt: now + (4000 + i * 3000) * PACE }));
+  s.bots = who.map((b, i) => ({ ...b, ...(s.kind === 'convoy' ? {} : { quietAfterM: undefined, stopAfterM: undefined }), ...(s.pickup === 'host_drives' ? { marker: 'walkhat', speed: 1.4 } : s.pickup ? { marker: 'car' } : {}), path: [], bornAt: now, joinAt: now + (4000 + i * 3000) * PACE }));
   await save();
   if (s.kind === 'share') return;
   for (let i = 0; i < s.bots.length; i++) {
     // from different sides, each heading for the same place (or past you, when there isn't one)
-    const from = off(to, s.kind === 'meet' ? 3 : 2.5 + i, [40, 165, 285][i]);
+    const from = off(to, s.pickup === 'host_drives' ? 0.5 : s.kind === 'meet' ? 3 : 2.5 + i, [40, 165, 285][i]);
     const path = await roadPath(from, s.meeting ? to : off(to, 2, [220, 345, 105][i]));
     s.bots[i] = { ...s.bots[i], path, joinAt: Math.max(Date.now(), s.bots[i].joinAt) };
     await save();
@@ -105,7 +106,7 @@ export const preview: Backend = {
     const now = Date.now(), kind = p.kind;
     const s: Sess = {
       id: `demo-${now}`, kind, title: p.title ?? null, createdAt: now, endsAt: now + clampMin(kind, p.minutes) * 60_000, maxEndsAt: now + LIMITS[kind].maxMin * 60_000,
-      untilFinish: kind === 'share' && !!p.until_finish, meeting: p.meeting ? { ...p.meeting, at: now } : null, bots: [],
+      untilFinish: kind === 'share' && !!p.until_finish, meeting: p.meeting ? { ...p.meeting, at: now } : null, pickup: p.pickup ?? null, mutual: !!p.mutual, bots: [],
       me: { name: p.name, color: p.color, marker: p.marker, sharing: kind === 'share' || !!p.sharing, until: now + clampMin(kind, p.minutes) * 60_000, status: 'in', statusAt: now, access: null, pos: null },
     };
     all = [...(await load()), s];
@@ -118,9 +119,10 @@ export const preview: Backend = {
   async peek() { throw new Error('live_link'); },
   async join() { throw new Error('live_link'); },
   async admit(id, user, yes) { const s = await mine(id); s.bots = yes ? s.bots.map((b) => (b.id === user ? { ...b, admitted: true, joinAt: Date.now() } : b)) : s.bots.filter((b) => b.id !== user); await save(); },
-  async sharing(id, on, minutes) {
+  async done(id) { await drop(id); },
+  async sharing(id, on, minutes, marker) {
     const s = await mine(id);
-    s.me = { ...s.me, sharing: on, status: 'in', until: on ? Math.min(s.endsAt, Date.now() + (minutes ?? 1440) * 60_000) : null, pos: on ? s.me.pos : null, access: on ? s.me.access : null };
+    s.me = { ...s.me, marker: marker ?? s.me.marker, sharing: on, status: 'in', until: on ? Math.min(s.endsAt, Date.now() + (minutes ?? 1440) * 60_000) : null, pos: on ? s.me.pos : null, access: on ? s.me.access : null };
     await save();
   },
   async post(p) {
@@ -135,7 +137,8 @@ export const preview: Backend = {
     if (live.length !== all!.length) { all = live; await save(); }
     return {
       now, sessions: live.map((s) => ({
-        id: s.id, kind: s.kind, title: s.title, host: true, ends_at: s.endsAt, max_ends_at: s.maxEndsAt, until_finish: s.untilFinish, meeting: s.meeting,
+        id: s.id, kind: s.kind, title: s.title, host: true, ends_at: s.endsAt, max_ends_at: s.maxEndsAt, until_finish: s.untilFinish, meeting: s.meeting, pickup: s.pickup ?? null, mutual: !!s.mutual,
+        agreed: s.kind === 'meet' && !!s.meeting && !!s.bots.length && now > Math.max(s.bots[0].joinAt, s.meeting.at) + 2500 * PACE, suggestion: null,
         members: [
           { id: 'me', me: true, host: true, name: s.me.name, color: s.me.color, marker: s.me.marker, status: s.me.status, status_at: s.me.statusAt, sharing: s.me.sharing, until: s.me.until, access: s.me.access, pos: s.me.sharing ? s.me.pos : null },
           ...s.bots.filter((b) => (b.admitted || s.kind !== 'convoy' ? b.joinAt : b.bornAt + 3000) <= now).map((b) => botMember(b, s, now)),
@@ -155,6 +158,6 @@ export const preview: Backend = {
     if (s.kind === 'share') await drop(id); else await save();
   },
   async extend(id, minutes) { const s = await mine(id); s.endsAt = Math.min(s.maxEndsAt, s.endsAt + minutes * 60_000); if (s.me.sharing) s.me.until = s.endsAt; await save(); },
-  async place(id, what, pin) { const s = await mine(id), p = pin ? { ...pin, at: Date.now() } : null; if (what === 'meeting') s.meeting = p; else s.me.access = p; await save(); },
+  async place(id, what, pin) { const s = await mine(id), p = pin ? { ...pin, at: Date.now() } : null; if (what === 'meeting') s.meeting = p; else if (what === 'access') s.me.access = p; await save(); },
   async block(user) { for (const s of await load()) s.bots = s.bots.filter((b) => b.id !== user); await save(); },
 };

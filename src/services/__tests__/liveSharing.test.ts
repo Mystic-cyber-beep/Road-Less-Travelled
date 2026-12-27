@@ -176,6 +176,7 @@ d('live sharing between accounts', () => {
     await drive(ben, fix(-35.05, 138.9));
     expect(other(await see(ana, id), 'Ben').pos.lat).toBe(-35.05);
     expect(other(await see(ben, id), 'Ana').pos.lat).toBe(-35);
+    await ben.live.agreeSpot(id, (await see(ben, id))!.meeting!);
     later(90); // drives in, parks, and a minute passes
     ben.live.onRecordedFixes([fix(-35.1002, 138.7, { ago: 60_000, speed: 0 }), fix(-35.1002, 138.7, { speed: 0 })]);
     await until(() => ben.live.liveState().sessions.some((s) => s.members.some((m) => m.me && m.status === 'arrived')));
@@ -188,6 +189,43 @@ d('live sharing between accounts', () => {
     expect(other(await see(ben, id), 'Ana').pos).toBeNull();
     await ana.live.endSession(id);
     expect(await see(ben, id)).toBeNull();
+  });
+
+  test('Pick me up: someone walking and someone driving agree on a place, and it ends for both', async () => {
+    const id = await ana.live.createSession({ kind: 'meet', pickup: 'host_rides', minutes: 60, sharing: true, meeting: { lat: -35.1, lon: 138.7, name: 'Test Beach', note: 'Main entrance' } });
+    const code = ana.live.liveState().codes[id];
+    expect(await ben.live.peekInvite(code)).toMatchObject({ kind: 'meet', pickup: 'host_rides', from: 'Ana' });
+    await ben.live.joinInvite(code);
+    const old = (await see(ben, id))!;
+    await ana.live.setMeeting(id, { lat: -35.2, lon: 138.7, name: 'Test Jetty', note: null }); // Ana thinks again
+    await ben.live.agreeSpot(id, old.meeting!).then(() => { throw new Error('should not work'); }, (e: any) => expect(ben.live.liveProblem(e)).toMatch(/changed just now/));
+    const now = (await see(ben, id))!;
+    expect(now).toMatchObject({ agreed: false, meeting: { name: 'Test Beach', note: 'Main entrance' }, suggestion: { name: 'Test Jetty', mine: false } });
+    await ben.live.agreeSpot(id, now.suggestion!);
+    expect(await see(ana, id)).toMatchObject({ agreed: true, suggestion: null, meeting: { name: 'Test Jetty' } });
+    ben.store.store.set({ recording: { activity: 'walk', state: 'recording' } as any });
+    await ben.live.startSharing(id);
+    expect(other(await see(ana, id), 'Ben').marker).toBe('walk'); // how they travel now, not when they joined
+    ben.store.store.set({ recording: null });
+    // Ana waits on foot at the very spot: her sharing carries on until she says she's there
+    later(90);
+    ana.live.onRecordedFixes([fix(-35.2, 138.7, { ago: 60_000, speed: 0 }), fix(-35.2, 138.7, { speed: 0 })]);
+    await until(() => ana.live.liveState().sentAt != null);
+    expect(other(await see(ben, id), 'Ana')).toMatchObject({ status: 'in', sharing: true, pos: { lat: -35.2 } });
+    // no reception after the app was closed: the place still shows, nobody's position does
+    airplane = true;
+    ben = await boot(ben.disk);
+    await ben.live.loadLive();
+    const kept = ben.live.liveState().sessions.find((s) => s.id === id)!;
+    expect(kept.meeting).toMatchObject({ name: 'Test Jetty' });
+    expect(kept.members.every((m) => m.pos == null)).toBe(true);
+    airplane = false;
+    await ben.cloud.initCloud();
+    await ana.live.arrive(id);
+    expect(other(await see(ben, id), 'Ana').status).toBe('arrived');
+    await ben.live.doneMeeting(id);
+    expect(await see(ana, id)).toBeNull();
+    expect(await rows('select count(*) n from private.live_positions')).toBe(0);
   });
 
   test('Convoy of five: let in one by one, one opts out, the leader stops and leaves', async () => {

@@ -37,7 +37,9 @@ export default function JoinLive() {
   if (ready && !adult) return <AdultGate />;
   if (wrong) return <Empty icon="link-outline" title="This invitation can’t be opened" text={wrong} action={<Button title="OK" kind="secondary" onPress={() => router.replace('/live')} />} />;
   if (!p) return <View style={{ flex: 1, justifyContent: 'center', backgroundColor: t.bg }}><ActivityIndicator color={t.primary} /></View>;
-  const w = WORDS[p.kind];
+  const w = p.pickup ? {
+    ...WORDS.meet, is: (n: string) => (p.pickup === 'host_rides' ? `${n} is asking for a pick-up` : `${n} can pick you up`), go: 'See where',
+  } : WORDS[p.kind];
   const join = async () => {
     setBusy(true);
     try { const id = await joinInvite(code ?? ''); router.replace({ pathname: '/live/[id]', params: { id } }); }

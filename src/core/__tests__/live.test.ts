@@ -1,12 +1,13 @@
-import { LiveMember, LiveSession, aboutMinutes, ago, cleanCode, goTo, hasArrived, leftLabel, memberLine, nearPrivate, readSessions, shareTrail, sharingWith, shouldSend, visible } from '../live';
+import { LiveMember, LiveSession, aboutMinutes, ago, arriveWithin, cleanCode, goTo, hasArrived, iWalk, inviteText, leftLabel, memberLine, nearPrivate, readSessions, shareTrail, sharingWith, shouldSend, spotWarnings, visible } from '../live';
 import { DEFAULT_LOOK, accuracyRing, fadingTrail, readLook, stepMotion } from '../vehicleMarkers';
 import { haversine, LonLat } from '../geo';
+import { googleMapsUrl } from '../router';
 
 const now = Date.UTC(2026, 11, 28, 3, 0, 0), min = 60_000;
 const at = (m: number): LonLat => [138.6 + m / 91_300, -34.92];
 const pos = (p = {}) => ({ lat: -34.92, lon: 138.6, acc: 8, heading: 90, moving: false, at: now - 5000, trail: [], ...p });
 const mem = (p: Partial<LiveMember> = {}): LiveMember => ({ id: 'b', me: false, host: false, name: 'Ben Lee', color: '#3A86FF', marker: 'car', status: 'in', sharing: true, until: now + min * 30, pos: pos(), statusAt: null, access: null, ...p });
-const ses = (p: Partial<LiveSession> = {}): LiveSession => ({ id: 's', kind: 'convoy', title: null, host: true, endsAt: now + 60 * min, maxEndsAt: now + 600 * min, untilFinish: false, meeting: null, members: [mem()], ...p });
+const ses = (p: Partial<LiveSession> = {}): LiveSession => ({ id: 's', kind: 'convoy', title: null, host: true, endsAt: now + 60 * min, maxEndsAt: now + 600 * min, untilFinish: false, meeting: null, pickup: null, mutual: false, agreed: false, suggestion: null, members: [mem()], ...p });
 
 describe('what is said about someone', () => {
   test('fresh, late and old positions are never dressed up', () => {
@@ -125,5 +126,27 @@ describe('the personal marker', () => {
     expect(accuracyRing([138.6, -34.92], 5)).toBeNull();
     expect(readLook({ drive: 'spaceship', trail: false })).toEqual({ ...DEFAULT_LOOK, trail: false });
     expect(readLook(null)).toEqual(DEFAULT_LOOK);
+  });
+});
+
+describe('meeting places', () => {
+  test('near home, beside a fast road or nowhere near a road is said; unknown roads are not guessed at', () => {
+    const p: [number, number] = [138.6, -34.9];
+    expect(spotWarnings(p, [[138.601, -34.9]], null)).toEqual(['home']);
+    expect(spotWarnings(p, [], null)).toEqual([]);
+    expect(spotWarnings(p, [], [])).toEqual(['no-road']);
+    expect(spotWarnings(p, [], [{ h: 'motorway_link', m: 12 }, { h: 'residential', m: 60 }])).toEqual(['motorway']);
+    expect(spotWarnings(p, [], [{ h: 'motorway', m: 30 }, { h: 'residential', m: 8 }])).toEqual([]);
+  });
+  test('the walker gets the way on foot, the driver the way by road', () => {
+    const me = (host: boolean, marker: any) => ({ me: true, host, marker }) as any;
+    expect(iWalk({ pickup: 'host_rides', host: true, members: [me(true, 'car')] } as any)).toBe(true);
+    expect(iWalk({ pickup: 'host_rides', host: false, members: [me(false, 'car')] } as any)).toBe(false);
+    const s = (p: any) => arriveWithin(ses({ kind: 'meet', members: [mem({ me: true })], ...p }));
+    expect([s({}), s({ agreed: true }), s({ agreed: true, pickup: 'host_drives' }), s({ agreed: true, pickup: 'host_rides' }), s({ pickup: 'host_drives' })]).toEqual([null, 120, 50, null, null]);
+    expect(iWalk({ pickup: null, host: true, members: [me(true, 'walkdog')] } as any)).toBe(true);
+    expect(googleMapsUrl([138.6, -34.9], { walk: true })).toContain('travelmode=walking');
+    expect(googleMapsUrl([138.6, -34.9])).toContain('travelmode=driving');
+    expect(inviteText('meet', 'u', 0, 'Test Beach', 'host_rides')).toContain('Can you pick me up at Test Beach?');
   });
 });

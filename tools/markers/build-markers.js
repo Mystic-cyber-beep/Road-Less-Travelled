@@ -14,6 +14,7 @@ const glass = (d) => `<path d="${d}" fill="${F}"/>`;
 const wheel = (x, y, w = 4, h = 9) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="1.6" fill="${F}"/>`;
 const line = (d, w = 1.6, c = F) => `<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
 
+const BODY = 'M32 25 L30.5 39 L23 55 M30.5 39 L38 45 L40 56 M32 26 L39 34 L45 32';
 const ART = {
   car: `<path d="M22 20 Q22 9 32 9 Q42 9 42 20 L43 45 Q43 55 32 55 Q21 55 21 45 Z" fill="${I}" stroke="${F}" stroke-width="2.2"/>
     <path d="M20.6 26 l-3 2 M43.4 26 l3 2" stroke="${F}" stroke-width="2.6" stroke-linecap="round"/>
@@ -31,6 +32,13 @@ const ART = {
   // a person, not turned with the heading: a hiker upside down helps nobody
   walk: `<circle cx="34" cy="12.5" r="6" fill="${I}" stroke="${F}" stroke-width="2.2"/><rect x="18.5" y="20" width="10" height="17" rx="4" fill="${A}" stroke="${F}" stroke-width="2.2" transform="rotate(6 23 28)"/>
     ${line('M33 24 L30.5 39 L23 55 M30.5 39 L39 45 L41 56 M33 25 L41 34 L47 33', 9)}${line('M33 24 L30.5 39 L23 55 M30.5 39 L39 45 L41 56 M33 25 L41 34 L47 33', 5, I)}${line('M48 27 L46 57', 2.2)}`,
+  // the same person, a few ways: nothing about who they are, just easier to tell apart
+  walkhat: `<circle cx="32" cy="14" r="6" fill="${I}" stroke="${F}" stroke-width="2.2"/><path d="M21 12.5 Q32 8.5 43 12.5 Q32 15.5 21 12.5 Z M26.5 11 Q27 4.5 32 4.5 Q37 4.5 37.5 11 Z" fill="${A}" stroke="${F}" stroke-width="2.2" stroke-linejoin="round"/>
+    ${line(BODY, 9)}${line(BODY, 5, I)}`,
+  walkumbrella: `<circle cx="30" cy="19" r="5.4" fill="${I}" stroke="${F}" stroke-width="2.2"/>${line('M41 13 V34', 2.4)}<path d="M20 14 Q22 3 38 3 Q56 4 58 15 Q53 11.5 48.5 14.5 Q44 11 39 14 Q34 10.5 29.5 13.8 Q25 11 20 14 Z" fill="${A}" stroke="${F}" stroke-width="2.2" stroke-linejoin="round"/>
+    ${line('M30 29 L29 42 L23 56 M29 42 L36 47 L38 57 M30 30 L35 36 L41 33', 9)}${line('M30 29 L29 42 L23 56 M29 42 L36 47 L38 57 M30 30 L35 36 L41 33', 5, I)}`,
+  walkdog: `<circle cx="22" cy="12.5" r="5.6" fill="${I}" stroke="${F}" stroke-width="2.2"/>${line('M21 23 L20 38 L14 54 M20 38 L27 44 L28 55 M21 24 L28 32 L34 31', 8.5)}${line('M21 23 L20 38 L14 54 M20 38 L27 44 L28 55 M21 24 L28 32 L34 31', 4.8, I)}${line('M34 31 L48 41', 1.8)}
+    <path d="M37 42 L49 42 L51 37 L56.5 39 L58 42.5 L54 45 L53 55 L49.5 55 L49 49.5 L41.5 49.5 L41 55 L37.5 55 L37 47 L33.5 41 Z" fill="${A}" stroke="${F}" stroke-width="2.2" stroke-linejoin="round"/>`,
   bicycle: `${wheel(30, 4, 4, 17)}${wheel(30, 43, 4, 17)}${line('M20 20 Q32 15 44 20', 4)}${line('M20.3 20 Q32 15.3 43.7 20', 1.4, I)}${line('M32 18 V46', 4.4)}
     <path d="M23.5 31 Q32 22 40.5 31 Q39 39 32 40 Q25 39 23.5 31 Z" fill="${I}" stroke="${F}" stroke-width="2.2"/><circle cx="32" cy="28.5" r="5.6" fill="${A}" stroke="${F}" stroke-width="2.2"/>`,
 };

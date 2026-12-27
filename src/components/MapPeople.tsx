@@ -3,7 +3,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { AccessibilityInfo } from 'react-native';
 import { LonLat } from '../core/geo';
 import { LiveMember, LiveSession, memberLine, visible } from '../core/live';
-import { MarkerId, Motion, accuracyRing, fadingTrail, markerFor, stepMotion } from '../core/vehicleMarkers';
+import { MarkerId, Motion, accuracyRing, fadingTrail, markerFor, onFoot, stepMotion } from '../core/vehicleMarkers';
 import { useLook } from '../services/mapLook';
 import { useApp } from '../state/store';
 import { WANDER_AMBER, useTheme } from '../theme';
@@ -13,6 +13,7 @@ export const MARKER_ART: Record<Exclude<MarkerId, 'dot'>, number> = {
   car: require('../../assets/markers/car.png'), '4wd': require('../../assets/markers/fourwd.png'), motorbike: require('../../assets/markers/motorbike.png'),
   campervan: require('../../assets/markers/campervan.png'), caravan: require('../../assets/markers/caravan.png'), truck: require('../../assets/markers/truck.png'),
   bicycle: require('../../assets/markers/bicycle.png'), walk: require('../../assets/markers/walk.png'),
+  walkhat: require('../../assets/markers/walkhat.png'), walkumbrella: require('../../assets/markers/walkumbrella.png'), walkdog: require('../../assets/markers/walkdog.png'),
 };
 const IMAGES = { ...Object.fromEntries(Object.entries(MARKER_ART).map(([k, v]) => [`rlt-m-${k}`, v])), 'rlt-m-nib': require('../../assets/markers/nib.png') } as Record<string, number>;
 export const MarkerImages = () => <Images images={IMAGES} />;
@@ -76,7 +77,7 @@ export function MeMarker() {
   // pictures come from the point's own properties: a picture named directly in a layer isn't drawn on Android
   const point = useMemo((): GeoJSON.FeatureCollection => (!shown ? emptyFC : {
     type: 'FeatureCollection',
-    features: [{ type: 'Feature', geometry: { type: 'Point', coordinates: shown }, properties: { color: me.color, icon: id === 'dot' ? '' : `rlt-m-${id}`, walk: id === 'walk' ? 1 : 0, turn: heading ?? 0, nib: heading == null ? '' : 'rlt-m-nib' } }],
+    features: [{ type: 'Feature', geometry: { type: 'Point', coordinates: shown }, properties: { color: me.color, icon: id === 'dot' ? '' : `rlt-m-${id}`, walk: onFoot(id) ? 1 : 0, turn: heading ?? 0, nib: heading == null ? '' : 'rlt-m-nib' } }],
   }), [shown?.[0], shown?.[1], me.color, id, heading]);
   return (
     <>
@@ -116,7 +117,7 @@ export function PeopleLayers({ sessions, now, onPress }: { sessions: LiveSession
         type: 'Feature', geometry: { type: 'Point', coordinates: [p.lon, p.lat] },
         properties: {
           key: `${s.id}|${m.id}`, color: m.color, name: m.name, line: `${l.state} · ${l.when}${l.rough ? '\nrough location' : ''}`, o: old ? 0.6 : 1,
-          icon: m.marker === 'dot' ? '' : `rlt-m-${m.marker}`, walk: m.marker === 'walk' ? 1 : 0, turn: p.heading ?? 0, nib: p.heading != null && !old && p.moving ? 'rlt-m-nib' : '',
+          icon: m.marker === 'dot' ? '' : `rlt-m-${m.marker}`, walk: onFoot(m.marker) ? 1 : 0, turn: p.heading ?? 0, nib: p.heading != null && !old && p.moving ? 'rlt-m-nib' : '',
         },
       };
     }),

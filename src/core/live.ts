@@ -1,5 +1,5 @@
 import { LonLat, haversine } from './geo';
-import { MarkerId, Motion, isMarker } from './vehicleMarkers';
+import { MarkerId, Motion, isMarker, onFoot } from './vehicleMarkers';
 
 /**
  * Live sharing: Share my journey, Meet Up and Convoy. The rules here are the same for the real
@@ -10,10 +10,11 @@ import { MarkerId, Motion, isMarker } from './vehicleMarkers';
  */
 export type LiveKind = 'share' | 'meet' | 'convoy';
 export const KIND_LABEL: Record<LiveKind, string> = { share: 'Share my journey', meet: 'Meet Up', convoy: 'Convoy' };
+export type Pickup = 'host_rides' | 'host_drives';
 export type MemberStatus = 'asked' | 'in' | 'arrived' | 'finished' | 'left';
 
-export interface LivePin { lat: number; lon: number; name: string | null; note: string | null; at: number }
-export interface LivePos { lat: number; lon: number; acc: number | null; heading: number | null; moving: boolean; at: number; trail: LonLat[] }
+export interface LivePin { lat: number; lon: number; name: string | null; note: string | null; at: number; stamp?: number }
+export interface LivePos { lat: number; lon: number; acc: number | null; heading: number | null; moving: boolean; at: number; trail: LonLat[]; low?: boolean }
 export interface LiveMember {
   id: string; me: boolean; host: boolean; name: string; color: string; marker: MarkerId;
   status: MemberStatus; sharing: boolean; until: number | null; pos: LivePos | null;
@@ -25,6 +26,14 @@ export interface LiveMember {
 export interface LiveSession {
   id: string; kind: LiveKind; title: string | null; host: boolean; endsAt: number; maxEndsAt: number;
   untilFinish: boolean; meeting: LivePin | null; members: LiveMember[];
+  /** Meet Up where one is on foot and the other drives: whether the person who set it up rides or drives */
+  pickup: Pickup | null;
+  /** they don't know each other: only the meeting place shows until both choose to share */
+  mutual: boolean;
+  /** both have said yes to the place */
+  agreed: boolean;
+  /** another place, waiting for the other person's yes */
+  suggestion: (LivePin & { mine: boolean }) | null;
 }
 
 export const MIN = 60_000;
@@ -58,7 +67,7 @@ export interface MemberLine { state: string; when: string | null; fresh: Fresh |
 /** What to say about someone. Refusals and never-answered look the same: "Not sharing". */
 export function memberLine(m: LiveMember, now: number): MemberLine {
   if (m.status === 'asked') return { state: 'Waiting to join', when: null, fresh: null, rough: false };
-  if (m.status === 'arrived') return { state: 'Arrived and parked', when: m.statusAt ? clock(m.statusAt) : null, fresh: null, rough: false };
+  if (m.status === 'arrived') return { state: onFoot(m.marker) ? 'Arrived and waiting' : 'Arrived and parked', when: m.statusAt ? clock(m.statusAt) : null, fresh: null, rough: false };
   if (m.status === 'finished') return { state: 'Finished their drive', when: m.statusAt ? clock(m.statusAt) : null, fresh: null, rough: false };
   if (!m.sharing || !m.pos || (m.until != null && m.until <= now)) return { state: m.sharing && !m.pos ? 'Waiting for their location' : 'Not sharing', when: null, fresh: null, rough: false };
   const fresh = freshness(m.pos.at, now);
@@ -115,9 +124,19 @@ export function shareTrail(track: LonLat[], spots: LonLat[], maxM = 1500, maxPts
 export const round5 = (n: number) => Math.round(n * 1e5) / 1e5;
 
 /** Parked at the agreed spot: stopped, close, and with a position good enough to say so. */
-export function hasArrived(meeting: LivePin | null, p: { lat: number; lon: number; acc: number | null }, m: Motion, now: number): boolean {
+export function hasArrived(meeting: LivePin | null, p: { lat: number; lon: number; acc: number | null }, m: Motion, now: number, within = 120): boolean {
   if (!meeting || m.moving || m.slowSince == null || now - m.slowSince < 45_000) return false;
-  return (p.acc ?? 999) <= 60 && haversine([meeting.lon, meeting.lat], [p.lon, p.lat]) <= 120;
+  return (p.acc ?? 999) <= 60 && haversine([meeting.lon, meeting.lat], [p.lon, p.lat]) <= within;
+}
+/**
+ * How close counts as arriving by itself, or null for "wait to be told". Never before both agreed on the
+ * place (asking for a pick-up from where you stand must not end your own sharing). In a pick-up only the
+ * driver arrives by themselves, and closer in: whoever waits on foot has a hand free to say "I'm here".
+ */
+export function arriveWithin(s: LiveSession): number | null {
+  if (s.kind !== 'meet') return 120;
+  if (!s.agreed || s.suggestion) return null;
+  return !s.pickup ? 120 : iWalk(s) ? null : 50;
 }
 
 /** A rough "how far", straight across the map (never a promise about the road). */
@@ -146,7 +165,33 @@ export function goTo(m: LiveMember, s: LiveSession, now: number): GoTarget {
     warn: `This is where the phone says ${first} is, within about ${Math.max(5, Math.round(m.pos.acc ?? 0))} m. It can’t tell a bridge from the road below, or which side of a divided road. Check how to reach it before you go.`,
   };
 }
-export function appleMapsUrl(p: LivePin): string { return `https://maps.apple.com/?daddr=${p.lat.toFixed(6)},${p.lon.toFixed(6)}&dirflg=d`; }
+/** On foot in this one? A pick-up says so; otherwise the marker does. */
+export function iWalk(s: LiveSession): boolean {
+  const me = s.members.find((m) => m.me);
+  return s.pickup ? (s.pickup === 'host_rides') === s.host : !!me && onFoot(me.marker);
+}
+/** About how long on foot (roads and paths are longer than a straight line). */
+export const aboutWalkMinutes = (m: number) => Math.max(1, Math.round((m * 1.3) / 80));
+
+export type SpotWarning = 'home' | 'motorway' | 'no-road';
+/** What to say about a chosen meeting place, from what is on the phone. Silence means "nothing known against it", never "safe". */
+export function spotWarnings(p: LonLat, spots: LonLat[], roads: { h: string; m: number }[] | null): SpotWarning[] {
+  const out: SpotWarning[] = nearPrivate(p, spots) ? ['home'] : [];
+  if (!roads) return out;
+  const fast = (h: string) => /^(motorway|trunk)/.test(h);
+  const by = (f: (h: string) => boolean) => Math.min(Infinity, ...roads.filter((r) => f(r.h)).map((r) => r.m));
+  const ordinary = by((h) => !fast(h)), big = by(fast);
+  if (big <= 40 && big < ordinary) out.push('motorway');
+  else if (Math.min(ordinary, big) > 150) out.push('no-road');
+  return out;
+}
+export const SPOT_WARNING: Record<SpotWarning, string> = {
+  home: 'This is close to where your trips often start or end, maybe home. A public place nearby keeps that private.',
+  motorway: 'This looks closest to a main road where stopping and walking may not be safe. Pick a side street, car park or entrance.',
+  'no-road': 'No road we know of comes close to here. Pick somewhere a car can stop.',
+};
+
+export function appleMapsUrl(p: LivePin, walk = false): string { return `https://maps.apple.com/?daddr=${p.lat.toFixed(6)},${p.lon.toFixed(6)}&dirflg=${walk ? 'w' : 'd'}`; }
 
 // ───────────────────────── links
 export const LIVE_CODE = /^[A-HJ-NP-Z2-9]{16}$/;
@@ -155,27 +200,30 @@ export const cleanCode = (s: string | null | undefined) => {
   return LIVE_CODE.test(c) ? c : null;
 };
 export const spacedCode = (c: string) => c.replace(/(.{4})(?=.)/g, '$1 ');
-export function inviteText(kind: LiveKind, url: string, endsAt: number, meetingName?: string | null): string {
-  const what = kind === 'share' ? 'I’m sharing my drive with you' : kind === 'meet' ? `Let’s meet${meetingName ? ` at ${meetingName}` : ' up'}` : 'Join our convoy';
-  return `${what} on Road Less Travelled. This private link ${kind === 'convoy' ? 'works' : 'works once,'} until ${clock(endsAt)}:\n${url}`;
+export function inviteText(kind: LiveKind, url: string, endsAt: number, meetingName?: string | null, pickup?: Pickup | null): string {
+  const what = kind === 'share' ? 'I’m sharing my drive with you' : pickup === 'host_rides' ? `Can you pick me up${meetingName ? ` at ${meetingName}` : ''}?` : pickup ? `I can pick you up${meetingName ? ` at ${meetingName}` : ''}` : kind === 'meet' ? `Let’s meet${meetingName ? ` at ${meetingName}` : ' up'}` : 'Join our convoy';
+  return `${what}${/\?$/.test(what) ? ' It’s on' : ' on'} Road Less Travelled. This private link ${kind === 'convoy' ? 'works' : 'works once,'} until ${clock(endsAt)}:\n${url}`;
 }
 
 // ───────────────────────── reading the server's answer
 const num = (x: any): number | null => (typeof x === 'number' && Number.isFinite(x) ? x : null);
+/** The server's own time for a place is kept (`stamp`), so a yes can name exactly what was on the screen. */
 const pin = (x: any): LivePin | null => (x && num(x.lat) != null && num(x.lon) != null ? { lat: x.lat, lon: x.lon, name: x.name ?? null, note: x.note ?? null, at: num(x.at) ?? 0 } : null);
 /** `skew` = this phone's clock minus the server's, so a wrong phone clock can't make old look new. */
 export function readSessions(rows: any, skew: number): LiveSession[] {
   if (!Array.isArray(rows)) return [];
   const t = (x: any) => (num(x) == null ? null : x + skew);
-  const p2 = (x: any) => { const p = pin(x); return p ? { ...p, at: p.at + skew } : null; };
+  const p2 = (x: any) => { const p = pin(x); return p ? { ...p, stamp: p.at, at: p.at + skew } : null; };
   return rows.filter((r) => r && typeof r.id === 'string' && ['share', 'meet', 'convoy'].includes(r.kind)).map((r) => ({
     id: r.id, kind: r.kind, title: r.title ?? null, host: !!r.host, endsAt: t(r.ends_at) ?? 0, maxEndsAt: t(r.max_ends_at) ?? 0,
     untilFinish: !!r.until_finish, meeting: p2(r.meeting),
+    pickup: r.pickup === 'host_rides' || r.pickup === 'host_drives' ? r.pickup : null, mutual: !!r.mutual, agreed: !!r.agreed,
+    suggestion: p2(r.suggestion) ? { ...p2(r.suggestion)!, mine: !!r.suggestion.mine } : null,
     members: (Array.isArray(r.members) ? r.members : []).map((m: any): LiveMember => ({
       id: String(m.id), me: !!m.me, host: !!m.host, name: String(m.name ?? 'Someone'), color: /^#[0-9A-Fa-f]{6}$/.test(m.color) ? m.color : '#3A86FF',
       marker: isMarker(m.marker) ? m.marker : 'dot', status: m.status, sharing: !!m.sharing, until: t(m.until), statusAt: t(m.status_at), access: p2(m.access),
       pos: pin(m.pos) ? {
-        lat: m.pos.lat, lon: m.pos.lon, acc: num(m.pos.acc), heading: num(m.pos.heading), moving: !!m.pos.moving, at: t(m.pos.at) ?? 0,
+        lat: m.pos.lat, lon: m.pos.lon, acc: num(m.pos.acc), heading: num(m.pos.heading), moving: !!m.pos.moving, at: t(m.pos.at) ?? 0, low: !!m.pos.low,
         trail: Array.isArray(m.pos.trail) ? m.pos.trail.filter((q: any) => Array.isArray(q) && num(q[0]) != null && num(q[1]) != null) : [],
       } : null,
     })),

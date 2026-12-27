@@ -4,12 +4,15 @@ import { LonLat, bearingDiff, haversine } from './geo';
  * How you appear on the map: a vehicle seen from above (turning with your direction), a walker, or a
  * plain dot. This only changes the drawing: it is never part of what is recorded.
  */
-export const MARKERS = ['car', '4wd', 'motorbike', 'campervan', 'caravan', 'truck', 'bicycle', 'walk', 'dot'] as const;
+export const MARKERS = ['car', '4wd', 'motorbike', 'campervan', 'caravan', 'truck', 'bicycle', 'walk', 'walkhat', 'walkumbrella', 'walkdog', 'dot'] as const;
 export type MarkerId = (typeof MARKERS)[number];
 export const MARKER_LABEL: Record<MarkerId, string> = {
   car: 'Car', '4wd': '4WD', motorbike: 'Motorbike', campervan: 'Campervan', caravan: 'Towing a caravan',
-  truck: 'Bus or truck', bicycle: 'Bicycle', walk: 'Walker', dot: 'Simple dot',
+  truck: 'Bus or truck', bicycle: 'Bicycle', walk: 'Backpack', walkhat: 'Sun hat', walkumbrella: 'Umbrella', walkdog: 'With a dog', dot: 'Simple dot',
 };
+/** People on foot stay upright on the map, whichever way they walk. */
+export const WALKERS = ['walk', 'walkhat', 'walkumbrella', 'walkdog'] as const satisfies readonly MarkerId[];
+export const onFoot = (m: MarkerId): boolean => (WALKERS as readonly string[]).includes(m);
 export const isMarker = (x: unknown): x is MarkerId => MARKERS.includes(x as MarkerId);
 
 export interface MapLook { drive: MarkerId; walk: MarkerId; trail: boolean }

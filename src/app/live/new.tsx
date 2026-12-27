@@ -3,10 +3,10 @@ import * as Haptics from 'expo-haptics';
 import { router, useLocalSearchParams } from 'expo-router';
 import React, { useEffect, useState } from 'react';
 import { Alert, Pressable, ScrollView, View } from 'react-native';
-import { AdultGate, EyesOnRoad, PreviewNote, said, sendInvite } from '../../components/LiveParts';
+import { AdultGate, EyesOnRoad, PreviewNote, SpotDetails, said, sendInvite } from '../../components/LiveParts';
 import { EndSheet } from '../../components/PlanEndsPicker';
 import { Button, Card, Chip, Divider, Input, T, ToggleRow, ListItem } from '../../components/ui';
-import { KIND_LABEL, LENGTHS, LiveKind } from '../../core/live';
+import { KIND_LABEL, LENGTHS, LiveKind, Pickup } from '../../core/live';
 import { useDriverLocked } from '../../hooks/useDriverLocked';
 import { checkLive, createSession, liveState, useLive } from '../../services/live';
 import { startJourney } from '../../services/tracking';
@@ -34,11 +34,17 @@ export default function NewLive() {
   const [trail, setTrail] = useState(false);
   const [mine, setMine] = useState(true);
   const [as, setAs] = useState<'driver' | 'passenger' | 'walk'>('driver');
+  const [note, setNote] = useState('');
+  const [pickup, setPickup] = useState<Pickup | null>(null);
+  const [strangers, setStrangers] = useState(false); // only the meeting place shows, until both choose otherwise
   const [busy, setBusy] = useState(false);
+  const ride = (v: Pickup | null) => { setPickup(v); setAs(v === 'host_rides' ? 'walk' : 'driver'); };
   useEffect(() => { checkLive().catch(() => {}); }, []);
   if (locked) return <EyesOnRoad />;
   if (!s.adult) return <AdultGate />;
-  const x = TEXT[kind], sharing = kind === 'share' || mine;
+  const x = { ...TEXT[kind], ...(pickup === 'host_rides' ? { head: 'Pick a spot a car can reach. You see them drive in, they see you waiting.', pin: 'Where to pick me up', go: 'Ask for a pick-up' }
+    : pickup ? { head: 'Agree on a spot they can walk to. You see each other on the way.', pin: 'Where to pick them up', go: 'Offer a pick-up' } : {}) };
+  const sharing = kind === 'share' || (mine && !strangers), lengths = strangers ? LENGTHS.meet.slice(0, 2) : LENGTHS[kind];
 
   const go = async () => {
     setBusy(true);
@@ -48,7 +54,7 @@ export default function NewLive() {
         const r = await startJourney(as === 'walk' ? 'passenger' : as, as === 'walk' ? 'walk' : 'drive');
         if (!r.ok) { Alert.alert('Can’t start recording', r.reason ?? 'Unknown problem', [{ text: 'Help', onPress: () => router.push('/tracking-help') }, { text: 'OK' }]); return; }
       }
-      const id = await createSession({ kind, minutes: len.min, until_finish: !!len.untilFinish, title: title.trim() || null, meeting: pin, sharing, showTrail: trail });
+      const id = await createSession({ kind, minutes: len.min, until_finish: !!len.untilFinish, title: title.trim() || null, meeting: pin ? { ...pin, note: note.trim() || null } : null, pickup, mutual: strangers, sharing, showTrail: trail });
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
       router.replace({ pathname: '/live/[id]', params: { id } });
       const made = liveState();
@@ -64,17 +70,26 @@ export default function NewLive() {
           <T>{x.head}</T>
         </View>
         <PreviewNote />
+        {kind === 'meet' ? (
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+            <Chip label="Meet there" icon="flag" selected={!pickup} onPress={() => ride(null)} />
+            <Chip label="Pick me up" icon="walk" selected={pickup === 'host_rides'} onPress={() => ride('host_rides')} />
+            <Chip label="I’ll pick them up" icon="car" selected={pickup === 'host_drives'} onPress={() => ride('host_drives')} />
+          </View>
+        ) : null}
         <View style={{ gap: 8 }}>
           <T variant="label">For how long</T>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-            {LENGTHS[kind].map((l) => <Chip key={l.key} label={l.label} selected={len.key === l.key} onPress={() => setLen(l)} />)}
+            {lengths.map((l) => <Chip key={l.key} label={l.label} selected={len.key === l.key} onPress={() => setLen(l)} />)}
           </View>
           {len.untilFinish ? <T variant="small">Stops by itself when you press Finish, or after 12 hours at most.</T> : null}
         </View>
         <Card style={{ paddingVertical: 4 }}>
           <ListItem icon="flag" title={pin?.name ?? x.pin} subtitle={pin ? x.pin : x.pinSub} onPress={() => setPicking(true)}
             right={pin ? <Pressable onPress={() => setPin(null)} hitSlop={12} accessibilityRole="button" accessibilityLabel="Remove this place"><Ionicons name="close-circle" size={20} color={t.muted} /></Pressable> : undefined} />
-          {kind !== 'share' ? <><Divider /><ToggleRow icon="navigate" title="Share my location too" subtitle="You can switch this on or off any time" value={mine} onChange={setMine} /></> : null}
+          {pin && kind !== 'share' ? <View style={{ paddingBottom: 14 }}><SpotDetails pin={pin} note={note} onNote={setNote} /></View> : null}
+          {kind === 'meet' ? <><Divider /><ToggleRow icon="storefront" title="We don’t know each other" subtitle="Marketplace or delivery: only the meeting place shows, unless you both choose to share" value={strangers} onChange={(v) => { setStrangers(v); if (v && len.min > 120) setLen(LENGTHS.meet[1]); }} /></> : null}
+          {kind !== 'share' && !strangers ? <><Divider /><ToggleRow icon="navigate" title="Share my location too" subtitle="You can switch this on or off any time" value={mine} onChange={setMine} /></> : null}
           {sharing ? <><Divider /><ToggleRow icon="analytics" title="Show my last stretch of road" subtitle="About 1.5 km behind you, never from home" value={trail} onChange={setTrail} /></> : null}
         </Card>
         {kind === 'convoy' ? <Input label="Name (optional)" value={title} onChangeText={setTitle} maxLength={40} placeholder="Sunday hills run" /> : null}
@@ -95,7 +110,7 @@ export default function NewLive() {
         <T variant="small" center>{kind === 'meet' && !pin ? 'Choose where to meet first' : 'Next you choose who to invite. Stop any time with one tap.'}</T>
       </View>
       <EndSheet which={picking ? 'spot' : null} near={mapState.userPos ?? mapState.center} title={x.pin} subtitle={x.pinSub} onClose={() => setPicking(false)}
-        onPick={(e) => { if (e) setPin({ lat: e.lonlat[1], lon: e.lonlat[0], name: e.name }); setPicking(false); }} />
+        onPick={(e) => { if (e) setNote(''); if (e) setPin({ lat: e.lonlat[1], lon: e.lonlat[0], name: e.name }); setPicking(false); }} />
     </View>
   );
 }

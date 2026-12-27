@@ -2,15 +2,15 @@ import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
-import React, { ReactNode, useState } from 'react';
+import React, { ReactNode, useEffect, useState } from 'react';
 import { Alert, Linking, Platform, Pressable, Share, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LIVE_URL } from '../config/links';
 import { LonLat, haversine } from '../core/geo';
-import { LiveKind, LiveMember, LiveSession, aboutMinutes, appleMapsUrl, clock, goTo, inviteText, leftLabel, memberLine, sharingWith } from '../core/live';
+import { LiveKind, LiveMember, LivePin, LiveSession, SPOT_WARNING, SpotWarning, aboutMinutes, aboutWalkMinutes, appleMapsUrl, clock, goTo, iWalk, inviteText, leftLabel, memberLine, sharingWith } from '../core/live';
 import { googleMapsUrl } from '../core/router';
-import { MarkerId, isMarker } from '../core/vehicleMarkers';
-import { admit, block, confirmAdult, liveProblem, liveState, newInvite, newWebInvite, stopAll, useLive } from '../services/live';
+import { MarkerId, isMarker, onFoot } from '../core/vehicleMarkers';
+import { admit, agreeSpot, arrive, block, checkSpot, confirmAdult, declineSpot, doneMeeting, liveProblem, liveState, newInvite, newWebInvite, stopAll, useLive } from '../services/live';
 import { useLiveKeeper, useNow } from '../services/liveUi';
 import { mapState } from '../state/mapState';
 import { toast } from '../state/store';
@@ -18,13 +18,15 @@ import { cardShadow, fmtKm, fmtShort, radius, useTheme } from '../theme';
 import { MARKER_ART } from './MapPeople';
 import { Sheet } from './PinButton';
 import { tabBarTop, TAB_BAR } from './tabBar';
-import { Button, Row, T } from './ui';
+import { Button, Card, Chip, Input, Row, T } from './ui';
 
 export const KIND_ICON: Record<LiveKind, keyof typeof Ionicons.glyphMap> = { share: 'navigate', meet: 'people', convoy: 'car-sport' };
 export const sessionTitle = (s: LiveSession) => {
   const host = s.members.find((m) => m.host), other = s.members.find((m) => !m.me);
   if (s.title) return s.title;
   if (s.kind === 'share') return s.host ? 'Your shared journey' : `${host?.name ?? 'Someone'}’s journey`;
+  if (s.pickup && !other) return 'Pick-up';
+  if (s.pickup) return iWalk(s) ? `${other?.name ?? 'Someone'} is picking you up` : `Picking up ${other?.name ?? 'someone'}`;
   return s.kind === 'meet' ? (other ? `Meeting ${other.name}` : 'Meet up') : 'Convoy';
 };
 export const said = (e: any) => Alert.alert('That didn’t work', liveProblem(e));
@@ -98,7 +100,7 @@ export async function sendInvite(s: LiveSession, code: string | undefined) {
   }
   try {
     const c = code ?? (await newInvite(s.id));
-    await Share.share({ message: inviteText(s.kind, inviteUrl(c), Math.min(s.endsAt, Date.now() + 4 * 3600_000), s.meeting?.name) });
+    await Share.share({ message: inviteText(s.kind, inviteUrl(c), Math.min(s.endsAt, Date.now() + 4 * 3600_000), s.meeting?.name, s.pickup) });
   } catch (e) { said(e); }
 }
 
@@ -116,13 +118,13 @@ export function PersonRow({ s, m, now, onPress }: { s: LiveSession; m: LiveMembe
   const t = useTheme();
   const l = memberLine(m, now);
   const left = s.meeting && m.pos && l.fresh !== 'old' ? haversine([m.pos.lon, m.pos.lat], [s.meeting.lon, s.meeting.lat]) : null;
-  const line = [l.state, l.when, l.rough ? 'rough' : null].filter(Boolean).join(' · ');
+  const line = [l.state, l.when, l.rough ? 'rough' : null, m.pos?.low && l.fresh ? 'battery low' : null].filter(Boolean).join(' · ');
   return (
     <Pressable onPress={onPress} disabled={!onPress} accessibilityRole="button" accessibilityLabel={`${m.me ? 'You' : m.name}. ${line}`} style={({ pressed }) => [{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 9 }, pressed && { opacity: 0.6 }]}>
       <View style={{ opacity: l.fresh === 'old' || (!m.pos && m.status === 'in') ? 0.5 : 1 }}><MarkerBadge marker={m.marker} color={m.color} /></View>
       <View style={{ flex: 1, minWidth: 0 }}>
         <T style={{ fontWeight: '800' }} numberOfLines={1}>{m.me ? `${m.name} (you)` : m.name}{m.host && s.kind === 'convoy' ? ' · host' : ''}</T>
-        <T variant="small" numberOfLines={2}>{line}{left != null && left > 150 ? `\n${fmtKm(left)} to go, very roughly ${aboutMinutes(left)} min` : ''}</T>
+        <T variant="small" numberOfLines={2}>{line}{left != null && left > 150 ? `\n${fmtKm(left)} to go, very roughly ${onFoot(m.marker) ? aboutWalkMinutes(left) : aboutMinutes(left)} min${onFoot(m.marker) ? ' on foot' : ''}` : ''}</T>
       </View>
       {m.status === 'asked' && s.host ? (
         <Row gap={6}>
@@ -152,8 +154,8 @@ export function PersonSheet({ s, m, here, onClose, onMap }: { s: LiveSession | n
         <Row gap={14}>
           <MarkerBadge marker={m.marker} color={m.color} size={56} />
           <T variant="small" style={{ flex: 1 }}>
-            {m.pos ? `${m.pos.acc != null ? `Accurate to about ${fmtShort(Math.max(5, m.pos.acc))}. ` : ''}${at && me ? `${fmtKm(haversine(me, at))} from you in a straight line.` : ''}${l.fresh === 'old' ? ' No news since then: they may have no reception, or have moved.' : ''}`
-              : m.status === 'arrived' && s.meeting ? `Parked at ${s.meeting.name ?? 'the meeting place'}.` : 'No location to show.'}
+            {m.pos ? `${m.pos.acc != null ? `Accurate to about ${fmtShort(Math.max(5, m.pos.acc))}. ` : ''}${at && me ? `${fmtKm(haversine(me, at))} from you in a straight line.` : ''}${l.fresh === 'old' ? ' No news since then: no reception, a flat battery, or they may have moved. This doesn’t mean they’re still here.' : ''}`
+              : m.status === 'arrived' && s.meeting ? `At ${s.meeting.name ?? 'the meeting place'}.` : 'No location to show.'}
           </T>
         </Row>
         {g.ok ? (
@@ -166,8 +168,8 @@ export function PersonSheet({ s, m, here, onClose, onMap }: { s: LiveSession | n
                 {g.warn ? <T variant="small">{g.warn}</T> : null}
               </View>
             </Row>
-            <Button title={`Take me to ${first}`} icon="navigate" kind="cta" size="lg" onPress={() => open(googleMapsUrl([g.pin.lon, g.pin.lat], { navigate: true }))} />
-            {Platform.OS === 'ios' ? <Button title="Open in Apple Maps" icon="map-outline" kind="secondary" onPress={() => open(appleMapsUrl(g.pin))} /> : null}
+            <Button title={`Take me to ${first}`} icon="navigate" kind="cta" size="lg" onPress={() => open(googleMapsUrl([g.pin.lon, g.pin.lat], { navigate: true, walk: iWalk(s) }))} />
+            {Platform.OS === 'ios' ? <Button title="Open in Apple Maps" icon="map-outline" kind="secondary" onPress={() => open(appleMapsUrl(g.pin, iWalk(s)))} /> : null}
           </View>
         ) : (
           <Row gap={10} style={{ backgroundColor: t.cardAlt, borderRadius: radius.md, padding: 14, alignItems: 'flex-start' }}>
@@ -185,6 +187,65 @@ export function PersonSheet({ s, m, here, onClose, onMap }: { s: LiveSession | n
         ) : <Pressable onPress={() => setMore(true)} accessibilityRole="button" hitSlop={8} style={{ alignSelf: 'center', padding: 6 }}><T variant="small" style={{ fontWeight: '700' }}>Remove, block or report</T></Pressable>}
       </View>
     </Sheet>
+  );
+}
+
+const WHERE = ['Main entrance', 'Pick-up bay', 'Parking bay', 'Bus stop side', 'Under the bridge, use the service road'];
+/** Which entrance, which side, which level: the few words a map pin can't say. With anything the phone knows against the place. */
+export function SpotDetails({ pin, note, onNote }: { pin: { lat: number; lon: number }; note: string; onNote: (s: string) => void }) {
+  const t = useTheme();
+  const [bad, setBad] = useState<SpotWarning[]>([]);
+  useEffect(() => { let on = true; setBad([]); checkSpot([pin.lon, pin.lat]).then((w) => { if (on) setBad(w); }, () => {}); return () => { on = false; }; }, [pin.lat, pin.lon]);
+  return (
+    <View style={{ gap: 10 }}>
+      {bad.map((w) => (
+        <Row key={w} gap={10} style={{ backgroundColor: t.cardAlt, borderRadius: radius.md, padding: 14, alignItems: 'flex-start' }}>
+          <Ionicons name={w === 'home' ? 'home-outline' : 'warning-outline'} size={20} color={t.accentText} />
+          <T style={{ flex: 1 }}>{SPOT_WARNING[w]}</T>
+        </Row>
+      ))}
+      <Input label="Where exactly? (optional)" value={note} onChangeText={onNote} maxLength={140} placeholder="By the main entrance" />
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>{WHERE.map((n) => <Chip key={n} label={n} selected={note === n} onPress={() => onNote(note === n ? '' : n)} />)}</View>
+    </View>
+  );
+}
+
+/** Meet Up: the place both people agree on, the way there for how you travel, and "I'm here". */
+export function MeetingCard({ s, busy, act, onSuggest }: { s: LiveSession; busy: boolean; act: (p: Promise<unknown>, done?: string) => void; onSuggest: () => void }) {
+  const t = useTheme();
+  const me = s.members.find((m) => m.me), other = s.members.find((m) => !m.me), walk = iWalk(s);
+  const name = other?.name ?? 'the other person', first = name.split(' ')[0];
+  const sug = s.suggestion, m = s.meeting;
+  const place = (p: LivePin) => <View style={{ flex: 1, gap: 2 }}><T style={{ fontWeight: '800', fontSize: 17 }}>{p.name ?? 'The chosen spot'}</T>{p.note ? <T>“{p.note}”</T> : null}</View>;
+  const go = (url: string) => Linking.openURL(url).catch(() => Alert.alert('Maps', 'Couldn’t open the maps app.'));
+  const here = me?.status === 'arrived', there = other?.status === 'arrived';
+  return (
+    <Card style={{ gap: 12 }}>
+      {m ? (
+        <>
+          <Row gap={12} style={{ alignItems: 'flex-start' }}><Ionicons name="flag" size={22} color={t.primary} style={{ marginTop: 2 }} />{place(m)}</Row>
+          <T variant="small">{here && there ? 'You’re both here.' : there ? `${first} is there.` : here ? `You’re here. ${first} is still on the way.` : s.agreed ? 'You’ve both agreed to this place.' : s.host ? (other ? `Waiting for ${first} to say yes to this place` : 'They’ll be asked to say yes to this place') : `${first} suggested this place`}</T>
+          {!s.agreed && !s.host && !sug ? <Row gap={10}><Button title="Works for me" icon="checkmark" kind="cta" style={{ flex: 1 }} disabled={busy} onPress={() => act(agreeSpot(s.id, m), 'Agreed')} /><Button title="Somewhere else" kind="secondary" style={{ flex: 1 }} onPress={onSuggest} /></Row> : null}
+        </>
+      ) : <Button title="Choose where to meet" icon="flag" onPress={onSuggest} />}
+      {sug ? (
+        <View style={{ gap: 10, borderTopWidth: 1, borderColor: t.border, paddingTop: 12 }}>
+          <T variant="label">{sug.mine ? `Waiting for ${first}’s yes` : `${first} suggests instead`}</T>
+          {place(sug)}
+          {sug.mine ? <Button title="Take it back" kind="ghost" size="sm" onPress={() => act(declineSpot(s.id))} />
+            : <Row gap={10}><Button title="Works for me" icon="checkmark" kind="cta" style={{ flex: 1 }} disabled={busy} onPress={() => act(agreeSpot(s.id, sug), 'Agreed')} /><Button title="No, keep ours" kind="secondary" style={{ flex: 1 }} onPress={() => act(declineSpot(s.id))} /></Row>}
+        </View>
+      ) : null}
+      {m && !here && (s.agreed || s.host) ? (
+        <Row gap={10}>
+          <Button title={walk ? 'Walk there' : 'Drive there'} icon={walk ? 'walk' : 'navigate'} style={{ flex: 1 }} onPress={() => go(googleMapsUrl([m.lon, m.lat], { navigate: true, walk }))} />
+          {other ? <Button title="I’m here" icon="location" kind="secondary" style={{ flex: 1 }} disabled={busy} onPress={() => act(arrive(s.id), `${first} can see you’ve arrived`)} /> : null}
+        </Row>
+      ) : null}
+      {Platform.OS === 'ios' && m && !here && (s.agreed || s.host) ? <Button title="Open in Apple Maps" icon="map-outline" kind="ghost" size="sm" onPress={() => go(appleMapsUrl(m, walk))} /> : null}
+      {here || there ? <Button title={s.pickup ? (walk ? 'I’m in the car' : `Picked up ${first}`) : 'We’ve met'} icon="checkmark-circle" kind="cta" size="lg" disabled={busy} onPress={() => { doneMeeting(s.id).then(() => { toast('All done. Sharing has ended for both of you.', 'checkmark-circle'); router.navigate('/'); }, said); }} /> : null}
+      {m && !sug && (s.agreed || s.host) && !here ? <Pressable onPress={onSuggest} accessibilityRole="button" hitSlop={8} style={{ alignSelf: 'center', padding: 4 }}><T variant="small" style={{ fontWeight: '700' }}>{other ? 'Suggest another place' : 'Change the place'}</T></Pressable> : null}
+    </Card>
   );
 }
 
