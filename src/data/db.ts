@@ -108,6 +108,12 @@ async function withoutExistingColumns(db: SQLite.SQLiteDatabase, sql: string): P
 }
 
 let dbPromise: Promise<SQLite.SQLiteDatabase> | null = null;
+let dbOpen = false;
+
+/** Opening the same file is stuck: let the next getDb() try again. Never touches the file or an open database. */
+export function retryOpening() {
+  if (!dbOpen) dbPromise = null;
+}
 
 export function getDb(): Promise<SQLite.SQLiteDatabase> {
   if (!dbPromise) {
@@ -127,6 +133,7 @@ export function getDb(): Promise<SQLite.SQLiteDatabase> {
         });
         v = next;
       }
+      dbOpen = true;
       return db;
     })().catch((e) => {
       dbPromise = null;

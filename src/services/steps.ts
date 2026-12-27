@@ -5,12 +5,15 @@ import { kvGet, kvSet } from '../data/db';
  * Step counts for walks, only where the phone measures them and only with permission. Never
  * estimated from distance: a walk without a reliable count simply shows no steps.
  *  - iPhone: Motion & Fitness keeps the count, so it's read for the walk's time range at the end.
- *  - Android: the step sensor is watched while the walk records. If the app was closed
- *    part-way (the count would be incomplete), no steps are saved.
+ *  - Android: the step sensor is watched while the walk records, also with the screen locked
+ *    (patches/expo-sensors). If the app was closed part-way (the count would be incomplete), no steps are saved.
  */
 let sub: { remove: () => void } | null = null;
 let watching: string | null = null;
 let count = 0;
+/** steps taken while the walk was paused */
+let paused = 0;
+let pausedFrom: number | null = null;
 
 function pedometer(): typeof import('expo-sensors').Pedometer | null {
   try {
@@ -44,21 +47,50 @@ export async function beginStepCount(journeyId: string) {
   if (!P) return;
   sub?.remove();
   count = 0;
+  paused = 0;
+  pausedFrom = null;
   watching = journeyId;
   sub = P.watchStepCount((r) => { count = r.steps; });
 }
 
-/** Steps for a finished walk, or null when the phone couldn't count them reliably. */
-export async function endStepCount(journeyId: string, startedAt: number, endedAt: number): Promise<number | null> {
-  if (!(await stepsEnabled())) return null;
-  if (Platform.OS === 'ios') {
-    const P = pedometer();
-    const r = await P?.getStepCountAsync(new Date(startedAt), new Date(endedAt)).catch(() => null);
-    return r ? r.steps : null;
+/** Paused or carrying on: steps in between don't belong to the walk. */
+export function pauseStepCount(on: boolean) {
+  if (!watching) return;
+  if (on) pausedFrom ??= count;
+  else if (pausedFrom != null) { paused += count - pausedFrom; pausedFrom = null; }
+}
+
+/** The parts of start–end that weren't paused. */
+export function activeSpans(from: number, to: number, breaks: { from: number; to: number }[]): [number, number][] {
+  const out: [number, number][] = [];
+  let at = from;
+  for (const b of [...breaks].sort((x, y) => x.from - y.from)) {
+    if (b.from > at) out.push([at, Math.min(b.from, to)]);
+    at = Math.max(at, b.to);
   }
-  const ok = watching === journeyId;
+  if (to > at) out.push([at, to]);
+  return out;
+}
+
+/** Steps for a finished walk, or null when the phone couldn't count them reliably. */
+export async function endStepCount(journeyId: string, startedAt: number, endedAt: number, breaks: { from: number; to: number }[] = []): Promise<number | null> {
+  if (watching === journeyId) pauseStepCount(false);
+  const counted = watching === journeyId ? count - paused : null;
   sub?.remove();
   sub = null;
   watching = null;
-  return ok ? count : null;
+  if (!(await stepsEnabled())) return null;
+  if (Platform.OS === 'ios') {
+    const P = pedometer();
+    if (!P) return null;
+    let n = 0;
+    for (const [a, b] of activeSpans(startedAt, endedAt, breaks)) {
+      const r = await P.getStepCountAsync(new Date(a), new Date(b)).catch(() => null);
+      if (!r) return null; // part of the walk couldn't be read: no number rather than a wrong one
+      n += r.steps;
+    }
+    return n || null;
+  }
+  // a sensor that never reported isn't "0 steps"
+  return counted || null;
 }

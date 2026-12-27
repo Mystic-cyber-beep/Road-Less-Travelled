@@ -1,8 +1,9 @@
 import { useEffect } from 'react';
+import { AppState } from 'react-native';
 import { haversine } from '../core/geo';
 import { store } from '../state/store';
 import { onDriveProgress } from '../services/roadPrefetch';
-import { onLiveFixes, refreshLive } from '../services/tracking';
+import { finishIfStopped, onLiveFixes, refreshLive } from '../services/tracking';
 
 /** Keeps the live recording panel and track line up to date while the app is open. */
 export function useLiveTracking() {
@@ -22,7 +23,7 @@ export function useLiveTracking() {
         const last = track[track.length - 1];
         if (last) {
           const d = haversine(last, p);
-          if (d < 5) continue;
+          if (d < (s.recording.activity === 'walk' ? Math.max(8, (f.coords.accuracy ?? 10) * 0.7) : 5)) continue;
           distance += d;
         }
         track.push(p);
@@ -30,7 +31,18 @@ export function useLiveTracking() {
       store.set({ live: { distance, track, fixes: n, lastFixAt: fixes[fixes.length - 1].timestamp, speed } });
       if (track.length) onDriveProgress(track[track.length - 1]);
     });
+    // Between fixes: put the running distance back in line with how the saved trip is measured,
+    // and notice a trip that ended while no fixes were arriving. Long trips do it less often.
+    let next = Date.now() + 60_000;
+    const id = setInterval(() => {
+      if (!store.get().recording || AppState.currentState !== 'active') return;
+      finishIfStopped().catch(() => {});
+      if (Date.now() < next) return;
+      const t0 = Date.now();
+      refreshLive().catch(() => {}).finally(() => { next = Date.now() + Math.max(60_000, 200 * (Date.now() - t0)); });
+    }, 20_000);
     return () => {
+      clearInterval(id);
       off();
     };
   }, []);

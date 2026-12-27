@@ -1,0 +1,49 @@
+diff --git a/node_modules/expo-sensors/android/src/main/java/expo/modules/sensors/SensorProxy.kt b/node_modules/expo-sensors/android/src/main/java/expo/modules/sensors/SensorProxy.kt
+index 4bface7..c33f942 100644
+--- a/node_modules/expo-sensors/android/src/main/java/expo/modules/sensors/SensorProxy.kt
++++ b/node_modules/expo-sensors/android/src/main/java/expo/modules/sensors/SensorProxy.kt
+@@ -28,6 +28,11 @@ class SensorProxy(
+ 
+   private var isObserving = false
+ 
++  // Road Less Travelled: steps are counted for the whole of a recorded walk, also with the screen
++  // locked or another app in front (the walk's location service is running then). The step counter
++  // is a low-power hardware sensor; every other sensor still pauses in the background.
++  private val keepsInBackground = sensorType == Sensor.TYPE_STEP_COUNTER
++
+   override fun onSensorChanged(event: SensorEvent) {
+     onNewEvent(event)
+   }
+@@ -53,17 +58,21 @@ class SensorProxy(
+   }
+ 
+   fun onHostResume() {
+-    if (isObserving) {
++    if (isObserving && !keepsInBackground) {
+       sensorKernelServiceSubscription.startObserving()
+     }
+   }
+ 
+   fun onHostPause() {
+-    if (isObserving) {
++    if (isObserving && !keepsInBackground) {
+       sensorKernelServiceSubscription.stopObserving()
+     }
+   }
+ 
++  fun onActivityDestroy() {
++    if (!keepsInBackground) onHostDestroy()
++  }
++
+   fun onHostDestroy() {
+     if (isObserving) {
+       sensorKernelServiceSubscription.stopObserving()
+@@ -101,7 +110,7 @@ internal fun ModuleDefinitionBuilder.UseSensorProxy(
+   }
+ 
+   OnActivityDestroys {
+-    sensorProxyGetter().onHostDestroy()
++    sensorProxyGetter().onActivityDestroy()
+   }
+ 
+   OnDestroy {

@@ -32,6 +32,14 @@ export function updateWidgetsSoon(delayMs = 1500, redrawMap = false) {
   (timer as any).unref?.();
 }
 
+let progressAt = 0;
+/** While recording: fixes arrive every few seconds, but the widgets only need the distance now and then. */
+export function updateWidgetsProgress() {
+  if (Date.now() - progressAt < 60_000) return;
+  progressAt = Date.now();
+  updateWidgetsSoon();
+}
+
 export function refreshWidgetsOnLeave() {
   updateWidgetsSoon(0, Date.now() - lastMapAt > 15 * 60_000);
 }
@@ -139,7 +147,7 @@ export async function widgetProps(maps: WidgetMaps | null): Promise<RoadWidgetPr
     mapLightSquare: maps?.lightSquare ?? null,
     mapDarkSquare: maps?.darkSquare ?? null,
     explored: fmtKm(mine?.m ?? 0),
-    ...(await whereNext()),
+    ...(await ideaFor(!!rec)),
     autoLine: !auto.enabled ? '' : autoOn ? 'Auto on · ready' : auto.pausedUntil
       ? `Auto paused until ${new Date(auto.pausedUntil).toLocaleTimeString(deviceLocale(), { hour: 'numeric', minute: '2-digit' })}` : 'Auto paused',
   };
@@ -165,6 +173,13 @@ export async function widgetProps(maps: WidgetMaps | null): Promise<RoadWidgetPr
   if (auto.enabled && !autoOn) return { ...base, ...start, mode: 'paused', headline: explored, status: 'Auto paused', sub: 'explored' };
   if (autoOn) return { ...base, ...start, mode: 'auto', headline: explored, status: 'Auto on', sub: 'explored' };
   return { ...base, ...start, mode: 'idle', headline: explored, status: 'Ready', sub: 'explored' };
+}
+
+let idea: { at: number; v: Awaited<ReturnType<typeof whereNext>> } | null = null;
+/** Choosing the idea looks through every place nearby: not repeated for every distance update of a trip. */
+async function ideaFor(recording: boolean) {
+  if (!recording || !idea || Date.now() - idea.at > 20 * 60_000) idea = { at: Date.now(), v: await whereNext() };
+  return idea.v;
 }
 
 /**

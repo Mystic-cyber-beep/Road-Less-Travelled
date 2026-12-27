@@ -4,7 +4,9 @@ import { Linking, PermissionsAndroid, Platform } from 'react-native';
 import { getDb, kvGet, kvSet, uuid, inTransaction } from '../data/db';
 import { GpsPoint, drivenDistance, drivenPoints } from '../core/matcher';
 import { walkDistance, walkPoints } from '../core/walk';
-import { RecordingState, store } from '../state/store';
+import { bounded, lane } from '../core/bounded';
+import { newStopWatch, readStopWatch, stepStopWatch } from '../core/stopWatch';
+import { RecordingState, bumpData, store, toast } from '../state/store';
 
 /**
  * Background GPS recording.
@@ -32,10 +34,24 @@ export async function currentRec(): Promise<RecordingState | null> {
 }
 
 export async function setRec(r: RecordingState | null) {
+  const before = cachedRec;
   cachedRec = r;
   await kvSet(REC_KEY, r);
-  store.set({ recording: r });
-  require('./widgets').updateWidgetsSoon();
+  store.set({ recording: cachedRec ?? null });
+  // the widgets only need telling at once when something they show has changed
+  if (before?.journeyId !== r?.journeyId || before?.state !== r?.state || before?.auto?.phase !== r?.auto?.phase) require('./widgets').updateWidgetsSoon();
+}
+
+/**
+ * Change the recording in progress, only if it is still the same one and still recording: a late
+ * location batch must never bring back a trip that was finished, paused or replaced meanwhile.
+ */
+let ending: string | null = null; // the trip whose end is being saved right now
+export async function updateRec(journeyId: string, change: (r: RecordingState) => RecordingState): Promise<boolean> {
+  const rec = await currentRec();
+  if (!rec || rec.journeyId !== journeyId || ending === journeyId || rec.state !== 'recording') return false;
+  await setRec(change(rec));
+  return true;
 }
 
 // Must be defined at module scope, imported from the app entry before anything renders, so
@@ -48,7 +64,7 @@ let fixQueue: Promise<unknown> = Promise.resolve();
 TaskManager.defineTask<TaskData>(LOCATION_TASK, ({ data, error }) => {
   if (error || !data?.locations?.length) return Promise.resolve();
   const run = fixQueue.then(() => handleFixes(data.locations));
-  fixQueue = run.catch(() => {});
+  fixQueue = bounded(run, 30_000); // one batch that never finishes can't hold up every later one
   return run;
 });
 
@@ -59,8 +75,45 @@ TaskManager.defineTask<TaskData>(LOCATION_TASK, ({ data, error }) => {
 let transitionQueue: Promise<unknown> = Promise.resolve();
 function transition<T>(fn: () => Promise<T>): Promise<T> {
   const run = transitionQueue.then(fn);
-  transitionQueue = run.catch(() => {});
+  transitionQueue = bounded(run, 20_000); // Finish must never wait for ever behind something stuck
   return run;
+}
+
+/**
+ * The phone's location service is told what to do one request at a time, separately from saving.
+ * Each request reads what is being recorded at that moment, so an old one can't restart a trip that
+ * has finished; and one the phone never answers gives way after a few seconds.
+ */
+const native = lane(5000);
+const modeOf = (rec: RecordingState) =>
+  rec.auto ? (rec.auto.phase === 'checking' ? 'checking' : rec.activity === 'walk' ? 'walk' : 'auto') : rec.activity === 'walk' ? 'walk' : 'manual';
+
+/** Make the location service match what is being recorded (or go back to watching, or stop). */
+export function syncUpdates(retry = true) {
+  return native(async () => {
+    const rec = await currentRec();
+    if (rec?.state === 'recording') return startUpdates(rec.role, modeOf(rec));
+    // over (or paused): back to quietly watching if automatic recording needs it (Android).
+    // Switching, rather than stopping and starting again, is what Android allows from the background.
+    if (require('./autoTrack').wantsWatcher()) {
+      try { return await startUpdates('driver', 'watch'); } catch {}
+    }
+    if (await Location.hasStartedLocationUpdatesAsync(LOCATION_TASK)) await Location.stopLocationUpdatesAsync(LOCATION_TASK);
+  }, () => { if (retry) syncUpdates(false); }).then((r) => {
+    if (r.state === 'late') require('./diagnostics').notePhase('location service slow to answer');
+    return r;
+  });
+}
+
+/** Start the quiet watcher, unless something is being recorded by the time it's this one's turn. */
+export async function startWatching(): Promise<boolean> {
+  const r = await native(async () => {
+    if (await currentRec()) return false;
+    await startUpdates('driver', 'watch');
+    return true;
+  }, () => { syncUpdates(false); });
+  if (r.state === 'failed') throw r.error;
+  return r.state === 'done' && r.value;
 }
 
 async function writeFixes(journeyId: string, seg: number, locations: Location.LocationObject[]) {
@@ -76,10 +129,24 @@ async function writeFixes(journeyId: string, seg: number, locations: Location.Lo
   });
 }
 
-async function handleFixes(locations: Location.LocationObject[]) {
-  // a background-only process (after a restart or an update) hasn't loaded the settings yet
+/** The trip that just finished: Android can still hand over fixes measured before it ended. */
+let justFinished: { id: string; seg: number; from: number; to: number; at: number } | null = null;
+async function keepLateFixes(locations: Location.LocationObject[]): Promise<Location.LocationObject[]> {
+  const f = justFinished;
+  if (!f || Date.now() - f.at > 2 * 60_000) return locations;
+  const late = locations.filter((l) => l.timestamp >= f.from && l.timestamp <= f.to);
+  if (!late.length) return locations;
+  const db = await getDb();
+  const j = await db.getFirstAsync<{ status: string }>('SELECT status FROM journeys WHERE id = ?', f.id);
+  if (j?.status === 'processing') await writeFixes(f.id, f.seg, late);
+  return locations.filter((l) => !late.includes(l));
+}
+
+async function handleFixes(all: Location.LocationObject[]) {
   // a background-only process (after a restart or an update) hasn't loaded the settings yet
   await require('./backgroundState').ensureStoredState().catch(() => {});
+  const locations = await keepLateFixes(all).catch(() => all);
+  if (!locations.length) return;
   const rec = await currentRec();
   if (!rec) {
     // Android: the quiet watcher, waiting for the next drive or walk
@@ -91,8 +158,44 @@ async function handleFixes(locations: Location.LocationObject[]) {
   liveListeners.forEach((fn) => fn(locations));
   // automatic journeys: is it a drive, still a drive, or over?
   if (rec.auto) await require('./autoTrack').onAutoFixes(locations).catch((e: any) => { if (process.env.RLT_DEBUG) console.warn(e); });
-  else require('./widgets').updateWidgetsSoon();
+  else {
+    const walk = rec.activity === 'walk';
+    const seen = locations.map((l) => ({ t: l.timestamp, lat: l.coords.latitude, lon: l.coords.longitude, speed: l.coords.speed ?? null, acc: l.coords.accuracy ?? null }));
+    await updateRec(rec.journeyId, (r) => ({ ...r, stop: stepStopWatch(r.stop ?? newStopWatch(r.startedAt), seen, walk) }));
+    await finishIfStopped((await currentRec())?.stop?.lastFixAt);
+  }
+  require('./widgets').updateWidgetsProgress();
 }
+
+const openedAt = Date.now();
+/**
+ * A trip started by hand finishes by itself once the phone has clearly stayed in one place (or has
+ * had no location at all for a long time), ending when the movement did. Every point is kept.
+ * Called as fixes arrive, and by a timer while the app is open in case they stop arriving.
+ */
+export async function finishIfStopped(now = Date.now()): Promise<boolean> {
+  const rec = await currentRec();
+  if (!rec?.stop || rec.auto || rec.state !== 'recording') return false;
+  const walk = rec.activity === 'walk';
+  // after a restart, fixes get a fresh chance to arrive before silence counts
+  const seen = rec.stop;
+  const silentSince = Math.max(seen.lastFixAt, openedAt);
+  const r = readStopWatch(seen, seen.lastFixAt + Math.max(0, now - silentSince), walk);
+  if (r.state !== 'end') return false;
+  const at = Math.min(seen.lastFixAt, r.stoppedMs > 60_000 ? seen.lastMovingAt + 30_000 : seen.lastFixAt);
+  const id = await finishJourney({ only: rec.journeyId, endedAt: at });
+  if (!id) return false;
+  await require('./autoTrack').logAuto('stopped').catch(() => {});
+  toast(walk ? 'You’d stopped, so your walk was saved.' : 'You’d stopped, so your drive was saved.', 'checkmark-circle');
+  require('./processing').processJourney(id, { quiet: true }).catch(() => {});
+  return true;
+}
+
+/** Carry on through long stops (a picnic, a lookout), or go back to finishing by itself. */
+export const keepRecording = (keep: boolean) => transition(async () => {
+  const rec = await currentRec();
+  if (rec) await updateRec(rec.journeyId, (r) => ({ ...r, stop: { ...newStopWatch(Date.now(), keep), lastFixAt: r.stop?.lastFixAt ?? 0 } }));
+});
 
 export type PermissionStatus = {
   foreground: boolean;
@@ -102,6 +205,12 @@ export type PermissionStatus = {
 };
 
 export async function permissionStatus(): Promise<PermissionStatus> {
+  const r = await bounded(readPermissions, 8000);
+  if (r.state === 'done') return r.value;
+  throw r.state === 'failed' ? r.error : new Error('Your phone’s location settings aren’t answering. Try again in a moment.');
+}
+
+async function readPermissions(): Promise<PermissionStatus> {
   const fg = await Location.getForegroundPermissionsAsync();
   const bg = await Location.getBackgroundPermissionsAsync();
   let notifications = true;
@@ -145,7 +254,7 @@ export async function openBatterySettings() {
 /**
  * `checking`: woken automatically, finding out whether this is a drive.
  * `auto`: an automatically detected drive. Both need fixes even when standing still, so the
- * end of the drive can be noticed (a manual journey only needs fixes when moving).
+ * end of the drive can be noticed.
  */
 export async function startUpdates(role: 'driver' | 'passenger', mode: 'manual' | 'checking' | 'auto' | 'walk' | 'watch' = 'manual') {
   if (mode === 'watch') {
@@ -168,7 +277,7 @@ export async function startUpdates(role: 'driver' | 'passenger', mode: 'manual' 
     await Location.startLocationUpdatesAsync(LOCATION_TASK, {
       accuracy: Location.Accuracy.BestForNavigation,
       timeInterval: 3000,
-      distanceInterval: 4,
+      distanceInterval: 0, // also while standing still: that's how the end of the walk is noticed
       pausesUpdatesAutomatically: false,
       activityType: Location.LocationActivityType.Fitness,
       showsBackgroundLocationIndicator: true,
@@ -193,7 +302,7 @@ export async function startUpdates(role: 'driver' | 'passenger', mode: 'manual' 
   await Location.startLocationUpdatesAsync(LOCATION_TASK, {
     accuracy: mode === 'checking' ? Location.Accuracy.High : Location.Accuracy.BestForNavigation,
     timeInterval: mode === 'manual' ? 2000 : 3000,
-    distanceInterval: mode === 'manual' ? 8 : 0,
+    distanceInterval: 0, // fixes keep coming when parked, so the end can be noticed
     pausesUpdatesAutomatically: false,
     activityType: Location.LocationActivityType.AutomotiveNavigation,
     showsBackgroundLocationIndicator: true,
@@ -245,7 +354,8 @@ export function startAutoCheck(auto: RecordingState['auto'], role: 'driver' | 'p
     await setRec({ journeyId: id, state: 'recording', seg: 0, startedAt, role, auto });
     store.set({ live: { distance: 0, fixes: 0, lastFixAt: null, speed: null, track: [] } });
     try {
-      await startUpdates(role, 'checking');
+      const up = await syncUpdates();
+      if (up.state === 'failed') throw up.error;
       if (pts.length) await writeFixes(id, 0, pts);
       require('./autoTrack').dismissDrivePrompt().catch(() => {});
       return 'started';
@@ -261,8 +371,33 @@ export function startAutoCheck(auto: RecordingState['auto'], role: 'driver' | 'p
   });
 }
 
-export function startJourney(role: 'driver' | 'passenger', activity: 'drive' | 'walk' = 'drive'): Promise<{ ok: boolean; reason?: string }> {
+export async function startJourney(role: 'driver' | 'passenger', activity: 'drive' | 'walk' = 'drive'): Promise<{ ok: boolean; reason?: string }> {
+  // permission questions can stay on screen for as long as someone likes: asked first, so they
+  // never hold up Finish or anything else that is waiting its turn
+  if (!(await currentRec())) {
+    try {
+      const no = await notAllowed(activity);
+      if (no) return no;
+    } catch (e: any) {
+      return { ok: false, reason: e?.message ?? 'Could not check location permission.' };
+    }
+  }
   return transition(() => startJourneyNow(role, activity));
+}
+
+async function notAllowed(activity: 'drive' | 'walk'): Promise<{ ok: false; reason: string } | null> {
+  let perms = await permissionStatus();
+  if (!perms.foreground || !perms.background) perms = await requestTrackingPermissions();
+  if (!perms.foreground) return { ok: false, reason: `Location permission is needed to record ${activity === 'walk' ? 'walks' : 'drives'}.` };
+  if (!perms.servicesEnabled) return { ok: false, reason: 'Turn on Location in your phone settings first.' };
+  if (!perms.background)
+    return {
+      ok: false,
+      reason: Platform.OS === 'ios'
+        ? 'Please set location to "Always" (Settings → Road Less Travelled → Location) so recording continues with the screen off or while Google Maps is open.'
+        : 'Please choose "Allow all the time" for location so recording continues with the screen off or while Google Maps is open.',
+    };
+  return null;
 }
 
 async function startJourneyNow(role: 'driver' | 'passenger', activity: 'drive' | 'walk' = 'drive'): Promise<{ ok: boolean; reason?: string }> {
@@ -276,23 +411,12 @@ async function startJourneyNow(role: 'driver' | 'passenger', activity: 'drive' |
     if (running.auto) {
       // pressed Record while a check was pending: the same journey carries on, with what it has
       // already measured (never a second journey alongside it)
-      await setRec({ ...running, auto: undefined, role });
-      await startUpdates(role, 'manual').catch(() => {});
+      await setRec({ ...running, auto: undefined, role, stop: newStopWatch(Date.now()) });
+      await syncUpdates();
       await logStart('manual-promoted');
     }
     return { ok: true };
   }
-  let perms = await permissionStatus();
-  if (!perms.foreground || !perms.background) perms = await requestTrackingPermissions();
-  if (!perms.foreground) return { ok: false, reason: `Location permission is needed to record ${activity === 'walk' ? 'walks' : 'drives'}.` };
-  if (!perms.servicesEnabled) return { ok: false, reason: 'Turn on Location in your phone settings first.' };
-  if (!perms.background)
-    return {
-      ok: false,
-      reason: Platform.OS === 'ios'
-        ? 'Please set location to "Always" (Settings → Road Less Travelled → Location) so recording continues with the screen off or while Google Maps is open.'
-        : 'Please choose "Allow all the time" for location so recording continues with the screen off or while Google Maps is open.',
-    };
   const db = await getDb();
   const id = uuid();
   const now = Date.now();
@@ -301,12 +425,14 @@ async function startJourneyNow(role: 'driver' | 'passenger', activity: 'drive' |
     'INSERT INTO journeys (id, user_id, started_at, status, role, updated_at, purpose, activity) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
     id, me.id, now, 'recording', role, now, store.get().purposePrefs.defaultPurpose ?? null, activity,
   );
-  await setRec({ journeyId: id, state: 'recording', seg: 0, startedAt: now, role, ...(activity === 'walk' ? { activity } : {}) });
+  await setRec({ journeyId: id, state: 'recording', seg: 0, startedAt: now, role, stop: newStopWatch(now), ...(activity === 'walk' ? { activity } : {}) });
   store.set({ live: { distance: 0, fixes: 0, lastFixAt: null, speed: null, track: [] } });
   try {
-    await startUpdates(role, activity === 'walk' ? 'walk' : 'manual');
+    // a phone that is slow to answer still records: the request is repeated when it does
+    const up = await syncUpdates();
+    if (up.state === 'failed') throw up.error;
     require('./autoTrack').dismissDrivePrompt().catch(() => {});
-    if (activity === 'walk') await require('./steps').beginStepCount(id).catch(() => {});
+    if (activity === 'walk') await bounded(() => require('./steps').beginStepCount(id), 1500);
     await logStart(activity === 'walk' ? 'manual-walk' : 'manual');
   } catch (e: any) {
     await setRec(null);
@@ -321,9 +447,10 @@ async function pauseNow() {
   const rec = await currentRec();
   if (!rec || rec.state !== 'recording') return;
   await setRec({ ...rec, state: 'paused', pausedAt: Date.now() });
-  await releaseUpdates();
   const db = await getDb();
   await db.runAsync("UPDATE journeys SET status = 'paused', updated_at = ? WHERE id = ?", Date.now(), rec.journeyId);
+  require('./steps').pauseStepCount(true);
+  await bounded(syncUpdates(), 1500);
 }
 
 export const resumeJourney = () => transition(resumeNow);
@@ -333,52 +460,83 @@ async function resumeNow() {
   // an automatic journey's stop timer starts again from now
   const now = Date.now();
   const auto = rec.auto ? { ...rec.auto, lastMovingAt: now, lastFixAt: now } : undefined;
-  const { pausedAt: _resumed, ...rest } = rec;
-  await setRec({ ...rest, state: 'recording', seg: rec.seg + 1, auto });
-  // a check that was paused is still a check (its notification and accuracy stay as they were)
-  await startUpdates(rec.role, rec.activity === 'walk' ? 'walk' : rec.auto ? (rec.auto.phase === 'checking' ? 'checking' : 'auto') : 'manual');
+  const { pausedAt, ...rest } = rec;
+  await setRec({
+    ...rest, state: 'recording', seg: rec.seg + 1, auto,
+    ...(rec.auto ? {} : { stop: newStopWatch(now, rec.stop?.keep) }),
+    ...(pausedAt ? { breaks: [...(rec.breaks ?? []), { from: pausedAt, to: now }] } : {}),
+  });
   const db = await getDb();
   await db.runAsync("UPDATE journeys SET status = 'recording', updated_at = ? WHERE id = ?", Date.now(), rec.journeyId);
+  require('./steps').pauseStepCount(false);
+  // a check that was paused is still a check (its notification and accuracy stay as they were)
+  await syncUpdates();
 }
 
 /**
- * Recording is over (or paused): go back to quietly watching if automatic recording needs it
- * (Android), otherwise stop location altogether. Switching, rather than stopping and starting
- * again, is what Android allows from the background.
+ * Stops recording; returns the journey id to process.
+ *
+ * The end is saved on the phone first, and nothing else (location service, step counter, map,
+ * network) can delay or undo that. Throws only if the save itself failed: the trip is then still
+ * recording, with everything it has, and Finish can be pressed again.
  */
-async function releaseUpdates() {
-  try {
-    if (require('./autoTrack').wantsWatcher()) {
-      try {
-        await startUpdates('driver', 'watch');
-        return;
-      } catch {}
-    }
-    if (await Location.hasStartedLocationUpdatesAsync(LOCATION_TASK)) await Location.stopLocationUpdatesAsync(LOCATION_TASK);
-  } catch {}
-}
-
-/** Stops recording; returns the journey id to process. */
-export const finishJourney = (): Promise<string | null> => transition(finishNow);
-async function finishNow(): Promise<string | null> {
+export const finishJourney = (opts: { only?: string; endedAt?: number } = {}): Promise<string | null> => transition(() => finishNow(opts));
+async function finishNow(opts: { only?: string; endedAt?: number }): Promise<string | null> {
   const rec = await currentRec();
-  if (!rec) return null;
-  await releaseUpdates();
-  const db = await getDb();
+  if (!rec || (opts.only && (rec.journeyId !== opts.only || rec.state !== 'recording'))) return null;
+  const t0 = Date.now();
   // an automatic journey ends when movement stopped, not minutes later when we noticed
   const settled = rec.auto?.phase === 'driving' || rec.auto?.phase === 'walking';
   // finished while paused (perhaps much later): it ended when it was paused
-  const ended = settled ? Math.max(rec.startedAt, rec.auto!.lastMovingAt + 30_000) : rec.state === 'paused' && rec.pausedAt ? Math.max(rec.startedAt, rec.pausedAt) : Date.now();
-  await db.runAsync("UPDATE journeys SET status = 'processing', ended_at = ?, updated_at = ? WHERE id = ?", ended, Date.now(), rec.journeyId);
-  if (settled) await db.runAsync('DELETE FROM points WHERE journey_id = ? AND t > ?', rec.journeyId, ended);
-  await fitToFixes(rec.journeyId);
-  if (rec.activity === 'walk') {
-    const steps = await require('./steps').endStepCount(rec.journeyId, rec.startedAt, ended).catch(() => null);
-    if (steps != null) await db.runAsync('UPDATE journeys SET steps = ? WHERE id = ?', steps, rec.journeyId);
+  const ended = opts.endedAt != null ? Math.max(rec.startedAt, opts.endedAt)
+    : settled ? Math.max(rec.startedAt, rec.auto!.lastMovingAt + 30_000) : rec.state === 'paused' && rec.pausedAt ? Math.max(rec.startedAt, rec.pausedAt) : Date.now();
+  ending = rec.journeyId;
+  try {
+    await saveEnd(rec.journeyId, ended);
+    cachedRec = null;
+  } finally {
+    ending = null;
   }
-  await setRec(null);
+  store.set({ recording: null });
+  justFinished = { id: rec.journeyId, seg: rec.seg, from: rec.startedAt, to: Math.min(ended, t0), at: Date.now() };
+  require('./diagnostics').notePhase('finish saved', Date.now() - t0);
+  require('./widgets').updateWidgetsSoon();
+  // the trip is safe from here on: the rest is tidying up, each with its own time limit
+  try {
+    const db = await getDb();
+    if (settled) await db.runAsync('DELETE FROM points WHERE journey_id = ? AND t > ?', rec.journeyId, ended);
+    await fitToFixes(rec.journeyId, opts.endedAt != null);
+  } catch {}
+  const steps = rec.activity === 'walk' ? bounded(saveSteps(rec, ended), 1500) : null;
+  await bounded(syncUpdates(), 1500);
+  await steps;
   require('./autoTrack').afterRecording().catch(() => {});
   return rec.journeyId;
+}
+
+/** Write the end of the trip and forget "recording", together. */
+async function saveEnd(journeyId: string, ended: number) {
+  const write = async () => {
+    const db = await getDb();
+    await db.runAsync("UPDATE journeys SET status = 'processing', ended_at = ?, updated_at = ? WHERE id = ?", ended, Date.now(), journeyId);
+    await db.runAsync('DELETE FROM kv WHERE k = ? AND v LIKE ?', REC_KEY, `%${journeyId}%`);
+  };
+  let direct = false;
+  const r = await bounded(() => inTransaction(async () => { if (!direct) await write(); }), 3000);
+  if (r.state === 'done') return;
+  // another job is holding the queue (a large backup, say): save without waiting for it
+  direct = true;
+  const again = await bounded(write, 5000);
+  if (again.state === 'done') return;
+  throw again.state === 'failed' ? again.error : new Error('The phone’s storage isn’t answering');
+}
+
+/** Steps arrive when the phone has them (even after the walk was saved); never estimated. */
+async function saveSteps(rec: RecordingState, ended: number) {
+  const steps: number | null = await require('./steps').endStepCount(rec.journeyId, rec.startedAt, ended, rec.breaks ?? []).catch(() => null);
+  if (steps == null) return;
+  await (await getDb()).runAsync('UPDATE journeys SET steps = ?, updated_at = ?, synced = 0 WHERE id = ?', steps, Date.now(), rec.journeyId);
+  bumpData();
 }
 
 /** Discard the journey in progress entirely. */
@@ -386,13 +544,13 @@ export const discardJourney = () => transition(discardNow);
 async function discardNow() {
   const rec = await currentRec();
   if (!rec) return;
-  await releaseUpdates();
+  await setRec(null);
   const db = await getDb();
   await db.runAsync('DELETE FROM points WHERE journey_id = ?', rec.journeyId);
   await db.runAsync('DELETE FROM journeys WHERE id = ?', rec.journeyId);
   // a discarded walk must not leave the step counter running
-  if (rec.activity === 'walk') await require('./steps').endStepCount(rec.journeyId, rec.startedAt, Date.now()).catch(() => null);
-  await setRec(null);
+  if (rec.activity === 'walk') await bounded(() => require('./steps').endStepCount(rec.journeyId, rec.startedAt, Date.now()), 1500);
+  await bounded(syncUpdates(), 1500);
   require('./autoTrack').afterRecording().catch(() => {});
 }
 
@@ -401,7 +559,8 @@ async function discardNow() {
  * part-way, e.g. by a phone restart): saved as they are if they have any points, so nothing
  * recorded is lost, and removed if they are empty. Returns how many were saved and removed.
  */
-export async function repairStrandedJourneys(): Promise<{ saved: number; removed: number }> {
+export const repairStrandedJourneys = (): Promise<{ saved: number; removed: number }> => transition(repairStrandedNow); // never while a trip is being started
+async function repairStrandedNow() {
   const rec = await currentRec();
   const db = await getDb();
   const list = await db.getAllAsync<{ id: string; started_at: number; last: number | null }>(
@@ -428,21 +587,33 @@ export async function repairStrandedJourneys(): Promise<{ saved: number; removed
  * a phone restart the service is gone but the journey should continue when reopened).
  */
 export async function restoreRecording() {
-  const rec = await currentRec();
+  await hydrateRecording();
+  await reviveRecording();
+}
+
+/** What was being recorded, from the phone's storage alone (nothing here can wait on a service). */
+export async function hydrateRecording() {
+  let rec = await currentRec();
+  if (rec) {
+    // the app was closed between saving a trip's end and forgetting it: it is finished, not recording
+    const j = await (await getDb()).getFirstAsync<{ status: string }>('SELECT status FROM journeys WHERE id = ?', rec.journeyId);
+    if (!j || (j.status !== 'recording' && j.status !== 'paused')) { await setRec(null); rec = null; }
+  }
   store.set({ recording: rec });
+}
+
+/** Then, without holding up the app: bring the location service back in line with it. */
+export async function reviveRecording() {
+  const rec = await currentRec();
   if (!rec) {
-    if (require('./autoTrack').wantsWatcher()) return; // ensureAutoTrack starts it
-    if (await Location.hasStartedLocationUpdatesAsync(LOCATION_TASK).catch(() => false)) await Location.stopLocationUpdatesAsync(LOCATION_TASK);
+    if (!require('./autoTrack').wantsWatcher()) await syncUpdates(); // else ensureAutoTrack starts it
     return;
   }
   await refreshLive();
   // an automatic check or journey may have run out while nothing was arriving
   if (rec.auto && (await require('./autoTrack').checkAutoIdle())) return;
-  if (rec.state === 'recording' && !(await Location.hasStartedLocationUpdatesAsync(LOCATION_TASK).catch(() => false))) {
-    try {
-      await startUpdates(rec.role, rec.activity === 'walk' ? 'walk' : rec.auto ? (rec.auto.phase === 'checking' ? 'checking' : 'auto') : 'manual');
-    } catch {}
-  }
+  const on = await bounded(() => Location.hasStartedLocationUpdatesAsync(LOCATION_TASK), 3000);
+  if (rec.state === 'recording' && !(on.state === 'done' && on.value)) await syncUpdates();
 }
 
 /** Recompute the live stats panel from the DB (cheap; called on fixes / app focus). */
@@ -477,13 +648,13 @@ export async function refreshLive() {
  * deliver a delayed batch timed before the journey row was made (15 km "in 0 min" on the Samsung).
  * Only ever widens to real measured fix times; points are never moved, added or dropped.
  */
-async function fitToFixes(journeyId: string) {
+async function fitToFixes(journeyId: string, startOnly = false) {
   const db = await getDb();
   const b = await db.getFirstAsync<{ first: number | null; last: number | null }>('SELECT MIN(t) AS first, MAX(t) AS last FROM points WHERE journey_id = ?', journeyId);
   if (b?.first == null || b.last == null) return;
   await db.runAsync(
     'UPDATE journeys SET started_at = MIN(started_at, ?), ended_at = CASE WHEN ended_at IS NULL THEN NULL ELSE MAX(ended_at, ?) END WHERE id = ?',
-    b.first, b.last, journeyId,
+    b.first, startOnly ? 0 : b.last, journeyId,
   );
 }
 

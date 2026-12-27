@@ -42,13 +42,14 @@ import { listDiscoveries, Discovery } from '../../services/discoveries';
 import { RoadInfo, explorationRoute, getHere, roadInfoAt, surpriseMe } from '../../services/exploreActions';
 import { processJourney } from '../../services/processing';
 import { prefetchAround } from '../../services/roadPrefetch';
-import { discardJourney, finishJourney, pauseJourney, resumeJourney, startJourney } from '../../services/tracking';
+import { discardJourney, finishJourney, keepRecording, pauseJourney, resumeJourney, startJourney } from '../../services/tracking';
 import { familyDiscoveries } from '../../services/sync';
 import { mapState } from '../../state/mapState';
 import { savePlaceForLater } from '../../services/placeActions';
 import { store, toast, useApp } from '../../state/store';
 import { BRAND, WANDER_AMBER, cardShadow, fmtClock, fmtDate, fmtDuration, fmtKm, radius, useTheme } from '../../theme';
 import { useTabClearance } from '../../components/tabBar';
+import { readStopWatch } from '../../core/stopWatch';
 
 
 type Panel =
@@ -84,7 +85,6 @@ export default function ExploreScreen() {
   const [startOpen, setStartOpen] = useState(false);
   const [discoveries, setDiscoveries] = useState<Discovery[]>([]);
   const [famDisc, setFamDisc] = useState<any[]>([]);
-  const [now, setNow] = useState(Date.now());
   // Wander: no destination, unfamiliar roads stand out, places worth a stop appear nearby.
   const [wander, setWander] = useState(false);
   const [layersOpen, setLayersOpen] = useState(false);
@@ -122,7 +122,7 @@ export default function ExploreScreen() {
   const navigation = useNavigation();
 
   // Driving safety: when the driver is moving, only the essential controls are shown.
-  const moving = !!live.speed && live.speed > 3 && !!live.lastFixAt && now - live.lastFixAt < 30_000;
+  const moving = useMoving(live.speed, live.lastFixAt);
   const driverLocked = !!recording && recording.activity !== 'walk' && recording.role === 'driver' && recording.state === 'recording' && moving;
 
   const showHome = home && !recording && !driverLocked;
@@ -144,12 +144,6 @@ export default function ExploreScreen() {
     setStatusBarStyle(showHome || t.dark ? 'light' : 'dark');
     return () => setStatusBarStyle(t.dark ? 'light' : 'dark');
   }, [showHome, t.dark]));
-
-  useEffect(() => {
-    if (!recording) return;
-    const id = setInterval(() => setNow(Date.now()), 1000);
-    return () => clearInterval(id);
-  }, [recording]);
 
   useEffect(() => {
     if (recording?.state === 'recording') setFollow(true);
@@ -343,22 +337,10 @@ export default function ExploreScreen() {
     toast(choice === 'walk' ? 'Recording your walk. You can lock your phone.' : role === 'driver' ? 'Recording. You can lock your phone or open Google Maps.' : 'Recording started — enjoy the ride!', choice === 'walk' ? 'walk' : 'radio-button-on');
   };
 
-  const finish = () => {
-    const walk = recording?.activity === 'walk';
-    Alert.alert(walk ? 'Finish this walk?' : 'Finish this drive?', walk ? 'Your walk will be saved with its route and distance.' : 'Your journey will be saved and the roads you explored coloured in.', [
-      { text: 'Keep recording', style: 'cancel' },
-      {
-        text: 'Discard', style: 'destructive', onPress: () =>
-          Alert.alert(walk ? 'Discard walk?' : 'Discard journey?', walk ? 'This walk won’t be saved.' : 'This drive won’t be saved.', [{ text: 'Cancel', style: 'cancel' }, { text: 'Discard', style: 'destructive', onPress: () => discardJourney() }]),
-      },
-      {
-        text: 'Finish', onPress: async () => {
-          const id = await finishJourney();
-          setFollow(false);
-          if (id) processJourney(id).catch(() => toast('Journey saved — roads will be coloured shortly.', 'time'));
-        },
-      },
-    ]);
+  const finish = async () => {
+    const id = await finishJourney(); // throws only if it couldn't be saved: the card says so
+    setFollow(false);
+    if (id) processJourney(id).catch(() => toast('Journey saved — roads will be coloured shortly.', 'time'));
   };
 
   const viewChips = [
@@ -369,22 +351,28 @@ export default function ExploreScreen() {
   const isMode = (m: any) => JSON.stringify(m) === JSON.stringify(viewMode);
   const layersLabel = viewMode.kind === 'purpose' ? 'By purpose' : viewMode.kind === 'none' ? 'Roads hidden' : viewMode.kind === 'family' ? 'Family' : viewMode.kind === 'member' ? (members.find((m) => m.userId === (viewMode as any).userId)?.name ?? 'Layers') : 'Layers';
 
-  const visiblePlaces = showPlaces || wander ? places : [];
+  const visiblePlaces = useMemo(() => (showPlaces || wander ? places : []), [showPlaces, wander, places]);
   // nearest to you, or (no location fix) nearest the middle of the map, without distances
   const origin = here ?? ((viewRef.current?.zoom ?? 0) >= 11 ? mapState.center : null);
   // the same ranking as the widget: worth the trip and checked first, then closeness
-  const nearby = origin && visiblePlaces.length
+  // (worked out only when the places or the spot change: it is a lot of work to repeat for every fix)
+  const originKey = origin ? `${origin[0].toFixed(3)},${origin[1].toFixed(3)}` : '';
+  const nearby = useMemo(() => (origin && !recording && visiblePlaces.length
     ? nearestPlaces(visiblePlaces, origin, 40).filter((p) => p.distance < 25_000)
       .map((p) => ({ p, s: (isRecommendable(p) ? suitability(p, !!curatedPhoto(p), isSuggestable, genericName) : -Infinity) - (p.distance / 25_000) * 0.6 }))
       .filter((x) => Number.isFinite(x.s)).sort((a, b) => b.s - a.s).slice(0, 3).map((x) => x.p)
-    : [];
+    : []),
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  [originKey, visiblePlaces, !recording]);
 
   // Home: more nearby ideas, and a hero that is always a real licensed photo of an actual place
-  const nearbyWide = origin && places.length
+  const nearbyWide = useMemo(() => (origin && !recording && places.length
     ? nearestPlaces(places, origin, 60).filter((p) => p.distance < 40_000)
       .map((p) => ({ p, s: (isRecommendable(p) ? suitability(p, !!curatedPhoto(p), isSuggestable, genericName) : -Infinity) - (p.distance / 40_000) * 0.6 + (hasKnownPhoto(p) ? 0.4 : 0) }))
       .filter((x) => Number.isFinite(x.s)).sort((a, b) => b.s - a.s).slice(0, 10).map((x) => x.p)
-    : [];
+    : []),
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  [originKey, places, !recording]);
   const spotRegion = here ? regionAt(here)?.id ?? null : null;
   const { spotlight } = useSpotlight(spotRegion);
   const homeHero = useMemo(() => {
@@ -538,8 +526,8 @@ export default function ExploreScreen() {
         {!driverLocked ? <PanelView panel={panel} setPanel={setPanel} destination={destination} wander={wander} onSurprise={doSurprise} onExploreRoute={doExploreRoute} routeLoading={loading?.what === 'route'} openGoogle={openGoogle} here={here} onSavePlace={savePlace} /> : null}
 
         {recording ? (
-          <RecordingBar recording={recording} distance={live.distance} now={now} locked={driverLocked} lastFixAt={live.lastFixAt}
-            onPause={() => pauseJourney()} onResume={() => resumeJourney()} onFinish={finish}
+          <RecordingBar recording={recording} distance={live.distance} locked={driverLocked} lastFixAt={live.lastFixAt}
+            onPause={() => pauseJourney()} onResume={() => resumeJourney()} onFinish={finish} onDiscard={() => discardJourney()} onKeepGoing={(k) => { keepRecording(k).catch(() => {}); }}
             onKeep={() => startJourney(recording.role)} onNotDriving={() => discardJourney()} />
         ) : panel.kind === 'none' ? (
           <AdventureCard
@@ -893,13 +881,48 @@ function WelcomeCard({ km, featured, showDistance, week, autoLabel, autoOn, auto
   );
 }
 
-function RecordingBar({ recording, distance, now, locked, lastFixAt, onPause, onResume, onFinish, onKeep, onNotDriving }: {
-  recording: NonNullable<ReturnType<typeof store.get>['recording']>; distance: number; now: number; locked: boolean; lastFixAt: number | null;
-  onPause: () => void; onResume: () => void; onFinish: () => void; onKeep: () => void; onNotDriving: () => void;
+/** Is the car moving right now? Changes only when the answer does, not every second. */
+function useMoving(speed: number | null, lastFixAt: number | null): boolean {
+  const fresh = () => !!speed && speed > 3 && !!lastFixAt && Date.now() - lastFixAt < 30_000;
+  const [, tick] = useState(0);
+  const is = fresh();
+  useEffect(() => {
+    if (!is) return;
+    const id = setTimeout(() => tick((n) => n + 1), Math.max(0, lastFixAt! + 30_500 - Date.now()));
+    return () => clearTimeout(id);
+  }, [is, lastFixAt]);
+  return is;
+}
+
+/**
+ * The recording card. Finish is confirmed inside the card (no system pop-up that might not open),
+ * answers the tap at once, and says plainly if saving is slow or failed.
+ */
+function RecordingBar({ recording, distance, locked, lastFixAt, onPause, onResume, onFinish, onDiscard, onKeepGoing, onKeep, onNotDriving }: {
+  recording: NonNullable<ReturnType<typeof store.get>['recording']>; distance: number; locked: boolean; lastFixAt: number | null;
+  onPause: () => void; onResume: () => void; onFinish: () => Promise<void>; onDiscard: () => Promise<void>; onKeepGoing: (keep: boolean) => void; onKeep: () => void; onNotDriving: () => void;
 }) {
   const t = useTheme();
+  // the clock ticks here only, so the map and lists around it aren't redrawn every second
+  const [now, setNow] = useState(Date.now());
+  useEffect(() => {
+    const id = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(id);
+  }, []);
+  const [ask, setAsk] = useState<'no' | 'finish' | 'discard' | 'saving' | 'failed'>('no');
+  const [slow, setSlow] = useState(false);
+  useEffect(() => {
+    if (ask !== 'saving') { setSlow(false); return; }
+    const id = setTimeout(() => setSlow(true), 6000);
+    return () => clearTimeout(id);
+  }, [ask]);
+  const save = () => { setAsk('saving'); onFinish().then(() => setAsk('no'), () => setAsk('failed')); };
+  const drop = () => { setAsk('saving'); onDiscard().then(() => setAsk('no'), () => setAsk('failed')); };
   const paused = recording.state === 'paused';
   const gpsOk = lastFixAt && now - lastFixAt < 60_000;
+  const walk = recording.activity === 'walk';
+  const still = !paused && !recording.auto && recording.stop ? readStopWatch(recording.stop, now, walk) : null;
+  const elapsed = (paused && recording.pausedAt ? recording.pausedAt : now) - recording.startedAt - (recording.breaks ?? []).reduce((n, b) => n + b.to - b.from, 0);
   if (recording.auto?.phase === 'checking') {
     // woken automatically: not yet known to be a drive
     return (
@@ -924,9 +947,9 @@ function RecordingBar({ recording, distance, now, locked, lastFixAt, onPause, on
         <Row gap={10}>
           <View style={{ width: 14, height: 14, borderRadius: 7, backgroundColor: paused ? t.muted : t.record }} />
           <View>
-            <T variant="h2">{paused ? 'Paused' : 'Recording'} · {fmtClock(now - recording.startedAt)}</T>
+            <T variant="h2">{paused ? 'Paused' : 'Recording'} · {fmtClock(Math.max(0, elapsed))}</T>
             <T variant="small">
-              {recording.auto ? 'Automatic · ' : ''}{recording.activity === 'walk' ? 'Walking' : recording.role === 'driver' ? 'Driver' : 'Passenger'} · {paused ? 'not recording' : gpsOk ? 'GPS good' : 'waiting for GPS…'}
+              {recording.auto ? 'Automatic · ' : ''}{recording.activity === 'walk' ? 'Walking' : recording.role === 'driver' ? 'Driver' : 'Passenger'} · {paused ? 'not recording' : gpsOk ? 'GPS good' : lastFixAt ? 'no GPS signal just now' : 'waiting for GPS…'}
             </T>
           </View>
         </Row>
@@ -939,14 +962,56 @@ function RecordingBar({ recording, distance, now, locked, lastFixAt, onPause, on
           <Button title="Plan" icon="map-outline" kind="secondary" size="sm" style={{ flex: 1 }} onPress={() => router.push('/plan')} />
         </Row>
       )}
-      <Row>
-        {paused ? (
-          <Button title="Resume" icon="play" size="xl" style={{ flex: 1 }} onPress={onResume} />
-        ) : (
-          <Button title="Pause" icon="pause" size="xl" kind="secondary" style={{ flex: 1 }} onPress={onPause} />
-        )}
-        <Button title="Finish" icon="flag" size="xl" style={{ flex: 1 }} color={t.record} onPress={onFinish} />
-      </Row>
+      {still?.state === 'stopped' || recording.stop?.keep ? (
+        <Row gap={8} style={{ alignItems: 'center' }}>
+          <Ionicons name={recording.stop?.keep ? 'infinite' : 'time-outline'} size={18} color={t.muted} />
+          <T variant="small" style={{ flex: 1 }}>
+            {recording.stop?.keep ? 'Recording through stops until you press Finish.' : `Stopped for ${Math.floor(still!.stoppedMs / 60_000)} min. Saves by itself in ${Math.max(1, Math.ceil(still!.endsInMs! / 60_000))} min.`}
+          </T>
+          <Button title={recording.stop?.keep ? 'Finish when I stop' : 'Keep going'} kind="secondary" size="sm" onPress={() => onKeepGoing(!recording.stop?.keep)} />
+        </Row>
+      ) : null}
+      {ask === 'finish' ? (
+        <View style={{ gap: 10 }}>
+          <T variant="h2" center>{walk ? 'Finish this walk?' : 'Finish this drive?'}</T>
+          <Row>
+            <Button title="Keep recording" size="xl" kind="secondary" style={{ flex: 1 }} onPress={() => setAsk('no')} />
+            <Button title={walk ? 'Save walk' : 'Save drive'} icon="checkmark" size="xl" style={{ flex: 1 }} color={t.record} onPress={save} />
+          </Row>
+          {!locked ? <Button title={walk ? 'Discard this walk' : 'Discard this drive'} kind="ghost" size="sm" onPress={() => setAsk('discard')} /> : null}
+        </View>
+      ) : ask === 'discard' ? (
+        <View style={{ gap: 10 }}>
+          <T variant="small" center>{walk ? 'This walk won’t be saved. This can’t be undone.' : 'This drive won’t be saved. This can’t be undone.'}</T>
+          <Row>
+            <Button title="Cancel" size="lg" kind="secondary" style={{ flex: 1 }} onPress={() => setAsk('finish')} />
+            <Button title="Discard" size="lg" style={{ flex: 1 }} color={t.record} onPress={drop} />
+          </Row>
+        </View>
+      ) : ask === 'saving' ? (
+        <View accessibilityLiveRegion="polite" style={{ gap: 10, minHeight: 60, justifyContent: 'center' }}>
+          <Row style={{ justifyContent: 'center' }}><ActivityIndicator color={t.primary} /><T variant="h2">Saving…</T></Row>
+          {slow ? <T variant="small" center>This is taking longer than it should. Everything recorded so far is already on this phone.</T> : null}
+          {slow ? <Button title="Try again" kind="secondary" onPress={save} /> : null}
+        </View>
+      ) : ask === 'failed' ? (
+        <View accessibilityLiveRegion="assertive" style={{ gap: 10 }}>
+          <T variant="small" center>That didn’t save, so it’s still recording and nothing is lost. If your phone’s storage is full, free some space, then try again.</T>
+          <Row>
+            <Button title="Keep recording" kind="secondary" size="lg" style={{ flex: 1 }} onPress={() => setAsk('no')} />
+            <Button title="Try again" size="lg" style={{ flex: 1 }} color={t.record} onPress={save} />
+          </Row>
+        </View>
+      ) : (
+        <Row>
+          {paused ? (
+            <Button title="Resume" icon="play" size="xl" style={{ flex: 1 }} onPress={onResume} />
+          ) : (
+            <Button title="Pause" icon="pause" size="xl" kind="secondary" style={{ flex: 1 }} onPress={onPause} />
+          )}
+          <Button title="Finish" icon="flag" size="xl" style={{ flex: 1 }} color={t.record} onPress={() => setAsk('finish')} />
+        </Row>
+      )}
     </View>
   );
 }

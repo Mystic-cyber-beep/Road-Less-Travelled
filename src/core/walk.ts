@@ -8,13 +8,34 @@ export const walkPoints = (fixes: WalkFix[]): WalkFix[] =>
   cleanPoints(fixes, { ...DEFAULT_MATCH, minSpacing: 0, maxAccuracy: 30 }, 7) as WalkFix[];
 
 /**
+ * Resting isn't walking: over a few minutes GPS drifts slowly around a person who is sitting still,
+ * which adds up. While every fix stays within a small circle for two minutes or more, the
+ * walker counts as being in one place (the middle of it). Even a slow walk leaves the circle sooner.
+ */
+function settleRests(p: WalkFix[]): WalkFix[] {
+  const R = 22, MIN = 120_000;
+  const out: WalkFix[] = [];
+  let i = 0;
+  while (i < p.length) {
+    let lon = p[i].lon, lat = p[i].lat, n = 1, j = i + 1;
+    while (j < p.length && haversine([lon / n, lat / n], [p[j].lon, p[j].lat]) <= Math.max(R, Math.min(30, 1.2 * (p[j].acc ?? 0)))) { lon += p[j].lon; lat += p[j].lat; n++; j++; }
+    if (p[j - 1].t - p[i].t >= MIN) {
+      const c = { lon: lon / n, lat: lat / n, acc: p[i].acc };
+      out.push({ ...c, t: p[i].t }, { ...c, t: p[j - 1].t });
+      i = j;
+    } else out.push(p[i++]);
+  }
+  return out;
+}
+
+/**
  * Distance walked. On foot GPS noise is as large as the movement itself, so a fix only
  * counts once it has moved clearly away from the last counted one (a person standing still
  * for ten minutes doesn't "walk" 300 m of jitter), and impossible jumps are dropped.
  */
 export function walkDistance(fixes: WalkFix[]): number {
   // drop poor fixes and impossible jumps first
-  const ok = walkPoints(fixes);
+  const ok = settleRests(walkPoints(fixes));
   // average each fix with its neighbours (within 20 s) to take out jitter
   const W = 4;
   const sm = ok.map((f, i) => {

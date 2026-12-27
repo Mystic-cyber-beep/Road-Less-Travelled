@@ -29,6 +29,10 @@ export type RecordingState = {
   auto?: import('../core/driveDetect').DetectState;
   /** when it was paused (while paused): finishing then ends the journey here, not hours later */
   pausedAt?: number;
+  /** started by hand: has the person stopped? (core/stopWatch.ts) */
+  stop?: import('../core/stopWatch').StopWatch;
+  /** earlier pauses, so steps taken during them aren't counted */
+  breaks?: { from: number; to: number }[];
 };
 
 /** Automatic recording: on/off, and an optional privacy pause. */
@@ -58,6 +62,8 @@ export interface BackupSummary { journeys: number; roads: number; discoveries: n
 
 export interface AppState {
   ready: boolean;
+  /** opening the app: what it is doing, and what went wrong (shown with a retry, never a blank screen) */
+  boot: { phase: string; error: string | null };
   onboarded: boolean;
   me: Me;
   members: Member[];
@@ -113,6 +119,7 @@ export const DEFAULT_ME: Me = { id: 'local', name: '', color: '#FF5A5F', emoji: 
 
 export const store = new Store<AppState>({
   ready: false,
+  boot: { phase: 'opening', error: null },
   onboarded: false,
   me: DEFAULT_ME,
   members: [],

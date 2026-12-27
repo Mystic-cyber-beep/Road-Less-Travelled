@@ -7,7 +7,8 @@ import { autoFalseStart } from '../core/motion';
 import { getDb } from '../data/db';
 import { kvGet, kvSet } from '../data/db';
 import { AutoTrackState, store } from '../state/store';
-import { LOCATION_TASK, currentRec, discardJourney, finishJourney, permissionStatus, setRec, startAutoCheck, startUpdates } from './tracking';
+import { LOCATION_TASK, currentRec, discardJourney, finishJourney, permissionStatus, startAutoCheck, startWatching, syncUpdates, updateRec } from './tracking';
+import { bounded } from '../core/bounded';
 
 /**
  * Automatic journey recording (optional, off by default).
@@ -81,7 +82,7 @@ const WATCH_SINCE = 'auto:watchSince';
 export async function ensureWatcher(): Promise<boolean> {
   if (!wantsWatcher() || (await currentRec())) return false;
   try {
-    await startUpdates('driver', 'watch');
+    if (!(await startWatching())) return false;
     if (!watcherInProcess) {
       watcherInProcess = true;
       await kvSet(WATCH_SINCE, Date.now());
@@ -99,7 +100,7 @@ async function stopWatcher() {
   if (await currentRec()) return;
   watcherInProcess = false;
   await kvSet(WATCH_SINCE, 0);
-  if (await Location.hasStartedLocationUpdatesAsync(LOCATION_TASK).catch(() => false)) await Location.stopLocationUpdatesAsync(LOCATION_TASK).catch(() => {});
+  await syncUpdates();
 }
 
 export function autoTrackLabel(s: AutoTrackState, now = Date.now()): string {
@@ -225,7 +226,7 @@ async function onLeftZone() {
 }
 
 // ─────────────────────────────── what automatic recording did recently (on this phone only)
-export type AutoEvent = 'watching' | 'no-position' | 'checking' | 'paused' | 'blocked' | 'drive' | 'not-drive' | 'saved' | 'walk' | 'walk-short' | 'walk-saved' | 'no-watcher' | 'watch-on' | 'watch-lost' | 'zone-deferred' | 'manual' | 'manual-walk' | 'manual-promoted' | 'repaired' | 'motion-woke' | 'motion-off';
+export type AutoEvent = 'watching' | 'no-position' | 'checking' | 'paused' | 'blocked' | 'drive' | 'not-drive' | 'saved' | 'walk' | 'walk-short' | 'walk-saved' | 'no-watcher' | 'watch-on' | 'watch-lost' | 'zone-deferred' | 'manual' | 'manual-walk' | 'manual-promoted' | 'stopped' | 'repaired' | 'motion-woke' | 'motion-off';
 const LOG_KEY = 'auto:log';
 export type AutoLogEntry = { t: number; e: AutoEvent; d?: string };
 export async function logAuto(e: AutoEvent, d?: string) {
@@ -254,6 +255,7 @@ export const AUTO_EVENT_TEXT: Record<AutoEvent, string> = {
   manual: 'Drive started by hand (Record pressed)',
   'manual-walk': 'Walk started by hand',
   'manual-promoted': 'Record pressed while checking: the same journey carries on (no second journey)',
+  stopped: 'You’d stopped: the trip you started was saved by itself',
   repaired: 'Journey times checked against their recorded points (reversible)',
   'motion-woke': 'Android had closed the app: the phone sensed you setting off and woke automatic recording',
   'motion-off': 'Movement sensing not allowed: if Android closes the app, the next drive may be missed',
@@ -282,38 +284,40 @@ export async function checkAutoIdle(): Promise<boolean> {
 }
 
 async function act(decision: ReturnType<typeof detectIdle>, rec: NonNullable<Awaited<ReturnType<typeof currentRec>>>) {
+  // every change applies only if this is still the trip being recorded (it may have been finished)
+  const keep = (r = rec) => updateRec(rec.journeyId, (now) => ({ ...now, auto: r.auto, ...(r.activity ? { activity: r.activity } : {}) }));
   if (decision === 'none') {
-    await setRec(rec);
+    await keep();
     return;
   }
   if (decision === 'confirm') {
+    if (!(await keep())) return;
     await logAuto('drive');
     await kvSet(MISSES_KEY, []);
-    await setRec(rec);
-    await startUpdates(rec.role, 'auto').catch(() => {}); // update the notification
+    await syncUpdates(); // update the notification
     return;
   }
   if (decision === 'walk') {
     // a real walk: keep recording it as a walk (never colours roads, never counts as driving)
+    if (!(await keep({ ...rec, activity: 'walk' }))) return;
     await logAuto('walk');
     const db = await getDb();
     await db.runAsync("UPDATE journeys SET activity = 'walk' WHERE id = ?", rec.journeyId);
-    await setRec({ ...rec, activity: 'walk' });
-    await startUpdates(rec.role, 'walk').catch(() => {});
-    await require('./steps').beginStepCount(rec.journeyId).catch(() => {}); // only if step counting is on
+    await syncUpdates();
+    await bounded(() => require('./steps').beginStepCount(rec.journeyId), 1500); // only if step counting is on
     return;
   }
   if (decision === 'abandon') {
     // not a drive: forget everything about it
     const misses = await kvGet<number[]>(MISSES_KEY, []);
     await kvSet(MISSES_KEY, [...misses.filter((t) => Date.now() - t < 3600_000), Date.now()]);
+    if (!(await keep())) return;
     await logAuto('not-drive');
-    await setRec(rec);
     await discardJourney(); // sets the next zone
     return;
   }
   // 'end': save the journey; roads are coloured now if online, otherwise when back online
-  await setRec(rec);
+  if (!(await keep())) return;
   if (rec.auto?.phase === 'walking') {
     // a stroll to the letterbox isn't worth a journal entry
     const db = await getDb();
@@ -355,9 +359,13 @@ export async function afterRecording() {
 }
 
 async function armHere() {
-  const pos =
-    (await Location.getLastKnownPositionAsync({ maxAge: 3 * 60_000, requiredAccuracy: 300 }).catch(() => null)) ??
-    (await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced }).catch(() => null));
+  // indoors or with GPS lost the phone may never answer: watch without a fresh position then
+  const known = await bounded(() => Location.getLastKnownPositionAsync({ maxAge: 3 * 60_000, requiredAccuracy: 300 }), 4000);
+  let pos = known.state === 'done' ? known.value : null;
+  if (!pos) {
+    const fresh = await bounded(() => Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced }), 20_000);
+    pos = fresh.state === 'done' ? fresh.value : null;
+  }
   if (!pos) { await logAuto('no-position'); await ensureWatcher(); return; }
   await kvSet(ANCHOR_KEY, { lat: pos.coords.latitude, lon: pos.coords.longitude, at: Date.now() });
   await ensureWatcher();

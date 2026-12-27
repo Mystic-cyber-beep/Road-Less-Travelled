@@ -6,13 +6,13 @@ import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import * as SystemUI from 'expo-system-ui';
-import React, { useEffect } from 'react';
-import { Text, View } from 'react-native';
+import React, { useEffect, useState } from 'react';
+import { ActivityIndicator, Pressable, Text, View } from 'react-native';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useDriveNotificationTaps } from '../hooks/useDriveNotificationTaps';
 import { useLiveTracking } from '../hooks/useLiveTracking';
 import { PinPickerHost } from '../components/PinButton';
-import { bootstrap } from '../services/bootstrap';
+import { bootstrap, retryBootstrap } from '../services/bootstrap';
 import { useApp } from '../state/store';
 import { cardShadow, useTheme } from '../theme';
 
@@ -24,7 +24,10 @@ export default function RootLayout() {
   // Display type for headings; text falls back to the system font if loading fails.
   useFonts({ Barlow_700Bold, BarlowCondensed_700Bold, BarlowCondensed_500Medium });
   useEffect(() => {
+    // the phone's own opening picture never stays up for long: the opening screen takes over
+    const id = setTimeout(() => SplashScreen.hideAsync().catch(() => {}), 2500);
     bootstrap().finally(() => {
+      clearTimeout(id);
       SplashScreen.hideAsync().catch(() => {});
       // reported places: hidden from every suggestion, so load them early (small, local)
       (require('../services/placeReports') as typeof import('../services/placeReports')).loadReports().catch(() => {});
@@ -36,7 +39,7 @@ export default function RootLayout() {
   useLiveTracking();
   useDriveNotificationTaps();
 
-  if (!ready) return <View style={{ flex: 1, backgroundColor: t.bg }} />;
+  if (!ready) return <Opening />;
   return (
     <SafeAreaProvider>
       <StatusBar style={t.dark ? 'light' : 'dark'} />
@@ -45,6 +48,47 @@ export default function RootLayout() {
       <PinPickerHost />
     </SafeAreaProvider>
   );
+}
+
+/** Shown while the app opens; if that is slow or fails, says so and offers to try again. */
+function Opening() {
+  const t = useTheme();
+  const boot = useApp((s) => s.boot);
+  const [slow, setSlow] = useState(false);
+  useEffect(() => {
+    const id = setTimeout(() => setSlow(true), 5000);
+    return () => clearTimeout(id);
+  }, []);
+  return <Recovery title={boot.error ? 'Couldn’t open your saved data' : slow ? 'Still opening…' : 'Opening Road Less Travelled'} busy={!boot.error}
+    text={boot.error || slow ? 'Your journeys are safe on this phone. Please don’t uninstall the app or clear its data.' : undefined}
+    detail={boot.error || slow ? `While ${boot.phase}${boot.error ? ` · ${boot.error}` : ''}` : undefined}
+    onRetry={boot.error ? () => { retryBootstrap(); } : undefined} color={t.text} muted={t.muted} bg={t.bg} button={t.primary} buttonText={t.primaryText} />;
+}
+
+function Recovery({ title, text, detail, busy, onRetry, color, muted, bg, button, buttonText }: {
+  title: string; text?: string; detail?: string; busy?: boolean; onRetry?: () => void; color: string; muted: string; bg: string; button: string; buttonText: string;
+}) {
+  return (
+    <View accessibilityLiveRegion="polite" style={{ flex: 1, backgroundColor: bg, alignItems: 'center', justifyContent: 'center', padding: 32, gap: 16 }}>
+      {busy ? <ActivityIndicator size="large" color={button} /> : null}
+      <Text accessibilityRole="header" style={{ color, fontSize: 20, fontWeight: '700', textAlign: 'center' }}>{title}</Text>
+      {text ? <Text style={{ color, fontSize: 15, lineHeight: 22, textAlign: 'center' }}>{text}</Text> : null}
+      {onRetry ? (
+        <Pressable onPress={onRetry} accessibilityRole="button" accessibilityLabel="Try again" style={{ backgroundColor: button, borderRadius: 26, minHeight: 52, paddingHorizontal: 32, justifyContent: 'center' }}>
+          <Text style={{ color: buttonText, fontSize: 17, fontWeight: '700' }}>Try again</Text>
+        </Pressable>
+      ) : null}
+      {detail ? <Text style={{ color: muted, fontSize: 12, textAlign: 'center' }}>{detail}</Text> : null}
+    </View>
+  );
+}
+
+/** A screen that fails to draw shows this instead of nothing. Recording carries on underneath. */
+export function ErrorBoundary({ error, retry }: { error: Error; retry: () => Promise<void> }) {
+  const t = useTheme();
+  useEffect(() => { SplashScreen.hideAsync().catch(() => {}); }, []);
+  return <Recovery title="This screen had a problem" text="Your journeys are safe on this phone, and a trip being recorded carries on." detail={String(error?.message ?? error).slice(0, 160)}
+    onRetry={() => { retry().catch(() => {}); }} color={t.text} muted={t.muted} bg={t.bg} button={t.primary} buttonText={t.primaryText} />;
 }
 
 /** Screens are drawn edge-to-edge: pad the bottom so nothing sits under the system buttons. */

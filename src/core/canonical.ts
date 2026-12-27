@@ -28,9 +28,22 @@ import type { Place, PlaceKind, RelatedPoint } from './places';
  * share a word (Semaphore Park Beach, Semaphore Jetty) stay apart.
  */
 
+/** Names are compared many thousands of times when a city's places are merged: each is worked out once. */
+function remember<A extends string | null | undefined>(fn: (n: A) => string): (n: A) => string {
+  const seen = new Map<A, string>();
+  return (n) => {
+    let v = seen.get(n);
+    if (v === undefined) {
+      if (seen.size > 20_000) seen.clear();
+      seen.set(n, (v = fn(n)));
+    }
+    return v;
+  };
+}
+
 /** Names compared the way people read them: "Henley  Beach", "henley beach" and "Henley Beach." are one. */
-export function normName(name: string | null | undefined): string {
-  return (name ?? '')
+export const normName = remember((name: string | null | undefined): string =>
+  (name ?? '')
     .normalize('NFKD')
     .replace(/[\u0300-\u036f]/g, '')
     .toLowerCase()
@@ -39,12 +52,11 @@ export function normName(name: string | null | undefined): string {
     .replace(/\bmt\b\.?/g, 'mount')
     .replace(/[^a-z0-9]+/g, ' ')
     .trim()
-    .replace(/^the\s+/, '');
-}
+    .replace(/^the\s+/, ''));
 
 /** A name without the words that only say what sort of place it is: "Fort Glanville Conservation Park" → "fort glanville". */
-export function coreName(name: string | null): string {
-  return (name ?? '')
+export const coreName = remember((name: string | null): string =>
+  (name ?? '')
     .toLowerCase()
     .replace(/[’'`]/g, '')
     .replace(/\b(conservation|national|recreation|regional|state|linear|botanic)\s+(park|reserve|garden|gardens|heritage area)\b/g, ' ')
@@ -53,8 +65,7 @@ export function coreName(name: string | null): string {
     .replace(/\b(reserve|lookout|viewpoint|picnic (area|ground)|camp ?ground|campsite|camping area)\b/g, ' ')
     .replace(/^the\s+/, '')
     .replace(/[^a-z0-9]+/g, ' ')
-    .trim();
-}
+    .trim());
 
 /**
  * For grouping related points only, never to merge two places: the name without a trailing
@@ -94,18 +105,25 @@ export function idsOf(p: Pick<Place, 'id'> & { aliases?: string[] }): string[] {
 
 /** True when two records are the same destination (rules 1–4 above). */
 export function samePlace(a: Place, b: Place, dist: (x: LonLat, y: LonLat) => number): boolean {
-  const ia = idsOf(a), ib = idsOf(b);
-  if (ia.some((x) => ib.includes(x))) return true;
-  const d = dist(a.lonlat, b.lonlat);
-  if (a.wikidata && a.wikidata === b.wikidata) return d < 3000;
+  if (a.id === b.id) return true;
+  if (a.aliases || b.aliases) {
+    const ia = idsOf(a), ib = idsOf(b);
+    if (ia.some((x) => ib.includes(x))) return true;
+  }
+  // cheap checks first and the distance last: most pairs are simply different places
+  if (a.wikidata && a.wikidata === b.wikidata) return dist(a.lonlat, b.lonlat) < 3000;
   if (!a.name || !b.name || !kindsCompatible(a, b)) return false;
+  const themed = THEMED.includes(a.kind);
+  const na = normName(a.name);
+  const sameName = !!na && na === normName(b.name);
+  if (!sameName && themed) return false;
+  const ca = sameName ? '' : coreName(a.name);
+  if (!sameName && (ca.length < 4 || ca !== coreName(b.name))) return false;
   // a jetty is never the beach itself (that's rule 5, a related point)
   if (isPier(a) !== isPier(b)) return false;
-  const na = normName(a.name), nb = normName(b.name);
-  if (na && na === nb) return d < Math.max(SAME_NAME_M[a.kind], SAME_NAME_M[b.kind]) && (!THEMED.includes(a.kind) || d < SAME_NAME_M[a.kind]);
-  if (THEMED.includes(a.kind)) return false;
-  const ca = coreName(a.name), cb = coreName(b.name);
-  return ca.length >= 4 && ca === cb && d < 1500;
+  const d = dist(a.lonlat, b.lonlat);
+  if (sameName) return d < Math.max(SAME_NAME_M[a.kind], SAME_NAME_M[b.kind]) && (!themed || d < SAME_NAME_M[a.kind]);
+  return d < 1500;
 }
 
 const RANK: PlaceKind[] = ['waterfall', 'lookout', 'beach', 'heritage', 'garden', 'market', 'farm', 'thrift', 'cafe', 'picnic', 'camp', 'reserve', 'scenic'];
@@ -142,7 +160,8 @@ export function mergeSamePlaces<T extends Place>(list: T[], dist: (a: LonLat, b:
       if (j !== undefined) union(i, j); else byId.set(id, i);
     }
     const k = `${x}:${y}`;
-    grid.set(k, [...(grid.get(k) ?? []), i]);
+    const cell = grid.get(k);
+    if (cell) cell.push(i); else grid.set(k, [i]);
   });
 
   const clusters = new Map<number, number[]>();

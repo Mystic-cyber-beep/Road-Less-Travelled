@@ -16,35 +16,35 @@ export default function TrackAction() {
   const t = useTheme();
   const { action } = useLocalSearchParams<{ action?: string }>();
   useEffect(() => {
-    (async () => {
-      const s = store.get();
-      if (!s.onboarded) return router.replace('/onboarding');
-      try {
-        if (action === 'start') {
-          const r = await startJourney(s.settings.defaultRole);
-          if (r.ok) toast('Recording. You can lock your phone now.', 'radio-button-on');
-          else Alert.alert('Can’t start recording', r.reason ?? 'Unknown problem');
-        } else if (action === 'stop') {
-          const id = await finishJourney();
-          if (id) {
-            toast('Journey saved', 'checkmark-circle');
-            processJourney(id).catch(() => toast('Journey saved — roads will be coloured when you’re online.', 'time'));
-          }
-        } else if (action === 'pause') {
-          await pauseAutoTrack('hour');
-          toast('Automatic recording paused for an hour', 'pause');
-        } else if (action === 'resume') {
-          await resumeAutoTrack();
-          toast('Automatic recording is back on', 'play');
-        }
-      } finally {
-        router.replace('/');
-      }
-    })();
+    const s = store.get();
+    // straight to the app: the action runs behind it, so a slow phone service can't leave this
+    // empty screen up (the recording card shows what is happening)
+    router.replace(s.onboarded ? '/' : '/onboarding');
+    if (s.onboarded) run(action).catch(() => Alert.alert('That didn’t work', action === 'stop' ? 'Your trip is still recording and nothing is lost. Press Finish on the map to try again.' : 'Please try again.'));
   }, [action]);
   return (
     <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: t.bg }}>
       <ActivityIndicator color={t.primary} />
     </View>
   );
+}
+
+async function run(action: string | undefined) {
+  if (action === 'start') {
+    const r = await startJourney(store.get().settings.defaultRole);
+    if (r.ok) toast('Recording. You can lock your phone now.', 'radio-button-on');
+    else Alert.alert('Can’t start recording', r.reason ?? 'Unknown problem');
+  } else if (action === 'stop') {
+    const id = await finishJourney();
+    if (id) {
+      toast('Journey saved', 'checkmark-circle');
+      processJourney(id).catch(() => toast('Journey saved — roads will be coloured when you’re online.', 'time'));
+    }
+  } else if (action === 'pause') {
+    await pauseAutoTrack('hour');
+    toast('Automatic recording paused for an hour', 'pause');
+  } else if (action === 'resume') {
+    await resumeAutoTrack();
+    toast('Automatic recording is back on', 'play');
+  }
 }

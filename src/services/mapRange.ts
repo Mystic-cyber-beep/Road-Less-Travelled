@@ -39,7 +39,7 @@ export async function loadRangeMap(range: Extract<MapRange, { kind: 'range' }>, 
   const step = Math.max(1, Math.ceil(total / MAX_FIXES));
   for (const j of shown) {
     const fixes = await db.getAllAsync<RangeFix>(
-      'SELECT journey_id AS journey, seg, t, lon, lat, acc FROM points WHERE journey_id = ? AND t >= ? AND t < ? ORDER BY seg, t',
+      'SELECT journey_id AS journey, seg, t, lon, lat, acc FROM points WHERE journey_id = ? AND t >= ? AND t < ? AND t <= COALESCE((SELECT ended_at FROM journeys WHERE id = journey_id), t) ORDER BY seg, t',
       j.id, range.start, range.end,
     );
     const thin = step > 1 ? fixes.filter((_, i) => i % step === 0 || i === fixes.length - 1) : fixes;

@@ -297,6 +297,32 @@ adb root > /dev/null 2>&1
 adb shell "sqlite3 /data/data/app.roadlesstravelled/files/SQLite/roadlesstravelled.db \"select p.seg, (p.t-j.started_at)/1000, round(p.lat,5), round(p.lon,5), p.acc from points p join journeys j on j.id=p.journey_id where j.status='recording' order by p.t limit 80\"" > "$OUT/70-recording-fixes.txt" 2>&1
 open_link "track?action=stop" 8
 adb shell "sqlite3 /data/data/app.roadlesstravelled/files/SQLite/roadlesstravelled.db \"select status, distance_m, (ended_at-started_at)/1000 from journeys order by updated_at desc limit 1\"" >> "$OUT/70-recording-fixes.txt" 2>&1
+# ---- The stuck walk of 27 Dec: start a walk, let the process die, reopen, and Finish from the card ----
+RLT_DB="/data/data/app.roadlesstravelled/files/SQLite/roadlesstravelled.db"
+wq() { adb shell "sqlite3 $RLT_DB \"$1\"" 2>/dev/null | tr -d '\r'; }
+W="$OUT/72-walk-check.txt"
+( for i in $(seq 1 150); do adb emu geo fix $(awk "BEGIN{printf \"%.6f\", 138.7100 + $i * 0.000015}") -34.960 > /dev/null 2>&1; sleep 1; done ) &
+WALK=$!
+to_tabs; tap "^Home\|?" ; sleep 2; to_map
+if tap "^Start adventure|^Start recording|^Start$"; then
+  sleep 2; tap "^Walking"; sleep 45; appshot 72-walk-recording 1
+  echo "recording: $(wq "select activity, status, (select count(*) from points where journey_id=id) from journeys where status='recording'")" >> "$W"
+  # Android closes the app mid-walk; it must open again on the walk, not a blank screen
+  adb shell input keyevent KEYCODE_HOME; sleep 2
+  adb shell "kill -9 \$(pidof app.roadlesstravelled)" > /dev/null 2>&1; sleep 2
+  adb shell am start -W -n app.roadlesstravelled/.MainActivity | grep -E "TotalTime" >> "$W"; appshot 72-walk-reopened-3s 3; appshot 72-walk-reopened 6
+  tap "^Finish$" && appshot 72-walk-confirm 1
+  tap "^Save walk$" && appshot 72-walk-saved-1s 1
+  sleep 5
+  echo "after Finish: $(wq "select activity, status, round(distance_m), (ended_at-started_at)/1000, (select count(*) from points where journey_id=id) from journeys order by started_at desc limit 1") | still recording: $(wq "select count(*) from kv where k='recording'")" >> "$W"
+  appshot 72-walk-after 1
+  # the widget's Stop link, with the app closed: straight to the app, never an empty screen
+  open_link "track?action=start" 10; adb shell input keyevent KEYCODE_HOME; sleep 1
+  adb shell "kill -9 \$(pidof app.roadlesstravelled)" > /dev/null 2>&1; sleep 1
+  open_link "track?action=stop" 5; appshot 72-widget-stop-cold 1; sleep 4
+  echo "after the widget's Stop, app closed: still recording: $(wq "select count(*) from kv where k='recording'")" >> "$W"
+fi
+kill $WALK 2>/dev/null || true
 # 2. One way from the Fleurieu (Goolwa) to Adelaide in 2 h with Hills & mountains
 open_link plan 4 && unlock && sleep 2
 tap "^Start: " && sleep 2 && tap "Search a town or place" && adb shell input text "Goolwa" && sleep 7 && appshot 72-start-search 1 && choose "^Choose Goolwa" "Where do you start"; cp /tmp/ui.xml "$OUT/72-start-search-ui.xml" 2>/dev/null; appshot 72-start-chosen 1

@@ -44,7 +44,7 @@ export default function RouteDraftScreen() {
       if (!j) return setBlocked('This journey is no longer here.');
       if (j.purpose === 'work') return setBlocked('Work trips can’t be made into shareable adventures, to keep where you work private.');
       if (j.status !== 'complete') return setBlocked('Wait until this journey has finished processing.');
-      const pts = await db.getAllAsync<{ lat: number; lon: number }>('SELECT lat, lon FROM points WHERE journey_id = ? ORDER BY t', journey);
+      const pts = await db.getAllAsync<{ lat: number; lon: number }>('SELECT lat, lon FROM points WHERE journey_id = ? AND t <= COALESCE((SELECT ended_at FROM journeys WHERE id = journey_id), t) ORDER BY t', journey);
       setTrack(pts.map((p) => [p.lon, p.lat] as LonLat));
     })().catch(() => setBlocked('Couldn’t load this journey.'));
   }, [journey]);

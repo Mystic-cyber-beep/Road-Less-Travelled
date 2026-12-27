@@ -1,27 +1,58 @@
 import { PurposePrefs, applyPurposePrefs } from '../core/purpose';
 import NetInfo from '@react-native-community/netinfo';
 import { AppState as RNAppState } from 'react-native';
-import { getDb, kvGet, kvSet } from '../data/db';
+import { bounded } from '../core/bounded';
+import { getDb, kvGet, kvSet, retryOpening } from '../data/db';
 import { AppState, bumpData, DEFAULT_ME, Me, Member, store } from '../state/store';
 import { setUnits } from '../theme';
 import { mapState } from '../state/mapState';
 import { initCloud } from './cloud';
 import { processPending } from './processing';
 import { fullSync } from './sync';
-import { repairStrandedJourneys, restoreRecording, refreshLive } from './tracking';
+import { hydrateRecording, repairStrandedJourneys, reviveRecording, refreshLive } from './tracking';
 import { resumeRegionProgress } from './offline';
 import { ensureAutoTrack, loadAutoTrack } from './autoTrack';
 import { updateWidgetsSoon } from './widgets';
 import { notePhase, startTrace, watchStalls } from './diagnostics';
 
-let started = false;
+let opening: Promise<void> | null = null;
+let served = false;
 
-/** Load persisted state, restore an in-progress recording, and start background sync. */
-export async function bootstrap() {
-  if (started) return;
-  started = true;
-  startTrace();
-  notePhase('bootstrap start');
+const phase = (name: string) => {
+  notePhase(name);
+  if (!store.get().ready) store.set({ boot: { ...store.get().boot, phase: name } });
+};
+
+/**
+ * Open the app. Only what is stored on the phone is needed to show it; the location service, the
+ * network, maps and repairs all follow afterwards and can't hold it up. If the storage itself fails
+ * or doesn't answer, `store.boot.error` is set and the opening screen offers to try again: nothing
+ * is ever reset or replaced with an empty start.
+ */
+export function bootstrap(): Promise<void> {
+  if (store.get().ready) return Promise.resolve();
+  opening ??= (async () => {
+    startTrace();
+    store.set({ boot: { phase: 'opening', error: null } });
+    const r = await bounded(hydrate, 12_000);
+    if (r.state === 'done') return;
+    const why = r.state === 'late' ? 'took too long' : String((r.error as any)?.message ?? r.error).slice(0, 160);
+    notePhase(`opening failed: ${r.state === 'late' ? 'late' : 'error'}`);
+    // it may still finish by itself (hydrate then opens the app); meanwhile, say so
+    if (!store.get().ready) store.set({ boot: { ...store.get().boot, error: why } });
+  })().finally(() => { opening = null; });
+  return opening;
+}
+
+export function retryBootstrap(): Promise<void> {
+  retryOpening();
+  return bootstrap();
+}
+
+async function hydrate() {
+  phase('opening your saved data');
+  await getDb();
+  phase('loading settings');
   const me = await kvGet<Me>('me', DEFAULT_ME);
   const onboarded = await kvGet<boolean>('onboarded', false);
   const themePref = await kvGet<AppState['themePref']>('theme', 'system');
@@ -32,7 +63,6 @@ export async function bootstrap() {
   const purposePrefs = { workPrivate: true, ...(await kvGet<PurposePrefs>('purpose:prefs', {})) };
   applyPurposePrefs(purposePrefs);
   const db = await getDb();
-  notePhase('settings loaded');
   const members = (await db.getAllAsync<any>('SELECT * FROM members')).map(
     (m): Member => ({ userId: m.user_id, name: m.name, color: m.color, emoji: m.emoji, sharing: !!m.sharing }),
   );
@@ -44,9 +74,24 @@ export async function bootstrap() {
     const last = await (await getDb()).getFirstAsync<{ lon1: number; lat1: number }>('SELECT lon1, lat1 FROM explored ORDER BY last_at DESC LIMIT 1').catch(() => null);
     if (last) Object.assign(mapState, { center: [last.lon1, last.lat1], zoom: 10.5 });
   }
+  if (store.get().ready) return; // an earlier, slower attempt got there first
   store.set({ me, onboarded, themePref, palette, settings, members, showUnexplored, wandererPreview, purposePrefs });
-  await loadAutoTrack().catch(() => {});
-  await restoreRecording().catch(() => {});
+  await loadAutoTrack();
+  phase('checking for a trip in progress');
+  await hydrateRecording();
+  if (store.get().ready) return;
+  store.set({ ready: true, boot: { phase: 'ready', error: null } });
+  notePhase('ready (tabs shown)');
+  if (served) return;
+  served = true;
+  startServices(me, db).catch((e) => console.warn('[start]', String(e)));
+}
+
+/** Everything that isn't needed to show the app. */
+async function startServices(me: Me, db: Awaited<ReturnType<typeof getDb>>) {
+  // when the app comes back to the front (first, so nothing below can keep these from being set up)
+  listen();
+  await bounded(reviveRecording, 15_000);
   notePhase('recording restored');
   await repairStrandedJourneys().catch(() => {});
   // once, in the background: journeys whose times don't cover their own fixes ("15 km in 0 min"),
@@ -67,10 +112,8 @@ export async function bootstrap() {
   if (me.id !== 'local') {
     for (const t of ['journeys', 'discoveries']) await db.runAsync(`UPDATE ${t} SET user_id = ?, synced = 0 WHERE user_id = 'local'`, me.id).catch(() => {});
   }
-  store.set({ ready: true });
   // My Pins: its tables, and the Want to go list brought into the "Want to go" board (once per entry)
   require('./pins').initPins().catch((e: unknown) => console.warn('[pins] init', String(e)));
-  notePhase('ready (tabs shown)');
   ensureAutoTrack().catch(() => {});
   // widgets refresh a little after opening, so the first screens and taps come first
   updateWidgetsSoon(4000);
@@ -78,20 +121,23 @@ export async function bootstrap() {
   initCloud()
     .then(() => afterConnect())
     .catch(() => {});
-  resumeRegionProgress().catch(() => {});
-  // emulator screenshot builds only (no-op everywhere else; see sampleData.ts)
-  if (process.env.EXPO_PUBLIC_SAMPLE_DATA === '1') require('./sampleData').seedSampleData().catch(() => {});
-
   // When reception returns: process journeys recorded offline, then back up.
   NetInfo.addEventListener((s) => {
     if (s.isConnected && s.isInternetReachable !== false) afterConnect();
   });
+  resumeRegionProgress().catch(() => {});
+  // emulator screenshot builds only (no-op everywhere else; see sampleData.ts)
+  if (process.env.EXPO_PUBLIC_SAMPLE_DATA === '1') require('./sampleData').seedSampleData().catch(() => {});
+}
+
+function listen() {
   RNAppState.addEventListener('change', (s) => {
     if (s === 'active') {
       notePhase('resumed');
       watchStalls(60_000);
       refreshLive().catch(() => {});
       require('./autoTrack').checkAutoIdle().catch(() => {});
+      require('./tracking').finishIfStopped().catch(() => {});
       // opening the app is the moment Android allows starting the watcher again, if it was closed
       require('./autoTrack').ensureAutoTrack().catch(() => {});
       afterConnect();
