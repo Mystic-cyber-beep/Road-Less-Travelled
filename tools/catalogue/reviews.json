@@ -329,9 +329,10 @@
   },
   "osm:w87921813": {
    "photos": {
-    "File:Coromandel Peninsula banner Mares Leg Cove.jpg": "reject"
+    "File:Coromandel Peninsula banner Mares Leg Cove.jpg": "reject",
+    "File:Mare's Leg Cove kz10.jpg": "reject"
    },
-   "note": "crop of another photo here",
+   "note": "crop of another photo here; near copy",
    "by": "development session: thumbnail looked at, rejects only (not a person's approval)",
    "at": "2026-12-27"
   },
@@ -428,6 +429,102 @@
     "File:Sørvågen (42001783781).jpg": "reject"
    },
    "note": "one ship, not the village",
+   "by": "development session: thumbnail looked at, rejects only (not a person's approval)",
+   "at": "2026-12-27"
+  },
+  "osm:w1336340271": {
+   "photos": {
+    "File:Salamanca Market, Hobart (6471542011).jpg": "reject"
+   },
+   "note": "the old fruit market building, not the market",
+   "by": "development session: thumbnail looked at, rejects only (not a person's approval)",
+   "at": "2026-12-27"
+  },
+  "osm:n3051485165": {
+   "photos": {
+    "File:Obi Valley lookout, Kondalilla National Park, Queensland, 2023, 02.jpg": "reject",
+    "File:Obi Valley lookout, Kondalilla National Park, Queensland, 2023, 03.jpg": "reject"
+   },
+   "note": "a plaque; a sign",
+   "by": "development session: thumbnail looked at, rejects only (not a person's approval)",
+   "at": "2026-12-27"
+  },
+  "osm:w103532197": {
+   "photos": {
+    "File:Pelicans at Military Jetty - panoramio.jpg": "reject",
+    "File:Pelicans at Military Jetty - panoramio (1).jpg": "reject"
+   },
+   "note": "birds are the subject",
+   "by": "development session: thumbnail looked at, rejects only (not a person's approval)",
+   "at": "2026-12-27"
+  },
+  "osm:w185622328": {
+   "photos": {
+    "File:Eagle Bay, Western Australia, August 2020 03.jpg": "reject"
+   },
+   "note": "a sign",
+   "by": "development session: thumbnail looked at, rejects only (not a person's approval)",
+   "at": "2026-12-27"
+  },
+  "osm:n1886607282": {
+   "photos": {
+    "File:Schwabenalpenkopf. Rienztal und Katzenleitenkopf am Zinnenplateau - Da Monte Piano (2) (cropped).jpg": "reject"
+   },
+   "note": "crop of another photo here",
+   "by": "development session: thumbnail looked at, rejects only (not a person's approval)",
+   "at": "2026-12-27"
+  },
+  "osm:n4978038132": {
+   "photos": {
+    "File:Plitvice Lakes National Park BW 2014-10-13 13-08-08.jpg": "reject",
+    "File:Plitvice Lakes National Park BW 2014-10-13 13-08-00.jpg": "reject",
+    "File:Plitvice Lakes National Park BW 2014-10-13 13-07-14.jpg": "reject"
+   },
+   "note": "title does not name this waterfall",
+   "by": "development session: thumbnail looked at, rejects only (not a person's approval)",
+   "at": "2026-12-27"
+  },
+  "osm:n5728162820": {
+   "photos": {
+    "File:Plitvice Lakes National Park May 2018 7.jpg": "reject",
+    "File:Plitvice Lakes National Park BW 2014-10-13 13-06-17.jpg": "reject"
+   },
+   "note": "title does not name this waterfall",
+   "by": "development session: thumbnail looked at, rejects only (not a person's approval)",
+   "at": "2026-12-27"
+  },
+  "osm:n5744588437": {
+   "photos": {
+    "File:Park Narodowy \"Plitvicka Jezera\" - jeziora dolne - panoramio.jpg": "reject",
+    "File:A wooden walkway through the lake.jpg": "reject"
+   },
+   "note": "title does not name this waterfall",
+   "by": "development session: thumbnail looked at, rejects only (not a person's approval)",
+   "at": "2026-12-27"
+  },
+  "osm:n276497630": {
+   "photos": {
+    "File:Geirangerfjord Panorama - panoramio.jpg": "reject",
+    "File:Geiranger view - panoramio (2).jpg": "reject"
+   },
+   "note": "near copy; title does not name the viewpoint; title does not name the viewpoint",
+   "by": "development session: thumbnail looked at, rejects only (not a person's approval)",
+   "at": "2026-12-27"
+  },
+  "osm:n2968451606": {
+   "photos": {
+    "File:Dalsnibba Panorama 002.jpg": "reject"
+   },
+   "note": "near copy",
+   "by": "development session: thumbnail looked at, rejects only (not a person's approval)",
+   "at": "2026-12-27"
+  },
+  "osm:n3949061028": {
+   "photos": {
+    "File:Norwegen 1998 (345) Brudesløret, Geirangerfjord (48013886621).jpg": "reject",
+    "File:Norwegen 1998 (342) Brudesløret und Friaren, Geirangerfjord (47986664301).jpg": "reject"
+   },
+   "note": "people are the subject; mostly boat wake",
    "by": "development session: thumbnail looked at, rejects only (not a person's approval)",
    "at": "2026-12-27"
   }
