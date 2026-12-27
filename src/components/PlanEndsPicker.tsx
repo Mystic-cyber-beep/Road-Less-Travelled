@@ -60,7 +60,7 @@ export function placesFirst(list: Found[]): Found[] {
     .sort((a, b) => a.k - b.k || a.i - b.i).map((x) => x.r);
 }
 
-export function EndSheet({ which, near, onClose, onPick }: { which: 'start' | 'finish' | null; near: LonLat | null; onClose: () => void; onPick: (e: PlanEnd | null) => void }) {
+export function EndSheet({ which, near, onClose, onPick, title, subtitle, extra }: { title?: string; subtitle?: string; extra?: { icon: string; title: string; sub: string; end: PlanEnd } | null; which: 'start' | 'finish' | 'spot' | null; near: LonLat | null; onClose: () => void; onPick: (e: PlanEnd | null) => void }) {
   const t = useTheme();
   const [q, setQ] = useState('');
   const [results, setResults] = useState<Found[]>([]);
@@ -90,8 +90,8 @@ export function EndSheet({ which, near, onClose, onPick }: { which: 'start' | 'f
   );
   const mapPoint = mapState.zoom >= 8 ? mapState.center : null;
   return (
-    <Sheet visible={!!which} onClose={onClose} title={which === 'start' ? 'Where do you start?' : 'Where do you finish?'}
-      subtitle={which === 'start' ? 'Anywhere: where you are, or a base you haven’t reached yet.' : 'Back where you started, or somewhere else on the way.'}>
+    <Sheet visible={!!which} onClose={onClose} title={title ?? (which === 'start' ? 'Where do you start?' : 'Where do you finish?')}
+      subtitle={title ?? (which === 'start' ? 'Anywhere: where you are, or a base you haven’t reached yet.' : 'Back where you started, or somewhere else on the way.')}>
       <View style={{ paddingHorizontal: 20, gap: 8 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 12, borderRadius: radius.md, backgroundColor: t.cardAlt }}>
         <Ionicons name="search" size={18} color={t.muted} />
@@ -103,7 +103,8 @@ export function EndSheet({ which, near, onClose, onPick }: { which: 'start' | 'f
         {error ? <T variant="small" style={{ paddingVertical: 8 }}>{error}</T> : null}
         {!q.trim() ? (
           <>
-            {which === 'start'
+            {extra ? option(extra.icon, extra.title, extra.sub, () => onPick(extra.end)) : null}
+            {which === 'spot' ? null : which === 'start'
               ? option('locate', 'Your location', 'Where the phone is when you plan', () => onPick(null))
               : option('repeat', 'Back to the start', 'A round trip', () => onPick(null))}
             {mapPoint ? option('map', 'The middle of the map', `${mapPoint[1].toFixed(3)}, ${mapPoint[0].toFixed(3)}`, () => onPick({ lonlat: mapPoint, name: 'Map point', kind: 'map' })) : null}
@@ -111,7 +112,7 @@ export function EndSheet({ which, near, onClose, onPick }: { which: 'start' | 'f
         ) : null}
         {results.map((r) => option('location', r.name, r.detail, () => onPick({ lonlat: r.lonlat, name: r.name, kind: 'place' })))}
       </ScrollView>
-      <T variant="small" color={t.muted}>Your start and finish stay on your phone. Searching sends only what you type to the map search service.</T>
+      <T variant="small" color={t.muted}>{which === 'spot' ? '' : 'Your start and finish stay on your phone. '}Searching sends only what you type to the map search service.</T>
       </View>
     </Sheet>
   );

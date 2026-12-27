@@ -1,0 +1,5 @@
+appId: app.roadlesstravelled
+---
+- runFlow: { when: { platform: Android, notVisible: 'They can see where you are|Nobody can see where you are' }, commands: [back] }
+- runFlow: { when: { platform: iOS, visible: 'Close|header.closeButton' }, commands: [{ tapOn: 'Close|header.closeButton' }] }
+- waitForAnimationToEnd: { timeout: 3000 }

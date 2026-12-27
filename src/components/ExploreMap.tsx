@@ -1,10 +1,12 @@
 import { WALK_COLOR } from '../core/walk';
 import { Ionicons } from '@expo/vector-icons';
-import { Camera, CameraRef, GeoJSONSource, Layer, Map, MapRef, Marker, OfflineManager, UserLocation } from '@maplibre/maplibre-react-native';
+import { Camera, CameraRef, GeoJSONSource, Layer, Map, MapRef, Marker, OfflineManager } from '@maplibre/maplibre-react-native';
 import React, { forwardRef, useImperativeHandle, useMemo, useRef, useState } from 'react';
 import { View } from 'react-native';
 import { LonLat } from '../core/geo';
 import { PLACE_KINDS, Place, placeLabel } from '../core/places';
+import { LiveMember, LiveSession } from '../core/live';
+import { MarkerImages, MeMarker, PeopleLayers } from './MapPeople';
 import { useExploredGeoJSON, useWalksGeoJSON } from '../hooks/useExplored';
 import { categoryOf } from '../services/discoveries';
 import { onMapIdle } from '../services/roadPrefetch';
@@ -49,6 +51,8 @@ interface Props {
   /** Places worth exploring, drawn as clustered category pins. */
   places?: Place[];
   onPlacePress?: (p: Place) => void;
+  /** People sharing with you right now (live sharing). */
+  people?: { sessions: LiveSession[]; now: number; onPress?: (s: LiveSession, m: LiveMember) => void } | null;
   /** Called when the map settles after moving: [west, south, east, north] and zoom. */
   onRegionIdle?: (bounds: [number, number, number, number], zoom: number) => void;
 }
@@ -62,6 +66,7 @@ function configureTileCache() {
   OfflineManager.setMaximumAmbientCacheSize(300 * 1024 * 1024).catch(() => {});
 }
 
+const NOBODY: LiveSession[] = [];
 const emptyFC: GeoJSON.FeatureCollection = { type: 'FeatureCollection', features: [] };
 const lines = (ls: LonLat[][]): GeoJSON.FeatureCollection => ({
   type: 'FeatureCollection',
@@ -346,7 +351,9 @@ export const ExploreMap = forwardRef<ExploreMapHandle, Props>(function ExploreMa
         </Marker>
       ) : null}
 
-      <UserLocation heading accuracy={false} />
+      <MarkerImages />
+      <PeopleLayers sessions={p.people?.sessions ?? NOBODY} now={p.people?.now ?? 0} onPress={p.people?.onPress} />
+      <MeMarker />
     </Map>
   );
 });

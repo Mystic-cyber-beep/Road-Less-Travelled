@@ -4,6 +4,8 @@ import React from 'react';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useApp } from '../../state/store';
 import { useTheme } from '../../theme';
+import { View } from 'react-native';
+import { LiveStrip } from '../../components/LiveParts';
 import { TAB_BAR } from '../../components/tabBar';
 
 
@@ -18,6 +20,7 @@ export default function TabsLayout() {
     ({ color, focused }: { color: any; focused: boolean }) => <Ionicons name={focused ? active : name} size={22} color={color} />;
 
   return (
+    <View style={{ flex: 1 }}>
     <Tabs
       // the bar floats above the system inset by itself (its bottom offset), so it adds no inset padding
       safeAreaInsets={{ bottom: 0 }}
@@ -52,5 +55,7 @@ export default function TabsLayout() {
       <Tabs.Screen name="boards" options={{ title: 'My Pins', tabBarIcon: icon('bookmarks-outline', 'bookmarks') }} />
       <Tabs.Screen name="profile" options={{ title: 'Profile', tabBarIcon: icon('person-circle-outline', 'person-circle') }} />
     </Tabs>
+    <LiveStrip />
+    </View>
   );
 }

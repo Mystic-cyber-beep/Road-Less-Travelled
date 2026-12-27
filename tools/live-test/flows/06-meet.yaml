@@ -1,0 +1,40 @@
+# Meet Up: the app picks the place; Sam joins, decides to share, drives in and parks
+appId: app.roadlesstravelled
+---
+- runScript: { file: step.js, env: { STEP: 'me?from=-35.0200,138.8000&to=-35.0150,138.8060&speed=10' } }
+- runFlow: { file: go.yaml, env: { LINK: 'roadlesstravelled:///' } }
+- tapOn: { text: 'Open the live map|Open map', optional: true }
+- tapOn: 'Follow my location'
+- waitForAnimationToEnd: { timeout: 6000 }
+- runFlow: { file: go.yaml, env: { LINK: 'roadlesstravelled://live/new?kind=meet' } }
+- extendedWaitUntil: { visible: 'Where to meet.*', timeout: 20000 }
+- tapOn: 'Where to meet.*'
+- tapOn: '.*[Tt]he middle of the map.*'
+- tapOn: 'A passenger'
+- takeScreenshot: 06-new-meet
+- tapOn: 'Create meet up'
+- waitForAnimationToEnd: { timeout: 6000 }
+- runFlow: close-share.yaml
+- extendedWaitUntil: { visible: 'They can see where you are', timeout: 20000 }
+- runScript: { file: step.js, env: { STEP: 'join?who=Sam' } }
+- extendedWaitUntil: { visible: 'Sam.*Not sharing.*', timeout: 30000 }
+- takeScreenshot: 06-meet-not-sharing-yet
+- runScript: { file: step.js, env: { STEP: 'share?who=Sam' } }
+- runScript: { file: step.js, env: { STEP: 'drive?who=Sam&from=-35.0350,138.7900&to=-35.0205,138.8005&speed=16' } }
+- extendedWaitUntil: { visible: 'Sam.*On the move.*', timeout: 30000 }
+- tapOn: 'See the map'
+- extendedWaitUntil: { visible: 'See everyone', timeout: 20000 }
+- tapOn: 'See everyone'
+- waitForAnimationToEnd: { timeout: 8000 }
+- takeScreenshot: 06-meet-map
+- runScript: { file: step.js, env: { STEP: 'arrive?who=Sam' } }
+- tapOn: 'Sharing with Sam.*'
+- extendedWaitUntil: { visible: 'Sam.*Arrived and parked.*', timeout: 40000 }
+- takeScreenshot: 06-meet-arrived
+- tapOn: 'Stop sharing'
+- extendedWaitUntil: { visible: 'Nobody can see where you are', timeout: 15000 }
+- runScript: { file: step.js, env: { STEP: check, WANT: 'sharing=0,positions=0' } }
+- scrollUntilVisible: { element: 'End for everyone', direction: DOWN }
+- tapOn: 'End for everyone'
+- runFlow: { file: confirm.yaml, env: { WORD: End it } }
+- runFlow: finish.yaml

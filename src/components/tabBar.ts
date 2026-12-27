@@ -1,3 +1,4 @@
+import { useLiveStrip } from '../services/liveUi';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 /**
@@ -10,8 +11,12 @@ export const TAB_BAR = { height: 70, side: 12, gap: 8, radius: 35 } as const;
 /** Distance from the screen's bottom edge to the bar's top edge. */
 export const tabBarTop = (insetBottom: number) => insetBottom + TAB_BAR.gap + TAB_BAR.height;
 
+/** The live-sharing strip that sits on top of the bar while something is being shared. */
+export const LIVE_STRIP = 54;
+
 /** Bottom space a tab screen keeps free: its last card or control sits 14 px above the bar. */
 export function useTabClearance(): number {
   const insets = useSafeAreaInsets();
-  return tabBarTop(insets.bottom) + 14;
+  const live = useLiveStrip();
+  return tabBarTop(insets.bottom) + 14 + (live ? LIVE_STRIP + 8 : 0);
 }

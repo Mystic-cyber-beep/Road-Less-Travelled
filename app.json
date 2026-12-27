@@ -59,6 +59,11 @@
               "scheme": "https",
               "host": "mystic-cyber-beep.github.io",
               "pathPrefix": "/rlt/auth"
+            },
+            {
+              "scheme": "https",
+              "host": "mystic-cyber-beep.github.io",
+              "pathPrefix": "/rlt/live"
             }
           ],
           "category": [

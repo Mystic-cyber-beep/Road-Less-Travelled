@@ -3,7 +3,7 @@ name: Android APK
 on:
   push:
     branches: ['**']
-    paths-ignore: ['**.md', 'docs/**', 'tools/harvest/**', 'tools/catalogue/**', '.github/workflows/catalogue.yml', '.github/workflows/harvest.yml', '.github/workflows/ios.yml', 'tools/ios/**']
+    paths-ignore: ['**.md', 'docs/**', 'tools/harvest/**', 'tools/catalogue/**', '.github/workflows/catalogue.yml', '.github/workflows/harvest.yml', '.github/workflows/ios.yml', 'tools/ios/**', 'tools/live-test/**', '.github/workflows/live-test.yml']
   workflow_dispatch:
 
 permissions:
@@ -56,7 +56,7 @@ jobs:
           RLT_PG_PORT: '5432'
           RLT_PG_USER: postgres
           PGPASSWORD: postgres
-        run: npx jest --ci src/services/__tests__/cloudSync.test.ts src/services/__tests__/cloudTrouble.test.ts
+        run: npx jest --ci src/services/__tests__/cloudSync.test.ts src/services/__tests__/cloudTrouble.test.ts src/services/__tests__/liveSharing.test.ts
       - name: Many made-up people at once - nothing leaks, fails or is stored twice
         run: |
           export PATH="$PATH:$(ls -d /usr/lib/postgresql/*/bin | tail -1)"
@@ -129,7 +129,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           TAG="android-latest"
-          if [ "${{ github.ref_name }}" != "main" ]; then TAG="android-latest-$(echo '${{ github.ref_name }}' | tr '/' '-')"; fi
+          if [ "${{ github.ref_name }}" != "main" ]; then TAG="android-next-$(echo '${{ github.ref_name }}' | tr '/' '-')"; fi # (1.0.119, being checked on the owner's phone, keeps its own link)
           # create first under a temporary tag, and only then replace the old release, so a refusal
           # from GitHub never leaves the family without a download
           for i in 1 2 3; do

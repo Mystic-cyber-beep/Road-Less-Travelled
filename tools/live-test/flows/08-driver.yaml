@@ -1,0 +1,17 @@
+# A driver on the move: only the essentials, and one big Stop
+appId: app.roadlesstravelled
+---
+- runScript: { file: step.js, env: { STEP: 'me?from=-35.0200,138.8000&to=-34.9700,138.8600&speed=15' } }
+- runFlow: { file: go.yaml, env: { LINK: 'roadlesstravelled:///' } }
+- runFlow:
+    when: { visible: 'Finish' }
+    file: finish.yaml
+- runFlow: { file: go.yaml, env: { LINK: 'roadlesstravelled://track?action=start' } }
+- extendedWaitUntil: { visible: '.*Recording.*', timeout: 40000 }
+- waitForAnimationToEnd: { timeout: 8000 }
+- takeScreenshot: 08-driver-map
+- runFlow: { file: go.yaml, env: { LINK: 'roadlesstravelled://live' } }
+- extendedWaitUntil: { visible: 'Eyes on the road', timeout: 20000 }
+- takeScreenshot: 08-driver-locked
+- tapOn: 'Back to the map'
+- runScript: { file: step.js, env: { STEP: 'me' } }

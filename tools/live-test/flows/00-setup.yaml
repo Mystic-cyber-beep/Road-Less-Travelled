@@ -1,0 +1,16 @@
+appId: app.roadlesstravelled
+---
+- launchApp
+- runFlow:
+    when: { visible: 'Let.s go' }
+    commands:
+      - tapOn: 'Let.s go'
+      - tapOn: 'e\.g\. Savannah'
+      - inputText: Kara
+      - hideKeyboard
+      - tapOn: 'Next'
+      - extendedWaitUntil: { visible: 'Skip for now|Start exploring', timeout: 20000 }
+      - tapOn: 'Skip for now|Start exploring'
+- extendedWaitUntil: { visible: 'Share live', timeout: 60000 }
+- scrollUntilVisible: { element: 'Share live', direction: DOWN }
+- takeScreenshot: 00-home

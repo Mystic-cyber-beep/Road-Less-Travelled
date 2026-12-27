@@ -1,0 +1,123 @@
+import { Ionicons } from '@expo/vector-icons';
+import { router, useLocalSearchParams } from 'expo-router';
+import React, { useState } from 'react';
+import { ActivityIndicator, Alert, Linking, ScrollView, View } from 'react-native';
+import { EyesOnRoad, PersonRow, PersonSheet, PreviewNote, said, sendInvite, sessionTitle } from '../../components/LiveParts';
+import { Sheet } from '../../components/PinButton';
+import { EndSheet } from '../../components/PlanEndsPicker';
+import { Button, Card, Chip, Divider, Empty, Input, ListItem, Row, Section, T } from '../../components/ui';
+import { googleMapsUrl } from '../../core/router';
+import { leftLabel, clock } from '../../core/live';
+import { useDriverLocked } from '../../hooks/useDriverLocked';
+import { endSession, extend, leaveSession, setAccess, setMeeting, startSharing, stopSharing, useLive } from '../../services/live';
+import { useNow } from '../../services/liveUi';
+import { startJourney } from '../../services/tracking';
+import { mapState } from '../../state/mapState';
+import { store, toast } from '../../state/store';
+import { useTheme } from '../../theme';
+
+const NOTES = ['Under the bridge, use the service road', 'In the main car park', 'Pulled over, wide shoulder'];
+
+export default function LiveSessionScreen() {
+  const t = useTheme();
+  const { id } = useLocalSearchParams<{ id: string }>();
+  const now = useNow(5000);
+  const locked = useDriverLocked();
+  const live = useLive();
+  const s = live.sessions.find((x) => x.id === id);
+  const [who, setWho] = useState<string | null>(null);
+  const [picking, setPicking] = useState(false);
+  const [spot, setSpot] = useState(false);
+  const [note, setNote] = useState('');
+  const [busy, setBusy] = useState(false);
+  if (locked) return <EyesOnRoad />;
+  if (!s && live.readAt == null) return <View style={{ flex: 1, justifyContent: 'center', backgroundColor: t.bg }}><ActivityIndicator color={t.primary} /></View>;
+  if (!s || s.endsAt <= now) return <Empty icon="checkmark-circle-outline" title="This has ended" text="Nobody can see anyone’s location any more, and nothing was kept." action={<Button title="Back to the map" onPress={() => router.navigate('/')} />} />;
+  const me = s.members.find((m) => m.me), others = s.members.filter((m) => !m.me);
+  const asked = me?.status === 'asked', watcher = s.kind === 'share' && !s.host;
+  const member = others.find((m) => m.id === who) ?? null;
+  const act = (p: Promise<unknown>, done?: string) => { setBusy(true); p.then(() => { if (done) toast(done, 'checkmark-circle'); }, said).finally(() => setBusy(false)); };
+  const begin = async () => {
+    if (!store.get().recording) {
+      const r = await startJourney('driver', 'drive');
+      if (!r.ok) { Alert.alert('Can’t start recording', r.reason ?? 'Unknown problem', [{ text: 'Help', onPress: () => router.push('/tracking-help') }, { text: 'OK' }]); return; }
+    }
+    await startSharing(s.id);
+  };
+  const leaving = () => {
+    const end = s.host && s.kind !== 'convoy';
+    Alert.alert(end ? 'End this now?' : 'Leave now?', end ? 'It ends for everyone, and all locations are deleted.' : 'Your location is deleted straight away. The others carry on.', [
+      { text: 'Cancel', style: 'cancel' }, { text: end ? 'End it' : 'Leave', style: 'destructive', onPress: () => { (end ? endSession(s.id) : leaveSession(s.id)).catch(() => {}); router.navigate('/'); } },
+    ]);
+  };
+  return (
+    <ScrollView style={{ flex: 1, backgroundColor: t.bg }} contentContainerStyle={{ padding: 16, paddingBottom: 36, gap: 14 }}>
+      <View style={{ gap: 2 }}>
+        <T variant="display">{sessionTitle(s)}</T>
+        <T variant="small">{s.untilFinish && s.host ? 'Until you press Finish' : `Ends at ${clock(s.endsAt)} · ${leftLabel(s.endsAt, now)}`}{live.offline ? ' · no reception just now' : ''}</T>
+      </View>
+      <PreviewNote />
+
+      {asked ? (
+        <Card><Row gap={12}><ActivityIndicator color={t.primary} /><T style={{ flex: 1 }}>Waiting for {s.members.find((m) => m.host)?.name ?? 'the host'} to let you in. You aren’t sharing anything.</T></Row></Card>
+      ) : null}
+
+      {!watcher && !asked && me ? (
+        <Card style={{ gap: 12, backgroundColor: me.sharing ? t.header : t.card }}>
+          <Row gap={12}>
+            <Ionicons name={me.sharing ? 'eye' : 'eye-off'} size={24} color={me.sharing ? t.headerText : t.muted} />
+            <View style={{ flex: 1 }}>
+              <T style={{ fontWeight: '800', fontSize: 17 }} color={me.sharing ? t.headerText : t.text}>{me.sharing ? 'They can see where you are' : me.status === 'arrived' ? 'You’ve arrived. Sharing is off.' : 'Nobody can see where you are'}</T>
+              <T variant="small" color={me.sharing ? t.headerMuted : t.muted}>
+                {me.sharing ? (live.hidden ? 'Hidden for now: you’re near a private place' : others.filter((m) => m.status !== 'asked').length ? `Until ${s.untilFinish ? 'you finish' : clock(me.until ?? s.endsAt)}` : 'Once someone accepts your invitation') : 'Only you can switch it on'}
+              </T>
+            </View>
+          </Row>
+          {me.sharing ? <Button title="Stop sharing" icon="eye-off" kind="cta" disabled={busy} onPress={() => act(s.kind === 'share' ? endSession(s.id) : stopSharing(s.id), 'Stopped. Nobody can see where you are.')} />
+            : <Button title="Share my location" icon="navigate" disabled={busy} loading={busy} onPress={() => act(begin(), 'Sharing. Stop any time.')} />}
+          {me.sharing && me.pos && !me.pos.moving ? (
+            <Button title={me.access ? 'Change how to reach me' : 'I’m parked: how to reach me'} icon="location" kind="secondary" size="sm" onPress={() => { setNote(me.access?.note ?? ''); setSpot(true); }} />
+          ) : null}
+        </Card>
+      ) : null}
+
+      <Row gap={10}>
+        <Button title="See the map" icon="map" style={{ flex: 1 }} kind={watcher ? 'cta' : 'primary'} onPress={() => { store.set({ mapRequest: Date.now() }); router.navigate('/'); }} />
+        {s.host ? <Button title="Invite" icon="person-add" kind="secondary" style={{ flex: 1 }} onPress={() => sendInvite(s, live.codes[s.id])} /> : null}
+      </Row>
+
+      <Section title={watcher ? 'Following' : 'People'} style={{ marginTop: 6 }}>
+        <Card style={{ paddingVertical: 4 }}>
+          {others.length ? others.map((m, i) => <View key={m.id}>{i ? <Divider /> : null}<PersonRow s={s} m={m} now={now} onPress={m.status === 'asked' ? undefined : () => setWho(m.id)} /></View>)
+            : <T variant="small" style={{ paddingVertical: 12 }}>Nobody has joined yet. Invitations are private and run out after 4 hours.</T>}
+        </Card>
+      </Section>
+
+      {s.meeting || (s.host && !asked) ? (
+        <Card style={{ paddingVertical: 4 }}>
+          <ListItem icon="flag" title={s.meeting?.name ?? (s.kind === 'convoy' ? 'Add a place to regroup' : 'Add where you’re heading')} subtitle={s.meeting ? (s.meeting.note ?? 'Tap for directions') : 'Everyone sees it on the map'}
+            onPress={() => (s.meeting ? Linking.openURL(googleMapsUrl([s.meeting.lon, s.meeting.lat], { navigate: true })).catch(() => {}) : setPicking(true))} />
+          {s.meeting && s.host ? <><Divider /><ListItem icon="create-outline" title="Change the place" onPress={() => setPicking(true)} /></> : null}
+        </Card>
+      ) : null}
+
+      <Row gap={10}>
+        {s.host && !s.untilFinish && s.endsAt < s.maxEndsAt - 60_000 ? <Button title="30 min longer" icon="time-outline" kind="secondary" style={{ flex: 1 }} disabled={busy} onPress={() => act(extend(s.id, 30))} /> : null}
+        <Button title={s.host && s.kind !== 'convoy' ? 'End for everyone' : 'Leave'} icon="exit-outline" kind="secondary" style={{ flex: 1 }} onPress={leaving} />
+      </Row>
+      {s.host && s.kind === 'convoy' ? <T variant="small" center>If you stay longer, each person still decides for themselves.</T> : null}
+
+      <PersonSheet s={member ? s : null} m={member} onClose={() => setWho(null)} onMap={(p) => { store.set({ focus: { lonlat: p, zoom: 15, at: Date.now() } }); router.navigate('/'); }} />
+      <EndSheet which={picking ? 'spot' : null} near={mapState.userPos ?? mapState.center} title="Where to meet" subtitle="Somewhere public with room to stop" onClose={() => setPicking(false)}
+        onPick={(e) => { setPicking(false); if (e) act(setMeeting(s.id, { lat: e.lonlat[1], lon: e.lonlat[0], name: e.name, note: null }), 'Everyone can see it'); }} />
+      <Sheet visible={spot} onClose={() => setSpot(false)} title="How to reach you" subtitle="Your phone can’t tell a bridge from the road below. A few words help.">
+        <ScrollView style={{ flexShrink: 1 }} contentContainerStyle={{ paddingHorizontal: 20, gap: 12, paddingBottom: 6 }} keyboardShouldPersistTaps="handled">
+          <Input value={note} onChangeText={setNote} maxLength={140} placeholder="Under the bridge, use the service road" accessibilityLabel="How to reach you" />
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>{NOTES.map((n) => <Chip key={n} label={n} selected={note === n} onPress={() => setNote(n)} />)}</View>
+          <Button title="Yes, I’m parked safely here" icon="checkmark" kind="cta" onPress={() => { const p = me?.pos; if (!p) return; setSpot(false); act(setAccess(s.id, { lat: p.lat, lon: p.lon, name: 'Confirmed spot', note: note.trim() || null }), 'They can find you now'); }} />
+          {me?.access ? <Button title="Remove it" kind="ghost" onPress={() => { setSpot(false); act(setAccess(s.id, null)); }} /> : null}
+        </ScrollView>
+      </Sheet>
+    </ScrollView>
+  );
+}

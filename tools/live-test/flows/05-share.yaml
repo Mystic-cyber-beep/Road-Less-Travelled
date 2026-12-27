@@ -1,0 +1,37 @@
+# Share my journey until I finish: a real recording, a companion watching, lost reception, Finish
+appId: app.roadlesstravelled
+---
+- runFlow: { file: go.yaml, env: { LINK: 'roadlesstravelled://live/new?kind=share' } }
+- extendedWaitUntil: { visible: 'Start sharing', timeout: 20000 }
+- takeScreenshot: 05-share-journey
+- tapOn: 'A passenger'
+- runScript: { file: step.js, env: { STEP: 'me?from=-35.0200,138.8000&to=-35.0000,138.8300&speed=12' } }
+- tapOn: 'Start sharing'
+- waitForAnimationToEnd: { timeout: 6000 }
+- takeScreenshot: 05-send-link
+- runFlow: close-share.yaml
+- extendedWaitUntil: { visible: 'They can see where you are', timeout: 20000 }
+- runScript: { file: step.js, env: { STEP: 'join?who=Sam' } }
+- extendedWaitUntil: { visible: 'Sam.*', timeout: 30000 }
+- takeScreenshot: 05-sharing
+- runScript: { file: step.js, env: { STEP: check, WANT: 'sharing=1,positions=1,age<=30,marker=4wd' } }
+- tapOn: 'See the map'
+- extendedWaitUntil: { visible: 'Sharing with Sam.*', timeout: 20000 }
+- waitForAnimationToEnd: { timeout: 8000 }
+- takeScreenshot: 05-driving-map
+# no reception: said plainly, and recording carries on
+- runScript: { file: step.js, env: { STEP: 'reception?on=0' } }
+- extendedWaitUntil: { visible: '.*No reception.*', timeout: 60000 }
+- takeScreenshot: 05-no-reception
+- runScript: { file: step.js, env: { STEP: 'reception?on=1' } }
+- extendedWaitUntil: { notVisible: '.*No reception.*', timeout: 60000 }
+- runScript: { file: step.js, env: { STEP: check, WANT: 'positions=1,age<=30' } }
+# the app is closed and opened again: the same sharing, still visible, one tap from Stop
+- stopApp
+- launchApp
+- extendedWaitUntil: { visible: '.*(Sharing with Sam|Recording).*', timeout: 60000 }
+- takeScreenshot: 05-reopened
+- runScript: { file: step.js, env: { STEP: check, WANT: 'sharing=1,positions=1,age<=30' } }
+- runFlow: finish.yaml
+- runScript: { file: step.js, env: { STEP: check, WANT: 'sharing=0,positions=0' } }
+- takeScreenshot: 05-finished

@@ -85,7 +85,10 @@ export default function Profile() {
           <ListItem icon="people" title="Family" onPress={() => router.push('/family')}
             subtitle={cloud.familyName ? cloud.familyName : 'Share explored roads with your family'} />
           <Divider />
-          <ToggleRow icon="share-social" title="Share my exploration with family" subtitle="Family members can see the roads you’ve explored (never your live location)."
+          <ListItem icon="people-circle-outline" title="Share live" onPress={() => router.push('/live')}
+            subtitle="Share a journey, meet up or drive in convoy. Off until you start it." />
+          <Divider />
+          <ToggleRow icon="share-social" title="Share my exploration with family" subtitle="Family members can see the roads you’ve explored (never where you are now)."
             value={me.shareHistory} onChange={(v) => saveMe({ shareHistory: v })} />
         </Card>
       </Section>
@@ -96,6 +99,8 @@ export default function Profile() {
           <ListItem icon="ribbon-outline" title="Adventure Passport" subtitle="Milestones, stamps and areas explored" onPress={() => router.push('/stats')} />
           <ListItem icon="bookmarks-outline" title="My Pins" subtitle="Boards, trips and places you saved" onPress={() => router.navigate('/boards')} />
           <ListItem icon="flag-outline" title="Reported places" subtitle="Review queue (test mode, this phone)" onPress={() => router.push('/place-reports')} />
+          <Divider />
+          <ListItem icon="navigate-circle-outline" title="Map appearance" subtitle="Your vehicle or walker, and the trail behind it" onPress={() => router.push('/map-look')} />
           <Divider />
           <ListItem icon="apps" title="Home screen widgets" subtitle="Start and stop from your home screen" onPress={() => router.push('/tracking-help')} />
           <Divider />

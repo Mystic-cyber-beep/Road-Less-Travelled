@@ -1,0 +1,38 @@
+import React from 'react';
+import { Pressable, ScrollView, View } from 'react-native';
+import { MarkerBadge } from '../components/LiveParts';
+import { Card, Section, T, ToggleRow } from '../components/ui';
+import { MARKERS, MARKER_LABEL, MarkerId } from '../core/vehicleMarkers';
+import { setLook, useLook } from '../services/mapLook';
+import { useApp } from '../state/store';
+import { radius, useTheme } from '../theme';
+
+/** Profile › Map appearance: how you look on the map. Drawing only: recording isn't touched. */
+export default function MapLookScreen() {
+  const t = useTheme();
+  const look = useLook();
+  const color = useApp((s) => s.me.color);
+  const grid = (ids: MarkerId[], value: MarkerId, on: (m: MarkerId) => void) => (
+    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
+      {ids.map((m) => (
+        <Pressable key={m} onPress={() => on(m)} accessibilityRole="button" accessibilityState={{ selected: value === m }} accessibilityLabel={MARKER_LABEL[m]}
+          style={{ width: '30.5%', alignItems: 'center', gap: 8, paddingVertical: 14, paddingHorizontal: 4, borderRadius: radius.md, borderWidth: 2, borderColor: value === m ? t.primary : t.border, backgroundColor: value === m ? t.primary + '14' : t.card }}>
+          <MarkerBadge marker={m} color={color} size={52} />
+          <T style={{ fontSize: 13, fontWeight: '700' }} center numberOfLines={2}>{MARKER_LABEL[m]}</T>
+        </Pressable>
+      ))}
+    </View>
+  );
+  return (
+    <ScrollView style={{ flex: 1, backgroundColor: t.bg }} contentContainerStyle={{ padding: 16, paddingBottom: 32 }}>
+      <T>Your marker turns the way you’re heading and keeps still when you stop. People you share with see the same one.</T>
+      <Section title="When I drive">{grid(MARKERS.filter((m) => m !== 'walk'), look.drive, (m) => { setLook({ drive: m }).catch(() => {}); })}</Section>
+      <Section title="When I walk">{grid(['walk', 'dot'], look.walk, (m) => { setLook({ walk: m }).catch(() => {}); })}</Section>
+      <Section title="Trail">
+        <Card style={{ paddingVertical: 4 }}>
+          <ToggleRow icon="analytics" title="Fading trail behind me" subtitle="The last stretch you really drove, while recording" value={look.trail} onChange={(v) => { setLook({ trail: v }).catch(() => {}); }} />
+        </Card>
+      </Section>
+    </ScrollView>
+  );
+}

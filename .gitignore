@@ -48,3 +48,8 @@ build/
 # catalogue tool builds and its Wikimedia answer cache
 /build/
 previews/
+
+# live-sharing walkthrough results
+/out/
+/simapp/
+/live-*.zip

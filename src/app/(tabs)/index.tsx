@@ -1,3 +1,8 @@
+import { LiveMember, LiveSession, visible } from '../../core/live';
+import { PersonSheet } from '../../components/LiveParts';
+import { useDriverLocked } from '../../hooks/useDriverLocked';
+import { liveState, useLive } from '../../services/live';
+import { useNow } from '../../services/liveUi';
 import { useSpotlight } from '../../services/spotlight';
 import { regionAt } from '../../core/spotlight';
 import { PinButton } from '../../components/PinButton';
@@ -122,8 +127,14 @@ export default function ExploreScreen() {
   const navigation = useNavigation();
 
   // Driving safety: when the driver is moving, only the essential controls are shown.
-  const moving = useMoving(live.speed, live.lastFixAt);
-  const driverLocked = !!recording && recording.activity !== 'walk' && recording.role === 'driver' && recording.state === 'recording' && moving;
+  const driverLocked = useDriverLocked();
+  // people sharing with you (live sharing): drawn on the map, tap one for how old it is and the way there
+  const sharing = useLive().sessions;
+  const now = useNow(sharing.length ? 10_000 : 60_000);
+  const [person, setPerson] = useState<{ s: string; m: string } | null>(null);
+  const people = useMemo(() => (sharing.length ? { sessions: sharing, now, onPress: (s: LiveSession, m: LiveMember) => { placeTapAt.current = Date.now(); if (!driverLocked) setPerson({ s: s.id, m: m.id }); } } : null), [sharing, now, driverLocked]);
+  const group = useMemo((): LonLat[] => sharing.flatMap((s) => [...visible(s, now).filter((m) => !m.me).map((m): LonLat => [m.pos!.lon, m.pos!.lat]), ...(s.meeting ? [[s.meeting.lon, s.meeting.lat] as LonLat] : [])]), [sharing, now]);
+  const personIn = person ? sharing.find((s) => s.id === person.s) ?? null : null;
 
   const showHome = home && !recording && !driverLocked;
   // leaving for the map: a destination from search, a journey "On the map", or recording
@@ -420,6 +431,7 @@ export default function ExploreScreen() {
         places={visiblePlaces}
         onPlacePress={onPlacePress}
         onRegionIdle={onRegionIdle}
+        people={people}
       />
 
       {/* Top: search + view chips (hidden for a driver on the move, and under Home) */}
@@ -497,7 +509,13 @@ export default function ExploreScreen() {
 
       {/* Bottom area (not rendered under Home: on Android its shadowed cards would sit above Home and take its touches) */}
       {!showHome ? <View style={{ position: 'absolute', left: 12, right: 12, bottom: clear - 2, gap: 10 }} pointerEvents="box-none">
-        <View style={{ alignSelf: 'flex-end' }}>
+        <View style={{ alignSelf: 'flex-end', gap: 10 }}>
+          {group.length ? (
+            <IconButton icon="people" label="See everyone" color={t.primary} onPress={() => {
+              setFollow(false);
+              mapRef.current?.fitTo([...group, ...(live.track.length ? [live.track[live.track.length - 1]] : here ? [here] : [])], { top: insets.top + 150, bottom: 330, left: 60, right: 60 });
+            }} />
+          ) : null}
           <IconButton
             icon={follow ? 'navigate' : 'navigate-outline'}
             label="Follow my location"
@@ -554,6 +572,7 @@ export default function ExploreScreen() {
           onPlace={(p) => { setHome(false); onPlacePress(p); setTimeout(() => mapRef.current?.flyTo(p.lonlat, 14), 250); }} />
       ) : null}
       <StartSheet open={startOpen} onClose={() => setStartOpen(false)} onStart={start} />
+      <PersonSheet s={driverLocked ? null : personIn} m={personIn?.members.find((m) => m.id === person?.m) ?? null} here={here} onClose={() => setPerson(null)} />
       <MapRangeSheet visible={rangeOpen} onClose={() => setRangeOpen(false)} value={rangeMap.range} />
     </View>
   );
@@ -883,19 +902,6 @@ function WelcomeCard({ km, featured, showDistance, week, autoLabel, autoOn, auto
   );
 }
 
-/** Is the car moving right now? Changes only when the answer does, not every second. */
-function useMoving(speed: number | null, lastFixAt: number | null): boolean {
-  const fresh = () => !!speed && speed > 3 && !!lastFixAt && Date.now() - lastFixAt < 30_000;
-  const [, tick] = useState(0);
-  const is = fresh();
-  useEffect(() => {
-    if (!is) return;
-    const id = setTimeout(() => tick((n) => n + 1), Math.max(0, lastFixAt! + 30_500 - Date.now()));
-    return () => clearTimeout(id);
-  }, [is, lastFixAt]);
-  return is;
-}
-
 /**
  * The recording card. Finish is confirmed inside the card (no system pop-up that might not open),
  * answers the tap at once, and says plainly if saving is slow or failed.
@@ -963,6 +969,7 @@ function RecordingBar({ recording, distance, locked, lastFixAt, onPause, onResum
         <Row gap={8}>
           <Button title="My Pins" icon="bookmarks-outline" kind="secondary" size="sm" style={{ flex: 1 }} onPress={() => router.navigate('/boards')} />
           <Button title="Plan" icon="map-outline" kind="secondary" size="sm" style={{ flex: 1 }} onPress={() => router.push('/plan')} />
+          <Button title="Share" icon="navigate-circle-outline" kind="secondary" size="sm" style={{ flex: 1 }} onPress={() => router.push(liveState().sessions.length ? '/live' : { pathname: '/live/new', params: { kind: 'share' } })} />
         </Row>
       )}
       {still?.state === 'stopped' || recording.stop?.keep ? (

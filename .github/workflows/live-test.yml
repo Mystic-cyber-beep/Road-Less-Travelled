@@ -1,0 +1,125 @@
+name: Live sharing on both phones
+
+# The same live-sharing walkthrough on an Android emulator and an iPhone simulator, with made-up
+# companions on a throwaway server inside the job. Never touches the live server, never published
+# as an app: only the screenshots and results are kept.
+on:
+  push:
+    branches: [claude/hopeful-carson-w8t3ch]
+    paths-ignore: ['**.md', 'docs/**', 'site/**', 'tools/harvest/**', 'tools/catalogue/**', 'tools/ios/**', '.github/workflows/catalogue.yml', '.github/workflows/harvest.yml', '.github/workflows/ios.yml']
+
+permissions:
+  contents: write
+
+concurrency:
+  group: live-test-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  EXPO_PUBLIC_SAMPLE_DATA: '1'
+  RLT_BUILD_NUMBER: ${{ github.run_number }}
+
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    services:
+      postgres:
+        image: postgres:16
+        env: { POSTGRES_HOST_AUTH_METHOD: trust }
+        ports: ['5432:5432']
+        options: --health-cmd pg_isready --health-interval 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - uses: gradle/actions/setup-gradle@v4
+      - run: npm ci
+      - id: key
+        run: echo "k=$(git ls-files -s src assets modules plugins patches app.json app.config.js package-lock.json scripts tsconfig.json babel.config.js metro.config.js index.ts index.js | sha256sum | cut -c1-32)" >> "$GITHUB_OUTPUT"
+      - id: apk
+        uses: actions/cache@v4
+        with: { path: apk, key: 'live-apk-${{ steps.key.outputs.k }}' }
+      - name: Build an x86_64 test copy of the app
+        if: steps.apk.outputs.cache-hit != 'true'
+        run: |
+          npx expo prebuild --platform android --no-install --clean
+          node scripts/configure-signing.js
+          cd android
+          sed -i 's/^org.gradle.jvmargs=.*/org.gradle.jvmargs=-Xmx6g -XX:MaxMetaspaceSize=1g/' gradle.properties
+          sed -i 's/^reactNativeArchitectures=.*/reactNativeArchitectures=x86_64/' gradle.properties
+          for i in 1 2 3; do ./gradlew assembleRelease --no-daemon -PreactNativeArchitectures=x86_64 && break; [ $i = 3 ] && exit 1; sleep 90; done
+          mkdir -p ../apk && cp app/build/outputs/apk/release/*.apk ../apk/
+      - name: Install Maestro
+        run: |
+          curl -fsSL https://get.maestro.mobile.dev | bash
+          echo "$HOME/.maestro/bin" >> "$GITHUB_PATH"
+      - name: Enable KVM for the emulator
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: bash tools/live-test/run.sh android "$(ls apk/*.apk | head -1)" out
+      - name: Keep the screenshots and results
+        if: always()
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: bash tools/live-test/publish.sh android "${{ github.run_number }}"
+
+  iphone:
+    runs-on: macos-26
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - run: npm ci
+      - id: key
+        run: echo "k=$(git ls-files -s src assets modules plugins patches app.json app.config.js package-lock.json scripts tsconfig.json babel.config.js metro.config.js index.ts index.js | shasum -a 256 | cut -c1-32)" >> "$GITHUB_OUTPUT"
+      - id: app
+        uses: actions/cache@v4
+        with: { path: simapp, key: 'live-simapp-${{ steps.key.outputs.k }}' }
+      - name: Use the newest Xcode 26
+        run: |
+          X=$(ls -d /Applications/Xcode_26*.app | grep -v -i beta | sort -V | tail -1)
+          sudo xcode-select -s "$X" && xcodebuild -version
+          xcrun simctl list devices available | grep -E "iOS|iPhone" | head -30
+      - name: Build a test copy for the simulator
+        if: steps.app.outputs.cache-hit != 'true'
+        run: |
+          set -o pipefail
+          npx expo prebuild --platform ios --clean
+          cd ios
+          xcodebuild -workspace RoadLessTravelled.xcworkspace -scheme RoadLessTravelled -configuration Release \
+            -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath build ARCHS=arm64 ONLY_ACTIVE_ARCH=NO \
+            CODE_SIGN_IDENTITY="-" CODE_SIGNING_REQUIRED=NO build | tee "$RUNNER_TEMP/x.log" | grep -E '^(\*\*|.*error:|ld:)' || (tail -150 "$RUNNER_TEMP/x.log"; exit 1)
+          mkdir -p ../simapp && cp -R build/Build/Products/Release-iphonesimulator/RoadLessTravelled.app ../simapp/
+      - name: Database and Maestro
+        run: |
+          brew list postgresql@16 > /dev/null 2>&1 || brew install -q postgresql@16
+          P=$(brew --prefix postgresql@16)/bin
+          "$P/initdb" -D "$RUNNER_TEMP/pg" -U postgres --auth=trust > /dev/null
+          "$P/pg_ctl" -D "$RUNNER_TEMP/pg" -l "$RUNNER_TEMP/pg.log" -o "-p 5432" -w start
+          curl -fsSL https://get.maestro.mobile.dev | bash
+          echo "$HOME/.maestro/bin" >> "$GITHUB_PATH"
+          brew list coreutils > /dev/null 2>&1 || brew install -q coreutils
+          echo "$(brew --prefix coreutils)/libexec/gnubin" >> "$GITHUB_PATH"
+      - name: Walk through it on an iPhone simulator
+        run: |
+          SIM=$(xcrun simctl list devices available -j | node -e 'const d=JSON.parse(require("fs").readFileSync(0));const a=Object.entries(d.devices).filter(([k])=>/iOS/.test(k)).sort(([x],[y])=>x.localeCompare(y,"en",{numeric:true})).flatMap(([,v])=>v).filter(x=>/^iPhone \d+( Pro)?$/.test(x.name));console.log(a[a.length-1].udid)')
+          xcrun simctl boot "$SIM" && xcrun simctl bootstatus "$SIM" -b
+          bash tools/live-test/run.sh ios simapp/RoadLessTravelled.app out "$SIM"
+      - name: Keep the screenshots and results
+        if: always()
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: bash tools/live-test/publish.sh iphone "${{ github.run_number }}"

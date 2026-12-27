@@ -1,0 +1,5 @@
+appId: app.roadlesstravelled
+---
+- runScript: { file: step.js, env: { STEP: info } }
+- runFlow: { file: go.yaml, env: { LINK: 'roadlesstravelled://test-server?url=${encodeURIComponent(SERVER)}&key=${encodeURIComponent(output.key)}&email=${WHO}%40example.com' } }
+- extendedWaitUntil: { visible: 'Test server ready: server', timeout: 60000 }

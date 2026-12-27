@@ -315,6 +315,8 @@ if tap "^Start adventure|^Start recording|^Start$"; then
   tap "^Save walk$" && appshot 72-walk-saved-1s 1
   sleep 5
   echo "after Finish: $(wq "select activity, status, round(distance_m), (ended_at-started_at)/1000, (select count(*) from points where journey_id=id) from journeys order by started_at desc limit 1") | still recording: $(wq "select count(*) from kv where k='recording'")" >> "$W"
+  # how long the save itself took, as the app's own log has it (the target is under 2 s)
+  echo "save times (ms): $(wq "select v from kv where k='diag:incidents:v1'" | grep -oE '"e":"finish-saved","ms":[0-9]+' | tail -3 | tr '\n' ' ')" >> "$W"
   appshot 72-walk-after 1
   # the widget's Stop link, with the app closed: straight to the app, never an empty screen
   open_link "track?action=start" 10; adb shell input keyevent KEYCODE_HOME; sleep 1

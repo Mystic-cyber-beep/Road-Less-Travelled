@@ -179,6 +179,8 @@ export async function signInFromEmailLink(p: Record<string, string>): Promise<'s
 }
 
 export async function signOut() {
+  // nobody is left able to see you after you sign out
+  await (require('./live') as typeof import('./live')).stopAll().catch(() => {});
   const sb = await cloud();
   await sb?.auth.signOut();
   setCloud({ signedIn: false, email: null, familyId: null, familyName: null, inviteCode: null, isFamilyOwner: false });

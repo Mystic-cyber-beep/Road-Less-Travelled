@@ -1,0 +1,44 @@
+#!/usr/bin/env bash
+# The live-sharing walkthrough: the same steps on an Android emulator or an iPhone simulator, against
+# the throwaway server.   run.sh android <app.apk> <out>    |    run.sh ios <App.app> <out> <simulator id>
+set -u
+OS="$1"; APP="$2"; OUT="$(mkdir -p "$3" && cd "$3" && pwd)"; SIM="${4:-}"
+HERE="$(cd "$(dirname "$0")" && pwd)"; ID=app.roadlesstravelled
+npx tsx "$HERE/server.ts" > "$OUT/server.txt" 2>&1 &
+SRV=$!
+for i in $(seq 1 40); do grep -q ready "$OUT/server.txt" && break; sleep 1; done
+grep -q ready "$OUT/server.txt" || { cat "$OUT/server.txt"; exit 1; }
+
+if [ "$OS" = android ]; then
+  SERVER=http://10.0.2.2:8787; WHO=kara-android
+  adb install -r -g "$APP"
+  adb shell cmd location set-location-enabled true || true
+  adb shell settings put global window_animation_scale 0
+  place() { adb emu geo fix "$2" "$1" 0 10 > /dev/null 2>&1; }
+  DEV=()
+else
+  SERVER=http://localhost:8787; WHO=kara-iphone
+  xcrun simctl install "$SIM" "$APP"
+  for p in location-always location motion photos; do xcrun simctl privacy "$SIM" grant $p $ID || true; done
+  place() { xcrun simctl location "$SIM" set "$1,$2" > /dev/null 2>&1; }
+  DEV=(--device "$SIM")
+fi
+( while kill -0 $SRV 2>/dev/null; do W=$(curl -s http://127.0.0.1:8788/where); place "$(echo "$W" | sed 's/.*"lat":\([-0-9.]*\).*/\1/')" "$(echo "$W" | sed 's/.*"lon":\([-0-9.]*\).*/\1/')"; sleep 1; done ) &
+FEED=$!
+
+cd "$OUT"
+export MAESTRO_CLI_NO_ANALYTICS=1 MAESTRO_CLI_ANALYSIS_NOTIFICATION_DISABLED=true MAESTRO_DRIVER_STARTUP_TIMEOUT=240000
+BAD=0
+for f in "$HERE"/flows/[0-9]*.yaml; do
+  n=$(basename "$f" .yaml)
+  T0=$(date +%s)
+  if timeout 900 maestro "${DEV[@]}" test -e SERVER="$SERVER" -e WHO="$WHO" --debug-output "$OUT/debug/$n" "$f" > "$n.txt" 2>&1; then R=PASS; else R=FAIL; BAD=1; fi
+  echo "$R $n ($(( $(date +%s) - T0 )) s)" | tee -a "$OUT/results.txt"
+  [ $R = PASS ] || { tail -30 "$n.txt"; if [ "$OS" = android ]; then adb exec-out screencap -p > "fail-$n.png"; else xcrun simctl io "$SIM" screenshot "fail-$n.png"; fi; }
+  # every part starts from the same place, whatever the one before it did
+  curl -s "http://127.0.0.1:8788/reception?on=1" > /dev/null
+done
+if [ "$OS" = android ]; then adb logcat -d -t 3000 | grep -E "ReactNativeJS|AndroidRuntime|FATAL" > app-log.txt; fi
+kill $FEED $SRV 2>/dev/null
+echo "---"; cat results.txt
+exit $BAD

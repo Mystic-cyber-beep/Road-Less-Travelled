@@ -341,7 +341,7 @@ async function act(decision: ReturnType<typeof detectIdle>, rec: NonNullable<Awa
       return;
     }
   }
-  const id = await finishJourney(); // sets the next zone
+  const id = await finishJourney({ by: 'auto' }); // sets the next zone
   if (id) {
     await logAuto(rec.auto?.phase === 'walking' ? 'walk-saved' : 'saved');
     const { processJourney } = require('./processing');

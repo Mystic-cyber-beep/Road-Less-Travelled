@@ -1,0 +1,111 @@
+import { LonLat, bearingDiff, haversine } from './geo';
+
+/**
+ * How you appear on the map: a vehicle seen from above (turning with your direction), a walker, or a
+ * plain dot. This only changes the drawing: it is never part of what is recorded.
+ */
+export const MARKERS = ['car', '4wd', 'motorbike', 'campervan', 'caravan', 'truck', 'bicycle', 'walk', 'dot'] as const;
+export type MarkerId = (typeof MARKERS)[number];
+export const MARKER_LABEL: Record<MarkerId, string> = {
+  car: 'Car', '4wd': '4WD', motorbike: 'Motorbike', campervan: 'Campervan', caravan: 'Towing a caravan',
+  truck: 'Bus or truck', bicycle: 'Bicycle', walk: 'Walker', dot: 'Simple dot',
+};
+export const isMarker = (x: unknown): x is MarkerId => MARKERS.includes(x as MarkerId);
+
+export interface MapLook { drive: MarkerId; walk: MarkerId; trail: boolean }
+export const DEFAULT_LOOK: MapLook = { drive: 'car', walk: 'walk', trail: true };
+/** Saved choices, with anything missing or unknown (an older or newer version) put back to the default. */
+export function readLook(x: any): MapLook {
+  return { drive: isMarker(x?.drive) ? x.drive : DEFAULT_LOOK.drive, walk: isMarker(x?.walk) ? x.walk : DEFAULT_LOOK.walk, trail: typeof x?.trail === 'boolean' ? x.trail : DEFAULT_LOOK.trail };
+}
+export const markerFor = (look: MapLook, activity?: 'walk' | null): MarkerId => (activity === 'walk' ? look.walk : look.drive);
+
+export interface Fix { t: number; lat: number; lon: number; speed: number | null; heading: number | null; acc: number | null }
+/** Which way the marker points, and whether it is moving. */
+export interface Motion { moving: boolean; heading: number | null; at: number; lat: number; lon: number; slowSince: number | null }
+
+const MOVE = 1.1; // m/s: quicker than a still phone's GPS wander, slower than an ordinary walk
+const STILL_MS = 8_000;
+
+/**
+ * GPS direction is only meaningful on the move: standing still it spins. So the marker turns only
+ * with a good moving fix, keeps its last direction when stopped, and ignores wild single turns
+ * from poor fixes.
+ */
+export function stepMotion(m: Motion | null, f: Fix): Motion {
+  if (m && f.t < m.at) return m; // a late fix never turns the marker back
+  const poor = f.acc != null && f.acc > 60;
+  const dt = m ? (f.t - m.at) / 1000 : 0;
+  const d = m ? haversine([m.lon, m.lat], [f.lon, f.lat]) : 0;
+  const speed = f.speed != null && f.speed >= 0 ? f.speed : m && dt > 0 && dt < 60 && d > (f.acc ?? 15) ? d / dt : 0;
+  const quick = speed >= MOVE && !poor;
+  const slowSince = quick ? null : m?.slowSince ?? f.t;
+  const moving = quick || (!!m?.moving && f.t - slowSince! < STILL_MS);
+  let heading = m?.heading ?? null;
+  if (quick) {
+    const given = f.heading != null && f.heading >= 0 && f.heading <= 360 ? f.heading : null;
+    const worked = m && d > Math.max(8, (f.acc ?? 10) * 0.7) ? courseOf([m.lon, m.lat], [f.lon, f.lat]) : null;
+    const next = given ?? worked;
+    if (next != null) heading = heading == null || bearingDiff(heading, next) >= 4 ? Math.round(next) % 360 : heading;
+  }
+  return { moving, heading, at: f.t, lat: f.lat, lon: f.lon, slowSince };
+}
+
+function courseOf(a: LonLat, b: LonLat): number {
+  const r = Math.PI / 180, y = Math.sin((b[0] - a[0]) * r) * Math.cos(b[1] * r);
+  const x = Math.cos(a[1] * r) * Math.sin(b[1] * r) - Math.sin(a[1] * r) * Math.cos(b[1] * r) * Math.cos((b[0] - a[0]) * r);
+  return (Math.atan2(y, x) / r + 360) % 360;
+}
+
+/**
+ * The short fading trail behind a marker: the last stretch of points really recorded, split into
+ * pieces that get fainter with distance. A gap in the points is left as a gap, never joined up.
+ */
+export function fadingTrail(track: LonLat[], maxM = 450, pieces = 6, gapM = 400): { line: LonLat[]; o: number }[] {
+  const back: LonLat[] = [];
+  let left = maxM;
+  for (let i = track.length - 1; i >= 0; i--) {
+    if (!back.length) { back.push(track[i]); continue; }
+    const d = haversine(back[back.length - 1], track[i]);
+    if (d > gapM) break;
+    if (d > left) {
+      const a = back[back.length - 1], k = left / d; // cut on the recorded line itself
+      back.push([a[0] + (track[i][0] - a[0]) * k, a[1] + (track[i][1] - a[1]) * k]);
+      break;
+    }
+    back.push(track[i]);
+    left -= d;
+  }
+  if (back.length < 2) return [];
+  let total = 0;
+  for (let i = 1; i < back.length; i++) total += haversine(back[i - 1], back[i]);
+  if (total < 5) return [];
+  const step = total / pieces, out: { line: LonLat[]; o: number }[] = [];
+  let cur: LonLat[] = [back[0]], run = 0, n = 0;
+  for (let i = 1; i < back.length; i++) {
+    let a = back[i - 1];
+    const b = back[i];
+    let d = haversine(a, b);
+    while (n < pieces - 1 && run + d >= step && d > 0) {
+      const k = (step - run) / d, c: LonLat = [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k];
+      cur.push(c);
+      out.push({ line: cur, o: fade(n++, pieces) });
+      cur = [c]; a = c; d = haversine(a, b); run = 0;
+    }
+    cur.push(b);
+    run += d;
+  }
+  if (cur.length > 1) out.push({ line: cur, o: fade(n, pieces) });
+  return out;
+}
+const fade = (i: number, n: number) => Math.round((1 - i / n) ** 1.4 * 85) / 100;
+
+/** The accuracy circle, in real metres (null when it would be smaller than the marker or meaningless). */
+export function accuracyRing(p: LonLat, acc: number | null, sides = 40): LonLat[] | null {
+  if (acc == null || acc < 12 || acc > 5000) return null;
+  const dLat = acc / 111_320, dLon = acc / (111_320 * Math.max(0.05, Math.cos((p[1] * Math.PI) / 180)));
+  const ring: LonLat[] = [];
+  for (let i = 0; i <= sides; i++) { const a = (i / sides) * 2 * Math.PI; ring.push([p[0] + Math.cos(a) * dLon, p[1] + Math.sin(a) * dLat]); }
+  ring[sides] = ring[0];
+  return ring;
+}

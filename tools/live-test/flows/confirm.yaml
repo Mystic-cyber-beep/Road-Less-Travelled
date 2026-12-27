@@ -1,0 +1,8 @@
+# the phone's own "are you sure" box: its button can have the same words as the one underneath
+appId: app.roadlesstravelled
+---
+- waitForAnimationToEnd: { timeout: 2000 }
+- runFlow: { when: { platform: Android }, commands: [{ tapOn: '(?i)${WORD}' }] }
+- runFlow: { when: { platform: iOS }, commands: [{ tapOn: { text: '${WORD}', index: 1, optional: true } }] }
+- runFlow: { when: { platform: iOS, visible: '.* now\?' }, commands: [{ tapOn: { text: '${WORD}', index: 0 } }] }
+- waitForAnimationToEnd: { timeout: 3000 }

@@ -120,8 +120,9 @@ export function AdventureHome({ hero, nearby, here, version, week, km, autoLine,
             <Button title="Hidden gem nearby" icon="diamond-outline" kind="cta" onPress={() => router.push('/gem-nearby')} style={{ flex: 1.25 }} />
             <Button title="My Pins" icon="bookmarks" kind="secondary" onPress={() => router.navigate('/boards')} style={{ flex: 1 }} />
           </Row>
-          <Row>
-            <Button title="Scenic drives: our picks" icon="car-sport-outline" kind="secondary" onPress={() => router.push('/scenic-drives')} style={{ flex: 1 }} />
+          <Row gap={10}>
+            <Button title="Scenic drives" icon="car-sport-outline" kind="secondary" onPress={() => router.push('/scenic-drives')} style={{ flex: 1 }} />
+            <Button title="Share live" icon="navigate-circle-outline" kind="secondary" onPress={() => router.push('/live')} style={{ flex: 1 }} />
           </Row>
 
           {/* Your map */}

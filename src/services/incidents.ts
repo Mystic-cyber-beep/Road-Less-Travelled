@@ -6,7 +6,7 @@ import { kvGet, kvSet } from '../data/db';
  * raw error text (those can contain any of them). Shared only if the person chooses to, after seeing it.
  */
 export type Incident = { t: number; e: IncidentKind; ms?: number; d?: string };
-export type IncidentKind = 'opened' | 'open-failed' | 'stall' | 'start' | 'start-failed' | 'finish-saved' | 'finish-failed'
+export type IncidentKind = 'opened' | 'open-failed' | 'stall' | 'start' | 'start-failed' | 'live-stop-waiting' | 'finish-saved' | 'finish-failed'
   | 'trip-stopped-saved' | 'trip-left-saved' | 'location-slow' | 'location-failed' | 'screen-failed' | 'storage-low';
 
 export const INCIDENT_TEXT: Record<IncidentKind, string> = {
@@ -15,6 +15,7 @@ export const INCIDENT_TEXT: Record<IncidentKind, string> = {
   stall: 'App stopped responding for a moment',
   start: 'Trip started',
   'start-failed': 'Trip couldn’t start',
+  'live-stop-waiting': 'Stopped sharing; telling the server as soon as there’s reception',
   'finish-saved': 'Trip saved',
   'finish-failed': 'Trip couldn’t be saved (it kept recording)',
   'trip-stopped-saved': 'Trip saved by itself after stopping',

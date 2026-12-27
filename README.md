@@ -284,13 +284,14 @@ npm ci
 npm run typecheck
 npm test                     # map matching, routing, stats, achievements, record→process→delete
 bash supabase/tests/run.sh   # privacy (RLS) tests against a local PostgreSQL, if installed
-RLT_PG_HOST=localhost npx jest cloud       # accounts, backup & family sharing (and backup in trouble) against a local stand-in for Supabase
+RLT_PG_HOST=localhost npx jest cloud liveSharing   # live sharing between several phones, accounts, backup & family sharing (and backup in trouble) against a local stand-in for Supabase
 bash supabase/tests/load.sh  # thousands of made-up people at once on a throwaway local database
 npx expo prebuild --platform android && cd android && ./gradlew assembleRelease
 ```
 
 Every push builds an APK in GitHub Actions (`.github/workflows/android.yml`) and publishes it to
-Releases: `android-latest` for `main`, `android-latest-<branch>` for other branches.
+Releases: `android-latest` for `main`, `android-next-<branch>` for other branches (a build picked for the phone check
+keeps its own `android-latest-<branch>` link).
 
 Layout: `src/core` (pure logic: road model, HMM map matcher, router, stats), `src/services`
 (GPS recording, processing, OSM data, sync, export), `src/app` (screens), `supabase/` (server

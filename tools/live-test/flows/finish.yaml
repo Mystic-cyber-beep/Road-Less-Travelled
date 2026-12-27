@@ -1,0 +1,6 @@
+appId: app.roadlesstravelled
+---
+- tapOn: 'Finish'
+- extendedWaitUntil: { visible: 'Save drive|Save walk', timeout: 10000 }
+- tapOn: 'Save drive|Save walk'
+- extendedWaitUntil: { notVisible: 'Finish|Save drive|Save walk|Saving.*', timeout: 30000 }

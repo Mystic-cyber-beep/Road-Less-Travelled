@@ -158,6 +158,8 @@ async function handleFixes(all: Location.LocationObject[]) {
   if (rec.state !== 'recording') return;
   await writeFixes(rec.journeyId, rec.seg, locations);
   liveListeners.forEach((fn) => fn(locations));
+  // live sharing, only if the person has it on. Not awaited: it can never hold up or fail a recording
+  try { require('./live').onRecordedFixes(locations); } catch {}
   // automatic journeys: is it a drive, still a drive, or over?
   if (rec.auto) await require('./autoTrack').onAutoFixes(locations).catch((e: any) => { if (process.env.RLT_DEBUG) console.warn(e); });
   else {
@@ -492,8 +494,8 @@ async function resumeNow() {
  * network) can delay or undo that. Throws only if the save itself failed: the trip is then still
  * recording, with everything it has, and Finish can be pressed again.
  */
-export const finishJourney = (opts: { only?: string; endedAt?: number } = {}): Promise<string | null> => transition(() => finishNow(opts));
-async function finishNow(opts: { only?: string; endedAt?: number }): Promise<string | null> {
+export const finishJourney = (opts: { only?: string; endedAt?: number; by?: 'auto' } = {}): Promise<string | null> => transition(() => finishNow(opts));
+async function finishNow(opts: { only?: string; endedAt?: number; by?: 'auto' }): Promise<string | null> {
   const rec = await currentRec();
   if (!rec || (opts.only && (rec.journeyId !== opts.only || rec.state !== 'recording'))) return null;
   const t0 = Date.now();
@@ -519,6 +521,8 @@ async function finishNow(opts: { only?: string; endedAt?: number }): Promise<str
   require('./diagnostics').notePhase('finish saved', Date.now() - t0);
   note('finish-saved', { ms: Date.now() - t0 });
   require('./widgets').updateWidgetsSoon();
+  // sharing "until I finish" ends here too (its own time limits; never waited for)
+  try { require('./live').onRecordingFinished(!opts.only && !opts.by).catch(() => {}); } catch {}
   // the trip is safe from here on: the rest is tidying up, each with its own time limit
   try {
     const db = await getDb();
@@ -563,6 +567,7 @@ async function discardNow() {
   const rec = await currentRec();
   if (!rec) return;
   await setRec(null);
+  if (!rec.auto) try { require('./live').onRecordingFinished(true).catch(() => {}); } catch {}
   const db = await getDb();
   await db.runAsync('DELETE FROM points WHERE journey_id = ?', rec.journeyId);
   await db.runAsync('DELETE FROM journeys WHERE id = ?', rec.journeyId);

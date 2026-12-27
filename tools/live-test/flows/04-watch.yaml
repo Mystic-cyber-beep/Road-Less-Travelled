@@ -1,0 +1,28 @@
+# Sam shares a journey; the app opens the private link, watches, and it ends when Sam finishes
+appId: app.roadlesstravelled
+---
+- runScript: { file: step.js, env: { STEP: 'host?kind=share&who=Sam' } }
+- runScript: { file: step.js, env: { STEP: 'drive?who=Sam&from=-35.0300,138.8000&to=-35.0100,138.8250&speed=14' } }
+- runFlow: { file: go.yaml, env: { LINK: 'roadlesstravelled://live/join?code=${output.code}' } }
+- runFlow:
+    when: { visible: 'I.m 18 or over' }
+    commands: [{ tapOn: 'I.m 18 or over' }]
+- extendedWaitUntil: { visible: 'Sam wants to show you their drive', timeout: 30000 }
+- takeScreenshot: 04-invitation
+- tapOn: 'See where they are'
+- extendedWaitUntil: { visible: '.*On the move.*', timeout: 30000 }
+- takeScreenshot: 04-following
+- tapOn: 'See the map'
+- extendedWaitUntil: { visible: 'See everyone', timeout: 20000 }
+- tapOn: 'See everyone'
+- waitForAnimationToEnd: { timeout: 8000 }
+- takeScreenshot: 04-following-map
+- runScript: { file: step.js, env: { STEP: check, WANT: 'sharing=0,positions=0' } }
+# the same link again: used up, for everyone else
+- runScript: { file: step.js, env: { STEP: 'leave?who=Sam' } }
+- extendedWaitUntil: { notVisible: 'See everyone', timeout: 40000 }
+- takeScreenshot: 04-ended
+- runFlow: { file: go.yaml, env: { LINK: 'roadlesstravelled://live/join?code=${output.code}' } }
+- extendedWaitUntil: { visible: 'This invitation can.t be opened', timeout: 30000 }
+- takeScreenshot: 04-old-link
+- tapOn: 'OK'

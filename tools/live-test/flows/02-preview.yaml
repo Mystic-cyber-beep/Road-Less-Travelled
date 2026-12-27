@@ -1,0 +1,41 @@
+# Before anything is switched on: the whole feature with made-up people, nothing sent
+appId: app.roadlesstravelled
+---
+- runFlow: { file: go.yaml, env: { LINK: 'roadlesstravelled://live' } }
+- extendedWaitUntil: { visible: 'Share my journey.*', timeout: 20000 }
+- assertVisible: 'Preview: .*'
+- takeScreenshot: 02-share-live
+- tapOn: 'Convoy.*'
+- extendedWaitUntil: { visible: 'I.m 18 or over', timeout: 15000 }
+- takeScreenshot: 02-first-time
+- tapOn: 'I.m 18 or over'
+- extendedWaitUntil: { visible: 'Create convoy', timeout: 15000 }
+- takeScreenshot: 02-new-convoy
+- tapOn: 'A passenger'
+- tapOn: 'Create convoy'
+- extendedWaitUntil: { visible: 'Let in', timeout: 60000 }
+- takeScreenshot: 02-convoy-asking
+- repeat:
+    times: 4
+    while: { visible: 'Let in' }
+    commands:
+      - tapOn: { text: 'Let in', index: 0 }
+      - waitForAnimationToEnd: { timeout: 3000 }
+- extendedWaitUntil: { visible: '.*(On the move|Was moving).*', timeout: 60000 }
+- takeScreenshot: 02-convoy-people
+- tapOn: 'See the map'
+- extendedWaitUntil: { visible: 'See everyone', timeout: 20000 }
+- tapOn: 'See everyone'
+- waitForAnimationToEnd: { timeout: 8000 }
+- takeScreenshot: 02-convoy-map
+- assertVisible: 'Stop sharing'
+- tapOn: 'Stop sharing'
+- extendedWaitUntil: { visible: '.*You.re not sharing.*', timeout: 10000 }
+- runFlow: { file: go.yaml, env: { LINK: 'roadlesstravelled://live' } }
+- tapOn: 'Convoy.*'
+- extendedWaitUntil: { visible: 'Leave', timeout: 15000 }
+- scrollUntilVisible: { element: 'Leave', direction: DOWN }
+- tapOn: 'Leave'
+- runFlow: { file: confirm.yaml, env: { WORD: Leave } }
+- runFlow: { file: go.yaml, env: { LINK: 'roadlesstravelled:///' } }
+- runFlow: { when: { visible: 'Finish' }, file: finish.yaml }

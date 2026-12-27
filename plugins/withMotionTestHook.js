@@ -8,6 +8,7 @@ module.exports = function withMotionTestHook(config) {
   return withAndroidManifest(config, (c) => {
     const app = AndroidConfig.Manifest.getMainApplicationOrThrow(c.modResults);
     AndroidConfig.Manifest.addMetaDataItemToMainApplication(app, 'app.roadlesstravelled.MOTION_TEST_HOOK', 'true');
+    app.$['android:usesCleartextTraffic'] = 'true'; // the walkthrough's throwaway server is plain http on the same computer
     return c;
   });
 };

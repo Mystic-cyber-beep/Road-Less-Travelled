@@ -47,13 +47,14 @@ function httpError(status: number, code: string, message: string) {
   return Object.assign(new Error(message), { status, code });
 }
 
-export async function startFakeSupabase(conn: { host: string; port: number; user: string }, opts: { migrations?: boolean } = {}): Promise<FakeSupabase> {
+export async function startFakeSupabase(conn: { host: string; port: number; user: string }, opts: { migrations?: boolean; port?: number; host?: string; onRpc?: (fn: string, sub: string | undefined, result: any) => void; reachable?: () => boolean } = {}): Promise<FakeSupabase> {
   const dbName = `rlt_cloud_${process.pid}_${Date.now() % 100000}`;
   const admin = new Client({ ...conn, database: 'postgres' });
   await admin.connect();
   await admin.query(`create database ${dbName}`);
   await admin.end();
   const pool = new Pool({ ...conn, database: dbName, max: 4 });
+  pool.on('error', () => {}); // a client dropped while the test database is being removed
   await pool.query(readFileSync(join(ROOT, 'supabase/tests/stubs.sql'), 'utf8'));
   await pool.query(readFileSync(join(ROOT, 'supabase/schema.sql'), 'utf8'));
   // prepared migrations (not yet applied to the live server), when a test asks for them
@@ -175,6 +176,7 @@ export async function startFakeSupabase(conn: { host: string; port: number; user
       const out = await asRequester(authz, (c) =>
         c.query(info.void ? `select public.${ident(fn)}(${args})` : `select to_jsonb(public.${ident(fn)}(${args})) as r`, params),
       );
+      opts.onRpc?.(fn, claimsOf(authz?.replace(/^Bearer /, ''))?.sub, info.void ? null : out.rows[0].r);
       if (info.void) return send(res, 204, null);
       return send(res, 200, out.rows[0].r);
     }
@@ -277,6 +279,7 @@ export async function startFakeSupabase(conn: { host: string; port: number; user
   }
 
   const server = http.createServer(async (req, res) => {
+    if (opts.reachable && !opts.reachable()) { req.socket.destroy(); return; } // as with no reception
     const chunks: Buffer[] = [];
     for await (const c of req) chunks.push(c as Buffer);
     const raw = Buffer.concat(chunks);
@@ -297,7 +300,7 @@ export async function startFakeSupabase(conn: { host: string; port: number; user
       send(res, status, { code: e.code ?? 'error', message: e.message, details: e.detail ?? null, hint: e.hint ?? null, error: e.code, error_description: e.message, msg: e.message });
     }
   });
-  await new Promise<void>((r) => server.listen(0, '127.0.0.1', () => r()));
+  await new Promise<void>((r) => server.listen(opts.port ?? 0, opts.host ?? '127.0.0.1', () => r()));
   const port = (server.address() as any).port;
 
   return {
