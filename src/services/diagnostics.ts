@@ -1,5 +1,6 @@
 import { AppState } from 'react-native';
 import { kvGet, kvSet } from '../data/db';
+import { note } from './incidents';
 
 /**
  * A small, private startup trace for diagnosing freezes on real phones: how long each startup
@@ -31,6 +32,8 @@ function build(): string {
   }
 }
 
+export const sinceOpened = () => Date.now() - t0;
+
 export function startTrace() {
   if (current || process.env.JEST_WORKER_ID) return;
   current = { at: t0, build: build(), phases: [], longestStallMs: 0, stalls: 0, stallPhases: [] };
@@ -61,6 +64,7 @@ export function watchStalls(forMs: number) {
     if (gap > 500 && current) {
       current.stalls++;
       if (gap > current.longestStallMs) current.longestStallMs = gap;
+      if (gap > 3000) note('stall', { ms: gap, d: lastPhase });
       if (!current.stallPhases.includes(lastPhase) && current.stallPhases.length < 8) current.stallPhases.push(lastPhase);
       saveSoon();
     }

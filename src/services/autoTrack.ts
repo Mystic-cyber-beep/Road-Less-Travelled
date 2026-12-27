@@ -415,6 +415,7 @@ export async function autoReadiness(): Promise<{ key: string; ok: boolean | null
   ];
 }
 
+export const zoneRunning = () => Location.hasStartedGeofencingAsync(ZONE_TASK);
 export async function armNow() { await armHere(); }
 
 /**

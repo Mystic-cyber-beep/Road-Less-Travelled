@@ -13,6 +13,7 @@ import { useDriveNotificationTaps } from '../hooks/useDriveNotificationTaps';
 import { useLiveTracking } from '../hooks/useLiveTracking';
 import { PinPickerHost } from '../components/PinButton';
 import { bootstrap, retryBootstrap } from '../services/bootstrap';
+import { note } from '../services/incidents';
 import { useApp } from '../state/store';
 import { cardShadow, useTheme } from '../theme';
 
@@ -86,7 +87,7 @@ function Recovery({ title, text, detail, busy, onRetry, color, muted, bg, button
 /** A screen that fails to draw shows this instead of nothing. Recording carries on underneath. */
 export function ErrorBoundary({ error, retry }: { error: Error; retry: () => Promise<void> }) {
   const t = useTheme();
-  useEffect(() => { SplashScreen.hideAsync().catch(() => {}); }, []);
+  useEffect(() => { SplashScreen.hideAsync().catch(() => {}); note('screen-failed', { d: error?.name === 'TypeError' ? 'type error' : 'error' }); }, []);
   return <Recovery title="This screen had a problem" text="Your journeys are safe on this phone, and a trip being recorded carries on." detail={String(error?.message ?? error).slice(0, 160)}
     onRetry={() => { retry().catch(() => {}); }} color={t.text} muted={t.muted} bg={t.bg} button={t.primary} buttonText={t.primaryText} />;
 }

@@ -40,7 +40,7 @@ export default function SearchScreen() {
   }, [q]);
 
   const choose = (p: Place) => {
-    store.set({ destination: { name: p.name, detail: p.detail, lonlat: p.lonlat } });
+    store.set({ destination: { name: p.name, detail: p.detail, lonlat: p.lonlat, bbox: p.bbox } });
     router.back();
   };
 

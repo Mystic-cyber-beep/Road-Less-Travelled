@@ -1,3 +1,4 @@
+import { Leg, legs } from '../../core/driveTime';
 import { Stack, router, useLocalSearchParams } from 'expo-router';
 import React, { useEffect, useRef, useState } from 'react';
 import { Alert, Image, Modal, Pressable, ScrollView, TextInput, View } from 'react-native';
@@ -30,6 +31,7 @@ export default function JourneyDetail() {
   const [j, setJ] = useState<any>(null);
   const [route, setRoute] = useState<LonLat[][]>([]);
   const [newLines, setNewLines] = useState<LonLat[][]>([]);
+  const [parts, setParts] = useState<Leg[]>([]);
   const [title, setTitle] = useState('');
   const [note, setNote] = useState('');
   const [tagging, setTagging] = useState(false);
@@ -46,6 +48,8 @@ export default function JourneyDetail() {
       setRoute(segs);
       const pieces = await db.getAllAsync<any>('SELECT * FROM explored WHERE user_id = ? AND first_journey = ?', row.user_id, id);
       setNewLines(mergeToLines(pieces.map(rowToPiece)));
+      const fixes = row.activity === 'walk' ? [] : await db.getAllAsync<any>('SELECT t, lat, lon FROM points WHERE journey_id = ? AND t <= ? ORDER BY t', id, row.ended_at ?? Date.now());
+      setParts(legs(fixes));
       setTimeout(() => mapRef.current?.fitTo(segs.flat(), { top: 40, bottom: 40, left: 40, right: 40 }), 600);
     })();
   }, [id, version]);
@@ -120,6 +124,21 @@ export default function JourneyDetail() {
           </View>
         ) : null}
       </Card>
+      {parts.length > 1 ? (
+        <Card style={{ gap: 10 }}>
+          <T variant="label">Drives and stops</T>
+          {parts.map((l, i) => (
+            <View key={l.from} accessible accessibilityLabel={`Drive ${i + 1}: ${fmtDuration(l.to - l.from)}, ${fmtKm(l.meters)}${l.stopMs ? `, then stopped for ${fmtDuration(l.stopMs)}` : ''}`} style={{ gap: 4 }}>
+              <Row gap={10}>
+                <Ionicons name="car-sport" size={18} color={t.primary} />
+                <T style={{ flex: 1, fontWeight: '700' }}>{fmtDuration(l.to - l.from)} · {fmtKm(l.meters)}</T>
+                <T variant="small">{new Date(l.from).toLocaleTimeString(deviceLocale(), { hour: 'numeric', minute: '2-digit' })}</T>
+              </Row>
+              {l.stopMs ? <Row gap={10}><Ionicons name="pause-circle-outline" size={18} color={t.muted} /><T variant="small">Stopped for {fmtDuration(l.stopMs)}</T></Row> : null}
+            </View>
+          ))}
+        </Card>
+      ) : null}
       {places.length ? (
         <Card style={{ gap: 0 }}>
           <T variant="label" style={{ marginBottom: 10 }}>The way you went</T>

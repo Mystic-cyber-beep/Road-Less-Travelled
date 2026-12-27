@@ -4,7 +4,7 @@ import { Platform } from 'react-native';
 import { fitRadius, MiniMapBaseRoad, MiniMapRoad, renderMiniMapAsync, toBase64 } from '../core/miniMap';
 import { MAIN_CLASSES, tileKeyFor, Way } from '../core/roads';
 import { LonLat, haversine } from '../core/geo';
-import { getDb, kvGet, kvSet } from '../data/db';
+import { getDb, latestPoint, kvGet, kvSet } from '../data/db';
 import { store } from '../state/store';
 import { deviceLocale, fmtKm, setUnits } from '../theme';
 import type { RoadWidgetProps } from '../widgets/types';
@@ -203,8 +203,7 @@ export async function whereNext(): Promise<{ idea: string; ideaSub: string; idea
       }
     }
   } catch {}
-  const p = await db.getFirstAsync<{ lon: number; lat: number }>(
-    'SELECT p.lon, p.lat FROM points p JOIN journeys j ON j.id = p.journey_id WHERE j.user_id = ? ORDER BY p.t DESC LIMIT 1', s.me.id);
+  const p = await latestPoint(s.me.id);
   const here: LonLat | null = s.live.track.length ? s.live.track[s.live.track.length - 1] : p ? [p.lon, p.lat] : null;
   // your own list first (what you chose stays yours), but an old entry today's rules reject, such as
   // a building once mapped as a lookout ("Grange Hall, 1898"), isn't put forward on the widget
@@ -243,10 +242,7 @@ async function drawMaps(dir: string): Promise<WidgetMaps> {
   // else the phone's last known position (no GPS is switched on for this)
   let here: LonLat | null = s.live.track.length ? s.live.track[s.live.track.length - 1] : null;
   if (!here) {
-    const p = await db.getFirstAsync<{ lon: number; lat: number }>(
-      'SELECT p.lon, p.lat FROM points p JOIN journeys j ON j.id = p.journey_id WHERE j.user_id = ? ORDER BY p.t DESC LIMIT 1',
-      s.me.id,
-    );
+    const p = await latestPoint(s.me.id);
     if (p) here = [p.lon, p.lat];
   }
   let center = here;

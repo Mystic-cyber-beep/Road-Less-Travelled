@@ -68,9 +68,9 @@ sleep 8
 DIR="$(cd "$(dirname "$0")" && pwd)"
 tap() { # tap the first element whose text or accessibility label matches the regex
   for i in 1 2 3 4 5; do
-    adb shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1
+    rm -f /tmp/ui.xml; adb shell rm -f /sdcard/ui.xml; adb shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1
     adb pull /sdcard/ui.xml /tmp/ui.xml > /dev/null 2>&1
-    if xy=$(python3 "$DIR/ui.py" /tmp/ui.xml "$1"); then adb shell input tap $xy; return 0; fi
+    if xy=$(python3 "$DIR/ui.py" /tmp/ui.xml "$1" 2>/dev/null); then adb shell input tap $xy; return 0; fi
     sleep 2
   done
   echo "not found on screen: $1"
@@ -87,11 +87,11 @@ tap() { # tap the first element whose text or accessibility label matches the re
 # along the page's edge: a swipe across the planner's time slider would move the slider
 to_top() { for k in 1 2 3 4 5 6; do adb shell input swipe 24 700 24 2000 150; done; sleep 1; }
 # tap it if it is there right now; not a miss if it isn't
-maybe() { adb shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1; adb pull /sdcard/ui.xml /tmp/ui.xml > /dev/null 2>&1; local xy; if xy=$(python3 "$DIR/ui.py" /tmp/ui.xml "$1"); then adb shell input tap $xy; sleep 1; return 0; fi; return 1; }
+maybe() { rm -f /tmp/ui.xml; adb shell rm -f /sdcard/ui.xml; adb shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1; adb pull /sdcard/ui.xml /tmp/ui.xml > /dev/null 2>&1; local xy; if xy=$(python3 "$DIR/ui.py" /tmp/ui.xml "$1" 2>/dev/null); then adb shell input tap $xy; sleep 1; return 0; fi; return 1; }
 # keep the phone's position for a screen that needs it (the feed at the start of the walkthrough has ended by then)
 geo_now() { for k in 1 2 3; do adb emu geo fix "${1:-138.80}" "${2:--35.02}" > /dev/null 2>&1; sleep 2; done; }
 # like seek, but scrolling back up the page (for buttons above the part on screen)
-seek_up() { for k in 1 2 3 4 5 6 7 8 9; do adb shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1; adb pull /sdcard/ui.xml /tmp/ui.xml > /dev/null 2>&1; if xy=$(python3 "$DIR/ui.py" /tmp/ui.xml "$1"); then adb shell input tap $xy; return 0; fi; [ $k = 9 ] || { adb shell input swipe 24 800 24 1600 400; sleep 1; }; done; tap "$1"; }
+seek_up() { for k in 1 2 3 4 5 6 7 8 9; do rm -f /tmp/ui.xml; adb shell rm -f /sdcard/ui.xml; adb shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1; adb pull /sdcard/ui.xml /tmp/ui.xml > /dev/null 2>&1; if xy=$(python3 "$DIR/ui.py" /tmp/ui.xml "$1" 2>/dev/null); then adb shell input tap $xy; return 0; fi; [ $k = 9 ] || { adb shell input swipe 24 800 24 1600 400; sleep 1; }; done; tap "$1"; }
 # back out of stacked screens until the tab bar shows
 to_tabs() { for k in 1 2 3 4 5 6; do adb shell dumpsys window 2>/dev/null | grep -m1 mCurrentFocus | grep -q app.roadlesstravelled || { adb shell am start -W -n app.roadlesstravelled/.MainActivity > /dev/null; sleep 4; }; adb exec-out uiautomator dump /dev/tty 2>/dev/null | grep -q 'text="Discover"' && return 0; adb shell input keyevent KEYCODE_BACK; sleep 2; done; }
 appshot() { sleep "${2:-3}"; adb exec-out screencap -p > "$OUT/$1.png"; }
@@ -161,9 +161,9 @@ choose() {
 }
 kb_down() { if adb shell dumpsys input_method | grep -q 'mInputShown=true'; then adb shell input keyevent KEYCODE_BACK; sleep 1; fi; }
 # the planner's answer, whichever heading it has (up to 8 min: a wide search on the emulator is slow)
-plan_wait() { for i in $(seq 1 96); do adb shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1; adb pull /sdcard/ui.xml /tmp/ui.xml > /dev/null 2>&1; grep -q "Outings worth the trip\|Stops on the way\|Nothing worthwhile fits\|The drive alone is longer" /tmp/ui.xml && return 0; sleep 5; done; echo "planner gave no answer in 8 min"; return 1; }
+plan_wait() { for i in $(seq 1 96); do rm -f /tmp/ui.xml; adb shell rm -f /sdcard/ui.xml; adb shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1; adb pull /sdcard/ui.xml /tmp/ui.xml > /dev/null 2>&1; grep -q "Outings worth the trip\|Stops on the way\|Nothing worthwhile fits\|The drive alone is longer" /tmp/ui.xml && return 0; sleep 5; done; echo "planner gave no answer in 8 min"; return 1; }
 # tap something further down the screen: look, then scroll a little at a time (up to 4 times)
-seek() { for k in 1 2 3 4 5 6 7; do adb shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1; adb pull /sdcard/ui.xml /tmp/ui.xml > /dev/null 2>&1; if xy=$(python3 "$DIR/ui.py" /tmp/ui.xml "$1"); then adb shell input tap $xy; return 0; fi; [ $k = 7 ] || { adb shell input swipe 24 1500 24 800 400; sleep 1; }; done; tap "$1"; }
+seek() { for k in 1 2 3 4 5 6 7; do rm -f /tmp/ui.xml; adb shell rm -f /sdcard/ui.xml; adb shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1; adb pull /sdcard/ui.xml /tmp/ui.xml > /dev/null 2>&1; if xy=$(python3 "$DIR/ui.py" /tmp/ui.xml "$1" 2>/dev/null); then adb shell input tap $xy; return 0; fi; [ $k = 7 ] || { adb shell input swipe 24 1500 24 800 400; sleep 1; }; done; tap "$1"; }
 unlock() { if adb exec-out uiautomator dump /dev/tty 2>/dev/null | grep -q "Preview it free"; then tap "Preview it free"; sleep 2; fi; return 0; }
 swipe_up() { adb shell input swipe 24 1900 24 700 400; sleep 2; }
 # sample journeys need their roads downloaded and matched first (logged when ready)
@@ -186,7 +186,7 @@ tap "^Journeys\|" ; sleep 2; to_top; tap "^Calendar: show a day" && sleep 2 && a
 to_top; tap "^My life mapped" && appshot 12-life 4 && tap "^Month$" && appshot 12-life-month 2 && tap "^All$" && appshot 12-life-all 2 && back
 tap "^Discover\|" && sleep 5
 # the first download of places for an area can take up to a minute on the free server
-for i in $(seq 1 18); do adb shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1; adb pull /sdcard/ui.xml /tmp/ui.xml > /dev/null 2>&1; grep -q "Save for later\|text=\"Pin\"\|Directions" /tmp/ui.xml && break; sleep 5; done
+for i in $(seq 1 18); do rm -f /tmp/ui.xml; adb shell rm -f /sdcard/ui.xml; adb shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1; adb pull /sdcard/ui.xml /tmp/ui.xml > /dev/null 2>&1; grep -q "Save for later\|text=\"Pin\"\|Directions" /tmp/ui.xml && break; sleep 5; done
 appshot 15-discoveries-nearby 3
 swipe_up; appshot 15-discoveries-nearby-2 2
 to_top; tap "^Want to go" && appshot 16-want-to-go 3
@@ -301,7 +301,7 @@ adb shell "sqlite3 /data/data/app.roadlesstravelled/files/SQLite/roadlesstravell
 RLT_DB="/data/data/app.roadlesstravelled/files/SQLite/roadlesstravelled.db"
 wq() { adb shell "sqlite3 $RLT_DB \"$1\"" 2>/dev/null | tr -d '\r'; }
 W="$OUT/72-walk-check.txt"
-( for i in $(seq 1 150); do adb emu geo fix $(awk "BEGIN{printf \"%.6f\", 138.7100 + $i * 0.000015}") -34.960 > /dev/null 2>&1; sleep 1; done ) &
+( for i in $(seq 1 420); do adb emu geo fix $(awk "BEGIN{printf \"%.6f\", 138.7100 + $i * 0.000015}") -34.960 > /dev/null 2>&1; sleep 1; done ) &
 WALK=$!
 to_tabs; tap "^Home\|?" ; sleep 2; to_map
 if tap "^Start adventure|^Start recording|^Start$"; then
@@ -321,6 +321,22 @@ if tap "^Start adventure|^Start recording|^Start$"; then
   adb shell "kill -9 \$(pidof app.roadlesstravelled)" > /dev/null 2>&1; sleep 1
   open_link "track?action=stop" 5; appshot 72-widget-stop-cold 1; sleep 4
   echo "after the widget's Stop, app closed: still recording: $(wq "select count(*) from kv where k='recording'")" >> "$W"
+  # A walk left unfinished by 1.0.111 (force-stopped yesterday, no note of where it last moved), then
+  # this build installed over the top and opened from its icon, and again from the widget's Stop
+  for how in icon widget; do
+    open_link "track?action=start" 2; sleep 20
+    adb shell am force-stop app.roadlesstravelled; sleep 1
+    J=$(wq "select json_extract(v,'$.journeyId') from kv where k='recording'")
+    wq "update journeys set activity='walk', started_at=started_at-72000000 where id='$J'"
+    wq "update points set t=t-72000000 where journey_id='$J'"
+    wq "update kv set v=json_remove(json_set(v,'$.activity','walk','$.startedAt',json_extract(v,'$.startedAt')-72000000),'$.stop') where k='recording'"
+    echo "left by 1.0.111 ($how): $(wq "select status, (select count(*) from points where journey_id=id) from journeys where id='$J'") | no stop note: $(wq "select json_extract(v,'$.stop') is null from kv where k='recording'")" >> "$W"
+    adb install -r -g "$APK" > /dev/null 2>&1
+    if [ $how = icon ]; then adb shell am start -W -n app.roadlesstravelled/.MainActivity | grep TotalTime >> "$W"; appshot 72-left-by-111-icon 3
+    else open_link "track?action=stop" 3; appshot 72-left-by-111-widget 1; fi
+    sleep 8
+    echo "after the update, opened from the $how: $(wq "select status, (ended_at-started_at)/1000 || ' s long', (select count(*) from points where journey_id=id) || ' points' from journeys where id='$J'") | still recording: $(wq "select count(*) from kv where k='recording'")" >> "$W"
+  done
 fi
 kill $WALK 2>/dev/null || true
 # 2. One way from the Fleurieu (Goolwa) to Adelaide in 2 h with Hills & mountains
@@ -331,7 +347,7 @@ appshot 72-ends 1
 tap "^2 h$" && sleep 1 && appshot 72-ends-budget 1
 swipe_up; tap "^Hills & mountains" && sleep 1 && appshot 72-hills-chip 1
 swipe_up; swipe_up; seek "Plan my adventure" && sleep 5
-for i in $(seq 1 36); do adb shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1; adb pull /sdcard/ui.xml /tmp/ui.xml > /dev/null 2>&1; grep -q "Stops on the way\|Nothing worthwhile fits\|drive alone is longer" /tmp/ui.xml && break; sleep 5; done
+for i in $(seq 1 36); do rm -f /tmp/ui.xml; adb shell rm -f /sdcard/ui.xml; adb shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1; adb pull /sdcard/ui.xml /tmp/ui.xml > /dev/null 2>&1; grep -q "Stops on the way\|Nothing worthwhile fits\|drive alone is longer" /tmp/ui.xml && break; sleep 5; done
 appshot 73-oneway-results 2; swipe_up; appshot 73-oneway-results-2 2
 seek "^See the plan" && appshot 73-oneway-outing 6 && swipe_up && appshot 73-oneway-outing-2 2 && swipe_up && appshot 73-oneway-outing-3 2
 tap "^Save for later" && sleep 2 && back
@@ -346,7 +362,7 @@ tap "^Start: " && sleep 2 && tap "Search a town or place" && adb shell input tex
 tap "^Finish: " && sleep 2 && tap "Search a town or place" && adb shell input text "Seminyak" && sleep 7 && choose "^Choose Seminyak" "Where do you finish"
 seek "^Full day" && sleep 1 && appshot 76-bali-ends 1
 swipe_up; swipe_up; swipe_up; seek "Plan my adventure" && sleep 5
-for i in $(seq 1 36); do adb shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1; adb pull /sdcard/ui.xml /tmp/ui.xml > /dev/null 2>&1; grep -q "Stops on the way\|Nothing worthwhile fits\|drive alone is longer" /tmp/ui.xml && break; sleep 5; done
+for i in $(seq 1 36); do rm -f /tmp/ui.xml; adb shell rm -f /sdcard/ui.xml; adb shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1; adb pull /sdcard/ui.xml /tmp/ui.xml > /dev/null 2>&1; grep -q "Stops on the way\|Nothing worthwhile fits\|drive alone is longer" /tmp/ui.xml && break; sleep 5; done
 appshot 76-bali-results 2; swipe_up; appshot 76-bali-results-2 2
 # back to the defaults (your location, round trip) for the rest of the walkthrough
 to_top; tap "^Start: " && sleep 2 && tap "^Choose Your location" && sleep 1
@@ -383,7 +399,8 @@ adb shell am start -n app.roadlesstravelled/.MainActivity > /dev/null; sleep 1
 tab_ms "Discover\|" "Discoveries nearby|Themed days|Thrifting day" | tee -a "$OUT/startup-check.txt"
 tab_ms "Home\|" "explored|Loading your roads|out there|Open the live map|EXPLORE" | tee -a "$OUT/startup-check.txt"
 appshot 58-resume-home 3
-open_link tracking-help 4; to_top; for i in 1 2 3 4 5; do swipe_up; done; appshot 58-startup-trace 1
+open_link tracking-help 6; to_top; appshot 58-preflight 1; tap "^Show [0-9]+ that" && appshot 58-preflight-all 1
+for i in 1 2 3 4 5 6; do maybe "^Show problem report" && break; swipe_up; done; appshot 58-problem-report 3
 adb exec-out uiautomator dump /dev/tty 2>/dev/null | grep -o 'text="Launch [^"]*"' | head -3 | sed 's/&#10;/\n/g' >> "$OUT/startup-check.txt" || true
 back
 

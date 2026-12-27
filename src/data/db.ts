@@ -90,6 +90,12 @@ const MIGRATIONS: string[] = [
   ALTER TABLE journeys ADD COLUMN est_ms INTEGER;
   ALTER TABLE journeys ADD COLUMN est_m REAL;
   `,
+  // v6 (additive): two indexes, so the latest road and one journey's new roads are found without
+  // reading every road ever explored. No data is changed.
+  `
+  CREATE INDEX IF NOT EXISTS explored_recent ON explored(last_at);
+  CREATE INDEX IF NOT EXISTS explored_first ON explored(first_journey);
+  `,
 ];
 
 /**
@@ -172,6 +178,16 @@ export async function kvSet(k: string, v: unknown): Promise<void> {
   const db = await getDb();
   if (v === undefined || v === null) await db.runAsync('DELETE FROM kv WHERE k = ?', k);
   else await db.runAsync('INSERT OR REPLACE INTO kv (k, v) VALUES (?, ?)', k, JSON.stringify(v));
+}
+
+/**
+ * Where the latest journey with points ended. Found through the journey, so it is just as quick with
+ * years of travel (sorting every point ever recorded took longer with each trip).
+ */
+export async function latestPoint(userId: string): Promise<{ lon: number; lat: number } | null> {
+  return (await getDb()).getFirstAsync<{ lon: number; lat: number }>(
+    `SELECT p.lon, p.lat FROM journeys j JOIN points p ON p.journey_id = j.id AND p.t = (SELECT MAX(t) FROM points WHERE journey_id = j.id)
+     WHERE j.user_id = ? ORDER BY j.started_at DESC LIMIT 1`, userId);
 }
 
 /** Wipe all personal data (used for account deletion / reset). Map tile caches are kept. */

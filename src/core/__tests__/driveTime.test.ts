@@ -71,8 +71,8 @@ describe('driving time from recorded fixes', () => {
   test('totals use measured time where known, and count unmeasured journeys as estimated', () => {
     const s = sumDriveTime([
       { moving_ms: 600_000, est_ms: 60_000, started_at: 0, ended_at: 900_000 },
-      { moving_ms: null, est_ms: null, started_at: 0, ended_at: 300_000 },
+      { moving_ms: null, est_ms: null, started_at: 2_000_000, ended_at: 2_300_000 },
     ]);
-    expect(s).toEqual({ movingMs: 900_000, estMs: 360_000, unknown: 1 });
+    expect(s).toEqual({ movingMs: 900_000, estMs: 360_000, unknown: 1, overlapping: 0 });
   });
 });

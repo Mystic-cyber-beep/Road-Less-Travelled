@@ -221,3 +221,74 @@ test('steps: pauses are left out', () => {
   const { activeSpans } = require('../steps') as typeof import('../steps');
   expect(activeSpans(0, 100, [{ from: 20, to: 40 }, { from: 90, to: 120 }])).toEqual([[0, 20], [40, 90]]);
 });
+
+/** What 1.0.111 leaves on a phone that was force-stopped mid-walk: no note of where it last moved. */
+async function leftBy111(points: any[], startedAt: number, extra: any = {}) {
+  const d = await m.db.getDb();
+  await m.db.kvSet('onboarded', true);
+  await d.runAsync("INSERT INTO journeys (id, user_id, started_at, status, role, updated_at, activity) VALUES ('old', 'local', ?, 'recording', 'passenger', ?, 'walk')", startedAt, startedAt);
+  for (const p of points) await d.runAsync('INSERT INTO points (journey_id, seg, t, lat, lon, acc, speed) VALUES (?, 0, ?, ?, ?, ?, ?)', 'old', p.timestamp, p.coords.latitude, p.coords.longitude, p.coords.accuracy, p.coords.speed);
+  await m.db.kvSet('recording', { journeyId: 'old', state: 'recording', seg: 0, startedAt, role: 'passenger', activity: 'walk', ...extra });
+  m = load(); // the new version, installed over the top
+}
+const old = () => one("SELECT status, started_at, ended_at, (SELECT COUNT(*) FROM points WHERE journey_id = 'old') AS n FROM journeys WHERE id = 'old'");
+const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+describe('a walk left unfinished by 1.0.111, after updating over the top', () => {
+  const start = Date.now() - 20 * 3600_000;
+  const pts = () => [...walk(400, 1.4, 0, start), ...walk(100, 0, 1680, start + 1200_000)]; // 20 min walking, 5 min still
+
+  test('opened from the app icon the next day: saved up to where the walking stopped, every point kept, no 20-hour walk', async () => {
+    await leftBy111(pts(), start);
+    await within(3000, m.boot.bootstrap());
+    await wait(400);
+    expect(m.store.get().recording).toBeNull();
+    const j = await old();
+    expect(j.n).toBe(500);
+    expect(j.status).not.toBe('recording');
+    expect((j.ended_at - start) / 60_000).toBeGreaterThan(19);
+    expect((j.ended_at - start) / 60_000).toBeLessThan(23);
+    // and today's locations don't join it
+    await send(walk(5, 1.4, 90_000, Date.now() - 15_000));
+    expect((await old()).n).toBe(500);
+  });
+
+  test('opened with the widget’s Stop, with the location service not answering: the same', async () => {
+    await leftBy111(pts(), start);
+    phone({ startLocationUpdatesAsync: never, stopLocationUpdatesAsync: never, hasStartedLocationUpdatesAsync: never });
+    await within(3000, m.boot.bootstrap());
+    await within(4000, m.tracking.finishJourney());
+    const j = await old();
+    expect(j.status).not.toBe('recording');
+    expect(j.n).toBe(500);
+    expect((j.ended_at - start) / 60_000).toBeLessThan(26);
+  });
+
+  test('updated while still walking: the walk carries on', async () => {
+    const now = Date.now();
+    await leftBy111(walk(200, 1.4, 0, now - 11 * 60_000), now - 11 * 60_000);
+    await m.boot.bootstrap();
+    await wait(300);
+    expect(m.store.get().recording?.journeyId).toBe('old');
+    await send(walk(5, 1.4, 900, Date.now() - 15_000));
+    expect((await old()).n).toBe(205);
+  });
+
+  test('left paused: stays paused, and finishes when it was paused', async () => {
+    const pausedAt = start + 25 * 60_000;
+    await leftBy111(pts(), start, { state: 'paused', pausedAt });
+    await m.boot.bootstrap();
+    await wait(300);
+    expect(m.store.get().recording?.state).toBe('paused');
+    await m.tracking.finishJourney();
+    expect((await old()).ended_at).toBe(pausedAt);
+  });
+});
+
+test('“Keep going” trips aren’t ended by reopening the app later', async () => {
+  const t = Date.now() - 3 * 3600_000;
+  await leftBy111(walk(50, 1.4, 0, t), t, { stop: { anchor: null, lastMovingAt: t, lastFixAt: t + 150_000, keep: true } });
+  await m.boot.bootstrap();
+  await wait(300);
+  expect(m.store.get().recording?.journeyId).toBe('old');
+});

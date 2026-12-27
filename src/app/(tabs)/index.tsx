@@ -225,7 +225,9 @@ export default function ExploreScreen() {
     if (destination) {
       setPanel({ kind: 'destination' });
       setFollow(false);
-      setTimeout(() => mapRef.current?.flyTo(destination.lonlat, 14), 300);
+      // a town, region or country is shown whole; a street or landmark up close
+      const b = destination.bbox, wide = b && b[2] > b[0] && b[2] - b[0] < 180 && Math.max(b[2] - b[0], b[3] - b[1]) > 0.05;
+      setTimeout(() => (wide ? mapRef.current?.fitTo([[b[0], b[1]], [b[2], b[3]]], { top: insets.top + 150, bottom: 260, left: 40, right: 40 }) : mapRef.current?.flyTo(destination.lonlat, 14)), 300);
       if (!store.get().showUnexplored) savePrefs({ showUnexplored: true });
     }
   }, [destination]);
@@ -906,7 +908,8 @@ function RecordingBar({ recording, distance, locked, lastFixAt, onPause, onResum
   // the clock ticks here only, so the map and lists around it aren't redrawn every second
   const [now, setNow] = useState(Date.now());
   useEffect(() => {
-    const id = setInterval(() => setNow(Date.now()), 1000);
+    // (the emulator's screen reader only answers once the screen has been still for a second)
+    const id = setInterval(() => setNow(Date.now()), process.env.EXPO_PUBLIC_SAMPLE_DATA === '1' ? 4000 : 1000);
     return () => clearInterval(id);
   }, []);
   const [ask, setAsk] = useState<'no' | 'finish' | 'discard' | 'saving' | 'failed'>('no');
@@ -975,7 +978,7 @@ function RecordingBar({ recording, distance, locked, lastFixAt, onPause, onResum
         <View style={{ gap: 10 }}>
           <T variant="h2" center>{walk ? 'Finish this walk?' : 'Finish this drive?'}</T>
           <Row>
-            <Button title="Keep recording" size="xl" kind="secondary" style={{ flex: 1 }} onPress={() => setAsk('no')} />
+            <Button title="Not yet" size="xl" kind="secondary" style={{ flex: 1 }} onPress={() => setAsk('no')} />
             <Button title={walk ? 'Save walk' : 'Save drive'} icon="checkmark" size="xl" style={{ flex: 1 }} color={t.record} onPress={save} />
           </Row>
           {!locked ? <Button title={walk ? 'Discard this walk' : 'Discard this drive'} kind="ghost" size="sm" onPress={() => setAsk('discard')} /> : null}

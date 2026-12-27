@@ -1,3 +1,5 @@
+import { sumDriveTime } from './driveTime';
+import { countOnce } from './overlap';
 import { PurposeKey, isPurpose } from './purpose';
 
 /**
@@ -80,17 +82,18 @@ export function lifeSummary(all: LifeJourney[], r: Range): LifeSummary {
     const walk = j.activity === 'walk';
     if (walk) {
       walks++;
-      walkKm += j.distance_m / 1000;
       if (j.steps != null) { steps += j.steps; hasSteps = true; }
     } else {
-      driveKm += j.distance_m / 1000;
-      km[isPurpose(j.purpose) ? j.purpose : 'unclassified'] += j.distance_m / 1000;
       newKm += Math.min(j.new_m, j.distance_m) / 1000;
     }
-    if (j.moving_ms != null) movingMs += j.moving_ms;
-    else if (j.ended_at && j.ended_at > j.started_at) movingMs += j.ended_at - j.started_at;
     for (const p of new Set(placesOf(j))) places.set(p, (places.get(p) ?? 0) + 1);
   }
+  // a trip recorded twice counts once, in every total below
+  const drives = js.filter((j) => j.activity !== 'walk');
+  driveKm = countOnce(drives, (j) => j.distance_m / 1000).total;
+  walkKm = countOnce(js.filter((j) => j.activity === 'walk'), (j) => j.distance_m / 1000).total;
+  movingMs = sumDriveTime(js).movingMs;
+  for (const k of Object.keys(km) as PurposeKey[]) km[k] = countOnce(drives.filter((j) => (isPurpose(j.purpose) ? j.purpose : 'unclassified') === k), (j) => j.distance_m / 1000).total;
   const firstOf = (walk: boolean) => {
     const first = all.filter((j) => counted(j) && (j.activity === 'walk') === walk).reduce<LifeJourney | null>((a, j) => (!a || j.started_at < a.started_at ? j : a), null);
     return !!first && r.period !== 'all' && first.started_at >= r.start && first.started_at < r.end;

@@ -27,6 +27,15 @@ export async function stepsEnabled(): Promise<boolean> {
   return kvGet<boolean>('walk:steps', false);
 }
 
+/** Are steps being counted for walks? 'blocked': turned on here, but the phone no longer allows it. */
+export async function stepsReady(): Promise<'on' | 'off' | 'blocked' | 'none'> {
+  const P = pedometer();
+  if (!P || !(await P.isAvailableAsync().catch(() => false))) return 'none';
+  if (!(await stepsEnabled())) return 'off';
+  const r = await P.getPermissionsAsync().catch(() => null);
+  return r && !r.granted ? 'blocked' : 'on';
+}
+
 /** Ask for permission and turn step counting on. */
 export async function enableSteps(): Promise<{ ok: boolean; reason?: string }> {
   const P = pedometer();

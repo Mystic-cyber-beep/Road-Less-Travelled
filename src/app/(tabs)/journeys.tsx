@@ -19,6 +19,7 @@ import { processPending } from '../../services/processing';
 import { store, useApp } from '../../state/store';
 import { deviceLocale, fmtDuration, fmtKm, radius, useTheme } from '../../theme';
 import { sumDriveTime } from '../../core/driveTime';
+import { countOnce } from '../../core/overlap';
 import { useTabClearance } from '../../components/tabBar';
 
 export interface JourneyRow {
@@ -78,9 +79,9 @@ export default function Journeys() {
   const drives = counted.filter((r) => r.activity !== 'walk' && r.status === 'complete');
   const walks = counted.filter((r) => r.activity === 'walk');
   const driveTime = sumDriveTime(drives);
-  const total = drives.reduce((s, r) => s + r.distance_m, 0);
-  const totalNew = drives.reduce((s, r) => s + r.new_m, 0);
-  const walked = walks.reduce((s, r) => s + r.distance_m, 0);
+  const total = countOnce(drives, (r) => r.distance_m).total;
+  const totalNew = drives.reduce((s, r) => s + Math.min(r.new_m, r.distance_m), 0); // matching can credit a little more than was driven
+  const walked = countOnce(walks, (r) => r.distance_m).total;
 
   return (
     <View style={{ flex: 1, backgroundColor: t.bg }}>
@@ -120,6 +121,9 @@ export default function Journeys() {
                   <Ionicons name="time" size={16} color={t.headerMuted} />
                   <T variant="small" style={{ fontWeight: '700' }} color={t.headerMuted}>{fmtDuration(driveTime.movingMs)} driving{driveTime.estMs >= 60_000 ? ` · ${fmtDuration(driveTime.estMs)} estimated` : ''}</T>
                 </View>
+              ) : null}
+              {driveTime.overlapping ? (
+                <T variant="small" color={t.headerMuted} style={{ marginTop: 6 }}>{driveTime.overlapping} journeys overlap in time, so totals count that time once.</T>
               ) : null}
               {walks.length ? (
                 <Row gap={6} style={{ marginTop: 10 }}>
@@ -179,7 +183,7 @@ export default function Journeys() {
         renderSectionHeader={({ section }) => (
           <Row style={{ marginTop: 22, marginBottom: 10, marginHorizontal: 20, justifyContent: 'space-between' }}>
             <T variant="displaySm">{section.title}</T>
-            <T variant="small">{fmtKm(section.trips.reduce((s, r) => s + r.distance_m, 0), 0)} · {fmtKm(section.trips.reduce((s, r) => s + Math.min(r.new_m, r.distance_m), 0), 0)} new</T>
+            <T variant="small">{fmtKm(countOnce(section.trips, (r) => r.distance_m).total, 0)} · {fmtKm(section.trips.reduce((s, r) => s + Math.min(r.new_m, r.distance_m), 0), 0)} new</T>
           </Row>
         )}
         ItemSeparatorComponent={() => <View style={{ height: 14 }} />}
@@ -228,7 +232,7 @@ function DayCard({ day, onTag }: { day: DayGroup<JourneyRow>; onTag: (j: Journey
     return null;
   }, [day.items]);
   const note = day.items.map((j) => j.note).find((n) => n && n.trim());
-  const km = day.items.reduce((s, j) => s + j.distance_m, 0);
+  const km = countOnce(day.items, (j) => j.distance_m).total;
   const walks = day.items.filter((j) => j.activity === 'walk').length;
   const d = new Date(day.start);
   const today = new Date(); const isToday = d.toDateString() === today.toDateString();

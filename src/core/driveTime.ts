@@ -1,4 +1,5 @@
 import { haversine } from './geo';
+import { countOnce } from './overlap';
 
 /**
  * Driving (or walking) time from a journey's recorded fixes, kept apart from parked time.
@@ -29,6 +30,22 @@ export const DRIVE_TIME = { minStop: 180_000, stopRadius: 60, gap: 120_000 };
 
 type Fix = { t: number; lat: number; lon: number };
 
+/** Parked stops as [first, last] positions in `p`: from an anchor fix, the run that stays within stopRadius of it. */
+function parkedRuns(p: Fix[], cfg = DRIVE_TIME): [number, number][] {
+  const ll = (x: Fix): [number, number] => [x.lon, x.lat];
+  const parked: [number, number][] = [];
+  let i = 0;
+  while (i < p.length - 1) {
+    let j = i;
+    while (j + 1 < p.length && haversine(ll(p[i]), ll(p[j + 1])) <= cfg.stopRadius) j++;
+    if (j > i && p[j].t - p[i].t >= cfg.minStop) {
+      parked.push([i, j]);
+      i = j;
+    } else i++;
+  }
+  return parked;
+}
+
 export function driveTime(points: Fix[], cfg = DRIVE_TIME): DriveTime {
   const p = points.filter((x) => Number.isFinite(x.t) && Number.isFinite(x.lat) && Number.isFinite(x.lon)).slice().sort((a, b) => a.t - b.t);
   const out: DriveTime = { spanMs: 0, movingMs: 0, stoppedMs: 0, estMs: 0, estM: 0 };
@@ -36,17 +53,7 @@ export function driveTime(points: Fix[], cfg = DRIVE_TIME): DriveTime {
   out.spanMs = p[p.length - 1].t - p[0].t;
   const ll = (x: Fix): [number, number] => [x.lon, x.lat];
 
-  // parked stops: from an anchor fix, the run of fixes that stay within stopRadius of it
-  const parked: [number, number][] = [];
-  let i = 0;
-  while (i < p.length - 1) {
-    let j = i;
-    while (j + 1 < p.length && haversine(ll(p[i]), ll(p[j + 1])) <= cfg.stopRadius) j++;
-    if (j > i && p[j].t - p[i].t >= cfg.minStop) {
-      parked.push([p[i].t, p[j].t]);
-      i = j;
-    } else i++;
-  }
+  const parked = parkedRuns(p, cfg).map(([a, b]): [number, number] => [p[a].t, p[b].t]);
   for (const [a, b] of parked) out.stoppedMs += b - a;
 
   // GPS gaps while moving (not inside a parked stop)
@@ -61,12 +68,36 @@ export function driveTime(points: Fix[], cfg = DRIVE_TIME): DriveTime {
   return out;
 }
 
-/** Totals over many journeys: moving time where it's known, and how much of it was estimated. */
+/** Totals over many journeys: moving time where it's known, and how much of it was estimated. Overlapping recordings count once. */
 export function sumDriveTime(rows: { moving_ms?: number | null; est_ms?: number | null; started_at: number; ended_at: number | null }[]) {
-  let movingMs = 0, estMs = 0, unknown = 0;
-  for (const r of rows) {
-    if (r.moving_ms != null) { movingMs += r.moving_ms; estMs += r.est_ms ?? 0; }
-    else if (r.ended_at && r.ended_at > r.started_at) { movingMs += r.ended_at - r.started_at; estMs += r.ended_at - r.started_at; unknown++; }
-  }
-  return { movingMs, estMs, unknown };
+  const span = (r: (typeof rows)[number]) => (r.ended_at && r.ended_at > r.started_at ? r.ended_at - r.started_at : 0);
+  const moving = countOnce(rows, (r) => r.moving_ms ?? span(r));
+  const est = countOnce(rows, (r) => (r.moving_ms != null ? r.est_ms ?? 0 : span(r)));
+  return {
+    movingMs: Math.round(moving.total),
+    estMs: Math.round(Math.min(est.total, moving.total)),
+    unknown: rows.filter((r) => r.moving_ms == null && span(r)).length,
+    overlapping: moving.overlapping,
+  };
+}
+
+/** One drive between stops, and how long the stop after it lasted (null when the recording ended with it). */
+export interface Leg { from: number; to: number; meters: number; stopMs: number | null }
+
+/** The drives between an outing's stops, from its own fixes. One leg means there was no real stop. */
+export function legs(points: Fix[], cfg = DRIVE_TIME): Leg[] {
+  const p = points.filter((x) => Number.isFinite(x.t) && Number.isFinite(x.lat) && Number.isFinite(x.lon)).slice().sort((a, b) => a.t - b.t);
+  if (p.length < 2) return [];
+  const out: Leg[] = [];
+  const add = (a: number, b: number, stopMs: number | null) => {
+    let meters = 0;
+    for (let k = a + 1; k <= b; k++) meters += haversine([p[k - 1].lon, p[k - 1].lat], [p[k].lon, p[k].lat]);
+    // shuffling about where the phone was parked isn't a leg: its time belongs to the stop
+    if (meters < 200) { if (out.length && stopMs != null) out[out.length - 1].stopMs = (out[out.length - 1].stopMs ?? 0) + stopMs + (p[b].t - p[a].t); return; }
+    out.push({ from: p[a].t, to: p[b].t, meters, stopMs });
+  };
+  let at = 0;
+  for (const [a, b] of parkedRuns(p, cfg)) { add(at, a, p[b].t - p[a].t); at = b; }
+  add(at, p.length - 1, null);
+  return out;
 }

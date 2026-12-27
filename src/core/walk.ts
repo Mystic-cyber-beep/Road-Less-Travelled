@@ -18,7 +18,13 @@ function settleRests(p: WalkFix[]): WalkFix[] {
   let i = 0;
   while (i < p.length) {
     let lon = p[i].lon, lat = p[i].lat, n = 1, j = i + 1;
-    while (j < p.length && haversine([lon / n, lat / n], [p[j].lon, p[j].lat]) <= Math.max(R, Math.min(30, 1.2 * (p[j].acc ?? 0)))) { lon += p[j].lon; lat += p[j].lat; n++; j++; }
+    // metres on a flat map: exact enough over a few metres, and this runs for every pair of nearby fixes
+    const ky = 111_195, kx = ky * Math.cos((lat * Math.PI) / 180);
+    const inside = (q: WalkFix) => {
+      const x = (q.lon - lon / n) * kx, y = (q.lat - lat / n) * ky, r = Math.max(R, Math.min(30, 1.2 * (q.acc ?? 0)));
+      return x * x + y * y <= r * r;
+    };
+    while (j < p.length && inside(p[j])) { lon += p[j].lon; lat += p[j].lat; n++; j++; }
     if (p[j - 1].t - p[i].t >= MIN) {
       const c = { lon: lon / n, lat: lat / n, acc: p[i].acc };
       out.push({ ...c, t: p[i].t }, { ...c, t: p[j - 1].t });

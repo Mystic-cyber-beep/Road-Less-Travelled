@@ -13,6 +13,7 @@ import { hydrateRecording, repairStrandedJourneys, reviveRecording, refreshLive 
 import { resumeRegionProgress } from './offline';
 import { ensureAutoTrack, loadAutoTrack } from './autoTrack';
 import { updateWidgetsSoon } from './widgets';
+import { faultKind, note } from './incidents';
 import { notePhase, startTrace, watchStalls } from './diagnostics';
 
 let opening: Promise<void> | null = null;
@@ -38,6 +39,7 @@ export function bootstrap(): Promise<void> {
     if (r.state === 'done') return;
     const why = r.state === 'late' ? 'took too long' : String((r.error as any)?.message ?? r.error).slice(0, 160);
     notePhase(`opening failed: ${r.state === 'late' ? 'late' : 'error'}`);
+    note('open-failed', { d: r.state === 'late' ? 'took too long' : faultKind(r.error) });
     // it may still finish by itself (hydrate then opens the app); meanwhile, say so
     if (!store.get().ready) store.set({ boot: { ...store.get().boot, error: why } });
   })().finally(() => { opening = null; });
@@ -82,6 +84,7 @@ async function hydrate() {
   if (store.get().ready) return;
   store.set({ ready: true, boot: { phase: 'ready', error: null } });
   notePhase('ready (tabs shown)');
+  note('opened');
   if (served) return;
   served = true;
   startServices(me, db).catch((e) => console.warn('[start]', String(e)));

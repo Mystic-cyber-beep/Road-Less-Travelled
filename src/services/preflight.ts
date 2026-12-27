@@ -1,0 +1,157 @@
+import * as FileSystem from 'expo-file-system/legacy';
+import * as Location from 'expo-location';
+import { Platform } from 'react-native';
+import { bounded } from '../core/bounded';
+import { getDb } from '../data/db';
+import { store, toast } from '../state/store';
+import { AutoLogEntry, autoLog, isAutoActive, proven, wantsWatcher } from './autoTrack';
+import { appBuildLabel } from './buildInfo';
+import { describeLaunch, recentLaunches } from './diagnostics';
+import { describeIncidents, incidents, note, redact } from './incidents';
+import { LOCATION_TASK, permissionStatus } from './tracking';
+
+/**
+ * "Will the next trip be recorded?", answered in one place from what the phone reports right now.
+ * Each check is independent and has its own time limit: one the phone doesn't answer is shown as
+ * unknown, never as fine, and never holds up the others.
+ */
+export type CheckKey = 'saving' | 'space' | 'location' | 'services' | 'background' | 'precise' | 'notify' | 'battery' | 'saver' | 'motion' | 'steps' | 'watching' | 'proven';
+export type CheckFix = 'permissions' | 'settings' | 'location-settings' | 'battery' | 'motion' | 'steps' | 'arm' | 'storage';
+export interface Check {
+  key: CheckKey;
+  /** ok: fine · fix: recording won't work properly until it's changed · warn: works, but at risk · unknown: the phone didn't say */
+  state: 'ok' | 'fix' | 'warn' | 'unknown';
+  title: string;
+  text: string;
+  fix?: CheckFix;
+}
+
+/** An hour of recording takes well under 1 MB; the rest is room for the phone itself and photos. */
+export const SPACE = { stop: 100e6, low: 500e6 };
+const TIMEOUT = 4000;
+
+async function ask<T>(work: () => Promise<T>): Promise<T | undefined> {
+  const r = await bounded(work, TIMEOUT);
+  return r.state === 'done' ? r.value : undefined;
+}
+
+export const freeSpace = () => ask(async () => {
+  const n = await FileSystem.getFreeDiskStorageAsync();
+  return Number.isFinite(n) && n > 0 ? n : undefined;
+});
+
+export function spaceCheck(free: number | undefined): Check {
+  const base = { key: 'space' as const, title: 'Storage space' };
+  if (free == null) return { ...base, state: 'unknown', text: 'The phone didn’t say how much space is free.' };
+  const left = free >= 1e9 ? `${(free / 1e9).toFixed(free >= 10e9 ? 0 : 1)} GB free` : `${Math.round(free / 1e6)} MB free`;
+  if (free < SPACE.stop) return { ...base, state: 'fix', fix: 'storage', text: `Only ${left}. A trip may not be saved. Free some space first: photos and videos usually take the most. Don’t clear this app’s data.` };
+  if (free < SPACE.low) return { ...base, state: 'warn', fix: 'storage', text: `${left}. Enough to record, but free some space soon. Don’t clear this app’s data.` };
+  return { ...base, state: 'ok', text: left };
+}
+
+/** Can a trip be written to the phone? Writes and removes one small note of its own. */
+async function savingCheck(): Promise<Check> {
+  const base = { key: 'saving' as const, title: 'Saving trips' };
+  const r = await bounded(async () => {
+    const db = await getDb();
+    const v = JSON.stringify(Date.now());
+    await db.runAsync("INSERT OR REPLACE INTO kv (k, v) VALUES ('preflight:probe', ?)", v);
+    const back = await db.getFirstAsync<{ v: string }>("SELECT v FROM kv WHERE k = 'preflight:probe'");
+    await db.runAsync("DELETE FROM kv WHERE k = 'preflight:probe'");
+    return back?.v === v;
+  }, TIMEOUT);
+  if (r.state === 'done' && r.value) return { ...base, state: 'ok', text: 'The app can save to this phone.' };
+  return { ...base, state: 'fix', fix: 'storage', text: 'A test save didn’t work. Your saved trips aren’t affected. Check the phone’s free space, then restart the phone.' };
+}
+
+export async function preflight(): Promise<Check[]> {
+  const android = Platform.OS === 'android';
+  const always = android ? 'Allow all the time' : 'Always';
+  const s = store.get();
+  const battery = android ? (() => { try { return require('expo-battery') as typeof import('expo-battery'); } catch { return null; } })() : null;
+  const [saving, free, perms, fg, restricted, saver, motion, steps, watching, log] = await Promise.all([
+    savingCheck(),
+    freeSpace(),
+    ask(permissionStatus),
+    ask(() => Location.getForegroundPermissionsAsync()) as Promise<any>,
+    battery ? ask(() => battery.isBatteryOptimizationEnabledAsync()) : undefined,
+    battery ? ask(() => battery.isLowPowerModeEnabledAsync()) : undefined,
+    ask(async () => { const M = require('./motion'); return M.motionSupported() ? !!M.motionAllowed() : null; }),
+    ask(() => require('./steps').stepsReady() as Promise<'on' | 'off' | 'blocked' | 'none'>),
+    ask(() => (android ? Location.hasStartedLocationUpdatesAsync(LOCATION_TASK) : require('./autoTrack').zoneRunning())) as Promise<boolean | undefined>,
+    ask(autoLog),
+  ]);
+  const yes = (v: boolean | undefined, good: string, bad: string, fix: CheckFix, key: CheckKey, title: string, bad_: 'fix' | 'warn' = 'fix'): Check =>
+    v == null ? { key, title, state: 'unknown', text: 'The phone didn’t answer. Check again in a moment.', fix } : v ? { key, title, state: 'ok', text: good } : { key, title, state: bad_, text: bad, fix };
+  const accuracy = fg ? (android ? fg.android?.accuracy !== 'coarse' : fg.ios?.accuracy !== 'reduced') : undefined;
+  const out: Check[] = [
+    saving,
+    spaceCheck(free),
+    yes(perms?.servicesEnabled, 'Your phone’s Location is on.', 'Your phone’s Location is turned off.', 'location-settings', 'services', 'Phone location'),
+    yes(perms?.foreground, 'Allowed.', 'Needed to record trips.', 'permissions', 'location', 'Location permission'),
+    yes(perms?.background, 'Recording carries on with the screen locked or another app open.', `Choose “${always}”, so recording carries on with the screen locked or another app open.`, 'permissions', 'background', `Location: ${always}`),
+    yes(accuracy, 'On.', 'Turn on Precise location: without it, roads and walks can’t be measured.', 'settings', 'precise', 'Precise location'),
+  ];
+  if (android) {
+    out.push(yes(perms?.notifications, 'Allowed, so you can see when you’re being recorded.', 'Allow notifications, so you can see when you’re being recorded.', 'settings', 'notify', 'Notifications', 'warn'));
+    out.push(restricted == null
+      ? { key: 'battery', title: 'Battery use', state: 'unknown', fix: 'battery', text: 'Check that Road Less Travelled is set to “Unrestricted”, so the phone doesn’t put it to sleep.' }
+      : restricted
+        ? { key: 'battery', title: 'Battery use', state: 'warn', fix: 'battery', text: 'Set Road Less Travelled to “Unrestricted”. Otherwise the phone may put it to sleep part-way through a trip.' }
+        : { key: 'battery', title: 'Battery use', state: 'ok', text: 'Unrestricted.' });
+    if (saver) out.push({ key: 'saver', title: 'Power saving mode', state: 'warn', fix: 'battery', text: 'Power saving is on. It can make location less accurate with the screen locked.' });
+    if (motion != null) out.push(yes(motion, 'Allowed.', 'Allow “Physical activity”, so automatic recording can come back if the phone closes the app.', 'motion', 'motion', 'Movement sensing', 'warn'));
+  }
+  if (steps === 'on') out.push({ key: 'steps', title: 'Step counting', state: 'ok', text: 'On for walks.' });
+  if (steps === 'blocked') out.push({ key: 'steps', title: 'Step counting', state: 'warn', fix: 'steps', text: 'Turned on in the app, but the phone isn’t allowing it. Walks won’t show steps.' });
+  if (wantsWatcher(s.autoTrack) || (!android && (s.autoTrack.enabled || s.autoTrack.walks) && isAutoActive(s.autoTrack))) {
+    if (!s.recording) out.push(yes(watching, 'Watching for your next trip.', 'Not watching for your next trip yet.', 'arm', 'watching', 'Automatic recording'));
+    const p = proven((log ?? []) as AutoLogEntry[]);
+    out.push({ key: 'proven', title: 'Starting by itself', state: p.ok === true ? 'ok' : p.ok === false ? 'warn' : 'unknown', text: `${p.text}.` });
+  }
+  return out;
+}
+
+export interface Verdict { state: 'ready' | 'risk' | 'not-ready'; title: string; text: string }
+export function verdict(checks: Check[]): Verdict {
+  const n = (s: Check['state']) => checks.filter((c) => c.state === s).length;
+  const things = (k: number) => `${k} ${k === 1 ? 'thing' : 'things'}`;
+  if (n('fix')) return { state: 'not-ready', title: 'Not ready to record', text: `${things(n('fix'))} to fix first.` };
+  const risk = n('warn') + checks.filter((c) => c.state === 'unknown' && c.key !== 'proven').length;
+  if (risk) return { state: 'risk', title: 'Ready, with a risk', text: `Recording will work, but ${things(risk)} could affect it.` };
+  return { state: 'ready', title: 'Ready to record', text: 'Your phone is set up. Accuracy still depends on the GPS signal where you are.' };
+}
+
+/** Starting a trip on a nearly full phone: say so at once, while there is time to do something. */
+export async function warnIfFull(): Promise<void> {
+  const c = spaceCheck(await freeSpace());
+  if (c.state !== 'fix' && c.state !== 'warn') return;
+  note('storage-low', { d: c.state === 'fix' ? 'under 100 MB' : 'under 500 MB' });
+  if (c.state === 'fix') toast('Your phone is almost full. Free some space so this trip can be saved.', 'alert-circle');
+}
+
+/** The report someone can read and then choose to share. Fixed words, times and counts only. */
+export async function problemReport(checks?: Check[]): Promise<string> {
+  const [list, launches, log, counts] = await Promise.all([
+    incidents(), recentLaunches().catch(() => []), autoLog().catch(() => []),
+    ask(async () => (await getDb()).getFirstAsync<{ trips: number; points: number; waiting: number }>(
+      "SELECT (SELECT COUNT(*) FROM journeys) AS trips, (SELECT COUNT(*) FROM points) AS points, (SELECT COUNT(*) FROM journeys WHERE status IN ('processing', 'pending')) AS waiting")),
+  ]);
+  const c = checks ?? await preflight();
+  return redact([
+    `Road Less Travelled ${appBuildLabel()} · ${Platform.OS === 'ios' ? 'iPhone' : 'Android'} ${String(Platform.Version)}`,
+    'Times are UTC. No places, routes, names or account details.',
+    '',
+    `Check: ${verdict(c).title}`,
+    ...c.filter((x) => x.state !== 'ok').map((x) => `- ${x.title}: ${x.state === 'fix' ? 'needs fixing' : x.state === 'warn' ? 'at risk' : 'unknown'}`),
+    ...(counts ? [`Stored: ${counts.trips} trips, ${counts.points} points, ${counts.waiting} waiting for road matching`] : []),
+    '',
+    'Recording and opening:',
+    ...(list.length ? describeIncidents(list.slice(-40)) : ['Nothing noted yet']),
+    '',
+    'Automatic recording:',
+    // the event only: its detail is free text
+    ...(log.length ? log.slice(-15).map((l) => `${new Date(l.t).toISOString().slice(0, 16).replace('T', ' ')} ${l.e}`) : ['Nothing noted yet']),
+    ...(launches.length ? ['', ...launches.slice(0, 3).map(describeLaunch)] : []),
+  ].join('\n'));
+}

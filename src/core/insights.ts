@@ -17,7 +17,7 @@ export function monthlyBars(js: InsightJourney[], now = Date.now(), months = 6):
     const b = out.find((x) => x.key === `${m.getFullYear()}-${m.getMonth()}`);
     if (!b) continue;
     b[effectivePurpose(j).purpose] += j.distance_m / 1000;
-    b.newKm += j.new_m / 1000;
+    b.newKm += Math.min(j.new_m, j.distance_m) / 1000;
   }
   return out;
 }

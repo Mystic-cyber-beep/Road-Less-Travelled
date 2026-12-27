@@ -5,8 +5,9 @@ import { getDb, kvGet, kvSet, uuid, inTransaction } from '../data/db';
 import { GpsPoint, drivenDistance, drivenPoints } from '../core/matcher';
 import { walkDistance, walkPoints } from '../core/walk';
 import { bounded, lane } from '../core/bounded';
-import { newStopWatch, readStopWatch, stepStopWatch } from '../core/stopWatch';
+import { STOP, newStopWatch, readStopWatch, stepStopWatch } from '../core/stopWatch';
 import { RecordingState, bumpData, store, toast } from '../state/store';
+import { faultKind, note } from './incidents';
 
 /**
  * Background GPS recording.
@@ -100,7 +101,8 @@ export function syncUpdates(retry = true) {
     }
     if (await Location.hasStartedLocationUpdatesAsync(LOCATION_TASK)) await Location.stopLocationUpdatesAsync(LOCATION_TASK);
   }, () => { if (retry) syncUpdates(false); }).then((r) => {
-    if (r.state === 'late') require('./diagnostics').notePhase('location service slow to answer');
+    if (r.state === 'late') { require('./diagnostics').notePhase('location service slow to answer'); note('location-slow'); }
+    else if (r.state === 'failed') note('location-failed', { d: faultKind(r.error) });
     return r;
   });
 }
@@ -183,10 +185,16 @@ export async function finishIfStopped(now = Date.now()): Promise<boolean> {
   const r = readStopWatch(seen, seen.lastFixAt + Math.max(0, now - silentSince), walk);
   if (r.state !== 'end') return false;
   const at = Math.min(seen.lastFixAt, r.stoppedMs > 60_000 ? seen.lastMovingAt + 30_000 : seen.lastFixAt);
+  return finishStopped(rec, at, 'stopped');
+}
+
+async function finishStopped(rec: RecordingState, at: number, why: 'stopped' | 'left') {
   const id = await finishJourney({ only: rec.journeyId, endedAt: at });
   if (!id) return false;
   await require('./autoTrack').logAuto('stopped').catch(() => {});
-  toast(walk ? 'You’d stopped, so your walk was saved.' : 'You’d stopped, so your drive was saved.', 'checkmark-circle');
+  note(why === 'left' ? 'trip-left-saved' : 'trip-stopped-saved');
+  const what = rec.activity === 'walk' ? 'walk' : 'drive';
+  toast(why === 'left' ? `Your unfinished ${what} was saved up to its last recorded point.` : `You’d stopped, so your ${what} was saved.`, 'checkmark-circle');
   require('./processing').processJourney(id, { quiet: true }).catch(() => {});
   return true;
 }
@@ -434,11 +442,15 @@ async function startJourneyNow(role: 'driver' | 'passenger', activity: 'drive' |
     require('./autoTrack').dismissDrivePrompt().catch(() => {});
     if (activity === 'walk') await bounded(() => require('./steps').beginStepCount(id), 1500);
     await logStart(activity === 'walk' ? 'manual-walk' : 'manual');
+    note('start', { ms: Date.now() - now });
   } catch (e: any) {
     await setRec(null);
     await db.runAsync('DELETE FROM journeys WHERE id = ?', id);
+    note('start-failed', { ms: Date.now() - now, d: faultKind(e) });
     return { ok: false, reason: e?.message ?? 'Could not start location updates.' };
   }
+  // only advice, afterwards: nothing about it can affect the trip
+  Promise.resolve().then(() => require('./preflight').warnIfFull()).catch(() => {});
   return { ok: true };
 }
 
@@ -489,17 +501,23 @@ async function finishNow(opts: { only?: string; endedAt?: number }): Promise<str
   const settled = rec.auto?.phase === 'driving' || rec.auto?.phase === 'walking';
   // finished while paused (perhaps much later): it ended when it was paused
   const ended = opts.endedAt != null ? Math.max(rec.startedAt, opts.endedAt)
-    : settled ? Math.max(rec.startedAt, rec.auto!.lastMovingAt + 30_000) : rec.state === 'paused' && rec.pausedAt ? Math.max(rec.startedAt, rec.pausedAt) : Date.now();
+    : settled ? Math.max(rec.startedAt, rec.auto!.lastMovingAt + 30_000) : rec.state === 'paused' && rec.pausedAt ? Math.max(rec.startedAt, rec.pausedAt)
+    // no location at all for a long time (the app was closed, say): it ended at the last one
+    : rec.stop && rec.stop.lastFixAt > rec.startedAt && t0 - rec.stop.lastFixAt >= STOP.silence ? rec.stop.lastFixAt : t0;
   ending = rec.journeyId;
   try {
     await saveEnd(rec.journeyId, ended);
     cachedRec = null;
+  } catch (e) {
+    note('finish-failed', { ms: Date.now() - t0, d: faultKind(e) });
+    throw e;
   } finally {
     ending = null;
   }
   store.set({ recording: null });
   justFinished = { id: rec.journeyId, seg: rec.seg, from: rec.startedAt, to: Math.min(ended, t0), at: Date.now() };
   require('./diagnostics').notePhase('finish saved', Date.now() - t0);
+  note('finish-saved', { ms: Date.now() - t0 });
   require('./widgets').updateWidgetsSoon();
   // the trip is safe from here on: the rest is tidying up, each with its own time limit
   try {
@@ -599,7 +617,30 @@ export async function hydrateRecording() {
     const j = await (await getDb()).getFirstAsync<{ status: string }>('SELECT status FROM journeys WHERE id = ?', rec.journeyId);
     if (!j || (j.status !== 'recording' && j.status !== 'paused')) { await setRec(null); rec = null; }
   }
+  if (rec && !rec.auto && !rec.stop) {
+    // started by an older version, which didn't note where the phone last moved: worked out from the
+    // walk's own saved points, so it isn't given an ending (or hours of extra time) from today
+    const known = await stopWatchFromPoints(rec).catch(() => null);
+    if (known && (await currentRec())?.journeyId === rec.journeyId) { rec = { ...rec, stop: known }; await setRec(rec); }
+  }
   store.set({ recording: rec });
+}
+
+async function stopWatchFromPoints(rec: RecordingState) {
+  const rows = await (await getDb()).getAllAsync<{ t: number; lat: number; lon: number; acc: number | null; speed: number | null }>(
+    'SELECT t, lat, lon, acc, speed FROM points WHERE journey_id = ? ORDER BY t', rec.journeyId);
+  return stepStopWatch(newStopWatch(rec.startedAt), rows, rec.activity === 'walk');
+}
+
+/**
+ * The app was closed part-way through a trip and is only opened again much later: that trip ended
+ * where its last points are. It is saved as it was, rather than joined to wherever the phone is now.
+ * (Fixes dated before the trip began come from a phone reporting wrong GPS times: they decide nothing.)
+ */
+async function finishIfLeftBehind(rec: RecordingState): Promise<boolean> {
+  const s = rec.stop;
+  if (rec.auto || rec.state !== 'recording' || !s || s.lastFixAt <= rec.startedAt || s.keep || Date.now() - s.lastFixAt < STOP.silence) return false;
+  return finishStopped(rec, s.lastFixAt - s.lastMovingAt > 60_000 ? Math.min(s.lastFixAt, s.lastMovingAt + 30_000) : s.lastFixAt, 'left');
 }
 
 /** Then, without holding up the app: bring the location service back in line with it. */
@@ -609,6 +650,7 @@ export async function reviveRecording() {
     if (!require('./autoTrack').wantsWatcher()) await syncUpdates(); // else ensureAutoTrack starts it
     return;
   }
+  if (await finishIfLeftBehind(rec)) return;
   await refreshLive();
   // an automatic check or journey may have run out while nothing was arriving
   if (rec.auto && (await require('./autoTrack').checkAutoIdle())) return;

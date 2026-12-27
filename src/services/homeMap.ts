@@ -1,7 +1,7 @@
 import { LonLat } from '../core/geo';
 import { fitRadius } from '../core/miniMap';
 import { store } from '../state/store';
-import { getDb } from '../data/db';
+import { getDb, latestPoint } from '../data/db';
 
 /** Your explored roads around where you've been lately, for the Home map preview (read-only, quick). */
 export interface HomeMapData {
@@ -17,8 +17,7 @@ export async function loadHomeMap(here: LonLat | null): Promise<HomeMapData | nu
   const db = await getDb();
   let center: LonLat | null = here;
   if (!center) {
-    const p = await db.getFirstAsync<{ lon: number; lat: number }>(
-      'SELECT p.lon, p.lat FROM points p JOIN journeys j ON j.id = p.journey_id WHERE j.user_id = ? ORDER BY p.t DESC LIMIT 1', s.me.id);
+    const p = await latestPoint(s.me.id);
     if (p) center = [p.lon, p.lat];
   }
   if (!center) {

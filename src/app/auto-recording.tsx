@@ -1,13 +1,12 @@
 import { router } from 'expo-router';
 import React, { useCallback, useState } from 'react';
 import { useFocusEffect } from 'expo-router';
-import { Ionicons } from '@expo/vector-icons';
-import { Alert, Linking, Platform, Pressable, ScrollView, Share, View } from 'react-native';
+import { Alert, Platform, ScrollView, View } from 'react-native';
 import { Button, Card, Chip, Divider, Row, Section, T, ToggleRow } from '../components/ui';
-import { AUTO_EVENT_TEXT, AutoEvent, AutoLogEntry, armNow, autoLog, autoReadiness, autoTrackLabel, disableAutoTrack, enableAutoTrack, isAutoActive, pauseAutoTrack, resumeAutoTrack } from '../services/autoTrack';
+import { AUTO_EVENT_TEXT, AutoEvent, AutoLogEntry, autoLog, autoTrackLabel, disableAutoTrack, enableAutoTrack, isAutoActive, pauseAutoTrack, resumeAutoTrack } from '../services/autoTrack';
 import { savePrefs } from '../services/bootstrap';
-import { appBuildLabel } from '../services/buildInfo';
-import { openBatterySettings, requestTrackingPermissions } from '../services/tracking';
+import { Preflight } from '../components/Preflight';
+import { openBatterySettings } from '../services/tracking';
 import { useApp } from '../state/store';
 import { deviceLocale, useTheme } from '../theme';
 
@@ -109,61 +108,20 @@ export default function AutoRecording() {
   );
 }
 
-type Item = Awaited<ReturnType<typeof autoReadiness>>[number];
-
 /** Is the next drive going to be recorded? And what happened recently? */
 function Readiness() {
   const t = useTheme();
   const auto = useApp((s) => s.autoTrack);
   const rec = useApp((s) => s.recording);
-  const [items, setItems] = useState<Item[]>([]);
   const [log, setLog] = useState<AutoLogEntry[]>([]);
   const load = useCallback(() => {
-    autoReadiness().then(setItems).catch(() => {});
     autoLog().then((l) => setLog([...l].reverse().slice(0, 8))).catch(() => {});
   }, []);
   useFocusEffect(useCallback(() => { load(); }, [load, auto, rec]));
   if (!auto.enabled && !auto.walks) return null;
-  const blocking = items.filter((i) => i.ok === false);
-  const fix = async (i: Item) => {
-    if (i.fix === 'permissions') await requestTrackingPermissions();
-    else if (i.fix === 'settings') await Linking.openSettings();
-    else if (i.fix === 'battery') await openBatterySettings();
-    else if (i.fix === 'resume') await resumeAutoTrack();
-    else if (i.fix === 'arm') await armNow();
-    else if (i.fix === 'motion') { const M = require('../services/motion'); if (await M.requestMotion()) await M.ensureMotion(); else await Linking.openSettings(); }
-    setTimeout(load, 800);
-  };
-  const setup = blocking.filter((i) => i.key !== 'proven');
-  const failed = items.some((i) => i.key === 'proven' && i.ok === false);
-  const unproven = items.some((i) => i.key === 'proven' && i.ok === null);
-  const ready = !setup.length && !failed;
-  const head = setup.length ? `Not ready: ${setup.length} thing${setup.length === 1 ? '' : 's'} to fix`
-    : failed ? 'Set up, but recent trips didn’t start by themselves'
-    : unproven ? 'Set up: not yet confirmed by a real trip'
-    : 'Ready: recent trips started by themselves';
-  const sub = setup.length ? 'Tap an item to fix it.'
-    : failed ? 'See Recently below. Until a trip confirms it, record by hand when you’ve stopped safely.'
-    : 'No need to open the app or tap anything. A notification shows while it watches and records.';
   return (
-    <Section title="Readiness">
-      <Card style={{ gap: 10 }}>
-        <Row gap={10}>
-          <Ionicons name={ready ? (unproven ? 'help-circle' : 'checkmark-circle') : 'alert-circle'} size={28} color={ready ? (unproven ? '#B8862F' : '#2E8B57') : '#C4553F'} />
-          <View style={{ flex: 1 }}>
-            <T style={{ fontWeight: '800' }}>{head}</T>
-            <T variant="small">{sub}</T>
-          </View>
-        </Row>
-        {items.map((i) => (
-          <Pressable key={i.key} disabled={!i.fix || i.ok === true} onPress={() => fix(i)} accessibilityRole={i.fix && i.ok !== true ? 'button' : undefined}
-            style={{ flexDirection: 'row', gap: 10, alignItems: 'center' }}>
-            <Ionicons name={i.ok === true ? 'checkmark' : i.ok === false ? 'close' : 'help'} size={18} color={i.ok === true ? '#2E8B57' : i.ok === false ? '#C4553F' : '#B8862F'} />
-            <T variant="small" style={{ flex: 1, color: i.ok === false ? t.text : undefined }}>{i.text}</T>
-            {i.fix && i.ok !== true ? <T style={{ color: t.primary, fontWeight: '700', fontSize: 13 }}>Fix</T> : null}
-          </Pressable>
-        ))}
-      </Card>
+    <Section title="Ready for the next one?">
+      <Preflight />
       {log.length ? (
         <Card style={{ gap: 8, marginTop: 10 }}>
           <T style={{ fontWeight: '700' }}>Recently</T>
@@ -173,13 +131,7 @@ function Readiness() {
               <T variant="small" style={{ flex: 1 }}>{AUTO_EVENT_TEXT[l.e]}{l.d ? ` (${l.d})` : ''}</T>
             </Row>
           ))}
-          <T variant="small" color={t.muted}>Kept on this phone only, so you can see why a trip was or wasn’t recorded.</T>
-          <Button title="Share diagnostics" icon="share-outline" size="sm" kind="ghost" onPress={async () => {
-            const all = await autoLog();
-            const lines = all.map((l) => `${new Date(l.t).toISOString().slice(0, 16)} ${l.e}${l.d ? ` (${l.d})` : ''}`);
-            const ready = items.map((i) => `${i.ok === true ? 'OK' : i.ok === false ? 'NO' : '?'} ${i.key}`);
-            Share.share({ message: [`Road Less Travelled ${appBuildLabel()} automatic recording`, `${Platform.OS} ${String(Platform.Version)}`, '', 'Readiness:', ...ready, '', 'Recently (no places or locations):', ...lines].join('\n') }).catch(() => {});
-          }} />
+          <T variant="small" color={t.muted}>Kept on this phone only, so you can see why a trip was or wasn’t recorded. To share it, open Profile › Reliable recording › Problem report.</T>
         </Card>
       ) : null}
     </Section>
