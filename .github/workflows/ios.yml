@@ -22,9 +22,18 @@ on:
         description: 'Only register the app IDs with Apple (no build, no upload)'
         type: boolean
         default: false
+      check_key:
+        description: 'Only check what the App Store Connect key may do (read-only)'
+        type: boolean
+        default: false
+      archive_run:
+        description: 'With testflight: sign the archive kept by this earlier run ID instead of building again'
+        type: string
+        default: ''
 
 permissions:
   contents: write
+  actions: read
 
 concurrency:
   group: ios-${{ github.ref }}
@@ -47,8 +56,25 @@ jobs:
           ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
         run: node tools/ios/register-ids.mjs
 
+  check-key:
+    if: github.event_name == 'workflow_dispatch' && inputs.check_key
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check the key (read-only)
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: node tools/ios/check-key.mjs
+
   ipa:
-    if: github.event_name != 'workflow_dispatch' || !inputs.register_ids
+    if: github.event_name != 'workflow_dispatch' || !(inputs.register_ids || inputs.check_key || inputs.archive_run)
     runs-on: macos-26
     timeout-minutes: 90
     env:
@@ -143,7 +169,9 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+        if: ${{ !inputs.archive_run }}
       - name: Generate native iPhone project
+        if: ${{ !inputs.archive_run }}
         run: npx expo prebuild --platform ios --clean
       - name: Use the newest Xcode 26
         run: |
@@ -161,6 +189,7 @@ jobs:
       # iPhone. So archive unsigned, stamp the entitlements on with a local ad-hoc signature,
       # and let the export step do the real App Store signing.
       - name: Archive (unsigned)
+        if: ${{ !inputs.archive_run }}
         working-directory: ios
         run: |
           set -o pipefail
@@ -170,6 +199,7 @@ jobs:
             CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
             archive | tee "$RUNNER_TEMP/archive.log" | grep -E '^(\*\*|error:|.*error:|ld:)' || (tail -200 "$RUNNER_TEMP/archive.log"; exit 1)
       - name: Stamp the entitlements (ad hoc)
+        if: ${{ !inputs.archive_run }}
         working-directory: ios
         run: |
           APP="$RUNNER_TEMP/RLT.xcarchive/Products/Applications/RoadLessTravelled.app"
@@ -178,6 +208,23 @@ jobs:
           codesign --force --sign - --entitlements ExpoWidgetsTarget/ExpoWidgetsTarget.entitlements "$APP/PlugIns/ExpoWidgetsTarget.appex"
           codesign --force --sign - --entitlements RoadLessTravelled/RoadLessTravelled.entitlements "$APP"
           codesign --verify --deep --strict "$APP"
+      - name: Pack the archive (so a signing retry need not build again)
+        if: ${{ !inputs.archive_run }}
+        run: tar -C "$RUNNER_TEMP" -czf "$RUNNER_TEMP/archive.tgz" RLT.xcarchive
+      - uses: actions/upload-artifact@v4
+        if: ${{ !inputs.archive_run }}
+        with:
+          name: xcarchive
+          path: ${{ runner.temp }}/archive.tgz
+          retention-days: 3
+      - name: Fetch the earlier archive
+        if: ${{ inputs.archive_run }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN: ${{ inputs.archive_run }}
+        run: |
+          gh run download "$RUN" --name xcarchive --dir "$RUNNER_TEMP"
+          tar -C "$RUNNER_TEMP" -xzf "$RUNNER_TEMP/archive.tgz"
       - name: Sign for the App Store, check it, then upload to TestFlight
         env:
           KEY_ID: ${{ secrets.ASC_KEY_ID }}
