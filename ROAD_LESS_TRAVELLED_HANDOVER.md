@@ -28,7 +28,9 @@ iPhone: owner wants a family tester ASAP, but has only her phone today. Handover
 - ☑️ If the widget starts a trip while "Who's exploring?" is open, the choices now close. One trip, never two.
 - 🟡 This fits what happened on the Samsung, but how much history that phone holds, and whether this was the whole cause, isn't known until it is tried there.
 - 🟡 **Simulated iPhone:** 4 of 12 parts passed. The failed steps looked at were faults in the test script (a share sheet left open over the app, a press behind a fixed button). Corrected, running again.
-- 📋 **Still to do before any new download:** new timings on both phones, updating over the older version on both, then the real Samsung.
+- ☑️ **iPhone photos kept after an update:** found while preparing the update check. An iPhone moves the app's folder each time the app updates, so photos added before an update would have seemed to disappear (the files were still there). Their addresses are now corrected when the app opens. Android was never affected.
+- ☑️ **Updating over an old version:** a new check puts the first released version's data (120 made-up trips) on both simulated phones, installs the new app over the top, and compares everything. Running now.
+- 📋 **Still to do before any new download:** good new timings and a passed update check on both simulated phones, then the real Samsung.
 
 ### Developer response (28 Dec, afternoon) to 12:13
 

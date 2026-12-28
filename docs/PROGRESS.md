@@ -332,4 +332,6 @@ No install links until the gate is met (Kara's pause). Status marks: ✅ tested,
 - The 3–4 s "stalls" seen when starting a shared trip came just as the phone's share sheet opened, which pauses the app's clock; stalls are now only counted while the app is in front, to check that.
 - A trip started from the widget while the choices are open now closes them. New flow `12-start-choices.yaml`: passenger, walking, widget press while choosing, screen lock.
 - iPhone failures in that run were the walkthrough's: a press on something under the fixed footer (02), and a share sheet it never closed (06 onwards). Steps corrected.
+- **iPhone photos after an update:** photos were saved with their full address, and an iPhone moves the app's folder on each update, so they would have seemed to vanish. `src/services/photoHome.ts` corrects saved addresses at opening (discoveries, trips, kv); files untouched, nothing re-synced. ☑️
+- `tools/live-test/update.sh` + `olddb.py`: puts the first version's database (120 trips) in place, installs over the top, opens twice, compares everything. Runs last on both phones as `13-update`.
 - **Next:** read the new run on both phones, look at any `work` or `stall` line left, then upgrade-over-install on both before any new build is offered.

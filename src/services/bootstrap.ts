@@ -54,6 +54,7 @@ export function retryBootstrap(): Promise<void> {
 async function hydrate() {
   phase('opening your saved data');
   await getDb();
+  await require('./photoHome').followPhotos().catch(() => {}); // before anything reads a saved photo's address
   phase('loading settings');
   const me = await kvGet<Me>('me', DEFAULT_ME);
   const onboarded = await kvGet<boolean>('onboarded', false);
