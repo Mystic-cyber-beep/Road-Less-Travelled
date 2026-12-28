@@ -1,7 +1,7 @@
 import { HStack, Image, Link, Spacer, Text, VStack, ZStack } from '@expo/ui/swift-ui';
 import { aspectRatio, background, clipShape, containerBackground, font, foregroundStyle, frame, lineLimit, padding, resizable, widgetURL } from '@expo/ui/swift-ui/modifiers';
 import { createWidget, widgetsDirectory as dir, type WidgetEnvironment } from 'expo-widgets';
-import { EMPTY_WIDGET, type RoadWidgetProps } from './types';
+import { EMPTY_WIDGET, storable, type RoadWidgetProps } from './types';
 
 /*
  * iPhone home-screen widgets: the same design as Android, adapting to the size chosen
@@ -101,11 +101,13 @@ const RoadExplorer = (p: RoadWidgetProps, env: WidgetEnvironment) => {
   );
 };
 
-const tracker = createWidget<RoadWidgetProps>('RoadTracker', RoadTracker, EMPTY_WIDGET);
-const explorer = createWidget<RoadWidgetProps>('RoadExplorer', RoadExplorer, EMPTY_WIDGET);
+// This file runs before the first screen, so an error here would stop the whole app from opening
+const made = <T,>(make: () => T): T | null => { try { return make(); } catch { return null; } };
+const tracker = made(() => createWidget<RoadWidgetProps>('RoadTracker', RoadTracker, storable(EMPTY_WIDGET)));
+const explorer = made(() => createWidget<RoadWidgetProps>('RoadExplorer', RoadExplorer, storable(EMPTY_WIDGET)));
 
 export function updateRoadWidgets(props: RoadWidgetProps) {
-  tracker.updateSnapshot(props);
-  explorer.updateSnapshot(props);
+  tracker?.updateSnapshot(storable(props));
+  explorer?.updateSnapshot(storable(props));
 }
 export const widgetsDirectory: string | null = dir ?? null;

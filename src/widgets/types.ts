@@ -49,3 +49,10 @@ export const EMPTY_WIDGET: RoadWidgetProps = {
   ideaUrl: 'roadlesstravelled://',
   autoLine: '',
 };
+
+/**
+ * iPhone keeps a widget's values in the phone's settings store, which refuses "nothing here" (null) with
+ * an error. So values that aren't there are left out; the widgets treat missing and null the same.
+ */
+export const storable = (p: RoadWidgetProps): RoadWidgetProps =>
+  Object.fromEntries(Object.entries(p).filter(([, v]) => v != null)) as RoadWidgetProps;
