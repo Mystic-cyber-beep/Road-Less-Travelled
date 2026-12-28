@@ -100,6 +100,32 @@ describe('recording never starts twice, and a journey covers its own fixes', () 
     expect((await m.auto.autoLog()).filter((x) => x.e === 'blocked')).toHaveLength(0);
   });
 
+  test.each([
+    ['driver', 'the drive is noticed first', true], ['driver', 'the choice is pressed first', false],
+    ['walk', 'the drive is noticed first', true], ['walk', 'the choice is pressed first', false],
+  ] as const)('Start (%s) at the same instant as an automatic drive, no signal: one trip, the chosen kind (%s)', async (choice, _name, driveFirst) => {
+    const { openStart, chooseStart, startState } = require('../startTrip') as typeof import('../startTrip');
+    const rows = async () => q("SELECT id, activity, role FROM journeys WHERE status = 'recording'");
+    expect(await rows()).toHaveLength(0);
+    const far = 40_000 + Math.round(Math.random() * 1000), t = Date.now();
+    await batch(fixes(2, 0, far, t - 60_000, 20, 30)); // parked somewhere, being watched
+    openStart();
+    const drive = () => batch(fixes(3, 12, far + 500, t + 500, 3, 30)), press = () => chooseStart(choice);
+    const said = driveFirst ? (await Promise.all([drive(), press()]))[1] : (await Promise.all([press(), drive()]))[0];
+    expect(said).toBe(true);
+    expect(startState()).toMatchObject({ open: false, choice: null, problem: null });
+    const open = await rows();
+    expect(open).toHaveLength(1);
+    expect(open[0]).toMatchObject({ activity: choice === 'walk' ? 'walk' : 'drive', role: choice === 'walk' ? 'passenger' : 'driver' });
+    const rec = m.store.store.get().recording!;
+    expect(rec.journeyId).toBe(open[0].id);
+    expect(rec.auto).toBeUndefined(); // theirs now: it won't be dropped as "not a drive"
+    expect(prompts()).toBe(0);
+    await m.tracking.finishJourney();
+    expect(await rows()).toHaveLength(0);
+    await new Promise((r) => setTimeout(r, 50));
+  });
+
   test('a real Android refusal is still reported (once), not hidden as "busy"', async () => {
     g.__loc.started = false; // the watcher was killed: Android refuses to start from the background
     const r = await m.tracking.startAutoCheck(require('../../core/driveDetect').newDetectState(Date.now()), 'driver');

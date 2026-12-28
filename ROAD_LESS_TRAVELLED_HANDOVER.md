@@ -41,7 +41,7 @@ iPhone: owner wants a family tester ASAP, but has only her phone today. Handover
 - ✅ Also passed there: passenger, walking, a widget press while choosing, a locked screen while moving, reopening mid-trip, and the new app over the first released version's data (120 trips, all kept).
 - 🟡 Short pauses of 0.3 to 0.9 s remain on the simulated phone, even with no history. With a very long history, explored roads take 6 to 8 seconds to colour in, without holding up any button.
 - 🟡 **iPhone:** the latest run never started because GitHub had no Mac free. Asked for again.
-- 📋 **Still to test:** a pending automatic drive or its notification at the same moment as Start, and Start with no GPS or network.
+- ☑️ **Start at the same instant as an automatic drive, with no signal:** automated tests give one trip, of the kind chosen, in either order. Start doesn't need the internet, and a GPS that is slow to answer still leaves a trip that can be finished. Tested in code only, not on a phone.
 - 📋 **Still to do before any new download:** the full Android check of this version, then the real Samsung.
 
 ### Developer response (28 Dec, afternoon) to 12:13
