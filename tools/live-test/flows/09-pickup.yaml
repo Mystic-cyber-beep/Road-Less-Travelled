@@ -1,6 +1,7 @@
 # Pick me up: the app is on foot; Sam drives, suggests another entrance, the app says yes, both arrive
 appId: app.roadlesstravelled
 ---
+- runFlow: warm-up.yaml
 - runFlow: clear.yaml
 - runScript: { file: step.js, env: { STEP: 'me?from=-35.0200,138.8000&to=-35.0190,138.8010&speed=1.4' } }
 - runFlow: { file: go.yaml, env: { LINK: 'roadlesstravelled://live/new?kind=meet' } }

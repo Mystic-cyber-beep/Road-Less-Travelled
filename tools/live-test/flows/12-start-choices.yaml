@@ -1,6 +1,7 @@
 # Still with years of trips: passenger, on foot, a widget press while the choices are open, a screen lock
 appId: app.roadlesstravelled
 ---
+- runFlow: warm-up.yaml
 - runScript: { file: step.js, env: { STEP: 'me' } }
 - runFlow: clear.yaml
 - extendedWaitUntil: { visible: 'Start recording|Start|Start adventure', timeout: 60000 }

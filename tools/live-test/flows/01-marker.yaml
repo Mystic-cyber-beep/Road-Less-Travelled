@@ -1,5 +1,6 @@
 appId: app.roadlesstravelled
 ---
+- runFlow: warm-up.yaml
 - runFlow: { file: go.yaml, env: { LINK: 'roadlesstravelled://map-look' } }
 # a simulated iPhone can hand over the first link very late (25 s seen, run 14)
 - extendedWaitUntil: { visible: 'When I drive', timeout: 60000 }

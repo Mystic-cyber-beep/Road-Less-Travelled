@@ -25,7 +25,8 @@ else
   xcrun simctl install "$SIM" "$APP"
   for p in location-always location motion photos; do xcrun simctl privacy "$SIM" grant $p $ID || true; done
   # who takes a touch back from the app (touch-probe.py)
-  xcrun simctl spawn "$SIM" log stream --style compact --predicate 'eventMessage CONTAINS "[rlt-touch]"' > "$OUT/touches.txt" 2>/dev/null & LOG=$!
+  # and when the test tool's own pretend touchscreen went wrong instead (flows/warm-up.yaml)
+  xcrun simctl spawn "$SIM" log stream --style compact --predicate 'eventMessage CONTAINS "[rlt-touch]" OR eventMessage CONTAINS "canceling paths contacts: [pathIndex"' > "$OUT/touches.txt" 2>/dev/null & LOG=$!
   place() { xcrun simctl location "$SIM" set "$1,$2" > /dev/null 2>&1; }
   DEV=(--device "$SIM")
 fi

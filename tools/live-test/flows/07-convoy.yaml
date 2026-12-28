@@ -1,6 +1,7 @@
 # Convoy of five from different sides; one opts out; one is parked under a bridge; Take me to them
 appId: app.roadlesstravelled
 ---
+- runFlow: warm-up.yaml
 - runFlow: clear.yaml
 - runScript: { file: step.js, env: { STEP: 'me?from=-35.0200,138.8000&to=-35.0100,138.8150&speed=10' } }
 - runFlow: { file: go.yaml, env: { LINK: 'roadlesstravelled://live/new?kind=convoy' } }

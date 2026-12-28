@@ -1,6 +1,7 @@
 # Meet Up: the app picks the place; Sam joins, decides to share, drives in and parks
 appId: app.roadlesstravelled
 ---
+- runFlow: warm-up.yaml
 - runScript: { file: step.js, env: { STEP: 'me?from=-35.0200,138.8000&to=-35.0150,138.8060&speed=10' } }
 - runFlow: clear.yaml
 - runFlow:

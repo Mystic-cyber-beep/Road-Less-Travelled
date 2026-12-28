@@ -1,6 +1,7 @@
 # Share my journey until I finish: a real recording, a companion watching, lost reception, Finish
 appId: app.roadlesstravelled
 ---
+- runFlow: warm-up.yaml
 - runFlow: clear.yaml
 - runFlow: { file: go.yaml, env: { LINK: 'roadlesstravelled://live/new?kind=share' } }
 - runFlow: gate.yaml

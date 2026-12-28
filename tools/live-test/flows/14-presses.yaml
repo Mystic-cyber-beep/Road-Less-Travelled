@@ -2,6 +2,7 @@
 # handed it over. The same thing, many times: open the screen, press once, never twice.
 appId: app.roadlesstravelled
 ---
+- runFlow: warm-up.yaml
 - runFlow: clear.yaml
 - repeat:
     times: 24
