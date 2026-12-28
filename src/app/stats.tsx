@@ -83,7 +83,7 @@ export default function Stats() {
     <View style={{ flex: 1, backgroundColor: t.bg }}>
     <ScrollView contentContainerStyle={{ paddingBottom: 40 }}>
       <ScreenHeader eyebrow="Adventure Passport" title={me.name ? `${me.name}’s passport` : 'Your passport'} seed={5}
-        right={<Pressable onPress={() => (router.canGoBack() ? router.back() : router.navigate('/journeys'))} accessibilityRole="button" accessibilityLabel="Back" hitSlop={10}
+        right={<Pressable onPress={() => (router.canGoBack() ? router.back() : router.dismissTo('/journeys'))} accessibilityRole="button" accessibilityLabel="Back" hitSlop={10}
           style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: t.card, alignItems: 'center', justifyContent: 'center' }}>
           <Ionicons name="close" size={22} color={t.text} />
         </Pressable>}>
@@ -398,7 +398,7 @@ function PinsEntry() {
   const visited = s.pins.filter((p) => p.visitedAt).length;
   const latest = [...s.pins].sort((a, b) => b.createdAt - a.createdAt).slice(0, 3);
   return (
-    <Pressable onPress={() => router.navigate('/boards')} accessibilityRole="button" accessibilityLabel={`My Pins: ${s.pins.length} places to go, ${visited} visited`}
+    <Pressable onPress={() => router.dismissTo('/boards')} accessibilityRole="button" accessibilityLabel={`My Pins: ${s.pins.length} places to go, ${visited} visited`}
       style={({ pressed }) => [{ marginTop: 12, backgroundColor: t.card, borderRadius: radius.lg, padding: 14, flexDirection: 'row', gap: 12, alignItems: 'center',
         borderWidth: 1, borderColor: t.border }, pressed && { opacity: 0.85 }]}>
       {latest.length ? (

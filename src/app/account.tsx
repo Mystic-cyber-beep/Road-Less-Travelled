@@ -43,7 +43,7 @@ export default function Account() {
 
   const afterAuth = () => {
     // restoring onto a new phone skips onboarding
-    if (!onboarded) setTimeout(() => router.replace('/'), 200);
+    if (!onboarded) setTimeout(() => router.dismissTo('/'), 200);
     // came here from a family invitation and joined: show the family
     else if (store.get().cloud.familyId && router.canGoBack()) router.back();
   };

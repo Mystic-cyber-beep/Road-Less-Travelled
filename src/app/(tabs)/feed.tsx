@@ -80,7 +80,7 @@ export default function Feed() {
     <View style={{ gap: 12 }}>
       <ScreenHeader eyebrow="Community" title="Adventure feed" subtitle="Real places other explorers went, with their photos and routes" seed={7}
         right={<Row gap={6}>
-          <Button title="My Pins" icon="bookmarks-outline" kind="secondary" size="sm" onPress={() => router.navigate('/boards')} />
+          <Button title="My Pins" icon="bookmarks-outline" kind="secondary" size="sm" onPress={() => router.dismissTo('/boards')} />
           {!mod ? <Button title="Post" icon="add" size="sm" onPress={() => router.push('/post-new')} /> : null}
         </Row>} />
       <View style={{ marginHorizontal: 16, gap: 6, paddingHorizontal: 12, paddingVertical: 8, borderRadius: 14, borderWidth: 1, borderColor: t.border, backgroundColor: t.card }}>
@@ -172,7 +172,7 @@ export default function Feed() {
         ListFooterComponent={
           <View style={{ gap: 10, marginTop: 6 }}>
             {shown.length < posts.length ? <T variant="small" center>Loading more posts…</T> : null}
-            <Card style={{ marginHorizontal: 16, gap: 6 }} onPress={() => router.navigate({ pathname: '/discoveries', params: { tab: 'community' } })}>
+            <Card style={{ marginHorizontal: 16, gap: 6 }} onPress={() => router.dismissTo({ pathname: '/discoveries', params: { tab: 'community' } })}>
               <Row gap={8}><Ionicons name="sparkles-outline" size={18} color={t.accent} /><T style={{ fontWeight: '800', flex: 1 }}>Editorial inspiration</T><Ionicons name="chevron-forward" size={18} color={t.muted} /></Row>
               <T variant="small">Sample routes and places picked by the editors (labelled as samples, not members’ posts).</T>
             </Card>

@@ -26,10 +26,10 @@ export function directionsTo(place: Place) {
 /** Go to the live map (not Home) from anywhere. */
 export function openLiveMap() {
   store.set({ mapRequest: Date.now() });
-  router.navigate('/');
+  router.dismissTo('/');
 }
 
 export function showPlaceOnMap(place: Place) {
   store.set({ focus: { lonlat: place.lonlat, zoom: 15, at: Date.now() } });
-  router.navigate('/');
+  router.dismissTo('/');
 }

@@ -30,7 +30,7 @@ export function pinSourceLine(p: Pin): string {
  */
 export function openPinSource(p: Pin) {
   if (p.origin === 'route' && p.routeId) return router.push(`/route/${p.routeId}`);
-  if (p.postId && !p.withdrawn && !p.postId.startsWith('sample:')) return router.navigate({ pathname: '/(tabs)/feed', params: { post: p.postId } });
+  if (p.postId && !p.withdrawn && !p.postId.startsWith('sample:')) return router.dismissTo({ pathname: '/(tabs)/feed', params: { post: p.postId } });
   showPlaceOnMap(pinAsPlace(p));
 }
 

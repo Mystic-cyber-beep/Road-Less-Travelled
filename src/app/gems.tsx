@@ -47,7 +47,7 @@ export default function Gems() {
           <Card style={{ gap: 8 }}>
             <T style={{ fontWeight: '700' }}>No suggestions yet</T>
             <T variant="small">Open a place you’ve saved in Discoveries › Been there, and tap “Suggest as a Hidden Gem”.</T>
-            <Button title="Go to Discoveries" kind="secondary" icon="compass" onPress={() => router.navigate('/discoveries')} />
+            <Button title="Go to Discoveries" kind="secondary" icon="compass" onPress={() => router.dismissTo('/discoveries')} />
           </Card>
         )}
         <T variant="eyebrow" style={{ marginTop: 8 }}>Photos you added to places</T>

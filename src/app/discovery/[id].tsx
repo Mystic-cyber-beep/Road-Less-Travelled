@@ -168,7 +168,7 @@ export default function DiscoveryScreen() {
         )}
 
         <Row>
-          <Button title="Show on map" icon="map" kind="secondary" style={{ flex: 1 }} onPress={() => { store.set({ focus: { lonlat: [lon, lat], zoom: 15, at: Date.now() } }); router.navigate('/'); }} />
+          <Button title="Show on map" icon="map" kind="secondary" style={{ flex: 1 }} onPress={() => { store.set({ focus: { lonlat: [lon, lat], zoom: 15, at: Date.now() } }); router.dismissTo('/'); }} />
           <Button title="Navigate" icon="navigate" kind="secondary" style={{ flex: 1 }} onPress={() => Linking.openURL(googleMapsUrl([lon, lat], { navigate: true }))} />
         </Row>
         {!isNew && !readOnly ? (

@@ -144,7 +144,7 @@ export default function ExploreScreen() {
     const own = live.track.length ? live.track[live.track.length - 1] : here;
     mapRef.current?.fitTo([...group, ...(own ? [own] : [])], { top: insets.top + 175, bottom: Math.min(bottomH.current + clear + 34, height * 0.62), left: 56, right: 84 });
   };
-  const everyone = useApp((s) => s.mapEveryone), everyoneDone = useRef(everyone);
+  const everyone = useApp((s) => s.mapEveryone), everyoneDone = useRef(0);
   useEffect(() => {
     if (everyone === everyoneDone.current || !group.length) return;
     everyoneDone.current = everyone;
@@ -472,7 +472,7 @@ export default function ExploreScreen() {
             <Chip label="Places" icon="location" selected={showPlaces || wander} onPress={wander ? undefined : toggleShowPlaces} />
             <Chip label={layersLabel} icon="layers" selected={layersOpen} onPress={() => setLayersOpen(!layersOpen)} />
             {/* My Pins from the map, recording or not (a passenger or parked: hidden for a moving driver) */}
-            <Chip label="My Pins" icon="bookmarks" selected={false} onPress={() => router.navigate('/boards')} />
+            <Chip label="My Pins" icon="bookmarks" selected={false} onPress={() => router.dismissTo('/boards')} />
             {/* when: all time, or one day / period (Wander needs every road, so it's all time there) */}
             {!wander ? <Chip label={rangeMap.range.kind === 'range' ? rangeMap.range.label : 'All time'} icon="calendar" selected={rangeMap.range.kind === 'range'} onPress={() => setRangeOpen(true)} /> : null}
           </Row>
@@ -982,7 +982,7 @@ function RecordingBar({ recording, distance, locked, lastFixAt, onPause, onResum
       {locked ? <T variant="small" center>Eyes on the road — exploring controls are for passengers or when parked.</T> : (
         // passengers and parked: boards and the planner open over the map; recording carries on
         <Row gap={8}>
-          <Button title="My Pins" icon="bookmarks-outline" kind="secondary" size="sm" style={{ flex: 1 }} onPress={() => router.navigate('/boards')} />
+          <Button title="My Pins" icon="bookmarks-outline" kind="secondary" size="sm" style={{ flex: 1 }} onPress={() => router.dismissTo('/boards')} />
           <Button title="Plan" icon="map-outline" kind="secondary" size="sm" style={{ flex: 1 }} onPress={() => router.push('/plan')} />
           <Button title="Share" icon="navigate-circle-outline" kind="secondary" size="sm" style={{ flex: 1 }} onPress={() => router.push(liveState().sessions.length ? '/live' : { pathname: '/live/new', params: { kind: 'share' } })} />
         </Row>

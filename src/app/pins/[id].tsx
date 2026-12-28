@@ -50,7 +50,7 @@ export default function BoardScreen() {
     return s.ready ? (
       <View style={{ flex: 1, backgroundColor: t.bg, padding: 16 }}>
         <EmptyCard icon="albums-outline" title="This board is no longer here" text="It may have been deleted on this phone. Your other boards are in My Pins."
-          action={<Button title="My Pins" icon="grid-outline" onPress={() => router.replace('/boards')} />} />
+          action={<Button title="My Pins" icon="grid-outline" onPress={() => router.dismissTo('/boards')} />} />
       </View>
     ) : <View style={{ flex: 1, backgroundColor: t.bg }} />;
   }
@@ -74,7 +74,7 @@ export default function BoardScreen() {
           <EmptyCard icon="pin-outline" tone="dashed" title="Nothing pinned here yet"
             text="Tap Pin on a place in Discover, a photo in the Feed, or a shared route, and choose this board. Or save a post from Instagram, TikTok or Google Maps."
             action={<Row gap={8}>
-              <Button title="Find places" icon="compass-outline" kind="secondary" size="sm" onPress={() => router.navigate('/(tabs)/discoveries')} />
+              <Button title="Find places" icon="compass-outline" kind="secondary" size="sm" onPress={() => router.dismissTo('/(tabs)/discoveries')} />
               <Button title="Add from link" icon="link" kind="secondary" size="sm" onPress={() => router.push('/add-link')} />
             </Row>} />
         ) : tab === 'photos' ? (
@@ -138,7 +138,7 @@ function MapView({ board, pins, width, onMenu }: { board: Board; pins: Pin[]; wi
     if (!c) return;
     const zoom = spread < 2000 ? 14 : spread < 10_000 ? 12 : spread < 40_000 ? 10 : spread < 150_000 ? 8.5 : 7;
     store.set({ focus: { lonlat: c, zoom, at: Date.now() } });
-    router.navigate('/');
+    router.dismissTo('/');
   };
   return (
     <View style={{ gap: 10 }}>

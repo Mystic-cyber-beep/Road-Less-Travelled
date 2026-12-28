@@ -63,7 +63,7 @@ export function AdventureHome({ hero, nearby, here, version, week, km, autoLine,
         <View style={{ backgroundColor: t.header, paddingTop: insets.top + 10, paddingBottom: 14, paddingHorizontal: 18 }}>
           <Row style={{ justifyContent: 'space-between' }}>
             <BrandLockup color={t.headerText} size={38} />
-            <Pressable onPress={() => router.navigate('/profile')} accessibilityRole="button" accessibilityLabel="Menu and settings" hitSlop={10}
+            <Pressable onPress={() => router.dismissTo('/profile')} accessibilityRole="button" accessibilityLabel="Menu and settings" hitSlop={10}
               style={{ width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' }}>
               <Ionicons name="menu" size={28} color={t.headerText} />
             </Pressable>
@@ -118,7 +118,7 @@ export function AdventureHome({ hero, nearby, here, version, week, km, autoLine,
           </Row>
           <Row gap={10}>
             <Button title="Hidden gem nearby" icon="diamond-outline" kind="cta" onPress={() => router.push('/gem-nearby')} style={{ flex: 1.25 }} />
-            <Button title="My Pins" icon="bookmarks" kind="secondary" onPress={() => router.navigate('/boards')} style={{ flex: 1 }} />
+            <Button title="My Pins" icon="bookmarks" kind="secondary" onPress={() => router.dismissTo('/boards')} style={{ flex: 1 }} />
           </Row>
           <Row gap={10}>
             <Button title="Scenic drives" icon="car-sport-outline" kind="secondary" onPress={() => router.push('/scenic-drives')} style={{ flex: 1 }} />
@@ -158,7 +158,7 @@ export function AdventureHome({ hero, nearby, here, version, week, km, autoLine,
             <View style={{ gap: 10 }}>
               <Row style={{ justifyContent: 'space-between' }}>
                 <T variant="label">Nearby, worth the detour</T>
-                <Pressable onPress={() => router.navigate('/discoveries')} hitSlop={8} accessibilityRole="button"><T variant="small" color={t.primary} style={{ fontWeight: '800' }}>See all</T></Pressable>
+                <Pressable onPress={() => router.dismissTo('/discoveries')} hitSlop={8} accessibilityRole="button"><T variant="small" color={t.primary} style={{ fontWeight: '800' }}>See all</T></Pressable>
               </Row>
               <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 12, paddingRight: 8 }}>
                 {ideas.map((p) => (
@@ -178,8 +178,8 @@ export function AdventureHome({ hero, nearby, here, version, week, km, autoLine,
           {/* One place for plans: pins and boards, the community and saved places */}
           <Row gap={10}>
             {([
-              { icon: 'bookmarks', label: 'My Pins', sub: 'Boards and trips', go: () => router.navigate('/boards') },
-              { icon: 'people', label: 'Community', sub: 'Posts by region', go: () => router.navigate('/feed') },
+              { icon: 'bookmarks', label: 'My Pins', sub: 'Boards and trips', go: () => router.dismissTo('/boards') },
+              { icon: 'people', label: 'Community', sub: 'Posts by region', go: () => router.dismissTo('/feed') },
             ] as const).map((x) => (
               <Pressable key={x.label} onPress={x.go} accessibilityRole="button" accessibilityLabel={x.label}
                 style={({ pressed }) => [{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10, padding: 12, borderRadius: radius.md, backgroundColor: t.card, borderWidth: 1, borderColor: t.border }, pressed && { opacity: 0.85 }]}>

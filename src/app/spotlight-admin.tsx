@@ -90,7 +90,7 @@ export default function SpotlightAdmin() {
         </Card>
       ) : null}
 
-      <Button title="Open the feed" icon="newspaper-outline" kind="secondary" onPress={() => router.navigate('/feed' as any)} />
+      <Button title="Open the feed" icon="newspaper-outline" kind="secondary" onPress={() => router.dismissTo('/feed' as any)} />
     </ScrollView>
   );
 }

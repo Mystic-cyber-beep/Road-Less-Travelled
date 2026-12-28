@@ -1,0 +1,13 @@
+import { router } from 'expo-router';
+import { tabPath } from '../core/tabPath';
+
+/**
+ * A tap on a widget, a notification or a link while the app is already open. Links to the map or
+ * another tab go back to the one that's there: opened the usual way, each tap would stack another
+ * whole copy of the map on top of the last.
+ */
+export function redirectSystemPath({ path, initial }: { path: string; initial: boolean }): string {
+  const tab = initial ? null : tabPath(path);
+  if (!tab) return path;
+  try { router.dismissTo(tab as any); return ''; } catch { return path; } // empty: nothing more to open
+}

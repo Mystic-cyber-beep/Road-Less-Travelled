@@ -36,7 +36,7 @@ export default function LiveSessionScreen() {
   const [busy, setBusy] = useState(false);
   if (locked) return <EyesOnRoad />;
   if (!s && live.readAt == null) return <View style={{ flex: 1, justifyContent: 'center', backgroundColor: t.bg }}><ActivityIndicator color={t.primary} /></View>;
-  if (!s || s.endsAt <= now) return <Empty icon="checkmark-circle-outline" title="This has ended" text="Nobody can see anyone’s location any more, and nothing was kept." action={<Button title="Back to the map" onPress={() => router.navigate('/')} />} />;
+  if (!s || s.endsAt <= now) return <Empty icon="checkmark-circle-outline" title="This has ended" text="Nobody can see anyone’s location any more, and nothing was kept." action={<Button title="Back to the map" onPress={() => router.dismissTo('/')} />} />;
   const me = s.members.find((m) => m.me), others = s.members.filter((m) => !m.me);
   const asked = me?.status === 'asked', watcher = s.kind === 'share' && !s.host;
   const member = others.find((m) => m.id === who) ?? null;
@@ -52,7 +52,7 @@ export default function LiveSessionScreen() {
   const leaving = () => {
     const end = s.host && s.kind !== 'convoy';
     Alert.alert(end ? 'End this now?' : 'Leave now?', end ? 'It ends for everyone, and all locations are deleted.' : 'Your location is deleted straight away. The others carry on.', [
-      { text: 'Cancel', style: 'cancel' }, { text: end ? 'End it' : 'Leave', style: 'destructive', onPress: () => { (end ? endSession(s.id) : leaveSession(s.id)).catch(() => {}); router.navigate('/'); } },
+      { text: 'Cancel', style: 'cancel' }, { text: end ? 'End it' : 'Leave', style: 'destructive', onPress: () => { (end ? endSession(s.id) : leaveSession(s.id)).catch(() => {}); router.dismissTo('/'); } },
     ]);
   };
   return (
@@ -96,7 +96,7 @@ export default function LiveSessionScreen() {
       {s.kind === 'meet' && me ? <MeetingCard s={s} busy={busy} act={act} onSuggest={() => setPicking(true)} /> : null}
 
       <Row gap={10}>
-        <Button title="See the map" icon="map" style={{ flex: 1 }} kind={watcher ? 'cta' : 'primary'} onPress={() => { store.set({ mapRequest: Date.now(), mapEveryone: Date.now() }); router.navigate('/'); }} />
+        <Button title="See the map" icon="map" style={{ flex: 1 }} kind={watcher ? 'cta' : 'primary'} onPress={() => { store.set({ mapRequest: Date.now(), mapEveryone: Date.now() }); router.dismissTo('/'); }} />
         {s.host && !(s.kind === 'meet' && others.length) ? <Button title="Invite" icon="person-add" kind="secondary" style={{ flex: 1 }} onPress={() => sendInvite(s, live.codes[s.id])} /> : null}
       </Row>
 
@@ -127,7 +127,7 @@ export default function LiveSessionScreen() {
       </Row>
       {s.host && s.kind === 'convoy' ? <T variant="small" center>If you stay longer, each person still decides for themselves.</T> : null}
 
-      <PersonSheet s={member ? s : null} m={member} onClose={() => setWho(null)} onMap={(p) => { store.set({ focus: { lonlat: p, zoom: 15, at: Date.now() } }); router.navigate('/'); }} />
+      <PersonSheet s={member ? s : null} m={member} onClose={() => setWho(null)} onMap={(p) => { store.set({ focus: { lonlat: p, zoom: 15, at: Date.now() } }); router.dismissTo('/'); }} />
       <EndSheet which={picking ? 'spot' : null} near={mapState.userPos ?? mapState.center} title="Where to meet" subtitle="Somewhere public with room to stop" onClose={() => setPicking(false)}
         onPick={(e) => { setPicking(false); if (e) { setNote(''); setNext({ lat: e.lonlat[1], lon: e.lonlat[0], name: e.name === 'Map point' ? 'Spot on the map' : e.name }); } }} />
       <Sheet visible={!!next} onClose={() => setNext(null)} title={next?.name ?? ''} subtitle="Somewhere public that’s easy to find and safe to stop">

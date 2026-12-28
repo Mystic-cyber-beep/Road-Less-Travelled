@@ -245,7 +245,7 @@ export function MeetingCard({ s, busy, act, onSuggest }: { s: LiveSession; busy:
       ) : null}
       {m && !here && s.agreed && me?.sharing && driving && !(s.pickup && (s.pickup === 'host_rides') === s.host) ? <Button title="I’ve parked, walk the rest" icon="walk" kind="secondary" disabled={busy} onPress={() => act(parkAndWalk().then((r) => { if (!r.ok) throw new Error(r.reason ?? 'walk'); }), 'Drive saved. Now recording your walk.')} /> : null}
       {Platform.OS === 'ios' && m && !here && (s.agreed || s.host) ? <Button title="Open in Apple Maps" icon="map-outline" kind="ghost" size="sm" onPress={() => go(appleMapsUrl(m, walk))} /> : null}
-      {here || there ? <Button title={s.pickup ? (walk ? 'I’m in the car' : `Picked up ${first}`) : 'We’ve met'} icon="checkmark-circle" kind="cta" size="lg" disabled={busy} onPress={() => { doneMeeting(s.id).then(() => { toast('All done. Sharing has ended for both of you.', 'checkmark-circle'); router.navigate('/'); }, said); }} /> : null}
+      {here || there ? <Button title={s.pickup ? (walk ? 'I’m in the car' : `Picked up ${first}`) : 'We’ve met'} icon="checkmark-circle" kind="cta" size="lg" disabled={busy} onPress={() => { doneMeeting(s.id).then(() => { toast('All done. Sharing has ended for both of you.', 'checkmark-circle'); router.dismissTo('/'); }, said); }} /> : null}
       {m && !sug && (s.agreed || s.host) && !here ? <Pressable onPress={onSuggest} accessibilityRole="button" hitSlop={8} style={{ alignSelf: 'center', padding: 4 }}><T variant="small" style={{ fontWeight: '700' }}>{other ? 'Suggest another place' : 'Change the place'}</T></Pressable> : null}
     </Card>
   );
@@ -262,7 +262,7 @@ export function EyesOnRoad({ children }: { children?: ReactNode }) {
       <T variant="h2" center>Eyes on the road</T>
       <T center>This is for passengers, or once you’re parked.{on ? ' Your sharing carries on by itself.' : ''}</T>
       {on ? <Button title="Stop sharing" kind="cta" size="xl" icon="eye-off" onPress={() => { stopAll().catch(() => {}); }} /> : null}
-      <Button title="Back to the map" kind="secondary" size="lg" onPress={() => router.navigate('/')} />
+      <Button title="Back to the map" kind="secondary" size="lg" onPress={() => router.dismissTo('/')} />
       {children}
     </View>
   );
@@ -279,7 +279,7 @@ export function AdultGate() {
       <T center>Only people you invite can see you, only while it’s on. It ends by itself, Stop works at once, and old locations aren’t kept.</T>
       <T variant="small" center>For now, live sharing is for people 18 or over. It isn’t an emergency service.</T>
       <Button title="I’m 18 or over" kind="cta" size="lg" loading={busy} disabled={busy} onPress={() => { setBusy(true); confirmAdult().catch(said).finally(() => setBusy(false)); }} />
-      <Button title="Not for me" kind="ghost" onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} />
+      <Button title="Not for me" kind="ghost" onPress={() => (router.canGoBack() ? router.back() : router.dismissTo('/'))} />
     </View>
   );
 }

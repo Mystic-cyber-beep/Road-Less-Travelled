@@ -77,7 +77,7 @@ export default function PinsScreen({ asTab }: { asTab?: boolean } = {}) {
           <EmptyCard icon="bookmarks-outline" eyebrow="My Pins" title="Pin places you want to go"
             text="Tap Pin on any place, feed photo or shared route to keep it on a board: a trip like “Bali 2027”, or “Local hidden gems”. When you’re ready, plan an outing straight from a board."
             action={<Row gap={8}>
-              <Button title="Find places" icon="compass-outline" kind="secondary" onPress={() => router.navigate('/(tabs)/discoveries')} />
+              <Button title="Find places" icon="compass-outline" kind="secondary" onPress={() => router.dismissTo('/(tabs)/discoveries')} />
               <Button title="Add from link" icon="link" kind="secondary" onPress={() => router.push('/add-link')} />
             </Row>} />
         ) : null}

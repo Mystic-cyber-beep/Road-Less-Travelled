@@ -192,7 +192,7 @@ export default function Journeys() {
       <PurposeSheet visible={!!tagging} current={tagging && isPurpose(tagging.purpose) ? tagging.purpose : null} onClose={() => setTagging(null)}
         onPick={async (p) => { if (tagging) await setPurpose(tagging.id, p); setTagging(null); }} />
       <StatusShield />
-      <MapRangeSheet visible={calOpen} onClose={() => setCalOpen(false)} value={mapRange} onPicked={() => router.navigate('/')} />
+      <MapRangeSheet visible={calOpen} onClose={() => setCalOpen(false)} value={mapRange} onPicked={() => router.dismissTo('/')} />
     </View>
   );
 }
@@ -206,7 +206,7 @@ function EmptyJournal() {
       <T variant="small" center style={{ maxWidth: 320 }}>
         A walk round the block or a long drive to somewhere new: each one you record becomes a day in your journal, with its map, the places you passed and any photos or notes you add.
       </T>
-      <Button title="Start an adventure" icon="play" onPress={() => router.navigate('/')} style={{ marginTop: 6, alignSelf: 'stretch' }} />
+      <Button title="Start an adventure" icon="play" onPress={() => router.dismissTo('/')} style={{ marginTop: 6, alignSelf: 'stretch' }} />
       <T variant="small" center color={t.muted}>Or switch on automatic recording in Profile so trips are saved without tapping anything.</T>
     </View>
   );
@@ -251,7 +251,7 @@ function DayCard({ day, onTag }: { day: DayGroup<JourneyRow>; onTag: (j: Journey
         <DayThumb trips={drawable} width={w} height={150} seed={day.start % 97} style={{ borderRadius: 0 }}>
           {photo ? <Image source={{ uri: photo }} accessibilityLabel="Your photo from this day" style={{ position: 'absolute', right: 10, bottom: 10, width: 76, height: 76, borderRadius: 14, borderWidth: 3, borderColor: '#fff' }} /> : null}
           {first ? (
-            <Pressable onPress={() => { store.set({ mapRange: dayRange(day.start), focus: { lonlat: first, zoom: 12.5, at: Date.now() } }); router.navigate('/'); }} accessibilityRole="button" accessibilityLabel="View this day on the map"
+            <Pressable onPress={() => { store.set({ mapRange: dayRange(day.start), focus: { lonlat: first, zoom: 12.5, at: Date.now() } }); router.dismissTo('/'); }} accessibilityRole="button" accessibilityLabel="View this day on the map"
               style={{ position: 'absolute', left: 10, bottom: 10, flexDirection: 'row', alignItems: 'center', gap: 5, backgroundColor: t.overlay, borderRadius: 14, paddingHorizontal: 10, paddingVertical: 6 }}>
               <Ionicons name="map" size={14} color={t.primary} /><T variant="small" style={{ fontWeight: '700' }} color={t.primary}>On the map</T>
             </Pressable>

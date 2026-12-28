@@ -55,7 +55,7 @@ export default function JoinLive() {
         <T variant="small">Ends by {clock(p.endsAt)}. You can leave, or block them, at any time.</T>
       </Card>
       <Button title={w.go} kind="cta" size="lg" loading={busy} disabled={busy} onPress={join} />
-      <Button title="Not now" kind="ghost" onPress={() => router.replace('/')} />
+      <Button title="Not now" kind="ghost" onPress={() => router.dismissTo('/')} />
     </ScrollView>
   );
 }

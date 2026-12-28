@@ -114,7 +114,7 @@ export default function AddLink() {
       const ids = await target();
       await saveImported(place, ids, shared, note, pendingId ?? undefined);
       toast(`Saved ${place.name} to your board`, 'bookmark');
-      router.replace(ids[0] ? `/pins/${ids[0]}` : '/boards');
+      if (ids[0]) router.replace(`/pins/${ids[0]}`); else router.dismissTo('/boards');
     } finally { setBusy(false); }
   };
   const later = async () => {
@@ -124,7 +124,7 @@ export default function AddLink() {
       const ids = await target();
       await savePending(shared, note, ids[0]);
       toast('Kept in My Pins under “Find location”', 'bookmark');
-      router.replace('/boards');
+      router.dismissTo('/boards');
     } finally { setBusy(false); }
   };
 

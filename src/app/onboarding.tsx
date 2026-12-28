@@ -31,7 +31,7 @@ export default function Onboarding() {
   const finish = async () => {
     await kvSet('onboarded', true);
     store.set({ onboarded: true });
-    router.replace('/');
+    router.dismissTo('/');
     // opened from a family invitation: carry on to joining
     if (await getPendingInvite()) router.push('/family');
   };
