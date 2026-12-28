@@ -89,7 +89,7 @@ jobs:
         with: { distribution: temurin, java-version: 17 }
       - run: npm ci
       - id: key
-        run: echo "k=$(git ls-files -s src assets modules plugins patches app.json app.config.js package-lock.json scripts tsconfig.json babel.config.js metro.config.js index.ts index.js | shasum -a 256 | cut -c1-32)" >> "$GITHUB_OUTPUT"
+        run: echo "k=$(git ls-files -s src assets modules plugins patches app.json app.config.js package-lock.json scripts tsconfig.json babel.config.js metro.config.js index.ts index.js tools/live-test/touch-probe.py | shasum -a 256 | cut -c1-32)" >> "$GITHUB_OUTPUT"
       - id: app
         uses: actions/cache/restore@v4
         with: { path: simapp, key: 'live-simapp-${{ steps.key.outputs.k }}' }
@@ -103,6 +103,7 @@ jobs:
         run: |
           set -o pipefail
           npx expo prebuild --platform ios --clean
+          python3 tools/live-test/touch-probe.py ios/RoadLessTravelled/AppDelegate.swift
           cd ios
           xcodebuild -workspace RoadLessTravelled.xcworkspace -scheme RoadLessTravelled -configuration Release \
             -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath build ARCHS=arm64 ONLY_ACTIVE_ARCH=NO \

@@ -24,6 +24,8 @@ else
   SERVER=http://localhost:8787; WHO=kara-iphone
   xcrun simctl install "$SIM" "$APP"
   for p in location-always location motion photos; do xcrun simctl privacy "$SIM" grant $p $ID || true; done
+  # who takes a touch back from the app (touch-probe.py)
+  xcrun simctl spawn "$SIM" log stream --style compact --predicate 'eventMessage CONTAINS "[rlt-touch]"' > "$OUT/touches.txt" 2>/dev/null & LOG=$!
   place() { xcrun simctl location "$SIM" set "$1,$2" > /dev/null 2>&1; }
   DEV=(--device "$SIM")
 fi
@@ -54,6 +56,7 @@ done
 # a new version over an old one, last: it replaces this phone's made-up data
 bash "$HERE/update.sh" "$OS" "$APP" "$OUT" $SIM | tee -a "$OUT/results.txt"; [ "${PIPESTATUS[0]}" = 0 ] || BAD=1
 if [ "$OS" = android ]; then kill $LOG; grep -E "ReactNativeJS|AndroidRuntime|FATAL|ANR in|not responding|Input dispatching" logcat.txt > app-log.txt; rm -f logcat.txt; fi
+[ "$OS" = ios ] && kill $LOG
 kill $FEED $SRV 2>/dev/null
 echo "---"; cat results.txt
 exit $BAD
