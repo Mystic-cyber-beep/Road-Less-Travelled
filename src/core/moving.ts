@@ -1,14 +1,24 @@
+import { haversine } from './geo';
 /**
  * Is the car moving? Speed readings jump about (0, 9, 0, 13 m/s within seconds, at lights or with a weak
- * signal), and a safety screen that follows each one appears and disappears under a finger. So it locks on
- * the first fast reading, and only lets go after 15 seconds without another.
+ * signal), arrive several at once after a pause, and are sometimes near zero while the place plainly moves.
+ * So every reading counts, the distance really covered counts too, and a safety screen that has appeared
+ * only goes after 15 seconds without anything fast: it must not come and go under a finger.
  */
 export const FAST = 3; // m/s
 export const HOLD = 15_000, LOST = 30_000;
-export interface Moving { trip: string | null; fastAt: number | null }
-export function stepMoving(m: Moving, trip: string | null, speed: number | null, fixAt: number | null): Moving {
-  const from = m.trip === trip ? m : { trip, fastAt: null };
-  return fixAt != null && speed != null && speed > FAST && fixAt > (from.fastAt ?? 0) ? { trip, fastAt: fixAt } : from;
+const SPAN = 6_000, OLD = 20_000, FAR = 25; // compare with the place at least 6 s ago; less than 25 m may be drift
+export interface Place { t: number; lat: number; lon: number; speed: number | null; acc: number | null }
+export interface Watch { fastAt: number | null; recent: Place[] }
+export const newWatch = (fastAt: number | null = null): Watch => ({ fastAt, recent: [] });
+export function stepWatch(w: Watch, f: Place): Watch {
+  if (w.recent.length && f.t <= w.recent[w.recent.length - 1].t) return w;
+  const good = (f.acc ?? 99) <= 30;
+  const then = good ? [...w.recent].reverse().find((p) => f.t - p.t >= SPAN) : undefined;
+  const d = then ? haversine([then.lon, then.lat], [f.lon, f.lat]) : 0;
+  const covered = !!then && d >= Math.max(FAR, f.acc ?? 0) && d / ((f.t - then.t) / 1000) > FAST;
+  const fast = covered || (f.speed != null && f.speed > FAST);
+  return { fastAt: fast ? Math.max(w.fastAt ?? 0, f.t) : w.fastAt, recent: good ? [...w.recent.filter((p) => f.t - p.t < OLD), f] : w.recent };
 }
 /** When it stops counting as moving, if nothing newer arrives. No reading at all since a fast one waits longer. */
-export const movingUntil = (m: Moving, fixAt: number | null) => (m.fastAt == null ? 0 : m.fastAt + (fixAt != null && fixAt > m.fastAt ? HOLD : LOST));
+export const movingUntil = (fastAt: number | null, fixAt: number | null) => (fastAt == null ? 0 : fastAt + (fixAt != null && fixAt > fastAt ? HOLD : LOST));

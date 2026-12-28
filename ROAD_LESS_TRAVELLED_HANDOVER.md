@@ -47,6 +47,8 @@ iPhone: owner wants a family tester ASAP, but has only her phone today. Handover
   - ☑️ **An ignored press explained and fixed in code:** the "Eyes on the road" safety screen followed every single speed reading. Those jump about, so the screen came and went every few seconds and "Back to the map" was gone when the press landed. It now locks at the first fast reading and only lets go after 15 seconds without another (30 if the signal is lost). This can happen on a real phone.
   - ☑️ **"Walk there" still said "Drive there" near a private place, fixed in code:** after "I've parked", the app waited for a shared position, and none is sent near home. It now goes by its own recording.
   - The other iPhone failure was the simulator refusing to open a link.
+  - ☑️ **Next run, same day: simulated Android again 14 of 15, with a different fault in the same part.** "Back to the map" wasn't reached, because the safety screen didn't appear at all during a simulated drive. The app trusted only the newest speed reading, which said almost zero while the phone's position was moving at 15 m/s. It now uses every reading and the distance really covered. Fixed in code, automated tests pass, being run again on both phones.
+  - 🟡 The iPhone part of that run has no result: no Mac was free to run it for two hours. It is being asked for again.
   - 🟡 Whether the safety screen had any part in the Samsung freeze isn't known. The ignored "Convoy" and "I'm 18 or over" presses on iPhone are still unexplained.
   - 📋 **Next:** both phones again with these fixes, then a new full Android build and check. Only then is one Samsung download offered, and a private iPhone build prepared.
 - 🟡 **Simulated iPhone, the run before: 11 of 14** (was 5). Start with five years of history now passes there: choices shown in under 0.1 s, recording 0.3 to 0.6 s after choosing. No TestFlight build or invitations yet.
@@ -2290,6 +2292,7 @@ development.
 
 | Date | Session summary |
 |---|---|
+| 28 Dec 2026 (later still) | The driver safety screen now judges movement from every reading and the distance covered, after it failed to appear in a simulated drive (Android 14/15). iPhone run waiting for a free Mac. No new download |
 | 28 Dec 2026 (latest) | Touch recording caught an ignored press: the driver safety screen flickered with the speed readings. Fixed in code, with "Walk there" near a private place. Simulated Android 14/15, iPhone 13/15 before those fixes; long check of 1.0.122 finished. 1.0.119 stays on the Samsung, no new download |
 | 28 Dec 2026 (late) | Simulated iPhone 5/14: update over old data passes; Save no longer moves as the car stops; inner buttons reachable with VoiceOver; one missed press unexplained. 639 automated tests pass. Both phones running again. No new download |
 | 28 Dec 2026 (evening) | Samsung Start freeze: explored roads were rebuilt in full on every map redraw; now built once and only when they change. Widget start closes the choices. Simulated Android 12/12; simulated iPhone 4/12 with the test script corrected. No new download |

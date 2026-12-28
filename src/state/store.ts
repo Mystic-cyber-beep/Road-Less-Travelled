@@ -69,7 +69,7 @@ export interface AppState {
   members: Member[];
   recording: RecordingState | null;
   autoTrack: AutoTrackState;
-  live: { distance: number; fixes: number; lastFixAt: number | null; speed: number | null; track: [number, number][] };
+  live: { distance: number; fixes: number; lastFixAt: number | null; speed: number | null; /** when it last really moved fast (core/moving.ts) */ fastAt: number | null; track: [number, number][] };
   processing: { journeyId: string; message: string } | null;
   dataVersion: number;
   themePref: 'system' | 'light' | 'dark';
@@ -126,7 +126,7 @@ export const store = new Store<AppState>({
   me: DEFAULT_ME,
   members: [],
   recording: null,
-  live: { distance: 0, fixes: 0, lastFixAt: null, speed: null, track: [] },
+  live: { distance: 0, fixes: 0, lastFixAt: null, speed: null, fastAt: null, track: [] },
   processing: null,
   dataVersion: 0,
   themePref: 'system',

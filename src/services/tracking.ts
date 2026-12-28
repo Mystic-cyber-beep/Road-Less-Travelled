@@ -1,3 +1,4 @@
+import { newWatch, stepWatch } from '../core/moving';
 import * as Location from 'expo-location';
 import * as TaskManager from 'expo-task-manager';
 import { Linking, PermissionsAndroid, Platform } from 'react-native';
@@ -362,7 +363,7 @@ export function startAutoCheck(auto: RecordingState['auto'], role: 'driver' | 'p
       id, store.get().me.id, startedAt, 'recording', role, now, store.get().purposePrefs.defaultPurpose ?? null,
     );
     await setRec({ journeyId: id, state: 'recording', seg: 0, startedAt, role, auto });
-    store.set({ live: { distance: 0, fixes: 0, lastFixAt: null, speed: null, track: [] } });
+    store.set({ live: { distance: 0, fixes: 0, lastFixAt: null, speed: null, fastAt: null, track: [] } });
     try {
       const up = await syncUpdates();
       if (up.state === 'failed') throw up.error;
@@ -437,7 +438,7 @@ async function startJourneyNow(role: 'driver' | 'passenger', activity: 'drive' |
     id, me.id, now, 'recording', role, now, store.get().purposePrefs.defaultPurpose ?? null, activity,
   );
   await setRec({ journeyId: id, state: 'recording', seg: 0, startedAt: now, role, stop: newStopWatch(now), ...(activity === 'walk' ? { activity } : {}) });
-  store.set({ live: { distance: 0, fixes: 0, lastFixAt: null, speed: null, track: [] } });
+  store.set({ live: { distance: 0, fixes: 0, lastFixAt: null, speed: null, fastAt: null, track: [] } });
   try {
     // a phone that is slow to answer still records: the request is repeated when it does
     const up = await syncUpdates();
@@ -690,7 +691,9 @@ export async function refreshLive() {
     for (const p of (walk ?? drive)!) track.push([p.lon, p.lat]);
   }
   const last = rows[rows.length - 1];
-  store.set({ live: { distance: d, fixes: rows.length, lastFixAt: last?.t ?? null, speed: last?.speed ?? null, track } });
+  // the last half minute is enough to know whether the car is moving, for an app opened in the middle of a drive
+  const fastAt = last ? rows.filter((r) => last.t - r.t < 30_000).reduce(stepWatch, newWatch(store.get().live.fastAt)).fastAt : null;
+  store.set({ live: { distance: d, fixes: rows.length, lastFixAt: last?.t ?? null, speed: last?.speed ?? null, fastAt, track } });
 }
 
 /**
