@@ -212,6 +212,12 @@ d('live sharing between accounts', () => {
     ana.live.onRecordedFixes([fix(-35.2, 138.7, { ago: 60_000, speed: 0 }), fix(-35.2, 138.7, { speed: 0 })]);
     await until(() => ana.live.liveState().sentAt != null);
     expect(other(await see(ben, id), 'Ana')).toMatchObject({ status: 'in', sharing: true, pos: { lat: -35.2 } });
+    // and with a drive still recording, whoever is waiting to be picked up is still on foot
+    ana.store.store.set({ recording: { journeyId: 'left-on', activity: 'drive', state: 'recording' } as any });
+    later(60);
+    await drive(ana, fix(-35.2, 138.7, { speed: 0 }));
+    expect(other(await see(ben, id), 'Ana').marker).toBe('walk');
+    ana.store.store.set({ recording: null });
     // no reception after the app was closed: the place still shows, nobody's position does
     airplane = true;
     ben = await boot(ben.disk);

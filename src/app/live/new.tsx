@@ -110,7 +110,7 @@ export default function NewLive() {
         <T variant="small" center>{kind === 'meet' && !pin ? 'Choose where to meet first' : 'Next you choose who to invite. Stop any time with one tap.'}</T>
       </View>
       <EndSheet which={picking ? 'spot' : null} near={mapState.userPos ?? mapState.center} title={x.pin} subtitle={x.pinSub} onClose={() => setPicking(false)}
-        onPick={(e) => { if (e) setNote(''); if (e) setPin({ lat: e.lonlat[1], lon: e.lonlat[0], name: e.name }); setPicking(false); }} />
+        onPick={(e) => { if (e) setNote(''); if (e && e.name === 'Map point') e = { ...e, name: 'Spot on the map' }; if (e) setPin({ lat: e.lonlat[1], lon: e.lonlat[0], name: e.name }); setPicking(false); }} />
     </View>
   );
 }

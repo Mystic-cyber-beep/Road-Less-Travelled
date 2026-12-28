@@ -129,7 +129,7 @@ export default function LiveSessionScreen() {
 
       <PersonSheet s={member ? s : null} m={member} onClose={() => setWho(null)} onMap={(p) => { store.set({ focus: { lonlat: p, zoom: 15, at: Date.now() } }); router.navigate('/'); }} />
       <EndSheet which={picking ? 'spot' : null} near={mapState.userPos ?? mapState.center} title="Where to meet" subtitle="Somewhere public with room to stop" onClose={() => setPicking(false)}
-        onPick={(e) => { setPicking(false); if (e) { setNote(''); setNext({ lat: e.lonlat[1], lon: e.lonlat[0], name: e.name }); } }} />
+        onPick={(e) => { setPicking(false); if (e) { setNote(''); setNext({ lat: e.lonlat[1], lon: e.lonlat[0], name: e.name === 'Map point' ? 'Spot on the map' : e.name }); } }} />
       <Sheet visible={!!next} onClose={() => setNext(null)} title={next?.name ?? ''} subtitle="Somewhere public that’s easy to find and safe to stop">
         <ScrollView style={{ flexShrink: 1 }} contentContainerStyle={{ paddingHorizontal: 20, gap: 14, paddingBottom: 6 }} keyboardShouldPersistTaps="handled">
           {next ? <SpotDetails pin={next} note={note} onNote={setNote} /> : null}

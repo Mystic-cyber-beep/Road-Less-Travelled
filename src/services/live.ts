@@ -232,7 +232,9 @@ async function take(locations: LocationObject[]) {
     const c = l.coords;
     const f = { t: l.timestamp, lat: c.latitude, lon: c.longitude, speed: c.speed ?? null, heading: c.heading ?? null, acc: c.accuracy ?? null };
     motion = stepMotion(motion, f);
-    const began = store.get().recording?.activity === 'walk' ? 'walk' as const : 'drive' as const, id = store.get().recording?.journeyId ?? null;
+    // waiting to be picked up counts as on foot, even with a drive still recording, until it really moves off
+    const riding = state.sessions.some((s) => kept.sharing.includes(s.id) && !!s.pickup && (s.pickup === 'host_rides') === s.host);
+    const began = riding || store.get().recording?.activity === 'walk' ? 'walk' as const : 'drive' as const, id = `${store.get().recording?.journeyId ?? ''}${riding ? '+ride' : ''}`;
     if (id !== travelOf) { travel = null; travelOf = id; } // a new recording says plainly what it is
     travel = stepTravel(travel, f, began);
     if (travel.as !== state.travel) set({ travel: travel.as });

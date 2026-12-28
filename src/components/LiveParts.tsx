@@ -3,7 +3,7 @@ import * as Haptics from 'expo-haptics';
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import React, { ReactNode, useEffect, useState } from 'react';
-import { Alert, Linking, Platform, Pressable, Share, View } from 'react-native';
+import { Alert, Linking, Platform, Pressable, ScrollView, Share, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LIVE_URL } from '../config/links';
 import { LonLat, haversine } from '../core/geo';
@@ -205,7 +205,7 @@ export function SpotDetails({ pin, note, onNote }: { pin: { lat: number; lon: nu
         </Row>
       ))}
       <Input label="Where exactly? (optional)" value={note} onChangeText={onNote} maxLength={140} placeholder="By the main entrance" />
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>{WHERE.map((n) => <Chip key={n} label={n} selected={note === n} onPress={() => onNote(note === n ? '' : n)} />)}</View>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 8 }}>{WHERE.map((n) => <Chip key={n} label={n} selected={note === n} onPress={() => onNote(note === n ? '' : n)} />)}</ScrollView>
     </View>
   );
 }
@@ -237,13 +237,13 @@ export function MeetingCard({ s, busy, act, onSuggest }: { s: LiveSession; busy:
             : <Row gap={10}><Button title="Works for me" icon="checkmark" kind="cta" style={{ flex: 1 }} disabled={busy} onPress={() => act(agreeSpot(s.id, sug), 'Agreed')} /><Button title="No, keep ours" kind="secondary" style={{ flex: 1 }} onPress={() => act(declineSpot(s.id))} /></Row>}
         </View>
       ) : null}
-      {m && !here && (s.agreed || s.host) ? (
+      {m && !here && (s.agreed || s.host) && (!sug || sug.mine) ? (
         <Row gap={10}>
           <Button title={walk ? 'Walk there' : 'Drive there'} icon={walk ? 'walk' : 'navigate'} style={{ flex: 1 }} onPress={() => go(googleMapsUrl([m.lon, m.lat], { navigate: true, walk }))} />
           {other ? <Button title="I’m here" icon="location" kind="secondary" style={{ flex: 1 }} disabled={busy} onPress={() => act(arrive(s.id), `${first} can see you’ve arrived`)} /> : null}
         </Row>
       ) : null}
-      {m && !here && s.agreed && me?.sharing && driving ? <Button title="I’ve parked, walk the rest" icon="walk" kind="secondary" disabled={busy} onPress={() => act(parkAndWalk().then((r) => { if (!r.ok) throw new Error(r.reason ?? 'walk'); }), 'Drive saved. Now recording your walk.')} /> : null}
+      {m && !here && s.agreed && me?.sharing && driving && !(s.pickup && (s.pickup === 'host_rides') === s.host) ? <Button title="I’ve parked, walk the rest" icon="walk" kind="secondary" disabled={busy} onPress={() => act(parkAndWalk().then((r) => { if (!r.ok) throw new Error(r.reason ?? 'walk'); }), 'Drive saved. Now recording your walk.')} /> : null}
       {Platform.OS === 'ios' && m && !here && (s.agreed || s.host) ? <Button title="Open in Apple Maps" icon="map-outline" kind="ghost" size="sm" onPress={() => go(appleMapsUrl(m, walk))} /> : null}
       {here || there ? <Button title={s.pickup ? (walk ? 'I’m in the car' : `Picked up ${first}`) : 'We’ve met'} icon="checkmark-circle" kind="cta" size="lg" disabled={busy} onPress={() => { doneMeeting(s.id).then(() => { toast('All done. Sharing has ended for both of you.', 'checkmark-circle'); router.navigate('/'); }, said); }} /> : null}
       {m && !sug && (s.agreed || s.host) && !here ? <Pressable onPress={onSuggest} accessibilityRole="button" hitSlop={8} style={{ alignSelf: 'center', padding: 4 }}><T variant="small" style={{ fontWeight: '700' }}>{other ? 'Suggest another place' : 'Change the place'}</T></Pressable> : null}

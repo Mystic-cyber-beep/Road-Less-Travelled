@@ -190,7 +190,7 @@ export function spotWarnings(p: LonLat, spots: LonLat[], roads: { h: string; m: 
 export const SPOT_WARNING: Record<SpotWarning, string> = {
   home: 'This is close to where your trips often start or end, maybe home. A public place nearby keeps that private.',
   motorway: 'This looks closest to a main road where stopping and walking may not be safe. Pick a side street, car park or entrance.',
-  'no-road': 'No road we know of comes close to here. Pick somewhere a car can stop.',
+  'no-road': 'We don’t know of a road this close. Check that a car can get in and stop here.',
 };
 
 export function appleMapsUrl(p: LivePin, walk = false): string { return `https://maps.apple.com/?daddr=${p.lat.toFixed(6)},${p.lon.toFixed(6)}&dirflg=${walk ? 'w' : 'd'}`; }

@@ -77,10 +77,11 @@ export function MeMarker() {
   const id = sharing && activity !== 'walk' ? travelMarker(look, live.travel) : markerFor(look, activity); // the same one they see
   const heading = m?.heading ?? null;
   const shown = useGlide(at, still);
-  // pictures come from the point's own properties: a picture named directly in a layer isn't drawn on Android
+  // pictures and opacity both come from the point's own properties: with either fixed in the layer, the
+  // Android emulator draws nothing at all (seen in two walkthroughs), so no layer here fixes them
   const point = useMemo((): GeoJSON.FeatureCollection => (!shown ? emptyFC : {
     type: 'FeatureCollection',
-    features: [{ type: 'Feature', geometry: { type: 'Point', coordinates: shown }, properties: { color: me.color, icon: id === 'dot' ? '' : `rlt-m-${id}`, walk: onFoot(id) ? 1 : 0, turn: heading ?? 0, nib: heading == null ? '' : 'rlt-m-nib' } }],
+    features: [{ type: 'Feature', geometry: { type: 'Point', coordinates: shown }, properties: { o: 1, color: me.color, icon: id === 'dot' ? '' : `rlt-m-${id}`, walk: onFoot(id) ? 1 : 0, turn: heading ?? 0, nib: heading == null ? '' : 'rlt-m-nib' } }],
   }), [shown?.[0], shown?.[1], me.color, id, heading]);
   return (
     <>
@@ -97,12 +98,12 @@ export function MeMarker() {
       <GeoJSONSource id="rlt-me" data={point}>
         <Layer id="rlt-me-shadow" type="circle" paint={{ 'circle-color': '#000', 'circle-opacity': 0.2, 'circle-blur': 0.6, 'circle-radius': z(7, 9, 10, 13, 13, 22, 17, 26), 'circle-pitch-alignment': 'map' }} />
         <Layer id="rlt-me-nib" type="symbol" filter={['!=', ['get', 'nib'], ''] as any}
-          layout={{ 'icon-image': ['get', 'nib'] as any, 'icon-size': NIB_AT, 'icon-offset': [0, -21], 'icon-rotate': ['get', 'turn'] as any, 'icon-rotation-alignment': 'map', 'icon-allow-overlap': true, 'icon-ignore-placement': true }} />
+          layout={{ 'icon-image': ['get', 'nib'] as any, 'icon-size': NIB_AT, 'icon-offset': [0, -21], 'icon-rotate': ['get', 'turn'] as any, 'icon-rotation-alignment': 'map', 'icon-allow-overlap': true, 'icon-ignore-placement': true }} paint={{ 'icon-opacity': ['get', 'o'] as any }} />
         <Layer id="rlt-me-disc" type="circle" paint={{ 'circle-color': ['get', 'color'] as any, 'circle-radius': DISC, 'circle-stroke-color': '#FFFFFF', 'circle-stroke-width': 2.5 }} />
         <Layer id="rlt-me-glyph" type="symbol" minzoom={10} filter={['all', ['!=', ['get', 'icon'], ''], ['==', ['get', 'walk'], 0]] as any}
-          layout={{ 'icon-image': ['get', 'icon'] as any, 'icon-size': GLYPH, 'icon-rotate': ['get', 'turn'] as any, 'icon-rotation-alignment': 'map', 'icon-allow-overlap': true, 'icon-ignore-placement': true }} />
+          layout={{ 'icon-image': ['get', 'icon'] as any, 'icon-size': GLYPH, 'icon-rotate': ['get', 'turn'] as any, 'icon-rotation-alignment': 'map', 'icon-allow-overlap': true, 'icon-ignore-placement': true }} paint={{ 'icon-opacity': ['get', 'o'] as any }} />
         <Layer id="rlt-me-walk" type="symbol" minzoom={10} filter={['==', ['get', 'walk'], 1] as any}
-          layout={{ 'icon-image': ['get', 'icon'] as any, 'icon-size': GLYPH, 'icon-allow-overlap': true, 'icon-ignore-placement': true }} />
+          layout={{ 'icon-image': ['get', 'icon'] as any, 'icon-size': GLYPH, 'icon-allow-overlap': true, 'icon-ignore-placement': true }} paint={{ 'icon-opacity': ['get', 'o'] as any }} />
       </GeoJSONSource>
     </>
   );
@@ -135,7 +136,7 @@ export function PeopleLayers({ sessions, now, onPress }: { sessions: LiveSession
   }), [list]);
   const meets = useMemo((): GeoJSON.FeatureCollection => ({
     type: 'FeatureCollection',
-    features: sessions.filter((s) => s.meeting && s.endsAt > now).map((s) => ({ type: 'Feature', properties: { name: s.meeting!.name ?? 'Meeting place' }, geometry: { type: 'Point', coordinates: [s.meeting!.lon, s.meeting!.lat] } })),
+    features: sessions.filter((s) => s.meeting && s.endsAt > now).map((s) => ({ type: 'Feature', properties: { o: 1, name: s.meeting!.name ?? 'Meeting place' }, geometry: { type: 'Point', coordinates: [s.meeting!.lon, s.meeting!.lat] } })),
   }), [sessions, now]);
   const halo = t.dark ? '#1B2620' : '#FBF7EE';
   return (
@@ -150,7 +151,7 @@ export function PeopleLayers({ sessions, now, onPress }: { sessions: LiveSession
         <Layer id="rlt-meeting-disc" type="circle" paint={{ 'circle-color': t.cta, 'circle-radius': z(7, 6, 13, 12), 'circle-stroke-color': '#fff', 'circle-stroke-width': 3 }} />
         <Layer id="rlt-meeting-core" type="circle" paint={{ 'circle-color': '#fff', 'circle-radius': z(7, 2, 13, 4) }} />
         <Layer id="rlt-meeting-name" type="symbol" minzoom={9} layout={{ 'text-field': ['get', 'name'] as any, 'text-font': ['Noto Sans Bold'], 'text-size': 13, 'text-anchor': 'top', 'text-offset': [0, 1.2], 'text-max-width': 10, 'text-optional': true }}
-          paint={{ 'text-color': t.text, 'text-halo-color': halo, 'text-halo-width': 2 }} />
+          paint={{ 'text-color': t.text, 'text-halo-color': halo, 'text-halo-width': 2, 'text-opacity': ['get', 'o'] as any }} />
       </GeoJSONSource>
       <GeoJSONSource id="rlt-people" data={fc} hitbox={{ top: 22, bottom: 22, left: 22, right: 22 }}
         onPress={(e) => {
@@ -159,7 +160,7 @@ export function PeopleLayers({ sessions, now, onPress }: { sessions: LiveSession
           if (hit) onPress?.(hit.s, hit.m);
         }}>
         <Layer id="rlt-people-nib" type="symbol" filter={['!=', ['get', 'nib'], ''] as any}
-          layout={{ 'icon-image': ['get', 'nib'] as any, 'icon-size': NIB_AT, 'icon-offset': [0, -21], 'icon-rotate': ['get', 'turn'] as any, 'icon-rotation-alignment': 'map', 'icon-allow-overlap': true, 'icon-ignore-placement': true }} />
+          layout={{ 'icon-image': ['get', 'nib'] as any, 'icon-size': NIB_AT, 'icon-offset': [0, -21], 'icon-rotate': ['get', 'turn'] as any, 'icon-rotation-alignment': 'map', 'icon-allow-overlap': true, 'icon-ignore-placement': true }} paint={{ 'icon-opacity': ['get', 'o'] as any }} />
         <Layer id="rlt-people-disc" type="circle" paint={{ 'circle-color': ['get', 'color'] as any, 'circle-opacity': ['get', 'o'] as any, 'circle-radius': DISC, 'circle-stroke-color': '#FFFFFF', 'circle-stroke-width': 2.5 }} />
         <Layer id="rlt-people-glyph" type="symbol" minzoom={10} filter={['all', ['!=', ['get', 'icon'], ''], ['==', ['get', 'walk'], 0]] as any}
           layout={{ 'icon-image': ['get', 'icon'] as any, 'icon-size': GLYPH, 'icon-rotate': ['get', 'turn'] as any, 'icon-rotation-alignment': 'map', 'icon-allow-overlap': true, 'icon-ignore-placement': true }} paint={{ 'icon-opacity': ['get', 'o'] as any }} />
@@ -168,10 +169,10 @@ export function PeopleLayers({ sessions, now, onPress }: { sessions: LiveSession
         {/* names collapse zoomed out; how old it is appears closer in */}
         <Layer id="rlt-people-name" type="symbol" minzoom={8} maxzoom={12}
           layout={{ 'text-field': ['get', 'name'] as any, 'text-font': ['Noto Sans Bold'], 'text-size': 12.5, 'text-anchor': 'top', 'text-offset': [0, 1.3], 'text-optional': true }}
-          paint={{ 'text-color': t.text, 'text-halo-color': halo, 'text-halo-width': 2 }} />
+          paint={{ 'text-color': t.text, 'text-halo-color': halo, 'text-halo-width': 2, 'text-opacity': ['get', 'o'] as any }} />
         <Layer id="rlt-people-label" type="symbol" minzoom={12}
           layout={{ 'text-field': ['format', ['get', 'name'], { 'font-scale': 1 }, '\n', {}, ['get', 'line'], { 'font-scale': 0.85 }] as any, 'text-font': ['Noto Sans Bold'], 'text-size': 13.5, 'text-anchor': 'top', 'text-offset': [0, 1.65], 'text-max-width': 16, 'text-optional': true }}
-          paint={{ 'text-color': t.text, 'text-halo-color': halo, 'text-halo-width': 2 }} />
+          paint={{ 'text-color': t.text, 'text-halo-color': halo, 'text-halo-width': 2, 'text-opacity': ['get', 'o'] as any }} />
       </GeoJSONSource>
     </>
   );
