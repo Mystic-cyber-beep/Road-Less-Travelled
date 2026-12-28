@@ -14,5 +14,6 @@ appId: app.roadlesstravelled
 - extendedWaitUntil: { visible: 'Eyes on the road', timeout: 20000 }
 - takeScreenshot: 08-driver-locked
 - tapOn: 'Back to the map'
+- extendedWaitUntil: { notVisible: 'Eyes on the road|Share my journey', timeout: 15000 }
 - runScript: { file: step.js, env: { STEP: 'me' } }
 - runFlow: finish.yaml
