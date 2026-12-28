@@ -2,7 +2,7 @@
 # The live-sharing walkthrough: the same steps on an Android emulator or an iPhone simulator, against
 # the throwaway server.   run.sh android <app.apk> <out>    |    run.sh ios <App.app> <out> <simulator id>
 set -u
-OS="$1"; APP="$2"; OUT="$(mkdir -p "$3" && cd "$3" && pwd)"; SIM="${4:-}"
+OS="$1"; APP="$(cd "$(dirname "$2")" && pwd)/$(basename "$2")"; OUT="$(mkdir -p "$3" && cd "$3" && pwd)"; SIM="${4:-}"
 HERE="$(cd "$(dirname "$0")" && pwd)"; ID=app.roadlesstravelled
 npx tsx "$HERE/server.ts" > "$OUT/server.txt" 2>&1 &
 SRV=$!
@@ -43,6 +43,8 @@ for f in "$HERE"/flows/[0-9]*.yaml; do
   # every part starts from the same place, whatever the one before it did
   curl -s "http://127.0.0.1:8788/reception?on=1" > /dev/null
 done
+# a new version over an old one, last: it replaces this phone's made-up data
+bash "$HERE/update.sh" "$OS" "$APP" "$OUT" $SIM | tee -a "$OUT/results.txt"; [ "${PIPESTATUS[0]}" = 0 ] || BAD=1
 if [ "$OS" = android ]; then kill $LOG; grep -E "ReactNativeJS|AndroidRuntime|FATAL|ANR in|not responding|Input dispatching" logcat.txt > app-log.txt; rm -f logcat.txt; fi
 kill $FEED $SRV 2>/dev/null
 echo "---"; cat results.txt
