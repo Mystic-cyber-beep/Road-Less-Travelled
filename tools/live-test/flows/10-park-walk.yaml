@@ -1,8 +1,9 @@
 # Meet Up: the app drives in, parks nearby, walks the rest; Sam sees one meet-up throughout
+# (a stretch no other part ends at: where trips often end counts as private, and nothing is sent there)
 appId: app.roadlesstravelled
 ---
 - runFlow: clear.yaml
-- runScript: { file: step.js, env: { STEP: 'me?from=-35.0200,138.8000&to=-35.0160,138.8040&speed=12' } }
+- runScript: { file: step.js, env: { STEP: 'me?from=-35.0600,138.7600&to=-35.0560,138.7640&speed=12' } }
 - runFlow: { file: go.yaml, env: { LINK: 'roadlesstravelled://live/new?kind=meet' } }
 - runFlow: gate.yaml
 - extendedWaitUntil: { visible: 'Where to meet.*', timeout: 20000 }
@@ -21,7 +22,7 @@ appId: app.roadlesstravelled
 - scrollUntilVisible: { element: 'I.ve parked, walk the rest', direction: DOWN, centerElement: true, timeout: 60000 }
 - takeScreenshot: 10-drive-there
 - tapOn: 'I.ve parked, walk the rest'
-- runScript: { file: step.js, env: { STEP: 'me?to=-35.0150,138.8060&speed=1.4' } }
+- runScript: { file: step.js, env: { STEP: 'me?to=-35.0550,138.7660&speed=1.4' } }
 - extendedWaitUntil: { visible: 'Walk there', timeout: 40000 }
 - takeScreenshot: 10-walking-the-rest
 - runScript: { file: step.js, env: { STEP: check, WANT: 'sharing=1,marker=walk' } }
