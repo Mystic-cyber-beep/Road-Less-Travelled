@@ -94,9 +94,8 @@ export function MapRangeSummary({ range, map, loading, onChange }: { range: Extr
     : !map || !map.journeys ? 'Nothing recorded in this time.'
     : [`${map.journeys} ${map.journeys === 1 ? 'journey' : 'journeys'}`, map.driveKm >= 0.05 ? `${fmtKm(map.driveKm * 1000)} driven` : '', map.walkKm >= 0.05 ? `${fmtKm(map.walkKm * 1000)} walked` : '', map.ms >= 60_000 ? fmtDuration(Math.round(map.ms / 60_000)) : ''].filter(Boolean).join(' · ');
   return (
-    <View style={{ backgroundColor: t.overlay, borderRadius: radius.lg, paddingVertical: 10, paddingHorizontal: 14, borderWidth: 1, borderColor: t.border, flexDirection: 'row', alignItems: 'center', gap: 10 }}
-      accessible accessibilityLabel={`Showing ${range.label}. ${text}`}>
-      <Pressable onPress={onChange} style={{ flex: 1 }} accessibilityRole="button" accessibilityLabel={`Change the time shown: ${range.label}`}>
+    <View style={{ backgroundColor: t.overlay, borderRadius: radius.lg, paddingVertical: 10, paddingHorizontal: 14, borderWidth: 1, borderColor: t.border, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+      <Pressable onPress={onChange} style={{ flex: 1 }} accessibilityRole="button" accessibilityLabel={`Change the time shown: ${range.label}. ${text}`}>
         <T style={{ fontWeight: '800' }}>{range.label}</T>
         <T variant="small">{text}</T>
       </Pressable>

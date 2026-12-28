@@ -2,7 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { TRACING, touchWait, trace } from '../services/trace';
 import React, { ReactNode, createContext, useContext } from 'react';
 import {
-  ActivityIndicator, Pressable, StyleProp, StyleSheet, Switch, Text, TextInput, TextInputProps, TextStyle, View, ViewStyle,
+  ActivityIndicator, Platform, Pressable, StyleProp, StyleSheet, Switch, Text, TextInput, TextInputProps, TextStyle, View, ViewStyle,
 } from 'react-native';
 import { Theme, cardShadow, radius, useTheme } from '../theme';
 
@@ -157,12 +157,22 @@ export function Section({ title, children, right, style }: { title?: string; chi
   );
 }
 
-export function ListItem({ icon, iconColor, title, subtitle, right, onPress, danger, chevron = !!onPress }: {
+/**
+ * A pressable row with another button inside it. The iPhone reads a pressable as one single thing, so with
+ * VoiceOver the inner button couldn't be reached at all: there the row steps back, and its words become the
+ * item that is read and pressed (a press on them still lands on the row).
+ */
+export const holdsButtons = Platform.OS === 'ios' ? { accessible: false as const } : {};
+export const rowWords = (label: string) => (Platform.OS === 'ios' ? { accessible: true as const, accessibilityRole: 'button' as const, accessibilityLabel: label } : {});
+
+export function ListItem({ icon, iconColor, title, subtitle, right, onPress, danger, chevron = !!onPress, checked }: {
   icon?: IconName; iconColor?: string; title: string; subtitle?: string; right?: ReactNode; onPress?: () => void; danger?: boolean; chevron?: boolean;
+  /** a row that is one on/off switch */ checked?: boolean;
 }) {
   const t = useTheme();
   return (
-    <Pressable onPress={onPress} disabled={!onPress} accessibilityRole={onPress ? 'button' : undefined} accessibilityLabel={right ? undefined : subtitle ? `${title}, ${subtitle}` : title} style={({ pressed }) => [{ flexDirection: 'row', alignItems: 'center', paddingVertical: 12, gap: 14 }, pressed && { opacity: 0.6 }]}>
+    <Pressable onPress={onPress} disabled={!onPress} accessibilityRole={onPress ? 'button' : undefined} accessibilityLabel={right ? undefined : subtitle ? `${title}, ${subtitle}` : title}
+      {...(checked !== undefined && Platform.OS === 'ios' ? { accessibilityRole: 'switch' as const, accessibilityState: { checked }, accessibilityLabel: subtitle ? `${title}, ${subtitle}` : title } : {})} style={({ pressed }) => [{ flexDirection: 'row', alignItems: 'center', paddingVertical: 12, gap: 14 }, pressed && { opacity: 0.6 }]}>
       {icon ? (
         <View style={{ width: 36, height: 36, borderRadius: 10, backgroundColor: (iconColor ?? (danger ? t.danger : t.primary)) + '22', alignItems: 'center', justifyContent: 'center' }}>
           <Ionicons name={icon} size={19} color={iconColor ?? (danger ? t.danger : t.primary)} />
@@ -191,6 +201,7 @@ export function ToggleRow({ title, subtitle, value, onChange, icon }: { title: s
       title={title}
       subtitle={subtitle}
       chevron={false}
+      checked={value}
       onPress={() => onChange(!value)}
       right={<Switch value={value} onValueChange={onChange} accessibilityLabel={title} trackColor={{ true: t.primary, false: t.border }} thumbColor="#fff" />}
     />

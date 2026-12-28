@@ -10,7 +10,7 @@ import { LifeMappedCard } from '../../components/LifeMapped';
 import { DayGroup, groupByDay } from '../../core/lifeMapped';
 import { BigStat, PillRow, PurposePill, ScreenHeader, StatusShield } from '../../components/brand';
 import { PurposeSheet } from '../../components/PurposeSheet';
-import { Button, Row, T } from '../../components/ui';
+import { Button, Row, T, holdsButtons, rowWords } from '../../components/ui';
 import { LonLat, decodePolyline } from '../../core/geo';
 import { Purpose, PURPOSES, effectivePurpose, isPurpose } from '../../core/purpose';
 import { getDb } from '../../data/db';
@@ -286,10 +286,10 @@ function TripRow({ j, onTag }: { j: JourneyRow; onTag: () => void }) {
     j.status === 'processing' ? { label: 'Colouring in roads…', color: t.accent, icon: 'time' } : null;
   const name = j.title ?? (walk ? 'Walk' : j.role === 'passenger' ? 'Passenger trip' : 'Drive');
   return (
-    <Pressable onPress={() => router.push(`/journey/${j.id}`)} accessibilityLabel={`${name}, ${time}`}
+    <Pressable onPress={() => router.push(`/journey/${j.id}`)} accessibilityLabel={`${name}, ${time}`} {...holdsButtons}
       style={({ pressed }) => [{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 16, paddingVertical: 8 }, pressed && { backgroundColor: t.cardAlt }]}>
       <View style={{ width: 4, alignSelf: 'stretch', borderRadius: 2, backgroundColor: walk ? WALK_COLOR : PURPOSES[purpose].color }} />
-      <View style={{ flex: 1, minWidth: 0 }}>
+      <View style={{ flex: 1, minWidth: 0 }} {...rowWords(`${name}, ${time}, ${status ? status.label : fmtKm(j.distance_m)}`)}>
         <T style={{ fontWeight: '700', fontSize: 15 }} numberOfLines={1}>{name}</T>
         {status ? (
           <Row gap={6}><Ionicons name={status.icon as any} size={13} color={status.color} /><T variant="small" color={status.color} numberOfLines={1} style={{ flex: 1 }}>{status.label}</T></Row>

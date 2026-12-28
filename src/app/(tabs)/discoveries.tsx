@@ -12,7 +12,7 @@ import { SceneArt } from '../../components/art';
 import { PlacePhoto, SavedPlacePhoto } from '../../components/PlacePhoto';
 import { PLACE_ART, categoryArt } from '../../components/artMap';
 import { FilterChips, ScreenHeader, Segmented, StatusShield, StatusTag } from '../../components/brand';
-import { Button, Card, Row, T } from '../../components/ui';
+import { Button, Card, Row, T, holdsButtons, rowWords } from '../../components/ui';
 import { LonLat, haversine } from '../../core/geo';
 import { PLACE_KINDS, Place, PlaceKind, kindsLabel, placeLabel, placeNotes, withContext, THEMED_KINDS } from '../../core/places';
 
@@ -300,7 +300,7 @@ function DiscoveryCard({ d }: { d: Discovery }) {
   const art = categoryArt(d.category);
   const photo = d.photos.find((p) => p.local)?.local;
   return (
-    <Pressable onPress={() => router.push({ pathname: '/discovery/[id]', params: { id: d.id, ...(d.mine ? {} : { family: '1' }) } })}
+    <Pressable onPress={() => router.push({ pathname: '/discovery/[id]', params: { id: d.id, ...(d.mine ? {} : { family: '1' }) } })} {...holdsButtons}
       style={({ pressed }) => [{ marginHorizontal: 16, borderRadius: radius.lg, overflow: 'hidden', backgroundColor: t.card, flexDirection: 'row', borderWidth: t.dark ? 1 : 0, borderColor: t.border,
         shadowColor: t.shadow, shadowOpacity: t.dark ? 0 : 0.07, shadowRadius: 10, shadowOffset: { width: 0, height: 3 }, elevation: t.dark ? 0 : 2 }, pressed && { opacity: 0.88 }]}>
       {photo ? (
@@ -311,7 +311,7 @@ function DiscoveryCard({ d }: { d: Discovery }) {
           {d.mine ? <View style={{ position: 'absolute', left: 0, top: 0 }}><SavedPlacePhoto discoveryId={d.id} lonlat={[d.lon, d.lat]} width={112} height={124} /></View> : null}
         </View>
       )}
-      <View style={{ flex: 1, padding: 12, gap: 4 }}>
+      <View style={{ flex: 1, padding: 12, gap: 4 }} {...rowWords([d.title, c.label, d.ownerName, d.note].filter(Boolean).join(', '))}>
         <Row gap={6}>
           <View style={{ backgroundColor: c.color, borderRadius: radius.pill, paddingHorizontal: 8, paddingVertical: 2 }}>
             <T variant="small" color="#fff" style={{ fontWeight: '800', fontSize: 11 }}>{c.label}</T>
@@ -322,7 +322,7 @@ function DiscoveryCard({ d }: { d: Discovery }) {
         {d.note ? <T variant="small" numberOfLines={2}>{d.note}</T> : null}
         <T variant="small">{d.wish ? 'On your list since ' + fmtDate(d.created_at) : fmtDate(d.visited_at)}{d.photos.length ? ` · ${d.photos.length} photo${d.photos.length > 1 ? 's' : ''}` : ''}</T>
       </View>
-      <Pressable accessibilityLabel="Show on map" hitSlop={6}
+      <Pressable accessibilityRole="button" accessibilityLabel={`Show ${d.title} on the map`} hitSlop={6}
         onPress={() => { store.set({ focus: { lonlat: [d.lon, d.lat], zoom: 15, at: Date.now() } }); router.dismissTo('/'); }}
         style={{ justifyContent: 'center', paddingHorizontal: 14 }}>
         <Ionicons name="map-outline" size={22} color={t.primary} />

@@ -31,7 +31,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ExploreMap, ExploreMapHandle, MapPin } from '../../components/ExploreMap';
 import { Patch } from '../../components/art';
 import { BrandMark } from '../../components/brand';
-import { Avatar, Button, Chip, IconButton, Row, T } from '../../components/ui';
+import { Avatar, Button, Chip, IconButton, Row, T, holdsButtons, rowWords } from '../../components/ui';
 import { Suggestion } from '../../core/explore';
 import { LonLat, haversine } from '../../core/geo';
 import { PLACE_KINDS, Place, PlaceKind, genericName, isSuggestable, kindsLabel, placeLabel, placeNotes, whyGo } from '../../core/places';
@@ -449,9 +449,9 @@ export default function ExploreScreen() {
       {/* Top: search + view chips (hidden for a driver on the move, and under Home) */}
       {!driverLocked && !showHome ? (
         <View style={{ position: 'absolute', top: insets.top + 10, left: 12, right: 12, gap: 10 }}>
-          <Pressable accessibilityRole="search" accessibilityLabel="Search a place or address" onPress={() => router.push('/search')} style={[{ height: 54, borderRadius: radius.pill, backgroundColor: t.overlay, flexDirection: 'row', alignItems: 'center', paddingLeft: 7, paddingRight: 11, gap: 10, borderWidth: 1, borderColor: t.border }, cardShadow(t)]}>
+          <Pressable accessibilityRole="search" accessibilityLabel="Search a place or address" {...holdsButtons} onPress={() => router.push('/search')} style={[{ height: 54, borderRadius: radius.pill, backgroundColor: t.overlay, flexDirection: 'row', alignItems: 'center', paddingLeft: 7, paddingRight: 11, gap: 10, borderWidth: 1, borderColor: t.border }, cardShadow(t)]}>
             <Pressable onPress={() => setHome(true)} disabled={!!recording} accessibilityRole="button" accessibilityLabel="Home" hitSlop={6} style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: t.header, alignItems: 'center', justifyContent: 'center' }}><BrandMark size={22} color={t.headerText} /></Pressable>
-            <T color={destination ? t.text : t.muted} numberOfLines={1} style={{ flex: 1 }}>{destination ? destination.name : 'Search places, towns or roads'}</T>
+            <T color={destination ? t.text : t.muted} numberOfLines={1} style={{ flex: 1 }} {...rowWords(destination ? `Search. Going to ${destination.name}` : 'Search a place or address')}>{destination ? destination.name : 'Search places, towns or roads'}</T>
             {!destination ? <Ionicons name="search" size={20} color={t.muted} /> : null}
             {destination ? (
               <Pressable hitSlop={10} accessibilityRole="button" accessibilityLabel="Clear destination" onPress={() => { store.set({ destination: null }); setPanel({ kind: 'none' }); }}>
@@ -994,12 +994,13 @@ function RecordingBar({ recording, distance, locked, lastFixAt, onPause, onResum
       ) : null}
       {ask === 'finish' ? (
         <View style={{ gap: 10 }}>
+          {/* above the others: it comes and goes as the car stops, and Save must not move under a finger */}
+          {!locked ? <Button title={walk ? 'Discard this walk' : 'Discard this drive'} kind="ghost" size="sm" onPress={() => setAsk('discard')} /> : null}
           <T variant="h2" center>{walk ? 'Finish this walk?' : 'Finish this drive?'}</T>
           <Row>
             <Button title="Not yet" size="xl" kind="secondary" style={{ flex: 1 }} onPress={() => setAsk('no')} />
             <Button title={walk ? 'Save walk' : 'Save drive'} icon="checkmark" size="xl" style={{ flex: 1 }} color={t.record} onPress={save} />
           </Row>
-          {!locked ? <Button title={walk ? 'Discard this walk' : 'Discard this drive'} kind="ghost" size="sm" onPress={() => setAsk('discard')} /> : null}
         </View>
       ) : ask === 'discard' ? (
         <View style={{ gap: 10 }}>

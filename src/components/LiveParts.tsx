@@ -18,7 +18,7 @@ import { cardShadow, fmtKm, fmtShort, radius, useTheme } from '../theme';
 import { MARKER_ART } from './MapPeople';
 import { Sheet } from './PinButton';
 import { tabBarTop, TAB_BAR } from './tabBar';
-import { Button, Card, Chip, Input, Row, T } from './ui';
+import { Button, Card, Chip, Input, Row, T, holdsButtons, rowWords } from './ui';
 
 export const KIND_ICON: Record<LiveKind, keyof typeof Ionicons.glyphMap> = { share: 'navigate', meet: 'people', convoy: 'car-sport' };
 export const sessionTitle = (s: LiveSession) => {
@@ -119,14 +119,15 @@ export function PersonRow({ s, m, now, onPress }: { s: LiveSession; m: LiveMembe
   const l = memberLine(m, now);
   const left = s.meeting && m.pos && l.fresh !== 'old' ? haversine([m.pos.lon, m.pos.lat], [s.meeting.lon, s.meeting.lat]) : null;
   const line = [l.state, l.when, l.rough ? 'rough' : null, m.pos?.low && l.fresh ? 'battery low' : null].filter(Boolean).join(' · ');
+  const asking = m.status === 'asked' && s.host, words = `${m.me ? 'You' : m.name}. ${line}`;
   return (
-    <Pressable onPress={onPress} disabled={!onPress} accessibilityRole="button" accessibilityLabel={`${m.me ? 'You' : m.name}. ${line}`} style={({ pressed }) => [{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 9 }, pressed && { opacity: 0.6 }]}>
+    <Pressable onPress={onPress} disabled={!onPress} accessibilityRole="button" accessibilityLabel={words} {...(asking ? holdsButtons : {})} style={({ pressed }) => [{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 9 }, pressed && { opacity: 0.6 }]}>
       <View style={{ opacity: l.fresh === 'old' || (!m.pos && m.status === 'in') ? 0.5 : 1 }}><MarkerBadge marker={m.marker} color={m.color} /></View>
-      <View style={{ flex: 1, minWidth: 0 }}>
+      <View style={{ flex: 1, minWidth: 0 }} {...(asking ? rowWords(words) : {})}>
         <T style={{ fontWeight: '800' }} numberOfLines={1}>{m.me ? `${m.name} (you)` : m.name}{m.host && s.kind === 'convoy' ? ' · host' : ''}</T>
         <T variant="small" numberOfLines={2}>{line}{left != null && left > 150 ? `\n${fmtKm(left)} to go, very roughly ${onFoot(m.marker) ? aboutWalkMinutes(left) : aboutMinutes(left)} min${onFoot(m.marker) ? ' on foot' : ''}` : ''}</T>
       </View>
-      {m.status === 'asked' && s.host ? (
+      {asking ? (
         <Row gap={6}>
           <Button title="No" kind="secondary" size="sm" onPress={() => admit(s.id, m.id, false).catch(said)} />
           <Button title="Let in" size="sm" onPress={() => admit(s.id, m.id, true).catch(said)} />

@@ -9,7 +9,7 @@ import { APP_LABEL } from '../../core/linkImport';
 import { PinThumb, Sheet } from '../../components/PinButton';
 import { Segmented } from '../../components/brand';
 import { EmptyCard } from '../../components/EmptyCard';
-import { Button, Row, T } from '../../components/ui';
+import { Button, Row, T, holdsButtons, rowWords } from '../../components/ui';
 import { Board, BoardDay, Pin, centreOf, dayEstimate, itinerary, pinAsPlace, pinLabel } from '../../core/pins';
 import { fmtDuration } from '../../core/outings';
 import { haversine } from '../../core/geo';
@@ -148,11 +148,11 @@ function MapView({ board, pins, width, onMenu }: { board: Board; pins: Pin[]; wi
         <Button title="Open the map" icon="map" size="sm" kind="secondary" onPress={openAll} />
       </Row>
       {pins.map((p, i) => (
-        <Pressable key={p.id} onPress={() => setSel(p.id)} onLongPress={() => onMenu(p)} accessibilityRole="button"
+        <Pressable key={p.id} onPress={() => setSel(p.id)} onLongPress={() => onMenu(p)} accessibilityRole="button" {...holdsButtons}
           style={{ flexDirection: 'row', alignItems: 'center', gap: 10, padding: 8, borderRadius: radius.md, backgroundColor: sel === p.id ? t.cardAlt : t.card, borderWidth: 1, borderColor: sel === p.id ? t.cta : t.border }}>
           <View style={{ width: 24, height: 24, borderRadius: 12, backgroundColor: t.primary, alignItems: 'center', justifyContent: 'center' }}><T style={{ color: t.primaryText, fontSize: 12, fontWeight: '800' }}>{i + 1}</T></View>
           <PinThumb pin={p} size={44} />
-          <View style={{ flex: 1 }}>
+          <View style={{ flex: 1 }} {...rowWords(`${i + 1}. ${pinLabel(p)}, ${pinSourceLine(p)}`)}>
             <T style={{ fontWeight: '800' }} numberOfLines={1}>{pinLabel(p)}</T>
             <T variant="small" numberOfLines={1}>{pinSourceLine(p)}</T>
           </View>

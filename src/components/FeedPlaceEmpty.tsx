@@ -12,7 +12,7 @@ import { showPlaceOnMap } from '../services/placeActions';
 import { openPinPicker } from '../services/pins';
 import { store } from '../state/store';
 import { radius, useTheme } from '../theme';
-import { Button, Row, T } from './ui';
+import { Button, Row, T, holdsButtons, rowWords } from './ui';
 import { EmptyCard } from './EmptyCard';
 
 /**
@@ -52,10 +52,10 @@ export function FeedPlaceEmpty({ scope, title, onWorldwide }: { scope: FeedScope
           <T variant="eyebrow">Places on the map near {name}</T>
           <T variant="small" color={t.muted}>Verified places nearby (reviewed, or a public park or beach confirmed by two sources): map places, not community posts.</T>
           {mapped.map((p) => (
-            <Pressable key={p.id} onPress={() => showPlaceOnMap(p)} accessibilityRole="button" accessibilityLabel={`${p.name}, ${PLACE_KINDS[p.kind].label}. Show on the map`}
+            <Pressable key={p.id} onPress={() => showPlaceOnMap(p)} accessibilityRole="button" accessibilityLabel={`${p.name}, ${PLACE_KINDS[p.kind].label}. Show on the map`} {...holdsButtons}
               style={{ flexDirection: 'row', alignItems: 'center', gap: 10, padding: 10, borderRadius: radius.md, backgroundColor: t.card, borderWidth: 1, borderColor: t.border }}>
               <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: PLACE_KINDS[p.kind].color }} />
-              <View style={{ flex: 1, minWidth: 0 }}>
+              <View style={{ flex: 1, minWidth: 0 }} {...rowWords(`${p.name}, ${PLACE_KINDS[p.kind].label}. Show on the map`)}>
                 <T style={{ fontWeight: '700' }} numberOfLines={1}>{p.name}</T>
                 <T variant="small">{PLACE_KINDS[p.kind].label}</T>
               </View>

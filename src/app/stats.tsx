@@ -264,8 +264,8 @@ function PatchDetail({ a, snap, unlockedAt, onClose }: { a: Achievement | null; 
   const prog = snap ? a.progress(snap) : 0;
   return (
     <Modal visible transparent animationType="fade" onRequestClose={onClose} statusBarTranslucent>
-      <Pressable onPress={onClose} style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.55)', alignItems: 'center', justifyContent: 'center', padding: 24 }}>
-        <Pressable style={{ backgroundColor: t.card, borderRadius: 28, padding: 24, alignItems: 'center', gap: 10, width: '100%', maxWidth: 380 }}>
+      <Pressable accessible={false} onPress={onClose} style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.55)', alignItems: 'center', justifyContent: 'center', padding: 24 }}>
+        <Pressable accessible={false} style={{ backgroundColor: t.card, borderRadius: 28, padding: 24, alignItems: 'center', gap: 10, width: '100%', maxWidth: 380 }}>
           <Stamp motif={ps.motif} palette={ps.palette} size={170} locked={!unlockedAt} progress={prog} seed={3} />
           <T variant="eyebrow" color={unlockedAt ? t.accent : t.muted}>{unlockedAt ? `Collected ${fmtDate(unlockedAt)}` : `${Math.round(prog * 100)}% of the way`}</T>
           <T variant="display" center>{a.title}</T>
