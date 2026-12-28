@@ -14,6 +14,8 @@ if [ "$OS" = android ]; then
   adb install -r -g "$APP"
   adb shell cmd location set-location-enabled true || true
   adb shell settings put global window_animation_scale 0
+  # the emulator's own home screen sometimes stalls and puts its message over the app; ours is still caught, in app-log.txt
+  adb shell settings put global hide_error_dialogs 1
   place() { adb emu geo fix "$2" "$1" 0 10 > /dev/null 2>&1; }
   DEV=()
 else

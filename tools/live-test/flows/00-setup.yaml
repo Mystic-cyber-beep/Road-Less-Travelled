@@ -1,6 +1,8 @@
 appId: app.roadlesstravelled
 ---
 - launchApp
+- runFlow: { when: { platform: Android, visible: '.*isn.t responding' }, commands: [{ tapOn: 'Wait' }] }
+- extendedWaitUntil: { visible: 'Let.s go|Share live|Explore', timeout: 90000 }
 - runFlow:
     when: { visible: 'Let.s go' }
     commands:
