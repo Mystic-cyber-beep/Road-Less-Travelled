@@ -15,3 +15,4 @@ appId: app.roadlesstravelled
 - takeScreenshot: 08-driver-locked
 - tapOn: 'Back to the map'
 - runScript: { file: step.js, env: { STEP: 'me' } }
+- runFlow: finish.yaml

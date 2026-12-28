@@ -9,7 +9,8 @@ appId: app.roadlesstravelled
       - tapOn: 'Let.s go'
       - tapOn: 'e\.g\. Savannah'
       - inputText: Kara
-      - hideKeyboard
+      - runFlow: { when: { platform: Android }, commands: [hideKeyboard] }
+      - runFlow: { when: { platform: iOS }, commands: [{ pressKey: Enter }] }
       - tapOn: 'Next'
       - extendedWaitUntil: { visible: 'Skip for now|Start exploring', timeout: 20000 }
       - tapOn: 'Skip for now|Start exploring'
