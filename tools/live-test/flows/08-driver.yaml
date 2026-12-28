@@ -2,10 +2,7 @@
 appId: app.roadlesstravelled
 ---
 - runScript: { file: step.js, env: { STEP: 'me?from=-35.0200,138.8000&to=-34.9700,138.8600&speed=15' } }
-- runFlow: { file: go.yaml, env: { LINK: 'roadlesstravelled:///' } }
-- runFlow:
-    when: { visible: 'Finish' }
-    file: finish.yaml
+- runFlow: clear.yaml
 - runFlow: { file: go.yaml, env: { LINK: 'roadlesstravelled://track?action=start' } }
 - extendedWaitUntil: { visible: '.*Recording.*', timeout: 40000 }
 - waitForAnimationToEnd: { timeout: 8000 }
@@ -24,5 +21,11 @@ appId: app.roadlesstravelled
       - copyTextFrom: 'Timings.*'
       - evalScript: ${console.log('stuck ' + maestro.copiedText)}
       - assertVisible: 'Back to the map should have left that screen'
+# Finish while still moving; the car stops with the question open. Save must stay where it was
+- tapOn: 'Finish'
+- extendedWaitUntil: { visible: 'Save drive', timeout: 10000 }
 - runScript: { file: step.js, env: { STEP: 'me' } }
-- runFlow: finish.yaml
+- extendedWaitUntil: { visible: 'Discard this drive', timeout: 60000 }
+- takeScreenshot: 08-stopped-while-asking
+- tapOn: 'Save drive'
+- extendedWaitUntil: { notVisible: 'Finish|Save drive|Saving.*', timeout: 30000 }

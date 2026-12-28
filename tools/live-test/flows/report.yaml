@@ -1,0 +1,7 @@
+# After a failure: which presses the app heard, and anything that held it up
+appId: app.roadlesstravelled
+---
+- openLink: 'roadlesstravelled://test-server?report=${WHAT}'
+- extendedWaitUntil: { visible: 'Timings.*', timeout: 20000 }
+- copyTextFrom: 'Timings.*'
+- evalScript: ${console.log('after ' + WHAT + ' ' + maestro.copiedText)}

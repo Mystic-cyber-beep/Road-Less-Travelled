@@ -1,13 +1,15 @@
 # Pick me up: the app is on foot; Sam drives, suggests another entrance, the app says yes, both arrive
 appId: app.roadlesstravelled
 ---
+- runFlow: clear.yaml
 - runScript: { file: step.js, env: { STEP: 'me?from=-35.0200,138.8000&to=-35.0190,138.8010&speed=1.4' } }
 - runFlow: { file: go.yaml, env: { LINK: 'roadlesstravelled://live/new?kind=meet' } }
+- runFlow: gate.yaml
 - extendedWaitUntil: { visible: 'Pick me up', timeout: 20000 }
 - tapOn: 'Pick me up'
 - tapOn: 'Where to pick me up.*'
 - tapOn: '.*[Tt]he middle of the map.*'
-- scrollUntilVisible: { element: 'Main entrance', direction: DOWN }
+- scrollUntilVisible: { element: 'Main entrance', direction: DOWN, centerElement: true }
 - tapOn: 'Main entrance'
 - takeScreenshot: 09-pick-me-up
 - tapOn: 'Ask for a pick-up'

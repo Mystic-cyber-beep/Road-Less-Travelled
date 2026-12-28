@@ -38,7 +38,8 @@ for f in "$HERE"/flows/[0-9]*.yaml; do
   T0=$(date +%s)
   if timeout 900 maestro "${DEV[@]}" test -e SERVER="$SERVER" -e WHO="$WHO" --debug-output "$OUT/debug/$n" "$f" > "$n.txt" 2>&1; then R=PASS; else R=FAIL; BAD=1; fi
   echo "$R $n ($(( $(date +%s) - T0 )) s)" | tee -a "$OUT/results.txt"
-  [ $R = PASS ] || { tail -30 "$n.txt"; if [ "$OS" = android ]; then adb exec-out screencap -p > "fail-$n.png"; else xcrun simctl io "$SIM" screenshot "fail-$n.png"; fi; }
+  [ $R = PASS ] || { tail -30 "$n.txt"; if [ "$OS" = android ]; then adb exec-out screencap -p > "fail-$n.png"; else xcrun simctl io "$SIM" screenshot "fail-$n.png"; fi
+    timeout 200 maestro "${DEV[@]}" test -e WHAT="$n" --debug-output "$OUT/debug/$n-report" "$HERE/flows/report.yaml" > "$n-report.txt" 2>&1; grep -h "after $n" "$n-report.txt" || grep -rhoE "after $n Timings.*" "$OUT/debug/$n-report" | head -1; }
   [ "$R$n" = FAIL00-setup ] && { echo "The app didn't open: nothing else can be checked." | tee -a "$OUT/results.txt"; break; }
   # every part starts from the same place, whatever the one before it did
   curl -s "http://127.0.0.1:8788/reception?on=1" > /dev/null

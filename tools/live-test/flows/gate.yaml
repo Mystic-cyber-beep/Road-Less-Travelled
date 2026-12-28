@@ -1,0 +1,9 @@
+# The one-time "18 or over" question, if this phone hasn't been asked yet. A press that does nothing is a fault:
+# it is never pressed again quietly, and what the app heard goes into the results.
+appId: app.roadlesstravelled
+---
+- runFlow:
+    when: { visible: 'I.m 18 or over' }
+    commands:
+      - tapOn: { text: 'I.m 18 or over', retryTapIfNoChange: false }
+      - extendedWaitUntil: { notVisible: 'I.m 18 or over', timeout: 20000 }

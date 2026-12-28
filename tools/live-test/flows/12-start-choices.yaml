@@ -2,8 +2,7 @@
 appId: app.roadlesstravelled
 ---
 - runScript: { file: step.js, env: { STEP: 'me' } }
-- runFlow: { file: go.yaml, env: { LINK: 'roadlesstravelled:///' } }
-- runFlow: { when: { visible: 'Finish' }, file: finish.yaml }
+- runFlow: clear.yaml
 - extendedWaitUntil: { visible: 'Start recording|Start|Start adventure', timeout: 60000 }
 - tapOn: { text: 'Start recording|Start|Start adventure', retryTapIfNoChange: false }
 - extendedWaitUntil: { visible: 'I.m driving', timeout: 30000 }

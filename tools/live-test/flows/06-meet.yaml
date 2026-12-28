@@ -2,15 +2,16 @@
 appId: app.roadlesstravelled
 ---
 - runScript: { file: step.js, env: { STEP: 'me?from=-35.0200,138.8000&to=-35.0150,138.8060&speed=10' } }
-- runFlow: { file: go.yaml, env: { LINK: 'roadlesstravelled:///' } }
+- runFlow: clear.yaml
 - runFlow:
-    when: { visible: 'Explore' }
+    when: { notVisible: 'Follow my location' }
     commands:
-      - swipe: { start: '50%, 70%', end: '50%, 35%' }
-      - tapOn: { text: 'Open the live map|Live map', optional: true }
+      - scrollUntilVisible: { element: 'Open the live map', direction: DOWN, centerElement: true }
+      - tapOn: 'Open the live map'
 - tapOn: 'Follow my location'
 - waitForAnimationToEnd: { timeout: 6000 }
 - runFlow: { file: go.yaml, env: { LINK: 'roadlesstravelled://live/new?kind=meet' } }
+- runFlow: gate.yaml
 - extendedWaitUntil: { visible: 'Where to meet.*', timeout: 20000 }
 - tapOn: 'Where to meet.*'
 - tapOn: '.*[Tt]he middle of the map.*'

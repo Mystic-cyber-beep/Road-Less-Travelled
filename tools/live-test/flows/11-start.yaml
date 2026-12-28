@@ -3,8 +3,7 @@
 appId: app.roadlesstravelled
 ---
 - runScript: { file: step.js, env: { STEP: 'me' } }
-- runFlow: { file: go.yaml, env: { LINK: 'roadlesstravelled:///' } }
-- runFlow: { when: { visible: 'Finish' }, file: finish.yaml }
+- runFlow: clear.yaml
 - runFlow: { file: go.yaml, env: { LINK: 'roadlesstravelled://test-server?history=1' } }
 - extendedWaitUntil: { visible: 'History ready', timeout: 240000 }
 - stopApp

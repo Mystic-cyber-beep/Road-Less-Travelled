@@ -1,7 +1,9 @@
 # Share my journey until I finish: a real recording, a companion watching, lost reception, Finish
 appId: app.roadlesstravelled
 ---
+- runFlow: clear.yaml
 - runFlow: { file: go.yaml, env: { LINK: 'roadlesstravelled://live/new?kind=share' } }
+- runFlow: gate.yaml
 - extendedWaitUntil: { visible: 'Start sharing', timeout: 20000 }
 - takeScreenshot: 05-share-journey
 - scrollUntilVisible: { element: 'A passenger', direction: DOWN, centerElement: true }

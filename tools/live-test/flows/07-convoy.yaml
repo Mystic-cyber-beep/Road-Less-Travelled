@@ -1,8 +1,10 @@
 # Convoy of five from different sides; one opts out; one is parked under a bridge; Take me to them
 appId: app.roadlesstravelled
 ---
+- runFlow: clear.yaml
 - runScript: { file: step.js, env: { STEP: 'me?from=-35.0200,138.8000&to=-35.0100,138.8150&speed=10' } }
 - runFlow: { file: go.yaml, env: { LINK: 'roadlesstravelled://live/new?kind=convoy' } }
+- runFlow: gate.yaml
 - extendedWaitUntil: { visible: 'Create convoy', timeout: 20000 }
 - scrollUntilVisible: { element: 'A passenger', direction: DOWN, centerElement: true }
 - tapOn: 'A passenger'
@@ -46,7 +48,7 @@ appId: app.roadlesstravelled
 - assertVisible: '.*service road.*'
 - takeScreenshot: 07-take-me-to-riley
 - tapOn: 'Close'
-- scrollUntilVisible: { element: 'Leave', direction: DOWN }
+- scrollUntilVisible: { element: 'Leave', direction: DOWN, centerElement: true }
 - tapOn: 'Leave'
 - runFlow: { file: confirm.yaml, env: { WORD: Leave } }
 - runScript: { file: step.js, env: { STEP: check, WANT: 'sharing=0,positions=0' } }

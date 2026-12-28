@@ -1,0 +1,6 @@
+# Back on the map with nothing recording, whatever the part before left behind
+appId: app.roadlesstravelled
+---
+- runFlow: { file: go.yaml, env: { LINK: 'roadlesstravelled:///' } }
+- runFlow: { when: { visible: 'Not yet' }, commands: [{ tapOn: 'Not yet' }] }
+- runFlow: { when: { visible: 'Finish' }, file: finish.yaml }
