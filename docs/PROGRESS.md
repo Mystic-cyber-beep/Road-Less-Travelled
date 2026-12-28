@@ -334,4 +334,6 @@ No install links until the gate is met (Kara's pause). Status marks: ✅ tested,
 - iPhone failures in that run were the walkthrough's: a press on something under the fixed footer (02), and a share sheet it never closed (06 onwards). Steps corrected.
 - **iPhone photos after an update:** photos were saved with their full address, and an iPhone moves the app's folder on each update, so they would have seemed to vanish. `src/services/photoHome.ts` corrects saved addresses at opening (discoveries, trips, kv); files untouched, nothing re-synced. ☑️
 - `tools/live-test/update.sh` + `olddb.py`: puts the first version's database (120 trips) in place, installs over the top, opens twice, compares everything. Runs last on both phones as `13-update`.
-- **Next:** read the new run on both phones, look at any `work` or `stall` line left, then upgrade-over-install on both before any new build is offered.
+- **Run 52213549498 (7e1cb55), Android: 14 of 14 pass.** With five years of history: press to choices 38-80 ms (was 268-1,225), choice heard in 6-23 ms (was up to 1,060), choice to recording 255-626 ms (was 880-2,368), worst pause after opening 0.8 s (was 3.7 s). The roads take 6-8 s to appear, in the background. Pauses of 0.3-0.9 s remain on the software-drawn emulator, also with no history. Database 1 -> 6 over the top: everything kept.
+- iPhone half never ran: no Mac was free on GitHub. Re-run asked for.
+- **Next:** read the iPhone run, look at any `work` or `stall` line left, then upgrade-over-install on both before any new build is offered.
