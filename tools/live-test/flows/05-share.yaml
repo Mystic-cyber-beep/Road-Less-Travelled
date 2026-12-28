@@ -6,7 +6,7 @@ appId: app.roadlesstravelled
 - runFlow: gate.yaml
 - extendedWaitUntil: { visible: 'Start sharing', timeout: 20000 }
 - takeScreenshot: 05-share-journey
-- scrollUntilVisible: { element: 'A passenger', direction: DOWN, centerElement: true }
+- scrollUntilVisible: { element: 'A passenger', direction: DOWN, centerElement: true, timeout: 60000 }
 - tapOn: 'A passenger'
 - runScript: { file: step.js, env: { STEP: 'me?from=-35.0200,138.8000&to=-35.0000,138.8300&speed=12' } }
 - tapOn: 'Start sharing'

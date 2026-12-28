@@ -1,0 +1,12 @@
+# Twice on a simulated iPhone the first press on a screen that had just opened did nothing, though the phone
+# handed it over. The same thing, many times: open the screen, press once, never twice.
+appId: app.roadlesstravelled
+---
+- runFlow: clear.yaml
+- repeat:
+    times: 12
+    commands:
+      - runFlow: { file: go.yaml, env: { LINK: 'roadlesstravelled://live' } }
+      - extendedWaitUntil: { visible: 'Convoy.*', timeout: 20000 }
+      - tapOn: { text: 'Convoy.*', retryTapIfNoChange: false }
+      - extendedWaitUntil: { visible: 'Create convoy|I.m 18 or over', timeout: 15000 }

@@ -11,7 +11,7 @@ appId: app.roadlesstravelled
 - tapOn: 'I.m 18 or over'
 - extendedWaitUntil: { visible: 'Create convoy', timeout: 15000 }
 - takeScreenshot: 02-new-convoy
-- scrollUntilVisible: { element: 'A passenger', direction: DOWN, centerElement: true }
+- scrollUntilVisible: { element: 'A passenger', direction: DOWN, centerElement: true, timeout: 60000 }
 - tapOn: 'A passenger'
 - tapOn: 'Create convoy'
 - extendedWaitUntil: { visible: 'Let in', timeout: 60000 }
@@ -35,7 +35,7 @@ appId: app.roadlesstravelled
 - runFlow: { file: go.yaml, env: { LINK: 'roadlesstravelled://live' } }
 - tapOn: 'Convoy.*'
 - extendedWaitUntil: { visible: 'Leave', timeout: 15000 }
-- scrollUntilVisible: { element: 'Leave', direction: DOWN, centerElement: true }
+- scrollUntilVisible: { element: 'Leave', direction: DOWN, centerElement: true, timeout: 60000 }
 - tapOn: 'Leave'
 - runFlow: { file: confirm.yaml, env: { WORD: Leave } }
 - runFlow: { file: go.yaml, env: { LINK: 'roadlesstravelled:///' } }

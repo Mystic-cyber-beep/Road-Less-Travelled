@@ -35,9 +35,16 @@ export MAESTRO_CLI_NO_ANALYTICS=1 MAESTRO_CLI_ANALYSIS_NOTIFICATION_DISABLED=tru
 BAD=0
 for f in "$HERE"/flows/[0-9]*.yaml; do
   n=$(basename "$f" .yaml)
-  T0=$(date +%s)
-  if timeout 900 maestro "${DEV[@]}" test -e SERVER="$SERVER" -e WHO="$WHO" --debug-output "$OUT/debug/$n" "$f" > "$n.txt" 2>&1; then R=PASS; else R=FAIL; BAD=1; fi
-  echo "$R $n ($(( $(date +%s) - T0 )) s)" | tee -a "$OUT/results.txt"
+  T0=$(date +%s); AGAIN=
+  for try in 1 2; do
+  if timeout 900 maestro "${DEV[@]}" test -e SERVER="$SERVER" -e WHO="$WHO" --debug-output "$OUT/debug/$n" "$f" > "$n.txt" 2>&1; then R=PASS; break; fi
+  R=FAIL
+  # only when the test tool itself lost the phone (its log says so), never because of what the app did
+  [ $try = 1 ] && [ "$n" != 00-setup ] && grep -rqE "Transport unreachable|Device unreachable" "$OUT/debug/$n" || break
+  AGAIN=" (second try: the test tool lost the phone the first time)"; mv "$n.txt" "$n-try1.txt"; mv "$OUT/debug/$n" "$OUT/debug/$n-try1"; sleep 10
+  done
+  [ $R = PASS ] || BAD=1
+  echo "$R $n ($(( $(date +%s) - T0 )) s)$AGAIN" | tee -a "$OUT/results.txt"
   [ $R = PASS ] || { tail -30 "$n.txt"; if [ "$OS" = android ]; then adb exec-out screencap -p > "fail-$n.png"; else xcrun simctl io "$SIM" screenshot "fail-$n.png"; fi
     timeout 200 maestro "${DEV[@]}" test -e WHAT="$n" --debug-output "$OUT/debug/$n-report" "$HERE/flows/report.yaml" > "$n-report.txt" 2>&1; grep -h "after $n" "$n-report.txt" || grep -rhoE "after $n Timings.*" "$OUT/debug/$n-report" | head -1; }
   [ "$R$n" = FAIL00-setup ] && { echo "The app didn't open: nothing else can be checked." | tee -a "$OUT/results.txt"; break; }

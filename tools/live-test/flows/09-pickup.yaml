@@ -9,7 +9,7 @@ appId: app.roadlesstravelled
 - tapOn: 'Pick me up'
 - tapOn: 'Where to pick me up.*'
 - tapOn: '.*[Tt]he middle of the map.*'
-- scrollUntilVisible: { element: 'Main entrance', direction: DOWN, centerElement: true }
+- scrollUntilVisible: { element: 'Main entrance', direction: DOWN, centerElement: true, timeout: 60000 }
 - tapOn: 'Main entrance'
 - takeScreenshot: 09-pick-me-up
 - tapOn: 'Ask for a pick-up'

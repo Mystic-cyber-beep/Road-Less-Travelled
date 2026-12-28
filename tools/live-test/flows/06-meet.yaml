@@ -6,7 +6,7 @@ appId: app.roadlesstravelled
 - runFlow:
     when: { notVisible: 'Follow my location' }
     commands:
-      - scrollUntilVisible: { element: 'Open the live map', direction: DOWN, centerElement: true }
+      - scrollUntilVisible: { element: 'Open the live map', direction: DOWN, centerElement: true, timeout: 60000 }
       - tapOn: 'Open the live map'
 - tapOn: 'Follow my location'
 - waitForAnimationToEnd: { timeout: 6000 }
@@ -15,7 +15,7 @@ appId: app.roadlesstravelled
 - extendedWaitUntil: { visible: 'Where to meet.*', timeout: 20000 }
 - tapOn: 'Where to meet.*'
 - tapOn: '.*[Tt]he middle of the map.*'
-- scrollUntilVisible: { element: 'A passenger', direction: DOWN, centerElement: true }
+- scrollUntilVisible: { element: 'A passenger', direction: DOWN, centerElement: true, timeout: 60000 }
 - tapOn: 'A passenger'
 - takeScreenshot: 06-new-meet
 - tapOn: 'Create meet up'

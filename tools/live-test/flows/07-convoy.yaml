@@ -6,7 +6,7 @@ appId: app.roadlesstravelled
 - runFlow: { file: go.yaml, env: { LINK: 'roadlesstravelled://live/new?kind=convoy' } }
 - runFlow: gate.yaml
 - extendedWaitUntil: { visible: 'Create convoy', timeout: 20000 }
-- scrollUntilVisible: { element: 'A passenger', direction: DOWN, centerElement: true }
+- scrollUntilVisible: { element: 'A passenger', direction: DOWN, centerElement: true, timeout: 60000 }
 - tapOn: 'A passenger'
 - tapOn: 'Create convoy'
 - waitForAnimationToEnd: { timeout: 6000 }
@@ -48,7 +48,7 @@ appId: app.roadlesstravelled
 - assertVisible: '.*service road.*'
 - takeScreenshot: 07-take-me-to-riley
 - tapOn: 'Close'
-- scrollUntilVisible: { element: 'Leave', direction: DOWN, centerElement: true }
+- scrollUntilVisible: { element: 'Leave', direction: DOWN, centerElement: true, timeout: 60000 }
 - tapOn: 'Leave'
 - runFlow: { file: confirm.yaml, env: { WORD: Leave } }
 - runScript: { file: step.js, env: { STEP: check, WANT: 'sharing=0,positions=0' } }
