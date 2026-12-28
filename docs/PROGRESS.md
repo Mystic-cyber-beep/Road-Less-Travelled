@@ -322,3 +322,10 @@ No install links until the gate is met (Kara's pause). Status marks: ✅ tested,
 - Xcode's cloud signing is refused with this key (NOT_AUTHORIZED), so signing now uses a temporary distribution certificate and profiles made through the API and removed after each run (`tools/ios/signing.mjs`). Run 52082262006 proved that part.
 - App Group made by Kara and assigned to both IDs. Run 52090782584 (fresh archive of a9dee08) signed and uploaded 1.0.109; Apple's status: VALID, READY_FOR_BETA_TESTING, encryption question answered. No tester groups yet.
 - **Next:** Kara makes an internal group and adds testers, then the first test on a real iPhone. Status check any time: ios.yml with `check_key=true` (read-only).
+
+### Samsung Start freeze, physical 1.0.119 (28 Dec) 🔴 open, changes ☑️ in code
+- Router: `navigate('/')` pushes a second `(tabs)` whenever another screen is on top. Now `dismissTo` everywhere, `src/app/+native-intent.ts` for links while open, guard in `src/core/__tests__/oneMap.test.ts`.
+- `src/services/startTrip.ts` + `src/components/StartPanel.tsx` replace the `Modal` StartSheet. `startJourney(…, wanted)` lets a cancelled start create nothing.
+- `src/services/trace.ts` (walkthrough builds only) and `tools/live-test/flows/11-start.yaml`: `test-server?history=1` seeds years of use, `?maps=8` puts the old fault back, `?report=x` shows the timings.
+- Unexplained: 08-driver, "Back to the map" ignored while a drive records. The flow now prints press-in/press-out, lock changes and stalls.
+- **Next:** read those timings, fix what they show, then upgrade-over-install on both phones before any new build is offered.

@@ -1,4 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
+import { TRACING, touchWait, trace } from '../services/trace';
 import React, { ReactNode, createContext, useContext } from 'react';
 import {
   ActivityIndicator, Pressable, StyleProp, StyleSheet, Switch, Text, TextInput, TextInputProps, TextStyle, View, ViewStyle,
@@ -64,7 +65,7 @@ const cardShadowLite = (t: Theme): ViewStyle => ({
 });
 
 export function Button({ title, onPress, icon, kind = 'primary', size = 'md', disabled, loading, style, color }: {
-  title: string; onPress?: () => void; icon?: IconName; kind?: 'primary' | 'secondary' | 'ghost' | 'danger' | 'accent' | 'cta';
+  title: string; onPress?: (e?: any) => void; icon?: IconName; kind?: 'primary' | 'secondary' | 'ghost' | 'danger' | 'accent' | 'cta';
   size?: 'md' | 'lg' | 'xl' | 'sm'; disabled?: boolean; loading?: boolean; style?: StyleProp<ViewStyle>; color?: string;
 }) {
   const t = useTheme();
@@ -77,6 +78,8 @@ export function Button({ title, onPress, icon, kind = 'primary', size = 'md', di
       accessibilityRole="button"
       accessibilityLabel={title}
       disabled={disabled || loading}
+      onPressIn={TRACING ? (e) => trace('press-in', { title, waited: touchWait(e) }) : undefined}
+      onPressOut={TRACING ? () => trace('press-out', { title }) : undefined}
       onPress={onPress}
       style={({ pressed }) => [
         { height: h, borderRadius: size === 'xl' ? radius.lg : radius.pill, backgroundColor: bg, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', paddingHorizontal: size === 'sm' ? 14 : 20, gap: 8 },
@@ -122,6 +125,7 @@ export function Chip({ label, selected, onPress, color, icon, dot }: { label: st
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
+      accessibilityLabel={label}
       accessibilityState={{ selected }}
       style={({ pressed }) => [
         { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 14, height: 36, borderRadius: radius.pill, backgroundColor: selected ? active : t.overlay, borderWidth: 1, borderColor: selected ? active : t.border },
@@ -158,7 +162,7 @@ export function ListItem({ icon, iconColor, title, subtitle, right, onPress, dan
 }) {
   const t = useTheme();
   return (
-    <Pressable onPress={onPress} disabled={!onPress} style={({ pressed }) => [{ flexDirection: 'row', alignItems: 'center', paddingVertical: 12, gap: 14 }, pressed && { opacity: 0.6 }]}>
+    <Pressable onPress={onPress} disabled={!onPress} accessibilityRole={onPress ? 'button' : undefined} accessibilityLabel={right ? undefined : subtitle ? `${title}, ${subtitle}` : title} style={({ pressed }) => [{ flexDirection: 'row', alignItems: 'center', paddingVertical: 12, gap: 14 }, pressed && { opacity: 0.6 }]}>
       {icon ? (
         <View style={{ width: 36, height: 36, borderRadius: 10, backgroundColor: (iconColor ?? (danger ? t.danger : t.primary)) + '22', alignItems: 'center', justifyContent: 'center' }}>
           <Ionicons name={icon} size={19} color={iconColor ?? (danger ? t.danger : t.primary)} />

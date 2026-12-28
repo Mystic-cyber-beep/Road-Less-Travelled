@@ -47,6 +47,9 @@ import { listDiscoveries, Discovery } from '../../services/discoveries';
 import { RoadInfo, explorationRoute, getHere, noLocationReason, roadInfoAt, surpriseMe } from '../../services/exploreActions';
 import { processJourney } from '../../services/processing';
 import { prefetchAround } from '../../services/roadPrefetch';
+import { StartPanel } from '../../components/StartPanel';
+import { StartChoice, chooseStart, openStart } from '../../services/startTrip';
+import { touchWait, trace } from '../../services/trace';
 import { discardJourney, finishJourney, keepRecording, pauseJourney, resumeJourney, startJourney } from '../../services/tracking';
 import { familyDiscoveries } from '../../services/sync';
 import { mapState } from '../../state/mapState';
@@ -87,7 +90,6 @@ export default function ExploreScreen() {
   const [loading, setLoading] = useState<{ what: 'surprise' | 'route'; message: string } | null>(null);
   const opId = useRef(0);
   const [follow, setFollow] = useState(false);
-  const [startOpen, setStartOpen] = useState(false);
   const [discoveries, setDiscoveries] = useState<Discovery[]>([]);
   const [famDisc, setFamDisc] = useState<any[]>([]);
   // Wander: no destination, unfamiliar roads stand out, places worth a stop appear nearby.
@@ -139,6 +141,7 @@ export default function ExploreScreen() {
   // everyone in view, in the part of the map that the buttons above and the card below leave free
   const bottomH = useRef(300);
   const { height } = useWindowDimensions();
+  useEffect(() => { trace('map-opened', { copies: ++copies }); return () => { copies--; }; }, []);
   const seeEveryone = () => {
     setFollow(false);
     const own = live.track.length ? live.track[live.track.length - 1] : here;
@@ -352,20 +355,11 @@ export default function ExploreScreen() {
     router.push({ pathname: '/discovery/[id]', params: { id: 'new', lat: String(p[1]), lon: String(p[0]) } });
   };
 
-  const start = async (choice: 'driver' | 'passenger' | 'walk') => {
-    setStartOpen(false);
-    const role = choice === 'walk' ? 'passenger' : choice;
-    const r = await startJourney(role, choice === 'walk' ? 'walk' : 'drive');
-    if (!r.ok) {
-      Alert.alert('Can’t start recording', r.reason ?? 'Unknown problem', [
-        { text: 'Help', onPress: () => router.push('/tracking-help') },
-        { text: 'OK' },
-      ]);
-      return;
-    }
+  const start = async (choice: StartChoice, wait: number | null) => {
+    if (!(await chooseStart(choice, wait))) return;
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
     setFollow(true);
-    toast(choice === 'walk' ? 'Recording your walk. You can lock your phone.' : role === 'driver' ? 'Recording. You can lock your phone or open Google Maps.' : 'Recording started — enjoy the ride!', choice === 'walk' ? 'walk' : 'radio-button-on');
+    toast(choice === 'walk' ? 'Recording your walk. You can lock your phone.' : choice === 'driver' ? 'Recording. You can lock your phone or open Google Maps.' : 'Recording started — enjoy the ride!', choice === 'walk' ? 'walk' : 'radio-button-on');
   };
 
   const finish = async () => {
@@ -568,12 +562,12 @@ export default function ExploreScreen() {
           <AdventureCard
             wander={wander} zoomedOut={zoomedOut} km={myKm} nearby={nearby} showDistance={!!here} autoLabel={autoTrackLabel(autoTrack)} autoOn={isAutoActive(autoTrack)}
             surpriseLoading={loading?.what === 'surprise'}
-            onStart={() => setStartOpen(true)} onSurprise={() => doSurprise(false)} onPlace={onPlacePress} week={week} onWander={toggleWander}
+            onStart={(e?: any) => openStart(touchWait(e))} onSurprise={() => doSurprise(false)} onPlace={onPlacePress} week={week} onWander={toggleWander}
             small={cardSmall} onToggleSmall={() => { setCardSmall(!cardSmall); kvSet('explore:cardSmall', !cardSmall).catch(() => {}); }} mine={me.color}
           />
         ) : (
           <Row gap={10}>
-            <Button title="Start adventure" icon="play" size="lg" onPress={() => setStartOpen(true)} style={{ flex: 1 }} />
+            <Button title="Start adventure" icon="play" size="lg" onPress={(e?: any) => openStart(touchWait(e))} style={{ flex: 1 }} />
             <Button title={loading?.what === 'surprise' ? 'Finding…' : 'Surprise me'} icon="dice" size="lg" kind="secondary" loading={loading?.what === 'surprise'} onPress={() => doSurprise(false)} style={{ flex: 1 }} />
           </Row>
         )}
@@ -582,16 +576,18 @@ export default function ExploreScreen() {
       {showHome ? (
         <AdventureHome hero={homeHero} nearby={nearbyWide} here={here} version={version} week={week} km={myKm}
           autoLine={{ label: isAutoActive(autoTrack) ? (autoReady === false ? 'Auto-recording needs attention' : 'Auto-recording ready') : autoTrackLabel(autoTrack).startsWith('Paused') ? autoTrackLabel(autoTrack) : 'Auto-recording off · set up', warn: isAutoActive(autoTrack) && autoReady === false }}
-          onOpenMap={() => setHome(false)} onStart={() => setStartOpen(true)}
+          onOpenMap={() => setHome(false)} onStart={(e?: any) => openStart(touchWait(e))}
           onWander={() => { setHome(false); if (!wander) toggleWander(); }}
           onPlace={(p) => { setHome(false); onPlacePress(p); setTimeout(() => mapRef.current?.flyTo(p.lonlat, 14), 250); }} />
       ) : null}
-      <StartSheet open={startOpen} onClose={() => setStartOpen(false)} onStart={start} />
+      <StartPanel bottom={clear} onStart={start} />
       <PersonSheet s={driverLocked ? null : personIn} m={personIn?.members.find((m) => m.id === person?.m) ?? null} here={here} onClose={() => setPerson(null)} />
       <MapRangeSheet visible={rangeOpen} onClose={() => setRangeOpen(false)} value={rangeMap.range} />
     </View>
   );
 }
+
+let copies = 0; // how many of this screen exist: always one (walkthrough builds check it)
 
 /** With no nearby photo yet (no location, or places still loading): a reviewed catalogue photo, rotating weekly. */
 function editorialHero(near: LonLat | null): { place: Place; sub: string } | null {
@@ -1038,38 +1034,6 @@ function RecordingBar({ recording, distance, locked, lastFixAt, onPause, onResum
         </Row>
       )}
     </View>
-  );
-}
-
-function StartSheet({ open, onClose, onStart }: { open: boolean; onClose: () => void; onStart: (r: 'driver' | 'passenger' | 'walk') => void }) {
-  const t = useTheme();
-  const insets = useSafeAreaInsets();
-  const choice = (role: 'driver' | 'passenger' | 'walk', icon: any, title: string, text: string) => (
-    <Pressable onPress={() => onStart(role)} accessibilityRole="button" accessibilityLabel={title} style={({ pressed }) => [{ flex: 1, backgroundColor: t.cardAlt, borderRadius: radius.md, paddingVertical: 16, paddingHorizontal: 8, gap: 8, alignItems: 'center' }, pressed && { opacity: 0.8 }]}>
-      <View style={{ width: 56, height: 56, borderRadius: 28, backgroundColor: role === 'walk' ? WALK_COLOR : t.primary, alignItems: 'center', justifyContent: 'center' }}>
-        <Ionicons name={icon} size={28} color={t.primaryText} />
-      </View>
-      <T variant="h2" center numberOfLines={1} adjustsFontSizeToFit>{title}</T>
-      <T variant="small" center>{text}</T>
-    </Pressable>
-  );
-  return (
-    <Modal visible={open} transparent animationType="slide" onRequestClose={onClose} statusBarTranslucent navigationBarTranslucent>
-      <Pressable style={{ flex: 1, backgroundColor: '#0006' }} onPress={onClose} />
-      <View style={{ backgroundColor: t.card, borderTopLeftRadius: 28, borderTopRightRadius: 28, padding: 20, paddingBottom: insets.bottom + 20, gap: 16 }}>
-        <View style={{ alignSelf: 'center', width: 44, height: 5, borderRadius: 3, backgroundColor: t.border }} />
-        <T variant="title" center>Who’s exploring?</T>
-        <Row gap={12} style={{ alignItems: 'stretch' }}>
-          {choice('driver', 'car-sport', 'I’m driving', 'Big simple buttons while you drive')}
-          {choice('passenger', 'happy', 'Passenger', 'Explore the map while you ride')}
-          {choice('walk', 'walk', 'Walking', 'A walk, kept apart from your drives')}
-        </Row>
-        <Row style={{ backgroundColor: t.primary + '14', padding: 12, borderRadius: radius.sm }}>
-          <Ionicons name="lock-closed" size={18} color={t.primary} />
-          <T variant="small" style={{ flex: 1 }}>Recording keeps going with your screen locked and while Google Maps is navigating.</T>
-        </Row>
-      </View>
-    </Modal>
   );
 }
 

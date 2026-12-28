@@ -14,10 +14,12 @@ import { useLiveTracking } from '../hooks/useLiveTracking';
 import { PinPickerHost } from '../components/PinButton';
 import { bootstrap, retryBootstrap } from '../services/bootstrap';
 import { note } from '../services/incidents';
+import { traceStalls } from '../services/trace';
 import { useApp } from '../state/store';
 import { cardShadow, useTheme } from '../theme';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
+traceStalls();
 
 export default function RootLayout() {
   const ready = useApp((s) => s.ready);
@@ -104,6 +106,7 @@ function AppStack() {
         headerTintColor: t.text,
         headerTitleStyle: { fontFamily: 'Barlow_700Bold', fontSize: 19 },
         headerShadowVisible: false,
+        headerBackButtonDisplayMode: 'minimal', // iPhone would otherwise print the last screen's internal name
         contentStyle: { backgroundColor: t.bg, paddingBottom: insets.bottom },
       }}
     >

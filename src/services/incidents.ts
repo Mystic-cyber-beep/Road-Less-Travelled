@@ -7,7 +7,7 @@ import { kvGet, kvSet } from '../data/db';
  */
 export type Incident = { t: number; e: IncidentKind; ms?: number; d?: string };
 export type IncidentKind = 'opened' | 'open-failed' | 'stall' | 'start' | 'start-failed' | 'live-stop-waiting' | 'finish-saved' | 'finish-failed'
-  | 'trip-stopped-saved' | 'trip-left-saved' | 'location-slow' | 'location-failed' | 'screen-failed' | 'storage-low';
+  | 'start-slow' | 'trip-stopped-saved' | 'trip-left-saved' | 'location-slow' | 'location-failed' | 'screen-failed' | 'storage-low';
 
 export const INCIDENT_TEXT: Record<IncidentKind, string> = {
   opened: 'App opened',
@@ -15,6 +15,7 @@ export const INCIDENT_TEXT: Record<IncidentKind, string> = {
   stall: 'App stopped responding for a moment',
   start: 'Trip started',
   'start-failed': 'Trip couldn’t start',
+  'start-slow': 'Starting a trip was slow',
   'live-stop-waiting': 'Stopped sharing; telling the server as soon as there’s reception',
   'finish-saved': 'Trip saved',
   'finish-failed': 'Trip couldn’t be saved (it kept recording)',

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { trace } from '../services/trace';
 import { useApp } from '../state/store';
 
 /** Is the car moving right now? Changes only when the answer does, not every second. */
@@ -19,5 +20,7 @@ export function useDriverLocked(): boolean {
   const r = useApp((s) => s.recording);
   const live = useApp((s) => s.live);
   const moving = useMoving(live.speed, live.lastFixAt);
-  return !!r && r.activity !== 'walk' && r.role === 'driver' && r.state === 'recording' && moving;
+  const locked = !!r && r.activity !== 'walk' && r.role === 'driver' && r.state === 'recording' && moving;
+  useEffect(() => { trace('locked', { locked, speed: live.speed }); }, [locked]);
+  return locked;
 }

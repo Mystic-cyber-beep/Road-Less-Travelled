@@ -9,7 +9,7 @@ const files = (dir: string): string[] => readdirSync(dir, { withFileTypes: true 
   e.isDirectory() ? (e.name === '__tests__' ? [] : files(join(dir, e.name))) : /\.tsx?$/.test(e.name) ? [join(dir, e.name)] : []);
 
 test('nothing opens a second copy of the map: every way back to a tab goes back to the one there', () => {
-  const wrong = files(join(__dirname, '../..')).filter((f) =>
+  const wrong = files(join(__dirname, '../..')).filter((f) => !f.endsWith('test-server.tsx') && // puts the old fault back on purpose, in walkthrough builds only
     /router\.(navigate|push|replace)\([^)\n]*'\/((\(tabs\)\/)?(journeys|discoveries|feed|profile|boards))?'/.test(readFileSync(f, 'utf8')));
   expect(wrong).toEqual([]);
 });

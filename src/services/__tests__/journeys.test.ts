@@ -68,6 +68,9 @@ describe('recording a drive in the background', () => {
   });
 
   test('starts a foreground location service with a persistent notification', async () => {
+    // backed out while the phone was still answering: nothing is created
+    expect(await m.tracking.startJourney('driver', 'drive', () => false)).toEqual({ ok: false });
+    expect(m.store.store.get().recording).toBeNull();
     const r = await m.tracking.startJourney('driver');
     expect(r.ok).toBe(true);
     expect(g.__loc.started).toBe(true);

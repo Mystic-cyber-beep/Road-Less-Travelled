@@ -381,7 +381,7 @@ export function startAutoCheck(auto: RecordingState['auto'], role: 'driver' | 'p
   });
 }
 
-export async function startJourney(role: 'driver' | 'passenger', activity: 'drive' | 'walk' = 'drive'): Promise<{ ok: boolean; reason?: string }> {
+export async function startJourney(role: 'driver' | 'passenger', activity: 'drive' | 'walk' = 'drive', wanted: () => boolean = () => true): Promise<{ ok: boolean; reason?: string }> {
   // permission questions can stay on screen for as long as someone likes: asked first, so they
   // never hold up Finish or anything else that is waiting its turn
   if (!(await currentRec())) {
@@ -392,7 +392,8 @@ export async function startJourney(role: 'driver' | 'passenger', activity: 'driv
       return { ok: false, reason: e?.message ?? 'Could not check location permission.' };
     }
   }
-  return transition(() => startJourneyNow(role, activity));
+  // backed out while the phone was still answering: nothing starts
+  return transition(async () => (wanted() ? startJourneyNow(role, activity) : { ok: false }));
 }
 
 async function notAllowed(activity: 'drive' | 'walk'): Promise<{ ok: false; reason: string } | null> {

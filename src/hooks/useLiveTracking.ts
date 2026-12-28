@@ -9,6 +9,7 @@ import { finishIfStopped, onLiveFixes, refreshLive } from '../services/tracking'
 export function useLiveTracking() {
   useEffect(() => {
     refreshLive().catch(() => {});
+    let before: { p: [number, number]; t: number } | null = null;
     const off = onLiveFixes((fixes) => {
       const s = store.get();
       if (!s.recording || s.recording.state !== 'recording') return;
@@ -17,7 +18,12 @@ export function useLiveTracking() {
       let speed = s.live.speed;
       for (const f of fixes) {
         n++;
-        speed = f.coords.speed ?? speed;
+        // some phones leave the speed out (iPhone says -1): then it's worked out from the last two places,
+        // because the moving driver's simpler screens depend on it
+        const said = f.coords.speed, here: [number, number] = [f.coords.longitude, f.coords.latitude], dt = before ? (f.timestamp - before.t) / 1000 : 0;
+        if (said != null && said >= 0) speed = said;
+        else if (before && dt >= 0.5 && dt < 20 && (f.coords.accuracy ?? 99) <= 30) speed = haversine(before.p, here) / dt;
+        if (!before || dt >= 0.5 || dt < 0) before = { p: here, t: f.timestamp };
         if (f.coords.accuracy != null && f.coords.accuracy > 50) continue;
         const p: [number, number] = [f.coords.longitude, f.coords.latitude];
         const last = track[track.length - 1];
