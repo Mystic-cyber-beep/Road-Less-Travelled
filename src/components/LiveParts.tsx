@@ -142,7 +142,9 @@ export function PersonSheet({ s, m, here, onClose, onMap }: { s: LiveSession | n
   const t = useTheme();
   const now = useNow(5000);
   const [more, setMore] = useState(false);
+  const walking = useWalking();
   if (!s || !m) return null;
+  const walk = iWalk(s, walking);
   const l = memberLine(m, now), g = goTo(m, s, now), first = m.name.split(' ')[0];
   const at: LonLat | null = m.pos ? [m.pos.lon, m.pos.lat] : null, me = here ?? mapState.userPos;
   const open = (url: string) => { onClose(); Linking.openURL(url).catch(() => Alert.alert('Maps', 'Couldn’t open the maps app.')); };
@@ -169,8 +171,8 @@ export function PersonSheet({ s, m, here, onClose, onMap }: { s: LiveSession | n
                 {g.warn ? <T variant="small">{g.warn}</T> : null}
               </View>
             </Row>
-            <Button title={`Take me to ${first}`} icon="navigate" kind="cta" size="lg" onPress={() => open(googleMapsUrl([g.pin.lon, g.pin.lat], { navigate: true, walk: iWalk(s) }))} />
-            {Platform.OS === 'ios' ? <Button title="Open in Apple Maps" icon="map-outline" kind="secondary" onPress={() => open(appleMapsUrl(g.pin, iWalk(s)))} /> : null}
+            <Button title={`Take me to ${first}`} icon="navigate" kind="cta" size="lg" onPress={() => open(googleMapsUrl([g.pin.lon, g.pin.lat], { navigate: true, walk }))} />
+            {Platform.OS === 'ios' ? <Button title="Open in Apple Maps" icon="map-outline" kind="secondary" onPress={() => open(appleMapsUrl(g.pin, walk))} /> : null}
           </View>
         ) : (
           <Row gap={10} style={{ backgroundColor: t.cardAlt, borderRadius: radius.md, padding: 14, alignItems: 'flex-start' }}>
@@ -211,10 +213,13 @@ export function SpotDetails({ pin, note, onNote }: { pin: { lat: number; lon: nu
   );
 }
 
+/** Is this phone recording a walk (one you started, not a guess)? */
+const useWalking = () => useApp((x) => x.recording?.state === 'recording' && !x.recording.auto && x.recording.activity === 'walk');
+
 /** Meet Up: the place both people agree on, the way there for how you travel, and "I'm here". */
 export function MeetingCard({ s, busy, act, onSuggest }: { s: LiveSession; busy: boolean; act: (p: Promise<unknown>, done?: string) => void; onSuggest: () => void }) {
   const t = useTheme();
-  const me = s.members.find((m) => m.me), other = s.members.find((m) => !m.me), walk = iWalk(s);
+  const me = s.members.find((m) => m.me), other = s.members.find((m) => !m.me), walk = iWalk(s, useWalking());
   const driving = useApp((x) => x.recording?.state === 'recording' && !x.recording.auto && x.recording.activity !== 'walk');
   const name = other?.name ?? 'the other person', first = name.split(' ')[0];
   const sug = s.suggestion, m = s.meeting;

@@ -169,6 +169,8 @@ describe('meeting places', () => {
     const me = (host: boolean, marker: any) => ({ me: true, host, marker }) as any;
     expect(iWalk({ pickup: 'host_rides', host: true, members: [me(true, 'car')] } as any)).toBe(true);
     expect(iWalk({ pickup: 'host_rides', host: false, members: [me(false, 'car')] } as any)).toBe(false);
+    // parked and walking near home: nothing has been sent, so the marker is still a car
+    expect(iWalk({ pickup: null, host: true, members: [me(true, 'car')] } as any, true)).toBe(true);
     const s = (p: any) => arriveWithin(ses({ kind: 'meet', members: [mem({ me: true })], ...p }));
     expect([s({}), s({ agreed: true }), s({ agreed: true, pickup: 'host_drives' }), s({ agreed: true, pickup: 'host_rides' }), s({ pickup: 'host_drives' })]).toEqual([null, 40, 40, null, null]);
     expect(iWalk({ pickup: null, host: true, members: [me(true, 'walkdog')] } as any)).toBe(true);

@@ -167,10 +167,11 @@ export function goTo(m: LiveMember, s: LiveSession, now: number): GoTarget {
   };
 }
 /** On foot in this one? A pick-up says so; otherwise the marker does. */
-export function iWalk(s: LiveSession): boolean {
+/** `walking`: this phone is recording a walk. It knows that before anything is sent, and near home nothing is. */
+export function iWalk(s: LiveSession, walking = false): boolean {
   const me = s.members.find((m) => m.me);
   // a driver who has parked and set off on foot is walking now, whatever the plan was
-  return (!!me && onFoot(me.marker)) || (!!s.pickup && (s.pickup === 'host_rides') === s.host);
+  return walking || (!!me && onFoot(me.marker)) || (!!s.pickup && (s.pickup === 'host_rides') === s.host);
 }
 /** About how long on foot (roads and paths are longer than a straight line). */
 export const aboutWalkMinutes = (m: number) => Math.max(1, Math.round((m * 1.3) / 80));
