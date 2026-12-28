@@ -54,6 +54,20 @@ test('services that never answer are "unknown", not fine, and the check still fi
   expect(P.verdict(c).state).toBe('risk');
 });
 
+test('a test save that is only slow is "unknown", not a fault; one that is refused is a fault', async () => {
+  const d: any = await db.getDb();
+  const run = d.runAsync;
+  try {
+    d.runAsync = never;
+    const slow = await P.preflight();
+    expect(slow.find((x) => x.key === 'saving')!.state).toBe('unknown');
+    expect(P.verdict(slow).state).toBe('risk');
+    d.runAsync = async () => { throw new Error('database or disk is full'); };
+    expect(await get('saving')).toMatchObject({ state: 'fix', fix: 'storage' });
+  } finally { d.runAsync = run; }
+  expect((await get('saving'))!.state).toBe('ok');
+});
+
 test('the report holds events, times and fixed categories: never places, links, ids or raw errors', async () => {
   const secret = 'near -34.92861,138.59994 https://x.example/a?token=1 kara@example.com 3f2b1c9e-1111-4222-8333-444455556666 /data/user/0/app/file';
   I.note('finish-failed', { ms: 1234, d: I.faultKind(new Error(`SQLITE_FULL: ${secret}`)) });

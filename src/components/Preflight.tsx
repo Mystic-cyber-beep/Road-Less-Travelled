@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useFocusEffect } from 'expo-router';
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState, Linking, Platform, Pressable, Share, View } from 'react-native';
 import { armNow } from '../services/autoTrack';
 import { Check, CheckFix, preflight, problemReport, verdict } from '../services/preflight';
@@ -40,6 +40,16 @@ export function Preflight() {
     const sub = AppState.addEventListener('change', (s) => { if (s === 'active') run(); });
     return () => sub.remove();
   }, [run]);
+
+  // the test save didn't get an answer in time: look again a few times without being asked
+  const again = useRef(0);
+  const late = !!checks?.some((c) => c.key === 'saving' && c.state === 'unknown');
+  useEffect(() => {
+    if (!late) { again.current = 0; return; }
+    if (busy || again.current >= 3) return;
+    const timer = setTimeout(() => { again.current += 1; run(); }, 3000);
+    return () => clearTimeout(timer);
+  }, [late, busy, run]);
 
   if (!checks) return <Card><T>Checking your phone…</T></Card>;
   if (!checks.length) return <Card style={{ gap: 10 }}><T>The check didn’t finish.</T><Button title="Check again" icon="refresh" kind="secondary" size="sm" loading={busy} onPress={run} /></Card>;

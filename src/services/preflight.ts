@@ -61,6 +61,8 @@ async function savingCheck(): Promise<Check> {
     return back?.v === v;
   }, TIMEOUT);
   if (r.state === 'done' && r.value) return { ...base, state: 'ok', text: 'The app can save to this phone.' };
+  // slow is not broken: right after opening, the app can be too busy to answer in time
+  if (r.state === 'late') return { ...base, state: 'unknown', text: 'The app was too busy to finish a test save. It will check again by itself. If this stays, restart the phone.' };
   return { ...base, state: 'fix', fix: 'storage', text: 'A test save didn’t work. Your saved trips aren’t affected. Check the phone’s free space, then restart the phone.' };
 }
 
