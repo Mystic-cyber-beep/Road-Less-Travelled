@@ -1,4 +1,5 @@
-# A driver on the move: only the essentials, and one big Stop
+# A driver on the move: only the essentials, and one big Stop.
+# The emulator often says 0.3 m/s while its place moves at 15: the app must still see a moving car
 appId: app.roadlesstravelled
 ---
 - runScript: { file: step.js, env: { STEP: 'me?from=-35.0200,138.8000&to=-34.9700,138.8600&speed=15' } }
