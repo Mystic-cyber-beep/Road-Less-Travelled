@@ -12,6 +12,7 @@ grep -q ready "$OUT/server.txt" || { cat "$OUT/server.txt"; exit 1; }
 if [ "$OS" = android ]; then
   SERVER=http://10.0.2.2:8787; WHO=kara-android
   adb install -r -g "$APP"
+  adb logcat -G 8M; adb logcat -c; adb logcat -v time > "$OUT/logcat.txt" 2>/dev/null & LOG=$!
   adb shell cmd location set-location-enabled true || true
   adb shell settings put global window_animation_scale 0
   # the emulator's own home screen sometimes stalls and puts its message over the app; ours is still caught, in app-log.txt
@@ -41,7 +42,7 @@ for f in "$HERE"/flows/[0-9]*.yaml; do
   # every part starts from the same place, whatever the one before it did
   curl -s "http://127.0.0.1:8788/reception?on=1" > /dev/null
 done
-if [ "$OS" = android ]; then adb logcat -d -t 3000 | grep -E "ReactNativeJS|AndroidRuntime|FATAL" > app-log.txt; fi
+if [ "$OS" = android ]; then kill $LOG; grep -E "ReactNativeJS|AndroidRuntime|FATAL|ANR in|not responding|Input dispatching" logcat.txt > app-log.txt; rm -f logcat.txt; fi
 kill $FEED $SRV 2>/dev/null
 echo "---"; cat results.txt
 exit $BAD

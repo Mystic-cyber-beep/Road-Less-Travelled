@@ -14,6 +14,15 @@ appId: app.roadlesstravelled
 - extendedWaitUntil: { visible: 'Eyes on the road', timeout: 20000 }
 - takeScreenshot: 08-driver-locked
 - tapOn: 'Back to the map'
-- extendedWaitUntil: { notVisible: 'Eyes on the road|Share my journey', timeout: 15000 }
+- waitForAnimationToEnd: { timeout: 5000 }
+- runFlow:
+    when: { visible: 'Eyes on the road|Share my journey.*' }
+    commands:
+      - takeScreenshot: 08-press-ignored
+      - runFlow: { file: go.yaml, env: { LINK: 'roadlesstravelled://test-server?report=stuck' } }
+      - extendedWaitUntil: { visible: 'Timings.*', timeout: 30000 }
+      - copyTextFrom: 'Timings.*'
+      - evalScript: ${console.log('stuck ' + maestro.copiedText)}
+      - assertVisible: 'Back to the map should have left that screen'
 - runScript: { file: step.js, env: { STEP: 'me' } }
 - runFlow: finish.yaml
