@@ -2301,6 +2301,7 @@ development.
 
 | Date | Session summary |
 |---|---|
+| 28 Dec 2026 (late night, iPhone) | Simulated iPhone 12/15, and the driver safety screen now passes there. 160 presses recorded, none taken back by iOS, so the ignored presses of the run before did not repeat and their cause is still not known. Of the three failures, two came from the simulator handing over a link 25 seconds late, one from an unclear VoiceOver name on a convoy card (fixed in code). Running again; private iPhone upload still on hold |
 | 28 Dec 2026 (late night) | Android 1.0.124 long check passed on the simulated phone, live flows 15/15 again; offered to the founder for one Samsung check. A drive straight after Android kills the app is still missed. False "Not ready to record" warning found and fixed in code for the next build |
 | 28 Dec 2026 (night, later) | Simulated iPhone 12/15: three ignored presses, each a touch that iOS took back. Recorder added to the simulator test copy to name the cause; iPhone upload stays on hold |
 | 28 Dec 2026 (night) | Simulated Android 15/15 with the movement fix; long check of 1.0.123 finished; new full build started. iPhone still waiting for a free Mac. 1.0.119 stays on the Samsung |

@@ -48,12 +48,13 @@ const VARIANTS: Record<string, TextStyle> = {
   stat: { fontSize: 26, fontWeight: '800', letterSpacing: -0.5 },
 };
 
-export function Card({ children, style, onPress }: { children: ReactNode; style?: StyleProp<ViewStyle>; onPress?: () => void }) {
+/** `label`: what a screen reader says for a card that can be pressed, when its own words (and icons) don't make a clear name. */
+export function Card({ children, style, onPress, label }: { children: ReactNode; style?: StyleProp<ViewStyle>; onPress?: () => void; label?: string }) {
   const t = useTheme();
   const base: ViewStyle = { backgroundColor: t.card, borderRadius: radius.md, padding: 16, borderWidth: t.dark ? 1 : 0, borderColor: t.border };
   if (onPress)
     return (
-      <Pressable onPress={onPress} style={({ pressed }) => [base, cardShadowLite(t), pressed && { opacity: 0.85 }, style]}>
+      <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={label} style={({ pressed }) => [base, cardShadowLite(t), pressed && { opacity: 0.85 }, style]}>
         <OffHeader>{children}</OffHeader>
       </Pressable>
     );

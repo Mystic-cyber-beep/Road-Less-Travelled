@@ -32,7 +32,7 @@ export default function Live() {
         <Section title="Now" style={{ marginTop: 4 }}>
           <View style={{ gap: 10 }}>
             {s.sessions.map((x) => (
-              <Card key={x.id} onPress={() => router.push({ pathname: '/live/[id]', params: { id: x.id } })}>
+              <Card key={x.id} label={`Open ${sessionTitle(x)}. ${leftLabel(x.endsAt, now)}, ${x.members.some((m) => m.me && m.sharing) ? 'you’re sharing' : 'you’re not sharing'}`} onPress={() => router.push({ pathname: '/live/[id]', params: { id: x.id } })}>
                 <Row gap={12}>
                   <Ionicons name={KIND_ICON[x.kind]} size={24} color={t.primary} />
                   <View style={{ flex: 1 }}>
