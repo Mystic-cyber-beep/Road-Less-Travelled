@@ -1,6 +1,6 @@
-# iPhone simulator only: the test tool plugs in a pretend touchscreen for each press. The first one it
-# makes is sometimes registered twice; iOS then loses the finger lifting and cancels the press (6 of 25
-# such first presses, never a later one, over 10 runs). So the first press is spent on the empty status bar.
+# iPhone simulator only: the test tool plugs in a pretend touchscreen for each press. After a quiet
+# minute it is sometimes registered twice; iOS then loses the finger lifting and cancels the press.
+# One press on the empty status bar takes some of those; run.sh recognises the rest (tool-press.sh).
 appId: app.roadlesstravelled
 ---
 - runFlow:

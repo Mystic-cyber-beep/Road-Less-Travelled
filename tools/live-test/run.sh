@@ -40,11 +40,15 @@ for f in "$HERE"/flows/[0-9]*.yaml; do
   n=$(basename "$f" .yaml)
   T0=$(date +%s); AGAIN=
   for try in 1 2; do
+  SEEN=$(cat "$OUT/touches.txt" 2>/dev/null | wc -l)
   if timeout 900 maestro "${DEV[@]}" test -e SERVER="$SERVER" -e WHO="$WHO" --debug-output "$OUT/debug/$n" "$f" > "$n.txt" 2>&1; then R=PASS; break; fi
   R=FAIL
-  # only when the test tool itself lost the phone (its log says so), never because of what the app did
-  [ $try = 1 ] && [ "$n" != 00-setup ] && grep -rqE "Transport unreachable|Device unreachable|Simulator device failed to open" "$OUT/debug/$n" || break
-  AGAIN=" (second try: the test tool lost the phone the first time)"; mv "$n.txt" "$n-try1.txt"; mv "$OUT/debug/$n" "$OUT/debug/$n-try1"; sleep 10
+  # only when the test tool itself went wrong (the log says so), never because of what the app did
+  [ $try = 1 ] && [ "$n" != 00-setup ] || break
+  if grep -rqE "Transport unreachable|Device unreachable|Simulator device failed to open" "$OUT/debug/$n"; then W="the test tool lost the phone"
+  elif [ "$OS" = ios ] && sleep 3 && tail -n "+$((SEEN + 1))" "$OUT/touches.txt" | bash "$HERE/tool-press.sh"; then W="the test tool's own touchscreen cancelled its press"
+  else break; fi
+  AGAIN=" (second try: $W the first time)"; mv "$n.txt" "$n-try1.txt"; mv "$OUT/debug/$n" "$OUT/debug/$n-try1"; sleep 10
   done
   [ $R = PASS ] || BAD=1
   echo "$R $n ($(( $(date +%s) - T0 )) s)$AGAIN" | tee -a "$OUT/results.txt"
