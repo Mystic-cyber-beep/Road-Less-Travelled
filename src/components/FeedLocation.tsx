@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, FlatList, Modal, Pressable, TextInput, View } from 'react-native';
+import { ActivityIndicator, FlatList, Keyboard, Modal, Pressable, TextInput, View } from 'react-native';
 import { recentFeedPlaces, rememberFeedPlace, searchFeedPlaces } from '../services/feedPlaces';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { FeedPlace, FeedScope, RegionNode, allCountries, placeOptions, regionShortcuts, scopeFromKey, scopeKey } from '../core/postRegions';
@@ -125,6 +125,7 @@ export function FeedSearch({ scope, crumbs, count, nodes, onChange, onBrowse }: 
   const local = useMemo(() => (q.trim() ? placeOptions(nodes, q, 6) : []), [q, nodes]);
   const regions = useMemo(() => regionShortcuts(nodes), [nodes]);
   const choose = (s: FeedScope) => {
+    Keyboard.dismiss(); // or it stays up over the posts
     onChange(s); setQ('');
     if (s.kind === 'place') rememberFeedPlace(s).then(() => recentFeedPlaces().then(setRecent)).catch(() => {});
   };

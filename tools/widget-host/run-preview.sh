@@ -92,6 +92,12 @@ maybe() { rm -f /tmp/ui.xml; adb shell rm -f /sdcard/ui.xml; adb shell uiautomat
 geo_now() { for k in 1 2 3; do adb emu geo fix "${1:-138.80}" "${2:--35.02}" > /dev/null 2>&1; sleep 2; done; }
 # like seek, but scrolling back up the page (for buttons above the part on screen)
 seek_up() { for k in 1 2 3 4 5 6 7 8 9; do rm -f /tmp/ui.xml; adb shell rm -f /sdcard/ui.xml; adb shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1; adb pull /sdcard/ui.xml /tmp/ui.xml > /dev/null 2>&1; if xy=$(python3 "$DIR/ui.py" /tmp/ui.xml "$1" 2>/dev/null); then adb shell input tap $xy; return 0; fi; [ $k = 9 ] || { adb shell input swipe 24 800 24 1600 400; sleep 1; }; done; tap "$1"; }
+# close the keyboard if it is up: a scroll that starts on it types letters into the search box instead
+no_keys() { adb shell dumpsys input_method 2>/dev/null | grep -q "mInputShown=true" && { adb shell input keyevent KEYCODE_BACK; sleep 1; }; return 0; }
+# the planner's button, above or below what is on screen ("Plan again" once there are results)
+plan_it() { local k; for k in 1 2 3 4 5; do maybe "^Plan again$|^Plan my adventure$" && return 0; adb shell input swipe 24 1500 24 800 400; sleep 1; done; for k in 1 2 3; do adb shell input swipe 24 800 24 1600 400; sleep 1; done; seek_up "^Plan again$|^Plan my adventure$"; }
+# Browse countries is the last chip in a row that slides sideways
+browse() { local k xy; for k in 1 2 3 4 5 6; do maybe "^Browse countries" && return 0; xy=$(python3 "$DIR/ui.py" /tmp/ui.xml "^Nearby$|^Recent: " 2>/dev/null) || break; set -- $xy; adb shell input swipe 950 "$2" 250 "$2" 400; sleep 1; done; tap "^Browse countries"; }
 # back out of stacked screens until the tab bar shows
 to_tabs() { for k in 1 2 3 4 5 6; do adb shell dumpsys window 2>/dev/null | grep -m1 mCurrentFocus | grep -q app.roadlesstravelled || { adb shell am start -W -n app.roadlesstravelled/.MainActivity > /dev/null; sleep 4; }; adb exec-out uiautomator dump /dev/tty 2>/dev/null | grep -q 'text="Discover"' && return 0; adb shell input keyevent KEYCODE_BACK; sleep 2; done; }
 appshot() { sleep "${2:-3}"; adb exec-out screencap -p > "$OUT/$1.png"; }
@@ -207,7 +213,7 @@ tap "Plan a trip|^Find an adventure|^Explore: find an adventure" && sleep 3 && {
 tap "^Half day" && sleep 1 && tap "^More time" && sleep 1 && appshot 23-plan-budget 1
 seek "^Hills & mountains" && sleep 1
 swipe_up; appshot 23-plan-2 1; swipe_up; swipe_up; appshot 23-plan-3 1
-seek "Plan my adventure" && sleep 5
+plan_it && sleep 5
 plan_wait
 appshot 24-plan-results 2; swipe_up; appshot 24-plan-results-2 2
 seek "^See the plan" && appshot 24-outing 6 && swipe_up && appshot 24-outing-2 2 && swipe_up && appshot 24-outing-3 2 && back
@@ -217,7 +223,7 @@ open_link plan 4 && unlock && tap "Mount Lofty Botanic Garden" && appshot 24-sav
 open_link plan 4 && unlock && tap "Second Falls, Waterfall Gully" && appshot 44-hills-outing 6 && swipe_up && appshot 44-hills-outing-2 2 && swipe_up && appshot 44-hills-outing-3 2 && back && back
 # themed day: an op-shop day on Saturday (real OpenStreetMap places near the emulator's location)
 open_link plan 4 && unlock && seek "^Anything good" && seek "^Op shops" && sleep 1 && appshot 47-thrift-interests 1 && swipe_up && tap "^Saturday" && appshot 47-thrift-plan 2
-swipe_up; swipe_up; seek "Plan my adventure" && sleep 5
+swipe_up; swipe_up; plan_it && sleep 5
 plan_wait
 appshot 47-thrift-results 2; swipe_up; appshot 47-thrift-results-2 2
 seek "^See the plan" && appshot 47-thrift-outing 6 && swipe_up && appshot 47-thrift-outing-2 2 && back
@@ -238,7 +244,7 @@ tap "recap" && appshot 38-recap 4 && adb shell input swipe 950 1200 120 1200 250
 back
 open_link gems && appshot 39-gems 2 && tap "^Review queue" && appshot 40-gems-review 2 && back
 open_link auto-recording && appshot 41-auto-recording 2 && back
-tap "^Discover\|" && sleep 4 && tap "^Been there" && sleep 2 && tap "Morialta Falls" && appshot 42-discovery-gem-button 3 && swipe_up && appshot 42-discovery-2 2 && back
+tap "^Discover\|" && sleep 4 && to_top && tap "^Been there" && sleep 2 && tap "Morialta Falls" && appshot 42-discovery-gem-button 3 && swipe_up && appshot 42-discovery-2 2 && back
 
 # ---- My Pins: boards overview, a board (photos, map, itinerary), plan from the board, pin picker ----
 # Sample boards (named "(sample)") come from sampleData.ts in this emulator build only.
@@ -266,7 +272,7 @@ sleep 2; tap "^(Arrange|ARRANGE)$" ; sleep 4
 adb exec-out uiautomator dump /dev/tty 2>/dev/null | grep -q "Arrange the board" && { adb shell input keyevent KEYCODE_BACK; sleep 1; }
  appshot 95-plan-board-days-saved 2 && back
 # the picker: pin a nearby place from Discover to a board
-to_tabs; tap "^Discover\|" && sleep 4 && tap "^Nearby" && sleep 2 && seek "^Pin$" && appshot 65-pin-picker 2 && tap "^Done" && sleep 1
+to_tabs; tap "^Discover\|" && sleep 4 && to_top && tap "^Nearby" && sleep 2 && seek "^Pin$" && appshot 65-pin-picker 2 && tap "^Done" && sleep 1
 open_link pins/shared 3 && appshot 66-shared-boards 2 && back
 
 # ---- Christmas afternoon feedback (25 Dec): My Pins during an active recording, and Start + Finish ----
@@ -348,22 +354,22 @@ tap "^Finish: " && sleep 2 && tap "Search a town or place" && adb shell input te
 appshot 72-ends 1
 tap "^2 h$" && sleep 1 && appshot 72-ends-budget 1
 swipe_up; tap "^Hills & mountains" && sleep 1 && appshot 72-hills-chip 1
-swipe_up; swipe_up; seek "Plan my adventure" && sleep 5
+swipe_up; swipe_up; plan_it && sleep 5
 for i in $(seq 1 36); do rm -f /tmp/ui.xml; adb shell rm -f /sdcard/ui.xml; adb shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1; adb pull /sdcard/ui.xml /tmp/ui.xml > /dev/null 2>&1; grep -q "Stops on the way\|Nothing worthwhile fits\|drive alone is longer" /tmp/ui.xml && break; sleep 5; done
 appshot 73-oneway-results 2; swipe_up; appshot 73-oneway-results-2 2
 seek "^See the plan" && appshot 73-oneway-outing 6 && swipe_up && appshot 73-oneway-outing-2 2 && swipe_up && appshot 73-oneway-outing-3 2
-tap "^Save for later" && sleep 2 && back
+seek_up "^Save for later" && sleep 2 && back
 # saved: reopen it from the planner's list (it keeps its start and finish)
 back; open_link plan 4 && unlock && appshot 74-saved-oneway 2
 # 3. The same trip in 45 min: the drive alone is longer, said plainly
-to_top; seek "^45 min$" && sleep 1 && swipe_up; swipe_up; swipe_up; seek "Plan my adventure" && sleep 8 && appshot 75-too-long 2
+to_top; seek "^45 min$" && sleep 1 && swipe_up; swipe_up; swipe_up; plan_it && sleep 8 && appshot 75-too-long 2
 back
 # 4. A future base in Bali (Ubud), finishing in Seminyak
 open_link plan 4 && unlock && sleep 2
 tap "^Start: " && sleep 2 && tap "Search a town or place" && adb shell input text "Ubud" && sleep 7 && appshot 76-bali-start-search 1 && choose "^Choose Ubud, .*Bali" "Where do you start"
 tap "^Finish: " && sleep 2 && tap "Search a town or place" && adb shell input text "Seminyak" && sleep 7 && choose "^Choose Seminyak" "Where do you finish"
 seek "^Full day" && sleep 1 && appshot 76-bali-ends 1
-swipe_up; swipe_up; swipe_up; seek "Plan my adventure" && sleep 5
+swipe_up; swipe_up; swipe_up; plan_it && sleep 5
 for i in $(seq 1 36); do rm -f /tmp/ui.xml; adb shell rm -f /sdcard/ui.xml; adb shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1; adb pull /sdcard/ui.xml /tmp/ui.xml > /dev/null 2>&1; grep -q "Stops on the way\|Nothing worthwhile fits\|drive alone is longer" /tmp/ui.xml && break; sleep 5; done
 appshot 76-bali-results 2; swipe_up; appshot 76-bali-results-2 2
 # back to the defaults (your location, round trip) for the rest of the walkthrough
@@ -373,8 +379,8 @@ back
 # An unfamiliar start typed in (26 Dec): Lorne on the Great Ocean Road, 45 min then half a day, there and back
 open_link plan 4 && unlock && sleep 2
 tap "^Start: " && sleep 2 && tap "Search a town or place" && adb shell input text "Lorne" && sleep 7 && appshot 95-plan-lorne-search 1 && choose "^Choose Lorne" "Where do you start"
-seek "^45 min$" && sleep 1 && swipe_up; swipe_up; swipe_up; seek "Plan my adventure" && sleep 8 && appshot 95-plan-lorne-45 2
-to_top; seek "^Half day" && sleep 1 && swipe_up; swipe_up; swipe_up; seek "Plan again|Plan my adventure" && sleep 8 && appshot 95-plan-lorne-half 2 && swipe_up && appshot 95-plan-lorne-half-2 2
+seek "^45 min$" && sleep 1 && swipe_up; swipe_up; swipe_up; plan_it && sleep 8 && appshot 95-plan-lorne-45 2
+to_top; seek "^Half day" && sleep 1 && swipe_up; swipe_up; swipe_up; plan_it && sleep 8 && appshot 95-plan-lorne-half 2 && swipe_up && appshot 95-plan-lorne-half-2 2
 seek "^See the plan" && appshot 95-plan-lorne-outing 6 && back
 to_top; tap "^Start: " && sleep 2 && tap "^Choose Your location" && sleep 1
 back
@@ -438,7 +444,7 @@ to_top; tap "^Moderator" && appshot 52-review-reported 3
 tap "^(Test explorer A|Explorer A)" && sleep 1 && tap "^My posts" && appshot 51-my-posts-approved 2 && tap "^Posts$"
 
 # ---- Worldwide feed (25 Dec 14:30): search any place directly, no Change first; labelled test posts ----
-fsearch() { to_top; maybe "^Clear search$"; tap "Search any place, city or country" && for w in $1; do adb shell input text "$w"; sleep 1; done && sleep 9; }
+fsearch() { no_keys; to_top; maybe "^Clear search$"; tap "Search any place, city or country" && for w in $1; do adb shell input text "$w"; sleep 1; done && sleep 9; }
 to_top; tap "^Worldwide$" ; sleep 2; appshot 59-feed-region-all 2
 swipe_up; appshot 59-feed-region-all-2 2; to_top
 fsearch "Victor %sHarbour" && appshot 78-feed-search-victor 1 && tap "^Show posts from Victor Harbo" && sleep 2 && appshot 78-feed-victor 2
@@ -448,19 +454,19 @@ fsearch "Siena" && tap "^Show posts from Siena" && sleep 2 && appshot 79-feed-si
 fsearch "Kyoto" && tap "^Show posts from Kyoto" && sleep 2 && appshot 80-feed-kyoto 2
 fsearch "Peru" && tap "^Show posts from Peru" && sleep 2 && appshot 80-feed-peru-empty 2
 fsearch "Hahndorf" && tap "^Show posts from Hahndorf" && sleep 2 && appshot 80-feed-hahndorf-empty 2 && swipe_up && appshot 80-feed-hahndorf-empty-2 1 && to_top
-to_top; tap "^Browse countries" && sleep 2 && appshot 59-feed-picker 1 && swipe_up && swipe_up && appshot 59-feed-picker-all 1 && tap "^Close place picker" ; sleep 1
+no_keys; to_top; browse && sleep 2 && appshot 59-feed-picker 1 && swipe_up && swipe_up && appshot 59-feed-picker-all 1 ; maybe "^Close place picker" ; sleep 1
 fsearch "Ubud" && appshot 59-feed-picker-search 1 && tap "^Show posts from Ubud" && sleep 2 && appshot 59-feed-bali 2
 swipe_up; appshot 59-feed-bali-2 2; to_top
-tap "^Tips: [1-9]" && sleep 3 && appshot 60-tips-thread 1
+no_keys; seek "^Tips: [1-9]" && sleep 3 && appshot 60-tips-thread 1
 tap "Add a useful tip" && adb shell input text "Test%stip:%sthe%sbest%slight%sis%searly%smorning." && sleep 1 && tap "^Send$" && sleep 2 && appshot 60-tips-added 1
-back; to_top; tap "^Worldwide$" ; sleep 2; appshot 59-feed-cleared 1
+no_keys; back; to_top; tap "^Worldwide$" ; sleep 2; appshot 59-feed-cleared 1
 
 # ---- Release blocker (25 Dec 15:31): verified-only recommendations, hidden gem nearby, report wrong place ----
 geo_now; open_link gem-nearby 6 && appshot 81-gem-nearby 3 && swipe_up && appshot 81-gem-nearby-2 1
 to_top; tap "^Half day in all" && sleep 4 && appshot 81-gem-halfday 1
 seek "^Show me something different" && sleep 3 && to_top && appshot 81-gem-different 1
 seek "^Report wrong place: " && sleep 2 && appshot 82-report-sheet 1 && tap "^Not what it says" && sleep 1 && tap "^Report and hide it" && sleep 3 && appshot 82-report-hidden 1
-back; tap "^Discover\|" && sleep 3 && tap "^Nearby" ; to_top; appshot 83-discover-verified 4 && swipe_up && appshot 83-discover-verified-2 1
+back; tap "^Discover\|" && sleep 3 && to_top && tap "^Nearby" ; to_top; appshot 83-discover-verified 4 && swipe_up && appshot 83-discover-verified-2 1
 to_top; seek "^Also show [0-9]+ unverified" && sleep 2 && appshot 83-discover-unverified 1 && swipe_up && swipe_up && appshot 83-discover-unverified-2 1
 to_top; seek "^Hide unverified map places" ; sleep 1
 tap "^Lookouts$" && sleep 2 && appshot 83-discover-lookouts 1 && tap "^Everything$" ; sleep 1
@@ -491,7 +497,8 @@ tap "^Keep it to find the location later|^Choose Tegenungan" ; sleep 3; appshot 
 adb shell am start -W -a android.intent.action.SEND -t text/plain --es android.intent.extra.TEXT "'Piazzale Michelangelo https://maps.app.goo.gl/AbCdEf123'" -n app.roadlesstravelled/.MainActivity > /dev/null; sleep 8
 appshot 89-share-maps-text 1; back
 tap "^Home\|" ; sleep 2; tap "^Home\|" ; to_map; tap "Search a place or address" && sleep 2 && adb shell input text "Australia" && sleep 8 && tap "^Go to Australia" && sleep 8 && appshot 90-world-australia 3
-tap "Fleurieu Peninsula" ; sleep 6; appshot 90-world-region-tap 2
+adb shell input tap 707 1051 ; sleep 6; # a marker drawn on the map has no text to look for
+ appshot 90-world-region-tap 2
 back; back
 
 # ---- 19:23 Samsung test: Instagram share -> Morialta -> board -> Open Instagram post -> swipe the photos; keyboard; Mount Barker ----
@@ -514,7 +521,7 @@ tap "^Coastal roads" ; sleep 1; tap "^45 min" ; sleep 1; appshot 94-scenic-coast
 gcount() { adb exec-out uiautomator dump /dev/tty 2>/dev/null | grep -o 'text="[0-9]* / [0-9]*"' | head -1; }
 dtap() { adb shell "input tap $1 $2; input tap $1 $2"; sleep 2; }
 open_link scenic-drives 5; to_top
-if seek "^1 / |See all .* photos"; then
+if seek "^1 / |See all .* photos|^Photo of "; then
   sleep 4; appshot 96-gallery-normal 1; echo "before zoom: $(gcount)" > "$OUT/gallery-zoom-check.txt"
   dtap 540 700; appshot 96-gallery-zoomed 1
   adb shell input swipe 700 700 300 760 400; sleep 2; appshot 96-gallery-zoomed-drag 1; echo "zoomed, after a drag: $(gcount)" >> "$OUT/gallery-zoom-check.txt"
@@ -527,24 +534,24 @@ back
 to_tabs; tap "^Feed\|" && sleep 3; to_top; tap "^Worldwide$" ; sleep 2; appshot 96-feed-regions 1
 if tap "^Region: South Australia"; then sleep 2; appshot 96-feed-region-sa 1; fi
 to_top; if tap "^Region: Bali"; then sleep 2; appshot 96-feed-region-bali 1; fi
-to_top; tap "^Browse countries" && sleep 2 && appshot 96-feed-region-picker 1; tap "^Close place picker" ; sleep 1
+no_keys; to_top; browse && sleep 2 && appshot 96-feed-region-picker 1; maybe "^Close place picker" ; sleep 1
 fsearch "Hahndorf" && tap "^Show posts from Hahndorf" && sleep 2 && appshot 96-feed-region-empty 2
 to_top; tap "^Worldwide$" ; sleep 1
 
 # ---- Themed days and the discovery catalogue ----
-to_tabs; tap "^Discover\|" && sleep 3 && tap "^Nearby" ; to_top; appshot 54-themed-days 3
+to_tabs; tap "^Discover\|" && sleep 3 && to_top && tap "^Nearby" ; to_top; appshot 54-themed-days 3
 open_link catalogue 5 && appshot 55-catalogue 2 && tap "Show coverage" && appshot 55-coverage 2
 swipe_up; swipe_up; appshot 55-catalogue-list 2; back
 open_link "catalogue?group=thrift" 5 && swipe_up && appshot 55-catalogue-thrift 2 && back
 open_link "catalogue?group=cafe" 5 && swipe_up && appshot 55-catalogue-cafes 2 && back
 open_link "plan?theme=cafes" 4 && unlock && sleep 2 && appshot 56-cafe-plan 2
-swipe_up; swipe_up; swipe_up; seek "Plan my adventure" && sleep 5
+swipe_up; swipe_up; swipe_up; plan_it && sleep 5
 plan_wait
 appshot 56-cafe-results 2; swipe_up; appshot 56-cafe-results-2 2
 seek "^See the plan" && appshot 56-cafe-outing 6 && swipe_up && appshot 56-cafe-outing-2 2 && back
 back
 open_link "plan?theme=markets" 4 && unlock && sleep 2
-swipe_up; swipe_up; swipe_up; seek "Plan my adventure" && sleep 5
+swipe_up; swipe_up; swipe_up; plan_it && sleep 5
 plan_wait
 appshot 57-markets-results 2
 back
