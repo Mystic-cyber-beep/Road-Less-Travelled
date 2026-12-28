@@ -1,5 +1,6 @@
 appId: app.roadlesstravelled
 ---
+- runFlow: { when: { platform: iOS, visible: 'dismiss popup' }, file: close-sheet.yaml }
 - openLink: ${LINK}
 - runFlow:
     when: { visible: 'Open in .*', platform: iOS }

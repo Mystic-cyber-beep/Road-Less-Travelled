@@ -15,9 +15,20 @@ export function touchWait(e?: { nativeEvent?: { timestamp?: number } } | null): 
   const ms = typeof at === 'number' && typeof performance !== 'undefined' ? performance.now() - at : NaN;
   return ms >= 0 && ms < 60_000 ? Math.round(ms) : null;
 }
+/** Times one piece of work that holds everything else up; only worth a line when it is slow. */
+export function timed<R>(what: string, f: () => R): R {
+  if (!TRACING) return f();
+  const t = Date.now(), r = f(), ms = Date.now() - t;
+  if (ms > 60) trace('work', { what, ms });
+  return r;
+}
 /** Says so whenever the app stops responding for more than a third of a second. */
 export function traceStalls() {
   if (!TRACING) return;
   let last = Date.now();
-  setInterval(() => { const now = Date.now(), gap = now - last - 100; last = now; if (gap > 300) trace('stall', { ms: gap }); }, 100);
+  // behind another app (or a share sheet) the phone pauses this clock: that isn't a stall
+  const { AppState } = require('react-native') as typeof import('react-native');
+  let away = 0;
+  AppState.addEventListener('change', () => { away = Date.now(); });
+  setInterval(() => { const now = Date.now(), gap = now - last - 100; last = now; if (gap > 300 && now - away > gap + 1000) trace('stall', { ms: gap }); }, 100);
 }

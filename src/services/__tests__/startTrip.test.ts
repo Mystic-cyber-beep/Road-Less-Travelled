@@ -58,3 +58,8 @@ test('slowness is kept for the private problem report; quick starts are not', as
   closeStart(); openStart(2500); startShown();
   expect(mockNote).toHaveBeenCalledWith('start-slow', expect.objectContaining({ d: 'showing the choices' }));
 });
+test('a trip started from the widget while the choices are up closes them', () => {
+  openStart(); startSaved();
+  expect(startState()).toMatchObject({ open: false, choice: null, problem: null });
+  expect(mockStart).not.toHaveBeenCalled();
+});

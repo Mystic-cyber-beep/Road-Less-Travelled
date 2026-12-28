@@ -1,6 +1,7 @@
 import { WALK_COLOR } from '../core/walk';
 import { Ionicons } from '@expo/vector-icons';
-import { Camera, CameraRef, GeoJSONSource, Layer, Map, MapRef, Marker, OfflineManager } from '@maplibre/maplibre-react-native';
+import { Camera, CameraRef, Layer, Map, MapRef, Marker, OfflineManager } from '@maplibre/maplibre-react-native';
+import { MapSource } from './MapSource';
 import React, { forwardRef, useImperativeHandle, useMemo, useRef, useState } from 'react';
 import { View } from 'react-native';
 import { LonLat } from '../core/geo';
@@ -205,14 +206,14 @@ export const ExploreMap = forwardRef<ExploreMapHandle, Props>(function ExploreMa
         />
       )}
 
-      <GeoJSONSource id="rlt-walks" data={p.showExplored === false ? emptyFC : (walks as any)} tolerance={0.5}>
+      <MapSource id="rlt-walks" data={p.showExplored === false ? emptyFC : walks} tolerance={0.5}>
         <Layer id="rlt-walks-casing" type="line" minzoom={11} layout={{ 'line-cap': 'round', 'line-join': 'round' }}
           paint={{ 'line-color': casing, 'line-opacity': 0.9, 'line-width': ['interpolate', ['linear'], ['zoom'], 11, 3, 15, 6, 18, 9] as any }} />
         <Layer id="rlt-walks-line" type="line" minzoom={11} layout={{ 'line-cap': 'round', 'line-join': 'round' }}
           paint={{ 'line-color': WALK_COLOR, 'line-width': ['interpolate', ['linear'], ['zoom'], 11, 1.6, 15, 3.4, 18, 5.5] as any, 'line-dasharray': [1.2, 1.4] }} />
-      </GeoJSONSource>
+      </MapSource>
 
-      <GeoJSONSource id="rlt-explored" data={p.showExplored === false ? emptyFC : (explored as any)} tolerance={0.3}>
+      <MapSource id="rlt-explored" data={p.showExplored === false ? emptyFC : explored} tolerance={0.3}>
         <Layer
           id="rlt-explored-casing"
           type="line"
@@ -238,37 +239,37 @@ export const ExploreMap = forwardRef<ExploreMapHandle, Props>(function ExploreMa
             'line-offset': ['interpolate', ['linear'], ['zoom'], 6, ['*', ['get', 'slot'], 1.2], 10, ['*', ['get', 'slot'], 2.2], 14, ['*', ['get', 'slot'], 4.2], 18, ['*', ['get', 'slot'], 8.5]] as any,
           }}
         />
-      </GeoJSONSource>
+      </MapSource>
 
-      <GeoJSONSource id="rlt-range" data={p.rangeLines ?? emptyFC} tolerance={0.4}>
+      <MapSource id="rlt-range" data={p.rangeLines ?? emptyFC} tolerance={0.4}>
         <Layer id="rlt-range-casing" type="line" layout={{ 'line-cap': 'round', 'line-join': 'round' }}
           paint={{ 'line-color': casing, 'line-opacity': 0.95, 'line-width': ['interpolate', ['linear'], ['zoom'], 6, 3, 10, 5, 14, 9, 18, 16] as any }} />
         <Layer id="rlt-range-drive" type="line" filter={['==', ['get', 'walk'], 0] as any} layout={{ 'line-cap': 'round', 'line-join': 'round' }}
           paint={{ 'line-color': ['get', 'color'] as any, 'line-width': ['interpolate', ['linear'], ['zoom'], 6, 2, 10, 3.2, 14, 6, 18, 11] as any }} />
         <Layer id="rlt-range-walk" type="line" filter={['==', ['get', 'walk'], 1] as any} layout={{ 'line-cap': 'round', 'line-join': 'round' }}
           paint={{ 'line-color': ['get', 'color'] as any, 'line-width': ['interpolate', ['linear'], ['zoom'], 6, 1.8, 14, 4, 18, 6] as any, 'line-dasharray': [1.2, 1.4] }} />
-      </GeoJSONSource>
+      </MapSource>
 
-      <GeoJSONSource id="rlt-alt-route" data={altFC}>
+      <MapSource id="rlt-alt-route" data={altFC}>
         <Layer id="rlt-alt-route-line" type="line" layout={{ 'line-cap': 'round', 'line-join': 'round' }}
           paint={{ 'line-color': t.muted, 'line-width': 4, 'line-opacity': 0.7, 'line-dasharray': [1.5, 1.5] }} />
-      </GeoJSONSource>
-      <GeoJSONSource id="rlt-route" data={routeFC}>
+      </MapSource>
+      <MapSource id="rlt-route" data={routeFC}>
         <Layer id="rlt-route-casing" type="line" layout={{ 'line-cap': 'round', 'line-join': 'round' }} paint={{ 'line-color': casing, 'line-width': 9 }} />
         <Layer id="rlt-route-line" type="line" layout={{ 'line-cap': 'round', 'line-join': 'round' }} paint={{ 'line-color': t.accent, 'line-width': 5.5 }} />
-      </GeoJSONSource>
-      <GeoJSONSource id="rlt-highlight" data={hlFC}>
+      </MapSource>
+      <MapSource id="rlt-highlight" data={hlFC}>
         <Layer id="rlt-highlight-glow" type="line" layout={{ 'line-cap': 'round', 'line-join': 'round' }}
           paint={{ 'line-color': p.highlightColor ?? t.accent, 'line-width': 14, 'line-opacity': 0.25, 'line-blur': 4 }} />
         <Layer id="rlt-highlight-line" type="line" layout={{ 'line-cap': 'round', 'line-join': 'round' }}
           paint={{ 'line-color': p.highlightColor ?? t.accent, 'line-width': 5 }} />
-      </GeoJSONSource>
-      <GeoJSONSource id="rlt-track" data={trackFC}>
+      </MapSource>
+      <MapSource id="rlt-track" data={trackFC}>
         <Layer id="rlt-track-line" type="line" layout={{ 'line-cap': 'round', 'line-join': 'round' }}
           paint={{ 'line-color': t.record, 'line-width': 3, 'line-opacity': 0.8, 'line-dasharray': [2, 1.2] }} />
-      </GeoJSONSource>
+      </MapSource>
 
-      <GeoJSONSource id="rlt-world" data={p.world ?? emptyFC} hitbox={{ top: 16, bottom: 16, left: 16, right: 16 }}
+      <MapSource id="rlt-world" data={p.world ?? emptyFC} hitbox={{ top: 16, bottom: 16, left: 16, right: 16 }}
         onPress={(e) => {
           const f: any = e.nativeEvent.features?.[0];
           const b = String(f?.properties?.bbox ?? '').split(',').map(Number);
@@ -281,9 +282,9 @@ export const ExploreMap = forwardRef<ExploreMapHandle, Props>(function ExploreMa
         <Layer id="rlt-world-label" type="symbol" minzoom={3.5} maxzoom={8}
           layout={{ 'text-field': ['get', 'label'] as any, 'text-size': 11.5, 'text-font': ['Noto Sans Bold'], 'text-offset': [0, 1.6], 'text-anchor': 'top', 'text-max-width': 12, 'text-optional': true }}
           paint={{ 'text-color': t.text, 'text-halo-color': placeHalo, 'text-halo-width': 1.6 }} />
-      </GeoJSONSource>
+      </MapSource>
 
-      <GeoJSONSource
+      <MapSource
         id="rlt-places"
         data={placesFC}
         cluster
@@ -329,7 +330,7 @@ export const ExploreMap = forwardRef<ExploreMapHandle, Props>(function ExploreMa
             'text-anchor': 'top', 'text-offset': [0, 1.1], 'text-max-width': 9, 'text-optional': true,
           }}
           paint={{ 'text-color': t.dark ? '#E9E2D0' : '#3B3326', 'text-halo-color': placeHalo, 'text-halo-width': 1.6 }} />
-      </GeoJSONSource>
+      </MapSource>
 
       {(p.pins ?? []).map((pin) => {
         const c = categoryOf(pin.category);

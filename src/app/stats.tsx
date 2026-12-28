@@ -18,7 +18,7 @@ import { ACHIEVEMENTS, Achievement, StatsSnapshot } from '../core/achievements';
 import { MILESTONES, level, patchOf, progressText } from '../core/passport';
 import { PURPOSES, PURPOSE_ORDER, Purpose, effectivePurpose } from '../core/purpose';
 import { purposeTotals } from '../services/journal';
-import { usersForView } from '../hooks/useExplored';
+import { usersForView } from '../services/roadLayer';
 import { Area, areaAt, reverseGeocode, searchAreas } from '../services/geocode';
 import { getHere } from '../services/exploreActions';
 import { PersonStats, areaExploration, checkAchievements, familyStats, personStats, snapshot } from '../services/stats';

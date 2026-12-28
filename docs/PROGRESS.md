@@ -327,5 +327,9 @@ No install links until the gate is met (Kara's pause). Status marks: ✅ tested,
 - Router: `navigate('/')` pushes a second `(tabs)` whenever another screen is on top. Now `dismissTo` everywhere, `src/app/+native-intent.ts` for links while open, guard in `src/core/__tests__/oneMap.test.ts`.
 - `src/services/startTrip.ts` + `src/components/StartPanel.tsx` replace the `Modal` StartSheet. `startJourney(…, wanted)` lets a cancelled start create nothing.
 - `src/services/trace.ts` (walkthrough builds only) and `tools/live-test/flows/11-start.yaml`: `test-server?history=1` seeds years of use, `?maps=8` puts the old fault back, `?report=x` shows the timings.
-- Unexplained: 08-driver, "Back to the map" ignored while a drive records. The flow now prints press-in/press-out, lock changes and stalls.
-- **Next:** read those timings, fix what they show, then upgrade-over-install on both phones before any new build is offered.
+- Run 52207513894 (4d58066): Android 12 of 12 parts pass, iPhone 4 of 12. "Back to the map" now works while a drive records; why it was ignored before was never identified.
+- **Second cause found from those timings:** the map library turns a source's data into text on every redraw, because its children are new each time. Five years of roads is about 10 MB, redone for every GPS reading, press and open copy of the map: 0.3–1 s stalls on the emulator. Now `src/components/MapSource.tsx` does it once per change (guard: `mapSource.test.ts`), and `src/services/roadLayer.ts` + `src/core/roadText.ts` build the roads in pages of 1,000, shared by every map, only when the roads change.
+- The 3–4 s "stalls" seen when starting a shared trip came just as the phone's share sheet opened, which pauses the app's clock; stalls are now only counted while the app is in front, to check that.
+- A trip started from the widget while the choices are open now closes them. New flow `12-start-choices.yaml`: passenger, walking, widget press while choosing, screen lock.
+- iPhone failures in that run were the walkthrough's: a press on something under the fixed footer (02), and a share sheet it never closed (06 onwards). Steps corrected.
+- **Next:** read the new run on both phones, look at any `work` or `stall` line left, then upgrade-over-install on both before any new build is offered.

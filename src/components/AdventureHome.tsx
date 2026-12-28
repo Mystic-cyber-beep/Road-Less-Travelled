@@ -10,6 +10,7 @@ import { LonLat } from '../core/geo';
 import { LifeSummary } from '../core/lifeMapped';
 import { PLACE_KINDS, Place, placeLabel, whyGo } from '../core/places';
 import { HomeMapData, loadHomeMap } from '../services/homeMap';
+import { timed } from '../services/trace';
 import { BRAND, fmtKm, radius, useTheme } from '../theme';
 import { Topo } from './art';
 import { BrandLockup } from './brand';
@@ -216,7 +217,7 @@ export function HomeMapPreview({ width, height, here, version }: { width: number
     loadHomeMap(here).then((d) => live && setData(d)).catch(() => live && setData(null));
     return () => { live = false; };
   }, [version, here?.[0] != null]);
-  const paths = useMemo(() => {
+  const paths = useMemo(() => timed('home-map', () => {
     if (!data) return [];
     const { center, radiusM } = data;
     const k = Math.min(width, height) / 2 / radiusM;
@@ -231,7 +232,7 @@ export function HomeMapPreview({ width, height, here, version }: { width: number
     }
     const out = [...by.entries()].map(([key, d]) => ({ color: key.split('|')[0], mine: key.endsWith('1'), d: d.join('') }));
     return out.sort((a, b) => Number(a.mine) - Number(b.mine));
-  }, [data, width, height]);
+  }), [data, width, height]);
   const herePt = data?.here ? (() => {
     const k = Math.min(width, height) / 2 / data.radiusM; const cos = Math.cos((data.center[1] * Math.PI) / 180);
     return [width / 2 + (data.here![0] - data.center[0]) * 111_320 * cos * k, height / 2 - (data.here![1] - data.center[1]) * 111_320 * k];

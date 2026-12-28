@@ -1,4 +1,5 @@
-import { GeoJSONSource, Images, Layer, useCurrentPosition } from '@maplibre/maplibre-react-native';
+import { Images, Layer, useCurrentPosition } from '@maplibre/maplibre-react-native';
+import { MapSource } from './MapSource';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { AccessibilityInfo } from 'react-native';
 import { LonLat } from '../core/geo';
@@ -85,17 +86,17 @@ export function MeMarker() {
   }), [shown?.[0], shown?.[1], me.color, id, heading]);
   return (
     <>
-      <GeoJSONSource id="rlt-me-trail" data={trail}>
+      <MapSource id="rlt-me-trail" data={trail}>
         <Layer id="rlt-me-trail-glow" type="line" minzoom={12} layout={{ 'line-join': 'round' }}
           paint={{ 'line-color': WANDER_AMBER, 'line-opacity': ['*', ['get', 'o'], 0.45] as any, 'line-width': z(12, 6, 16, 16), 'line-blur': z(12, 3, 16, 7) }} />
         <Layer id="rlt-me-trail-line" type="line" minzoom={12} layout={{ 'line-join': 'round' }}
           paint={{ 'line-color': '#FFF3D6', 'line-opacity': ['get', 'o'] as any, 'line-width': z(12, 1.6, 16, 4) }} />
-      </GeoJSONSource>
-      <GeoJSONSource id="rlt-me-ring" data={ring}>
+      </MapSource>
+      <MapSource id="rlt-me-ring" data={ring}>
         <Layer id="rlt-me-ring-fill" type="fill" paint={{ 'fill-color': me.color, 'fill-opacity': 0.13 }} />
         <Layer id="rlt-me-ring-line" type="line" paint={{ 'line-color': me.color, 'line-opacity': 0.4, 'line-width': 1 }} />
-      </GeoJSONSource>
-      <GeoJSONSource id="rlt-me" data={point}>
+      </MapSource>
+      <MapSource id="rlt-me" data={point}>
         <Layer id="rlt-me-shadow" type="circle" paint={{ 'circle-color': '#000', 'circle-opacity': 0.2, 'circle-blur': 0.6, 'circle-radius': z(7, 9, 10, 13, 13, 22, 17, 26), 'circle-pitch-alignment': 'map' }} />
         <Layer id="rlt-me-nib" type="symbol" filter={['!=', ['get', 'nib'], ''] as any}
           layout={{ 'icon-image': ['get', 'nib'] as any, 'icon-size': NIB_AT, 'icon-offset': [0, -21], 'icon-rotate': ['get', 'turn'] as any, 'icon-rotation-alignment': 'map', 'icon-allow-overlap': true, 'icon-ignore-placement': true }} paint={{ 'icon-opacity': ['get', 'o'] as any }} />
@@ -104,7 +105,7 @@ export function MeMarker() {
           layout={{ 'icon-image': ['get', 'icon'] as any, 'icon-size': GLYPH, 'icon-rotate': ['get', 'turn'] as any, 'icon-rotation-alignment': 'map', 'icon-allow-overlap': true, 'icon-ignore-placement': true }} paint={{ 'icon-opacity': ['get', 'o'] as any }} />
         <Layer id="rlt-me-walk" type="symbol" minzoom={10} filter={['==', ['get', 'walk'], 1] as any}
           layout={{ 'icon-image': ['get', 'icon'] as any, 'icon-size': GLYPH, 'icon-allow-overlap': true, 'icon-ignore-placement': true }} paint={{ 'icon-opacity': ['get', 'o'] as any }} />
-      </GeoJSONSource>
+      </MapSource>
     </>
   );
 }
@@ -141,19 +142,19 @@ export function PeopleLayers({ sessions, now, onPress }: { sessions: LiveSession
   const halo = t.dark ? '#1B2620' : '#FBF7EE';
   return (
     <>
-      <GeoJSONSource id="rlt-people-trails" data={trails}>
+      <MapSource id="rlt-people-trails" data={trails}>
         <Layer id="rlt-people-trail" type="line" minzoom={11} layout={{ 'line-cap': 'round', 'line-join': 'round' }} paint={{ 'line-color': ['get', 'color'] as any, 'line-opacity': 0.45, 'line-width': 4, 'line-dasharray': [0.4, 1.8] }} />
-      </GeoJSONSource>
-      <GeoJSONSource id="rlt-people-rings" data={rings}>
+      </MapSource>
+      <MapSource id="rlt-people-rings" data={rings}>
         <Layer id="rlt-people-ring" type="fill" paint={{ 'fill-color': ['get', 'color'] as any, 'fill-opacity': 0.13 }} />
-      </GeoJSONSource>
-      <GeoJSONSource id="rlt-meeting" data={meets}>
+      </MapSource>
+      <MapSource id="rlt-meeting" data={meets}>
         <Layer id="rlt-meeting-disc" type="circle" paint={{ 'circle-color': t.cta, 'circle-radius': z(7, 6, 13, 12), 'circle-stroke-color': '#fff', 'circle-stroke-width': 3 }} />
         <Layer id="rlt-meeting-core" type="circle" paint={{ 'circle-color': '#fff', 'circle-radius': z(7, 2, 13, 4) }} />
         <Layer id="rlt-meeting-name" type="symbol" minzoom={9} layout={{ 'text-field': ['get', 'name'] as any, 'text-font': ['Noto Sans Bold'], 'text-size': 13, 'text-anchor': 'top', 'text-offset': [0, 1.2], 'text-max-width': 10, 'text-optional': true }}
           paint={{ 'text-color': t.text, 'text-halo-color': halo, 'text-halo-width': 2, 'text-opacity': ['get', 'o'] as any }} />
-      </GeoJSONSource>
-      <GeoJSONSource id="rlt-people" data={fc} hitbox={{ top: 22, bottom: 22, left: 22, right: 22 }}
+      </MapSource>
+      <MapSource id="rlt-people" data={fc} hitbox={{ top: 22, bottom: 22, left: 22, right: 22 }}
         onPress={(e) => {
           const key = String((e.nativeEvent.features?.[0]?.properties as any)?.key ?? '');
           const hit = list.find((x) => `${x.s.id}|${x.m.id}` === key);
@@ -173,7 +174,7 @@ export function PeopleLayers({ sessions, now, onPress }: { sessions: LiveSession
         <Layer id="rlt-people-label" type="symbol" minzoom={12}
           layout={{ 'text-field': ['format', ['get', 'name'], { 'font-scale': 1 }, '\n', {}, ['get', 'line'], { 'font-scale': 0.85 }] as any, 'text-font': ['Noto Sans Bold'], 'text-size': 13.5, 'text-anchor': 'top', 'text-offset': [0, 1.65], 'text-max-width': 16, 'text-optional': true }}
           paint={{ 'text-color': t.text, 'text-halo-color': halo, 'text-halo-width': 2, 'text-opacity': ['get', 'o'] as any }} />
-      </GeoJSONSource>
+      </MapSource>
     </>
   );
 }

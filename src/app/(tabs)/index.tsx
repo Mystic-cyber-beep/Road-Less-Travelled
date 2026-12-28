@@ -49,7 +49,7 @@ import { processJourney } from '../../services/processing';
 import { prefetchAround } from '../../services/roadPrefetch';
 import { StartPanel } from '../../components/StartPanel';
 import { StartChoice, chooseStart, openStart } from '../../services/startTrip';
-import { touchWait, trace } from '../../services/trace';
+import { timed, touchWait, trace } from '../../services/trace';
 import { discardJourney, finishJourney, keepRecording, pauseJourney, resumeJourney, startJourney } from '../../services/tracking';
 import { familyDiscoveries } from '../../services/sync';
 import { mapState } from '../../state/mapState';
@@ -196,7 +196,7 @@ export default function ExploreScreen() {
     if (!v) return;
     // place pins only once zoomed in to a region: zoomed out to a country or the world they'd be
     // unreadable, and gathering them for the whole view is slow
-    setPlaces(v.zoom >= 8 ? cachedPlaces(v.bounds) : []);
+    setPlaces(v.zoom >= 8 ? timed('places', () => cachedPlaces(v.bounds)) : []);
   }, []);
 
   const onRegionIdle = useCallback((bounds: [number, number, number, number], zoom: number) => {
@@ -391,16 +391,16 @@ export default function ExploreScreen() {
   [originKey, visiblePlaces, !recording]);
 
   // Home: more nearby ideas, and a hero that is always a real licensed photo of an actual place
-  const nearbyWide = useMemo(() => (origin && !recording && places.length
+  const nearbyWide = useMemo(() => timed('nearby', () => (origin && !recording && places.length
     ? nearestPlaces(places, origin, 60).filter((p) => p.distance < 40_000)
       .map((p) => ({ p, s: (isRecommendable(p) ? suitability(p, !!curatedPhoto(p), isSuggestable, genericName) : -Infinity) - (p.distance / 40_000) * 0.6 + (hasKnownPhoto(p) ? 0.4 : 0) }))
       .filter((x) => Number.isFinite(x.s)).sort((a, b) => b.s - a.s).slice(0, 10).map((x) => x.p)
-    : []),
+    : [])),
   // eslint-disable-next-line react-hooks/exhaustive-deps
   [originKey, places, !recording]);
   const spotRegion = here ? regionAt(here)?.id ?? null : null;
   const { spotlight } = useSpotlight(spotRegion);
-  const homeHero = useMemo(() => {
+  const homeHero = useMemo(() => timed('hero', () => {
     if (spotlight && (spotlight.asset || spotlight.uri)) {
       const place: Place = { id: spotlight.place.id, name: spotlight.place.name, kind: spotlight.place.kind as PlaceKind, lonlat: spotlight.place.lonlat, source: 'osm', info: {} };
       return {
@@ -414,7 +414,7 @@ export default function ExploreScreen() {
     const ed = editorialHero(origin);
     return ed ? { place: ed.place, label: 'FEATURED ADVENTURE', sub: ed.sub } : null;
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [nearbyWide.map((p) => p.id).join(','), origin?.[0] != null, spotlight?.key]);
+  }), [nearbyWide.map((p) => p.id).join(','), origin?.[0] != null, spotlight?.key]);
 
   const route = panel.kind === 'route' ? panel.plan.explore.coords : null;
   const altRoute = panel.kind === 'route' ? panel.plan.fastest.coords : null;

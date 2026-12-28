@@ -1,4 +1,5 @@
-import { Camera, GeoJSONSource, Layer, Map } from '@maplibre/maplibre-react-native';
+import { Camera, Layer, Map } from '@maplibre/maplibre-react-native';
+import { MapSource } from './MapSource';
 import { router } from 'expo-router';
 import React, { useMemo, useState } from 'react';
 import { Pressable, View } from 'react-native';
@@ -32,7 +33,7 @@ export function PinsMap({ pins, width }: { pins: Pin[]; width: number }) {
       <Map style={{ flex: 1 }} mapStyle={t.dark ? MAP_STYLES.dark : MAP_STYLES.light} logo={false} attribution attributionPosition={{ bottom: 6, left: 6 }} scaleBar={false} compass={false}
         onPress={() => setSel(null)}>
         <Camera initialViewState={{ bounds, padding: { top: 40, bottom: 40, left: 40, right: 40 } }} />
-        <GeoJSONSource id="rlt-pins" data={fc} cluster clusterRadius={36} clusterMaxZoom={11} hitbox={{ top: 12, bottom: 12, left: 12, right: 12 }}
+        <MapSource id="rlt-pins" data={fc} cluster clusterRadius={36} clusterMaxZoom={11} hitbox={{ top: 12, bottom: 12, left: 12, right: 12 }}
           onPress={(e) => {
             const f: any = e.nativeEvent.features?.[0];
             if (!f || f.properties?.cluster) return;
@@ -44,7 +45,7 @@ export function PinsMap({ pins, width }: { pins: Pin[]; width: number }) {
             layout={{ 'text-field': ['get', 'point_count_abbreviated'] as any, 'text-size': 13, 'text-font': ['Noto Sans Bold'] }} paint={{ 'text-color': '#fff' }} />
           <Layer id="rlt-pins-dot" type="circle" filter={['!', ['has', 'point_count']] as any}
             paint={{ 'circle-color': ['get', 'color'] as any, 'circle-radius': 8, 'circle-stroke-color': '#fff', 'circle-stroke-width': 2.5 }} />
-        </GeoJSONSource>
+        </MapSource>
       </Map>
       {sel ? (
         <Pressable onPress={() => { const b = boardOf(sel); if (b) router.push(`/pins/${b}`); }} accessibilityRole="button" accessibilityLabel={`${sel.place.name}. Open its board`}

@@ -1,0 +1,8 @@
+appId: app.roadlesstravelled
+---
+- repeat:
+    times: 3
+    while: { visible: 'dismiss popup' }
+    commands:
+      - tapOn: { point: '50%, 12%' }
+      - waitForAnimationToEnd: { timeout: 2000 }

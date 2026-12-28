@@ -11,6 +11,7 @@ appId: app.roadlesstravelled
 - tapOn: 'I.m 18 or over'
 - extendedWaitUntil: { visible: 'Create convoy', timeout: 15000 }
 - takeScreenshot: 02-new-convoy
+- scrollUntilVisible: { element: 'A passenger', direction: DOWN, centerElement: true }
 - tapOn: 'A passenger'
 - tapOn: 'Create convoy'
 - extendedWaitUntil: { visible: 'Let in', timeout: 60000 }

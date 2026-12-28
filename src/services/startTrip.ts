@@ -55,5 +55,6 @@ export async function chooseStart(choice: StartChoice, wait: number | null = nul
   } finally { clearTimeout(slow); }
   return false;
 }
-/** The trip is on the phone and recording: the choices have done their job, even if the phone is still answering. */
-export function startSaved() { if (state.open && state.choice) set({ open: false }); }
+/** The trip is on the phone and recording: the choices have done their job, even if the phone is still answering.
+ *  Also when the trip came from elsewhere (the widget) while the choices were up: one trip, nothing left to choose. */
+export function startSaved() { if (state.open) set(state.choice ? { open: false } : CLOSED); }

@@ -4,6 +4,7 @@ appId: app.roadlesstravelled
 - runFlow: { file: go.yaml, env: { LINK: 'roadlesstravelled://live/new?kind=share' } }
 - extendedWaitUntil: { visible: 'Start sharing', timeout: 20000 }
 - takeScreenshot: 05-share-journey
+- scrollUntilVisible: { element: 'A passenger', direction: DOWN, centerElement: true }
 - tapOn: 'A passenger'
 - runScript: { file: step.js, env: { STEP: 'me?from=-35.0200,138.8000&to=-35.0000,138.8300&speed=12' } }
 - tapOn: 'Start sharing'

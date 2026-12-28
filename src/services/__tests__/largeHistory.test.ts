@@ -69,3 +69,13 @@ test('the journal, totals and passport', async () => {
   await time('passport', 1500, () => require('../stats').snapshot());
   await time('one journey’s new roads', 60, () => db.getAllAsync("SELECT * FROM explored WHERE user_id = 'local' AND first_journey = 'j5'"));
 });
+test('the map’s roads never hold the app up for long, and are made once', async () => {
+  const { exploredLayer } = require('../roadLayer') as typeof import('../roadLayer');
+  let last = performance.now(), worst = 0;
+  const beat = setInterval(() => { const n = performance.now(); worst = Math.max(worst, n - last); last = n; }, 1);
+  const a = await exploredLayer({ kind: 'me' }, { id: 'local', color: '#112233' }, [], 1);
+  clearInterval(beat);
+  took['longest pause for the roads'] = Math.round(worst);
+  expect(worst).toBeLessThan(150); // all in one go it is several times this on a phone-speed engine
+  expect(await time('the roads again', 100, () => exploredLayer({ kind: 'me' }, { id: 'local', color: '#112233' }, [], 2))).toBe(a);
+});

@@ -7,7 +7,7 @@ import { ExplorationPlan, planExploration } from '../core/router';
 import { getDb } from '../data/db';
 import { mapState } from '../state/mapState';
 import { store } from '../state/store';
-import { usersForView } from '../hooks/useExplored';
+import { usersForView } from './roadLayer';
 import { PRIORITY, areaNetwork, ensureTiles, loadNetwork, setRoadFocus, tilesAround, tilesForCorridor } from './roadData';
 import { exploredIdSet } from './stats';
 
