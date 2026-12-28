@@ -14,7 +14,7 @@ import { useLiveTracking } from '../hooks/useLiveTracking';
 import { PinPickerHost } from '../components/PinButton';
 import { bootstrap, retryBootstrap } from '../services/bootstrap';
 import { note } from '../services/incidents';
-import { traceStalls } from '../services/trace';
+import { TRACING, touchWait, trace, traceStalls } from '../services/trace';
 import { useApp } from '../state/store';
 import { cardShadow, useTheme } from '../theme';
 
@@ -46,11 +46,18 @@ export default function RootLayout() {
   return (
     <SafeAreaProvider>
       <StatusBar style={t.dark ? 'light' : 'dark'} />
-      <AppStack />
+      <Touches><AppStack /></Touches>
       <ToastHost />
       <PinPickerHost />
     </SafeAreaProvider>
   );
+}
+
+/** Walkthrough builds only: every touch the phone hands over, and whether it was taken back. Nothing in a real build. */
+function Touches({ children }: { children: React.ReactNode }) {
+  if (!TRACING) return <>{children}</>;
+  const say = (what: string) => (e: any) => trace(what, { waited: touchWait(e), x: Math.round(e.nativeEvent?.pageX ?? -1), y: Math.round(e.nativeEvent?.pageY ?? -1) });
+  return <View style={{ flex: 1 }} onTouchStart={say('touch')} onTouchEnd={say('touch-up')} onTouchCancel={say('touch-taken')}>{children}</View>;
 }
 
 /** Shown while the app opens; if that is slow or fails, says so and offers to try again. */

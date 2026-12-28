@@ -3,7 +3,7 @@ export const TRACING = process.env.EXPO_PUBLIC_SAMPLE_DATA === '1';
 const lines: string[] = [];
 export function trace(what: string, more: Record<string, string | number | boolean | null | undefined> = {}) {
   if (!TRACING) return;
-  const line = `${what} ${JSON.stringify(more)}`;
+  const line = `${what} ${JSON.stringify({ ...more, at: new Date().toISOString().slice(17, 23) })}`;
   console.log(`[rlt] ${line}`);
   lines.push(line); if (lines.length > 400) lines.shift();
 }

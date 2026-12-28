@@ -80,7 +80,7 @@ export function Button({ title, onPress, icon, kind = 'primary', size = 'md', di
       disabled={disabled || loading}
       onPressIn={TRACING ? (e) => trace('press-in', { title, waited: touchWait(e) }) : undefined}
       onPressOut={TRACING ? () => trace('press-out', { title }) : undefined}
-      onPress={onPress}
+      onPress={TRACING && onPress ? (e) => { trace('press', { title }); onPress(e); } : onPress}
       style={({ pressed }) => [
         { height: h, borderRadius: size === 'xl' ? radius.lg : radius.pill, backgroundColor: bg, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', paddingHorizontal: size === 'sm' ? 14 : 20, gap: 8 },
         kind === 'ghost' && { borderWidth: 1.5, borderColor: t.border },
@@ -170,15 +170,16 @@ export function ListItem({ icon, iconColor, title, subtitle, right, onPress, dan
   /** a row that is one on/off switch */ checked?: boolean;
 }) {
   const t = useTheme();
+  const inner = !!right && !!onPress && checked === undefined; // another button at the end of the row
   return (
-    <Pressable onPress={onPress} disabled={!onPress} accessibilityRole={onPress ? 'button' : undefined} accessibilityLabel={right ? undefined : subtitle ? `${title}, ${subtitle}` : title}
+    <Pressable {...(inner ? holdsButtons : {})} onPress={onPress} disabled={!onPress} accessibilityRole={onPress ? 'button' : undefined} accessibilityLabel={right ? undefined : subtitle ? `${title}, ${subtitle}` : title}
       {...(checked !== undefined && Platform.OS === 'ios' ? { accessibilityRole: 'switch' as const, accessibilityState: { checked }, accessibilityLabel: subtitle ? `${title}, ${subtitle}` : title } : {})} style={({ pressed }) => [{ flexDirection: 'row', alignItems: 'center', paddingVertical: 12, gap: 14 }, pressed && { opacity: 0.6 }]}>
       {icon ? (
         <View style={{ width: 36, height: 36, borderRadius: 10, backgroundColor: (iconColor ?? (danger ? t.danger : t.primary)) + '22', alignItems: 'center', justifyContent: 'center' }}>
           <Ionicons name={icon} size={19} color={iconColor ?? (danger ? t.danger : t.primary)} />
         </View>
       ) : null}
-      <View style={{ flex: 1 }}>
+      <View style={{ flex: 1 }} {...(inner ? rowWords(subtitle ? `${title}, ${subtitle}` : title) : {})}>
         <T style={{ fontWeight: '600', color: danger ? t.danger : t.text }}>{title}</T>
         {subtitle ? <T variant="small">{subtitle}</T> : null}
       </View>

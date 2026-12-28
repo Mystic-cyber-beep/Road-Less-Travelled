@@ -40,7 +40,11 @@ iPhone: owner wants a family tester ASAP, but has only her phone today. Handover
 
 - ✅ Also passed there: passenger, walking, a widget press while choosing, a locked screen while moving, reopening mid-trip, and the new app over the first released version's data (120 trips, all kept).
 - 🟡 Short pauses of 0.3 to 0.9 s remain on the simulated phone, even with no history. With a very long history, explored roads take 6 to 8 seconds to colour in, without holding up any button.
-- 🟡 **Simulated iPhone: 5 of 14 parts pass** (28 Dec, late). No TestFlight build or invitations yet.
+- ✅ **Simulated Android, corrected version: 14 of 14** (28 Dec, late), including the car stopping while "Finish this drive?" is open.
+- 🟡 **Simulated iPhone, corrected version: 11 of 14** (was 5). Start with five years of history now passes there: choices shown in under 0.1 s, recording 0.3 to 0.6 s after choosing. No TestFlight build or invitations yet.
+  - Two of the three failures were the test's own: a scroll ran out of time, and the test tool lost the simulator.
+  - 🔴 **Open: a press that does nothing.** The first press on "Convoy", on a screen that had just opened, did nothing although the phone handed it to the app. The same happened once before with "I'm 18 or over". Rare (2 in the last two runs), cause not known, and close to what the Samsung did. The test copy now records every touch, and a new part presses 12 times in a row to catch it.
+- **The run before that, simulated iPhone: 5 of 14:**
   - ✅ The new app over the first released version's data: 120 trips, roads and discoveries all kept. ✅ Passenger, walking and a widget press while choosing.
   - ☑️ **Save could move under a finger (both phones), fixed in code.** With "Finish this drive?" open, a "Discard this drive" button appeared underneath as the car stopped and pushed Save up, so a press on Save missed. Discard is now above it and Save stays put.
   - ☑️ **Buttons VoiceOver couldn't reach on iPhone, fixed in code:** letting people in to a convoy, Home and clear destination on the map, purpose tags, pinning from the Feed, show on map, and closing a Passport stamp. A test now guards against it.

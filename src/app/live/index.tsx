@@ -8,6 +8,7 @@ import { LiveKind, cleanCode, leftLabel } from '../../core/live';
 import { useDriverLocked } from '../../hooks/useDriverLocked';
 import { checkLive, refreshLiveSessions, useLive } from '../../services/live';
 import { useNow } from '../../services/liveUi';
+import { trace } from '../../services/trace';
 import { radius, useTheme } from '../../theme';
 
 const CHOICES: { kind: LiveKind; title: string; sub: string }[] = [
@@ -46,7 +47,7 @@ export default function Live() {
         </Section>
       ) : null}
       {CHOICES.map((c) => (
-        <Pressable key={c.kind} onPress={() => router.push({ pathname: '/live/new', params: { kind: c.kind } })} accessibilityRole="button" accessibilityLabel={`${c.title}. ${c.sub}`}
+        <Pressable key={c.kind} onPressIn={() => trace('press-in', { title: c.title })} onPress={() => { trace('press', { title: c.title }); router.push({ pathname: '/live/new', params: { kind: c.kind } }); }} accessibilityRole="button" accessibilityLabel={`${c.title}. ${c.sub}`}
           style={({ pressed }) => [{ flexDirection: 'row', alignItems: 'center', gap: 16, padding: 18, borderRadius: radius.lg, backgroundColor: t.card, borderWidth: 1, borderColor: t.border }, pressed && { opacity: 0.85 }]}>
           <View style={{ width: 52, height: 52, borderRadius: 26, backgroundColor: t.header, alignItems: 'center', justifyContent: 'center' }}><Ionicons name={KIND_ICON[c.kind]} size={25} color={t.headerText} /></View>
           <View style={{ flex: 1, gap: 2 }}>
