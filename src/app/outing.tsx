@@ -108,7 +108,7 @@ export default function OutingScreen() {
             Alert.alert('Delete this outing?', 'Your recorded journeys and saved places stay.', [
               { text: 'Cancel', style: 'cancel' }, { text: 'Delete', style: 'destructive', onPress: async () => { await deleteOuting(s.id); router.back(); } }])} />
         ) : null}
-        <T variant="small" center>Places from OpenStreetMap and Wikimedia (test catalogue). Check opening times, access, fees, closures and conditions before you go.</T>
+        <T variant="small" center>Places from OpenStreetMap and Wikimedia. Check opening times, access, fees, closures and conditions before you go.</T>
       </View>
     </ScrollView>
   );

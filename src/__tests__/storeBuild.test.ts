@@ -29,6 +29,13 @@ describe('the version for the stores', () => {
     for (const s of ['live', 'community', 'testTools'].flatMap(closed)) expect(screens).toContain(s);
   });
 
+  it('no wording calls the catalogue a test, and the Feed is only mentioned where there is one', () => {
+    const files = fs.readdirSync(path.join(root, 'src'), { recursive: true }).map(String).filter((f) => f.endsWith('.tsx'));
+    const lines = files.flatMap((f) => read(`src/${f}`).split('\n').map((l) => `${f}: ${l.trim()}`)).filter((l) => !/: (\/\/|\*|\/\*|\{\/\*)/.test(l));
+    expect(lines.filter((l) => /test catalogue/i.test(l))).toEqual([]);
+    expect(lines.filter((l) => /\b(the Feed|feed photo)\b/.test(l) && !/SHOW\.community/.test(l) && !l.startsWith('app/spotlight-admin'))).toEqual([]);
+  });
+
   it('asks for background location in the words Google requires, before the phone does', () => {
     expect(read('src/app/onboarding.tsx')).toMatch(/collects location data to [^"]*even when the app is closed or not in use/);
   });

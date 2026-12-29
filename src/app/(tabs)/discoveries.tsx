@@ -174,7 +174,7 @@ export default function Discoveries() {
                   ...(Object.keys(PLACE_KINDS) as PlaceKind[]).map((k) => ({ key: k, label: KIND_PLURAL[k] ?? PLACE_KINDS[k].label + (k === 'picnic' || k === 'camp' ? '' : 's'), icon: PLACE_KINDS[k].icon as any, color: PLACE_KINDS[k].color })),
                 ]} />
                 <Row gap={8} style={{ marginHorizontal: 20 }}>
-                  <StatusTag kind="test" />
+                  <StatusTag kind="test" label="Our catalogue" />
                   <T variant="small" style={{ flex: 1 }}>
                     {origin ? `Within ${NEAR_KM} km of ${origin.exact ? 'you' : 'the map'}` : 'Near you'} · {showUnverified ? 'verified places first, then map-only places (not verified: check before you go)' : 'verified places only: checked, or confirmed by two independent records'}
                   </T>
@@ -201,7 +201,7 @@ export default function Discoveries() {
               <EmptyState motif="compass" title="Where are you exploring?" text="Allow location, or open an area on the Explore map, and places worth a stop will appear here." action={<Button title="Open the map" icon="map" kind="secondary" onPress={() => openLiveMap()} />} />
             ) : (
               <EmptyState motif="forest" title={unverifiedCount ? 'No verified places of this kind nearby yet' : 'Nothing found here yet'}
-                text={unverifiedCount ? `Rather than suggest somewhere unchecked, nothing is listed. There ${unverifiedCount === 1 ? 'is 1 map-only place' : `are ${unverifiedCount} map-only places`} you can look at yourself (not verified), or try another kind of place.` : 'The test catalogue has no named places of this kind nearby. Try another kind, or look somewhere else on the map.'}
+                text={unverifiedCount ? `Rather than suggest somewhere unchecked, nothing is listed. There ${unverifiedCount === 1 ? 'is 1 map-only place' : `are ${unverifiedCount} map-only places`} you can look at yourself (not verified), or try another kind of place.` : 'Our catalogue has no named places of this kind nearby. Try another kind, or look somewhere else on the map.'}
                 action={unverifiedCount ? <Button title="Show unverified map places" icon="eye-outline" kind="secondary" onPress={() => setShowUnverified(true)} /> : undefined} />
             )
           ) : tab === 'wish' ? (
@@ -338,7 +338,7 @@ function HiddenGemsNote() {
     <View style={{ marginHorizontal: 16, padding: 16, borderRadius: radius.lg, borderWidth: 1.5, borderStyle: 'dashed', borderColor: t.border, gap: 6 }}>
       <Row style={{ justifyContent: 'space-between' }}>
         <Row gap={8}><Ionicons name="diamond-outline" size={18} color={t.muted} /><T style={{ fontWeight: '800' }}>Community Hidden Gems</T></Row>
-        <StatusTag kind="test" />
+        <StatusTag kind="test" label="Our catalogue" />
       </Row>
       <T variant="small">
         Places other explorers recommend, checked by a person before they appear. In this test build the whole flow runs on your phone only: nothing is published.

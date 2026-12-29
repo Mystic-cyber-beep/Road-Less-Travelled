@@ -26,11 +26,11 @@ proven on Kara's Samsung or a real iPhone · **Live** = real people can use it.
 | Update keeps all data | ✅ | ✅ | 🟡 no before-and-after count yet | — | Phone test, step 5 |
 | Export and restore | ✅ iPhone restore is new | 🟡 | ❌ | — | Phone test |
 | iPhone beta (TestFlight 1.0.129) | ✅ | ✅ | ❌ | — | **Kara:** submit for beta review, then invite |
-| Version for the stores (no community, live sharing, samples or test tools) | ☑️ new | ⏳ running | ❌ | — | Test results |
-| Google Play package | ☑️ new, with a throwaway key | ⏳ running | ❌ | — | **Kara:** yes to the permanent key |
-| Move from today's download to Google Play without uninstalling | ☑️ new | ⏳ running | ❌ | — | As above |
+| Version for the stores (no community, live sharing, samples or test tools) | ✅ | ✅ Android; ⏳ iPhone. Two leftover wordings fixed since | ❌ | — | Checking the wording fix |
+| Google Play package | 🟡 builds and meets Google's Android version and memory rules; unneeded permissions being removed | — | ❌ | — | **Kara:** yes to the permanent key |
+| Move from today's download to Google Play without uninstalling | ✅ | ✅ every trip kept, with a throwaway key | ❌ | — | As above |
 | Closed test (12 people, 14 days) | 🟡 kit written | — | — | — | **Kara:** account verified, 15–20 people. Clock not started |
-| Buying Wanderer, in test mode | ☑️ new: buy, declined, cancel, end, restore | ⏳ running | ❌ | — | Test results |
+| Buying Wanderer, in test mode | ✅ buy, declined, cancel, end, restore | ✅ Android: buy, declined, end, nothing to restore; ⏳ iPhone | ❌ | — | iPhone result |
 | Buying Wanderer through Apple or Google | 🟡 connected in code, no key; never bought anything | ❌ | ❌ | — | **Kara:** RevenueCat, payments profile; for iPhone also ABN and GST |
 | Subscription moves between phones | 🟡 | ❌ | ❌ | — | Needs the real store test accounts |
 | Privacy, terms, support, delete-account pages | 🟡 written | — | — | — | **Kara:** name, email, server region, yes to publish |
@@ -2358,7 +2358,7 @@ development.
 
 | Date | Session summary |
 |---|---|
-| 29 Dec 2026 (launch blockers) | Launch scorecard and one owner list. New in code: a version for the stores without unfinished parts, Wanderer purchases in test mode, Google Play package checks, a rehearsal of the signing-key change, restore on iPhone, forgotten password (off), four policy pages (unpublished). The first iPhone build failed because the purchase library has moved home; fixed, building again. Passing automated tests; simulated-phone results to come |
+| 29 Dec 2026 (launch blockers) | Launch scorecard and one owner list. New in code: a version for the stores without unfinished parts, Wanderer purchases in test mode, Google Play package checks, a rehearsal of the signing-key change, restore on iPhone, forgotten password (off), four policy pages (unpublished). The first iPhone build failed because the purchase library has moved home; fixed, building again. Passing automated tests; simulated Android then passed all 21 parts first try, including test purchases, the store version and the key change with every trip kept; iPhone still running |
 | 29 Dec 2026 (later) | ✅ First run where every part passed on both simulated phones: Android 15/15 and iPhone 15/15, first try each, no press lost, and the update kept all test data (120 trips, 36,000 points, 6,000 roads, 6 discoveries). Same app code as private TestFlight 1.0.129. It doesn't replace the real Samsung and iPhone checks, which are still to do |
 | 29 Dec 2026 | Third run of the same app code: simulated Android 15/15, simulated iPhone 14/15. The test tool lost its press on "A passenger", so the app still had a driver in a moving car and correctly showed the safety screen. Every part has now passed on the simulated iPhone in at least two of the three runs, but no single run has passed them all. The repeat rule now covers any press the tool lost, not only the last. Running again |
 | 28 Dec 2026 (late night, iPhone upload) | Private TestFlight 1.0.129 uploaded and ready; nobody invited, nothing submitted for review. Uploaded before one single run had passed 15/15: two runs of the same app code each passed 14/15, each failing on a different part, and both failures were presses cancelled by the test tool. Correction to the row below: the tool's fault also comes after a quiet spell, not only on its very first press. A part is now repeated once, and marked so, only when the phone's log proves that fault. Real iPhone checks (GPS, steps, locked screen) still to do |

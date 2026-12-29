@@ -13,3 +13,6 @@ android.permission.RECEIVE_BOOT_COMPLETED
 android.permission.VIBRATE
 com.android.vending.BILLING
 app.roadlesstravelled.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION
+android.permission.ACCESS_WIFI_STATE
+android.permission.READ_EXTERNAL_STORAGE
+android.permission.WRITE_EXTERNAL_STORAGE

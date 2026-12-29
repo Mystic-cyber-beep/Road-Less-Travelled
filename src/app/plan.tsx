@@ -187,7 +187,7 @@ function Planner() {
           ) : null}
           {result.outings.map((o) => <OutingCard key={o.id} o={o} measuredFrom={result.measuredFrom} />)}
           {result.outings.length ? <Button title="Show me different outings" icon="shuffle" kind="secondary" onPress={() => run({ shuffle: true })} /> : null}
-          <T variant="small" center>Places from OpenStreetMap and Wikimedia (test catalogue). Times and distances are estimates from straight-line distance, not a checked route. Check opening times, access, fees and conditions before you go. Your explored roads never leave your phone.</T>
+          <T variant="small" center>Places from OpenStreetMap and Wikimedia. Times and distances are estimates from straight-line distance, not a checked route. Check opening times, access, fees and conditions before you go. Your explored roads never leave your phone.</T>
         </View>
       ) : null}
 

@@ -1,3 +1,4 @@
+import { SHOW } from '../config/release';
 import React from 'react';
 import { ScrollView, View } from 'react-native';
 import { StatusTag } from '../components/brand';
@@ -28,7 +29,7 @@ export default function PlaceReports() {
   );
   return (
     <ScrollView style={{ flex: 1, backgroundColor: t.bg }} contentContainerStyle={{ padding: 16, gap: 12, paddingBottom: 48 }}>
-      <Row gap={8}><T variant="eyebrow">Reported places</T><StatusTag kind="test" /></Row>
+      <Row gap={8}><T variant="eyebrow">Reported places</T>{SHOW.testTools ? <StatusTag kind="test" /> : null}</Row>
       <T variant="small">Places reported as wrong are hidden from suggestions at once. Review keeps them hidden or shows them again. Only the place and the note are stored, never anyone’s location or journeys.</T>
       {pending.length ? pending.map(card) : <T variant="small">Nothing waiting for review.</T>}
       {done.length ? <View style={{ gap: 12 }}><T variant="eyebrow" style={{ marginTop: 8 }}>Reviewed</T>{done.map(card)}</View> : null}

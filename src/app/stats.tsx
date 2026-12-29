@@ -1,3 +1,4 @@
+import { SHOW } from '../config/release';
 import { deviceLocale } from '../theme';
 import { WALK_COLOR } from '../core/walk';
 import { Ionicons } from '@expo/vector-icons';
@@ -417,7 +418,7 @@ function PinsEntry() {
       <View style={{ flex: 1 }}>
         <T variant="eyebrow">My Pins</T>
         <T style={{ fontWeight: '800' }}>{s.pins.length ? `${s.pins.length} place${s.pins.length === 1 ? '' : 's'} to go · ${visited} visited` : 'Places you want to go'}</T>
-        <T variant="small">{s.pins.length ? `On ${s.boards.length} board${s.boards.length === 1 ? '' : 's'}. Mark a pin visited when you’ve been.` : 'Pin places from Discover, the Feed or a link, then plan an outing from a board.'}</T>
+        <T variant="small">{s.pins.length ? `On ${s.boards.length} board${s.boards.length === 1 ? '' : 's'}. Mark a pin visited when you’ve been.` : `Pin places from Discover${SHOW.community ? ', the Feed' : ''} or a link, then plan an outing from a board.`}</T>
       </View>
       <Ionicons name="chevron-forward" size={20} color={t.muted} />
     </Pressable>

@@ -120,7 +120,8 @@ the bundle id `app.roadlesstravelled` stays the same and the app isn't deleted. 
 
 - [ ] Owner approves creating the key and stores the two offline copies.
 - [ ] Secrets added; one CI build confirms `apksigner verify --print-certs` shows the new certificate.
-- [ ] Rotation test on the emulator passes (3B, steps 1–4).
+- [x] Rotation test on the emulator passes (3B, steps 1–4), with a throwaway key: run 52455080524, 29 Dec. 120 trips kept
+      through both steps; the new key on its own is refused, as it should be. Repeated on every simulator run.
 - [ ] Export and restore tested on the Samsung with real data (a count of journeys and km before and after).
 - [ ] `assetlinks.json` lists both fingerprints; invite links still open the app.
 - [ ] Testers told to export first.

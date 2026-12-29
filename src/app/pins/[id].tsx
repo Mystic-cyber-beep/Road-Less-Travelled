@@ -1,3 +1,4 @@
+import { SHOW } from '../../config/release';
 import { Ionicons } from '@expo/vector-icons';
 import { router, useLocalSearchParams, useNavigation } from 'expo-router';
 import React, { useEffect, useMemo, useState } from 'react';
@@ -72,7 +73,7 @@ export default function BoardScreen() {
         <Segmented<View_> value={tab} onChange={setTab} options={[{ key: 'photos', label: 'Photos', icon: 'images-outline' }, { key: 'map', label: 'Map', icon: 'map-outline' }, { key: 'plan', label: 'Itinerary', icon: 'list-outline' }]} />
         {!pins.length ? (
           <EmptyCard icon="pin-outline" tone="dashed" title="Nothing pinned here yet"
-            text="Tap Pin on a place in Discover, a photo in the Feed, or a shared route, and choose this board. Or save a post from Instagram, TikTok or Google Maps."
+            text={`Tap Pin on a place in Discover${SHOW.community ? ', a photo in the Feed, or a shared route,' : ''} and choose this board. Or save a post from Instagram, TikTok or Google Maps.`}
             action={<Row gap={8}>
               <Button title="Find places" icon="compass-outline" kind="secondary" size="sm" onPress={() => router.dismissTo('/(tabs)/discoveries')} />
               <Button title="Add from link" icon="link" kind="secondary" size="sm" onPress={() => router.push('/add-link')} />

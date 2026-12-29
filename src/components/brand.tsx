@@ -132,7 +132,7 @@ export function StatusTag({ kind, label }: { kind: 'live' | 'preview' | 'planned
     live: { label: 'Available', color: t.primary },
     preview: { label: 'Test preview', color: '#8B5CF6' },
     planned: { label: 'Planned', color: t.muted },
-    test: { label: 'Test catalogue', color: '#B7791F' },
+    test: { label: 'Test', color: '#B7791F' },
   }[kind];
   return (
     <View style={{ borderRadius: radius.pill, borderWidth: 1, borderColor: m.color, paddingHorizontal: 7, paddingVertical: 1 }}>
