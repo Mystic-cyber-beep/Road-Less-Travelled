@@ -42,6 +42,13 @@ me = db.execute('SELECT user_id FROM journeys LIMIT 1').fetchone()
 me = me[0] if me else 'local'
 old = [r[0] for r in db.execute("SELECT id FROM journeys WHERE activity = 'drive' AND status <> 'complete'")]
 nodes, day, now, made = sorted(graph), 86400e3, time.time() * 1000, 0
+# the app's own sample trips count hours back from now, so they can land in the night: walks go to the morning, drives to the afternoon
+for k, (jid, t, kind) in enumerate( db.execute("SELECT id, started_at, activity FROM journeys").fetchall()):
+    local = t + 10.5 * 3600e3
+    move = int(local - local % day + ((10.3 if kind == 'walk' else 13.2) + k % 4 * 0.7) * 3600e3 - 10.5 * 3600e3 - t)
+    if t + move > now - 3600e3: move -= int(day)
+    db.execute("UPDATE journeys SET started_at = started_at + ?, ended_at = ended_at + ?, title = replace(replace(replace(title, 'Night walk', 'Morning walk'), 'Evening walk', 'Morning walk'), 'Afternoon walk', 'Morning walk') WHERE id = ?", (move, move, jid))
+    db.execute('UPDATE points SET t = t + ? WHERE journey_id = ?', (move, jid))
 midnight = now - now % day - 9.5 * 3600e3  # near enough for Adelaide
 PLAN = [(1, 10, 'adventure', 'Stopped at the lookout. Worth going back at sunset.'), (1, 15, 'everyday', None), (2, 9, 'adventure', None), (3, 11, 'adventure', 'Fog in the valley all morning.'),
         (4, 8, 'work', None), (5, 14, 'everyday', None), (7, 10, 'adventure', None), (8, 16, 'everyday', None), (10, 9, 'work', None), (12, 13, 'adventure', 'Found the bakery everyone talks about.'),
@@ -66,13 +73,6 @@ for back_days, hour, purpose, note in PLAN:
     db.execute("INSERT INTO journeys (id, user_id, started_at, ended_at, status, role, updated_at, synced, purpose, note) VALUES (?, ?, ?, ?, 'pending', 'driver', ?, 1, ?, ?)", (jid, me, int(start), int(t), int(now), purpose, note))
     db.executemany('INSERT INTO points (journey_id, seg, t, lat, lon, acc, speed, heading) VALUES (?, 0, ?, ?, ?, 5, ?, NULL)', [(jid, int(p[0]), p[1], p[2], p[3]) for p in pts])
     made += 1
-# the app's own sample walks start at whatever hour it is now: late morning looks like a walk
-for jid, t in db.execute("SELECT id, started_at FROM journeys WHERE activity = 'walk'").fetchall():
-    local = t + 10.5 * 3600e3
-    move = int(local - local % day + 10.3 * 3600e3 - 10.5 * 3600e3 - t)
-    if t + move > now - 3600e3: move -= int(day)
-    db.execute("UPDATE journeys SET started_at = started_at + ?, ended_at = ended_at + ?, title = replace(replace(replace(title, 'Night walk', 'Morning walk'), 'Evening walk', 'Morning walk'), 'Afternoon walk', 'Morning walk') WHERE id = ?", (move, move, jid))
-    db.execute('UPDATE points SET t = t + ? WHERE journey_id = ?', (move, jid))
 if made:
     for j in old:
         db.execute('DELETE FROM points WHERE journey_id = ?', (j,)); db.execute('DELETE FROM journeys WHERE id = ?', (j,))
