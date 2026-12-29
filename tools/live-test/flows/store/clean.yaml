@@ -2,5 +2,5 @@
 appId: app.roadlesstravelled
 ---
 - waitForAnimationToEnd: { timeout: 6000 }
-- assertNotVisible: '(?i).*(test build|test mode|test preview|test community|test server|made.up|moderator|review queue|practice store|not built|proposed price|coming soon|sample post).*'
+- assertNotVisible: '(?i).*(test build|test catalogue|the feed|test mode|test preview|test community|test server|made.up|moderator|review queue|practice store|not built|proposed price|coming soon|sample post).*'
 - takeScreenshot: ${SHOT}
