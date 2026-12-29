@@ -1,7 +1,7 @@
 # Data safety (Google) and privacy label (Apple): draft answers
 
 For the owner to check before submitting; a short legal review is recommended. Based on the code
-on 25 December 2026. Change these answers whenever crash reporting, analytics, billing or the
+on 29 December 2026, for the store version (no community, no live sharing). Change these answers whenever crash reporting, analytics, billing or the
 community backend changes. Google's definitions: data processed only on the device is **not**
 "collected"; sending it off the device (our backup) is.
 
@@ -11,7 +11,7 @@ community backend changes. Google's definitions: data processed only on the devi
 **Is all of the user data collected by your app encrypted in transit?** Yes (HTTPS to Supabase).
 **Do you provide a way for users to request that their data is deleted?** Yes: in the app
 (Profile › Privacy & your data › Delete my account) and by email to the support address. Google
-also requires a **web link** for account deletion: 👤 host a short page (see `docs/OWNER_DECISIONS.md`).
+also requires a **web link** for account deletion: `site/rlt/delete-account/`, written, waiting for the owner's OK to publish.
 
 | Data type (Google's names) | Collected | Shared | Optional? | Purposes | Notes |
 |---|---|---|---|---|---|
@@ -19,11 +19,10 @@ also requires a **web link** for account deletion: 👤 host a short page (see `
 | Location › Approximate location | Yes | No | Optional | App functionality | Towns passed through, place visits |
 | Personal info › Email address | Yes | No | Optional (account is optional) | Account management | |
 | Personal info › Name | Yes | No | Optional | App functionality, Account management | Display name only |
-| Personal info › User IDs | Yes | No | Optional | Account management | Account id; public explorer id for posts |
-| Photos and videos › Photos | Yes | No | Optional | App functionality | Backup of photos added to trips/places; community post photos (re-encoded, location data removed) |
-| App activity › Other user-generated content | Yes | No | Optional | App functionality | Notes, saved places, community posts and reports |
-| App activity › Other actions | Yes | No | Optional | App functionality | Saves, appreciations, blocks in the community |
-| Financial info › Purchase history | Not yet | — | — | — | Add when subscriptions launch (Google Play Billing / RevenueCat) |
+| Personal info › User IDs | Yes | No | Optional | Account management | Account id; random, never a name |
+| Photos and videos › Photos | Yes | No | Optional | App functionality | Backup of photos added to trips/places |
+| App activity › Other user-generated content | Yes | No | Optional | App functionality | Notes and saved places |
+| Financial info › Purchase history | Not yet | — | — | — | **Yes** from the first build with a RevenueCat key: purchase history, for app functionality, linked to the account id. RevenueCat gets a random id and the purchase only |
 | App info and performance › Crash logs / Diagnostics | No | — | — | — | The on-phone diagnostics screen stays on the phone. Update if crash reporting is added |
 | Device or other IDs | No | — | — | — | No advertising id |
 | Health and fitness › Fitness info | Yes | No | Optional (step counting is off by default; backup needs an account) | App functionality | A walk's step count, backed up with the walk once the server has the journal columns |

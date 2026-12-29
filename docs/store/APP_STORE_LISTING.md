@@ -26,7 +26,7 @@ Use the Google Play full description unchanged, with two edits:
 - Primary: Travel. Secondary: Navigation.
 
 ## Age rating
-See `CONTENT_RATING.md`. Expected 12+ (user-generated content with moderation; no mature themes).
+See `CONTENT_RATING.md`. No public user-generated content in the first release.
 
 ## App Review notes (paste into "Notes" for the reviewer)
 - Location "Always" is needed so a drive or walk the person started keeps recording with the
@@ -34,9 +34,8 @@ See `CONTENT_RATING.md`. Expected 12+ (user-generated content with moderation; n
   (off until turned on in Profile › Recording). The map itself works with "While Using"; the app
   explains why before asking for "Always".
 - While recording, iOS shows its blue location indicator in the status bar.
-- Community posts: every post is held for moderation before others see it; reporting and blocking
-  are on each post's menu (⋯). Test account details: provided in App Store Connect only.
-- No purchases in this build (Wanderer is a free preview).
+- No account is needed to use the app. Test account details, if asked for: in App Store Connect only.
+- No purchases in this build: Wanderer's features are open to everyone until it goes on sale.
 
 ## Privacy label
 See `DATA_SAFETY_DRAFT.md` › Apple.

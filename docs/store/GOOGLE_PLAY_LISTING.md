@@ -5,6 +5,10 @@ Supersedes the copy in `LISTING_DRAFT.md` (kept for history). Same facts as
 proven on a real phone is worded so it doesn't promise more. Prices are only added once billing
 is approved (`docs/BILLING_PLAN.md`).
 
+**For the first release only.** Community posts, Hidden Gems and live sharing are not in the store version
+(`src/config/release.ts`), so they are not mentioned here. Add them back only when they ship. Wanderer and its
+price go in once it is really on sale.
+
 Voice: concise, confident, outdoor. Facts from the app, no hype, no "best", no "#1", no praise for
 the reader, nothing about speed or risk-taking.
 
@@ -32,9 +36,10 @@ own map. Unexplored roads stand out, so the next detour is easy to find.
 - Walks are recorded separately and never count as driving.
 
 **Recording that stays out of the way**
-- Tap Start, or turn on automatic recording and it starts when you set off and stops after you
-  park. Optional, off until you choose it, with a privacy pause whenever you want one.
-- Recording keeps going with the screen locked. A notification always shows while it's on.
+- Tap Start before you go. Or turn on automatic recording, which notices most drives by itself.
+  Some phones limit apps in the background, so for a trip that matters, tap Start.
+- Automatic recording is off until you choose it, with a privacy pause whenever you want one.
+- Recording is made to keep going with the screen locked. A notification always shows while it's on.
 - No signal? It saves on your phone and colours your roads when you're back online.
 
 **Places worth the trip**
@@ -55,10 +60,7 @@ own map. Unexplored roads stand out, so the next detour is easy to find.
 
 **Share on your terms**
 - Private family groups by invitation only. Each person chooses whether their explored roads are
-  shared. Nobody can see where you are unless you start a live share yourself, and it always ends.
-- A moderated community feed of public places: every post is reviewed before others see it, no
-  contact details or exact times, and photos are stripped of location data. Report or block in
-  one tap.
+  shared. They never see where you are now, or your trips.
 
 **Private by design**
 - Your journeys are stored on your phone. Cloud backup is optional.

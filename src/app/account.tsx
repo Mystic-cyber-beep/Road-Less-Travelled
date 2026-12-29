@@ -3,7 +3,8 @@ import { router } from 'expo-router';
 import React, { useEffect, useState } from 'react';
 import { Alert, ScrollView, View } from 'react-native';
 import { Button, Card, Input, Row, Section, T } from '../components/ui';
-import { BUILT_IN, getCloudConfig, setCloudConfig, signIn, signOut, signUp } from '../services/cloud';
+import { BUILT_IN, getCloudConfig, setCloudConfig, resetPassword, sendResetCode, signIn, signOut, signUp } from '../services/cloud';
+import { EMAIL_READY } from '../config/server';
 import { fullSync } from '../services/sync';
 import { store, useApp } from '../state/store';
 import { fmtDate, useTheme } from '../theme';
@@ -15,6 +16,7 @@ export default function Account() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
+  const [reset, setReset] = useState<string | null>(null); // the code being typed; null = not resetting
   const [showServer, setShowServer] = useState(false);
   const [url, setUrl] = useState('');
   const [key, setKey] = useState('');
@@ -90,6 +92,19 @@ export default function Account() {
                   else afterAuth();
                 })} />
               </Row>
+              {EMAIL_READY ? reset === null ? (
+                <Button title="Forgot password?" kind="ghost" size="sm" disabled={busy} onPress={() => (/\S+@\S+\.\S+/.test(email)
+                  ? run(async () => { await sendResetCode(email); setPassword(''); setReset(''); })
+                  : Alert.alert('Which account?', 'Type your email address above first.'))} />
+              ) : (
+                <View style={{ gap: 12 }}>
+                  <T variant="small">If there’s an account for {email.trim()}, we’ve emailed it a 6-digit code. Type it here, and choose a new password above.</T>
+                  <Input label="Code" value={reset} onChangeText={setReset} keyboardType="number-pad" autoComplete="one-time-code" maxLength={8} placeholder="123456" />
+                  <Button title="Save new password" loading={busy} disabled={reset.replace(/\D/g, '').length < 6 || password.length < 8}
+                    onPress={() => run(async () => { await resetPassword(email, reset, password); setReset(null); afterAuth(); })} />
+                  <Button title="Cancel" kind="ghost" size="sm" disabled={busy} onPress={() => setReset(null)} />
+                </View>
+              ) : null}
               <T variant="small">Restoring onto a new phone? Just sign in with the same email — everything comes back.</T>
             </Card>
           </Section>

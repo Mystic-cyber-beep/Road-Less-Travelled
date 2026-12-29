@@ -123,6 +123,25 @@ export async function signIn(email: string, password: string) {
   await afterSignIn(data.user.id, data.user.email ?? email);
 }
 
+/** Email a 6-digit code to someone who forgot their password. Says the same whether or not the account exists. */
+export async function sendResetCode(email: string) {
+  const sb = await cloud();
+  if (!sb) throw new Error('Cloud backup is not set up yet.');
+  const { error } = await sb.auth.resetPasswordForEmail(email.trim());
+  if (error) throw error;
+}
+
+/** The code and a new password: signs in. A wrong or old code changes nothing. */
+export async function resetPassword(email: string, code: string, password: string) {
+  const sb = await cloud();
+  if (!sb) throw new Error('Cloud backup is not set up yet.');
+  const { data, error } = await sb.auth.verifyOtp({ email: email.trim(), token: code.replace(/\D/g, ''), type: 'recovery' });
+  if (error || !data.user) throw new Error('That code is wrong or too old. Ask for a new one.');
+  const { error: refused } = await sb.auth.updateUser({ password });
+  if (refused) { await sb.auth.signOut().catch(() => {}); throw new Error(`The password wasn’t changed: ${refused.message}. Ask for a new code to try again.`); }
+  await afterSignIn(data.user.id, data.user.email ?? email);
+}
+
 async function afterSignIn(uid: string, email: string) {
   setCloud({ signedIn: true, email });
   // If this account already has a profile (e.g. new phone), restore it.

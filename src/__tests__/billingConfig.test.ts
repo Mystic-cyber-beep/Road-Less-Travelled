@@ -41,3 +41,8 @@ describe('nobody can be charged until the owner says so', () => {
     }
   });
 });
+
+test('the iPhone purchase library is the version the app asks for', () => {
+  const spec = require('node:fs').readFileSync('node_modules/react-native-purchases/RNPurchases.podspec', 'utf8');
+  expect(/PurchasesHybridCommon", '([\d.]+)'/.exec(spec)?.[1]).toBe(require('../../plugins/withPurchasesPods').HYBRID);
+});

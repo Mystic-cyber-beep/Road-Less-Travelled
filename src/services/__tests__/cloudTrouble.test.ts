@@ -170,4 +170,20 @@ d('backup in trouble', () => {
     await sync.fullSync();
     expect((await here(`SELECT COUNT(*) n FROM pending_deletes WHERE kind = 'photo'`)).n).toBe(0);
   });
+
+  // last: it signs out and back in
+  test('forgotten password: a wrong code changes nothing, the right one works once, and nobody learns who has an account', async () => {
+    await cloud.signOut();
+    await expect(cloud.sendResetCode('nobody@example.com')).resolves.toBeUndefined();
+    await cloud.sendResetCode('trouble@example.com');
+    await expect(cloud.resetPassword('trouble@example.com', '000000', 'new-password-22')).rejects.toThrow(/wrong or too old/);
+    expect(store.store.get().cloud.signedIn).toBe(false);
+    await cloud.resetPassword('trouble@example.com', '123 456', 'new-password-22');
+    expect(store.store.get().cloud.signedIn).toBe(true);
+    expect(store.store.get().me.id).toBe(me);
+    await cloud.signOut();
+    await expect(cloud.signIn('trouble@example.com', 'correct-horse-1')).rejects.toThrow();
+    await cloud.signIn('trouble@example.com', 'new-password-22');
+    await expect(cloud.resetPassword('trouble@example.com', '123456', 'another-pass-33')).rejects.toThrow(/wrong or too old/);
+  });
 });

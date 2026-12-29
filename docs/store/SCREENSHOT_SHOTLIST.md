@@ -1,5 +1,8 @@
 # Store screenshot shot list
 
+> **First release:** use the pictures named `18-…` from the store version (`live-test-android-b<run>`, flow
+> `store/18-store.yaml`). The names below come from the test build, which shows parts the stores won't get.
+
 Source: the CI emulator walkthrough (`tools/widget-host/run-preview.sh`, function `appshot`,
 artifact "widget-preview" of the Android workflow). Names below are the `appshot` names, so each
 store image can be regenerated from any build. Sample data only, never real journeys.
@@ -17,7 +20,6 @@ The adventure Home (build-mission item 1) is shot as `4-home` (and `4-home-2` sc
 | 4 | A day out, planned | `24-plan-results` or `24-outing` | Planner results / outing with stops and times |
 | 5 | Your life, mapped | `12-life` (or `12-life-month`) | Week/month numbers and map |
 | 6 | Every trip, in your journal | `12-journeys` or `14-journey-detail` | Day cards with maps, notes |
-| 7 | Shared, moderated, local | `53-feed-b` | Approved community posts (sample members) |
 | 8 | Private by design | `41-auto-recording` or a Privacy screen shot | Automatic recording readiness / privacy controls |
 
 Optional extras: `9-home-dark` / `9-explore-dark` (dark mode), `18-passport` (passport), `35-adventures`,

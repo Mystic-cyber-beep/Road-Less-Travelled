@@ -78,6 +78,7 @@
       "./plugins/withoutPushEntitlement",
       "./plugins/withShareIntent",
       "./plugins/withMotionTestHook",
+      "./plugins/withPurchasesPods",
       "expo-router",
       [
         "expo-location",

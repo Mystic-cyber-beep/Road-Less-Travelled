@@ -77,6 +77,7 @@ export async function startFakeSupabase(conn: { host: string; port: number; user
     where tc.table_schema = 'public' and tc.constraint_type = 'PRIMARY KEY' group by 1`)).rows) pk.set(r.table_name, r.cols);
 
   const users = new Map<string, { id: string; password: string }>();
+  const resetting = new Set<string>();
   let confirmEmail = false;
   const photos = new Map<string, Buffer>();
   const anonKey = jwt({ role: 'anon', iss: 'fake' });
@@ -130,7 +131,18 @@ export async function startFakeSupabase(conn: { host: string; port: number; user
     if (path === '/user') {
       const c = claimsOf(String(req.headers.authorization).replace(/^Bearer /, ''));
       if (!c?.sub) throw httpError(401, 'no_authorization', 'not signed in');
+      if (body?.password) {
+        if (String(body.password).length < 8) throw httpError(422, 'weak_password', 'Password should be at least 8 characters.');
+        users.get(c.email)!.password = body.password;
+      }
       return session(c.sub, c.email).user;
+    }
+    // the emailed code is always 123456 for an account that asked, and works once
+    if (path === '/recover') { const u = users.get(String(body.email).toLowerCase()); if (u) resetting.add(String(body.email).toLowerCase()); return {}; }
+    if (path === '/verify' && body.type === 'recovery') {
+      const email = String(body.email).toLowerCase();
+      if (body.token !== '123456' || !resetting.delete(email)) throw httpError(403, 'otp_expired', 'Token has expired or is invalid');
+      return session(users.get(email)!.id, email);
     }
     if (path === '/logout') return null;
     throw httpError(404, 'not_found', `auth ${path}`);
