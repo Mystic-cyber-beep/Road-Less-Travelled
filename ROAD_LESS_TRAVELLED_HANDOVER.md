@@ -13,6 +13,12 @@
 >
 > **Contains no passwords, keys, secrets or user data.**
 
+## 29 Dec 18:49 — FIRST encouraging real Samsung journey report
+
+Owner reports today's normal multi-stop drive was mapped continuously from departure to return, including errands and stops. This is encouraging physical-device evidence, **not measured accuracy or full sign-off**. Exact installed version and whether Start/Finish were automatic or manual not yet confirmed; no odometer/time/steps reference or before-after upgrade totals supplied. Do not infer exact distance/time or that the known OS-termination automatic-start limitation is fixed. Ask for the installed version and whether the session began/ended without intervention; preserve journey data. Next real test: parked start/finish and widget, a measured drive against trip meter and stopwatch, a counted/measured walk, then another automatic drive with screen locked. No new APK required simply to repeat these tests.
+
+Owner now wants Savannah and potentially Connor as **private beta testers only**, not a public release or business pilot. For Savannah use corrected 1.0.129 external TestFlight group, owner manually submits for private beta review, then invites after approval. Connor's phone platform not yet confirmed; if Android, the exact current consolidated Samsung candidate may be shared privately for fresh-install feedback after owner decides and verifies version; if iPhone use the same private TestFlight process. No new public release, permanent signing key, production submission, paid service, live billing or external invitation without owner approval. Continue launch blockers in parallel, not optional features.
+
 ## Launch scorecard — 29 Dec 2026 (the one list; replaces older checklists where they differ)
 
 **Built** = in the code and passing automated tests · **Simulated** = worked on a pretend phone · **Real phone** =
