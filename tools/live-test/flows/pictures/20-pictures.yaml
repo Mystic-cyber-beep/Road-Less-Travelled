@@ -1,0 +1,46 @@
+# The store version with made-up trips. clean.yaml fails on anything a buyer shouldn't see.
+appId: app.roadlesstravelled
+---
+- launchApp
+- extendedWaitUntil: { visible: 'Start recording', timeout: 90000 }
+- runFlow: ../warm-up.yaml
+- waitForAnimationToEnd: { timeout: 15000 }
+- runFlow: { file: ../store/clean.yaml, env: { SHOT: P1-home } }
+- runFlow: { file: ../store/go.yaml, env: { LINK: 'roadlesstravelled:///journeys', SHOT: P2-journeys } }
+- swipe: { start: '50%, 75%', end: '50%, 35%', duration: 800 }
+- runFlow: { file: ../store/clean.yaml, env: { SHOT: P2-journeys-day } }
+- runFlow: { file: ../store/go.yaml, env: { LINK: 'roadlesstravelled:///journey/${TRIP}', SHOT: P3-trip } }
+- waitForAnimationToEnd: { timeout: 15000 }
+- takeScreenshot: P3-trip-later
+- runFlow: { file: ../store/go.yaml, env: { LINK: 'roadlesstravelled:///life', SHOT: P4-life-week } }
+- tapOn: { text: 'Month', optional: true }
+- runFlow: { file: ../store/clean.yaml, env: { SHOT: P4-life } }
+- runFlow: { file: ../store/go.yaml, env: { LINK: 'roadlesstravelled:///discoveries', SHOT: P5-discover } }
+- swipe: { start: '50%, 80%', end: '50%, 25%', duration: 800 }
+- waitForAnimationToEnd: { timeout: 8000 }
+- runFlow: { file: ../store/clean.yaml, env: { SHOT: P5-discover-places } }
+- runFlow: { file: ../store/go.yaml, env: { LINK: 'roadlesstravelled:///scenic-drives', SHOT: P6-scenic } }
+- runFlow: { file: ../store/go.yaml, env: { LINK: 'roadlesstravelled:///stats', SHOT: P7-passport } }
+- swipe: { start: '50%, 80%', end: '50%, 40%', duration: 800 }
+- runFlow: { file: ../store/clean.yaml, env: { SHOT: P7-passport-stamps } }
+# the map: coloured roads, then the ones never driven
+- runFlow: { file: ../go.yaml, env: { LINK: 'roadlesstravelled:///' } }
+- scrollUntilVisible: { element: '.*Live map.*', direction: DOWN, timeout: 20000, optional: true }
+- tapOn: { text: '.*Live map.*', optional: true }
+- waitForAnimationToEnd: { timeout: 15000 }
+- tapOn: { text: 'Make the card smaller', optional: true }
+- waitForAnimationToEnd: { timeout: 15000 }
+- runFlow: { file: ../store/clean.yaml, env: { SHOT: P8-map } }
+- tapOn: { text: 'Wander', optional: true }
+- waitForAnimationToEnd: { timeout: 15000 }
+- runFlow: { file: ../store/clean.yaml, env: { SHOT: P9-wander } }
+# a day out, planned (looks places up, so last)
+- runFlow: { file: ../store/go.yaml, env: { LINK: 'roadlesstravelled:///plan', SHOT: P10-plan } }
+- tapOn: { text: 'Half day', optional: true }
+- tapOn: 'Plan my adventure'
+- extendedWaitUntil: { visible: 'Outings worth the trip.*|Nothing worthwhile.*', timeout: 480000 }
+- scrollUntilVisible: { element: 'See the plan', direction: DOWN, timeout: 60000 }
+- runFlow: { file: ../store/clean.yaml, env: { SHOT: P11-outings } }
+- tapOn: 'See the plan'
+- waitForAnimationToEnd: { timeout: 10000 }
+- runFlow: { file: ../store/clean.yaml, env: { SHOT: P12-outing } }

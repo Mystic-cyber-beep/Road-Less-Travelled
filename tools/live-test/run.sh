@@ -36,6 +36,9 @@ FEED=$!
 cd "$OUT"
 export MAESTRO_CLI_NO_ANALYTICS=1 MAESTRO_CLI_ANALYSIS_NOTIFICATION_DISABLED=true MAESTRO_DRIVER_STARTUP_TIMEOUT=240000
 BAD=0
+STORE=$(ls -d "$(dirname "$APP")"/store/*.a[p][pk]* 2>/dev/null | head -1)
+# ONLY=pictures: just the store pictures, without the whole walkthrough
+if [ "${ONLY:-}" != pictures ]; then
 for f in "$HERE"/flows/[0-9]*.yaml; do
   n=$(basename "$f" .yaml)
   T0=$(date +%s); AGAIN=
@@ -62,9 +65,12 @@ done
 bash "$HERE/update.sh" "$OS" "$APP" "$OUT" $SIM | tee -a "$OUT/results.txt"; [ "${PIPESTATUS[0]}" = 0 ] || BAD=1
 # moving to the permanent signing key, then the version for the stores on a new phone
 if [ "$OS" = android ]; then bash "$HERE/new-key.sh" "$APP" "$OUT" | tee -a "$OUT/results.txt"; [ "${PIPESTATUS[0]}" = 0 ] || BAD=1; fi
-STORE=$(ls -d "$(dirname "$APP")"/store/*.a[p][pk]* 2>/dev/null | head -1)
 [ -n "$STORE" ] || { echo "FAIL 18-store (no store copy was built)" | tee -a "$OUT/results.txt"; BAD=1; }
 [ -z "$STORE" ] || { bash "$HERE/store.sh" "$OS" "$STORE" "$OUT" $SIM | tee -a "$OUT/results.txt"; [ "${PIPESTATUS[0]}" = 0 ] || BAD=1; }
+fi
+if [ "${ONLY:-}" = pictures ]; then
+  kill $FEED 2>/dev/null; bash "$HERE/pictures.sh" "$OS" "$APP" "$STORE" "$OUT" $SIM | tee -a "$OUT/results.txt"; [ "${PIPESTATUS[0]}" = 0 ] || BAD=1
+fi
 if [ "$OS" = android ]; then kill $LOG; grep -E "ReactNativeJS|AndroidRuntime|FATAL|ANR in|not responding|Input dispatching" logcat.txt > app-log.txt; rm -f logcat.txt; fi
 [ "$OS" = ios ] && kill $LOG
 kill $FEED $SRV 2>/dev/null
