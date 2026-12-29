@@ -13,6 +13,10 @@
 >
 > **Contains no passwords, keys, secrets or user data.**
 
+## 29 Dec 19:11 — iPhone private beta submitted by owner
+
+Owner screenshot confirms **Family Testers** external TestFlight group, **0 testers, 1 build (1.0.129/129), Waiting for Review**. Owner has submitted beta information, not App Store distribution. No invitations or public release. Wait for Apple beta approval, then owner adds Savannah by email to the Family Testers group. Do not grant App Store Connect account roles to family testers. Test firsthand on real iPhone (start/finish, locked-screen drive/walk, distance/time and steps, preservation). No new upload or submission just to repeat the check.
+
 ## 29 Dec 18:49 — FIRST encouraging real Samsung journey report
 
 Owner reports today's normal multi-stop drive was mapped continuously from departure to return, including errands and stops. This is encouraging physical-device evidence, **not measured accuracy or full sign-off**. Exact installed version and whether Start/Finish were automatic or manual not yet confirmed; no odometer/time/steps reference or before-after upgrade totals supplied. Do not infer exact distance/time or that the known OS-termination automatic-start limitation is fixed. Ask for the installed version and whether the session began/ended without intervention; preserve journey data. Next real test: parked start/finish and widget, a measured drive against trip meter and stopwatch, a counted/measured walk, then another automatic drive with screen locked. No new APK required simply to repeat these tests.
