@@ -5,13 +5,51 @@
 > commercial planning). Upload this file into any AI conversation to give it the full project
 > context.
 >
-> **Last updated:** 29 December 2026 (latest: ✅ all 15 checks passed in one run on both simulated phones, with no repeats; still ☑️ on real phones; earlier: iPhone build 1.0.129 is in private TestFlight and Apple lists it as ready, ☑️ not yet opened on a real iPhone, no testers or invitations; earlier: the ignored presses on the simulated iPhone are explained: a fault in the test tool, not the app; simulated iPhone 14/15, simulated Android 15/15; earlier: Android 1.0.124 passed its long check on the simulated phone and is offered to the founder for one install over the top, ☑️ not yet proven on the Samsung; iPhone still on hold; earlier: an ignored press traced to the driver safety screen flickering, fixed in code ☑️ and being tested again, still no new download; late: iPhone update test passes, two button faults found on the simulated iPhone and fixed in code ☑️, running again, no new download yet; evening: a second cause of the Start freeze found from timings and fixed in code ☑️, being measured, no new download yet; afternoon: Samsung Start freeze on 1.0.119 taken as the top priority, one likely cause found and changed in code, measurements running, no new download yet; iPhone app now opens on a simulated iPhone, no new TestFlight build yet; late morning: Pick me up and park-and-walk built, switched off; iPhone app could not open: cause found and fixed in code, being checked, so no TestFlight invitations yet; morning: live sharing and map markers built, switched off, tested on simulated phones only; overnight: unfinished 1.0.111 walks recovered on update, one readiness check, private problem report, safer backup, load check, 567 of 2,556 places with a real photo; Android 1.0.117 replay read: unfinished walks recovered and no crashes, one location fault found and fixed; Android 1.0.119 replay passed, so it is the build for the one phone check; iPhone 1.0.124 signed and in private TestFlight, on hold until the opening fault is understood; earlier: stuck walk and blank opening screen fixed in code, not yet proven on a phone; iPhone build 1.0.109 signed and in private TestFlight, ready for internal testers; colour palettes; driving time per journey, day and period; verified photos in the app: 526 of 2,556 places (rounds 7–8 added 344 photos on 84 places); build 1.0.112 passed on the emulator with palettes and driving time; build 1.0.113 passed; distance and Feed search faults fixed for 1.0.114; iPhone 100 built unsigned; Apple app IDs registered and TestFlight signing works but waits for the App Group in the Apple portal, nothing uploaded yet; CI release fix; earlier today: floating tab bar, Ubud 3-hour plan, upgrade and shared-board tests, movement-sensing recording wake-up, photo/place verification pipeline, 12 worldwide pilot regions; 526 automated tests) · **App test build:** Android 1.0.119, ready for the one phone check / iPhone IPA (branch `claude/hopeful-carson-w8t3ch`) · **Family release (main):** Android 1.0.12
+> **Last updated:** 29 December 2026 (latest: launch scorecard added; a version for the stores, Wanderer purchases in test mode and a Google Play package are built ☑️ and being tested on simulated phones; no payments are live; the Samsung download is still 1.0.124; earlier: ✅ all 15 checks passed in one run on both simulated phones, with no repeats; still ☑️ on real phones; earlier: iPhone build 1.0.129 is in private TestFlight and Apple lists it as ready, ☑️ not yet opened on a real iPhone, no testers or invitations; earlier: the ignored presses on the simulated iPhone are explained: a fault in the test tool, not the app; simulated iPhone 14/15, simulated Android 15/15; earlier: Android 1.0.124 passed its long check on the simulated phone and is offered to the founder for one install over the top, ☑️ not yet proven on the Samsung; iPhone still on hold; earlier: an ignored press traced to the driver safety screen flickering, fixed in code ☑️ and being tested again, still no new download; late: iPhone update test passes, two button faults found on the simulated iPhone and fixed in code ☑️, running again, no new download yet; evening: a second cause of the Start freeze found from timings and fixed in code ☑️, being measured, no new download yet; afternoon: Samsung Start freeze on 1.0.119 taken as the top priority, one likely cause found and changed in code, measurements running, no new download yet; iPhone app now opens on a simulated iPhone, no new TestFlight build yet; late morning: Pick me up and park-and-walk built, switched off; iPhone app could not open: cause found and fixed in code, being checked, so no TestFlight invitations yet; morning: live sharing and map markers built, switched off, tested on simulated phones only; overnight: unfinished 1.0.111 walks recovered on update, one readiness check, private problem report, safer backup, load check, 567 of 2,556 places with a real photo; Android 1.0.117 replay read: unfinished walks recovered and no crashes, one location fault found and fixed; Android 1.0.119 replay passed, so it is the build for the one phone check; iPhone 1.0.124 signed and in private TestFlight, on hold until the opening fault is understood; earlier: stuck walk and blank opening screen fixed in code, not yet proven on a phone; iPhone build 1.0.109 signed and in private TestFlight, ready for internal testers; colour palettes; driving time per journey, day and period; verified photos in the app: 526 of 2,556 places (rounds 7–8 added 344 photos on 84 places); build 1.0.112 passed on the emulator with palettes and driving time; build 1.0.113 passed; distance and Feed search faults fixed for 1.0.114; iPhone 100 built unsigned; Apple app IDs registered and TestFlight signing works but waits for the App Group in the Apple portal, nothing uploaded yet; CI release fix; earlier today: floating tab bar, Ubud 3-hour plan, upgrade and shared-board tests, movement-sensing recording wake-up, photo/place verification pipeline, 12 worldwide pilot regions; 526 automated tests) · **App test build:** Android 1.0.124, ready for the one phone check, iPhone TestFlight 1.0.129 / iPhone IPA (branch `claude/hopeful-carson-w8t3ch`) · **Family release (main):** Android 1.0.12
 >
 > **Kept up to date by:** Claude, at the end of every significant development session (see the
 > change log at the bottom). The detailed sources behind it live in the repository: `docs/PRODUCT_VISION.md`,
 > `docs/ROADMAP.md`, `docs/PROGRESS.md`, `docs/LAUNCH_CHECKLIST.md`, `docs/legal/`, `docs/store/`.
 >
 > **Contains no passwords, keys, secrets or user data.**
+
+## Launch scorecard — 29 Dec 2026 (the one list; replaces older checklists where they differ)
+
+**Built** = in the code and passing automated tests · **Simulated** = worked on a pretend phone · **Real phone** =
+proven on Kara's Samsung or a real iPhone · **Live** = real people can use it.
+
+| Gate | Built | Simulated | Real phone | Live | What's stopping it |
+|---|---|---|---|---|---|
+| Record a drive or walk by tapping Start | ✅ | ✅ | ❌ froze on the Samsung with 1.0.119; fix in 1.0.124 not tried yet | 1.0.12 for family | **Kara:** the phone test |
+| Automatic recording | ✅ | 🟡 a drive right after Android closes the app is missed | ❌ | — | Phone test. Listing says "most drives", never "always" |
+| Distance, time and steps are right | ✅ | ✅ | ❌ never measured | — | Phone test, against a trip meter and counted steps |
+| Update keeps all data | ✅ | ✅ | 🟡 no before-and-after count yet | — | Phone test, step 5 |
+| Export and restore | ✅ iPhone restore is new | 🟡 | ❌ | — | Phone test |
+| iPhone beta (TestFlight 1.0.129) | ✅ | ✅ | ❌ | — | **Kara:** submit for beta review, then invite |
+| Version for the stores (no community, live sharing, samples or test tools) | ☑️ new | ⏳ running | ❌ | — | Test results |
+| Google Play package | ☑️ new, with a throwaway key | ⏳ running | ❌ | — | **Kara:** yes to the permanent key |
+| Move from today's download to Google Play without uninstalling | ☑️ new | ⏳ running | ❌ | — | As above |
+| Closed test (12 people, 14 days) | 🟡 kit written | — | — | — | **Kara:** account verified, 15–20 people. Clock not started |
+| Buying Wanderer, in test mode | ☑️ new: buy, declined, cancel, end, restore | ⏳ running | ❌ | — | Test results |
+| Buying Wanderer through Apple or Google | 🟡 connected in code, no key; never bought anything | ❌ | ❌ | — | **Kara:** RevenueCat, payments profile; for iPhone also ABN and GST |
+| Subscription moves between phones | 🟡 | ❌ | ❌ | — | Needs the real store test accounts |
+| Privacy, terms, support, delete-account pages | 🟡 written | — | — | — | **Kara:** name, email, server region, yes to publish |
+| Forgot password, sign-up email | ☑️ new, switched off | — | — | — | **Kara:** choose an email sender |
+| Listing, data safety, ratings, location forms | 🟡 written for the first release | — | — | — | Store pictures; two videos on a real phone |
+| Map data allowed for a commercial app | 🟡 | — | — | — | One road server must be replaced before charging |
+| Crash reports; server backups | 📋 | — | — | — | **Kara:** yes or no to each |
+
+**Files:** phone test `docs/PHONE_TEST.md` · owner list `docs/OWNER_DECISIONS.md` · Google test kit
+`docs/store/CLOSED_TEST_KIT.md` · billing `docs/BILLING_PLAN.md`. The Samsung download stays 1.0.124; new branch
+builds go to a separate candidate page and are not offered.
+
+**Next 48 hours:** Claude: get the store version, test purchases and key change passing on the simulated phones, fix
+what fails, and take the store pictures. Kara: Samsung test, TestFlight submission, and the yes-or-no answers. The
+closed test can't start until the Samsung test passes and the permanent key exists.
+
+**Tax note:** Apple's page confirms the note below: ABN and proof of GST registration to sell. It also says the paid
+agreement must be active before even test purchases work on iPhone. So the shortest route is a free first release,
+then Wanderer on Google Play, then on iPhone.
 
 ## 29 Dec 15:02 — Founder priority: commercial release, not endless background work
 
@@ -2007,7 +2045,7 @@ still looks "developer-made".
 - cross-platform entitlements, restore purchases and clear cancellation links;
 - complimentary access for approved test and family accounts.
 
-**Status:** 📋 Billing planned, not built. **No payments are active, and none will be switched on without Kara's
+**Status (29 Dec):** ☑️ built in test mode: a practice store in test builds, RevenueCat in the code with no key. **No payments are active, and none will be switched on without Kara's
 approval.**
 
 **Wanderer preview in the test build (23 December 2026):** a free switch in Profile › Wanderer
@@ -2320,6 +2358,7 @@ development.
 
 | Date | Session summary |
 |---|---|
+| 29 Dec 2026 (launch blockers) | Launch scorecard and one owner list. New in code: a version for the stores without unfinished parts, Wanderer purchases in test mode, Google Play package checks, a rehearsal of the signing-key change, restore on iPhone, forgotten password (off), four policy pages (unpublished). The first iPhone build failed because the purchase library has moved home; fixed, building again. Passing automated tests; simulated-phone results to come |
 | 29 Dec 2026 (later) | ✅ First run where every part passed on both simulated phones: Android 15/15 and iPhone 15/15, first try each, no press lost, and the update kept all test data (120 trips, 36,000 points, 6,000 roads, 6 discoveries). Same app code as private TestFlight 1.0.129. It doesn't replace the real Samsung and iPhone checks, which are still to do |
 | 29 Dec 2026 | Third run of the same app code: simulated Android 15/15, simulated iPhone 14/15. The test tool lost its press on "A passenger", so the app still had a driver in a moving car and correctly showed the safety screen. Every part has now passed on the simulated iPhone in at least two of the three runs, but no single run has passed them all. The repeat rule now covers any press the tool lost, not only the last. Running again |
 | 28 Dec 2026 (late night, iPhone upload) | Private TestFlight 1.0.129 uploaded and ready; nobody invited, nothing submitted for review. Uploaded before one single run had passed 15/15: two runs of the same app code each passed 14/15, each failing on a different part, and both failures were presses cancelled by the test tool. Correction to the row below: the tool's fault also comes after a quiet spell, not only on its very first press. A part is now repeated once, and marked so, only when the phone's log proves that fault. Real iPhone checks (GPS, steps, locked screen) still to do |
