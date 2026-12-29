@@ -27,7 +27,7 @@ proven on Kara's Samsung or a real iPhone · **Live** = real people can use it.
 | Export and restore | ✅ iPhone restore is new | 🟡 | ❌ | — | Phone test |
 | iPhone beta (TestFlight 1.0.129) | ✅ | ✅ | ❌ | — | **Kara:** submit for beta review, then invite |
 | Version for the stores (no community, live sharing, samples or test tools) | ✅ | ✅ Android; ⏳ iPhone. Two leftover wordings fixed since | ❌ | — | Checking the wording fix |
-| Google Play package | 🟡 builds and meets Google's Android version and memory rules; unneeded permissions being removed | — | ❌ | — | **Kara:** yes to the permanent key |
+| Google Play package | ✅ 1.0.127 passes our checks of Google's rules (Android version, memory, permissions); signed with a throwaway key, so Google can't take it yet | — | ❌ | — | **Kara:** yes to the permanent key |
 | Move from today's download to Google Play without uninstalling | ✅ | ✅ every trip kept, with a throwaway key | ❌ | — | As above |
 | Closed test (12 people, 14 days) | 🟡 kit written | — | — | — | **Kara:** account verified, 15–20 people. Clock not started |
 | Buying Wanderer, in test mode | ✅ buy, declined, cancel, end, restore | ✅ Android: buy, declined, end, nothing to restore; ⏳ iPhone | ❌ | — | iPhone result |
