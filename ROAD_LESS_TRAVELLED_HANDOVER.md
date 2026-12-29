@@ -15,7 +15,7 @@
 
 ## Where things stand — 30 Dec, morning (Adelaide). Start here
 
-**What a real person can do today:** Kara is using Android **1.0.119 (55e2297)**, confirmed by Profile screenshot 30 Dec. Android 1.0.124 is offered but not installed. On 29 Dec she confirms three separate drives each started and stopped on its own; kilometres/time still unmeasured. The family can use 1.0.12. Nobody can test on iPhone until Apple clears beta 1.0.129. Nothing is on sale, and no payments are live.
+**What a real person can do today:** Kara is using Android **1.0.119 (55e2297)**, confirmed by Profile screenshot 30 Dec. Android 1.0.124 is offered but not installed. On 29 Dec she confirms three separate drives each started and stopped on its own; kilometres/time still unmeasured. The family can use 1.0.12. Apple approved beta 1.0.129 on 30 Dec 09:46; private iPhone testing can begin after owner invites testers. Nothing is on sale, and no payments are live.
 
 **New since the 29 Dec notes below (in the code, not in 1.0.124 or 1.0.129):**
 - ✅ Simulated Android 21 of 21 and iPhone 18 of 18 in one run (52538965384), including buying Wanderer in test mode. The app changes since then have automated tests and were seen in store pictures, but haven't had that full run.
@@ -37,7 +37,7 @@
 **Waiting on Kara**
 1. ✅ Confirmed: 1.0.119 (55e2297), three drives automatically started/stopped on 29 Dec. Manual Start/Finish regression on this version remains; test 1.0.124 after backup and approval.
 2. Export the data, install 1.0.124 over the top, then the measured test in `docs/PHONE_TEST.md`. And one look at the map: are there town names?
-3. ✅ Connor has an iPhone; owner can invite him and Savannah via Family Testers once Apple approves. No invitations sent.
+3. ✅ Connor has an iPhone; Apple beta approved; owner can now invite him and Savannah via Family Testers. No invitations confirmed yet.
 4. Public name, support email and Supabase region, for the policy pages.
 5. Google Play account showing as verified, and 15–20 people with Android phones.
 6. Any changes to the look or captions of the store pictures.
@@ -45,6 +45,10 @@
 8. Later, for payments: RevenueCat, a payments profile, prices, and for iPhone an ABN and proof of GST registration.
 
 **Not allowed without Kara's yes:** new downloads or uploads, invitations, store submissions, spending, live payments, live database changes, merging to main.
+
+## 30 Dec 09:46 — Apple TestFlight beta APPROVED
+
+Owner screenshot shows iOS build **1.0.129 (129), status Approved**, no invitations/installations shown. This resolves beta review and the earlier certificate warning is not blocking this review. Owner is now adding Savannah and Connor to Family Testers (external group) by email; invitations/installations not yet confirmed. If required enable testing for the approved build within the group; don't grant account roles or create a public link. Real iPhone recording and accuracy remain unproven. No new build, public launch, or payments.
 
 ## 30 Dec 09:32 — confirmed physical Samsung automatic recording and Connor platform
 
@@ -76,7 +80,7 @@ proven on Kara's Samsung or a real iPhone · **Live** = real people can use it.
 | Distance, time and steps are right | ✅ | ✅ | ❌ never measured | — | Phone test, against a trip meter and counted steps |
 | Update keeps all data | ✅ | ✅ | 🟡 no before-and-after count yet | — | Phone test, step 5 |
 | Export and restore | ✅ iPhone restore is new | 🟡 | ❌ | — | Phone test |
-| iPhone beta (TestFlight 1.0.129) | ✅ | ✅ | ❌ | — | **Apple:** beta review, submitted by Kara on 29 Dec. Then Kara invites Savannah and Connor as testers, with no App Store Connect role |
+| iPhone beta (TestFlight 1.0.129) | ✅ | ✅ | ❌ | — | **Approved 30 Dec:** owner invites Savannah and Connor as external testers; installations and real-device tests pending, no App Store Connect roles |
 | Version for the stores (no community, live sharing, samples or test tools) | ✅ | ✅ both, opened as an empty app like a new customer's. Status bar, cut-off button and photo credits checked | ❌ | — | Final store pictures; a real phone |
 | Google Play package | ✅ 1.0.127 passes our checks of Google's rules (Android version, memory, permissions); signed with a throwaway key, so Google can't take it yet | — | ❌ | — | **Kara:** yes to the permanent key |
 | Move from today's download to Google Play without uninstalling | ✅ | ✅ every trip kept, with a throwaway key | ❌ | — | As above |
