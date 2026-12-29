@@ -22,9 +22,10 @@
 - ✅ Adventure Planner opens at its first outing, and gives up on a silent places server after about 75 seconds instead of about four minutes. Seen on both simulated phones.
 - ✅ The clock on Home's green header is light as soon as the app opens. Seen on both simulated phones.
 - ☑️ A finished drive still waiting for its roads now counts in the week and driven totals. On 1.0.124, open the app with reception before judging totals.
-- 🟡 **Store pictures:** eight iPhone pictures with captions are nearly final, and Google's banner is made. The simulated Android took a full set, but its phone had no location, so the map, Discover and planner pictures are being retaken. All trips in them are made up.
+- 🟡 **Store pictures:** eight iPhone pictures with captions are nearly final, and Google's banner is made. All eight Google pictures now have a captioned draft too, with driven roads and a working location; they're being retaken for the missing map names and a clock too close to the edge. All trips in them are made up.
 
 **Risks and known faults**
+- **Map names on Android:** ❓ the simulated Android phone draws no town names, road names or circle numbers on the map; the simulated iPhone does. Older simulated Android pictures were the same, so it may only be the pretend phone's graphics. A run with different graphics is next, and Kara can settle it by looking at the map on the Samsung.
 - **Free roads and places server:** too slow or silent several times on 29 Dec. The app falls back to saved places, but a dependable source is needed before selling. Options and costs go to Kara first; nothing is chosen or bought.
 - **Planner message:** it says "No connection" when that server is only slow. To be reworded.
 - **Automatic recording:** a drive that starts right after Android closes the app is still missed.
@@ -35,7 +36,7 @@
 
 **Waiting on Kara**
 1. ✅ Confirmed: 1.0.119 (55e2297), three drives automatically started/stopped on 29 Dec. Manual Start/Finish regression on this version remains; test 1.0.124 after backup and approval.
-2. The measured test in `docs/PHONE_TEST.md`.
+2. Export the data, install 1.0.124 over the top, then the measured test in `docs/PHONE_TEST.md`. And one look at the map: are there town names?
 3. ✅ Connor has an iPhone; owner can invite him and Savannah via Family Testers once Apple approves. No invitations sent.
 4. Public name, support email and Supabase region, for the policy pages.
 5. Google Play account showing as verified, and 15–20 people with Android phones.
@@ -2408,6 +2409,7 @@ development.
 
 | Date | Session summary |
 |---|---|
+| 30 Dec 2026 (later morning) | Read Kara's 09:32 note: Samsung is on 1.0.119, three drives started and stopped by themselves on 29 Dec, Connor has an iPhone. First full draft of the eight Google Play pictures. Found that the simulated Android map draws no names; being checked. |
 | 30 Dec 2026 (morning) | Added "Where things stand" at the top for the next chat. Store pictures: a full set on both simulated phones (run 52617083028); iPhone nearly final, Android being retaken because that phone had no location. Planner fixes, Home's clock and three-across Passport stamps seen working on simulated Android. The free places server failed to answer on both phones: recorded as a launch risk. |
 | 29 Dec 2026 (night, 5) | Store pictures: the simulated iPhone produced a good set from the store version (Home, map, Wander, Discover, Journeys, My life mapped, Passport), and a first captioned draft and Google's 1024×500 banner exist. Not final: the map picture needs driven roads in view, trip times were shown in the wrong time zone (test setup only), and the planner pictures and the whole Android set are still being made. Kara approves the final set. ✅ On the simulated iPhone, the clock on Home's green header is now light on opening; Android still to check. ☑️ Two planner faults fixed: results opened at the bottom of the page, past the best outing (now at the first one), and a places server that didn't answer could keep someone waiting about four minutes (now about 75 seconds, then places already on the phone). Passport stamps sit three across again. 689 automated tests pass. None of this is in 1.0.124 or 1.0.129; nothing new to download. |
 | 29 Dec 2026 (night, 4) | Store pictures, first try on simulated Android: the store version shows made-up trips with a tidy clock and no unfinished parts, but most trips never got their roads, so none are usable yet. Second try started with fuller made-up drives. It also showed a small fault on both phones: each time the app was opened, the clock and battery stayed dark on Home's green header until another page was visited. ☑️ Fixed in code, being checked. |

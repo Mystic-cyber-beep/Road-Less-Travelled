@@ -18,6 +18,9 @@ goes wrong; don't clear data, force-stop or uninstall. That would lose what we n
 | Tap Finish | Finished within 2 seconds, and the trip is in Journeys |
 | Start and finish from the home-screen widget | The same |
 
+Also open the map: do you see town and road names, and numbers inside the dark circles? The simulated Android phone
+draws none, so we need to know whether a real one does.
+
 ## A walk (10 minutes)
 Start a walk, count 200 steps, then finish. Steps should be 190 to 210. If you know a measured kilometre
 (a running track is ideal), distance should be within 30 metres.

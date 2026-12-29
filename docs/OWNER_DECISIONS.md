@@ -7,7 +7,7 @@ Never send a password, key, bank detail or tester's email in a chat or put one i
 
 | # | What | Why it matters |
 |---|---|---|
-| 1 | **Samsung:** the 29 December drive was mapped from start to return. Say which version it was (Profile, at the bottom) and whether it started and finished by itself. If it isn't 1.0.124, export your data and install that **over the top**. Then do `docs/PHONE_TEST.md` | It worked once; now it needs measuring against a trip meter, a stopwatch and counted steps |
+| 1 | **Samsung:** you're on 1.0.119, and three drives on 29 December started and stopped by themselves. Next: export your data, install 1.0.124 **over the top** (it has the repair for the Start button freeze), then do `docs/PHONE_TEST.md`. | It worked once; now it needs measuring against a trip meter, a stopwatch and counted steps |
 | 2 | **iPhone:** ✅ submitted for beta review on 29 December. When Apple approves it, add Savannah's email to *Family Testers* | Only you can invite. Don't give testers an App Store Connect role |
 | 3 | **Google Play:** check that Play Console says your identity and phone are verified | New personal accounts can't start a closed test before that |
 | 4 | **Yes or no: make the permanent Android signing key.** You keep two offline copies | Google Play won't take the app without it. It can never be replaced for people outside Play |
