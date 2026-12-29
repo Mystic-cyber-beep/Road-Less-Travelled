@@ -52,7 +52,7 @@ jobs:
           cd android
           sed -i 's/^org.gradle.jvmargs=.*/org.gradle.jvmargs=-Xmx6g -XX:MaxMetaspaceSize=1g/' gradle.properties
           sed -i 's/^reactNativeArchitectures=.*/reactNativeArchitectures=x86_64/' gradle.properties
-          for i in 1 2 3; do ./gradlew assembleRelease --no-daemon -PreactNativeArchitectures=x86_64 && break; [ $i = 3 ] && exit 1; sleep 90; done
+          for i in 1 2 3; do ./gradlew assembleRelease --no-daemon -PreactNativeArchitectures=x86_64 && break; [ $i = 3 ] && exit 1; for n in "$ANDROID_HOME"/ndk/*; do [ -f "$n/source.properties" ] || sudo rm -rf "$n"; done; sleep 90; done # a half-downloaded NDK fails every later try
           mkdir -p ../apk && cp app/build/outputs/apk/release/*.apk ../apk/ && cp app/debug.keystore ../apk/
           # the same app as the stores get it: only the JavaScript differs (src/config/release.ts)
           rm -rf "${TMPDIR:-/tmp}"/metro-* "${TMPDIR:-/tmp}"/haste-map-* app/build/generated/assets app/build/outputs/apk/release/*.apk
