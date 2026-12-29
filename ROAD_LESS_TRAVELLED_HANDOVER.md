@@ -22,7 +22,7 @@
 - ✅ Adventure Planner opens at its first outing, and gives up on a silent places server after about 75 seconds instead of about four minutes. Seen on both simulated phones.
 - ✅ The clock on Home's green header is light as soon as the app opens. Seen on both simulated phones.
 - ☑️ A finished drive still waiting for its roads now counts in the week and driven totals. On 1.0.124, open the app with reception before judging totals.
-- 🟡 **Store pictures:** eight iPhone pictures with captions are nearly final, and Google's banner is made. All eight Google pictures now have a captioned draft too, with driven roads and a working location; they're being retaken for the missing map names and a clock too close to the edge. All trips in them are made up.
+- 🟡 **Store pictures:** all eight iPhone pictures with captions are finished and waiting for Kara's yes, and Google's banner is made. All eight Google pictures now have a captioned draft too, with driven roads and a working location; they're being retaken for the missing map names and a clock too close to the edge. All trips in them are made up.
 
 **Risks and known faults**
 - **Map names on Android:** ❓ the simulated Android phone draws no town names, road names or circle numbers on the map; the simulated iPhone does. Older simulated Android pictures were the same, so it may only be the pretend phone's graphics. A run with different graphics is next, and Kara can settle it by looking at the map on the Samsung.
@@ -90,7 +90,7 @@ proven on Kara's Samsung or a real iPhone · **Live** = real people can use it.
 | Subscription moves between phones | 🟡 | ❌ | ❌ | — | Needs the real store test accounts |
 | Privacy, terms, support, delete-account pages | 🟡 written | — | — | — | **Kara:** name, email, server region, yes to publish |
 | Forgot password, sign-up email | ☑️ new, switched off | — | — | — | **Kara:** choose an email sender |
-| Listing, data safety, ratings, location forms | 🟡 written for the first release | — | — | Approve the store pictures | Store pictures (iPhone nearly final, Android being retaken); two videos on a real phone |
+| Listing, data safety, ratings, location forms | 🟡 written for the first release | — | — | Approve the store pictures | Store pictures (iPhone set ready to approve, Android being retaken); two videos on a real phone |
 | Map data allowed for a commercial app | 🟡 the store version now asks the permitted road server first | — | — | — | The other one, now only the spare, must go before charging |
 | Crash reports; server backups | 📋 | — | — | — | **Kara:** yes or no to each |
 

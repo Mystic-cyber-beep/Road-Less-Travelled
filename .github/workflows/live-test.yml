@@ -87,6 +87,7 @@ jobs:
         run: bash tools/live-test/publish.sh android "${{ github.run_number }}"
 
   iphone:
+    if: ${{ !contains(github.event.head_commit.message, '[android only]') }}
     runs-on: macos-26
     timeout-minutes: 170
     steps:
