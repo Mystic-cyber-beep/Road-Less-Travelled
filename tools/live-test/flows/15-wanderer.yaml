@@ -23,6 +23,9 @@ appId: app.roadlesstravelled
 - tapOn: 'Start 7 days free'
 - extendedWaitUntil: { visible: 'You have Wanderer.*', timeout: 15000 }
 - takeScreenshot: 15-bought
+# the clock stays readable once the green header has scrolled away
+- scrollUntilVisible: { element: '(?i)Always free', direction: DOWN, timeout: 60000 }
+- takeScreenshot: 15-scrolled
 - runFlow: { file: go.yaml, env: { LINK: 'roadlesstravelled://insights' } }
 - extendedWaitUntil: { notVisible: 'Part of Wanderer', timeout: 15000 }
 # still there after the app is closed and opened
