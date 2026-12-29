@@ -3,11 +3,13 @@ appId: app.roadlesstravelled
 ---
 - launchApp
 - extendedWaitUntil: { visible: 'Let.s go', timeout: 90000 }
+- runFlow: ../warm-up.yaml
 - runFlow: { file: clean.yaml, env: { SHOT: 18-welcome } }
 - tapOn: 'Let.s go'
 - tapOn: 'e\.g\. Sam'
 - inputText: Sam
-- hideKeyboard
+- runFlow: { when: { platform: Android }, commands: [hideKeyboard] }
+- runFlow: { when: { platform: iOS }, commands: [{ pressKey: Enter }] }
 - tapOn: 'Next'
 - extendedWaitUntil: { visible: '.*even when the app is closed or not in use.*', timeout: 20000 }
 - takeScreenshot: 18-location-reason

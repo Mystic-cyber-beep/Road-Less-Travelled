@@ -1,6 +1,7 @@
 # Unfinished parts don't open by link either
 appId: app.roadlesstravelled
 ---
+- runFlow: ../warm-up.yaml
 - runFlow: { file: go.yaml, env: { LINK: 'roadlesstravelled:///live', SHOT: 19-live } }
 - assertNotVisible: 'Convoy.*'
 - runFlow: { file: go.yaml, env: { LINK: 'roadlesstravelled:///live/new?kind=share', SHOT: 19-live-new } }

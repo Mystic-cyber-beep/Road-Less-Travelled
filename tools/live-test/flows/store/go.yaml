@@ -1,4 +1,4 @@
 appId: app.roadlesstravelled
 ---
-- openLink: ${LINK}
+- runFlow: { file: ../go.yaml, env: { LINK: '${LINK}' } }
 - runFlow: { file: clean.yaml, env: { SHOT: '${SHOT}' } }

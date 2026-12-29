@@ -13,6 +13,7 @@
 
 ## Done (newest first)
 
+- **29 Dec, run 52455080524 (0f29457):** Android 21/21 (incl. 15-wanderer, key rotation, store version), iPhone 16/16 with RevenueCat 12.5.2 compiled in. Play package 1.0.127 passes `check-play.sh` (run 52462185175). Added since: the store version on the iPhone simulator too (`store.sh`), key rotation moved to `new-key.sh`.
 - **29 Dec, launch blockers:** `src/config/release.ts` (EXPO_PUBLIC_STORE), billing (`services/billing/*`, practice store, RevenueCat keyless), `play` job + `scripts/check-play.sh`, `tools/live-test/store.sh` (key rotation + store walkthrough), `flows/15-wanderer`, legal pages (`scripts/build-legal.mjs`), `EMAIL_READY=false` reset flow. RevenueCat pods come from git (`plugins/withPurchasesPods.js`): CocoaPods trunk stopped at 20.16.0. Branch APKs now publish to `android-candidate-…`; `android-next-…` stays 1.0.124. 678 tests. Runs: android 52455080534, ios 52455080556, live-test 52455080524.
 - **29 Dec, run 52417944969 (3125740):** Android 15/15, iPhone 15/15 in one run, no second tries, 0 `phone CANCELLED`. App source unchanged since 300c501, so it covers TestFlight 1.0.129. Next: real-phone checks; the next full Android build waits until Kara has 1.0.124 (it replaces the release file).
 - **29 Dec, run 52404846935 (e78e894):** Android 15/15, iPhone 14/15. 05-share: "A passenger" lost to the digitizer fault, so the driver screen was right. `tool-press.sh` now invalidates an attempt with any proven tool-cancelled press; one unexplained cancel keeps it a failure.

@@ -117,6 +117,13 @@ jobs:
       - uses: actions/cache/save@v4
         if: steps.app.outputs.cache-hit != 'true'
         with: { path: simapp, key: 'live-simapp-${{ steps.key.outputs.k }}' }
+      # the same app with the JavaScript of the version for the stores (src/config/release.ts)
+      - name: And as the App Store gets it
+        run: |
+          mkdir -p simapp/store && cp -R simapp/RoadLessTravelled.app simapp/store/ && A=simapp/store/RoadLessTravelled.app
+          EXPO_PUBLIC_STORE=1 npx expo export:embed --eager --platform ios --dev false --reset-cache --entry-file index.ts --bundle-output "$A/main.jsbundle" --assets-dest "$A"
+          cmp -s simapp/RoadLessTravelled.app/main.jsbundle "$A/main.jsbundle" && { echo "::error::the store copy is the same"; exit 1; }
+          codesign --force --sign - --preserve-metadata=entitlements,identifier "$A"
       - name: Database and Maestro
         run: |
           brew list postgresql@16 > /dev/null 2>&1 || brew install -q postgresql@16
