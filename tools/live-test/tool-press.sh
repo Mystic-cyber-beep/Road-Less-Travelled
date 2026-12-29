@@ -1,12 +1,15 @@
 #!/usr/bin/env bash
-# Reads one part's lines of touches.txt. Succeeds only if the last press the app was given was cancelled
-# AND the phone's own touch service says why: the test tool's pretend touchscreen was unplugged with the
-# finger still down. A press cancelled in any other way is the app's or iOS's doing, and stays a failure.
-L=$(grep -E 'backboardd.*canceling paths contacts: \[pathIndex|\[rlt-touch\] phone (up|CANCELLED)' | tail -2)
-[ "$(grep -c 'backboardd.*canceling paths' <<< "$L")" = 1 ] && [ "$(grep -c 'phone CANCELLED' <<< "$L")" = 1 ] || exit 1
-# both within a tenth of a second or so
-python3 -I - "$L" <<'P'
+# Reads one part's lines of touches.txt. Succeeds only if the app was given a press that was cancelled,
+# AND for every such press the phone's own touch service says why: the test tool's pretend touchscreen was
+# unplugged with the finger still down. That attempt didn't do what it says it did, so it proves nothing.
+# One press cancelled in any other way is the app's or iOS's doing, and the part stays a failure.
+python3 -I -c '
 import re, sys
-t = [int(h) * 3600 + int(m) * 60 + float(s) for h, m, s in re.findall(r'^\S+ (\d\d):(\d\d):([\d.]+)', sys.argv[1], re.M)]
-sys.exit(0 if len(t) == 2 and abs(t[0] - t[1]) < 0.25 else 1)
-P
+tool, app = [], []
+for l in sys.stdin:
+    m = re.match(r"\S+ (\d\d):(\d\d):([\d.]+)", l)
+    if not m: continue
+    t = int(m[1]) * 3600 + int(m[2]) * 60 + float(m[3])
+    if "backboardd" in l and "canceling paths contacts: [pathIndex" in l: tool.append(t)
+    elif "[rlt-touch] phone CANCELLED" in l: app.append(t)
+sys.exit(0 if app and all(any(abs(a - t) < 0.25 for t in tool) for a in app) else 1)'
