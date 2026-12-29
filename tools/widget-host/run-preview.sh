@@ -171,7 +171,7 @@ plan_wait() { for i in $(seq 1 96); do rm -f /tmp/ui.xml; adb shell rm -f /sdcar
 # tap something further down the screen: look, then scroll a little at a time (up to 4 times)
 seek() { for k in 1 2 3 4 5 6 7; do rm -f /tmp/ui.xml; adb shell rm -f /sdcard/ui.xml; adb shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1; adb pull /sdcard/ui.xml /tmp/ui.xml > /dev/null 2>&1; if xy=$(python3 "$DIR/ui.py" /tmp/ui.xml "$1" 2>/dev/null); then adb shell input tap $xy; return 0; fi; [ $k = 7 ] || { adb shell input swipe 24 1500 24 800 400; sleep 1; }; done; tap "$1"; }
 # a locked Wanderer screen: open the features with the test build's own switch, and come back
-unlock() { if adb exec-out uiautomator dump /dev/tty 2>/dev/null | grep -q "Part of Wanderer"; then tap "^See Wanderer"; sleep 4; seek "Open every Wanderer feature"; sleep 1; adb shell input keyevent KEYCODE_BACK; sleep 3; fi; return 0; }
+unlock() { if adb exec-out uiautomator dump /dev/tty 2>/dev/null | grep -qi "Part of Wanderer"; then tap "^See Wanderer"; sleep 4; seek "Open every Wanderer feature"; sleep 1; adb shell input keyevent KEYCODE_BACK; sleep 3; fi; return 0; }
 swipe_up() { adb shell input swipe 24 1900 24 700 400; sleep 2; }
 # sample journeys need their roads downloaded and matched first (logged when ready)
 open_link brand 4 && appshot 4-brand 2 && swipe_up && appshot 4-brand-2 1; back

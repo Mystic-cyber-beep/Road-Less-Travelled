@@ -66,6 +66,18 @@ const timedFetch: typeof fetch = async (input, init) => {
   finally { clearTimeout(timer); theirs?.removeEventListener('abort', pass); }
 };
 
+/**
+ * Who is signed in on this phone, from storage alone. A sign-in is renewed with the server every hour; with
+ * no reception that can't happen, and the library then answers "nobody", though it keeps the sign-in and
+ * only deletes it when the server refuses it. So what is stored decides, not that answer.
+ */
+async function keptSignIn(sb: SupabaseClient): Promise<{ id: string; email: string | null } | null> {
+  try {
+    const s = JSON.parse((await AsyncStorage.getItem((sb.auth as unknown as { storageKey: string }).storageKey)) ?? 'null');
+    return s?.refresh_token && s.user?.id ? { id: s.user.id, email: s.user.email ?? null } : null;
+  } catch { return null; }
+}
+
 let appStateSub: { remove(): void } | null = null;
 
 export async function initCloud() {
@@ -74,10 +86,16 @@ export async function initCloud() {
     setCloud({ configured: false, signedIn: false, email: null });
     return;
   }
-  const { data } = await sb.auth.getSession();
-  const session = data.session;
-  setCloud({ configured: true, signedIn: !!session, email: session?.user.email ?? null, lastSync: await kvGet<number | null>('lastSync', null) });
-  if (session) await adoptUser(session.user.id);
+  // at once from the phone: renewing out of reception takes up to half a minute to give up
+  const kept = await keptSignIn(sb);
+  if (kept) {
+    setCloud({ configured: true, signedIn: true, email: kept.email });
+    await adoptUser(kept.id);
+  }
+  const { data } = await sb.auth.getSession().catch(() => ({ data: { session: null } }));
+  const who = data.session ? { id: data.session.user.id, email: data.session.user.email ?? null } : await keptSignIn(sb);
+  setCloud({ configured: true, signedIn: !!who, email: who?.email ?? null, lastSync: await kvGet<number | null>('lastSync', null) });
+  if (who) await adoptUser(who.id);
   appStateSub?.remove();
   appStateSub = RNAppState.addEventListener('change', (s) => {
     if (s === 'active') sb.auth.startAutoRefresh();

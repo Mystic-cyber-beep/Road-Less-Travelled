@@ -308,8 +308,9 @@ jobs:
           V=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$APP/Info.plist") B=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$APP/Info.plist")
           sign "$RUNNER_TEMP/export.plist" "$RUNNER_TEMP/export" \
             -authenticationKeyPath "$RUNNER_TEMP/asc.p8" -authenticationKeyID "$KEY_ID" -authenticationKeyIssuerID "$ISSUER"
+          touch "$RUNNER_TEMP/signing/uploaded" # its certificate must outlive Apple's review
           echo "Uploaded version $V (build $B). It appears in App Store Connect → TestFlight after Apple's processing (usually 5–30 minutes)."
-      - name: Remove the temporary certificate and the key file
+      - name: Remove the key file, and the temporary certificate unless the build was uploaded
         if: always()
         env:
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}

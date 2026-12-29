@@ -171,6 +171,47 @@ d('backup in trouble', () => {
     expect((await here(`SELECT COUNT(*) n FROM pending_deletes WHERE kind = 'photo'`)).n).toBe(0);
   });
 
+  describe('opening the app more than an hour after it was last used', () => {
+    const storage = require('@react-native-async-storage/async-storage/jest/async-storage-mock').default ?? require('@react-native-async-storage/async-storage/jest/async-storage-mock');
+    /** a new start of the app, with the hour-long sign-in run out */
+    const reopen = async (renewal?: string) => {
+      const key = (await storage.getAllKeys()).find((k: string) => /auth-token$/.test(k));
+      const s = JSON.parse(await storage.getItem(key));
+      await storage.setItem(key, JSON.stringify({ ...s, expires_at: Math.floor(Date.now() / 1000) - 10, ...(renewal ? { refresh_token: renewal } : null) }));
+      const signedIn: boolean[] = [];
+      store.store.set({ cloud: { ...store.store.get().cloud, signedIn: false, email: null } });
+      const stop = store.store.subscribe(() => signedIn.push(store.store.get().cloud.signedIn));
+      await cloud.setCloudConfig({ url: fake.url, anonKey: fake.anonKey });
+      stop();
+      return signedIn;
+    };
+
+    test('no reception: still signed in, at once and after giving up; the backup carries on when it returns', async () => {
+      trouble = (url) => { if (/auth\/v1\/token/.test(url)) throw new TypeError('Network request failed'); };
+      expect((await reopen()).every(Boolean)).toBe(true);
+      expect(store.store.get().cloud).toMatchObject({ signedIn: true, email: 'trouble@example.com' });
+      expect(store.store.get().me.id).toBe(me);
+      const j = await drive('Out bush');
+      trouble = null;
+      await cloud.setCloudConfig({ url: fake.url, anonKey: fake.anonKey }); // back in reception, before the library's one-minute pause is over
+      await sync.fullSync();
+      expect(await server('select 1 from public.journeys where id = $1', j)).toHaveLength(1);
+    }, 90_000);
+
+    test('in reception: renewed', async () => {
+      await reopen();
+      expect(store.store.get().cloud.signedIn).toBe(true);
+      expect(await cloud.currentUserId()).toBe(me);
+    });
+
+    test('refused by the server: signed out, and signing in again works', async () => {
+      await reopen('not-a-real-one');
+      expect(store.store.get().cloud.signedIn).toBe(false);
+      await cloud.signIn('trouble@example.com', 'correct-horse-1');
+      expect(store.store.get().me.id).toBe(me);
+    });
+  });
+
   // last: it signs out and back in
   test('forgotten password: a wrong code changes nothing, the right one works once, and nobody learns who has an account', async () => {
     await cloud.signOut();

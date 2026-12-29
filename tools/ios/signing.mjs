@@ -1,13 +1,16 @@
 // App Store signing for one CI run, through the App Store Connect API (Xcode's own cloud signing is
 // refused with this key, although the API accepts it).
 //   node signing.mjs create <dir>   makes a distribution certificate and one profile per app ID
-//   node signing.mjs cleanup <dir>  removes exactly what this run made, nothing else
-// The private key is made on the build machine and never leaves it. Builds already uploaded to
-// TestFlight or the App Store keep working after the certificate is removed.
+//   node signing.mjs cleanup <dir>  after a failed run, removes exactly what it made, nothing else
+// The private key is made on the build machine, never leaves it and is gone with it. After an upload the
+// certificate and profiles stay: Apple can call a build that is waiting for review invalid if its certificate
+// is removed. A later run tidies up, keeping the newest earlier upload's (Apple allows only a few certificates).
+// Only certificates used by this tool's own "RLT CI <run>" profiles are ever touched.
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { api } from './asc.mjs';
+import { outdated } from './outdated.mjs';
 
 const [cmd, dir] = process.argv.slice(2);
 if (!['create', 'cleanup'].includes(cmd) || !dir) { console.error('usage: signing.mjs create|cleanup <dir>'); process.exit(1); }
@@ -16,6 +19,7 @@ const GROUP = 'group.app.roadlesstravelled';
 const IDS = ['app.roadlesstravelled', 'app.roadlesstravelled.widgets'];
 
 if (cmd === 'cleanup') {
+  if (fs.existsSync(path.join(dir, 'uploaded'))) { console.log('Uploaded: its certificate stays while Apple reviews the build.'); process.exit(0); }
   if (!fs.existsSync(stateFile)) { console.log('Nothing to remove.'); process.exit(0); }
   const made = JSON.parse(fs.readFileSync(stateFile, 'utf8'));
   let failed = 0;
@@ -31,6 +35,11 @@ const at = (f) => path.join(dir, f);
 const made = { cert: null, profiles: [] };
 const save = () => fs.writeFileSync(stateFile, JSON.stringify(made));
 save();
+
+const old = outdated((await api('/v1/profiles?limit=200&include=certificates')).data);
+for (const p of [...old.profiles.map((id) => `/v1/profiles/${id}`), ...old.certs.map((id) => `/v1/certificates/${id}`)]) {
+  try { await api(p, { method: 'DELETE' }); } catch (e) { console.log(`::warning::${e.message.replace(/\/[A-Z0-9]{8,}/g, '')}`); }
+}
 
 execFileSync('/usr/bin/openssl', ['req', '-new', '-newkey', 'rsa:2048', '-nodes', '-keyout', at('key.pem'), '-out', at('req.csr'), '-subj', '/CN=Road Less Travelled CI'], { stdio: 'pipe' });
 const cert = await api('/v1/certificates', {

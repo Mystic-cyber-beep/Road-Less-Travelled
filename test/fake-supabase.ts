@@ -78,6 +78,8 @@ export async function startFakeSupabase(conn: { host: string; port: number; user
 
   const users = new Map<string, { id: string; password: string }>();
   const resetting = new Set<string>();
+  /** each renewal token works once, as the real server's do */
+  const renewals = new Map<string, { id: string; email: string }>();
   let confirmEmail = false;
   const photos = new Map<string, Buffer>();
   const anonKey = jwt({ role: 'anon', iss: 'fake' });
@@ -103,10 +105,11 @@ export async function startFakeSupabase(conn: { host: string; port: number; user
   }
 
   function session(id: string, email: string) {
-    const exp = Math.floor(Date.now() / 1000) + 3600;
+    const exp = Math.floor(Date.now() / 1000) + 3600, renewal = randomUUID();
+    renewals.set(renewal, { id, email });
     return {
       access_token: jwt({ sub: id, role: 'authenticated', email, exp, aud: 'authenticated' }),
-      token_type: 'bearer', expires_in: 3600, expires_at: exp, refresh_token: randomUUID(),
+      token_type: 'bearer', expires_in: 3600, expires_at: exp, refresh_token: renewal,
       user: { id, email, aud: 'authenticated', role: 'authenticated', app_metadata: {}, user_metadata: {}, created_at: new Date().toISOString() },
     };
   }
@@ -127,6 +130,12 @@ export async function startFakeSupabase(conn: { host: string; port: number; user
       const u = users.get(email);
       if (!u || u.password !== body.password) throw httpError(400, 'invalid_credentials', 'Invalid login credentials');
       return session(u.id, email);
+    }
+    if (path === '/token' && q.get('grant_type') === 'refresh_token') {
+      const r = renewals.get(body.refresh_token);
+      if (!r) throw httpError(400, 'refresh_token_not_found', 'Invalid Refresh Token: Refresh Token Not Found');
+      renewals.delete(body.refresh_token);
+      return session(r.id, r.email);
     }
     if (path === '/user') {
       const c = claimsOf(String(req.headers.authorization).replace(/^Bearer /, ''));
