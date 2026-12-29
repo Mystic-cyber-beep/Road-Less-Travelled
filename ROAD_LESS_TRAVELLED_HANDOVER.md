@@ -13,6 +13,10 @@
 >
 > **Contains no passwords, keys, secrets or user data.**
 
+## 29 Dec 19:54 — Apple signing and SDK warnings (no owner action)
+
+Owner received a distribution certificate revocation notification and an upload-success warning ITMS-90725 for TestFlight 1.0.129, saying iOS 27 SDK / Xcode 27 or later will be required from April 2027. Verified build workflow 52404845064, job 162110230530: temporary distribution certificate created 28 Dec 23:35:57 UTC (29 Dec 10:05 Adelaide), temporary cert/profiles removed 23:38:43 UTC (10:08), signing/upload job succeeded. The removal is the likely cause of the notification; `tools/ios/signing.mjs` deletes only this run's temporary resources. Build was VALID after upload and owner screenshot independently confirmed Waiting for Review at 19:11. No evidence of current invalidity or rejection. Apple warns uploaded binaries awaiting review can become Invalid Binary after certificate revocation (https://developer.apple.com/help/account/certificates/certificates-overview/); monitor status and review result, do not withdraw/re-submit, rotate keys, or make credential changes merely based on the notification. For subsequent signing workflow, verify certificate lifecycle with Apple's current guidance and evaluate keeping signing certificates valid through review while ensuring private keys remain secure; do not revoke unrelated certs. Plan Xcode 27 / iOS 27 SDK compatibility (and native module tests) before April 2027; warning is not today's beta blocker. No new uploads or release submission without owner approval.
+
 ## 29 Dec 19:11 — iPhone private beta submitted by owner
 
 Owner screenshot confirms **Family Testers** external TestFlight group, **0 testers, 1 build (1.0.129/129), Waiting for Review**. Owner has submitted beta information, not App Store distribution. No invitations or public release. Wait for Apple beta approval, then owner adds Savannah by email to the Family Testers group. Do not grant App Store Connect account roles to family testers. Test firsthand on real iPhone (start/finish, locked-screen drive/walk, distance/time and steps, preservation). No new upload or submission just to repeat the check.
