@@ -40,7 +40,9 @@ fi
 flow 20-samples || { quit; sleep 20; flow 20-samples; } || { tail -20 20-samples.txt >&2; fail "the test version didn't open"; }
 # the first version's few trips download the roads around the Adelaide Hills
 for i in $(seq 1 40); do [ "$(sql "select count(*) from road_tiles")" -ge 12 ] 2> /dev/null && break; sleep 15; done
-sleep 60; quit; sleep 2
+# ... and it is still adding places visited, pins and walks after that
+for i in $(seq 1 20); do [ "$(sql "select count(*) from journeys where activity='walk'")" -ge 2 ] 2> /dev/null && break; sleep 15; done
+sleep 60; echo "walks: $(sql "select count(*) from journeys where activity='walk'"), places visited: $(sql "select count(*) from discoveries where wish=0")" >&2; quit; sleep 2
 T=$(mktemp -d)
 if [ "$OS" = android ]; then
   D=/data/data/$ID/files/SQLite; U=$(adb shell stat -c %U /data/data/$ID | tr -d '\r')
@@ -73,7 +75,8 @@ place -34.915 138.695; [ "$OS" = android ] && adb shell dumpsys location | grep 
 ( while :; do place -34.915 138.695 > /dev/null 2>&1; sleep 2; done ) & FEED=$!
 # a tidy top of the screen: full battery and signal, no notices
 if [ "$OS" = android ]; then
-  adb shell settings put global sysui_demo_allowed 1
+  # started afresh, or the clock can sit against the edge of the screen
+  adb shell pkill -f com.android.systemui; sleep 20; adb shell settings put global sysui_demo_allowed 1
   demo() { adb shell am broadcast -a com.android.systemui.demo -e command "$@" > /dev/null; }
   demo enter; demo clock -e hhmm 0941; demo battery -e level 100 -e plugged false; demo network -e wifi show -e level 4 -e fully true; demo notifications -e visible false
 else xcrun simctl status_bar "$SIM" override --time 9:41 --batteryState charged --batteryLevel 100 --wifiBars 3 --cellularBars 4; fi
