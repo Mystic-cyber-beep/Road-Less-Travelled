@@ -1,7 +1,10 @@
 # Store screenshot shot list
 
-> **First release:** use the pictures named `18-…` from the store version (`live-test-android-b<run>`, flow
-> `store/18-store.yaml`). The names below come from the test build, which shows parts the stores won't get.
+> **First release (use this):** the pictures come from the store version with made-up trips, taken on a simulated
+> Android phone and iPhone by `tools/live-test/pictures.sh` (runs when a commit message says `[pictures]`).
+> `tools/store/build-pictures.js` adds the captions and sizes (Google 1080×1920, Apple 1320×2868) and makes
+> Google's 1024×500 banner. The order and captions are in `tools/store/shots.json`. Owner approves the final set.
+> The table below is the older test-build list, kept for ideas only.
 
 Source: the CI emulator walkthrough (`tools/widget-host/run-preview.sh`, function `appshot`,
 artifact "widget-preview" of the Android workflow). Names below are the `appshot` names, so each

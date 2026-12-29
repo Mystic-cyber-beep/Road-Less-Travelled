@@ -1,0 +1,10 @@
+[
+  {"shot": "P1-home", "name": "home", "caption": ["Go where you", "haven’t been"]},
+  {"shot": "P8-map", "name": "map", "caption": ["Every road you drive,", "coloured in"]},
+  {"shot": "P9-wander", "name": "wander", "caption": ["Find the roads", "you’ve missed"]},
+  {"shot": "P5-discover-places", "name": "discover", "caption": ["Places worth", "the detour"]},
+  {"shot": "P12-outing", "name": "plan", "caption": ["A day out,", "planned for you"], "small": "Part of the Wanderer membership"},
+  {"shot": "P2-journeys-day", "name": "journeys", "caption": ["Every trip,", "in your journal"]},
+  {"shot": "P4-life", "name": "life", "caption": ["Your life,", "mapped"]},
+  {"shot": "P7-passport", "name": "passport", "caption": ["A stamp for", "every first"]}
+]

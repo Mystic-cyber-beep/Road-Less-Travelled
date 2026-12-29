@@ -15,6 +15,7 @@ if [ "$OS" = android ]; then
   place() { adb emu geo fix "$2" "$1" 0 10 > /dev/null 2>&1; }
   adb uninstall $ID > /dev/null; put "$TEST" || fail "the test version would not install"
   adb shell settings put global hide_error_dialogs 1 # the emulator's own launcher stalls, and says so over the app
+  adb shell service call alarm 3 s16 Australia/Adelaide > /dev/null; adb shell setprop persist.sys.timezone Australia/Adelaide
   adb shell cmd locale set-app-locales $ID --user 0 --locales en-AU
   quit() { adb shell am force-stop $ID; }
 else
@@ -22,6 +23,7 @@ else
   sql() { sqlite3 -separator ' ' "$(xcrun simctl get_app_container "$SIM" $ID data)/Documents/SQLite/$F" "$1" 2> /dev/null; }
   place() { xcrun simctl location "$SIM" set "$1,$2" > /dev/null 2>&1; }
   xcrun simctl uninstall "$SIM" $ID
+  sudo -n systemsetup -settimezone Australia/Adelaide > /dev/null 2>&1 # a simulator keeps the Mac's time zone
   xcrun simctl spawn "$SIM" defaults write -g AppleLocale -string en_AU; xcrun simctl spawn "$SIM" defaults write -g AppleLanguages -array en-AU
   put "$TEST" || fail "the test version would not install"
   for p in location-always location motion photos; do xcrun simctl privacy "$SIM" grant $p $ID || true; done
@@ -57,11 +59,11 @@ echo "trips with their roads: ${DONE:-0}, still waiting: ${WAIT:-?}" >&2
 # the few the server never answered for are left out of the pictures (they are made up)
 [ "${WAIT:-0}" = 0 ] || sql "delete from journeys where status in ('pending','processing')"
 ALL=$(sql "select count(*) from journeys")
-TRIP=$(sql "select id from journeys where activity='drive' and status='complete' and new_m > 0 order by distance_m desc limit 1")
+TRIP=$(sql "select id from journeys where activity='drive' and status='complete' and new_m > 0 order by purpose='adventure' desc, distance_m desc limit 1")
 [ -n "$TRIP" ] || fail "no finished trip to show"
 put "$STORE" || fail "the store version would not install over the top"
 [ "$(sql "select count(*) from journeys")" = "$ALL" ] || fail "trips changed when the store version went on"
-( while :; do place -35.005 138.72; sleep 2; done ) & FEED=$!
+( while :; do place -34.915 138.695; sleep 2; done ) & FEED=$!
 # a tidy top of the screen: full battery and signal, no notices
 if [ "$OS" = android ]; then
   adb shell settings put global sysui_demo_allowed 1

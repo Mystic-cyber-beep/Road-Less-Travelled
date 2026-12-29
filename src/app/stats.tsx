@@ -153,7 +153,7 @@ export default function Stats() {
                     {earned.slice(0, 6).map((a, i) => {
                       const ps = patchOf(a.id);
                       return (
-                        <Pressable key={a.id} onPress={() => setOpen(a)} accessibilityLabel={`${a.title}, collected ${fmtDate(unlockedAt[a.id])}`} style={{ width: cell - 4, alignItems: 'center', gap: 4 }}>
+                        <Pressable key={a.id} onPress={() => setOpen(a)} accessibilityLabel={`${a.title}, collected ${fmtDate(unlockedAt[a.id])}`} style={{ width: Math.floor((width - 64 - (cols - 1) * 6) / cols), alignItems: 'center', gap: 4 }}>
                           <Stamp motif={ps.motif} palette={ps.palette} size={Math.min(64, cell - 30)} seed={i + 1} />
                           <T style={{ fontWeight: '700', fontSize: 12, lineHeight: 15, textAlign: 'center' }} numberOfLines={2}>{a.title}</T>
                         </Pressable>
