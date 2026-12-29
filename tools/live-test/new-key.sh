@@ -1,10 +1,11 @@
 #!/usr/bin/env bash
-# Android only.   store.sh <test app.apk> <out>
+# Android only.   new-key.sh <test app.apk> <out>
 # Moving to a permanent signing key without uninstalling: today's phones have the app signed with the shared
 #    test key. A build signed by both keys goes over the top, then one signed by the new key alone (as Google
 #    Play would deliver it). Every trip must still be there each time. The new key is made up here and thrown away.
 set -u
-APP="$1"; OUT="$2"; HERE="$(cd "$(dirname "$0")" && pwd)"; DIR="$(dirname "$APP")"; STORE="$(ls "$DIR"/store/*.apk | head -1)" # the version for the stores; BAD=0
+BAD=0
+APP="$1"; OUT="$2"; HERE="$(cd "$(dirname "$0")" && pwd)"; DIR="$(dirname "$APP")"; STORE="$(ls "$DIR"/store/*.apk | head -1)" # the version for the stores
 T=$(mktemp -d); SIGN=$(ls "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)
 OLD=(--ks "$DIR/debug.keystore" --ks-key-alias androiddebugkey --ks-pass pass:android)
 NEW=(--ks "$T/new.jks" --ks-key-alias rlt --ks-pass pass:rehearsal)
