@@ -119,8 +119,8 @@ export function AdventureHome({ hero, nearby, here, version, week, km, autoLine,
             <Button title="Just wander" icon="compass" kind="secondary" onPress={onWander} style={{ flex: 1 }} />
           </Row>
           <Row gap={10}>
-            <Button title="Hidden gem nearby" icon="diamond-outline" kind="cta" onPress={() => router.push('/gem-nearby')} style={{ flex: 1.25 }} />
-            <Button title="My Pins" icon="bookmarks" kind="secondary" onPress={() => router.dismissTo('/boards')} style={{ flex: 1 }} />
+            <Button title="Hidden gem nearby" icon="diamond-outline" kind="cta" onPress={() => router.push('/gem-nearby')} style={{ flex: 1.6, paddingHorizontal: 10 }} />
+            <Button title="My Pins" icon="bookmarks" kind="secondary" onPress={() => router.dismissTo('/boards')} style={{ flex: 1, paddingHorizontal: 10 }} />
           </Row>
           <Row gap={10}>
             <Button title="Scenic drives" icon="car-sport-outline" kind="secondary" onPress={() => router.push('/scenic-drives')} style={{ flex: 1 }} />

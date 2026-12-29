@@ -17,6 +17,10 @@ export interface PhotoCredit {
 const strip = (html: string) =>
   html.replace(/<[^>]*>/g, ' ').replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#0?39;/g, '’').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ').trim();
 
+/** Commons' note for old uploads, down to the name it gives: "No machine-readable author provided. Roo72 assumed (…)" → "Roo72" */
+export const byline = (artist: string) =>
+  artist.replace(/^No machine-readable author provided\.\s*(.+?) assumed\b.*$/i, '$1').replace(/^User:/i, '');
+
 export function licenceAllowed(short: string): boolean {
   const s = short.trim().toLowerCase();
   if (!s) return false;
@@ -38,7 +42,7 @@ export function creditFrom(qid: string, file: string, ii: any, now = Date.now())
   const thumb = ii.thumburl ?? ii.url;
   if (!/^https:\/\/(upload|thumb)\.wikimedia\.org\//.test(thumb ?? '')) return null; // Wikimedia's own image servers only
   const pd = /public domain|^pd|^cc0/i.test(licence);
-  const author = strip(v('Artist')).replace(/^User:/i, '') || (pd ? 'Unknown author' : '');
+  const author = byline(strip(v('Artist'))) || (pd ? 'Unknown author' : '');
   if (!author) return null; // attribution licences need an author to credit
   const url = v('LicenseUrl').trim();
   return {

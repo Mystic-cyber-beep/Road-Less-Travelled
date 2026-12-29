@@ -8,7 +8,7 @@ import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import * as SystemUI from 'expo-system-ui';
 import React, { useEffect, useState } from 'react';
-import { ActivityIndicator, Pressable, Text, View } from 'react-native';
+import { ActivityIndicator, Platform, Pressable, Text, View } from 'react-native';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useDriveNotificationTaps } from '../hooks/useDriveNotificationTaps';
 import { useLiveTracking } from '../hooks/useLiveTracking';
@@ -114,6 +114,8 @@ function AppStack() {
         headerTintColor: t.text,
         headerTitleStyle: { fontFamily: 'Barlow_700Bold', fontSize: 19 },
         headerShadowVisible: false,
+        // iPhone: each screen says which it needs; those with a dark header ask for light (components/brand.tsx)
+        ...(Platform.OS === 'ios' ? { statusBarStyle: t.dark ? 'light' as const : 'dark' as const } : null),
         headerBackButtonDisplayMode: 'minimal', // iPhone would otherwise print the last screen's internal name
         contentStyle: { backgroundColor: t.bg, paddingBottom: insets.bottom },
       }}

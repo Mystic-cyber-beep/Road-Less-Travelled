@@ -1,4 +1,5 @@
 import { haversine, LonLat } from '../core/geo';
+import { STORE } from '../config/release';
 import { RoadNetwork } from '../core/roads';
 import { getDb, kvGet, kvSet, uuid } from '../data/db';
 import { bumpData, store } from '../state/store';
@@ -12,7 +13,7 @@ import { ensureTiles, loadNetwork, tilesAround } from './roadData';
  * exists, so it can never mix with real data.
  */
 export async function seedSampleData() {
-  if (process.env.EXPO_PUBLIC_SAMPLE_DATA !== '1') return;
+  if (process.env.EXPO_PUBLIC_SAMPLE_DATA !== '1' || STORE) return; // never in a version for the stores
   if (await kvGet('sample:seeded', false)) { await seedSampleBoards().catch((e) => console.warn('[sample] boards', String(e))); return; }
   const db = await getDb();
   const n = await db.getFirstAsync<{ n: number }>('SELECT COUNT(*) AS n FROM journeys');
@@ -173,7 +174,7 @@ function densify(line: LonLat[], stepM: number): LonLat[] {
  * catalogue places, editorial sample posts and a sample shared route. Named "(sample)".
  */
 export async function seedSampleBoards() {
-  if (process.env.EXPO_PUBLIC_SAMPLE_DATA !== '1') return;
+  if (process.env.EXPO_PUBLIC_SAMPLE_DATA !== '1' || STORE) return; // never in a version for the stores
   if (await kvGet('sample:boards', false)) return;
   await kvSet('sample:boards', true);
   const pins = require('./pins') as typeof import('./pins');

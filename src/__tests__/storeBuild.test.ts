@@ -36,6 +36,11 @@ describe('the version for the stores', () => {
     expect(lines.filter((l) => /\b(the Feed|feed photo)\b/.test(l) && !/SHOW\.community/.test(l) && !l.startsWith('app/spotlight-admin'))).toEqual([]);
   });
 
+  it('can never put sample trips or boards on a phone', () => {
+    expect(read('src/services/sampleData.ts').match(/SAMPLE_DATA !== '1' \|\| STORE\) return;/g)).toHaveLength(2);
+    expect(read('src/services/bootstrap.ts')).toMatch(/SAMPLE_DATA === '1' && process\.env\.EXPO_PUBLIC_STORE !== '1'\) require\('\.\/sampleData'\)/);
+  });
+
   it('asks for background location in the words Google requires, before the phone does', () => {
     expect(read('src/app/onboarding.tsx')).toMatch(/collects location data to [^"]*even when the app is closed or not in use/);
   });

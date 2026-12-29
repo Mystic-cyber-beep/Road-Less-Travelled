@@ -19,6 +19,7 @@
 import * as crypto from 'crypto';
 import * as fs from 'fs';
 import * as path from 'path';
+import { byline } from '../../src/core/photoLicence';
 import { mergeSamePlaces, idsOf } from '../../src/core/canonical';
 import { LonLat, haversine } from '../../src/core/geo';
 import { CommonsFile, PhotoMatch, PhotoPlace, assignFiles, itemNamed, ownCategoryName, itemReachM, photoOf, plain, reachM, rejectReason } from '../../src/core/photoMatch';
@@ -113,7 +114,7 @@ function toFile(pg: any): CommonsFile | null {
     file: String(pg.title), mime: ii.mime ?? '', width: ii.width ?? 0, height: ii.height ?? 0,
     thumb: ii.thumburl ?? ii.url ?? '', page: ii.descriptionurl ?? `https://commons.wikimedia.org/wiki/${encodeURIComponent(pg.title)}`,
     licence: plain(v('LicenseShortName')), licenceUrl: /^https?:\/\//.test(v('LicenseUrl')) ? v('LicenseUrl').replace(/^http:/, 'https:') : undefined,
-    author: plain(v('Artist')).replace(/^User:/i, '').slice(0, 80), restrictions: plain(v('Restrictions')),
+    author: byline(plain(v('Artist'))).slice(0, 80), restrictions: plain(v('Restrictions')),
     title, description: plain(v('ImageDescription') || v('ObjectName')).slice(0, 600), categories: plain(v('Categories')).replace(/\|/g, ' | '), where,
   };
 }

@@ -80,3 +80,10 @@ describe('photo credit names the real source', () => {
     expect(creditLine({ author: 'A. Walker', licence: 'CC BY 2.0', file: 'flickr:1' } as any)).toBe('Photo: A. Walker, CC BY 2.0, via Flickr');
   });
 });
+
+it('credits the person, not Commons’ note about who they are', () => {
+  const { byline } = require('../photoLicence');
+  expect(byline('No machine-readable author provided. Roo72 assumed (based on copyright claims).')).toBe('Roo72');
+  expect(byline('User:Orderinchaos')).toBe('Orderinchaos');
+  expect(byline('Jane Example')).toBe('Jane Example');
+});

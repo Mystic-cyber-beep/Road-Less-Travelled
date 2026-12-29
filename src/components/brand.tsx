@@ -1,8 +1,8 @@
 import { Ionicons } from '@expo/vector-icons';
 import React, { ReactNode } from 'react';
-import { useFocusEffect } from 'expo-router';
+import { useFocusEffect, useNavigation } from 'expo-router';
 import { setStatusBarStyle } from 'expo-status-bar';
-import { Pressable, ScrollView, useWindowDimensions, View } from 'react-native';
+import { Platform, Pressable, ScrollView, useWindowDimensions, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Purpose, PURPOSES } from '../core/purpose';
@@ -41,22 +41,32 @@ export function BrandLockup({ color, size = 34, tagline }: { color?: string; siz
   );
 }
 
-/** Light status-bar icons while a dark brand header is on screen. */
-/** Status bar text that suits the theme (dark text on light screens): for screens without the forest header. */
-export function useThemeStatusBar() {
+/**
+ * The colour of the phone's own clock, signal and battery while this screen is showing. Android has one
+ * setting for the whole app. An iPhone asks the screen itself, so there it is also set on the screen the
+ * stack is showing (for a tab, the screen that holds the tabs).
+ */
+export function useStatusBar(style: 'light' | 'dark') {
   const t = useTheme();
+  const navigation = useNavigation();
   useFocusEffect(React.useCallback(() => {
-    setStatusBarStyle(t.dark ? 'light' : 'dark');
-  }, [t.dark]));
+    setStatusBarStyle(style);
+    if (Platform.OS === 'ios') {
+      let nav: any = navigation;
+      while (nav && nav.getState?.()?.type !== 'stack') nav = nav.getParent?.();
+      nav?.setOptions({ statusBarStyle: style });
+    }
+    return () => setStatusBarStyle(t.dark ? 'light' : 'dark');
+  }, [style, t.dark, navigation]));
 }
 
-export function useLightStatusBar() {
-  const t = useTheme();
-  useFocusEffect(React.useCallback(() => {
-    setStatusBarStyle('light');
-    return () => setStatusBarStyle(t.dark ? 'light' : 'dark');
-  }, [t.dark]));
+/** Status bar text that suits the theme (dark text on light screens): for screens without the forest header. */
+export function useThemeStatusBar() {
+  useStatusBar(useTheme().dark ? 'light' : 'dark');
 }
+
+/** Light status-bar icons while a dark brand header is on screen. */
+export const useLightStatusBar = () => useStatusBar('light');
 
 /**
  * The brand header band: deep forest with ivory condensed capitals and the R mark, a faint contour

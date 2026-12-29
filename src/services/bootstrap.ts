@@ -135,7 +135,7 @@ async function startServices(me: Me, db: Awaited<ReturnType<typeof getDb>>) {
   });
   resumeRegionProgress().catch(() => {});
   // emulator screenshot builds only (no-op everywhere else; see sampleData.ts)
-  if (process.env.EXPO_PUBLIC_SAMPLE_DATA === '1') require('./sampleData').seedSampleData().catch(() => {});
+  if (process.env.EXPO_PUBLIC_SAMPLE_DATA === '1' && process.env.EXPO_PUBLIC_STORE !== '1') require('./sampleData').seedSampleData().catch(() => {});
 }
 
 function listen() {

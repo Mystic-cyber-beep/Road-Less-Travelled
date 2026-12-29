@@ -1,5 +1,6 @@
 import { BBox, LonLat, bboxIntersects, bboxOf, expandBBox } from '../core/geo';
 import { RoadNetwork, TILE_DEG, Way, overpassQuery, parseOverpass, tileBBox, tileKeyFor, tilesForBBox } from '../core/roads';
+import { STORE } from '../config/release';
 import { getDb, inTransaction } from '../data/db';
 
 /**
@@ -21,10 +22,10 @@ import { getDb, inTransaction } from '../data/db';
  * the basemap's vector tiles. This data is only needed for the things vector tiles can't do:
  * matching GPS to exact road pieces, legal-access rules, Surprise Me and routing.)
  */
-export const OVERPASS_ENDPOINTS = [
-  'https://overpass-api.de/api/interpreter',
-  'https://overpass.private.coffee/api/interpreter',
-];
+// The version for the stores asks the server that allows commercial apps first; overpass-api.de's rules don't
+// allow them, so it is only the spare there and must be gone before anything is sold (docs/OWNER_DECISIONS.md).
+const DE = 'https://overpass-api.de/api/interpreter', COFFEE = 'https://overpass.private.coffee/api/interpreter';
+export const OVERPASS_ENDPOINTS = STORE ? [COFFEE, DE] : [DE, COFFEE];
 
 const STALE_MS = 120 * 24 * 3600 * 1000;
 export const USER_AGENT = 'RoadLessTravelled/1.0';

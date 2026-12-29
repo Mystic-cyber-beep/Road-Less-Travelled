@@ -3,7 +3,7 @@ import { Redirect, router } from 'expo-router';
 import React, { useState } from 'react';
 import { Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, View, useWindowDimensions } from 'react-native';
 import { Topo } from '../components/art';
-import { BrandLockup } from '../components/brand';
+import { BrandLockup, useStatusBar } from '../components/brand';
 import { enableAutoTrack } from '../services/autoTrack';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Avatar, Button, Input, Row, T } from '../components/ui';
@@ -20,6 +20,7 @@ export default function Onboarding() {
   const insets = useSafeAreaInsets();
   const me = useApp((s) => s.me);
   const [step, setStep] = useState(0);
+  useStatusBar(step === 0 || t.dark ? 'light' : 'dark');
   const [name, setName] = useState(me.name);
   const [color, setColor] = useState(me.color);
   const [emoji, setEmoji] = useState(me.emoji);

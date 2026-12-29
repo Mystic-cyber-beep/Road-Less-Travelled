@@ -22,6 +22,7 @@
  */
 import * as fs from 'fs';
 import * as path from 'path';
+import { byline } from '../../src/core/photoLicence';
 import { haversine, LonLat } from '../../src/core/geo';
 import { Place, PlaceKind, THEMED_KINDS, genericName, isChain, isSuggestable, mergeSamePlaces, namedPlacesQuery, parsePlaces } from '../../src/core/places';
 import { Entry, canonicaliseEntries, configure as configurePhotos, enrichPhotos, keepPhotos } from './photos';
@@ -164,7 +165,7 @@ async function commonsLicences(files: string[]): Promise<Map<string, { licence: 
       const m = ii.extmetadata ?? {};
       const licence = String(m.LicenseShortName?.value ?? '').trim();
       if (!OPEN_LICENCE.test(licence)) continue;
-      const author = String(m.Artist?.value ?? 'Unknown').replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim().slice(0, 80);
+      const author = byline(String(m.Artist?.value ?? 'Unknown').replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim()).slice(0, 80);
       out.set(norm.get(pg.title) ?? pg.title, { licence, author, thumb: ii.thumburl, page: ii.descriptionurl });
     }
     await sleep(800);

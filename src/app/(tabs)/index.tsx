@@ -25,13 +25,12 @@ import { AdventureHome } from '../../components/AdventureHome';
 import { suitability } from '../../core/quality';
 import { isRecommendable } from '../../services/recommend';
 import { router, useFocusEffect, useNavigation } from 'expo-router';
-import { setStatusBarStyle } from 'expo-status-bar';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, BackHandler, Image, Linking, Modal, Pressable, ScrollView, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ExploreMap, ExploreMapHandle, MapPin } from '../../components/ExploreMap';
 import { Patch } from '../../components/art';
-import { BrandMark } from '../../components/brand';
+import { BrandMark, useStatusBar } from '../../components/brand';
 import { Avatar, Button, Chip, IconButton, Row, T, holdsButtons, rowWords } from '../../components/ui';
 import { Suggestion } from '../../core/explore';
 import { LonLat, haversine } from '../../core/geo';
@@ -173,10 +172,7 @@ export default function ExploreScreen() {
     });
     return () => sub.remove();
   }, [home, panel.kind]));
-  useFocusEffect(useCallback(() => {
-    setStatusBarStyle(showHome || t.dark ? 'light' : 'dark');
-    return () => setStatusBarStyle(t.dark ? 'light' : 'dark');
-  }, [showHome, t.dark]));
+  useStatusBar(showHome || t.dark ? 'light' : 'dark');
 
   useEffect(() => {
     if (recording?.state === 'recording') setFollow(true);
