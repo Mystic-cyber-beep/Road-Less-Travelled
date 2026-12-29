@@ -42,7 +42,7 @@ appId: app.roadlesstravelled
 - tapOn: { text: 'Half day', optional: true }
 - scrollUntilVisible: { element: 'Plan my adventure', direction: DOWN, centerElement: true, timeout: 60000 }
 - tapOn: 'Plan my adventure'
-- extendedWaitUntil: { visible: 'Outings worth the trip.*|Nothing worthwhile.*', timeout: 480000 }
+- extendedWaitUntil: { visible: 'Outings worth the trip.*|Nothing worthwhile.*', timeout: 240000 }
 - scrollUntilVisible: { element: 'See the plan', direction: DOWN, timeout: 60000 }
 - runFlow: { file: ../store/clean.yaml, env: { SHOT: P11-outings } }
 - tapOn: 'See the plan'

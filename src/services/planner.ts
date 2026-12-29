@@ -21,8 +21,11 @@ const TTL = 7 * 24 * 3600 * 1000;
 const RADII = [20, 35, 50, 70, 100, 150];
 export const searchRadiusKm = (maxKm: number) => RADII.find((r) => r >= maxKm) ?? RADII[RADII.length - 1];
 
-/** Places to plan from: within an old preset's distance, or within `maxKm` (a time budget's reach). */
-export async function placesFor(center: LonLat, budget: TimeBudget | { maxKm: number }, mood: Mood, onProgress: (m: string) => void, kindsOverride?: PlaceKind[]): Promise<{ places: Place[]; offline: boolean }> {
+/**
+ * Places to plan from: within an old preset's distance, or within `maxKm` (a time budget's reach).
+ * `savedOnly`: the server just failed, so don't make anyone wait for it again.
+ */
+export async function placesFor(center: LonLat, budget: TimeBudget | { maxKm: number }, mood: Mood, onProgress: (m: string) => void, kindsOverride?: PlaceKind[], savedOnly = false): Promise<{ places: Place[]; offline: boolean }> {
   const radius = typeof budget === 'string' ? TIME_BUDGETS[budget].maxKm : searchRadiusKm(budget.maxKm);
   const box = boxAround(center, radius * 1.1);
   const kinds = kindsOverride ?? MOODS[mood].kinds;
@@ -31,9 +34,10 @@ export async function placesFor(center: LonLat, budget: TimeBudget | { maxKm: nu
     : `planner:v1:${center[0].toFixed(1)}:${center[1].toFixed(1)}:r${radius}:${kinds.join(',')}`;
   const cached = await kvGet<{ at: number; places: Place[] } | null>(key, null).catch(() => null);
   if (cached && Date.now() - cached.at < TTL) return { places: cached.places, offline: false };
-  onProgress(radius >= 100 ? 'Searching a wide area for places worth the drive… this can take up to a minute.' : 'Looking for places worth the drive…');
+  if (savedOnly) return { places: cached?.places ?? cachedPlaces(box, true), offline: true };
+  onProgress(radius >= 100 ? 'Searching a wide area for places worth the drive… this can take a minute or so.' : 'Looking for places worth the drive…');
   try {
-    const places = parsePlaces(await overpassRequest(namedPlacesQuery(box, kinds), 60_000));
+    const places = parsePlaces(await overpassRequest(namedPlacesQuery(box, kinds), 45_000, 75_000));
     kvSet(key, { at: Date.now(), places }).catch(() => {});
     return { places, offline: false };
   } catch {

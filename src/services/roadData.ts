@@ -35,13 +35,15 @@ export type Priority = (typeof PRIORITY)[keyof typeof PRIORITY];
 
 let endpointIdx = 0;
 
-async function overpass(query: string, timeoutMs = 50_000): Promise<any> {
+/** `totalMs`: give up after this long in all, however many servers are left to ask (someone is waiting). */
+async function overpass(query: string, timeoutMs = 50_000, totalMs = Infinity): Promise<any> {
+  const until = Date.now() + totalMs;
   let lastErr: unknown;
   const attempts = OVERPASS_ENDPOINTS.length * 2;
   for (let attempt = 0; attempt < attempts; attempt++) {
     const url = OVERPASS_ENDPOINTS[endpointIdx % OVERPASS_ENDPOINTS.length];
     const ctrl = new AbortController();
-    const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+    const timer = setTimeout(() => ctrl.abort(), Math.min(timeoutMs, Math.max(0, until - Date.now())));
     try {
       const res = await fetch(url, {
         method: 'POST',
@@ -57,6 +59,7 @@ async function overpass(query: string, timeoutMs = 50_000): Promise<any> {
     } catch (e) {
       lastErr = e;
       endpointIdx++; // next attempt goes to another server
+      if (until - Date.now() < 5000) break;
       if (attempt < attempts - 1) await sleep(Math.min(3000, 400 * (attempt + 1)));
     } finally {
       clearTimeout(timer);

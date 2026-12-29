@@ -48,6 +48,7 @@ function Planner() {
   const saved = useSavedOutings();
   const again = useRef(0);
   const scroll = useRef<any>(null);
+  const resultsY = useRef(0); // where the results start: they open at the first one, not the last
   const { theme } = useLocalSearchParams<{ theme?: string }>();
   useThemeStatusBar();
   // where it starts and ends (kept between visits): your location and back, unless you choose
@@ -77,7 +78,7 @@ function Planner() {
       const r = await planOutings({ ...use, surprise: !!opts.surprise, day: dayFor(when) }, setBusy, again.current, ends);
       rememberPlans(r.from, r.outings);
       setResult(r);
-      setTimeout(() => scroll.current?.scrollToEnd({ animated: true }), 250);
+      setTimeout(() => scroll.current?.scrollTo({ y: Math.max(0, resultsY.current - 12), animated: true }), 250);
     } catch (e: any) {
       setError(String(e?.message ?? e));
     } finally {
@@ -172,7 +173,7 @@ function Planner() {
       {error ? <Card><T>{error}</T></Card> : null}
 
       {result && !busy ? (
-        <View style={{ gap: 14, marginTop: 6 }}>
+        <View style={{ gap: 14, marginTop: 6 }} onLayout={(e) => { resultsY.current = e.nativeEvent.layout.y; }}>
           <T variant="displaySm">{result.direct?.tooLong ? 'The drive alone is longer than your time'
             : result.outings.length ? `${result.direct ? 'Stops on the way' : 'Outings worth the trip'} in ${fmtBudget(result.budgetMin ?? budgetMinutes(prefs))}` : `Nothing worthwhile fits in ${fmtBudget(result.budgetMin ?? budgetMinutes(prefs))}`}</T>
           {result.offline ? <T variant="small" color={t.accent}>No connection to the places server, so these use places already saved on your phone.</T> : null}

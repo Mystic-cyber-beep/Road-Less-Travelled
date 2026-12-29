@@ -88,10 +88,10 @@ export async function planOutings(prefs: OutingPrefs, onProgress: (m: string) =>
   let offline = false;
   for (const [i, pt] of points.entries()) {
     if (points.length > 1) onProgress(`Looking along the way (${i + 1} of ${points.length})…`);
-    const r = await placesFor(pt, reach, 'any', points.length > 1 ? () => {} : onProgress, ALL_KINDS);
+    const r = await placesFor(pt, reach, 'any', points.length > 1 ? () => {} : onProgress, ALL_KINDS, offline);
     places.push(...r.places); offline = offline || r.offline;
     // themed days: op shops, markets, farm gates and cafés, in their own (larger) search
-    if (themedKinds.length) themedLive.push(...(await placesFor(pt, reach, 'any', () => {}, themedKinds)).places);
+    if (themedKinds.length) themedLive.push(...(await placesFor(pt, reach, 'any', () => {}, themedKinds, offline)).places);
   }
   // the bundled catalogue too (works offline, carries checked facts): its entries lead when merged
   const wide = to ? reach.maxKm + haversine(from, to) / 2000 : 150;

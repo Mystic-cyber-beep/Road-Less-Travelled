@@ -14,6 +14,7 @@ if [ "$OS" = android ]; then
   sql() { adb shell "sqlite3 -separator ' ' /data/data/$ID/files/SQLite/$F \"$1\"" 2> /dev/null | tr -d '\r'; }
   place() { adb emu geo fix "$2" "$1" 0 10 > /dev/null 2>&1; }
   adb uninstall $ID > /dev/null; put "$TEST" || fail "the test version would not install"
+  adb shell settings put global hide_error_dialogs 1 # the emulator's own launcher stalls, and says so over the app
   adb shell cmd locale set-app-locales $ID --user 0 --locales en-AU
   quit() { adb shell am force-stop $ID; }
 else
