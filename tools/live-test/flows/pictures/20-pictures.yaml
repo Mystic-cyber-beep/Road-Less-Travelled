@@ -16,10 +16,13 @@ appId: app.roadlesstravelled
 - tapOn: { text: 'Month', optional: true }
 - runFlow: { file: ../store/clean.yaml, env: { SHOT: P4-life } }
 - runFlow: { file: ../store/go.yaml, env: { LINK: 'roadlesstravelled:///discoveries', SHOT: P5-discover } }
+- extendedWaitUntil: { notVisible: 'Finding places near you.*', timeout: 180000, optional: true }
 - swipe: { start: '50%, 80%', end: '50%, 25%', duration: 800 }
 - waitForAnimationToEnd: { timeout: 8000 }
 - runFlow: { file: ../store/clean.yaml, env: { SHOT: P5-discover-places } }
 - runFlow: { file: ../store/go.yaml, env: { LINK: 'roadlesstravelled:///scenic-drives', SHOT: P6-scenic } }
+- tapOn: { text: 'Near me', optional: true }
+- runFlow: { file: ../store/clean.yaml, env: { SHOT: P6-scenic-near } }
 - runFlow: { file: ../store/go.yaml, env: { LINK: 'roadlesstravelled:///stats', SHOT: P7-passport } }
 - swipe: { start: '50%, 80%', end: '50%, 40%', duration: 800 }
 - runFlow: { file: ../store/clean.yaml, env: { SHOT: P7-passport-stamps } }
@@ -37,6 +40,7 @@ appId: app.roadlesstravelled
 # a day out, planned (looks places up, so last)
 - runFlow: { file: ../store/go.yaml, env: { LINK: 'roadlesstravelled:///plan', SHOT: P10-plan } }
 - tapOn: { text: 'Half day', optional: true }
+- scrollUntilVisible: { element: 'Plan my adventure', direction: DOWN, centerElement: true, timeout: 60000 }
 - tapOn: 'Plan my adventure'
 - extendedWaitUntil: { visible: 'Outings worth the trip.*|Nothing worthwhile.*', timeout: 480000 }
 - scrollUntilVisible: { element: 'See the plan', direction: DOWN, timeout: 60000 }

@@ -26,22 +26,38 @@ else
   for p in location-always location motion photos; do xcrun simctl privacy "$SIM" grant $p $ID || true; done
   quit() { xcrun simctl terminate "$SIM" $ID 2> /dev/null; }
 fi
-place -34.95 138.72
+place -35.005 138.72
 flow() { timeout 1500 maestro ${DEV[@]+"${DEV[@]}"} test ${@:2} --debug-output "$OUT/debug/$1" "$HERE/flows/pictures/$1.yaml" > "$1.txt" 2>&1; }
 flow 20-samples || { tail -20 20-samples.txt >&2; fail "the test version didn't open"; }
-for i in $(seq 1 60); do
-  WAIT=$(sql "select count(*) from journeys where status in ('pending','processing')"); ALL=$(sql "select count(*) from journeys")
-  [ "${ALL:-0}" -ge 8 ] && [ "${WAIT:-1}" = 0 ] && break; sleep 15
+# the first version's few trips download the roads around the Adelaide Hills
+for i in $(seq 1 40); do [ "$(sql "select count(*) from road_tiles")" -ge 12 ] 2> /dev/null && break; sleep 15; done
+sleep 60; quit; sleep 2
+T=$(mktemp -d)
+if [ "$OS" = android ]; then
+  D=/data/data/$ID/files/SQLite; U=$(adb shell stat -c %U /data/data/$ID | tr -d '\r')
+  for x in "" -wal -shm; do adb pull "$D/$F$x" "$T/$F$x" > /dev/null 2>&1; done
+  MADE=$(python3 "$HERE/samples.py" "$T/$F"); adb shell rm -f "$D/$F" "$D/$F-wal" "$D/$F-shm"
+  adb push "$T/$F" "$D/$F" > /dev/null; adb shell "chown $U:$U $D/$F; restorecon $D/$F"
+  open() { adb shell am start -n $ID/.MainActivity > /dev/null; }
+else
+  MADE=$(python3 "$HERE/samples.py" "$(xcrun simctl get_app_container "$SIM" $ID data)/Documents/SQLite/$F")
+  open() { xcrun simctl launch "$SIM" $ID > /dev/null; }
+fi
+rm -rf "$T"; echo "made-up drives: ${MADE:-none}, road squares on the phone: $(sql "select count(*) from road_tiles")" >&2
+[ "${MADE:-0}" -ge 10 ] || fail "only ${MADE:-0} drives could be made"
+# opened again and again: each time it carries on matching what is left
+for i in $(seq 1 14); do
+  open; for k in 1 2 3 4 5 6; do sleep 15; WAIT=$(sql "select count(*) from journeys where status in ('pending','processing')"); [ "${WAIT:-1}" = 0 ] && break 2; done; quit; sleep 2
 done
-echo "made-up trips: ${ALL:-0}, still waiting for their roads: ${WAIT:-?}" >&2
-[ "${ALL:-0}" -ge 5 ] || fail "only ${ALL:-0} made-up trips"
+ALL=$(sql "select count(*) from journeys"); echo "trips: ${ALL:-0}, still waiting for their roads: ${WAIT:-?}" >&2
+[ "${WAIT:-99}" -le 2 ] || fail "$WAIT trips never got their roads"
+sleep 10
 quit; sleep 2
 TRIP=$(sql "select id from journeys where activity='drive' and status='complete' and new_m > 0 order by distance_m desc limit 1")
-MID=$(sql "select round(avg(lat),5), round(avg(lon),5) from points where journey_id='$TRIP'")
-[ -n "$TRIP" ] && [ -n "$MID" ] || fail "no finished trip to show"
+[ -n "$TRIP" ] || fail "no finished trip to show"
 put "$STORE" || fail "the store version would not install over the top"
 [ "$(sql "select count(*) from journeys")" = "$ALL" ] || fail "trips changed when the store version went on"
-( while :; do place $MID; sleep 2; done ) & FEED=$!
+( while :; do place -35.005 138.72; sleep 2; done ) & FEED=$!
 # a tidy top of the screen: full battery and signal, no notices
 if [ "$OS" = android ]; then
   adb shell settings put global sysui_demo_allowed 1
