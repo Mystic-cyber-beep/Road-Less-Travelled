@@ -1,11 +1,11 @@
 import { Ionicons } from '@expo/vector-icons';
 import React, { ReactNode } from 'react';
-import { useFocusEffect, useNavigation } from 'expo-router';
-import { setStatusBarStyle } from 'expo-status-bar';
-import { Platform, Pressable, ScrollView, useWindowDimensions, View } from 'react-native';
+import { useFocusEffect } from 'expo-router';
+import { Pressable, ScrollView, useWindowDimensions, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Purpose, PURPOSES } from '../core/purpose';
+import { BarStyle, askStatusBar } from '../state/statusBar';
 import { radius, useTheme } from '../theme';
 import { Topo } from './art';
 import { IconName, OnHeader, Row, T } from './ui';
@@ -41,23 +41,9 @@ export function BrandLockup({ color, size = 34, tagline }: { color?: string; siz
   );
 }
 
-/**
- * The colour of the phone's own clock, signal and battery while this screen is showing. Android has one
- * setting for the whole app. An iPhone asks the screen itself, so there it is also set on the screen the
- * stack is showing (for a tab, the screen that holds the tabs).
- */
-export function useStatusBar(style: 'light' | 'dark') {
-  const t = useTheme();
-  const navigation = useNavigation();
-  useFocusEffect(React.useCallback(() => {
-    setStatusBarStyle(style);
-    if (Platform.OS === 'ios') {
-      let nav: any = navigation;
-      while (nav && nav.getState?.()?.type !== 'stack') nav = nav.getParent?.();
-      nav?.setOptions({ statusBarStyle: style });
-    }
-    return () => setStatusBarStyle(t.dark ? 'light' : 'dark');
-  }, [style, t.dark, navigation]));
+/** The colour of the phone's own clock, signal and battery while this screen is showing (state/statusBar.ts). */
+export function useStatusBar(style: BarStyle) {
+  useFocusEffect(React.useCallback(() => askStatusBar(style), [style]));
 }
 
 /** Status bar text that suits the theme (dark text on light screens): for screens without the forest header. */

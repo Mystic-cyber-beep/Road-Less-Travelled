@@ -16,6 +16,7 @@ import { PinPickerHost } from '../components/PinButton';
 import { bootstrap, retryBootstrap } from '../services/bootstrap';
 import { note } from '../services/incidents';
 import { TRACING, touchWait, trace, traceStalls } from '../services/trace';
+import { useWantedStatusBar } from '../state/statusBar';
 import { useApp } from '../state/store';
 import { cardShadow, useTheme } from '../theme';
 
@@ -25,6 +26,7 @@ traceStalls();
 export default function RootLayout() {
   const ready = useApp((s) => s.ready);
   const t = useTheme();
+  const bar = useWantedStatusBar() ?? (t.dark ? 'light' : 'dark');
   // Display type for headings; text falls back to the system font if loading fails.
   useFonts({ Barlow_700Bold, BarlowCondensed_700Bold, BarlowCondensed_500Medium });
   useEffect(() => {
@@ -46,7 +48,7 @@ export default function RootLayout() {
   if (!ready) return <Opening />;
   return (
     <SafeAreaProvider>
-      <StatusBar style={t.dark ? 'light' : 'dark'} />
+      <StatusBar style={bar} />
       <Touches><AppStack /></Touches>
       <ToastHost />
       <PinPickerHost />
@@ -106,6 +108,7 @@ export function ErrorBoundary({ error, retry }: { error: Error; retry: () => Pro
 function AppStack() {
   const t = useTheme();
   const insets = useSafeAreaInsets();
+  const bar = useWantedStatusBar() ?? (t.dark ? 'light' : 'dark');
   const noPad = { contentStyle: { backgroundColor: t.bg } };
   return (
     <Stack
@@ -114,8 +117,8 @@ function AppStack() {
         headerTintColor: t.text,
         headerTitleStyle: { fontFamily: 'Barlow_700Bold', fontSize: 19 },
         headerShadowVisible: false,
-        // iPhone: each screen says which it needs; those with a dark header ask for light (components/brand.tsx)
-        ...(Platform.OS === 'ios' ? { statusBarStyle: t.dark ? 'light' as const : 'dark' as const } : null),
+        // an iPhone takes it from the screen that is showing
+        ...(Platform.OS === 'ios' ? { statusBarStyle: bar } : null),
         headerBackButtonDisplayMode: 'minimal', // iPhone would otherwise print the last screen's internal name
         contentStyle: { backgroundColor: t.bg, paddingBottom: insets.bottom },
       }}
