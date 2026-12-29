@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
-import { useLightStatusBar } from '../components/brand';
-import React, { useCallback, useEffect, useState } from 'react';
+import { StatusShield, useLightStatusBar } from '../components/brand';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, Linking, Platform, Pressable, ScrollView, Switch, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Patch, Topo } from '../components/art';
@@ -24,9 +24,11 @@ export default function WandererScreen() {
   const { width } = useWindowDimensions();
   const on = useWanderer();
   const selling = provider() !== 'none';
+  const page = useRef<React.ComponentRef<typeof ScrollView>>(null);
   useLightStatusBar();
   return (
-    <ScrollView style={{ flex: 1, backgroundColor: t.bg }} contentContainerStyle={{ paddingBottom: insets.bottom + 32 }}>
+    <View style={{ flex: 1, backgroundColor: t.bg }}>
+    <ScrollView ref={page} style={{ flex: 1, backgroundColor: t.bg }} contentContainerStyle={{ paddingBottom: insets.bottom + 32 }}>
       <View style={{ backgroundColor: '#1F3B2E', paddingTop: insets.top + 12, paddingBottom: 26, paddingHorizontal: 20, borderBottomLeftRadius: 32, borderBottomRightRadius: 32, overflow: 'hidden' }}>
         <Topo width={width} height={420} seed={17} color="#F2D59A" opacity={0.14} hills={4} rings={8} />
         <Pressable onPress={() => router.back()} hitSlop={12} accessibilityRole="button" accessibilityLabel="Back" style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: '#ffffff22', alignItems: 'center', justifyContent: 'center' }}>
@@ -42,7 +44,7 @@ export default function WandererScreen() {
       </View>
 
       <View style={{ padding: 16, gap: 14 }}>
-        {selling ? <Shop /> : (
+        {selling ? <Shop onHave={() => page.current?.scrollTo({ y: 0, animated: true })} /> : (
           <Card style={{ gap: 6 }}>
             <Row gap={10}><Ionicons name="gift-outline" size={20} color={t.primary} /><T style={{ fontWeight: '800', flex: 1 }}>Included for now</T></Row>
             <T variant="small">Wanderer isn’t on sale in this version, so everything below is open to you at no cost.</T>
@@ -76,10 +78,13 @@ export default function WandererScreen() {
         {!STORE ? <TestTools /> : null}
       </View>
     </ScrollView>
+    <StatusShield />
+    </View>
   );
 }
 
-function Shop() {
+/** `onHave`: just bought or restored; the card that says so is further up than the button that was pressed. */
+function Shop({ onHave }: { onHave: () => void }) {
   const t = useTheme();
   const e = useEntitlement();
   const has = useWanderer();
@@ -99,14 +104,16 @@ function Shop() {
     setBusy('buy');
     const r = await buyWanderer(pick);
     setBusy(null);
-    if (r.kind === 'bought') toast('Wanderer is yours. Have a good one out there.', 'compass');
+    if (r.kind === 'bought') { onHave(); toast('Wanderer is yours. Have a good one out there.', 'compass'); }
     else if (r.kind === 'pending') Alert.alert('Waiting for approval', 'The store is waiting for the payment to be approved. Wanderer switches on by itself once it is.');
     else if (r.kind === 'failed') Alert.alert('Not bought', r.reason);
   };
   const restore = async () => {
     setBusy('restore');
     try {
-      Alert.alert(...((await restoreWanderer()) ? ['Restored', 'Wanderer is back on.'] : ['Nothing to restore', `No current Wanderer subscription was found for the account you use with ${storeName()}.`]) as [string, string]);
+      const back = await restoreWanderer();
+      if (back) onHave();
+      Alert.alert(...(back ? ['Restored', 'Wanderer is back on.'] : ['Nothing to restore', `No current Wanderer subscription was found for the account you use with ${storeName()}.`]) as [string, string]);
     } catch { Alert.alert('Couldn’t check', 'The store didn’t answer. Try again when you’re online.'); }
     setBusy(null);
   };

@@ -5,7 +5,7 @@ import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import { SHOW } from '../../config/release';
 import React, { useEffect, useMemo, useState } from 'react';
 import { Alert, FlatList, Pressable, View, useWindowDimensions } from 'react-native';
-import { ScreenHeader, Segmented, StatusTag } from '../../components/brand';
+import { ScreenHeader, Segmented, StatusShield, StatusTag } from '../../components/brand';
 import { FeedLocationPicker, FeedSearch } from '../../components/FeedLocation';
 import { FeedPlaceEmpty } from '../../components/FeedPlaceEmpty';
 import { EmptyCard } from '../../components/EmptyCard';
@@ -145,6 +145,7 @@ function Feed() {
               )) : <T variant="small" style={{ marginHorizontal: 16 }}>No reported tips.</T>}
             </View>
           } />
+        <StatusShield />
       </View>
     );
   }
@@ -188,6 +189,7 @@ function Feed() {
             </Pressable>
           </View>
         } />
+      <StatusShield />
     </View>
   );
 }

@@ -4,7 +4,7 @@ import { Alert, Pressable, ScrollView, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Patch } from '../components/art';
-import { ScreenHeader } from '../components/brand';
+import { ScreenHeader, StatusShield } from '../components/brand';
 import { Button, Card, Row, T } from '../components/ui';
 import { Activity, STARTERS, STEP_HINT, challengeProgress, stepDone, stepLabel, stepValue } from '../core/challenges';
 import { Challenge, endChallenge, familyProgress, familyStandings, startChallenge, startStarter, useChallenges } from '../services/challenges';
@@ -29,6 +29,7 @@ export default function Adventures() {
   const family = active.find((c) => c.kind === 'family');
 
   return (
+    <View style={{ flex: 1, backgroundColor: t.bg }}>
     <ScrollView style={{ flex: 1, backgroundColor: t.bg }} contentContainerStyle={{ paddingBottom: insets.bottom + 32 }}>
       <ScreenHeader eyebrow="Things to do" title="Adventures" subtitle="Small missions that fill in from your real drives, walks and places. No racing, no rush." seed={53}
         right={<Pressable onPress={() => router.back()} accessibilityRole="button" accessibilityLabel="Back" hitSlop={10}
@@ -94,6 +95,8 @@ export default function Adventures() {
         {expired.length ? <T variant="small">{expired.length} adventure{expired.length === 1 ? '' : 's'} ran out of time. Start again whenever you like.</T> : null}
       </View>
     </ScrollView>
+    <StatusShield />
+    </View>
   );
 }
 

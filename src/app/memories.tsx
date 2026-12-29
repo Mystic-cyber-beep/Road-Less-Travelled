@@ -4,7 +4,7 @@ import { Image, Pressable, ScrollView, View, useWindowDimensions } from 'react-n
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Patch, RouteThumb, SceneArt } from '../components/art';
-import { BigStat, ScreenHeader } from '../components/brand';
+import { BigStat, ScreenHeader, StatusShield } from '../components/brand';
 import { Card, Chip, Row, T } from '../components/ui';
 import { LonLat, decodePolyline } from '../core/geo';
 import { MonthMemory, monthArt } from '../core/memories';
@@ -25,6 +25,7 @@ export default function Memories() {
   const shown = (months ?? []).filter((m) => m.year === y);
 
   return (
+    <View style={{ flex: 1, backgroundColor: t.bg }}>
     <ScrollView style={{ flex: 1, backgroundColor: t.bg }} contentContainerStyle={{ paddingBottom: insets.bottom + 32 }}>
       <ScreenHeader eyebrow="Your story so far" title="Memories" seed={41}
         right={<Pressable onPress={() => router.back()} accessibilityRole="button" accessibilityLabel="Back" hitSlop={10}
@@ -63,6 +64,8 @@ export default function Memories() {
 
       {shown.map((m) => <MonthCard key={m.key} m={m} />)}
     </ScrollView>
+    <StatusShield />
+    </View>
   );
 }
 
