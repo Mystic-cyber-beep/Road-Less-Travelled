@@ -34,7 +34,10 @@ else
 fi
 place -35.005 138.72
 flow() { timeout 1500 maestro ${DEV[@]+"${DEV[@]}"} test ${@:2} --debug-output "$OUT/debug/$1" "$HERE/flows/pictures/$1.yaml" > "$1.txt" 2>&1; }
-flow 20-samples || { tail -20 20-samples.txt >&2; fail "the test version didn't open"; }
+if [ "$OS" = android ]; then # let the new phone settle: it is busiest just after starting
+  for i in $(seq 1 24); do adb shell "cat /proc/loadavg" | awk '{exit !($1 < 3)}' && break; sleep 5; done
+fi
+flow 20-samples || { quit; sleep 20; flow 20-samples; } || { tail -20 20-samples.txt >&2; fail "the test version didn't open"; }
 # the first version's few trips download the roads around the Adelaide Hills
 for i in $(seq 1 40); do [ "$(sql "select count(*) from road_tiles")" -ge 12 ] 2> /dev/null && break; sleep 15; done
 sleep 60; quit; sleep 2
