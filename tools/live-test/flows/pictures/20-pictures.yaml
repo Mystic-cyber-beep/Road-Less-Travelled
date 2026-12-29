@@ -44,6 +44,15 @@ appId: app.roadlesstravelled
 - tapOn: 'Plan my adventure'
 - extendedWaitUntil: { visible: 'Outings worth the trip.*|Nothing worthwhile.*', timeout: 240000 }
 - waitForAnimationToEnd: { timeout: 15000 }
+# the free places server is sometimes too busy: ask once or twice more, as a person would
+- repeat:
+    times: 2
+    while: { visible: 'No connection to the places server.*' }
+    commands:
+      - scrollUntilVisible: { element: 'Plan again', direction: UP, centerElement: true, timeout: 60000 }
+      - tapOn: 'Plan again'
+      - extendedWaitUntil: { visible: 'Outings worth the trip.*|Nothing worthwhile.*', timeout: 240000 }
+      - waitForAnimationToEnd: { timeout: 15000 }
 - runFlow: { file: ../store/clean.yaml, env: { SHOT: P11-outings } }
 # the card opens the plan too (on iPhone it is one button to a screen reader)
 - scrollUntilVisible: { element: '.*Open the plan.*', direction: DOWN, visibilityPercentage: 50, timeout: 60000 }

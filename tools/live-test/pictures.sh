@@ -12,7 +12,10 @@ if [ "$OS" = android ]; then
   adb root > /dev/null; sleep 4; adb wait-for-device
   put() { adb install -r -g "$1" > /dev/null; }
   sql() { adb shell "sqlite3 -separator ' ' /data/data/$ID/files/SQLite/$F \"$1\"" 2> /dev/null | tr -d '\r'; }
-  place() { adb emu geo fix "$2" "$1" 0 10 > /dev/null 2>&1; }
+  # satellites, and the rough network position a real phone also has (the app's quick look asks only for that)
+  net() { adb shell "su shell cmd location providers $*" 2>&1; }
+  adb shell appops set com.android.shell android:mock_location allow; net add-test-provider network; net set-test-provider-enabled network true
+  place() { adb emu geo fix "$2" "$1" 0 10 > /dev/null 2>&1; net set-test-provider-location network --location "$1,$2" --accuracy 12; }
   adb uninstall $ID > /dev/null; put "$TEST" || fail "the test version would not install"
   adb shell settings put global hide_error_dialogs 1 # the emulator's own launcher stalls, and says so over the app
   adb shell service call alarm 3 s16 Australia/Adelaide > /dev/null; adb shell setprop persist.sys.timezone Australia/Adelaide
@@ -63,7 +66,8 @@ TRIP=$(sql "select id from journeys where activity='drive' and status='complete'
 [ -n "$TRIP" ] || fail "no finished trip to show"
 put "$STORE" || fail "the store version would not install over the top"
 [ "$(sql "select count(*) from journeys")" = "$ALL" ] || fail "trips changed when the store version went on"
-( while :; do place -34.915 138.695; sleep 2; done ) & FEED=$!
+place -34.915 138.695; [ "$OS" = android ] && adb shell dumpsys location | grep -iE "last location|network provider" | head -6 >&2
+( while :; do place -34.915 138.695 > /dev/null 2>&1; sleep 2; done ) & FEED=$!
 # a tidy top of the screen: full battery and signal, no notices
 if [ "$OS" = android ]; then
   adb shell settings put global sysui_demo_allowed 1
