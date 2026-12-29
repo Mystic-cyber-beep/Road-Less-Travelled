@@ -15,7 +15,7 @@
 
 ## Where things stand — 30 Dec, morning (Adelaide). Start here
 
-**What a real person can do today:** Kara can use Android 1.0.124 (offered; the installed version isn't confirmed). The family can use 1.0.12. Nobody can test on iPhone until Apple clears beta 1.0.129. Nothing is on sale, and no payments are live.
+**What a real person can do today:** Kara is using Android **1.0.119 (55e2297)**, confirmed by Profile screenshot 30 Dec. Android 1.0.124 is offered but not installed. On 29 Dec she confirms three separate drives each started and stopped on its own; kilometres/time still unmeasured. The family can use 1.0.12. Nobody can test on iPhone until Apple clears beta 1.0.129. Nothing is on sale, and no payments are live.
 
 **New since the 29 Dec notes below (in the code, not in 1.0.124 or 1.0.129):**
 - ✅ Simulated Android 21 of 21 and iPhone 18 of 18 in one run (52538965384), including buying Wanderer in test mode. The app changes since then have automated tests and were seen in store pictures, but haven't had that full run.
@@ -34,9 +34,9 @@
 **Claude is doing next:** finish both picture sets for Kara's approval, reword the planner message, then run the full tests and both builds on the final code.
 
 **Waiting on Kara**
-1. Which version Profile shows, and whether the 29 Dec drive started and finished by itself.
+1. ✅ Confirmed: 1.0.119 (55e2297), three drives automatically started/stopped on 29 Dec. Manual Start/Finish regression on this version remains; test 1.0.124 after backup and approval.
 2. The measured test in `docs/PHONE_TEST.md`.
-3. Whether Connor has an iPhone or an Android phone.
+3. ✅ Connor has an iPhone; owner can invite him and Savannah via Family Testers once Apple approves. No invitations sent.
 4. Public name, support email and Supabase region, for the policy pages.
 5. Google Play account showing as verified, and 15–20 people with Android phones.
 6. Any changes to the look or captions of the store pictures.
@@ -44,6 +44,10 @@
 8. Later, for payments: RevenueCat, a payments profile, prices, and for iPhone an ABN and proof of GST registration.
 
 **Not allowed without Kara's yes:** new downloads or uploads, invitations, store submissions, spending, live payments, live database changes, merging to main.
+
+## 30 Dec 09:32 — confirmed physical Samsung automatic recording and Connor platform
+
+Profile screenshot identifies installed Android version **1.0.119 · 55e2297**, not 1.0.124. Founder confirms the 29 Dec outing was **three separate drives, each started and stopped automatically**. This proves ordinary automatic start/stop worked on her physical Samsung in those three journeys; does NOT establish exact km/time, walking steps, manual Start/Finish responsiveness, recovery after OS termination, or current candidate 1.0.124. Preserve her data; back up first, no new download without her approval. Connor has an iPhone; both he and Savannah can be invited privately by owner after Apple clears build 129. No invitations or public release yet. Continue launch blockers; no new features.
 
 ## 29 Dec 19:54 — Apple signing and SDK warnings (no owner action)
 
@@ -66,12 +70,12 @@ proven on Kara's Samsung or a real iPhone · **Live** = real people can use it.
 
 | Gate | Built | Simulated | Real phone | Live | What's stopping it |
 |---|---|---|---|---|---|
-| Record a drive or walk by tapping Start | ✅ | ✅ | 🟡 one everyday multi-stop drive was mapped from leaving to returning (29 Dec). Version, and whether Start was tapped, not known yet | 1.0.12 for family | **Kara:** which version, and was it automatic? Then the parked Start and Finish test |
-| Automatic recording | ✅ | 🟡 a drive right after Android closes the app is missed | 🟡 perhaps that same drive, not confirmed | — | As above. Listing says "most drives", never "always" |
+| Record a drive or walk by tapping Start | ✅ | ✅ | 🟡 1.0.119 previous manual Start/role selector freeze on Samsung; 29 Dec drives were automatic, so do not treat as manual fix verification | 1.0.12 for family | Parked Start/Finish test on consolidated 1.0.124 after backup/owner approval |
+| Automatic recording | ✅ | 🟡 a drive right after Android closes the app is missed | 🟡 **Owner-confirmed real Samsung 1.0.119: three separate drives 29 Dec started/stopped automatically**, no independent measurements or OS-termination proof | — | Repeat on current candidate with screen locked, reception loss, measured distance/time; listing says "most drives", never "always" |
 | Distance, time and steps are right | ✅ | ✅ | ❌ never measured | — | Phone test, against a trip meter and counted steps |
 | Update keeps all data | ✅ | ✅ | 🟡 no before-and-after count yet | — | Phone test, step 5 |
 | Export and restore | ✅ iPhone restore is new | 🟡 | ❌ | — | Phone test |
-| iPhone beta (TestFlight 1.0.129) | ✅ | ✅ | ❌ | — | **Apple:** beta review, submitted by Kara on 29 Dec. Then Kara invites Savannah as a tester, with no App Store Connect role |
+| iPhone beta (TestFlight 1.0.129) | ✅ | ✅ | ❌ | — | **Apple:** beta review, submitted by Kara on 29 Dec. Then Kara invites Savannah and Connor as testers, with no App Store Connect role |
 | Version for the stores (no community, live sharing, samples or test tools) | ✅ | ✅ both, opened as an empty app like a new customer's. Status bar, cut-off button and photo credits checked | ❌ | — | Final store pictures; a real phone |
 | Google Play package | ✅ 1.0.127 passes our checks of Google's rules (Android version, memory, permissions); signed with a throwaway key, so Google can't take it yet | — | ❌ | — | **Kara:** yes to the permanent key |
 | Move from today's download to Google Play without uninstalling | ✅ | ✅ every trip kept, with a throwaway key | ❌ | — | As above |
