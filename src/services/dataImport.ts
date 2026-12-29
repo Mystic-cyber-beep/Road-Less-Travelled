@@ -341,11 +341,14 @@ export function summaryText(s: ImportSummary): string {
 
 /**
  * Android: let the person pick the folder they saved the export to (usually Downloads), and list
- * the backups in it, newest first. Returns null if they cancelled. iPhone needs a document picker
- * (not in this build), so it explains instead.
+ * the backups in it, newest first. iPhone: pick the file itself in Files. Returns null if they cancelled.
  */
 export async function findBackupFiles(): Promise<{ uri: string; name: string }[] | null> {
-  if (Platform.OS !== 'android') throw new Error('Restoring from a file is available on Android in this test build. On iPhone it comes with the TestFlight beta.');
+  if (Platform.OS === 'ios') {
+    const { File } = require('expo-file-system') as typeof import('expo-file-system');
+    const r = await File.pickFileAsync({ mimeTypes: ['application/json'] });
+    return r.canceled ? null : [{ uri: r.result.uri, name: decodeURIComponent(r.result.uri).split('/').pop() ?? '' }];
+  }
   const SAF = (FileSystem as any).StorageAccessFramework;
   const perm = await SAF.requestDirectoryPermissionsAsync();
   if (!perm?.granted) return null;

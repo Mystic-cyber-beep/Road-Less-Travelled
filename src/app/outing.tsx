@@ -65,7 +65,7 @@ export default function OutingScreen() {
     <ScrollView style={{ flex: 1, backgroundColor: t.bg }} contentContainerStyle={{ paddingBottom: 48 }}>
       <PlacePhoto place={main.place} width={width} height={220} />
       <View style={{ padding: 16, gap: 12 }}>
-        <Row gap={8}><T variant="eyebrow" color={t.accent}>{o.style}</T><StatusTag kind="preview" /></Row>
+        <Row gap={8}><T variant="eyebrow" color={t.accent}>{o.style}</T></Row>
         <T variant="display">{o.title}</T>
         <OutingSummary o={o} />
         <RoutePreview from={from} to={o.finish?.lonlat} stops={o.stops} width={width - 32} />

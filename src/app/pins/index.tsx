@@ -1,3 +1,4 @@
+import { SHOW } from '../../config/release';
 import { Ionicons } from '@expo/vector-icons';
 import { router, useFocusEffect } from 'expo-router';
 import React, { useCallback, useState } from 'react';
@@ -112,14 +113,14 @@ export default function PinsScreen({ asTab }: { asTab?: boolean } = {}) {
           ) : null}
         </View>
 
-        <Pressable onPress={() => router.push('/pins/shared')} accessibilityRole="button" style={{ marginTop: 8, flexDirection: 'row', alignItems: 'center', gap: 10, padding: 14, borderRadius: radius.md, backgroundColor: t.card, borderWidth: 1, borderColor: t.border }}>
+        {SHOW.community ? <Pressable onPress={() => router.push('/pins/shared')} accessibilityRole="button" style={{ marginTop: 8, flexDirection: 'row', alignItems: 'center', gap: 10, padding: 14, borderRadius: radius.md, backgroundColor: t.card, borderWidth: 1, borderColor: t.border }}>
           <Ionicons name="people-outline" size={22} color={t.primary} />
           <View style={{ flex: 1 }}>
             <T style={{ fontWeight: '800' }}>Plan with a friend</T>
             <T variant="small">Shared boards, test mode on this phone only</T>
           </View>
           <Ionicons name="chevron-forward" size={18} color={t.muted} />
-        </Pressable>
+        </Pressable> : null}
       </ScrollView>
       <NewBoardSheet visible={creating} onClose={() => setCreating(false)} />
     </View>

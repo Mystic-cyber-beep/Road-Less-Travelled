@@ -126,6 +126,6 @@ export async function deleteEverything() {
   const dir = `${FileSystem.documentDirectory}photos/`;
   await FileSystem.deleteAsync(dir, { idempotent: true }).catch(() => {});
   await wipePersonalData();
-  store.set({ me: DEFAULT_ME, members: [], onboarded: false, recording: null });
+  store.set({ entitlement: null, wandererPreview: false, me: DEFAULT_ME, members: [], onboarded: false, recording: null });
   bumpData();
 }

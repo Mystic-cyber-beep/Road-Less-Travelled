@@ -129,7 +129,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           TAG="android-latest"
-          if [ "${{ github.ref_name }}" != "main" ]; then TAG="android-next-$(echo '${{ github.ref_name }}' | tr '/' '-')"; fi # (1.0.119, being checked on the owner's phone, keeps its own link)
+          # a branch build is only a candidate: the download offered to the owner (android-next-…) is never replaced by a push
+          if [ "${{ github.ref_name }}" != "main" ]; then TAG="android-candidate-$(echo '${{ github.ref_name }}' | tr '/' '-')"; fi
           # create first under a temporary tag, and only then replace the old release, so a refusal
           # from GitHub never leaves the family without a download
           for i in 1 2 3; do
@@ -160,6 +161,8 @@ jobs:
         run: |
           if [ -z "$SITE_TOKEN" ]; then echo "SITE_REPO_TOKEN not set: skipping the family site."; exit 0; fi
           git clone --depth 1 "https://x-access-token:${SITE_TOKEN}@github.com/${SITE_REPO}.git" site-repo
+          # an unfinished privacy policy never goes out
+          node scripts/build-legal.mjs --check || { echo "::warning::policy pages not published: details missing"; rm -rf site/rlt/privacy site/rlt/terms site/rlt/support site/rlt/delete-account; }
           mkdir -p site-repo/rlt site-repo/.well-known
           rsync -a --delete site/rlt/ site-repo/rlt/
           cp site/.well-known/assetlinks.json site-repo/.well-known/
@@ -176,6 +179,63 @@ jobs:
           GH_TOKEN="$SITE_TOKEN" gh release create app RoadLessTravelled.apk --repo "$SITE_REPO" --latest \
             --title "Road Less Travelled 1.0.${{ github.run_number }}" \
             --notes "Install page: https://mystic-cyber-beep.github.io/rlt/"
+
+  # The package Google Play takes (.aab), as the version for the stores (src/config/release.ts), checked against
+  # Play's rules. Signed with a key made up on the spot until the owner has approved the real one, so it is a
+  # rehearsal: Play would refuse it, and it is only kept with this run, never published.
+  play:
+    needs: test
+    if: github.ref_name != 'main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    env:
+      RLT_BUILD_NUMBER: ${{ github.run_number }}
+      EXPO_PUBLIC_STORE: '1'
+      # a public RevenueCat key, once the owner has approved sandbox purchases. Empty: Wanderer isn't sold.
+      EXPO_PUBLIC_RC_KEY_ANDROID: ${{ vars.RC_KEY_ANDROID }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+      - run: npm ci
+      - name: Only a public store key may be built in
+        run: case "$EXPO_PUBLIC_RC_KEY_ANDROID" in ''|goog_*) ;; *) echo "::error::RC_KEY_ANDROID must be a public goog_ key"; exit 1;; esac
+      - name: Bundle reviewed place photos
+        run: node tools/curate-photos.mjs bundle || echo "::warning::curated photos not bundled"
+      - run: npx expo prebuild --platform android --no-install --clean
+      - name: Signing key
+        env:
+          UPLOAD_B64: ${{ secrets.ANDROID_UPLOAD_KEYSTORE_BASE64 }}
+          UPLOAD_PASSWORD: ${{ secrets.ANDROID_UPLOAD_KEYSTORE_PASSWORD }}
+        run: |
+          K="$RUNNER_TEMP/upload.jks"
+          if [ -n "$UPLOAD_B64" ]; then echo "$UPLOAD_B64" | base64 -d > "$K"; P="$UPLOAD_PASSWORD"; echo real > "$RUNNER_TEMP/key"
+          else P=rehearsal-only; echo rehearsal > "$RUNNER_TEMP/key"
+            keytool -genkeypair -keystore "$K" -storepass $P -keypass $P -alias upload -keyalg RSA -keysize 4096 -validity 10000 -dname "CN=Rehearsal" 2> /dev/null; fi
+          RLT_KEYSTORE_PATH="$K" RLT_KEYSTORE_PASSWORD="$P" RLT_KEY_ALIAS=upload RLT_KEY_PASSWORD="$P" node scripts/configure-signing.js
+      - name: Build the Play package
+        working-directory: android
+        run: |
+          sed -i 's/^org.gradle.jvmargs=.*/org.gradle.jvmargs=-Xmx6g -XX:MaxMetaspaceSize=1g/' gradle.properties
+          for i in 1 2 3; do ./gradlew bundleRelease --no-daemon && break; [ $i = 3 ] && exit 1; sleep 90; done
+      - name: Check it against Play's rules
+        run: |
+          AAB="RoadLessTravelled-1.0.${{ github.run_number }}-$(cat "$RUNNER_TEMP/key").aab"
+          cp android/app/build/outputs/bundle/release/app-release.aab "$AAB"
+          curl -fsSL -o "$RUNNER_TEMP/bundletool.jar" https://github.com/google/bundletool/releases/download/1.18.2/bundletool-all-1.18.2.jar
+          bash scripts/check-play.sh "$AAB" "$RUNNER_TEMP/bundletool.jar" "${{ github.run_number }}"
+          echo "AAB=$AAB" >> "$GITHUB_ENV"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ env.AAB }}
+          path: ${{ env.AAB }}
 
   # Puts both home-screen widgets on an Android emulator at Samsung-like sizes, light and dark,
   # idle and recording, and saves screenshots (artifact "widget-preview") to check the design.

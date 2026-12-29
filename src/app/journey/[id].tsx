@@ -1,3 +1,4 @@
+import { SHOW } from '../../config/release';
 import { Leg, legs } from '../../core/driveTime';
 import { Stack, router, useLocalSearchParams } from 'expo-router';
 import React, { useEffect, useRef, useState } from 'react';
@@ -162,7 +163,7 @@ export default function JourneyDetail() {
         <T variant="small">Private to you. Never shown to family.</T>
       </Card>
       <TripPhotosCard journeyId={id} />
-      {j.status === 'complete' && effectivePurpose(j).purpose !== 'work' ? (
+      {SHOW.community && j.status === 'complete' && effectivePurpose(j).purpose !== 'work' ? (
         <Button title="Create shareable adventure" icon="git-branch-outline" kind="secondary"
           onPress={() => router.push({ pathname: '/route-draft', params: { journey: id } })} />
       ) : null}

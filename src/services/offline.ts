@@ -89,8 +89,8 @@ export async function downloadRegion(name: string, bbox: BBox): Promise<string> 
       await db.runAsync("UPDATE offline_regions SET status = 'failed' WHERE id = ?", id);
       emit();
     });
-  // Wanderer (test preview): places worth exploring for the whole area too
-  if (store.get().wandererPreview) {
+  // Wanderer: places worth exploring for the whole area too
+  if (require('./wanderer').wandererOn(store.get())) {
     kvSet(`offline:places:${id}`, { status: 'downloading', places: 0 }).catch(() => {});
     downloadPlacesPack(bounds)
       .then((r) => kvSet(`offline:places:${id}`, { status: r.failed ? 'partial' : 'ready', places: r.places }))

@@ -79,8 +79,10 @@ export interface AppState {
   /** The live map's time filter (core/mapRange.ts): all time, or one day / period. Not stored. */
   mapRange: import('../core/mapRange').MapRange;
   showUnexplored: boolean;
-  /** Test builds only: try Wanderer features without paying. No billing exists. */
+  /** Test builds only: every Wanderer feature without buying it */
   wandererPreview: boolean;
+  /** the last answer from whoever sells Wanderer (services/wanderer.ts); null until known */
+  entitlement: import('../core/entitlement').Entitlement | null;
   purposePrefs: PurposePrefs;
   /** your recorded walks on the Explore map */
   showWalks: boolean;
@@ -132,6 +134,7 @@ export const store = new Store<AppState>({
   themePref: 'system',
   palette: 'forest',
   wandererPreview: false,
+  entitlement: null,
   purposePrefs: { workPrivate: true },
   showWalks: true,
   viewMode: { kind: 'me' },

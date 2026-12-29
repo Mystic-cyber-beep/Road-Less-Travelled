@@ -2,7 +2,8 @@ import { router, useFocusEffect } from 'expo-router';
 import { appBuildLabel } from '../../services/buildInfo';
 import { photoStats } from '../../services/placeGallery';
 import React, { useEffect, useState } from 'react';
-import { Alert, Pressable, ScrollView, Text, View } from 'react-native';
+import { Alert, Linking, Pressable, ScrollView, Text, View } from 'react-native';
+import { LEGAL } from '../../config/legal';
 import { disableSteps, enableSteps, stepsEnabled } from '../../services/steps';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
@@ -12,6 +13,7 @@ import { useWanderer } from '../../services/wanderer';
 import { Avatar, Card, Chip, Divider, Input, ListItem, Row, Section, T, ToggleRow } from '../../components/ui';
 import { saveMe, savePrefs } from '../../services/bootstrap';
 import { autoTrackLabel } from '../../services/autoTrack';
+import { SHOW } from '../../config/release';
 import { useApp } from '../../state/store';
 import { PALETTES, PROFILE_EMOJI, ROAD_COLORS, themeFor, useTheme } from '../../theme';
 import { useTabClearance } from '../../components/tabBar';
@@ -37,13 +39,13 @@ export default function Profile() {
     <ScrollView style={{ backgroundColor: t.bg }} contentContainerStyle={{ paddingBottom: clear }} keyboardShouldPersistTaps="handled">
       <ScreenHeader eyebrow="Profile" title={me.name || 'You'} subtitle="Your colours, family, backup and privacy" seed={29} />
       <View style={{ padding: 16 }}>
-      <Pressable onPress={() => router.push('/wanderer')} accessibilityRole="button" accessibilityLabel="Wanderer, the proposed premium plan"
+      <Pressable onPress={() => router.push('/wanderer')} accessibilityRole="button" accessibilityLabel="Wanderer: plan adventures, see more"
         style={({ pressed }) => [{ backgroundColor: '#1F3B2E', borderRadius: 20, padding: 16, flexDirection: 'row', alignItems: 'center', gap: 14, overflow: 'hidden', marginBottom: 16 }, pressed && { opacity: 0.85 }]}>
         <Patch motif="compass" palette="gold" shape="hex" size={56} />
         <View style={{ flex: 1 }}>
-          <T style={{ color: '#F2C46D', fontSize: 11, fontWeight: '800', letterSpacing: 1.4 }}>{wanderer ? 'WANDERER PREVIEW ON' : 'WANDERER'}</T>
+          <T style={{ color: '#F2C46D', fontSize: 11, fontWeight: '800', letterSpacing: 1.4 }}>{wanderer ? 'WANDERER IS ON' : 'WANDERER'}</T>
           <T style={{ color: '#fff', fontFamily: 'Barlow_700Bold', fontSize: 19 }}>Plan adventures, see more</T>
-          <T style={{ color: '#ffffffcc', fontSize: 13 }}>Adventure Planner and insights · test preview</T>
+          <T style={{ color: '#ffffffcc', fontSize: 13 }}>Adventure Planner, insights and recaps</T>
         </View>
         <Ionicons name="chevron-forward" size={22} color="#fff" />
       </Pressable>
@@ -85,9 +87,11 @@ export default function Profile() {
           <ListItem icon="people" title="Family" onPress={() => router.push('/family')}
             subtitle={cloud.familyName ? cloud.familyName : 'Share explored roads with your family'} />
           <Divider />
+          {SHOW.live ? <>
           <ListItem icon="people-circle-outline" title="Share live" onPress={() => router.push('/live')}
             subtitle="Share a journey, meet up or drive in convoy. Off until you start it." />
           <Divider />
+          </> : null}
           <ToggleRow icon="share-social" title="Share my exploration with family" subtitle="Family members can see the roads you’ve explored (never where you are now)."
             value={me.shareHistory} onChange={(v) => saveMe({ shareHistory: v })} />
         </Card>
@@ -98,7 +102,7 @@ export default function Profile() {
           <ListItem icon="car-sport" title="Automatic recording" subtitle={autoTrackLabel(autoTrack)} onPress={() => router.push('/auto-recording')} />
           <ListItem icon="ribbon-outline" title="Adventure Passport" subtitle="Milestones, stamps and areas explored" onPress={() => router.push('/stats')} />
           <ListItem icon="bookmarks-outline" title="My Pins" subtitle="Boards, trips and places you saved" onPress={() => router.dismissTo('/boards')} />
-          <ListItem icon="flag-outline" title="Reported places" subtitle="Review queue (test mode, this phone)" onPress={() => router.push('/place-reports')} />
+          <ListItem icon="flag-outline" title="Reported places" subtitle={SHOW.testTools ? 'Review queue (test mode, this phone)' : 'Places you said were wrong, hidden on this phone'} onPress={() => router.push('/place-reports')} />
           <Divider />
           <ListItem icon="navigate-circle-outline" title="Map appearance" subtitle="Your vehicle or walker, and the trail behind it" onPress={() => router.push('/map-look')} />
           <Divider />
@@ -186,11 +190,13 @@ export default function Profile() {
           <ListItem icon="battery-charging" title="Reliable recording" subtitle="Permissions & Samsung battery settings" onPress={() => router.push('/tracking-help')} />
           <Divider />
           <ListItem icon="shield-checkmark" title="Privacy & your data" subtitle="Export, delete journeys, delete account" onPress={() => router.push('/privacy')} />
+          <Divider />
+          <ListItem icon="help-buoy" title="Help & support" subtitle="Common questions, and how to reach us" onPress={() => Linking.openURL(LEGAL.support).catch(() => {})} />
         </Card>
       </Section>
       <View style={{ alignItems: 'center', marginTop: 28, marginBottom: 6, opacity: 0.9 }}><BrandLockup size={40} tagline /></View>
       <T variant="small" center>{appBuildLabel()}</T>
-      <PhotoStatsLine />
+      {SHOW.testTools ? <PhotoStatsLine /> : null}
       <T variant="small" center>Maps © OpenStreetMap contributors, OpenFreeMap</T>
       </View>
     </ScrollView>

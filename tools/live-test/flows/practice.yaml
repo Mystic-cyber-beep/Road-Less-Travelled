@@ -1,0 +1,5 @@
+appId: app.roadlesstravelled
+---
+- scrollUntilVisible: { element: '${DO}', direction: DOWN, centerElement: true, timeout: 60000 }
+- tapOn: '${DO}'
+- waitForAnimationToEnd: { timeout: 3000 }

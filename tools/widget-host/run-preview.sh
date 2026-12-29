@@ -111,7 +111,7 @@ GEO=$!
 adb shell am start -W -n app.roadlesstravelled/.MainActivity > /dev/null
 sleep 8
 if tap "Let.s go"; then
-  sleep 2; tap "e\.g\. Savannah" && adb shell input text "Kara"; adb shell input keyevent KEYCODE_BACK
+  sleep 2; tap "e\.g\. Sam" && adb shell input text "Kara"; adb shell input keyevent KEYCODE_BACK
   sleep 1; tap "^Next" ; sleep 3
   tap "Skip for now|Start exploring"; sleep 6
 fi
@@ -170,7 +170,8 @@ kb_down() { if adb shell dumpsys input_method | grep -q 'mInputShown=true'; then
 plan_wait() { for i in $(seq 1 96); do rm -f /tmp/ui.xml; adb shell rm -f /sdcard/ui.xml; adb shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1; adb pull /sdcard/ui.xml /tmp/ui.xml > /dev/null 2>&1; grep -q "Outings worth the trip\|Stops on the way\|Nothing worthwhile fits\|The drive alone is longer" /tmp/ui.xml && return 0; grep -q "Choose a start above" /tmp/ui.xml && { echo "planner: no location"; return 1; }; sleep 5; done; echo "planner gave no answer in 8 min"; return 1; }
 # tap something further down the screen: look, then scroll a little at a time (up to 4 times)
 seek() { for k in 1 2 3 4 5 6 7; do rm -f /tmp/ui.xml; adb shell rm -f /sdcard/ui.xml; adb shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1; adb pull /sdcard/ui.xml /tmp/ui.xml > /dev/null 2>&1; if xy=$(python3 "$DIR/ui.py" /tmp/ui.xml "$1" 2>/dev/null); then adb shell input tap $xy; return 0; fi; [ $k = 7 ] || { adb shell input swipe 24 1500 24 800 400; sleep 1; }; done; tap "$1"; }
-unlock() { if adb exec-out uiautomator dump /dev/tty 2>/dev/null | grep -q "Preview it free"; then tap "Preview it free"; sleep 2; fi; return 0; }
+# a locked Wanderer screen: open the features with the test build's own switch, and come back
+unlock() { if adb exec-out uiautomator dump /dev/tty 2>/dev/null | grep -q "Part of Wanderer"; then tap "^See Wanderer"; sleep 4; seek "Open every Wanderer feature"; sleep 1; adb shell input keyevent KEYCODE_BACK; sleep 3; fi; return 0; }
 swipe_up() { adb shell input swipe 24 1900 24 700 400; sleep 2; }
 # sample journeys need their roads downloaded and matched first (logged when ready)
 open_link brand 4 && appshot 4-brand 2 && swipe_up && appshot 4-brand-2 1; back
@@ -205,10 +206,10 @@ swipe_up; appshot 19-passport-3 2
 tap "[Cc]ollected|Not yet collected" && appshot 20-patch-detail 3 && tap "^Close" && sleep 1
 adb shell input swipe 540 700 540 1900 300; adb shell input swipe 540 700 540 1900 300; sleep 1
 adb shell input swipe 540 1800 540 900 600; sleep 2
-seek "More insights" && appshot 21-insights-locked 4 && tap "Preview it free" && appshot 22-insights 5 && swipe_up && appshot 22-insights-2 2 && adb shell input keyevent KEYCODE_BACK && sleep 2
+seek "More insights" && appshot 21-insights-locked 4 && unlock && appshot 22-insights 5 && swipe_up && appshot 22-insights-2 2 && adb shell input keyevent KEYCODE_BACK && sleep 2
 back  # the Passport is a screen above the tabs now
 tap "^Home\|" && sleep 3
-tap "Plan a trip|^Find an adventure|^Explore: find an adventure" && sleep 3 && { ! adb exec-out uiautomator dump /dev/tty 2>/dev/null | grep -q "Preview it free" || { tap "Preview it free"; sleep 2; }; } && appshot 23-plan 2
+tap "Plan a trip|^Find an adventure|^Explore: find an adventure" && sleep 3 && unlock && appshot 23-plan 2
 # the time scale: Half day, then one step more (4 h 30 min), planned with that custom budget
 tap "^Half day" && sleep 1 && tap "^More time" && sleep 1 && appshot 23-plan-budget 1
 seek "^Hills & mountains" && sleep 1
@@ -231,7 +232,7 @@ back
 # shared adventures: the editorial sample route and its directions
 open_link "route/adv:hills-summit-loop" 6 && appshot 45-shared-adventure 2 && swipe_up && appshot 45-shared-adventure-2 2 && swipe_up && appshot 45-shared-adventure-3 2 && back
 tap "^Profile\|" && appshot 25-profile 4
-tap "Wanderer, the proposed" && appshot 26-wanderer 4 && swipe_up && appshot 26-wanderer-2 2 && adb shell input keyevent KEYCODE_BACK && sleep 2
+tap "Wanderer: plan adventures" && appshot 26-wanderer 4 && swipe_up && appshot 26-wanderer-2 2 && adb shell input keyevent KEYCODE_BACK && sleep 2
 # ---- New in this build: purposes, walks, adventures, memories and recap, Hidden Gems ----
 tap "^Home\|" && sleep 2
 tap "^Start adventure|^Start recording" && appshot 30-start-sheet 3 && back

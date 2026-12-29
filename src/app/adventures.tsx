@@ -4,7 +4,7 @@ import { Alert, Pressable, ScrollView, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Patch } from '../components/art';
-import { ScreenHeader, StatusTag } from '../components/brand';
+import { ScreenHeader } from '../components/brand';
 import { Button, Card, Row, T } from '../components/ui';
 import { Activity, STARTERS, STEP_HINT, challengeProgress, stepDone, stepLabel, stepValue } from '../core/challenges';
 import { Challenge, endChallenge, familyProgress, familyStandings, startChallenge, startStarter, useChallenges } from '../services/challenges';
@@ -71,7 +71,7 @@ export default function Adventures() {
         ) : null}
 
         <Card style={{ gap: 8 }}>
-          <Row gap={10}><Ionicons name="create" size={20} color="#B8862F" /><T style={{ fontWeight: '800', flex: 1 }}>Make your own</T><StatusTag kind="preview" /></Row>
+          <Row gap={10}><Ionicons name="create" size={20} color="#B8862F" /><T style={{ fontWeight: '800', flex: 1 }}>Make your own</T></Row>
           <T variant="small">Build a challenge from the same steps (stop at three waterfalls, walk 20 km, explore 30 new streets) and give it a name and a time limit. Part of Wanderer.</T>
           <Button title={wanderer ? 'Create a challenge' : 'See how it works'} icon="add-circle" kind="secondary" onPress={() => router.push('/challenge-new')} />
           <T variant="small" color={t.muted}>Inviting friends outside your family needs a server change that hasn’t been approved yet.</T>
@@ -106,7 +106,7 @@ function ActiveCard({ c }: { c: Challenge & { activity: Activity } }) {
       <Row gap={12}>
         <Patch motif={c.spec.motif} palette={c.spec.palette} size={56} />
         <View style={{ flex: 1 }}>
-          <Row gap={6}><T variant="displaySm" style={{ flexShrink: 1 }}>{c.spec.title}</T>{c.kind === 'custom' ? <StatusTag kind="preview" /> : null}</Row>
+          <Row gap={6}><T variant="displaySm" style={{ flexShrink: 1 }}>{c.spec.title}</T></Row>
           <T variant="small">{Math.round(p * 100)}% · {left != null ? `${left} day${left === 1 ? '' : 's'} left` : 'no time limit'}</T>
         </View>
       </Row>

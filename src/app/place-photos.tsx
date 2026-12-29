@@ -1,3 +1,4 @@
+import { SHOW } from '../config/release';
 import { router, useLocalSearchParams, useNavigation } from 'expo-router';
 import { Image } from 'expo-image';
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
@@ -130,11 +131,11 @@ export default function PlacePhotos() {
         <T variant="small" style={{ color: G.faint }}>{zoomed
           ? 'Drag to look around. Double-tap to zoom back out, then swipe for the next photo.'
           : `${gallery.length > 1 ? 'Swipe for the next photo. ' : ''}Double-tap or pinch to zoom. Tap Licence for each photo’s full size and terms.`}</T>
-        <Card style={{ gap: 8, backgroundColor: t.paper }}>
+        {SHOW.community ? <Card style={{ gap: 8, backgroundColor: t.paper }}>
           <Row gap={8}><Ionicons name="camera" size={20} color={t.primary} /><T variant="displaySm" style={{ flex: 1 }}>Been here? Add your photo</T><StatusTag kind="test" /></Row>
           <T variant="small">Help others see why it’s worth the trip. A person checks every photo before it’s shown. In this test build it all stays on this phone.</T>
           <Button title="Add your photo" icon="add" kind="secondary" onPress={() => router.push({ pathname: '/photo-add', params: { p: placeParam(place) } })} />
-        </Card>
+        </Card> : null}
       </View>
     </ScrollView>
   );

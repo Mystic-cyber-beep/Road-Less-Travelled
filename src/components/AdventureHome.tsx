@@ -1,3 +1,4 @@
+import { SHOW } from '../config/release';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
@@ -123,7 +124,8 @@ export function AdventureHome({ hero, nearby, here, version, week, km, autoLine,
           </Row>
           <Row gap={10}>
             <Button title="Scenic drives" icon="car-sport-outline" kind="secondary" onPress={() => router.push('/scenic-drives')} style={{ flex: 1 }} />
-            <Button title="Share live" icon="navigate-circle-outline" kind="secondary" onPress={() => router.push('/live')} style={{ flex: 1 }} />
+            {SHOW.live ? <Button title="Share live" icon="navigate-circle-outline" kind="secondary" onPress={() => router.push('/live')} style={{ flex: 1 }} />
+              : <Button title="Offline maps" icon="cloud-download-outline" kind="secondary" onPress={() => router.push('/offline')} style={{ flex: 1 }} />}
           </Row>
 
           {/* Your map */}
@@ -180,8 +182,9 @@ export function AdventureHome({ hero, nearby, here, version, week, km, autoLine,
           <Row gap={10}>
             {([
               { icon: 'bookmarks', label: 'My Pins', sub: 'Boards and trips', go: () => router.dismissTo('/boards') },
-              { icon: 'people', label: 'Community', sub: 'Posts by region', go: () => router.dismissTo('/feed') },
-            ] as const).map((x) => (
+              SHOW.community ? { icon: 'people', label: 'Community', sub: 'Posts by region', go: () => router.dismissTo('/feed') }
+                : { icon: 'ribbon', label: 'Passport', sub: 'Stamps you’ve earned', go: () => router.push('/stats') },
+            ] as { icon: any; label: string; sub: string; go: () => void }[]).map((x) => (
               <Pressable key={x.label} onPress={x.go} accessibilityRole="button" accessibilityLabel={x.label}
                 style={({ pressed }) => [{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10, padding: 12, borderRadius: radius.md, backgroundColor: t.card, borderWidth: 1, borderColor: t.border }, pressed && { opacity: 0.85 }]}>
                 <View style={{ width: 38, height: 38, borderRadius: 19, backgroundColor: t.header, alignItems: 'center', justifyContent: 'center' }}>

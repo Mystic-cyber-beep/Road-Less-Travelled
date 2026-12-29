@@ -1,7 +1,8 @@
 import { openPinPicker } from '../../components/PinButton';
 import { Ionicons } from '@expo/vector-icons';
 import * as Location from 'expo-location';
-import { router, useLocalSearchParams } from 'expo-router';
+import { Redirect, router, useLocalSearchParams } from 'expo-router';
+import { SHOW } from '../../config/release';
 import React, { useEffect, useMemo, useState } from 'react';
 import { Alert, FlatList, Pressable, View, useWindowDimensions } from 'react-native';
 import { ScreenHeader, Segmented, StatusTag } from '../../components/brand';
@@ -30,7 +31,9 @@ const PAGE = 8;
  * In this test build it runs on the phone with two throwaway test accounts and a test moderator
  * (services/communityTest.ts); nothing is published.
  */
-export default function Feed() {
+export default function FeedTab() { return SHOW.community ? <Feed /> : <Redirect href="/" />; }
+
+function Feed() {
   const t = useTheme();
   const clear = useTabClearance();
   const { width } = useWindowDimensions();

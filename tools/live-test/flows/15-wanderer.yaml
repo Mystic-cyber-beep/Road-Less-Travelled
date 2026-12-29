@@ -1,0 +1,47 @@
+# Buying Wanderer in the practice store: declined, backed out, bought, reopened, ended, restored. No money can move.
+appId: app.roadlesstravelled
+---
+- runFlow: warm-up.yaml
+- runFlow: { file: go.yaml, env: { LINK: 'roadlesstravelled://insights' } }
+- extendedWaitUntil: { visible: 'Part of Wanderer', timeout: 20000 }
+- takeScreenshot: 15-locked
+- tapOn: 'See Wanderer'
+- extendedWaitUntil: { visible: 'Start 7 days free', timeout: 20000 }
+- assertVisible: 'Free for 7 days, then A\$39\.99 a year\..*'
+- takeScreenshot: 15-prices
+- tapOn: 'Monthly, A\$4\.99 a month'
+- assertVisible: 'Free for 7 days, then A\$4\.99 a month\..*'
+# a declined card
+- runFlow: { file: practice.yaml, env: { DO: 'Next: card declined' } }
+- scrollUntilVisible: { element: 'Start 7 days free', direction: UP, timeout: 60000 }
+- tapOn: 'Start 7 days free'
+- extendedWaitUntil: { visible: 'Not bought', timeout: 15000 }
+- takeScreenshot: 15-declined
+- tapOn: '(?i)OK'
+- assertVisible: 'Start 7 days free'
+# bought
+- tapOn: 'Start 7 days free'
+- extendedWaitUntil: { visible: 'You have Wanderer.*', timeout: 15000 }
+- takeScreenshot: 15-bought
+- runFlow: { file: go.yaml, env: { LINK: 'roadlesstravelled://insights' } }
+- extendedWaitUntil: { notVisible: 'Part of Wanderer', timeout: 15000 }
+# still there after the app is closed and opened
+- stopApp
+- launchApp
+- extendedWaitUntil: { visible: 'Start recording|Finish', timeout: 90000 }
+- runFlow: { file: go.yaml, env: { LINK: 'roadlesstravelled://wanderer' } }
+- extendedWaitUntil: { visible: 'You have Wanderer.*', timeout: 20000 }
+# ended: the extras close, the journeys don't
+- runFlow: { file: practice.yaml, env: { DO: 'End it now' } }
+- runFlow: { file: go.yaml, env: { LINK: 'roadlesstravelled://insights' } }
+- extendedWaitUntil: { visible: 'Part of Wanderer', timeout: 20000 }
+- runFlow: { file: go.yaml, env: { LINK: 'roadlesstravelled:///journeys' } }
+- assertNotVisible: 'Part of Wanderer'
+- takeScreenshot: 15-journeys-stay
+- runFlow: { file: go.yaml, env: { LINK: 'roadlesstravelled://wanderer' } }
+- extendedWaitUntil: { visible: 'Get Wanderer', timeout: 20000 } # one free trial each
+- scrollUntilVisible: { element: 'Restore purchases', direction: DOWN, timeout: 30000 }
+- tapOn: 'Restore purchases'
+- extendedWaitUntil: { visible: 'Nothing to restore', timeout: 15000 }
+- tapOn: '(?i)OK'
+- runFlow: { file: practice.yaml, env: { DO: 'Start over' } }

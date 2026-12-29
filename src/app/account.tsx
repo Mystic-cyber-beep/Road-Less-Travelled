@@ -1,3 +1,4 @@
+import { SHOW } from '../config/release';
 import { router } from 'expo-router';
 import React, { useEffect, useState } from 'react';
 import { Alert, ScrollView, View } from 'react-native';
@@ -95,7 +96,7 @@ export default function Account() {
         )
       ) : null}
 
-      {builtIn && !showServer ? (
+      {!SHOW.testTools && BUILT_IN ? null : builtIn && !showServer ? (
         <View style={{ marginTop: 28, alignItems: 'center' }}>
           <Button title="Advanced: use a different server" kind="ghost" size="sm" onPress={() => setShowServer(true)} />
         </View>

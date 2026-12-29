@@ -1,3 +1,4 @@
+import { SHOW } from '../config/release';
 import { Barlow_700Bold } from '@expo-google-fonts/barlow';
 import { BarlowCondensed_500Medium, BarlowCondensed_700Bold } from '@expo-google-fonts/barlow-condensed';
 import { useFonts } from 'expo-font';
@@ -121,14 +122,11 @@ function AppStack() {
       <Stack.Screen name="onboarding" options={{ headerShown: false, gestureEnabled: false, ...noPad }} />
       <Stack.Screen name="search" options={{ headerShown: false, presentation: 'modal', animation: 'fade_from_bottom' }} />
       <Stack.Screen name="journey/[id]" options={{ title: 'Journey' }} />
-      <Stack.Screen name="route/[id]" options={{ title: 'Shared adventure' }} />
-      <Stack.Screen name="route-draft" options={{ title: 'Create shareable adventure' }} />
       <Stack.Screen name="discovery/[id]" options={{ title: 'Discovery' }} />
       <Stack.Screen name="account" options={{ title: 'Account & backup' }} />
       <Stack.Screen name="family" options={{ title: 'Family' }} />
       <Stack.Screen name="offline" options={{ title: 'Offline maps' }} />
       <Stack.Screen name="tracking-help" options={{ title: 'Reliable recording' }} />
-      <Stack.Screen name="brand" options={{ title: 'Brand' }} />
       <Stack.Screen name="privacy" options={{ title: 'Privacy & your data' }} />
       <Stack.Screen name="join" options={{ headerShown: false }} />
       <Stack.Screen name="track" options={{ headerShown: false, animation: 'none' }} />
@@ -143,29 +141,42 @@ function AppStack() {
       <Stack.Screen name="add-link" options={{ title: 'Add from a link' }} />
       <Stack.Screen name="adventures" options={{ headerShown: false, ...noPad }} />
       <Stack.Screen name="challenge-new" options={{ title: 'New adventure' }} />
-      <Stack.Screen name="gems" options={{ title: 'Hidden Gems' }} />
       <Stack.Screen name="gem-nearby" options={{ title: 'Hidden gem nearby' }} />
       <Stack.Screen name="scenic-drives" options={{ title: 'Scenic drives' }} />
       <Stack.Screen name="place-reports" options={{ title: 'Reported places' }} />
-      <Stack.Screen name="gem-submit" options={{ title: 'Suggest a Hidden Gem' }} />
       <Stack.Screen name="place-photos" options={{ title: 'Photos' }} />
-      <Stack.Screen name="photo-add" options={{ title: 'Add your photo' }} />
       <Stack.Screen name="outing" options={{ title: 'Your outing' }} />
-      <Stack.Screen name="post-new" options={{ title: 'Create a post' }} />
       <Stack.Screen name="catalogue" options={{ title: 'Discovery catalogue' }} />
       <Stack.Screen name="recap" options={{ headerShown: false, animation: 'fade', ...noPad }} />
       <Stack.Screen name="rlt/join" options={{ headerShown: false }} />
-      <Stack.Screen name="rlt/live" options={{ headerShown: false }} />
-      <Stack.Screen name="live/index" options={{ title: 'Share live' }} />
-      <Stack.Screen name="live/new" options={{ title: '' }} />
-      <Stack.Screen name="live/join" options={{ title: 'Invitation' }} />
-      <Stack.Screen name="live/[id]" options={{ title: '' }} />
       <Stack.Screen name="map-look" options={{ title: 'Map appearance' }} />
       <Stack.Screen name="rlt/auth" options={{ title: 'Road Less Travelled' }} />
       <Stack.Screen name="pins/index" options={{ title: 'My Pins' }} />
       <Stack.Screen name="pins/[id]" options={{ title: '' }} />
       <Stack.Screen name="pins/plan" options={{ title: 'Plan from this board' }} />
-      <Stack.Screen name="pins/shared" options={{ title: 'Shared boards (test)' }} />
+      {/* unfinished or on-phone-only parts: in a store build these screens don't exist, even by link (config/release.ts) */}
+      <Stack.Protected guard={SHOW.community}>
+        <Stack.Screen name="gems" options={{ title: 'Hidden Gems' }} />
+        <Stack.Screen name="gem-submit" options={{ title: 'Suggest a Hidden Gem' }} />
+        <Stack.Screen name="photo-add" options={{ title: 'Add your photo' }} />
+        <Stack.Screen name="post-new" options={{ title: 'Create a post' }} />
+        <Stack.Screen name="post-tips" />
+        <Stack.Screen name="route/[id]" options={{ title: 'Shared adventure' }} />
+        <Stack.Screen name="route-draft" options={{ title: 'Create shareable adventure' }} />
+        <Stack.Screen name="pins/shared" options={{ title: 'Shared boards (test)' }} />
+      </Stack.Protected>
+      <Stack.Protected guard={SHOW.live}>
+        <Stack.Screen name="live/index" options={{ title: 'Share live' }} />
+        <Stack.Screen name="live/new" options={{ title: '' }} />
+        <Stack.Screen name="live/join" options={{ title: 'Invitation' }} />
+        <Stack.Screen name="live/[id]" options={{ title: '' }} />
+        <Stack.Screen name="rlt/live" options={{ headerShown: false }} />
+      </Stack.Protected>
+      <Stack.Protected guard={SHOW.testTools}>
+        <Stack.Screen name="brand" options={{ title: 'Brand' }} />
+        <Stack.Screen name="spotlight-admin" />
+        <Stack.Screen name="test-server" />
+      </Stack.Protected>
     </Stack>
   );
 }

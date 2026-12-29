@@ -51,7 +51,12 @@ jobs:
           sed -i 's/^org.gradle.jvmargs=.*/org.gradle.jvmargs=-Xmx6g -XX:MaxMetaspaceSize=1g/' gradle.properties
           sed -i 's/^reactNativeArchitectures=.*/reactNativeArchitectures=x86_64/' gradle.properties
           for i in 1 2 3; do ./gradlew assembleRelease --no-daemon -PreactNativeArchitectures=x86_64 && break; [ $i = 3 ] && exit 1; sleep 90; done
-          mkdir -p ../apk && cp app/build/outputs/apk/release/*.apk ../apk/
+          mkdir -p ../apk && cp app/build/outputs/apk/release/*.apk ../apk/ && cp app/debug.keystore ../apk/
+          # the same app as the stores get it: only the JavaScript differs (src/config/release.ts)
+          rm -rf "${TMPDIR:-/tmp}"/metro-* "${TMPDIR:-/tmp}"/haste-map-* app/build/generated/assets app/build/outputs/apk/release/*.apk
+          EXPO_PUBLIC_STORE=1 ./gradlew assembleRelease --no-daemon -PreactNativeArchitectures=x86_64
+          mkdir -p ../apk/store && cp app/build/outputs/apk/release/*.apk ../apk/store/
+          cmp -s ../apk/*.apk ../apk/store/*.apk && { echo "::error::the store copy is the same file"; exit 1; } || true
       # kept even when the walkthrough fails, so a repeat run skips the build
       - uses: actions/cache/save@v4
         if: steps.apk.outputs.cache-hit != 'true'

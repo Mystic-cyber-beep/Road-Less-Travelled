@@ -225,7 +225,7 @@ function Result({ plan, width, onSave, onMore }: { plan: BoardPlan & { from: Lon
     <View style={{ gap: 12, marginTop: 4 }}>
       {o ? (
         <Card style={{ gap: 10 }}>
-          <Row gap={8}><T variant="eyebrow" color={t.accentText}>{o.style}</T><StatusTag kind="preview" /></Row>
+          <Row gap={8}><T variant="eyebrow" color={t.accentText}>{o.style}</T></Row>
           <T style={{ fontFamily: 'Barlow_700Bold', fontSize: 22, lineHeight: 27 }}>{`${fmtBudget(plan.budgetMin)} from ${plan.startName}${o.finish ? ` to ${o.finish.name}` : ''}`}</T>
           <OutingSummary o={o} />
           <RoutePreview from={plan.from} to={o.finish?.lonlat} stops={o.stops} width={width - 32} height={150} />

@@ -1,3 +1,4 @@
+import { SHOW } from '../../config/release';
 import { Ionicons } from '@expo/vector-icons';
 import { recommendOnly, verdictFor } from '../../services/recommend';
 import { useReports } from '../../services/placeReports';
@@ -52,7 +53,7 @@ export default function Discoveries() {
   const [showUnverified, setShowUnverified] = useState(false);
   useReports(); // a report hides the place here at once
   const params = useLocalSearchParams<{ tab?: Tab }>();
-  useEffect(() => { if (params.tab) setTab(params.tab); }, [params.tab]);
+  useEffect(() => { if (params.tab && (SHOW.community || params.tab !== 'community')) setTab(params.tab); }, [params.tab]);
   const [kind, setKind] = useState<'all' | 'hills' | PlaceKind>('all');
   const [near, setNear] = useState<Near[] | null>(null);
   const [feedF, setFeedF] = useState<FeedFilter>({ region: 'all', kind: 'all', nearFirst: true });
@@ -123,7 +124,7 @@ export default function Discoveries() {
 
   const tabs: { key: Tab; label: string; count?: number }[] = [
     { key: 'nearby', label: 'Nearby' },
-    { key: 'community', label: 'Inspiration' },
+    ...(SHOW.community ? [{ key: 'community' as const, label: 'Inspiration' }] : []),
     { key: 'wish', label: 'Want to go', count: wish.length || undefined },
     { key: 'been', label: 'Been there', count: been.length || undefined },
   ];
@@ -282,7 +283,7 @@ function PlaceCard({ p, exact, saved, avoid }: { p: Near; exact: boolean; saved:
           <Button title="Directions" icon="navigate" size="sm" kind="secondary" style={{ flex: 1 }} onPress={() => directionsTo(p)} />
         </Row>
         {p.source !== 'community' ? (
-          <Button title="Photos · add yours" icon="camera-outline" kind="ghost" size="sm" onPress={() => router.push({ pathname: '/place-photos', params: { p: placeParam(p) } })} />
+          <Button title={SHOW.community ? 'Photos · add yours' : 'Photos'} icon="camera-outline" kind="ghost" size="sm" onPress={() => router.push({ pathname: '/place-photos', params: { p: placeParam(p) } })} />
         ) : null}
         {p.source !== 'community' ? <ReportPlaceButton place={p} compact /> : null}
         {p.source === 'community' ? (

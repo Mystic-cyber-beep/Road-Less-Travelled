@@ -1,3 +1,4 @@
+import { SHOW } from '../config/release';
 import { Ionicons } from '@expo/vector-icons';
 import React, { useState } from 'react';
 import { Pressable, TextInput, View } from 'react-native';
@@ -21,7 +22,7 @@ export function ReportPlaceButton({ place, compact }: { place: Place; compact?: 
     if (!reason) return;
     await reportPlace(place, reason, note);
     setOpen(false); setReason(null); setNote('');
-    toast('Thanks. It’s hidden from your suggestions and in the review queue.', 'flag');
+    toast(SHOW.testTools ? 'Thanks. It’s hidden from your suggestions and in the review queue.' : 'Thanks. It’s hidden from your suggestions.', 'flag');
   };
   return (
     <>
@@ -39,9 +40,9 @@ export function ReportPlaceButton({ place, compact }: { place: Place; compact?: 
               <T style={{ flex: 1, fontWeight: '700' }}>{REPORT_REASONS[r]}</T>
             </Pressable>
           ))}
-          <TextInput value={note} onChangeText={setNote} placeholder="Anything that helps a reviewer (optional)" placeholderTextColor={t.muted} multiline maxLength={500}
-            accessibilityLabel="Note for the reviewer (optional)" style={{ minHeight: 64, padding: 12, borderRadius: radius.md, backgroundColor: t.cardAlt, color: t.text, fontSize: 15, textAlignVertical: 'top' }} />
-          <T variant="small" color={t.muted}>Only the place and your note are kept, never where you are or your journeys. Places you saved stay saved.</T>
+          <TextInput value={note} onChangeText={setNote} placeholder="Anything worth noting (optional)" placeholderTextColor={t.muted} multiline maxLength={500}
+            accessibilityLabel="Note (optional)" style={{ minHeight: 64, padding: 12, borderRadius: radius.md, backgroundColor: t.cardAlt, color: t.text, fontSize: 15, textAlignVertical: 'top' }} />
+          <T variant="small" color={t.muted}>Kept on this phone: the place and your note, never where you are or your journeys. Places you saved stay saved.</T>
           <Button title="Report and hide it" icon="flag" kind="cta" disabled={!reason} onPress={send} />
         </View>
       </Sheet>

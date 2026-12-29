@@ -1,10 +1,10 @@
-# Road Less Travelled — Terms of Use (DRAFT for review)
+# Terms of Use (DRAFT for review)
 
 > **Draft only. This is not legal advice.**
 > Fill in the [bracketed] details and have the terms reviewed before public release,
 > particularly the subscription, liability and Australian Consumer Law wording.
 
-**Operator:** [legal name / business, ABN] · **Contact:** [email] · **Last updated:** [date]
+**Operator:** {{OPERATOR}} · **Contact:** {{EMAIL}} · **Last updated:** {{DATE}}
 
 ## 1. Using the app
 
@@ -21,8 +21,7 @@
 ## 2. Your account
 
 - Keep your sign-in details secure.
-- You must be [16] or older, or use the app with a parent or guardian's permission as part of a
-  family group.
+- You must be 13 or older, or use the app with a parent or guardian, who sets up the account.
 - You're responsible for what you share with your groups. Only invite people you know.
 
 ## 3. Your content
@@ -72,4 +71,4 @@
 
 ## 9. Law
 
-- These terms are governed by the laws of [South Australia, Australia].
+- These terms are governed by the laws of South Australia, Australia.

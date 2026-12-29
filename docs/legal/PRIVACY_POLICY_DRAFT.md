@@ -1,4 +1,4 @@
-# Road Less Travelled — Privacy Policy (DRAFT for review)
+# Privacy Policy (DRAFT for review)
 
 > **Draft only. This is not legal advice.**
 > Before publishing, Kara should:
@@ -8,8 +8,7 @@
 > - keep this document in step with the app's actual behaviour. `docs/ROADMAP.md` lists what
 >   the app does.
 
-**Last updated:** [date] · **Contact:** [support email] · **Operator:** [legal name / business
-name, ABN]
+**Last updated:** {{DATE}} · **Contact:** {{EMAIL}} · **Operator:** {{OPERATOR}}
 
 ## The short version
 
@@ -18,8 +17,7 @@ name, ABN]
 - Your journeys, explored roads, places and photos are stored **on your phone**. If you sign in,
   they're also backed up to our server so you can restore them on a new phone.
 - **We don't sell your data, show ads or use third-party advertising or tracking tools.**
-- Family and friends only see what you choose to share with them, and **never where you
-  are now**, unless you start a live share with them yourself.
+- Family only see what you choose to share with them, and **never where you are now**.
 - You can export everything, and you can delete journeys, places or your whole account, at any
   time from inside the app.
 
@@ -34,8 +32,11 @@ name, ABN]
 | **Photos you add** (resized before backup; we don't read photo location data unless you allow it) | When you attach them | Your memories | Your phone; private storage on our server if you're signed in |
 | **Account**: email address, display name, map colour, emoji | When you sign up | Signing in, backup and restore, identifying you to your groups | Our server |
 | **Group membership** and what you've chosen to share | When you join a group | Family and friends features | Our server |
-| **Subscription status** (in future) | If you subscribe | Unlocking Wanderer features | Apple or Google, our subscription provider [RevenueCat], our server |
-| **Crash reports** (in future, if added) | If the app crashes | Fixing bugs. Location and personal data are removed | [Sentry], [region] |
+| **Steps** on a walk | Only if you turn on step counting | Showing the steps for that walk | Your phone; your backup |
+| **Subscription status**, once Wanderer is on sale | If you subscribe | Turning on Wanderer | Apple or Google, and RevenueCat, which checks purchases for us. RevenueCat gets a random account number and the purchase, never your name, email or location |
+
+The app doesn't send us crash reports or usage statistics. Google and Apple may give us anonymous crash
+figures if you've allowed that in your phone's own settings.
 
 We don't collect contacts, phone numbers, advertising IDs, or your location when you aren't
 recording.
@@ -65,13 +66,11 @@ account or journey history.**
 |---|---|---|
 | OpenFreeMap (map tiles) | Your IP address and the map area you're viewing | Drawing the map |
 | OpenStreetMap services: Overpass (road data), Nominatim / Photon (search and place names) | Your IP address and the area or search text requested. This can reveal the approximate area you're in or driving through | Road data for matching your drives, place search, suburb and town names |
-| Supabase (our backup server; data centre in [Ireland, EU]) | Your account and backed-up data, encrypted in transit | Backup, restore, groups |
-| Apple / Google | Purchase records, if you subscribe | Subscription billing |
+| Supabase (our backup server, in {{SERVER_REGION}}) | Your account and backed-up data, encrypted in transit | Backup, restore, groups |
+| Wikimedia (some place photos) | Your IP address and which photo is shown | Place photos |
+| Apple / Google, and RevenueCat | Purchase records, if you subscribe | Subscription billing |
 
-[Before launch: list any replacements for the public OpenStreetMap services. See ROADMAP risks
-R1 and R2.]
-
-## Sharing with family and friends
+## Sharing with family
 
 - Groups are private and invitation-only.
 - Sharing is off for anything you haven't chosen to share.
@@ -81,29 +80,14 @@ R1 and R2.]
   private photos.
 - You can leave a group, or stop sharing, at any time.
 
-## Live sharing (Share my journey, Meet Up, Convoy)
-
-[Built and tested, but switched off until launch approval. Keep this section only once it is on.]
-
-- Live sharing is off unless you start it, each time. It is for people aged 18 or over.
-- Only people you invite with a private link, and who accept, can see you. Nobody, including your
-  family, can switch it on for you or ask your phone where it is.
-- They see your name, colour, marker, latest position, direction, how accurate and how old it is.
-  They see your last 1.5 km only if you choose that. Never your history, home, work or private pins:
-  nothing is sent within 250 metres of places where your trips often start or finish.
-- Our server keeps only your latest position, replaced by the next one. It is deleted when you stop,
-  finish or run out of time. A record that a session took place, without any location, is deleted a
-  day after it ends. Reports of unwanted contact are kept without any location.
-- It always ends by itself, after 12 hours at most. It is not an emergency service.
-
 ## Your choices and rights
 
 - **Export:** Profile → Privacy & your data → Export, which downloads all your data as files
   (GPX and JSON).
 - **Delete:** you can delete individual journeys and places, delete all journeys, or delete your
   account. Deleting your account removes your data from our server immediately and from backups
-  within [30] days.
-- **Access or correction:** contact us at [email].
+  within 30 days.
+- **Access or correction:** contact us at {{EMAIL}}.
 - **Complaints:** contact us first. In Australia you can also contact the Office of the
   Australian Information Commissioner (oaic.gov.au).
 
@@ -117,20 +101,19 @@ R1 and R2.]
 
 ## Children
 
-Road Less Travelled is not directed at children under [13/16]. Younger family members can use it
-only as part of a family group set up by a parent or guardian [age safeguards: see the roadmap].
+Road Less Travelled is not directed at children under 13. Anyone younger should use it only with a parent
+or guardian, who sets up the account and the family group.
 If you believe a child has given us personal information without consent, contact us and we will
 delete it.
 
 ## How long we keep data
 
 We keep your data while your account exists. If you delete your account, we delete your data as
-described above. If an account is inactive for [3] years, we will email you before deleting it.
+described above. 
 
 ## Overseas storage
 
-Our server is in [Ireland (EU)]. By using backup you consent to your data being stored there.
-[Confirm the APP 8 cross-border wording with an adviser.]
+Our server is in {{SERVER_REGION}}. Backup is optional: if you don't sign in, your journeys stay on your phone.
 
 ## Changes
 

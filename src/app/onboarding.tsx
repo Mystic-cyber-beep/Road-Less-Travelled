@@ -84,7 +84,7 @@ export default function Onboarding() {
               <View style={{ height: 8, width: 160, borderRadius: 4, backgroundColor: color }} />
               <T variant="small">This is how your roads will look</T>
             </View>
-            <Input label="Your name" value={name} onChangeText={setName} placeholder="e.g. Savannah" autoCapitalize="words" maxLength={30} />
+            <Input label="Your name" value={name} onChangeText={setName} placeholder="e.g. Sam" autoCapitalize="words" maxLength={30} />
             <T variant="label">Road colour</T>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
               {ROAD_COLORS.map((c) => (
@@ -107,7 +107,7 @@ export default function Onboarding() {
           <View style={{ flex: 1, gap: 18 }}>
             <T variant="eyebrow">Step 2 of 2</T>
             <T variant="display">Recording your drives</T>
-            <T color={t.muted}>To colour in the roads you drive, the app needs your location — including when your screen is locked or Google Maps is open.</T>
+            <T color={t.muted}>Road Less Travelled collects location data to record the drives and walks you choose to record and colour in those roads, even when the app is closed or not in use: with your screen locked, or while a maps app is open.</T>
             <View style={{ backgroundColor: t.card, borderRadius: radius.md, padding: 16, gap: 12 }}>
               {Platform.OS === 'ios' ? (
                 <>
@@ -125,7 +125,7 @@ export default function Onboarding() {
             </View>
             <Row style={{ backgroundColor: t.primary + '14', padding: 12, borderRadius: radius.sm }}>
               <Ionicons name="shield-checkmark" size={20} color={t.primary} />
-              <T variant="small" style={{ flex: 1 }}>Location is only recorded while you’re recording a drive (or, if you turn on automatic recording, while you’re driving). It’s never public and there’s no live tracking of family members.</T>
+              <T variant="small" style={{ flex: 1 }}>Location is only recorded while you’re recording a drive (or, if you turn on automatic recording, while you’re driving). It’s never public, and family can’t see where you are.</T>
             </Row>
             {perm ? (
               <T variant="small" color={perm.bg ? t.primary : t.accent}>

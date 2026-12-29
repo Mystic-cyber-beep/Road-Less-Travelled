@@ -60,6 +60,8 @@ for f in "$HERE"/flows/[0-9]*.yaml; do
 done
 # a new version over an old one, last: it replaces this phone's made-up data
 bash "$HERE/update.sh" "$OS" "$APP" "$OUT" $SIM | tee -a "$OUT/results.txt"; [ "${PIPESTATUS[0]}" = 0 ] || BAD=1
+# the version for the stores, and moving to the permanent signing key
+if [ "$OS" = android ] && [ -d "$(dirname "$APP")/store" ]; then bash "$HERE/store.sh" "$APP" "$OUT" | tee -a "$OUT/results.txt"; [ "${PIPESTATUS[0]}" = 0 ] || BAD=1; fi
 if [ "$OS" = android ]; then kill $LOG; grep -E "ReactNativeJS|AndroidRuntime|FATAL|ANR in|not responding|Input dispatching" logcat.txt > app-log.txt; rm -f logcat.txt; fi
 [ "$OS" = ios ] && kill $LOG
 kill $FEED $SRV 2>/dev/null

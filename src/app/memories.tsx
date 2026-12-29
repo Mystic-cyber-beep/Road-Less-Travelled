@@ -4,7 +4,7 @@ import { Image, Pressable, ScrollView, View, useWindowDimensions } from 'react-n
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Patch, RouteThumb, SceneArt } from '../components/art';
-import { BigStat, ScreenHeader, StatusTag } from '../components/brand';
+import { BigStat, ScreenHeader } from '../components/brand';
 import { Card, Chip, Row, T } from '../components/ui';
 import { LonLat, decodePolyline } from '../core/geo';
 import { MonthMemory, monthArt } from '../core/memories';
@@ -52,7 +52,7 @@ export default function Memories() {
           <SceneArt motif="horizon" palette="gold" width={400} height={110} crop />
           <Row style={{ padding: 16, justifyContent: 'space-between' }}>
             <View style={{ flex: 1 }}>
-              <Row gap={8}><T style={{ color: '#F2C46D', fontSize: 11, fontWeight: '800', letterSpacing: 1.4 }}>WANDERER</T><StatusTag kind="preview" /></Row>
+              <Row gap={8}><T style={{ color: '#F2C46D', fontSize: 11, fontWeight: '800', letterSpacing: 1.4 }}>WANDERER</T></Row>
               <T style={{ color: '#fff', fontFamily: 'Barlow_700Bold', fontSize: 22 }}>Your {y} recap</T>
               <T style={{ color: '#ffffffcc', fontSize: 13 }}>The year’s roads, places and stamps as a story</T>
             </View>

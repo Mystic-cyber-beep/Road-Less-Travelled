@@ -1,7 +1,7 @@
 import { useFocusEffect } from 'expo-router';
 import React, { useCallback, useState } from 'react';
 import { ScrollView, View } from 'react-native';
-import { BigStat, StatusTag } from '../components/brand';
+import { BigStat } from '../components/brand';
 import { WandererGate } from '../components/WandererGate';
 import { Card, Row, Section, T } from '../components/ui';
 import { InsightJourney, adventureStreak, favouriteDay, monthlyBars, newShare, purposeKm, topPlaces } from '../core/insights';
@@ -44,7 +44,7 @@ function Insights() {
 
   return (
     <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 40 }}>
-      <Row gap={8}><T variant="eyebrow">Wanderer</T><StatusTag kind="preview" /></Row>
+      <T variant="eyebrow">Wanderer</T>
       <T variant="display" style={{ marginTop: 4 }}>Your exploring, in detail</T>
       <T variant="small" style={{ marginTop: 4 }}>Worked out on your phone from your own journeys. Untagged trips use their suggested purpose.</T>
 

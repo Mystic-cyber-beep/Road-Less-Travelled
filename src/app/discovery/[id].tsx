@@ -1,3 +1,4 @@
+import { SHOW } from '../../config/release';
 import { Ionicons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
@@ -175,7 +176,7 @@ export default function DiscoveryScreen() {
           <PinButton size="md" source={{ kind: 'place', place: { id: `wish:${params.id}`, kind: kindForCategory(category), name: title.trim() || 'Saved place', lonlat: [lon, lat], source: 'community', info: {} } }} />
         ) : null}
         {!readOnly ? <Button title={isNew ? 'Save discovery' : 'Save changes'} icon="checkmark" size="lg" loading={saving} onPress={save} /> : null}
-        {!isNew && !readOnly && !wish ? (
+        {SHOW.community && !isNew && !readOnly && !wish ? (
           <Button title="Suggest as a Hidden Gem" icon="diamond-outline" kind="secondary"
             onPress={() => router.push({ pathname: '/gem-submit', params: { id: params.id } })} />
         ) : null}

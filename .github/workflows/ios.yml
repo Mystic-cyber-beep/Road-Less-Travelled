@@ -154,7 +154,13 @@ jobs:
     timeout-minutes: 90
     env:
       RLT_BUILD_NUMBER: ${{ github.run_number }}
+      # the version for the stores: no previews or test tools (src/config/release.ts)
+      EXPO_PUBLIC_STORE: '1'
+      # a public RevenueCat key (appl_…), once the owner has approved sandbox purchases. Empty: Wanderer isn't sold.
+      EXPO_PUBLIC_RC_KEY_IOS: ${{ vars.RC_KEY_IOS }}
     steps:
+      - name: Only a public store key may be built in
+        run: case "$EXPO_PUBLIC_RC_KEY_IOS" in ''|appl_*) ;; *) echo "::error::RC_KEY_IOS must be a public appl_ key"; exit 1;; esac
       - name: Check the key secrets are there
         env:
           A: ${{ secrets.ASC_KEY_ID }}

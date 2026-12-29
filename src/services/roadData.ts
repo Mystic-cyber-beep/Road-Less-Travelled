@@ -24,11 +24,10 @@ import { getDb, inTransaction } from '../data/db';
 export const OVERPASS_ENDPOINTS = [
   'https://overpass-api.de/api/interpreter',
   'https://overpass.private.coffee/api/interpreter',
-  'https://maps.mail.ru/osm/tools/overpass/api/interpreter',
 ];
 
 const STALE_MS = 120 * 24 * 3600 * 1000;
-export const USER_AGENT = 'RoadLessTravelled/1.0 (personal family exploration app)';
+export const USER_AGENT = 'RoadLessTravelled/1.0';
 
 export const PRIORITY = { background: 0, normal: 1, now: 2 } as const;
 export type Priority = (typeof PRIORITY)[keyof typeof PRIORITY];

@@ -4,7 +4,6 @@ import { Alert, ScrollView, View } from 'react-native';
 import { Button, Card, Divider, Empty, Input, Progress, Row, Section, T } from '../components/ui';
 import { roadCacheSize } from '../services/roadData';
 import { Ionicons } from '@expo/vector-icons';
-import { StatusTag } from '../components/brand';
 import { OfflineRegion, deleteRegion, downloadRegion, listRegions, onOfflineChange, placesPackStatus, regionTooLarge } from '../services/offline';
 import { useWanderer } from '../services/wanderer';
 import { mapState } from '../state/mapState';
@@ -46,9 +45,9 @@ export default function Offline() {
       <Card style={{ marginTop: 14, gap: 6 }}>
         <Row style={{ justifyContent: 'space-between' }}>
           <Row gap={8}><Ionicons name="sparkles" size={16} color={WANDER_AMBER} /><T style={{ fontWeight: '800' }}>Offline discovery packs</T></Row>
-          <StatusTag kind="preview" />
+          <T variant="small" style={{ fontWeight: '800' }}>{wanderer ? 'On' : 'Wanderer'}</T>
         </Row>
-        <T variant="small">{wanderer ? 'Wanderer preview is on: downloads also save the places worth exploring in the area, so Nearby and place pins work without reception.' : 'With Wanderer, downloads also save places worth exploring for the whole area. Switch on the free test preview in Profile › Wanderer.'}</T>
+        <T variant="small">{wanderer ? 'Downloads also save the places worth exploring in the area, so Nearby and place pins work without reception.' : 'With Wanderer, downloads also save places worth exploring for the whole area.'}</T>
       </Card>
       <Section title="Download the area on the Explore map">
         <Card style={{ gap: 12 }}>

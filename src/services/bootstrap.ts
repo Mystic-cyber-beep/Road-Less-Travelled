@@ -63,6 +63,7 @@ async function hydrate() {
   const settings = { ...store.get().settings, ...(await kvGet<Partial<AppState['settings']>>('settings', {})) };
   const showUnexplored = await kvGet<boolean>('showUnexplored', true);
   const wandererPreview = await kvGet<boolean>('wanderer:preview', false);
+  await require('./wanderer').loadEntitlement().catch(() => {}); // never a reason not to open
   const purposePrefs = { workPrivate: true, ...(await kvGet<PurposePrefs>('purpose:prefs', {})) };
   applyPurposePrefs(purposePrefs);
   const db = await getDb();
@@ -124,6 +125,9 @@ async function startServices(me: Me, db: Awaited<ReturnType<typeof getDb>>) {
 
   initCloud()
     .then(() => afterConnect())
+    .catch(() => {})
+    // after the account is known, so a purchase is never first looked up under the wrong one
+    .then(() => (require('./wanderer') as typeof import('./wanderer')).startWanderer())
     .catch(() => {});
   // When reception returns: process journeys recorded offline, then back up.
   NetInfo.addEventListener((s) => {
@@ -144,6 +148,7 @@ function listen() {
       require('./tracking').finishIfStopped().catch(() => {});
       // opening the app is the moment Android allows starting the watcher again, if it was closed
       require('./autoTrack').ensureAutoTrack().catch(() => {});
+      require('./wanderer').refreshWanderer().catch(() => {});
       afterConnect();
     }
     // leaving the app (usually to the home screen): bring the widgets up to date, with a fresh

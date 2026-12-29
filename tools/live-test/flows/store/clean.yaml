@@ -1,0 +1,6 @@
+# Nothing a buyer shouldn't see: test tools, made-up people, previews, promises
+appId: app.roadlesstravelled
+---
+- waitForAnimationToEnd: { timeout: 6000 }
+- assertNotVisible: '(?i).*(test build|test mode|test preview|test community|test server|made.up|moderator|review queue|practice store|not built|proposed price|coming soon|sample post).*'
+- takeScreenshot: ${SHOT}

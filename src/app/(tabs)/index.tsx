@@ -1,3 +1,4 @@
+import { SHOW } from '../../config/release';
 import { LiveMember, LiveSession, visible } from '../../core/live';
 import { PersonSheet } from '../../components/LiveParts';
 import { useDriverLocked } from '../../hooks/useDriverLocked';
@@ -644,7 +645,7 @@ function PanelView({ panel, setPanel, destination, wander, onSurprise, onExplore
             <PinButton source={{ kind: 'place', place: p }} kind="secondary" style={{ flex: 1 }} />
             <Button title="Directions" icon="navigate" style={{ flex: 1 }} onPress={() => openGoogle(googleMapsUrl(p.lonlat, { navigate: true }))} />
           </Row>
-          <Button title="Photos · add yours" icon="camera-outline" kind="ghost" size="sm" onPress={() => router.push({ pathname: '/place-photos', params: { p: placeParam(p) } })} />
+          <Button title={SHOW.community ? 'Photos · add yours' : 'Photos'} icon="camera-outline" kind="ghost" size="sm" onPress={() => router.push({ pathname: '/place-photos', params: { p: placeParam(p) } })} />
           <TierLine p={p} />
           <ReportPlaceButton place={p} compact />
           <T variant="small" style={{ fontSize: 11, lineHeight: 15 }}>
@@ -980,7 +981,7 @@ function RecordingBar({ recording, distance, locked, lastFixAt, onPause, onResum
         <Row gap={8}>
           <Button title="My Pins" icon="bookmarks-outline" kind="secondary" size="sm" style={{ flex: 1 }} onPress={() => router.dismissTo('/boards')} />
           <Button title="Plan" icon="map-outline" kind="secondary" size="sm" style={{ flex: 1 }} onPress={() => router.push('/plan')} />
-          <Button title="Share" icon="navigate-circle-outline" kind="secondary" size="sm" style={{ flex: 1 }} onPress={() => router.push(liveState().sessions.length ? '/live' : { pathname: '/live/new', params: { kind: 'share' } })} />
+          {SHOW.live ? <Button title="Share" icon="navigate-circle-outline" kind="secondary" size="sm" style={{ flex: 1 }} onPress={() => router.push(liveState().sessions.length ? '/live' : { pathname: '/live/new', params: { kind: 'share' } })} /> : null}
         </Row>
       )}
       {still?.state === 'stopped' || recording.stop?.keep ? (

@@ -8,7 +8,7 @@ appId: app.roadlesstravelled
     when: { visible: 'Let.s go' }
     commands:
       - tapOn: 'Let.s go'
-      - tapOn: 'e\.g\. Savannah'
+      - tapOn: 'e\.g\. Sam'
       - inputText: Kara
       - runFlow: { when: { platform: Android }, commands: [hideKeyboard] }
       - runFlow: { when: { platform: iOS }, commands: [{ pressKey: Enter }] }

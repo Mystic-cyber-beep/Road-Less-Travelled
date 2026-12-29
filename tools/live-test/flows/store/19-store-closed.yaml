@@ -1,0 +1,15 @@
+# Unfinished parts don't open by link either
+appId: app.roadlesstravelled
+---
+- runFlow: { file: go.yaml, env: { LINK: 'roadlesstravelled:///live', SHOT: 19-live } }
+- assertNotVisible: 'Convoy.*'
+- runFlow: { file: go.yaml, env: { LINK: 'roadlesstravelled:///live/new?kind=share', SHOT: 19-live-new } }
+- assertNotVisible: 'I.m 18 or over'
+- runFlow: { file: go.yaml, env: { LINK: 'roadlesstravelled:///gems', SHOT: 19-gems } }
+- assertNotVisible: 'Hidden Gems'
+- runFlow: { file: go.yaml, env: { LINK: 'roadlesstravelled:///feed', SHOT: 19-feed } }
+- assertNotVisible: 'Post'
+- runFlow: { file: go.yaml, env: { LINK: 'roadlesstravelled:///post-new', SHOT: 19-post } }
+- assertNotVisible: 'Create a post'
+- runFlow: { file: go.yaml, env: { LINK: 'roadlesstravelled:///spotlight-admin', SHOT: 19-admin } }
+- assertNotVisible: 'Photo of the week.*'

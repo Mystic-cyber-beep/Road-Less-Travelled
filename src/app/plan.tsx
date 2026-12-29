@@ -92,7 +92,7 @@ function Planner() {
   return (
     <ScrollView ref={scroll} contentContainerStyle={{ padding: 16, gap: 14, paddingBottom: 40 }}>
       <View style={{ gap: 4 }}>
-        <Row gap={8}><T variant="eyebrow">Wanderer · Adventure Planner</T><StatusTag kind="preview" /></Row>
+        <T variant="eyebrow">Wanderer · Adventure Planner</T>
         <T variant="display">Plan an outing</T>
         <T variant="small">One place that’s worth the trip, good stops on the way, and how long it all takes, there and back.</T>
       </View>
