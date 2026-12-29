@@ -71,10 +71,16 @@ const placesOf = (j: LifeJourney): string[] => {
   try { const p = j.places ? JSON.parse(j.places) : []; return Array.isArray(p) ? p.filter((x) => typeof x === 'string' && x.trim()) : []; } catch { return []; }
 };
 
-const counted = (j: LifeJourney) => j.status === 'complete';
+/**
+ * A journey that belongs in totals: finished, with its distance known. One finished without reception
+ * waits ('pending') for its roads to be downloaded, but its distance and time are already measured;
+ * only its new road isn't known yet (new_m stays 0 until then).
+ */
+export const countsInTotals = (j: { status: string; distance_m: number }) =>
+  j.status === 'complete' || ((j.status === 'pending' || j.status === 'processing') && j.distance_m > 0);
 
 export function lifeSummary(all: LifeJourney[], r: Range): LifeSummary {
-  const js = all.filter((j) => counted(j) && j.started_at >= r.start && j.started_at < r.end);
+  const js = all.filter((j) => countsInTotals(j) && j.started_at >= r.start && j.started_at < r.end);
   const km: Record<PurposeKey, number> = { adventure: 0, everyday: 0, work: 0, unclassified: 0 };
   let driveKm = 0, walkKm = 0, newKm = 0, movingMs = 0, steps = 0, hasSteps = false, walks = 0;
   const places = new Map<string, number>();
@@ -95,7 +101,7 @@ export function lifeSummary(all: LifeJourney[], r: Range): LifeSummary {
   movingMs = sumDriveTime(js).movingMs;
   for (const k of Object.keys(km) as PurposeKey[]) km[k] = countOnce(drives.filter((j) => (isPurpose(j.purpose) ? j.purpose : 'unclassified') === k), (j) => j.distance_m / 1000).total;
   const firstOf = (walk: boolean) => {
-    const first = all.filter((j) => counted(j) && (j.activity === 'walk') === walk).reduce<LifeJourney | null>((a, j) => (!a || j.started_at < a.started_at ? j : a), null);
+    const first = all.filter((j) => countsInTotals(j) && (j.activity === 'walk') === walk).reduce<LifeJourney | null>((a, j) => (!a || j.started_at < a.started_at ? j : a), null);
     return !!first && r.period !== 'all' && first.started_at >= r.start && first.started_at < r.end;
   };
   return {

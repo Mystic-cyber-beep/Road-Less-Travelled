@@ -39,6 +39,17 @@ test('summary counts only recorded, completed journeys and keeps untagged trips 
   expect(s.places[0]).toEqual({ name: 'Semaphore', times: 1 });
 });
 
+test('a drive finished without reception counts straight away, before its roads are known', () => {
+  const week = periodRange('week', at(2026, 12, 24));
+  const s = lifeSummary([j({ status: 'pending', distance_m: 6400, moving_ms: 12 * 60e3 })], week);
+  expect(s.trips).toBe(1);
+  expect(s.driveKm).toBeCloseTo(6.4);
+  expect(s.newKm).toBe(0);
+  expect(lifeHeadline(s, 'week')).not.toMatch(/Nothing/);
+  // still recording, or finished with nothing measured yet: not counted
+  expect(lifeSummary([j({ status: 'recording' }), j({ status: 'paused' }), j({ status: 'processing', distance_m: 0 })], week).trips).toBe(0);
+});
+
 test('no steps recorded is unknown, not zero; a quiet period is not judged', () => {
   const s = lifeSummary([j({ activity: 'walk', steps: null })], periodRange('day', at(2026, 12, 24)));
   expect(s.steps).toBeNull();

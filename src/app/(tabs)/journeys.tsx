@@ -7,7 +7,7 @@ import React, { useCallback, useMemo, useState } from 'react';
 import { Image, Pressable, RefreshControl, ScrollView, SectionList, View, useWindowDimensions } from 'react-native';
 import { DayThumb, Patch } from '../../components/art';
 import { LifeMappedCard } from '../../components/LifeMapped';
-import { DayGroup, groupByDay } from '../../core/lifeMapped';
+import { DayGroup, countsInTotals, groupByDay } from '../../core/lifeMapped';
 import { BigStat, PillRow, PurposePill, ScreenHeader, StatusShield } from '../../components/brand';
 import { PurposeSheet } from '../../components/PurposeSheet';
 import { Button, Row, T, holdsButtons, rowWords } from '../../components/ui';
@@ -76,7 +76,7 @@ export default function Journeys() {
   const listRef = React.useRef<SectionList<DayGroup<JourneyRow>, { title: string; short: string; trips: JourneyRow[] }>>(null);
   // the header follows the purpose filter (e.g. Work: that period's work kilometres and driving time)
   const counted = filter === 'all' ? rows : shown;
-  const drives = counted.filter((r) => r.activity !== 'walk' && r.status === 'complete');
+  const drives = counted.filter((r) => r.activity !== 'walk' && countsInTotals(r));
   const walks = counted.filter((r) => r.activity === 'walk');
   const driveTime = sumDriveTime(drives);
   const total = countOnce(drives, (r) => r.distance_m).total;
@@ -237,7 +237,7 @@ function DayCard({ day, onTag }: { day: DayGroup<JourneyRow>; onTag: (j: Journey
   const d = new Date(day.start);
   const today = new Date(); const isToday = d.toDateString() === today.toDateString();
   const title = isToday ? 'Today' : d.toLocaleDateString(deviceLocale(), { weekday: 'long', day: 'numeric', month: 'long' });
-  const dayDrive = sumDriveTime(day.items.filter((j) => j.activity !== 'walk' && j.status === 'complete'));
+  const dayDrive = sumDriveTime(day.items.filter((j) => j.activity !== 'walk' && countsInTotals(j)));
   const summary = [`${day.items.length} ${day.items.length === 1 ? 'journey' : 'journeys'}`, fmtKm(km), dayDrive.movingMs >= 60_000 ? `${fmtDuration(dayDrive.movingMs)} driving` : '', walks ? `${walks} ${walks === 1 ? 'walk' : 'walks'}` : ''].filter(Boolean).join(' · ');
   const first = drawable[0]?.segs.find((s) => s.length)?.[0];
   return (

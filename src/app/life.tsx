@@ -8,7 +8,7 @@ import { LifeBar, LifeLegend, lifeFacts } from '../components/LifeMapped';
 import { Patch } from '../components/art';
 import { Segmented } from '../components/brand';
 import { Button, Row, T } from '../components/ui';
-import { LifeJourney, Period, groupByDay, lifeHeadline, lifeSummary, periodRange } from '../core/lifeMapped';
+import { LifeJourney, Period, countsInTotals, groupByDay, lifeHeadline, lifeSummary, periodRange } from '../core/lifeMapped';
 import { PURPOSE_KEYS, PURPOSES, effectivePurpose } from '../core/purpose';
 import { WALK_COLOR } from '../core/walk';
 import { getDb } from '../data/db';
@@ -33,7 +33,7 @@ export default function LifeMapped() {
 
   const range = useMemo(() => periodRange(period, Date.now(), offset), [period, offset]);
   const s = useMemo(() => lifeSummary(rows ?? [], range), [rows, range]);
-  const inRange = useMemo(() => (rows ?? []).filter((j) => j.status === 'complete' && j.started_at >= range.start && j.started_at < range.end), [rows, range]);
+  const inRange = useMemo(() => (rows ?? []).filter((j) => countsInTotals(j) && j.started_at >= range.start && j.started_at < range.end), [rows, range]);
   const days = useMemo(() => groupByDay(inRange), [inRange]);
   const earliest = useMemo(() => (rows ?? []).reduce((m, j) => Math.min(m, j.started_at), Date.now()), [rows]);
   const canBack = period !== 'all' && range.start > earliest;
