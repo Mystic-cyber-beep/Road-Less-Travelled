@@ -11,6 +11,7 @@ import { Button, IconButton, Row, T } from '../../components/ui';
 import { LETS_GO } from '../../config/release';
 import { LonLat, bearing, compassWord } from '../../core/geo';
 import { PLACE_KINDS } from '../../core/places';
+import { contrast } from '../../core/posterMap';
 import { Turn, awayWords, limitWords, noticeWords, turnWords } from '../../core/navigation';
 import { holdAwake } from '../../services/keepAwake';
 import { Guidance, Offer, askAgain, canAsk, clock, endGuidance, offerAt, onPhone, thereWords, useGuidance } from '../../services/guidance';
@@ -109,6 +110,8 @@ function MadeIt({ g }: { g: Guidance }) {
   const insets = useSafeAreaInsets(), { height } = useWindowDimensions(), poster = useGuidePoster(g.trip.to), list = usePlaceGallery(g.trip.place), photo = g.trip.place ? heroOf(g.trip.place, list) : null;
   const [failed, setFailed] = useState(false), show = !!photo && !failed, { look } = poster, sky = Math.round(insets.top + height * 0.3), ink = show ? '#FFFFFF' : look.skyText;
   const { trip } = g, short = g.nav.short, end = short ? thereWords(g) : trip.arrival ? `${trip.name}: ${trip.arrival}` : trip.name, offer = offerAt(g, LETS_GO);
+  // whichever the ground is, the offer is what stands out and Done is what doesn't
+  const dark = !show && contrast(look.land, CREAM) > 3;
   const words = <>
     <T variant="displayLg" color={ink} cap={1.3} style={{ fontSize: show ? 60 : 56, lineHeight: show ? 64 : 62 }}>You made it.</T>
     <Row gap={12} style={{ alignItems: 'center' }}>{short && g.fix ? <Toward from={g.fix.lonlat} to={trip.to} color={ink} /> : null}<T variant="h2" color={ink} cap={1.4} style={{ flex: 1 }}>{end}</T></Row>
@@ -130,10 +133,10 @@ function MadeIt({ g }: { g: Guidance }) {
       </>}
       <View style={{ position: 'absolute', left: 22, right: 22, bottom: insets.bottom + 14, gap: 8 }}>
         {show ? words : null}
-        {offer ? <Button title={OFFER[offer].title} icon={OFFER[offer].icon} size="lg" onPress={go[offer]} style={{ marginTop: 6 }} /> : null}
+        {offer ? <Button title={OFFER[offer].title} icon={OFFER[offer].icon} size="lg" kind={dark ? 'paper' : 'primary'} onPress={go[offer]} style={{ marginTop: 6 }} /> : null}
         {offer ? (
-          <Pressable onPress={() => leave(() => router.back())} accessibilityRole="button" accessibilityLabel="Done" style={{ alignSelf: 'center', minHeight: 48, minWidth: 120, justifyContent: 'center', borderRadius: 24, paddingHorizontal: 20, ...(show ? {} : { backgroundColor: CREAM }) }}>
-            <T center color={show ? '#FFFFFF' : DARK} style={{ fontWeight: '800', fontSize: 17 }}>Done</T>
+          <Pressable onPress={() => leave(() => router.back())} accessibilityRole="button" accessibilityLabel="Done" style={{ alignSelf: 'center', minHeight: 48, minWidth: 120, justifyContent: 'center', borderRadius: 24, paddingHorizontal: 20, ...(show ? {} : { backgroundColor: dark ? '#00000080' : `${CREAM}E6` }) }}>
+            <T center color={show || dark ? '#FFFFFF' : DARK} style={{ fontWeight: '800', fontSize: 17 }}>Done</T>
           </Pressable>
         ) : <Button title="Done" size="lg" kind="paper" onPress={() => leave(() => router.back())} />}
         {show ? <T variant="small" color={ink}>{photo.credit}</T> : null}

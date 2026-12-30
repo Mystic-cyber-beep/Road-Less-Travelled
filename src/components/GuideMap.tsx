@@ -84,7 +84,7 @@ export const GuideMap = memo(function GuideMap({ poster, plan, to, walk, live, h
     const pts = live ? [to] : plan?.route.line ?? [to];
     let w = 180, s = 90, e = -180, n = -90;
     for (const [x, y] of pts) { w = Math.min(w, x); e = Math.max(e, x); s = Math.min(s, y); n = Math.max(n, y); }
-    const id = setTimeout(() => { if (pts.length < 2) cam.current?.easeTo({ center: to, zoom: 15.5, pitch: 0, bearing: 0, duration: 900 }); else cam.current?.fitBounds([w, s, e, n], { padding: { top: 70, bottom: 50 + under, left: 50, right: 50 }, duration: 900 }); }, 250);
+    const id = setTimeout(() => { if (pts.length < 2) cam.current?.easeTo({ center: to, zoom: 15.5, pitch: 0, bearing: 0, padding: { top: 40, bottom: under, left: 0, right: 0 }, duration: 900 }); else cam.current?.fitBounds([w, s, e, n], { padding: { top: 70, bottom: 50 + under, left: 50, right: 50 }, duration: 900 }); }, 250);
     return () => clearTimeout(id);
   }, [whole, plan, height]);
 
