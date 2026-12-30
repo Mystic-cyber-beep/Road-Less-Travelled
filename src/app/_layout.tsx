@@ -155,7 +155,7 @@ function AppStack() {
       <Stack.Screen name="wanderer" options={{ headerShown: false, ...noPad }} />
       <Stack.Screen name="plan" options={{ title: 'Adventure Planner' }} />
       <Stack.Screen name="insights" options={{ title: 'Exploration insights' }} />
-      <Stack.Screen name="life" options={{ title: 'My life mapped' }} />
+      <Stack.Screen name="life" options={SHOW.today ? { headerShown: false, ...noPad } : { title: 'My life mapped' }} />
       <Stack.Screen name="purposes" options={{ title: 'Trip purposes' }} />
       <Stack.Screen name="memories" options={{ headerShown: false, ...noPad }} />
       <Stack.Screen name="stats" options={{ headerShown: false, ...noPad }} />
@@ -194,6 +194,7 @@ function AppStack() {
         <Stack.Screen name="live/index" options={{ title: 'Share live' }} />
         <Stack.Screen name="live/new" options={{ title: '' }} />
         <Stack.Screen name="live/join" options={{ title: 'Invitation' }} />
+        <Stack.Screen name="live/come" options={{ ...noPad, headerShown: false }} />
         <Stack.Screen name="live/[id]" options={{ title: '' }} />
         <Stack.Screen name="rlt/live" options={{ headerShown: false }} />
       </Stack.Protected>

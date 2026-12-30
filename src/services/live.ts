@@ -24,7 +24,7 @@ import { look } from './mapLook';
  *  3. Stop means stop: this phone stops sending at that moment, even before the server answers.
  */
 export interface Card { name: string; color: string; marker: string }
-export interface NewSession { kind: LiveKind; minutes: number; pickup?: Pickup | null; mutual?: boolean; until_finish?: boolean; title?: string | null; sharing?: boolean; meeting?: { lat: number; lon: number; name?: string | null; note?: string | null } | null }
+export interface NewSession { kind: LiveKind; minutes: number; pickup?: Pickup | null; mutual?: boolean; until_finish?: boolean; title?: string | null; sharing?: boolean; meeting?: { lat: number; lon: number; name?: string | null; note?: string | null } | null; /** in the preview: which made-up person comes */ who?: string | null }
 export interface Peek { kind: LiveKind; pickup: Pickup | null; from: string; title: string | null; endsAt: number; people: number; mine: boolean }
 export interface Backend {
   create(p: NewSession & Card): Promise<{ id: string; code: string }>;
@@ -41,7 +41,10 @@ export interface Backend {
   finish(): Promise<void>;
   arrive(id: string): Promise<void>;
   extend(id: string, minutes: number): Promise<void>;
-  place(id: string, what: 'meeting' | 'access' | 'agree' | 'decline', pin: { lat: number; lon: number; name?: string | null; note?: string | null; at?: number } | null): Promise<void>;
+  place(id: string, what: 'meeting' | 'access' | 'agree' | 'decline', pin: { lat: number; lon: number; name?: string | null; note?: string | null; at?: number; acc?: number; age?: number; low?: boolean } | null): Promise<void>;
+  /** Come and get me: one small photo of what is around you (JPEG as text), gone when it ends */
+  spotPhoto(id: string, jpeg: string | null): Promise<void>;
+  readSpotPhoto(id: string): Promise<string | null>;
   block(user: string, reason?: string): Promise<void>;
 }
 
@@ -125,6 +128,8 @@ const server: Backend = {
   arrive: (id) => rpc('live_arrive', { p_session: id }),
   extend: (id, minutes) => rpc('live_extend', { p_session: id, p_minutes: minutes }),
   place: (id, what, pin) => rpc('live_place', { p_session: id, p_what: what, p_pin: pin }),
+  spotPhoto: (id, jpeg) => rpc('live_spot_photo', { p_session: id, p_jpeg: jpeg }),
+  readSpotPhoto: (id) => rpc('live_spot_photo_read', { p_session: id }),
   block: (user, reason) => rpc('live_block', { p_user: user, p_reason: reason ?? null }),
 };
 const via = (mode: Mode): Backend => (mode === 'server' ? server : preview);
@@ -150,7 +155,7 @@ export async function checkLive(force = false): Promise<Mode> {
   }
   return state.mode;
 }
-const isNetwork = (e: any) => /network|fetch|abort|timeout|timed out|socket|ECONN|5\d\d/i.test(String(e?.message ?? e));
+export const isNetwork = (e: any) => /network|fetch|abort|timeout|timed out|socket|ECONN|5\d\d/i.test(String(e?.message ?? e));
 
 export async function confirmAdult() {
   if (state.mode === 'server') await rpc('live_adult');
@@ -351,11 +356,11 @@ export async function stopAll() {
 }
 
 // ───────────────────────── doing things
-export async function createSession(p: NewSession & { showTrail?: boolean }): Promise<string> {
+export async function createSession({ onFoot, who, ...p }: NewSession & { showTrail?: boolean; /** waiting on foot, with nothing being recorded */ onFoot?: boolean }): Promise<string> {
   await checkLive();
   if (LIVE_TEST && state.mode !== 'server') throw new Error('live_signed_out'); // never made-up people in a real test
   if (LIVE_PILOT && state.mode !== 'server') throw new Error(liveSignedIn() ? 'live_off' : 'live_signed_out');
-  const r = await api().create({ ...p, ...card() });
+  const r = await api().create({ ...p, ...card(), ...(onFoot ? { marker: markerFor(look(), 'walk') } : {}), ...(state.mode === 'preview' && who ? { who } : {}) });
   last = null;
   await keep({ codes: { ...kept.codes, [r.id]: r.code }, sharing: p.kind === 'share' || p.sharing ? [...kept.sharing, r.id] : kept.sharing, showTrail: !!p.showTrail });
   set({ codes: kept.codes, showTrail: !!p.showTrail });
@@ -394,7 +399,9 @@ export const admit = (id: string, user: string, yes: boolean) => then(api().admi
 export const arrive = (id: string) => then(api().arrive(id));
 export const extend = (id: string, minutes: number) => then(api().extend(id, minutes));
 export const setMeeting = (id: string, pin: Pick<LivePin, 'lat' | 'lon' | 'name' | 'note'> | null) => then(api().place(id, 'meeting', pin));
-export const setAccess = (id: string, pin: Pick<LivePin, 'lat' | 'lon' | 'name' | 'note'> | null) => then(api().place(id, 'access', pin));
+export const setAccess = (id: string, pin: Pick<LivePin, 'lat' | 'lon' | 'name' | 'note' | 'acc' | 'age' | 'low'> | null) => then(api().place(id, 'access', pin));
+export const setSpotPhoto = (id: string, jpeg: string | null) => api().spotPhoto(id, jpeg);
+export const readSpotPhoto = (id: string) => api().readSpotPhoto(id);
 /** Yes to exactly the place that was on the screen: if it was changed meanwhile, the server says no. */
 export const agreeSpot = (id: string, pin: LivePin) => then(api().place(id, 'agree', { lat: pin.lat, lon: pin.lon, at: pin.stamp ?? pin.at }));
 export const declineSpot = (id: string) => then(api().place(id, 'decline', null));
@@ -424,8 +431,8 @@ export async function checkSpot(p: LonLat): Promise<SpotWarning[]> {
 }
 /** Say "battery low" to the people you share with, only if you switched that on. Never how much is left. */
 export async function setTellBattery(on: boolean) { await keep({ tellBattery: on }); set({ tellBattery: on }); }
-async function batteryLow(): Promise<boolean> {
-  if (!kept.tellBattery) return false;
+const batteryLow = async () => kept.tellBattery && phoneLow();
+export async function phoneLow(): Promise<boolean> {
   try {
     const B = require('expo-battery') as typeof import('expo-battery');
     const r = await bounded(async () => ({ level: await B.getBatteryLevelAsync(), state: await B.getBatteryStateAsync() }), 1500);

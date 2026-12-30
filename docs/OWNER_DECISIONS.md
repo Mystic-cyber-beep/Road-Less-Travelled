@@ -52,3 +52,22 @@ Google first, iPhone later is the shorter road.
 ## Later, not now
 Live sharing, community posts and Hidden Gems, moderators, a private repository, the work-travel pilot
 (`docs/WORK_PILOT_CRITERIA.md`).
+
+### "Come and get me": decide before real people use it
+It works with made-up people only, for adults. Needed before real use: a yes to the server change in
+`supabase/migrations/20261230_come_and_get_me.sql`, and a test with two phones (at night, beside tall buildings,
+under cover, and with poor signal). It is not an emergency service, and should never be sold as one.
+
+**Under-18s.** Decide first:
+- who can say yes for them, how that is checked, and how it is taken back
+- that only people a parent or guardian has approved can be asked, or see them; never an invitation link
+- whether a parent or guardian is told when it is used and when it ends
+- the youngest age, and the rules in each country (privacy law, and both stores' rules for children)
+
+**Clients of a business.** Decide first:
+- consent in a form the person understands, with help to decide if they need it, and an easy no
+- only the worker on that booking, only for that pick-up, never a manager watching all the time
+- who checks the workers, and who answers when something goes wrong
+- what record is kept, for how long, and who may see it
+- what happens when nobody comes: a phone number that a person answers, not only the app
+- advice from a lawyer and the insurer, in each country

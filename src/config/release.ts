@@ -32,6 +32,10 @@ export const SHOW = {
   trips: testBuild('trips'),
   /** saving a story as a video file (modules/rlt-film), a heavy job for the phone */
   films: testBuild('films'),
+  /** Today: a day, week, month or year as one picture (components/TodayPage.tsx). The stores keep My life mapped until the phone checks are done */
+  today: testBuild('today'),
+  /** Come and get me: with made-up people, until the owner approves it (it needs a server change too) */
+  come: testBuild('come') && !LIVE_PILOT && LIVE_TEST == null,
   /** the work travel report (src/app/work-report): test builds only until it is proven on real drives and Kara approves it */
   workReport: testBuild('workReport'),
   /** the poster maps and the chase view (core/posterMap.ts, core/chase.ts): test builds until the phone checks pass */
