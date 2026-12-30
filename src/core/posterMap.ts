@@ -21,16 +21,8 @@ export interface Look {
   travelEdge: string;
 }
 
-/** Red Earth first: the one Kara chose to lead with. */
+/** Gulf first: the one Kara chose for everyone to see first. */
 export const LOOKS: readonly Look[] = [
-  {
-    id: 'red', name: 'Red Earth', blurb: 'Ochre land, deep gulf, cream roads', night: true,
-    land: '#BF4128', urban: '#C1472D', wood: '#A93720', park: '#A3351F', sand: '#C2492F', building: '#A83A23', sea: '#0F3B47',
-    minor: '#D9704E', major: '#EE9E7C', motorway: '#F7B795', rail: '#8F2C18', border: '#F0B08F',
-    text: '#FFF6E6', halo: '#8E2B17', waterText: '#A9DDE0', edge: '#FFF3D9', toExplore: '#F2A683',
-    sky: ['#0F3B47', '#6E5F5B', '#F5B183'], sun: '#FFEBC4', skyText: '#FFF3DE',
-    travel: { driving: '#FFF3D9', passenger: '#8FE8E4', walking: '#FFD23F', cycling: '#E3CCFF', flying: '#FFFFFF' }, travelEdge: '#5A1508',
-  },
   {
     id: 'gulf', name: 'Gulf', blurb: 'Warm sand and bright blue-green water', night: false,
     land: '#F3E2BD', urban: '#EDD8AC', wood: '#ABCFA8', park: '#A3CCA6', sand: '#FBEBC0', building: '#DDC391', sea: '#0B7F8C',
@@ -38,6 +30,14 @@ export const LOOKS: readonly Look[] = [
     text: '#0E3438', halo: '#FBF1D9', waterText: '#F2FFFC', edge: '#0B2F34', toExplore: '#3E8F6A',
     sky: ['#5FBDBE', '#A9D9CE', '#FFEFC9'], sun: '#FFFFFF', skyText: '#0B2F34',
     travel: { driving: '#C4260A', passenger: '#1B4FA8', walking: '#8E1F6B', cycling: '#4B2E8C', flying: '#0B2F34' }, travelEdge: '#FFFFFF',
+  },
+  {
+    id: 'red', name: 'Red Earth', blurb: 'Ochre land, deep gulf, cream roads', night: true,
+    land: '#BF4128', urban: '#C1472D', wood: '#A93720', park: '#A3351F', sand: '#C2492F', building: '#A83A23', sea: '#0F3B47',
+    minor: '#D9704E', major: '#EE9E7C', motorway: '#F7B795', rail: '#8F2C18', border: '#F0B08F',
+    text: '#FFF6E6', halo: '#8E2B17', waterText: '#A9DDE0', edge: '#FFF3D9', toExplore: '#F2A683',
+    sky: ['#0F3B47', '#6E5F5B', '#F5B183'], sun: '#FFEBC4', skyText: '#FFF3DE',
+    travel: { driving: '#FFF3D9', passenger: '#8FE8E4', walking: '#FFD23F', cycling: '#E3CCFF', flying: '#FFFFFF' }, travelEdge: '#5A1508',
   },
   {
     id: 'dark', name: 'After dark', blurb: 'Night forest with glowing roads', night: true,
@@ -54,11 +54,11 @@ const FOR_COLOURS: Record<string, LookId> = { earth: 'red', gulf: 'gulf', afterd
 /**
  * Which poster map to show; null is the everyday one. What somebody picked always wins, and so does a Day or
  * Night map chosen before there were posters. Otherwise it matches the app's colours: the three bold ones have
- * a map of their own, the rest get Red Earth by day and After dark at night.
+ * a map of their own, the rest get Gulf by day and After dark at night.
  */
 export function lookFor(picked: MapChoice | null, dayOrNight: 'auto' | 'day' | 'night', colours: string, appDark: boolean): LookId | null {
   const c = picked ?? (dayOrNight === 'auto' ? 'auto' : 'plain');
-  return c === 'plain' ? null : c !== 'auto' ? c : FOR_COLOURS[colours] ?? (appDark ? 'dark' : 'red');
+  return c === 'plain' ? null : c !== 'auto' ? c : FOR_COLOURS[colours] ?? (appDark ? 'dark' : 'gulf');
 }
 export const lookOf = (id: LookId): Look => LOOKS.find((l) => l.id === id) ?? LOOKS[0];
 

@@ -6,10 +6,10 @@ import { asChoice, posterFor } from '../../services/posterMap';
 const styleOf = (id: any) => JSON.parse(posterStyle(id)) as { sources: any; glyphs: string; layers: any[] };
 
 describe('the poster maps', () => {
-  it('are three, and match the app: bold colours have their own, the rest get Red Earth by day and After dark at night', () => {
-    expect(LOOKS.map((l) => l.id)).toEqual(['red', 'gulf', 'dark']);
+  it('are three, and match the app: bold colours have their own, the rest get Gulf by day and After dark at night', () => {
+    expect(LOOKS.map((l) => l.id)).toEqual(['gulf', 'red', 'dark']);
     for (const dark of [false, true]) expect(['earth', 'gulf', 'afterdark'].map((c) => lookFor(null, 'auto', c, dark))).toEqual(['red', 'gulf', 'dark']);
-    for (const c of PALETTES.map((p) => p.id).filter((x) => !['earth', 'gulf', 'afterdark'].includes(x))) expect([lookFor(null, 'auto', c, false), lookFor(null, 'auto', c, true)]).toEqual(['red', 'dark']);
+    for (const c of PALETTES.map((p) => p.id).filter((x) => !['earth', 'gulf', 'afterdark'].includes(x))) expect([lookFor(null, 'auto', c, false), lookFor(null, 'auto', c, true)]).toEqual(['gulf', 'dark']);
   });
 
   it('never overrule a choice: a look, the everyday map, or a Day or Night map picked before there were posters', () => {
@@ -65,6 +65,7 @@ describe('the poster maps', () => {
 
   it('only ever changes how a colour is drawn after dark, never in the other looks', () => {
     expect(roadExpression(LOOKS[0], ROAD_COLORS)).toEqual(['get', 'color']);
+    expect(roadExpression(LOOKS[1], ROAD_COLORS)).toEqual(['get', 'color']);
     expect(roadExpression(LOOKS[2], ROAD_COLORS)[0]).toBe('match');
     expect(posterFor('dark')).toBe(posterFor('dark'));
   });
