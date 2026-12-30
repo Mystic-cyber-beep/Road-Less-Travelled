@@ -22,7 +22,8 @@ describe('the switch', () => {
     expect(read('src/app/_layout.tsx')).toMatch(/guard=\{LETS_GO\}>\s*<Stack\.Screen name="lets-go"/);
     expect(read('src/components/LetsGoButton.tsx')).toContain('if (!LETS_GO) return null;');
     const ways = fs.readdirSync(path.join(root, 'src'), { recursive: true }).map(String).filter((f) => f.endsWith('.tsx') && read(`src/${f}`).includes("'/lets-go'"));
-    expect(ways.map((f) => f.replace(/\\/g, '/')).sort()).toEqual(['app/nav/guide.tsx', 'components/LetsGoButton.tsx']);
+    expect(ways.map((f) => f.replace(/\\/g, '/')).sort()).toEqual(['app/nav/guide.tsx', 'components/FeedCard.tsx', 'components/LetsGoButton.tsx']);
+    for (const l of read('src/components/FeedCard.tsx').split('\n').filter((x) => x.includes("'/lets-go'"))) expect(l).toContain('{LETS_GO && ');
     expect(read('src/app/nav/guide.tsx')).toContain('offerAt(g, LETS_GO)'); // on arriving: a postcard only with the switch on
   });
 });

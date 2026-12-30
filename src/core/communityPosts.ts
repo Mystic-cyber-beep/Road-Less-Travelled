@@ -16,8 +16,8 @@ import type { PostRegion } from './postRegions';
 export type AccountId = 'explorer-a' | 'explorer-b';
 export type Actor = AccountId | 'moderator';
 export const TEST_ACCOUNTS: Record<AccountId, { label: string; defaultName: string }> = {
-  'explorer-a': { label: 'Test explorer A', defaultName: 'Explorer A (test)' },
-  'explorer-b': { label: 'Test explorer B', defaultName: 'Explorer B (test)' },
+  'explorer-a': { label: 'Test explorer A', defaultName: 'Maya (test)' },
+  'explorer-b': { label: 'Test explorer B', defaultName: 'Tom (test)' },
 };
 
 /** What a post can be about: the app's place kinds, plus a named town, suburb or island ('area'). */
@@ -105,6 +105,8 @@ export interface PostDraft {
   /** the photo's file on the phone, already re-encoded without location data */
   photo?: string;
   photoCredit?: string;
+  /** the photo's own shape, width over height, so it is never cropped. Older posts have none and are measured when shown */
+  photoRatio?: number;
   /** a route the author trimmed: from and to are named public places */
   route?: { line: LonLat[]; from: string; to: string; km: number };
   consentPublic: boolean;
@@ -211,7 +213,7 @@ export function submitPost(s: CommunityState, who: AccountId, d: PostDraft, now 
   if (s.posts.filter((p) => p.account === who && now - p.createdAt < 86_400_000).length >= 5) throw new PostError('That’s 5 posts today: try again tomorrow');
   const post: StoredPost = {
     id: `post-${ids()}`, account: who, authorPublicId: prof.publicId, authorName: prof.name,
-    place: d.place, caption: d.caption.trim(), ...(d.photo ? { photo: d.photo, photoCredit: d.photoCredit } : {}),
+    place: d.place, caption: d.caption.trim(), ...(d.photo ? { photo: d.photo, photoCredit: d.photoCredit, ...(d.photoRatio && Number.isFinite(d.photoRatio) && d.photoRatio > 0 ? { photoRatio: +d.photoRatio.toFixed(3) } : {}) } : {}),
     ...(d.route ? { route: { ...d.route, from: d.route.from.trim(), to: d.route.to.trim() } } : {}),
     ...(d.region ? { region: d.region } : {}),
     status: 'pending', createdAt: now,

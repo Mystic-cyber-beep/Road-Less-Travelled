@@ -55,7 +55,7 @@ test('post with consent → moderator approves and picks → hero for the region
   expect(hero.place).toEqual({ id: place.id, name: place.name, lonlat: place.lonlat, kind: 'waterfall' });
   expect(hero.uri).toBe('file:///kept/a1.jpg');
   expect(hero.regionLabel).toBe('Featured: Fleurieu Peninsula');
-  expect(hero.credit).toBe('Photo: Explorer A (test) · member photo');
+  expect(hero.credit).toBe('Photo: Maya (test) · member photo');
   // the global photo is still the editorial one
   expect((await sp.currentSpotlight(null, now))!.kind).toBe('editorial');
   // offline: the cached choice comes back at once
@@ -109,8 +109,29 @@ test('Home: a member’s photo only once picked for everyone, and gone as soon a
   await community.act((s) => C.moderate(s, 'moderator', post.id, 'approved'));
   expect((await sp.photoOfTheWeek())!.kind).toBe('editorial');
   await sp.selectForWeek(post.id, 'global');
-  expect(await sp.photoOfTheWeek()).toMatchObject({ kind: 'member', sharedBy: 'Explorer A (test)' });
+  expect(await sp.photoOfTheWeek()).toMatchObject({ kind: 'member', sharedBy: 'Maya (test)' });
   await community.setActor('explorer-a');
   await sp.setFeatureConsent(post.id, false, true);
   expect((await sp.photoOfTheWeek())!.kind).toBe('editorial');
+});
+
+test('the Photo of the week mark: only once picked, still there in later weeks, gone when the owner changes their mind', async () => {
+  const { C, community, sp } = fresh();
+  const S = require('../../core/spotlight') as typeof import('../../core/spotlight');
+  const kv = require('../../data/db') as typeof import('../../data/db');
+  const marks = async (at?: number) => [...S.featuredPosts(await kv.kvGet('spotlight:test:v1', S.EMPTY_SPOTLIGHT), await community.communityState(), at)];
+  await community.setActor('explorer-a');
+  const post = await community.submit({ place, caption: 'Running well after the rain this week.', photo: 'file:///kept/a1.jpg', consentPublic: true, consentRoute: false });
+  await sp.setFeatureConsent(post.id, true, true);
+  await community.setActor('moderator');
+  await community.act((s) => C.moderate(s, 'moderator', post.id, 'approved'));
+  expect(await marks()).toEqual([]); // being happy to be picked is not being picked
+  await sp.selectForWeek(post.id, 'global');
+  expect(await marks()).toEqual([post.id]);
+  expect(await marks(Date.now() + 21 * 86_400_000)).toEqual([post.id]);
+  expect(await marks(Date.now() - 14 * 86_400_000)).toEqual([]);
+  await community.setActor('explorer-a');
+  await sp.setFeatureConsent(post.id, false, false);
+  expect(await marks()).toEqual([]);
+  expect((await sp.currentSpotlight())!.kind).toBe('editorial');
 });
