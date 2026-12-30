@@ -182,6 +182,7 @@ async function handleFixes(all: Location.LocationObject[]) {
   }
   if (rec.state !== 'recording') return;
   await writeFixes(rec.journeyId, rec.seg, locations);
+  newestFix = locations[locations.length - 1].timestamp;
   try { require('./autoTrack').guardTrip(rec, locations[locations.length - 1]); } catch {}
   liveListeners.forEach((fn) => fn(locations));
   // live sharing, only if the person has it on. Not awaited: it can never hold up or fail a recording
@@ -778,6 +779,18 @@ export async function reviveRecording() {
   if (rec.auto && (await require('./autoTrack').checkAutoIdle())) return;
   const on = await bounded(() => Location.hasStartedLocationUpdatesAsync(LOCATION_TASK), 3000);
   if (rec.state === 'recording' && !(on.state === 'done' && on.value)) await syncUpdates();
+}
+
+let newestFix = 0, measureAgain = 0;
+/**
+ * The distance is added up by the app's screens. When Android runs only the recording (the app was closed, and a
+ * drive began by itself) there are none, and the widget said 0 all the way: then it is measured from the saved points.
+ */
+export async function measureUnwatched() {
+  if (!store.get().recording || (store.get().live.lastFixAt ?? 0) >= newestFix || Date.now() < measureAgain) return;
+  const t0 = Date.now();
+  await refreshLive();
+  measureAgain = Date.now() + 50 * (Date.now() - t0); // a very long trip: less often
 }
 
 /** Recompute the live stats panel from the DB (cheap; called on fixes / app focus). */
