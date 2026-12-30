@@ -2,7 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import React, { useRef, useState } from 'react';
 import { AccessibilityActionEvent, GestureResponderEvent, PanResponder, Pressable, View } from 'react-native';
-import { BUDGET_STEPS, fmtBudget, snapBudget } from '../core/outings';
+import { BUDGET_STEPS, MAX_BUDGET, fmtBudget, snapBudget } from '../core/outings';
 import { radius, useTheme } from '../theme';
 import { Row, T } from './ui';
 
@@ -73,11 +73,12 @@ export function ScaleBar({ at, count, onChange, big, small, label, said, ticks, 
   );
 }
 
-const TICKS = [15, 60, 120, 240, 480].map((m) => ({ at: BUDGET_STEPS.indexOf(m), text: m === 480 ? 'All day' : fmtBudget(m) }));
+const TICKS = [15, 60, 120, 240, MAX_BUDGET].map((m) => ({ at: BUDGET_STEPS.indexOf(m), text: m === MAX_BUDGET ? 'All day' : fmtBudget(m) }));
 /** "How long have you got?", from 15 minutes to a whole day (12 hours). The steps are in core/outings.ts. */
 export function DurationScale({ value, onChange, small = 'there and back, stops included', shown, label = 'How long have you got' }: {
   value: number; onChange: (minutes: number) => void; small?: string; /** the time in words, when some of it has gone by already */ shown?: string; label?: string;
 }) {
-  const at = BUDGET_STEPS.indexOf(snapBudget(value)), said = shown ?? fmtBudget(value);
-  return <ScaleBar at={at} count={BUDGET_STEPS.length} onChange={(i) => onChange(BUDGET_STEPS[i])} big={said} said={`${said}${value >= 480 ? ', all day' : ''}`} small={value >= 480 ? `All day, ${small}` : small} label={label} ticks={TICKS} less="Less time" more="More time" />;
+  // the far end of the bar is "All day", so the dot reaches the words under it
+  const at = BUDGET_STEPS.indexOf(snapBudget(value)), whole = value >= MAX_BUDGET && !shown, said = whole ? 'All day' : shown ?? fmtBudget(value);
+  return <ScaleBar at={at} count={BUDGET_STEPS.length} onChange={(i) => onChange(BUDGET_STEPS[i])} big={said} said={whole ? `All day, up to ${fmtBudget(value)}` : said} small={whole ? `up to ${MAX_BUDGET / 60} hours, ${small}` : small} label={label} ticks={TICKS} less="Less time" more="More time" />;
 }

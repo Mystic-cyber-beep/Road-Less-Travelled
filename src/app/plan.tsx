@@ -1,9 +1,10 @@
 import { Image } from 'expo-image';
+import { PageScroll, PlainPage } from '../components/PlainPage';
 import { Fits, Reach, fitsIn, reachNear } from '../services/howLong';
 import { Ionicons } from '@expo/vector-icons';
 import { useLocalSearchParams, router } from 'expo-router';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, Switch, View, useWindowDimensions } from 'react-native';
+import { ActivityIndicator, Pressable, Switch, View, useWindowDimensions } from 'react-native';
 import Svg from 'react-native-svg';
 import { PictureTile } from '../components/FigureChooser';
 import { Postcard } from '../components/Postcard';
@@ -57,7 +58,7 @@ function Planner() {
   const [when, setWhen] = useState<When>('today');
   const saved = useSavedOutings();
   const again = useRef(0);
-  const scroll = useRef<any>(null);
+  const scroll = useRef<PageScroll>(null);
   const resultsY = useRef(0); // where the results start: they open at the first one, not the last
   const { theme, minutes: asked } = useLocalSearchParams<{ theme?: string; /** brought from "How long have you got?", for this visit */ minutes?: string }>();
   // where it starts and ends (kept between visits): your location and back, unless you choose
@@ -91,7 +92,7 @@ function Planner() {
       const mins = r.budgetMin ?? budgetMinutes(use);
       setGlimpse(!r.outings.length && !r.direct && r.from && mins <= 90 ? fitsIn(await reachNear(r.from), mins).list.slice(0, 3) : []);
       setResult(r);
-      setTimeout(() => scroll.current?.scrollTo({ y: Math.max(0, resultsY.current - 12), animated: true }), 250);
+      setTimeout(() => scroll.current?.to(resultsY.current), 250);
     } catch (e: any) {
       setError(String(e?.message ?? e));
     } finally {
@@ -116,8 +117,7 @@ function Planner() {
   ].filter(Boolean).join(' · ');
 
   return (
-    <ScrollView ref={scroll} style={{ backgroundColor: t.bg }} contentContainerStyle={{ padding: 20, paddingTop: 16, gap: 20, paddingBottom: 48 }}>
-      <T style={{ fontSize: 17, lineHeight: 24 }}>One place worth the trip and good stops on the way, for today or another day.</T>
+    <PlainPage title="Adventure Planner" subtitle="One place worth the trip, and good stops on the way" scroll={scroll}><View style={{ gap: 20 }}>
       <Card style={{ padding: 16, gap: 8, borderRadius: 24 }}>
         <T center style={{ fontWeight: '800', fontSize: 17, lineHeight: 22 }}>How much time, all up?</T>
         <PostcardFan minutes={minutes} />
@@ -237,7 +237,7 @@ function Planner() {
           {done.map((s) => <SavedCard key={s.id} s={s} />)}
         </View>
       ) : null}
-    </ScrollView>
+    </View></PlainPage>
   );
 }
 

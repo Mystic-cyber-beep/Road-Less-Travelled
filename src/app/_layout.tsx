@@ -152,7 +152,7 @@ function AppStack() {
       <Stack.Screen name="track" options={{ headerShown: false, animation: 'none' }} />
       <Stack.Screen name="auto-recording" options={{ title: 'Automatic recording' }} />
       <Stack.Screen name="wanderer" options={{ headerShown: false, ...noPad }} />
-      <Stack.Screen name="plan" options={{ title: 'Adventure Planner' }} />
+      <Stack.Screen name="plan" options={{ headerShown: false, ...noPad }} />
       <Stack.Screen name="insights" options={{ title: 'Exploration insights' }} />
       <Stack.Screen name="life" options={SHOW.today ? { headerShown: false, ...noPad } : { title: 'My life mapped' }} />
       <Stack.Screen name="purposes" options={{ title: 'Trip purposes' }} />
