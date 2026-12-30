@@ -1,4 +1,4 @@
-import { MixItem, MixPlace, MixPost, gridRows, mixFeed, onThisDay, shuffled } from '../feedMix';
+import { MixItem, MixPlace, MixPost, gridRows, mixFeed, onThisDay, shuffled, todaysPost } from '../feedMix';
 
 const posts: MixPost[] = Array.from({ length: 16 }, (_, i) => ({ id: `p${i}`, placeId: `home${i}`, shape: i % 5 === 2 ? 'words' : i % 4 === 1 ? 'drive' : 'photo' }));
 const places: MixPlace[] = Array.from({ length: 60 }, (_, i) => ({ id: `g${i}`, photos: 1 + (i % 4), near: i % 2 === 0 }));
@@ -61,4 +61,20 @@ test('the wall of photos keeps every place, in rows of three with a big one on a
   const xs = Array.from({ length: 14 }, (_, i) => ({ id: `${i}` })), rows = gridRows(xs);
   expect(rows.flatMap((r) => r.cells.map((c) => c.id))).toEqual(xs.map((x) => x.id));
   expect(rows.map((r) => r.kind)).toEqual(['left', 'three', 'right', 'three', 'three']);
+});
+
+describe('today’s post', () => {
+  const good = places.map((p, i) => ({ ...p, good: i % 3 !== 0 }));
+  const key = (x: MixItem) => ('post' in x ? x.post : (x as { place: string }).place);
+  test('five cards, each worth going to and within reach, and only really new posts', () => {
+    const out = todaysPost({ posts: posts.map((p, i) => ({ ...p, fresh: i < 1 })), places: good });
+    expect(out.length).toBe(5);
+    expect(out.filter((x) => 'post' in x).map(key)).toEqual(['p0']);
+    for (const x of out.filter((y) => 'place' in y)) expect(good.find((p) => p.id === key(x))).toMatchObject({ good: true, near: true });
+    expect(new Set(out.map(key)).size).toBe(5);
+  });
+  test('fewer when there are fewer, none when there are none: never padded with flat ones', () => {
+    expect(todaysPost({ posts: [], places: good.slice(0, 3) }).length).toBe(2);
+    expect(todaysPost({ posts: posts.map((p) => ({ ...p, fresh: false })), places: good.map((p) => ({ ...p, good: false })) })).toEqual([]);
+  });
 });

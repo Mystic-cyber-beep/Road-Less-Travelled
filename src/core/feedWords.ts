@@ -12,6 +12,11 @@ export const storyOf = (caption: string) => {
 export const personOf = (name: string) => { const n = name.replace(/\s*\(test\)$/i, ''); return n === 'Explorer A' ? 'Maya' : n === 'Explorer B' ? 'Tom' : n; };
 /** The first sentence: one line on the photo, the rest when it is tapped. */
 export const firstLine = (caption: string) => { const s = storyOf(caption), m = /^.{14,}?[.!?](?=\s|$)/.exec(s); return m ? m[0] : s; };
+/** "Granite Island Recreation Park" is really Granite Island: the official ending can be said small. */
+export function splitEnding(name: string): [string, string] {
+  const m = /^(.*\S) ((?:National|Conservation|Recreation|State|Regional|Marine|Coastal|Wildlife|Nature|Game|Wilderness Protection|Marine National)(?: (?:Park|Reserve|Area|Sanctuary))+)$/.exec(name);
+  return m ? [m[1], m[2]] : [name, ''];
+}
 /** "First Falls, Morialta Conservation Park" → the big words, and the rest for the smaller line. */
 export function splitName(name: string): [string, string] { const i = name.indexOf(', '); return i < 0 ? [name, ''] : [name.slice(0, i), name.slice(i + 2)]; }
 

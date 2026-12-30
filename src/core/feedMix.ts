@@ -1,18 +1,18 @@
 /**
- * What order the Feed goes in. It should feel like flicking through something good: a big photo, a drive on a map, a pair,
+ * What order the Feed goes in. It should feel like flicking through something good: a big photo, a drive, a set,
  * a few words, a row of places near you, never the same shape twice running and never the same place twice.
  * Everything in it is a real place. No screens in here, so it can all be tested.
  */
-export type Shape = 'photo' | 'drive' | 'words' | 'set' | 'pair' | 'near' | 'memory' | 'end';
+export type Shape = 'photo' | 'drive' | 'words' | 'set' | 'near' | 'memory' | 'end' | 'done' | 'stamps';
 export interface MixPost { id: string; placeId: string; shape: 'photo' | 'drive' | 'words' }
 export interface MixPlace { id: string; photos: number; near: boolean }
 export type MixItem =
   | { key: string; shape: 'photo' | 'drive' | 'words'; post: string }
   | { key: string; shape: 'photo' | 'set'; place: string }
-  | { key: string; shape: 'pair' | 'near'; places: string[] }
-  | { key: string; shape: 'memory' | 'end' };
+  | { key: string; shape: 'near'; places: string[] }
+  | { key: string; shape: 'memory' | 'end' | 'done' | 'stamps' };
 
-const RHYTHM: Shape[] = ['photo', 'drive', 'near', 'set', 'words', 'photo', 'pair', 'photo', 'drive', 'photo', 'words', 'pair', 'set', 'photo'];
+const RHYTHM: Shape[] = ['photo', 'drive', 'near', 'set', 'words', 'photo', 'drive', 'photo', 'photo', 'set', 'words', 'photo', 'drive', 'photo'];
 
 /** People's posts in the order given (newest first), with real places in between: near ones and far ones in turn. */
 export function mixFeed({ posts, places, memory, max = 80 }: { posts: MixPost[]; places: MixPlace[]; memory?: boolean; max?: number }): MixItem[] {
@@ -39,11 +39,25 @@ export function mixFeed({ posts, places, memory, max = 80 }: { posts: MixPost[];
       if (mine) add({ key: `p:${mine.id}`, shape: want, post: mine.id });
       else if (want === 'photo') { const p = take(); if (p) add({ key: `g:${p.id}`, shape: 'photo', place: p.id }); else { const q = post('photo'); if (q) add({ key: `p:${q.id}`, shape: 'photo', post: q.id }); } }
     } else if (want === 'set') { const p = take((x) => x.photos > 2); if (p) add({ key: `s:${p.id}`, shape: 'set', place: p.id }); }
-    else if (want === 'pair' && last() !== 'near') { const a = take(), b = a && take(); if (a && b) add({ key: `d:${a.id}`, shape: 'pair', places: [a.id, b.id] }); else if (a) used.delete(a.id); }
     else if (want === 'near' && !row) { const xs: MixPlace[] = []; for (const p of pool) if (p.near && !used.has(p.id) && xs.length < 8) { used.add(p.id); xs.push(p); } if (xs.length > 2) { row = true; add({ key: 'near', shape: 'near', places: xs.map((x) => x.id) }); } else xs.forEach((x) => used.delete(x.id)); }
     idle = out.length > before ? 0 : idle + 1;
   }
   if (out.length) out.push({ key: 'end', shape: 'end' });
+  return out;
+}
+
+/**
+ * Today's post: a handful of cards, the same all day. What people sent in the last two days first (two at most), then
+ * places whose photo makes you want to go: ones within reach, before any others. Then it honestly ends.
+ */
+export function todaysPost({ posts, places, n = 5 }: { posts: (MixPost & { fresh: boolean })[]; places: (MixPlace & { good: boolean })[]; n?: number }): MixItem[] {
+  const mail = posts.filter((p) => p.fresh && p.shape !== 'words').slice(0, 2), sent = new Set(posts.map((p) => p.placeId));
+  const good = places.filter((p) => p.good && !sent.has(p.id)), go = [...good.filter((p) => p.near), ...good.filter((p) => !p.near)].slice(0, n - mail.length);
+  const out: MixItem[] = [];
+  while (mail.length || go.length) {
+    const m = mail.shift(); if (m) out.push({ key: `p:${m.id}`, shape: m.shape, post: m.id });
+    for (const g of go.splice(0, 2)) out.push({ key: `g:${g.id}`, shape: 'photo', place: g.id });
+  }
   return out;
 }
 

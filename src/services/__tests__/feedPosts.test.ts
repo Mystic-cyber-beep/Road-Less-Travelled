@@ -1,4 +1,7 @@
 import fs from 'fs';
+import { goWords, sideBySide } from '../feedShape';
+import * as C from '../../core/communityPosts';
+import { closureFor } from '../closures';
 import path from 'path';
 import { FEED_PHOTOS } from '../../data/feedPhotos.generated';
 import { haversine } from '../../core/geo';
@@ -7,10 +10,8 @@ import { testSeeds } from '../communitySeed';
 import { feedRoad } from '../feedRoads';
 import { feedPlaces } from '../feedMix';
 import { fitCredit } from '../../core/photoLicence';
-import { leadPhoto } from '../placeGallery';
+import { fileKey, leadPhoto } from '../placeGallery';
 
-const MAPS = require('../../data/feedMaps.json');
-const hasPoster = (id: string) => !!MAPS[id];
 
 const seeds = testSeeds();
 describe('the Feed’s built-in posts', () => {
@@ -28,7 +29,7 @@ describe('the Feed’s built-in posts', () => {
   });
   test('the first posts all have a photo and a real road, and one of them is a small outing', () => {
     const first = [...seeds].sort((a, b) => a.daysAgo - b.daysAgo).slice(0, 6);
-    for (const s of first.filter((x) => x.photo)) expect([s.key, !!feedRoad(s as any), hasPoster(s.place.id)]).toEqual([s.key, true, true]);
+    for (const s of first.filter((x) => x.photo)) expect([s.key, !!feedRoad(s as any)]).toEqual([s.key, true]);
     expect(first.filter((s) => s.photo).length).toBeGreaterThan(3);
     expect(first.some((s) => (feedRoad(s as any)?.km ?? 99) < 3)).toBe(true);
   });
@@ -45,16 +46,14 @@ describe('the Feed’s built-in posts', () => {
     for (const s of seeds) { expect(s.caption).toMatch(/^Test post/); expect(JSON.stringify(s)).not.toMatch(/apprec|likes/i); }
   });
 });
-test('words on the Feed’s coloured posts and its main button are readable in every palette', () => {
+test('“Take me there” and a loved heart are easy to see in every palette', () => {
   const lum = (h: string) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255).map((c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4)).reduce((a, c, i) => a + c * [0.2126, 0.7152, 0.0722][i], 0);
   const ratio = (a: string, b: string) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
-  for (const bg of ['#0F3B47', '#BF4128', '#5B2A4E']) { expect(ratio('#FFF6E6', bg)).toBeGreaterThan(4.5); expect(ratio('#F1E3D0', bg)).toBeGreaterThan(4); }
   for (const p of PALETTES) for (const dark of [false, true]) {
     const t = themeFor(p.id, dark);
-    expect([p.id, dark, ratio(t.ctaText, t.cta) > 4.5]).toEqual([p.id, dark, true]);
-    expect([p.id, dark, ratio(dark ? '#FF4D5E' : '#D92D3A', t.bg) > 3]).toEqual([p.id, dark, true]); // a liked heart
+    expect([p.id, dark, ratio(t.primary, t.bg) > 4.5]).toEqual([p.id, dark, true]);
+    expect([p.id, dark, ratio(t.dark ? '#FF4D5E' : '#D92D3A', t.bg) > 3]).toEqual([p.id, dark, true]);
   }
-  expect(ratio(ON_PHOTO.ink, ON_PHOTO.paper)).toBeGreaterThan(4.5);
 });
 describe('places of their own in the Feed', () => {
   const here: [number, number] = [138.6007, -34.9285];
@@ -65,6 +64,12 @@ describe('places of their own in the Feed', () => {
     expect(new Set(ps.map((p) => p.photos[0].key)).size).toBe(ps.length);
     expect(ps.some((p) => p.near)).toBe(true); expect(ps.some((p) => !p.near)).toBe(true);
   });
+  test('a flat photo is left out, lovely ones come first', () => {
+    const LOOKS = require('../../data/feedLooks.json'), ps = feedPlaces(here, 5);
+    for (const p of ps) expect([p.name, LOOKS.dull.includes(fileKey(p.photos[0].key))]).toEqual([p.name, false]);
+    const open = ps.filter((p) => !p.shut); expect(open.findIndex((p) => !p.good)).toBeGreaterThan(open.filter((p) => p.good).length - 1);
+    expect(LOOKS.good.filter((x: string) => LOOKS.dull.includes(x))).toEqual([]);
+  });
   test('without a location nothing claims to be near', () => {
     for (const p of feedPlaces(null, 5)) { expect(p.m).toBeNull(); expect(p.near).toBe(false); }
   });
@@ -73,4 +78,29 @@ test('a long credit loses the host’s name, never the photographer or the licen
   expect(fitCredit('Photo: A Person, CC BY 2.0, via Wikimedia Commons', 80)).toBe('Photo: A Person, CC BY 2.0, via Wikimedia Commons');
   expect(fitCredit('Photo: A Person, CC BY 2.0, via Wikimedia Commons', 40)).toBe('Photo: A Person, CC BY 2.0');
   expect(fitCredit('Photo: B · CC BY 4.0 · resized · Wikimedia Commons', 40)).toBe('Photo: B · CC BY 4.0 · resized');
+});
+
+describe('photos keep their own shape', () => {
+  test('posting keeps it, and leaves out one that makes no sense', () => {
+    const s0 = C.setProfile(C.EMPTY_COMMUNITY, 'explorer-a', 'Maya');
+    const d = { place: { id: 'osm:n1', name: 'X', kind: 'beach', lonlat: [138, -35], verified: true }, caption: 'A good long walk by the sea.', photo: 'file:///a.jpg', photoCredit: 'Photo: me', consentPublic: true, consentRoute: false } as any;
+    expect(C.submitPost(s0, 'explorer-a', { ...d, photoRatio: 4 / 3 }).post.photoRatio).toBe(1.333);
+    for (const r of [0, -1, NaN, Infinity, undefined]) expect(C.submitPost(s0, 'explorer-a', { ...d, photoRatio: r }).post).not.toHaveProperty('photoRatio');
+  });
+  test('two side by side share one height and fit the width', () => {
+    const [a, b] = sideBySide({ photos: [{ key: 'a', ratio: 0.75 }] } as any, { photos: [{ key: 'b', ratio: 1.5 }] } as any, 412);
+    expect(a.h).toBe(b.h); expect(a.w + b.w).toBeLessThanOrEqual(412); expect(Math.abs(a.w / a.h - 0.75)).toBeLessThan(0.02);
+  });
+  test('the time is always said as a guess; far away it is a distance', () => {
+    expect(goWords(null)).toBe('');
+    for (const m of [2_000, 13_000, 76_000, 400_000]) expect(goWords(m)).toMatch(/^about/);
+    expect(goWords(9_000_000)).toMatch(/away$/);
+  });
+});
+test('a place that is shut says so, is never near or in today’s post, and comes at most once', () => {
+  for (const seed of [1, 2, 3]) {
+    const ps = feedPlaces([138.6, -34.93], seed), shut = ps.filter((p) => closureFor(p.place));
+    expect(shut.length).toBeLessThanOrEqual(1);
+    for (const p of shut) expect([p.name, !!p.shut, p.near, p.good]).toEqual([p.name, true, false, false]);
+  }
 });

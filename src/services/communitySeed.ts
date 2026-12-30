@@ -47,6 +47,11 @@ export function testSeeds(): SeedPost[] {
       caption: 'Test post: A Tuesday. Chips, this, and home by eight. You do not need a holiday to have a night out.',
     }),
     seed({
+      key: 'norton-street', account: 'explorer-b', daysAgo: 6,
+      place: { id: 'scenic:norton-summit-road', name: 'Norton Summit', kind: 'scenic', lonlat: [138.7257, -34.9225], verified: true },
+      caption: 'Test post: Nothing special. Just never been down this one.',
+    }),
+    seed({
       key: 'left-or-right', account: 'explorer-b', daysAgo: 2, mapOnly: true,
       place: { id: 'osm:w56255423', name: 'Horsnell Gully', kind: 'reserve', lonlat: [138.70487, -34.93551], verified: true },
       caption: 'Test post: Played left or right with the kids. They picked every turn. We ended up here.',

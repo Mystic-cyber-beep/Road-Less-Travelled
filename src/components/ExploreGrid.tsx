@@ -4,7 +4,8 @@ import { FlatList, Modal, Platform, Pressable, ScrollView, TextInput, View, useW
 import { gridRows } from '../core/feedMix';
 import { haversine } from '../core/geo';
 import { useTheme } from '../theme';
-import { CardDo, FeedCard, Subject, Tile } from './FeedCard';
+import { CardDo, FeedCard, SmallCard, Subject, Tile } from './FeedCard';
+import { shapeOf, sideBySide } from '../services/feedShape';
 import { BarIcon, TopBar } from './ScrollFeed';
 import { useTabClearance } from './tabBar';
 import { T } from './ui';
@@ -28,7 +29,7 @@ export function ExploreGrid({ all, find, on, still, note, onClose }: { all: Subj
     return gridRows(xs.filter((s) => s.photos.length).map((s) => ({ ...s, id: s.key })));
   }, [q, only, all, find]);
   const c = (width - gap * 2) / 3;
-  const cell = (s: Subject, k: 1 | 2) => { const z = k === 1 ? c : c * 2 + gap; return <Tile key={s.key} s={s} w={z} h={k === 1 ? c * 1.18 : c * 2.36 + gap} still={still} on={on} bare />; };
+  const cell = (s: Subject, k: 1 | 2) => { const z = k === 1 ? c : c * 2 + gap; return <Tile key={s.key} s={s} w={z} h={k === 1 ? c * 1.18 : c * 2.36 + gap} still={still} on={on} />; };
   return (
     <View style={{ flex: 1, backgroundColor: t.bg }}>
       <TopBar title="Explore"><BarIcon icon="close" label="Back to the Feed" onPress={onClose} /></TopBar>
@@ -62,18 +63,19 @@ export function OnePlace({ s, all, on, still, note, onClose }: { s: Subject; all
   const t = useTheme();
   const w = Math.min(useWindowDimensions().width, 640), c = (w - 24) / 2;
   const at = s.pin.kind === 'route' ? null : s.pin.place.lonlat;
-  const near = useMemo(() => (at ? all.filter((x) => x.key !== s.key && x.placeId !== s.placeId && x.photos.length && x.pin.kind !== 'route').map((x) => ({ x, d: haversine(at, (x.pin as any).place.lonlat) })).filter((y) => y.d < 120_000).sort((a, b) => a.d - b.d).slice(0, 6).map((y) => y.x) : []), [s.key, all]);
+  const near = useMemo(() => (at ? all.filter((x) => x.key !== s.key && x.placeId !== s.placeId && x.photos.length && !x.shut && x.pin.kind !== 'route').map((x) => ({ x, d: haversine(at, (x.pin as any).place.lonlat) })).filter((y) => y.d < 120_000).sort((a, b) => a.d - b.d).slice(0, 6).map((y) => y.x) : []), [s.key, all]);
   return (
     <Modal visible animationType={still ? 'none' : 'slide'} onRequestClose={onClose} statusBarTranslucent navigationBarTranslucent>
       <View style={{ flex: 1, backgroundColor: t.bg }}>
         <TopBar title={s.name}><BarIcon icon="close" label="Close" onPress={onClose} /></TopBar>
         <ScrollView key={s.key} style={{ width: w, alignSelf: 'center' }} contentContainerStyle={{ paddingTop: 6, paddingBottom: 130 }}>
-          <FeedCard s={s} shape={s.photos.length > 2 ? 'set' : s.photos.length ? 'photo' : 'words'} w={w} active still={still} on={on} tall />
-          {near.length ? <T cap={1.4} style={{ fontFamily: 'Barlow_700Bold', fontSize: 21, lineHeight: 26, paddingHorizontal: 14, paddingBottom: 9, paddingTop: 6 }}>Close to here</T> : null}
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, rowGap: 14, paddingHorizontal: 8 }}>{near.map((x) => <Tile key={x.key} s={x} w={c} h={Math.round(c * 1.2)} still={still} on={on} credit />)}</View>
+          <FeedCard s={s} shape={s.photos.length > 2 ? 'set' : s.photos.length ? 'photo' : 'words'} w={w} still={still} on={on} alone />
+          {near.length ? <T cap={1.4} variant="displaySm" style={{ paddingHorizontal: 16, paddingBottom: 10, paddingTop: 6 }}>{s.shut ? 'Open, and close to here' : 'Close to here'}</T> : null}
+          {pairs(near).map((two) => { const size = two.length > 1 ? sideBySide(two[0], two[1], w) : [{ w: Math.round(w / 2), h: Math.round(w / 2 / shapeOf(two[0].photos[0])) }]; return <View key={two[0].key} style={{ flexDirection: 'row', gap: 3, paddingBottom: 12 }}>{two.map((x, i) => <SmallCard key={x.key} s={x} {...size[i]} still={still} on={on} />)}</View>; })}
         </ScrollView>
         {note}
       </View>
     </Modal>
   );
 }
+const pairs = <X,>(xs: X[]) => xs.reduce<X[][]>((a, x, i) => (i % 2 ? a[a.length - 1].push(x) : a.push([x]), a), []);

@@ -13,12 +13,11 @@ import { Face, FeedView, PostSheet, ShowSheet } from '../../components/FeedParts
 import { photosOf } from '../../components/FeedPhoto';
 import { FeedPlaceEmpty } from '../../components/FeedPlaceEmpty';
 import { Measured, PostMap, PostPhoto, openTips, takeMeThere } from '../../components/FeedPost';
-import { hasPoster } from '../../components/PosterMap';
-import { BarIcon, Circle, Saved, SavedNote, ScrollFeed, TopBar } from '../../components/ScrollFeed';
+import { BarIcon, Saved, Stamp, SavedNote, ScrollFeed, TopBar } from '../../components/ScrollFeed';
 import { useReduceMotion } from '../../components/TripMap';
 import { Avatar, Button, Card, Row, T } from '../../components/ui';
 import * as C from '../../core/communityPosts';
-import { mixFeed } from '../../core/feedMix';
+import { MixItem, mixFeed, todaysPost } from '../../core/feedMix';
 import { personOf, whereOf } from '../../core/feedWords';
 import { LonLat, haversine } from '../../core/geo';
 import { PinSource } from '../../core/pins';
@@ -27,8 +26,9 @@ import { commentQueue, moderateComment } from '../../core/postComments';
 import { buildRegionIndex, postsIn, regionLine, scopeCrumbs } from '../../core/postRegions';
 import { asPlace, regionLabel, searchCatalogue } from '../../services/catalogue';
 import { act, addRegionalTestPosts, resetTestCommunity, useCommunity } from '../../services/communityTest';
+import { closureFor } from '../../services/closures';
 import { getHere, lastKnownPlace } from '../../services/exploreActions';
-import { FeedPlace, feedPlaces, nice, quickPin, useLikedPlaces, useMemoryToday, useSeenPosts } from '../../services/feedMix';
+import { FeedPlace, feedPlaces, nice, quickPin, useBeen, useLikedPlaces, useMemoryToday } from '../../services/feedMix';
 import { feedRoad } from '../../services/feedRoads';
 import { setFeedScope, useFeedScope } from '../../services/feedScope';
 import { catalogueGallery, leadPhoto, placeParam } from '../../services/placeGallery';
@@ -69,7 +69,6 @@ function Feed() {
   const scope = useFeedScope();
   const [here, setHere] = useState<{ at: LonLat | null; allowed: boolean | null }>({ at: null, allowed: null });
   const [likedPlaces, likePlace] = useLikedPlaces();
-  const [seen, setSeen] = useSeenPosts();
   const memory = useMemoryToday();
   const spot = useSpotlightState(), starred = useMemo(() => featuredPosts(spot, s), [spot, s]);
   const who: C.AccountId = actor === 'moderator' ? 'explorer-a' : actor;
@@ -83,6 +82,9 @@ function Feed() {
   useEffect(() => { let live = true; locate(700).then((at) => { if (live) setBase({ at, turn: 0 }); }); return () => { live = false; }; }, [locate]);
   const refresh = useCallback(() => { setRefreshing(true); locate(1500).then((at) => { setBase((b) => ({ at: at ?? b?.at ?? null, turn: (b?.turn ?? 0) + 1 })); setRefreshing(false); }); }, [locate]);
   const day = Math.floor((Date.now() - new Date().getTimezoneOffset() * 60_000) / 86_400_000);
+  // today's post stays the same all day, however often you refresh
+  const daily = useMemo(() => (base ? feedPlaces(base.at, day * 31) : []), [base?.at, day]);
+  const been = useBeen();
   const places = useMemo(() => (base ? feedPlaces(base.at, day * 31 + base.turn) : []), [base, day]);
 
   // the feed and its region index are worked out once per change of the posts, never per render
@@ -101,26 +103,31 @@ function Feed() {
     const at = base?.at ?? null;
     for (const p of feed) {
       const pin = pinOf(p);
-      m.set(p.id, { key: p.id, placeId: p.place.id, name: p.place.name, where: whereOf(p.place.name, p.region), kind: C.postKindInfo(p.place.kind).label, icon: 'location', words: '', photos: photosOf(p), m: at ? haversine(at, p.place.lonlat) : null, road: feedRoad(p), post: p, pin, liked: p.appreciated, pinned: p.saved || boardsWith(pin, pins).length > 0, starred: starred.has(p.id), go: () => takeMeThere(p) });
+      m.set(p.id, { key: p.id, placeId: p.place.id, name: p.place.name, where: whereOf(p.place.name, p.region), kind: C.postKindInfo(p.place.kind).label, icon: 'location', words: '', photos: photosOf(p), m: at ? haversine(at, p.place.lonlat) : null, road: feedRoad(p), post: p, pin, liked: p.appreciated, pinned: p.saved || boardsWith(pin, pins).length > 0, starred: starred.has(p.id), been: p.mine ? null : been(p.place), shut: closureFor(p.place)?.note ?? null, go: () => takeMeThere(p) });
     }
-    for (const p of places) m.set(p.id, subjectOf(p, likedPlaces, pins));
+    for (const p of [...daily, ...places]) if (!m.has(p.id)) m.set(p.id, { ...subjectOf(p, likedPlaces, pins), been: been(p.place) });
     return m;
-  }, [feed, places, base, pins, likedPlaces, starred]);
+  }, [feed, places, daily, base, pins, likedPlaces, starred, been]);
   const get = useCallback((k: string) => subjects.get(k), [subjects]);
 
   const inPick = useCallback((x: Subject) => !pick || (pick.kind === 'person' ? x.post?.authorPublicId === pick.id : (x.post ? x.post.region?.destination ?? '' : x.where) === pick.id), [pick]);
-  const order = useMemo(() => {
+  const { order, today } = useMemo((): { order: MixItem[]; today: number } => {
     const from = view === 'saved' ? feed.filter((p) => subjects.get(p.id)?.pinned) : scoped;
     const chosen = focusId ? from.filter((p) => p.id === focusId) : from.filter((p) => inPick(subjects.get(p.id)!));
     // drives take turns on the map; words are posts with no photo
     let n = 0;
-    const posts = chosen.map((p) => ({ id: p.id, placeId: p.place.id, shape: !p.photo ? 'words' as const : hasPoster(p.place.id) && feedRoad(p) && n++ % 3 === 1 ? 'drive' as const : 'photo' as const }));
+    const posts = chosen.map((p) => ({ id: p.id, placeId: p.place.id, shape: !p.photo ? 'words' as const : feedRoad(p) && n++ % 3 === 1 ? 'drive' as const : 'photo' as const }));
     const open = !focusId && pick?.kind !== 'person' && (scope.kind === 'all' || scope.kind === 'nearby' || pick);
     const xs = !open ? [] : places.filter((p) => (view === 'saved' ? subjects.get(p.id)?.pinned : true) && inPick(subjects.get(p.id)!) && (scope.kind !== 'nearby' || (p.m != null && p.m < scope.km * 1000)));
-    return mixFeed({ posts, places: xs.map((p) => ({ id: p.id, photos: p.photos.length, near: p.near })), memory: !!memory && view === 'feed' && !pick && !focusId });
+    const card = (p: FeedPlace) => ({ id: p.id, photos: p.photos.length, near: p.near, good: p.good }), plain = view === 'feed' && !pick && !focusId && scope.kind === 'all';
+    const recent = new Set(s.posts.filter((p) => Date.now() - p.createdAt < 2 * 86_400_000).map((p) => p.id));
+    const first = plain ? todaysPost({ posts: posts.map((p) => ({ ...p, fresh: recent.has(p.id) && !subjects.get(p.id)!.post!.mine })), places: daily.map(card) }) : [];
+    const used = new Set(first.map((x) => ('post' in x ? x.post : (x as { place: string }).place)));
+    const rest = mixFeed({ posts: posts.filter((p) => !used.has(p.id)), places: xs.filter((p) => !used.has(p.id) && !first.some((x) => 'post' in x && subjects.get(x.post)!.placeId === p.id)).map(card), memory: !!memory && plain });
+    return { order: first.length ? [...first, { key: 'done', shape: 'done' }, { key: 'stamps', shape: 'stamps' }, ...rest] : rest, today: first.length };
   // likes and pins must not move anything while you're looking at it
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [feed.length, scoped.map((p) => p.id).join(), places, view, focusId, pick, scope, !!memory]);
+  }, [feed.length, daily, scoped.map((p) => p.id).join(), places, view, focusId, pick, scope, !!memory]);
 
   // Nearby: only with location permission (asked only when the person taps Allow)
   useEffect(() => {
@@ -149,7 +156,6 @@ function Feed() {
     more: (x) => { if (x.post) setAbout(x.post); else { setOne(null); router.push({ pathname: '/place-photos', params: { p: placeParam((x.pin as { place: Place }).place) } }); } },
     open: setOne,
   }), [who, likePlace]);
-  const onSeen = useCallback((x: Subject) => { if (x.post) setSeen(x.post.id, true); }, [setSeen]);
 
   const sheet = (
     <ShowSheet visible={choosing} onClose={() => setChoosing(false)} view={view} setView={(v) => { setPick(null); setView(v); }} scope={scope} setScope={(x) => { setPick(null); setFeedScope(x); }} crumbs={crumbs} count={scoped.length} nodes={idx.nodes} countries={idx.countries}
@@ -160,8 +166,8 @@ function Feed() {
   );
   const note = saved ? <SavedNote key={saved.n} saved={saved} still={still} onChange={() => { setOne(null); openPinPicker(saved.s.pin); setSaved(null); }} onDone={() => setSaved(null)} /> : null;
 
-  // the round pictures: you, people with posts, then the areas close by (or the ones with most to see)
-  const circles = useMemo((): Circle[] => {
+  // the stamps: people with posts, then the areas close by (or the ones with most to see)
+  const stamps = useMemo((): Stamp[] => {
     const people = new Map<string, C.FeedPost[]>(); for (const p of feed) if (!p.mine) people.set(p.authorPublicId, [...(people.get(p.authorPublicId) ?? []), p]);
     const pretty = (p: FeedPlace) => p.place.kind === 'beach' || p.place.kind === 'waterfall' || p.place.kind === 'lookout';
     const areas = new Map<string, { n: number; m: number; first: FeedPlace }>();
@@ -169,18 +175,17 @@ function Feed() {
     const near = [...areas].filter(([, a]) => a.n > 1).sort(([, a], [, b]) => a.m - b.m || b.n - a.n).slice(0, 9);
     const toggle = (p: NonNullable<Pick>) => () => { setView('feed'); setFocusId(null); setPick((o) => (o?.id === p.id ? null : p)); };
     return [
-      { key: 'me', label: 'Post', a11y: 'Post a place you went', plus: true, on: false, face: <Avatar mine name={me.name} color={t.primary} size={60} />, go: () => router.push('/post-new') },
-      ...[...people].map(([id, ps]) => ({ key: id, label: personOf(ps[0].authorName), a11y: `${personOf(ps[0].authorName)}’s posts, a made-up person`, fresh: ps.some((p) => !seen.has(p.id)), on: pick?.id === id, face: <Face post={ps[0]} size={60} />, go: toggle({ kind: 'person', id, name: personOf(ps[0].authorName) }) })),
+      ...[...people].map(([id, ps]) => ({ key: id, label: personOf(ps[0].authorName), a11y: `${personOf(ps[0].authorName)}’s posts, a made-up person`, on: pick?.id === id, face: <Face post={ps[0]} size={54} />, go: toggle({ kind: 'person', id, name: personOf(ps[0].authorName) }) })),
       ...near.map(([name, a]) => ({ key: name, label: name, a11y: `Places in ${name}`, photo: a.first.photos[0], on: pick?.id === name, go: toggle({ kind: 'area', id: name, name }) })),
     ];
-  }, [feed, places, pick, seen, me.name, t.primary]);
+  }, [feed, places, pick]);
 
   const wall = useMemo(() => [...subjects.values()].filter((x) => x.photos.length), [subjects]);
   const find = useCallback((q: string) => {
     const l = q.toLowerCase(), hit = wall.filter((x) => `${x.name} ${x.where} ${x.kind}`.toLowerCase().includes(l)), ids = new Set(hit.map((x) => x.placeId));
     const more = searchCatalogue({ text: q, photo: true, tier: 'verified', ...(base?.at ? { near: base.at } : {}) }, 60).filter((e) => !ids.has(e.id)).map((e): Subject | null => {
       const place = asPlace(e), lead = leadPhoto(place); if (!lead || !place.name) return null;
-      return subjectOf({ id: e.id, place, name: place.name, why: whyGo(place), area: nice(regionLabel(e)), photos: catalogueGallery(place).length ? catalogueGallery(place).slice(0, 6) : [lead], m: e.distance, near: false }, likedPlaces, pins);
+      return subjectOf({ id: e.id, place, name: place.name, why: whyGo(place), area: nice(regionLabel(e)), photos: catalogueGallery(place).length ? catalogueGallery(place).slice(0, 6) : [lead], m: e.distance, near: false, good: false }, likedPlaces, pins);
     });
     return [...hit, ...more.filter((x): x is Subject => !!x)];
   }, [wall, base, likedPlaces, pins]);
@@ -191,6 +196,7 @@ function Feed() {
   const bar = (top?: () => void) => (
     <TopBar title={title} onTitle={top}>
       {narrow ? <BarIcon icon="close" label="Show everything" onPress={all} /> : null}
+      <BarIcon icon="add-circle-outline" label="Post a place you went" onPress={() => router.push('/post-new')} />
       <BarIcon icon="search" label="Explore places" onPress={() => setExploring(true)} />
       <BarIcon icon="options-outline" label="What to show" on={view === 'feed' && scope.kind !== 'all'} onPress={() => setChoosing(true)} />
     </TopBar>
@@ -204,8 +210,8 @@ function Feed() {
   if (view !== 'mine' && order.length) {
     return (
       <>
-        <ScrollFeed key={`${view}:${JSON.stringify(scope)}:${pick?.id ?? ''}:${focusId ?? ''}:${base?.turn ?? 0}`} items={order} get={get} memory={memory} on={on} circles={circles} bar={bar} still={still} note={opened ? null : note}
-          refreshing={refreshing} onRefresh={refresh} onSeen={onSeen} narrow={narrow} remember={!narrow} />
+        <ScrollFeed key={`${view}:${JSON.stringify(scope)}:${pick?.id ?? ''}:${focusId ?? ''}:${base?.turn ?? 0}`} items={order} get={get} memory={memory} on={on} stamps={stamps} today={today} known={!!base?.at} bar={bar} still={still} note={opened ? null : note}
+          refreshing={refreshing} onRefresh={refresh} narrow={narrow} remember={!narrow} />
         <PostSheet post={about} who={who} onClose={() => setAbout(null)} />
         {popup}
         {sheet}
@@ -241,7 +247,7 @@ function Feed() {
 
 function subjectOf(p: FeedPlace, liked: Set<string>, pins: ReturnType<typeof usePins>): Subject {
   const pin: PinSource = { kind: 'place', place: p.place };
-  return { key: p.id, placeId: p.id, name: p.name, where: p.area, kind: PLACE_KINDS[p.place.kind]?.label ?? '', icon: placeIcon(p.place.kind), words: p.why, photos: p.photos, m: p.m, road: null, post: null, pin, liked: liked.has(p.id), pinned: boardsWith(pin, pins).length > 0, go: () => directionsTo(p.place) };
+  return { key: p.id, placeId: p.id, name: p.name, where: p.area, kind: PLACE_KINDS[p.place.kind]?.label ?? '', icon: placeIcon(p.place.kind), words: p.why, said: p.said, photos: p.photos, m: p.m, road: null, post: null, pin, shut: p.shut ?? closureFor(p.place)?.note ?? null, liked: liked.has(p.id), pinned: boardsWith(pin, pins).length > 0, go: () => directionsTo(p.place) };
 }
 
 /** The test moderator's page: posts and tips waiting for a decision. */

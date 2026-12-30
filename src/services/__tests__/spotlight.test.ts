@@ -55,7 +55,7 @@ test('post with consent → moderator approves and picks → hero for the region
   expect(hero.place).toEqual({ id: place.id, name: place.name, lonlat: place.lonlat, kind: 'waterfall' });
   expect(hero.uri).toBe('file:///kept/a1.jpg');
   expect(hero.regionLabel).toBe('Featured: Fleurieu Peninsula');
-  expect(hero.credit).toBe('Photo: Explorer A (test) · member photo');
+  expect(hero.credit).toBe('Photo: Maya (test) · member photo');
   // the global photo is still the editorial one
   expect((await sp.currentSpotlight(null, now))!.kind).toBe('editorial');
   // offline: the cached choice comes back at once
@@ -109,7 +109,7 @@ test('Home: a member’s photo only once picked for everyone, and gone as soon a
   await community.act((s) => C.moderate(s, 'moderator', post.id, 'approved'));
   expect((await sp.photoOfTheWeek())!.kind).toBe('editorial');
   await sp.selectForWeek(post.id, 'global');
-  expect(await sp.photoOfTheWeek()).toMatchObject({ kind: 'member', sharedBy: 'Explorer A (test)' });
+  expect(await sp.photoOfTheWeek()).toMatchObject({ kind: 'member', sharedBy: 'Maya (test)' });
   await community.setActor('explorer-a');
   await sp.setFeatureConsent(post.id, false, true);
   expect((await sp.photoOfTheWeek())!.kind).toBe('editorial');

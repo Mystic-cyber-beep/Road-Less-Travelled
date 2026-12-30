@@ -1,4 +1,4 @@
-import { firstLine, fitLine, nameSize, personOf, splitName, storyOf, whereOf } from '../feedWords';
+import { firstLine, fitLine, nameSize, personOf, splitEnding, splitName, storyOf, whereOf } from '../feedWords';
 import { LonLat } from '../geo';
 
 describe('the few words on a post', () => {
@@ -40,4 +40,10 @@ describe('a road on a photo', () => {
     expect(fitLine([[1, 1]], 300, 200)).toBeNull();
     expect(fitLine([[1, 1], [1, 1]], 300, 200)).toBeNull();
   });
+});
+
+test('a park’s official ending is said small, and only when a name is left', () => {
+  expect(splitEnding('Granite Island Recreation Park')).toEqual(['Granite Island', 'Recreation Park']);
+  expect(splitEnding('Canunda National Park')).toEqual(['Canunda', 'National Park']);
+  for (const n of ['Rapid Bay', 'National Park', 'Adelaide Botanic Garden', 'Hallett Cove']) expect(splitEnding(n)).toEqual([n, '']);
 });
