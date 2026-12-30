@@ -36,6 +36,11 @@ export const UNCLASSIFIED = { label: 'Unclassified', color: '#9A9384' };
 
 /** Colours people can choose from for each purpose (kept apart from amber "never driven" roads). */
 export const PURPOSE_COLOR_CHOICES = ['#D9622B', '#C2410C', '#B5485F', '#3F7FA6', '#2A9D8F', '#4C9A2A', '#6E7391', '#7A5C99', '#8D6E4E', '#1F6F5C'];
+/** What a screen reader says for each choice, instead of its code. */
+export const PURPOSE_COLOR_NAMES: Record<string, string> = {
+  '#D9622B': 'orange', '#C2410C': 'rust', '#B5485F': 'rose', '#3F7FA6': 'blue', '#2A9D8F': 'teal',
+  '#4C9A2A': 'green', '#6E7391': 'slate', '#7A5C99': 'purple', '#8D6E4E': 'brown', '#1F6F5C': 'dark green',
+};
 
 export interface PurposePrefs {
   colors?: Partial<Record<Purpose, string>>;

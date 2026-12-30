@@ -13,6 +13,7 @@
  * Like PostgREST, unknown columns are rejected, so a mismatch between the app and the
  * schema fails the tests.
  */
+import { execFileSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import * as http from 'node:http';
 import { readdirSync, readFileSync } from 'node:fs';
@@ -47,7 +48,7 @@ function httpError(status: number, code: string, message: string) {
   return Object.assign(new Error(message), { status, code });
 }
 
-export async function startFakeSupabase(conn: { host: string; port: number; user: string }, opts: { migrations?: boolean; port?: number; host?: string; onRpc?: (fn: string, sub: string | undefined, result: any) => void; reachable?: () => boolean } = {}): Promise<FakeSupabase> {
+export async function startFakeSupabase(conn: { host: string; port: number; user: string }, opts: { migrations?: boolean; /** the private live-test server instead: only what supabase/livetest/order.sh sets up */ livetest?: boolean; port?: number; host?: string; onRpc?: (fn: string, sub: string | undefined, result: any) => void; reachable?: () => boolean } = {}): Promise<FakeSupabase> {
   const dbName = `rlt_cloud_${process.pid}_${Date.now() % 100000}`;
   const admin = new Client({ ...conn, database: 'postgres' });
   await admin.connect();
@@ -56,7 +57,8 @@ export async function startFakeSupabase(conn: { host: string; port: number; user
   const pool = new Pool({ ...conn, database: dbName, max: 4 });
   pool.on('error', () => {}); // a client dropped while the test database is being removed
   await pool.query(readFileSync(join(ROOT, 'supabase/tests/stubs.sql'), 'utf8'));
-  await pool.query(readFileSync(join(ROOT, 'supabase/schema.sql'), 'utf8'));
+  if (opts.livetest) await pool.query(execFileSync('bash', [join(ROOT, 'supabase/livetest/order.sh')], { encoding: 'utf8' }));
+  else await pool.query(readFileSync(join(ROOT, 'supabase/schema.sql'), 'utf8'));
   // prepared migrations (not yet applied to the live server), when a test asks for them
   if (opts.migrations) {
     for (const f of readdirSync(join(ROOT, 'supabase/migrations')).filter((x) => x.endsWith('.sql')).sort()) {

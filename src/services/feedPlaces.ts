@@ -1,11 +1,13 @@
 import { FeedPlace, placeRadiusKm, adminOf } from '../core/postRegions';
 import { kvGet, kvSet } from '../data/db';
-import { Place as Found, searchPlaces } from './geocode';
+import { Place as Found } from './geocode';
+import { lookUp } from './placeSearch';
 
 /**
  * Searching the feed by any real place in the world (a town, landmark, state or country), with or
  * without posts. Uses the same public map search as the rest of the app, with NO location bias:
  * Ubud or Florence come up the same from Adelaide as from anywhere. Only the typed text is sent.
+ * A misspelt name is looked up once more under its likely spelling (core/townNames.ts).
  * Results are cached on the phone, so the same search works again offline.
  */
 const CACHE = 'feed:places:v1:';
@@ -31,15 +33,17 @@ export function asFeedPlace(r: Found): FeedPlace | null {
 }
 
 /** Real places matching what was typed, anywhere in the world (cached; throws when offline with nothing cached). */
-export async function searchFeedPlaces(q: string, within?: string): Promise<FeedPlace[]> {
+export async function searchFeedPlaces(q: string, within?: string, o: { pressed?: boolean } = {}): Promise<FeedPlace[]> {
   const query = q.trim();
   if (query.length < 2) return [];
   const key = `${query.toLowerCase()}|${within ?? ''}`;
-  if (memo.has(key)) return memo.get(key)!;
+  // nothing found while typing isn't the last word once Search is pressed
+  const enough = (l: FeedPlace[]) => l.length > 0 || !o.pressed;
+  if (memo.has(key) && enough(memo.get(key)!)) return memo.get(key)!;
   const cached = await kvGet<{ at: number; list: FeedPlace[] } | null>(CACHE + key, null).catch(() => null);
-  if (cached && Date.now() - cached.at < 30 * DAY) { memo.set(key, cached.list); return cached.list; }
+  if (cached && enough(cached.list) && Date.now() - cached.at < 30 * DAY) { memo.set(key, cached.list); return cached.list; }
   try {
-    const found = await searchPlaces(within ? `${query}, ${within}` : query);
+    const found = (await lookUp(within ? `${query}, ${within}` : query, undefined, o)).list;
     const seen = new Set<string>();
     const list = found.map(asFeedPlace).filter((x): x is FeedPlace => !!x).filter((x) => {
       const k = `${x.name.toLowerCase()}|${x.sub.toLowerCase()}`;

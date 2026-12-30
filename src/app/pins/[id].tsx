@@ -19,6 +19,7 @@ import {
   PinsState, addDay, assignToDay, boardPins, copyPin, deleteBoard, deleteDay, moveInItinerary, movePin, renameDay, setCover, sortBoards, summarise,
   unpin, updateBoard, updatePin, usePins,
 } from '../../services/pins';
+import { makeTrip } from '../../services/tripStories';
 import { store, toast } from '../../state/store';
 import { fmtKm, radius, useTheme } from '../../theme';
 
@@ -70,6 +71,7 @@ export default function BoardScreen() {
             {pins.length >= 3 ? <Button title="Plan it as days" icon="calendar-outline" kind="secondary" size="sm" onPress={() => router.push({ pathname: '/pins/plan', params: { id: board.id, mode: s.days.some((d) => d.boardId === board.id) && s.entries.some((e) => e.boardId === board.id && e.dayId) ? 'mine' : 'days' } })} /> : null}
           </View>
         ) : null}
+        {SHOW.trips && board.system !== 'wish' ? <Button title="Trip story" icon="film-outline" kind="secondary" size="sm" onPress={async () => { await makeTrip(board.id); router.push({ pathname: '/trip/[id]', params: { id: board.id } }); }} /> : null}
         <Segmented<View_> value={tab} onChange={setTab} options={[{ key: 'photos', label: 'Photos', icon: 'images-outline' }, { key: 'map', label: 'Map', icon: 'map-outline' }, { key: 'plan', label: 'Itinerary', icon: 'list-outline' }]} />
         {!pins.length ? (
           <EmptyCard icon="pin-outline" tone="dashed" title="Nothing pinned here yet"
@@ -364,7 +366,7 @@ function EditBoard({ board, pins, visible, onClose }: { board: Board; pins: Pin[
         </Row>
         <Button title="Delete this board" icon="trash-outline" kind="ghost" size="sm" onPress={() => Alert.alert(`Delete “${board.name}”?`, board.system === 'wish'
           ? 'Its pins that are on no other board go too. Your Want to go places stay in Discoveries.'
-          : 'Its pins that are on no other board go too. Outings you saved from it stay.', [
+          : SHOW.trips ? 'Its pins that are on no other board go too, and its trip story if it has one. Your journeys and saved outings stay.' : 'Its pins that are on no other board go too. Outings you saved from it stay.', [
           { text: 'Cancel', style: 'cancel' },
           { text: 'Delete', style: 'destructive', onPress: async () => { onClose(); await deleteBoard(board.id); router.back(); } },
         ])} />

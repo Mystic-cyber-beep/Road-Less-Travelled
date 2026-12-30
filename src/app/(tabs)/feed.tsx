@@ -81,11 +81,13 @@ function Feed() {
 
   const header = (
     <View style={{ gap: 12 }}>
-      <ScreenHeader eyebrow="Community" title="Adventure feed" subtitle="Real places other explorers went, with their photos and routes" seed={7}
-        right={<Row gap={6}>
+      <ScreenHeader eyebrow="Community" title="Adventure feed" subtitle="Real places other explorers went, with their photos and routes" seed={7}>
+        {/* under the title, not beside it: on a small phone they squeezed the title to a few letters a line */}
+        <Row gap={8} style={{ marginTop: 14, flexWrap: 'wrap' }}>
           <Button title="My Pins" icon="bookmarks-outline" kind="secondary" size="sm" onPress={() => router.dismissTo('/boards')} />
-          {!mod ? <Button title="Post" icon="add" size="sm" onPress={() => router.push('/post-new')} /> : null}
-        </Row>} />
+          {!mod ? <Button title="Post" icon="add" size="sm" kind="cta" onPress={() => router.push('/post-new')} /> : null}
+        </Row>
+      </ScreenHeader>
       <View style={{ marginHorizontal: 16, gap: 6, paddingHorizontal: 12, paddingVertical: 8, borderRadius: 14, borderWidth: 1, borderColor: t.border, backgroundColor: t.card }}>
         <Row gap={6} style={{ flexWrap: 'wrap' }}>
           <Pressable onPress={() => setAbout((x) => !x)} accessibilityRole="button" accessibilityLabel="About the test community" hitSlop={6}>
@@ -93,8 +95,8 @@ function Feed() {
           </Pressable>
           {(['explorer-a', 'explorer-b', 'moderator'] as C.Actor[]).map((a) => (
             <Pressable key={a} onPress={() => setActor(a)} accessibilityRole="button" accessibilityState={{ selected: actor === a }}
-              style={{ paddingHorizontal: 10, paddingVertical: 6, minHeight: 32, justifyContent: 'center', borderRadius: 999, backgroundColor: actor === a ? t.primary : t.cardAlt }}>
-              <T variant="small" style={{ fontWeight: '800', color: actor === a ? '#fff' : t.text }}>
+              style={{ paddingHorizontal: 10, paddingVertical: 6, minHeight: 44, justifyContent: 'center', borderRadius: 999, backgroundColor: actor === a ? t.primary : t.cardAlt }}>
+              <T variant="small" style={{ fontWeight: '800', color: actor === a ? t.primaryText : t.text }}>
                 {a === 'moderator' ? `Moderator${waiting ? ` (${waiting})` : ''}` : s.profiles[a]?.name ?? C.TEST_ACCOUNTS[a].label}
               </T>
             </Pressable>
@@ -103,17 +105,17 @@ function Feed() {
         {about ? <T variant="small">Test community on this phone: two throwaway test explorers and a test moderator, so you can try the whole thing. Post as one, approve as the moderator, see it as the other. Nothing leaves this phone and nothing is published.</T> : null}
       </View>
       {!mod ? (
-        <Segmented<View_> value={v} onChange={setView} options={[
+        <View style={{ marginHorizontal: 16 }}><Segmented<View_> value={v} onChange={setView} options={[
           { key: 'feed', label: 'Posts', icon: 'newspaper-outline' as any },
           { key: 'saved', label: 'Pinned', icon: 'bookmark-outline' as any },
           { key: 'mine', label: 'My posts', icon: 'person-outline' as any },
-        ]} />
+        ]} /></View>
       ) : <T variant="eyebrow" style={{ marginHorizontal: 16 }}>Review queue</T>}
       {v === 'feed' ? (
         <FeedSearch scope={scope} crumbs={crumbs} count={posts.length} nodes={idx.nodes} onChange={setFeedScope} onBrowse={() => setPicking(true)} />
       ) : null}
       {v === 'feed' && scope.kind === 'all' && idx.unknown > 0 ? (
-        <T variant="small" style={{ marginHorizontal: 16 }}>{idx.unknown === 1 ? '1 older post has' : `${idx.unknown} older posts have`} no known region: {idx.unknown === 1 ? 'it shows' : 'they show'} here under Worldwide only.</T>
+        <T variant="small" style={{ marginHorizontal: 16 }}>{idx.unknown === 1 ? '1 older post has' : `${idx.unknown} older posts have`} no known region: {idx.unknown === 1 ? 'it shows' : 'they show'} here under Everywhere only.</T>
       ) : null}
       <FeedLocationPicker visible={picking} scope={scope} nodes={idx.nodes} countries={idx.countries} onPick={setFeedScope} onClose={() => setPicking(false)} />
     </View>
@@ -163,8 +165,8 @@ function Feed() {
           <FeedPlaceEmpty scope={scope} title={crumbs[crumbs.length - 1]} onWorldwide={() => setFeedScope({ kind: 'all' })} />
         ) : v === 'feed' && scope.kind !== 'all' && feed.length ? (
           <EmptyCard style={{ marginHorizontal: 16 }} icon="map-outline" title={scope.kind === 'nearby' ? (here.at ? `No posts within ${scope.km} km yet` : 'Finding where you are…') : `No posts from ${crumbs[crumbs.length - 1]} yet`}
-            text={scope.kind === 'nearby' ? 'Try a wider distance, or pick a destination you’re planning to visit.' : 'Nobody has shared a place here yet. Choose another place, or go back to Worldwide.'}
-            action={<Row gap={8}><Button title="Worldwide" icon="earth" onPress={() => setFeedScope({ kind: 'all' })} /><Button title="Change place" kind="secondary" onPress={() => setPicking(true)} /></Row>} />
+            text={scope.kind === 'nearby' ? 'Try a wider distance, or pick a destination you’re planning to visit.' : 'Nobody has shared a place here yet. Choose another place, or go back to Everywhere.'}
+            action={<Row gap={8}><Button title="Everywhere" icon="earth" onPress={() => setFeedScope({ kind: 'all' })} /><Button title="Change place" kind="secondary" onPress={() => setPicking(true)} /></Row>} />
         ) : (
           <EmptyCard style={{ marginHorizontal: 16 }} icon={v === 'saved' ? 'bookmark-outline' : 'images-outline'}
             title={v === 'feed' ? 'No posts in your feed yet' : v === 'saved' ? 'Nothing pinned yet' : 'You haven’t posted yet'}
@@ -180,10 +182,10 @@ function Feed() {
               <Row gap={8}><Ionicons name="sparkles-outline" size={18} color={t.accent} /><T style={{ fontWeight: '800', flex: 1 }}>Editorial inspiration</T><Ionicons name="chevron-forward" size={18} color={t.muted} /></Row>
               <T variant="small">Sample routes and places picked by the editors (labelled as samples, not members’ posts).</T>
             </Card>
-            <Pressable onPress={() => addRegionalTestPosts().then(() => toast('Regional test posts added (South Australia, Bali, Croatia)'))} accessibilityRole="button">
+            <Pressable onPress={() => addRegionalTestPosts().then(() => toast('Regional test posts added (South Australia, Bali, Croatia)'))} accessibilityRole="button" style={{ minHeight: 44, justifyContent: 'center' }}>
               <T variant="small" color={t.muted} center>Add the regional test posts again</T>
             </Pressable>
-            <Pressable onPress={() => Alert.alert('Reset the test community?', 'Deletes every test post, save, report and block on this phone. Your journeys and discoveries are not touched.', [
+            <Pressable accessibilityRole="button" style={{ minHeight: 44, justifyContent: 'center' }} onPress={() => Alert.alert('Reset the test community?', 'Deletes every test post, save, report and block on this phone. Your journeys and discoveries are not touched.', [
               { text: 'Cancel', style: 'cancel' }, { text: 'Reset', style: 'destructive', onPress: () => resetTestCommunity().then(() => toast('Test community reset')) }])}>
               <T variant="small" color={t.muted} center>Reset the test community</T>
             </Pressable>

@@ -12,7 +12,7 @@ import { saveMe } from '../services/bootstrap';
 import { getPendingInvite } from '../services/invite';
 import { openBatterySettings, requestTrackingPermissions } from '../services/tracking';
 import { store, useApp } from '../state/store';
-import { PROFILE_EMOJI, ROAD_COLORS, WANDER_AMBER, radius, useTheme } from '../theme';
+import { EMOJI_NAMES, PROFILE_EMOJI, ROAD_COLORS, colorName, WANDER_AMBER, radius, useTheme } from '../theme';
 
 /** Three friendly steps: welcome → your name & colour → permissions. */
 export default function Onboarding() {
@@ -89,14 +89,14 @@ export default function Onboarding() {
             <T variant="label">Road colour</T>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
               {ROAD_COLORS.map((c) => (
-                <Pressable key={c} onPress={() => setColor(c)} accessibilityLabel={`Colour ${c}`}
+                <Pressable key={c} onPress={() => setColor(c)} accessibilityRole="radio" accessibilityState={{ selected: color === c }} accessibilityLabel={`Road colour: ${colorName(c)}`}
                   style={{ width: 46, height: 46, borderRadius: 23, backgroundColor: c, borderWidth: color === c ? 4 : 0, borderColor: t.text }} />
               ))}
             </View>
             <T variant="label">Icon</T>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
               {PROFILE_EMOJI.map((e) => (
-                <Pressable key={e} onPress={() => setEmoji(e)} style={{ width: 48, height: 48, borderRadius: 14, backgroundColor: emoji === e ? t.primary + '33' : t.cardAlt, alignItems: 'center', justifyContent: 'center' }}>
+                <Pressable key={e} onPress={() => setEmoji(e)} accessibilityRole="radio" accessibilityState={{ selected: emoji === e }} accessibilityLabel={EMOJI_NAMES[e]} style={{ width: 48, height: 48, borderRadius: 14, backgroundColor: emoji === e ? t.primary + '33' : t.cardAlt, alignItems: 'center', justifyContent: 'center' }}>
                   <Text style={{ fontSize: 24 }}>{e}</Text>
                 </Pressable>
               ))}

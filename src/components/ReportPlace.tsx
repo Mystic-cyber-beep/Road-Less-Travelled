@@ -27,7 +27,7 @@ export function ReportPlaceButton({ place, compact }: { place: Place; compact?: 
   return (
     <>
       <Pressable onPress={() => setOpen(true)} accessibilityRole="button" accessibilityLabel={`Report wrong place: ${place.name ?? 'this place'}`} hitSlop={6}
-        style={{ flexDirection: 'row', alignItems: 'center', gap: 6, paddingVertical: compact ? 4 : 8, alignSelf: 'flex-start' }}>
+        style={{ flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 44, alignSelf: 'flex-start' }}>
         <Ionicons name="flag-outline" size={15} color={t.muted} />
         <T variant="small" style={{ fontWeight: '700', color: t.muted }}>Report wrong place</T>
       </Pressable>

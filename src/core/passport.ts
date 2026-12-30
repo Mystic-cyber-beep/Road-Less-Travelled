@@ -64,9 +64,12 @@ export function progressText(a: Achievement, s: StatsSnapshot | null, fmtKm?: (k
   return `${fmt(v)} of ${p.goal.toLocaleString()}${unit}`;
 }
 
+/** Never suggested as something to aim for: a very long drive and driving late at night aren't goals. Earned ones stay. */
+const NEVER_SUGGESTED = new Set(['long_haul', 'night_owl']);
+
 /** The locked achievements you're closest to, for "Next adventures". */
 export function nextUp(s: StatsSnapshot, unlockedIds: Set<string>, n = 3): Achievement[] {
-  return ACHIEVEMENTS.filter((a) => !unlockedIds.has(a.id))
+  return ACHIEVEMENTS.filter((a) => !unlockedIds.has(a.id) && !NEVER_SUGGESTED.has(a.id))
     .map((a) => ({ a, p: a.progress(s) }))
     .sort((x, y) => y.p - x.p)
     .slice(0, n)

@@ -201,6 +201,8 @@ export async function wipePersonalData(): Promise<void> {
   `);
   // My Pins (created on startup by services/pins.ts; absent on a phone that never opened it)
   await db.execAsync('DELETE FROM board_pins; DELETE FROM board_days; DELETE FROM pins; DELETE FROM pin_boards;').catch(() => {});
+  // trip stories (services/tripStories.ts, made on first use)
+  await db.execAsync('DELETE FROM trip_media; DELETE FROM trip_events; DELETE FROM trip_stories;').catch(() => {});
 }
 
 export function uuid(): string {

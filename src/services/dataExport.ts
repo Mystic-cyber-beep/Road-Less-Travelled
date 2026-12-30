@@ -8,7 +8,7 @@ import { discardJourney } from './tracking';
 
 /**
  * Everything that's yours, as one JSON object. `format` 2 added journeyPieces, savedOutings,
- * settings and purposePrefs; Profile › Privacy › Restore reads both 1 and 2 (dataImport.ts).
+ * settings and purposePrefs, later unfinishedTrips; Profile › Privacy › Restore reads both 1 and 2 (dataImport.ts).
  */
 export async function exportData() {
   const db = await getDb();
@@ -24,6 +24,11 @@ export async function exportData() {
     profile: { name: me.name, color: me.color, emoji: me.emoji, shareHistory: me.shareHistory },
     journeys: journeys.map((j) => ({ ...j, places: j.places ? JSON.parse(j.places) : [], route: j.route ? JSON.parse(j.route) : [], photos: JSON.parse(j.photos || '[]') })),
     exploredRoadPieces: explored,
+    // trips not measured or matched to roads yet (saved without reception, say) are nothing but their points
+    unfinishedTrips: await Promise.all(journeys.filter((j) => j.status !== 'complete').map(async (j) => ({
+      journey_id: j.id as string,
+      points: (await db.getAllAsync<any>('SELECT seg, t, lat, lon, acc, speed, heading FROM points WHERE journey_id = ? ORDER BY t', j.id)).map((p) => [p.seg, p.t, p.lat, p.lon, p.acc, p.speed, p.heading]),
+    }))),
     discoveries: discoveries.map((d) => ({ ...d, photos: JSON.parse(d.photos || '[]') })),
     places,
     challenges: (await db.getAllAsync<any>('SELECT * FROM challenges WHERE user_id = ?', me.id)).map((c) => ({ ...c, spec: JSON.parse(c.spec) })),
@@ -41,6 +46,8 @@ export async function exportData() {
     pinsToFind: await kvGet<unknown[]>('pins:pending', []),
     pinOwnCovers: await kvGet<Record<string, unknown>>('pins:covers', {}),
     pins: await (async () => { const { boards, pins, entries, days } = await require('./pins').loadPins(true); return { boards, pins, boardPins: entries, days }; })().catch(() => null),
+    // trip stories: links to the journeys above, stops, typed-in legs, and which photo goes where (not the photos)
+    tripStories: await (require('./tripStories') as typeof import('./tripStories')).exportStories().catch(() => null),
   };
   return { data, journeyIds: journeys.map((j) => j.id as string) };
 }
@@ -104,7 +111,7 @@ export async function deleteAllJourneys() {
   await discardJourney();
   const js = await db.getAllAsync<{ id: string }>('SELECT id FROM journeys WHERE user_id = ?', me);
   const ps = await db.getAllAsync<{ piece_id: string }>('SELECT piece_id FROM explored WHERE user_id = ?', me);
-  for (const j of js) await require('./tripPhotos').forgetTripPhotos(j.id);
+  for (const j of js) { await require('./tripPhotos').forgetTripPhotos(j.id); await require('./tripStories').deleteTrip(`journey:${j.id}`); }
   await inTransaction(async () => {
     for (const j of js) await db.runAsync("INSERT OR IGNORE INTO pending_deletes (kind, id) VALUES ('journey', ?)", j.id);
     for (const p of ps) await db.runAsync("INSERT OR IGNORE INTO pending_deletes (kind, id) VALUES ('piece', ?)", p.piece_id);

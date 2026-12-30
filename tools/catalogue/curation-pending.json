@@ -67,8 +67,8 @@
    "region": "adelaide-hills",
    "country": "AU",
    "lonlat": [
-    138.8717,
-    -35.0627
+    138.88656,
+    -35.07128
    ],
    "why": "Ponds and reed beds on the edge of Mount Barker, built to clean the town’s water, that have become one of the Hills’ best places to watch waterbirds.",
    "access": "Free, flat paths. Dogs on leads where allowed.",
@@ -92,8 +92,8 @@
    "region": "adelaide-hills",
    "country": "AU",
    "lonlat": [
-    138.874,
-    -35.068
+    138.921,
+    -35.0661
    ],
    "why": "A small summit just outside the town with a 360-degree view over the eastern Hills, the plains towards the Murray and back to the ranges.",
    "access": "Free. The last stretch is a short, steep walk.",
@@ -119,8 +119,8 @@
    "placeId": "osm:n1722834719",
    "season": "Winter and spring, after rain",
    "walk": {
-    "km": 1.2,
-    "min": 30,
+    "km": 0.3,
+    "min": 10,
     "grade": "easy",
     "note": "return, creek-side path"
    },
@@ -585,8 +585,8 @@
    "region": "nz-south-island",
    "country": "NZ",
    "lonlat": [
-    171.3327,
-    -42.136
+    171.3433,
+    -42.0941
    ],
    "why": "A short walk through coastal forest and flax to a wild West Coast beach with rock platforms and a waterfall onto the sand.",
    "access": "Free (Paparoa National Park). Check the tide: the beach is cut off at high tide.",
@@ -611,8 +611,8 @@
    "region": "nz-south-island",
    "country": "NZ",
    "lonlat": [
-    170.0254,
-    -43.4416
+    169.963,
+    -43.438
    ],
    "why": "A dark forest lake that mirrors Aoraki/Mount Cook and Mount Tasman on still mornings, with a loop walk to the viewpoints.",
    "access": "Free. Reflections need calm, clear weather: go early.",

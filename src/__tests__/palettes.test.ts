@@ -2,7 +2,8 @@
  * Profile → Appearance colour palettes: Forest stays the default (and what an upgrade keeps), every
  * palette is readable in light and dark, and the choice is saved like the light/dark preference.
  */
-import { PALETTES, themeFor } from '../theme';
+import { PURPOSE_COLOR_CHOICES, PURPOSE_COLOR_NAMES } from '../core/purpose';
+import { EMOJI_NAMES, PALETTES, PROFILE_EMOJI, ROAD_COLORS, colorName, themeFor } from '../theme';
 
 jest.mock('@react-native-community/netinfo', () => ({
   fetch: async () => ({ isConnected: true, isInternetReachable: true }),
@@ -43,6 +44,10 @@ describe('colour palettes', () => {
     expect(contrast(t.primaryText, t.primary)).toBeGreaterThanOrEqual(4.5);
     expect(contrast(t.ctaText, t.cta)).toBeGreaterThanOrEqual(4.5);
     expect(contrast(t.accentText, t.bg)).toBeGreaterThanOrEqual(4.5);
+    for (const on of [t.card, t.cardAlt]) for (const c of [t.accentText, t.primary]) expect(contrast(c, on)).toBeGreaterThanOrEqual(4.5);
+    for (const c of [t.primary, t.danger]) expect(contrast(c, t.bg)).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(t.danger, t.card)).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(dark ? '#1B1206' : '#FFFFFF', t.danger)).toBeGreaterThanOrEqual(4.5); // the words on a red button
     // the active tab (header colours swapped in dark) stays readable
     expect(contrast(dark ? t.header : t.headerText, dark ? t.headerText : t.header)).toBeGreaterThanOrEqual(strong);
   });
@@ -54,6 +59,13 @@ describe('colour palettes', () => {
       expect(themeFor(p.id, dark).dark).toBe(dark);
     }
   });
+});
+
+test('every colour and picture you can choose has its own spoken name, never a code', () => {
+  for (const names of [ROAD_COLORS.map(colorName), PURPOSE_COLOR_CHOICES.map((c) => PURPOSE_COLOR_NAMES[c]), PROFILE_EMOJI.map((e) => EMOJI_NAMES[e])]) {
+    expect(names.every((n) => n && !/#|another/.test(n))).toBe(true);
+    expect(new Set(names).size).toBe(names.length);
+  }
 });
 
 describe('saving the choice', () => {

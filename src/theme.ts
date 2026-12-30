@@ -14,6 +14,28 @@ export const ROAD_COLORS = [
   '#8338EC', '#C77DFF', '#FF006E', '#FB5607', '#06D6A0', '#E76F51',
 ];
 
+/** What a screen reader says for each colour, instead of its code. */
+const COLOR_NAMES: Record<string, string> = {
+  '#FF5A5F': 'coral red',
+  '#FF9F1C': 'orange',
+  '#FFD23F': 'yellow',
+  '#3BCEAC': 'sea green',
+  '#00A6FB': 'sky blue',
+  '#3A86FF': 'blue',
+  '#8338EC': 'purple',
+  '#C77DFF': 'lilac',
+  '#FF006E': 'hot pink',
+  '#FB5607': 'deep orange',
+  '#06D6A0': 'bright green',
+  '#E76F51': 'terracotta',
+};
+export const colorName = (hex: string) => COLOR_NAMES[hex.toUpperCase()] ?? 'another colour';
+
+/** Spoken names for the profile pictures below. */
+export const EMOJI_NAMES: Record<string, string> = {
+  '🚗': 'Car', '🚙': 'Four-wheel drive', '🛻': 'Ute', '🚐': 'Van', '🏍️': 'Motorbike', '🦘': 'Kangaroo', '🐨': 'Koala', '🌵': 'Cactus',
+  '🌊': 'Wave', '⛰️': 'Mountain', '🌻': 'Sunflower', '🦋': 'Butterfly', '🐬': 'Dolphin', '🦉': 'Owl', '🌈': 'Rainbow', '⭐': 'Star',
+};
 export const PROFILE_EMOJI = ['🚗', '🚙', '🛻', '🚐', '🏍️', '🦘', '🐨', '🌵', '🌊', '⛰️', '🌻', '🦋', '🐬', '🦉', '🌈', '⭐'];
 
 export const UNEXPLORED_GREEN = '#22C55E';
@@ -63,13 +85,13 @@ const light: Theme = {
   card: '#FFFDF8',
   cardAlt: '#ECE6D8',
   text: BRAND.charcoal,
-  muted: '#5E6962',
+  muted: '#5C6760',
   tabInactive: '#3E4A44',
   border: '#E1D9C8',
   primary: BRAND.forest,
   primaryText: BRAND.ivory,
   accent: BRAND.amber,
-  danger: '#C8423B',
+  danger: '#BC3932',
   record: '#E5484D',
   overlay: 'rgba(255,253,248,0.95)',
   shadow: '#1B241F',
@@ -80,7 +102,7 @@ const light: Theme = {
   headerMuted: '#C9D0BE',
   cta: BRAND.amber,
   ctaText: BRAND.charcoal,
-  accentText: '#9A5A16',
+  accentText: '#925412',
   sage: BRAND.sage,
 };
 
@@ -96,7 +118,7 @@ const dark: Theme = {
   primary: BRAND.sage,
   primaryText: '#10231D',
   accent: '#E39A4B',
-  danger: '#F26D6D',
+  danger: '#FF8A85',
   record: '#FF6369',
   overlay: 'rgba(23,37,32,0.95)',
   shadow: '#000000',
@@ -141,7 +163,7 @@ const VARIANTS: Record<Exclude<PaletteId, 'forest'>, { light: Partial<Theme>; da
   outback: {
     light: { bg: '#F7EFE3', card: '#FFFCF6', cardAlt: '#EEDFCB', text: '#2E2118', muted: '#6E5F54', tabInactive: '#4A3D34', border: '#E3D2BA',
       primary: '#7A3B22', primaryText: '#F7EFE3', accent: '#E0A33A', paper: '#EADBC4', contour: '#9A7E62', header: '#7A3B22', headerText: '#F7EFE3',
-      headerMuted: '#E6C9B3', cta: '#E0A33A', ctaText: '#2E2118', accentText: '#8C5A0E', sage: '#C9A27E', shadow: '#2A1A10' },
+      headerMuted: '#E6C9B3', cta: '#E0A33A', ctaText: '#2E2118', accentText: '#86550C', sage: '#C9A27E', shadow: '#2A1A10' },
     dark: { bg: '#1A120D', card: '#241912', cardAlt: '#30221A', text: '#F1E9E0', muted: '#B3A190', tabInactive: '#E0D3C6', border: '#3B2A1F',
       primary: '#D9946A', primaryText: '#24140C', accent: '#E8B04E', paper: '#24140C', contour: '#8C6A52', header: '#24140C', headerText: '#F7EFE3',
       headerMuted: '#CDB2A0', cta: '#E8B04E', ctaText: '#24140C', accentText: '#F0BE63', sage: '#C9A27E', overlay: 'rgba(36,25,18,0.95)' },
@@ -149,21 +171,21 @@ const VARIANTS: Record<Exclude<PaletteId, 'forest'>, { light: Partial<Theme>; da
   sunset: {
     light: { bg: '#F7F0EC', card: '#FFFBF9', cardAlt: '#ECE0DD', text: '#2A1E27', muted: '#6B5C66', tabInactive: '#463A42', border: '#E3D3CE',
       primary: '#4A2340', primaryText: '#F7F0EC', accent: '#D9682B', paper: '#E9DCD7', contour: '#937E8B', header: '#4A2340', headerText: '#F7F0EC',
-      headerMuted: '#D9C3D2', cta: '#D9682B', ctaText: '#2A1424', accentText: '#A4481A', sage: '#B89AB0', shadow: '#22121E' },
+      headerMuted: '#D9C3D2', cta: '#D9682B', ctaText: '#2A1424', accentText: '#A04518', sage: '#B89AB0', shadow: '#22121E' },
     dark: { bg: '#160F15', card: '#21161F', cardAlt: '#2C1E29', text: '#F2EAF0', muted: '#B3A2AE', tabInactive: '#E2D5DE', border: '#382634',
       primary: '#C9A3C0', primaryText: '#21101C', accent: '#EC8048', paper: '#21101C', contour: '#7E6577', header: '#21101C', headerText: '#F7F0EC',
       headerMuted: '#C7B3C1', cta: '#EC8048', ctaText: '#21101C', accentText: '#F2955F', sage: '#B89AB0', overlay: 'rgba(33,22,31,0.95)' },
   },
   rainforest: {
-    light: { bg: '#EFF7EA', card: '#FFFFFF', cardAlt: '#D5EBCB', text: '#143524', muted: '#3F6350', tabInactive: '#2C5240', border: '#C3DEB8', primary: '#0F7A4B', primaryText: '#FFFFFF', accent: '#FFC233', paper: '#DDF0D2', contour: '#5E9A78', header: '#0F7A4B', headerText: '#FFFFFF', headerMuted: '#EAF9E3', cta: '#FFC233', ctaText: '#2B1F00', accentText: '#7A5200', sage: '#8CCB9F', shadow: '#0C2A1C' },
+    light: { bg: '#EFF7EA', card: '#FFFFFF', cardAlt: '#D5EBCB', text: '#143524', muted: '#3F6350', tabInactive: '#2C5240', border: '#C3DEB8', primary: '#0D7145', primaryText: '#FFFFFF', accent: '#FFC233', paper: '#DDF0D2', contour: '#5E9A78', header: '#0F7A4B', headerText: '#FFFFFF', headerMuted: '#EAF9E3', cta: '#FFC233', ctaText: '#2B1F00', accentText: '#7A5200', sage: '#8CCB9F', shadow: '#0C2A1C' },
     dark: { bg: '#0C2A1C', card: '#15402B', cardAlt: '#1F5539', text: '#F0FAEC', muted: '#B2D3BF', tabInactive: '#DCF0E2', border: '#2A6646', primary: '#5FD394', primaryText: '#06251A', accent: '#FFC94D', paper: '#1B4A31', contour: '#5FA57F', header: '#0F6B43', headerText: '#FFFFFF', headerMuted: '#DDF3E4', cta: '#FFC94D', ctaText: '#2B1F00', accentText: '#FFD471', sage: '#8CCB9F', overlay: 'rgba(21,64,43,0.95)' },
   },
   reef: {
-    light: { bg: '#EAF8F8', card: '#FFFFFF', cardAlt: '#C9ECEC', text: '#0B3440', muted: '#3A616B', tabInactive: '#28505B', border: '#B7DEDF', primary: '#007C89', primaryText: '#FFFFFF', accent: '#FF7A59', paper: '#D6F0EC', contour: '#5A9DA6', header: '#007C89', headerText: '#FFFFFF', headerMuted: '#EFFCFC', cta: '#FF7A59', ctaText: '#33100A', accentText: '#A93A1C', sage: '#7FCFD3', shadow: '#06303B' },
-    dark: { bg: '#06303B', card: '#0D4552', cardAlt: '#145A69', text: '#EAFBFB', muted: '#A9D3D9', tabInactive: '#D6F0F2', border: '#1C6A79', primary: '#4FD6DC', primaryText: '#04262E', accent: '#FF8C6E', paper: '#0F4C58', contour: '#4E9DA9', header: '#00707C', headerText: '#FFFFFF', headerMuted: '#DDF6F7', cta: '#FF8C6E', ctaText: '#33100A', accentText: '#FFAE97', sage: '#7FCFD3', overlay: 'rgba(13,69,82,0.95)' },
+    light: { bg: '#EAF8F8', card: '#FFFFFF', cardAlt: '#C9ECEC', text: '#0B3440', muted: '#3A616B', tabInactive: '#28505B', border: '#B7DEDF', primary: '#006F7B', primaryText: '#FFFFFF', accent: '#FF7A59', paper: '#D6F0EC', contour: '#5A9DA6', header: '#007C89', headerText: '#FFFFFF', headerMuted: '#EFFCFC', cta: '#FF7A59', ctaText: '#33100A', accentText: '#A93A1C', sage: '#7FCFD3', shadow: '#06303B' },
+    dark: { bg: '#06303B', card: '#0D4552', cardAlt: '#145A69', text: '#EAFBFB', muted: '#A9D3D9', tabInactive: '#D6F0F2', border: '#1C6A79', primary: '#5CDCE2', primaryText: '#04262E', accent: '#FF8C6E', paper: '#0F4C58', contour: '#4E9DA9', header: '#00707C', headerText: '#FFFFFF', headerMuted: '#DDF6F7', cta: '#FF8C6E', ctaText: '#33100A', accentText: '#FFB7A2', sage: '#7FCFD3', overlay: 'rgba(13,69,82,0.95)' },
   },
   redearth: {
-    light: { bg: '#FFF3E6', card: '#FFFFFF', cardAlt: '#FFDDBF', text: '#43200F', muted: '#77503B', tabInactive: '#5F3B28', border: '#F2CDAE', primary: '#C2441C', primaryText: '#FFFFFF', accent: '#FFC233', paper: '#FFE6CC', contour: '#B98563', header: '#C2441C', headerText: '#FFFFFF', headerMuted: '#FFF6EE', cta: '#FFC233', ctaText: '#3A1D00', accentText: '#8A5000', sage: '#F0B48A', shadow: '#3A190D' },
+    light: { bg: '#FFF3E6', card: '#FFFFFF', cardAlt: '#FFDDBF', text: '#43200F', muted: '#77503B', tabInactive: '#5F3B28', border: '#F2CDAE', primary: '#B03B16', primaryText: '#FFFFFF', accent: '#FFC233', paper: '#FFE6CC', contour: '#B98563', header: '#C2441C', headerText: '#FFFFFF', headerMuted: '#FFF6EE', cta: '#FFC233', ctaText: '#3A1D00', accentText: '#8A5000', sage: '#F0B48A', shadow: '#3A190D' },
     dark: { bg: '#3A190D', card: '#532616', cardAlt: '#6B3520', text: '#FFF1E4', muted: '#E3BFA9', tabInactive: '#F7E0D1', border: '#7D4229', primary: '#FF9A66', primaryText: '#371507', accent: '#FFC94D', paper: '#5A2A18', contour: '#B4775A', header: '#AE3B16', headerText: '#FFFFFF', headerMuted: '#FFEDE2', cta: '#FFC94D', ctaText: '#3A1D00', accentText: '#FFD471', sage: '#F0B48A', overlay: 'rgba(83,38,22,0.95)' },
   },
   goldenhour: {
@@ -204,46 +226,8 @@ export function cardShadow(t: Theme) {
   };
 }
 
-export type UnitPref = 'auto' | 'km' | 'mi';
-/** Countries whose road signs use miles. */
-const MILES_REGIONS = new Set(['US', 'GB', 'LR', 'MM', 'PR', 'VI', 'GU', 'AS', 'MP', 'IM', 'JE', 'GG', 'FK']);
-
-/** The phone's locale, e.g. "en-AU" (undefined lets Intl pick the device default). */
-export function deviceLocale(): string | undefined {
-  try {
-    return Intl.NumberFormat().resolvedOptions().locale;
-  } catch {
-    return undefined;
-  }
-}
-
-function localeUsesMiles(): boolean {
-  const region = (deviceLocale() ?? '').split(/[-_]/).find((part, i) => i > 0 && /^[A-Z]{2}$/.test(part));
-  return !!region && MILES_REGIONS.has(region);
-}
-
-let unitPref: UnitPref = 'auto';
-let useMiles = localeUsesMiles();
-/** Called at start-up and whenever the user changes the setting. */
-export function setUnits(pref: UnitPref) {
-  unitPref = pref;
-  useMiles = pref === 'mi' || (pref === 'auto' && localeUsesMiles());
-}
-export const unitsAreMiles = () => useMiles;
-export const unitLabel = () => (useMiles ? 'mi' : 'km');
-export const currentUnitPref = () => unitPref;
-
-const M_PER_MI = 1609.344;
-
-/** Format a distance in metres in the user's units (km or miles). The name is historical. */
-export function fmtKm(m: number, digits?: number): string {
-  const v = m / (useMiles ? M_PER_MI : 1000);
-  const d = digits ?? (v < 10 ? 1 : 0);
-  return `${v.toLocaleString(deviceLocale(), { minimumFractionDigits: d, maximumFractionDigits: d })} ${useMiles ? 'mi' : 'km'}`;
-}
-
-/** A few metres, or the same in feet for people who use miles. */
-export const fmtShort = (m: number) => (useMiles ? `${Math.round((m * 3.281) / 5) * 5} ft` : `${Math.round(m)} m`);
+import { deviceLocale } from './core/units';
+export { currentUnitPref, deviceLocale, fmtKm, fmtShort, setUnits, unitLabel, unitsAreMiles, type UnitPref } from './core/units';
 
 export function fmtDuration(ms: number): string {
   const mins = Math.round(ms / 60000);

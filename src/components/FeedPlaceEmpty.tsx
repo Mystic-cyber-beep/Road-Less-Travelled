@@ -45,7 +45,7 @@ export function FeedPlaceEmpty({ scope, title, onWorldwide }: { scope: FeedScope
           store.set({ focus: { lonlat: place.lonlat, zoom: place.level === 'country' ? 5 : place.level === 'admin' ? 8 : 12, at: Date.now() }, mapRequest: Date.now() });
           router.dismissTo('/');
         }} /> : null}
-        <Button title="Worldwide" icon="earth" kind="secondary" size="sm" style={{ flexGrow: 1 }} onPress={onWorldwide} />
+        <Button title="Everywhere" icon="earth" kind="secondary" size="sm" style={{ flexGrow: 1 }} onPress={onWorldwide} />
       </Row>
       {mapped.length ? (
         <View style={{ gap: 6 }}>

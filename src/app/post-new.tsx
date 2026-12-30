@@ -14,11 +14,13 @@ import { LonLat, haversine } from '../core/geo';
 import { PLACE_KINDS, PlaceKind } from '../core/places';
 import { PostRegion, regionLine } from '../core/postRegions';
 import { draftAdventures } from '../services/adventures';
-import { searchCatalogue, verified } from '../services/catalogue';
+import { SearchHelp } from '../components/SearchHelp';
+import { usePlaceSearch } from '../hooks/usePlaceSearch';
+import { catalogueEntryFor, searchCatalogue, verified } from '../services/catalogue';
 import { act, currentActor, submit, useCommunity } from '../services/communityTest';
 import { keepPhoto } from '../services/discoveries';
 import { getHere } from '../services/exploreActions';
-import { PlaceAddress, searchPlaces } from '../services/geocode';
+import { Place as Found, PlaceAddress } from '../services/geocode';
 import { regionForTaggedPlace } from '../services/postRegion';
 import { curatedPhoto } from '../services/placeGallery';
 import { mapState } from '../state/mapState';
@@ -48,6 +50,9 @@ function verifiedPlaces(text: string, here: LonLat | null): Option[] {
     .slice(0, 40);
 }
 
+/** A named public place, never a house or a street address. */
+const taggable = (r: Found) => !!C.publicKindFor(r.key, r.kind) && !!r.name && !/^\d/.test(r.name);
+
 export default function NewPost() {
   const t = useTheme();
   const { width } = useWindowDimensions();
@@ -71,8 +76,7 @@ export default function NewPost() {
   const [consentPublic, setConsentPublic] = useState(false);
   const [consentRoute, setConsentRoute] = useState(false);
   const [feature, setFeature] = useState<FeatureChoice>({ feature: false, rights: false });
-  const [mapped, setMapped] = useState<Option[]>([]);
-  const [searching, setSearching] = useState(false);
+
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
@@ -81,32 +85,21 @@ export default function NewPost() {
   }, []);
   useEffect(() => { setName(s.profiles[who]?.name ?? C.TEST_ACCOUNTS[who].defaultName); }, [who, s.profiles[who]?.name]);
   // public places from the map too (beaches, parks, cafés, towns…): searched as you type
-  useEffect(() => {
-    if (place || q.trim().length < 3) { setMapped([]); return; }
-    let live = true;
-    setSearching(true);
-    const id = setTimeout(() => {
-      searchPlaces(q, here ?? undefined)
-        .then((rs) => {
-          if (!live) return;
-          setMapped(rs.flatMap((r) => {
-            const kind = C.publicKindFor(r.key, r.kind);
-            if (!kind || !r.name || /^\d/.test(r.name)) return [];
-            return [{ id: `osm:${r.osm?.type ?? ''}${r.osm?.id ?? r.id}`, name: r.name, kind, lonlat: r.lonlat, verified: false, detail: r.detail,
-              sub: `Mapped${r.detail ? ` · ${r.detail.split(',')[0]}` : ''}`, distance: here ? haversine(here, r.lonlat) : null, address: r.address }];
-          }));
-        })
-        .catch(() => live && setMapped([]))
-        .finally(() => live && setSearching(false));
-    }, 500);
-    return () => { live = false; clearTimeout(id); };
-  }, [q, here, place]);
+  const checked = useMemo(() => (place ? [] : verifiedPlaces(q, here)), [q, here, place]);
+  const search = usePlaceSearch(q, { near: here, me: here, tidy: (l) => l.filter(taggable), known: !!q.trim() && checked.length > 0, off: !!place });
+  const mapped = useMemo(() => search.found.list.flatMap((r): Option[] => {
+    if (r.close && checked.length) return [];
+    const e = r.ours ? catalogueEntryFor(r) : null;
+    // our own places: the ones that fit are listed already, so only a checked one with a similar name is new here
+    if (e) return r.close && verified(e) ? [{ id: e.id, name: e.name!, kind: e.kind, lonlat: e.lonlat, verified: true, sub: r.detail, distance: r.distance }] : [];
+    return [{ id: `osm:${r.osm?.type ?? ''}${r.osm?.id ?? r.id}`, name: r.name, kind: C.publicKindFor(r.key, r.kind)!, lonlat: r.lonlat, verified: false, detail: r.detail,
+      sub: `Mapped${r.detail ? ` · ${r.detail.split(', ').slice(-2).join(', ')}` : ''}`, distance: r.distance, address: r.address }];
+  }), [search.found, checked]);
   const options = useMemo(() => {
     if (place) return [];
-    const checked = verifiedPlaces(q, here);
     const names = new Set(checked.map((p) => p.name.toLowerCase()));
     return [...checked.slice(0, q.trim() ? 8 : 12), ...mapped.filter((m) => !names.has(m.name.toLowerCase()))];
-  }, [q, here, place, mapped]);
+  }, [q, checked, place, mapped]);
 
   const draft: C.PostDraft | null = place ? {
     place, caption, ...(photo ? { photo: photo.uri, photoCredit: photo.credit } : {}),
@@ -160,19 +153,20 @@ export default function NewPost() {
         ) : null}
         {place ? (
           <T variant="small" color={t.muted}>
-            {region ? `Region: ${regionLine(region)}. Found from the place itself, never from where you are.` : 'Region unknown: this post will show under Worldwide, not under a country or destination.'}
+            {region ? `Region: ${regionLine(region)}. Found from the place itself, never from where you are.` : 'Region unknown: this post will show under Everywhere, not under a country or destination.'}
           </T>
         ) : (
           <>
-            <Input placeholder="Search a beach, park, café, town…" value={q} onChangeText={setQ} accessibilityLabel="Search public places" />
-            <T variant="small" color={t.muted}>Any named public place can be tagged: beaches, parks, lookouts, cafés, op shops, markets, towns. Addresses and homes can’t, so a post never points at someone’s home.{searching ? ' Searching the map…' : ''}</T>
+            <Input placeholder="Search a beach, park, café, town…" value={q} onChangeText={setQ} accessibilityLabel="Search public places" returnKeyType="search" onSubmitEditing={search.press} />
+            <T variant="small" color={t.muted}>Any named public place can be tagged: beaches, parks, lookouts, cafés, op shops, markets, towns. Addresses and homes can’t, so a post never points at someone’s home.{search.state === 'busy' ? ' Searching the map…' : ''}</T>
+            <SearchHelp note={search.note} offline={search.state === 'offline'} spellings={search.found.spellings} onRetry={search.press} onSpelling={(x) => { setQ(x); search.press(); }} />
             {options.slice(0, 12).map((p) => (
-              <Pressable key={p.id} onPress={() => tag(p)} accessibilityRole="button" accessibilityLabel={`Tag ${p.name}`}
+              <Pressable key={p.id} onPress={() => { if (!search.justChanged()) tag(p); }} accessibilityRole="button" accessibilityLabel={`Tag ${p.name}`}
                 style={{ paddingVertical: 8, borderBottomWidth: 1, borderColor: t.border }}>
                 <Row gap={10}>
                   <Ionicons name={C.postKindInfo(p.kind).icon as any} size={18} color={C.postKindInfo(p.kind).color} />
                   <T style={{ flex: 1, fontWeight: '700' }} numberOfLines={3}>{p.name}</T>
-                  <T variant="small" color={t.muted} numberOfLines={2} style={{ maxWidth: '42%', textAlign: 'right' }}>{p.sub}{p.distance != null ? ` · ${fmtKm(p.distance, 0)}` : ''}</T>
+                  <T variant="small" color={t.muted} numberOfLines={4} style={{ maxWidth: '42%', textAlign: 'right' }}>{p.sub}{p.distance != null ? ` · ${fmtKm(p.distance, 0)}` : ''}</T>
                 </Row>
               </Pressable>
             ))}

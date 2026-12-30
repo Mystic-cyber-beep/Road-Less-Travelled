@@ -274,7 +274,7 @@ sleep 2; tap "^(Arrange|ARRANGE)$" ; sleep 4
 adb exec-out uiautomator dump /dev/tty 2>/dev/null | grep -q "Arrange the board" && { adb shell input keyevent KEYCODE_BACK; sleep 1; }
  appshot 95-plan-board-days-saved 2 && back
 # the picker: pin a nearby place from Discover to a board
-to_tabs; tap "^Discover\|" && sleep 4 && to_top && tap "^Nearby" && sleep 2 && seek "^Pin$" && appshot 65-pin-picker 2 && tap "^Done" && sleep 1
+to_tabs; tap "^Discover\|" && sleep 4 && to_top && tap "^Nearby" && sleep 2 && seek "^Pin$" && appshot 65-pin-picker 2 && tap "^(Done|Not now)" && sleep 1
 open_link pins/shared 3 && appshot 66-shared-boards 2 && back
 
 # ---- Christmas afternoon feedback (25 Dec): My Pins during an active recording, and Start + Finish ----

@@ -2,7 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import React, { useEffect, useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
-import { EyesOnRoad, KIND_ICON, PreviewNote, sessionTitle } from '../../components/LiveParts';
+import { EyesOnRoad, KIND_ICON, PreviewNote, TesterGate, sessionTitle, useNeedsTester } from '../../components/LiveParts';
 import { Button, Card, Input, Row, Section, T } from '../../components/ui';
 import { LiveKind, cleanCode, leftLabel } from '../../core/live';
 import { useDriverLocked } from '../../hooks/useDriverLocked';
@@ -23,8 +23,10 @@ export default function Live() {
   const locked = useDriverLocked();
   const s = useLive();
   const [code, setCode] = useState<string | null>(null);
+  const outside = useNeedsTester();
   useEffect(() => { checkLive().then(() => refreshLiveSessions()).catch(() => {}); }, []);
   if (locked) return <EyesOnRoad />;
+  if (outside) return <TesterGate />;
   return (
     <ScrollView style={{ flex: 1, backgroundColor: t.bg }} contentContainerStyle={{ padding: 16, paddingBottom: 32, gap: 12 }} keyboardShouldPersistTaps="handled">
       <PreviewNote />

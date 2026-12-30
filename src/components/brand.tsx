@@ -33,9 +33,9 @@ export function BrandLockup({ color, size = 34, tagline }: { color?: string; siz
       <BrandMark size={size} color={c} />
       <View style={{ width: 1, alignSelf: 'stretch', backgroundColor: c, opacity: 0.35 }} />
       <View>
-        <T style={{ fontFamily: 'BarlowCondensed_700Bold', color: c, fontSize: size * 0.5, lineHeight: size * 0.52, letterSpacing: 0.8 }}>ROAD LESS</T>
-        <T style={{ fontFamily: 'BarlowCondensed_700Bold', color: c, fontSize: size * 0.5, lineHeight: size * 0.52, letterSpacing: 0.8 }}>TRAVELLED</T>
-        {tagline ? <T style={{ fontFamily: 'BarlowCondensed_500Medium', color: c, fontSize: 10, letterSpacing: 2.4, marginTop: 2 }}>LIFE, MAPPED.</T> : null}
+        <T style={{ fontFamily: 'BarlowCondensed_700Bold', color: c, fontSize: size * 0.5, lineHeight: size * 0.52, letterSpacing: 0.8 }} cap={1}>ROAD LESS</T>
+        <T style={{ fontFamily: 'BarlowCondensed_700Bold', color: c, fontSize: size * 0.5, lineHeight: size * 0.52, letterSpacing: 0.8 }} cap={1}>TRAVELLED</T>
+        {tagline ? <T style={{ fontFamily: 'BarlowCondensed_500Medium', color: c, fontSize: 10, letterSpacing: 2.4, marginTop: 2 }} cap={1}>LIFE, MAPPED.</T> : null}
       </View>
     </View>
   );
@@ -75,7 +75,7 @@ export function ScreenHeader({ eyebrow, title, subtitle, right, seed = 3, childr
           <View style={{ flex: 1, gap: 2 }}>
             <Row gap={7}>
               <BrandMark size={16} color={t.headerText} />
-              {eyebrow ? <T variant="eyebrow" color={t.sage}>{eyebrow}</T> : null}
+              {eyebrow ? <T variant="eyebrow" cap={1.4} color={t.headerMuted} style={{ flexShrink: 1 }}>{eyebrow}</T> : null}
             </Row>
             <T variant="displayLg" color={t.headerText} style={{ marginTop: 4 }}>{title}</T>
             {subtitle ? <T variant="small" color={t.headerMuted} style={{ marginTop: 2 }}>{subtitle}</T> : null}
@@ -91,22 +91,25 @@ export function ScreenHeader({ eyebrow, title, subtitle, right, seed = 3, childr
 export function Segmented<K extends string>({ options, value, onChange }: { options: { key: K; label: string; icon?: IconName; count?: number }[]; value: K; onChange: (k: K) => void }) {
   const t = useTheme();
   // more than three: each tab as wide as its words, scrolling sideways (never cut-off labels)
-  const scroll = options.length > 3;
-  const bar = { flexDirection: 'row' as const, backgroundColor: t.dark ? '#0B110E' : '#E3DAC6', borderRadius: radius.pill, padding: 4, gap: 4 };
+  const { width, fontScale } = useWindowDimensions();
+  const scroll = options.length > 3 || (options.length === 3 && Math.min(fontScale, 1.4) * 360 > width * 1.15);
+  // three that are too wide only because the text is large: without their icons they fit even a small phone
+  const tight = scroll && options.length === 3;
+  const bar = { flexDirection: 'row' as const, flexGrow: 1, backgroundColor: t.dark ? '#0B110E' : '#E3DAC6', borderRadius: radius.pill, padding: 4, gap: 4 };
   const items = options.map((o) => {
         const on = o.key === value;
         return (
           <Pressable key={o.key} accessibilityRole="tab" accessibilityState={{ selected: on }} onPress={() => onChange(o.key)}
-            style={{ ...(scroll ? {} : { flex: 1 }), minHeight: 40, borderRadius: radius.pill, backgroundColor: on ? t.card : 'transparent', alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 6, paddingHorizontal: scroll ? 14 : 6,
+            style={{ ...(tight ? { flexGrow: 1 } : scroll ? {} : { flex: 1 }), minHeight: 44, borderRadius: radius.pill, backgroundColor: on ? t.card : 'transparent', alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 6, paddingHorizontal: tight ? 10 : scroll ? 14 : 6,
               ...(on ? { shadowColor: t.shadow, shadowOpacity: 0.12, shadowRadius: 4, shadowOffset: { width: 0, height: 1 }, elevation: 2 } : {}) }}>
-            {o.icon ? <Ionicons name={o.icon} size={15} color={on ? t.primary : t.muted} /> : null}
-            <T numberOfLines={1} style={{ fontSize: 14, fontWeight: '700', color: on ? t.text : t.muted }}>{o.label}{o.count != null ? ` ${o.count}` : ''}</T>
+            {o.icon && !tight ? <Ionicons name={o.icon} size={15} color={on ? t.primary : t.muted} /> : null}
+            <T numberOfLines={1} cap={1.4} style={{ fontSize: 14, fontWeight: '700', color: on ? t.text : t.dark ? t.muted : '#5B5648' }}>{o.label}{o.count != null ? ` ${o.count}` : ''}</T>
           </Pressable>
         );
       });
   return scroll
     ? <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ borderRadius: radius.pill }} contentContainerStyle={bar}>{items}</ScrollView>
-    : <View style={bar}>{items}</View>;
+    : <View style={{ ...bar, flexGrow: 0 }}>{items}</View>;
 }
 
 export function PurposePill({ purpose, guessed, onPress, small }: { purpose: Purpose; guessed?: boolean; onPress?: () => void; small?: boolean }) {
@@ -126,13 +129,13 @@ export function StatusTag({ kind, label }: { kind: 'live' | 'preview' | 'planned
   const t = useTheme();
   const m = {
     live: { label: 'Available', color: t.primary },
-    preview: { label: 'Test preview', color: '#8B5CF6' },
+    preview: { label: 'Test preview', color: t.dark ? '#CDBBFF' : '#6D3FD6' },
     planned: { label: 'Planned', color: t.muted },
-    test: { label: 'Test', color: '#B7791F' },
+    test: { label: 'Test', color: t.accentText },
   }[kind];
   return (
     <View style={{ borderRadius: radius.pill, borderWidth: 1, borderColor: m.color, paddingHorizontal: 7, paddingVertical: 1 }}>
-      <T style={{ fontSize: 10.5, fontWeight: '800', letterSpacing: 0.6, color: m.color, textTransform: 'uppercase' }}>{label ?? m.label}</T>
+      <T cap={1.6} style={{ fontSize: 11, fontWeight: '800', letterSpacing: 0.6, color: m.color, textTransform: 'uppercase' }}>{label ?? m.label}</T>
     </View>
   );
 }
@@ -145,8 +148,8 @@ export function FilterChips<K extends string>({ options, value, onChange }: { op
         const on = o.key === value;
         const c = o.color ?? t.primary;
         return (
-          <Pressable key={o.key} onPress={() => onChange(o.key)} accessibilityState={{ selected: on }}
-            style={{ flexDirection: 'row', alignItems: 'center', gap: 6, height: 36, paddingHorizontal: 14, borderRadius: radius.pill, backgroundColor: on ? c : t.card, borderWidth: 1, borderColor: on ? c : t.border }}>
+          <Pressable key={o.key} onPress={() => onChange(o.key)} accessibilityRole="radio" accessibilityLabel={o.label} accessibilityState={{ selected: on }}
+            style={{ flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 44, paddingHorizontal: 14, borderRadius: radius.pill, backgroundColor: on ? c : t.card, borderWidth: 1, borderColor: on ? c : t.border }}>
             {o.icon ? <Ionicons name={o.icon} size={15} color={on ? (o.color ? '#fff' : t.primaryText) : c} /> : null}
             <T style={{ fontSize: 14, fontWeight: '700', color: on ? (o.color ? '#fff' : t.primaryText) : t.text }}>{o.label}</T>
           </Pressable>
@@ -157,9 +160,10 @@ export function FilterChips<K extends string>({ options, value, onChange }: { op
 }
 
 /** A serif number with a small caption, for headline stats. */
-export function BigStat({ value, label, color }: { value: string; label: string; color?: string }) {
+export function BigStat({ value, label, color, wraps }: { value: string; label: string; color?: string; /** in a Row that wraps: goes to the next line rather than cutting the number short with large text */ wraps?: boolean }) {
+  const { fontScale } = useWindowDimensions();
   return (
-    <View style={{ flex: 1, minWidth: 0 }}>
+    <View style={{ flex: 1, minWidth: wraps && fontScale > 1.15 ? 78 * fontScale : 0 }}>
       <T variant="serifNum" color={color} numberOfLines={1}>{value}</T>
       <T variant="small" numberOfLines={2}>{label}</T>
     </View>

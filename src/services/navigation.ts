@@ -1,0 +1,81 @@
+import { useSyncExternalStore } from 'react';
+import { Linking, Platform } from 'react-native';
+import { LonLat } from '../core/geo';
+import { NAV_NAME, NavApp, NavPhone, NavTrip, navChoices, navUrl, realPlace, wazeUrl } from '../core/navApps';
+import { kvGet, kvSet } from '../data/db';
+import { toast } from '../state/store';
+
+/**
+ * "Take me there": opens the maps app this person likes. Asked once, then remembered, and changed any
+ * time in Profile. Only ever called by a tap. Opening another app doesn't touch a recording.
+ */
+export type NavPref = { drive?: NavApp; walk?: NavApp };
+export interface NavAsk {
+  trip: NavTrip; choices: NavApp[];
+  /** Waze takes one place at a time: the list of stops, and how many have been opened */
+  legs: number | null;
+  /** the app chosen isn't on this phone */
+  missing: NavApp | null;
+}
+const KEY = 'nav:app';
+let ask: NavAsk | null = null, pref: NavPref = {}, loaded: Promise<void> | null = null;
+const subs = new Set<() => void>();
+const tell = () => subs.forEach((f) => f());
+const sub = (f: () => void) => { subs.add(f); return () => { subs.delete(f); }; };
+const load = () => (loaded ??= kvGet<NavPref>(KEY, {}).then((p) => { pref = p ?? {}; tell(); }).catch(() => { loaded = null; }));
+export const phone = (): NavPhone => ({ os: Platform.OS, version: parseFloat(String(Platform.Version)) || 0 });
+
+export const useNavAsk = () => useSyncExternalStore(sub, () => ask, () => ask);
+export function useNavPref(): NavPref { load(); return useSyncExternalStore(sub, () => pref, () => pref); }
+export const navAsk = () => ask;
+export function closeNav() { ask = null; tell(); }
+/** null: ask next time. */
+export async function setNavApp(app: NavApp | null) { await load(); pref = app ? { ...pref, drive: app, ...(app === 'waze' ? {} : { walk: app }) } : {}; tell(); await kvSet(KEY, pref); }
+
+/** `ask`: choose again this time, even with a remembered app. */
+export async function openDirections(to: LonLat, o: Omit<NavTrip, 'to'> & { ask?: boolean } = {}): Promise<void> {
+  if (!realPlace(to)) { toast('That place has no position to go to', 'alert-circle'); return; }
+  await load();
+  const { ask: again, ...rest } = o, trip: NavTrip = { ...rest, to, waypoints: rest.waypoints?.filter(realPlace) };
+  const choices = navChoices(trip, phone()), liked = trip.walk ? pref.walk : pref.drive;
+  if (!again && liked && choices.includes(liked)) { await go(liked, trip, choices); return; }
+  if (choices.length === 1) { // on foot on Android: say why it isn't the app they chose
+    if (trip.walk && pref.drive === 'waze') toast(`Waze is for driving only, so ${NAV_NAME[choices[0]]} has the walk`, 'walk');
+    await go(choices[0], trip, choices); return;
+  }
+  ask = { trip, choices, legs: null, missing: null }; tell();
+}
+export async function chooseNav(app: NavApp, remember: boolean): Promise<void> {
+  const a = ask;
+  if (!a) return;
+  closeNav();
+  if (!(await go(app, a.trip, a.choices)) || !remember) return; // an app that isn't here is never remembered
+  // Google and Apple do walks too, so one answer covers both; Waze says nothing about walking
+  pref = a.trip.walk ? { ...pref, walk: app } : { ...pref, drive: app, ...(app === 'waze' || pref.walk ? {} : { walk: app }) };
+  tell();
+  await kvSet(KEY, pref).catch(() => {});
+}
+/** One stop of a longer trip, in Waze. The list stays open for the next. */
+export async function openLeg(to: LonLat, i: number): Promise<void> {
+  if (ask) { ask = { ...ask, legs: i + 1 }; tell(); }
+  await open(wazeUrl(to));
+}
+/** Waze isn't installed (as far as the phone says): its own web page, only if they ask for it. */
+export async function openAnyway(app: NavApp): Promise<void> {
+  const a = ask; closeNav();
+  if (a) await go(app, a.trip, a.choices, true);
+}
+
+async function go(app: NavApp, trip: NavTrip, choices: NavApp[], sure = false): Promise<boolean> {
+  // Google's and Apple's links always lead to a working map, even without the app. Waze's web page doesn't give directions on a phone.
+  if (app === 'waze' && !sure && !(await Linking.canOpenURL('waze://').catch(() => false))) {
+    ask = { trip, choices: choices.filter((c) => c !== app), legs: null, missing: app }; tell(); return false;
+  }
+  const url = navUrl(app, trip, phone());
+  if (!url) { ask = { trip, choices, legs: 0, missing: null }; tell(); return true; }
+  await open(url);
+  return true;
+}
+async function open(url: string): Promise<void> {
+  try { await Linking.openURL(url); } catch { toast('Couldn’t open the maps app', 'alert-circle'); }
+}

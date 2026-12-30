@@ -22,6 +22,12 @@ appId: app.roadlesstravelled
 - assertNotVisible: 'Community'
 - runFlow: { file: clean.yaml, env: { SHOT: 18-home } }
 - runFlow: { file: go.yaml, env: { LINK: 'roadlesstravelled:///journeys', SHOT: 18-journeys } }
+# not in the version for the stores yet, by link either
+- assertNotVisible: 'My Trips.*'
+- runFlow: { file: go.yaml, env: { LINK: 'roadlesstravelled:///trip', SHOT: 18-trips-link } }
+- assertNotVisible: '(?i)A new trip|My Trips.*|No trips yet'
+- runFlow: { file: go.yaml, env: { LINK: 'roadlesstravelled:///trip/play?id=demo', SHOT: 18-trip-play-link } }
+- assertNotVisible: 'Play|Days and stops|Full screen'
 - runFlow: { file: go.yaml, env: { LINK: 'roadlesstravelled:///discoveries', SHOT: 18-discover } }
 - assertNotVisible: 'Inspiration'
 - runFlow: { file: go.yaml, env: { LINK: 'roadlesstravelled:///discoveries?tab=community', SHOT: 18-discover-link } }

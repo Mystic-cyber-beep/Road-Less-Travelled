@@ -2,8 +2,9 @@ import { Ionicons } from '@expo/vector-icons';
 import { router, useLocalSearchParams } from 'expo-router';
 import React, { useEffect, useState } from 'react';
 import { ActivityIndicator, ScrollView, View } from 'react-native';
-import { AdultGate, EyesOnRoad, KIND_ICON, said } from '../../components/LiveParts';
+import { AdultGate, EyesOnRoad, KIND_ICON, TesterGate, said, useNeedsTester } from '../../components/LiveParts';
 import { Button, Card, Empty, T } from '../../components/ui';
+import { LIVE_TEST } from '../../config/liveTest';
 import { LiveKind, clock } from '../../core/live';
 import { useDriverLocked } from '../../hooks/useDriverLocked';
 import { Peek, checkLive, joinInvite, liveProblem, peekInvite, useLive } from '../../services/live';
@@ -21,7 +22,8 @@ export default function JoinLive() {
   const { code } = useLocalSearchParams<{ code?: string }>();
   const locked = useDriverLocked();
   const adult = useLive().adult;
-  const signedIn = useApp((s) => s.cloud.signedIn);
+  const outside = useNeedsTester(), family = useApp((s) => s.cloud.signedIn);
+  const signedIn = LIVE_TEST ? !outside : family;
   const [p, setP] = useState<Peek | null>(null);
   const [wrong, setWrong] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -33,6 +35,7 @@ export default function JoinLive() {
     peekInvite(code ?? '').then(setP, (e) => setWrong(liveProblem(e)));
   }, [ready, adult, signedIn, code, locked]);
   if (locked) return <EyesOnRoad />;
+  if (outside) return <TesterGate />;
   if (!signedIn) return <Empty icon="person-circle-outline" title="Sign in to open this" text="Private invitations are tied to your account, so nobody else can use them." action={<Button title="Sign in" onPress={() => router.push('/account')} />} />;
   if (ready && !adult) return <AdultGate />;
   if (wrong) return <Empty icon="link-outline" title="This invitation can’t be opened" text={wrong} action={<Button title="OK" kind="secondary" onPress={() => router.replace('/live')} />} />;

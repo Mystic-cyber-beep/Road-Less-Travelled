@@ -4,7 +4,7 @@ import { DEFAULT_MATCH, GpsPoint, drivenDistance, drivenPoints, matchTrack } fro
 import { getDb, inTransaction } from '../data/db';
 import { bumpData, store, toast } from '../state/store';
 import { PRIORITY, ensureTiles, loadNetwork, tilesAlongTrack } from './roadData';
-import { reverseGeocode } from './geocode';
+import { nearbyPlace } from './geocode';
 import { checkAchievements } from './stats';
 import { requestBackup } from './sync';
 import { walkDistance, walkPoints } from '../core/walk';
@@ -141,7 +141,7 @@ async function describePlaces(track: LonLat[], userId: string, at: number, recor
   const names: string[] = [];
   const db = await getDb();
   for (const p of limited) {
-    const r = await reverseGeocode(p);
+    const r = await nearbyPlace(p);
     if (!r?.place) continue;
     if (!names.includes(r.place)) names.push(r.place);
     if (record) await db.runAsync('INSERT OR IGNORE INTO place_visits (user_id, place, state, first_at) VALUES (?, ?, ?, ?)', userId, `${r.place}|${r.state ?? ''}`, r.state, at);
@@ -228,6 +228,7 @@ export async function deleteJourney(journeyId: string): Promise<void> {
   const j = await db.getFirstAsync<{ user_id: string }>('SELECT user_id FROM journeys WHERE id = ?', journeyId);
   if (!j) return;
   await require('./tripPhotos').forgetTripPhotos(journeyId);
+  await require('./tripStories').deleteTrip(`journey:${journeyId}`); // stops and photos added to its replay
   await inTransaction(async () => {
     const orphans = await db.getAllAsync<{ piece_id: string }>(
       `SELECT jp.piece_id FROM journey_pieces jp WHERE jp.journey_id = ?

@@ -50,7 +50,7 @@ export default function PinsScreen({ asTab }: { asTab?: boolean } = {}) {
           <Button title="Add from link" icon="link" kind="secondary" size="sm" style={{ flex: 1 }} onPress={() => router.push('/add-link')} />
           {places ? (
             <Pressable onPress={() => setAsMap(!asMap)} accessibilityRole="switch" accessibilityState={{ checked: asMap }} accessibilityLabel={asMap ? 'Show boards as a list' : 'Show all pins on a map'}
-              style={{ width: 44, height: 40, borderRadius: radius.pill, backgroundColor: t.card, borderWidth: 1, borderColor: t.border, alignItems: 'center', justifyContent: 'center' }}>
+              style={{ width: 44, height: 44, borderRadius: radius.pill, backgroundColor: t.card, borderWidth: 1, borderColor: t.border, alignItems: 'center', justifyContent: 'center' }}>
               <Ionicons name={asMap ? 'grid-outline' : 'map-outline'} size={20} color={t.primary} />
             </Pressable>
           ) : null}
@@ -77,7 +77,7 @@ export default function PinsScreen({ asTab }: { asTab?: boolean } = {}) {
         {!asMap && s.ready && !boards.length ? (
           <EmptyCard icon="bookmarks-outline" eyebrow="My Pins" title="Pin places you want to go"
             text={`Tap Pin on any place${SHOW.community ? ', feed photo or shared route' : ''} to keep it on a board: a trip like “Bali 2027”, or “Local hidden gems”. When you’re ready, plan an outing straight from a board.`}
-            action={<Row gap={8}>
+            action={<Row gap={8} style={{ flexWrap: 'wrap', justifyContent: 'center' }}>
               <Button title="Find places" icon="compass-outline" kind="secondary" onPress={() => router.dismissTo('/(tabs)/discoveries')} />
               <Button title="Add from link" icon="link" kind="secondary" onPress={() => router.push('/add-link')} />
             </Row>} />

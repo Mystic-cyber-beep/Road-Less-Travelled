@@ -5,6 +5,9 @@ import { recentFeedPlaces, rememberFeedPlace, searchFeedPlaces } from '../servic
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { FeedPlace, FeedScope, RegionNode, allCountries, placeOptions, regionShortcuts, scopeFromKey, scopeKey } from '../core/postRegions';
 import { radius, useTheme } from '../theme';
+import { called } from '../core/placeMatch';
+import { spellingsFor } from '../core/townNames';
+import { SearchHelp } from './SearchHelp';
 import { Input, Row, T } from './ui';
 
 const NEARBY_KM = [25, 50, 100, 250];
@@ -49,7 +52,7 @@ export function FeedLocationPicker({ visible, scope, nodes, countries, onPick, o
   );
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose} statusBarTranslucent>
-      <Pressable style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.35)' }} onPress={onClose} accessibilityLabel="Close" />
+      <Pressable style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.35)' }} onPress={onClose} accessibilityRole="button" accessibilityLabel="Close" />
       <View style={{ maxHeight: '85%', backgroundColor: t.card, borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: 20, paddingBottom: insets.bottom + 16, gap: 10 }}>
         <Row gap={8}>
           {at && !q ? (
@@ -65,13 +68,13 @@ export function FeedLocationPicker({ visible, scope, nodes, countries, onPick, o
         <FlatList data={rows} keyExtractor={(r) => r.key} keyboardShouldPersistTaps="handled" initialNumToRender={20}
           ListHeaderComponent={!q && !at ? (
             <View>
-              <Row_ icon="earth" title="Worldwide" sub="Every approved post, newest first" on={scope.kind === 'all'} onPress={() => pick({ kind: 'all' })} />
+              <Row_ icon="earth" title="Everywhere" sub="Every approved post, newest first" on={scope.kind === 'all'} onPress={() => pick({ kind: 'all' })} />
               <Row_ icon="navigate" title="Nearby" sub="Close to where this phone is (uses location on this phone only)" on={scope.kind === 'nearby'} onPress={() => pick({ kind: 'nearby', km: scope.kind === 'nearby' ? scope.km : 50 })} />
               {scope.kind === 'nearby' ? (
                 <Row gap={8} style={{ paddingVertical: 8, flexWrap: 'wrap' }}>
                   {NEARBY_KM.map((km) => (
                     <Pressable key={km} onPress={() => pick({ kind: 'nearby', km })} accessibilityRole="button" accessibilityState={{ selected: scope.km === km }}
-                      style={{ paddingHorizontal: 12, paddingVertical: 6, borderRadius: radius.pill, backgroundColor: scope.km === km ? t.primary : t.cardAlt }}>
+                      style={{ minHeight: 44, justifyContent: 'center', paddingHorizontal: 14, paddingVertical: 6, borderRadius: radius.pill, backgroundColor: scope.km === km ? t.primary : t.cardAlt }}>
                       <T variant="small" style={{ fontWeight: '800', color: scope.km === km ? t.primaryText : t.text }}>{km} km</T>
                     </Pressable>
                   ))}
@@ -95,7 +98,7 @@ export function FeedLocationPicker({ visible, scope, nodes, countries, onPick, o
 /**
  * The feed's search bar, always on show: type any town, landmark, state or country in the world
  * (Victor Harbor, Florence, Ubud, Italy…) and pick a real place, with or without posts. Under it:
- * Worldwide, Nearby, recently chosen places and Browse countries. Places with posts come up at once
+ * Everywhere, Nearby, recently chosen places and Browse countries. Places with posts come up at once
  * from the phone; the map search adds everywhere else (only the typed text is sent).
  */
 export function FeedSearch({ scope, crumbs, count, nodes, onChange, onBrowse }: {
@@ -108,21 +111,26 @@ export function FeedSearch({ scope, crumbs, count, nodes, onChange, onBrowse }: 
   const [state, setState] = useState<'idle' | 'busy' | 'offline'>('idle');
   const [recent, setRecent] = useState<FeedPlace[]>([]);
   const [retry, setRetry] = useState(0);
-  const seq = useRef(0);
+  const seq = useRef(0), pressed = useRef(false);
   useEffect(() => { recentFeedPlaces().then(setRecent).catch(() => {}); }, [scope]);
   useEffect(() => {
     const text = q.trim();
     if (text.length < 2) { setFound([]); setState('idle'); return; }
     const my = ++seq.current;
     setState('busy');
+    const now = pressed.current;
+    pressed.current = false;
     const timer = setTimeout(() => {
-      searchFeedPlaces(text)
+      searchFeedPlaces(text, undefined, { pressed: now })
         .then((r) => { if (my === seq.current) { setFound(r); setState('idle'); } })
         .catch(() => { if (my === seq.current) { setFound([]); setState('offline'); } });
-    }, 400);
+    }, now ? 0 : 400);
     return () => clearTimeout(timer);
   }, [q, retry]);
+  const press = () => { pressed.current = true; setRetry((n) => n + 1); };
   const local = useMemo(() => (q.trim() ? placeOptions(nodes, q, 6) : []), [q, nodes]);
+  // found, but not under the name typed: ask, rather than leave it looking like the answer
+  const sure = useMemo(() => called(q, [...found, ...local].map((x) => x.name)), [q, found, local]);
   const choose = (s: FeedScope) => {
     Keyboard.dismiss(); // or it stays up over the posts
     onChange(s); setQ('');
@@ -130,7 +138,7 @@ export function FeedSearch({ scope, crumbs, count, nodes, onChange, onBrowse }: 
   };
   const chip = (label: string, on: boolean, onPress: () => void, icon?: any, a11y?: string) => (
     <Pressable key={label} onPress={onPress} accessibilityRole="button" accessibilityState={{ selected: on }} accessibilityLabel={a11y ?? label}
-      style={{ height: 34, paddingHorizontal: 12, flexDirection: 'row', alignItems: 'center', gap: 5, borderRadius: radius.pill, backgroundColor: on ? t.primary : t.card, borderWidth: 1, borderColor: on ? t.primary : t.border }}>
+      style={{ minHeight: 44, paddingHorizontal: 14, paddingVertical: 4, flexDirection: 'row', alignItems: 'center', gap: 5, borderRadius: radius.pill, backgroundColor: on ? t.primary : t.card, borderWidth: 1, borderColor: on ? t.primary : t.border }}>
       {icon ? <Ionicons name={icon} size={14} color={on ? t.primaryText : t.muted} /> : null}
       <T variant="small" style={{ fontWeight: '800', color: on ? t.primaryText : t.text }} numberOfLines={1}>{label}</T>
     </Pressable>
@@ -140,8 +148,8 @@ export function FeedSearch({ scope, crumbs, count, nodes, onChange, onBrowse }: 
       style={({ pressed }) => [{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 10, paddingHorizontal: 4 }, pressed && { opacity: 0.7 }]}>
       <Ionicons name={icon} size={18} color={t.primary} />
       <View style={{ flex: 1, minWidth: 0 }}>
-        <T style={{ fontWeight: '800' }} numberOfLines={1}>{title}</T>
-        {sub ? <T variant="small" numberOfLines={1}>{sub}</T> : null}
+        <T style={{ fontWeight: '800' }} numberOfLines={3}>{title}</T>
+        {sub ? <T variant="small" numberOfLines={3}>{sub}</T> : null}
       </View>
       {count != null ? <T variant="small" style={{ fontWeight: '700' }}>{count === 0 ? 'no posts yet' : count === 1 ? '1 post' : `${count} posts`}</T> : null}
     </Pressable>
@@ -152,8 +160,8 @@ export function FeedSearch({ scope, crumbs, count, nodes, onChange, onBrowse }: 
     <View style={{ gap: 8 }}>
       <View style={{ marginHorizontal: 16, flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 14, minHeight: 50, borderRadius: radius.pill, backgroundColor: t.card, borderWidth: 1.5, borderColor: typing ? t.primary : t.border }}>
         <Ionicons name="search" size={20} color={t.muted} />
-        <TextInput value={q} onChangeText={setQ} placeholder="Search any place, city or country" placeholderTextColor={t.muted} autoCorrect={false} autoComplete="off" spellCheck={false} returnKeyType="search"
-          accessibilityLabel="Search any place, city or country" style={{ flex: 1, fontSize: 16, color: t.text, paddingVertical: 10 }} />
+        <TextInput value={q} onChangeText={setQ} placeholder="Search any place" placeholderTextColor={t.muted} autoCorrect={false} autoComplete="off" spellCheck={false} returnKeyType="search" onSubmitEditing={press}
+          accessibilityLabel="Search any place, city or country" style={{ flex: 1, minWidth: 0, fontSize: 16, color: t.text, paddingVertical: 10 }} maxFontSizeMultiplier={1.4} />
         {state === 'busy' ? <ActivityIndicator color={t.primary} /> : null}
         {typing ? (
           <Pressable onPress={() => setQ('')} hitSlop={10} accessibilityRole="button" accessibilityLabel="Clear search"><Ionicons name="close-circle" size={22} color={t.muted} /></Pressable>
@@ -161,17 +169,15 @@ export function FeedSearch({ scope, crumbs, count, nodes, onChange, onBrowse }: 
       </View>
       {typing ? (
         <View style={{ marginHorizontal: 16, paddingHorizontal: 10, paddingVertical: 4, borderRadius: radius.md, backgroundColor: t.card, borderWidth: 1, borderColor: t.border }}>
+          <SearchHelp offline={state === 'offline'} onRetry={press} onSpelling={(x) => { setQ(x); press(); }}
+            spellings={state === 'idle' && !sure ? spellingsFor(q).filter((x) => !called(x, found.map((f) => f.name))) : []}
+            note={state === 'offline' ? 'Can’t reach the map search. Countries and places that already have posts still work.'
+              : state !== 'idle' || q.trim().length < 2 || sure ? null
+                : found.length || local.length ? `Nothing called exactly “${q.trim()}”. Is it one of these?` : 'No place with that name found. Try another spelling, or add the country.'} />
           {local.map((o) => row(`l:${o.key}`, o.level === 'country' ? 'flag-outline' : 'albums-outline', o.name, o.sub, () => choose(scopeFromKey(o.key)), o.count))}
           {found.filter((f) => !local.some((o) => o.name === f.name && o.level === 'country' && f.level === 'country'))
             .map((f) => row(`f:${f.name}|${f.sub}|${f.lonlat.join(',')}`, f.level === 'country' ? 'flag-outline' : f.level === 'admin' ? 'map-outline' : 'location-outline', f.name, f.sub, () => choose(f)))}
           {state === 'busy' && !found.length ? <T variant="small" style={{ paddingVertical: 10 }}>Searching the map…</T> : null}
-          {state === 'offline' ? (
-            <Row gap={8} style={{ paddingVertical: 8 }}>
-              <T variant="small" style={{ flex: 1 }}>Can’t reach the map search. Countries and places that already have posts still work.</T>
-              <Pressable onPress={() => setRetry((n) => n + 1)} accessibilityRole="button" hitSlop={8}><T variant="small" style={{ fontWeight: '800', color: t.primary }}>Retry</T></Pressable>
-            </Row>
-          ) : null}
-          {state === 'idle' && q.trim().length >= 2 && !found.length && !local.length ? <T variant="small" style={{ paddingVertical: 10 }}>No place with that name found. Try another spelling, or add the country.</T> : null}
           <T variant="small" color={t.muted} style={{ paddingVertical: 6 }}>Places from OpenStreetMap. Only what you type is sent to the map search, never your location.</T>
         </View>
       ) : (

@@ -14,6 +14,8 @@ let count = 0;
 /** steps taken while the walk was paused */
 let paused = 0;
 let pausedFrom: number | null = null;
+/** what the counter said and when, about every 5 s: a walk that ended earlier than now has its own count */
+let seen: { t: number; n: number }[] = [];
 
 function pedometer(): typeof import('expo-sensors').Pedometer | null {
   try {
@@ -58,8 +60,29 @@ export async function beginStepCount(journeyId: string) {
   count = 0;
   paused = 0;
   pausedFrom = null;
+  seen = [];
   watching = journeyId;
-  sub = P.watchStepCount((r) => { count = r.steps; });
+  sub = P.watchStepCount((r) => {
+    count = r.steps;
+    const now = { t: Date.now(), n: count };
+    if (seen.length > 1 && now.t - seen[seen.length - 2].t < 5000) seen[seen.length - 1] = now;
+    else seen.push(now);
+  });
+}
+
+/** Stop counting without keeping anything (a drive, or a discarded trip). */
+export function dropStepCount(journeyId: string) {
+  if (watching !== journeyId) return;
+  sub?.remove();
+  sub = null;
+  watching = null;
+}
+
+/** Steps up to the end of the walk: ones taken at home before it was seen to be over aren't part of it. */
+function countedBy(endedAt: number): number {
+  if (pausedFrom != null) return pausedFrom - paused; // finished while paused
+  if (Date.now() - endedAt < 60_000) return count - paused;
+  return Math.max(0, ([...seen].reverse().find((s) => s.t <= endedAt)?.n ?? 0) - paused);
 }
 
 /** Paused or carrying on: steps in between don't belong to the walk. */
@@ -83,8 +106,7 @@ export function activeSpans(from: number, to: number, breaks: { from: number; to
 
 /** Steps for a finished walk, or null when the phone couldn't count them reliably. */
 export async function endStepCount(journeyId: string, startedAt: number, endedAt: number, breaks: { from: number; to: number }[] = []): Promise<number | null> {
-  if (watching === journeyId) pauseStepCount(false);
-  const counted = watching === journeyId ? count - paused : null;
+  const counted = watching === journeyId ? countedBy(endedAt) : null;
   sub?.remove();
   sub = null;
   watching = null;

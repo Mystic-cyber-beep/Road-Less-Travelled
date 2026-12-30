@@ -5,7 +5,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
 import { Card, Chip, Row, Section, T, ToggleRow } from '../components/ui';
-import { PURPOSE_COLOR_CHOICES, PURPOSE_ORDER, PURPOSES, Purpose } from '../core/purpose';
+import { PURPOSE_COLOR_CHOICES, PURPOSE_COLOR_NAMES, PURPOSE_ORDER, PURPOSES, Purpose } from '../core/purpose';
 import { savePurposePrefs } from '../services/journal';
 import { store, useApp } from '../state/store';
 import { useTheme } from '../theme';
@@ -34,7 +34,7 @@ export default function Purposes() {
               </Row>
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
                 {PURPOSE_COLOR_CHOICES.map((c) => (
-                  <Pressable key={c} accessibilityRole="button" accessibilityLabel={`${PURPOSES[k].label} colour ${c}`}
+                  <Pressable key={c} accessibilityRole="radio" accessibilityLabel={`${PURPOSES[k].label} colour: ${PURPOSE_COLOR_NAMES[c]}`}
                     accessibilityState={{ selected: PURPOSES[k].color === c }}
                     onPress={() => savePurposePrefs({ colors: { ...prefs.colors, [k]: c } })}
                     style={{ width: 34, height: 34, borderRadius: 17, backgroundColor: c, borderWidth: PURPOSES[k].color === c ? 4 : 0, borderColor: t.text }} />

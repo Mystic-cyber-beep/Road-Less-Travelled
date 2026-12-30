@@ -1,10 +1,11 @@
-import { LonLat } from '../core/geo';
+import { LonLat, haversine } from '../core/geo';
+import { foldName } from '../core/placeMatch';
 import { USER_AGENT } from './roadData';
 
 /**
  * Free OpenStreetMap-based search:
  *  - Photon (komoot) for fast type-ahead address/place search
- *  - Nominatim for reverse geocoding and area boundaries (max 1 request/second, per policy)
+ *  - Nominatim for reverse geocoding, area boundaries, and a search someone presses Search for
  */
 const PHOTON = 'https://photon.komoot.io/api/';
 const NOMINATIM = 'https://nominatim.openstreetmap.org';
@@ -24,15 +25,11 @@ export interface Place {
 }
 export interface PlaceAddress { countryCode?: string; country?: string; state?: string; county?: string; city?: string; town?: string; village?: string; locality?: string; isoAdmin?: string }
 
-let lastNominatim = 0;
-async function nominatimThrottle() {
-  const wait = lastNominatim + 1100 - Date.now();
-  if (wait > 0) await new Promise((r) => setTimeout(r, wait));
-  lastNominatim = Date.now();
-}
-
-async function getJson(url: string, timeout = 15000) {
+async function getJson(url: string, timeout = 15000, stop?: AbortSignal) {
+  if (stop?.aborted) throw new Error('Search stopped');
   const ctrl = new AbortController();
+  const end = () => ctrl.abort();
+  stop?.addEventListener?.('abort', end);
   const t = setTimeout(() => ctrl.abort(), timeout);
   try {
     const res = await fetch(url, { headers: { 'User-Agent': USER_AGENT, Accept: 'application/json' }, signal: ctrl.signal });
@@ -40,23 +37,62 @@ async function getJson(url: string, timeout = 15000) {
     return await res.json();
   } finally {
     clearTimeout(t);
+    stop?.removeEventListener?.('abort', end);
   }
 }
 
+/**
+ * The only way to Nominatim, and where its rules are kept (operations.osmfoundation.org/policies/nominatim):
+ * never while someone types, at most one request a second, and nothing asked twice. A search has to say
+ * `pressed`: a caller that forgets is treated as typing and gets no further than here. Answers are kept
+ * in memory only.
+ */
+const answers = new Map<string, { at: number; json: any }>();
+const DAY = 86_400_000;
+let nextTurn = 0;
+export class OnlyWhenPressed extends Error { constructor() { super('Nominatim is only asked when someone presses Search'); } }
+async function nominatim(path: string, o: { timeout?: number } & ({ for: 'reverse' } | ({ for: 'search' } & SearchOptions))): Promise<any> {
+  if (o.for === 'search' && !o.pressed) throw new OnlyWhenPressed();
+  const stop = o.for === 'search' ? o.signal : undefined;
+  const had = answers.get(path);
+  if (had && Date.now() - had.at < DAY) return had.json;
+  // each caller takes the next free second, so two at once can't go together
+  const turn = Math.max(Date.now(), nextTurn);
+  nextTurn = turn + 1100;
+  if (turn > Date.now()) await new Promise((r) => setTimeout(r, turn - Date.now()));
+  const json = await getJson(`${NOMINATIM}${path}`, o.timeout, stop);
+  if (answers.size >= 60) answers.delete(answers.keys().next().value!);
+  answers.set(path, { at: Date.now(), json });
+  return json;
+}
+export const forgetAnswers = () => { answers.clear(); nextTurn = 0; };
+
 function photonDetail(p: any): string {
-  const parts = [p.housenumber && p.street ? `${p.housenumber} ${p.street}` : p.street, p.locality ?? p.district, p.city ?? p.town ?? p.village, p.state]
+  const parts = [p.housenumber && p.street ? `${p.housenumber} ${p.street}` : p.street, p.locality ?? p.district, p.city ?? p.town ?? p.village ?? p.county, p.state, p.country]
     .filter(Boolean)
     .filter((v: string, i: number, a: string[]) => a.indexOf(v) === i && v !== p.name);
   return parts.join(', ');
 }
 
-export async function searchPlaces(q: string, near?: LonLat): Promise<Place[]> {
+/** About 11 km: enough to put nearby results first without saying where the person is. */
+export const roughly = (p: LonLat) => ({ lat: p[1].toFixed(1), lon: p[0].toFixed(1) });
+
+export interface SearchOptions {
+  /** stop asking: a newer search has replaced this one */
+  signal?: AbortSignal;
+  /** someone pressed Search (or Try again). Left out means they are still typing, when only the type-ahead service may be asked */
+  pressed?: boolean;
+}
+
+/** `near` only puts nearby results first, and is rounded to about 11 km before it leaves the phone. */
+export async function searchPlaces(q: string, near?: LonLat, o: SearchOptions = {}): Promise<Place[]> {
   const query = q.trim();
   if (query.length < 2) return [];
   try {
     let url = `${PHOTON}?q=${encodeURIComponent(query)}&limit=10&lang=en`;
-    if (near) url += `&lat=${near[1].toFixed(4)}&lon=${near[0].toFixed(4)}&location_bias_scale=0.3`;
-    const json = await getJson(url);
+    // zoom 10 is a wide focus (its default, 12, is about a suburb), to suit a position this rough
+    if (near) { const r = roughly(near); url += `&lat=${r.lat}&lon=${r.lon}&zoom=10&location_bias_scale=0.3`; }
+    const json = await getJson(url, o.pressed ? 15000 : 8000, o.signal);
     const out: Place[] = (json.features ?? []).map((f: any, i: number) => {
       const p = f.properties ?? {};
       const name = p.name ?? (p.housenumber ? `${p.housenumber} ${p.street}` : p.street) ?? 'Unnamed place';
@@ -72,19 +108,15 @@ export async function searchPlaces(q: string, near?: LonLat): Promise<Place[]> {
         address: { countryCode: p.countrycode, country: p.country, state: p.state, county: p.county, city: p.city, locality: p.locality ?? p.district },
       };
     });
-    // the same park or beach is often mapped twice (its boundary and its name point): show it once
-    const seen = new Set<string>();
-    const unique = out.filter((pl) => {
-      const key = `${pl.name.toLowerCase()}|${pl.detail.toLowerCase()}`;
-      if (seen.has(key)) return false;
-      seen.add(key);
-      return true;
-    });
-    if (unique.length) return unique;
-  } catch {}
+    // the same park or beach is often mapped twice (its boundary and its name point): show it once.
+    // Two of one name far apart are two places, and both are shown
+    const unique = out.filter((pl, i) => !out.slice(0, i).some((x) => foldName(x.name) === foldName(pl.name) && x.detail === pl.detail && haversine(x.lonlat, pl.lonlat) < 10_000));
+    if (unique.length || !o.pressed) return unique;
+  } catch (e) {
+    if (!o.pressed || o.signal?.aborted) throw e;
+  }
   // fallback: Nominatim
-  await nominatimThrottle();
-  const json = await getJson(`${NOMINATIM}/search?q=${encodeURIComponent(query)}&format=jsonv2&limit=10&addressdetails=1`);
+  const json = await nominatim(`/search?q=${encodeURIComponent(query)}&format=jsonv2&limit=10&addressdetails=1`, { for: 'search', ...o });
   return (json ?? []).map((r: any) => ({
     id: `${r.osm_type}${r.osm_id}`,
     name: r.name || r.display_name.split(',')[0],
@@ -103,8 +135,7 @@ export async function searchPlaces(q: string, near?: LonLat): Promise<Place[]> {
 
 /** The address of a public place (country, state, town), for placing an older post's tagged place. */
 export async function reverseAddress(p: LonLat): Promise<PlaceAddress | null> {
-  await nominatimThrottle();
-  const r = await getJson(`${NOMINATIM}/reverse?lat=${p[1]}&lon=${p[0]}&format=jsonv2&zoom=14&addressdetails=1`);
+  const r = await nominatim(`/reverse?lat=${p[1]}&lon=${p[0]}&format=jsonv2&zoom=14&addressdetails=1`, { for: 'reverse' });
   const a = r?.address;
   if (!a?.country_code) return null;
   return {
@@ -123,14 +154,38 @@ export interface ReverseResult {
 
 export async function reverseGeocode(p: LonLat): Promise<ReverseResult | null> {
   try {
-    await nominatimThrottle();
-    const r = await getJson(`${NOMINATIM}/reverse?lat=${p[1]}&lon=${p[0]}&format=jsonv2&zoom=16&addressdetails=1`);
-    const a = r?.address ?? {};
-    const place = a.suburb ?? a.town ?? a.village ?? a.hamlet ?? a.locality ?? a.city_district ?? a.city ?? a.county ?? null;
-    return { place, state: a.state ?? a.province ?? a.region ?? null, country: a.country ?? null, road: a.road ?? null, label: [a.road, place].filter(Boolean).join(', ') || r?.display_name || '' };
+    const r = await nominatim(`/reverse?lat=${p[1]}&lon=${p[0]}&format=jsonv2&zoom=16&addressdetails=1`, { for: 'reverse' });
+    return readReverse(r);
   } catch {
     return null;
   }
+}
+
+const areas = new Map<string, ReverseResult>();
+/**
+ * The suburb or town around a point, for naming a trip. The map service is asked about the nearest
+ * hundredth of a degree (about a kilometre), never the point itself, so where a trip began or ended
+ * doesn't leave the phone. The phone's own geocoder isn't used: it sends the exact point to Google or Apple.
+ */
+export async function nearbyPlace(p: LonLat): Promise<ReverseResult | null> {
+  const lat = p[1].toFixed(2), lon = p[0].toFixed(2), key = `${lat},${lon}`;
+  const known = areas.get(key);
+  if (known) return known;
+  try {
+    const r = await nominatim(`/reverse?lat=${lat}&lon=${lon}&format=jsonv2&zoom=14&addressdetails=1`, { for: 'reverse' });
+    const out = readReverse(r);
+    if (areas.size > 500) areas.clear();
+    if (out.place) areas.set(key, out);
+    return out;
+  } catch {
+    return null;
+  }
+}
+
+function readReverse(r: any): ReverseResult {
+  const a = r?.address ?? {};
+  const place = a.suburb ?? a.town ?? a.village ?? a.hamlet ?? a.locality ?? a.city_district ?? a.city ?? a.county ?? null;
+  return { place, state: a.state ?? a.province ?? a.region ?? null, country: a.country ?? null, road: a.road ?? null, label: [a.road, place].filter(Boolean).join(', ') || r?.display_name || '' };
 }
 
 export interface Area {
@@ -141,13 +196,9 @@ export interface Area {
   bbox: [number, number, number, number];
 }
 
-/** Search suburbs / towns / council areas / regions / states with their boundary polygons. */
-export async function searchAreas(q: string): Promise<Area[]> {
-  await nominatimThrottle();
-  const json = await getJson(
-    `${NOMINATIM}/search?q=${encodeURIComponent(q)}&format=jsonv2&limit=8&polygon_geojson=1&polygon_threshold=0.0015`,
-    25000,
-  );
+/** Search suburbs / towns / council areas / regions / states with their boundary polygons. Only for a press, never as someone types. */
+export async function searchAreas(q: string, o: { pressed: true }): Promise<Area[]> {
+  const json = await nominatim(`/search?q=${encodeURIComponent(q)}&format=jsonv2&limit=8&polygon_geojson=1&polygon_threshold=0.0015`, { for: 'search', timeout: 25000, ...o });
   return (json ?? [])
     .filter((r: any) => r.osm_type === 'relation' && r.geojson && /Polygon/.test(r.geojson.type))
     .map((r: any) => ({
@@ -161,8 +212,7 @@ export async function searchAreas(q: string): Promise<Area[]> {
 
 /** Boundary of the suburb/locality containing a point. */
 export async function areaAt(p: LonLat, zoom = 14): Promise<Area | null> {
-  await nominatimThrottle();
-  const r = await getJson(`${NOMINATIM}/reverse?lat=${p[1]}&lon=${p[0]}&format=jsonv2&zoom=${zoom}&polygon_geojson=1&polygon_threshold=0.0015`, 25000);
+  const r = await nominatim(`/reverse?lat=${p[1]}&lon=${p[0]}&format=jsonv2&zoom=${zoom}&polygon_geojson=1&polygon_threshold=0.0015`, { for: 'reverse', timeout: 25000 });
   if (!r || r.osm_type !== 'relation' || !r.geojson || !/Polygon/.test(r.geojson.type)) return null;
   return {
     name: r.name || r.display_name.split(',')[0],

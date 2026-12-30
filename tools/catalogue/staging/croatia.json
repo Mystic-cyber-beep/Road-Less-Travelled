@@ -1,0 +1,969 @@
+{
+ "about": "Staging only: not used by the app. Checked from search summaries on 30 Dec 2026 because the official sites are blocked from here; no official page was opened. “ready” means ready for the lead to check, not verified. “confirmed” means an official source, or two independent publishers, said it in those summaries. seeAlso and appKind are notes for the lead (our record that is the same place, and the app category), not fields the checker reads.",
+ "region": "hr-dalmatia-plitvice",
+ "name": "Split, Omiš and Plitvice",
+ "country": "HR",
+ "bbox": [
+  15.4,
+  43.3,
+  16.9,
+  45.0
+ ],
+ "built": "2026-12-30",
+ "skipped": [],
+ "beforeMerge": [
+  "Open the official page and re-read hours, closures and access on the day",
+  "Put the arrival pin on the public entrance or car park and check it on the map",
+  "Look at a photo with its licence record, or add the place without one",
+  "Marjan’s north loop, Sedlo and Bene stay out until the city gives a fresh access notice",
+  "Plitvice: read the current conditions page on the day"
+ ],
+ "places": [
+  {
+   "id": "hr-bacvice-promenade",
+   "name": "Bačvice, Ovčice and Firule waterfront",
+   "kind": "beach",
+   "status": "needs-more",
+   "existing": "osm:r17866197",
+   "location": {
+    "status": "confirmed",
+    "lonlat": [
+     16.44715,
+     43.50238
+    ],
+    "records": [
+     {
+      "source": "OpenStreetMap",
+      "url": "https://www.openstreetmap.org/relation/17866197",
+      "licence": "ODbL",
+      "lonlat": [
+       16.44715,
+       43.50238
+      ],
+      "read": "our-catalogue",
+      "date": "2026-12-30",
+      "note": "the point our catalogue already holds"
+     },
+     {
+      "source": "Wikipedia (Croatian)",
+      "url": "https://hr.wikipedia.org/wiki/Ba%C4%8Dvice_(pla%C5%BEa)",
+      "licence": "CC BY-SA 4.0",
+      "lonlat": [
+       16.44672,
+       43.50226
+      ],
+      "read": "search-summary",
+      "date": "2026-12-30",
+      "note": "about 37 m away"
+     }
+    ]
+   },
+   "arrival": {
+    "status": "confirmed",
+    "text": "On foot from the harbour, just east of the ferry port",
+    "sources": [
+     {
+      "publisher": "Tourist Board of Split",
+      "url": "https://visitsplit.com/en/2457/swimming-in-split-top-5-beaches",
+      "kind": "official",
+      "read": "search-summary",
+      "date": "2026-12-30"
+     },
+     {
+      "publisher": "Croatian National Tourist Board",
+      "url": "https://croatia.hr/en-gb/beaches/bacvice-beach",
+      "kind": "official",
+      "read": "search-summary",
+      "date": "2026-12-30"
+     }
+    ],
+    "pin": null
+   },
+   "publicAccess": "confirmed",
+   "restriction": null,
+   "facts": [
+    {
+     "topic": "access",
+     "text": "Public sandy city beaches side by side; Firule and Ovčice are already in the app as osm:w142955242 and osm:w142955252",
+     "status": "confirmed",
+     "sources": [
+      {
+       "publisher": "Tourist Board of Split",
+       "url": "https://visitsplit.com/en/2457/swimming-in-split-top-5-beaches",
+       "kind": "official",
+       "read": "search-summary",
+       "date": "2026-12-30"
+      }
+     ]
+    },
+    {
+     "topic": "works",
+     "text": "The city plans to rebuild the Bačvice bathing complex, with work to start in the first quarter of 2027",
+     "status": "unconfirmed",
+     "sources": [
+      {
+       "publisher": "Croatia Week",
+       "url": "https://www.croatiaweek.com/split-bacvice-bathing-complex-reconstruction-plans/",
+       "kind": "independent",
+       "read": "search-summary",
+       "date": "2026-12-30"
+      },
+      {
+       "publisher": "Croatia Week, project picture dated 15 January 2026",
+       "url": "https://www.croatiaweek.com/split-bacvice-bathing-complex-reconstruction-plans/2026_01_15_projekt-rekonstrukcije-bacvica_3/",
+       "kind": "independent",
+       "read": "search-summary",
+       "date": "2026-12-30"
+      }
+     ]
+    },
+    {
+     "topic": "dogs",
+     "text": "The national tourism site contradicts itself (one page says allowed, its table says no). The city’s dog beaches are Duilovo and Kašjuni",
+     "status": "unconfirmed",
+     "sources": [
+      {
+       "publisher": "Croatian National Tourist Board",
+       "url": "https://croatia.hr/en-gb/beaches/bacvice-beach",
+       "kind": "official",
+       "read": "search-summary",
+       "date": "2026-12-30"
+      },
+      {
+       "publisher": "City of Split",
+       "url": "https://split.hr/lgs.axd?id=19355&t=16",
+       "kind": "official",
+       "read": "search-summary",
+       "date": "2026-12-30"
+      }
+     ]
+    },
+    {
+     "topic": "lifeguards",
+     "text": "Not found",
+     "status": "unconfirmed",
+     "sources": [
+      {
+       "publisher": "Tourist Board of Split",
+       "url": "https://visitsplit.com/en/2457/swimming-in-split-top-5-beaches",
+       "kind": "official",
+       "read": "search-summary",
+       "date": "2026-12-30"
+      }
+     ]
+    }
+   ],
+   "photo": {
+    "file": "File:Strand Bacvice in Split, Kroatien (48608740097).jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Strand_Bacvice_in_Split,_Kroatien_(48608740097).jpg",
+    "author": "dronepicr",
+    "licence": "CC BY 2.0",
+    "licenceRead": "second-wave research pack; file page not re-read",
+    "looked": false
+   },
+   "photoNote": "Not looked at. Author and licence come from the research pack: re-read the file page.",
+   "reasons": [
+    "Building work is planned from early 2027, and no source says what stays open. Everything else holds up."
+   ]
+  },
+  {
+   "id": "hr-znjan",
+   "name": "Žnjan beach",
+   "kind": "beach",
+   "status": "needs-more",
+   "existing": "osm:w142955197",
+   "location": {
+    "status": "confirmed",
+    "lonlat": [
+     16.47792,
+     43.5023
+    ],
+    "records": [
+     {
+      "source": "OpenStreetMap",
+      "url": "https://www.openstreetmap.org/way/142955197",
+      "licence": "ODbL",
+      "lonlat": [
+       16.47792,
+       43.5023
+      ],
+      "read": "our-catalogue",
+      "date": "2026-12-30",
+      "note": "the point our catalogue already holds; last edited in 2022, before the rebuild"
+     },
+     {
+      "source": "Wikipedia",
+      "url": "https://en.wikipedia.org/wiki/%C5%BDnjan",
+      "licence": "CC BY-SA 4.0",
+      "lonlat": [
+       16.47639,
+       43.50167
+      ],
+      "read": "search-summary",
+      "date": "2026-12-30",
+      "note": "about 140 m away; marks the district, not the beach"
+     }
+    ]
+   },
+   "arrival": {
+    "status": "unconfirmed",
+    "text": "Rebuilt Žnjan plateau, east of the centre; which car park or path to use is not settled",
+    "sources": [
+     {
+      "publisher": "Žnjan d.o.o. (operator)",
+      "url": "https://znjan.hr/plaze-slatine/",
+      "kind": "official",
+      "read": "search-summary",
+      "date": "2026-12-30"
+     },
+     {
+      "publisher": "In Your Pocket",
+      "url": "https://www.inyourpocket.com/croatia/split/articles/znjan-30-splits-new-seaside-playground",
+      "kind": "independent",
+      "read": "search-summary",
+      "date": "2026-12-30"
+     }
+    ],
+    "pin": null
+   },
+   "publicAccess": "confirmed",
+   "restriction": null,
+   "facts": [
+    {
+     "topic": "open",
+     "text": "Rebuilt and reopened on 21 June 2025",
+     "status": "confirmed",
+     "sources": [
+      {
+       "publisher": "Wikipedia",
+       "url": "https://en.wikipedia.org/wiki/%C5%BDnjan",
+       "kind": "independent",
+       "read": "search-summary",
+       "date": "2026-12-30"
+      },
+      {
+       "publisher": "Žnjan guide (unofficial)",
+       "url": "https://znjan-com.pages.dev/en/guides/complete-guide-to-znjan-beach",
+       "kind": "independent",
+       "read": "search-summary",
+       "date": "2026-12-30"
+      },
+      {
+       "publisher": "Office of the President of Croatia",
+       "url": "https://www.predsjednik.hr/en/?p=37786",
+       "kind": "official",
+       "read": "search-summary",
+       "date": "2026-12-30"
+      }
+     ]
+    },
+    {
+     "topic": "access",
+     "text": "The operator describes a beach set up for people with disabilities, with helpers in season. Its notices are from 2024, before the reopening",
+     "status": "unconfirmed",
+     "sources": [
+      {
+       "publisher": "Žnjan d.o.o. (operator)",
+       "url": "https://znjan.hr/en/the-beach-for-people-with-disabilities-on-the-znjan-plateau-is-open-for-use/",
+       "kind": "official",
+       "read": "search-summary",
+       "date": "2026-12-30"
+      }
+     ]
+    },
+    {
+     "topic": "parking",
+     "text": "A fan guide reports an underground garage and outdoor parking at about €1 an hour since July 2025",
+     "status": "unconfirmed",
+     "sources": [
+      {
+       "publisher": "Žnjan guide (unofficial)",
+       "url": "https://znjan-com.pages.dev/en/guides/complete-guide-to-znjan-beach",
+       "kind": "independent",
+       "read": "search-summary",
+       "date": "2026-12-30"
+      }
+     ]
+    }
+   ],
+   "photo": null,
+   "photoNote": "No photo of the rebuilt beach. The one in our catalogue was matched only as “nearby”, and nobody has looked at it to see whether it is from before the rebuild: do not show it as today’s beach.",
+   "reasons": [
+    "Both map points are older than the rebuild or mark the district. It needs a current entrance or car park pin."
+   ]
+  },
+  {
+   "id": "hr-pazar",
+   "name": "Pazar green market, Split",
+   "alsoKnownAs": [
+    "Glavna tržnica"
+   ],
+   "kind": "heritage",
+   "appKind": "market",
+   "status": "ready",
+   "existing": "osm:w88369121",
+   "location": {
+    "status": "confirmed",
+    "lonlat": [
+     16.44163,
+     43.5076
+    ],
+    "records": [
+     {
+      "source": "OpenStreetMap",
+      "url": "https://www.openstreetmap.org/way/88369121",
+      "licence": "ODbL",
+      "lonlat": [
+       16.44163,
+       43.5076
+      ],
+      "read": "our-catalogue",
+      "date": "2026-12-30",
+      "note": "the point our catalogue already holds"
+     },
+     {
+      "source": "Trek Zone",
+      "url": "https://trek.zone/en/croatia/places/227842/diocletians-palace-split",
+      "licence": "not open data",
+      "lonlat": [
+       16.44167,
+       43.5075
+      ],
+      "read": "search-summary",
+      "date": "2026-12-30",
+      "note": "about 12 m away, in its list of nearby sights; may come from OpenStreetMap; used only to compare"
+     },
+     {
+      "source": "Wikipedia, Silver Gate beside the market",
+      "url": "https://en.wikipedia.org/wiki/Silver_Gate_(Diocletian's_Palace)",
+      "licence": "CC BY-SA 4.0",
+      "lonlat": [
+       16.44111,
+       43.50806
+      ],
+      "read": "search-summary",
+      "date": "2026-12-30",
+      "note": "about 65 m away, the palace gate the market sits outside"
+     }
+    ]
+   },
+   "arrival": {
+    "status": "confirmed",
+    "text": "Beside the Silver Gate, on the east side of Diocletian's Palace: arrive on foot",
+    "sources": [
+     {
+      "publisher": "Tourist Board of Split",
+      "url": "https://visitsplit.com/en/1438/feel-and-taste-split",
+      "kind": "official",
+      "read": "search-summary",
+      "date": "2026-12-30"
+     },
+     {
+      "publisher": "Wikipedia, Silver Gate",
+      "url": "https://en.wikipedia.org/wiki/Silver_Gate_(Diocletian's_Palace)",
+      "kind": "independent",
+      "read": "search-summary",
+      "date": "2026-12-30"
+     }
+    ],
+    "pin": null
+   },
+   "publicAccess": "confirmed",
+   "restriction": null,
+   "why": "The city’s daily fruit, vegetable and flower market, under the palace walls.",
+   "facts": [
+    {
+     "topic": "access",
+     "text": "Public market, free to browse; go in the morning",
+     "status": "confirmed",
+     "sources": [
+      {
+       "publisher": "Tourist Board of Split",
+       "url": "https://visitsplit.com/en/2336/split-on-a-budget-top-five-free-things-to-do",
+       "kind": "official",
+       "read": "search-summary",
+       "date": "2026-12-30"
+      },
+      {
+       "publisher": "Tourist Board of Split",
+       "url": "https://visitsplit.com/en/1438/feel-and-taste-split",
+       "kind": "official",
+       "read": "search-summary",
+       "date": "2026-12-30"
+      }
+     ]
+    },
+    {
+     "topic": "hours",
+     "text": "One guide says daily 6 am to 2 pm, with growers’ stalls gone before noon. Holiday hours not found",
+     "status": "unconfirmed",
+     "sources": [
+      {
+       "publisher": "Table Journey",
+       "url": "https://tablejourney.com/croatia/split/markets/pazar-central-green-market/",
+       "kind": "independent",
+       "read": "search-summary",
+       "date": "2026-12-30"
+      }
+     ]
+    }
+   ],
+   "photo": {
+    "file": "File:Split - Stari Pazar Tržnica (49019144511).jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Split_-_Stari_Pazar_Tr%C5%BEnica_(49019144511).jpg",
+    "author": "Fred Romero",
+    "licence": "CC BY 2.0",
+    "licenceRead": "second-wave research pack; file page not re-read",
+    "looked": false
+   },
+   "photoNote": "Not looked at. The pack says the file our record uses now (Pazar (54592).jpg) could not be opened: check it and replace it with this one if so.",
+   "reasons": [
+    "The tourist board confirms a public market, and the map points agree within 70 m. The operator’s page (trznicesplit.com) did not come up in searches: show no hours until it is read."
+   ]
+  },
+  {
+   "id": "hr-ribarnica",
+   "name": "Ribarnica fish market, Split",
+   "kind": "heritage",
+   "appKind": "market",
+   "status": "ready",
+   "existing": "osm:w122773766",
+   "location": {
+    "status": "confirmed",
+    "lonlat": [
+     16.43739,
+     43.50911
+    ],
+    "records": [
+     {
+      "source": "OpenStreetMap",
+      "url": "https://www.openstreetmap.org/way/122773766",
+      "licence": "ODbL",
+      "lonlat": [
+       16.43739,
+       43.50911
+      ],
+      "read": "our-catalogue",
+      "date": "2026-12-30",
+      "note": "the point our catalogue already holds"
+     },
+     {
+      "source": "Wikipedia (Croatian), protected monuments list",
+      "url": "https://hr.wikipedia.org/wiki/Wikipedija:Wiki_voli_spomenike/Popis_spomenika_u_Splitsko-dalmatinskoj_%C5%BEupaniji",
+      "licence": "CC BY-SA 4.0",
+      "lonlat": [
+       16.4375,
+       43.50917
+      ],
+      "read": "search-summary",
+      "date": "2026-12-30",
+      "note": "about 11 m away, monument Z-5366"
+     }
+    ]
+   },
+   "arrival": {
+    "status": "confirmed",
+    "text": "Obrov 5, in the pedestrian centre by Marmontova Street: arrive on foot",
+    "sources": [
+     {
+      "publisher": "Tourist Board of Split",
+      "url": "https://visitsplit.com/en/1438/feel-and-taste-split",
+      "kind": "official",
+      "read": "search-summary",
+      "date": "2026-12-30"
+     },
+     {
+      "publisher": "Time Out Croatia",
+      "url": "https://www.timeout.com/croatia/shopping/ribarnica",
+      "kind": "independent",
+      "read": "search-summary",
+      "date": "2026-12-30"
+     }
+    ],
+    "pin": null
+   },
+   "publicAccess": "confirmed",
+   "restriction": null,
+   "why": "A small Art Nouveau market hall, still where locals buy the morning’s catch.",
+   "facts": [
+    {
+     "topic": "access",
+     "text": "Working public fish market, more than 120 years old; free to look around, best in the morning",
+     "status": "confirmed",
+     "sources": [
+      {
+       "publisher": "Tourist Board of Split",
+       "url": "https://visitsplit.com/en/1438/feel-and-taste-split",
+       "kind": "official",
+       "read": "search-summary",
+       "date": "2026-12-30"
+      },
+      {
+       "publisher": "Tourist Board of Split",
+       "url": "https://visitsplit.com/en/2336/split-on-a-budget-top-five-free-things-to-do",
+       "kind": "official",
+       "read": "search-summary",
+       "date": "2026-12-30"
+      }
+     ]
+    },
+    {
+     "topic": "hours",
+     "text": "Mornings only. Guides disagree on Sundays: 6.30 am to noon, or closed. Holiday hours not found",
+     "status": "unconfirmed",
+     "sources": [
+      {
+       "publisher": "Time Out Croatia",
+       "url": "https://www.timeout.com/croatia/shopping/ribarnica",
+       "kind": "independent",
+       "read": "search-summary",
+       "date": "2026-12-30"
+      },
+      {
+       "publisher": "Table Journey",
+       "url": "https://tablejourney.com/croatia/split/markets/ribarnica-fish-market/",
+       "kind": "independent",
+       "read": "search-summary",
+       "date": "2026-12-30"
+      }
+     ]
+    },
+    {
+     "topic": "works",
+     "text": "The nearby Riva waterfront is due to be rebuilt in stages, possibly from November 2026. No sign it closes the market",
+     "status": "unconfirmed",
+     "sources": [
+      {
+       "publisher": "Croatia Week",
+       "url": "https://www.croatiaweek.com/split-riva-reconstruction-2026/",
+       "kind": "independent",
+       "read": "search-summary",
+       "date": "2026-12-30"
+      }
+     ]
+    }
+   ],
+   "photo": {
+    "file": "File:Fish market in Split 20250329 01.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Fish_market_in_Split_20250329_01.jpg",
+    "author": "Argo Navis",
+    "licence": "CC BY-SA 4.0",
+    "licenceRead": "second-wave research pack; file page not re-read",
+    "looked": false
+   },
+   "photoNote": "Not looked at. Author and licence come from the research pack: re-read the file page.",
+   "reasons": [
+    "The tourist board and guides agree on public entry and the address; map points agree within 11 m. The operator’s page (trznicesplit.com) did not come up in searches: show no Sunday hours until it is read."
+   ]
+  },
+  {
+   "id": "hr-veliki-slap",
+   "name": "Veliki slap, Plitvice Lakes (Programme A)",
+   "kind": "waterfall",
+   "status": "ready",
+   "existing": "osm:n1364851115",
+   "seeAlso": [
+    "osm:r10047860",
+    "pick:plitvice-lakes"
+   ],
+   "location": {
+    "status": "confirmed",
+    "lonlat": [
+     15.6079,
+     44.90254
+    ],
+    "records": [
+     {
+      "source": "OpenStreetMap",
+      "url": "https://www.openstreetmap.org/node/1364851115",
+      "licence": "ODbL",
+      "lonlat": [
+       15.6079,
+       44.90254
+      ],
+      "read": "our-catalogue",
+      "date": "2026-12-30",
+      "note": "the point our catalogue already holds"
+     },
+     {
+      "source": "Wikipedia (Croatian)",
+      "url": "https://hr.wikipedia.org/wiki/Veliki_slap",
+      "licence": "CC BY-SA 4.0",
+      "lonlat": [
+       15.60889,
+       44.9025
+      ],
+      "read": "search-summary",
+      "date": "2026-12-30",
+      "note": "about 78 m away"
+     }
+    ]
+   },
+   "arrival": {
+    "status": "confirmed",
+    "text": "Entrance 1 (Rastovača), with paid parking, then on foot",
+    "sources": [
+     {
+      "publisher": "Plitvice Lakes National Park",
+      "url": "https://np-plitvicka-jezera.hr/en/plan-your-visit/istrazite-jezera/how-to-get-here/",
+      "kind": "official",
+      "read": "search-summary",
+      "date": "2026-12-30"
+     },
+     {
+      "publisher": "Wikipedia (Croatian)",
+      "url": "https://hr.wikipedia.org/wiki/Veliki_slap",
+      "kind": "independent",
+      "read": "search-summary",
+      "date": "2026-12-30"
+     }
+    ],
+    "pin": [
+     15.611194,
+     44.904972
+    ]
+   },
+   "publicAccess": "confirmed",
+   "restriction": null,
+   "why": "Often called Croatia’s highest waterfall, a short way in from the northern gate and on the part of the lakes that opens in winter.",
+   "facts": [
+    {
+     "topic": "entrance",
+     "text": "The park gives Entrance 1 as 44°54'17.9\"N 15°36'40.3\"E. Visitor parking is paid on leaving",
+     "status": "confirmed",
+     "sources": [
+      {
+       "publisher": "Plitvice Lakes National Park",
+       "url": "https://np-plitvicka-jezera.hr/en/plan-your-visit/istrazite-jezera/how-to-get-here/",
+       "kind": "official",
+       "read": "search-summary",
+       "date": "2026-12-30"
+      }
+     ]
+    },
+    {
+     "topic": "winter",
+     "text": "The Lower Lakes are open and the Upper Lakes closed, usually until early April. Take care on ice",
+     "status": "confirmed",
+     "sources": [
+      {
+       "publisher": "Plitvice Lakes National Park",
+       "url": "https://np-plitvicka-jezera.hr/en/plan-your-visit/current-conditions-alerts/",
+       "kind": "official",
+       "read": "search-summary",
+       "date": "2026-12-30"
+      },
+      {
+       "publisher": "Plitvice Lakes National Park",
+       "url": "https://np-plitvicka-jezera.hr/en/faq/",
+       "kind": "official",
+       "read": "search-summary",
+       "date": "2026-12-30"
+      }
+     ]
+    },
+    {
+     "topic": "hours",
+     "text": "Two current park pages differ: tickets 8 am to 1 pm (December notice) or 8 am to 3 pm (hours page); parking 7 am to 5 pm on both",
+     "status": "unconfirmed",
+     "sources": [
+      {
+       "publisher": "Plitvice Lakes National Park",
+       "url": "https://np-plitvicka-jezera.hr/en/winter-at-plitvice-lakes-4/",
+       "kind": "official",
+       "read": "search-summary",
+       "date": "2026-12-30"
+      },
+      {
+       "publisher": "Plitvice Lakes National Park",
+       "url": "https://np-plitvicka-jezera.hr/en/plan-your-visit/istrazite-jezera/hours-of-operation/",
+       "kind": "official",
+       "read": "search-summary",
+       "date": "2026-12-30"
+      }
+     ]
+    },
+    {
+     "topic": "route",
+     "text": "Programme A stays in the Lower Lakes, the part open in winter",
+     "status": "confirmed",
+     "sources": [
+      {
+       "publisher": "Plitvice Lakes National Park",
+       "url": "https://np-plitvicka-jezera.hr/en/discover-the-magic-tips-and-tricks-for-your-visit-to-the-plitvice-lakes-national-park/",
+       "kind": "official",
+       "read": "search-summary",
+       "date": "2026-12-30"
+      }
+     ]
+    },
+    {
+     "topic": "length",
+     "text": "The pack quotes the park as 3.5 km and 2 to 3 hours, circular. Not seen again in this check",
+     "status": "unconfirmed",
+     "sources": [
+      {
+       "publisher": "Plitvice Lakes National Park",
+       "url": "https://np-plitvicka-jezera.hr/en/plan-your-visit/istrazite-jezera/activities/lake-tour-programmes/",
+       "kind": "official",
+       "read": "search-summary",
+       "date": "2026-12-30"
+      }
+     ]
+    },
+    {
+     "topic": "old alert",
+     "text": "An old park home page still says “closed until further notice”. The conditions page says open: re-read it on the day",
+     "status": "unconfirmed",
+     "sources": [
+      {
+       "publisher": "Plitvice Lakes National Park",
+       "url": "https://np-plitvicka-jezera.hr/en/home-page-v2-0/",
+       "kind": "official",
+       "read": "search-summary",
+       "date": "2026-12-30"
+      }
+     ]
+    }
+   ],
+   "photo": {
+    "file": "File:Plitvicka jezera veliki slap.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Plitvicka_jezera_veliki_slap.jpg",
+    "author": "Antonio Pejić",
+    "licence": "CC BY-SA 4.0",
+    "licenceRead": "second-wave research pack; file page not re-read",
+    "looked": false
+   },
+   "photoNote": "Not looked at. Also check whether the national park asks for permission for commercial pictures.",
+   "reasons": [
+    "The park gives the entrance position, parking and winter status itself; two map records of the waterfall agree within 80 m. The arrival pin must be Entrance 1, never the waterfall."
+   ]
+  },
+  {
+   "id": "hr-mirabela",
+   "name": "Mirabela fortress, Omiš",
+   "alsoKnownAs": [
+    "Mirabella fort",
+    "Peovica"
+   ],
+   "kind": "lookout",
+   "status": "needs-more",
+   "existing": "osm:n839773043",
+   "location": {
+    "status": "confirmed",
+    "lonlat": [
+     16.69346,
+     43.44489
+    ],
+    "records": [
+     {
+      "source": "OpenStreetMap",
+      "url": "https://www.openstreetmap.org/node/839773043",
+      "licence": "ODbL",
+      "lonlat": [
+       16.69346,
+       43.44489
+      ],
+      "read": "our-catalogue",
+      "date": "2026-12-30",
+      "note": "the point our catalogue already holds"
+     },
+     {
+      "source": "Wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Mirabella_Fortress_(Peovica)",
+      "licence": "CC BY-SA 4.0",
+      "lonlat": [
+       16.694,
+       43.444833
+      ],
+      "read": "search-summary",
+      "date": "2026-12-30",
+      "note": "about 44 m away"
+     },
+     {
+      "source": "Burgenwelt castle guide",
+      "url": "https://www.burgenwelt.org/kroatien/omis/burgenwelt_omis.pdf",
+      "licence": "not open data",
+      "lonlat": [
+       16.693767,
+       43.444881
+      ],
+      "read": "search-summary",
+      "date": "2026-12-30",
+      "note": "about 25 m away; used only to compare"
+     }
+    ]
+   },
+   "arrival": {
+    "status": "confirmed",
+    "text": "Stairs from beside St Michael's Church in the old town, about ten minutes up, steep in places",
+    "sources": [
+     {
+      "publisher": "City of Omiš",
+      "url": "https://omis.hr/gradska-uprava/vlastiti-pogon/tvrdava-mirabela/",
+      "kind": "official",
+      "read": "search-summary",
+      "date": "2026-12-30"
+     },
+     {
+      "publisher": "Omiš Tourist Board",
+      "url": "https://www.visitomis.hr/en/omis-u-1-3-or-7-days/omis-in-a-day",
+      "kind": "official",
+      "read": "search-summary",
+      "date": "2026-12-30"
+     }
+    ],
+    "pin": null
+   },
+   "publicAccess": "confirmed",
+   "restriction": "Closed 15 October to 15 April except by arrangement with the city",
+   "facts": [
+    {
+     "topic": "season",
+     "text": "Open 8.30 am to 10 pm from 15 May to 15 September, 9 am to 8 pm from 15 April to 15 May and 15 September to 15 October. At other times only by arrangement",
+     "status": "confirmed",
+     "sources": [
+      {
+       "publisher": "City of Omiš",
+       "url": "https://omis.hr/gradska-uprava/vlastiti-pogon/tvrdava-mirabela/",
+       "kind": "official",
+       "read": "search-summary",
+       "date": "2026-12-30"
+      }
+     ]
+    },
+    {
+     "topic": "cost",
+     "text": "€4, or €6 from June to September",
+     "status": "confirmed",
+     "sources": [
+      {
+       "publisher": "City of Omiš",
+       "url": "https://omis.hr/gradska-uprava/vlastiti-pogon/tvrdava-mirabela/",
+       "kind": "official",
+       "read": "search-summary",
+       "date": "2026-12-30"
+      }
+     ]
+    },
+    {
+     "topic": "hazard",
+     "text": "Steep steps, and a visitor reports a metal ladder at the top",
+     "status": "unconfirmed",
+     "sources": [
+      {
+       "publisher": "Wanderlog",
+       "url": "https://wanderlog.com/place/details/209199",
+       "kind": "independent",
+       "read": "search-summary",
+       "date": "2026-12-30"
+      }
+     ]
+    }
+   ],
+   "photo": null,
+   "photoNote": "No photo confirmed. None looked at.",
+   "reasons": [
+    "A summer place: everything is settled except that the app has no way to hold it back until 15 April. Ready to add once it can, or in April."
+   ]
+  },
+  {
+   "id": "hr-radmanove-mlinice",
+   "name": "Radmanove Mlinice, Cetina Canyon",
+   "kind": "scenic",
+   "status": "needs-more",
+   "location": {
+    "status": "unconfirmed",
+    "lonlat": [
+     16.75112,
+     43.43845
+    ],
+    "records": [
+     {
+      "source": "Mapcarta (OpenStreetMap data)",
+      "url": "https://mapcarta.com/N1597654623",
+      "licence": "ODbL",
+      "lonlat": [
+       16.75112,
+       43.43845
+      ],
+      "read": "search-summary",
+      "date": "2026-12-30"
+     }
+    ]
+   },
+   "arrival": {
+    "status": "confirmed",
+    "text": "About 6 km up the Cetina from Omiš, on the river road; visitors report free parking on site",
+    "sources": [
+     {
+      "publisher": "Radmanove Mlinice (operator)",
+      "url": "https://mlinice.com/en/",
+      "kind": "official",
+      "read": "search-summary",
+      "date": "2026-12-30"
+     },
+     {
+      "publisher": "Kroati.de",
+      "url": "https://www.kroati.de/kroatien-infos/radmanove-mlinice.html",
+      "kind": "independent",
+      "read": "search-summary",
+      "date": "2026-12-30"
+     },
+     {
+      "publisher": "Tripadvisor (visitor reports)",
+      "url": "https://www.tripadvisor.com/Restaurant_Review-g15359488-d8326484-Reviews-or60-Radmanove_Mlinice-Podaspilje_Split_Dalmatia_County_Dalmatia.html",
+      "kind": "independent",
+      "read": "search-summary",
+      "date": "2026-12-30"
+     }
+    ],
+    "pin": null
+   },
+   "publicAccess": "confirmed",
+   "restriction": null,
+   "facts": [
+    {
+     "topic": "hazard",
+     "text": "Rocks fell about 70 m onto this road in an earlier year. No current closure was found: check before driving, above all after rain",
+     "status": "unconfirmed",
+     "sources": [
+      {
+       "publisher": "Dnevnik.hr",
+       "url": "https://dnevnik.hr/vijesti/hrvatska/kamene-gromade-pale-na-cestu-omis-radmanove-mlinice-nije-bilo-vozila---762661.html",
+       "kind": "independent",
+       "read": "search-summary",
+       "date": "2026-12-30"
+      }
+     ]
+    },
+    {
+     "topic": "season",
+     "text": "Opening season not found",
+     "status": "unconfirmed",
+     "sources": [
+      {
+       "publisher": "Radmanove Mlinice (operator)",
+       "url": "https://mlinice.com/en/",
+       "kind": "official",
+       "read": "search-summary",
+       "date": "2026-12-30"
+      }
+     ]
+    }
+   ],
+   "photo": {
+    "file": "File:Radmanove mlinice.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Radmanove_mlinice.jpg",
+    "author": "Mudroslov",
+    "licence": "CC BY-SA 4.0",
+    "licenceRead": "second-wave research pack; file page not re-read",
+    "looked": false
+   },
+   "photoNote": "Not looked at. Author and licence come from the research pack: re-read the file page.",
+   "reasons": [
+    "Only one map record, no opening season, and a road with a rockfall history."
+   ]
+  }
+ ]
+}

@@ -1,5 +1,7 @@
+import { fmtKm } from './units';
 import { LonLat, haversine } from './geo';
 import { ISO_COUNTRIES } from '../data/countries';
+import { indexPlaces, matchPlaces } from './placeMatch';
 
 /**
  * Where a community post is, for finding posts by destination: always the TAGGED PUBLIC PLACE's
@@ -232,8 +234,8 @@ export function postsIn<P extends { region?: PostRegion; place: { lonlat: LonLat
 
 /** "Australia › South Australia › Fleurieu Peninsula" for a region scope (names from the index or the static list). */
 export function scopeCrumbs(scope: FeedScope, nodes: Map<string, RegionNode>): string[] {
-  if (scope.kind === 'all') return ['Worldwide'];
-  if (scope.kind === 'nearby') return [`Nearby · within ${scope.km} km`];
+  if (scope.kind === 'all') return ['Everywhere'];
+  if (scope.kind === 'nearby') return [`Nearby · within ${fmtKm(scope.km * 1000, 0)}`];
   if (scope.kind === 'place') return [scope.sub ? `${scope.name}, ${scope.sub}` : scope.name];
   const keys = [scope.country, scope.admin && scope.admin !== '-' && `${scope.country}/${scope.admin}`, scope.destination && `${scope.country}/${scope.admin ?? '-'}/${scope.destination}`].filter((x): x is string => !!x);
   return keys.map((k, i) => nodes.get(k)?.name ?? (i === 0 ? COUNTRIES[k] ?? k : k.split('/').pop()!.replace(/-/g, ' ')));
@@ -267,6 +269,13 @@ export function placeOptions(nodes: Map<string, RegionNode>, text: string, limit
   }
   // a country with posts found by another of its names ("USA", "Holland")
   if (q) for (const n of nodes.values()) if (n.level === 'country' && !out.some((o) => o.key === n.key) && (COUNTRY_ALIASES[n.key] ?? []).some((a) => slug(a).includes(q))) out.push({ key: n.key, name: n.name, sub: 'Country', count: n.count, level: 'country' });
+  // nothing by that spelling: names that are nearly it, marked so (picking one is up to the person).
+  // Not for short words, which may simply be another place (Nice isn't a slip for Niue)
+  if (q.length > 5 && !out.length) {
+    const known: PlaceOption[] = [...[...nodes.values()].map((n) => ({ key: n.key, name: n.name, sub: sub(n), count: n.count, level: n.level })),
+      ...Object.entries(COUNTRIES).filter(([c]) => !nodes.has(c)).map(([key, name]) => ({ key, name, sub: 'Country · no posts yet', count: 0, level: 'country' as const }))];
+    return matchPlaces(indexPlaces(known, (o) => [o.name, ...(COUNTRY_ALIASES[o.key] ?? [])]), text, Math.min(limit, 6)).map((m) => ({ ...m.item, sub: ['Similar name', m.item.sub].filter(Boolean).join(' · ') }));
+  }
   const rank = { country: 0, admin: 1, destination: 2 };
   return out.sort((a, b) => (b.count > 0 ? 1 : 0) - (a.count > 0 ? 1 : 0) || (q ? 0 : rank[a.level] - rank[b.level]) || b.count - a.count || a.name.localeCompare(b.name)).slice(0, limit);
 }

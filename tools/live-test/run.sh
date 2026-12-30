@@ -48,7 +48,7 @@ if [ "${ONLY:-}" != pictures ]; then
 for f in "$HERE"/flows/[0-9]*.yaml; do
   n=$(basename "$f" .yaml)
   [ "${ONLY:-}" = store ] && break
-  [ -n "$FROM" ] && [ "$n" != 00-setup ] && [[ "$n" < "$FROM" ]] && continue # passed or failed on the first phone
+  [ -n "$FROM" ] && [ "$n" != 00-setup ] && { [ "$FROM" = 17-update ] || [[ "$n" < "$FROM" ]]; } && continue # passed or failed on the first phone
   T0=$(date +%s); AGAIN=
   for try in 1 2; do
   SEEN=$(cat "$OUT/touches.txt" 2>/dev/null | wc -l)

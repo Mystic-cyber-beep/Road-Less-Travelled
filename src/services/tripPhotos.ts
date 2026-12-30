@@ -9,7 +9,10 @@ import { Photo } from './sync';
  * they're backed up (to your own private folder) only once the cloud backup has a place for
  * them. Stored resized, like place photos.
  */
-export interface TripPhoto extends Photo { at?: number }
+export interface TripPhoto extends Photo {
+  /** when it was ADDED here, not when it was taken (the picture's own time isn't read) */
+  at?: number;
+}
 
 export async function tripPhotos(journeyId: string): Promise<TripPhoto[]> {
   const db = await getDb();
