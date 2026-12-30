@@ -62,7 +62,7 @@ export default function HowLong() {
           <>
             <T style={{ ...words, marginBottom: 6 }}>We’ll find places near you that fit, with time to get there, look around and get back.</T>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
-              {TIMES.map((x) => <Tile key={x.m} t={t} label={x.label} onPress={() => pick(x.m)} />)}
+              {TIMES.map((x) => <Tile key={x.m} testID={`time-${x.m}`} t={t} label={x.label} onPress={() => pick(x.m)} />)}
             </View>
             {picked === 'by' ? (
               <View style={{ borderRadius: 22, backgroundColor: t.card, padding: 14, gap: 12 }}>
@@ -114,8 +114,8 @@ export default function HowLong() {
   );
 }
 
-const Tile = ({ t, label, onPress, wide }: { t: Theme; label: string; onPress: () => void; wide?: boolean }) => (
-  <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={label} style={({ pressed }) => [{ minHeight: wide ? 60 : 84, borderRadius: 22, backgroundColor: wide ? t.card : t.cta, alignItems: 'center', justifyContent: 'center', padding: 10 }, wide ? null : { flexBasis: '45%', flexGrow: 1 }, pressed && { opacity: 0.85 }]}>
+const Tile = ({ t, label, onPress, wide, testID }: { testID?: string; t: Theme; label: string; onPress: () => void; wide?: boolean }) => (
+  <Pressable testID={testID} onPress={onPress} accessibilityRole="button" accessibilityLabel={label} style={({ pressed }) => [{ minHeight: wide ? 60 : 84, borderRadius: 22, backgroundColor: wide ? t.card : t.cta, alignItems: 'center', justifyContent: 'center', padding: 10 }, wide ? null : { flexBasis: '45%', flexGrow: 1 }, pressed && { opacity: 0.85 }]}>
     <T cap={1.3} center style={{ color: wide ? t.text : t.ctaText, fontFamily: 'Barlow_700Bold', fontSize: wide ? 20 : 27, lineHeight: wide ? 25 : 32 }}>{label}</T>
   </Pressable>
 );

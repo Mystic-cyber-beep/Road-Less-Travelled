@@ -79,7 +79,7 @@ export default function GemNearby() {
       <T variant="label">Time for the whole outing</T>
       <Row gap={8} style={{ marginTop: -6 }}>
         {GEM_TIMES.map((g) => (
-          <Pressable key={g.min} onPress={() => setMinutes(g.min)} accessibilityRole="radio" accessibilityState={{ selected: minutes === g.min }} accessibilityLabel={`${g.label} in all`}
+          <Pressable key={g.min} testID={`time-${g.min}`} onPress={() => setMinutes(g.min)} accessibilityRole="radio" accessibilityState={{ selected: minutes === g.min }} accessibilityLabel={`${g.label} in all`}
             style={{ flex: 1, alignItems: 'center', justifyContent: 'center', minHeight: 48, paddingHorizontal: 4, paddingVertical: 6, borderRadius: radius.pill, backgroundColor: minutes === g.min ? t.primary : t.card, borderWidth: 1, borderColor: minutes === g.min ? t.primary : t.border }}>
             <T center cap={1.25} numberOfLines={2} style={{ fontWeight: '800', color: minutes === g.min ? t.primaryText : t.text }}>{g.label}</T>
           </Pressable>
