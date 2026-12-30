@@ -4,9 +4,10 @@ import React, { forwardRef, memo, useEffect, useImperativeHandle, useMemo, useRe
 import { AccessibilityInfo, Image, View } from 'react-native';
 import { LonLat, simplify } from '../core/geo';
 import { Item, MODE_INFO, Mode, Timeline, playedOf, splitAtDateLine, travelOf } from '../core/tripStory';
-import { onFoot, spriteOf } from '../core/vehicleMarkers';
+import { onFoot, spriteOf, walkerOf } from '../core/vehicleMarkers';
 import { WALK_COLOR } from '../core/walk';
-import { ART } from '../data/markerArt';
+import { artOf, useFigures } from '../services/figures';
+import { useLook } from '../services/mapLook';
 import { useMapStyle } from '../services/mapStyle';
 import { useTheme } from '../theme';
 import { MapSource } from './MapSource';
@@ -90,7 +91,9 @@ const StopDot = memo(function StopDot({ n, on }: { n: number; on: boolean }) {
 /** The miniature for how this leg was travelled; a plane, train or boat is an icon on a disc. */
 export function Mover({ mode, heading, walking = false, size = 58 }: { mode: Mode; heading: number | null; walking?: boolean; size?: number }) {
   const t = useTheme();
-  const { sprite, icon } = MODE_INFO[mode], last = useRef<number | null>(null);
+  const { sprite: kind, icon } = MODE_INFO[mode], me = walkerOf(useLook()), sprite = kind === 'walk' && me !== 'dot' ? me : kind; // on foot it is you, as you look on the map
+  useFigures(sprite);
+  const last = useRef<number | null>(null);
   if (heading != null) last.current = heading;
   const h = heading ?? last.current;
   const [step, setStep] = useState(false);
@@ -102,5 +105,5 @@ export function Mover({ mode, heading, walking = false, size = 58 }: { mode: Mod
     </View>
   );
   const pic = spriteOf(sprite, h, 0, steps ? (step ? 1 : 2) : 0);
-  return <Image source={ART[sprite === '4wd' ? 'fourwd' : sprite][pic.n]} resizeMode="contain" fadeDuration={0} style={{ width: size, height: size, transform: [{ rotate: `${pic.turn}deg` }] }} />;
+  return <Image source={artOf(sprite)[pic.n]} resizeMode="contain" fadeDuration={0} style={{ width: size, height: size, transform: [{ rotate: `${pic.turn}deg` }] }} />;
 }

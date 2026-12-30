@@ -5,8 +5,9 @@ import { AccessibilityInfo, AppState } from 'react-native';
 import { LonLat } from '../core/geo';
 import { LiveMember, LiveSession, memberLine, visible } from '../core/live';
 import { LastTrip, MeRec, QUIET_MS, Seen, WALKED_M, meLook, stepSeen } from '../core/meOnMap';
-import { MarkerId, Motion, accuracyRing, behind, fadingTrail, metresPerPoint, onFoot, spriteOf, stepMotion, trailMetres } from '../core/vehicleMarkers';
-import { ART, STEPS } from '../data/markerArt';
+import { Marker, Motion, accuracyRing, behind, fadingTrail, metresPerPoint, onFoot, spriteOf, stepMotion, trailMetres, walkerOf } from '../core/vehicleMarkers';
+import { STEPS } from '../data/markerArt';
+import { Picture, artOf, ready, useFigures } from '../services/figures';
 import { useEye } from '../state/mapState';
 import { useLive } from '../services/live';
 import { lastTrip, useLook } from '../services/mapLook';
@@ -14,18 +15,19 @@ import { mapInk, useMapNight } from '../services/mapStyle';
 import { useApp } from '../state/store';
 import { useTheme } from '../theme';
 
-type Drawn = Exclude<MarkerId, 'dot'>;
-const artOf = (m: Drawn) => ART[m === '4wd' ? 'fourwd' : m];
+type Drawn = Exclude<Marker, 'dot'>;
 /** The picture for lists and choices: a three-quarter view. */
-export const markerPicture = (m: Drawn): number => artOf(m)[spriteOf(m, null, 0).n];
+export const markerPicture = (m: Drawn): Picture => artOf(m)[spriteOf(m, null, 0).n];
 const imageName = (m: Drawn, n: number) => `rlt-m-${m}-${n}`;
-const SETS = new globalThis.Map<Drawn, Record<string, number>>();
-const setOf = (m: Drawn) => { let x = SETS.get(m); if (!x) { x = Object.fromEntries(artOf(m).map((v, n) => [imageName(m, n), v])); SETS.set(m, x); } return x; };
+const SETS = new globalThis.Map<Drawn, Record<string, number | { source: Picture }>>();
+const setOf = (m: Drawn) => { let x = SETS.get(m); if (!x) { x = Object.fromEntries(artOf(m).map((v, n) => [imageName(m, n), typeof v === 'number' ? v : { source: v }])); SETS.set(m, x); } return x; };
 const COMMON = { 'rlt-m-nib': require('../../assets/markers/nib.png') as number, 'rlt-m-steps': STEPS };
 /** Only the markers in use are loaded: yours for driving and walking, and those of people sharing with you. */
 export function MarkerImages({ sessions }: { sessions: LiveSession[] }) {
   const look = useLook();
-  const ids = [...new Set<MarkerId>([look.drive, look.walk, ...sessions.flatMap((s) => s.members.map((m) => m.marker))])].filter((m): m is Drawn => m !== 'dot').sort();
+  const all: Marker[] = [look.drive, walkerOf(look), ...sessions.flatMap((s) => s.members.map((m) => m.marker))];
+  useFigures(...all);
+  const ids = [...new Set(all.map(ready))].filter((m): m is Drawn => m !== 'dot').sort();
   return <><Images images={COMMON} />{ids.map((m) => <Images key={m} images={setOf(m)} />)}</>;
 }
 
@@ -146,7 +148,8 @@ export function MeMarker() {
   }, [pos, me.color]);
   const sharing = live.sessions.some((s) => s.members.some((x) => x.me && x.sharing));
   const you = meLook(look, { rec, seen, motion: m, now: Date.now(), shared: sharing ? live.travel : null });
-  const { id } = you;
+  const id = ready(you.id);
+  useFigures(you.id);
   const trail = useMemo((): GeoJSON.FeatureCollection => {
     const lat = track?.[track.length - 1]?.[1] ?? 0;
     return {
@@ -201,22 +204,23 @@ export function PeopleLayers({ sessions, now, onPress }: { sessions: LiveSession
   const t = useTheme();
   const list = useMemo(() => sessions.flatMap((s) => visible(s, now).filter((m) => !m.me).map((m) => ({ s, m }))), [sessions, now]);
   const eye = useEye();
+  const drawn = useFigures(...list.map(({ m }) => m.marker));
   const still = useStill();
   const stride = useStride(!still && list.some(({ m }) => onFoot(m.marker) && m.pos!.moving && memberLine(m, now).fresh !== 'old'));
   const fc = useMemo((): GeoJSON.FeatureCollection => ({
     type: 'FeatureCollection',
     features: list.map(({ s, m }) => {
-      const l = memberLine(m, now), old = l.fresh === 'old', p = m.pos!;
-      const pic = m.marker === 'dot' ? null : spriteOf(m.marker, p.heading, eye.bearing, p.moving && !old ? stride : 0);
+      const l = memberLine(m, now), old = l.fresh === 'old', p = m.pos!, as = ready(m.marker);
+      const pic = as === 'dot' ? null : spriteOf(as, p.heading, eye.bearing, p.moving && !old ? stride : 0);
       return {
         type: 'Feature', geometry: { type: 'Point', coordinates: [p.lon, p.lat] },
         properties: {
           key: `${s.id}|${m.id}`, color: m.color, name: m.name, line: `${l.state} · ${l.when}${l.rough ? '\nrough location' : ''}`, o: old ? 0.6 : 1,
-          icon: m.marker === 'dot' ? '' : imageName(m.marker, pic!.n), walk: onFoot(m.marker) ? 1 : 0, turn: pic?.turn ?? p.heading ?? 0, nib: m.marker === 'dot' && p.heading != null && !old && p.moving ? 'rlt-m-nib' : '',
+          icon: as === 'dot' ? '' : imageName(as, pic!.n), walk: onFoot(m.marker) ? 1 : 0, turn: pic?.turn ?? p.heading ?? 0, nib: m.marker === 'dot' && p.heading != null && !old && p.moving ? 'rlt-m-nib' : '',
         },
       };
     }),
-  }), [list, now, eye.bearing, stride]);
+  }), [list, now, eye.bearing, stride, drawn]);
   const rings = useMemo((): GeoJSON.FeatureCollection => ({
     type: 'FeatureCollection',
     features: list.flatMap(({ m }) => { const r = accuracyRing([m.pos!.lon, m.pos!.lat], m.pos!.acc); return r ? [{ type: 'Feature' as const, properties: { color: m.color }, geometry: { type: 'Polygon' as const, coordinates: [r] } }] : []; }),
