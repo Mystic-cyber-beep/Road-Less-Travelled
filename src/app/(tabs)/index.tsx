@@ -655,7 +655,7 @@ function PanelView({ panel, setPanel, destination, wander, onSurprise, onExplore
           </ScrollView>
           <Row>
             <PinButton source={{ kind: 'place', place: p }} kind="secondary" size="md" style={{ flex: 1 }} />
-            <Button title="Directions" icon={fontScale > 1.3 ? undefined : 'navigate'} style={{ flex: 1.3 }} onPress={() => openGoogle(googleMapsUrl(p.lonlat, { navigate: true }))} />
+            <Button title="Directions" icon={fontScale > 1.3 ? undefined : 'navigate'} style={{ flex: fontScale > 1.3 ? 1.9 : 1.3 }} onPress={() => openGoogle(googleMapsUrl(p.lonlat, { navigate: true }))} />
           </Row>
         </View>
       );
@@ -891,7 +891,7 @@ function WelcomeCard({ km, featured, showDistance, week, autoLabel, autoOn, auto
       </View>
       {featured ? <T variant="small" numberOfLines={2} style={{ paddingHorizontal: 6, marginTop: -2 }}>{whyGo(featured)}</T> : null}
 
-      <Button title="Find an adventure" icon="arrow-forward" kind="cta" size="lg" onPress={() => (wanderer ? router.push('/plan') : router.navigate('/(tabs)/discoveries'))} />
+      <Button title="Find an adventure" icon="arrow-forward" kind="cta" size="lg" onPress={() => (wanderer ? router.push('/plan') : router.dismissTo('/(tabs)/discoveries'))} />
       <Row gap={10}>
         <Button title="Just wander" icon="compass" kind="secondary" onPress={onWander} style={{ flex: 1 }} />
         <Button title="Start recording" icon="play" onPress={onStart} style={{ flex: 1 }} />

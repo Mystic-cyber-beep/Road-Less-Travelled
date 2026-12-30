@@ -101,7 +101,7 @@ export function Button({ title, onPress, icon, kind = 'primary', size = 'md', di
       ]}
     >
       {loading ? <ActivityIndicator color={fg} /> : icon ? <Ionicons name={icon} size={fs + 4} color={fg} /> : null}
-      <Text style={{ color: fg, fontSize: fs, fontWeight: '700', letterSpacing: kind === 'cta' ? 0.4 : 0, flexShrink: 1, textAlign: 'center' }} numberOfLines={2} maxFontSizeMultiplier={1.4}>{title}</Text>
+      <Text style={{ color: fg, fontSize: fs, fontWeight: '700', letterSpacing: kind === 'cta' ? 0.4 : 0, flexShrink: 1, textAlign: 'center' }} numberOfLines={/\s/.test(title) ? 2 : 1} adjustsFontSizeToFit={!/\s/.test(title)} minimumFontScale={0.7} maxFontSizeMultiplier={1.4}>{title}</Text>
     </Pressable>
   );
 }
