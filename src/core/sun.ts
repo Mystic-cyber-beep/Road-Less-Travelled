@@ -1,3 +1,5 @@
+import { LonLat } from './geo';
+
 /**
  * Sunrise and sunset for a place and day (NOAA's simplified solar equations, within a couple of
  * minutes away from the poles). Returns null when the sun doesn't rise or set that day.
@@ -17,7 +19,23 @@ export function sunTimes(lon: number, lat: number, day: Date): { rise: Date; set
   return { rise: new Date(base + (noonUtcMin - 4 * ha) * 60000), set: new Date(base + (noonUtcMin + 4 * ha) * 60000) };
 }
 
-/** Local clock time at a place, using a whole-hour offset estimated from longitude when no zone is known. */
+const ZONES: Record<string, string> = { NZ: 'Pacific/Auckland', NO: 'Europe/Oslo', IT: 'Europe/Rome', HR: 'Europe/Zagreb', ID: 'Asia/Makassar' };
+
+/**
+ * The clock people use at a place we list: by state in Australia (only the parts of it where we list
+ * places), by country elsewhere. Undefined when we don't know it, so no time is shown as if we did.
+ */
+export function zoneOf(country: string, [lon, lat]: LonLat): string | undefined {
+  if (country === 'ID') return lon > 114.4 && lon < 120 ? ZONES.ID : undefined; // Bali and Lombok
+  if (country !== 'AU') return ZONES[country];
+  if (lon < 129) return 'Australia/Perth';
+  if (lon < 141) return lat < -26 ? 'Australia/Adelaide' : lon < 138 ? 'Australia/Darwin' : 'Australia/Brisbane';
+  if (lat < -39.5) return 'Australia/Hobart';
+  if (lat > -28.2) return 'Australia/Brisbane';
+  return lat < -36.1 ? 'Australia/Melbourne' : 'Australia/Sydney'; // the two keep the same time
+}
+
+/** Clock time in the given zone (the phone's own when none is given). */
 export function fmtClock(d: Date, timeZone?: string): string {
   try { return d.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit', ...(timeZone ? { timeZone } : {}) }); }
   catch { return d.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' }); }

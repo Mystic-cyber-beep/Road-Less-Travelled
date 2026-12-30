@@ -2,6 +2,7 @@ import { LonLat, haversine } from './geo';
 import { PLACE_KINDS, Place, PlaceKind, THEMED_KINDS, isChain, placeLabel } from './places';
 import { baseName, samePlace } from './canonical';
 import { dayName, dayState } from './hours';
+import { fmtKm } from './units';
 
 /**
  * A+ Adventure Planner: whole outings, not a random destination.
@@ -357,7 +358,7 @@ export function whyGo(c: OutingCandidate, prefs: OutingPrefs): string[] {
   const why: string[] = [];
   if (c.route) {
     if (c.info.description) why.push(c.info.description);
-    why.push(`About ${Math.round(c.route.km)} km of road: allow ${fmtDuration(scenicMin(c.route.km))} to drive it, with time to pull over`);
+    why.push(`About ${fmtKm(c.route.km * 1000, 0)} of road: allow ${fmtDuration(scenicMin(c.route.km))} to drive it, with time to pull over`);
     if (prefs.newRoads && c.exploredKmNear < 0.5) why.push('A road you haven’t driven before');
     return why;
   }
@@ -420,7 +421,7 @@ export function cautionsFor(c: Place & { curated?: OutingCandidate['curated'] },
   }
   if (c.route) {
     if (c.route.terrain === 'hills') out.push('Winding road: take it slowly and only stop where it’s safe to pull over');
-    out.push('From the app’s test list of scenic drives: check the route in Google Maps before you go');
+    out.push('From our own list of scenic drives: check the route on the map before you go');
     if (prefs.sealedOnly && !c.route.sealed) out.push('Not all sealed');
     return out;
   }
@@ -571,7 +572,7 @@ export function buildOutings(from: LonLat, cands: OutingCandidate[], prefs: Outi
     if (alternative?.longer) widen.push(`Nothing worthwhile fits in ${fmtBudget(budget)}. The nearest good outing, ${alternative.title}, needs about ${fmtBudget(alternative.minutes)} there and back (an estimate).`);
     else if (alternative) widen.push(`The good places here are too close to fill ${fmtBudget(budget)}. ${alternative.title} fits in about ${fmtBudget(alternative.minutes)} there and back (an estimate).`);
     else if (!named.some((c) => haversine(from, c.lonlat) <= 150_000 || (c.route && haversine(from, c.route.to) <= 150_000)))
-      widen.push('No checked places worth the trip are known within about 150 km of here yet. Rather than pad the day with ordinary spots, the planner leaves it empty: search the map for this area, or start somewhere else.');
+      widen.push(`No checked places worth the trip are known within about ${fmtKm(150_000, 0)} of here yet. Rather than pad the day with ordinary spots, the planner leaves it empty: search the map for this area, or start somewhere else.`);
     else if (budget < MAX_BUDGET) widen.push('Allow more time: there may be something special a little further away.');
     if (prefs.interests.length) widen.push('Add another interest, or choose “Anything good”.');
     if (prefs.stepFree) widen.push('Few places here are mapped as step-free yet: try without that filter and check each place.');
@@ -596,7 +597,7 @@ function buildOneWay(from: LonLat, finish: LonLat, named: OutingCandidate[], pre
     return {
       outings: [], searched: named.length, budgetMin: budget, direct: { km: d.km, min: d.min, tooLong: true },
       alternative: { title: 'The direct drive', totalMin: d.min, minutes: need, longer: true },
-      widen: [`The drive alone is about ${fmtDuration(d.min)} (${Math.round(d.km)} km, an estimate), longer than the ${fmtBudget(budget)} you have. Allow about ${fmtBudget(need)}, or choose a nearer finish.`],
+      widen: [`The drive alone is about ${fmtDuration(d.min)} (${fmtKm(d.km * 1000, 0)}, an estimate), longer than the ${fmtBudget(budget)} you have. Allow about ${fmtBudget(need)}, or choose a nearer finish.`],
     };
   }
   const outings = oneWayWithin(from, finish, named, prefs, budget, n, seed);

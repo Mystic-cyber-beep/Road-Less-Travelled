@@ -10,7 +10,8 @@ import { LonLat, haversine } from '../core/geo';
 import { fmtDuration } from '../core/outings';
 import { Place } from '../core/places';
 import { googleMapsUrl } from '../core/router';
-import { fmtClock, sunTimes } from '../core/sun';
+import { COUNTRIES } from '../core/postRegions';
+import { fmtClock, sunTimes, zoneOf } from '../core/sun';
 import { SCENIC_DRIVES, ScenicDrive } from '../data/scenicDrives';
 import { getHere } from '../services/exploreActions';
 import { showPlaceOnMap } from '../services/placeActions';
@@ -29,7 +30,6 @@ const FILTERS: { k: Filter; label: string; icon: string }[] = [
   { k: 'country', label: 'Country & forest', icon: 'leaf-outline' },
 ];
 const TIMES = [{ min: 45, label: '45 min' }, { min: 90, label: '1½ h' }, { min: 180, label: '3 h' }, { min: 0, label: 'Any time' }];
-const TZ: Record<string, string> = { AU: 'Australia/Adelaide', NZ: 'Pacific/Auckland', NO: 'Europe/Oslo' };
 
 /** Driving time estimate: winding scenic roads at about 50 km/h, plus a few minutes per town. */
 export const driveMinutes = (km: number, stops: number) => Math.round((km / 50) * 60 + stops * 3);
@@ -66,17 +66,17 @@ export default function ScenicDrives() {
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
         {FILTERS.map((f) => (
           <Pressable key={f.k} onPress={() => setFilter(f.k)} accessibilityRole="radio" accessibilityState={{ selected: filter === f.k }} accessibilityLabel={f.label}
-            style={{ flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, paddingVertical: 8, borderRadius: radius.pill, backgroundColor: filter === f.k ? t.header : t.card, borderWidth: 1, borderColor: filter === f.k ? t.header : t.border }}>
-            <Ionicons name={f.icon as any} size={15} color={filter === f.k ? t.cta : t.muted} />
-            <T variant="small" style={{ fontWeight: '800', color: filter === f.k ? '#fff' : t.text }}>{f.label}</T>
+            style={{ flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, paddingVertical: 6, minHeight: 44, borderRadius: radius.pill, backgroundColor: filter === f.k ? t.header : t.card, borderWidth: 1, borderColor: filter === f.k ? t.header : t.border }}>
+            <Ionicons name={f.icon as any} size={15} color={filter === f.k ? t.headerText : t.muted} />
+            <T variant="small" style={{ fontWeight: '800', color: filter === f.k ? t.headerText : t.text }}>{f.label}</T>
           </Pressable>
         ))}
       </ScrollView>
       <Row gap={8}>
         {TIMES.map((x) => (
           <Pressable key={x.min} onPress={() => setTime(x.min)} accessibilityRole="radio" accessibilityState={{ selected: time === x.min }} accessibilityLabel={`Time: ${x.label}`}
-            style={{ flex: 1, alignItems: 'center', paddingVertical: 8, borderRadius: radius.pill, backgroundColor: time === x.min ? t.primary : t.card, borderWidth: 1, borderColor: time === x.min ? t.primary : t.border }}>
-            <T variant="small" style={{ fontWeight: '800', color: time === x.min ? t.primaryText : t.text }}>{x.label}</T>
+            style={{ flex: 1, alignItems: 'center', justifyContent: 'center', minHeight: 44, paddingHorizontal: 4, paddingVertical: 4, borderRadius: radius.pill, backgroundColor: time === x.min ? t.primary : t.card, borderWidth: 1, borderColor: time === x.min ? t.primary : t.border }}>
+            <T variant="small" center cap={1.25} numberOfLines={2} style={{ fontWeight: '800', color: time === x.min ? t.primaryText : t.text }}>{x.label}</T>
           </Pressable>
         ))}
       </Row>
@@ -93,23 +93,24 @@ function DriveCard({ d, section, min, width }: { d: ScenicDrive; section: boolea
   const leg = section && d.section ? d.section : { from: d.from, to: d.to, via: d.via, km: d.km, name: d.name };
   const place: Place = { id: d.id, kind: 'scenic', name: d.name, lonlat: d.from, source: 'curated', info: { description: d.why }, route: { to: d.to, via: d.via, km: d.km, terrain: d.terrain, sealed: true } };
   const sun = sunTimes(leg.to[0], leg.to[1], new Date());
-  const tz = TZ[d.country ?? 'AU'];
+  const tz = zoneOf(d.country ?? 'AU', leg.to);
+  const country = COUNTRIES[d.country ?? 'AU'];
   const navigate = () => Linking.openURL(googleMapsUrl(leg.to, { waypoints: [leg.from, ...leg.via], navigate: true })).catch(() => {});
   return (
     <View style={{ borderRadius: radius.lg, overflow: 'hidden', backgroundColor: t.card, borderWidth: 1, borderColor: t.border }}>
       <PlacePhoto place={place} width={width} height={Math.round(width * 0.56)} compact sub={d.region} />
       <View style={{ padding: 14, gap: 6 }}>
-        <T variant="eyebrow" color={t.accentText}>{[d.region ?? 'South Australia', d.country && d.country !== 'AU' ? ({ NZ: 'New Zealand', NO: 'Norway' } as Record<string, string>)[d.country] : null].filter(Boolean).join(' · ')}</T>
+        <T variant="eyebrow" color={t.accentText}>{[d.region ?? 'South Australia', d.country && d.country !== 'AU' && !d.region?.includes(country) ? country : null].filter(Boolean).join(' · ')}</T>
         <T style={{ fontFamily: 'Barlow_700Bold', fontSize: 20, lineHeight: 25 }}>{section ? `${leg.name}` : d.name}</T>
         {section ? <T variant="small" color={t.primary} style={{ fontWeight: '800' }}>{`The shorter section of ${d.name}`}</T> : null}
         <T variant="small" style={{ fontWeight: '700', color: t.text }}>{`${fmtKm(leg.km * 1000, 0)} · about ${fmtDuration(min)} driving (estimate)`}</T>
         <T variant="small">{d.why}</T>
-        {sun ? <Row gap={6}><Ionicons name="partly-sunny-outline" size={14} color={t.muted} /><T variant="small">{`Today there: sunrise ${fmtClock(sun.rise, tz)}, sunset ${fmtClock(sun.set, tz)}`}</T></Row> : null}
+        {sun && tz ? <Row gap={6}><Ionicons name="partly-sunny-outline" size={14} color={t.muted} /><T variant="small">{`Today there: sunrise ${fmtClock(sun.rise, tz)}, sunset ${fmtClock(sun.set, tz)}`}</T></Row> : null}
         {d.check ? <Row gap={6} style={{ alignItems: 'flex-start' }}><Ionicons name="alert-circle-outline" size={14} color={t.accentText} style={{ marginTop: 2 }} /><T variant="small" style={{ flex: 1 }}>{d.check}</T></Row> : null}
         <RoutePreview from={leg.from} to={leg.to} stops={leg.via.map((ll, i) => ({ place: { id: `${d.id}:${i}`, kind: 'scenic', name: '', lonlat: ll, source: 'curated', info: {} } as any, main: false, reversed: false } as any))} width={width - 28} height={110} />
         {d.waypoints === 'towns' ? <T variant="small" color={t.muted}>The route goes through these towns in order; maps chooses the roads between them, so follow the route signs.</T> : null}
         {d.source ? (
-          <Pressable onPress={() => Linking.openURL(d.source!.url).catch(() => {})} accessibilityRole="link">
+          <Pressable onPress={() => Linking.openURL(d.source!.url).catch(() => {})} accessibilityRole="link" style={{ minHeight: 44, justifyContent: 'center' }}>
             <T variant="small" color={t.primary}>{`Source: ${d.source.label}`}</T>
           </Pressable>
         ) : <T variant="small" color={t.muted}>Source: Road Less Travelled’s reviewed list</T>}
@@ -117,7 +118,7 @@ function DriveCard({ d, section, min, width }: { d: ScenicDrive; section: boolea
           <Button title="Drive it" icon="navigate" style={{ flex: 1 }} onPress={navigate} />
           <Button title="Map" icon="map-outline" kind="secondary" style={{ flex: 0.7 }} onPress={() => showPlaceOnMap(place)} />
         </Row>
-        <PinButton source={{ kind: 'place', place }} kind="ghost" />
+        <PinButton source={{ kind: 'place', place }} kind="ghost" size="md" />
       </View>
     </View>
   );

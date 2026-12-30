@@ -18,6 +18,7 @@ import { DEFAULT_PREFS, Outing, OutingStop, arrivalOf, fmtDuration, recompute, w
 import { Pin } from '../../core/pins';
 import { planFromBoard } from '../../core/pins';
 import { DaysPlan, planMyDays, splitIntoDays } from '../../core/boardDays';
+import { setUnits } from '../../core/units';
 import { asPlace, catalogue } from '../catalogue';
 
 const UBUD: LonLat = [115.2625, -8.5069];
@@ -26,6 +27,7 @@ const ADELAIDE: LonLat = [138.6007, -34.9285];
 const VICTOR: LonLat = [138.6169, -35.5522];
 const NULLARBOR: LonLat = [130.0, -31.45];
 
+beforeAll(() => setUnits('km'));
 const report: string[] = [];
 afterAll(() => console.log(report.join('\n')));
 const say = (label: string, o: Outing | undefined) =>
