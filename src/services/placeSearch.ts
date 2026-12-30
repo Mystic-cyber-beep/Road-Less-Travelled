@@ -2,7 +2,7 @@ import { LonLat, haversine } from '../core/geo';
 import { EXACT, SURE, foldName, indexPlaces, matchPlaces } from '../core/placeMatch';
 import { COUNTRIES } from '../core/postRegions';
 import type { Pin } from '../core/pins';
-import { spellingsFor } from '../core/townNames';
+import { namesLike, spellingsFor } from '../core/townNames';
 import { catalogue, catalogueEntryFor, matchCatalogue, regionLabel, stateName } from './catalogue';
 import { Area, Place, SearchOptions, roughly, searchAreas, searchPlaces } from './geocode';
 
@@ -140,7 +140,9 @@ export async function lookUpAreas(typed: string, signal?: AbortSignal): Promise<
   const list = await searchAreas(typed.trim(), { pressed: true, signal });
   const named = (l: Area[]) => matchPlaces(indexPlaces(l, (a) => [a.name]), typed, 1).some((m) => m.score >= SURE);
   if (named(list)) return { list, sure: true, spellings: [] };
-  const [first, ...spellings] = spellingsFor(typed);
+  const likely = spellingsFor(typed);
+  // "Yankal": the start of a name, which the address service doesn't know by itself
+  const [first, ...spellings] = likely.length || list.length ? likely : namesLike(typed, 3);
   if (!first) return { list, sure: false, spellings };
   const more = await searchAreas(first, { pressed: true, signal }).catch((): Area[] => { if (signal?.aborted) throw new Error('Search stopped'); return []; });
   return { list: [...more, ...list.filter((a) => !more.some((m) => m.relationId === a.relationId))], sure: false, spellings };

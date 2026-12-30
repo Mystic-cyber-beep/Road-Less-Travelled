@@ -31,6 +31,10 @@ export interface Route {
   limits?: SpeedLimit[];
   /** things the map says about the roads used, worth knowing before leaving */
   about?: RoadFact[];
+  /** on foot */
+  walk?: boolean;
+  /** what this route can't know, said before leaving */
+  note?: string;
   /** whose route it is, shown with it */
   by: string; credit: string;
   at: number;
@@ -146,10 +150,12 @@ export const OLD_NOTICE = 6 * 3_600_000;
 export function viewNav(p: RoutePlan, s: NavState, now: number): NavView {
   const end = lengthOf(p), left = Math.max(0, end - s.along);
   const coming = p.route.steps.filter((x) => x.turn !== 'start' && x.at > s.along + 8);
+  const round = p.route.steps[0]?.turn === 'u-turn' && p.route.steps[0].at === 0 && s.along < 30; // the route sets off behind the car
+  if (round) coming.unshift(p.route.steps[0]);
   const next = s.phase === 'arrived' ? null : coming[0] ?? null;
   const good = s.goodAt != null && !s.poor && now - s.goodAt <= STALE_MS;
   return {
-    phase: s.phase, next, toNext: next ? next.at - s.along : null,
+    phase: s.phase, next, toNext: next ? Math.max(0, next.at - s.along) : null,
     then: next && coming[1] && coming[1].at - next.at < 200 ? coming[1] : null,
     left, leftSec: end ? (p.route.duration * left) / end : 0,
     gps: s.fixAt == null ? 'none' : s.goodAt == null || now - s.goodAt > STALE_MS ? (s.poor && now - s.fixAt <= STALE_MS ? 'poor' : 'stale') : 'good',
@@ -177,7 +183,7 @@ const DO: Record<Turn, string> = {
 };
 export function turnWords(s: RouteStep): string {
   if (s.turn === 'roundabout' && s.exit) return `At the roundabout, take exit ${s.exit}${s.road ? ` onto ${s.road}` : ''}`;
-  return `${DO[s.turn]}${s.road && s.turn !== 'arrive' ? ` ${s.turn === 'straight' || s.turn === 'start' ? 'on' : 'onto'} ${s.road}` : ''}`;
+  return `${DO[s.turn]}${s.road && s.turn !== 'arrive' && s.turn !== 'u-turn' ? ` ${s.turn === 'straight' || s.turn === 'start' ? 'on' : 'onto'} ${s.road}` : ''}`;
 }
 /** "300 m", "1.4 km": rounded so the number doesn't flicker, and never closer than GPS can tell. */
 export function awayWords(m: number): string {

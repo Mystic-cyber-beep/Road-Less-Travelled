@@ -6,7 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ExploreMap } from '../../components/ExploreMap';
 import { Button, Row, T } from '../../components/ui';
 import { Turn, awayWords, limitWords, noticeWords, turnWords } from '../../core/navigation';
-import { askAgain, canAsk, endGuidance, thereWords, useGuidance } from '../../services/guidance';
+import { askAgain, canAsk, endGuidance, onPhone, thereWords, useGuidance } from '../../services/guidance';
 import { openDirections } from '../../services/navigation';
 import { fmtDuration, fmtKm, useTheme } from '../../theme';
 
@@ -37,7 +37,7 @@ export default function Guide() {
   );
   const doubt = g.problem ?? (v.gps === 'none' ? 'Waiting for GPS.' : v.gps === 'poor' ? 'Weak GPS. This may be out of date.'
     : v.gps === 'stale' ? `No GPS for ${v.age != null && v.age < 120 ? `${v.age} seconds` : 'some time'}. This is where you last were.` : null);
-  const note = v.phase === 'off' && g.again !== 'asking' ? (g.again === 'failed' ? (g.offline ? `No reception, so no new route yet. The one you had is still on the map.${g.auto ? ' It will try again.' : ''}` : 'No new route was found. The one you had is still on the map.') : 'The route you had is still on the map.') : null;
+  const note = v.phase === 'off' && g.again !== 'asking' ? (g.again === 'failed' ? (g.offline ? `${onPhone() ? 'The road map for here isn’t on the phone' : 'No reception'}, so no new route yet. The one you had is still on the map.${g.auto ? ' It will try again.' : ''}` : 'No new route was found. The one you had is still on the map.') : 'The route you had is still on the map.') : null;
   const done = v.phase === 'arrived';
   return (
     <View style={{ flex: 1, backgroundColor: t.bg }}>
@@ -65,9 +65,9 @@ export default function Guide() {
         {g.moving ? <T style={{ fontWeight: '800' }}>The buttons come back when you stop.</T> : (
           <View style={{ gap: 10 }}>
             {canAsk(g) ? <Button title="Find a new way from here" icon="refresh" onPress={() => askAgain()} /> : null}
-            {canAsk(g) ? <T variant="small">This tells {g.plan.route.by} where you are now.</T> : null}
+            {canAsk(g) ? <T variant="small">{onPhone() ? 'Worked out on this phone. Nobody is told where you are.' : `This tells ${g.plan.route.by} where you are now.`}</T> : null}
             <Button title={done ? 'Done' : 'End directions'} icon="close" size="lg" onPress={() => { endGuidance(); router.back(); }} />
-            {!done ? <Button title="Open in Waze, Google or Apple" icon="open-outline" kind="secondary" onPress={() => { openDirections(g.trip.to, { ask: true, names: [g.trip.name] }); }} /> : null}
+            {!done ? <Button title="Open in Waze, Google or Apple" icon="open-outline" kind="secondary" onPress={() => { openDirections(g.trip.to, { ask: true, elsewhere: true, walk: g.trip.walk, names: [g.trip.name] }); }} /> : null}
           </View>
         )}
       </View>

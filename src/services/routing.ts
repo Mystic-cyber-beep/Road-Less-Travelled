@@ -1,6 +1,7 @@
 import { LonLat, decodePolyline, haversine, lineLength } from '../core/geo';
 import { RoadFact, Route, RouteStep, SpeedLimit, Turn } from '../core/navigation';
 import { ROUTE_CONFIG, RouteConfig } from '../config/routing';
+import { NAVIGATION } from '../config/release';
 import { USER_AGENT } from './roadData';
 
 /**
@@ -8,20 +9,21 @@ import { USER_AGENT } from './roadData';
  * so the service can be changed, or removed, without touching them. With none chosen there is no route:
  * never a straight line, never a guess.
  */
-export interface RouteRequest { from: LonLat; to: LonLat; /** the way the car is facing, so a new route doesn't begin with a U-turn */ heading?: number | null }
-export interface RouteProvider { /** shown before asking: who is told the start and the end */ name: string; route(r: RouteRequest, signal?: AbortSignal): Promise<Route> }
+export interface RouteRequest { from: LonLat; to: LonLat; /** the way the car is facing, so a new route doesn't begin with a U-turn */ heading?: number | null; walk?: boolean; /** a new route on the way: use only what's already on the phone where that's possible */ again?: boolean }
+export interface RouteProvider { /** shown before asking: who is told the start and the end */ name: string; /** worked out here: nobody is told anything */ onPhone?: boolean; route(r: RouteRequest, signal?: AbortSignal, onProgress?: (done: number, of: number) => void): Promise<Route> }
 
 /** Why there's no route, for saying so plainly. */
-export class NoRoute extends Error { constructor(public why: 'nobody' | 'offline' | 'none' | 'bad') { super(`No route: ${why}`); } }
+export class NoRoute extends Error { constructor(public why: 'nobody' | 'offline' | 'none' | 'bad' | 'far') { super(`No route: ${why}`); } }
 
 export function providerFor(c: RouteConfig): RouteProvider | null {
   return c.kind === 'valhalla' ? { name: c.name, route: (r, s) => askValhalla(c.url, c.name, r, s) } : null;
 }
-export const routeProvider = (): RouteProvider | null => providerFor(ROUTE_CONFIG);
+/** A route service when a build names one; otherwise, in a test build with directions, the phone itself. */
+export const routeProvider = (): RouteProvider | null => providerFor(ROUTE_CONFIG) ?? (NAVIGATION ? (require('./phoneRoutes') as typeof import('./phoneRoutes')).phoneProvider : null);
 
-export async function getRoute(r: RouteRequest, signal?: AbortSignal, by: RouteProvider | null = routeProvider()): Promise<Route> {
+export async function getRoute(r: RouteRequest, signal?: AbortSignal, by: RouteProvider | null = routeProvider(), onProgress?: (done: number, of: number) => void): Promise<Route> {
   if (!by) throw new NoRoute('nobody');
-  const route = await by.route(r, signal);
+  const route = await by.route(r, signal, onProgress);
   if (!believable(route, r)) throw new NoRoute('bad');
   return route;
 }
@@ -84,11 +86,12 @@ async function askValhalla(url: string, name: string, r: RouteRequest, signal?: 
   try {
     const res = await fetch(`${url}/route`, {
       method: 'POST', headers: { 'Content-Type': 'application/json', 'User-Agent': USER_AGENT }, signal: ctrl.signal,
-      body: JSON.stringify({ locations: [{ ...at(r.from), ...(r.heading != null && r.heading >= 0 ? { heading: Math.round(r.heading) } : {}) }, at(r.to)], costing: 'auto', units: 'kilometers' }),
+      body: JSON.stringify({ locations: [{ ...at(r.from), ...(r.heading != null && r.heading >= 0 ? { heading: Math.round(r.heading) } : {}) }, at(r.to)], costing: r.walk ? 'pedestrian' : 'auto', units: 'kilometers' }),
     }).catch(() => { throw new NoRoute('offline'); });
     if (res.status === 400) throw new NoRoute('none'); // Valhalla's answer when no road joins the two
     if (!res.ok) throw new NoRoute('offline');
-    const json = await res.json().catch(() => { throw new NoRoute('bad'); }), route = readValhalla(json, name);
+    const json = await res.json().catch(() => { throw new NoRoute('bad'); }), route = { ...readValhalla(json, name), ...(r.walk ? { walk: true } : {}) };
+    if (r.walk) return route;
     // the same service is told nothing new here: it's given its own line back. Without an answer there are just no limits
     const more = await Promise.race([
       fetch(`${url}/trace_attributes`, {

@@ -2,6 +2,7 @@ import { useSyncExternalStore } from 'react';
 import { Linking, Platform } from 'react-native';
 import { LonLat } from '../core/geo';
 import { NAV_NAME, NavApp, NavPhone, NavTrip, navChoices, navUrl, realPlace, wazeUrl } from '../core/navApps';
+import { NAVIGATION } from '../config/release';
 import { kvGet, kvSet } from '../data/db';
 import { toast } from '../state/store';
 
@@ -9,13 +10,15 @@ import { toast } from '../state/store';
  * "Take me there": opens the maps app this person likes. Asked once, then remembered, and changed any
  * time in Profile. Only ever called by a tap. Opening another app doesn't touch a recording.
  */
-export type NavPref = { drive?: NavApp; walk?: NavApp };
+export type NavPref = { drive?: NavApp; walk?: NavApp; /** test builds with directions in the app: use them, or the app above, without asking */ own?: boolean };
 export interface NavAsk {
   trip: NavTrip; choices: NavApp[];
   /** Waze takes one place at a time: the list of stops, and how many have been opened */
   legs: number | null;
   /** the app chosen isn't on this phone */
   missing: NavApp | null;
+  /** this app can show the way itself (test builds only, config/release.ts) */
+  own?: boolean;
 }
 const KEY = 'nav:app';
 let ask: NavAsk | null = null, pref: NavPref = {}, loaded: Promise<void> | null = null;
@@ -30,14 +33,29 @@ export function useNavPref(): NavPref { load(); return useSyncExternalStore(sub,
 export const navAsk = () => ask;
 export function closeNav() { ask = null; tell(); }
 /** null: ask next time. */
-export async function setNavApp(app: NavApp | null) { await load(); pref = app ? { ...pref, drive: app, ...(app === 'waze' ? {} : { walk: app }) } : {}; tell(); await kvSet(KEY, pref); }
+export async function setNavApp(app: NavApp | null) { await load(); pref = app ? { ...pref, own: false, drive: app, ...(app === 'waze' ? {} : { walk: app }) } : {}; tell(); await kvSet(KEY, pref); }
 
-/** `ask`: choose again this time, even with a remembered app. */
-export async function openDirections(to: LonLat, o: Omit<NavTrip, 'to'> & { ask?: boolean } = {}): Promise<void> {
+/** Directions inside the app, for one place at a time. Everything else goes to a maps app. */
+export async function takeMeInApp(remember: boolean): Promise<void> {
+  const a = ask;
+  closeNav();
+  if (!a?.own) return;
+  if (remember) { pref = { ...pref, own: true }; tell(); await kvSet(KEY, pref).catch(() => {}); }
+  inApp(a.trip);
+}
+function inApp(t: NavTrip) {
+  (require('expo-router') as typeof import('expo-router')).router.push({ pathname: '/nav/preview', params: { lon: String(t.to[0]), lat: String(t.to[1]), name: t.names?.[t.names.length - 1] ?? '', ...(t.walk ? { walk: '1' } : {}), ...(t.arrival ? { arrival: t.arrival } : {}) } });
+}
+
+/** `ask`: choose again this time, even with a remembered app. `elsewhere`: another app, not this one. */
+export async function openDirections(to: LonLat, o: Omit<NavTrip, 'to'> & { ask?: boolean; elsewhere?: boolean } = {}): Promise<void> {
   if (!realPlace(to)) { toast('That place has no position to go to', 'alert-circle'); return; }
   await load();
-  const { ask: again, ...rest } = o, trip: NavTrip = { ...rest, to, waypoints: rest.waypoints?.filter(realPlace) };
+  const { ask: again, elsewhere, ...rest } = o, trip: NavTrip = { ...rest, to, waypoints: rest.waypoints?.filter(realPlace) };
   const choices = navChoices(trip, phone()), liked = trip.walk ? pref.walk : pref.drive;
+  const own = NAVIGATION && !elsewhere && !trip.origin && !trip.waypoints?.length;
+  if (own && !again && pref.own) { inApp(trip); return; }
+  if (own && (again || pref.own == null)) { ask = { trip, choices, legs: null, missing: null, own }; tell(); return; }
   if (!again && liked && choices.includes(liked)) { await go(liked, trip, choices); return; }
   if (choices.length === 1) { // on foot on Android: say why it isn't the app they chose
     if (trip.walk && pref.drive === 'waze') toast(`Waze is for driving only, so ${NAV_NAME[choices[0]]} has the walk`, 'walk');
@@ -51,6 +69,7 @@ export async function chooseNav(app: NavApp, remember: boolean): Promise<void> {
   closeNav();
   if (!(await go(app, a.trip, a.choices)) || !remember) return; // an app that isn't here is never remembered
   // Google and Apple do walks too, so one answer covers both; Waze says nothing about walking
+  if (a.own) pref = { ...pref, own: false };
   pref = a.trip.walk ? { ...pref, walk: app } : { ...pref, drive: app, ...(app === 'waze' || pref.walk ? {} : { walk: app }) };
   tell();
   await kvSet(KEY, pref).catch(() => {});

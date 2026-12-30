@@ -85,7 +85,7 @@ export function Measured({ estimate, children, style }: { estimate: number; chil
 export function takeMeThere(post: Pick<C.PostDraft, 'place' | 'route'>) {
   const line = post.route?.line;
   if (!line || line.length < 2) {
-    openDirections(post.place.lonlat);
+    openDirections(post.place.lonlat, { names: [post.place.name] });
     return;
   }
   const n = Math.min(9, line.length - 2);
