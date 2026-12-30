@@ -2,37 +2,49 @@ import { openPinPicker } from '../../components/PinButton';
 import * as Location from 'expo-location';
 import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import { SHOW } from '../../config/release';
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Alert, FlatList, View, useWindowDimensions } from 'react-native';
 import { ScreenHeader, StatusShield } from '../../components/brand';
-import { FeedBar, FeedView, PostSheet, ShowSheet } from '../../components/FeedParts';
-import { FeedPlaceEmpty } from '../../components/FeedPlaceEmpty';
 import { EmptyCard } from '../../components/EmptyCard';
-import { Measured, PostMap, PostPhoto } from '../../components/FeedPost';
-import { SwipeFeed } from '../../components/SwipeFeed';
+import { ExploreGrid, OnePlace } from '../../components/ExploreGrid';
+import { CardDo, Subject, placeIcon } from '../../components/FeedCard';
+import { Face, FeedView, PostSheet, ShowSheet } from '../../components/FeedParts';
+import { photosOf } from '../../components/FeedPhoto';
+import { FeedPlaceEmpty } from '../../components/FeedPlaceEmpty';
+import { Measured, PostMap, PostPhoto, openTips, takeMeThere } from '../../components/FeedPost';
+import { hasPoster } from '../../components/PosterMap';
+import { BarIcon, Circle, Saved, SavedNote, ScrollFeed, TopBar } from '../../components/ScrollFeed';
 import { useReduceMotion } from '../../components/TripMap';
-import { Button, Card, Row, T } from '../../components/ui';
+import { Avatar, Button, Card, Row, T } from '../../components/ui';
 import * as C from '../../core/communityPosts';
-import { LonLat } from '../../core/geo';
+import { mixFeed } from '../../core/feedMix';
+import { personOf, whereOf } from '../../core/feedWords';
+import { LonLat, haversine } from '../../core/geo';
 import { PinSource } from '../../core/pins';
+import { PLACE_KINDS, Place, whyGo } from '../../core/places';
 import { commentQueue, moderateComment } from '../../core/postComments';
 import { buildRegionIndex, postsIn, regionLine, scopeCrumbs } from '../../core/postRegions';
+import { asPlace, regionLabel, searchCatalogue } from '../../services/catalogue';
 import { act, addRegionalTestPosts, resetTestCommunity, useCommunity } from '../../services/communityTest';
-import { getHere } from '../../services/exploreActions';
+import { getHere, lastKnownPlace } from '../../services/exploreActions';
+import { FeedPlace, feedPlaces, nice, quickPin, useLikedPlaces, useMemoryToday, useSeenPosts } from '../../services/feedMix';
+import { feedRoad } from '../../services/feedRoads';
 import { setFeedScope, useFeedScope } from '../../services/feedScope';
+import { catalogueGallery, leadPhoto, placeParam } from '../../services/placeGallery';
 import { boardsWith, usePins } from '../../services/pins';
-import { toast } from '../../state/store';
+import { directionsTo } from '../../services/placeActions';
+import { toast, useApp } from '../../state/store';
 import { useTheme } from '../../theme';
 import { useTabClearance } from '../../components/tabBar';
 
-/** posts drawn per page: more load as you scroll (the list never renders the whole feed at once) */
-const PAGE = 8;
 const pinOf = (p: C.FeedPost): PinSource => ({ kind: 'post', postId: p.id, place: p.place as any, photo: p.photo ?? null, credit: p.photoCredit ?? p.authorName });
+/** Only what the round pictures choose: one person's posts, or one area. */
+type Pick = { kind: 'person' | 'area'; id: string; name: string } | null;
 
 /**
- * The community feed: real public places other explorers went, one full-screen photo at a time (components/SwipeFeed.tsx).
+ * The Feed: keep scrolling through real places, people's posts and real spots of their own in turn (core/feedMix.ts).
  * Test builds only. It runs on the phone with two throwaway made-up accounts and a test moderator
- * (services/communityTest.ts); nothing is published.
+ * (services/communityTest.ts); nothing is published, nothing is counted, and nobody's likes are invented.
  */
 export default function FeedTab() { return SHOW.community ? <Feed /> : <Redirect href="/" />; }
 
@@ -41,31 +53,71 @@ function Feed() {
   const clear = useTabClearance();
   const { width } = useWindowDimensions();
   const still = useReduceMotion();
+  const me = useApp((x) => x.me);
   const { s, actor, ready } = useCommunity();
   const pins = usePins();
   const [view, setView] = useState<FeedView>('feed');
   const [choosing, setChoosing] = useState(false);
   const [about, setAbout] = useState<C.FeedPost | null>(null);
-  const [pages, setPages] = useState(1);
+  const [exploring, setExploring] = useState(false);
+  const [one, setOne] = useState<Subject | null>(null);
+  const [saved, setSaved] = useState<Saved | null>(null);
+  const [pick, setPick] = useState<Pick>(null);
   const scope = useFeedScope();
   const [here, setHere] = useState<{ at: LonLat | null; allowed: boolean | null }>({ at: null, allowed: null });
+  const [likedPlaces, likePlace] = useLikedPlaces();
+  const [seen, setSeen] = useSeenPosts();
+  const memory = useMemoryToday();
   const who: C.AccountId = actor === 'moderator' ? 'explorer-a' : actor;
   const mod = actor === 'moderator';
+
+  // where this phone last was, only if location is already allowed: the Feed never asks. The order waits a moment for it,
+  // then stays put until you pull to refresh
+  const [base, setBase] = useState<{ at: LonLat | null; turn: number } | null>(null);
+  const [refreshing, setRefreshing] = useState(false);
+  const locate = useCallback((ms: number) => Promise.race([lastKnownPlace().catch(() => null), new Promise<null>((ok) => setTimeout(() => ok(null), ms))]), []);
+  useEffect(() => { let live = true; locate(700).then((at) => { if (live) setBase({ at, turn: 0 }); }); return () => { live = false; }; }, [locate]);
+  const refresh = useCallback(() => { setRefreshing(true); locate(1500).then((at) => { setBase((b) => ({ at: at ?? b?.at ?? null, turn: (b?.turn ?? 0) + 1 })); setRefreshing(false); }); }, [locate]);
+  const day = Math.floor((Date.now() - new Date().getTimezoneOffset() * 60_000) / 86_400_000);
+  const places = useMemo(() => (base ? feedPlaces(base.at, day * 31 + base.turn) : []), [base, day]);
+
   // the feed and its region index are worked out once per change of the posts, never per render
   const feed = useMemo(() => C.feedFor(s, who), [s, who]);
   const idx = useMemo(() => buildRegionIndex(feed), [feed]);
   const scoped = useMemo(() => postsIn(feed, idx, scope, here.at), [feed, idx, scope, here.at]);
-  // pinned to a board in My Pins, or kept with the feed's own first Pin button
-  const pinned = useMemo(() => new Set(feed.filter((p) => p.saved || boardsWith(pinOf(p), pins).length).map((p) => p.id)), [feed, pins]);
-  const posts = useMemo(() => (view === 'feed' ? scoped : view === 'saved' ? feed.filter((p) => pinned.has(p.id)) : C.myPosts(s, who)), [view, scoped, feed, pinned, s, who]);
+  const mine = useMemo(() => C.myPosts(s, who), [s, who]);
   // a pin opened from My Pins shows just that post first, with a way back to everything
   const { post: only } = useLocalSearchParams<{ post?: string }>();
   const [focusId, setFocusId] = useState<string | null>(null);
   useEffect(() => { if (only) { setFocusId(only); setView('feed'); } }, [only]);
-  const focused = focusId ? feed.find((p) => p.id === focusId) ?? null : null;
-  const shown = useMemo(() => (focused ? [focused] : posts.slice(0, pages * PAGE)), [focused, posts, pages]);
-  useEffect(() => setPages(1), [scope, view, who]);
-  const more = useCallback(() => setPages((n) => (n * PAGE < posts.length ? n + 1 : n)), [posts.length]);
+
+  // everything the Feed can show, in one shape
+  const subjects = useMemo(() => {
+    const m = new Map<string, Subject>();
+    const at = base?.at ?? null;
+    for (const p of feed) {
+      const pin = pinOf(p);
+      m.set(p.id, { key: p.id, placeId: p.place.id, name: p.place.name, where: whereOf(p.place.name, p.region), kind: C.postKindInfo(p.place.kind).label, icon: 'location', words: '', photos: photosOf(p), m: at ? haversine(at, p.place.lonlat) : null, road: feedRoad(p), post: p, pin, liked: p.appreciated, pinned: p.saved || boardsWith(pin, pins).length > 0, go: () => takeMeThere(p) });
+    }
+    for (const p of places) m.set(p.id, subjectOf(p, likedPlaces, pins));
+    return m;
+  }, [feed, places, base, pins, likedPlaces]);
+  const get = useCallback((k: string) => subjects.get(k), [subjects]);
+
+  const inPick = useCallback((x: Subject) => !pick || (pick.kind === 'person' ? x.post?.authorPublicId === pick.id : (x.post ? x.post.region?.destination ?? '' : x.where) === pick.id), [pick]);
+  const order = useMemo(() => {
+    const from = view === 'saved' ? feed.filter((p) => subjects.get(p.id)?.pinned) : scoped;
+    const chosen = focusId ? from.filter((p) => p.id === focusId) : from.filter((p) => inPick(subjects.get(p.id)!));
+    // drives take turns on the map; words are posts with no photo
+    let n = 0;
+    const posts = chosen.map((p) => ({ id: p.id, placeId: p.place.id, shape: !p.photo ? 'words' as const : hasPoster(p.place.id) && feedRoad(p) && n++ % 3 === 1 ? 'drive' as const : 'photo' as const }));
+    const open = !focusId && pick?.kind !== 'person' && (scope.kind === 'all' || scope.kind === 'nearby' || pick);
+    const xs = !open ? [] : places.filter((p) => (view === 'saved' ? subjects.get(p.id)?.pinned : true) && inPick(subjects.get(p.id)!) && (scope.kind !== 'nearby' || (p.m != null && p.m < scope.km * 1000)));
+    return mixFeed({ posts, places: xs.map((p) => ({ id: p.id, photos: p.photos.length, near: p.near })), memory: !!memory && view === 'feed' && !pick && !focusId });
+  // likes and pins must not move anything while you're looking at it
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [feed.length, scoped.map((p) => p.id).join(), places, view, focusId, pick, scope, !!memory]);
+
   // Nearby: only with location permission (asked only when the person taps Allow)
   useEffect(() => {
     if (scope.kind !== 'nearby') return;
@@ -80,62 +132,112 @@ function Feed() {
       .catch(() => live && setHere({ at: null, allowed: false }));
     return () => { live = false; };
   }, [scope.kind]);
-  const allowNearby = () => getHere().then((at) => setHere({ at, allowed: !!at })).catch(() => {});
+  const allowNearby = () => getHere().then((at) => { setHere({ at, allowed: !!at }); if (at) setBase((b) => ({ at, turn: b?.turn ?? 0 })); }).catch(() => {});
   const waiting = C.reviewQueue(s, 'moderator').filter((p) => p.status === 'pending').length + commentQueue(s, 'moderator').length;
   const crumbs = scopeCrumbs(scope, idx.nodes);
-  const on = useMemo(() => ({
-    like: (p: C.FeedPost) => { if (!p.mine) act((x) => C.toggleAppreciate(x, who, p.id)).catch((e) => Alert.alert('Not done', e.message)); },
-    pin: (p: C.FeedPost) => { if (p.saved) act((x) => C.toggleSave(x, who, p.id)).catch(() => {}); openPinPicker(pinOf(p)); },
-    more: setAbout,
-  }), [who]);
 
-  const bar = (over: boolean) => (focused
-    ? <Row><Button title="Show all posts" icon="close" kind="secondary" onPress={() => { setFocusId(null); router.setParams({ post: undefined } as any); }} /></Row>
-    : <FeedBar over={over} view={view} scope={scope} place={crumbs[crumbs.length - 1]} onShow={() => setChoosing(true)} onPost={mod ? undefined : () => router.push('/post-new')} />);
+  const busy = useRef(false);
+  const on = useMemo((): CardDo => ({
+    like: (x, yes) => { if (!x.post) likePlace(x.key, yes); else if (!x.post.mine && x.post.appreciated !== yes) act((c) => C.toggleAppreciate(c, who, x.post!.id)).catch((e) => Alert.alert('Not done', e.message)); },
+    save: (x) => { if (busy.current) return; busy.current = true; quickPin(x.pin).then((board) => setSaved({ n: Date.now(), s: x, board })).catch(() => toast('That didn’t save. Try again.')).finally(() => { busy.current = false; }); },
+    choose: (x) => { setSaved(null); setOne(null); openPinPicker(x.pin); },
+    tips: (x) => { setOne(null); if (x.post) openTips(x.post); },
+    more: (x) => { if (x.post) setAbout(x.post); else { setOne(null); router.push({ pathname: '/place-photos', params: { p: placeParam((x.pin as { place: Place }).place) } }); } },
+    open: setOne,
+  }), [who, likePlace]);
+  const onSeen = useCallback((x: Subject) => { if (x.post) setSeen(x.post.id, true); }, [setSeen]);
+
   const sheet = (
-    <ShowSheet visible={choosing} onClose={() => setChoosing(false)} view={view} setView={setView} scope={scope} setScope={setFeedScope} crumbs={crumbs} count={scoped.length} nodes={idx.nodes} countries={idx.countries}
+    <ShowSheet visible={choosing} onClose={() => setChoosing(false)} view={view} setView={(v) => { setPick(null); setView(v); }} scope={scope} setScope={(x) => { setPick(null); setFeedScope(x); }} crumbs={crumbs} count={scoped.length} nodes={idx.nodes} countries={idx.countries}
       actor={actor} waiting={waiting} names={{ 'explorer-a': s.profiles['explorer-a']?.name ?? C.TEST_ACCOUNTS['explorer-a'].label, 'explorer-b': s.profiles['explorer-b']?.name ?? C.TEST_ACCOUNTS['explorer-b'].label }}
       onAgain={() => addRegionalTestPosts().then(() => toast('The test posts are back'))}
       onReset={() => Alert.alert('Reset the test feed?', 'Deletes every test post, save, report and block on this phone. Your journeys and places are not touched.', [
         { text: 'Cancel', style: 'cancel' }, { text: 'Reset', style: 'destructive', onPress: () => resetTestCommunity().then(() => toast('Test feed reset')) }])} />
   );
-  const header = <ScreenHeader title={mod ? 'Review' : view === 'mine' ? 'My posts' : 'Feed'} seed={7}><View style={{ marginTop: 14 }}>{bar(false)}</View></ScreenHeader>;
+  const note = saved ? <SavedNote key={saved.n} saved={saved} still={still} onChange={() => { setOne(null); openPinPicker(saved.s.pin); setSaved(null); }} onDone={() => setSaved(null)} /> : null;
 
-  if (mod) return <Review s={s} header={header} sheet={sheet} width={width} clear={clear} />;
-  if (view !== 'mine' && shown.length) {
+  // the round pictures: you, people with posts, then the areas close by (or the ones with most to see)
+  const circles = useMemo((): Circle[] => {
+    const people = new Map<string, C.FeedPost[]>(); for (const p of feed) if (!p.mine) people.set(p.authorPublicId, [...(people.get(p.authorPublicId) ?? []), p]);
+    const pretty = (p: FeedPlace) => p.place.kind === 'beach' || p.place.kind === 'waterfall' || p.place.kind === 'lookout';
+    const areas = new Map<string, { n: number; m: number; first: FeedPlace }>();
+    for (const p of places) if (p.area) { const a = areas.get(p.area); if (a) { a.n++; a.m = Math.min(a.m, p.m ?? 9e9); if (!pretty(a.first) && pretty(p)) a.first = p; } else areas.set(p.area, { n: 1, m: p.m ?? 9e9, first: p }); }
+    const near = [...areas].filter(([, a]) => a.n > 1).sort(([, a], [, b]) => a.m - b.m || b.n - a.n).slice(0, 9);
+    const toggle = (p: NonNullable<Pick>) => () => { setView('feed'); setFocusId(null); setPick((o) => (o?.id === p.id ? null : p)); };
+    return [
+      { key: 'me', label: 'Post', a11y: 'Post a place you went', plus: true, on: false, face: <Avatar mine name={me.name} color={t.primary} size={60} />, go: () => router.push('/post-new') },
+      ...[...people].map(([id, ps]) => ({ key: id, label: personOf(ps[0].authorName), a11y: `${personOf(ps[0].authorName)}’s posts, a made-up person`, fresh: ps.some((p) => !seen.has(p.id)), on: pick?.id === id, face: <Face post={ps[0]} size={60} />, go: toggle({ kind: 'person', id, name: personOf(ps[0].authorName) }) })),
+      ...near.map(([name, a]) => ({ key: name, label: name, a11y: `Places in ${name}`, photo: a.first.photos[0], on: pick?.id === name, go: toggle({ kind: 'area', id: name, name }) })),
+    ];
+  }, [feed, places, pick, seen, me.name, t.primary]);
+
+  const wall = useMemo(() => [...subjects.values()].filter((x) => x.photos.length), [subjects]);
+  const find = useCallback((q: string) => {
+    const l = q.toLowerCase(), hit = wall.filter((x) => `${x.name} ${x.where} ${x.kind}`.toLowerCase().includes(l)), ids = new Set(hit.map((x) => x.placeId));
+    const more = searchCatalogue({ text: q, photo: true, tier: 'verified', ...(base?.at ? { near: base.at } : {}) }, 60).filter((e) => !ids.has(e.id)).map((e): Subject | null => {
+      const place = asPlace(e), lead = leadPhoto(place); if (!lead || !place.name) return null;
+      return subjectOf({ id: e.id, place, name: place.name, why: whyGo(place), area: nice(regionLabel(e)), photos: catalogueGallery(place).length ? catalogueGallery(place).slice(0, 6) : [lead], m: e.distance, near: false }, likedPlaces, pins);
+    });
+    return [...hit, ...more.filter((x): x is Subject => !!x)];
+  }, [wall, base, likedPlaces, pins]);
+
+  const title = focusId ? 'Saved post' : pick ? pick.name : view === 'saved' ? 'Saved' : view === 'mine' ? 'My posts' : scope.kind === 'all' ? 'Feed' : crumbs[crumbs.length - 1];
+  const narrow = !!focusId || !!pick || view !== 'feed' || scope.kind !== 'all';
+  const all = () => { setFocusId(null); setPick(null); setView('feed'); setFeedScope({ kind: 'all' }); if (only) router.setParams({ post: undefined } as any); };
+  const bar = (top?: () => void) => (
+    <TopBar title={title} onTitle={top}>
+      {narrow ? <BarIcon icon="close" label="Show everything" onPress={all} /> : null}
+      <BarIcon icon="search" label="Explore places" onPress={() => setExploring(true)} />
+      <BarIcon icon="options-outline" label="What to show" on={view === 'feed' && scope.kind !== 'all'} onPress={() => setChoosing(true)} />
+    </TopBar>
+  );
+
+  if (mod) return <Review s={s} header={<ScreenHeader title="Review" seed={7} right={<Button title="Test tools" size="sm" kind="secondary" onPress={() => setChoosing(true)} />} />} sheet={sheet} width={width} clear={clear} />;
+  // kept up to date while it is open: a like or a save shows at once
+  const opened = one ? subjects.get(one.key) ?? { ...one, liked: likedPlaces.has(one.key), pinned: boardsWith(one.pin, pins).length > 0 } : null;
+  const popup = opened ? <OnePlace s={opened} all={wall} on={on} still={still} note={note} onClose={() => setOne(null)} /> : null;
+  if (exploring) return <><ExploreGrid all={wall} find={find} on={on} still={still} note={opened ? null : note} onClose={() => setExploring(false)} />{popup}</>;
+  if (view !== 'mine' && order.length) {
     return (
-      <View style={{ flex: 1, backgroundColor: t.bg }}>
-        <SwipeFeed key={`${view}:${JSON.stringify(scope)}:${focusId ?? ''}`} posts={shown} pinned={pinned} on={on} bar={bar(true)} still={still} onMore={more} />
+      <>
+        <ScrollFeed key={`${view}:${JSON.stringify(scope)}:${pick?.id ?? ''}:${focusId ?? ''}:${base?.turn ?? 0}`} items={order} get={get} memory={memory} on={on} circles={circles} bar={bar} still={still} note={opened ? null : note}
+          refreshing={refreshing} onRefresh={refresh} onSeen={onSeen} narrow={narrow} remember={!narrow} />
         <PostSheet post={about} who={who} onClose={() => setAbout(null)} />
+        {popup}
         {sheet}
-      </View>
+      </>
     );
   }
   // your own posts, or nothing to show: a plain page that says why
   return (
     <View style={{ flex: 1, backgroundColor: t.bg }}>
-      <FlatList data={view === 'mine' ? shown : []} keyExtractor={(p) => p.id} contentContainerStyle={{ paddingBottom: clear, gap: 14 }} ListHeaderComponent={header}
-        initialNumToRender={3} maxToRenderPerBatch={4} windowSize={7} onEndReachedThreshold={0.6} onEndReached={more}
-        ListEmptyComponent={!ready ? <View /> : view === 'feed' && scope.kind === 'nearby' && here.allowed === false ? (
+      {bar()}
+      <FlatList data={view === 'mine' ? mine : []} keyExtractor={(p) => p.id} contentContainerStyle={{ paddingTop: 14, paddingBottom: clear, gap: 14 }}
+        initialNumToRender={3} maxToRenderPerBatch={4} windowSize={7}
+        ListEmptyComponent={!ready || !base ? <View /> : view === 'feed' && scope.kind === 'nearby' && here.allowed === false ? (
           <EmptyCard style={{ marginHorizontal: 16 }} icon="navigate-outline" title="Nearby needs your location"
             text="It is used only on this phone, to pick posts close to you. It is never posted or shared."
             action={<Row gap={8} style={{ flexWrap: 'wrap', justifyContent: 'center' }}><Button title="Allow location" icon="navigate" onPress={allowNearby} /><Button title="Choose a place" kind="secondary" onPress={() => setChoosing(true)} /></Row>} />
         ) : view === 'feed' && (scope.kind === 'place' || scope.kind === 'region') ? (
-          <FeedPlaceEmpty scope={scope} title={crumbs[crumbs.length - 1]} onWorldwide={() => setFeedScope({ kind: 'all' })} />
+          <FeedPlaceEmpty scope={scope} title={crumbs[crumbs.length - 1]} onWorldwide={all} />
         ) : view === 'feed' && scope.kind === 'nearby' && feed.length ? (
-          <EmptyCard style={{ marginHorizontal: 16 }} icon="map-outline" title={here.at ? `No posts within ${scope.km} km yet` : 'Finding where you are…'} text="Try a wider distance, or somewhere you plan to visit."
-            action={<Row gap={8} style={{ flexWrap: 'wrap', justifyContent: 'center' }}><Button title="Everywhere" icon="earth" onPress={() => setFeedScope({ kind: 'all' })} /><Button title="Change place" kind="secondary" onPress={() => setChoosing(true)} /></Row>} />
+          <EmptyCard style={{ marginHorizontal: 16 }} icon="map-outline" title={here.at ? `Nothing within ${scope.km} km yet` : 'Finding where you are…'} text="Try a wider distance, or somewhere you plan to visit."
+            action={<Row gap={8} style={{ flexWrap: 'wrap', justifyContent: 'center' }}><Button title="Everywhere" icon="earth" onPress={all} /><Button title="Change place" kind="secondary" onPress={() => setChoosing(true)} /></Row>} />
         ) : (
           <EmptyCard style={{ marginHorizontal: 16 }} icon={view === 'saved' ? 'bookmark-outline' : 'images-outline'}
-            title={view === 'feed' ? 'No posts yet' : view === 'saved' ? 'Nothing pinned yet' : 'You haven’t posted yet'}
-            text={view === 'saved' ? 'Tap Pin on a post to keep it here.' : 'Share a photo or a road from a real public place you went to.'}
-            action={view === 'saved' ? <Button title="Everywhere" icon="earth" onPress={() => { setView('feed'); setFeedScope({ kind: 'all' }); }} /> : <Button title="Create a post" icon="add" onPress={() => router.push('/post-new')} />} />
+            title={view === 'feed' ? 'No posts yet' : view === 'saved' ? 'Nothing saved yet' : 'You haven’t posted yet'}
+            text={view === 'saved' ? 'Tap the bookmark on anywhere you’d love to go.' : 'Share a photo or a road from a real public place you went to.'}
+            action={view === 'saved' ? <Button title="Back to the Feed" onPress={all} /> : <Button title="Create a post" icon="add" onPress={() => router.push('/post-new')} />} />
         )}
         renderItem={({ item }) => <MineCard p={item} width={width} who={who} />} />
-      <StatusShield />
       {sheet}
     </View>
   );
+}
+
+function subjectOf(p: FeedPlace, liked: Set<string>, pins: ReturnType<typeof usePins>): Subject {
+  const pin: PinSource = { kind: 'place', place: p.place };
+  return { key: p.id, placeId: p.id, name: p.name, where: p.area, kind: PLACE_KINDS[p.place.kind]?.label ?? '', icon: placeIcon(p.place.kind), words: p.why, photos: p.photos, m: p.m, road: null, post: null, pin, liked: liked.has(p.id), pinned: boardsWith(pin, pins).length > 0, go: () => directionsTo(p.place) };
 }
 
 /** The test moderator's page: posts and tips waiting for a decision. */

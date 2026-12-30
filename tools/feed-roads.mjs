@@ -4,9 +4,8 @@
  * so what is drawn over a photo is the road itself, never a drawn-in guess.
  *   node tools/feed-roads.mjs   → src/data/feedRoads.json
  */
-import { execFileSync } from 'node:child_process';
-import { gunzipSync } from 'node:zlib';
 import { writeFileSync } from 'node:fs';
+import { decode, fetchTile } from './vt.mjs';
 
 const Z = 14;
 // `pin`: where the photo looks out, when that isn't the place's own point. `walk`: paths count too
@@ -27,20 +26,11 @@ const ROADS = {
 };
 const USE = new Set(['motorway', 'trunk', 'primary', 'secondary', 'tertiary', 'minor', 'service', 'busway', 'path']);
 
-const get = (u) => execFileSync('curl', ['-sfL', '--compressed', '-m', '40', u], { maxBuffer: 1 << 26 });
-const tiles = JSON.parse(get('https://tiles.openfreemap.org/planet')).tiles[0];
 const tx = (lon) => ((lon + 180) / 360) * 2 ** Z;
 const ty = (lat) => ((1 - Math.asinh(Math.tan((lat * Math.PI) / 180)) / Math.PI) / 2) * 2 ** Z;
 const lon = (x) => (x / 2 ** Z) * 360 - 180, lat = (y) => (Math.atan(Math.sinh(Math.PI * (1 - (2 * y) / 2 ** Z))) * 180) / Math.PI;
 const metres = (a, b) => { const r = Math.PI / 180, k = Math.cos(((a[1] + b[1]) / 2) * r); return 6371000 * r * Math.hypot((b[0] - a[0]) * k, b[1] - a[1]); };
 
-// ——— the little of the vector tile format this needs ———
-function* fields(b) {
-  let i = 0;
-  const v = () => { let r = 0, m = 1, x; do { x = b[i++]; r += (x & 127) * m; m *= 128; } while (x > 127); return r; };
-  while (i < b.length) { const k = v(), t = k & 7; if (t === 2) { const n = v(); yield [k >> 3, b.subarray(i, i += n)]; } else if (t === 0) yield [k >> 3, v()]; else if (t === 5) { yield [k >> 3, b.subarray(i, i += 4)]; } else { yield [k >> 3, b.subarray(i, i += 8)]; } }
-}
-const packed = (b) => { const o = []; let i = 0; while (i < b.length) { let r = 0, m = 1, x; do { x = b[i++]; r += (x & 127) * m; m *= 128; } while (x > 127); o.push(r); } return o; };
 /** Each tile draws a little past its edge: cut exactly at the edge, so the same road meets itself in the next tile. */
 function cut(line) {
   const out = []; let cur = [];
@@ -58,29 +48,15 @@ function cut(line) {
 }
 function roads(buf, X, Y) {
   const out = [];
-  for (const [n, layer] of fields(buf)) {
-    if (n !== 3) continue;
-    const keys = [], vals = [], feats = []; let name = '', extent = 4096;
-    for (const [f, v] of fields(layer)) {
-      if (f === 1) name = v.toString(); else if (f === 2) feats.push(v); else if (f === 3) keys.push(v.toString()); else if (f === 5) extent = v;
-      else if (f === 4) { let s = null; for (const [q, w] of fields(v)) s = q === 1 ? w.toString() : w; vals.push(s); }
-    }
-    if (name !== 'transportation') continue;
-    for (const f of feats) {
-      let tags = [], geom = [], type = 0;
-      for (const [q, w] of fields(f)) { if (q === 2) tags = packed(w); else if (q === 3) type = w; else if (q === 4) geom = packed(w); }
-      const p = {}; for (let i = 0; i < tags.length; i += 2) p[keys[tags[i]]] = vals[tags[i + 1]];
-      if (type !== 2 || !USE.has(p.class)) continue;
-      const raw = []; let i = 0, x = 0, y = 0, line = null; const z = (n) => (n % 2 ? -(n + 1) / 2 : n / 2);
-      while (i < geom.length) { const c = geom[i] & 7, k = geom[i++] >> 3; for (let j = 0; j < k; j++) { x += z(geom[i++]); y += z(geom[i++]); if (c === 1) { line = []; raw.push({ line, cls: p.class }); } line.push([x / extent, y / extent]); } }
-      for (const { line, cls } of raw) for (const part of cut(line)) out.push({ cls, line: part.map(([a, b]) => [lon(X + a), lat(Y + b)]) });
-    }
+  for (const { type, props, parts } of decode(buf, ['transportation'])) {
+    if (type !== 2 || !USE.has(props.class)) continue;
+    for (const line of parts) for (const part of cut(line)) out.push({ cls: props.class, line: part.map(([a, b]) => [lon(X + a), lat(Y + b)]) });
   }
   return out;
 }
 
 const cache = new Map();
-const tile = (x, y) => { const k = `${x}/${y}`; if (!cache.has(k)) { let b = get(tiles.replace('{z}', Z).replace('{x}', x).replace('{y}', y)); if (b[0] === 0x1f) b = gunzipSync(b); cache.set(k, roads(b, x, y)); } return cache.get(k); };
+const tile = (x, y) => { const k = `${x}/${y}`; if (!cache.has(k)) cache.set(k, roads(fetchTile(Z, x, y), x, y)); return cache.get(k); };
 
 function solve(way, walk) {
   const xs = way.map((p) => tx(p[0])), ys = way.map((p) => ty(p[1]));

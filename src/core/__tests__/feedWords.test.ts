@@ -1,4 +1,4 @@
-import { firstLine, fitLine, mapView, nameSize, personOf, splitName, storyOf, whereOf } from '../feedWords';
+import { firstLine, fitLine, nameSize, personOf, splitName, storyOf, whereOf } from '../feedWords';
 import { LonLat } from '../geo';
 
 describe('the few words on a post', () => {
@@ -26,7 +26,7 @@ describe('the few words on a post', () => {
   });
 });
 
-describe('a road on a photo and on its map', () => {
+describe('a road on a photo', () => {
   const road: LonLat[] = [[138.18, -35.52], [138.25, -35.5], [138.31, -35.45]];
   test('fits its box, keeps its shape and always moves forward', () => {
     const f = fitLine(road, 300, 200, 12)!;
@@ -39,14 +39,5 @@ describe('a road on a photo and on its map', () => {
     expect(fitLine([], 300, 200)).toBeNull();
     expect(fitLine([[1, 1]], 300, 200)).toBeNull();
     expect(fitLine([[1, 1], [1, 1]], 300, 200)).toBeNull();
-  });
-  test('the pin lands on the screen, clear of the edges it was told to keep', () => {
-    const v = mapView(road, road[0], 412, 915, { top: 120, bottom: 260, side: 80 });
-    expect(v.x).toBeGreaterThanOrEqual(79); expect(v.x).toBeLessThanOrEqual(333);
-    expect(v.y).toBeGreaterThanOrEqual(119); expect(v.y).toBeLessThanOrEqual(656);
-  });
-  test('a place with no road is centred in the open part, near enough to see its streets', () => {
-    const v = mapView([[138.6, -34.9]], [138.6, -34.9], 400, 800, { top: 100, bottom: 300, side: 80 });
-    expect(v.zoom).toBe(14.2); expect(v.x).toBeCloseTo(200, 3); expect(v.y).toBeCloseTo(300, 0);
   });
 });

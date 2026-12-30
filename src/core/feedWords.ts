@@ -52,15 +52,3 @@ export function fitLine(line: LonLat[], w: number, h: number, pad = 18): FittedL
   if (points.length < 2) return null;
   return { points, length, at: run.map((r) => r / length), d: points.map((p, i) => `${i ? 'L' : 'M'}${p.x} ${p.y}`).join('') };
 }
-
-/** Where to point a map so a road fits in a box on the screen, and where one place on it then is, in points. */
-export function mapView(line: LonLat[], pin: LonLat, w: number, h: number, pad: { top: number; bottom: number; side: number }): { center: LonLat; zoom: number; x: number; y: number } {
-  const X = (lon: number) => (lon + 180) / 360, Y = (lat: number) => (1 - Math.asinh(Math.tan((lat * Math.PI) / 180)) / Math.PI) / 2;
-  const all = [...line, pin], xs = all.map((p) => X(p[0])), ys = all.map((p) => Y(p[1]));
-  const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
-  const boxW = Math.max(60, w - pad.side * 2), boxH = Math.max(60, h - pad.top - pad.bottom);
-  // a single point has no size: close enough to see its streets, no closer
-  const zoom = Math.min(14.2, Math.log2(Math.min(boxW / Math.max(x1 - x0, 1e-9), boxH / Math.max(y1 - y0, 1e-9)) / 512));
-  const s = 512 * 2 ** zoom, cx = (x0 + x1) / 2, cy = (y0 + y1) / 2 - (pad.top - pad.bottom) / 2 / s;
-  return { center: [cx * 360 - 180, (Math.atan(Math.sinh(Math.PI * (1 - 2 * cy))) * 180) / Math.PI], zoom, x: w / 2 + (X(pin[0]) - cx) * s, y: h / 2 + (Y(pin[1]) - cy) * s };
-}

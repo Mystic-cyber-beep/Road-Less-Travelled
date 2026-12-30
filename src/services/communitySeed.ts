@@ -47,6 +47,11 @@ export function testSeeds(): SeedPost[] {
       caption: 'Test post: A Tuesday. Chips, this, and home by eight. You do not need a holiday to have a night out.',
     }),
     seed({
+      key: 'left-or-right', account: 'explorer-b', daysAgo: 2, mapOnly: true,
+      place: { id: 'osm:w56255423', name: 'Horsnell Gully', kind: 'reserve', lonlat: [138.70487, -34.93551], verified: true },
+      caption: 'Test post: Played left or right with the kids. They picked every turn. We ended up here.',
+    }),
+    seed({
       key: 'sellicks-drive', account: 'explorer-b', daysAgo: 5,
       place: { id: 'scenic:route-31-coastal', name: 'Sellicks Beach', kind: 'scenic', lonlat: [138.4540, -35.3330], verified: true },
       route: road('scenic:route-31-coastal', 'Port Willunga', 'Sellicks Beach'),
@@ -110,7 +115,7 @@ export function testSeeds(): SeedPost[] {
       key: 'plitvice', account: 'explorer-b', daysAgo: 60, mapOnly: true,
       address: { countryCode: 'HR', country: 'Croatia', state: 'Lika-Senj County', town: 'Plitvička Jezera' },
       place: { id: 'test:plitvice-lakes-np', name: 'Plitvice Lakes National Park', kind: 'reserve', lonlat: [15.61, 44.88], verified: false },
-      caption: 'Test post (map only, no photo): Plitvice Lakes National Park. Boardwalks over terraced lakes and waterfalls, best early before the tour buses.',
+      caption: 'Test post: Lakes that pour into lakes that pour into lakes. All on boardwalks. I am still thinking about it.',
     }),
     seed({
       key: 'granite-island', account: 'explorer-a', daysAgo: 12, locality: 'Victor Harbor',
@@ -121,19 +126,19 @@ export function testSeeds(): SeedPost[] {
       key: 'piazzale-michelangelo', account: 'explorer-b', daysAgo: 70, mapOnly: true,
       address: { countryCode: 'IT', country: 'Italy', state: 'Tuscany', city: 'Florence' },
       place: { id: 'test:piazzale-michelangelo', name: 'Piazzale Michelangelo', kind: 'lookout', lonlat: [11.2650, 43.7629], verified: false },
-      caption: 'Test post (map only, no photo): the view over Florence from Piazzale Michelangelo at sunset. A steep walk up from the river, worth it.',
+      caption: 'Test post: Walk up slowly. Sit on the steps. Watch Florence turn gold.',
     }),
     seed({
       key: 'piazza-del-campo', account: 'explorer-a', daysAgo: 72, mapOnly: true,
       address: { countryCode: 'IT', country: 'Italy', state: 'Tuscany', city: 'Siena' },
       place: { id: 'test:piazza-del-campo', name: 'Piazza del Campo', kind: 'heritage', lonlat: [11.3317, 43.3184], verified: false },
-      caption: 'Test post (map only, no photo): Siena’s shell-shaped square. Climb the Torre del Mangia early for the view over the Tuscan hills.',
+      caption: 'Test post: A square shaped like a shell, and everyone just lies down in it.',
     }),
     seed({
       key: 'fushimi-inari', account: 'explorer-b', daysAgo: 90, mapOnly: true,
       address: { countryCode: 'JP', country: 'Japan', state: 'Kyoto Prefecture', city: 'Kyoto' },
       place: { id: 'test:fushimi-inari', name: 'Fushimi Inari-taisha', kind: 'heritage', lonlat: [135.7727, 34.9671], verified: false },
-      caption: 'Test post (map only, no photo): the torii gate paths of Fushimi Inari. Quiet beyond the halfway point, start before 8am.',
+      caption: 'Test post: Keep climbing. The crowds give up at the first lookout and then it is only you and the gates.',
     }),
   ];
 }

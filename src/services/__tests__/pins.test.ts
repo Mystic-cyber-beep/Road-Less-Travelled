@@ -175,3 +175,15 @@ test('shared board (test mode): share from a private board, the other account ac
   expect(after.count).toBe(1);
   expect(after.pins[0].id).toBe(g.id); // the same place is one pin (on this shared test phone)
 });
+
+test('one tap in the Feed saves to the last board used, making a first one when there is none', async () => {
+  const { pins } = fresh();
+  const { quickPin } = require('../feedMix') as typeof import('../feedMix');
+  await pins.initPins();
+  const src = (id: string, name: string) => ({ place: place(id, 'beach', name, [138.5, -35]), kind: 'place' as const });
+  const first = await quickPin(src('osm:a', 'Second Valley') as any);
+  expect(first).toBe('Places to go');
+  expect(await quickPin(src('osm:b', 'Rapid Bay') as any)).toBe(first);
+  const b = (await pins.listBoards()).filter((x) => x.board.name === first);
+  expect(b.map((x) => x.pins.map((p) => p.place.name).sort())).toEqual([['Rapid Bay', 'Second Valley']]);
+});

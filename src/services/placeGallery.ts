@@ -17,6 +17,7 @@ export interface GalleryPhoto {
   link?: string; // the photo's own page (Commons)
   caption?: string;
   contributionId?: string; // community photos can be reported
+  ratio?: number; // width over height, when known before it loads
   asset?: number; // a reviewed photo bundled with the app (shown even offline, first time)
 }
 
@@ -31,7 +32,9 @@ export function curatedPhoto(p: Place): GalleryPhoto | null {
   if (!e) return null;
   const a = CURATED_ASSETS[e.id];
   const m = a ? { author: a.author, licence: a.licence, page: a.page, licenceUrl: a.licenceUrl } : { author: e.photo!.author, licence: e.photo!.licence, page: e.photo!.page, licenceUrl: e.photo!.licenceUrl ?? null };
+  const size = a ?? e.photo!;
   return {
+    ...(size.width && size.height ? { ratio: size.width / size.height } : {}),
     key: `curated:${(a?.file ?? e.file)!}`, uri: a ? '' : e.photo!.thumb, ...(a ? { asset: a.image } : {}), link: m.page,
     credit: creditLine({ author: m.author, licence: m.licence, file: a?.file ?? e.file, page: m.page, licenceUrl: m.licenceUrl } as any),
     short: `© ${m.author} · ${m.licence}`,
@@ -72,7 +75,7 @@ export function drivePhotos(routeId: string): GalleryPhoto[] {
   return bundled(DRIVE_PHOTOS.filter((d) => d.route === routeId).sort((a, b) => Number(b.hero) - Number(a.hero)));
 }
 const bundled = (xs: import('../data/drivePhotos.generated').DrivePhoto[]): GalleryPhoto[] => xs.map((d) => ({
-    key: `drive:${d.file}`, uri: '', asset: d.image, caption: d.caption, link: d.page,
+    key: `drive:${d.file}`, uri: '', asset: d.image, ratio: d.width / d.height, caption: d.caption, link: d.page,
     credit: `Photo: ${d.author} · ${d.licence}${d.resized ? ' · resized' : ''} · Wikimedia Commons`, short: `© ${d.author} · ${d.licence}`,
 }));
 
