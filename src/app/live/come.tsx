@@ -256,14 +256,14 @@ function Driver({ s, onMet }: { s: LiveSession; onMet: () => void }) {
       </Sky>
       <Panel onHeight={setH} foot={<>
         {!demo && !me?.sharing ? <Button title={`Let ${name} see you coming`} icon="eye" kind="secondary" loading={busy} onPress={() => { setBusy(true); startSharing(s.id).catch(said).finally(() => setBusy(false)); }} /> : null}
-        {st === 'far' ? <Button title={`Take me to ${name}`} icon="navigate" kind="cta" size="xl" onPress={() => openDirections(spot.p, { walk: false }).catch(() => {})} />
+        {st === 'far' ? <Button title={`Take me to ${name}`} icon="navigate" kind="cta" size="xl" onPress={() => openDirections(spot.p, { walk: false, told: true, person: true }).catch(() => {})} />
           : <Button title={`I’ve got ${name}`} icon="checkmark" kind="cta" size="xl" onPress={met} />}
       </>}>
         <Around uri={photo} note={spot.note} onPress={photo ? () => setBig(photo) : undefined} />
         <Fact icon="locate" tone={exact.level === 'rough' ? 'warn' : 'good'}>{exact.words}{st === 'far' ? '' : ': somewhere inside the circle'}.{old ? ` That was at ${clock(spot.at)}.` : ''}</Fact>
         <Fact icon={h1.quiet ? 'cloud-offline' : 'radio'} tone={h1.quiet ? 'warn' : 'good'}>{h1.words.replace(/\.$/, '')}.{!h1.quiet && spot.low ? ' Their battery is low.' : ''}</Fact>
         {live.offline ? <Fact icon="cloud-offline" tone="warn" live>You have no signal just now. This is the last we heard.</Fact> : null}
-        {st === 'close' ? <Pressable onPress={() => openDirections(spot.p, { walk: false }).catch(() => {})} accessibilityRole="button" style={{ minHeight: 48, justifyContent: 'center' }}><T color={t.primary} style={{ fontWeight: '800' }}>Open directions</T></Pressable> : null}
+        {st === 'close' ? <Pressable onPress={() => openDirections(spot.p, { walk: false, told: true, person: true }).catch(() => {})} accessibilityRole="button" style={{ minHeight: 48, justifyContent: 'center' }}><T color={t.primary} style={{ fontWeight: '800' }}>Open directions</T></Pressable> : null}
         <T variant="small">{st === 'far' ? 'If you’re driving, press the button before you set off. ' : 'Stop somewhere safe before you look. '}{SAFETY}</T>
       </Panel>
       <BigPhoto uri={big} onClose={() => setBig(null)} />

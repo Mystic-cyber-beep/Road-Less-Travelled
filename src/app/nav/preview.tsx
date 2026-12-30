@@ -35,7 +35,7 @@ export default function RoutePreview() {
   const insets = useSafeAreaInsets();
   const onMap = useApp((s) => s.destination);
   // "Take me there" says where; otherwise the place chosen on the map
-  const q = useLocalSearchParams<{ lat?: string; lon?: string; name?: string; walk?: string; arrival?: string; place?: string; now?: string }>();
+  const q = useLocalSearchParams<{ lat?: string; lon?: string; name?: string; walk?: string; arrival?: string; place?: string; now?: string; person?: string }>();
   const chosen = useMemo((): { name: string; detail?: string; lonlat: LonLat; arrival?: string } | null => {
     const at: LonLat = [Number(q.lon ?? NaN), Number(q.lat ?? NaN)];
     return realPlace(at) ? { name: q.name || 'the place you chose', lonlat: at, arrival: q.arrival } : onMap;
@@ -63,8 +63,8 @@ export default function RoutePreview() {
     if (!chosen) return null;
     if (chosen.arrival) return { name: chosen.name, to: chosen.lonlat, arrival: chosen.arrival, walk };
     const a = arrivalFor({ id: `geo:${chosen.lonlat.join()}`, kind: 'area' as Place['kind'], name: chosen.name, lonlat: chosen.lonlat, source: 'osm', info: {} });
-    return { name: chosen.name, to: (a?.lonlat ?? chosen.lonlat) as LonLat, ...(a ? { arrival: a.label } : {}), walk };
-  }, [chosen, walk]);
+    return { name: chosen.name, to: (q.person ? chosen.lonlat : a?.lonlat ?? chosen.lonlat) as LonLat, ...(a && !q.person ? { arrival: a.label } : {}), ...(q.person ? { person: true } : {}), walk };
+  }, [chosen, walk, q.person]);
 
   // closed by its own official page: that is said before any way there is
   const closed = useMemo(() => {

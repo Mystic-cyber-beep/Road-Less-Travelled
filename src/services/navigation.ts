@@ -45,7 +45,7 @@ export async function takeMeInApp(remember: boolean): Promise<void> {
   inApp(a.trip);
 }
 function inApp(t: NavTrip) {
-  (require('expo-router') as typeof import('expo-router')).router.push({ pathname: '/nav/preview', params: { lon: String(t.to[0]), lat: String(t.to[1]), name: t.names?.[t.names.length - 1] ?? '', ...(t.walk ? { walk: '1' } : {}), ...(t.arrival ? { arrival: t.arrival } : {}), ...(t.place ? { place: t.place } : {}) } });
+  (require('expo-router') as typeof import('expo-router')).router.push({ pathname: '/nav/preview', params: { lon: String(t.to[0]), lat: String(t.to[1]), name: t.names?.[t.names.length - 1] ?? '', ...(t.person ? { person: '1' } : {}), ...(t.walk ? { walk: '1' } : {}), ...(t.arrival ? { arrival: t.arrival } : {}), ...(t.place ? { place: t.place } : {}) } });
 }
 
 /**
