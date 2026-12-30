@@ -160,9 +160,10 @@ export function FilterChips<K extends string>({ options, value, onChange }: { op
 }
 
 /** A serif number with a small caption, for headline stats. */
-export function BigStat({ value, label, color }: { value: string; label: string; color?: string }) {
+export function BigStat({ value, label, color, wraps }: { value: string; label: string; color?: string; /** in a Row that wraps: goes to the next line rather than cutting the number short with large text */ wraps?: boolean }) {
+  const { fontScale } = useWindowDimensions();
   return (
-    <View style={{ flex: 1, minWidth: 0 }}>
+    <View style={{ flex: 1, minWidth: wraps && fontScale > 1.15 ? 78 * fontScale : 0 }}>
       <T variant="serifNum" color={color} numberOfLines={1}>{value}</T>
       <T variant="small" numberOfLines={2}>{label}</T>
     </View>

@@ -84,6 +84,7 @@ export default function JourneyDetail() {
         onChangeText={setTitle}
         onEndEditing={saveTitle}
         placeholder="Name this journey"
+        multiline scrollEnabled={false} submitBehavior="blurAndSubmit" returnKeyType="done"
         placeholderTextColor={t.muted}
         style={{ fontSize: 26, fontFamily: 'Barlow_700Bold', color: t.text, paddingVertical: 2 }}
       />
@@ -102,16 +103,16 @@ export default function JourneyDetail() {
       ) : null}
       <Card>
         {walk ? (
-          <Row gap={12} style={{ alignItems: 'flex-start' }}>
-            <BigStat value={fmtKm(j.distance_m)} label="walked" color={WALK_COLOR} />
-            <BigStat value={j.steps != null ? Number(j.steps).toLocaleString(deviceLocale()) : '—'} label={j.steps != null ? 'steps' : 'steps not counted'} />
-            <BigStat value={dur ? fmtDuration(dur) : '—'} label="time" />
+          <Row gap={12} style={{ alignItems: 'flex-start', flexWrap: 'wrap' }}>
+            <BigStat value={fmtKm(j.distance_m)} label="walked" color={WALK_COLOR} wraps />
+            <BigStat value={j.steps != null ? Number(j.steps).toLocaleString(deviceLocale()) : '—'} label={j.steps != null ? 'steps' : 'steps not counted'} wraps />
+            <BigStat value={dur ? fmtDuration(dur) : '—'} label="time" wraps />
           </Row>
         ) : (
-          <Row gap={12} style={{ alignItems: 'flex-start' }}>
-            <BigStat value={fmtKm(j.distance_m)} label="driven" />
-            <BigStat value={fmtKm(Math.min(j.new_m, j.distance_m))} label="new road" color={t.primary} />
-            <BigStat value={fmtKm(j.repeat_m)} label="familiar road" />
+          <Row gap={12} style={{ alignItems: 'flex-start', flexWrap: 'wrap' }}>
+            <BigStat value={fmtKm(j.distance_m)} label="driven" wraps />
+            <BigStat value={fmtKm(Math.min(j.new_m, j.distance_m))} label="new road" color={t.primary} wraps />
+            <BigStat value={fmtKm(j.repeat_m)} label="familiar road" wraps />
           </Row>
         )}
         {j.moving_ms != null ? (
