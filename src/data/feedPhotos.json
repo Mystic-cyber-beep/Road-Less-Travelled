@@ -30,13 +30,6 @@
    "use": true
   },
   {
-   "route": "osm:r9732447",
-   "file": "Monkey Forest.jpg",
-   "caption": "The Sacred Monkey Forest, Ubud",
-   "hero": true,
-   "use": true
-  },
-  {
    "route": "osm:n4423304495",
    "file": "Banyumala Waterfall.jpg",
    "caption": "The twin falls and their pool",

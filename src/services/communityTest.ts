@@ -15,7 +15,7 @@ const KEY = 'community:test:v1';
 const AS_KEY = 'community:test:as';
 /** bumped when the regional test posts change; the posts are added once per version (never duplicated) */
 const SEED_KEY = 'community:test:seeded';
-const SEED_VERSION = 5; // 5: an ordinary street; 4: a few words-only posts; 3: five drives with their real roads; 2: Victor Harbor, Italy (Florence, Siena) and Japan (Kyoto)
+const SEED_VERSION = 6; // 6: Monkey Forest without its photo of visitors' faces; 5: an ordinary street; 4: a few words-only posts; 3: five drives with their real roads; 2: Victor Harbor, Italy (Florence, Siena) and Japan (Kyoto)
 
 let state: C.CommunityState | null = null;
 let actor: C.Actor = 'explorer-a';
@@ -29,6 +29,7 @@ async function load(): Promise<C.CommunityState> {
     actor = await kvGet<C.Actor>(AS_KEY, 'explorer-a');
     if ((await kvGet<number>(SEED_KEY, 0)) < SEED_VERSION) {
       try {
+        s = { ...s, posts: s.posts.map((p) => { if (p.id !== 'test-seed-monkey-forest' || !p.photo) return p; const { photo, photoCredit, ...rest } = p; return rest; }) };
         s = addTestPosts(s, (require('./communitySeed') as typeof import('./communitySeed')).testSeeds());
         await kvSet(KEY, s);
       } catch {}

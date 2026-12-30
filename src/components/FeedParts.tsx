@@ -3,7 +3,7 @@ import { router } from 'expo-router';
 import React, { useState } from 'react';
 import { ScrollView, View, useWindowDimensions } from 'react-native';
 import * as C from '../core/communityPosts';
-import { personOf } from '../core/feedWords';
+import { personOf, whoWrote } from '../core/feedWords';
 import { FeedScope, RegionNode } from '../core/postRegions';
 import { setActor } from '../services/communityTest';
 import { placeParam } from '../services/placeGallery';
@@ -27,7 +27,7 @@ export function PostSheet({ post, who, onClose }: { post: C.FeedPost | null; who
   const pic = photosOf(post)[0];
   const then = (go: () => void) => () => { onClose(); go(); };
   return (
-    <Sheet visible onClose={onClose} title={post.place.name} subtitle={`${post.mine ? 'You' : personOf(post.authorName)}, ${post.month}`}>
+    <Sheet visible onClose={onClose} title={post.place.name} subtitle={`${whoWrote(post)}, ${post.month}`}>
       <View style={{ paddingHorizontal: 20 }}>
         <ListItem icon="chatbubble-outline" title="Tips" subtitle={post.tips ? `${post.tips} from people who’ve been` : 'Add the first one'} onPress={then(() => openTips(post))} />
         {pic?.link ? <ListItem icon="images-outline" title="More photos" onPress={then(() => router.push({ pathname: '/place-photos', params: { p: placeParam(postPlace(post)), start: pic.key } }))} /> : null}

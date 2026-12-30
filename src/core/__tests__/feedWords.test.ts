@@ -1,4 +1,4 @@
-import { firstLine, fitLine, nameSize, personOf, splitEnding, splitName, storyOf, whereOf } from '../feedWords';
+import { firstLine, fitLine, nameSize, personOf, splitEnding, splitName, storyOf, whereOf, whoWrote } from '../feedWords';
 import { LonLat } from '../geo';
 
 describe('the few words on a post', () => {
@@ -46,4 +46,11 @@ test('a park’s official ending is said small, and only when a name is left', (
   expect(splitEnding('Granite Island Recreation Park')).toEqual(['Granite Island', 'Recreation Park']);
   expect(splitEnding('Canunda National Park')).toEqual(['Canunda', 'National Park']);
   for (const n of ['Rapid Bay', 'National Park', 'Adelaide Botanic Garden', 'Hallett Cove']) expect(splitEnding(n)).toEqual([n, '']);
+});
+
+test('nobody made up is ever shown without saying so, not even in the sample posts under your own test name', () => {
+  const p = { authorName: 'Maya (test)', test: true };
+  expect(whoWrote({ ...p, id: 'post-1', mine: false })).toBe('Maya (made-up)');
+  expect(whoWrote({ ...p, id: 'test-seed-brighton-jetty', mine: true })).toBe('Maya (made-up)');
+  expect(whoWrote({ ...p, id: 'post-1', mine: true })).toBe('You');
 });
