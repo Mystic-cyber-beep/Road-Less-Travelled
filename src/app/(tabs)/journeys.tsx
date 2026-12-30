@@ -1,3 +1,4 @@
+import { SHOW } from '../../config/release';
 import { dayRange } from '../../core/mapRange';
 import { MapRangeSheet } from '../../components/MapRangePicker';
 import { WALK_COLOR } from '../../core/walk';
@@ -142,6 +143,17 @@ export default function Journeys() {
               </View>
               <Ionicons name="chevron-forward" size={18} color={t.muted} />
             </Pressable>
+            {SHOW.trips ? (
+              <Pressable onPress={() => router.push('/trip')} accessibilityRole="button" accessibilityLabel="My Trips: plan a trip, then watch it again on the map"
+                style={{ marginHorizontal: 16, marginTop: 10, flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, borderRadius: 18, backgroundColor: t.card, borderWidth: 1, borderColor: t.border }}>
+                <View style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: t.header, alignItems: 'center', justifyContent: 'center' }}><Ionicons name="airplane" size={21} color={t.cta} /></View>
+                <View style={{ flex: 1 }}>
+                  <T style={{ fontWeight: '800' }}>My Trips</T>
+                  <T variant="small">Plan one, then watch it again on the map</T>
+                </View>
+                <Ionicons name="chevron-forward" size={18} color={t.muted} />
+              </Pressable>
+            ) : null}
             {rows.length ? (
               <View style={{ marginTop: 14 }}>
                 {walks.length ? (

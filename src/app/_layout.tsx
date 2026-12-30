@@ -121,6 +121,8 @@ function AppStack() {
         headerShadowVisible: false,
         // an iPhone takes it from the screen that is showing
         ...(Platform.OS === 'ios' ? { statusBarStyle: bar } : null),
+        // the trip player may turn sideways; Android would then let every other screen turn too
+        ...(SHOW.trips && Platform.OS === 'android' ? { orientation: 'portrait' as const } : null),
         headerBackButtonDisplayMode: 'minimal', // iPhone would otherwise print the last screen's internal name
         contentStyle: { backgroundColor: t.bg, paddingBottom: insets.bottom },
       }}
@@ -178,6 +180,13 @@ function AppStack() {
         <Stack.Screen name="live/join" options={{ title: 'Invitation' }} />
         <Stack.Screen name="live/[id]" options={{ title: '' }} />
         <Stack.Screen name="rlt/live" options={{ headerShown: false }} />
+      </Stack.Protected>
+      <Stack.Protected guard={SHOW.trips}>
+        <Stack.Screen name="trip/index" options={{ title: 'My Trips' }} />
+        <Stack.Screen name="trip/[id]" options={{ title: 'Trip' }} />
+        <Stack.Screen name="trip/leg" options={{ title: '' }} />
+        <Stack.Screen name="trip/stop" options={{ title: 'Stop' }} />
+        <Stack.Screen name="trip/play" options={{ headerShown: false, animation: 'fade', ...noPad }} />
       </Stack.Protected>
       <Stack.Protected guard={SHOW.testTools}>
         <Stack.Screen name="brand" options={{ title: 'Brand' }} />

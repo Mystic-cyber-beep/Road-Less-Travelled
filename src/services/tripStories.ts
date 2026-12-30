@@ -206,6 +206,13 @@ export async function addPhotos(boardId: string, stopId: string | null, picks: P
   await touch(boardId);
   return ids;
 }
+/** Photos picked in the phone's own chooser. The app never sees the rest of the library, so it asks for no permission. */
+export async function pickPhotos(boardId: string, stopId: string | null, tz: string): Promise<number> {
+  const P = require('expo-image-picker') as typeof import('expo-image-picker');
+  const r = await P.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 0.9, allowsMultipleSelection: true, selectionLimit: 20, exif: true });
+  if (r.canceled || !r.assets?.length) return 0;
+  return (await addPhotos(boardId, stopId, r.assets.map((a) => ({ uri: a.uri, exif: a.exif, width: a.width, height: a.height })), tz)).length;
+}
 /** Photos already on a journey, shown in the story too. The journey keeps them: nothing is copied. */
 export async function addJourneyPhotos(boardId: string, stopId: string | null, journeyId: string): Promise<number> {
   const d = await db(), { tripPhotos } = require('./tripPhotos') as typeof import('./tripPhotos');

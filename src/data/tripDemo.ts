@@ -46,7 +46,7 @@ const at = (day: string, clock: string, tz: string) => toUtc(day, clock, tz)!;
 
 export function demoStory(): TripStory {
   const [d1, d2, d3] = ['2026-06-04', '2026-06-05', '2026-06-06'];
-  const moved = (p: TrackPoint[]) => p.reduce((s, x, i) => { const q = p[i - 1]; return q && x.seg === q.seg && x.t - q.t <= 10_000 && haversine([q.lon, q.lat], [x.lon, x.lat]) > 8 ? { m: s.m + haversine([q.lon, q.lat], [x.lon, x.lat]), ms: s.ms + x.t - q.t } : s; }, { m: 0, ms: 0 });
+  const moved = (p: TrackPoint[]) => p.reduce((s, x, i) => { const q = p[i - 1]; return q && x.seg === q.seg && x.t - q.t === 4000 ? { m: s.m + haversine([q.lon, q.lat], [x.lon, x.lat]), ms: s.ms + x.t - q.t } : s; }, { m: 0, ms: 0 });
   let ord = 0;
   const leg = (id: string, title: string, points: TrackPoint[], more: Partial<TripLeg>): TripLeg => {
     const m = moved(points);
