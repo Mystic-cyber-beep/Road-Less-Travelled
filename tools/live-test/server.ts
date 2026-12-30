@@ -106,6 +106,7 @@ const log: string[] = [];
       hiddenMoved: hidden.length ? Math.max(...hidden.map((e) => e.along)) - Math.min(...hidden.map((e) => e.along)) : 0, noSignalRoutes: nav.noSignalRoutes, signal: nav.signal ? 'on' : 'off', newAfter: nav.newAfter, stoodStill: nav.stoodStill, metres: first?.metres ?? 0, steps: first?.steps ?? 0,
       ...(() => { const f = is.slice(3).filter((e, i, all) => e.front && all[i - 1]?.front && e.moving && e.t - all[i - 1].t > 1500).map((e) => e.fps).sort((a, b) => a - b), l = is.slice(3).filter((e, i, all) => e.front && all[i - 1]?.front).map((e) => e.longest); return { fps: f.length ? f[f.length >> 1] : -1, fpsLow: f.length ? f[Math.floor(f.length * 0.1)] : -1, longestStall: l.length ? Math.max(...l) : -1 }; })(),
       timings: nav.told.filter((e) => e.what === 'timed').map(({ t, what, front, ...x }) => x),
+      noRoute: nav.told.filter((e) => e.what === 'no-route').map(({ t, what, front, ...x }) => x),
     };
   };
 

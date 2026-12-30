@@ -13,63 +13,23 @@ appId: app.roadlesstravelled
 - extendedWaitUntil: { visible: { id: 'start-driver' }, timeout: 30000 }
 - tapOn: { id: 'start-driver', retryTapIfNoChange: false }
 - extendedWaitUntil: { visible: { id: 'rec-finish' }, timeout: 40000 }
-# the way there. The free road server is sometimes too busy: a person would press again too
+# the way there, or within about a minute the offer of another maps app: nobody is left waiting. The free road
+# servers are often slow, so pressing "Keep trying" a few times is part of it, as a person would
 - runFlow: { file: go.yaml, env: { LINK: 'roadlesstravelled://nav/preview?lat=-34.9803&lon=138.5115&name=Glenelg' } }
 - extendedWaitUntil: { visible: 'Show the route', timeout: 30000 }
 - takeScreenshot: 22-before
+- tapOn: { text: 'Show the route', retryTapIfNoChange: false }
+- extendedWaitUntil: { visible: 'Start|Keep trying', timeout: 90000 }
 - repeat:
-    times: 5
-    while: { notVisible: 'Start' }
+    times: 4
+    while: { visible: 'Keep trying' }
     commands:
-      - tapOn: { text: 'Show the route|Try again', retryTapIfNoChange: false }
-      - extendedWaitUntil: { visible: 'Start|Try again', timeout: 300000 }
-- extendedWaitUntil: { visible: 'Start', timeout: 5000 }
-- waitForAnimationToEnd: { timeout: 6000 }
-- takeScreenshot: 22-the-way
-- tapOn: { text: 'Start', retryTapIfNoChange: false }
-- extendedWaitUntil: { visible: 'End', timeout: 30000 }
-# the app has said which way, and the car has places to go wrong
-- runScript: { file: step.js, env: { STEP: nav, WANT: 'routes=1,wrongs>=1', TRIES: '40' } }
-- runScript: { file: step.js, env: { STEP: 'nav-do?what=frames' } }
-- runScript: { file: step.js, env: { STEP: 'nav-drive?speed=18' } }
-- runScript: { file: step.js, env: { STEP: nav, WANT: 'driven>=250,moving=true,phase=following', TRIES: '20' } }
-# on the move there is nothing to press
-- assertNotVisible: 'End'
-- takeScreenshot: 22-driving
-# no signal, then a wrong turn: the phone finds a new way by itself
-- runScript: { file: step.js, env: { STEP: 'nav-do?what=signal-off' } }
-- runScript: { file: step.js, env: { STEP: nav, WANT: 'signal=off' } }
-- runScript: { file: step.js, env: { STEP: 'nav-miss' } }
-- runScript: { file: step.js, env: { STEP: nav, WANT: 'routes>=2,noSignalRoutes>=1', TRIES: '100' } }
-- takeScreenshot: 22-new-way
-- runScript: { file: step.js, env: { STEP: nav, WANT: 'phase=following,mode=route', TRIES: '20' } }
-- runScript: { file: step.js, env: { STEP: 'nav-do?what=signal-on' } }
-- runScript: { file: step.js, env: { STEP: 'nav-do?what=frames-done' } }
-# locked in a pocket or a holder, still on the way
-- runFlow: { when: { platform: Android }, commands: [{ runScript: { file: step.js, env: { STEP: 'nav-do?what=sleep' } } }] }
-- runFlow: { when: { platform: iOS }, commands: [{ pressKey: Home }] }
-- runScript: { file: step.js, env: { STEP: nav, WANT: 'hiddenMoved>=600', TRIES: '40' } }
-- runFlow: { when: { platform: Android }, commands: [{ runScript: { file: step.js, env: { STEP: 'nav-do?what=wake' } } }] }
-- runFlow: { when: { platform: iOS }, commands: [{ launchApp: { stopApp: false } }] }
-- runScript: { file: step.js, env: { STEP: nav, WANT: 'phase=following,moving=true', TRIES: '20' } }
-- waitForAnimationToEnd: { timeout: 4000 }
-- assertNotVisible: 'Directions aren.t running.'
-- takeScreenshot: 22-unlocked
-# there
-- extendedWaitUntil: { visible: 'You made it\.', timeout: 1200000 }
-- waitForAnimationToEnd: { timeout: 6000 }
-- takeScreenshot: 22-made-it
-- runScript: { file: step.js, env: { STEP: nav, WANT: 'phase=arrived' } }
-- tapOn: { text: 'Done', retryTapIfNoChange: false }
-- extendedWaitUntil: { notVisible: 'You made it\.', timeout: 20000 }
-# still recording: directions ending is not the trip ending
-- runFlow: { file: go.yaml, env: { LINK: 'roadlesstravelled:///' } }
-- runFlow: { when: { visible: { id: 'home-map' } }, commands: [{ tapOn: { id: 'home-map' } }] }
-- extendedWaitUntil: { visible: { id: 'rec-finish' }, timeout: 40000 }
-- runFlow: finish.yaml
-- runFlow: { file: go.yaml, env: { LINK: 'roadlesstravelled://test-server?last=1' } }
-- extendedWaitUntil: { visible: 'Last trip .*', timeout: 30000 }
-- copyTextFrom: 'Last trip .*'
-- runScript: { file: kept.js, env: { SAID: '${maestro.copiedText}' } }
-- takeScreenshot: 22-what-was-kept
+      - assertVisible: 'Waze'
+      - assertVisible: 'Google Maps'
+      - runFlow: { when: { platform: iOS }, commands: [{ assertVisible: 'Apple Maps' }] }
+      - takeScreenshot: 22-another-way
+      - tapOn: { text: 'Keep trying', retryTapIfNoChange: false }
+      - extendedWaitUntil: { visible: 'Start|Keep trying', timeout: 90000 }
+# a route: drive it. None: the offer is what's right, and run.sh writes FALLBACK for this part, never PASS
+- runFlow: { when: { visible: 'Start' }, file: directions-drive.yaml }
 - runFlow: clear.yaml

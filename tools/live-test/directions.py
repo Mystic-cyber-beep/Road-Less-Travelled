@@ -24,10 +24,33 @@ def frames(d: Path):
     n, j, p = re.search(r'Total frames rendered: (\d+)', f), re.search(r'Janky frames: (\d+) \(([\d.]+)%\)', f), re.search(r'90th percentile: (\d+)ms', f)
     return {'frames': int(n[1]), 'late': f'{j[2]}%' if j else None, 'p90_ms': int(p[1]) if p else None} if n else None
 
+def fallback(os_: str, drive: dict, flow: str):
+    """No route, but the right thing done about it: said within about a minute, because the road servers were slow, with other
+    maps apps offered. None if there was a route or nothing was offered; otherwise what was wrong with it, which may be nothing."""
+    told = drive.get('noRoute') or []
+    if drive.get('routes') or any(not t['again'] for t in drive['timings']) or not told: return None
+    wrong, want = [], {'waze', 'google'} | ({'apple'} if os_ == 'ios' else set())
+    for n in told:
+        if n['why'] != 'slow': wrong.append(f"it said there was no route because: {n['why']}")
+        if n['waited'] > 75_000: wrong.append(f"it took {round(n['waited'] / 1000)} s to say so")
+        if set(n['offered']) != want: wrong.append(f"it offered {', '.join(n['offered']) or 'nothing'}")
+    # every question answered, and quickly: then a route was owed
+    answers = told[-1].get('answers') or []
+    if answers and all(a['said'] == 'ok' and a['ms'] < 30_000 for a in answers) and told[-1]['got'] >= told[-1]['of']: wrong.append('the road servers had answered, so there should have been a route')
+    if flow != 'PASS': wrong.append('the walkthrough itself failed')
+    return list(dict.fromkeys(wrong))
+
 def main():
     os_, d, flow = sys.argv[1], Path(sys.argv[2]), sys.argv[3]
     try: drive = json.loads((d / 'drive.json').read_text())
     except (OSError, ValueError): print('FAIL 22-directions-measured (nothing was measured)'); return 1
+    away = fallback(os_, drive, flow)
+    if away is not None:
+        told = drive['noRoute']
+        got = {'route': None, 'times_offered_another_app': len(told), 'told_after_s': [round(n['waited'] / 1000) for n in told], 'squares': f"{told[-1]['got']} of {told[-1]['of']}", 'servers': [f"{a['said']} after {round(a['ms'] / 1000)} s" for a in told[-1].get('answers', [])]}
+        (d / 'measured.json').write_text(json.dumps({'fallback': got, 'wrong': away}, indent=2) + '\n')
+        print(f"{'FAIL' if away else 'FALLBACK'} 22-directions-measured ({'; '.join(away) + '; ' if away else ''}no route was worked out, so directions themselves were NOT checked; {json.dumps(got)})")
+        return 1 if away else 0
     lines, first = json.loads((d / 'said.json').read_text() or '[]'), next((t for t in drive['timings'] if not t['again']), None)
     again, wrong = [t for t in drive['timings'] if t['again']], []
     got = {'first_route_s': round((first['download'] + first['work']) / 1000, 1) if first else None, 'of_that_downloading_s': round(first['download'] / 1000, 1) if first else None, 'worked_out_ms': first['work'] if first else None,
