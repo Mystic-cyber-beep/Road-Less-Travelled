@@ -248,6 +248,8 @@ export const setCover = (boardId: string, pinId: string) => updateBoard(boardId,
 
 /** Delete a board (screens ask first). Its pins stay on any other board they're on; pins on no other board go. */
 export async function deleteBoard(id: string): Promise<void> {
+  // its trip story goes with it (never the journeys in it)
+  await (require('./tripStories') as typeof import('./tripStories')).deleteTrip(id);
   const d = await db();
   await d.runAsync('DELETE FROM board_pins WHERE board_id = ?', id);
   await d.runAsync('DELETE FROM board_days WHERE board_id = ?', id);

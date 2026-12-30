@@ -1,6 +1,6 @@
 import { LonLat, bearing, haversine } from './geo';
 import { MarkerId } from './vehicleMarkers';
-import { dayAt } from './tripTime';
+import { dayAt, toUtc } from './tripTime';
 
 /**
  * Trip Story: a named trip played back on the map. Everything here is pure; storage is in
@@ -69,7 +69,7 @@ export interface Media {
   takenAt: number | null;
   /** the picture gave a time but no zone, so the trip's zone was assumed */
   takenZoneAssumed?: boolean;
-  caption?: string | null; credit?: string | null; missing?: boolean;
+  caption?: string | null; credit?: string | null; creditUrl?: string | null; missing?: boolean;
   /** videos (kept for later; nothing plays them yet) */
   durationMs?: number | null; poster?: string | null;
 }
@@ -428,4 +428,25 @@ export function followZoom(item: Item, speed: Speed): number {
   for (let i = 1; i < item.pts.length; i++) m += haversine(item.pts[i - 1].p, item.pts[i].p);
   const v = (m / Math.max(1, item.len / 1000)) * speed, lat = item.pts[0].p[1];
   return Math.max(9.5, Math.min(16, Math.log2((78_271.5 * Math.cos((lat * Math.PI) / 180) * 55) / Math.max(0.5, v))));
+}
+
+// ───────────────────────── photos and stops
+/** Which stop a photo's own time falls in (within ten minutes). Only ever a suggestion: the person decides. */
+export function suggestStop<S extends StoryStop>(takenAt: number | null, stops: S[], slack = 10 * 60_000): S | null {
+  if (takenAt == null) return null;
+  const hit = stops.filter((s) => !s.hidden && s.start != null && takenAt >= s.start - slack && takenAt <= (s.end ?? s.start) + slack);
+  return hit.length === 1 ? hit[0] : null;
+}
+/** Found stops, less any time already covered by a stop the person has kept, changed or hidden on that journey. */
+export const notKept = <F extends { start: number; end: number }>(found: F[], kept: { journeyId?: string | null; start: number | null; end: number | null }[], journeyId: string): F[] =>
+  found.filter((f) => !kept.some((k) => k.journeyId === journeyId && k.start != null && k.start < f.end && (k.end ?? k.start) > f.start - 1));
+
+/** A picture's own date ("2027:06:04 17:05:00", with "+08:00" when the camera noted it). Its place is never read. */
+export function takenFrom(exif: Record<string, unknown> | null | undefined, zone: string): { at: number; assumed: boolean } | null {
+  const m = /^(\d{4}):(\d{2}):(\d{2})[ T](\d{2}):(\d{2})/.exec(String(exif?.DateTimeOriginal ?? ''));
+  if (!m) return null;
+  const o = /^([+-])(\d{2}):(\d{2})$/.exec(String(exif?.OffsetTimeOriginal ?? ''));
+  const t = toUtc(`${m[1]}-${m[2]}-${m[3]}`, `${m[4]}:${m[5]}`, o ? 'UTC' : zone);
+  if (t == null) return null;
+  return o ? { at: t - (o[1] === '-' ? -1 : 1) * (+o[2] * 60 + +o[3]) * 60_000, assumed: false } : { at: t, assumed: true };
 }

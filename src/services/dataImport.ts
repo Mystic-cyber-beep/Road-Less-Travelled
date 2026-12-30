@@ -34,6 +34,8 @@ export interface ImportSummary {
   /** My Pins boards and pins added */
   boards: number;
   pins: number;
+  /** trip stories added */
+  trips: number;
   /** rows already on this phone (left unchanged) */
   alreadyHere: number;
   /** photos whose files are not on this phone (the rest of the item is restored) */
@@ -59,6 +61,8 @@ export interface BackupFile {
   purposePrefs?: Record<string, unknown>;
   /** My Pins (services/pins.ts loadPins) */
   pins?: { boards?: Rows; pins?: Rows; boardPins?: Rows; days?: Rows } | null;
+  /** trip stories (services/tripStories.ts): links, stops, typed-in legs and which photo goes where */
+  tripStories?: { trips?: Rows; events?: Rows; media?: Rows } | null;
   /** pinId → the link(s) the pin was saved from (services/linkImports.ts) */
   pinSourceLinks?: Record<string, unknown>;
   /** shared posts still waiting for their place */
@@ -83,12 +87,15 @@ export function parseBackup(text: string): BackupFile {
   for (const k of ['journeys', 'exploredRoadPieces', 'discoveries', 'places', 'challenges', 'placeStops', 'journeyPieces', 'savedOutings', 'unfinishedTrips'] as const) {
     if (data[k] != null && !Array.isArray(data[k])) throw new Error('This backup file is damaged, so nothing was restored.');
   }
-  for (const k of ['pins', 'pinSourceLinks', 'pinOwnCovers'] as const) {
+  for (const k of ['pins', 'pinSourceLinks', 'pinOwnCovers', 'tripStories'] as const) {
     if (data[k] != null && (typeof data[k] !== 'object' || Array.isArray(data[k]))) throw new Error('This backup file is damaged, so nothing was restored.');
   }
   if (data.pinsToFind != null && !Array.isArray(data.pinsToFind)) throw new Error('This backup file is damaged, so nothing was restored.');
   for (const k of ['boards', 'pins', 'boardPins', 'days'] as const) {
     if (data.pins?.[k] != null && !Array.isArray(data.pins[k])) throw new Error('This backup file is damaged, so nothing was restored.');
+  }
+  for (const k of ['trips', 'events', 'media'] as const) {
+    if (data.tripStories?.[k] != null && !Array.isArray(data.tripStories[k])) throw new Error('This backup file is damaged, so nothing was restored.');
   }
   return data as BackupFile;
 }
@@ -116,7 +123,7 @@ async function exists(uri: string) {
 export async function importBackup(data: BackupFile): Promise<ImportSummary> {
   const me = store.get().me.id;
   const db = await getDb();
-  const s: ImportSummary = { journeys: 0, roadPieces: 0, discoveries: 0, places: 0, challenges: 0, placeStops: 0, savedOutings: 0, boards: 0, pins: 0, alreadyHere: 0, photosMissing: 0 };
+  const s: ImportSummary = { journeys: 0, roadPieces: 0, discoveries: 0, places: 0, challenges: 0, placeStops: 0, savedOutings: 0, boards: 0, pins: 0, trips: 0, alreadyHere: 0, photosMissing: 0 };
   const now = Date.now();
 
   // photos are checked first (file access isn't allowed to hold the transaction open)
@@ -214,6 +221,12 @@ export async function importBackup(data: BackupFile): Promise<ImportSummary> {
     if (add.length) await kvSet('outings:saved', [...have, ...add]);
   }
   await restorePins(data, s);
+  if (data.tripStories?.trips?.length) {
+    const wish = (data.pins?.boards ?? []).find((b) => b?.system === 'wish')?.id;
+    const mine = (await (require('./pins') as typeof import('./pins')).loadPins()).boards;
+    const r = await (require('./tripStories') as typeof import('./tripStories')).restoreStories(data.tripStories, (id) => (mine.some((b) => b.id === id) ? id : id === wish ? mine.find((b) => b.system === 'wish')?.id ?? null : null));
+    s.trips = r.trips; s.alreadyHere += r.alreadyHere; s.photosMissing += r.photosMissing;
+  }
   // preferences only where this phone has none of its own yet
   if (data.settings && typeof data.settings === 'object' && (await kvGet('settings', null)) == null) {
     await kvSet('settings', data.settings);
@@ -348,7 +361,7 @@ export function summaryText(s: ImportSummary): string {
   const words: [number, string, string][] = [
     [s.journeys, 'journey', 'journeys'], [s.roadPieces, 'road section', 'road sections'], [s.discoveries, 'discovery', 'discoveries'],
     [s.places, 'place', 'places'], [s.challenges, 'adventure', 'adventures'], [s.savedOutings, 'saved outing', 'saved outings'],
-    [s.boards, 'board', 'boards'], [s.pins, 'pin', 'pins'],
+    [s.boards, 'board', 'boards'], [s.pins, 'pin', 'pins'], [s.trips, 'trip story', 'trip stories'],
   ];
   const parts = words.filter(([n]) => n > 0).map(([n, one, many]) => `${n} ${n === 1 ? one : many}`);
   const added = parts.length ? `Restored ${parts.join(', ')}.` : 'Nothing new to restore: everything in this backup is already on this phone.';
