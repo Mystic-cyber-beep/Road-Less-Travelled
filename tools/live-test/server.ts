@@ -110,6 +110,25 @@ const log: string[] = [];
     };
   };
 
+  /**
+   * The road and places server, as the app asks it (flows/25-finish-busy.yaml). `roads-are?mode=`: quick (no roads there), slow
+   * (45 seconds before a word), huge (one answer of 15 MB, then quick ones) or none (cut off at once).
+   */
+  let silent = false;
+  let roads = { mode: 'quick', asked: 0, huge: 0 };
+  const hugeAnswer = () => JSON.stringify({ elements: Array.from({ length: 30_000 }, (_, i) => ({
+    type: 'way', id: i + 1, nodes: Array.from({ length: 8 }, (_, k) => i * 8 + k + 1), tags: { highway: 'residential', name: `Sample Street ${i}` },
+    geometry: Array.from({ length: 8 }, (_, k) => ({ lat: -34.8 + Math.floor(i / 200) * 0.00033, lon: 138.75 + (i % 200) * 0.0005 + k * 0.00005 })),
+  })) });
+  const answerRoads = async (res: http.ServerResponse, streets: boolean) => {
+    roads.asked++;
+    if (roads.mode === 'none') return void res.destroy();
+    if (roads.mode === 'slow') await new Promise((r) => setTimeout(r, 45_000));
+    const big = streets && roads.mode === 'huge' && !roads.huge;
+    if (big) roads.huge++;
+    res.writeHead(200, { 'Content-Type': 'application/json' }); res.end(big ? hugeAnswer() : '{"elements":[]}');
+  };
+
   const does: Record<string, (q: URLSearchParams, body?: any) => Promise<any>> = {
     'nav-told': async (_, body) => { hear(body ?? []); return { ok: true }; },
     'nav-new': async () => { Object.assign(nav, afresh()); return { ok: true }; },
@@ -120,9 +139,14 @@ const log: string[] = [];
     /** something only the computer can do to the phone: run.sh does it, within a second or two (directions.sh) */
     'nav-do': async (q) => { nav.todo.push(q.get('what')!); return { ok: true }; },
     'nav-signal': async (q) => { nav.signal = q.get('on') !== '0'; return { ok: true }; },
+    'roads-are': async (q) => { if (q.get('mode')) roads = { mode: q.get('mode')!, asked: 0, huge: 0 }; return roads; },
+    /** where the car is now, for a flow to wait on */
+    at: async () => ({ lat: mine.at[1], lon: mine.at[0] }),
+    /** no more positions at all, as under a roof (run.sh turns the phone's own location off), or back again */
+    positions: async (q) => { silent = q.get('on') === '0'; nav.todo.push(silent ? 'gps-off' : 'gps-on'); return { silent }; },
     info: async () => ({ key: fake.anonKey, code, session }),
     me: async (q) => { mine = { at: q.get('from') ? pt(q.get('from')) : mine.at, to: q.get('to') ? pt(q.get('to')) : mine.at, speed: Number(q.get('speed') ?? 0) }; return mine; },
-    where: async () => { const d = nav.todo.shift(), going = nav.speed > 0 && ['route', 'wrong'].includes(nav.mode); return { lat: mine.at[1], lon: mine.at[0], ...(going ? { knots: Math.round(nav.speed * 1.94) } : {}), ...(d ? { do: d } : {}) }; },
+    where: async () => { const d = nav.todo.shift(), going = nav.speed > 0 && ['route', 'wrong'].includes(nav.mode); return { ...(silent ? {} : { lat: mine.at[1], lon: mine.at[0] }), ...(going ? { knots: Math.round(nav.speed * 1.94) } : {}), ...(d ? { do: d } : {}) }; },
     /** a companion starts something and gives back its invitation code */
     host: async (q) => {
       const b = await bot(q.get('who') ?? 'Sam');
@@ -157,6 +181,7 @@ const log: string[] = [];
   };
   http.createServer(async (req, res) => {
     const u = new URL(req.url!, 'http://x'), f = does[u.pathname.slice(1)];
+    if (u.pathname === '/roads' && req.method === 'POST') { let q = ''; for await (const c of req) q += c; return void answerRoads(res, /highway/.test(decodeURIComponent(q))).catch(() => res.destroy()); }
     try {
       if (!f) throw new Error('unknown step');
       let text = ''; if (req.method === 'POST') for await (const c of req) text += c;

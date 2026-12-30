@@ -33,6 +33,9 @@ export function updateWidgetsSoon(delayMs = 1500, redrawMap = false) {
   if (process.env.JEST_WORKER_ID) return; // automated tests call widgetProps directly
   wantMap = wantMap || redrawMap;
   if (redrawMap) startOver = true;
+  // the app has been left, which is when the widget is looked at: Android may not run this app's timers again for a
+  // while, or at all once a trip has ended. (Starting up, 4 s, does wait.)
+  if (AppState.currentState === 'background' && delayMs < 4000) return refreshNow(false);
   if (timer) return;
   timer = setTimeout(() => {
     timer = null;
@@ -53,9 +56,11 @@ export function updateWidgetsProgress() {
 
 export function refreshWidgetsOnLeave() {
   if (process.env.JEST_WORKER_ID) return;
+  refreshNow(Date.now() - lastMapAt > 15 * 60_000);
+}
+function refreshNow(redraw: boolean) {
   if (timer) { clearTimeout(timer); timer = null; }
-  // straight away: Android stops this app's timers once it is behind another
-  const map = wantMap || Date.now() - lastMapAt > 15 * 60_000;
+  const map = wantMap || redraw;
   wantMap = false;
   updateWidgets(map).catch((e) => noteStatus(`update failed: ${String(e?.message ?? e)}`));
 }
@@ -90,6 +95,7 @@ export async function updateWidgets(redrawMap = false, asked = false) {
   // remembered across launches, so opening the app doesn't redraw maps that are still fresh
   if (!lastMapAt) lastMapAt = await kvGet<number>('widgetMapAt', 0);
   const stale = Date.now() - lastMapAt > 6 * 3600_000;
+  if (AppState.currentState !== 'active') await require('./tracking').measureUnwatched().catch(() => {});
   let maps = await kvGet<WidgetMaps | null>('widgetMaps', null);
   if (maps && !maps.lightSquare) maps = null; // drawn by an older version
   if (!dir) {
@@ -99,12 +105,14 @@ export async function updateWidgets(redrawMap = false, asked = false) {
   } else if (redrawMap || owed || stale || !maps) {
     const allowed = () => (asked ? !store.get().recording : mapsMayBeDrawn());
     owed = true;
+    if (redrawMap && drawing) startOver = true;
+    // one set at a time: on a slow phone they used to pile up, a new one every minute
     if (allowed() && !drawing) {
       drawing = true;
       try {
         const t0 = Date.now();
         maps = await during('widget maps', () => drawMaps(dir, allowed));
-        owed = false;
+        owed = startOver; // something changed while they were being drawn: once more, next time
         lastMapAt = Date.now();
         await kvSet('widgetMapAt', lastMapAt).catch(() => {});
         notePhase('widget maps drawn', Date.now() - t0);
@@ -278,6 +286,12 @@ async function drawMaps(dir: string, allowed: () => boolean): Promise<WidgetMaps
     else await FileSystem.getInfoAsync(dir).catch(() => {});
     if (!allowed()) throw new NotNow();
   };
+  // given up part-way a moment ago: what was drawn then is still right
+  if (begun && (startOver || Date.now() - begun.at > 30 * 60_000)) {
+    for (const f of begun.done) await FileSystem.deleteAsync(f, { idempotent: true }).catch(() => {});
+    begun = null;
+  }
+  startOver = false;
   const s = store.get();
   const db = await getDb();
   // centre: where you are now, else the end of your latest drive, else your latest road,
@@ -317,12 +331,6 @@ async function drawMaps(dir: string, allowed: () => boolean): Promise<WidgetMaps
   const base = await baseRoads(center, radiusM * 2.2, breathe);
 
   const folder = dir.endsWith('/') ? dir : `${dir}/`;
-  // given up part-way a moment ago: what was drawn then is still right
-  if (begun && (startOver || Date.now() - begun.at > 30 * 60_000)) {
-    for (const f of begun.done) await FileSystem.deleteAsync(f, { idempotent: true }).catch(() => {});
-    begun = null;
-  }
-  startOver = false;
   const stamp = Date.now();
   begun ??= { at: stamp, done: new Set(), out: {
     light: `${folder}map-light-${stamp}.png`,

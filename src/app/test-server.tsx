@@ -5,7 +5,9 @@ import { T } from '../components/ui';
 import { setCloudConfig, signUp } from '../services/cloud';
 import { checkLive } from '../services/live';
 import { OWN, getDb } from '../data/db';
-import { takeTrace } from '../services/trace';
+import { answers, takeTrace } from '../services/trace';
+import { usePracticeRoads } from '../services/roadData';
+import { seedKeenWeek } from '../data/keenWeek';
 import { encodePolyline, haversine } from '../core/geo';
 import { SampleRoad, roadLine } from '../data/sampleRoads';
 import { bumpData, store } from '../state/store';
@@ -13,7 +15,7 @@ import { bumpData, store } from '../state/store';
 /** Emulator walkthrough only (EXPO_PUBLIC_SAMPLE_DATA): use the throwaway test server and a made-up account. */
 const TEST_BUILD = process.env.EXPO_PUBLIC_SAMPLE_DATA === '1';
 export default function TestServer() {
-  const p = useLocalSearchParams<{ url?: string; key?: string; email?: string; history?: string; maps?: string; report?: string; trip?: string; last?: string }>();
+  const p = useLocalSearchParams<{ url?: string; key?: string; email?: string; history?: string; maps?: string; report?: string; trip?: string; last?: string; week?: string; roads?: string; answers?: string }>();
   const [said, setSaid] = useState('Connecting…');
   useEffect(() => {
     if (!TEST_BUILD || !p.url || !p.key || !p.email) return;
@@ -25,6 +27,11 @@ export default function TestServer() {
   }, [p.url, p.key, p.email]);
   // years of heavy use, to time the buttons against (made up; the same size as largeHistory.test.ts)
   useEffect(() => { if (TEST_BUILD && p.history) seedHistory().then(() => setSaid('History ready'), (e) => setSaid(`History failed: ${String(e?.message ?? e)}`)); }, [p.history]);
+  // somebody very keen, one week in (data/keenWeek.ts): the app is closed and opened again afterwards, as it would be
+  useEffect(() => { if (TEST_BUILD && p.week) getDb().then((db) => seedKeenWeek(db, store.get().me.id, p.week === 'dark' ? 'dark' : 'gulf')).then(() => setSaid('Week ready'), (e) => setSaid(`Week failed: ${String(e?.message ?? e)}`)); }, [p.week]);
+  useEffect(() => { if (TEST_BUILD && p.roads) { usePracticeRoads(); setSaid('Practice roads ready'); } }, [p.roads]);
+  // how the app answered since "begin" (services/trace.ts), judged by tools/live-test/flows/answers.js
+  useEffect(() => { if (TEST_BUILD && p.answers) { if (p.answers === 'begin') { answers.begin(); setSaid('Watching the answers'); } else setSaid(`Answers ${JSON.stringify(answers.read())}`); } }, [p.answers]);
   // one finished drive with a stop in it, to put in a trip (My Trips)
   useEffect(() => { if (TEST_BUILD && p.trip) seedDrive().then(() => setSaid('Sample drive ready'), (e) => setSaid(`Sample drive failed: ${String(e?.message ?? e)}`)); }, [p.trip]);
   // the fault up to 1.0.119, on purpose: that many extra copies of the map on top of each other
