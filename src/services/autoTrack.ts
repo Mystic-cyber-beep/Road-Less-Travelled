@@ -67,7 +67,7 @@ export const wantsWatcher = (s: AutoTrackState = store.get().autoTrack) => Platf
 export function watchNotice(s: AutoTrackState = store.get().autoTrack, now = Date.now()): { title: string; body: string } {
   if (s.pausedUntil && s.pausedUntil > now) return { title: autoTrackLabel(s, now), body: 'Nothing is recorded while paused. Tap to open.' };
   const next = s.enabled && s.walks ? 'drive or walk' : s.walks ? 'walk' : 'drive';
-  return { title: `Ready for your next ${next}`, body: 'Starts recording by itself when you set off. Uses low-power location until then.' };
+  return { title: `Ready for your next ${next}`, body: 'It starts by itself. You can swipe this away.' };
 }
 
 /** Set once the watcher has been started by this app process (a new process means it was closed). */

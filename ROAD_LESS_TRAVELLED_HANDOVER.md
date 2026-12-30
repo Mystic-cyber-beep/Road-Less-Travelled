@@ -94,7 +94,11 @@ Work from teams 2 to 5 goes in the build **after** this beta. Their code is not 
 - 79 more places read on their official page: 30 South Australia, 9 New South Wales, 7 Italy, 6 Croatia, 6 Norway, 10 Morocco, 11 Egypt. No new photos: Wikimedia is limiting requests and was left alone.
 - Work report for a shift, day or week (hidden in store builds).
 - Recording: walks no longer measure about 20 m short; the last steps of a walk count; a trip can carry on after Android closes the app; a missed trip is said once, plainly; place searches no longer send an exact position.
-- The full check and first Android build with this code is running on GitHub (run 52744374681). The next simulated-phone run follows when the new Home and Feed are joined.
+- In-app directions for driving and walking, worked out on the phone with no service needed (up to 60 km by car, 12 km on foot), and search that forgives spelling everywhere. Test builds only; never tried on a road. **Cost for Kara to decide before a paid launch:** a route and search service, about US$20 to 80 a month (Stadia Maps suggested; prices to be confirmed). Nothing bought.
+- 39 more places in Bali, New Zealand and Nantucket, so 118 joined tonight.
+- **"Ready for your next drive" notice** (Kara, from the Samsung: it pops up far too much). Cause: the app re-posted it every time it was opened or checked for a drive, undoing the swipe. Now it stays away once swiped until after the next trip, is no longer a bright green block, and has a "Turn that notice off" button; trips still record. ☑️ Not yet on a phone.
+- ☑️ **Home in the new look** renders in the real app code; My Pins is next.
+- ✅ All automated tests, the privacy checks and the first Android build with the new recording code passed on GitHub (run 52744374681); its simulated-phone part is still running. The next simulated-phone run follows when the new Home and Feed are joined.
 
 ## 30 Dec 22:00 — Kara wants wow; a bold new look (Kara: "Yes, perfect. I want to bring it to life.")
 

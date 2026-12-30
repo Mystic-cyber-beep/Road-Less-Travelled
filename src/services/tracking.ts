@@ -285,6 +285,17 @@ export async function askAllTheTime(): Promise<PermissionStatus & { asked?: bool
   return yes ? { ...(await requestTrackingPermissions()), asked: true } : now;
 }
 
+/** Android's own switch for the "waiting for your next trip" notice. A recording still shows its own. */
+export async function openWaitingNotice() {
+  try {
+    await require('expo-intent-launcher').startActivityAsync('android.settings.CHANNEL_NOTIFICATION_SETTINGS', {
+      extra: { 'android.provider.extra.APP_PACKAGE': 'app.roadlesstravelled', 'android.provider.extra.CHANNEL_ID': 'rlt-waiting' },
+    });
+  } catch {
+    await Linking.openSettings();
+  }
+}
+
 /** Opens Android's battery settings for this app so Samsung doesn't put it to sleep. */
 export async function openBatterySettings() {
   if (Platform.OS !== 'android') return Linking.openSettings();
@@ -314,7 +325,8 @@ export async function startUpdates(role: 'driver' | 'passenger', mode: 'manual' 
       distanceInterval: 75,
       pausesUpdatesAutomatically: false,
       showsBackgroundLocationIndicator: false,
-      foregroundService: { notificationTitle: title, notificationBody: body, notificationColor: '#2F6B4F', killServiceOnDestroy: false },
+      // no colour: a quiet notice, not put back once swiped away (patches/expo-location)
+      foregroundService: { notificationTitle: title, notificationBody: body, killServiceOnDestroy: false },
     });
     return;
   }
@@ -354,7 +366,7 @@ export async function startUpdates(role: 'driver' | 'passenger', mode: 'manual' 
     foregroundService: {
       notificationTitle: title,
       notificationBody: body,
-      notificationColor: '#2F6B4F',
+      ...(mode === 'checking' ? {} : { notificationColor: '#2F6B4F' }), // only checking: quiet, like waiting
       killServiceOnDestroy: false,
     },
   });
