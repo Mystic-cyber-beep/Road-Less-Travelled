@@ -197,12 +197,52 @@ export async function ensureAutoTrack() {
     await logAuto('watch-lost');
     await kvSet(WATCH_SINCE, 0);
   }
-  if (await movedUnseen(s).catch(() => false)) return armHere();
+  // watching first: Android only allows it to start while the app is open, and the next question can take seconds
+  if (!watcherInProcess) await ensureWatcher();
+  let known!: () => void;
+  deciding = new Promise<void>((r) => { known = r; });
+  let moved = false;
+  try {
+    moved = await movedUnseen(s).catch(() => false);
+    if (moved) await kvSet(ANCHOR_KEY, null); // the old place no longer counts; armHere sets the new one
+  } finally { known(); deciding = null; }
+  if (!moved) await sayBlocked().catch(() => {});
+  if (moved) return armHere();
   await restoreZone();
   const running = await Location.hasStartedGeofencingAsync(ZONE_TASK).catch(() => false);
   if (!running) await armHere();
   else await ensureWatcher();
 }
+
+/** While it isn't known whether a trip was missed or is happening now, what the watcher sees waits for the answer. */
+let deciding: Promise<void> | null = null;
+
+/** Android didn't let a drive start by itself since the app was last open: said here too, once. */
+const BLOCKED_SAID = 'auto:blockedSaid';
+async function sayBlocked() {
+  if (require('react-native').AppState.currentState === 'background') return;
+  const said = await kvGet<number>(BLOCKED_SAID, 0), log = await autoLog();
+  const last = log.filter((x) => x.e === 'blocked' && x.t > said).pop();
+  if (!last) return;
+  await kvSet(BLOCKED_SAID, last.t);
+  if (Platform.OS === 'android') await dismissDrivePrompt().catch(() => {});
+  if (log.some((x) => x.t >= last.t && (x.e === 'checking' || x.e === 'drive' || x.e === 'walk' || x.e === 'manual'))) return; // it did start, a little later
+  const time = new Date(last.t).toLocaleString([], { weekday: 'short', hour: 'numeric', minute: '2-digit' });
+  toast(`Recording couldn’t start by itself at ${time}, so that trip may be missing. Watching again now.`, 'alert-circle');
+}
+
+/** No speed given: is a second place, some seconds later, further on? null when there isn't one. */
+async function movingNow(pos: Location.LocationObject): Promise<boolean | null> {
+  if (pos.coords.speed != null) return pos.coords.speed >= 5;
+  await new Promise((r) => setTimeout(r, Math.max(0, SECOND_LOOK - (Date.now() - pos.timestamp))));
+  const again = await bounded(() => Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced }), 10_000);
+  const p = again.state === 'done' ? again.value : null;
+  if (!p) return null;
+  if (p.coords.speed != null) return p.coords.speed >= 5;
+  const apart = haversine([pos.coords.longitude, pos.coords.latitude], [p.coords.longitude, p.coords.latitude]);
+  return apart > Math.max(50, (pos.coords.accuracy ?? 100) + (p.coords.accuracy ?? 100));
+}
+const SECOND_LOOK = 4000; // the two places are at least this far apart in time
 
 /**
  * Is the phone somewhere else now, with nothing recorded in between? Then a trip was missed: say so once,
@@ -218,6 +258,7 @@ async function movedUnseen(s: AutoTrackState): Promise<boolean> {
   if (km < 1.5) return false;
   const since = await (await getDb()).getFirstAsync<{ n: number }>('SELECT COUNT(*) AS n FROM journeys WHERE COALESCE(ended_at, started_at) > ?', anchor.at);
   if (since?.n || s.pausedUntil) return true; // recorded, or paused on purpose: only the zone needs moving
+  if ((await movingNow(pos)) !== false) return false; // moving now, or not known: nothing is claimed, and the watcher decides
   if (await currentRec()) return false;
   const time = (t: number) => new Date(t).toLocaleString([], { weekday: 'short', hour: 'numeric', minute: '2-digit' });
   const closed = (require('./motion') as typeof import('./motion')).closedBetween(anchor.at, Date.now());
@@ -521,11 +562,11 @@ async function stopZone() {
 }
 
 // ─────────────────────────────── one-tap fallback notification
-/** Last resort when recording genuinely couldn't start: only for drives, never while paused, within notices.ts's limits. */
+/** Last resort when recording genuinely couldn't start: only for drives, never while paused, once and silently for each (notices.ts). */
 async function notifyPossibleDrive() {
   const s = store.get().autoTrack;
   if (!s.enabled || !isAutoActive(s)) return;
-  await (require('./notices') as typeof import('./notices')).notify(PROMPT_ID, 'Recording didn’t start by itself',
+  await (require('./notices') as typeof import('./notices')).notifyMissed(PROMPT_ID, 'Recording didn’t start by itself',
     'Once you’ve stopped safely, open Road Less Travelled to record or check automatic recording.', 'roadlesstravelled://track?action=start');
 }
 
@@ -552,6 +593,7 @@ export async function onWatchFixes(locations: Location.LocationObject[]) {
     s = store.get().autoTrack;
     await ensureWatcher();
   }
+  if (deciding) await bounded(() => deciding ?? Promise.resolve(), 18_000);
   if (await currentRec()) return;
   await restoreZone();
   const anchor = await kvGet<{ lat: number; lon: number; at: number } | null>(ANCHOR_KEY, null);

@@ -119,7 +119,8 @@ describe('automatic recording on Android (quiet watcher)', () => {
     g.__loc.started = false; // e.g. the phone restarted and the app hasn't been opened
     const hour = jest.spyOn(Date.prototype, 'getHours').mockReturnValue(23);
     await leaveZone();
-    expect(prompts()).toBe(0); // never at night
+    expect(prompts()).toBe(1); // at night too, because the drive isn't being recorded: without a sound, once
+    expect(g.__notifications[0]).toMatchObject({ trigger: { channelId: 'missed' } });
     hour.mockReturnValue(12);
     await leaveZone();
     await leaveZone();
@@ -137,6 +138,11 @@ describe('automatic recording on Android (quiet watcher)', () => {
     g.__loc.foreground = true;
     await m.auto.ensureAutoTrack();
     expect(g.__loc.started).toBe(true);
+    expect(m.store.store.get().toast?.text).toMatch(/couldn’t start by itself at .* that trip may be missing/); // and said in the app, once
+    expect(prompts()).toBe(0);
+    m.store.store.set({ toast: null });
+    await m.auto.ensureAutoTrack();
+    expect(m.store.store.get().toast).toBeNull();
     g.__loc.foreground = false;
     await deliver(fixes(1, 12, 9000, Date.now(), 3, 30));
     expect(m.store.store.get().recording?.auto?.phase).toBe('checking');

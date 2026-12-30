@@ -4,14 +4,15 @@
  *   Recording your drive / walk      while a trip is recorded (Android requires it, and people should see it)
  *   Ready for your next… / Checking  Android's own rule while automatic recording is on. Quiet; stays away once
  *                                    swiped, can be turned off (patches/expo-location, openWaitingNotice)
- *   Recording didn't start by itself through `notify`: LIMITS below
+ *   Recording didn't start by itself through `notifyMissed`: a drive isn't being recorded, so it can't wait for
+ *                                    the morning. No sound, one for each drive, gone by itself after two hours
  *   Head back by…                   only when the person switches it on, once, at the time they chose (howLong.ts)
  * iPhone shows none of the first three, and nothing is ever pushed from a server.
  */
 import { Platform } from 'react-native';
 import { kvGet, kvSet } from '../data/db';
 
-/** For all of them together: one a day at most, and none from 9 in the evening until 8 in the morning. */
+/** For everything sent through `notify`, together: one a day at most, and none from 9 in the evening until 8 in the morning. */
 export const LIMITS = { every: 24 * 3600_000, from: 21, to: 8 };
 const KEY = 'notices', CHANNEL = 'updates', OLD_CHANNEL = 'drives';
 interface Kept { off?: boolean; last?: number }
@@ -49,6 +50,29 @@ export async function prepareNotices() {
     await channel();
   }
   await N().requestPermissionsAsync().catch(() => {});
+}
+
+/** A drive that Android won't let the app record: said once for each drive, quietly, day or night. */
+export const MISSED = { quietGap: 30 * 60_000, goneAfter: 2 * 3600_000 };
+const MISSED_CHANNEL = 'missed', MISSED_KEY = 'notices:missed';
+export function notifyMissed(id: string, title: string, body: string, url: string): Promise<boolean> {
+  const mine = turn.then(async () => {
+    if (Platform.OS === 'android') await leaveOldChannel();
+    const now = Date.now(), last = await kvGet<number>(MISSED_KEY, 0);
+    await kvSet(MISSED_KEY, now); // counted from the latest failed start: a long drive fails again and again
+    if ((await kept()).off || (last <= now && now - last < MISSED.quietGap)) return false;
+    if (Platform.OS === 'android') await N().setNotificationChannelAsync(MISSED_CHANNEL, { name: 'A drive isn’t being recorded', description: 'Only when Android stops one from starting. No sound.', importance: N().AndroidImportance.LOW, showBadge: false });
+    await N().scheduleNotificationAsync({ identifier: id, content: { title, body, data: { url }, interruptionLevel: 'passive' }, trigger: Platform.OS === 'android' ? { channelId: MISSED_CHANNEL } : null });
+    if (Platform.OS === 'android') await goesAfter(id, MISSED.goneAfter);
+    return true;
+  });
+  turn = mine.catch(() => {});
+  return mine;
+}
+/** Android takes it away by itself. It can be a moment before the phone has it up. */
+async function goesAfter(id: string, ms: number) {
+  const { endNotice } = require('../../modules/rlt-motion') as typeof import('../../modules/rlt-motion');
+  for (let i = 0; i < 4 && !endNotice?.(id, ms); i++) await new Promise((r) => setTimeout(r, 250));
 }
 
 /** Not urgent, whatever it is: left out, not saved up for later, when it is too soon, night, or turned off. */

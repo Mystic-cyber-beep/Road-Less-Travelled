@@ -1,5 +1,9 @@
 package app.roadlesstravelled.motion
 
+import android.app.Notification
+import android.app.NotificationManager
+import android.content.Context
+import android.os.Build
 import expo.modules.kotlin.Promise
 import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition
@@ -15,5 +19,16 @@ class MotionModule : Module() {
     AsyncFunction("stop") { Motion.stop(ctx) }
     Function("events") { Motion.events(ctx) }
     Function("exits") { Motion.exits(ctx) }
+    Function("endNotice") { id: String, ms: Double -> endNotice(ctx, id, ms.toLong()) }
   }
+}
+
+/** Shows the same notice again with an end time, silently. False while it isn't up yet. */
+private fun endNotice(ctx: Context, id: String, ms: Long): Boolean {
+  if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return true
+  val all = ctx.getSystemService(NotificationManager::class.java) ?: return true
+  val up = all.activeNotifications.firstOrNull { it.tag == id } ?: return false
+  val again = Notification.Builder.recoverBuilder(ctx, up.notification).setTimeoutAfter(ms).setOnlyAlertOnce(true).build()
+  all.notify(up.tag, up.id, again)
+  return true
 }

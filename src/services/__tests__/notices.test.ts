@@ -1,7 +1,10 @@
 /** The app's own notices stay calm: one a day between them all, none at night, and off means off. */
 import { execSync } from 'node:child_process';
 import { Platform } from 'react-native';
-import { LIMITS, allowed, noticesOn, notify, setNotices } from '../notices';
+import { LIMITS, allowed, noticesOn, notify, notifyMissed, setNotices } from '../notices';
+
+const mockEnd = jest.fn((_id: string, _ms: number) => true);
+jest.mock('../../../modules/rlt-motion', () => ({ endNotice: (id: string, ms: number) => mockEnd(id, ms) }));
 
 const g = globalThis as any;
 const at = (d: number, h: number, m = 0) => new Date(2026, 5, d, h, m).getTime();
@@ -24,10 +27,22 @@ test('none at night, and a night one is let go, not saved up or counted', async 
   for (const [h, m] of [[21, 0], [23, 30], [3, 0], [7, 59]]) { now(at(5, h, m)); expect(await send('n')).toBe(false); }
   now(at(5, 8)); expect(await send('n')).toBe(true);
 });
+test('a drive that isn’t being recorded: said once for each, at night too, without a sound, gone after two hours', async () => {
+  const miss = () => notifyMissed('drive', 'Recording didn’t start by itself', 'words', 'roadlesstravelled://track');
+  mockEnd.mockClear(); mockEnd.mockReturnValueOnce(false); // the phone doesn't have it up straight away
+  now(at(7, 23)); expect(await miss()).toBe(true);
+  expect(g.__notifications.find((n: any) => n.identifier === 'drive').trigger).toEqual({ channelId: 'missed' });
+  expect(mockEnd.mock.calls).toEqual([['drive', 2 * 3600_000], ['drive', 2 * 3600_000]]);
+  // the same long drive, refused again and again
+  for (const [h, m] of [[23, 0], [23, 20], [23, 45]]) { now(at(7, h, m)); expect(await miss()).toBe(false); }
+  now(at(8, 0, 10)); expect(await miss()).toBe(false);
+  now(at(8, 2)); expect(await miss()).toBe(true); // the drive home
+  now(at(8, 12)); expect(await send('other')).toBe(true); // and the day's one ordinary notice isn't used up by it
+});
 test('turned off: nothing, and what is showing goes', async () => {
   await setNotices(false);
   expect(ids()).toEqual([]);
-  now(at(9, 12)); expect(await send('x')).toBe(false);
+  now(at(9, 12)); expect(await send('x')).toBe(false); expect(await notifyMissed('x', 'x', 'x', 'x')).toBe(false);
   expect(await noticesOn()).toBe(false);
   await setNotices(true);
   expect(await send('x')).toBe(true);

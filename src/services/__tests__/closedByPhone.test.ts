@@ -20,12 +20,14 @@ function load() {
   require('react-native').Platform.OS = 'android';
   const L = require('expo-location');
   jest.spyOn(L, 'getLastKnownPositionAsync').mockImplementation(async () => here && { timestamp: Date.now(), coords: { longitude: here.p[0], latitude: here.p[1], accuracy: 20, speed: here.speed } });
+  jest.spyOn(L, 'getCurrentPositionAsync').mockImplementation(async () => { const at = next ?? here; if (!at || (!next && here?.speed == null)) throw new Error('no position'); return { timestamp: Date.now(), coords: { longitude: at.p[0], latitude: at.p[1], accuracy: 20, speed: at.speed, heading: null } }; });
   return {
     tracking: require('../tracking') as typeof import('../tracking'), auto: require('../autoTrack') as typeof import('../autoTrack'),
     store: (require('../../state/store') as typeof import('../../state/store')).store, db: require('../../data/db') as typeof import('../../data/db'),
   };
 }
-let here: { p: [number, number]; speed: number } | null = null;
+let here: { p: [number, number]; speed: number | null } | null = null;
+let next: { p: [number, number]; speed: number | null } | null = null; // where the phone says it is when asked afresh
 let m: ReturnType<typeof load>;
 const settle = (ms = 40) => new Promise((r) => setTimeout(r, ms));
 const send = async (secs: number, speed: number, x0: number, t0: number) => {
@@ -44,7 +46,7 @@ beforeEach(() => {
   require('expo-sqlite').__resetAll(); require('expo-location');
   Object.assign(g.__loc, { started: false, options: null, geofence: null, foreground: true, failStart: false, background: true });
   Object.assign(mockNative, { events: [], exits: [] });
-  here = null;
+  here = null; next = null;
   m = load();
 });
 afterAll(() => settle(1500));
@@ -124,7 +126,7 @@ test('Location switched off and on again: the phone forgets the zone, so it is s
 describe('a trip that was missed', () => {
   const HOUR = 3600_000;
   /** Watching from home three hours ago; the app is opened again somewhere else. */
-  const later = async (km: number, speed = 0) => {
+  const later = async (km: number, speed: number | null = 0) => {
     here = { p: metres(0, 0), speed: 0 };
     await m.auto.enableAutoTrack();
     await m.db.kvSet('auto:anchor', { lat: here.p[1], lon: here.p[0], at: Date.now() - 3 * HOUR });
@@ -158,6 +160,55 @@ describe('a trip that was missed', () => {
   test.each([['still nearby', 0.6, 0], ['driving right now (it is about to be recorded)', 12, 15]] as const)('not said when %s', async (_n, km, speed) => {
     await later(km, speed);
     expect(await log('missed')).toHaveLength(0);
+  });
+
+  describe('the phone gives a place but no speed', () => {
+    const fresh = (p: typeof next) => { next = p; };
+    const anchored = async () => (await m.db.kvGet<any>('auto:anchor', null));
+    test('a second place agrees that it is standing still: the missed trip is said', async () => {
+      fresh({ p: metres(12_010, 0), speed: null });
+      await later(12, null);
+      expect(await log('missed')).toHaveLength(1);
+      expect(zoneFrom(12_000)).toBeLessThan(20);
+    });
+    test('a second place further on: it is a drive happening now, so nothing is said and the watcher records it', async () => {
+      fresh({ p: metres(12_400, 0), speed: null });
+      await later(12, null);
+      expect(await log('missed')).toHaveLength(0);
+      expect(g.__loc.started).toBe(true); // watching, whatever was decided
+      expect(haversine([(await anchored()).lon, (await anchored()).lat], metres(0, 0))).toBeLessThan(5); // still from where it last stopped
+      await send(30, 14, 900, Date.now());
+      expect(m.store.get().recording?.auto?.phase).toBe('checking');
+      await m.tracking.discardJourney();
+    });
+    test('no second place: nothing is claimed either way', async () => {
+      fresh(null);
+      await later(12, null);
+      expect(await log('missed')).toHaveLength(0);
+      expect(g.__loc.started).toBe(true);
+    });
+    test('it is watching before that is worked out, and what it sees meanwhile waits for the answer', async () => {
+      here = { p: metres(0, 0), speed: 0 };
+      await m.auto.enableAutoTrack();
+      await m.db.kvSet('auto:anchor', { lat: here.p[1], lon: here.p[0], at: Date.now() - 3 * HOUR });
+      here = { p: metres(12_000, 0), speed: null };
+      m = load();
+      g.__loc.started = false;
+      let answer: (p: any) => void = () => {};
+      const spy = jest.spyOn(require('expo-location'), 'getCurrentPositionAsync').mockImplementation(() => new Promise((r) => { answer = r; }));
+      const opening = m.auto.ensureAutoTrack();
+      for (let i = 0; i < 400 && !spy.mock.calls.length; i++) await settle(20);
+      expect(spy).toHaveBeenCalled();
+      expect(g.__loc.started).toBe(true);
+      const far = g.__tasks.get('rlt-location-recording')({ data: { locations: [{ timestamp: Date.now(), coords: { longitude: here!.p[0], latitude: here!.p[1], accuracy: 20, speed: 0 } }] }, error: null });
+      await settle(100);
+      expect(m.store.get().recording).toBeNull();
+      spy.mockRestore();
+      answer({ timestamp: Date.now(), coords: { longitude: here!.p[0], latitude: here!.p[1], accuracy: 20, speed: null } });
+      await opening; await far; await settle(100);
+      expect(await log('missed')).toHaveLength(1);
+      expect(m.store.get().recording).toBeNull(); // standing still in a new place isn't setting off
+    });
   });
 
   test('not said when a trip was recorded since, or recording was paused', async () => {
