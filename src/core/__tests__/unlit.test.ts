@@ -1,7 +1,7 @@
 import { StreetLoop, thereAndBack } from '../newStreet';
 import { LonLat, haversine } from '../geo';
 import { RoadNetwork } from '../roads';
-import { Choice, Pick, around, chooseRoad, darkFor, dayKey, evening, flat, goWords, lookOver, nice, shareTaken, timeWords, wayPoints, winding } from '../unlit';
+import { Choice, Pick, around, busy, chooseRoad, clearOfStart, darkFor, dayKey, evening, flat, goWords, lookAlong, nice, shareTaken, shortWords, timeWords, wayPoints, winding } from '../unlit';
 import { m, way } from './helpers';
 
 const seg = (...p: [number, number][]) => p.slice(1).map((q, i): [LonLat, LonLat] => [m(...p[i]), m(...q)]);
@@ -15,9 +15,9 @@ describe('which road', () => {
     expect(winding(bends)).toBeGreaterThan(winding(seg([0, 0], [100, 0], [200, 0])));
     const near = choice('Main Road', { away: 5, highway: 'primary' }), far = choice('Fern Lane', { away: 900, parts: bends });
     for (let d = 1; d < 29; d++) expect(chooseRoad([near, far], `2026-02-${d}`, [])!.street.name).toBe('Fern Lane');
-    expect(nice(choice('X', {}, { trip: trip({ minutes: 25 }) }), 'd')).toBeGreaterThan(nice(choice('X', {}, { trip: trip({ minutes: 45 }) }), 'd'));
     expect(nice(choice('X', {}, { past: 'The old mill' }), 'd')).toBeGreaterThan(nice(choice('X'), 'd'));
   });
+  test('a main road is on the way, never the reason to go', () => { expect(busy(choice('Main Road', { highway: 'primary' }))).toBe(true); expect(busy(choice('Fern Lane'))).toBe(false); });
   test('the same answer all day whatever order they come in, and not the same road every day', () => {
     const list = 'ABCDEFGH'.split('').map((n) => choice(n)), on = (d: string, l = list) => chooseRoad(l, d, [])!.street.name;
     expect(on('2026-02-01')).toBe(on('2026-02-01', [...list].reverse()));
@@ -53,6 +53,12 @@ describe('lighting it', () => {
     expect(shareTaken(road, [[m(320, -10), m(-20, -10)]])).toBe(1);
     expect(shareTaken(road, [[m(0, 0), m(120, 0)], [m(120, 0), m(300, 0)]])).toBe(1); // in two goes
   });
+  test('a recording that begins a few doors along still lights the road at the front gate', () => {
+    const late = [[m(60, 5), m(300, 5)]];
+    expect(shareTaken(seg([0, 0], [100, 0], [150, 0]), late, m(0, 0))).toBe(1);
+    expect(Math.abs(clearOfStart(seg([0, 0], [150, 0]), m(0, 0)) - 80)).toBeLessThan(8);
+    expect(shareTaken(road, [[m(0, 0), m(65, 0)]], m(0, 0))).toBeLessThan(0.15); // only to the end of the drive and back
+  });
   test('crossing it, the next street along, part of it, or a gap in a recording does not', () => {
     expect(shareTaken(road, [[m(150, -200), m(150, 200)]])).toBeLessThan(0.1);
     expect(shareTaken(road, [[m(0, 60), m(300, 60)]])).toBe(0);
@@ -67,17 +73,21 @@ test('words: minutes rounded up, and no promises', () => {
   expect(goWords(pick())).toBe('About 30 minutes on foot, out one way and home another.');
   expect(goWords(pick({ mode: 'drive', loop: false }))).toBe('About 30 minutes by car, there and back.');
 });
+test('short words for the row on Home', () => { expect(shortWords(pick({ minutes: 17 }))).toBe('20 min on foot'); expect(shortWords(pick({ mode: 'drive', minutes: 61 }))).toBe('an hour and 5 minutes by car'); });
 test('directions go by way of the road itself, and never name where they set off', () => {
   const p = pick(), w = wayPoints(p), all = [...w.via, w.to];
   expect(all).toHaveLength(3); expect(all.some((q) => haversine(q, m(500, 250)) < 2)).toBe(true);
   for (const q of all) expect(haversine(q, p.here)).toBeGreaterThan(100);
   expect(wayPoints(pick({ loop: false }))).toEqual({ via: [], to: p.road[1][0] });
 });
-test('the picture keeps the roads around in metres, theirs apart from the rest, and all of the way is in it', () => {
+test('the picture keeps the roads around in metres, theirs apart from the rest, and looks along the unlit one', () => {
   const net = new RoadNetwork(); net.addWays([way(1, [[-300, 0], [300, 0], [300, 300]], { nm: 'A' }), way(2, [[0, -200], [0, 200]], { nm: 'B' }), way(3, [[9000, 0], [9100, 0]], { nm: 'Far' })]);
   const p = pick(), a = around(net, p, new Set(net.pieces.filter((x) => x.name === 'B').map((x) => x.id)));
   expect(a.lit).toHaveLength(1); expect(a.dim).toHaveLength(1);
   expect(a.dim[0]).toHaveLength(6); // straight stretches need only their ends
-  const v = lookOver(p, 390, 300, 600);
-  for (const q of [...p.line, ...p.road.flat()]) { const s = v.at(...flat(p.here, q))!; expect(s.x).toBeGreaterThan(20); expect(s.x).toBeLessThan(370); expect(s.y).toBeGreaterThan(300); expect(s.y).toBeLessThanOrEqual(601); }
+  const v = lookAlong(p, 390, 300, 600), at = p.road.flat().map((q) => v.at(...flat(p.here, q))!);
+  for (const q of at) { expect(q.x).toBeGreaterThan(20); expect(q.x).toBeLessThan(370); expect(q.y).toBeGreaterThan(300); expect(q.y).toBeLessThanOrEqual(601); }
+  // it is what the picture is of: from their feet to well up the page
+  expect(at[0].y).toBeCloseTo(600, 0); expect(at[0].y - Math.min(...at.map((q) => q.y))).toBeGreaterThan(150);
+  expect(v.at(...flat(p.here, m(500, -400)))).toBeNull(); // behind them
 });

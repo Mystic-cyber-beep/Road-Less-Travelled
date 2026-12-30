@@ -11,6 +11,9 @@ export const LOOP = {
   walk: { min: 1000, aim: 2200, max: 3400, reach: 1500, start: 120, again: 0.2, turns: 12, kmh: 4.5 },
   drive: { min: 3500, aim: 7000, max: 11000, reach: 3500, start: 200, again: 0.12, turns: 12, kmh: 28 },
 } as const;
+/** An everyday size, 10 to 25 minutes on foot: a smaller loop, or less of one. */
+export const SMALL = { min: 700, aim: 1300, max: 1750 } as const;
+type Size = { min: number; aim: number; max: number };
 
 export interface NewStreet { name: string; /** straight-line metres to its nearest part */ away: number; at: LonLat; newM: number; /** in a loop: each piece of it that is new, in the order it is met */ parts?: [LonLat, LonLat][]; /** in a loop: the kind of road */ highway?: string }
 export interface StreetLoop {
@@ -115,8 +118,8 @@ function startOf(net: RoadNetwork, here: LonLat, mode: StreetMode, unsealed: boo
 }
 
 /** Loops from here and back, the most new street first, each heading a different way. None when nothing suits. */
-export async function streetLoops(net: RoadNetwork, here: LonLat, done: Set<string>, mode: StreetMode, o: { allowUnsealed?: boolean; limit?: number; breathe?: () => Promise<void> } = {}): Promise<StreetLoop[]> {
-  const L = LOOP[mode], unsealed = o.allowUnsealed ?? true;
+export async function streetLoops(net: RoadNetwork, here: LonLat, done: Set<string>, mode: StreetMode, o: { allowUnsealed?: boolean; limit?: number; size?: Size; breathe?: () => Promise<void> } = {}): Promise<StreetLoop[]> {
+  const L = { ...LOOP[mode], ...o.size }, unsealed = o.allowUnsealed ?? true;
   const s = startOf(net, here, mode, unsealed);
   if (!s) return [];
   const { node: start, at } = s;
@@ -155,7 +158,7 @@ export async function streetLoops(net: RoadNetwork, here: LonLat, done: Set<stri
     }
     // a few metres of one street on the way across to the next isn't worth a mention
     const names = runs.filter((r) => r.name && r.m >= 45).map((r) => r.name!).filter((x, i, a) => x !== a[i - 1]);
-    if (names.length > L.turns || meters < L.min || meters > L.max || again > meters * L.again || newM < Math.max(250, meters * 0.25)) continue;
+    if (names.length > L.turns || meters < L.min || meters > L.max || again > meters * L.again || newM < Math.max(o.size ? 120 : 250, meters * (o.size ? 0.12 : 0.25))) continue;
     const met = new Set<string>(); let crosses = 0;
     for (const q of line.slice(1)) { const k = q.join(); if (met.has(k)) crosses++; met.add(k); }
     const streets = [...fresh.values()].filter((x) => x.newM >= 60);
@@ -173,8 +176,8 @@ export async function streetLoops(net: RoadNetwork, here: LonLat, done: Set<stri
 }
 
 /** Where there is no loop: the way to a new street, along it, and back by road. None when the roads on the phone don't join up. */
-export function thereAndBack(net: RoadNetwork, here: LonLat, street: string, done: Set<string>, mode: StreetMode, allowUnsealed = true): StreetLoop | null {
-  const L = LOOP[mode], s = startOf(net, here, mode, allowUnsealed);
+export function thereAndBack(net: RoadNetwork, here: LonLat, street: string, done: Set<string>, mode: StreetMode, allowUnsealed = true, size?: Size): StreetLoop | null {
+  const L = { ...LOOP[mode], ...size }, s = startOf(net, here, mode, allowUnsealed);
   if (!s) return null;
   const cost = (_: number, p: Piece) => (openFor(p, mode, allowUnsealed) ? p.len * (p.name === street && !done.has(p.id) ? 0.3 : 1) : Infinity);
   const out = spread(net, s.node, s.at, L.max / 2, done, mode, cost);
@@ -193,7 +196,7 @@ export function thereAndBack(net: RoadNetwork, here: LonLat, street: string, don
     if (p.name === street && !done.has(p.id)) { parts.push(fwd ? [p.a, p.b] : [p.b, p.a]); highway ??= p.highway; }
   }
   const meters = far.r.m + home.m, away = Math.min(...parts.map(([a, b]) => projectToSegment(here, a, b).dist));
-  if (meters > L.max) return null;
+  if (meters > L.max || (size && meters < size.min)) return null;
   return { line, meters, newM: far.m, minutes: (meters / 1000 / L.kmh) * 60, names, fresh: [{ name: street, away, at: parts[Math.floor(parts.length / 2)][0], newM: far.m, highway, parts }] };
 }
 

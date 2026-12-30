@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useState } from 'react';
 import { AppState } from 'react-native';
 import { LonLat, decodePolyline, expandBBox, haversine, projectToSegment } from '../core/geo';
-import { LOOP, StreetMode, newStreets, streetLoops, thereAndBack, walkedPieces } from '../core/newStreet';
+import { LOOP, SMALL, StreetMode, newStreets, streetLoops, thereAndBack, walkedPieces } from '../core/newStreet';
 import { THEMED_KINDS } from '../core/places';
 import { tileKeyFor } from '../core/roads';
-import { Choice, LIT, MOVED_M, Pick, around, choicesIn, chooseRoad, dayKey, evening, shareTaken } from '../core/unlit';
+import { Choice, LIT, MOVED_M, Pick, around, busy, choicesIn, chooseRoad, dayKey, evening, shareTaken } from '../core/unlit';
 import { getDb, kvGet, kvSet } from '../data/db';
 import { store, useApp } from '../state/store';
 import { myWalks } from './closer';
@@ -44,11 +44,11 @@ const subs = new Set<() => void>();
 /** Has it been gone down since it was offered? Looks only at finished trips on this phone. */
 async function litBy(p: Pick): Promise<{ at: number; journeyId: string } | null> {
   const rows = await (await getDb()).getAllAsync<{ id: string; route: string | null; ended_at: number }>(
-    "SELECT id, route, ended_at FROM journeys WHERE user_id = ? AND status IN ('complete', 'pending') AND ended_at >= ? ORDER BY ended_at", store.get().me.id, p.at);
+    "SELECT id, route, ended_at FROM journeys WHERE user_id = ? AND status IN ('complete', 'pending', 'processing') AND ended_at >= ? ORDER BY ended_at", store.get().me.id, p.at);
   const tracks: LonLat[][] = [];
   for (const r of rows) {
     try { for (const e of (r.route ? JSON.parse(r.route) : []) as string[]) tracks.push(decodePolyline(e)); } catch {}
-    if (shareTaken(p.road, tracks) >= LIT) return { at: r.ended_at, journeyId: r.id };
+    if (shareTaken(p.road, tracks, p.here) >= LIT) return { at: r.ended_at, journeyId: r.id };
   }
   return null;
 }
@@ -79,15 +79,24 @@ async function pickFor(here: LonLat, now: number, lately: string[], ask: () => P
     const done = await exploredIdSet([store.get().me.id]);
     for (const id of walkedPieces(net, await myWalks(expandBBox({ minLon: here[0], minLat: here[1], maxLon: here[0], maxLat: here[1] }, LOOP[mode].reach)))) done.add(id);
     const dirt = allowUnsealed && !late; // no dirt roads in the dark
-    let list: Choice[] = choicesIn(await streetLoops(net, here, done, mode, { allowUnsealed: dirt, limit: 8, breathe: yieldToUI }));
-    if (!list.some((c) => !lately.includes(c.street.name))) for (const s of newStreets(net, here, done, mode, dirt, 8)) {
-      await yieldToUI();
-      const t = thereAndBack(net, here, s.name, done, mode, dirt);
-      if (t) list.push(...choicesIn([t], false));
-    }
-    list = list.map((c) => ({ ...c, past: placeOnWay(c.trip.line, mode === 'walk' ? 60 : 120) }));
-    const c = chooseRoad(list, day, lately);
-    if (c) {
+    const past = (c: Choice) => ({ ...c, past: placeOnWay(c.trip.line, mode === 'walk' ? 60 : 120) });
+    const find = async (size: typeof SMALL | undefined, not: readonly string[]) => {
+      const list: Choice[] = choicesIn(await streetLoops(net, here, done, mode, { allowUnsealed: dirt, limit: 8, size, breathe: yieldToUI }), here), news = (l: Choice[]) => l.filter((c) => !not.includes(c.street.name) && !(size && busy(c)));
+      let more = 0, tried = 0;
+      if (news(list).length < 3) for (const s of newStreets(net, here, done, mode, dirt, 60)) {
+        if (not.includes(s.name) || list.some((c) => c.street.name === s.name)) continue;
+        if (more >= 5 || tried++ >= 30) break;
+        await yieldToUI();
+        const t = thereAndBack(net, here, s.name, done, mode, dirt, size), c = t && choicesIn([t], here, false).find((x) => x.street.name === s.name);
+        if (c && !(size && busy(c))) { list.push(c); more++; }
+      }
+      return news(list).map(past);
+    };
+    // an everyday size first, even one from a fortnight ago; the long way round only when there is nothing smaller
+    const sizes = mode === 'walk' ? [[SMALL, lately], [SMALL, lately.slice(-14)], [undefined, lately], [SMALL, []], [undefined, []]] as const : [[undefined, lately], [undefined, []]] as const;
+    for (const [size, not] of sizes) {
+      const c = chooseRoad(await find(size, not), day, []);
+      if (!c) continue;
       const x = { here, line: c.trip.line, road: c.street.parts! };
       return { day, at: now, mode, name: c.street.name, loop: c.loop, ...x, meters: c.trip.meters, minutes: c.trip.minutes, past: c.past ?? null, ...around(net, x, done) };
     }

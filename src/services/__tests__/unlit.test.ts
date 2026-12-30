@@ -41,7 +41,7 @@ const along = (p: Pick): LonLat[] => [p.road[0][0], ...p.road.map((r) => r[1])];
 test('one road, the same all day wherever it is asked from, and one small question about whole squares', async () => {
   const [a, b] = await Promise.all([unlitToday(here, { now: NOON }), unlitToday(here, { now: NOON })]), p = dark(a);
   expect(dark(b)).toEqual(p);
-  expect(p).toMatchObject({ mode: 'walk', loop: true, day: '2026-02-10' }); expect(p.minutes).toBeLessThanOrEqual(50); expect(p.dim.length).toBeGreaterThan(5);
+  expect(p).toMatchObject({ mode: 'walk', loop: true, day: '2026-02-10' }); expect(p.minutes).toBeLessThanOrEqual(25); expect(p.minutes).toBeGreaterThanOrEqual(9); expect(p.dim.length).toBeGreaterThan(5);
   expect(asked).toHaveLength(1);
   const box = /\((-?[\d.]+),(-?[\d.]+),(-?[\d.]+),(-?[\d.]+)\)/.exec(asked[0])!.slice(1).map(Number);
   for (const v of box) expect(Math.abs(v * 20 - Math.round(v * 20))).toBeLessThan(1e-6);
