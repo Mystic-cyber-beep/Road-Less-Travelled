@@ -173,7 +173,7 @@ export function PinPickerHost() {
               style={({ pressed }) => [{ flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 78, paddingVertical: 7 }, pressed && { opacity: 0.7 }]}>
               <PrintStack flat pins={pins} cover={cover} width={88} height={68} />
               <View style={{ flex: 1 }}>
-                <T variant="displaySm" numberOfLines={2}>{board.name}</T>
+                <T variant="displaySm">{board.name}</T>
                 <T variant="small">{count} place{count === 1 ? '' : 's'}</T>
               </View>
               <Tick on={sel} />

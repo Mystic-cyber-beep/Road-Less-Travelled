@@ -58,7 +58,7 @@ const Tile = React.memo(function Tile({ pin, width, here, onOpen, day, toSave, a
       </Pressable>
       <View style={{ flexDirection: big ? 'column' : 'row', alignItems: big ? 'flex-end' : 'center', minHeight: 56, paddingLeft: big ? 2 : 4 }}>
         <Pressable onPress={() => onOpen(pin)} accessible={false} importantForAccessibility="no-hide-descendants" style={big ? { alignSelf: 'stretch', paddingTop: 7 } : { flex: 1, paddingVertical: 7 }}>
-          <T cap={1.6} color={INK} style={{ fontSize: 15.5, lineHeight: 19, fontWeight: '800' }}>{name}</T>
+          <T cap={1.4} color={INK} style={{ fontSize: 15.5, lineHeight: 19, fontWeight: '800' }}>{name}</T>
           {state ? <T cap={1.6} color={shut ? RED : TEAL} style={{ ...small, fontWeight: '800' }}>{state}</T> : null}
           {been ? <T cap={1.6} color={TEAL} style={{ ...small, fontWeight: '800' }}>{been}</T> : null}
           <T cap={1.6} color={SOFT} style={small}>{far}</T>
