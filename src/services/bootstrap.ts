@@ -77,6 +77,7 @@ async function hydrate() {
   const showUnexplored = await kvGet<boolean>('showUnexplored', true);
   const wandererPreview = await kvGet<boolean>('wanderer:preview', false);
   await require('./wanderer').loadEntitlement().catch(() => {}); // never a reason not to open
+  await require('./posterMap').loadPoster().catch(() => {}); // before a map opens, so it never changes looks as it does (nothing at all with the switch off)
   const purposePrefs = { workPrivate: true, ...(await kvGet<PurposePrefs>('purpose:prefs', {})) };
   applyPurposePrefs(purposePrefs);
   const db = await getDb();

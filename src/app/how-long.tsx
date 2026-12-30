@@ -18,6 +18,7 @@ import { openDirections } from '../services/navigation';
 import { directionsTo } from '../services/placeActions';
 import { toast } from '../state/store';
 import { Theme, useTheme } from '../theme';
+import { placeParam } from '../services/placeGallery';
 
 const TIMES = [{ m: 30, label: '30 min' }, { m: 60, label: '1 hour' }, { m: 120, label: '2 hours' }, { m: 240, label: '4 hours' }];
 
@@ -148,7 +149,7 @@ function FitCard({ f, deadline, width, tall, on, onRemind }: { f: Fits; deadline
         </View>
       </View>
       <View style={{ padding: 14, gap: 6 }}>
-        <Pressable onPress={() => (gem.arrival && !gem.place.route ? openDirections(gem.arrival.lonlat) : directionsTo(gem.place))} accessibilityRole="button" accessibilityLabel={`Take me there: ${name}`} accessibilityHint="Opens directions in your maps app"
+        <Pressable onPress={() => (gem.arrival && !gem.place.route ? openDirections(gem.arrival.lonlat, { names: [name], arrival: gem.arrival.label, place: placeParam(gem.place) }) : directionsTo(gem.place))} accessibilityRole="button" accessibilityLabel={`Take me there: ${name}`} accessibilityHint="Opens directions in your maps app"
           style={({ pressed }) => [{ minHeight: 60, borderRadius: 18, backgroundColor: t.cta, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 10, padding: 10 }, pressed && { opacity: 0.88 }]}>
           <Ionicons name="navigate" size={22} color={t.ctaText} /><T cap={1.3} center style={{ color: t.ctaText, fontFamily: 'Barlow_700Bold', fontSize: 20, lineHeight: 25, flexShrink: 1 }}>Take me there</T>
         </Pressable>

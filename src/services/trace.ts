@@ -32,3 +32,13 @@ export function traceStalls() {
   AppState.addEventListener('change', () => { away = Date.now(); });
   setInterval(() => { const now = Date.now(), gap = now - last - 100; last = now; if (gap > 300 && now - away > gap + 1000) trace('stall', { ms: gap }); }, 100);
 }
+/** How smoothly a map really drew while something played: one line every ten seconds, and one at the end. */
+export function mapFrames(what: string) {
+  let n = 0, slow = 0, worst = 0, last = 0, from = 0;
+  const say = () => { const s = (Date.now() - from) / 1000; if (from && s >= 2) trace('map-frames', { what, s: Math.round(s), fps: Math.round((n / s) * 10) / 10, slow, worst }); n = slow = worst = 0; last = 0; from = Date.now(); };
+  return {
+    start: () => { from = 0; say(); },
+    frame: () => { if (!from) return; const now = Date.now(); if (last) { const gap = now - last; if (gap > 100) slow++; worst = Math.max(worst, gap); } last = now; n++; if (now - from > 10_000) say(); },
+    stop: () => { say(); from = 0; },
+  };
+}

@@ -14,8 +14,8 @@ describe('the version for the stores', () => {
       if (was === undefined) delete process.env.EXPO_PUBLIC_STORE; else process.env.EXPO_PUBLIC_STORE = was;
       return m!;
     };
-    expect(Object.values(load('1').SHOW)).toEqual([false, false, false, false, false, false]);
-    expect(Object.values(load().SHOW)).toEqual([true, true, true, true, true, true]);
+    expect(Object.values(load('1').SHOW)).toEqual(Array(7).fill(false));
+    expect(Object.values(load().SHOW)).toEqual(Array(7).fill(true));
   });
 
   it('every screen of an unfinished part is closed off by the router, not only its buttons', () => {
@@ -25,19 +25,21 @@ describe('the version for the stores', () => {
     expect(screens.filter((s) => /(^|\/)live(\/|$)/.test(s)).filter((s) => !closed('live').includes(s))).toEqual([]);
     expect(screens.filter((s) => /^(gems|gem-submit|photo-add|post-|route)/.test(s) || s === 'pins/shared').filter((s) => !closed('community').includes(s))).toEqual([]);
     expect(screens.filter((s) => /^trip\//.test(s)).sort()).toEqual(closed('trips').sort());
-    expect(read('src/app/(tabs)/journeys.tsx')).toMatch(/SHOW\.trips \? \(\s*<Pressable onPress=\{\(\) => router\.push\('\/trip'\)/);
-    // playing a day, or one journey, from Journeys: every way in is behind the same switch
-    for (const f of ['src/app/(tabs)/journeys.tsx', 'src/app/journey/[id].tsx']) {
-      const ways = read(f).split("'/trip/play'");
-      expect(ways).toHaveLength(2);
-      expect(ways[0].slice(-420)).toContain('SHOW.trips &&');
-    }
-    // the work report: one quiet way in, from the Work filter in Journeys
+    expect(read('src/app/(tabs)/journeys.tsx')).toMatch(/SHOW\.trips \? <BigRow testID="journeys-trips"[^\n]*go\('\/trip'\)/);
+    // playing a day, or one journey: every way in, anywhere in the app, is behind the same switch
+    const play = (f: string) => read(f).split("'/trip/play'").slice(0, -1).map((before) => before.slice(-420));
+    const files = ['src/app', 'src/components', 'src/services'].flatMap((d) => fs.readdirSync(path.join(root, d), { recursive: true }).map((f) => `${d}/${String(f).replace(/\\/g, '/')}`)).filter((f) => /\.tsx?$/.test(f) && !/__tests__|^src\/app\/trip\//.test(f));
+    expect(files.filter((f) => play(f).length).sort()).toEqual(['src/app/(tabs)/index.tsx', 'src/app/journey/[id].tsx', 'src/components/JourneyDays.tsx']);
+    for (const f of ['src/app/(tabs)/index.tsx', 'src/app/journey/[id].tsx']) for (const before of play(f)) expect(before).toContain('SHOW.trips &&');
+    const days = read('src/components/JourneyDays.tsx');
+    expect(days).toContain('play = SHOW.trips && f.done');
+    expect(days.split('\n').filter((l) => /playDay\(/.test(l)).every((l) => l.includes('{play ?'))).toBe(true);
+    // the work report: one quiet way in, under More in Journeys
     expect(screens.filter((s) => /^work-report/.test(s)).sort()).toEqual(closed('workReport').sort());
-    const ways = screens.filter((s) => !s.startsWith('work-report')).flatMap((s) => read(`src/app/${s}.tsx`).split("'/work-report'").slice(0, -1).map((before) => [s, before.slice(-160)]));
+    const ways = screens.filter((s) => !s.startsWith('work-report')).flatMap((s) => read(`src/app/${s}.tsx`).split("'/work-report'").slice(0, -1).map((before) => [s, before.slice(-200)]));
     expect(ways).toHaveLength(1);
     expect(ways[0][0]).toBe('(tabs)/journeys');
-    expect(ways[0][1]).toContain("SHOW.workReport && filter === 'work'");
+    expect(ways[0][1]).toContain('{SHOW.workReport ?');
     expect(closed('testTools').sort()).toEqual(['brand', 'spotlight-admin', 'test-server']);
     // and each name is a real screen, so a renamed one can't slip out
     for (const s of ['live', 'community', 'testTools', 'workReport'].flatMap(closed)) expect(screens).toContain(s);

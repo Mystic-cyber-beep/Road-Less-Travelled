@@ -18,6 +18,7 @@ import { directionsTo, openLiveMap } from '../services/placeActions';
 import { useReports } from '../services/placeReports';
 import { mapState } from '../state/mapState';
 import { fmtKm, radius, useTheme } from '../theme';
+import { placeParam } from '../services/placeGallery';
 
 /** "We have a couple of hours, where do we go from here?" Verified places only, three at a time. */
 export default function GemNearby() {
@@ -153,7 +154,7 @@ function GemCard({ g, width, longer }: { g: Gem; width: number; longer?: boolean
         ) : null}
         <Row gap={8} style={{ marginTop: 4 }}>
           <Button title="Directions" icon="navigate" style={{ flex: 1.25 }}
-            onPress={() => (g.arrival ? openDirections(g.arrival.lonlat, { names: [placeLabel(g.place)], arrival: g.arrival.label }) : directionsTo(g.place))} />
+            onPress={() => (g.arrival ? openDirections(g.arrival.lonlat, { names: [placeLabel(g.place)], arrival: g.arrival.label, place: placeParam(g.place) }) : directionsTo(g.place))} />
           <PinButton source={{ kind: 'place', place: g.place }} kind="secondary" size="md" style={{ flex: 1 }} />
         </Row>
         <T variant="small" color={g.arrival ? t.muted : t.accentText}>{g.arrival ? `Directions go to ${g.arrival.label}${/^OpenStreetMap/.test(g.arrival.source) ? ' (the nearest public car park on the map)' : ' (checked)'}, not the ${k.label.toLowerCase()} itself.` : g.walk || /car ?park|parking|trailhead|track/i.test(g.access ?? '') ? 'The car park isn’t confirmed in the app yet: maps will go to the place itself, so follow the signs to the car park.' : 'Maps will go to the place itself; check where to park.'}</T>
