@@ -63,7 +63,7 @@ in a separate copy on their own branch, kept off GitHub so they can't restart th
 | Team | Agent running | Delivering | State |
 |---|---|---|---|
 | 1 Release | Lead + independent reviewer | The one approved private iPhone beta, from commit 22ab859 | Simulated Android checks running. **The simulated iPhone checks never ran: GitHub had no Mac free and gave up after 15 minutes.** Set to start again by itself, without repeating Android. Nothing uploaded |
-| 2 Live sharing | One | Choice of Waze, Google or Apple Maps; ready-to-run private two-phone test kit | Working. **Kara approved a free private test server and two test builds at 14:10.** Neither exists yet: next is checking a free project slot is available |
+| 2 Live sharing | One | Choice of Waze, Google or Apple Maps; ready-to-run private two-phone test kit | Working. **Kara approved a free private test server and two test builds at 14:10.** Neither exists yet. **Blocker:** our saved Supabase access no longer works, and it was only ever for the family project. Kara makes one empty free project (if Supabase asks for money, stop), then gives access to that project only |
 | 3 UX and discovery | Two (builder, human-experience reviewer) | Small-screen and large-text fixes, easy route for parents, honest answers overseas; five small refinements at most, and a tester plan | Working |
 | 4 Reliability | One | Independent hunt for recording, steps, backup and restore faults; one-page phone test | Working |
 | 5 Business launch | One | Closed-test kit, matching store and privacy papers, one owner checklist, questions for the ATO and Services Australia | Working, documents only |
