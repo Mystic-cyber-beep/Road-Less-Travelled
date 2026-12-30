@@ -24,8 +24,9 @@ export default function UnlitRoad() {
   const [here, setHere] = useState<LonLat | null>(null), [looked, setLooked] = useState(false), { today, again } = useUnlit(here), rec = useApp((s) => s.recording);
   const [busy, setBusy] = useState(false), [kept, setKept] = useState(false), [show, setShow] = useState<'now' | 'day' | null>(null), [words, setWords] = useState(0), [tall, setTall] = useState(0);
   useStatusBar(show === 'day' ? 'dark' : 'light');
-  const find = () => { setLooked(false); getHere().then((p) => { setHere(p); setLooked(true); }).catch(() => setLooked(true)); };
-  useEffect(find, []);
+  // opening the page never asks for their location; the button does
+  const find = (ask: boolean) => { setLooked(false); getHere({ ask }).then((p) => { setHere(p); setLooked(true); }).catch(() => setLooked(true)); };
+  useEffect(() => find(false), []);
   useEffect(() => { keptForTomorrow().then(setKept).catch(() => {}); }, [today]);
   // the moment is played once; after that the road is simply lit
   const began = useRef(false), lit = today?.state === 'lit' ? today : null;
@@ -44,10 +45,10 @@ export default function UnlitRoad() {
     </View>
   );
   if (locked) return quiet('Eyes on the road.', 'This will be here when you’ve parked.');
-  if (!today || (today.state === 'nothing' && today.why === 'where' && !looked)) return quiet('Finding a dark road…', 'One near you that isn’t on your map yet.', <ActivityIndicator color={NIGHT.gold} style={{ alignSelf: 'flex-start' }} />);
+  if (!today || (today.state === 'nothing' && today.why === 'where' && (!looked || !!here))) return quiet('Finding a dark road…', 'One near you that isn’t on your map yet.', <ActivityIndicator color={NIGHT.gold} style={{ alignSelf: 'flex-start' }} />);
   if (today.state === 'no') return quiet(kept ? 'See you tomorrow.' : 'No worries.', kept && today.pick ? `${today.pick.name} will be waiting in daylight.` : 'There’ll be another road tomorrow.',
     today.pick ? <View style={{ alignSelf: 'flex-start', marginLeft: -10 }}><Quiet title="Show me today’s again" ink={NIGHT.ink} onPress={() => { showAgain().catch(() => {}); }} /></View> : null);
-  if (today.state === 'nothing') return today.why === 'where' ? quiet('Where are you?', 'The phone couldn’t say where you are, so we can’t pick a road near you.', <Gold title="Try again" onPress={() => { find(); again(); }} />)
+  if (today.state === 'nothing') return today.why === 'where' ? quiet('Where are you?', 'To pick a dark road near you, we need to know roughly where you are. It’s worked out on this phone.', <Gold title="Use where I am" onPress={() => find(true)} />)
     : today.why === 'roads' ? quiet('Not just now.', 'The road map for here isn’t on this phone yet. It needs reception once, then it’s kept.', <Gold title="Try again" onPress={again} />)
       : quiet('Nothing dark today.', 'We couldn’t find a public road near here that suits and isn’t on your map already. Somewhere new will have plenty.');
 
