@@ -39,3 +39,10 @@ test('every South Australian drive is at least as long as the straight line thro
     }
   }
 });
+
+test('a museum that opens on Sunday afternoons is offered then, and not on a Tuesday', async () => {
+  const { gemsNear } = require('../gemFinder') as typeof import('../gemFinder');
+  const near = async (day: number) => { const r = await gemsNear([138.7349, -35.1950], 240, { ids: new Set(), visited: [] }, '2wd', new Date(2027, 0, day, 14).getTime()); return [...r.gems, ...r.longer].map((g) => g.place.id); };
+  const offered = async (day: number) => (await near(day)).includes('pick:prospect-hill-museum');
+  expect([await offered(3), await offered(5)]).toEqual([true, false]);
+});

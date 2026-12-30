@@ -1,4 +1,4 @@
-import { NAVIGATION, SHOW } from '../config/release';
+import { LETS_GO, NAVIGATION, SHOW } from '../config/release';
 import { BarlowCondensed_500Medium, BarlowCondensed_700Bold } from '@expo-google-fonts/barlow-condensed';
 import { useFonts } from 'expo-font';
 import { Ionicons } from '@expo/vector-icons';
@@ -13,6 +13,7 @@ import { useDriveNotificationTaps } from '../hooks/useDriveNotificationTaps';
 import { useLiveTracking } from '../hooks/useLiveTracking';
 import { NavSheetHost } from '../components/NavSheet';
 import { PageBar } from '../components/PageBar';
+import { ClosedSheetHost } from '../components/ClosedNote';
 import { PinPickerHost } from '../components/PinButton';
 import { bootstrap, retryBootstrap } from '../services/bootstrap';
 import { note } from '../services/incidents';
@@ -64,6 +65,7 @@ export default function RootLayout() {
       <ToastHost />
       <PinPickerHost />
       <NavSheetHost />
+      <ClosedSheetHost />
     </SafeAreaProvider>
   );
 }
@@ -203,6 +205,9 @@ function AppStack() {
         <Stack.Screen name="trip/film" options={{ title: 'Save as a video' }} />
         <Stack.Screen name="trip/part" options={{ title: 'Part of a journey' }} />
         <Stack.Screen name="trip/play" options={{ headerShown: false, animation: 'fade', ...noPad }} />
+      </Stack.Protected>
+      <Stack.Protected guard={LETS_GO}>
+        <Stack.Screen name="lets-go" options={{ title: '' }} />
       </Stack.Protected>
       <Stack.Protected guard={SHOW.workReport}>
         <Stack.Screen name="work-report/index" options={{ title: 'Work report' }} />

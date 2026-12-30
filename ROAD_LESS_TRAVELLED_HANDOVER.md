@@ -118,6 +118,12 @@ Work from teams 2 to 5 goes in the build **after** this beta. Their code is not 
 - **Kara on the trip film:** the car's movement is "really sharp and really full on". 🟡 Three calmer versions are being made to choose from; the choice also goes into the in-app replay.
 - ☑️ **Journeys:** the last day out is a postcard with its map or photo, "Watch it again", and a small picture for every other day. The shared clean postcard is in the app too. Seen in a browser, not on a phone.
 - ☑️ **Your little person:** female or male, then skin tone, hair colour and what they carry; existing people keep theirs. Kara: "much better than what they were". Chosen tones are also seen by people you share live with. Not tried on a phone.
+- ☑️ **Trip film and replay movement: Kara chose A** (small car, calm camera), with the car a little smaller again and smoother. Being adjusted.
+- ☑️ **Closed places stay, with the reason** (Kara's call): 148 SA park pages, 44 SA notices and 59 NZ pages read on 30 Dec; 24 closures, each with its official page and date read. The card says what is closed, what is still open, and offers open places close by. The button becomes "Save it for when it opens". Deep Creek is only partly closed. NSW, NZ and Norway alerts can't be read by the app's checker, so their cards say to check.
+- ☑️ **Days beside the kilometres** (Kara's idea): Journeys says "driven on 6 days"; the Passport adds days of driving, hours, and days since the first trip.
+- ☑️ **A save that failed could undo a trip just started, or a pin just saved** (long-standing): fixed, automated tests only.
+- 🟡 **Automatic recording can fail to begin watching if the app is left within about 20 seconds of opening it or turning it on:** found by the notice check, being fixed.
+- 📋 **Kara, 30 Dec late:** the floating bar at the bottom comes back, with nothing cut off; Profile much cleaner and easier to find your way round. Being built.
 - 📋 **Overnight, 30 to 31 Dec, asked for by Kara:** one version for their own Samsung to download in the morning, only if the checks pass. Installs over the top. No iPhone upload, nothing public, nothing on the live server.
 - 🟡 **Trip films:** own videos at stops, a TV view, bus, train and ferry legs, and saving a trip as a video on Android are built on their own branch, not joined yet. The film is being remade in the bold look.
 - **Notifications are limited in one place** (`services/notices.ts`): apart from recording and the quiet waiting notice, at most one a day, none from 9 pm to 8 am. iPhone gets none.
@@ -2744,6 +2750,7 @@ development.
 
 | Date | Session summary |
 |---|---|
+| 30 Dec 2026, 23:50 | ✅ in automated tests: a trip started, paused or finished, or a pin saved, at the moment something else fails to save (a restore on a full phone, say) is no longer lost. ☑️ New checks for the simulated Android phone: recording stays right while the Feed, My Pins and map are in use, and the app hasn't become slower. Neither has run yet |
 | 30 Dec 2026, 23:20 | Quality for the next build. ✅ in automated tests: updating from 1.0.119, 1.0.129 or 1.0.135 keeps every trip, pin, board, photo and setting, and a trip in progress, even if the phone switches off part-way. ☑️ The simulated-phone walkthroughs now find buttons by a fixed name instead of their wording; not run yet. What must pass before a build is offered: `docs/NEXT_BUILD_CHECK.md` |
 | 30 Dec 2026, 22:25 | Feed becomes an everyday scroll and My Pins a photo wall, in Kara's words. Left, right or straight; I've got time; Come and get me added. Night map, 79 places, work report and recording fixes joined; full check running |
 | 30 Dec 2026, 22:05 | Kara approved the bold new look from a tap-through preview. Teams now 14: poster map, Let's go postcards, small steps and closer-than-you-think added; in-app directions and a saveable film made core |

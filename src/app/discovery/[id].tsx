@@ -9,6 +9,7 @@ import React, { useEffect, useState } from 'react';
 import { Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, Switch, View } from 'react-native';
 import { Segmented } from '../../components/brand';
 import { Button, Chip, Input, Row, T } from '../../components/ui';
+import { LetsGoButton } from '../../components/LetsGoButton';
 import { PinButton } from '../../components/PinButton';
 import { kindForCategory } from '../../core/pins';
 import { openDirections } from '../../services/navigation';
@@ -168,6 +169,7 @@ export default function DiscoveryScreen() {
           </>
         )}
 
+        {!isNew && !readOnly ? <LetsGoButton saved={params.id} size="lg" /> : null}
         <Row>
           <Button title="Show on map" icon="map" kind="secondary" style={{ flex: 1 }} onPress={() => { store.set({ focus: { lonlat: [lon, lat], zoom: 15, at: Date.now() } }); router.dismissTo('/'); }} />
           <Button title="Navigate" icon="navigate" kind="secondary" style={{ flex: 1 }} onPress={() => { openDirections([lon, lat], { names: [title.trim() || 'Your place'] }); }} />

@@ -1,0 +1,30 @@
+#!/usr/bin/env bash
+# What flows/22-directions.yaml needs the computer to do to the pretend phone, and what is checked afterwards.
+#   directions.sh <sleep|wake|signal-off|signal-on|frames|frames-done> <android|ios> <out> [simulator id]
+#   directions.sh check <android|ios> <out> [simulator id] <PASS|FAIL>
+set -u
+DO="$1"; OS="$2"; D="$3/directions"; SIM="${4:-}"; ID=app.roadlesstravelled; HERE="$(cd "$(dirname "$0")" && pwd)"; mkdir -p "$D"
+say() { echo "$(date +%H:%M:%S) $*" >> "$D/done.txt"; }
+tell() { curl -s "http://127.0.0.1:8788/nav-signal?on=$1" > /dev/null; }
+ROADS="overpass-api.de overpass.private.coffee tiles.openfreemap.org"
+case "$DO-$OS" in
+  sleep-android) adb shell input keyevent KEYCODE_SLEEP; sleep 1; say "screen off: $(adb shell dumpsys power | grep -o 'mWakefulness=[A-Za-z]*' | tr -d '\r')" ;;
+  wake-android) adb shell input keyevent KEYCODE_WAKEUP; adb shell wm dismiss-keyguard; sleep 1; say "screen on: $(adb shell dumpsys power | grep -o 'mWakefulness=[A-Za-z]*' | tr -d '\r')" ;;
+  signal-off-android) adb shell cmd connectivity airplane-mode enable; sleep 3
+    if adb shell ping -c 1 -W 2 10.0.2.2 > /dev/null 2>&1; then say "signal NOT off"; else say "signal off"; tell 0; fi ;;
+  signal-on-android) adb shell cmd connectivity airplane-mode disable; tell 1; say "signal on" ;;
+  # a simulator uses the Mac's own connection: the road and map servers are put out of its reach instead
+  signal-off-ios) for h in $ROADS; do echo "127.0.0.1 $h # rlt-walkthrough"; echo "::1 $h # rlt-walkthrough"; done | sudo tee -a /etc/hosts > /dev/null; sudo dscacheutil -flushcache; sudo killall -HUP mDNSResponder; sleep 1
+    if curl -s -m 5 -o /dev/null "https://${ROADS%% *}"; then say "road server NOT out of reach"; else say "road and map servers out of reach"; tell 0; fi ;;
+  signal-on-ios) sudo sed -i.bak '/rlt-walkthrough/d' /etc/hosts; sudo dscacheutil -flushcache; sudo killall -HUP mDNSResponder; tell 1; say "road and map servers back" ;;
+  frames-android) adb shell dumpsys gfxinfo $ID reset > /dev/null; say "counting frames" ;;
+  frames-done-android) adb shell dumpsys gfxinfo $ID > "$D/frames.txt"; adb shell dumpsys activity services > "$D/services.txt"; adb shell dumpsys audio > "$D/audio.txt"; say "frames counted" ;;
+  check-*)
+    curl -s http://127.0.0.1:8788/nav > "$D/drive.json"; curl -s http://127.0.0.1:8788/nav-lines > "$D/said.json"
+    if [ "$OS" = android ]; then
+      adb shell dumpsys audio > "$D/audio-end.txt"; adb shell pm list packages -U > "$D/packages.txt"; adb shell pidof $ID > "$D/pid.txt"
+      grep -E "TextToSpeech|TTS|tts" "$3/logcat.txt" | tail -400 > "$D/speech-log.txt"
+    fi
+    python3 "$HERE/directions.py" "$OS" "$D" "${5:-FAIL}"; exit $? ;;
+esac
+exit 0

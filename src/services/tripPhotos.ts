@@ -1,5 +1,5 @@
 import * as FileSystem from 'expo-file-system/legacy';
-import { getDb } from '../data/db';
+import { getDbBeside } from '../data/db';
 import { bumpData } from '../state/store';
 import { keepPhoto } from './discoveries';
 import { Photo } from './sync';
@@ -15,13 +15,13 @@ export interface TripPhoto extends Photo {
 }
 
 export async function tripPhotos(journeyId: string): Promise<TripPhoto[]> {
-  const db = await getDb();
+  const db = await getDbBeside();
   const r = await db.getFirstAsync<{ photos: string | null }>('SELECT photos FROM journeys WHERE id = ?', journeyId);
   try { return JSON.parse(r?.photos || '[]'); } catch { return []; }
 }
 
 async function setTripPhotos(journeyId: string, photos: TripPhoto[]) {
-  const db = await getDb();
+  const db = await getDbBeside();
   await db.runAsync('UPDATE journeys SET photos = ?, synced = 0 WHERE id = ?', JSON.stringify(photos), journeyId);
   bumpData();
 }
@@ -33,7 +33,7 @@ export async function addTripPhotos(journeyId: string, uris: string[]) {
 }
 
 export async function removeTripPhoto(journeyId: string, photo: TripPhoto) {
-  const db = await getDb();
+  const db = await getDbBeside();
   const left = (await tripPhotos(journeyId)).filter((p) => !(p.local === photo.local && p.remote === photo.remote));
   if (photo.local) await FileSystem.deleteAsync(photo.local, { idempotent: true }).catch(() => {});
   if (photo.remote) await db.runAsync("INSERT OR IGNORE INTO pending_deletes (kind, id) VALUES ('photo', ?)", photo.remote);
@@ -42,7 +42,7 @@ export async function removeTripPhoto(journeyId: string, photo: TripPhoto) {
 
 /** When a journey is deleted: its photo files go too (and their backup copies at the next sync). */
 export async function forgetTripPhotos(journeyId: string) {
-  const db = await getDb();
+  const db = await getDbBeside();
   for (const p of await tripPhotos(journeyId)) {
     if (p.local) await FileSystem.deleteAsync(p.local, { idempotent: true }).catch(() => {});
     if (p.remote) await db.runAsync("INSERT OR IGNORE INTO pending_deletes (kind, id) VALUES ('photo', ?)", p.remote);

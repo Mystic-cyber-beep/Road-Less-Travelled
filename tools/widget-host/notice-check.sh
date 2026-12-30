@@ -30,6 +30,14 @@ turned_off() { case "$(importance)" in 0|NONE|IMPORTANCE_NONE) true;; *) note "i
 dump() { rm -f "$OUT/ui.xml"; adb shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1; adb pull /sdcard/ui.xml "$OUT/ui.xml" > /dev/null 2>&1; }
 where() { dump; python3 "$DIR/ui.py" "$OUT/ui.xml" "$1" 2>/dev/null; }
 tap() { local i xy; for i in 1 2 3 4; do xy=$(where "$1") && { adb shell input tap $xy; return 0; }; sleep 2; done; return 1; }
+# what can be read on the screen now, in the log (this copy of the app holds only made-up things)
+words() { dump; note "on screen ($1): $(python3 -c '
+import sys, xml.etree.ElementTree as ET
+out = []
+for n in ET.parse(sys.argv[1]).iter("node"):
+    w = (n.get("text") or n.get("content-desc") or "").strip()[:60]
+    if w and w not in out: out.append(w + (" [on]" if n.get("checked") == "true" else ""))
+print(" | ".join(out)[:900])' "$OUT/ui.xml" 2>/dev/null)"; }
 shot() { adb exec-out screencap -p > "$OUT/$1.png"; }
 link() { adb shell am start -W -a android.intent.action.VIEW -d "roadlesstravelled://$1" $APPID > /dev/null; sleep "${2:-5}"; }
 home() { adb shell input keyevent KEYCODE_HOME; sleep 2; }
@@ -45,7 +53,15 @@ d = sqlite3.connect(sys.argv[1]); t = int(sys.argv[3])
 if sys.argv[2] == 'log':
     r = d.execute("select v from kv where k = 'auto:log'").fetchone()
     print(' '.join(x['e'] for x in (json.loads(r[0]) if r else []) if x['t'] >= t))
-else: print(d.execute("select count(*) from journeys where status != 'recording' and started_at >= ? and distance_m > 1000", (t - 60000,)).fetchone()[0])
+else:
+    from math import cos, radians, hypot
+    n = 0
+    for i, st, a, e, m in d.execute("select id, status, started_at, ended_at, distance_m from journeys where coalesce(ended_at, started_at) >= ? order by started_at", (t,)).fetchall():
+        p = d.execute("select lat, lon from points where journey_id = ? order by seg, t", (i,)).fetchall()
+        far = sum(hypot(y[0] - x[0], (y[1] - x[1]) * cos(radians(x[0]))) * 111195 for x, y in zip(p, p[1:]))
+        n += st != 'recording' and far > 1000
+        print(f"[notice] trip: {st}, began {round((a - t) / 1000)} s after, ended {round((e - t) / 1000) if e else '-'} s after, {len(p)} points, {round(far)} m by its points, {round(m or 0)} m saved", file=sys.stderr)
+    print(n)
 PY
   rm -f "$OUT"/n.db*; }
 logged() { db log "$1" | tr ' ' '\n' | grep -qx "$2"; }
@@ -92,8 +108,10 @@ for p in ACCESS_FINE_LOCATION ACCESS_BACKGROUND_LOCATION POST_NOTIFICATIONS ACTI
 fix; adb shell am start -W -n $APPID/.MainActivity > /dev/null; sleep 20
 if tap "#welcome-go"; then sleep 2; tap "#welcome-name" && adb shell input text "Test"; adb shell input keyevent KEYCODE_BACK; sleep 1
   for i in 1 2 3 4 5 6; do where "#welcome-skip" > /dev/null && break; tap "#welcome-next"; sleep 3; done; tap "#welcome-skip"; sleep 6; fi
+words "after setup"
 link auto-recording
-tap "Record my drives automatically"; park 10
+tap "Record my drives automatically" || note "the switch wasn't found"
+park 10; words "after turning it on"; shot 0-turned-on
 for i in 1 2; do dump; grep -qE 'text="(OK|Allow|Continue|Turn on|While using the app)"' "$OUT/ui.xml" && tap "^(OK|Allow|Continue|Turn on|While using the app)$" && sleep 3; done
 home; park 30
 check "the notice shows while waiting" up "$QUIET"
@@ -106,8 +124,9 @@ check "after a trip, the notice may show again" up "$QUIET"
 
 link auto-recording
 for i in 1 2 3 4 5 6 7 8; do where "^Turn that notice off" > /dev/null && break; adb shell input swipe 540 1700 540 800 300; sleep 1; done
-tap "^Turn that notice off"; sleep 4; shot 2-android-settings
-tap "^(Show notifications|Waiting for your next trip)"; sleep 2; shot 2-android-settings-off
+tap "^Turn that notice off"; sleep 4; shot 2-android-settings; words "Android's settings"
+# the switch, not the page's title, which has the notice's name too
+for i in 1 2 3; do case "$(importance)" in 0|NONE|IMPORTANCE_NONE) break;; esac; tap "^Show notifications" || tap "#switch_widget" || note "Android's switch wasn't found"; sleep 3; done; shot 2-android-settings-off; words "Android's settings, after"
 check "turned off with the app's own button" turned_off
 home; park 20
 check "turned off: the notice is gone" not up "$QUIET"

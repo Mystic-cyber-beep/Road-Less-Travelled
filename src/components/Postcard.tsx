@@ -70,9 +70,13 @@ export interface PostcardProps {
   style?: StyleProp<ViewStyle>;
 }
 
-export function Postcard({ name, width, ratio = 0.67, photo, map, scene = 'road', spot, line, day, town, tilt = true, mark: stamped, pinned, back, onPress, onDoublePress, swipe = true, over, onPhotoFailed, label, inButton, creditElsewhere, style }: PostcardProps) {
+/** Only the back, for a screen that shows the photo its own way and does the turning: `onTurn` is its turn button. */
+export const PostcardBack = ({ onTurn, ...p }: Omit<PostcardProps, 'onPress' | 'onDoublePress' | 'swipe' | 'over'> & { onTurn: () => void }) => <Card tilt={false} {...p} back={p.back ?? {}} swipe={false} onTurn={onTurn} />;
+export const Postcard = (p: PostcardProps) => <Card {...p} />;
+
+function Card({ onTurn, name, width, ratio = 0.67, photo, map, scene = 'road', spot, line, day, town, tilt = true, mark: stamped, pinned, back, onPress, onDoublePress, swipe = true, over, onPhotoFailed, label, inButton, creditElsewhere, style }: PostcardProps & { onTurn?: () => void }) {
   const t = useTheme(), { fontScale } = useWindowDimensions(), look = stampLook(useApp((s) => s.palette), t.dark), L = deviceLocale();
-  const [turned, setTurned] = useState(false), [failed, setFailed] = useState<unknown>(null), [tall, setTall] = useState(0);
+  const [turned, setTurned] = useState(!!onTurn), [failed, setFailed] = useState<unknown>(null), [tall, setTall] = useState(0);
   const flip = useRef(new Animated.Value(0)).current, turning = useRef(false);
   useEffect(() => { stillNow(); }, []); // ask before the first turn
 
@@ -87,14 +91,14 @@ export function Postcard({ name, width, ratio = 0.67, photo, map, scene = 'road'
   const drawing = (s: Spot, m: Stamp) => ({ ...m, spot: s.show === 'nothing' ? [] : s.at, line: s.show === 'line' });
   const credit = [photo && shown ? photo.credit : null, stamp || wide ? '© OpenStreetMap' : null].filter(Boolean).join(' · '), canTurn = !!back;
 
-  const turn = () => {
+  const turn = onTurn ?? (() => {
     if (turning.current) return;
     turning.current = true;
     const go = (toValue: number, then: () => void) => Animated.timing(flip, { toValue, duration: 150, useNativeDriver: true }).start(then);
     const done = () => { turning.current = false; };
     if (stillNow()) { setTurned((x) => !x); done(); return; }
     go(1, () => { setTurned((x) => !x); flip.setValue(-1); go(0, done); });
-  };
+  });
 
   const full = date ? date.toLocaleDateString(L, month ? { month: 'long', year: 'numeric' } : { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }) : null;
   const says = label ?? [name, line, town, full, stamped === 'been' ? 'You’ve been here' : stamped === 'liked' ? 'You love this' : null, pinned ? 'Saved' : null, creditElsewhere ? null : credit].filter(Boolean).join('. ');

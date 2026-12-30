@@ -9,7 +9,17 @@ import { LiveStrip } from '../../components/LiveParts';
 import { SHOW } from '../../config/release';
 import { TAB_BAR } from '../../components/tabBar';
 import { TabButton } from '../../components/TabButton';
+import { TRACING, trace } from '../../services/trace';
 
+/** Walkthrough builds only: from the press on a tab until its screen has been drawn and the app answers again. */
+let pressed: { key?: string; at: number } | null = null;
+const tabTimes = ({ route }: { route: { name: string; key: string } }) => ({
+  tabPress: () => { pressed = { key: route.key, at: Date.now() }; },
+  focus: () => {
+    const p = pressed; pressed = null;
+    if (p?.key === route.key) requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(() => trace('tab-shown', { tab: route.name, ms: Date.now() - p.at }), 0)));
+  },
+});
 
 export default function TabsLayout() {
   const t = useTheme();
@@ -25,6 +35,7 @@ export default function TabsLayout() {
   return (
     <View style={{ flex: 1 }}>
     <Tabs
+      screenListeners={TRACING ? tabTimes : undefined}
       // the bar's own style keeps the tabs above the phone's buttons
       safeAreaInsets={{ bottom: 0 }}
       screenOptions={{

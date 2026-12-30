@@ -2,6 +2,8 @@ import { ACHIEVEMENTS, OUTBACK_LAT, StatsSnapshot } from '../core/achievements';
 import { ExploredPiece, roadKey, totals } from '../core/explore';
 import { LonLat, pointInGeometry } from '../core/geo';
 import { getDb, kvGet, kvSet } from '../data/db';
+import { sumDriveTime } from '../core/driveTime';
+import { daysOut } from '../core/lifeMapped';
 import { countOnce } from '../core/overlap';
 import { store, toast } from '../state/store';
 import { Area } from './geocode';
@@ -49,6 +51,10 @@ export interface PersonStats {
   uniqueRoads: number;
   unsealedKm: number;
   drivenKm: number;
+  /** different days with a drive, the time driving, and when the first trip was (null: none yet) */
+  driveDays: number;
+  driveMs: number;
+  since: number | null;
   journeys: number;
   places: number;
 }
@@ -58,9 +64,11 @@ export async function personStats(userId: string): Promise<PersonStats> {
   const rows = await exploredFor([userId]);
   const t = totals(rows.map(rowToPiece));
   // a trip recorded twice counts once
-  const js = await db.getAllAsync<{ started_at: number; ended_at: number | null; distance_m: number }>("SELECT started_at, ended_at, distance_m FROM journeys WHERE user_id = ? AND status <> 'recording' AND activity = 'drive'", userId);
+  const js = await db.getAllAsync<{ started_at: number; ended_at: number | null; distance_m: number; moving_ms: number | null; est_ms: number | null }>("SELECT started_at, ended_at, distance_m, moving_ms, est_ms FROM journeys WHERE user_id = ? AND status <> 'recording' AND activity = 'drive'", userId);
   const pl = await db.getFirstAsync<{ n: number }>('SELECT COUNT(*) AS n FROM place_visits WHERE user_id = ?', userId);
-  return { userId, uniqueKm: t.uniqueKm, uniqueRoads: t.uniqueRoads, unsealedKm: t.unsealedKm, drivenKm: countOnce(js, (r) => r.distance_m).total / 1000, journeys: js.length, places: pl?.n ?? 0 };
+  const went = js.filter((j) => j.distance_m > 0);
+  const first = await db.getFirstAsync<{ t: number | null }>("SELECT MIN(started_at) AS t FROM journeys WHERE user_id = ? AND status <> 'recording' AND distance_m > 0", userId);
+  return { driveDays: daysOut(went), driveMs: sumDriveTime(went).movingMs, since: first?.t ?? null, userId, uniqueKm: t.uniqueKm, uniqueRoads: t.uniqueRoads, unsealedKm: t.unsealedKm, drivenKm: countOnce(js, (r) => r.distance_m).total / 1000, journeys: js.length, places: pl?.n ?? 0 };
 }
 
 /** Combined family exploration: a road counts once however many of you have driven it. */

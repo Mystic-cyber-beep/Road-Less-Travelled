@@ -44,7 +44,7 @@ export function LifeLegend({ s }: { s: LifeSummary }) {
 
 export function lifeFacts(s: LifeSummary): string[] {
   const out: string[] = [];
-  if (s.drives) out.push(`${fmtKm(s.driveKm * 1000, 0)} driven`);
+  if (s.drives) out.push(`${fmtKm(s.driveKm * 1000, 0)} driven${s.driveDays > 1 ? ` on ${s.driveDays} days` : ''}`);
   if (s.newKm >= 0.05) out.push(`${fmtKm(s.newKm * 1000, s.newKm < 10 ? 1 : 0)} new road`);
   if (s.walks) out.push(`${s.walks} ${s.walks === 1 ? 'walk' : 'walks'}${s.steps != null ? ` · ${s.steps.toLocaleString()} steps` : ''}`);
   if (s.movingMs >= 60_000) out.push(`${fmtDuration(s.movingMs)} on the move`);

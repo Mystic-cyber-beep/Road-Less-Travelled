@@ -12,6 +12,7 @@ grep -q ready "$OUT/server.txt" || { cat "$OUT/server.txt"; exit 1; }
 if [ "$OS" = android ]; then
   SERVER=http://10.0.2.2:8787; WHO=kara-android
   adb install -r -g "$APP"
+  adb reverse tcp:8788 tcp:8788 # the made-up driver hears the app over the cable, so with no signal too (22-directions)
   adb logcat -G 8M; adb logcat -c; adb logcat -v time > "$OUT/logcat.txt" 2>/dev/null & LOG=$!
   adb shell cmd location set-location-enabled true || true
   adb shell settings put global window_animation_scale 0
@@ -19,7 +20,7 @@ if [ "$OS" = android ]; then
   adb shell settings put global hide_error_dialogs 1
   adb shell settings put secure immersive_mode_confirmations confirmed # Android's own "Viewing full screen", shown once, covers the app
   adb shell locksettings set-disabled true || true # waking the screen goes straight back to the app
-  place() { adb emu geo fix "$2" "$1" 0 10 > /dev/null 2>&1; }
+  place() { adb emu geo fix "$2" "$1" 0 10 ${3:-} > /dev/null 2>&1; }
   DEV=()
 else
   SERVER=http://localhost:8787; WHO=kara-iphone
@@ -31,7 +32,9 @@ else
   place() { xcrun simctl location "$SIM" set "$1,$2" > /dev/null 2>&1; }
   DEV=(--device "$SIM")
 fi
-( while kill -0 $SRV 2>/dev/null; do W=$(curl -s http://127.0.0.1:8788/where); place "$(echo "$W" | sed 's/.*"lat":\([-0-9.]*\).*/\1/')" "$(echo "$W" | sed 's/.*"lon":\([-0-9.]*\).*/\1/')"; sleep 1; done ) &
+( while kill -0 $SRV 2>/dev/null; do W=$(curl -s http://127.0.0.1:8788/where); place "$(echo "$W" | sed 's/.*"lat":\([-0-9.]*\).*/\1/')" "$(echo "$W" | sed 's/.*"lon":\([-0-9.]*\).*/\1/')" $(echo "$W" | sed -n 's/.*"knots":\([0-9]*\).*/\1/p')
+  D=$(echo "$W" | sed -n 's/.*"do":"\([a-z-]*\)".*/\1/p'); [ -z "$D" ] || bash "$HERE/directions.sh" "$D" "$OS" "$OUT" "$SIM"
+  sleep 1; done ) &
 FEED=$!
 
 cd "$OUT"
@@ -53,7 +56,7 @@ for f in "$HERE"/flows/[0-9]*.yaml; do
   [[ "${ONLY:-}" = [0-9]* ]] && [ "$n" != 00-setup ] && [[ " $ONLY " != *" $n "* ]] && continue
   [ -n "$FROM" ] && [ "$n" != 00-setup ] && { [ "$FROM" = 17-update ] || [[ "$n" < "$FROM" ]]; } && continue # passed or failed on the first phone
   # My Trips is far the longest part (8 minutes on Android before videos were added; an iPhone takes about three times as long)
-  LIMIT=900; [ "$n" = 19-trips ] && LIMIT=2700
+  LIMIT=900; { [ "$n" = 19-trips ] || [ "$n" = 22-directions ]; } && LIMIT=2700
   T0=$(date +%s); AGAIN=
   [ "$OS$n" = android20-poster-map ] && adb shell dumpsys gfxinfo $ID reset > /dev/null 2>&1
   for try in 1 2; do
@@ -78,9 +81,13 @@ for f in "$HERE"/flows/[0-9]*.yaml; do
   [ $R = PASS ] || { tail -30 "$n.txt"; if [ "$OS" = android ]; then adb exec-out screencap -p > "fail-$n.png"; else xcrun simctl io "$SIM" screenshot "fail-$n.png"; fi
     timeout 200 maestro "${DEV[@]}" test -e WHAT="$n" --debug-output "$OUT/debug/$n-report" "$HERE/flows/report.yaml" > "$n-report.txt" 2>&1; grep -h "after $n" "$n-report.txt" || grep -rhoE "after $n Timings.*" "$OUT/debug/$n-report" | head -1; }
   [ "$R$n" = FAIL00-setup ] && { echo "The app didn't open: nothing else can be checked." | tee -a "$OUT/results.txt"; break; }
+  # what the phone's own logs say about it, and the signal back on whatever happened
+  if [ "$n" = 22-directions ]; then bash "$HERE/directions.sh" signal-on "$OS" "$OUT" "$SIM"; bash "$HERE/directions.sh" check "$OS" "$OUT" "$SIM" "$R" | tee -a "$OUT/results.txt"; [ "${PIPESTATUS[0]}" = 0 ] || BAD=1; fi
   # every part starts from the same place, whatever the one before it did
   curl -s "http://127.0.0.1:8788/reception?on=1" > /dev/null
 done
+# how quick it is, on the phone the walkthrough has filled (Android only: the iPhone simulator runs on the Mac's own speed)
+if [ "$OS" = android ] && { [ -z "${ONLY:-}" ] || [[ " $ONLY " = *" speed "* ]]; } && [ "$FROM" != 17-update ] && ! gone; then bash "$HERE/speed.sh" "$OUT" | tee -a "$OUT/results.txt"; [ "${PIPESTATUS[0]}" = 0 ] || BAD=1; fi
 gone && stopped 17-update
 if [[ "${ONLY:-}" != [0-9]* ]]; then
 # a new version over an old one, last: it replaces this phone's made-up data

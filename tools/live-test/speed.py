@@ -1,0 +1,59 @@
+#!/usr/bin/env python3
+"""What speed.sh measured, against tools/live-test/speed-limits.json.
+  speed.py <folder> <limits.json>              prints PASS/FAIL 21-speed, writes speed.json
+  speed.py --baseline <speed.json> <limits>    a good run becomes what later ones are measured against"""
+import json, re, statistics, sys
+from pathlib import Path
+
+ROOM = 1.5  # one run of a pretend phone differs a good deal from the next
+FLOOR = {'open_ms': 1500, 'tab_first_ms': 700, 'tab_again_ms': 500, 'feed_frame_ms': 30, 'feed_stall_ms': 2000, 'memory_mb': 60, 'memory_growth_mb': 60}
+
+def read(d: Path):
+    text = lambda n: (d / n).read_text(errors='replace') if (d / n).exists() else ''
+    marks = [(float(a), b) for a, b in (l.split(' ', 1) for l in text('marks.txt').splitlines() if ' ' in l)]
+    log = []
+    for l in text('log.txt').splitlines():
+        m = re.match(r'\s*(\d+\.\d+).*?\[rlt\] ([\w-]+) (\{.*\})', l)
+        if m: log.append((float(m[1]), m[2], json.loads(m[3])))
+    if re.search(r'FATAL EXCEPTION', text('log.txt')): raise ValueError('the app crashed')
+    end = lambda i: marks[i + 1][0] if i + 1 < len(marks) else float('inf')
+    opened, first, again, out = [], {}, {}, {}
+    for i, (t, w) in enumerate(marks):
+        here = [x for x in log if t <= x[0] < end(i)]
+        if w.startswith('open ') and w != 'open 1':
+            shown = next((x[0] for x in here if x[1] == 'home-shown'), None)
+            if shown is None: raise ValueError(f'Home never came up ({w})')
+            ready = shown # usable: Home is there, and the app hasn't stopped answering for a second and a half
+            for at, what, more in here:
+                if what == 'stall' and at > ready and at - more['ms'] / 1000 - ready < 1.5: ready = at
+            opened.append((ready - t) * 1000)
+        if w.startswith('tab '):
+            _, turn, tab = w.split()
+            ms = next((x[2]['ms'] for x in here if x[1] == 'tab-shown'), None)
+            if ms is None: raise ValueError(f'{tab} never opened')
+            (first if turn == 'first' else again)[tab] = ms
+        if w == 'scroll': out['feed_stall_ms'] = sum(x[2]['ms'] for x in here if x[1] == 'stall')
+    out['open_ms'] = round(statistics.median(opened)); out['tab_first_ms'] = max(first.values()); out['tab_again_ms'] = max(again.values())
+    f = text('frames-feed.txt'); p = re.search(r'90th percentile: (\d+)ms', f); n = re.search(r'Total frames rendered: (\d+)', f); j = re.search(r'Janky frames: (\d+) \(([\d.]+)%\)', f)
+    if not p or not n or int(n[1]) < 50: raise ValueError(f"the Feed didn't scroll ({n[1] if n else 0} frames)")
+    out['feed_frame_ms'] = int(p[1])
+    pss = lambda n: round(int(re.search(r'TOTAL PSS:\s*(\d+)', text(n)[:20000] or '')[1]) / 1024)
+    early, late = pss('memory-early.txt'), pss('memory-late.txt')
+    out['memory_mb'] = late; out['memory_growth_mb'] = max(0, late - early)
+    more = {'opened': [round(x) for x in opened], 'first': first, 'again': again, 'feed_frames': int(n[1]), 'feed_late_frames': f'{j[1]} ({j[2]}%)' if j else None, 'memory_early_mb': early}
+    if text('process.txt').strip() != 'same': raise ValueError('the app was closed and started again during the ten minutes')
+    return out, more
+
+if sys.argv[1] == '--baseline':
+    got, lim = json.loads(Path(sys.argv[2]).read_text())['measured'], json.loads(Path(sys.argv[3]).read_text())
+    lim['baseline'] = got; lim['limits'] = {k: round(max(v * ROOM, v + FLOOR[k])) for k, v in got.items()}
+    Path(sys.argv[3]).write_text(json.dumps(lim, indent=2) + '\n'); sys.exit(0)
+
+d = Path(sys.argv[1]); lim = json.loads(Path(sys.argv[2]).read_text())
+try: got, more = read(d)
+except (ValueError, TypeError, statistics.StatisticsError) as e: print(f'FAIL 21-speed ({e})'); sys.exit(1)
+(d / 'speed.json').write_text(json.dumps({'measured': got, 'more': more}, indent=2) + '\n')
+over = [f'{k} {got[k]}, limit {v}' for k, v in lim['limits'].items() if got[k] > v]
+said = ', '.join(f'{k} {v}' for k, v in got.items()) + ('' if lim['baseline'] else '; first limits, no baseline yet')
+print(f"FAIL 21-speed ({'; '.join(over)}; all: {said})" if over else f'PASS 21-speed ({said})')
+print('  ' + json.dumps(more)); sys.exit(1 if over else 0)
