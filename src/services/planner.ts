@@ -21,13 +21,22 @@ const TTL = 7 * 24 * 3600 * 1000;
 const RADII = [20, 35, 50, 70, 100, 150];
 export const searchRadiusKm = (maxKm: number) => RADII.find((r) => r >= maxKm) ?? RADII[RADII.length - 1];
 
+/** At least `radiusKm` around a point, but the same box for everyone in the same tenth of a degree. */
+export function wideArea(p: LonLat, radiusKm: number): [number, number, number, number] {
+  const tenth = (v: number) => Math.round(v * 10) / 10;
+  const [w, s, e, n] = boxAround([tenth(p[0]), tenth(p[1])], radiusKm + 5.6); // the rounding moves the middle by up to 5.6 km
+  return [Math.floor(w * 10) / 10, Math.floor(s * 10) / 10, Math.ceil(e * 10) / 10, Math.ceil(n * 10) / 10];
+}
+
 /**
  * Places to plan from: within an old preset's distance, or within `maxKm` (a time budget's reach).
  * `savedOnly`: the server just failed, so don't make anyone wait for it again.
  */
 export async function placesFor(center: LonLat, budget: TimeBudget | { maxKm: number }, mood: Mood, onProgress: (m: string) => void, kindsOverride?: PlaceKind[], savedOnly = false): Promise<{ places: Place[]; offline: boolean }> {
   const radius = typeof budget === 'string' ? TIME_BUDGETS[budget].maxKm : searchRadiusKm(budget.maxKm);
-  const box = boxAround(center, radius * 1.1);
+  // the map server is told a wide area in whole tenths of a degree (about 11 km), never one centred on where the
+  // person is: the middle of such a box is their front door. Answers were already kept by the same tenths.
+  const box = wideArea(center, radius);
   const kinds = kindsOverride ?? MOODS[mood].kinds;
   const key = typeof budget === 'string'
     ? `planner:v1:${center[0].toFixed(1)}:${center[1].toFixed(1)}:${budget}:${kinds.join(',')}`

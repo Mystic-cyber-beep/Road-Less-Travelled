@@ -188,3 +188,25 @@ describe('bad or damaged files', () => {
   });
 });
 
+test('moving to a new phone: what doesn’t come along is said before exporting and after restoring', async () => {
+  require('expo-sqlite').__resetAll();
+  let m = load();
+  await seed(m, 'u-1');
+  const db = await m.db.getDb();
+  await db.runAsync("UPDATE discoveries SET photos = ?", JSON.stringify([{ local: 'file:///old-phone/photos/falls.jpg' }]));
+  await m.db.kvSet('walk:steps', true);
+  await m.db.kvSet('autoTrack', { enabled: true, pausedUntil: null });
+  const file = JSON.stringify((await m.exp.exportData()).data);
+  require('expo-sqlite').__resetAll();
+  m = load();
+  const s = await m.imp.importBackup(m.imp.parseBackup(file));
+  // names, notes, purposes and pins are back (above); photos that lived only on the old phone are counted, not dropped quietly
+  expect(s).toMatchObject({ journeys: 3, discoveries: 1, pins: 1, photosMissing: 2 });
+  expect(m.imp.summaryText(s)).toMatch(/2 of your own photos aren’t on this phone/);
+  // the new phone hasn't been asked for these permissions, so they stay off, and the screen says to turn them on
+  expect(await m.db.kvGet('walk:steps', false)).toBe(false);
+  expect(await m.db.kvGet('autoTrack', null)).toBeNull();
+  const screen = require('fs').readFileSync('src/app/privacy.tsx', 'utf8') as string;
+  expect(screen).toMatch(/Your own photos aren’t in it/);
+  expect(screen).toMatch(/turn automatic recording and step counting on again/);
+});

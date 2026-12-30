@@ -4,6 +4,8 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.os.Handler
+import android.os.Looper
 import android.util.Log
 import com.google.android.gms.location.ActivityTransition
 import com.google.android.gms.location.ActivityTransitionResult
@@ -28,15 +30,14 @@ class MotionReceiver : BroadcastReceiver() {
         val pending = goAsync()
         Motion.start(ctx) { result ->
           if (result != "ok") Motion.record(ctx, "register-failed", -1, -1, result)
-          wake(ctx, "boot")
-          pending.finish()
+          wake(ctx, "boot") { pending.finish() }
         }
       }
       Motion.ACTION_TEST -> {
         if (!testHookEnabled(ctx)) { Log.w(Motion.TAG, "test event ignored: not a test build"); return }
         val a = intent.getIntExtra("activity", DetectedActivity.IN_VEHICLE)
         Motion.record(ctx, "transition", a, ActivityTransition.ACTIVITY_TRANSITION_ENTER, "simulated (test build)")
-        if (Motion.isOn(ctx)) wake(ctx, "test")
+        if (Motion.isOn(ctx)) { val pending = goAsync(); wake(ctx, "test") { pending.finish() } }
       }
       else -> {
         if (!ActivityTransitionResult.hasResult(intent)) return
@@ -48,27 +49,42 @@ class MotionReceiver : BroadcastReceiver() {
             ev.activityType in setOf(DetectedActivity.IN_VEHICLE, DetectedActivity.ON_BICYCLE, DetectedActivity.WALKING, DetectedActivity.RUNNING)
           ) moving = true
         }
-        if (moving && Motion.isOn(ctx)) wake(ctx, "transition")
+        if (moving && Motion.isOn(ctx)) { val pending = goAsync(); wake(ctx, "transition") { pending.finish() } }
       }
     }
   }
 
-  /** Restore the app's location tasks in this process, then start the watcher's service. */
-  private fun wake(ctx: Context, why: String) {
+  /**
+   * Restore the app's location tasks in this process, then start the watcher's service. Whether Android
+   * allowed it is only known a moment later, so what is written down is what then turned out to be true.
+   */
+  private fun wake(ctx: Context, why: String, done: () -> Unit) {
     try {
+      if (serviceRunning() == true) { Log.i(Motion.TAG, "[motion] already watching ($why)"); done(); return }
       // expo-task-manager and expo-location are prebuilt libraries in this app, so they are
       // reached at run time: TaskService restores the registered location tasks if this process
       // has just started; promoteFromBackgroundEvent (our patch to expo-location) starts the
       // watcher's foreground service while Android allows it.
       Class.forName("expo.modules.taskmanager.TaskService").getConstructor(Context::class.java).newInstance(ctx)
       Class.forName("expo.modules.location.taskConsumers.LocationTaskConsumer").getMethod("promoteFromBackgroundEvent").invoke(null)
-      Motion.record(ctx, "woke", -1, -1, why)
+      Handler(Looper.getMainLooper()).postDelayed({
+        try {
+          if (serviceRunning() == false) Motion.record(ctx, "wake-failed", -1, -1, "refused") else Motion.record(ctx, "woke", -1, -1, why)
+        } finally { done() }
+      }, 3000)
     } catch (e: Throwable) {
       val cause = (e as? java.lang.reflect.InvocationTargetException)?.targetException ?: e
       Log.w(Motion.TAG, "could not wake the location watcher", cause)
       Motion.record(ctx, "wake-failed", -1, -1, cause.javaClass.simpleName)
+      done()
     }
   }
+
+  /** Is the location service in front right now (our patch to expo-location keeps this)? Null if it can't be told. */
+  private fun serviceRunning(): Boolean? = try {
+    val companion = Class.forName("expo.modules.location.services.LocationTaskService").getField("Companion").get(null)!!
+    companion.javaClass.getMethod("isAnyPromoted").invoke(companion) as Boolean
+  } catch (e: Throwable) { null }
 
   private fun testHookEnabled(ctx: Context): Boolean = try {
     val ai = ctx.packageManager.getApplicationInfo(ctx.packageName, PackageManager.GET_META_DATA)

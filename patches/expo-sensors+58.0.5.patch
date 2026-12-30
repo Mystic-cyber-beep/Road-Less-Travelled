@@ -47,3 +47,27 @@ index 4bface7..c33f942 100644
    }
  
    OnDestroy {
+diff --git a/node_modules/expo-sensors/android/src/main/java/expo/modules/sensors/modules/PedometerModule.kt b/node_modules/expo-sensors/android/src/main/java/expo/modules/sensors/modules/PedometerModule.kt
+index c59ef6e..412da21 100644
+--- a/node_modules/expo-sensors/android/src/main/java/expo/modules/sensors/modules/PedometerModule.kt
++++ b/node_modules/expo-sensors/android/src/main/java/expo/modules/sensors/modules/PedometerModule.kt
+@@ -5,6 +5,7 @@ import android.Manifest
+ import android.hardware.Sensor
+ import android.os.Build
+ import android.os.Bundle
++import android.os.SystemClock
+ import expo.modules.interfaces.permissions.Permissions
+ import expo.modules.kotlin.Promise
+ import expo.modules.kotlin.exception.CodedException
+@@ -27,6 +28,11 @@ class PedometerModule : Module() {
+       }
+       Bundle().apply {
+         putDouble("steps", (sensorEvent.values[0] - (stepsAtTheBeginning ?: (sensorEvent.values[0].toInt() - 1))).toDouble())
++        // Road Less Travelled: when the last of these steps was taken. Phones report steps up to about
++        // 10 s late, so without this a walk's last steps can't be told from the ones after Finish.
++        // Left out if the phone's sensor clock clearly isn't the usual one.
++        val ageMs = (SystemClock.elapsedRealtimeNanos() - sensorEvent.timestamp) / 1_000_000
++        if (ageMs in 0L..60_000L) putDouble("t", (System.currentTimeMillis() - ageMs).toDouble())
+       }
+     }
+   }

@@ -12,11 +12,22 @@ careful answer is Yes. It isn't selling or advertising.
 |---|---|
 | Up to about 12 exact points along each finished trip, **including its start and end**, to get town names. True of 1.0.139 and earlier. *From the next build: rounded to about 1 km, and each area asked about once* | Nominatim (OpenStreetMap) |
 | The point where a place is saved, and "where I am" searches. *From the next build: rounded to about 1 km* | Nominatim |
-| The 5 km squares driven through or explored | Road-data servers (Overpass) |
-| Search words, with a rough position to put nearby results first | Photon (komoot) |
-| The map area being looked at | OpenFreeMap |
+| The 5 km squares driven through or explored. *From the next build they are asked for in map order, and squares around you are chosen from your position rounded to about 1 km* | Road-data servers (Overpass) |
+| For outing ideas ("near you"), a box around you. **In 1.0.139 and earlier its middle was your exact position**, wherever you asked from, home included. *From the next build: whole tenths of a degree (about 11 km), the same box for everyone in that area* | Overpass |
+| Search words exactly as typed (a street address, if someone types one), with a position rounded to about 11 km to put nearby results first | Photon (komoot); Nominatim if Search is pressed and Photon has nothing |
+| The map area being looked at, in map squares down to about 2 km. The map library fetches these itself | OpenFreeMap |
+| A public place's id, to find its photo. No position | Wikidata, Wikimedia Commons |
 
-With each goes the internet (IP) address. No name, email or account goes.
+With each goes the internet (IP) address and the time. No name, email, account or trip id goes. The phone's own location
+service (Google's or Apple's) also works out positions; that is the phone's, not ours.
+
+**How far this is proven.** `src/services/__tests__/networkPrivacy.test.ts` records, finishes and reopens a made-up trip,
+saves a place, opens nearby and outings, and repeats it with no reception, "too many requests" and timeouts, reading every
+request the app's own code makes. Not covered: map pictures, and a capture from a finished build on a phone.
+
+**What a map service could still work out (next build).** For someone who uses the app from home: a square of about 1 km
+(the town name, asked once and then remembered) and the 5 km road square, each with an IP address and a time. That is a
+neighbourhood, not a house. In the country, 1 km can be a single farm. Only our own address and road data would remove it.
 
 ## Google Play › App content › Data safety
 Collects or shares data: **Yes**. Encrypted in transit: **Yes**. People can ask for deletion: **Yes**, in the app
@@ -51,7 +62,8 @@ their logs, that is the same "precise location" answer.
 and purchases when the two notes above change.
 
 ## To settle before submitting
-1. **Best fix, in code:** round trip points to about 1 km before asking for town names, or skip the start and end. Homes
-   would stop leaving the phone and the wording gets simpler.
+1. Done in code for the next build: trip, place and outing questions no longer carry an exact position. Once that build is
+   the one submitted, **precise location "shared" can change to No**: only the backup, to our own server, has exact
+   routes. Keep Yes for any version up to 1.0.139.
 2. Whether "shared" is right (legal review).
 3. Crash reports: yes or no.
