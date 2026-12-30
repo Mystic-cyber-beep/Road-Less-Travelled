@@ -73,7 +73,7 @@ with the public map services, and they have their own privacy rules.
 |---|---|---|
 | OpenFreeMap (map pictures) | The map area you're viewing | Drawing the map |
 | Overpass road-data servers (overpass.private.coffee, overpass-api.de) | The roughly 5 km squares you drive through or look at | Road data for colouring your drives, and places nearby |
-| Nominatim (OpenStreetMap) | Up to about 12 points along each finished trip, **including where it starts and ends**; the spot where you save a place; and areas you look up. *(Versions after 1.0.139: all rounded to about 1 km. Reword before publishing.)* | Town and street names |
+| Nominatim (OpenStreetMap) | Up to about 12 points along each finished trip, **including where it starts and ends**; the spot where you save a place; and areas you look up. In newer versions the trip points are rounded to about 1 km | Town and street names |
 | Photon (komoot) | The words you search for, and a position to put nearby results first | Place search |
 | Supabase (our backup server, in {{SERVER_REGION}}) | Your account and backed-up data, encrypted in transit | Backup, restore, groups |
 | Wikimedia (some place photos) | Which photo is shown | Place photos |

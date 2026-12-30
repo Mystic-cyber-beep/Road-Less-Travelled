@@ -190,7 +190,8 @@ export default function JourneyDetail() {
           onPress={() => router.push({ pathname: '/route-draft', params: { journey: id } })} />
       ) : null}
       <Row gap={10}>
-        <Button title="Export GPX" icon="share-outline" kind="secondary" style={{ flex: 1 }} onPress={() => shareJourneyGpx(id, title || 'journey')} />
+        <Button title="Export GPX" icon="share-outline" kind="secondary" style={{ flex: 1 }} onPress={() => Alert.alert('This file shows everything', 'It has the whole trip, with where it started and ended, which may be home, and the times. Share it only with someone you’d tell.', [
+          { text: 'Cancel', style: 'cancel' }, { text: 'Export', onPress: () => { shareJourneyGpx(id, title || 'journey').catch(() => {}); } }])} />
         <Button title="Delete" icon="trash" kind="danger" style={{ flex: 1 }} onPress={() =>
           Alert.alert('Delete this journey?', walk ? 'The walk and its photos will be deleted. This can’t be undone.' : 'Roads explored only on this drive will be un-coloured, and the trip’s photos deleted. This can’t be undone.', [
             { text: 'Cancel', style: 'cancel' },

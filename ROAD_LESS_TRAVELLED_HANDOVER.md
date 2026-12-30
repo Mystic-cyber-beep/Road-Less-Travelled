@@ -2822,6 +2822,7 @@ development.
 
 | Date | Session summary |
 |---|---|
+| 31 Dec 10:15 | Home stays out of anything shared, now that walks begin at the front door: ☑️ route drafts could show it when a walk looped back past the door, fixed; trip videos already hid it; the GPX export says what it contains. Ready for the new-roads postcard |
 | 31 Dec 10:00 | Kara's drive that couldn't be finished: the home-screen widgets' maps were the heaviest work found (43 s a set in a test with a made-up week, now none during a trip or with the app open). ☑️ In code and tests for the next version; not proven on a phone |
 | 31 Dec 09:30 | Kara's walk that began late: cause found by replay (the app waited until they were 300 m or more away, and ignored their steps). ☑️ Next version uses the phone's step counter and counts the steps from the door; distance only from located places. Automated replays only, not proven on a phone. Privacy page wording updated in the repository, to be put up with that version. Health Connect described as an option, nothing added |
 | 31 Dec 08:50 | Kara's feedback from a real Samsung on 1.0.157 recorded and given to five teams; South Australia's road squares started on the build server (map data only) |
