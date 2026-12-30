@@ -1,0 +1,75 @@
+import { LonLat, decodePolyline, haversine, lineLength } from '../core/geo';
+import { Route, RouteStep, Turn } from '../core/navigation';
+import { ROUTE_CONFIG, RouteConfig } from '../config/routing';
+import { USER_AGENT } from './roadData';
+
+/**
+ * The one door to whoever works out routes. Screens and the navigation engine only know `RouteProvider`,
+ * so the service can be changed, or removed, without touching them. With none chosen there is no route:
+ * never a straight line, never a guess.
+ */
+export interface RouteRequest { from: LonLat; to: LonLat; /** the way the car is facing, so a new route doesn't begin with a U-turn */ heading?: number | null }
+export interface RouteProvider { /** shown before asking: who is told the start and the end */ name: string; route(r: RouteRequest, signal?: AbortSignal): Promise<Route> }
+
+/** Why there's no route, for saying so plainly. */
+export class NoRoute extends Error { constructor(public why: 'nobody' | 'offline' | 'none' | 'bad') { super(`No route: ${why}`); } }
+
+export function providerFor(c: RouteConfig): RouteProvider | null {
+  return c.kind === 'valhalla' ? { name: c.name, route: (r, s) => askValhalla(c.url, c.name, r, s) } : null;
+}
+export const routeProvider = (): RouteProvider | null => providerFor(ROUTE_CONFIG);
+
+export async function getRoute(r: RouteRequest, signal?: AbortSignal, by: RouteProvider | null = routeProvider()): Promise<Route> {
+  if (!by) throw new NoRoute('nobody');
+  const route = await by.route(r, signal);
+  if (!believable(route, r)) throw new NoRoute('bad');
+  return route;
+}
+
+/** A real route follows roads from about here to about there. Anything else isn't shown. */
+export function believable(route: Route, r: RouteRequest): boolean {
+  const { line, distance, duration } = route;
+  if (line.length < 2 || !line.every(([x, y]) => Math.abs(x) <= 180 && Math.abs(y) <= 90) || !(distance > 0) || !(duration > 0)) return false;
+  // two points far apart are a straight line, not a road
+  if (line.length === 2 && haversine(line[0], line[1]) > 500) return false;
+  const length = lineLength(line);
+  if (Math.abs(length - distance) > Math.max(300, distance * 0.15)) return false;
+  return haversine(line[0], r.from) < 2000 && haversine(line[line.length - 1], r.to) < 2000;
+}
+
+// ——— Valhalla (github.com/valhalla/valhalla, MIT): its own request and answer format ———
+const TURNS: Record<number, Turn> = {
+  1: 'start', 2: 'start', 3: 'start', 4: 'arrive', 5: 'arrive', 6: 'arrive', 7: 'straight', 8: 'straight', 9: 'slight-right', 10: 'right', 11: 'sharp-right', 12: 'u-turn', 13: 'u-turn',
+  14: 'sharp-left', 15: 'left', 16: 'slight-left', 17: 'straight', 18: 'exit-right', 19: 'exit-left', 20: 'exit-right', 21: 'exit-left', 22: 'straight', 23: 'slight-right', 24: 'slight-left',
+  25: 'merge', 26: 'roundabout', 28: 'ferry', 37: 'merge', 38: 'merge',
+};
+export function readValhalla(json: any, by: string, now = Date.now()): Route {
+  const leg = json?.trip?.legs?.[0];
+  if (!leg?.shape || !leg.summary) throw new NoRoute('none');
+  const line = decodePolyline(leg.shape, 6), per = json.trip.units === 'miles' ? 1609.344 : 1000;
+  const along = [0];
+  for (let i = 1; i < line.length; i++) along.push(along[i - 1] + haversine(line[i - 1], line[i]));
+  const steps = (leg.maneuvers ?? []).flatMap((m: any): RouteStep[] => {
+    const turn = TURNS[m.type], at = along[m.begin_shape_index];
+    // a road that only changes its name, or the way out of a roundabout, needs nothing done
+    if (!turn || at == null || m.type === 7) return [];
+    const road = (m.begin_street_names ?? m.street_names)?.[0];
+    return [{ turn, at, ...(road ? { road } : {}), ...(m.roundabout_exit_count ? { exit: m.roundabout_exit_count } : {}) }];
+  });
+  return { line, distance: leg.summary.length * per, duration: leg.summary.time, steps, notices: [], by, credit: '© OpenStreetMap contributors', at: now };
+}
+async function askValhalla(url: string, name: string, r: RouteRequest, signal?: AbortSignal): Promise<Route> {
+  const ctrl = new AbortController(), end = () => ctrl.abort(), timer = setTimeout(end, 15_000);
+  if (signal?.aborted) end();
+  signal?.addEventListener?.('abort', end);
+  const at = (p: LonLat) => ({ lat: Number(p[1].toFixed(5)), lon: Number(p[0].toFixed(5)) });
+  try {
+    const res = await fetch(`${url}/route`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json', 'User-Agent': USER_AGENT }, signal: ctrl.signal,
+      body: JSON.stringify({ locations: [{ ...at(r.from), ...(r.heading != null && r.heading >= 0 ? { heading: Math.round(r.heading) } : {}) }, at(r.to)], costing: 'auto', units: 'kilometers' }),
+    }).catch(() => { throw new NoRoute('offline'); });
+    if (res.status === 400) throw new NoRoute('none'); // Valhalla's answer when no road joins the two
+    if (!res.ok) throw new NoRoute('offline');
+    return readValhalla(await res.json().catch(() => { throw new NoRoute('bad'); }), name);
+  } finally { clearTimeout(timer); signal?.removeEventListener?.('abort', end); }
+}

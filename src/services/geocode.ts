@@ -1,4 +1,5 @@
-import { LonLat } from '../core/geo';
+import { LonLat, haversine } from '../core/geo';
+import { foldName } from '../core/placeMatch';
 import { USER_AGENT } from './roadData';
 
 /**
@@ -31,8 +32,11 @@ async function nominatimThrottle() {
   lastNominatim = Date.now();
 }
 
-async function getJson(url: string, timeout = 15000) {
+async function getJson(url: string, timeout = 15000, stop?: AbortSignal) {
+  if (stop?.aborted) throw new Error('Search stopped');
   const ctrl = new AbortController();
+  const end = () => ctrl.abort();
+  stop?.addEventListener?.('abort', end);
   const t = setTimeout(() => ctrl.abort(), timeout);
   try {
     const res = await fetch(url, { headers: { 'User-Agent': USER_AGENT, Accept: 'application/json' }, signal: ctrl.signal });
@@ -40,23 +44,36 @@ async function getJson(url: string, timeout = 15000) {
     return await res.json();
   } finally {
     clearTimeout(t);
+    stop?.removeEventListener?.('abort', end);
   }
 }
 
 function photonDetail(p: any): string {
-  const parts = [p.housenumber && p.street ? `${p.housenumber} ${p.street}` : p.street, p.locality ?? p.district, p.city ?? p.town ?? p.village, p.state]
+  const parts = [p.housenumber && p.street ? `${p.housenumber} ${p.street}` : p.street, p.locality ?? p.district, p.city ?? p.town ?? p.village ?? p.county, p.state, p.country]
     .filter(Boolean)
     .filter((v: string, i: number, a: string[]) => a.indexOf(v) === i && v !== p.name);
   return parts.join(', ');
 }
 
-export async function searchPlaces(q: string, near?: LonLat): Promise<Place[]> {
+/** About 11 km: enough to put nearby results first without saying where the person is. */
+export const roughly = (p: LonLat) => ({ lat: p[1].toFixed(1), lon: p[0].toFixed(1) });
+
+export interface SearchOptions {
+  /** stop asking: a newer search has replaced this one */
+  signal?: AbortSignal;
+  /** searching while someone types: only the service made for that is asked (Nominatim's rules don't allow it) */
+  typing?: boolean;
+}
+
+/** `near` only puts nearby results first, and is rounded to about 11 km before it leaves the phone. */
+export async function searchPlaces(q: string, near?: LonLat, o: SearchOptions = {}): Promise<Place[]> {
   const query = q.trim();
   if (query.length < 2) return [];
   try {
     let url = `${PHOTON}?q=${encodeURIComponent(query)}&limit=10&lang=en`;
-    if (near) url += `&lat=${near[1].toFixed(4)}&lon=${near[0].toFixed(4)}&location_bias_scale=0.3`;
-    const json = await getJson(url);
+    // zoom 10 is a wide focus (its default, 12, is about a suburb), to suit a position this rough
+    if (near) { const r = roughly(near); url += `&lat=${r.lat}&lon=${r.lon}&zoom=10&location_bias_scale=0.3`; }
+    const json = await getJson(url, o.typing ? 8000 : 15000, o.signal);
     const out: Place[] = (json.features ?? []).map((f: any, i: number) => {
       const p = f.properties ?? {};
       const name = p.name ?? (p.housenumber ? `${p.housenumber} ${p.street}` : p.street) ?? 'Unnamed place';
@@ -72,19 +89,16 @@ export async function searchPlaces(q: string, near?: LonLat): Promise<Place[]> {
         address: { countryCode: p.countrycode, country: p.country, state: p.state, county: p.county, city: p.city, locality: p.locality ?? p.district },
       };
     });
-    // the same park or beach is often mapped twice (its boundary and its name point): show it once
-    const seen = new Set<string>();
-    const unique = out.filter((pl) => {
-      const key = `${pl.name.toLowerCase()}|${pl.detail.toLowerCase()}`;
-      if (seen.has(key)) return false;
-      seen.add(key);
-      return true;
-    });
-    if (unique.length) return unique;
-  } catch {}
+    // the same park or beach is often mapped twice (its boundary and its name point): show it once.
+    // Two of one name far apart are two places, and both are shown
+    const unique = out.filter((pl, i) => !out.slice(0, i).some((x) => foldName(x.name) === foldName(pl.name) && x.detail === pl.detail && haversine(x.lonlat, pl.lonlat) < 10_000));
+    if (unique.length || o.typing) return unique;
+  } catch (e) {
+    if (o.typing || o.signal?.aborted) throw e;
+  }
   // fallback: Nominatim
   await nominatimThrottle();
-  const json = await getJson(`${NOMINATIM}/search?q=${encodeURIComponent(query)}&format=jsonv2&limit=10&addressdetails=1`);
+  const json = await getJson(`${NOMINATIM}/search?q=${encodeURIComponent(query)}&format=jsonv2&limit=10&addressdetails=1`, 15000, o.signal);
   return (json ?? []).map((r: any) => ({
     id: `${r.osm_type}${r.osm_id}`,
     name: r.name || r.display_name.split(',')[0],
