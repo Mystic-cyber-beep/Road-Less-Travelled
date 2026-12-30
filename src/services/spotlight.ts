@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { SHOW } from '../config/release';
 import { CuratedPlace } from '../core/curated';
 import * as C from '../core/communityPosts';
 import { LonLat } from '../core/geo';
@@ -78,12 +79,32 @@ function imageOf(p: C.StoredPost): S.PostImage | null {
   return { uri: p.photo };
 }
 
+/**
+ * The photo everyone sees must be the same all week with no reception too, so it comes from the photos that are inside
+ * the app whenever there are enough of them to go round.
+ */
+const ENOUGH = 8;
+function everyonesPool(): S.SpotlightCandidate[] {
+  const all = editorialPool(), inside = all.filter((c) => c.asset != null);
+  return inside.length >= ENOUGH ? inside : all;
+}
+
 /* ---------- choosing and caching ---------- */
+
+/**
+ * The one photo on everybody's Home, from Monday to Sunday. Today it is one of our own looked-at, openly licensed
+ * photos, credited to whoever really took it. When the Feed is live, a member's photo that a moderator picked "for
+ * everyone" comes first: only one whose owner asked for it to be featured, of a public place, that has been checked
+ * (all in core/spotlight.ts), and it goes as soon as the owner takes it back.
+ */
+export const photoOfTheWeek = (now = Date.now()) => currentSpotlight(null, now);
+export const usePhotoOfTheWeek = () => useSpotlight(null).spotlight;
 
 /** This week's photo for a region (region id such as "fleurieu", a country code such as "ID", or nothing for global). */
 export async function currentSpotlight(region?: string | null, now = Date.now()): Promise<S.Spotlight | null> {
-  const [st, community] = await Promise.all([load(), communityState()]);
-  const sp = S.chooseSpotlight({ editorial: editorialPool(), community, state: st, region, now, imageOf });
+  const [st, posts] = await Promise.all([load(), communityState()]);
+  const community = SHOW.community ? posts : C.EMPTY_COMMUNITY; // a version without the Feed never shows a post
+  const sp = S.chooseSpotlight({ editorial: region ? editorialPool() : everyonesPool(), community, state: st, region, now, imageOf });
   if (sp) {
     const scope = sp.scope === 'global' ? 'global' : sp.scope === 'country' ? `country:${sp.country}` : sp.region!;
     const next = S.noteShown(st, sp, scope);
@@ -96,7 +117,7 @@ export async function currentSpotlight(region?: string | null, now = Date.now())
 /** The last photo shown for a region, if it is still this week's (shown at once, and when offline). */
 export async function cachedSpotlight(region?: string | null, now = Date.now()): Promise<S.Spotlight | null> {
   const c = await kvGet<S.Spotlight | null>(`${CACHE_KEY}:${region ?? 'global'}`, null).catch(() => null);
-  if (!c || c.weekKey !== S.weekKey(now) || c.expiresAt <= now) return null;
+  if (!c || c.weekKey !== S.weekKey(now) || c.expiresAt <= now || (c.kind === 'member' && !SHOW.community)) return null;
   // a bundled picture's number can change between app versions: take it from this build
   if (c.kind === 'editorial') {
     const e = editorialPool().find((x) => x.key === c.key);

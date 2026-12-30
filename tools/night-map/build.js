@@ -1,7 +1,10 @@
 /**
  * The night map: OpenFreeMap's own Liberty style (the day map), layer for layer, in night colours.
  *
- *   node tools/night-map/build.js      writes src/data/nightMap.json
+ *   node tools/night-map/build.js      writes src/data/nightMap.json and src/data/dayMap.json
+ *
+ * The day map is the same style in its own colours. Both leave out bus stops and small shops (QUIET), so the streets
+ * and the places the app itself knows about are what you see.
  *
  * liberty.json is an unchanged copy of
  * https://github.com/hyperknot/openfreemap-styles/blob/main/styles/liberty/style.json (30 Dec 2026).
@@ -15,6 +18,10 @@
 const fs = require('fs'), path = require('path');
 
 const HOST = 'tiles.openfreemap.org';
+const QUIET = ['poi_transit', 'poi_r20', 'poi_r7'];
+const kept = (l) => !QUIET.includes(l.id);
+const hosted = (style) => JSON.parse(JSON.stringify(style).replaceAll('__TILEJSON_DOMAIN__', HOST));
+const day = (liberty) => hosted({ ...liberty, layers: liberty.layers.filter(kept) });
 /** Slate rather than black. Main roads are pale sand, not orange or green, so your own roads, green for
  * unexplored and Wander's amber all stay the only strong colours. */
 const NIGHT = {
@@ -66,7 +73,7 @@ function night(day) {
   const { ne2_shaded: _pale, ...sources } = day.sources; // the shaded world picture is a pale photo: no night version
   const style = {
     version: day.version, name: 'Road Less Travelled night, from OpenFreeMap Liberty (BSD 3-Clause, design CC BY 4.0)', sources, sprite: day.sprite, glyphs: day.glyphs,
-    layers: day.layers.filter((l) => l.source !== 'ne2_shaded').map((l) => {
+    layers: day.layers.filter((l) => l.source !== 'ne2_shaded' && kept(l)).map((l) => {
       const paint = paintOf(l), layout = { ...l.layout };
       // the little black town dot: black on night land says nothing, and the name is enough
       if (/^label_(village|town|city)/.test(l.id)) for (const k of Object.keys(layout)) if (/^icon-/.test(k)) delete layout[k];
@@ -74,12 +81,15 @@ function night(day) {
       return { ...rest, ...(Object.keys(layout).length ? { layout } : {}), ...(paint ? { paint } : {}) };
     }),
   };
-  return JSON.parse(JSON.stringify(style).replaceAll('__TILEJSON_DOMAIN__', HOST));
+  return hosted(style);
 }
 
-module.exports = { night, NIGHT, HOST };
+module.exports = { night, day, NIGHT, HOST, QUIET };
 if (require.main === module) {
-  const out = path.join(__dirname, '../../src/data/nightMap.json');
-  fs.writeFileSync(out, JSON.stringify(night(JSON.parse(fs.readFileSync(path.join(__dirname, 'liberty.json'), 'utf8')))) + '\n');
-  console.log(out, fs.statSync(out).size);
+  const liberty = JSON.parse(fs.readFileSync(path.join(__dirname, 'liberty.json'), 'utf8'));
+  for (const [name, style] of [['nightMap', night(liberty)], ['dayMap', day(liberty)]]) {
+    const out = path.join(__dirname, `../../src/data/${name}.json`);
+    fs.writeFileSync(out, JSON.stringify(style) + '\n');
+    console.log(out, fs.statSync(out).size);
+  }
 }

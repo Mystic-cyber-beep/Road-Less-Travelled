@@ -23,7 +23,7 @@ appId: app.roadlesstravelled
 - assertVisible: 'Just start from here'
 - takeScreenshot: 18-where-first
 - tapOn: 'Skip for now'
-- extendedWaitUntil: { visible: 'Explore', timeout: 60000 }
+- extendedWaitUntil: { visible: 'Open my map', timeout: 60000 }
 - assertNotVisible: 'Feed'
 - assertNotVisible: 'Share live'
 - assertNotVisible: 'Community'
