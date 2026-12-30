@@ -1,0 +1,36 @@
+import { readFileSync } from 'fs';
+import { join } from 'path';
+
+const read = (f: string) => readFileSync(join(__dirname, '../..', f), 'utf8');
+const pages = read('app/settings/[page].tsx'), profile = read('app/(tabs)/profile.tsx');
+const body = (name: string) => { const at = pages.indexOf(`\nfunction ${name}(`); expect(at).toBeGreaterThan(0); return pages.slice(at, pages.indexOf('\n}\n', at)); };
+
+/** Everything Profile has ever held, and the page it is on now. Moving one is fine: move it here too. */
+const HOME: Record<string, Record<string, string>> = {
+  Look: {
+    'your figure': 'setLook(', 'skin, hair, vehicle and trail': "'/map-look'", 'your picture': "'/picture'", 'your name': 'saveMe({ name', 'road colour': 'saveMe({ color', 'app colours': '<Colours ',
+  },
+  Recording: {
+    'automatic recording': "'/auto-recording'", 'reliable recording': "'/tracking-help'", 'home screen widgets': 'Home screen widgets', 'trip purposes': "'/purposes'", 'count steps': 'enableSteps(',
+  },
+  Family: { family: "'/family'", 'share live': "'/live'", 'share my roads with family': 'shareHistory' },
+  Maps: {
+    'light or dark': 'themePref: m', 'map look': '<MapChips', 'day or night map': '<DayNight', 'kilometres or miles': 'units: u', 'which maps app': 'setNavApp(', 'dirt roads': 'allowUnsealed: v', '4WD tracks': 'allow4wd: v',
+    'detour': 'maxDetour: d', 'offline maps': "'/offline'", 'reported places': "'/place-reports'",
+  },
+  Privacy: { 'account and backup': "'/account'", 'privacy and your data': "'/privacy'" },
+  Help: { support: 'LEGAL.support', 'problem report': "'/tracking-help'", version: 'appBuildLabel()', 'map credit': 'OpenStreetMap contributors' },
+};
+test.each(Object.entries(HOME).flatMap(([page, all]) => Object.entries(all).map(([what, how]) => [what, page, how])))('%s is on the page %s', (_what, page, how) => expect(body(page)).toContain(how));
+
+test('every page has its way in on Profile, and there are never more than five rows', () => {
+  const keys = [...pages.slice(pages.indexOf('const PAGES'), pages.indexOf('as const satisfies')).matchAll(/^  (\w+): \['/gm)].map((m) => m[1]);
+  const rows = [...profile.matchAll(/^  \['(\w+)', '/gm)].map((m) => m[1]);
+  expect(rows.length).toBeLessThanOrEqual(5);
+  expect([...rows, 'look'].sort()).toEqual(keys.sort());
+  expect(profile).toContain("open('look')");
+});
+test('the Passport and Wanderer each have one clear way in', () => {
+  expect(read('app/(tabs)/journeys.tsx').match(/'\/stats'/g)).toHaveLength(1);
+  expect(read('app/(tabs)/discoveries.tsx').match(/'\/wanderer'/g)).toHaveLength(1);
+});

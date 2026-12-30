@@ -48,7 +48,7 @@ appId: app.roadlesstravelled
 - extendedWaitUntil: { visible: '(?i)Themed days out', timeout: 30000 }
 - takeScreenshot: 16-browse
 # the brighter colours
-- runFlow: { file: go.yaml, env: { LINK: 'roadlesstravelled:///profile' } }
+- runFlow: { file: go.yaml, env: { LINK: 'roadlesstravelled:///settings/look' } }
 - scrollUntilVisible: { element: { id: 'colours-more' }, direction: DOWN, centerElement: true, timeout: 20000, optional: true }
 - tapOn: { id: 'colours-more', optional: true }
 - scrollUntilVisible: { element: { id: 'colours-reef' }, direction: DOWN, centerElement: true, timeout: 60000 }
@@ -56,8 +56,8 @@ appId: app.roadlesstravelled
 - takeScreenshot: 16-reef
 - runFlow: { file: go.yaml, env: { LINK: 'roadlesstravelled:///discoveries' } }
 - takeScreenshot: 16-reef-discover
-- runFlow: { file: go.yaml, env: { LINK: 'roadlesstravelled:///profile' } }
-# Profile may still be part-way down, past the colours: up to them first
+- runFlow: { file: go.yaml, env: { LINK: 'roadlesstravelled:///settings/look' } }
+# the page may still be part-way down, past the colours: up to them first
 - scrollUntilVisible: { element: { id: 'colours-forest' }, direction: UP, centerElement: true, timeout: 20000, optional: true }
 - scrollUntilVisible: { element: { id: 'colours-forest' }, direction: DOWN, centerElement: true, timeout: 60000 }
 - tapOn: { id: 'colours-forest' }

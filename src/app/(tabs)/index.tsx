@@ -330,7 +330,7 @@ export default function ExploreScreen() {
       if (!current()) return;
       setLoading(null);
       if (!s) {
-        Alert.alert('Nothing new nearby', 'You’ve explored every road we can find around here. Try somewhere new, or include unsealed roads in Profile → Roads and directions.');
+        Alert.alert('Nothing new nearby', 'You’ve explored every road we can find around here. Try somewhere new, or include unsealed roads in Profile → Maps and distances.');
         return;
       }
       setFollow(false);
@@ -339,7 +339,7 @@ export default function ExploreScreen() {
     } catch (e: any) {
       if (!current()) return;
       setLoading(null);
-      Alert.alert('Couldn’t load roads', 'Surprise Me needs reception the first time you use it in an area (or download the area in Profile → Offline maps).');
+      Alert.alert('Couldn’t load roads', 'Surprise Me needs reception the first time you use it in an area (or download the area in Profile → Maps and distances → Offline maps).');
     }
   };
 

@@ -173,6 +173,7 @@ function AppStack() {
       <Stack.Screen name="catalogue" options={{ title: 'Every place we know' }} />
       <Stack.Screen name="recap" options={{ headerShown: false, animation: 'fade', ...noPad }} />
       <Stack.Screen name="rlt/join" options={{ headerShown: false }} />
+      <Stack.Screen name="settings/[page]" options={{ headerShown: false, ...noPad }} />
       <Stack.Screen name="picture" options={{ title: 'Your picture' }} />
       <Stack.Screen name="map-look" options={{ title: 'Map appearance' }} />
       <Stack.Screen name="rlt/auth" options={{ title: 'Road Less Travelled' }} />
