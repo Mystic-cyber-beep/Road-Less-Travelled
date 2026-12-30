@@ -28,7 +28,7 @@
 - ☑️ **Hills drives added:** Onkaparinga Valley (B34), Angas River (B33), Torrens Valley (B10), and Greenhill Road now runs to Balhannah. Gorge Road and Norton Summit Road were already there. Order and length were checked through web search; town points are good to about 1 km. None has been driven with the app yet.
 - ☑️ **Semaphore, Henley and Brighton beaches** are now checked places. Still waiting: Garden Island boardwalk, Mount Lofty Summit, Windy Point, Mount Barker Summit, Glenelg Jetty (closed for repairs from 24 November) and Old Norton Summit Road. What each needs is in `docs/catalogue/CURATION.md`.
 - ✅ **Nantucket, Marrakech and Cairo:** Find somewhere nearby gives an honest "no checked places near here yet" with no error (automated test). Map, search, planner and recording there are not tested yet.
-- 🎨 **Two previews for Kara, drawings only:** miniature 3D vehicles and walkers with no circle (`docs/design/2026-12-30-miniature-vehicles.jpg`), and four extra brighter themes beside the original four (`docs/design/2026-12-30-brighter-themes.jpg`). Nothing changes in the app until Kara picks.
+- 🎨 **Two previews for Kara, drawings only:** miniature 3D vehicles and walkers with no circle (`docs/design/2026-12-30-miniature-vehicles.jpg`), and four extra brighter themes beside the original four (`docs/design/2026-12-30-brighter-themes.jpg`). Kara approved both design directions and all four new optional themes at 11:48; implementation/test pending.
 - 📋 **Two-real-phone live sharing test:** the plan, costs and approvals are in `docs/LIVE_TWO_PHONE_TEST.md`. Nothing is switched on.
 - 🟡 **Store pictures:** all eight iPhone pictures with captions are finished and waiting for Kara's yes, and Google's banner is made. All eight Google pictures now have a captioned draft too, with driven roads and a working location; the map names now show. Home has changed since, so its picture needs one more take on both phones, after Kara has chosen a look. All trips in them are made up.
 
@@ -39,7 +39,7 @@
 - **Never measured on a real phone:** distance, time and steps.
 - **Apple:** Xcode 27 is required for uploads from April 2027.
 
-**Claude is doing next:** full tests on both simulated phones and both builds with these fixes, then the final store pictures once Kara has chosen.
+**Claude is doing next:** implement the approved miniature markers and four extra themes urgently; integrate the existing morning fixes and run both phone tests/builds, then upload the verified private iPhone beta for review. Final store pictures after the design pass. No production distribution.
 
 **Waiting on Kara**
 1. ✅ Confirmed: 1.0.119 (55e2297), three drives automatically started/stopped on 29 Dec. Manual Start/Finish regression on this version remains; test 1.0.124 after backup and approval.
@@ -47,11 +47,17 @@
 3. ✅ Connor has an iPhone; Apple beta approved; Savannah's installation reported, exact build unverified. Connor's invitation held until reviewed 3D models and brighter themes are integrated.
 4. Public name, support email and Supabase region, for the policy pages.
 5. Google Play account showing as verified, and 15–20 people with Android phones.
-6. Yes or changes for: the store pictures, the 3D vehicles, and which brighter themes (if any).
+6. Store pictures still need approval; miniature vehicles and all four brighter themes approved at 11:48.
 7. **Yes or no:** may Claude create the permanent Android signing key? Kara would keep two offline copies. Not approved yet.
 8. Later, for payments: RevenueCat, a payments profile, prices, and for iPhone an ABN and proof of GST registration.
 
-**Not allowed without Kara's yes:** new downloads or uploads, invitations, store submissions, spending, live payments, live database changes, merging to main.
+**Not allowed without Kara's yes:** new downloads or uploads, invitations, store submissions, spending, live payments, live database changes, merging to main. **Specific 11:48 exception:** one validated integrated private iPhone TestFlight beta upload and beta review, not public distribution.
+
+## 30 Dec 11:48 — FOUNDER APPROVED: next private iPhone beta, miniature markers and brighter themes
+
+Kara explicitly approved the four extra brighter themes **Rainforest, Reef, Red Earth, Golden Hour**, keeping all four original themes (Forest, Coastal, Outback, Sunset) and automatic/light/dark choices. She approved implementing the miniature 3D-look cars and people, including the existing sun-hat walker and a Capri-inspired open-top convertible; preserve all earlier variants, light/dark readability, measured road colours, and choose dotted exhaust/footstep traces from actual motion. This supersedes the preview-approval wait below. Use the approved visual samples in `docs/design/`; prioritize a small efficient implementation plus all morning Home/discovery/scenic-drive fixes. No unrelated feature work or bulk photos.
+
+Kara expressly wants the new integrated build **uploaded to private Apple TestFlight for beta approval ASAP**, hoping Connor can test this afternoon. Approval applies to one verified consolidated iPhone beta (existing app/external Family Testers, not App Store production or public link); run focused visual/functional and regression checks first, identify exact candidate/version, sign/upload and submit for **private Beta App Review** if needed, monitor status. Don't revoke certificates while waiting, don't change unrelated credentials, don't promise same-day review, don't invite Connor on her behalf (she will send when ready), don't release publicly, change database, activate live sharing, take payments or incur extra charges. Keep the existing approved beta accessible for Sav while waiting. Android may build/test internally, but do not change the offered APK or upload to Google Play without owner approval. Record actual automated/simulated/real-device proof and update the launch scorecard. Real-phone recording and other commercial blockers remain in parallel.
 
 ## 30 Dec 11:47 — urgent next consolidated beta
 
