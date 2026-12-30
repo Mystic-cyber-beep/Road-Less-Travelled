@@ -18,6 +18,7 @@ import { cardShadow, deviceLocale, fmtDuration, fmtKm, radius, useTheme } from '
 function gapWords(i: Extract<Item, { kind: 'gap' }>, workLeftOut: boolean): { title: string; text: string } {
   const long = i.ms != null && i.ms >= 60_000 ? fmtDuration(i.ms) : null;
   if (i.why === 'hand') return { title: `${i.leg.title || MODE_INFO[i.leg.mode].label}`, text: `${MODE_INFO[i.leg.mode].label}, entered by hand${long ? ` · ${long}` : ''}. No route was recorded, so none is drawn.` };
+  if (i.why === 'thin' && i.leg.mode === 'walk') return { title: i.leg.title || 'A small walk', text: `${long ? `${long}, close` : 'Close'} in. Open it in Journeys to see it close up.` };
   if (i.why === 'thin') return { title: 'Too little to draw', text: `The phone recorded too few places to draw “${i.leg.title || MODE_INFO[i.leg.mode].label}”${i.leg.meters >= 50 ? ` (${fmtKm(i.leg.meters)})` : ''}. It is still in Journeys.` };
   if (i.why === 'between' && workLeftOut) return { title: 'On to the next one', text: `Nothing is shown between these two journeys${long ? ` (${long})` : ''}. Work is left out.` };
   if (i.why === 'paused') return { title: 'Recording was paused', text: long ? `For ${long}. It carries on where recording started again.` : 'It carries on where recording started again.' };

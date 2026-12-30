@@ -5,6 +5,7 @@ import React, { useEffect, useState } from 'react';
 import { Platform, Alert, Linking, Pressable, ScrollView, Text, View } from 'react-native';
 import { LEGAL } from '../../config/legal';
 import { disableSteps, enableSteps, stepsEnabled } from '../../services/steps';
+import { firstsOn, setFirsts } from '../../services/smallSteps';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { Patch } from '../../components/art';
@@ -35,6 +36,8 @@ export default function Profile() {
   const wanderer = useWanderer();
   const [pickEmoji, setPickEmoji] = useState(false);
   const [steps, setSteps] = useState(false);
+  const [firsts, setFirstsOn] = useState(true);
+  useFocusEffect(React.useCallback(() => { firstsOn().then(setFirstsOn).catch(() => {}); }, []));
   useEffect(() => { stepsEnabled().then(setSteps).catch(() => {}); }, []);
 
   return (
@@ -110,6 +113,11 @@ export default function Profile() {
           <ListItem icon="navigate-circle-outline" title="Map appearance" subtitle="Your vehicle or walker, and the trail behind it" onPress={() => router.push('/map-look')} />
           <Divider />
           <ListItem icon="apps" title="Home screen widgets" subtitle="Start and stop from your home screen" onPress={() => router.push('/tracking-help')} />
+          <Divider />
+          <ListItem icon="footsteps" title="Your circle" subtitle="Watch the ground you’ve covered grow. Only you see it." onPress={() => router.push('/circle')} />
+          <Divider />
+          <ToggleRow icon="sunny-outline" title="First times" subtitle="A quiet card, once, when you do something for the first time. Stays on this phone. No reminders." value={firsts}
+            onChange={(v) => { setFirstsOn(v); setFirsts(v).catch(() => {}); }} />
           <Divider />
           <ToggleRow icon="walk" title="Count steps on walks" value={steps}
             subtitle="Uses your phone’s step counter while you record a walk. Steps stay on this phone."

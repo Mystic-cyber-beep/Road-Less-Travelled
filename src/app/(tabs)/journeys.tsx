@@ -10,6 +10,8 @@ import { DayThumb, Patch } from '../../components/art';
 import { LifeMappedCard } from '../../components/LifeMapped';
 import { DayGroup, countsInTotals, groupByDay } from '../../core/lifeMapped';
 import { BigStat, PillRow, PurposePill, ScreenHeader, StatusShield } from '../../components/brand';
+import { FirstTimeCard, TripPicture } from '../../components/SmallSteps';
+import { softArea } from '../../core/smallWalks';
 import { PurposeSheet } from '../../components/PurposeSheet';
 import { Button, Row, T, holdsButtons, rowWords } from '../../components/ui';
 import { LonLat, decodePolyline } from '../../core/geo';
@@ -53,6 +55,7 @@ type Activity = 'all' | 'drive' | 'walk';
 export default function Journeys() {
   const t = useTheme();
   const clear = useTabClearance();
+  const { width } = useWindowDimensions();
   const [calOpen, setCalOpen] = useState(false);
   const mapRange = useApp((s) => s.mapRange);
   const me = useApp((s) => s.me);
@@ -113,8 +116,8 @@ export default function Journeys() {
               {rows.length ? (
                 <Row style={{ marginTop: 16, alignItems: 'flex-start' }} gap={12}>
                   <BigStat value={String(counted.length)} label={counted.length === 1 ? 'journey' : 'journeys'} />
-                  <BigStat value={fmtKm(total, 0)} label="driven" />
-                  <BigStat value={fmtKm(totalNew, 0)} label="of new road" color={t.cta} />
+                  {drives.length ? <BigStat value={fmtKm(total, 0)} label="driven" /> : null}
+                  {drives.length ? <BigStat value={fmtKm(totalNew, 0)} label="of new road" color={t.cta} /> : null}
                 </Row>
               ) : null}
               {driveTime.movingMs ? (
@@ -129,10 +132,11 @@ export default function Journeys() {
               {walks.length ? (
                 <Row gap={6} style={{ marginTop: 10 }}>
                   <Ionicons name="walk" size={16} color={t.sage} />
-                  <T variant="small" style={{ fontWeight: '700' }} color={t.sage}>{walks.length} {walks.length === 1 ? 'walk' : 'walks'} · {fmtKm(walked, 1)} on foot</T>
+                  <T variant="small" style={{ fontWeight: '700' }} color={t.sage}>{walks.length} {walks.length === 1 ? 'walk' : 'walks'}{walked >= 50 ? ` · ${fmtKm(walked, 1)} on foot` : ''}</T>
                 </Row>
               ) : null}
             </ScreenHeader>
+            <FirstTimeCard width={width} />
             {/* the Passport (milestones and stamps) lives here now, with Profile; My Pins took its tab */}
             <Pressable onPress={() => router.push('/stats')} accessibilityRole="button" accessibilityLabel="Adventure Passport: milestones and stamps"
               style={{ marginHorizontal: 16, marginTop: 12, flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, borderRadius: 18, backgroundColor: t.card, borderWidth: 1, borderColor: t.border }}>
@@ -143,6 +147,17 @@ export default function Journeys() {
               </View>
               <Ionicons name="chevron-forward" size={18} color={t.muted} />
             </Pressable>
+            {rows.length ? (
+              <Pressable onPress={() => router.push('/circle')} accessibilityRole="button" accessibilityLabel="Your circle: watch the ground you’ve covered grow"
+                style={{ marginHorizontal: 16, marginTop: 10, flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, borderRadius: 18, backgroundColor: t.card, borderWidth: 1, borderColor: t.border }}>
+                <View style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: t.header, alignItems: 'center', justifyContent: 'center' }}><Ionicons name="footsteps" size={21} color={t.cta} /></View>
+                <View style={{ flex: 1 }}>
+                  <T style={{ fontWeight: '800' }}>Your circle</T>
+                  <T variant="small">Watch the ground you’ve covered grow</T>
+                </View>
+                <Ionicons name="chevron-forward" size={18} color={t.muted} />
+              </Pressable>
+            ) : null}
             {SHOW.trips ? (
               <Pressable onPress={() => router.push('/trip')} accessibilityRole="button" accessibilityLabel="My Trips: plan a trip, then watch it again on the map"
                 style={{ marginHorizontal: 16, marginTop: 10, flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, borderRadius: 18, backgroundColor: t.card, borderWidth: 1, borderColor: t.border }}>
@@ -195,7 +210,7 @@ export default function Journeys() {
         renderSectionHeader={({ section }) => (
           <Row style={{ marginTop: 22, marginBottom: 10, marginHorizontal: 20, justifyContent: 'space-between' }}>
             <T variant="displaySm">{section.title}</T>
-            <T variant="small">{fmtKm(countOnce(section.trips, (r) => r.distance_m).total, 0)} · {fmtKm(section.trips.reduce((s, r) => s + Math.min(r.new_m, r.distance_m), 0), 0)} new</T>
+            <T variant="small">{[countOnce(section.trips, (r) => r.distance_m).total, section.trips.reduce((s, r) => s + Math.min(r.new_m, r.distance_m), 0)].map((v, i) => (v >= 500 || section.trips.some((r) => r.activity !== 'walk') ? `${fmtKm(v, 0)}${i ? ' new' : ''}` : '')).filter(Boolean).join(' · ')}</T>
           </Row>
         )}
         ItemSeparatorComponent={() => <View style={{ height: 14 }} />}
@@ -231,9 +246,10 @@ function DayCard({ day, onTag }: { day: DayGroup<JourneyRow>; onTag: (j: Journey
   const trips = useMemo(() => day.items.map((j) => {
     let segs: LonLat[][] = [];
     try { segs = j.route ? (JSON.parse(j.route) as string[]).map((e) => decodePolyline(e)) : []; } catch {}
-    return { segs, color: j.activity === 'walk' ? WALK_COLOR : PURPOSES[effectivePurpose(j).purpose].color };
+    const small = j.activity === 'walk' && !!softArea(segs.flat()); // too close in to draw as a line
+    return { segs, small, color: j.activity === 'walk' ? WALK_COLOR : PURPOSES[effectivePurpose(j).purpose].color };
   }), [day.items]);
-  const drawable = trips.filter((x) => x.segs.some((s) => s.length >= 2));
+  const drawable = trips.filter((x) => !x.small && x.segs.some((s) => s.length >= 2));
   const places = useMemo(() => {
     const out: string[] = [];
     for (const j of day.items) { try { for (const p of (j.places ? JSON.parse(j.places) : []) as string[]) if (!out.includes(p)) out.push(p); } catch {} }
@@ -250,7 +266,7 @@ function DayCard({ day, onTag }: { day: DayGroup<JourneyRow>; onTag: (j: Journey
   const today = new Date(); const isToday = d.toDateString() === today.toDateString();
   const title = isToday ? 'Today' : d.toLocaleDateString(deviceLocale(), { weekday: 'long', day: 'numeric', month: 'long' });
   const dayDrive = sumDriveTime(day.items.filter((j) => j.activity !== 'walk' && countsInTotals(j)));
-  const summary = [`${day.items.length} ${day.items.length === 1 ? 'journey' : 'journeys'}`, fmtKm(km), dayDrive.movingMs >= 60_000 ? `${fmtDuration(dayDrive.movingMs)} driving` : '', walks ? `${walks} ${walks === 1 ? 'walk' : 'walks'}` : ''].filter(Boolean).join(' · ');
+  const summary = [`${day.items.length} ${day.items.length === 1 ? 'journey' : 'journeys'}`, km >= 50 ? fmtKm(km) : '', dayDrive.movingMs >= 60_000 ? `${fmtDuration(dayDrive.movingMs)} driving` : '', walks ? `${walks} ${walks === 1 ? 'walk' : 'walks'}` : ''].filter(Boolean).join(' · ');
   const first = drawable[0]?.segs.find((s) => s.length)?.[0];
   return (
     <View style={{ marginHorizontal: 16, backgroundColor: t.card, borderRadius: radius.lg, overflow: 'hidden', borderWidth: t.dark ? 1 : 0, borderColor: t.border,
@@ -277,7 +293,7 @@ function DayCard({ day, onTag }: { day: DayGroup<JourneyRow>; onTag: (j: Journey
             </Pressable>
           ) : null}
         </DayThumb>
-      ) : null}
+      ) : trips.some((x) => x.small) ? <TripPicture line={trips.find((x) => x.small)!.segs.flat()} walk width={w} height={150} /> : null}
       <View style={{ paddingHorizontal: 16, paddingTop: 10, paddingBottom: 6, gap: 4 }}>
         {places.length ? <T variant="small" numberOfLines={2} color={t.text}>{places.slice(0, 5).join(' · ')}</T> : null}
         {note ? <T variant="small" numberOfLines={3} style={{ fontStyle: 'italic' }}>“{note}”</T> : null}
@@ -304,19 +320,20 @@ function TripRow({ j, onTag }: { j: JourneyRow; onTag: () => void }) {
     j.status === 'recording' || j.status === 'paused' ? { label: 'Recording now', color: t.record, icon: 'radio-button-on' } :
     j.status === 'pending' ? { label: 'Waiting for reception to colour in roads', color: t.accent, icon: 'cloud-offline' } :
     j.status === 'processing' ? { label: 'Colouring in roads…', color: t.accent, icon: 'time' } : null;
+  const steps = walk && j.steps != null ? `${j.steps.toLocaleString(deviceLocale())} steps` : '';
+  const far = walk && j.distance_m < 50 ? '' : fmtKm(j.distance_m); // “0 m” is a poor thing to say about a walk
   const name = j.title ?? (walk ? 'Walk' : j.role === 'passenger' ? 'Passenger trip' : 'Drive');
   return (
     <Pressable onPress={() => router.push(`/journey/${j.id}`)} accessibilityLabel={`${name}, ${time}`} {...holdsButtons}
       style={({ pressed }) => [{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 16, paddingVertical: 8 }, pressed && { backgroundColor: t.cardAlt }]}>
       <View style={{ width: 4, alignSelf: 'stretch', borderRadius: 2, backgroundColor: walk ? WALK_COLOR : PURPOSES[purpose].color }} />
-      <View style={{ flex: 1, minWidth: 0 }} {...rowWords(`${name}, ${time}, ${status ? status.label : fmtKm(j.distance_m)}`)}>
+      <View style={{ flex: 1, minWidth: 0 }} {...rowWords(`${name}, ${time}, ${status ? status.label : far || steps}`)}>
         <T style={{ fontWeight: '700', fontSize: 15 }} numberOfLines={1}>{name}</T>
         {status ? (
           <Row gap={6}><Ionicons name={status.icon as any} size={13} color={status.color} /><T variant="small" color={status.color} numberOfLines={1} style={{ flex: 1 }}>{status.label}</T></Row>
         ) : (
           <T variant="small" numberOfLines={2}>
-            {time}{j.moving_ms != null ? ` · ${fmtDuration(j.moving_ms)}${walk ? '' : ' driving'}` : j.ended_at ? ` · ${fmtDuration(j.ended_at - j.started_at)}` : ''} · {fmtKm(j.distance_m)}
-            {walk && j.steps != null ? ` · ${j.steps.toLocaleString(deviceLocale())} steps` : ''}
+            {time}{j.moving_ms != null ? ` · ${fmtDuration(j.moving_ms)}${walk ? '' : ' driving'}` : j.ended_at ? ` · ${fmtDuration(j.ended_at - j.started_at)}` : ''}{far ? ` · ${far}` : ''}{steps ? ` · ${steps}` : ''}
             {!walk && j.new_m >= 50 ? <T variant="small" color={t.primary} style={{ fontWeight: '700' }}>{` · ${fmtKm(Math.min(j.new_m, j.distance_m))} new`}</T> : null}
           </T>
         )}

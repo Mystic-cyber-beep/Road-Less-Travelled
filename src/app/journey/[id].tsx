@@ -2,12 +2,14 @@ import { SHOW } from '../../config/release';
 import { driveTime, Leg, legs } from '../../core/driveTime';
 import { Stack, router, useLocalSearchParams } from 'expo-router';
 import React, { useEffect, useRef, useState } from 'react';
-import { Alert, Image, Modal, Pressable, ScrollView, TextInput, View } from 'react-native';
+import { Alert, Image, Modal, Pressable, ScrollView, TextInput, View, useWindowDimensions } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
 import { WALK_COLOR } from '../../core/walk';
 import { TripPhoto, addTripPhotos, removeTripPhoto, tripPhotos } from '../../services/tripPhotos';
 import { photoUrl } from '../../services/sync';
 import { ExploreMap, ExploreMapHandle } from '../../components/ExploreMap';
+import { WalkMap } from '../../components/SmallSteps';
+import { CloseUp, closeUp, isSmall } from '../../services/smallSteps';
 import { Ionicons } from '@expo/vector-icons';
 import { BigStat, PurposePill } from '../../components/brand';
 import { PurposeSheet } from '../../components/PurposeSheet';
@@ -34,6 +36,8 @@ export default function JourneyDetail() {
   const [newLines, setNewLines] = useState<LonLat[][]>([]);
   const [parts, setParts] = useState<Leg[]>([]);
   const [pausedMs, setPausedMs] = useState(0);
+  const [close, setClose] = useState<CloseUp | null>(null);
+  const { width } = useWindowDimensions();
   const [title, setTitle] = useState('');
   const [note, setNote] = useState('');
   const [tagging, setTagging] = useState(false);
@@ -51,6 +55,7 @@ export default function JourneyDetail() {
       const pieces = await db.getAllAsync<any>('SELECT * FROM explored WHERE user_id = ? AND first_journey = ?', row.user_id, id);
       setNewLines(mergeToLines(pieces.map(rowToPiece)));
       const fixes = await db.getAllAsync<any>('SELECT t, lat, lon, seg FROM points WHERE journey_id = ? AND t <= ? ORDER BY t', id, row.ended_at ?? Date.now());
+      setClose(row.activity === 'walk' ? await closeUp(id).then((w) => (w && isSmall(w) ? w : null)).catch(() => null) : null);
       setParts(row.activity === 'walk' ? [] : legs(fixes));
       setPausedMs(driveTime(fixes).pausedMs);
       setTimeout(() => mapRef.current?.fitTo(segs.flat(), { top: 40, bottom: 40, left: 40, right: 40 }), 600);
@@ -74,10 +79,10 @@ export default function JourneyDetail() {
     <ScrollView style={{ flex: 1, backgroundColor: t.bg }} contentContainerStyle={{ padding: 16, gap: 14, paddingBottom: 40 }} keyboardShouldPersistTaps="handled">
       <Stack.Screen options={{ title: fmtDate(j.started_at) }} />
       <View style={{ height: 300, borderRadius: radius.lg, overflow: 'hidden' }}>
-        <ExploreMap ref={mapRef} prefetchRoads={false} route={null} track={null} highlight={walk ? undefined : newLines} highlightColor={me.color} showExplored={false}
-          altRoute={route} initial={route[0]?.length ? { center: route[0][0], zoom: 12 } : undefined} />
+        {close ? <WalkMap pts={close.pts} area={close.area} k={1} walking={false} width={width - 32} height={300} /> : <ExploreMap ref={mapRef} prefetchRoads={false} route={null} track={null} highlight={walk ? undefined : newLines} highlightColor={me.color} showExplored={false}
+          altRoute={route} initial={route[0]?.length ? { center: route[0][0], zoom: 12 } : undefined} />}
       </View>
-      <T variant="small" center>{walk ? 'Dashed: the way you walked. Walks don’t colour roads.' : 'Highlighted: roads explored for the first time on this trip. Dashed: the route driven.'}</T>
+      <T variant="small" center>{close ? (close.area ? 'About where you walked. A phone can’t place steps this close together, so no exact path is drawn.' : 'About the way you walked.') : walk ? 'Dashed: the way you walked. Walks don’t colour roads.' : 'Highlighted: roads explored for the first time on this trip. Dashed: the route driven.'}</T>
       <T variant="eyebrow" color={walk ? WALK_COLOR : t.muted}>{fmtDate(j.started_at, true)} · {walk ? 'Walk' : j.role === 'passenger' ? 'Passenger' : 'Driver'}{dur ? ` · ${fmtDuration(dur)}` : ''}</T>
       <TextInput
         value={title}
@@ -94,7 +99,7 @@ export default function JourneyDetail() {
           <T variant="small">{purpose.guessed ? 'Suggested. Tap to tag this trip.' : 'Tap to change'}</T>
         </Row>
       ) : null}
-      {SHOW.trips && j.ended_at && j.status !== 'recording' && j.status !== 'paused' ? <Button title="Play" icon="play" kind="secondary" onPress={() => router.push({ pathname: '/trip/play', params: { id: `journey:${id}` } })} /> : null}
+      {close ? <Button title="Walk it again" icon="play" kind="cta" size="lg" onPress={() => router.push(`/walk/${id}`)} /> : SHOW.trips && j.ended_at && j.status !== 'recording' && j.status !== 'paused' ? <Button title="Play" icon="play" kind="secondary" onPress={() => router.push({ pathname: '/trip/play', params: { id: `journey:${id}` } })} /> : null}
       {j.status === 'pending' ? (
         <Card style={{ gap: 10 }}>
           <T>This journey was recorded without reception. Its roads will be coloured automatically once you’re connected.</T>
@@ -104,7 +109,7 @@ export default function JourneyDetail() {
       <Card>
         {walk ? (
           <Row gap={12} style={{ alignItems: 'flex-start', flexWrap: 'wrap' }}>
-            <BigStat value={fmtKm(j.distance_m)} label="walked" color={WALK_COLOR} wraps />
+            <BigStat value={j.distance_m >= 50 ? fmtKm(j.distance_m) : 'Close in'} label={j.distance_m >= 50 ? 'walked' : 'too near to measure'} color={WALK_COLOR} wraps />
             <BigStat value={j.steps != null ? Number(j.steps).toLocaleString(deviceLocale()) : '—'} label={j.steps != null ? 'steps' : 'steps not counted'} wraps />
             <BigStat value={dur ? fmtDuration(dur) : '—'} label="time" wraps />
           </Row>
