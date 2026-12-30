@@ -70,10 +70,13 @@ export function placeStill(width: number, height: number, spot = SPOT) {
   const k = Math.max(width / STILL.width, (height * (1 - spot)) / (STILL.height * (1 - SPOT))), w = STILL.width * k, h = STILL.height * k;
   const spotY = height * spot, top = spotY - h * SPOT;
   // the sky is solid down to the horizon and gone a little way in front of it
-  const horizon = Math.max(top + h * 0.04, spotY - Math.min(h * 0.3, height * 0.26)), clear = horizon + (spotY - horizon) * 0.7;
+  const horizon = Math.max(top + h * 0.04, spotY - Math.min(h * 0.3, height * 0.26, spotY * 0.56)), clear = horizon + (spotY - horizon) * 0.7;
   return { left: (width - w) / 2, top, width: w, height: h, spotX: width / 2, spotY, horizon, clear };
 }
 
 export type Scene = 'coast' | 'hills' | 'water' | 'green' | 'town';
 /** For the plain drawn picture, before the map's one is ready. It is a sign for the kind of place, not a map of it. */
 export const sceneOf = (k: PlaceKind): Scene => (k === 'beach' ? 'coast' : k === 'waterfall' ? 'water' : k === 'lookout' || k === 'camp' || k === 'scenic' ? 'hills' : k === 'reserve' || k === 'garden' || k === 'picnic' || k === 'farm' ? 'green' : 'town');
+
+/** Where the place goes in a picture with the screen's own words over its foot: clear of the words, with sky above. */
+export const spotAbove = (height: number, words: number) => Math.max(0.16, Math.min(0.5, ((height - words) / Math.max(1, height)) * 0.84));

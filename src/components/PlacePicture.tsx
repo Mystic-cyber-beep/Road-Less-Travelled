@@ -174,6 +174,11 @@ export function PictureBehind({ place, photo, width, height, spot, onShown }: { 
       accessible accessibilityRole="image" accessibilityLabel={`Photo of ${place.name ?? 'this place'}${photo.caption ? `. ${photo.caption}` : ''}`} />
   ) : <View pointerEvents="none" style={{ position: 'absolute', left: 0, top: 0 }}><PlaceArt place={place} width={width} height={height} bare spot={spot} onMap={(m) => onShown(m ? 'map' : 'drawn')} /></View>;
 }
+/** Shade under a screen's own words, starting just above them: a photo keeps more of itself showing than a poster needs to. */
+export function WordShade({ shade, shown, height, words }: { shade: string; shown: Shown; height: number; words: number }) {
+  const photo = shown === 'photo', rise = photo ? 90 : 56, h = Math.min(height, words + rise);
+  return <LinearGradient pointerEvents="none" colors={[`${shade}00`, `${shade}${photo ? '9E' : 'D9'}`, `${shade}${photo ? 'E6' : 'FF'}`]} locations={[0, Math.min(0.5, (rise + 6) / Math.max(1, h)), 1]} style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: h }} />;
+}
 /** The words and the shade that go with what PictureBehind is showing. `shade` is six digits, to add an alpha to. */
 export function useBehind(photo: GalleryPhoto | null, shown: Shown) {
   const l = useArtLook();
