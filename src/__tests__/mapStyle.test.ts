@@ -7,7 +7,7 @@ import path from 'path';
 import { segmentPlan } from '../core/segments';
 import { UNDER_NAMES, asMapPref, mapInk, mapIsNight, nightStyle, styleFor } from '../services/mapStyle';
 import { askStatusBar, wantedFooter, wantedStatusBar } from '../state/statusBar';
-import { MAP_STYLE_DAY, MAP_STYLE_FALLBACK, PALETTES, ROAD_COLORS, UNEXPLORED_GREEN, WANDER_AMBER, themeFor } from '../theme';
+import { ALWAYS_DARK, MAP_STYLE_DAY, MAP_STYLE_FALLBACK, PALETTES, ROAD_COLORS, UNEXPLORED_GREEN, WANDER_AMBER, themeFor } from '../theme';
 
 jest.mock('@react-native-community/netinfo', () => ({ fetch: async () => ({ isConnected: true, isInternetReachable: true }), addEventListener: () => () => {} }));
 jest.mock('@maplibre/maplibre-react-native', () => ({ OfflineManager: {} }));
@@ -63,7 +63,7 @@ describe('the setting', () => {
     const src = path.join(__dirname, '..');
     const users = files(src).filter((f) => /MAP_STYLE_DAY|MAP_STYLE_FALLBACK/.test(fs.readFileSync(f, 'utf8'))).map((f) => path.relative(src, f)).sort();
     expect(users).toEqual(['services/mapStyle.ts', 'services/offline.ts', 'theme.ts']);
-    for (const f of files(src)) { const s = fs.readFileSync(f, 'utf8'); if (/<Map\s/.test(s)) expect([f, (/useMapStyle\(\)/.test(s) && /mapStyle=\{mapStyle\}/.test(s)) || /mapStyle=\{p\.poster\.mapStyle\}/.test(s)]).toEqual([f, true]); }
+    for (const f of files(src)) { const s = fs.readFileSync(f, 'utf8'); if (/<Map\s/.test(s)) expect([f, (/useMapStyle\(\)/.test(s) && /mapStyle=\{mapStyle\}/.test(s)) || /mapStyle=\{(p\.)?poster\.mapStyle\}/.test(s)]).toEqual([f, true]); }
   });
 });
 
@@ -117,8 +117,8 @@ describe('the night map', () => {
   });
 });
 
-describe('around the map, in all eight themes', () => {
-  test.each(PALETTES.flatMap((p) => [[p.id, false], [p.id, true]] as [string, boolean][]))('%s (dark %s): bars, tabs and cards', (id, dark) => {
+describe('around the map, in every theme', () => {
+  test.each(PALETTES.flatMap((p) => (ALWAYS_DARK.includes(p.id) ? [[p.id, true]] : [[p.id, false], [p.id, true]]) as [string, boolean][]))('%s (dark %s): bars, tabs and cards', (id, dark) => {
     const t = themeFor(id, dark);
     // the phone's own icons: near-white on every header band, and dark or light on the strip at the bottom
     expect(contrast('#FFFFFF', t.header)).toBeGreaterThanOrEqual(4.5);

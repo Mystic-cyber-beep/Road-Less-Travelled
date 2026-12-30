@@ -7,7 +7,7 @@ import { store, useApp } from '../state/store';
 /**
  * Your own picture, on this phone only. The photo is a small new copy in the app's own folder, drawn again
  * from its pixels, so where and when it was taken isn't in it. Nothing here is sent anywhere: it is not in
- * the backup, not in the export (which never holds photo files), and "delete all my data" removes it.
+ * the online backup. It goes only into an export file, if the person makes one with photos. "Delete all my data" removes it.
  */
 const KEY = 'me:picture';
 const SIDE = 512;
@@ -36,6 +36,20 @@ async function save(id: string, p: Picture) {
 }
 export const pictureOf = (id: string): Picture | null => kept[id] ?? kept.local ?? null;
 export const photoUri = (p: Picture | null): string | null => (p?.photo ? `${DIR()}${p.photo}` : null);
+
+/** For an export: the choice, and the photo's file name. */
+export async function myPicture(): Promise<Picture | null> { await loadPicture(); return pictureOf(who()); }
+/** From an export, only if there's no picture here yet. Without its photo file: the emblem or emoji. */
+export async function bringPicture(x: unknown): Promise<boolean> {
+  await loadPicture();
+  let p = readPicture(x);
+  if (!p || pictureOf(who())) return false;
+  const uri = photoUri(p);
+  if (uri && !(await FileSystem.getInfoAsync(uri)).exists) p = readPicture({ ...p, photo: undefined, use: p.use === 'photo' && p.emblem ? 'emblem' : p.use })!;
+  if (p.use === 'emoji' && !p.photo) return false;
+  await save(who(), p);
+  return true;
+}
 
 const read = () => kept;
 export function usePicture(): Picture | null {

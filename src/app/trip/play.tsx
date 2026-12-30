@@ -146,9 +146,9 @@ function Player({ id, tl, name, demo, outing, work, onWork }: { id: string; tl: 
   const note = item?.kind === 'gap' ? gapWords(item, !!work && !work.shown) : item?.kind === 'flight' ? { title: `${item.leg.flightNo ? `${item.leg.flightNo} · ` : ''}${item.leg.from?.name} to ${item.leg.to?.name}`, text: 'Illustration only: the curve joins the two airports. The flight itself wasn’t tracked.' }
     : item?.leg.source === 'restored' ? { title: 'From a backup', text: 'The route came back without its times, so the pace shown is even, not real.' } : null;
   const big = fontScale > 1.3;
-  const sky = insets.top + (wide ? 62 : bare ? 74 : big ? 150 : 118), panelMost = useRef(0); // the map's own size changes as seldom as possible: that is dear
-  panelMost.current = Math.max(panelMost.current, panelH);
-  const words = poster ? (note && s.stop == null ? note.title : captionOf(tl, s, item, speed, dayNow ?? null, days, info?.label ?? name)) : '', inSky = poster ? poster.look.skyText : undefined;
+  const sky = insets.top + (wide ? 62 : bare ? 74 : big ? 150 : 118), least = useRef(0); // the map keeps its size when a note makes the panel taller: changing it is dear
+  if (!wide && panelH > 60) least.current = least.current ? Math.min(least.current, panelH) : panelH;
+  const words = poster ? (note && s.stop == null ? '' /* the panel says it, with what isn't known */ : captionOf(tl, s, item, speed, dayNow ?? null, days, info?.label ?? name)) : '', inSky = poster ? poster.look.skyText : undefined;
   // something the person adds goes to the trip, or else to the journey it happened on
   const edit = (p: Record<string, string>, journeyId = leg?.journeyId) => { const to = outing ? (journeyId ? journeyStory(journeyId) : null) : id; if (!to) return; setPlaying(false); router.push({ pathname: '/trip/stop', params: { trip: to, ...p } }); };
   const hereIs = !demo && !bare && !on && !over && s.stop == null && s.pos > 0 && item?.kind === 'move' && f?.t != null && !!f.p && !!leg?.journeyId;
@@ -190,7 +190,7 @@ function Player({ id, tl, name, demo, outing, work, onWork }: { id: string; tl: 
 
   return (
     <View style={{ flex: 1, backgroundColor: t.bg }}>
-      {poster ? <PosterTripMap poster={poster} tl={tl} index={index} play={s} speed={speed} mode={leg?.mode ?? 'car'} on={on} still={still} follow={follow} caption={wide && !bare ? '' : over ? name : words} sky={sky} bottom={bare ? 0 : wide ? panelH + 14 : panelMost.current - 18} under={bare ? insets.bottom : wide ? 0 : 18} inset={insets.left + 18}
+      {poster ? <PosterTripMap poster={poster} tl={tl} index={index} play={s} speed={speed} mode={leg?.mode ?? 'car'} on={on} still={still} follow={follow} caption={wide && !bare ? '' : over ? name : words} sky={sky} bottom={bare ? 0 : wide ? panelH + 14 : (least.current || panelH) - 18} under={bare ? insets.bottom : wide ? 0 : 18 + Math.max(0, panelH - (least.current || panelH))} inset={insets.left + 18}
         onTouched={() => { if (follow) setFollow(false); }} onTap={() => { if (bare) setBare(false); }} />
       : <TripMap ref={map} tl={tl} index={index} pos={s.pos} here={f?.p ? { p: f.p, heading: f.heading, moving: f.moving && on } : null} mode={leg?.mode ?? 'car'} still={still} stopNow={s.stop} bottom={bare ? 0 : wide ? panelH + 8 : panelH}
         onTouched={() => { if (follow) setFollow(false); }} onTap={() => { if (bare) setBare(false); }} />}

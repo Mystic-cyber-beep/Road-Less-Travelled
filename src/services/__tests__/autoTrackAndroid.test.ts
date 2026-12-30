@@ -43,6 +43,8 @@ describe('automatic recording on Android (quiet watcher)', () => {
   let m: ReturnType<typeof load>;
   const count = async (sql: string, ...a: any[]) => (await (await m.db.getDb()).getFirstAsync<{ n: number }>(sql, ...a))!.n;
   const title = () => g.__loc.options?.foregroundService?.notificationTitle as string;
+  /** asked for without a colour: Android isn't told to put it back once swiped away */
+  const quiet = () => g.__loc.options?.foregroundService?.notificationColor === undefined;
   const prompts = () => g.__notifications.filter((n: any) => n.identifier === 'rlt-drive-prompt').length;
   beforeAll(async () => {
     require('expo-sqlite').__resetAll();
@@ -59,6 +61,7 @@ describe('automatic recording on Android (quiet watcher)', () => {
     expect(g.__loc.started).toBe(true);
     expect(g.__loc.options.accuracy).toBe(3); // Balanced: Wi-Fi and mobile network, not GPS
     expect(title()).toBe('Ready for your next drive');
+    expect(quiet()).toBe(true);
     expect(g.__loc.geofence).toBeTruthy();
   });
 
@@ -70,8 +73,10 @@ describe('automatic recording on Android (quiet watcher)', () => {
     await deliver(fixes(1, 12, 450, t0, 3, 40)); // the watcher notices the phone has moved off
     expect(m.store.store.get().recording?.auto?.phase).toBe('checking');
     expect(title()).toMatch(/Checking/);
+    expect(quiet()).toBe(true);
     await deliver(fixes(60, 14, 500, t0 + 3000));
     expect(m.store.store.get().recording?.auto?.phase).toBe('driving');
+    expect(quiet()).toBe(false); // a recording always shows
     await deliver(fixes(120, 0, 500 + 59 * 3 * 14, t0 + 200_000)); // parked 6 minutes
     expect(m.store.store.get().recording).toBeNull();
     await require('../processing').processPending();
@@ -112,9 +117,13 @@ describe('automatic recording on Android (quiet watcher)', () => {
   test('if recording really can\'t start: the reason is kept, one notification at most, no repeats', async () => {
     await m.tracking.discardJourney().catch(() => {});
     g.__loc.started = false; // e.g. the phone restarted and the app hasn't been opened
+    const hour = jest.spyOn(Date.prototype, 'getHours').mockReturnValue(23);
+    await leaveZone();
+    expect(prompts()).toBe(0); // never at night
+    hour.mockReturnValue(12);
     await leaveZone();
     await leaveZone();
-    await leaveZone();
+    hour.mockRestore();
     expect(m.store.store.get().recording).toBeNull();
     expect(prompts()).toBe(1); // not three
     const log = await m.auto.autoLog();

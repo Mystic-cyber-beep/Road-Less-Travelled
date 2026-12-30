@@ -334,6 +334,12 @@ async function tileWays(keys: string[]): Promise<Map<string, Way[]>> {
   return out;
 }
 
+/** Which of these saved tiles were made before the app looked at who a road is for (Way.cr): fetch them again before suggesting a street. */
+export async function tilesWithoutCare(keys: string[]): Promise<string[]> {
+  const ways = await tileWays(keys);
+  return keys.filter((k) => ways.get(k)?.some((w) => w.cr == null));
+}
+
 /** A fresh road network for exactly these tiles (built a tile at a time, yielding to the UI). */
 export async function loadNetwork(keys: string[]): Promise<RoadNetwork> {
   const net = new RoadNetwork();

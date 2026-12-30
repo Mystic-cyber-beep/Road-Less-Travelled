@@ -48,6 +48,18 @@ export const LOOKS: readonly Look[] = [
     travel: { driving: '#FFC24A', passenger: '#6FD3FF', walking: '#8DF5B4', cycling: '#D9B3FF', flying: '#F1F6EA' }, travelEdge: '#04120F',
   },
 ];
+/** What a person picked: a look, the everyday map, or "match my colours". */
+export type MapChoice = LookId | 'plain' | 'auto';
+const FOR_COLOURS: Record<string, LookId> = { earth: 'red', gulf: 'gulf', afterdark: 'dark' };
+/**
+ * Which poster map to show; null is the everyday one. What somebody picked always wins, and so does a Day or
+ * Night map chosen before there were posters. Otherwise it matches the app's colours: the three bold ones have
+ * a map of their own, the rest get Red Earth by day and After dark at night.
+ */
+export function lookFor(picked: MapChoice | null, dayOrNight: 'auto' | 'day' | 'night', colours: string, appDark: boolean): LookId | null {
+  const c = picked ?? (dayOrNight === 'auto' ? 'auto' : 'plain');
+  return c === 'plain' ? null : c !== 'auto' ? c : FOR_COLOURS[colours] ?? (appDark ? 'dark' : 'red');
+}
 export const lookOf = (id: LookId): Look => LOOKS.find((l) => l.id === id) ?? LOOKS[0];
 
 // ───────────────────────── colour sums (the same ones the tests use)
@@ -60,7 +72,7 @@ export const contrast = (a: string, b: string) => { const [x, y] = [luminance(a)
 export const mix = (a: string, b: string, k: number) => { const x = parts(a), y = parts(b); return `#${x.map((v, i) => Math.round(v + (y[i] - v) * k).toString(16).padStart(2, '0')).join('')}`; };
 /** Everything a road can run over. */
 export const grounds = (l: Look) => [l.land, l.urban, l.wood, l.park, l.sand, l.building, iceOf(l)];
-const iceOf = (l: Look) => mix(l.land, '#FFFFFF', l.night ? 0.1 : 0.7);
+const iceOf = (l: Look) => (l.id === 'red' ? mix(l.land, l.sea, 0.16) : mix(l.land, '#FFFFFF', l.night ? 0.1 : 0.7));
 
 /** Somebody's own colour, made lighter only as far as it takes to be seen after dark. In daylight looks the edge does that. */
 export function roadColor(l: Look, hex: string): string {
@@ -80,6 +92,8 @@ export const TILES = 'https://tiles.openfreemap.org/planet', GLYPHS = 'https://t
 export const CREDIT = 'OpenFreeMap © OpenMapTiles Data from OpenStreetMap';
 /** The first name layer. Lines the app draws go under it, so names stay readable. Same name as in the everyday style. */
 export const FIRST_NAME = 'waterway_line_label';
+/** The first name that isn't a road's. A played journey goes over the road names, so its line is never broken, and under these. */
+export const FIRST_PLACE = 'poster-park-name';
 /** The first road layer. Soft shapes on the ground (how sure a position is) go under it. */
 export const FIRST_ROAD = 'poster-path';
 
@@ -137,7 +151,7 @@ function build(l: Look): object {
       name('poster-street-name', 'transportation_name', ['all', road, cls('minor')], lin(14.5, 11.5, 17, 14.5, 19, 17), { minzoom: 14.5, layout: { 'symbol-placement': 'line', 'symbol-spacing': 280 } }),
       name('poster-road-name', 'transportation_name', ['all', road, cls('tertiary', 'secondary', 'primary', 'trunk', 'motorway')], lin(12.5, 11.5, 15, 13.5, 18, 17), { minzoom: 12.5, layout: { 'symbol-placement': 'line', 'symbol-spacing': 320 } }),
       name('poster-road-number', 'transportation_name', ['all', road, cls('primary', 'trunk', 'motorway'), ['has', 'ref'], ['<=', ['length', ['to-string', ['get', 'ref']]], 5]], 11.5, { minzoom: 8, maxzoom: 14, field: ['to-string', ['get', 'ref']], halo: l.halo, haloWidth: 2.4, layout: { 'symbol-placement': 'line', 'symbol-spacing': 420, 'text-rotation-alignment': 'viewport' } }),
-      name('poster-park-name', 'park', ['all', ['==', ['geometry-type'], 'Point'], ['<=', ['coalesce', ['get', 'rank'], 9], 3]], 12.5, { minzoom: 10, font: 'Noto Sans Italic' }),
+      name(FIRST_PLACE, 'park', ['all', ['==', ['geometry-type'], 'Point'], ['<=', ['coalesce', ['get', 'rank'], 9], 3]], 12.5, { minzoom: 10, font: 'Noto Sans Italic' }),
       name('poster-peak-name', 'mountain_peak', ['<=', ['coalesce', ['get', 'rank'], 9], 2], 12.5, { minzoom: 10.5, field: ['concat', '▲ ', NAME] }),
       name('poster-water-name', 'water_name', ['==', ['geometry-type'], 'Point'], lin(3, 12, 10, 15), { font: 'Noto Sans Italic', color: l.waterText, halo: l.sea, layout: { 'text-letter-spacing': 0.08 } }),
       name('poster-water-line-name', 'water_name', road, 14, { font: 'Noto Sans Italic', color: l.waterText, halo: l.sea, layout: { 'symbol-placement': 'line' } }),

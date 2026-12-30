@@ -14,8 +14,8 @@ describe('the version for the stores', () => {
       if (was === undefined) delete process.env.EXPO_PUBLIC_STORE; else process.env.EXPO_PUBLIC_STORE = was;
       return m!;
     };
-    expect(Object.values(load('1').SHOW)).toEqual([false, false, false, false, false, false]);
-    expect(Object.values(load().SHOW)).toEqual([true, true, true, true, true, true]);
+    expect(Object.values(load('1').SHOW)).toEqual(Array(7).fill(false));
+    expect(Object.values(load().SHOW)).toEqual(Array(7).fill(true));
   });
 
   it('every screen of an unfinished part is closed off by the router, not only its buttons', () => {
@@ -56,7 +56,10 @@ describe('the version for the stores', () => {
   });
 
   it('asks for background location in the words Google requires, before the phone does', () => {
-    expect(read('src/app/onboarding.tsx')).toMatch(/collects location data to [^"]*even when the app is closed or not in use/);
+    // said by the one place that asks for it, straight before it does (order tested in permissionsAndPlaces.test.ts)
+    expect(read('src/services/tracking.ts')).toMatch(/collects location data to [^"]*even when the app is closed or not in use/);
+    // and the first screens never ask for it
+    for (const f of ['src/app/onboarding.tsx', 'src/services/firstRun.ts']) expect(read(f)).not.toMatch(/requestTrackingPermissions|requestBackground|requestMotion|POST_NOTIFICATIONS|enableAutoTrack/);
   });
 
   it('the public pages can’t go out with details missing', () => {

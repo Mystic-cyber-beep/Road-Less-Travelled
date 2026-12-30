@@ -206,8 +206,8 @@ describe('no reception on the way', () => {
     expect(f).not.toHaveBeenCalled();
     expect(guidance()!.view.phase).toBe('arrived');
     expect(lines).toEqual([
-      'In 300 metres, turn right onto Pretend Street.', 'Turn right onto Pretend Street.',
-      'In 350 metres, at the roundabout, take exit 2 onto Invented Avenue.', 'At the roundabout, take exit 2 onto Invented Avenue.',
+      'In 800 metres, turn right onto Pretend Street.', 'In 300 metres, turn right onto Pretend Street.', 'Turn right onto Pretend Street.',
+      'In 800 metres, at the roundabout, take exit 2 onto Invented Avenue.', 'In 350 metres, at the roundabout, take exit 2 onto Invented Avenue.', 'At the roundabout, take exit 2 onto Invented Avenue.',
       'In 300 metres, you arrive.', 'You’re at Made-up Falls',
     ]);
   });
@@ -285,7 +285,7 @@ describe('a made-up drive in the recorder’s own format', () => {
     expect(said.filter((x) => /signal is weak/.test(x)).length).toBeLessThanOrEqual(2); // the tunnel, the vague stretch
     expect(said.filter((x) => /GPS is back/.test(x)).length).toBeGreaterThanOrEqual(1);
     expect(said[said.length - 1]).toBe('You’re there');
-    expect(new Set(said.filter((x) => /Pretend Street/.test(x))).size).toBe(2); // once early, once at the turn
+    expect(new Set(said.filter((x) => /Pretend Street/.test(x))).size).toBe(3); // well ahead, coming up, and at the turn
   });
 });
 

@@ -1,5 +1,5 @@
 import { LonLat, bearing, haversine } from './geo';
-import { Way } from './roads';
+import { KEEP_OUT, NO_FOOT, Way } from './roads';
 
 /**
  * The road map as directions need it: junctions and the roads between them, one way or both, with the
@@ -245,10 +245,16 @@ export class WayGraph {
   private taste(d: number, w: Wish, pull: number): number {
     const e = d >> 1, way = this.ways[this.ew[e]];
     let k = 1;
-    if (this.walk) k = isPath(way.h) ? 0.85 : way.h === 'trunk' || way.h === 'primary' ? 1.4 : 1;
-    else { if (way.x?.includes('d')) k *= 3; if (way.h === 'service') k *= 1.5; if (way.x?.includes('f')) k *= 2; }
-    if (way.us && !this.walk) k *= w.dirt === 'welcome' ? 1 - 0.5 * pull : w.dirt === 'avoid' ? 8 : 1.25;
-    if (w.been) k *= 1 - 0.6 * pull * (1 - w.been(way, this.ei[e], this.ej[e]));
+    // nobody is sent down a road on purpose unless the map says it's plainly open (core/roads.ts roadCare)
+    const fine = way.cr != null ? !(way.cr & KEEP_OUT) : isPath(way.h);
+    if (this.walk) {
+      k = isPath(way.h) ? 0.85 : way.h === 'trunk' || way.h === 'primary' ? 1.4 : 1;
+      if (way.cr != null && way.cr & NO_FOOT) k *= 1.6; // no footpath on the map, and not a quiet street
+    } else {
+      if (way.x?.includes('d')) k *= 3; if (way.h === 'service') k *= 1.5; if (way.x?.includes('f')) k *= 2;
+      if (way.us) k *= w.dirt === 'welcome' && fine ? 1 - 0.5 * pull : w.dirt === 'avoid' ? 8 : 1.25;
+    }
+    if (w.been && fine) k *= 1 - 0.6 * pull * (1 - w.been(way, this.ei[e], this.ej[e]));
     return k;
   }
   /** What a junction costs in seconds: waiting, and slowing for the turn. */

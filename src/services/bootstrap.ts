@@ -66,6 +66,7 @@ async function hydrate() {
   const showUnexplored = await kvGet<boolean>('showUnexplored', true);
   const wandererPreview = await kvGet<boolean>('wanderer:preview', false);
   await require('./wanderer').loadEntitlement().catch(() => {}); // never a reason not to open
+  await require('./posterMap').loadPoster().catch(() => {}); // before a map opens, so it never changes looks as it does (nothing at all with the switch off)
   const purposePrefs = { workPrivate: true, ...(await kvGet<PurposePrefs>('purpose:prefs', {})) };
   applyPurposePrefs(purposePrefs);
   const db = await getDb();
@@ -139,6 +140,7 @@ async function startServices(me: Me, db: Awaited<ReturnType<typeof getDb>>) {
   NetInfo.addEventListener((s) => {
     if (s.isConnected && s.isInternetReachable !== false) afterConnect();
   });
+  require('./dataExport').clearOldExports(86400_000).catch(() => {}); // export files hold private places and photos
   resumeRegionProgress().catch(() => {});
   // emulator screenshot builds only (no-op everywhere else; see sampleData.ts)
   if (process.env.EXPO_PUBLIC_SAMPLE_DATA === '1' && process.env.EXPO_PUBLIC_STORE !== '1') require('./sampleData').seedSampleData().catch(() => {});

@@ -29,7 +29,6 @@ const KEY = 'autoTrack';
 const MISSES_KEY = 'autoMisses';
 const ANCHOR_KEY = 'auto:anchor';
 const ZONE_LOST = 'auto:zoneLost';
-const PROMPT_KEY = 'auto:lastPrompt';
 const PROMPT_ID = 'rlt-drive-prompt';
 
 TaskManager.defineTask<{ eventType: Location.GeofencingEventType; region: Location.LocationRegion }>(ZONE_TASK, async ({ data, error }) => {
@@ -67,7 +66,7 @@ export const wantsWatcher = (s: AutoTrackState = store.get().autoTrack) => Platf
 export function watchNotice(s: AutoTrackState = store.get().autoTrack, now = Date.now()): { title: string; body: string } {
   if (s.pausedUntil && s.pausedUntil > now) return { title: autoTrackLabel(s, now), body: 'Nothing is recorded while paused. Tap to open.' };
   const next = s.enabled && s.walks ? 'drive or walk' : s.walks ? 'walk' : 'drive';
-  return { title: `Ready for your next ${next}`, body: 'Starts recording by itself when you set off. Uses low-power location until then.' };
+  return { title: `Ready for your next ${next}`, body: 'It starts by itself. You can swipe this away.' };
 }
 
 /** Set once the watcher has been started by this app process (a new process means it was closed). */
@@ -136,7 +135,7 @@ export async function enableAutoTrack(which: 'drives' | 'walks' = 'drives'): Pro
   const cur = store.get().autoTrack;
   await saveAutoTrack(which === 'walks' ? { ...cur, walks: true } : { ...cur, enabled: true, pausedUntil: cur.walks ? cur.pausedUntil : null });
   // the "Are you driving?" fallback is only needed on Android
-  if (Platform.OS === 'android') await prepareDriveNotifications().catch(() => {});
+  if (Platform.OS === 'android') await require('./notices').prepareNotices().catch(() => {});
   if (Platform.OS === 'android') {
     const M = require('./motion') as typeof import('./motion');
     if (M.motionSupported()) {
@@ -493,36 +492,12 @@ async function stopZone() {
 }
 
 // ─────────────────────────────── one-tap fallback notification
-const CHANNEL = 'drives';
-
-async function prepareDriveNotifications() {
-  const N = require('expo-notifications');
-  if (Platform.OS === 'android') {
-    await N.setNotificationChannelAsync(CHANNEL, { name: 'Drive detected', importance: N.AndroidImportance.HIGH });
-  }
-  await N.requestPermissionsAsync().catch(() => {});
-}
-
-/**
- * Last resort when recording genuinely couldn't start: one notification, replaced rather than
- * repeated, at most every 30 minutes, only for drives, never while paused.
- */
+/** Last resort when recording genuinely couldn't start: only for drives, never while paused, within notices.ts's limits. */
 async function notifyPossibleDrive() {
   const s = store.get().autoTrack;
   if (!s.enabled || !isAutoActive(s)) return;
-  const last = await kvGet<number>(PROMPT_KEY, 0);
-  if (Date.now() - last < 30 * 60_000) return;
-  await kvSet(PROMPT_KEY, Date.now());
-  const N = require('expo-notifications');
-  await N.scheduleNotificationAsync({
-    identifier: PROMPT_ID,
-    content: {
-      title: 'Recording didn’t start by itself',
-      body: 'Once you’ve stopped safely, open Road Less Travelled to record or check automatic recording.',
-      data: { url: 'roadlesstravelled://track?action=start' },
-    },
-    trigger: Platform.OS === 'android' ? { channelId: CHANNEL } : null,
-  });
+  await (require('./notices') as typeof import('./notices')).notify(PROMPT_ID, 'Recording didn’t start by itself',
+    'Once you’ve stopped safely, open Road Less Travelled to record or check automatic recording.', 'roadlesstravelled://track?action=start');
 }
 
 /** Clear the fallback notification once recording is running (or over). */

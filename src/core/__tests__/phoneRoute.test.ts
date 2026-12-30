@@ -109,12 +109,14 @@ test('footpaths: open ones are walked, never driven; private ones aren’t used'
 
 describe('what someone would like', () => {
   const ways = () => [way(1, [[0, 0], [2000, 0]], { nodes: [1, 2], h: 'tertiary', nm: 'Usual Road' }), way(2, [[0, 0], [1000, 500], [2000, 0]], { nodes: [1, 3, 2], h: 'tertiary', nm: 'New Road' }), way(3, [[0, 0], [1000, -600], [2000, 0]], { nodes: [1, 4, 2], h: 'tertiary', nm: 'Dirt Road', us: 1 }), way(4, [[-300, 0], [0, 0]], { nodes: [8, 1], h: 'tertiary', nm: 'Usual Road' }), way(5, [[2000, 0], [2300, 0]], { nodes: [2, 9], h: 'tertiary', nm: 'Usual Road' })];
-  const go = (o: Parameters<typeof phoneWay>[3]) => phoneWay(net(ways()), m(-290, 0), m(2290, 0), o)!;
+  const go = (o: Parameters<typeof phoneWay>[3], cr: number | undefined = 0) => phoneWay(net(ways().map((w) => ({ ...w, cr }))), m(-290, 0), m(2290, 0), o)!;
   const been = (w: Way) => (w.id === 1 || w.id > 3 ? 1 : 0);
   test('roads never been on, or dirt, when it isn’t too much further', () => {
     expect(go({}).unsealed).toBe(0); expect(go({}).distance).toBeCloseTo(2580, -1);
     const fresh = go({ wish: { been, dirt: 'avoid' } }); expect(fresh.steps.some((s) => s.road === 'New Road')).toBe(true); expect(fresh.fresh).toBeGreaterThan(2000);
     expect(go({ wish: { dirt: 'welcome' } }).unsealed).toBeGreaterThan(2000);
+    // a road that may be private, or that the map says nothing about, is never sent down for the fun of it
+    for (const cr of [2, null as any]) { expect(go({ wish: { dirt: 'welcome' } }, cr).unsealed).toBe(0); expect(go({ wish: { been } }, cr).fresh).toBe(0); }
     expect(go({ wish: { dirt: 'welcome' }, most: -0.9 }).unsealed).toBe(0); // no extra time to give
   });
   test('avoiding dirt still takes it when it’s the only way, and says how much', () => {

@@ -3,7 +3,9 @@
  * palette is readable in light and dark, and the choice is saved like the light/dark preference.
  */
 import { PURPOSE_COLOR_CHOICES, PURPOSE_COLOR_NAMES } from '../core/purpose';
-import { EMOJI_NAMES, PALETTES, PROFILE_EMOJI, ROAD_COLORS, colorName, themeFor } from '../theme';
+import { ALWAYS_DARK, EMOJI_NAMES, PALETTES, PROFILE_EMOJI, ROAD_COLORS, colorName, themeFor } from '../theme';
+
+import { PAPER } from '../core/bigType';
 
 jest.mock('@react-native-community/netinfo', () => ({
   fetch: async () => ({ isConnected: true, isInternetReachable: true }),
@@ -30,7 +32,7 @@ describe('colour palettes', () => {
     expect(themeFor('forest', false).cta).toBe('#D68A35');
   });
 
-  test.each(PALETTES.flatMap((p) => [[p.id, false], [p.id, true]] as [string, boolean][]))('%s (dark %s) keeps text readable', (id, dark) => {
+  test.each(PALETTES.flatMap((p) => (ALWAYS_DARK.includes(p.id) ? [[p.id, true]] : [[p.id, false], [p.id, true]]) as [string, boolean][]))('%s (dark %s) keeps text readable', (id, dark) => {
     const t = themeFor(id, dark);
     expect(contrast(t.text, t.bg)).toBeGreaterThanOrEqual(7);
     expect(contrast(t.text, t.card)).toBeGreaterThanOrEqual(7);
@@ -48,15 +50,23 @@ describe('colour palettes', () => {
     for (const c of [t.primary, t.danger]) expect(contrast(c, t.bg)).toBeGreaterThanOrEqual(4.5);
     expect(contrast(t.danger, t.card)).toBeGreaterThanOrEqual(4.5);
     expect(contrast(dark ? '#1B1206' : '#FFFFFF', t.danger)).toBeGreaterThanOrEqual(4.5); // the words on a red button
-    // the active tab (header colours swapped in dark) stays readable
-    expect(contrast(dark ? t.header : t.headerText, dark ? t.headerText : t.header)).toBeGreaterThanOrEqual(strong);
+    // the tabs, on their plain strip, and the light button on a coloured band
+    for (const c of [t.text, t.muted]) expect(contrast(c, dark ? t.bg : t.card)).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(PAPER.bg, t.header)).toBeGreaterThanOrEqual(3);
+  });
+
+  test('the three bold looks joined on 30 Dec: a saved choice still means the same colours', () => {
+    expect(PALETTES.map((p) => p.id)).toEqual(expect.arrayContaining(['forest', 'coastal', 'outback', 'sunset', 'rainforest', 'reef', 'redearth', 'goldenhour', 'earth', 'gulf', 'afterdark']));
+    expect(new Set(PALETTES.map((p) => p.name)).size).toBe(PALETTES.length);
+    expect(themeFor('redearth', false).header).toBe('#C2441C'); // chosen as “Red Earth” before; shown as Ochre now
   });
 
   test('a palette changes only brand tokens: recording red and danger stay the same everywhere', () => {
     for (const p of PALETTES) for (const dark of [false, true]) {
-      expect(themeFor(p.id, dark).record).toBe(themeFor('forest', dark).record);
-      expect(themeFor(p.id, dark).danger).toBe(themeFor('forest', dark).danger);
-      expect(themeFor(p.id, dark).dark).toBe(dark);
+      const isDark = dark || ALWAYS_DARK.includes(p.id);
+      expect(themeFor(p.id, dark).record).toBe(themeFor('forest', isDark).record);
+      expect(themeFor(p.id, dark).danger).toBe(themeFor('forest', isDark).danger);
+      expect(themeFor(p.id, dark).dark).toBe(isDark);
     }
   });
 });

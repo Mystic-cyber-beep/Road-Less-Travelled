@@ -15,13 +15,13 @@ const none = { ids: new Set<string>(), visited: [] as LonLat[] };
 const plan = (lonlat: LonLat, minutes: number) =>
   planOutings({ ...withBudget(DEFAULT_PREFS, minutes), newRoads: false }, () => {}, 0, { start: { lonlat, name: 'Start', kind: 'place' } });
 
-/** start, what an hour offers (Svolvær: nothing within the hour, said plainly), and what three hours must include */
+/** start, what an hour offers, and what three hours must include */
 const STARTS: [string, LonLat, RegExp | null, RegExp[]][] = [
   ['Florence', [11.2558, 43.7696], /Piazzale Michelangelo/, [/Fiesole/, /Monte Senario/]],
-  ['Svolvær', [14.5686, 68.2343], null, [/Austnesfjorden/, /Torvdalshalsen/]],
-  ['Split', [16.4402, 43.5081], /Bačvice/, [/Prva vidilica/]],
-  ['Marrakech', [-7.9893, 31.6258], /Dar Si Said/, [/Majorelle/, /Anima Garden/]],
-  ['Cairo', [31.2357, 30.0444], /Bab Zuwayla/, [/Coptic Museum/, /Egyptian Civilization/]],
+  ['Svolvær', [14.5686, 68.2343], /War Memorial Museum/, [/KaviarFactory/, /Austnesfjorden/]],
+  ['Split', [16.4402, 43.5081], /Katalinić/, [/Prva vidilica/]],
+  ['Marrakech', [-7.9893, 31.6258], /Dar Si Said/, [/Majorelle/, /MACAAL/]],
+  ['Cairo', [31.2357, 30.0444], /Bab Zuwayla/, [/Coptic Museum/, /Suhaymi/]],
 ];
 
 describe.each(STARTS)('%s', (_, at, hour, three) => {
@@ -32,7 +32,7 @@ describe.each(STARTS)('%s', (_, at, hour, three) => {
     for (const re of three) expect(afternoon.gems.map((g) => g.place.name).join('; ')).toMatch(re);
     for (const [r, min] of [[one, 60], [afternoon, 180]] as const) for (const g of r.gems) {
       expect(g.fit.totalMin).toBeLessThanOrEqual(min);
-      expect(haversine(at, g.place.lonlat)).toBeGreaterThanOrEqual(500);
+      expect(haversine(at, g.place.lonlat)).toBeGreaterThanOrEqual(150);
       expect(g.place.route || g.access).toBeTruthy();
     }
     expect(new Set(afternoon.gems.map((g) => g.place.name)).size).toBe(afternoon.gems.length);

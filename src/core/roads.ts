@@ -51,6 +51,8 @@ export interface Way {
   ms?: number; // signed speed limit in km/h, where the map has a plain number (same)
   /** for directions only (same): t toll, f ford, d only for reaching places on it, n not for walking, r lanes change direction */
   x?: string;
+  /** whether to send someone down it on purpose (roadCare). Missing on roads saved before this was looked at: unknown, so never suggested */
+  cr?: number;
 }
 
 export function tileKeyFor(lon: number, lat: number): string {
@@ -92,6 +94,34 @@ export function isEligible(tags: Record<string, string>): boolean {
   return true;
 }
 
+/** roadCare: not a road to send a walker along; not one to send anybody down. */
+export const NO_FOOT = 1, KEEP_OUT = 2;
+const OPEN = ['yes', 'permissive', 'designated', 'public', 'official'];
+const kmhOf = (v: string | undefined): number | null => {
+  if (!v) return null;
+  if (/:(urban|living_street)$/.test(v)) return 50;
+  const m = /^(\d{1,3})( mph)?$/.exec(v);
+  return m ? +m[1] * (m[2] ? 1.609344 : 1) : null;
+};
+/**
+ * What the map says about sending a person down this road. Stricter than isEligible (which is whether a car
+ * may be there at all): anything short of plainly open is kept out, and a walker is only sent where the map
+ * shows a footpath, or the street is a quiet one. Saying nothing isn't a yes on a busy road.
+ */
+export function roadCare(t: Record<string, string>): number {
+  let care = 0;
+  const h = t.highway;
+  for (const k of ['access', 'vehicle', 'motor_vehicle', 'motorcar']) if ((t[k] && !OPEN.includes(t[k])) || t[`${k}:conditional`]) care |= KEEP_OUT;
+  if (h === 'track' || h === 'service' || h === 'road') care |= KEEP_OUT; // often somebody's land, whatever the map leaves out
+  if (t.ownership === 'private' || t.hazard || (t.ford && t.ford !== 'no') || /^(very_bad|horrible|very_horrible|impassable)$/.test(t.smoothness ?? '')) care |= KEEP_OUT;
+  if (t['foot:conditional'] || (t.foot && !OPEN.includes(t.foot)) || t.motorroad === 'yes' || /^(motorway|trunk)/.test(h)) return care | NO_FOOT;
+  const path = [t.sidewalk, t['sidewalk:both'], t['sidewalk:left'], t['sidewalk:right']].some((v) => v && !['no', 'none'].includes(v));
+  const kmh = kmhOf(t.maxspeed);
+  if (path || (t.foot && t.tunnel !== 'yes')) return care;
+  const quiet = h === 'living_street' || (h === 'residential' && (kmh ?? 50) <= 60) || (h === 'tertiary' && kmh != null && kmh <= 60) || (h === 'unclassified' && kmh != null && kmh <= 50);
+  return quiet && t.tunnel !== 'yes' ? care : care | NO_FOOT;
+}
+
 export function compactWay(w: RawWay): Way | null {
   if (!isEligible(w.tags)) return null;
   if (!w.nodes || !w.geometry || w.nodes.length < 2 || w.nodes.length !== w.geometry.length) return null;
@@ -116,6 +146,7 @@ export function compactWay(w: RawWay): Way | null {
   const surface = t.surface;
   if ((surface && UNSEALED.has(surface)) || (!surface && t.highway === 'track')) way.us = 1;
   if (t['4wd_only'] === 'yes' || t['4wd_only'] === 'recommended') way.fw = 1;
+  way.cr = roadCare(t);
   return way;
 }
 
@@ -174,6 +205,8 @@ export interface Piece {
   name?: string;
   unsealed: boolean;
   fourWd: boolean;
+  /** roadCare; missing = not known */
+  care?: number;
 }
 
 export function piecesOfWay(w: Way): Piece[] {
@@ -211,6 +244,7 @@ export function piecesOfWay(w: Way): Piece[] {
         name: w.nm,
         unsealed: !!w.us,
         fourWd: !!w.fw,
+        ...(w.cr != null ? { care: w.cr } : {}),
       });
     }
   }

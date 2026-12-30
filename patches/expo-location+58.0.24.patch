@@ -21,13 +21,22 @@ index 342934a..a884f88 100644
        }
  
 diff --git a/node_modules/expo-location/android/src/main/java/expo/modules/location/services/LocationTaskService.kt b/node_modules/expo-location/android/src/main/java/expo/modules/location/services/LocationTaskService.kt
-index 8f13054..1dde69a 100644
+index 8f13054..1be48a8 100644
 --- a/node_modules/expo-location/android/src/main/java/expo/modules/location/services/LocationTaskService.kt
 +++ b/node_modules/expo-location/android/src/main/java/expo/modules/location/services/LocationTaskService.kt
-@@ -54,12 +54,14 @@ class LocationTaskService : Service() {
+@@ -12,6 +12,7 @@ import android.os.Binder
+ import android.os.Build
+ import android.os.Bundle
+ import android.os.IBinder
++import android.os.SystemClock
+ import android.util.Log
+ 
+ class LocationTaskService : Service() {
+@@ -54,12 +55,15 @@ class LocationTaskService : Service() {
    }
  
    fun stop() {
++    isPromoted = false // it can live on while bound: asked for again, it has to come to the front again
 +    isAnyPromoted = false
      stopForeground(STOP_FOREGROUND_REMOVE)
      stopSelf()
@@ -39,15 +48,87 @@ index 8f13054..1dde69a 100644
      super.onDestroy()
    }
  
-@@ -74,6 +76,7 @@ class LocationTaskService : Service() {
+@@ -72,15 +76,59 @@ class LocationTaskService : Service() {
+ 
+   fun startForeground(serviceOptions: Bundle) {
      val notification = buildServiceNotification(serviceOptions)
-     startForeground(mServiceId, notification)
+-    startForeground(mServiceId, notification)
++    // Road Less Travelled: a quiet one has its own number. When the number changes, Android takes the old
++    // notification away, even if the new one's channel is turned off, so "Recording" can't be left behind.
++    val id = if (isQuiet(serviceOptions)) mServiceId + QUIET_OFFSET else mServiceId
++    startForeground(id, notification)
++    mShownId = id
++    mPostedAt = SystemClock.elapsedRealtime()
++    mWords = wordsOf(serviceOptions)
      isPromoted = true
 +    isAnyPromoted = true
++  }
++
++  /**
++   * Road Less Travelled: new options for a service that is already in front. Posting its notification
++   * again brings it back after someone has swiped it away, so that is only done when it says something
++   * new, and a quiet one (see isQuiet) stays away once swiped until a trip has been recorded.
++   */
++  fun update(serviceOptions: Bundle) {
++    if (isPromoted) {
++      if (wordsOf(serviceOptions) == mWords) return
++      // Only a quiet one stays away for a quiet one: a recording's is always replaced, or it could be left behind.
++      // Android may hold a service's notification back for 10 seconds, which looks the same as a swipe.
++      if (isQuiet(serviceOptions) && mShownId == mServiceId + QUIET_OFFSET && SystemClock.elapsedRealtime() - mPostedAt > 15_000 && !isShown()) {
++        mWords = wordsOf(serviceOptions) // so the next recording counts as something new
++        return
++      }
++    }
++    startForeground(serviceOptions)
    }
  
    //region private
-@@ -158,6 +161,11 @@ class LocationTaskService : Service() {
++  private var mWords: String? = null
++  private var mPostedAt = 0L
++  private var mShownId = mServiceId
++
++  private fun wordsOf(o: Bundle) = "${o.getString("notificationTitle")}\n${o.getString("notificationBody")}"
++
++  /** Road Less Travelled: waiting for a trip, or checking for one. These are asked for without a colour. */
++  private fun isQuiet(o: Bundle) = o.getString("notificationColor") == null
++
++  /** Is this service's notification still there? If the phone can't say, it is taken to be. */
++  private fun isShown(): Boolean = try {
++    val manager = getSystemService(NOTIFICATION_SERVICE) as NotificationManager
++    manager.activeNotifications.any { it.id == mShownId }
++  } catch (e: RuntimeException) {
++    true
++  }
++
+   @TargetApi(26)
+   private fun buildServiceNotification(serviceOptions: Bundle): Notification {
+-    prepareChannel(mChannelId)
+-    val builder = Notification.Builder(this, mChannelId)
++    // Quiet ones have their own channel, so they can be turned off without hiding a recording.
++    val channelId = if (isQuiet(serviceOptions)) QUIET_CHANNEL else mChannelId
++    if (channelId == QUIET_CHANNEL) prepareQuietChannel() else prepareChannel(channelId)
++    val builder = Notification.Builder(this, channelId)
+     val title = serviceOptions.getString("notificationTitle")
+     val body = serviceOptions.getString("notificationBody")
+     val color = colorStringToInteger(serviceOptions.getString("notificationColor"))
+@@ -138,6 +186,16 @@ class LocationTaskService : Service() {
+     }
+   }
+ 
++  @TargetApi(26)
++  private fun prepareQuietChannel() {
++    val manager = getSystemService(NOTIFICATION_SERVICE) as? NotificationManager ?: return
++    if (manager.getNotificationChannel(QUIET_CHANNEL) != null) return
++    val channel = NotificationChannel(QUIET_CHANNEL, "Waiting for your next trip", NotificationManager.IMPORTANCE_LOW)
++    channel.description = "You can turn this off. Trips still record by themselves."
++    channel.setShowBadge(false)
++    manager.createNotificationChannel(channel)
++  }
++
+   /**
+    * Returns the best available notification icon resource ID.
+    * Prefers the `notification_icon` drawable (configured via expo notifications config plugin) over `applicationInfo.icon`. The launcher icon is
+@@ -158,6 +216,15 @@ class LocationTaskService : Service() {
    } //endregion
  
    companion object {
@@ -55,6 +136,10 @@ index 8f13054..1dde69a 100644
 +    // (accuracy, notification) can be changed while the app is in the background.
 +    @Volatile
 +    var isAnyPromoted = false
++
++    /** Also named in src/services/tracking.ts. */
++    private const val QUIET_CHANNEL = "rlt-waiting"
++    private const val QUIET_OFFSET = 100_000
 +
      private const val TAG = "LocationTaskService"
      private var sServiceId = 481756
@@ -78,7 +163,7 @@ index 9deb854..1b316b0 100644
        mRegions[geofence.requestId]?.let {
          val data = PersistableBundle()
 diff --git a/node_modules/expo-location/android/src/main/java/expo/modules/location/taskConsumers/LocationTaskConsumer.kt b/node_modules/expo-location/android/src/main/java/expo/modules/location/taskConsumers/LocationTaskConsumer.kt
-index cec619a..054ee96 100644
+index cec619a..467c3fd 100644
 --- a/node_modules/expo-location/android/src/main/java/expo/modules/location/taskConsumers/LocationTaskConsumer.kt
 +++ b/node_modules/expo-location/android/src/main/java/expo/modules/location/taskConsumers/LocationTaskConsumer.kt
 @@ -59,11 +59,13 @@ class LocationTaskConsumer(context: Context, taskManagerUtils: TaskManagerUtilsI
@@ -110,6 +195,15 @@ index cec619a..054ee96 100644
      }
      val task = mTask ?: run {
        Log.w(TAG, "Location task is null")
+@@ -258,7 +262,7 @@ class LocationTaskConsumer(context: Context, taskManagerUtils: TaskManagerUtilsI
+     } else {
+       // Restart the service with new service options.
+       try {
+-        mService?.startForeground(options.getArguments(FOREGROUND_SERVICE_KEY).toBundle())
++        mService?.update(options.getArguments(FOREGROUND_SERVICE_KEY).toBundle())
+       } catch (e: RuntimeException) {
+         if (!LocationTaskService.isStartRejected(e)) {
+           throw e
 @@ -420,6 +424,25 @@ class LocationTaskConsumer(context: Context, taskManagerUtils: TaskManagerUtilsI
    } //endregion
  

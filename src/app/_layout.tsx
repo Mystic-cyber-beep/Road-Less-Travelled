@@ -1,5 +1,4 @@
 import { NAVIGATION, SHOW } from '../config/release';
-import { Barlow_700Bold } from '@expo-google-fonts/barlow';
 import { BarlowCondensed_500Medium, BarlowCondensed_700Bold } from '@expo-google-fonts/barlow-condensed';
 import { useFonts } from 'expo-font';
 import { Ionicons } from '@expo/vector-icons';
@@ -20,7 +19,7 @@ import { TRACING, touchWait, trace, traceStalls } from '../services/trace';
 import { useWantedFooter, useWantedStatusBar } from '../state/statusBar';
 import { setSystemButtons } from '../../modules/rlt-bars';
 import { useApp } from '../state/store';
-import { cardShadow, useTheme } from '../theme';
+import { BIG_FONT, cardShadow, useTheme } from '../theme';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
 traceStalls();
@@ -30,7 +29,9 @@ export default function RootLayout() {
   const t = useTheme();
   const bar = useWantedStatusBar() ?? (t.dark ? 'light' : 'dark');
   // Display type for headings; text falls back to the system font if loading fails.
-  useFonts({ Barlow_700Bold, BarlowCondensed_700Bold, BarlowCondensed_500Medium });
+  // Older screens ask for Barlow_700Bold by name: they get the same big lettering as the rest.
+  const big = require('../../assets/fonts/Overpass_900Black.ttf');
+  useFonts({ [BIG_FONT]: big, Barlow_700Bold: big, BarlowCondensed_700Bold, BarlowCondensed_500Medium });
   useEffect(() => {
     // the phone's own opening picture never stays up for long: the opening screen takes over
     const id = setTimeout(() => SplashScreen.hideAsync().catch(() => {}), 2500);
@@ -125,7 +126,7 @@ function AppStack() {
       screenOptions={{
         headerStyle: { backgroundColor: t.bg },
         headerTintColor: t.text,
-        headerTitleStyle: { fontFamily: 'Barlow_700Bold', fontSize: 19 },
+        headerTitleStyle: { fontFamily: BIG_FONT, fontSize: 19 },
         headerShadowVisible: false,
         // an iPhone takes it from the screen that is showing
         ...(Platform.OS === 'ios' ? { statusBarStyle: bar } : null),
@@ -159,6 +160,9 @@ function AppStack() {
       <Stack.Screen name="adventures" options={{ headerShown: false, ...noPad }} />
       <Stack.Screen name="challenge-new" options={{ title: 'New adventure' }} />
       <Stack.Screen name="gem-nearby" options={{ title: 'Find somewhere nearby' }} />
+      <Stack.Screen name="closer" options={{ headerShown: false, ...noPad }} />
+      <Stack.Screen name="how-long" options={{ headerShown: false, ...noPad }} />
+      <Stack.Screen name="new-street" options={{ headerShown: false, ...noPad }} />
       <Stack.Screen name="scenic-drives" options={{ title: 'Scenic drives' }} />
       <Stack.Screen name="place-reports" options={{ title: 'Reported places' }} />
       <Stack.Screen name="place-photos" options={{ title: 'Photos' }} />

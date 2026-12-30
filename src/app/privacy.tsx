@@ -1,12 +1,12 @@
 import { router } from 'expo-router';
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Alert, Linking, Platform, ScrollView } from 'react-native';
 import { Card, Divider, ListItem, Section, T } from '../components/ui';
 import { LEGAL } from '../config/legal';
 import { SHOW } from '../config/release';
 import { useEntitlement, storeName } from '../services/wanderer';
 import { initCloud } from '../services/cloud';
-import { deleteAllJourneys, deleteEverything, exportAll } from '../services/dataExport';
+import { clearOldExports, deleteAllJourneys, deleteEverything, exportAll, exportWarning, planExport, sizeText } from '../services/dataExport';
 import { findBackupFiles, importBackupFile, summaryText } from '../services/dataImport';
 import { useApp } from '../state/store';
 import { useTheme } from '../theme';
@@ -18,6 +18,10 @@ export default function Privacy() {
   // the stores bill it, so deleting the account can't stop it
   const stillPaying = plan.active && plan.willRenew && !plan.gift ? ` This doesn’t cancel your Wanderer subscription: cancel it in ${storeName()} first.` : '';
   const [busy, setBusy] = useState(false);
+  useEffect(() => { clearOldExports().catch(() => {}); }, []); // copies made for earlier exports don't stay on the phone
+  /** what a long export or restore is doing, in place of its description */
+  const [doing, setDoing] = useState<{ what: 'export' | 'restore'; text: string } | null>(null);
+  const step = (what: 'export' | 'restore', words: string) => (part: number) => setDoing({ what, text: `${words} ${Math.floor(part * 100)}%. Keep the app open.` });
   const guard = async (fn: () => Promise<void>) => {
     if (busy) return;
     setBusy(true);
@@ -27,8 +31,23 @@ export default function Privacy() {
       Alert.alert('Something went wrong', e?.message ?? String(e));
     } finally {
       setBusy(false);
+      setDoing(null);
     }
   };
+  const startExport = () => guard(async () => {
+    setDoing({ what: 'export', text: 'Adding up what you have…' });
+    const plan = await planExport();
+    const go = (photos: boolean) => guard(async () => {
+      setDoing({ what: 'export', text: 'Making your file… Keep the app open.' });
+      const { unread } = await exportAll(plan, photos, step('export', 'Making your file…'));
+      if (unread) Alert.alert('Some photos couldn’t be read', `${unread} photo${unread === 1 ? ' isn’t' : 's aren’t'} in the file. Everything else is.`);
+    });
+    Alert.alert('Export all my data?', exportWarning(plan), [
+      { text: 'Cancel', style: 'cancel' },
+      ...(plan.files.length ? [{ text: 'Without photos', onPress: () => { go(false); } }] : []),
+      { text: plan.files.length ? `With photos (${sizeText(plan.words + plan.photos)})` : 'Export', onPress: () => { go(!!plan.files.length); } },
+    ]);
+  });
 
   return (
     <ScrollView style={{ backgroundColor: t.bg }} contentContainerStyle={{ padding: 16, paddingBottom: 40 }}>
@@ -49,21 +68,21 @@ export default function Privacy() {
       </Section>
       <Section title="Your data">
         <Card style={{ paddingVertical: 4 }}>
-          <ListItem icon="download" title="Export all my data" subtitle="JSON (everything) and GPX (journeys). Save the JSON file somewhere safe, such as Downloads, to restore it later. Your own photos aren’t in it: copy those separately" onPress={() => guard(exportAll)} />
+          <ListItem icon="download" title="Export all my data" subtitle={doing?.what === 'export' ? doing.text : 'Everything you’ve recorded and saved, with your own photos if you like. You’ll see the size first. Save the file somewhere only you can open, to restore it later or on a new phone'} onPress={startExport} />
           <Divider />
-          <ListItem icon="cloud-upload" title="Restore from an export file" subtitle="Adds journeys, roads, discoveries and saved outings from a .json export. Never changes or deletes anything already here"
-            onPress={() => Alert.alert('Restore from an export file?', (Platform.OS === 'ios' ? 'Choose the .json export you saved in Files.' : 'Choose the folder where you saved the export (usually Download).') + ' Anything already on this phone is kept as it is; only what’s missing is added.', [
+          <ListItem icon="cloud-upload" title="Restore from an export file" subtitle={doing?.what === 'restore' ? doing.text : 'Adds back what’s missing from an export: trips, roads, places, pins, and photos if it has them. Never deletes anything already here'}
+            onPress={() => Alert.alert('Restore from an export file?', (Platform.OS === 'ios' ? 'Choose the export you saved in Files (.zip or .json).' : 'Choose the folder where you saved the export (usually Download).') + ' Anything already on this phone is kept as it is; only what’s missing is added.', [
               { text: 'Cancel', style: 'cancel' },
               { text: Platform.OS === 'ios' ? 'Choose file' : 'Choose folder', onPress: () => guard(async () => {
                 const files = await findBackupFiles();
                 if (!files) return;
                 if (!files.length) {
-                  Alert.alert('No export found there', 'Look for a file named like road-less-travelled-2026-12-25.json (from “Export all my data”), then choose the folder it is in.');
+                  Alert.alert('No export found there', 'Look for a file named like road-less-travelled-2026-12-25.json, or …-with-photos.zip (from “Export all my data”), then choose the folder it is in.');
                   return;
                 }
-                const restore = (uri: string) => guard(async () => Alert.alert('Restore finished', `${summaryText(await importBackupFile(uri))}\n\nOn a new phone, turn automatic recording and step counting on again in Profile: each phone has to allow them itself.`));
+                const restore = (uri: string) => guard(async () => { setDoing({ what: 'restore', text: 'Reading your file… Keep the app open.' }); Alert.alert('Restore finished', `${summaryText(await importBackupFile(uri, step('restore', 'Putting photos back…')))}\n\nOn a new phone, turn automatic recording and step counting on again in Profile: each phone has to allow them itself.`); });
                 Alert.alert('Which export?', files.length > 2 ? `${files.length} exports found; the two newest are shown.` : 'Newest first.', [
-                  ...files.slice(0, 2).map((f) => ({ text: f.name.replace(/^road-less-travelled-|\.json$/gi, ''), onPress: () => restore(f.uri) })),
+                  ...files.slice(0, 2).map((f) => ({ text: f.name.replace(/^road-less-travelled-|\.(json|zip)$/gi, '').replace('-with-photos', ', with photos'), onPress: () => restore(f.uri) })),
                   { text: 'Cancel', style: 'cancel' as const },
                 ]);
               }) },

@@ -2,7 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { Camera, CameraRef, Layer, Map, Marker } from '@maplibre/maplibre-react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import React, { memo, useEffect, useMemo, useRef, useState } from 'react';
-import { Image, View } from 'react-native';
+import { Image, View, useWindowDimensions } from 'react-native';
 import { Cam, facing } from '../core/chase';
 import { LonLat } from '../core/geo';
 import { guideCam, justDone, placeOn } from '../core/guideCam';
@@ -12,7 +12,7 @@ import { MarkerId, onFoot, spriteOf } from '../core/vehicleMarkers';
 import { ART } from '../data/markerArt';
 import { useLook } from '../services/mapLook';
 import { useMapNight, useMapStyle } from '../services/mapStyle';
-import { Poster, posterFor, usePosterChoice } from '../services/posterMap';
+import { Poster, posterFor, usePoster } from '../services/posterMap';
 import { MapSource } from './MapSource';
 import { useReduceMotion } from './TripMap';
 
@@ -21,8 +21,8 @@ const lineOf = (l: LonLat[]): GeoJSON.FeatureCollection => (l.length > 1 ? { typ
 const cap = { 'line-cap': 'round', 'line-join': 'round' } as const;
 const wide = (k: number) => ['interpolate', ['linear'], ['zoom'], 8, 3 * k, 13, 6 * k, 16, 13 * k, 19, 26 * k] as any;
 
-/** The poster map someone has chosen (Red Earth to begin with), or After dark when their map is set to night. */
-export function useGuidePoster(): Poster { const c = usePosterChoice(), night = useMapNight(); return posterFor(night ? 'dark' : c === 'plain' ? 'red' : c); }
+/** The poster map someone is using, or Red Earth (After dark at night) for someone on the everyday map: this screen is drawn around one. */
+export function useGuidePoster(): Poster { const p = usePoster(), night = useMapNight(); return p ?? posterFor(night ? 'dark' : 'red'); }
 
 interface Props {
   poster: Poster; plan: RoutePlan | null; to: LonLat; walk: boolean;
@@ -41,7 +41,7 @@ const LOW = 0.68;
  * the phone's own map glides under it, so nothing has to be redrawn for it to move.
  */
 export const GuideMap = memo(function GuideMap({ poster, plan, to, walk, live, height, under = 0 }: Props) {
-  const { look } = poster, mine = useLook(), still = useReduceMotion(), { onDidFailLoadingMap } = useMapStyle();
+  const { width } = useWindowDimensions(), { look } = poster, mine = useLook(), still = useReduceMotion(), { onDidFailLoadingMap } = useMapStyle();
   const cam = useRef<CameraRef>(null), at = useRef<Cam | null>(null), last = useRef(0);
   const [turned, setTurned] = useState(0);
   const chase = !!live && live.view.phase !== 'arrived' && !still, tall = chase ? Math.round(height * LOW * 2) : height;
@@ -50,12 +50,12 @@ export const GuideMap = memo(function GuideMap({ poster, plan, to, walk, live, h
   useEffect(() => {
     if (!live || !plan || !fix || live.view.phase === 'arrived') return;
     const ms = last.current ? Math.min(1500, Math.max(300, fix.t - last.current)) : 0; last.current = fix.t;
-    const c = guideCam(plan, live.nav, live.view, { at: fix.lonlat, speed: fix.speed, heading: fix.heading }, at.current, ms, walk);
+    const c = guideCam(plan, live.nav, live.view, { at: fix.lonlat, speed: fix.speed, heading: fix.heading }, at.current, ms, walk, width);
     const first = !at.current;
     at.current = c; setTurned(still ? 0 : c.bearing);
     if (still) cam.current?.jumpTo({ ...c, bearing: 0, pitch: 0 });
     else if (first) cam.current?.jumpTo(c);
-    else cam.current?.easeTo({ ...c, duration: ms + 80, easing: 'linear' });
+    else cam.current?.easeTo({ ...c, duration: ms + 60, easing: 'linear' });
   }, [fix?.t, plan]);
   // the whole way, from above
   const whole = !live || live.view.phase === 'arrived';

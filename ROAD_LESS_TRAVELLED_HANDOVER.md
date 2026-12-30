@@ -40,7 +40,7 @@
 - **Automatic recording:** a drive that starts right after Android closes the app can still be missed; Android gives no sure way round it. ☑️ In code for the next build: the app says so once when opened, and a trip whose app is closed part-way starts recording again further along. The gap is not filled in.
 - ☑️ **Short walks measured about 20 m short, and could lose their last 10 seconds of steps.** Both fixed in code, simulated only. Do the measured kilometre and 200 steps on the next build.
 - **Outing ideas sent the exact position to the public map server** in 1.0.139 and earlier. ☑️ Fixed in code: about 11 km squares now.
-- **New phone:** own photos are not in the export file. The app now says so before and after. A complete export with photos is not built.
+- ☑️ **New phone:** “Export all my data” can now include own photos and the profile picture in one .zip, saying the size and what it gives away first; restoring it brings them back. In code for the next build, simulated only. Photos on community posts aren't in it.
 - **Never measured on a real phone:** distance, time and steps.
 - **Apple:** Xcode 27 is required for uploads from April 2027.
 
@@ -75,7 +75,7 @@ in a separate copy on their own branch, kept off GitHub so they can't restart th
 | 8 Search and navigation (15:35, 15:45) | Finished | Search that forgives misspellings; `docs/NAVIGATION_FEASIBILITY.md`; directions prototype | ☑️ Search built, 852 tests pass, not seen on a phone. Directions: 🟡 made-up route and GPS only, no route service chosen, switched off except in a special test build. Spelling help is now on every place search box |
 | 9 Work reports and travel modes (15:02) | Finished | `docs/WORK_PILOT_CRITERIA.md`, `docs/design/work-report-sample.html`, `docs/TRAVEL_MODES.md` | Done, documents only. Found paused time counted as driving or stopped: ☑️ fixed for the next build, paused trips recalculated from their own points |
 
-**Kara to decide:** should roads of someone newly joining a family start unshared until they choose? (Recommended: yes. Existing members keep their setting.) Relatives' dates are no longer shown but still download to family phones; that needs its own fix.
+**Kara to decide:** should roads of someone newly joining a family start unshared until they choose? (Recommended: yes. Existing members keep their setting.) ☑️ Relatives' dates no longer download to family phones (fixed in code 30 Dec). Phones that already hold them keep them, and the server would still answer an altered app: closing that needs a server change.
 
 Work from teams 2 to 5 goes in the build **after** this beta. Their code is not in the candidate. All of it is now joined on the work branch: 913 automated tests pass together. Simulated-phone checks are running on 2bce1f6, before the latest place changes. No real phone has run it, and it replaces no download.
 
@@ -83,6 +83,7 @@ Work from teams 2 to 5 goes in the build **after** this beta. Their code is not 
 
 **The question for every screen: "Does this make me want to go?"** Kara's words: *"This whole app just needs to be so amazingly inviting to just want to explore life again"*, and *"I want people to want to go on this app every single day."* The name comes from always ending up on the same roads.
 - **Feed:** a daily scroll with an Instagram and Twitter feel, not one full screen at a time. People scroll, find really cool places, like them, save them and pin them. This replaces the one-post-per-screen design in the preview. New real things bring people back; never streaks, fake people or fake counts.
+- **Home is "Photo of the week":** someone's photo from the Feed, featured full screen, with small writing for where it is and who took it, a quiet "Take me there", and one big button to the map. It's there to inspire and to make people want to share photos. 🟡 Being built. Until community photos are switched on it uses our own checked, licensed photos with their real photographers. Later: only with the person's OK, public places only, checked by a person first, and removable. Still Kara's to decide: who picks it (suggested: Kara picks from the most loved each week).
 - **My Pins:** a Pinterest feel. A wall of photos and boards that is fun to collect.
 - **Left, right or straight** (new, 📋): no plan, a passenger calls the turns, and the map draws where you've been. Leans to new roads and, if chosen, dirt roads. The driver never touches the phone.
 - **I've got time** (new, 📋): somewhere unfamiliar with hours to spare, what is really good near here, and when to head back.
@@ -94,7 +95,18 @@ Work from teams 2 to 5 goes in the build **after** this beta. Their code is not 
 - 79 more places read on their official page: 30 South Australia, 9 New South Wales, 7 Italy, 6 Croatia, 6 Norway, 10 Morocco, 11 Egypt. No new photos: Wikimedia is limiting requests and was left alone.
 - Work report for a shift, day or week (hidden in store builds).
 - Recording: walks no longer measure about 20 m short; the last steps of a walk count; a trip can carry on after Android closes the app; a missed trip is said once, plainly; place searches no longer send an exact position.
-- The full check and first Android build with this code is running on GitHub (run 52744374681). The next simulated-phone run follows when the new Home and Feed are joined.
+- In-app directions for driving and walking, worked out on the phone with no service needed (up to 60 km by car, 12 km on foot), and search that forgives spelling everywhere. Test builds only; never tried on a road. **Cost for Kara to decide before a paid launch:** a route and search service, about US$20 to 80 a month (Stadia Maps suggested; prices to be confirmed). Nothing bought.
+- 39 more places in Bali, New Zealand and Nantucket, then 74 more in SA and NSW (Henley Beach, Morialta, Glenelg, the Hills towns, Wollongong, Newcastle), so 192 joined tonight, 432 checked records in all. An hour from Glenelg now offers 9 ideas instead of 3. Most of the new ones have no photo yet.
+- ☑️ **Closer than you think** (one checked place near you with a real photo), **A street you've never been down** (a loop of streets not on your map), and **How long have you got?** (what truly fits from here, with a head-back reminder if you switch it on).
+- ☑️ **The first minute:** choose your little person, vehicle and road colour, then "Show me somewhere close" or "Just start from here". No account needed; location is asked only then.
+- 34 more places in Norway, Italy, Croatia, Morocco and Egypt: 226 joined tonight, 466 checked records in all.
+- 🟡 **Trip films:** own videos at stops, a TV view, bus, train and ferry legs, and saving a trip as a video on Android are built on their own branch, not joined yet. The film is being remade in the bold look.
+- **Notifications are limited in one place** (`services/notices.ts`): apart from recording and the quiet waiting notice, at most one a day, none from 9 pm to 8 am. iPhone gets none.
+- **Export and restore with photos:** ☑️ one file with everything, photos, profile name, colour and picture included, brought back on a new phone without replacing anything there. The person sees the size and a plain privacy warning first. Tested with 3,000 made-up photos; not on a phone.
+- **Relatives' dates:** ☑️ family phones no longer download when or how often a road was driven. The server would still allow it to a changed app; closing that needs a server change Kara approves.
+- **"Ready for your next drive" notice** (Kara, from the Samsung: it pops up far too much). Cause: the app re-posted it every time it was opened or checked for a drive, undoing the swipe. Now it stays away once swiped until after the next trip, is no longer a bright green block, and has a "Turn that notice off" button; trips still record. ☑️ Not yet on a phone.
+- ☑️ **Home in the new look** renders in the real app code; My Pins is next.
+- ✅ All automated tests, the privacy checks and the first Android build with the new recording code passed on GitHub (run 52744374681); its simulated-phone part is still running. The next simulated-phone run follows when the new Home and Feed are joined.
 
 ## 30 Dec 22:00 — Kara wants wow; a bold new look (Kara: "Yes, perfect. I want to bring it to life.")
 
@@ -2715,6 +2727,8 @@ development.
 |---|---|
 | 30 Dec 2026, 22:25 | Feed becomes an everyday scroll and My Pins a photo wall, in Kara's words. Left, right or straight; I've got time; Come and get me added. Night map, 79 places, work report and recording fixes joined; full check running |
 | 30 Dec 2026, 22:05 | Kara approved the bold new look from a tap-through preview. Teams now 14: poster map, Let's go postcards, small steps and closer-than-you-think added; in-app directions and a saveable film made core |
+| 2026-12-30 (recording and reliability team, third round) | ☑️ The waiting notice reviewed: four cases fixed where it could be left saying “Recording”, or come and go wrongly. The one other alert is now at most once a day, never 9 pm to 8 am, no pop-up, with its own switch. Emulator check written, not yet run |
+| 2026-12-30 (recording and reliability team, second round) | ☑️ Export and restore can include own photos and the profile; family roads no longer bring dates. Simulated only, on `team/rec2`, not on any phone |
 | 2026-12-30 (recording and reliability team) | Short-walk distance and late steps fixed; a zone travels with each trip so a closed app can come back; missed trips are said plainly; outing searches no longer send the exact position; `docs/PHONE_TEST.md` shortened. All ☑️ simulated only, on `team/rec2` |
 | 30 Dec 2026, 21:40 | Server backup made, restored and proven identical; live sharing rehearsed on the copy, nothing added to the live server. My Trips passes on simulated Android. Two teams on the real-Samsung feedback |
 | 30 Dec 2026, 19:35 | Samsung update 1.0.135 built, checked and offered (same app code as iPhone beta 1.0.139). Next build no longer sends exact trip points to name a trip. Live sharing inside the app's own server proven on made-up data, not applied; decision with Kara |

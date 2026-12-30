@@ -13,6 +13,8 @@ appId: app.roadlesstravelled
 - runFlow: { when: { platform: Android }, commands: [hideKeyboard] }
 - runFlow: { when: { platform: iOS }, commands: [{ pressKey: Enter }] }
 - tapOn: 'Next'
-- extendedWaitUntil: { visible: 'Skip for now|Start exploring', timeout: 20000 }
-- tapOn: 'Skip for now|Start exploring'
+- extendedWaitUntil: { visible: 'How do you get about.*', timeout: 20000 }
+- tapOn: 'Next'
+- extendedWaitUntil: { visible: 'Skip for now', timeout: 20000 }
+- tapOn: 'Skip for now'
 - extendedWaitUntil: { visible: 'Explore', timeout: 60000 }

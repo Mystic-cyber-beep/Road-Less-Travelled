@@ -21,7 +21,7 @@ jest.mock('../roadData', () => ({
 }));
 const mockAsked: string[] = []; let mockElements: any[] = [];
 const mockRules = (q: string) => mockElements.filter((e) => (e.type === 'relation' ? q.includes('restriction') : !/type"="restriction/.test(q) || q.includes('^(motorway')));
-import { endGuidance, guidance, onFix, onPhone, startGuidance } from '../guidance';
+import { endGuidance, guidance, moveTo, onFix, onPhone, startGuidance } from '../guidance';
 import { phoneProvider, forgetPhoneRoads, junctionAhead, pickUpSpot, squareQuery } from '../phoneRoutes';
 import { NoRoute, getRoute, routeProvider } from '../routing';
 
@@ -54,6 +54,17 @@ test('a wrong turn with no reception: a new way by itself, telling nobody, and a
   expect(again).toBeGreaterThan(0); expect(lines.slice(again).join(' ')).not.toMatch(/off the route|Turn around/); // round the block, not back
   expect(guidance()!.plan.route.steps.map((x) => x.turn)).toEqual(['start', 'right', 'right', 'arrive']); // a square corner into another street is said
   expect(lines[lines.length - 1]).toBe('You’re at Made-up Falls');
+});
+
+test('somebody being picked up walks on: a new way to them, asking and fetching nothing', async () => {
+  const route = await getRoute({ from: m(0, 5), to: m(790, 600) });
+  startGuidance({ name: 'Someone', to: m(790, 600) }, route, { now: 0 });
+  for (const f of drive([m(0, 5), m(0, 100)], 1000)) onFix(f, f.t);
+  const asked = mockAsked.length, fetched = mockFetched.length;
+  expect(moveTo(m(800, 610), 9000)).toBe(false); // a few steps isn't a move
+  expect(moveTo(m(400, 1200), 9000)).toBe(true); await settle(); await settle();
+  expect(guidance()!.trip.to).toEqual(m(400, 1200)); expect(guidance()!.plan.to).toEqual(m(400, 1200)); expect(guidance()!.plan.route.steps.map((s) => s.road)).toContain('Loop Road');
+  expect([mockAsked.length, mockFetched.length]).toEqual([asked, fetched]);
 });
 
 test('nothing for it but to turn round: that is what is said', async () => {

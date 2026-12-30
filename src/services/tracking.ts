@@ -273,7 +273,24 @@ export async function requestTrackingPermissions(allTheTime = true): Promise<Per
   return permissionStatus();
 }
 
-/** What Google requires to be said in the app, just before the phone's own "all the time" question. The welcome screens say the same. */
+const BELL = 'asked:notifications';
+/** Android 13+: will the first Start ask about notifications by themselves (location is already allowed)? */
+export async function willAskToShow(): Promise<boolean> {
+  if (Platform.OS !== 'android' || Number(Platform.Version) < 33) return false;
+  if (await kvGet<boolean>(BELL, false)) return false;
+  const r = await bounded(async () => (await Location.getForegroundPermissionsAsync()).granted && !(await PermissionsAndroid.check('android.permission.POST_NOTIFICATIONS' as any)), 1500);
+  return r.state === 'done' && r.value;
+}
+/** Asked once, at the first Start by hand, so the notice that recording is on can be seen. Whatever the answer, Start goes ahead. */
+export async function askToShowRecording(): Promise<void> {
+  try {
+    if (!(await willAskToShow())) return;
+    await kvSet(BELL, true);
+    await PermissionsAndroid.request('android.permission.POST_NOTIFICATIONS' as any);
+  } catch {}
+}
+
+/** What Google requires to be said in the app, just before the phone's own "all the time" question. The only place that asks for it: the first screens don't. */
 export const LOCATION_DISCLOSURE = 'Road Less Travelled collects location data to record your drives and walks and colour in those roads, even when the app is closed or not in use. That is how automatic recording notices you setting off, and how recording carries on with your screen locked.\n\nYour location is never public. You can turn automatic recording off at any time.';
 
 /** Explain, and only if the person says yes, ask the phone for location all the time. */
@@ -283,6 +300,20 @@ export async function askAllTheTime(): Promise<PermissionStatus & { asked?: bool
   const yes = await new Promise<boolean>((done) => Alert.alert('Location, even when the app is closed', LOCATION_DISCLOSURE,
     [{ text: 'Not now', style: 'cancel', onPress: () => done(false) }, { text: 'Continue', onPress: () => done(true) }], { cancelable: true, onDismiss: () => done(false) }));
   return yes ? { ...(await requestTrackingPermissions()), asked: true } : now;
+}
+
+/** Android's own switch for the "waiting for your next trip" notice. A recording still shows its own. */
+export async function openWaitingNotice() {
+  try {
+    // Android opens an empty page for one that hasn't been shown yet. One already turned off stays off.
+    const N = require('expo-notifications');
+    await N.setNotificationChannelAsync('rlt-waiting', { name: 'Waiting for your next trip', importance: N.AndroidImportance.LOW, showBadge: false }).catch(() => {});
+    await require('expo-intent-launcher').startActivityAsync('android.settings.CHANNEL_NOTIFICATION_SETTINGS', {
+      extra: { 'android.provider.extra.APP_PACKAGE': 'app.roadlesstravelled', 'android.provider.extra.CHANNEL_ID': 'rlt-waiting' },
+    });
+  } catch {
+    await Linking.openSettings();
+  }
 }
 
 /** Opens Android's battery settings for this app so Samsung doesn't put it to sleep. */
@@ -314,7 +345,8 @@ export async function startUpdates(role: 'driver' | 'passenger', mode: 'manual' 
       distanceInterval: 75,
       pausesUpdatesAutomatically: false,
       showsBackgroundLocationIndicator: false,
-      foregroundService: { notificationTitle: title, notificationBody: body, notificationColor: '#2F6B4F', killServiceOnDestroy: false },
+      // no colour: a quiet notice, not put back once swiped away (patches/expo-location)
+      foregroundService: { notificationTitle: title, notificationBody: body, killServiceOnDestroy: false },
     });
     return;
   }
@@ -354,7 +386,7 @@ export async function startUpdates(role: 'driver' | 'passenger', mode: 'manual' 
     foregroundService: {
       notificationTitle: title,
       notificationBody: body,
-      notificationColor: '#2F6B4F',
+      ...(mode === 'checking' ? {} : { notificationColor: '#2F6B4F' }), // only checking: quiet, like waiting
       killServiceOnDestroy: false,
     },
   });

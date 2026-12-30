@@ -2,6 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import React from 'react';
 import { Pressable, ScrollView, View, useWindowDimensions } from 'react-native';
 import { PosterPicker } from '../components/PosterPicker';
+import { SHOW } from '../config/release';
 import { MarkerBadge } from '../components/LiveParts';
 import { Card, Section, T, ToggleRow } from '../components/ui';
 import { MARKERS, MARKER_LABEL, RESTS, Rest, WALKERS, onFoot, MarkerId } from '../core/vehicleMarkers';
@@ -31,7 +32,7 @@ export default function MapLookScreen() {
   const rests = RESTS.filter((r) => r !== 'dot' || (look.walk !== 'dot' && look.drive !== 'dot'));
   return (
     <ScrollView style={{ flex: 1, backgroundColor: t.bg }} contentContainerStyle={{ padding: 16, paddingBottom: 32 }}>
-      <PosterPicker />
+      {SHOW.posterMaps ? <Section title="Map look"><PosterPicker /></Section> : null}
       <T>Your marker faces the way you’re heading and keeps still when you stop. People you share with see the same one.</T>
       <Section title="When I drive">{grid(MARKERS.filter((m) => !onFoot(m)), look.drive, (m) => { setLook({ drive: m }).catch(() => {}); })}</Section>
       <Section title="When I walk">{grid([...WALKERS, 'dot'], look.walk, (m) => { setLook({ walk: m }).catch(() => {}); })}</Section>

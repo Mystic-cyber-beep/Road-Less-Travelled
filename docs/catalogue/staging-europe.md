@@ -9,6 +9,14 @@
 - **Seasons now work:** a place can carry the dates it can be reached, and the app does not suggest it outside them (Flydalsjuvet, Ørnesvingen and Gudbrandsjuvet use it).
 - No photo was added: Wikidata and Wikimedia Commons answered "too many requests", so we stopped. A second map position marked "seen in search results" was read there, not on that site.
 
+**Second round, 30 December.** 34 more places joined the app's data, mostly gentle ones: 18 in Norway (Lofoten and the scenic routes), 4 in Split, 6 in Tuscany, and 3 each in Marrakech and Cairo. Facilities are listed only where the official page states them.
+
+- **Svolvær** now has two choices within an hour: the war museum and Galleri Dagfinn Bakke.
+- **Held back:** the Fisherman's Wife and Linken walks. The statue and the hilltop each have only one position, and Linken's start has three that disagree. Nobody is sent there until a second position agrees.
+- **Marjan's paths and Sedlo watchtower** wait for a map position; the park's own site should have one.
+- **Positions read only in search results:** Sustipan, Katalinić hill, Vågan Church and Baron Empain Palace have two or more agreeing positions, but none is from a page we opened. Their official pages were opened and read.
+- **Still waiting:** Italy 9, Croatia 8, Norway 10.
+
 The rest of this page is the earlier check, kept for its notes. These 23 records come from the [second research pack](INTERNATIONAL_PILOTS_WAVE2_2026-12-30.md). The rules are the same as in [STAGING.md](STAGING.md); the records are `italy.json`, `croatia.json` and `norway.json` in `tools/catalogue/staging/`.
 
 **How it was checked.** Every official website tried was blocked from here, so each official statement was read **in a search summary, never on the page itself**. No photo was looked at. Photo authors and licences come from the pack.
