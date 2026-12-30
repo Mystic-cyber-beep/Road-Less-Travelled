@@ -39,7 +39,8 @@ interface Props {
   route?: LonLat[] | null;
   altRoute?: LonLat[] | LonLat[][] | null; // dashed line(s)
   destination?: LonLat | null;
-  track?: LonLat[] | null;
+  /** 'live': the trip being recorded, which draws itself as it grows without redrawing the map */
+  track?: LonLat[] | 'live' | null;
   follow?: boolean;
   onFollowChange?: (f: boolean) => void;
   onPress?: (p: LonLat) => void;

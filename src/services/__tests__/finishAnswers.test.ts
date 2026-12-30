@@ -1,0 +1,133 @@
+/**
+ * A drive couldn't be finished on a Samsung (30 Dec 2026): presses on Finish and Save were answered long after they
+ * were made. With a made-up week of city driving, the home-screen widgets' maps, drawn every four minutes of a trip
+ * with the app open, kept the app busy for most of a minute on a computer. Nothing here is anybody's real trip.
+ */
+const g = globalThis as any;
+jest.setTimeout(60_000);
+g.fetch = jest.fn(async () => ({ ok: false, status: 500, json: async () => ({}) }));
+jest.mock('../cloud', () => ({ initCloud: async () => {}, getClient: () => null }));
+const sent = jest.fn();
+jest.mock('../../widgets', () => ({ widgetsDirectory: null, updateRoadWidgets: (...a: any[]) => sent(...a) }));
+const noted = jest.fn();
+jest.mock('../incidents', () => ({ ...jest.requireActual('../incidents'), note: (...a: any[]) => noted(...a) }));
+
+import { tileKeyFor } from '../../core/roads';
+const RN = require('react-native'), FS = require('expo-file-system/legacy');
+const dbm = require('../../data/db') as typeof import('../../data/db');
+const { store } = require('../../state/store') as typeof import('../../state/store');
+const W = require('../widgets') as typeof import('../widgets'), P = require('../processing') as typeof import('../processing');
+const at: [number, number] = [100.02, 10.02];
+const trip = (o: object = {}) => ({ journeyId: 'now', state: 'recording' as const, seg: 0, startedAt: Date.now() - 480_000, role: 'driver' as const, ...o });
+const turn = () => new Promise((r) => setImmediate(r));
+const pictures = async () => ((await FS.readDirectoryAsync(`${FS.documentDirectory}ExpoWidgets/`).catch(() => [])) as string[]).filter((f) => f.endsWith('.png'));
+const wrote = jest.spyOn(FS, 'writeAsStringAsync');
+// what the phone's own answers are like: each comes in a later turn
+const info = FS.getInfoAsync; let asked = 0, onAsk: (n: number) => void = () => {};
+jest.spyOn(FS, 'getInfoAsync').mockImplementation(async (...a: any[]) => { await turn(); onAsk(++asked); return info(...a); });
+
+beforeAll(async () => {
+  const db = await dbm.getDb();
+  const ways = Array.from({ length: 300 }, (_, i) => ({ id: i + 1, n: [i * 10, i * 10 + 1, i * 10 + 2], c: [[at[0] + i * 1e-4, at[1]], [at[0] + i * 1e-4, at[1] + 0.001], [at[0] + i * 1e-4, at[1] + 0.002]], h: 'residential', nm: 'A street', ok: 1, u: 0 }));
+  for (let x = -1; x <= 1; x++) for (let y = -1; y <= 1; y++) await db.runAsync('INSERT INTO road_tiles (key, fetched_at, data) VALUES (?, ?, ?)', tileKeyFor(at[0] + x * 0.05, at[1] + y * 0.05), Date.now(), JSON.stringify(ways));
+  for (let i = 0; i < 400; i++) await db.runAsync("INSERT INTO explored (user_id, piece_id, way_id, seq, lon1, lat1, lon2, lat2, len, first_at, last_at) VALUES ('local', ?, ?, 0, ?, ?, ?, ?, 30, 1, 1)", `p${i}`, i, at[0] + i * 3e-4, at[1], at[0] + (i + 1) * 3e-4, at[1]);
+});
+beforeEach(() => { onAsk = () => {}; wrote.mockClear(); sent.mockClear(); store.set({ recording: null, live: { ...store.get().live, track: [at] } }); RN.AppState.currentState = 'active'; });
+afterAll(() => { store.set({ recording: null }); });
+
+test('during a trip no widget map is drawn, open or not, and the widgets still get the distance', async () => {
+  store.set({ recording: trip() });
+  for (const state of ['active', 'background']) {
+    RN.AppState.currentState = state;
+    await W.updateWidgets(false); await W.updateWidgets(true); await W.updateWidgets(true, true);
+  }
+  expect(wrote).not.toHaveBeenCalled();
+  expect(sent).toHaveBeenCalledTimes(6);
+  expect(sent.mock.calls[5][0]).toMatchObject({ mode: 'recording', action: 'Stop' });
+});
+
+test('with the app open they wait; on leaving they are drawn, stop when it is opened again, and carry on next time', async () => {
+  await W.updateWidgets(true);
+  expect(wrote).not.toHaveBeenCalled();
+  RN.AppState.currentState = 'background';
+  onAsk = () => { if (wrote.mock.calls.length === 1) RN.AppState.currentState = 'active'; }; // back as the second is being drawn
+  await W.updateWidgets(false);
+  expect(wrote).toHaveBeenCalledTimes(1);
+  expect(sent.mock.calls.at(-1)![0].mapLight).toBeNull(); // no half-finished set
+  onAsk = () => {}; RN.AppState.currentState = 'background';
+  await W.updateWidgets(false);
+  expect(wrote).toHaveBeenCalledTimes(4); // the other three, not all four again
+  expect(await pictures()).toHaveLength(4);
+  expect(sent.mock.calls.at(-1)![0].mapLight).toMatch(/map-light-\d+\.png$/);
+});
+
+test('a trip starting while they are drawn stops them, and the last set stays', async () => {
+  const before = await pictures();
+  RN.AppState.currentState = 'background';
+  const from = asked; onAsk = (n) => { if (n > from + 4) store.set({ recording: trip() }); };
+  await W.updateWidgets(true);
+  expect(wrote).not.toHaveBeenCalled();
+  expect(await pictures()).toEqual(before);
+  expect(sent.mock.calls.at(-1)![0].mapLight).toMatch(/\.png$/);
+});
+
+test('earlier trips are not worked through while one is recorded with the app open; they are afterwards', async () => {
+  const db = await dbm.getDb(), state = async () => (await db.getFirstAsync<{ status: string }>("SELECT status FROM journeys WHERE id = 'old'"))!.status;
+  await db.runAsync("INSERT INTO journeys (id, user_id, started_at, ended_at, status, updated_at) VALUES ('old', 'local', 1, 2, 'pending', 1)");
+  store.set({ recording: trip() });
+  const later = jest.spyOn(g, 'setTimeout');
+  await P.processPending();
+  expect(await state()).toBe('pending');
+  store.set({ recording: trip({ seg: 1 }) }); // still going
+  expect(later.mock.calls.some((c) => c[1] === 60_000)).toBe(false);
+  store.set({ recording: null });
+  const due = later.mock.calls.filter((c) => c[1] === 60_000);
+  later.mockRestore();
+  expect(due).toHaveLength(1);
+  (due[0][0] as () => void)();
+  for (let i = 0; i < 200 && (await state()) === 'pending'; i++) await turn();
+  expect(await state()).toBe('complete');
+  // behind another app or with the screen off there is nobody to keep waiting: as before
+  await db.runAsync("UPDATE journeys SET status = 'pending' WHERE id = 'old'");
+  store.set({ recording: trip() }); RN.AppState.currentState = 'background';
+  await new Promise((r) => setTimeout(r, 20)); await P.processPending();
+  expect(await state()).toBe('complete');
+});
+
+test('saved squares of road are unpacked one at a time, with room for a press between', async () => {
+  const R = require('../roadData') as typeof import('../roadData'); R.resetRoadMemory();
+  const keys = (await (await dbm.getDb()).getAllAsync<{ key: string }>('SELECT key FROM road_tiles')).map((r) => r.key);
+  const parse = JSON.parse; let n = 0, most = 0, on = true;
+  JSON.parse = ((t: string, ...a: any[]) => { if (t.length > 10_000) most = Math.max(most, ++n); return (parse as any)(t, ...a); }) as any;
+  (async () => { while (on) { await turn(); n = 0; } })();
+  try { expect((await R.loadNetwork(keys)).pieces.length).toBeGreaterThan(0); } finally { JSON.parse = parse; on = false; }
+  expect(most).toBe(1);
+});
+
+test('positions do not change what the map screen listens to; pausing and finishing do', () => {
+  const { tripShape } = require('../../state/trip') as typeof import('../../state/trip');
+  const a = tripShape({ recording: trip({ stop: { lastFixAt: 1 } }) as any });
+  expect(tripShape({ recording: trip({ stop: { lastFixAt: 2 }, seg: 3 }) as any })).toBe(a);
+  expect(tripShape({ recording: { ...trip(), state: 'paused' } })).not.toBe(a);
+  expect(tripShape({ recording: null })).toBeNull();
+});
+
+test('a freeze far into a trip is noted, with what was going on', async () => {
+  const worker = process.env.JEST_WORKER_ID; delete process.env.JEST_WORKER_ID;
+  jest.useFakeTimers();
+  try {
+    const D = require('../diagnostics') as typeof import('../diagnostics');
+    D.startTrace();
+    jest.advanceTimersByTime(20 * 60_000); // the watch after opening ended long ago
+    store.set({ recording: trip() });
+    jest.advanceTimersByTime(30 * 60_000); noted.mockClear();
+    const freeze = () => { jest.setSystemTime(Date.now() + 9000); jest.advanceTimersByTime(250); };
+    freeze();
+    expect(noted).toHaveBeenCalledWith('stall', { ms: 9000, d: 'during a trip' });
+    let end!: () => void; const job = D.during('widget maps', () => new Promise<void>((r) => { end = r; }));
+    freeze(); end(); await job;
+    expect(noted).toHaveBeenLastCalledWith('stall', { ms: 9000, d: 'widget maps' });
+    store.set({ recording: null }); jest.advanceTimersByTime(1000); noted.mockClear(); freeze();
+    expect(noted).not.toHaveBeenCalled();
+  } finally { jest.useRealTimers(); process.env.JEST_WORKER_ID = worker; }
+});
