@@ -146,7 +146,7 @@ function AppStack() {
       <Stack.Screen name="add-link" options={{ title: 'Add from a link' }} />
       <Stack.Screen name="adventures" options={{ headerShown: false, ...noPad }} />
       <Stack.Screen name="challenge-new" options={{ title: 'New adventure' }} />
-      <Stack.Screen name="gem-nearby" options={{ title: 'Hidden gem nearby' }} />
+      <Stack.Screen name="gem-nearby" options={{ title: 'Find somewhere nearby' }} />
       <Stack.Screen name="scenic-drives" options={{ title: 'Scenic drives' }} />
       <Stack.Screen name="place-reports" options={{ title: 'Reported places' }} />
       <Stack.Screen name="place-photos" options={{ title: 'Photos' }} />

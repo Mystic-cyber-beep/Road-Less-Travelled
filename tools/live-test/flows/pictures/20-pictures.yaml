@@ -47,7 +47,7 @@ appId: app.roadlesstravelled
 # the free places server is sometimes too busy: ask once or twice more, as a person would
 - repeat:
     times: 2
-    while: { visible: 'No connection to the places server.*' }
+    while: { visible: 'We couldn.t look up more places just now.*' }
     commands:
       - scrollUntilVisible: { element: 'Plan again', direction: UP, centerElement: true, timeout: 60000 }
       - tapOn: 'Plan again'

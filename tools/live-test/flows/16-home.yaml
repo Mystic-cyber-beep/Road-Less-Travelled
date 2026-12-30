@@ -1,0 +1,37 @@
+# The Home tab always means Home, whichever tab you come from and even after opening the map; and a
+# newcomer can find a place nearby and a scenic drive from the words on Home alone
+appId: app.roadlesstravelled
+---
+- runFlow: warm-up.yaml
+- runFlow: clear.yaml
+- runFlow: { when: { notVisible: 'Start recording' }, commands: [{ tapOn: { text: 'Home.*', index: 0 } }] }
+- extendedWaitUntil: { visible: 'Start recording', timeout: 30000 }
+- takeScreenshot: 16-home
+# the map, then another tab, then Home
+- tapOn: 'Open map'
+- extendedWaitUntil: { visible: 'Follow my location', timeout: 30000 }
+- tapOn: { text: 'Journeys.*', index: 0 }
+- extendedWaitUntil: { notVisible: 'Follow my location', timeout: 30000 }
+- tapOn: { text: 'Home.*', index: 0 }
+- extendedWaitUntil: { visible: 'Start recording', timeout: 30000 }
+- assertVisible: 'Find somewhere nearby'
+# and once more, from Discover
+- tapOn: 'Open map'
+- extendedWaitUntil: { visible: 'Follow my location', timeout: 30000 }
+- tapOn: { text: 'Discover.*', index: 0 }
+- extendedWaitUntil: { visible: 'Plan an outing', timeout: 30000 }
+- takeScreenshot: 16-discover
+- tapOn: { text: 'Home.*', index: 0 }
+- extendedWaitUntil: { visible: 'Start recording', timeout: 30000 }
+# somewhere nearby, with an hour
+- tapOn: 'Find somewhere nearby'
+- extendedWaitUntil: { visible: '1 hour in all', timeout: 30000 }
+- tapOn: '1 hour in all'
+- extendedWaitUntil: { visible: '(About|Needs about) .* in all.*', timeout: 60000 }
+- takeScreenshot: 16-one-hour
+- runFlow: clear.yaml
+- extendedWaitUntil: { visible: 'Scenic drives', timeout: 30000 }
+- tapOn: 'Scenic drives'
+- extendedWaitUntil: { visible: '.*Onkaparinga Valley Scenic Drive.*', timeout: 60000 }
+- takeScreenshot: 16-scenic
+- runFlow: clear.yaml

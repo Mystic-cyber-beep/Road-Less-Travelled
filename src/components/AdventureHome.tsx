@@ -32,7 +32,7 @@ export interface HomeHero {
 
 /**
  * The parked / cold-launch Home: the approved brand board as a working screen. Forest masthead with
- * the mark and wordmark, a large real licensed photo with an amber Explore action, quick record and
+ * the mark and wordmark, a large real licensed photo with the amber Plan an outing action, quick record and
  * wander, and a tappable preview of your own explored roads that opens the live map.
  */
 export function AdventureHome({ hero, nearby, here, version, week, km, autoLine, onOpenMap, onStart, onWander, onPlace, extra }: {
@@ -72,7 +72,7 @@ export function AdventureHome({ hero, nearby, here, version, week, km, autoLine,
           </Row>
         </View>
 
-        {/* Hero photo with the Explore action */}
+        {/* Hero photo with the Plan an outing action */}
         <View style={{ height: heroH, backgroundColor: t.header, overflow: 'hidden' }}>
           {hero?.photo ? (
             <Pressable onPress={() => onPlace(hero.place)} accessibilityRole="imagebutton" accessibilityLabel={`Photo of ${placeLabel(hero.place)}`}>
@@ -102,9 +102,9 @@ export function AdventureHome({ hero, nearby, here, version, week, km, autoLine,
                 </T>
               ) : <T style={{ color: '#E8E2D4', fontSize: 14 }}>Real places worth the detour, near you or wherever you’re headed.</T>}
             </Pressable>
-            <Pressable onPress={() => router.push('/plan')} accessibilityRole="button" accessibilityLabel="Explore: find an adventure"
+            <Pressable onPress={() => router.push('/plan')} accessibilityRole="button" accessibilityLabel="Plan an outing"
               style={({ pressed }) => [{ height: 56, borderRadius: 14, backgroundColor: t.cta, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 22 }, pressed && { opacity: 0.9 }]}>
-              <T style={{ color: t.ctaText, fontFamily: 'BarlowCondensed_700Bold', fontSize: 21, letterSpacing: 3 }}>EXPLORE</T>
+              <T style={{ color: t.ctaText, fontFamily: 'BarlowCondensed_700Bold', fontSize: 21, letterSpacing: 2 }}>PLAN AN OUTING</T>
               <Ionicons name="arrow-forward" size={24} color={t.ctaText} />
             </Pressable>
           </View>
@@ -116,17 +116,14 @@ export function AdventureHome({ hero, nearby, here, version, week, km, autoLine,
           {/* Quick actions */}
           <Row gap={10}>
             <Button title="Start recording" icon="play" onPress={onStart} style={{ flex: 1 }} />
-            <Button title="Just wander" icon="compass" kind="secondary" onPress={onWander} style={{ flex: 1 }} />
+            <Button title="Open map" icon="map" kind="secondary" onPress={onOpenMap} style={{ flex: 1 }} />
           </Row>
-          <Row gap={10}>
-            <Button title="Hidden gem nearby" icon="diamond-outline" kind="cta" onPress={() => router.push('/gem-nearby')} style={{ flex: 1.6, paddingHorizontal: 10 }} />
-            <Button title="My Pins" icon="bookmarks" kind="secondary" onPress={() => router.dismissTo('/boards')} style={{ flex: 1, paddingHorizontal: 10 }} />
-          </Row>
+          <Button title="Find somewhere nearby" icon="diamond-outline" kind="cta" onPress={() => router.push('/gem-nearby')} />
           <Row gap={10}>
             <Button title="Scenic drives" icon="car-sport-outline" kind="secondary" onPress={() => router.push('/scenic-drives')} style={{ flex: 1 }} />
-            {SHOW.live ? <Button title="Share live" icon="navigate-circle-outline" kind="secondary" onPress={() => router.push('/live')} style={{ flex: 1 }} />
-              : <Button title="Offline maps" icon="cloud-download-outline" kind="secondary" onPress={() => router.push('/offline')} style={{ flex: 1 }} />}
+            <Button title="Just wander" icon="compass" kind="secondary" onPress={onWander} style={{ flex: 1 }} />
           </Row>
+          {SHOW.live ? <Button title="Share live" icon="navigate-circle-outline" kind="secondary" onPress={() => router.push('/live')} /> : null}
 
           {/* Your map */}
           <Pressable onPress={onOpenMap} accessibilityRole="button" accessibilityLabel="Open the live map"

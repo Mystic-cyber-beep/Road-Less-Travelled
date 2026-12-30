@@ -67,11 +67,12 @@ export default function GemNearby() {
   return (
     <ScrollView style={{ flex: 1, backgroundColor: t.bg }} contentContainerStyle={{ padding: 16, gap: 14, paddingBottom: 48 }}>
       <View style={{ gap: 4 }}>
-        <T variant="eyebrow">Find a hidden gem nearby</T>
+        <T variant="eyebrow">Find somewhere nearby</T>
         <T variant="display">Where to from here?</T>
-        <T variant="small">Only places that are checked, or confirmed by two independent records. No guesses from a map tag.</T>
+        <T variant="small">Only places we’ve checked, or that two separate records confirm.</T>
       </View>
-      <Row gap={8}>
+      <T variant="label">Time for the whole outing</T>
+      <Row gap={8} style={{ marginTop: -6 }}>
         {GEM_TIMES.map((g) => (
           <Pressable key={g.min} onPress={() => setMinutes(g.min)} accessibilityRole="radio" accessibilityState={{ selected: minutes === g.min }} accessibilityLabel={`${g.label} in all`}
             style={{ flex: 1, alignItems: 'center', paddingVertical: 10, borderRadius: radius.pill, backgroundColor: minutes === g.min ? t.primary : t.card, borderWidth: 1, borderColor: minutes === g.min ? t.primary : t.border }}>
@@ -85,23 +86,27 @@ export default function GemNearby() {
         ))}
         <Chip on={vehicle === '4wd'} label={vehicle === '4wd' ? '4WD' : 'Ordinary car'} icon="car-outline" onPress={() => setVehicle(vehicle === '2wd' ? '4wd' : '2wd')} />
       </Row>
-      <T variant="small">{`The whole outing fits: the drive there and back (padded, because it's estimated), any walk from the car park both ways, about 40 minutes there and a buffer. ${here ? (here.exact ? 'From where you are now.' : 'From the middle of the map you were browsing.') : ''}`}</T>
+      <T variant="small">{`There, a look around and home again. ${here ? (here.exact ? 'From where you are now.' : 'From the middle of the map you were browsing.') : ''}`}</T>
       {busy ? <Row><ActivityIndicator color={t.primary} /><T variant="small">Checking verified places near you…</T></Row> : null}
       {error ? <Card><T>{error}</T></Card> : null}
-      {!busy && res && (res.tooLong || res.fourWd) ? (
-        <T variant="small" color={t.muted}>{[res.tooLong ? `${res.tooLong} verified place${res.tooLong === 1 ? '' : 's'} left out because the drive and walk wouldn't fit` : '', res.fourWd ? `${res.fourWd} need${res.fourWd === 1 ? 's' : ''} a 4WD` : ''].filter(Boolean).join(' · ')}</T>
-      ) : null}
+      {!busy && res?.fourWd ? <T variant="small" color={t.muted}>{`${res.fourWd} more need${res.fourWd === 1 ? 's' : ''} a 4WD`}</T> : null}
       {!busy && res && !shown.length ? (
         <Card style={{ gap: 8 }}>
-          <T style={{ fontWeight: '800' }}>No verified places within reach yet</T>
-          <T variant="small">{`Rather than send you somewhere unchecked, nothing is suggested. ${res.unverifiedNearby ? `There are ${res.unverifiedNearby} map-only places nearby that haven’t been verified (in Discover, under “Also show unverified map places”).` : 'Coverage here is still thin.'} Allow more time, or try again from somewhere else.`}</T>
-          <Row gap={8}>
-            {minutes < 240 ? <Button title="Allow more time" icon="time-outline" kind="secondary" size="sm" onPress={() => setMinutes(minutes === 60 ? 120 : 240)} /> : null}
-            <Button title="Show ones I skipped" icon="refresh" kind="ghost" size="sm" onPress={async () => { await resetDismissed(); load(); }} />
+          <T style={{ fontWeight: '800' }}>{res.longer.length ? `Nothing checked fits ${minutes === 240 ? 'half a day' : fmtMin(minutes)} from here` : 'No checked places near here yet'}</T>
+          <T variant="small">{res.longer.length ? 'The closest ones are below, with how long each really takes.' : `We’re still adding places in this area.${res.unverifiedNearby ? ' Discover can show places from the map that nobody has checked yet.' : ''}`}</T>
+          <Row gap={8} style={{ flexWrap: 'wrap' }}>
+            {minutes < 240 ? <Button title="More time" icon="time-outline" kind="secondary" size="sm" onPress={() => setMinutes(minutes === 60 ? 120 : 240)} /> : null}
+            <Button title="Bring back skipped" icon="refresh" kind="ghost" size="sm" onPress={async () => { await resetDismissed(); load(); }} />
           </Row>
         </Card>
       ) : null}
       {shown.map((g) => <GemCard key={g.place.id} g={g} width={width - 32} />)}
+      {!busy && res && res.gems.length < 3 && res.longer.length ? (
+        <>
+          {shown.length ? <T variant="label">With a little longer</T> : null}
+          {res.longer.map((g) => <GemCard key={g.place.id} g={g} width={width - 32} longer />)}
+        </>
+      ) : null}
       {shown.length ? <Button title="Show me something different" icon="shuffle" kind="secondary" onPress={different} /> : null}
       <T variant="small" center color={t.muted}>Drive times are estimates from straight-line distance, not a routed journey. Check access, closures, tides and fire danger before you go.</T>
     </ScrollView>
@@ -119,7 +124,7 @@ function Chip({ on, label, icon, onPress }: { on: boolean; label: string; icon: 
   );
 }
 
-function GemCard({ g, width }: { g: Gem; width: number }) {
+function GemCard({ g, width, longer }: { g: Gem; width: number; longer?: boolean }) {
   const t = useTheme();
   const k = PLACE_KINDS[g.place.kind];
   return (
@@ -129,8 +134,8 @@ function GemCard({ g, width }: { g: Gem; width: number }) {
         <Row gap={8}><Ionicons name={k.icon as any} size={14} color={k.color} /><T variant="eyebrow" color={t.accentText}>{k.label}</T></Row>
         <T style={{ fontFamily: 'Barlow_700Bold', fontSize: 21, lineHeight: 26 }}>{g.place.name}</T>
         <TierLine p={g.place} />
-        <T variant="small" style={{ fontWeight: '700', color: t.text }}>{`About ${fmtMin(g.fit.totalMin)} in all · ${fmtKm(g.km * 1000, 0)} away`}</T>
-        <T variant="small" color={t.muted}>{[`${fmtMin(g.fit.parts.drive)} driving there and back${g.fit.approximate ? ' (estimate)' : ''}`, g.fit.parts.walk ? `${fmtMin(g.fit.parts.walk)} walking there and back` : '', `${fmtMin(g.fit.parts.stay)} there`].filter(Boolean).join(' · ')}</T>
+        <T variant="small" style={{ fontWeight: '700', color: t.text }}>{`${longer ? 'Needs about' : 'About'} ${fmtMin(g.fit.totalMin)} in all · ${fmtKm(g.km * 1000, 0)} away`}</T>
+        <T variant="small" color={t.muted}>{[`${fmtMin(g.fit.parts.drive)} driving${g.place.route ? ', the road included' : ' there and back'}${g.fit.approximate ? ' (estimate)' : ''}`, g.fit.parts.walk ? `${fmtMin(g.fit.parts.walk)} walking there and back` : '', g.fit.parts.stay ? `${fmtMin(g.fit.parts.stay)} there` : ''].filter(Boolean).join(' · ')}</T>
         <T variant="small">{g.why}</T>
         {g.access ? <Row gap={6} style={{ alignItems: 'flex-start' }}><Ionicons name="key-outline" size={14} color={t.muted} style={{ marginTop: 2 }} /><T variant="small" style={{ flex: 1 }}>{g.access}</T></Row> : null}
         {g.walk ? <Row gap={6} style={{ alignItems: 'flex-start' }}><Ionicons name="walk-outline" size={14} color={t.muted} style={{ marginTop: 2 }} /><T variant="small" style={{ flex: 1 }}>{g.walk}</T></Row> : null}

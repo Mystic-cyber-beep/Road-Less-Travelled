@@ -77,13 +77,15 @@ no paid APIs.
 
 ## The current set (exact counts)
 
-**24 curated destinations**, all reviewed: 22 in South Australia across 9 regions, 2 in Bali (pilot). Each has an openly licensed Wikimedia Commons photo that was looked at (20 are also in the Photo of the week rotation). They sit alongside 30 older photo-only entries in the same file (13 of them with a reviewed photo).
+**27 curated destinations**, all reviewed: 25 in South Australia across 9 regions, 2 in Bali (pilot). Each has an openly licensed Wikimedia Commons photo that was looked at (20 are also in the Photo of the week rotation). They sit alongside 27 older photo-only entries in the same file (10 of them with a reviewed photo).
+
+30 December: Semaphore, Henley and Brighton beaches added for short outings from the coast (their evidence is not in the totals below).
 
 By region and main kind:
 
 | Region | waterfall | beach | lookout | reserve | heritage | Total |
 | --- | --- | --- | --- | --- | --- | --- |
-| Adelaide & the coast |  |  |  | 1 |  | 1 |
+| Adelaide & the coast |  | 3 |  | 1 |  | 4 |
 | Adelaide Hills |  |  |  | 1 |  | 1 |
 | Fleurieu Peninsula | 1 | 3 |  | 2 | 1 | 7 |
 | Barossa & Gawler |  |  | 2 |  |  | 2 |
@@ -93,9 +95,16 @@ By region and main kind:
 | Limestone Coast |  |  | 1 | 3 |  | 4 |
 | Flinders Ranges |  |  | 1 |  |  | 1 |
 | Bali (pilot) | 1 |  | 1 |  |  | 2 |
-| **All** | 2 | 5 | 6 | 8 | 3 | **24** |
+| **All** | 2 | 8 | 6 | 8 | 3 | **27** |
 
 Evidence behind them: 26 knowledge, 24 photo, 22 map, 13 wikidata, 3 official records; 22 are pinned to their OpenStreetMap record, 13 to a Wikidata item, and 3 have an official page the catalogue build confirmed names the place.
+
+### Waiting (asked for by the family, 30 December)
+
+- **Garden Island boardwalk, Port Adelaide**: the council page (as a search result quotes it) lists a boardwalk, car park, toilets and public boat ramp, dogs under control. Needs: an exact map point, a viewed photo, current access. Never suggest the restricted parts of Torrens Island.
+- **Mount Lofty Summit, Windy Point, Mount Barker Summit**: real public lookouts; each needs a photo with a licence record (Wikimedia was refusing requests from the build machine). Mount Barker's car park gates close around dusk; Mount Lofty's car park charges.
+- **Glenelg Jetty**: the council closed it for pile repairs from 24 November 2026, expected back by 12 December. Confirm it reopened first.
+- **Old Norton Summit Road**: a scenic drive that needs a checked point on the road itself, or maps would send people up the main road instead.
 
 ### Every curated destination
 

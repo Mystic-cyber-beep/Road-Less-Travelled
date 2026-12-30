@@ -83,7 +83,7 @@ export function Button({ title, onPress, icon, kind = 'primary', size = 'md', di
       onPressOut={TRACING ? () => trace('press-out', { title }) : undefined}
       onPress={TRACING && onPress ? (e) => { trace('press', { title }); onPress(e); } : onPress}
       style={({ pressed }) => [
-        { height: h, borderRadius: size === 'xl' ? radius.lg : radius.pill, backgroundColor: bg, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', paddingHorizontal: size === 'sm' ? 14 : 20, gap: 8 },
+        { height: h, borderRadius: size === 'xl' ? radius.lg : radius.pill, backgroundColor: bg, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', paddingHorizontal: size === 'sm' ? 14 : 20, gap: 8, maxWidth: '100%' },
         kind === 'ghost' && { borderWidth: 1.5, borderColor: t.border },
         (disabled || loading) && { opacity: 0.5 },
         pressed && { transform: [{ scale: 0.98 }], opacity: 0.9 },
@@ -91,7 +91,7 @@ export function Button({ title, onPress, icon, kind = 'primary', size = 'md', di
       ]}
     >
       {loading ? <ActivityIndicator color={fg} /> : icon ? <Ionicons name={icon} size={fs + 4} color={fg} /> : null}
-      <Text style={{ color: fg, fontSize: fs, fontWeight: '700', letterSpacing: kind === 'cta' ? 0.4 : 0 }} numberOfLines={1}>{title}</Text>
+      <Text style={{ color: fg, fontSize: fs, fontWeight: '700', letterSpacing: kind === 'cta' ? 0.4 : 0, flexShrink: 1 }} numberOfLines={1}>{title}</Text>
     </Pressable>
   );
 }

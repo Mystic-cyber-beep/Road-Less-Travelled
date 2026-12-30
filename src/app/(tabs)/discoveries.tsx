@@ -148,15 +148,16 @@ export default function Discoveries() {
             </ScreenHeader>
             {tab === 'community' ? <CommunityHeader f={feedF} setF={setFeedF} /> : null}
             {tab !== 'community' && tab !== 'wish' ? (
-              <Pressable onPress={() => router.push('/scenic-drives')} accessibilityRole="button" accessibilityLabel="Scenic drives: Road Less Travelled picks"
-                style={{ marginHorizontal: 16, marginTop: 12, flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, borderRadius: radius.md, backgroundColor: t.header }}>
-                <Ionicons name="car-sport" size={24} color={t.cta} />
-                <View style={{ flex: 1 }}>
-                  <T style={{ color: '#fff', fontWeight: '800' }}>Scenic drives</T>
-                  <T variant="small" style={{ color: '#D9D4C7' }}>Coastal roads, hills and long routes · our picks</T>
-                </View>
-                <Ionicons name="chevron-forward" size={18} color="#D9D4C7" />
-              </Pressable>
+              // the same three words as Home, so each has one name everywhere
+              <Row gap={8} style={{ marginHorizontal: 16, marginTop: 12, alignItems: 'stretch' }}>
+                {([['Find somewhere nearby', 'diamond', '/gem-nearby'], ['Scenic drives', 'car-sport', '/scenic-drives'], ['Plan an outing', 'time', '/plan']] as const).map(([label, icon, to]) => (
+                  <Pressable key={to} onPress={() => router.push(to)} accessibilityRole="button" accessibilityLabel={label}
+                    style={({ pressed }) => [{ flex: 1, alignItems: 'center', gap: 6, paddingVertical: 14, paddingHorizontal: 6, borderRadius: radius.md, backgroundColor: t.header }, pressed && { opacity: 0.85 }]}>
+                    <Ionicons name={icon} size={24} color={t.cta} />
+                    <T variant="small" center style={{ color: '#fff', fontWeight: '800' }}>{label}</T>
+                  </Pressable>
+                ))}
+              </Row>
             ) : null}
             {tab === 'wish' ? (
               <Pressable onPress={() => router.dismissTo('/boards')} accessibilityRole="button" style={{ marginHorizontal: 16, flexDirection: 'row', alignItems: 'center', gap: 10, padding: 12, borderRadius: radius.md, backgroundColor: t.card, borderWidth: 1, borderColor: t.cta }}>

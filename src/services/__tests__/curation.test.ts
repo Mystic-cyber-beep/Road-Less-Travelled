@@ -32,7 +32,7 @@ describe('the curated destination list', () => {
       expect(Math.abs(c.lonlat[0] - e.near[0]) + Math.abs(c.lonlat[1] - e.near[1])).toBeLessThan(0.05);
       // evidence with dates, and a photo check among them
       expect(c.evidence.length).toBeGreaterThan(1);
-      for (const ev of c.evidence) expect(ev.checked).toMatch(/^2026-12-2\d$/);
+      for (const ev of c.evidence) expect(ev.checked).toMatch(/^2026-12-(2\d|3[01])$/);
       expect(c.evidence.some((ev) => ev.level === 'photo')).toBe(true);
       // a development session never claims to be a person
       expect(c.reviewedBy).toMatch(/development session/);

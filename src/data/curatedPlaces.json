@@ -821,13 +821,62 @@
     "beach"
    ],
    "near": [
-    138.515,
-    -35.017
+    138.51318,
+    -35.01746
    ],
    "km": 1,
    "reviewed": true,
-   "file": "File:Brighton Jetty Sth Australia - panoramio.jpg",
-   "note": "Brighton Jetty"
+   "file": "File:Brighton Beach (50332680816).jpg",
+   "note": "Brighton jetty from above, waves crossing the sand on both sides",
+   "photo": {
+    "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/5/58/Brighton_Beach_%2850332680816%29.jpg/960px-Brighton_Beach_%2850332680816%29.jpg",
+    "author": "Luke Anderson from Adelaide, Australia",
+    "licence": "CC BY 2.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by/2.0",
+    "page": "https://commons.wikimedia.org/wiki/File:Brighton_Beach_(50332680816).jpg"
+   },
+   "curation": {
+    "lonlat": [
+     138.51318,
+     -35.01746
+    ],
+    "placeId": "osm:w29222096",
+    "region": "adelaide",
+    "country": "AU",
+    "why": "A calm, sandy beach with a slim jetty reaching out over the shallows, and Jetty Road’s cafés a few steps away.",
+    "access": "Free, open beach. Parking is on nearby streets: check the signs. Check council notices for jetty works.",
+    "evidence": [
+     {
+      "source": "OpenStreetMap, via the bundled catalogue",
+      "ref": "osm:w29222096",
+      "checked": "2026-12-30",
+      "level": "map",
+      "note": "the map record of this exact place (last edited 2024-02-28); coordinates from it"
+     },
+     {
+      "source": "City of Holdfast Bay council notices",
+      "ref": "https://www.holdfast.sa.gov.au/",
+      "checked": "2026-12-30",
+      "level": "knowledge",
+      "note": "no closure of Brighton jetty found in current notices (Glenelg jetty was closed for repairs from 24 November 2026, so it is not added) (read as a search summary, not the page itself)"
+     },
+     {
+      "source": "Wikimedia Commons",
+      "ref": "https://commons.wikimedia.org/wiki/File:Brighton_Beach_(50332680816).jpg",
+      "checked": "2026-12-30",
+      "level": "photo",
+      "note": "thumbnail viewed: Brighton jetty from above, waves crossing the sand on both sides. Licence and author as the catalogue build recorded them from Commons"
+     },
+     {
+      "source": "Reviewer’s knowledge",
+      "checked": "2026-12-30",
+      "level": "knowledge",
+      "note": "why and access written in our own words; council pages are not reachable from the build machine: confirm the jetty is open before promoting live"
+     }
+    ],
+    "reviewedBy": "development session (web checks and photo viewed)",
+    "reviewedAt": "2026-12-30"
+   }
   },
   {
    "id": "henley-beach",
@@ -839,13 +888,70 @@
     "beach"
    ],
    "near": [
-    138.493,
-    -34.92
+    138.49333,
+    -34.92169
    ],
    "km": 1,
    "reviewed": true,
-   "file": "File:HENLEY BEACH JETTY - panoramio.jpg",
-   "note": "Henley Beach jetty"
+   "file": "File:Henley-Beach-helicopter-2099.jpg",
+   "note": "the beach and surf line looking along the coast, people on the sand and pines behind",
+   "photo": {
+    "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/5/59/Henley-Beach-helicopter-2099.jpg/960px-Henley-Beach-helicopter-2099.jpg",
+    "author": "Vmenkov",
+    "licence": "CC BY-SA 3.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+    "page": "https://commons.wikimedia.org/wiki/File:Henley-Beach-helicopter-2099.jpg"
+   },
+   "curation": {
+    "lonlat": [
+     138.49333,
+     -34.92169
+    ],
+    "placeId": "osm:r9095868",
+    "wikidata": "Q12059873",
+    "region": "adelaide",
+    "country": "AU",
+    "why": "A broad city beach that faces the sunset, with a jetty to stroll and a square of cafés opening straight onto the sand.",
+    "access": "Free, open beach. The square is busy on warm evenings, so allow time to park. Check council notices for jetty works.",
+    "evidence": [
+     {
+      "source": "OpenStreetMap, via the bundled catalogue",
+      "ref": "osm:r9095868",
+      "checked": "2026-12-30",
+      "level": "map",
+      "note": "the map record of this exact place (last edited 2026-09-02); coordinates from it"
+     },
+     {
+      "source": "Wikidata",
+      "ref": "Q12059873",
+      "checked": "2026-12-30",
+      "level": "wikidata",
+      "note": "item linked from the map record (catalogue build); not re-fetched in this session"
+     },
+     {
+      "source": "Adelaide City Guide: beaches",
+      "ref": "https://www.adelaidecityguide.com/best-beaches-adelaide/",
+      "checked": "2026-12-30",
+      "level": "knowledge",
+      "note": "describes the jetty and the redeveloped Henley Square (read as a search summary, not the page itself)"
+     },
+     {
+      "source": "Wikimedia Commons",
+      "ref": "https://commons.wikimedia.org/wiki/File:Henley-Beach-helicopter-2099.jpg",
+      "checked": "2026-12-30",
+      "level": "photo",
+      "note": "thumbnail viewed: the beach and surf line looking along the coast, people on the sand and pines behind. Licence and author as the catalogue build recorded them from Commons"
+     },
+     {
+      "source": "Reviewer’s knowledge",
+      "checked": "2026-12-30",
+      "level": "knowledge",
+      "note": "why and access written in our own words; council pages are not reachable from the build machine: confirm the jetty is open before promoting live"
+     }
+    ],
+    "reviewedBy": "development session (web checks and photo viewed)",
+    "reviewedAt": "2026-12-30"
+   }
   },
   {
    "id": "semaphore-beach",
@@ -857,21 +963,61 @@
     "beach"
    ],
    "near": [
-    138.479,
-    -34.839
+    138.47698,
+    -34.83757
    ],
    "km": 1,
    "reviewed": true,
-   "file": "File:Semaphore SA 5019, Australia - panoramio (1).jpg",
-   "note": "The Semaphore jetty from the beach",
+   "file": "File:Semaphore Jetty, Adelaide (DSCF4231).jpg",
+   "note": "Semaphore Jetty across a wide beach at low tide, with someone flying a kite",
    "photo": {
-    "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/3/33/Semaphore_SA_5019%2C_Australia_-_panoramio_%281%29.jpg/960px-Semaphore_SA_5019%2C_Australia_-_panoramio_%281%29.jpg",
-    "author": "Matthew Summerton",
-    "licence": "CC BY-SA 3.0",
-    "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
-    "page": "https://commons.wikimedia.org/wiki/File:Semaphore_SA_5019,_Australia_-_panoramio_(1).jpg",
-    "width": 960,
-    "height": 716
+    "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/7/72/Semaphore_Jetty%2C_Adelaide_%28DSCF4231%29.jpg/960px-Semaphore_Jetty%2C_Adelaide_%28DSCF4231%29.jpg",
+    "author": "Yu Chu Chin",
+    "licence": "CC BY-SA 4.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "page": "https://commons.wikimedia.org/wiki/File:Semaphore_Jetty,_Adelaide_(DSCF4231).jpg"
+   },
+   "curation": {
+    "lonlat": [
+     138.47698,
+     -34.83757
+    ],
+    "placeId": "osm:w29222191",
+    "region": "adelaide",
+    "country": "AU",
+    "why": "A long timber jetty over a wide, shallow beach where the tide leaves warm pools, with an old seaside main street right behind it.",
+    "access": "Free, open beach. Parking and toilets on the foreshore. Check council notices for jetty works.",
+    "evidence": [
+     {
+      "source": "OpenStreetMap, via the bundled catalogue",
+      "ref": "osm:w29222191",
+      "checked": "2026-12-30",
+      "level": "map",
+      "note": "the map record of this exact place (last edited 2024-03-30); coordinates from it"
+     },
+     {
+      "source": "Surf Life Saving Beachsafe: Semaphore",
+      "ref": "https://beachsafe.org.au/beach/sa/port-adelaide-enfield/semaphore-south/semaphore",
+      "checked": "2026-12-30",
+      "level": "knowledge",
+      "note": "lists the beach, parking and toilets, and says two jetties cross it at Semaphore and Largs Bay (read as a search summary, not the page itself)"
+     },
+     {
+      "source": "Wikimedia Commons",
+      "ref": "https://commons.wikimedia.org/wiki/File:Semaphore_Jetty,_Adelaide_(DSCF4231).jpg",
+      "checked": "2026-12-30",
+      "level": "photo",
+      "note": "thumbnail viewed: Semaphore Jetty across a wide beach at low tide, with someone flying a kite. Licence and author as the catalogue build recorded them from Commons"
+     },
+     {
+      "source": "Reviewer’s knowledge",
+      "checked": "2026-12-30",
+      "level": "knowledge",
+      "note": "why and access written in our own words; council pages are not reachable from the build machine: confirm the jetty is open before promoting live"
+     }
+    ],
+    "reviewedBy": "development session (web checks and photo viewed)",
+    "reviewedAt": "2026-12-30"
    }
   },
   {

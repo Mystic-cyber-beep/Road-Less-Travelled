@@ -1,5 +1,5 @@
 import { LonLat, haversine } from '../core/geo';
-import { DEFAULT_PREFS, cautionsFor, legEstimate } from '../core/outings';
+import { DEFAULT_PREFS, cautionsFor, legEstimate, scenicMin } from '../core/outings';
 import { Place, THEMED_KINDS, mergeSamePlaces, whyGo } from '../core/places';
 import { Verdict } from '../core/verification';
 import { Fit, gemFit } from '../core/gemFit';
@@ -35,7 +35,7 @@ export interface Gem {
   photo: boolean;
 }
 
-/** How far each time allows (one-way drive, minutes): about a third of the time each way. */
+/** The time for the whole outing, home again included. */
 export const GEM_TIMES = [{ min: 60, label: '1 hour' }, { min: 120, label: '2 hours' }, { min: 240, label: 'Half day' }];
 
 const DISMISSED = 'gems:nearby:dismissed';
@@ -43,32 +43,35 @@ export const dismissedGems = () => kvGet<string[]>(DISMISSED, []);
 export async function dismissGems(ids: string[]) { await kvSet(DISMISSED, [...new Set([...(await dismissedGems()), ...ids])].slice(-300)); }
 export async function resetDismissed() { await kvSet(DISMISSED, []); }
 
-export async function gemsNear(here: LonLat, minutes: number, exclude: { ids: Set<string>; visited: LonLat[] }, vehicle: '2wd' | '4wd' = '2wd'): Promise<{ gems: Gem[]; checked: number; unverifiedNearby: number; tooLong: number; fourWd: number }> {
+export async function gemsNear(here: LonLat, minutes: number, exclude: { ids: Set<string>; visited: LonLat[] }, vehicle: '2wd' | '4wd' = '2wd'): Promise<{ gems: Gem[]; longer: Gem[]; checked: number; unverifiedNearby: number; fourWd: number }> {
   await loadReports().catch(() => []);
-  const maxDrive = Math.max(15, Math.round(minutes / 3));
-  const reachKm = Math.min(120, maxDrive * 1.1);
+  // wide enough to offer the nearest checked places when nothing fits; what fits is decided below
+  const reachKm = Math.min(120, Math.max(60, minutes * 0.4));
   const pool = mergeSamePlaces([
     ...curatedNear(here, reachKm),
     ...catalogueIn(boxAround(here, reachKm)).map(asPlace),
     ...scenicPlaces().filter((d) => haversine(here, d.lonlat) <= reachKm * 1000),
   ].filter((p) => p.name && !THEMED_KINDS.includes(p.kind)), haversine);
-  const out: Gem[] = [];
-  let unverifiedNearby = 0, tooLong = 0, fourWd = 0;
+  const out: Gem[] = [], longer: Gem[] = [];
+  let unverifiedNearby = 0, fourWd = 0;
   for (const p of pool) {
     const v = verdictFor(p);
-    if (v === 'unverified') { unverifiedNearby++; continue; }
+    if (v === 'unverified') { if (haversine(here, p.lonlat) < 25_000) unverifiedNearby++; continue; }
     if (v === 'rejected') continue;
     if (exclude.ids.has(p.id) || exclude.visited.some((ll) => haversine(ll, p.lonlat) < 250)) continue;
     const leg = legEstimate(here, p.lonlat);
-    if (leg.min > maxDrive || haversine(here, p.lonlat) < 500) continue;
+    // where you already are is no outing, but a scenic drive can start on the doorstep
+    if (!p.route && haversine(here, p.lonlat) < 500) continue;
     const cur = curatedFor(p);
     const note = cur ? plannerNote(cur) : null;
-    const fit = gemFit({ driveMin: leg.min, routed: false, walkMin: cur?.curation.walk?.min, access: cur?.curation.access, vehicle }, minutes);
-    if (!fit.fits) { if (fit.reason === '4wd-only') fourWd++; else tooLong++; continue; }
+    // a scenic drive: to its start, along the road, and home from where it ends
+    const road = p.route ? { driveMin: (leg.min + legEstimate(p.route.to, here).min) / 2, routeMin: scenicMin(p.route.km) } : null;
+    const fit = gemFit({ driveMin: leg.min, routed: false, kind: p.kind, ...road, walkMin: cur?.curation.walk?.min, access: cur?.curation.access, vehicle }, minutes);
+    if (fit.reason === '4wd-only') { fourWd++; continue; }
     const own = arrivalFor(p);
     const arr = own && (vehicle === '4wd' || own.vehicle === '2wd') ? own : null;
     const wd = p.wikidata;
-    out.push({
+    (fit.fits ? out : longer).push({
       place: p, verdict: v, km: leg.km, driveMin: leg.min,
       why: cur?.curation.why ?? p.info.description ?? whyGo(p),
       ...(note?.access ? { access: note.access } : {}), ...(note?.walk ? { walk: note.walk } : {}),
@@ -87,5 +90,6 @@ export async function gemsNear(here: LonLat, minutes: number, exclude: { ids: Se
     if (varied.filter((x) => x.place.kind === g.place.kind).length >= 2 && out.some((o) => !varied.includes(o) && !varied.some((v) => v.place.kind === o.place.kind))) continue;
     varied.push(g);
   }
-  return { gems: varied, checked: pool.length, unverifiedNearby, tooLong, fourWd };
+  longer.sort((a, b) => a.fit.totalMin - b.fit.totalMin);
+  return { gems: varied, longer: longer.slice(0, 3), checked: pool.length, unverifiedNearby, fourWd };
 }

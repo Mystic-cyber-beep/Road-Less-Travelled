@@ -176,7 +176,7 @@ function Planner() {
         <View style={{ gap: 14, marginTop: 6 }} onLayout={(e) => { resultsY.current = e.nativeEvent.layout.y; }}>
           <T variant="displaySm">{result.direct?.tooLong ? 'The drive alone is longer than your time'
             : result.outings.length ? `${result.direct ? 'Stops on the way' : 'Outings worth the trip'} in ${fmtBudget(result.budgetMin ?? budgetMinutes(prefs))}` : `Nothing worthwhile fits in ${fmtBudget(result.budgetMin ?? budgetMinutes(prefs))}`}</T>
-          {result.offline ? <T variant="small" color={t.accent}>No connection to the places server, so these use places already saved on your phone.</T> : null}
+          {result.offline ? <T variant="small" color={t.accent}>We couldn’t look up more places just now, so these use the ones already on your phone.</T> : null}
           {!result.outings.length ? (
             <Card style={{ gap: 8 }}>
               <T variant="small">{result.direct?.tooLong ? 'No stops have been invented to fill the gap:' : `Rather than send you somewhere ordinary, here’s what might help (${result.searched} places checked):`}</T>

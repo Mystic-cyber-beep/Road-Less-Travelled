@@ -163,8 +163,9 @@ export default function ExploreScreen() {
   useEffect(() => { if (focus) setHome(false); }, [focus]);
   const mapRequest = useApp((s) => s.mapRequest);
   useEffect(() => { if (mapRequest) setHome(false); }, [mapRequest]);
-  // tapping the Home tab again returns to Home; Android back on the map goes Home before leaving the app
-  useEffect(() => navigation.addListener('tabPress' as any, () => { if (navigation.isFocused() && !store.get().recording) setHome(true); }), [navigation]);
+  // the Home tab always means Home, from the map or from any other tab (the map keeps its place
+  // underneath, and Open map returns to it); while recording it shows the live map. Android back on the map goes Home before leaving the app
+  useEffect(() => navigation.addListener('tabPress' as any, () => { if (!store.get().recording) setHome(true); }), [navigation]);
   useFocusEffect(useCallback(() => {
     const sub = BackHandler.addEventListener('hardwareBackPress', () => {
       if (!home && !store.get().recording && panel.kind === 'none') { setHome(true); return true; }
