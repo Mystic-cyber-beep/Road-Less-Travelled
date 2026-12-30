@@ -112,7 +112,11 @@ async function startServices(me: Me, db: Awaited<ReturnType<typeof getDb>>) {
     })().catch(() => {});
   }, 8000);
   // driving time for journeys from before it was measured, worked out from their own fixes
-  setTimeout(() => { require('./driveTimes').backfillDriveTimes().then((n: number) => { if (n) require('../state/store').bumpData(); }).catch(() => {}); }, 10_000);
+  // (and, once, for trips whose paused time had been counted as driving or stopped)
+  setTimeout(() => {
+    const times = require('./driveTimes') as typeof import('./driveTimes');
+    for (const work of [times.backfillDriveTimes, times.recountPausedTimes]) work().then((n) => { if (n) require('../state/store').bumpData(); }).catch(() => {});
+  }, 10_000);
   // journeys recorded in the background before the account had loaded belong to this phone's account
   if (me.id !== 'local') {
     for (const t of ['journeys', 'discoveries']) await db.runAsync(`UPDATE ${t} SET user_id = ?, synced = 0 WHERE user_id = 'local'`, me.id).catch(() => {});

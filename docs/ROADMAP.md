@@ -162,6 +162,10 @@ Kara's six phases are kept, with two changes:
   navigation app). Shared albums, achievement celebrations, and seasonal and community
   challenges.
 - Advanced recaps, offline map packs, more widgets, and international marketing.
+- Work report v1: optional shift start and end; the worker reviews and saves their own file
+  (`docs/WORK_PILOT_CRITERIA.md`). Employer sharing only after real-phone accuracy, legal advice and Kara's yes.
+- Travel modes after hand-entered flights: public transport labels, separate passenger totals (`docs/TRAVEL_MODES.md`).
+  Adult sharing abroad only after the two-phone test passes.
 
 ### The smallest worthwhile commercial version (v1.0)
 - Map plus manual and automatic recording, offline, and widgets.

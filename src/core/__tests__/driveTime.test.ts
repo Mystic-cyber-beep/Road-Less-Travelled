@@ -1,4 +1,4 @@
-import { driveTime, sumDriveTime } from '../driveTime';
+import { driveTime, legs, sumDriveTime } from '../driveTime';
 
 const LAT0 = -34.9, LON0 = 138.6;
 const M = 1 / 111_320; // degrees of latitude per metre
@@ -74,5 +74,47 @@ describe('driving time from recorded fixes', () => {
       { moving_ms: null, est_ms: null, started_at: 2_000_000, ended_at: 2_300_000 },
     ]);
     expect(s).toEqual({ movingMs: 900_000, estMs: 360_000, unknown: 1, overlapping: 0 });
+  });
+});
+
+describe('time the person pressed Pause', () => {
+  const seg = (n: number, pts: { t: number; lat: number; lon: number }[]) => pts.map((p) => ({ ...p, seg: n }));
+  const min = (ms: number) => Math.round(ms / 60_000);
+  /** 5 min driving, `mins` paused while the phone moved `m` metres, 5 min driving */
+  const trip = (mins: number, m: number) => {
+    const a = leg({ t: T0, y: 0 }, 301, 14);
+    const b = leg({ t: a.end.t + mins * 60_000, y: a.end.y + m }, 301, 14);
+    return [...seg(0, a.pts), ...seg(1, b.pts)];
+  };
+
+  test.each([['in one spot', 20, 0], ['while the phone moved', 20, 8000], ['for a minute', 1, 0]])('paused %s: neither driving, stopped nor estimated', (_n, mins, m) => {
+    const r = driveTime(trip(mins, m));
+    expect(min(r.movingMs)).toBe(10);
+    expect(r).toMatchObject({ stoppedMs: 0, estMs: 0, estM: 0 });
+    expect(min(r.pausedMs)).toBe(mins);
+    expect(r.movingMs + r.stoppedMs + r.pausedMs).toBe(r.spanMs);
+  });
+
+  test('parked, then paused in the same spot: only the unpaused part is a stop', () => {
+    const a = leg({ t: T0, y: 0 }, 300, 14), park = leg(a.end, 300, 0);
+    const back = leg({ t: park.end.t + 1_200_000, y: park.end.y }, 300, 14);
+    const pts = [...seg(0, a.pts), ...seg(0, park.pts), ...seg(1, back.pts)];
+    const r = driveTime(pts);
+    expect([min(r.movingMs), min(r.stoppedMs), min(r.pausedMs)]).toEqual([10, 5, 20]);
+    const l = legs(pts);
+    expect(l).toHaveLength(2);
+    expect([min(l[0].stopMs!), min(l[0].pausedMs!)]).toEqual([5, 20]);
+  });
+
+  test('the drives of an outing: a pause adds no time and no distance to either side', () => {
+    const l = legs(trip(20, 8000));
+    expect(l.map((x) => [min(x.to - x.from), Math.round(x.meters / 100)])).toEqual([[5, 42], [5, 42]]);
+    expect(l[0].stopMs).toBeNull();
+    expect(min(l[0].pausedMs!)).toBe(20);
+  });
+
+  test('single fixes either side of a pause measure nothing', () => {
+    const [a, b] = trip(20, 8000).filter((_, i, all) => i === 0 || i === all.length - 1);
+    expect(driveTime([a, b])).toMatchObject({ movingMs: 0, stoppedMs: 0, estMs: 0, estM: 0 });
   });
 });
