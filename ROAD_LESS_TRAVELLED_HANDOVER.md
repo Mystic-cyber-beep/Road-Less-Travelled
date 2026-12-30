@@ -15,7 +15,7 @@
 
 ## Where things stand — 30 Dec, morning (Adelaide). Start here
 
-**What a real person can do today:** Kara is using Android **1.0.119 (55e2297)**, confirmed by Profile screenshot 30 Dec. Android 1.0.124 is offered but not installed. On 29 Dec she confirms three separate drives each started and stopped on its own; kilometres/time still unmeasured. The family can use 1.0.12. Apple approved beta 1.0.129 on 30 Dec 09:46; private iPhone testing can begin after owner invites testers. Nothing is on sale, and no payments are live.
+**What a real person can do today:** Kara is using Android **1.0.119 (55e2297)**, confirmed by Profile screenshot 30 Dec. Android 1.0.124 is offered but not installed. On 29 Dec she confirms three separate drives each started and stopped on its own; kilometres/time still unmeasured. The family can use 1.0.12. Apple approved beta 1.0.129 on 30 Dec 09:46; Kara reports Savannah installed the app at 11:45 (exact build and real tracking unverified); Connor not invited yet. Nothing is on sale, and no payments are live.
 
 **New since the 29 Dec notes below (in the code, not in 1.0.124 or 1.0.129):**
 - ✅ Simulated Android 21 of 21 and iPhone 18 of 18 in one run (52538965384), including buying Wanderer in test mode. The app changes since then have automated tests and were seen in store pictures, but haven't had that full run.
@@ -44,7 +44,7 @@
 **Waiting on Kara**
 1. ✅ Confirmed: 1.0.119 (55e2297), three drives automatically started/stopped on 29 Dec. Manual Start/Finish regression on this version remains; test 1.0.124 after backup and approval.
 2. Export the data, install 1.0.124 over the top, then the measured test in `docs/PHONE_TEST.md`.
-3. ✅ Connor has an iPhone; Apple beta approved; owner can now invite him and Savannah via Family Testers. No invitations confirmed yet.
+3. ✅ Connor has an iPhone; Apple beta approved; Savannah's installation reported, exact build unverified. Connor's invitation held until reviewed 3D models and brighter themes are integrated.
 4. Public name, support email and Supabase region, for the policy pages.
 5. Google Play account showing as verified, and 15–20 people with Android phones.
 6. Yes or changes for: the store pictures, the 3D vehicles, and which brighter themes (if any).
@@ -52,6 +52,10 @@
 8. Later, for payments: RevenueCat, a payments profile, prices, and for iPhone an ABN and proof of GST registration.
 
 **Not allowed without Kara's yes:** new downloads or uploads, invitations, store submissions, spending, live payments, live database changes, merging to main.
+
+## 30 Dec 11:45 — first family iPhone installation and design priority
+
+Kara reports Savannah has installed the app on her iPhone. Exact build and actual tracking measurements still unverified; do not treat installation as a passed real-phone journey test. Connor has not been invited: Kara wants the miniature 3D vehicle/walker models and brighter optional themes in the next integrated build first. Keep Savannah and Kara testing existing functions now, while closing launch blockers in parallel. Founder specifically says Savannah loves selecting the little walker with a **sun hat**; retain the sun-hat walker as a visibly distinct selectable 3D-looking variant, alongside backpack, dog, umbrella and optional simple dot. Preserve her other marker options and clean existing themes. Design previews still need founder review; do not call either redesign installed or approved, and do not issue a new download, upload an iPhone build or invite Connor without owner approval.
 
 ## 30 Dec 10:30 — staged testing and international coverage check
 
@@ -115,7 +119,7 @@ proven on Kara's Samsung or a real iPhone · **Live** = real people can use it.
 | Distance, time and steps are right | ✅ | ✅ | ❌ never measured | — | Phone test, against a trip meter and counted steps |
 | Update keeps all data | ✅ | ✅ | 🟡 no before-and-after count yet | — | Phone test, step 5 |
 | Export and restore | ✅ iPhone restore is new | 🟡 | ❌ | — | Phone test |
-| iPhone beta (TestFlight 1.0.129) | ✅ | ✅ | ❌ | — | **Approved 30 Dec:** owner invites Savannah and Connor as external testers; installations and real-device tests pending, no App Store Connect roles |
+| iPhone beta (TestFlight 1.0.129) | ✅ | ✅ | 🟡 Savannah installed per Kara 11:45; exact build and recording tests pending | — | Apple approved 30 Dec; Connor not invited pending design refinements; no App Store Connect roles |
 | Discovery and predictable navigation | ☑️ | 🟡 simulated Android 22 of 22 (run 52645314736), iPhone still running; one more fix since: the hour choice briefly showed two-hour places | 🟡 30 Dec: Kara and Savannah found an empty one-hour search, an overflowing button, an inconsistent Home and missing Hills roads on their phones | — | Fixed in the code 30 Dec, in no download yet. Next: someone not confident with phones finds a nearby place and a scenic drive, and gets Home twice, without help |
 | Version for the stores (no community, live sharing, samples or test tools) | ✅ | ✅ both, opened as an empty app like a new customer's. Status bar, cut-off button and photo credits checked | ❌ | — | Final store pictures; a real phone |
 | Google Play package | ✅ 1.0.127 passes our checks of Google's rules (Android version, memory, permissions); signed with a throwaway key, so Google can't take it yet | — | ❌ | — | **Kara:** yes to the permanent key |
