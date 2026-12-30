@@ -16,6 +16,7 @@ import { PAPER } from '../../core/bigType';
 import {
   Chapter, Item, MODE_INFO, Play, SPEEDS, START, Speed, Timeline, advance, buildTimeline, centreFor, chapterFrom, ended, firstSpeed, followZoom, frameAt, goTo, howWords, itemAt, openStop, resume, seek, viewOf,
 } from '../../core/tripStory';
+import { paceNow } from '../../core/calm';
 import { TICK, captionOf, walkedThrough } from '../../core/chase';
 import { clockAt, dayAt, dayLabel, zoneLabel } from '../../core/tripTime';
 import { mediaWords } from '../../core/tripVideo';
@@ -111,7 +112,7 @@ function Player({ id, tl, name, demo, outing, work, onWork }: { id: string; tl: 
   useEffect(() => {
     if (!on) return;
     let last = Date.now();
-    const id = setInterval(() => { const now = Date.now(), ms = Math.min(1500, now - last); last = now; setS((x) => advance(tl, x, ms, speed)); }, still ? 1000 : poster ? TICK : 50); // the poster map glides between by itself
+    const id = setInterval(() => { const now = Date.now(), ms = Math.min(1500, now - last); last = now; setS((x) => advance(tl, x, poster && !still ? ms * paceNow(tl, x, speed) : ms, speed)); }, still ? 1000 : poster ? TICK : 50); // the poster map glides between by itself
     return () => clearInterval(id);
   }, [on, speed, tl, still, !poster]);
   useEffect(() => { if (over) setPlaying(false); }, [over]);
@@ -141,7 +142,7 @@ function Player({ id, tl, name, demo, outing, work, onWork }: { id: string; tl: 
   useEffect(() => { if (!on || bare) { if (!on) setBare(false); return; }
     let live = true;
     // controls never disappear under a screen reader
-    const id = setTimeout(() => AccessibilityInfo.isScreenReaderEnabled().then((sr) => { if (live && !sr) setBare(true); }, () => {}), 3000);
+    const id = setTimeout(() => AccessibilityInfo.isScreenReaderEnabled().then((sr) => { if (live && !sr) setBare(true); }, () => {}), 4500);
     return () => { live = false; clearTimeout(id); };
   }, [alone, on, bare, touch]);
   // the phone's own Back leaves TV view first, not the whole player
@@ -170,7 +171,7 @@ function Player({ id, tl, name, demo, outing, work, onWork }: { id: string; tl: 
     : item?.leg.source === 'restored' ? { title: 'From a backup', text: 'The route came back without its times, so the pace shown is even, not real.' } : null;
   const big = fontScale > 1.3;
   const sky = insets.top + (wide ? 62 : big ? 140 : 104); // never changes with the controls: giving the map another size is dear
-  const words = poster ? (note && s.stop == null ? '' /* the panel says it, with what isn't known */ : captionOf(tl, s, item, speed, dayNow ?? null, days, info?.label ?? name)) : '', inSky = poster ? poster.look.skyText : undefined;
+  const words = poster ? (note && s.stop == null ? '' /* the panel says it, with what isn't known */ : captionOf(tl, s, item, speed, dayNow ?? null, days, '')) : '', inSky = poster ? poster.look.skyText : undefined;
   // something the person adds goes to the trip, or else to the journey it happened on
   const edit = (p: Record<string, string>, journeyId = leg?.journeyId, pathname: '/trip/stop' | '/trip/part' = '/trip/stop') => { const to = outing ? (journeyId ? journeyStory(journeyId) : null) : id; if (!to) return; setPlaying(false); router.push({ pathname, params: { trip: to, ...p } }); };
   const hereIs = !demo && !on && !over && s.stop == null && s.pos > 0 && item?.kind === 'move' && f?.t != null && !!f.p && !!leg?.journeyId;

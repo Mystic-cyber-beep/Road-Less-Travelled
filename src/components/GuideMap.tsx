@@ -3,7 +3,7 @@ import { Camera, CameraRef, Layer, Map, Marker } from '@maplibre/maplibre-react-
 import { LinearGradient } from 'expo-linear-gradient';
 import React, { memo, useEffect, useMemo, useRef, useState } from 'react';
 import { Image, View, useWindowDimensions } from 'react-native';
-import { Cam, facing } from '../core/chase';
+import { Moving, facing } from '../core/chase';
 import { LonLat } from '../core/geo';
 import { sunDown } from '../core/sun';
 import { glanceLook, guideCam, justDone, placeOn } from '../core/guideCam';
@@ -62,7 +62,7 @@ const LOW = 0.62;
  */
 export const GuideMap = memo(function GuideMap({ poster, plan, to, walk, live, height, under = 0 }: Props) {
   const { width } = useWindowDimensions(), { look } = poster, mine = useLook(), still = useReduceMotion(), { onDidFailLoadingMap } = useMapStyle();
-  const cam = useRef<CameraRef>(null), at = useRef<Cam | null>(null), last = useRef(0);
+  const cam = useRef<CameraRef>(null), at = useRef<Moving | null>(null), last = useRef(0);
   const [turned, setTurned] = useState(0);
   const chase = !!live && live.view.phase !== 'arrived' && !still, tall = chase ? Math.round(height * LOW * 2) : height;
   const me: LonLat | null = live ? live.fix?.lonlat ?? null : null, fix = live?.fix ?? null;
@@ -70,9 +70,9 @@ export const GuideMap = memo(function GuideMap({ poster, plan, to, walk, live, h
   useEffect(() => {
     if (!live || !plan || !fix || live.view.phase === 'arrived') return;
     const ms = last.current ? Math.min(1500, Math.max(300, fix.t - last.current)) : 0; last.current = fix.t;
-    const c = guideCam(plan, live.nav, live.view, { at: fix.lonlat, speed: fix.speed, heading: fix.heading }, at.current, ms, walk, width);
+    const now = guideCam(plan, live.nav, live.view, { at: fix.lonlat, speed: fix.speed, heading: fix.heading }, at.current, ms, walk, width), { rate: _, ...c } = now;
     const first = !at.current;
-    at.current = c; setTurned(still ? 0 : c.bearing);
+    at.current = now; setTurned(still ? 0 : c.bearing);
     if (still) cam.current?.jumpTo({ ...c, bearing: 0, pitch: 0 });
     else if (first) cam.current?.jumpTo(c);
     else cam.current?.easeTo({ ...c, duration: ms + 60, easing: 'linear' });
