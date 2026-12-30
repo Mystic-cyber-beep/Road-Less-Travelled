@@ -41,7 +41,7 @@ export function HomeCards({ photo, here, onRoad, warn, onPhoto, onOpenMap, onSta
           <T cap={1.4} style={{ fontWeight: '700', fontSize: 15, lineHeight: 20 }}>Photo of the week</T>
         </Pressable>
       ) : null}
-      {road ? <UnlitCard small width={width - 32} origin={here} /> : null}
+      {road ? <UnlitCard width={width - 32} origin={here} /> : null}
       {photo && !road ? (
         <Pressable onPress={onPhoto} accessibilityRole="button" accessibilityLabel={`Photo of the week: ${whereLine(photo.place)}. Opens the photo`}
           style={({ pressed }) => [{ ...card, padding: 6, paddingRight: 14 }, pressed && { opacity: 0.8 }]}>
