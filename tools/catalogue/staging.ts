@@ -27,7 +27,10 @@ export const COUNTRY_BOX: Record<string, [number, number, number, number]> = {
   AU: [112.9, -43.8, 153.7, -9.1], EG: [24.6, 21.9, 37.0, 31.8], MA: [-13.3, 27.6, -0.9, 36.0], US: [-125.0, 24.4, -66.9, 49.5],
 };
 export const DUPLICATE_M = 150;
-const KINDS = ['lookout', 'waterfall', 'beach', 'reserve', 'garden', 'heritage', 'scenic'];
+/** Shops and stalls: one can sit beside a lookout or another shop, so only the same name nearby is a duplicate. */
+const THEMED = ['cafe', 'thrift', 'market', 'farm'];
+export const THEMED_DUPLICATE_M = 2000;
+const KINDS = ['lookout', 'waterfall', 'beach', 'reserve', 'garden', 'heritage', 'scenic', ...THEMED];
 
 export const metres = (a: LonLat, b: LonLat) => {
   const r = Math.PI / 180, x = (b[0] - a[0]) * r * Math.cos(((a[1] + b[1]) / 2) * r), y = (b[1] - a[1]) * r;
@@ -69,8 +72,12 @@ export function checkRegion(r: StagedRegion, known: KnownPlace[]): string[] {
     }
     if (at) {
       const names = [p.name, ...(p.alsoKnownAs ?? [])].map(plainName);
-      const others: KnownPlace[] = [...known, ...r.places.slice(0, i).filter((q) => q.location.lonlat).map((q) => ({ ref: q.id, name: q.name, lonlat: q.location.lonlat! }))];
-      const clash = others.filter((k) => !k.themed && (metres(at, k.lonlat) < DUPLICATE_M || (names.includes(plainName(k.name)) && (!k.country || k.country === r.country) && metres(at, k.lonlat) < 50_000)));
+      const themed = THEMED.includes(p.kind);
+      const others: KnownPlace[] = [...known, ...r.places.slice(0, i).filter((q) => q.location.lonlat).map((q) => ({ ref: q.id, name: q.name, lonlat: q.location.lonlat!, themed: THEMED.includes(q.kind) }))];
+      const clash = others.filter((k) => {
+        const away = metres(at, k.lonlat), sameName = names.includes(plainName(k.name)) && (!k.country || k.country === r.country);
+        return themed || k.themed ? sameName && away < THEMED_DUPLICATE_M : away < DUPLICATE_M || (sameName && away < 50_000);
+      });
       if (clash.length && !p.existing) bad(`duplicate of ${clash.map((k) => k.ref).join(', ')}`);
     }
     if (p.existing && !known.some((k) => k.ref === p.existing)) bad(`${p.existing} is not in the app`);
@@ -92,6 +99,7 @@ export function checkRegion(r: StagedRegion, known: KnownPlace[]): string[] {
       if (p.arrival.status !== 'confirmed' || !p.arrival.text) bad('ready without a confirmed way in');
       if (!wellSourced([...p.arrival.sources, ...p.facts.filter((f) => f.status === 'confirmed').flatMap((f) => f.sources)])) bad('ready without an official source backed by another');
       if (p.restriction) bad(`ready but restricted: ${p.restriction}`);
+      if (THEMED.includes(p.kind) && !p.facts.some((f) => f.topic === 'hours')) bad('ready without saying what is known about its opening days');
       if (!p.why) bad('ready without saying why it is worth going');
     }
   });

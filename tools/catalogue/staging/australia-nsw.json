@@ -760,6 +760,444 @@
    "reasons": [
     "The two map records mark different spots 390 m apart. The rest-area one is probably right: check before adding."
    ]
+  },
+  {
+   "id": "au-carriageworks-farmers-market",
+   "name": "Carriageworks Farmers Market",
+   "kind": "market",
+   "status": "ready",
+   "location": {
+    "status": "confirmed",
+    "lonlat": [
+     151.1916,
+     -33.89416
+    ],
+    "records": [
+     {
+      "source": "Mapcarta (OpenStreetMap and GeoNames data)",
+      "url": "https://mapcarta.com/W24415904",
+      "licence": "ODbL / CC BY 4.0",
+      "lonlat": [
+       151.1916,
+       -33.89416
+      ],
+      "read": "search-summary",
+      "date": "2026-12-30"
+     },
+     {
+      "source": "Wikidata",
+      "url": "https://www.wikidata.org/wiki/Q16247182",
+      "licence": "CC0",
+      "lonlat": [
+       151.19194,
+       -33.89389
+      ],
+      "read": "search-summary",
+      "date": "2026-12-30"
+     }
+    ]
+   },
+   "arrival": {
+    "status": "confirmed",
+    "text": "245 Wilson Street, Eveleigh",
+    "sources": [
+     {
+      "publisher": "NSW Government events",
+      "url": "https://www.nsw.gov.au/visiting-and-exploring-nsw/nsw-events/carriageworks-farmers-market",
+      "kind": "official",
+      "read": "search-summary",
+      "date": "2026-12-30"
+     },
+     {
+      "publisher": "Time Out Sydney",
+      "url": "https://www.timeout.com/sydney/shopping/carriageworks-farmers-market",
+      "kind": "independent",
+      "read": "search-summary",
+      "date": "2026-12-30"
+     }
+    ],
+    "pin": null
+   },
+   "publicAccess": "confirmed",
+   "restriction": null,
+   "why": "Sydney’s big Saturday growers’ market in old railway sheds: breakfast, bread, fruit and plenty of plant-based food.",
+   "facts": [
+    {
+     "topic": "hours",
+     "text": "Saturdays 8 am to 1 pm",
+     "status": "confirmed",
+     "sources": [
+      {
+       "publisher": "NSW Government events",
+       "url": "https://www.nsw.gov.au/visiting-and-exploring-nsw/nsw-events/carriageworks-farmers-market",
+       "kind": "official",
+       "read": "search-summary",
+       "date": "2026-12-30"
+      },
+      {
+       "publisher": "Time Out Sydney",
+       "url": "https://www.timeout.com/sydney/shopping/carriageworks-farmers-market",
+       "kind": "independent",
+       "read": "search-summary",
+       "date": "2026-12-30"
+      }
+     ]
+    },
+    {
+     "topic": "hours",
+     "text": "The NSW Government listing includes 2 January 2027; no notice from the market itself was found",
+     "status": "unconfirmed",
+     "sources": [
+      {
+       "publisher": "NSW Government events",
+       "url": "https://www.nsw.gov.au/visiting-and-exploring-nsw/nsw-events/carriageworks-farmers-market",
+       "kind": "official",
+       "read": "search-summary",
+       "date": "2026-12-30"
+      }
+     ]
+    },
+    {
+     "topic": "access",
+     "text": "Dogs on a lead are listed as welcome",
+     "status": "unconfirmed",
+     "sources": [
+      {
+       "publisher": "Destination NSW",
+       "url": "https://www.sydney.com/my/articles/sydney-markets-guide",
+       "kind": "independent",
+       "read": "search-summary",
+       "date": "2026-12-30"
+      }
+     ]
+    },
+    {
+     "topic": "access",
+     "text": "No parking on site; a short walk from Redfern station",
+     "status": "confirmed",
+     "sources": [
+      {
+       "publisher": "Carriageworks (operator)",
+       "url": "https://carriageworks.com.au/visit/",
+       "kind": "official",
+       "read": "search-summary",
+       "date": "2026-12-30"
+      }
+     ]
+    }
+   ],
+   "photo": null,
+   "photoNote": "No photo confirmed. None looked at.",
+   "reasons": [
+    "NSW Government and Time Out agree on day, time and place; two map points agree within 45 m (they may share an origin). The summer break is not confirmed."
+   ]
+  },
+  {
+   "id": "au-west-head",
+   "name": "West Head Lookout",
+   "kind": "lookout",
+   "status": "ready",
+   "location": {
+    "status": "confirmed",
+    "lonlat": [
+     151.30905,
+     -33.57914
+    ],
+    "records": [
+     {
+      "source": "Mapcarta (OpenStreetMap and GeoNames data)",
+      "url": "https://mapcarta.com/W482816748",
+      "licence": "ODbL / CC BY 4.0",
+      "lonlat": [
+       151.30905,
+       -33.57914
+      ],
+      "read": "search-summary",
+      "date": "2026-12-30"
+     },
+     {
+      "source": "Waymarking",
+      "url": "https://www.waymarking.com/waymarks/wmYPYK_WW2_Fortifications_West_Head_NSW_Australia",
+      "licence": "not open data: used only to compare",
+      "lonlat": [
+       151.30903,
+       -33.57898
+      ],
+      "read": "search-summary",
+      "date": "2026-12-30",
+      "note": "a sign at the lookout"
+     }
+    ]
+   },
+   "arrival": {
+    "status": "confirmed",
+    "text": "Car park at the end of West Head Road, Ku-ring-gai Chase",
+    "sources": [
+     {
+      "publisher": "NSW National Parks and Wildlife Service",
+      "url": "https://www.nationalparks.nsw.gov.au/things-to-do/lookouts/west-head-lookout/visitor-info",
+      "kind": "official",
+      "read": "search-summary",
+      "date": "2026-12-30"
+     },
+     {
+      "publisher": "Destination NSW",
+      "url": "https://www.sydney.com/destinations/sydney/sydney-north/attractions/west-head-lookout",
+      "kind": "independent",
+      "read": "search-summary",
+      "date": "2026-12-30"
+     }
+    ],
+    "pin": null
+   },
+   "publicAccess": "confirmed",
+   "restriction": null,
+   "why": "A huge view over Pittwater, Barrenjoey and Broken Bay, a few steps from the car.",
+   "facts": [
+    {
+     "topic": "access",
+     "text": "Sealed road, car park and a sealed path to the platform; one accessible space",
+     "status": "confirmed",
+     "sources": [
+      {
+       "publisher": "NSW National Parks and Wildlife Service",
+       "url": "https://www.nationalparks.nsw.gov.au/things-to-do/lookouts/west-head-lookout/visitor-info",
+       "kind": "official",
+       "read": "search-summary",
+       "date": "2026-12-30"
+      }
+     ]
+    },
+    {
+     "topic": "hours",
+     "text": "Gates open 6 am to 8:30 pm in daylight saving, 6 am to 6 pm the rest of the year",
+     "status": "confirmed",
+     "sources": [
+      {
+       "publisher": "NSW National Parks and Wildlife Service",
+       "url": "https://www.nationalparks.nsw.gov.au/things-to-do/lookouts/west-head-lookout/visitor-info",
+       "kind": "official",
+       "read": "search-summary",
+       "date": "2026-12-30"
+      }
+     ]
+    },
+    {
+     "topic": "cost",
+     "text": "A park entry fee applies per vehicle; amount not confirmed",
+     "status": "unconfirmed",
+     "sources": [
+      {
+       "publisher": "NSW National Parks and Wildlife Service",
+       "url": "https://www.nationalparks.nsw.gov.au/things-to-do/lookouts/west-head-lookout/visitor-info",
+       "kind": "official",
+       "read": "search-summary",
+       "date": "2026-12-30"
+      }
+     ]
+    },
+    {
+     "topic": "closure",
+     "text": "The road has been shut on total fire ban days: check alerts in summer",
+     "status": "unconfirmed",
+     "sources": [
+      {
+       "publisher": "NSW National Parks and Wildlife Service",
+       "url": "https://www.nationalparks.nsw.gov.au/things-to-do/lookouts/west-head-lookout/local-alerts",
+       "kind": "official",
+       "read": "search-summary",
+       "date": "2026-12-30"
+      }
+     ]
+    }
+   ],
+   "photo": null,
+   "photoNote": "No photo confirmed. None looked at.",
+   "reasons": [
+    "National Parks and Destination NSW agree on public access and the road in; two map points agree within 20 m."
+   ]
+  },
+  {
+   "id": "au-somersby-falls",
+   "name": "Somersby Falls",
+   "kind": "waterfall",
+   "status": "needs-more",
+   "location": {
+    "status": "unconfirmed",
+    "lonlat": [
+     151.26667,
+     -33.4
+    ],
+    "records": [
+     {
+      "source": "Wikidata",
+      "url": "https://www.wikidata.org/wiki/Q21903010",
+      "licence": "CC0",
+      "lonlat": [
+       151.26667,
+       -33.4
+      ],
+      "read": "search-summary",
+      "date": "2026-12-30",
+      "note": "rounded to the minute"
+     },
+     {
+      "source": "ExplorOz",
+      "url": "https://www.exploroz.com/places/439095/nsw+somersby-waterfall",
+      "licence": "not open data: used only to compare",
+      "lonlat": [
+       151.26855,
+       -33.40115
+      ],
+      "read": "search-summary",
+      "date": "2026-12-30",
+      "note": "about 215 m away"
+     }
+    ]
+   },
+   "arrival": {
+    "status": "confirmed",
+    "text": "Somersby Falls picnic area car park, Brisbane Water National Park",
+    "sources": [
+     {
+      "publisher": "NSW National Parks and Wildlife Service",
+      "url": "https://www.nationalparks.nsw.gov.au/things-to-do/picnic-areas/somersby-falls-picnic-area/visitor-info",
+      "kind": "official",
+      "read": "search-summary",
+      "date": "2026-12-30"
+     }
+    ],
+    "pin": null
+   },
+   "publicAccess": "confirmed",
+   "restriction": null,
+   "facts": [
+    {
+     "topic": "hours",
+     "text": "Picnic area and car park 7 am to 8 pm in daylight saving, 7 am to 6 pm the rest of the year",
+     "status": "confirmed",
+     "sources": [
+      {
+       "publisher": "NSW National Parks and Wildlife Service",
+       "url": "https://www.nationalparks.nsw.gov.au/things-to-do/picnic-areas/somersby-falls-picnic-area/visitor-info",
+       "kind": "official",
+       "read": "search-summary",
+       "date": "2026-12-30"
+      }
+     ]
+    },
+    {
+     "topic": "access",
+     "text": "Walk of 0.8 km return with many steps",
+     "status": "confirmed",
+     "sources": [
+      {
+       "publisher": "NSW National Parks and Wildlife Service",
+       "url": "https://www.nationalparks.nsw.gov.au/things-to-do/walking-tracks/somersby-falls-walking-track/visitor-info",
+       "kind": "official",
+       "read": "search-summary",
+       "date": "2026-12-30"
+      }
+     ]
+    },
+    {
+     "topic": "closure",
+     "text": "Part of the track was closed for works until 2 April 2026: confirm it has reopened",
+     "status": "unconfirmed",
+     "sources": [
+      {
+       "publisher": "NSW National Parks and Wildlife Service",
+       "url": "https://www.nationalparks.nsw.gov.au/things-to-do/walking-tracks/somersby-falls-walking-track/local-alerts",
+       "kind": "official",
+       "read": "search-summary",
+       "date": "2026-12-30"
+      }
+     ]
+    }
+   ],
+   "photo": null,
+   "photoNote": "No photo confirmed. None looked at.",
+   "reasons": [
+    "The only open map point is rounded, and the car park has none.",
+    "Not confirmed that the track fully reopened after the 2026 works."
+   ]
+  },
+  {
+   "id": "au-shields-orchard",
+   "name": "Shields Orchard, Bilpin",
+   "kind": "farm",
+   "status": "needs-more",
+   "location": {
+    "status": "unconfirmed",
+    "lonlat": null,
+    "records": []
+   },
+   "arrival": {
+    "status": "confirmed",
+    "text": "2270 Bells Line of Road, Bilpin",
+    "sources": [
+     {
+      "publisher": "Destination NSW",
+      "url": "https://www.sydney.com/destinations/sydney/sydney-north/hawkesbury/food-and-drink/shields-orchard",
+      "kind": "official",
+      "read": "search-summary",
+      "date": "2026-12-30"
+     },
+     {
+      "publisher": "Traveller",
+      "url": "https://www.traveller.com.au/pick-your-own-apples-season-in-bilpin-blue-mountains-nsw-h0j4ee",
+      "kind": "independent",
+      "read": "search-summary",
+      "date": "2026-12-30"
+     }
+    ],
+    "pin": null
+   },
+   "publicAccess": "confirmed",
+   "restriction": null,
+   "facts": [
+    {
+     "topic": "access",
+     "text": "Pick your own apples; no entry charge, pay for what you pick",
+     "status": "confirmed",
+     "sources": [
+      {
+       "publisher": "Destination NSW",
+       "url": "https://www.sydney.com/destinations/sydney/sydney-north/hawkesbury/food-and-drink/shields-orchard",
+       "kind": "official",
+       "read": "search-summary",
+       "date": "2026-12-30"
+      },
+      {
+       "publisher": "Traveller",
+       "url": "https://www.traveller.com.au/pick-your-own-apples-season-in-bilpin-blue-mountains-nsw-h0j4ee",
+       "kind": "independent",
+       "read": "search-summary",
+       "date": "2026-12-30"
+      }
+     ]
+    },
+    {
+     "topic": "hours",
+     "text": "Usually Friday to Monday, about February to May. No 2027 dates found: check before driving",
+     "status": "unconfirmed",
+     "sources": [
+      {
+       "publisher": "Traveller",
+       "url": "https://www.traveller.com.au/pick-your-own-apples-season-in-bilpin-blue-mountains-nsw-h0j4ee",
+       "kind": "independent",
+       "read": "search-summary",
+       "date": "2026-12-30"
+      }
+     ]
+    }
+   ],
+   "photo": null,
+   "photoNote": "No photo confirmed. None looked at.",
+   "reasons": [
+    "No map point.",
+    "Season opening for 2027 not announced."
+   ]
   }
  ]
 }
