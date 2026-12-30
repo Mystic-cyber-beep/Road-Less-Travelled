@@ -37,7 +37,7 @@ export function PosterPicker() {
   );
   return (
     <View style={{ gap: 10 }}>
-      {card('auto', 'Match my colours', 'Changes with the app’s colours, day and night', lookOf(lookFor('auto', 'auto', colours, t.dark) ?? 'red'))}
+      {card('auto', 'Match my colours', 'Changes with the app’s colours, day and night', lookOf(lookFor('auto', 'auto', colours, t.dark) ?? 'gulf'))}
       {LOOKS.map((l) => card(l.id, l.name, l.blurb, l))}
       {card('plain', 'Everyday map', 'The plain map, by day or by night', null)}
       {now === 'plain' ? <DayNight /> : null}
