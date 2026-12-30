@@ -7,7 +7,7 @@ import { FilterChips, StatusTag } from '../components/brand';
 import { Button, Card, Fold, Input, Row, T, ToggleRow } from '../components/ui';
 import { LonLat } from '../core/geo';
 import { PLACE_KINDS, PlaceKind, isChain } from '../core/places';
-import { CatalogueEntry, CatalogueQuery, asPlace, catalogue, coverage, searchCatalogue, similarInCatalogue, verified } from '../services/catalogue';
+import { CatalogueEntry, CatalogueQuery, asPlace, catalogue, coverage, searchCatalogue, similarInCatalogue, verified, cataloguePhotos } from '../services/catalogue';
 import { getHere } from '../services/exploreActions';
 import { directionsTo, showPlaceOnMap } from '../services/placeActions';
 import { ClosedNote } from '../components/ClosedNote';
@@ -105,6 +105,7 @@ function EntryCard({ e, width }: { e: CatalogueEntry & { distance: number | null
   const k = PLACE_KINDS[e.kind];
   const p = asPlace(e);
   const ev = e.evidence;
+  const photo = cataloguePhotos(e)[0];
   const facts = [
     ev.site?.ok ? `Official site checked ${fmtDate(Date.parse(ev.site.checked))}` : null,
     ev.heritageListed ? 'Heritage listed' : null,
@@ -114,10 +115,10 @@ function EntryCard({ e, width }: { e: CatalogueEntry & { distance: number | null
   ].filter(Boolean) as string[];
   return (
     <Card style={{ marginHorizontal: 16, gap: 8 }}>
-      {e.photo ? (
+      {photo ? (
         <View>
-          <Image source={{ uri: e.photo.thumb }} style={{ width: width - 64, height: (width - 64) * 0.56, borderRadius: radius.md }} contentFit="cover" accessibilityLabel={`Photo of ${e.name}`} />
-          <T variant="small" color={t.muted} style={{ marginTop: 3 }} numberOfLines={1}>© {e.photo.author} · {e.photo.licence}{e.photo.reviewed ? ' · photo reviewed' : ' · photo not yet reviewed'}</T>
+          <Image source={{ uri: photo.thumb }} style={{ width: width - 64, height: (width - 64) * 0.56, borderRadius: radius.md }} contentFit="cover" accessibilityLabel={`Photo of ${e.name}`} />
+          <T variant="small" color={t.muted} style={{ marginTop: 3 }} numberOfLines={1}>© {photo.author} · {photo.licence}{photo.reviewed ? ' · photo reviewed' : ' · photo not yet reviewed'}</T>
         </View>
       ) : null}
       <Row gap={8}>

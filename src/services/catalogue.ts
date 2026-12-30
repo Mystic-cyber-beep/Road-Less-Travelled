@@ -127,11 +127,26 @@ export function catalogueSameAs(p: Pick<Place, 'id' | 'kind' | 'name' | 'lonlat'
 /** A Commons file's own page ("File:A b.jpg" → https://commons.wikimedia.org/wiki/File:A_b.jpg). */
 export const commonsPage = (file: string) => `https://commons.wikimedia.org/wiki/${encodeURI(file.replace(/ /g, '_'))}`;
 
-/** The entry's photos, reviewed first (the lead, then any more). */
+const norm = (file: string) => file.replace(/^File:/, '').replace(/_/g, ' ');
+let looks: { lead: Record<string, string>; held: Set<string>; not: Set<string> } | null = null;
+/** What somebody saw when they looked at a Commons photo for number plates and recognisable people (src/data/photoLooks.json). */
+export function photoLook(file: string): 'held' | 'not looked at' | 'fine' {
+  if (!looks) { const d = require('../data/photoLooks.json') as { lead: Record<string, string>; held: Record<string, string>; notLookedAt: string[] }; looks = { lead: d.lead, held: new Set(Object.keys(d.held)), not: new Set(d.notLookedAt) }; }
+  const f = norm(file);
+  return looks.held.has(f) ? 'held' : looks.not.has(f) ? 'not looked at' : 'fine';
+}
+/** The photo chosen to lead this place. */
+export const isLead = (e: CatalogueEntry | null, file: string) => { photoLook(file); return !!e && looks!.lead[e.id] === norm(file); };
+/** Every photo we have of it is held: its piece of map is shown, and no other photo is fetched. */
+export const onlyHeldPhotos = (e: CatalogueEntry | null) => !!e?.photo && !cataloguePhotos(e).length;
+
+/** The entry's photos: a chosen lead, then those looked at, then reviewed ones. Never one with a plate or a face that stands out. */
 export function cataloguePhotos(e: CatalogueEntry | null): CataloguePhoto[] {
   if (!e) return [];
   const list = [...(e.photo ? [e.photo] : []), ...(e.more ?? [])];
-  return [...list].sort((a, b) => Number(b.reviewed) - Number(a.reviewed));
+  const shown = list.filter((c) => photoLook(c.file) !== 'held');
+  const rank = (c: CataloguePhoto) => (isLead(e, c.file) ? 0 : photoLook(c.file) === 'fine' ? 2 : 4) + (c.reviewed ? 0 : 1);
+  return shown.sort((a, b) => rank(a) - rank(b));
 }
 
 export const asPlace = (e: CatalogueEntry): Place & { cat: CatalogueEntry } => ({ ...e, source: 'osm', cat: e });

@@ -5,7 +5,7 @@ import { CuratedPlace, curatedEntryFor } from '../core/curated';
 import { useApp } from '../state/store';
 import { idsOf } from '../core/canonical';
 import { approvedFor } from './contributions';
-import { CataloguePhoto, catalogueSameAs, cataloguePhotos, commonsPage } from './catalogue';
+import { CataloguePhoto, catalogueSameAs, cataloguePhotos, commonsPage, isLead, onlyHeldPhotos, photoLook } from './catalogue';
 import { placePhotos } from './placePhotos';
 
 /** One picture of a place, from Wikimedia Commons (verified, licensed) or a person's approved contribution. */
@@ -16,6 +16,8 @@ export interface GalleryPhoto {
   short: string; // for small photos
   link?: string; // the photo's own page (Commons)
   caption?: string;
+  first?: boolean; // chosen to lead every day, not in turn
+  unseen?: boolean; // nobody has looked at it for number plates and faces: it leads only when nothing else can
   contributionId?: string; // community photos can be reported
   ratio?: number; // width over height, when known before it loads
   asset?: number; // a reviewed photo bundled with the app (shown even offline, first time)
@@ -28,7 +30,7 @@ export interface GalleryPhoto {
 export function curatedPhoto(p: Place): GalleryPhoto | null {
   const { CURATED_ASSETS } = require('../data/curatedAssets.generated') as typeof import('../data/curatedAssets.generated');
   const list = require('../data/curatedPlaces.json').places as CuratedPlace[];
-  const e = curatedEntryFor(p, list.filter((x) => x.reviewed && x.file && (CURATED_ASSETS[x.id] || x.photo)));
+  const e = curatedEntryFor(p, list.filter((x) => x.reviewed && x.file && (CURATED_ASSETS[x.id] || x.photo) && photoLook(CURATED_ASSETS[x.id]?.file ?? x.file) !== 'held'));
   if (!e) return null;
   const a = CURATED_ASSETS[e.id];
   const m = a ? { author: a.author, licence: a.licence, page: a.page, licenceUrl: a.licenceUrl } : { author: e.photo!.author, licence: e.photo!.licence, page: e.photo!.page, licenceUrl: e.photo!.licenceUrl ?? null };
@@ -50,11 +52,12 @@ export const fileKey = (k: string) => k.replace(/^curated:/, '').replace(/_/g, '
  * cached): the canonical entry's whole gallery, wherever the place came from (catalogueSameAs).
  */
 export function catalogueGallery(p: Place): GalleryPhoto[] {
-  return cataloguePhotos(catalogueSameAs(p)).map((c: CataloguePhoto) => ({
+  const e = catalogueSameAs(p);
+  return cataloguePhotos(e).map((c: CataloguePhoto) => ({
     key: c.file, uri: c.thumb, link: c.page ?? commonsPage(c.file),
     credit: creditLine({ author: c.author, licence: c.licence, file: c.file } as any),
     short: `© ${c.author} · ${c.licence}`,
-    ...(c.of ? { caption: c.of } : {}),
+    ...(c.of ? { caption: c.of } : {}), ...(photoLook(c.file) === 'fine' ? {} : { unseen: true }), ...(isLead(e, c.file) ? { first: true } : {}),
   }));
 }
 
@@ -88,7 +91,7 @@ export function leadPhoto(p: Place): GalleryPhoto | null {
 
 export async function placeGallery(p: Place): Promise<GalleryPhoto[]> {
   // a contribution saved against any record folded into this card still belongs to it
-  const [commons, community] = await Promise.all([placePhotos(p).catch(() => []), approvedFor(idsOf(p)).catch(() => [])]);
+  const [commons, community] = await Promise.all([onlyHeldPhotos(catalogueSameAs(p)) ? [] : placePhotos(p).catch(() => []), approvedFor(idsOf(p)).catch(() => [])]);
   // a scenic drive: its reviewed, bundled photos (the road, its stops and its end), credited
   if (p.id.startsWith('scenic:')) return drivePhotos(p.id);
   const curated = curatedPhoto(p);
@@ -97,7 +100,7 @@ export async function placeGallery(p: Place): Promise<GalleryPhoto[]> {
   return [
     ...(curated ? [curated] : []),
     ...catalogueGallery(p).filter(fresh),
-    ...commons.map((c) => ({ key: c.credit.file, uri: c.uri, credit: creditLine(c.credit), short: `© ${c.credit.author} · ${c.credit.licence}`, link: c.credit.page })).filter(fresh),
+    ...commons.filter((c) => photoLook(c.credit.file) !== 'held').map((c) => ({ unseen: true, key: c.credit.file, uri: c.uri, credit: creditLine(c.credit), short: `© ${c.credit.author} · ${c.credit.licence}`, link: c.credit.page })).filter(fresh),
     ...community.map((c) => ({ key: c.id, uri: c.local, credit: `Photo: ${c.creditName} · shared by an explorer (test)`, short: `© ${c.creditName}`, caption: c.caption || undefined, contributionId: c.id })),
   ];
 }
@@ -107,8 +110,8 @@ export async function placeGallery(p: Place): Promise<GalleryPhoto[]> {
  * an earlier card in the same list already leads with (never the same photo on two cards).
  */
 export const heroOf = (p: Place, list: GalleryPhoto[], avoid?: string | null) => {
-  const xs = avoid ? list.filter((g) => fileKey(g.key) !== fileKey(avoid)) : list;
-  return xs.length ? (xs[0].asset ? xs[0] : xs[heroIndex(xs.length, p.id)]) : null;
+  const all = avoid ? list.filter((g) => fileKey(g.key) !== fileKey(avoid)) : list, seen = all.filter((g) => !g.unseen), xs = seen.length ? seen : all;
+  return xs.length ? (xs[0].asset || xs[0].first ? xs[0] : xs[heroIndex(xs.length, p.id)]) : null;
 };
 
 export function usePlaceGallery(p: Place | null | undefined) {

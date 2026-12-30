@@ -1,3 +1,4 @@
+import { photoLook } from './catalogue';
 import { useEffect, useState } from 'react';
 import { SHOW } from '../config/release';
 import { CuratedPlace } from '../core/curated';
@@ -60,7 +61,7 @@ function ownPhotos(): S.SpotlightCandidate[] {
     if (!kind) return [];
     const a = CURATED_ASSETS[e.id];
     const ph = e.photo;
-    if (!a && !ph) return [];
+    if ((!a && !ph) || photoLook(a?.file ?? e.file ?? '') === 'held') return [];
     const w = a?.width ?? ph!.width, h = a?.height ?? ph!.height;
     return [{
       key: `editorial:${e.id}`, kind: 'editorial',
