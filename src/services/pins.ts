@@ -5,7 +5,7 @@ import {
   Board, BoardDay, BoardEntry, BoardPlan, Pin, PinSource, WishEntry, absorb, assignDay as assignDayPure, chooseStart, findPin,
   moveEntry as moveEntryPure, newPin, pinAsPlace, planFromBoard, reconcilePosts, wishPin,
 } from '../core/pins';
-import { getDb, kvGet, kvSet, uuid } from '../data/db';
+import { getDbBeside, kvGet, kvSet, uuid } from '../data/db';
 import { store } from '../state/store';
 
 /**
@@ -47,7 +47,7 @@ const listeners = new Set<() => void>();
 const emit = () => { version++; listeners.forEach((f) => f()); };
 
 async function db() {
-  const d = await getDb();
+  const d = await getDbBeside(); // a pin saved while something else is being saved, and fails, stays saved
   if (!schema) schema = d.execAsync(SCHEMA).catch((e) => { schema = null; throw e; });
   await schema;
   return d;

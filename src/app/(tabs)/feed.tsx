@@ -26,9 +26,8 @@ import { commentQueue, moderateComment } from '../../core/postComments';
 import { buildRegionIndex, postsIn, regionLine, scopeCrumbs } from '../../core/postRegions';
 import { asPlace, regionLabel, searchCatalogue } from '../../services/catalogue';
 import { act, addRegionalTestPosts, resetTestCommunity, useCommunity } from '../../services/communityTest';
-import { closureFor } from '../../services/closures';
 import { getHere, lastKnownPlace } from '../../services/exploreActions';
-import { FeedPlace, feedPlaces, nice, quickPin, useBeen, useLikedPlaces, useMemoryToday } from '../../services/feedMix';
+import { FeedPlace, feedPlaces, nice, quickPin, shutWords, useBeen, useLikedPlaces, useMemoryToday } from '../../services/feedMix';
 import { feedRoad } from '../../services/feedRoads';
 import { setFeedScope, useFeedScope } from '../../services/feedScope';
 import { catalogueGallery, leadPhoto, placeParam } from '../../services/placeGallery';
@@ -103,7 +102,7 @@ function Feed() {
     const at = base?.at ?? null;
     for (const p of feed) {
       const pin = pinOf(p);
-      m.set(p.id, { key: p.id, placeId: p.place.id, name: p.place.name, where: whereOf(p.place.name, p.region), kind: C.postKindInfo(p.place.kind).label, icon: 'location', words: '', photos: photosOf(p), m: at ? haversine(at, p.place.lonlat) : null, road: feedRoad(p), post: p, pin, liked: p.appreciated, pinned: p.saved || boardsWith(pin, pins).length > 0, starred: starred.has(p.id), been: p.mine ? null : been(p.place), shut: closureFor(p.place)?.note ?? null, go: () => takeMeThere(p) });
+      m.set(p.id, { key: p.id, placeId: p.place.id, name: p.place.name, where: whereOf(p.place.name, p.region), kind: C.postKindInfo(p.place.kind).label, icon: 'location', words: '', photos: photosOf(p), m: at ? haversine(at, p.place.lonlat) : null, road: feedRoad(p), post: p, pin, liked: p.appreciated, pinned: p.saved || boardsWith(pin, pins).length > 0, starred: starred.has(p.id), been: p.mine ? null : been(p.place), shut: shutWords(p.place), go: () => takeMeThere(p) });
     }
     for (const p of [...daily, ...places]) if (!m.has(p.id)) m.set(p.id, { ...subjectOf(p, likedPlaces, pins), been: been(p.place) });
     return m;
@@ -247,7 +246,7 @@ function Feed() {
 
 function subjectOf(p: FeedPlace, liked: Set<string>, pins: ReturnType<typeof usePins>): Subject {
   const pin: PinSource = { kind: 'place', place: p.place };
-  return { key: p.id, placeId: p.id, name: p.name, where: p.area, kind: PLACE_KINDS[p.place.kind]?.label ?? '', icon: placeIcon(p.place.kind), words: p.why, said: p.said, photos: p.photos, m: p.m, road: null, post: null, pin, shut: p.shut ?? closureFor(p.place)?.note ?? null, liked: liked.has(p.id), pinned: boardsWith(pin, pins).length > 0, go: () => directionsTo(p.place) };
+  return { key: p.id, placeId: p.id, name: p.name, where: p.area, kind: PLACE_KINDS[p.place.kind]?.label ?? '', icon: placeIcon(p.place.kind), words: p.why, said: p.said, photos: p.photos, m: p.m, road: null, post: null, pin, shut: shutWords(p.place), liked: liked.has(p.id), pinned: boardsWith(pin, pins).length > 0, go: () => directionsTo(p.place) };
 }
 
 /** The test moderator's page: posts and tips waiting for a decision. */

@@ -28,10 +28,12 @@ export function appeal(kind: string, g: GalleryPhoto): 0 | 1 | 2 {
 }
 
 export const nice = (s: string) => s.replace(/\s*\((picks|pilot)\)\s*/gi, '').replace(/, [A-Z]{2,3}$/, '').trim();
+/** What an official page says when a place is shut, for the Feed. The one spot here that reads services/closures.ts. */
+export const shutWords = (p: Pick<Place, 'id' | 'name' | 'lonlat'>): string | null => closureFor(p)?.note ?? null;
 function feedPlace(place: Place, area: string, here: LonLat | null): FeedPlace | null {
   const lead = leadPhoto(place);
   if (!lead || !place.name) return null;
-  const shut = closureFor(place)?.note ?? null; // still lovely, and worth knowing about, but never something to go to today
+  const shut = shutWords(place); // still lovely, and worth knowing about, but never something to go to today
   const seen = new Set<string>();
   const photos = [lead, ...catalogueGallery(place)].filter((g) => { const k = fileKey(g.key); return seen.has(k) ? false : !!seen.add(k); }).slice(0, 6);
   const m = here ? haversine(here, place.lonlat) : null;

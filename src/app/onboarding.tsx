@@ -5,13 +5,15 @@ import { Redirect, router } from 'expo-router';
 import React, { useEffect, useRef, useState } from 'react';
 import { Animated, BackHandler, DimensionValue, Easing, KeyboardAvoidingView, Platform, Pressable, ScrollView, TextInput, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import Svg, { Path } from 'react-native-svg';
+import Svg, { Ellipse, Path } from 'react-native-svg';
 import { BigButton } from '../components/BigButton';
-import { BigFigure, LittleScene, usePoster, useStill } from '../components/LittleScene';
+import { BigFigure, FEET, LittleScene, usePoster, useStill } from '../components/LittleScene';
+import { FigureTones } from '../components/FigureTones';
 import { BrandLockup, useStatusBar } from '../components/brand';
 import { T } from '../components/ui';
 import { FIRST_STEPS, FirstStep, NO_WHEELS, Wheels, stepAfter, stepBefore, wheelsLook, wheelsOf } from '../core/firstRun';
-import { MARKERS, MARKER_LABEL, WALKERS, onFoot } from '../core/vehicleMarkers';
+import { Figure, WHO, WHO_LABEL, personId } from '../core/figure';
+import { MARKERS, MARKER_LABEL, Marker, WALKERS, onFoot } from '../core/vehicleMarkers';
 import { kvSet } from '../data/db';
 import { DRIVE_PHOTOS } from '../data/drivePhotos.generated';
 import { saveMe } from '../services/bootstrap';
@@ -94,16 +96,20 @@ export default function Onboarding() {
   }
 
   const wheels = wheelsOf(look);
-  const across = width / fontScale < 270 ? '47%' : '22.5%'; // two by two when large text needs the room
-  const person = look.walk === 'dot' ? 'walk' : look.walk;
-  const next = async () => { await saveMe({ name: name.trim() }); setStep(stepAfter(step)); };
+  const across = width / fontScale < 330 ? '47%' : '22.5%'; // two by two when large text needs the room
+  const carry = WALKERS.find((m) => m === look.walk) ?? 'walk', you: Figure = look.figure ?? { who: 'a', skin: null, hair: null };
+  const person = personId(you, carry);
+  // whoever is standing in front when you go on is you, touched or not
+  const next = async () => { if (!look.figure) await setLook({ figure: you, walk: carry }).catch(() => {}); await saveMe({ name: name.trim() }); setStep(stepAfter(step)); };
   return step === 'person' ? (
-    <ScenePage key="person" step={step} onBack={back} title="This is you." marker={person} color={me.color} onNext={next}>
+    <ScenePage key="person" step={step} onBack={back} title="This is you." marker={null} color={me.color} onNext={next}
+      stage={(w, h, feet) => <Both width={w} height={h} feet={feet} you={you} id={(who) => personId({ ...you, who }, carry)} onPick={(who) => { setLook({ figure: { ...you, who }, walk: carry }).catch(() => {}); }} />}>
       <View accessibilityRole="radiogroup" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
         {WALKERS.map((m) => (
-          <Tile key={m} wide={across} on={look.walk === m} label={MARKER_LABEL[m]} onPress={() => { setLook({ walk: m }).catch(() => {}); }}><BigFigure marker={m} size={76} /></Tile>
+          <Tile key={m} wide={across} on={carry === m} label={MARKER_LABEL[m]} onPress={() => { setLook({ walk: m, figure: you }).catch(() => {}); }}><BigFigure marker={personId(you, m)} size={76} /></Tile>
         ))}
       </View>
+      <FigureTones figure={you} ink={c.ink} onChange={(figure) => { setLook({ figure, walk: carry }).catch(() => {}); }} />
       <TextInput testID="welcome-name" accessibilityLabel="Your name, if you like" value={name} onChangeText={setName} placeholder="e.g. Sam" placeholderTextColor={c.ink + 'B8'} autoCapitalize="words" autoComplete="given-name" returnKeyType="done" maxLength={30} maxFontSizeMultiplier={1.4}
         style={{ minHeight: 54, borderRadius: 16, paddingHorizontal: 16, fontSize: 18, fontWeight: '700', color: c.ink, backgroundColor: c.soft }} />
       <T color={c.ink} style={{ fontSize: 14, lineHeight: 19, marginTop: -6 }}>Your name, if you like. No account needed.</T>
@@ -163,23 +169,44 @@ function TopBar({ step, onBack }: { step: FirstStep; onBack: () => void }) {
   );
 }
 
+/** The two of you, side by side on the road. The one that's you stands a little closer. */
+function Both({ width, height, feet, you, id, onPick }: { width: number; height: number; feet: number; you: Figure; id: (who: Figure['who']) => Marker; onPick: (who: Figure['who']) => void }) {
+  const c = usePoster(), insets = useSafeAreaInsets();
+  const col = Math.min(width / 2, 210), most = Math.min(290, (height - insets.top) * 0.68);
+  return (
+    <View accessibilityRole="radiogroup" accessibilityLabel="Which one is you?" style={{ position: 'absolute', left: width / 2 - col, top: 0, width: col * 2, height, flexDirection: 'row' }}>
+      {WHO.map((who) => {
+        const on = you.who === who, size = most * (on ? 1 : 0.8), at = height * (on ? feet : feet - 0.05);
+        return (
+          <Pressable key={who} onPress={() => onPick(who)} accessibilityRole="radio" accessibilityState={{ selected: on }} accessibilityLabel={WHO_LABEL[who]} style={{ width: col, height: height - 26, overflow: 'visible' }}>
+            {on ? <Svg pointerEvents="none" width={col} height={col * 0.34} style={{ position: 'absolute', left: 0, top: at - col * 0.2 }}><Ellipse cx={col / 2} cy={col * 0.17} rx={col * 0.38} ry={col * 0.13} fill={c.panel} stroke={c.go} strokeWidth={4} /></Svg> : null}
+            <View pointerEvents="none" style={{ position: 'absolute', left: (col - size) / 2, top: at - size * FEET }}><BigFigure marker={id(who)} size={size} steps={on ? 4 : 0} /></View>
+            {on ? <View pointerEvents="none" style={{ position: 'absolute', right: col * 0.06, top: at - col * 0.12, width: 30, height: 30, borderRadius: 15, backgroundColor: c.go, borderWidth: 2, borderColor: c.panel, alignItems: 'center', justifyContent: 'center' }}><Ionicons name="checkmark" size={18} color={c.goInk} /></View> : null}
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
+
 const BIG = { fontFamily: 'Barlow_700Bold', letterSpacing: -1.2, textShadowColor: '#0A1C2299', textShadowRadius: 14, textShadowOffset: { width: 0, height: 1 } } as const;
 
 /** Your figure on its road, filling the top of the screen, and the choice in a panel below. */
-function ScenePage({ step, onBack, title, marker, color, onNext, children }: { step: FirstStep; onBack: () => void; title: string; marker: Exclude<Wheels, typeof NO_WHEELS>; color: string; onNext: () => Promise<void>; children: React.ReactNode }) {
+function ScenePage({ step, onBack, title, marker, color, onNext, children, stage }: { step: FirstStep; onBack: () => void; title: string; marker: Exclude<Marker, 'dot'> | null; /** instead of one figure: what stands on the road */ stage?: (width: number, height: number, feet: number) => React.ReactNode; color: string; onNext: () => Promise<void>; children: React.ReactNode }) {
   const c = usePoster(), insets = useSafeAreaInsets();
   const { width, height } = useWindowDimensions();
   const [panel, setPanel] = useState(330);
   // what is left above the panel, but always enough for the words and the figure: then the page scrolls
   const sceneH = Math.round(Math.max(insets.top + 330, height - panel + 26));
-  const size = Math.min(width * 0.8, (sceneH - insets.top) * (onFoot(marker) ? 0.6 : 0.66), 330);
+  const size = Math.min(width * 0.8, (sceneH - insets.top) * (marker && onFoot(marker) ? 0.6 : 0.66), 330);
   return (
     <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1, backgroundColor: c.panel }}>
       <ScrollView keyboardShouldPersistTaps="handled" bounces={false} contentContainerStyle={{ flexGrow: 1 }}>
         <LittleScene width={width} height={sceneH} horizon={0.48} feet={0.89} marker={marker} color={color} size={size} />
+        {stage?.(width, sceneH, 0.86)}
         <View pointerEvents="box-none" style={{ position: 'absolute', left: 20, right: 20, top: insets.top + 8, gap: 10 }}>
           <TopBar step={step} onBack={onBack} />
-          <T header color="#FFF3DE" cap={1.2} style={{ ...BIG, fontSize: width < 350 ? 38 : 46, lineHeight: width < 350 ? 38 : 45 }}>{title}</T>
+          <T header color={c.onSky} cap={1.2} style={{ ...BIG, textShadowColor: c.glow, fontSize: width < 350 ? 38 : 46, lineHeight: width < 350 ? 38 : 45 }}>{title}</T>
         </View>
         <View onLayout={(e) => setPanel(Math.round(e.nativeEvent.layout.height))}
           style={{ marginTop: -26, borderTopLeftRadius: 28, borderTopRightRadius: 28, backgroundColor: c.panel, padding: 20, paddingBottom: insets.bottom + 18, gap: 16 }}>

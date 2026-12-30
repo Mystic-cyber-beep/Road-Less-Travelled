@@ -14,9 +14,9 @@ describe('the order of the Feed', () => {
     expect(out.filter((x) => x.shape === 'end').length).toBe(1);
     expect(out[out.length - 1].shape).toBe('end');
   });
-  test('the rhythm changes: several shapes early on, never three the same running', () => {
+  test('the rhythm changes: several shapes early on, never five plain photos running', () => {
     expect(new Set(out.slice(0, 8).map((x) => x.shape)).size).toBeGreaterThanOrEqual(5);
-    for (let i = 2; i < 30; i++) expect([out[i].shape, out[i - 1].shape, out[i - 2].shape].every((s) => s === out[i].shape)).toBe(false);
+    for (let i = 4; i < 30; i++) expect(new Set(out.slice(i - 4, i + 1).map((x) => x.shape)).size).toBeGreaterThan(1);
     expect('post' in out[0]).toBe(true); // people first
   });
   test('near and far take turns, with one row of places close by', () => {

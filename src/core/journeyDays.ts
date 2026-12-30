@@ -31,12 +31,17 @@ export interface JourneyRow {
 
 export type Day = DayGroup<JourneyRow>;
 
+/** The short line kept with a trip. */
+export function keptLine(j: Pick<JourneyRow, 'route'>): LonLat[][] {
+  try { return ((j.route ? JSON.parse(j.route) : []) as string[]).map((e) => decodePolyline(e)).filter((s) => s.length > 1); } catch { return []; }
+}
+
 /** What a day has to show for itself. */
 export function dayFacts(day: Day) {
   const segs: LonLat[][] = [], places: string[] = [];
   let photo: string | null = null;
   for (const j of day.items) {
-    try { for (const e of (j.route ? JSON.parse(j.route) : []) as string[]) { const s = decodePolyline(e); if (s.length > 1) segs.push(s); } } catch {}
+    segs.push(...keptLine(j));
     try { for (const p of (j.places ? JSON.parse(j.places) : []) as string[]) if (!places.includes(p)) places.push(p); } catch {}
     try { photo ??= ((JSON.parse(j.photos || '[]') as { local?: string }[]).find((x) => x.local)?.local) ?? null; } catch {}
   }
@@ -48,16 +53,20 @@ export function dayFacts(day: Day) {
   const when = date.toLocaleDateString(deviceLocale(), { weekday: 'long', day: 'numeric', month: 'long' });
   // the name of the day: what its longest trip is called, or where it went
   const longest = [...day.items].sort((a, b) => b.distance_m - a.distance_m)[0];
-  const name = longest?.title || (places.length > 1 ? `${places[0]} to ${places[places.length - 1]}` : places[0]) || (walks === day.items.length ? (walks > 1 ? 'A day of walks' : 'A walk') : 'Out and about');
+  const part = longest ? new Date(longest.started_at).getHours() : 12, onFoot = `${part < 5 || part >= 21 ? 'A night' : part < 12 ? 'A morning' : part < 17 ? 'An afternoon' : 'An evening'} walk`;
+  const name = longest?.title || (places.length > 1 ? `${places[0]} to ${places[places.length - 1]}` : places[0] && walks === day.items.length ? `Around ${places[0]}` : places[0]) || (walks === day.items.length ? (walks > 1 ? 'A day of walks' : onFoot) : 'Out and about');
   return {
     segs, places, photo, done: done.length > 0, live: done.length < day.items.length, newM, m, driving, walks, today, when, name,
     note: day.items.map((j) => j.note).find((n) => n && n.trim()) ?? null,
     /** changes when the day's line does, so its picture is drawn again */
-    pic: done.length === day.items.length ? `${day.key}_${day.items.length}_${Math.round(m)}` : null,
+    pic: segs.length && done.length === day.items.length ? `${day.key}_${day.items.length}_${Math.round(m)}` : null,
   };
 }
 export type DayFacts = ReturnType<typeof dayFacts>;
-export const farWords = (f: DayFacts) => [f.m >= 50 ? fmtKm(f.m) : '', f.newM >= 50 ? `${fmtKm(f.newM)} of it new` : ''].filter(Boolean).join(', ');
+/** 6.0 km is just 6 km. */
+export const kmWords = (m: number) => fmtKm(m).replace(/[.,]0(?=\D*$)/, '');
+export const newWords = (f: DayFacts) => (f.newM >= 50 ? `${kmWords(f.newM)} of new road` : '');
+export const farWords = (f: DayFacts) => [f.m >= 50 ? kmWords(f.m) : '', f.newM >= 50 ? `${kmWords(f.newM)} of it new` : ''].filter(Boolean).join(', ');
 
 /**
  * The days that are postcards: the ones with your photo, or with a good stretch of new road, and never close together.

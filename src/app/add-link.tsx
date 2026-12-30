@@ -3,7 +3,6 @@ import { router, useLocalSearchParams } from 'expo-router';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Keyboard, Linking, Pressable, ScrollView, TextInput, View } from 'react-native';
 import { placesFirst } from '../components/PlanEndsPicker';
-import { useThemeStatusBar } from '../components/brand';
 import { Button, Card, Row, T } from '../components/ui';
 import { LonLat, haversine } from '../core/geo';
 import { APP_LABEL, SharedLink, parseShared, searchTextFor } from '../core/linkImport';
@@ -32,7 +31,6 @@ const savedAs = (r: FoundPlace) => { const e = r.ours ? catalogueEntryFor(r) : n
  */
 export default function AddLink() {
   const t = useTheme();
-  useThemeStatusBar();
   const params = useLocalSearchParams<{ text?: string; pending?: string; board?: string }>();
   const pins = usePins();
   const [raw, setRaw] = useState(String(params.text ?? ''));

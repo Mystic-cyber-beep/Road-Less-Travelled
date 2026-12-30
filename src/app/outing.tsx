@@ -1,8 +1,8 @@
-import { useThemeStatusBar } from '../components/brand';
 import { Ionicons } from '@expo/vector-icons';
 import { router, useLocalSearchParams } from 'expo-router';
 import React, { useEffect, useState } from 'react';
 import { Alert, Pressable, ScrollView, View, useWindowDimensions } from 'react-native';
+import { EmptyState } from '../components/EmptyState';
 import { PlacePhoto } from '../components/PlacePhoto';
 import { StatusTag } from '../components/brand';
 import { Button, Card, Row, T } from '../components/ui';
@@ -26,7 +26,6 @@ export default function OutingScreen() {
   const { width } = useWindowDimensions();
   const { id, plan } = useLocalSearchParams<{ id?: string; plan?: string }>();
   const saved = useSavedOutings();
-  useThemeStatusBar();
   const [savedId, setSavedId] = useState<string | undefined>(id);
   useEffect(() => { if (id) setSavedId(id); }, [id]);
   const s = saved?.find((x) => x.id === savedId) ?? null;
@@ -35,9 +34,9 @@ export default function OutingScreen() {
   const o: Outing | null = s?.outing ?? draft?.outing ?? null;
   if (!o || !from) {
     return saved === null ? null : (
-      <View style={{ flex: 1, backgroundColor: t.bg, padding: 20 }}>
-        <Card style={{ gap: 8 }}><T>This plan is no longer available. Plan a new outing from the Adventure Planner.</T>
-          <Button title="Adventure Planner" onPress={() => router.replace('/plan')} /></Card>
+      <View style={{ flex: 1, backgroundColor: t.bg, padding: 16 }}>
+        <EmptyState title="Time for a new plan" text="This one isn’t on your phone any more. Tell us how long you’ve got and we’ll find somewhere worth going." action="Show me somewhere close" onPress={() => router.replace('/how-long')}
+          also={{ title: 'Open the Adventure Planner', onPress: () => router.replace('/plan') }} />
       </View>
     );
   }

@@ -1,7 +1,9 @@
 import { StaticMapBoundsOptions, StaticMapCenterOptions, StaticMapImageManager } from '@maplibre/maplibre-react-native';
 import * as FileSystem from 'expo-file-system/legacy';
 import { useEffect, useState } from 'react';
-import { LonLat, bboxOf, expandBBox, simplify } from '../core/geo';
+import { LonLat, bboxOf, simplify } from '../core/geo';
+import { recordedLines } from '../core/recordedLines';
+import { getDb } from '../data/db';
 import { useApp } from '../state/store';
 import { useTheme } from '../theme';
 
@@ -54,7 +56,7 @@ let failedAt = 0; // no reception: don't make every pin in a long wall wait its 
 
 type Picture = (Pick<StaticMapBoundsOptions, 'bounds'> | Pick<StaticMapCenterOptions, 'center' | 'zoom'>) & { mapStyle: string; width: number; height: number };
 /** One picture, once: from memory, from the cache, or drawn when its turn comes. */
-function picture(key: string, what: () => Picture): Promise<string | null> {
+function picture(key: string, what: () => Picture | Promise<Picture>): Promise<string | null> {
   const got = done.get(key);
   if (got) return Promise.resolve(got);
   const going = busy.get(key);
@@ -72,11 +74,12 @@ function picture(key: string, what: () => Picture): Promise<string | null> {
   return job;
 }
 
-async function draw(what: () => Picture, file: string): Promise<string | null> {
+async function draw(what: () => Picture | Promise<Picture>, file: string): Promise<string | null> {
   if (Date.now() - failedAt < 60_000) return null;
+  const wanted = await what();
   let timer: ReturnType<typeof setTimeout> | undefined;
   const uri = await Promise.race([
-    StaticMapImageManager.createImage({ ...what(), output: 'file', logo: false } as StaticMapCenterOptions),
+    StaticMapImageManager.createImage({ ...wanted, output: 'file', logo: false } as StaticMapCenterOptions),
     new Promise<null>((r) => { timer = setTimeout(() => r(null), WAIT); }),
   ]).catch(() => null);
   clearTimeout(timer);
@@ -92,14 +95,35 @@ async function draw(what: () => Picture, file: string): Promise<string | null> {
 export const placeMapKey = (p: LonLat, look: SpotLook) => `${p[0].toFixed(3)}_${p[1].toFixed(3)}_${look}`;
 export const placeMap = (p: LonLat, look: SpotLook) => picture(placeMapKey(p, look), () => ({ center: p, zoom: 12.6, mapStyle: spotStyle(look), ...SIZE }));
 
+/** What to show of a line: all of it with some room around, and never closer than about a house block, so laps of a yard fill the picture and aren't a dot. */
+export function wayBounds(segs: LonLat[][]): [number, number, number, number] {
+  const b = bboxOf(segs.flat()), lat = (b.minLat + b.maxLat) / 2, lon = (b.minLon + b.maxLon) / 2, least = 60 / 111_320;
+  const y = Math.max((b.maxLat - b.minLat) * 0.62, least), x = Math.max((b.maxLon - b.minLon) * 0.62, least / Math.cos((lat * Math.PI) / 180));
+  return [lon - x, lat - y, lon + x, lat + y];
+}
+
 /** Where you went, drawn on the same map. `id` names it: give a new one when the line changes. */
-export const routeMap = (id: string, segs: LonLat[][], look: SpotLook) => picture(`way_${id}_${look}`, () => {
-  const b = expandBBox(bboxOf(segs.flat()), 250), x = (b.maxLon - b.minLon) * 0.12, y = (b.maxLat - b.minLat) * 0.12;
+export const routeMap = (id: string, lines: () => Promise<LonLat[][]>, look: SpotLook) => picture(`way2_${id}_${look}`, async () => {
+  const segs = await lines(), bounds = wayBounds(segs), thin = Math.min(12, (bounds[3] - bounds[1]) * 111_320 / 150);
   const style = JSON.parse(spotStyle(look));
-  style.sources.way = { type: 'geojson', data: { type: 'Feature', properties: {}, geometry: { type: 'MultiLineString', coordinates: segs.map((s) => simplify(s, 12)) } } };
+  style.sources.way = { type: 'geojson', data: { type: 'Feature', properties: {}, geometry: { type: 'MultiLineString', coordinates: segs.map((s) => simplify(s, thin)) } } };
   for (const [k, width] of [['edge', 10], ['line', 5.5]] as const) style.layers.push({ id: `way-${k}`, type: 'line', source: 'way', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': WAY[look][k], 'line-width': width } });
-  return { bounds: [b.minLon - x, b.minLat - y, b.maxLon + x, b.maxLat + y], mapStyle: JSON.stringify(style), width: 600, height: 420 };
+  return { bounds, mapStyle: JSON.stringify(style), width: 600, height: 420 };
 });
+
+/**
+ * Where these trips went, from the fixes on this phone, so a gap in a recording stays a gap (the short line kept with an
+ * older trip runs straight across it). A trip brought back from backup has no fixes: its kept line is all there is.
+ */
+export async function tripLines(trips: { id: string; activity: string; ended_at: number | null }[], kept: (id: string) => LonLat[][]): Promise<LonLat[][]> {
+  const db = await getDb(), out: LonLat[][] = [];
+  for (const j of trips) {
+    const rows = await db.getAllAsync<any>('SELECT seg, t, lat, lon, acc, speed, heading FROM points WHERE journey_id = ? AND t <= ? ORDER BY t', j.id, j.ended_at ?? Number.MAX_SAFE_INTEGER);
+    const lines = rows.length > 1 ? recordedLines(rows, j.activity === 'walk', 3) : [];
+    out.push(...(lines.length ? lines : kept(j.id)));
+  }
+  return out;
+}
 
 export const useSpotLook = () => spotLook(useApp((s) => s.palette), useTheme().dark);
 /** The picture under a key once it is there (null until then, and when there is no reception). */
@@ -117,7 +141,7 @@ export function usePlaceMap(p: LonLat | null): string | null {
   const look = useSpotLook();
   return usePicture(p ? placeMapKey(p, look) : '', () => placeMap(p as LonLat, look));
 }
-export function useRouteMap(id: string | null, segs: LonLat[][]): string | null {
+export function useRouteMap(id: string | null, lines: () => Promise<LonLat[][]>): string | null {
   const look = useSpotLook();
-  return usePicture(id && segs.length ? `way_${id}_${look}` : '', () => routeMap(id as string, segs, look));
+  return usePicture(id ? `way2_${id}_${look}` : '', () => routeMap(id as string, lines, look));
 }

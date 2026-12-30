@@ -1,6 +1,6 @@
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import * as FileSystem from 'expo-file-system/legacy';
-import { getDb, uuid } from '../data/db';
+import { getDbBeside, uuid } from '../data/db';
 import { bumpData, store } from '../state/store';
 import { requestBackup, type Photo } from './sync';
 
@@ -45,14 +45,14 @@ export interface Discovery {
 const PHOTO_DIR = () => `${FileSystem.documentDirectory}photos/`;
 
 export async function listDiscoveries(): Promise<Discovery[]> {
-  const db = await getDb();
+  const db = await getDbBeside();
   const me = store.get().me.id;
   const rows = await db.getAllAsync<any>('SELECT * FROM discoveries WHERE user_id = ? ORDER BY visited_at DESC', me);
   return rows.map((r) => ({ ...r, photos: JSON.parse(r.photos || '[]'), shared: !!r.shared, wish: !!r.wish, mine: true }));
 }
 
 export async function getDiscovery(id: string): Promise<Discovery | null> {
-  const db = await getDb();
+  const db = await getDbBeside();
   const r = await db.getFirstAsync<any>('SELECT * FROM discoveries WHERE id = ?', id);
   return r ? { ...r, photos: JSON.parse(r.photos || '[]'), shared: !!r.shared, wish: !!r.wish, mine: r.user_id === store.get().me.id } : null;
 }
@@ -91,7 +91,7 @@ export async function keepPhoto(uri: string): Promise<Photo> {
 }
 
 export async function saveDiscovery(d: Omit<Discovery, 'id' | 'user_id' | 'created_at' | 'updated_at' | 'mine'> & { id?: string }): Promise<string> {
-  const db = await getDb();
+  const db = await getDbBeside();
   const id = d.id ?? uuid();
   const now = Date.now();
   const me = store.get().me.id;
@@ -122,7 +122,7 @@ export async function saveDiscovery(d: Omit<Discovery, 'id' | 'user_id' | 'creat
 }
 
 export async function deleteDiscovery(id: string) {
-  const db = await getDb();
+  const db = await getDbBeside();
   const r = await db.getFirstAsync<{ photos: string }>('SELECT photos FROM discoveries WHERE id = ?', id);
   if (!r) return;
   for (const ph of JSON.parse(r.photos || '[]') as Photo[]) {
