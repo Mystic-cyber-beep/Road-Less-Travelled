@@ -303,6 +303,9 @@ export async function ensureTiles(
 
 // ───────────────────────────────────────────── networks
 
+/** The saved roads of these squares, without building anything from them. Squares not on the phone are left out. */
+export const savedWays = (keys: string[]): Promise<Map<string, Way[]>> => tileWays(keys);
+
 async function tileWays(keys: string[]): Promise<Map<string, Way[]>> {
   const out = new Map<string, Way[]>();
   const need: string[] = [];

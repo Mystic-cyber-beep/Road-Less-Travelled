@@ -3,8 +3,7 @@ import { deviceLocale, unitsAreMiles } from './units';
 
 /**
  * What directions would say aloud, and when: each thing once, early enough to act on, and nothing else.
- * Pure text. This app has no voice yet (docs/NAVIGATION_FEASIBILITY.md says what one needs); a phone's
- * screen reader reads these lines out, and a test build shows them.
+ * Pure text: services/voice.ts says it, or the phone's screen reader when that's on.
  */
 export interface Heard {
   /** the turn last spoken about, by its place on the route, and how close it was: 1 a long way off, 2 coming up, 3 now */
@@ -28,7 +27,7 @@ const say = (s: RouteStep) => turnWords({ ...s, road: s.road?.split(/[;/]/)[0].t
 export function warnAt(speed: number, walk = false): { far: number; near: number; now: number } {
   if (walk) return { far: 0, near: 60, now: 20 };
   const v = Math.max(0, speed);
-  return { far: v >= 17 ? 2000 : 0, near: Math.min(700, Math.max(150, v * 22)), now: Math.min(180, Math.max(35, v * 6)) };
+  return { far: v >= 17 ? 2000 : v >= 10 ? 800 : 0, near: Math.min(700, Math.max(150, v * 22)), now: Math.min(180, Math.max(35, v * 6)) };
 }
 
 export function nextWords(v: NavView, speed: number | null, h: Heard, o: { again: Again; there: string; /** a new way will be looked for by itself */ auto: boolean; /** the last try had no connection */ offline: boolean; walk?: boolean; /** the phone works routes out itself */ onPhone?: boolean }): { heard: Heard; text: string | null } {
@@ -54,7 +53,7 @@ export function nextWords(v: NavView, speed: number | null, h: Heard, o: { again
   if (!stage || (!fresh && stage <= was.stage)) return out(back || null);
   // the place itself is announced on arriving, not as a turn to make
   const next = v.next.turn === 'arrive' ? 'you arrive' : low(say(v.next));
-  if (stage === 3 && v.next.turn === 'arrive') return out(back || null);
+  if ((stage === 3 || (stage === 1 && v.toNext < 1000)) && v.next.turn === 'arrive') return out(back || null);
   const line = stage === 3 ? say(v.next) : `In ${spokenAway(v.toNext)}, ${next}`;
   const then = stage > 1 && v.then && v.then.turn !== 'arrive' ? `, then ${low(say(v.then))}` : '';
   return out([back, `${line}${then}.`].filter(Boolean).join(' '));

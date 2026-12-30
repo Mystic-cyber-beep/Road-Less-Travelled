@@ -16,6 +16,7 @@ import { fmtKm, radius, useTheme } from '../theme';
 import { StatusTag } from './brand';
 import { PlacePhoto } from './PlacePhoto';
 import { Avatar, Card, Row, T } from './ui';
+import { placeParam } from '../services/placeGallery';
 
 export const postPlace = (p: { place: C.PostPlace }): Place => ({ id: p.place.id, kind: p.place.kind === 'area' ? 'scenic' : p.place.kind, name: p.place.name, lonlat: p.place.lonlat, source: 'curated', info: {} });
 
@@ -85,7 +86,7 @@ export function Measured({ estimate, children, style }: { estimate: number; chil
 export function takeMeThere(post: Pick<C.PostDraft, 'place' | 'route'>) {
   const line = post.route?.line;
   if (!line || line.length < 2) {
-    openDirections(post.place.lonlat, { names: [post.place.name] });
+    openDirections(post.place.lonlat, { names: [post.place.name], place: placeParam(postPlace(post)) });
     return;
   }
   const n = Math.min(9, line.length - 2);

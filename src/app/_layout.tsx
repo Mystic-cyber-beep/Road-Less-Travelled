@@ -209,7 +209,7 @@ function AppStack() {
         <Stack.Screen name="work-report/check" options={{ title: 'Check it, then share' }} />
       </Stack.Protected>
       <Stack.Protected guard={NAVIGATION}>
-        <Stack.Screen name="nav/preview" options={{ title: 'The way there' }} />
+        <Stack.Screen name="nav/preview" options={{ headerShown: false }} />
         <Stack.Screen name="nav/guide" options={{ headerShown: false, gestureEnabled: false }} />
       </Stack.Protected>
       <Stack.Protected guard={SHOW.testTools}>

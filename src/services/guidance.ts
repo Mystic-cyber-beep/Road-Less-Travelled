@@ -1,18 +1,18 @@
 import { useSyncExternalStore } from 'react';
-import { LonLat } from '../core/geo';
+import { LonLat, haversine } from '../core/geo';
 import { Watch, movingUntil, newWatch, stepWatch } from '../core/moving';
 import { Again, Heard, heardNothing, nextWords } from '../core/navVoice';
-import { NavFix, NavState, NavView, RoutePlan, asked, newNav, planOf, rerouted, stepNav, unanswered, viewNav, wantsRoute } from '../core/navigation';
-import { fmtKm } from '../core/units';
+import type { Place } from '../core/places';
+import { NavFix, NavState, NavView, RoutePlan, asked, awayWords, newNav, planOf, rerouted, stepNav, unanswered, viewNav, wantsRoute } from '../core/navigation';
 import { Route } from '../core/navigation';
-import { NoRoute, RouteProvider, getRoute, routeProvider } from './routing';
+import { NoRoute, RoutePrefs, RouteProvider, getRoute, routeProvider } from './routing';
 
 /**
  * One trip being followed, while its screen is open. It listens to the phone's position by itself: it
  * doesn't start, stop or read a recording, and a recording doesn't know about it. The route stays on the
  * phone (in memory only) whatever happens to the signal, and is forgotten when guidance ends.
  */
-export interface Trip { name: string; /** a checked car park or entrance, or the place itself */ to: LonLat; /** what the arrival point is, when it was checked */ arrival?: string; walk?: boolean }
+export interface Trip { name: string; /** a checked car park or entrance, or the place itself */ to: LonLat; /** what the arrival point is, when it was checked */ arrival?: string; walk?: boolean; /** the place's own page of photos, to be met by when they arrive */ place?: Place; /** what they'd like the way to be, for new routes too */ prefs?: RoutePrefs }
 export interface Guidance {
   trip: Trip; plan: RoutePlan; nav: NavState; view: NavView;
   /** the car is moving: nothing on the screen can be pressed */
@@ -26,7 +26,17 @@ export interface Guidance {
   /** what a voice would have said last, and how many things it has said */
   line: string | null; lines: number;
   problem: string | null;
+  /** the last reading, for drawing where they are */
+  fix: NavFix | null;
 }
+/**
+ * Time that only ever goes forward. A phone's own clock can be put back (a new time zone, a correction from
+ * the network): every reading would then look older than the last and be ignored, and a new route or the
+ * arrival would wait an hour. So the clock is read once, and a reading is given by how old it is.
+ */
+const began = Date.now() - performance.now();
+export const clock = (): number => began + performance.now();
+const readAt = (stamp: number): number => { const age = Date.now() - stamp; return clock() - (age > 0 && age < 60_000 ? age : 0); };
 let g: Guidance | null = null, watch: Watch = newWatch(), last: NavFix | null = null, stopWatching: (() => void) | null = null;
 let heard: Heard = heardNothing();
 let asking: AbortController | null = null, by: RouteProvider | null = null;
@@ -41,11 +51,11 @@ export const useGuidance = () => useSyncExternalStore((f) => { subs.add(f); retu
  * A route the phone works out tells nobody, so then it just happens.
  */
 export function startGuidance(trip: Trip, route: Route, o: { by?: RouteProvider | null; auto?: boolean; now?: number } = {}): void {
-  const now = o.now ?? Date.now();
+  const now = o.now ?? clock();
   endGuidance();
   const plan = planOf(route, trip.to), nav = newNav();
   by = o.by === undefined ? routeProvider() : o.by; heard = heardNothing(); watch = newWatch(); last = null;
-  set({ trip, plan, nav, view: viewNav(plan, nav, now), moving: false, again: 'no', offline: false, auto: !!by && (!!o.auto || !!by.onPhone), line: null, lines: 0, problem: null });
+  set({ trip, plan, nav, view: viewNav(plan, nav, now), moving: false, again: 'no', offline: false, auto: !!by && (!!o.auto || !!by.onPhone), line: null, lines: 0, problem: null, fix: null });
   listen();
 }
 export function endGuidance(): void {
@@ -56,21 +66,21 @@ export function endGuidance(): void {
 
 function listen() {
   let over = false, sub: { remove(): void } | null = null;
-  const timer = setInterval(() => tick(Date.now()), 1000);
+  const timer = setInterval(() => tick(clock()), 1000);
   (timer as any).unref?.();
   stopWatching = () => { over = true; clearInterval(timer); sub?.remove(); };
   const L = require('expo-location') as typeof import('expo-location');
   L.watchPositionAsync({ accuracy: L.Accuracy.BestForNavigation, timeInterval: 1000, distanceInterval: 0 }, (l) => {
-    if (!over) onFix({ t: l.timestamp, lonlat: [l.coords.longitude, l.coords.latitude], acc: l.coords.accuracy ?? null, speed: l.coords.speed != null && l.coords.speed >= 0 ? l.coords.speed : null, heading: l.coords.heading != null && l.coords.heading >= 0 ? l.coords.heading : null });
+    if (!over) onFix({ t: readAt(l.timestamp), lonlat: [l.coords.longitude, l.coords.latitude], acc: l.coords.accuracy ?? null, speed: l.coords.speed != null && l.coords.speed >= 0 ? l.coords.speed : null, heading: l.coords.heading != null && l.coords.heading >= 0 ? l.coords.heading : null });
   }).then((x) => { if (over) x.remove(); else sub = x; }).catch(() => { if (!over && g) set({ ...g, problem: 'This phone isn’t giving the app its position. Check that location is on and allowed.' }); });
 }
 
-export function onFix(f: NavFix, now = Date.now()): void {
+export function onFix(f: NavFix, now = clock()): void {
   if (!g) return;
   watch = stepWatch(watch, { t: f.t, lat: f.lonlat[1], lon: f.lonlat[0], speed: f.speed, acc: f.acc });
   last = f;
   const nav = stepNav(g.plan, g.nav, f);
-  g = { ...g, nav, problem: null, again: (nav.phase === 'following' && g.again === 'failed') || (nav.phase === 'off' && g.nav.phase !== 'off') ? 'no' : g.again };
+  g = { ...g, nav, fix: f.acc != null && f.acc <= 50 ? f : g.fix, problem: null, again: (nav.phase === 'following' && g.again === 'failed') || (nav.phase === 'off' && g.nav.phase !== 'off') ? 'no' : g.again };
   tick(now);
 }
 /** Time passing with no reading is news too: the position shown gets old. */
@@ -80,7 +90,7 @@ export function tick(now: number): void {
   speak({ ...g, view, moving: now < movingUntil(watch.fastAt, last?.t ?? null) });
   if (g.auto && by && last && !asking && wantsRoute(g.nav, now)) reroute(last, now);
 }
-export const thereWords = (x: Pick<Guidance, 'nav' | 'trip'>): string => (x.nav.short ? `The road ends here. ${x.trip.name} is ${fmtKm(x.nav.short)} from here` : `You’re at ${x.trip.arrival ?? x.trip.name}`);
+export const thereWords = (x: Pick<Guidance, 'nav' | 'trip'>): string => (x.nav.short ? `The road ends here. ${x.trip.name} is ${awayWords(x.nav.short)} from here` : `You’re at ${x.trip.arrival ?? x.trip.name}`);
 /** Everything shown goes through here, so what would be said always matches it. */
 function speak(x: Guidance) {
   const r = nextWords(x.view, last?.speed ?? null, heard, { again: x.again, there: thereWords(x), auto: x.auto, offline: x.offline, walk: x.trip.walk, onPhone: !!by?.onPhone });
@@ -89,25 +99,38 @@ function speak(x: Guidance) {
 }
 
 /** Can a new route be asked for with the button: off the route, somewhere to ask, and a position that is current? */
-export const canAsk = (x: Guidance, now = Date.now()): boolean => !!by && x.view.phase === 'off' && x.again !== 'asking' && !!last && now - last.t < 60_000;
+export const canAsk = (x: Guidance, now = clock()): boolean => !!by && x.view.phase === 'off' && x.again !== 'asking' && !!last && now - last.t < 60_000;
 export const onPhone = (): boolean => !!by?.onPhone;
-export function askAgain(now = Date.now()): void { if (g && !asking && canAsk(g, now)) reroute(last!, now); }
+export function askAgain(now = clock()): void { if (g && !asking && canAsk(g, now)) reroute(last!, now); }
 
-async function reroute(f: NavFix, now: number) {
-  const began = Date.now(), from = g!, ctrl = (asking = new AbortController());
-  speak({ ...from, nav: asked(from.nav, now), again: 'asking' });
+/**
+ * The place itself has moved: somebody being picked up has walked on ("Come and get me"). A new way there,
+ * keeping the old one until it's ready. Says whether it took; ask again in a few seconds if not. A move of
+ * less than 30 metres isn't worth a new route.
+ */
+export function moveTo(to: LonLat, now = clock()): boolean {
+  if (!g || !by || !g.auto || !last || asking || g.nav.phase === 'arrived') return false;
+  if (haversine(g.plan.to, to) < 30) return false;
+  set({ ...g, trip: { ...g.trip, to } });
+  reroute(last, now, true);
+  return true;
+}
+
+async function reroute(f: NavFix, now: number, moved = false) {
+  const start = clock(), from = g!, ctrl = (asking = new AbortController());
+  if (moved) set({ ...from, again: 'asking' }); else speak({ ...from, nav: asked(from.nav, now), again: 'asking' });
   try {
-    const route = await getRoute({ from: f.lonlat, to: from.trip.to, walk: from.trip.walk, again: true, heading: (f.speed ?? 0) > 3 ? f.heading : null }, ctrl.signal, by);
+    const route = await getRoute({ from: f.lonlat, to: from.trip.to, walk: from.trip.walk, prefs: from.trip.prefs, again: true, heading: (f.speed ?? 0) > 3 ? f.heading : null }, ctrl.signal, by);
     if (ctrl.signal.aborted || !g) return;
     // back on the old route while waiting for the answer: keep it
-    if (g.nav.phase !== 'off') { speak({ ...g, again: 'no', offline: false }); return; }
+    if (g.nav.phase !== 'off' && !moved) { speak({ ...g, again: 'no', offline: false }); return; }
     // the car has moved on since it asked: start from where it is now, not with "head to the route"
     const plan = planOf(route, g.trip.to), at = last ?? f, nav = stepNav(plan, rerouted(g.nav, now), at);
     speak({ ...g, plan, nav, view: viewNav(plan, nav, at.t), again: 'new', offline: false });
   } catch (e) {
     if (ctrl.signal.aborted || !g) return;
     const offline = e instanceof NoRoute && e.why === 'offline';
-    speak({ ...g, nav: offline ? unanswered(g.nav, now + (Date.now() - began)) : g.nav, again: 'failed', offline }); // the route already here stays
+    speak({ ...g, nav: offline ? unanswered(g.nav, now + (clock() - start)) : g.nav, again: 'failed', offline }); // the route already here stays
   } finally { if (asking === ctrl) asking = null; }
 }
 
