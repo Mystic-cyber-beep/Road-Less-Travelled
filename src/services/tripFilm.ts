@@ -3,8 +3,8 @@ import { Image } from 'react-native';
 import { filmModule } from '../../modules/rlt-film';
 import { bounded } from '../core/bounded';
 import { FILM, Film, MAP_CREDIT, Scene } from '../core/tripFilm';
+import { LookId, lookOf, posterStyle } from '../core/posterMap';
 import { ART } from '../data/markerArt';
-import { styleFor } from './mapStyle';
 
 /**
  * Saving a story as a video: the map pictures are drawn by the phone's own map, then the phone draws and
@@ -17,7 +17,19 @@ export type FilmResult = { ok: true; uri: string } | { ok: false; why: 'map' | '
 
 /** What the native side can open: a file on the phone, or the name of a picture that came with the app. */
 const source = (x: string | number): string => (typeof x === 'number' ? Image.resolveAssetSource(x)?.uri ?? '' : x);
-const artOf = (s: Scene) => (s.kind === 'move' && s.sprite ? ART[s.sprite === '4wd' ? 'fourwd' : s.sprite]?.map(source) : undefined);
+const artOf = (s: Scene) => (s.kind === 'map' && s.run?.sprite ? ART[s.run.sprite === '4wd' ? 'fourwd' : s.run.sprite]?.map(source) : undefined);
+/** The poster map without its names: lying on the ground they would turn upside down. The names that matter are stood up by the film itself. */
+export const groundStyle = (look: LookId): string => { const s = JSON.parse(posterStyle(look)); return JSON.stringify({ ...s, layers: s.layers.filter((l: { type: string }) => l.type !== 'symbol') }); };
+/** Everything the phone needs to draw it: plain data. */
+export function handOver(film: Film, maps: string[]): string {
+  const l = lookOf(film.look), side = FILM.cell + 2 * FILM.bleed;
+  return JSON.stringify({
+    w: FILM.w, h: FILM.h, fps: FILM.fps, dp: FILM.dp, sky: FILM.sky, eye: FILM.eye, side, bleed: FILM.bleed, note: film.note, mapCredit: MAP_CREDIT, maps,
+    look: { land: l.land, sea: l.sea, sky: l.sky, sun: l.sun, skyText: l.skyText, text: l.text, halo: l.halo, edge: l.travelEdge, night: l.night },
+    fonts: { big: source(require('../../assets/fonts/Overpass_900Black.ttf')), hand: source(require('../../assets/fonts/Caveat_700Bold.ttf')) },
+    scenes: film.scenes.map((s) => ({ ...s, ...(s.kind === 'map' ? { art: artOf(s), pins: s.pins.map((p) => ({ ...p, uri: p.uri == null ? null : source(p.uri) })) } : { uri: s.uri == null ? null : source(s.uri) }) })),
+  });
+}
 
 let stopped = false;
 export function stopFilm() { stopped = true; filmModule?.cancel(); }
@@ -29,16 +41,17 @@ export async function makeFilm(film: Film, going: (k: number) => void): Promise<
   let watch: ReturnType<typeof setInterval> | undefined;
   try {
     const { StaticMapImageManager } = require('@maplibre/maplibre-react-native') as typeof import('@maplibre/maplibre-react-native');
+    const style = groundStyle(film.look), side = FILM.cell + 2 * FILM.bleed;
     for (const [i, m] of film.maps.entries()) {
       if (stopped) return { ok: false, why: 'stopped' };
       // it never answers when it can't finish, so it isn't waited for for ever
-      const r = await bounded(() => StaticMapImageManager.createImage({ mapStyle: styleFor(false), center: m.center, zoom: m.zoom, width: FILM.dp, height: FILM.tall, output: 'file', logo: false }), 40_000);
+      const r = await bounded(() => StaticMapImageManager.createImage({ mapStyle: style, center: m.center, zoom: m.zoom, width: side, height: side, output: 'file', logo: false }), 40_000);
       if (r.state !== 'done' || !r.value) return { ok: false, why: 'map' };
       made.push(r.value); going((0.35 * (i + 1)) / film.maps.length);
     }
     if (stopped) return { ok: false, why: 'stopped' };
     watch = setInterval(() => going(0.35 + 0.65 * filmModule!.progress()), 400);
-    const uri = await filmModule.make(JSON.stringify({ w: FILM.w, h: FILM.h, fps: FILM.fps, dp: FILM.dp, note: film.note, mapCredit: MAP_CREDIT, maps: made.map((x) => ({ uri: x })), scenes: film.scenes.map((s) => (s.kind === 'photo' ? { ...s, uri: source(s.uri) } : { ...s, art: artOf(s) })) }));
+    const uri = await filmModule.make(handOver(film, made));
     return { ok: true, uri };
   } catch {
     return { ok: false, why: stopped ? 'stopped' : 'failed' };
