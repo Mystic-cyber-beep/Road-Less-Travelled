@@ -184,7 +184,7 @@ export default function ExploreScreen() {
   // looking, so anything with a job to do (recording, a place to go, somebody sharing) goes straight to the
   // working map, and so does the first touch. It opens once each time the app starts.
   const [settled, setSettled] = useState(false);
-  const canOpen = !!poster && !settled && !recording && !driverLocked && panel.kind === 'none' && !destination && !focus && !mapRequest && !group.length && !wander && rangeMap.range.kind === 'all';
+  const canOpen = !!poster && height >= 560 /* sideways there is no room for a sky */ && !settled && !recording && !driverLocked && panel.kind === 'none' && !destination && !focus && !mapRequest && !group.length && !wander && rangeMap.range.kind === 'all';
   const view = useOpening({ on: canOpen, frozen: !showHome, covered: bottom + 150 });
   const opening = !!view && canOpen;
   useEffect(() => { if (!canOpen && !settled && !showHome) setSettled(true); }, [canOpen, settled, showHome]);
