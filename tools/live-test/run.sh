@@ -45,8 +45,7 @@ stopped() { echo "The pretend phone itself stopped during $1${FROM:+, for the se
 STORE=$(ls -d "$(dirname "$APP")"/store/*.a[p][pk]* 2>/dev/null | head -1)
 # ONLY=pictures: just the store pictures, without the whole walkthrough
 if [ "${ONLY:-}" != pictures ]; then
-# PART=16-home: set the app up, then only that part (android-part in live-test.yml)
-for f in $([ -n "${PART:-}" ] && echo "$HERE/flows/00-setup.yaml $HERE/flows/$PART.yaml" || ls "$HERE"/flows/[0-9]*.yaml); do
+for f in "$HERE"/flows/[0-9]*.yaml; do
   n=$(basename "$f" .yaml)
   [ -n "$FROM" ] && [ "$n" != 00-setup ] && [[ "$n" < "$FROM" ]] && continue # passed or failed on the first phone
   T0=$(date +%s); AGAIN=
@@ -70,7 +69,6 @@ for f in $([ -n "${PART:-}" ] && echo "$HERE/flows/00-setup.yaml $HERE/flows/$PA
   # every part starts from the same place, whatever the one before it did
   curl -s "http://127.0.0.1:8788/reception?on=1" > /dev/null
 done
-[ -n "${PART:-}" ] && { kill $FEED $SRV $LOG 2>/dev/null; cat "$OUT/results.txt"; exit $BAD; }
 gone && stopped 17-update
 # a new version over an old one, last: it replaces this phone's made-up data
 bash "$HERE/update.sh" "$OS" "$APP" "$OUT" $SIM | tee -a "$OUT/results.txt"; [ "${PIPESTATUS[0]}" = 0 ] || BAD=1

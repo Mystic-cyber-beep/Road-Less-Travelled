@@ -1,0 +1,765 @@
+{
+ "about": "Staging only: not used by the app. Researched from search summaries on 30 Dec 2026 because official sites were blocked here; no page was opened. “ready” means ready for the lead to check, not verified. “confirmed” means an official source or two independent publishers said it in those summaries.",
+ "region": "australia-nsw",
+ "name": "New South Wales gaps",
+ "country": "AU",
+ "bbox": [
+  140.99,
+  -37.51,
+  153.65,
+  -28.15
+ ],
+ "built": "2026-12-30",
+ "skipped": [
+  {
+   "name": "Kiama Blowhole",
+   "reason": "Already in the app: src/data/worldPicks.json"
+  },
+  {
+   "name": "Fitzroy Falls",
+   "reason": "Already in the app: src/data/worldPicks.json"
+  },
+  {
+   "name": "Cape Byron Lighthouse",
+   "reason": "Already in the app: src/data/worldPicks.json"
+  },
+  {
+   "name": "Wattamolla",
+   "reason": "Already in the app: src/data/worldPicks.json"
+  },
+  {
+   "name": "Dorrigo Rainforest Centre Skywalk",
+   "reason": "Already in the app: src/data/worldPicks.json; the skywalk is due to be rebuilt, so check it is open"
+  }
+ ],
+ "beforeMerge": [
+  "Open the official page and re-read hours, closures and access",
+  "Put the arrival pin on the public entrance or car park and check it on the map",
+  "Look at a photo with its licence record, or add the place without one"
+ ],
+ "places": [
+  {
+   "id": "au-barrenjoey",
+   "name": "Barrenjoey Lighthouse",
+   "alsoKnownAs": [
+    "Barrenjoey Head Lighthouse"
+   ],
+   "kind": "lookout",
+   "status": "ready",
+   "location": {
+    "status": "confirmed",
+    "lonlat": [
+     151.3298,
+     -33.58015
+    ],
+    "records": [
+     {
+      "source": "Wikidata",
+      "url": "https://www.wikidata.org/wiki/Q15196838",
+      "licence": "CC0",
+      "lonlat": [
+       151.3298,
+       -33.58015
+      ],
+      "read": "search-summary",
+      "date": "2026-12-30"
+     },
+     {
+      "source": "Wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Barrenjoey_Head_Lighthouse",
+      "licence": "CC BY-SA 4.0",
+      "lonlat": [
+       151.32972,
+       -33.58028
+      ],
+      "read": "search-summary",
+      "date": "2026-12-30"
+     }
+    ]
+   },
+   "arrival": {
+    "status": "confirmed",
+    "text": "Governor Phillip Park car park, Palm Beach, then on foot",
+    "sources": [
+     {
+      "publisher": "NSW National Parks and Wildlife Service",
+      "url": "https://www.nationalparks.nsw.gov.au/things-to-do/historic-buildings-places/barrenjoey-lighthouse/visitor-info",
+      "kind": "official",
+      "read": "search-summary",
+      "date": "2026-12-30"
+     },
+     {
+      "publisher": "Sydney Coast Walks",
+      "url": "https://www.sydneycoastwalks.com.au/barrenjoey-lighthouse-walk/",
+      "kind": "independent",
+      "read": "search-summary",
+      "date": "2026-12-30"
+     }
+    ],
+    "pin": null
+   },
+   "publicAccess": "confirmed",
+   "restriction": null,
+   "why": "A sandstone lighthouse above Palm Beach, with ocean on one side and Pittwater on the other.",
+   "facts": [
+    {
+     "topic": "access",
+     "text": "No driving to the top: walk about 1 km, around 30 minutes each way, from the car park. The access trail is gentler; Smugglers Track is short and steep",
+     "status": "confirmed",
+     "sources": [
+      {
+       "publisher": "NSW National Parks and Wildlife Service",
+       "url": "https://www.nationalparks.nsw.gov.au/things-to-do/historic-buildings-places/barrenjoey-lighthouse/visitor-info",
+       "kind": "official",
+       "read": "search-summary",
+       "date": "2026-12-30"
+      },
+      {
+       "publisher": "NSW Government",
+       "url": "https://www.nsw.gov.au/visiting-and-exploring-nsw/locations-and-attractions/barrenjoey-lighthouse",
+       "kind": "official",
+       "read": "search-summary",
+       "date": "2026-12-30"
+      },
+      {
+       "publisher": "Sydney Coast Walks",
+       "url": "https://www.sydneycoastwalks.com.au/barrenjoey-lighthouse-walk/",
+       "kind": "independent",
+       "read": "search-summary",
+       "date": "2026-12-30"
+      }
+     ]
+    },
+    {
+     "topic": "parking",
+     "text": "Paid parking at Governor Phillip Park",
+     "status": "unconfirmed",
+     "sources": [
+      {
+       "publisher": "Sydney Coast Walks",
+       "url": "https://www.sydneycoastwalks.com.au/barrenjoey-lighthouse-walk/",
+       "kind": "independent",
+       "read": "search-summary",
+       "date": "2026-12-30"
+      }
+     ]
+    },
+    {
+     "topic": "access",
+     "text": "Toilets and drinking water are at the Governor Phillip car park, before the climb",
+     "status": "confirmed",
+     "sources": [
+      {
+       "publisher": "NSW National Parks and Wildlife Service",
+       "url": "https://www.nationalparks.nsw.gov.au/things-to-do/historic-buildings-places/barrenjoey-lighthouse/visitor-info",
+       "kind": "official",
+       "read": "search-summary",
+       "date": "2026-12-30"
+      }
+     ]
+    },
+    {
+     "topic": "closure",
+     "text": "All tracks close on total fire ban days (it happened on 5 September 2026)",
+     "status": "confirmed",
+     "sources": [
+      {
+       "publisher": "NSW National Parks and Wildlife Service",
+       "url": "https://www.nationalparks.nsw.gov.au/things-to-do/volunteer-activities/pittwater-bush-regeneration/local-alerts",
+       "kind": "official",
+       "read": "search-summary",
+       "date": "2026-12-30"
+      }
+     ]
+    }
+   ],
+   "photo": null,
+   "photoNote": "Two Commons photos seen in search (CC BY-SA), but which author goes with which file was not clear. Not looked at.",
+   "reasons": [
+    "National Parks, NSW Government and a walking guide agree on public access and the walk in; two map records agree within 20 m (they may share an origin)."
+   ]
+  },
+  {
+   "id": "au-norah-head",
+   "name": "Norah Head Lighthouse",
+   "alsoKnownAs": [
+    "Norah Head Light"
+   ],
+   "kind": "lookout",
+   "status": "ready",
+   "location": {
+    "status": "confirmed",
+    "lonlat": [
+     151.57638,
+     -33.28167
+    ],
+    "records": [
+     {
+      "source": "Wikidata",
+      "url": "https://www.wikidata.org/wiki/Q7050210",
+      "licence": "CC0",
+      "lonlat": [
+       151.57638,
+       -33.28167
+      ],
+      "read": "search-summary",
+      "date": "2026-12-30"
+     },
+     {
+      "source": "Wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Norah_Head_Light",
+      "licence": "CC BY-SA 4.0",
+      "lonlat": [
+       151.57639,
+       -33.28167
+      ],
+      "read": "search-summary",
+      "date": "2026-12-30"
+     }
+    ]
+   },
+   "arrival": {
+    "status": "confirmed",
+    "text": "40 Bush Street, Norah Head; park outside the gate",
+    "sources": [
+     {
+      "publisher": "Reflections Holidays (reserve operator)",
+      "url": "https://reflectionsholidays.com.au/norah-head-lighthouse/tours",
+      "kind": "official",
+      "read": "search-summary",
+      "date": "2026-12-30"
+     },
+     {
+      "publisher": "WeekendNotes",
+      "url": "https://www.weekendnotes.com/norah-head-lighthouse-271294/",
+      "kind": "independent",
+      "read": "search-summary",
+      "date": "2026-12-30"
+     }
+    ],
+    "pin": null
+   },
+   "publicAccess": "confirmed",
+   "restriction": null,
+   "why": "A working white lighthouse on the Central Coast, with rock platforms below and tours most days.",
+   "facts": [
+    {
+     "topic": "access",
+     "text": "Walking around the reserve is free; going inside needs a paid tour",
+     "status": "confirmed",
+     "sources": [
+      {
+       "publisher": "WeekendNotes",
+       "url": "https://www.weekendnotes.com/norah-head-lighthouse-271294/",
+       "kind": "independent",
+       "read": "search-summary",
+       "date": "2026-12-30"
+      },
+      {
+       "publisher": "Reflections Holidays (reserve operator)",
+       "url": "https://reflectionsholidays.com.au/norah-head-lighthouse/tours",
+       "kind": "official",
+       "read": "search-summary",
+       "date": "2026-12-30"
+      }
+     ]
+    },
+    {
+     "topic": "parking",
+     "text": "Park outside the reserve",
+     "status": "confirmed",
+     "sources": [
+      {
+       "publisher": "Reflections Holidays (reserve operator)",
+       "url": "https://reflectionsholidays.com.au/norah-head-lighthouse/tours",
+       "kind": "official",
+       "read": "search-summary",
+       "date": "2026-12-30"
+      }
+     ]
+    },
+    {
+     "topic": "hours",
+     "text": "Tours run daily from 10 am, weather permitting; last tour time differs between pages",
+     "status": "unconfirmed",
+     "sources": [
+      {
+       "publisher": "Reflections Holidays (reserve operator)",
+       "url": "https://reflectionsholidays.com.au/norah-head-lighthouse/tours",
+       "kind": "official",
+       "read": "search-summary",
+       "date": "2026-12-30"
+      }
+     ]
+    },
+    {
+     "topic": "access",
+     "text": "Dogs are allowed in the reserve; drones are not",
+     "status": "confirmed",
+     "sources": [
+      {
+       "publisher": "Reflections Holidays (reserve operator)",
+       "url": "https://reflectionsholidays.com.au/norah-head-lighthouse/tours",
+       "kind": "official",
+       "read": "search-summary",
+       "date": "2026-12-30"
+      }
+     ]
+    }
+   ],
+   "photo": {
+    "file": "File:Norah Head Lighthouse 2009.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Norah_Head_Lighthouse_2009.jpg",
+    "author": "Yun Huang Yong",
+    "licence": "CC BY 2.0",
+    "licenceRead": "search-summary",
+    "date": "2026-12-30",
+    "looked": false
+   },
+   "photoNote": "Not looked at.",
+   "reasons": [
+    "The reserve operator and a local guide agree; map records match (they may share an origin)."
+   ]
+  },
+  {
+   "id": "au-mount-annan-garden",
+   "name": "Australian Botanic Garden Mount Annan",
+   "kind": "garden",
+   "status": "ready",
+   "location": {
+    "status": "confirmed",
+    "lonlat": [
+     150.767,
+     -34.07031
+    ],
+    "records": [
+     {
+      "source": "Wikidata",
+      "url": "https://www.wikidata.org/wiki/Q6919414",
+      "licence": "CC0",
+      "lonlat": [
+       150.767,
+       -34.07031
+      ],
+      "read": "search-summary",
+      "date": "2026-12-30"
+     },
+     {
+      "source": "Wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Australian_Botanic_Garden_Mount_Annan",
+      "licence": "CC BY-SA 4.0",
+      "lonlat": [
+       150.76667,
+       -34.07028
+      ],
+      "read": "search-summary",
+      "date": "2026-12-30"
+     }
+    ]
+   },
+   "arrival": {
+    "status": "confirmed",
+    "text": "Main entrance, 362 Narellan Road, Mount Annan",
+    "sources": [
+     {
+      "publisher": "Botanic Gardens of Sydney (operator)",
+      "url": "https://botanicgardens.org.au/australian-botanic-garden-mount-annan/plan-your-visit",
+      "kind": "official",
+      "read": "search-summary",
+      "date": "2026-12-30"
+     },
+     {
+      "publisher": "Camden Council",
+      "url": "https://www.camden.nsw.gov.au/whats-on/visit-camden/place/australian-botanic-garden-mount-annan-tours",
+      "kind": "independent",
+      "read": "search-summary",
+      "date": "2026-12-30"
+     }
+    ],
+    "pin": null
+   },
+   "publicAccess": "confirmed",
+   "restriction": null,
+   "why": "Australia’s biggest botanic garden, all native plants, with lakes, picnic lawns and room for kids to run.",
+   "facts": [
+    {
+     "topic": "cost",
+     "text": "Free entry",
+     "status": "confirmed",
+     "sources": [
+      {
+       "publisher": "Botanic Gardens of Sydney (operator)",
+       "url": "https://botanicgardens.org.au/australian-botanic-garden-mount-annan/plan-your-visit",
+       "kind": "official",
+       "read": "search-summary",
+       "date": "2026-12-30"
+      },
+      {
+       "publisher": "NSW Government",
+       "url": "https://www.nsw.gov.au/visiting-and-exploring-nsw/locations-and-attractions/australian-botanic-garden-mount-annan",
+       "kind": "independent",
+       "read": "search-summary",
+       "date": "2026-12-30"
+      }
+     ]
+    },
+    {
+     "topic": "hours",
+     "text": "8 am to sunset every day (to 7 pm in summer)",
+     "status": "confirmed",
+     "sources": [
+      {
+       "publisher": "Botanic Gardens of Sydney (operator)",
+       "url": "https://botanicgardens.org.au/australian-botanic-garden-mount-annan/plan-your-visit",
+       "kind": "official",
+       "read": "search-summary",
+       "date": "2026-12-30"
+      }
+     ]
+    },
+    {
+     "topic": "closure",
+     "text": "May close early in extreme weather",
+     "status": "confirmed",
+     "sources": [
+      {
+       "publisher": "Botanic Gardens of Sydney (operator)",
+       "url": "https://www.botanicgardens.org.au/conditions-entry-australian-botanic-garden-mount-annan",
+       "kind": "official",
+       "read": "search-summary",
+       "date": "2026-12-30"
+      }
+     ]
+    },
+    {
+     "topic": "access",
+     "text": "Which gate is best for step-free entry was not found",
+     "status": "unconfirmed",
+     "sources": [
+      {
+       "publisher": "Botanic Gardens of Sydney (operator)",
+       "url": "https://botanicgardens.org.au/australian-botanic-garden-mount-annan/plan-your-visit",
+       "kind": "official",
+       "read": "search-summary",
+       "date": "2026-12-30"
+      }
+     ]
+    }
+   ],
+   "photo": null,
+   "photoNote": "No photo confirmed. None looked at.",
+   "reasons": [
+    "Operator and NSW Government agree on free public entry; map records agree within 35 m (they may share an origin)."
+   ]
+  },
+  {
+   "id": "au-tacking-point",
+   "name": "Tacking Point Lighthouse",
+   "kind": "lookout",
+   "status": "needs-more",
+   "location": {
+    "status": "unconfirmed",
+    "lonlat": [
+     152.93722,
+     -31.47556
+    ],
+    "records": [
+     {
+      "source": "Wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Tacking_Point_Lighthouse",
+      "licence": "CC BY-SA 4.0",
+      "lonlat": [
+       152.93722,
+       -31.47556
+      ],
+      "read": "search-summary",
+      "date": "2026-12-30"
+     },
+     {
+      "source": "Lighthouses of Australia",
+      "url": "https://lighthouses.org.au/nsw/tacking-point-lighthouse/",
+      "licence": "not open data: used only to compare",
+      "lonlat": [
+       152.93667,
+       -31.47833
+      ],
+      "read": "search-summary",
+      "date": "2026-12-30"
+     },
+     {
+      "source": "Wikidata",
+      "url": "https://www.wikidata.org/wiki/Q3378422",
+      "licence": "CC0",
+      "lonlat": [
+       152.94,
+       -31.48
+      ],
+      "read": "search-summary",
+      "date": "2026-12-30",
+      "note": "rounded"
+     }
+    ]
+   },
+   "arrival": {
+    "status": "confirmed",
+    "text": "Car park, Lighthouse Road, Port Macquarie",
+    "sources": [
+     {
+      "publisher": "Port Macquarie-Hastings Council",
+      "url": "https://www.pmhc.nsw.gov.au/Places/Sport-Recreation/Parks-and-Reserves/Tacking-Point-Lighthouse-Reserve",
+      "kind": "official",
+      "read": "search-summary",
+      "date": "2026-12-30"
+     },
+     {
+      "publisher": "NSW Government",
+      "url": "https://www.nsw.gov.au/visiting-and-exploring-nsw/locations-and-attractions/tacking-point-lighthouse",
+      "kind": "independent",
+      "read": "search-summary",
+      "date": "2026-12-30"
+     }
+    ],
+    "pin": null
+   },
+   "publicAccess": "confirmed",
+   "restriction": null,
+   "facts": [
+    {
+     "topic": "access",
+     "text": "Free council reserve with a car park, accessible path and whale-watching lookouts; the tower is closed",
+     "status": "confirmed",
+     "sources": [
+      {
+       "publisher": "Port Macquarie-Hastings Council",
+       "url": "https://www.pmhc.nsw.gov.au/Places/Sport-Recreation/Parks-and-Reserves/Tacking-Point-Lighthouse-Reserve",
+       "kind": "official",
+       "read": "search-summary",
+       "date": "2026-12-30"
+      },
+      {
+       "publisher": "NSW Government",
+       "url": "https://www.nsw.gov.au/visiting-and-exploring-nsw/locations-and-attractions/tacking-point-lighthouse",
+       "kind": "independent",
+       "read": "search-summary",
+       "date": "2026-12-30"
+      }
+     ]
+    },
+    {
+     "topic": "season",
+     "text": "Whales pass from about May to September",
+     "status": "unconfirmed",
+     "sources": [
+      {
+       "publisher": "Port Macquarie-Hastings Council",
+       "url": "https://www.pmhc.nsw.gov.au/Places/Sport-Recreation/Parks-and-Reserves/Tacking-Point-Lighthouse-Reserve",
+       "kind": "official",
+       "read": "search-summary",
+       "date": "2026-12-30"
+      }
+     ]
+    }
+   ],
+   "photo": null,
+   "photoNote": "Commons has CC BY-SA photos by Brian Tolagson and Quartl. Not looked at.",
+   "reasons": [
+    "Three map records are 300 to 560 m apart: check against the map before adding."
+   ]
+  },
+  {
+   "id": "au-fairfax-walk",
+   "name": "Fairfax Walk, North Head",
+   "kind": "lookout",
+   "status": "needs-more",
+   "location": {
+    "status": "unconfirmed",
+    "lonlat": null,
+    "records": []
+   },
+   "arrival": {
+    "status": "confirmed",
+    "text": "Car park at the end of North Head Scenic Drive, Manly",
+    "sources": [
+     {
+      "publisher": "NSW National Parks and Wildlife Service",
+      "url": "https://www.nationalparks.nsw.gov.au/things-to-do/walking-tracks/Fairfax-walk/visitor-info",
+      "kind": "official",
+      "read": "search-summary",
+      "date": "2026-12-30"
+     },
+     {
+      "publisher": "Trail Hiking Australia",
+      "url": "https://www.trailhiking.com.au/hikes/fairfax-walk-2/",
+      "kind": "independent",
+      "read": "search-summary",
+      "date": "2026-12-30"
+     }
+    ],
+    "pin": null
+   },
+   "publicAccess": "confirmed",
+   "restriction": null,
+   "facts": [
+    {
+     "topic": "access",
+     "text": "Flat, sealed loop of about 1 km from the car park to two harbour lookouts; two accessible spaces",
+     "status": "confirmed",
+     "sources": [
+      {
+       "publisher": "NSW National Parks and Wildlife Service",
+       "url": "https://www.nationalparks.nsw.gov.au/things-to-do/walking-tracks/Fairfax-walk/visitor-info",
+       "kind": "official",
+       "read": "search-summary",
+       "date": "2026-12-30"
+      },
+      {
+       "publisher": "Trail Hiking Australia",
+       "url": "https://www.trailhiking.com.au/hikes/fairfax-walk-2/",
+       "kind": "independent",
+       "read": "search-summary",
+       "date": "2026-12-30"
+      }
+     ]
+    },
+    {
+     "topic": "hours",
+     "text": "North Head Scenic Drive has gates that shut in the evening (8:30 pm in summer, 6 pm in winter at last listing)",
+     "status": "unconfirmed",
+     "sources": [
+      {
+       "publisher": "NSW National Parks and Wildlife Service",
+       "url": "https://www.nationalparks.nsw.gov.au/things-to-do/walking-tracks/Fairfax-walk/visitor-info",
+       "kind": "official",
+       "read": "search-summary",
+       "date": "2026-12-30"
+      }
+     ]
+    },
+    {
+     "topic": "closure",
+     "text": "Nearby Bluefish Point, Old Man’s Hat, Cannae Point and Quarantine Head are closed",
+     "status": "confirmed",
+     "sources": [
+      {
+       "publisher": "NSW National Parks and Wildlife Service",
+       "url": "https://www.nationalparks.nsw.gov.au/things-to-do/walking-tracks/fairfax-walk/local-alerts",
+       "kind": "official",
+       "read": "search-summary",
+       "date": "2026-12-30"
+      }
+     ]
+    }
+   ],
+   "photo": null,
+   "photoNote": "No photo confirmed. None looked at.",
+   "reasons": [
+    "No map point for the car park.",
+    "Parts of North Head are closed: confirm the loop itself is open."
+   ]
+  },
+  {
+   "id": "au-bald-hill",
+   "name": "Bald Hill Lookout",
+   "kind": "lookout",
+   "status": "needs-more",
+   "location": {
+    "status": "unconfirmed",
+    "lonlat": [
+     150.99715,
+     -34.22393
+    ],
+    "records": [
+     {
+      "source": "Mapcarta (OpenStreetMap and GeoNames data)",
+      "url": "https://mapcarta.com/N4885459071",
+      "licence": "ODbL / CC BY 4.0",
+      "lonlat": [
+       150.99715,
+       -34.22393
+      ],
+      "read": "search-summary",
+      "date": "2026-12-30",
+      "note": "rest area beside the lookout"
+     },
+     {
+      "source": "Wikidata",
+      "url": "https://www.wikidata.org/wiki/Q4850313",
+      "licence": "CC0",
+      "lonlat": [
+       150.9929,
+       -34.2235
+      ],
+      "read": "search-summary",
+      "date": "2026-12-30",
+      "note": "the hilltop, about 390 m west"
+     }
+    ]
+   },
+   "arrival": {
+    "status": "confirmed",
+    "text": "Car park, Otford Road, Stanwell Tops",
+    "sources": [
+     {
+      "publisher": "Destination Wollongong",
+      "url": "https://www.visitwollongong.com.au/operators/attraction/great-outdoors-beaches/bald-hill-lookout/",
+      "kind": "independent",
+      "read": "search-summary",
+      "date": "2026-12-30"
+     },
+     {
+      "publisher": "Wollongong City Council",
+      "url": "https://wollongong.nsw.gov.au/places/parks-and-gardens/bald-hill-reserve",
+      "kind": "official",
+      "read": "search-summary",
+      "date": "2026-12-30"
+     }
+    ],
+    "pin": null
+   },
+   "publicAccess": "confirmed",
+   "restriction": null,
+   "facts": [
+    {
+     "topic": "access",
+     "text": "Free car park (part of it timed), toilets and café at the lookout",
+     "status": "confirmed",
+     "sources": [
+      {
+       "publisher": "Destination Wollongong",
+       "url": "https://www.visitwollongong.com.au/operators/attraction/great-outdoors-beaches/bald-hill-lookout/",
+       "kind": "independent",
+       "read": "search-summary",
+       "date": "2026-12-30"
+      },
+      {
+       "publisher": "Wollongong City Council",
+       "url": "https://wollongong.nsw.gov.au/places/parks-and-gardens/bald-hill-reserve",
+       "kind": "official",
+       "read": "search-summary",
+       "date": "2026-12-30"
+      }
+     ]
+    },
+    {
+     "topic": "safety",
+     "text": "Hang gliders and paragliders launch here: keep clear of the launch area",
+     "status": "unconfirmed",
+     "sources": [
+      {
+       "publisher": "Wollongong City Council",
+       "url": "https://wollongong.nsw.gov.au/places/parks-and-gardens/bald-hill-reserve",
+       "kind": "official",
+       "read": "search-summary",
+       "date": "2026-12-30"
+      }
+     ]
+    }
+   ],
+   "photo": null,
+   "photoNote": "No photo confirmed. None looked at.",
+   "reasons": [
+    "The two map records mark different spots 390 m apart. The rest-area one is probably right: check before adding."
+   ]
+  }
+ ]
+}

@@ -10,13 +10,15 @@ import { countOnce } from './overlap';
  * - Where no fix arrived for longer than `gap` but the phone was somewhere else afterwards, the
  *   time and distance in between are counted as moving and reported as estimated, so a total can
  *   say honestly that part of it wasn't measured.
+ * - Each Pause and Resume starts a new recording segment. The time between two segments is paused
+ *   time: not driving, not stopped, not estimated, and no distance is counted across it.
  *
  * Nothing here changes a journey: the numbers are computed from the points it already has.
  */
 export interface DriveTime {
   /** first fix → last fix */
   spanMs: number;
-  /** span minus parked stops (estimated stretches included) */
+  /** span minus parked stops and paused time (estimated stretches included) */
   movingMs: number;
   /** parked stops of `minStop` or longer */
   stoppedMs: number;
@@ -24,11 +26,21 @@ export interface DriveTime {
   estMs: number;
   /** straight-line distance across those gaps */
   estM: number;
+  /** between one recording segment and the next: the person had pressed Pause */
+  pausedMs: number;
 }
 
 export const DRIVE_TIME = { minStop: 180_000, stopRadius: 60, gap: 120_000 };
 
-type Fix = { t: number; lat: number; lon: number };
+type Fix = { t: number; lat: number; lon: number; seg?: number };
+
+/** Usable fixes in time order, split where the recording was paused. */
+function stretches(points: Fix[]): Fix[][] {
+  const p = points.filter((x) => Number.isFinite(x.t) && Number.isFinite(x.lat) && Number.isFinite(x.lon)).sort((a, b) => a.t - b.t);
+  const out: Fix[][] = [];
+  p.forEach((x, i) => { if (i && x.seg === p[i - 1].seg) out[out.length - 1].push(x); else out.push([x]); });
+  return out;
+}
 
 /** Parked stops as [first, last] positions in `p`: from an anchor fix, the run that stays within stopRadius of it. */
 function parkedRuns(p: Fix[], cfg = DRIVE_TIME): [number, number][] {
@@ -47,14 +59,23 @@ function parkedRuns(p: Fix[], cfg = DRIVE_TIME): [number, number][] {
 }
 
 export function driveTime(points: Fix[], cfg = DRIVE_TIME): DriveTime {
-  const p = points.filter((x) => Number.isFinite(x.t) && Number.isFinite(x.lat) && Number.isFinite(x.lon)).slice().sort((a, b) => a.t - b.t);
-  const out: DriveTime = { spanMs: 0, movingMs: 0, stoppedMs: 0, estMs: 0, estM: 0 };
-  if (p.length < 2) return out;
-  out.spanMs = p[p.length - 1].t - p[0].t;
+  const out: DriveTime = { spanMs: 0, movingMs: 0, stoppedMs: 0, estMs: 0, estM: 0, pausedMs: 0 };
+  let last: Fix | null = null;
+  for (const p of stretches(points)) {
+    if (last) out.pausedMs += p[0].t - last.t;
+    last = p[p.length - 1];
+    addStretch(out, p, cfg);
+  }
+  out.spanMs = out.movingMs + out.stoppedMs + out.pausedMs;
+  return out;
+}
+
+/** One stretch of recording without a pause in it, added to `out`. */
+function addStretch(out: DriveTime, p: Fix[], cfg: typeof DRIVE_TIME) {
   const ll = (x: Fix): [number, number] => [x.lon, x.lat];
 
   const parked = parkedRuns(p, cfg).map(([a, b]): [number, number] => [p[a].t, p[b].t]);
-  for (const [a, b] of parked) out.stoppedMs += b - a;
+  const stopped = parked.reduce((s, [a, b]) => s + b - a, 0);
 
   // GPS gaps while moving (not inside a parked stop)
   const inParked = (a: number, b: number) => parked.some(([s, e]) => a >= s && b <= e);
@@ -64,8 +85,8 @@ export function driveTime(points: Fix[], cfg = DRIVE_TIME): DriveTime {
     const d = haversine(ll(p[k - 1]), ll(p[k]));
     if (d > cfg.stopRadius) { out.estMs += dt; out.estM += d; }
   }
-  out.movingMs = Math.max(0, out.spanMs - out.stoppedMs);
-  return out;
+  out.stoppedMs += stopped;
+  out.movingMs += p[p.length - 1].t - p[0].t - stopped;
 }
 
 /** Totals over many journeys: moving time where it's known, and how much of it was estimated. Overlapping recordings count once. */
@@ -81,14 +102,25 @@ export function sumDriveTime(rows: { moving_ms?: number | null; est_ms?: number 
   };
 }
 
-/** One drive between stops, and how long the stop after it lasted (null when the recording ended with it). */
-export interface Leg { from: number; to: number; meters: number; stopMs: number | null }
+/**
+ * One drive between stops, and how long the stop after it lasted (null when the recording ended or
+ * was paused with it). `pausedMs`: the recording was then paused for this long.
+ */
+export interface Leg { from: number; to: number; meters: number; stopMs: number | null; pausedMs?: number }
 
 /** The drives between an outing's stops, from its own fixes. One leg means there was no real stop. */
 export function legs(points: Fix[], cfg = DRIVE_TIME): Leg[] {
-  const p = points.filter((x) => Number.isFinite(x.t) && Number.isFinite(x.lat) && Number.isFinite(x.lon)).slice().sort((a, b) => a.t - b.t);
-  if (p.length < 2) return [];
   const out: Leg[] = [];
+  let last: Fix | null = null;
+  for (const p of stretches(points)) {
+    if (last && out.length) out[out.length - 1].pausedMs = (out[out.length - 1].pausedMs ?? 0) + p[0].t - last.t;
+    last = p[p.length - 1];
+    addLegs(out, p, cfg);
+  }
+  return out;
+}
+
+function addLegs(out: Leg[], p: Fix[], cfg: typeof DRIVE_TIME) {
   const add = (a: number, b: number, stopMs: number | null) => {
     let meters = 0;
     for (let k = a + 1; k <= b; k++) meters += haversine([p[k - 1].lon, p[k - 1].lat], [p[k].lon, p[k].lat]);
@@ -99,5 +131,4 @@ export function legs(points: Fix[], cfg = DRIVE_TIME): Leg[] {
   let at = 0;
   for (const [a, b] of parkedRuns(p, cfg)) { add(at, a, p[b].t - p[a].t); at = b; }
   add(at, p.length - 1, null);
-  return out;
 }

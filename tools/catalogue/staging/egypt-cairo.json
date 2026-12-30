@@ -1,0 +1,1140 @@
+{
+ "about": "Staging only: not used by the app. Researched from search summaries on 30 Dec 2026 because official sites were blocked here; no page was opened. “ready” means ready for the lead to check, not verified. “confirmed” means an official source or two independent publishers said it in those summaries.",
+ "region": "egypt-cairo",
+ "name": "Cairo and Giza",
+ "country": "EG",
+ "bbox": [
+  30.9,
+  29.7,
+  31.5,
+  30.2
+ ],
+ "built": "2026-12-30",
+ "skipped": [],
+ "beforeMerge": [
+  "Open the official page and re-read hours, closures and access",
+  "Put the arrival pin on the public entrance or car park and check it on the map",
+  "Look at a photo with its licence record, or add the place without one"
+ ],
+ "places": [
+  {
+   "id": "eg-gem",
+   "name": "Grand Egyptian Museum",
+   "kind": "heritage",
+   "status": "ready",
+   "location": {
+    "status": "confirmed",
+    "lonlat": [
+     31.11972,
+     29.99361
+    ],
+    "records": [
+     {
+      "source": "Mapcarta (OpenStreetMap and GeoNames data)",
+      "url": "https://mapcarta.com/29458352",
+      "licence": "ODbL / CC BY 4.0",
+      "lonlat": [
+       31.11972,
+       29.99361
+      ],
+      "read": "search-summary",
+      "date": "2026-12-30"
+     },
+     {
+      "source": "Wikipedia (French)",
+      "url": "https://fr.wikipedia.org/wiki/Grand_Mus%C3%A9e_%C3%A9gyptien_(Le_Caire)",
+      "licence": "CC BY-SA 4.0",
+      "lonlat": [
+       31.11972,
+       29.99361
+      ],
+      "read": "search-summary",
+      "date": "2026-12-30",
+      "note": "same value in four editions, so probably one origin"
+     },
+     {
+      "source": "Wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Grand_Egyptian_Museum",
+      "licence": "CC BY-SA 4.0",
+      "lonlat": [
+       31.1193,
+       29.995
+      ],
+      "read": "search-summary",
+      "date": "2026-12-30",
+      "note": "about 160 m north: same large building"
+     }
+    ]
+   },
+   "arrival": {
+    "status": "confirmed",
+    "text": "El Remayah Square, Cairo–Alexandria Desert Road, Giza",
+    "sources": [
+     {
+      "publisher": "Grand Egyptian Museum (operator)",
+      "url": "https://gem.eg/visit/plan-your-visit/opening-hours/",
+      "kind": "official",
+      "read": "search-summary",
+      "date": "2026-12-30"
+     },
+     {
+      "publisher": "Egypt State Information Service",
+      "url": "https://sis.gov.eg/en/egyptians-abroad-portal/discover-egypt/museums/",
+      "kind": "independent",
+      "read": "search-summary",
+      "date": "2026-12-30"
+     }
+    ],
+    "pin": null
+   },
+   "publicAccess": "confirmed",
+   "restriction": null,
+   "why": "The new home of Tutankhamun’s treasures, near the pyramids: book a time and allow half a day.",
+   "facts": [
+    {
+     "topic": "booking",
+     "text": "Tickets must be booked online for a set entry time; one entry per ticket",
+     "status": "confirmed",
+     "sources": [
+      {
+       "publisher": "Grand Egyptian Museum (operator)",
+       "url": "https://gem.eg/faqs/",
+       "kind": "official",
+       "read": "search-summary",
+       "date": "2026-12-30"
+      },
+      {
+       "publisher": "Egypt State Information Service",
+       "url": "https://sis.gov.eg/en/egyptians-abroad-portal/discover-egypt/museums/",
+       "kind": "independent",
+       "read": "search-summary",
+       "date": "2026-12-30"
+      }
+     ]
+    },
+    {
+     "topic": "hours",
+     "text": "Galleries about 9 am to 6 pm, later on Wednesdays and Saturdays; last entry an hour before closing",
+     "status": "confirmed",
+     "sources": [
+      {
+       "publisher": "Grand Egyptian Museum ticketing (operator)",
+       "url": "https://tickets.gem.eg/",
+       "kind": "official",
+       "read": "search-summary",
+       "date": "2026-12-30"
+      },
+      {
+       "publisher": "Grand Egyptian Museum (operator)",
+       "url": "https://gem.eg/visit/plan-your-visit/opening-hours/",
+       "kind": "official",
+       "read": "search-summary",
+       "date": "2026-12-30"
+      }
+     ]
+    },
+    {
+     "topic": "cost",
+     "text": "Paid entry; published prices differ, so do not show an amount",
+     "status": "unconfirmed",
+     "sources": [
+      {
+       "publisher": "Egypt State Information Service",
+       "url": "https://sis.gov.eg/en/egyptians-abroad-portal/discover-egypt/museums/",
+       "kind": "independent",
+       "read": "search-summary",
+       "date": "2026-12-30"
+      }
+     ]
+    },
+    {
+     "topic": "access",
+     "text": "Gate number, parking and step-free entry were not found",
+     "status": "unconfirmed",
+     "sources": [
+      {
+       "publisher": "Grand Egyptian Museum (operator)",
+       "url": "https://gem.eg/visit/plan-your-visit/opening-hours/",
+       "kind": "official",
+       "read": "search-summary",
+       "date": "2026-12-30"
+      }
+     ]
+    },
+    {
+     "topic": "safety",
+     "text": "Australian Government advice for Egypt is “exercise a high degree of caution” (level 2), December 2026",
+     "status": "confirmed",
+     "sources": [
+      {
+       "publisher": "Smartraveller (Australian Government)",
+       "url": "https://www.smartraveller.gov.au/destinations/africa/egypt",
+       "kind": "official",
+       "read": "search-summary",
+       "date": "2026-12-30"
+      }
+     ]
+    }
+   ],
+   "photo": {
+    "file": "File:Grand Egyptian Museum.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Grand_Egyptian_Museum.jpg",
+    "author": "Mohamed abdelzaher",
+    "licence": "CC BY-SA 4.0",
+    "licenceRead": "search-summary",
+    "date": "2026-12-30",
+    "looked": false,
+    "note": "A modern building: check architect’s rights in Egypt before use. Check Egyptian site photography rules as well as the Commons licence before use."
+   },
+   "photoNote": "Not looked at.",
+   "reasons": [
+    "Operator and the State Information Service agree on public entry and booking; map records agree."
+   ]
+  },
+  {
+   "id": "eg-egyptian-museum",
+   "name": "Egyptian Museum, Tahrir Square",
+   "alsoKnownAs": [
+    "The Egyptian Museum in Cairo"
+   ],
+   "kind": "heritage",
+   "status": "ready",
+   "location": {
+    "status": "confirmed",
+    "lonlat": [
+     31.23333,
+     30.04778
+    ],
+    "records": [
+     {
+      "source": "Wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Egyptian_Museum",
+      "licence": "CC BY-SA 4.0",
+      "lonlat": [
+       31.23333,
+       30.04778
+      ],
+      "read": "search-summary",
+      "date": "2026-12-30"
+     },
+     {
+      "source": "Mapcarta (OpenStreetMap and GeoNames data)",
+      "url": "https://mapcarta.com/28190854",
+      "licence": "ODbL / CC BY 4.0",
+      "lonlat": [
+       31.2336,
+       30.04785
+      ],
+      "read": "search-summary",
+      "date": "2026-12-30"
+     }
+    ]
+   },
+   "arrival": {
+    "status": "confirmed",
+    "text": "North side of Tahrir Square, downtown Cairo",
+    "sources": [
+     {
+      "publisher": "Egypt Ministry of Tourism and Antiquities",
+      "url": "https://egymonuments.gov.eg/en/museums/egyptian-museum",
+      "kind": "official",
+      "read": "search-summary",
+      "date": "2026-12-30"
+     },
+     {
+      "publisher": "Trvlogue guide 2026",
+      "url": "https://www.trvlogue.com/en/cairo-egyptian-museum-guide",
+      "kind": "independent",
+      "read": "search-summary",
+      "date": "2026-12-30"
+     }
+    ],
+    "pin": null
+   },
+   "publicAccess": "confirmed",
+   "restriction": null,
+   "why": "The pink 1902 museum on Tahrir Square, still packed with statues, coffins and everyday things from ancient Egypt.",
+   "facts": [
+    {
+     "topic": "access",
+     "text": "Open to the public with a ticket",
+     "status": "confirmed",
+     "sources": [
+      {
+       "publisher": "Egypt Ministry of Tourism and Antiquities",
+       "url": "https://egymonuments.gov.eg/en/museums/egyptian-museum",
+       "kind": "official",
+       "read": "search-summary",
+       "date": "2026-12-30"
+      },
+      {
+       "publisher": "Trvlogue guide 2026",
+       "url": "https://www.trvlogue.com/en/cairo-egyptian-museum-guide",
+       "kind": "independent",
+       "read": "search-summary",
+       "date": "2026-12-30"
+      }
+     ]
+    },
+    {
+     "topic": "hours",
+     "text": "Opens 8 or 9 am, closes 4 or 5 pm on official pages; ticket window shuts earlier",
+     "status": "unconfirmed",
+     "sources": [
+      {
+       "publisher": "Egypt Ministry of Tourism and Antiquities",
+       "url": "https://egymonuments.gov.eg/en/museums/egyptian-museum",
+       "kind": "official",
+       "read": "search-summary",
+       "date": "2026-12-30"
+      }
+     ]
+    },
+    {
+     "topic": "note",
+     "text": "Tutankhamun’s collection has moved to the Grand Egyptian Museum: do not promise it here",
+     "status": "confirmed",
+     "sources": [
+      {
+       "publisher": "Pure Nile Tours guide 2026",
+       "url": "https://pureniletours.com/egyptian-museum-cairo-what-to-see-in-2026-tahrir-square-guide/",
+       "kind": "independent",
+       "read": "search-summary",
+       "date": "2026-12-30"
+      },
+      {
+       "publisher": "Trvlogue guide 2026",
+       "url": "https://www.trvlogue.com/en/cairo-egyptian-museum-guide",
+       "kind": "independent",
+       "read": "search-summary",
+       "date": "2026-12-30"
+      }
+     ]
+    },
+    {
+     "topic": "closure",
+     "text": "More renovation is reported for 2027 to 2029 without a full closure",
+     "status": "unconfirmed",
+     "sources": [
+      {
+       "publisher": "Trvlogue guide 2026",
+       "url": "https://www.trvlogue.com/en/cairo-egyptian-museum-guide",
+       "kind": "independent",
+       "read": "search-summary",
+       "date": "2026-12-30"
+      }
+     ]
+    },
+    {
+     "topic": "safety",
+     "text": "Australian Government advice for Egypt is “exercise a high degree of caution” (level 2), December 2026",
+     "status": "confirmed",
+     "sources": [
+      {
+       "publisher": "Smartraveller (Australian Government)",
+       "url": "https://www.smartraveller.gov.au/destinations/africa/egypt",
+       "kind": "official",
+       "read": "search-summary",
+       "date": "2026-12-30"
+      }
+     ]
+    }
+   ],
+   "photo": null,
+   "photoNote": "Starter-pack suggestion File:Cairo Egyptian Museum3.JPG: licence and author not confirmed (Wikimedia Commons was rate limiting) and not looked at. Check Egyptian site photography rules as well as the Commons licence before use.",
+   "reasons": [
+    "Ministry page and a 2026 guide agree it is open; two map records agree within 30 m."
+   ]
+  },
+  {
+   "id": "eg-coptic-museum",
+   "name": "Coptic Museum",
+   "kind": "heritage",
+   "status": "ready",
+   "location": {
+    "status": "confirmed",
+    "lonlat": [
+     31.23067,
+     30.00592
+    ],
+    "records": [
+     {
+      "source": "Wikidata",
+      "url": "https://www.wikidata.org/wiki/Q1784177",
+      "licence": "CC0",
+      "lonlat": [
+       31.23067,
+       30.00592
+      ],
+      "read": "search-summary",
+      "date": "2026-12-30"
+     },
+     {
+      "source": "Mapcarta (OpenStreetMap and GeoNames data)",
+      "url": "https://mapcarta.com/28191694",
+      "licence": "ODbL / CC BY 4.0",
+      "lonlat": [
+       31.23036,
+       30.00577
+      ],
+      "read": "search-summary",
+      "date": "2026-12-30"
+     },
+     {
+      "source": "Wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Coptic_Museum",
+      "licence": "CC BY-SA 4.0",
+      "lonlat": [
+       31.23055,
+       30.00563
+      ],
+      "read": "search-summary",
+      "date": "2026-12-30"
+     }
+    ]
+   },
+   "arrival": {
+    "status": "confirmed",
+    "text": "3 Mar Girgis Street, Old Cairo",
+    "sources": [
+     {
+      "publisher": "Egypt Ministry of Tourism and Antiquities",
+      "url": "https://egymonuments.gov.eg/en/museums/the-coptic-museum",
+      "kind": "official",
+      "read": "search-summary",
+      "date": "2026-12-30"
+     },
+     {
+      "publisher": "Coptic Orthodox Church",
+      "url": "https://copticorthodox.church/en/?p=23116",
+      "kind": "independent",
+      "read": "search-summary",
+      "date": "2026-12-30"
+     }
+    ],
+    "pin": null
+   },
+   "publicAccess": "confirmed",
+   "restriction": null,
+   "why": "Carved wood, painted saints and early Christian weaving in a quiet old house beside the Roman walls.",
+   "facts": [
+    {
+     "topic": "access",
+     "text": "Open to the public with a ticket; next to Mar Girgis metro station (Line 1)",
+     "status": "confirmed",
+     "sources": [
+      {
+       "publisher": "Egypt Ministry of Tourism and Antiquities",
+       "url": "https://egymonuments.gov.eg/en/museums/the-coptic-museum",
+       "kind": "official",
+       "read": "search-summary",
+       "date": "2026-12-30"
+      },
+      {
+       "publisher": "Memphis Tours",
+       "url": "https://www.memphistours.com/egypt/coptic-museum",
+       "kind": "independent",
+       "read": "search-summary",
+       "date": "2026-12-30"
+      }
+     ]
+    },
+    {
+     "topic": "hours",
+     "text": "About 9 am to 4:30 or 5 pm, tickets until about 4 pm, shorter in Ramadan",
+     "status": "confirmed",
+     "sources": [
+      {
+       "publisher": "Egypt Ministry of Tourism and Antiquities",
+       "url": "https://egymonuments.gov.eg/en/museums/the-coptic-museum",
+       "kind": "official",
+       "read": "search-summary",
+       "date": "2026-12-30"
+      },
+      {
+       "publisher": "Egypt Today",
+       "url": "https://www.egypttoday.com/Article/4/115442/Egypt%E2%80%99s-Coptic-Museum-receives-visitors-during-Eid-al-Fitr",
+       "kind": "independent",
+       "read": "search-summary",
+       "date": "2026-12-30"
+      }
+     ]
+    },
+    {
+     "topic": "closure",
+     "text": "One guide says closed on Mondays; others say open daily",
+     "status": "unconfirmed",
+     "sources": [
+      {
+       "publisher": "Traveldojo",
+       "url": "https://www.traveldojo.com/coptic-museum",
+       "kind": "independent",
+       "read": "search-summary",
+       "date": "2026-12-30"
+      },
+      {
+       "publisher": "Memphis Tours",
+       "url": "https://www.memphistours.com/egypt/coptic-museum",
+       "kind": "independent",
+       "read": "search-summary",
+       "date": "2026-12-30"
+      }
+     ]
+    },
+    {
+     "topic": "safety",
+     "text": "Australian Government advice for Egypt is “exercise a high degree of caution” (level 2), December 2026",
+     "status": "confirmed",
+     "sources": [
+      {
+       "publisher": "Smartraveller (Australian Government)",
+       "url": "https://www.smartraveller.gov.au/destinations/africa/egypt",
+       "kind": "official",
+       "read": "search-summary",
+       "date": "2026-12-30"
+      }
+     ]
+    }
+   ],
+   "photo": {
+    "file": "File:Coptic Museum in Cairo.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Coptic_Museum_in_Cairo.jpg",
+    "author": "Radosław Botev",
+    "licence": "CC BY 3.0 PL",
+    "licenceRead": "search-summary",
+    "date": "2026-12-30",
+    "looked": false,
+    "note": "Copyright holder is Fundacja Nomos. Check Egyptian site photography rules as well as the Commons licence before use."
+   },
+   "photoNote": "Not looked at.",
+   "reasons": [
+    "Ministry and the Coptic Church agree on the address; three map records agree within 40 m."
+   ]
+  },
+  {
+   "id": "eg-manial-palace",
+   "name": "Manial Palace Museum",
+   "alsoKnownAs": [
+    "Prince Mohamed Ali Palace"
+   ],
+   "kind": "heritage",
+   "status": "ready",
+   "location": {
+    "status": "confirmed",
+    "lonlat": [
+     31.23024,
+     30.02748
+    ],
+    "records": [
+     {
+      "source": "Wikidata",
+      "url": "https://www.wikidata.org/wiki/Q2586045",
+      "licence": "CC0",
+      "lonlat": [
+       31.23024,
+       30.02748
+      ],
+      "read": "search-summary",
+      "date": "2026-12-30"
+     },
+     {
+      "source": "Wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Manial_Palace_and_Museum",
+      "licence": "CC BY-SA 4.0",
+      "lonlat": [
+       31.22972,
+       30.0275
+      ],
+      "read": "search-summary",
+      "date": "2026-12-30"
+     }
+    ]
+   },
+   "arrival": {
+    "status": "confirmed",
+    "text": "1 El Saray Street, Manial, Rhoda Island",
+    "sources": [
+     {
+      "publisher": "Egypt Ministry of Tourism and Antiquities",
+      "url": "https://egymonuments.gov.eg/en/museums/manial-palace-museum",
+      "kind": "official",
+      "read": "search-summary",
+      "date": "2026-12-30"
+     },
+     {
+      "publisher": "Cairo 360",
+      "url": "https://www.cairo360.com/article/arts-culture/glimpse-into-egypts-past-at-the-manial-palace-museum-of-prince-mohamed-ali/",
+      "kind": "independent",
+      "read": "search-summary",
+      "date": "2026-12-30"
+     }
+    ],
+    "pin": null
+   },
+   "publicAccess": "confirmed",
+   "restriction": null,
+   "why": "A prince’s tiled halls and old garden on an island in the Nile, usually quieter than the big museums.",
+   "facts": [
+    {
+     "topic": "access",
+     "text": "Open to the public with a ticket",
+     "status": "confirmed",
+     "sources": [
+      {
+       "publisher": "Egypt Ministry of Tourism and Antiquities",
+       "url": "https://egymonuments.gov.eg/en/museums/manial-palace-museum",
+       "kind": "official",
+       "read": "search-summary",
+       "date": "2026-12-30"
+      },
+      {
+       "publisher": "Tiqets",
+       "url": "https://www.tiqets.com/en/prince-mohamed-ali-palace-manial-palace-tickets-l262505/",
+       "kind": "independent",
+       "read": "search-summary",
+       "date": "2026-12-30"
+      }
+     ]
+    },
+    {
+     "topic": "hours",
+     "text": "9 am to 5 pm every day; last ticket about 4 to 4:15 pm",
+     "status": "confirmed",
+     "sources": [
+      {
+       "publisher": "Egypt Ministry of Tourism and Antiquities",
+       "url": "https://egymonuments.gov.eg/en/museums/manial-palace-museum",
+       "kind": "official",
+       "read": "search-summary",
+       "date": "2026-12-30"
+      },
+      {
+       "publisher": "Tiqets",
+       "url": "https://www.tiqets.com/en/prince-mohamed-ali-palace-manial-palace-tickets-l262505/",
+       "kind": "independent",
+       "read": "search-summary",
+       "date": "2026-12-30"
+      }
+     ]
+    },
+    {
+     "topic": "closure",
+     "text": "One guide says closed on Mondays; the ministry’s table shows it open",
+     "status": "unconfirmed",
+     "sources": [
+      {
+       "publisher": "Audiala",
+       "url": "https://audiala.com/en/egypt/cairo-governorate/manial-palace-and-museum",
+       "kind": "independent",
+       "read": "search-summary",
+       "date": "2026-12-30"
+      }
+     ]
+    },
+    {
+     "topic": "safety",
+     "text": "Australian Government advice for Egypt is “exercise a high degree of caution” (level 2), December 2026",
+     "status": "confirmed",
+     "sources": [
+      {
+       "publisher": "Smartraveller (Australian Government)",
+       "url": "https://www.smartraveller.gov.au/destinations/africa/egypt",
+       "kind": "official",
+       "read": "search-summary",
+       "date": "2026-12-30"
+      }
+     ]
+    }
+   ],
+   "photo": {
+    "file": "File:Manial Palace and Museum.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Manial_Palace_and_Museum.jpg",
+    "author": "Motazhesham2",
+    "licence": "CC BY-SA 4.0",
+    "licenceRead": "search-summary",
+    "date": "2026-12-30",
+    "looked": false,
+    "note": "Check Egyptian site photography rules as well as the Commons licence before use."
+   },
+   "photoNote": "Not looked at.",
+   "reasons": [
+    "Ministry, a Cairo guide and a ticket seller agree on address and hours; two map records agree within 55 m (they may share an origin)."
+   ]
+  },
+  {
+   "id": "eg-al-azhar-park",
+   "name": "Al-Azhar Park",
+   "kind": "garden",
+   "status": "ready",
+   "location": {
+    "status": "confirmed",
+    "lonlat": [
+     31.26463,
+     30.04052
+    ],
+    "records": [
+     {
+      "source": "Wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Al-Azhar_Park",
+      "licence": "CC BY-SA 4.0",
+      "lonlat": [
+       31.26463,
+       30.04052
+      ],
+      "read": "search-summary",
+      "date": "2026-12-30"
+     },
+     {
+      "source": "Sygic Travel",
+      "url": "https://travel.sygic.com/en/poi/al-azhar-park-poi:8672",
+      "licence": "not open data: used only to compare",
+      "lonlat": [
+       31.2648,
+       30.04057
+      ],
+      "read": "search-summary",
+      "date": "2026-12-30"
+     }
+    ]
+   },
+   "arrival": {
+    "status": "confirmed",
+    "text": "Salah Salem Street, El-Darb El-Ahmar",
+    "sources": [
+     {
+      "publisher": "Cairo Governorate",
+      "url": "https://www.cairo.gov.eg/en/tourism/tourism-destinations/entertainment/gardens/",
+      "kind": "official",
+      "read": "search-summary",
+      "date": "2026-12-30"
+     },
+     {
+      "publisher": "Al-Azhar Park (operator)",
+      "url": "https://azharpark.com/pricing/",
+      "kind": "official",
+      "read": "search-summary",
+      "date": "2026-12-30"
+     }
+    ],
+    "pin": null
+   },
+   "publicAccess": "confirmed",
+   "restriction": null,
+   "why": "Green lawns and long views across the old city to the Citadel, best late in the afternoon.",
+   "facts": [
+    {
+     "topic": "access",
+     "text": "Public park with a ticket at the gate",
+     "status": "confirmed",
+     "sources": [
+      {
+       "publisher": "Cairo Governorate",
+       "url": "https://www.cairo.gov.eg/en/tourism/tourism-destinations/entertainment/gardens/",
+       "kind": "official",
+       "read": "search-summary",
+       "date": "2026-12-30"
+      },
+      {
+       "publisher": "Al-Azhar Park (operator)",
+       "url": "https://azharpark.com/pricing/",
+       "kind": "official",
+       "read": "search-summary",
+       "date": "2026-12-30"
+      }
+     ]
+    },
+    {
+     "topic": "hours",
+     "text": "9 am to 10 pm every day",
+     "status": "confirmed",
+     "sources": [
+      {
+       "publisher": "Cairo Governorate",
+       "url": "https://www.cairo.gov.eg/en/tourism/tourism-destinations/entertainment/gardens/",
+       "kind": "official",
+       "read": "search-summary",
+       "date": "2026-12-30"
+      },
+      {
+       "publisher": "Al-Azhar Park (operator)",
+       "url": "https://azharpark.com/pricing/",
+       "kind": "official",
+       "read": "search-summary",
+       "date": "2026-12-30"
+      }
+     ]
+    },
+    {
+     "topic": "cost",
+     "text": "Small entry fee; the park’s own pages disagree on the amount",
+     "status": "unconfirmed",
+     "sources": [
+      {
+       "publisher": "Al-Azhar Park (operator)",
+       "url": "https://azharpark.com/pricing/",
+       "kind": "official",
+       "read": "search-summary",
+       "date": "2026-12-30"
+      },
+      {
+       "publisher": "Al-Azhar Park (operator)",
+       "url": "https://azharpark.com/faqs/",
+       "kind": "official",
+       "read": "search-summary",
+       "date": "2026-12-30"
+      }
+     ]
+    },
+    {
+     "topic": "safety",
+     "text": "Australian Government advice for Egypt is “exercise a high degree of caution” (level 2), December 2026",
+     "status": "confirmed",
+     "sources": [
+      {
+       "publisher": "Smartraveller (Australian Government)",
+       "url": "https://www.smartraveller.gov.au/destinations/africa/egypt",
+       "kind": "official",
+       "read": "search-summary",
+       "date": "2026-12-30"
+      }
+     ]
+    }
+   ],
+   "photo": {
+    "file": "File:Al-Azhar Park Cairo 01-2006.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Al-Azhar_Park_Cairo_01-2006.jpg",
+    "author": "Błażej Pindor",
+    "licence": "CC BY 3.0",
+    "licenceRead": "search-summary",
+    "date": "2026-12-30",
+    "looked": false,
+    "note": "Taken in 2006: may look dated. Check Egyptian site photography rules as well as the Commons licence before use."
+   },
+   "photoNote": "Not looked at.",
+   "reasons": [
+    "The governorate and the park agree on hours and public entry; a second map record agrees within 20 m."
+   ]
+  },
+  {
+   "id": "eg-citadel",
+   "name": "Cairo Citadel",
+   "alsoKnownAs": [
+    "Citadel of Saladin"
+   ],
+   "kind": "heritage",
+   "status": "needs-more",
+   "location": {
+    "status": "confirmed",
+    "lonlat": [
+     31.26139,
+     30.02944
+    ],
+    "records": [
+     {
+      "source": "Wikidata",
+      "url": "https://www.wikidata.org/wiki/Q11963849",
+      "licence": "CC0",
+      "lonlat": [
+       31.26139,
+       30.02944
+      ],
+      "read": "search-summary",
+      "date": "2026-12-30"
+     },
+     {
+      "source": "Mapcarta (OpenStreetMap and GeoNames data)",
+      "url": "https://mapcarta.com/28173120",
+      "licence": "ODbL / CC BY 4.0",
+      "lonlat": [
+       31.26212,
+       30.02933
+      ],
+      "read": "search-summary",
+      "date": "2026-12-30"
+     }
+    ]
+   },
+   "arrival": {
+    "status": "unconfirmed",
+    "text": "From Salah Salem Street; gate not settled",
+    "sources": [
+     {
+      "publisher": "Egypt Ministry of Tourism and Antiquities",
+      "url": "https://egymonuments.gov.eg/en/archaeological-sites/cairo-citadel/",
+      "kind": "official",
+      "read": "search-summary",
+      "date": "2026-12-30"
+     }
+    ],
+    "pin": null
+   },
+   "publicAccess": "confirmed",
+   "restriction": null,
+   "facts": [
+    {
+     "topic": "hours",
+     "text": "8 am to 5 pm on the ministry page; museums inside keep their own hours",
+     "status": "confirmed",
+     "sources": [
+      {
+       "publisher": "Egypt Ministry of Tourism and Antiquities",
+       "url": "https://egymonuments.gov.eg/en/archaeological-sites/cairo-citadel/",
+       "kind": "official",
+       "read": "search-summary",
+       "date": "2026-12-30"
+      }
+     ]
+    },
+    {
+     "topic": "access",
+     "text": "There is one visitor entrance with a security check; which gate, and where to be dropped off, is not confirmed",
+     "status": "unconfirmed",
+     "sources": [
+      {
+       "publisher": "Egypt Ministry of Tourism and Antiquities",
+       "url": "https://egymonuments.gov.eg/en/archaeological-sites/cairo-citadel/",
+       "kind": "official",
+       "read": "search-summary",
+       "date": "2026-12-30"
+      }
+     ]
+    },
+    {
+     "topic": "safety",
+     "text": "Australian Government advice for Egypt is “exercise a high degree of caution” (level 2), December 2026",
+     "status": "confirmed",
+     "sources": [
+      {
+       "publisher": "Smartraveller (Australian Government)",
+       "url": "https://www.smartraveller.gov.au/destinations/africa/egypt",
+       "kind": "official",
+       "read": "search-summary",
+       "date": "2026-12-30"
+      }
+     ]
+    }
+   ],
+   "photo": null,
+   "photoNote": "Starter-pack suggestion File:Cairo Citadel DSCF3411.jpg: licence and author not confirmed (Wikimedia Commons was rate limiting) and not looked at. Check Egyptian site photography rules as well as the Commons licence before use.",
+   "reasons": [
+    "The visitor gate is not confirmed, and the pin sits in the middle of a walled hill."
+   ]
+  },
+  {
+   "id": "eg-saqqara",
+   "name": "Saqqara",
+   "kind": "heritage",
+   "status": "needs-more",
+   "location": {
+    "status": "confirmed",
+    "lonlat": [
+     31.21667,
+     29.87111
+    ],
+    "records": [
+     {
+      "source": "Wikidata",
+      "url": "https://www.wikidata.org/wiki/Q192418",
+      "licence": "CC0",
+      "lonlat": [
+       31.21667,
+       29.87111
+      ],
+      "read": "search-summary",
+      "date": "2026-12-30",
+      "note": "the Step Pyramid"
+     },
+     {
+      "source": "Wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Saqqara",
+      "licence": "CC BY-SA 4.0",
+      "lonlat": [
+       31.21639,
+       29.87111
+      ],
+      "read": "search-summary",
+      "date": "2026-12-30"
+     }
+    ]
+   },
+   "arrival": {
+    "status": "unconfirmed",
+    "text": "Ticket entrance near the Imhotep Museum: no map point",
+    "sources": [
+     {
+      "publisher": "Egypt Ministry of Tourism and Antiquities",
+      "url": "https://egymonuments.gov.eg/en/archaeological-sites/saqqara/",
+      "kind": "official",
+      "read": "search-summary",
+      "date": "2026-12-30"
+     }
+    ],
+    "pin": null
+   },
+   "publicAccess": "confirmed",
+   "restriction": null,
+   "facts": [
+    {
+     "topic": "hours",
+     "text": "8 am to 4 pm on the ministry page",
+     "status": "confirmed",
+     "sources": [
+      {
+       "publisher": "Egypt Ministry of Tourism and Antiquities",
+       "url": "https://egymonuments.gov.eg/en/archaeological-sites/saqqara/",
+       "kind": "official",
+       "read": "search-summary",
+       "date": "2026-12-30"
+      }
+     ]
+    },
+    {
+     "topic": "cost",
+     "text": "Combined and separate tickets; amounts conflict",
+     "status": "unconfirmed",
+     "sources": [
+      {
+       "publisher": "Egypt Ministry of Tourism and Antiquities",
+       "url": "https://egymonuments.gov.eg/en/archaeological-sites/saqqara/",
+       "kind": "official",
+       "read": "search-summary",
+       "date": "2026-12-30"
+      }
+     ]
+    },
+    {
+     "topic": "safety",
+     "text": "Australian Government advice for Egypt is “exercise a high degree of caution” (level 2), December 2026",
+     "status": "confirmed",
+     "sources": [
+      {
+       "publisher": "Smartraveller (Australian Government)",
+       "url": "https://www.smartraveller.gov.au/destinations/africa/egypt",
+       "kind": "official",
+       "read": "search-summary",
+       "date": "2026-12-30"
+      }
+     ]
+    }
+   ],
+   "photo": null,
+   "photoNote": "Starter-pack suggestion File:Step Pyramid complex of Djoser at Saqqara, ca. 2700 BCE (1).jpg: licence and author not confirmed (Wikimedia Commons was rate limiting) and not looked at. Check Egyptian site photography rules as well as the Commons licence before use.",
+   "reasons": [
+    "The pin is the Step Pyramid, not the ticket office. Drivers need the entrance."
+   ]
+  },
+  {
+   "id": "eg-giza",
+   "name": "Giza Pyramids",
+   "kind": "heritage",
+   "status": "needs-more",
+   "location": {
+    "status": "unconfirmed",
+    "lonlat": [
+     31.13444,
+     29.97917
+    ],
+    "records": [
+     {
+      "source": "Nations Online",
+      "url": "https://www.nationsonline.org/oneworld/map/Giza_Pyramids.htm",
+      "licence": "not open data: used only to compare",
+      "lonlat": [
+       31.13444,
+       29.97917
+      ],
+      "read": "search-summary",
+      "date": "2026-12-30",
+      "note": "the pyramids, not the entrance"
+     }
+    ]
+   },
+   "arrival": {
+    "status": "unconfirmed",
+    "text": "New visitor centre, Cairo–Fayoum Road: no map point",
+    "sources": [
+     {
+      "publisher": "CairoScene",
+      "url": "https://cairoscene.com/Traveller/New-Visitors-Center-Transit-System-Now-Operational-at-Giza-Pyramids",
+      "kind": "independent",
+      "read": "search-summary",
+      "date": "2026-12-30"
+     },
+     {
+      "publisher": "Ahram Online",
+      "url": "https://english.ahram.org.eg/News/544666.aspx",
+      "kind": "independent",
+      "read": "search-summary",
+      "date": "2026-12-30"
+     }
+    ],
+    "pin": null
+   },
+   "publicAccess": "confirmed",
+   "restriction": null,
+   "facts": [
+    {
+     "topic": "access",
+     "text": "Visitors now enter from the Cairo–Fayoum Road; the old gate by the Mena House hotel is closed to visitors",
+     "status": "confirmed",
+     "sources": [
+      {
+       "publisher": "CairoScene",
+       "url": "https://cairoscene.com/Traveller/New-Visitors-Center-Transit-System-Now-Operational-at-Giza-Pyramids",
+       "kind": "independent",
+       "read": "search-summary",
+       "date": "2026-12-30"
+      },
+      {
+       "publisher": "Ahram Online",
+       "url": "https://english.ahram.org.eg/News/544666.aspx",
+       "kind": "independent",
+       "read": "search-summary",
+       "date": "2026-12-30"
+      }
+     ]
+    },
+    {
+     "topic": "access",
+     "text": "Private cars stay at the entrance and shuttle buses run inside",
+     "status": "confirmed",
+     "sources": [
+      {
+       "publisher": "Ahram Online",
+       "url": "https://english.ahram.org.eg/News/544666.aspx",
+       "kind": "independent",
+       "read": "search-summary",
+       "date": "2026-12-30"
+      },
+      {
+       "publisher": "CairoScene",
+       "url": "https://cairoscene.com/Traveller/New-Visitors-Center-Transit-System-Now-Operational-at-Giza-Pyramids",
+       "kind": "independent",
+       "read": "search-summary",
+       "date": "2026-12-30"
+      }
+     ]
+    },
+    {
+     "topic": "safety",
+     "text": "Australian Government advice for Egypt is “exercise a high degree of caution” (level 2), December 2026",
+     "status": "confirmed",
+     "sources": [
+      {
+       "publisher": "Smartraveller (Australian Government)",
+       "url": "https://www.smartraveller.gov.au/destinations/africa/egypt",
+       "kind": "official",
+       "read": "search-summary",
+       "date": "2026-12-30"
+      }
+     ]
+    }
+   ],
+   "photo": null,
+   "photoNote": "Starter-pack suggestion File:PyramidsofGiza.jpg: licence and author not confirmed (Wikimedia Commons was rate limiting) and not looked at. Check Egyptian site photography rules as well as the Commons licence before use.",
+   "reasons": [
+    "No checked map point for the new visitor centre. A pin on the pyramids would send people to the closed gate, so this must not go in yet."
+   ]
+  }
+ ]
+}

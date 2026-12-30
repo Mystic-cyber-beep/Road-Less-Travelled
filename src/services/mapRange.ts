@@ -55,7 +55,14 @@ export async function loadRangeMap(range: Extract<MapRange, { kind: 'range' }>, 
       bounds.push(l[0], l[Math.floor(l.length / 2)], l[l.length - 1]);
     }
   }
-  return { fc: { type: 'FeatureCollection', features }, bounds, journeys, driveKm, walkKm, ms: timeInRange(shown, range.start, range.end) };
+  // between one recording segment and the next, the recording was paused
+  const segs = shown.length
+    ? await db.getAllAsync<{ id: string; a: number; b: number }>(`SELECT journey_id AS id, MIN(t) AS a, MAX(t) AS b FROM points WHERE journey_id IN (${shown.map(() => '?').join(',')}) GROUP BY journey_id, seg ORDER BY journey_id, seg`, ...shown.map((j) => j.id))
+    : [];
+  const paused = new Map<string, { from: number; to: number }[]>();
+  segs.forEach((s, i) => { if (i && segs[i - 1].id === s.id && s.a > segs[i - 1].b) paused.set(s.id, [...(paused.get(s.id) ?? []), { from: segs[i - 1].b, to: s.a }]); });
+  const timed = shown.map((j) => ({ ...j, paused: paused.get(j.id) }));
+  return { fc: { type: 'FeatureCollection', features }, bounds, journeys, driveKm, walkKm, ms: timeInRange(timed, range.start, range.end) };
 }
 
 export function useRangeMap(): { range: MapRange; map: RangeMap | null; loading: boolean } {

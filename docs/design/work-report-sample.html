@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en-AU"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sample work travel report (made-up data)</title>
+<style>
+:root{--ink:#25332D;--soft:#5A665F;--line:#D8CFBC;--accent:#A94412}
+*{box-sizing:border-box}
+body{margin:0;background:#F5F1E8;color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:720px;margin:0 auto;padding:16px 16px 32px}
+.tag{background:#25332D;color:#fff;font-weight:700;text-align:center;padding:8px;border-radius:8px}
+h1{font-size:26px;line-height:1.2;margin:20px 0 4px}h2{font-size:18px;margin:26px 0 8px}
+p{margin:6px 0}.soft{color:var(--soft);font-size:14px}
+.warn{border:2px solid var(--accent);border-radius:10px;padding:10px 14px;margin:16px 0;background:#FFF8EF}
+.big{display:grid;grid-template-columns:repeat(2,1fr);gap:14px 16px;margin:18px 0}
+.big b{display:block;font-size:clamp(22px,6.8vw,27px);line-height:1.15}.big span{color:var(--soft);font-size:14px}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:15px}
+th,td{padding:8px 4px;border-bottom:1px solid var(--line);text-align:right;vertical-align:top}
+th:first-child,td:first-child{text-align:left}thead th{font-size:13px;color:var(--soft);vertical-align:bottom}
+tfoot td,tr.sum td{font-weight:700;border-bottom:0;border-top:2px solid var(--ink)}
+i{font-style:normal;white-space:nowrap}.d td:nth-child(2),.d th:nth-child(2){text-align:left;padding-left:10px}.foot{display:none}
+.gap td{color:var(--accent);font-weight:600}
+.not{margin-top:26px;border-top:2px solid var(--ink);padding-top:12px;font-size:14px}
+@media(max-width:380px){table{font-size:13px}thead th{font-size:12px}th,td{padding:8px 3px}}
+@media(min-width:560px){.big{grid-template-columns:repeat(4,1fr)}}
+@media print{@page{size:A4;margin:13mm}body{background:#fff;font-size:10.5pt;line-height:1.35}main{padding:0;max-width:none}
+h1{margin-top:12px}h2{margin:15px 0 4px}.big{grid-template-columns:repeat(4,1fr);margin:12px 0}th,td{padding:4px}table{font-size:10pt}
+.tag{background:#fff;color:#000;border:2px solid #000}.not{margin-top:16px}.foot{display:block;position:fixed;bottom:0;left:0;right:0;text-align:center;font-weight:700;font-size:9pt}table,.warn,.not,section{break-inside:avoid}}
+</style></head><body><main>
+<div class="tag">Sample, made-up data</div>
+<h1>Work travel report</h1>
+<p><b>Sam Sample</b>, Pretend Parcels<br>Week of Monday 4 to Friday 8 January 2027. Adelaide time.</p>
+<p class="soft">Reviewed by Sam on Friday 8 January, 4:05 pm. Sam chose to send this report.</p>
+
+<div class="warn"><b>Please note</b><br>GPS was missing for 8 minutes on Tuesday. Sam added one correction on Thursday. These distances haven't been tested against a car's trip meter.</div>
+
+<div class="big">
+<div><b>519.2&nbsp;km</b><span>measured by GPS</span></div>
+<div><b>14&nbsp;h&nbsp;9&nbsp;min</b><span>driving</span></div>
+<div><b>44</b><span>stops of 3 minutes or longer</span></div>
+<div><b>29&nbsp;h&nbsp;43&nbsp;min</b><span>start to finish, 4 shifts</span></div>
+</div>
+
+<section><h2>Each day</h2>
+<table><thead><tr><th>Day</th><th>Km</th><th>Driving</th><th>Stops</th><th>Shift</th></tr></thead><tbody>
+<tr><td>Mon&nbsp;4</td><td>142.6</td><td>3&nbsp;h&nbsp;51</td><td>12</td><td><i>8:02 am to</i> <i>4:10 pm</i></td></tr>
+<tr><td>Tue&nbsp;5&nbsp;*</td><td>128.3</td><td>3&nbsp;h&nbsp;34</td><td>11</td><td><i>7:55 am to</i> <i>3:40 pm</i></td></tr>
+<tr><td>Wed&nbsp;6</td><td colspan="4">No shift</td></tr>
+<tr><td>Thu&nbsp;7&nbsp;†</td><td>151.9</td><td>4&nbsp;h&nbsp;6</td><td>13</td><td><i>8:05 am to</i> <i>4:25 pm</i></td></tr>
+<tr><td>Fri&nbsp;8</td><td>96.4</td><td>2&nbsp;h&nbsp;38</td><td>8</td><td><i>8:00 am to</i> <i>1:30 pm</i></td></tr>
+</tbody><tfoot><tr><td>Week</td><td>519.2</td><td>14&nbsp;h&nbsp;9</td><td>44</td><td>29&nbsp;h&nbsp;43</td></tr></tfoot></table>
+<p class="soft">* GPS missing for part of the day. † Has a correction.</p></section>
+
+<section><h2>Where the week's time went</h2>
+<table><tbody>
+<tr><td>Driving</td><td>14&nbsp;h&nbsp;9&nbsp;min</td></tr>
+<tr><td>Stopped, 3 minutes or longer</td><td>12&nbsp;h&nbsp;31&nbsp;min</td></tr>
+<tr><td>Paused by Sam</td><td>2&nbsp;h&nbsp;10&nbsp;min</td></tr>
+<tr class="gap"><td>GPS missing</td><td>8&nbsp;min</td></tr>
+<tr><td>Not included (not recorded, or left out by Sam)</td><td>45&nbsp;min</td></tr>
+<tr class="sum"><td>Start to finish</td><td>29&nbsp;h&nbsp;43&nbsp;min</td></tr>
+</tbody></table>
+<p class="soft">Stops shorter than 3 minutes, such as a quick drop-off, count as driving and aren't in the number of stops.</p></section>
+
+<section><h2>Tuesday in detail</h2>
+<table class="d"><thead><tr><th>Time</th><th>What</th><th>Km</th><th>Stops</th></tr></thead><tbody>
+<tr><td><i>7:55 to</i> <i>10:32 am</i></td><td>Trip 1</td><td>54.7</td><td>4</td></tr>
+<tr><td><i>10:32 to</i> <i>10:44 am</i></td><td>Not included</td><td>–</td><td>–</td></tr>
+<tr><td><i>10:44 am to</i> <i>12:20 pm</i></td><td>Trip 2</td><td>22.9</td><td>3</td></tr>
+<tr class="gap"><td><i>11:31 to</i> <i>11:39 am</i>, in trip 2</td><td>GPS missing</td><td colspan="2">not counted</td></tr>
+<tr><td><i>12:20 to</i> <i>12:55 pm</i></td><td>Paused</td><td>–</td><td>–</td></tr>
+<tr><td><i>12:55 to</i> <i>3:40 pm</i></td><td>Trip 3</td><td>50.7</td><td>4</td></tr>
+<tr class="sum"><td><i>7:55 am to</i> <i>3:40 pm</i></td><td>Tuesday</td><td>128.3</td><td>11</td></tr>
+</tbody></table>
+<p class="soft">The two ends of the GPS gap are about 6 km apart in a straight line. The road distance isn't known, so it isn't in the total.</p></section>
+
+<section><h2>Corrections by Sam</h2>
+<table><thead><tr><th>Day</th><th>Measured</th><th>Sam says</th><th>Reason</th></tr></thead><tbody>
+<tr><td>Thu&nbsp;7</td><td>151.9&nbsp;km</td><td>154.0&nbsp;km</td><td>Started recording late</td></tr>
+</tbody></table>
+<p class="soft">Totals above use the measured figure. Corrections never replace it.</p></section>
+
+<div class="not"><b>What this is, and isn't.</b> A travel diary made by the worker. It is not a timesheet, payroll, tax or wage-compliance record. It leaves out places and maps, and covers only the shifts shown.</div>
+<div class="foot">Sample, made-up data</div>
+</main></body></html>

@@ -1,0 +1,721 @@
+{
+ "about": "Staging only: not used by the app. Researched from search summaries on 30 Dec 2026 because official sites were blocked here; no page was opened. “ready” means ready for the lead to check, not verified. “confirmed” means an official source or two independent publishers said it in those summaries.",
+ "region": "australia-sa",
+ "name": "South Australia gaps",
+ "country": "AU",
+ "bbox": [
+  137.5,
+  -36.0,
+  139.5,
+  -34.4
+ ],
+ "built": "2026-12-30",
+ "skipped": [],
+ "beforeMerge": [
+  "Open the official page and re-read hours, closures and access",
+  "Put the arrival pin on the public entrance or car park and check it on the map",
+  "Look at a photo with its licence record, or add the place without one"
+ ],
+ "places": [
+  {
+   "id": "au-laratinga",
+   "name": "Laratinga Wetlands",
+   "kind": "reserve",
+   "status": "ready",
+   "existing": "pending:laratinga-wetlands",
+   "location": {
+    "status": "confirmed",
+    "lonlat": [
+     138.88656,
+     -35.07128
+    ],
+    "records": [
+     {
+      "source": "Wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Laratinga_Wetlands",
+      "licence": "CC BY-SA 4.0",
+      "lonlat": [
+       138.88656,
+       -35.07128
+      ],
+      "read": "search-summary",
+      "date": "2026-12-30"
+     },
+     {
+      "source": "Bushwalk.com",
+      "url": "https://bushwalk.com/j/RS2RXE",
+      "licence": "not open data: used only to compare",
+      "lonlat": [
+       138.88631,
+       -35.07266
+      ],
+      "read": "search-summary",
+      "date": "2026-12-30",
+      "note": "the car park at the start of the walk, about 155 m from the ponds"
+     }
+    ]
+   },
+   "arrival": {
+    "status": "confirmed",
+    "text": "Main car park on Bald Hills Road, by the picnic area",
+    "sources": [
+     {
+      "publisher": "Walking SA",
+      "url": "https://www.walkingsa.org.au/walk/find-a-place-to-walk/laratinga-wetlands/",
+      "kind": "independent",
+      "read": "search-summary",
+      "date": "2026-12-30"
+     },
+     {
+      "publisher": "Bushwalk.com",
+      "url": "https://bushwalk.com/j/RS2RXE",
+      "kind": "independent",
+      "read": "search-summary",
+      "date": "2026-12-30"
+     }
+    ],
+    "pin": null
+   },
+   "publicAccess": "confirmed",
+   "restriction": null,
+   "why": "Ponds, reed beds and bird hides on the edge of Mount Barker: an easy flat loop with lots of waterbirds.",
+   "facts": [
+    {
+     "topic": "access",
+     "text": "Free public wetlands with flat, firm paths described as wheelchair friendly",
+     "status": "confirmed",
+     "sources": [
+      {
+       "publisher": "Mount Barker District Council",
+       "url": "https://www.mountbarker.sa.gov.au/discover/recreation/park-finder/laratinga-wetlands",
+       "kind": "official",
+       "read": "search-summary",
+       "date": "2026-12-30"
+      },
+      {
+       "publisher": "Bushwalk.com",
+       "url": "https://bushwalk.com/j/RS2RXE",
+       "kind": "independent",
+       "read": "search-summary",
+       "date": "2026-12-30"
+      }
+     ]
+    },
+    {
+     "topic": "access",
+     "text": "Loops of about 2 to 3 km, with toilets, shelters and picnic tables by the main car park",
+     "status": "confirmed",
+     "sources": [
+      {
+       "publisher": "Walking SA",
+       "url": "https://www.walkingsa.org.au/walk/find-a-place-to-walk/laratinga-wetlands/",
+       "kind": "independent",
+       "read": "search-summary",
+       "date": "2026-12-30"
+      },
+      {
+       "publisher": "Bushwalk.com",
+       "url": "https://bushwalk.com/j/RS2RXE",
+       "kind": "independent",
+       "read": "search-summary",
+       "date": "2026-12-30"
+      }
+     ]
+    },
+    {
+     "topic": "access",
+     "text": "Dogs on a lead",
+     "status": "confirmed",
+     "sources": [
+      {
+       "publisher": "Mount Barker District Council",
+       "url": "https://www.mountbarker.sa.gov.au/discover/laratingawetlands/visitor-sustainability",
+       "kind": "official",
+       "read": "search-summary",
+       "date": "2026-12-30"
+      }
+     ]
+    },
+    {
+     "topic": "safety",
+     "text": "Open water made from treated wastewater: keep children and dogs out",
+     "status": "unconfirmed",
+     "sources": [
+      {
+       "publisher": "Bushwalk.com",
+       "url": "https://bushwalk.com/j/RS2RXE",
+       "kind": "independent",
+       "read": "search-summary",
+       "date": "2026-12-30"
+      }
+     ]
+    }
+   ],
+   "photo": null,
+   "photoNote": "No photo confirmed. None looked at.",
+   "reasons": [
+    "Council, Walking SA and a trail guide agree on place, access and car park. The council page also carries a Christmas closing notice (24 December to 4 January) that looks like the office, not the wetlands: check."
+   ]
+  },
+  {
+   "id": "au-mount-barker-summit",
+   "name": "Mount Barker Summit",
+   "kind": "lookout",
+   "status": "ready",
+   "existing": "curated:mount-barker-summit",
+   "location": {
+    "status": "confirmed",
+    "lonlat": [
+     138.921,
+     -35.06611
+    ],
+    "records": [
+     {
+      "source": "Wikidata",
+      "url": "https://www.wikidata.org/wiki/Q3321686",
+      "licence": "CC0",
+      "lonlat": [
+       138.921,
+       -35.06611
+      ],
+      "read": "search-summary",
+      "date": "2026-12-30"
+     },
+     {
+      "source": "WikiCamps",
+      "url": "https://wikicamps.com.au/site/South%2BAustralia/Point+of+Interest/Mount+Barker+Lookout/25490",
+      "licence": "not open data: used only to compare",
+      "lonlat": [
+       138.92162,
+       -35.06695
+      ],
+      "read": "search-summary",
+      "date": "2026-12-30"
+     }
+    ]
+   },
+   "arrival": {
+    "status": "confirmed",
+    "text": "Car park on Mount Summit Road, open in daylight",
+    "sources": [
+     {
+      "publisher": "South Australian Tourism",
+      "url": "https://southaustralia.com/products/adelaide-hills/attraction/mount-barker-summit",
+      "kind": "official",
+      "read": "search-summary",
+      "date": "2026-12-30"
+     },
+     {
+      "publisher": "Walking SA",
+      "url": "https://www.walkingsa.org.au/walk/find-a-place-to-walk/mount-barker-summit-walking-trail/",
+      "kind": "independent",
+      "read": "search-summary",
+      "date": "2026-12-30"
+     }
+    ],
+    "pin": null
+   },
+   "publicAccess": "confirmed",
+   "restriction": null,
+   "why": "A short climb to wide views over the Hills and out to the Murray plains.",
+   "facts": [
+    {
+     "topic": "access",
+     "text": "Short, easy path to the summit past a lookout with picnic tables (about 500 m return)",
+     "status": "confirmed",
+     "sources": [
+      {
+       "publisher": "Walking SA",
+       "url": "https://www.walkingsa.org.au/walk/find-a-place-to-walk/mount-barker-summit-walking-trail/",
+       "kind": "independent",
+       "read": "search-summary",
+       "date": "2026-12-30"
+      },
+      {
+       "publisher": "South Australian Tourism",
+       "url": "https://southaustralia.com/products/adelaide-hills/attraction/mount-barker-summit",
+       "kind": "official",
+       "read": "search-summary",
+       "date": "2026-12-30"
+      }
+     ]
+    },
+    {
+     "topic": "hours",
+     "text": "The car park gate is locked in the evening: 6 pm, or 8 pm in summer, on the tourism page; “before dusk” elsewhere. Leave early",
+     "status": "confirmed",
+     "sources": [
+      {
+       "publisher": "South Australian Tourism",
+       "url": "https://southaustralia.com/products/adelaide-hills/attraction/mount-barker-summit",
+       "kind": "official",
+       "read": "search-summary",
+       "date": "2026-12-30"
+      },
+      {
+       "publisher": "Walking SA",
+       "url": "https://www.walkingsa.org.au/walk/find-a-place-to-walk/mount-barker-summit-walking-trail/",
+       "kind": "independent",
+       "read": "search-summary",
+       "date": "2026-12-30"
+      }
+     ]
+    },
+    {
+     "topic": "closure",
+     "text": "Closed on total fire ban days, according to one guide",
+     "status": "unconfirmed",
+     "sources": [
+      {
+       "publisher": "WeekendNotes",
+       "url": "https://www.weekendnotes.com/mount-barker-summit-297315/",
+       "kind": "independent",
+       "read": "search-summary",
+       "date": "2026-12-30"
+      }
+     ]
+    },
+    {
+     "topic": "culture",
+     "text": "A place of great importance to the Peramangk and Ngarrindjeri people: stay on the path",
+     "status": "confirmed",
+     "sources": [
+      {
+       "publisher": "Walking SA",
+       "url": "https://www.walkingsa.org.au/walk/find-a-place-to-walk/mount-barker-summit-walking-trail/",
+       "kind": "independent",
+       "read": "search-summary",
+       "date": "2026-12-30"
+      },
+      {
+       "publisher": "WikiCamps",
+       "url": "https://wikicamps.com.au/site/South%2BAustralia/Point+of+Interest/Mount+Barker+Lookout/25490",
+       "kind": "independent",
+       "read": "search-summary",
+       "date": "2026-12-30"
+      }
+     ]
+    }
+   ],
+   "photo": null,
+   "photoNote": "No photo confirmed. None looked at.",
+   "reasons": [
+    "Tourism, council and Walking SA agree on public access; two map records agree within 110 m."
+   ]
+  },
+  {
+   "id": "au-mount-lofty-summit",
+   "name": "Mount Lofty Summit",
+   "kind": "lookout",
+   "status": "ready",
+   "existing": "curated:mount-lofty-summit",
+   "location": {
+    "status": "confirmed",
+    "lonlat": [
+     138.70904,
+     -34.97415
+    ],
+    "records": [
+     {
+      "source": "Mapcarta (OpenStreetMap and GeoNames data)",
+      "url": "https://mapcarta.com/16480762",
+      "licence": "ODbL / CC BY 4.0",
+      "lonlat": [
+       138.70904,
+       -34.97415
+      ],
+      "read": "search-summary",
+      "date": "2026-12-30"
+     },
+     {
+      "source": "OpenStreetMap, via the bundled catalogue",
+      "url": "src/data/catalogue.json",
+      "licence": "ODbL",
+      "lonlat": [
+       138.70883,
+       -34.974
+      ],
+      "read": "search-summary",
+      "date": "2026-12-30"
+     },
+     {
+      "source": "Wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Mount_Lofty_Fire_Tower",
+      "licence": "CC BY-SA 4.0",
+      "lonlat": [
+       138.70889,
+       -34.97444
+      ],
+      "read": "search-summary",
+      "date": "2026-12-30",
+      "note": "the fire tower beside it"
+     }
+    ]
+   },
+   "arrival": {
+    "status": "confirmed",
+    "text": "Summit car park, Mount Lofty Summit Road",
+    "sources": [
+     {
+      "publisher": "National Parks and Wildlife Service SA",
+      "url": "https://www.parks.sa.gov.au/parks/cleland-national-park",
+      "kind": "official",
+      "read": "search-summary",
+      "date": "2026-12-30"
+     },
+     {
+      "publisher": "Wilson Parking (car park operator)",
+      "url": "https://www.wilsonparking.com.au/parking-locations/south-australia/eastern-suburbs/mt-lofty-summit",
+      "kind": "independent",
+      "read": "search-summary",
+      "date": "2026-12-30"
+     }
+    ],
+    "pin": null
+   },
+   "publicAccess": "confirmed",
+   "restriction": null,
+   "why": "Adelaide laid out from the hills to the sea, a few steps from the car park.",
+   "facts": [
+    {
+     "topic": "access",
+     "text": "Lookout platforms, footpaths, toilets and accessible parking at the summit",
+     "status": "confirmed",
+     "sources": [
+      {
+       "publisher": "National Parks and Wildlife Service SA",
+       "url": "https://www.parks.sa.gov.au/parks/cleland-national-park",
+       "kind": "official",
+       "read": "search-summary",
+       "date": "2026-12-30"
+      },
+      {
+       "publisher": "South Australian Tourism",
+       "url": "https://southaustralia.com/products/adelaide-hills/attraction/mount-lofty-summit",
+       "kind": "official",
+       "read": "search-summary",
+       "date": "2026-12-30"
+      }
+     ]
+    },
+    {
+     "topic": "cost",
+     "text": "Paid car park; one listing gives a flat $5.40",
+     "status": "unconfirmed",
+     "sources": [
+      {
+       "publisher": "Wilson Parking (car park operator)",
+       "url": "https://www.wilsonparking.com.au/parking-locations/south-australia/eastern-suburbs/mt-lofty-summit",
+       "kind": "independent",
+       "read": "search-summary",
+       "date": "2026-12-30"
+      }
+     ]
+    },
+    {
+     "topic": "closure",
+     "text": "Cleland National Park closes on some 2026/27 dates for pest animal control",
+     "status": "confirmed",
+     "sources": [
+      {
+       "publisher": "National Parks and Wildlife Service SA",
+       "url": "https://www.parks.sa.gov.au/parks/cleland-national-park",
+       "kind": "official",
+       "read": "search-summary",
+       "date": "2026-12-30"
+      }
+     ]
+    },
+    {
+     "topic": "hours",
+     "text": "Café hours vary",
+     "status": "confirmed",
+     "sources": [
+      {
+       "publisher": "National Parks and Wildlife Service SA",
+       "url": "https://www.parks.sa.gov.au/parks/cleland-national-park",
+       "kind": "official",
+       "read": "search-summary",
+       "date": "2026-12-30"
+      }
+     ]
+    }
+   ],
+   "photo": null,
+   "photoNote": "Uses the photo already reviewed in the app.",
+   "reasons": [
+    "Parks SA and the car park operator agree on public access; three map records agree within 50 m."
+   ]
+  },
+  {
+   "id": "au-the-cedars",
+   "name": "The Cedars, Hahndorf",
+   "alsoKnownAs": [
+    "Heysen - The Cedars"
+   ],
+   "kind": "heritage",
+   "status": "needs-more",
+   "location": {
+    "status": "unconfirmed",
+    "lonlat": [
+     138.8057,
+     -35.0127
+    ],
+    "records": [
+     {
+      "source": "Wikipedia (Hans Heysen article)",
+      "url": "https://en.wikipedia.org/wiki/Hans_Heysen",
+      "licence": "CC BY-SA 4.0",
+      "lonlat": [
+       138.8057,
+       -35.0127
+      ],
+      "read": "search-summary",
+      "date": "2026-12-30"
+     }
+    ]
+   },
+   "arrival": {
+    "status": "confirmed",
+    "text": "68 Heysen Road, Hahndorf",
+    "sources": [
+     {
+      "publisher": "Mount Barker District Council",
+      "url": "https://www.mountbarker.sa.gov.au/arts/places-to-visit/the-cedars",
+      "kind": "official",
+      "read": "search-summary",
+      "date": "2026-12-30"
+     },
+     {
+      "publisher": "History Trust of South Australia",
+      "url": "https://explore.history.sa.gov.au/?p=485",
+      "kind": "independent",
+      "read": "search-summary",
+      "date": "2026-12-30"
+     }
+    ],
+    "pin": null
+   },
+   "publicAccess": "confirmed",
+   "restriction": null,
+   "facts": [
+    {
+     "topic": "hours",
+     "text": "Tuesday to Sunday and public holiday Mondays, 10 am to 4:30 pm; closed Christmas Day, Boxing Day and Good Friday",
+     "status": "confirmed",
+     "sources": [
+      {
+       "publisher": "History Trust of South Australia",
+       "url": "https://explore.history.sa.gov.au/?p=485",
+       "kind": "independent",
+       "read": "search-summary",
+       "date": "2026-12-30"
+      }
+     ]
+    },
+    {
+     "topic": "cost",
+     "text": "Paid entry; about $25 at last listing",
+     "status": "unconfirmed",
+     "sources": [
+      {
+       "publisher": "Visit Adelaide Hills",
+       "url": "https://www.visitadelaidehills.com.au/listing/heysen-the-cedars",
+       "kind": "independent",
+       "read": "search-summary",
+       "date": "2026-12-30"
+      }
+     ]
+    }
+   ],
+   "photo": null,
+   "photoNote": "No photo confirmed. None looked at.",
+   "reasons": [
+    "Strong entry waiting on one thing: a second map record for the gate on Heysen Road."
+   ]
+  },
+  {
+   "id": "au-mount-george",
+   "name": "Mount George Conservation Park",
+   "kind": "reserve",
+   "status": "needs-more",
+   "location": {
+    "status": "unconfirmed",
+    "lonlat": [
+     138.7525,
+     -34.99639
+    ],
+    "records": [
+     {
+      "source": "Wikidata",
+      "url": "https://www.wikidata.org/wiki/Q21932574",
+      "licence": "CC0",
+      "lonlat": [
+       138.7525,
+       -34.99639
+      ],
+      "read": "search-summary",
+      "date": "2026-12-30"
+     }
+    ]
+   },
+   "arrival": {
+    "status": "confirmed",
+    "text": "Picnic area car park, Mount George Road",
+    "sources": [
+     {
+      "publisher": "National Parks and Wildlife Service SA",
+      "url": "https://www.parks.sa.gov.au/parks/mount-george-conservation-park",
+      "kind": "official",
+      "read": "search-summary",
+      "date": "2026-12-30"
+     },
+     {
+      "publisher": "WeekendNotes",
+      "url": "https://www.weekendnotes.com/mount-george-conservation-park/",
+      "kind": "independent",
+      "read": "search-summary",
+      "date": "2026-12-30"
+     }
+    ],
+    "pin": null
+   },
+   "publicAccess": "confirmed",
+   "restriction": null,
+   "facts": [
+    {
+     "topic": "access",
+     "text": "Free, with a car park, shelter and tables between Cox Creek and Mount George Road; no toilets",
+     "status": "confirmed",
+     "sources": [
+      {
+       "publisher": "WeekendNotes",
+       "url": "https://www.weekendnotes.com/mount-george-conservation-park/",
+       "kind": "independent",
+       "read": "search-summary",
+       "date": "2026-12-30"
+      },
+      {
+       "publisher": "National Parks and Wildlife Service SA",
+       "url": "https://www.parks.sa.gov.au/parks/mount-george-conservation-park",
+       "kind": "official",
+       "read": "search-summary",
+       "date": "2026-12-30"
+      }
+     ]
+    },
+    {
+     "topic": "access",
+     "text": "Dogs on a lead. The road in is narrow and unsealed",
+     "status": "unconfirmed",
+     "sources": [
+      {
+       "publisher": "WeekendNotes",
+       "url": "https://www.weekendnotes.com/mount-george-conservation-park/",
+       "kind": "independent",
+       "read": "search-summary",
+       "date": "2026-12-30"
+      }
+     ]
+    }
+   ],
+   "photo": null,
+   "photoNote": "No photo confirmed. None looked at.",
+   "reasons": [
+    "Only the middle of the park has a map point; the car park needs one."
+   ]
+  },
+  {
+   "id": "au-garden-island",
+   "name": "Garden Island boardwalk",
+   "kind": "scenic",
+   "status": "needs-more",
+   "location": {
+    "status": "unconfirmed",
+    "lonlat": [
+     138.51667,
+     -34.78333
+    ],
+    "records": [
+     {
+      "source": "Wikidata",
+      "url": "https://www.wikidata.org/wiki/Q21891034",
+      "licence": "CC0",
+      "lonlat": [
+       138.51667,
+       -34.78333
+      ],
+      "read": "search-summary",
+      "date": "2026-12-30",
+      "note": "the whole island, rounded to about 1 km"
+     }
+    ]
+   },
+   "arrival": {
+    "status": "unconfirmed",
+    "text": "End of Grand Trunkway, over the Torrens Island bridge",
+    "sources": [
+     {
+      "publisher": "City of Port Adelaide Enfield",
+      "url": "https://www.cityofpae.sa.gov.au/explore/sport-and-recreation/playgrounds-parks-and-gardens/garden-island",
+      "kind": "official",
+      "read": "search-summary",
+      "date": "2026-12-30"
+     },
+     {
+      "publisher": "WeekendNotes",
+      "url": "https://www.weekendnotes.com/garden-island-south-australia/",
+      "kind": "independent",
+      "read": "search-summary",
+      "date": "2026-12-30"
+     }
+    ],
+    "pin": null
+   },
+   "publicAccess": "confirmed",
+   "restriction": null,
+   "facts": [
+    {
+     "topic": "access",
+     "text": "Boardwalk of about 400 m beside the mangroves, with car park, toilets and boat ramp; dogs under control",
+     "status": "confirmed",
+     "sources": [
+      {
+       "publisher": "City of Port Adelaide Enfield",
+       "url": "https://www.cityofpae.sa.gov.au/explore/sport-and-recreation/playgrounds-parks-and-gardens/garden-island",
+       "kind": "official",
+       "read": "search-summary",
+       "date": "2026-12-30"
+      },
+      {
+       "publisher": "WeekendNotes",
+       "url": "https://www.weekendnotes.com/garden-island-south-australia/",
+       "kind": "independent",
+       "read": "search-summary",
+       "date": "2026-12-30"
+      }
+     ]
+    },
+    {
+     "topic": "safety",
+     "text": "Never suggest the restricted parts of Torrens Island next door",
+     "status": "unconfirmed",
+     "sources": [
+      {
+       "publisher": "City of Port Adelaide Enfield",
+       "url": "https://www.cityofpae.sa.gov.au/explore/sport-and-recreation/playgrounds-parks-and-gardens/garden-island",
+       "kind": "official",
+       "read": "search-summary",
+       "date": "2026-12-30"
+      }
+     ]
+    }
+   ],
+   "photo": null,
+   "photoNote": "No photo confirmed. None looked at.",
+   "reasons": [
+    "No exact map point for the boardwalk, and no recent notice that it is in good repair (it is not council land)."
+   ]
+  }
+ ]
+}
