@@ -19,7 +19,7 @@ import { deviceLocale, unitsAreMiles } from '../theme';
 
 /** Your circle: the ground you've covered, from the first few steps, growing a week or a month at a time. */
 export default function YourCircle() {
-  const c0 = usePage(), insets = useSafeAreaInsets(), still = useReduceMotion();
+  const poster = usePage(), c0 = poster, insets = useSafeAreaInsets(), still = useReduceMotion();
   const { width, height } = useWindowDimensions(), wide = width > height;
   const version = useApp((s) => s.dataVersion);
   const [data, setData] = useState<Circles | null>(null), [what, setWhat] = useState<'walk' | 'all'>('walk');
@@ -65,7 +65,7 @@ export default function YourCircle() {
   return (
     <View style={{ flex: 1, backgroundColor: c0.look.land }}>
       <View style={{ flex: 1 }} accessible accessibilityRole="image" accessibilityLabel={`Map of the ground you’ve covered up to ${when(c.stages[s].from)}: ${size}.`}>
-        <Map style={{ flex: 1 }} mapStyle={c0.mapStyle} logo={false} attribution attributionPosition={{ bottom: foot + 4, left: 8 }} compass={false} scaleBar={false} touchRotate={false} touchPitch={false}>
+        <Map style={{ flex: 1 }} mapStyle={poster.mapStyle} logo={false} attribution attributionPosition={{ bottom: foot + 4, left: 8 }} compass={false} scaleBar={false} touchRotate={false} touchPitch={false}>
           <Camera ref={cam} initialViewState={view} />
           <MapSource id="circle" data={shapes}>{[...layers('then', then, c0.look.id === 'gulf' ? c0.look.sea : c0.look.id === 'dark' ? '#6FB79D' : c0.look.text), ...layers('now', now, c0.line)]}</MapSource>
         </Map>

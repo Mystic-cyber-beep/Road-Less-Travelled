@@ -50,7 +50,7 @@ export default function WalkCloseUp() {
   const count = async () => { const r = await enableSteps(); if (r.ok) setAsk(false); else Alert.alert('Step counting', r.reason ?? 'Not available on this phone.'); };
   return (
     <View style={{ flex: 1, backgroundColor: c.look.land }}>
-      <WalkMap pts={w.pts} area={w.area} k={k} walking={playing} width={width} height={height} bottom={wide ? 40 : foot} top={wide ? 90 : head * 0.72} still={still} pitch={48} />
+      <WalkMap pts={w.pts} area={w.area} k={k} walking={playing} width={width} height={height} bottom={wide ? 40 : foot} top={wide ? 90 : head * 0.72} still={still} pitch={48 * c.lean} />
       <Sky width={width} height={head + (wide ? 40 : 110)} />
       <View onLayout={(e) => setHead(Math.round(e.nativeEvent.layout.height))} pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: 0, gap: 6, ...pad, ...(wide ? { paddingTop: insets.top + 14, paddingLeft: insets.left + 84 } : {}) }}>
         <T cap={1.2} color={c.look.skyText} style={{ ...BIG, fontSize: width < 350 ? 42 : 54, lineHeight: width < 350 ? 43 : 54, letterSpacing: -1.6 }}>{steps ?? `${time} on foot`}</T>

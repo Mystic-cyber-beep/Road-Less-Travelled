@@ -3,7 +3,6 @@ import { useEffect, useState } from 'react';
 import { Alert } from 'react-native';
 import { driveTime } from '../core/driveTime';
 import { LonLat, decodePolyline } from '../core/geo';
-import { softArea } from '../core/smallWalks';
 import type { Board } from '../core/pins';
 import { ClipFacts, clipFacts, clipWarning, mediaWords } from '../core/tripVideo';
 import { Purpose, isPurpose } from '../core/purpose';
@@ -358,9 +357,7 @@ async function recordedLeg(j: any, base: Pick<TripLeg, 'id' | 'ord' | 'status' |
   const d = await db(), mode: Mode = isMode(fix.mode) ? fix.mode : recordedMode(j.activity), role = (fix.role ?? j.role) === 'passenger' ? 'passenger' as const : 'driver' as const;
   // a fix every few seconds is plenty to draw and play, and keeps a fortnight's trip light. `seg` changes at each pause.
   const points = await d.getAllAsync<TrackPoint>('SELECT seg, MIN(t) AS t, lat, lon, acc, speed FROM points WHERE journey_id = ? AND (acc IS NULL OR acc <= 100) GROUP BY seg, t / 4000 ORDER BY t', j.id);
-  // a garden's worth of walking is too close in to draw as a line: the story says so instead
-  const small = mode === 'walk' && !!softArea(points.length > 1 ? points.map((p) => [p.lon, p.lat] as LonLat) : (json<string[]>(j.route) ?? []).flatMap((e) => decodePolyline(e)));
-  const good = small ? [] : goodPoints(points, mode), lines = small || good.length > 1 ? undefined : (json<string[]>(j.route) ?? []).map((e) => decodePolyline(e));
+  const good = goodPoints(points, mode), lines = good.length > 1 ? undefined : (json<string[]>(j.route) ?? []).map((e) => decodePolyline(e));
   const movingMs = j.moving_ms ?? (points.length > 1 ? driveTime(points).movingMs : Math.max(0, (j.ended_at ?? j.started_at) - j.started_at)), purpose = isPurpose(j.purpose) ? j.purpose : null;
   return {
     leg: { ...base, source: lines ? 'restored' : 'recorded', mode, role, title: fix.title ?? j.title ?? '', start: j.started_at, end: j.ended_at, points: good, lines, meters: j.distance_m ?? 0, movingMs, journeyId: j.id, purpose, work: purpose === 'work' },

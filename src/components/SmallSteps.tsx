@@ -51,7 +51,7 @@ export const areaShape = (a: Area, properties: Record<string, unknown> = {}): Ge
  * band for a street, and the walker's last few steps. `k` is how far through the walk (0 to 1).
  */
 export const WalkMap = memo(function WalkMap({ pts, area, k, walking, width, height, bottom = 0, top = 0, still, pitch = 0 }: { pts: WalkSpot[]; area: Area | null; k: number; walking: boolean; width: number; height: number; bottom?: number; top?: number; still?: boolean; /** how far the map leans back */ pitch?: number }) {
-  const c = usePage(), cam = useRef<CameraRef>(null);
+  const poster = usePage(), c = poster, cam = useRef<CameraRef>(null);
   const path = useMemo(() => steady(pts, area ? 20_000 : 12_000), [pts, area]);
   const at = along(path, k), ink = c.line;
   const view = useMemo(() => viewOf(area ? ring(area, 2.1) : path.map((x) => x.p), { width, height: Math.max(120, height - top - bottom) }, 56, area ? 19 : 18), [path, area, width, height, top, bottom]);
@@ -65,7 +65,7 @@ export const WalkMap = memo(function WalkMap({ pts, area, k, walking, width, hei
   const ahead = path[Math.min(path.length - 1, at.i + 4)].p, back = path[Math.max(0, at.i - 3)].p;
   return (
     <View style={{ width, height }} pointerEvents="none" accessible accessibilityRole="image" accessibilityLabel={area ? 'A map close up. A soft circle shows about where you walked, with your little walker in it.' : 'A map close up of the way you walked, with your little walker on it.'}>
-      <Map style={{ flex: 1 }} mapStyle={c.mapStyle} logo={false} attribution attributionPosition={{ bottom: bottom + 8, left: 8 }} compass={false} scaleBar={false} touchRotate={false} touchPitch={false}>
+      <Map style={{ flex: 1 }} mapStyle={poster.mapStyle} logo={false} attribution attributionPosition={{ bottom: bottom + 8, left: 8 }} compass={false} scaleBar={false} touchRotate={false} touchPitch={false}>
         <Camera ref={cam} initialViewState={{ center, zoom: view.zoom, pitch }} />
         <MapSource id="small-ground" data={ground}>
           {area ? <Layer id="small-area" type="fill" paint={{ 'fill-color': ink, 'fill-opacity': 0.065, 'fill-antialias': false }} />

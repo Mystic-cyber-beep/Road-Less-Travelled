@@ -103,7 +103,7 @@ function unbroken(track: LonLat[]): LonLat[][] {
 const WAYS: { dir: Dir; title: string; icon: React.ComponentProps<typeof Ionicons>['name'] }[] = [{ dir: 'left', title: 'Left', icon: 'arrow-back' }, { dir: 'straight', title: 'Straight', icon: 'arrow-up' }, { dir: 'right', title: 'Right', icon: 'arrow-forward' }];
 
 function Going({ walk, driver, paused, done }: { walk: boolean; driver: boolean; paused: boolean; done: () => void }) {
-  const p = usePage(), insets = useSafeAreaInsets(), { width, height } = useWindowDimensions(), still = useReduceMotion(), wide = width > height;
+  const poster = usePage(), p = poster, insets = useSafeAreaInsets(), { width, height } = useWindowDimensions(), still = useReduceMotion(), wide = width > height;
   const live = useApp((s) => s.live), v = useLeftRight(), locked = useDriverLocked(), voice = hasVoice();
   const cam = useRef<CameraRef>(null), [busy, setBusy] = useState(false), [foot, setFoot] = useState(250), [head, setHead] = useState(200), [mine, setMine] = useState<Dir | null>(null);
   useFocusEffect(useCallback(() => { beginLeftRight(voice || !driver).catch(() => {}); return endLeftRight; }, [voice, driver]));
@@ -115,7 +115,7 @@ function Going({ walk, driver, paused, done }: { walk: boolean; driver: boolean;
   if (heading != null && !still && bearingDiff(turned.current, heading) > 14) turned.current = heading;
   const up = turned.current, zoom = walk ? 17 : (live.speed ?? 0) > 18 ? 14.6 : 15.7, padding = { top: head, bottom: foot, left: 0, right: 0 };
   const first = useRef(true);
-  useEffect(() => { if (!at) return; const to = { center: at, zoom, bearing: up, pitch: 55, padding }; if (first.current || still) { cam.current?.jumpTo(to); first.current = false; } else cam.current?.easeTo({ ...to, duration: 900 }); }, [at?.[0], at?.[1], zoom, up, still, foot, head]);
+  useEffect(() => { if (!at) return; const to = { center: at, zoom, bearing: up, pitch: 55 * p.lean, padding }; if (first.current || still) { cam.current?.jumpTo(to); first.current = false; } else cam.current?.easeTo({ ...to, duration: 900 }); }, [at?.[0], at?.[1], zoom, up, still, foot, head]);
   const c: Call | null = paused ? null : v.call;
   // without a voice of its own the app's words also reach a screen reader
   useEffect(() => { if (c && !voice) AccessibilityInfo.announceForAccessibility(callWords(c)); }, [c?.at]);
@@ -145,8 +145,8 @@ function Going({ walk, driver, paused, done }: { walk: boolean; driver: boolean;
   return (
     <View style={{ flex: 1, backgroundColor: p.look.land }}>
       <View style={{ flex: 1 }} pointerEvents="none" accessible accessibilityRole="image" accessibilityLabel="The road ahead, and the line you’re drawing">
-        <Map style={{ flex: 1 }} mapStyle={p.mapStyle} logo={false} attribution attributionPosition={{ bottom: foot + 4, left: 8 }} compass={false} scaleBar={false}>
-          <Camera ref={cam} initialViewState={at ? { center: at, zoom, bearing: up, pitch: 55, padding } : { center: [134, -26], zoom: 3 }} />
+        <Map style={{ flex: 1 }} mapStyle={poster.mapStyle} logo={false} attribution attributionPosition={{ bottom: foot + 4, left: 8 }} compass={false} scaleBar={false}>
+          <Camera ref={cam} initialViewState={at ? { center: at, zoom, bearing: up, pitch: 55 * p.lean, padding } : { center: [134, -26], zoom: 3 }} />
           <MapSource id="lr-line" data={line}>
             <Layer id="lr-edge" type="line" layout={cap} paint={{ 'line-color': p.edge, 'line-width': 17 }} />
             <Layer id="lr-core" type="line" layout={cap} paint={{ 'line-color': p.line, 'line-width': 11 }} />
