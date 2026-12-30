@@ -58,3 +58,47 @@ export function mixed<T extends { min: number; kind: string }>(list: T[]): T[] {
   }
   return out;
 }
+
+// ───────────────────────────────────────────── the easiest first
+
+/** Minutes on foot, from the distance: an estimate, so said as one. Null when it is more than a short walk. */
+export const FOOT_MAX = 20;
+export function footMin(metres: number): number | null {
+  const m = Math.max(5, Math.ceil((metres * 1.3) / 75 / 5) * 5); // streets aren't straight, and this is an easy pace
+  return m <= FOOT_MAX ? m : null;
+}
+export const walkWords = (min: number) => `About ${min} minutes’ walk`;
+
+/** What somebody reading up on the place wrote down about how easy it is. Only what is plainly said: silence is null, never a yes. */
+export interface Ease { free: boolean | null; flat: boolean | null; /** suits wheelchairs, by its page or the map */ wheels: boolean | null; toilets: boolean | null }
+const NOT = /\b(no|not|nor|none|never|without|nearest|partly|partially|mostly|except|only|unless|closed|nothing|does not|doesn’t|isn’t|aren’t|check|some|under|may|early|late|until)\b|\bkm\b/i;
+const HARD = /\b(steep\w*|stairs?|stairway|ladders?|climb\w*|uphill|scrambl\w*|rough|rocky|slippery|terraces?|muddy)\b|\bsteps\b|\bstepped\b/i;
+const FLAT = /\b(flat|step-free)\b/i, WHEELS = /\bwheelchair[- ]accessible\b|\b(suit\w*|made|fits?)\b[^.]*\bwheelchairs?\b/i;
+export function easeOf(text: string | null | undefined, tags: { fee?: string; wheelchair?: string } = {}): Ease {
+  const said = (text ?? '').split(/[.;]\s*/).map((x) => x.trim()).filter(Boolean);
+  const pays = tags.fee === 'yes' || said.some((x) => (/\b(entry|entrance|admission|parking) fees?\b|\btickets?\b|[$€£]\s?\d|\d\s?(DH|EGP|IDR|euros?)\b/i.test(x)) && !/^no\b/i.test(x));
+  const free = !pays && (tags.fee === 'no' || said.some((x) => /^free( entry| to enter| to visit)?( and parking| all year| every day)?(,|$)/i.test(x) || /^no entry fee$/i.test(x)));
+  const hard = said.some((x) => HARD.test(x.replace(/step-free/gi, '')) && !/^no (steps|stairs)$/i.test(x));
+  const flat = !hard && said.some((x) => FLAT.test(x) && !NOT.test(x)), wheels = !hard && (tags.wheelchair === 'yes' || said.some((x) => WHEELS.test(x) && !NOT.test(x)));
+  const loo = said.filter((x) => /\btoilets?\b/i.test(x));
+  const none = loo.some((x) => /\bno\b[^.]*\btoilets?\b/i.test(x)), toilets = !none && loo.some((x) => !NOT.test(x));
+  return { free: pays ? false : free || null, flat: hard ? false : flat || null, wheels: hard ? false : wheels || null, toilets: none ? false : toilets || null };
+}
+
+/** "Open daily 9 am to 5 pm", as the map writes it. Null for anything with a season or a day of its own: that isn't guessed at. */
+export function hoursSaid(text: string | null | undefined): string | null {
+  for (const x of (text ?? '').split(/[.;]\s+/)) {
+    const m = /^open (?:daily|every day),?(?: from)? (\d{1,2})(?::(\d\d))? ?(am|pm) to (\d{1,2})(?::(\d\d))? ?(am|pm)(?:, last [^,]*)?$/i.exec(x.trim().replace(/\.$/, ''));
+    if (!m) continue;
+    const at = (h: string, min: string | undefined, half: string) => `${String((+h % 12) + (/pm/i.test(half) ? 12 : 0)).padStart(2, '0')}:${min ?? '00'}`;
+    return `${at(m[1], m[2], m[3])}-${at(m[4], m[5], m[6])}`;
+  }
+  return null;
+}
+
+/** How much a place asks of somebody, in something like minutes. Built only from the place, the clock and the distance: never from who is asking. */
+export function effort(x: { foot: number | null; min: number; ease: Ease; walk: number; /** open for certain */ open: boolean; /** outdoors, and it will be dark */ dark: boolean; /** indoors, with hours nobody has given */ unsure?: boolean }): number {
+  return (x.foot ?? 20 + x.min * 3) + Math.min(40, x.walk * 0.5)
+    + (x.ease.free === false ? 40 : x.ease.free ? -4 : 0) + (x.ease.flat === false ? 25 : x.ease.flat || x.ease.wheels ? -6 : 0)
+    + (x.ease.toilets ? -6 : 0) + (x.open ? -4 : 0) + (x.unsure ? 12 : 0) + (x.dark ? 60 : 0);
+}

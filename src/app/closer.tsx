@@ -94,7 +94,7 @@ export default function CloserThanYouThink() {
       <Sheet visible={!!info} onClose={() => setInfo(null)} title={info?.place.name ?? ''} subtitle="Before you go">
         <ScrollView style={{ flexShrink: 1 }} contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 6, gap: 12, paddingBottom: 8 }}>
           {(info?.notes ?? []).map((n) => <Note key={n} icon="information-circle-outline" text={n} />)}
-          <Note icon="car-outline" text="The time is worked out from the distance, not from a route, so your maps app may say something different." />
+          <Note icon={info?.foot ? 'walk-outline' : 'car-outline'} text="The time is worked out from the distance, not from a route, so your maps app may say something different." />
           <Note icon="flag-outline" text={info?.arrival ? `Directions go to ${info.arrival}.` : 'Directions go to the place itself. We haven’t checked where to park.'} />
           <Note icon="alert-circle-outline" text="Check opening times, weather, tides and closures on the day." />
           <Note icon="map-outline" text="“Not on your map yet” means this app has no recording or saved visit there. It can’t know about trips it didn’t see." />
@@ -123,13 +123,13 @@ function Page({ c, width, height, top, bottom, further, onInfo, onNext, onBeen }
   const [words, setWords] = useState(320), [shown, setShown] = useState<Shown>('drawn'), [broken, setBroken] = useState(false), b = useBehind(null, shown);
   const name = c.place.name ?? '', photo = broken ? null : c.photo, ink = photo ? t.headerText : WHITE;
   const when = `${c.when}${further ? '. The nearest we’ve checked' : ''}`;
-  const said = `${name}. ${c.when}. Not on your map yet. ${c.line}`;
+  const facts = c.easy.join('  ·  '), said = `${name}. ${c.when}. Not on your map yet. ${c.line}${c.easy.length ? ` ${c.easy.join(', ')}` : ''}`;
   const controls = (
     <>
       <Row gap={10} style={{ alignItems: 'stretch' }}>
-        <Pressable onPress={() => directionsTo(c.place)} accessibilityRole="button" accessibilityLabel={`Take me there: ${name}`} accessibilityHint="Opens directions in your maps app"
+        <Pressable onPress={() => directionsTo(c.place, false, !!c.foot)} accessibilityRole="button" accessibilityLabel={`Take me there: ${name}`} accessibilityHint="Opens directions in your maps app"
           style={({ pressed }) => [{ flex: 1, minHeight: 60, borderRadius: 18, backgroundColor: PAPER.bg, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 10, paddingHorizontal: 12, paddingVertical: 8 }, pressed && { opacity: 0.88 }]}>
-          {fontScale > 1.5 ? null : <Ionicons name="navigate" size={22} color={PAPER.ink} />}
+          {fontScale > 1.5 ? null : <Ionicons name={c.foot ? 'walk' : 'navigate'} size={22} color={PAPER.ink} />}
           <T cap={1.3} center style={{ color: PAPER.ink, fontFamily: BIG_FONT, fontSize: 20, lineHeight: 25, flexShrink: 1 }}>Take me there</T>
         </Pressable>
         <Square icon="information" label={`Before you go to ${name}`} onPress={onInfo} />
@@ -144,14 +144,15 @@ function Page({ c, width, height, top, bottom, further, onInfo, onNext, onBeen }
     </>
   );
   if (photo) {
-    const wide = Math.min(width - 32, 520), ratio = Math.max(0.6, Math.min(1.15, (height - top - bottom - 440) / wide));
+    const wide = Math.min(width - 32, 520), ratio = Math.max(0.6, Math.min(1.15, (height - top - bottom - 490) / wide));
     return (
       <ScrollView style={{ flex: 1, backgroundColor: t.header }} contentContainerStyle={{ flexGrow: 1, justifyContent: 'space-between', gap: 18, paddingHorizontal: 16, paddingTop: top + 76, paddingBottom: bottom + 14 }} showsVerticalScrollIndicator={false} bounces={false}>
         <View accessible accessibilityRole="header" accessibilityLabel={`${name}. ${c.when}. Not on your map yet. ${photo.credit}`} style={{ alignItems: 'center' }}>
           <Postcard inButton swipe={false} name={name} town={when} width={wide} ratio={ratio} spot={publicSpot(c.place)} photo={{ src: photo.asset ?? { uri: photo.uri! }, credit: photo.credit }} onPhotoFailed={() => setBroken(true)} />
         </View>
         <View style={{ paddingHorizontal: 4 }}>
-          <T cap={1.7} style={{ color: ink, fontSize: 17, lineHeight: 23, fontWeight: '600', marginBottom: 16 }}>{c.line}</T>
+          <T cap={1.7} style={{ color: ink, fontSize: 17, lineHeight: 23, fontWeight: '600', marginBottom: facts ? 8 : 16 }}>{c.line}</T>
+          {facts ? <T cap={1.6} style={{ color: ink, fontSize: 15.5, lineHeight: 21, fontWeight: '800', marginBottom: 16 }}>{facts}</T> : null}
           {controls}
         </View>
       </ScrollView>
@@ -166,7 +167,8 @@ function Page({ c, width, height, top, bottom, further, onInfo, onNext, onBeen }
         <View accessible accessibilityRole="header" accessibilityLabel={said}>
           <T cap={1.4} style={{ color: WHITE, fontWeight: '800', fontSize: 17, lineHeight: 23 }}>{when}</T>
           <BigTitle color={WHITE} max={height < 640 ? 50 : 72} width={width - 40} style={{ marginTop: 4 }}>{name}</BigTitle>
-          <T cap={1.7} style={{ color: WHITE, fontSize: 17, lineHeight: 23, fontWeight: '600', marginTop: 10, marginBottom: 16 }}>{c.line}</T>
+          <T cap={1.7} style={{ color: WHITE, fontSize: 17, lineHeight: 23, fontWeight: '600', marginTop: 10, marginBottom: facts ? 8 : 16 }}>{c.line}</T>
+          {facts ? <T cap={1.6} style={{ color: WHITE, fontSize: 15.5, lineHeight: 21, fontWeight: '800', marginBottom: 16 }}>{facts}</T> : null}
         </View>
         {controls}
         <AddFirstPhoto place={c.place} />
