@@ -10,6 +10,7 @@ import { initCloud } from './cloud';
 import { processPending } from './processing';
 import { fullSync } from './sync';
 import { hydrateRecording, repairStrandedJourneys, reviveRecording, refreshLive } from './tracking';
+import { asMapPref } from './mapStyle';
 import { resumeRegionProgress } from './offline';
 import { ensureAutoTrack, loadAutoTrack } from './autoTrack';
 import { updateWidgetsSoon } from './widgets';
@@ -60,6 +61,7 @@ async function hydrate() {
   const onboarded = await kvGet<boolean>('onboarded', false);
   const themePref = await kvGet<AppState['themePref']>('theme', 'system');
   const palette = await kvGet<AppState['palette']>('palette', 'forest');
+  const mapPref = asMapPref(await kvGet<unknown>('mapPref', 'auto'));
   const settings = { ...store.get().settings, ...(await kvGet<Partial<AppState['settings']>>('settings', {})) };
   const showUnexplored = await kvGet<boolean>('showUnexplored', true);
   const wandererPreview = await kvGet<boolean>('wanderer:preview', false);
@@ -79,7 +81,7 @@ async function hydrate() {
     if (last) Object.assign(mapState, { center: [last.lon1, last.lat1], zoom: 10.5 });
   }
   if (store.get().ready) return; // an earlier, slower attempt got there first
-  store.set({ me, onboarded, themePref, palette, settings, members, showUnexplored, wandererPreview, purposePrefs });
+  store.set({ me, onboarded, themePref, palette, mapPref, settings, members, showUnexplored, wandererPreview, purposePrefs });
   await loadAutoTrack();
   phase('checking for a trip in progress');
   await hydrateRecording();
@@ -137,6 +139,7 @@ async function startServices(me: Me, db: Awaited<ReturnType<typeof getDb>>) {
   NetInfo.addEventListener((s) => {
     if (s.isConnected && s.isInternetReachable !== false) afterConnect();
   });
+  require('./dataExport').clearOldExports(86400_000).catch(() => {}); // export files hold private places and photos
   resumeRegionProgress().catch(() => {});
   // emulator screenshot builds only (no-op everywhere else; see sampleData.ts)
   if (process.env.EXPO_PUBLIC_SAMPLE_DATA === '1' && process.env.EXPO_PUBLIC_STORE !== '1') require('./sampleData').seedSampleData().catch(() => {});
@@ -171,7 +174,7 @@ async function afterConnect() {
   if (store.get().cloud.signedIn) await fullSync().catch(() => {});
 }
 
-export async function savePrefs(patch: Partial<Pick<AppState, 'themePref' | 'palette' | 'settings' | 'showUnexplored'>>) {
+export async function savePrefs(patch: Partial<Pick<AppState, 'themePref' | 'palette' | 'mapPref' | 'settings' | 'showUnexplored'>>) {
   const unitsChanged = !!patch.settings && patch.settings.units !== store.get().settings.units;
   if (patch.settings) setUnits(patch.settings.units ?? 'auto');
   store.set(patch);
@@ -181,6 +184,10 @@ export async function savePrefs(patch: Partial<Pick<AppState, 'themePref' | 'pal
   }
   if (patch.themePref) await kvSet('theme', patch.themePref);
   if (patch.palette) await kvSet('palette', patch.palette);
+  if (patch.mapPref) {
+    await kvSet('mapPref', patch.mapPref);
+    updateWidgetsSoon(300); // their little map follows the same choice
+  }
   if (patch.settings) await kvSet('settings', patch.settings);
   if (patch.showUnexplored !== undefined) await kvSet('showUnexplored', patch.showUnexplored);
 }

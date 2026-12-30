@@ -30,6 +30,8 @@ export const SHOW = {
   today: !STORE,
   /** Come and get me: with made-up people, until the owner approves it (it needs a server change too) */
   come: !STORE && !LIVE_PILOT && LIVE_TEST == null,
+  /** the work travel report (src/app/work-report): test builds only until it is proven on real drives and Kara approves it */
+  workReport: !STORE,
   /** features listed as "planned" */
   planned: !STORE,
 } as const;

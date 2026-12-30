@@ -4,7 +4,7 @@ import { Image, Pressable, ScrollView, Share, View, useWindowDimensions } from '
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Patch, RouteThumb, SceneArt, Topo } from '../components/art';
-import { useLightStatusBar } from '../components/brand';
+import { useStatusBar } from '../components/brand';
 import { WandererGate } from '../components/WandererGate';
 import { T } from '../components/ui';
 import { ACHIEVEMENTS } from '../core/achievements';
@@ -23,7 +23,7 @@ const GOLD = '#F2C46D';
 export default function Recap() {
   const params = useLocalSearchParams<{ year?: string; month?: string }>();
   const insets = useSafeAreaInsets();
-  useLightStatusBar();
+  useStatusBar('light', 'light'); // dark green to both edges, in every theme
   return (
     <View style={{ flex: 1, backgroundColor: '#14241C', paddingTop: insets.top }}>
       <Pressable onPress={() => router.back()} accessibilityRole="button" accessibilityLabel="Close recap" hitSlop={10}

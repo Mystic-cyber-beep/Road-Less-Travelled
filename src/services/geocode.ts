@@ -50,23 +50,37 @@ async function getJson(url: string, timeout = 15000, stop?: AbortSignal) {
  */
 const answers = new Map<string, { at: number; json: any }>();
 const DAY = 86_400_000;
-let nextTurn = 0;
+
+/** Each service is asked at most once a second, whoever is asking. A search given up while it waits is never sent and takes nobody's turn. */
+export const pace = { ms: 1100 }; // changed only by tests of other things
+const free = new Map<string, number>();
+/** Time since the app opened, not the phone's clock: a clock put back an hour would otherwise make a finished trip wait an hour for its name. */
+const ticks = () => performance.now();
+async function myTurn(host: string, stop?: AbortSignal): Promise<void> {
+  for (;;) {
+    if (stop?.aborted) throw new Error('Search stopped');
+    const wait = (free.get(host) ?? 0) - ticks();
+    if (wait <= 0) { free.set(host, ticks() + pace.ms); return; }
+    await new Promise<void>((r) => {
+      const h = setTimeout(end, wait);
+      function end() { clearTimeout(h); stop?.removeEventListener?.('abort', end); r(); }
+      stop?.addEventListener?.('abort', end);
+    });
+  }
+}
 export class OnlyWhenPressed extends Error { constructor() { super('Nominatim is only asked when someone presses Search'); } }
 async function nominatim(path: string, o: { timeout?: number } & ({ for: 'reverse' } | ({ for: 'search' } & SearchOptions))): Promise<any> {
   if (o.for === 'search' && !o.pressed) throw new OnlyWhenPressed();
   const stop = o.for === 'search' ? o.signal : undefined;
   const had = answers.get(path);
   if (had && Date.now() - had.at < DAY) return had.json;
-  // each caller takes the next free second, so two at once can't go together
-  const turn = Math.max(Date.now(), nextTurn);
-  nextTurn = turn + 1100;
-  if (turn > Date.now()) await new Promise((r) => setTimeout(r, turn - Date.now()));
+  await myTurn(NOMINATIM, stop);
   const json = await getJson(`${NOMINATIM}${path}`, o.timeout, stop);
   if (answers.size >= 60) answers.delete(answers.keys().next().value!);
   answers.set(path, { at: Date.now(), json });
   return json;
 }
-export const forgetAnswers = () => { answers.clear(); nextTurn = 0; };
+export const forgetAnswers = () => { answers.clear(); free.clear(); };
 
 function photonDetail(p: any): string {
   const parts = [p.housenumber && p.street ? `${p.housenumber} ${p.street}` : p.street, p.locality ?? p.district, p.city ?? p.town ?? p.village ?? p.county, p.state, p.country]
@@ -93,6 +107,7 @@ export async function searchPlaces(q: string, near?: LonLat, o: SearchOptions = 
     let url = `${PHOTON}?q=${encodeURIComponent(query)}&limit=10&lang=en`;
     // zoom 10 is a wide focus (its default, 12, is about a suburb), to suit a position this rough
     if (near) { const r = roughly(near); url += `&lat=${r.lat}&lon=${r.lon}&zoom=10&location_bias_scale=0.3`; }
+    await myTurn(PHOTON, o.signal);
     const json = await getJson(url, o.pressed ? 15000 : 8000, o.signal);
     const out: Place[] = (json.features ?? []).map((f: any, i: number) => {
       const p = f.properties ?? {};
@@ -182,6 +197,17 @@ export async function nearbyPlace(p: LonLat): Promise<ReverseResult | null> {
   }
 }
 
+/** The same name if this phone already has it. Never asks anyone. */
+export async function knownPlaces(points: (LonLat | null)[]): Promise<(string | null)[]> {
+  const list = await knownAreas();
+  return points.map((p) => (p ? list.get(vague(p))?.place ?? null : null));
+}
+
+/** The name of the area around a point if this phone already knows it. Never asks anybody. */
+export async function knownPlaceName(p: LonLat): Promise<string | null> {
+  return (await knownAreas()).get(vague(p))?.place ?? null;
+}
+
 function readReverse(r: any): ReverseResult {
   const a = r?.address ?? {};
   const place = a.suburb ?? a.town ?? a.village ?? a.hamlet ?? a.locality ?? a.city_district ?? a.city ?? a.county ?? null;
@@ -197,7 +223,7 @@ export interface Area {
 }
 
 /** Search suburbs / towns / council areas / regions / states with their boundary polygons. Only for a press, never as someone types. */
-export async function searchAreas(q: string, o: { pressed: true }): Promise<Area[]> {
+export async function searchAreas(q: string, o: { pressed: true; signal?: AbortSignal }): Promise<Area[]> {
   const json = await nominatim(`/search?q=${encodeURIComponent(q)}&format=jsonv2&limit=8&polygon_geojson=1&polygon_threshold=0.0015`, { for: 'search', timeout: 25000, ...o });
   return (json ?? [])
     .filter((r: any) => r.osm_type === 'relation' && r.geojson && /Polygon/.test(r.geojson.type))

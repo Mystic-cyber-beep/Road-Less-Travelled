@@ -4,7 +4,7 @@ import { Image, Pressable, ScrollView, View, useWindowDimensions } from 'react-n
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Patch, RouteThumb, SceneArt } from '../components/art';
-import { BigStat, ScreenHeader, StatusShield } from '../components/brand';
+import { BigStat, ScreenHeader, FooterShield, StatusShield } from '../components/brand';
 import { SHOW } from '../config/release';
 import { Card, Chip, Row, T } from '../components/ui';
 import { LonLat, decodePolyline } from '../core/geo';
@@ -50,15 +50,15 @@ export default function Memories() {
 
       {shown.length ? (
         <Pressable onPress={() => router.push({ pathname: '/recap', params: { year: String(y) } })} accessibilityRole="button" accessibilityLabel={`Your ${y} recap`}
-          style={({ pressed }) => [{ margin: 16, marginBottom: 4, borderRadius: 22, overflow: 'hidden', backgroundColor: '#1F3B2E' }, pressed && { opacity: 0.9 }]}>
+          style={({ pressed }) => [{ margin: 16, marginBottom: 4, borderRadius: 22, overflow: 'hidden', backgroundColor: t.header }, pressed && { opacity: 0.9 }]}>
           <SceneArt motif="horizon" palette="gold" width={400} height={110} crop />
           <Row style={{ padding: 16, justifyContent: 'space-between' }}>
             <View style={{ flex: 1 }}>
-              <Row gap={8}><T style={{ color: '#F2C46D', fontSize: 11, fontWeight: '800', letterSpacing: 1.4 }}>WANDERER</T></Row>
-              <T style={{ color: '#fff', fontFamily: 'Barlow_700Bold', fontSize: 22 }}>Your {y} recap</T>
-              <T style={{ color: '#ffffffcc', fontSize: 13 }}>The year’s roads, places and stamps as a story</T>
+              <Row gap={8}><T style={{ color: t.headerMuted, fontSize: 11, fontWeight: '800', letterSpacing: 1.4 }}>WANDERER</T></Row>
+              <T style={{ color: t.headerText, fontFamily: 'Barlow_700Bold', fontSize: 22 }}>Your {y} recap</T>
+              <T style={{ color: t.headerMuted, fontSize: 13 }}>The year’s roads, places and stamps as a story</T>
             </View>
-            <Ionicons name="play-circle" size={40} color="#F2C46D" />
+            <Ionicons name="play-circle" size={40} color={t.headerText} />
           </Row>
         </Pressable>
       ) : null}
@@ -66,6 +66,7 @@ export default function Memories() {
       {shown.map((m) => <MonthCard key={m.key} m={m} />)}
     </ScrollView>
     <StatusShield />
+    <FooterShield />
     </View>
   );
 }

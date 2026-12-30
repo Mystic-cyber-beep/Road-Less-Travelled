@@ -9,11 +9,11 @@ import { usePins } from '../services/pins';
 import { PinThumb } from '../components/PinButton';
 import { getDb } from '../data/db';
 import { useFocusEffect } from 'expo-router';
-import React, { useCallback, useState } from 'react';
+import React, { useCallback, useState, useEffect, useRef } from 'react';
 import { ActivityIndicator, Modal, Pressable, ScrollView, View, useWindowDimensions } from 'react-native';
 import { router } from 'expo-router';
 import { Stamp, Topo } from '../components/art';
-import { BigStat, ScreenHeader, StatusShield, StatusTag } from '../components/brand';
+import { BigStat, ScreenHeader, FooterShield, StatusShield, StatusTag } from '../components/brand';
 import { Avatar, Button, Card, Chip, Input, Progress, Row, Section, T } from '../components/ui';
 import { ACHIEVEMENTS, Achievement, StatsSnapshot } from '../core/achievements';
 import { MILESTONES, level, patchOf, progressText } from '../core/passport';
@@ -21,8 +21,8 @@ import { PURPOSES, PURPOSE_ORDER, Purpose, effectivePurpose } from '../core/purp
 import { purposeTotals } from '../services/journal';
 import { usersForView } from '../services/roadLayer';
 import { Area, areaAt, nearbyPlace, searchAreas } from '../services/geocode';
-import { called } from '../core/placeMatch';
-import { spellingsFor } from '../core/townNames';
+import { lookUpAreas } from '../services/placeSearch';
+import { namesLike } from '../core/townNames';
 import { SearchHelp } from '../components/SearchHelp';
 import { getHere } from '../services/exploreActions';
 import { PersonStats, areaExploration, checkAchievements, familyStats, personStats, snapshot } from '../services/stats';
@@ -256,6 +256,7 @@ export default function Stats() {
       </View>
     </ScrollView>
     <StatusShield />
+    <FooterShield />
     <PatchDetail a={open} snap={snap} unlockedAt={open ? unlockedAt[open.id] : undefined} onClose={() => setOpen(null)} />
     </View>
   );
@@ -297,7 +298,11 @@ function AreaCard() {
   const [options, setOptions] = useState<Area[]>([]);
   const [who, setWho] = useState<'me' | 'family'>('me');
 
+  /** the newest thing asked for; a slower, older measurement is dropped */
+  const turn = useRef(0);
   const measure = async (a: Area, w = who) => {
+    const my = ++turn.current;
+    looking.current?.abort();
     setArea(a);
     setOptions([]);
     setAsked(null);
@@ -305,36 +310,50 @@ function AreaCard() {
     setBusy('Measuring roads in ' + a.name + '… (large areas can take a minute)');
     try {
       const ids = w === 'me' ? [me.id] : usersForView({ kind: 'family' }, me.id, members);
-      setResult(await areaExploration(a, ids));
+      const r = await areaExploration(a, ids);
+      if (my === turn.current) setResult(r);
     } catch {
-      setResult(null);
+      if (my === turn.current) setResult(null);
     } finally {
-      setBusy(null);
+      if (my === turn.current) setBusy(null);
     }
   };
 
   const [asked, setAsked] = useState<{ note: string | null; offline?: boolean; spellings: string[] } | null>(null);
+  const looking = useRef<AbortController | null>(null);
+  useEffect(() => () => looking.current?.abort(), []);
   /** only from the search key or a button: these areas come from a service that mustn't be asked as someone types */
   const findAreas = async (text: string) => {
+    looking.current?.abort(); // an older answer never lands on a newer question
     if (text.trim().length < 2) return;
+    turn.current++;
+    const c = (looking.current = new AbortController());
     setBusy('Searching…'); setAsked(null); setOptions([]);
     try {
-      const list = await searchAreas(text.trim(), { pressed: true });
-      const sure = called(text, list.map((o) => o.name)), other = sure ? [] : spellingsFor(text).filter((x) => !called(x, list.map((o) => o.name)));
+      const { list, sure, spellings } = await lookUpAreas(text, c.signal);
+      if (c.signal.aborted) return;
       setOptions(list);
-      setAsked({ spellings: other, note: !list.length ? `No area found for “${text.trim()}”. Check the spelling, or add the state or country.` : sure ? null : `Nothing called exactly “${text.trim()}”. Is it one of these?` });
-    } catch { setAsked({ note: 'Can’t reach the map search. Check your connection and try again.', offline: true, spellings: [] }); }
+      setAsked({ spellings, note: !list.length ? `No area found for “${text.trim()}”. Check the spelling, or add the state or country.` : sure ? null : `Nothing called exactly “${text.trim()}”. Is it one of these?` });
+    } catch {
+      if (c.signal.aborted) return;
+      setAsked({ note: 'Can’t reach the map search. Check your connection and try again.', offline: true, spellings: [] });
+    }
     setBusy(null);
   };
+  // while typing, only names already on the phone: pressing one is what asks the service
+  const typed = (text: string) => { looking.current?.abort(); if (busy === 'Searching…') setBusy(null); setQ(text); setOptions([]); setAsked(text.trim().length < 2 ? null : { note: null, spellings: namesLike(text) }); };
 
   const quick = async (label: string, fn: () => Promise<Area | null>) => {
+    const my = ++turn.current;
+    looking.current?.abort();
     setBusy(`Finding ${label}…`);
     try {
       const a = await fn();
+      if (my !== turn.current) return; // something else was asked for meanwhile
       if (a) await measure(a);
       else setBusy(null);
     } catch {
-      setBusy(null);
+      if (my === turn.current) setBusy(null);
     }
   };
 
@@ -351,7 +370,7 @@ function AreaCard() {
             return (await searchAreas([r.state, r.country].filter(Boolean).join(', '), { pressed: true }))[0] ?? null;
           })} />
         </Row>
-        <Input value={q} onChangeText={setQ} placeholder="Search a suburb, town, region or state" returnKeyType="search"
+        <Input value={q} onChangeText={typed} placeholder="Search a suburb, town, region or state" accessibilityLabel="Search a suburb, town, region or state" autoCorrect={false} spellCheck={false} autoComplete="off" returnKeyType="search"
           onSubmitEditing={() => findAreas(q)} />
         <SearchHelp note={asked?.note ?? null} offline={asked?.offline} spellings={asked?.spellings ?? []} onRetry={() => findAreas(q)} onSpelling={(x) => { setQ(x); findAreas(x); }} />
         {options.map((o) => (

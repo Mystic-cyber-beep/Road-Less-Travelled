@@ -19,6 +19,9 @@ import { phone, setNavApp, useNavPref } from '../../services/navigation';
 import { useApp } from '../../state/store';
 import { PALETTES, ROAD_COLORS, colorName, themeFor, useTheme } from '../../theme';
 import { useTabClearance } from '../../components/tabBar';
+import { MAP_PREFS } from '../../services/mapStyle';
+
+const MAP_LABEL = { auto: 'Automatic', day: 'Day', night: 'Night' } as const;
 
 export default function Profile() {
   const t = useTheme();
@@ -28,6 +31,7 @@ export default function Profile() {
   const cloud = useApp((s) => s.cloud);
   const themePref = useApp((s) => s.themePref);
   const palette = useApp((s) => s.palette);
+  const mapPref = useApp((s) => s.mapPref);
   const settings = useApp((s) => s.settings);
   const autoTrack = useApp((s) => s.autoTrack);
   const navApp = useNavPref().drive ?? null;
@@ -42,14 +46,14 @@ export default function Profile() {
       <ScreenHeader eyebrow="Profile" title={me.name || 'You'} subtitle="Your colours, family, backup and privacy" seed={29} />
       <View style={{ padding: 16 }}>
       <Pressable onPress={() => router.push('/wanderer')} accessibilityRole="button" accessibilityLabel="Wanderer: plan adventures, see more"
-        style={({ pressed }) => [{ backgroundColor: '#1F3B2E', borderRadius: 20, padding: 16, flexDirection: 'row', alignItems: 'center', gap: 14, overflow: 'hidden', marginBottom: 16 }, pressed && { opacity: 0.85 }]}>
+        style={({ pressed }) => [{ backgroundColor: t.header, borderWidth: t.dark ? 1 : 0, borderColor: t.border, borderRadius: 20, padding: 16, flexDirection: 'row', alignItems: 'center', gap: 14, overflow: 'hidden', marginBottom: 16 }, pressed && { opacity: 0.85 }]}>
         <Patch motif="compass" palette="gold" shape="hex" size={56} />
         <View style={{ flex: 1 }}>
-          <T style={{ color: '#F2C46D', fontSize: 11, fontWeight: '800', letterSpacing: 1.4 }}>{wanderer ? 'WANDERER IS ON' : 'WANDERER'}</T>
-          <T style={{ color: '#fff', fontFamily: 'Barlow_700Bold', fontSize: 19 }}>Plan adventures, see more</T>
-          <T style={{ color: '#ffffffcc', fontSize: 13 }}>Adventure Planner, insights and recaps</T>
+          <T style={{ color: t.headerMuted, fontSize: 11, fontWeight: '800', letterSpacing: 1.4 }}>{wanderer ? 'WANDERER IS ON' : 'WANDERER'}</T>
+          <T style={{ color: t.headerText, fontFamily: 'Barlow_700Bold', fontSize: 19 }}>Plan adventures, see more</T>
+          <T style={{ color: t.headerMuted, fontSize: 13 }}>Adventure Planner, insights and recaps</T>
         </View>
-        <Ionicons name="chevron-forward" size={22} color="#fff" />
+        <Ionicons name="chevron-forward" size={22} color={t.headerText} />
       </Pressable>
       <Card style={{ gap: 16 }}>
         <Row>
@@ -144,6 +148,16 @@ export default function Profile() {
             <Row gap={8}>
               {(['system', 'light', 'dark'] as const).map((m) => (
                 <Chip key={m} label={m === 'system' ? 'Automatic' : m === 'light' ? 'Light' : 'Dark'} icon={m === 'system' ? 'phone-portrait' : m === 'light' ? 'sunny' : 'moon'} selected={themePref === m} onPress={() => savePrefs({ themePref: m })} />
+              ))}
+            </Row>
+          </View>
+          <Divider />
+          <View style={{ paddingVertical: 12, gap: 8 }}>
+            <T style={{ fontWeight: '600' }}>Day or night map</T>
+            <T variant="small">Automatic matches the app. Day is the brightest, even with a dark app.</T>
+            <Row gap={8} style={{ flexWrap: 'wrap' }}>
+              {MAP_PREFS.map((m) => (
+                <Chip key={m} label={MAP_LABEL[m]} spoken={`Map: ${MAP_LABEL[m]}`} icon={m === 'auto' ? 'phone-portrait' : m === 'day' ? 'sunny' : 'moon'} selected={mapPref === m} onPress={() => savePrefs({ mapPref: m })} />
               ))}
             </Row>
           </View>
