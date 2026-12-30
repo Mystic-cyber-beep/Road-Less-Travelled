@@ -1,0 +1,58 @@
+/** "How long have you got?" at public places, with the bundled places only. */
+import { LonLat } from '../../core/geo';
+import { UNROUTED_PAD } from '../../core/gemFit';
+import { firstBackBy, headBackAt, minutesLeft, roughly, stepBackBy } from '../../core/headBack';
+import { fitsNear, forgetReminder, headBack, remindMe, stillFits } from '../howLong';
+
+const AT: Record<string, LonLat> = { henley: [138.4935, -34.92], semaphore: [138.482, -34.839], stirling: [138.716, -35.0042], glenelg: [138.512, -34.98], sydney: [151.2093, -33.8688], ubud: [115.2625, -8.5069], remote: [134.755, -29.013] };
+const g = globalThis as any, MIN = 60_000, T0 = new Date(2026, 11, 30, 10, 7).getTime();
+const DAY = Date.parse('2026-12-30T00:30:00Z'), NIGHT = Date.parse('2026-12-30T12:00:00Z'); // 11 am and 10:30 pm in Adelaide
+
+test.each(Object.keys(AT).flatMap((k) => [30, 60, 120, 240].map((m) => [k, m] as [string, number])))('%s with %i minutes: everything offered fits, is checked and has a photo', async (k, m) => {
+  const r = await fitsNear(AT[k], m, DAY);
+  for (const f of r.list) {
+    expect(f.gem.verdict).toBe('verified'); expect(f.photo.credit).toBeTruthy();
+    expect(f.gem.fit.totalMin).toBeLessThanOrEqual(m);
+    const until = T0 + m * MIN, turn = headBack(f, until);
+    expect(turn + Math.ceil(f.homeMin * UNROUTED_PAD) * MIN).toBeLessThanOrEqual(until - 5 * MIN); // home with a margin
+    expect(turn - T0).toBeGreaterThan(f.gem.driveMin * MIN); // and time to have been there at all
+  }
+  if (r.next) expect(r.next.gem.fit.totalMin).toBeGreaterThan(m);
+  if (k === 'remote') expect(r).toEqual({ list: [], next: null, dark: false });
+});
+test('four hours in Adelaide gives a real choice, and more time never gives less', async () => {
+  const [a, b] = [await fitsNear(AT.henley, 60, DAY), await fitsNear(AT.henley, 240, DAY)];
+  expect(b.list.length).toBeGreaterThanOrEqual(4); expect(b.list.length).toBeGreaterThanOrEqual(a.list.length);
+});
+test('nobody is sent down a track or into a park in the dark', async () => {
+  const r = await fitsNear(AT.henley, 240, NIGHT);
+  expect(r.dark).toBe(true);
+  for (const f of r.list) { expect(f.dark).toBe(true); expect(f.gem.fit.parts.walk).toBe(0); expect(['beach', 'lookout', 'scenic']).toContain(f.gem.place.kind); }
+  for (const f of (await fitsNear(AT.henley, 240, DAY)).list) { expect(f.dark).toBe(false); expect(new Date(f.sunset!).toISOString()).toMatch(/^2026-12-30T(09|10):/); }
+});
+test('as time goes by, what no longer fits drops out', async () => {
+  const { list } = await fitsNear(AT.henley, 240, DAY);
+  const f = list[0]; expect(stillFits(f, f.gem.fit.totalMin)).toBe(true); expect(stillFits(f, f.gem.fit.totalMin - 1)).toBe(false);
+});
+test('the times', () => {
+  expect(headBackAt(T0 + 120 * MIN, 20, 8)).toBe(new Date(2026, 11, 30, 11, 30).getTime()); // 12:07, less 25 and 8, rounded earlier
+  expect(firstBackBy(T0)).toBe(new Date(2026, 11, 30, 10, 45).getTime());
+  expect(stepBackBy(firstBackBy(T0), -1, T0)).toBe(firstBackBy(T0));
+  expect(stepBackBy(firstBackBy(T0), 1, T0) - firstBackBy(T0)).toBe(15 * MIN);
+  expect(minutesLeft(T0 + 59_999, T0)).toBe(0);
+});
+test('a rough time never says less', () => { expect([58, 60, 69, 141].map(roughly)).toEqual(['1 h', '1 h', '1 h 10 min', '2 h 25 min']); });
+describe('the reminder', () => {
+  beforeEach(() => { g.__notifications = []; });
+  test('one, only when asked for, replaced by the next and gone when switched off', async () => {
+    expect(g.__notifications).toEqual([]);
+    const at = Date.now() + 90 * MIN;
+    expect(await remindMe({ id: 'a', name: 'Semaphore Beach', at })).toBe(true);
+    expect(await remindMe({ id: 'b', name: 'Port Willunga', at })).toBe(true);
+    expect(g.__notifications).toHaveLength(1);
+    expect(g.__notifications[0].content.title).toMatch(/^Head back by /); expect(g.__notifications[0].content.body).toContain('Port Willunga');
+    expect(g.__notifications[0].trigger.date.getTime()).toBe(at - 5 * MIN); expect(g.__notifications[0].trigger.repeats).toBeUndefined();
+    await forgetReminder(); expect(g.__notifications).toEqual([]);
+  });
+  test('never one for a time that has come', async () => { expect(await remindMe({ id: 'a', name: 'x', at: Date.now() + 2 * MIN })).toBe(false); expect(g.__notifications).toEqual([]); });
+});

@@ -170,7 +170,7 @@ export default function DiscoveryScreen() {
 
         <Row>
           <Button title="Show on map" icon="map" kind="secondary" style={{ flex: 1 }} onPress={() => { store.set({ focus: { lonlat: [lon, lat], zoom: 15, at: Date.now() } }); router.dismissTo('/'); }} />
-          <Button title="Navigate" icon="navigate" kind="secondary" style={{ flex: 1 }} onPress={() => { openDirections([lon, lat]); }} />
+          <Button title="Navigate" icon="navigate" kind="secondary" style={{ flex: 1 }} onPress={() => { openDirections([lon, lat], { names: [title.trim() || 'Your place'] }); }} />
         </Row>
         {!isNew && !readOnly ? (
           <PinButton size="md" source={{ kind: 'place', place: { id: `wish:${params.id}`, kind: kindForCategory(category), name: title.trim() || 'Saved place', lonlat: [lon, lat], source: 'community', info: {} } }} />

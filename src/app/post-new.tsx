@@ -22,6 +22,7 @@ import { keepPhoto } from '../services/discoveries';
 import { getHere } from '../services/exploreActions';
 import { Place as Found, PlaceAddress } from '../services/geocode';
 import { regionForTaggedPlace } from '../services/postRegion';
+import { called, foldName } from '../core/placeMatch';
 import { curatedPhoto } from '../services/placeGallery';
 import { mapState } from '../state/mapState';
 import { toast } from '../state/store';
@@ -32,16 +33,18 @@ type Option = C.PostPlace & { distance: number | null; sub: string; address?: Pl
 function verifiedPlaces(text: string, here: LonLat | null): Option[] {
   const curated = (require('../data/curatedPlaces.json').places as CuratedPlace[]).filter((p) => p.reviewed)
     .map((p) => ({ id: `curated:${p.id}`, name: p.title, kind: p.kinds[0] as PlaceKind, lonlat: p.near as LonLat, verified: true, sub: 'Reviewed' }));
-  const words = text.toLowerCase().split(/\s+/).filter(Boolean);
+  // the same forgiving comparison as every other search: accents, spaces, Mt/Mount
+  const words = foldName(text).split(' ').filter(Boolean);
+  const has = (name: string) => words.every((w) => foldName(name).includes(w)) || called(text, [name]);
   const cat = searchCatalogue({ text, tier: 'verified', near: here ?? undefined }, 120)
     .flatMap((e) => {
       const sub = e.tier === 'reviewed' ? 'Reviewed' : e.tier === 'corroborated' ? 'On Wikidata' : 'Official site checked';
       // a specific point of the place (Henley Beach Jetty on Henley Beach) can be tagged at its own position
-      const points = (e.related ?? []).filter((r) => words.length && words.every((w) => r.name.toLowerCase().includes(w)))
+      const points = (e.related ?? []).filter((r) => words.length && has(r.name))
         .map((r) => ({ id: r.id, name: r.name, kind: r.kind, lonlat: r.lonlat, verified: verified(e), sub: `${sub} · at ${e.name}` }));
       return [...points, { id: e.id, name: e.name!, kind: e.kind, lonlat: e.lonlat, verified: verified(e), sub }];
     });
-  const all = [...curated.filter((p) => words.every((w) => p.name.toLowerCase().includes(w))), ...cat];
+  const all = [...curated.filter((p) => has(p.name)), ...cat];
   const seen = new Set<string>();
   return all
     .filter((p) => { const k = p.name.toLowerCase(); if (seen.has(k)) return false; seen.add(k); return true; })
@@ -80,19 +83,20 @@ export default function NewPost() {
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
-    getHere().then((h) => setHere(h ?? (mapState.zoom >= 8 ? mapState.center : null))).catch(() => {});
+    getHere({ ask: false }).then((h) => setHere(h ?? (mapState.zoom >= 8 ? mapState.center : null))).catch(() => {});
     draftAdventures().then(setDrafts).catch(() => {});
   }, []);
   useEffect(() => { setName(s.profiles[who]?.name ?? C.TEST_ACCOUNTS[who].defaultName); }, [who, s.profiles[who]?.name]);
+  // a saved place that isn't a public one we know is left out: a post must never point at a private spot
   // public places from the map too (beaches, parks, cafés, towns…): searched as you type
   const checked = useMemo(() => (place ? [] : verifiedPlaces(q, here)), [q, here, place]);
-  const search = usePlaceSearch(q, { near: here, me: here, tidy: (l) => l.filter(taggable), known: !!q.trim() && checked.length > 0, off: !!place });
+  const search = usePlaceSearch(q, { near: here, me: here, tidy: (l) => l.filter(taggable), mine: (p) => !!p.ours, known: !!q.trim() && checked.length > 0, off: !!place });
   const mapped = useMemo(() => search.found.list.flatMap((r): Option[] => {
     if (r.close && checked.length) return [];
     const e = r.ours ? catalogueEntryFor(r) : null;
-    // our own places: the ones that fit are listed already, so only a checked one with a similar name is new here
-    if (e) return r.close && verified(e) ? [{ id: e.id, name: e.name!, kind: e.kind, lonlat: e.lonlat, verified: true, sub: r.detail, distance: r.distance }] : [];
-    return [{ id: `osm:${r.osm?.type ?? ''}${r.osm?.id ?? r.id}`, name: r.name, kind: C.publicKindFor(r.key, r.kind)!, lonlat: r.lonlat, verified: false, detail: r.detail,
+    // our own checked places: the ones that fit are listed already, so only one with a similar name is new here
+    if (e && verified(e)) return r.close ? [{ id: e.id, name: e.name!, kind: e.kind, lonlat: e.lonlat, verified: true, sub: r.detail, distance: r.distance }] : [];
+    return [{ id: `osm:${r.osm?.type ?? ''}${r.osm?.id ?? r.id}`, name: r.name, kind: e?.kind ?? C.publicKindFor(r.key, r.kind)!, lonlat: r.lonlat, verified: false, detail: r.detail,
       sub: `Mapped${r.detail ? ` · ${r.detail.split(', ').slice(-2).join(', ')}` : ''}`, distance: r.distance, address: r.address }];
   }), [search.found, checked]);
   const options = useMemo(() => {

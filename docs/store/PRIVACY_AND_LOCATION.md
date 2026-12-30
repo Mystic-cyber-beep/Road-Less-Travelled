@@ -21,8 +21,9 @@ Google allows **one feature** to be declared, shown working from the background 
   last stopping place and doesn't store them. iPhone sets a zone around it and runs no GPS.
 - **Off by default.** Privacy pause for an hour or until tomorrow.
 
-**Words shown before the phone asks** (onboarding): "Road Less Travelled collects location data to record the drives and
-walks you choose to record and colour in those roads, even when the app is closed or not in use…"
+**Words shown before the phone asks** (when automatic recording is turned on; the first screens don't ask for this):
+"Road Less Travelled collects location data to record your drives and walks and colour in those roads, even when the app
+is closed or not in use…"
 
 **Video 1 (Kara, on a real phone, unlisted link, no real trips or home in view):** Profile › Automatic recording › turn
 it on › the app's explanation › the phone's own question › "Ready for your next drive" › leave the app › the recording
@@ -55,8 +56,8 @@ photo storage (older Androids only), start after restart, stay awake, vibrate, i
 | Email | — | Yes | No |
 
 ## To fix in the app before submitting
-1. Turning on automatic recording from Profile, after skipping onboarding, goes straight to the phone's question. Show
-   the "collects location data… even when closed" words there too. Google checks for exactly this.
+1. Done (30 Dec): the "collects location data… even when closed" words come straight before the phone's question, and
+   the first screens no longer ask for this at all. Google checks for exactly this.
 2. Tapping Start by hand is refused unless location is "all the time". Google and Apple may ask why.
 3. Ask about sharing when someone joins a family group, instead of starting switched on.
 4. Trip points for town names: see `DATA_SAFETY_DRAFT.md`.

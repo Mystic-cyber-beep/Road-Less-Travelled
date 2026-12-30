@@ -9,10 +9,10 @@ function load(o: { create?: (x: any) => Promise<string>; make?: (p: string) => P
   jest.doMock('../../../modules/rlt-film', () => ({ filmModule: native }));
   jest.doMock('@maplibre/maplibre-react-native', () => ({ StaticMapImageManager: { createImage } }), { virtual: true });
   jest.doMock('react-native', () => ({ Image: { resolveAssetSource: () => ({ uri: 'assets_markers_train0' }) } }));
-  jest.doMock('../../theme', () => ({ MAP_STYLES: { light: 'style' } }));
+  jest.doMock('../mapStyle', () => ({ styleFor: () => 'style' }));
   return { m: require('../tripFilm') as typeof import('../tripFilm'), native, createImage };
 }
-afterAll(() => { for (const x of ['../../../modules/rlt-film', '@maplibre/maplibre-react-native', 'react-native', '../../theme']) jest.dontMock(x); });
+afterAll(() => { for (const x of ['../../../modules/rlt-film', '@maplibre/maplibre-react-native', 'react-native', '../mapStyle']) jest.dontMock(x); });
 
 test('hands over its map pictures, its photos and the marker’s pictures, and says how far it is', async () => {
   const { m, native, createImage } = load(), seen: number[] = [];

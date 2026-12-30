@@ -3,11 +3,12 @@ import { Redirect, Tabs } from 'expo-router';
 import React from 'react';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useApp } from '../../state/store';
-import { useTheme } from '../../theme';
+import { BIG_FONT, useTheme } from '../../theme';
 import { View, useWindowDimensions } from 'react-native';
 import { LiveStrip } from '../../components/LiveParts';
 import { SHOW } from '../../config/release';
 import { TAB_BAR } from '../../components/tabBar';
+import { TabButton } from '../../components/TabButton';
 
 
 export default function TabsLayout() {
@@ -19,32 +20,29 @@ export default function TabsLayout() {
   if (!onboarded) return <Redirect href="/onboarding" />;
 
   const icon = (name: keyof typeof Ionicons.glyphMap, active: keyof typeof Ionicons.glyphMap) =>
-    ({ color, focused }: { color: any; focused: boolean }) => <Ionicons name={focused ? active : name} size={22} color={color} />;
+    ({ color, focused }: { color: any; focused: boolean }) => <Ionicons name={focused ? active : name} size={24} color={color} />;
 
   return (
     <View style={{ flex: 1 }}>
     <Tabs
-      // the bar floats above the system inset by itself (its bottom offset), so it adds no inset padding
+      // the bar's own style keeps the tabs above the phone's buttons
       safeAreaInsets={{ bottom: 0 }}
       screenOptions={{
         headerShown: false,
-        // a floating capsule inset from the edges; screens draw behind it and keep
-        // useTabClearance() free at the bottom. It floats above the system navigation
-        // (Samsung buttons or gestures, iPhone Home indicator), so it never takes their touches.
-        tabBarActiveTintColor: t.dark ? t.header : t.headerText,
-        tabBarInactiveTintColor: t.tabInactive,
-        tabBarActiveBackgroundColor: t.dark ? t.headerText : t.header,
+        // one plain strip to the bottom edge; screens draw behind it and keep useTabClearance() free
+        tabBarActiveTintColor: t.text,
+        tabBarInactiveTintColor: t.muted,
+        tabBarActiveBackgroundColor: 'transparent', // the chosen tab is marked by TabButton
+        tabBarButton: (p) => <TabButton {...p} fill={t.cta} />,
         tabBarHideOnKeyboard: true,
         tabBarStyle: {
-          position: 'absolute', left: TAB_BAR.side, right: TAB_BAR.side, bottom: insets.bottom + TAB_BAR.gap,
-          height: TAB_BAR.height, borderRadius: TAB_BAR.radius, paddingTop: 0, paddingBottom: 0, paddingHorizontal: 5,
-          backgroundColor: t.dark ? t.header : t.card, borderTopWidth: 0, borderWidth: 1, borderColor: t.border,
-          elevation: 10, shadowColor: '#000', shadowOpacity: 0.16, shadowRadius: 14, shadowOffset: { width: 0, height: 5 },
+          position: 'absolute', left: 0, right: 0, bottom: 0, height: TAB_BAR.height + insets.bottom, paddingTop: 0, paddingBottom: insets.bottom, paddingHorizontal: 0,
+          backgroundColor: t.dark ? t.bg : t.card, borderTopWidth: 0, elevation: 0,
         },
-        tabBarItemStyle: { marginVertical: 5, marginHorizontal: 1, borderRadius: TAB_BAR.radius - 5, overflow: 'hidden', paddingTop: 4, paddingBottom: 5 },
-        tabBarIconStyle: { marginBottom: -1 },
+        tabBarItemStyle: { padding: 0 },
+        tabBarIconStyle: { marginTop: 5, marginBottom: 0 },
         // the label may use the button's own side padding, or “Journeys” is cut on a small phone
-        tabBarLabelStyle: { marginHorizontal: -5, maxWidth: 80, fontSize: width < 350 ? 10 : 11, lineHeight: 14, fontWeight: '700' },
+        tabBarLabelStyle: { marginHorizontal: -5, maxWidth: 80, fontFamily: BIG_FONT, fontSize: width < 350 ? 10.5 : 12, lineHeight: 16 },
         // six tabs: at large text sizes the labels would be cut to "Journe…"; the screens themselves still scale
         tabBarAllowFontScaling: false,
         sceneStyle: { backgroundColor: t.bg },

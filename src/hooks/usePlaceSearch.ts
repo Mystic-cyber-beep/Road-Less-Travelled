@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import { AccessibilityInfo, Platform } from 'react-native';
 import { LonLat } from '../core/geo';
-import { Place } from '../services/geocode';
-import { Found, blend, searchApp, searchMap } from '../services/placeSearch';
+import type { Pin } from '../core/pins';
+import { Place, SearchOptions } from '../services/geocode';
+import { loadPins } from '../services/pins';
+import { Found, FoundPlace, LookedUp, blend, searchApp, searchMap, searchSaved } from '../services/placeSearch';
 
 const NONE: Found = { list: [], sure: true, spellings: [] };
 export interface PlaceSearch {
@@ -17,40 +19,42 @@ export interface PlaceSearch {
 }
 
 /**
- * Searching as someone types, the same on every screen: places in the app at once, then the map search
+ * Searching as someone types, the same on every screen: saved places and places in the app at once, then the map search
  * after a pause, forgiving of spelling, with older answers stopped. It never chooses for the person.
  * `near` puts nearby results first; `me` is only for showing distances. `tidy` drops or reorders map
- * results a screen can't use, and `known` says the screen has its own answer above the list.
+ * results a screen can't use, `mine` does the same for saved and built-in places, `ask` is a screen's
+ * own way to the map search (it must keep the same promises), and `known` says the screen has its own answer above the list.
  */
-export function usePlaceSearch(q: string, o: { near?: LonLat | null; me?: LonLat | null; tidy?: (list: Place[]) => Place[]; known?: boolean; off?: boolean } = {}): PlaceSearch {
+export function usePlaceSearch(q: string, o: { near?: LonLat | null; me?: LonLat | null; tidy?: (list: Place[]) => Place[]; mine?: (p: Place & Partial<FoundPlace>) => boolean; ask?: (typed: string, o: SearchOptions) => Promise<LookedUp>; known?: boolean; off?: boolean } = {}): PlaceSearch {
   const [found, setFound] = useState<Found>(NONE);
   /** how the search for `q` went: what it says is only true of those words */
   const [went, setWent] = useState<{ q: string; as: 'busy' | 'done' | 'offline' }>({ q: '', as: 'done' });
   const [pressed, setPressed] = useState(0);
   const answered = useRef(0), changedAt = useRef(0), opts = useRef(o);
   opts.current = o;
+  const pins = useRef<readonly Pin[]>([]);
   const show = (f: Found) => { changedAt.current = Date.now(); setFound(f); };
   const text = q.trim(), off = o.off || text.length < 2;
 
   // the names are sorted for searching while the keyboard opens, not at the first letter
-  useEffect(() => { if (o.off) return; const h = setTimeout(() => searchApp('warm up'), 300); return () => clearTimeout(h); }, [!!o.off]);
+  useEffect(() => { if (o.off) return; loadPins().then((s) => { pins.current = s.pins; }).catch(() => {}); const h = setTimeout(() => searchApp('warm up'), 300); return () => clearTimeout(h); }, [!!o.off]);
 
   useEffect(() => {
     if (off) { answered.current = pressed; show(NONE); setWent({ q, as: 'done' }); return; }
     const now = pressed !== answered.current;
     answered.current = pressed;
     const stop = new AbortController();
-    const { near, me, tidy = (x: Place[]) => x } = opts.current;
+    const { near, me, tidy = (x: Place[]) => x, mine = () => true, ask = (t: string, so: SearchOptions) => searchMap(t, near ?? undefined, so) } = opts.current;
     let app: ReturnType<typeof searchApp> = [];
     setWent({ q, as: 'busy' });
     // only the ones that fit: similar names wait to see if the map has the real one
     const first = setTimeout(() => {
-      app = searchApp(text);
+      app = [...searchSaved(text, pins.current), ...searchApp(text)].filter((a) => mine(a.place));
       show(blend(text, app.filter((a) => !a.close), null, me));
     }, now ? 0 : 120);
     const then = setTimeout(async () => {
       try {
-        const map = await searchMap(text, near ?? undefined, { signal: stop.signal, pressed: now });
+        const map = await ask(text, { signal: stop.signal, pressed: now });
         if (stop.signal.aborted) return;
         show(blend(text, app, { ...map, list: tidy(map.list) }, me)); setWent({ q, as: 'done' });
       } catch {

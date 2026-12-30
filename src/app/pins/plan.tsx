@@ -60,7 +60,7 @@ export default function PlanFromBoard() {
   useEffect(() => {
     // a few seconds at most: without a fix, planning starts from the board or a pin
     const t0 = setTimeout(() => setLocated(true), 6000);
-    getHere().then(setHere).catch(() => setHere(null)).finally(() => { clearTimeout(t0); setLocated(true); });
+    getHere({ ask: false }).then(setHere).catch(() => setHere(null)).finally(() => { clearTimeout(t0); setLocated(true); });
     return () => clearTimeout(t0);
   }, []);
   useEffect(() => { if (located && board && pins.length && !start) { const c = chooseStart(board, pins, here); if (c) setStart(c); } }, [board?.id, pins.length, here, located]);

@@ -45,7 +45,7 @@ async function trip(o: { video?: boolean } = {}) {
   const lunch = await m.trips.saveStop(b.id, null, { name: 'Lunch', start: T - 20 * MIN, end: T + 20 * MIN }), beach = await m.trips.saveStop(b.id, null, { name: 'Beach', start: T + 180 * MIN, end: T + 200 * MIN });
   return { m, b, lunch, beach, story: async () => (await m.trips.loadStory(b.id))! };
 }
-beforeEach(() => { picked = []; g.__answer = undefined; g.__alerts.length = 0; g.__freeDisk = undefined; });
+beforeEach(() => { picked = []; g.__answer = undefined; g.__alerts.length = 0; g.__fsFree = undefined; });
 beforeAll(() => { g.__alerts ??= []; });
 
 test('a chosen video is kept on this phone with its own time, a still and its length; its time only suggests a stop', async () => {
@@ -70,7 +70,7 @@ test('a chosen video is kept on this phone with its own time, a still and its le
 
 test('a very long video asks first; left out, nothing of it stays behind', async () => {
   const { m, b, lunch, story } = await trip(), a = await choose(m, { duration: 14 * MIN, fileSize: 1.9e9 });
-  picked = [a]; g.__answer = 'Leave it out'; g.__freeDisk = 6e9;
+  picked = [a]; g.__answer = 'Leave it out'; g.__fsFree = 6e9;
   expect(await m.trips.pickPhotos(b.id, lunch, 'UTC')).toEqual([]);
   expect(g.__alerts[0]).toMatchObject({ title: 'Keep this video in the trip?', buttons: ['Leave it out', 'Keep it'] });
   expect(g.__alerts[0].text).toMatch(/14 min long and takes 1\.9 GB.*6\.0 GB would be left/);
@@ -128,7 +128,7 @@ test('videos go with the trip, and with "delete everything"', async () => {
   expect(await (await m.db.getDb()).getAllAsync('SELECT * FROM trip_media')).toEqual([]);
 });
 
-test('an export says which video goes where, not where it was taken, and a restore says plainly it holds no videos', async () => {
+test('an export says which video goes where, not where it was taken, and a restore from the small file says plainly it holds no videos', async () => {
   const { m, b, lunch, story } = await trip();
   picked = [await choose(m)];
   await m.trips.pickPhotos(b.id, lunch, 'UTC');
@@ -144,7 +144,7 @@ test('an export says which video goes where, not where it was taken, and a resto
   n.store.store.set({ me: { ...n.store.store.get().me, id: 'u2' } });
   const r = await n.imp.importBackup(n.imp.parseBackup(file));
   expect(r).toMatchObject({ trips: 1, videosMissing: 1, photosMissing: 0 });
-  expect(n.imp.summaryText(r)).toMatch(/1 of your own video isn’t on this phone and couldn’t come back: a backup file never holds videos\./);
+  expect(n.imp.summaryText(r)).toMatch(/1 of your own video isn’t on this phone and this kind of backup file doesn’t hold videos/);
 });
 
 test('the screen is held on, let go once, and let go by itself after a while', async () => {

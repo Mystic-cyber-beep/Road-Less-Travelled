@@ -4,7 +4,7 @@ import { filmModule } from '../../modules/rlt-film';
 import { bounded } from '../core/bounded';
 import { FILM, Film, MAP_CREDIT, Scene } from '../core/tripFilm';
 import { ART } from '../data/markerArt';
-import { MAP_STYLES } from '../theme';
+import { styleFor } from './mapStyle';
 
 /**
  * Saving a story as a video: the map pictures are drawn by the phone's own map, then the phone draws and
@@ -32,7 +32,7 @@ export async function makeFilm(film: Film, going: (k: number) => void): Promise<
     for (const [i, m] of film.maps.entries()) {
       if (stopped) return { ok: false, why: 'stopped' };
       // it never answers when it can't finish, so it isn't waited for for ever
-      const r = await bounded(() => StaticMapImageManager.createImage({ mapStyle: MAP_STYLES.light, center: m.center, zoom: m.zoom, width: FILM.dp, height: FILM.tall, output: 'file', logo: false }), 40_000);
+      const r = await bounded(() => StaticMapImageManager.createImage({ mapStyle: styleFor(false), center: m.center, zoom: m.zoom, width: FILM.dp, height: FILM.tall, output: 'file', logo: false }), 40_000);
       if (r.state !== 'done' || !r.value) return { ok: false, why: 'map' };
       made.push(r.value); going((0.35 * (i + 1)) / film.maps.length);
     }

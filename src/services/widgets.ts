@@ -9,6 +9,7 @@ import { store } from '../state/store';
 import { deviceLocale, fmtKm, setUnits } from '../theme';
 import type { RoadWidgetProps } from '../widgets/types';
 import { isAutoActive } from './autoTrack';
+import { MapPref, mapIsNight } from './mapStyle';
 
 /**
  * Keeps the home-screen widgets up to date: status, distance, controls and the mini map.
@@ -129,6 +130,18 @@ async function ensureBadge(dir: string): Promise<string | null> {
 
 type WidgetMaps = { light: string; dark: string; lightSquare: string; darkSquare: string };
 
+/**
+ * A widget shows one picture while the phone is light and another while it is dark. With maps set to always
+ * day or always night (services/mapStyle.ts), both are the same picture. On Automatic it follows the phone,
+ * as the rest of the widget does.
+ */
+export const widgetMaps = (m: WidgetMaps | null, pref: MapPref) => ({
+  mapLight: (mapIsNight(pref, false) ? m?.dark : m?.light) ?? null,
+  mapDark: (mapIsNight(pref, true) ? m?.dark : m?.light) ?? null,
+  mapLightSquare: (mapIsNight(pref, false) ? m?.darkSquare : m?.lightSquare) ?? null,
+  mapDarkSquare: (mapIsNight(pref, true) ? m?.darkSquare : m?.lightSquare) ?? null,
+});
+
 export async function widgetProps(maps: WidgetMaps | null): Promise<RoadWidgetProps> {
   const s = store.get();
   const rec = s.recording;
@@ -142,10 +155,7 @@ export async function widgetProps(maps: WidgetMaps | null): Promise<RoadWidgetPr
     badge: null as string | null,
     secondary,
     secondaryUrl,
-    mapLight: maps?.light ?? null,
-    mapDark: maps?.dark ?? null,
-    mapLightSquare: maps?.lightSquare ?? null,
-    mapDarkSquare: maps?.darkSquare ?? null,
+    ...widgetMaps(maps, s.mapPref),
     explored: fmtKm(mine?.m ?? 0),
     ...(await ideaFor(!!rec)),
     autoLine: !auto.enabled ? '' : autoOn ? 'Auto on · ready' : auto.pausedUntil

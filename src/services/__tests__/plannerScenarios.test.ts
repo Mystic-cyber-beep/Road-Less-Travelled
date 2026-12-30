@@ -103,12 +103,14 @@ describe('(a) an unfamiliar start, 45 min to a full day', () => {
     }
     // the hill places are 33–37 km away (over an hour each way on Bali's roads); 45 min is honestly empty
     expect((await plan(UBUD, 45)).outings).toEqual([]);
-    // 3 h: the Campuhan Ridge Walk, a few minutes from the centre, whose own walk (about 75 min there
-    // and back) is the outing; the walk is counted in the time there, and nothing far is squeezed in
+    // 3 h: temples and terraces whose official pages were checked fill the three ideas
     const three = await plan(UBUD, 180);
-    expect(three.outings.length).toBeGreaterThan(0);
-    // (Penglipuran and Jatiluwih, about 55 min each way, fit 3 h too since their official pages were checked)
-    const near = three.outings.find((o) => o.stops.some((s) => /Campuhan/.test(s.place.name ?? '')))!;
+    expect(three.outings.length).toBe(3);
+    // asked for a bush walk: the Campuhan Ridge Walk, a few minutes from the centre, whose own walk (about
+    // 75 min there and back) is the outing; the walk is counted in the time there
+    const bush = await plan(UBUD, 180, undefined, ['bush']);
+    for (const o of bush.outings) checkPlan(o, 180, UBUD);
+    const near = bush.outings.find((o) => o.stops.some((s) => /Campuhan/.test(s.place.name ?? '')))!;
     const ridge = near?.stops.find((s) => /Campuhan/.test(s.place.name ?? ''));
     expect(ridge).toBeTruthy();
     expect(ridge!.visitMin).toBeGreaterThanOrEqual(75);

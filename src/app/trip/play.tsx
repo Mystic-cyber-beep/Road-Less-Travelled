@@ -7,6 +7,8 @@ import { newClips, useScreenReader } from '../../components/TripClip';
 import { TripMap, TripMapHandle, useReduceMotion } from '../../components/TripMap';
 import { TripStopCard } from '../../components/TripStopCard';
 import { TV_EDGE, TvControls, TvTitle } from '../../components/TripTv';
+import { useStatusBar } from '../../components/brand';
+import { useMapNight } from '../../services/mapStyle';
 import { Button, IconButton, Row, T } from '../../components/ui';
 import {
   Chapter, Item, MODE_INFO, Play, SPEEDS, START, Speed, Timeline, advance, buildTimeline, centreFor, chapterFrom, ended, firstSpeed, followZoom, frameAt, goTo, howWords, itemAt, openStop, resume, seek, viewOf,
@@ -74,6 +76,9 @@ function Player({ id, tl, name, demo, outing, work, onWork }: { id: string; tl: 
   const [tv, setTv] = useState(false), [fresh, setFresh] = useState(true), [tvH, setTvH] = useState(0); // TV view: big words, no buttons while it plays
   const clips = useRef(newClips()).current, reader = useScreenReader(), alone = full || tv;
   const [list, setList] = useState(false);
+  const overMap = useMapNight() ? 'light' : 'dark', theme = t.dark ? 'light' : 'dark';
+  const black = tv && s.stop != null; // a stop in TV view is a picture on black
+  useStatusBar(black ? 'light' : list ? theme : overMap, black ? 'light' : !list && (bare || tv || width > height) ? overMap : theme);
   const [follow, setFollow] = useState(true);
   const [panelH, setPanelH] = useState(200), [topW, setTopW] = useState(0);
   const map = useRef<TripMapHandle>(null);

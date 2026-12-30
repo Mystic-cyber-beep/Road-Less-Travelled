@@ -443,7 +443,7 @@ export function useStory(id: string, work = false): { story: TripStory | null; r
 
 // ───────────────────────── backup
 export interface StoryRows { trips?: any[]; events?: any[]; media?: any[] }
-/** Every trip row for "Export all my data". The pictures and videos themselves are not in it: only which one goes where. */
+/** Every trip row for "Export all my data". The pictures and videos themselves go in the .zip beside it, if they were asked for. */
 export async function exportStories(): Promise<StoryRows> {
   const d = await db();
   return { trips: await d.getAllAsync('SELECT * FROM trip_stories'), events: await d.getAllAsync('SELECT * FROM trip_events'), media: await d.getAllAsync('SELECT * FROM trip_media') };
@@ -451,28 +451,36 @@ export async function exportStories(): Promise<StoryRows> {
 const num = (v: any) => (typeof v === 'number' && Number.isFinite(v) ? v : null), str = (v: any) => (v == null ? null : String(v));
 /**
  * Put trips back, after their boards and journeys. Additive: a trip already on this phone is left exactly
- * as it is. Photos and videos whose files aren't on this phone are left out and counted.
+ * as it is, but for photos and videos it is missing that `came` in the same file. Photos and videos whose files aren't on this phone are left out and counted.
  */
-export async function restoreStories(x: StoryRows, boardFor: (id: string) => string | null): Promise<{ trips: number; alreadyHere: number; photosMissing: number; videosMissing: number }> {
+export async function restoreStories(x: StoryRows, boardFor: (id: string) => string | null, came: Set<string> = new Set()): Promise<{ trips: number; alreadyHere: number; photosMissing: number; videosMissing: number }> {
   const d = await db(), s = { trips: 0, alreadyHere: 0, photosMissing: 0, videosMissing: 0 }, now = Date.now();
   const here = new Set<string>();
   for (const m of x.media ?? []) if (m?.id && typeof m.file === 'string' && (await exists(uriOf(fileOf(m.file))))) here.add(String(m.id));
+  const addMedia = async (m: any, to: string) => {
+    await d.runAsync('INSERT OR IGNORE INTO trip_media (id, board_id, event_id, kind, file, owned, imported_at, taken_at, zone_assumed, caption, duration_ms, poster, width, height, ord) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+      String(m.id), to, str(m.event_id), m.kind === 'video' ? 'video' : 'photo', fileOf(m.file), m.owned ? 1 : 0, num(m.imported_at) ?? now, num(m.taken_at), m.zone_assumed ? 1 : 0, str(m.caption), num(m.duration_ms), typeof m.poster === 'string' ? fileOf(m.poster) : null, num(m.width), num(m.height), num(m.ord) ?? 0);
+  };
   await inTransaction(async () => {
     for (const t of x.trips ?? []) {
       const to = t?.board_id ? boardFor(String(t.board_id)) : null;
       if (!to) continue;
       const r = await d.runAsync('INSERT OR IGNORE INTO trip_stories (board_id, tz, stop_min, started_at, finished_at, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)',
         to, isZone(t.tz) ? t.tz : phoneZone(), t.stop_min === 20 ? 20 : 10, num(t.started_at), num(t.finished_at), num(t.created_at) ?? now, num(t.updated_at) ?? now);
-      if (!r.changes) { s.alreadyHere++; continue; }
+      const mine = (x.media ?? []).filter((v) => v?.board_id === t.board_id && v.id);
+      if (!r.changes) {
+        s.alreadyHere++; // only photos it is missing, that came in the same file, are added
+        for (const m of mine) if (here.has(String(m.id)) && came.has(fileOf(m.file))) await addMedia(m, to);
+        continue;
+      }
       if (!journeyOf(to)) s.trips++;
       for (const e of (x.events ?? []).filter((v) => v?.board_id === t.board_id && v.id && ['journey', 'leg', 'stop', 'part'].includes(v.type)))
         await d.runAsync(`INSERT OR IGNORE INTO trip_events (id, board_id, type, ord, journey_id, status, source, mode, role, title, note, starts_at, ends_at, start_tz, end_tz, from_spot, to_spot, flight_no, lon, lat, hidden, created_at, updated_at)
           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`, String(e.id), to, e.type, num(e.ord) ?? 0, str(e.journey_id), e.status === 'planned' ? 'planned' : 'completed', String(e.source ?? 'manual'), isMode(e.mode) ? e.mode : null,
           e.role === 'passenger' || e.role === 'driver' ? e.role : null, str(e.title), str(e.note), num(e.starts_at), num(e.ends_at), str(e.start_tz), str(e.end_tz), str(e.from_spot), str(e.to_spot), str(e.flight_no), num(e.lon), num(e.lat), e.hidden ? 1 : 0, num(e.created_at) ?? now, num(e.updated_at) ?? now);
-      for (const m of (x.media ?? []).filter((v) => v?.board_id === t.board_id && v.id)) {
+      for (const m of mine) {
         if (!here.has(String(m.id))) { s[m.kind === 'video' ? 'videosMissing' : 'photosMissing']++; continue; }
-        await d.runAsync('INSERT OR IGNORE INTO trip_media (id, board_id, event_id, kind, file, owned, imported_at, taken_at, zone_assumed, caption, duration_ms, poster, width, height, ord) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
-          String(m.id), to, str(m.event_id), m.kind === 'video' ? 'video' : 'photo', fileOf(m.file), m.owned ? 1 : 0, num(m.imported_at) ?? now, num(m.taken_at), m.zone_assumed ? 1 : 0, str(m.caption), num(m.duration_ms), typeof m.poster === 'string' ? fileOf(m.poster) : null, num(m.width), num(m.height), num(m.ord) ?? 0);
+        await addMedia(m, to);
       }
     }
   });

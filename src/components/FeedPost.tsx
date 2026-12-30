@@ -15,7 +15,7 @@ import { toast } from '../state/store';
 import { fmtKm, radius, useTheme } from '../theme';
 import { StatusTag } from './brand';
 import { PlacePhoto } from './PlacePhoto';
-import { Card, Row, T } from './ui';
+import { Avatar, Card, Row, T } from './ui';
 
 export const postPlace = (p: { place: C.PostPlace }): Place => ({ id: p.place.id, kind: p.place.kind === 'area' ? 'scenic' : p.place.kind, name: p.place.name, lonlat: p.place.lonlat, source: 'curated', info: {} });
 
@@ -85,7 +85,7 @@ export function Measured({ estimate, children, style }: { estimate: number; chil
 export function takeMeThere(post: Pick<C.PostDraft, 'place' | 'route'>) {
   const line = post.route?.line;
   if (!line || line.length < 2) {
-    openDirections(post.place.lonlat);
+    openDirections(post.place.lonlat, { names: [post.place.name] });
     return;
   }
   const n = Math.min(9, line.length - 2);
@@ -131,9 +131,7 @@ export function FeedPostCard({ post, who, width, onPin }: { post: C.FeedPost; wh
   return (
     <Card style={{ marginHorizontal: 16, padding: 0, overflow: 'hidden' }}>
       <Row gap={10} style={{ paddingHorizontal: 14, paddingVertical: 12 }}>
-        <View style={{ width: 36, height: 36, borderRadius: 18, backgroundColor: t.primary, alignItems: 'center', justifyContent: 'center' }}>
-          <T cap={1.3} style={{ color: t.primaryText, fontWeight: '800' }}>{post.authorName.slice(0, 1).toUpperCase()}</T>
-        </View>
+        <Avatar mine={post.mine} name={post.authorName} color={t.primary} size={38} />
         <View style={{ flex: 1, minWidth: 0 }}>
           <Row gap={6} style={{ flexWrap: 'wrap' }}>
             <T style={{ fontWeight: '800', flexShrink: 1 }} numberOfLines={1}>{post.authorName}{post.mine ? ' · you' : ''}</T>

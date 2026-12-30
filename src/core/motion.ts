@@ -15,10 +15,22 @@ export function parseMotionEvents(raw: string): MotionEvent[] {
 }
 
 /** Wake-ups newer than `since`, for the automatic-recording log (oldest first). */
-export function newWakeUps(events: MotionEvent[], since: number): { t: number; why: string }[] {
+export function newWakeUps(events: MotionEvent[], since: number): { t: number; why: string; ok: boolean }[] {
   return events
     .filter((x) => x.t > since && (x.e === 'woke' || x.e === 'wake-failed'))
-    .map((x) => ({ t: x.t, why: x.e === 'wake-failed' ? `failed${x.d ? `: ${x.d}` : ''}` : x.d === 'boot' ? 'after the phone restarted' : x.d === 'test' ? 'simulated (test build)' : 'movement sensed' }));
+    .map((x) => ({ t: x.t, why: x.e === 'wake-failed' ? `failed${x.d ? `: ${x.d}` : ''}` : x.d === 'boot' ? 'after the phone restarted' : x.d === 'test' ? 'simulated (test build)' : 'movement sensed', ok: x.e === 'woke' }));
+}
+
+/** Why Android says it ended the app (its own record, Android 11 and later), in plain words. Anything unclear is left unsaid. */
+const EXIT_WORDS: Record<string, string> = {
+  memory: 'the phone needed the memory', user: 'the app was stopped on the phone', crash: 'the app stopped working',
+  busy: 'the phone said the app was using too much', updated: 'the app was being updated', permission: 'a permission was changed',
+};
+export function exitReason(raw: string, from: number, to: number): { t: number; why: string } | null {
+  try {
+    const xs = (JSON.parse(raw) as { t: number; r: string }[]).filter((x) => x.t >= from && x.t <= to && EXIT_WORDS[x.r]).sort((a, b) => b.t - a.t);
+    return xs.length ? { t: xs[0].t, why: EXIT_WORDS[xs[0].r] } : null;
+  } catch { return null; }
 }
 
 /** The last time the phone sensed driving or walking start, if any. */

@@ -1,14 +1,15 @@
 import { Ionicons } from '@expo/vector-icons';
 import React, { ReactNode } from 'react';
 import { useFocusEffect } from 'expo-router';
-import { Pressable, ScrollView, useWindowDimensions, View } from 'react-native';
+import { Platform, Pressable, ScrollView, useWindowDimensions, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Purpose, PURPOSES } from '../core/purpose';
+import { bigSize } from '../core/bigType';
+import { segmentPlan } from '../core/segments';
 import { BarStyle, askStatusBar } from '../state/statusBar';
 import { radius, useTheme } from '../theme';
-import { Topo } from './art';
-import { IconName, OnHeader, Row, T } from './ui';
+import { BigTitle, IconName, OnHeader, Row, T } from './ui';
 
 /** The approved mark: the two-piece R with the winding, forked road as negative space (docs/brand/approved-mark-reference.svg). */
 export const MARK_PIECES = [
@@ -42,8 +43,8 @@ export function BrandLockup({ color, size = 34, tagline }: { color?: string; siz
 }
 
 /** The colour of the phone's own clock, signal and battery while this screen is showing (state/statusBar.ts). */
-export function useStatusBar(style: BarStyle) {
-  useFocusEffect(React.useCallback(() => askStatusBar(style), [style]));
+export function useStatusBar(style: BarStyle, footer?: BarStyle) {
+  useFocusEffect(React.useCallback(() => askStatusBar(style, footer), [style, footer]));
 }
 
 /** Status bar text that suits the theme (dark text on light screens): for screens without the forest header. */
@@ -55,61 +56,56 @@ export function useThemeStatusBar() {
 export const useLightStatusBar = () => useStatusBar('light');
 
 /**
- * The brand header band: deep forest with ivory condensed capitals and the R mark, a faint contour
- * texture, and room for stats or tabs underneath. Text inside defaults to the header colours.
+ * The top of a screen: its name, as big as it fits, on a flat band of the theme's colour, with one plain line under it
+ * and room for one control. Text inside defaults to the header colours.
  */
-export function ScreenHeader({ eyebrow, title, subtitle, right, seed = 3, children }: {
+export function ScreenHeader({ eyebrow, title, subtitle, right, children }: {
+  /** said under the name when there is no subtitle */
   eyebrow?: string; title: string; subtitle?: string; right?: ReactNode; seed?: number; children?: ReactNode;
 }) {
   const t = useTheme();
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
-  const [h, setH] = React.useState(170);
+  const [taken, setTaken] = React.useState(0);
+  const line = subtitle ?? eyebrow;
   useLightStatusBar();
   return (
     <OnHeader>
-      <View onLayout={(e) => setH(Math.ceil(e.nativeEvent.layout.height))}
-        style={{ backgroundColor: t.header, paddingTop: insets.top + 12, paddingHorizontal: 20, paddingBottom: 18, borderBottomLeftRadius: 24, borderBottomRightRadius: 24, overflow: 'hidden' }}>
-        <Topo width={width} height={h} seed={seed} color={t.sage} opacity={0.09} />
-        <Row style={{ alignItems: 'flex-start' }}>
-          <View style={{ flex: 1, gap: 2 }}>
-            <Row gap={7}>
-              <BrandMark size={16} color={t.headerText} />
-              {eyebrow ? <T variant="eyebrow" cap={1.4} color={t.headerMuted} style={{ flexShrink: 1 }}>{eyebrow}</T> : null}
-            </Row>
-            <T variant="displayLg" color={t.headerText} style={{ marginTop: 4 }}>{title}</T>
-            {subtitle ? <T variant="small" color={t.headerMuted} style={{ marginTop: 2 }}>{subtitle}</T> : null}
-          </View>
-          {right}
+      <View style={{ backgroundColor: t.header, paddingTop: insets.top + 20, paddingHorizontal: 20, paddingBottom: 20 }}>
+        <Row style={{ alignItems: 'flex-start' }} gap={12}>
+          <View style={{ flex: 1 }}><BigTitle width={width - 40 - (right ? taken + 12 : 0)} max={56} lines={2}>{title}</BigTitle></View>
+          {right ? <View onLayout={(e) => setTaken(Math.ceil(e.nativeEvent.layout.width))}>{right}</View> : null}
         </Row>
+        {line ? <T color={t.headerText} style={{ marginTop: 2, fontSize: 17, lineHeight: 23, fontWeight: '700' }}>{line}</T> : null}
         {children}
       </View>
     </OnHeader>
   );
 }
 
+/** Tabs in a rounded track. Every word shows, whatever the screen or text size (core/segments.ts). */
 export function Segmented<K extends string>({ options, value, onChange }: { options: { key: K; label: string; icon?: IconName; count?: number }[]; value: K; onChange: (k: K) => void }) {
   const t = useTheme();
-  // more than three: each tab as wide as its words, scrolling sideways (never cut-off labels)
-  const { width, fontScale } = useWindowDimensions();
-  const scroll = options.length > 3 || (options.length === 3 && Math.min(fontScale, 1.4) * 360 > width * 1.15);
-  // three that are too wide only because the text is large: without their icons they fit even a small phone
-  const tight = scroll && options.length === 3;
-  const bar = { flexDirection: 'row' as const, flexGrow: 1, backgroundColor: t.dark ? '#0B110E' : '#E3DAC6', borderRadius: radius.pill, padding: 4, gap: 4 };
-  const items = options.map((o) => {
+  const { width: screen, fontScale } = useWindowDimensions();
+  const [width, setWidth] = React.useState(screen - 40);
+  const words = options.map((o) => `${o.label}${o.count != null ? ` ${o.count}` : ''}`);
+  const plan = segmentPlan({ words, icons: options.some((o) => o.icon), width, scale: Math.min(fontScale, 1.4) });
+  const basis = plan.perRow < options.length ? (width - 8 - (plan.perRow - 1) * 4) / plan.perRow - 1 : undefined;
+  return (
+    <View onLayout={(e) => setWidth(Math.round(e.nativeEvent.layout.width))}
+      style={{ flexDirection: 'row', flexWrap: 'wrap', backgroundColor: t.dark ? t.bg : t.cardAlt, borderRadius: 18, padding: 4, gap: 4 }}>
+      {options.map((o, i) => {
         const on = o.key === value;
         return (
           <Pressable key={o.key} accessibilityRole="tab" accessibilityState={{ selected: on }} onPress={() => onChange(o.key)}
-            style={{ ...(tight ? { flexGrow: 1 } : scroll ? {} : { flex: 1 }), minHeight: 44, borderRadius: radius.pill, backgroundColor: on ? t.card : 'transparent', alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 6, paddingHorizontal: tight ? 10 : scroll ? 14 : 6,
-              ...(on ? { shadowColor: t.shadow, shadowOpacity: 0.12, shadowRadius: 4, shadowOffset: { width: 0, height: 1 }, elevation: 2 } : {}) }}>
-            {o.icon && !tight ? <Ionicons name={o.icon} size={15} color={on ? t.primary : t.muted} /> : null}
-            <T numberOfLines={1} cap={1.4} style={{ fontSize: 14, fontWeight: '700', color: on ? t.text : t.dark ? t.muted : '#5B5648' }}>{o.label}{o.count != null ? ` ${o.count}` : ''}</T>
+            style={{ flexGrow: 1, flexShrink: 1, ...(basis ? { flexBasis: basis } : {}), minHeight: 48, borderRadius: 14, backgroundColor: on ? t.text : 'transparent', alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 6, paddingHorizontal: plan.pad }}>
+            {o.icon && plan.icons ? <Ionicons name={o.icon} size={15} color={on ? t.bg : t.tabInactive} /> : null}
+            <T cap={1.4} center style={{ fontSize: plan.font, fontWeight: '700', color: on ? t.bg : t.tabInactive }}>{words[i]}</T>
           </Pressable>
         );
-      });
-  return scroll
-    ? <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ borderRadius: radius.pill }} contentContainerStyle={bar}>{items}</ScrollView>
-    : <View style={{ ...bar, flexGrow: 0 }}>{items}</View>;
+      })}
+    </View>
+  );
 }
 
 export function PurposePill({ purpose, guessed, onPress, small }: { purpose: Purpose; guessed?: boolean; onPress?: () => void; small?: boolean }) {
@@ -135,7 +131,7 @@ export function StatusTag({ kind, label }: { kind: 'live' | 'preview' | 'planned
   }[kind];
   return (
     <View style={{ borderRadius: radius.pill, borderWidth: 1, borderColor: m.color, paddingHorizontal: 7, paddingVertical: 1 }}>
-      <T cap={1.6} style={{ fontSize: 11, fontWeight: '800', letterSpacing: 0.6, color: m.color, textTransform: 'uppercase' }}>{label ?? m.label}</T>
+      <T cap={1.6} style={{ fontSize: 12, fontWeight: '800', color: m.color }}>{label ?? m.label}</T>
     </View>
   );
 }
@@ -149,9 +145,9 @@ export function FilterChips<K extends string>({ options, value, onChange }: { op
         const c = o.color ?? t.primary;
         return (
           <Pressable key={o.key} onPress={() => onChange(o.key)} accessibilityRole="radio" accessibilityLabel={o.label} accessibilityState={{ selected: on }}
-            style={{ flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 44, paddingHorizontal: 14, borderRadius: radius.pill, backgroundColor: on ? c : t.card, borderWidth: 1, borderColor: on ? c : t.border }}>
+            style={{ flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 48, paddingHorizontal: 15, borderRadius: 14, backgroundColor: on ? c : t.cardAlt }}>
             {o.icon ? <Ionicons name={o.icon} size={15} color={on ? (o.color ? '#fff' : t.primaryText) : c} /> : null}
-            <T style={{ fontSize: 14, fontWeight: '700', color: on ? (o.color ? '#fff' : t.primaryText) : t.text }}>{o.label}</T>
+            <T style={{ fontSize: 15, fontWeight: '700', color: on ? (o.color ? '#fff' : t.primaryText) : t.text }}>{o.label}</T>
           </Pressable>
         );
       })}
@@ -159,12 +155,13 @@ export function FilterChips<K extends string>({ options, value, onChange }: { op
   );
 }
 
-/** A serif number with a small caption, for headline stats. */
+/** A big number with a small caption, for headline stats. */
 export function BigStat({ value, label, color, wraps }: { value: string; label: string; color?: string; /** in a Row that wraps: goes to the next line rather than cutting the number short with large text */ wraps?: boolean }) {
-  const { fontScale } = useWindowDimensions();
+  const { width, fontScale } = useWindowDimensions();
+  const size = bigSize(value.replace(/\s/g, '\u00a0'), (width - 76) / 3, { max: 34, min: 18, lines: 1, scale: Math.min(fontScale, 1.25) }); // three to a row
   return (
     <View style={{ flex: 1, minWidth: wraps && fontScale > 1.15 ? 78 * fontScale : 0 }}>
-      <T variant="serifNum" color={color} numberOfLines={1}>{value}</T>
+      <T variant="serifNum" color={color} numberOfLines={1} cap={1.25} style={{ fontSize: size }}>{value}</T>
       <T variant="small" numberOfLines={2}>{label}</T>
     </View>
   );
@@ -180,7 +177,7 @@ export function PillRow<K extends string>({ options, value, onChange }: { option
         const c = o.color ?? t.primary;
         return (
           <Pressable key={o.key} onPress={() => onChange(o.key)} accessibilityRole="button" accessibilityState={{ selected: on }}
-            style={{ flex: 1, height: 38, borderRadius: radius.pill, backgroundColor: on ? c : t.card, borderWidth: 1, borderColor: on ? c : t.border, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 5, paddingHorizontal: 6 }}>
+            style={{ flex: 1, minHeight: 48, borderRadius: 14, backgroundColor: on ? c : t.cardAlt, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 5, paddingHorizontal: 6 }}>
             {o.color ? <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: on ? '#fff' : c }} /> : null}
             <T numberOfLines={1} adjustsFontSizeToFit style={{ fontSize: 13.5, fontWeight: '800', color: on ? (o.color ? '#fff' : t.primaryText) : t.text }}>{o.label}</T>
           </Pressable>
@@ -195,4 +192,12 @@ export function StatusShield() {
   const t = useTheme();
   const insets = useSafeAreaInsets();
   return <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, height: insets.top, backgroundColor: t.header, opacity: 0.98 }} />;
+}
+
+/** The strip behind Android's own buttons on screens that scroll to the bottom edge: always plain, so the buttons can be seen. */
+export function FooterShield() {
+  const t = useTheme();
+  const insets = useSafeAreaInsets();
+  if (Platform.OS === 'ios' || !insets.bottom) return null; // an iPhone colours its own line to suit
+  return <View pointerEvents="none" style={{ position: 'absolute', bottom: 0, left: 0, right: 0, height: insets.bottom, backgroundColor: t.bg }} />;
 }

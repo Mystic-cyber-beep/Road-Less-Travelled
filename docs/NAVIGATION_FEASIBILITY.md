@@ -2,6 +2,8 @@
 
 Written 30 December 2026. All sources were read that day. Those marked † were read as search summaries, because the pages themselves couldn't be opened from the build machine. **Check † prices and terms on the live page before deciding anything.** No accounts, keys or sign-ups were made.
 
+> **Later the same day:** the owner wants people not to need Google Maps or Waze. The recommendation to put to her is in "One decision for launch" below. It replaces the one that follows, which was written first; the limits at the end still stand.
+
 ## Recommendation
 
 Keep handing directions to Waze, Google Maps or Apple Maps. After the beta, add a **route overview** only: the line on our own map, distance, a rough time and the checked car park or entrance, with "Take me there" still opening the person's maps app. If families then ask to stay in the app, trial **Ferrostar with Valhalla** on a private test build, because it is made for the map and app framework we already use. Don't use Google's or Mapbox's navigation kits for now: Google's needs Google's own map, and both charge as use grows. Voice directions are a later project of months, not a feature for launch.
@@ -41,7 +43,31 @@ At 1,000 active people making 20 trips a month, 20,000 routes would fit B's $20 
 
 ## The prototype in the code (30 December, simulated only)
 
-A route preview, a next-turn screen and the logic behind them (`src/core/navigation.ts`, `src/services/routing.ts`, `src/app/nav`) exist on the search team's branch. They follow a made-up route with made-up GPS in automated tests: turns, wrong turns, weak or lost signal, new routes and arrival. **They have never run on a phone or a road.** They are off unless a test build sets `EXPO_PUBLIC_NAVIGATION=1`, and no route service is chosen, so today the preview says so and offers the maps apps. Still missing: a route service (owner's decision); voice (needs `expo-speech`, not installed); keeping the screen on (`expo-keep-awake`, not set up); directions with the screen off, which stop for now; and traffic or hazard data.
+"Take me there" can open directions inside the app, by car (up to 60 km) or on foot (up to 12 km), in a test build made with `EXPO_PUBLIC_NAVIGATION=1`. The phone works the route out itself (`src/core/phoneRoute.ts`), so there is no route service and no fee, nobody is told the start or the end, and a wrong turn gets a new route with no reception. It covers the preview, the list of turns, the next turn, a new route, arrival, and the map's speed limit marked "may be wrong". A paid or self-run Valhalla can be plugged in instead; then the start is sent only on a tap, and new routes are asked for by themselves only if the person agreed before leaving.
+
+**It has never run on a phone or a road.** It doesn't know banned turns, lanes, tolls, ferries, traffic or closures. Walks keep to streets, because footpaths aren't on the app's road map. It stops when the screen is off. Road squares saved before this change have no roundabouts or speed limits until they refresh. **Voice:** what it would say is written, tested, shown, and read out by a screen reader. Real speech needs `expo-speech` (`~58.0.4`), and keeping the screen on needs `expo-keep-awake`: both are native, so both need new builds. On an iPhone in silent mode `expo-speech` makes no sound.
+
+## One decision for launch
+
+**Recommended: one paid Stadia Maps plan for both routes and place search, US$20–80 a month, with the phone's own route finder kept for no reception.** Starter is $20 for 1,000,000 credits and Standard is $80 for 7,500,000.†[3] At the 20 credits listed for a route or a search in 2024, that is about 50,000 or 375,000 a month. Confirm first that Starter includes routing; if not, it is $80. It uses Valhalla, which the app already speaks, so moving to our own server later changes an address, not the app. The free road-data server still has to be replaced as well.
+
+| Running our own instead | Licence | Size | Rough cost a month |
+|---|---|---|---|
+| Valhalla (routes) | MIT | No official world figure found; measure it on one country first | One 128 GB server, US$150–500; two for reliability, $300–1,000.†[13] An estimate from listed prices that disagreed with each other |
+| Photon (search) | Apache 2.0[2] | World about 95 GB, twice that while updating, 64 GB memory; country extracts exist | On the same server |
+| Nominatim | GPL | World 1 TB fast disk, 128 GB memory[14] | Not needed with Photon |
+| OpenFreeMap (map only: no routes or search) | MIT[15] | About 90 GB | Its public server is free and allows commercial use, with no guarantee† |
+| OpenRouteService, hosted free plan | n/a | 2,000 routes a day | **Not for commercial use** without an agreement†[16] |
+
+**Hazard feeds.** None is connected.
+
+| Region | Official feed | Licence | Key |
+|---|---|---|---|
+| South Australia | Roadworks, incidents, closures and detours (data.sa.gov.au)† [11] | CC BY; one mirror says "not specified", so confirm | None mentioned |
+| New South Wales | Live Traffic Hazards: incidents, fires, floods, alpine, roadworks (opendata.transport.nsw.gov.au)† | CC BY, plus an acceptable-use policy | Free account and key, which must sit on our server |
+| Norway | Statens vegvesen DATEX II† | NLOD, commercial use allowed with credit | Free, on request |
+
+Road-map speed limits come from OpenStreetMap. NSW also publishes speed zones (CC BY†); none was found for South Australia.
 
 ## Limits that don't move
 
@@ -54,6 +80,6 @@ A route preview, a next-turn screen and the logic behind them (`src/core/navigat
 
 ## Sources (read 30 December 2026)
 
-1. † wiki.openstreetmap.org/wiki/Overpass_API · 2. github.com/komoot/photon (README) · 3. † stadiamaps.com/pricing and stadiamaps.com/products/routing-navigation · 4. github.com/stadiamaps/ferrostar (LICENSE.txt; guide: React Native, platform support) · 5. github.com/valhalla/valhalla (README) · 6. github.com/Rallista/valhalla-mobile (LICENSE.md, README) · 7. † developers.google.com/maps/documentation/navigation (iOS and Android policies, FAQ) · 8. † developers.google.com/maps/billing-and-pricing/pricing · 9. † mapbox.com/pricing · 10. github.com/Project-OSRM/osrm-backend/wiki/Api-usage-policy (now an older policy; it points to routing.openstreetmap.de for current rules) · 11. † data.sa.gov.au, "Roadworks, Incidents, Road Closures and Detours Real-time Information" · 12. † dit.sa.gov.au/towardszerotogether and qld.gov.au (mobile phones)
+1. † wiki.openstreetmap.org/wiki/Overpass_API · 2. github.com/komoot/photon (README) · 3. † stadiamaps.com/pricing and stadiamaps.com/products/routing-navigation · 4. github.com/stadiamaps/ferrostar (LICENSE.txt; guide: React Native, platform support) · 5. github.com/valhalla/valhalla (README) · 6. github.com/Rallista/valhalla-mobile (LICENSE.md, README) · 7. † developers.google.com/maps/documentation/navigation (iOS and Android policies, FAQ) · 8. † developers.google.com/maps/billing-and-pricing/pricing · 9. † mapbox.com/pricing · 10. github.com/Project-OSRM/osrm-backend/wiki/Api-usage-policy (now an older policy; it points to routing.openstreetmap.de for current rules) · 11. † data.sa.gov.au, "Roadworks, Incidents, Road Closures and Detours Real-time Information" · 12. † dit.sa.gov.au/towardszerotogether and qld.gov.au (mobile phones) · 13. † hetzner.com and ovhcloud.com dedicated servers · 14. github.com/osm-search/Nominatim (installation guide) · 15. github.com/hyperknot/openfreemap (README) · 16. † openrouteservice.org (plans)
 
 OpenStreetMap data itself allows commercial use with credit ("© OpenStreetMap contributors"), which the app already shows. Efforts are guesses by the development team, not quotes.

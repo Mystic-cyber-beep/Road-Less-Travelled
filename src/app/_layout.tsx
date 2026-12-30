@@ -1,5 +1,4 @@
 import { NAVIGATION, SHOW } from '../config/release';
-import { Barlow_700Bold } from '@expo-google-fonts/barlow';
 import { BarlowCondensed_500Medium, BarlowCondensed_700Bold } from '@expo-google-fonts/barlow-condensed';
 import { useFonts } from 'expo-font';
 import { Ionicons } from '@expo/vector-icons';
@@ -8,7 +7,7 @@ import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import * as SystemUI from 'expo-system-ui';
 import React, { useEffect, useState } from 'react';
-import { ActivityIndicator, Platform, Pressable, Text, View } from 'react-native';
+import { ActivityIndicator, Appearance, AppState, Platform, Pressable, Text, View } from 'react-native';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useDriveNotificationTaps } from '../hooks/useDriveNotificationTaps';
 import { useLiveTracking } from '../hooks/useLiveTracking';
@@ -17,9 +16,10 @@ import { PinPickerHost } from '../components/PinButton';
 import { bootstrap, retryBootstrap } from '../services/bootstrap';
 import { note } from '../services/incidents';
 import { TRACING, touchWait, trace, traceStalls } from '../services/trace';
-import { useWantedStatusBar } from '../state/statusBar';
+import { useWantedFooter, useWantedStatusBar } from '../state/statusBar';
+import { setSystemButtons } from '../../modules/rlt-bars';
 import { useApp } from '../state/store';
-import { cardShadow, useTheme } from '../theme';
+import { BIG_FONT, cardShadow, useTheme } from '../theme';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
 traceStalls();
@@ -29,7 +29,9 @@ export default function RootLayout() {
   const t = useTheme();
   const bar = useWantedStatusBar() ?? (t.dark ? 'light' : 'dark');
   // Display type for headings; text falls back to the system font if loading fails.
-  useFonts({ Barlow_700Bold, BarlowCondensed_700Bold, BarlowCondensed_500Medium });
+  // Older screens ask for Barlow_700Bold by name: they get the same big lettering as the rest.
+  const big = require('../../assets/fonts/Overpass_900Black.ttf');
+  useFonts({ [BIG_FONT]: big, Barlow_700Bold: big, BarlowCondensed_700Bold, BarlowCondensed_500Medium });
   useEffect(() => {
     // the phone's own opening picture never stays up for long: the opening screen takes over
     const id = setTimeout(() => SplashScreen.hideAsync().catch(() => {}), 2500);
@@ -43,6 +45,13 @@ export default function RootLayout() {
   useEffect(() => {
     SystemUI.setBackgroundColorAsync(t.bg).catch(() => {});
   }, [t.bg]);
+  const darkButtons = (useWantedFooter() ?? (t.dark ? 'light' : 'dark')) === 'dark';
+  useEffect(() => {
+    setSystemButtons(darkButtons);
+    // Android puts its own choice back when the phone turns light or dark, or the app comes back
+    const again = [AppState.addEventListener('change', (s) => { if (s === 'active') setSystemButtons(darkButtons); }), Appearance.addChangeListener(() => setSystemButtons(darkButtons))];
+    return () => again.forEach((x) => x.remove());
+  }, [darkButtons, ready]);
   useLiveTracking();
   useDriveNotificationTaps();
 
@@ -117,7 +126,7 @@ function AppStack() {
       screenOptions={{
         headerStyle: { backgroundColor: t.bg },
         headerTintColor: t.text,
-        headerTitleStyle: { fontFamily: 'Barlow_700Bold', fontSize: 19 },
+        headerTitleStyle: { fontFamily: BIG_FONT, fontSize: 19 },
         headerShadowVisible: false,
         // an iPhone takes it from the screen that is showing
         ...(Platform.OS === 'ios' ? { statusBarStyle: bar } : null),
@@ -151,6 +160,9 @@ function AppStack() {
       <Stack.Screen name="adventures" options={{ headerShown: false, ...noPad }} />
       <Stack.Screen name="challenge-new" options={{ title: 'New adventure' }} />
       <Stack.Screen name="gem-nearby" options={{ title: 'Find somewhere nearby' }} />
+      <Stack.Screen name="closer" options={{ headerShown: false, ...noPad }} />
+      <Stack.Screen name="how-long" options={{ headerShown: false, ...noPad }} />
+      <Stack.Screen name="new-street" options={{ headerShown: false, ...noPad }} />
       <Stack.Screen name="scenic-drives" options={{ title: 'Scenic drives' }} />
       <Stack.Screen name="place-reports" options={{ title: 'Reported places' }} />
       <Stack.Screen name="place-photos" options={{ title: 'Photos' }} />
@@ -158,6 +170,7 @@ function AppStack() {
       <Stack.Screen name="catalogue" options={{ title: 'Discovery catalogue' }} />
       <Stack.Screen name="recap" options={{ headerShown: false, animation: 'fade', ...noPad }} />
       <Stack.Screen name="rlt/join" options={{ headerShown: false }} />
+      <Stack.Screen name="picture" options={{ title: 'Your picture' }} />
       <Stack.Screen name="map-look" options={{ title: 'Map appearance' }} />
       <Stack.Screen name="rlt/auth" options={{ title: 'Road Less Travelled' }} />
       <Stack.Screen name="pins/index" options={{ title: 'My Pins' }} />
@@ -189,6 +202,11 @@ function AppStack() {
         <Stack.Screen name="trip/film" options={{ title: 'Save as a video' }} />
         <Stack.Screen name="trip/part" options={{ title: 'Part of a journey' }} />
         <Stack.Screen name="trip/play" options={{ headerShown: false, animation: 'fade', ...noPad }} />
+      </Stack.Protected>
+      <Stack.Protected guard={SHOW.workReport}>
+        <Stack.Screen name="work-report/index" options={{ title: 'Work report' }} />
+        <Stack.Screen name="work-report/trip" options={{ title: 'This trip' }} />
+        <Stack.Screen name="work-report/check" options={{ title: 'Check it, then share' }} />
       </Stack.Protected>
       <Stack.Protected guard={NAVIGATION}>
         <Stack.Screen name="nav/preview" options={{ title: 'The way there' }} />

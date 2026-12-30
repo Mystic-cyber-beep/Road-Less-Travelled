@@ -7,7 +7,8 @@ import { Item, MODE_INFO, Mode, Timeline, playedOf, splitAtDateLine, travelOf } 
 import { spriteOf } from '../core/vehicleMarkers';
 import { WALK_COLOR } from '../core/walk';
 import { ART } from '../data/markerArt';
-import { MAP_STYLES, MAP_STYLE_FALLBACK, useTheme } from '../theme';
+import { useMapStyle } from '../services/mapStyle';
+import { useTheme } from '../theme';
 import { MapSource } from './MapSource';
 import { T } from './ui';
 
@@ -48,9 +49,8 @@ const LINE = ['interpolate', ['linear'], ['zoom'], 4, 2.5, 10, 4, 15, 7] as any;
  * asks for GPS, and leaves Home's view where it was. Lines come only from recorded points; a flight is dashed.
  */
 export const TripMap = memo(forwardRef<TripMapHandle, Props>(function TripMap(p, ref) {
-  const t = useTheme();
+  const { mapStyle, onDidFailLoadingMap, ink } = useMapStyle();
   const cam = useRef<CameraRef>(null);
-  const [failed, setFailed] = useState(false);
   useImperativeHandle(ref, () => ({
     look: (center, zoom, ms, jump) => (jump ? cam.current?.jumpTo({ center, zoom }) : cam.current?.easeTo({ center, zoom, duration: ms, easing: ms > 1000 ? 'ease' : 'linear' })),
   }));
@@ -65,15 +65,15 @@ export const TripMap = memo(forwardRef<TripMapHandle, Props>(function TripMap(p,
   }, [item, tick, p.stopNow]);
   const played = useMemo((): FC => ({ type: 'FeatureCollection', features: done }), [done]);
   const first = p.tl.items.find((i) => i.kind !== 'gap'), start = first?.kind === 'move' ? first.pts[0].p : first?.kind === 'flight' ? first.line[0] : ([138.6, -34.9] as LonLat);
-  const cap = { 'line-cap': 'round', 'line-join': 'round' } as const, casing = t.dark ? '#0B0F0D' : '#FFFFFF';
+  const cap = { 'line-cap': 'round', 'line-join': 'round' } as const, casing = ink.casing;
   const layers = (id: string, strong: boolean) => [
     <Layer key="c" id={`${id}-casing`} type="line" filter={['==', ['get', 'made'], 0] as any} layout={cap} paint={{ 'line-color': casing, 'line-opacity': strong ? 0.95 : 0.6, 'line-width': ['interpolate', ['linear'], ['zoom'], 4, 4, 10, 7, 15, 11] as any }} />,
     <Layer key="l" id={`${id}-line`} type="line" filter={['==', ['get', 'made'], 0] as any} layout={cap} paint={{ 'line-color': ['get', 'color'] as any, 'line-opacity': strong ? 1 : 0.4, 'line-width': LINE }} />,
     <Layer key="f" id={`${id}-flight`} type="line" filter={['==', ['get', 'made'], 1] as any} layout={cap} paint={{ 'line-color': ['get', 'color'] as any, 'line-opacity': strong ? 1 : 0.45, 'line-width': 3.5, 'line-dasharray': [1, 2.2] }} />,
   ];
   return (
-    <Map style={{ flex: 1 }} mapStyle={failed ? MAP_STYLE_FALLBACK : t.dark ? MAP_STYLES.dark : MAP_STYLES.light} logo={false} attribution attributionPosition={{ bottom: p.bottom + 6, left: 8 }} compass={false} scaleBar={false}
-      touchRotate={false} touchPitch={false} onDidFailLoadingMap={() => setFailed(true)} onPress={p.onTap} onRegionWillChange={(e) => { if (e.nativeEvent.userInteraction) p.onTouched(); }}>
+    <Map style={{ flex: 1 }} mapStyle={mapStyle} logo={false} attribution attributionPosition={{ bottom: p.bottom + 6, left: 8 }} compass={false} scaleBar={false}
+      touchRotate={false} touchPitch={false} onDidFailLoadingMap={onDidFailLoadingMap} onPress={p.onTap} onRegionWillChange={(e) => { if (e.nativeEvent.userInteraction) p.onTouched(); }}>
       <Camera ref={cam} initialViewState={{ center: start, zoom: 11 }} />
       <MapSource id="trip-all" data={all}>{layers('trip-all', false)}</MapSource>
       <MapSource id="trip-played" data={played}>{layers('trip-played', true)}</MapSource>
