@@ -13,7 +13,7 @@ export interface FitInput {
   routed: boolean;
   /** the reviewed walk, car park and back, in minutes (when known): the whole walk, never doubled */
   walkMin?: number;
-  /** minutes to allow there, when known to need more than the usual for its kind (a big museum) */
+  /** minutes to allow there, when known to differ from the usual for its kind (a big museum, a pocket park) */
   stayMin?: number;
   /** for a scenic drive: driving the road itself, in minutes */
   routeMin?: number;
@@ -43,7 +43,7 @@ export const needs4wd = (access?: string) => !!access && /\b(4WD|4x4|four[- ]whe
 export function gemFit(x: FitInput, minutes: number): Fit {
   const drive = Math.round(2 * x.driveMin * (x.routed ? 1 : UNROUTED_PAD)) + (x.routeMin ?? 0);
   const walk = x.walkMin ?? 0;
-  const stay = walk ? LOOK_MIN : Math.max(STAY_MIN[x.kind], x.stayMin ?? 0);
+  const stay = walk ? LOOK_MIN : x.stayMin ?? STAY_MIN[x.kind];
   const buffer = Math.round((drive + walk + stay) * 0.1);
   const totalMin = drive + walk + stay + buffer;
   const base = { totalMin, parts: { drive, walk, stay, buffer }, approximate: !x.routed };

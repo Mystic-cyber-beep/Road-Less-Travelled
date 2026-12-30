@@ -159,7 +159,7 @@ Settled, waiting for the lead to fix:
 
 - **Adelaide Hills:** The Cedars (one more map record) and Mount George (car park pin) are closest. Neither Laratinga nor Mount Barker Summit has a usable photo yet. Beerenberg only needs an open map point; Stirling Market and the Mount Barker market need one too.
 - **New South Wales:** our picks are mostly waterfalls, lookouts and national parks. Barrenjoey, West Head, Mount Annan and Carriageworks help around Sydney, but there is no plant-based café or op shop there yet, and nothing in the far west.
-- **Nantucket:** 12 places are now in the app. Sankaty Head and Squam still need their owners’ pages.
+- **Nantucket:** 15 places are now in the app. Sankaty Head and Squam still need their owners’ pages.
 - **Marrakech:** covered in and near the city since tonight. Ouzoud Falls and the Ourika garden still need a car park.
 - **Cairo:** well covered, but the pyramids must wait for a pin on the new visitor centre: a pin on the pyramids leads to the closed gate.
 
@@ -190,4 +190,4 @@ Exact names, best first. "Seen blocked" means a request from here was refused; t
 | `www.jardinmajorelle.com` | Closing time | Not tested |
 | `azharpark.com` | Hours and prices | Not tested |
 
-These give facts, not map points. The missing pins need an open map: `nominatim.openstreetmap.org` (seen blocked) would help most.
+These give facts, not map points. The missing pins need an open map: `nominatim.openstreetmap.org` is now allowed (one small lookup a second at most).
