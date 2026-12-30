@@ -37,7 +37,7 @@ export default function WalkCloseUp() {
   const pad = { paddingHorizontal: 20, paddingTop: insets.top + 76 };
   if (!w || !w.pts.length || recording) return (
     <View style={{ flex: 1, backgroundColor: c.look.land }}>
-      <LittleScene width={width} height={height} marker="walk" color={c.line} colors={c.scene} horizon={0.5} feet={0.9} />
+      <LittleScene width={width} height={height} marker="walk" color={c.line} horizon={0.5} feet={0.9} />
       <View style={{ position: 'absolute', left: 0, right: 0, top: 0, gap: 8, ...pad }}>
         <T color={c.look.skyText} style={BIG}>{recording ? 'It’ll keep.' : w ? 'It still counts.' : 'Not here.'}</T>
         <T color={c.look.skyText} style={{ fontSize: 18, lineHeight: 26, fontWeight: '600' }}>{recording ? 'Something is being recorded now. Watch this after you finish it.' : w ? `${w.steps ? `${w.steps.toLocaleString(deviceLocale())} steps, ` : ''}${fmtDuration(w.end - w.start)}. The phone had no clear place for this walk, so there’s no map of it.` : 'This walk is no longer on this phone.'}</T>

@@ -14,7 +14,11 @@ import { PlaceAddress } from './geocode';
 export function regionForTaggedPlace(place: Pick<C.PostPlace, 'id' | 'lonlat'>, address?: PlaceAddress | null, locality?: string): PostRegion | null {
   const fromMap = address ? regionFromAddress(address) : null;
   const { regions, places } = catalogue();
-  const id = catalogueEntryFor({ id: place.id })?.region ?? nearestRegionId(place.lonlat, places);
+  // a real travel region ("Fleurieu Peninsula") before a picks group ("Fleurieu"), so posts from one area stay together
+  const own = catalogueEntryFor({ id: place.id })?.region;
+  const isGroup = (x: string) => x.startsWith('picks-');
+  const id = own && !isGroup(own) ? own
+    : nearestRegionId(place.lonlat, places.filter((x) => !isGroup(x.region))) ?? own ?? nearestRegionId(place.lonlat, places);
   const r = id ? regions.find((x) => x.id === id) : null;
   // a picks group ("New Zealand: South Island (picks)") gathers places across a whole state: it is
   // not a destination, so the place's own map address is used when there is one

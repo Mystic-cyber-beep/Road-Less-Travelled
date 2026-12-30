@@ -42,4 +42,4 @@ appId: app.roadlesstravelled
 - tapOn: 'Leave'
 - runFlow: { file: confirm.yaml, env: { WORD: Leave } }
 - runFlow: { file: go.yaml, env: { LINK: 'roadlesstravelled:///' } }
-- runFlow: { when: { visible: 'Finish' }, file: finish.yaml }
+- runFlow: { when: { visible: { id: 'rec-finish' } }, file: finish.yaml }

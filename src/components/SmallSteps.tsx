@@ -6,15 +6,17 @@ import Svg, { Circle as Dot, Path } from 'react-native-svg';
 import { FIRST_WORDS, Moment, PastTrip, firstText, shareWords } from '../core/firsts';
 import { LonLat, bearing, bboxOf } from '../core/geo';
 import { WalkSpot, Area, along, footprints, ring, softArea, steady } from '../core/smallWalks';
+import { markDay } from '../core/postcard';
 import { viewOf } from '../core/tripStory';
 import { onFoot, spriteOf } from '../core/vehicleMarkers';
-import { ART } from '../data/markerArt';
 import { closeMoment, firstMoment, momentShown, setFirsts } from '../services/smallSteps';
+import { artOf, ready, useFigures } from '../services/figures';
 import { useLook } from '../services/mapLook';
 import { useApp } from '../state/store';
-import { cardShadow, useTheme } from '../theme';
+import { cardShadow, deviceLocale, useTheme } from '../theme';
 import { LittleScene } from './LittleScene';
 import { MapSource } from './MapSource';
+import { PostmarkArt } from './PostcardArt';
 import { BIG, Go, Quiet, Sky, usePage } from './PosterPage';
 import { IconButton, T } from './ui';
 
@@ -27,9 +29,11 @@ export const FEET = 0.72;
 export function Figure({ walk = true, heading = null, walking = false, size = 84, map = 0 }: { walk?: boolean; heading?: number | null; walking?: boolean; size?: number; /** the way the map is turned */ map?: number }) {
   const look = useLook(), [step, setStep] = useState(false);
   useEffect(() => { if (!walking || !walk) return; const id = setInterval(() => setStep((x) => !x), 380); return () => clearInterval(id); }, [walking, walk]);
-  const m = walk ? (look.walk === 'dot' ? 'walk' : look.walk) : look.drive === 'dot' ? 'car' : look.drive;
+  const own = walk ? (look.walk === 'dot' ? 'walk' : look.walk) : look.drive === 'dot' ? 'car' : look.drive;
+  useFigures(own); // a person they made is drawn once, then kept
+  const r = ready(own), m = r === 'dot' ? 'walk' : r;
   const pic = spriteOf(m, heading, map, walking && onFoot(m) ? (step ? 1 : 2) : 0);
-  return <Image source={ART[m === '4wd' ? 'fourwd' : m][pic.n]} resizeMode="contain" fadeDuration={0} style={{ width: size, height: size, transform: [{ rotate: `${pic.turn}deg` }] }} />;
+  return <Image source={artOf(m)[pic.n]} resizeMode="contain" fadeDuration={0} style={{ width: size, height: size, transform: [{ rotate: `${pic.turn}deg` }] }} />;
 }
 
 /** So many metres on the ground, as a line width at every zoom (never thinner than `least` on the screen). */
@@ -125,9 +129,13 @@ export function FirstTimeCard({ width }: { width: number }) {
       {/* a postcard to themselves: the words on the sky, the little figure on its road, and the shape of the trip for a stamp */}
       <View style={[{ width: W, height: H, padding: 10, borderRadius: 4, backgroundColor: '#FFFDF8', transform: [{ rotate: '-1.6deg' }] }, cardShadow(t)]}>
         <View style={{ width: pic, height: H - 20, overflow: 'hidden', borderRadius: 2 }}>
-          <LittleScene width={pic} height={H - 20} horizon={0.6} feet={0.96} marker={marker} color={c.line} colors={c.scene} size={Math.min(pic * 0.52, 190)} />
+          <LittleScene width={pic} height={H - 20} horizon={0.6} feet={0.96} marker={marker} color={c.line} size={Math.min(pic * 0.52, 190)} />
           <View style={{ position: 'absolute', left: 16, right: 96, top: 14 }}><T cap={1.2} color={c.look.skyText} style={BIG}>{w.title}</T></View>
           <Stamp line={m.trip.line} walk={m.trip.walk} />
+          {/* the day it happened, postmarked across the stamp; no town */}
+          <View style={{ position: 'absolute', right: 58, top: 78 }} accessible accessibilityLabel={`Postmarked ${new Date(m.trip.start).toLocaleDateString(deviceLocale(), { weekday: 'long', day: 'numeric', month: 'long' })}`}>
+            <Svg width={66} height={66} viewBox="-100 -100 200 200" style={{ transform: [{ rotate: '-10deg' }] }}><PostmarkArt day={markDay(m.trip.start, deviceLocale())} red /></Svg>
+          </View>
         </View>
         <IconButton icon="close" label="Close" size={48} bg="#FFFDF8" color="#33120A" style={{ position: 'absolute', right: -6, top: -14 }} onPress={() => { setM(null); closeMoment(m.moment).catch(() => {}); }} />
       </View>

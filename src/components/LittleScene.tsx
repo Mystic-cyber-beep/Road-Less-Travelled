@@ -2,19 +2,22 @@ import React, { useEffect, useId, useMemo, useState } from 'react';
 import { AccessibilityInfo, AppState, View } from 'react-native';
 import { Image } from 'expo-image';
 import Svg, { Circle, Defs, G, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
-import { MarkerId, onFoot } from '../core/vehicleMarkers';
-import { BIG } from '../data/bigArt';
+import { Marker, onFoot } from '../core/vehicleMarkers';
+import { bigOf, useBigFigure } from '../services/figures';
+import { useApp } from '../state/store';
 import { useTheme } from '../theme';
 
-/** Two of the approved poster looks: Red Earth by day, After dark at night. */
+/** The approved poster looks: Gulf by day, After dark at night, and Red Earth by day for people who picked those colours. */
 export const POSTER = {
-  day: { sky: ['#0F3B47', '#6E5F5B', '#F5B183'], sun: '#FFEBC4', land: '#BF4128', block: '#A3351F', sea: '#0F3B47', street: '#E08A66', edge: '#FFF3D9', ink: '#33120A', panel: '#FFF1DC', soft: '#F3D9B8', go: '#A8321A', goInk: '#FFF6E6', onSky: '#FFF3DE' },
-  night: { sky: ['#03121A', '#0F2F2C', '#4B8A72'], sun: '#F6EBC8', land: '#14332B', block: '#0F2A24', sea: '#082C40', street: '#4E7F6F', edge: '#04120F', ink: '#F1F6EA', panel: '#0E2922', soft: '#1D4438', go: '#FFC24A', goInk: '#2A1A00', onSky: '#F1F6EA' },
+  gulf: { sky: ['#5FBDBE', '#A9D9CE', '#FFEFC9'], sun: '#FFFFFF', land: '#F3E2BD', block: '#A3CCA6', sea: '#0B7F8C', street: '#E0AC58', edge: '#0B2F34', ink: '#0E3438', panel: '#FFF8E8', soft: '#F1E6CB', go: '#C93012', goInk: '#FFFFFF', onSky: '#0B2F34', glow: '#FFF8E8B3' },
+  red: { sky: ['#0F3B47', '#6E5F5B', '#F5B183'], sun: '#FFEBC4', land: '#BF4128', block: '#A3351F', sea: '#0F3B47', street: '#E08A66', edge: '#FFF3D9', ink: '#33120A', panel: '#FFF1DC', soft: '#F3D9B8', go: '#A8321A', goInk: '#FFF6E6', onSky: '#FFF3DE', glow: '#0A1C2299' },
+  night: { sky: ['#03121A', '#0F2F2C', '#4B8A72'], sun: '#F6EBC8', land: '#14332B', block: '#0F2A24', sea: '#0E4F6E', street: '#4E7F6F', edge: '#04120F', ink: '#F1F6EA', panel: '#0E2922', soft: '#1D4438', go: '#FFC24A', goInk: '#2A1A00', onSky: '#F1F6EA', glow: '#0A1C2299' },
 } as const;
-/** The same drawing in another poster look's colours. */
-export interface SceneColors { sky: readonly [string, string, string]; sun: string; land: string; block: string; sea: string; street: string; edge: string }
 export type Poster = (typeof POSTER)[keyof typeof POSTER];
-export const usePoster = (): Poster => (useTheme().dark ? POSTER.night : POSTER.day);
+export function usePoster(): Poster {
+  const { dark } = useTheme(), palette = useApp((s) => s.palette);
+  return dark ? POSTER.night : palette === 'earth' ? POSTER.red : POSTER.gulf;
+}
 
 /** The phone's "reduce motion" setting. */
 export function useStill(): boolean {
@@ -29,7 +32,7 @@ export function useStill(): boolean {
 }
 
 /** Your little person or vehicle, big. People take a few steps when they appear, then stand. */
-export function BigFigure({ marker, size, steps = 0 }: { marker: MarkerId; size: number; /** how many steps to take */ steps?: number }) {
+export function BigFigure({ marker, size, steps = 0 }: { marker: Marker; size: number; /** how many steps to take */ steps?: number }) {
   const still = useStill();
   const [n, setN] = useState(0);
   const walks = marker !== 'dot' && onFoot(marker);
@@ -40,15 +43,19 @@ export function BigFigure({ marker, size, steps = 0 }: { marker: MarkerId; size:
     const timer = setInterval(() => { k++; setN(k >= steps ? 0 : k); if (k >= steps || AppState.currentState === 'background') clearInterval(timer); }, 300);
     return () => clearInterval(timer);
   }, [marker, steps, walks, still]);
+  useBigFigure(marker);
   if (marker === 'dot') return null;
-  const art = BIG[marker];
+  const art = bigOf(marker);
   // both steps stay mounted, so changing feet never flashes
   return (
     <View style={{ width: size, height: size }}>
-      {art.map((src, i) => <Image key={i} source={src} contentFit="contain" style={{ position: 'absolute', width: size, height: size, opacity: i === (n ? 1 + (n % 2) : 0) ? 1 : 0 }} />)}
+      {art?.map((src, i) => <Image key={i} source={src} contentFit="contain" style={{ position: 'absolute', width: size, height: size, opacity: i === (n ? 1 + (n % 2) : 0) ? 1 : 0 }} />)}
     </View>
   );
 }
+
+/** How far down a person's picture their feet are. */
+export const FEET = 0.85;
 
 type P = [number, number]; // a made-up town, seen from the footpath: across, and how far away
 const wind = (z: number) => 0.62 * Math.sin((z - 1) * 0.75) * Math.min(1, z / 2.2);
@@ -63,11 +70,11 @@ const BLOCKS: P[][] = [[[0.75, 1.75], [1.75, 1.75], [2.1, 2.75], [0.95, 2.72]], 
  * A little poster of a town at your feet: the road behind you lit in your own colour, streets you
  * haven't been down either side. Drawn, not a map of anywhere.
  */
-export function LittleScene({ width, height, marker, color, horizon = 0.42, size, steps = 6, feet = 0.93, lit = true, colors }: {
-  width: number; height: number; marker: MarkerId; color: string;
-  /** how far down the picture the land begins */ horizon?: number; size?: number; steps?: number; /** how far down the figure stands */ feet?: number; lit?: boolean; colors?: SceneColors;
+export function LittleScene({ width, height, marker, color, horizon = 0.42, size, steps = 6, feet = 0.93, lit = true }: {
+  width: number; height: number; /** null: an empty road, to stand people on yourself */ marker: Marker | null; color: string;
+  /** how far down the picture the land begins */ horizon?: number; size?: number; steps?: number; /** how far down the figure stands */ feet?: number; lit?: boolean;
 }) {
-  const own = usePoster(), c: SceneColors = colors ?? own, key = useId().replace(/\W/g, '');
+  const c = usePoster(), key = useId().replace(/\W/g, '');
   const art = useMemo(() => {
     const hor = height * horizon, k = height * feet - hor, cx = width / 2, s = Math.max(120, Math.min(width, 460) * 0.42);
     const at = ([x, z]: P): string => `${(cx + (x * s) / z).toFixed(1)},${(hor + k / z).toFixed(1)}`;
@@ -80,7 +87,7 @@ export function LittleScene({ width, height, marker, color, horizon = 0.42, size
     };
   }, [width, height, horizon, feet]);
   const big = size ?? Math.min(height * 0.62, width * 0.72);
-  const foot = marker === 'dot' ? 0.5 : onFoot(marker) ? 0.86 : 0.77; // where the feet or wheels are in the picture
+  const foot = !marker || marker === 'dot' ? 0.5 : onFoot(marker) ? FEET : 0.77; // where the feet or wheels are in the picture
   return (
     <View style={{ width, height, overflow: 'hidden', backgroundColor: c.land }} accessible={false} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
       <Svg width={width} height={height}>
@@ -96,7 +103,7 @@ export function LittleScene({ width, height, marker, color, horizon = 0.42, size
         <Path d={art.road} fill={lit ? color : c.street} />
         <Rect x="0" y={art.hor} width={width} height={(height - art.hor) * 0.3} fill={`url(#far${key})`} />
       </Svg>
-      <View style={{ position: 'absolute', left: width / 2 - big / 2, top: height * feet - big * foot }}><BigFigure marker={marker} size={big} steps={steps} /></View>
+      {marker ? <View style={{ position: 'absolute', left: width / 2 - big / 2, top: height * feet - big * foot }}><BigFigure marker={marker} size={big} steps={steps} /></View> : null}
     </View>
   );
 }

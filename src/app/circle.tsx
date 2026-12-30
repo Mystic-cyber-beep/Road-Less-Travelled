@@ -47,7 +47,7 @@ export default function YourCircle() {
   if (!data) return <View style={{ flex: 1, backgroundColor: c0.look.land }}><Sky width={width} height={300} />{back}</View>;
   if (!c?.stages.length || !view) return (
     <View style={{ flex: 1, backgroundColor: c0.look.land }}>
-      <LittleScene width={width} height={height} marker="walk" color={c0.line} colors={c0.scene} horizon={0.5} feet={0.9} />
+      <LittleScene width={width} height={height} marker="walk" color={c0.line} horizon={0.5} feet={0.9} />
       <View style={{ position: 'absolute', left: 0, right: 0, top: 0, gap: 8, ...pad }}>
         <T color={sky} style={{ ...BIG, fontSize: 54, lineHeight: 54 }}>Your circle.</T>
         <T color={sky} style={{ fontSize: 18, lineHeight: 26, fontWeight: '600' }}>It starts with a walk of any size. A few laps of a garden is a good circle.</T>

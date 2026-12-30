@@ -174,7 +174,7 @@ export default function Profile() {
                 const pv = themeFor(p.id, t.dark);
                 const sel = palette === p.id;
                 return (
-                  <Pressable key={p.id} onPress={() => savePrefs({ palette: p.id })} accessibilityRole="radio" accessibilityState={{ checked: sel }}
+                  <Pressable key={p.id} testID={`colours-${p.id}`} onPress={() => savePrefs({ palette: p.id })} accessibilityRole="radio" accessibilityState={{ checked: sel }}
                     accessibilityLabel={`${p.name} colours: ${p.blurb}${sel ? ', chosen' : ''}`}
                     style={{ width: '47%', borderRadius: 14, borderWidth: sel ? 2.5 : 1, borderColor: sel ? t.cta : t.border, overflow: 'hidden', backgroundColor: pv.bg }}>
                     <View style={{ height: 34, backgroundColor: pv.header, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 10, gap: 6 }}>

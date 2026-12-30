@@ -1,12 +1,15 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router, useLocalSearchParams } from 'expo-router';
-import React, { useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, FlatList, Keyboard, Pressable, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Divider, T } from '../components/ui';
+import { BigRow, Divider, T } from '../components/ui';
+import { LonLat } from '../core/geo';
 import { fmtKm } from '../core/units';
 import { SearchHelp } from '../components/SearchHelp';
 import { usePlaceSearch } from '../hooks/usePlaceSearch';
+import { getHere } from '../services/exploreActions';
+import { searchCatalogue } from '../services/catalogue';
 import { FoundPlace, whereIs } from '../services/placeSearch';
 import { mapState } from '../state/mapState';
 import { store } from '../state/store';
@@ -25,9 +28,20 @@ export default function SearchScreen() {
   const search = (text: string) => { setQ(text); press(); };
   const choose = (p: FoundPlace) => {
     if (justChanged()) return;
-    store.set({ destination: { name: p.name, detail: p.detail, lonlat: p.lonlat, bbox: p.bbox } });
+    go(p);
+  };
+  const go = (p: Pick<FoundPlace, 'name' | 'lonlat'> & Partial<Pick<FoundPlace, 'detail' | 'bbox'>>) => {
+    store.set({ destination: { name: p.name, detail: p.detail ?? '', lonlat: p.lonlat, bbox: p.bbox } });
     if (from) router.dismissTo('/'); else router.back();
   };
+  // before anything is typed: a few checked places close by, one of each kind
+  const [here, setHere] = useState<LonLat | null>(me);
+  useEffect(() => { if (!me) getHere({ ask: false }).then((p) => p && setHere(p)).catch(() => {}); }, []);
+  const near = useMemo(() => {
+    if (!here) return [];
+    const kinds = new Set<string>();
+    return searchCatalogue({ tier: 'verified', near: here, kinds: ['beach', 'lookout', 'garden', 'waterfall', 'reserve'] }, 200).filter((p) => p.distance != null && p.distance < 60_000 && !!p.name && !kinds.has(p.kind) && !!kinds.add(p.kind)).slice(0, 3);
+  }, [here]);
 
   return (
     <View style={{ flex: 1, backgroundColor: t.bg, paddingTop: insets.top + 10 }}>
@@ -65,8 +79,14 @@ export default function SearchScreen() {
         ItemSeparatorComponent={() => <View style={{ marginLeft: 64 }}><Divider /></View>}
         ListEmptyComponent={
           q.trim().length < 2 ? (
-            <View style={{ padding: 24, gap: 8 }}>
-              <T variant="small" center>Search anywhere in the world. Pick a result to see which roads around it you’ve explored, then navigate there or plan an exploration route.</T>
+            <View style={{ paddingHorizontal: 20, paddingTop: 8, gap: 6 }}>
+              <T style={{ fontFamily: 'Barlow_700Bold', fontSize: 30, lineHeight: 34 }}>Where would you love to go?</T>
+              <T>Anywhere in the world. We’ll show you the roads around it you’ve been down, and the way there.</T>
+              {near.length ? <T variant="label" style={{ marginTop: 14 }}>Not far from you</T> : null}
+              {near.map((p) => <BigRow key={p.id} icon={iconFor(p.kind)} title={p.name!} sub={p.distance != null ? `${fmtKm(p.distance)} away` : undefined} onPress={() => go({ name: p.name!, lonlat: p.lonlat })} />)}
+              <T variant="label" style={{ marginTop: 14 }}>Not sure where?</T>
+              <BigRow icon="time" title="Tell us how long you’ve got" onPress={() => router.push('/how-long')} />
+              <BigRow icon="footsteps" title="A street you’ve never been down" onPress={() => router.push('/new-street')} />
             </View>
           ) : undefined
         }

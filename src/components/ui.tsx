@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { TRACING, touchWait, trace } from '../services/trace';
-import React, { ReactNode, createContext, useContext } from 'react';
+import React, { ReactNode, createContext, useContext, useState } from 'react';
 import {
   ActivityIndicator, Platform, Pressable, StyleProp, StyleSheet, Switch, Text, TextInput, TextInputProps, TextStyle, View, ViewStyle, useWindowDimensions,
 } from 'react-native';
@@ -63,11 +63,11 @@ const VARIANTS: Record<string, TextStyle> = {
  * The biggest words on a screen: a place's name, a page's name, a question. As big as the room allows without
  * breaking a word or running past `lines` lines (core/bigType.ts), at any text size setting.
  */
-export function BigTitle({ children, width, max = 60, lines = 3, color, style, label }: { children: string; /** room for the words; the screen less 40 when left out */ width?: number; max?: number; lines?: number; color?: string; style?: StyleProp<TextStyle>; label?: string }) {
+export function BigTitle({ children, width, max = 60, min, lines = 3, color, style, label }: { children: string; /** room for the words; the screen less 40 when left out */ width?: number; max?: number; min?: number; lines?: number; color?: string; style?: StyleProp<TextStyle>; label?: string }) {
   const t = useTheme();
   const onHeader = useContext(HeaderCtx);
   const { width: screen, fontScale } = useWindowDimensions();
-  const size = bigSize(children, width ?? screen - 40, { max, lines, scale: Math.min(fontScale, 1.25) });
+  const size = bigSize(children, width ?? screen - 40, { max, min, lines, scale: Math.min(fontScale, 1.25) });
   return (
     <Text accessibilityRole="header" accessibilityLabel={label} maxFontSizeMultiplier={1.25} numberOfLines={lines + 1}
       style={[big(size, Math.round(size * 1.02)), { color: color ?? (onHeader ? t.headerText : t.text), paddingBottom: Math.ceil(size * 0.07) }, style]}>{children}</Text>
@@ -89,9 +89,9 @@ export function Card({ children, style, onPress, label }: { children: ReactNode;
 
 const inkOn = (hex: string) => { const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)); return r * 0.299 + g * 0.587 + b * 0.114 > 140 ? '#1B1206' : '#FFFFFF'; };
 
-export function Button({ title, onPress, icon, kind = 'primary', size = 'md', disabled, loading, style, color }: {
+export function Button({ title, onPress, icon, kind = 'primary', size = 'md', disabled, loading, style, color, testID }: {
   title: string; onPress?: (e?: any) => void; icon?: IconName; kind?: 'primary' | 'secondary' | 'ghost' | 'danger' | 'accent' | 'cta' | /** solid and light: the main button on a photo or a coloured band */ 'paper';
-  size?: 'md' | 'lg' | 'xl' | 'sm'; disabled?: boolean; loading?: boolean; style?: StyleProp<ViewStyle>; color?: string;
+  size?: 'md' | 'lg' | 'xl' | 'sm'; disabled?: boolean; loading?: boolean; style?: StyleProp<ViewStyle>; color?: string; /** the phone walkthroughs press it by this, whatever its words say (tools/live-test) */ testID?: string;
 }) {
   const t = useTheme();
   const bg = color ?? { primary: t.primary, secondary: t.cardAlt, ghost: 'transparent', danger: t.danger, accent: t.accent, cta: t.cta, paper: PAPER.bg }[kind];
@@ -100,6 +100,7 @@ export function Button({ title, onPress, icon, kind = 'primary', size = 'md', di
   const fs = { sm: 14, md: 16, lg: 19, xl: 21 }[size];
   return (
     <Pressable
+      testID={testID}
       hitSlop={size === 'sm' ? { top: 4, bottom: 4 } : undefined}
       accessibilityRole="button"
       accessibilityLabel={title}
@@ -120,12 +121,13 @@ export function Button({ title, onPress, icon, kind = 'primary', size = 'md', di
   );
 }
 
-export function IconButton({ icon, onPress, label, size = 48, color, bg, style, badge }: {
-  icon: IconName; onPress?: () => void; label: string; size?: number; color?: string; bg?: string; style?: StyleProp<ViewStyle>; badge?: boolean;
+export function IconButton({ icon, onPress, label, size = 48, color, bg, style, badge, testID }: {
+  testID?: string; icon: IconName; onPress?: () => void; label: string; size?: number; color?: string; bg?: string; style?: StyleProp<ViewStyle>; badge?: boolean;
 }) {
   const t = useTheme();
   return (
     <Pressable
+      testID={testID}
       accessibilityRole="button"
       accessibilityLabel={label}
       onPress={onPress}
@@ -144,11 +146,11 @@ export function IconButton({ icon, onPress, label, size = 48, color, bg, style, 
 }
 
 /** The one next to the main button: a big square with a picture, for the second thing people do here. */
-export function SquareButton({ icon, label, onPress, on, loading, kind = 'secondary' }: { icon: IconName; label: string; onPress?: () => void; on?: boolean; loading?: boolean; kind?: 'secondary' | 'paper' }) {
+export function SquareButton({ icon, label, onPress, on, loading, kind = 'secondary', testID }: { testID?: string; icon: IconName; label: string; onPress?: () => void; on?: boolean; loading?: boolean; kind?: 'secondary' | 'paper' }) {
   const t = useTheme();
   const bg = on ? t.text : kind === 'paper' ? PAPER.bg : t.cardAlt, fg = on ? t.bg : kind === 'paper' ? PAPER.ink : t.text;
   return (
-    <Pressable onPress={onPress} disabled={loading} accessibilityRole="button" accessibilityLabel={label} accessibilityState={on === undefined ? undefined : { selected: on }}
+    <Pressable testID={testID} onPress={onPress} disabled={loading} accessibilityRole="button" accessibilityLabel={label} accessibilityState={on === undefined ? undefined : { selected: on }}
       style={({ pressed }) => [{ width: 60, minHeight: 60, borderRadius: 18, backgroundColor: bg, alignItems: 'center', justifyContent: 'center' }, pressed && { opacity: 0.8 }]}>
       {loading ? <ActivityIndicator color={fg} /> : <Ionicons name={icon} size={25} color={fg} />}
     </Pressable>
@@ -156,18 +158,18 @@ export function SquareButton({ icon, label, onPress, on, loading, kind = 'second
 }
 
 /** One way on, in big plain words with a line under it: no box, no border. For menus and "more" sheets. */
-export function BigRow({ title, sub, onPress, icon, right, label }: { title: string; sub?: string; onPress: () => void; icon?: IconName; right?: ReactNode; label?: string }) {
+export function BigRow({ title, sub, onPress, icon, right, label, testID }: { testID?: string; title: string; sub?: string; onPress: () => void; icon?: IconName; right?: ReactNode; label?: string }) {
   const t = useTheme();
   const onHeader = useContext(HeaderCtx);
   return (
-    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={label ?? (sub ? `${title}, ${sub}` : title)}
+    <Pressable testID={testID} onPress={onPress} accessibilityRole="button" accessibilityLabel={label ?? (sub ? `${title}, ${sub}` : title)}
       style={({ pressed }) => [{ flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 60, paddingVertical: 9 }, pressed && { opacity: 0.6 }]}>
       {icon ? <Ionicons name={icon} size={25} color={onHeader ? t.headerText : t.primary} /> : null}
       <View style={{ flex: 1 }}>
         <T variant="displaySm">{title}</T>
         {sub ? <T variant="small">{sub}</T> : null}
       </View>
-      {right ?? <Ionicons name="chevron-forward" size={20} color={onHeader ? t.headerMuted : t.muted} />}
+      {right === undefined ? <Ionicons name="chevron-forward" size={20} color={onHeader ? t.headerMuted : t.muted} /> : right}
     </Pressable>
   );
 }
@@ -209,6 +211,22 @@ export function Section({ title, children, right, style }: { title?: string; chi
         </Row>
       ) : null}
       {children}
+    </View>
+  );
+}
+
+/** Words most people only need once: one line to tap, and the rest opens under it. Never put a switch or a setting in here. */
+export function Fold({ title, children, open: first = false }: { title: string; children: ReactNode; open?: boolean }) {
+  const t = useTheme();
+  const [open, setOpen] = useState(first);
+  return (
+    <View style={{ borderRadius: radius.lg, backgroundColor: t.card, overflow: 'hidden', borderWidth: t.dark ? 1 : 0, borderColor: t.border }}>
+      <Pressable onPress={() => setOpen(!open)} accessibilityRole="button" accessibilityLabel={title} accessibilityState={{ expanded: open }}
+        style={({ pressed }) => [{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 60, paddingHorizontal: 16, paddingVertical: 10 }, pressed && { opacity: 0.6 }]}>
+        <T style={{ flex: 1, fontFamily: 'Barlow_700Bold', fontSize: 19, lineHeight: 24 }}>{title}</T>
+        <Ionicons name={open ? 'chevron-up' : 'chevron-down'} size={22} color={t.muted} />
+      </Pressable>
+      {open ? <View style={{ paddingHorizontal: 16, paddingBottom: 16, gap: 10 }}>{children}</View> : null}
     </View>
   );
 }

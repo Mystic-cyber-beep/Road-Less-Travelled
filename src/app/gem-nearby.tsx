@@ -5,7 +5,6 @@ import { PinButton } from '../components/PinButton';
 import { PlacePhoto } from '../components/PlacePhoto';
 import { ReportPlaceButton } from '../components/ReportPlace';
 import { TierLine } from '../components/TierLine';
-import { useThemeStatusBar } from '../components/brand';
 import { Button, Card, Row, T } from '../components/ui';
 import { LonLat } from '../core/geo';
 import { fmtMin } from '../core/gemFit';
@@ -18,11 +17,11 @@ import { directionsTo, openLiveMap } from '../services/placeActions';
 import { useReports } from '../services/placeReports';
 import { mapState } from '../state/mapState';
 import { fmtKm, radius, useTheme } from '../theme';
+import { placeParam } from '../services/placeGallery';
 
 /** "We have a couple of hours, where do we go from here?" Verified places only, three at a time. */
 export default function GemNearby() {
   const t = useTheme();
-  useThemeStatusBar();
   const { width } = useWindowDimensions();
   const reports = useReports();
   const [minutes, setMinutes] = useState(120);
@@ -72,14 +71,10 @@ export default function GemNearby() {
 
   return (
     <ScrollView style={{ flex: 1, backgroundColor: t.bg }} contentContainerStyle={{ padding: 16, gap: 14, paddingBottom: 48 }}>
-      <View style={{ gap: 4 }}>
-        <T variant="display">Where to from here?</T>
-        <T variant="small">Only places we’ve checked, or that two separate records confirm.</T>
-      </View>
-      <T variant="label">Time for the whole outing</T>
-      <Row gap={8} style={{ marginTop: -6 }}>
+      <T style={{ fontSize: 17, lineHeight: 24, fontWeight: '600' }}>Look around somewhere else on the map, or count the places that need a 4WD. How long have you got in all?</T>
+      <Row gap={8}>
         {GEM_TIMES.map((g) => (
-          <Pressable key={g.min} onPress={() => setMinutes(g.min)} accessibilityRole="radio" accessibilityState={{ selected: minutes === g.min }} accessibilityLabel={`${g.label} in all`}
+          <Pressable key={g.min} testID={`time-${g.min}`} onPress={() => setMinutes(g.min)} accessibilityRole="radio" accessibilityState={{ selected: minutes === g.min }} accessibilityLabel={`${g.label} in all`}
             style={{ flex: 1, alignItems: 'center', justifyContent: 'center', minHeight: 48, paddingHorizontal: 4, paddingVertical: 6, borderRadius: radius.pill, backgroundColor: minutes === g.min ? t.primary : t.card, borderWidth: 1, borderColor: minutes === g.min ? t.primary : t.border }}>
             <T center cap={1.25} numberOfLines={2} style={{ fontWeight: '800', color: minutes === g.min ? t.primaryText : t.text }}>{g.label}</T>
           </Pressable>
@@ -153,7 +148,7 @@ function GemCard({ g, width, longer }: { g: Gem; width: number; longer?: boolean
         ) : null}
         <Row gap={8} style={{ marginTop: 4 }}>
           <Button title="Directions" icon="navigate" style={{ flex: 1.25 }}
-            onPress={() => (g.arrival ? openDirections(g.arrival.lonlat, { names: [placeLabel(g.place)], arrival: g.arrival.label }) : directionsTo(g.place))} />
+            onPress={() => (g.arrival ? openDirections(g.arrival.lonlat, { names: [placeLabel(g.place)], arrival: g.arrival.label, place: placeParam(g.place) }) : directionsTo(g.place))} />
           <PinButton source={{ kind: 'place', place: g.place }} kind="secondary" size="md" style={{ flex: 1 }} />
         </Row>
         <T variant="small" color={g.arrival ? t.muted : t.accentText}>{g.arrival ? `Directions go to ${g.arrival.label}${/^OpenStreetMap/.test(g.arrival.source) ? ' (the nearest public car park on the map)' : ' (checked)'}, not the ${k.label.toLowerCase()} itself.` : g.walk || /car ?park|parking|trailhead|track/i.test(g.access ?? '') ? 'The car park isn’t confirmed in the app yet: maps will go to the place itself, so follow the signs to the car park.' : 'Maps will go to the place itself; check where to park.'}</T>

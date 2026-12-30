@@ -9,7 +9,9 @@ import { USER_AGENT } from './roadData';
  * so the service can be changed, or removed, without touching them. With none chosen there is no route:
  * never a straight line, never a guess.
  */
-export interface RouteRequest { from: LonLat; to: LonLat; /** the way the car is facing, so a new route doesn't begin with a U-turn */ heading?: number | null; walk?: boolean; /** a new route on the way: use only what's already on the phone where that's possible */ again?: boolean }
+/** What someone would like the way to be: roads they've never been on, and dirt roads being welcome. */
+export interface RoutePrefs { fresh?: boolean; dirt?: boolean }
+export interface RouteRequest { prefs?: RoutePrefs; from: LonLat; to: LonLat; /** the way the car is facing, so a new route doesn't begin with a U-turn */ heading?: number | null; walk?: boolean; /** a new route on the way: use only what's already on the phone where that's possible */ again?: boolean }
 export interface RouteProvider { /** shown before asking: who is told the start and the end */ name: string; /** worked out here: nobody is told anything */ onPhone?: boolean; route(r: RouteRequest, signal?: AbortSignal, onProgress?: (done: number, of: number) => void): Promise<Route> }
 
 /** Why there's no route, for saying so plainly. */

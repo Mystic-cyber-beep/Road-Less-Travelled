@@ -1,10 +1,11 @@
 import { useFocusEffect } from 'expo-router';
 import React, { useCallback, useEffect, useState } from 'react';
 import { Alert, ScrollView, View } from 'react-native';
-import { Button, Card, Divider, Empty, Input, Progress, Row, Section, T } from '../components/ui';
+import { Button, Card, Divider, Input, Progress, Row, Section, T } from '../components/ui';
 import { roadCacheSize } from '../services/roadData';
 import { Ionicons } from '@expo/vector-icons';
 import { OfflineRegion, deleteRegion, downloadRegion, listRegions, onOfflineChange, placesPackStatus, regionTooLarge } from '../services/offline';
+import { openLiveMap } from '../services/placeActions';
 import { useWanderer } from '../services/wanderer';
 import { mapState } from '../state/mapState';
 import { WANDER_AMBER, fmtDate, useTheme } from '../theme';
@@ -39,9 +40,8 @@ export default function Offline() {
 
   return (
     <ScrollView style={{ backgroundColor: t.bg }} contentContainerStyle={{ padding: 16, paddingBottom: 40 }} keyboardShouldPersistTaps="handled">
-      <T color={t.muted}>
-        Heading somewhere without reception? Download the area first (on Wi-Fi). The map, Surprise Me and exploration routes then work offline. Drives are always recorded offline anyway — roads get coloured once the road data is available.
-      </T>
+      <T style={{ fontSize: 17, lineHeight: 24, fontWeight: '600' }}>Going somewhere without reception? Save that part of the map before you leave, on Wi-Fi. The map and new routes there keep working.</T>
+      <T color={t.muted} style={{ marginTop: 6 }}>Your trips are always recorded without reception. Their roads light up once you’re back online.</T>
       <Card style={{ marginTop: 14, gap: 6 }}>
         <Row style={{ justifyContent: 'space-between' }}>
           <Row gap={8}><Ionicons name="sparkles" size={16} color={WANDER_AMBER} /><T style={{ fontWeight: '800' }}>Offline discovery packs</T></Row>
@@ -49,18 +49,19 @@ export default function Offline() {
         </Row>
         <T variant="small">{wanderer ? 'Downloads also save the places worth exploring in the area, so Nearby and place pins work without reception.' : 'With Wanderer, downloads also save places worth exploring for the whole area.'}</T>
       </Card>
-      <Section title="Download the area on the Explore map">
+      <Section title="Save a part of the map">
         <Card style={{ gap: 12 }}>
           {bbox ? (
             <T variant="small">
               Area: {((bbox.maxLon - bbox.minLon) * 91).toFixed(0)} × {((bbox.maxLat - bbox.minLat) * 111).toFixed(0)} km
-              {tooBig ? ' — too big; zoom the Explore map in a little first.' : ''}
+              {tooBig ? ' is too big. Zoom your map in a little first.' : ''}
             </T>
           ) : (
-            <T variant="small">Open the Explore map and move it to the area you want first.</T>
+            <T>Open your map and move it to where you’re going. Then come back here to save it.</T>
           )}
-          <Input value={name} onChangeText={setName} placeholder="Name, e.g. Flinders Ranges trip" />
-          <Button title="Download this area" icon="download" disabled={!bbox || tooBig || !name.trim()} onPress={async () => {
+          {!bbox || tooBig ? <Button title="Open my map" icon="map" onPress={openLiveMap} /> : null}
+          {bbox ? <Input value={name} onChangeText={setName} placeholder="Name, e.g. Flinders Ranges trip" /> : null}
+          {bbox ? <Button title="Download this area" icon="download" disabled={!bbox || tooBig || !name.trim()} onPress={async () => {
             try {
               await downloadRegion(name.trim(), bbox!);
               setName('');
@@ -68,7 +69,7 @@ export default function Offline() {
             } catch (e: any) {
               Alert.alert('Offline maps', e?.message ?? String(e));
             }
-          }} />
+          }} /> : null}
         </Card>
       </Section>
       <Section title="Downloaded areas">
@@ -103,7 +104,7 @@ export default function Offline() {
             })}
           </Card>
         ) : (
-          <Empty icon="cloud-download" title="No offline areas yet" text="Downloaded areas will appear here." />
+          <T color={t.muted} style={{ paddingHorizontal: 4 }}>None yet. The ones you save are listed here.</T>
         )}
       </Section>
       {cache ? <T variant="small" center style={{ marginTop: 20 }}>Road data stored on this phone: {cache.tiles} tiles · {(cache.bytes / 1e6).toFixed(1)} MB</T> : null}

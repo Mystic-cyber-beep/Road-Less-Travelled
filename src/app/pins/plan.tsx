@@ -1,4 +1,3 @@
-import { useThemeStatusBar } from '../../components/brand';
 import { Ionicons } from '@expo/vector-icons';
 import { router, useLocalSearchParams } from 'expo-router';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
@@ -36,7 +35,6 @@ export default function PlanFromBoard() {
   const { width } = useWindowDimensions();
   const { id, minutes: m0, mode: mode0 } = useLocalSearchParams<{ id: string; minutes?: string; mode?: Mode }>();
   const s = usePins();
-  useThemeStatusBar();
   const board = s.boards.find((b) => b.id === id) ?? null;
   const pins = useMemo(() => (board ? boardPins(s, board.id) : []), [s, board]);
   const [minutes, setMinutes] = useState(Number(m0) || 180);

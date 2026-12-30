@@ -67,7 +67,7 @@ function Start({ onGo }: { onGo: () => void }) {
   const marker = who === 'walk' ? (look.walk === 'dot' ? 'walk' : look.walk) : look.drive === 'dot' ? 'car' : look.drive, big = fontScale > 1.4;
   return (
     <View style={{ flex: 1, backgroundColor: c.look.land }}>
-      <LittleScene width={width} height={height} horizon={wide ? 0.5 : 0.44} feet={wide ? 0.9 : 0.69} marker={marker} color={c.line} colors={c.scene} size={Math.min(width * 0.58, height * (big ? 0.2 : 0.3))} />
+      <LittleScene width={width} height={height} horizon={wide ? 0.5 : 0.44} feet={wide ? 0.9 : 0.69} marker={marker} color={c.line} size={Math.min(width * 0.58, height * (big ? 0.2 : 0.3))} />
       <ScrollView style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 }} contentContainerStyle={{ flexGrow: 1, justifyContent: 'space-between', paddingTop: insets.top + 76, paddingBottom: insets.bottom + 16, paddingHorizontal: 16, gap: 24 }}>
         <T cap={1.15} color={c.look.skyText} style={{ ...BIG, fontSize: width < 350 ? 42 : 56, lineHeight: width < 350 ? 43 : 56, letterSpacing: -1.8, paddingHorizontal: 4 }}>{'Left, right or straight?'}</T>
         <View style={{ gap: 10, width: '100%', maxWidth: 560, alignSelf: 'center' }}>

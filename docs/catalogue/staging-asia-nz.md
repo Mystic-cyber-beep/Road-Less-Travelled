@@ -10,6 +10,8 @@ These places were **waiting for the lead to check**; the second round below says
 
 **No photos were added**: Wikimedia Commons and Openverse both answered "too many requests", so the search stopped there.
 
+**Third round, 30 December:** 18 more are in the app. Ubud gains Museum Puri Lukisan, Neka Art Museum and ARMA (their hours come from the map, and each note says so; allow about 45 minutes inside, so they suit a little over an hour, not one hour). Queenstown gains the Lake Dispute Walkway and Peregrine Loop. Ten short, easy New Zealand stops were added: Rainbow Falls, Manginangina Kauri Walk, Whakapapa Nature Walk, Aratiatia Rapids, Roaring Billy Falls, Ōkārito Wetland Walk, Lake Gunn Nature Walk, Alpine Nature Walk, Hawkes Lookout and Lake Rotoroa Nature Walk. Nantucket gains three small town parks. Two more are waiting: North Head (gate times and parking) and the Waiotapu Boardwalk (which car park). Left out because the official page says they are closed: Bowen Falls Walk and the boardwalk at Carter Scenic Reserve.
+
 **Waiting in Bali**
 
 | Place | What is missing |
@@ -22,16 +24,11 @@ These places were **waiting for the lead to check**; the second round below says
 | Pura Batu Ngaus and Cemagi Beach | Only motorbike parking is mapped, and the page does not say whether visitors may enter the temple. |
 | Nungnung Waterfall | It needs the car park point, the price, and the time the steps take. |
 | Yeh Pulu reliefs | No official page of its own was found; it needs hours, price and the way in. |
-| Museum Puri Lukisan, Ubud | The official page was read but gives no opening hours or price, and the place’s own site was not reachable. It would be a good one-hour choice from Ubud. |
-| Neka Art Museum, Ubud | The official page was read but gives no opening hours or price, and the place’s own site was not reachable. It would be a good one-hour choice from Ubud. |
-| Agung Rai Museum of Art (ARMA), Ubud | The official page was read but gives no opening hours or price, and the place’s own site was not reachable. |
 
 **Waiting around Queenstown and Auckland** (`new-zealand-lakes-auckland.json`)
 
 | Place | What is missing |
 | --- | --- |
-| Lake Dispute Walkway | A car park is mapped about where the page says, but nothing yet proves it is the one opposite the track. |
-| Peregrine Loop Track, Gibbston | It needs a map point for the winery car park. |
 | Mt Crichton Loop Track | Wait until the bridge is replaced. |
 | Okura Bush Walkway | It needs the Stillwater car park point and the time for the open half. |
 | Rangitoto Summit Track | The app cannot yet count ferry times, so it would promise an outing that does not fit. |

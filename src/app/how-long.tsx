@@ -18,6 +18,7 @@ import { openDirections } from '../services/navigation';
 import { directionsTo } from '../services/placeActions';
 import { toast } from '../state/store';
 import { Theme, useTheme } from '../theme';
+import { placeParam } from '../services/placeGallery';
 
 const TIMES = [{ m: 30, label: '30 min' }, { m: 60, label: '1 hour' }, { m: 120, label: '2 hours' }, { m: 240, label: '4 hours' }];
 
@@ -62,7 +63,7 @@ export default function HowLong() {
           <>
             <T style={{ ...words, marginBottom: 6 }}>We’ll find places near you that fit, with time to get there, look around and get back.</T>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
-              {TIMES.map((x) => <Tile key={x.m} t={t} label={x.label} onPress={() => pick(x.m)} />)}
+              {TIMES.map((x) => <Tile key={x.m} testID={`time-${x.m}`} t={t} label={x.label} onPress={() => pick(x.m)} />)}
             </View>
             {picked === 'by' ? (
               <View style={{ borderRadius: 22, backgroundColor: t.card, padding: 14, gap: 12 }}>
@@ -114,8 +115,8 @@ export default function HowLong() {
   );
 }
 
-const Tile = ({ t, label, onPress, wide }: { t: Theme; label: string; onPress: () => void; wide?: boolean }) => (
-  <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={label} style={({ pressed }) => [{ minHeight: wide ? 60 : 84, borderRadius: 22, backgroundColor: wide ? t.card : t.cta, alignItems: 'center', justifyContent: 'center', padding: 10 }, wide ? null : { flexBasis: '45%', flexGrow: 1 }, pressed && { opacity: 0.85 }]}>
+const Tile = ({ t, label, onPress, wide, testID }: { testID?: string; t: Theme; label: string; onPress: () => void; wide?: boolean }) => (
+  <Pressable testID={testID} onPress={onPress} accessibilityRole="button" accessibilityLabel={label} style={({ pressed }) => [{ minHeight: wide ? 60 : 84, borderRadius: 22, backgroundColor: wide ? t.card : t.cta, alignItems: 'center', justifyContent: 'center', padding: 10 }, wide ? null : { flexBasis: '45%', flexGrow: 1 }, pressed && { opacity: 0.85 }]}>
     <T cap={1.3} center style={{ color: wide ? t.text : t.ctaText, fontFamily: 'Barlow_700Bold', fontSize: wide ? 20 : 27, lineHeight: wide ? 25 : 32 }}>{label}</T>
   </Pressable>
 );
@@ -148,7 +149,7 @@ function FitCard({ f, deadline, width, tall, on, onRemind }: { f: Fits; deadline
         </View>
       </View>
       <View style={{ padding: 14, gap: 6 }}>
-        <Pressable onPress={() => (gem.arrival && !gem.place.route ? openDirections(gem.arrival.lonlat) : directionsTo(gem.place))} accessibilityRole="button" accessibilityLabel={`Take me there: ${name}`} accessibilityHint="Opens directions in your maps app"
+        <Pressable onPress={() => (gem.arrival && !gem.place.route ? openDirections(gem.arrival.lonlat, { names: [name], arrival: gem.arrival.label, place: placeParam(gem.place) }) : directionsTo(gem.place))} accessibilityRole="button" accessibilityLabel={`Take me there: ${name}`} accessibilityHint="Opens directions in your maps app"
           style={({ pressed }) => [{ minHeight: 60, borderRadius: 18, backgroundColor: t.cta, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 10, padding: 10 }, pressed && { opacity: 0.88 }]}>
           <Ionicons name="navigate" size={22} color={t.ctaText} /><T cap={1.3} center style={{ color: t.ctaText, fontFamily: 'Barlow_700Bold', fontSize: 20, lineHeight: 25, flexShrink: 1 }}>Take me there</T>
         </Pressable>

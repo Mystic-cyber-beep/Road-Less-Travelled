@@ -110,13 +110,12 @@ adb shell appops set app.roadlesstravelled android:mock_location allow > /dev/nu
 GEO=$!
 adb shell am start -W -n app.roadlesstravelled/.MainActivity > /dev/null
 sleep 8
-if tap "Let.s go"; then
-  sleep 2; tap "e\.g\. Sam" && adb shell input text "Kara"; adb shell input keyevent KEYCODE_BACK
-  sleep 1; tap "^Next" ; sleep 3; tap "^Next"; sleep 3
-  tap "Skip for now"; sleep 6
+if tap "#welcome-go"; then
+  sleep 2; tap "#welcome-name" && adb shell input text "Kara"; adb shell input keyevent KEYCODE_BACK; sleep 1
+  for k in 1 2 3 4 5 6; do maybe "#welcome-skip" && break; maybe "#welcome-next"; sleep 2; done; sleep 6
 fi
 # Home: the parked, cold-launch adventure hub (brand masthead, real photo, Explore, your map)
-to_map() { tap "^Open the live map|^Open map" > /dev/null && sleep 4; }
+to_map() { maybe "#home-map" && sleep 3; }
 appshot 4-home 20
 adb shell input swipe 540 1700 540 500 600; sleep 2; appshot 4-home-2 2
 adb shell input swipe 540 700 540 1900 300; sleep 1
@@ -172,7 +171,7 @@ plan_wait() { for i in $(seq 1 96); do rm -f /tmp/ui.xml; adb shell rm -f /sdcar
 seek() { for k in 1 2 3 4 5 6 7; do rm -f /tmp/ui.xml; adb shell rm -f /sdcard/ui.xml; adb shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1; adb pull /sdcard/ui.xml /tmp/ui.xml > /dev/null 2>&1; if xy=$(python3 "$DIR/ui.py" /tmp/ui.xml "$1" 2>/dev/null); then adb shell input tap $xy; return 0; fi; [ $k = 7 ] || { adb shell input swipe 24 1500 24 800 400; sleep 1; }; done; tap "$1"; }
 # a locked Wanderer screen: open the features with the test build's own switch, and come back
 # (the switch by its label: the words beside it start the same and do nothing when pressed)
-unlock() { if adb exec-out uiautomator dump /dev/tty 2>/dev/null | grep -qi "Part of Wanderer"; then tap "^See Wanderer"; sleep 4; seek "\|Open every Wanderer feature\$"; sleep 1; adb shell input keyevent KEYCODE_BACK; sleep 3; fi; return 0; }
+unlock() { if adb exec-out uiautomator dump /dev/tty 2>/dev/null | grep -qi "Part of Wanderer"; then tap "^See what Wanderer"; sleep 4; seek "\|Open every Wanderer feature\$"; sleep 1; adb shell input keyevent KEYCODE_BACK; sleep 3; fi; return 0; }
 swipe_up() { adb shell input swipe 24 1900 24 700 400; sleep 2; }
 # sample journeys need their roads downloaded and matched first (logged when ready)
 open_link brand 4 && appshot 4-brand 2 && swipe_up && appshot 4-brand-2 1; back
@@ -465,7 +464,7 @@ no_keys; back; to_top; tap "^Worldwide$" ; sleep 2; appshot 59-feed-cleared 1
 
 # ---- Release blocker (25 Dec 15:31): verified-only recommendations, hidden gem nearby, report wrong place ----
 geo_now; open_link gem-nearby 6 && appshot 81-gem-nearby 3 && swipe_up && appshot 81-gem-nearby-2 1
-to_top; tap "^Half day in all" && sleep 4 && appshot 81-gem-halfday 1
+to_top; tap "#time-240" && sleep 4 && appshot 81-gem-halfday 1
 seek "^Show me something different" && sleep 3 && to_top && appshot 81-gem-different 1
 seek "^Report wrong place: " && sleep 2 && appshot 82-report-sheet 1 && tap "^Not what it says" && sleep 1 && tap "^Report and hide it" && sleep 3 && appshot 82-report-hidden 1
 back; tap "^Discover\|" && sleep 3 && to_top && tap "^Nearby" ; to_top; appshot 83-discover-verified 4 && swipe_up && appshot 83-discover-verified-2 1
@@ -479,7 +478,7 @@ gem_at 138.6178 -35.5520 victor-harbor; gem_at 137.2100 -35.7700 kangaroo-island
 # 18:50 QA: the whole outing (drive both ways, walk both ways, time there); half day; 4WD; and from a browsed
 # map area (north Bali) while the phone is in Adelaide: the origin is chosen, never silently swapped
 for i in 1 2 3; do adb emu geo fix 138.6007 -34.9285 > /dev/null 2>&1; sleep 2; done
-open_link gem-nearby 8; tap "^Half day" && sleep 4 && appshot 84-gem-fit-halfday 1; tap "^Ordinary car" && sleep 4 && appshot 84-gem-4wd 1
+open_link gem-nearby 8; tap "#time-240" && sleep 4 && appshot 84-gem-fit-halfday 1; tap "^Ordinary car" && sleep 4 && appshot 84-gem-4wd 1
 back; tap "^Home\\|" ; to_map; tap "Search a place or address" && sleep 2 && adb shell input text "Munduk" && sleep 8 && tap "^Munduk" && sleep 8
 open_link gem-nearby 8; tap "^This map area" && sleep 6 && appshot 84-gem-from-map-bali 1; back
 for i in 1 2 3; do adb emu geo fix 138.80 -35.02 > /dev/null 2>&1; sleep 2; done; back

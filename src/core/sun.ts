@@ -40,3 +40,10 @@ export function fmtClock(d: Date, timeZone?: string): string {
   try { return d.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit', ...(timeZone ? { timeZone } : {}) }); }
   catch { return d.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' }); }
 }
+
+/** Is it dark there: before the sun is up or after it has set. Unknown (midnight sun, polar night) counts as light. */
+export function sunDown([lon, lat]: LonLat, now: Date): boolean {
+  // the day asked about may be yesterday or tomorrow there, so each is looked at
+  for (const d of [-1, 0, 1]) { const s = sunTimes(lon, lat, new Date(now.getTime() + d * 86_400_000)); if (s && now >= s.rise && now < s.set) return false; }
+  return !!sunTimes(lon, lat, now);
+}

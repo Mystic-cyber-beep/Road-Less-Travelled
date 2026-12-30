@@ -332,6 +332,13 @@ export async function removePhoto(id: string): Promise<void> {
 }
 
 // ───────────────────────── reading a story
+export interface PhotoStop { id: string; boardId: string; lonlat: LonLat; name: string | null; uri: string }
+/** Stops with a photo and a known spot, newest first: the first photo of each, for standing on the map. */
+export async function photoStops(limit = 60): Promise<PhotoStop[]> {
+  const rows = await (await db()).getAllAsync<any>(`SELECT e.id, e.board_id, e.lon, e.lat, e.title, (SELECT m.file FROM trip_media m WHERE m.event_id = e.id AND m.kind = 'photo' ORDER BY m.ord LIMIT 1) AS file
+    FROM trip_events e WHERE e.hidden = 0 AND e.lon IS NOT NULL AND e.lat IS NOT NULL ORDER BY e.updated_at DESC LIMIT ?`, limit);
+  return rows.filter((r) => r.file).map((r) => ({ id: r.id, boardId: r.board_id, lonlat: [r.lon, r.lat], name: r.title, uri: uriOf(r.file) }));
+}
 const json = <X>(v: any): X | null => { try { return v ? JSON.parse(v) : null; } catch { return null; } };
 const exists = async (uri: string) => (await FileSystem.getInfoAsync(uri).catch(() => ({ exists: false }))).exists;
 

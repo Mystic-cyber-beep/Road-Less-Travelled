@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Find an on-screen element in a uiautomator dump and print its centre: ui.py dump.xml <regex>.
-Matches the element's text or content description (accessibility label).
+Matches the element's text or content description (accessibility label), or, for "#home-map", its testID.
 
 The tab bar floats over the screen (content shows beneath it), so a card running under the bar is
 tapped on its part above the bar, as a person would; the bar's own tabs are tapped as they are.
@@ -9,7 +9,8 @@ import re, sys, xml.etree.ElementTree as ET
 
 TABS = {'Home', 'Journeys', 'Feed', 'Discover', 'My Pins', 'Profile'}
 # exact case first; then any case, for Android dialog buttons shown in capitals (ARRANGE, REPORT THIS POST)
-pats = [re.compile(sys.argv[2]), re.compile(sys.argv[2], re.IGNORECASE)]
+by_id = sys.argv[2][1:] if sys.argv[2].startswith('#') else None
+pats = [re.compile(sys.argv[2]), re.compile(sys.argv[2], re.IGNORECASE)] if not by_id else [re.compile(by_id)]
 nodes = list(ET.parse(sys.argv[1]).iter('node'))
 box = lambda n: tuple(map(int, re.findall(r'\d+', n.get('bounds') or '[0,0][0,0]')))
 screen_h = max((box(n)[3] for n in nodes), default=0)
@@ -21,7 +22,8 @@ for pat in pats:
       text, desc = node.get('text') or '', node.get('content-desc') or ''
       # "text|label", the text alone (a tab's label: "^My Pins$" must match "My Pins", not "My Pins|"),
       # or the label alone (buttons that expose their words only as a label)
-      if pat.search(text + '|' + desc) or (text and pat.search(text)) or (desc and not text and pat.search(desc)):
+      hit = pat.fullmatch((node.get('resource-id') or '').split(':id/')[-1]) if by_id else pat.search(text + '|' + desc) or (text and pat.search(text)) or (desc and not text and pat.search(desc))
+      if hit:
           x1, y1, x2, y2 = box(node)
           if bar_top and text not in TABS and y1 < bar_top < y2:
               y2 = bar_top - 10

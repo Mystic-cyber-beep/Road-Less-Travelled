@@ -3,7 +3,9 @@ import { Image } from 'react-native';
 import { filmModule } from '../../modules/rlt-film';
 import { bounded } from '../core/bounded';
 import { FILM, Film, MAP_CREDIT, Scene } from '../core/tripFilm';
-import { ART } from '../data/markerArt';
+import { walkerOf } from '../core/vehicleMarkers';
+import { artOf, makePerson } from './figures';
+import { loadLook, look } from './mapLook';
 import { styleFor } from './mapStyle';
 
 /**
@@ -17,7 +19,9 @@ export type FilmResult = { ok: true; uri: string } | { ok: false; why: 'map' | '
 
 /** What the native side can open: a file on the phone, or the name of a picture that came with the app. */
 const source = (x: string | number): string => (typeof x === 'number' ? Image.resolveAssetSource(x)?.uri ?? '' : x);
-const artOf = (s: Scene) => (s.kind === 'move' && s.sprite ? ART[s.sprite === '4wd' ? 'fourwd' : s.sprite]?.map(source) : undefined);
+/** On foot it is you, as you look on the map; everything else is its own miniature. */
+const you = () => { const m = walkerOf(look()); return m === 'dot' ? 'walk' : m; };
+const pictures = (s: Scene) => (s.kind === 'move' && s.sprite ? artOf(s.sprite === 'walk' ? you() : s.sprite).map((x) => (typeof x === 'number' ? source(x) : x.uri)) : undefined);
 
 let stopped = false;
 export function stopFilm() { stopped = true; filmModule?.cancel(); }
@@ -38,7 +42,8 @@ export async function makeFilm(film: Film, going: (k: number) => void): Promise<
     }
     if (stopped) return { ok: false, why: 'stopped' };
     watch = setInterval(() => going(0.35 + 0.65 * filmModule!.progress()), 400);
-    const uri = await filmModule.make(JSON.stringify({ w: FILM.w, h: FILM.h, fps: FILM.fps, dp: FILM.dp, note: film.note, mapCredit: MAP_CREDIT, maps: made.map((x) => ({ uri: x })), scenes: film.scenes.map((s) => (s.kind === 'photo' ? { ...s, uri: source(s.uri) } : { ...s, art: artOf(s) })) }));
+    await loadLook(); await makePerson(you());
+    const uri = await filmModule.make(JSON.stringify({ w: FILM.w, h: FILM.h, fps: FILM.fps, dp: FILM.dp, note: film.note, mapCredit: MAP_CREDIT, maps: made.map((x) => ({ uri: x })), scenes: film.scenes.map((s) => (s.kind === 'photo' ? { ...s, uri: source(s.uri) } : { ...s, art: pictures(s) })) }));
     return { ok: true, uri };
   } catch {
     return { ok: false, why: stopped ? 'stopped' : 'failed' };

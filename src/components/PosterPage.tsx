@@ -6,7 +6,6 @@ import { Look, LookId, lookFor } from '../core/posterMap';
 import { posterFor } from '../services/posterMap';
 import { useApp } from '../state/store';
 import { BIG_FONT, useTheme } from '../theme';
-import type { SceneColors } from './LittleScene';
 import { IconName, T } from './ui';
 
 /** Big, plain words. */
@@ -18,7 +17,7 @@ const PAGE: Record<LookId, { line: string; edge: string; go: string; goInk: stri
   red: { line: '#FFF3D9', edge: '#7A1E0C', go: '#FFF1DC', goInk: '#8E2A14', panel: '#FFF1DC', ink: '#33120A', soft: '#EBCFB0' },
   dark: { line: '#FFC24A', edge: '#0A1E18', go: '#FFC24A', goInk: '#1C2B22', panel: '#0E2922', ink: '#F1F6EA', soft: '#23493D' },
 };
-export interface Page { look: Look; mapStyle: string; line: string; edge: string; go: string; goInk: string; panel: string; ink: string; soft: string; scene: SceneColors }
+export interface Page { look: Look; mapStyle: string; line: string; edge: string; go: string; goInk: string; panel: string; ink: string; soft: string }
 const made = new Map<LookId, Page>();
 /** The poster look that goes with the app's colours: Gulf by day and After dark at night, unless they chose Red Earth. */
 export function usePage(): Page {
@@ -26,7 +25,7 @@ export function usePage(): Page {
   let p = made.get(id);
   if (!p) {
     const { look, mapStyle } = posterFor(id);
-    p = { look, mapStyle, ...PAGE[id], scene: { sky: look.sky, sun: look.sun, land: look.land, block: look.wood, sea: look.sea, street: id === 'gulf' ? '#FFFAEE' : look.major, edge: PAGE[id].edge } };
+    p = { look, mapStyle, ...PAGE[id] };
     made.set(id, p);
   }
   return p;
