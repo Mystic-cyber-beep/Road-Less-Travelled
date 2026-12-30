@@ -39,6 +39,10 @@ At 1,000 active people making 20 trips a month, 20,000 routes would fit B's $20 
 4. **Hand off as now.** Our recording keeps going in the background.
 5. **Later, public hazards.** South Australia publishes roadworks, closures and detours under Creative Commons Attribution.†[11] Show the time of each report. Other states and countries each need their own check.
 
+## The prototype in the code (30 December, simulated only)
+
+A route preview, a next-turn screen and the logic behind them (`src/core/navigation.ts`, `src/services/routing.ts`, `src/app/nav`) exist on the search team's branch. They follow a made-up route with made-up GPS in automated tests: turns, wrong turns, weak or lost signal, new routes and arrival. **They have never run on a phone or a road.** They are off unless a test build sets `EXPO_PUBLIC_NAVIGATION=1`, and no route service is chosen, so today the preview says so and offers the maps apps. Still missing: a route service (owner's decision); voice (needs `expo-speech`, not installed); keeping the screen on (`expo-keep-awake`, not set up); directions with the screen off, which stop for now; and traffic or hazard data.
+
 ## Limits that don't move
 
 - **No police, RBT or camera reports, and no routing around them.** Hazards only: roadworks, closures, flooding, congestion and weather.
