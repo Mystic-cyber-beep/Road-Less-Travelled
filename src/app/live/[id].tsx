@@ -19,7 +19,7 @@ import { mapState } from '../../state/mapState';
 import { store, toast, useApp } from '../../state/store';
 import { useTheme } from '../../theme';
 
-const NOTES = ['Under the bridge, use the service road', 'In the main car park', 'Pulled over, wide shoulder'];
+const NOTES = ['On the service road, not the highway', 'In the main car park', 'Pulled over, wide shoulder'];
 
 export default function LiveSessionScreen() {
   const t = useTheme();
@@ -139,9 +139,9 @@ export default function LiveSessionScreen() {
           <Button title={s.kind === 'meet' && others.length ? 'Suggest this place' : 'Use this place'} icon="flag" kind="cta" onPress={() => { if (!next) return; const p = { ...next, note: note.trim() || null }; setNext(null); act(setMeeting(s.id, p), s.kind === 'meet' && others.length ? 'Suggested. It changes when they say yes.' : 'Everyone can see it'); }} />
         </ScrollView>
       </Sheet>
-      <Sheet visible={spot} onClose={() => setSpot(false)} title="How to reach you" subtitle="Your phone can’t tell a bridge from the road below. A few words help.">
+      <Sheet visible={spot} onClose={() => setSpot(false)} title="How to reach you" subtitle="Two roads can sit very close together. A few words help.">
         <ScrollView style={{ flexShrink: 1 }} contentContainerStyle={{ paddingHorizontal: 20, gap: 12, paddingBottom: 6 }} keyboardShouldPersistTaps="handled">
-          <Input value={note} onChangeText={setNote} maxLength={140} placeholder="Under the bridge, use the service road" accessibilityLabel="How to reach you" />
+          <Input value={note} onChangeText={setNote} maxLength={140} placeholder="On the service road, not the highway" accessibilityLabel="How to reach you" />
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>{NOTES.map((n) => <Chip key={n} label={n} selected={note === n} onPress={() => setNote(n)} />)}</View>
           <Button title="Yes, I’m parked safely here" icon="checkmark" kind="cta" onPress={() => { const p = me?.pos; if (!p) return; setSpot(false); act(setAccess(s.id, { lat: p.lat, lon: p.lon, name: 'Confirmed spot', note: note.trim() || null }), 'They can find you now'); }} />
           {me?.access ? <Button title="Remove it" kind="ghost" onPress={() => { setSpot(false); act(setAccess(s.id, null)); }} /> : null}
