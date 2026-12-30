@@ -25,6 +25,7 @@ export interface KnownPlace { ref: string; name: string; lonlat: LonLat; country
 /** Rough [west, south, east, north] of each country staged so far. A region's own bbox is the tighter check. */
 export const COUNTRY_BOX: Record<string, [number, number, number, number]> = {
   AU: [112.9, -43.8, 153.7, -9.1], EG: [24.6, 21.9, 37.0, 31.8], MA: [-13.3, 27.6, -0.9, 36.0], US: [-125.0, 24.4, -66.9, 49.5],
+  ID: [95.0, -11.1, 141.1, 6.1], NZ: [166.3, -47.4, 178.6, -34.3],
 };
 export const DUPLICATE_M = 150;
 const KINDS = ['lookout', 'waterfall', 'beach', 'reserve', 'garden', 'heritage', 'scenic'];

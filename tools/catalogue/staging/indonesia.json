@@ -1,0 +1,1221 @@
+{
+ "about": "Staging only: not used by the app. Researched on 30 Dec 2026. Every official site tried was blocked here, so all facts come from search summaries and no page was opened. “ready” means ready for the lead to check, not verified. “confirmed” means an official source or two independent publishers said it in those summaries. Points marked “our-record” were copied from the app’s own data.",
+ "region": "indonesia",
+ "name": "Bali",
+ "country": "ID",
+ "bbox": [
+  114.4,
+  -8.95,
+  115.75,
+  -8.05
+ ],
+ "built": "2026-12-30",
+ "skipped": [
+  {
+   "name": "Sayuri Healing Food, Ubud",
+   "kind": "cafe",
+   "status": "needs-more",
+   "reason": "No map point found from any map record, and the staging checker has no café kind yet.",
+   "arrival": "Jalan Sukma Kesuma 2, Peliatan, Ubud 80571",
+   "facts": [
+    "Plant-based café; HappyCow last confirmed it fully vegan in May 2022",
+    "The pack found the menu mostly gluten-free but listing gluten and soy: never call it safe for allergies or coeliac disease",
+    "Hours differ on its own pages: 8 am to 10 pm or 11 pm"
+   ],
+   "sources": [
+    {
+     "publisher": "Sayuri Healing Food (operator)",
+     "url": "https://sayurihealingfood.com/ubud-cafe/",
+     "kind": "official",
+     "read": "search-summary",
+     "date": "2026-12-30"
+    },
+    {
+     "publisher": "Sayuri Healing Food (operator)",
+     "url": "https://sayurihealingfood.com/contact-support/",
+     "kind": "official",
+     "read": "search-summary",
+     "date": "2026-12-30"
+    },
+    {
+     "publisher": "HappyCow",
+     "url": "https://www.happycow.net/reviews/sayuri-healing-food-ubud-83973",
+     "kind": "independent",
+     "read": "search-summary",
+     "date": "2026-12-30"
+    }
+   ],
+   "photoNote": "No photo with a known licence."
+  },
+  {
+   "name": "Moksa, Sayan, Ubud",
+   "kind": "cafe",
+   "status": "needs-more",
+   "reason": "No map point, and sources disagree on whether it is fully vegan or also uses dairy and honey. Hours not found.",
+   "arrival": "Jalan Puskesmas, Banjar Kutuh, Sayan, Ubud 80571",
+   "facts": [
+    "Plant-based restaurant with its own permaculture garden"
+   ],
+   "sources": [
+    {
+     "publisher": "Moksa (operator)",
+     "url": "https://moksaubud.com/",
+     "kind": "official",
+     "read": "search-summary",
+     "date": "2026-12-30"
+    }
+   ],
+   "photoNote": "None sought."
+  },
+  {
+   "name": "Ubud organic farmers’ market",
+   "kind": "market",
+   "reason": "Not staged: no source newer than 2024, and the Wednesday site is given as three different places."
+  },
+  {
+   "name": "Sindhu night market, Sanur",
+   "kind": "market",
+   "reason": "Not staged: only travel-seller guides, which disagree on the street and hours; no official page found."
+  }
+ ],
+ "beforeMerge": [
+  "Open the official page and re-read hours, fees, closures and access",
+  "Put the arrival pin on the public entrance or car park and check it on the map",
+  "Look at a photo with its licence record, or add the place without one",
+  "Check for Nyepi and temple festival closures around the travel date"
+ ],
+ "places": [
+  {
+   "id": "id-campuhan-ridge",
+   "name": "Campuhan Ridge Walk",
+   "alsoKnownAs": [
+    "Bukit Campuhan",
+    "Tjampuhan Ridge Walk"
+   ],
+   "kind": "reserve",
+   "status": "ready",
+   "existing": "curated:campuhan-ridge-walk",
+   "location": {
+    "status": "confirmed",
+    "lonlat": [
+     115.2548,
+     -8.50378
+    ],
+    "records": [
+     {
+      "source": "Around Us",
+      "url": "https://aroundus.com/p/170720940-campuhan-ridge-walk",
+      "licence": "Wikimedia data (its page says so): treat as Wikipedia/Wikidata, not a separate survey",
+      "lonlat": [
+       115.2548,
+       -8.50378
+      ],
+      "read": "search-summary",
+      "date": "2026-12-30"
+     },
+     {
+      "source": "Sygic Travel",
+      "url": "https://travel.sygic.com/en/poi/campuhan-ridge-walk-poi:63920",
+      "licence": "not open data: used only to compare",
+      "lonlat": [
+       115.25472,
+       -8.50334
+      ],
+      "read": "search-summary",
+      "date": "2026-12-30",
+      "note": "about 50 m away"
+     },
+     {
+      "source": "AllTrails",
+      "url": "https://www.alltrails.com/trail/indonesia/bali--3/bukit-campuhan-ridge-walk",
+      "licence": "not open data: used only to compare",
+      "lonlat": [
+       115.25493,
+       -8.50471
+      ],
+      "read": "search-summary",
+      "date": "2026-12-30",
+      "note": "about 105 m away, and 34 m from the start point the app already uses"
+     },
+     {
+      "source": "Komoot",
+      "url": "https://www.komoot.com/highlight/182148",
+      "licence": "not open data: used only to compare",
+      "lonlat": [
+       115.254781,
+       -8.501828
+      ],
+      "read": "search-summary",
+      "date": "2026-12-30",
+      "note": "further along the ridge: not used"
+     }
+    ]
+   },
+   "arrival": {
+    "status": "confirmed",
+    "text": "Lane beside the Warwick Ibah hotel, off Jalan Raya Campuhan, Ubud. On foot only: no cars or motorbikes on the path.",
+    "sources": [
+     {
+      "publisher": "Indonesia Travel (Ministry of Tourism)",
+      "url": "https://www.indonesia.travel/id/id/travel-ideas/adventure/15-destinasi-instagrammable-di-bali-yang-harus-sobat-pesona-kunjungi",
+      "kind": "official",
+      "read": "search-summary",
+      "date": "2026-12-30"
+     },
+     {
+      "publisher": "Travelsetu guide",
+      "url": "https://travelsetu.com/guide/campuhan-ridge-walk-tourism/how-to-reach-campuhan-ridge-walk",
+      "kind": "independent",
+      "read": "search-summary",
+      "date": "2026-12-30"
+     }
+    ],
+    "pin": [
+     115.2547,
+     -8.5045
+    ]
+   },
+   "publicAccess": "confirmed",
+   "restriction": null,
+   "why": "A paved path along a grassy ridge between two river valleys, a few minutes’ walk from the middle of Ubud.",
+   "facts": [
+    {
+     "topic": "access",
+     "text": "Open to walkers at any time; paved path",
+     "status": "confirmed",
+     "sources": [
+      {
+       "publisher": "Indonesia Travel (Ministry of Tourism)",
+       "url": "https://www.indonesia.travel/gb/en/destination/bali-nusa-tenggara/bali/bukit-campuhan",
+       "kind": "official",
+       "read": "search-summary",
+       "date": "2026-12-30"
+      }
+     ]
+    },
+    {
+     "topic": "cost",
+     "text": "Free entry",
+     "status": "confirmed",
+     "sources": [
+      {
+       "publisher": "Indonesia Travel (Ministry of Tourism)",
+       "url": "https://www.indonesia.travel/gb/en/destination/bali-nusa-tenggara/bali/bukit-campuhan",
+       "kind": "official",
+       "read": "search-summary",
+       "date": "2026-12-30"
+      }
+     ]
+    },
+    {
+     "topic": "walk",
+     "text": "About 2 km each way, 1 to 1½ hours there and back; little shade and no toilets on the path",
+     "status": "unconfirmed",
+     "sources": [
+      {
+       "publisher": "AllTrails",
+       "url": "https://alltrails.com/trail/indonesia/bali/campuhan-ridge-walk",
+       "kind": "independent",
+       "read": "search-summary",
+       "date": "2026-12-30"
+      }
+     ]
+    },
+    {
+     "topic": "parking",
+     "text": "Limited parking near the start: one travel guide only",
+     "status": "unconfirmed",
+     "sources": [
+      {
+       "publisher": "Travelsetu guide",
+       "url": "https://travelsetu.com/guide/campuhan-ridge-walk-tourism/how-to-reach-campuhan-ridge-walk",
+       "kind": "independent",
+       "read": "search-summary",
+       "date": "2026-12-30"
+      }
+     ]
+    }
+   ],
+   "photo": {
+    "file": "File:Campuhan Ridge Walk, Ubud, Bali (15003876588).jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Campuhan_Ridge_Walk,_Ubud,_Bali_(15003876588).jpg",
+    "author": "travelourplanet.com",
+    "licence": "CC BY 2.0",
+    "licenceRead": "wave 2 research pack, not re-checked",
+    "date": "2026-12-30",
+    "looked": false,
+    "note": "The app already has a photo of this place chosen by Kara: keep that one."
+   },
+   "photoNote": "Not looked at. Licence not re-checked: Commons was off limits for this pass.",
+   "reasons": [
+    "Improves a place the app already has: national tourism confirms free public access and the way in, and the app’s start point now has a second record 34 m away. Keep the app’s own pin. Parking still needs checking."
+   ]
+  },
+  {
+   "id": "id-jatiluwih",
+   "name": "Jatiluwih Rice Terraces",
+   "kind": "heritage",
+   "status": "ready",
+   "existing": "pick:jatiluwih",
+   "location": {
+    "status": "confirmed",
+    "lonlat": [
+     115.13047,
+     -8.37034
+    ],
+    "records": [
+     {
+      "source": "OpenStreetMap way/1565179567",
+      "url": "https://www.openstreetmap.org/way/1565179567",
+      "licence": "ODbL",
+      "lonlat": [
+       115.13047,
+       -8.37034
+      ],
+      "read": "our-record",
+      "date": "2026-12-30",
+      "note": "public car park (copied from our own record, which read OpenStreetMap on 26 December)"
+     },
+     {
+      "source": "Sygic Travel",
+      "url": "https://travel.sygic.com/en/poi/jatiluwih-rice-terraces-poi:8827520",
+      "licence": "not open data: used only to compare",
+      "lonlat": [
+       115.1312,
+       -8.3703
+      ],
+      "read": "search-summary",
+      "date": "2026-12-30",
+      "note": "80 m away"
+     },
+     {
+      "source": "Photography Life",
+      "url": "https://photographylife.com/photo-spots/jatiluwih",
+      "licence": "not open data: used only to compare",
+      "lonlat": [
+       115.133476,
+       -8.370383
+      ],
+      "read": "search-summary",
+      "date": "2026-12-30",
+      "note": "a viewpoint 330 m further east: not used"
+     }
+    ]
+   },
+   "arrival": {
+    "status": "confirmed",
+    "text": "Visitor parking area in Jatiluwih village, Penebel, Tabanan. Buy the ticket at the counter, then walk: no cars or motorbikes on the field trails.",
+    "sources": [
+     {
+      "publisher": "DTW Jatiluwih (operator)",
+      "url": "https://jatiluwih.id/",
+      "kind": "official",
+      "read": "search-summary",
+      "date": "2026-12-30"
+     },
+     {
+      "publisher": "DTW Jatiluwih (operator)",
+      "url": "https://jatiluwih.id/information/",
+      "kind": "official",
+      "read": "search-summary",
+      "date": "2026-12-30"
+     }
+    ],
+    "pin": [
+     115.13047,
+     -8.37034
+    ]
+   },
+   "publicAccess": "confirmed",
+   "restriction": null,
+   "why": "Broad rice terraces on the slopes below Mount Batukaru, part of Bali’s World Heritage landscape, with marked walks from one to four hours.",
+   "facts": [
+    {
+     "topic": "hours",
+     "text": "Every day, 8 am to 6 pm (Bali time)",
+     "status": "confirmed",
+     "sources": [
+      {
+       "publisher": "DTW Jatiluwih (operator)",
+       "url": "https://jatiluwih.id/information/",
+       "kind": "official",
+       "read": "search-summary",
+       "date": "2026-12-30"
+      }
+     ]
+    },
+    {
+     "topic": "access",
+     "text": "One ticket covers the fields and all five marked trails, about one to four hours; stay on them, these are working farms",
+     "status": "confirmed",
+     "sources": [
+      {
+       "publisher": "DTW Jatiluwih (operator)",
+       "url": "https://jatiluwih.id/product/ticket/",
+       "kind": "official",
+       "read": "search-summary",
+       "date": "2026-12-30"
+      },
+      {
+       "publisher": "DTW Jatiluwih (operator)",
+       "url": "https://jatiluwih.id/",
+       "kind": "official",
+       "read": "search-summary",
+       "date": "2026-12-30"
+      }
+     ]
+    },
+    {
+     "topic": "ticket",
+     "text": "Paid entry; buy it at the counter on arrival or online",
+     "status": "confirmed",
+     "sources": [
+      {
+       "publisher": "DTW Jatiluwih (operator)",
+       "url": "https://jatiluwih.id/information/",
+       "kind": "official",
+       "read": "search-summary",
+       "date": "2026-12-30"
+      },
+      {
+       "publisher": "PickYourTrail guide",
+       "url": "https://pickyourtrail.com/attractions/bali/jatiluwih-rice-terraces",
+       "kind": "independent",
+       "read": "search-summary",
+       "date": "2026-12-30"
+      }
+     ]
+    },
+    {
+     "topic": "cost",
+     "text": "Adult visitors from overseas Rp 75,000, children Rp 50,000 on the ticket page; an older 2024 page says less. Do not show an amount until checked",
+     "status": "unconfirmed",
+     "sources": [
+      {
+       "publisher": "DTW Jatiluwih (operator)",
+       "url": "https://jatiluwih.id/product/ticket/",
+       "kind": "official",
+       "read": "search-summary",
+       "date": "2026-12-30"
+      },
+      {
+       "publisher": "DTW Jatiluwih (operator)",
+       "url": "https://jatiluwih.id/entrance-fee-jatiluwih-2024/",
+       "kind": "official",
+       "read": "search-summary",
+       "date": "2026-12-30"
+      }
+     ]
+    },
+    {
+     "topic": "parking",
+     "text": "The home page says parking is in the ticket; the ticket page lists it as a small extra",
+     "status": "unconfirmed",
+     "sources": [
+      {
+       "publisher": "DTW Jatiluwih (operator)",
+       "url": "https://jatiluwih.id/",
+       "kind": "official",
+       "read": "search-summary",
+       "date": "2026-12-30"
+      },
+      {
+       "publisher": "DTW Jatiluwih (operator)",
+       "url": "https://jatiluwih.id/product/ticket/",
+       "kind": "official",
+       "read": "search-summary",
+       "date": "2026-12-30"
+      }
+     ]
+    },
+    {
+     "topic": "closure",
+     "text": "A dispute with landowners put metal sheets across some views; reported settled in early January 2026 and the sheets removed",
+     "status": "unconfirmed",
+     "sources": [
+      {
+       "publisher": "The Bali Sun",
+       "url": "https://thebalisun.com/?p=60164",
+       "kind": "independent",
+       "read": "search-summary",
+       "date": "2026-12-30"
+      }
+     ]
+    }
+   ],
+   "photo": null,
+   "photoNote": "The app already has photos for this place. The pack’s suggestion, File:Rice fields at Jatiluwih. Bali, Indonesia.JPG (CC BY-SA 4.0), has no author recorded, so it is not offered. None looked at.",
+   "reasons": [
+    "Improves a place the app already has. The operator confirms hours, tickets and trails, and the car park point has a second record 80 m away. The app’s main pin is about 370 m north of the car park: use the car park. Check it is the one beside the ticket counter."
+   ]
+  },
+  {
+   "id": "id-penglipuran",
+   "name": "Penglipuran Village and bamboo forest",
+   "alsoKnownAs": [
+    "Desa Penglipuran"
+   ],
+   "kind": "heritage",
+   "status": "ready",
+   "existing": "pick:penglipuran",
+   "location": {
+    "status": "confirmed",
+    "lonlat": [
+     115.35892,
+     -8.42216
+    ],
+    "records": [
+     {
+      "source": "Mapcarta (OpenStreetMap hamlet)",
+      "url": "https://mapcarta.com/N8482826504",
+      "licence": "ODbL / CC BY 4.0",
+      "lonlat": [
+       115.35892,
+       -8.42216
+      ],
+      "read": "search-summary",
+      "date": "2026-12-30"
+     },
+     {
+      "source": "OpenStreetMap way/1409483658",
+      "url": "https://www.openstreetmap.org/way/1409483658",
+      "licence": "ODbL",
+      "lonlat": [
+       115.35945,
+       -8.42236
+      ],
+      "read": "our-record",
+      "date": "2026-12-30",
+      "note": "Parkir Desa Wisata Penglipuran, the village’s own car park, 62 m away (copied from our own record, which read OpenStreetMap on 26 December)"
+     },
+     {
+      "source": "AllTrails",
+      "url": "https://www.alltrails.com/sv-se/led/indonesia/bali--3/desa-wisata-penglipuran",
+      "licence": "not open data: used only to compare",
+      "lonlat": [
+       115.35935,
+       -8.42232
+      ],
+      "read": "search-summary",
+      "date": "2026-12-30",
+      "note": "about 50 m away"
+     },
+     {
+      "source": "Around Us",
+      "url": "https://es.aroundus.com/p/4582245-penglipuran-village",
+      "licence": "Wikimedia data (its page says so): treat as Wikipedia/Wikidata, not a separate survey",
+      "lonlat": [
+       115.359,
+       -8.422
+      ],
+      "read": "search-summary",
+      "date": "2026-12-30"
+     }
+    ]
+   },
+   "arrival": {
+    "status": "confirmed",
+    "text": "Village car park outside the ticket gate, Kubu, Bangli. Vehicles stay there; walk in from the gate.",
+    "sources": [
+     {
+      "publisher": "Indonesia Travel (Ministry of Tourism)",
+      "url": "https://www.indonesia.travel/us/en/travel-ideas/adventure/desa-penglipuran",
+      "kind": "official",
+      "read": "search-summary",
+      "date": "2026-12-30"
+     },
+     {
+      "publisher": "RRI (public radio)",
+      "url": "https://rri.co.id/wisata/1292838/merasakan-wisata-bali-asri-di-desa-wisata-penglipuran",
+      "kind": "independent",
+      "read": "search-summary",
+      "date": "2026-12-30"
+     }
+    ],
+    "pin": [
+     115.35945,
+     -8.42236
+    ]
+   },
+   "publicAccess": "confirmed",
+   "restriction": null,
+   "why": "A stone-paved village lane with matching family gateways, kept free of cars, beside a large bamboo forest.",
+   "facts": [
+    {
+     "topic": "access",
+     "text": "Open to visitors with a ticket bought at the gate. People live here: stay out of homes and sacred places unless invited",
+     "status": "confirmed",
+     "sources": [
+      {
+       "publisher": "Indonesia Travel (Ministry of Tourism)",
+       "url": "https://www.indonesia.travel/us/en/travel-ideas/adventure/desa-penglipuran",
+       "kind": "official",
+       "read": "search-summary",
+       "date": "2026-12-30"
+      },
+      {
+       "publisher": "Indonesia Travel (Ministry of Tourism)",
+       "url": "https://www.indonesia.travel/id/id/tourism-village/desa-wisata-penglipuran",
+       "kind": "official",
+       "read": "search-summary",
+       "date": "2026-12-30"
+      }
+     ]
+    },
+    {
+     "topic": "closures",
+     "text": "Closed for Nyepi, the Balinese day of silence; it also closes for village needs, as on 6 September 2026 (village, bamboo forest and café, reopened next day)",
+     "status": "unconfirmed",
+     "sources": [
+      {
+       "publisher": "RRI Denpasar (public radio)",
+       "url": "https://rri.co.id/denpasar/regional/2628420/desa-wisata-penglipuran-tidak-beroperasi-pada-6-september-2026",
+       "kind": "independent",
+       "read": "search-summary",
+       "date": "2026-12-30"
+      },
+      {
+       "publisher": "Tiket.com guide",
+       "url": "https://blog.tiket.com/en/penglipuran-village-complete-guide/",
+       "kind": "independent",
+       "read": "search-summary",
+       "date": "2026-12-30"
+      }
+     ]
+    },
+    {
+     "topic": "hours",
+     "text": "From about 8 am; closing is given as 5 pm on one page and 6.30 pm on others",
+     "status": "unconfirmed",
+     "sources": [
+      {
+       "publisher": "Indonesia Travel (Ministry of Tourism)",
+       "url": "https://www.indonesia.travel/us/en/travel-ideas/adventure/desa-penglipuran",
+       "kind": "official",
+       "read": "search-summary",
+       "date": "2026-12-30"
+      },
+      {
+       "publisher": "RRI (public radio)",
+       "url": "https://rri.co.id/wisata/1292838/merasakan-wisata-bali-asri-di-desa-wisata-penglipuran",
+       "kind": "independent",
+       "read": "search-summary",
+       "date": "2026-12-30"
+      }
+     ]
+    },
+    {
+     "topic": "cost",
+     "text": "Paid entry. Prices differ, and 2026 reports disagree on whether a plain entry ticket is still sold or only a package: do not show an amount",
+     "status": "unconfirmed",
+     "sources": [
+      {
+       "publisher": "Antara News Bali",
+       "url": "https://bali.antaranews.com/berita/406089/desa-penglipuran-beri-asuransi-wisatawan-secara-gratis",
+       "kind": "independent",
+       "read": "search-summary",
+       "date": "2026-12-30"
+      },
+      {
+       "publisher": "Bali This Week",
+       "url": "https://balithisweek.net/?p=24173",
+       "kind": "independent",
+       "read": "search-summary",
+       "date": "2026-12-30"
+      }
+     ]
+    }
+   ],
+   "photo": {
+    "file": "File:Penglipuran Village Bali 1.png",
+    "page": "https://commons.wikimedia.org/wiki/File:Penglipuran_Village_Bali_1.png",
+    "author": "Kiara Juliane",
+    "licence": "CC BY-SA 4.0",
+    "licenceRead": "wave 2 research pack, not re-checked",
+    "date": "2026-12-30",
+    "looked": false,
+    "note": "The app already has other photos of this village."
+   },
+   "photoNote": "Not looked at. Licence not re-checked: Commons was off limits for this pass.",
+   "reasons": [
+    "Improves a place the app already has: national tourism and public radio agree that cars park outside the gate, and the car park and village points agree within 65 m (both from OpenStreetMap; two other records also agree). Read the ticket rules before adding."
+   ]
+  },
+  {
+   "id": "id-sanur-beach-walk",
+   "name": "Sanur Beach and coastal path",
+   "kind": "beach",
+   "status": "needs-more",
+   "existing": "pick:sanur-beach",
+   "location": {
+    "status": "unconfirmed",
+    "lonlat": [
+     115.266667,
+     -8.683333
+    ],
+    "records": [
+     {
+      "source": "Wikidata (point already in the app)",
+      "url": "https://www.wikidata.org/wiki/Q1789991",
+      "licence": "CC0",
+      "lonlat": [
+       115.266667,
+       -8.683333
+      ],
+      "read": "our-record",
+      "date": "2026-12-30",
+      "note": "rounded to a whole minute (copied from our own record)"
+     },
+     {
+      "source": "Sygic Travel",
+      "url": "https://travel.sygic.com/en/poi/sanur-beach-poi:22186",
+      "licence": "not open data: used only to compare",
+      "lonlat": [
+       115.26472,
+       -8.68222
+      ],
+      "read": "search-summary",
+      "date": "2026-12-30",
+      "note": "about 250 m away"
+     },
+     {
+      "source": "OpenStreetMap node/4446961402",
+      "url": "https://www.openstreetmap.org/node/4446961402",
+      "licence": "ODbL",
+      "lonlat": [
+       115.26459,
+       -8.68804
+      ],
+      "read": "our-record",
+      "date": "2026-12-30",
+      "note": "nearest public car park, about 570 m from the app’s pin (copied from our own record, which read OpenStreetMap on 26 December)"
+     }
+    ]
+   },
+   "arrival": {
+    "status": "unconfirmed",
+    "text": "Public beach entrance on Jalan Danau Buyan, Sanur (not through a hotel). No map point for it yet.",
+    "sources": [
+     {
+      "publisher": "Denpasar Tourism (city)",
+      "url": "https://denpasartourism.com/en/article/pantai-sanur",
+      "kind": "official",
+      "read": "search-summary",
+      "date": "2026-12-30"
+     }
+    ],
+    "pin": null
+   },
+   "publicAccess": "confirmed",
+   "restriction": null,
+   "facts": [
+    {
+     "topic": "access",
+     "text": "Public beach, open 24 hours",
+     "status": "confirmed",
+     "sources": [
+      {
+       "publisher": "Indonesia Travel (Ministry of Tourism)",
+       "url": "https://www.indonesia.travel/gb/en/destination/bali-nusa-tenggara/bali/pantai-sanur",
+       "kind": "official",
+       "read": "search-summary",
+       "date": "2026-12-30"
+      }
+     ]
+    },
+    {
+     "topic": "cost",
+     "text": "No entry fee; a small parking charge",
+     "status": "confirmed",
+     "sources": [
+      {
+       "publisher": "Indonesia Travel (Ministry of Tourism)",
+       "url": "https://www.indonesia.travel/gb/en/destination/bali-nusa-tenggara/bali/pantai-sanur",
+       "kind": "official",
+       "read": "search-summary",
+       "date": "2026-12-30"
+      },
+      {
+       "publisher": "Denpasar city",
+       "url": "https://denpasarkota.go.id/datangkunjungi/baca/952",
+       "kind": "official",
+       "read": "search-summary",
+       "date": "2026-12-30"
+      }
+     ]
+    },
+    {
+     "topic": "path",
+     "text": "A paved path for walking and cycling runs from Pantai Matahari Terbit to Pantai Mertasari, closed to cars and motorbikes",
+     "status": "confirmed",
+     "sources": [
+      {
+       "publisher": "Denpasar Tourism (city)",
+       "url": "https://denpasartourism.com/id/article/pantai-karang",
+       "kind": "official",
+       "read": "search-summary",
+       "date": "2026-12-30"
+      },
+      {
+       "publisher": "Bali.com",
+       "url": "https://bali.com/places/sanur-beach/",
+       "kind": "independent",
+       "read": "search-summary",
+       "date": "2026-12-30"
+      }
+     ]
+    },
+    {
+     "topic": "swimming",
+     "text": "Water safety not checked: say nothing about swimming",
+     "status": "unconfirmed",
+     "sources": [
+      {
+       "publisher": "Indonesia Travel (Ministry of Tourism)",
+       "url": "https://www.indonesia.travel/gb/en/destination/bali-nusa-tenggara/bali/pantai-sanur",
+       "kind": "official",
+       "read": "search-summary",
+       "date": "2026-12-30"
+      }
+     ]
+    }
+   ],
+   "photo": null,
+   "photoNote": "The pack’s suggestion, File:Sanur beach ESEAP.jpg (CC BY-SA 4.0), has no author recorded and shows the beach, not the path. None looked at.",
+   "reasons": [
+    "The app’s point is rounded and about 250 m from the only other record. It needs a map point for the public entrance on Jalan Danau Buyan and its car park."
+   ]
+  },
+  {
+   "id": "id-taman-ayun",
+   "name": "Pura Taman Ayun",
+   "kind": "heritage",
+   "status": "needs-more",
+   "existing": "pick:taman-ayun",
+   "location": {
+    "status": "confirmed",
+    "lonlat": [
+     115.1726028,
+     -8.5416083
+    ],
+    "records": [
+     {
+      "source": "Wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Pura_Taman_Ayun",
+      "licence": "CC BY-SA 4.0",
+      "lonlat": [
+       115.1726028,
+       -8.5416083
+      ],
+      "read": "search-summary",
+      "date": "2026-12-30"
+     },
+     {
+      "source": "Tripomatic",
+      "url": "https://tripomatic.com/en/poi/taman-ayun-temple-poi:22095",
+      "licence": "not open data: used only to compare",
+      "lonlat": [
+       115.172493,
+       -8.541849
+      ],
+      "read": "search-summary",
+      "date": "2026-12-30",
+      "note": "about 30 m away"
+     },
+     {
+      "source": "OpenStreetMap way/130632431",
+      "url": "https://www.openstreetmap.org/way/130632431",
+      "licence": "ODbL",
+      "lonlat": [
+       115.17231,
+       -8.54396
+      ],
+      "read": "our-record",
+      "date": "2026-12-30",
+      "note": "nearest public car park, about 260 m south of the temple (copied from our own record, which read OpenStreetMap on 26 December)"
+     }
+    ]
+   },
+   "arrival": {
+    "status": "unconfirmed",
+    "text": "Temple entrance on Jalan Ayodya, Mengwi. Where visitors’ cars park is not settled.",
+    "sources": [
+     {
+      "publisher": "Bali Untold",
+      "url": "https://baliuntold.com/things-to-do/temples/pura-taman-ayun/",
+      "kind": "independent",
+      "read": "search-summary",
+      "date": "2026-12-30"
+     },
+     {
+      "publisher": "Water Sports Bali guide",
+      "url": "https://www.water-sports-bali.com/taman-ayun-temple-entrance-fee/",
+      "kind": "independent",
+      "read": "search-summary",
+      "date": "2026-12-30"
+     }
+    ],
+    "pin": null
+   },
+   "publicAccess": "confirmed",
+   "restriction": null,
+   "facts": [
+    {
+     "topic": "access",
+     "text": "Open to visitors with a ticket",
+     "status": "confirmed",
+     "sources": [
+      {
+       "publisher": "Indonesia Travel (Ministry of Tourism)",
+       "url": "https://www.indonesia.travel/id/en/travel-ideas/heritage/6-must-visit-temples-in-bali-to-experience-bliss",
+       "kind": "official",
+       "read": "search-summary",
+       "date": "2026-12-30"
+      },
+      {
+       "publisher": "Bali Untold",
+       "url": "https://baliuntold.com/things-to-do/temples/pura-taman-ayun/",
+       "kind": "independent",
+       "read": "search-summary",
+       "date": "2026-12-30"
+      }
+     ]
+    },
+    {
+     "topic": "ticket",
+     "text": "The ticket is for the gardens and outer courtyards",
+     "status": "unconfirmed",
+     "sources": [
+      {
+       "publisher": "Hey Bali",
+       "url": "https://heybali.info/news/taman-ayun-temple-bali-entrance-fee-2026/?amp=1",
+       "kind": "independent",
+       "read": "search-summary",
+       "date": "2026-12-30"
+      }
+     ]
+    },
+    {
+     "topic": "dress",
+     "text": "Cover shoulders and knees; a sarong is needed and is lent at the entrance",
+     "status": "confirmed",
+     "sources": [
+      {
+       "publisher": "Bali Untold",
+       "url": "https://baliuntold.com/things-to-do/temples/pura-taman-ayun/",
+       "kind": "independent",
+       "read": "search-summary",
+       "date": "2026-12-30"
+      },
+      {
+       "publisher": "Water Sports Bali guide",
+       "url": "https://www.water-sports-bali.com/taman-ayun-temple-entrance-fee/",
+       "kind": "independent",
+       "read": "search-summary",
+       "date": "2026-12-30"
+      }
+     ]
+    },
+    {
+     "topic": "hours",
+     "text": "From 8 am; closing is given as 5 pm by national tourism and 6.15 pm by a guide, and can change on ceremony days",
+     "status": "unconfirmed",
+     "sources": [
+      {
+       "publisher": "Indonesia Travel (Ministry of Tourism)",
+       "url": "https://www.indonesia.travel/id/en/travel-ideas/heritage/6-must-visit-temples-in-bali-to-experience-bliss",
+       "kind": "official",
+       "read": "search-summary",
+       "date": "2026-12-30"
+      },
+      {
+       "publisher": "Water Sports Bali guide",
+       "url": "https://www.water-sports-bali.com/taman-ayun-temple-entrance-fee/",
+       "kind": "independent",
+       "read": "search-summary",
+       "date": "2026-12-30"
+      }
+     ]
+    },
+    {
+     "topic": "parking",
+     "text": "Conflict: the regency page lists a large parking area, a guide says there is none at the temple and cars use a lot near the museum",
+     "status": "unconfirmed",
+     "sources": [
+      {
+       "publisher": "Badung Regency tourism",
+       "url": "https://badungtourism.badungkab.go.id/detail_obyek_wisata/detail/TA2021/pura-taman-ayun.html",
+       "kind": "official",
+       "read": "search-summary",
+       "date": "2026-12-30"
+      },
+      {
+       "publisher": "Bali Untold",
+       "url": "https://baliuntold.com/things-to-do/temples/pura-taman-ayun/",
+       "kind": "independent",
+       "read": "search-summary",
+       "date": "2026-12-30"
+      }
+     ]
+    },
+    {
+     "topic": "cost",
+     "text": "Paid entry; published prices differ, so do not show an amount",
+     "status": "unconfirmed",
+     "sources": [
+      {
+       "publisher": "Water Sports Bali guide",
+       "url": "https://www.water-sports-bali.com/taman-ayun-temple-entrance-fee/",
+       "kind": "independent",
+       "read": "search-summary",
+       "date": "2026-12-30"
+      },
+      {
+       "publisher": "Hey Bali",
+       "url": "https://heybali.info/news/taman-ayun-temple-bali-entrance-fee-2026/?amp=1",
+       "kind": "independent",
+       "read": "search-summary",
+       "date": "2026-12-30"
+      }
+     ]
+    }
+   ],
+   "photo": {
+    "file": "File:Pura Taman Ayun terletak di Mengwi, Bali.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Pura_Taman_Ayun_terletak_di_Mengwi,_Bali.jpg",
+    "author": "Cindi CGJ",
+    "licence": "CC BY-SA 4.0",
+    "licenceRead": "wave 2 research pack, not re-checked",
+    "date": "2026-12-30",
+    "looked": false,
+    "note": "The app already has 2025 photos of this temple."
+   },
+   "photoNote": "Not looked at. Licence not re-checked: Commons was off limits for this pass.",
+   "reasons": [
+    "The temple point is good (two records within 30 m) but sources disagree on where cars park. Confirm that the car park already in our record is the visitors’ one."
+   ]
+  },
+  {
+   "id": "id-taman-ujung",
+   "name": "Taman Ujung Water Palace",
+   "alsoKnownAs": [
+    "Taman Soekasada Ujung",
+    "Ujung Water Palace"
+   ],
+   "kind": "garden",
+   "status": "needs-more",
+   "location": {
+    "status": "unconfirmed",
+    "lonlat": [
+     115.6325,
+     -8.46444
+    ],
+    "records": [
+     {
+      "source": "Wikipedia (Indonesian)",
+      "url": "https://id.wikipedia.org/wiki/Taman_Ujung",
+      "licence": "CC BY-SA 4.0",
+      "lonlat": [
+       115.6325,
+       -8.46444
+      ],
+      "read": "search-summary",
+      "date": "2026-12-30"
+     },
+     {
+      "source": "Sygic Travel",
+      "url": "https://travel.sygic.com/tr/poi/ujung-water-palace-poi:22106",
+      "licence": "not open data: used only to compare",
+      "lonlat": [
+       115.6304,
+       -8.4645
+      ],
+      "read": "search-summary",
+      "date": "2026-12-30",
+      "note": "about 230 m west"
+     },
+     {
+      "source": "Around Us",
+      "url": "https://aroundus.com/p/4583278-parco-ujung",
+      "licence": "Wikimedia data (its page says so): treat as Wikipedia/Wikidata, not a separate survey",
+      "lonlat": [
+       115.631,
+       -8.46306
+      ],
+      "read": "search-summary",
+      "date": "2026-12-30",
+      "note": "about 225 m north-west"
+     }
+    ]
+   },
+   "arrival": {
+    "status": "confirmed",
+    "text": "Main gate beside the car park and ticket office, Tumbu, Karangasem. The other gates are not for visitors.",
+    "sources": [
+     {
+      "publisher": "State assets office, Singaraja (DJKN)",
+      "url": "https://www.djkn.kemenkeu.go.id/kpknl-singaraja/baca-artikel/15085/Taman-Ujung-atau-Taman-Sukasada-Kabupaten-Karangasem.html",
+      "kind": "official",
+      "read": "search-summary",
+      "date": "2026-12-30"
+     },
+     {
+      "publisher": "Bali Untold",
+      "url": "https://baliuntold.com/things-to-do/palaces/taman-ujung/",
+      "kind": "independent",
+      "read": "search-summary",
+      "date": "2026-12-30"
+     }
+    ],
+    "pin": null
+   },
+   "publicAccess": "confirmed",
+   "restriction": null,
+   "facts": [
+    {
+     "topic": "access",
+     "text": "Open to the public with a ticket; gardens, ponds, bridges and steps",
+     "status": "confirmed",
+     "sources": [
+      {
+       "publisher": "State assets office, Singaraja (DJKN)",
+       "url": "https://www.djkn.kemenkeu.go.id/kpknl-singaraja/baca-artikel/15085/Taman-Ujung-atau-Taman-Sukasada-Kabupaten-Karangasem.html",
+       "kind": "official",
+       "read": "search-summary",
+       "date": "2026-12-30"
+      },
+      {
+       "publisher": "Bali Untold",
+       "url": "https://baliuntold.com/things-to-do/palaces/taman-ujung/",
+       "kind": "independent",
+       "read": "search-summary",
+       "date": "2026-12-30"
+      }
+     ]
+    },
+    {
+     "topic": "hours",
+     "text": "Every day, 7 am to 7 pm (Bali time)",
+     "status": "confirmed",
+     "sources": [
+      {
+       "publisher": "Indonesia Travel (Ministry of Tourism)",
+       "url": "https://www.indonesia.travel/us/en/travel-ideas/marine/6-surga-tersembunyi-di-timur-pulau-dewata-ini-bisa-kamu-jelajahi-dalam-sekali-jalan",
+       "kind": "official",
+       "read": "search-summary",
+       "date": "2026-12-30"
+      },
+      {
+       "publisher": "Bali Untold",
+       "url": "https://baliuntold.com/things-to-do/palaces/taman-ujung/",
+       "kind": "independent",
+       "read": "search-summary",
+       "date": "2026-12-30"
+      }
+     ]
+    },
+    {
+     "topic": "parking",
+     "text": "Car park right outside the entrance, with toilets on site; a small fee",
+     "status": "confirmed",
+     "sources": [
+      {
+       "publisher": "State assets office, Singaraja (DJKN)",
+       "url": "https://www.djkn.kemenkeu.go.id/kpknl-singaraja/baca-artikel/15085/Taman-Ujung-atau-Taman-Sukasada-Kabupaten-Karangasem.html",
+       "kind": "official",
+       "read": "search-summary",
+       "date": "2026-12-30"
+      },
+      {
+       "publisher": "Bali Untold",
+       "url": "https://baliuntold.com/things-to-do/palaces/taman-ujung/",
+       "kind": "independent",
+       "read": "search-summary",
+       "date": "2026-12-30"
+      }
+     ]
+    },
+    {
+     "topic": "cost",
+     "text": "Paid entry. Recent guides say Rp 100,000 for an adult; older pages say far less. Do not show an amount",
+     "status": "unconfirmed",
+     "sources": [
+      {
+       "publisher": "Bali Untold",
+       "url": "https://baliuntold.com/things-to-do/palaces/taman-ujung/",
+       "kind": "independent",
+       "read": "search-summary",
+       "date": "2026-12-30"
+      },
+      {
+       "publisher": "Karangasem Regency tourism",
+       "url": "https://tourism.karangasemkab.go.id/data/mengunjungi-taman-ujung-yang-cantik-di-sudut-karangasem-bali/",
+       "kind": "official",
+       "read": "search-summary",
+       "date": "2026-12-30"
+      }
+     ]
+    }
+   ],
+   "photo": null,
+   "photoNote": "The pack’s suggestion, File:Taman Ujung \"Istana Air\", Bali.jpg (CC BY 4.0), has no author recorded, so it is not offered. None looked at.",
+   "reasons": [
+    "Strong entry waiting on one thing: its three map records are 170 to 230 m apart, so it needs a map point for the main gate and car park."
+   ]
+  },
+  {
+   "id": "id-ngurah-rai-mangrove",
+   "name": "Ngurah Rai mangrove boardwalk, Suwung Kauh",
+   "kind": "reserve",
+   "status": "rejected",
+   "location": {
+    "status": "unconfirmed",
+    "lonlat": null,
+    "records": []
+   },
+   "arrival": {
+    "status": "unconfirmed",
+    "text": "None checked",
+    "sources": [],
+    "pin": null
+   },
+   "publicAccess": "unconfirmed",
+   "restriction": "Last confirmed report says closed to the public",
+   "facts": [
+    {
+     "topic": "closure",
+     "text": "Reported still closed to the public in 2023 after rebuilding; no 2026 report of it reopening was found",
+     "status": "unconfirmed",
+     "sources": [
+      {
+       "publisher": "Mongabay Indonesia",
+       "url": "https://mongabay.co.id/2023/03/15/kala-hutan-mangrove-ngurah-rai-dominan-blok-pemanfaatan/amp/",
+       "kind": "independent",
+       "read": "search-summary",
+       "date": "2026-12-30"
+      }
+     ]
+    },
+    {
+     "topic": "hours",
+     "text": "A tourism site lists daily hours but with no date",
+     "status": "unconfirmed",
+     "sources": [
+      {
+       "publisher": "Bali Touristic",
+       "url": "https://www.balitouristic.com/?p=6215",
+       "kind": "independent",
+       "read": "search-summary",
+       "date": "2026-12-30"
+      }
+     ]
+    }
+   ],
+   "photo": null,
+   "photoNote": "No photo sought.",
+   "reasons": [
+    "On hold in the pack and still is: nobody confirms the boardwalk has reopened. The Batu Lumbang mangrove area nearby was taking visitors in March 2026 and is worth its own research."
+   ]
+  }
+ ]
+}
