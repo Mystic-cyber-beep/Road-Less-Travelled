@@ -62,11 +62,13 @@ in a separate copy on their own branch, kept off GitHub so they can't restart th
 
 | Team | Agent running | Delivering | State |
 |---|---|---|---|
-| 1 Release | Lead + independent reviewer | The one approved private iPhone beta, from commit 22ab859 | Simulated Android checks running. **The simulated iPhone checks never ran: GitHub had no Mac free and gave up after 15 minutes.** Set to start again by itself, without repeating Android. Nothing uploaded |
+| 1 Release | Reviewer finished; lead continues | The one approved private iPhone beta | The reviewer found walking figures facing the wrong way; fixed. Also fixed: tapping a road showed relatives' first date and trip count, against the app's own promise. 714 automated tests pass. Simulated Android is finishing on 22ab859 so its screens can be checked, then the fixed version runs on both simulated phones. **Nothing uploaded** |
 | 2 Live sharing | One | Choice of Waze, Google or Apple Maps; ready-to-run private two-phone test kit | Working. **Kara approved a free private test server and two test builds at 14:10.** Neither exists yet. **Blocker:** our saved Supabase access no longer works, and it was only ever for the family project. Kara makes one empty free project (if Supabase asks for money, stop), then gives access to that project only |
-| 3 UX and discovery | Two (builder, human-experience reviewer) | Small-screen and large-text fixes, easy route for parents, honest answers overseas; five small refinements at most, and a tester plan | Working |
+| 3 UX and discovery | Two (builder, human-experience reviewer) | Small-screen and large-text fixes, easy route for parents, honest answers overseas; five small refinements at most, and a tester plan | Human-experience review finished (`docs/HUMAN_EXPERIENCE.md`, code only, nobody observed). Builder working |
 | 4 Reliability | One | Independent hunt for recording, steps, backup and restore faults; one-page phone test | Working |
-| 5 Business launch | One | Closed-test kit, matching store and privacy papers, one owner checklist, questions for the ATO and Services Australia | Working, documents only |
+| 5 Business launch | Finished | Closed-test kit, matching store and privacy papers, purchase test plan, `docs/BUSINESS_PATHWAY_AU.md`, one owner list `docs/OWNER_DECISIONS.md` | Done, documents only. Government and Google help sites were blocked, so those facts come from search results and need confirming |
+
+**Kara to decide:** should roads of someone newly joining a family start unshared until they choose? (Recommended: yes. Existing members keep their setting.) Relatives' dates are no longer shown but still download to family phones; that needs its own fix.
 
 Work from teams 2 to 5 goes in the build **after** this beta. Their code is not in the candidate.
 
@@ -2186,7 +2188,7 @@ still looks "developer-made".
    - a splash screen refresh;
    - loading states and transitions;
    - a dark-mode pass across all screens.
-9. **Store screenshots and promotional art:** planned (see `docs/store/LISTING_DRAFT.md`).
+9. **Store screenshots and promotional art:** planned (see `docs/store/SCREENSHOT_SHOTLIST.md`).
 
 ---
 
