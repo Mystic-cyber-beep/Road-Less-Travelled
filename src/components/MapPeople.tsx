@@ -10,6 +10,7 @@ import { ART, STEPS } from '../data/markerArt';
 import { useEye } from '../state/mapState';
 import { useLive } from '../services/live';
 import { lastTrip, useLook } from '../services/mapLook';
+import { mapInk, useMapNight } from '../services/mapStyle';
 import { useApp } from '../state/store';
 import { useTheme } from '../theme';
 
@@ -228,7 +229,7 @@ export function PeopleLayers({ sessions, now, onPress }: { sessions: LiveSession
     type: 'FeatureCollection',
     features: sessions.filter((s) => s.meeting && s.endsAt > now).map((s) => ({ type: 'Feature', properties: { o: 1, name: s.meeting!.name ?? 'Meeting place' }, geometry: { type: 'Point', coordinates: [s.meeting!.lon, s.meeting!.lat] } })),
   }), [sessions, now]);
-  const halo = t.dark ? '#1B2620' : '#FBF7EE';
+  const { halo, label } = mapInk(useMapNight());
   return (
     <>
       <MapSource id="rlt-people-trails" data={trails}>
@@ -243,7 +244,7 @@ export function PeopleLayers({ sessions, now, onPress }: { sessions: LiveSession
         <Layer id="rlt-meeting-disc" type="circle" paint={{ 'circle-color': t.cta, 'circle-radius': z(7, 6, 13, 12), 'circle-stroke-color': '#fff', 'circle-stroke-width': 3 }} />
         <Layer id="rlt-meeting-core" type="circle" paint={{ 'circle-color': '#fff', 'circle-radius': z(7, 2, 13, 4) }} />
         <Layer id="rlt-meeting-name" type="symbol" minzoom={9} layout={{ 'text-field': ['get', 'name'] as any, 'text-font': ['Noto Sans Bold'], 'text-size': 13, 'text-anchor': 'top', 'text-offset': [0, 1.2], 'text-max-width': 10, 'text-optional': true }}
-          paint={{ 'text-color': t.text, 'text-halo-color': halo, 'text-halo-width': 2, 'text-opacity': ['get', 'o'] as any }} />
+          paint={{ 'text-color': label, 'text-halo-color': halo, 'text-halo-width': 2, 'text-opacity': ['get', 'o'] as any }} />
       </MapSource>
       <MapSource id="rlt-people" data={fc} hitbox={{ top: 22, bottom: 22, left: 22, right: 22 }}
         onPress={(e) => {
@@ -263,10 +264,10 @@ export function PeopleLayers({ sessions, now, onPress }: { sessions: LiveSession
         {/* names collapse zoomed out; how old it is appears closer in */}
         <Layer id="rlt-people-name" type="symbol" minzoom={8} maxzoom={12}
           layout={{ 'text-field': ['get', 'name'] as any, 'text-font': ['Noto Sans Bold'], 'text-size': 12.5, 'text-anchor': 'top', 'text-offset': [0, 1.7], 'text-optional': true }}
-          paint={{ 'text-color': t.text, 'text-halo-color': halo, 'text-halo-width': 2, 'text-opacity': ['get', 'o'] as any }} />
+          paint={{ 'text-color': label, 'text-halo-color': halo, 'text-halo-width': 2, 'text-opacity': ['get', 'o'] as any }} />
         <Layer id="rlt-people-label" type="symbol" minzoom={12}
           layout={{ 'text-field': ['format', ['get', 'name'], { 'font-scale': 1 }, '\n', {}, ['get', 'line'], { 'font-scale': 0.85 }] as any, 'text-font': ['Noto Sans Bold'], 'text-size': 13.5, 'text-anchor': 'top', 'text-offset': [0, 2.1], 'text-max-width': 16, 'text-optional': true }}
-          paint={{ 'text-color': t.text, 'text-halo-color': halo, 'text-halo-width': 2, 'text-opacity': ['get', 'o'] as any }} />
+          paint={{ 'text-color': label, 'text-halo-color': halo, 'text-halo-width': 2, 'text-opacity': ['get', 'o'] as any }} />
       </MapSource>
     </>
   );

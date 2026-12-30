@@ -59,6 +59,8 @@ export interface BackupFile {
   savedOutings?: Rows;
   settings?: Record<string, unknown>;
   purposePrefs?: Record<string, unknown>;
+  /** notes and choices for work reports (services/workReport.ts) */
+  workReport?: Record<string, unknown> | null;
   /** My Pins (services/pins.ts loadPins) */
   pins?: { boards?: Rows; pins?: Rows; boardPins?: Rows; days?: Rows } | null;
   /** trip stories (services/tripStories.ts): links, stops, typed-in legs and which photo goes where */
@@ -237,6 +239,7 @@ export async function importBackup(data: BackupFile): Promise<ImportSummary> {
     await kvSet('purpose:prefs', data.purposePrefs);
     store.set({ purposePrefs: { ...store.get().purposePrefs, ...(data.purposePrefs as any) } });
   }
+  if (data.workReport) await (require('./workReport') as typeof import('./workReport')).restoreWorkReport(data.workReport);
   bumpData();
   if (store.get().cloud?.signedIn) require('./sync').requestBackup?.();
   return s;

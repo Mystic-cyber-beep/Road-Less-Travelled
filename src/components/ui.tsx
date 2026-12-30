@@ -129,7 +129,7 @@ export function IconButton({ icon, onPress, label, size = 48, color, bg, style, 
   );
 }
 
-export function Chip({ label, spoken, selected, onPress, color, icon, dot }: { label: string; /** for a screen reader, when the words alone don't say what they are for */ spoken?: string; selected?: boolean; onPress?: () => void; color?: string; icon?: IconName; dot?: string }) {
+export function Chip({ label, spoken, selected, onPress, color, icon, dot, big }: { label: string; /** for a screen reader, when the words alone don't say what they are for */ spoken?: string; selected?: boolean; onPress?: () => void; color?: string; icon?: IconName; dot?: string; /** a full 48-point target */ big?: boolean }) {
   const t = useTheme();
   const active = color ?? t.primary;
   return (
@@ -140,7 +140,8 @@ export function Chip({ label, spoken, selected, onPress, color, icon, dot }: { l
       accessibilityLabel={spoken ?? label}
       accessibilityState={{ selected }}
       style={({ pressed }) => [
-        { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 14, paddingVertical: 4, minHeight: 36, borderRadius: radius.pill, backgroundColor: selected ? active : t.overlay, borderWidth: 1, borderColor: selected ? active : t.border },
+        { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 14, paddingVertical: 4, minHeight: big ? 48 : 36, borderRadius: radius.pill, backgroundColor: selected ? active : t.overlay, borderWidth: 1, borderColor: selected ? active : t.border },
+        big && { maxWidth: '100%' },
         pressed && { opacity: 0.85 },
       ]}
     >

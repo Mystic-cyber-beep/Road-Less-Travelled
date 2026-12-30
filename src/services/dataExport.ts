@@ -40,6 +40,7 @@ export async function exportData() {
     savedOutings: await kvGet<any[]>('outings:saved', []),
     settings: await kvGet<Record<string, unknown> | null>('settings', null),
     purposePrefs: await kvGet<Record<string, unknown> | null>('purpose:prefs', null),
+    workReport: await kvGet<Record<string, unknown> | null>('work:report', null), // notes and choices typed for work reports
     // My Pins: boards, pins, which board each pin is on, itinerary days
     // links each pin was saved from (kept privately), and shared posts still waiting for a place
     pinSourceLinks: await kvGet<Record<string, unknown>>('pins:links', {}),
@@ -112,6 +113,7 @@ export async function deleteAllJourneys() {
   const js = await db.getAllAsync<{ id: string }>('SELECT id FROM journeys WHERE user_id = ?', me);
   const ps = await db.getAllAsync<{ piece_id: string }>('SELECT piece_id FROM explored WHERE user_id = ?', me);
   for (const j of js) { await require('./tripPhotos').forgetTripPhotos(j.id); await require('./tripStories').deleteTrip(`journey:${j.id}`); }
+  await require('./workReport').forgetWorkNotes().catch(() => {});
   await inTransaction(async () => {
     for (const j of js) await db.runAsync("INSERT OR IGNORE INTO pending_deletes (kind, id) VALUES ('journey', ?)", j.id);
     for (const p of ps) await db.runAsync("INSERT OR IGNORE INTO pending_deletes (kind, id) VALUES ('piece', ?)", p.piece_id);

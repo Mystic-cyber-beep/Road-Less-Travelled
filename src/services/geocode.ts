@@ -182,6 +182,12 @@ export async function nearbyPlace(p: LonLat): Promise<ReverseResult | null> {
   }
 }
 
+/** The same name if this phone already has it. Never asks anyone. */
+export async function knownPlaces(points: (LonLat | null)[]): Promise<(string | null)[]> {
+  const list = await knownAreas();
+  return points.map((p) => (p ? list.get(vague(p))?.place ?? null : null));
+}
+
 function readReverse(r: any): ReverseResult {
   const a = r?.address ?? {};
   const place = a.suburb ?? a.town ?? a.village ?? a.hamlet ?? a.locality ?? a.city_district ?? a.city ?? a.county ?? null;

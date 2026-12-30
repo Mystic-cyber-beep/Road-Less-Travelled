@@ -197,6 +197,11 @@ function AppStack() {
         <Stack.Screen name="trip/stop" options={{ title: 'Stop' }} />
         <Stack.Screen name="trip/play" options={{ headerShown: false, animation: 'fade', ...noPad }} />
       </Stack.Protected>
+      <Stack.Protected guard={SHOW.workReport}>
+        <Stack.Screen name="work-report/index" options={{ title: 'Work report' }} />
+        <Stack.Screen name="work-report/trip" options={{ title: 'This trip' }} />
+        <Stack.Screen name="work-report/check" options={{ title: 'Check it, then share' }} />
+      </Stack.Protected>
       <Stack.Protected guard={NAVIGATION}>
         <Stack.Screen name="nav/preview" options={{ title: 'The way there' }} />
         <Stack.Screen name="nav/guide" options={{ headerShown: false, gestureEnabled: false }} />

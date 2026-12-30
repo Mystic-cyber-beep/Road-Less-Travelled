@@ -108,7 +108,7 @@ Evidence behind them: 26 knowledge, 24 photo, 22 map, 13 wikidata, 3 official re
 - **Adelaide and the coast**: Waterfall Gully, First Falls, Belair National Park, Marino Conservation Park, Shepherds Hill Recreation Park, Blackwood Forest Recreation Park, Glenthorne National Park, Tennyson Dunes, Glenelg Beach, Kingston Park and Tjilbruke Lookout, Adelaide Gaol, Carrick Hill, Adelaide Botanic Gardens, Wittunga Botanic Gardens, The Banksia Tree, Adelaide Central Markets.
 - **Adelaide Hills**: Mount Lofty Summit Lookout, Mount Barker Summit, Laratinga Wetlands, Woorabinda Lake, Mount Lofty Botanic Garden, Totness Recreation Park, Mark Oliphant Conservation Park, The Cedars, Hahndorf, The Organic Market Cafe, FRED Eatery, Springwood Farm Berries.
 - **Fleurieu**: Port Noarlunga Jetty, Horseshoe Bay, Hindmarsh Falls, Willunga Farmers Market.
-- **New South Wales**: Govetts Leap Lookout, Wattamolla, Minnamurra Rainforest and Falls, Tomaree Head Summit Walk, Evans Lookout, Echo Point Lookout, Princes Rock Lookout, Fairfax Walk, North Head, Bradleys Head, Crackneck Point Lookout.
+- **New South Wales**: Govetts Leap Lookout, Wattamolla, Minnamurra Rainforest and Falls, Tomaree Head Summit Walk, Evans Lookout, Echo Point Lookout, Princes Rock Lookout, Bradleys Head, Crackneck Point Lookout.
 
 New drive: Route 31 Coastal Drive, O'Sullivan Beach to Sellicks Beach (31 km), **not yet driven with the app**.
 

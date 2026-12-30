@@ -9,7 +9,7 @@ const checked = () => catalogue().places.filter((p) => p.evidence.pick?.page);
 
 test('places read on their official page carry their visiting details', () => {
   const list = checked();
-  expect(list.length).toBeGreaterThanOrEqual(49);
+  expect(list.length).toBeGreaterThanOrEqual(48);
   for (const p of list) {
     expect(p.evidence.pick!.page).toMatch(/^https:\/\//);
     expect(visitNote(p)).toBeTruthy();
