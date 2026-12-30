@@ -5,7 +5,6 @@ import { PinButton } from '../components/PinButton';
 import { PlacePhoto } from '../components/PlacePhoto';
 import { ReportPlaceButton } from '../components/ReportPlace';
 import { TierLine } from '../components/TierLine';
-import { useThemeStatusBar } from '../components/brand';
 import { Button, Card, Row, T } from '../components/ui';
 import { LonLat } from '../core/geo';
 import { fmtMin } from '../core/gemFit';
@@ -22,7 +21,6 @@ import { fmtKm, radius, useTheme } from '../theme';
 /** "We have a couple of hours, where do we go from here?" Verified places only, three at a time. */
 export default function GemNearby() {
   const t = useTheme();
-  useThemeStatusBar();
   const { width } = useWindowDimensions();
   const reports = useReports();
   const [minutes, setMinutes] = useState(120);

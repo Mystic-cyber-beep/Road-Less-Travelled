@@ -1,4 +1,3 @@
-import { useThemeStatusBar } from '../components/brand';
 import { Ionicons } from '@expo/vector-icons';
 import { router, useLocalSearchParams } from 'expo-router';
 import React, { useEffect, useState } from 'react';
@@ -26,7 +25,6 @@ export default function OutingScreen() {
   const { width } = useWindowDimensions();
   const { id, plan } = useLocalSearchParams<{ id?: string; plan?: string }>();
   const saved = useSavedOutings();
-  useThemeStatusBar();
   const [savedId, setSavedId] = useState<string | undefined>(id);
   useEffect(() => { if (id) setSavedId(id); }, [id]);
   const s = saved?.find((x) => x.id === savedId) ?? null;

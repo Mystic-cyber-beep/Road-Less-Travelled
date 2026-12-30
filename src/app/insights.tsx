@@ -12,7 +12,7 @@ import { deviceLocale, fmtKm, useTheme } from '../theme';
 
 export default function InsightsScreen() {
   return (
-    <WandererGate title="Exploration insights" text="Month-by-month adventure, everyday and work driving, how much is new road, your favourite day to explore, the adventures you’ve recorded and the towns you explore most.">
+    <WandererGate title="How far do you really go?" text="Month-by-month adventure, everyday and work driving, how much is new road, your favourite day to explore, the adventures you’ve recorded and the towns you explore most.">
       <Insights />
     </WandererGate>
   );

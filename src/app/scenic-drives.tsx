@@ -4,7 +4,6 @@ import { Linking, Pressable, ScrollView, View, useWindowDimensions } from 'react
 import { PinButton } from '../components/PinButton';
 import { PlacePhoto } from '../components/PlacePhoto';
 import { RoutePreview } from '../components/RoutePreview';
-import { useThemeStatusBar } from '../components/brand';
 import { Button, Card, Row, T } from '../components/ui';
 import { LonLat, haversine } from '../core/geo';
 import { fmtDuration } from '../core/outings';
@@ -36,7 +35,6 @@ export const driveMinutes = (km: number, stops: number) => Math.round((km / 50) 
 
 export default function ScenicDrives() {
   const t = useTheme();
-  useThemeStatusBar();
   const { width } = useWindowDimensions();
   const [filter, setFilter] = useState<Filter>('all');
   const [time, setTime] = useState(0);
