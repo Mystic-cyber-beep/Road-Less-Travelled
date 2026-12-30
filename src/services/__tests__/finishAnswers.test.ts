@@ -61,6 +61,16 @@ test('with the app open they wait; on leaving they are drawn, stop when it is op
   expect(sent.mock.calls.at(-1)![0].mapLight).toMatch(/map-light-\d+\.png$/);
 });
 
+test('one set at a time: asking again while they are drawn never starts another beside it', async () => {
+  RN.AppState.currentState = 'background';
+  await Promise.all([W.updateWidgets(true), ...Array.from({ length: 5 }, () => turn().then(() => W.updateWidgets(true)))]);
+  expect(wrote).toHaveBeenCalledTimes(4);
+  await W.updateWidgets(false); // what changed meanwhile is drawn once more
+  expect(wrote).toHaveBeenCalledTimes(8);
+  await W.updateWidgets(false);
+  expect(wrote).toHaveBeenCalledTimes(8);
+});
+
 test('a trip starting while they are drawn stops them, and the last set stays', async () => {
   const before = await pictures();
   RN.AppState.currentState = 'background';
