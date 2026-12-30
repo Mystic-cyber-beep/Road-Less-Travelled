@@ -9,19 +9,21 @@ import { BoardCover } from '../../components/PinPicture';
 import { PinSheet } from '../../components/PinSheet';
 import { Credit, PinWall } from '../../components/PinWall';
 import { PinsMap } from '../../components/PinsMap';
-import { ScreenHeader, Segmented } from '../../components/brand';
+import { ScreenHeader, Segmented, StatusShield } from '../../components/brand';
 import { useTabClearance } from '../../components/tabBar';
 import { BigRow, Button, Row, SquareButton, T } from '../../components/ui';
 import { LonLat } from '../../core/geo';
 import { APP_LABEL } from '../../core/linkImport';
-import { Pin } from '../../core/pins';
-import { closest } from '../../core/pinWall';
+import { Pin, pinAsPlace } from '../../core/pins';
+import { closest, spreadMaps } from '../../core/pinWall';
 import { getHere } from '../../services/exploreActions';
 import { usePendingImports } from '../../services/linkImports';
 import { createBoard, refreshPins, sortBoards, summarise, usePins } from '../../services/pins';
 import { mapState } from '../../state/mapState';
 import { toast } from '../../state/store';
-import { useTheme } from '../../theme';
+import { usePinCovers } from '../../services/pinCovers';
+import { hasKnownPhoto } from '../../services/placeGallery';
+import { cardShadow, useTheme } from '../../theme';
 
 type Look = 'places' | 'boards' | 'map';
 const PAGE = 24;
@@ -36,6 +38,7 @@ export default function PinsScreen({ asTab }: { asTab?: boolean } = {}) {
   const clear = useTabClearance();
   const { width, height } = useWindowDimensions();
   const s = usePins();
+  const covers = usePinCovers();
   const pending = usePendingImports();
   const [look, setLook] = useState<Look>('places');
   const [sheet, setSheet] = useState<'add' | 'board' | 'find' | null>(null);
@@ -48,11 +51,12 @@ export default function PinsScreen({ asTab }: { asTab?: boolean } = {}) {
 
   const boards = useMemo(() => sortBoards(s).map((b) => summarise(s, b)), [s.boards, s.pins, s.entries]);
   const wall = useMemo(() => {
-    if (near && here) return closest(s.pins, here).map((x) => x.pin);
+    const photo = (p: Pin) => !!covers[p.id] || !!p.photo || hasKnownPhoto(pinAsPlace(p));
+    if (near && here) return spreadMaps(closest(s.pins, here).map((x) => x.pin), photo, 2);
     const when = new Map<string, number>();
     for (const e of s.entries) when.set(e.pinId, Math.max(when.get(e.pinId) ?? 0, e.addedAt));
-    return [...s.pins].sort((a, b) => (when.get(b.id) ?? 0) - (when.get(a.id) ?? 0));
-  }, [s.pins, s.entries, near, here]);
+    return spreadMaps([...s.pins].sort((a, b) => (when.get(b.id) ?? 0) - (when.get(a.id) ?? 0)), photo, 8);
+  }, [s.pins, s.entries, near, here, covers]);
   const w = width - 32, n = s.pins.length, been = s.pins.filter((p) => p.visitedAt).length;
 
   const nearMe = async () => {
@@ -74,18 +78,17 @@ export default function PinsScreen({ asTab }: { asTab?: boolean } = {}) {
 
   return (
     <View style={{ flex: 1, backgroundColor: t.bg }}>
-      <ScrollView onScroll={more} scrollEventThrottle={100} contentContainerStyle={{ paddingBottom: asTab ? clear : 48 }}>
+      <ScrollView onScroll={more} scrollEventThrottle={100} contentContainerStyle={{ paddingBottom: (asTab ? clear : 48) + (n && look === 'places' ? 72 : 0) }}>
         {asTab ? <ScreenHeader plain title="My Pins" subtitle={line} right={add} /> : (
           <Row style={{ paddingHorizontal: 16, paddingTop: 12, justifyContent: 'space-between' }}><T style={{ fontWeight: '700', flex: 1 }}>{line}</T><SquareButton icon="add" label="Add a place or a board" onPress={() => setSheet('add')} /></Row>
         )}
-        <View style={{ padding: 16, gap: 16 }}>
+        <View style={{ padding: 16, paddingTop: 10, gap: 14 }}>
           {pending.length ? <BigRow icon="location" title={pending.length === 1 ? 'One saved link needs its place' : `${pending.length} saved links need their place`} sub="Show us where, and it joins your wall" onPress={() => setSheet('find')} /> : null}
           {n || boards.length ? <Segmented<Look> value={look} onChange={setLook} options={[{ key: 'places', label: 'Places' }, { key: 'boards', label: 'Boards' }, { key: 'map', label: 'Map' }]} /> : null}
 
           {!s.ready ? null : look === 'places' || (!n && look === 'map') ? (
             n ? (
               <>
-                <Button title={near ? 'Closest first. Show newest' : 'Near me now'} icon={near ? 'time-outline' : 'locate'} kind={near ? 'secondary' : 'cta'} size="lg" loading={finding} onPress={nearMe} />
                 <PinWall pins={wall.slice(0, most)} width={w} here={here} onOpen={setOpen} />
                 <Credit />
               </>
@@ -106,6 +109,13 @@ export default function PinsScreen({ asTab }: { asTab?: boolean } = {}) {
         </View>
       </ScrollView>
 
+      {asTab ? <StatusShield plain /> : null}
+      {/* always within reach over the wall, which goes on under it */}
+      {n && look === 'places' ? (
+        <View pointerEvents="box-none" style={{ position: 'absolute', left: 16, right: 16, bottom: (asTab ? clear : 32) - 12 }}>
+          <Button title={near ? 'Closest first. Show newest' : 'Near me now'} icon={near ? 'time-outline' : 'locate'} kind={near ? 'paper' : 'cta'} size="lg" loading={finding} onPress={nearMe} style={cardShadow(t)} />
+        </View>
+      ) : null}
       <PinSheet pin={open} here={here} onClose={() => setOpen(null)} />
       <Sheet visible={sheet === 'add'} onClose={() => setSheet(null)} title="Add to My Pins">
         <View style={{ paddingHorizontal: 20 }}>

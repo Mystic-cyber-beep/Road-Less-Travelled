@@ -148,11 +148,11 @@ export function IconButton({ icon, onPress, label, size = 48, color, bg, style, 
 }
 
 /** The one next to the main button: a big square with a picture, for the second thing people do here. */
-export function SquareButton({ icon, label, onPress, on, loading, kind = 'secondary' }: { icon: IconName; label: string; onPress?: () => void; on?: boolean; loading?: boolean; kind?: 'secondary' | 'paper' }) {
+export function SquareButton({ icon, label, onPress, on, loading, kind = 'secondary', testID }: { testID?: string; icon: IconName; label: string; onPress?: () => void; on?: boolean; loading?: boolean; kind?: 'secondary' | 'paper' }) {
   const t = useTheme();
   const bg = on ? t.text : kind === 'paper' ? PAPER.bg : t.cardAlt, fg = on ? t.bg : kind === 'paper' ? PAPER.ink : t.text;
   return (
-    <Pressable onPress={onPress} disabled={loading} accessibilityRole="button" accessibilityLabel={label} accessibilityState={on === undefined ? undefined : { selected: on }}
+    <Pressable testID={testID} onPress={onPress} disabled={loading} accessibilityRole="button" accessibilityLabel={label} accessibilityState={on === undefined ? undefined : { selected: on }}
       style={({ pressed }) => [{ width: 60, minHeight: 60, borderRadius: 18, backgroundColor: bg, alignItems: 'center', justifyContent: 'center' }, pressed && { opacity: 0.8 }]}>
       {loading ? <ActivityIndicator color={fg} /> : <Ionicons name={icon} size={25} color={fg} />}
     </Pressable>
@@ -160,11 +160,11 @@ export function SquareButton({ icon, label, onPress, on, loading, kind = 'second
 }
 
 /** One way on, in big plain words with a line under it: no box, no border. For menus and "more" sheets. */
-export function BigRow({ title, sub, onPress, icon, right, label }: { title: string; sub?: string; onPress: () => void; icon?: IconName; right?: ReactNode; label?: string }) {
+export function BigRow({ title, sub, onPress, icon, right, label, testID }: { testID?: string; title: string; sub?: string; onPress: () => void; icon?: IconName; right?: ReactNode; label?: string }) {
   const t = useTheme();
   const onHeader = useContext(HeaderCtx);
   return (
-    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={label ?? (sub ? `${title}, ${sub}` : title)}
+    <Pressable testID={testID} onPress={onPress} accessibilityRole="button" accessibilityLabel={label ?? (sub ? `${title}, ${sub}` : title)}
       style={({ pressed }) => [{ flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 60, paddingVertical: 9 }, pressed && { opacity: 0.6 }]}>
       {icon ? <Ionicons name={icon} size={25} color={onHeader ? t.headerText : t.primary} /> : null}
       <View style={{ flex: 1 }}>

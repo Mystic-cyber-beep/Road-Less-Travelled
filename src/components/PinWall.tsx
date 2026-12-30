@@ -7,6 +7,7 @@ import { postcards, wallColumns } from '../core/pinWall';
 import { Pin, pinAsPlace, pinLabel, placeKindOf } from '../core/pins';
 import { PLACE_KINDS } from '../core/places';
 import { useBeenDays } from '../services/beenDays';
+import { closureFor } from '../services/closures';
 import { directionsTo } from '../services/placeActions';
 import { fmtDate, fmtKm } from '../theme';
 import { PinPicture } from './PinPicture';
@@ -38,31 +39,34 @@ const Tile = React.memo(function Tile({ pin, width, height, here, onOpen, card, 
   const name = pinLabel(pin), pad = card ? 8 : 0, inner = width - pad * 2, tall = height - pad;
   const far = here ? `${fmtKm(haversine(here, pin.place.lonlat))} away` : PLACE_KINDS[placeKindOf(pin.place.kind)].label;
   const been = pin.visitedAt ? `, you’ve been${day ? `, ${fmtDate(day)}` : ''}` : '';
+  // under the photo, across its edge: people's pictures are left clean
+  const mark = pin.visitedAt ? <View style={{ marginTop: -16 }}><Postmark at={day} size={50} /></View> : null, words = inner - (mark ? 54 : 0);
+  const shut = closureFor(pinAsPlace(pin));
   const picture = (
     <View>
       <PinPicture pin={pin} width={inner} height={tall} rounded={card ? 2 : 18} />
-      {pin.visitedAt ? <View style={{ position: 'absolute', left: 6, top: 6 }}><Postmark at={day} size={card ? 70 : 60} /></View> : null}
+      {shut ? <View style={{ position: 'absolute', left: 8, bottom: 14, right: 60, alignItems: 'flex-start' }}><T cap={1.3} style={{ fontSize: 14, lineHeight: 19, fontWeight: '800', color: '#FFFFFF', backgroundColor: '#8E1B12', borderRadius: 8, overflow: 'hidden', paddingHorizontal: 8, paddingVertical: 4 }}>Closed for now</T></View> : null}
     </View>
   );
   return (
     <View>
-      <Pressable onPress={() => onOpen(pin)} accessibilityRole="button" accessibilityLabel={`${name}, ${far}${been}`}
+      <Pressable onPress={() => onOpen(pin)} accessibilityRole="button" accessibilityLabel={`${name}, ${far}${been}${shut ? ', closed for now' : ''}`}
         style={({ pressed }) => pressed && { opacity: 0.85, transform: [{ scale: 0.985 }] }}>
         {card ? (
           <PaperCard width={width} pad={pad} lean={pin.id.charCodeAt(0) % 2 ? 1.4 : -1.4}>
             {picture}
-            <View style={{ paddingTop: 7, paddingHorizontal: 2 }}>
-              <BigTitle width={inner - 4} max={24} min={17} lines={3} color={CARD.ink}>{name}</BigTitle>
+            <View style={{ paddingTop: 7, paddingHorizontal: 2, flexDirection: 'row', gap: 4 }}><View style={{ flex: 1 }}>
+              <BigTitle width={words - 4} max={24} min={17} lines={3} color={CARD.ink}>{name}</BigTitle>
               <T cap={1.6} variant="small" numberOfLines={1} color={CARD.ink}>{far}</T>
-            </View>
+            </View>{mark}</View>
           </PaperCard>
         ) : (
           <>
             {picture}
-            <View style={{ paddingHorizontal: 4, paddingTop: 7 }}>
+            <View style={{ paddingHorizontal: 4, paddingTop: 7, flexDirection: 'row', gap: 4 }}><View style={{ flex: 1 }}>
               <T cap={1.6} numberOfLines={2} style={{ fontSize: 16, lineHeight: 20, fontWeight: '800' }}>{name}</T>
               <T cap={1.6} variant="small" numberOfLines={1}>{far}</T>
-            </View>
+            </View>{mark}</View>
           </>
         )}
       </Pressable>
