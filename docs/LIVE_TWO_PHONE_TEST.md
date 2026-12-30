@@ -70,7 +70,7 @@ database identical to the start.
 
 **Kara said yes to A at 20:16 on 30 December,** after a verified backup and checks, for Kara and Savannah only.
 
-| Gate (30 December, about 21:45, `supabase/livefamily/backup.py`) | Result |
+| Gate (30 December, about 21:35, `supabase/livefamily/backup.py`) | Result |
 | --- | --- |
 | Live server is the one tested here | ✅ Every table, rule, function and permission matches. PostgreSQL 17 adds one housekeeping permission the app can't use |
 | Complete copy, encrypted | ✅ 44 tables, 16,998 rows, 883 columns, rules and functions, from one unchanged moment. No photo files or vault secrets exist, so none are missing |
