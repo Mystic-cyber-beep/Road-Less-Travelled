@@ -3,16 +3,16 @@ import * as Haptics from 'expo-haptics';
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import React, { ReactNode, useEffect, useState } from 'react';
-import { Alert, Linking, Platform, Pressable, ScrollView, Share, View } from 'react-native';
+import { Alert, Platform, Pressable, ScrollView, Share, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LIVE_URL } from '../config/links';
 import { LIVE_TEST } from '../config/liveTest';
 import { LonLat, haversine } from '../core/geo';
-import { LiveKind, LiveMember, LivePin, LiveSession, SPOT_WARNING, SpotWarning, aboutMinutes, aboutWalkMinutes, appleMapsUrl, clock, goTo, iWalk, inviteText, leftLabel, memberLine, sharingWith, spacedCode } from '../core/live';
-import { googleMapsUrl } from '../core/router';
+import { LiveKind, LiveMember, LivePin, LiveSession, SPOT_WARNING, SpotWarning, aboutMinutes, aboutWalkMinutes, clock, goTo, iWalk, inviteText, leftLabel, memberLine, sharingWith, spacedCode } from '../core/live';
 import { MarkerId, isMarker, onFoot } from '../core/vehicleMarkers';
 import { admit, agreeSpot, arrive, block, checkSpot, confirmAdult, declineSpot, doneMeeting, liveProblem, liveState, newInvite, newWebInvite, parkAndWalk, signInTester, signOutTester, stopAll, useLive } from '../services/live';
 import { useLiveKeeper, useNow } from '../services/liveUi';
+import { openDirections } from '../services/navigation';
 import { mapState } from '../state/mapState';
 import { toast, useApp } from '../state/store';
 import { cardShadow, fmtKm, fmtShort, radius, useTheme } from '../theme';
@@ -162,7 +162,8 @@ export function PersonSheet({ s, m, here, onClose, onMap }: { s: LiveSession | n
   const walk = iWalk(s, walking);
   const l = memberLine(m, now), g = goTo(m, s, now), first = m.name.split(' ')[0];
   const at: LonLat | null = m.pos ? [m.pos.lon, m.pos.lat] : null, me = here ?? mapState.userPos;
-  const open = (url: string) => { onClose(); Linking.openURL(url).catch(() => Alert.alert('Maps', 'Couldn’t open the maps app.')); };
+  // goTo() never gives a moving person's position: a confirmed way in, the meeting place, or where they have stopped
+  const go = (p: LivePin, ask = false) => { onClose(); openDirections([p.lon, p.lat], { walk, ask }); };
   const leave = (reason?: string) => Alert.alert(`Block ${first}?`, 'You both disappear from each other’s sharing now, and invitations between you stop working. They aren’t told why.', [
     { text: 'Cancel', style: 'cancel' }, { text: reason ? 'Report and block' : 'Block', style: 'destructive', onPress: () => { onClose(); block(m.id, reason).then(() => toast(`${first} is blocked`, 'shield-checkmark'), said); } },
   ]);
@@ -186,8 +187,8 @@ export function PersonSheet({ s, m, here, onClose, onMap }: { s: LiveSession | n
                 {g.warn ? <T variant="small">{g.warn}</T> : null}
               </View>
             </Row>
-            <Button title={`Take me to ${first}`} icon="navigate" kind="cta" size="lg" onPress={() => open(googleMapsUrl([g.pin.lon, g.pin.lat], { navigate: true, walk }))} />
-            {Platform.OS === 'ios' ? <Button title="Open in Apple Maps" icon="map-outline" kind="secondary" onPress={() => open(appleMapsUrl(g.pin, walk))} /> : null}
+            <Button title={`Take me to ${first}`} icon="navigate" kind="cta" size="lg" onPress={() => go(g.pin)} />
+            {walk && Platform.OS !== 'ios' ? null : <Button title="Use another maps app" icon="map-outline" kind="ghost" size="sm" onPress={() => go(g.pin, true)} />}
           </View>
         ) : (
           <Row gap={10} style={{ backgroundColor: t.cardAlt, borderRadius: radius.md, padding: 14, alignItems: 'flex-start' }}>
@@ -239,7 +240,7 @@ export function MeetingCard({ s, busy, act, onSuggest }: { s: LiveSession; busy:
   const name = other?.name ?? 'the other person', first = name.split(' ')[0];
   const sug = s.suggestion, m = s.meeting;
   const place = (p: LivePin) => <View style={{ flex: 1, gap: 2 }}><T style={{ fontWeight: '800', fontSize: 17 }}>{p.name ?? 'The chosen spot'}</T>{p.note ? <T>“{p.note}”</T> : null}</View>;
-  const go = (url: string) => Linking.openURL(url).catch(() => Alert.alert('Maps', 'Couldn’t open the maps app.'));
+  const go = (p: LivePin, ask = false) => { openDirections([p.lon, p.lat], { walk, ask }); };
   const here = me?.status === 'arrived', there = other?.status === 'arrived';
   return (
     <Card style={{ gap: 12 }}>
@@ -260,12 +261,12 @@ export function MeetingCard({ s, busy, act, onSuggest }: { s: LiveSession; busy:
       ) : null}
       {m && !here && (s.agreed || s.host) && (!sug || sug.mine) ? (
         <Row gap={10}>
-          <Button title={walk ? 'Walk there' : 'Drive there'} icon={walk ? 'walk' : 'navigate'} style={{ flex: 1 }} onPress={() => go(googleMapsUrl([m.lon, m.lat], { navigate: true, walk }))} />
+          <Button title={walk ? 'Walk there' : 'Drive there'} icon={walk ? 'walk' : 'navigate'} style={{ flex: 1 }} onPress={() => go(m)} />
           {other ? <Button title="I’m here" icon="location" kind="secondary" style={{ flex: 1 }} disabled={busy} onPress={() => act(arrive(s.id), `${first} can see you’ve arrived`)} /> : null}
         </Row>
       ) : null}
       {m && !here && s.agreed && me?.sharing && driving && !(s.pickup && (s.pickup === 'host_rides') === s.host) ? <Button title="I’ve parked, walk the rest" icon="walk" kind="secondary" disabled={busy} onPress={() => act(parkAndWalk().then((r) => { if (!r.ok) throw new Error(r.reason ?? 'walk'); }), 'Drive saved. Now recording your walk.')} /> : null}
-      {Platform.OS === 'ios' && m && !here && (s.agreed || s.host) ? <Button title="Open in Apple Maps" icon="map-outline" kind="ghost" size="sm" onPress={() => go(appleMapsUrl(m, walk))} /> : null}
+      {m && !here && (s.agreed || s.host) && !(walk && Platform.OS !== 'ios') ? <Button title="Use another maps app" icon="map-outline" kind="ghost" size="sm" onPress={() => go(m, true)} /> : null}
       {here || there ? <Button title={s.pickup ? (walk ? 'I’m in the car' : `Picked up ${first}`) : 'We’ve met'} icon="checkmark-circle" kind="cta" size="lg" disabled={busy} onPress={() => { doneMeeting(s.id).then(() => { toast('All done. Sharing has ended for both of you.', 'checkmark-circle'); router.dismissTo('/'); }, said); }} /> : null}
       {m && !sug && (s.agreed || s.host) && !here ? <Pressable onPress={onSuggest} accessibilityRole="button" hitSlop={8} style={{ alignSelf: 'center', padding: 4 }}><T variant="small" style={{ fontWeight: '700' }}>{other ? 'Suggest another place' : 'Change the place'}</T></Pressable> : null}
     </Card>

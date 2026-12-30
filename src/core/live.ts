@@ -194,8 +194,6 @@ export const SPOT_WARNING: Record<SpotWarning, string> = {
   'no-road': 'We don’t know of a road this close. Check that a car can get in and stop here.',
 };
 
-export function appleMapsUrl(p: LivePin, walk = false): string { return `https://maps.apple.com/?daddr=${p.lat.toFixed(6)},${p.lon.toFixed(6)}&dirflg=${walk ? 'w' : 'd'}`; }
-
 // ───────────────────────── links
 export const LIVE_CODE = /^[A-HJ-NP-Z2-9]{16}$/;
 export const cleanCode = (s: string | null | undefined) => {

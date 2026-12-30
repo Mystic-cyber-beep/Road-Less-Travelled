@@ -14,6 +14,8 @@ import { Avatar, Card, Chip, Divider, Input, ListItem, Row, Section, T, ToggleRo
 import { saveMe, savePrefs } from '../../services/bootstrap';
 import { autoTrackLabel } from '../../services/autoTrack';
 import { SHOW } from '../../config/release';
+import { NAV_NAME, NavApp } from '../../core/navApps';
+import { phone, setNavApp, useNavPref } from '../../services/navigation';
 import { useApp } from '../../state/store';
 import { PALETTES, PROFILE_EMOJI, ROAD_COLORS, themeFor, useTheme } from '../../theme';
 import { useTabClearance } from '../../components/tabBar';
@@ -28,6 +30,7 @@ export default function Profile() {
   const palette = useApp((s) => s.palette);
   const settings = useApp((s) => s.settings);
   const autoTrack = useApp((s) => s.autoTrack);
+  const navApp = useNavPref().drive ?? null;
   const [name, setName] = useState(me.name);
   const wanderer = useWanderer();
   const [pickEmoji, setPickEmoji] = useState(false);
@@ -131,6 +134,14 @@ export default function Profile() {
             <Row gap={8}>
               {[0.25, 0.5, 1].map((d) => <Chip key={d} label={`+${d * 100}%`} selected={settings.maxDetour === d} onPress={() => savePrefs({ settings: { ...settings, maxDetour: d } })} />)}
             </Row>
+          </View>
+          <Divider />
+          <View style={{ paddingVertical: 12, gap: 8 }}>
+            <T style={{ fontWeight: '600' }}>Directions open in</T>
+            <T variant="small">{navApp === 'waze' ? 'Waze is for driving, one place at a time. Walks use another maps app.' : 'The maps app you like best'}</T>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+              {([null, 'waze', 'google', ...(phone().os === 'ios' ? ['apple' as const] : [])] as (NavApp | null)[]).map((a) => <Chip key={a ?? 'ask'} label={a ? NAV_NAME[a] : 'Ask me'} selected={navApp === a} onPress={() => { setNavApp(a); }} />)}
+            </View>
           </View>
         </Card>
       </Section>

@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router, useLocalSearchParams, useNavigation } from 'expo-router';
 import React, { useEffect, useState } from 'react';
-import { Alert, Linking, ScrollView, Switch, View, useWindowDimensions } from 'react-native';
+import { Alert, ScrollView, Switch, View, useWindowDimensions } from 'react-native';
 import { AdventureMap, THEME_LABEL, heroPlace, stopPlace } from '../../components/AdventureCard';
 import { PlacePhoto } from '../../components/PlacePhoto';
 import { PinButton } from '../../components/PinButton';
@@ -11,7 +11,7 @@ import { SharedAdventure, directionLegs, directionPoints, estimate, routeCaution
 import { REGIONS, regionOf } from '../../core/community';
 import { fmtDuration } from '../../core/outings';
 import { PLACE_KINDS } from '../../core/places';
-import { googleMapsUrl } from '../../core/router';
+import { openDirections } from '../../services/navigation';
 import { deleteDraft, getAdventure, legReached, setLegReached, toggleSavedAdventure, useAdventures } from '../../services/adventures';
 import { addStop, savedOutings } from '../../services/outings';
 import { placeParam } from '../../services/placeGallery';
@@ -19,7 +19,7 @@ import { startJourney } from '../../services/tracking';
 import { store, toast } from '../../state/store';
 import { fmtKm, useTheme } from '../../theme';
 
-/** One shared adventure: preview the route, choose optional stops, save it, and follow it in Google Maps. */
+/** One shared adventure: preview the route, choose optional stops, save it, and follow it in a maps app. */
 export default function AdventureScreen() {
   const t = useTheme();
   const { width } = useWindowDimensions();
@@ -55,7 +55,7 @@ export default function AdventureScreen() {
     const l = legs[i];
     await setLegReached(a.id, i);
     setLeg(i);
-    Linking.openURL(googleMapsUrl(l.destination, { waypoints: l.waypoints, navigate: true })).catch(() => {});
+    openDirections(l.destination, { waypoints: l.waypoints });
   };
   const addToOuting = async () => {
     const list = (await savedOutings()).filter((s) => !s.completedAt);
@@ -126,7 +126,7 @@ export default function AdventureScreen() {
 
         <Card style={{ gap: 10 }}>
           <T style={{ fontWeight: '800', fontSize: 17 }}>Take me on this adventure</T>
-          <T variant="small">Opens Google Maps with the stops and scenic stretches as waypoints, in order. Google chooses its own roads between them, so it may not follow every bend of the route above.{legs.length > 1 ? ` This route is in ${legs.length} parts: start the next part when you’ve stopped.` : ''} Set it up before you drive, and never use the phone while driving.</T>
+          <T variant="small">Opens your maps app with the stops and scenic stretches in order (Waze takes them one at a time). It chooses its own roads between them, so it may not follow every bend of the route above.{legs.length > 1 ? ` This route is in ${legs.length} parts: start the next part when you’ve stopped.` : ''} Set it up before you drive, and never use the phone while driving.</T>
           {legs.map((l, i) => (
             <Button key={i} title={legs.length === 1 ? 'Take me on this adventure' : `${i < leg ? '✓ ' : ''}Part ${i + 1} of ${legs.length}${i === leg ? ' (next)' : ''}`}
               icon="navigate" kind={i === leg ? 'primary' : 'secondary'} onPress={() => openLeg(i)} />

@@ -12,6 +12,7 @@ import { ActivityIndicator, Platform, Pressable, Text, View } from 'react-native
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useDriveNotificationTaps } from '../hooks/useDriveNotificationTaps';
 import { useLiveTracking } from '../hooks/useLiveTracking';
+import { NavSheetHost } from '../components/NavSheet';
 import { PinPickerHost } from '../components/PinButton';
 import { bootstrap, retryBootstrap } from '../services/bootstrap';
 import { note } from '../services/incidents';
@@ -52,6 +53,7 @@ export default function RootLayout() {
       <Touches><AppStack /></Touches>
       <ToastHost />
       <PinPickerHost />
+      <NavSheetHost />
     </SafeAreaProvider>
   );
 }

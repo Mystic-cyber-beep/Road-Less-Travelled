@@ -2,14 +2,14 @@ import { useThemeStatusBar } from '../components/brand';
 import { Ionicons } from '@expo/vector-icons';
 import { router, useLocalSearchParams } from 'expo-router';
 import React, { useEffect, useState } from 'react';
-import { Alert, Linking, Pressable, ScrollView, View, useWindowDimensions } from 'react-native';
+import { Alert, Pressable, ScrollView, View, useWindowDimensions } from 'react-native';
 import { PlacePhoto } from '../components/PlacePhoto';
 import { StatusTag } from '../components/brand';
 import { Button, Card, Row, T } from '../components/ui';
 import { LonLat } from '../core/geo';
 import { Outing, OutingStop, fmtBudget, fmtDuration, outingWaypoints, overBudget } from '../core/outings';
-import { PLACE_KINDS, kindsLabel } from '../core/places';
-import { googleMapsUrl } from '../core/router';
+import { PLACE_KINDS, kindsLabel, placeLabel } from '../core/places';
+import { openDirections } from '../services/navigation';
 import { RoutePreview } from '../components/RoutePreview';
 import { ReportPlaceButton } from '../components/ReportPlace';
 import { deleteOuting, markVisited, moveStop, plannedOuting, saveOuting, skipStop, useSavedOutings } from '../services/outings';
@@ -54,10 +54,11 @@ export default function OutingScreen() {
       const r = await startJourney('driver');
       if (r.ok) toast('Recording your outing. You can lock your phone now.', 'radio-button-on');
     }
-    const stops = outingWaypoints({ stops: o.stops.filter((x) => !s?.visited[x.place.id]) });
+    const left = o.stops.filter((x) => !s?.visited[x.place.id]), stops = outingWaypoints({ stops: left });
+    const names = [...left.flatMap((x) => outingWaypoints({ stops: [x] }).map(() => placeLabel(x.place))), o.finish?.name ?? 'Back to the start'];
     // directions through the stops you haven't been to, ending at the finish (or back where you
     // started); a chosen start that isn't where you are is the route's origin
-    Linking.openURL(googleMapsUrl(o.finish?.lonlat ?? from, { waypoints: stops, navigate: true, ...(o.startName ? { origin: from } : {}) })).catch(() => {});
+    openDirections(o.finish?.lonlat ?? from, { waypoints: stops, names, ...(o.startName ? { origin: from } : {}) });
     return sid;
   };
 
@@ -88,7 +89,7 @@ export default function OutingScreen() {
           <Button title={s ? 'Start outing' : 'Save & start'} icon="navigate" style={{ flex: 1.2 }} onPress={go} />
           {s ? null : <Button title="Save for later" icon="bookmark-outline" kind="secondary" style={{ flex: 1 }} onPress={async () => { await ensureSaved(); toast('Outing saved. It’s in the Adventure Planner.', 'bookmark'); }} />}
         </Row>
-        <T variant="small" color={t.muted}>Start opens Google Maps with every stop, and records the trip. Set everything up before you drive: never use the phone while driving.</T>
+        <T variant="small" color={t.muted}>Start opens your maps app with every stop (Waze takes them one at a time), and records the trip. Set everything up before you drive: never use the phone while driving.</T>
 
         <T variant="eyebrow" style={{ marginTop: 8 }}>The plan</T>
         <Leg icon="home" text={o.startName ? `Start from ${o.startName}` : s ? 'Start from where you planned it' : 'Start from here'} />

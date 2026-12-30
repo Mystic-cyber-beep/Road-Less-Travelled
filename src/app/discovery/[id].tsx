@@ -6,12 +6,12 @@ import { Stack, router, useLocalSearchParams } from 'expo-router';
 import { SavedPlacePhoto } from '../../components/PlacePhoto';
 import { rememberPlaceRef } from '../../services/placePhotos';
 import React, { useEffect, useState } from 'react';
-import { Alert, KeyboardAvoidingView, Linking, Platform, Pressable, ScrollView, Switch, View } from 'react-native';
+import { Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, Switch, View } from 'react-native';
 import { Segmented } from '../../components/brand';
 import { Button, Chip, Input, Row, T } from '../../components/ui';
 import { PinButton } from '../../components/PinButton';
 import { kindForCategory } from '../../core/pins';
-import { googleMapsUrl } from '../../core/router';
+import { openDirections } from '../../services/navigation';
 import { CATEGORIES, categoryOf, deleteDiscovery, getDiscovery, keepPhoto, saveDiscovery } from '../../services/discoveries';
 import { reverseGeocode } from '../../services/geocode';
 import { cloud } from '../../services/cloud';
@@ -170,7 +170,7 @@ export default function DiscoveryScreen() {
 
         <Row>
           <Button title="Show on map" icon="map" kind="secondary" style={{ flex: 1 }} onPress={() => { store.set({ focus: { lonlat: [lon, lat], zoom: 15, at: Date.now() } }); router.dismissTo('/'); }} />
-          <Button title="Navigate" icon="navigate" kind="secondary" style={{ flex: 1 }} onPress={() => Linking.openURL(googleMapsUrl([lon, lat], { navigate: true }))} />
+          <Button title="Navigate" icon="navigate" kind="secondary" style={{ flex: 1 }} onPress={() => { openDirections([lon, lat]); }} />
         </Row>
         {!isNew && !readOnly ? (
           <PinButton size="md" source={{ kind: 'place', place: { id: `wish:${params.id}`, kind: kindForCategory(category), name: title.trim() || 'Saved place', lonlat: [lon, lat], source: 'community', info: {} } }} />

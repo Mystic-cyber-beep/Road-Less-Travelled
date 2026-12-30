@@ -96,6 +96,7 @@
       "./plugins/withRoadWidgets",
       "./plugins/withoutPushEntitlement",
       "./plugins/withShareIntent",
+      "./plugins/withMapApps",
       "./plugins/withMotionTestHook",
       "./plugins/withPurchasesPods",
       "expo-router",

@@ -9,7 +9,7 @@ import { useThemeStatusBar } from '../components/brand';
 import { Button, Card, Row, T } from '../components/ui';
 import { LonLat } from '../core/geo';
 import { fmtMin } from '../core/gemFit';
-import { googleMapsUrl } from '../core/router';
+import { openDirections } from '../services/navigation';
 import { PLACE_KINDS } from '../core/places';
 import { listDiscoveries } from '../services/discoveries';
 import { getHere, noLocationReason } from '../services/exploreActions';
@@ -153,7 +153,7 @@ function GemCard({ g, width, longer }: { g: Gem; width: number; longer?: boolean
         ) : null}
         <Row gap={8} style={{ marginTop: 4 }}>
           <Button title={g.arrival ? 'Navigate' : 'Open in maps'} icon="navigate" style={{ flex: 1 }}
-            onPress={() => (g.arrival ? Linking.openURL(googleMapsUrl(g.arrival.lonlat, { navigate: true })).catch(() => {}) : directionsTo(g.place))} />
+            onPress={() => (g.arrival ? openDirections(g.arrival.lonlat) : directionsTo(g.place))} />
           <PinButton source={{ kind: 'place', place: g.place }} kind="secondary" style={{ flex: 1 }} />
         </Row>
         <T variant="small" color={g.arrival ? t.muted : t.accentText}>{g.arrival ? `Navigates to ${g.arrival.label}${/^OpenStreetMap/.test(g.arrival.source) ? ' (the nearest public car park on the map)' : ' (checked)'}, not the ${k.label.toLowerCase()} itself.` : g.walk || /car ?park|parking|trailhead|track/i.test(g.access ?? '') ? 'The car park isn’t confirmed in the app yet: maps will go to the place itself, so follow the signs to the car park.' : 'Maps will go to the place itself; check where to park.'}</T>
