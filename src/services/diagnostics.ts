@@ -1,5 +1,6 @@
 import { AppState } from 'react-native';
 import { kvGet, kvSet } from '../data/db';
+import { store } from '../state/store';
 import { note } from './incidents';
 
 /**
@@ -38,6 +39,7 @@ export function startTrace() {
   if (current || process.env.JEST_WORKER_ID) return;
   current = { at: t0, build: build(), phases: [], longestStallMs: 0, stalls: 0, stallPhases: [] };
   watchStalls(120_000);
+  store.subscribe(() => { if (store.get().recording && !watching) watchStalls(1000); });
 }
 
 /** Note a phase: `ms` is how long it took, or (if left out) the time since the app started. */
@@ -49,10 +51,22 @@ export function notePhase(name: string, ms?: number) {
   saveSoon();
 }
 
-/** Watch for JavaScript pauses for a while (after opening, and again after coming back). */
+/** The big job going on now, if any, so a pause during a trip says what was running. A fixed name, never anything personal. */
+let doing: string | null = null;
+export async function during<R>(name: string, job: () => Promise<R>): Promise<R> {
+  const before = doing;
+  doing = name;
+  try { return await job(); } finally { doing = before; }
+}
+const cause = () => doing ?? (Date.now() - t0 < 180_000 ? lastPhase : store.get().recording ? 'during a trip' : 'using the app');
+
+let until = 0, watching = false;
+/** Watch for JavaScript pauses for a while (after opening, and again after coming back), and for the whole of a trip. */
 export function watchStalls(forMs: number) {
   if (!current) return;
-  const until = Date.now() + forMs;
+  until = Math.max(until, Date.now() + forMs);
+  if (watching) return;
+  watching = true;
   let last = Date.now();
   // time spent in the background (the phone pauses the app) is not a freeze: restart the clock
   const sub = AppState.addEventListener('change', () => { last = Date.now(); });
@@ -64,11 +78,12 @@ export function watchStalls(forMs: number) {
     if (gap > 500 && current) {
       current.stalls++;
       if (gap > current.longestStallMs) current.longestStallMs = gap;
-      if (gap > 3000) note('stall', { ms: gap, d: lastPhase });
-      if (!current.stallPhases.includes(lastPhase) && current.stallPhases.length < 8) current.stallPhases.push(lastPhase);
+      const why = cause();
+      if (gap > 2000) note('stall', { ms: gap, d: why });
+      if (!current.stallPhases.includes(why) && current.stallPhases.length < 8) current.stallPhases.push(why);
       saveSoon();
     }
-    if (now > until) { clearInterval(id); sub.remove(); }
+    if (now > until && !store.get().recording) { clearInterval(id); sub.remove(); watching = false; }
   }, 250);
 }
 

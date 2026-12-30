@@ -67,6 +67,7 @@ import { roadColor } from '../../core/posterMap';
 import { MapChips } from '../../components/PosterPicker';
 import { Stem } from '../../services/stems';
 import { store, toast, useApp } from '../../state/store';
+import { useTripShape } from '../../state/trip';
 import { WANDER_AMBER, fmtClock, fmtDate, fmtDuration, fmtKm, radius, useTheme } from '../../theme';
 import { usePanelBottom, useTabClearance } from '../../components/tabBar';
 import { readStopWatch } from '../../core/stopWatch';
@@ -91,9 +92,9 @@ export default function ExploreScreen() {
   const viewMode = useApp((s) => s.viewMode);
   const showWalks = useApp((s) => s.showWalks);
   const showUnexplored = useApp((s) => s.showUnexplored);
-  const recording = useApp((s) => s.recording);
-  const live = useApp((s) => s.live);
-  const processing = useApp((s) => s.processing);
+  // positions don't redraw this screen: the trip's line, the marker and the card below listen for them themselves
+  const recording = useTripShape();
+  const processing = useApp((s) => (s.recording ? null : s.processing));
   const destination = useApp((s) => s.destination);
   const focus = useApp((s) => s.focus);
   const version = useApp((s) => s.dataVersion);
@@ -161,7 +162,7 @@ export default function ExploreScreen() {
   useEffect(() => { trace('map-opened', { copies: ++copies }); return () => { copies--; }; }, []);
   const seeEveryone = () => {
     setFollow(false);
-    const own = live.track.length ? live.track[live.track.length - 1] : here;
+    const { track } = store.get().live, own = track.length ? track[track.length - 1] : here;
     mapRef.current?.fitTo([...group, ...(own ? [own] : [])], { top: insets.top + 175, bottom: Math.min(bottomH.current + clear + 34, height * 0.62), left: 56, right: 84 });
   };
   const everyone = useApp((s) => s.mapEveryone), everyoneDone = useRef(0);
@@ -250,12 +251,14 @@ export default function ExploreScreen() {
     if (!v) return;
     // place pins only once zoomed in to a region: zoomed out to a country or the world they'd be
     // unreadable, and gathering them for the whole view is slow
-    setPlaces(v.zoom >= 8 ? timed('places', () => cachedPlaces(v.bounds)) : []);
+    const now = v.zoom >= 8 ? timed('places', () => cachedPlaces(v.bounds)) : [];
+    // the map settles after every position while it follows you: the same places aren't handed to it again
+    setPlaces((was) => (was.length === now.length && was.every((p, i) => p.id === now[i].id && p.name === now[i].name) ? was : now));
   }, []);
 
   const onRegionIdle = useCallback((bounds: [number, number, number, number], zoom: number) => {
     viewRef.current = { bounds, zoom };
-    setSeen({ center: mapState.center, zoom });
+    if (!store.get().recording) setSeen({ center: mapState.center, zoom }); // only photos on the map use it, and there are none during a trip
     setZoomedOutFar(zoom < 8);
     setZoomedOut(zoom < 11.5);
     refreshPlaces();
@@ -479,7 +482,7 @@ export default function ExploreScreen() {
         route={route}
         altRoute={altRoute}
         destination={destination?.lonlat ?? null}
-        track={recording ? live.track : null}
+        track={recording ? 'live' : null}
         showExplored={rangeMap.range.kind === 'all'}
         world={!zoomedOutFar || opening ? null : wide && worldData ? { ...worldData, features: worldData.features.filter((f) => f.properties?.kind === 'pins') } /* photos stand for places here; regions are for further out */ : worldData}
         onWorldPress={(b) => { setFollow(false); mapRef.current?.fitTo([[b[0], b[1]], [b[2], b[3]]], { top: insets.top + 150, bottom: 220, left: 40, right: 40 }); }}
@@ -617,7 +620,7 @@ export default function ExploreScreen() {
         {!driverLocked ? <PanelView panel={panel} setPanel={setPanel} destination={destination} wander={wander} onSurprise={doSurprise} onExploreRoute={doExploreRoute} routeLoading={loading?.what === 'route'} here={here} onSavePlace={savePlace} /> : null}
 
         {recording ? (
-          <RecordingBar recording={recording} distance={live.distance} locked={driverLocked} lastFixAt={live.lastFixAt}
+          <RecordingBar locked={driverLocked}
             onPause={() => pauseJourney()} onResume={() => resumeJourney()} onFinish={finish} onDiscard={() => discardJourney()} onKeepGoing={(k) => { keepRecording(k).catch(() => {}); }}
             onKeep={() => startJourney(recording.role)} onNotDriving={() => discardJourney()} />
         ) : panel.kind === 'none' ? (
@@ -943,10 +946,17 @@ function MoreSheet({ visible, onClose, featured, showDistance, km, week, wander,
  * The recording card. Finish is confirmed inside the card (no system pop-up that might not open),
  * answers the tap at once, and says plainly if saving is slow or failed.
  */
-function RecordingBar({ recording, distance, locked, lastFixAt, onPause, onResume, onFinish, onDiscard, onKeepGoing, onKeep, onNotDriving }: {
-  recording: NonNullable<ReturnType<typeof store.get>['recording']>; distance: number; locked: boolean; lastFixAt: number | null;
+type BarProps = {
+  locked: boolean;
   onPause: () => void; onResume: () => void; onFinish: () => Promise<void>; onDiscard: () => Promise<void>; onKeepGoing: (keep: boolean) => void; onKeep: () => void; onNotDriving: () => void;
-}) {
+};
+function RecordingBar(p: BarProps) {
+  const recording = useApp((s) => s.recording), { distance, lastFixAt } = useApp((s) => s.live);
+  return recording ? <RecordingCard {...p} recording={recording} distance={distance} lastFixAt={lastFixAt} /> : null;
+}
+function RecordingCard({ recording, distance, locked, lastFixAt, onPause, onResume, onFinish, onDiscard, onKeepGoing, onKeep, onNotDriving }: {
+  recording: NonNullable<ReturnType<typeof store.get>['recording']>; distance: number; lastFixAt: number | null;
+} & BarProps) {
   const t = useTheme();
   // the clock ticks here only, so the map and lists around it aren't redrawn every second
   const [now, setNow] = useState(Date.now());

@@ -29,6 +29,8 @@ export default function RouteDraftScreen() {
   const [blocked, setBlocked] = useState<string | null>(null);
   const [trimStart, setTrimStart] = useState(500);
   const [trimEnd, setTrimEnd] = useState(500);
+  /** ends moved to a public place somebody picked */
+  const [picked, setPicked] = useState({ start: false, end: false });
   const [startName, setStartName] = useState('');
   const [endName, setEndName] = useState('');
   const [title, setTitle] = useState('');
@@ -49,7 +51,7 @@ export default function RouteDraftScreen() {
     })().catch(() => setBlocked('Couldn’t load this journey.'));
   }, [journey]);
 
-  const line = useMemo(() => (track ? draftLine({ track, trimStartM: trimStart, trimEndM: trimEnd }) : null), [track, trimStart, trimEnd]);
+  const line = useMemo(() => (track ? draftLine({ track, trimStartM: trimStart, trimEndM: trimEnd, startPublic: picked.start, endPublic: picked.end }) : null), [track, trimStart, trimEnd, picked]);
   const total = track ? trackLength(track) : 0;
   const suggest = (p: LonLat | undefined) => (p ? nearestPlaces(cachedPlaces(boxAround(p, 1)), p, 3).filter((x) => x.distance < 1000 && x.name) : []);
   const startSuggestions = useMemo(() => suggest(line?.[0]), [line]);
@@ -61,6 +63,7 @@ export default function RouteDraftScreen() {
   const snap = (p: Place, end: boolean) => {
     const m = trimToPlace(track, p.lonlat, end);
     if (m == null) { Alert.alert('Not on this route', 'The journey doesn’t pass close enough to that place.'); return; }
+    setPicked((x) => (end ? { ...x, end: true } : { ...x, start: true }));
     if (end) { setTrimEnd(Math.round(m)); setEndName(placeLabel(p)); } else { setTrimStart(Math.round(m)); setStartName(placeLabel(p)); }
   };
   const ready = !!line && title.trim().length >= 4 && startName.trim() && endName.trim() && publicEnds && publicRoads;
@@ -111,9 +114,9 @@ export default function RouteDraftScreen() {
 
       <T variant="label">1. Hide where you started and finished</T>
       <T variant="small">Remove the ends of the trip so it doesn’t show your home, work or anyone’s address. Better still, start and finish at a public place.</T>
-      <Trim label="Removed from the start" value={trimStart} set={setTrimStart} />
+      <Trim label="Removed from the start" value={trimStart} set={(n) => { setTrimStart(n); setPicked((x) => ({ ...x, start: false })); }} />
       <Suggest list={startSuggestions} end={false} />
-      <Trim label="Removed from the end" value={trimEnd} set={setTrimEnd} />
+      <Trim label="Removed from the end" value={trimEnd} set={(n) => { setTrimEnd(n); setPicked((x) => ({ ...x, end: false })); }} />
       <Suggest list={endSuggestions} end />
       {!line ? <T color={t.danger}>Too little route is left to share. Remove less from the ends.</T> : <T variant="small">Sharing {fmtKm(trackLength(line))} of this {fmtKm(total)} trip.</T>}
 

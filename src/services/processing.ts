@@ -1,3 +1,4 @@
+import { AppState } from 'react-native';
 import { fmtKm } from '../theme';
 import { LonLat, encodePolyline, haversine } from '../core/geo';
 import { recordedLines } from '../core/recordedLines';
@@ -5,6 +6,7 @@ import { DEFAULT_MATCH, GpsPoint, drivenDistance, drivenPoints, matchTrack } fro
 import { OWN, getDb, inTransaction } from '../data/db';
 import { bumpData, store, toast } from '../state/store';
 import { PRIORITY, ensureTiles, loadNetwork, tilesAlongTrack } from './roadData';
+import { during } from './diagnostics';
 import { nearbyPlace } from './geocode';
 import { checkAchievements } from './stats';
 import { requestBackup } from './sync';
@@ -198,9 +200,22 @@ function makeTitle(startedAt: number, places: string[]): string {
   return `${part} drive`;
 }
 
+/** Somebody is recording with the app open: Finish and Save come before working through earlier trips. */
+const tripOnScreen = () => !!store.get().recording && AppState.currentState === 'active';
+let later: (() => void) | null = null;
+/** Once this trip is over (and has had time to be worked through itself). */
+function laterInstead() {
+  later ??= store.subscribe(() => {
+    if (store.get().recording || !later) return;
+    later(); later = null;
+    (setTimeout(() => { processPending().catch(() => {}); }, 60_000) as any).unref?.();
+  });
+}
+
 /** Retry journeys that were saved without reception. */
 export function processPending(): Promise<void> {
   if (running) return running;
+  if (tripOnScreen()) { laterInstead(); return Promise.resolve(); }
   running = (async () => {
     try {
       const db = await getDb();
@@ -208,8 +223,9 @@ export function processPending(): Promise<void> {
       const rec = store.get().recording;
       for (const j of list) {
         if (rec?.journeyId === j.id) continue;
+        if (tripOnScreen()) { laterInstead(); break; }
         try {
-          await processJourney(j.id, { quiet: true });
+          await during('working through a trip', () => processJourney(j.id, { quiet: true }));
         } catch (e) {
           await db.runAsync("UPDATE journeys SET status = 'pending', error = ? WHERE id = ?", String((e as Error)?.message ?? e), j.id);
         }

@@ -18,7 +18,7 @@ export default function TrackingHelp() {
   }, []);
   const redraw = async () => {
     setRedrawing(true);
-    await updateWidgets(true).catch(() => {});
+    await updateWidgets(true, true).catch(() => {});
     setWs(await widgetStatus().catch(() => null));
     setRedrawing(false);
   };

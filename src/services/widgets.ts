@@ -1,7 +1,7 @@
 import * as FileSystem from 'expo-file-system/legacy';
 import * as Location from 'expo-location';
-import { Platform } from 'react-native';
-import { fitRadius, MiniMapBaseRoad, MiniMapRoad, renderMiniMapAsync, toBase64 } from '../core/miniMap';
+import { AppState, Platform } from 'react-native';
+import { Breath, fitRadius, MiniMapBaseRoad, MiniMapRoad, renderMiniMapAsync, toBase64Async } from '../core/miniMap';
 import { MAIN_CLASSES, tileKeyFor, Way } from '../core/roads';
 import { LonLat, haversine } from '../core/geo';
 import { getDb, latestPoint, kvGet, kvSet } from '../data/db';
@@ -9,20 +9,30 @@ import { store } from '../state/store';
 import { deviceLocale, fmtKm, setUnits } from '../theme';
 import type { RoadWidgetProps } from '../widgets/types';
 import { isAutoActive } from './autoTrack';
+import { during, notePhase } from './diagnostics';
 import { MapPref, mapIsNight } from './mapStyle';
 
 /**
  * Keeps the home-screen widgets up to date: status, distance, controls and the mini map.
- * Cheap updates (status, distance) happen often; the map is redrawn after a journey is
- * processed, and every couple of minutes while recording.
+ * Cheap updates (status, distance) happen often. The maps are a lot of work for a phone (minutes, with a
+ * week of driving in a city), so they are never drawn while a trip is being recorded or while the app is open:
+ * that held up presses on Finish (Samsung, 30 Dec 2026). They are drawn when the app is left, and given up at
+ * once if it is opened again or a trip starts; what was finished is kept, and the rest is drawn next time.
  */
 let timer: ReturnType<typeof setTimeout> | null = null;
 let wantMap = false;
 let lastMapAt = 0;
+/** Maps somebody asked for while they couldn't be drawn. */
+let owed = false;
+/** Something on the maps changed since a half-finished set was begun. */
+let startOver = false;
+class NotNow extends Error {}
+const mapsMayBeDrawn = () => !store.get().recording && AppState.currentState !== 'active' && AppState.currentState !== 'inactive';
 
 export function updateWidgetsSoon(delayMs = 1500, redrawMap = false) {
   if (process.env.JEST_WORKER_ID) return; // automated tests call widgetProps directly
   wantMap = wantMap || redrawMap;
+  if (redrawMap) startOver = true;
   if (timer) return;
   timer = setTimeout(() => {
     timer = null;
@@ -42,7 +52,12 @@ export function updateWidgetsProgress() {
 }
 
 export function refreshWidgetsOnLeave() {
-  updateWidgetsSoon(0, Date.now() - lastMapAt > 15 * 60_000);
+  if (process.env.JEST_WORKER_ID) return;
+  if (timer) { clearTimeout(timer); timer = null; }
+  // straight away: Android stops this app's timers once it is behind another
+  const map = wantMap || Date.now() - lastMapAt > 15 * 60_000;
+  wantMap = false;
+  updateWidgets(map).catch((e) => noteStatus(`update failed: ${String(e?.message ?? e)}`));
 }
 
 let moduleError: string | null = null;
@@ -62,7 +77,8 @@ async function noteStatus(error: string | null) {
 }
 export const widgetStatus = () => kvGet<WidgetStatus | null>('widgetStatus', null);
 
-export async function updateWidgets(redrawMap = false) {
+/** `asked`: somebody pressed Refresh, so the maps are drawn with the app open (never during a trip). */
+export async function updateWidgets(redrawMap = false, asked = false) {
   const w = widgetsModule();
   if (!w) {
     if (Platform.OS === 'android' || Platform.OS === 'ios') await noteStatus(`widgets unavailable: ${moduleError}`);
@@ -71,34 +87,39 @@ export async function updateWidgets(redrawMap = false) {
   const dir = await widgetFolder(w.widgetsDirectory);
   // Background tasks can run before bootstrap(): pick up the saved km/miles choice.
   setUnits((await kvGet<{ units?: 'auto' | 'km' | 'mi' }>('settings', {})).units ?? 'auto');
-  const recording = store.get().recording;
   // remembered across launches, so opening the app doesn't redraw maps that are still fresh
   if (!lastMapAt) lastMapAt = await kvGet<number>('widgetMapAt', 0);
-  const stale = Date.now() - lastMapAt > (recording ? 4 * 60_000 : 6 * 3600_000);
+  const stale = Date.now() - lastMapAt > 6 * 3600_000;
   let maps = await kvGet<WidgetMaps | null>('widgetMaps', null);
   if (maps && !maps.lightSquare) maps = null; // drawn by an older version
   if (!dir) {
     // No shared folder for images: still update the text and buttons, just without a map.
     mapError = 'no folder for widget images';
     maps = null;
-  } else if (redrawMap || stale || !maps) {
-    lastMapAt = Date.now();
-    await kvSet('widgetMapAt', lastMapAt).catch(() => {});
-    try {
-      const t0 = Date.now();
-      maps = (await drawMaps(dir)) ?? maps;
-      require('./diagnostics').notePhase('widget maps drawn', Date.now() - t0);
-      mapError = null;
-    } catch (e: any) {
-      // keep the previous map; remember why, for the help screen
-      mapError = `map: ${String(e?.message ?? e)}`;
+  } else if (redrawMap || owed || stale || !maps) {
+    const allowed = () => (asked ? !store.get().recording : mapsMayBeDrawn());
+    owed = true;
+    if (allowed() && !drawing) {
+      drawing = true;
+      try {
+        const t0 = Date.now();
+        maps = await during('widget maps', () => drawMaps(dir, allowed));
+        owed = false;
+        lastMapAt = Date.now();
+        await kvSet('widgetMapAt', lastMapAt).catch(() => {});
+        notePhase('widget maps drawn', Date.now() - t0);
+        mapError = null;
+      } catch (e: any) {
+        // keep the previous map; remember why, for the help screen
+        if (!(e instanceof NotNow)) { owed = false; mapError = `map: ${String(e?.message ?? e)}`; lastMapAt = Date.now(); await kvSet('widgetMapAt', lastMapAt).catch(() => {}); }
+      } finally { drawing = false; }
     }
   }
   const badge = Platform.OS === 'ios' && dir ? await ensureBadge(dir) : null;
   w.updateRoadWidgets({ ...(await widgetProps(maps)), badge });
   await noteStatus(mapError);
 }
-let mapError: string | null = null;
+let mapError: string | null = null, drawing = false;
 
 /**
  * The folder the widgets read images from. expo-widgets reports it, but on Android that value can
@@ -186,9 +207,10 @@ export async function widgetProps(maps: WidgetMaps | null): Promise<RoadWidgetPr
 }
 
 let idea: { at: number; v: Awaited<ReturnType<typeof whereNext>> } | null = null;
-/** Choosing the idea looks through every place nearby: not repeated for every distance update of a trip. */
+/** Choosing the idea looks through every place nearby. No widget shows one during a trip, so it isn't chosen then. */
 async function ideaFor(recording: boolean) {
-  if (!recording || !idea || Date.now() - idea.at > 20 * 60_000) idea = { at: Date.now(), v: await whereNext() };
+  if (recording) return idea?.v ?? { idea: 'Find a new road', ideaSub: 'Wander shows new roads', ideaUrl: 'roadlesstravelled://' };
+  idea = { at: Date.now(), v: await whereNext() };
   return idea.v;
 }
 
@@ -247,7 +269,15 @@ export async function whereNext(): Promise<{ idea: string; ideaSub: string; idea
 }
 
 /** Draw the mini maps (wide and square, light and dark) into the folder the widgets can read. */
-async function drawMaps(dir: string): Promise<WidgetMaps> {
+let begun: { at: number; out: WidgetMaps; done: Set<string> } | null = null;
+async function drawMaps(dir: string, allowed: () => boolean): Promise<WidgetMaps> {
+  const breathe: Breath = async () => {
+    if (!allowed()) throw new NotNow();
+    // Android stops timers while the app is behind another, so there the phone is asked something small instead
+    if (AppState.currentState === 'active') await new Promise((res) => setTimeout(res, 0));
+    else await FileSystem.getInfoAsync(dir).catch(() => {});
+    if (!allowed()) throw new NotNow();
+  };
   const s = store.get();
   const db = await getDb();
   // centre: where you are now, else the end of your latest drive, else your latest road,
@@ -284,17 +314,23 @@ async function drawMaps(dir: string): Promise<WidgetMaps> {
   const roads: MiniMapRoad[] = rows.map((r) => ({ a: [r.lon1, r.lat1], b: [r.lon2, r.lat2], color: colors.get(r.user_id)!, mine: r.user_id === s.me.id }));
   // a little tighter than "fit everything", so the roads fill the widget
   const radiusM = fitRadius(center, roads.filter((r) => r.mine)) * 0.9;
-  const base = await baseRoads(center, radiusM * 2.2);
+  const base = await baseRoads(center, radiusM * 2.2, breathe);
 
   const folder = dir.endsWith('/') ? dir : `${dir}/`;
+  // given up part-way a moment ago: what was drawn then is still right
+  if (begun && (startOver || Date.now() - begun.at > 30 * 60_000)) {
+    for (const f of begun.done) await FileSystem.deleteAsync(f, { idempotent: true }).catch(() => {});
+    begun = null;
+  }
+  startOver = false;
   const stamp = Date.now();
-  const out: WidgetMaps = {
+  begun ??= { at: stamp, done: new Set(), out: {
     light: `${folder}map-light-${stamp}.png`,
     dark: `${folder}map-dark-${stamp}.png`,
     lightSquare: `${folder}map-light-sq-${stamp}.png`,
     darkSquare: `${folder}map-dark-sq-${stamp}.png`,
-  };
-  const track = s.recording ? s.live.track : undefined;
+  } };
+  const { out, done } = begun;
   // wide for 4×2-type widgets (~360×170), square for taller ones and iPhone large; drawn at 2×
   const shapes = [
     { w: 720, h: 340, light: out.light, dark: out.dark },
@@ -302,19 +338,23 @@ async function drawMaps(dir: string): Promise<WidgetMaps> {
   ];
   for (const shape of shapes) {
     for (const dark of [false, true]) {
-      const png = await renderMiniMapAsync({ width: shape.w, height: shape.h, center, radiusM, roads, base, track, here, dark, scale: 2 });
-      await FileSystem.writeAsStringAsync(dark ? shape.dark : shape.light, toBase64(png), { encoding: FileSystem.EncodingType.Base64 });
+      const file = dark ? shape.dark : shape.light;
+      if (done.has(file)) continue;
+      const png = await renderMiniMapAsync({ width: shape.w, height: shape.h, center, radiusM, roads, base, here, dark, scale: 2 }, 12, breathe);
+      await FileSystem.writeAsStringAsync(file, await toBase64Async(png, breathe), { encoding: FileSystem.EncodingType.Base64 });
+      done.add(file);
     }
   }
   // remove older maps (new names make the widgets reload the image)
   const old = await kvGet<Partial<WidgetMaps> | null>('widgetMaps', null);
   await kvSet('widgetMaps', out);
+  begun = null;
   for (const f of Object.values(old ?? {})) if (f) await FileSystem.deleteAsync(f, { idempotent: true }).catch(() => {});
   return out;
 }
 
 /** Roads around `center` from the local road cache (never downloads), for map context. */
-async function baseRoads(center: LonLat, halfM: number): Promise<MiniMapBaseRoad[]> {
+async function baseRoads(center: LonLat, halfM: number, breathe: Breath): Promise<MiniMapBaseRoad[]> {
   const db = await getDb();
   const dLat = halfM / 111_320;
   const dLon = dLat / Math.max(0.2, Math.cos((center[1] * Math.PI) / 180));
@@ -325,11 +365,12 @@ async function baseRoads(center: LonLat, halfM: number): Promise<MiniMapBaseRoad
       keys.add(tileKeyFor(Math.min(lon, center[0] + dLon), Math.min(lat, center[1] + dLat)));
   const list = [...keys].slice(0, 36);
   if (!list.length) return [];
-  const rows = await db.getAllAsync<{ data: string }>(`SELECT data FROM road_tiles WHERE key IN (${list.map(() => '?').join(',')})`, ...list);
   const major = new Set(MAIN_CLASSES.slice(0, 5).concat(['motorway_link', 'trunk_link', 'primary_link']));
   const out: MiniMapBaseRoad[] = [];
-  for (const r of rows) {
-    await new Promise((res) => setTimeout(res, 0)); // a breath between tiles, for taps
+  for (const key of list) {
+    await breathe();
+    const r = await db.getFirstAsync<{ data: string }>('SELECT data FROM road_tiles WHERE key = ?', key); // one at a time: together they are tens of megabytes
+    if (!r) continue;
     let ways: Way[];
     try {
       ways = JSON.parse(r.data);
