@@ -93,6 +93,7 @@ export default function JourneyDetail() {
           <T variant="small">{purpose.guessed ? 'Suggested. Tap to tag this trip.' : 'Tap to change'}</T>
         </Row>
       ) : null}
+      {SHOW.trips && j.ended_at && j.status !== 'recording' && j.status !== 'paused' ? <Button title="Play" icon="play" kind="secondary" onPress={() => router.push({ pathname: '/trip/play', params: { id: `journey:${id}` } })} /> : null}
       {j.status === 'pending' ? (
         <Card style={{ gap: 10 }}>
           <T>This journey was recorded without reception. Its roads will be coloured automatically once you’re connected.</T>

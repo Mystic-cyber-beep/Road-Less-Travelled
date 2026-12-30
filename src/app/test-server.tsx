@@ -33,18 +33,27 @@ export default function TestServer() {
   return <View style={{ flex: 1, justifyContent: 'center', padding: 24 }}><T center>{said}</T></View>;
 }
 
-/** Made up: ten minutes, a twelve-minute stop, fifteen minutes more. 22.5 km as the driver, ending now. */
+/**
+ * Made up, over the last 75 minutes: a short work drive; then out (ten minutes, a twelve-minute stop,
+ * fifteen minutes more: 22.5 km as the driver) and back by another road as a passenger.
+ */
 async function seedDrive() {
-  const db = await getDb(), id = 'sample-drive', end = Date.now(), t0 = end - 37 * 60_000;
-  const at = (s: number): LonLat => [138.7, -35.05 + ((Math.min(s, 600) + Math.max(0, s - 1320)) * 15) / 111_195];
-  const all = Array.from({ length: 445 }, (_, i) => i * 5);
-  await db.runAsync('DELETE FROM points WHERE journey_id = ?', id);
-  await db.runAsync(`INSERT OR REPLACE INTO journeys (id, user_id, title, started_at, ended_at, status, role, distance_m, repeat_m, updated_at, route, synced) VALUES (?, ?, 'Sample hills run', ?, ?, 'complete', 'driver', 22500, 22500, ?, ?, 1)`,
-    id, store.get().me.id, t0, end, end, JSON.stringify([encodePolyline(all.filter((s) => s % 60 === 0).map(at))]));
-  for (let i = 0; i < all.length; i += 60) {
-    const some = all.slice(i, i + 60);
-    await db.runAsync(`INSERT INTO points (journey_id, seg, t, lat, lon, acc, speed) VALUES ${some.map(() => '(?, 0, ?, ?, ?, 8, ?)').join(', ')}`, ...some.flatMap((s) => [id, t0 + s * 1000, at(s)[1], at(s)[0], s > 600 && s < 1320 ? 0 : 15]));
-  }
+  const db = await getDb(), M = 60_000, me = store.get().me.id, midnight = new Date().setHours(0, 0, 0, 0);
+  const now = Date.now() - 76 * M < midnight ? midnight - M : Date.now(); // just after midnight it was all yesterday, so it stays one day
+  const add = async (id: string, title: string, start: number, secs: number, role: string, purpose: string | null, park: [number, number] | null, at: (moving: number) => LonLat) => {
+    const moving = (s: number) => (park ? Math.min(s, park[0]) + Math.max(0, s - park[1]) : s), all = Array.from({ length: secs / 5 + 1 }, (_, i) => i * 5), m = moving(secs) * 15;
+    await db.runAsync('DELETE FROM points WHERE journey_id = ?', id);
+    await db.runAsync(`INSERT OR REPLACE INTO journeys (id, user_id, title, started_at, ended_at, status, role, purpose, distance_m, repeat_m, updated_at, route, synced) VALUES (?, ?, ?, ?, ?, 'complete', ?, ?, ?, ?, ?, ?, 1)`,
+      id, me, title, start, start + secs * 1000, role, purpose, m, m, now, JSON.stringify([encodePolyline(all.filter((s) => s % 60 === 0).map((s) => at(moving(s))))]));
+    for (let i = 0; i < all.length; i += 60) {
+      const some = all.slice(i, i + 60);
+      await db.runAsync(`INSERT INTO points (journey_id, seg, t, lat, lon, acc, speed) VALUES ${some.map(() => '(?, 0, ?, ?, ?, 8, ?)').join(', ')}`, ...some.flatMap((s) => [id, start + s * 1000, at(moving(s))[1], at(moving(s))[0], park && s > park[0] && s < park[1] ? 0 : 15]));
+    }
+  };
+  const S = 15 / 111_195, top = -35.05 + 1500 * S;
+  await add('sample-work', 'Sample work run', now - 75 * M, 600, 'driver', 'work', null, (s) => [138.72, -35.05 - s * S]);
+  await add('sample-drive', 'Sample hills run', now - 60 * M, 2220, 'driver', null, [600, 1320], (s) => [138.7, -35.05 + s * S]);
+  await add('sample-back', 'Sample way back', now - 20 * M, 900, 'passenger', null, null, (s) => [138.7 + 0.03 * Math.sin((s / 900) * Math.PI), top - s * S]);
   bumpData();
 }
 

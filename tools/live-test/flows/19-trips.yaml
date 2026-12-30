@@ -1,4 +1,4 @@
-# My Trips: make one, put a made-up drive and a planned flight in it, and it is still there after closing the
+# A day and a single journey played as they are, with a stop named afterwards. Then My Trips: make one, put a made-up drive and a planned flight in it, and it is still there after closing the
 # app, with the drive itself untouched. Then the made-up demo is played: stops, pausing, scrubbing, sideways.
 appId: app.roadlesstravelled
 ---
@@ -7,7 +7,58 @@ appId: app.roadlesstravelled
 - runFlow: clear.yaml
 - runFlow: { file: go.yaml, env: { LINK: 'roadlesstravelled://test-server?trip=1' } }
 - extendedWaitUntil: { visible: 'Sample drive ready', timeout: 60000 }
-# the way in is on Journeys
+
+# ——— a day plays without making anything first: there, back, and Work only when asked for
+- runFlow: { file: go.yaml, env: { LINK: 'roadlesstravelled:///journeys' } }
+- scrollUntilVisible: { element: 'Play (Today|Yesterday)', direction: DOWN, centerElement: true, timeout: 60000 }
+- takeScreenshot: 19-day-heading
+- tapOn: 'Play (Today|Yesterday)'
+- extendedWaitUntil: { visible: 'Journeys and stops', timeout: 30000 }
+- waitForAnimationToEnd: { timeout: 8000 }
+- assertVisible: 'Include work \(.*\)'
+- takeScreenshot: 19-day
+- tapOn: 'Journeys and stops'
+- scrollUntilVisible: { element: 'Sample hills run.*', direction: DOWN, timeout: 30000 }
+- scrollUntilVisible: { element: 'Sample way back.*', direction: DOWN, timeout: 30000 }
+- assertNotVisible: 'Sample work run.*'
+- takeScreenshot: 19-day-list
+- tapOn: 'Sample way back.*'
+- extendedWaitUntil: { visible: 'Car · As a passenger', timeout: 10000 }
+- takeScreenshot: 19-day-back
+- tapOn: 'Include work \(.*\)'
+- extendedWaitUntil: { visible: 'Leave work out', timeout: 20000 }
+- tapOn: 'Journeys and stops'
+- scrollUntilVisible: { element: 'Sample work run.*', direction: DOWN, timeout: 30000 }
+- tapOn: 'Sample work run.*'
+- extendedWaitUntil: { visible: 'Car · Driving · Work', timeout: 10000 }
+- takeScreenshot: 19-day-work
+- tapOn: 'Back'
+# one journey, from its own page; its stop gets a name afterwards, and keeps it
+- runFlow: { file: go.yaml, env: { LINK: 'roadlesstravelled://journey/sample-drive' } }
+- extendedWaitUntil: { visible: '.* · Driver · 37 min.*', timeout: 30000 }
+- scrollUntilVisible: { element: 'Play', direction: DOWN, centerElement: true, timeout: 30000 }
+- takeScreenshot: 19-journey-play
+- tapOn: 'Play'
+- extendedWaitUntil: { visible: 'Journeys and stops', timeout: 30000 }
+- tapOn: 'Journeys and stops'
+- tapOn: 'A stop.*'
+- extendedWaitUntil: { visible: 'Add a photo or name', timeout: 10000 }
+- takeScreenshot: 19-journey-stop
+- tapOn: 'Add a photo or name'
+- extendedWaitUntil: { visible: 'Found in your recording.*', timeout: 20000 }
+- tapOn: 'e\.g\. Lunch by the water'
+- inputText: Aldinga
+- runFlow: { when: { platform: Android }, commands: [hideKeyboard] }
+- runFlow: { when: { platform: iOS }, commands: [{ pressKey: Enter }] }
+- scrollUntilVisible: { element: 'Save', direction: DOWN, centerElement: true, timeout: 30000 }
+- tapOn: 'Save'
+- extendedWaitUntil: { visible: 'Aldinga', timeout: 20000 }
+- assertVisible: 'Carry on'
+- takeScreenshot: 19-journey-stop-named
+- tapOn: 'Carry on'
+- extendedWaitUntil: { notVisible: 'Carry on', timeout: 10000 }
+
+# ——— a trip. The way in is on Journeys
 - runFlow: { file: go.yaml, env: { LINK: 'roadlesstravelled:///journeys' } }
 - scrollUntilVisible: { element: 'My Trips.*', direction: DOWN, timeout: 60000 }
 - tapOn: 'My Trips.*'
@@ -40,7 +91,7 @@ appId: app.roadlesstravelled
 - scrollUntilVisible: { element: 'I was a passenger', direction: DOWN, centerElement: true, timeout: 30000 }
 - tapOn: 'I was a passenger'
 - takeScreenshot: 19-correct-leg
-- scrollUntilVisible: { element: 'Save', direction: DOWN, timeout: 30000 }
+- scrollUntilVisible: { element: 'Save', direction: DOWN, centerElement: true, timeout: 30000 }
 - tapOn: 'Save'
 - extendedWaitUntil: { visible: 'Sample hills run, Car, As a passenger, .*', timeout: 20000 }
 - takeScreenshot: 19-corrected
@@ -54,7 +105,7 @@ appId: app.roadlesstravelled
 - inputText: Flight north
 - runFlow: { when: { platform: Android }, commands: [hideKeyboard] }
 - runFlow: { when: { platform: iOS }, commands: [{ pressKey: Enter }] }
-- scrollUntilVisible: { element: 'Save', direction: DOWN, timeout: 30000 }
+- scrollUntilVisible: { element: 'Save', direction: DOWN, centerElement: true, timeout: 30000 }
 - tapOn: 'Save'
 - scrollUntilVisible: { element: 'Flight north, Flight, Flying, Planned.*', direction: DOWN, timeout: 30000 }
 - takeScreenshot: 19-planned-flight
@@ -70,22 +121,27 @@ appId: app.roadlesstravelled
 - extendedWaitUntil: { visible: 'Sample hills run, Car, As a passenger, .*', timeout: 30000 }
 - scrollUntilVisible: { element: 'Flight north, Flight, Flying, Planned.*', direction: DOWN, timeout: 30000 }
 - takeScreenshot: 19-reopened-trip
-# and the drive itself is as it was recorded: 22.5 km, as the driver
+# and the drive itself is as it was recorded: 23 km, as the driver
 - runFlow: { file: go.yaml, env: { LINK: 'roadlesstravelled:///journeys' } }
 - scrollUntilVisible: { element: 'Sample hills run.*', direction: DOWN, centerElement: true, timeout: 90000 }
-- assertVisible: '(?s).*(22\.5 km|14\.0 mi).*'
+- assertVisible: '.*(23 km|14 mi).*'
 - takeScreenshot: 19-journeys-unchanged
 - runFlow: { file: go.yaml, env: { LINK: 'roadlesstravelled://journey/sample-drive' } }
-- extendedWaitUntil: { visible: '(?is).* · Driver · 37 min.*', timeout: 30000 }
-- assertNotVisible: '(?is).* · Passenger · .*'
-- scrollUntilVisible: { element: '(?s).*(22\.5 km|14\.0 mi).*', direction: DOWN, timeout: 30000 }
+- extendedWaitUntil: { visible: '.* · Driver · 37 min.*', timeout: 30000 }
+- assertNotVisible: '.* · Passenger · .*'
+- scrollUntilVisible: { element: '.*(23 km|14 mi).*', direction: DOWN, timeout: 30000 }
 - takeScreenshot: 19-journey-unchanged
+- runFlow: { file: go.yaml, env: { LINK: 'roadlesstravelled://trip/play?id=journey:sample-drive' } }
+- extendedWaitUntil: { visible: 'Journeys and stops', timeout: 30000 }
+- tapOn: 'Journeys and stops'
+- extendedWaitUntil: { visible: 'Aldinga.*', timeout: 10000 }
+- takeScreenshot: 19-journey-reopened
 
 # ——— the made-up demo
 - runFlow: { file: go.yaml, env: { LINK: 'roadlesstravelled://trip' } }
 - scrollUntilVisible: { element: 'Hills to Bali \(made-up demo\).*', direction: DOWN, centerElement: true, timeout: 30000 }
 - tapOn: 'Hills to Bali \(made-up demo\).*'
-- extendedWaitUntil: { visible: '(?s).*Made up for testing.*', timeout: 20000 }
+- extendedWaitUntil: { visible: '.*Made up for testing.*', timeout: 20000 }
 - takeScreenshot: 19-demo
 - tapOn: 'Play this trip'
 - extendedWaitUntil: { visible: 'Days and stops', timeout: 30000 }
@@ -117,36 +173,36 @@ appId: app.roadlesstravelled
 - extendedWaitUntil: { visible: 'Pause', timeout: 10000 }
 - tapOn: { text: 'Pause', retryTapIfNoChange: false }
 - extendedWaitUntil: { visible: 'Play', timeout: 10000 }
-- copyTextFrom: '(?s).* · [0-9]{2}:[0-9]{2}.*'
+- copyTextFrom: '.* · [0-9]{2}:[0-9]{2}.*'
 - evalScript: '${output.minute = (s) => { const m = /· ([0-9]{2}):([0-9]{2})/.exec(s); return m[1] * 60 + Number(m[2]) }}'
 - evalScript: '${output.paused = output.minute(maestro.copiedText)}'
 - takeScreenshot: 19-paused
 - waitForAnimationToEnd: { timeout: 6000 }
-- copyTextFrom: '(?s).* · [0-9]{2}:[0-9]{2}.*'
+- copyTextFrom: '.* · [0-9]{2}:[0-9]{2}.*'
 - assertTrue: '${output.minute(maestro.copiedText) === output.paused}'
 - tapOn: { text: 'Play', retryTapIfNoChange: false }
 - extendedWaitUntil: { visible: 'Pause', timeout: 10000 }
 - tapOn: { text: 'Pause', retryTapIfNoChange: false }
 - extendedWaitUntil: { visible: 'Play', timeout: 10000 }
-- copyTextFrom: '(?s).* · [0-9]{2}:[0-9]{2}.*'
+- copyTextFrom: '.* · [0-9]{2}:[0-9]{2}.*'
 - evalScript: ${console.log('paused at ' + output.paused + ', then ' + output.minute(maestro.copiedText))}
 - assertTrue: '${output.minute(maestro.copiedText) >= output.paused && output.minute(maestro.copiedText) <= output.paused + 3}'
 - takeScreenshot: 19-resumed
 # along the bar: the part nobody recorded, and the flight, each saying what it is
 - tapOn: { text: 'Place in the trip', point: '7%, 50%', retryTapIfNoChange: false }
-- extendedWaitUntil: { visible: '(?s).*Nothing recorded here.*', timeout: 10000 }
+- extendedWaitUntil: { visible: '.*Nothing recorded here.*', timeout: 10000 }
 - waitForAnimationToEnd: { timeout: 5000 }
 - takeScreenshot: 19-gap
 - tapOn: { text: 'Place in the trip', point: '19%, 50%', retryTapIfNoChange: false }
-- extendedWaitUntil: { visible: '(?s).*Illustration only.*', timeout: 10000 }
+- extendedWaitUntil: { visible: '.*Illustration only.*', timeout: 10000 }
 - waitForAnimationToEnd: { timeout: 5000 }
 - takeScreenshot: 19-flight
 # days and stops
 - tapOn: 'Days and stops'
-- extendedWaitUntil: { visible: '(?s)Day 3.*', timeout: 10000 }
+- extendedWaitUntil: { visible: 'Day 3.*', timeout: 10000 }
 - takeScreenshot: 19-chapters
-- tapOn: '(?s)A roadside stop.*'
-- extendedWaitUntil: { visible: '(?s).*No photos were chosen for this stop.*', timeout: 10000 }
+- tapOn: 'A roadside stop.*'
+- extendedWaitUntil: { visible: '.*No photos were chosen for this stop.*', timeout: 10000 }
 - takeScreenshot: 19-stop-empty
 - tapOn: 'Carry on'
 - extendedWaitUntil: { visible: 'Pause', timeout: 10000 }
@@ -162,7 +218,7 @@ appId: app.roadlesstravelled
       # upright this button is under Play; sideways it is beside it
       - assertNotVisible: { text: 'Days and stops', below: 'Play' }
       - tapOn: 'Days and stops'
-      - tapOn: '(?s)Mount Lofty lookout.*'
+      - tapOn: 'Mount Lofty lookout.*'
       - extendedWaitUntil: { visible: 'Carry on', timeout: 10000 }
       - waitForAnimationToEnd: { timeout: 4000 }
       - takeScreenshot: 19-sideways-stop

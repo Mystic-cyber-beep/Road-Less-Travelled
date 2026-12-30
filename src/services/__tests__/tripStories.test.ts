@@ -216,6 +216,107 @@ describe('deleting', () => {
   });
 });
 
+describe('playing a journey, or a day, without making a trip', () => {
+  let m: M, before = '';
+  const morning = new Date(2027, 2, 6, 9).getTime(), day = new Date(2027, 2, 6).getTime(), H = 3600_000; // the phone's own day, as Journeys groups them
+  const rows = async () => { const d = await m.db.getDb(); return Promise.all(['trip_stories', 'trip_events', 'trip_media'].map(async (x) => (await d.getAllAsync(`SELECT * FROM ${x}`)).length)); };
+  beforeAll(async () => {
+    require('expo-sqlite').__resetAll(); m = load();
+    m.store.store.set({ me: { ...m.store.store.get().me, id: 'u1', name: 'Test' } });
+    await journey(m, 'out', morning, { parked: 15 });
+    await journey(m, 'job', morning + 2 * H, { purpose: 'work' });
+    await journey(m, 'beach', morning + 4 * H, { activity: 'walk' });
+    await journey(m, 'back', morning + 6 * H, { role: 'passenger', pause: true });
+    await journey(m, 'tomorrow', morning + 24 * H);
+    const d = await m.db.getDb();
+    await d.runAsync("INSERT INTO journeys (id, user_id, started_at, ended_at, status, role, distance_m, title, activity, route, updated_at) VALUES ('blip', 'u1', ?, ?, 'complete', 'driver', 120, NULL, 'drive', NULL, 1)", morning + 9 * H, morning + 9 * H + 60_000);
+    await d.runAsync("INSERT INTO points (journey_id, seg, t, lat, lon, acc) VALUES ('blip', 0, ?, -34.9, 138.6, 8)", morning + 9 * H);
+    before = await everything(m);
+  });
+
+  test('one journey plays as recorded, with only the stops its recording shows, and nothing is saved', async () => {
+    const s = (await m.trips.loadOuting({ journey: 'out' }))!, tl = buildTimeline(s.legs, s.stops, { legs: true });
+    expect(s).toMatchObject({ outing: 'journey', board: { name: 'Trip out' } });
+    expect(tl.items.map((i) => i.kind)).toEqual(['move', 'move']);
+    expect(s.stops).toHaveLength(1);
+    expect(s.stops[0]).toMatchObject({ source: 'found', name: null, media: [], kept: false });
+    expect(await rows()).toEqual([0, 0, 0]);
+    expect(await m.trips.loadOuting({ journey: 'nobody' })).toBeNull();
+  });
+
+  test('a day is there and back in order, with Work left out unless asked for', async () => {
+    const s = (await m.trips.loadOuting({ day }))!, tl = buildTimeline(s.legs, s.stops, { legs: true });
+    expect(s.legs.map((l) => l.journeyId)).toEqual(['out', 'beach', 'back', 'blip']);
+    expect(s.work).toEqual({ count: 1, shown: false });
+    expect(tl.chapters.filter((c) => c.kind === 'leg').map((c) => c.label)).toEqual(['Trip out', 'Trip beach', 'Trip back', 'Car']);
+    const sum = totals(s.legs);
+    expect([sum.meters.driving, sum.meters.passenger, sum.meters.walking]).toEqual([6720, 6600, 6600]);
+    // the pause and the jump to each new start stay blank; the last one has too little to draw and says so
+    expect(tl.items.filter((i) => i.kind === 'gap').map((i) => i.kind === 'gap' && i.why)).toEqual(['between', 'between', 'paused', 'thin']);
+    const all = (await m.trips.loadOuting({ day }, true))!;
+    expect(all.legs.map((l) => [l.journeyId, !!l.work])).toEqual([['out', false], ['job', true], ['beach', false], ['back', false], ['blip', false]]);
+    expect(await rows()).toEqual([0, 0, 0]);
+    expect(await everything(m)).toBe(before);
+  });
+
+  test('a journey with one point has nothing to draw', async () => {
+    const s = (await m.trips.loadOuting({ journey: 'blip' }))!;
+    expect(buildTimeline(s.legs, s.stops).items).toMatchObject([{ kind: 'gap', why: 'thin' }]);
+  });
+
+  test('what is added afterwards hangs off the journey, shows in its day too, and is not a trip', async () => {
+    const own = m.trips.journeyStory('out'), s = (await m.trips.loadOuting({ journey: 'out' }))!;
+    const id = await m.trips.saveStop(own, s.stops[0], { name: 'Aldinga' });
+    await m.fs.writeAsStringAsync(`${m.fs.documentDirectory}a.jpg`, 'x');
+    await m.trips.addPhotos(own, id, [{ uri: `${m.fs.documentDirectory}a.jpg` }], ADL);
+    expect(await rows()).toEqual([1, 1, 1]);
+    for (const x of [await m.trips.loadOuting({ journey: 'out' }), await m.trips.loadOuting({ day })]) {
+      const st = x!.stops.filter((q) => q.journeyId === 'out');
+      expect(st).toMatchObject([{ id, name: 'Aldinga', kept: true, start: s.stops[0].start, end: s.stops[0].end }]);
+      expect(st[0].media).toHaveLength(1);
+    }
+    expect(await m.trips.listTrips()).toEqual([]);
+    expect(await everything(m)).toBe(before);
+  });
+
+  test('a stop the person adds by hand sits at its own moment of the recording', async () => {
+    const at = morning + 6 * H + 100_000, id = await m.trips.saveStop(m.trips.journeyStory('back'), null, { name: 'Sunset', start: at, end: at, tz: ADL, lonlat: [138.6, -34.89] });
+    const s = (await m.trips.loadOuting({ day }))!, tl = buildTimeline(s.legs, s.stops), k = tl.stops.findIndex((x) => x.stop.id === id);
+    const it = tl.items.find((i) => i.at + i.len === tl.stops[k].at)!;
+    expect(it).toMatchObject({ kind: 'move', end: at });
+    await m.trips.removeEvent(id);
+    expect(await rows()).toEqual([1, 1, 1]); // the row for 'back' went with its last thing
+  });
+
+  test('photos already on the journey come at its end, saying nothing about where; at a stop, they are not shown twice', async () => {
+    await m.fs.writeAsStringAsync(`${m.fs.documentDirectory}b.jpg`, 'x');
+    await m.photos.addTripPhotos('beach', [`${m.fs.documentDirectory}b.jpg`]);
+    let s = (await m.trips.loadOuting({ day }))!;
+    const card = s.stops.filter(m.trips.isPhotosCard);
+    expect(card).toMatchObject([{ lonlat: null, name: 'Photos from this journey' }]);
+    expect(card[0].media).toMatchObject([{ takenAt: null }]);
+    const order = buildTimeline(s.legs, s.stops, { legs: true }).chapters.map((c) => c.label);
+    expect(order.indexOf('Photos from this journey')).toBe(order.indexOf('Trip back') - 1);
+    const own = m.trips.journeyStory('beach'), stop = await m.trips.saveStop(own, null, { name: 'Jetty', start: morning + 4 * H + 60_000 });
+    expect(await m.trips.addJourneyPhotos(own, stop, 'beach')).toBe(1);
+    s = (await m.trips.loadOuting({ day }))!;
+    expect(s.stops.filter(m.trips.isPhotosCard)).toEqual([]);
+    expect(s.stops.find((x) => x.id === stop)!.media).toHaveLength(1);
+  });
+
+  test('a backup keeps it, and deleting the journey takes it away', async () => {
+    const file = JSON.stringify((await m.exp.exportData()).data);
+    require('expo-sqlite').__resetAll(); m = load();
+    m.store.store.set({ me: { ...m.store.store.get().me, id: 'u1', name: 'Test' } });
+    const r = await m.imp.importBackup(m.imp.parseBackup(file));
+    expect(r.trips).toBe(0); // nothing here was a trip
+    expect((await m.trips.loadOuting({ journey: 'out' }))!.stops.find((x) => x.name === 'Aldinga')!.media).toHaveLength(1);
+    await m.processing.deleteJourney('out');
+    await m.processing.deleteJourney('beach');
+    expect(await rows()).toEqual([0, 0, 0]);
+  });
+});
+
 describe('the made-up demo', () => {
   test('has everything the player must cope with, and says it is made up', () => {
     const { demoStory } = require('../../data/tripDemo') as typeof import('../../data/tripDemo');

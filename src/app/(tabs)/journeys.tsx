@@ -256,7 +256,15 @@ function DayCard({ day, onTag }: { day: DayGroup<JourneyRow>; onTag: (j: Journey
     <View style={{ marginHorizontal: 16, backgroundColor: t.card, borderRadius: radius.lg, overflow: 'hidden', borderWidth: t.dark ? 1 : 0, borderColor: t.border,
       shadowColor: t.shadow, shadowOpacity: t.dark ? 0 : 0.07, shadowRadius: 10, shadowOffset: { width: 0, height: 3 }, elevation: t.dark ? 0 : 2 }}>
       <View style={{ paddingHorizontal: 16, paddingTop: 14, paddingBottom: 10, gap: 2 }}>
-        <T style={{ fontFamily: 'Barlow_700Bold', fontSize: 21, lineHeight: 26 }} numberOfLines={1}>{title}</T>
+        <Row gap={8} style={{ alignItems: 'center' }}>
+          <T style={{ flex: 1, fontFamily: 'Barlow_700Bold', fontSize: 21, lineHeight: 26 }} numberOfLines={1}>{title}</T>
+          {SHOW.trips && day.items.some((j) => j.ended_at && j.status !== 'recording' && j.status !== 'paused') ? (
+            <Pressable onPress={() => router.push({ pathname: '/trip/play', params: { id: `day:${day.start}` } })} accessibilityRole="button" accessibilityLabel={`Play ${title}`} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+              style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 5, minHeight: 34, paddingHorizontal: 12, borderRadius: 17, backgroundColor: t.cardAlt, opacity: pressed ? 0.7 : 1 })}>
+              <Ionicons name="play" size={14} color={t.primary} /><T variant="small" cap={1.4} style={{ fontWeight: '700' }} color={t.primary}>Play</T>
+            </Pressable>
+          ) : null}
+        </Row>
         <T variant="small" numberOfLines={1}>{isToday ? `${d.toLocaleDateString(deviceLocale(), { weekday: 'long', day: 'numeric', month: 'long' })} · ` : ''}{summary}</T>
       </View>
       {drawable.length ? (

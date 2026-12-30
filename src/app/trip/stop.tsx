@@ -9,19 +9,21 @@ import { When, WhenInput, ZonePick, readWhen, whenOf } from '../../components/Tr
 import { Button, Input, ListItem, Row, T } from '../../components/ui';
 import { Spot } from '../../core/tripStory';
 import { clockAt } from '../../core/tripTime';
-import { TripStop, TripStory, addJourneyPhotos, mergeStops, movePhoto, pickPhotos, removeEvent, saveStop, splitStop, useStory } from '../../services/tripStories';
+import { TripStop, TripStory, addJourneyPhotos, isPhotosCard, mergeStops, movePhoto, pickPhotos, removeEvent, removePhoto, saveStop, splitStop, useStory } from '../../services/tripStories';
 import { toast, useApp } from '../../state/store';
 import { useTheme } from '../../theme';
 
 /** Name a stop, choose its photos, or put it right. */
 export default function StopScreen() {
-  const { trip, stop: stopId } = useLocalSearchParams<{ trip: string; stop?: string }>();
+  const { trip, stop: stopId, at, lon, lat } = useLocalSearchParams<{ trip: string; stop?: string; at?: string; lon?: string; lat?: string }>();
   const { story } = useStory(trip), t = useTheme();
   const [id, setId] = useState(stopId ?? null), [first, setFirst] = useState<{ stop: TripStop | null } | null>(null);
   const stop = story?.stops.find((s) => s.id === id) ?? null;
   useEffect(() => { if (story && !first && (!stopId || stop)) setFirst({ stop }); }, [story, stop]);
   if (!first || !story) return <View style={{ flex: 1, backgroundColor: t.bg }} />;
-  return <Form trip={trip} story={story} first={first.stop} stop={stop} onKept={setId} />;
+  // "Add a stop here" in the player: that moment and place of the recording, for the person to name
+  const here: TripStop | null = !stopId && at && lon && lat ? { id: '', ord: 0, start: Number(at), end: Number(at), tz: story.info.tz, lonlat: [Number(lon), Number(lat)], name: null, source: 'manual', media: [], kept: false } : null;
+  return <Form trip={trip} story={story} first={first.stop ?? here} stop={stop} onKept={setId} />;
 }
 
 function Form({ trip, story, first, stop, onKept }: { trip: string; story: TripStory; first: TripStop | null; stop: TripStop | null; onKept: (id: string) => void }) {
@@ -34,7 +36,7 @@ function Form({ trip, story, first, stop, onKept }: { trip: string; story: TripS
   // a found stop keeps its exact recorded times unless they are really edited
   const time = (w: When, was: number | null | undefined, now: number | null | undefined) => (was != null && whenOf(was, tz).day === w.day && whenOf(was, tz).clock === w.clock ? was : now ?? null);
   const keep = async () => { const id = await saveStop(trip, stop, { name, note, start: time(w1, first?.start, a), end: time(w2, first?.end, b), tz, lonlat: spot?.lonlat ?? null }); onKept(id); return id; };
-  const next = stop ? story.stops.filter((s) => !s.hidden && s.id !== stop.id && s.start != null && stop.start != null && s.start >= stop.start)[0] : undefined;
+  const next = stop ? story.stops.filter((s) => !s.hidden && s.id !== stop.id && !isPhotosCard(s) && s.start != null && stop.start != null && s.start >= stop.start)[0] : undefined;
   const add = async (f: (id: string) => Promise<number>) => { setBusy(true); try { return await f(await keep()); } finally { setBusy(false); } };
   return (
     <KeyboardScroll style={{ flex: 1, backgroundColor: t.bg }} contentContainerStyle={{ padding: 16, gap: 16, paddingBottom: 56 }} keyboardShouldPersistTaps="handled">
@@ -44,7 +46,7 @@ function Form({ trip, story, first, stop, onKept }: { trip: string; story: TripS
         <T variant="label">Photos</T>
         <Row style={{ flexWrap: 'wrap' }} gap={8}>
           {stop?.media.map((p) => (
-            <Pressable key={p.id} accessibilityRole="button" accessibilityLabel="Photo: take it off this stop" onPress={() => Alert.alert('Take this photo off this stop?', 'It goes back to “Photos to place” on the trip.', [{ text: 'Cancel', style: 'cancel' }, { text: 'Take off', onPress: () => movePhoto(p.id, null) }])}>
+            <Pressable key={p.id} accessibilityRole="button" accessibilityLabel="Photo: take it off this stop" onPress={() => Alert.alert('Take this photo off this stop?', story.outing ? 'It can wait at the end of the journey instead, or go from the story. Your original stays in your photo library.' : 'It can go back to “Photos to place” on the trip, or go from the story. Your original stays in your photo library.', [{ text: 'Cancel', style: 'cancel' }, { text: 'Take off this stop', onPress: () => movePhoto(p.id, null) }, { text: 'Remove from the story', style: 'destructive', onPress: () => removePhoto(p.id) }])}>
               {p.missing ? <View style={{ width: 96, height: 96, borderRadius: 12, backgroundColor: t.cardAlt, alignItems: 'center', justifyContent: 'center', padding: 6 }}><Ionicons name="image-outline" size={24} color={t.muted} /><T variant="small" center cap={1.2}>Not on this phone</T></View>
                 : <Image source={{ uri: p.uri as string }} style={{ width: 96, height: 96, borderRadius: 12 }} contentFit="cover" />}
             </Pressable>
