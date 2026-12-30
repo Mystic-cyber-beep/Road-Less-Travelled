@@ -56,8 +56,8 @@ These 23 records are **waiting for the lead to check. None is in the app.** They
 
 These files belong to other teams, so nothing was changed.
 
-- **Geiranger–Trollstigen drive** (`scenic:no-geiranger-trollstigen`): it says 104 km, but the official 104 km runs from Langvatnet to Sogge bru. Ours starts about 14 km away, in Geiranger village, and ends about 4.6 km past Sogge bru. “Late May” is also too fixed: two reports say Trollstigen opened on 27 April in 2026, and the Åndalsnes side closed on weekdays for up to four weeks from 28 September. The source link has one dash where the official address has two, so it may be broken.
-- **Lofoten drive** (`scenic:no-lofoten`): it says 230 km, but the official 230 km starts at Raftsundet, about 18 km before ours, and counts detours ours leaves out.
+- **Geiranger–Trollstigen drive** (`scenic:no-geiranger-trollstigen`): it says 104 km, but the official 104 km runs from Langvatnet to Sogge bru. Ours starts about 14 km away, in Geiranger village, and ends about 4.6 km past Sogge bru. “Late May” is also too fixed: two reports say Trollstigen opened on 27 April in 2026, and the Åndalsnes side closed on weekdays for up to four weeks from 28 September. The source link has one dash where the official address has two, so it may be broken. **The app’s warning was corrected on 30 December; the link still needs opening.**
+- **Lofoten drive** (`scenic:no-lofoten`): it says 230 km, but the official 230 km starts at Raftsundet, about 18 km before ours, and counts detours ours leaves out. **The app now says so.**
 - **Hauklandstranda** (`osm:r5596833`): the pin is about 260 m from the car park.
 - **Flydalsjuvet**: `osm:n276497633` is about 190 m north of the official rest area and `pick:flydalsjuvet` about 180 m south. They are the same place, listed twice.
 - **Listed twice**: Ørnesvingen (`osm:n276497630` and `pick:ornesvingen`) and Plitvice (`osm:r10047860` and `pick:plitvice-lakes`). The first Plitvice pin is in the middle of the park, about 6 km from Entrance 1, so nobody should be sent to it.
