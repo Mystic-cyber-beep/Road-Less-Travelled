@@ -18,14 +18,14 @@ published or switched on. Minutes are rough guesses.
 | 7 | **Film two short videos** on your phone (`docs/store/PRIVACY_AND_LOCATION.md`) | 30 | Google's location form |
 | 8 | **Yes to submit**, then copy the prepared answers into Play Console | 90 | Internal test, then day 0 |
 
-Steps 2, 4, 5 and 6 can be done today, in any order. Step 5 can wait for nothing: finding people takes longest.
+Steps 2, 4, 5 and 6 can be done today, in any order. Start step 5 early: finding people takes longest.
 
 ## B. To sell Wanderer (can wait; a free first release needs none of it)
 
 | # | What | Minutes | Cost | What it unblocks |
 |---|---|---|---|---|
 | 9 | **Prices:** A$4.99 a month, A$39.99 a year, 7 days free. And: what do early users get when free features become paid? | 10 | Free | Setting up the products |
-| 10 | **RevenueCat account and Google payments profile** (bank details go to Google only). **First read what Google shows publicly**, step 11's page | 45 | Free to open. RevenueCat takes 1% once sales pass US$2,500 a month | Google test purchases |
+| 10 | **RevenueCat account and Google payments profile** (bank details go to Google only). **First read what Google shows publicly** in `docs/BUSINESS_PATHWAY_AU.md` | 45 | Free to open. RevenueCat takes 1% once sales pass US$2,500 a month | Google test purchases |
 | 11 | **Ask the ATO and Services Australia first** about an ABN and GST. The questions are ready in `docs/BUSINESS_PATHWAY_AU.md` | 60 | Free. An accountant isn't | Deciding whether to sell, and on iPhone |
 | 12 | **Apple's Paid Apps Agreement**, then its Small Business Program. Only after 11: Apple wants an ABN **and** GST registration | 45 | Free. The program halves Apple's share to 15% | Selling on iPhone |
 | 13 | **Yes to test purchases.** Later, a separate yes to real ones | 5 | Free | `docs/BILLING_PLAN.md` |
@@ -45,7 +45,7 @@ Google first, iPhone later is the shorter road.
 
 ## What waits for what
 - Google test: 1, 2, 3, 4, 6, 7, 8 → approval → twelfth person joins (day 0) → 14 days → Google's answer.
-- Google sales: 9, 10, 13. iPhone sales: 11, 12 and 13.
+- Google sales: 9, 11 (the ABN questions), 10, 13. iPhone sales: also GST and 12.
 - iPhone family test: already approved. Only you can invite people. Don't give testers an App Store Connect role.
 - iPhone **public** release, free: 1 (on an iPhone), 4, 6 and 19. No ABN or GST needed for a free app.
 
