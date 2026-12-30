@@ -1,7 +1,7 @@
 import { useFocusEffect } from 'expo-router';
 import React, { useCallback, useState } from 'react';
-import { Platform, ScrollView, View } from 'react-native';
-import { Button, Card, Row, Section, T } from '../components/ui';
+import { Platform, ScrollView } from 'react-native';
+import { Button, Card, Fold, Row, Section, T } from '../components/ui';
 import { Preflight, ProblemReport } from '../components/Preflight';
 import { openBatterySettings } from '../services/tracking';
 import { fmtDate, useTheme } from '../theme';
@@ -27,11 +27,13 @@ export default function TrackingHelp() {
   return (
     <ScrollView style={{ backgroundColor: t.bg }} contentContainerStyle={{ padding: 16, gap: 12, paddingBottom: 40 }}>
       <Preflight />
+      <Fold title="What you’ll see while it records">
       <T color={t.muted}>
         {Platform.OS === 'ios'
           ? 'While a drive is recording, iPhone shows a blue location indicator at the top of the screen. Recording carries on with the screen locked and while Google Maps (or anything else) is open in front. You never need to keep this app on screen.'
           : 'While a drive is recording you’ll see a “Recording your drive” notification. That keeps recording going with the screen locked and while Google Maps (or anything else) is open in front. You never need to keep this app on screen.'}
       </T>
+      </Fold>
       {Platform.OS === 'android' ? (
       <Section title="Samsung battery settings (important)">
         <Card style={{ gap: 10 }}>
@@ -65,10 +67,10 @@ export default function TrackingHelp() {
       <Section title="Problem report">
         <ProblemReport />
       </Section>
-      <Section title="Battery use">
-        <View style={{ gap: 6 }}>
-          <T variant="small">GPS is only used while a drive is recording, and stops when you pause or finish. With automatic recording on, no GPS runs between drives: the phone’s low-power location system just notices when you set off. Road matching happens once at the end of each drive, not continuously. Plugging into the car charger on long trips is still a good idea.</T>
-        </View>
+      <Section>
+        <Fold title="How it saves your battery">
+          <T>GPS is only used while a drive is recording, and stops when you pause or finish. With automatic recording on, no GPS runs between drives: the phone’s low-power location system just notices when you set off. Road matching happens once at the end of each drive, not continuously. Plugging into the car charger on long trips is still a good idea.</T>
+        </Fold>
       </Section>
     </ScrollView>
   );

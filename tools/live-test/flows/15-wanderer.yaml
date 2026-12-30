@@ -5,7 +5,7 @@ appId: app.roadlesstravelled
 - runFlow: { file: go.yaml, env: { LINK: 'roadlesstravelled://insights' } }
 - extendedWaitUntil: { visible: 'Part of Wanderer', timeout: 20000 }
 - takeScreenshot: 15-locked
-- tapOn: 'See Wanderer'
+- tapOn: 'See what Wanderer adds'
 - extendedWaitUntil: { visible: 'Start 7 days free', timeout: 20000 }
 - assertVisible: 'Free for 7 days, then A\$39\.99 a year\..*'
 - takeScreenshot: 15-prices
