@@ -18,6 +18,8 @@ export const SHOW = {
   live: !STORE || LIVE_TEST != null,
   /** review queues, moderator tools, brand sheet, own-server settings, photo counters */
   testTools: !STORE,
+  /** My Trips and the Trip Story player: test builds only until Kara approves it */
+  trips: !STORE,
   /** features listed as "planned" */
   planned: !STORE,
 } as const;

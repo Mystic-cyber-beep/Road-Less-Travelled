@@ -82,7 +82,7 @@ describe('export, then restore on a fresh install', () => {
     m = load();
     m.store.store.set({ me: { ...m.store.store.get().me, id: 'u-new' } });
     const s = await m.imp.importBackup(m.imp.parseBackup(file));
-    expect(s).toEqual({ journeys: 3, roadPieces: 4, discoveries: 1, places: 1, challenges: 1, placeStops: 1, savedOutings: 1, boards: 1, pins: 1, alreadyHere: 0, photosMissing: 1 });
+    expect(s).toEqual({ journeys: 3, roadPieces: 4, discoveries: 1, places: 1, challenges: 1, placeStops: 1, savedOutings: 1, boards: 1, pins: 1, trips: 0, alreadyHere: 0, photosMissing: 1 });
     // the wish-listed discovery's Want to go pin comes back once (not again from the discovery)
     expect((await require('../pins').loadPins(true)).pins).toHaveLength(1);
     expect(await counts(m)).toEqual({ journeys: 3, explored: 4, journey_pieces: 5, discoveries: 1, place_visits: 1, challenges: 1, place_stops: 1 });
