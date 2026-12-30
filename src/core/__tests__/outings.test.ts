@@ -105,6 +105,13 @@ describe('hills, scenic drives and generic names', () => {
     expect(st.cautions.join(' ')).toMatch(/check the route/);
   });
 
+  test('an unsealed drive says so, and is left out of an everyday-car plan', () => {
+    const dirt = { ...scenic, id: 'scenic:dirt', route: { ...scenic.route!, sealed: false } };
+    const plan = (sealedOnly: boolean) => buildOutings(home, [dirt, falls, lookoutNear], { ...DEFAULT_PREFS, time: 'half', interests: ['scenic'], sealedOnly }, 3, 5).outings.flatMap((o) => o.stops);
+    expect(plan(false).find((s) => s.place.id === 'scenic:dirt')!.cautions[0]).toMatch(/^Unsealed road/);
+    expect(plan(true).some((s) => s.place.id === 'scenic:dirt')).toBe(false);
+  });
+
   test('generic names get the nearest park, so two "Cascades" are never confused', () => {
     expect(genericName('Cascades')).toBe(true);
     expect(genericName('First Falls')).toBe(true);

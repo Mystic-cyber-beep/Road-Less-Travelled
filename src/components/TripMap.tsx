@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Camera, CameraRef, Layer, Map, Marker } from '@maplibre/maplibre-react-native';
 import React, { forwardRef, memo, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react';
-import { AccessibilityInfo, Image, View } from 'react-native';
+import { Image, View } from 'react-native';
 import { LonLat, simplify } from '../core/geo';
 import { Item, MODE_INFO, Mode, Timeline, playedOf, splitAtDateLine, travelOf } from '../core/tripStory';
 import { spriteOf, walkerOf } from '../core/vehicleMarkers';
@@ -13,17 +13,7 @@ import { useTheme } from '../theme';
 import { MapSource } from './MapSource';
 import { T } from './ui';
 
-/** The phone's "reduce motion" setting. */
-export function useReduceMotion(): boolean {
-  const [on, setOn] = useState(false);
-  useEffect(() => {
-    let live = true;
-    AccessibilityInfo.isReduceMotionEnabled().then((v) => { if (live) setOn(v); }).catch(() => {});
-    const sub = AccessibilityInfo.addEventListener('reduceMotionChanged', setOn);
-    return () => { live = false; sub.remove(); };
-  }, []);
-  return on;
-}
+export { useReduceMotion } from '../services/reduceMotion';
 
 /** The line's colour: rides on rails and water have their own. */
 export const lineColor = (mode: Mode, role: 'driver' | 'passenger'): string => (mode === 'train' ? '#6A4C93' : mode === 'ferry' ? '#1D8A99' : TRAVEL_COLOR[travelOf(mode, role)]);
@@ -85,7 +75,7 @@ export const TripMap = memo(forwardRef<TripMapHandle, Props>(function TripMap(p,
   );
 }));
 
-const StopDot = memo(function StopDot({ n, on }: { n: number; on: boolean }) {
+export const StopDot = memo(function StopDot({ n, on }: { n: number; on: boolean }) {
   const t = useTheme();
   return <View style={{ width: on ? 34 : 26, height: on ? 34 : 26, borderRadius: 17, borderWidth: 3, borderColor: '#fff', backgroundColor: on ? t.cta : t.primary, alignItems: 'center', justifyContent: 'center' }}><T cap={1} style={{ fontSize: 12, lineHeight: 15, fontWeight: '800' }} color={on ? t.ctaText : t.primaryText}>{n}</T></View>;
 });

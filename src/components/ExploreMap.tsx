@@ -2,7 +2,8 @@ import { WALK_COLOR } from '../core/walk';
 import { Ionicons } from '@expo/vector-icons';
 import { Camera, CameraRef, Layer, Map, MapRef, Marker, OfflineManager } from '@maplibre/maplibre-react-native';
 import { MapSource } from './MapSource';
-import React, { forwardRef, useImperativeHandle, useMemo, useRef } from 'react';
+import { Image } from 'expo-image';
+import React, { forwardRef, memo, useState, useEffect, useImperativeHandle, useMemo, useRef } from 'react';
 import { View } from 'react-native';
 import { LonLat } from '../core/geo';
 import { PLACE_KINDS, Place, placeLabel } from '../core/places';
@@ -13,8 +14,12 @@ import { categoryOf } from '../services/discoveries';
 import { onMapIdle } from '../services/roadPrefetch';
 import { mapState, rememberView, setEye } from '../state/mapState';
 import { useApp } from '../state/store';
+import { Cam } from '../core/chase';
+import { STEM } from '../core/opening';
+import { Stem } from '../services/stems';
 import { UNDER_NAMES, useMapStyle } from '../services/mapStyle';
-import { UNEXPLORED_GREEN, WANDER_AMBER, useTheme } from '../theme';
+import { useReduceMotion } from './TripMap';
+import { WANDER_AMBER, useTheme } from '../theme';
 
 export interface MapPin { id: string; lonlat: LonLat; category: string; ring?: string; onPress?: () => void }
 
@@ -53,6 +58,14 @@ interface Props {
   /** Places worth exploring, drawn as clustered category pins. */
   places?: Place[];
   onPlacePress?: (p: Place) => void;
+  /** The opening view: hold this camera, with only roads and photos on the map, until somebody moves it. */
+  opening?: Cam | null;
+  onSettle?: () => void;
+  /** Photos standing on the map while it is zoomed out. */
+  stems?: Stem[];
+  onStem?: (s: Stem) => void;
+  /** its picture couldn't be fetched: another can stand there instead */
+  onStemGone?: (id: string) => void;
   /** People sharing with you right now (live sharing). */
   people?: { sessions: LiveSession[]; now: number; onPress?: (s: LiveSession, m: LiveMember) => void } | null;
   /** Called when the map settles after moving: [west, south, east, north] and zoom. */
@@ -68,6 +81,10 @@ function configureTileCache() {
   OfflineManager.setMaximumAmbientCacheSize(300 * 1024 * 1024).catch(() => {});
 }
 
+/** How far the main map leans back on a poster map, in degrees: enough to feel like looking out over it, not enough to lose the names. */
+const POSTER_LEAN = 35;
+/** Places are dots from here in; further out, photos stand for them (poster maps only). */
+export const DOTS_FROM = 11;
 const NOBODY: LiveSession[] = [];
 const emptyFC: GeoJSON.FeatureCollection = { type: 'FeatureCollection', features: [] };
 const lines = (ls: LonLat[][]): GeoJSON.FeatureCollection => ({
@@ -87,10 +104,18 @@ export const ExploreMap = forwardRef<ExploreMapHandle, Props>(function ExploreMa
   const showUnexplored = useApp((s) => s.showUnexplored);
   const explored = useExploredGeoJSON();
   const walks = useWalksGeoJSON();
-  const { mapStyle, onDidFailLoadingMap, ink } = useMapStyle();
+  const { mapStyle, onDidFailLoadingMap, ink, poster } = useMapStyle(), still = useReduceMotion();
+  // the main map leans back a little on a poster map; flat for anyone who asked for less movement
+  const lean = poster && !still && p.prefetchRoads !== false && p.interactive !== false ? POSTER_LEAN : 0, leant = useRef(lean);
+  useEffect(() => { if (leant.current === lean) return; leant.current = lean; camRef.current?.easeTo({ center: mapState.center, zoom: mapState.zoom, pitch: lean, duration: 600 }); }, [lean]);
+  // the opening view is put in place at once (Home is still over the map) and stands up into the working
+  // map after the first touch, never during one
+  const opening = p.opening ?? null, standUp = useRef(false), held = useRef(opening);
+  held.current = opening;
+  useEffect(() => { if (opening) { standUp.current = true; camRef.current?.jumpTo(opening); } }, [opening]);
 
   useImperativeHandle(ref, () => ({
-    flyTo: (c, zoom) => camRef.current?.flyTo({ center: c, zoom: zoom ?? 14, duration: 1200 }),
+    flyTo: (c, zoom) => { const up = standUp.current; standUp.current = false; camRef.current?.flyTo({ center: c, zoom: zoom ?? 14, duration: 1200, ...(up ? { pitch: lean } : {}) }); },
     fitTo: (pts, padding = { top: 160, bottom: 320, left: 50, right: 50 }) => {
       if (!pts.length) return;
       let w = 180, s = 90, e = -180, n = -90;
@@ -120,6 +145,8 @@ export const ExploreMap = forwardRef<ExploreMapHandle, Props>(function ExploreMa
   }), [p.places]);
   const showRoadsToExplore = (showUnexplored || !!p.wander) && p.showExplored !== false;
   const placeHalo = ink.halo;
+  // photos stand on a poster map while it is zoomed out; the dots come in as you get closer
+  const dotsFrom = poster && !p.wander ? DOTS_FROM : 0;
 
   return (
     <Map
@@ -135,16 +162,21 @@ export const ExploreMap = forwardRef<ExploreMapHandle, Props>(function ExploreMa
       scaleBar={false}
       dragPan={p.interactive !== false}
       onDidFailLoadingMap={onDidFailLoadingMap}
+      onDidFinishLoadingMap={() => { if (held.current) camRef.current?.jumpTo(held.current); }}
       onPress={(e) => p.onPress?.(e.nativeEvent.lngLat as LonLat)}
       onLongPress={(e) => p.onLongPress?.(e.nativeEvent.lngLat as LonLat)}
       onRegionWillChange={(e) => {
         if (e.nativeEvent.userInteraction && p.follow) p.onFollowChange?.(false);
+        if (e.nativeEvent.userInteraction && held.current) p.onSettle?.();
       }}
       onRegionDidChange={(e) => {
         mapState.center = e.nativeEvent.center as LonLat;
         mapState.zoom = e.nativeEvent.zoom;
         mapState.bounds = e.nativeEvent.bounds as [number, number, number, number];
+        mapState.bearing = e.nativeEvent.bearing; mapState.pitch = e.nativeEvent.pitch ?? 0;
         setEye(mapState.zoom, e.nativeEvent.bearing);
+        if (held.current) return p.onRegionIdle?.(mapState.bounds, mapState.zoom); // not a view they chose: nothing to remember or download
+        if (standUp.current) { standUp.current = false; if (e.nativeEvent.pitch > lean + 1) camRef.current?.easeTo({ center: mapState.center, zoom: mapState.zoom, pitch: lean, duration: 700 }); }
         rememberView();
         if (p.prefetchRoads !== false) onMapIdle(mapState.center, mapState.zoom, mapState.bounds);
         p.onRegionIdle?.(mapState.bounds, mapState.zoom);
@@ -152,7 +184,7 @@ export const ExploreMap = forwardRef<ExploreMapHandle, Props>(function ExploreMa
     >
       <Camera
         ref={camRef}
-        initialViewState={{ center: p.initial?.center ?? mapState.center, zoom: p.initial?.zoom ?? mapState.zoom }}
+        initialViewState={{ center: p.initial?.center ?? mapState.center, zoom: p.initial?.zoom ?? mapState.zoom, ...(lean ? { pitch: lean } : {}) }}
         trackUserLocation={p.follow ? 'course' : undefined}
         onTrackUserLocationChange={(e) => {
           if (!e.nativeEvent.trackUserLocation && p.follow) p.onFollowChange?.(false);
@@ -192,7 +224,7 @@ export const ExploreMap = forwardRef<ExploreMapHandle, Props>(function ExploreMa
           filter={['all', ['==', ['geometry-type'], 'LineString'], ['match', ['get', 'class'], ['motorway', 'trunk', 'primary', 'secondary', 'tertiary', 'minor', 'track'], true, false]] as any}
           layout={{ 'line-cap': 'round', 'line-join': 'round', visibility: showRoadsToExplore ? 'visible' : 'none' }}
           paint={{
-            'line-color': p.wander ? WANDER_AMBER : UNEXPLORED_GREEN,
+            'line-color': p.wander ? WANDER_AMBER : ink.toExplore,
             // Wander: main roads stand out, side streets are a quieter amber so junctions stay readable
             'line-opacity': (p.wander
               ? ['match', ['get', 'class'], ['minor', 'track'], ink.night ? 0.6 : 0.55, ink.night ? 0.85 : 0.8]
@@ -209,15 +241,24 @@ export const ExploreMap = forwardRef<ExploreMapHandle, Props>(function ExploreMa
       )}
 
       <MapSource id="rlt-walks" data={p.showExplored === false ? emptyFC : walks} tolerance={0.5}>
-        <Layer id="rlt-walks-casing" type="line" minzoom={11} layout={{ 'line-cap': 'round', 'line-join': 'round' }}
+        <Layer id="rlt-walks-casing" beforeId={UNDER_NAMES} type="line" minzoom={11} layout={{ 'line-cap': 'round', 'line-join': 'round' }}
           paint={{ 'line-color': casing, 'line-opacity': 0.9, 'line-width': ['interpolate', ['linear'], ['zoom'], 11, 3, 15, 6, 18, 9] as any }} />
-        <Layer id="rlt-walks-line" type="line" minzoom={11} layout={{ 'line-cap': 'round', 'line-join': 'round' }}
+        <Layer id="rlt-walks-line" beforeId={UNDER_NAMES} type="line" minzoom={11} layout={{ 'line-cap': 'round', 'line-join': 'round' }}
           paint={{ 'line-color': WALK_COLOR, 'line-width': ['interpolate', ['linear'], ['zoom'], 11, 1.6, 15, 3.4, 18, 5.5] as any, 'line-dasharray': [1.2, 1.4] }} />
       </MapSource>
 
       <MapSource id="rlt-explored" data={p.showExplored === false ? emptyFC : explored} tolerance={0.3}>
+        {/* a poster map: the light your roads throw on the ground around them */}
+        <Layer
+          id="rlt-explored-glow"
+          beforeId={UNDER_NAMES}
+          type="line"
+          layout={{ 'line-cap': 'round', 'line-join': 'round', visibility: poster && !p.wander ? 'visible' : 'none' }}
+          paint={{ 'line-color': poster?.look.night ? ink.road : poster?.look.travelEdge ?? '#FFFFFF', 'line-opacity': poster?.look.night ? 0.3 : 0.75, 'line-blur': ['interpolate', ['linear'], ['zoom'], 6, 3, 14, 10] as any, 'line-width': ['interpolate', ['linear'], ['zoom'], 6, 7, 10, 13, 14, 22, 18, 30] as any }}
+        />
         <Layer
           id="rlt-explored-casing"
+          beforeId={UNDER_NAMES}
           type="line"
           layout={{ 'line-cap': 'round', 'line-join': 'round' }}
           paint={{
@@ -233,10 +274,11 @@ export const ExploreMap = forwardRef<ExploreMapHandle, Props>(function ExploreMa
         />
         <Layer
           id="rlt-explored-line"
+          beforeId={UNDER_NAMES}
           type="line"
           layout={{ 'line-cap': 'round', 'line-join': 'round' }}
           paint={{
-            'line-color': ['get', 'color'] as any,
+            'line-color': ink.road,
             'line-width': ['interpolate', ['linear'], ['zoom'], 6, 1.6, 10, 2.8, 14, 5.5, 18, 10.5] as any,
             'line-offset': ['interpolate', ['linear'], ['zoom'], 6, ['*', ['get', 'slot'], 1.2], 10, ['*', ['get', 'slot'], 2.2], 14, ['*', ['get', 'slot'], 4.2], 18, ['*', ['get', 'slot'], 8.5]] as any,
           }}
@@ -247,9 +289,9 @@ export const ExploreMap = forwardRef<ExploreMapHandle, Props>(function ExploreMa
         <Layer id="rlt-range-casing" type="line" layout={{ 'line-cap': 'round', 'line-join': 'round' }}
           paint={{ 'line-color': casing, 'line-opacity': 0.95, 'line-width': ['interpolate', ['linear'], ['zoom'], 6, 3, 10, 5, 14, 9, 18, 16] as any }} />
         <Layer id="rlt-range-drive" type="line" filter={['==', ['get', 'walk'], 0] as any} layout={{ 'line-cap': 'round', 'line-join': 'round' }}
-          paint={{ 'line-color': ['get', 'color'] as any, 'line-width': ['interpolate', ['linear'], ['zoom'], 6, 2, 10, 3.2, 14, 6, 18, 11] as any }} />
+          paint={{ 'line-color': ink.road, 'line-width': ['interpolate', ['linear'], ['zoom'], 6, 2, 10, 3.2, 14, 6, 18, 11] as any }} />
         <Layer id="rlt-range-walk" type="line" filter={['==', ['get', 'walk'], 1] as any} layout={{ 'line-cap': 'round', 'line-join': 'round' }}
-          paint={{ 'line-color': ['get', 'color'] as any, 'line-width': ['interpolate', ['linear'], ['zoom'], 6, 1.8, 14, 4, 18, 6] as any, 'line-dasharray': [1.2, 1.4] }} />
+          paint={{ 'line-color': ink.road, 'line-width': ['interpolate', ['linear'], ['zoom'], 6, 1.8, 14, 4, 18, 6] as any, 'line-dasharray': [1.2, 1.4] }} />
       </MapSource>
 
       <MapSource id="rlt-alt-route" data={altFC}>
@@ -303,7 +345,7 @@ export const ExploreMap = forwardRef<ExploreMapHandle, Props>(function ExploreMa
           if (place) p.onPlacePress?.(place);
         }}
       >
-        <Layer id="rlt-places-cluster" type="circle" filter={['has', 'point_count'] as any}
+        <Layer id="rlt-places-cluster" type="circle" minzoom={dotsFrom} filter={['has', 'point_count'] as any}
           paint={{
             'circle-color': t.primary,
             'circle-opacity': 0.92,
@@ -311,17 +353,17 @@ export const ExploreMap = forwardRef<ExploreMapHandle, Props>(function ExploreMa
             'circle-stroke-width': 2.5,
             'circle-radius': ['step', ['get', 'point_count'], 13, 10, 16, 40, 20] as any,
           }} />
-        <Layer id="rlt-places-cluster-count" type="symbol" filter={['has', 'point_count'] as any}
+        <Layer id="rlt-places-cluster-count" type="symbol" minzoom={dotsFrom} filter={['has', 'point_count'] as any}
           layout={{ 'text-field': ['get', 'point_count_abbreviated'] as any, 'text-font': ['Noto Sans Bold'], 'text-size': 12, 'text-allow-overlap': true }}
           paint={{ 'text-color': t.primaryText }} />
-        <Layer id="rlt-places-halo" type="circle" filter={['!', ['has', 'point_count']] as any}
+        <Layer id="rlt-places-halo" type="circle" minzoom={dotsFrom} filter={['!', ['has', 'point_count']] as any}
           paint={{
             'circle-color': placeHalo, 'circle-radius': ['interpolate', ['linear'], ['zoom'], 10, 8, 14, 14, 17, 17] as any,
             'circle-stroke-color': ink.edge, 'circle-stroke-opacity': 0.18, 'circle-stroke-width': 1,
           }} />
-        <Layer id="rlt-places-dot" type="circle" filter={['!', ['has', 'point_count']] as any}
+        <Layer id="rlt-places-dot" type="circle" minzoom={dotsFrom} filter={['!', ['has', 'point_count']] as any}
           paint={{ 'circle-color': ['get', 'color'] as any, 'circle-radius': ['interpolate', ['linear'], ['zoom'], 10, 5.5, 14, 10.5, 17, 13] as any }} />
-        <Layer id="rlt-places-core" type="circle" filter={['!', ['has', 'point_count']] as any}
+        <Layer id="rlt-places-core" type="circle" minzoom={dotsFrom} filter={['!', ['has', 'point_count']] as any}
           paint={{ 'circle-color': placeHalo, 'circle-radius': ['interpolate', ['linear'], ['zoom'], 10, 1.5, 14, 3.5, 17, 4.5] as any }} />
         <Layer id="rlt-places-label" type="symbol" minzoom={12.5} filter={['all', ['!', ['has', 'point_count']], ['==', ['get', 'named'], 1]] as any}
           layout={{
@@ -331,6 +373,9 @@ export const ExploreMap = forwardRef<ExploreMapHandle, Props>(function ExploreMa
           paint={{ 'text-color': ink.label, 'text-halo-color': placeHalo, 'text-halo-width': 1.6 }} />
       </MapSource>
 
+      {(p.stems ?? []).map((s) => (
+        <Marker key={s.id} id={`rlt-stem-${s.id}`} lngLat={s.lonlat} anchor="bottom" onPress={() => p.onStem?.(s)}><StandingPhoto s={s} gone={p.onStemGone} rim={poster?.look.night ? poster.look.text : '#FFFFFF'} /></Marker>
+      ))}
       {(p.pins ?? []).map((pin) => {
         const c = categoryOf(pin.category);
         return (
@@ -355,5 +400,19 @@ export const ExploreMap = forwardRef<ExploreMapHandle, Props>(function ExploreMa
       <PeopleLayers sessions={p.people?.sessions ?? NOBODY} now={p.people?.now ?? 0} onPress={p.people?.onPress} />
       <MeMarker />
     </Map>
+  );
+});
+
+/** A round photo on a stem. Gone altogether if its picture can't be fetched: no empty circles. */
+const StandingPhoto = memo(function StandingPhoto({ s, rim, gone }: { s: Stem; rim: string; gone?: (id: string) => void }) {
+  const [failed, setFailed] = useState(false);
+  if (failed) return <View />;
+  return (
+    <View accessible accessibilityRole="button" accessibilityLabel={`${s.name}. Photo`} style={{ alignItems: 'center' }}>
+      <View style={{ width: STEM.photo, height: STEM.photo, borderRadius: STEM.photo / 2, borderWidth: 4, borderColor: rim, overflow: 'hidden', backgroundColor: rim }}>
+        <Image source={s.image as any} style={{ flex: 1 }} contentFit="cover" cachePolicy="disk" onError={() => { setFailed(true); gone?.(s.id); }} />
+      </View>
+      <View style={{ width: 5, height: STEM.stem, borderBottomLeftRadius: 3, borderBottomRightRadius: 3, backgroundColor: rim }} />
+    </View>
   );
 });

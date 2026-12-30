@@ -19,9 +19,8 @@ import { phone, setNavApp, useNavPref } from '../../services/navigation';
 import { useApp } from '../../state/store';
 import { PALETTES, ROAD_COLORS, colorName, themeFor, useTheme } from '../../theme';
 import { useTabClearance } from '../../components/tabBar';
-import { MAP_PREFS } from '../../services/mapStyle';
+import { DayNight, MapChips } from '../../components/PosterPicker';
 
-const MAP_LABEL = { auto: 'Automatic', day: 'Day', night: 'Night' } as const;
 
 export default function Profile() {
   const t = useTheme();
@@ -31,7 +30,6 @@ export default function Profile() {
   const cloud = useApp((s) => s.cloud);
   const themePref = useApp((s) => s.themePref);
   const palette = useApp((s) => s.palette);
-  const mapPref = useApp((s) => s.mapPref);
   const settings = useApp((s) => s.settings);
   const autoTrack = useApp((s) => s.autoTrack);
   const navApp = useNavPref().drive ?? null;
@@ -153,24 +151,22 @@ export default function Profile() {
           </View>
           <Divider />
           <View style={{ paddingVertical: 12, gap: 8 }}>
-            <T style={{ fontWeight: '600' }}>Day or night map</T>
-            <T variant="small">Automatic matches the app. Day is the brightest, even with a dark app.</T>
-            <Row gap={8} style={{ flexWrap: 'wrap' }}>
-              {MAP_PREFS.map((m) => (
-                <Chip key={m} label={MAP_LABEL[m]} spoken={`Map: ${MAP_LABEL[m]}`} icon={m === 'auto' ? 'phone-portrait' : m === 'day' ? 'sunny' : 'moon'} selected={mapPref === m} onPress={() => savePrefs({ mapPref: m })} />
-              ))}
-            </Row>
+            {SHOW.posterMaps ? <><T style={{ fontWeight: '600' }}>Map</T><MapChips /></> : <>
+              <T style={{ fontWeight: '600' }}>Day or night map</T>
+              <T variant="small">Automatic matches the app. Day is the brightest, even with a dark app.</T>
+              <DayNight />
+            </>}
           </View>
           <Divider />
           <View style={{ paddingVertical: 12, gap: 8 }}>
             <T style={{ fontWeight: '600' }}>Colours</T>
-            <T variant="small">Forest is the original. Maps, road colours and photos stay the same.</T>
+            <T variant="small">{SHOW.posterMaps ? 'Forest is the original. Road colours and photos stay the same.' : 'Forest is the original. Maps, road colours and photos stay the same.'}</T>
             <Row gap={8} style={{ flexWrap: 'wrap' }}>
               {PALETTES.map((p) => {
                 const pv = themeFor(p.id, t.dark);
                 const sel = palette === p.id;
                 return (
-                  <Pressable key={p.id} onPress={() => savePrefs({ palette: p.id })} accessibilityRole="radio" accessibilityState={{ checked: sel }}
+                  <Pressable key={p.id} testID={`colours-${p.id}`} onPress={() => savePrefs({ palette: p.id })} accessibilityRole="radio" accessibilityState={{ checked: sel }}
                     accessibilityLabel={`${p.name} colours: ${p.blurb}${sel ? ', chosen' : ''}`}
                     style={{ width: '47%', borderRadius: 14, borderWidth: sel ? 2.5 : 1, borderColor: sel ? t.cta : t.border, overflow: 'hidden', backgroundColor: pv.bg }}>
                     <View style={{ height: 34, backgroundColor: pv.header, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 10, gap: 6 }}>

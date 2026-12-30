@@ -289,7 +289,8 @@ export function viewOf(points: LonLat[], size: { width: number; height: number }
 }
 
 // ───────────────────────── the timeline
-export interface MovePoint { o: number; t: number | null; p: LonLat }
+/** `acc`: how sure the phone was, in metres, when it said */
+export interface MovePoint { o: number; t: number | null; p: LonLat; acc?: number | null }
 interface Base { at: number; len: number; leg: StoryLeg; start: number | null; end: number | null }
 export type Item =
   /** really recorded: `o` is how far into the item each point is played */
@@ -304,14 +305,14 @@ export interface Timeline { items: Item[]; stops: StopMark[]; chapters: Chapter[
 
 const IDLE = { ms: 60_000, m: 25, shown: 10_000 };
 /** Play time for each point: real time, except that standing about is shortened (the clock on screen still tells the truth). */
-function offsets(p: TrackPoint[]): MovePoint[] {
+function offsets(p: TrackPoint[], near = IDLE.m): MovePoint[] {
   const out: MovePoint[] = [];
   let o = 0, i = 0;
   while (i < p.length) {
     let j = i;
-    while (j + 1 < p.length && haversine(at(p[i]), at(p[j + 1])) <= IDLE.m) j++;
+    while (j + 1 < p.length && haversine(at(p[i]), at(p[j + 1])) <= near) j++;
     const span = p[j].t - p[i].t, k = span > IDLE.ms && !onTheMove(p.slice(i, j + 1)) ? IDLE.shown / span : 1;
-    for (let x = i; x <= j; x++) out.push({ o: o + (p[x].t - p[i].t) * k, t: p[x].t, p: at(p[x]) });
+    for (let x = i; x <= j; x++) out.push({ o: o + (p[x].t - p[i].t) * k, t: p[x].t, p: at(p[x]), acc: p[x].acc ?? null });
     o += span * k;
     if (j + 1 < p.length) o += p[j + 1].t - p[j].t;
     i = j + 1;
@@ -319,8 +320,20 @@ function offsets(p: TrackPoint[]): MovePoint[] {
   return out;
 }
 
-/** `legs`: name each journey as a chapter too (a day out: there and back). */
-export function buildTimeline(allLegs: StoryLeg[], allStops: StoryStop[], opt: { legs?: boolean } = {}): Timeline {
+/**
+ * How small a movement on foot still counts as walking. Laps of a garden are a walk, not standing about: the
+ * phone measures speed apart from place, so when it says somebody was walking even small steps count.
+ * Without that, wandering inside the phone's own uncertainty doesn't.
+ */
+export const stepping = (p: TrackPoint[]): boolean => { const v = p.filter((x) => x.speed != null && x.speed >= 0); return v.length >= 3 && v.filter((x) => x.speed! >= 0.4).length >= v.length / 2; };
+export const footNear = (p: TrackPoint[]): number => {
+  if (stepping(p)) return 8;
+  const a = p.map((x) => x.acc).filter((x): x is number => x != null).sort((x, y) => x - y);
+  return Math.max(8, Math.min(IDLE.m, a.length ? a[a.length >> 1] : IDLE.m));
+};
+
+/** `legs`: name each journey as a chapter too (a day out: there and back). `fine`: play short walks step by step (the chase view). */
+export function buildTimeline(allLegs: StoryLeg[], allStops: StoryStop[], opt: { legs?: boolean; fine?: boolean } = {}): Timeline {
   const { kept, repeated } = countedOnce(allLegs.flatMap(byPart));
   const stops = allStops.filter((s) => !s.hidden);
   const inside = new Map<string, StoryStop[]>(), loose: StoryStop[] = [];
@@ -339,7 +352,7 @@ export function buildTimeline(allLegs: StoryLeg[], allStops: StoryStop[], opt: {
     for (let i = 1; i <= pts.length; i++) {
       if (i < pts.length && !isGap(pts[i - 1], pts[i], leg.mode)) continue;
       const piece = pts.slice(from, i);
-      if (piece.length > 1) { const m = offsets(piece); raw.push({ it: { kind: 'move', leg, len: m[m.length - 1].o, pts: m, start: piece[0].t, end: piece[piece.length - 1].t } }); }
+      if (piece.length > 1) { const m = offsets(piece, opt.fine && leg.mode === 'walk' ? footNear(piece) : IDLE.m); raw.push({ it: { kind: 'move', leg, len: m[m.length - 1].o, pts: m, start: piece[0].t, end: piece[piece.length - 1].t } }); }
       if (i < pts.length) raw.push({ it: { kind: 'gap', why: pts[i - 1].seg !== pts[i].seg ? 'paused' : 'lost', leg, len: 0, from: at(pts[i - 1]), to: at(pts[i]), start: pts[i - 1].t, end: pts[i].t, ms: pts[i].t - pts[i - 1].t } });
       from = i;
     }

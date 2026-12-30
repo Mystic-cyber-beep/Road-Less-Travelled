@@ -94,7 +94,7 @@ export function AdventureHome({ photo, autoLine, onOpenMap, onPlace }: {
               </View>
             </>
           ) : null}
-          <Button title="Open my map" kind="paper" size="xl" icon="map" onPress={onOpenMap} />
+          <Button testID="home-map" title="Open my map" kind="paper" size="xl" icon="map" onPress={onOpenMap} />
         </View>
       </View>
     </View>

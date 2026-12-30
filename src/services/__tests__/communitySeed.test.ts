@@ -37,3 +37,8 @@ test('a place inside a new pilot region names that region', () => {
   expect(regionLine(regionForTaggedPlace({ id: 'osm:n9', lonlat: [168.66, -45.03] }, { countryCode: 'nz', state: 'Otago', town: 'Queenstown' })))
     .toMatch(/Queenstown, Arrowtown & Wānaka · Otago · New Zealand$/);
 });
+
+test('a place added by hand joins its travel region, not a group of its own', () => {
+  const at = regionForTaggedPlace({ id: 'curated:new-in-fleurieu', lonlat: [138.2187, -35.5106] });
+  expect(regionLine(at)).toBe('Fleurieu Peninsula · South Australia');
+});

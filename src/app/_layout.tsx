@@ -20,7 +20,7 @@ import { TRACING, touchWait, trace, traceStalls } from '../services/trace';
 import { useWantedFooter, useWantedStatusBar } from '../state/statusBar';
 import { setSystemButtons } from '../../modules/rlt-bars';
 import { useApp } from '../state/store';
-import { BIG_FONT, cardShadow, useTheme } from '../theme';
+import { BIG_FONT, HAND_FONT, cardShadow, useTheme } from '../theme';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
 traceStalls();
@@ -32,7 +32,7 @@ export default function RootLayout() {
   // Display type for headings; text falls back to the system font if loading fails.
   // Older screens ask for Barlow_700Bold by name: they get the same big lettering as the rest.
   const big = require('../../assets/fonts/Overpass_900Black.ttf');
-  useFonts({ [BIG_FONT]: big, Barlow_700Bold: big, BarlowCondensed_700Bold, BarlowCondensed_500Medium });
+  useFonts({ [BIG_FONT]: big, Barlow_700Bold: big, [HAND_FONT]: require('../../assets/fonts/Caveat_700Bold.ttf'), BarlowCondensed_700Bold, BarlowCondensed_500Medium });
   useEffect(() => {
     // the phone's own opening picture never stays up for long: the opening screen takes over
     const id = setTimeout(() => SplashScreen.hideAsync().catch(() => {}), 2500);
@@ -210,7 +210,7 @@ function AppStack() {
         <Stack.Screen name="work-report/check" options={{ title: 'Check it, then share' }} />
       </Stack.Protected>
       <Stack.Protected guard={NAVIGATION}>
-        <Stack.Screen name="nav/preview" options={{ title: 'The way there' }} />
+        <Stack.Screen name="nav/preview" options={{ headerShown: false }} />
         <Stack.Screen name="nav/guide" options={{ headerShown: false, gestureEnabled: false }} />
       </Stack.Protected>
       <Stack.Protected guard={SHOW.testTools}>

@@ -24,10 +24,12 @@ appId: app.roadlesstravelled
       - evalScript: ${console.log('stuck ' + maestro.copiedText)}
       - assertVisible: 'Back to the map should have left that screen'
 # Finish while still moving; the car stops with the question open. Save must stay where it was
-- tapOn: 'Finish'
-- extendedWaitUntil: { visible: 'Save drive', timeout: 10000 }
+- tapOn: { id: 'rec-finish' }
+- extendedWaitUntil: { visible: { id: 'rec-save-drive' }, timeout: 10000 }
 - runScript: { file: step.js, env: { STEP: 'me' } }
 - extendedWaitUntil: { visible: 'Discard this drive', timeout: 60000 }
 - takeScreenshot: 08-stopped-while-asking
-- tapOn: 'Save drive'
-- extendedWaitUntil: { notVisible: 'Finish|Save drive|Saving.*', timeout: 30000 }
+- tapOn: { id: 'rec-save-drive' }
+- extendedWaitUntil: { notVisible: { id: 'rec-(finish|save-drive)' }, timeout: 30000 }
+- extendedWaitUntil: { notVisible: 'Saving.*', timeout: 30000 }
+- assertNotVisible: { id: 'rec-(try-again|finish|save-drive)' }

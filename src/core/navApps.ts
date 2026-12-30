@@ -16,6 +16,8 @@ export interface NavTrip {
   names?: string[];
   /** what the arrival point is, when it was checked ("Main car park"): the same */
   arrival?: string;
+  /** which place it is (placeGallery's placeParam), so its own photo can welcome them: the same */
+  place?: string;
 }
 export interface NavPhone { os: string; version: number }
 

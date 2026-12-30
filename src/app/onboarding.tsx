@@ -75,7 +75,7 @@ export default function Onboarding() {
   if (step === 'welcome') {
     return (
       <PhotoPage photo={HELLO} line title={'Where haven’t you been?'} text="A lap of the block, or a road by the sea. Every one you take lights up on a map that’s only yours." top={<BrandLockup color="#FFF6E6" size={34} />}>
-        <BigButton light title="Let’s go" onPress={() => setStep(stepAfter(step))} />
+        <BigButton testID="welcome-go" light title="Let’s go" onPress={() => setStep(stepAfter(step))} />
         {signIn ? <Quiet title="I already have an account" onPress={() => router.push('/account')} /> : null}
       </PhotoPage>
     );
@@ -90,7 +90,7 @@ export default function Onboarding() {
             <BigButton light title="Just start from here" icon="footsteps" busy={busy} onPress={() => { fromHere().catch(() => {}); }} />
           </>
         )}
-        {invited ? null : <Quiet title="Skip for now" onPress={() => { finish().catch(() => {}); }} />}
+        {invited ? null : <Quiet testID="welcome-skip" title="Skip for now" onPress={() => { finish().catch(() => {}); }} />}
       </PhotoPage>
     );
   }
@@ -110,7 +110,7 @@ export default function Onboarding() {
         ))}
       </View>
       <FigureTones figure={you} ink={c.ink} onChange={(figure) => { setLook({ figure, walk: carry }).catch(() => {}); }} />
-      <TextInput accessibilityLabel="Your name, if you like" value={name} onChangeText={setName} placeholder="e.g. Sam" placeholderTextColor={c.ink + 'B8'} autoCapitalize="words" autoComplete="given-name" returnKeyType="done" maxLength={30} maxFontSizeMultiplier={1.4}
+      <TextInput testID="welcome-name" accessibilityLabel="Your name, if you like" value={name} onChangeText={setName} placeholder="e.g. Sam" placeholderTextColor={c.ink + 'B8'} autoCapitalize="words" autoComplete="given-name" returnKeyType="done" maxLength={30} maxFontSizeMultiplier={1.4}
         style={{ minHeight: 54, borderRadius: 16, paddingHorizontal: 16, fontSize: 18, fontWeight: '700', color: c.ink, backgroundColor: c.soft }} />
       <T color={c.ink} style={{ fontSize: 14, lineHeight: 19, marginTop: -6 }}>Your name, if you like. No account needed.</T>
     </ScenePage>
@@ -146,9 +146,9 @@ function Tile({ on, label, onPress, children, wide }: { on: boolean; label: stri
   );
 }
 
-function Quiet({ title, onPress }: { title: string; onPress: () => void }) {
+function Quiet({ title, onPress, testID }: { title: string; testID?: string; onPress: () => void }) {
   return (
-    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={title} style={({ pressed }) => ({ minHeight: 48, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.6 : 1 })}>
+    <Pressable testID={testID} onPress={onPress} accessibilityRole="button" accessibilityLabel={title} style={({ pressed }) => ({ minHeight: 48, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.6 : 1 })}>
       <T center color="#FFF6E6" style={{ fontSize: 17, fontWeight: '800' }}>{title}</T>
     </Pressable>
   );
@@ -211,7 +211,7 @@ function ScenePage({ step, onBack, title, marker, color, onNext, children, stage
         <View onLayout={(e) => setPanel(Math.round(e.nativeEvent.layout.height))}
           style={{ marginTop: -26, borderTopLeftRadius: 28, borderTopRightRadius: 28, backgroundColor: c.panel, padding: 20, paddingBottom: insets.bottom + 18, gap: 16 }}>
           {children}
-          <BigButton title="Next" onPress={() => { onNext().catch(() => {}); }} />
+          <BigButton testID="welcome-next" title="Next" onPress={() => { onNext().catch(() => {}); }} />
         </View>
       </ScrollView>
     </KeyboardAvoidingView>
