@@ -53,7 +53,7 @@ export default function PictureScreen() {
             <Avatar mine color={me.color} size={132} />
             <Row gap={8} style={{ paddingHorizontal: 12 }}>
               <Ionicons name="lock-closed" size={16} color={t.primary} />
-              <T variant="small" style={{ flexShrink: 1 }}>Only you see this, on this phone. Your photo is never uploaded or shared.</T>
+              <T variant="small" style={{ flexShrink: 1 }}>Only you see this in the app. We never upload or share your photo. Your phone’s own backup may keep a copy.</T>
             </Row>
           </View>
           <View style={{ gap: 10, marginTop: 18 }}>

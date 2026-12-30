@@ -94,7 +94,7 @@ Ten teams were started from the 21:16 and 21:34 notes, each in its own separate 
 | Team | Delivering | State |
 | --- | --- | --- |
 | Look | Readable night map with its own setting, tab highlight, clipped labels, Wanderer card, system bars | Started |
-| People on the map | Walker when walking, sensible idle marker, sprite above the trail, private profile picture | Started |
+| People on the map | ☑️ **Joined to the app code:** walker when walking, sensible idle marker, trail stops behind the figure, private profile picture with eight drawn emblems. Browser and automated tests only, not on a phone yet. Now building *Today*: the day, week, month and year as one timeline | Second job |
 | Trip Story | Own videos at a stop, TV-style view | Started |
 | Recording | Drive missed after Android closes the app, stress tests, what leaves the phone, new-phone restore, shorter phone test | Started |
 | Work report | Shift, day and week report the worker reviews and exports; beta tester materials | Started |
