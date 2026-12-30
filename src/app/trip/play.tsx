@@ -163,8 +163,8 @@ function Player({ tl, name, demo }: { tl: Timeline; name: string; demo: boolean 
             {bare || (big && demo) || (note && wide) ? null : <T cap={1.4} style={{ fontWeight: '800' }} numberOfLines={big ? 1 : 2}>{name}</T>}
             <T variant="small" cap={1.5} color={t.text}>{when || 'Time not recorded'}</T>
             {zone && !bare && !(note && wide) ? <T variant="small" cap={1.5}>{zone}</T> : null}
-            {note && (wide || bare) && s.stop == null && !over ? <T variant="small" cap={1.3} color={t.text} accessibilityLiveRegion="polite"><T variant="small" cap={1.3} color={t.text} style={{ fontWeight: '800' }}>{`${note.title}. `}</T>{note.text}</T> : null}
-            {demo ? <T variant="small" cap={1.5} color={t.accentText} style={{ fontWeight: '800' }}>Made up for testing. Not a real trip.</T> : null}
+            {note && (wide || bare) && s.stop == null && !over ? <T variant="small" cap={1.3} color={t.text}><T variant="small" cap={1.3} color={t.text} style={{ fontWeight: '800' }}>{`${note.title}. `}</T>{note.text}</T> : null}
+            {demo ? <T variant="small" cap={wide ? 1.1 : 1.5} color={t.accentText} style={{ fontWeight: '800' }}>Made up for testing. Not a real trip.</T> : null}
           </View>
         </View>
         {!follow ? <Button title="Follow the trip" icon="navigate" size="sm" kind="secondary" onPress={() => setFollow(true)} style={{ alignSelf: 'flex-start' }} /> : null}
