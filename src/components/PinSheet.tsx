@@ -12,7 +12,8 @@ import { fmtKm, useTheme } from '../theme';
 import { ClosedNote } from './ClosedNote';
 import { openPinSource, pinSourceLine } from './PinBoard';
 import { Sheet } from './PinButton';
-import { BoardCover, PinPicture, usePinPhoto } from './PinPicture';
+import { PinPicture, usePinPhoto } from './PinPicture';
+import { PrintStack } from './PrintStack';
 import { BigRow, BigTitle, Button, Row, SquareButton, T } from './ui';
 
 /**
@@ -50,7 +51,7 @@ export function PinSheet({ pin: given, board, here, onClose }: { pin: Pin | null
             if (step === 'move') await movePin(pin.id, from.id, b.id); else await copyPin(pin.id, b.id);
             close(); toast(step === 'move' ? `Moved to ${b.name}` : `Also on ${b.name}`, 'bookmark');
           }} style={({ pressed }) => [{ flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 8 }, pressed && { opacity: 0.6 }]}>
-            <BoardCover pins={pins} cover={cover} width={84} height={60} rounded={12} />
+            <PrintStack flat pins={pins} cover={cover} width={88} height={68} />
             <View style={{ flex: 1 }}><T variant="displaySm">{b.name}</T><T variant="small">{count} place{count === 1 ? '' : 's'}</T></View>
           </Pressable>
         ))}

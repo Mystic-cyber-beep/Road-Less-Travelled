@@ -5,7 +5,7 @@ import { NativeScrollEvent, NativeSyntheticEvent, Pressable, ScrollView, TextInp
 import { EmptyCard } from '../../components/EmptyCard';
 import { boardWhen } from '../../components/PinBoard';
 import { Sheet } from '../../components/PinButton';
-import { BoardCover } from '../../components/PinPicture';
+import { PrintStack } from '../../components/PrintStack';
 import { PinSheet } from '../../components/PinSheet';
 import { Credit, PinWall } from '../../components/PinWall';
 import { PinsMap } from '../../components/PinsMap';
@@ -23,7 +23,7 @@ import { mapState } from '../../state/mapState';
 import { toast } from '../../state/store';
 import { usePinCovers } from '../../services/pinCovers';
 import { hasKnownPhoto } from '../../services/placeGallery';
-import { cardShadow, useTheme } from '../../theme';
+import { useTheme } from '../../theme';
 
 type Look = 'places' | 'boards' | 'map';
 const PAGE = 24;
@@ -76,20 +76,31 @@ export default function PinsScreen({ asTab }: { asTab?: boolean } = {}) {
   const line = !n ? 'Everywhere you want to go' : been ? `${placesWord(n)}, ${been} you’ve been to` : `${placesWord(n)} to go`;
   const add = <SquareButton icon="add" label="Add a place or a board" onPress={() => setSheet('add')} />;
 
-  const sorts = n > 3; // with only a few there is nothing to sort, and the button would only cover them
+  const sorts = n > 3; // with only a few there is nothing to sort
   return (
     <View style={{ flex: 1, backgroundColor: t.bg }}>
-      <ScrollView onScroll={more} scrollEventThrottle={100} contentContainerStyle={{ paddingBottom: (asTab ? clear : 48) + (sorts && look === 'places' ? 72 : 0) }}>
+      <ScrollView onScroll={more} scrollEventThrottle={100} contentContainerStyle={{ paddingBottom: (asTab ? clear : 48) }}>
         {asTab ? <ScreenHeader plain title="My Pins" subtitle={line} right={add} /> : (
           <Row style={{ paddingHorizontal: 16, paddingTop: 12, justifyContent: 'space-between' }}><T style={{ fontWeight: '700', flex: 1 }}>{line}</T><SquareButton icon="add" label="Add a place or a board" onPress={() => setSheet('add')} /></Row>
         )}
         <View style={{ padding: 16, paddingTop: 10, gap: 14 }}>
           {pending.length ? <BigRow icon="location" title={pending.length === 1 ? 'One saved link needs its place' : `${pending.length} saved links need their place`} sub="Show us where, and it joins your wall" onPress={() => setSheet('find')} /> : null}
-          {n || boards.length ? <Segmented<Look> value={look} onChange={setLook} options={[{ key: 'places', label: 'Places' }, { key: 'boards', label: 'Boards' }, { key: 'map', label: 'Map' }]} /> : null}
+          {n || boards.length ? <Segmented<Look> value={look} onChange={setLook} options={[{ key: 'places', label: 'Photos' }, { key: 'boards', label: 'Boards' }, { key: 'map', label: 'Map' }]} /> : null}
 
           {!s.ready ? null : look === 'places' || (!n && look === 'map') ? (
             n ? (
               <>
+                {boards.length ? (
+                  <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -16 }} contentContainerStyle={{ paddingHorizontal: 12, gap: 6, paddingTop: 6 }}>
+                    {boards.slice(0, 8).map((b) => <BoardStack key={b.board.id} b={b} width={118} />)}
+                  </ScrollView>
+                ) : null}
+                {sorts ? (
+                  <Row gap={10} style={{ alignItems: 'center', flexWrap: 'wrap' }}>
+                    <T variant="displaySm" cap={1.5} style={{ flex: 1, minWidth: 130, paddingLeft: 4 }}>{near ? 'Closest first' : 'Newest first'}</T>
+                    <Button title={near ? 'Newest first' : 'Near me now'} icon={near ? 'time-outline' : 'locate'} kind="secondary" size="sm" loading={finding} onPress={nearMe} />
+                  </Row>
+                ) : null}
                 <PinWall pins={wall.slice(0, most)} width={w} here={here} onOpen={setOpen} />
                 <Credit />
               </>
@@ -111,12 +122,6 @@ export default function PinsScreen({ asTab }: { asTab?: boolean } = {}) {
       </ScrollView>
 
       {asTab ? <StatusShield plain /> : null}
-      {/* always within reach over the wall, which goes on under it */}
-      {sorts && look === 'places' ? (
-        <View pointerEvents="box-none" style={{ position: 'absolute', left: 16, right: 16, bottom: (asTab ? clear : 32) - 2, alignItems: 'center' }}>
-          <Button title={near ? 'Show newest' : 'Near me now'} icon={near ? 'time-outline' : 'locate'} kind={near ? 'paper' : 'cta'} loading={finding} onPress={nearMe} style={[{ borderRadius: 28, paddingHorizontal: 22 }, cardShadow(t)]} />
-        </View>
-      ) : null}
       <PinSheet pin={open} here={here} onClose={() => setOpen(null)} />
       <Sheet visible={sheet === 'add'} onClose={() => setSheet(null)} title="Add to My Pins">
         <View style={{ paddingHorizontal: 20 }}>
@@ -137,20 +142,22 @@ export default function PinsScreen({ asTab }: { asTab?: boolean } = {}) {
   );
 }
 
-function BoardWall({ boards, width }: { boards: ReturnType<typeof summarise>[]; width: number }) {
-  const cols = width >= 640 ? 3 : 2, gap = 12, col = Math.floor((width - gap * (cols - 1)) / cols);
+type Stacked = ReturnType<typeof summarise>;
+/** One board: its little stack of prints, with its name underneath. */
+function BoardStack({ b: { board, count, cover, pins }, width }: { b: Stacked; width: number }) {
+  const small = width < 140;
   return (
-    <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: gap, rowGap: 20 }}>
-      {boards.map(({ board, count, cover, pins }) => (
-        <Pressable key={board.id} onPress={() => router.push(`/pins/${board.id}`)} accessibilityRole="button" accessibilityLabel={`${board.name}, ${placesWord(count)}. Open the board`}
-          style={({ pressed }) => [{ width: col }, pressed && { opacity: 0.85, transform: [{ scale: 0.985 }] }]}>
-          <BoardCover pins={pins} cover={cover} width={col} height={Math.round(col * 0.95)} />
-          <T variant="displaySm" cap={1.4} numberOfLines={3} style={{ marginTop: 8, paddingHorizontal: 3 }}>{board.name}</T>
-          <T variant="small" style={{ paddingHorizontal: 3 }}>{[placesWord(count), board.startsAt ? boardWhen(board) : null].filter(Boolean).join(', ')}</T>
-        </Pressable>
-      ))}
-    </View>
+    <Pressable onPress={() => router.push(`/pins/${board.id}`)} accessibilityRole="button" accessibilityLabel={`${board.name}, ${placesWord(count)}. Open the board`}
+      style={({ pressed }) => [{ width }, pressed && { opacity: 0.85, transform: [{ scale: 0.985 }] }]}>
+      <PrintStack pins={pins} cover={cover} width={width} height={Math.round(width * 0.84)} />
+      <T variant={small ? undefined : 'displaySm'} cap={1.4} center style={[{ marginTop: 6, paddingHorizontal: 3 }, small ? { fontSize: 15, lineHeight: 19, fontWeight: '800' } : null]}>{board.name}</T>
+      <T variant="small" cap={1.5} center style={{ paddingHorizontal: 3 }}>{[placesWord(count), !small && board.startsAt ? boardWhen(board) : null].filter(Boolean).join(', ')}</T>
+    </Pressable>
   );
+}
+function BoardWall({ boards, width }: { boards: Stacked[]; width: number }) {
+  const cols = width >= 640 ? 3 : 2, gap = 12, col = Math.floor((width - gap * (cols - 1)) / cols);
+  return <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: gap, rowGap: 22 }}>{boards.map((b) => <BoardStack key={b.board.id} b={b} width={col} />)}</View>;
 }
 
 function NewBoardSheet({ visible, onClose }: { visible: boolean; onClose: () => void }) {

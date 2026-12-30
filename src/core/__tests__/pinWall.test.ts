@@ -1,4 +1,4 @@
-import { closest, shapeOf, postcards, spreadMaps, wallColumns } from '../pinWall';
+import { closest, shapeOf, spreadMaps, wallColumns } from '../pinWall';
 
 const ids = Array.from({ length: 41 }, (_, i) => ({ id: `pin-${i}` }));
 const nth = (id: string) => ids.findIndex((i) => i.id === id);
@@ -18,19 +18,6 @@ test('a pin keeps its shape, and the wall really is uneven', () => {
 test('near me: closest first, with places you have been after the ones you have not', () => {
   const p = (id: string, lon: number, visitedAt?: number) => ({ id, place: { id, name: id, kind: 'beach', lonlat: [lon, -34.9] }, origin: 'place', createdAt: 0, visitedAt } as any);
   expect(closest([p('far', 140), p('been', 138.61, 5), p('near', 138.7), p('mid', 139)], [138.6, -34.9]).map((x) => x.pin.id)).toEqual(['near', 'mid', 'far', 'been']);
-});
-
-describe('postcards on the wall', () => {
-  const pins = (n: number, been: number[] = []) => Array.from({ length: n }, (_, i) => ({ id: `p${i}`, visitedAt: been.includes(i) ? 1 : null }));
-  const at = (s: Set<string>) => [...s].map((id) => Number(id.slice(1)));
-  test('they are few, and never close together, even when you’ve been everywhere', () => {
-    for (const list of [pins(40), pins(40, Array.from({ length: 40 }, (_, i) => i))]) {
-      const a = at(postcards(list));
-      expect(a.length).toBeGreaterThan(3); expect(a.length).toBeLessThanOrEqual(10);
-      expect(a.every((x, i) => !i || x - a[i - 1] >= 4)).toBe(true);
-    }
-  });
-  test('a place you’ve been gets one sooner', () => expect(at(postcards(pins(12, [7]))).includes(7)).toBe(true));
 });
 
 test('places with only a map are kept apart while there are photos to put between them, and nothing is lost', () => {

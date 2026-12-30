@@ -1,9 +1,8 @@
 import { Ionicons } from '@expo/vector-icons';
 import React, { useMemo, useState } from 'react';
 import { Pressable, View, useWindowDimensions } from 'react-native';
-import { PAPER } from '../core/bigType';
 import { LonLat, haversine } from '../core/geo';
-import { postcards, wallColumns } from '../core/pinWall';
+import { wallColumns } from '../core/pinWall';
 import { Pin, pinAsPlace, pinLabel, placeKindOf, sourcePlace } from '../core/pins';
 import { PLACE_KINDS, Place } from '../core/places';
 import { useBeenDays } from '../services/beenDays';
@@ -11,73 +10,69 @@ import { closureFor } from '../services/closures';
 import { directionsTo } from '../services/placeActions';
 import { usePlaceMap } from '../services/placeMaps';
 import { useOpenAgain } from '../services/openAgain';
-import { fmtDate, fmtKm, useTheme } from '../theme';
+import { usePinCovers } from '../services/pinCovers';
+import { learnPinShape, pinShape, usePinShapes } from '../services/pinShapes';
+import { cardShadow, fmtDate, fmtKm, useTheme } from '../theme';
 import { PinButton } from './PinButton';
 import { PinPicture, usePinPhoto } from './PinPicture';
 import { Postcard } from './Postcard';
-import { Postmark } from './PostPaper';
+import { INK, PAPER_WHITE } from './PostcardArt';
 import { T } from './ui';
 
+/** The print's white edge, and the ink on it: paper is white in every look, light or dark. */
+const EDGE = 5, SOFT = '#5F4A40', TEAL = '#0A6A75', RED = '#A32B16';
+
 /**
- * A wall of places, in two columns of different heights (three on a wide screen), with a postcard
- * here and there. A place you've been has a postmark. Press one to open it, or its arrow
- * to go there. The only words are its name and how far it is; who took the photo is on the opened pin.
+ * A wall of prints in two columns (three on a wide screen), each photo whole and in its own shape, with nothing on it.
+ * On the white strip below: its name, how far it is, and one button (go there, or save it). Press the print to open it.
  */
-export function PinWall({ pins, width, here, onOpen, toSave }: { pins: Pin[]; width: number; here: LonLat | null; onOpen: (p: Pin) => void; /** places you haven't saved yet: each is a print with a bookmark on its corner */ toSave?: boolean }) {
-  const { fontScale } = useWindowDimensions();
-  const cols = width >= 640 ? 3 : 2, gap = 10, col = Math.floor((width - gap * (cols - 1)) / cols);
-  const columns = useMemo(() => wallColumns(pins, cols, (60 * Math.min(fontScale, 1.6)) / col), [pins, cols, col, fontScale]);
-  const cards = useMemo(() => (toSave ? new Set(pins.map((p) => p.id)) : postcards(pins)), [pins, toSave]), days = useBeenDays(pins), again = useOpenAgain(pins, !toSave);
+export function PinWall({ pins, width, here, onOpen, toSave }: { pins: Pin[]; width: number; here: LonLat | null; onOpen: (p: Pin) => void; /** places you haven't saved yet: the button saves */ toSave?: boolean }) {
+  const { fontScale } = useWindowDimensions(), ready = usePinShapes(), covers = usePinCovers();
+  const cols = width >= 640 ? 3 : 2, gap = 8, col = Math.floor((width - gap * (cols - 1)) / cols);
+  // which column a print is in is settled once: one that turns out taller only pushes down what is under it
+  const columns = useMemo(() => wallColumns(pins, cols, (82 * Math.min(fontScale, 1.6)) / col, (p) => 1 / pinShape(p, !!covers[p.id] || !!p.photo)), [pins, cols, col, fontScale, ready]);
+  const days = useBeenDays(pins), again = useOpenAgain(pins, !toSave);
+  if (!ready) return null;
   return (
     <View style={{ flexDirection: 'row', gap, alignItems: 'flex-start' }}>
       {columns.map((list, i) => (
-        <View key={i} style={{ width: col, gap: 16 }}>
-          {list.map(({ pin, ratio }) => <Tile key={pin.id} pin={pin} width={col} height={Math.round(col * ratio)} here={here} onOpen={onOpen} card={cards.has(pin.id)} toSave={toSave} again={again.has(pin.id)} day={days[pin.id] ?? null} />)}
+        <View key={i} style={{ width: col, gap: 12 }}>
+          {list.map(({ pin }) => <Tile key={pin.id} pin={pin} width={col} here={here} onOpen={onOpen} toSave={toSave} own={!!covers[pin.id]} again={again.has(pin.id)} day={days[pin.id] ?? null} />)}
         </View>
       ))}
     </View>
   );
 }
 
-const Tile = React.memo(function Tile({ pin, width, height, here, onOpen, card, day, toSave, again }: { again?: boolean; toSave?: boolean; pin: Pin; width: number; height: number; here: LonLat | null; onOpen: (p: Pin) => void; card: boolean; day: number | null }) {
-  const t = useTheme(), name = pinLabel(pin), pad = card ? 6 : 0;
+const Tile = React.memo(function Tile({ pin, width, here, onOpen, day, toSave, again, own }: { pin: Pin; width: number; here: LonLat | null; onOpen: (p: Pin) => void; toSave?: boolean; again?: boolean; own: boolean; day: number | null }) {
+  const t = useTheme(), name = pinLabel(pin), w = width - EDGE * 2, [, measured] = useState(0);
+  const h = Math.round(w / pinShape(pin, own || !!pin.photo)), place = pinAsPlace(pin);
   const far = here ? `${fmtKm(haversine(here, pin.place.lonlat))} away` : PLACE_KINDS[placeKindOf(pin.place.kind)].label;
-  const been = pin.visitedAt ? `, you’ve been${day ? `, ${fmtDate(day)}` : ''}` : '';
-  // under the photo, across its edge: people's pictures are left clean
-  const mark = pin.visitedAt ? <View style={{ marginTop: -16 }}><Postmark at={day} size={50} /></View> : null;
-  const shut = closureFor(pinAsPlace(pin));
-  // closed, partly closed, or open again: said in the words below, never over the picture
+  const shut = closureFor(place), been = pin.visitedAt ? `Been there${day ? `, ${fmtDate(day)}` : ''}` : null;
   const state = shut ? shut.label : again ? 'Open again' : null;
+  const small = { fontSize: 14, lineHeight: 18 }, big = useWindowDimensions().fontScale > 1.4; // large text gets the whole width, so no name breaks inside a word
   return (
-    <View>
-      <Pressable onPress={() => onOpen(pin)} accessibilityRole="button" accessibilityLabel={`${name}, ${far}${been}${state ? `, ${state.toLowerCase()}` : ''}`}
-        style={({ pressed }) => pressed && { opacity: 0.85, transform: [{ scale: 0.985 }] }}>
-        {card ? (
-          <PinCard pin={pin} name={name} width={width} ratio={(height - pad) / (width - pad * 2)} far={state ? `${state}, ${far}` : far} day={day} />
-        ) : (
-          <>
-            <PinPicture pin={pin} width={width} height={height} />
-            <View style={{ paddingHorizontal: 4, paddingTop: 7, flexDirection: 'row', gap: 4 }}><View style={{ flex: 1 }}>
-              <T cap={1.6} numberOfLines={2} style={{ fontSize: 16, lineHeight: 20, fontWeight: '800' }}>{name}</T>
-              {state ? <T cap={1.6} numberOfLines={1} color={shut ? t.danger : t.primary} style={{ fontSize: 14, lineHeight: 19, fontWeight: '800' }}>{state}</T> : null}
-              <T cap={1.6} variant="small" numberOfLines={1}>{far}</T>
-            </View>{mark}</View>
-          </>
-        )}
+    <View style={{ padding: EDGE, paddingBottom: 0, borderRadius: 3, backgroundColor: PAPER_WHITE, ...cardShadow(t) }}>
+      <Pressable onPress={() => onOpen(pin)} accessibilityRole="button" accessibilityLabel={[name, far, been, state].filter(Boolean).join(', ')} style={({ pressed }) => pressed && { opacity: 0.85 }}>
+        <PinPicture pin={pin} width={w} height={h} rounded={1} onSize={(a, b) => { if (learnPinShape(pin, a, b)) measured((n) => n + 1); }} />
       </Pressable>
-      {toSave ? <PinButton compact onLight source={{ kind: 'place', place: pinAsPlace(pin) }} style={{ position: 'absolute', right: 6 + pad, top: height - 54, width: 48, height: 48, borderRadius: 24, elevation: 6 }} /> : (
-      <Pressable onPress={() => directionsTo(pinAsPlace(pin))} accessibilityRole="button" accessibilityLabel={`Take me there: ${name}`}
-        style={({ pressed }) => [{ position: 'absolute', right: 6 + pad, top: height - 54, width: 48, height: 48, borderRadius: 24, backgroundColor: PAPER.bg, alignItems: 'center', justifyContent: 'center', elevation: card ? 6 : 0 }, pressed && { opacity: 0.8 }]}>
-        <Ionicons name="navigate" size={21} color={PAPER.ink} />
-      </Pressable>
-      )}
+      <View style={{ flexDirection: big ? 'column' : 'row', alignItems: big ? 'flex-end' : 'center', minHeight: 56, paddingLeft: big ? 2 : 4 }}>
+        <Pressable onPress={() => onOpen(pin)} accessible={false} importantForAccessibility="no-hide-descendants" style={big ? { alignSelf: 'stretch', paddingTop: 7 } : { flex: 1, paddingVertical: 7 }}>
+          <T cap={1.6} color={INK} style={{ fontSize: 15.5, lineHeight: 19, fontWeight: '800' }}>{name}</T>
+          {state ? <T cap={1.6} color={shut ? RED : TEAL} style={{ ...small, fontWeight: '800' }}>{state}</T> : null}
+          {been ? <T cap={1.6} color={TEAL} style={{ ...small, fontWeight: '800' }}>{been}</T> : null}
+          <T cap={1.6} color={SOFT} style={small}>{far}</T>
+        </Pressable>
+        {toSave ? <PinButton compact source={{ kind: 'place', place }} style={{ width: 48, height: 48, borderRadius: 24, backgroundColor: 'transparent' }} ink={INK} />
+          : shut?.hold ? null : (
+            <Pressable onPress={() => directionsTo(place)} accessibilityRole="button" accessibilityLabel={`Take me there: ${name}`} style={({ pressed }) => [{ width: 48, height: 48, marginRight: -4, alignItems: 'center', justifyContent: 'center' }, pressed && { opacity: 0.5 }]}>
+              <Ionicons name="navigate" size={21} color={TEAL} />
+            </Pressable>
+          )}
+      </View>
     </View>
   );
 });
-
-/** One of the few that are real postcards. Who took its photo is on the opened pin. */
-const PinCard = ({ pin, name, width, ratio, far, day }: { pin: Pin; name: string; width: number; ratio: number; far: string; day: number | null }) =>
-  <Print pin={pin} name={name} width={width} ratio={ratio} words={far} day={day} creditElsewhere />;
 
 /** A place as a print: its photo, or else a piece of map of the very spot, with a white edge and nothing written on the picture. */
 export function Print({ pin, name, width, ratio, words, day, photo: own, creditElsewhere }: { pin: Pin; name: string; width: number; ratio: number; words: string; day?: number | null; photo?: { source: number | { uri: string }; credit: string } | null; creditElsewhere?: boolean }) {
