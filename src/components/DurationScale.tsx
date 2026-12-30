@@ -80,5 +80,5 @@ export function DurationScale({ value, onChange, small = 'there and back, stops 
 }) {
   // the far end of the bar is "All day", so the dot reaches the words under it
   const at = BUDGET_STEPS.indexOf(snapBudget(value)), whole = value >= MAX_BUDGET && !shown, said = whole ? 'All day' : shown ?? fmtBudget(value);
-  return <ScaleBar at={at} count={BUDGET_STEPS.length} onChange={(i) => onChange(BUDGET_STEPS[i])} big={said} said={whole ? `All day, up to ${fmtBudget(value)}` : said} small={whole ? `up to ${MAX_BUDGET / 60} hours, ${small}` : small} label={label} ticks={TICKS} less="Less time" more="More time" />;
+  return <ScaleBar at={at} count={BUDGET_STEPS.length} onChange={(i) => onChange(BUDGET_STEPS[i])} big={said} said={whole ? `All day, up to ${fmtBudget(value)}` : said} small={small} label={label} ticks={TICKS} less="Less time" more="More time" />;
 }
