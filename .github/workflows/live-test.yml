@@ -133,8 +133,9 @@ jobs:
           arch: x86_64
           profile: pixel_6
           disable-animations: true
-          # pictures: the other software renderer, as the map has never drawn any names with the usual one
-          emulator-options: -no-window -gpu ${{ env.ONLY == 'pictures' && 'swangle_indirect' || 'swiftshader_indirect' }} -noaudio -no-boot-anim -camera-back none
+          # not swiftshader_indirect: it never drew the map's names, and the new Discover page made it stop,
+          # taking the whole pretend phone with it, with or without the map open (runs 34 to 36). The app itself is fine there with this one
+          emulator-options: -no-window -gpu swangle_indirect -noaudio -no-boot-anim -camera-back none
           script: bash tools/live-test/run.sh android "$(ls apk/*.apk | head -1)" out
       # only when the pretend phone itself stopped (run.sh): a new one carries on from the part it stopped in
       - id: stopped
@@ -151,7 +152,7 @@ jobs:
           profile: pixel_6
           force-avd-creation: true
           disable-animations: true
-          emulator-options: -no-window -wipe-data -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          emulator-options: -no-window -wipe-data -gpu swangle_indirect -noaudio -no-boot-anim -camera-back none
           script: bash tools/live-test/run.sh android "$(ls apk/*.apk | head -1)" out
       - name: Did everything pass, over both phones?
         if: always() && steps.walk.outcome != 'skipped'
