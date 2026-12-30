@@ -36,7 +36,8 @@ recording does. A notification shows throughout and the user can stop it at any 
 
 ## Google: physical activity
 Google Play services tells the app when the phone starts moving in a vehicle or on foot, so automatic recording can wake
-after Android has closed it. Also used to count steps on walks, if the person turns that on. Asked for with an
+after Android has closed it. Also used to count steps on walks, if the person turns that on, and,
+with automatic walks on, to read the step counter while waiting so a walk begins near the door (in memory for half an hour, never saved). Asked for with an
 explanation first. The kind of movement and the time stay on the phone (last 30) and are never uploaded.
 
 ## Every permission in the Play package

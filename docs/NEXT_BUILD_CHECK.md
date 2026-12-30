@@ -24,4 +24,5 @@ Only a real Samsung can show these, so they come after the install, not before t
 | Installing over 1.0.119 keeps her trips, pins, boards, photos and settings | ⏳ |
 | A drive starts and stops by itself, and its kilometres and minutes match the car | 🟡 three drives started and stopped on 1.0.119 (29 Dec); distance and time never measured |
 | The waiting notice stays away once swiped, overnight too | ⏳ |
-| A walk records, and the screen can be off | ⏳ |
+| A walk records, and the screen can be off | 🟡 on 1.0.157 or earlier one started and stopped by itself, but began late; fixed for the next version, not proven |
+| Next version: a walk from the front door begins within about a minute, and its steps match Samsung Health | ⏳ |
