@@ -110,13 +110,24 @@ Evidence behind them: 26 knowledge, 24 photo, 22 map, 13 wikidata, 3 official re
 - **Fleurieu**: Port Noarlunga Jetty, Horseshoe Bay, Hindmarsh Falls, Willunga Farmers Market.
 - **New South Wales**: Govetts Leap Lookout, Wattamolla, Minnamurra Rainforest and Falls, Tomaree Head Summit Walk, Evans Lookout, Echo Point Lookout, Princes Rock Lookout, Bradleys Head, Crackneck Point Lookout.
 
-New drive: Route 31 Coastal Drive, O'Sullivan Beach to Sellicks Beach (31 km), **not yet driven with the app**.
+### Second round, 30 December: closer to home
+
+74 more, by the same rules: 46 in South Australia and 28 in New South Wales. Many are ordinary good places a few minutes away: playgrounds, short level paths, seats by the water. Seats, shade, toilets, parking, sealed or level paths and wheelchair use are stated only where the council, park or tourism page states them, and where a page lists no toilets the note says so. Big parks now lead to a checked car park instead of the middle of the park (`gemFinder` measures the drive to it too).
+
+- **Adelaide and the coast**: Old Gum Tree Reserve, Clipper Ship City of Adelaide, Morialta Conservation Park, Cobbler Creek Recreation Park, Anstey Hill Recreation Park, Brownhill Creek Recreation Park, Garden Island Foreshore, Semaphore Beach, Henley Beach, Brighton Jetty, Angus Neill Reserve, Wattle Reserve, Hove, Wigley Reserve, Patawalonga Banks, Partridge House Gardens, Da Costa Reserve, Seaforth Park, Hope Valley Reservoir Reserve, Oaklands Wetland, Onkaparinga River Recreation Park, Jubilee Park Adventure Playground, My Dead Grandpa, Plant 4 Bowden, Petal and Leaf Cafe, Joy of Flora Cafe.
+- **Adelaide Hills**: Beerenberg Farm, Steamroller Park, Lions Park, Bridgewater, Carripook Park, Keith Stephenson Park, Byethorne Park, Battunga Park, Macclesfield ANZAC Memorial Gardens, Lobethal Bushland Park, Chookarloo Walk, Kuitpo Forest, Cherry Bomb Cafe, Echunga Trading Co, Carob and Hare.
+- **Fleurieu**: Hobart Memorial Lookout, Soldiers Memorial Gardens, Strathalbyn, Morgan’s Vintage, Nangawooka Flora Reserve, Bristow Smith Reserve, Starfish Park, Forktree Road Lookout, Carrickalinga.
+- **Barossa**: Herbig Family Tree.
+- **New South Wales**: Fairfax Walk, North Head, Arabanoo Lookout, Bungoona Lookout, Hawkesbury Lookout, Gordon Falls Lookout, Wentworth Falls Lake Reserve, Mount Blackheath Lookout, Mount Keira Lookout, Robertson Lookout, Mount Keira, Byarong Park, Mount Kembla Lookout, Belmore Basin, Wollongong Harbour, Wollongong Botanic Garden, Bald Hill Lookout, Sublime Point Lookout, Bulli Tops, Hill 60 Lookout, Port Kembla, Austinmer Beach, Jamberoo Lookout, Kiama Lighthouse and Blowhole Point, Saddleback Mountain Lookout, Fort Scratchley, Nobbys Lighthouse, King Edward Park, Newcastle Memorial Walk, Blackbutt Reserve, Yuelarbah Track, Glenrock, Grannies Pool, Blacksmiths, Warners Bay Foreshore Sculpture Trail.
+
+The second Route 31 drive added in the first round was a copy of one already in the app, so it is gone; the older one now says it hasn't been driven with the app.
 
 ### Waiting (asked for by the family, 30 December)
 
-- **Garden Island boardwalk, Port Adelaide**: no official page about the boardwalk can be opened from the build machine (council site blocked). Needs an exact map point and current access. Never suggest the restricted parts of Torrens Island.
-- **Windy Point**: only the restaurant's page opened. The public lookout's council page is blocked.
-- **Glenelg Jetty**: closed for pile repairs from 24 November 2026, expected back by 12 December. State tourism lists it as open but doesn't mention the repairs; the council page is blocked. Glenelg Beach is in, with that caution.
+- **Garden Island boardwalk, Port Adelaide**: the island's foreshore is in the app; the boardwalk is not, because no official page about it can be opened. Never suggest the restricted parts of Torrens Island.
+- **Windy Point**: only the restaurant's page opened. The council site answers with a robot check.
+- **Glenelg Jetty**: should be back in use after the repairs. The council's New Year notice shuts it from 12 pm on 31 December and reopens it by 4 am on 1 January 2027. The Glenelg Beach card no longer says it is closed.
+- **Semaphore Jetty**: whether all of it is open isn't confirmed; the Semaphore Beach card says so.
 - **Old Norton Summit Road**: no official page found on a site that opens, and it needs a checked point on the road itself, or maps would send people up the main road instead.
 - Mount Lofty Summit and Mount Barker Summit are now in (above), without new photos.
 - The other waiting places, with what each one is missing, are in [STAGING.md](STAGING.md).

@@ -59,7 +59,10 @@ export async function gemsNear(here: LonLat, minutes: number, exclude: { ids: Se
     if (v === 'unverified') { if (haversine(here, p.lonlat) < 25_000) unverifiedNearby++; continue; }
     if (v === 'rejected') continue;
     if (exclude.ids.has(p.id) || exclude.visited.some((ll) => haversine(ll, p.lonlat) < 250)) { been++; continue; }
-    const leg = legEstimate(here, p.lonlat);
+    // the drive goes to the checked car park when there is one, which can be well away from the middle of a big park
+    const own = arrivalFor(p);
+    const arr = own && (vehicle === '4wd' || own.vehicle === '2wd') ? own : null;
+    const leg = legEstimate(here, arr?.lonlat ?? p.lonlat);
     // where you already are is no outing, but a scenic drive can start on the doorstep
     if (!p.route && haversine(here, p.lonlat) < 500) continue;
     const cur = curatedFor(p);
@@ -68,9 +71,7 @@ export async function gemsNear(here: LonLat, minutes: number, exclude: { ids: Se
     const road = p.route ? { driveMin: (leg.min + legEstimate(p.route.to, here).min) / 2, routeMin: scenicMin(p.route.km) } : null;
     const fit = gemFit({ driveMin: leg.min, routed: false, kind: p.kind, ...road, walkMin: cur ? cur.curation.walk?.min : visitWalk(p), access: cur?.curation.access, vehicle }, minutes);
     if (fit.reason === '4wd-only') { fourWd++; continue; }
-    const own = arrivalFor(p);
     const visit = note?.access ?? visitNote(p);
-    const arr = own && (vehicle === '4wd' || own.vehicle === '2wd') ? own : null;
     const wd = p.wikidata;
     (fit.fits ? out : longer).push({
       place: p, verdict: v, km: leg.km, driveMin: leg.min,
