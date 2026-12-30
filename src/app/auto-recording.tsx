@@ -4,6 +4,7 @@ import { useFocusEffect } from 'expo-router';
 import { Alert, Platform, ScrollView, View } from 'react-native';
 import { Button, Card, Chip, Divider, Row, Section, T, ToggleRow } from '../components/ui';
 import { AUTO_EVENT_TEXT, AutoEvent, AutoLogEntry, autoLog, autoTrackLabel, disableAutoTrack, enableAutoTrack, isAutoActive, pauseAutoTrack, resumeAutoTrack } from '../services/autoTrack';
+import { noticesOn, setNotices } from '../services/notices';
 import { savePrefs } from '../services/bootstrap';
 import { Preflight } from '../components/Preflight';
 import { openBatterySettings, openWaitingNotice } from '../services/tracking';
@@ -97,15 +98,26 @@ export default function AutoRecording() {
             <>
               <T>Location must be set to <T style={{ fontWeight: '700' }}>Allow all the time</T>.</T>
               <T>Samsung phones: set battery use for Road Less Travelled to <T style={{ fontWeight: '700' }}>Unrestricted</T> so it isn’t put to sleep.</T>
-              <T>Android makes us show a quiet “Ready for your next drive” notice. Swipe it away and it stays away until after your next trip. Or turn it off for good: trips still record by themselves, and you’ll still see when one is recording. Until you move it uses low-power location (Wi-Fi and mobile network), not GPS.</T>
+              <T>Android makes us show a quiet “Ready for your next drive” notice. Swipe it away and it stays away until after your next trip (it can come back if your phone restarts or closes the app). Or turn it off for good: trips still record by themselves, and you’ll still see when one is recording. Until you move it uses low-power location (Wi-Fi and mobile network), not GPS.</T>
               <T>After restarting your phone, open the app once so it can start watching again.</T>
               <Button title="Turn that notice off" icon="notifications-off" kind="secondary" size="sm" onPress={openWaitingNotice} />
+              <NoticeSwitch />
               <Button title="Battery settings" icon="battery-charging" kind="secondary" size="sm" onPress={openBatterySettings} />
             </>
           )}
         </Card>
       </Section>
     </ScrollView>
+  );
+}
+
+function NoticeSwitch() {
+  const [on, setOn] = useState<boolean | null>(null);
+  useFocusEffect(useCallback(() => { noticesOn().then(setOn).catch(() => {}); }, []));
+  if (on == null) return null;
+  return (
+    <ToggleRow icon="notifications" title="Tell me if a drive didn’t record" subtitle="At most once a day, never between 9 pm and 8 am" value={on}
+      onChange={(v) => { setOn(v); setNotices(v).catch(() => setOn(!v)); }} />
   );
 }
 

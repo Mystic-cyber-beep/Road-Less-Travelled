@@ -117,9 +117,13 @@ describe('automatic recording on Android (quiet watcher)', () => {
   test('if recording really can\'t start: the reason is kept, one notification at most, no repeats', async () => {
     await m.tracking.discardJourney().catch(() => {});
     g.__loc.started = false; // e.g. the phone restarted and the app hasn't been opened
+    const hour = jest.spyOn(Date.prototype, 'getHours').mockReturnValue(23);
+    await leaveZone();
+    expect(prompts()).toBe(0); // never at night
+    hour.mockReturnValue(12);
     await leaveZone();
     await leaveZone();
-    await leaveZone();
+    hour.mockRestore();
     expect(m.store.store.get().recording).toBeNull();
     expect(prompts()).toBe(1); // not three
     const log = await m.auto.autoLog();

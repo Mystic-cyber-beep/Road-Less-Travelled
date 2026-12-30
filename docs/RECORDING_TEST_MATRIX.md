@@ -85,7 +85,9 @@ signal but needs another permission, so it is the owner's choice. A fully reliab
 | Upgrade interrupted part-way: re-runs safely, failed step rolled back | ✅ `upgrade.test` (fixed 25 Dec) | — | — |
 | Export, then restore into the same or a fresh install (additive, never deletes) | ✅ `dataImport.test` | ⏳ | ⏳ |
 | Trips not yet matched to roads keep their points in a backup; driving time comes back; a restore isn't undone by earlier deletions; part-damaged files; phone fills up half-way (30 Dec) | ✅ `restoreFaults.test` | ⏳ | ⏳ |
-| New phone: trips, names, notes, purposes, pins and boards come back; own photos don't unless they were in the online backup, which is said before exporting and counted after restoring (30 Dec) | ✅ `dataImport.test`, `pinsRestore.test` | ⏳ | ⏳ |
+| New phone, export without photos: trips, names, notes, purposes, pins, profile name and colour come back; own photos are counted as missing (30 Dec) | ✅ `dataImport.test`, `pinsRestore.test` | ⏳ | ⏳ |
+| New phone, export with photos (.zip): every own photo and the profile picture too; 3,000 photos, a full phone, closed part-way, restored twice, cut short or damaged file (30 Dec) | ✅ `fullExport.test` | ⏳ | ⏳ sharing and choosing a large file needs a real phone |
+| Family members' roads arrive without when or how often they were driven (30 Dec) | ✅ `cloudSync.test` | — | ⏳ |
 
 ## Still needed on a real phone (beta blockers)
 

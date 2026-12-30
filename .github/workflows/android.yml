@@ -14,12 +14,16 @@ on:
         description: 'With app_commit: made for the small approved live-sharing test'
         type: boolean
         default: false
+      notices:
+        description: 'Only check, on an emulator, that the waiting notice stays away once swiped and trips still record (about an hour)'
+        type: boolean
+        default: false
 
 permissions:
   contents: write
 
 concurrency:
-  group: android-${{ github.ref }}${{ inputs.app_commit && '-beta' || '' }}
+  group: android-${{ github.ref }}${{ inputs.app_commit && '-beta' || '' }}${{ inputs.notices && '-notices' || '' }}
   cancel-in-progress: true
 
 jobs:
@@ -39,7 +43,7 @@ jobs:
         run: npx jest --ci
 
   privacy:
-    if: ${{ !inputs.app_commit }}
+    if: ${{ !inputs.app_commit && !inputs.notices }}
     runs-on: ubuntu-latest
     services:
       postgres:
@@ -80,6 +84,7 @@ jobs:
 
   apk:
     needs: test
+    if: ${{ !inputs.notices }}
     runs-on: ubuntu-latest
     timeout-minutes: 75
     env:
@@ -202,7 +207,7 @@ jobs:
   # rehearsal: Play would refuse it, and it is only kept with this run, never published.
   play:
     needs: test
-    if: github.ref_name != 'main' && !inputs.app_commit
+    if: github.ref_name != 'main' && !inputs.app_commit && !inputs.notices
     runs-on: ubuntu-latest
     timeout-minutes: 75
     env:
@@ -260,7 +265,7 @@ jobs:
     # The phone APK holds ARM code only, which the x86_64 emulator can't run, so this job builds
     # its own x86_64 copy of the app (never published).
     needs: test
-    if: github.ref_name != 'main' && !inputs.app_commit
+    if: github.ref_name != 'main' && !inputs.app_commit && !inputs.notices
     runs-on: ubuntu-latest
     timeout-minutes: 240
     steps:
@@ -340,3 +345,58 @@ jobs:
           [ -n "$ok" ] || { echo "::error::GitHub refused to create the release"; exit 1; }
           gh release list --limit 100 --json tagName -q '.[].tagName' | grep "^$PREFIX" | grep -vx "$TAG" \
             | while read -r old; do gh release delete "$old" --cleanup-tag -y || true; done
+
+  # The waiting notice, swiped away and turned off (tools/widget-host/notice-check.sh). Asked for by hand, with
+  # `notices`: the walkthrough above fills its own time limit.
+  notice-check:
+    needs: test
+    if: ${{ inputs.notices }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.10.2'
+      - run: npm ci
+      - name: Build an x86_64 copy of the app for the emulator
+        env:
+          # sample journeys and places for the screenshots (this emulator-only build, never published)
+          EXPO_PUBLIC_SAMPLE_DATA: '1'
+        run: |
+          npx expo prebuild --platform android --no-install --clean
+          node scripts/configure-signing.js
+          cd android
+          sed -i 's/^org.gradle.jvmargs=.*/org.gradle.jvmargs=-Xmx6g -XX:MaxMetaspaceSize=1g/' gradle.properties
+          sed -i 's/^reactNativeArchitectures=.*/reactNativeArchitectures=x86_64/' gradle.properties
+          for i in 1 2 3; do ./gradlew assembleRelease --no-daemon -PreactNativeArchitectures=x86_64 && break; [ $i = 3 ] && exit 1; sleep 90; done
+          mkdir -p ../apk && cp app/build/outputs/apk/release/*.apk ../apk/
+          unzip -p ../apk/*.apk 'classes*.dex' | grep -aq "Trying to start the foreground location service from the background" || { echo "::error::patched expo-location is not in the APK"; exit 1; }
+      - name: Enable KVM for the emulator
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Swipe it away, turn it off, and drive
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: bash tools/widget-host/notice-check.sh "$(ls apk/*.apk | head -1)" notice-check
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: notice-check
+          path: notice-check
