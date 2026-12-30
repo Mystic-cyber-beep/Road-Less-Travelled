@@ -14,8 +14,8 @@ describe('the version for the stores', () => {
       if (was === undefined) delete process.env.EXPO_PUBLIC_STORE; else process.env.EXPO_PUBLIC_STORE = was;
       return m!;
     };
-    expect(Object.values(load('1').SHOW)).toEqual([false, false, false, false, false, false]);
-    expect(Object.values(load().SHOW)).toEqual([true, true, true, true, true, true]);
+    expect(Object.values(load('1').SHOW)).toEqual(Array(7).fill(false));
+    expect(Object.values(load().SHOW)).toEqual(Array(7).fill(true));
   });
 
   it('every screen of an unfinished part is closed off by the router, not only its buttons', () => {
@@ -25,7 +25,7 @@ describe('the version for the stores', () => {
     expect(screens.filter((s) => /(^|\/)live(\/|$)/.test(s)).filter((s) => !closed('live').includes(s))).toEqual([]);
     expect(screens.filter((s) => /^(gems|gem-submit|photo-add|post-|route)/.test(s) || s === 'pins/shared').filter((s) => !closed('community').includes(s))).toEqual([]);
     expect(screens.filter((s) => /^trip\//.test(s)).sort()).toEqual(closed('trips').sort());
-    expect(read('src/app/(tabs)/journeys.tsx')).toMatch(/SHOW\.trips \? \(\s*<Pressable onPress=\{\(\) => router\.push\('\/trip'\)/);
+    expect(read('src/app/(tabs)/journeys.tsx')).toMatch(/SHOW\.trips \? \(\s*<Pressable (testID="journeys-trips" )?onPress=\{\(\) => router\.push\('\/trip'\)/);
     // playing a day, or one journey, from Journeys: every way in is behind the same switch
     for (const f of ['src/app/(tabs)/journeys.tsx', 'src/app/journey/[id].tsx']) {
       const ways = read(f).split("'/trip/play'");

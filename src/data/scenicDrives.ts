@@ -1,8 +1,8 @@
 import { LonLat } from '../core/geo';
 
 /**
- * Scenic drives (South Australia, plus checked drives worldwide). Real, public, sealed roads that are worth driving
- * for their own sake. Points are approximate places on the road itself, used only as directions
+ * Scenic drives (South Australia, plus checked drives worldwide). Real, public roads that are worth driving
+ * for their own sake: sealed, unless marked `unsealed`. Points are approximate places on the road itself, used only as directions
  * waypoints; times and distances are estimates. Each line of "why" is a plain fact about the road.
  * To be checked by Kara on a real outing; more regions once a reliable source is chosen.
  */
@@ -27,6 +27,8 @@ export interface ScenicDrive {
   waypoints?: 'road' | 'towns';
   /** a shorter section worth doing on its own when time is short */
   section?: { name: string; from: LonLat; to: LonLat; via: LonLat[]; km: number };
+  /** all or part of it is unsealed, by its official page: left out of "Everyday car" plans */
+  unsealed?: true;
   /** what to check first: surface, closures, seasons, ferries */
   check?: string;
 }
@@ -101,7 +103,44 @@ export const SCENIC_DRIVES: ScenicDrive[] = [
     why: 'A loop through the southern Fleurieu hills to the coast: Torrens Vale, Parawa’s high country, Delamere, then down to Rapid Bay, Second Valley and Normanville',
     source: { label: 'South Australian Tourism Commission: Hills and Seascapes Discovery Drive, Route 52', url: 'https://southaustralia.com/products/fleurieu-peninsula/attraction/hills-and-seascapes-discovery-drive-tourist-route-52' },
     section: { name: 'Rapid Bay, Second Valley and Normanville', from: [138.1870, -35.5244], to: [138.3170, -35.4500], via: [[138.2330, -35.5500]], km: 20 },
-    check: 'Hill roads with some narrow, winding sections. Stops like Ingalalla Falls and Tapanappa Lookout aren’t added until their parking is checked. Check fire danger and road conditions first.' },
+    check: 'Hill roads with some narrow, winding sections. Much of Deep Creek National Park and all of Talisker, off this route, were still closed after bushfire on 30 December 2026. Check fire danger and road conditions first.' },
+  // ---- Unsealed and forest drives (30 Dec 2026): each page was opened and read; road junctions and
+  //      towns come from OpenStreetMap. None has been driven with the app yet, and each says so. ----
+  { id: 'scenic:brachina-gorge', name: 'Brachina Gorge Geological Trail', region: 'Flinders Ranges', country: 'AU', terrain: 'country', km: 20, waypoints: 'road', unsealed: true,
+    from: [138.6860, -31.3157], to: [138.5265, -31.3375], via: [[138.6317, -31.3373], [138.5865, -31.3337], [138.5573, -31.3443]],
+    why: 'Drive east to west through 130 million years of rock, with signs along the way, and look for yellow-footed rock-wallabies late in the day',
+    source: { label: 'National Parks and Wildlife Service SA: Ikara–Flinders Ranges National Park', url: 'https://www.parks.sa.gov.au/parks/ikara-flinders-ranges-national-park' },
+    check: 'Unsealed, with surfaces that change with the weather: the park says high-clearance two-wheel drives can use its public roads. Pay the park entry fee ($14.40 a car) before you arrive. Remote and very hot in summer, when many walks are closed. Check park alerts first. Not yet driven with the app.' },
+  { id: 'scenic:westall-way-loop', name: 'Westall Way Loop, Streaky Bay', region: 'Eyre Peninsula', country: 'AU', terrain: 'coast', km: 32, waypoints: 'road', unsealed: true,
+    from: [134.1904, -32.8775], to: [134.1676, -32.8966], via: [[134.1105, -32.8701], [134.0811, -32.8941], [134.0888, -32.9244], [134.1550, -32.9109]],
+    why: 'A loop of wild coast from Sceale Bay Road: high cliffs, the Granites lagoon, the calm rock pools at Smooth Pool and the white Yanerbie dunes',
+    source: { label: 'South Australian Tourism Commission: Westall Way Loop', url: 'https://southaustralia.com/products/eyre-peninsula/attraction/westall-way-loop-coastal-scenic-drive' },
+    check: 'Unsealed, and may have rough sections: take it slowly. Keep well back from the cliff edges. Not yet driven with the app.' },
+  { id: 'scenic:wallingat-forest', name: 'Wallingat Forest Drive', region: 'Barrington Coast, NSW', country: 'AU', terrain: 'country', km: 25, waypoints: 'road', unsealed: true,
+    from: [152.4595, -32.3745], to: [152.4468, -32.3434], via: [[152.4005, -32.3178], [152.4259, -32.3033]],
+    why: 'A loop under tall gums and cabbage palms near Forster, with picnic spots at Sugar Creek and by the Wallingat River',
+    source: { label: 'NSW National Parks: Wallingat Forest drive', url: 'https://www.nationalparks.nsw.gov.au/things-to-do/driving-routes/wallingat-forest-drive' },
+    check: 'Unsealed: the park says wet weather makes it unsuitable for ordinary cars. Narrow and two-way, shared with bikes, walkers and horses. The Boggy Creek bridge takes 3 tonnes at most. No pets. The map shows the park roads only roughly: follow the signs. Not yet driven with the app.' },
+  { id: 'scenic:way-way-creek', name: 'Way Way Creek Road', region: 'Nambucca Valley, NSW', country: 'AU', terrain: 'country', km: 17, waypoints: 'road', unsealed: true,
+    from: [152.9114, -30.7521], to: [152.9159, -30.7457], via: [[152.9009, -30.7603], [152.9276, -30.7910], [152.9389, -30.7525]],
+    why: 'A short loop off the old highway south of Macksville, through tall rainforest and over creeks, with a picnic area at The Pines',
+    source: { label: 'NSW National Parks: Way Way Creek Road drive', url: 'https://www.nationalparks.nsw.gov.au/things-to-do/driving-routes/way-way-creek-road-drive' },
+    check: 'The page doesn’t say what the surface is, so treat it as unsealed and check after rain. Little phone reception. No pets in the park. Not yet driven with the app.' },
+  { id: 'scenic:myrtle-scrub', name: 'Myrtle Scrub Scenic Drive', region: 'Cottan-Bimbang, NSW', country: 'AU', terrain: 'country', km: 14, waypoints: 'road', unsealed: true,
+    from: [152.0148, -31.3358], to: [152.0601, -31.3893], via: [[152.0069, -31.3693], [152.0325, -31.3932]],
+    why: 'Leave the Oxley Highway for half an hour of old-growth forest, with a picnic spot by the timber bridge at Cells River, and lyrebirds if you’re lucky',
+    source: { label: 'NSW National Parks: Myrtle Scrub scenic drive', url: 'https://www.nationalparks.nsw.gov.au/things-to-do/driving-routes/myrtle-scrub-scenic-drive' },
+    check: 'Unsealed, and slippery after rain: check the weather first. Little phone reception. No pets. It joins the highway at both ends. Not yet driven with the app.' },
+  { id: 'scenic:moonpar-forest', name: 'Moonpar Forest Drive, Dorrigo', region: 'Dorrigo, NSW', country: 'AU', terrain: 'country', km: 75, waypoints: 'road', unsealed: true,
+    from: [152.6215, -30.2696], to: [152.7120, -30.3400], via: [[152.6505, -30.2286], [152.6914, -30.1891], [152.7523, -30.2037], [152.7896, -30.2327]],
+    why: 'A day out from Dorrigo through two national parks: tall forest, riverside picnics at Platypus Flat and short walks from the road',
+    source: { label: 'NSW National Parks: Moonpar Forest drive', url: 'https://www.nationalparks.nsw.gov.au/things-to-do/driving-routes/moonpar-forest-drive' },
+    check: 'The 75 km is the whole loop from Dorrigo; the park suggests 5 hours with stops. It can turn boggy in rain, and the Nymboida River bridge floods: check for closures first. No pets. Not yet driven with the app.' },
+  { id: 'scenic:coast-to-highlands', name: 'Coast to the Highlands: Nowra to Marulan', region: 'South Coast and Southern Highlands, NSW', country: 'AU', terrain: 'hills', km: 100, waypoints: 'towns',
+    from: [150.6000, -34.8741], to: [150.0090, -34.7112], via: [[150.5360, -34.7352], [150.4834, -34.6468], [150.3710, -34.5486], [150.2990, -34.6562], [150.1580, -34.6932]],
+    why: 'Over the mountain from Nowra to Kangaroo Valley and Fitzroy Falls, then across the Highlands by Bundanoon',
+    source: { label: 'NSW National Parks: Coast to the Highlands scenic drive', url: 'https://www.nationalparks.nsw.gov.au/things-to-do/driving-routes/coast-to-the-highlands-scenic-drive-kangaroo-valley' },
+    check: 'About 100 km one way, 2 hours without stops. Parking fees apply at Fitzroy Falls ($4) and Bundanoon ($8). Little phone reception in the park. The page doesn’t give the road surface or say how steep it is. Not yet driven with the app.' },
   { id: 'scenic:nz-catlins', name: 'Southern Scenic Route: the Catlins', region: 'Otago and Southland', country: 'NZ', terrain: 'coast', km: 290, waypoints: 'towns',
     from: [170.5036, -45.8742], to: [168.3474, -46.4114], via: [[169.7396, -46.2368], [169.6670, -46.4500], [169.4692, -46.5596], [168.7980, -46.5740]],
     why: 'Dunedin to Invercargill the long way, through the Catlins: Balclutha, Owaka, Papatowai and Fortrose, with forest, waterfalls and wild coast',

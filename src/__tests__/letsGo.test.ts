@@ -118,7 +118,7 @@ describe('what the card gives away', () => {
     expect(await pictureFor(mine)).toEqual({ src: 'file:///p.jpg', credit: null });
   });
   it('asks for no location or contacts, keeps no names and sends nothing anywhere itself', () => {
-    const src = read('src/services/postcard.ts') + read('src/app/lets-go.tsx') + read('src/components/Postcard.tsx');
+    const src = read('src/services/postcard.ts') + read('src/app/lets-go.tsx') + ['src/services/stamp.ts', 'src/components/Postcard.tsx', 'src/components/PostcardArt.tsx'].map(read).join('');
     expect(src).not.toMatch(/expo-contacts|expo-location|getHere|supabase|services\/cloud|requestMediaLibrary/);
     expect(src.match(/kvSet\([^)]*\)/g)).toEqual(['kvSet(key, map)']);
     expect(src.match(/https:\/\/[a-z.]+/g)!.every((u) => u === 'https://tiles.openfreemap.org')).toBe(true);

@@ -295,3 +295,16 @@ test('fast enough over the whole catalogue', () => {
   const each = (performance.now() - t0) / (typed.length * 10);
   expect(each).toBeLessThan(60); // about 2 ms on the build machine; generous, for a busy one
 });
+
+test('the phone’s clock put back an hour: the next request waits its second, not the hour', async () => {
+  const geo = require('../geocode') as typeof import('../geocode'), real = Date.now;
+  geo.forgetAnswers();
+  const before = geo.pace.ms; geo.pace.ms = 60;
+  (globalThis as any).fetch = jest.fn(async () => ({ ok: true, status: 200, json: async () => ({ address: { suburb: 'Testville' } }) }));
+  try {
+    await geo.reverseAddress([138.61, -34.91]);
+    Date.now = () => real() - 3600_000;
+    const answered = await Promise.race([geo.reverseAddress([138.72, -34.82]).then(() => true), new Promise((r) => setTimeout(() => r(false), 2000))]);
+    expect(answered).toBe(true);
+  } finally { Date.now = real; geo.pace.ms = before; geo.forgetAnswers(); }
+});

@@ -19,7 +19,7 @@ export interface RouteStep { turn: Turn; /** metres from the start of the route 
 export interface RoadNotice { kind: 'congestion' | 'roadworks' | 'closure' | 'hazard'; lonlat: LonLat; text: string; source: string; /** when the source said so */ at: number }
 
 export interface SpeedLimit { from: number; to: number; kmh: number }
-export type RoadFact = 'unsealed' | 'gate' | 'toll' | 'ferry';
+export type RoadFact = 'unsealed' | 'gate' | 'toll' | 'ferry' | 'ford';
 
 export interface Route {
   line: LonLat[];
@@ -31,6 +31,8 @@ export interface Route {
   limits?: SpeedLimit[];
   /** things the map says about the roads used, worth knowing before leaving */
   about?: RoadFact[];
+  /** metres of it that are gravel or dirt, and metres on roads never been on, where that's known */
+  unsealed?: number; fresh?: number;
   /** on foot */
   walk?: boolean;
   /** what this route can't know, said before leaving */
@@ -165,7 +167,7 @@ export function viewNav(p: RoutePlan, s: NavState, now: number): NavView {
   };
 }
 
-const FACTS: Record<RoadFact, string> = { unsealed: 'Part of it is unsealed', gate: 'There’s a gate on the way', toll: 'It uses a toll road', ferry: 'It takes a ferry' };
+const FACTS: Record<RoadFact, string> = { unsealed: 'Part of it is unsealed', gate: 'There’s a gate on the way', toll: 'It uses a toll road', ferry: 'It takes a ferry', ford: 'It crosses a ford, which may be under water' };
 /** "Part of it is unsealed. It takes a ferry." Only what the map says, so silence isn't a promise. */
 export const factWords = (r: Pick<Route, 'about'>): string | null => (r.about?.length ? `${r.about.map((f) => FACTS[f]).join('. ')}, says the map.` : null);
 /** "80 km/h", or the same in miles where the signs are. */

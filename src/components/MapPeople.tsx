@@ -10,7 +10,7 @@ import { ART, STEPS } from '../data/markerArt';
 import { useEye } from '../state/mapState';
 import { useLive } from '../services/live';
 import { lastTrip, useLook } from '../services/mapLook';
-import { mapInk, useMapNight } from '../services/mapStyle';
+import { useMapStyle } from '../services/mapStyle';
 import { useApp } from '../state/store';
 import { useTheme } from '../theme';
 
@@ -229,7 +229,7 @@ export function PeopleLayers({ sessions, now, onPress }: { sessions: LiveSession
     type: 'FeatureCollection',
     features: sessions.filter((s) => s.meeting && s.endsAt > now).map((s) => ({ type: 'Feature', properties: { o: 1, name: s.meeting!.name ?? 'Meeting place' }, geometry: { type: 'Point', coordinates: [s.meeting!.lon, s.meeting!.lat] } })),
   }), [sessions, now]);
-  const { halo, label } = mapInk(useMapNight());
+  const { halo, label } = useMapStyle().ink;
   return (
     <>
       <MapSource id="rlt-people-trails" data={trails}>

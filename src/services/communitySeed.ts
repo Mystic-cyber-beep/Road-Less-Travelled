@@ -50,7 +50,7 @@ export function testSeeds(): SeedPost[] {
     }),
     seed({
       key: 'monkey-forest', account: 'explorer-a', daysAgo: 35, locality: 'Ubud',
-      place: { id: 'osm:r9732447', name: 'Mandala Wisata Wenara Wana', kind: 'reserve', lonlat: [115.25811, -8.51877], verified: true },
+      place: { id: 'osm:r9732447', name: 'Ubud Monkey Forest', kind: 'reserve', lonlat: [115.25811, -8.51877], verified: true },
       caption: 'Test post: the Sacred Monkey Forest in Ubud. Shady paths, mossy temple statues and a ravine bridge. Keep bags zipped, the monkeys are quick.',
       tips: [{ key: 't1', account: 'explorer-b', minutesAfter: 60, text: 'Test tip: leave food and loose sunglasses in the car or hotel.' }],
     }),

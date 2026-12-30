@@ -4,7 +4,7 @@ import { AppState as RNAppState } from 'react-native';
 import { bounded } from '../core/bounded';
 import { getDb, kvGet, kvSet, retryOpening } from '../data/db';
 import { AppState, bumpData, DEFAULT_ME, Me, Member, store } from '../state/store';
-import { setUnits } from '../theme';
+import { NEW_PALETTE, setUnits } from '../theme';
 import { mapState } from '../state/mapState';
 import { initCloud } from './cloud';
 import { processPending } from './processing';
@@ -52,6 +52,17 @@ export function retryBootstrap(): Promise<void> {
   return bootstrap();
 }
 
+/**
+ * The colours to open in. Never chosen: Forest for anyone who already had the app (it is what they know), Gulf for
+ * somebody brand new, and written down at once, so finishing the first pages doesn't change it.
+ */
+export async function startingPalette(onboarded: boolean): Promise<AppState['palette']> {
+  const chosen = await kvGet<AppState['palette'] | null>('palette', null);
+  if (chosen || onboarded) return chosen ?? 'forest';
+  await kvSet('palette', NEW_PALETTE).catch(() => {});
+  return NEW_PALETTE;
+}
+
 async function hydrate() {
   phase('opening your saved data');
   await getDb();
@@ -60,12 +71,13 @@ async function hydrate() {
   const me = await kvGet<Me>('me', DEFAULT_ME);
   const onboarded = await kvGet<boolean>('onboarded', false);
   const themePref = await kvGet<AppState['themePref']>('theme', 'system');
-  const palette = await kvGet<AppState['palette']>('palette', 'forest');
+  const palette = await startingPalette(onboarded);
   const mapPref = asMapPref(await kvGet<unknown>('mapPref', 'auto'));
   const settings = { ...store.get().settings, ...(await kvGet<Partial<AppState['settings']>>('settings', {})) };
   const showUnexplored = await kvGet<boolean>('showUnexplored', true);
   const wandererPreview = await kvGet<boolean>('wanderer:preview', false);
   await require('./wanderer').loadEntitlement().catch(() => {}); // never a reason not to open
+  await require('./posterMap').loadPoster().catch(() => {}); // before a map opens, so it never changes looks as it does (nothing at all with the switch off)
   const purposePrefs = { workPrivate: true, ...(await kvGet<PurposePrefs>('purpose:prefs', {})) };
   applyPurposePrefs(purposePrefs);
   const db = await getDb();
