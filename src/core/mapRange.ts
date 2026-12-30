@@ -75,7 +75,8 @@ export function rangeLines(fixes: RangeFix[], start: number, end: number, gap = 
 
 export const lineKm = (ls: LonLat[][]) => ls.reduce((s, l) => s + l.reduce((a, p, i) => (i ? a + haversine(l[i - 1], p) : 0), 0), 0) / 1000;
 
-/** How long was spent recording inside the range (each journey's time clipped to it). */
-export function timeInRange(js: { started_at: number; ended_at: number | null }[], start: number, end: number, now = Date.now()): number {
-  return js.reduce((s, j) => s + Math.max(0, Math.min(end, j.ended_at ?? now) - Math.max(start, j.started_at)), 0);
+/** How long was spent recording inside the range (each journey's time clipped to it, less any time it was paused). */
+export function timeInRange(js: { started_at: number; ended_at: number | null; paused?: { from: number; to: number }[] }[], start: number, end: number, now = Date.now()): number {
+  const inside = (from: number, to: number) => Math.max(0, Math.min(end, to) - Math.max(start, from));
+  return js.reduce((s, j) => s + Math.max(0, inside(j.started_at, j.ended_at ?? now) - (j.paused ?? []).reduce((p, b) => p + inside(b.from, b.to), 0)), 0);
 }
