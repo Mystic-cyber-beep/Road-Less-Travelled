@@ -1,0 +1,23 @@
+{
+  "about": "Places an official page says are shut until further notice. They stay on the map and in search with the note, but the app never suggests them. 'ids' are the records; 'box' [west, south, east, north] also covers places inside the closed area that come from the live map, except names matching 'open'. Read the page again before removing one.",
+  "closures": [
+    {
+      "id": "talisker-cp",
+      "name": "Talisker Conservation Park",
+      "ids": ["osm:r582119", "curated:talisker-cp"],
+      "note": "Closed until further notice after the February 2026 bushfires. Don’t go in: check the National Parks page for when it reopens.",
+      "page": "https://www.parks.sa.gov.au/parks/deep-creek-national-park",
+      "checked": "2026-12-30"
+    },
+    {
+      "id": "deep-creek-np",
+      "name": "Deep Creek National Park",
+      "ids": ["osm:n6334574173", "osm:n9287141417", "osm:n9287141418", "osm:n318129209", "osm:w269000628", "curated:deep-creek-cp"],
+      "box": [138.15, -35.665, 138.29, -35.605],
+      "open": "stringybark",
+      "note": "Much of Deep Creek National Park is still closed after bushfire. The park lists only the Stringybark campground and its two short walks, the Boat Harbour Beach 4WD track and some booked stays as reopened: check its page before you go.",
+      "page": "https://www.parks.sa.gov.au/parks/deep-creek-national-park",
+      "checked": "2026-12-30"
+    }
+  ]
+}

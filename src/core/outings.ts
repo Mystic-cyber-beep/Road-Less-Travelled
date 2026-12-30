@@ -336,7 +336,7 @@ export function fmtDuration(min: number): string {
 
 /** Does this place answer one of the chosen interests (any good place when none is chosen)? */
 function wanted(c: Place, p: OutingPrefs): boolean {
-  if (p.sealedOnly && c.kind === 'camp') return false;
+  if (p.sealedOnly && (c.kind === 'camp' || c.route?.sealed === false)) return false;
   if (!servesDiet(c, p.diet)) return false;
   // businesses are only suggested for themed days, never as "anything good"
   if (THEMED_KINDS.includes(c.kind) && (!isThemedDay(p) || isChain(c))) return false;
@@ -422,7 +422,7 @@ export function cautionsFor(c: Place & { curated?: OutingCandidate['curated'] },
   if (c.route) {
     if (c.route.terrain === 'hills') out.push('Winding road: take it slowly and only stop where it’s safe to pull over');
     out.push('From our own list of scenic drives: check the route on the map before you go');
-    if (prefs.sealedOnly && !c.route.sealed) out.push('Not all sealed');
+    if (!c.route.sealed) out.unshift('Unsealed road: go in dry weather, and check its conditions first');
     return out;
   }
   // a big park mapped as an area: its pin is the middle, not a car park or an entrance
@@ -553,7 +553,7 @@ export function sameStop(a: Place, b: Place): boolean {
 
 export function buildOutings(from: LonLat, cands: OutingCandidate[], prefs: OutingPrefs, n = 3, seed = 1, finish?: LonLat): OutingResult {
   const budget = budgetMinutes(prefs);
-  const named = cands.filter((c) => c.name && !(prefs.sealedOnly && c.kind === 'camp') && !closedThatDay(c, prefs.day) && servesDiet(c, prefs.diet)
+  const named = cands.filter((c) => c.name && !(prefs.sealedOnly && (c.kind === 'camp' || c.route?.sealed === false)) && !closedThatDay(c, prefs.day) && servesDiet(c, prefs.diet)
     // businesses only on themed days
     && (!THEMED_KINDS.includes(c.kind) || (isThemedDay(prefs) && !isChain(c))));
   // a different finish: plan stops along the way there, never a loop back to the start

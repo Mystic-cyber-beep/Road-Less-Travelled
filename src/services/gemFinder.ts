@@ -69,7 +69,7 @@ export async function gemsNear(here: LonLat, minutes: number, exclude: { ids: Se
     const note = cur ? plannerNote(cur) : null;
     // a scenic drive: to its start, along the road, and home from where it ends
     const road = p.route ? { driveMin: (leg.min + legEstimate(p.route.to, here).min) / 2, routeMin: scenicMin(p.route.km) } : null;
-    const fit = gemFit({ driveMin: leg.min, routed: false, kind: p.kind, ...road, walkMin: cur ? cur.curation.walk?.min : visitWalk(p), stayMin: cur ? undefined : visitStay(p), access: cur?.curation.access, vehicle }, minutes);
+    const fit = gemFit({ driveMin: leg.min, routed: false, kind: p.kind, ...road, walkMin: cur ? cur.curation.walk?.min : visitWalk(p), stayMin: cur ? undefined : visitStay(p), access: cur?.curation.access ?? (own?.vehicle === '4wd' ? '4WD only' : undefined), vehicle }, minutes);
     if (fit.reason === '4wd-only') { fourWd++; continue; }
     const visit = note?.access ?? visitNote(p);
     const wd = p.wikidata;

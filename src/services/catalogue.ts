@@ -3,6 +3,7 @@ import { idsOf, namesOf, samePlace } from '../core/canonical';
 import { EXACT, PlaceIndex, PlaceMatch, foldName, indexPlaces, matchPlaces } from '../core/placeMatch';
 import { Place, PlaceKind, THEMED_KINDS } from '../core/places';
 import { COUNTRIES } from '../core/postRegions';
+import { closureFor } from './closures';
 
 /**
  * The bundled discovery catalogue (src/data/catalogue.json), built by tools/catalogue/ingest.ts
@@ -142,8 +143,10 @@ export function catalogueIn([w, s, e, n]: [number, number, number, number]): Cat
   return catalogue().places.filter((p) => p.lonlat[0] >= w && p.lonlat[0] <= e && p.lonlat[1] >= s && p.lonlat[1] <= n);
 }
 
-/** How to visit, as someone read it on the place's official page. Null when nobody has opened that page. */
+/** How to visit, as someone read it on the place's official page (a closure first). Null when nobody has opened that page. */
 export function visitNote(p: Parameters<typeof catalogueSameAs>[0]): string | null {
+  const shut = closureFor(p);
+  if (shut) return shut.note;
   const e = catalogueSameAs(p);
   return e?.evidence.pick?.page ? e.info.access ?? null : null;
 }
