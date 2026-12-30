@@ -1,8 +1,10 @@
 import { Ionicons } from '@expo/vector-icons';
-import React, { useEffect } from 'react';
-import { ActivityIndicator, BackHandler, Pressable, View } from 'react-native';
+import React, { useEffect, useState } from 'react';
+import { ActivityIndicator, BackHandler, Platform, Pressable, View } from 'react-native';
 import { router } from 'expo-router';
+import { willAsk } from '../core/firstRun';
 import { StartChoice, closeStart, startSaved, startShown, useStart } from '../services/startTrip';
+import { askToShowRecording, permissionStatus, willAskToShow } from '../services/tracking';
 import { touchWait } from '../services/trace';
 import { useApp } from '../state/store';
 import { WALK_COLOR } from '../core/walk';
@@ -29,6 +31,15 @@ export function StartPanel({ bottom, onStart }: { bottom: number; onStart: (c: S
     const sub = BackHandler.addEventListener('hardwareBackPress', () => { closeStart(); return true; });
     return () => sub.remove();
   }, [s.open]);
+  // only when the phone is about to ask: what for, in one line, before it does
+  const [asks, setAsks] = useState<string | null>(null);
+  const [bell, setBell] = useState(false);
+  useEffect(() => {
+    if (!s.open) return;
+    let on = true;
+    Promise.all([permissionStatus(), willAskToShow()]).then(([p, b]) => { if (on) { setBell(b); setAsks(willAsk(p, Platform.OS, b)); } }, () => {});
+    return () => { on = false; };
+  }, [s.open]);
   if (!s.open) return null;
   const busy = CHOICES.find((c) => c.key === s.choice);
   return (
@@ -38,7 +49,7 @@ export function StartPanel({ bottom, onStart }: { bottom: number; onStart: (c: S
         <T variant="title" center>{busy ? 'Starting…' : 'Who’s exploring?'}</T>
         <Row gap={12} style={{ alignItems: 'stretch' }}>
           {CHOICES.map((c) => (
-            <Pressable key={c.key} disabled={!!busy} onPress={(e) => onStart(c.key, touchWait(e))} accessibilityRole="button" accessibilityLabel={c.title} accessibilityState={{ busy: busy === c, disabled: !!busy }}
+            <Pressable key={c.key} disabled={!!busy} onPress={(e) => { const wait = touchWait(e); if (bell) { setBell(false); askToShowRecording().finally(() => onStart(c.key, wait)); } else onStart(c.key, wait); }} accessibilityRole="button" accessibilityLabel={c.title} accessibilityState={{ busy: busy === c, disabled: !!busy }}
               style={({ pressed }) => [{ flex: 1, backgroundColor: t.cardAlt, borderRadius: radius.md, paddingVertical: 16, paddingHorizontal: 8, gap: 8, alignItems: 'center', borderWidth: 2, borderColor: busy === c ? t.primary : 'transparent', opacity: busy && busy !== c ? 0.4 : 1 }, pressed && { opacity: 0.7 }]}>
               <View style={{ width: 56, height: 56, borderRadius: 28, backgroundColor: c.key === 'walk' ? WALK_COLOR : t.primary, alignItems: 'center', justifyContent: 'center' }}>
                 {busy === c ? <ActivityIndicator color={t.primaryText} /> : <Ionicons name={c.icon} size={28} color={t.primaryText} />}
@@ -70,8 +81,8 @@ export function StartPanel({ bottom, onStart }: { bottom: number; onStart: (c: S
           </View>
         ) : (
           <Row style={{ backgroundColor: t.primary + '14', padding: 12, borderRadius: radius.sm }}>
-            <Ionicons name="lock-closed" size={18} color={t.primary} />
-            <T variant="small" style={{ flex: 1 }}>Recording keeps going with your screen locked and while Google Maps is navigating.</T>
+            <Ionicons name={asks ? 'location' : 'lock-closed'} size={18} color={t.primary} />
+            <T variant="small" style={{ flex: 1 }}>{asks ?? 'Recording keeps going with your screen locked and while Google Maps is navigating.'}</T>
           </Row>
         )}
       </View>

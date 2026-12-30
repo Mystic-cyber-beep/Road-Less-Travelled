@@ -14,5 +14,6 @@ class MotionModule : Module() {
     AsyncFunction("start") { promise: Promise -> Motion.start(ctx) { promise.resolve(it) } }
     AsyncFunction("stop") { Motion.stop(ctx) }
     Function("events") { Motion.events(ctx) }
+    Function("exits") { Motion.exits(ctx) }
   }
 }

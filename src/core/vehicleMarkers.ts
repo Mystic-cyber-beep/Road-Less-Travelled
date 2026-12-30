@@ -12,14 +12,18 @@ export const MARKER_LABEL: Record<MarkerId, string> = {
 };
 /** People on foot stay upright on the screen, whichever way they walk. */
 export const WALKERS = ['walk', 'walkhat', 'walkumbrella', 'walkdog'] as const satisfies readonly MarkerId[];
-export const onFoot = (m: MarkerId): boolean => (WALKERS as readonly string[]).includes(m);
+export const onFoot = (m: string): boolean => (WALKERS as readonly string[]).includes(m);
 export const isMarker = (x: unknown): x is MarkerId => MARKERS.includes(x as MarkerId);
 
-export interface MapLook { drive: MarkerId; walk: MarkerId; trail: boolean }
-export const DEFAULT_LOOK: MapLook = { drive: 'car', walk: 'walk', trail: true };
+/** `rest`: what stands on the map while nothing is being recorded and you aren't going anywhere. */
+export const RESTS = ['auto', 'walk', 'drive', 'dot'] as const;
+export type Rest = (typeof RESTS)[number];
+export interface MapLook { drive: MarkerId; walk: MarkerId; trail: boolean; rest: Rest }
+export const DEFAULT_LOOK: MapLook = { drive: 'car', walk: 'walk', trail: true, rest: 'auto' };
 /** Saved choices, with anything missing or unknown (an older or newer version) put back to the default. */
 export function readLook(x: any): MapLook {
-  return { drive: isMarker(x?.drive) ? x.drive : DEFAULT_LOOK.drive, walk: isMarker(x?.walk) ? x.walk : DEFAULT_LOOK.walk, trail: typeof x?.trail === 'boolean' ? x.trail : DEFAULT_LOOK.trail };
+  return { drive: isMarker(x?.drive) ? x.drive : DEFAULT_LOOK.drive, walk: isMarker(x?.walk) ? x.walk : DEFAULT_LOOK.walk, trail: typeof x?.trail === 'boolean' ? x.trail : DEFAULT_LOOK.trail,
+    rest: RESTS.includes(x?.rest) ? x.rest : DEFAULT_LOOK.rest };
 }
 /**
  * Which picture to show, and how far to turn it. Every marker is drawn from a set of directions seen at
@@ -27,7 +31,7 @@ export function readLook(x: any): MapLook {
  * few degrees are made up by turning a vehicle's picture (a person is never tilted). No direction yet:
  * a friendly three-quarter view. `turn` is measured on the map, so it stays right while the map turns.
  */
-export function spriteOf(m: Exclude<MarkerId, 'dot'>, heading: number | null, bearing: number, stride: 0 | 1 | 2 = 0): { n: number; turn: number } {
+export function spriteOf(m: Exclude<MarkerId, 'dot'> | 'train' | 'ferry', heading: number | null, bearing: number, stride: 0 | 1 | 2 = 0): { n: number; turn: number } {
   const walks = onFoot(m), step = walks ? 45 : 22.5, count = 360 / step;
   const h = heading ?? bearing + (walks ? 135 : 45);
   const k = ((Math.round((h - bearing) / step) % count) + count) % count;
@@ -36,7 +40,28 @@ export function spriteOf(m: Exclude<MarkerId, 'dot'>, heading: number | null, be
   return walks ? { n: stride * count + k, turn: 0 } : { n: k, turn };
 }
 /** How much of the trail to draw: about the same length on the screen at every zoom, in real metres. */
-export const trailMetres = (zoom: number, lat: number): number => Math.min(450, Math.max(30, (120 * 78_271.5 * Math.cos((lat * Math.PI) / 180)) / 2 ** zoom));
+export const metresPerPoint = (zoom: number, lat: number): number => (78_271.5 * Math.cos((lat * Math.PI) / 180)) / 2 ** zoom;
+export const trailMetres = (zoom: number, lat: number): number => Math.min(450, Math.max(30, 120 * metresPerPoint(zoom, lat)));
+
+/**
+ * The line without its newest bit. The marker slides to each new position, and its picture has a length:
+ * a trail drawn right up to the newest point would run ahead of it, or across it. So the trail stops
+ * where the marker is sliding from, or at its back edge, whichever is further back (and `moreM` before that).
+ */
+export function behind(track: LonLat[], bodyM: number, moreM = 0): LonLat[] {
+  const n = track.length;
+  if (n < 2) return [];
+  let left = Math.max(bodyM, Math.min(120, haversine(track[n - 2], track[n - 1]))) + moreM;
+  for (let i = n - 1; i > 0; i--) {
+    const d = haversine(track[i], track[i - 1]);
+    if (d > left) {
+      const k = left / d, a = track[i], b = track[i - 1];
+      return [...track.slice(0, i), [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k]];
+    }
+    left -= d;
+  }
+  return [];
+}
 
 export const markerFor = (look: MapLook, activity?: 'walk' | null): MarkerId => (activity === 'walk' ? look.walk : look.drive);
 

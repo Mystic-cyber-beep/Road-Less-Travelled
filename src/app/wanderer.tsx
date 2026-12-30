@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
-import { StatusShield, useLightStatusBar } from '../components/brand';
+import { FooterShield, StatusShield, useLightStatusBar } from '../components/brand';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, Linking, Platform, Pressable, ScrollView, Switch, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -29,15 +29,15 @@ export default function WandererScreen() {
   return (
     <View style={{ flex: 1, backgroundColor: t.bg }}>
     <ScrollView ref={page} style={{ flex: 1, backgroundColor: t.bg }} contentContainerStyle={{ paddingBottom: insets.bottom + 32 }}>
-      <View style={{ backgroundColor: '#1F3B2E', paddingTop: insets.top + 12, paddingBottom: 26, paddingHorizontal: 20, borderBottomLeftRadius: 32, borderBottomRightRadius: 32, overflow: 'hidden' }}>
-        <Topo width={width} height={420} seed={17} color="#F2D59A" opacity={0.14} hills={4} rings={8} />
+      <View style={{ backgroundColor: t.header, paddingTop: insets.top + 12, paddingBottom: 26, paddingHorizontal: 20, borderBottomLeftRadius: 32, borderBottomRightRadius: 32, overflow: 'hidden' }}>
+        <Topo width={width} height={420} seed={17} color={t.sage} opacity={0.14} hills={4} rings={8} />
         <Pressable onPress={() => router.back()} hitSlop={12} accessibilityRole="button" accessibilityLabel="Back" style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: '#ffffff22', alignItems: 'center', justifyContent: 'center' }}>
-          <Ionicons name="chevron-back" size={22} color="#fff" />
+          <Ionicons name="chevron-back" size={22} color={t.headerText} />
         </Pressable>
         <View style={{ alignItems: 'center', marginTop: 4 }}>
           <Patch motif="compass" palette="gold" shape="hex" size={104} />
-          <T style={{ color: '#fff', fontFamily: 'Barlow_700Bold', fontSize: 38, lineHeight: 44, marginTop: 8 }}>Wanderer</T>
-          <T center style={{ color: '#ffffffd9', marginTop: 4, maxWidth: 330 }}>
+          <T style={{ color: t.headerText, fontFamily: 'Barlow_700Bold', fontSize: 38, lineHeight: 44, marginTop: 8 }}>Wanderer</T>
+          <T center style={{ color: t.headerMuted, marginTop: 4, maxWidth: 330 }}>
             Days out planned around the time you have, and a richer picture of where you’ve been.
           </T>
         </View>
@@ -79,6 +79,7 @@ export default function WandererScreen() {
       </View>
     </ScrollView>
     <StatusShield />
+    <FooterShield />
     </View>
   );
 }

@@ -4,7 +4,7 @@ import React, { useMemo, useState } from 'react';
 import { Alert, FlatList, KeyboardAvoidingView, Platform, Pressable, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { StatusTag } from '../components/brand';
-import { Button, Card, Empty, Row, T } from '../components/ui';
+import { Avatar, Button, Card, Empty, Row, T } from '../components/ui';
 import * as C from '../core/communityPosts';
 import { COMMENT_MAX, CommentView, Thread, commentProblems, deleteComment, reportComment, threadsFor } from '../core/postComments';
 import { regionLine } from '../core/postRegions';
@@ -71,9 +71,7 @@ export default function PostTips() {
   const problems = text.trim() ? commentProblems(text) : [];
   const tipRow = (c: CommentView, reply: boolean) => (
     <View key={c.id} style={{ flexDirection: 'row', gap: 10, paddingLeft: reply ? 40 : 0 }}>
-      <View style={{ width: reply ? 26 : 32, height: reply ? 26 : 32, borderRadius: 16, backgroundColor: c.deleted ? t.cardAlt : t.primary, alignItems: 'center', justifyContent: 'center' }}>
-        <T style={{ color: t.primaryText, fontWeight: '800', fontSize: reply ? 12 : 14 }}>{c.deleted ? '' : c.authorName.slice(0, 1).toUpperCase()}</T>
-      </View>
+      {c.deleted ? <View style={{ width: reply ? 28 : 34 }} /> : <Avatar mine={c.mine} name={c.authorName} color={t.primary} size={reply ? 28 : 34} />}
       <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
         {c.deleted ? <T variant="small" style={{ fontStyle: 'italic' }}>Tip deleted by its author</T> : (
           <>

@@ -8,7 +8,7 @@ import { getDb } from '../data/db';
 import { mapState } from '../state/mapState';
 import { store } from '../state/store';
 import { usersForView } from './roadLayer';
-import { PRIORITY, areaNetwork, ensureTiles, loadNetwork, setRoadFocus, tilesAround, tilesForCorridor } from './roadData';
+import { PRIORITY, aboutHere, areaNetwork, ensureTiles, loadNetwork, setRoadFocus, tilesAround, tilesForCorridor } from './roadData';
 import { exploredIdSet } from './stats';
 
 /** How long to wait for the phone to work out where it is (indoors it may never manage). */
@@ -20,11 +20,15 @@ const got = <T>(r: { state: string; value?: T }): T | null => (r.state === 'done
 /**
  * Where you are, or null. Never waits longer than a few seconds: a phone that can't get a fix now
  * may never answer, so then its own fix from the last half hour is used.
+ *
+ * `ask: false` is for a page that is only opening: if location isn't allowed yet the phone is not asked,
+ * because nobody has pressed anything that needs it.
  */
-export async function getHere(): Promise<LonLat | null> {
+export async function getHere({ ask = true }: { ask?: boolean } = {}): Promise<LonLat | null> {
   try {
     const perm = await Location.getForegroundPermissionsAsync();
     if (!perm.granted) {
+      if (!ask) return mapState.userPos;
       const req = await Location.requestForegroundPermissionsAsync();
       if (!req.granted) return mapState.userPos;
     }
@@ -65,14 +69,14 @@ const seen = new Set<string>();
  */
 export async function surpriseMe(onProgress: (msg: string) => void, again = false, isCancelled: () => boolean = () => false): Promise<Suggestion | null> {
   const here = (await getHere()) ?? mapState.center;
-  setRoadFocus(here);
+  setRoadFocus(aboutHere(here));
   if (!again) seen.clear();
   const s = store.get().settings;
   const explored = await viewExplored();
   for (const radius of [2500, 6000, 14000, 30000]) {
     if (isCancelled()) return null;
     onProgress(radius > 2500 ? 'Looking a little further afield…' : 'Finding roads you haven’t explored…');
-    const keys = tilesAround(here, radius);
+    const keys = tilesAround(aboutHere(here), radius);
     const failed = await ensureTiles(keys, (d, n) => n > 1 && onProgress(`Loading roads nearby ${d}/${n}…`), radius > 14000 ? 2 : 1);
     if (isCancelled()) return null;
     if (failed.length === keys.length) throw new Error('offline');
@@ -98,9 +102,9 @@ export async function explorationRoute(dest: LonLat, onProgress: (msg: string) =
     return { plan: null, from, reason: `That's ${fmtKm(dist, 0)} away. Exploration routes work for trips up to ${fmtKm(MAX_ROUTE_KM * 1000, 0)} — use Google Maps to get there, then try Surprise Me nearby.` };
   }
   const margin = Math.max(3000, dist * 0.3);
-  const keys = tilesForCorridor(from, dest, margin);
+  const keys = tilesForCorridor(aboutHere(from), dest, margin);
   onProgress('Loading roads between here and there…');
-  setRoadFocus(from);
+  setRoadFocus(aboutHere(from));
   const failed = await ensureTiles(keys, (d, n) => onProgress(`Loading roads ${d}/${n}…`), keys.length > 30 ? 2 : 1, false, PRIORITY.now);
   if (failed.length > keys.length / 3) return { plan: null, from, reason: 'Couldn’t download road data — check your reception and try again.' };
   onProgress('Planning a route along new roads…');

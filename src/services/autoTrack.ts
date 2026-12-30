@@ -6,7 +6,7 @@ import { haversine } from '../core/geo';
 import { autoFalseStart } from '../core/motion';
 import { getDb } from '../data/db';
 import { kvGet, kvSet } from '../data/db';
-import { AutoTrackState, RecordingState, store } from '../state/store';
+import { AutoTrackState, RecordingState, store, toast } from '../state/store';
 import { LOCATION_TASK, askAllTheTime, currentRec, discardJourney, finishJourney, permissionStatus, startAutoCheck, startWatching, syncUpdates, updateRec } from './tracking';
 import { bounded } from '../core/bounded';
 import { newStopWatch, stepStopWatch } from '../core/stopWatch';
@@ -31,11 +31,13 @@ const ZONE_ID = 'rlt-stopping-place';
 const KEY = 'autoTrack';
 const MISSES_KEY = 'autoMisses';
 const ANCHOR_KEY = 'auto:anchor';
-const PROMPT_KEY = 'auto:lastPrompt';
+const ZONE_LOST = 'auto:zoneLost';
 const PROMPT_ID = 'rlt-drive-prompt';
 
 TaskManager.defineTask<{ eventType: Location.GeofencingEventType; region: Location.LocationRegion }>(ZONE_TASK, async ({ data, error }) => {
-  if (error || !data) return;
+  // Location was switched off: the phone has forgotten the zone, though it still says it is there
+  if (error) { guard = null; await kvSet(ZONE_LOST, true).catch(() => {}); return; }
+  if (!data) return;
   if (data.eventType !== Location.GeofencingEventType.Exit) return;
   await require('./backgroundState').ensureStoredState().catch(() => {});
   await onLeftZone().catch(() => {});
@@ -67,7 +69,7 @@ export const wantsWatcher = (s: AutoTrackState = store.get().autoTrack) => Platf
 export function watchNotice(s: AutoTrackState = store.get().autoTrack, now = Date.now()): { title: string; body: string } {
   if (s.pausedUntil && s.pausedUntil > now) return { title: autoTrackLabel(s, now), body: 'Nothing is recorded while paused. Tap to open.' };
   const next = s.enabled && s.walks ? 'drive or walk' : s.walks ? 'walk' : 'drive';
-  return { title: `Ready for your next ${next}`, body: 'Starts recording by itself when you set off. Uses low-power location until then.' };
+  return { title: `Ready for your next ${next}`, body: 'It starts by itself. You can swipe this away.' };
 }
 
 /** Set once the watcher has been started by this app process (a new process means it was closed). */
@@ -136,7 +138,7 @@ export async function enableAutoTrack(which: 'drives' | 'walks' = 'drives'): Pro
   const cur = store.get().autoTrack;
   await saveAutoTrack(which === 'walks' ? { ...cur, walks: true } : { ...cur, enabled: true, pausedUntil: cur.walks ? cur.pausedUntil : null });
   // the "Are you driving?" fallback is only needed on Android
-  if (Platform.OS === 'android') await prepareDriveNotifications().catch(() => {});
+  if (Platform.OS === 'android') await require('./notices').prepareNotices().catch(() => {});
   if (Platform.OS === 'android') {
     const M = require('./motion') as typeof import('./motion');
     if (M.motionSupported()) {
@@ -186,7 +188,7 @@ export async function ensureAutoTrack() {
   if (!watchingOn(s)) return;
   if (Platform.OS === 'android') {
     const M = require('./motion') as typeof import('./motion');
-    for (const w of await M.takeWakeUps().catch(() => [])) await logAuto('motion-woke', w.why);
+    for (const w of await M.takeWakeUps().catch(() => [])) await logAuto(w.ok ? 'motion-woke' : 'wake-refused', w.ok ? w.why : undefined);
     if (M.motionAllowed()) await M.ensureMotion().catch(() => {});
   }
   if (await currentRec()) return;
@@ -195,15 +197,81 @@ export async function ensureAutoTrack() {
     await logAuto('watch-lost');
     await kvSet(WATCH_SINCE, 0);
   }
+  if (await movedUnseen(s).catch(() => false)) return armHere();
+  await restoreZone();
   const running = await Location.hasStartedGeofencingAsync(ZONE_TASK).catch(() => false);
   if (!running) await armHere();
   else await ensureWatcher();
 }
 
+/**
+ * Is the phone somewhere else now, with nothing recorded in between? Then a trip was missed: say so once,
+ * with only what is known. The route can't be recovered and nothing is made up for it.
+ */
+async function movedUnseen(s: AutoTrackState): Promise<boolean> {
+  const anchor = await kvGet<{ lat: number; lon: number; at: number } | null>(ANCHOR_KEY, null);
+  if (!anchor || Date.now() - anchor.at < 5 * 60_000) return false;
+  const known = await bounded(() => Location.getLastKnownPositionAsync({ maxAge: 3 * 60_000, requiredAccuracy: 300 }), 2000);
+  const pos = known.state === 'done' ? known.value : null;
+  if (!pos || pos.timestamp < anchor.at || (pos.coords.speed ?? 0) >= 5) return false; // moving now: the watcher starts a trip
+  const km = haversine([anchor.lon, anchor.lat], [pos.coords.longitude, pos.coords.latitude]) / 1000;
+  if (km < 1.5) return false;
+  const since = await (await getDb()).getFirstAsync<{ n: number }>('SELECT COUNT(*) AS n FROM journeys WHERE COALESCE(ended_at, started_at) > ?', anchor.at);
+  if (since?.n || s.pausedUntil) return true; // recorded, or paused on purpose: only the zone needs moving
+  if (await currentRec()) return false;
+  const time = (t: number) => new Date(t).toLocaleString([], { weekday: 'short', hour: 'numeric', minute: '2-digit' });
+  const closed = (require('./motion') as typeof import('./motion')).closedBetween(anchor.at, Date.now());
+  await logAuto('missed', `about ${Math.round(km)} km from where you were at ${time(anchor.at)}${closed ? ` · Android closed the app at ${time(closed.t)}: ${closed.why}` : ''}`);
+  toast('You’ve moved since last time, but no trip was recorded. Watching again from here.', 'alert-circle');
+  return true;
+}
+
+/** Location was off for a while: put the zone back where it was, not where the phone is now. */
+async function restoreZone() {
+  if (!(await kvGet<boolean>(ZONE_LOST, false))) return;
+  const a = await kvGet<{ lat: number; lon: number } | null>(ANCHOR_KEY, null);
+  if (!a) return;
+  await setZone(a.lat, a.lon, zoneRadius(await kvGet<number[]>(MISSES_KEY, []), Date.now())).catch(() => {});
+}
+
+async function setZone(latitude: number, longitude: number, radius: number) {
+  await Location.startGeofencingAsync(ZONE_TASK, [{ identifier: ZONE_ID, latitude, longitude, radius, notifyOnEnter: false, notifyOnExit: true }]);
+  await kvSet(ZONE_LOST, null);
+}
+
+/**
+ * While a trip is recorded, a zone travels with it. The phone keeps zones even when it closes the app, and
+ * leaving one is a moment Android lets the location service start again: so a trip whose app was closed
+ * carries on a little further along, instead of ending there. Moved well before its edge is reached; never
+ * waited for, and a phone that refuses is asked again only after moving on.
+ */
+let guard: { id: string; at: [number, number] } | null = null;
+let guarding: Promise<unknown> = Promise.resolve();
+export function guardTrip(rec: { journeyId: string; activity?: string }, l: Location.LocationObject) {
+  if ((l.coords.accuracy ?? 999) > 100) return;
+  const at: [number, number] = [l.coords.longitude, l.coords.latitude];
+  const radius = rec.activity === 'walk' ? 300 : 2000;
+  if (guard?.id === rec.journeyId && haversine(guard.at, at) < radius * 0.6) return;
+  guard = { id: rec.journeyId, at };
+  guarding = guarding.then(() => bounded(async () => {
+    if ((await currentRec())?.journeyId === rec.journeyId) await setZone(at[1], at[0], radius);
+  }, 5000));
+}
+
 async function onLeftZone() {
   const s = await loadAutoTrack();
+  const rec = await currentRec();
+  if (rec) {
+    // a new zone is set when it ends. Nothing heard for a while: the app had been closed, and this
+    // brought it back. The same trip carries on; what was driven in between isn't known
+    const heard = Math.max(rec.stop?.lastFixAt ?? 0, rec.auto?.lastFixAt ?? 0);
+    if (rec.state === 'recording' && Date.now() - heard > 60_000) {
+      const r = await syncUpdates();
+      if (heard && r.state === 'done') await logAuto('trip-woke');
+    }
+    return;
+  }
   if (!watchingOn(s)) return stopZone();
-  if (await currentRec()) return; // already recording; a new zone is set when it ends
   if (s.pausedUntil) {
     if (s.pausedUntil > Date.now()) { await logAuto('paused'); return armHere(); } // paused: just move the zone along
     await saveAutoTrack({ ...s, pausedUntil: null });
@@ -227,7 +295,7 @@ async function onLeftZone() {
 }
 
 // ─────────────────────────────── what automatic recording did recently (on this phone only)
-export type AutoEvent = 'watching' | 'no-position' | 'checking' | 'paused' | 'blocked' | 'drive' | 'not-drive' | 'saved' | 'walk' | 'walk-short' | 'walk-saved' | 'no-watcher' | 'watch-on' | 'watch-lost' | 'zone-deferred' | 'manual' | 'manual-walk' | 'manual-promoted' | 'stopped' | 'repaired' | 'motion-woke' | 'motion-off';
+export type AutoEvent = 'watching' | 'no-position' | 'checking' | 'paused' | 'blocked' | 'drive' | 'not-drive' | 'saved' | 'walk' | 'walk-short' | 'walk-saved' | 'no-watcher' | 'watch-on' | 'watch-lost' | 'zone-deferred' | 'manual' | 'manual-walk' | 'manual-promoted' | 'stopped' | 'repaired' | 'motion-woke' | 'motion-off' | 'wake-refused' | 'trip-woke' | 'missed';
 const LOG_KEY = 'auto:log';
 export type AutoLogEntry = { t: number; e: AutoEvent; d?: string };
 export async function logAuto(e: AutoEvent, d?: string) {
@@ -259,6 +327,9 @@ export const AUTO_EVENT_TEXT: Record<AutoEvent, string> = {
   stopped: 'You’d stopped: the trip you started was saved by itself',
   repaired: 'Journey times checked against their recorded points (reversible)',
   'motion-woke': 'Android had closed the app: the phone sensed you setting off and woke automatic recording',
+  'wake-refused': 'The phone sensed you setting off, but Android didn’t let recording start: that trip may be missing',
+  'trip-woke': 'Recording had stopped part-way through a trip and carried on when you’d moved further: the part in between isn’t recorded',
+  missed: 'You had moved, but no trip was recorded. Its route can’t be recovered. Watching again from here',
   'motion-off': 'Movement sensing not allowed: if Android closes the app, the next drive may be missed',
 };
 
@@ -361,7 +432,10 @@ async function act(decision: ReturnType<typeof detectIdle>, rec: NonNullable<Awa
 /** After any journey ends (automatic or not): watch for the next drive from here. */
 export async function afterRecording() {
   const s = store.get().autoTrack;
-  if (!watchingOn(s)) return;
+  await bounded(guarding, 6000); // the zone that travelled with the trip can't arrive after this one
+  guard = null;
+  if (await currentRec()) return; // the next trip has begun already
+  if (!watchingOn(s)) return stopZone();
   await armHere();
 }
 
@@ -377,16 +451,7 @@ async function armHere() {
   await kvSet(ANCHOR_KEY, { lat: pos.coords.latitude, lon: pos.coords.longitude, at: Date.now() });
   await ensureWatcher();
   const misses = await kvGet<number[]>(MISSES_KEY, []);
-  await Location.startGeofencingAsync(ZONE_TASK, [
-    {
-      identifier: ZONE_ID,
-      latitude: pos.coords.latitude,
-      longitude: pos.coords.longitude,
-      radius: zoneRadius(misses, Date.now()),
-      notifyOnEnter: false,
-      notifyOnExit: true,
-    },
-  ]);
+  await setZone(pos.coords.latitude, pos.coords.longitude, zoneRadius(misses, Date.now()));
   await logAuto('watching');
 }
 
@@ -436,6 +501,8 @@ export function proven(log: AutoLogEntry[], now = Date.now()): { key: string; ok
     const why = fails[fails.length - 1].d;
     return { key: 'proven', ok: false, text: `Recording couldn’t start by itself ${fails.length} time${fails.length === 1 ? '' : 's'} recently${why ? ` (${why})` : ''}. Take a short trip to check it now works` };
   }
+  const missed = log.filter((x) => x.e === 'missed' && x.t > okAt && now - x.t < 48 * 3600_000).length;
+  if (missed) return { key: 'proven', ok: false, text: `${missed === 1 ? 'A trip was' : `${missed} trips were`} missed recently. It’s watching again now; for a trip that matters, press Start yourself` };
   if (!okAt) return { key: 'proven', ok: null, text: 'Not yet confirmed on this phone: a short trip will show it works' };
   const when = new Date(okAt).toLocaleString([], { weekday: 'short', hour: 'numeric', minute: '2-digit' });
   return { key: 'proven', ok: true, text: `Last started by itself: ${when}` };
@@ -446,36 +513,12 @@ async function stopZone() {
 }
 
 // ─────────────────────────────── one-tap fallback notification
-const CHANNEL = 'drives';
-
-async function prepareDriveNotifications() {
-  const N = require('expo-notifications');
-  if (Platform.OS === 'android') {
-    await N.setNotificationChannelAsync(CHANNEL, { name: 'Drive detected', importance: N.AndroidImportance.HIGH });
-  }
-  await N.requestPermissionsAsync().catch(() => {});
-}
-
-/**
- * Last resort when recording genuinely couldn't start: one notification, replaced rather than
- * repeated, at most every 30 minutes, only for drives, never while paused.
- */
+/** Last resort when recording genuinely couldn't start: only for drives, never while paused, within notices.ts's limits. */
 async function notifyPossibleDrive() {
   const s = store.get().autoTrack;
   if (!s.enabled || !isAutoActive(s)) return;
-  const last = await kvGet<number>(PROMPT_KEY, 0);
-  if (Date.now() - last < 30 * 60_000) return;
-  await kvSet(PROMPT_KEY, Date.now());
-  const N = require('expo-notifications');
-  await N.scheduleNotificationAsync({
-    identifier: PROMPT_ID,
-    content: {
-      title: 'Recording didn’t start by itself',
-      body: 'Once you’ve stopped safely, open Road Less Travelled to record or check automatic recording.',
-      data: { url: 'roadlesstravelled://track?action=start' },
-    },
-    trigger: Platform.OS === 'android' ? { channelId: CHANNEL } : null,
-  });
+  await (require('./notices') as typeof import('./notices')).notify(PROMPT_ID, 'Recording didn’t start by itself',
+    'Once you’ve stopped safely, open Road Less Travelled to record or check automatic recording.', 'roadlesstravelled://track?action=start');
 }
 
 /** Clear the fallback notification once recording is running (or over). */
@@ -502,6 +545,7 @@ export async function onWatchFixes(locations: Location.LocationObject[]) {
     await ensureWatcher();
   }
   if (await currentRec()) return;
+  await restoreZone();
   const anchor = await kvGet<{ lat: number; lon: number; at: number } | null>(ANCHOR_KEY, null);
   const misses = await kvGet<number[]>(MISSES_KEY, []);
   for (let i = 0; i < locations.length; i++) {

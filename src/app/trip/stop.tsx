@@ -1,15 +1,16 @@
-import { Ionicons } from '@expo/vector-icons';
-import { Image } from 'expo-image';
 import { router, useLocalSearchParams } from 'expo-router';
 import React, { useEffect, useState } from 'react';
 import { Alert, Pressable, View } from 'react-native';
 import { KeyboardScroll } from '../../components/KeyboardScroll';
 import { EndSheet } from '../../components/PlanEndsPicker';
+import { MediaThumb } from '../../components/TripClip';
 import { When, WhenInput, ZonePick, readWhen, whenOf } from '../../components/TripForms';
 import { Button, Input, ListItem, Row, T } from '../../components/ui';
-import { Spot } from '../../core/tripStory';
+import { Spot, suggestStop } from '../../core/tripStory';
 import { clockAt } from '../../core/tripTime';
+import { mediaNoun } from '../../core/tripVideo';
 import { TripStop, TripStory, addJourneyPhotos, isPhotosCard, mergeStops, movePhoto, pickPhotos, removeEvent, removePhoto, saveStop, splitStop, useStory } from '../../services/tripStories';
+import { canPlayVideos } from '../../services/videoPlayer';
 import { toast, useApp } from '../../state/store';
 import { useTheme } from '../../theme';
 
@@ -37,24 +38,36 @@ function Form({ trip, story, first, stop, onKept }: { trip: string; story: TripS
   const time = (w: When, was: number | null | undefined, now: number | null | undefined) => (was != null && whenOf(was, tz).day === w.day && whenOf(was, tz).clock === w.clock ? was : now ?? null);
   const keep = async () => { const id = await saveStop(trip, stop, { name, note, start: time(w1, first?.start, a), end: time(w2, first?.end, b), tz, lonlat: spot?.lonlat ?? null }); onKept(id); return id; };
   const next = stop ? story.stops.filter((s) => !s.hidden && s.id !== stop.id && !isPhotosCard(s) && s.start != null && stop.start != null && s.start >= stop.start)[0] : undefined;
-  const add = async (f: (id: string) => Promise<number>) => { setBusy(true); try { return await f(await keep()); } finally { setBusy(false); } };
+  const [fits, setFits] = useState<string[]>([]), videos = canPlayVideos(); // `fits`: just added, so worth saying when its own time belongs to another stop
+  const add = async <X,>(f: (id: string) => Promise<X>) => { setBusy(true); try { return await f(await keep()); } finally { setBusy(false); } };
   return (
     <KeyboardScroll style={{ flex: 1, backgroundColor: t.bg }} contentContainerStyle={{ padding: 16, gap: 16, paddingBottom: 56 }} keyboardShouldPersistTaps="handled">
       {found ? <T variant="small">Found in your recording: the phone stayed in one spot. Name it however you like; the app doesn’t guess where it was.</T> : null}
       <Input label="Name" value={name} onChangeText={setName} maxLength={60} placeholder="e.g. Lunch by the water" />
       <View style={{ gap: 8 }}>
-        <T variant="label">Photos</T>
+        <T variant="label">{videos ? 'Photos and videos' : 'Photos'}</T>
         <Row style={{ flexWrap: 'wrap' }} gap={8}>
           {stop?.media.map((p) => (
-            <Pressable key={p.id} accessibilityRole="button" accessibilityLabel="Photo: take it off this stop" onPress={() => Alert.alert('Take this photo off this stop?', story.outing ? 'It can wait at the end of the journey instead, or go from the story. Your original stays in your photo library.' : 'It can go back to “Photos to place” on the trip, or go from the story. Your original stays in your photo library.', [{ text: 'Cancel', style: 'cancel' }, { text: 'Take off this stop', onPress: () => movePhoto(p.id, null) }, { text: 'Remove from the story', style: 'destructive', onPress: () => removePhoto(p.id) }])}>
-              {p.missing ? <View style={{ width: 96, height: 96, borderRadius: 12, backgroundColor: t.cardAlt, alignItems: 'center', justifyContent: 'center', padding: 6 }}><Ionicons name="image-outline" size={24} color={t.muted} /><T variant="small" center cap={1.2}>Not on this phone</T></View>
-                : <Image source={{ uri: p.uri as string }} style={{ width: 96, height: 96, borderRadius: 12 }} contentFit="cover" />}
+            <Pressable key={p.id} accessibilityRole="button" accessibilityLabel={p.kind === 'video' ? 'Video: take it off this stop' : 'Photo: take it off this stop'} onPress={() => Alert.alert(`Take this ${mediaNoun(p)} off this stop?`, story.outing ? 'It can wait at the end of the journey instead, or go from the story. Your original stays in your photo library.' : 'It can go back to “Photos to place” on the trip, or go from the story. Your original stays in your photo library.', [{ text: 'Cancel', style: 'cancel' }, { text: 'Take off this stop', onPress: () => movePhoto(p.id, null) }, { text: 'Remove from the story', style: 'destructive', onPress: () => removePhoto(p.id) }])}>
+              <MediaThumb media={p} size={96} />
             </Pressable>
           ))}
         </Row>
-        <Button title={busy ? 'Adding…' : 'Choose photos'} icon="images-outline" kind="secondary" loading={busy} disabled={bad || recording} onPress={() => add((id) => pickPhotos(trip, id, tz))} />
+        {stop?.media.filter((p) => fits.includes(p.id)).map((p) => {
+          const other = suggestStop(p.takenAt, story.stops.filter((s) => !isPhotosCard(s)));
+          return other && other.id !== stop.id ? (
+            <View key={p.id} style={{ backgroundColor: t.cardAlt, borderRadius: 12, padding: 12, gap: 8 }}>
+              <T>{`One ${mediaNoun(p)} says it was taken at ${clockAt(p.takenAt!, other.tz)}, which fits ${other.name ? `“${other.name}”` : `the stop at ${clockAt(other.start!, other.tz)}`} better.`}</T>
+              <Row gap={8} style={{ flexWrap: 'wrap' }}>
+                <Button title="Move it there" size="sm" onPress={async () => movePhoto(p.id, other.kept ? other.id : await saveStop(trip, other, {}))} />
+                <Button title="Keep it here" size="sm" kind="secondary" onPress={() => setFits((x) => x.filter((y) => y !== p.id))} />
+              </Row>
+            </View>
+          ) : null;
+        })}
+        <Button title={busy ? 'Adding…' : videos ? 'Choose photos or videos' : 'Choose photos'} icon="images-outline" kind="secondary" loading={busy} disabled={bad || recording} onPress={async () => setFits(await add((id) => pickPhotos(trip, id, tz)))} />
         {stop?.journeyId ? <Button title="Use the photos on this journey" icon="albums-outline" kind="secondary" size="sm" disabled={bad || recording} onPress={async () => { if (!(await add((id) => addJourneyPhotos(trip, id, stop.journeyId!)))) toast('That journey has no other photos.', 'images-outline'); }} /> : null}
-        <T variant="small">Only the photos you pick are used, and they stay on this phone.</T>
+        <T variant="small">{videos ? 'Only what you pick is used, and it stays on this phone. A video is kept at full size, so a long one takes a lot of room.' : 'Only the photos you pick are used, and they stay on this phone.'}</T>
       </View>
       <WhenInput label={found ? 'Arrived' : 'Arrived (optional)'} value={w1} onChange={setW1} bad={a === undefined} />
       <WhenInput label={found ? 'Left' : 'Left (optional)'} value={w2} onChange={setW2} bad={b === undefined} />

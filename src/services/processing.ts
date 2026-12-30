@@ -53,7 +53,7 @@ export async function processJourney(journeyId: string, opts: { quiet?: boolean 
   setMsg('Loading road map…');
   // the same cleaned fixes: an old first fix must not name the journey or fetch roads elsewhere
   const all = [...segs.values()].flatMap((pts) => drivenPoints(pts)).filter((p) => p.acc == null || p.acc <= DEFAULT_MATCH.maxAccuracy).map((p) => [p.lon, p.lat] as LonLat);
-  const keys = tilesAlongTrack(all);
+  const keys = tilesAlongTrack(all).sort(); // in map order: asked for in the order driven, they would show where it began
   const failed = await ensureTiles(keys, (d, n) => setMsg(`Downloading roads ${d}/${n}…`), 2, false, PRIORITY.normal);
   if (failed.length) {
     await db.runAsync(
@@ -140,8 +140,11 @@ async function describePlaces(track: LonLat[], userId: string, at: number, recor
   const limited = samples.length > 12 ? samples.filter((_, i) => i % Math.ceil(samples.length / 12) === 0 || i === samples.length - 1) : samples;
   const names: string[] = [];
   const db = await getDb();
+  // asked in map order for the same reason, then named in the order they were passed
+  const found = new Map<LonLat, Awaited<ReturnType<typeof nearbyPlace>>>();
+  for (const p of [...limited].sort((a, b) => a[0] - b[0] || a[1] - b[1])) found.set(p, await nearbyPlace(p));
   for (const p of limited) {
-    const r = await nearbyPlace(p);
+    const r = found.get(p);
     if (!r?.place) continue;
     if (!names.includes(r.place)) names.push(r.place);
     if (record) await db.runAsync('INSERT OR IGNORE INTO place_visits (user_id, place, state, first_at) VALUES (?, ?, ?, ?)', userId, `${r.place}|${r.state ?? ''}`, r.state, at);
@@ -229,6 +232,7 @@ export async function deleteJourney(journeyId: string): Promise<void> {
   if (!j) return;
   await require('./tripPhotos').forgetTripPhotos(journeyId);
   await require('./tripStories').deleteTrip(`journey:${journeyId}`); // stops and photos added to its replay
+  await require('./workReport').forgetWorkTrip(journeyId).catch(() => {}); // its note and choices
   await inTransaction(async () => {
     const orphans = await db.getAllAsync<{ piece_id: string }>(
       `SELECT jp.piece_id FROM journey_pieces jp WHERE jp.journey_id = ?

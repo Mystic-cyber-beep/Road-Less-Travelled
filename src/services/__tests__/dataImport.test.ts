@@ -82,7 +82,7 @@ describe('export, then restore on a fresh install', () => {
     m = load();
     m.store.store.set({ me: { ...m.store.store.get().me, id: 'u-new' } });
     const s = await m.imp.importBackup(m.imp.parseBackup(file));
-    expect(s).toEqual({ journeys: 3, roadPieces: 4, discoveries: 1, places: 1, challenges: 1, placeStops: 1, savedOutings: 1, boards: 1, pins: 1, trips: 0, alreadyHere: 0, photosMissing: 1 });
+    expect(s).toEqual({ journeys: 3, roadPieces: 4, discoveries: 1, places: 1, challenges: 1, placeStops: 1, savedOutings: 1, boards: 1, pins: 1, trips: 0, alreadyHere: 0, photosMissing: 1, profile: true });
     // the wish-listed discovery's Want to go pin comes back once (not again from the discovery)
     expect((await require('../pins').loadPins(true)).pins).toHaveLength(1);
     expect(await counts(m)).toEqual({ journeys: 3, explored: 4, journey_pieces: 5, discoveries: 1, place_visits: 1, challenges: 1, place_stops: 1 });
@@ -98,7 +98,7 @@ describe('export, then restore on a fresh install', () => {
     expect(await m.db.kvGet('outings:saved', [])).toHaveLength(1);
     expect(await m.db.kvGet('settings', null)).toEqual({ units: 'mi', defaultRole: 'passenger' });
     expect(m.store.store.get().purposePrefs.defaultPurpose).toBe('adventure');
-    expect(m.imp.summaryText(s)).toMatch(/^Restored 3 journeys, 4 road sections, 1 discovery, 1 place, 1 adventure, 1 saved outing, 1 board, 1 pin\. 1 of your own photo isn’t on this phone, and the backup file doesn’t contain photos themselves/);
+    expect(m.imp.summaryText(s)).toMatch(/^Restored 3 journeys, 4 road sections, 1 discovery, 1 place, 1 adventure, 1 saved outing, 1 board, 1 pin, your profile\. 1 of your own photo isn’t on this phone, and the backup file doesn’t contain photos themselves/);
   });
 
   test('restored journeys keep their roads: deleting one removes only roads no other journey explored', async () => {
@@ -188,3 +188,25 @@ describe('bad or damaged files', () => {
   });
 });
 
+test('moving to a new phone: what doesn’t come along is said before exporting and after restoring', async () => {
+  require('expo-sqlite').__resetAll();
+  let m = load();
+  await seed(m, 'u-1');
+  const db = await m.db.getDb();
+  await db.runAsync("UPDATE discoveries SET photos = ?", JSON.stringify([{ local: 'file:///old-phone/photos/falls.jpg' }]));
+  await m.db.kvSet('walk:steps', true);
+  await m.db.kvSet('autoTrack', { enabled: true, pausedUntil: null });
+  const file = JSON.stringify((await m.exp.exportData()).data);
+  require('expo-sqlite').__resetAll();
+  m = load();
+  const s = await m.imp.importBackup(m.imp.parseBackup(file));
+  // names, notes, purposes and pins are back (above); photos that lived only on the old phone are counted, not dropped quietly
+  expect(s).toMatchObject({ journeys: 3, discoveries: 1, pins: 1, photosMissing: 2 });
+  expect(m.imp.summaryText(s)).toMatch(/2 of your own photos aren’t on this phone/);
+  // the new phone hasn't been asked for these permissions, so they stay off, and the screen says to turn them on
+  expect(await m.db.kvGet('walk:steps', false)).toBe(false);
+  expect(await m.db.kvGet('autoTrack', null)).toBeNull();
+  const screen = require('fs').readFileSync('src/app/privacy.tsx', 'utf8') as string;
+  expect(screen).toMatch(/with your own photos and videos if you like/);
+  expect(screen).toMatch(/turn automatic recording and step counting on again/);
+});

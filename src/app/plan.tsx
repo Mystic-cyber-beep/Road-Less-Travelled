@@ -54,7 +54,7 @@ function Planner() {
   // where it starts and ends (kept between visits): your location and back, unless you choose
   const [ends, setEndsState] = useState<PlanEnds>({});
   const [here, setHere] = useState<LonLat | null>(null);
-  React.useEffect(() => { loadPlanEnds().then((e) => setEndsState(e ?? {})).catch(() => {}); getHere().then((p) => p && setHere(p)).catch(() => {}); }, []);
+  React.useEffect(() => { loadPlanEnds().then((e) => setEndsState(e ?? {})).catch(() => {}); getHere({ ask: false }).then((p) => p && setHere(p)).catch(() => {}); }, []);
   const setEnds = (e: PlanEnds) => { setEndsState(e); savePlanEnds(e).catch(() => {}); setResult(null); };
   React.useEffect(() => {
     kvGet<Partial<OutingPrefs> | null>('outings:prefs', null).then((p) => {

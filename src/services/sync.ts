@@ -359,7 +359,7 @@ async function restoreOwn(uid: string) {
   const sb = (await cloud())!;
   const db = await getDb();
   const pieces = await fetchAll<any>((a, b) => sb.from('explored_pieces').select('*').eq('user_id', uid).order('piece_id').range(a, b));
-  await insertPieces(uid, pieces, true);
+  await insertPieces(uid, pieces);
   const journeys = await fetchAll<any>((a, b) => sb.from('journeys').select('*').eq('user_id', uid).order('started_at').range(a, b));
   await inTransaction(async () => {
     for (const j of journeys) {
@@ -391,7 +391,7 @@ async function restoreOwn(uid: string) {
   }
 }
 
-async function insertPieces(uid: string, rows: any[], synced: boolean) {
+async function insertPieces(uid: string, rows: any[]) {
   const db = await getDb();
   await inTransaction(async () => {
     for (const r of rows) {
@@ -400,7 +400,26 @@ async function insertPieces(uid: string, rows: any[], synced: boolean) {
          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
          ON CONFLICT(user_id, piece_id) DO UPDATE SET times = MAX(times, excluded.times), last_at = MAX(last_at, excluded.last_at), first_at = MIN(first_at, excluded.first_at)`,
         uid, r.piece_id, r.way_id, r.seq, r.lon1, r.lat1, r.lon2, r.lat2, r.len, r.name, r.highway, r.unsealed ? 1 : 0,
-        ms(r.first_at), ms(r.last_at), r.times, synced ? 1 : 0,
+        ms(r.first_at), ms(r.last_at), r.times, 1,
+      );
+    }
+  });
+}
+
+/**
+ * All a family member's road needs to be drawn. When they drove it and how often is never asked for: the
+ * app says family can't see that, so it doesn't come to this phone at all.
+ */
+const FAMILY_ROAD = 'piece_id, way_id, seq, lon1, lat1, lon2, lat2, len, name, highway, unsealed';
+/** Adds the ones that are new. One already here is left exactly as it is (0 stands for "not known"). */
+async function insertFamilyRoads(member: string, rows: any[]) {
+  const db = await getDb();
+  await inTransaction(async () => {
+    for (const r of rows) {
+      await db.runAsync(
+        `INSERT OR IGNORE INTO explored (user_id, piece_id, way_id, seq, lon1, lat1, lon2, lat2, len, name, highway, unsealed, first_at, last_at, times, synced)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, 0, 1, 1)`,
+        member, r.piece_id, r.way_id, r.seq, r.lon1, r.lat1, r.lon2, r.lat2, r.len, r.name, r.highway, r.unsealed ? 1 : 0,
       );
     }
   });
@@ -445,16 +464,16 @@ async function pullFamily(uid: string) {
     const since = row?.synced_at ?? 0;
     const started = Date.now();
     const rows = await fetchAll<any>((a, b) =>
-      sb.from('explored_pieces').select('*').eq('user_id', m.userId).gt('updated_at', new Date(since - 60_000).toISOString()).order('updated_at').range(a, b),
+      sb.from('explored_pieces').select(FAMILY_ROAD).eq('user_id', m.userId).gt('updated_at', new Date(since - 60_000).toISOString()).order('updated_at').range(a, b),
     );
-    await insertPieces(m.userId, rows, true);
+    await insertFamilyRoads(m.userId, rows);
     // detect deletions (they deleted a journey): compare counts, refetch fully if different
     const { count } = await sb.from('explored_pieces').select('piece_id', { count: 'exact', head: true }).eq('user_id', m.userId);
     const localCount = (await db.getFirstAsync<{ n: number }>('SELECT COUNT(*) AS n FROM explored WHERE user_id = ?', m.userId))?.n ?? 0;
     if (count != null && count !== localCount) {
-      const all = await fetchAll<any>((a, b) => sb.from('explored_pieces').select('*').eq('user_id', m.userId).order('piece_id').range(a, b));
+      const all = await fetchAll<any>((a, b) => sb.from('explored_pieces').select(FAMILY_ROAD).eq('user_id', m.userId).order('piece_id').range(a, b));
       await db.runAsync('DELETE FROM explored WHERE user_id = ?', m.userId);
-      await insertPieces(m.userId, all, true);
+      await insertFamilyRoads(m.userId, all);
     }
     await db.runAsync('UPDATE members SET synced_at = ?, piece_count = ? WHERE user_id = ?', started, count ?? localCount, m.userId);
   }

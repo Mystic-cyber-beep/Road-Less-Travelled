@@ -14,7 +14,7 @@ const p = (uri: string) => uri.replace(/^file:\/\//, '');
 export async function getInfoAsync(uri: string) {
   try {
     const s = fs.statSync(p(uri));
-    return { exists: true, isDirectory: s.isDirectory(), size: s.size, uri };
+    return { exists: true, isDirectory: s.isDirectory(), size: s.size, uri, modificationTime: s.mtimeMs / 1000 };
   } catch {
     return { exists: false, isDirectory: false, uri };
   }
@@ -42,4 +42,40 @@ export async function deleteAsync(uri: string, o?: { idempotent?: boolean }) {
 }
 export async function readDirectoryAsync(uri: string) {
   return fs.readdirSync(p(uri));
+}
+
+export async function moveAsync({ from, to }: { from: string; to: string }) {
+  fs.mkdirSync(path.dirname(p(to)), { recursive: true });
+  fs.renameSync(p(from), p(to));
+}
+/** Free space on the phone: tests set g.__fsFree; writing through a file handle uses it up. */
+export const getFreeDiskStorageAsync = async () => g.__fsFree ?? 50e9;
+
+export const FileMode = { ReadWrite: 'rw', ReadOnly: 'r', WriteOnly: 'w', Append: 'wa', Truncate: 'wt' } as const;
+/** The newer File, as far as the app uses it: open for reading or writing a piece at a time. */
+export class File {
+  constructor(public uri: string) {}
+  open(mode: string) {
+    const fd = fs.openSync(p(this.uri), mode === 'r' ? 'r' : 'r+');
+    let at = 0;
+    g.__fsOpen = (g.__fsOpen ?? 0) + 1;
+    return {
+      get offset() { return at; },
+      set offset(v: number) { at = v; },
+      get size() { return fs.fstatSync(fd).size; },
+      async readBytes(n: number) {
+        g.__fsBiggest = Math.max(g.__fsBiggest ?? 0, n);
+        const b = Buffer.alloc(n), got = fs.readSync(fd, b, 0, n, at);
+        at += got;
+        return new Uint8Array(b.buffer, b.byteOffset, got).slice();
+      },
+      async writeBytes(b: Uint8Array) {
+        if (g.__fsFree != null) { if (b.length > g.__fsFree) throw new Error('No space left on device'); g.__fsFree -= b.length; }
+        g.__fsOnWrite?.();
+        fs.writeSync(fd, b, 0, b.length, at);
+        at += b.length;
+      },
+      close() { fs.closeSync(fd); g.__fsOpen--; },
+    };
+  }
 }

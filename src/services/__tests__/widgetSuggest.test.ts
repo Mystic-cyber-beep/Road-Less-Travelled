@@ -18,8 +18,11 @@ async function setup(tiles: Record<string, Place[]>, wish: { title: string; cate
   jest.resetModules();
   jest.doMock('../roadData', () => ({ overpassRequest: () => Promise.reject(new Error('offline')) })); // no network at all
   // these cases test the phone's own cache; the bundled catalogue has its own test below
-  if (!withCatalogue) jest.doMock('../../data/catalogue.json', () => ({ about: '', built: '', regions: [], places: [] }));
-  else jest.dontMock('../../data/catalogue.json');
+  // (both of its files: the picks have checked places near Grange too, such as Glenelg Beach)
+  for (const file of ['../../data/catalogue.json', '../../data/worldPicks.json']) {
+    if (!withCatalogue) jest.doMock(file, () => ({ about: '', built: '', regions: [], places: [] }));
+    else jest.dontMock(file);
+  }
   // the recommendation gate: a waterfall needs a reviewer, so these fixtures stand for reviewed places
   jest.doMock('../curation', () => ({ ...jest.requireActual('../curation'), curatedFor: (p: { wikidata?: string }) => (p.wikidata === 'Q1' || p.wikidata === 'Q2' ? { curation: { why: '', evidence: [] } } : null) }));
   const db = require('../../data/db') as typeof import('../../data/db');

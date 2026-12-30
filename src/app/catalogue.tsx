@@ -1,16 +1,17 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
-import { useLocalSearchParams } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import React, { useEffect, useMemo, useState } from 'react';
 import { FlatList, Linking, Pressable, View, useWindowDimensions } from 'react-native';
 import { FilterChips, StatusTag } from '../components/brand';
 import { Button, Card, Input, Row, T, ToggleRow } from '../components/ui';
 import { LonLat } from '../core/geo';
 import { PLACE_KINDS, PlaceKind, isChain } from '../core/places';
-import { CatalogueEntry, asPlace, catalogue, coverage, searchCatalogue, verified } from '../services/catalogue';
+import { CatalogueEntry, CatalogueQuery, asPlace, catalogue, coverage, searchCatalogue, similarInCatalogue, verified } from '../services/catalogue';
 import { getHere } from '../services/exploreActions';
 import { directionsTo, showPlaceOnMap } from '../services/placeActions';
 import { PinButton } from '../components/PinButton';
+import { SearchHelp } from '../components/SearchHelp';
 import { mapState } from '../state/mapState';
 import { fmtKm, radius, useTheme } from '../theme';
 
@@ -36,12 +37,20 @@ export default function Catalogue() {
   const [photo, setPhoto] = useState(false);
   const [here, setHere] = useState<LonLat | null>(null);
   const [showCoverage, setShowCoverage] = useState(false);
-  useEffect(() => { getHere().then((h) => setHere(h ?? (mapState.zoom >= 8 ? mapState.center : null))).catch(() => {}); }, []);
+  useEffect(() => { getHere({ ask: false }).then((h) => setHere(h ?? (mapState.zoom >= 8 ? mapState.center : null))).catch(() => {}); }, []);
 
-  const list = useMemo(() => searchCatalogue({
-    text, region: region === 'all' ? undefined : region, kinds: group === 'all' ? undefined : GROUPS[group].kinds,
-    tier: onlyVerified ? 'verified' : 'all', photo, near: here ?? undefined,
-  }, 300), [text, region, group, onlyVerified, photo, here]);
+  const { list, note } = useMemo(() => {
+    const ask: CatalogueQuery = {
+      text, region: region === 'all' ? undefined : region, kinds: group === 'all' ? undefined : GROUPS[group].kinds,
+      tier: onlyVerified ? 'verified' : 'all', photo, near: here ?? undefined,
+    };
+    const typed = text.trim(), found = searchCatalogue(ask, 300);
+    if (found.length || typed.length < 2) return { list: found, note: null };
+    const similar = similarInCatalogue(ask);
+    const filtered = region !== 'all' || group !== 'all' || onlyVerified || photo;
+    return { list: similar, note: similar.length ? `Nothing called exactly “${typed}”. Is it one of these?`
+      : `Nothing found for “${typed}” in this list. ${filtered ? 'Check the spelling, take off a filter, or search the whole map.' : 'Check the spelling, or search the whole map.'}` };
+  }, [text, region, group, onlyVerified, photo, here]);
 
   const header = (
     <View style={{ gap: 10, paddingTop: 12 }}>
@@ -53,7 +62,9 @@ export default function Catalogue() {
         </Pressable>
         {showCoverage ? <CoverageTable /> : null}
       </Card>
-      <View style={{ marginHorizontal: 16 }}><Input placeholder="Search places" value={text} onChangeText={setText} accessibilityLabel="Search the catalogue" /></View>
+      <View style={{ marginHorizontal: 16, gap: 8 }}><Input placeholder="Search places" value={text} onChangeText={setText} accessibilityLabel="Search the catalogue" autoCorrect={false} spellCheck={false} autoComplete="off" returnKeyType="search" />
+        <SearchHelp note={note} spellings={[]} onRetry={() => {}} onSpelling={() => {}} />
+        {note ? <Button title="Search the whole map" icon="search" kind="secondary" size="sm" onPress={() => router.push({ pathname: '/search', params: { from: text.trim() } })} /> : null}</View>
       <FilterChips<Group> value={group} onChange={setGroup} options={[
         { key: 'all', label: 'Everything', icon: 'apps' },
         ...(Object.keys(GROUPS) as Exclude<Group, 'all'>[]).map((k) => ({ key: k, label: GROUPS[k].label, icon: GROUPS[k].icon })),

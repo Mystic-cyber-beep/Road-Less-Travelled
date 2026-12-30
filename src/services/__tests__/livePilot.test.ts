@@ -9,7 +9,7 @@ const load = (env: Record<string, string>) => {
 test('only a build made for the test gets the screens; nothing else unfinished comes with them', () => {
   expect(load({ EXPO_PUBLIC_STORE: '1' }).r.SHOW.live).toBe(false);
   const { SHOW } = load({ EXPO_PUBLIC_STORE: '1', EXPO_PUBLIC_LIVE_PILOT: '1' }).r;
-  expect(SHOW).toEqual({ community: false, live: true, testTools: false, trips: false, planned: false });
+  expect(SHOW).toEqual({ community: false, live: true, testTools: false, trips: false, workReport: false, planned: false });
 });
 
 test('switched off, or signed out, it says so and never falls back to made-up people', async () => {
