@@ -37,7 +37,7 @@ export const OpeningMap = memo(function OpeningMap({ here, km, list, picked, wid
   useEffect(() => { if (view === first.current) return; if (still) cam.current?.jumpTo(view); else cam.current?.easeTo({ ...view, duration: 450, easing: 'ease' }); }, [view, still]);
   const ring = useMemo((): GeoJSON.FeatureCollection => ({ type: 'FeatureCollection', features: [{ type: 'Feature', properties: {}, geometry: { type: 'Polygon', coordinates: [circle(here, Math.max(0.3, km) * 1000)] } }] }), [here, km]);
   return (
-    <View style={{ width, height, backgroundColor: t.cardAlt }} accessible accessibilityRole="image" accessibilityLabel={`Map of how far you could go: about ${Math.round(km)} kilometres`}>
+    <View style={{ width, height, backgroundColor: t.cardAlt }} accessibilityLabel={`Map of how far you could go: about ${Math.round(km)} kilometres`}>
       <Map style={{ flex: 1 }} mapStyle={mapStyle} onDidFailLoadingMap={onDidFailLoadingMap} logo={false} attribution={false} compass={false} scaleBar={false} dragPan={false} touchZoom={false} doubleTapZoom={false} touchRotate={false} touchPitch={false}>
         <Camera ref={cam} initialViewState={first.current} />
         <MapSource id="reach" data={ring}>
@@ -48,7 +48,7 @@ export const OpeningMap = memo(function OpeningMap({ here, km, list, picked, wid
         {photosFor(list, km).sort((a, b) => Number(a.gem.place.id === picked) - Number(b.gem.place.id === picked)).map((f) => {
           const on = f.gem.place.id === picked, s = on ? 72 : 48;
           return (
-            <Marker key={f.gem.place.id} id={`reach-${f.gem.place.id}`} lngLat={f.gem.place.lonlat} anchor="center" onPress={() => onPick(f)}>
+            <Marker key={f.gem.place.id} accessibilityLabel={f.gem.place.name ?? undefined} id={`reach-${f.gem.place.id}`} lngLat={f.gem.place.lonlat} anchor="center" onPress={() => onPick(f)}>
               <View style={{ width: s, height: s, borderRadius: 14, overflow: 'hidden', borderWidth: 3, borderColor: on ? t.cta : '#fff', backgroundColor: '#fff', transform: [{ rotate: on ? '0deg' : `${(f.gem.place.id.length % 5) * 3 - 6}deg` }] }}>
                 <Image source={f.photo!.asset ?? { uri: f.photo!.uri }} style={{ flex: 1 }} contentFit="cover" cachePolicy="disk" onError={() => onLost(f)} />
               </View>
