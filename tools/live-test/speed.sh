@@ -11,6 +11,8 @@ mark() { echo "$(adb shell date +%s.%N | tr -d '\r') $*" >> "$S/marks.txt"; }
 : > "$S/marks.txt"
 frames() { adb shell dumpsys gfxinfo $ID > "$S/frames-$1.txt"; }
 memory() { mark "memory $1"; adb shell dumpsys meminfo $ID > "$S/memory-$1.txt"; }
+# which part of the app owns its memory: the names the phone gives each piece (scudo: pictures and native code, dalvik: Java, hermes: JavaScript)
+parts() { adb shell "su 0 cat /proc/$PID/smaps" 2>/dev/null | tr -d '\r' > "$S/smaps.tmp"; python3 "$HERE/speed.py" --parts "$S/smaps.tmp" > "$S/parts-$1.txt"; rm -f "$S/smaps.tmp"; }
 find_tab() { for i in 1 2 3 4 5 6; do adb shell uiautomator dump /sdcard/speed.xml > /dev/null 2>&1; adb pull /sdcard/speed.xml "$S/screen.xml" > /dev/null 2>&1; python3 "$HERE/../widget-host/ui.py" "$S/screen.xml" "#tab-$1" && return; sleep 3; done; return 1; }
 
 for n in 1 2 3 4; do # the first one warms the phone up and isn't counted
@@ -33,11 +35,14 @@ frames tabs
 press feed; sleep 8; adb shell dumpsys gfxinfo $ID reset > /dev/null; mark "scroll"
 for i in $(seq 1 14); do up; sleep 1; done; for i in $(seq 1 6); do down; sleep 1; done
 mark "scrolled"; frames feed; adb exec-out screencap -p > "$S/feed.png"
-memory early
+memory early; parts early; ROUND=0
 while [ $(( $(date +%s) - T0 )) -lt 600 ]; do
   for t in $TABS; do press $t; sleep 3; [ $t = home ] || { up; sleep 1; up; sleep 1; down; sleep 1; }; done
+  ROUND=$((ROUND + 1)); adb shell dumpsys meminfo $ID > "$S/memory-round-$ROUND.txt"
 done
-sleep 5; memory late; mark end
+sleep 5; memory late; parts late; mark end
+# what only looked used: Android is asked to clear up what nothing needs any more, then it is read again (never judged)
+adb shell "su 0 kill -10 $PID" > /dev/null 2>&1; sleep 8; adb shell dumpsys meminfo $ID > "$S/memory-tidied.txt"; parts tidied
 [ "$(adb shell pidof $ID | tr -d '\r')" = "$PID" ] && echo same > "$S/process.txt" || echo restarted > "$S/process.txt"
 adb exec-out screencap -p > "$S/end.png"
 kill $L

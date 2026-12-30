@@ -21,6 +21,7 @@ import { usePendingImports } from '../../services/linkImports';
 import { createBoard, refreshPins, sortBoards, summarise, usePins } from '../../services/pins';
 import { mapState } from '../../state/mapState';
 import { toast } from '../../state/store';
+import { useWallScroll } from '../../services/wallScroll';
 import { usePinCovers } from '../../services/pinCovers';
 import { hasKnownPhoto } from '../../services/placeGallery';
 import { useTheme } from '../../theme';
@@ -46,7 +47,7 @@ export default function PinsScreen({ asTab }: { asTab?: boolean } = {}) {
   const [here, setHere] = useState<LonLat | null>(mapState.userPos);
   const [near, setNear] = useState(false);
   const [finding, setFinding] = useState(false);
-  const [most, setMost] = useState(PAGE);
+  const [most, setMost] = useState(PAGE), scroll = useWallScroll();
   useFocusEffect(useCallback(() => { refreshPins().catch(() => {}); if (mapState.userPos) setHere(mapState.userPos); }, []));
 
   const boards = useMemo(() => sortBoards(s).map((b) => summarise(s, b)), [s.boards, s.pins, s.entries]);
@@ -69,6 +70,7 @@ export default function PinsScreen({ asTab }: { asTab?: boolean } = {}) {
   };
   // a long wall is put up a screen or two at a time, as you get to it
   const more = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
+    scroll.onScroll(e);
     const { contentOffset: o, contentSize: c, layoutMeasurement: l } = e.nativeEvent;
     if (look === 'places' && most < wall.length && o.y + l.height * 2 > c.height) setMost((m) => m + PAGE);
   };
@@ -79,11 +81,11 @@ export default function PinsScreen({ asTab }: { asTab?: boolean } = {}) {
   const sorts = n > 3; // with only a few there is nothing to sort
   return (
     <View style={{ flex: 1, backgroundColor: t.bg }}>
-      <ScrollView onScroll={more} scrollEventThrottle={100} contentContainerStyle={{ paddingBottom: (asTab ? clear : 48) }}>
+      <ScrollView onLayout={scroll.onLayout} onScroll={more} scrollEventThrottle={100} contentContainerStyle={{ paddingBottom: (asTab ? clear : 48) }}>
         {asTab ? <ScreenHeader plain title="My Pins" subtitle={line} right={add} /> : (
           <Row style={{ paddingHorizontal: 16, paddingTop: 12, justifyContent: 'space-between' }}><T style={{ fontWeight: '700', flex: 1 }}>{line}</T><SquareButton icon="add" label="Add a place or a board" onPress={() => setSheet('add')} /></Row>
         )}
-        <View style={{ padding: 16, paddingTop: 10, gap: 14 }}>
+        <View onLayout={scroll.onBox} style={{ padding: 16, paddingTop: 10, gap: 14 }}>
           {pending.length ? <BigRow icon="location" title={pending.length === 1 ? 'One saved link needs its place' : `${pending.length} saved links need their place`} sub="Show us where, and it joins your wall" onPress={() => setSheet('find')} /> : null}
           {n || boards.length ? <Segmented<Look> value={look} onChange={setLook} options={[{ key: 'places', label: 'Photos' }, { key: 'boards', label: 'Boards' }, { key: 'map', label: 'Map' }]} /> : null}
 
@@ -101,7 +103,7 @@ export default function PinsScreen({ asTab }: { asTab?: boolean } = {}) {
                     <Button title={near ? 'Newest first' : 'Near me now'} icon={near ? 'time-outline' : 'locate'} kind="secondary" size="sm" loading={finding} onPress={nearMe} />
                   </Row>
                 ) : null}
-                <PinWall pins={wall.slice(0, most)} width={w} here={here} onOpen={setOpen} />
+                <PinWall scroll={scroll} pins={wall.slice(0, most)} width={w} here={here} onOpen={setOpen} />
                 <Credit />
               </>
             ) : (

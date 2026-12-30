@@ -17,6 +17,7 @@ import { fmtDuration } from '../../core/outings';
 import { Board, BoardDay, Pin, centreOf, dayEstimate, itinerary, pinLabel } from '../../core/pins';
 import { PinsState, addDay, assignToDay, boardPins, deleteBoard, deleteDay, moveInItinerary, renameDay, summarise, updateBoard, usePins } from '../../services/pins';
 import { makeTrip } from '../../services/tripStories';
+import { useWallScroll } from '../../services/wallScroll';
 import { mapState } from '../../state/mapState';
 import { store, toast } from '../../state/store';
 import { fmtKm, radius, useTheme } from '../../theme';
@@ -33,7 +34,7 @@ export default function BoardScreen() {
   const board = s.boards.find((b) => b.id === id) ?? null;
   const pins = useMemo(() => (board ? boardPins(s, board.id) : []), [s, board]);
   const [tab, setTab] = useState<View_>(view ?? 'photos');
-  const [menu, setMenu] = useState<Pin | null>(null);
+  const [menu, setMenu] = useState<Pin | null>(null), scroll = useWallScroll();
   const [editing, setEditing] = useState(false);
   const [more, setMore] = useState(false);
   useEffect(() => {
@@ -64,9 +65,9 @@ export default function BoardScreen() {
 
   return (
     <View style={{ flex: 1, backgroundColor: t.bg }}>
-      <ScrollView contentContainerStyle={{ paddingBottom: 56 }}>
+      <ScrollView onLayout={scroll.onLayout} onScroll={scroll.onScroll} scrollEventThrottle={100} contentContainerStyle={{ paddingBottom: 56 }}>
         {pins.length ? <View style={{ alignItems: 'center', paddingTop: 18 }}><PrintStack pins={pins} cover={cover} width={Math.min(width * 0.78, 420)} height={Math.round(Math.min(width * 0.56, 300))} /></View> : null}
-        <View style={{ padding: 16, gap: 16 }}>
+        <View onLayout={scroll.onBox} style={{ padding: 16, gap: 16 }}>
           <View style={{ paddingHorizontal: 4 }}>
             <BigTitle width={width - 40} max={48}>{board.name}</BigTitle>
             <T style={{ fontWeight: '700' }}>{facts}</T>
@@ -86,7 +87,7 @@ export default function BoardScreen() {
                 <Button title="Paste a link" kind="secondary" onPress={() => router.push('/add-link')} />
               </View>} />
           ) : tab === 'photos' ? (
-            <><PinWall pins={pins} width={width - 32} here={mapState.userPos} onOpen={setMenu} /><Credit /></>
+            <><PinWall scroll={scroll} pins={pins} width={width - 32} here={mapState.userPos} onOpen={setMenu} /><Credit /></>
           ) : tab === 'map' ? (
             <PinsMap pins={pins} width={width - 32} height={Math.max(320, winH * 0.52)} onOpen={setMenu} />
           ) : (
