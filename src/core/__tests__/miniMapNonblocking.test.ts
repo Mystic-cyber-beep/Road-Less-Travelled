@@ -1,4 +1,5 @@
-import { renderMiniMap, renderMiniMapAsync } from '../miniMap';
+import { inflateSync } from 'node:zlib';
+import { renderMiniMap, renderMiniMapAsync, toBase64, toBase64Async } from '../miniMap';
 
 // Regression for the Samsung freeze (24 Dec 2026): drawing the four widget maps in one go
 // blocked the app's JavaScript for many seconds on a phone with lots of explored roads, so taps
@@ -32,4 +33,12 @@ test('widget map drawing never blocks taps for long, and draws the same map', as
   // a computer is ~10× faster than a phone: 12 ms slices here stay well under a frame or two there
   expect(longest).toBeLessThan(120);
   expect(Buffer.from(png).equals(Buffer.from(renderMiniMap(input)))).toBe(true);
+}, 60_000);
+
+test('packed a band at a time, it is still a whole picture', async () => {
+  const png = Buffer.from(renderMiniMap(input)), data: Buffer[] = [];
+  for (let i = 8; i < png.length; i += 12 + png.readUInt32BE(i)) if (png.toString('latin1', i + 4, i + 8) === 'IDAT') data.push(png.subarray(i + 8, i + 8 + png.readUInt32BE(i)));
+  expect(data.length).toBeGreaterThan(0);
+  expect(inflateSync(Buffer.concat(data)).length).toBe((720 * 4 + 1) * 340);
+  expect(await toBase64Async(png)).toBe(toBase64(png));
 }, 60_000);
