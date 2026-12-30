@@ -1,5 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
-import React, { ReactNode, useState } from 'react';
+import React, { useState } from 'react';
 import { Image } from 'expo-image';
 import { Linking, Pressable, View } from 'react-native';
 import { router } from 'expo-router';
@@ -15,7 +15,7 @@ import { T } from './ui';
  * A place's real, licensed photo with its credit; otherwise (no verified photo, offline, still
  * loading, or it failed to load) an illustration that's clearly labelled as one.
  */
-export function PlacePhoto({ place, width, height, onPress, onLongPress, onlyPhoto, radius = 0, avoid, noCount, compact, sub, generic, bareCredit, shade }: { /** drawn over the photo and under its credit */ shade?: ReactNode; /** a full-screen photo with its own shade: the credit is a plain line, in from the edge */ bareCredit?: boolean; noCount?: boolean; place: Place; width: number; height: number; onPress?: () => void; onLongPress?: () => void; onlyPhoto?: boolean; radius?: number; avoid?: string | null;
+export function PlacePhoto({ place, width, height, onPress, onLongPress, onlyPhoto, radius = 0, avoid, noCount, compact, sub, generic }: { noCount?: boolean; place: Place; width: number; height: number; onPress?: () => void; onLongPress?: () => void; onlyPhoto?: boolean; radius?: number; avoid?: string | null;
   /** no photo: a small branded name card instead of a big illustration (boards, lists) */
   compact?: boolean; sub?: string; generic?: boolean }) {
   const gallery = usePlaceGallery(place);
@@ -43,7 +43,6 @@ export function PlacePhoto({ place, width, height, onPress, onLongPress, onlyPho
           <SceneArt motif={art.motif} palette={art.palette} width={width} height={height} />
         )}
       </Pressable>
-      {show ? shade : null}
       {show && !noCount && gallery.length > 1 ? (
         <Pressable onPress={gallery0} hitSlop={10} accessibilityRole="button" accessibilityLabel={`See all ${gallery.length} photos`}
           style={{ position: 'absolute', right: 8, bottom: width < 200 ? 40 : 30, backgroundColor: '#0000008C', borderRadius: 10, paddingHorizontal: 8, paddingVertical: 4, flexDirection: 'row', alignItems: 'center', gap: 4 }}>
@@ -54,8 +53,8 @@ export function PlacePhoto({ place, width, height, onPress, onLongPress, onlyPho
       {show ? (
         <Pressable onPress={() => (photo.link ? Linking.openURL(photo.link) : open?.())} accessibilityRole="link"
           accessibilityLabel={`${photo.credit}.${photo.link ? ' Opens the photo’s page and licence.' : ''}`}
-          style={bareCredit ? { position: 'absolute', right: 20, bottom: 6, left: 20 } : { position: 'absolute', right: 0, bottom: 0, left: 0, backgroundColor: '#0000008C', paddingHorizontal: 10, paddingVertical: 4 }}>
-          <T numberOfLines={width < 200 ? 2 : 1} cap={1.5} style={bareCredit ? { color: '#fff', fontSize: 12, lineHeight: 16 } : { color: '#fff', fontSize: width < 200 ? 9 : 10.5, fontWeight: '600' }}>
+          style={{ position: 'absolute', right: 0, bottom: 0, left: 0, backgroundColor: '#0000008C', paddingHorizontal: 10, paddingVertical: 4 }}>
+          <T numberOfLines={width < 200 ? 2 : 1} cap={1.5} style={{ color: '#fff', fontSize: width < 200 ? 9 : 10.5, fontWeight: '600' }}>
             {width < 200 ? photo.short : photo.credit}
           </T>
         </Pressable>
