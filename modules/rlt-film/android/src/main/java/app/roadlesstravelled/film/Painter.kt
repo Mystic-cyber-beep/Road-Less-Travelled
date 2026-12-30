@@ -272,6 +272,7 @@ class Painter(private val plan: JSONObject, private val pictures: (String, Boole
     fun face(i: Int) = art.getString(i % dirs + step).let { u -> small.getOrPut(u) { pictures(u, false) } }
     val z = if (walks) 20f else plan.optDouble("car", 29.0).toFloat() * 0.57f; val lift = if (walks) z * 0.42f else 0f; val low = i2(turn / each); val part = turn / each - low
     fill.color = 0x30000000; c.drawOval(RectF(px - z * (if (walks) 0.3f else 0.6f), py - z * 0.1f + 3, px + z * (if (walks) 0.3f else 0.6f), py + z * 0.24f + 3), fill)
+    if (look.getBoolean("night")) for (i in 4 downTo 1) { fill.color = alpha(words, 0.085f); c.drawCircle(px, py - lift * 0.6f, z * (0.45f + i * 0.2f), fill) } // a little light round it, or it is lost on a dark map
     if (walks) { face(Math.round(turn / each))?.let { c.drawBitmap(it, null, RectF(px - z, py - z - lift, px + z, py + z - lift), smooth) }; return }
     // there are 16 pictures of it. The two nearest, each turned by what is left over, one fading into the other: it never snaps round
     val swap = soft((part - 0.1f) / 0.8f)
@@ -345,7 +346,7 @@ class Painter(private val plan: JSONObject, private val pictures: (String, Boole
     }
     val hit = soft((t - 1_250) / 450f); val day = x.getString("day")
     if (hit > 0f && day.isNotEmpty()) {
-      c.save(); c.translate(if (stamped) pad + pw - 82f else pad + pw - 44f, pad + ph + (if (stamped) 45f else 6f)); c.rotate(-12f)
+      c.save(); c.translate(if (stamped) pad + pw - 82f else pad + pw - 44f, pad + ph + (if (stamped) 45f else -40f)); c.rotate(-12f)
       val col = alpha(INK, 0.78f * hit); if (!stamped) { fill.color = alpha(CARD, 0.92f * hit); c.drawCircle(0f, 0f, 30f, fill) }
       stroke.color = col; stroke.strokeWidth = 1.6f; c.drawCircle(0f, 0f, 27f, stroke); stroke.strokeWidth = 1f; c.drawCircle(0f, 0f, 18f, stroke)
       val round = "ROAD LESS TRAVELLED  •  "; set(plain, 6f); ink.textSize = 6f * 128f / ink.measureText(round); ink.color = col
