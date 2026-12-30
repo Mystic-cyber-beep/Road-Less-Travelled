@@ -26,6 +26,10 @@ on:
         description: 'Only check what the App Store Connect key may do (read-only)'
         type: boolean
         default: false
+      beta_review:
+        description: 'Only send this uploaded build number to Apple for private beta review (needs the owner to have said yes to that build)'
+        type: string
+        default: ''
       archive_run:
         description: 'With testflight: sign the archive kept by this earlier run ID instead of building again'
         type: string
@@ -74,8 +78,25 @@ jobs:
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
         run: node tools/ios/check-key.mjs
 
+  beta-review:
+    if: github.event_name == 'workflow_dispatch' && inputs.beta_review
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Private beta review for one build
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+          BUILD: ${{ inputs.beta_review }}
+        run: node tools/ios/beta-review.mjs "$BUILD" docs/store/BETA_NOTES.txt
+
   ipa:
-    if: github.event_name != 'workflow_dispatch' || !(inputs.register_ids || inputs.check_key || inputs.testflight)
+    if: github.event_name != 'workflow_dispatch' || !(inputs.register_ids || inputs.check_key || inputs.testflight || inputs.beta_review)
     runs-on: macos-26
     timeout-minutes: 90
     env:
