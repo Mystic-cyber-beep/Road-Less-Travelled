@@ -18,6 +18,19 @@ describe('the version for the stores', () => {
     expect(Object.values(load().SHOW)).toEqual([true, true, true, true, true]);
   });
 
+  it('the poster maps are off unless a test build asks for them, and never in the stores', () => {
+    const load = (env: Record<string, string>) => {
+      const was = { ...process.env };
+      delete process.env.EXPO_PUBLIC_STORE; delete process.env.EXPO_PUBLIC_POSTER; Object.assign(process.env, env);
+      let on = true;
+      jest.isolateModules(() => { on = require('../config/release').POSTER_MAPS; });
+      delete process.env.EXPO_PUBLIC_STORE; delete process.env.EXPO_PUBLIC_POSTER; Object.assign(process.env, was);
+      return on;
+    };
+    expect([load({}), load({ EXPO_PUBLIC_POSTER: '1' }), load({ EXPO_PUBLIC_POSTER: '1', EXPO_PUBLIC_STORE: '1' })]).toEqual([false, true, false]);
+    for (const w of ['android', 'ios']) expect(read(`.github/workflows/${w}.yml`)).not.toMatch(/EXPO_PUBLIC_POSTER/); // the lead turns it on
+  });
+
   it('every screen of an unfinished part is closed off by the router, not only its buttons', () => {
     const layout = read('src/app/_layout.tsx');
     const closed = (guard: string) => [...(layout.match(new RegExp(`<Stack\\.Protected guard=\\{SHOW\\.${guard}\\}>([\\s\\S]*?)</Stack\\.Protected>`)) ?? ['', ''])[1].matchAll(/name="([^"]+)"/g)].map((m) => m[1]);

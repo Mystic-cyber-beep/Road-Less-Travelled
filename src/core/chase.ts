@@ -65,7 +65,7 @@ export interface Cam { center: LonLat; zoom: number; bearing: number; pitch: num
 export function chaseZoom(p: ChasePath, speed: Speed, width: number): number {
   const lat = p.item.pts[0].p[1], v = (p.run[p.run.length - 1] / Math.max(1, p.item.len / 1000)) * speed;
   if (isSmall(p)) return Math.max(17.5, Math.min(20, zoomFor(Math.max(p.span, 12) / (width * 0.44), lat)));
-  const pace = zoomFor(Math.max(0.1, v) / (p.onFoot ? 62 : 72), lat); // points a second: brisk, but the eye can follow
+  const pace = zoomFor(Math.max(0.1, v) / (p.onFoot ? 48 : 72), lat); // points a second: brisk, but the eye can follow
   return p.onFoot ? Math.max(15.5, Math.min(18.6, pace)) : Math.max(10.5, Math.min(16.2, pace));
 }
 

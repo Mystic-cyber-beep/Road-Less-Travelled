@@ -22,7 +22,7 @@ export function PosterPicker() {
     </Pressable>
   );
   return (
-    <Section title="Map look"><View style={{ gap: 10 }}>
+    <Section title="Map look"><View style={{ gap: 10, marginBottom: 14 }}>
       {LOOKS.map((l) => card(l.id, l.name, l.blurb, l))}
       {card('plain', 'Everyday map', 'The map as it was, light or dark with the app', null)}
     </View></Section>
