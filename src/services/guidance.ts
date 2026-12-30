@@ -1,7 +1,9 @@
 import { useSyncExternalStore } from 'react';
 import { LonLat } from '../core/geo';
 import { Watch, movingUntil, newWatch, stepWatch } from '../core/moving';
-import { NavFix, NavState, NavView, RoutePlan, asked, newNav, planOf, rerouted, stepNav, viewNav, wantsRoute } from '../core/navigation';
+import { Again, Heard, heardNothing, nextWords } from '../core/navVoice';
+import { NavFix, NavState, NavView, RoutePlan, asked, newNav, planOf, rerouted, stepNav, unanswered, viewNav, wantsRoute } from '../core/navigation';
+import { fmtKm } from '../core/units';
 import { Route } from '../core/navigation';
 import { NoRoute, RouteProvider, getRoute, routeProvider } from './routing';
 
@@ -10,27 +12,40 @@ import { NoRoute, RouteProvider, getRoute, routeProvider } from './routing';
  * doesn't start, stop or read a recording, and a recording doesn't know about it. The route stays on the
  * phone (in memory only) whatever happens to the signal, and is forgotten when guidance ends.
  */
-export interface Trip { name: string; /** a checked car park or entrance, or the place itself */ to: LonLat; /** what the arrival point is, when it was checked */ arrival?: string }
+export interface Trip { name: string; /** a checked car park or entrance, or the place itself */ to: LonLat; /** what the arrival point is, when it was checked */ arrival?: string; walk?: boolean }
 export interface Guidance {
   trip: Trip; plan: RoutePlan; nav: NavState; view: NavView;
   /** the car is moving: nothing on the screen can be pressed */
   moving: boolean;
   /** what happened to the last new route asked for */
-  again: 'no' | 'asking' | 'failed' | 'new';
+  again: Again;
+  /** the last new route failed for want of a connection */
+  offline: boolean;
+  /** the person said yes, before leaving, to a new route being looked for by itself */
+  auto: boolean;
+  /** what a voice would have said last, and how many things it has said */
+  line: string | null; lines: number;
   problem: string | null;
 }
 let g: Guidance | null = null, watch: Watch = newWatch(), last: NavFix | null = null, stopWatching: (() => void) | null = null;
+let heard: Heard = heardNothing();
 let asking: AbortController | null = null, by: RouteProvider | null = null;
 const subs = new Set<() => void>();
 const set = (x: Guidance | null) => { g = x; subs.forEach((f) => f()); };
 export const guidance = () => g;
 export const useGuidance = () => useSyncExternalStore((f) => { subs.add(f); return () => { subs.delete(f); }; }, guidance, guidance);
 
-export function startGuidance(trip: Trip, route: Route, provider: RouteProvider | null = routeProvider(), now = Date.now()): void {
+/**
+ * `auto`: asking for a new route tells the route service where the car is. So it only happens by itself
+ * when the person has agreed to that before setting out; otherwise it waits for `askAgain`, a button.
+ * A route the phone works out tells nobody, so then it just happens.
+ */
+export function startGuidance(trip: Trip, route: Route, o: { by?: RouteProvider | null; auto?: boolean; now?: number } = {}): void {
+  const now = o.now ?? Date.now();
   endGuidance();
   const plan = planOf(route, trip.to), nav = newNav();
-  by = provider; watch = newWatch(); last = null;
-  set({ trip, plan, nav, view: viewNav(plan, nav, now), moving: false, again: 'no', problem: null });
+  by = o.by === undefined ? routeProvider() : o.by; heard = heardNothing(); watch = newWatch(); last = null;
+  set({ trip, plan, nav, view: viewNav(plan, nav, now), moving: false, again: 'no', offline: false, auto: !!by && (!!o.auto || !!by.onPhone), line: null, lines: 0, problem: null });
   listen();
 }
 export function endGuidance(): void {
@@ -55,36 +70,54 @@ export function onFix(f: NavFix, now = Date.now()): void {
   watch = stepWatch(watch, { t: f.t, lat: f.lonlat[1], lon: f.lonlat[0], speed: f.speed, acc: f.acc });
   last = f;
   const nav = stepNav(g.plan, g.nav, f);
-  g = { ...g, nav, problem: null, again: nav.phase === 'following' && g.again === 'failed' ? 'no' : g.again };
+  g = { ...g, nav, problem: null, again: (nav.phase === 'following' && g.again === 'failed') || (nav.phase === 'off' && g.nav.phase !== 'off') ? 'no' : g.again };
   tick(now);
 }
 /** Time passing with no reading is news too: the position shown gets old. */
 export function tick(now: number): void {
   if (!g) return;
-  set({ ...g, view: viewNav(g.plan, g.nav, now), moving: now < movingUntil(watch.fastAt, last?.t ?? null) });
-  if (by && last && !asking && wantsRoute(g.nav, now)) reroute(last, now);
+  const view = viewNav(g.plan, g.nav, now);
+  speak({ ...g, view, moving: now < movingUntil(watch.fastAt, last?.t ?? null) });
+  if (g.auto && by && last && !asking && wantsRoute(g.nav, now)) reroute(last, now);
+}
+export const thereWords = (x: Pick<Guidance, 'nav' | 'trip'>): string => (x.nav.short ? `The road ends here. ${x.trip.name} is ${fmtKm(x.nav.short)} from here` : `You’re at ${x.trip.arrival ?? x.trip.name}`);
+/** Everything shown goes through here, so what would be said always matches it. */
+function speak(x: Guidance) {
+  const r = nextWords(x.view, last?.speed ?? null, heard, { again: x.again, there: thereWords(x), auto: x.auto, offline: x.offline, walk: x.trip.walk, onPhone: !!by?.onPhone });
+  heard = r.heard;
+  set(r.text ? { ...x, line: r.text, lines: x.lines + 1 } : x);
 }
 
+/** Can a new route be asked for with the button: off the route, somewhere to ask, and a position that is current? */
+export const canAsk = (x: Guidance, now = Date.now()): boolean => !!by && x.view.phase === 'off' && x.again !== 'asking' && !!last && now - last.t < 60_000;
+export const onPhone = (): boolean => !!by?.onPhone;
+export function askAgain(now = Date.now()): void { if (g && !asking && canAsk(g, now)) reroute(last!, now); }
+
 async function reroute(f: NavFix, now: number) {
-  const from = g!, ctrl = (asking = new AbortController());
-  set({ ...from, nav: asked(from.nav, now), again: 'asking' });
+  const began = Date.now(), from = g!, ctrl = (asking = new AbortController());
+  speak({ ...from, nav: asked(from.nav, now), again: 'asking' });
   try {
-    const route = await getRoute({ from: f.lonlat, to: from.trip.to, heading: (f.speed ?? 0) > 3 ? f.heading : null }, ctrl.signal, by);
+    const route = await getRoute({ from: f.lonlat, to: from.trip.to, walk: from.trip.walk, again: true, heading: (f.speed ?? 0) > 3 ? f.heading : null }, ctrl.signal, by);
     if (ctrl.signal.aborted || !g) return;
     // back on the old route while waiting for the answer: keep it
-    if (g.nav.phase !== 'off') { set({ ...g, again: 'no' }); return; }
-    const plan = planOf(route, g.trip.to), nav = rerouted(g.nav, now);
-    set({ ...g, plan, nav, view: viewNav(plan, nav, now), again: 'new' });
-  } catch {
-    if (!ctrl.signal.aborted && g) set({ ...g, again: 'failed' }); // the route already here stays
+    if (g.nav.phase !== 'off') { speak({ ...g, again: 'no', offline: false }); return; }
+    // the car has moved on since it asked: start from where it is now, not with "head to the route"
+    const plan = planOf(route, g.trip.to), at = last ?? f, nav = stepNav(plan, rerouted(g.nav, now), at);
+    speak({ ...g, plan, nav, view: viewNav(plan, nav, at.t), again: 'new', offline: false });
+  } catch (e) {
+    if (ctrl.signal.aborted || !g) return;
+    const offline = e instanceof NoRoute && e.why === 'offline';
+    speak({ ...g, nav: offline ? unanswered(g.nav, now + (Date.now() - began)) : g.nav, again: 'failed', offline }); // the route already here stays
   } finally { if (asking === ctrl) asking = null; }
 }
 
 /** In plain words, for the preview. */
-export const whyNoRoute = (e: unknown): string => {
+export const whyNoRoute = (e: unknown, by?: RouteProvider | null, walk?: boolean): string => {
   const why = e instanceof NoRoute ? e.why : 'offline';
+  if (why === 'far') return `That’s further than the phone can work out by itself: up to ${(require('./phoneRoutes') as typeof import('./phoneRoutes')).phoneReach(walk)} ${walk ? 'on foot' : 'by car'} for now.`;
+  if (why === 'offline' && by?.onPhone) return 'The road map for this trip isn’t on the phone yet and couldn’t be downloaded just now.';
   return why === 'nobody' ? 'This build has no route service, so it can’t show you the way itself.'
-    : why === 'none' ? 'No driving route was found to this place.'
+    : why === 'none' ? `No ${walk ? 'walking' : 'driving'} route was found to this place.`
       : why === 'bad' ? 'The route service’s answer didn’t make sense, so it isn’t shown.'
         : 'The route service can’t be reached just now.';
 };

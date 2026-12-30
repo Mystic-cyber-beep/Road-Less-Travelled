@@ -1,4 +1,4 @@
-import { NAVIGATION, SHOW } from '../../config/release';
+import { SHOW } from '../../config/release';
 import { LiveMember, LiveSession, visible } from '../../core/live';
 import { PersonSheet } from '../../components/LiveParts';
 import { useDriverLocked } from '../../hooks/useDriverLocked';
@@ -657,7 +657,7 @@ function PanelView({ panel, setPanel, destination, wander, onSurprise, onExplore
           </ScrollView>
           <Row>
             <PinButton source={{ kind: 'place', place: p }} kind="secondary" size="md" style={{ flex: 1 }} />
-            <Button title="Directions" icon={fontScale > 1.3 ? undefined : 'navigate'} style={{ flex: fontScale > 1.3 ? 1.45 : 1.3, paddingHorizontal: 12 }} onPress={() => { openDirections(p.lonlat); }} />
+            <Button title="Directions" icon={fontScale > 1.3 ? undefined : 'navigate'} style={{ flex: fontScale > 1.3 ? 1.45 : 1.3, paddingHorizontal: 12 }} onPress={() => { openDirections(p.lonlat, { names: [placeLabel(p)] }); }} />
           </Row>
         </View>
       );
@@ -677,7 +677,7 @@ function PanelView({ panel, setPanel, destination, wander, onSurprise, onExplore
             {close}
           </Row>
           <Row>
-            <Button title="Go there" icon="navigate" style={{ flex: 1 }} onPress={() => { openDirections(s.target); }} />
+            <Button title="Go there" icon="navigate" style={{ flex: 1 }} onPress={() => { openDirections(s.target, { names: [s.name || 'The start of the road'] }); }} />
             <IconButton icon="shuffle" label="Another suggestion" bg={t.cardAlt} onPress={() => onSurprise(true)} />
           </Row>
         </View>
@@ -700,10 +700,9 @@ function PanelView({ panel, setPanel, destination, wander, onSurprise, onExplore
             {close}
           </Row>
           <Row>
-            <Button title="Navigate" icon="navigate" style={{ flex: 1 }} onPress={() => { openDirections(destination.lonlat); }} />
+            <Button title="Navigate" icon="navigate" style={{ flex: 1 }} onPress={() => { openDirections(destination.lonlat, { names: [destination.name] }); }} />
             <Button title="Explore route" icon="git-branch" kind="accent" style={{ flex: 1 }} loading={routeLoading} onPress={onExploreRoute} />
           </Row>
-          {NAVIGATION && !wander ? <Button title="Show the way here (test)" icon="map" kind="ghost" onPress={() => router.push('/nav/preview')} /> : null}
         </View>
       );
     case 'route': {

@@ -253,7 +253,7 @@ export interface PlaceOption { key: string; name: string; sub: string; count: nu
  * The picker's searchable list: every country, region and destination with posts (with counts),
  * plus the static country list (zero posts) so another country can be chosen and shown honestly empty.
  */
-export function placeOptions(nodes: Map<string, RegionNode>, text: string, limit = 60): PlaceOption[] {
+export function placeOptions(nodes: Map<string, RegionNode>, text: string, limit = 60, short = false): PlaceOption[] {
   const q = slug(text);
   const out: PlaceOption[] = [];
   const sub = (n: RegionNode): string => {
@@ -270,8 +270,9 @@ export function placeOptions(nodes: Map<string, RegionNode>, text: string, limit
   // a country with posts found by another of its names ("USA", "Holland")
   if (q) for (const n of nodes.values()) if (n.level === 'country' && !out.some((o) => o.key === n.key) && (COUNTRY_ALIASES[n.key] ?? []).some((a) => slug(a).includes(q))) out.push({ key: n.key, name: n.name, sub: 'Country', count: n.count, level: 'country' });
   // nothing by that spelling: names that are nearly it, marked so (picking one is up to the person).
-  // Not for short words, which may simply be another place (Nice isn't a slip for Niue)
-  if (q.length > 5 && !out.length) {
+  // Not for short words, which may simply be another place (Nice isn't a slip for Niue), unless this
+  // list is all there is to search (`short`)
+  if (q.length > (short ? 3 : 5) && !out.length) {
     const known: PlaceOption[] = [...[...nodes.values()].map((n) => ({ key: n.key, name: n.name, sub: sub(n), count: n.count, level: n.level })),
       ...Object.entries(COUNTRIES).filter(([c]) => !nodes.has(c)).map(([key, name]) => ({ key, name, sub: 'Country · no posts yet', count: 0, level: 'country' as const }))];
     return matchPlaces(indexPlaces(known, (o) => [o.name, ...(COUNTRY_ALIASES[o.key] ?? [])]), text, Math.min(limit, 6)).map((m) => ({ ...m.item, sub: ['Similar name', m.item.sub].filter(Boolean).join(' · ') }));
