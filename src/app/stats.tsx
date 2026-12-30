@@ -94,7 +94,7 @@ export default function Stats() {
         <View style={{ marginTop: 16, backgroundColor: 'rgba(245,240,230,0.08)', borderWidth: 1, borderColor: 'rgba(245,240,230,0.16)', borderRadius: 20, padding: 16, gap: 12, overflow: 'hidden' }}>
           <Topo width={width - 40} height={170} seed={41} color="#ffffff" opacity={0.12} />
           <Row gap={12}>
-            <Avatar emoji={me.emoji} color={me.color} size={52} />
+            <Avatar mine color={me.color} size={52} />
             <View style={{ flex: 1 }}>
               <T style={{ color: t.headerText, fontFamily: 'Barlow_700Bold', fontSize: 22, lineHeight: 27 }}>Where you’ve been</T>
               <T style={{ color: t.headerMuted, fontSize: 12 }}>{lv.title} · level {lv.level}</T>
@@ -243,7 +243,7 @@ export default function Stats() {
             {family.people.sort((a, b) => b.uniqueKm - a.uniqueKm).map((p) => (
               <View key={p.userId} style={{ gap: 6 }}>
                 <Row>
-                  <Avatar emoji={p.emoji} color={p.color} size={32} />
+                  <Avatar mine={p.userId === me.id} emoji={p.emoji} name={p.name} color={p.color} size={32} />
                   <T style={{ flex: 1, fontWeight: '600' }}>{p.name}</T>
                   <T variant="small">{km(p.uniqueKm)} · {p.uniqueRoads} roads</T>
                 </Row>
