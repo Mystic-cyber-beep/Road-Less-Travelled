@@ -84,7 +84,7 @@ export const TripMap = memo(forwardRef<TripMapHandle, Props>(function TripMap(p,
   );
 }));
 
-const StopDot = memo(function StopDot({ n, on }: { n: number; on: boolean }) {
+export const StopDot = memo(function StopDot({ n, on }: { n: number; on: boolean }) {
   const t = useTheme();
   return <View style={{ width: on ? 34 : 26, height: on ? 34 : 26, borderRadius: 17, borderWidth: 3, borderColor: '#fff', backgroundColor: on ? t.cta : t.primary, alignItems: 'center', justifyContent: 'center' }}><T cap={1} style={{ fontSize: 12, lineHeight: 15, fontWeight: '800' }} color={on ? t.ctaText : t.primaryText}>{n}</T></View>;
 });
