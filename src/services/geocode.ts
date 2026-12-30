@@ -54,11 +54,13 @@ const DAY = 86_400_000;
 /** Each service is asked at most once a second, whoever is asking. A search given up while it waits is never sent and takes nobody's turn. */
 export const pace = { ms: 1100 }; // changed only by tests of other things
 const free = new Map<string, number>();
+/** Time since the app opened, which nobody can change. By the phone's clock, putting it back an hour made the next request, and the saving of that trip's roads with it, wait the hour. */
+const ticks = (): number => globalThis.performance?.now?.() ?? Date.now();
 async function myTurn(host: string, stop?: AbortSignal): Promise<void> {
   for (;;) {
     if (stop?.aborted) throw new Error('Search stopped');
-    const wait = (free.get(host) ?? 0) - Date.now();
-    if (wait <= 0) { free.set(host, Date.now() + pace.ms); return; }
+    const wait = (free.get(host) ?? 0) - ticks();
+    if (wait <= 0) { free.set(host, ticks() + pace.ms); return; }
     await new Promise<void>((r) => {
       const h = setTimeout(end, wait);
       function end() { clearTimeout(h); stop?.removeEventListener?.('abort', end); r(); }
