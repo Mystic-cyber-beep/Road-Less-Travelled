@@ -5,15 +5,15 @@
 import fs from 'fs';
 import path from 'path';
 import { segmentPlan } from '../core/segments';
-import { UNDER_NAMES, asMapPref, mapInk, mapIsNight, nightStyle, styleFor } from '../services/mapStyle';
+import { UNDER_NAMES, asMapPref, dayStyle, mapInk, mapIsNight, nightStyle, styleFor } from '../services/mapStyle';
 import { askStatusBar, wantedFooter, wantedStatusBar } from '../state/statusBar';
-import { ALWAYS_DARK, MAP_STYLE_DAY, MAP_STYLE_FALLBACK, PALETTES, ROAD_COLORS, UNEXPLORED_GREEN, WANDER_AMBER, themeFor } from '../theme';
+import { ALWAYS_DARK, MAP_STYLE_FALLBACK, PALETTES, ROAD_COLORS, UNEXPLORED_GREEN, WANDER_AMBER, themeFor } from '../theme';
 
 jest.mock('@react-native-community/netinfo', () => ({ fetch: async () => ({ isConnected: true, isInternetReachable: true }), addEventListener: () => () => {} }));
 jest.mock('@maplibre/maplibre-react-native', () => ({ OfflineManager: {} }));
 jest.mock('@react-native-async-storage/async-storage', () => require('@react-native-async-storage/async-storage/jest/async-storage-mock'));
 
-const { night, NIGHT, HOST } = require('../../tools/night-map/build.js');
+const { night, day, NIGHT, HOST, QUIET } = require('../../tools/night-map/build.js');
 const liberty = JSON.parse(fs.readFileSync(path.join(__dirname, '../../tools/night-map/liberty.json'), 'utf8'));
 const rgb = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255);
 const linear = (hex: string) => rgb(hex).map((c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
@@ -71,7 +71,10 @@ describe('the night map', () => {
   test('is what the tool builds from OpenFreeMap’s own style, and is only put into words once', () => {
     expect(style).toEqual(night(liberty));
     expect(nightStyle()).toBe(styleFor(true)); // the same text each time, so the phone never rebuilds it
-    expect([styleFor(false), styleFor(false, true), styleFor(true, true)]).toEqual([MAP_STYLE_DAY, MAP_STYLE_FALLBACK, nightStyle()]);
+    expect(JSON.parse(dayStyle())).toEqual(day(liberty));
+    expect(dayStyle()).toBe(styleFor(false));
+    expect(JSON.parse(dayStyle()).layers.length).toBe(liberty.layers.length - QUIET.length); // only bus stops and small shops are left out
+    expect([styleFor(false), styleFor(false, true), styleFor(true, true)]).toEqual([dayStyle(), MAP_STYLE_FALLBACK, nightStyle()]);
     // roads still to explore go under the names: the first name layer, with nothing but names after it
     for (const s of [style, liberty]) { const i = s.layers.findIndex((l: any) => l.id === UNDER_NAMES); expect(i).toBeGreaterThan(0); expect(s.layers.slice(i).every((l: any) => l.type === 'symbol')).toBe(true); }
   });
@@ -82,7 +85,7 @@ describe('the night map', () => {
     expect([style.glyphs, style.sprite]).toEqual([at(liberty.glyphs), at(liberty.sprite)]);
     const fonts = (s: any) => new Set(s.layers.flatMap((l: any) => l.layout?.['text-font'] ?? []));
     for (const f of fonts(style)) expect(fonts(liberty).has(f)).toBe(true);
-    const shape = (s: any) => s.layers.filter((l: any) => l.source !== 'ne2_shaded').map((l: any) => [l.id, l.type, l['source-layer'], l.minzoom, l.maxzoom, JSON.stringify(l.filter)]);
+    const shape = (s: any) => s.layers.filter((l: any) => l.source !== 'ne2_shaded' && !QUIET.includes(l.id)).map((l: any) => [l.id, l.type, l['source-layer'], l.minzoom, l.maxzoom, JSON.stringify(l.filter)]);
     expect(shape(style)).toEqual(shape(liberty)); // the same things at the same zooms: nothing goes missing at night
     expect(JSON.stringify(style)).not.toMatch(/__TILEJSON|fill-pattern/);
   });

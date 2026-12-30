@@ -281,3 +281,49 @@ test('copies made for sharing are cleared later, not while something may still b
   await m.exp.clearOldExports(0);
   expect(fs.existsSync(at)).toBe(false);
 });
+
+describe('videos in a trip', () => {
+  const clip = 700_000; // more than one piece at a time
+  async function withVideos() {
+    await oldPhone();
+    picture('clip-1.mp4', clip); picture('clip-1-still.jpg', 900); picture('clip-2.mp4', 10);
+    const db = await m.db.getDb();
+    await db.runAsync("INSERT INTO trip_media (id, board_id, kind, file, poster, duration_ms, owned, imported_at, ord) VALUES ('v1', 'journey:j1', 'video', 'clip-1.mp4', 'clip-1-still.jpg', 6000, 1, 1, 2), ('v2', 'journey:j1', 'video', 'gone.mp4', NULL, 6000, 1, 1, 3)");
+  }
+  test('are counted apart from photos, in the size shown first, and can be left out', async () => {
+    await withVideos();
+    const p = await m.exp.planExport(), few = m.exp.withoutVideos(p);
+    expect(p).toMatchObject({ videos: ['clip-1.mp4'], stills: ['clip-1-still.jpg'], missing: 2, photos: 6 * 5000 + clip + 900 });
+    expect(m.exp.exportWarning(p)).toMatch(/6 photos and 1 video of your own/);
+    expect(few).toMatchObject({ videos: [], photos: 6 * 5000 + 900 });
+    expect(few.files.some((f) => f.name.endsWith('.mp4'))).toBe(false);
+  });
+  test('go a piece at a time, and come back whole on another phone, with their stills', async () => {
+    await withVideos();
+    const file = await exported(), was = fs.readFileSync(`${photos()}/clip-1.mp4`);
+    await newPhone(); g.__fsBiggest = 0;
+    const s = await m.imp.importBackupFile(file);
+    expect(s).toMatchObject({ photosBack: 6, videosBack: 1, photosMissing: 1, videosMissing: 1 });
+    expect(m.imp.summaryText(s)).toMatch(/6 photos, 1 video, your profile.*1 of your own video isn’t on this phone or in the file/);
+    expect(fs.readFileSync(`${photos()}/clip-1.mp4`).equals(was)).toBe(true); expect(has('clip-1-still.jpg')).toBe(true);
+    expect(g.__fsBiggest).toBeLessThanOrEqual(256 * 1024);
+    expect(await row("SELECT kind, poster, duration_ms FROM trip_media WHERE id = 'v1'")).toMatchObject({ kind: 'video', poster: 'clip-1-still.jpg', duration_ms: 6000 });
+  });
+  test('restored without them first, a fuller file adds them later', async () => {
+    await withVideos();
+    const full = await exported(), { uri } = await m.exp.makeFullExport(m.exp.withoutVideos(await m.exp.planExport())), few = `${root()}/saved/few.zip`;
+    fs.copyFileSync(uri.replace('file://', ''), few);
+    await newPhone();
+    const a = await m.imp.importBackupFile(`file://${few}`);
+    expect(a).toMatchObject({ videosBack: 0, videosMissing: 2 }); expect(m.imp.summaryText(a)).toMatch(/Exporting again with videos/);
+    expect((await m.imp.importBackupFile(full)).videosBack).toBe(1);
+    expect(await row("SELECT file FROM trip_media WHERE id = 'v1'")).toMatchObject({ file: 'clip-1.mp4' });
+  });
+  test('one over 4 GB is left out and said, never written wrongly', async () => {
+    await withVideos();
+    const real = m.FS.getInfoAsync, spy = jest.spyOn(m.FS, 'getInfoAsync').mockImplementation(async (u: string, ...x: any[]) => { const i: any = await (real as any)(u, ...x); return u.endsWith('clip-1.mp4') ? { ...i, size: 5e9 } : i; });
+    const p = await m.exp.planExport();
+    spy.mockRestore();
+    expect(p).toMatchObject({ tooBig: 1, videos: [] }); expect(m.exp.exportWarning(p)).toMatch(/1 video is over 4 GB/);
+  });
+});

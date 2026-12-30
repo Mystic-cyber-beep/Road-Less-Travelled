@@ -19,12 +19,14 @@ export type Mode = (typeof MODES)[number];
 export const isMode = (x: unknown): x is Mode => MODES.includes(x as Mode);
 export type Travel = 'driving' | 'passenger' | 'walking' | 'cycling' | 'flying';
 export const TRAVEL_LABEL: Record<Travel, string> = { driving: 'Driving', passenger: 'As a passenger', walking: 'On foot', cycling: 'Cycling', flying: 'Flying' };
+/** The miniatures of the map, and two only a story needs: nobody drives a train. */
+export type StorySprite = Exclude<MarkerId, 'dot'> | 'train' | 'ferry';
 /** The label, the miniature that is drawn for it (null: an icon instead) and its icon. */
-export const MODE_INFO: Record<Mode, { label: string; sprite: Exclude<MarkerId, 'dot'> | null; icon: string }> = {
+export const MODE_INFO: Record<Mode, { label: string; sprite: StorySprite | null; icon: string }> = {
   car: { label: 'Car', sprite: 'car', icon: 'car' }, '4wd': { label: '4WD', sprite: '4wd', icon: 'car-sport' }, motorbike: { label: 'Motorbike', sprite: 'motorbike', icon: 'speedometer' },
   campervan: { label: 'Campervan', sprite: 'campervan', icon: 'car' }, caravan: { label: 'Towing a caravan', sprite: 'caravan', icon: 'car' }, truck: { label: 'Truck', sprite: 'truck', icon: 'bus' },
-  taxi: { label: 'Taxi or ride', sprite: 'car', icon: 'car' }, bus: { label: 'Bus', sprite: 'truck', icon: 'bus' }, train: { label: 'Train', sprite: null, icon: 'train' },
-  ferry: { label: 'Ferry', sprite: null, icon: 'boat' }, bicycle: { label: 'Bicycle', sprite: 'bicycle', icon: 'bicycle' }, walk: { label: 'Walk', sprite: 'walk', icon: 'walk' }, flight: { label: 'Flight', sprite: null, icon: 'airplane' },
+  taxi: { label: 'Taxi or ride', sprite: 'car', icon: 'car' }, bus: { label: 'Bus', sprite: 'truck', icon: 'bus' }, train: { label: 'Train', sprite: 'train', icon: 'train' },
+  ferry: { label: 'Ferry', sprite: 'ferry', icon: 'boat' }, bicycle: { label: 'Bicycle', sprite: 'bicycle', icon: 'bicycle' }, walk: { label: 'Walk', sprite: 'walk', icon: 'walk' }, flight: { label: 'Flight', sprite: null, icon: 'airplane' },
 };
 const ALWAYS_PASSENGER: Mode[] = ['taxi', 'bus', 'train', 'ferry'];
 export function travelOf(mode: Mode, role: 'driver' | 'passenger'): Travel {
@@ -33,6 +35,11 @@ export function travelOf(mode: Mode, role: 'driver' | 'passenger'): Travel {
   if (mode === 'flight') return 'flying';
   return role === 'passenger' || ALWAYS_PASSENGER.includes(mode) ? 'passenger' : 'driving';
 }
+/** Somebody else at the wheel: ways to travel that can be marked on just a part of a recording. */
+export const RIDES = ['bus', 'train', 'ferry', 'taxi'] as const satisfies readonly Mode[];
+const ON: Partial<Record<Mode, string>> = { bus: 'On a bus', train: 'On a train', ferry: 'On a ferry', taxi: 'In a taxi or ride' };
+/** "On a train", "Car · As a passenger", "Walk · On foot" */
+export const howWords = (mode: Mode, role: 'driver' | 'passenger'): string => ON[mode] ?? `${MODE_INFO[mode].label} · ${TRAVEL_LABEL[travelOf(mode, role)]}`;
 /** What a recorded journey says about itself: on foot, or a car with its driver or a passenger. Never more. */
 export const recordedMode = (activity: string | null | undefined): Mode => (activity === 'walk' ? 'walk' : 'car');
 
@@ -60,7 +67,10 @@ export interface StoryLeg {
   missing?: boolean;
   /** tagged Work in Journeys */
   work?: boolean;
+  /** stretches the person says were travelled another way. Where two overlap, the later one counts. */
+  parts?: LegPart[];
 }
+export interface LegPart { id: string; start: number; end: number; mode: Mode; role: 'driver' | 'passenger'; title?: string | null }
 export interface Media {
   id: string; kind: 'photo' | 'video';
   /** a file on this phone, or (demo only) a picture that comes with the app */
@@ -72,8 +82,8 @@ export interface Media {
   /** the picture gave a time but no zone, so the trip's zone was assumed */
   takenZoneAssumed?: boolean;
   caption?: string | null; credit?: string | null; creditUrl?: string | null; missing?: boolean;
-  /** videos (kept for later; nothing plays them yet) */
-  durationMs?: number | null; poster?: string | null;
+  /** videos: how long, and a still from its start when one could be made */
+  durationMs?: number | null; poster?: string | number | null;
 }
 export interface StoryStop {
   id: string; ord: number; start: number | null; end: number | null; tz: string; lonlat: LonLat | null;
@@ -108,6 +118,16 @@ const isGap = (a: TrackPoint, b: TrackPoint, mode: Mode) => {
   return a.seg !== b.seg || dt > REPLAY.gapMs || d > REPLAY.gapM || (d > 200 && d / Math.max(0.5, dt / 1000) > topSpeed(mode));
 };
 
+/** Walking about counts as moving however small the space: laps of a garden aren't a stop. Only when the phone itself measured the speed. */
+function onTheMove(run: TrackPoint[]): boolean {
+  const known = run.filter((x) => x.speed != null && x.speed >= 0);
+  if (known.length < Math.max(3, run.length / 2) || known.filter((x) => x.speed! >= 0.4).length < known.length * 0.6) return false;
+  // the places must bear the speeds out: a stale speed on a parked phone isn't walking
+  let went = 0, said = 0;
+  for (let i = 1; i < run.length; i++) { const s = (run[i].t - run[i - 1].t) / 1000; if (s <= 30) { went += haversine(at(run[i - 1]), at(run[i])); said += Math.max(0, run[i].speed ?? 0) * s; } }
+  return said > 0 && went >= said * 0.4;
+}
+
 export interface FoundStop { start: number; end: number; lonlat: LonLat; fixes: number }
 /**
  * Stops of at least `minMs`: the phone stayed within 60 m and kept reporting (never silent for over
@@ -124,7 +144,9 @@ export function findStops(points: TrackPoint[], minMs: number, mode: Mode = 'car
       else if (p[j].t - p[last].t > REPLAY.away) break; // really left (a stray fix comes straight back)
     }
     if (p[last].t - p[i].t >= minMs) {
-      const run = p.slice(i, last + 1), mid = (f: (x: TrackPoint) => number) => run.map(f).sort((a, b) => a - b)[run.length >> 1];
+      const run = p.slice(i, last + 1);
+      if (onTheMove(run)) { i += Math.max(1, Math.floor(run.length / 50)); continue; }
+      const mid = (f: (x: TrackPoint) => number) => run.map(f).sort((a, b) => a - b)[run.length >> 1];
       out.push({ start: p[i].t, end: p[last].t, lonlat: [mid((x) => x.lon), mid((x) => x.lat)], fixes: run.length });
       i = last;
     } else i++;
@@ -142,6 +164,43 @@ export function inOrder<E extends { ord: number; start: number | null }>(events:
   const out = [...(after.get(null) ?? [])];
   for (const e of byOrd.filter((x) => x.start != null).sort((a, b) => a.start! - b.start! || a.ord - b.ord)) out.push(e, ...(after.get(e) ?? []));
   return out;
+}
+
+/**
+ * A recording with stretches marked as another way of travelling, as one leg for each stretch. They meet at
+ * the same fix, so nothing is added or lost: the distances and times still add up to what was measured.
+ */
+export function byPart(leg: StoryLeg): StoryLeg[] {
+  const pts = leg.points;
+  if (!leg.parts?.length || pts.length < 2 || leg.start == null || leg.end == null) return [leg];
+  const partAt = (t: number) => leg.parts!.filter((p) => t >= p.start && t < p.end).pop() ?? null;
+  const runs: { from: number; to: number; part: LegPart | null }[] = [];
+  for (let i = 1; i < pts.length; i++) {
+    const part = partAt((pts[i - 1].t + pts[i].t) / 2), last = runs[runs.length - 1];
+    if (last && last.part === part) last.to = i; else runs.push({ from: i - 1, to: i, part });
+  }
+  // under a minute is a slip of the clock, not a ride: it stays with what it is beside
+  for (let i = 0; i < runs.length && runs.length > 1; ) {
+    if (pts[runs[i].to].t - pts[runs[i].from].t >= 60_000) { i++; continue; }
+    if (i) runs[i - 1].to = runs[i].to; else runs[1].from = runs[0].from;
+    runs.splice(i, 1);
+    if (i && runs[i] && runs[i].part === runs[i - 1].part) { runs[i - 1].to = runs[i].to; runs.splice(i, 1); }
+  }
+  const size = (a: number, b: number) => { let m = 0, ms = 0; for (let i = a + 1; i <= b; i++) if (!isGap(pts[i - 1], pts[i], leg.mode)) { m += haversine(at(pts[i - 1]), at(pts[i])); ms += pts[i].t - pts[i - 1].t; } return { m, ms }; };
+  const all = size(0, pts.length - 1);
+  return runs.map((r, k) => {
+    const s = size(r.from, r.to);
+    return { ...leg, parts: undefined, id: `${leg.id}#${k}`, points: pts.slice(r.from, r.to + 1), start: k ? pts[r.from].t : leg.start, end: k < runs.length - 1 ? pts[r.to].t : leg.end,
+      meters: all.m ? (leg.meters * s.m) / all.m : 0, movingMs: all.ms ? (leg.movingMs * s.ms) / all.ms : 0, ...(r.part ? { mode: r.part.mode, role: r.part.role, title: r.part.title || howWords(r.part.mode, r.part.role) } : null) };
+  });
+}
+/** The stretch around a moment, between the nearest stops, breaks and parts already marked. Only offered: the person says what it was. */
+export function stretchAt(leg: StoryLeg, stops: Pick<StoryStop, 'start' | 'end' | 'hidden'>[], t: number): [number, number] | null {
+  if (leg.start == null || leg.end == null) return null;
+  const p = leg.points, edges = [leg.start, leg.end, ...stops.filter((s) => !s.hidden).flatMap((s) => [s.start, s.end ?? s.start]), ...(leg.parts ?? []).flatMap((x) => [x.start, x.end])];
+  for (let i = 1; i < p.length; i++) if (isGap(p[i - 1], p[i], leg.mode)) edges.push(p[i - 1].t, p[i].t);
+  const e = edges.filter((x): x is number => x != null && x >= leg.start! && x <= leg.end!);
+  return [Math.max(...e.filter((x) => x <= t), leg.start), Math.min(...e.filter((x) => x > t), leg.end)];
 }
 
 export interface KeptLeg { leg: StoryLeg; from: number | null; to: number | null; share: number }
@@ -171,7 +230,7 @@ const zero = (): Record<Travel, number> => ({ driving: 0, passenger: 0, walking:
 /** Measured distance and time, by how you travelled. A leg typed in by hand adds its entered time only, never a distance. */
 export function totals(legs: StoryLeg[]): Totals {
   const o: Totals = { meters: zero(), ms: zero(), gapMs: 0, pausedMs: 0, handLegs: 0 };
-  for (const { leg, share } of countedOnce(legs).kept) {
+  for (const { leg, share } of countedOnce(legs.flatMap(byPart)).kept) {
     const k = travelOf(leg.mode, leg.role);
     if (leg.source === 'manual' || leg.mode === 'flight') { o.handLegs++; if (leg.start != null && leg.end != null) o.ms[k] += Math.max(0, leg.end - leg.start); continue; }
     o.meters[k] += leg.meters * share; o.ms[k] += leg.movingMs * share;
@@ -252,7 +311,7 @@ function offsets(p: TrackPoint[], near = IDLE.m): MovePoint[] {
   while (i < p.length) {
     let j = i;
     while (j + 1 < p.length && haversine(at(p[i]), at(p[j + 1])) <= near) j++;
-    const span = p[j].t - p[i].t, k = span > IDLE.ms ? IDLE.shown / span : 1;
+    const span = p[j].t - p[i].t, k = span > IDLE.ms && !onTheMove(p.slice(i, j + 1)) ? IDLE.shown / span : 1;
     for (let x = i; x <= j; x++) out.push({ o: o + (p[x].t - p[i].t) * k, t: p[x].t, p: at(p[x]), acc: p[x].acc ?? null });
     o += span * k;
     if (j + 1 < p.length) o += p[j + 1].t - p[j].t;
@@ -275,7 +334,7 @@ export const footNear = (p: TrackPoint[]): number => {
 
 /** `legs`: name each journey as a chapter too (a day out: there and back). `fine`: play short walks step by step (the chase view). */
 export function buildTimeline(allLegs: StoryLeg[], allStops: StoryStop[], opt: { legs?: boolean; fine?: boolean } = {}): Timeline {
-  const { kept, repeated } = countedOnce(allLegs);
+  const { kept, repeated } = countedOnce(allLegs.flatMap(byPart));
   const stops = allStops.filter((s) => !s.hidden);
   const inside = new Map<string, StoryStop[]>(), loose: StoryStop[] = [];
   for (const s of stops) {
@@ -373,6 +432,8 @@ function chaptersOf(items: Item[], marks: StopMark[], byLeg: boolean): Chapter[]
 // ───────────────────────── playing it
 export const SPEEDS = [2, 10, 30] as const;
 export type Speed = (typeof SPEEDS)[number];
+/** A short walk isn't over in a blink: real time doubled, instead of the usual ten times. */
+export const firstSpeed = (tl: Timeline): Speed => (tl.total < 5 * 60_000 ? 2 : 10);
 /** `stop`: the stop whose card is open; `next`: the first stop still to come. Nothing else is needed to carry on exactly. */
 export interface Play { pos: number; stop: number | null; next: number }
 export const START: Play = { pos: 0, stop: null, next: 0 };
@@ -444,7 +505,8 @@ export function followZoom(item: Item, speed: Speed): number {
   let m = 0;
   for (let i = 1; i < item.pts.length; i++) m += haversine(item.pts[i - 1].p, item.pts[i].p);
   const v = (m / Math.max(1, item.len / 1000)) * speed, lat = item.pts[0].p[1];
-  return Math.max(9.5, Math.min(16, Math.log2((78_271.5 * Math.cos((lat * Math.PI) / 180) * 55) / Math.max(0.5, v))));
+  return Math.max(9.5, Math.min(item.leg.mode === 'walk' ? 18 : 16, // close enough to see laps of a garden
+    Math.log2((78_271.5 * Math.cos((lat * Math.PI) / 180) * 55) / Math.max(0.5, v))));
 }
 
 // ───────────────────────── photos and stops
