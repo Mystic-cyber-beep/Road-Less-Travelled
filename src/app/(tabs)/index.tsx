@@ -50,7 +50,7 @@ import { processJourney } from '../../services/processing';
 import { prefetchAround } from '../../services/roadPrefetch';
 import { StartPanel } from '../../components/StartPanel';
 import { StartChoice, chooseStart, openStart } from '../../services/startTrip';
-import { timed, touchWait, trace } from '../../services/trace';
+import { TRACING, answers, timed, touchWait, trace } from '../../services/trace';
 import { discardJourney, finishJourney, keepRecording, pauseJourney, resumeJourney, startJourney } from '../../services/tracking';
 import { familyDiscoveries } from '../../services/sync';
 import { mapState } from '../../state/mapState';
@@ -915,6 +915,9 @@ function RecordingBar({ recording, distance, locked, lastFixAt, onPause, onResum
   }, []);
   const [ask, setAsk] = useState<'no' | 'finish' | 'discard' | 'saving' | 'failed'>('no');
   const [slow, setSlow] = useState(false);
+  // walkthrough builds: Finish has answered once the question is drawn, and Save once this card has gone
+  useEffect(() => { if (TRACING && ask === 'finish') requestAnimationFrame(() => answers.shown('rec-finish')); }, [ask]);
+  useEffect(() => () => { if (TRACING) requestAnimationFrame(() => { answers.shown('rec-save-drive'); answers.shown('rec-save-walk'); }); }, []);
   useEffect(() => {
     if (ask !== 'saving') { setSlow(false); return; }
     const id = setTimeout(() => setSlow(true), 6000);
