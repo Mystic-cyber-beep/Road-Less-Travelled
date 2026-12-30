@@ -77,10 +77,6 @@ fix() { adb emu geo fix "$(python3 -c "print(round(138.60 + $X/91300, 6))")" -34
 drive() { local i; for i in $(seq 1 $(( $1 / 2 ))); do X=$(( X + 40 )); fix; sleep 2; done; }   # seconds, at about 20 m/s
 stroll() { local i; for i in $(seq 1 "$1"); do X=$(( X + 3 )); fix; sleep 1; done; }              # metres / 3, below driving speed
 park() { local i; for i in $(seq 1 $(( $1 / 5 ))); do fix; sleep 5; done; }
-swipe_away() { # the notice, in the shade, as a person would: up to three kinds of swipe, saying what each did
-  local s; SW=0; shot "$1-shade"
-  for s in "3 97 300" "10 95 1800" "97 3 300"; do SW=$((SW + 1)); up "$QUIET" || break; swipe_card "Ready for your next" $s; done; }
-
 # ── only the swipes: what Android holds about the notice before and after each, and whether it was put back
 record() { # title: flags, channel, importance and times of the notice with this title, one line; "not posted" if none
   adb shell dumpsys notification --noredact 2>/dev/null | tr -d '\r' | python3 -c '
@@ -120,23 +116,43 @@ swipe_card() { # title, from (share of the width), to, ms; prints what happened
   shot "swipe-$SW-after"; note "1 s after: $(record "$title")"; sleep 12; note "13 s after: $(record "$title")"
   adb logcat -b events -d -v time | tr -d '\r' | grep -E 'notification_(cancel|canceled|enqueue)' | cut -c1-330 | head -12 | while read -r l; do note "event: $l"; done
   adb shell cmd statusbar collapse; sleep 2; }
+# what the shade itself tells Android once a swipe has taken a notice away (IStatusBarService.onNotificationClear,
+# number 22 in Android 14): the same thing to the app, whatever the pretend finger did. swipes() proves it on an ordinary notice
+told_gone() { # title
+  local k; k=$(adb shell dumpsys notification --noredact | tr -d '\r' | python3 -c '
+import re, sys
+on, key = False, ""
+for l in sys.stdin:
+    if l.startswith("  Notification List:"): on = True; continue
+    if on and re.match(r"  \S", l): on = False
+    if on and "NotificationRecord(" in l: key = (re.search(r" key=(\S+?):? ", l) or [0, ""])[1]
+    if on and re.search(r"android\.title=\w+ \(" + re.escape(sys.argv[1]), l): print(key); break' "$1")
+  [ -n "$k" ] || { note "no key found for '$1'"; return 1; }
+  adb logcat -b events -c
+  note "told Android it was dismissed ($k): $(adb shell "service call statusbar 22 s16 '$(echo "$k" | cut -d'|' -f2)' i32 0 s16 '$k' i32 3 i32 1 i32 1 s16 '$k' i32 0 i32 1 i32 1 s16 LOCATION_MAIN_AREA" 2>&1 | tr -d '\r' | head -1)"
+  sleep 3; adb logcat -b events -d -v time | tr -d '\r' | grep -E 'notification_(cancel|canceled|enqueue)' | cut -c1-330 | head -6 | while read -r l; do note "event: $l"; done; }
+gone() { [ "$(record "$1")" = "not posted" ]; }
+dismiss() { # title: swipes to the left, clear of the edges (a swipe from an edge can mean "back"), then by telling Android
+  local s; [ "$(record "$1")" = "not posted" ] && { note "'$1' wasn't up, so nothing was tried"; return 1; }
+  for s in "88 6 250" "80 4 150" "88 6 400"; do SW=$((SW + 1)); swipe_card "$1" $s; gone "$1" && { note "'$1' went by a swipe"; return 0; }; done
+  told_gone "$1"; gone "$1" && { note "'$1' went once Android was told"; return 0; }
+  note "'$1' didn't go"; return 1; }
+swipe_away() { dismiss "Ready for your next"; }
+SW=0
 swipes() {
-  local s OURS="Ready for your next" ok=0 was; SW=0
-  for s in "3 97 300" "10 95 1800" "97 3 300"; do
-    SW=$((SW + 1)); note "== try $SW: $s =="
+  local n OURS="Ready for your next" ok=0
+  for n in 1 2; do
+    note "== try $n =="
     note "post: $(adb shell "su shell cmd notification post -t Control control 'an ordinary notice'" 2>&1 | tr -d '\r' | tail -1)"; sleep 2   # as root it isn't posted at all
-    note "-- an ordinary notice"; swipe_card Control $s
-    note "-- ours"; up "$QUIET" || { link auto-recording; tap "Record my drives automatically"; sleep 6; tap "Record my drives automatically"; park 10; home; park 30; }
-    was=1; up "$QUIET" || { was=0; note "RESULT $SW: not tried, our notice wasn't up"; }
-    [ $was = 1 ] || continue
-    swipe_card "$OURS" $s
-    if up "$QUIET"; then note "RESULT $SW: still there"; else
-      adb shell am start -W -n $APPID/.MainActivity > /dev/null; park 20; home; park 20
-      if up "$QUIET"; then note "RESULT $SW: went, and came back: $(record "$OURS")"; else note "RESULT $SW: went, and stayed away"; ok=1; fi
-      in_front && note "still watching in front" || note "NOT watching in front"
-    fi
+    dismiss Control
+    [ $n = 1 ] && { note "post: $(adb shell "su shell cmd notification post -t Control control 'an ordinary notice'" 2>&1 | tr -d '\r' | tail -1)"; sleep 2; told_gone Control; gone Control && note "telling Android works on an ordinary notice" || note "telling Android does NOT work here"; }
+    up "$QUIET" || { link auto-recording; tap "Record my drives automatically"; sleep 6; tap "Record my drives automatically"; park 10; home; park 30; }
+    dismiss "$OURS" || { note "RESULT $n: it couldn't be dismissed"; continue; }
+    park 20; adb shell am start -W -n $APPID/.MainActivity > /dev/null; park 20; home; park 20
+    if up "$QUIET"; then note "RESULT $n: went, and came back: $(record "$OURS")"; else note "RESULT $n: went, and stayed away"; ok=$((ok + 1)); fi
+    in_front && note "still watching in front" || { note "NOT watching in front"; ok=0; }
   done
-  [ $ok = 1 ]; }
+  [ $ok = 2 ]; }
 
 round() { # name; the notice is not showing at the start, and must stay that way until the drive
   local n="$1" t i seen=0
@@ -183,8 +199,8 @@ for i in 1 2; do dump; grep -qE 'text="(OK|Allow|Continue|Turn on|While using th
 home; park 30
 check "the notice shows while waiting" up "$QUIET"
 check "watching in front" in_front
-if [ "${SWIPES_ONLY:-}" = 1 ]; then swipes; r=$?; [ $r = 0 ] || echo "::error::no swipe was seen to take the notice away for good"; exit $r; fi
-swipe_away 1
+if [ "${SWIPES_ONLY:-}" = 1 ]; then swipes; r=$?; [ $r = 0 ] || echo "::error::the notice was not seen to stay away"; exit $r; fi
+SW=0; swipe_away
 check "swiped: the notice is gone" not up "$QUIET"
 check "swiped: still watching in front" in_front
 round swiped
