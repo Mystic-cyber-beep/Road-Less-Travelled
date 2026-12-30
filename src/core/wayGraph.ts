@@ -77,6 +77,8 @@ export class WayGraph {
   /** 1: open along the way it's drawn, 2: open against it, 4: roundabout */
   private ef: Uint8Array;
   private head: Int32Array; private list: Int32Array;
+  /** junctions where main roads meet: there are usually lights, and a wait */
+  private busy: Uint8Array;
   private rules = new Map<number, TurnRule[]>();
   readonly walk: boolean;
 
@@ -115,6 +117,8 @@ export class WayGraph {
     for (let i = 0; i < this.nodes; i++) head[i + 1] += head[i];
     const at = head.slice(); this.list = new Int32Array(head[this.nodes]);
     for (e = 0; e < count; e++) { this.list[at[this.ea[e]]++] = e * 2; this.list[at[this.eb[e]]++] = e * 2 + 1; }
+    const main = new Uint8Array(this.nodes); this.busy = new Uint8Array(this.nodes);
+    for (e = 0; e < count; e++) { const h = this.ways[this.ew[e]].h; if (RANK[h] < 2 || h.startsWith('motorway') || h.endsWith('_link') || this.ef[e] & 4) continue; for (const n of [this.ea[e], this.eb[e]]) if (++main[n] > 2) this.busy[n] = 1; }
     if (!walk) for (const r of rules.turns) { const n = ids.get(r.via); if (n == null) continue; const l = this.rules.get(n); if (l) l.push(r); else this.rules.set(n, [r]); }
   }
 
@@ -254,7 +258,8 @@ export class WayGraph {
     const wa = this.way(a), wb = this.way(b);
     if (this.head[this.end(a) + 1] - this.head[this.end(a)] <= 2 || wa.h === 'motorway') return 0;
     const by = Math.abs(turnBy(this.comes(a), this.leaves(b)));
-    return (by > 150 ? 60 : by > 50 ? 9 : 2) + (RANK[wb.h] - RANK[wa.h] > 1 ? 5 : 0);
+    // about half a wait at a set of lights; a divided road is met twice, once each side
+    return (by > 150 ? 60 : by > 50 ? 9 : 2) + (this.busy[this.end(a)] ? (wa.ow ? 4 : 9) : 0) + (RANK[wb.h] - RANK[wa.h] > 1 ? 5 : 0);
   }
 }
 const RANK: Record<string, number> = { track: 0, service: 0, living_street: 1, residential: 1, road: 1, unclassified: 1, tertiary: 2, tertiary_link: 2, secondary: 3, secondary_link: 3, primary: 4, primary_link: 4, trunk: 5, trunk_link: 5, motorway: 6, motorway_link: 6 };

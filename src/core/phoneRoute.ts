@@ -68,7 +68,11 @@ export function describe(g: WayGraph, f: Found): PhoneWay {
       continue;
     }
     const turn = turnAt(g, a, b);
-    if (turn) steps.push({ turn, at: at[i], ...road(g.way(b)) });
+    if (!turn) continue;
+    // a slip road has no name of its own: say the road it leads to
+    let k = i;
+    if (!g.walk && !nameOf(g.way(b)) && isLink(g.way(b))) while (k + 1 < end && at[k + 1] - at[i] < 1500 && !nameOf(g.way(legs[k].d)) && !g.round(legs[k + 1].d)) k++;
+    steps.push({ turn, at: at[i], ...road(g.way(legs[k].d)) });
   }
   steps.push({ turn: 'arrive', at: at[at.length - 1] });
   const limits: SpeedLimit[] = [];
@@ -77,16 +81,19 @@ export function describe(g: WayGraph, f: Found): PhoneWay {
     if (!kmh) return;
     if (last && last.kmh === kmh && last.to === at[i]) last.to = at[i + 1]; else limits.push({ from: at[i], to: at[i + 1], kmh });
   });
+  // really facing the other way by the second turn, not just round a kink
+  const back = (p: number, s: number) => { const i = at.indexOf(p), j = at.indexOf(s); return i > 0 && j > 0 && Math.abs(turnBy(g.comes(legs[i - 1].d), g.leaves(legs[j].d))) > 150; };
   const has = (x: string) => legs.some((l) => g.way(l.d).x?.includes(x));
-  return { line: f.line, distance: f.distance, duration: f.duration, steps: tidy(steps), limits, unsealed: g.walk ? 0 : f.unsealed, fresh: f.fresh, toll: !g.walk && has('t'), ford: has('f') };
+  return { line: f.line, distance: f.distance, duration: f.duration, steps: tidy(steps, back), limits, unsealed: g.walk ? 0 : f.unsealed, fresh: f.fresh, toll: !g.walk && has('t'), ford: has('f') };
 }
 
 /** Two square turns the same way across a median are one turn back; two "keep left"s a few metres apart are one. */
-function tidy(steps: RouteStep[]): RouteStep[] {
+function tidy(steps: RouteStep[], back: (from: number, to: number) => boolean): RouteStep[] {
   const out: RouteStep[] = [];
   for (const s of steps) {
+    if (out.length === 1 && s.turn !== 'arrive' && s.at < 15) { out[0] = { ...out[0], ...(s.road ? { road: s.road } : {}) }; continue; } // setting off from a corner: there's no turn to make
     const p = out[out.length - 1], close = p && p.turn !== 'start' && s.at - p.at < 25;
-    if (close && (s.turn === 'left' || s.turn === 'right') && p.turn === s.turn) { out[out.length - 1] = { ...s, turn: 'u-turn', at: p.at }; continue; }
+    if (close && (s.turn === 'left' || s.turn === 'right') && p.turn === s.turn && back(p.at, s.at)) { out[out.length - 1] = { ...s, turn: 'u-turn', at: p.at }; continue; }
     if (close && s.turn.startsWith('slight') && p.turn === s.turn) { out[out.length - 1] = { ...s, at: p.at }; continue; }
     out.push(s);
   }

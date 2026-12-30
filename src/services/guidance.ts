@@ -2,8 +2,7 @@ import { useSyncExternalStore } from 'react';
 import { LonLat } from '../core/geo';
 import { Watch, movingUntil, newWatch, stepWatch } from '../core/moving';
 import { Again, Heard, heardNothing, nextWords } from '../core/navVoice';
-import { NavFix, NavState, NavView, RoutePlan, asked, newNav, planOf, rerouted, stepNav, unanswered, viewNav, wantsRoute } from '../core/navigation';
-import { fmtKm } from '../core/units';
+import { NavFix, NavState, NavView, RoutePlan, asked, awayWords, newNav, planOf, rerouted, stepNav, unanswered, viewNav, wantsRoute } from '../core/navigation';
 import { Route } from '../core/navigation';
 import { NoRoute, RouteProvider, getRoute, routeProvider } from './routing';
 
@@ -80,7 +79,7 @@ export function tick(now: number): void {
   speak({ ...g, view, moving: now < movingUntil(watch.fastAt, last?.t ?? null) });
   if (g.auto && by && last && !asking && wantsRoute(g.nav, now)) reroute(last, now);
 }
-export const thereWords = (x: Pick<Guidance, 'nav' | 'trip'>): string => (x.nav.short ? `The road ends here. ${x.trip.name} is ${fmtKm(x.nav.short)} from here` : `You’re at ${x.trip.arrival ?? x.trip.name}`);
+export const thereWords = (x: Pick<Guidance, 'nav' | 'trip'>): string => (x.nav.short ? `The road ends here. ${x.trip.name} is ${awayWords(x.nav.short)} from here` : `You’re at ${x.trip.arrival ?? x.trip.name}`);
 /** Everything shown goes through here, so what would be said always matches it. */
 function speak(x: Guidance) {
   const r = nextWords(x.view, last?.speed ?? null, heard, { again: x.again, there: thereWords(x), auto: x.auto, offline: x.offline, walk: x.trip.walk, onPhone: !!by?.onPhone });
