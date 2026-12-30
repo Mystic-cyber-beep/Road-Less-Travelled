@@ -29,9 +29,9 @@ importance() { adb shell dumpsys notification | tr -d '\r' | grep -o "Notificati
 turned_off() { case "$(importance)" in 0|NONE|IMPORTANCE_NONE) true;; *) note "importance: $(importance)"; false;; esac; }
 
 dump1() { rm -f "$OUT/ui.xml"; adb shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1; adb pull /sdcard/ui.xml "$OUT/ui.xml" > /dev/null 2>&1; }
-# a slow emulator puts "... isn't responding" over everything, which hid the app for a whole run: press Wait and look again
+# a slow emulator puts "... isn't responding" over everything, which hid the app for a whole run: close that and look again
 dump() { local i xy; for i in 1 2 3 4 5; do dump1
-  grep -q "isn.t responding" "$OUT/ui.xml" 2>/dev/null && xy=$(python3 "$DIR/ui.py" "$OUT/ui.xml" "^Wait$" 2>/dev/null) || return 0
+  grep -q "isn.t responding" "$OUT/ui.xml" 2>/dev/null && xy=$(python3 "$DIR/ui.py" "$OUT/ui.xml" "^Close app$" 2>/dev/null) || return 0
   adb shell input tap $xy; sleep 5; done; }
 where() { dump; python3 "$DIR/ui.py" "$OUT/ui.xml" "$1" 2>/dev/null; }
 tap() { local i xy; for i in 1 2 3 4; do xy=$(where "$1") && { adb shell input tap $xy; return 0; }; sleep 2; done; return 1; }
@@ -111,8 +111,9 @@ sys.exit(1)' "$OUT/ui.xml" "$1"; }
 swipe_card() { # title, from (share of the width), to, ms; prints what happened
   local title="$1" b x1 x2 y w=1080
   adb shell cmd statusbar expand-notifications; sleep 3
-  note "before: $(record "$title")"
-  if ! b=$(card "$title"); then words "the shade, without '$title'"; adb shell cmd statusbar collapse; return; fi
+  note "before: $(record "$title")"; dump1
+  grep -q "isn.t responding" "$OUT/ui.xml" && note "WARNING a box from Android lies over the shade and takes the touches: this try says nothing"
+  if ! b=$(card "$title"); then shot "swipe-$SW-missing"; words "the shade, without '$title'"; adb shell cmd statusbar collapse; return; fi
   set -- "$1" "$2" "$3" "$4" $b; y=$(( ($6 + $8) / 2 )); x1=$(( w * $2 / 100 )); x2=$(( w * $3 / 100 ))
   shot "swipe-$SW-before"; adb logcat -b events -c
   note "swipe from $x1,$y to $x2,$y in $4 ms (card $5,$6 to $7,$8)"; adb shell input swipe "$x1" "$y" "$x2" "$y" "$4"; sleep 1
@@ -164,6 +165,12 @@ adb install -r -g "$APK" > /dev/null
 adb root > /dev/null 2>&1; sleep 4; adb wait-for-device
 adb shell cmd location set-location-enabled true
 adb shell settings put secure immersive_mode_confirmations confirmed
+# as in tools/live-test/run.sh: the emulator's own launcher stalls and says so over everything, taking every touch
+adb shell settings put global hide_error_dialogs 1; adb shell am force-stop com.google.android.apps.nexuslauncher
+# movements on, as on a person's phone: a swiped notice leaves by one
+adb shell settings put global animator_duration_scale 1
+# not on the lock screen, where Android judges swipes more strictly
+adb shell locksettings set-disabled true > /dev/null; adb shell wm dismiss-keyguard
 for p in ACCESS_FINE_LOCATION ACCESS_BACKGROUND_LOCATION POST_NOTIFICATIONS ACTIVITY_RECOGNITION; do adb shell pm grant $APPID android.permission.$p; done
 fix; adb shell am start -W -n $APPID/.MainActivity > /dev/null; sleep 20
 if tap "#welcome-go"; then sleep 2; tap "#welcome-name" && adb shell input text "Test"; adb shell input keyevent KEYCODE_BACK; sleep 1
