@@ -6,7 +6,7 @@ import { getDb, kvGet, kvSet, uuid, inTransaction } from '../data/db';
 import { GpsPoint, drivenDistanceOf, drivenPoints } from '../core/matcher';
 import { walkDistanceOf, walkPoints } from '../core/walk';
 import { bounded, lane } from '../core/bounded';
-import { STOP, newStopWatch, readStopWatch, stepStopWatch } from '../core/stopWatch';
+import { CLOSE_IN, STOP, askSteps, newStopWatch, readStopWatch, stepStopWatch } from '../core/stopWatch';
 import { RecordingState, bumpData, store, toast } from '../state/store';
 import { faultKind, note } from './incidents';
 
@@ -188,9 +188,18 @@ async function handleFixes(all: Location.LocationObject[]) {
     const walk = rec.activity === 'walk';
     const seen = locations.map((l) => ({ t: l.timestamp, lat: l.coords.latitude, lon: l.coords.longitude, speed: l.coords.speed ?? null, acc: l.coords.accuracy ?? null }));
     await updateRec(rec.journeyId, (r) => ({ ...r, stop: stepStopWatch(r.stop ?? newStopWatch(r.startedAt), seen, walk) }));
+    if (walk) await stillStepping().catch(() => {});
     await finishIfStopped((await currentRec())?.stop?.lastFixAt);
   }
   require('./widgets').updateWidgetsProgress();
+}
+
+/** Laps of a garden look like standing still to GPS: while steps are being taken, the walk is still going. */
+async function stillStepping() {
+  const rec = await currentRec(), s = rec?.stop;
+  if (!rec || !s || !askSteps(s, rec.startedAt)) return;
+  const to = s.lastFixAt, n = await bounded<number | null>(() => require('./steps').stepsBetween(rec.journeyId, to - CLOSE_IN.every, to), 1500);
+  if (n.state === 'done' && (n.value ?? 0) >= CLOSE_IN.steps) await updateRec(rec.journeyId, (r) => ({ ...r, stop: { ...r.stop!, lastMovingAt: to } }));
 }
 
 const openedAt = Date.now();
@@ -208,7 +217,10 @@ export async function finishIfStopped(now = Date.now()): Promise<boolean> {
   const silentSince = Math.max(seen.lastFixAt, openedAt);
   const r = readStopWatch(seen, seen.lastFixAt + Math.max(0, now - silentSince), walk);
   if (r.state !== 'end') return false;
-  const at = Math.min(seen.lastFixAt, r.stoppedMs > 60_000 ? seen.lastMovingAt + 30_000 : seen.lastFixAt);
+  // a walk that never left its spot, on a phone that can't count steps: nothing says when it ended, so all of it is kept
+  const steps = walk && !seen.went && seen.lastMovingAt - rec.startedAt < 60_000 ? await bounded<number | null>(() => require('./steps').stepsBetween(rec.journeyId, rec.startedAt, now), 1500) : null;
+  const unknown = steps?.state === 'done' && steps.value !== 0;
+  const at = Math.min(seen.lastFixAt, r.stoppedMs > 60_000 && !unknown ? seen.lastMovingAt + 30_000 : seen.lastFixAt);
   return finishStopped(rec, at, 'stopped');
 }
 
