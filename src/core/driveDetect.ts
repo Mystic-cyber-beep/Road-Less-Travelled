@@ -27,8 +27,9 @@ export interface DetectState {
   lastPosAt: number;
   stillAnchor: LonLat | null; // where we last counted as moving
   lastMovingAt: number;
-  /** during a walk: fixes at vehicle speed (getting into a car or bus ends the walk) */
+  /** during a walk: fixes at vehicle speed close together (getting into a car or bus ends the walk) */
   fastInWalk?: number;
+  fastInWalkAt?: number;
 }
 
 export type Decision = 'none' | 'confirm' | 'walk' | 'abandon' | 'end';
@@ -54,7 +55,8 @@ export const DETECT = {
   /** no fixes at all for this long (phone off, underground car park) → over */
   gapEnd: 15 * 60_000,
   maxAccuracy: 50,
-  /** a walk: well away from where it started, at walking pace, after a few minutes */
+  /** a walk: well away from where it started, at walking pace, after a few minutes. Once it is one it is
+   *  always kept, however short (owner, 30 Dec): pottering about never gets this far */
   walkAway: 250,
   walkAfter: 3 * 60_000,
   walkPaceMin: 0.5,
@@ -62,9 +64,6 @@ export const DETECT = {
   walkStillRadius: 40,
   /** people pause on walks (a view, a chat): a longer stop ends it */
   walkStopAfter: 8 * 60_000,
-  /** a walk is kept only if it's at least this long */
-  walkMinDuration: 10 * 60_000,
-  walkMinDistance: 500,
 };
 
 export function newDetectState(now: number): DetectState {
@@ -103,7 +102,11 @@ export function detectStep(s0: DetectState, fixes: DetectFix[], cfg = DETECT, op
       if (f.t - s.startedAt > cfg.checkTimeout) return { state: { ...s, lastPos: p, lastPosAt: f.t }, decision: 'abandon' };
     } else if (s.phase === 'walking') {
       // getting into a car or onto a bus ends the walk (the drive is picked up on its own)
-      if (v != null && v >= cfg.driveSpeed && v < 70) s.fastInWalk = (s.fastInWalk ?? 0) + 1;
+      // (a stray fast reading now and then on a long walk is the GPS, not a car)
+      if (v != null && v >= cfg.driveSpeed && v < 70) {
+        s.fastInWalk = f.t - (s.fastInWalkAt ?? f.t) <= 60_000 ? (s.fastInWalk ?? 0) + 1 : 1;
+        s.fastInWalkAt = f.t;
+      }
       if ((s.fastInWalk ?? 0) >= cfg.fastFixesNeeded) return { state: { ...s, lastPos: p, lastPosAt: f.t }, decision: 'end' };
       if (haversine(s.stillAnchor, p) > cfg.walkStillRadius) {
         s.lastMovingAt = f.t;
@@ -143,9 +146,4 @@ export function nextLocalHour(now: number, hour: number): number {
   d.setHours(hour, 0, 0, 0);
   if (d.getTime() <= now) d.setDate(d.getDate() + 1);
   return d.getTime();
-}
-
-/** Is a finished automatic walk worth keeping? (Short wanders to the letterbox aren't.) */
-export function walkWorthKeeping(durationMs: number, distanceM: number, cfg = DETECT): boolean {
-  return durationMs >= cfg.walkMinDuration && distanceM >= cfg.walkMinDistance;
 }

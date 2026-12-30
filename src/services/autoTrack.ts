@@ -1,13 +1,13 @@
 import * as Location from 'expo-location';
 import * as TaskManager from 'expo-task-manager';
 import { Platform } from 'react-native';
-import { detectIdle, detectStep, DetectFix, newDetectState, nextLocalHour, walkWorthKeeping, zoneRadius } from '../core/driveDetect';
+import { detectIdle, detectStep, DetectFix, newDetectState, nextLocalHour, zoneRadius } from '../core/driveDetect';
 import { haversine } from '../core/geo';
 import { autoFalseStart } from '../core/motion';
 import { getDb } from '../data/db';
 import { kvGet, kvSet } from '../data/db';
 import { AutoTrackState, store } from '../state/store';
-import { LOCATION_TASK, currentRec, discardJourney, finishJourney, permissionStatus, startAutoCheck, startWatching, syncUpdates, updateRec } from './tracking';
+import { LOCATION_TASK, askAllTheTime, currentRec, discardJourney, finishJourney, permissionStatus, startAutoCheck, startWatching, syncUpdates, updateRec } from './tracking';
 import { bounded } from '../core/bounded';
 
 /**
@@ -120,9 +120,7 @@ export function isAutoActive(s = store.get().autoTrack, now = Date.now()) {
 
 /** Turn automatic recording on. Needs "Allow all the time" location. */
 export async function enableAutoTrack(which: 'drives' | 'walks' = 'drives'): Promise<{ ok: boolean; reason?: string }> {
-  const { requestTrackingPermissions } = require('./tracking');
-  let perms = await permissionStatus();
-  if (!perms.foreground || !perms.background) perms = await requestTrackingPermissions();
+  const perms = await askAllTheTime(); // says why first, if the phone has to be asked
   if (!perms.foreground || !perms.background)
     return {
       ok: false,
@@ -246,7 +244,7 @@ export const AUTO_EVENT_TEXT: Record<AutoEvent, string> = {
   'not-drive': 'Not a drive (walking or slow): deleted, nothing saved',
   saved: 'Drive saved after parking',
   walk: 'A walk: recording it as a walk',
-  'walk-short': 'Walk too short to keep (under 10 minutes or 500 m): deleted',
+  'walk-short': 'Walk too short to keep: deleted (older versions only)',
   'walk-saved': 'Walk saved',
   'no-watcher': 'Couldn’t start watching in the background: open the app once',
   'watch-on': 'Started watching quietly in the background',
@@ -292,6 +290,7 @@ async function act(decision: ReturnType<typeof detectIdle>, rec: NonNullable<Awa
   }
   if (decision === 'confirm') {
     if (!(await keep())) return;
+    require('./steps').dropStepCount(rec.journeyId);
     await logAuto('drive');
     await kvSet(MISSES_KEY, []);
     await syncUpdates(); // update the notification
@@ -303,8 +302,7 @@ async function act(decision: ReturnType<typeof detectIdle>, rec: NonNullable<Awa
     await logAuto('walk');
     const db = await getDb();
     await db.runAsync("UPDATE journeys SET activity = 'walk' WHERE id = ?", rec.journeyId);
-    await syncUpdates();
-    await bounded(() => require('./steps').beginStepCount(rec.journeyId), 1500); // only if step counting is on
+    await syncUpdates(); // (its steps have been counted since the check began: startAutoCheck)
     return;
   }
   if (decision === 'abandon') {
@@ -318,18 +316,6 @@ async function act(decision: ReturnType<typeof detectIdle>, rec: NonNullable<Awa
   }
   // 'end': save the journey; roads are coloured now if online, otherwise when back online
   if (!(await keep())) return;
-  if (rec.auto?.phase === 'walking') {
-    // a stroll to the letterbox isn't worth a journal entry
-    const db = await getDb();
-    const pts = await db.getAllAsync<{ lat: number; lon: number }>('SELECT lat, lon FROM points WHERE journey_id = ? AND t <= ? ORDER BY t', rec.journeyId, rec.auto.lastMovingAt + 30_000);
-    let m = 0;
-    for (let i = 1; i < pts.length; i++) m += haversine([pts[i - 1].lon, pts[i - 1].lat], [pts[i].lon, pts[i].lat]);
-    if (!walkWorthKeeping(rec.auto.lastMovingAt - Math.min(rec.startedAt, rec.auto.originAt), m)) {
-      await logAuto('walk-short');
-      await discardJourney();
-      return;
-    }
-  }
   if (rec.auto?.phase !== 'walking') {
     // an automatic "drive" that never left the spot (a wake-up after parking, one stray fix):
     // nothing was driven, so it isn't kept as an empty "Short trip" in the journal

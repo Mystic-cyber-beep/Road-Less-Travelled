@@ -125,12 +125,38 @@ export async function reverseGeocode(p: LonLat): Promise<ReverseResult | null> {
   try {
     await nominatimThrottle();
     const r = await getJson(`${NOMINATIM}/reverse?lat=${p[1]}&lon=${p[0]}&format=jsonv2&zoom=16&addressdetails=1`);
-    const a = r?.address ?? {};
-    const place = a.suburb ?? a.town ?? a.village ?? a.hamlet ?? a.locality ?? a.city_district ?? a.city ?? a.county ?? null;
-    return { place, state: a.state ?? a.province ?? a.region ?? null, country: a.country ?? null, road: a.road ?? null, label: [a.road, place].filter(Boolean).join(', ') || r?.display_name || '' };
+    return readReverse(r);
   } catch {
     return null;
   }
+}
+
+const areas = new Map<string, ReverseResult>();
+/**
+ * The suburb or town around a point, for naming a trip. The map service is asked about the nearest
+ * hundredth of a degree (about a kilometre), never the point itself, so where a trip began or ended
+ * doesn't leave the phone. The phone's own geocoder isn't used: it sends the exact point to Google or Apple.
+ */
+export async function nearbyPlace(p: LonLat): Promise<ReverseResult | null> {
+  const lat = p[1].toFixed(2), lon = p[0].toFixed(2), key = `${lat},${lon}`;
+  const known = areas.get(key);
+  if (known) return known;
+  try {
+    await nominatimThrottle();
+    const r = await getJson(`${NOMINATIM}/reverse?lat=${lat}&lon=${lon}&format=jsonv2&zoom=14&addressdetails=1`);
+    const out = readReverse(r);
+    if (areas.size > 500) areas.clear();
+    if (out.place) areas.set(key, out);
+    return out;
+  } catch {
+    return null;
+  }
+}
+
+function readReverse(r: any): ReverseResult {
+  const a = r?.address ?? {};
+  const place = a.suburb ?? a.town ?? a.village ?? a.hamlet ?? a.locality ?? a.city_district ?? a.city ?? a.county ?? null;
+  return { place, state: a.state ?? a.province ?? a.region ?? null, country: a.country ?? null, road: a.road ?? null, label: [a.road, place].filter(Boolean).join(', ') || r?.display_name || '' };
 }
 
 export interface Area {

@@ -151,10 +151,9 @@ describe('automatic walks (their own opt-in)', () => {
     expect(r.decision).toBe('end');
   });
 
-  test('only walks worth keeping are saved', () => {
-    const { walkWorthKeeping } = require('../driveDetect');
-    expect(walkWorthKeeping(12 * 60_000, 900)).toBe(true);
-    expect(walkWorthKeeping(6 * 60_000, 900)).toBe(false);
-    expect(walkWorthKeeping(20 * 60_000, 300)).toBe(false);
+  test('three stray fast GPS readings, minutes apart, don\u2019t end a long walk', () => {
+    const s = run(newDetectState(T0), track(150, 1.4), both).state;
+    const on = track(1200, 1.4, { t0: s.lastPosAt + 3000, x0: 400 }).map((f, i) => (i % 400 === 200 ? { ...f, speed: 9 } : f));
+    expect(run(s, on, both).decision).toBe('none');
   });
 });

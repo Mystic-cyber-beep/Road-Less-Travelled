@@ -91,7 +91,7 @@ export async function preflight(): Promise<Check[]> {
     spaceCheck(free),
     yes(perms?.servicesEnabled, 'Your phone’s Location is on.', 'Your phone’s Location is turned off.', 'location-settings', 'services', 'Phone location'),
     yes(perms?.foreground, 'Allowed.', 'Needed to record trips.', 'permissions', 'location', 'Location permission'),
-    yes(perms?.background, 'Recording carries on with the screen locked or another app open.', `Choose “${always}”, so recording carries on with the screen locked or another app open.`, 'permissions', 'background', `Location: ${always}`),
+    yes(perms?.background, 'Recording carries on with the screen locked or another app open.', `Trips you start by hand are recorded, but stop if the phone closes the app, and automatic recording can’t work. Choose “${always}” to be safe.`, 'permissions', 'background', `Location: ${always}`, 'warn'),
     yes(accuracy, 'On.', 'Turn on Precise location: without it, roads and walks can’t be measured.', 'settings', 'precise', 'Precise location'),
   ];
   if (android) {

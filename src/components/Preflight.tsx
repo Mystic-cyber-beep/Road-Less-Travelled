@@ -4,7 +4,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState, Linking, Platform, Pressable, Share, View } from 'react-native';
 import { armNow } from '../services/autoTrack';
 import { Check, CheckFix, preflight, problemReport, verdict } from '../services/preflight';
-import { openBatterySettings, requestTrackingPermissions } from '../services/tracking';
+import { askAllTheTime, openBatterySettings } from '../services/tracking';
 import { useTheme } from '../theme';
 import { Button, Card, Row, T } from './ui';
 
@@ -14,8 +14,9 @@ async function open(action: string) {
 
 async function fixIt(fix: CheckFix) {
   if (fix === 'permissions') {
-    const p = await requestTrackingPermissions();
-    if (!p.foreground || !p.background) await Linking.openSettings(); // the phone only asks a couple of times
+    // said no in the app: leave it. Said yes, but the phone only asks a couple of times: its settings
+    const p = await askAllTheTime();
+    if (p.asked && (!p.foreground || !p.background)) await Linking.openSettings();
   } else if (fix === 'battery') await openBatterySettings();
   else if (fix === 'arm') await armNow();
   else if (fix === 'motion') { const M = require('../services/motion'); if (await M.requestMotion()) await M.ensureMotion(); else await Linking.openSettings(); }

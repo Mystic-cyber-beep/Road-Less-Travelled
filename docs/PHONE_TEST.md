@@ -1,40 +1,37 @@
-# The real-phone test
+# Real-phone checklist
 
-About 20 minutes parked or on foot, then normal drives. **Do every tap while parked.** Stop at any step that
-goes wrong; don't clear data, force-stop or uninstall. That would lose what we need to see.
+About 30 minutes parked or on foot, then one or two normal drives. **Never touch the phone while driving:** tap only
+when parked, or let a passenger do it. Don't force-stop, uninstall or clear data. If a step goes wrong, stop and note
+the time.
 
-## First, protect your data
-1. Profile › Privacy & your data › **Export all my data**. Save it to Downloads or Drive.
-2. Check the phone has at least 2 GB free. Delete old downloads or videos, never this app's data.
-3. Write down the totals shown in Journeys: number of trips and kilometres.
-4. Open the 1.0.124 file and choose **Update**. If the phone offers only *uninstall*, stop and say so.
-5. Open the app. Are the totals the same? Profile should say 1.0.124.
+**What each phone has now, as the handover records it (30 December):** Kara's Samsung 1.0.119. Savannah's iPhone has
+a TestFlight build; its exact number isn't confirmed (1.0.129 is the approved one). Read the number in Profile.
 
-## Parked (5 minutes)
-| Try | Should happen |
-|---|---|
-| Tap Start, choose who's driving | The choices show within 2 seconds and the first tap works |
-| Lock the phone for a minute, unlock | Still recording, with a notification |
-| Tap Finish | Finished within 2 seconds, and the trip is in Journeys |
-| Start and finish from the home-screen widget | The same |
+| | Pass mark | Samsung | iPhone |
+|---|---|---|---|
+| Name and date | | | |
+| Build in Profile | write it down | | |
+| **1. Back up first.** Profile › Privacy & your data › Export all my data. Save the .json file outside the app | file saved | | |
+| Trips and kilometres shown in Journeys | write both down | | |
+| **2. Parked: Start.** Tap Start, choose who's driving | choices appear in under 2 s, first tap works | ___ s | ___ s |
+| **3. Parked: Finish.** Wait a minute, tap Finish | saved in under 2 s | ___ s | ___ s |
+| **4. 200 steps.** Turn on step counting (in Profile). Start a walk, count 200 steps, **stand still 15 seconds**, Finish | 190 to 210 | ___ | ___ |
+| **5. A measured kilometre** (2½ laps of a 400 m track, inside lane) | 0.97 to 1.03 km | ___ km | ___ km |
+| **6. A 10 to 20 km drive.** Start and Finish while parked. Compare with the trip meter and a clock | distance within 3% | app ___ / car ___ | app ___ / car ___ |
+| Start-to-finish time for that drive | within 15 s | app ___ / clock ___ | app ___ / clock ___ |
+| **7. Screen locked** for the whole of 5 or 6, with Google Maps or Waze open first on the drive | one trip, no straight-line gaps | | |
+| **8. Update.** Only when offered a newer build: export again, install over the top. If it says *uninstall*, stop | same trips and kilometres | before ___ after ___ | before ___ after ___ |
+| **9. Export again** and check the new file is there | file saved | | |
 
-Also open the map: do you see town and road names, and numbers inside the dark circles? The simulated Android phone
-draws none, so we need to know whether a real one does.
+**Reading the results**
+- The journey page also shows "driving time", which leaves out stops over 3 minutes. For step 6, compare the start and
+  finish times instead.
+- A car's own trip meter can be a few per cent out. If a drive misses by a little, repeat it before calling it wrong.
+- The step sensor can report up to about 10 seconds late, which is why step 4 waits.
+- Steps cover the recorded walk only, not the whole day like Samsung Health.
 
-## A walk (10 minutes)
-Start a walk, count 200 steps, then finish. Steps should be 190 to 210. If you know a measured kilometre
-(a running track is ideal), distance should be within 30 metres.
+**Known, please don't chase:** automatic recording can miss a drive that begins straight after Android has closed the
+app.
 
-## Drives
-| Drive | Compare with |
-|---|---|
-| 10 to 20 km, tapping Start | The car's trip meter: within 3%. A clock: within 15 seconds |
-| One with Google Maps in front and the screen off | One trip, no gaps |
-| Two with automatic recording on, without touching the phone | Each saved by itself after parking |
-| One with no reception for a while | Saved, and coloured later |
-
-Automatic recording can miss a drive that begins right after Android has closed the app. We know about that one.
-
-## Afterwards
-Profile › Reliable recording › **Show problem report** makes a report without your location. Send it, with the numbers.
-On iPhone (build 1.0.129 in TestFlight) do the same test, from "Parked" on.
+**If something is wrong:** Profile › Reliable recording › **Show problem report**. It holds times and events, no
+places. Send it with this page.
