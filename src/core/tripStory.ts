@@ -72,8 +72,8 @@ export interface Media {
   /** the picture gave a time but no zone, so the trip's zone was assumed */
   takenZoneAssumed?: boolean;
   caption?: string | null; credit?: string | null; creditUrl?: string | null; missing?: boolean;
-  /** videos (kept for later; nothing plays them yet) */
-  durationMs?: number | null; poster?: string | null;
+  /** videos: how long, and a still from its start when one could be made */
+  durationMs?: number | null; poster?: string | number | null;
 }
 export interface StoryStop {
   id: string; ord: number; start: number | null; end: number | null; tz: string; lonlat: LonLat | null;

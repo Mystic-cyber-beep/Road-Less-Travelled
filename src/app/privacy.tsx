@@ -49,7 +49,7 @@ export default function Privacy() {
       </Section>
       <Section title="Your data">
         <Card style={{ paddingVertical: 4 }}>
-          <ListItem icon="download" title="Export all my data" subtitle="JSON (everything) and GPX (journeys). Save the JSON file somewhere safe, such as Downloads, to restore it later" onPress={() => guard(exportAll)} />
+          <ListItem icon="download" title="Export all my data" subtitle="JSON (everything except photos and videos: keep your originals) and GPX (journeys). Save the JSON file somewhere safe, such as Downloads, to restore it later" onPress={() => guard(exportAll)} />
           <Divider />
           <ListItem icon="cloud-upload" title="Restore from an export file" subtitle="Adds journeys, roads, discoveries and saved outings from a .json export. Never changes or deletes anything already here"
             onPress={() => Alert.alert('Restore from an export file?', (Platform.OS === 'ios' ? 'Choose the .json export you saved in Files.' : 'Choose the folder where you saved the export (usually Download).') + ' Anything already on this phone is kept as it is; only what’s missing is added.', [

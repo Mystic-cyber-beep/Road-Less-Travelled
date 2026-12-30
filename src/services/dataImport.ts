@@ -40,6 +40,8 @@ export interface ImportSummary {
   alreadyHere: number;
   /** photos whose files are not on this phone (the rest of the item is restored) */
   photosMissing: number;
+  /** videos in trip stories whose files aren't on this phone: a backup file never holds a video */
+  videosMissing?: number;
 }
 
 type Rows = Record<string, any>[];
@@ -226,7 +228,7 @@ export async function importBackup(data: BackupFile): Promise<ImportSummary> {
     const mine = (await (require('./pins') as typeof import('./pins')).loadPins()).boards;
     const have = new Set((await (await getDb()).getAllAsync<{ id: string }>('SELECT id FROM journeys')).map((j) => `journey:${j.id}`)); // what was added to one journey
     const r = await (require('./tripStories') as typeof import('./tripStories')).restoreStories(data.tripStories, (id) => (have.has(id) || mine.some((b) => b.id === id) ? id : id === wish ? mine.find((b) => b.system === 'wish')?.id ?? null : null));
-    s.trips = r.trips; s.alreadyHere += r.alreadyHere; s.photosMissing += r.photosMissing;
+    s.trips = r.trips; s.alreadyHere += r.alreadyHere; s.photosMissing += r.photosMissing; if (r.videosMissing) s.videosMissing = r.videosMissing;
   }
   // preferences only where this phone has none of its own yet
   if (data.settings && typeof data.settings === 'object' && (await kvGet('settings', null)) == null) {
@@ -369,7 +371,8 @@ export function summaryText(s: ImportSummary): string {
   const kept = s.alreadyHere ? ` ${s.alreadyHere} item${s.alreadyHere === 1 ? ' was' : 's were'} already here and left unchanged.` : '';
   // a backup file lists your own photos but doesn't hold them: say so, rather than let a cover quietly vanish
   const photos = s.photosMissing ? ` ${s.photosMissing} of your own photo${s.photosMissing === 1 ? ' isn’t' : 's aren’t'} on this phone, and the backup file doesn’t contain photos themselves (only which photo goes where), so ${s.photosMissing === 1 ? 'it was' : 'they were'} left out. Everything else from the backup is back; copy the photos across to keep them.` : '';
-  return added + kept + photos;
+  const v = s.videosMissing ?? 0, videos = v ? ` ${v} of your own video${v === 1 ? ' isn’t' : 's aren’t'} on this phone and couldn’t come back: a backup file never holds videos.` : '';
+  return added + kept + photos + videos;
 }
 
 /**

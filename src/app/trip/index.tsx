@@ -32,7 +32,7 @@ export default function Trips() {
   return (
     <ScrollView style={{ flex: 1, backgroundColor: t.bg }} contentContainerStyle={{ padding: 16, gap: 12, paddingBottom: 48 }} keyboardShouldPersistTaps="handled">
       <T>Plan a trip, record it, then watch it again on the map with your photos.</T>
-      {rows?.map((r) => row(r.board.id, 'airplane', r.board.name, [boardWhen(r.board), `${r.journeys} ${r.journeys === 1 ? 'journey' : 'journeys'}`, r.photos ? `${r.photos} ${r.photos === 1 ? 'photo' : 'photos'}` : ''].filter(Boolean).join(' · '), () => open(r.board.id)))}
+      {rows?.map((r) => row(r.board.id, 'airplane', r.board.name, [boardWhen(r.board), `${r.journeys} ${r.journeys === 1 ? 'journey' : 'journeys'}`, r.media].filter(Boolean).join(' · '), () => open(r.board.id)))}
       {rows && !rows.length ? <EmptyCard icon="airplane-outline" title="No trips yet" text="Name one below. You can add dates, places and flights whenever you know them." /> : null}
       <View style={{ gap: 8, marginTop: 8 }}>
         <Input label="A new trip" value={name} onChangeText={setName} placeholder="e.g. Bali 2027" maxLength={60} />

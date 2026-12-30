@@ -33,6 +33,13 @@ export async function copyAsync({ from, to }: { from: string; to: string }) {
   fs.mkdirSync(path.dirname(p(to)), { recursive: true });
   fs.copyFileSync(p(from), p(to));
 }
+export async function moveAsync({ from, to }: { from: string; to: string }) {
+  fs.mkdirSync(path.dirname(p(to)), { recursive: true });
+  fs.renameSync(p(from), p(to));
+}
+export async function getFreeDiskStorageAsync() {
+  return g.__freeDisk ?? 50e9;
+}
 export async function deleteAsync(uri: string, o?: { idempotent?: boolean }) {
   try {
     fs.rmSync(p(uri), { recursive: true, force: !!o?.idempotent });
@@ -42,4 +49,18 @@ export async function deleteAsync(uri: string, o?: { idempotent?: boolean }) {
 }
 export async function readDirectoryAsync(uri: string) {
   return fs.readdirSync(p(uri));
+}
+
+/** The newer File API, for reading a few bytes out of a large file. */
+export const FileMode = { ReadOnly: 'r' } as const;
+export class File {
+  constructor(private uri: string) {}
+  open() {
+    const fd = fs.openSync(p(this.uri), 'r');
+    return {
+      offset: 0 as number | null, size: fs.fstatSync(fd).size as number | null,
+      async readBytes(n: number) { const b = new Uint8Array(n), got = fs.readSync(fd, b, 0, n, this.offset); this.offset! += got; return b.slice(0, got); },
+      close() { fs.closeSync(fd); },
+    };
+  }
 }
