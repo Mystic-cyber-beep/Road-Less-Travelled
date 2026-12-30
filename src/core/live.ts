@@ -1,3 +1,4 @@
+import { driveMinutes } from './driveEstimate';
 import { LonLat, haversine } from './geo';
 import { Marker, Motion, readMarker, onFoot } from './vehicleMarkers';
 
@@ -145,7 +146,7 @@ export function arriveWithin(s: LiveSession): number | null {
 /** A rough "how far", straight across the map (never a promise about the road). */
 export const straightLine = (a: LonLat, b: LonLat) => haversine(a, b);
 /** A rough drive time from distance alone, said as "about": roads are longer than a straight line. */
-export function aboutMinutes(m: number): number { const km = (m / 1000) * 1.3; return Math.max(1, Math.round((km / (km < 15 ? 35 : km < 60 ? 60 : 80)) * 60)); }
+export const aboutMinutes = (m: number, at?: LonLat): number => driveMinutes(m, at);
 
 // ───────────────────────── Take me to them
 export type GoTarget = { ok: true; pin: LivePin; from: 'access' | 'meeting' | 'position'; warn: string | null } | { ok: false; why: string };
