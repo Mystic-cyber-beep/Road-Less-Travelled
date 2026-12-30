@@ -53,6 +53,10 @@
 
 **Not allowed without Kara's yes:** new downloads or uploads, invitations, store submissions, spending, live payments, live database changes, merging to main. **Specific 11:48 exception:** one validated integrated private iPhone TestFlight beta upload and beta review, not public distribution.
 
+## 30 Dec 12:39 — isolated playable Hill Hopper mockup (no app changes)
+
+Savannah questions whether a game would clutter the clean app, and Kara wants to mock it up and test it first. ChatGPT made a separate owner-private browser prototype with a compact optional Hill Hopper card at the end of an illustrative Discover layout (no extra tab); one-tap timed scenic hills course, convertible or 4WD, local best time, obstacle penalties, pause/replay and return. Browser QA verified launch, car choice, hop, pause/resume, complete run, best-time display, replay, and exit. This is explicitly a concept, not part of RLT, not physical Samsung/iPhone validation, and not a public release. Kara has the private link to test with Sav; wait for feedback before doing any further work or integration. Do not duplicate the prototype or delay the approved urgent TestFlight build and other commercial gates.
+
 ## 30 Dec 12:29 — Savannah's real-phone UX feedback: simplify, don't duplicate (supersedes 10:19 duplicate entry-point suggestion)
 
 Founder and Savannah say current Home and Discover have too much going on, and the same shortcuts/content recur across Home, Discover and bottom tabs. They want a calm, photo-led, immediately understandable interface even for an older non-tech-confident user. **Keep the existing six bottom tabs; no new tab and no removal of functions or saved data.** Give each page one job:
