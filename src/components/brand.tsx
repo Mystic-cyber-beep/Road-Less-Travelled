@@ -93,21 +93,23 @@ export function Segmented<K extends string>({ options, value, onChange }: { opti
   // more than three: each tab as wide as its words, scrolling sideways (never cut-off labels)
   const { width, fontScale } = useWindowDimensions();
   const scroll = options.length > 3 || (options.length === 3 && Math.min(fontScale, 1.4) * 360 > width * 1.15);
-  const bar = { flexDirection: 'row' as const, backgroundColor: t.dark ? '#0B110E' : '#E3DAC6', borderRadius: radius.pill, padding: 4, gap: 4 };
+  // three that are too wide only because the text is large: without their icons they fit even a small phone
+  const tight = scroll && options.length === 3;
+  const bar = { flexDirection: 'row' as const, flexGrow: 1, backgroundColor: t.dark ? '#0B110E' : '#E3DAC6', borderRadius: radius.pill, padding: 4, gap: 4 };
   const items = options.map((o) => {
         const on = o.key === value;
         return (
           <Pressable key={o.key} accessibilityRole="tab" accessibilityState={{ selected: on }} onPress={() => onChange(o.key)}
-            style={{ ...(scroll ? {} : { flex: 1 }), minHeight: 44, borderRadius: radius.pill, backgroundColor: on ? t.card : 'transparent', alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 6, paddingHorizontal: scroll ? 14 : 6,
+            style={{ ...(tight ? { flexGrow: 1 } : scroll ? {} : { flex: 1 }), minHeight: 44, borderRadius: radius.pill, backgroundColor: on ? t.card : 'transparent', alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 6, paddingHorizontal: tight ? 10 : scroll ? 14 : 6,
               ...(on ? { shadowColor: t.shadow, shadowOpacity: 0.12, shadowRadius: 4, shadowOffset: { width: 0, height: 1 }, elevation: 2 } : {}) }}>
-            {o.icon ? <Ionicons name={o.icon} size={15} color={on ? t.primary : t.muted} /> : null}
+            {o.icon && !tight ? <Ionicons name={o.icon} size={15} color={on ? t.primary : t.muted} /> : null}
             <T numberOfLines={1} cap={1.4} style={{ fontSize: 14, fontWeight: '700', color: on ? t.text : t.dark ? t.muted : '#5B5648' }}>{o.label}{o.count != null ? ` ${o.count}` : ''}</T>
           </Pressable>
         );
       });
   return scroll
     ? <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ borderRadius: radius.pill }} contentContainerStyle={bar}>{items}</ScrollView>
-    : <View style={bar}>{items}</View>;
+    : <View style={{ ...bar, flexGrow: 0 }}>{items}</View>;
 }
 
 export function PurposePill({ purpose, guessed, onPress, small }: { purpose: Purpose; guessed?: boolean; onPress?: () => void; small?: boolean }) {
