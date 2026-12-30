@@ -4,7 +4,7 @@ import { TRACING, mapFrames } from '../services/trace';
 import { LinearGradient } from 'expo-linear-gradient';
 import React, { memo, useEffect, useMemo, useRef, useState } from 'react';
 import { Animated, Easing, View, useWindowDimensions } from 'react-native';
-import { CAR, CAR_SIZE, Turn, calmAt, nearWay, paceNow, turnTo } from '../core/calm';
+import { CAR, CAR_SIZE, Turn, calmAt, glidePlace, nearWay, paceNow, turnTo } from '../core/calm';
 import { Cam, ChasePath, GLIDE, Moving, TICK, behind, calmCam, chaseCam, isSmall, metresPerPx, onScreen, pathOf, photosNear, runAt, soFar, placeAt, unsureAt, unsureBands, wholeCam } from '../core/chase';
 import { LonLat, haversine, simplify } from '../core/geo';
 import { FIRST_NAME, FIRST_PLACE, FIRST_ROAD, mix } from '../core/posterMap';
@@ -85,10 +85,10 @@ export const PosterTripMap = memo(function PosterTripMap(p: Props) {
     }
     if (steady && at.current && small) return; // seen whole: the map keeps still
     const run = runAt(path, calm(soon(GLIDE))), ms = p.on ? TICK : 0;
-    const next = calmCam(path, run, p.speed, box.width, steady ? at.current : null, ms), { rate: _, ...c } = next, way = nearWay(path, run, c.zoom);
+    const next = calmCam(path, run, p.speed, box.width, steady ? at.current : null, ms, (p.tl.stops[p.play.next]?.at ?? p.tl.total) - p.play.pos < 2200 * p.speed), { rate: _, ...c } = next, way = nearWay(path, run, c.zoom);
     at.current = next;
     car.current = steady && car.current ? turnTo(car.current, way, ms, CAR) : { deg: way ?? c.bearing, rate: 0 };
-    setCar({ ...onScreen(c, box.height, placeAt(path, run)), turn: car.current.deg - c.bearing, jump: !steady, ms: GLIDE });
+    setCar({ ...onScreen(c, box.height, glidePlace(path, run, c.zoom)), turn: car.current.deg - c.bearing, jump: !steady, ms: GLIDE });
     if (steady) cam.current?.easeTo({ ...c, duration: p.on ? GLIDE : 200, easing: 'linear' });
     else if (w.index >= 0 && w.index !== p.index && p.on) cam.current?.easeTo({ ...c, duration: 1600, easing: 'ease' });
     else cam.current?.jumpTo(c);
@@ -112,7 +112,7 @@ export const PosterTripMap = memo(function PosterTripMap(p: Props) {
     if (item?.kind === 'flight' && here) return fc(lines([...item.line.slice(0, Math.floor(((p.play.pos - item.at) / item.len) * (item.line.length - 1)) + 1), here], { color, made: 1, foot: 0 }));
     return none;
   }, [path, tip, item, color]);
-  const bands = useMemo(() => (path ? fc(unsureBands(path, tip).flatMap((x) => lines(x.line, { m: x.m }))) : none), [path, tip]);
+  const bands = useMemo(() => (path ? fc(unsureBands(path, tip).flatMap((x) => lines(x.line, { m: x.m }))) : none), [path, cut, Math.floor(tip / (1000 * p.speed))]); // once a second is enough for the shading
   const unsure = path ? unsureAt(path, o) : null;
   const wide = (k: number) => ['interpolate', ['exponential', 2], ['zoom'], 9, ['*', ['get', 'm'], (2 * k) / metresPerPx(9, here?.[1] ?? 0)], 22, ['*', ['get', 'm'], (2 * k) / metresPerPx(22, here?.[1] ?? 0)]] as any;
   // the moving part's edge ends square, so no seam shows where it meets the finished part
