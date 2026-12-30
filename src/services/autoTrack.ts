@@ -1,8 +1,9 @@
 import * as Location from 'expo-location';
 import * as TaskManager from 'expo-task-manager';
 import { Platform } from 'react-native';
-import { detectIdle, detectStep, DetectFix, DetectState, newDetectState, nextLocalHour, zoneRadius } from '../core/driveDetect';
-import { Look, Parked, QUICK, startGap, watchLooks } from '../core/departure';
+import { detectIdle, detectStep, DetectFix, DetectState, boarded, newDetectState, newFootState, nextLocalHour, zoneRadius } from '../core/driveDetect';
+import { Look, Parked, QUICK, startGap, walkedOut, watchLooks } from '../core/departure';
+import { StepReading, setOff, stepsIn, walkingShare } from '../core/onFoot';
 import { haversine } from '../core/geo';
 import { autoFalseStart } from '../core/motion';
 import { getDb } from '../data/db';
@@ -12,7 +13,7 @@ import { LOCATION_TASK, askAllTheTime, currentRec, discardJourney, finishJourney
 import { bounded } from '../core/bounded';
 import { newStopWatch, stepStopWatch } from '../core/stopWatch';
 import { WalkFix, walkDistanceOf, walkPoints } from '../core/walk';
-import { walkedAnyway } from '../core/smallWalks';
+import { ALONG, walkedAnyway } from '../core/smallWalks';
 
 /**
  * Automatic journey recording (optional, off by default).
@@ -35,6 +36,8 @@ const ANCHOR_KEY = 'auto:anchor';
 const ZONE_LOST = 'auto:zoneLost';
 /** by journey: metres, in a straight line, between where the phone was last parked and where the recording began */
 export const START_GAP = 'startGap:';
+/** by journey: steps the phone had counted on the way to the first place it located */
+export const START_STEPS = 'startSteps:';
 const PROMPT_ID = 'rlt-drive-prompt';
 
 TaskManager.defineTask<{ eventType: Location.GeofencingEventType; region: Location.LocationRegion }>(ZONE_TASK, async ({ data, error }) => {
@@ -89,6 +92,7 @@ const WATCH_SINCE = 'auto:watchSince';
 /** Start (or update) the quiet watcher. Only from the app, or while it is already running. */
 export async function ensureWatcher(): Promise<boolean> {
   if (!wantsWatcher() || (await currentRec())) return false;
+  gpsAt = 0; // starting the watch again (the app was opened, say) ends a run of GPS looks: the next one may begin at once
   try {
     if (!(await startWatching())) return false;
     if (!watcherInProcess) {
@@ -321,7 +325,12 @@ async function onLeftZone() {
     await saveAutoTrack({ ...s, pausedUntil: null });
   }
   const via = 'zone';
-  const started = await startAutoCheck(newDetectState(Date.now()), store.get().settings.defaultRole);
+  // walking away? then the steps say since when, and the watch's own looks on the way out are its first places
+  const steps = s.walks ? await stepReadings() : [], now = Date.now();
+  const door = steps.length ? await kvGet<Parked | null>(ANCHOR_KEY, null) : null, out = door ? walkedOut(door, looks.map((x) => x.look), now) : [];
+  const foot = door && (stepsIn(steps, now - 3 * 60_000, now) ?? 0) >= 150 ? footStart(steps, door, out[0] ?? null, now) : null;
+  const all = new Map(looks.map((x) => [x.look.t, x.l]));
+  const started = await startAutoCheck(foot && door ? newFootState(now, [door.lon, door.lat], foot) : newDetectState(now), store.get().settings.defaultRole, foot ? out.map((x) => all.get(x.t)!) : [], foot ? steps : []);
   if (started === 'started') await logAuto('checking');
   else if (started === 'busy') return; // already recording: a new zone is set when it ends
   else if (Platform.OS === 'android' && (await Location.hasStartedLocationUpdatesAsync(LOCATION_TASK).catch(() => false))) {
@@ -377,6 +386,11 @@ export const AUTO_EVENT_TEXT: Record<AutoEvent, string> = {
   'motion-off': 'Movement sensing not allowed: if Android closes the app, the next drive may be missed',
 };
 
+/** What the phone's step counter said lately; none when walks aren't recorded by themselves or it can't be read. */
+const stepReadings = async (): Promise<StepReading[]> => (await bounded((require('./motion') as typeof import('./motion')).stepReadings, 1500).then((r) => (r.state === 'done' ? r.value : []))) ?? [];
+const footStart = (steps: StepReading[], door: Parked, first: Look | null, now: number) =>
+  setOff(steps, first?.t ?? now, first ? haversine([door.lon, door.lat], [first.lon, first.lat]) : 250) ?? { from: first?.t ?? now, steps: 0 };
+
 /** Called by the recording task with new fixes for an automatic check or journey. */
 export async function onAutoFixes(locations: Location.LocationObject[]) {
   const rec = await currentRec();
@@ -385,7 +399,12 @@ export async function onAutoFixes(locations: Location.LocationObject[]) {
     t: l.timestamp, lat: l.coords.latitude, lon: l.coords.longitude, speed: l.coords.speed ?? null, acc: l.coords.accuracy ?? null,
   }));
   const at = store.get().autoTrack;
-  const { state, decision } = detectStep(rec.auto, fixes, undefined, { drives: !!at.enabled, walks: !!at.walks });
+  let { state, decision } = detectStep(rec.auto, fixes, undefined, { drives: !!at.enabled, walks: !!at.walks });
+  // far enough away, but standing about more than walking (a big shop, a market): not a walk yet
+  if (decision === 'walk' && rec.auto.foot) {
+    const share = walkingShare(await stepReadings(), rec.auto.foot.from, state.lastFixAt);
+    if (share != null && share < ALONG) { state = { ...state, phase: 'checking' }; decision = 'none'; }
+  }
   await act(decision, { ...rec, auto: state });
 }
 
@@ -407,18 +426,28 @@ async function walkAfterAll(rec: RecordingState): Promise<DetectState | null> {
   const pts = walkPoints(rows);
   if (pts.length < 10) return null;
   const steps = await bounded<number | null>(() => require('./steps').stepsBetween(rec.journeyId, rec.startedAt, Date.now()), 1500);
+  const share = a.foot ? walkingShare(await stepReadings(), a.foot.from, a.lastMovingAt) : null;
   const reach = Math.max(...pts.map((p) => haversine([pts[0].lon, pts[0].lat], [p.lon, p.lat])));
-  if (!walkedAnyway({ reach, meters: walkDistanceOf(pts), steps: steps.state === 'done' ? steps.value : null })) return null;
+  if (!walkedAnyway({ reach, meters: walkDistanceOf(pts), steps: steps.state === 'done' ? steps.value : null, share })) return null;
   const s = stepStopWatch(newStopWatch(rec.startedAt), rows, true);
   return { ...a, phase: 'walking', lastMovingAt: s.lastMovingAt, stillAnchor: s.anchor, fastInWalk: 0 };
 }
 
 /** Was the beginning missed? Only how far, in a straight line, is kept, to be said on the trip's page: it is never drawn or counted. */
-async function noteStartGap(id: string) {
+async function noteStartGap(id: string, walk = false) {
   const parked = await kvGet<Parked | null>(ANCHOR_KEY, null);
   const first = await (await getDb()).getFirstAsync<Look>('SELECT t, lat, lon, speed, acc FROM points WHERE journey_id = ? AND acc <= 200 ORDER BY t LIMIT 1', id);
-  const m = first && first.t >= (parked?.at ?? 0) ? startGap(parked, first) : null;
+  const m = first && first.t >= (parked?.at ?? 0) ? startGap(parked, first, walk ? 60 : undefined) : null;
   if (m) await kvSet(`${START_GAP}${id}`, m);
+}
+
+/** They walked to the car first: the drive begins there. The walk's points stay on the phone, no part of the drive. */
+async function beganAtCar(rec: RecordingState) {
+  const db = await getDb();
+  const at = boarded(await db.getAllAsync<DetectFix>('SELECT t, lat, lon, speed, acc FROM points WHERE journey_id = ? ORDER BY t', rec.journeyId));
+  if (at == null) return;
+  await db.runAsync('UPDATE journeys SET own_from = ?, started_at = ? WHERE id = ?', at, at, rec.journeyId);
+  await updateRec(rec.journeyId, (r) => ({ ...r, startedAt: at }));
 }
 
 async function act(decision: ReturnType<typeof detectIdle>, rec: NonNullable<Awaited<ReturnType<typeof currentRec>>>) {
@@ -436,6 +465,7 @@ async function act(decision: ReturnType<typeof detectIdle>, rec: NonNullable<Awa
     if (!(await keep())) return;
     require('./steps').dropStepCount(rec.journeyId);
     await logAuto('drive');
+    if (rec.auto?.foot) await beganAtCar(rec).catch(() => {});
     await noteStartGap(rec.journeyId).catch(() => {});
     await kvSet(MISSES_KEY, []);
     await syncUpdates(); // update the notification
@@ -447,6 +477,8 @@ async function act(decision: ReturnType<typeof detectIdle>, rec: NonNullable<Awa
     await logAuto('walk');
     const db = await getDb();
     await db.runAsync("UPDATE journeys SET activity = 'walk' WHERE id = ?", rec.journeyId);
+    await noteStartGap(rec.journeyId, true).catch(() => {});
+    if (rec.auto?.foot?.steps) await kvSet(`${START_STEPS}${rec.journeyId}`, rec.auto.foot.steps).catch(() => {});
     await syncUpdates(); // (its steps have been counted since the check began: startAutoCheck)
     return;
   }
@@ -600,6 +632,8 @@ export async function dismissDrivePrompt() {
 let looks: { look: Look; l: Location.LocationObject }[] = [];
 /** runs of closer looks in a row that came to nothing */
 let idle = { n: 0, at: 0 };
+/** when GPS was last tried for someone walking about who hadn't left */
+let gpsAt = 0;
 const asLook = (l: Location.LocationObject): Look => ({ t: l.timestamp, lat: l.coords.latitude, lon: l.coords.longitude, speed: l.coords.speed ?? null, acc: l.coords.accuracy ?? null });
 
 export async function onWatchFixes(locations: Location.LocationObject[]) {
@@ -623,16 +657,20 @@ export async function onWatchFixes(locations: Location.LocationObject[]) {
   }
   // a late batch from the journey that just ended (timed before we started watching from here) is not a new departure
   const M = require('./motion') as typeof import('./motion'), now = M.quickNow(), quick = now && { ...now, idle: Date.now() - idle.at < 30 * 60_000 ? idle.n : 0 };
-  const r = watchLooks(looks.map((x) => x.look), locations.map(asLook), anchor, zoneRadius(misses, Date.now()), quick);
+  const steps = s.walks ? await stepReadings() : [], hour = Date.now() - 3600_000;
+  const foot = steps.length ? { steps, misses: misses.filter((t) => t > hour).length, gpsAt, now: Date.now() } : null;
+  const r = watchLooks(looks.map((x) => x.look), locations.map(asLook), anchor, zoneRadius(misses, Date.now()), quick, foot);
   const all = new Map([...looks, ...locations.map((l) => ({ look: asLook(l), l }))].map((x) => [x.look.t, x]));
   looks = r.looks.map((x) => all.get(x.t)!);
   if (r.calm) { idle = { n: (quick?.idle ?? 0) + 1, at: Date.now() }; M.calmLooks(idle.n > QUICK.idle ? QUICK.rest : 0); }
+  if (r.closer) { gpsAt = Date.now(); M.closerOnFoot(); }
   if (!r.go) return;
   idle = { n: 0, at: 0 };
   const via = 'watcher';
   // the looks from this departure on are real measured points: they start the journey
-  const started = await startAutoCheck(newDetectState(Date.now()), store.get().settings.defaultRole, r.go.map((x) => all.get(x.t)!.l));
-  if (started === 'started') await logAuto('checking', quick ? `closer looks after ${quick.vehicle ? '“in a vehicle”' : 'movement'}: ${r.go.length} on the way out` : undefined);
+  const left = r.onFoot ? footStart(steps, anchor, r.go[0], Date.now()) : null;
+  const started = await startAutoCheck(left ? newFootState(Date.now(), [anchor.lon, anchor.lat], left) : newDetectState(Date.now()), store.get().settings.defaultRole, r.go.map((x) => all.get(x.t)!.l), left ? steps : []);
+  if (started === 'started') await logAuto('checking', left ? `on foot, by the phone’s steps: ${r.go.length} looks on the way out` : quick ? `closer looks after ${quick.vehicle ? '“in a vehicle”' : 'movement'}: ${r.go.length} on the way out` : undefined);
   else if (started === 'busy') return; // another start won: not a failure, nothing to report
   else {
     await logAuto('blocked', blockedDetail(via));

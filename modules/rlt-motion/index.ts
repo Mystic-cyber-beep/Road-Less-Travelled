@@ -2,7 +2,7 @@
  * Android activity transitions (see android/…/Motion.kt). On iPhone, in tests, or in a build
  * without the module, every call is a harmless no-op.
  */
-type Native = { hasPermission(): boolean; isOn(): boolean; start(): Promise<string>; stop(): Promise<void>; events(): string; exits?(): string; endNotice?(id: string, ms: number): boolean; quickLooks?(on: boolean): string; quickNow?(): string; calm?(restMs: number): void };
+type Native = { hasPermission(): boolean; isOn(): boolean; start(): Promise<string>; stop(): Promise<void>; events(): string; exits?(): string; endNotice?(id: string, ms: number): boolean; quickLooks?(on: boolean): string; quickNow?(): string; calm?(restMs: number): void; closerOnFoot?(): void; stepWatch?(on: boolean): string; stepReadings?(): Promise<string> };
 let native: Native | null = null;
 try {
   // eslint-disable-next-line @typescript-eslint/no-var-requires
@@ -24,7 +24,15 @@ export function appExitsRaw(): string { try { return native?.exits?.() ?? '[]'; 
  */
 export function quickLooks(on: boolean): string { try { return native?.quickLooks?.(on) ?? 'unavailable'; } catch { return 'unavailable'; } }
 /** The run of closer looks going on now, if any. */
-export function quickNow(): { since: number; vehicle: boolean } | null { try { const q = JSON.parse(native?.quickNow?.() || 'null'); return q && typeof q.since === 'number' ? { since: q.since, vehicle: !!q.vehicle } : null; } catch { return null; } }
+export function quickNow(): { since: number; vehicle: boolean; gps?: boolean } | null { try { const q = JSON.parse(native?.quickNow?.() || 'null'); return q && typeof q.since === 'number' ? { since: q.since, vehicle: !!q.vehicle, gps: !!q.gps } : null; } catch { return null; } }
+/** The run of closer looks goes on with GPS: someone is walking and may have left. */
+export function closerOnFoot(): void { try { native?.closerOnFoot?.(); } catch { /* the slower looks carry on */ } }
+/** Listen to the phone's step counter (needs "Physical activity"): "ok", or why not. Readings stay in memory for half an hour. */
+export function stepWatch(on: boolean): string { try { return native?.stepWatch?.(on) ?? 'unavailable'; } catch { return 'unavailable'; } }
+/** The counter's totals since it was last asked to listen: when each was reached. Half an hour of them, and one from before. */
+export async function stepReadings(): Promise<{ t: number; n: number }[]> {
+  try { const r = JSON.parse((await native?.stepReadings?.()) || '[]'); return Array.isArray(r) ? r.filter((x) => typeof x?.t === 'number' && typeof x?.n === 'number') : []; } catch { return []; }
+}
 /** Nobody has gone anywhere: back to the slow looks, and wait for the next hint, after a rest. */
 export function calm(restMs = 0): void { try { native?.calm?.(restMs); } catch { /* it stops by itself within two minutes */ } }
 /** One of this app's own notices that is up now is taken away by Android after `ms`. True once done, or when it can't be. */

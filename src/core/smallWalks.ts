@@ -89,10 +89,13 @@ export function isLap(line: LonLat[]): boolean {
   return len >= 200 && len <= 3000 && Math.abs(twice) / 2 / len ** 2 > 0.018;
 }
 
+/** Walking along for at least this much of the time: a street or a dog walk is, an aisle or a workshop isn't. */
+export const ALONG = 0.5;
+
 /**
  * Something the automatic check was about to forget (it never got 250 m away): was it a walk after all?
  * Only when the phone both went somewhere and counted the steps to match. Drift on its own has no steps, and
  * steps around a kitchen go nowhere.
  */
-export const walkedAnyway = (w: { reach: number; meters: number; steps: number | null }): boolean =>
-  w.steps != null && w.steps >= 120 && w.reach >= 90 && w.meters >= 160 && w.meters / w.steps > 0.4 && w.meters / w.steps < 1.3;
+export const walkedAnyway = (w: { reach: number; meters: number; steps: number | null; /** left on foot: how much of the time they walked along (core/onFoot.ts) */ share?: number | null }): boolean =>
+  (w.share == null || w.share >= ALONG) && w.steps != null && w.steps >= 120 && w.reach >= 90 && w.meters >= 160 && w.meters / w.steps > 0.4 && w.meters / w.steps < 1.3;

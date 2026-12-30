@@ -1,5 +1,6 @@
 import { Platform } from 'react-native';
 import { kvGet, kvSet } from '../data/db';
+import { StepReading, takenBy as takenAt } from '../core/onFoot';
 
 /**
  * Step counts for walks, only where the phone measures them and only with permission. Never
@@ -16,6 +17,8 @@ let paused = 0;
 let pausedFrom: number | null = null;
 /** what the counter said and when, about every 5 s: a walk that ended earlier than now has its own count */
 let seen: { t: number; n: number }[] = [];
+/** when the walk had really begun, if that was before it was noticed and its steps are known */
+let since: number | null = null;
 /** the phone says when each step was taken (Android, patches/expo-sensors), not only when it told us */
 let timed = false;
 /** Phones report steps up to about 10 s late, so a finished walk is counted once more after this long. */
@@ -57,7 +60,8 @@ export async function disableSteps() {
   await kvSet('walk:steps', false);
 }
 
-export async function beginStepCount(journeyId: string) {
+/** `held`: what the counter said before this, for a walk that had begun already. The counter never stops, so the two join up exactly. */
+export async function beginStepCount(journeyId: string, held: { from: number; readings: StepReading[] } | null = null) {
   if (Platform.OS !== 'android' || !(await stepsEnabled())) return;
   const P = pedometer();
   if (!P) return;
@@ -68,9 +72,16 @@ export async function beginStepCount(journeyId: string) {
   pausedFrom = null;
   seen = [];
   timed = false;
+  const base = held?.readings.length ? takenAt(held.readings, held.from) : null;
+  since = base != null ? held!.from : null;
+  if (base != null) seen = [{ t: held!.from, n: 0 }, ...held!.readings.filter((x) => x.t > held!.from).map((x) => ({ t: x.t, n: x.n - base }))];
+  count = seen.length ? seen[seen.length - 1].n : 0;
   watching = journeyId;
-  sub = P.watchStepCount((r: { steps: number; t?: number }) => {
-    count = r.steps;
+  sub = P.watchStepCount((r: { steps: number; t?: number; total?: number }) => {
+    // the counter's own total is what joins the two; without it (or after it began again) only what follows is known
+    const joined = since != null && base != null && !!r.t && r.total != null && r.total - base >= count;
+    if (since != null && !joined) { seen = []; since = null; }
+    count = joined ? r.total! - base! : r.steps;
     if (r.t) timed = true;
     const now = { t: Math.min(r.t ?? Infinity, Date.now()), n: count };
     if (seen.length > 1 && now.t - seen[seen.length - 2].t < 5000) seen[seen.length - 1] = now;
@@ -139,11 +150,11 @@ export function activeSpans(from: number, to: number, breaks: { from: number; to
 export async function endStepCount(
   journeyId: string, startedAt: number, endedAt: number, breaks: { from: number; to: number }[] = [], more?: (steps: number) => void,
 ): Promise<number | null> {
-  const spans = activeSpans(startedAt, endedAt, breaks);
   const mine = watching === journeyId;
+  const spans = activeSpans(mine && since != null ? Math.min(since, startedAt) : startedAt, endedAt, breaks);
   const listening = mine ? sub : null;
   const total = () => spans.reduce((n, [a, b]) => n + Math.max(0, takenBy(b) - takenBy(a)), 0);
-  const counted = !mine ? null : timed ? total() : countedBy(endedAt);
+  const counted = !mine || (since != null && !timed) ? null : timed ? total() : countedBy(endedAt);
   watching = null;
   const stop = () => { listening?.remove(); if (sub === listening) sub = null; };
   if (!mine) { sub?.remove(); sub = null; }

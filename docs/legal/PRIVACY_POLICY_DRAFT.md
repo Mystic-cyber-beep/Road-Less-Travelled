@@ -60,6 +60,9 @@ keeps only the kind of movement and the time (the last 30, on your phone); it ne
 position with them and never sends them anywhere. Without this permission automatic recording
 still works while its background notification is running.
 
+If you also turn on automatic walks, the phone's own step counter tells the app when you walk away from where you were, so
+the walk begins near the door. Those readings stay in the phone's memory for half an hour. The steps that belong to a walk are saved with it, like the rest of the walk; the others are thrown away.
+
 ## Services that receive data to make the app work
 
 The app asks these services directly for maps, roads and place names. **None of them receives your name, email or
