@@ -186,3 +186,10 @@ describe('member photos', () => {
     expect(a.asset).toBe(7);
   });
 });
+
+test('where a photo was taken, in the words you would write on it', () => {
+  expect(S.whereLine({ name: 'Henley Beach', lonlat: [138.4955, -34.921] })).toBe('Henley Beach, Adelaide, SA');
+  expect(S.whereLine({ name: 'Flinders Ranges Lookout', lonlat: [138.6, -31.5] })).toBe('Flinders Ranges Lookout, SA');
+  expect(S.whereLine({ name: 'Uluwatu', lonlat: [115.08, -8.83] })).toBe('Uluwatu, Bali, Indonesia');
+  expect(S.whereLine({ name: 'Somewhere Else', lonlat: [2, 48] })).toBe('Somewhere Else');
+});

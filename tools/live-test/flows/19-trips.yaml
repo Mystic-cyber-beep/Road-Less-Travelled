@@ -114,7 +114,7 @@ appId: app.roadlesstravelled
 # all of it is still there after the app is closed and opened
 - stopApp
 - launchApp
-- extendedWaitUntil: { visible: 'Explore|Start recording|Finish', timeout: 90000 }
+- extendedWaitUntil: { visible: 'Open my map|Start recording|Finish', timeout: 90000 }
 - runFlow: warm-up.yaml
 - runFlow: { file: go.yaml, env: { LINK: 'roadlesstravelled://trip' } }
 - extendedWaitUntil: { visible: 'Hills weekend, .*1 journey.*', timeout: 30000 }
