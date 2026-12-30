@@ -186,7 +186,7 @@ export default function ExploreScreen() {
   useEffect(() => {
     // first visit with no saved view and no drives yet: start near you, not on a world map
     if (mapState.zoom < 3) {
-      getHere().then((p) => { if (p && mapState.zoom < 3) { setHere(p); mapRef.current?.flyTo(p, 12.5); } }).catch(() => {});
+      getHere({ ask: false }).then((p) => { if (p && mapState.zoom < 3) { setHere(p); mapRef.current?.flyTo(p, 12.5); } }).catch(() => {});
     }
     kvGet('explore:wander', false).then(setWander).catch(() => {});
     kvGet('explore:cardSmall', false).then(setCardSmall).catch(() => {});
@@ -240,7 +240,7 @@ export default function ExploreScreen() {
 
   useFocusEffect(
     useCallback(() => {
-      getHere().then((p) => p && setHere(p)).catch(() => {});
+      getHere({ ask: false }).then((p) => p && setHere(p)).catch(() => {});
       getDb()
         .then((db) => db.getFirstAsync<{ m: number }>('SELECT COALESCE(SUM(len), 0) AS m FROM explored WHERE user_id = ?', store.get().me.id))
         .then((r) => setMyKm(r?.m ?? 0))
@@ -284,7 +284,7 @@ export default function ExploreScreen() {
 
   useEffect(() => {
     // fetch the roads around you in the background as soon as the map opens
-    getHere().then((p) => p && prefetchAround(p)).catch(() => {});
+    getHere({ ask: false }).then((p) => p && prefetchAround(p)).catch(() => {});
   }, []);
 
   const cancelLoading = () => {

@@ -80,7 +80,7 @@ export default function NewPost() {
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
-    getHere().then((h) => setHere(h ?? (mapState.zoom >= 8 ? mapState.center : null))).catch(() => {});
+    getHere({ ask: false }).then((h) => setHere(h ?? (mapState.zoom >= 8 ? mapState.center : null))).catch(() => {});
     draftAdventures().then(setDrafts).catch(() => {});
   }, []);
   useEffect(() => { setName(s.profiles[who]?.name ?? C.TEST_ACCOUNTS[who].defaultName); }, [who, s.profiles[who]?.name]);

@@ -4,6 +4,7 @@ import { router, useLocalSearchParams, useNavigation } from 'expo-router';
 import React, { useEffect, useMemo, useState } from 'react';
 import { Alert, Pressable, ScrollView, View } from 'react-native';
 import { EmptyCard } from '../../components/EmptyCard';
+import { EmptyState } from '../../components/EmptyState';
 import { Sheet } from '../../components/PinButton';
 import { ZonePick } from '../../components/TripForms';
 import { TRAVEL_COLOR } from '../../components/TripMap';
@@ -46,7 +47,7 @@ export default function Trip() {
       {tl.repeated.length ? <T variant="small">Two recordings cover the same time, so it is played and counted once.</T> : null}
 
       <Section title="What’s in it">
-        {rows.length ? null : <EmptyCard icon="map-outline" title="Nothing here yet" text="Before you go, add the flights you’ve booked. Once you’re travelling, record as usual, then add those journeys here." />}
+        {rows.length ? null : <EmptyState page="trip" figure="vehicle" style={{ marginBottom: 12 }} />}
         <View style={{ gap: 8 }}>
           {rows.map(({ l, s, start }) => {
             const tz = l?.startTz ?? s!.tz, d = start == null ? day : dayAt(start, tz), head = d !== day;
