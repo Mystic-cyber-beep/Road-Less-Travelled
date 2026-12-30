@@ -34,7 +34,8 @@ const base64 = (b: Uint8Array) => { let s = ''; for (let i = 0; i < b.length; i 
 /** What came with the app: a file, or (Android) the name of something inside it; in development, an address. */
 async function read(pack: number): Promise<Uint8Array> {
   let uri = Image.resolveAssetSource(pack)?.uri ?? '';
-  if (uri.startsWith('http')) uri = (await FileSystem.downloadAsync(uri, `${folder()}pack-${pack}.zip`)).uri;
+  // only while developing, from the developer's own computer: an app people install never asks anyone for these
+  if (__DEV__ && uri.startsWith('http')) uri = (await FileSystem.downloadAsync(uri, `${folder()}pack-${pack}.zip`)).uri;
   return bytes(await FileSystem.readAsStringAsync(uri, { encoding: FileSystem.EncodingType.Base64 }));
 }
 /** A set is kept for a minute after it was last used, so trying on another skin or hair is quick. */
