@@ -14,6 +14,7 @@ import {
 import { clockAt, dayAt, dayLabel, zoneLabel } from '../../core/tripTime';
 import { mediaWords } from '../../core/tripVideo';
 import { holdAwake } from '../../services/keepAwake';
+import { canMakeFilm } from '../../services/tripFilm';
 import { isPhotosCard, journeyStory, useStory } from '../../services/tripStories';
 import { useApp } from '../../state/store';
 import { cardShadow, deviceLocale, fmtDuration, fmtKm, radius, useTheme } from '../../theme';
@@ -211,6 +212,7 @@ function Player({ id, tl, name, demo, outing, work, onWork }: { id: string; tl: 
           </View>
         </View>
         {work && !bare && s.stop == null && !on ? <Button title={work.shown ? 'Leave work out' : `Include work (${work.count})`} icon="briefcase-outline" size="sm" kind="secondary" onPress={() => onWork(!work.shown)} style={{ alignSelf: 'flex-start' }} /> : null}
+        {over && !bare && s.stop == null && canMakeFilm() ? <Button title="Save as a video" icon="film-outline" size="sm" kind="secondary" onPress={() => router.push({ pathname: '/trip/film', params: { id } })} style={{ alignSelf: 'flex-start' }} /> : null}
         {hereIs ? <Button title="Add a stop here" icon="add" size="sm" kind="secondary" onPress={() => edit({ at: String(Math.round(f!.t!)), lon: String(f!.p![0]), lat: String(f!.p![1]) })} style={{ alignSelf: 'flex-start' }} /> : null}
         {hereIs ? <Button title="Bus, train or ferry here" icon="bus-outline" size="sm" kind="secondary" onPress={() => edit({ journey: leg!.journeyId!, at: String(Math.round(f!.t!)) }, leg!.journeyId, '/trip/part')} style={{ alignSelf: 'flex-start' }} /> : null}
         {!follow ? <Button title={outing ? 'Follow along' : 'Follow the trip'} icon="navigate" size="sm" kind="secondary" onPress={() => setFollow(true)} style={{ alignSelf: 'flex-start' }} /> : null}

@@ -130,6 +130,7 @@ export async function deleteEverything() {
   await discardJourney();
   if (store.get().cloud.signedIn) await deleteAccountRemote();
   else await signOut().catch(() => {});
+  await FileSystem.deleteAsync(`${FileSystem.cacheDirectory}films`, { idempotent: true }).catch(() => {}); // a story's video still being looked at
   const dir = `${FileSystem.documentDirectory}photos/`;
   await FileSystem.deleteAsync(dir, { idempotent: true }).catch(() => {});
   await wipePersonalData();

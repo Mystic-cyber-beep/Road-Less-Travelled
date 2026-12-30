@@ -288,4 +288,25 @@ appId: app.roadlesstravelled
 - extendedWaitUntil: { visible: 'Play this trip', timeout: 20000 }
 - waitForAnimationToEnd: { timeout: 6000 }
 - takeScreenshot: 19-back-upright
+# the trip as a video file, drawn and encoded by the phone itself (Android only so far)
+- runFlow:
+    when: { platform: Android }
+    commands:
+      - tapOn: 'Save as a video'
+      - extendedWaitUntil: { visible: 'Make the video', timeout: 20000 }
+      - assertVisible: 'Left out: the route.*'
+      - takeScreenshot: 19-film-ready
+      - tapOn: 'Hide nothing'
+      - extendedWaitUntil: { visible: '.*will know where you live.*', timeout: 10000 }
+      - tapOn: '500 m'
+      - extendedWaitUntil: { visible: 'Left out: the route.*', timeout: 10000 }
+      - scrollUntilVisible: { element: 'Make the video', direction: DOWN }
+      - tapOn: { text: 'Make the video', retryTapIfNoChange: false }
+      - extendedWaitUntil: { visible: 'Watch it before you share it', timeout: 600000 }
+      - scrollUntilVisible: { element: 'Save to my gallery', direction: DOWN }
+      - takeScreenshot: 19-film-made
+      - tapOn: { text: 'Save to my gallery', retryTapIfNoChange: false }
+      - extendedWaitUntil: { visible: 'Saved in your gallery', timeout: 30000 }
+      - tapOn: 'Back'
+      - extendedWaitUntil: { visible: 'Play this trip', timeout: 20000 }
 - runFlow: clear.yaml
