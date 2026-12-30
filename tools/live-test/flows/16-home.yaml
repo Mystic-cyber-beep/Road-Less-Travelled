@@ -28,6 +28,8 @@ appId: app.roadlesstravelled
 - extendedWaitUntil: { visible: '1 hour in all', timeout: 30000 }
 - tapOn: '1 hour in all'
 - extendedWaitUntil: { visible: '(About|Needs about) .* in all.*', timeout: 60000 }
+# nothing longer is ever offered as if it fitted the hour
+- assertNotVisible: 'About (1 h [1-9]|[2-9] h).* in all.*'
 - takeScreenshot: 16-one-hour
 - runFlow: clear.yaml
 - extendedWaitUntil: { visible: 'Scenic drives', timeout: 30000 }

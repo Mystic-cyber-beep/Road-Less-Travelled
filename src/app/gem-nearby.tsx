@@ -1,5 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Linking, Pressable, ScrollView, View, useWindowDimensions } from 'react-native';
 import { PinButton } from '../components/PinButton';
 import { PlacePhoto } from '../components/PlacePhoto';
@@ -37,12 +37,16 @@ export default function GemNearby() {
   const [busy, setBusy] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
+  // only the answer to the latest choice is shown: never two-hour places under "1 hour"
+  const asked = useRef(0);
   const load = useCallback(async () => {
-    setBusy(true); setError(null);
+    const mine = ++asked.current;
+    setBusy(true); setError(null); setRes(null);
     try {
       const origin = from === 'map'
         ? (browsing ? { at: mapState.center, exact: false } : null)
         : await getHere().then((at) => (at ? { at, exact: true } : null)).catch(() => null);
+      if (mine !== asked.current) return;
       setHere(origin);
       if (!origin) {
         setRes(null);
@@ -51,9 +55,11 @@ export default function GemNearby() {
       }
       const been = (await listDiscoveries().catch(() => [])).filter((d) => !d.wish).map((d) => [d.lon, d.lat] as LonLat);
       const ids = new Set(await dismissedGems());
-      setRes(await gemsNear(origin.at, minutes, { ids, visited: been }, vehicle));
+      const found = await gemsNear(origin.at, minutes, { ids, visited: been }, vehicle);
+      if (mine !== asked.current) return;
+      setRes(found);
       setPage(0);
-    } finally { setBusy(false); }
+    } finally { if (mine === asked.current) setBusy(false); }
   }, [minutes, reports.length, from, vehicle]);
   useEffect(() => { load(); }, [load]);
 
