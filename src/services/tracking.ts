@@ -1,7 +1,7 @@
 import { newWatch, stepWatch } from '../core/moving';
 import * as Location from 'expo-location';
 import * as TaskManager from 'expo-task-manager';
-import { Linking, PermissionsAndroid, Platform } from 'react-native';
+import { Alert, Linking, PermissionsAndroid, Platform } from 'react-native';
 import { getDb, kvGet, kvSet, uuid, inTransaction } from '../data/db';
 import { GpsPoint, drivenDistanceOf, drivenPoints } from '../core/matcher';
 import { walkDistanceOf, walkPoints } from '../core/walk';
@@ -257,9 +257,9 @@ async function readPermissions(): Promise<PermissionStatus> {
  * Ask for what reliable background recording needs. Android requires foreground permission
  * first, then "Allow all the time" on a separate system screen.
  */
-export async function requestTrackingPermissions(): Promise<PermissionStatus> {
+export async function requestTrackingPermissions(allTheTime = true): Promise<PermissionStatus> {
   const fg = await Location.requestForegroundPermissionsAsync();
-  if (fg.granted) {
+  if (fg.granted && allTheTime) {
     try {
       await Location.requestBackgroundPermissionsAsync();
     } catch {}
@@ -270,6 +270,18 @@ export async function requestTrackingPermissions(): Promise<PermissionStatus> {
     } catch {}
   }
   return permissionStatus();
+}
+
+/** What Google requires to be said in the app, just before the phone's own "all the time" question. The welcome screens say the same. */
+export const LOCATION_DISCLOSURE = 'Road Less Travelled collects location data to record your drives and walks and colour in those roads, even when the app is closed or not in use. That is how automatic recording notices you setting off, and how recording carries on with your screen locked.\n\nYour location is never public. You can turn automatic recording off at any time.';
+
+/** Explain, and only if the person says yes, ask the phone for location all the time. */
+export async function askAllTheTime(): Promise<PermissionStatus & { asked?: boolean }> {
+  const now = await permissionStatus();
+  if (now.foreground && now.background) return now;
+  const yes = await new Promise<boolean>((done) => Alert.alert('Location, even when the app is closed', LOCATION_DISCLOSURE,
+    [{ text: 'Not now', style: 'cancel', onPress: () => done(false) }, { text: 'Continue', onPress: () => done(true) }], { cancelable: true, onDismiss: () => done(false) }));
+  return yes ? { ...(await requestTrackingPermissions()), asked: true } : now;
 }
 
 /** Opens Android's battery settings for this app so Samsung doesn't put it to sleep. */
@@ -427,20 +439,21 @@ export async function startJourney(role: 'driver' | 'passenger', activity: 'driv
   return transition(async () => (wanted() ? startJourneyNow(role, activity) : { ok: false }));
 }
 
+/**
+ * "While using the app" is enough for a trip started by hand, with the app open: Android keeps giving a
+ * location service started then (with its notification) positions while the screen is locked, and an
+ * iPhone does the same with its blue indicator. What it doesn't allow is starting again by itself once
+ * the phone has closed the app, so that is said. Automatic recording needs "all the time".
+ */
 async function notAllowed(activity: 'drive' | 'walk'): Promise<{ ok: false; reason: string } | null> {
   let perms = await permissionStatus();
-  if (!perms.foreground || !perms.background) perms = await requestTrackingPermissions();
+  if (!perms.foreground) perms = await requestTrackingPermissions(false);
   if (!perms.foreground) return { ok: false, reason: `Location permission is needed to record ${activity === 'walk' ? 'walks' : 'drives'}.` };
   if (!perms.servicesEnabled) return { ok: false, reason: 'Turn on Location in your phone settings first.' };
-  if (!perms.background)
-    return {
-      ok: false,
-      reason: Platform.OS === 'ios'
-        ? 'Please set location to "Always" (Settings → Road Less Travelled → Location) so recording continues with the screen off or while Google Maps is open.'
-        : 'Please choose "Allow all the time" for location so recording continues with the screen off or while Google Maps is open.',
-    };
+  onlyWhileUsing = !perms.background;
   return null;
 }
+let onlyWhileUsing = false;
 
 async function startJourneyNow(role: 'driver' | 'passenger', activity: 'drive' | 'walk' = 'drive'): Promise<{ ok: boolean; reason?: string }> {
   const running = await currentRec();
@@ -492,6 +505,7 @@ async function startJourneyNow(role: 'driver' | 'passenger', activity: 'drive' |
     note('start-failed', { ms: Date.now() - now, d: faultKind(e) });
     return { ok: false, reason: startProblem(e) };
   }
+  if (onlyWhileUsing) toast(`Recording, but it will stop if the phone closes the app. Location set to “${Platform.OS === 'ios' ? 'Always' : 'Allow all the time'}” is safer.`, 'alert-circle');
   // only advice, afterwards: nothing about it can affect the trip
   Promise.resolve().then(() => require('./preflight').warnIfFull()).catch(() => {});
   return { ok: true };

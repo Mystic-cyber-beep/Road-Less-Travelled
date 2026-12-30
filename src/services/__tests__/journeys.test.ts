@@ -81,13 +81,14 @@ describe('recording a drive in the background', () => {
     expect(m.store.store.get().recording?.state).toBe('recording');
   });
 
-  test('refuses to start without "Allow all the time" and explains why', async () => {
+  test('starts by hand without "Allow all the time", and says what that risks', async () => {
     await m.tracking.discardJourney();
     g.__loc.background = false;
     const r = await m.tracking.startJourney('driver');
     g.__loc.background = true;
-    expect(r.ok).toBe(false);
-    expect(r.reason).toMatch(/Allow all the time/);
+    expect(r.ok).toBe(true);
+    expect(m.store.store.get().toast?.text).toMatch(/Allow all the time/);
+    await m.tracking.discardJourney();
   });
 
   test('background fixes are stored; paused fixes are ignored; resume starts a new segment', async () => {

@@ -7,7 +7,7 @@ import { autoFalseStart } from '../core/motion';
 import { getDb } from '../data/db';
 import { kvGet, kvSet } from '../data/db';
 import { AutoTrackState, store } from '../state/store';
-import { LOCATION_TASK, currentRec, discardJourney, finishJourney, permissionStatus, startAutoCheck, startWatching, syncUpdates, updateRec } from './tracking';
+import { LOCATION_TASK, askAllTheTime, currentRec, discardJourney, finishJourney, permissionStatus, startAutoCheck, startWatching, syncUpdates, updateRec } from './tracking';
 import { bounded } from '../core/bounded';
 
 /**
@@ -120,9 +120,7 @@ export function isAutoActive(s = store.get().autoTrack, now = Date.now()) {
 
 /** Turn automatic recording on. Needs "Allow all the time" location. */
 export async function enableAutoTrack(which: 'drives' | 'walks' = 'drives'): Promise<{ ok: boolean; reason?: string }> {
-  const { requestTrackingPermissions } = require('./tracking');
-  let perms = await permissionStatus();
-  if (!perms.foreground || !perms.background) perms = await requestTrackingPermissions();
+  const perms = await askAllTheTime(); // says why first, if the phone has to be asked
   if (!perms.foreground || !perms.background)
     return {
       ok: false,
