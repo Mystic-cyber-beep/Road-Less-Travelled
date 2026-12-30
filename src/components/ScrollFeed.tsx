@@ -131,7 +131,7 @@ export function SavedNote({ saved, still, onChange, onDone }: { saved: Saved; st
 
 function MemoryCard({ memory, w }: { memory: { trip: MemJourney; label: string }; w: number }) {
   const t = useTheme(), { trip } = memory;
-  const segs = useMemo(() => { try { const l = trip.route ? decodePolyline(trip.route) : []; return l.length > 1 ? [l] : []; } catch { return []; } }, [trip.route]);
+  const segs = useMemo(() => { try { return (JSON.parse(trip.route ?? '[]') as string[]).map((e) => decodePolyline(e)).filter((l) => l.length > 1); } catch { return []; } }, [trip.route]);
   return (
     <Pressable onPress={() => router.push(`/journey/${trip.id}`)} accessibilityRole="button" accessibilityLabel={`${memory.label}: ${trip.title ?? 'your trip'}. Only you can see this`} style={({ pressed }) => [{ marginHorizontal: 8, marginBottom: 20, borderRadius: 22, backgroundColor: t.cardAlt, padding: 14, flexDirection: 'row', alignItems: 'center', gap: 14 }, pressed && { opacity: 0.85 }]}>
       <RouteThumb segs={segs} size={Math.min(104, w * 0.27)} color={t.cta} />

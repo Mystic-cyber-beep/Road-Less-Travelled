@@ -14,5 +14,11 @@
   {"name": "Anstey Hill Recreation Park", "why": "Kangaroos, close to the suburbs."},
   {"name": "Brighton Beach", "why": "A slim jetty over calm shallows."},
   {"name": "Semaphore Beach", "why": "The tide leaves warm pools to splash in."},
-  {"name": "Banyumala Twin Waterfalls", "why": "Two waterfalls, side by side, in the jungle."}
+  {"name": "Banyumala Twin Waterfalls", "why": "Two waterfalls, side by side, in the jungle."},
+  {"name": "Dhilba Guuranda-Innes National Park", "why": "A road that runs down to the sea.", "short": "Innes National Park"},
+  {"name": "Bunyeroo Valley Lookout and the Razorback", "why": "One of the great roads of the Flinders.", "short": "Bunyeroo Valley"},
+  {"name": "Henley Beach", "why": "Cafés, a jetty, and the sun going down."},
+  {"name": "Cape Willoughby Lighthouse", "why": "The state’s first lighthouse, out on the edge."},
+  {"name": "Canunda National Park", "why": "Wild rocks and big dunes."},
+  {"name": "Waitpinga Beach", "why": "A wild surf beach backed by dunes."}
 ]
