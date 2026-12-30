@@ -154,7 +154,7 @@ export function visitWalk(p: Parameters<typeof catalogueSameAs>[0]): number | un
   return k?.page ? k.walk : undefined;
 }
 
-/** Minutes to allow there, when a short stop would never do (a big museum, a whole town). */
+/** Minutes to allow there, when the usual time for its kind is wrong (a big museum, a whole town, a pocket park). */
 export function visitStay(p: Parameters<typeof catalogueSameAs>[0]): number | undefined {
   const k = catalogueSameAs(p)?.evidence.pick;
   return k?.page ? k.stay : undefined;

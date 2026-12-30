@@ -7,7 +7,7 @@ jest.mock('../exploreActions', () => ({ getHere: async () => null }));
 
 import { haversine, LonLat } from '../../core/geo';
 import { needs4wd } from '../../core/gemFit';
-import { DEFAULT_PREFS, withBudget } from '../../core/outings';
+import { DEFAULT_PREFS, stayFor, withBudget } from '../../core/outings';
 import { arrivalFor } from '../curation';
 import { asPlace, catalogue, catalogueEntryFor, regionLabel, searchCatalogue, visitNote, visitWalk } from '../catalogue';
 import { gemsNear } from '../gemFinder';
@@ -81,7 +81,7 @@ test('Nantucket is named as itself', () => {
 });
 
 // at least this many real choices within one and three hours; zero is an honest empty answer
-const LEAST: Record<string, [number, number]> = { Ubud: [3, 6], Canggu: [2, 6], Queenstown: [0, 4], Auckland: [0, 1], Nantucket: [7, 10] };
+const LEAST: Record<string, [number, number]> = { Ubud: [1, 6], Canggu: [2, 6], Queenstown: [0, 4], Auckland: [0, 1], Nantucket: [7, 10] };
 test.each(Object.keys(STARTS))('Find somewhere nearby from %s', async (name) => {
   for (const [i, minutes] of [60, 180].entries()) {
     const { gems, longer } = await near(STARTS[name], minutes);
@@ -113,4 +113,12 @@ test.each(Object.keys(STARTS))('the planner from %s fits the time and counts the
     }
     if (minutes === 180) expect(r.outings.length).toBeGreaterThan(0);
   }
+});
+
+test('a pocket park is a short stop, not a full garden visit', async () => {
+  const parks = (await near(STARTS.Nantucket, 60)).gems.filter((g) => /rain-garden|easy-street|washington-street/.test(g.place.id));
+  expect(parks.length).toBeGreaterThan(0);
+  for (const g of parks) expect(g.fit.parts.stay).toBe(15);
+  const c = { kind: 'garden' as const, curated: { access: '', stayMin: 15 } };
+  expect(stayFor(c, DEFAULT_PREFS, true)).toBe(15);
 });

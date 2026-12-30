@@ -229,7 +229,7 @@ export interface OutingCandidate extends Place {
    * places. `walkMin`: the reviewed walk from the car park (return), counted in the time there;
    * `arrival`: a checked car park or entrance, where the drive goes instead of the place itself.
    */
-  curated?: { access: string; walk?: string; walkMin?: number; /** minutes to allow there, when the usual time for its kind is too short */ stayMin?: number; arrival?: LonLat };
+  curated?: { access: string; walk?: string; walkMin?: number; /** minutes to allow there, when the usual time for its kind is wrong (a big museum, a pocket park) */ stayMin?: number; arrival?: LonLat };
 }
 
 /** How much more a curated, reviewed destination is worth than an equal map-only place. */
@@ -443,11 +443,11 @@ export function visitFor(k: PlaceKind, prefs: Pick<OutingPrefs, 'effort'>, main:
 }
 
 /**
- * Time to plan at a place: the usual time for its kind (visitFor), but never less than the reviewed
+ * Time to plan at a place: the time given for this place, or the usual time for its kind (visitFor), but never less than the reviewed
  * walk from the car park and back plus a little time at the place itself.
  */
 export function stayFor(c: Pick<OutingCandidate, 'kind' | 'curated'>, prefs: Pick<OutingPrefs, 'effort'>, main: boolean): number {
-  const base = Math.max(visitFor(c.kind, prefs, main), c.curated?.stayMin ?? 0);
+  const base = c.curated?.stayMin ?? visitFor(c.kind, prefs, main);
   const walk = c.curated?.walkMin;
   return walk && c.kind !== 'scenic' ? Math.max(base, roundMin(walk + 15)) : base;
 }
