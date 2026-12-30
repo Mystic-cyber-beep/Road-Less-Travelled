@@ -1,0 +1,44 @@
+# Where the road map comes from: a choice for launch
+
+Written 30 December 2026. **The prices were read from search summaries, because the pages themselves couldn't be opened from the build machine. Open each link and check before paying anything.** Nothing was signed up for, bought or chosen.
+
+## The problem in one paragraph
+
+The app draws its map from one place, and gets the *road details* (which street joins which, one-ways, banned turns) from another: free servers run by volunteers. They are used to work out directions, to mark roads you've explored, and for Surprise Me. On 30 December they took 47 to 96 seconds to answer, or said they were too busy. One of the two doesn't want paid apps at all [1]. That's fine for testing. It isn't fit for something people pay for.
+
+## Recommendation
+
+**Make our own copy of the roads, cut into small squares, and keep it on ordinary file storage. Australia first.** Then no busy server is in the way: the phone just downloads a small file. Probably a few dollars a month, and quite possibly nothing at first.
+
+## The choices
+
+| | Allowed in a paid app? | Speed | Cost a month | The catch |
+|---|---|---|---|---|
+| **1. Our own squares (recommended)** | Yes, with "© OpenStreetMap contributors" shown, as now | Should be quick: a plain file download | Storage US$0.015 per GB, first 10 GB free; 10 million downloads free, then US$0.36 a million; no charge for data sent out [2] | We have to build it, and refresh it about once a month. New countries are added one at a time |
+| **2. Rent a road server from Geofabrik,** a German OpenStreetMap company | Yes, that's what it is sold for | Not tried | €40 for 10,000 questions, €80 for 100,000, €160 for 1,000,000, before tax. **Paid a year ahead**, so €480 at least [3] | Our own server has to pass the questions on, so the key stays secret. Its other pages list different prices, so ask |
+| **3. Private.coffee,** free, run by a non-profit | Its terms say yes, with a donation suggested [4] | People reported it slow and partly out of date in early 2026 [5] | Free | No promise it's up. Good as a spare, not as the only one |
+| **4. A route service, Stadia Maps** | On a paid plan | Not tried | US$20 for about 50,000 routes, US$80 for about 375,000 [6] | It's told where people start and finish. It doesn't replace the roads needed for explored roads and Surprise Me |
+| **5. Stay as we are** | **Not on overpass-api.de** [1] | Slow today | Free | Must stop before anything is sold |
+
+**How far €40 goes:** a trip now needs one or two questions, plus a few for the streets beside it. So 10,000 questions is a few thousand first-time trips, less whatever the explored-roads map uses. A repeat of the same trip needs none for four months.
+
+**Why the first one is so cheap:** the map data for the whole of Australia and Oceania, everything included, is about 1.5 GB [7]. Roads alone, in our own squares, should be a few GB at most. That's an estimate until one state is built and measured.
+
+## If you say yes
+
+1. Build South Australia's squares and measure the size and speed. This can be done on the build machine without spending anything.
+2. You choose the storage account. That is the first thing that could cost money, and it waits for your yes.
+3. The app asks our squares first, and Private.coffee only if a square is missing.
+4. Then the rest of Australia, then each country as it's needed.
+
+**Until then:** directions stay switched off in the version for the stores. In test builds, if there's no route within a minute, the app says so and offers Waze, Google Maps or Apple Maps.
+
+## Where this came from
+
+1. [OpenStreetMap wiki, Overpass API](https://wiki.openstreetmap.org/wiki/Overpass_API): paid apps should use their own or a paid server; about 10,000 questions and 1 GB a day at most, and wait 30 seconds after being told it's busy.
+2. [Cloudflare R2 prices](https://developers.cloudflare.com/r2/pricing/). An example of file storage, not a decision.
+3. [Geofabrik, Overpass API](https://www.geofabrik.de/data/overpass-api.html).
+4. [Overpass by Private.coffee](https://overpass.private.coffee/), read through [a copy](https://osm.hpi.de/overpass/index.html).
+5. [OpenStreetMap forum, Overpass performance](https://community.openstreetmap.org/t/overpass-api-performance-issues/140598).
+6. [Stadia Maps prices](https://stadiamaps.com/pricing/): 20 credits a route, 1,000,000 or 7,500,000 credits.
+7. [Geofabrik downloads](https://download.geofabrik.de/).
