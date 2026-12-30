@@ -2,7 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { StatusBar } from 'expo-status-bar';
 import React, { ReactNode, useEffect, useRef, useState } from 'react';
-import { Animated, Image, Modal, Pressable, View } from 'react-native';
+import { Animated, Image, Modal, Pressable, ScrollView, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { screenOn } from '../services/screenOn';
 import { cardShadow, radius, useTheme } from '../theme';
@@ -10,11 +10,12 @@ import { useReduceMotion } from './TripMap';
 import { Row, T } from './ui';
 
 /** The sheet over the map. It says how tall it is, so the map can keep both people in view above it. */
-export function Panel({ children, onHeight }: { children: ReactNode; onHeight: (h: number) => void }) {
-  const t = useTheme(), insets = useSafeAreaInsets();
+export function Panel({ children, foot, onHeight }: { children: ReactNode; /** the buttons: always in view, however large the text */ foot: ReactNode; onHeight: (h: number) => void }) {
+  const t = useTheme(), insets = useSafeAreaInsets(), { height } = useWindowDimensions();
   return (
-    <View onLayout={(e) => onHeight(e.nativeEvent.layout.height)} style={[{ position: 'absolute', left: 0, right: 0, bottom: 0, backgroundColor: t.bg, borderTopLeftRadius: 28, borderTopRightRadius: 28, paddingHorizontal: 18, paddingTop: 18, paddingBottom: insets.bottom + 14, gap: 12 }, cardShadow(t)]}>
-      {children}
+    <View onLayout={(e) => onHeight(e.nativeEvent.layout.height)} style={[{ position: 'absolute', left: 0, right: 0, bottom: 0, backgroundColor: t.bg, borderTopLeftRadius: 28, borderTopRightRadius: 28, maxHeight: height * 0.66, paddingTop: 18, paddingBottom: insets.bottom + 14, gap: 12 }, cardShadow(t)]}>
+      <ScrollView style={{ flexShrink: 1, flexGrow: 0 }} contentContainerStyle={{ gap: 12, paddingHorizontal: 18 }} alwaysBounceVertical={false}>{children}</ScrollView>
+      <View style={{ paddingHorizontal: 18, gap: 10 }}>{foot}</View>
     </View>
   );
 }

@@ -10,6 +10,7 @@ import { MapSource } from './MapSource';
 import { useReduceMotion } from './TripMap';
 import { T } from './ui';
 
+const TALL = 64; // the person stands this much above their spot, in points
 export interface Standing { p: LonLat; acc: number | null; color: string; marker: string; label: string; old: boolean }
 export interface Coming { p: LonLat; color: string; marker: string; label: string; old: boolean }
 
@@ -24,11 +25,11 @@ export function ComeMap({ spot, car, top, bottom, onMove }: { spot: Standing; ca
   const r = Math.max(5, spot.acc ?? 60), apart = car ? haversine(spot.p, car.p) : null;
   const view = useMemo(() => {
     if (!size.width) return null;
-    const box = { width: size.width, height: Math.max(160, size.height - top - bottom) };
+    const box = { width: size.width, height: Math.max(160, size.height - top - bottom - TALL) };
     // the circle always fits; closer than 200 m it is walking scale
     const pts = [...circle(spot.p, r * 1.3, 8), ...(car ? [car.p] : [])];
-    const v = viewOf(pts, box, 58, 18.2);
-    return v && { center: centreFor(v.center, v.zoom, (bottom - top) / 2), zoom: v.zoom };
+    const v = viewOf(pts, box, 58, 18.4);
+    return v && { center: centreFor(v.center, v.zoom, (bottom - top - TALL) / 2), zoom: v.zoom };
   }, [size, top, bottom, spot.p[0], spot.p[1], Math.round(r / 3), car?.p[0], car?.p[1]]);
   const first = useRef<typeof view>(null);
   if (!first.current && view) first.current = view;
@@ -52,14 +53,14 @@ export function ComeMap({ spot, car, top, bottom, onMove }: { spot: Standing; ca
           </MapSource>
           {apart != null && apart <= 400 ? <MapSource id="come-link" data={link}><Layer id="come-link-line" type="line" layout={{ 'line-cap': 'round' }} paint={{ 'line-color': t.text, 'line-width': 3, 'line-opacity': 0.55, 'line-dasharray': [0.2, 2.2] }} /></MapSource> : null}
           {car ? <Marker id="come-car" lngLat={car.p} anchor="center"><Someone marker={car.marker} color={car.color} label={car.label} old={car.old} size={48} /></Marker> : null}
-          <Marker id="come-spot" lngLat={spot.p} anchor="center"><Someone marker={spot.marker} color={spot.color} label={spot.label} old={spot.old} size={62} waves={!still && !spot.old} /></Marker>
+          <Marker id="come-spot" lngLat={spot.p} anchor="bottom"><Someone marker={spot.marker} color={spot.color} label={spot.label} old={spot.old} size={62} waves={!still && !spot.old} standing /></Marker>
         </Map>
       ) : null}
     </View>
   );
 }
 
-function Someone({ marker, color, label, old, size, waves }: { marker: string; color: string; label: string; old: boolean; size: number; waves?: boolean }) {
+function Someone({ marker, color, label, old, size, waves, standing }: { marker: string; color: string; label: string; old: boolean; size: number; waves?: boolean; /** above the spot, on a stem, so the circle on the ground shows */ standing?: boolean }) {
   const w = useRef(new Animated.Value(0)).current, box = size + 14;
   useEffect(() => {
     if (!waves) { w.setValue(0); return; }
@@ -67,15 +68,22 @@ function Someone({ marker, color, label, old, size, waves }: { marker: string; c
     a.start();
     return () => a.stop();
   }, [waves]);
+  const name = (
+    <View style={{ maxWidth: 132, height: 24, borderRadius: 12, paddingHorizontal: 10, backgroundColor: '#14201A', justifyContent: 'center', ...(standing ? { marginBottom: -7, zIndex: 1 } : { marginTop: -7 }) }}>
+      <T cap={1.2} numberOfLines={1} color="#FFFFFF" style={{ fontSize: 13, lineHeight: 17, fontWeight: '800' }}>{label}</T>
+    </View>
+  );
   return (
-    <View style={{ width: 132, height: box + 52, alignItems: 'center', justifyContent: 'center' }}>
-      {waves ? <Animated.View style={{ position: 'absolute', width: box, height: box, borderRadius: box, borderWidth: 3, borderColor: color, opacity: w.interpolate({ inputRange: [0, 1], outputRange: [0.8, 0] }), transform: [{ scale: w.interpolate({ inputRange: [0, 1], outputRange: [1, 1.65] }) }] }} /> : null}
-      <View style={{ width: box, height: box, borderRadius: box, backgroundColor: '#FBF9F3', borderWidth: 3, borderColor: color, alignItems: 'center', justifyContent: 'center', opacity: old ? 0.75 : 1 }}>
-        <MarkerBadge marker={marker} color={color} size={size * 0.8} who={false} />
+    // the car's name hangs below it, so there is as much room above: its middle is where it is
+    <View style={{ width: 132, alignItems: 'center', paddingTop: standing ? 22 : 17, opacity: old ? 0.8 : 1 }}>
+      {standing ? name : null}
+      <View style={{ width: box, height: box, alignItems: 'center', justifyContent: 'center' }}>
+        {waves ? <Animated.View style={{ position: 'absolute', width: box, height: box, borderRadius: box, borderWidth: 3, borderColor: color, opacity: w.interpolate({ inputRange: [0, 1], outputRange: [0.8, 0] }), transform: [{ scale: w.interpolate({ inputRange: [0, 1], outputRange: [1, 1.5] }) }] }} /> : null}
+        <View style={{ width: box, height: box, borderRadius: box, backgroundColor: '#FBF9F3', borderWidth: 3, borderColor: color, alignItems: 'center', justifyContent: 'center' }}>
+          <MarkerBadge marker={marker} color={color} size={size * 0.8} who={false} />
+        </View>
       </View>
-      <View style={{ position: 'absolute', bottom: 0, maxWidth: 132, height: 24, borderRadius: 12, paddingHorizontal: 10, backgroundColor: '#14201A', justifyContent: 'center' }}>
-        <T cap={1.2} numberOfLines={1} color="#FFFFFF" style={{ fontSize: 13, lineHeight: 17, fontWeight: '800' }}>{label}</T>
-      </View>
+      {standing ? <View style={{ width: 4, height: 16, marginTop: -1, borderBottomLeftRadius: 2, borderBottomRightRadius: 2, backgroundColor: color }} /> : name}
     </View>
   );
 }
