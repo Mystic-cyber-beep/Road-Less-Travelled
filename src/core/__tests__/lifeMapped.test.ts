@@ -1,4 +1,4 @@
-import { groupByDay, lifeHeadline, lifeSummary, periodRange, LifeJourney } from '../lifeMapped';
+import { groupByDay, lifeHeadline, lifeSummary, periodRange, LifeJourney, daysOut, daysSince, daysWords } from '../lifeMapped';
 
 const at = (y: number, m: number, d: number, h = 10) => new Date(y, m - 1, d, h).getTime();
 const j = (o: Partial<LifeJourney>): LifeJourney => ({
@@ -71,4 +71,13 @@ test('grouping by day: newest day first, trips in time order', () => {
     { id: 'd', started_at: at(2026, 12, 24, 7) },
   ]);
   expect(g.map((x) => x.items.map((i) => i.id).join(''))).toEqual(['dac', 'b']);
+});
+
+test('days: several trips in one day are one day, quiet days between are not counted as driving, and time with the app counts both ends', () => {
+  const at = (d: number, h: number) => ({ started_at: new Date(2026, 11, d, h).getTime() });
+  expect(daysOut([at(24, 8), at(24, 17), at(26, 9), at(29, 23)])).toBe(3);
+  expect(daysOut([])).toBe(0);
+  expect(daysSince(at(24, 23).started_at, at(30, 1).started_at)).toBe(7);
+  expect(daysSince(at(30, 8).started_at, at(30, 9).started_at)).toBe(1);
+  expect([daysWords(1), daysWords(6)]).toEqual(['1 day', '6 days']);
 });

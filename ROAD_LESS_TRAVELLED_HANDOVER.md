@@ -118,6 +118,7 @@ Work from teams 2 to 5 goes in the build **after** this beta. Their code is not 
 - **Kara on the trip film:** the car's movement is "really sharp and really full on". 🟡 Three calmer versions are being made to choose from; the choice also goes into the in-app replay.
 - ☑️ **Journeys:** the last day out is a postcard with its map or photo, "Watch it again", and a small picture for every other day. The shared clean postcard is in the app too. Seen in a browser, not on a phone.
 - ☑️ **Your little person:** female or male, then skin tone, hair colour and what they carry; existing people keep theirs. Kara: "much better than what they were". Chosen tones are also seen by people you share live with. Not tried on a phone.
+- ☑️ **Trip film and replay movement: Kara chose A** (small car, calm camera), with the car a little smaller again and smoother. Being adjusted.
 - 📋 **Overnight, 30 to 31 Dec, asked for by Kara:** one version for their own Samsung to download in the morning, only if the checks pass. Installs over the top. No iPhone upload, nothing public, nothing on the live server.
 - 🟡 **Trip films:** own videos at stops, a TV view, bus, train and ferry legs, and saving a trip as a video on Android are built on their own branch, not joined yet. The film is being remade in the bold look.
 - **Notifications are limited in one place** (`services/notices.ts`): apart from recording and the quiet waiting notice, at most one a day, none from 9 pm to 8 am. iPhone gets none.
