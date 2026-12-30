@@ -1,3 +1,4 @@
+import { clearParts } from './homeArea';
 import { LonLat, haversine, simplify } from './geo';
 import { PlaceKind } from './places';
 import { Region, regionOf } from './community';
@@ -145,6 +146,9 @@ export interface DraftInput {
   /** metres removed from the start and from the end */
   trimStartM: number;
   trimEndM: number;
+  /** that end was moved to a public place somebody chose, so only what is nearer the private end than that place is hidden */
+  startPublic?: boolean;
+  endPublic?: boolean;
 }
 
 /** Index along a track where `m` metres have been covered (from the start, or from the end). */
@@ -161,14 +165,22 @@ function cut(track: LonLat[], m: number, fromEnd: boolean): number {
 
 /**
  * The line others would see: trimmed at both ends, simplified (about 25 m), with no timestamps.
+ * A route that comes back past its own start or finish is hidden there too: the longest stretch clear of both is kept.
  * Null when the trims leave too little route to be worth sharing.
  */
-export function draftLine({ track, trimStartM, trimEndM }: DraftInput): LonLat[] | null {
+export function draftLine({ track, trimStartM, trimEndM, startPublic, endPublic }: DraftInput): LonLat[] | null {
   if (track.length < 2) return null;
   const a = cut(track, trimStartM, false);
   const b = cut(track, trimEndM, true);
   if (b - a < 2) return null;
-  const line = simplify(track.slice(a, b + 1), 25);
+  const first = track[0], last = track[track.length - 1];
+  const zones = [
+    { c: first, r: startPublic ? haversine(first, track[a]) - 1 : trimStartM * 0.98 },
+    { c: last, r: endPublic ? haversine(last, track[b]) - 1 : trimEndM * 0.98 },
+  ].filter((z) => z.r > 0);
+  const parts = clearParts(track.slice(a, b + 1), zones);
+  if (!parts.length) return null;
+  const line = simplify(parts.reduce((x, y) => (trackLength(y) > trackLength(x) ? y : x)), 25);
   let m = 0;
   for (let i = 1; i < line.length; i++) m += haversine(line[i - 1], line[i]);
   return m >= 1000 ? line : null;
