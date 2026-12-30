@@ -4,7 +4,8 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ScrollView, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { GuideMap, useGuidePoster } from '../../components/GuideMap';
-import { Button, Chip, Row, T, ToggleRow } from '../../components/ui';
+import { useStatusBar } from '../../components/brand';
+import { Button, Chip, IconButton, Row, T, ToggleRow } from '../../components/ui';
 import { LonLat } from '../../core/geo';
 import { Route, planOf, awayWords, factWords, turnWords } from '../../core/navigation';
 import { Place } from '../../core/places';
@@ -41,6 +42,8 @@ export default function RoutePreview() {
   const [got, setGot] = useState<string | null>(null);
   const locked = useDriverLocked();
   const { height } = useWindowDimensions(), poster = useGuidePoster(chosen?.lonlat);
+  const onMapNow = !locked && !!chosen, bar = (onMapNow ? poster.look.night : t.dark) ? 'light' : 'dark';
+  useStatusBar(bar, t.dark ? 'light' : 'dark');
   const [prefs, setPrefs] = useState<RoutePrefs>({});
   const [more, setMore] = useState(false);
   const place = useMemo(() => placeFromParam(q.place), [q.place]);
@@ -64,12 +67,14 @@ export default function RoutePreview() {
     <View style={{ flex: 1, backgroundColor: t.bg, justifyContent: 'center', padding: 28, gap: 16 }}>
       <T variant="h2" center>Eyes on the road</T>
       <T center>Choose a route before you leave, or once you’re parked.</T>
+      <Button title="Back" icon="arrow-back" kind="secondary" onPress={() => router.back()} />
     </View>
   );
   if (!trip || !chosen) return (
     <View style={{ flex: 1, backgroundColor: t.bg, justifyContent: 'center', padding: 28, gap: 16 }}>
       <T center>Choose where you’re going first.</T>
       <Button title="Search for a place" icon="search" onPress={() => router.replace('/search')} />
+      <Button title="Back" icon="arrow-back" kind="secondary" onPress={() => router.back()} />
     </View>
   );
 
@@ -95,6 +100,7 @@ export default function RoutePreview() {
   return (
     <View style={{ flex: 1, backgroundColor: t.bg }}>
       <GuideMap poster={poster} plan={plan} to={trip.to} walk={walk} height={top} under={26} />
+      <View style={{ position: 'absolute', top: insets.top + 8, left: 14 }}><IconButton icon="arrow-back" label="Back" size={52} onPress={() => router.back()} /></View>
       <ScrollView style={{ flex: 1, marginTop: -26, backgroundColor: t.bg, borderTopLeftRadius: 26, borderTopRightRadius: 26 }} contentContainerStyle={{ padding: 20, gap: 14, paddingBottom: insets.bottom + 20 }}>
         <View accessible accessibilityLabel={`From where you are now, to ${trip.name}${chosen.detail ? `, ${chosen.detail}` : ''}`} style={{ gap: 2 }}>
           <T variant="hero">{trip.name}</T>

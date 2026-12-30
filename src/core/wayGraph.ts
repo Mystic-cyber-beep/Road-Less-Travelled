@@ -177,7 +177,7 @@ export class WayGraph {
     const S = this.near(from), E = this.near(to);
     if (!S.length || !E.length) return null;
     const n = this.edges * 2, g = new Float64Array(n).fill(Infinity), prev = new Int32Array(n).fill(-1), done = new Uint8Array(n), heap = new Heap();
-    const w = o.wish ?? {}, pull = w.pull ?? 1, low = (w.been ? 1 - 0.6 * pull : 1) * (w.dirt === 'welcome' ? 1 - 0.5 * pull : 1) * (this.walk ? 0.85 : 1);
+    const w = o.wish ?? {}, pull = w.pull ?? 1, low = (w.been ? 1 - 0.6 * pull : 1) * (w.dirt === 'welcome' ? 1 - 0.75 * pull : 1) * (this.walk ? 0.85 : 1);
     const goalLat = to[1], goalLon = to[0], kx = 111_320 * Math.cos((goalLat * Math.PI) / 180) * 0.995, vmax = this.walk ? WALK_MS : MAX_MS;
     const ahead = (d: number) => { const e = d >> 1, c = this.ways[this.ew[e]].c[d & 1 ? this.ei[e] : this.ej[e]]; return (Math.hypot((c[0] - goalLon) * kx, (c[1] - goalLat) * 110_500) / vmax) * low * 0.98; };
     const cost = (d: number) => this.seconds(d) * this.taste(d, w, pull);
@@ -252,7 +252,7 @@ export class WayGraph {
       if (way.cr != null && way.cr & NO_FOOT) k *= 1.6; // no footpath on the map, and not a quiet street
     } else {
       if (way.x?.includes('d')) k *= 3; if (way.h === 'service') k *= 1.5; if (way.x?.includes('f')) k *= 2;
-      if (way.us) k *= w.dirt === 'welcome' && fine ? 1 - 0.5 * pull : w.dirt === 'avoid' ? 8 : 1.25;
+      if (way.us) k *= w.dirt === 'welcome' && fine ? 1 - 0.75 * pull : w.dirt === 'avoid' ? 8 : 1.25;
     }
     if (w.been && fine) k *= 1 - 0.6 * pull * (1 - w.been(way, this.ei[e], this.ej[e]));
     return k;

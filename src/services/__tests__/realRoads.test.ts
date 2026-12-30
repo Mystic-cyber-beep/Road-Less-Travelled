@@ -64,8 +64,8 @@ const go = async (name: string, a: LonLat, b: LonLat, o: object = {}) => { const
     const l = await go('City to Mount Lofty', P.city, P.lofty); expect(l.distance).toBeLessThan(26_000);
   }, 300_000);
   test('the wishes change the way, within the extra time', async () => {
-    const [a, b]: LonLat[] = [P.hahndorf, [138.7500, -34.9500]]; // through the hills around Carey Gully
-    const plain = await go('Hahndorf to the Piccadilly hills', a, b), dirt = await go('... dirt welcome', a, b, { prefs: { dirt: true } });
+    const [a, b]: LonLat[] = [[138.4630, -35.3920], [138.6210, -35.3500]]; // Blockers Road is dirt
+    const plain = await go('Myponga to Mount Compass', a, b), dirt = await go('... dirt welcome', a, b, { prefs: { dirt: true } });
     expect(dirt.unsealed ?? 0).toBeGreaterThan(plain.unsealed ?? 0); expect(dirt.duration).toBeLessThan(plain.duration * 1.6 + 120);
     const long = await go('Hahndorf to Willunga', P.hahndorf, P.willunga); drove(long.line);
     const fresh = await go('... roads never been on, after driving that', P.hahndorf, P.willunga, { prefs: { fresh: true } }); mockBeen.clear();

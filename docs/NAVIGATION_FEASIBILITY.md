@@ -43,9 +43,43 @@ At 1,000 active people making 20 trips a month, 20,000 routes would fit B's $20 
 
 ## The prototype in the code (30 December, simulated only)
 
-"Take me there" can open directions inside the app, by car (up to 60 km) or on foot (up to 12 km), in a test build made with `EXPO_PUBLIC_NAVIGATION=1`. The phone works the route out itself (`src/core/phoneRoute.ts`), so there is no route service and no fee, nobody is told the start or the end, and a wrong turn gets a new route with no reception. It covers the preview, the list of turns, the next turn, a new route, arrival, and the map's speed limit marked "may be wrong". A paid or self-run Valhalla can be plugged in instead; then the start is sent only on a tap, and new routes are asked for by themselves only if the person agreed before leaving.
+"Take me there" can open directions inside the app, by car (up to 150 km) or on foot (up to 12 km), in a test build made with `EXPO_PUBLIC_NAVIGATION=1`. It is never in a store build. The phone works the route out itself (`src/core/wayGraph.ts`, `src/core/phoneRoute.ts`), so there is no route service and no fee, nobody is told the start or the end, and a wrong turn gets a new route with no reception. A paid or self-run Valhalla can be plugged in instead; then the start is sent only on a tap, and new routes are asked for by themselves only if the person agreed before leaving.
 
-**It has never run on a phone or a road.** It doesn't know banned turns, lanes, tolls, ferries, traffic or closures. Walks keep to streets, because footpaths aren't on the app's road map. It stops when the screen is off. Road squares saved before this change have no roundabouts or speed limits until they refresh. **Voice:** what it would say is written, tested, shown, and read out by a screen reader. Real speech needs `expo-speech` (`~58.0.4`), and keeping the screen on needs `expo-keep-awake`: both are native, so both need new builds. On an iPhone in silent mode `expo-speech` makes no sound.
+**It has never run on a phone or a road.**
+
+- **Roads and turns:** one-way streets, roundabout exits, slip roads by the name of the road they lead to, and banned turns where the map has them. A turn banned only at some hours is kept as always banned. Bans that run through a whole road, not one point, aren't understood and are left out. It doesn't know lanes, traffic, roadworks or closures, and there may be tolls and gates the map doesn't have.
+- **Walking:** uses footpaths, and prefers them; avoids busy roads the map shows no footpath on.
+- **"Roads I've never been on" and "Dirt roads welcome":** as much of either as fits in the extra time set in Profile. Only roads the map says are plainly open are chosen on purpose, so farm tracks and unnamed private roads are not. The preview says how much is unsealed, and that the map can't see today's surface.
+- **Voice:** `expo-speech`, the phone's own voice; nothing is sent anywhere. On an iPhone music is turned down while it speaks. On Android the package can't do that, so it speaks over the music. On an iPhone in silent mode it may make no sound. It needs a new build; in an older one the words are on the screen only. The screen stays on while someone is guided (`services/keepAwake.ts`, no new package). With the screen off by hand, guidance stops.
+- **While the car moves nothing can be pressed**, the mute button included; the phone's volume buttons still work.
+
+### Tried on real roads
+
+`REAL_ROADS=<file> npx jest services/__tests__/realRoads` runs it on a file of real roads. For Adelaide, from Salisbury to Victor Harbor, the roads, names, one-ways and surfaces came from OpenFreeMap's tiles (OpenStreetMap data). Those tiles have no speed limits, roundabouts or banned turns, so **the limits were made up by road type and the roundabouts found by shape**. Banned turns were tried on a real OpenStreetMap extract of north Bayreuth: 1,560 trips, none broke one of its 40, and 20 would have without them.
+
+| Trip | Answer | Sensible? |
+|---|---|---|
+| City to Glenelg | 11.2 km, 19 min, West Terrace and Anzac Highway | yes |
+| City to Hahndorf | 26.0 km, 27 min, Glen Osmond Road and the freeway | yes |
+| Salisbury to Victor Harbor | 103 km, 92 min, the motorway, expressway and Victor Harbor Road | yes |
+| Hahndorf to Willunga | 44 km, 37 min, through Meadows | yes |
+| Myponga to Mount Compass, dirt welcome | 17 km with 10 km of dirt by Blockers Road, 4 min longer | yes |
+| Henley to Semaphore | 9.6 km, 18 min | the way is right, but too many small turns are called near the square |
+
+Judged by reading them, not against another app. A simulated drive to Glenelg with a wrong turn got one new route and arrived.
+
+On the development computer the longest of these (103 km) took 1.4 to 2.2 seconds the first time and about 0.2 for a new route; one reading takes under 20 ms. Every street of two Adelaides at once added 12 MB on top of the roads themselves and took 7 seconds to prepare. **A phone will be slower, and nobody has measured one**; nor has a full 150 km trip been run.
+
+### Asking the road server for as little as possible
+
+A trip up to 12 km uses the squares the explored-roads map keeps anyway, plus one tiny question about banned turns. A longer one uses those squares only at its two ends, and light squares of main roads between: 6 to 8 requests for the 103 km trip. Footpaths are asked for only by a walk. All of it is kept for four months, and nothing at all is asked for on the way. The free server is still for development only. OpenFreeMap's tiles, which may be used in a paid app, hold everything but banned turns and limits, so they are worth a look as a replacement.
+
+### For other screens
+
+- `getRoute({ from, to, walk, heading, prefs: { fresh, dirt } })` in `services/routing.ts`: a route, or `NoRoute` saying why.
+- `junctionAhead(here, heading, { after, within })` in `services/phoneRoutes.ts`: the next real choice of road, each with what to say (`left`, `right`, `straight`...), its name, whether it's dirt, and how much of it has never been driven. `after` skips one too close to choose at. Null at a dead end or with no roads saved. It fetches nothing. For "Left, right or straight".
+- `pickUpSpot(at)`: the nearest place on a road to someone standing there, how far they'd walk, and its name. It doesn't know where stopping is allowed. Fetches nothing.
+- `startGuidance(trip, route)` then `moveTo(newPlace)` in `services/guidance.ts`: a new way when the person being picked up has walked on. It answers false, and changes nothing, for a move under 30 m or while another route is being worked out: try again in a few seconds. For "Come and get me".
 
 ## One decision for launch
 

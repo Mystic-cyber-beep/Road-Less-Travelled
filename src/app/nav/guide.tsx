@@ -7,7 +7,7 @@ import { AccessibilityInfo, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { GuideMap, Sky, useGuidePoster } from '../../components/GuideMap';
 import { useStatusBar } from '../../components/brand';
-import { Button, Row, T } from '../../components/ui';
+import { Button, IconButton, Row, T } from '../../components/ui';
 import { Turn, awayWords, limitWords, noticeWords, turnWords } from '../../core/navigation';
 import { holdAwake } from '../../services/keepAwake';
 import { Guidance, askAgain, canAsk, clock, endGuidance, onPhone, thereWords, useGuidance } from '../../services/guidance';
@@ -87,10 +87,10 @@ export default function Guide() {
                 {canAsk(g) ? <Button title="Find a new way from here" icon="refresh" onPress={() => askAgain()} /> : null}
                 {canAsk(g) && !onPhone() ? <View style={chip}><T variant="small" color={DARK}>This tells {g.plan.route.by} where you are now.</T></View> : null}
                 <Row gap={10}>
-                  {hasVoice() ? <View style={{ flex: 1 }}><Button title={muted ? 'Voice off' : 'Voice on'} icon={muted ? 'volume-mute' : 'volume-high'} kind="secondary" onPress={() => setMuted(!muted)} /></View> : null}
-                  <View style={{ flex: 1 }}><Button title="Other maps" icon="open-outline" kind="secondary" onPress={() => { openDirections(g.trip.to, { ask: true, elsewhere: true, walk: g.trip.walk, names: [g.trip.name] }); }} /></View>
+                  {hasVoice() ? <IconButton icon={muted ? 'volume-mute' : 'volume-high'} label={muted ? 'Voice is off. Turn it on' : 'Voice is on. Turn it off'} size={60} bg={CREAM} color={DARK} onPress={() => setMuted(!muted)} /> : null}
+                  <IconButton icon="map" label="Open in Waze, Google or Apple" size={60} bg={CREAM} color={DARK} onPress={() => { openDirections(g.trip.to, { ask: true, elsewhere: true, walk: g.trip.walk, names: [g.trip.name] }); }} />
+                  <View style={{ flex: 1 }}><Button title="End" icon="close" size="lg" kind="paper" onPress={() => { endGuidance(); router.back(); }} /></View>
                 </Row>
-                <Button title="End" icon="close" size="lg" onPress={() => { endGuidance(); router.back(); }} />
               </View>
             )}
           </View>
