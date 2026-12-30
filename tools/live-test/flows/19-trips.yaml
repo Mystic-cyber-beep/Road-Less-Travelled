@@ -60,7 +60,8 @@ appId: app.roadlesstravelled
 
 # ——— a trip. The way in is on Journeys
 - runFlow: { file: go.yaml, env: { LINK: 'roadlesstravelled:///journeys' } }
-- scrollUntilVisible: { element: 'My Trips.*', direction: DOWN, timeout: 60000 }
+# the page is still part-way down: go up, so the card is clear of the phone's own top bar
+- scrollUntilVisible: { element: 'My Trips.*', direction: UP, centerElement: true, timeout: 60000 }
 - tapOn: 'My Trips.*'
 - extendedWaitUntil: { visible: 'Plan a trip, record it.*', timeout: 20000 }
 - takeScreenshot: 19-my-trips
