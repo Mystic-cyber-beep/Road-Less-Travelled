@@ -6,9 +6,10 @@ import { Alert, Linking, Platform, Pressable, ScrollView, View, useWindowDimensi
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ComeMap } from '../../components/ComeMap';
 import { Around, BigPhoto, Fact, Flash, Panel, Round, WayArrow } from '../../components/ComeParts';
+import { Sky, useLook as useSky } from '../../components/Sky';
 import { AdultGate, EyesOnRoad, MarkerBadge, said, sendInvite } from '../../components/LiveParts';
 import { Sheet } from '../../components/PinButton';
-import { Button, Chip, Empty, Input, Row, T } from '../../components/ui';
+import { BigTitle, Button, Chip, Empty, IconButton, Input, Row, T } from '../../components/ui';
 import { SHOW } from '../../config/release';
 import { APART, COME_MIN, Spot, Together, heard, howExact, howFarTo, isCome, metInCar, smsUrl, spotOf, stage, stepTogether, textFor, whichWay } from '../../core/comeGetMe';
 import { LonLat, haversine } from '../../core/geo';
@@ -22,9 +23,10 @@ import { useLook } from '../../services/mapLook';
 import { openDirections } from '../../services/navigation';
 import { screenOn } from '../../services/screenOn';
 import { toast, useApp } from '../../state/store';
-import { useTheme } from '../../theme';
+import { BIG_FONT, useTheme } from '../../theme';
+import { mapState } from '../../state/mapState';
 
-const WORDS = ['Under the bridge', 'By the main doors', 'In the car park', 'Across the road', 'Next to the bus stop'];
+const WORDS = ['Under the shelter', 'By the main doors', 'In the car park', 'Across the road', 'Next to the bus stop'];
 const SAFETY = 'This isn’t an emergency service. If you feel unsafe, call your local emergency number.';
 const first = (n: string) => n.replace(/ \(made up\)$/, '');
 
@@ -52,52 +54,44 @@ function Come() {
 }
 
 const Over = ({ title, text }: { title: string; text: string }) => { const t = useTheme(); return <View style={{ flex: 1, backgroundColor: t.bg, justifyContent: 'center' }}><Empty icon="checkmark-circle-outline" title={title} text={text} action={<Button title="Back to the map" onPress={() => router.dismissTo('/')} />} /></View>; };
-/** Large text or a narrow phone: buttons under each other, never cut off. */
-const useStack = () => { const { width, fontScale } = useWindowDimensions(); return width / fontScale < 300; };
 const back = () => (router.canGoBack() ? router.back() : router.replace('/live'));
 
 // ───────────────────────── choose who, press once
 let lastWho: string | null = null;
 function Start() {
-  const t = useTheme(), insets = useSafeAreaInsets(), walk = useLook().walk, { problem } = useCome(), win = useWindowDimensions(), tall = win.height / win.fontScale > 640;
-  const [who, setWho] = useState(lastWho ?? PREVIEW_PEOPLE[0].id);
-  const name = first(PREVIEW_PEOPLE.find((x) => x.id === who)!.name);
+  const t = useTheme(), insets = useSafeAreaInsets(), walk = useLook().walk, { problem } = useCome(), win = useWindowDimensions(), tight = win.width / win.fontScale < 300;
+  const [who, setWho] = useState(lastWho ?? PREVIEW_PEOPLE[0].id), [h, setH] = useState(330), [top, setTop] = useState(210), look = useSky(), color = useApp((x) => x.me.color);
+  const [here] = useState<LonLat | null>(() => mapState.userPos); // only what the app already knows: it doesn't ask until you press
+  const name = first(PREVIEW_PEOPLE.find((x) => x.id === who)!.name), me = walk === 'dot' ? 'walkhat' : walk;
   return (
-    <View style={{ flex: 1, backgroundColor: t.bg }}>
-      <ScrollView contentContainerStyle={{ paddingTop: insets.top + 8, paddingHorizontal: 20, paddingBottom: 12, gap: 18 }}>
-        <Row><Round icon="chevron-back" label="Back" onPress={back} /></Row>
-        <View style={{ gap: 4 }}>
-          {tall ? <T style={{ fontFamily: 'Barlow_700Bold', fontSize: 40, lineHeight: 46 }}>Come and get me</T> : null}
-          <T>They see you standing at your spot, and you see them coming.</T>
+    <View style={{ flex: 1, backgroundColor: look.land }}>
+      {here ? <ComeMap top={top - 40} bottom={h} spot={{ p: here, acc: 60, color, marker: me, label: 'You', old: false }} car={null} />
+        : win.height - top - h > 110 ? <View style={{ position: 'absolute', left: 0, right: 0, top: top - 40, bottom: h, alignItems: 'center', justifyContent: 'center' }}><MarkerBadge marker={me} color={color} size={150} who={false} /></View> : null}
+      <Sky look={look} onLayout={(e) => setTop(e.nativeEvent.layout.height)}>
+        <Row style={{ paddingTop: insets.top + 8, paddingHorizontal: 14 }}><Round icon="chevron-back" label="Back" onPress={back} /></Row>
+        <View pointerEvents="none" style={{ paddingHorizontal: 20, paddingTop: 10 }}>
+          <BigTitle color={look.skyText} max={60} lines={2}>{'Come and get\u00a0me'}</BigTitle>
+          <T color={look.skyText} style={{ fontWeight: '700' }}>They see you standing there, and come right to you.</T>
         </View>
-        <View style={{ gap: 10 }}>
-          <T variant="label">Who’s coming?</T>
-          <Row gap={12}>
-            {PREVIEW_PEOPLE.map((x) => {
-              const on = x.id === who;
-              return (
-                <Pressable key={x.id} onPress={() => setWho(x.id)} accessibilityRole="radio" accessibilityState={{ checked: on }} accessibilityLabel={x.name} style={{ flex: 1, alignItems: 'center', gap: 6, paddingVertical: 12, borderRadius: 20, backgroundColor: on ? t.header : t.card, borderWidth: 2, borderColor: on ? t.header : t.border }}>
-                  <View style={{ width: 52, height: 52, borderRadius: 26, backgroundColor: x.color, alignItems: 'center', justifyContent: 'center' }}><T color="#14201A" cap={1.2} style={{ fontFamily: 'Barlow_700Bold', fontSize: 25, lineHeight: 30 }}>{x.name[0]}</T></View>
-                  <T color={on ? t.headerText : t.text} style={{ fontWeight: '800' }}>{first(x.name)}</T>
-                </Pressable>
-              );
-            })}
-          </Row>
-          <T variant="small">Made-up people, for trying it out. Nothing leaves this phone.</T>
-        </View>
-        <T variant="small">Sends where you are right now, even near home, and only to {name}. It ends when you’ve met, or after {COME_MIN === 60 ? 'an hour' : `${COME_MIN} minutes`}. {SAFETY}</T>
-      </ScrollView>
-      {/* always in reach, whatever the text size */}
-      <View style={{ paddingHorizontal: 20, paddingTop: 10, paddingBottom: insets.bottom + 16, gap: 10 }}>
+      </Sky>
+      <Panel onHeight={setH} foot={<>
         {problem ? <Fact icon="alert-circle" tone="warn" live>{problem}</Fact> : null}
-        <Pressable accessibilityRole="button" accessibilityLabel={`Come and get me. Sends your spot to ${name}`}
-          onPress={() => { lastWho = who; Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {}); startCome(who); }}
-          style={({ pressed }) => [{ borderRadius: 34, backgroundColor: t.cta, paddingVertical: tall ? 24 : 16, paddingHorizontal: 12, alignItems: 'center', gap: 8 }, pressed && { transform: [{ scale: 0.98 }], opacity: 0.92 }]}>
-          {tall ? <View style={{ width: 124, height: 124, borderRadius: 62, backgroundColor: '#FBF9F3', alignItems: 'center', justifyContent: 'center' }}><MarkerBadge marker={walk === 'dot' ? 'walkhat' : walk} color={t.cta} size={88} who={false} /></View> : null}
-          <T center cap={1.3} color={t.ctaText} style={{ fontFamily: 'Barlow_700Bold', fontSize: 32, lineHeight: 38 }}>Come and get me</T>
-          <T center color={t.ctaText} style={{ fontWeight: '700' }}>Sends your spot to {name}</T>
-        </Pressable>
-      </View>
+        <Button title={`Send my spot to ${name}`} icon="navigate" kind="cta" size="xl" onPress={() => { lastWho = who; Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {}); startCome(who); }} />
+      </>}>
+        <T header style={{ fontFamily: BIG_FONT, fontSize: 21, lineHeight: 27 }}>Who’s coming?</T>
+        <Row gap={10}>
+          {PREVIEW_PEOPLE.map((x) => {
+            const on = x.id === who;
+            return (
+              <Pressable key={x.id} onPress={() => setWho(x.id)} accessibilityRole="radio" accessibilityState={{ checked: on }} accessibilityLabel={x.name} style={{ flex: 1, minHeight: 56, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, paddingHorizontal: 6, borderRadius: 16, backgroundColor: on ? t.text : t.cardAlt }}>
+                {tight ? null : <View style={{ width: 32, height: 32, borderRadius: 16, backgroundColor: x.color, alignItems: 'center', justifyContent: 'center' }}><T color="#14201A" cap={1.1} style={{ fontFamily: BIG_FONT, fontSize: 16, lineHeight: 22 }}>{x.name[0]}</T></View>}
+                <T cap={1.3} numberOfLines={1} color={on ? t.bg : t.text} style={{ fontWeight: '800', flexShrink: 1 }}>{first(x.name)}</T>
+              </Pressable>
+            );
+          })}
+        </Row>
+        <T variant="small">Made-up people, so nothing leaves this phone. It sends where you are, even near home, only to {name}, and ends by itself after {COME_MIN === 60 ? 'an hour' : `${COME_MIN} minutes`}. {SAFETY}</T>
+      </Panel>
     </View>
   );
 }
@@ -116,9 +110,8 @@ function useMet(s: LiveSession | undefined, mine: { p: LonLat; moving: boolean; 
 
 // ───────────────────────── the person waiting
 function Waiting({ s, onMet }: { s: LiveSession | undefined; onMet: () => void }) {
-  const stack = useStack();
   const t = useTheme(), insets = useSafeAreaInsets(), now = useNow(1000), c = useCome(), look = useLook(), color = useApp((x) => x.me.color);
-  const [h, setH] = useState(330), [flash, setFlash] = useState(false), [tell, setTell] = useState(false), [words, setWords] = useState('');
+  const sky = useSky(), [top, setTop] = useState(210), [h, setH] = useState(250), [flash, setFlash] = useState(false), [tell, setTell] = useState(false), [words, setWords] = useState('');
   const other = s?.members.find((m) => !m.me), name = first(other?.name ?? PREVIEW_PEOPLE.find((x) => x.id === c.who)?.name ?? 'They');
   const pos = other?.sharing ? other.pos : null, f = c.best ?? c.sent?.fix ?? null;
   const end = useMet(s, c.best ? { p: [c.best.lon, c.best.lat], moving: (c.best.speed ?? 0) > 3, at: c.best.t } : null, onMet);
@@ -129,49 +122,53 @@ function Waiting({ s, onMet }: { s: LiveSession | undefined; onMet: () => void }
   const exact = f ? howExact(f.acc) : null, sent = c.phase === 'sent';
   const m = pos && f ? haversine([pos.lon, pos.lat], [f.lon, f.lat]) : null, quiet = pos ? now - pos.at > 90_000 : false;
   const near = m != null && stage(m, pos!.acc, f!.acc) === 'here';
-  const title = c.phase === 'unsent' ? 'Not sent yet' : !sent ? (f ? 'Getting a better spot…' : 'Finding you…')
-    : !other ? `Sent to ${name}` : !pos ? `${name} can see you` : near ? `${name} is right by you` : m! < 200 ? `${name} is close: ${howFarTo(m!)}` : `${name} is coming · about ${aboutMinutes(m!)} min`;
+  const [title, sub] = c.phase === 'unsent' ? ['Not sent yet', 'No signal. It keeps trying.'] : !sent ? ['Finding you', f ? 'Getting a better spot…' : 'This can take a few seconds.']
+    : !other ? [`Sent to ${name}`, 'Stay where you are if it’s safe.'] : !pos ? [`${name} can see you`, 'Stay where you are if it’s safe.'] : near ? [`${name} is right here`, 'Look around.'] : m! < 200 ? [`${name} is close`, `${howFarTo(m!)} away`] : [`${name} is coming`, `About ${aboutMinutes(m!)} min away`];
   const text = () => { if (!f) return; Linking.openURL(smsUrl(textFor(f, c.note, now), Platform.OS)).catch(() => Alert.alert('No messages app', textFor(f, c.note, now))); };
   const stop = () => Alert.alert(sent ? 'Stop this?' : 'Cancel?', sent ? `${name} won’t see where you are any more.` : 'Nothing has been sent.', [{ text: 'Keep it going', style: 'cancel' }, { text: sent ? 'Stop' : 'Cancel it', style: 'destructive', onPress: () => { stopCome().catch(() => {}); router.dismissTo('/'); } }]);
   const camera = () => takePhoto().catch((e) => Alert.alert('No photo', e?.message === 'camera' ? 'Allow the camera in your phone’s settings first.' : 'That photo couldn’t be used. Try another.'));
   return (
     <View style={{ flex: 1, backgroundColor: t.cardAlt }}>
-      {f ? <ComeMap top={insets.top + 56} bottom={h} spot={{ p: [f.lon, f.lat], acc: f.acc, color, marker: look.walk === 'dot' ? 'walkhat' : look.walk, label: 'You', old: false }}
+      {f ? <ComeMap top={top - 40} bottom={h} spot={{ p: [f.lon, f.lat], acc: f.acc, color, marker: look.walk === 'dot' ? 'walkhat' : look.walk, label: 'You', old: false }}
         car={pos ? { p: [pos.lon, pos.lat], color: other!.color, marker: other!.marker, label: name, old: quiet } : null} />
-        : <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', paddingBottom: h }}><MarkerBadge marker={look.walk === 'dot' ? 'walkhat' : look.walk} color={color} size={120} who={false} /></View>}
-      <Row style={{ position: 'absolute', top: insets.top + 8, left: 14, right: 14, justifyContent: 'space-between' }}>
-        <Round icon="chevron-back" label="Back. This keeps going" onPress={back} />
-        <Pressable onPress={stop} accessibilityRole="button" style={{ height: 48, paddingHorizontal: 20, borderRadius: 24, backgroundColor: t.card, justifyContent: 'center' }}><T style={{ fontWeight: '800' }}>{sent ? 'Stop' : 'Cancel'}</T></Pressable>
-      </Row>
-      <Panel onHeight={setH} foot={<>
-        {near && sent ? <Button title="We’ve met" icon="checkmark" kind="cta" size="lg" onPress={end} /> : null}
-        <View style={{ flexDirection: stack ? 'column' : 'row', gap: 10 }}>
-          <Button title="Flash my screen" icon="flashlight" kind={near ? 'secondary' : 'cta'} style={stack ? undefined : { flex: 1.25 }} onPress={() => setFlash(true)} />
-          {c.phase === 'unsent' ? <Button title="Text it" icon="chatbubble" style={stack ? undefined : { flex: 1 }} disabled={!f} onPress={text} />
-            : <Button title={c.photo || c.note ? 'Change' : 'What’s here'} icon="camera" kind="secondary" style={stack ? undefined : { flex: 1 }} onPress={() => { setWords(c.note); setTell(true); }} />}
+        : <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', paddingBottom: h, paddingTop: top, backgroundColor: sky.land }}><MarkerBadge marker={look.walk === 'dot' ? 'walkhat' : look.walk} color={color} size={150} who={false} /></View>}
+      <Sky look={sky} onLayout={(e) => setTop(e.nativeEvent.layout.height)}>
+        <Row style={{ paddingTop: insets.top + 8, paddingHorizontal: 14, justifyContent: 'space-between' }}>
+          <Round icon="chevron-back" label="Back. This keeps going" onPress={back} />
+          <Pressable onPress={stop} accessibilityRole="button" style={{ height: 48, paddingHorizontal: 22, borderRadius: 24, backgroundColor: t.card, justifyContent: 'center' }}><T style={{ fontWeight: '800' }}>{sent ? 'Stop' : 'Cancel'}</T></Pressable>
+        </Row>
+        <View pointerEvents="none" accessibilityLiveRegion="polite" style={{ paddingHorizontal: 20, paddingTop: 8 }}>
+          <BigTitle color={sky.skyText} max={54} lines={2}>{title}</BigTitle>
+          <T color={sky.skyText} style={{ fontSize: 18, lineHeight: 23, fontWeight: '700' }}>{sub}</T>
         </View>
+      </Sky>
+      <Panel onHeight={setH} foot={<>
+        {near && sent ? <Button title="We’ve met" icon="checkmark" kind="cta" size="xl" onPress={end} /> : c.phase === 'unsent' ? <Button title="Text it instead" icon="chatbubble" kind="cta" size="xl" disabled={!f} onPress={text} /> : null}
+        <Row gap={10}>
+          <Button title="Flash my screen" icon="flashlight" kind={near || c.phase === 'unsent' ? 'secondary' : 'cta'} size={near || c.phase === 'unsent' ? 'md' : 'xl'} style={{ flex: 1 }} onPress={() => setFlash(true)} />
+          <IconButton icon="camera" size={60} label={c.photo || c.note ? 'Change the photo or words about where you are' : 'Add a photo or a few words about where you are'} onPress={() => { setWords(c.note); setTell(true); }} />
+        </Row>
       </>}>
-        <View accessibilityLiveRegion="polite"><T style={{ fontFamily: 'Barlow_700Bold', fontSize: 28, lineHeight: 33 }}>{title}</T></View>
         {c.problem ? <Fact icon="alert-circle" tone="warn" live>{c.problem}</Fact> : null}
-        {c.phase === 'unsent' ? <Fact icon="cloud-offline" tone="warn" live>{name} doesn’t have your spot. No signal just now. It goes by itself as soon as there is some, while this is open. A text message sometimes gets through when this can’t.</Fact> : null}
+        {c.phase === 'unsent' ? <Fact icon="cloud-offline" tone="warn" live>{name} doesn’t have your spot. It goes by itself as soon as there’s signal, while this is open. A text sometimes gets through when this can’t.</Fact> : null}
         {c.behind ? <Fact icon="cloud-offline" tone="warn" live>No signal just now. {name} has your spot from {clock(c.sent!.at)}.</Fact> : null}
         {exact ? <Fact icon="locate" tone={exact.level === 'rough' ? 'warn' : 'good'}>{exact.words}{sent && c.sent && !c.behind ? `. Sent ${ago(c.sent.at, now)}${exact.level !== 'good' ? ', still improving' : ''}` : ''}.{exact.tip && !c.photo && !c.note ? ` ${exact.tip}` : ''}</Fact>
-          : <Fact icon="locate">Step out from under cover if it’s safe to. The best spot goes to {name} by itself.</Fact>}
+          : <Fact icon="locate">Step out from under cover if it’s safe to.</Fact>}
         {c.low ? <Fact icon="battery-dead" tone="warn">Your battery is low, so your spot went straight away. {name} is told, and keeps your last spot if your phone goes off.</Fact> : null}
         {pos && quiet ? <Fact icon="time-outline" tone="warn">{name}’s phone was last heard from {ago(pos.at, now)}.</Fact> : null}
         <Around uri={c.photo?.uri ?? null} note={c.note || null} />
-        {sent && s && other ? <Button title={`See ${name}’s phone (preview)`} icon="phone-portrait-outline" kind="ghost" size="sm" onPress={() => router.push({ pathname: '/live/come', params: { id: s.id, side: 'driver' } })} /> : null}
-        <T variant="small" center>{s ? `${leftLabel(s.endsAt, now)}. ` : ''}Keep this open: with your phone locked, your spot stays as it was. {SAFETY}</T>
+        <T variant="small">{s ? `${leftLabel(s.endsAt, now)}. ` : ''}Keep this open: with your phone locked, your spot stays as it was. {SAFETY}</T>
+        {sent && s && other ? <Pressable onPress={() => router.push({ pathname: '/live/come', params: { id: s.id, side: 'driver' } })} accessibilityRole="button" style={{ minHeight: 48, justifyContent: 'center' }}><T color={t.primary} style={{ fontWeight: '800' }}>See {name}’s phone (preview)</T></Pressable> : null}
       </Panel>
       <Flash on={flash} onClose={() => setFlash(false)} />
-      <Sheet visible={tell} onClose={() => setTell(false)} title="What’s around you?" subtitle="Helps most where GPS is poor: under a bridge, or beside tall buildings.">
+      <Sheet visible={tell} onClose={() => setTell(false)} title="What’s around you?" subtitle="Helps most where GPS is poor: under cover, or beside tall buildings.">
         <ScrollView style={{ flexShrink: 1 }} contentContainerStyle={{ paddingHorizontal: 20, gap: 14, paddingBottom: 6 }} keyboardShouldPersistTaps="handled">
           <Around uri={c.photo?.uri ?? null} note={null} />
           <Row gap={10}>
             <Button title={c.photo ? 'Take another' : 'Take a photo'} icon="camera" kind="secondary" style={{ flex: 1 }} onPress={camera} />
             {c.photo ? <Button title="Remove" kind="ghost" onPress={() => setPhoto(null)} /> : null}
           </Row>
-          <Input value={words} onChangeText={setWords} maxLength={140} placeholder="Under the bridge, on the river side" accessibilityLabel="A few words about where you are" />
+          <Input value={words} onChangeText={setWords} maxLength={140} placeholder="Under the shelter, on the river side" accessibilityLabel="A few words about where you are" />
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>{WORDS.map((n) => <Chip key={n} label={n} selected={words === n} onPress={() => setWords(n)} />)}</View>
           <Button title={`Send to ${name}`} icon="checkmark" kind="cta" onPress={() => { setNote(words.trim()); setTell(false); }} />
           <T variant="small" center>Only {name} sees it, and it’s deleted when this ends.</T>
@@ -211,9 +208,8 @@ function useHere(on: boolean, close: boolean): Here | null {
 }
 
 function Driver({ s, onMet }: { s: LiveSession; onMet: () => void }) {
-  const stack = useStack();
   const t = useTheme(), insets = useSafeAreaInsets(), now = useNow(1000), live = useLive();
-  const [h, setH] = useState(320), [close, setClose] = useState(false), [photo, setPhotoIn] = useState<string | null>(null), [big, setBig] = useState<string | null>(null), [busy, setBusy] = useState(false);
+  const sky = useSky(), [top, setTop] = useState(210), [h, setH] = useState(250), [close, setClose] = useState(false), [photo, setPhotoIn] = useState<string | null>(null), [big, setBig] = useState<string | null>(null), [busy, setBusy] = useState(false);
   // in the preview this one phone shows both sides: "you" are then the made-up person
   const demo = s.host, them = s.members.find((m) => m.host), me = s.members.find((m) => (demo ? !m.host : m.me));
   const real = useHere(!demo, close), bot = demo && me?.pos ? me.pos : null;
@@ -236,35 +232,39 @@ function Driver({ s, onMet }: { s: LiveSession; onMet: () => void }) {
   const old = now - spot.at > 5 * 60_000;
   return (
     <View style={{ flex: 1, backgroundColor: t.cardAlt }}>
-      <ComeMap top={insets.top + 56} bottom={h} spot={{ p: spot.p, acc: spot.acc, color: them.color, marker: them.marker === 'dot' || !/walk/.test(them.marker) ? 'walkhat' : them.marker, label: name, old: h1.quiet }}
+      <ComeMap top={top - 40} bottom={h} spot={{ p: spot.p, acc: spot.acc, color: them.color, marker: them.marker === 'dot' || !/walk/.test(them.marker) ? 'walkhat' : them.marker, label: name, old: h1.quiet }}
         car={mine ? { p: mine.p, color: me?.color ?? t.primary, marker: me?.marker ?? 'dot', label: demo ? first(me!.name) : 'You', old: false } : null} />
-      <Row style={{ position: 'absolute', top: insets.top + 8, left: 14, right: 14, justifyContent: 'space-between' }}>
-        <Round icon="chevron-back" label="Back" onPress={back} />
-        {demo ? <View style={{ paddingHorizontal: 14, height: 34, borderRadius: 17, backgroundColor: t.header, justifyContent: 'center' }}><T variant="small" color={t.headerText} style={{ fontWeight: '700' }}>{first(me?.name ?? '')}’s phone · made up</T></View> : null}
-      </Row>
-      <Panel onHeight={setH} foot={<>
-        {!demo && !me?.sharing ? <Button title={`Let ${name} see you coming`} icon="navigate" kind="secondary" loading={busy} onPress={() => { setBusy(true); startSharing(s.id).catch(said).finally(() => setBusy(false)); }} /> : null}
-        {st === 'here' ? <Button title={`I’ve got ${name === 'You' ? 'them' : name}`} icon="checkmark" kind="cta" size="lg" onPress={met} />
-          : <View style={{ flexDirection: stack ? 'column' : 'row', gap: 10 }}><Button title="Directions" icon="navigate" kind={st === 'far' ? 'cta' : 'secondary'} style={stack ? undefined : { flex: 1 }} onPress={() => openDirections(spot.p, { walk: false }).catch(() => {})} />
-            {st === 'close' ? <Button title={`I’ve got ${name}`} icon="checkmark" kind="secondary" style={stack ? undefined : { flex: 1 }} onPress={met} /> : null}</View>}
-      </>}>
-        {st === 'far' ? (
-          <View><T style={{ fontFamily: 'Barlow_700Bold', fontSize: 28, lineHeight: 33 }}>{name} is waiting here</T>
-            {m != null ? <T style={{ fontSize: 17, fontWeight: '700' }} color={t.muted}>{howFarTo(m)} away · about {aboutMinutes(m)} min</T> : null}</View>
-        ) : (
-          <Row gap={16} style={{ alignItems: 'center' }}>
-            {st === 'close' ? <WayArrow turn={way!.turn} /> : <View style={{ width: 84, height: 84, borderRadius: 42, backgroundColor: t.cta, alignItems: 'center', justifyContent: 'center' }}><Ionicons name="eye" size={42} color={t.ctaText} /></View>}
+      <Sky look={sky} onLayout={(e) => setTop(e.nativeEvent.layout.height)}>
+        <Row style={{ paddingTop: insets.top + 8, paddingHorizontal: 14, justifyContent: 'space-between' }}>
+          <Round icon="chevron-back" label="Back" onPress={back} />
+          {demo ? <T color={sky.skyText} style={{ fontWeight: '700', paddingRight: 6 }}>{first(me?.name ?? '')}’s phone (made up)</T> : null}
+        </Row>
+        {st === 'close' ? (
+          <Row gap={16} style={{ alignItems: 'center', paddingHorizontal: 20, paddingTop: 8 }}>
+            <WayArrow turn={way!.turn} size={92} />
             <View style={{ flex: 1 }} accessibilityLiveRegion="polite">
-              <T style={{ fontFamily: 'Barlow_700Bold', fontSize: st === 'close' ? 46 : 30, lineHeight: st === 'close' ? 50 : 35 }}>{st === 'close' ? howFarTo(m!) : 'You’re about there'}</T>
-              <T style={{ fontSize: 18, fontWeight: '700' }}>{st === 'close' ? `${way!.words[0].toUpperCase()}${way!.words.slice(1)}` : `Look around for ${name}. The phones can’t get any closer than this.`}</T>
+              <T header cap={1.2} numberOfLines={1} adjustsFontSizeToFit color={sky.skyText} style={{ fontFamily: BIG_FONT, fontSize: 60, lineHeight: 68, letterSpacing: -1.5 }}>{howFarTo(m!)}</T>
+              <T color={sky.skyText} style={{ fontSize: 19, lineHeight: 24, fontWeight: '700' }}>{way!.words[0].toUpperCase()}{way!.words.slice(1)}</T>
             </View>
           </Row>
+        ) : (
+          <View pointerEvents="none" accessibilityLiveRegion="polite" style={{ paddingHorizontal: 20, paddingTop: 8 }}>
+            <BigTitle color={sky.skyText} max={54} lines={2}>{st === 'here' ? `Look for ${name}` : `${name} is waiting`}</BigTitle>
+            <T color={sky.skyText} style={{ fontSize: 18, lineHeight: 23, fontWeight: '700' }}>{st === 'here' ? 'You’re about there. The phones can’t get any closer.' : m != null ? `${howFarTo(m)} away, about ${aboutMinutes(m)} min` : 'Finding you…'}</T>
+          </View>
         )}
+      </Sky>
+      <Panel onHeight={setH} foot={<>
+        {!demo && !me?.sharing ? <Button title={`Let ${name} see you coming`} icon="eye" kind="secondary" loading={busy} onPress={() => { setBusy(true); startSharing(s.id).catch(said).finally(() => setBusy(false)); }} /> : null}
+        {st === 'far' ? <Button title={`Take me to ${name}`} icon="navigate" kind="cta" size="xl" onPress={() => openDirections(spot.p, { walk: false }).catch(() => {})} />
+          : <Button title={`I’ve got ${name}`} icon="checkmark" kind="cta" size="xl" onPress={met} />}
+      </>}>
         <Around uri={photo} note={spot.note} onPress={photo ? () => setBig(photo) : undefined} />
         <Fact icon="locate" tone={exact.level === 'rough' ? 'warn' : 'good'}>{exact.words}{st === 'far' ? '' : ': somewhere inside the circle'}.{old ? ` That was at ${clock(spot.at)}.` : ''}</Fact>
         <Fact icon={h1.quiet ? 'cloud-offline' : 'radio'} tone={h1.quiet ? 'warn' : 'good'}>{h1.words.replace(/\.$/, '')}.{!h1.quiet && spot.low ? ' Their battery is low.' : ''}</Fact>
         {live.offline ? <Fact icon="cloud-offline" tone="warn" live>You have no signal just now. This is the last we heard.</Fact> : null}
-        <T variant="small" center>{st === 'far' ? 'If you’re driving, press Directions before you set off. ' : 'Stop somewhere safe before you look. '}{SAFETY}</T>
+        {st === 'close' ? <Pressable onPress={() => openDirections(spot.p, { walk: false }).catch(() => {})} accessibilityRole="button" style={{ minHeight: 48, justifyContent: 'center' }}><T color={t.primary} style={{ fontWeight: '800' }}>Open directions</T></Pressable> : null}
+        <T variant="small">{st === 'far' ? 'If you’re driving, press the button before you set off. ' : 'Stop somewhere safe before you look. '}{SAFETY}</T>
       </Panel>
       <BigPhoto uri={big} onClose={() => setBig(null)} />
     </View>

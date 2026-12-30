@@ -87,7 +87,7 @@ test('it ends by itself only when both ride off together', () => {
 });
 
 test('the text message has the numbers, how exact, how old and the words', () => {
-  expect(textFor(fix(7.2), 'Under the bridge', T)).toBe('Come and get me. I’m at -34.92866, 138.59986 (within about 8 m). Under the bridge. Paste those numbers into any map.');
+  expect(textFor(fix(7.2), 'Under the shelter', T)).toBe('Come and get me. I’m at -34.92866, 138.59986 (within about 8 m). Under the shelter. Paste those numbers into any map.');
   expect(textFor(fix(7.2), '', T + 10 * 60_000)).toMatch(/within about 8 m at .*\d/);
   expect(smsUrl('a & b', 'android')).toBe('sms:?body=a%20%26%20b');
   expect(smsUrl('a', 'ios')).toBe('sms:&body=a');

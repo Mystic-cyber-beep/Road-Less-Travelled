@@ -3,7 +3,6 @@ import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AccessibilityInfo, Animated, Image, PanResponder, Pressable, ScrollView, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import { SHOW } from '../config/release';
 import { LonLat } from '../core/geo';
 import { PERIODS, Period, countsInTotals, periodRange } from '../core/lifeMapped';
@@ -13,18 +12,18 @@ import { LifeLine, LifeRow, dayBefore, factsOf, howFar, inTheOrder, lifeLines, l
 import { centreFor, viewOf } from '../core/tripStory';
 import { WALK_COLOR } from '../core/walk';
 import { LifeDay, LifeRoute, countPhotos, loadLifeDay, loadLifeRoutes, loadLifeRows, loadNewRoads } from '../services/today';
+import { useLook as useMyLook } from '../services/mapLook';
 import { openLiveMap } from '../services/placeActions';
 import { store, useApp } from '../state/store';
-import { deviceLocale, fmtDuration, useTheme } from '../theme';
+import { BIG_FONT, cardShadow, deviceLocale, fmtDuration, useTheme } from '../theme';
 import { DRIVE_COLOR, LifeMap } from './LifeMap';
 import { useReduceMotion } from './TripMap';
-import { DayThumb, Patch } from './art';
-import { IconButton, Row, T } from './ui';
+import { DayThumb } from './art';
+import { MarkerBadge } from './LiveParts';
+import { Sky, useLook } from './Sky';
+import { BigTitle, IconButton, Row, T } from './ui';
 
 const NAMES: Record<Period, string> = { day: 'Day', week: 'Week', month: 'Month', year: 'Year', all: 'All' };
-const ICON: Record<LifeLine['key'], { icon: any; color?: string }> = {
-  grew: { icon: 'trending-up' }, walk: { icon: 'walk', color: WALK_COLOR }, drive: { icon: 'car-sport', color: DRIVE_COLOR }, out: { icon: 'time' }, stops: { icon: 'location' }, places: { icon: 'location' }, photos: { icon: 'image' },
-};
 interface Got { key: string; day: LifeDay | null; fresh: LonLat[][] | null; photos: number }
 
 /**
@@ -76,7 +75,7 @@ export function TodayPage() {
   const empty = rows != null && !here.length;
 
   // ── where the map looks: this stretch, or when it is empty, where the last line was drawn
-  const none = rows != null && !rows.length, small = width < 360, heroH = Math.round(Math.max(small ? 400 : 380, Math.min(height * 0.62, 640))), topPad = insets.top + 176, foot = 64;
+  const none = rows != null && !rows.length, small = width < 360, heroH = Math.round(Math.max(small ? 440 : 480, Math.min(height * 0.79, 760))), topPad = insets.top + 172, foot = 100;
   const view = useMemo(() => {
     if (!routes || (isDay && !g)) return null;
     let pts = isDay ? g!.day?.tracks.flatMap((x) => x.lines.flat()) ?? [] : lines.filter((r) => r.at >= range.start && r.at < range.end).flatMap((r) => r.lines.flat());
@@ -115,22 +114,19 @@ export function TodayPage() {
   const chips = useMemo(() => (isDay ? [] : recordedIn(mine, range)), [isDay, mine, range]);
   const order = useMemo(() => (isDay ? inTheOrder([...here], facts.stops) : []), [isDay, here, facts]);
   const time = (x: number) => new Date(x).toLocaleTimeString(deviceLocale(), { hour: 'numeric', minute: '2-digit' });
-  const ink = t.headerText;
+  const walker = useMyLook().walk, look = useLook(), ink = look.skyText;
 
   return (
     <View style={{ flex: 1, backgroundColor: t.bg }}>
       <ScrollView contentContainerStyle={{ paddingBottom: insets.bottom + 36 }}>
-        <View {...swipe.panHandlers} style={{ height: heroH, backgroundColor: t.header, overflow: 'hidden' }}>
+        <View {...swipe.panHandlers} style={{ height: heroH, backgroundColor: look.land, overflow: 'hidden' }}>
           <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 }} accessible accessibilityRole="image"
             accessibilityLabel={empty ? `Map. ${quiet!.title}` : `Map of ${title}, ${sub}. ${says.map((x) => `${x.big} ${x.words}`).join(', ')}`}>
             {/* no second map beside a recording: a plain drawing until it's finished */}
             {recording ? <View style={{ position: 'absolute', left: 0, right: 0, top: topPad - 30, bottom: 0 }}><DayThumb trips={lines.filter((r) => r.at >= range.start && r.at < range.end).map((r) => ({ segs: r.lines, color: r.walk ? WALK_COLOR : DRIVE_COLOR }))} width={width} height={heroH - topPad + 30} style={{ borderRadius: 0 }} /></View>
-              : eye ? <LifeMap routes={lines} day={g?.day ?? null} fresh={g?.fresh ?? null} start={range.start} end={range.end} isDay={isDay} still={still} view={eye} pins={pins} /> : none ? <View style={{ alignItems: 'center', paddingTop: topPad + 24 }}><Patch motif="trailhead" palette="forest" size={Math.min(220, heroH - topPad - 80)} /></View> : null}
+              : eye ? <LifeMap routes={lines} day={g?.day ?? null} fresh={g?.fresh ?? null} start={range.start} end={range.end} isDay={isDay} still={still} view={eye} pins={pins} /> : none ? <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', paddingTop: topPad - 60, paddingBottom: 30 }}><MarkerBadge marker={walker === 'dot' ? 'walkhat' : walker} color={t.primary} size={Math.min(190, heroH - topPad - 60)} who={false} /></View> : null}
           </View>
-          <Svg pointerEvents="none" width={width} height={topPad + 50} style={{ position: 'absolute', left: 0, top: 0 }}>
-            <Defs><LinearGradient id="life-sky" x1="0" y1="0" x2="0" y2="1"><Stop offset="0" stopColor={t.header} /><Stop offset="0.6" stopColor={t.header} /><Stop offset="1" stopColor={t.header} stopOpacity="0" /></LinearGradient></Defs>
-            <Rect width={width} height={topPad + 50} fill="url(#life-sky)" />
-          </Svg>
+          <Sky look={look} height={topPad + 64}>
           <Row gap={2} style={{ paddingTop: insets.top + 6, paddingLeft: 6, paddingRight: 10 }}>
             <IconButton icon="chevron-back" label="Back" bg="transparent" color={ink} onPress={() => (router.canGoBack() ? router.back() : router.dismissTo('/'))} />
             <View accessibilityRole="tablist" style={{ flex: 1, flexDirection: 'row', justifyContent: 'flex-end' }}>
@@ -143,30 +139,31 @@ export function TodayPage() {
               ))}
             </View>
           </Row>
-          <Animated.View style={[{ paddingHorizontal: 20, paddingTop: 6 }, moving]}>
-            <T cap={1.1} numberOfLines={1} adjustsFontSizeToFit style={{ fontFamily: 'Barlow_700Bold', fontSize: 56, lineHeight: 68, letterSpacing: -1.6, marginTop: -4, marginBottom: -4 }} color={ink}>{title}</T>
-            <T cap={1.2} numberOfLines={1} style={{ fontSize: 18, lineHeight: 23, fontWeight: '700' }} color={ink}>{sub}</T>
+          <Animated.View pointerEvents="none" style={[{ paddingHorizontal: 20, paddingTop: 2 }, moving]}>
+            <BigTitle color={ink} max={64} lines={1}>{title}</BigTitle>
+            <T cap={1.2} numberOfLines={1} style={{ fontSize: 17, lineHeight: 22, fontWeight: '700' }} color={ink}>{sub}</T>
           </Animated.View>
-          <View style={{ position: 'absolute', left: 16, right: 16, bottom: 42, flexDirection: 'row', justifyContent: 'space-between' }}>
-            {canBack ? <IconButton icon="chevron-back" size={52} label={`Earlier: ${lifeTitle(period, offset - 1, now, deviceLocale()).title}, ${lifeTitle(period, offset - 1, now, deviceLocale()).sub}`} onPress={() => step(-1)} /> : <View />}
-            {canOn ? <IconButton icon="chevron-forward" size={52} label={`Later: ${lifeTitle(period, offset + 1, now, deviceLocale()).title}, ${lifeTitle(period, offset + 1, now, deviceLocale()).sub}`} onPress={() => step(1)} /> : null}
+          </Sky>
+          <View pointerEvents="box-none" style={{ position: 'absolute', left: 16, right: 16, bottom: 18, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+            {canBack ? <IconButton icon="chevron-back" size={56} label={`Earlier: ${lifeTitle(period, offset - 1, now, deviceLocale()).title}, ${lifeTitle(period, offset - 1, now, deviceLocale()).sub}`} onPress={() => step(-1)} /> : null}
+            {playable ? (
+              <Pressable onPress={() => router.push({ pathname: '/trip/play', params: { id: `day:${range.start}` } })} accessibilityRole="button" accessibilityLabel={`Watch ${title}`}
+                style={({ pressed }) => [{ flex: 1, minHeight: 60, borderRadius: 18, paddingHorizontal: 12, backgroundColor: t.cta, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, opacity: pressed ? 0.85 : 1 }, cardShadow(t)]}>
+                <Ionicons name="play" size={24} color={t.ctaText} /><T cap={1.2} numberOfLines={1} style={{ fontFamily: BIG_FONT, fontSize: 19, lineHeight: 25 }} color={t.ctaText}>{offset === 0 ? 'Watch my day' : 'Watch this day'}</T>
+              </Pressable>
+            ) : <View style={{ flex: 1 }} />}
+            {canOn ? <IconButton icon="chevron-forward" size={56} label={`Later: ${lifeTitle(period, offset + 1, now, deviceLocale()).title}, ${lifeTitle(period, offset + 1, now, deviceLocale()).sub}`} onPress={() => step(1)} /> : null}
           </View>
         </View>
 
-        <View {...swipe.panHandlers} style={{ marginTop: -28, borderTopLeftRadius: 28, borderTopRightRadius: 28, backgroundColor: t.bg, paddingHorizontal: 20, paddingTop: 20 }}>
+        <View {...swipe.panHandlers} style={{ backgroundColor: t.bg, paddingHorizontal: 20, paddingTop: 22 }}>
           {recording ? (
             <Row gap={10} style={{ marginBottom: 16 }}><Ionicons name="radio-button-on" size={20} color={t.record} /><T style={{ flex: 1, fontWeight: '700' }}>Recording now. It joins your day when you finish.</T></Row>
           ) : null}
-          {playable ? (
-            <Pressable onPress={() => router.push({ pathname: '/trip/play', params: { id: `day:${range.start}` } })} accessibilityRole="button" accessibilityLabel={`Play ${title}`}
-              style={({ pressed }) => ({ minHeight: 64, borderRadius: 20, backgroundColor: t.cta, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 12, marginBottom: 18, opacity: pressed ? 0.85 : 1 })}>
-              <Ionicons name="play" size={26} color={t.ctaText} /><T cap={1.3} style={{ fontFamily: 'Barlow_700Bold', fontSize: 23, lineHeight: 28 }} color={t.ctaText}>{offset === 0 ? 'Play my day' : 'Play this day'}</T>
-            </Pressable>
-          ) : null}
-          <Animated.View style={[{ gap: 14 }, moving]}>
+          <Animated.View style={[{ gap: 16 }, moving]}>
             {quiet ? (
               <View style={{ gap: 6, paddingTop: 4 }}>
-                <T style={{ fontFamily: 'Barlow_700Bold', fontSize: 28, lineHeight: 32 }}>{quiet.title}</T>
+                <BigTitle max={38}>{quiet.title}</BigTitle>
                 <T style={{ fontSize: 17, lineHeight: 24 }}>{quiet.text}</T>
               </View>
             ) : says.map((x) => <Line key={x.key} x={x} />)}
@@ -176,8 +173,12 @@ export function TodayPage() {
 
         <View style={{ paddingHorizontal: 20, gap: 14, paddingTop: 16 }}>
           {isDay && g?.day?.photos.some((p) => p.uri && !p.missing) ? (
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -20 }} contentContainerStyle={{ gap: 8, paddingHorizontal: 20 }}>
-              {g.day.photos.filter((p) => p.uri && !p.missing).map((p, i) => <Image key={p.id} source={{ uri: p.uri! }} accessibilityLabel={p.caption || `Your photo ${i + 1}`} style={{ width: 132, height: 132, borderRadius: 18, backgroundColor: t.cardAlt }} />)}
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -20 }} contentContainerStyle={{ gap: 14, paddingHorizontal: 22, paddingVertical: 14 }}>
+              {g.day.photos.filter((p) => p.uri && !p.missing).map((p, i) => (
+                <View key={p.id} style={[{ padding: 7, paddingBottom: 22, borderRadius: 4, backgroundColor: '#FFFDF8', transform: [{ rotate: `${[-3, 2, -1.5, 3][i % 4]}deg` }] }, cardShadow(t)]}>
+                  <Image source={{ uri: p.uri! }} accessibilityLabel={p.caption || `Your photo ${i + 1}`} style={{ width: 190, height: 142, backgroundColor: t.cardAlt }} />
+                </View>
+              ))}
             </ScrollView>
           ) : null}
           {chips.length ? (
@@ -199,7 +200,7 @@ export function TodayPage() {
 
           {order.length > 1 ? (
             <View style={{ marginTop: 8 }}>
-              <T style={{ fontFamily: 'Barlow_700Bold', fontSize: 26, lineHeight: 31, marginBottom: 6 }}>How it went</T>
+              <T header style={{ fontFamily: BIG_FONT, fontSize: 27, lineHeight: 34, marginBottom: 6 }}>How it went</T>
               {order.map((m, i) => {
                 const j = m.journey, walk = j?.activity === 'walk';
                 const name = j ? j.title ?? (walk ? 'Walk' : j.role === 'passenger' ? 'Passenger trip' : 'Drive') : m.stop!.name ?? 'A stop';
@@ -237,18 +238,13 @@ export function TodayPage() {
   );
 }
 
+/** One thing that happened, in the biggest words on the page. */
 function Line({ x }: { x: LifeLine }) {
-  const t = useTheme(), i = ICON[x.key];
+  const t = useTheme();
   return (
-    <View accessible accessibilityLabel={`${x.big} ${x.words}${x.small ? `. ${x.small}` : ''}`} style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
-      <View style={{ width: 46, height: 46, borderRadius: 23, alignItems: 'center', justifyContent: 'center', backgroundColor: i.color ?? t.primary }}><Ionicons name={i.icon} size={24} color={i.color ? '#fff' : t.primaryText} /></View>
-      <View style={{ flex: 1 }}>
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', columnGap: 7 }}>
-          <T cap={1.4} style={{ fontFamily: 'Barlow_700Bold', fontSize: 27, lineHeight: 32, letterSpacing: -0.4 }}>{x.big}</T>
-          {x.words ? <T cap={1.4} style={{ fontFamily: 'Barlow_700Bold', fontSize: 19, lineHeight: 26 }}>{x.words}</T> : null}
-        </View>
-        {x.small ? <T style={{ fontSize: 15, lineHeight: 20 }} color={t.muted}>{x.small}</T> : null}
-      </View>
+    <View accessible accessibilityLabel={`${x.big} ${x.words}${x.small ? `. ${x.small}` : ''}`}>
+      <T cap={1.3} style={{ fontFamily: BIG_FONT, fontSize: 33, lineHeight: 38, letterSpacing: -0.5 }}>{x.big}{x.words ? <T cap={1.3} style={{ fontFamily: BIG_FONT, fontSize: 21, lineHeight: 38, letterSpacing: -0.2 }}> {x.words}</T> : null}</T>
+      {x.small ? <T style={{ fontSize: 16, lineHeight: 21 }} color={t.muted}>{x.small}</T> : null}
     </View>
   );
 }

@@ -4,7 +4,8 @@ import { Animated, Easing, LayoutChangeEvent, View } from 'react-native';
 import { circle } from '../core/comeGetMe';
 import { LonLat, haversine } from '../core/geo';
 import { centreFor, viewOf } from '../core/tripStory';
-import { MAP_STYLES, MAP_STYLE_FALLBACK, useTheme } from '../theme';
+import { useMapStyle } from '../services/mapStyle';
+import { useTheme } from '../theme';
 import { MarkerBadge } from './LiveParts';
 import { MapSource } from './MapSource';
 import { useReduceMotion } from './TripMap';
@@ -21,7 +22,8 @@ export interface Coming { p: LonLat; color: string; marker: string; label: strin
  */
 export function ComeMap({ spot, car, top, bottom, onMove }: { spot: Standing; car: Coming | null; /** what covers the map, in points */ top: number; bottom: number; onMove?: (byHand: boolean) => void }) {
   const t = useTheme(), still = useReduceMotion(), cam = useRef<CameraRef>(null);
-  const [failed, setFailed] = useState(false), [size, setSize] = useState({ width: 0, height: 0 }), [hand, setHand] = useState(false);
+  const { mapStyle, onDidFailLoadingMap, ink } = useMapStyle();
+  const [size, setSize] = useState({ width: 0, height: 0 }), [hand, setHand] = useState(false);
   const r = Math.max(5, spot.acc ?? 60), apart = car ? haversine(spot.p, car.p) : null;
   const view = useMemo(() => {
     if (!size.width) return null;
@@ -44,14 +46,15 @@ export function ComeMap({ spot, car, top, bottom, onMove }: { spot: Standing; ca
     <View style={{ flex: 1, backgroundColor: t.cardAlt }} onLayout={(e: LayoutChangeEvent) => { const { width, height } = e.nativeEvent.layout; if (width !== size.width || height !== size.height) setSize({ width, height }); }}
       accessible accessibilityRole="image" accessibilityLabel={`Map. ${spot.label} ${car ? `and ${car.label}` : ''}`}>
       {first.current ? (
-        <Map style={{ flex: 1 }} mapStyle={failed ? MAP_STYLE_FALLBACK : t.dark ? MAP_STYLES.dark : MAP_STYLES.light} logo={false} attribution={false} compass={false} scaleBar={false} touchRotate={false} touchPitch={false}
-          onDidFailLoadingMap={() => setFailed(true)} onRegionWillChange={(e) => { if (e.nativeEvent.userInteraction) { setHand(true); onMove?.(true); } }}>
+        <Map style={{ flex: 1 }} mapStyle={mapStyle} logo={false} attribution={false} compass={false} scaleBar={false} touchRotate={false} touchPitch={false}
+          onDidFailLoadingMap={onDidFailLoadingMap} onRegionWillChange={(e) => { if (e.nativeEvent.userInteraction) { setHand(true); onMove?.(true); } }}>
           <Camera ref={cam} initialViewState={first.current} />
           <MapSource id="come-ring" data={ring}>
-            <Layer id="come-ring-fill" type="fill" paint={{ 'fill-color': spot.color, 'fill-opacity': spot.old ? 0.1 : 0.2 }} />
+            <Layer id="come-ring-fill" type="fill" paint={{ 'fill-color': spot.color, 'fill-opacity': spot.old ? 0.16 : 0.34 }} />
+            <Layer id="come-ring-casing" type="line" paint={{ 'line-color': ink.night ? '#04120F' : '#0E3438', 'line-width': 6, 'line-opacity': spot.old ? 0.35 : 0.7 }} />
             <Layer id="come-ring-edge" type="line" paint={{ 'line-color': spot.color, 'line-width': 2.5, 'line-opacity': 0.9, ...(spot.old ? { 'line-dasharray': [2, 1.5] } : {}) }} />
           </MapSource>
-          {apart != null && apart <= 400 ? <MapSource id="come-link" data={link}><Layer id="come-link-line" type="line" layout={{ 'line-cap': 'round' }} paint={{ 'line-color': t.text, 'line-width': 3, 'line-opacity': 0.55, 'line-dasharray': [0.2, 2.2] }} /></MapSource> : null}
+          {apart != null && apart <= 400 ? <MapSource id="come-link" data={link}><Layer id="come-link-line" type="line" layout={{ 'line-cap': 'round' }} paint={{ 'line-color': ink.label, 'line-width': 3, 'line-opacity': 0.55, 'line-dasharray': [0.2, 2.2] }} /></MapSource> : null}
           {car ? <Marker id="come-car" lngLat={car.p} anchor="center"><Someone marker={car.marker} color={car.color} label={car.label} old={car.old} size={48} /></Marker> : null}
           <Marker id="come-spot" lngLat={spot.p} anchor="bottom"><Someone marker={spot.marker} color={spot.color} label={spot.label} old={spot.old} size={62} waves={!still && !spot.old} standing /></Marker>
         </Map>

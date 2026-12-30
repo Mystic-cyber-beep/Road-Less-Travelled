@@ -11,7 +11,7 @@ import { checkLive, refreshLiveSessions, useLive } from '../../services/live';
 import { useLook } from '../../services/mapLook';
 import { useNow } from '../../services/liveUi';
 import { trace } from '../../services/trace';
-import { radius, useTheme } from '../../theme';
+import { BIG_FONT, radius, useTheme } from '../../theme';
 
 const CHOICES: { kind: LiveKind; title: string; sub: string }[] = [
   { kind: 'share', title: 'Share my journey', sub: 'One person follows your drive until you finish' },
@@ -55,7 +55,7 @@ export default function Live() {
         <Pressable onPress={() => router.push('/live/come')} accessibilityRole="button" accessibilityLabel="Come and get me. They see you standing at your spot, and come right to you"
           style={({ pressed }) => [{ flexDirection: 'row', alignItems: 'center', gap: 14, padding: 18, minHeight: 116, borderRadius: radius.lg, backgroundColor: t.cta }, pressed && { opacity: 0.85 }]}>
           <View style={{ flex: 1, gap: 2 }}>
-            <T style={{ fontFamily: 'Barlow_700Bold', fontSize: 27, lineHeight: 32 }} color={t.ctaText}>Come and get me</T>
+            <T style={{ fontFamily: BIG_FONT, fontSize: 26, lineHeight: 32 }} color={t.ctaText}>Come and get me</T>
             <T variant="small" color={t.ctaText}>They see you standing at your spot, and come right to you</T>
           </View>
           <View style={{ width: 76, height: 76, borderRadius: 38, backgroundColor: '#FBF9F3', alignItems: 'center', justifyContent: 'center' }}><MarkerBadge marker={walker === 'dot' ? 'walkhat' : walker} color={t.cta} size={54} who={false} /></View>

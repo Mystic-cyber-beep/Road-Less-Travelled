@@ -5,7 +5,7 @@ import React, { ReactNode, useEffect, useRef, useState } from 'react';
 import { Animated, Image, Modal, Pressable, ScrollView, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { screenOn } from '../services/screenOn';
-import { cardShadow, radius, useTheme } from '../theme';
+import { BIG_FONT, cardShadow, useTheme } from '../theme';
 import { useReduceMotion } from './TripMap';
 import { Row, T } from './ui';
 
@@ -13,7 +13,7 @@ import { Row, T } from './ui';
 export function Panel({ children, foot, onHeight }: { children: ReactNode; /** the buttons: always in view, however large the text */ foot: ReactNode; onHeight: (h: number) => void }) {
   const t = useTheme(), insets = useSafeAreaInsets(), { height } = useWindowDimensions();
   return (
-    <View onLayout={(e) => onHeight(e.nativeEvent.layout.height)} style={[{ position: 'absolute', left: 0, right: 0, bottom: 0, backgroundColor: t.bg, borderTopLeftRadius: 28, borderTopRightRadius: 28, maxHeight: height * 0.66, paddingTop: 18, paddingBottom: insets.bottom + 14, gap: 12 }, cardShadow(t)]}>
+    <View onLayout={(e) => onHeight(e.nativeEvent.layout.height)} style={[{ position: 'absolute', left: 0, right: 0, bottom: 0, backgroundColor: t.bg, maxHeight: height * 0.52, paddingTop: 18, paddingBottom: insets.bottom + 14, gap: 12 }, cardShadow(t)]}>
       <ScrollView style={{ flexShrink: 1, flexGrow: 0 }} contentContainerStyle={{ gap: 12, paddingHorizontal: 18 }} alwaysBounceVertical={false}>{children}</ScrollView>
       <View style={{ paddingHorizontal: 18, gap: 10 }}>{foot}</View>
     </View>
@@ -38,9 +38,9 @@ export function Around({ uri, note, onPress }: { uri: string | null; note: strin
   const t = useTheme();
   if (!uri && !note) return null;
   return (
-    <Row gap={12} style={{ backgroundColor: t.cardAlt, borderRadius: radius.md, padding: 10 }}>
-      {uri ? <Pressable onPress={onPress} disabled={!onPress} accessibilityRole={onPress ? 'button' : 'image'} accessibilityLabel={onPress ? 'Their photo of what’s around them. Open it' : 'Your photo of what’s around you'}><Image source={{ uri }} style={{ width: 74, height: 74, borderRadius: 12 }} /></Pressable> : null}
-      {note ? <T style={{ flex: 1, fontSize: 16.5, fontWeight: '700' }}>“{note}”</T> : <T variant="small" style={{ flex: 1 }}>What’s around {onPress ? 'them' : 'you'}</T>}
+    <Row gap={12} style={{ }}>
+      {uri ? <Pressable onPress={onPress} disabled={!onPress} accessibilityRole={onPress ? 'button' : 'image'} accessibilityLabel={onPress ? 'Their photo of what’s around them. Open it' : 'Your photo of what’s around you'}><View style={[{ padding: 5, paddingBottom: 12, backgroundColor: '#FFFDF8', borderRadius: 3, transform: [{ rotate: '-3deg' }] }, cardShadow(t)]}><Image source={{ uri }} style={{ width: 92, height: 70 }} /></View></Pressable> : null}
+      {note ? <T style={{ flex: 1, fontFamily: BIG_FONT, fontSize: 19, lineHeight: 25 }}>“{note}”</T> : <T variant="small" style={{ flex: 1 }}>What’s around {onPress ? 'them' : 'you'}</T>}
     </Row>
   );
 }
@@ -71,7 +71,7 @@ export function Flash({ on, onClose }: { on: boolean; onClose: () => void }) {
     <Modal visible={on} animationType="none" onRequestClose={onClose} statusBarTranslucent navigationBarTranslucent>
       <StatusBar hidden />
       <Pressable onPress={onClose} accessibilityRole="button" accessibilityLabel="Your screen is flashing. Tap to stop" style={{ flex: 1, backgroundColor: lit ? '#FFFFFF' : '#F28C28', alignItems: 'center', justifyContent: 'center', padding: 24 }}>
-        <T center cap={1.2} color="#14201A" style={{ fontFamily: 'Barlow_700Bold', fontSize: 76, lineHeight: 82 }}>I’m here</T>
+        <T center cap={1.2} color="#14201A" style={{ fontFamily: BIG_FONT, fontSize: 84, lineHeight: 92 }}>I’m here</T>
         <T center cap={1.4} color="#14201A" style={{ position: 'absolute', bottom: 56, fontSize: 17, fontWeight: '700' }}>Hold it up, facing the road. Turn your brightness right up. Tap to stop.</T>
       </Pressable>
     </Modal>

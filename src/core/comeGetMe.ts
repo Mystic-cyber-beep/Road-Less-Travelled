@@ -47,7 +47,7 @@ export function howExact(acc: number | null | undefined): { words: string; level
   const n = `within about ${fmtShort(about(acc))}`;
   if (acc <= GOOD) return { words: `W${n.slice(1)}`, level: 'good', tip: null };
   if (acc <= FAIR) return { words: `W${n.slice(1)}`, level: 'fair', tip: 'A photo or a few words will help.' };
-  return { words: `Only a rough spot, ${n}`, level: 'rough', tip: 'GPS is weak under bridges and beside buildings. A photo and a few words help most.' };
+  return { words: `Only a rough spot, ${n}`, level: 'rough', tip: 'GPS is weak under cover and beside buildings. A photo and a few words help most.' };
 }
 
 // ───────────────────────── what the person coming goes to
@@ -89,7 +89,7 @@ export interface Together { since: number | null; at: LonLat | null }
 export const APART: Together = { since: null, at: null };
 /**
  * In the car together: both phones moving, side by side, for a while and some distance. Standing close
- * isn't enough to end it by itself: one could be on the bridge and the other under it. Then we ask.
+ * isn't enough to end it by itself: one could be a floor above the other. Then we ask.
  */
 export function stepTogether(s: Together, me: { p: LonLat; moving: boolean; at: number } | null, them: { p: LonLat; moving: boolean; at: number } | null, now: number): Together {
   if (!me || !them || now - me.at > 40_000 || now - them.at > 40_000 || !me.moving || !them.moving || haversine(me.p, them.p) > 150) return APART;

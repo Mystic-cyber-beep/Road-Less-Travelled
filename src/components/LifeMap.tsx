@@ -5,7 +5,8 @@ import { LonLat } from '../core/geo';
 import { PhotoPin } from '../core/today';
 import { WALK_COLOR } from '../core/walk';
 import { LifeDay, LifeRoute } from '../services/today';
-import { MAP_STYLES, MAP_STYLE_FALLBACK, useTheme } from '../theme';
+import { useMapStyle } from '../services/mapStyle';
+import { useTheme } from '../theme';
 import { MapSource } from './MapSource';
 import { TRAVEL_COLOR } from './TripMap';
 import { T } from './ui';
@@ -26,15 +27,17 @@ export const LifeMap = memo(function LifeMap({ routes, day, fresh, start, end, i
   view: { center: LonLat; zoom: number }; pins: PhotoPin[];
 }) {
   const t = useTheme(), cam = useRef<CameraRef>(null);
-  const [failed, setFailed] = useState(false);
+  const { mapStyle, onDidFailLoadingMap, ink, poster } = useMapStyle();
+  // on a poster the lines are the poster's own: strong on its ground, day or night
+  const drive = poster?.look.travel.driving ?? DRIVE_COLOR, walk = poster?.look.travel.walking ?? WALK_COLOR, past = poster ? (poster.look.night ? poster.look.edge : poster.look.text) : ink.night ? '#F5F0E6' : t.primary;
   const first = useRef(view).current;
   useEffect(() => {
     if (view === first) return;
     if (still) cam.current?.jumpTo(view); else cam.current?.easeTo({ ...view, duration: 700, easing: 'ease' });
   }, [view.center[0], view.center[1], view.zoom, still]);
 
-  const all = useMemo((): FC => ({ type: 'FeatureCollection', features: routes.flatMap((r) => r.lines.map((l) => line(l, { at: r.at, color: r.walk ? WALK_COLOR : DRIVE_COLOR }))) }), [routes]);
-  const now = useMemo((): FC => ({ type: 'FeatureCollection', features: (isDay && day ? day.tracks : []).flatMap((x) => x.lines.map((l) => line(l, { color: x.walk ? WALK_COLOR : DRIVE_COLOR }))) }), [isDay, day]);
+  const all = useMemo((): FC => ({ type: 'FeatureCollection', features: routes.flatMap((r) => r.lines.map((l) => line(l, { at: r.at, color: r.walk ? walk : drive }))) }), [routes, drive, walk]);
+  const now = useMemo((): FC => ({ type: 'FeatureCollection', features: (isDay && day ? day.tracks : []).flatMap((x) => x.lines.map((l) => line(l, { color: x.walk ? walk : drive }))) }), [isDay, day, drive, walk]);
   const neu = useMemo((): FC => ({ type: 'FeatureCollection', features: fresh?.length ? [{ type: 'Feature', properties: {}, geometry: { type: 'MultiLineString', coordinates: fresh } }] : [] }), [fresh]);
 
   // a week, month or year draws itself in the order it was travelled, once
@@ -50,17 +53,17 @@ export const LifeMap = memo(function LifeMap({ routes, day, fresh, start, end, i
     return () => clearInterval(id);
   }, [start, end, isDay, still, routes]);
 
-  const casing = t.dark ? '#0B0F0D' : '#FFFFFF';
+  const casing = poster?.look.travelEdge ?? ink.casing;
   const mine = ['all', ['>=', ['get', 'at'], start], ['<', ['get', 'at'], isDay ? start : cut]] as any;
   return (
-    <Map style={{ flex: 1 }} mapStyle={failed ? MAP_STYLE_FALLBACK : t.dark ? MAP_STYLES.dark : MAP_STYLES.light} logo={false} attribution={false} compass={false} scaleBar={false}
-      dragPan={false} touchZoom={false} doubleTapZoom={false} touchRotate={false} touchPitch={false} onDidFailLoadingMap={() => setFailed(true)}>
+    <Map style={{ flex: 1 }} mapStyle={mapStyle} logo={false} attribution={false} compass={false} scaleBar={false}
+      dragPan={false} touchZoom={false} doubleTapZoom={false} touchRotate={false} touchPitch={false} onDidFailLoadingMap={onDidFailLoadingMap}>
       <Camera ref={cam} initialViewState={first} />
       <MapSource id="life-new" data={neu}>
         <Layer id="life-new-glow" type="line" layout={cap} paint={{ 'line-color': t.accent, 'line-opacity': cut === end ? 0.55 : 0, 'line-width': wide(12, 17, 26), 'line-blur': 2 }} />
       </MapSource>
       <MapSource id="life-all" data={all}>
-        <Layer id="life-before" type="line" filter={['<', ['get', 'at'], start] as any} layout={cap} paint={{ 'line-color': t.dark ? '#F5F0E6' : t.primary, 'line-opacity': t.dark ? 0.32 : 0.34, 'line-width': wide(1.2, 2.2, 4) }} />
+        <Layer id="life-before" type="line" filter={['<', ['get', 'at'], start] as any} layout={cap} paint={{ 'line-color': past, 'line-opacity': 0.34, 'line-width': wide(1.2, 2.2, 4) }} />
         <Layer id="life-in-casing" type="line" filter={mine} layout={cap} paint={{ 'line-color': casing, 'line-opacity': 0.95, 'line-width': wide(4, 7, 11) }} />
         <Layer id="life-in" type="line" filter={mine} layout={cap} paint={{ 'line-color': ['get', 'color'] as any, 'line-width': wide(2.5, 4.2, 7) }} />
       </MapSource>
