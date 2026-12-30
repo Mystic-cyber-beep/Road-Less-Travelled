@@ -614,10 +614,13 @@ async function saveEnd(journeyId: string, ended: number) {
 
 /** Steps arrive when the phone has them (even after the walk was saved); never estimated. */
 async function saveSteps(rec: RecordingState, ended: number) {
-  const steps: number | null = await require('./steps').endStepCount(rec.journeyId, rec.startedAt, ended, rec.breaks ?? []).catch(() => null);
-  if (steps == null) return;
-  await (await getDb()).runAsync('UPDATE journeys SET steps = ?, updated_at = ?, synced = 0 WHERE id = ?', steps, Date.now(), rec.journeyId);
-  bumpData();
+  const save = async (steps: number) => {
+    await (await getDb()).runAsync('UPDATE journeys SET steps = ?, updated_at = ?, synced = 0 WHERE id = ?', steps, Date.now(), rec.journeyId);
+    bumpData();
+  };
+  // the last few, which the phone reports some seconds after they were taken, are added when they come
+  const steps: number | null = await require('./steps').endStepCount(rec.journeyId, rec.startedAt, ended, rec.breaks ?? [], (n: number) => { save(n).catch(() => {}); }).catch(() => null);
+  if (steps != null) await save(steps);
 }
 
 /** Discard the journey in progress entirely. */

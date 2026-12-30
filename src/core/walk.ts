@@ -45,16 +45,15 @@ export const walkDistance = (fixes: WalkFix[]): number => walkDistanceOf(walkPoi
 /** The same, for fixes `walkPoints` has already cleaned. */
 export function walkDistanceOf(clean: WalkFix[]): number {
   const ok = settleRests(clean);
-  // average each fix with its neighbours (within 20 s) to take out jitter
-  const W = 4;
+  // Average each fix with its neighbours to take out jitter: as many before it as after, up to 12 s each
+  // way. A lopsided average at the ends pulls them in, and cut about 20 m off every walk, a quarter of a
+  // one-minute one.
   const sm = ok.map((f, i) => {
-    let lon = 0, lat = 0, n = 0;
-    const to = Math.min(ok.length - 1, i + W);
-    for (let k = Math.max(0, i - W); k <= to; k++) {
-      const dt = ok[k].t - f.t;
-      if (dt > 20_000 || dt < -20_000) continue;
-      lon += ok[k].lon; lat += ok[k].lat; n++;
+    let { lon, lat } = f, r = 1;
+    for (; i - r >= 0 && i + r < ok.length && f.t - ok[i - r].t <= 12_000 && ok[i + r].t - f.t <= 12_000; r++) {
+      lon += ok[i - r].lon + ok[i + r].lon; lat += ok[i - r].lat + ok[i + r].lat;
     }
+    const n = 2 * r - 1;
     return { lon: lon / n, lat: lat / n, acc: f.acc };
   });
   // count only clear movement away from the last counted point
@@ -66,7 +65,9 @@ export function walkDistanceOf(clean: WalkFix[]): number {
     d += s;
     last = f;
   }
-  return d;
+  // and the last few metres of a walk that did go somewhere
+  const end = sm[sm.length - 1];
+  return d && d + haversine([last.lon, last.lat], [end.lon, end.lat]);
 }
 
 /** Mostly faster than anyone walks: probably recorded in a vehicle by mistake. */
