@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# Compare memory-tidied.txt and parts-late.txt with the early ones before changing the 900 MB limit in speed-limits.json.
 # How quick the app is on the simulated Android phone, after the walkthrough has filled it: opening, tabs, the Feed,
 # memory after ten minutes of use.   speed.sh <out>
 # A pretend phone's numbers say nothing about a real Samsung: they only show when a change made the app slower.
