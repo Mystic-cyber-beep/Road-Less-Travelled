@@ -8,6 +8,7 @@ import { LonLat } from '../../core/geo';
 import { centreFor, viewOf } from '../../core/tripStory';
 import type { Pick } from '../../services/discoverPicks';
 import { GalleryPhoto, drivePhotos, placeParam } from '../../services/placeGallery';
+import { useMapStyle } from '../../services/mapStyle';
 import { BIG_FONT } from '../../theme';
 import { MapSource } from '../MapSource';
 import { usePage } from '../PosterPage';
@@ -55,7 +56,7 @@ export const DRIVES_WHERE = 'the coast at Rapid Bay, on one of them';
 
 /** From here to there on the poster map. The dashes join the two places; they are not a route, and nothing says they are. */
 export function WayMap({ here, to, width, height, top, bottom, lean = 38, still: frozen, closeUp }: { here: LonLat | null; to: LonLat; width: number; height: number; /** what covers it, in points */ top: number; bottom: number; lean?: number; still?: boolean; /** look at the place itself; the way there runs off the edge */ closeUp?: boolean }) {
-  const c = usePage(), still = useReduceMotion(), cam = useRef<CameraRef>(null), pitch = c.lean * lean;
+  const c = usePage(), { mapStyle, onDidFailLoadingMap } = useMapStyle(), still = useReduceMotion(), cam = useRef<CameraRef>(null), pitch = c.lean * lean;
   const view = useMemo(() => {
     const v = viewOf(here && !closeUp ? [here, to] : [to], { width, height: Math.max(90, height - top - bottom) }, 34, closeUp ? 10.6 : 12.5);
     return v && { center: centreFor(v.center, v.zoom, (bottom - top) / 2), zoom: v.zoom, pitch };
@@ -71,7 +72,7 @@ export function WayMap({ here, to, width, height, top, bottom, lean = 38, still:
   if (!view) return <View style={{ width, height, backgroundColor: c.look.land }} />;
   return (
     <View pointerEvents={frozen ? 'none' : 'auto'} style={{ width, height, backgroundColor: c.look.land }} accessible accessibilityRole="image" accessibilityLabel="Map of where it is from here">
-      <Map style={{ flex: 1 }} mapStyle={c.mapStyle} onDidFailLoadingMap={c.onMapFail} logo={false} attribution={false} compass={false} scaleBar={false} touchRotate={false} touchPitch={false}>
+      <Map style={{ flex: 1 }} mapStyle={mapStyle} onDidFailLoadingMap={onDidFailLoadingMap} logo={false} attribution={false} compass={false} scaleBar={false} touchRotate={false} touchPitch={false}>
         <Camera ref={cam} initialViewState={first.current!} />
         <MapSource id="way" data={line}>
           <Layer id="way-edge" type="line" layout={{ 'line-cap': 'round' }} paint={{ 'line-color': c.edge, 'line-width': 9 }} />
