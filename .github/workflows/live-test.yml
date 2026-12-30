@@ -24,7 +24,7 @@ env:
 jobs:
   android:
     runs-on: ubuntu-latest
-    timeout-minutes: 120
+    timeout-minutes: 160
     services:
       postgres:
         image: postgres:16
@@ -71,7 +71,10 @@ jobs:
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
-      - uses: reactivecircus/android-emulator-runner@v2
+      - id: walk
+        continue-on-error: true # decided below
+        timeout-minutes: 90
+        uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 34
           target: google_apis
@@ -81,6 +84,27 @@ jobs:
           # pictures: the other software renderer, as the map has never drawn any names with the usual one
           emulator-options: -no-window -gpu ${{ env.ONLY == 'pictures' && 'swangle_indirect' || 'swiftshader_indirect' }} -noaudio -no-boot-anim -camera-back none
           script: bash tools/live-test/run.sh android "$(ls apk/*.apk | head -1)" out
+      # only when the pretend phone itself stopped (run.sh): a new one carries on from the part it stopped in
+      - id: stopped
+        if: always()
+        run: if [ -f out/stopped-at ]; then echo "at=$(cat out/stopped-at)" >> "$GITHUB_OUTPUT"; if grep -q '^FAIL' out/results.txt; then echo "bad=1" >> "$GITHUB_OUTPUT"; fi; mv out/logcat.txt out/logcat-first.txt || true; fi
+      - id: rest
+        if: always() && steps.stopped.outputs.at != ''
+        continue-on-error: true
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          force-avd-creation: true
+          disable-animations: true
+          emulator-options: -no-window -wipe-data -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: bash tools/live-test/run.sh android "$(ls apk/*.apk | head -1)" out
+      - name: Did everything pass, over both phones?
+        if: always() && steps.walk.outcome != 'skipped'
+        run: '[ "$WALK" = success ] || { [ -n "$AT" ] && [ "$BAD" != 1 ] && [ "$REST" = success ]; }'
+        env: { WALK: '${{ steps.walk.outcome }}', AT: '${{ steps.stopped.outputs.at }}', BAD: '${{ steps.stopped.outputs.bad }}', REST: '${{ steps.rest.outcome }}' }
       - name: Keep the screenshots and results
         if: always()
         env: { GH_TOKEN: '${{ github.token }}' }
