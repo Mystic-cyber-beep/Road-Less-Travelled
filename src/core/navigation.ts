@@ -1,0 +1,157 @@
+import { LonLat, bearing, bearingDiff, haversine, projectToSegment } from './geo';
+import { fmtKm, fmtShort, unitsAreMiles } from './units';
+
+/**
+ * Following a route: what to do next, how far to it, and whether the car is still on it. Pure: it is given
+ * a route and GPS readings and says what they mean. It never records, never asks for anything itself
+ * (`wantsRoute` says when a new route is worth asking for) and never makes a route up.
+ *
+ * SIMULATED ONLY. Tested with made-up GPS; nobody has driven with it.
+ */
+export type Turn = 'start' | 'straight' | 'slight-left' | 'left' | 'sharp-left' | 'slight-right' | 'right' | 'sharp-right' | 'u-turn' | 'merge' | 'exit-left' | 'exit-right' | 'roundabout' | 'ferry' | 'arrive';
+export interface RouteStep { turn: Turn; /** metres from the start of the route */ at: number; road?: string; /** which way out of a roundabout */ exit?: number }
+
+/**
+ * Something on the road ahead, from a road authority or another source we're allowed to use. Nothing fills
+ * this in yet. Police, breath testing, checkpoints and cameras are not kinds of notice, and are never to be
+ * added or routed around.
+ */
+export interface RoadNotice { kind: 'congestion' | 'roadworks' | 'closure' | 'hazard'; lonlat: LonLat; text: string; source: string; /** when the source said so */ at: number }
+
+export interface Route {
+  line: LonLat[];
+  /** metres and seconds, as the route service estimates them */
+  distance: number; duration: number;
+  steps: RouteStep[];
+  notices: RoadNotice[];
+  /** whose route it is, shown with it */
+  by: string; credit: string;
+  at: number;
+}
+export interface RoutePlan { route: Route; /** where the person is really going: a checked car park or entrance when there is one */ to: LonLat; /** metres along the line at each of its points */ along: number[] }
+
+export function planOf(route: Route, to: LonLat): RoutePlan {
+  const along = [0];
+  for (let i = 1; i < route.line.length; i++) along.push(along[i - 1] + haversine(route.line[i - 1], route.line[i]));
+  return { route, to, along };
+}
+const lengthOf = (p: RoutePlan) => p.along[p.along.length - 1];
+
+export interface NavFix { t: number; lonlat: LonLat; acc: number | null; speed: number | null; heading: number | null }
+export interface NavState {
+  phase: 'waiting' | 'following' | 'off' | 'arrived';
+  /** metres along the route at the last reading that could be trusted */
+  along: number;
+  /** the last reading of any kind, and the last one good enough to use */
+  fixAt: number | null; goodAt: number | null; poor: boolean;
+  /** readings in a row away from the route, and since when */
+  strays: number; strayAt: number | null;
+  /** new routes asked for while off this one, and when */
+  asks: number[];
+  /** the road ended short of the place, by this many metres */
+  short: number;
+}
+export const newNav = (asks: number[] = []): NavState => ({ phase: 'waiting', along: 0, fixAt: null, goodAt: null, poor: false, strays: 0, strayAt: null, asks, short: 0 });
+
+const POOR = 50;            // m: a reading less sure than this says nothing about which road it is
+const OFF = 40;             // m from the line, or more when the reading is vague
+const STRAYS = 3, STRAY_MS = 6_000; // this many readings over this long, so one bad one never says "off route"
+const THERE = 40;           // m from the place
+export const STALE_MS = 10_000;
+
+interface Near { along: number; dist: number; heading: number }
+/** The nearest part of the route between two distances along it. */
+function nearest(p: RoutePlan, at: LonLat, from: number, to: number): Near | null {
+  let best: Near | null = null;
+  const { line } = p.route;
+  for (let i = 1; i < line.length; i++) {
+    if (p.along[i] < from) continue;
+    if (p.along[i - 1] > to) break;
+    const r = projectToSegment(at, line[i - 1], line[i]);
+    if (!best || r.dist < best.dist) best = { along: p.along[i - 1] + (p.along[i] - p.along[i - 1]) * r.t, dist: r.dist, heading: bearing(line[i - 1], line[i]) };
+  }
+  return best;
+}
+
+export function stepNav(p: RoutePlan, s: NavState, f: NavFix): NavState {
+  if (s.phase === 'arrived' || (s.fixAt != null && f.t <= s.fixAt)) return s;
+  const seen = { ...s, fixAt: f.t };
+  if (f.acc == null || f.acc > POOR) return { ...seen, poor: true }; // keep what was known; don't guess from it
+  const next: NavState = { ...seen, goodAt: f.t, poor: false };
+  const tolerance = Math.max(OFF, f.acc * 1.5), end = lengthOf(p);
+  // look close to where it was first: a route may cross or double back over itself
+  const gap = s.goodAt == null ? 0 : (f.t - s.goodAt) / 1000;
+  const reach = Math.max(300, gap * 40);
+  const moving = (f.speed ?? 0) > 3 && f.heading != null && f.heading >= 0;
+  const facing = (n: Near) => !moving || bearingDiff(f.heading!, n.heading) < 100;
+  let on = s.phase === 'waiting' ? nearest(p, f.lonlat, 0, end) : nearest(p, f.lonlat, s.along - 60, s.along + reach);
+  if (!on || on.dist > tolerance || !facing(on)) {
+    const ahead = nearest(p, f.lonlat, s.along, end); // cut a corner and joined it further on
+    if (ahead && ahead.dist <= tolerance && facing(ahead)) on = ahead;
+  }
+  const direct = haversine(f.lonlat, p.to);
+  const fits = !!on && on.dist <= tolerance && facing(on);
+  if (fits) {
+    next.along = Math.max(s.phase === 'waiting' ? 0 : s.along - 60, on!.along);
+    next.strays = 0; next.strayAt = null; next.phase = 'following';
+    if (end - next.along < 25 && direct > THERE) return { ...next, phase: 'arrived', along: end, short: direct };
+  } else if (s.phase !== 'waiting' || (f.speed ?? 0) > 3) { // parked off the road before setting out isn't off the route
+    next.strays = s.strays + 1; next.strayAt = s.strayAt ?? f.t;
+    if (s.phase !== 'off' && next.strays >= STRAYS && f.t - next.strayAt >= STRAY_MS) next.phase = 'off';
+  }
+  // near the place itself, whichever way in was taken; but not while passing it on the way somewhere further round
+  if (direct <= THERE && (!fits || end - next.along < 200)) return { ...next, phase: 'arrived', along: end, short: 0 };
+  return next;
+}
+
+/** Asking costs signal, battery and maybe money: wait longer each time, and stop after six. */
+export const MAX_ASKS = 6;
+export function wantsRoute(s: NavState, now: number): boolean {
+  if (s.phase !== 'off' || s.poor || s.goodAt == null || now - s.goodAt > STALE_MS || s.asks.length >= MAX_ASKS) return false;
+  const last = s.asks[s.asks.length - 1];
+  return last == null || now - last >= Math.min(300_000, 15_000 * 2 ** (s.asks.length - 1));
+}
+export const asked = (s: NavState, now: number): NavState => ({ ...s, asks: [...s.asks, now] });
+/** A new route begins afresh, but remembers how often it has asked; ten quiet minutes wipe the slate. */
+export const rerouted = (s: NavState, now: number): NavState => newNav(s.asks.filter((t) => now - t < 600_000));
+
+export interface NavView {
+  phase: NavState['phase'];
+  next: RouteStep | null; toNext: number | null; then: RouteStep | null;
+  /** metres and seconds to go: estimates */
+  left: number; leftSec: number;
+  /** good, or why what's shown may be wrong */
+  gps: 'good' | 'poor' | 'stale' | 'none';
+  /** seconds since a reading that could be used */
+  age: number | null;
+  ahead: RoadNotice[];
+}
+export function viewNav(p: RoutePlan, s: NavState, now: number): NavView {
+  const end = lengthOf(p), left = Math.max(0, end - s.along);
+  const coming = p.route.steps.filter((x) => x.turn !== 'start' && x.at > s.along + 8);
+  const next = s.phase === 'arrived' ? null : coming[0] ?? null;
+  return {
+    phase: s.phase, next, toNext: next ? next.at - s.along : null,
+    then: next && coming[1] && coming[1].at - next.at < 200 ? coming[1] : null,
+    left, leftSec: end ? (p.route.duration * left) / end : 0,
+    gps: s.fixAt == null ? 'none' : s.goodAt == null || now - s.goodAt > STALE_MS ? (s.poor && now - s.fixAt <= STALE_MS ? 'poor' : 'stale') : 'good',
+    age: s.goodAt == null ? null : Math.max(0, Math.round((now - s.goodAt) / 1000)),
+    ahead: p.route.notices.filter((n) => { const at = nearest(p, n.lonlat, s.along, end); return !!at && at.dist < 100; }),
+  };
+}
+
+const DO: Record<Turn, string> = {
+  start: 'Head off', straight: 'Continue', 'slight-left': 'Keep left', left: 'Turn left', 'sharp-left': 'Turn sharp left',
+  'slight-right': 'Keep right', right: 'Turn right', 'sharp-right': 'Turn sharp right', 'u-turn': 'Turn around when it’s safe and allowed',
+  merge: 'Merge', 'exit-left': 'Take the exit on the left', 'exit-right': 'Take the exit on the right', roundabout: 'Enter the roundabout', ferry: 'Take the ferry', arrive: 'Arrive',
+};
+export function turnWords(s: RouteStep): string {
+  if (s.turn === 'roundabout' && s.exit) return `At the roundabout, take exit ${s.exit}${s.road ? ` onto ${s.road}` : ''}`;
+  return `${DO[s.turn]}${s.road && s.turn !== 'arrive' ? ` ${s.turn === 'straight' || s.turn === 'start' ? 'on' : 'onto'} ${s.road}` : ''}`;
+}
+/** "300 m", "1.4 km": rounded so the number doesn't flicker, and never closer than GPS can tell. */
+export function awayWords(m: number): string {
+  if (m < 30) return 'Now';
+  if (m >= (unitsAreMiles() ? 320 : 950)) return fmtKm(m);
+  return fmtShort(Math.max(30, Math.round(m / (m < 200 ? 10 : 50)) * (m < 200 ? 10 : 50)));
+}
