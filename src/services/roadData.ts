@@ -2,6 +2,7 @@ import { BBox, LonLat, bboxIntersects, bboxOf, expandBBox } from '../core/geo';
 import { RoadNetwork, TILE_DEG, Way, overpassQuery, parseOverpass, tileBBox, tileKeyFor, tilesForBBox } from '../core/roads';
 import { STORE } from '../config/release';
 import { getDb, inTransaction } from '../data/db';
+import { getSquares, squaresDate, squaresOn } from './roadSquares';
 
 /**
  * Road data comes from OpenStreetMap via the free Overpass API, fetched on demand for any
@@ -133,8 +134,25 @@ export function resetRoadMemory() {
 
 /** Fetch roads for a bbox and store them split into tiles. */
 async function fetchBlock(b: BBox, tileKeys: string[]): Promise<void> {
+  if (squaresOn()) {
+    tileKeys = await fromSquares(tileKeys);
+    if (!tileKeys.length) return;
+    b = tileKeys.map(tileBBox).reduce((a, c) => ({ minLon: Math.min(a.minLon, c.minLon), minLat: Math.min(a.minLat, c.minLat), maxLon: Math.max(a.maxLon, c.maxLon), maxLat: Math.max(a.maxLat, c.maxLat) }));
+  }
   const json = await overpass(overpassQuery(b, tileKeys.length > 1 ? 90 : 40), tileKeys.length > 1 ? 100_000 : 50_000);
   await saveTiles(parseOverpass(json), tileKeys);
+}
+
+/** Those of these that our own ready-made squares have are saved; the rest are given back, for the road servers. */
+async function fromSquares(keys: string[]): Promise<string[]> {
+  try {
+    const db = await getDb(), date = await squaresDate(), left = new Set(keys);
+    if (date == null) return keys;
+    // roads saved from a road server after the squares were made are newer: they aren't replaced by older ones
+    const newer = new Set((await db.getAllAsync<{ key: string }>(`SELECT key FROM road_tiles WHERE fetched_at > ? AND key IN (${keys.map(() => '?').join(',')})`, date, ...keys)).map((r) => r.key));
+    await getSquares(keys.filter((k) => !newer.has(k)).map((key) => ({ kind: 'full' as const, key })), async (_, k, s) => { await saveTiles(s.ways, [k]); left.delete(k); });
+    return keys.filter((k) => left.has(k));
+  } catch { return keys; }
 }
 
 /** Keep these roads as whole squares. Only for an answer that holds every road of each of them. */
