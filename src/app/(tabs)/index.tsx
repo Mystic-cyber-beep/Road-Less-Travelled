@@ -4,8 +4,7 @@ import { PersonSheet } from '../../components/LiveParts';
 import { useDriverLocked } from '../../hooks/useDriverLocked';
 import { liveState, useLive } from '../../services/live';
 import { useNow } from '../../services/liveUi';
-import { useSpotlight } from '../../services/spotlight';
-import { regionAt } from '../../core/spotlight';
+import { usePhotoOfTheWeek } from '../../services/spotlight';
 import { PinButton, Sheet } from '../../components/PinButton';
 import { MapRangeSheet, MapRangeSummary } from '../../components/MapRangePicker';
 import { ALL_TIME } from '../../core/mapRange';
@@ -18,15 +17,14 @@ import { WALK_COLOR } from '../../core/walk';
 import { PURPOSE_KEYS, purposeColor, purposeLabel } from '../../core/purpose';
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
-import { curatedPhoto, hasKnownPhoto, placeParam } from '../../services/placeGallery';
-import { asPlace, searchCatalogue } from '../../services/catalogue';
+import { curatedPhoto, placeParam } from '../../services/placeGallery';
 import { useWanderer } from '../../services/wanderer';
 import { AdventureHome } from '../../components/AdventureHome';
 import { suitability } from '../../core/quality';
 import { isRecommendable } from '../../services/recommend';
 import { router, useFocusEffect, useNavigation } from 'expo-router';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, BackHandler, Image, Modal, Pressable, ScrollView, View, useWindowDimensions } from 'react-native';
+import { ActivityIndicator, Alert, BackHandler, Image, Modal, Pressable, ScrollView, StyleProp, View, ViewStyle, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ExploreMap, ExploreMapHandle, MapPin } from '../../components/ExploreMap';
 import { BrandMark, useStatusBar } from '../../components/brand';
@@ -52,7 +50,7 @@ import { timed, touchWait, trace } from '../../services/trace';
 import { discardJourney, finishJourney, keepRecording, pauseJourney, resumeJourney, startJourney } from '../../services/tracking';
 import { familyDiscoveries } from '../../services/sync';
 import { mapState } from '../../state/mapState';
-import { savePlaceForLater } from '../../services/placeActions';
+import { directionsTo, savePlaceForLater } from '../../services/placeActions';
 import { openDirections } from '../../services/navigation';
 import { useMapNight } from '../../services/mapStyle';
 import { store, toast, useApp } from '../../state/store';
@@ -391,31 +389,9 @@ export default function ExploreScreen() {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   [originKey, visiblePlaces, !recording]);
 
-  // Home: more nearby ideas, and a hero that is always a real licensed photo of an actual place
-  const nearbyWide = useMemo(() => timed('nearby', () => (origin && !recording && places.length
-    ? nearestPlaces(places, origin, 60).filter((p) => p.distance < 40_000)
-      .map((p) => ({ p, s: (isRecommendable(p) ? suitability(p, !!curatedPhoto(p), isSuggestable, genericName) : -Infinity) - (p.distance / 40_000) * 0.6 + (hasKnownPhoto(p) ? 0.4 : 0) }))
-      .filter((x) => Number.isFinite(x.s)).sort((a, b) => b.s - a.s).slice(0, 10).map((x) => x.p)
-    : [])),
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  [originKey, places, !recording]);
-  const spotRegion = here ? regionAt(here)?.id ?? null : null;
-  const { spotlight } = useSpotlight(spotRegion);
-  const homeHero = useMemo(() => timed('hero', () => {
-    if (spotlight && (spotlight.asset || spotlight.uri)) {
-      const place: Place = { id: spotlight.place.id, name: spotlight.place.name, kind: spotlight.place.kind as PlaceKind, lonlat: spotlight.place.lonlat, source: 'osm', info: {} };
-      return {
-        place, label: spotlight.kind === 'member' ? 'Photo of the week' : 'Featured this week',
-        sub: spotlight.regionLabel.replace(/^Featured: |^Photo of the week · /, '') + (spotlight.sharedBy ? `, shared by ${spotlight.sharedBy}` : ''),
-        photo: { source: spotlight.asset ?? { uri: spotlight.uri! }, credit: spotlight.credit, link: spotlight.link },
-      };
-    }
-    const near = nearbyWide.find((p) => hasKnownPhoto(p));
-    if (near) return { place: near, label: 'Nearby, worth the detour' };
-    const ed = editorialHero(origin);
-    return ed ? { place: ed.place, label: 'Featured' } : null;
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }), [nearbyWide.map((p) => p.id).join(','), origin?.[0] != null, spotlight?.key]);
+  // the same photo for everyone, all week, wherever they are
+  const featured = usePhotoOfTheWeek();
+  const [about, setAbout] = useState<Place | null>(null);
 
   const route = panel.kind === 'route' ? panel.plan.explore.coords : null;
   const altRoute = panel.kind === 'route' ? panel.plan.fastest.coords : null;
@@ -572,11 +548,15 @@ export default function ExploreScreen() {
       </View> : null}
 
       {showHome ? (
-        <AdventureHome hero={homeHero} here={here}
+        <AdventureHome photo={featured}
           autoLine={{ label: isAutoActive(autoTrack) ? (autoReady === false ? 'Auto-recording needs attention' : 'Auto-recording ready') : autoTrackLabel(autoTrack).startsWith('Paused') ? autoTrackLabel(autoTrack) : 'Auto-recording off · set up', warn: isAutoActive(autoTrack) && autoReady === false }}
-          onOpenMap={() => setHome(false)}
-          onPlace={(p) => { setHome(false); onPlacePress(p); setTimeout(() => mapRef.current?.flyTo(p.lonlat, 14), 250); }} />
+          onOpenMap={() => setHome(false)} onPlace={setAbout} />
       ) : null}
+      {/* the place in Home's photo, read without leaving Home */}
+      <Sheet visible={!!about} onClose={() => setAbout(null)} title={about ? placeLabel(about) : ''} subtitle={about ? `${kindsLabel(about)}${here ? `, ${fmtKm(haversine(here, about.lonlat))} away` : ''}` : undefined}>
+        {about ? <View style={{ paddingHorizontal: 20, gap: 14, flexShrink: 1 }}><PlaceAbout p={about} style={{ flexShrink: 1 }} onLeave={() => setAbout(null)}
+          onMap={() => { const p = about; setAbout(null); setHome(false); onPlacePress(p); setTimeout(() => mapRef.current?.flyTo(p.lonlat, 14), 250); }} /></View> : null}
+      </Sheet>
       <MoreSheet visible={moreOpen} onClose={() => setMoreOpen(false)} featured={nearby[0] ?? null} showDistance={!!here} km={myKm} week={week} wander={wander}
         autoLabel={autoTrackLabel(autoTrack)} autoOn={isAutoActive(autoTrack)} autoReady={autoReady} surpriseLoading={loading?.what === 'surprise'}
         onPlace={onPlacePress} onWander={toggleWander} onSurprise={() => doSurprise(false)} />
@@ -589,14 +569,41 @@ export default function ExploreScreen() {
 
 let copies = 0; // how many of this screen exist: always one (walkthrough builds check it)
 
-/** With no nearby photo yet (no location, or places still loading): a reviewed catalogue photo, rotating weekly. */
-function editorialHero(near: LonLat | null): { place: Place } | null {
-  const scenic: PlaceKind[] = ['waterfall', 'beach', 'lookout', 'reserve', 'scenic'];
-  const list = searchCatalogue({ kinds: scenic, photo: true, tier: 'verified', ...(near ? { near } : {}) }, 40);
-  if (!list.length) return null;
-  const week = Math.floor(Date.now() / (7 * 86_400_000));
-  const pick = near ? list[week % Math.min(5, list.length)] : list[week % list.length];
-  return { place: asPlace(pick) };
+/** What a place is like: its photo, what to know before going, and the two things to do about it (keep it, go). */
+function PlaceAbout({ p, style, onMap, onLeave }: { p: Place; style: StyleProp<ViewStyle>; onMap?: () => void; /** close what this is shown in, before going somewhere else */ onLeave?: () => void }) {
+  const t = useTheme();
+  const { width: winWidth, fontScale } = useWindowDimensions();
+  const notes = placeNotes(p);
+  return (
+    <>
+      <ScrollView style={style} contentContainerStyle={{ gap: 12 }} showsVerticalScrollIndicator>
+<PlacePhoto place={p} width={winWidth - 40} height={190} onlyPhoto radius={16} />
+          {p.related?.length ? <T variant="small" numberOfLines={2}>{`Also here: ${p.related.map((r) => r.name).join(', ')}`}</T> : null}
+          {p.info.description ? <T variant="small" numberOfLines={3}>{p.info.description}</T> : null}
+          <VisitNote p={p} />
+          {notes.length ? (
+            <Row gap={6} style={{ flexWrap: 'wrap' }}>
+              {notes.map((n) => (
+                <View key={n} style={{ backgroundColor: t.cardAlt, borderRadius: radius.pill, paddingHorizontal: 10, paddingVertical: 4 }}>
+                  <T variant="small" color={t.text}>{n}</T>
+                </View>
+              ))}
+            </Row>
+          ) : null}
+          <Button title={SHOW.community ? 'Photos · add yours' : 'Photos'} icon="camera-outline" kind="ghost" size="sm" onPress={() => { onLeave?.(); router.push({ pathname: '/place-photos', params: { p: placeParam(p) } }); }} />
+        {onMap ? <Button title="Show it on the map" icon="map-outline" kind="ghost" size="sm" onPress={onMap} /> : null}
+          <TierLine p={p} />
+          <ReportPlaceButton place={p} compact />
+          <T variant="small" style={{ fontSize: 11, lineHeight: 15 }}>
+            Check access, closures and fees before you go.
+          </T>
+          </ScrollView>
+          <Row>
+            <PinButton source={{ kind: 'place', place: p }} kind="secondary" size="md" style={{ flex: 1 }} onBefore={onLeave} />
+            <Button title="Take me there" kind="cta" icon={fontScale > 1.3 ? undefined : 'navigate'} style={{ flex: fontScale > 1.3 ? 1.8 : 1.6, paddingHorizontal: 12 }} onPress={() => { onLeave?.(); directionsTo(p); }} />
+          </Row>
+    </>
+  );
 }
 
 function PanelView({ panel, setPanel, destination, wander, onSurprise, onExploreRoute, routeLoading, here, onSavePlace }: {
@@ -615,7 +622,6 @@ function PanelView({ panel, setPanel, destination, wander, onSurprise, onExplore
     case 'place': {
       const p = panel.place;
       const k = PLACE_KINDS[p.kind];
-      const notes = placeNotes(p);
       return (
         <View style={box}>
           {/* never taller than the room between the search bar and the buttons below: with large text it scrolls, so its name and Close stay on screen */}
@@ -626,31 +632,7 @@ function PanelView({ panel, setPanel, destination, wander, onSurprise, onExplore
             </View>
             {close}
           </Row>
-          <ScrollView style={{ maxHeight: Math.max(130, winHeight - insets.top - clear - (fontScale > 1.3 ? 310 : 270)), flexGrow: 0 }} contentContainerStyle={{ gap: 12 }} showsVerticalScrollIndicator>
-          <PlacePhoto place={p} width={winWidth - 40} height={190} onlyPhoto radius={16} />
-          {p.related?.length ? <T variant="small" numberOfLines={2}>{`Also here: ${p.related.map((r) => r.name).join(', ')}`}</T> : null}
-          {p.info.description ? <T variant="small" numberOfLines={3}>{p.info.description}</T> : null}
-          <VisitNote p={p} />
-          {notes.length ? (
-            <Row gap={6} style={{ flexWrap: 'wrap' }}>
-              {notes.map((n) => (
-                <View key={n} style={{ backgroundColor: t.cardAlt, borderRadius: radius.pill, paddingHorizontal: 10, paddingVertical: 4 }}>
-                  <T variant="small" color={t.text}>{n}</T>
-                </View>
-              ))}
-            </Row>
-          ) : null}
-          <Button title={SHOW.community ? 'Photos · add yours' : 'Photos'} icon="camera-outline" kind="ghost" size="sm" onPress={() => router.push({ pathname: '/place-photos', params: { p: placeParam(p) } })} />
-          <TierLine p={p} />
-          <ReportPlaceButton place={p} compact />
-          <T variant="small" style={{ fontSize: 11, lineHeight: 15 }}>
-            Check access, closures and fees before you go.
-          </T>
-          </ScrollView>
-          <Row>
-            <PinButton source={{ kind: 'place', place: p }} kind="secondary" size="md" style={{ flex: 1 }} />
-            <Button title="Directions" kind="cta" icon={fontScale > 1.3 ? undefined : 'navigate'} style={{ flex: fontScale > 1.3 ? 1.45 : 1.3, paddingHorizontal: 12 }} onPress={() => { openDirections(p.lonlat); }} />
-          </Row>
+          <PlaceAbout p={p} style={{ maxHeight: Math.max(130, winHeight - insets.top - clear - (fontScale > 1.3 ? 310 : 270)), flexGrow: 0 }} />
         </View>
       );
     }

@@ -19,7 +19,7 @@ export function directionsTo(place: Place) {
   // a reviewed car park or entrance, when there is one, rather than the falls or the cliff edge
   const arrival = r ? null : arrivalFor(place);
   if (r) openDirections(r.to, { waypoints: [place.lonlat, ...r.via], names: [`The start of ${placeLabel(place)}`] });
-  else openDirections(arrival?.lonlat ?? place.lonlat);
+  else openDirections(arrival?.lonlat ?? place.lonlat, { names: [placeLabel(place)] });
 }
 
 /** Go to the live map (not Home) from anywhere. */

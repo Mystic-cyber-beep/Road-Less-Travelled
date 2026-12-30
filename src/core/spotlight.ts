@@ -22,25 +22,25 @@ import * as C from './communityPosts';
 export type SpotlightKind = 'editorial' | 'member';
 
 /** Areas a photo can be featured for. bbox is [west, south, east, north]. */
-export interface SpotlightRegion { id: string; name: string; country: string; bbox: [number, number, number, number] }
+export interface SpotlightRegion { id: string; name: string; /** as you would write it after a place's name */ where: string; country: string; bbox: [number, number, number, number] }
 export const COUNTRIES: Record<string, string> = { AU: 'Australia', ID: 'Indonesia', NZ: 'New Zealand' };
 /** The catalogue's regions (tools/catalogue/regions.json) plus the New Zealand pilot. */
 export const SPOTLIGHT_REGIONS: SpotlightRegion[] = [
-  { id: 'adelaide', name: 'Adelaide & the coast', country: 'AU', bbox: [138.45, -35.10, 138.66, -34.70] },
-  { id: 'adelaide-hills', name: 'Adelaide Hills', country: 'AU', bbox: [138.66, -35.15, 139.05, -34.70] },
-  { id: 'fleurieu', name: 'Fleurieu Peninsula', country: 'AU', bbox: [138.10, -35.70, 139.00, -35.10] },
-  { id: 'barossa', name: 'Barossa & Gawler', country: 'AU', bbox: [138.65, -34.70, 139.20, -34.35] },
-  { id: 'clare', name: 'Clare Valley & Mid North', country: 'AU', bbox: [138.30, -34.30, 139.00, -33.40] },
-  { id: 'yorke', name: 'Yorke Peninsula', country: 'AU', bbox: [136.80, -35.35, 138.10, -33.80] },
-  { id: 'kangaroo-island', name: 'Kangaroo Island', country: 'AU', bbox: [136.50, -36.10, 138.15, -35.55] },
-  { id: 'murray', name: 'Murray River & Riverland', country: 'AU', bbox: [139.20, -35.40, 140.95, -33.95] },
-  { id: 'limestone-coast', name: 'Limestone Coast', country: 'AU', bbox: [139.60, -38.10, 141.00, -36.30] },
-  { id: 'flinders', name: 'Flinders Ranges', country: 'AU', bbox: [137.80, -32.80, 139.30, -30.50] },
-  { id: 'eyre', name: 'Eyre Peninsula', country: 'AU', bbox: [134.50, -35.00, 137.00, -32.40] },
-  { id: 'vic-yarra', name: 'Yarra Valley & Dandenongs', country: 'AU', bbox: [145.25, -37.95, 145.65, -37.60] },
-  { id: 'vic-great-ocean-road', name: 'Great Ocean Road', country: 'AU', bbox: [143.30, -38.85, 144.30, -38.30] },
-  { id: 'bali', name: 'Bali', country: 'ID', bbox: [114.40, -8.90, 115.75, -8.05] },
-  { id: 'nz-south-island', name: 'South Island, New Zealand', country: 'NZ', bbox: [166.0, -47.5, 174.5, -40.4] },
+  { id: 'adelaide', name: 'Adelaide & the coast', where: 'Adelaide, SA', country: 'AU', bbox: [138.45, -35.10, 138.66, -34.70] },
+  { id: 'adelaide-hills', name: 'Adelaide Hills', where: 'Adelaide Hills, SA', country: 'AU', bbox: [138.66, -35.15, 139.05, -34.70] },
+  { id: 'fleurieu', name: 'Fleurieu Peninsula', where: 'Fleurieu Peninsula, SA', country: 'AU', bbox: [138.10, -35.70, 139.00, -35.10] },
+  { id: 'barossa', name: 'Barossa & Gawler', where: 'Barossa, SA', country: 'AU', bbox: [138.65, -34.70, 139.20, -34.35] },
+  { id: 'clare', name: 'Clare Valley & Mid North', where: 'Clare Valley, SA', country: 'AU', bbox: [138.30, -34.30, 139.00, -33.40] },
+  { id: 'yorke', name: 'Yorke Peninsula', where: 'Yorke Peninsula, SA', country: 'AU', bbox: [136.80, -35.35, 138.10, -33.80] },
+  { id: 'kangaroo-island', name: 'Kangaroo Island', where: 'Kangaroo Island, SA', country: 'AU', bbox: [136.50, -36.10, 138.15, -35.55] },
+  { id: 'murray', name: 'Murray River & Riverland', where: 'Murray River, SA', country: 'AU', bbox: [139.20, -35.40, 140.95, -33.95] },
+  { id: 'limestone-coast', name: 'Limestone Coast', where: 'Limestone Coast, SA', country: 'AU', bbox: [139.60, -38.10, 141.00, -36.30] },
+  { id: 'flinders', name: 'Flinders Ranges', where: 'Flinders Ranges, SA', country: 'AU', bbox: [137.80, -32.80, 139.30, -30.50] },
+  { id: 'eyre', name: 'Eyre Peninsula', where: 'Eyre Peninsula, SA', country: 'AU', bbox: [134.50, -35.00, 137.00, -32.40] },
+  { id: 'vic-yarra', name: 'Yarra Valley & Dandenongs', where: 'Yarra Valley, VIC', country: 'AU', bbox: [145.25, -37.95, 145.65, -37.60] },
+  { id: 'vic-great-ocean-road', name: 'Great Ocean Road', where: 'Great Ocean Road, VIC', country: 'AU', bbox: [143.30, -38.85, 144.30, -38.30] },
+  { id: 'bali', name: 'Bali', where: 'Bali, Indonesia', country: 'ID', bbox: [114.40, -8.90, 115.75, -8.05] },
+  { id: 'nz-south-island', name: 'South Island, New Zealand', where: 'South Island, New Zealand', country: 'NZ', bbox: [166.0, -47.5, 174.5, -40.4] },
 ];
 
 /** The featured region of a public place (by where the place is, never by where anyone is). */
@@ -55,6 +55,15 @@ export function regionAt([lon, lat]: LonLat): SpotlightRegion | null {
     if (a < area) { best = r; area = a; }
   }
   return best;
+}
+
+/** "Henley Beach, Adelaide, SA": where a featured photo was taken, in the words you would write on it. */
+export function whereLine(place: { name: string; lonlat: LonLat }): string {
+  const r = regionAt(place.lonlat);
+  if (!r) return place.name;
+  const parts = r.where.split(', ');
+  // "Kangaroo Island, SA" rather than "Seal Bay Kangaroo Island, Kangaroo Island, SA"
+  return [place.name, ...parts.filter((x) => !place.name.toLowerCase().includes(x.toLowerCase()))].join(', ');
 }
 
 /** A photo that could be featured. `key` is the photo itself: the same key is the same picture. */
