@@ -1,4 +1,4 @@
-import { driveEstimate, driveReachKm } from './driveEstimate';
+import { driveEstimate, driveReachKm, roadPace } from './driveEstimate';
 import { LonLat, haversine } from './geo';
 import { PLACE_KINDS, Place, PlaceKind, THEMED_KINDS, isChain, placeLabel } from './places';
 import { baseName, samePlace } from './canonical';
@@ -112,6 +112,11 @@ const MIN_VISIT = 15;
 
 /** The longest straight-line distance (km) that an estimated drive of `min` minutes covers (inverse of legEstimate). */
 export const reachKm = driveReachKm;
+/** How far away feels right for `min` minutes of the outing: a matter of taste, so it doesn't move when the drive estimate is tuned. */
+function aimKm(min: number, at?: LonLat): number {
+  const { winding, speed } = roadPace(at), at75 = (min * 75 * speed) / 60, at55 = (min * 55 * speed) / 60, at35 = (min * 35 * speed) / 60;
+  return (at75 >= 30 ? at75 : at55 >= 8 ? Math.min(at55, 30) : Math.min(at35, 8)) / winding;
+}
 
 /**
  * What a time budget allows: how far to search, the distance a destination ideally sits at, the
@@ -130,8 +135,8 @@ export function budgetShapeAt(minutes: number, at?: LonLat): { minutes: number; 
   const maxKm = Math.min(150, reachKm(oneWay, at));
   // ideally about a fifth of the time each way, leaving room for the stops; past five hours, more time
   // means more stops rather than a destination ever further away (a full day isn't five hours in the car)
-  const idealKm = Math.min(maxKm, reachKm(Math.min(minutes, 300) * 0.22, at));
-  const minKm = idealKm * 0.3;
+  const idealKm = Math.min(maxKm, aimKm(Math.min(minutes, 300) * 0.22, at));
+  const minKm = idealKm * 0.28;
   const stops = minutes < 75 ? 0 : minutes < 150 ? 1 : minutes < 300 ? 2 : minutes < 540 ? 3 : 4;
   return { minutes, maxKm, idealKm, minKm, stops };
 }

@@ -45,10 +45,10 @@ export function Words({ children, size, color, style, cap }: { children: ReactNo
 export interface Way { id: string; title: string; sub: string; go: () => void; /** a photo we ship with the app, and where it is */ photo?: { of: string; file: string; where: string } }
 /** Every other way in, each with a picture. The planner's price is said on its own page, not here. */
 export const WAYS: readonly Way[] = [
-  { id: 'discover/new-street', title: 'A street you’ve never been down', sub: 'From where you are', go: () => router.push('/new-street') },
-  { id: 'discover/how-long', title: 'How long have you got?', sub: 'See what fits', go: () => router.push('/how-long'), photo: { of: 'scenic:coast-glenelg-seacliff', file: 'Brighton-201212-03.jpg', where: 'Brighton' } },
-  { id: 'discover/scenic-drives', title: 'Take the pretty way', sub: 'Scenic drives', go: () => router.push('/scenic-drives'), photo: { of: 'scenic:route-52-hills-seascapes', file: 'Rapid Bay Coastline - South Australia.jpg', where: 'Rapid Bay' } },
-  { id: 'discover/plan', title: 'Make a day of it', sub: 'Plan an outing', go: () => router.push('/plan'), photo: { of: 'scenic:route-31-coastal', file: 'Sellick Beach looking north.jpg', where: 'Sellicks' } },
+  { id: 'new-street', title: 'A street you’ve never been down', sub: 'From where you are', go: () => router.push('/new-street') },
+  { id: 'how-long', title: 'How long have you got?', sub: 'See what fits', go: () => router.push('/how-long'), photo: { of: 'scenic:coast-glenelg-seacliff', file: 'Brighton-201212-03.jpg', where: 'Brighton' } },
+  { id: 'scenic-drives', title: 'Take the pretty way', sub: 'Scenic drives', go: () => router.push('/scenic-drives'), photo: { of: 'scenic:route-52-hills-seascapes', file: 'Rapid Bay Coastline - South Australia.jpg', where: 'Rapid Bay' } },
+  { id: 'plan', title: 'Make a day of it', sub: 'Plan an outing', go: () => router.push('/plan'), photo: { of: 'scenic:route-31-coastal', file: 'Sellick Beach looking north.jpg', where: 'Sellicks' } },
 ];
 export const wayPhoto = (w: Way): GalleryPhoto | null => (w.photo ? drivePhotos(w.photo.of).find((g) => g.key.endsWith(w.photo!.file)) ?? null : null);
 
@@ -110,7 +110,7 @@ export function WayTiles({ here }: { here: LonLat | null }) {
   const c = usePage(), map = usePlaceMap(here ? [+here[0].toFixed(2), +here[1].toFixed(2)] : null);
   return (
     <Pairs>{(w) => WAYS.map((x) => { const g = wayPhoto(x); return (
-      <Tile key={x.id} testID={x.id} width={w} title={x.title} sub={x.sub} onPress={x.go} label={`${x.title}. ${x.sub}`}
+      <Tile key={x.id} testID={`discover/${x.id}`} width={w} title={x.title} sub={x.sub} onPress={x.go} label={`${x.title}. ${x.sub}`}
         picture={g ? <Fill source={srcOf(g)} /> : map ? <Fill source={{ uri: map }} /> : <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}><Ionicons name="footsteps" size={56} color={c.go} /></View>}
         credit={g ? `${x.photo!.where} · ${g.short}` : map ? '© OpenMapTiles © OpenStreetMap' : ' '} />); })}</Pairs>
   );
