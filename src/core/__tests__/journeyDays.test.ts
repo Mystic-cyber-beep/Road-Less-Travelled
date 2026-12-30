@@ -14,7 +14,8 @@ test('postcards are earned: the newest day, then days with a photo or a lot of n
 test('a day is named after its longest trip, or where it went, and new road is never more than was driven', () => {
   expect(dayFacts(day('a', trip({ title: 'To the shops', distance_m: 900 }), trip({ title: 'Up to Mount Lofty' }))).name).toBe('Up to Mount Lofty');
   expect(dayFacts(day('a', trip({ places: '["Unley","Stirling"]' }))).name).toBe('Unley to Stirling');
-  expect(dayFacts(day('a', trip({ activity: 'walk', distance_m: 30 }))).name).toBe('A walk');
+  expect(dayFacts(day('a', trip({ activity: 'walk', distance_m: 30 }))).name).toMatch(/^An? (morning|afternoon|evening|night) walk$/);
+  expect(dayFacts(day('a', trip({ activity: 'walk', places: '["Kensington"]' }))).name).toBe('Around Kensington');
   expect(dayFacts(day('a', trip({ new_m: 50_000 }))).newM).toBe(20_000);
   expect(dayFacts(day('a', trip({ route: 'not json', places: '{', photos: '' }))).segs).toEqual([]);
 });
