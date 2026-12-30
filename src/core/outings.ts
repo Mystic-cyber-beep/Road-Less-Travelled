@@ -136,7 +136,7 @@ export function budgetShapeAt(minutes: number, at?: LonLat): { minutes: number; 
   // ideally about a fifth of the time each way, leaving room for the stops; past five hours, more time
   // means more stops rather than a destination ever further away (a full day isn't five hours in the car)
   const idealKm = Math.min(maxKm, aimKm(Math.min(minutes, 300) * 0.22, at));
-  const minKm = idealKm * 0.28;
+  const minKm = idealKm * 0.3;
   const stops = minutes < 75 ? 0 : minutes < 150 ? 1 : minutes < 300 ? 2 : minutes < 540 ? 3 : 4;
   return { minutes, maxKm, idealKm, minKm, stops };
 }
@@ -656,7 +656,10 @@ function oneWayWithin(from: LonLat, finish: LonLat, named: OutingCandidate[], pr
 /** One destination worth the drive; or, where every good place is too close for that, several of them. */
 function planFor(from: LonLat, named: OutingCandidate[], prefs: OutingPrefs, budget: number, n: number, seed: number): Outing[] {
   const out = planWithin(from, named, prefs, budget, n, seed);
-  return out.length ? out : closeTogether(from, named, prefs, budget, n);
+  if (out.length) return out;
+  const several = closeTogether(from, named, prefs, budget, n);
+  // in a long outing, somewhere that suits a tenth less time suits this time too: better than calling it too close
+  return several.length || budget <= 150 ? several : planWithin(from, named, prefs, budget * 0.9, n, seed).map((o) => ({ ...o, budgetMin: budget }));
 }
 
 /** Two close stops this near each other are one stop (m). */
