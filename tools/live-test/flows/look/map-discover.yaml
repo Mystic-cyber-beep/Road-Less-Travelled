@@ -1,0 +1,19 @@
+# The map to Journeys and back, over and over, then the map to Discover
+appId: app.roadlesstravelled
+---
+- repeat:
+    times: 5
+    commands:
+      - tapOn: 'Explore'
+      - extendedWaitUntil: { visible: 'Follow my location', timeout: 30000 }
+      - tapOn: { text: 'Journeys.*', index: 0 }
+      - extendedWaitUntil: { notVisible: 'Follow my location', timeout: 30000 }
+      - tapOn: { text: 'Home.*', index: 0 }
+      - extendedWaitUntil: { visible: 'Explore', timeout: 30000 }
+- takeScreenshot: look-before
+- tapOn: 'Explore'
+- extendedWaitUntil: { visible: 'Follow my location', timeout: 30000 }
+- tapOn: { text: 'Discover.*', index: 0 }
+- extendedWaitUntil: { visible: 'Plan an outing', timeout: 30000 }
+- waitForAnimationToEnd: { timeout: 4000 }
+- takeScreenshot: look-after
