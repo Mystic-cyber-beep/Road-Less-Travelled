@@ -42,8 +42,10 @@ while [ $(( $(date +%s) - T0 )) -lt 600 ]; do
   ROUND=$((ROUND + 1)); adb shell dumpsys meminfo $ID > "$S/memory-round-$ROUND.txt"
 done
 sleep 5; memory late; parts late; mark end
-# what only looked used: Android is asked to clear up what nothing needs any more, then it is read again (never judged)
-adb shell "su 0 kill -10 $PID" > /dev/null 2>&1; sleep 8; adb shell dumpsys meminfo $ID > "$S/memory-tidied.txt"; parts tidied
+# what only looked used: the app is told the phone is short of memory (JavaScript and pictures let go), then Android clears up. Never judged
+adb shell am send-trim-memory $ID RUNNING_CRITICAL > "$S/tidy.txt" 2>&1; sleep 6
+adb shell "su 0 kill -10 $PID" >> "$S/tidy.txt" 2>&1; sleep 8; adb shell dumpsys meminfo $ID > "$S/memory-tidied.txt"; parts tidied
+adb logcat -d -t 4000 -v brief 2>/dev/null | grep -E "\( *$PID\)" | grep -iE "SIGUSR1|GC freed|trim" | tail -20 >> "$S/tidy.txt" # nothing about a GC here: it wasn't cleared up, and the reading says nothing
 [ "$(adb shell pidof $ID | tr -d '\r')" = "$PID" ] && echo same > "$S/process.txt" || echo restarted > "$S/process.txt"
 adb exec-out screencap -p > "$S/end.png"
 kill $L

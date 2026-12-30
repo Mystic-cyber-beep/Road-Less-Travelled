@@ -95,3 +95,12 @@ export function earnedDays(days: Pick<Day, 'key' | 'items'>[]): Set<string> {
   });
   return out;
 }
+
+/** On the way to a month far down Journeys: which one, and how far down the list has been drawn. */
+export interface MonthJump { section: number; reached: number; stuck?: number }
+/** Ask again while the list keeps getting further; null once it has stopped (or nobody is asking). */
+export function nextJump(j: MonthJump | null, reached: number): MonthJump | null {
+  if (!j) return null;
+  const stuck = reached > j.reached ? 0 : (j.stuck ?? 0) + 1;
+  return stuck > 5 ? null : { section: j.section, reached: Math.max(reached, j.reached), stuck };
+}

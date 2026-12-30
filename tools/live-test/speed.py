@@ -59,7 +59,7 @@ def read(d: Path):
         t = text(n); m = re.search(r'TOTAL PSS:\s*(\d+)', t); part = lambda w: re.search(rf'^\s*{w}\s+(\d+)', t, re.M)
         return {'all': round(int(m[1]) / 1024), **{k: round(int(x[1]) / 1024) for k, w in (('native', 'Native Heap'), ('java', 'Dalvik Heap'), ('unknown', 'Unknown')) if (x := part(w))}} if m else None
     rounds = sorted(d.glob('memory-round-*.txt'), key=lambda f: int(re.search(r'(\d+)', f.stem)[1]))
-    more['memory_rounds'] = [kept(f.name) for f in rounds]; more['memory_tidied'] = kept('memory-tidied.txt')
+    more['memory_rounds'] = [kept(f.name) for f in rounds]; more['memory_tidied'] = kept('memory-tidied.txt'); more['really_tidied'] = bool(re.search(r'SIGUSR1|GC freed', text('tidy.txt')))
     if text('process.txt').strip() != 'same': raise ValueError('the app was closed and started again during the ten minutes')
     return out, more
 

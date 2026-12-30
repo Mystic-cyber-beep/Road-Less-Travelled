@@ -1,4 +1,4 @@
-import { dayFacts, earnedDays, farWords, sameDays, sameTrips } from '../journeyDays';
+import { dayFacts, earnedDays, farWords, sameDays, sameTrips, nextJump } from '../journeyDays';
 import { groupByDay } from '../lifeMapped';
 import { dateWords, deviceLocale, setUnits, wordedFor } from '../units';
 
@@ -65,4 +65,13 @@ describe('a long history, opened again', () => {
       expect(deviceLocale()).toBe('fr-FR'); expect(dateWords(T, { month: 'long' })).toBe('juin');
     } finally { jest.restoreAllMocks(); jest.useRealTimers(); setUnits('auto'); }
   });
+});
+
+test('going to a far month keeps asking while the list gets further, and gives up when it stops', () => {
+  let j: any = { section: 9, reached: -1 };
+  for (const n of [20, 45, 70, 70, 70, 96]) { j = nextJump(j, n); expect(j.section).toBe(9); }
+  expect(j).toEqual({ section: 9, reached: 96, stuck: 0 });
+  let asked = 0; while (j) { j = nextJump(j, 96); asked++; }
+  expect(asked).toBe(6);
+  expect(nextJump(null, 5)).toBeNull();
 });

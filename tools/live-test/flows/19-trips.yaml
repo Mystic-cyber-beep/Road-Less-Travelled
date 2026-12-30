@@ -133,8 +133,11 @@ appId: app.roadlesstravelled
 - takeScreenshot: 19-reopened-trip
 # and the drive itself is as it was recorded: 23 km, as the driver
 - runFlow: { file: go.yaml, env: { LINK: 'roadlesstravelled:///journeys' } }
-# the trips of a day are inside it
+# the trips of a day are inside it. A first time somewhere puts a card above the days, which leaves today's half under the
+# floating bar, where a press would change the tab: bring it up first
+- scrollUntilVisible: { element: { id: 'day-open', index: 0 }, direction: DOWN, centerElement: true, timeout: 60000 }
 - tapOn: { id: 'day-open', index: 0 }
+- extendedWaitUntil: { visible: 'See the whole day', timeout: 15000 }
 - scrollUntilVisible: { element: 'Sample hills run.*', direction: DOWN, centerElement: true, timeout: 90000 }
 - assertVisible: '.*(23 km|14 mi).*'
 - takeScreenshot: 19-journeys-unchanged
