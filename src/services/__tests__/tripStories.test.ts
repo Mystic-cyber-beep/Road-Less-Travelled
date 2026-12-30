@@ -72,11 +72,12 @@ describe('a trip', () => {
 
   test('finds the real stop; the pause on another journey is a break, not a stop', async () => {
     const s = (await m.trips.loadStory(b.id))!;
-    expect(s.stops.map((x) => [x.source, x.journeyId, x.kept])).toEqual([['found', 'drive', false]]);
+    expect(s.stops.filter((x) => !x.parked).map((x) => [x.source, x.journeyId, x.kept])).toEqual([['found', 'drive', false]]);
+    expect(s.stops.filter((x) => x.parked).map((x) => x.journeyId)).toEqual(['drive']); // until the next one that day; the one after is tomorrow's
     const tl = buildTimeline(s.legs, s.stops);
     expect(tl.items.filter((i) => i.kind === 'gap' && i.why === 'paused')).toHaveLength(1);
     await m.trips.setTrip(b.id, { stopMin: 20 });
-    expect((await m.trips.loadStory(b.id))!.stops).toEqual([]);
+    expect((await m.trips.loadStory(b.id))!.stops.filter((x) => !x.parked)).toEqual([]);
     await m.trips.setTrip(b.id, { stopMin: 10 });
   });
 
@@ -112,7 +113,7 @@ describe('a trip', () => {
   });
 
   test('stops can be named, split, joined and hidden, and stay that way', async () => {
-    const get = async () => (await m.trips.loadStory(b.id))!.stops.filter((x) => !x.hidden);
+    const get = async () => (await m.trips.loadStory(b.id))!.stops.filter((x) => !x.hidden && !x.parked);
     let [s] = await get();
     await m.trips.saveStop(b.id, s, { name: 'Bakery' });
     [s] = await get();
@@ -251,7 +252,7 @@ describe('playing a journey, or a day, without making a trip', () => {
     const s = (await m.trips.loadOuting({ journey: 'out' }))!, tl = buildTimeline(s.legs, s.stops, { legs: true });
     expect(s).toMatchObject({ outing: 'journey', board: { name: 'Trip out' } });
     expect(tl.items.map((i) => i.kind)).toEqual(['move', 'move']);
-    expect(s.stops).toHaveLength(1);
+    expect(s.stops.map((x) => x.parked)).toEqual([undefined, 'away']); // and where it ended, until the next journey
     expect(s.stops[0]).toMatchObject({ source: 'found', name: null, media: [], kept: false });
     expect(await rows()).toEqual([0, 0, 0]);
     expect(await m.trips.loadOuting({ journey: 'nobody' })).toBeNull();
@@ -297,7 +298,7 @@ describe('playing a journey, or a day, without making a trip', () => {
     await m.trips.addPhotos(own, id, [{ uri: `${m.fs.documentDirectory}a.jpg` }], ADL);
     expect(await rows()).toEqual([1, 1, 1]);
     for (const x of [await m.trips.loadOuting({ journey: 'out' }), await m.trips.loadOuting({ day })]) {
-      const st = x!.stops.filter((q) => q.journeyId === 'out');
+      const st = x!.stops.filter((q) => q.journeyId === 'out' && !q.parked);
       expect(st).toMatchObject([{ id, name: 'Aldinga', kept: true, start: s.stops[0].start, end: s.stops[0].end }]);
       expect(st[0].media).toHaveLength(1);
     }
@@ -340,6 +341,82 @@ describe('playing a journey, or a day, without making a trip', () => {
     await m.processing.deleteJourney('out');
     await m.processing.deleteJourney('beach');
     expect(await rows()).toEqual([0, 0, 0]);
+  });
+});
+
+describe('parked for hours between two journeys', () => {
+  const morning = new Date(2027, 2, 6, 9).getTime(), day = new Date(2027, 2, 6).getTime(), H = 3600_000;
+  const parked = (s: { stops: import('../tripStories').TripStop[] } | null) => s!.stops.filter((x) => x.parked);
+  let m: M, before = '', file = '';
+  const pick = (assets: object[] | null) => jest.doMock('expo-image-picker', () => ({ launchImageLibraryAsync: async () => ({ canceled: !assets, assets }) }));
+  beforeAll(async () => {
+    require('expo-sqlite').__resetAll(); m = load();
+    m.store.store.set({ me: { ...m.store.store.get().me, id: 'u1', name: 'Test' } });
+    await journey(m, 'there', morning);
+    await journey(m, 'on', morning + 3 * H);
+    // the second sets off from where the first ended
+    const d = await m.db.getDb(), e = (await d.getFirstAsync<{ lat: number }>("SELECT lat FROM points WHERE journey_id = 'there' ORDER BY t DESC LIMIT 1"))!.lat;
+    await d.runAsync("UPDATE points SET lat = lat + ? WHERE journey_id = 'on'", e + 34.9);
+    before = await everything(m);
+  });
+  afterAll(() => jest.dontMock('expo-image-picker'));
+
+  test('is a stop with its length, in the day and in the journey itself, and reading it saves nothing', async () => {
+    for (const s of [await m.trips.loadOuting({ day }), await m.trips.loadOuting({ journey: 'there' })]) {
+      const [p, ...more] = parked(s), end = s!.legs[0].end!;
+      expect(more).toEqual([]);
+      expect(p).toMatchObject({ start: end, end: morning + 3 * H, parked: 'here', journeyId: 'there', kept: false, name: null });
+      const tl = buildTimeline(s!.legs, s!.stops, { legs: true });
+      expect(tl.stops).toHaveLength(1);
+      expect(tl.stops[0].at).toBe(tl.items.filter((i) => i.leg.journeyId === 'there').reduce((n, i) => n + i.len, 0)); // after the first, before the second
+    }
+    expect(parked(await m.trips.loadOuting({ journey: 'on' }))).toEqual([]); // nothing after it that day
+    expect((await m.trips.exportStories()).events).toEqual([]);
+  });
+
+  test('looking in the chooser and picking nothing leaves no trace; what is picked stays with that stop', async () => {
+    pick(null);
+    const [p] = parked(await m.trips.loadOuting({ day })), own = m.trips.storyFor(`day:${day}`, 'day', p.journeyId)!;
+    expect(own).toBe('journey:there');
+    expect(await m.trips.addToStop(own, p)).toEqual([]);
+    expect((await m.trips.exportStories()).events).toEqual([]);
+    const src = `${m.fs.documentDirectory}park.jpg`;
+    await m.fs.writeAsStringAsync(src, 'jpeg');
+    m = load(); m.store.store.set({ me: { ...m.store.store.get().me, id: 'u1', name: 'Test' } });
+    pick([{ uri: src, type: 'image' }]);
+    expect(await m.trips.addToStop(own, p)).toHaveLength(1);
+    for (const s of [await m.trips.loadOuting({ day }), await m.trips.loadOuting({ journey: 'there' })]) {
+      const all = s!.stops;
+      expect(all).toHaveLength(1);
+      expect(all[0]).toMatchObject({ kept: true, parked: 'here', start: p.start, end: p.end });
+      expect(all[0].media).toHaveLength(1);
+    }
+    expect(await m.trips.addToStop(own, parked(await m.trips.loadOuting({ day }))[0])).toHaveLength(1); // another, to the same stop
+    expect((await m.trips.loadOuting({ day }))!.stops.map((x) => x.media.length)).toEqual([2]);
+    expect(await everything(m)).toBe(before);
+  });
+
+  test('left out, it stays left out; and it never runs over a Work journey that is left out', async () => {
+    let s = (await m.trips.loadOuting({ day }))!;
+    await m.trips.saveStop('journey:there', s.stops[0], { hidden: true });
+    const was = s.stops[0];
+    s = (await m.trips.loadOuting({ day }))!;
+    expect(s.stops.filter((x) => !x.hidden)).toEqual([]);
+    await m.trips.saveStop('journey:there', was, { hidden: false });
+    await journey(m, 'shift', morning + 5 * H, { purpose: 'work' });
+    expect(parked(await m.trips.loadOuting({ day })).filter((x) => x.journeyId === 'on')).toEqual([]);
+    expect(parked(await m.trips.loadOuting({ day }, true)).filter((x) => x.journeyId === 'on')).toHaveLength(1);
+    await m.processing.deleteJourney('shift');
+  });
+
+  test('comes back from a backup with its photos, still at that stop', async () => {
+    file = JSON.stringify((await m.exp.exportData()).data);
+    require('expo-sqlite').__resetAll(); m = load();
+    m.store.store.set({ me: { ...m.store.store.get().me, id: 'u1', name: 'Test' } });
+    await m.imp.importBackup(m.imp.parseBackup(file));
+    const s = (await m.trips.loadOuting({ day }))!, st = s.stops.filter((x) => !m.trips.isPhotosCard(x));
+    expect(st).toMatchObject([{ kept: true, journeyId: 'there', end: morning + 3 * H }]);
+    expect(st[0].media.map((x) => x.missing)).toEqual([false, false]);
   });
 });
 

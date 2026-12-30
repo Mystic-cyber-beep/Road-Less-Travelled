@@ -1,5 +1,5 @@
 import { onScreen } from '../chase';
-import { OPENING_LEAN, STEM, drivingArea, openingCam, standing } from '../opening';
+import { OPENING_LEAN, STEM, boldness, drivingArea, openingCam, standing, unlit } from '../opening';
 import { LonLat } from '../geo';
 
 const phone = { width: 390, height: 844 }, free = { left: 10, right: 380, top: 270, bottom: 640 };
@@ -42,5 +42,19 @@ describe('the opening view of the map', () => {
       at.slice(i + 1).forEach(([x2, y2]) => expect(Math.hypot(x - x2, y - y2)).toBeGreaterThan(STEM.photo));
     });
     expect(standing([...all].reverse(), cam, phone, free, got.map((g) => g.id)).map((g) => g.id).sort()).toEqual(got.map((g) => g.id).sort());
+  });
+  test('a few days of roads fill the picture instead of being scraps in it', () => {
+    const a = drivingArea([{ lon: 138.48, lat: -35.27, m: 6000 }, { lon: 138.5, lat: -35.2, m: 9000 }], [138.49, -35.24])!;
+    expect(km(a)).toBeGreaterThanOrEqual(12.9); expect(km(a)).toBeLessThan(30);
+  });
+  test('a light history is drawn bolder than a heavy one', () => {
+    expect(boldness(18_000)).toBe(1.55); expect(boldness(2_568_000)).toBe(0.9);
+    expect(boldness(200_000)).toBeLessThan(1.55); expect(boldness(200_000)).toBeGreaterThan(0.9); expect(boldness(null)).toBeGreaterThan(1);
+  });
+  test('the place to light up next is near their roads, but not on one, and never far off', () => {
+    const cells = [{ lon: 138.6, lat: -34.93, m: 9000 }], p = (id: string, lon: number) => ({ id, lonlat: [lon, -34.93] as LonLat });
+    expect(unlit([p('been', 138.61), p('far', 140), p('near', 138.7)], cells)?.id).toBe('near');
+    expect(unlit([p('been', 138.61), p('far', 140)], cells)).toBeNull();
+    expect(unlit([], cells)).toBeNull();
   });
 });

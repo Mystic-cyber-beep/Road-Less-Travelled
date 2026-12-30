@@ -3,7 +3,7 @@ name: Android APK
 on:
   push:
     branches: ['**']
-    paths-ignore: ['**.md', 'docs/**', 'tools/harvest/**', 'tools/catalogue/**', '.github/workflows/catalogue.yml', '.github/workflows/harvest.yml', '.github/workflows/ios.yml', 'tools/ios/**', 'tools/live-test/**', '.github/workflows/live-test.yml']
+    paths-ignore: ['**.md', 'docs/**', 'tools/harvest/**', 'tools/catalogue/**', 'tools/roads/**', '.github/workflows/road-squares.yml', '.github/workflows/catalogue.yml', '.github/workflows/harvest.yml', '.github/workflows/ios.yml', 'tools/ios/**', 'tools/live-test/**', '.github/workflows/live-test.yml']
   workflow_dispatch:
     inputs:
       app_commit:

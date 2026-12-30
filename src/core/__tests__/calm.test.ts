@@ -1,7 +1,7 @@
 import { CAMERA, CAR, Turn, calmAt, calmPlace, easedRate, glidePlace, nearWay, paceNow, turnTo } from '../calm';
 import { GLIDE, Moving, TICK, calmCam, onScreen, pathOf, placeAt, runAt, MoveItem } from '../chase';
 import { haversine } from '../geo';
-import { Speed, StoryLeg, StoryStop, TrackPoint, advance, buildTimeline, resume, seek } from '../tripStory';
+import { Speed, StoryLeg, StoryStop, TrackPoint, advance, buildTimeline, frameAt, resume, seek } from '../tripStory';
 
 const T0 = Date.UTC(2026, 5, 1), M = 1 / 111_320, LAT = -34.98, LON = 138.6, E = M / Math.cos((LAT * Math.PI) / 180);
 type XY = [number, number];
@@ -20,7 +20,7 @@ const roads: Record<string, XY[]> = {
 };
 /** Plays it as the app does: a step four times a second, and the phone gliding evenly between, seen at every frame. */
 function watch(xy: XY[], speed: Speed) {
-  const l = leg(xy), tl = buildTimeline([l], [], { legs: true, fine: true }), item = tl.items.find((x) => x.kind === 'move') as MoveItem, p = pathOf(item);
+  const l = leg(xy), tl = buildTimeline([l], [], { legs: true, fine: true, open: true }), item = tl.items.find((x) => x.kind === 'move') as MoveItem, p = pathOf(item);
   let s = seek(tl, 0), cam: Moving | null = null, car: Turn | null = null, glide: { from: number[]; to: number[] } | null = null, now: number[] = [];
   const frames: number[][] = [], steps: { cam: Moving; car: Turn; m: number; x: number; y: number }[] = [];
   while (s.pos < tl.total) {
@@ -37,8 +37,17 @@ function watch(xy: XY[], speed: Speed) {
   return { p, frames, steps };
 }
 
+/** Town, a long open road at 100 km/h, bends in the hills, open road again, and a town with its lights: about an hour and a half. */
+roads['a long drive'] = (() => {
+  const town = (x: number, y: number): XY[] => along([[x, y], [x + 700, y], [x + 700, y + 600], [x + 1500, y + 600], [x + 1500, y + 1300]], 45), out = town(0, 0);
+  const go = (n: number, step: number, f: (i: number) => number) => { const [x, y] = out[out.length - 1]; for (let i = 1; i <= n; i++) out.push([x + i * step, y + f(i)]); };
+  go(450, 111, (i) => 300 * Math.sin(i / 60)); go(260, 60, (i) => 260 * Math.sin(i / 7)); go(450, 111, () => 0);
+  const [x, y] = out[out.length - 1]; out.push(...Array.from({ length: 12 }, (): XY => [x, y]), ...town(x + 40, y));
+  return out;
+})();
+
 describe.each(Object.keys(roads))('watching back: %s', (name) => {
-  it.each([2, 10, 30] as Speed[])('at %d times, nothing whips round, jumps or lurches', (speed) => {
+  it.each([2, 10, 30, 50] as Speed[])('at %d times, nothing whips round, jumps or lurches', (speed) => {
     const { p, steps, frames } = watch(roads[name], speed);
     expect(steps.length).toBeGreaterThan(8);
     for (let i = 1; i < steps.length; i++) {
@@ -81,4 +90,16 @@ it('starts gently away from a stop and slows into the next, and always gets ther
   let s = seek(tl, 0), n = 0;
   while (s.pos < tl.total && n++ < 5000) { if (s.stop != null) s = resume(s); s = advance(tl, s, TICK * paceNow(tl, s, 10), 10); }
   expect(s.pos).toBe(tl.total);
+});
+
+it('open road goes by up to twice as fast, towns and bends as before, and the clock still tells the truth', () => {
+  const l = leg(roads['a long drive']), was = buildTimeline([l], []), tl = buildTimeline([l], [], { open: true });
+  const item = tl.items[0] as MoveItem, old = was.items[0] as MoveItem, rate = (i: number) => (item.pts[i + 5].o - item.pts[i].o) / (old.pts[i + 5].o - old.pts[i].o);
+  expect(tl.quick).toBe(true); expect(was.quick).toBeUndefined();
+  expect(item.pts.map((x) => [x.t, ...x.p])).toEqual(old.pts.map((x) => [x.t, ...x.p]));
+  expect(rate(10)).toBe(1); expect(rate(300)).toBeCloseTo(0.5); expect(rate(620)).toBe(1);
+  expect(item.pts.every((x, i) => !i || x.o >= item.pts[i - 1].o)).toBe(true);
+  expect(frameAt(tl, item.pts[300].o)!.t).toBeCloseTo(item.pts[300].t!, -1);
+  // a short drive is left alone
+  expect(buildTimeline([leg(roads['a long drive'].slice(0, 300))], [], { open: true }).quick).toBeUndefined();
 });

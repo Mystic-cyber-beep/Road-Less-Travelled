@@ -6,7 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BigFigure } from '../../components/LittleScene';
 import { DayNight, MapChips } from '../../components/PosterPicker';
 import { BrandLockup, ScreenHeader, StatusShield } from '../../components/brand';
-import { Avatar, BigRow, Button, Chip, Input, ListItem, Row, Section, SquareButton, T, ToggleRow } from '../../components/ui';
+import { Avatar, BigRow, Button, Chip, IconName, Input, ListItem, Row, Section, SquareButton, T, ToggleRow } from '../../components/ui';
 import { LEGAL } from '../../config/legal';
 import { SHOW } from '../../config/release';
 import { Figure, WHO, WHO_LABEL, personId } from '../../core/figure';
@@ -21,7 +21,7 @@ import { photoStats } from '../../services/placeGallery';
 import { firstsOn, setFirsts } from '../../services/smallSteps';
 import { disableSteps, enableSteps, stepsEnabled } from '../../services/steps';
 import { useApp } from '../../state/store';
-import { BIG_FONT, PALETTES, PaletteId, ROAD_COLORS, colorName, themeFor, useTheme } from '../../theme';
+import { ALWAYS_DARK, BIG_FONT, PALETTES, PaletteId, ROAD_COLORS, ThemePref, colorName, themeFor, useTheme } from '../../theme';
 
 /** Everything behind Profile, one clean page for each of its rows (profilePages.test.ts lists what lives where). */
 export default function SettingsPage() {
@@ -64,6 +64,26 @@ function Colours({ id, tall }: { id: PaletteId; tall?: boolean }) {
   );
 }
 
+const LIGHT: [ThemePref, string, IconName][] = [['light', 'Always light', 'sunny-outline'], ['dark', 'Always dark', 'moon-outline'], ['system', 'Follow my phone', 'phone-portrait-outline']];
+/** Whether the pages are light or dark. Photos and map prints never change, and the big map turns dark with the phone by itself. */
+function LightDark() {
+  const t = useTheme(), themePref = useApp((s) => s.themePref), palette = useApp((s) => s.palette);
+  if (ALWAYS_DARK.includes(palette)) return <T>After dark is always dark. Pick other colours above to have it light.</T>;
+  return (
+    <View accessibilityRole="radiogroup">
+      {LIGHT.map(([m, title, icon]) => (
+        <Pressable key={m} testID={`light-${m}`} onPress={() => savePrefs({ themePref: m })} accessibilityRole="radio" accessibilityState={{ checked: themePref === m }} accessibilityLabel={title}
+          style={({ pressed }) => [{ flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 54 }, pressed && { opacity: 0.6 }]}>
+          <Ionicons name={icon} size={24} color={t.primary} />
+          <T style={{ flex: 1, fontSize: 18, lineHeight: 24, fontWeight: themePref === m ? '800' : '600' }}>{title}</T>
+          <Ionicons name={themePref === m ? 'checkmark-circle' : 'ellipse-outline'} size={26} color={themePref === m ? t.primary : t.muted} />
+        </Pressable>
+      ))}
+      <T variant="small">Your photos stay as you took them. The map turns dark when your phone does.</T>
+    </View>
+  );
+}
+
 function Look() {
   const t = useTheme(), me = useApp((s) => s.me), palette = useApp((s) => s.palette), look = useLook();
   const [name, setName] = useState(me.name), [more, setMore] = useState(!BOLD.includes(palette)); // the one you have is always in sight
@@ -87,6 +107,16 @@ function Look() {
       <Pressable onPress={() => router.push('/picture')} accessibilityRole="button" accessibilityLabel="Your picture, beside your name" style={({ pressed }) => [{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 60 }, pressed && { opacity: 0.6 }]}>
         <Avatar mine color={me.color} size={40} /><T variant="displaySm" style={{ flex: 1 }}>Your picture</T><Ionicons name="chevron-forward" size={20} color={t.muted} />
       </Pressable>
+      <Section title="The app’s colours">
+        <View accessibilityRole="radiogroup" style={{ gap: 10 }}>
+          <View style={{ flexDirection: side ? 'row' : 'column', gap: 10 }}>{BOLD.map((id) => <Colours key={id} id={id} tall={side} />)}</View>
+          {more ? <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>{PALETTES.filter((p) => !BOLD.includes(p.id)).map((p) => <Colours key={p.id} id={p.id} />)}</View>
+            : <Button testID="colours-more" title="More colours" kind="secondary" onPress={() => setMore(true)} />}
+        </View>
+      </Section>
+      <Section title="Light or dark">
+        <LightDark />
+      </Section>
       <Section title="Your name">
         <Input value={name} onChangeText={setName} onEndEditing={() => name.trim() && saveMe({ name: name.trim() })} placeholder="Your name" maxLength={30} />
       </Section>
@@ -96,13 +126,6 @@ function Look() {
             <Pressable key={c} onPress={() => saveMe({ color: c })} accessibilityRole="radio" accessibilityState={{ selected: me.color === c }} accessibilityLabel={`Road colour: ${colorName(c)}`}
               style={{ width: 48, height: 48, borderRadius: 24, backgroundColor: c, borderWidth: me.color === c ? 4 : 0, borderColor: t.text }} />
           ))}
-        </View>
-      </Section>
-      <Section title="The app’s colours">
-        <View accessibilityRole="radiogroup" style={{ gap: 10 }}>
-          <View style={{ flexDirection: side ? 'row' : 'column', gap: 10 }}>{BOLD.map((id) => <Colours key={id} id={id} tall={side} />)}</View>
-          {more ? <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>{PALETTES.filter((p) => !BOLD.includes(p.id)).map((p) => <Colours key={p.id} id={p.id} />)}</View>
-            : <Button testID="colours-more" title="More colours" kind="secondary" onPress={() => setMore(true)} />}
         </View>
       </Section>
     </>
@@ -148,21 +171,13 @@ function Family() {
 }
 
 function Maps() {
-  const themePref = useApp((s) => s.themePref), settings = useApp((s) => s.settings), navApp = useNavPref().drive ?? null;
+  const settings = useApp((s) => s.settings), navApp = useNavPref().drive ?? null;
   return (
     <>
           <View style={{ paddingVertical: 12, gap: 8 }}>
-            <T variant="displaySm">Appearance</T>
-            <Row gap={8} style={{ flexWrap: 'wrap' }}>
-              {(['system', 'light', 'dark'] as const).map((m) => (
-                <Chip key={m} label={m === 'system' ? 'Automatic' : m === 'light' ? 'Light' : 'Dark'} icon={m === 'system' ? 'phone-portrait' : m === 'light' ? 'sunny' : 'moon'} selected={themePref === m} onPress={() => savePrefs({ themePref: m })} />
-              ))}
-            </Row>
-          </View>
-          <View style={{ paddingVertical: 12, gap: 8 }}>
             {SHOW.posterMaps ? <><T variant="displaySm">Map</T><MapChips /></> : <>
               <T variant="displaySm">Day or night map</T>
-              <T variant="small">Automatic matches the app. Day is the brightest, even with a dark app.</T>
+              <T variant="small">Automatic turns dark when your phone does. Day is always bright.</T>
               <DayNight />
             </>}
           </View>

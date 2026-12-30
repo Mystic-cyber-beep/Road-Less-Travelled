@@ -7,11 +7,12 @@ import { EmptyState } from '../../components/EmptyState';
 import { Sheet } from '../../components/PinButton';
 import { ZonePick } from '../../components/TripForms';
 import { MediaThumb } from '../../components/TripClip';
+import { StopRow } from '../../components/TripStops';
 import { TRAVEL_COLOR } from '../../components/TripMap';
 import { Button, Chip, Row, Section, Stat, T } from '../../components/ui';
 import { MODE_INFO, Media, StoryLeg, TRAVEL_LABEL, Travel, buildTimeline, howWords, inOrder, suggestStop, totals, travelOf } from '../../core/tripStory';
 import { clockAt, dayAt, dayLabel } from '../../core/tripTime';
-import { mediaNoun, mediaWords } from '../../core/tripVideo';
+import { mediaNoun } from '../../core/tripVideo';
 import { Candidate, TripStop, addJourneys, deleteTrip, journeysToOffer, movePhoto, pickPhotos, removePhoto, saveStop, setTrip, useStory } from '../../services/tripStories';
 import { canMakeFilm } from '../../services/tripFilm';
 import { canPlayVideos } from '../../services/videoPlayer';
@@ -37,7 +38,7 @@ export default function Trip() {
   let day = '';
   return (
     <ScrollView style={{ flex: 1, backgroundColor: t.bg }} contentContainerStyle={{ padding: 16, gap: 14, paddingBottom: 56 }}>
-      {demo ? <View style={{ backgroundColor: t.cardAlt, borderRadius: radius.md, padding: 12 }}><T style={{ fontWeight: '800' }}>Made up for testing</T><T variant="small" color={t.text}>Nobody took this trip. The lines, times and stops are invented; the pictures are credited ones already in the app.</T></View> : null}
+      {demo ? <View style={{ backgroundColor: t.cardAlt, borderRadius: radius.md, padding: 12 }}><T style={{ fontWeight: '800' }}>Made up for testing</T><T variant="small" color={t.text}>Nobody took this trip. The times and stops are invented, on real public roads; the pictures are credited ones already in the app.</T></View> : null}
       <Button title="Play this trip" icon="play" kind="cta" size="xl" disabled={!canPlay || recording} onPress={() => router.push({ pathname: '/trip/play', params: { id } })} />
       {canMakeFilm() && canPlay ? <Button title="Save as a video" icon="film-outline" kind="secondary" disabled={recording} onPress={() => router.push({ pathname: '/trip/film', params: { id } })} /> : null}
       {recording ? <T variant="small" center>You can play it once the journey being recorded is finished.</T> : !canPlay ? <T variant="small" center>Add a journey you recorded, or a flight you’ve taken, to play it.</T> : null}
@@ -60,16 +61,15 @@ export default function Trip() {
             return (
               <View key={(l ?? s)!.id} style={{ gap: 8 }}>
                 {head ? <T variant="displaySm" style={{ marginTop: 6 }}>{dayLabel(d, deviceLocale())}</T> : null}
-                <Pressable disabled={demo} accessibilityRole="button" accessibilityLabel={l ? `${l.title || MODE_INFO[l.mode].label}, ${MODE_INFO[l.mode].label}, ${TRAVEL_LABEL[k!]}, ${legWhen(l)}` : `Stop: ${s!.name ?? 'A stop'}, ${mediaWords(s!.media) || 'no photos'}`} onPress={() => (s ? router.push({ pathname: '/trip/stop', params: { trip: id, stop: s.id } }) : router.push({ pathname: '/trip/leg', params: { trip: id, leg: l!.id } }))}
-                  style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 60, padding: 12, borderRadius: radius.md, backgroundColor: s ? t.cardAlt : t.card, borderWidth: 1, borderColor: t.border, borderStyle: l?.status === 'planned' ? 'dashed' : 'solid', opacity: pressed ? 0.85 : 1 })}>
-                  <View style={{ width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center', backgroundColor: k ? TRAVEL_COLOR[k] : t.primary }}><Ionicons name={(l ? MODE_INFO[l.mode].icon : 'location') as any} size={20} color={k ? '#fff' : t.primaryText} /></View>
+                {s ? <StopRow stop={s} board={id} demo={demo} onOpen={() => router.push({ pathname: '/trip/stop', params: { trip: id, stop: s.id } })} /> : l ? <Pressable disabled={demo} accessibilityRole="button" accessibilityLabel={`${l.title || MODE_INFO[l.mode].label}, ${MODE_INFO[l.mode].label}, ${TRAVEL_LABEL[k!]}, ${legWhen(l)}`} onPress={() => router.push({ pathname: '/trip/leg', params: { trip: id, leg: l.id } })}
+                  style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 60, padding: 12, borderRadius: radius.md, backgroundColor: t.card, borderWidth: 1, borderColor: t.border, borderStyle: l.status === 'planned' ? 'dashed' : 'solid', opacity: pressed ? 0.85 : 1 })}>
+                  <View style={{ width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center', backgroundColor: TRAVEL_COLOR[k!] }}><Ionicons name={MODE_INFO[l.mode].icon as any} size={20} color="#fff" /></View>
                   <View style={{ flex: 1 }}>
-                    <T style={{ fontWeight: '800' }}>{l ? l.title || MODE_INFO[l.mode].label : s!.name ?? 'A stop'}</T>
-                    <T variant="small">{l ? `${MODE_INFO[l.mode].label} · ${legWhen(l)}` : [s!.start != null ? clockAt(s!.start, tz) : '', s!.start != null && s!.end != null ? fmtDuration(s!.end - s!.start) : '', mediaWords(s!.media) || 'no photos'].filter(Boolean).join(' · ')}</T>
+                    <T style={{ fontWeight: '800' }}>{l.title || MODE_INFO[l.mode].label}</T>
+                    <T variant="small">{`${MODE_INFO[l.mode].label} · ${legWhen(l)}`}</T>
                   </View>
-                  {s?.media[0]?.uri && !s.media[0].missing ? <MediaThumb media={s.media[0]} size={52} /> : null}
                   {demo ? null : <Ionicons name="chevron-forward" size={18} color={t.muted} />}
-                </Pressable>
+                </Pressable> : null}
               </View>
             );
           })}

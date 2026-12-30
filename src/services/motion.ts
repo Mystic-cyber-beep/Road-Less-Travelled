@@ -18,7 +18,7 @@ export async function requestMotion(): Promise<boolean> {
   try {
     const r = await PermissionsAndroid.request('android.permission.ACTIVITY_RECOGNITION' as any, {
       title: 'Notice when you set off',
-      message: 'Road Less Travelled uses your phone’s movement sensing (driving or walking, never where) to restart automatic recording if Android closes the app. It stays on your phone.',
+      message: 'Road Less Travelled uses your phone’s movement sensing and step counter (driving or walking, never where) to notice you setting off, and to restart automatic recording if Android closes the app. It stays on your phone.',
       buttonPositive: 'Allow',
       buttonNegative: 'Not now',
     });
@@ -37,6 +37,11 @@ export async function endMotion() { if (motionSupported()) await stopMotion(); }
 
 /** A hint of movement may bring closer looks: only while quietly watching, never while paused, off or recording. */
 export const quickLooks = (on: boolean) => { if (Platform.OS === 'android') Native.quickLooks?.(on); };
+/** GPS for a short while: someone is walking and may have left, and Wi-Fi alone doesn't know where. */
+export const closerOnFoot = () => { if (Platform.OS === 'android') Native.closerOnFoot?.(); };
+/** Keep the phone's step readings of the last half hour in memory (nothing is stored), so a walk's first steps are known. */
+export const stepWatch = (on: boolean) => { if (Platform.OS === 'android') Native.stepWatch?.(on); };
+export const stepReadings = async () => (Platform.OS === 'android' ? (await Native.stepReadings?.()) ?? [] : []);
 export const quickNow = () => (Platform.OS === 'android' ? Native.quickNow?.() ?? null : null);
 export const calmLooks = (restMs = 0) => { if (Platform.OS === 'android') Native.calm?.(restMs); };
 

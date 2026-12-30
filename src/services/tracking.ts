@@ -108,6 +108,7 @@ export function syncUpdates(retry = true) {
       try { return await startUpdates('driver', 'watch'); } catch {}
     }
     require('./motion').quickLooks(false);
+    require('./motion').stepWatch(false);
     if (await Location.hasStartedLocationUpdatesAsync(LOCATION_TASK)) await Location.stopLocationUpdatesAsync(LOCATION_TASK);
   }, () => { if (retry) syncUpdates(false); }).then((r) => {
     if (r.state === 'late') { require('./diagnostics').notePhase('location service slow to answer'); note('location-slow'); }
@@ -348,6 +349,9 @@ export async function openBatterySettings() {
  */
 export async function startUpdates(role: 'driver' | 'passenger', mode: 'manual' | 'checking' | 'auto' | 'walk' | 'watch' = 'manual') {
   if (mode !== 'watch') require('./motion').quickLooks(false);
+  // the step counter is listened to only while a walk could begin, or a check asks whether this is one
+  const auto = require('./autoTrack') as typeof import('./autoTrack');
+  require('./motion').stepWatch((mode === 'watch' || mode === 'checking') && !!store.get().autoTrack.walks && auto.isAutoActive());
   if (mode === 'watch') {
     // Android, automatic recording on and nothing recording: low-power location (Wi-Fi and mobile
     // network, not GPS), only when the phone has moved. Keeping this one service running is what
@@ -428,9 +432,9 @@ export type AutoStart = 'started' | 'busy' | 'failed';
 /**
  * Starts an automatic check. `seed` is the watcher's own fixes from the moment it saw the phone
  * move off: real, measured points that are kept (once) as the start of the journey, which then
- * starts when they do, not when the check was noticed.
+ * starts when they do, not when the check was noticed. `steps`: the phone's step counter before that, for someone on foot.
  */
-export function startAutoCheck(auto: RecordingState['auto'], role: 'driver' | 'passenger', seed: Location.LocationObject[] = []): Promise<AutoStart> {
+export function startAutoCheck(auto: RecordingState['auto'], role: 'driver' | 'passenger', seed: Location.LocationObject[] = [], steps: import('../core/onFoot').StepReading[] = []): Promise<AutoStart> {
   return transition(async () => {
     // already recording (or a check already started by an earlier batch): not a failure
     if (await currentRec()) return 'busy';
@@ -452,7 +456,7 @@ export function startAutoCheck(auto: RecordingState['auto'], role: 'driver' | 'p
       if (pts.length) await writeFixes(id, 0, pts);
       require('./autoTrack').dismissDrivePrompt().catch(() => {});
       // it may turn out to be a walk: its steps are counted from here, or they would miss the first minutes
-      if (store.get().autoTrack.walks) await bounded(() => require('./steps').beginStepCount(id), 1500);
+      if (store.get().autoTrack.walks) await bounded(() => require('./steps').beginStepCount(id, auto?.foot ? { from: auto.foot.from, readings: steps } : null), 1500);
       return 'started';
     } catch (e: any) {
       lastStartError = errorKind(e);

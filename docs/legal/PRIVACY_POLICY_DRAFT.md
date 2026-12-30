@@ -60,6 +60,9 @@ keeps only the kind of movement and the time (the last 30, on your phone); it ne
 position with them and never sends them anywhere. Without this permission automatic recording
 still works while its background notification is running.
 
+If you also turn on automatic walks, the phone's own step counter tells the app when you walk away from where you were, so
+the walk begins near the door. Those readings stay in the phone's memory for half an hour. The steps that belong to a walk are saved with it, like the rest of the walk; the others are thrown away.
+
 ## Services that receive data to make the app work
 
 The app asks these services directly for maps, roads and place names. **None of them receives your name, email or
@@ -70,7 +73,7 @@ with the public map services, and they have their own privacy rules.
 |---|---|---|
 | OpenFreeMap (map pictures) | The map area you're viewing | Drawing the map |
 | Overpass road-data servers (overpass.private.coffee, overpass-api.de) | The roughly 5 km squares you drive through or look at | Road data for colouring your drives, and places nearby |
-| Nominatim (OpenStreetMap) | Up to about 12 points along each finished trip, **including where it starts and ends**; the spot where you save a place; and areas you look up. *(Versions after 1.0.139: all rounded to about 1 km. Reword before publishing.)* | Town and street names |
+| Nominatim (OpenStreetMap) | Up to about 12 points along each finished trip, **including where it starts and ends**; the spot where you save a place; and areas you look up. In newer versions the trip points are rounded to about 1 km | Town and street names |
 | Photon (komoot) | The words you search for, and a position to put nearby results first | Place search |
 | Supabase (our backup server, in {{SERVER_REGION}}) | Your account and backed-up data, encrypted in transit | Backup, restore, groups |
 | Wikimedia (some place photos) | Which photo is shown | Place photos |

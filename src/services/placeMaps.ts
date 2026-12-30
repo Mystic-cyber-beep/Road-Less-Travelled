@@ -2,10 +2,10 @@ import { StaticMapBoundsOptions, StaticMapCenterOptions, StaticMapImageManager }
 import * as FileSystem from 'expo-file-system/legacy';
 import { useEffect, useState } from 'react';
 import { LonLat, bboxOf, simplify } from '../core/geo';
+import { printLook } from '../core/posterMap';
 import { recordedLines } from '../core/recordedLines';
 import { OWN, getDb } from '../data/db';
 import { useApp } from '../state/store';
-import { useTheme } from '../theme';
 
 /**
  * A picture of the map at a place, for pins with no photo, or of where a trip went. The map library already in the app draws it off the screen,
@@ -16,7 +16,7 @@ const DIR = `${FileSystem.cacheDirectory}place-maps/`;
 const SIZE = { width: 400, height: 520 };
 const WAIT = 20_000; // the library says nothing at all when it can't load a map, so stop waiting by ourselves
 
-/** The flat colours of these maps: the same three looks, and the same choice between them, as the poster maps. */
+/** The flat colours of these maps: the same three looks as the poster maps. */
 export const SPOT_LOOKS = {
   gulf: { land: '#F3E2BD', wood: '#ABCFA8', sea: '#0B7F8C', minor: '#FFFAEE', major: '#E0AC58' },
   red: { land: '#BF4128', wood: '#A93720', sea: '#0F3B47', minor: '#D9704E', major: '#F7B795' },
@@ -25,7 +25,7 @@ export const SPOT_LOOKS = {
 /** The line of a trip on each of them. */
 export const WAY = { gulf: { line: '#D43516', edge: '#FFFFFF' }, red: { line: '#FFF3D9', edge: '#5A1508' }, dark: { line: '#FFC24A', edge: '#04120F' } } as const;
 export type SpotLook = keyof typeof SPOT_LOOKS;
-export const spotLook = (colours: string, isDark: boolean): SpotLook => (colours === 'earth' ? 'red' : isDark ? 'dark' : 'gulf');
+export { printLook as spotLook };
 
 /** A poster of a place: land, trees, water and roads in a few flat colours, and no words (its name is under it). */
 export function spotStyle(look: SpotLook): string {
@@ -136,7 +136,7 @@ export async function tripLines(trips: { id: string; activity: string; ended_at:
   return out;
 }
 
-export const useSpotLook = () => spotLook(useApp((s) => s.palette), useTheme().dark);
+export const useSpotLook = () => printLook(useApp((s) => s.palette));
 /** The picture under a key once it is there (null until then, and when there is no reception). */
 function usePicture(key: string, make: () => Promise<string | null>): string | null {
   const [got, setGot] = useState<{ key: string; uri: string } | null>(null);

@@ -39,5 +39,5 @@ test('in every look, water and roads stand apart from the land, and there are no
     expect([look, far(c.land, c.sea) > 40, far(c.land, c.major) > 90]).toEqual([look, true, true]);
     expect(JSON.parse(spotStyle(look)).layers.some((l: { type: string }) => l.type === 'symbol')).toBe(false);
   }
-  expect([spotLook('gulf', false), spotLook('gulf', true), spotLook('earth', false), spotLook('forest', false)]).toEqual(['gulf', 'dark', 'red', 'gulf']);
+  expect([spotLook('gulf'), spotLook('afterdark'), spotLook('earth'), spotLook('forest')]).toEqual(['gulf', 'dark', 'red', 'gulf']);
 });

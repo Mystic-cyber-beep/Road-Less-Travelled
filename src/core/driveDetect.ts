@@ -30,6 +30,8 @@ export interface DetectState {
   /** during a walk: fixes at vehicle speed close together (getting into a car or bus ends the walk) */
   fastInWalk?: number;
   fastInWalkAt?: number;
+  /** the steps say they left on foot (core/onFoot.ts): when, and the steps before the first place was located */
+  foot?: { from: number; steps: number };
 }
 
 export type Decision = 'none' | 'confirm' | 'walk' | 'abandon' | 'end';
@@ -64,7 +66,28 @@ export const DETECT = {
   walkStillRadius: 40,
   /** people pause on walks (a view, a chat): a longer stop ends it */
   walkStopAfter: 8 * 60_000,
+  /** left on foot, by the steps: a dog walk is slow, so it has longer to get away */
+  footPaceMin: 0.25,
+  footTimeout: 12 * 60_000,
+  footStill: 150_000,
 };
+
+/** A check on someone who left on foot: how far they get is measured from the door, from when they set off. */
+export const newFootState = (now: number, door: LonLat, foot: NonNullable<DetectState['foot']>): DetectState => ({ ...newDetectState(now), origin: door, originAt: foot.from, foot });
+
+/**
+ * Walked to the car, then drove: when the driving began. The walk to it is no part of the drive. Null when it can't be told,
+ * or there was next to no walk.
+ */
+export function boarded(fixes: DetectFix[]): number | null {
+  const ok = fixes.filter((f) => f.acc == null || f.acc <= 30);
+  // no speed given: how far apart the places are, less what they could be wrong by
+  const v = (i: number) => (ok[i].speed != null && ok[i].speed! >= 0 ? ok[i].speed!
+    : i ? (haversine([ok[i - 1].lon, ok[i - 1].lat], [ok[i].lon, ok[i].lat]) - ((ok[i].acc ?? 10) + (ok[i - 1].acc ?? 10)) / 2) / Math.max(1, (ok[i].t - ok[i - 1].t) / 1000) : 0);
+  for (let i = 1; i < ok.length - 1; i++)
+    if (v(i) >= 4 && v(i + 1) >= 4) return ok[i - 1].t - fixes[0].t >= 20_000 ? ok[i - 1].t : null;
+  return null;
+}
 
 export function newDetectState(now: number): DetectState {
   return { phase: 'checking', startedAt: now, origin: null, originAt: now, fastFixes: 0, lastFixAt: now, lastPos: null, lastPosAt: now, stillAnchor: null, lastMovingAt: now };
@@ -86,6 +109,7 @@ export function detectStep(s0: DetectState, fixes: DetectFix[], cfg = DETECT, op
     if (!s.stillAnchor) s.stillAnchor = p;
 
     if (s.phase === 'checking') {
+      if (s.foot && haversine(s.stillAnchor, p) > cfg.walkStillRadius) { s.lastMovingAt = f.t; s.stillAnchor = p; }
       if (v != null && v >= cfg.driveSpeed && v < 70) s.fastFixes++;
       const away = haversine(s.origin, p);
       const pace = f.t > s.originAt ? away / ((f.t - s.originAt) / 1000) : 0;
@@ -95,11 +119,13 @@ export function detectStep(s0: DetectState, fixes: DetectFix[], cfg = DETECT, op
         s = { ...s, phase: 'driving', lastMovingAt: f.t, stillAnchor: p, lastPos: p, lastPosAt: f.t };
         return { state: s, decision: 'confirm' };
       }
-      if (opts.walks && s.fastFixes === 0 && away >= cfg.walkAway && f.t - s.originAt >= cfg.walkAfter && pace >= cfg.walkPaceMin && pace <= cfg.walkPaceMax) {
+      if (opts.walks && s.fastFixes === 0 && away >= cfg.walkAway && f.t - s.originAt >= cfg.walkAfter && pace >= (s.foot ? cfg.footPaceMin : cfg.walkPaceMin) && pace <= cfg.walkPaceMax) {
         s = { ...s, phase: 'walking', lastMovingAt: f.t, stillAnchor: p, lastPos: p, lastPosAt: f.t, fastInWalk: 0 };
         return { state: s, decision: 'walk' };
       }
-      if (f.t - s.startedAt > cfg.checkTimeout) return { state: { ...s, lastPos: p, lastPosAt: f.t }, decision: 'abandon' };
+      // on foot, still going, and not back at the door: not over yet
+      const going = !!s.foot && f.t - s.startedAt <= cfg.footTimeout && away > cfg.stillRadius && f.t - s.lastMovingAt < cfg.footStill;
+      if (f.t - s.startedAt > cfg.checkTimeout && !going) return { state: { ...s, lastPos: p, lastPosAt: f.t }, decision: 'abandon' };
     } else if (s.phase === 'walking') {
       // getting into a car or onto a bus ends the walk (the drive is picked up on its own)
       // (a stray fast reading now and then on a long walk is the GPS, not a car)
@@ -128,7 +154,8 @@ export function detectStep(s0: DetectState, fixes: DetectFix[], cfg = DETECT, op
 
 /** With no new fixes (e.g. the app was opened), has the check or journey run out? */
 export function detectIdle(s: DetectState, now: number, cfg = DETECT): Decision {
-  if (s.phase === 'checking') return now - s.startedAt > cfg.checkTimeout + 60_000 ? 'abandon' : 'none';
+  const most = s.foot && now - s.lastFixAt < 120_000 ? cfg.footTimeout : cfg.checkTimeout;
+  if (s.phase === 'checking') return now - s.startedAt > most + 60_000 ? 'abandon' : 'none';
   if (now - s.lastFixAt > cfg.gapEnd) return 'end';
   const stop = s.phase === 'walking' ? cfg.walkStopAfter : cfg.stopAfter;
   return now - s.lastMovingAt >= stop + 60_000 ? 'end' : 'none';

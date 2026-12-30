@@ -188,7 +188,7 @@ export function unsureBands(p: ChasePath, o: number): { line: LonLat[]; m: numbe
  * explain. Such a stop is not shown, so the walk is (with its doubt drawn). One the person has kept, named or changed is theirs, and always stays.
  */
 export function walkedThrough(s: StoryStop & { kept?: boolean }, legs: StoryLeg[]): boolean {
-  if (s.source !== 'found' || s.kept || s.name || s.media.length || s.start == null || s.end == null || !s.lonlat) return false;
+  if (s.source !== 'found' || s.parked || s.kept || s.name || s.media.length || s.start == null || s.end == null || !s.lonlat) return false;
   const leg = legs.find((l) => l.mode === 'walk' && l.points.length > 1 && (s.journeyId ? l.journeyId === s.journeyId : l.start != null && l.end != null && s.start! >= l.start && s.start! <= l.end));
   const p = leg?.points.filter((x) => x.t >= s.start! && x.t <= s.end!) ?? [];
   if (p.length < 6) return false;
