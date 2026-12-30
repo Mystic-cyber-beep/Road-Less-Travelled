@@ -1,13 +1,13 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router, useLocalSearchParams, useNavigation } from 'expo-router';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { AppState, PanResponder, Platform, Pressable, ScrollView, View, useWindowDimensions } from 'react-native';
+import { AccessibilityInfo, AppState, PanResponder, Platform, Pressable, ScrollView, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { TripMap, TripMapHandle, useReduceMotion } from '../../components/TripMap';
 import { TripStopCard } from '../../components/TripStopCard';
 import { Button, IconButton, Row, T } from '../../components/ui';
 import {
-  Chapter, Item, MODE_INFO, Play, SPEEDS, START, Speed, TRAVEL_LABEL, Timeline, advance, buildTimeline, chapterFrom, ended, followZoom, frameAt, goTo, itemAt, openStop, resume, seek, travelOf, viewOf,
+  Chapter, Item, MODE_INFO, Play, SPEEDS, START, Speed, TRAVEL_LABEL, Timeline, advance, buildTimeline, centreFor, chapterFrom, ended, followZoom, frameAt, goTo, itemAt, openStop, resume, seek, travelOf, viewOf,
 } from '../../core/tripStory';
 import { clockAt, dayAt, dayLabel, zoneLabel } from '../../core/tripTime';
 import { useStory } from '../../services/tripStories';
@@ -62,7 +62,7 @@ function Player({ tl, name, demo }: { tl: Timeline; name: string; demo: boolean 
   const [bare, setBare] = useState(false); // full screen, playing, controls away until the screen is touched
   const [list, setList] = useState(false);
   const [follow, setFollow] = useState(true);
-  const [panelH, setPanelH] = useState(200);
+  const [panelH, setPanelH] = useState(200), [topW, setTopW] = useState(0);
   const map = useRef<TripMapHandle>(null);
   const over = ended(tl, s), index = tl.items.length ? itemAt(tl, s.pos) : 0, item = tl.items[index] as Item | undefined, f = frameAt(tl, s.pos);
 
@@ -78,23 +78,30 @@ function Player({ tl, name, demo }: { tl: Timeline; name: string; demo: boolean 
   useEffect(() => { const sub = AppState.addEventListener('change', (x) => { if (x !== 'active') setPlaying(false); }); return () => sub.remove(); }, []);
 
   // ——— where to look
-  const size = { width, height: Math.max(160, height - (bare ? 40 : panelH) - insets.top - 60) };
+  const side = wide ? topW + 12 : 0; // sideways, the words sit on the left and the trip plays beside them
+  const size = { width: width - side, height: Math.max(160, height - (bare ? 40 : panelH) - insets.top - (wide ? 0 : bare ? 50 : 110)) };
   const aim = useCallback((soft: boolean) => {
     if (!item || !follow) return;
-    const jump = still || !soft;
+    const jump = still || !soft, up = ((bare ? 0 : panelH) - insets.top - (wide ? 0 : bare ? 50 : 110)) / 2;
+    const look = (c: [number, number], z: number, ms: number) => map.current?.look(centreFor(c, z, up, side / 2), z, ms, jump);
     // the whole part first when it has no one place: a flight, or both ends of a gap
     const both = item.kind === 'flight' ? item.line : item.kind === 'gap' ? [item.from, item.to].filter((x) => !!x) : null;
-    if (both) { const v = viewOf(both as [number, number][], size, 70, 13); if (v) map.current?.look(v.center, v.zoom, 1200, jump); return; }
-    if (f?.p) map.current?.look(f.p, followZoom(item, speed), 600, jump);
-  }, [item, follow, still, speed, f?.p?.[0], f?.p?.[1], size.width, size.height]);
+    if (both) { const v = viewOf(both as [number, number][], size, 70, 13); if (v) look(v.center, v.zoom, 1200); return; }
+    if (f?.p) look(f.p, followZoom(item, speed), 600);
+  }, [item, follow, still, speed, f?.p?.[0], f?.p?.[1], size.width, size.height, panelH, bare, side]);
   const aimRef = useRef(aim); aimRef.current = aim;
-  useEffect(() => { const id = setTimeout(() => aimRef.current(false), 300); return () => clearTimeout(id); }, [index, follow, speed, wide]);
+  useEffect(() => { const id = setTimeout(() => aimRef.current(false), 300); return () => clearTimeout(id); }, [index, follow, speed, wide, panelH, bare, side]);
   useEffect(() => { if (!on || item?.kind !== 'move') return; const id = setInterval(() => aimRef.current(true), still ? 3000 : 500); return () => clearInterval(id); }, [on, index, still]);
   const jumpTo = (n: Play) => { setS(n); setTimeout(() => aimRef.current(false), 60); };
 
   // ——— full screen: sideways where the phone allows it, and nothing but the trip
   useEffect(() => { nav.setOptions({ orientation: Platform.OS === 'android' ? (full ? 'landscape' : 'default') : undefined, navigationBarHidden: full, statusBarHidden: full } as object); }, [full, nav]);
-  useEffect(() => { if (!full || !on) { setBare(false); return; } const id = setTimeout(() => setBare(true), 3500); return () => clearTimeout(id); }, [full, on]);
+  useEffect(() => { if (!full || !on || bare) { if (!full || !on) setBare(false); return; }
+    let live = true;
+    // controls never disappear under a screen reader
+    const id = setTimeout(() => AccessibilityInfo.isScreenReaderEnabled().then((sr) => { if (live && !sr) setBare(true); }, () => {}), 3500);
+    return () => { live = false; clearTimeout(id); };
+  }, [full, on, bare]);
 
   const play = () => { if (over) { jumpTo(START); setPlaying(true); } else setPlaying((x) => !x); };
   const go = (c: Chapter | null) => { if (c) jumpTo(goTo(tl, c)); };
@@ -137,8 +144,8 @@ function Player({ tl, name, demo }: { tl: Timeline; name: string; demo: boolean 
     <Row gap={10} style={{ alignItems: 'center' }}>
       {info ? <Ionicons name={info.icon as any} size={22} color={t.primary} /> : null}
       <View style={{ flex: 1 }}>
-        <T style={{ fontWeight: '800' }} numberOfLines={big ? 2 : 1}>{leg?.title || info?.label || name}</T>
-        <T variant="small" numberOfLines={2}>{leg && info ? `${info.label} · ${TRAVEL_LABEL[travelOf(leg.mode, leg.role)]}` : ''}</T>
+        <T cap={wide ? 1.2 : 1.5} style={{ fontWeight: '800' }} numberOfLines={2}>{note && !wide ? note.title : leg?.title || info?.label || name}</T>
+        {wide && leg?.title && leg.title.length > 16 ? null : <T variant="small" cap={wide ? 1.2 : 1.5} color={note && !wide ? t.text : undefined}>{note && !wide ? note.text : leg && info ? `${info.label} · ${TRAVEL_LABEL[travelOf(leg.mode, leg.role)]}` : ''}</T>}
       </View>
     </Row>
   );
@@ -150,19 +157,19 @@ function Player({ tl, name, demo }: { tl: Timeline; name: string; demo: boolean 
 
       {/* top: where and when */}
       <View pointerEvents="box-none" style={{ position: 'absolute', top: insets.top + 8, left: insets.left + 12, right: insets.right + 12, gap: 8 }}>
-        <Row gap={8} style={{ alignItems: 'flex-start' }}>
+        <View style={{ flexDirection: 'row', gap: 8, alignItems: 'flex-start', alignSelf: 'flex-start', maxWidth: wide ? 330 : '100%' }} onLayout={(e) => setTopW(Math.round(e.nativeEvent.layout.width))}>
           {bare ? null : <IconButton icon="arrow-back" label="Back" size={52} onPress={() => router.back()} />}
           <View accessible style={[{ flexShrink: 1, backgroundColor: t.overlay, borderRadius: 18, paddingHorizontal: 14, paddingVertical: 8, minHeight: 52, justifyContent: 'center' }, cardShadow(t)]}>
-            {bare ? null : <T style={{ fontWeight: '800' }} numberOfLines={2}>{name}</T>}
-            <T variant="small" color={t.text}>{when || 'Time not recorded'}</T>
-            {zone && !bare ? <T variant="small">{zone}</T> : null}
-            {demo ? <T variant="small" color={t.accentText} style={{ fontWeight: '800' }}>Made up for testing. Not a real trip.</T> : null}
+            {bare || (big && demo) ? null : <T cap={1.4} style={{ fontWeight: '800' }} numberOfLines={big ? 1 : 2}>{name}</T>}
+            <T variant="small" cap={1.5} color={t.text}>{when || 'Time not recorded'}</T>
+            {zone && !bare ? <T variant="small" cap={1.5}>{zone}</T> : null}
+            {demo ? <T variant="small" cap={1.5} color={t.accentText} style={{ fontWeight: '800' }}>Made up for testing. Not a real trip.</T> : null}
           </View>
-        </Row>
-        {note && s.stop == null && !over ? (
-          <View accessibilityLiveRegion="polite" style={[{ alignSelf: 'flex-start', maxWidth: 460, backgroundColor: t.overlay, borderRadius: 18, padding: 14, gap: 2 }, cardShadow(t)]}>
-            <T style={{ fontWeight: '800' }}>{note.title}</T>
-            <T variant="small" color={t.text}>{note.text}</T>
+        </View>
+        {note && (wide || bare) && s.stop == null && !over ? (
+          <View accessibilityLiveRegion="polite" style={[{ alignSelf: 'flex-start', maxWidth: wide ? 320 : 460, backgroundColor: t.overlay, borderRadius: 18, padding: 14, gap: 2 }, cardShadow(t)]}>
+            <T cap={1.3} style={{ fontWeight: '800' }}>{note.title}</T>
+            <T variant="small" cap={1.3} color={t.text}>{note.text}</T>
           </View>
         ) : null}
         {!follow ? <Button title="Follow the trip" icon="navigate" size="sm" kind="secondary" onPress={() => setFollow(true)} style={{ alignSelf: 'flex-start' }} /> : null}
@@ -176,9 +183,9 @@ function Player({ tl, name, demo }: { tl: Timeline; name: string; demo: boolean 
             <>
               <Scrub tl={tl} pos={s.pos} onSeek={(p) => jumpTo(seek(tl, p))} />
               <Row gap={14}>
-                <View style={{ flex: 1 }}>{caption}</View>
+                <View style={{ flex: 1, minWidth: 0 }}>{caption}</View>
                 {controls}
-                <View style={{ flex: 1, alignItems: 'flex-end' }}><Row gap={8}>{speeds}{extras}</Row></View>
+                {speeds}{extras}
               </Row>
             </>
           ) : (

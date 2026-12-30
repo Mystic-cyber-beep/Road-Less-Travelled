@@ -450,3 +450,10 @@ export function takenFrom(exif: Record<string, unknown> | null | undefined, zone
   if (t == null) return null;
   return o ? { at: t - (o[1] === '-' ? -1 : 1) * (+o[2] * 60 + +o[3]) * 60_000, assumed: false } : { at: t, assumed: true };
 }
+
+/** Where to centre the map so that `p` sits `up` pixels above and `right` pixels right of the middle of the screen (controls cover the rest). North is up. */
+export function centreFor(p: LonLat, zoom: number, up: number, right = 0): LonLat {
+  const world = 512 * 2 ** zoom, lat = Math.max(-85, Math.min(85, p[1])) * Math.PI / 180;
+  const y = Math.log(Math.tan(Math.PI / 4 + lat / 2)) - (up / world) * 2 * Math.PI;
+  return [right ? wrap(p[0] - (right / world) * 360) : p[0], Math.max(-85, Math.min(85, (2 * Math.atan(Math.exp(y)) - Math.PI / 2) * 180 / Math.PI))];
+}

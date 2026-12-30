@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
 import React, { useEffect, useRef, useState } from 'react';
-import { Linking, Pressable, ScrollView, View } from 'react-native';
+import { Linking, Pressable, ScrollView, View, useWindowDimensions } from 'react-native';
 import { Media, StoryStop } from '../core/tripStory';
 import { clockAt, dayAt, dayLabel, zoneLabel } from '../core/tripTime';
 import { deviceLocale, fmtDuration, radius, useTheme } from '../theme';
@@ -21,7 +21,8 @@ export function TripStopCard({ stop, n, of, wide, width, height, onCarryOn, last
   const [i, setI] = useState(0);
   useEffect(() => { setI(0); setFull(null); }, [stop.id]);
   const m = stop.media, mins = stop.start != null && stop.end != null ? Math.round((stop.end - stop.start) / 60_000) : 0;
-  const cardW = wide ? Math.min(width - 48, 980) : width - 24, picW = wide ? Math.round(cardW * 0.6) : cardW - 24, picH = wide ? height - 88 : Math.min(picW * 0.75, height * 0.42);
+  const { fontScale } = useWindowDimensions(), said = m.some((x) => x.caption || x.credit);
+  const cardW = wide ? Math.min(width - 48, 980) : width - 24, picW = wide ? Math.round(cardW * 0.6) : cardW - 24, picH = wide ? height - 52 - (said ? 66 * Math.min(fontScale, 1.5) : 0) : Math.min(picW * 0.75, height * 0.42);
   const words = (
     <View style={{ flex: wide ? 1 : undefined, gap: 6, justifyContent: 'center' }}>
       <T variant="eyebrow" color={t.accentText}>{`Stop ${n} of ${of}`}</T>
@@ -76,8 +77,8 @@ function Gallery({ media, width, height, index, onIndex, onOpen, black }: { medi
       </View>
       {!black && m && (m.caption || m.credit) ? (
         <Pressable disabled={!m.creditUrl} onPress={() => m.creditUrl && Linking.openURL(m.creditUrl).catch(() => {})} accessibilityRole={m.creditUrl ? 'link' : undefined} style={{ paddingTop: 6 }}>
-          {m.caption ? <T variant="small" color={t.text}>{m.caption}</T> : null}
-          {m.credit ? <T variant="small">{`Photo: ${m.credit}`}</T> : null}
+          {m.caption ? <T variant="small" cap={1.5} color={t.text} numberOfLines={3}>{m.caption}</T> : null}
+          {m.credit ? <T variant="small" cap={1.5}>{`Photo: ${m.credit}`}</T> : null}
         </Pressable>
       ) : null}
     </View>

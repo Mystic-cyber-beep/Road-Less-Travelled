@@ -1,6 +1,6 @@
 import { LonLat, haversine } from '../geo';
 import {
-  Item, START, StoryLeg, StoryStop, TrackPoint, advance, buildTimeline, chapterFrom, countedOnce, ended, findStops, flightArc, followZoom, frameAt, goTo, goodPoints, inOrder,
+  Item, START, StoryLeg, StoryStop, TrackPoint, advance, buildTimeline, centreFor, chapterFrom, countedOnce, ended, findStops, flightArc, followZoom, frameAt, goTo, goodPoints, inOrder,
   playedOf, resume, seek, splitAtDateLine, totals, travelOf, viewOf,
 } from '../tripStory';
 import { clockAt, dayAt, dayLabel, isZone, toUtc, zoneLabel } from '../tripTime';
@@ -204,4 +204,15 @@ describe('times and zones', () => {
     for (const [d, c] of [['2027-02-30', '10:00'], ['2027-13-01', '10:00'], ['2027-06-04', '25:00'], ['soon', '10:00']]) expect(toUtc(d, c, ADL)).toBeNull();
     expect(isZone('Asia/Makassar')).toBe(true); expect(isZone('Bali')).toBe(false);
   });
+});
+
+test('the map is centred lower down so the traveller shows above the controls', () => {
+  const y = (lat: number) => (1 - Math.log(Math.tan((lat * Math.PI) / 180) + 1 / Math.cos((lat * Math.PI) / 180)) / Math.PI) / 2;
+  for (const p of [[138.7, -34.98], [115.26, -8.5], [15.2, 60]] as LonLat[]) {
+    const c = centreFor(p, 13, 100);
+    expect(c[0]).toBe(p[0]);
+    expect((y(c[1]) - y(p[1])) * 512 * 2 ** 13).toBeCloseTo(100, 3);
+  }
+  expect(centreFor([-179.9, 0], 3, 0, 100)[0]).toBeCloseTo(-179.9 - (100 / 4096) * 360 + 360, 6); // over the date line
+  expect(centreFor([10, -20], 9, 0)[1]).toBeCloseTo(-20, 9);
 });
