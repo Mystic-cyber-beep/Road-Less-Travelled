@@ -40,6 +40,9 @@ function gapWords(i: Extract<Item, { kind: 'gap' }>, workLeftOut: boolean): { ti
   return { title: 'Nothing recorded here', text: long ? `The phone has no record of ${long}. The line starts again where it picked up.` : 'The line starts again where the phone picked it up.' };
 }
 
+/** How long the controls stay while a trip plays: a while longer for somebody who has just touched the screen. */
+const UNTOUCHED = 4500, AFTER_TOUCH = 8000;
+
 /** Watch a trip again: the miniature travels the recorded lines and waits at each stop for you. Made for a phone, or a phone's screen on a TV. */
 export default function PlayTrip() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -86,7 +89,7 @@ function Player({ id, tl, name, demo, outing, work, onWork }: { id: string; tl: 
   const clips = useRef(newClips()).current, reader = useScreenReader(), alone = full || tv;
   const [list, setList] = useState(false), [more, setMore] = useState(false);
   const [wait, setWait] = useState(false), [adding, setAdding] = useState(false); // `wait`: they came to this stop on purpose, so it doesn't go on by itself
-  const [touch, setTouch] = useState(0); // the last time the panel was used, so it never leaves from under a finger
+  const [touch, setTouch] = useState(0), [finger, setFinger] = useState(false); // the last touch anywhere, so the controls never leave from under a finger or straight after one
   const overMap = useMapNight() ? 'light' : 'dark', theme = t.dark ? 'light' : 'dark';
   const black = tv && s.stop != null; // a stop in TV view is a picture on black
   useStatusBar(black ? 'light' : list ? theme : overMap, black ? 'light' : list ? theme : bare || tv ? overMap : 'light');
@@ -141,13 +144,15 @@ function Player({ id, tl, name, demo, outing, work, onWork }: { id: string; tl: 
 
   // ——— full screen: sideways where the phone allows it, and nothing but the trip
   useEffect(() => { nav.setOptions({ orientation: Platform.OS === 'android' ? (alone ? 'landscape' : 'default') : undefined, navigationBarHidden: alone, statusBarHidden: alone } as object); }, [alone, nav]);
+  // a finger whose lifting was never heard of (what it was on had gone) doesn't keep the controls for ever
+  useEffect(() => { if (!finger) return; const id = setTimeout(() => setFinger(false), 15_000); return () => clearTimeout(id); }, [finger]);
   // while it plays there is only the trip: the controls go after a moment, and one touch brings them back
-  useEffect(() => { if (!on || bare) { if (!on) setBare(false); return; }
+  useEffect(() => { if (!on || bare || finger) { if (!on) setBare(false); return; }
     let live = true;
     // controls never disappear under a screen reader
-    const id = setTimeout(() => AccessibilityInfo.isScreenReaderEnabled().then((sr) => { if (live && !sr) setBare(true); }, () => {}), 4500);
+    const id = setTimeout(() => AccessibilityInfo.isScreenReaderEnabled().then((sr) => { if (live && !sr) setBare(true); }, () => {}), touch && Date.now() - touch < 2000 ? AFTER_TOUCH : UNTOUCHED);
     return () => { live = false; clearTimeout(id); };
-  }, [alone, on, bare, touch]);
+  }, [alone, on, bare, touch, finger]);
   // the phone's own Back leaves TV view first, not the whole player
   useEffect(() => { if (!tv) return; const sub = BackHandler.addEventListener('hardwareBackPress', () => { setTv(false); return true; }); return () => sub.remove(); }, [tv]);
   // the screen stays on only in TV view and only while it plays: five minutes at a stop, then the phone's own timeout is back
@@ -155,6 +160,7 @@ function Player({ id, tl, name, demo, outing, work, onWork }: { id: string; tl: 
   useEffect(() => (lit ? holdAwake(s.stop != null ? 5 * 60_000 : undefined) : undefined), [lit, s.stop]);
   useEffect(() => { if (on) setFresh(false); }, [on]);
 
+  const lifted = () => { setFinger(false); setTouch(Date.now()); };
   const play = () => { if (over) { jumpTo(START); setPlaying(true); } else setPlaying((x) => !x); };
   const go = (c: Chapter | null) => { if (c) { setWait(c.kind === 'stop'); jumpTo(goTo(tl, c)); } };
   const legOf = (c: Chapter) => tl.items.find((i) => i.leg.id === c.legId)?.leg;
@@ -210,11 +216,11 @@ function Player({ id, tl, name, demo, outing, work, onWork }: { id: string; tl: 
   );
 
   return (
-    <View style={{ flex: 1, backgroundColor: t.bg }}>
+    <View style={{ flex: 1, backgroundColor: t.bg }} onTouchStart={() => setFinger(true)} onTouchEnd={lifted} onTouchCancel={lifted}>
       {poster ? <PosterTripMap poster={poster} tl={tl} index={index} play={s} speed={speed} mode={leg?.mode ?? 'car'} on={on} still={still} follow={follow} caption={tv || (wide && !bare) || words === name || over ? '' : words} sky={sky} bottom={0} under={bare ? insets.bottom : tv ? tvH + 8 : panelH} inset={insets.left + 18}
-        onTouched={() => { if (follow) setFollow(false); }} onTap={() => { if (bare) setBare(false); else if (on) setBare(true); }} />
+        onTouched={() => { if (follow) setFollow(false); }} onTap={() => setBare(false)} />
       : <TripMap ref={map} tl={tl} index={index} pos={s.pos} here={f?.p ? { p: f.p, heading: f.heading, moving: f.moving && on } : null} mode={leg?.mode ?? 'car'} still={still} stopNow={s.stop} bottom={tv ? (bare ? 0 : tvH + 8) : bare ? 0 : wide ? panelH + 8 : panelH}
-        onTouched={() => { if (follow) setFollow(false); }} onTap={() => { if (bare) setBare(false); else if (on) setBare(true); }} />}
+        onTouched={() => { if (follow) setFollow(false); }} onTap={() => setBare(false)} />}
 
       {tv && !stop ? (
         <TvTitle title={note ? note.title : leg?.title || info?.label || name} when={when.trim() || (note ? '' : 'Time not recorded')} note={note?.text} demo={demo} top={Math.max(16, insets.top + 8)} left={Math.max(TV_EDGE, insets.left + 8)} maxWidth={wide ? Math.round(width * 0.62) : width - 2 * TV_EDGE} />
