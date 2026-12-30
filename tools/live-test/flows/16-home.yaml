@@ -36,6 +36,12 @@ appId: app.roadlesstravelled
 # nothing longer is ever offered as if it fitted the hour
 - assertNotVisible: '(.*\. )?About (1 h [1-9]|[2-9] h).* in all.*'
 - takeScreenshot: 16-one-hour
+# every one of them, when asked for
+- scrollUntilVisible: { element: { id: 'time-all' }, direction: DOWN, centerElement: true, timeout: 30000 }
+- tapOn: { id: 'time-all' }
+- extendedWaitUntil: { visible: 'All .* that fit', timeout: 15000 }
+- assertNotVisible: '(.*\. )?About (1 h [1-9]|[2-9] h).* in all.*'
+- takeScreenshot: 16-all-that-fit
 - runFlow: { file: go.yaml, env: { LINK: 'roadlesstravelled:///discoveries' } }
 - scrollUntilVisible: { element: { id: 'discover/scenic-drives' }, direction: DOWN, centerElement: true, timeout: 30000 }
 - waitForAnimationToEnd: { timeout: 6000 } # places are still arriving above it

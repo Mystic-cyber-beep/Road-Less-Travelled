@@ -221,6 +221,8 @@ export interface OutingCandidate extends Place {
   exploredKmNear: number;
   /** has a reviewed real photo: preferred as a destination */
   photo?: boolean;
+  /** has a photo that would make somebody want to go: these stops come first, so a day is pictures and not drawings */
+  pictured?: boolean;
   /**
    * a curated destination (src/data/curatedPlaces.json): checked by a reviewer, preferred over map-only
    * places. `walkMin`: the reviewed walk from the car park (return), counted in the time there;
@@ -584,6 +586,9 @@ export function buildOutings(from: LonLat, cands: OutingCandidate[], prefs: Outi
   return { outings, searched: named.length, widen, budgetMin: budget, ...(alternative ? { alternative } : {}) };
 }
 
+/** Which stop to leave out first when a day is too long. */
+const worthKeeping = (c: OutingCandidate) => notability(c) + (c.pictured ? 0.6 : 0);
+
 /** The smallest step on the time scale that is at least `min`. */
 const stepAtLeast = (min: number) => BUDGET_STEPS.find((m) => m >= min) ?? MAX_BUDGET;
 
@@ -635,7 +640,7 @@ function oneWayWithin(from: LonLat, finish: LonLat, named: OutingCandidate[], pr
       const quality = APPEAL[c.kind] + chosen + notability(c) + (c.photo ? 0.3 : 0) + (c.curated ? CURATED_BONUS : 0);
       const fresh = prefs.newRoads ? 1 / (1 + c.exploredKmNear / 1.5) : 0.5;
       const cost = detourMin + stayFor(c, prefs, false, budget) + ALLOWANCE_PER_STOP;
-      return { c, t: a.t, offKm: a.offKm, cost, quality, score: quality * 1.4 + fresh * 0.5 - (cost / Math.max(30, spare)) * 0.8 + rand() * (prefs.surprise ? 0.9 : 0.3) };
+      return { c, t: a.t, offKm: a.offKm, cost, quality, score: quality * 1.4 + fresh * 0.5 + (c.pictured ? 0.5 : 0) - (cost / Math.max(30, spare)) * 0.8 + rand() * (prefs.surprise ? 0.9 : 0.3) };
     })
     // on the way: between the ends (a little either side), and a detour the spare time allows
     .filter((x) => x.t > -0.05 && x.t < 1.05 && x.cost <= spare && x.quality >= 0.75)
@@ -658,7 +663,7 @@ function oneWayWithin(from: LonLat, finish: LonLat, named: OutingCandidate[], pr
     let order = bestOrder(from, picked.sort((x, y) => x.t - y.t).map((x) => mk(x.c, x === a)), finish);
     let r = recompute(from, order, finish);
     while (r.totalMin > budget && order.length > 1) {
-      const weakest = [...order].filter((s) => !s.main).sort((x, y) => notability(x.place) - notability(y.place))[0];
+      const weakest = [...order].filter((s) => !s.main).sort((x, y) => worthKeeping(x.place) - worthKeeping(y.place))[0];
       order = bestOrder(from, order.filter((s) => s !== weakest), finish);
       r = recompute(from, order, finish);
     }
@@ -744,7 +749,7 @@ function planWithin(from: LonLat, named: OutingCandidate[], prefs: OutingPrefs, 
       // a café is a reason to go out when a café day is what you asked for
       const chosen = THEMED_KINDS.includes(c.kind) && prefs.interests.some((i) => THEMED_INTERESTS.includes(i) && INTERESTS[i].kinds.includes(c.kind)) ? Math.max(0, 0.8 - APPEAL[c.kind]) : 0;
       const quality = APPEAL[c.kind] + chosen + notability(c) + (c.photo ? 0.3 : 0) + (c.curated ? CURATED_BONUS : 0) + (prefs.diet && c.kind === 'cafe' && c.info.diet?.[DIETS[prefs.diet].tag] === 'only' ? 0.45 : 0);
-      return { c, quality, score: quality * 1.4 + fit * 0.8 + fresh * 0.6 + access + rand() * (prefs.surprise ? 0.9 : 0.35) };
+      return { c, quality, score: quality * 1.4 + fit * 0.8 + fresh * 0.6 + (c.pictured ? 0.5 : 0) + access + rand() * (prefs.surprise ? 0.9 : 0.35) };
     })
     // an ordinary reserve or picnic ground with nothing known about it isn't a reason for an outing
     .filter((a) => a.quality >= 0.75)
@@ -759,7 +764,7 @@ function planWithin(from: LonLat, named: OutingCandidate[], prefs: OutingPrefs, 
     // 2. stops on the way (or near the destination), of a different kind, worth a pause
     const goes = GOES_WITH[a.c.kind];
     const extras = named
-      .filter((c) => !sameStop(c, a.c) && goes.includes(c.kind) && !(prefs.stepFree && c.info.wheelchair === 'no'))
+      .filter((c) => !sameStop(c, a.c) && (goes.includes(c.kind) || (c.kind === 'reserve' && !!c.pictured && !THEMED_KINDS.includes(a.c.kind))) && !(prefs.stepFree && c.info.wheelchair === 'no'))
       // with Hills chosen, stops on the way are in the hills too
       .filter((c) => !prefs.interests.includes('hills') || prefs.interests.length > 1 || hilly(c))
       .map((c) => ({ c, ...along(from, a.c.lonlat, c.lonlat) }))
@@ -768,7 +773,7 @@ function planWithin(from: LonLat, named: OutingCandidate[], prefs: OutingPrefs, 
         // or just past the destination: a short loop on from it
         || (x.t >= 1 && haversine(x.c.lonlat, a.c.lonlat) < Math.max(4000, D * 350))))
       .map((x) => ({ ...x, s: APPEAL[x.c.kind] * 0.6 + notability(x.c) + (prefs.newRoads ? 0.3 / (1 + x.c.exploredKmNear) : 0) - x.offKm * 0.05 + rand() * 0.25
-        + (x.c.kind === 'scenic' && (prefs.interests.includes('scenic') || prefs.interests.includes('hills')) ? 0.6 : 0) + (x.c.photo ? 0.3 : 0) + (x.c.curated ? CURATED_BONUS * 0.8 : 0)
+        + (x.c.kind === 'scenic' && (prefs.interests.includes('scenic') || prefs.interests.includes('hills')) ? 0.6 : 0) + (x.c.photo ? 0.3 : 0) + (x.c.pictured ? 1 : 0) + (x.c.curated ? CURATED_BONUS * 0.8 : 0)
         // a themed day: stops that fit the theme come first (a café is welcome on any of them)
         + (THEMED_KINDS.includes(x.c.kind) && wanted(x.c, prefs) ? 0.8 : 0) }))
       .sort((p, q) => q.s - p.s);
@@ -789,7 +794,7 @@ function planWithin(from: LonLat, named: OutingCandidate[], prefs: OutingPrefs, 
     let r = recompute(from, order);
     // 4. fit the time: drop the weakest extra stops until it fits; skip the destination if it never does
     while (r.totalMin > budget && order.length > 1) {
-      const weakest = [...order].filter((s) => !s.main).sort((x, y) => notability(x.place) - notability(y.place))[0];
+      const weakest = [...order].filter((s) => !s.main).sort((x, y) => worthKeeping(x.place) - worthKeeping(y.place))[0];
       order = bestOrder(from, order.filter((s) => s !== weakest));
       r = recompute(from, order);
     }

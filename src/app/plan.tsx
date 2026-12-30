@@ -1,5 +1,5 @@
 import { Image } from 'expo-image';
-import { Reach, fitsIn, reachNear } from '../services/howLong';
+import { Fits, Reach, fitsIn, reachNear } from '../services/howLong';
 import { Ionicons } from '@expo/vector-icons';
 import { useLocalSearchParams, router } from 'expo-router';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
@@ -13,6 +13,8 @@ import { WandererGate } from '../components/WandererGate';
 import { BigRow, BigTitle, Button, Card, Chip, Row, T } from '../components/ui';
 import { VISIBLE_INTERESTS, isThemedDay, snapBudget, DEFAULT_PREFS, DIETS, Diet, EFFORTS, Effort, INTERESTS, Interest, Outing, OutingPrefs, OutingResult, budgetMinutes, budgetShape, fmtBudget, fmtDuration, normalizePrefs, withBudget } from '../core/outings';
 import { DurationScale } from '../components/DurationScale';
+import { PlaceCard } from '../components/PlaceCard';
+import { roughly } from '../core/headBack';
 
 type When = 'today' | 'tomorrow' | 'sat' | 'sun';
 const WHEN: Record<When, string> = { today: 'Today', tomorrow: 'Tomorrow', sat: 'Saturday', sun: 'Sunday' };
@@ -28,7 +30,7 @@ function dayFor(w: When): number {
 import { PHOTO, SceneId } from '../core/postcard';
 import { PLACE_KINDS } from '../core/places';
 import { isShut } from '../services/closures';
-import { heroOf, usePlaceGallery } from '../services/placeGallery';
+import { goodPhotos } from '../services/placeGallery';
 import { publicSpot } from '../services/stamp';
 import { kvGet, kvSet } from '../data/db';
 import { PlanEnds, SavedOuting, loadPlanEnds, planOutings, rememberPlans, savePlanEnds, useSavedOutings } from '../services/outings';
@@ -62,6 +64,7 @@ function Planner() {
   const [ends, setEndsState] = useState<PlanEnds>({});
   const [here, setHere] = useState<LonLat | null>(null);
   React.useEffect(() => { loadPlanEnds().then((e) => setEndsState(e ?? {})).catch(() => {}); getHere({ ask: false }).then((p) => p && setHere(p)).catch(() => {}); }, []);
+  const [glimpse, setGlimpse] = useState<Fits[]>([]); // nothing for a day out, but enough for a quick look close by
   const setEnds = (e: PlanEnds) => { setEndsState(e); savePlanEnds(e).catch(() => {}); setResult(null); };
   React.useEffect(() => {
     kvGet<Partial<OutingPrefs> | null>('outings:prefs', null).then((p) => {
@@ -74,6 +77,7 @@ function Planner() {
       } else { if (p || asked) setPrefsState(base); setSurprise(!base.interests.length); }
     });
   }, [theme, asked]);
+  const { width } = useWindowDimensions(), quick = () => router.push({ pathname: '/how-long', params: { minutes: String(minutes) } });
   const setPrefs = (p: OutingPrefs) => { setPrefsState(p); kvSet('outings:prefs', p).catch(() => {}); };
 
   const run = async (opts: { shuffle?: boolean; minutes?: number } = {}) => {
@@ -84,6 +88,8 @@ function Planner() {
       if (opts.minutes) setPrefs(use);
       const r = await planOutings({ ...use, surprise: surprise || !!opts.shuffle, day: dayFor(when) }, setBusy, again.current, ends);
       rememberPlans(r.from, r.outings);
+      const mins = r.budgetMin ?? budgetMinutes(use);
+      setGlimpse(!r.outings.length && !r.direct && r.from && mins <= 90 ? fitsIn(await reachNear(r.from), mins).list.slice(0, 3) : []);
       setResult(r);
       setTimeout(() => scroll.current?.scrollTo({ y: Math.max(0, resultsY.current - 12), animated: true }), 250);
     } catch (e: any) {
@@ -194,9 +200,13 @@ function Planner() {
       {result && !busy ? (
         <View style={{ gap: 18 }} onLayout={(e) => { resultsY.current = e.nativeEvent.layout.y; }}>
           <BigTitle max={28} lines={3}>{result.direct?.tooLong ? 'The drive alone is longer than your time'
-            : result.outings.length ? `${result.direct ? 'Stops on the way' : 'Outings worth the trip'} in ${fmtBudget(result.budgetMin ?? budgetMinutes(prefs)).replace(/ /g, '\u00a0')}` : `Nothing worthwhile fits in ${fmtBudget(result.budgetMin ?? budgetMinutes(prefs))}`}</BigTitle>
+            : result.outings.length ? `${result.direct ? 'Stops on the way' : 'Outings worth the trip'} in ${fmtBudget(result.budgetMin ?? budgetMinutes(prefs)).replace(/ /g, '\u00a0')}` : glimpse.length ? 'Enough for a quick look' : `Nothing worthwhile fits in ${fmtBudget(result.budgetMin ?? budgetMinutes(prefs))}`}</BigTitle>
           {result.offline ? <T variant="small" color={t.accent}>We couldn’t look up more places just now, so these use the ones already on your phone.</T> : null}
-          {!result.outings.length ? (
+          {glimpse.length && !result.outings.length ? <>
+            <PlaceCard place={glimpse[0].gem.place} photo={glimpse[0].photo} width={width - 48} line={`About ${roughly(glimpse[0].gem.fit.totalMin)} in all`} onPress={quick} />
+            <Button testID="plan-quick" title="Go now, and be home in time" icon="hourglass-outline" kind="cta" size="lg" onPress={quick} />
+            {result.alternative ? <Button testID="plan-next" title={`Or make it ${fmtBudget(result.alternative.minutes)}`} icon="time-outline" kind="secondary" size="lg" onPress={() => run({ minutes: result.alternative!.minutes })} /> : null}
+          </> : !result.outings.length ? (
             <Card style={{ gap: 12 }}>
               {result.widen.slice(0, result.alternative ? 1 : undefined).map((w) => <T key={w} style={{ fontSize: 16, lineHeight: 23 }}>{w}</T>)}
               {result.alternative ? <>
@@ -237,23 +247,24 @@ function PostcardFan({ minutes }: { minutes: number }) {
   useEffect(() => { let on = true; (async () => { const here = await getHere({ ask: false }), r = here ? await reachNear(here) : null; if (on) setReach(r); })().catch(() => {}); return () => { on = false; }; }, []);
   const cards = useMemo(() => {
     if (!reach) return [];
-    const a = fitsIn(reach, minutes), from = (a.next?.list ?? a.list).filter((f) => f.photo && !bad.includes(f.photo.key)), kinds = new Set<string>(), n = a.next ? 1 : Math.min(5, 1 + (budgetShape(minutes).stops || 0) + (minutes >= 480 ? 1 : 0));
+    const a = fitsIn(reach, minutes), from = (a.next?.list ?? a.list).filter((f) => f.photo && !bad.includes(f.photo.key)), kinds = new Set<string>(), n = a.next ? 1 : Math.min(3, 1 + budgetShape(minutes).stops);
     const mixed = from.filter((f) => !kinds.has(f.gem.place.kind) && kinds.add(f.gem.place.kind));
     return [...mixed, ...from.filter((f) => !mixed.includes(f))].slice(0, n);
   }, [reach, minutes, bad]);
   if (!cards.length) return null;
-  const w = 150, space = Math.min(74, (width - 72 - w) / Math.max(1, cards.length - 1));
+  const w = 158, side = Math.min(82, (width - 72 - w) / 2);
+  // the best one straight on in the middle with its name; the others lean out from behind it
   return (
-    <View accessible accessibilityRole="image" accessibilityLabel={`Places this could reach: ${cards.map((c) => c.gem.place.name).join(', ')}`} style={{ height: 206, alignItems: 'center', justifyContent: 'center' }}>
-      {cards.map((f, i) => {
-        const k = i - (cards.length - 1) / 2;
-        return (
-          <View key={f.gem.place.id} style={{ position: 'absolute', width: w, padding: 7, paddingBottom: 6, backgroundColor: '#FFFDF8', borderRadius: 4, elevation: 4, shadowColor: '#000', shadowOpacity: 0.28, shadowRadius: 5, shadowOffset: { width: 0, height: 2 }, transform: [{ translateX: k * space }, { translateY: Math.abs(k) * 7 }, { rotate: `${k * 6 || -2}deg` }] }}>
-            <Image source={f.photo!.asset ?? { uri: f.photo!.uri }} style={{ width: w - 14, height: 128 }} contentFit="cover" transition={150} onError={() => setBad((b) => [...b, f.photo!.key])} />
-            <T cap={1.1} numberOfLines={1} style={{ fontFamily: 'Caveat_700Bold', fontSize: 18, lineHeight: 24, color: '#2A1410', marginTop: 4 }}>{f.gem.place.name}</T>
+    <View accessible accessibilityRole="image" accessibilityLabel={`Places this could reach: ${cards.map((c) => c.gem.place.name).join(', ')}. ${cards.map((c) => c.photo!.credit).join('. ')}`} style={{ alignItems: 'center', gap: 6 }}>
+      <View style={{ height: 196, width: '100%', alignItems: 'center', justifyContent: 'center' }}>
+        {cards.map((f, i) => ({ f, k: i === 0 ? 0 : i === 1 ? -1 : 1 })).reverse().map(({ f, k }) => (
+          <View key={f.gem.place.id} style={{ position: 'absolute', width: w, padding: 7, paddingBottom: 6, backgroundColor: '#FFFDF8', borderRadius: 4, elevation: k ? 2 : 5, shadowColor: '#000', shadowOpacity: 0.26, shadowRadius: 5, shadowOffset: { width: 0, height: 2 }, transform: [{ translateX: k * side }, { translateY: k ? 8 : 0 }, { rotate: `${k * 7}deg` }, { scale: k ? 0.9 : 1 }] }}>
+            <Image source={f.photo!.asset ?? { uri: f.photo!.uri }} style={{ width: w - 14, height: 132 }} contentFit="cover" transition={150} onError={() => setBad((b) => [...b, f.photo!.key])} />
+            <T cap={1.1} center numberOfLines={1} style={{ fontFamily: 'Caveat_700Bold', fontSize: 20, lineHeight: 26, height: 26, color: '#2A1410', marginTop: 3 }}>{k ? ' ' : f.gem.place.name}</T>
           </View>
-        );
-      })}
+        ))}
+      </View>
+      <T center cap={1.2} style={{ fontSize: 10.5, lineHeight: 14, color: t.muted }}>{`Photos: ${[...new Set(cards.map((c) => c.photo!.short))].join(' · ')}`}</T>
     </View>
   );
 }
@@ -262,7 +273,7 @@ function PostcardFan({ minutes }: { minutes: number }) {
 function budgetNote(min: number, oneWay = false): string {
   if (oneWay) return 'The drive to your finish and any stops all fit in this. Stops are along the way, so there’s no doubling back.';
   const b = budgetShape(min);
-  if (b.maxKm <= 0) return 'Too short to drive anywhere and look around. Plan it, and we’ll say what a little longer would give you.';
+  if (b.maxKm <= 0) return 'Enough for a quick look at somewhere close by.';
   return b.stops ? `Room for one place worth the trip and up to ${b.stops} stop${b.stops > 1 ? 's' : ''} on the way.` : 'Room for one place close by.';
 }
 
@@ -294,7 +305,7 @@ function Toggle({ value, onChange, title, text }: { value: boolean; onChange: (v
 /** A day, as a print: the photo left clean, what it costs you in time by hand, and the whole plan on the back. */
 function OutingCard({ o }: { o: Outing }) {
   const { width } = useWindowDimensions();
-  const main = o.stops.find((s) => s.main)!, place = main.place, hero = heroOf(place, usePlaceGallery(place));
+  const main = o.stops.find((s) => s.main)!, place = main.place, hero = goodPhotos(place)[0] ?? null;
   const open = () => router.push({ pathname: '/outing', params: { plan: o.id } });
   const others = o.stops.length - 1, line = `${fmtDuration(o.totalMin)} all up${others ? `, with ${others === 1 ? 'a stop' : `${others} stops`} on the way` : ''}`;
   const name = place.name ?? o.title;

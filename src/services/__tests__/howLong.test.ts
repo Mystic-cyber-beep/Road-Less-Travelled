@@ -4,6 +4,8 @@ import { UNROUTED_PAD } from '../../core/gemFit';
 import { QUARTER, backByCount, firstBackBy, headBackAt, minutesLeft, roughly } from '../../core/headBack';
 import { fitsIn, fitsNear, forgetReminder, headBack, reachNear, remindMe, stillFits } from '../howLong';
 import { BUDGET_STEPS } from '../../core/outings';
+import { photoTaste } from '../catalogue';
+import { photoName } from '../placeGallery';
 
 const AT: Record<string, LonLat> = { henley: [138.4935, -34.92], semaphore: [138.482, -34.839], stirling: [138.716, -35.0042], glenelg: [138.512, -34.98], sydney: [151.2093, -33.8688], ubud: [115.2625, -8.5069], remote: [134.755, -29.013] };
 const g = globalThis as any, MIN = 60_000, T0 = new Date(2026, 11, 30, 10, 7).getTime();
@@ -15,7 +17,7 @@ test.each(Object.keys(AT).flatMap((k) => [30, 60, 120, 240].map((m) => [k, m] as
     expect(f.gem.verdict).toBe('verified'); if (f.photo) expect(f.photo.credit).toBeTruthy();
     expect(f.gem.fit.totalMin).toBeLessThanOrEqual(m);
     const until = T0 + m * MIN, turn = headBack(f, until);
-    expect(turn + Math.ceil(f.homeMin * UNROUTED_PAD) * MIN).toBeLessThanOrEqual(until - 5 * MIN); // home with a margin
+    expect(turn + Math.ceil(f.homeMin * UNROUTED_PAD) * MIN).toBeLessThanOrEqual(until - (f.gem.fit.parts.buffer <= 2 ? 2 : 5) * MIN); // home with a margin
     expect(turn - T0).toBeGreaterThan(f.gem.driveMin * MIN); // and time to have been there at all
   }
   expect(r.list.map((f) => !f.photo)).toEqual(r.list.map((f) => !f.photo).sort());
@@ -41,9 +43,11 @@ test('dragging the bar: every step answers from what was worked out once, and qu
     expect((performance.now() - began) / BUDGET_STEPS.length).toBeLessThan(40);
   }
 });
-test('half an hour by the beach finds the beach; a quarter of an hour says what a little longer gives; a day goes further out', async () => {
+test('half an hour by the beach finds the beach; a quarter of an hour is a quick look at it; a day goes further out', async () => {
   const r = await reachNear(AT.henley, DAY), [q, half, day] = [15, 30, 480].map((m) => fitsIn(r, m));
-  expect(q.list).toEqual([]); expect(q.next!.minutes).toBeLessThanOrEqual(60);
+  for (const [a, m] of [[q, 15], [half, 30]] as const) for (const f of a.list) { const p = f.gem.fit.parts; expect(p.stay).toBeGreaterThanOrEqual(Math.max(5, p.drive / 2)); expect(p.drive + p.walk + p.stay + p.buffer).toBe(f.gem.fit.totalMin); expect(f.gem.fit.totalMin).toBeLessThanOrEqual(m); }
+  // standing on the sand
+  for (const f of [q, half]) { expect(f.next).toBeNull(); expect(f.list[0].gem.place.name).toBe('Henley Beach'); }
   const far = (a: typeof day) => Math.max(...a.list.slice(0, 6).map((f) => f.gem.fit.totalMin));
   expect(far(day)).toBeGreaterThan(150);
 });
@@ -78,4 +82,14 @@ describe('the reminder', () => {
     await forgetReminder(); expect(g.__notifications).toEqual([]);
   });
   test('never one for a time that has come', async () => { expect(await remindMe({ id: 'a', name: 'x', at: Date.now() + 2 * MIN })).toBe(false); expect(g.__notifications).toEqual([]); });
+});
+test('a dull photo never leads: another photo or the piece of map does, and the best ones come first', async () => {
+  const r = await reachNear(AT.henley, DAY);
+  for (const f of r.all) if (f.photo) expect(photoTaste(photoName(f.photo))).not.toBe('dull');
+  expect(r.all.find((f) => f.gem.place.name === 'Norton Summit Road')?.photo ?? null).toBeNull();
+  for (const m of [60, 120, 240, 480]) { const l = fitsIn(r, m).list, any = l.some((f) => f.photo && photoTaste(photoName(f.photo)) === 'best'); if (any) expect(photoTaste(photoName(l[0].photo!))).toBe('best'); }
+});
+test('a beach they already know is still somewhere to go when nothing new is close enough', async () => {
+  const r = await reachNear(AT.henley, DAY), known = { ...r, all: r.all.map((f) => ({ ...f, been: true })) };
+  expect(fitsIn(known, 15).list[0].gem.place.name).toBe('Henley Beach');
 });
