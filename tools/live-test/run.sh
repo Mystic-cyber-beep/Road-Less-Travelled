@@ -75,6 +75,8 @@ for f in "$HERE"/flows/[0-9]*.yaml; do
   # every part starts from the same place, whatever the one before it did
   curl -s "http://127.0.0.1:8788/reception?on=1" > /dev/null
 done
+# how quick it is, on the phone the walkthrough has filled (Android only: the iPhone simulator runs on the Mac's own speed)
+if [ "$OS" = android ] && { [ -z "${ONLY:-}" ] || [[ " $ONLY " = *" speed "* ]]; } && [ "$FROM" != 17-update ] && ! gone; then bash "$HERE/speed.sh" "$OUT" | tee -a "$OUT/results.txt"; [ "${PIPESTATUS[0]}" = 0 ] || BAD=1; fi
 gone && stopped 17-update
 if [[ "${ONLY:-}" != [0-9]* ]]; then
 # a new version over an old one, last: it replaces this phone's made-up data
