@@ -132,6 +132,8 @@ function AppStack() {
       <Stack.Screen name="search" options={{ headerShown: false, presentation: 'modal', animation: 'fade_from_bottom' }} />
       <Stack.Screen name="journey/[id]" options={{ title: 'Journey' }} />
       <Stack.Screen name="walk/[id]" options={{ headerShown: false, animation: 'fade', ...noPad }} />
+      <Stack.Screen name="left-right/index" options={{ headerShown: false, animation: 'fade', ...noPad }} />
+      <Stack.Screen name="left-right/[id]" options={{ headerShown: false, ...noPad }} />
       <Stack.Screen name="circle" options={{ headerShown: false, ...noPad }} />
       <Stack.Screen name="discovery/[id]" options={{ title: 'Discovery' }} />
       <Stack.Screen name="account" options={{ title: 'Account & backup' }} />

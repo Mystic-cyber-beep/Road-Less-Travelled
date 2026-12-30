@@ -10,6 +10,7 @@ import { photoUrl } from '../../services/sync';
 import { ExploreMap, ExploreMapHandle } from '../../components/ExploreMap';
 import { WalkMap } from '../../components/SmallSteps';
 import { CloseUp, closeUp, isSmall } from '../../services/smallSteps';
+import { wasLeftRight } from '../../services/leftRight';
 import { Ionicons } from '@expo/vector-icons';
 import { BigStat, PurposePill } from '../../components/brand';
 import { PurposeSheet } from '../../components/PurposeSheet';
@@ -37,6 +38,8 @@ export default function JourneyDetail() {
   const [parts, setParts] = useState<Leg[]>([]);
   const [pausedMs, setPausedMs] = useState(0);
   const [close, setClose] = useState<CloseUp | null>(null);
+  const [shape, setShape] = useState(false);
+  useEffect(() => { wasLeftRight(id).then(setShape).catch(() => {}); }, [id]);
   const { width } = useWindowDimensions();
   const [title, setTitle] = useState('');
   const [note, setNote] = useState('');
@@ -99,6 +102,7 @@ export default function JourneyDetail() {
           <T variant="small">{purpose.guessed ? 'Suggested. Tap to tag this trip.' : 'Tap to change'}</T>
         </Row>
       ) : null}
+      {shape ? <Button title="The shape you made" icon="shuffle" kind="cta" onPress={() => router.push(`/left-right/${id}`)} /> : null}
       {close ? <Button title="Walk it again" icon="play" kind="cta" size="lg" onPress={() => router.push(`/walk/${id}`)} /> : SHOW.trips && j.ended_at && j.status !== 'recording' && j.status !== 'paused' ? <Button title="Play" icon="play" kind="secondary" onPress={() => router.push({ pathname: '/trip/play', params: { id: `journey:${id}` } })} /> : null}
       {j.status === 'pending' ? (
         <Card style={{ gap: 10 }}>
