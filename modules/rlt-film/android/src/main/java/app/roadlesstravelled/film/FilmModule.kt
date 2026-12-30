@@ -69,9 +69,9 @@ class FilmModule : Module() {
       while (maxOf(o.outWidth, o.outHeight) / (n * 2) >= 1280) n *= 2
       val b = BitmapFactory.decodeFile(path, BitmapFactory.Options().apply { inSampleSize = n; if (ground) inPreferredConfig = Bitmap.Config.RGB_565 })
       // a map picture comes at the screen's own sharpness: no more of it is kept than the video can show
-      if (ground && b != null) return (if (b.width > 1700) Bitmap.createScaledBitmap(b, 1552, 1552, true) else b).apply { setHasMipMap(true) }
       val turn = when (ExifInterface(path).getAttributeInt(ExifInterface.TAG_ORIENTATION, 0)) { 6 -> 90f; 3 -> 180f; 8 -> 270f; else -> 0f }
-      if (b == null || turn == 0f) b else Bitmap.createBitmap(b, 0, 0, b.width, b.height, Matrix().apply { postRotate(turn) }, true)
+      if (ground && b != null) (if (b.width > 1700) Bitmap.createScaledBitmap(b, 1552, 1552, true) else b).apply { setHasMipMap(true) }
+      else if (b == null || turn == 0f) b else Bitmap.createBitmap(b, 0, 0, b.width, b.height, Matrix().apply { postRotate(turn) }, true)
     } else if (uri.contains(":")) null // nothing is ever fetched
     else {
       val res = ctx.resources

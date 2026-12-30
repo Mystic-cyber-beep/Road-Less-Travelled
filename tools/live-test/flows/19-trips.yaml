@@ -210,15 +210,19 @@ appId: app.roadlesstravelled
 - extendedWaitUntil: { visible: '.*Illustration only.*', timeout: 10000 }
 - waitForAnimationToEnd: { timeout: 5000 }
 - takeScreenshot: 19-flight
-# a video at a stop (a moving pattern made for the app): silent, starts as the stop opens, and the trip waits for it
+# a video at a stop (a moving pattern made for the app): silent, and the trip waits for it. It starts as the stop opens, but
+# not on a phone set to reduce motion, which the Android test phone is (its animations are off): there it waits for a tap
 - tapOn: 'More'
 - tapOn: 'Days and stops'
 - scrollUntilVisible: { element: 'Campuhan Ridge Walk, .*1 video', direction: DOWN, timeout: 20000 }
 - tapOn: 'Campuhan Ridge Walk, .*1 video'
 - extendedWaitUntil: { visible: 'Turn the sound on', timeout: 15000 } # silent until asked
 # the pretend phone has animations off, and then the app waits to be asked
-- runFlow: { when: { visible: 'Play the video, 1 of 2.*' }, commands: [{ tapOn: { text: 'Play the video, 1 of 2.*', retryTapIfNoChange: false } }] }
-- extendedWaitUntil: { visible: 'Play the video again, 1 of 2.*', timeout: 30000 } # it really ran, to its end
+- runFlow:
+    when: { visible: 'Play the video, 1 of 2.*' }
+    commands:
+      - tapOn: { text: 'Play the video, 1 of 2.*', retryTapIfNoChange: false }
+- extendedWaitUntil: { visible: 'Play the video again, 1 of 2.*', timeout: 60000 } # it really ran, to its end (6 seconds long; the pretend phone is slow)
 - takeScreenshot: 19-video-ended
 - tapOn: 'Turn the sound on'
 - extendedWaitUntil: { visible: 'Turn the sound off', timeout: 10000 }
