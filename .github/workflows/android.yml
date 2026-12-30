@@ -5,12 +5,17 @@ on:
     branches: ['**']
     paths-ignore: ['**.md', 'docs/**', 'tools/harvest/**', 'tools/catalogue/**', '.github/workflows/catalogue.yml', '.github/workflows/harvest.yml', '.github/workflows/ios.yml', 'tools/ios/**', 'tools/live-test/**', '.github/workflows/live-test.yml']
   workflow_dispatch:
+    inputs:
+      app_commit:
+        description: 'Only the phone app, built from this checked commit (full SHA), on its own release page (android-beta-…) to look at before it is offered'
+        type: string
+        default: ''
 
 permissions:
   contents: write
 
 concurrency:
-  group: android-${{ github.ref }}
+  group: android-${{ github.ref }}${{ inputs.app_commit && '-beta' || '' }}
   cancel-in-progress: true
 
 jobs:
@@ -18,6 +23,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with: { ref: '${{ inputs.app_commit || github.sha }}' }
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -29,6 +35,7 @@ jobs:
         run: npx jest --ci
 
   privacy:
+    if: ${{ !inputs.app_commit }}
     runs-on: ubuntu-latest
     services:
       postgres:
@@ -73,6 +80,7 @@ jobs:
       RLT_BUILD_NUMBER: ${{ github.run_number }}
     steps:
       - uses: actions/checkout@v4
+        with: { ref: '${{ inputs.app_commit || github.sha }}' }
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -127,10 +135,12 @@ jobs:
       - name: Publish to GitHub Releases
         env:
           GH_TOKEN: ${{ github.token }}
+          APP_COMMIT: ${{ inputs.app_commit }}
         run: |
           TAG="android-latest"
           # a branch build is only a candidate: the download offered to the owner (android-next-…) is never replaced by a push
           if [ "${{ github.ref_name }}" != "main" ]; then TAG="android-candidate-$(echo '${{ github.ref_name }}' | tr '/' '-')"; fi
+          if [ -n "$APP_COMMIT" ]; then TAG="android-beta-$(echo '${{ github.ref_name }}' | tr '/' '-')"; fi
           # create first under a temporary tag, and only then replace the old release, so a refusal
           # from GitHub never leaves the family without a download
           for i in 1 2 3; do
@@ -141,7 +151,7 @@ jobs:
             if gh release create "$TAG-next" "${{ steps.apk.outputs.name }}" \
               --target "$T" \
               --title "Road Less Travelled 1.0.${{ github.run_number }} (${{ github.ref_name }})" \
-              --notes "Android APK built from ${{ github.sha }}. On your phone: open this page, tap the .apk file under Assets, then Install. See the README for step-by-step instructions." \
+              --notes "Android APK built from ${{ inputs.app_commit || github.sha }}. On your phone: open this page, tap the .apk file under Assets, then Install. See the README for step-by-step instructions." \
               $([ "${{ github.ref_name }}" != "main" ] && echo --prerelease); then break; fi
             [ $i = 3 ] && { echo "::error::GitHub refused to create the release (the previous download is kept)"; exit 1; }
             sleep 60
@@ -185,7 +195,7 @@ jobs:
   # rehearsal: Play would refuse it, and it is only kept with this run, never published.
   play:
     needs: test
-    if: github.ref_name != 'main'
+    if: github.ref_name != 'main' && !inputs.app_commit
     runs-on: ubuntu-latest
     timeout-minutes: 75
     env:
@@ -243,7 +253,7 @@ jobs:
     # The phone APK holds ARM code only, which the x86_64 emulator can't run, so this job builds
     # its own x86_64 copy of the app (never published).
     needs: test
-    if: github.ref_name != 'main'
+    if: github.ref_name != 'main' && !inputs.app_commit
     runs-on: ubuntu-latest
     timeout-minutes: 240
     steps:
