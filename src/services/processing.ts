@@ -49,6 +49,9 @@ export async function processJourney(journeyId: string, opts: { quiet?: boolean 
     return 'empty';
   }
 
+  // how far and where are known already: shown now, not as 0 km until the roads have been downloaded
+  await db.runAsync('UPDATE journeys SET distance_m = ?, route = ?, updated_at = ? WHERE id = ?', distance, JSON.stringify(routes), Date.now(), journeyId);
+  bumpData();
   setMsg('Loading road map…');
   // the same cleaned fixes: an old first fix must not name the journey or fetch roads elsewhere
   const all = [...segs.values()].flatMap((pts) => drivenPoints(pts)).filter((p) => p.acc == null || p.acc <= DEFAULT_MATCH.maxAccuracy).map((p) => [p.lon, p.lat] as LonLat);

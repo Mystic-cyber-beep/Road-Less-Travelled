@@ -164,3 +164,24 @@ test('an hour as a passenger with everything else going on: every point once, in
   expect(films).toBeGreaterThan(0);
   expect((await one('SELECT COUNT(*) AS n FROM board_pins')).n).toBe(pins);
 });
+
+test('a drive just finished shows its kilometres and its line while the roads are still being downloaded', async () => {
+  await m.tracking.startJourney('driver');
+  await send(drive(100));
+  const id = (await m.tracking.finishJourney())!, before = g.fetch.getMockImplementation();
+  const waiting: ((v: any) => void)[] = [];
+  g.fetch.mockImplementation((url: string) => (/interpreter/.test(url) ? new Promise((r) => { waiting.push(r); }) : before(url))); // slow reception
+  try {
+    const work = m.processing.processJourney(id);
+    for (let i = 0; i < 300 && !waiting.length; i++) await settle(10);
+    expect(waiting.length).toBeGreaterThan(0);
+    const now = await one('SELECT status, distance_m, route FROM journeys WHERE id = ?', id);
+    expect(now.status).toBe('processing');
+    expect(Math.abs(now.distance_m / (99 * 42) - 1)).toBeLessThan(0.02);
+    expect(JSON.parse(now.route)).toHaveLength(1);
+    g.fetch.mockImplementation(before);
+    for (const r of waiting) r({ ok: true, status: 200, json: async () => ({ elements: [] }) });
+    await work;
+    expect((await one('SELECT distance_m FROM journeys WHERE id = ?', id)).distance_m).toBeCloseTo(now.distance_m, 0);
+  } finally { g.fetch.mockImplementation(before); }
+});
