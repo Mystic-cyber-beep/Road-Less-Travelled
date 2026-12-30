@@ -53,6 +53,7 @@ for f in "$HERE"/flows/[0-9]*.yaml; do
   [[ "${ONLY:-}" = [0-9]* ]] && [ "$n" != 00-setup ] && [[ " $ONLY " != *" $n "* ]] && continue
   [ -n "$FROM" ] && [ "$n" != 00-setup ] && { [ "$FROM" = 17-update ] || [[ "$n" < "$FROM" ]]; } && continue # passed or failed on the first phone
   T0=$(date +%s); AGAIN=
+  [ "$OS$n" = android20-poster-map ] && adb shell dumpsys gfxinfo $ID reset > /dev/null 2>&1
   for try in 1 2; do
   SEEN=$(cat "$OUT/touches.txt" 2>/dev/null | wc -l)
   if timeout 900 maestro "${DEV[@]}" test -e SERVER="$SERVER" -e WHO="$WHO" --debug-output "$OUT/debug/$n" "$f" > "$n.txt" 2>&1; then R=PASS; break; fi
@@ -67,6 +68,11 @@ for f in "$HERE"/flows/[0-9]*.yaml; do
   [ $R = PASS ] || ! gone || stopped "$n"
   [ $R = PASS ] || BAD=1
   echo "$R $n ($(( $(date +%s) - T0 )) s)$AGAIN" | tee -a "$OUT/results.txt"
+  # how smoothly the drive played on the poster map: what the map itself drew, and (Android) what the app's window did
+  if [ "$n" = 20-poster-map ]; then
+    { grep -hoE 'map-frames [^}]*}' "$n.txt" || grep -rhoE 'map-frames [^}]*}' "$OUT/debug/$n"; } 2>/dev/null | sort -u | sed 's/^/  /' | tee -a "$OUT/results.txt"
+    [ "$OS" = android ] && adb shell dumpsys gfxinfo $ID 2>/dev/null | grep -E 'Total frames|Janky frames:|(50|90|95)th percentile' | sed 's/^/  window: /' | tee -a "$OUT/results.txt"
+  fi
   [ $R = PASS ] || { tail -30 "$n.txt"; if [ "$OS" = android ]; then adb exec-out screencap -p > "fail-$n.png"; else xcrun simctl io "$SIM" screenshot "fail-$n.png"; fi
     timeout 200 maestro "${DEV[@]}" test -e WHAT="$n" --debug-output "$OUT/debug/$n-report" "$HERE/flows/report.yaml" > "$n-report.txt" 2>&1; grep -h "after $n" "$n-report.txt" || grep -rhoE "after $n Timings.*" "$OUT/debug/$n-report" | head -1; }
   [ "$R$n" = FAIL00-setup ] && { echo "The app didn't open: nothing else can be checked." | tee -a "$OUT/results.txt"; break; }

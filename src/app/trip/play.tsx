@@ -165,7 +165,7 @@ function Player({ id, tl, name, demo, outing, work, onWork }: { id: string; tl: 
   const zones = useMemo(() => new Set(tl.items.flatMap((i) => [i.leg.startTz, i.leg.endTz])).size, [tl]);
   const clock = f?.t != null && (oneDay || tv || zones > 1) ? clockAt(f.t, f.tz) : '', theDay = oneDay ? '' : f?.t != null ? dayLabel(dayAt(f.t, f.tz), deviceLocale()) : dayNow ? dayLabel(dayNow.day!, deviceLocale()) : '';
   const when = f?.t != null || oneDay || dayNow ? `${oneDay ? '' : dayName}${[theDay, clock].filter(Boolean).join(' · ')}` || ' ' : '';
-  const zone = f?.t != null && zones > 1 ? zoneLabel(f.tz, f.t) : '';
+  const zone = f?.t != null && f.tz !== tl.items[0]?.leg.startTz ? zoneLabel(f.tz, f.t) : '';
   const note = item?.kind === 'gap' ? gapWords(item, !!work && !work.shown) : item?.kind === 'flight' ? { title: `${item.leg.flightNo ? `${item.leg.flightNo} · ` : ''}${item.leg.from?.name} to ${item.leg.to?.name}`, text: 'Illustration only: the curve joins the two airports. The flight itself wasn’t tracked.' }
     : item?.leg.source === 'restored' ? { title: 'From a backup', text: 'The route came back without its times, so the pace shown is even, not real.' } : null;
   const big = fontScale > 1.3;
@@ -204,7 +204,7 @@ function Player({ id, tl, name, demo, outing, work, onWork }: { id: string; tl: 
 
   return (
     <View style={{ flex: 1, backgroundColor: t.bg }}>
-      {poster ? <PosterTripMap poster={poster} tl={tl} index={index} play={s} speed={speed} mode={leg?.mode ?? 'car'} on={on} still={still} follow={follow} caption={tv ? '' : wide && !bare ? '' : over ? name : words} sky={sky} bottom={0} under={bare ? insets.bottom : tv ? tvH + 8 : panelH} inset={insets.left + 18}
+      {poster ? <PosterTripMap poster={poster} tl={tl} index={index} play={s} speed={speed} mode={leg?.mode ?? 'car'} on={on} still={still} follow={follow} caption={tv || (wide && !bare) || words === name || over ? '' : words} sky={sky} bottom={0} under={bare ? insets.bottom : tv ? tvH + 8 : panelH} inset={insets.left + 18}
         onTouched={() => { if (follow) setFollow(false); }} onTap={() => { if (bare) setBare(false); else if (on) setBare(true); }} />
       : <TripMap ref={map} tl={tl} index={index} pos={s.pos} here={f?.p ? { p: f.p, heading: f.heading, moving: f.moving && on } : null} mode={leg?.mode ?? 'car'} still={still} stopNow={s.stop} bottom={tv ? (bare ? 0 : tvH + 8) : bare ? 0 : wide ? panelH + 8 : panelH}
         onTouched={() => { if (follow) setFollow(false); }} onTap={() => { if (bare) setBare(false); else if (on) setBare(true); }} />}
@@ -243,8 +243,8 @@ function Player({ id, tl, name, demo, outing, work, onWork }: { id: string; tl: 
       <Sheet visible={more} onClose={() => setMore(false)} title={name}>
         <ScrollView contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 10 }}>
           <Row gap={10} style={{ marginBottom: 6 }}>
-            <Button title="Back a stop" icon="play-skip-back" kind="secondary" onPress={back} style={{ flex: 1, paddingHorizontal: 8 }} />
-            <Button title="Next stop" icon="play-skip-forward" kind="secondary" onPress={next} style={{ flex: 1, paddingHorizontal: 8 }} />
+            <Button title="Back a stop" icon="play-skip-back" kind="secondary" onPress={then(back)} style={{ flex: 1, paddingHorizontal: 8 }} />
+            <Button title="Next stop" icon="play-skip-forward" kind="secondary" onPress={then(next)} style={{ flex: 1, paddingHorizontal: 8 }} />
           </Row>
           <BigRow icon="list" title={outing ? 'Journeys and stops' : 'Days and stops'} onPress={then(() => setList(true))} />
           <BigRow icon="tv-outline" title="TV view" sub="Big words, nothing else on the screen" onPress={then(toTv)} />
