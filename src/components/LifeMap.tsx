@@ -7,6 +7,7 @@ import { WALK_COLOR } from '../core/walk';
 import { LifeDay, LifeRoute } from '../services/today';
 import { useMapStyle } from '../services/mapStyle';
 import { useTheme } from '../theme';
+import { MapCredit } from './Sky';
 import { MapSource } from './MapSource';
 import { TRAVEL_COLOR } from './TripMap';
 import { T } from './ui';
@@ -56,7 +57,7 @@ export const LifeMap = memo(function LifeMap({ routes, day, fresh, start, end, i
   const casing = poster?.look.travelEdge ?? ink.casing;
   const mine = ['all', ['>=', ['get', 'at'], start], ['<', ['get', 'at'], isDay ? start : cut]] as any;
   return (
-    <Map style={{ flex: 1 }} mapStyle={mapStyle} logo={false} attribution={false} compass={false} scaleBar={false}
+    <><Map style={{ flex: 1 }} mapStyle={mapStyle} logo={false} attribution={false} compass={false} scaleBar={false}
       dragPan={false} touchZoom={false} doubleTapZoom={false} touchRotate={false} touchPitch={false} onDidFailLoadingMap={onDidFailLoadingMap}>
       <Camera ref={cam} initialViewState={first} />
       <MapSource id="life-new" data={neu}>
@@ -75,7 +76,7 @@ export const LifeMap = memo(function LifeMap({ routes, day, fresh, start, end, i
         <Marker key={`${s.at}-${i}`} id={`life-stop-${i}`} lngLat={s.lonlat} anchor="center"><View style={{ width: 18, height: 18, borderRadius: 9, borderWidth: 4, borderColor: '#FFF1DC', backgroundColor: t.text }} /></Marker>
       ) : null)) : null}
       {pins.map((p) => <Marker key={p.id} id={`life-photo-${p.id}`} lngLat={p.lonlat} anchor="bottom"><Pin p={p} /></Marker>)}
-    </Map>
+    </Map><MapCredit bottom={2} /></>
   );
 });
 

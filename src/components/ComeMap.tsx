@@ -6,6 +6,7 @@ import { LonLat, haversine } from '../core/geo';
 import { centreFor, viewOf } from '../core/tripStory';
 import { useMapStyle } from '../services/mapStyle';
 import { useTheme } from '../theme';
+import { MapCredit } from './Sky';
 import { MarkerBadge } from './LiveParts';
 import { MapSource } from './MapSource';
 import { useReduceMotion } from './TripMap';
@@ -46,7 +47,7 @@ export function ComeMap({ spot, car, top, bottom, onMove }: { spot: Standing; ca
     <View style={{ flex: 1, backgroundColor: t.cardAlt }} onLayout={(e: LayoutChangeEvent) => { const { width, height } = e.nativeEvent.layout; if (width !== size.width || height !== size.height) setSize({ width, height }); }}
       accessible accessibilityRole="image" accessibilityLabel={`Map. ${spot.label} ${car ? `and ${car.label}` : ''}`}>
       {first.current ? (
-        <Map style={{ flex: 1 }} mapStyle={mapStyle} logo={false} attribution={false} compass={false} scaleBar={false} touchRotate={false} touchPitch={false}
+        <><Map style={{ flex: 1 }} mapStyle={mapStyle} logo={false} attribution={false} compass={false} scaleBar={false} touchRotate={false} touchPitch={false}
           onDidFailLoadingMap={onDidFailLoadingMap} onRegionWillChange={(e) => { if (e.nativeEvent.userInteraction) { setHand(true); onMove?.(true); } }}>
           <Camera ref={cam} initialViewState={first.current} />
           <MapSource id="come-ring" data={ring}>
@@ -58,6 +59,7 @@ export function ComeMap({ spot, car, top, bottom, onMove }: { spot: Standing; ca
           {car ? <Marker id="come-car" lngLat={car.p} anchor="center"><Someone marker={car.marker} color={car.color} label={car.label} old={car.old} size={48} /></Marker> : null}
           <Marker id="come-spot" lngLat={spot.p} anchor="bottom"><Someone marker={spot.marker} color={spot.color} label={spot.label} old={spot.old} size={62} waves={!still && !spot.old} standing /></Marker>
         </Map>
+        <MapCredit bottom={bottom + 4} /></>
       ) : null}
     </View>
   );

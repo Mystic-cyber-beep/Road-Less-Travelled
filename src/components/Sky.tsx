@@ -2,9 +2,11 @@ import { LinearGradient } from 'expo-linear-gradient';
 import React, { ReactNode } from 'react';
 import { LayoutChangeEvent, View } from 'react-native';
 import { Look, lookOf } from '../core/posterMap';
+import { useMapStyle } from '../services/mapStyle';
 import { usePoster } from '../services/posterMap';
 import { useTheme } from '../theme';
 import { useStatusBar } from './brand';
+import { T } from './ui';
 
 /** The poster look for a page's sky: the map's own, or the nearest one when the everyday map was chosen. */
 export function useLook(): Look { const p = usePoster(), dark = useTheme().dark; return p?.look ?? lookOf(dark ? 'dark' : 'gulf'); }
@@ -17,6 +19,16 @@ export function Sky({ look, height, children, onLayout }: { look: Look; /** how 
     <View pointerEvents="box-none" onLayout={onLayout} style={{ position: 'absolute', left: 0, right: 0, top: 0, height, paddingBottom: height ? 0 : 56 }}>
       <LinearGradient pointerEvents="none" colors={[a, b, c, `${c}00`]} locations={[0, 0.42, 0.72, 1]} style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 }} />
       {children}
+    </View>
+  );
+}
+
+/** Who the map comes from: its licence asks for this on every map, where it can be read. */
+export function MapCredit({ bottom }: { bottom: number }) {
+  const ink = useMapStyle().ink;
+  return (
+    <View pointerEvents="none" style={{ position: 'absolute', right: 6, bottom, borderRadius: 4, paddingHorizontal: 4, backgroundColor: ink.night ? '#0B1F1CB3' : '#FFF8E8B3' }}>
+      <T cap={1.2} style={{ fontSize: 11, lineHeight: 14 }} color={ink.night ? '#F5F0E6' : '#17302F'}>© OpenStreetMap, OpenMapTiles, OpenFreeMap</T>
     </View>
   );
 }
