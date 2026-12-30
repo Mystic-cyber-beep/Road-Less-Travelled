@@ -1,0 +1,90 @@
+import { useSyncExternalStore } from 'react';
+import { LonLat } from '../core/geo';
+import { Watch, movingUntil, newWatch, stepWatch } from '../core/moving';
+import { NavFix, NavState, NavView, RoutePlan, asked, newNav, planOf, rerouted, stepNav, viewNav, wantsRoute } from '../core/navigation';
+import { Route } from '../core/navigation';
+import { NoRoute, RouteProvider, getRoute, routeProvider } from './routing';
+
+/**
+ * One trip being followed, while its screen is open. It listens to the phone's position by itself: it
+ * doesn't start, stop or read a recording, and a recording doesn't know about it. The route stays on the
+ * phone (in memory only) whatever happens to the signal, and is forgotten when guidance ends.
+ */
+export interface Trip { name: string; /** a checked car park or entrance, or the place itself */ to: LonLat; /** what the arrival point is, when it was checked */ arrival?: string }
+export interface Guidance {
+  trip: Trip; plan: RoutePlan; nav: NavState; view: NavView;
+  /** the car is moving: nothing on the screen can be pressed */
+  moving: boolean;
+  /** what happened to the last new route asked for */
+  again: 'no' | 'asking' | 'failed' | 'new';
+  problem: string | null;
+}
+let g: Guidance | null = null, watch: Watch = newWatch(), last: NavFix | null = null, stopWatching: (() => void) | null = null;
+let asking: AbortController | null = null, by: RouteProvider | null = null;
+const subs = new Set<() => void>();
+const set = (x: Guidance | null) => { g = x; subs.forEach((f) => f()); };
+export const guidance = () => g;
+export const useGuidance = () => useSyncExternalStore((f) => { subs.add(f); return () => { subs.delete(f); }; }, guidance, guidance);
+
+export function startGuidance(trip: Trip, route: Route, provider: RouteProvider | null = routeProvider(), now = Date.now()): void {
+  endGuidance();
+  const plan = planOf(route, trip.to), nav = newNav();
+  by = provider; watch = newWatch(); last = null;
+  set({ trip, plan, nav, view: viewNav(plan, nav, now), moving: false, again: 'no', problem: null });
+  listen();
+}
+export function endGuidance(): void {
+  stopWatching?.(); stopWatching = null;
+  asking?.abort(); asking = null;
+  if (g) set(null);
+}
+
+function listen() {
+  let over = false, sub: { remove(): void } | null = null;
+  const timer = setInterval(() => tick(Date.now()), 1000);
+  (timer as any).unref?.();
+  stopWatching = () => { over = true; clearInterval(timer); sub?.remove(); };
+  const L = require('expo-location') as typeof import('expo-location');
+  L.watchPositionAsync({ accuracy: L.Accuracy.BestForNavigation, timeInterval: 1000, distanceInterval: 0 }, (l) => {
+    if (!over) onFix({ t: l.timestamp, lonlat: [l.coords.longitude, l.coords.latitude], acc: l.coords.accuracy ?? null, speed: l.coords.speed != null && l.coords.speed >= 0 ? l.coords.speed : null, heading: l.coords.heading != null && l.coords.heading >= 0 ? l.coords.heading : null });
+  }).then((x) => { if (over) x.remove(); else sub = x; }).catch(() => { if (!over && g) set({ ...g, problem: 'This phone isn’t giving the app its position. Check that location is on and allowed.' }); });
+}
+
+export function onFix(f: NavFix, now = Date.now()): void {
+  if (!g) return;
+  watch = stepWatch(watch, { t: f.t, lat: f.lonlat[1], lon: f.lonlat[0], speed: f.speed, acc: f.acc });
+  last = f;
+  const nav = stepNav(g.plan, g.nav, f);
+  g = { ...g, nav, problem: null, again: nav.phase === 'following' && g.again === 'failed' ? 'no' : g.again };
+  tick(now);
+}
+/** Time passing with no reading is news too: the position shown gets old. */
+export function tick(now: number): void {
+  if (!g) return;
+  set({ ...g, view: viewNav(g.plan, g.nav, now), moving: now < movingUntil(watch.fastAt, last?.t ?? null) });
+  if (by && last && !asking && wantsRoute(g.nav, now)) reroute(last, now);
+}
+
+async function reroute(f: NavFix, now: number) {
+  const from = g!, ctrl = (asking = new AbortController());
+  set({ ...from, nav: asked(from.nav, now), again: 'asking' });
+  try {
+    const route = await getRoute({ from: f.lonlat, to: from.trip.to, heading: (f.speed ?? 0) > 3 ? f.heading : null }, ctrl.signal, by);
+    if (ctrl.signal.aborted || !g) return;
+    // back on the old route while waiting for the answer: keep it
+    if (g.nav.phase !== 'off') { set({ ...g, again: 'no' }); return; }
+    const plan = planOf(route, g.trip.to), nav = rerouted(g.nav, now);
+    set({ ...g, plan, nav, view: viewNav(plan, nav, now), again: 'new' });
+  } catch {
+    if (!ctrl.signal.aborted && g) set({ ...g, again: 'failed' }); // the route already here stays
+  } finally { if (asking === ctrl) asking = null; }
+}
+
+/** In plain words, for the preview. */
+export const whyNoRoute = (e: unknown): string => {
+  const why = e instanceof NoRoute ? e.why : 'offline';
+  return why === 'nobody' ? 'This build has no route service, so it can’t show you the way itself.'
+    : why === 'none' ? 'No driving route was found to this place.'
+      : why === 'bad' ? 'The route service’s answer didn’t make sense, so it isn’t shown.'
+        : 'The route service can’t be reached just now.';
+};

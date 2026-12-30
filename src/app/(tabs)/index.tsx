@@ -1,4 +1,4 @@
-import { SHOW } from '../../config/release';
+import { NAVIGATION, SHOW } from '../../config/release';
 import { LiveMember, LiveSession, visible } from '../../core/live';
 import { PersonSheet } from '../../components/LiveParts';
 import { useDriverLocked } from '../../hooks/useDriverLocked';
@@ -700,6 +700,7 @@ function PanelView({ panel, setPanel, destination, wander, onSurprise, onExplore
             <Button title="Navigate" icon="navigate" style={{ flex: 1 }} onPress={() => { openDirections(destination.lonlat); }} />
             <Button title="Explore route" icon="git-branch" kind="accent" style={{ flex: 1 }} loading={routeLoading} onPress={onExploreRoute} />
           </Row>
+          {NAVIGATION && !wander ? <Button title="Show the way here (test)" icon="map" kind="ghost" onPress={() => router.push('/nav/preview')} /> : null}
         </View>
       );
     case 'route': {

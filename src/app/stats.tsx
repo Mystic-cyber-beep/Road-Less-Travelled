@@ -21,6 +21,9 @@ import { PURPOSES, PURPOSE_ORDER, Purpose, effectivePurpose } from '../core/purp
 import { purposeTotals } from '../services/journal';
 import { usersForView } from '../services/roadLayer';
 import { Area, areaAt, reverseGeocode, searchAreas } from '../services/geocode';
+import { called } from '../core/placeMatch';
+import { spellingsFor } from '../core/townNames';
+import { SearchHelp } from '../components/SearchHelp';
 import { getHere } from '../services/exploreActions';
 import { PersonStats, areaExploration, checkAchievements, familyStats, personStats, snapshot } from '../services/stats';
 import { useApp } from '../state/store';
@@ -297,6 +300,7 @@ function AreaCard() {
   const measure = async (a: Area, w = who) => {
     setArea(a);
     setOptions([]);
+    setAsked(null);
     setResult(null);
     setBusy('Measuring roads in ' + a.name + '… (large areas can take a minute)');
     try {
@@ -307,6 +311,20 @@ function AreaCard() {
     } finally {
       setBusy(null);
     }
+  };
+
+  const [asked, setAsked] = useState<{ note: string | null; offline?: boolean; spellings: string[] } | null>(null);
+  /** only from the search key or a button: these areas come from a service that mustn't be asked as someone types */
+  const findAreas = async (text: string) => {
+    if (text.trim().length < 2) return;
+    setBusy('Searching…'); setAsked(null); setOptions([]);
+    try {
+      const list = await searchAreas(text.trim(), { pressed: true });
+      const sure = called(text, list.map((o) => o.name)), other = sure ? [] : spellingsFor(text).filter((x) => !called(x, list.map((o) => o.name)));
+      setOptions(list);
+      setAsked({ spellings: other, note: !list.length ? `No area found for “${text.trim()}”. Check the spelling, or add the state or country.` : sure ? null : `Nothing called exactly “${text.trim()}”. Is it one of these?` });
+    } catch { setAsked({ note: 'Can’t reach the map search. Check your connection and try again.', offline: true, spellings: [] }); }
+    setBusy(null);
   };
 
   const quick = async (label: string, fn: () => Promise<Area | null>) => {
@@ -330,11 +348,12 @@ function AreaCard() {
             const h = await getHere();
             const r = h ? await reverseGeocode(h) : null;
             if (!r?.state) return null;
-            return (await searchAreas([r.state, r.country].filter(Boolean).join(', ')))[0] ?? null;
+            return (await searchAreas([r.state, r.country].filter(Boolean).join(', '), { pressed: true }))[0] ?? null;
           })} />
         </Row>
         <Input value={q} onChangeText={setQ} placeholder="Search a suburb, town, region or state" returnKeyType="search"
-          onSubmitEditing={async () => { if (q.trim().length < 2) return; setBusy('Searching…'); try { setOptions(await searchAreas(q)); } catch {} setBusy(null); }} />
+          onSubmitEditing={() => findAreas(q)} />
+        <SearchHelp note={asked?.note ?? null} offline={asked?.offline} spellings={asked?.spellings ?? []} onRetry={() => findAreas(q)} onSpelling={(x) => { setQ(x); findAreas(x); }} />
         {options.map((o) => (
           <Pressable key={o.relationId} onPress={() => measure(o)} style={{ paddingVertical: 6 }}>
             <T style={{ fontWeight: '600' }}>{o.name}</T>

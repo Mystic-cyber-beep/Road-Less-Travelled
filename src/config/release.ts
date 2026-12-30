@@ -23,3 +23,10 @@ export const SHOW = {
   /** features listed as "planned" */
   planned: !STORE,
 } as const;
+
+/**
+ * Directions inside the app (src/services/routing.ts, src/app/nav): a prototype, never tried on a road.
+ * Only in a test build made with EXPO_PUBLIC_NAVIGATION=1, so not in the family's ordinary builds and
+ * never in one for the stores. Waze, Google Maps and Apple Maps are what everyone else gets.
+ */
+export const NAVIGATION = !STORE && process.env.EXPO_PUBLIC_NAVIGATION === '1';

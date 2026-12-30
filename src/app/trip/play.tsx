@@ -160,18 +160,13 @@ function Player({ tl, name, demo }: { tl: Timeline; name: string; demo: boolean 
         <View style={{ flexDirection: 'row', gap: 8, alignItems: 'flex-start', alignSelf: 'flex-start', maxWidth: wide ? 330 : '100%' }} onLayout={(e) => setTopW(Math.round(e.nativeEvent.layout.width))}>
           {bare ? null : <IconButton icon="arrow-back" label="Back" size={52} onPress={() => router.back()} />}
           <View accessible style={[{ flexShrink: 1, backgroundColor: t.overlay, borderRadius: 18, paddingHorizontal: 14, paddingVertical: 8, minHeight: 52, justifyContent: 'center' }, cardShadow(t)]}>
-            {bare || (big && demo) ? null : <T cap={1.4} style={{ fontWeight: '800' }} numberOfLines={big ? 1 : 2}>{name}</T>}
+            {bare || (big && demo) || (note && wide) ? null : <T cap={1.4} style={{ fontWeight: '800' }} numberOfLines={big ? 1 : 2}>{name}</T>}
             <T variant="small" cap={1.5} color={t.text}>{when || 'Time not recorded'}</T>
-            {zone && !bare ? <T variant="small" cap={1.5}>{zone}</T> : null}
+            {zone && !bare && !(note && wide) ? <T variant="small" cap={1.5}>{zone}</T> : null}
+            {note && (wide || bare) && s.stop == null && !over ? <T variant="small" cap={1.3} color={t.text} accessibilityLiveRegion="polite"><T variant="small" cap={1.3} color={t.text} style={{ fontWeight: '800' }}>{`${note.title}. `}</T>{note.text}</T> : null}
             {demo ? <T variant="small" cap={1.5} color={t.accentText} style={{ fontWeight: '800' }}>Made up for testing. Not a real trip.</T> : null}
           </View>
         </View>
-        {note && (wide || bare) && s.stop == null && !over ? (
-          <View accessibilityLiveRegion="polite" style={[{ alignSelf: 'flex-start', maxWidth: wide ? 320 : 460, backgroundColor: t.overlay, borderRadius: 18, padding: 14, gap: 2 }, cardShadow(t)]}>
-            <T cap={1.3} style={{ fontWeight: '800' }}>{note.title}</T>
-            <T variant="small" cap={1.3} color={t.text}>{note.text}</T>
-          </View>
-        ) : null}
         {!follow ? <Button title="Follow the trip" icon="navigate" size="sm" kind="secondary" onPress={() => setFollow(true)} style={{ alignSelf: 'flex-start' }} /> : null}
       </View>
 
