@@ -14,7 +14,9 @@ import { Trip, startGuidance, whyNoRoute } from '../../services/guidance';
 import { openDirections } from '../../services/navigation';
 import { realPlace } from '../../core/navApps';
 import { NoRoute, RoutePrefs, getRoute, routeProvider } from '../../services/routing';
+import { placeFromParam } from '../../services/placeGallery';
 import { useDriverLocked } from '../../hooks/useDriverLocked';
+import { hasVoice } from '../../services/voice';
 import { useApp } from '../../state/store';
 import { fmtDuration, fmtKm, fmtShort, useTheme } from '../../theme';
 
@@ -29,7 +31,7 @@ export default function RoutePreview() {
   const insets = useSafeAreaInsets();
   const onMap = useApp((s) => s.destination);
   // "Take me there" says where; otherwise the place chosen on the map
-  const q = useLocalSearchParams<{ lat?: string; lon?: string; name?: string; walk?: string; arrival?: string }>();
+  const q = useLocalSearchParams<{ lat?: string; lon?: string; name?: string; walk?: string; arrival?: string; place?: string }>();
   const chosen = useMemo((): { name: string; detail?: string; lonlat: LonLat; arrival?: string } | null => {
     const at: LonLat = [Number(q.lon ?? NaN), Number(q.lat ?? NaN)];
     return realPlace(at) ? { name: q.name || 'the place you chose', lonlat: at, arrival: q.arrival } : onMap;
@@ -38,9 +40,10 @@ export default function RoutePreview() {
   const [turns, setTurns] = useState(false);
   const [got, setGot] = useState<string | null>(null);
   const locked = useDriverLocked();
-  const poster = useGuidePoster(), { height } = useWindowDimensions();
+  const { height } = useWindowDimensions(), poster = useGuidePoster(chosen?.lonlat);
   const [prefs, setPrefs] = useState<RoutePrefs>({});
   const [more, setMore] = useState(false);
+  const place = useMemo(() => placeFromParam(q.place), [q.place]);
   const by = useMemo(() => routeProvider(), []);
   const [route, setRoute] = useState<Route | null>(null);
   const [busy, setBusy] = useState(false);
@@ -111,7 +114,7 @@ export default function RoutePreview() {
           {by?.onPhone && !walk ? <Chip big icon="trail-sign" label="Dirt roads welcome" selected={!!prefs.dirt} onPress={() => like({ ...prefs, dirt: !prefs.dirt })} /> : null}
         </Row>
         {prefs.dirt && !walk ? <T variant="small">Dirt can be rough, or closed after rain. The map can’t see today’s surface, so turn back if it doesn’t suit your car.</T> : null}
-        {route ? <Button title="Start" icon="navigate" size="lg" onPress={() => { startGuidance({ ...trip, prefs }, route, { by, auto }); router.push('/nav/guide'); }} /> : null}
+        {route ? <Button title="Start" icon="navigate" size="lg" onPress={() => { startGuidance({ ...trip, prefs, ...(place ? { place } : {}) }, route, { by, auto }); router.push('/nav/guide'); }} /> : null}
         {route ? (
           <View style={{ gap: 8 }}>
             <Button title={turns ? 'Hide the turns' : `See the ${route.steps.length} steps`} icon="list" size="sm" kind="ghost" onPress={() => setTurns(!turns)} />
@@ -144,7 +147,7 @@ export default function RoutePreview() {
           trip.arrival ? null : 'We haven’t checked where to park or enter.',
           by?.onPhone ? 'The phone works the way out itself, so nobody is told where you are or where you’re going. Roads it doesn’t have yet come from OpenStreetMap, which sees only the area.' : null,
           by?.onPhone ? 'Leave the route and it finds a new way by itself, even with no reception.' : null,
-          'Directions are spoken by your phone and the screen stays on, which uses battery.',
+          hasVoice() ? 'Directions are spoken by your phone and the screen stays on, which uses battery.' : 'This build has no voice yet. The screen stays on, which uses battery.',
           route ? `Route by ${route.by}. ${route.credit}.` : 'Map © OpenStreetMap contributors.',
         ].filter(Boolean).map((x) => <T key={x} variant="small">{x}</T>)}</View> : null}
         <Button title="Open in Waze, Google or Apple" icon="open-outline" kind="secondary" onPress={() => { openDirections(trip.to, { ask: true, elsewhere: true, walk, names: [trip.name] }); }} />

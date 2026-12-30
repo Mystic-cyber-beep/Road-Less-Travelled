@@ -364,3 +364,16 @@ describe('kept apart from everything else', () => {
     expect(read('src/app/nav/preview.tsx')).toMatch(/\[auto, setAuto\] = useState\(false\)/);
   });
 });
+
+test('the phone’s clock put back an hour on the way: readings still count', async () => {
+  let give: (l: any) => void = () => {}; const real = Date.now;
+  require('expo-location').watchPositionAsync = async (_: unknown, f: typeof give) => { give = f; return { remove: () => {} }; };
+  startGuidance({ name: 'Made-up Falls', to: TO }, plan().route, { by: null });
+  const at = (p: LonLat, stamp: number) => give({ timestamp: stamp, coords: { longitude: p[0], latitude: p[1], accuracy: 5, speed: 10, heading: 0 } });
+  const [a, b] = drive(P); at(a.lonlat, Date.now()); const first = guidance()!.nav.fixAt!;
+  await new Promise((r) => setTimeout(r, 15));
+  Date.now = () => real() - 3_600_000;
+  try { at(b.lonlat, Date.now()); } finally { Date.now = real; }
+  expect(guidance()!.nav.fixAt!).toBeGreaterThan(first); expect(guidance()!.nav.fixAt! - first).toBeLessThan(5000); expect(guidance()!.view.gps).toBe('good');
+  endGuidance();
+});

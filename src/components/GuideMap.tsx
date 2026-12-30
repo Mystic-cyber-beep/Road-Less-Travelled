@@ -5,6 +5,7 @@ import React, { memo, useEffect, useMemo, useRef, useState } from 'react';
 import { Image, View, useWindowDimensions } from 'react-native';
 import { Cam, facing } from '../core/chase';
 import { LonLat } from '../core/geo';
+import { sunDown } from '../core/sun';
 import { guideCam, justDone, placeOn } from '../core/guideCam';
 import { NavFix, NavState, NavView, RoutePlan } from '../core/navigation';
 import { FIRST_NAME, mix } from '../core/posterMap';
@@ -21,8 +22,22 @@ const lineOf = (l: LonLat[]): GeoJSON.FeatureCollection => (l.length > 1 ? { typ
 const cap = { 'line-cap': 'round', 'line-join': 'round' } as const;
 const wide = (k: number) => ['interpolate', ['linear'], ['zoom'], 8, 3 * k, 13, 6 * k, 16, 13 * k, 19, 26 * k] as any;
 
-/** The poster map someone is using, or Red Earth (After dark at night) for someone on the everyday map: this screen is drawn around one. */
-export function useGuidePoster(): Poster { const p = usePoster(), night = useMapNight(); return p ?? posterFor(night ? 'dark' : 'red'); }
+/** Easiest to read wins on this screen: Gulf by day, and After dark once the sun is down there or for someone who keeps a dark map. */
+export function useGuidePoster(at: LonLat | null | undefined): Poster {
+  const p = usePoster(), night = useMapNight(), [, look] = useState(0);
+  useEffect(() => { const id = setInterval(() => look((n) => n + 1), 60_000); return () => clearInterval(id); }, []);
+  return posterFor((p ? p.look.id === 'dark' : night) || (at && sunDown(at, new Date())) ? 'dark' : 'gulf');
+}
+/** A line of sky above the map, with the sun on the horizon. */
+export function Sky({ poster: { look }, height, children }: { poster: Poster; height: number; children?: React.ReactNode }) {
+  return (
+    <View style={{ height, overflow: 'hidden' }}>
+      <LinearGradient colors={look.sky} locations={[0, 0.55, 1]} style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} />
+      <View style={{ position: 'absolute', right: '12%', bottom: -26, width: 64, height: 64, borderRadius: 32, backgroundColor: look.sun }} />
+      {children}
+    </View>
+  );
+}
 
 interface Props {
   poster: Poster; plan: RoutePlan | null; to: LonLat; walk: boolean;
@@ -33,7 +48,7 @@ interface Props {
   under?: number;
 }
 /** Low on the screen, so most of what's shown is what's coming. The map is simply taller than its window. */
-const LOW = 0.68;
+const LOW = 0.62;
 
 /**
  * The map behind the directions: a poster map (core/posterMap.ts) with the way to go drawn boldly on it, and

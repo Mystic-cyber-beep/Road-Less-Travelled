@@ -1,16 +1,19 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
-import React, { useEffect } from 'react';
-import { AccessibilityInfo, ScrollView, View, useWindowDimensions } from 'react-native';
+import { Image } from 'expo-image';
+import { LinearGradient } from 'expo-linear-gradient';
+import React, { useEffect, useState } from 'react';
+import { AccessibilityInfo, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { GuideMap, useGuidePoster } from '../../components/GuideMap';
-import { useLightStatusBar } from '../../components/brand';
+import { GuideMap, Sky, useGuidePoster } from '../../components/GuideMap';
+import { useStatusBar } from '../../components/brand';
 import { Button, Row, T } from '../../components/ui';
 import { Turn, awayWords, limitWords, noticeWords, turnWords } from '../../core/navigation';
-import { sleepAgain, stayAwake } from '../../services/awake';
-import { askAgain, canAsk, endGuidance, onPhone, thereWords, useGuidance } from '../../services/guidance';
+import { holdAwake } from '../../services/keepAwake';
+import { Guidance, askAgain, canAsk, clock, endGuidance, onPhone, thereWords, useGuidance } from '../../services/guidance';
 import { openDirections } from '../../services/navigation';
-import { hush, say, setMuted, useMuted } from '../../services/voice';
+import { heroOf, usePlaceGallery } from '../../services/placeGallery';
+import { hasVoice, hush, say, setMuted, useMuted } from '../../services/voice';
 import { fmtDuration, fmtKm, useTheme } from '../../theme';
 
 const ICON: Record<Turn, React.ComponentProps<typeof Ionicons>['name']> = {
@@ -20,16 +23,16 @@ const ICON: Record<Turn, React.ComponentProps<typeof Ionicons>['name']> = {
 const LEAN: Partial<Record<Turn, string>> = { 'slight-left': '-35deg', 'slight-right': '35deg', 'exit-left': '45deg', 'exit-right': '-45deg' };
 
 /**
- * Nearly all map: your vehicle from behind, one large next turn, and a small line with what's left. It is
- * spoken too. While the car moves there is nothing to press; the buttons come back when it stops.
- * (Test builds only.)
+ * Your vehicle from behind on a leaning map, one huge instruction in the sky, and a small line with what's
+ * left. It is spoken too. While the car moves there is nothing to press; the buttons come back when it
+ * stops. (Test builds only.)
  */
 export default function Guide() {
-  const t = useTheme(), insets = useSafeAreaInsets(), { height } = useWindowDimensions(), poster = useGuidePoster(), muted = useMuted();
-  useLightStatusBar();
-  const g = useGuidance(), v = g?.view, done = v?.phase === 'arrived', going = !!g && !done;
+  const t = useTheme(), insets = useSafeAreaInsets(), { height, fontScale } = useWindowDimensions(), muted = useMuted();
+  const g = useGuidance(), v = g?.view, done = v?.phase === 'arrived', going = !!g && !done, poster = useGuidePoster(g?.trip.to), bar = done || poster.look.night ? 'light' : 'dark';
+  useStatusBar(bar, bar);
   useEffect(() => () => { endGuidance(); hush(); }, []);
-  useEffect(() => { if (!going) return; stayAwake(); return sleepAgain; }, [going]);
+  useEffect(() => (going ? holdAwake() : undefined), [going]);
   // spoken once each, in time to act on; by the screen reader instead when somebody uses one
   useEffect(() => {
     const line = g?.line;
@@ -42,58 +45,80 @@ export default function Guide() {
       <Button title="Back to the map" onPress={() => router.dismissTo('/')} />
     </View>
   );
-  const { look } = poster, back = look.night ? look.travelEdge : look.skyText, ink = look.night ? look.text : '#FFF6E6';
-  const turning = v.phase === 'following' && !!v.next;
-  const words = done ? thereWords(g)
-    : v.phase === 'off' ? (g.again === 'asking' ? 'Finding a new way' : 'Off the route')
-      : v.next ? turnWords(v.next) : v.phase === 'waiting' ? 'Head to the marked route' : 'Follow the marked route';
+  if (done) return <MadeIt g={g} />;
+  const { look } = poster, ink = look.skyText, turning = v.phase === 'following' && !!v.next;
+  const words = v.phase === 'off' ? (g.again === 'asking' ? 'Finding a new way' : 'Off the route')
+    : v.next ? turnWords(v.next) : v.phase === 'waiting' ? 'Head to the marked route' : 'Follow the marked route';
   const doubt = g.problem ?? (v.gps === 'none' ? 'Waiting for GPS' : v.gps === 'poor' ? 'Weak GPS: this may be out of date'
     : v.gps === 'stale' ? `No GPS for ${v.age != null && v.age < 120 ? `${v.age} seconds` : 'some time'}: this is where you last were` : null);
   const note = v.phase === 'off' && g.again !== 'asking' ? (g.again === 'failed' ? (g.offline ? `${onPhone() ? 'The road map for here isn’t on the phone' : 'No reception'}. Your old route is still on the map.` : 'No new route found. Your old one is still on the map.') : 'Your route is still on the map.') : null;
-  const extra = doubt ?? note ?? (v.ahead[0] ? noticeWords(v.ahead[0], Date.now()) : v.then && v.phase === 'following' ? `Then: ${turnWords(v.then)}` : null);
-  const card = { backgroundColor: back, borderRadius: 26, shadowColor: '#000', shadowOpacity: 0.3, shadowRadius: 14, shadowOffset: { width: 0, height: 6 }, elevation: 8 } as const;
+  const extra = doubt ?? note ?? (v.ahead[0] ? noticeWords(v.ahead[0], clock()) : v.then && turning ? `Then: ${turnWords(v.then)}` : null);
+  const sky = Math.round(insets.top + Math.min(height * 0.46, 236 * Math.min(1.5, Math.max(1, fontScale))));
+  const chip = { backgroundColor: CREAM, borderRadius: 22, paddingHorizontal: 16, paddingVertical: 8, shadowColor: '#000', shadowOpacity: 0.25, shadowRadius: 10, shadowOffset: { width: 0, height: 4 }, elevation: 6 } as const;
   return (
     <View style={{ flex: 1, backgroundColor: look.land }}>
-      <View style={{ position: 'absolute', top: 0, left: 0, right: 0 }} accessibilityElementsHidden importantForAccessibility="no-hide-descendants" pointerEvents={g.moving ? 'none' : 'auto'}>
-        <GuideMap poster={poster} plan={g.plan} to={g.trip.to} walk={!!g.trip.walk} live={{ nav: g.nav, view: v, fix: g.fix }} height={height} under={insets.bottom + 92} />
-      </View>
-      <View pointerEvents="box-none" style={{ flex: 1, justifyContent: 'space-between', paddingTop: insets.top + 8, paddingBottom: insets.bottom + 12, paddingHorizontal: 12 }}>
-        <ScrollView style={[card, { flexGrow: 0, maxHeight: height * 0.42 }]} contentContainerStyle={{ padding: 16, gap: 8 }}>
-          <Row gap={16} style={{ alignItems: 'center' }}>
-            {turning || done ? <Ionicons name={done ? 'flag' : ICON[v.next!.turn]} size={68} color={look.sun} style={turning && LEAN[v.next!.turn] ? { transform: [{ rotate: LEAN[v.next!.turn]! }] } : undefined} /> : null}
-            <View style={{ flex: 1 }}>
-              {turning && v.toNext != null ? <T variant="displayLg" color={ink}>{awayWords(v.toNext)}</T> : null}
-              <T variant="title" color={ink}>{words}</T>
-            </View>
-          </Row>
-          {extra ? <Row gap={8} style={{ alignItems: 'center' }}>{doubt ? <Ionicons name="warning" size={20} color={look.sun} /> : null}<T color={ink} style={{ flex: 1, fontWeight: '700' }}>{extra}</T></Row> : null}
-        </ScrollView>
-        <View style={{ gap: 10 }} pointerEvents="box-none">
-          <Row gap={10} style={{ alignItems: 'flex-end' }}>
-            {!done ? <View accessible style={[card, { flexShrink: 1, borderRadius: 20, paddingHorizontal: 16, paddingVertical: 10 }]}><T color={ink} style={{ fontWeight: '800' }}>{fmtDuration(v.leftSec * 1000)} · {fmtKm(v.left)}</T></View> : null}
-            <View style={{ flex: 1 }} />
-            {v.limit != null ? (
-              <View accessible accessibilityLabel={`Speed limit ${limitWords(v.limit)}, says the map. It may be wrong.`} style={[card, { alignItems: 'center', borderRadius: 20, paddingHorizontal: 14, paddingVertical: 6 }]}>
-                <T variant="title" color={ink}>{limitWords(v.limit)}</T><T variant="small" color={ink}>may be wrong</T>
-              </View>
-            ) : null}
-          </Row>
-          {g.moving ? null : (
-            <View style={[card, { padding: 12, gap: 10, backgroundColor: t.card }]}>
-              {canAsk(g) ? <Button title="Find a new way from here" icon="refresh" onPress={() => askAgain()} /> : null}
-              {canAsk(g) && !onPhone() ? <T variant="small">This tells {g.plan.route.by} where you are now.</T> : null}
-              {done ? <Button title="Done" icon="checkmark" size="lg" onPress={() => { endGuidance(); router.back(); }} /> : (
-                <>
-                  <Row gap={10}>
-                    <View style={{ flex: 1 }}><Button title={muted ? 'Voice off' : 'Voice on'} icon={muted ? 'volume-mute' : 'volume-high'} kind="secondary" onPress={() => setMuted(!muted)} /></View>
-                    <View style={{ flex: 1 }}><Button title="End" icon="close" onPress={() => { endGuidance(); router.back(); }} /></View>
-                  </Row>
-                  <Button title="Use Waze, Google or Apple" icon="open-outline" kind="ghost" size="sm" onPress={() => { openDirections(g.trip.to, { ask: true, elsewhere: true, walk: g.trip.walk, names: [g.trip.name] }); }} />
-                </>
-              )}
-            </View>
-          )}
+      <Sky poster={poster} height={sky}>
+        <View accessible style={{ paddingTop: insets.top + 12, paddingHorizontal: 20, flexDirection: 'row', gap: 14 }}>
+          {turning ? <Ionicons name={ICON[v.next!.turn]} size={88} color={ink} style={[{ marginLeft: -6, marginTop: 2 }, LEAN[v.next!.turn] ? { transform: [{ rotate: LEAN[v.next!.turn]! }] } : null]} /> : null}
+          <View style={{ flex: 1 }}>
+            {turning && v.toNext != null ? <T cap={1.3} variant="displayLg" color={ink} numberOfLines={1} adjustsFontSizeToFit style={{ fontSize: 68, lineHeight: 76 }}>{awayWords(v.toNext)}</T> : null}
+            <T cap={1.4} variant="hero" color={ink} numberOfLines={3} adjustsFontSizeToFit>{words}</T>
+          </View>
         </View>
+      </Sky>
+      <View style={{ flex: 1 }}>
+        <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" pointerEvents="none">
+          <GuideMap poster={poster} plan={g.plan} to={g.trip.to} walk={!!g.trip.walk} live={{ nav: g.nav, view: v, fix: g.fix }} height={height - sky} under={insets.bottom + 74} />
+        </View>
+        <View pointerEvents="box-none" style={{ position: 'absolute', top: 0, left: 14, right: 14, bottom: insets.bottom + 14, justifyContent: 'space-between' }}>
+          {extra ? <View accessible style={[chip, { alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 8 }]}>{doubt ? <Ionicons name="warning" size={20} color={DARK} /> : null}<T color={DARK} style={{ flexShrink: 1, fontWeight: '800' }}>{extra}</T></View> : <View />}
+          <View style={{ gap: 10 }} pointerEvents="box-none">
+            <Row gap={10} style={{ alignItems: 'flex-end' }}>
+              <View accessible style={[chip, { flexShrink: 1 }]}><T variant="h2" color={DARK}>{fmtDuration(v.leftSec * 1000)} · {fmtKm(v.left)}</T></View>
+              <View style={{ flex: 1 }} />
+              {v.limit != null ? (
+                <View accessible accessibilityLabel={`Speed limit ${limitWords(v.limit)}, says the map. It may be wrong.`} style={[chip, { alignItems: 'center', paddingVertical: 5 }]}>
+                  <T variant="h2" color={DARK}>{limitWords(v.limit)}</T><T variant="small" color={DARK}>may be wrong</T>
+                </View>
+              ) : null}
+            </Row>
+            {g.moving ? null : (
+              <View style={{ gap: 10 }}>
+                {canAsk(g) ? <Button title="Find a new way from here" icon="refresh" onPress={() => askAgain()} /> : null}
+                {canAsk(g) && !onPhone() ? <View style={chip}><T variant="small" color={DARK}>This tells {g.plan.route.by} where you are now.</T></View> : null}
+                <Row gap={10}>
+                  {hasVoice() ? <View style={{ flex: 1 }}><Button title={muted ? 'Voice off' : 'Voice on'} icon={muted ? 'volume-mute' : 'volume-high'} kind="secondary" onPress={() => setMuted(!muted)} /></View> : null}
+                  <View style={{ flex: 1 }}><Button title="Other maps" icon="open-outline" kind="secondary" onPress={() => { openDirections(g.trip.to, { ask: true, elsewhere: true, walk: g.trip.walk, names: [g.trip.name] }); }} /></View>
+                </Row>
+                <Button title="End" icon="close" size="lg" onPress={() => { endGuidance(); router.back(); }} />
+              </View>
+            )}
+          </View>
+        </View>
+      </View>
+    </View>
+  );
+}
+const CREAM = '#FFF3DE', DARK = '#3A0E05';
+
+/** The end of the way: the place's own photo when it has one, or its spot on the map. */
+function MadeIt({ g }: { g: Guidance }) {
+  const insets = useSafeAreaInsets(), { height } = useWindowDimensions(), poster = useGuidePoster(g.trip.to), list = usePlaceGallery(g.trip.place), photo = g.trip.place ? heroOf(g.trip.place, list) : null;
+  const [failed, setFailed] = useState(false), show = !!photo && !failed, { look } = poster, sky = Math.round(insets.top + height * 0.3), ink = show ? '#FFFFFF' : look.skyText;
+  const end = g.nav.short ? thereWords(g) : g.trip.arrival ? `${g.trip.name}: ${g.trip.arrival}` : g.trip.name;
+  return (
+    <View style={{ flex: 1, backgroundColor: show ? '#0B1512' : look.land }}>
+      {show ? <>
+        <Image source={photo.asset ?? { uri: photo.uri }} style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} contentFit="cover" cachePolicy="disk" onError={() => setFailed(true)} accessibilityLabel={`Photo of ${g.trip.name}`} />
+        <LinearGradient pointerEvents="none" colors={['#00000066', '#00000000', '#000000D9']} locations={[0, 0.35, 1]} style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} />
+      </> : <>
+        <Sky poster={poster} height={sky}><View style={{ paddingTop: insets.top + 16, paddingHorizontal: 22, gap: 4 }}><T variant="displayLg" color={ink} cap={1.3} style={{ fontSize: 56, lineHeight: 62 }}>You made it.</T><T variant="h2" color={ink} cap={1.4}>{end}</T></View></Sky>
+        <View pointerEvents="none"><GuideMap poster={poster} plan={g.plan} to={g.trip.to} walk={!!g.trip.walk} live={{ nav: g.nav, view: g.view, fix: g.fix }} height={height - sky} under={insets.bottom + 90} /></View>
+      </>}
+      <View style={{ position: 'absolute', left: 22, right: 22, bottom: insets.bottom + 18, gap: 8 }}>
+        {show ? <><T variant="displayLg" color={ink} cap={1.3} style={{ fontSize: 60, lineHeight: 64 }}>You made it.</T><T variant="h2" color={ink}>{end}</T></> : null}
+        <Button title="Done" size="lg" kind="paper" onPress={() => { endGuidance(); router.back(); }} />
+        {show ? <T variant="small" color={ink}>{photo.credit}</T> : null}
       </View>
     </View>
   );
