@@ -1,5 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
-import React, { useState } from 'react';
+import React, { ReactNode, useState } from 'react';
 import { Image } from 'expo-image';
 import { Linking, Pressable, View } from 'react-native';
 import { router } from 'expo-router';
@@ -15,7 +15,7 @@ import { T } from './ui';
  * A place's real, licensed photo with its credit; otherwise (no verified photo, offline, still
  * loading, or it failed to load) an illustration that's clearly labelled as one.
  */
-export function PlacePhoto({ place, width, height, onPress, onLongPress, onlyPhoto, radius = 0, avoid, noCount, compact, sub, generic }: { noCount?: boolean; place: Place; width: number; height: number; onPress?: () => void; onLongPress?: () => void; onlyPhoto?: boolean; radius?: number; avoid?: string | null;
+export function PlacePhoto({ place, width, height, onPress, onLongPress, onlyPhoto, radius = 0, avoid, noCount, compact, sub, generic, fallback }: { /** shown instead of the illustration when there is no photo to show (see PlacePicture) */ fallback?: (failed: boolean) => ReactNode; noCount?: boolean; place: Place; width: number; height: number; onPress?: () => void; onLongPress?: () => void; onlyPhoto?: boolean; radius?: number; avoid?: string | null;
   /** no photo: a small branded name card instead of a big illustration (boards, lists) */
   compact?: boolean; sub?: string; generic?: boolean }) {
   const gallery = usePlaceGallery(place);
@@ -25,6 +25,7 @@ export function PlacePhoto({ place, width, height, onPress, onLongPress, onlyPho
   const art = placeArt(place);
   const show = photo && failed !== photo.key;
   if (onlyPhoto && !show) return null;
+  if (!show && fallback) return <>{fallback(!!photo)}</>;
   // a real photo always opens the photos (starting with this one); onPress is for the no-photo case
   const gallery0 = show ? () => router.push({ pathname: '/place-photos', params: { p: placeParam(place), start: photo.key } }) : undefined;
   const open = gallery0 ?? onPress;
