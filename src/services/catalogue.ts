@@ -153,6 +153,8 @@ export function visitWalk(p: Parameters<typeof catalogueSameAs>[0]): number | un
 
 export interface CatalogueQuery { text?: string; region?: string; kinds?: PlaceKind[]; tier?: 'verified' | 'all'; photo?: boolean; near?: LonLat }
 const STATES: Record<string, string> = { SA: 'South Australia', VIC: 'Victoria', NSW: 'New South Wales', QLD: 'Queensland', WA: 'Western Australia', TAS: 'Tasmania', NT: 'Northern Territory', ACT: 'Australian Capital Territory' };
+/** "South Australia" for a region that says "SA". */
+export const stateName = (r: { country: string; state: string }): string => (r.country === 'AU' ? STATES[r.state] ?? r.state : r.state);
 /** "Adelaide Hills, SA": where an entry is, for telling places apart. */
 export function regionLabel(e: Pick<CatalogueEntry, 'region'>): string {
   const r = catalogue().regions.find((x) => x.id === e.region);
@@ -204,6 +206,13 @@ export function searchCatalogue(q: CatalogueQuery, limit = 200): (CatalogueEntry
     .map((p) => ({ ...p, distance: away(p) }))
     .sort(nearestOrReviewed)
     .slice(0, limit);
+}
+/** For when `searchCatalogue` has nothing: places with a similar name, under the same filters. The person picks; they're never an answer. */
+export function similarInCatalogue(q: CatalogueQuery, limit = 8): Ranked[] {
+  if (foldName(q.text).length < 2) return [];
+  const inside = new Set(searchCatalogue({ ...q, text: undefined }, Infinity).map((p) => p.id));
+  return matchCatalogue(q.text!, 60).filter((m) => m.close && inside.has(m.item.id)).slice(0, limit)
+    .map(({ item }) => ({ ...item, distance: q.near ? haversine(q.near, item.lonlat) : null }));
 }
 type Ranked = CatalogueEntry & { distance: number | null };
 const nearestOrReviewed = (a: Ranked, b: Ranked) => (a.distance != null && b.distance != null ? a.distance - b.distance : (b.tier === 'reviewed' ? 1 : 0) - (a.tier === 'reviewed' ? 1 : 0));
