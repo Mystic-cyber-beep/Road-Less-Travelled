@@ -36,11 +36,18 @@ FEED=$!
 cd "$OUT"
 export MAESTRO_CLI_NO_ANALYTICS=1 MAESTRO_CLI_ANALYSIS_NOTIFICATION_DISABLED=true MAESTRO_DRIVER_STARTUP_TIMEOUT=240000
 BAD=0
+# The pretend Android phone itself can stop (its own graphics give way, taking the whole phone with it). Then
+# nothing more can be learned from it: say where it stopped and end at once, instead of waiting for it for ever.
+# live-test.yml starts a new one, which sets the app up again and carries on from there (out/stopped-at).
+gone() { [ "$OS" = android ] && ! timeout 60 adb shell true > /dev/null 2>&1 && ! { sleep 20; timeout 60 adb shell true > /dev/null 2>&1; }; }
+FROM=$(cat "$OUT/stopped-at" 2>/dev/null); rm -f "$OUT/stopped-at"
+stopped() { echo "The pretend phone itself stopped during $1${FROM:+, for the second time}" | tee -a "$OUT/results.txt"; [ -n "$FROM" ] || echo "$1" > "$OUT/stopped-at"; kill $FEED $SRV $LOG 2>/dev/null; exit 1; }
 STORE=$(ls -d "$(dirname "$APP")"/store/*.a[p][pk]* 2>/dev/null | head -1)
 # ONLY=pictures: just the store pictures, without the whole walkthrough
 if [ "${ONLY:-}" != pictures ]; then
 for f in "$HERE"/flows/[0-9]*.yaml; do
   n=$(basename "$f" .yaml)
+  [ -n "$FROM" ] && [ "$n" != 00-setup ] && [[ "$n" < "$FROM" ]] && continue # passed or failed on the first phone
   T0=$(date +%s); AGAIN=
   for try in 1 2; do
   SEEN=$(cat "$OUT/touches.txt" 2>/dev/null | wc -l)
@@ -53,6 +60,7 @@ for f in "$HERE"/flows/[0-9]*.yaml; do
   else break; fi
   AGAIN=" (second try: $W the first time)"; mv "$n.txt" "$n-try1.txt"; mv "$OUT/debug/$n" "$OUT/debug/$n-try1"; sleep 10
   done
+  [ $R = PASS ] || ! gone || stopped "$n"
   [ $R = PASS ] || BAD=1
   echo "$R $n ($(( $(date +%s) - T0 )) s)$AGAIN" | tee -a "$OUT/results.txt"
   [ $R = PASS ] || { tail -30 "$n.txt"; if [ "$OS" = android ]; then adb exec-out screencap -p > "fail-$n.png"; else xcrun simctl io "$SIM" screenshot "fail-$n.png"; fi
@@ -61,6 +69,7 @@ for f in "$HERE"/flows/[0-9]*.yaml; do
   # every part starts from the same place, whatever the one before it did
   curl -s "http://127.0.0.1:8788/reception?on=1" > /dev/null
 done
+gone && stopped 17-update
 # a new version over an old one, last: it replaces this phone's made-up data
 bash "$HERE/update.sh" "$OS" "$APP" "$OUT" $SIM | tee -a "$OUT/results.txt"; [ "${PIPESTATUS[0]}" = 0 ] || BAD=1
 # moving to the permanent signing key, then the version for the stores on a new phone
