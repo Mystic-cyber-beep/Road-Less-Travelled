@@ -207,6 +207,6 @@ test('moving to a new phone: what doesn’t come along is said before exporting 
   expect(await m.db.kvGet('walk:steps', false)).toBe(false);
   expect(await m.db.kvGet('autoTrack', null)).toBeNull();
   const screen = require('fs').readFileSync('src/app/privacy.tsx', 'utf8') as string;
-  expect(screen).toMatch(/with your own photos if you like/);
+  expect(screen).toMatch(/with your own photos and videos if you like/);
   expect(screen).toMatch(/turn automatic recording and step counting on again/);
 });
