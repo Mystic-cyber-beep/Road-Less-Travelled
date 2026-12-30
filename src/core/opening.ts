@@ -49,6 +49,12 @@ export function drivingArea(cells: RoadCell[], near: LonLat | null): Area | null
   return { w, s: Math.max(-80, s), e, n: Math.min(80, n) };
 }
 
+/** Near enough the same view that moving the map from one to the other would only be a jolt. */
+export function sameArea(a: Area, b: Area): boolean {
+  const w = a.e - a.w, h = a.n - a.s;
+  return Math.abs(a.w + a.e - b.w - b.e) / 2 < w * 0.3 && Math.abs(a.s + a.n - b.s - b.n) / 2 < h * 0.3 && Math.abs(Math.log((b.n - b.s) / h)) < 0.3;
+}
+
 /** The camera that shows an area in the free part of the screen, leaning `lean` degrees, north up. */
 export function openingCam(a: Area, size: { width: number; height: number }, free: Free, lean: number): Cam {
   const lon = (a.w + a.e) / 2, pts: LonLat[] = [[a.w, a.n], [a.e, a.n], [a.w, a.s], [a.e, a.s]];

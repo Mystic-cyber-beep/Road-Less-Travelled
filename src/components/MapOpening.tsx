@@ -6,7 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { bigSize } from '../core/bigType';
 import { Cam } from '../core/chase';
 import { LonLat } from '../core/geo';
-import { Area, Free, MapName, OPENING_LEAN, RoadCell, aside, covered, dotFits, drivingArea, openingCam, standing, standsClear, unlit } from '../core/opening';
+import { sameArea, Area, Free, MapName, OPENING_LEAN, RoadCell, aside, covered, dotFits, drivingArea, openingCam, standing, standsClear, unlit } from '../core/opening';
 import { Look } from '../core/posterMap';
 import { getDb } from '../data/db';
 import { Discovery } from '../services/discoveries';
@@ -32,13 +32,12 @@ function useSkyRoom() {
 }
 
 /** What the map page opens to: the camera over their own part of the world, and the photos standing in it. Null until it is known, and when `on` is false. */
-export function useOpening({ on, frozen, covered }: { on: boolean; /** already on screen: don't move it any more */ frozen: boolean; /** what the button at the bottom covers */ covered: number }): { cam: Cam; free: Free; cells: RoadCell[] } | null {
+export function useOpening({ on, covered }: { on: boolean; /** what the button at the bottom covers */ covered: number }): { cam: Cam; free: Free; cells: RoadCell[] } | null {
   const { width, height } = useWindowDimensions(), still = useReduceMotion(), { sky, haze } = useSkyRoom();
   const me = useApp((s) => s.me.id), version = useApp((s) => s.dataVersion);
-  const [area, setArea] = useState<Area | null>(null), [cells, setCells] = useState<RoadCell[]>([]), hold = useRef(frozen);
-  hold.current = frozen;
+  const [area, setArea] = useState<Area | null>(null), [cells, setCells] = useState<RoadCell[]>([]);
   useEffect(() => {
-    if (!on || hold.current) return;
+    if (!on) return;
     let live = true;
     (async () => {
       const where = getHere({ ask: false }).catch(() => null);
@@ -46,10 +45,12 @@ export function useOpening({ on, frozen, covered }: { on: boolean; /** already o
       const cells = await getDb().then((d) => d.getAllAsync<RoadCell>('SELECT AVG(lon1) AS lon, AVG(lat1) AS lat, SUM(len) AS m FROM explored WHERE user_id = ? GROUP BY ROUND(lon1 * 50), ROUND(lat1 * 50)', me)).catch(() => []);
       const show = (here: LonLat | null) => {
         const near = here ?? mapState.userPos ?? (cells.length || mapState.zoom < 3 ? null : mapState.center);
-        if (live && !hold.current) { setCells(cells); setArea(drivingArea(cells, near)); }
+        if (!live) return;
+        const next = drivingArea(cells, near);
+        setCells(cells); setArea((was) => (was && next && sameArea(was, next) ? was : next));
       };
-      // finding where they are can take half a minute indoors, and the map may be opened long before: it is ready
-      // with their own roads after a moment, and moves over if their position turns up while Home still covers it
+      // finding where they are can take half a minute indoors, and nobody should wait for it: the map is ready
+      // with their own roads after a moment, and moves over only if they turn out to be somewhere else
       let found = false;
       const wait = setTimeout(() => { if (!found) show(null); }, SOON_MS);
       const here = await where;
