@@ -216,6 +216,8 @@ appId: app.roadlesstravelled
 - scrollUntilVisible: { element: 'Campuhan Ridge Walk, .*1 video', direction: DOWN, timeout: 20000 }
 - tapOn: 'Campuhan Ridge Walk, .*1 video'
 - extendedWaitUntil: { visible: 'Turn the sound on', timeout: 15000 } # silent until asked
+# the pretend phone has animations off, and then the app waits to be asked
+- runFlow: { when: { visible: 'Play the video, 1 of 2.*' }, commands: [{ tapOn: { text: 'Play the video, 1 of 2.*', retryTapIfNoChange: false } }] }
 - extendedWaitUntil: { visible: 'Play the video again, 1 of 2.*', timeout: 30000 } # it really ran, to its end
 - takeScreenshot: 19-video-ended
 - tapOn: 'Turn the sound on'
