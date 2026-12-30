@@ -80,7 +80,16 @@ appId: app.roadlesstravelled
 - takeScreenshot: 20-replay-2
 - waitForAnimationToEnd: { timeout: 12000 }
 - takeScreenshot: 20-replay-3
-- runFlow: { when: { notVisible: 'Carry on' }, file: pause.yaml }
+# after the stop there are only thirty seconds of it at this speed, so on a slow day it is over before Pause is pressed:
+# that is an end too. A press that comes just too late starts it again, so try once more
+- repeat:
+    times: 3
+    while: { notVisible: 'Play|Play again|Carry on' }
+    commands:
+      - runFlow: { when: { notVisible: 'Pause|Play again' }, commands: [{ tapOn: { point: '80%, 40%', retryTapIfNoChange: false } }] }
+      - tapOn: { text: 'Pause', retryTapIfNoChange: false, optional: true }
+      - waitForAnimationToEnd: { timeout: 2000 }
+- assertVisible: 'Play|Play again|Carry on'
 - takeScreenshot: 20-replay-paused
 # what the map managed
 - runFlow: { file: go.yaml, env: { LINK: 'roadlesstravelled://test-server?report=frames' } }

@@ -12,7 +12,7 @@ import { BigRow, Button, Chip, SquareButton, T } from '../../components/ui';
 import { useTabClearance } from '../../components/tabBar';
 import { SHOW } from '../../config/release';
 import { sumDriveTime } from '../../core/driveTime';
-import { Day, JourneyRow, earnedDays, sameDays, sameTrips } from '../../core/journeyDays';
+import { Day, JourneyRow, MonthJump, earnedDays, nextJump, sameDays, sameTrips } from '../../core/journeyDays';
 import { countsInTotals, groupByDay, lifeHeadline, lifeSummary, periodRange, daysOut, daysWords } from '../../core/lifeMapped';
 import { countOnce } from '../../core/overlap';
 import { Purpose, PURPOSES, effectivePurpose, isPurpose } from '../../core/purpose';
@@ -79,6 +79,16 @@ export default function Journeys() {
   const w = Math.min(width, 640) - 32, only = activity !== 'all' ? (activity === 'walk' ? 'walks' : 'drives') : filter !== 'all' ? PURPOSES[filter].label.toLowerCase() + ' trips' : '';
   const line = !rows.length ? 'Everywhere you go, kept for you' : [`${counted.length} ${counted.length === 1 ? 'trip' : 'trips'}`, total >= 500 ? `${fmtKm(total, 0)} driven on ${daysWords(daysOut(drives))}` : '', totalNew >= 500 ? `${fmtKm(totalNew, 0)} of new road` : ''].filter(Boolean).join(', ');
   const week = useMemo(() => lifeHeadline(lifeSummary(rows, periodRange('week')), 'week', (km) => fmtKm(km * 1000)), [rows]);
+  // a month further down than the list has got to yet: go as far as it reaches, and ask again, until it is there or you take over
+  const month = useRef<MonthJump | null>(null);
+  const toMonth = (section: number) => { month.current = { section, reached: -1 }; ask(); };
+  const ask = () => { if (month.current) listRef.current?.scrollToLocation({ sectionIndex: month.current.section, itemIndex: 0, viewOffset: 60, animated: month.current.reached < 0 }); };
+  const notYet = (e: { index: number; highestMeasuredFrameIndex: number; averageItemLength: number }) => {
+    month.current = nextJump(month.current, e.highestMeasuredFrameIndex);
+    if (!month.current) return;
+    listRef.current?.getScrollResponder()?.scrollTo({ y: e.averageItemLength * e.index, animated: false });
+    setTimeout(ask, 90);
+  };
   // one sheet at a time: close this one, then go
   const away = (f: () => void) => { setMore(false); setTimeout(f, 350); };
   const go = (href: Parameters<typeof router.push>[0]) => { setMore(false); router.push(href); };
@@ -90,7 +100,9 @@ export default function Journeys() {
         sections={sections}
         ref={listRef}
         keyExtractor={(g) => g.key}
-        onScrollToIndexFailed={() => {}}
+        onScrollToIndexFailed={notYet}
+        onScrollBeginDrag={() => { month.current = null; }}
+        windowSize={7} // three screens each way: left to itself it keeps ten, with every day's map
         stickySectionHeadersEnabled={false}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={async () => { setRefreshing(true); await processPending(); await load(); setRefreshing(false); }} />}
         ListHeaderComponent={
@@ -139,7 +151,7 @@ export default function Journeys() {
                 <>
                   <T variant="displaySm" style={{ marginTop: 8 }}>Go back to</T>
                   <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-                    {sections.map((sec, i) => <Chip big key={sec.title} label={sec.short} spoken={`Go to ${sec.title}`} onPress={() => away(() => listRef.current?.scrollToLocation({ sectionIndex: i, itemIndex: 0, viewOffset: 60 }))} />)}
+                    {sections.map((sec, i) => <Chip big key={sec.title} label={sec.short} spoken={`Go to ${sec.title}`} onPress={() => away(() => toMonth(i))} />)}
                   </View>
                 </>
               ) : null}
