@@ -1,0 +1,89 @@
+# The poster maps: how the map opens, changing its look while it is open, and how smoothly a drive plays on it at 30x.
+# run.sh puts the frames a second into results.txt. A pretend phone draws without a graphics chip, so its number is
+# only good for comparing one build with the next; a real phone has the last word.
+appId: app.roadlesstravelled
+---
+- runFlow: warm-up.yaml
+- runFlow: clear.yaml
+# the opening view shows once each time the app starts
+- stopApp
+- launchApp
+- extendedWaitUntil: { visible: { id: 'home-map|rec-finish' }, timeout: 90000 }
+- runFlow: warm-up.yaml
+- waitForAnimationToEnd: { timeout: 8000 }
+- tapOn: { id: 'home-map' }
+- extendedWaitUntil: { visible: { id: 'map-follow' }, timeout: 30000 }
+- waitForAnimationToEnd: { timeout: 8000 }
+- takeScreenshot: 20-opening
+- assertVisible: 'Where haven.t you been\?'
+- assertVisible: { id: 'map-start' }
+# the first touch: the sky and its words leave, the map stays
+- swipe: { start: '50%, 60%', end: '40%, 50%', duration: 600 }
+- extendedWaitUntil: { notVisible: 'Where haven.t you been\?', timeout: 10000 }
+- waitForAnimationToEnd: { timeout: 6000 }
+- takeScreenshot: 20-working
+- tapOn: { id: 'map-follow' }
+- waitForAnimationToEnd: { timeout: 8000 }
+- takeScreenshot: 20-street
+# another look, with the map open: every one of them, and back
+- tapOn: 'What the map shows.*'
+- scrollUntilVisible: { element: 'Map: Red Earth', direction: DOWN, timeout: 20000 }
+- tapOn: 'Map: Red Earth'
+- tapOn: 'What the map shows.*'
+- extendedWaitUntil: { visible: { id: 'map-follow' }, timeout: 20000 }
+- waitForAnimationToEnd: { timeout: 8000 }
+- takeScreenshot: 20-look-red
+- tapOn: 'What the map shows.*'
+- scrollUntilVisible: { element: 'Map: After dark', direction: DOWN, timeout: 20000 }
+- tapOn: 'Map: After dark'
+- tapOn: 'What the map shows.*'
+- extendedWaitUntil: { visible: { id: 'map-follow' }, timeout: 20000 }
+- waitForAnimationToEnd: { timeout: 8000 }
+- takeScreenshot: 20-look-dark
+- tapOn: 'What the map shows.*'
+- scrollUntilVisible: { element: 'Map: Everyday map', direction: DOWN, timeout: 20000 }
+- tapOn: 'Map: Everyday map'
+- tapOn: 'What the map shows.*'
+- extendedWaitUntil: { visible: { id: 'map-follow' }, timeout: 20000 }
+- waitForAnimationToEnd: { timeout: 8000 }
+- takeScreenshot: 20-look-everyday
+- tapOn: 'What the map shows.*'
+- scrollUntilVisible: { element: 'Map: Gulf', direction: DOWN, timeout: 20000 }
+- tapOn: 'Map: Gulf'
+- tapOn: 'What the map shows.*'
+- extendedWaitUntil: { visible: { id: 'map-follow' }, timeout: 20000 }
+- waitForAnimationToEnd: { timeout: 8000 }
+- takeScreenshot: 20-look-gulf
+- tapOn: 'What the map shows.*'
+- scrollUntilVisible: { element: 'Map: Match my colours', direction: DOWN, timeout: 20000 }
+- tapOn: 'Map: Match my colours'
+- tapOn: 'What the map shows.*'
+- extendedWaitUntil: { visible: { id: 'map-follow' }, timeout: 20000 }
+- waitForAnimationToEnd: { timeout: 8000 }
+- takeScreenshot: 20-look-match
+- tapOn: { id: 'map-follow' } # still a working map
+# a real-length drive at 30x
+- runFlow: { file: go.yaml, env: { LINK: 'roadlesstravelled://test-server?trip=1' } }
+- extendedWaitUntil: { visible: 'Sample drive ready', timeout: 60000 }
+- runFlow: { file: go.yaml, env: { LINK: 'roadlesstravelled://trip/play?id=journey:sample-drive' } }
+- extendedWaitUntil: { visible: 'More', timeout: 30000 }
+- waitForAnimationToEnd: { timeout: 8000 }
+- takeScreenshot: 20-replay-ready
+- repeat: { times: 2, while: { notVisible: 'Speed: 30 times real. Change' }, commands: [{ tapOn: 'Speed: .*' }] }
+- tapOn: { text: 'Play', retryTapIfNoChange: false }
+# only the trip on the screen while it plays
+- extendedWaitUntil: { notVisible: 'Pause', timeout: 15000 }
+- takeScreenshot: 20-replay-1
+- waitForAnimationToEnd: { timeout: 12000 } # it never ends: this lets it play
+- takeScreenshot: 20-replay-2
+- waitForAnimationToEnd: { timeout: 12000 }
+- takeScreenshot: 20-replay-3
+- runFlow: { when: { notVisible: 'Carry on' }, file: pause.yaml }
+- takeScreenshot: 20-replay-paused
+# what the map managed
+- runFlow: { file: go.yaml, env: { LINK: 'roadlesstravelled://test-server?report=frames' } }
+- extendedWaitUntil: { visible: 'Timings.*', timeout: 20000 }
+- copyTextFrom: 'Timings.*'
+- evalScript: "${console.log('frames ' + (maestro.copiedText.match(/map-frames [^}]*}/g) || []).join(' '))}"
+- assertTrue: "${/map-frames/.test(maestro.copiedText)}"
+- runFlow: clear.yaml

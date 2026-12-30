@@ -1,28 +1,19 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Camera, CameraRef, Layer, Map, Marker } from '@maplibre/maplibre-react-native';
 import React, { forwardRef, memo, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react';
-import { AccessibilityInfo, Image, View } from 'react-native';
+import { Image, View } from 'react-native';
 import { LonLat, simplify } from '../core/geo';
 import { Item, MODE_INFO, Mode, Timeline, playedOf, splitAtDateLine, travelOf } from '../core/tripStory';
-import { spriteOf } from '../core/vehicleMarkers';
+import { spriteOf, walkerOf } from '../core/vehicleMarkers';
 import { WALK_COLOR } from '../core/walk';
-import { ART } from '../data/markerArt';
+import { artOf, useFigures } from '../services/figures';
+import { useLook } from '../services/mapLook';
 import { useMapStyle } from '../services/mapStyle';
 import { useTheme } from '../theme';
 import { MapSource } from './MapSource';
 import { T } from './ui';
 
-/** The phone's "reduce motion" setting. */
-export function useReduceMotion(): boolean {
-  const [on, setOn] = useState(false);
-  useEffect(() => {
-    let live = true;
-    AccessibilityInfo.isReduceMotionEnabled().then((v) => { if (live) setOn(v); }).catch(() => {});
-    const sub = AccessibilityInfo.addEventListener('reduceMotionChanged', setOn);
-    return () => { live = false; sub.remove(); };
-  }, []);
-  return on;
-}
+export { useReduceMotion } from '../services/reduceMotion';
 
 /** The line's colour: rides on rails and water have their own. */
 export const lineColor = (mode: Mode, role: 'driver' | 'passenger'): string => (mode === 'train' ? '#6A4C93' : mode === 'ferry' ? '#1D8A99' : TRAVEL_COLOR[travelOf(mode, role)]);
@@ -92,7 +83,9 @@ export const StopDot = memo(function StopDot({ n, on }: { n: number; on: boolean
 /** The miniature for how this leg was travelled; a plane is an icon on a disc. */
 export function Mover({ mode, heading, walking = false, size = 58 }: { mode: Mode; heading: number | null; walking?: boolean; size?: number }) {
   const t = useTheme();
-  const { sprite, icon } = MODE_INFO[mode], last = useRef<number | null>(null);
+  const { sprite: kind, icon } = MODE_INFO[mode], me = walkerOf(useLook()), sprite = kind === 'walk' && me !== 'dot' ? me : kind; // on foot it is you, as you look on the map
+  useFigures(sprite);
+  const last = useRef<number | null>(null);
   if (heading != null) last.current = heading;
   const h = heading ?? last.current;
   const [step, setStep] = useState(false);
@@ -104,5 +97,5 @@ export function Mover({ mode, heading, walking = false, size = 58 }: { mode: Mod
     </View>
   );
   const pic = spriteOf(sprite, h, 0, steps ? (step ? 1 : 2) : 0);
-  return <Image source={ART[sprite === '4wd' ? 'fourwd' : sprite][pic.n]} resizeMode="contain" fadeDuration={0} style={{ width: size, height: size, transform: [{ rotate: `${pic.turn}deg` }] }} />;
+  return <Image source={artOf(sprite)[pic.n]} resizeMode="contain" fadeDuration={0} style={{ width: size, height: size, transform: [{ rotate: `${pic.turn}deg` }] }} />;
 }

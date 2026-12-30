@@ -52,10 +52,13 @@ for f in "$HERE"/flows/[0-9]*.yaml; do
   [ "${ONLY:-}" = store ] && break
   [[ "${ONLY:-}" = [0-9]* ]] && [ "$n" != 00-setup ] && [[ " $ONLY " != *" $n "* ]] && continue
   [ -n "$FROM" ] && [ "$n" != 00-setup ] && { [ "$FROM" = 17-update ] || [[ "$n" < "$FROM" ]]; } && continue # passed or failed on the first phone
+  # My Trips is far the longest part (8 minutes on Android before videos were added; an iPhone takes about three times as long)
+  LIMIT=900; [ "$n" = 19-trips ] && LIMIT=2700
   T0=$(date +%s); AGAIN=
+  [ "$OS$n" = android20-poster-map ] && adb shell dumpsys gfxinfo $ID reset > /dev/null 2>&1
   for try in 1 2; do
   SEEN=$(cat "$OUT/touches.txt" 2>/dev/null | wc -l)
-  if timeout 900 maestro "${DEV[@]}" test -e SERVER="$SERVER" -e WHO="$WHO" --debug-output "$OUT/debug/$n" "$f" > "$n.txt" 2>&1; then R=PASS; break; fi
+  if timeout $LIMIT maestro "${DEV[@]}" test -e SERVER="$SERVER" -e WHO="$WHO" --debug-output "$OUT/debug/$n" "$f" > "$n.txt" 2>&1; then R=PASS; break; fi
   R=FAIL
   # only when the test tool itself went wrong (the log says so), never because of what the app did
   [ $try = 1 ] && [ "$n" != 00-setup ] || break
@@ -67,12 +70,19 @@ for f in "$HERE"/flows/[0-9]*.yaml; do
   [ $R = PASS ] || ! gone || stopped "$n"
   [ $R = PASS ] || BAD=1
   echo "$R $n ($(( $(date +%s) - T0 )) s)$AGAIN" | tee -a "$OUT/results.txt"
+  # how smoothly the drive played on the poster map: what the map itself drew, and (Android) what the app's window did
+  if [ "$n" = 20-poster-map ]; then
+    { grep -hoE 'map-frames [^}]*}' "$n.txt" || grep -rhoE 'map-frames [^}]*}' "$OUT/debug/$n"; } 2>/dev/null | sort -u | sed 's/^/  /' | tee -a "$OUT/results.txt"
+    [ "$OS" = android ] && adb shell dumpsys gfxinfo $ID 2>/dev/null | grep -E 'Total frames|Janky frames:|(50|90|95)th percentile' | sed 's/^/  window: /' | tee -a "$OUT/results.txt"
+  fi
   [ $R = PASS ] || { tail -30 "$n.txt"; if [ "$OS" = android ]; then adb exec-out screencap -p > "fail-$n.png"; else xcrun simctl io "$SIM" screenshot "fail-$n.png"; fi
     timeout 200 maestro "${DEV[@]}" test -e WHAT="$n" --debug-output "$OUT/debug/$n-report" "$HERE/flows/report.yaml" > "$n-report.txt" 2>&1; grep -h "after $n" "$n-report.txt" || grep -rhoE "after $n Timings.*" "$OUT/debug/$n-report" | head -1; }
   [ "$R$n" = FAIL00-setup ] && { echo "The app didn't open: nothing else can be checked." | tee -a "$OUT/results.txt"; break; }
   # every part starts from the same place, whatever the one before it did
   curl -s "http://127.0.0.1:8788/reception?on=1" > /dev/null
 done
+# how quick it is, on the phone the walkthrough has filled (Android only: the iPhone simulator runs on the Mac's own speed)
+if [ "$OS" = android ] && { [ -z "${ONLY:-}" ] || [[ " $ONLY " = *" speed "* ]]; } && [ "$FROM" != 17-update ] && ! gone; then bash "$HERE/speed.sh" "$OUT" | tee -a "$OUT/results.txt"; [ "${PIPESTATUS[0]}" = 0 ] || BAD=1; fi
 gone && stopped 17-update
 if [[ "${ONLY:-}" != [0-9]* ]]; then
 # a new version over an old one, last: it replaces this phone's made-up data

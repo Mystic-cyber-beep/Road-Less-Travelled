@@ -1,6 +1,9 @@
 appId: app.roadlesstravelled
 ---
-- tapOn: 'Finish'
-- extendedWaitUntil: { visible: 'Save drive|Save walk', timeout: 10000 }
-- tapOn: 'Save drive|Save walk'
-- extendedWaitUntil: { notVisible: 'Finish|Save drive|Save walk|Saving.*', timeout: 30000 }
+- tapOn: { id: 'rec-finish' }
+- extendedWaitUntil: { visible: { id: 'rec-save-(drive|walk)' }, timeout: 10000 }
+- tapOn: { id: 'rec-save-(drive|walk)' }
+- extendedWaitUntil: { notVisible: { id: 'rec-(finish|save-drive|save-walk)' }, timeout: 30000 }
+- extendedWaitUntil: { notVisible: 'Saving.*', timeout: 30000 }
+# saved, not "That didn't save" with everything still recording
+- assertNotVisible: { id: 'rec-(try-again|finish|save-drive|save-walk)' }

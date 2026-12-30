@@ -16,6 +16,10 @@ export const STORE = process.env.EXPO_PUBLIC_STORE === '1';
  */
 export const LIVE_PILOT = process.env.EXPO_PUBLIC_LIVE_PILOT === '1';
 
+/** Named here, a part is left out of a test build too: EXPO_PUBLIC_LEAVE_OUT="posterMaps films" (android.yml, `leave_out`). */
+const LEFT_OUT = (process.env.EXPO_PUBLIC_LEAVE_OUT ?? '').split(/[\s,]+/);
+const testBuild = (part: string) => !STORE && !LEFT_OUT.includes(part);
+
 export const SHOW = {
   /** Feed, Inspiration, Hidden Gem and photo submissions, shared boards, shareable routes: sample or on-phone only */
   community: !STORE,
@@ -25,15 +29,17 @@ export const SHOW = {
   /** review queues, moderator tools, brand sheet, own-server settings, photo counters */
   testTools: !STORE,
   /** My Trips and the Trip Story player: test builds only until Kara approves it */
-  trips: !STORE,
+  trips: testBuild('trips'),
+  /** saving a story as a video file (modules/rlt-film), a heavy job for the phone */
+  films: testBuild('films'),
   /** Today: a day, week, month or year as one picture (components/TodayPage.tsx). The stores keep My life mapped until the phone checks are done */
-  today: !STORE,
+  today: testBuild('today'),
   /** Come and get me: with made-up people, until the owner approves it (it needs a server change too) */
-  come: !STORE && !LIVE_PILOT && LIVE_TEST == null,
+  come: testBuild('come') && !LIVE_PILOT && LIVE_TEST == null,
   /** the work travel report (src/app/work-report): test builds only until it is proven on real drives and Kara approves it */
-  workReport: !STORE,
+  workReport: testBuild('workReport'),
   /** the poster maps and the chase view (core/posterMap.ts, core/chase.ts): test builds until the phone checks pass */
-  posterMaps: !STORE,
+  posterMaps: testBuild('posterMaps'),
   /** features listed as "planned" */
   planned: !STORE,
 } as const;

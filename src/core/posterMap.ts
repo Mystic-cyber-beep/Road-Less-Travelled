@@ -41,7 +41,7 @@ export const LOOKS: readonly Look[] = [
   },
   {
     id: 'dark', name: 'After dark', blurb: 'Night forest with glowing roads', night: true,
-    land: '#14332B', urban: '#193C33', wood: '#0F2A24', park: '#103028', sand: '#1F4238', building: '#214A3F', sea: '#082C40',
+    land: '#14332B', urban: '#193C33', wood: '#0F2A24', park: '#103028', sand: '#1F4238', building: '#214A3F', sea: '#0E4F6E',
     minor: '#2F5B4E', major: '#4E7F6F', motorway: '#6A9C89', rail: '#0A211B', border: '#6F9384',
     text: '#EAF4E6', halo: '#0A1F19', waterText: '#8FC4CF', edge: '#04120F', toExplore: '#6FA18E',
     sky: ['#03121A', '#0F2F2C', '#4B8A72'], sun: '#F6EBC8', skyText: '#F1F6EA',
@@ -150,7 +150,7 @@ function build(l: Look): object {
       name('poster-lane-name', 'transportation_name', ['all', road, cls('path', 'track', 'service')], 12, { minzoom: 16, font: 'Noto Sans Regular', layout: { 'symbol-placement': 'line', 'symbol-spacing': 300 } }),
       name('poster-street-name', 'transportation_name', ['all', road, cls('minor')], lin(14.5, 11.5, 17, 14.5, 19, 17), { minzoom: 14.5, layout: { 'symbol-placement': 'line', 'symbol-spacing': 280 } }),
       name('poster-road-name', 'transportation_name', ['all', road, cls('tertiary', 'secondary', 'primary', 'trunk', 'motorway')], lin(12.5, 11.5, 15, 13.5, 18, 17), { minzoom: 12.5, layout: { 'symbol-placement': 'line', 'symbol-spacing': 320 } }),
-      name('poster-road-number', 'transportation_name', ['all', road, cls('primary', 'trunk', 'motorway'), ['has', 'ref'], ['<=', ['length', ['to-string', ['get', 'ref']]], 5]], 11.5, { minzoom: 8, maxzoom: 14, field: ['to-string', ['get', 'ref']], halo: l.halo, haloWidth: 2.4, layout: { 'symbol-placement': 'line', 'symbol-spacing': 420, 'text-rotation-alignment': 'viewport' } }),
+      name('poster-road-number', 'transportation_name', ['all', road, cls('primary', 'trunk', 'motorway'), ['has', 'ref'], ['<=', ['length', ['to-string', ['get', 'ref']]], 5]], 11.5, { minzoom: 10, maxzoom: 14, field: ['to-string', ['get', 'ref']], halo: l.halo, haloWidth: 2.4, layout: { 'symbol-placement': 'line', 'symbol-spacing': 420, 'text-rotation-alignment': 'viewport' } }),
       name(FIRST_PLACE, 'park', ['all', ['==', ['geometry-type'], 'Point'], ['<=', ['coalesce', ['get', 'rank'], 9], 3]], 12.5, { minzoom: 10, font: 'Noto Sans Italic' }),
       name('poster-peak-name', 'mountain_peak', ['<=', ['coalesce', ['get', 'rank'], 9], 2], 12.5, { minzoom: 10.5, field: ['concat', '▲ ', NAME] }),
       name('poster-water-name', 'water_name', ['==', ['geometry-type'], 'Point'], lin(3, 12, 10, 15), { font: 'Noto Sans Italic', color: l.waterText, halo: l.sea, layout: { 'text-letter-spacing': 0.08 } }),

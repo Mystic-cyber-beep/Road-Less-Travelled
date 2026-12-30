@@ -1,0 +1,55 @@
+import { LonLat, haversine } from './geo';
+import { Pin } from './pins';
+
+/** Tall, short, square: the same pin always has the same shape, so the wall doesn't jump about when one is added. */
+const SHAPES = [1.42, 1.0, 1.62, 1.18, 0.86, 1.3];
+export function shapeOf(id: string): number {
+  let h = 0;
+  for (const c of id) h = (h * 31 + c.charCodeAt(0)) >>> 0;
+  return SHAPES[h % SHAPES.length];
+}
+
+/** Two (or three) columns, each new pin going to the shorter one: order is kept from top to bottom. */
+export function wallColumns<P extends { id: string }>(pins: P[], cols: number, extra = 0.3): { pin: P; ratio: number }[][] {
+  const out = Array.from({ length: cols }, () => ({ h: 0, list: [] as { pin: P; ratio: number }[] }));
+  for (const pin of pins) {
+    const c = out.reduce((a, b) => (b.h < a.h - 0.01 ? b : a));
+    const ratio = shapeOf(pin.id);
+    c.list.push({ pin, ratio }); c.h += ratio + extra;
+  }
+  return out.map((c) => c.list);
+}
+
+/** Your pins, closest first. Places you've been go last: this is for finding somewhere to go now. */
+export function closest(pins: Pin[], here: LonLat): { pin: Pin; m: number }[] {
+  return pins.map((pin) => ({ pin, m: haversine(here, pin.place.lonlat) }))
+    .sort((a, b) => Number(!!a.pin.visitedAt) - Number(!!b.pin.visitedAt) || a.m - b.m);
+}
+
+/**
+ * Which of a wall's pins are postcards: places you've been, then a few you haven't, never two close together, so
+ * coming across one stays special.
+ */
+export function postcards(pins: Pick<Pin, 'id' | 'visitedAt'>[]): Set<string> {
+  const out = new Set<string>();
+  let last = -3;
+  pins.forEach((p, i) => {
+    if (i - last >= (p.visitedAt ? 4 : 6)) { out.add(p.id); last = i; }
+  });
+  return out;
+}
+
+/**
+ * The same places with the ones that only have a map kept apart, by bringing a photo up from a little further down:
+ * `reach` is how far it may look, so the order you asked for (closest first) hardly changes.
+ */
+export function spreadMaps<P>(pins: P[], hasPhoto: (p: P) => boolean, reach: number): P[] {
+  const left: { p: P; photo: boolean }[] = pins.map((p) => ({ p, photo: hasPhoto(p) })), out: P[] = [];
+  let map = false;
+  while (left.length) {
+    const i: number = map && !left[0].photo ? left.slice(0, reach + 1).findIndex((x) => x.photo) : 0;
+    const x = left.splice(Math.max(0, i), 1)[0];
+    out.push(x.p); map = !x.photo;
+  }
+  return out;
+}

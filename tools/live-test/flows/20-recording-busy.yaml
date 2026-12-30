@@ -1,0 +1,55 @@
+# A trip is recorded properly while the rest of the app is in use: a trip video is being made as it starts, then the
+# Feed scrolls, My Pins and Discover open and the map is dragged about. The car keeps a steady 15 m/s all the while,
+# so what was kept can be checked: every stretch, no long gap, the right distance, one trip, nothing left recording.
+appId: app.roadlesstravelled
+---
+- runFlow: warm-up.yaml
+- runScript: { file: step.js, env: { STEP: 'me' } }
+- runFlow: clear.yaml
+# a video on its way (Android only so far), left for the drive: the drive wins
+- runFlow:
+    when: { platform: Android }
+    commands:
+      - runFlow: { file: go.yaml, env: { LINK: 'roadlesstravelled:///trip/film?id=demo' } }
+      - scrollUntilVisible: { element: 'Make the video', direction: DOWN, timeout: 30000 }
+      - tapOn: { text: 'Make the video', retryTapIfNoChange: false }
+      - extendedWaitUntil: { visible: '(Drawing the map|Making the video), .*', timeout: 20000 }
+      - takeScreenshot: 20-film-on-its-way
+- runScript: { file: step.js, env: { STEP: 'me?from=-35.0200,138.8000&to=-34.8200,138.8000&speed=15' } }
+- runFlow: { file: go.yaml, env: { LINK: 'roadlesstravelled:///' } }
+- runFlow: to-map.yaml
+- tapOn: { id: 'map-start', retryTapIfNoChange: false }
+- extendedWaitUntil: { visible: { id: 'start-passenger' }, timeout: 30000 }
+- tapOn: { id: 'start-passenger', retryTapIfNoChange: false }
+- extendedWaitUntil: { visible: { id: 'rec-finish' }, timeout: 40000 }
+- tapOn: { id: 'tab-feed' }
+- waitForAnimationToEnd: { timeout: 6000 }
+- repeat: { times: 8, commands: [{ swipe: { start: '50%, 75%', end: '50%, 30%', duration: 400 } }] }
+- takeScreenshot: 20-feed-while-recording
+- tapOn: { id: 'tab-pins' }
+- waitForAnimationToEnd: { timeout: 6000 }
+- repeat: { times: 3, commands: [{ swipe: { start: '50%, 75%', end: '50%, 35%', duration: 400 } }] }
+- takeScreenshot: 20-pins-while-recording
+- tapOn: { id: 'tab-discover' }
+- waitForAnimationToEnd: { timeout: 6000 }
+- tapOn: { id: 'tab-journeys' }
+- waitForAnimationToEnd: { timeout: 6000 }
+# no video can be made meanwhile, and it says so
+- runFlow:
+    when: { platform: Android }
+    commands:
+      - runFlow: { file: go.yaml, env: { LINK: 'roadlesstravelled:///trip/film?id=demo' } }
+      - extendedWaitUntil: { visible: 'You can make a video once the journey being recorded is finished.', timeout: 20000 }
+- runFlow: { file: go.yaml, env: { LINK: 'roadlesstravelled:///' } }
+- extendedWaitUntil: { visible: { id: 'rec-finish' }, timeout: 40000 }
+- repeat: { times: 4, commands: [{ swipe: { start: '70%, 45%', end: '30%, 30%', duration: 400 } }, { swipe: { start: '30%, 30%', end: '70%, 45%', duration: 400 } }] }
+- takeScreenshot: 20-map-while-recording
+- assertVisible: { id: 'rec-finish' }
+- runFlow: finish.yaml
+- runScript: { file: step.js, env: { STEP: 'me' } }
+- runFlow: { file: go.yaml, env: { LINK: 'roadlesstravelled://test-server?last=1' } }
+- extendedWaitUntil: { visible: 'Last trip .*', timeout: 30000 }
+- copyTextFrom: 'Last trip .*'
+- runScript: { file: steady.js, env: { SAID: '${maestro.copiedText}', SPEED: '15' } }
+- takeScreenshot: 20-what-was-kept
+- runFlow: clear.yaml

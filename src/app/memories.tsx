@@ -1,3 +1,4 @@
+import { SHOW } from '../config/release';
 import { router } from 'expo-router';
 import React, { useMemo, useState } from 'react';
 import { Image, Pressable, ScrollView, View, useWindowDimensions } from 'react-native';
@@ -5,7 +6,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Patch, RouteThumb, SceneArt } from '../components/art';
 import { BigStat, ScreenHeader, FooterShield, StatusShield } from '../components/brand';
-import { SHOW } from '../config/release';
+import { EmptyState } from '../components/EmptyState';
 import { Card, Chip, Row, T } from '../components/ui';
 import { LonLat, decodePolyline } from '../core/geo';
 import { MonthMemory, monthArt } from '../core/memories';
@@ -13,6 +14,7 @@ import { patchOf } from '../core/passport';
 import { PURPOSES } from '../core/purpose';
 import { WALK_COLOR } from '../core/walk';
 import { usePhotoUri, useMemories } from '../services/memories';
+import { openLiveMap } from '../services/placeActions';
 import { deviceLocale, fmtKm, radius, useTheme } from '../theme';
 
 /** Memories: your exploring, month by month, with trip photos, places and patches. */
@@ -30,7 +32,7 @@ export default function Memories() {
     <ScrollView style={{ flex: 1, backgroundColor: t.bg }} contentContainerStyle={{ paddingBottom: insets.bottom + 32 }}>
       <ScreenHeader eyebrow="Your story so far" title="Memories" seed={41}
         right={<Pressable onPress={() => router.back()} accessibilityRole="button" accessibilityLabel="Back" hitSlop={10}
-          style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: t.card, alignItems: 'center', justifyContent: 'center' }}>
+          style={{ width: 48, height: 48, borderRadius: 24, backgroundColor: t.card, alignItems: 'center', justifyContent: 'center' }}>
           <Ionicons name="close" size={22} color={t.text} />
         </Pressable>}>
         {years.length > 1 ? (
@@ -41,11 +43,7 @@ export default function Memories() {
       </ScreenHeader>
 
       {months && !months.length ? (
-        <View style={{ alignItems: 'center', padding: 28, gap: 12 }}>
-          <Patch motif="map" palette="dusk" size={120} />
-          <T variant="displaySm" center>Memories fill in as you explore</T>
-          <T variant="small" center style={{ maxWidth: 320 }}>Every drive, walk, photo and place you save is gathered here month by month, with a recap at the end of each month and year.</T>
-        </View>
+        <EmptyState style={{ margin: 16 }} title="One day you’ll look back at this" text="Every trip, walk, photo and place you save is kept here, month by month. Your first one can be very small." action="Take a little walk" onPress={openLiveMap} />
       ) : null}
 
       {shown.length ? (
@@ -111,7 +109,7 @@ function MonthCard({ m }: { m: MonthMemory }) {
           const color = j.activity === 'walk' ? WALK_COLOR : PURPOSES[(j.purpose as any) in PURPOSES ? (j.purpose as keyof typeof PURPOSES) : 'adventure'].color;
           return (
             <Pressable key={j.id} onPress={() => router.push(`/journey/${j.id}`)} style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }}>
-              {segs.length ? <RouteThumb segs={segs} color={color} size={46} seed={j.started_at % 31} /> : <View style={{ width: 46, height: 46, borderRadius: 12, backgroundColor: t.paper }} />}
+              {segs.length ? <RouteThumb segs={segs} color={color} size={46} seed={j.started_at % 31} /> : <View style={{ width: 46, height: 46, borderRadius: 12, backgroundColor: t.cardAlt, alignItems: 'center', justifyContent: 'center' }}><Ionicons name={j.activity === 'walk' ? 'walk' : 'car-sport'} size={24} color={color} /></View>}
               <View style={{ flex: 1 }}>
                 <T numberOfLines={1} style={{ fontWeight: '700' }}>{j.title ?? (j.activity === 'walk' ? 'Walk' : 'Drive')}</T>
                 <T variant="small" numberOfLines={1}>{new Date(j.started_at).toLocaleDateString(deviceLocale(), { weekday: 'short', day: 'numeric' })} · {fmtKm(j.distance_m)}{j.note ? ` · “${j.note}”` : ''}</T>
@@ -119,7 +117,7 @@ function MonthCard({ m }: { m: MonthMemory }) {
             </Pressable>
           );
         })}
-        {m.drives.length + m.walks.length > 4 ? <T variant="small">and {m.drives.length + m.walks.length - 4} more in Journeys</T> : null}
+        {m.drives.length + m.walks.length > 4 ? <Pressable onPress={() => router.dismissTo('/journeys')} accessibilityRole="button" style={{ minHeight: 48, justifyContent: 'center' }}><T color={t.primary} style={{ fontWeight: '800' }}>and {m.drives.length + m.walks.length - 4} more in Journeys</T></Pressable> : null}
         {m.places.length ? (
           <Row gap={6} style={{ flexWrap: 'wrap' }}>
             <Ionicons name="location" size={14} color={t.muted} />

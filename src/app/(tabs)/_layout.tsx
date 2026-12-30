@@ -9,7 +9,17 @@ import { LiveStrip } from '../../components/LiveParts';
 import { SHOW } from '../../config/release';
 import { TAB_BAR } from '../../components/tabBar';
 import { TabButton } from '../../components/TabButton';
+import { TRACING, trace } from '../../services/trace';
 
+/** Walkthrough builds only: from the press on a tab until its screen has been drawn and the app answers again. */
+let pressed: { key?: string; at: number } | null = null;
+const tabTimes = ({ route }: { route: { name: string; key: string } }) => ({
+  tabPress: () => { pressed = { key: route.key, at: Date.now() }; },
+  focus: () => {
+    const p = pressed; pressed = null;
+    if (p?.key === route.key) requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(() => trace('tab-shown', { tab: route.name, ms: Date.now() - p.at }), 0)));
+  },
+});
 
 export default function TabsLayout() {
   const t = useTheme();
@@ -25,6 +35,7 @@ export default function TabsLayout() {
   return (
     <View style={{ flex: 1 }}>
     <Tabs
+      screenListeners={TRACING ? tabTimes : undefined}
       // the bar's own style keeps the tabs above the phone's buttons
       safeAreaInsets={{ bottom: 0 }}
       screenOptions={{
@@ -48,13 +59,13 @@ export default function TabsLayout() {
         sceneStyle: { backgroundColor: t.bg },
       }}
     >
-      <Tabs.Screen name="index" options={{ title: 'Home', tabBarIcon: icon('home-outline', 'home'), tabBarBadge: recording ? '●' : undefined, tabBarBadgeStyle: { backgroundColor: 'transparent', color: t.record, fontSize: 14 } }} />
-      <Tabs.Screen name="journeys" options={{ title: 'Journeys', tabBarIcon: icon('car-outline', 'car') }} />
-      <Tabs.Screen name="feed" options={{ href: SHOW.community ? undefined : null, title: 'Feed', tabBarIcon: icon('images-outline', 'images') }} />
-      <Tabs.Screen name="discoveries" options={{ title: 'Discover', tabBarIcon: icon('diamond-outline', 'diamond') }} />
+      <Tabs.Screen name="index" options={{ tabBarButtonTestID: 'tab-home', title: 'Home', tabBarIcon: icon('home-outline', 'home'), tabBarBadge: recording ? '●' : undefined, tabBarBadgeStyle: { backgroundColor: 'transparent', color: t.record, fontSize: 14 } }} />
+      <Tabs.Screen name="journeys" options={{ tabBarButtonTestID: 'tab-journeys', title: 'Journeys', tabBarIcon: icon('car-outline', 'car') }} />
+      <Tabs.Screen name="feed" options={{ tabBarButtonTestID: 'tab-feed', href: SHOW.community ? undefined : null, title: 'Feed', tabBarIcon: icon('images-outline', 'images') }} />
+      <Tabs.Screen name="discoveries" options={{ tabBarButtonTestID: 'tab-discover', title: 'Discover', tabBarIcon: icon('diamond-outline', 'diamond') }} />
       {/* My Pins is a first-class tab; the Passport opens from Journeys and Profile */}
-      <Tabs.Screen name="boards" options={{ title: 'My Pins', tabBarIcon: icon('bookmarks-outline', 'bookmarks') }} />
-      <Tabs.Screen name="profile" options={{ title: 'Profile', tabBarIcon: icon('person-circle-outline', 'person-circle') }} />
+      <Tabs.Screen name="boards" options={{ tabBarButtonTestID: 'tab-pins', title: 'My Pins', tabBarIcon: icon('bookmarks-outline', 'bookmarks') }} />
+      <Tabs.Screen name="profile" options={{ tabBarButtonTestID: 'tab-profile', title: 'Profile', tabBarIcon: icon('person-circle-outline', 'person-circle') }} />
     </Tabs>
     {SHOW.live ? <LiveStrip /> : null}
     </View>

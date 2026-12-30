@@ -1,9 +1,9 @@
 /**
- * Profile → Appearance colour palettes: Forest stays the default (and what an upgrade keeps), every
+ * Profile → Appearance colour palettes: Gulf is what new people see, Forest what an upgrade keeps, every
  * palette is readable in light and dark, and the choice is saved like the light/dark preference.
  */
 import { PURPOSE_COLOR_CHOICES, PURPOSE_COLOR_NAMES } from '../core/purpose';
-import { ALWAYS_DARK, EMOJI_NAMES, PALETTES, PROFILE_EMOJI, ROAD_COLORS, colorName, themeFor } from '../theme';
+import { ALWAYS_DARK, EMOJI_NAMES, NEW_PALETTE, PALETTES, PROFILE_EMOJI, ROAD_COLORS, colorName, themeFor } from '../theme';
 
 import { PAPER } from '../core/bigType';
 
@@ -22,8 +22,9 @@ function lum(hex: string) {
 const contrast = (a: string, b: string) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
 
 describe('colour palettes', () => {
-  test('Forest is first, the default, and exactly the original brand tokens', () => {
-    expect(PALETTES[0].id).toBe('forest');
+  test('Gulf comes first; Forest is what anything unknown falls back to, and exactly the original brand tokens', () => {
+    expect([PALETTES[0].id, NEW_PALETTE]).toEqual(['gulf', 'gulf']);
+    expect(themeFor('gulf', true)).toEqual(themeFor('afterdark', true)); // Gulf by day, After dark at night
     for (const dark of [false, true]) {
       expect(themeFor('forest', dark)).toEqual(themeFor(undefined, dark));
       expect(themeFor('no-such-palette', dark)).toEqual(themeFor('forest', dark));
@@ -95,5 +96,24 @@ describe('saving the choice', () => {
     await m.boot.savePrefs({ palette: 'forest' });
     expect(await m.db.kvGet('palette', 'forest')).toBe('forest');
     expect(await m.db.kvGet('theme', 'system')).toBe('system'); // light/dark untouched
+  });
+});
+
+describe('which colours you open the app to', () => {
+  const start = async (onboarded: boolean, saved?: string) => {
+    jest.resetModules();
+    require('expo-sqlite').__resetAll();
+    const db = require('../data/db') as typeof import('../data/db');
+    if (saved) await db.kvSet('palette', saved);
+    return { palette: await (require('../services/bootstrap') as typeof import('../services/bootstrap')).startingPalette(onboarded), db };
+  };
+  test('somebody new: Gulf, and it stays when they finish the first pages', async () => {
+    const { palette, db } = await start(false);
+    expect(palette).toBe('gulf');
+    expect(await db.kvGet('palette', null)).toBe('gulf');
+  });
+  test('somebody who already has the app keeps what they have, chosen or not', async () => {
+    expect((await start(true)).palette).toBe('forest');
+    expect((await start(true, 'sunset')).palette).toBe('sunset');
   });
 });

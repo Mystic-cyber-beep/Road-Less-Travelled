@@ -2,7 +2,7 @@ import { router } from 'expo-router';
 import React, { useCallback, useState } from 'react';
 import { useFocusEffect } from 'expo-router';
 import { Alert, Platform, ScrollView, View } from 'react-native';
-import { Button, Card, Chip, Divider, Row, Section, T, ToggleRow } from '../components/ui';
+import { Button, Card, Fold, Chip, Divider, Row, Section, T, ToggleRow } from '../components/ui';
 import { AUTO_EVENT_TEXT, AutoEvent, AutoLogEntry, autoLog, autoTrackLabel, disableAutoTrack, enableAutoTrack, isAutoActive, pauseAutoTrack, resumeAutoTrack } from '../services/autoTrack';
 import { noticesOn, setNotices } from '../services/notices';
 import { savePrefs } from '../services/bootstrap';
@@ -34,11 +34,9 @@ export default function AutoRecording() {
 
   return (
     <ScrollView style={{ backgroundColor: t.bg }} contentContainerStyle={{ padding: 16, paddingBottom: 40, gap: 4 }}>
-      <T color={t.muted}>
-        Record drives without opening the app or pressing Start. Your journeys, new roads and the family map update by themselves.
-      </T>
+      <T style={{ fontSize: 17, lineHeight: 24, fontWeight: '600' }}>{on ? 'Just go. Your trips record themselves, without opening the app or pressing Start.' : 'Turn this on and just go. Your trips record themselves, without opening the app or pressing Start.'}</T>
 
-      <Section title="Automatic recording">
+      <Section>
         <Card style={{ paddingVertical: 4 }}>
           <ToggleRow icon="car-sport" title="Record my drives automatically" subtitle={autoTrackLabel(auto)} value={auto.enabled} onChange={(v) => !busy && toggle(v)} />
           <Divider />
@@ -74,8 +72,8 @@ export default function AutoRecording() {
 
       <Readiness />
 
-      <Section title="How it works">
-        <Card style={{ gap: 10 }}>
+      <Section>
+        <Fold title="How it works">
           <T>• While you’re not driving, no GPS is used. The phone’s own low-power location system notices when you leave the place you stopped.</T>
           <T>• Then the app checks for a few minutes. Driving speeds become a journey. A walk is deleted straight away and never saved, unless you’ve turned on automatic walks: then a steady walk that gets about 250 m away is kept as a walk (pottering around the garden or the shops isn’t). Bike rides aren’t recorded.</T>
           <T>• Walks never colour roads or count as driving, and getting into a car ends a walk so nothing is counted twice.</T>
@@ -84,7 +82,7 @@ export default function AutoRecording() {
           <T variant="small" color={t.muted}>
             The first few hundred metres of a drive can be missed while the phone notices you’ve left. Fast trains or e-bikes may occasionally be recorded: just delete them in Journeys.
           </T>
-        </Card>
+        </Fold>
       </Section>
 
       <Section title={Platform.OS === 'ios' ? 'On iPhone' : 'On Android'}>
@@ -144,7 +142,7 @@ function Readiness() {
               <T variant="small" style={{ flex: 1 }}>{AUTO_EVENT_TEXT[l.e]}{l.d ? ` (${l.d})` : ''}</T>
             </Row>
           ))}
-          <T variant="small" color={t.muted}>Kept on this phone only, so you can see why a trip was or wasn’t recorded. To share it, open Profile › Reliable recording › Problem report.</T>
+          <T variant="small" color={t.muted}>Kept on this phone only, so you can see why a trip was or wasn’t recorded. To share it, open Profile › Recording › Reliable recording › Problem report.</T>
         </Card>
       ) : null}
     </Section>

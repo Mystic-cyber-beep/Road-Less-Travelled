@@ -2749,7 +2749,8 @@
    "photo": null,
    "photoNote": "No photo looked at: Wikimedia refused requests (429).",
    "reasons": [
-    "Already in the app from map data. The entrance needs a checked point: the official pins are about 560 m apart."
+    "Already in the app from map data. The entrance needs a checked point: the official pins are about 560 m apart.",
+    "30 December, third round: the page is read (a 1.25 km track with views from the Maryvale Road centre; no dogs), but no car park or entrance in the map data is near its pin. Heavy rain has damaged tracks."
    ]
   },
   {
@@ -2835,7 +2836,8 @@
    "photoNote": "No photo looked at: Wikimedia refused requests (429).",
    "reasons": [
     "Already in the app from map data. The entrance needs a checked point: the official pins are several kilometres apart.",
-    "30 December, second round: no OpenStreetMap entrance or car park within 160 m of either pin (the nearest car park is about 770 m away)."
+    "30 December, second round: no OpenStreetMap entrance or car park within 160 m of either pin (the nearest car park is about 770 m away).",
+    "30 December, third round: the nearest car park in the map data is still far from the pin. The goldfields walks at its northern edge are in the app as Barossa Goldfields Trail."
    ]
   },
   {
@@ -2896,7 +2898,8 @@
    "photoNote": "No photo looked at: Wikimedia refused requests (429).",
    "reasons": [
     "Already in the app from map data. The mine car park needs a checked point.",
-    "30 December, second round: the OpenStreetMap car park for Almanda Mine is about 230 m from the park’s pin: just outside our rule."
+    "30 December, second round: the OpenStreetMap car park for Almanda Mine is about 230 m from the park’s pin: just outside our rule.",
+    "30 December, third round: no nearer car park found: about 230 m, outside our 160 m rule."
    ]
   },
   {
@@ -4381,6 +4384,774 @@
    "photoNote": "No photo looked at yet.",
    "reasons": [
     "Whether the whole jetty is open is not confirmed: the council site (www.cityofpae.sa.gov.au) answers with a robot check. Semaphore Beach in the app says so."
+   ]
+  },
+  {
+   "id": "au-talisker",
+   "name": "Talisker Conservation Park and mine ruins",
+   "kind": "heritage",
+   "status": "needs-more",
+   "location": {
+    "status": "unconfirmed",
+    "lonlat": null,
+    "records": []
+   },
+   "arrival": {
+    "status": "unconfirmed",
+    "text": "No arrival point checked yet",
+    "sources": [
+     {
+      "publisher": "National Parks and Wildlife Service SA",
+      "url": "https://www.parks.sa.gov.au/parks/deep-creek-national-park",
+      "kind": "official",
+      "read": "page",
+      "date": "2026-12-30"
+     }
+    ],
+    "pin": null
+   },
+   "publicAccess": "confirmed",
+   "restriction": null,
+   "facts": [
+    {
+     "topic": "access",
+     "text": "Closed until further notice for public safety after fire; the tourism page says the same",
+     "status": "confirmed",
+     "sources": [
+      {
+       "publisher": "National Parks and Wildlife Service SA",
+       "url": "https://www.parks.sa.gov.au/parks/deep-creek-national-park",
+       "kind": "official",
+       "read": "page",
+       "date": "2026-12-30"
+      }
+     ]
+    }
+   ],
+   "photo": null,
+   "photoNote": "No photo looked at yet.",
+   "reasons": [
+    "CLOSED. The app no longer suggests it. Read both pages again before that changes."
+   ]
+  },
+  {
+   "id": "au-deep-creek",
+   "name": "Deep Creek National Park",
+   "kind": "reserve",
+   "status": "needs-more",
+   "location": {
+    "status": "unconfirmed",
+    "lonlat": null,
+    "records": []
+   },
+   "arrival": {
+    "status": "unconfirmed",
+    "text": "No arrival point checked yet",
+    "sources": [
+     {
+      "publisher": "National Parks and Wildlife Service SA",
+      "url": "https://www.parks.sa.gov.au/parks/deep-creek-national-park",
+      "kind": "official",
+      "read": "page",
+      "date": "2026-12-30"
+     }
+    ],
+    "pin": null
+   },
+   "publicAccess": "confirmed",
+   "restriction": null,
+   "facts": [
+    {
+     "topic": "access",
+     "text": "Reopened after fire so far: Stringybark campground with its two short walks, the Boat Harbour Beach 4WD track, and some booked stays. All roads in the park are unsealed. $14.40 a car. No dogs",
+     "status": "confirmed",
+     "sources": [
+      {
+       "publisher": "National Parks and Wildlife Service SA",
+       "url": "https://www.parks.sa.gov.au/parks/deep-creek-national-park",
+       "kind": "official",
+       "read": "page",
+       "date": "2026-12-30"
+      }
+     ]
+    }
+   ],
+   "photo": null,
+   "photoNote": "No photo looked at yet.",
+   "reasons": [
+    "MOSTLY CLOSED. The app no longer suggests its lookouts, waterfall or beaches. The list of what is shut is not on the page that opens."
+   ]
+  },
+  {
+   "id": "au-kyeema",
+   "name": "Kyeema Conservation Park",
+   "kind": "reserve",
+   "status": "needs-more",
+   "location": {
+    "status": "unconfirmed",
+    "lonlat": null,
+    "records": []
+   },
+   "arrival": {
+    "status": "unconfirmed",
+    "text": "No arrival point checked yet",
+    "sources": [
+     {
+      "publisher": "National Parks and Wildlife Service SA",
+      "url": "https://www.parks.sa.gov.au/parks/kyeema-conservation-park",
+      "kind": "official",
+      "read": "page",
+      "date": "2026-12-30"
+     }
+    ],
+    "pin": null
+   },
+   "publicAccess": "confirmed",
+   "restriction": null,
+   "facts": [
+    {
+     "topic": "access",
+     "text": "Mulurus loop 1.2 km, 30 minutes; Myrtacee loop 5 km, 2 hours. More than 80 kinds of bird. No facilities, no dogs",
+     "status": "confirmed",
+     "sources": [
+      {
+       "publisher": "National Parks and Wildlife Service SA",
+       "url": "https://www.parks.sa.gov.au/parks/kyeema-conservation-park",
+       "kind": "official",
+       "read": "page",
+       "date": "2026-12-30"
+      }
+     ]
+    }
+   ],
+   "photo": null,
+   "photoNote": "No photo looked at yet.",
+   "reasons": [
+    "The car park is on Woodgate Hill Road about 3 km from Brookman Road, but it is not in the map data, so we have no exact point."
+   ]
+  },
+  {
+   "id": "au-mylor",
+   "name": "Mylor Conservation Park",
+   "kind": "reserve",
+   "status": "needs-more",
+   "location": {
+    "status": "unconfirmed",
+    "lonlat": null,
+    "records": []
+   },
+   "arrival": {
+    "status": "unconfirmed",
+    "text": "No arrival point checked yet",
+    "sources": [
+     {
+      "publisher": "National Parks and Wildlife Service SA",
+      "url": "https://www.parks.sa.gov.au/parks/mylor-conservation-park",
+      "kind": "official",
+      "read": "page",
+      "date": "2026-12-30"
+     }
+    ],
+    "pin": null
+   },
+   "publicAccess": "confirmed",
+   "restriction": null,
+   "facts": [
+    {
+     "topic": "access",
+     "text": "A bushland park near Mylor",
+     "status": "confirmed",
+     "sources": [
+      {
+       "publisher": "National Parks and Wildlife Service SA",
+       "url": "https://www.parks.sa.gov.au/parks/mylor-conservation-park",
+       "kind": "official",
+       "read": "page",
+       "date": "2026-12-30"
+      }
+     ]
+    }
+   ],
+   "photo": null,
+   "photoNote": "No photo looked at yet.",
+   "reasons": [
+    "The page has no parking or walk details."
+   ]
+  },
+  {
+   "id": "au-montacute",
+   "name": "Montacute Conservation Park",
+   "kind": "reserve",
+   "status": "needs-more",
+   "location": {
+    "status": "unconfirmed",
+    "lonlat": null,
+    "records": []
+   },
+   "arrival": {
+    "status": "unconfirmed",
+    "text": "No arrival point checked yet",
+    "sources": [
+     {
+      "publisher": "National Parks and Wildlife Service SA",
+      "url": "https://www.parks.sa.gov.au/parks/montacute-conservation-park",
+      "kind": "official",
+      "read": "page",
+      "date": "2026-12-30"
+     }
+    ],
+    "pin": null
+   },
+   "publicAccess": "confirmed",
+   "restriction": null,
+   "facts": [
+    {
+     "topic": "access",
+     "text": "A steep bushland park in the Hills",
+     "status": "confirmed",
+     "sources": [
+      {
+       "publisher": "National Parks and Wildlife Service SA",
+       "url": "https://www.parks.sa.gov.au/parks/montacute-conservation-park",
+       "kind": "official",
+       "read": "page",
+       "date": "2026-12-30"
+      }
+     ]
+    }
+   ],
+   "photo": null,
+   "photoNote": "No photo looked at yet.",
+   "reasons": [
+    "The nearest gate in the map data is about 200 m from the pin, and the page lists no walks."
+   ]
+  },
+  {
+   "id": "au-warren-cp",
+   "name": "Warren Conservation Park",
+   "kind": "reserve",
+   "status": "needs-more",
+   "location": {
+    "status": "unconfirmed",
+    "lonlat": null,
+    "records": []
+   },
+   "arrival": {
+    "status": "unconfirmed",
+    "text": "No arrival point checked yet",
+    "sources": [
+     {
+      "publisher": "National Parks and Wildlife Service SA",
+      "url": "https://www.parks.sa.gov.au/parks/warren-conservation-park",
+      "kind": "official",
+      "read": "page",
+      "date": "2026-12-30"
+     }
+    ],
+    "pin": null
+   },
+   "publicAccess": "confirmed",
+   "restriction": null,
+   "facts": [
+    {
+     "topic": "access",
+     "text": "Steep walks for experienced bushwalkers",
+     "status": "confirmed",
+     "sources": [
+      {
+       "publisher": "National Parks and Wildlife Service SA",
+       "url": "https://www.parks.sa.gov.au/parks/warren-conservation-park",
+       "kind": "official",
+       "read": "page",
+       "date": "2026-12-30"
+      }
+     ]
+    }
+   ],
+   "photo": null,
+   "photoNote": "No photo looked at yet.",
+   "reasons": [
+    "No car park or entrance in the map data within 160 m of the official pin."
+   ]
+  },
+  {
+   "id": "au-kaiserstuhl",
+   "name": "Kaiserstuhl Conservation Park",
+   "kind": "reserve",
+   "status": "needs-more",
+   "location": {
+    "status": "unconfirmed",
+    "lonlat": null,
+    "records": []
+   },
+   "arrival": {
+    "status": "unconfirmed",
+    "text": "No arrival point checked yet",
+    "sources": [
+     {
+      "publisher": "National Parks and Wildlife Service SA",
+      "url": "https://www.parks.sa.gov.au/parks/kaiserstuhl-conservation-park",
+      "kind": "official",
+      "read": "page",
+      "date": "2026-12-30"
+     }
+    ],
+    "pin": null
+   },
+   "publicAccess": "confirmed",
+   "restriction": null,
+   "facts": [
+    {
+     "topic": "access",
+     "text": "Walks among rocky hills; parking is on the road",
+     "status": "confirmed",
+     "sources": [
+      {
+       "publisher": "National Parks and Wildlife Service SA",
+       "url": "https://www.parks.sa.gov.au/parks/kaiserstuhl-conservation-park",
+       "kind": "official",
+       "read": "page",
+       "date": "2026-12-30"
+      }
+     ]
+    }
+   ],
+   "photo": null,
+   "photoNote": "No photo looked at yet.",
+   "reasons": [
+    "No car park or entrance in the map data within 160 m of the official pin."
+   ]
+  },
+  {
+   "id": "au-mount-billy",
+   "name": "Mount Billy Conservation Park",
+   "kind": "reserve",
+   "status": "needs-more",
+   "location": {
+    "status": "unconfirmed",
+    "lonlat": null,
+    "records": []
+   },
+   "arrival": {
+    "status": "unconfirmed",
+    "text": "No arrival point checked yet",
+    "sources": [
+     {
+      "publisher": "National Parks and Wildlife Service SA",
+      "url": "https://www.parks.sa.gov.au/parks/mount-billy-conservation-park",
+      "kind": "official",
+      "read": "page",
+      "date": "2026-12-30"
+     }
+    ],
+    "pin": null
+   },
+   "publicAccess": "confirmed",
+   "restriction": null,
+   "facts": [
+    {
+     "topic": "access",
+     "text": "Enter through the labelled gates on Hindmarsh Tiers Road",
+     "status": "confirmed",
+     "sources": [
+      {
+       "publisher": "National Parks and Wildlife Service SA",
+       "url": "https://www.parks.sa.gov.au/parks/mount-billy-conservation-park",
+       "kind": "official",
+       "read": "page",
+       "date": "2026-12-30"
+      }
+     ]
+    }
+   ],
+   "photo": null,
+   "photoNote": "No photo looked at yet.",
+   "reasons": [
+    "No gate in the map data within 160 m of the official pin."
+   ]
+  },
+  {
+   "id": "au-uleybury-sanctuary",
+   "name": "Uleybury Native Wildlife Sanctuary",
+   "kind": "reserve",
+   "status": "needs-more",
+   "location": {
+    "status": "unconfirmed",
+    "lonlat": null,
+    "records": []
+   },
+   "arrival": {
+    "status": "unconfirmed",
+    "text": "No arrival point checked yet",
+    "sources": [
+     {
+      "publisher": "South Australian Tourism Commission",
+      "url": "https://southaustralia.com/products/adelaide/attraction/uleybury-native-wildlife-sanctuary",
+      "kind": "official",
+      "read": "page",
+      "date": "2026-12-30"
+     }
+    ],
+    "pin": null
+   },
+   "publicAccess": "confirmed",
+   "restriction": null,
+   "facts": [
+    {
+     "topic": "access",
+     "text": "Private guided visits only, booked ahead: no walk-ins",
+     "status": "confirmed",
+     "sources": [
+      {
+       "publisher": "South Australian Tourism Commission",
+       "url": "https://southaustralia.com/products/adelaide/attraction/uleybury-native-wildlife-sanctuary",
+       "kind": "official",
+       "read": "page",
+       "date": "2026-12-30"
+      }
+     ]
+    }
+   ],
+   "photo": null,
+   "photoNote": "No photo looked at yet.",
+   "reasons": [
+    "Not somewhere to send anyone without a booking, and prices are not on the page."
+   ]
+  },
+  {
+   "id": "au-prospect-hill-museum",
+   "name": "Prospect Hill Historical Museum",
+   "kind": "heritage",
+   "status": "needs-more",
+   "location": {
+    "status": "unconfirmed",
+    "lonlat": null,
+    "records": []
+   },
+   "arrival": {
+    "status": "unconfirmed",
+    "text": "No arrival point checked yet",
+    "sources": [
+     {
+      "publisher": "South Australian Tourism Commission",
+      "url": "https://southaustralia.com/products/fleurieu-peninsula/attraction/prospect-hill-historical-museum",
+      "kind": "official",
+      "read": "page",
+      "date": "2026-12-30"
+     }
+    ],
+    "pin": null
+   },
+   "publicAccess": "confirmed",
+   "restriction": null,
+   "facts": [
+    {
+     "topic": "hours",
+     "text": "Free on Sundays, 2 to 5 pm; $5 each by appointment. Toilets, barbecue and parking",
+     "status": "confirmed",
+     "sources": [
+      {
+       "publisher": "South Australian Tourism Commission",
+       "url": "https://southaustralia.com/products/fleurieu-peninsula/attraction/prospect-hill-historical-museum",
+       "kind": "official",
+       "read": "page",
+       "date": "2026-12-30"
+      }
+     ]
+    }
+   ],
+   "photo": null,
+   "photoNote": "No photo looked at yet.",
+   "reasons": [
+    "Open three hours a week: only worth offering once the app can suggest places by date."
+   ]
+  },
+  {
+   "id": "au-witton-bluff",
+   "name": "Witton Bluff Base Trail",
+   "kind": "beach",
+   "status": "needs-more",
+   "location": {
+    "status": "unconfirmed",
+    "lonlat": null,
+    "records": []
+   },
+   "arrival": {
+    "status": "unconfirmed",
+    "text": "No arrival point checked yet",
+    "sources": [
+     {
+      "publisher": "South Australian Tourism Commission",
+      "url": "https://southaustralia.com/products/fleurieu-peninsula/attraction/witton-bluff-base-trail",
+      "kind": "official",
+      "read": "page",
+      "date": "2026-12-30"
+     }
+    ],
+    "pin": null
+   },
+   "publicAccess": "confirmed",
+   "restriction": null,
+   "facts": [
+    {
+     "topic": "access",
+     "text": "A 1.1 km accessible coastal path between Christies Beach and Port Noarlunga",
+     "status": "confirmed",
+     "sources": [
+      {
+       "publisher": "South Australian Tourism Commission",
+       "url": "https://southaustralia.com/products/fleurieu-peninsula/attraction/witton-bluff-base-trail",
+       "kind": "official",
+       "read": "page",
+       "date": "2026-12-30"
+      }
+     ]
+    }
+   ],
+   "photo": null,
+   "photoNote": "No photo looked at yet.",
+   "reasons": [
+    "The official pin is in a shopping street, not at either end of the path."
+   ]
+  },
+  {
+   "id": "au-whale-lookout-kings-beach",
+   "name": "Nakurami Kondoli Whale Lookout, Kings Beach",
+   "kind": "lookout",
+   "status": "needs-more",
+   "location": {
+    "status": "unconfirmed",
+    "lonlat": null,
+    "records": []
+   },
+   "arrival": {
+    "status": "unconfirmed",
+    "text": "No arrival point checked yet",
+    "sources": [
+     {
+      "publisher": "South Australian Tourism Commission",
+      "url": "https://southaustralia.com/products/fleurieu-peninsula/attraction/nakurami-kondoli-whale-lookout",
+      "kind": "official",
+      "read": "page",
+      "date": "2026-12-30"
+     }
+    ],
+    "pin": null
+   },
+   "publicAccess": "confirmed",
+   "restriction": null,
+   "facts": [
+    {
+     "topic": "access",
+     "text": "A whale lookout above Kings Beach",
+     "status": "confirmed",
+     "sources": [
+      {
+       "publisher": "South Australian Tourism Commission",
+       "url": "https://southaustralia.com/products/fleurieu-peninsula/attraction/nakurami-kondoli-whale-lookout",
+       "kind": "official",
+       "read": "page",
+       "date": "2026-12-30"
+      }
+     ]
+    }
+   ],
+   "photo": null,
+   "photoNote": "No photo looked at yet.",
+   "reasons": [
+    "The car park in the map data is 169 m from the pin and the lookout 212 m: just outside our 160 m rule."
+   ]
+  },
+  {
+   "id": "au-fishery-beach",
+   "name": "Fishery Beach",
+   "kind": "beach",
+   "status": "needs-more",
+   "location": {
+    "status": "unconfirmed",
+    "lonlat": null,
+    "records": []
+   },
+   "arrival": {
+    "status": "unconfirmed",
+    "text": "No arrival point checked yet",
+    "sources": [
+     {
+      "publisher": "South Australian Tourism Commission",
+      "url": "https://southaustralia.com/products/fleurieu-peninsula/attraction/fishery-beach",
+      "kind": "official",
+      "read": "page",
+      "date": "2026-12-30"
+     }
+    ],
+    "pin": null
+   },
+   "publicAccess": "confirmed",
+   "restriction": null,
+   "facts": [
+    {
+     "topic": "access",
+     "text": "A rocky cove with old mine ruins; not for swimming",
+     "status": "confirmed",
+     "sources": [
+      {
+       "publisher": "South Australian Tourism Commission",
+       "url": "https://southaustralia.com/products/fleurieu-peninsula/attraction/fishery-beach",
+       "kind": "official",
+       "read": "page",
+       "date": "2026-12-30"
+      }
+     ]
+    }
+   ],
+   "photo": null,
+   "photoNote": "No photo looked at yet.",
+   "reasons": [
+    "No car park in the map data near the pin, and it is close to the area closed after fire. Confirm the road is open first."
+   ]
+  },
+  {
+   "id": "au-inman-river-trail",
+   "name": "Inman River Trail, Kent Reserve",
+   "kind": "reserve",
+   "status": "needs-more",
+   "location": {
+    "status": "unconfirmed",
+    "lonlat": null,
+    "records": []
+   },
+   "arrival": {
+    "status": "unconfirmed",
+    "text": "No arrival point checked yet",
+    "sources": [
+     {
+      "publisher": "South Australian Tourism Commission",
+      "url": "https://southaustralia.com/products/fleurieu-peninsula/attraction/the-inman-river-trail",
+      "kind": "official",
+      "read": "page",
+      "date": "2026-12-30"
+     }
+    ],
+    "pin": null
+   },
+   "publicAccess": "confirmed",
+   "restriction": null,
+   "facts": [
+    {
+     "topic": "access",
+     "text": "An easy 8 km walk from Kent Reserve with a bird hide; toilets, barbecue and car park",
+     "status": "confirmed",
+     "sources": [
+      {
+       "publisher": "South Australian Tourism Commission",
+       "url": "https://southaustralia.com/products/fleurieu-peninsula/attraction/the-inman-river-trail",
+       "kind": "official",
+       "read": "page",
+       "date": "2026-12-30"
+      }
+     ]
+    }
+   ],
+   "photo": null,
+   "photoNote": "No photo looked at yet.",
+   "reasons": [
+    "The page doesn’t say whether 8 km is one way or return, or how long to allow."
+   ]
+  },
+  {
+   "id": "au-marion-coastal",
+   "name": "Marion Coastal Walkway",
+   "kind": "lookout",
+   "status": "needs-more",
+   "location": {
+    "status": "unconfirmed",
+    "lonlat": null,
+    "records": []
+   },
+   "arrival": {
+    "status": "unconfirmed",
+    "text": "No arrival point checked yet",
+    "sources": [
+     {
+      "publisher": "South Australian Tourism Commission",
+      "url": "https://southaustralia.com/products/adelaide/attraction/marion-coastal-walkway",
+      "kind": "official",
+      "read": "page",
+      "date": "2026-12-30"
+     }
+    ],
+    "pin": null
+   },
+   "publicAccess": "confirmed",
+   "restriction": null,
+   "facts": [
+    {
+     "topic": "access",
+     "text": "A clifftop walkway",
+     "status": "confirmed",
+     "sources": [
+      {
+       "publisher": "South Australian Tourism Commission",
+       "url": "https://southaustralia.com/products/adelaide/attraction/marion-coastal-walkway",
+       "kind": "official",
+       "read": "page",
+       "date": "2026-12-30"
+      }
+     ]
+    }
+   ],
+   "photo": null,
+   "photoNote": "No photo looked at yet.",
+   "reasons": [
+    "The nearest car park in the map data is about 200 m from the pin."
+   ]
+  },
+  {
+   "id": "au-angove",
+   "name": "Angove Conservation Park",
+   "kind": "reserve",
+   "status": "needs-more",
+   "location": {
+    "status": "unconfirmed",
+    "lonlat": null,
+    "records": []
+   },
+   "arrival": {
+    "status": "unconfirmed",
+    "text": "No arrival point checked yet",
+    "sources": [
+     {
+      "publisher": "South Australian Tourism Commission",
+      "url": "https://southaustralia.com/products/adelaide/attraction/angove-conservation-park",
+      "kind": "official",
+      "read": "page",
+      "date": "2026-12-30"
+     }
+    ],
+    "pin": null
+   },
+   "publicAccess": "confirmed",
+   "restriction": null,
+   "facts": [
+    {
+     "topic": "access",
+     "text": "Free. Bushland in Tea Tree Gully with 74 kinds of bird",
+     "status": "confirmed",
+     "sources": [
+      {
+       "publisher": "South Australian Tourism Commission",
+       "url": "https://southaustralia.com/products/adelaide/attraction/angove-conservation-park",
+       "kind": "official",
+       "read": "page",
+       "date": "2026-12-30"
+      }
+     ]
+    }
+   ],
+   "photo": null,
+   "photoNote": "No photo looked at yet.",
+   "reasons": [
+    "No walks, parking or facilities on the page; the nearest car park in the map data is about 235 m away."
    ]
   }
  ]

@@ -1,0 +1,5 @@
+{
+  "about": "Limits for the simulated Android phone only (speed.sh). Until a run has been measured (baseline null) they are wide guesses. Set from a good run: python3 tools/live-test/speed.py --baseline <speed.json> tools/live-test/speed-limits.json",
+  "baseline": null,
+  "limits": { "open_ms": 20000, "tab_first_ms": 6000, "tab_again_ms": 3000, "feed_frame_ms": 300, "feed_stall_ms": 15000, "memory_mb": 900, "memory_growth_mb": 250 }
+}

@@ -19,6 +19,6 @@ module.exports = {
     '^expo-image-manipulator$': shim('expo-image-manipulator'),
     '^expo-notifications$': shim('expo-notifications'),
     '^react-native-url-polyfill(/auto)?$': shim('empty'),
-    '\\.(jpg|jpeg|png|mp4)$': '<rootDir>/test/shims/asset.js',
+    '\\.(jpg|jpeg|png|mp4|ttf|zip)$': '<rootDir>/test/shims/asset.js',
   },
 };

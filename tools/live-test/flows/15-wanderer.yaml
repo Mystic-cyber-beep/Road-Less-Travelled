@@ -5,7 +5,7 @@ appId: app.roadlesstravelled
 - runFlow: { file: go.yaml, env: { LINK: 'roadlesstravelled://insights' } }
 - extendedWaitUntil: { visible: 'Part of Wanderer', timeout: 20000 }
 - takeScreenshot: 15-locked
-- tapOn: 'See Wanderer'
+- tapOn: 'See what Wanderer adds'
 - extendedWaitUntil: { visible: 'Start 7 days free', timeout: 20000 }
 - assertVisible: 'Free for 7 days, then A\$39\.99 a year\..*'
 - takeScreenshot: 15-prices
@@ -31,7 +31,7 @@ appId: app.roadlesstravelled
 # still there after the app is closed and opened
 - stopApp
 - launchApp
-- extendedWaitUntil: { visible: 'Open my map|Start recording|Finish', timeout: 90000 }
+- extendedWaitUntil: { visible: { id: 'home-map|map-start|rec-finish' }, timeout: 90000 }
 - runFlow: { file: go.yaml, env: { LINK: 'roadlesstravelled://wanderer' } }
 - extendedWaitUntil: { visible: 'You have Wanderer.*', timeout: 20000 }
 # ended: the extras close, the journeys don't
