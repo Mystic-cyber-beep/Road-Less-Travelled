@@ -6,7 +6,7 @@ import { Animated, FlatList, PanResponder, Pressable, StyleSheet, View, useWindo
 import Svg from 'react-native-svg';
 import { LETS_GO } from '../config/release';
 import type { FeedPost } from '../core/communityPosts';
-import { firstLine, personOf, splitEnding, splitName, storyOf } from '../core/feedWords';
+import { firstLine, personOf, splitEnding, splitName, storyOf, madeUp } from '../core/feedWords';
 import type { PinSource } from '../core/pins';
 import { PLACE_KINDS, Place } from '../core/places';
 import { FeedRoad } from '../services/feedRoads';
@@ -162,7 +162,7 @@ export const FeedCard = memo(function FeedCard({ s, shape, w: full, still, on, a
     waiting.current = setTimeout(() => { waiting.current = null; if (alone) turn(); else on.open(s); }, 250);
   };
   const road = s.road && s.road.what !== 'in' ? s.road : null, tips = s.post?.tips ?? 0, shown = many ? s.photos[at] : g;
-  const who = s.post ? (s.post.mine ? 'You' : personOf(s.post.authorName)) : null, words = s.post ? c.story : s.said ? c.story : '';
+  const fake = !!s.post && madeUp(s.post), who = s.post ? (s.post.mine && !fake ? 'You' : personOf(s.post.authorName)) : null, words = s.post ? c.story : s.said ? c.story : '';
   const photo = (x: GalleryPhoto | undefined, i = 0) => (
     <Pressable key={x?.key ?? 'none'} onPress={tap} accessibilityRole="button" accessibilityLabel={`${x ? 'Photo of' : 'Map of'} ${s.name}${many ? `, ${i + 1} of ${s.photos.length}` : ''}`} accessibilityHint={alone ? 'Turns it over' : 'Opens this place'} style={{ width: w, height: ph, alignItems: 'center', justifyContent: 'center', backgroundColor: t.cardAlt }}>
       <Clean s={s} g={x} h={Math.min(ph, Math.round(w / (x ? shapeOf(x) : w / ph)))} w={Math.min(w, Math.round(ph * (x ? shapeOf(x) : w / ph)))} still={still} onArt={i ? noArt : setArt} onShape={() => again((n) => n + 1)} />
@@ -191,7 +191,7 @@ export const FeedCard = memo(function FeedCard({ s, shape, w: full, still, on, a
           <Pressable onPress={turn} accessibilityRole="button" accessibilityLabel={turned ? `Show the photo of ${s.name}` : `Turn ${s.name} over to see the map`} style={({ pressed }) => [{ width: 48, height: 48, marginRight: -12, alignItems: 'center', justifyContent: 'center' }, pressed && { opacity: 0.6 }]}><Ionicons name={turned ? 'image-outline' : 'map-outline'} size={24} color={t.text} /></Pressable>
         </Row>
         {s.starred ? <StarMark style={{ marginBottom: 6 }} /> : null}
-        {turned ? null : who || words ? <T cap={1.8} numberOfLines={alone ? undefined : 4} style={{ fontSize: 15.5, lineHeight: 21 }}>{who ? <T cap={1.8} style={{ fontSize: 15.5, lineHeight: 21, fontWeight: '800' }}>{who}</T> : null}{s.post?.test && !s.post.mine ? <T cap={1.8} color={t.muted} style={{ fontSize: 13.5, lineHeight: 21 }}> (made-up)</T> : null}{`${who ? '  ' : ''}${words}`}</T>
+        {turned ? (fake ? <T cap={1.8} color={t.muted} style={{ fontSize: 14.5, lineHeight: 20 }}>{`By ${who} (made-up)`}</T> : null) : who || words ? <T cap={1.8} numberOfLines={alone ? undefined : 4} style={{ fontSize: 15.5, lineHeight: 21 }}>{who ? <T cap={1.8} style={{ fontSize: 15.5, lineHeight: 21, fontWeight: '800' }}>{who}</T> : null}{fake ? <T cap={1.8} color={t.muted} style={{ fontSize: 13.5, lineHeight: 21 }}> (made-up)</T> : null}{`${who ? '  ' : ''}${words}`}</T>
           : s.name.toLowerCase().includes(s.kind.toLowerCase()) ? null : <T cap={1.8} color={t.muted} style={{ fontSize: 15.5, lineHeight: 21 }}>{s.kind}</T>}
         {alone && place ? <View style={{ marginTop: 4, marginBottom: 6 }}><ClosedNote place={place} brief /></View> : null}
         {s.shut && !alone ? (<Pressable onPress={() => on.open(s)} accessibilityRole="button" style={{ minHeight: 48, justifyContent: 'center' }}><T cap={1.8} color={t.primary} style={{ fontSize: 15.5, lineHeight: 21, fontWeight: '800' }}>See why, and what’s open close by</T></Pressable>) : null}

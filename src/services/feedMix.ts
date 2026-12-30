@@ -18,7 +18,7 @@ export interface FeedPlace { id: string; place: Place; name: string; why: string
 /** "Near you": an easy half-day there and back. */
 const NEAR_M = 80_000;
 
-/** Photos looked at one by one (30 Dec 2026): `dull` ones (a fenced mine, a sign, a brown aerial) aren't used in the Feed. */
+/** Photos looked at one by one (30 Dec 2026): `dull` ones (a fenced mine, a sign, a brown aerial, a readable number plate, strangers' faces) aren't used in the Feed. */
 const LOOKS = require('../data/feedLooks.json') as { good: string[]; dull: string[] };
 const GOOD = new Set(LOOKS.good), DULL = new Set(LOOKS.dull);
 /** 2: seen and lovely. 1: not looked at yet, but the kind of place that rarely disappoints. 0: left out. */

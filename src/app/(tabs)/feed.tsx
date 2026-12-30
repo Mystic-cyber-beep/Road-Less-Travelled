@@ -18,7 +18,7 @@ import { useReduceMotion } from '../../components/TripMap';
 import { Avatar, Button, Card, Row, T } from '../../components/ui';
 import * as C from '../../core/communityPosts';
 import { MixItem, mixFeed, todaysPost } from '../../core/feedMix';
-import { personOf, whereOf } from '../../core/feedWords';
+import { whereOf, madeUp, whoWrote } from '../../core/feedWords';
 import { LonLat, haversine } from '../../core/geo';
 import { PinSource } from '../../core/pins';
 import { PLACE_KINDS, Place, whyGo } from '../../core/places';
@@ -167,14 +167,14 @@ function Feed() {
 
   // the stamps: people with posts, then the areas close by (or the ones with most to see)
   const stamps = useMemo((): Stamp[] => {
-    const people = new Map<string, C.FeedPost[]>(); for (const p of feed) if (!p.mine) people.set(p.authorPublicId, [...(people.get(p.authorPublicId) ?? []), p]);
+    const people = new Map<string, C.FeedPost[]>(); for (const p of feed) if (!p.mine || madeUp(p)) people.set(p.authorPublicId, [...(people.get(p.authorPublicId) ?? []), p]);
     const pretty = (p: FeedPlace) => p.place.kind === 'beach' || p.place.kind === 'waterfall' || p.place.kind === 'lookout';
     const areas = new Map<string, { n: number; m: number; first: FeedPlace }>();
     for (const p of places) if (p.area) { const a = areas.get(p.area); if (a) { a.n++; a.m = Math.min(a.m, p.m ?? 9e9); if (!pretty(a.first) && pretty(p)) a.first = p; } else areas.set(p.area, { n: 1, m: p.m ?? 9e9, first: p }); }
     const near = [...areas].filter(([, a]) => a.n > 1).sort(([, a], [, b]) => a.m - b.m || b.n - a.n).slice(0, 9);
     const toggle = (p: NonNullable<Pick>) => () => { setView('feed'); setFocusId(null); setPick((o) => (o?.id === p.id ? null : p)); };
     return [
-      ...[...people].map(([id, ps]) => ({ key: id, label: personOf(ps[0].authorName), a11y: `${personOf(ps[0].authorName)}’s posts, a made-up person`, on: pick?.id === id, face: <Face post={ps[0]} size={54} />, go: toggle({ kind: 'person', id, name: personOf(ps[0].authorName) }) })),
+      ...[...people].map(([id, ps]) => ({ key: id, label: whoWrote(ps[0]).replace(' (', '\n(').replace('made-up', 'made\u2011up'), a11y: `Posts by ${whoWrote(ps[0])}`, on: pick?.id === id, face: <Face post={ps[0]} size={54} />, go: toggle({ kind: 'person', id, name: whoWrote(ps[0]) }) })),
       ...near.map(([name, a]) => ({ key: name, label: name, a11y: `Places in ${name}`, photo: a.first.photos[0], on: pick?.id === name, go: toggle({ kind: 'area', id: name, name }) })),
     ];
   }, [feed, places, pick]);
