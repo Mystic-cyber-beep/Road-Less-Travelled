@@ -1,7 +1,7 @@
 /** A trip's postcard, from the database up: what leaves is trimmed, and the figure is the trip page's. Made-up trips on public roads. */
 import * as fs from 'fs';
 import * as path from 'path';
-import { LonLat, encodePolyline, haversine } from '../../core/geo';
+import { LonLat, encodePolyline, projectToSegment } from '../../core/geo';
 import { onStamp } from '../../core/postcard';
 import { HIDE_M, clearView, drawnPath } from '../../core/tripCard';
 import { fmtKm } from '../../core/units';
@@ -16,7 +16,7 @@ async function journey(id: string, l: LonLat[], o: { new_m?: number; status?: st
     id, at, at + 3600_000, o.status ?? 'complete', o.new_m ?? 11_240, o.purpose ?? null, JSON.stringify([encodePolyline(l)]), '["Semaphore","Brighton","Noarlunga"]', o.photos ?? '[]');
   for (let i = 1; i < l.length; i++) await db.runAsync("INSERT INTO explored (user_id, piece_id, way_id, seq, lon1, lat1, lon2, lat2, len, first_at, last_at, first_journey) VALUES ('u1', ?, 1, ?, ?, ?, ?, ?, 400, 0, 0, ?)", `${id}-${i}`, i, ...l[i - 1], ...l[i], id);
 }
-const nearest = (ls: LonLat[][], p: LonLat) => Math.min(...ls.flatMap((l) => l.slice(1).flatMap((b, i) => Array.from({ length: 41 }, (_, k) => haversine(p, [l[i][0] + ((b[0] - l[i][0]) * k) / 40, l[i][1] + ((b[1] - l[i][1]) * k) / 40])))));
+const nearest = (ls: LonLat[][], p: LonLat) => Math.min(Infinity, ...ls.flatMap((l) => l.slice(1).map((b, i) => projectToSegment(p, l[i], b).dist))); // to the drawn line, not only its corners
 
 beforeAll(async () => {
   require('expo-sqlite').__resetAll();
@@ -81,11 +81,17 @@ test('on the picture itself, in its own dots, the ink stays clear of the start, 
   }
   expect(fs.readFileSync(path.join(__dirname, '../../components/TripCardArt.tsx'), 'utf8').match(/drawnPath\(ls, got\.view, size\)/g)).toHaveLength(1);
 });
-test('a photo is always drawn afresh before it is posted, and never used as it was if that fails', async () => {
-  const save = jest.fn(async () => ({ uri: 'file:///clean.jpg' })), renderAsync = jest.fn(async () => ({ width: 1200, height: 800, saveAsync: save }));
-  jest.doMock('expo-image-manipulator', () => ({ ImageManipulator: { manipulate: () => ({ resize: () => {}, renderAsync }) }, SaveFormat: { JPEG: 'jpeg' } }), { virtual: true });
-  expect(await cards.cleanPhoto('file:///own.jpg')).toEqual({ uri: 'file:///clean.jpg', ratio: 1.5 });
-  renderAsync.mockRejectedValueOnce(new Error('no'));
-  await expect(cards.cleanPhoto('file:///own.jpg')).rejects.toThrow();
-  expect(fs.readFileSync(path.join(__dirname, '../../components/PostcardMaker.tsx'), 'utf8')).toContain('photo: (await cleanPhoto(photos[0].uri)).uri');
+test('the words are no surer than the page: “never driven before” needs enough drives behind it; a walk says walked', async () => {
+  expect(await cards.tripCard('out')).toMatchObject({ figure: fmtKm(11_240), tail: 'of new road' });
+  for (let i = 0; i < 20; i++) await journey(`past${i}`, [[139.5, -34], [139.6, -34]], { at: 1_790_000_000_000 + i * 86_400_000 / 4, new_m: 0 });
+  expect((await cards.tripCard('out'))!.tail).toBe('I’d never driven before');
+  await db.runAsync("UPDATE journeys SET role = 'passenger' WHERE id = 'out'"); expect((await cards.tripCard('out'))!.tail).toBe('I’d never been down before');
+  await journey('walk', line(0, 6000), { new_m: 0 }); await db.runAsync("UPDATE journeys SET activity = 'walk', distance_m = 6000 WHERE id = 'walk'");
+  expect(await cards.tripCard('walk')).toMatchObject({ figure: fmtKm(6000), tail: 'walked', fresh: [] });
+});
+test('what a post keeps is cut just as well, and “near” is a town on the way, never the first or last', async () => {
+  const home = far(9000); await require('../ownPlaces').setOwnPlace('home', { lonlat: home, detail: '' });
+  const c = (await cards.tripCard('out'))!;
+  for (const ls of [c.kept.way, c.kept.fresh, [cards.cardRoad(c)!]]) for (const p of [far(0), far(24_000), home]) expect(nearest(ls, p)).toBeGreaterThanOrEqual(HIDE_M);
+  expect(c.towns).toEqual(['Brighton']);
 });

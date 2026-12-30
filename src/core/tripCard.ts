@@ -1,4 +1,5 @@
 import { LonLat, haversine, simplify } from './geo';
+import { clearParts, homeZones } from './homeArea';
 import { MapSize, StampView, onStamp } from './postcard';
 import { effectivePurpose } from './purpose';
 import { fmtKm } from './units';
@@ -8,21 +9,12 @@ import { fmtKm } from './units';
  * way a trip's line reaches a card, so a card can't be handed the whole recording.
  *
  * Left out of every card: where the trip began and ended, home, work, and anywhere they often start or finish.
- * The hole that leaves isn't centred on the place itself, and is the same hole every time, so neither one card nor a
- * hundred of them point at the door in the middle.
+ * The hole that leaves isn't centred on the place itself, and is the same hole every time.
  */
-export const HIDE_M = 1000;
-const HOLE_M = 1500, SHIFT_M = 450, SHORTEST_M = 400, STEP_M = 30, JUMP_M = 1500;
-export interface Hole { at: LonLat; r: number }
+export const HIDE_M = 1000; // the same rule as everything else shared (core/homeArea.ts), twice as wide
+const SHORTEST_M = 400, JUMP_M = 1500, SLACK_M = 30; // the drawn line may stray this far from the real one
+export type Hole = { c: LonLat; r: number };
 
-/** The same small shift for the same place, whichever way the GPS wobbled: worked out from its 200 m square. */
-function hole(p: LonLat): Hole {
-  const kLat = 111_320, kLon = kLat * Math.max(0.05, Math.cos((p[1] * Math.PI) / 180));
-  const gx = Math.round((p[0] * kLon) / 200), gy = Math.round((p[1] * kLat) / 200);
-  let n = Math.imul(gx, 73856093) ^ Math.imul(gy, 19349663); n = Math.imul(n ^ (n >>> 13), 1274126177); n ^= n >>> 16;
-  const turn = ((n >>> 0) % 3600) / 3600 * 2 * Math.PI, far = 150 + ((n >>> 0) % (SHIFT_M - 150));
-  return { at: [p[0] + (Math.cos(turn) * far) / kLon, p[1] + (Math.sin(turn) * far) / kLat], r: HOLE_M };
-}
 /** Places somebody starts or finishes at again and again (three times or more, within 250 m), whether or not they ever told us they live there. */
 export function often(ends: LonLat[]): LonLat[] {
   const near: { p: LonLat; n: number }[] = [];
@@ -30,29 +22,20 @@ export function often(ends: LonLat[]): LonLat[] {
   return near.filter((g) => g.n >= 3).map((g) => g.p);
 }
 export const holes = (o: { /** each recording's first and last point, of this trip */ ends: LonLat[]; /** home and work, when they were set */ own?: LonLat[]; /** the ends of other trips */ others?: LonLat[] }): Hole[] =>
-  [...o.ends, ...(o.own ?? []), ...often([...(o.others ?? []), ...o.ends])].map(hole);
+  homeZones([...o.ends, ...(o.own ?? []), ...often([...(o.others ?? []), ...o.ends])], HIDE_M + SLACK_M);
 
-const inside = (p: LonLat, hs: Hole[]) => hs.some((h) => haversine(p, h.at) < h.r);
+const inside = (p: LonLat, hs: Hole[]) => hs.some((h) => haversine(p, h.c) < h.r);
 const lengthOf = (l: LonLat[]) => { let m = 0; for (let i = 1; i < l.length; i++) m += haversine(l[i - 1], l[i]); return m; };
 
-/** The lines with the holes cut out of them. A jump where nothing was recorded is a gap, not a straight road. */
+/** The lines with the holes cut out of them, each piece by itself. A jump where nothing was recorded is a gap, not a straight road. */
 export function cutOut(lines: LonLat[][], hs: Hole[], shortest = SHORTEST_M): LonLat[][] {
-  const out: LonLat[][] = [];
-  for (const l of lines) {
-    let run: LonLat[] = [];
-    const end = () => { if (run.length > 1 && lengthOf(run) >= shortest) out.push(simplify(run, 15)); run = []; };
-    l.forEach((p, i) => {
-      const from = l[i - 1], d = from ? haversine(from, p) : 0;
-      if (d > JUMP_M) end();
-      else if (d > STEP_M) for (let k = 1, n = Math.ceil(d / STEP_M); k < n; k++) { // a long straight can cross a hole between its two ends
-        const q: LonLat = [from[0] + ((p[0] - from[0]) * k) / n, from[1] + ((p[1] - from[1]) * k) / n];
-        if (inside(q, hs)) end(); else run.push(q);
-      }
-      if (inside(p, hs)) end(); else run.push(p);
-    });
-    end();
-  }
-  return out;
+  const runs: LonLat[][] = [];
+  for (const l of lines) { let run: LonLat[] = []; for (const p of l) { if (run.length && haversine(run[run.length - 1], p) > JUMP_M) { runs.push(run); run = []; } run.push(p); } runs.push(run); }
+  return runs.flatMap((r) => clearParts(r, hs)).filter((r) => lengthOf(r) >= shortest).map((r) => simplify(r, 15));
+}
+/** The same lines with no more than `most` points in all, for keeping with a post. A plainer line can cut a corner through a hole, so the holes are cut again. */
+export function thin(lines: LonLat[][], hs: Hole[], most: number): LonLat[][] {
+  for (let t = 25; ; t *= 1.6) { const out = lines.map((l) => simplify(l, t)).flatMap((l) => clearParts(l, hs)); if (out.reduce((n, l) => n + l.length, 0) <= most || t > 5000) return out; }
 }
 
 export interface TripRow { status: string; activity: string | null; purpose: string | null; distance_m: number; new_m: number; ended_at: number | null }
@@ -65,10 +48,23 @@ export function newRoad(j: TripRow): string | null {
   const m = Math.min(j.new_m, j.distance_m);
   return m >= 500 ? fmtKm(m) : null;
 }
+/** How far the app's memory of somebody's roads goes back: what was "new" in the first weeks is mostly just new to the app. */
+export interface Before { drives: number; days: number }
+/**
+ * The figure and the words after it, no surer than the trip's own page. "Never driven before" is only said once there
+ * have been enough drives here to know; until then it is what the page calls it, new road. A walk says how far was walked.
+ */
+export function figureOf(j: TripRow, passenger: boolean, before: Before): { figure: string; tail: string } | null {
+  if (j.activity === 'walk') return j.status === 'complete' && j.distance_m >= 50 ? { figure: fmtKm(j.distance_m), tail: 'walked' } : null;
+  const figure = newRoad(j);
+  return figure ? { figure, tail: before.drives < 20 || before.days < 30 ? 'of new road' : passenger ? 'I’d never been down before' : 'I’d never driven before' } : null;
+}
 /** Never a work trip: where somebody works, and who for, isn't theirs alone to show. */
 export const mayShow = (j: TripRow) => !!j.ended_at && j.status !== 'recording' && j.status !== 'paused' && effectivePurpose(j).purpose !== 'work';
 export const worthACard = (j: TripRow, photos: number) => mayShow(j) && (photos > 0 || newRoad(j) != null);
 
+/** The towns on the way, in order, without the first and the last. */
+export const middleTowns = (towns: string[]) => { const ends = new Set([towns[0], towns[towns.length - 1]]); return towns.slice(1, -1).filter((x) => !ends.has(x)); };
 /**
  * What to call it: a public place they stopped at, else a town they passed through. Never the first or last town (that
  * is where they live, as often as not) and never the trip's own title, which is made from those.
@@ -76,7 +72,7 @@ export const worthACard = (j: TripRow, photos: number) => mayShow(j) && (photos 
 export function tripName(stops: { name: string | null; lonlat: LonLat }[], towns: string[], hs: Hole[]): string | null {
   const stop = stops.find((s) => s.name && !inside(s.lonlat, hs));
   if (stop) return stop.name;
-  const ends = new Set([towns[0], towns[towns.length - 1]]), mid = towns.slice(1, -1).filter((x) => !ends.has(x));
+  const mid = middleTowns(towns);
   return mid[Math.floor(mid.length / 2)] ?? null;
 }
 
@@ -90,11 +86,10 @@ export function clearView(points: LonLat[], size: MapSize, clear: { top: number;
     if (w <= 1.6 || z <= 1) return { z, w, h: k * size.h, x: (x0 + x1) / 2 - k * (clear.left + cw / 2), y: (y0 + y1) / 2 - k * (clear.top + ch / 2) };
   }
 }
-/** A piece of road for a post: the longest one left after the cuts, thinned to what a post may carry. */
-export function longest(lines: LonLat[][], most = 400): LonLat[] | null {
+/** The longest of them, for a post's own route. */
+export function longest(lines: LonLat[][]): LonLat[] | null {
   const l = [...lines].sort((a, b) => lengthOf(b) - lengthOf(a))[0];
-  if (!l || lengthOf(l) < 1500) return null;
-  for (let t = 25; ; t *= 2) { const s = simplify(l, t); if (s.length <= most) return s; }
+  return l && lengthOf(l) >= 1500 ? l : null;
 }
 /** The lines as they are drawn on the picture. */
 export const drawnPath = (lines: LonLat[][], view: StampView, size: MapSize) => lines.map((l) => `M${l.map((p) => onStamp(view, p, size).join(' ')).join('L')}`).join('');

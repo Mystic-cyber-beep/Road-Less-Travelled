@@ -17,6 +17,8 @@ const PG = process.env.RLT_PG_HOST;
 const d = PG ? describe : describe.skip;
 const g = globalThis as any;
 const realFetch = g.fetch;
+const WHERE: Buffer = require('fs').readFileSync(require('path').join(__dirname, '../../../test/fixtures/photos/says-where.jpg')); // a made-up place
+const CLEAN = Buffer.from(require('../../core/photoMeta').withoutDetails(WHERE)).toString('base64');
 
 d('backup in trouble', () => {
   let fake: FakeSupabase;
@@ -94,10 +96,36 @@ d('backup in trouble', () => {
     expect((await here(`SELECT COUNT(*) n FROM explored WHERE piece_id LIKE 'work-%' AND synced = 2`)).n).toBe(700);
   });
 
+  test('no photo reaches the server with where it was taken, and copies already there are put right', async () => {
+    const FS = require('expo-file-system/legacy'), says = (b?: Buffer) => /GPS|12\.58|xmpmeta/.test(b!.toString('latin1')), HEIC = Buffer.from('ftypheic GPSLatitude 12.58');
+    const at = (n: string) => `${FS.documentDirectory}photos/${n}.jpg`, put = (n: string, b: Buffer) => FS.writeAsStringAsync(at(n), b.toString('base64'), { encoding: 'base64' });
+    const place = async (photos: unknown[], synced = 0) => { const id = uuid(); await db.runAsync(`INSERT INTO discoveries (id, user_id, title, category, lat, lon, visited_at, photos, shared, created_at, updated_at, synced) VALUES (?, ?, 'Creek', 'other', -34.9, 138.6, 1, ?, 1, 1, 1, ?)`, id, me, JSON.stringify(photos), synced); return id; };
+    const row = async (id: string) => JSON.parse((await here('SELECT photos FROM discoveries WHERE id = ?', id)).photos);
+    // new ones: one is cleaned as it goes, one stays
+    await put('n1', WHERE); await put('n2', HEIC);
+    const fresh = await place([{ local: at('n1') }, { local: at('n2') }]);
+    // copies an earlier version sent: here and there; one that can't be cleaned; and one only online
+    const sent = async (name: string, b: Buffer) => { const p = `${me}/old/${name}.jpg`; const { error } = await (await cloud.cloud())!.storage.from('photos').upload(p, b, { upsert: true }); expect(error).toBeNull(); return p; };
+    await put('o1', WHERE); await put('o2', HEIC);
+    const o1 = await sent('o1', WHERE), o2 = await sent('o2', HEIC), o3 = await sent('o3', WHERE), o4 = await sent('o4', HEIC);
+    const old = await place([{ local: at('o1'), remote: o1 }, { local: at('o2'), remote: o2 }, { remote: o3 }, { remote: o4 }], 1);
+    await sync.fullSync(); await sync.fullSync();
+    expect(problem()).toBeNull();
+    const [a, b] = await row(fresh);
+    expect(says(fake.file(a.remote))).toBe(false); expect(b.remote).toBeUndefined();
+    const l = await row(old);
+    expect(says(fake.file(o1))).toBe(false); expect(says(fake.file(o3))).toBe(false); // the same address, nothing said
+    expect(fake.file(o2)).toBeUndefined(); expect(fake.file(o4)).toBeUndefined();
+    expect(l.map((p: any) => !!p.held)).toEqual([false, true, false, true]);
+    for (const p of [l[1], l[3]]) expect(Buffer.from(await FS.readAsStringAsync(p.local, { encoding: 'base64' }), 'base64')).toEqual(HEIC); // never lost
+    expect((await server('select photos from public.discoveries where id = $1', old))[0].photos).toEqual([o1, o3]);
+    expect(store.store.get().cloud.backup?.waiting).toBe(0); // a held photo isn't one still to go
+  });
+
   test('a photo added while its place is being sent is kept, and sent next', async () => {
     const FS = require('expo-file-system/legacy');
     const [a, b] = ['a', 'b'].map((n) => `${FS.documentDirectory}photos/${n}.jpg`);
-    for (const f of [a, b]) await FS.writeAsStringAsync(f, 'AAAA', { encoding: 'base64' });
+    for (const f of [a, b]) await FS.writeAsStringAsync(f, CLEAN, { encoding: 'base64' });
     const id = uuid();
     await db.runAsync(`INSERT INTO discoveries (id, user_id, title, category, lat, lon, visited_at, photos, shared, created_at, updated_at, synced) VALUES (?, ?, 'Creek', 'other', -34.9, 138.6, 1, ?, 0, 1, 1, 0)`, id, me, JSON.stringify([{ local: a }]));
     during(/\/discoveries/, () => db.runAsync('UPDATE discoveries SET photos = ?, synced = 0 WHERE id = ?', JSON.stringify([{ local: a }, { local: b }]), id));

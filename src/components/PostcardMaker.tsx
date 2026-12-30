@@ -7,7 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg from 'react-native-svg';
 import { SHOW } from '../config/release';
 import * as C from '../core/communityPosts';
-import { LonLat, haversine } from '../core/geo';
+import { haversine } from '../core/geo';
 import { CARD_W, markDay } from '../core/postcard';
 import { wayThere } from '../core/router';
 import { deviceLocale } from '../core/units';
@@ -15,8 +15,8 @@ import { act, submit, useCommunity } from '../services/communityTest';
 import { PlaceAddress } from '../services/geocode';
 import { regionForTaggedPlace } from '../services/postRegion';
 import { Drawn, clearOld, makePicture, sendPicture } from '../services/postcard';
-import { TripCard, cardRoad, cleanPhoto, pickForCard, tripCard, tripsWithCards } from '../services/tripCard';
-import { searchCatalogue } from '../services/catalogue';
+import { TripCard, cardRoad, pickForCard, tripCard, tripsWithCards } from '../services/tripCard';
+import { PhotoSaysWhere, copyToShare } from '../services/photoSafety';
 import { mapState } from '../state/mapState';
 import { toast, useApp } from '../state/store';
 import { BIG_FONT, HAND_FONT, cardShadow, useTheme } from '../theme';
@@ -35,12 +35,9 @@ type Step = 'start' | 'card' | 'post' | 'done';
 const sized = (uri: string) => new Promise<CardPhoto>((ok) => Image.getSize(uri, (w, h) => ok({ uri, ratio: h ? w / h : 1.5 }), () => ok({ uri, ratio: 1.5 })));
 
 /** The words on it, in the voice of whoever sends it. */
-function wordsFor(card: TripCard | null, place: C.PostPlace | null, line: string, at: number): CardWords {
-  const name = place?.name ?? card?.name ?? null;
-  return {
-    figure: card?.figure ?? null, name: name ?? (card?.figure ? null : card?.walk ? 'A good walk' : 'A day out'),
-    tail: card?.figure ? (card.passenger ? 'I’d never been down before' : 'I’d never driven before') : null, line: line.trim(), day: markDay(at, deviceLocale()),
-  };
+function wordsFor(card: TripCard | null, place: C.PostPlace | null, line: string, at: number | null, road = true): CardWords {
+  const name = place?.name ?? card?.name ?? null, figure = (road && card?.figure) || null;
+  return { figure, name: name ?? (figure ? null : card?.walk ? 'A good walk' : 'A day out'), tail: figure ? card!.tail : null, line: line.trim(), day: at ? markDay(at, deviceLocale()) : null };
 }
 const mapFor = (card: TripCard | null, place: C.PostPlace | null): CardMap | null => {
   const stop = place ?? card?.stops[0] ?? null;
@@ -78,7 +75,7 @@ export function PostcardMaker({ journey, feed, find, lead: first }: { journey?: 
     drop.setValue(0); Animated.spring(drop, { toValue: 1, friction: 6, tension: 55, useNativeDriver: true }).start();
   }, [step, ready]);
 
-  const now = useMemo(() => Date.now(), []), at = card?.at ?? taken ?? now, words = wordsFor(card, place, line, at), whole = mapFor(card, place);
+  const at = card?.at ?? taken, words = wordsFor(card, place, line, at, step === 'card' || road), whole = mapFor(card, place);
   const map = step !== 'card' && !road && whole ? (place ? { way: [], fresh: [], pin: place } : null) : whole;
   const side = map ? lead ?? (photos.length ? 'photo' : 'map') : 'photo', nothing = !photos.length && !map;
   const mapKey = JSON.stringify([side, !!photos.length, map?.pin?.lonlat, map?.way.length]);
@@ -93,7 +90,7 @@ export function PostcardMaker({ journey, feed, find, lead: first }: { journey?: 
       if (step === 'start') { if (got.trip) await openTrip(got.trip, got.photos); else setReady(true); setStep('card'); }
       setPhotos(got.photos); setTaken(got.at);
       if (!lead) setLead(null);
-    } catch { toast('That photo couldn’t be used. Try another.', 'alert-circle'); }
+    } catch (e) { toast(e instanceof PhotoSaysWhere ? e.message : 'That photo couldn’t be used. Try another.', 'alert-circle'); }
   };
   const H = tripCardHeight(side, !!map, photos, !!words.line), state = useRef({ mapReady, photos, map }); state.current = { mapReady, photos, map };
   const send = async () => {
@@ -112,14 +109,16 @@ export function PostcardMaker({ journey, feed, find, lead: first }: { journey?: 
     if (!place || !photos[0] || busy) return;
     setBusy(true);
     try {
-      const l = road && card ? cardRoad(card) : null, near = (p: LonLat) => searchCatalogue({ near: p, tier: 'verified' }, 1)[0]?.name ?? null, from = l && near(l[0]), to = l && near(l[l.length - 1]);
+      const l = road && card ? cardRoad(card) : null, towns = card?.towns ?? [], from = towns[0] ?? place.name, to = towns[towns.length - 1] ?? place.name;
       const name = community.profiles[who]?.name ?? C.TEST_ACCOUNTS[who].defaultName, own = line.trim();
       if (!community.profiles[who]) await act((st) => C.setProfile(st, who, name));
       let m = 0; if (l) for (let i = 1; i < l.length; i++) m += haversine(l[i - 1], l[i]);
       const region = regionForTaggedPlace(place, address);
+      const more = []; for (const p of photos.slice(1, 4)) more.push({ uri: (await copyToShare(p.uri)).uri, ratio: p.ratio });
       const made = await submit({
-        place, caption: own.length >= 10 ? own : [own, words.figure ? `${words.figure} ${words.tail}.` : `Out at ${place.name}.`].filter(Boolean).join(' '), photo: (await cleanPhoto(photos[0].uri)).uri, photoRatio: photos[0].ratio, photoCredit: `Photo: ${name}`,
-        ...(l && from && to ? { route: { line: l, from: `near ${from}`, to: `near ${to}`, km: Math.round(m / 1000) } } : {}), consentPublic: promise, consentRoute: promise && road, ...(region ? { region } : {}),
+        place, caption: own.length >= 10 ? own : [own, words.figure ? `${words.figure} ${words.tail}.` : `Out at ${place.name}.`].filter(Boolean).join(' '), photo: (await copyToShare(photos[0].uri)).uri, photoRatio: photos[0].ratio, photoCredit: `Photo: ${name}`,
+        card: { figure: words.figure, tail: words.tail, line: own, way: (road && card?.kept.way) || [], fresh: (road && card?.kept.fresh) || [], at: place.lonlat, ...(more.length ? { photos: more } : {}) },
+        ...(l ? { route: { line: l, from: `near ${from}`, to: `near ${to}`, km: Math.round(m / 1000) } } : {}), consentPublic: promise, consentRoute: promise && road, ...(region ? { region } : {}),
       });
       if (feature.feature) await (require('../services/spotlight') as typeof import('../services/spotlight')).setFeatureConsent(made.id, feature.feature, feature.rights).catch(() => {});
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
@@ -190,7 +189,7 @@ export function PostcardMaker({ journey, feed, find, lead: first }: { journey?: 
               <ToggleRow title="It’s mine, and it’s fine to show" value={promise} onChange={setPromise}
                 subtitle={`I took it. Anyone you’d recognise is an adult who said yes. No children, homes or number plates, and nowhere unsafe or private.${card?.way.length && road ? ' My road is fine to show too: it leaves out where I started, where I finished and home.' : ''}`} />
               <FeatureConsent short value={feature} onChange={setFeature} />
-              <T variant="small" style={{ paddingTop: 6 }}>People see {community.profiles[who]?.name ?? C.TEST_ACCOUNTS[who].defaultName}, the place and the month. Never where you are.{photos.length > 1 ? ' Only your first photo is posted; the whole card is yours to send.' : ''} You can take it back any time.</T>
+              <T variant="small" style={{ paddingTop: 6 }}>People see {community.profiles[who]?.name ?? C.TEST_ACCOUNTS[who].defaultName}, the place and the month. Never where you are. You can take it back any time.</T>
             </View>
           )}
         </KeyboardScroll>
@@ -199,7 +198,8 @@ export function PostcardMaker({ journey, feed, find, lead: first }: { journey?: 
     );
   }
 
-  const w = Math.min(width - 48, 520), canPost = SHOW.community && photos.length > 0;
+  // small enough that the line to write on it is there too, without scrolling
+  const w = Math.max(220, Math.min(width - 48, 520, ((height - insets.top - Math.max(14, insets.bottom + 6) - 62 - 14 - 20 - 62 - (feed || SHOW.community ? 136 : 84)) * CARD_W) / H)), canPost = SHOW.community && photos.length > 0;
   return (
     <View style={{ flex: 1, backgroundColor: t.bg }}>
       {top(<View style={{ flexDirection: 'row', gap: 10 }}>
@@ -247,7 +247,7 @@ function Start({ onTrip, onPhoto, top }: { onTrip: (id: string) => void; onPhoto
             {cards.map(({ c, photos }, i) => {
               const words = wordsFor(c, null, '', c.at), map = mapFor(c, null), lead = photos.length ? 'photo' : 'map', h = tripCardHeight(lead, !!map, photos, false), w = Math.min(230, (360 * CARD_W) / h);
               return (
-                <Pressable key={c.id} onPress={() => onTrip(c.id)} accessibilityRole="button" accessibilityLabel={`Postcard: ${[words.name, words.figure && `${words.figure} of new road`, words.day.join(' ')].filter(Boolean).join(', ')}`}
+                <Pressable key={c.id} onPress={() => onTrip(c.id)} accessibilityRole="button" accessibilityLabel={`Postcard: ${[words.name, words.figure && `${words.figure} ${words.tail}`, words.day?.join(' ')].filter(Boolean).join(', ')}`}
                   style={({ pressed }) => ({ width: w, height: (w * h) / CARD_W, borderRadius: 4, backgroundColor: '#FFFDF8', transform: [{ rotate: `${[-2.5, 2, -1.5][i % 3]}deg` }], opacity: pressed ? 0.85 : 1, ...cardShadow(t), shadowOpacity: 0.3 })}>
                   <TripCardArt look={look} lead={lead} words={words} map={map} photos={photos} width={w} />
                 </Pressable>

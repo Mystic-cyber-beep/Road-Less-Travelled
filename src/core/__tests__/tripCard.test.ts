@@ -1,15 +1,12 @@
-import { LonLat, haversine } from '../geo';
-import { HIDE_M, cutOut, holes, mayShow, newRoad, often, tripName, worthACard } from '../tripCard';
+import { LonLat, haversine, projectToSegment } from '../geo';
+import { awayFromHome } from '../homeArea';
+import { HIDE_M, cutOut, figureOf, thin, holes, mayShow, newRoad, often, tripName, worthACard } from '../tripCard';
 import { fmtKm } from '../units';
 
 // made-up doors on public roads
 const HOME: LonLat = [138.6, -34.93], BEACH: LonLat = [138.6, -35.13];
 const down = (from: LonLat, m: number, step = 40): LonLat[] => Array.from({ length: Math.round(m / step) + 1 }, (_, i) => [from[0], from[1] - (i * step) / 111_320]);
-const near = (ls: LonLat[][], p: LonLat) => { // along the drawn line, not only at its corners
-  let d = Infinity;
-  for (const l of ls) for (let i = 1; i < l.length; i++) for (let k = 0; k <= 50; k++) d = Math.min(d, haversine(p, [l[i - 1][0] + ((l[i][0] - l[i - 1][0]) * k) / 50, l[i - 1][1] + ((l[i][1] - l[i - 1][1]) * k) / 50]));
-  return d;
-};
+const near = (ls: LonLat[][], p: LonLat) => Math.min(Infinity, ...ls.flatMap((l) => l.slice(1).map((b, i) => projectToSegment(p, l[i], b).dist))); // to the drawn line, not only its corners
 
 test('the start and the end are never on it, wherever they are', () => {
   for (let i = 0; i < 60; i++) {
@@ -34,8 +31,8 @@ test('somewhere they keep starting from is left out without ever being told it i
 });
 test('the hole isn’t round the door, and is the same one each time', () => {
   const [h] = holes({ ends: [HOME] });
-  expect(haversine(h.at, HOME)).toBeGreaterThan(100);
-  expect(h.r - haversine(h.at, HOME)).toBeGreaterThan(HIDE_M);
+  expect(haversine(h.c, HOME)).toBeGreaterThan(100);
+  expect(h.r - haversine(h.c, HOME)).toBeGreaterThan(HIDE_M);
   expect(holes({ ends: [HOME] })[0]).toEqual(h);
 });
 test('a short trip has no map at all, and a gap isn’t drawn as a road', () => {
@@ -66,4 +63,21 @@ test('its name never gives away the first or last town', () => {
   expect(tripName([{ name: 'Corner park', lonlat: HOME }, { name: 'Port Willunga', lonlat: BEACH }], ['Semaphore', 'Willunga', 'Semaphore'], hs)).toBe('Port Willunga');
   expect(tripName([], ['Semaphore', 'Willunga', 'Semaphore'], hs)).toBe('Willunga');
   expect(tripName([], ['Semaphore', 'Stirling'], hs)).toBeNull();
+});
+test('it is the shared rule, only wider: nothing on a card that sharing a route would have hidden', () => {
+  const l = down([138.6, -34.8], 30_000), out = cutOut([l], holes({ ends: [l[0], l[l.length - 1]], own: [HOME] })), others = awayFromHome(l, [HOME]);
+  for (const p of out.flat()) expect(near(others, p)).toBeLessThan(20);
+});
+test('a plainer line for a post doesn’t cut a corner through home', () => {
+  const round = Array.from({ length: 400 }, (_, i): LonLat => { const a = (i / 399) * 3.6; return [HOME[0] + (1700 * Math.cos(a)) / 91_300, HOME[1] + (1700 * Math.sin(a)) / 111_320]; });
+  const hs = holes({ ends: [], own: [HOME] });
+  for (const most of [200, 40, 12, 4]) for (const l of thin(cutOut([round], hs), hs, most)) expect(near([l], HOME)).toBeGreaterThanOrEqual(HIDE_M);
+});
+test('a figure is no surer than the page', () => {
+  const long = { drives: 50, days: 200 };
+  expect(figureOf(trip, false, long)).toEqual({ figure: fmtKm(11_240), tail: 'I’d never driven before' });
+  for (const b of [{ drives: 5, days: 200 }, { drives: 50, days: 9 }]) expect(figureOf(trip, false, b)!.tail).toBe('of new road');
+  expect(figureOf({ ...trip, status: 'pending' }, false, long)).toBeNull();
+  expect(figureOf({ ...trip, activity: 'walk', distance_m: 3200, new_m: 0 }, true, long)).toEqual({ figure: fmtKm(3200), tail: 'walked' });
+  expect(figureOf({ ...trip, activity: 'walk', distance_m: 40 }, true, long)).toBeNull(); // the page says "too near to measure"
 });

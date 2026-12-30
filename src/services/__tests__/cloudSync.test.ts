@@ -98,7 +98,7 @@ d('accounts, backup and family sharing', () => {
     // a discovery with a photo, also from before signing up
     const FS = require('expo-file-system/legacy');
     const photo = `${FS.documentDirectory}photos/waterfall.jpg`;
-    await FS.writeAsStringAsync(photo, Buffer.from('fake-jpeg-bytes').toString('base64'), { encoding: 'base64' });
+    await FS.writeAsStringAsync(photo, require('fs').readFileSync(require('path').join(__dirname, '../../../test/fixtures/photos/says-where.jpg')).toString('base64'), { encoding: 'base64' });
     kara.store.store.set({ me: { ...kara.store.store.get().me, id: 'local' } });
     await kara.disc.saveDiscovery({ title: 'Secret waterfall', note: 'After rain', category: 'waterfall', lat: -34.95, lon: 138.7, visited_at: Date.now(), photos: [{ local: photo }], shared: true });
     await kara.disc.saveDiscovery({ title: 'Private spot', note: null as any, category: 'lookout', lat: -34.9, lon: 138.65, visited_at: Date.now(), photos: [], shared: false });

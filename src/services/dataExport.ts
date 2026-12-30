@@ -9,6 +9,7 @@ import { Picture } from '../core/profilePicture';
 import { OWN, getDb, inTransaction, kvGet, wipePersonalData } from '../data/db';
 import { DEFAULT_ME, bumpData, store } from '../state/store';
 import { deleteAccountRemote, signOut } from './cloud';
+import { mayLeave, tidyPhotos } from './photoSafety';
 import { discardJourney } from './tracking';
 
 /**
@@ -87,6 +88,8 @@ export interface ExportPlan {
   words: number; photos: number;
   /** photos listed but gone from this phone · photos only in the online backup */
   missing: number; online: number;
+  /** photos that still say where they were taken: they stay on this phone, and out of the file */
+  held: number;
 }
 /** A size in this kind of file is written in four bytes. */
 const MOST = 0xffffffff;
@@ -94,14 +97,16 @@ const MOST = 0xffffffff;
 export async function planExport(): Promise<ExportPlan> {
   const { data, journeyIds, picture } = await exportData();
   const { names, online, videos, stills } = photoNames({ ...data, profile: { ...data.profile, picture } }), files: ExportPlan['files'] = [];
-  let tooBig = 0;
+  let tooBig = 0, held = 0;
+  await tidyPhotos().catch(() => {});
   for (const name of names) {
     const i = await FileSystem.getInfoAsync(PHOTOS() + name).catch(() => null);
     if (!i?.exists || i.isDirectory) continue;
+    if (!videos.has(name) && !(await mayLeave(PHOTOS() + name))) { held++; continue; }
     if ((i.size ?? 0) >= MOST) tooBig++; else files.push({ name, size: i.size ?? 0 });
   }
   const points = (await (await getDb()).getFirstAsync<{ n: number }>('SELECT COUNT(*) AS n FROM points WHERE journey_id IN (SELECT id FROM journeys WHERE user_id = ?)', store.get().me.id))?.n ?? 0;
-  return { data, journeyIds, picture, files, words: JSON.stringify(data).length + points * 115, photos: files.reduce((n, f) => n + f.size, 0), missing: names.length - files.length - tooBig, online, tooBig, videos: files.filter((f) => videos.has(f.name)).map((f) => f.name), stills: files.filter((f) => stills.has(f.name)).map((f) => f.name) };
+  return { data, journeyIds, picture, files, words: JSON.stringify(data).length + points * 115, photos: files.reduce((n, f) => n + f.size, 0), missing: names.length - files.length - tooBig - held, online, held, tooBig, videos: files.filter((f) => videos.has(f.name)).map((f) => f.name), stills: files.filter((f) => stills.has(f.name)).map((f) => f.name) };
 }
 /** The same export with the photos but not the videos. */
 export function withoutVideos(p: ExportPlan): ExportPlan {
@@ -115,9 +120,10 @@ export function exportWarning(p: ExportPlan): string {
   const v = p.videos.length, n = p.files.length - v - p.stills.length, some = p.files.length > 0;
   const list = [n ? `${n} photo${n === 1 ? '' : 's'}` : '', v ? `${v} video${v === 1 ? '' : 's'}` : ''].filter(Boolean).join(' and ');
   const own = list ? `You have ${list} of your own (${sizeText(p.photos)}). ` : '';
+  const here = p.held ? ` ${p.held} photo${p.held === 1 ? ' still says where it was taken, so it isn’t' : 's still say where they were taken, so they aren’t'} in the file: keep your own copy.` : '';
   const big = p.tooBig ? ` ${p.tooBig} video${p.tooBig === 1 ? ' is' : 's are'} over 4 GB, too big for the file: keep your own copy.` : '';
   const not = p.online ? ` ${p.online} photo${p.online === 1 ? ' is' : 's are'} only in your online backup, so ${p.online === 1 ? 'it isn’t' : 'they aren’t'} in the file.` : '';
-  return `${own}The file shows where you’ve been and when, places you saved, and probably where you live${some ? `. With ${v ? 'photos and videos' : 'photos'}, those too` : ''}. It isn’t locked: anyone who gets it can read it. Save it somewhere only you can open, and don’t send it to anyone you wouldn’t show all of this.${not}${big}`;
+  return `${own}The file shows where you’ve been and when, places you saved, and probably where you live${some ? `. With ${v ? 'photos and videos' : 'photos'}, those too` : ''}. It isn’t locked: anyone who gets it can read it. Save it somewhere only you can open, and don’t send it to anyone you wouldn’t show all of this.${not}${here}${big}`;
 }
 
 /** Copies made for earlier exports, once whatever they were shared with has had time to take them. */

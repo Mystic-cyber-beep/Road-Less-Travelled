@@ -48,6 +48,12 @@ export async function moveAsync({ from, to }: { from: string; to: string }) {
   fs.mkdirSync(path.dirname(p(to)), { recursive: true });
   fs.renameSync(p(from), p(to));
 }
+export async function downloadAsync(url: string, to: string) {
+  const r = await fetch(url), b = Buffer.from(await r.arrayBuffer());
+  fs.mkdirSync(path.dirname(p(to)), { recursive: true });
+  fs.writeFileSync(p(to), b);
+  return { status: r.status, uri: to };
+}
 /** Free space on the phone: tests set g.__fsFree; writing through a file handle uses it up. */
 export const getFreeDiskStorageAsync = async () => g.__fsFree ?? 50e9;
 
