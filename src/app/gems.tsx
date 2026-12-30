@@ -2,6 +2,7 @@ import { router } from 'expo-router';
 import React, { useState } from 'react';
 import { Alert, Image, ScrollView, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { EmptyState } from '../components/EmptyState';
 import { Segmented, StatusTag } from '../components/brand';
 import { Button, Card, Chip, Row, T } from '../components/ui';
 import { Gem, GemStatus, moderateGem, useGems, withdrawGem } from '../services/gems';
@@ -36,21 +37,17 @@ export default function Gems() {
   return (
     <ScrollView style={{ flex: 1, backgroundColor: t.bg }} contentContainerStyle={{ padding: 16, gap: 14, paddingBottom: 48 }}>
       <Card style={{ gap: 6, backgroundColor: t.paper }}>
-        <Row gap={8}><Ionicons name="diamond" size={20} color="#8E4FA0" /><T style={{ fontWeight: '800', flex: 1 }}>Community Hidden Gems</T><StatusTag kind="test" /></Row>
-        <T variant="small">Places explorers recommend, each checked by a person before anyone sees it. In this test build, everything stays on this phone, including the review queue, so you can try every step safely.</T>
+        <T style={{ fontSize: 17, lineHeight: 24, fontWeight: '600' }}>Know a spot most people drive straight past? Share it here. A person checks each one before anyone sees it.</T>
+        <Row gap={8} style={{ alignItems: 'flex-start' }}><StatusTag kind="test" /><T variant="small" style={{ flex: 1 }}>For now everything stays on this phone, the checking too.</T></Row>
       </Card>
       <Segmented<'mine' | 'review'> value={tab} onChange={setTab} options={[{ key: 'mine', label: 'Yours', count: (gems?.length ?? 0) + photos.length || undefined }, { key: 'review', label: 'Review queue', count: queue.length + photoQueue.length || undefined }]} />
       {tab === 'mine' ? (
         <>
-        <T variant="eyebrow">Hidden Gems you suggested</T>
+        {(gems ?? []).length ? <T variant="displaySm">Hidden Gems you suggested</T> : null}
         {(gems ?? []).length ? (gems ?? []).map((g) => <MineCard key={g.id} g={g} />) : (
-          <Card style={{ gap: 8 }}>
-            <T style={{ fontWeight: '700' }}>No suggestions yet</T>
-            <T variant="small">Open a place you’ve saved in Discoveries › Been there, and tap “Suggest as a Hidden Gem”.</T>
-            <Button title="Go to Discoveries" kind="secondary" icon="compass" onPress={() => router.dismissTo('/discoveries')} />
-          </Card>
+          <EmptyState title="What’s your secret spot?" text="Open a place you’ve saved under Been there in Discover, then tap “Suggest as a Hidden Gem”." action="Go to Discover" icon="compass" onPress={() => router.dismissTo('/discoveries')} />
         )}
-        <T variant="eyebrow" style={{ marginTop: 8 }}>Photos you added to places</T>
+        <T variant="displaySm" style={{ marginTop: 8 }}>Photos you added to places</T>
         <Card style={{ gap: 8 }}>
           <Row gap={12}>
             <Patch motif="sunrise" palette={level.next === 1 ? 'forest' : 'gold'} shape="hex" size={64} locked={level.next === 1} />
@@ -59,7 +56,7 @@ export default function Gems() {
               <T variant="small">{level.next ? `Earned when ${level.next} of your photos ${level.next === 1 ? 'is' : 'are'} approved. Only approved photos count, never how many you send.` : 'Thank you for helping people find great places.'}</T>
             </View>
           </Row>
-          {!photos.length ? <T variant="small">Open any place’s photos (tap its picture in Discoveries › Nearby or on the map) and choose “Add your photo”.</T> : null}
+          {!photos.length ? <T variant="small">Open any place’s photos (tap its picture in Discover or on the map) and choose “Add your photo”.</T> : null}
         </Card>
         {photos.map((c) => <PhotoMine key={c.id} c={c} />)}
         </>

@@ -5,6 +5,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Patch, RouteThumb, SceneArt, Topo } from '../components/art';
 import { useStatusBar } from '../components/brand';
+import { EmptyState } from '../components/EmptyState';
 import { WandererGate } from '../components/WandererGate';
 import { T } from '../components/ui';
 import { ACHIEVEMENTS } from '../core/achievements';
@@ -13,6 +14,7 @@ import { MonthMemory, monthArt, yearRecap } from '../core/memories';
 import { patchOf } from '../core/passport';
 import { PURPOSE_ORDER, PURPOSES } from '../core/purpose';
 import { usePhotoUri, useMemories } from '../services/memories';
+import { openLiveMap } from '../services/placeActions';
 import { useApp } from '../state/store';
 import { deviceLocale, fmtKm } from '../theme';
 
@@ -27,7 +29,7 @@ export default function Recap() {
   return (
     <View style={{ flex: 1, backgroundColor: '#14241C', paddingTop: insets.top }}>
       <Pressable onPress={() => router.back()} accessibilityRole="button" accessibilityLabel="Close recap" hitSlop={10}
-        style={{ position: 'absolute', zIndex: 5, top: insets.top + 10, right: 16, width: 40, height: 40, borderRadius: 20, backgroundColor: '#0006', alignItems: 'center', justifyContent: 'center' }}>
+        style={{ position: 'absolute', zIndex: 5, top: insets.top + 10, right: 16, width: 48, height: 48, borderRadius: 24, backgroundColor: '#000A', alignItems: 'center', justifyContent: 'center' }}>
         <Ionicons name="close" size={22} color="#fff" />
       </Pressable>
       <WandererGate title="Your story, told back to you" text="Monthly and yearly recaps turn your roads, places, walks and stamps into a story you can share.">
@@ -46,7 +48,11 @@ function Story({ year, month }: { year?: number; month?: string }) {
   const sel: MonthMemory[] = useMemo(() => (months ?? []).filter((m) => (month ? m.key === month : m.year === year)), [months, year, month]);
   const r = useMemo(() => (sel.length ? { ...yearRecap(sel, sel[0].year) } : null), [sel]);
   if (!months) return null;
-  if (!r) return <T style={{ color: INK, padding: 24 }}>Nothing recorded for this period yet.</T>;
+  if (!r) return (
+    <View style={{ padding: 16, paddingTop: 68 }}>
+      <EmptyState title="This story hasn’t started yet" text="Every trip, walk, photo and place you save goes into it. Even once around the block counts." action="Open my map" onPress={openLiveMap} />
+    </View>
+  );
   const label = month ? new Date(sel[0].year, sel[0].month, 1).toLocaleDateString(deviceLocale(), { month: 'long', year: 'numeric' }) : String(year);
   const art = month ? monthArt(sel[0].month) : { motif: 'horizon' as const, palette: 'gold' as const };
   const pageH = height - insets.top - insets.bottom - 40;

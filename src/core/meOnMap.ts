@@ -1,5 +1,5 @@
 import { LonLat, haversine } from './geo';
-import { Fix, MapLook, MarkerId, Motion, Travel, TravelState, onFoot, stepTravel, travelMarker } from './vehicleMarkers';
+import { Fix, MapLook, Marker, Motion, Travel, TravelState, onFoot, stepTravel, travelMarker, walkerOf } from './vehicleMarkers';
 
 /**
  * Which "you" stands on your own map. It only ever says what is known: a walk being recorded is a walker,
@@ -39,7 +39,7 @@ export function stepSeen(s: Seen | null, f: Fix, rec: MeRec | null, last: LastTr
 }
 
 export interface MeLook {
-  id: MarkerId;
+  id: Marker;
   state: 'walking' | 'driving' | 'paused' | 'parked' | 'resting';
   /** really moving just now: the only time the direction arrow, puffs or steps are drawn as going on */
   moving: boolean;
@@ -67,7 +67,7 @@ export function meLook(look: MapLook, x: { rec: MeRec | null; seen: Seen | null;
   const foot = x.shared ? x.shared === 'walk' : as === 'walk';
   const sure = going && (!foot || steps); // someone drifting about on poor GPS isn't walking
   const id = x.shared ? travelMarker(look, x.shared)
-    : sure || look.rest === 'auto' ? (foot ? look.walk : look.drive)
-      : look.rest === 'walk' ? look.walk : look.rest === 'drive' ? look.drive : 'dot';
+    : sure || look.rest === 'auto' ? (foot ? walkerOf(look) : look.drive)
+      : look.rest === 'walk' ? walkerOf(look) : look.rest === 'drive' ? look.drive : 'dot';
   return { id, moving: sure, stride: sure && onFoot(id), state: sure ? (foot ? 'walking' : 'driving') : onFoot(id) || id === 'dot' ? 'resting' : 'parked', trail: null, trailMax: 0 };
 }

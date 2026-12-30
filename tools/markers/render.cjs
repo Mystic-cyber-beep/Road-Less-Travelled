@@ -3,6 +3,7 @@
  * list the app reads, src/data/markerArt.ts. Only needed when a model changes:
  *   mkdir /tmp/m && cp tools/markers/* /tmp/m && cd /tmp/m && npm i three@0.170
  *   node render.cjs /path/to/repo [big] && python3 shrink.py /path/to/repo   (pip install imagequant pillow)
+ *   node render.cjs /path/to/repo figures && python3 pack.py /path/to/repo     the two people you can choose
  * With "big" only the big ones for the first screens are drawn again.
  */
 const { chromium } = require('playwright'), http = require('http'), fs = require('fs'), path = require('path');
@@ -11,6 +12,11 @@ const s = http.createServer((q, r) => { const f = path.join(__dirname, path.norm
   const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
   const p = await b.newPage(); p.on('pageerror', (e) => { console.error(e.message); process.exit(1); });
   await p.goto(`http://127.0.0.1:${s.address().port}/models.html`); await p.waitForFunction(() => document.title === 'ok');
+  if (process.argv[3] === 'figures') {
+    const f = await p.evaluate(() => window.figures()); fs.mkdirSync('figures', { recursive: true });
+    for (const k of Object.keys(f)) fs.writeFileSync(`figures/${k}.png`, Buffer.from(f[k].split(',')[1], 'base64'));
+    await b.close(); s.close(); return console.log(Object.keys(f).length, 'pictures');
+  }
   const only = process.argv[3] === 'big';
   const out = only ? {} : await p.evaluate(() => window.make());
   const ids = Object.keys(out);

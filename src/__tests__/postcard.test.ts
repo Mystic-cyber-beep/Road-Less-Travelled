@@ -41,6 +41,23 @@ test('one place on many cards asks for its map once', async () => {
     expect(ask).toHaveBeenCalledTimes(1);
   } finally { global.fetch = real; }
 });
+test('what a stamp sends: whole map squares of about 30 km or more from the map\u2019s own server, never a point', async () => {
+  const real = global.fetch, asked: string[] = [], given: unknown[] = [];
+  global.fetch = (async (url: string, init: object) => {
+    asked.push(url); given.push(...Object.keys(init ?? {}));
+    return { ok: true, json: async () => ({ tiles: ['https://tiles.openfreemap.org/planet/v1/{z}/{x}/{y}.pbf'] }), arrayBuffer: async () => new ArrayBuffer(0) };
+  }) as never;
+  try {
+    const squares = async (s: { at: [number, number][] }) => { asked.length = 0; await stampMap(s.at); return asked.filter((u) => /pbf$/.test(u)).sort(); };
+    const one = await squares(publicSpot(osm)!), drive = await squares(sharedLine([[138.5123, -35.0123], [138.6456, -34.9345]])!), rough = await squares(wideSpot([home.lonlat])!);
+    for (const u of [...one, ...drive, ...rough]) {
+      const m = /^https:\/\/tiles\.openfreemap\.org\/planet\/v1\/(\d+)\/(\d+)\/(\d+)\.pbf$/.exec(u);
+      expect(m).not.toBeNull(); expect(Number(m![1])).toBeLessThanOrEqual(10);
+    }
+    expect([one.length, drive.length, rough.length].every((n) => n > 0)).toBe(true);
+    expect([...new Set(given)]).toEqual(['signal']); // no name, account or anything else goes with it
+  } finally { global.fetch = real; }
+});
 test('the postmark: the day in plain words, the town round the top when it can be set', () => {
   expect(markDay(new Date(2026, 11, 12), 'en-AU')).toEqual(['Sat', '12 Dec', '2026']);
   expect(markDay(new Date(2026, 11, 12), 'en-AU', true)).toEqual(['', 'Dec', '2026']); // no day given away
