@@ -15,7 +15,7 @@ Email {{EMAIL}} from the address you signed up with and ask us to delete your ac
 
 ## What is deleted
 
-Your email address, name, journeys, explored roads, places, notes, photos and family membership, from our server and from that phone. Copies in backups go within 30 days.
+Your email address, name, journeys, explored roads, places, notes, photos and family membership, from our server and from that phone. Encrypted safety copies of the server go within 90 days.
 
 ## What isn't
 

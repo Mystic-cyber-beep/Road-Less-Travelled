@@ -94,8 +94,8 @@ with the public map services, and they have their own privacy rules.
 - **Export:** Profile → Privacy & your data → Export all my data. You get a JSON file
   with everything and a GPX file of your journeys.
 - **Delete:** you can delete individual journeys and places, delete all journeys, or delete your
-  account. Deleting your account removes your data from our server immediately and from backups
-  within 30 days.
+  account. Deleting your account removes your data from our server immediately. Encrypted safety copies of the
+  server are deleted within 90 days.
 - **Access or correction:** contact us at {{EMAIL}}.
 - **Complaints:** contact us first. In Australia you can also contact the Office of the
   Australian Information Commissioner (oaic.gov.au).
