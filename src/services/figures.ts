@@ -72,7 +72,7 @@ export function makePerson(m: Marker, kind: Kind = 'map'): Promise<void> {
 /** The marker that can be drawn on a map right now: itself, or the older walker while a person's pictures are being made. */
 export const ready = (m: Marker): Marker => { const p = readPerson(m); return p && !made.has(`${m}-map`) ? p.carry : m; };
 /** Every direction and step of a marker, in spriteOf's order. */
-export function artOf(m: Seen): Picture[] {
+export function artOf(m: Seen | 'train' | 'ferry'): Picture[] {
   const p = readPerson(m);
   return p ? made.get(`${m}-map`) ?? ART[p.carry] : ART[m === '4wd' ? 'fourwd' : m];
 }
@@ -82,10 +82,10 @@ export function bigOf(m: Seen): Picture[] | null {
   return p ? made.get(`${m}-big`) ?? (failed.has(`${m}-big`) ? BIG[p.carry] : null) : BIG[m as Old];
 }
 /** Makes these people if need be, and draws the page again when they are ready. */
-function use(kind: Kind, ids: (Marker | null | undefined)[]): number {
+function use(kind: Kind, ids: (Marker | 'train' | 'ferry' | null | undefined)[]): number {
   const key = [...new Set(ids.filter((m) => readPerson(m)))].sort().join(' ');
   useEffect(() => { (key ? key.split(' ') : []).forEach((m) => { makePerson(m as Marker, kind); }); }, [key, kind]);
   return useSyncExternalStore((f) => { subs.add(f); return () => subs.delete(f); }, () => version, () => version);
 }
-export const useFigures = (...ids: (Marker | null | undefined)[]) => use('map', ids);
+export const useFigures = (...ids: (Marker | 'train' | 'ferry' | null | undefined)[]) => use('map', ids);
 export const useBigFigure = (m: Marker) => use('big', [m]);

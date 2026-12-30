@@ -53,7 +53,7 @@ export async function exportData() {
     pinsToFind: await kvGet<unknown[]>('pins:pending', []),
     pinOwnCovers: await kvGet<Record<string, unknown>>('pins:covers', {}),
     pins: await (async () => { const { boards, pins, entries, days } = await require('./pins').loadPins(true); return { boards, pins, boardPins: entries, days }; })().catch(() => null),
-    // trip stories: links to the journeys above, stops, typed-in legs, and which photo goes where (not the photos)
+    // trip stories: links to the journeys above, stops, typed-in legs, and which photo or video goes where (not the files)
     tripStories: await (require('./tripStories') as typeof import('./tripStories')).exportStories().catch(() => null),
   };
   return { data, journeyIds: journeys.map((j) => j.id as string), picture };
@@ -64,44 +64,59 @@ const withoutPhoto = ({ photo, ...p }: Picture): Picture => ({ ...p, use: p.use 
 const PHOTOS = () => `${FileSystem.documentDirectory}photos/`;
 export const BACKUP_JSON = 'road-less-travelled.json';
 type ExportData = Awaited<ReturnType<typeof exportData>>['data'];
-/** Your own photos anywhere in an export, by file name: trips, places, pin covers, trip stories, profile. */
-export function photoNames(d: Pick<ExportData, 'journeys' | 'discoveries' | 'pinOwnCovers' | 'tripStories' | 'profile'>): { names: string[]; online: number } {
-  const names = new Set<string>();
+/** Your own photos and videos anywhere in an export, by file name: trips, places, pin covers, trip stories, profile. `stills`: made by the app from a video, so never counted. */
+export function photoNames(d: Pick<ExportData, 'journeys' | 'discoveries' | 'pinOwnCovers' | 'tripStories' | 'profile'>): { names: string[]; online: number; videos: Set<string>; stills: Set<string> } {
+  const names = new Set<string>(), videos = new Set<string>(), stills = new Set<string>();
   let online = 0;
-  const add = (uri: unknown) => { const n = typeof uri === 'string' ? uri.split('/').pop()! : ''; if (/^[\w-]+(\.[\w-]+)+$/.test(n)) names.add(n); };
+  const add = (uri: unknown, also?: Set<string>) => { const n = typeof uri === 'string' ? uri.split('/').pop()! : ''; if (/^[\w-]+(\.[\w-]+)+$/.test(n)) { names.add(n); also?.add(n); } };
   for (const row of [...d.journeys, ...d.discoveries]) for (const p of row.photos ?? []) { if (p?.local) add(p.local); else if (p?.remote) online++; }
   for (const c of Object.values(d.pinOwnCovers ?? {}) as any[]) add(c?.local);
-  for (const m of (d.tripStories?.media ?? []) as any[]) { add(m?.file); add(m?.poster); }
+  for (const m of (d.tripStories?.media ?? []) as any[]) { add(m?.file, m?.kind === 'video' ? videos : undefined); add(m?.poster, stills); }
   add(d.profile?.picture?.photo);
-  return { names: [...names], online };
+  return { names: [...names], online, videos, stills };
 }
 
 export interface ExportPlan {
   data: ExportData; journeyIds: string[]; picture: Picture | null; files: { name: string; size: number }[];
-  /** about how much each choice comes to, in bytes */
+  /** which of the files are videos, and which are only the app's stills of them */
+  videos: string[]; stills: string[];
+  /** too big for one file of this kind (4 GB) */
+  tooBig: number;
+  /** about how much each choice comes to, in bytes: `photos` is all the files, videos too */
   words: number; photos: number;
   /** photos listed but gone from this phone · photos only in the online backup */
   missing: number; online: number;
 }
+/** A size in this kind of file is written in four bytes. */
+const MOST = 0xffffffff;
 /** Everything the person needs to know before choosing: how many photos there are, and how big it all is. */
 export async function planExport(): Promise<ExportPlan> {
   const { data, journeyIds, picture } = await exportData();
-  const { names, online } = photoNames({ ...data, profile: { ...data.profile, picture } }), files: ExportPlan['files'] = [];
+  const { names, online, videos, stills } = photoNames({ ...data, profile: { ...data.profile, picture } }), files: ExportPlan['files'] = [];
+  let tooBig = 0;
   for (const name of names) {
     const i = await FileSystem.getInfoAsync(PHOTOS() + name).catch(() => null);
-    if (i?.exists && !i.isDirectory) files.push({ name, size: i.size ?? 0 });
+    if (!i?.exists || i.isDirectory) continue;
+    if ((i.size ?? 0) >= MOST) tooBig++; else files.push({ name, size: i.size ?? 0 });
   }
   const points = (await (await getDb()).getFirstAsync<{ n: number }>('SELECT COUNT(*) AS n FROM points WHERE journey_id IN (SELECT id FROM journeys WHERE user_id = ?)', store.get().me.id))?.n ?? 0;
-  return { data, journeyIds, picture, files, words: JSON.stringify(data).length + points * 115, photos: files.reduce((n, f) => n + f.size, 0), missing: names.length - files.length, online };
+  return { data, journeyIds, picture, files, words: JSON.stringify(data).length + points * 115, photos: files.reduce((n, f) => n + f.size, 0), missing: names.length - files.length - tooBig, online, tooBig, videos: files.filter((f) => videos.has(f.name)).map((f) => f.name), stills: files.filter((f) => stills.has(f.name)).map((f) => f.name) };
+}
+/** The same export with the photos but not the videos. */
+export function withoutVideos(p: ExportPlan): ExportPlan {
+  const out = new Set(p.videos), files = p.files.filter((f) => !out.has(f.name));
+  return { ...p, files, videos: [], photos: files.reduce((n, f) => n + f.size, 0) };
 }
 export const sizeText = (b: number) => (b >= 1e9 ? `${(b / 1e9).toFixed(1)} GB` : b >= 1e6 ? `${Math.round(b / 1e6)} MB` : 'under 1 MB');
 
 /** Said before anything is made or shared. */
 export function exportWarning(p: ExportPlan): string {
-  const n = p.files.length, one = n === 1;
-  const own = n ? `You have ${n} photo${one ? '' : 's'} of your own (${sizeText(p.photos)}). ` : '';
+  const v = p.videos.length, n = p.files.length - v - p.stills.length, some = p.files.length > 0;
+  const list = [n ? `${n} photo${n === 1 ? '' : 's'}` : '', v ? `${v} video${v === 1 ? '' : 's'}` : ''].filter(Boolean).join(' and ');
+  const own = list ? `You have ${list} of your own (${sizeText(p.photos)}). ` : '';
+  const big = p.tooBig ? ` ${p.tooBig} video${p.tooBig === 1 ? ' is' : 's are'} over 4 GB, too big for the file: keep your own copy.` : '';
   const not = p.online ? ` ${p.online} photo${p.online === 1 ? ' is' : 's are'} only in your online backup, so ${p.online === 1 ? 'it isn’t' : 'they aren’t'} in the file.` : '';
-  return `${own}The file shows where you’ve been and when, places you saved, and probably where you live${n ? '. With photos, those too' : ''}. It isn’t locked: anyone who gets it can read it. Save it somewhere only you can open, and don’t send it to anyone you wouldn’t show all of this.${not}`;
+  return `${own}The file shows where you’ve been and when, places you saved, and probably where you live${some ? `. With ${v ? 'photos and videos' : 'photos'}, those too` : ''}. It isn’t locked: anyone who gets it can read it. Save it somewhere only you can open, and don’t send it to anyone you wouldn’t show all of this.${not}${big}`;
 }
 
 /** Copies made for earlier exports, once whatever they were shared with has had time to take them. */
@@ -272,6 +287,7 @@ export async function deleteEverything() {
   await discardJourney();
   if (store.get().cloud.signedIn) await deleteAccountRemote();
   else await signOut().catch(() => {});
+  await FileSystem.deleteAsync(`${FileSystem.cacheDirectory}films`, { idempotent: true }).catch(() => {}); // a story's video still being looked at
   const dir = `${FileSystem.documentDirectory}photos/`;
   await FileSystem.deleteAsync(dir, { idempotent: true }).catch(() => {});
   await clearOldExports(0);

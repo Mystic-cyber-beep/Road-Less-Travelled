@@ -48,8 +48,11 @@ export interface ImportSummary {
   alreadyHere: number;
   /** photos whose files are not on this phone (the rest of the item is restored) */
   photosMissing: number;
-  /** photos put back from the file, and whether the profile was */
+  /** videos in trip stories whose files aren't on this phone or in the file */
+  videosMissing?: number;
+  /** photos and videos put back from the file, and whether the profile was */
   photosBack?: number;
+  videosBack?: number;
   profile?: boolean;
 }
 
@@ -262,7 +265,7 @@ export async function importBackup(data: BackupFile, came: Set<string> = new Set
     const mine = (await (require('./pins') as typeof import('./pins')).loadPins()).boards;
     const have = new Set((await (await getDb()).getAllAsync<{ id: string }>('SELECT id FROM journeys')).map((j) => `journey:${j.id}`)); // what was added to one journey
     const r = await (require('./tripStories') as typeof import('./tripStories')).restoreStories(data.tripStories, (id) => (have.has(id) || mine.some((b) => b.id === id) ? id : id === wish ? mine.find((b) => b.system === 'wish')?.id ?? null : null), came);
-    s.trips = r.trips; s.alreadyHere += r.alreadyHere; s.photosMissing += r.photosMissing;
+    s.trips = r.trips; s.alreadyHere += r.alreadyHere; s.photosMissing += r.photosMissing; if (r.videosMissing) s.videosMissing = r.videosMissing;
   }
   // preferences only where this phone has none of its own yet
   if (data.settings && typeof data.settings === 'object' && (await kvGet('settings', null)) == null) {
@@ -423,12 +426,14 @@ export function summaryText(s: ImportSummary): string {
   ];
   const parts = words.filter(([n]) => n > 0).map(([n, one, many]) => `${n} ${n === 1 ? one : many}`);
   if (s.photosBack) parts.push(`${s.photosBack} photo${s.photosBack === 1 ? '' : 's'}`);
+  if (s.videosBack) parts.push(`${s.videosBack} video${s.videosBack === 1 ? '' : 's'}`);
   if (s.profile) parts.push('your profile');
   const added = parts.length ? `Restored ${parts.join(', ')}.` : 'Nothing new to restore: everything in this backup is already on this phone.';
   const kept = s.alreadyHere ? ` ${s.alreadyHere} item${s.alreadyHere === 1 ? ' was' : 's were'} already here and left unchanged.` : '';
   // a backup file lists your own photos but doesn't hold them: say so, rather than let a cover quietly vanish
   const photos = s.photosMissing ? ` ${s.photosMissing} of your own photo${s.photosMissing === 1 ? ' isn’t' : 's aren’t'} ${s.photosBack == null ? 'on this phone, and the backup file doesn’t contain photos themselves (only which photo goes where)' : 'in the file, or couldn’t be read from it'}, so ${s.photosMissing === 1 ? 'it was' : 'they were'} left out. Everything else from the backup is back. ${s.photosBack == null ? 'If you still have the old phone, export there again with photos and restore that file: they’ll be added.' : 'If you have another copy of the file, restore it too: they’ll be added.'}` : '';
-  return added + kept + photos;
+  const v = s.videosMissing ?? 0, videos = v ? ` ${v} of your own video${v === 1 ? ' isn’t' : 's aren’t'} on this phone ${s.photosBack == null ? 'and this kind of backup file doesn’t hold videos' : 'or in the file'}, so ${v === 1 ? 'it was' : 'they were'} left out. Exporting again with videos, where they still are, brings them back.` : '';
+  return added + kept + photos + videos;
 }
 
 /**
@@ -497,7 +502,8 @@ async function importFullBackup(uri: string, onProgress?: (part: number) => void
       if (await save(e, photoDir() + name, (n) => { done += n; onProgress?.(Math.min(1, done / Math.max(1, total))); })) { came.add(name); added.push(name); }
     }
     const s = await importBackup(data, came);
-    s.photosBack = added.length;
+    const { videos, stills } = photoNames({ journeys: [], discoveries: [], tripStories: null, ...data } as any);
+    s.photosBack = added.filter((n) => !videos.has(n) && !stills.has(n)).length; s.videosBack = added.filter((n) => videos.has(n)).length;
     return s;
   } catch (e: any) {
     if (/no space|out of space|enough space|ENOSPC|disk is full|SQLITE_FULL/i.test(e?.message ?? '')) {

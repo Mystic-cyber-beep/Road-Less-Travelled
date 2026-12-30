@@ -15,7 +15,7 @@ export const MARKER_LABEL: Record<MarkerId, string> = {
 };
 /** People on foot stay upright on the screen, whichever way they walk. */
 export const WALKERS = ['walk', 'walkhat', 'walkumbrella', 'walkdog'] as const satisfies readonly MarkerId[];
-export const onFoot = (m: Marker): boolean => (WALKERS as readonly string[]).includes(m) || isPerson(m);
+export const onFoot = (m: string): boolean => (WALKERS as readonly string[]).includes(m) || isPerson(m);
 export const isMarker = (x: unknown): x is MarkerId => MARKERS.includes(x as MarkerId);
 /** What somebody sharing with you looks like. A person from a newer app than this one is still a person. */
 export const readMarker = (x: unknown): Marker => (isMarker(x) || isPerson(x) ? x : typeof x === 'string' && /^p[a-z]\d/.test(x) ? 'walk' : 'dot');
@@ -39,7 +39,7 @@ export const walkerOf = (look: MapLook): Marker => (look.figure && onFoot(look.w
  * few degrees are made up by turning a vehicle's picture (a person is never tilted). No direction yet:
  * a friendly three-quarter view. `turn` is measured on the map, so it stays right while the map turns.
  */
-export function spriteOf(m: Exclude<Marker, 'dot'>, heading: number | null, bearing: number, stride: 0 | 1 | 2 = 0): { n: number; turn: number } {
+export function spriteOf(m: Exclude<Marker, 'dot'> | 'train' | 'ferry', heading: number | null, bearing: number, stride: 0 | 1 | 2 = 0): { n: number; turn: number } {
   const walks = onFoot(m), step = walks ? 45 : 22.5, count = 360 / step;
   const h = heading ?? bearing + (walks ? 135 : 45);
   const k = ((Math.round((h - bearing) / step) % count) + count) % count;

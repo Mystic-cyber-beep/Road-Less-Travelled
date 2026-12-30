@@ -85,3 +85,32 @@ test('the moderator removes a pick and the editorial photo shows; a cached photo
   const nextWeek = S.weekEnds() + 3 * 86_400_000;
   expect(await sp.cachedSpotlight(null, nextWeek)).toBeNull();
 });
+
+test('Home: one photo for everyone, the same from Monday to Sunday, a new one on Monday, truly credited, with no reception', async () => {
+  const { sp } = fresh();
+  const monday = new Date(2027, 1, 1, 0, 5).getTime(), day = 86_400_000;
+  const week = [];
+  for (let i = 0; i < 7; i++) { const s = fresh().sp; week.push(await s.photoOfTheWeek(monday + i * day)); } // seven people, a day apart
+  expect(new Set(week.map((x) => x!.key)).size).toBe(1);
+  await sp.photoOfTheWeek(monday);
+  expect((await sp.photoOfTheWeek(monday + 7 * day))!.key).not.toBe(week[0]!.key);
+  expect(week[0]).toMatchObject({ kind: 'editorial' });
+  expect(week[0]!.sharedBy).toBeUndefined(); // a Wikimedia photographer is never made out to be somebody in the app
+  expect(week[0]!.credit).toMatch(/via Wikimedia Commons$/);
+  expect(fetchSpy).not.toHaveBeenCalled();
+});
+
+test('Home: a member’s photo only once picked for everyone, and gone as soon as they change their mind', async () => {
+  const { C, community, sp } = fresh();
+  await community.setActor('explorer-a');
+  const post = await community.submit({ place, caption: 'Running well after the rain this week.', photo: 'file:///kept/a1.jpg', consentPublic: true, consentRoute: false });
+  await sp.setFeatureConsent(post.id, true, true);
+  await community.setActor('moderator');
+  await community.act((s) => C.moderate(s, 'moderator', post.id, 'approved'));
+  expect((await sp.photoOfTheWeek())!.kind).toBe('editorial');
+  await sp.selectForWeek(post.id, 'global');
+  expect(await sp.photoOfTheWeek()).toMatchObject({ kind: 'member', sharedBy: 'Explorer A (test)' });
+  await community.setActor('explorer-a');
+  await sp.setFeatureConsent(post.id, false, true);
+  expect((await sp.photoOfTheWeek())!.kind).toBe('editorial');
+});

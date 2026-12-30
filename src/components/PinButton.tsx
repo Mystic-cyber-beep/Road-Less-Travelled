@@ -5,6 +5,7 @@ import React, { ReactNode, useEffect, useRef, useState } from 'react';
 import { Keyboard, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleProp, TextInput, View, ViewStyle, useWindowDimensions } from 'react-native';
 import { useKeyboardHeight } from './KeyboardScroll';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { PAPER } from '../core/bigType';
 import { Pin, PinSource, pinAsPlace, sourcePlace } from '../core/pins';
 import { heroOf, usePlaceGallery } from '../services/placeGallery';
 import { boardsWith, closePinPicker, pinFor, createBoard, openPinPicker, pinTo, sortBoards, summarise, unpin, usePinPicker, usePins } from '../services/pins';
@@ -28,8 +29,8 @@ export type { PinSource } from '../core/pins';
  * the place is already on a board. A like is never a pin: nothing is pinned without this sheet.
  * `compact` gives a round icon button for photo overlays.
  */
-export function PinButton({ source, compact, size = 'sm', kind = 'secondary', style, onLight }: {
-  source: PinSource; compact?: boolean; size?: 'sm' | 'md'; kind?: 'primary' | 'secondary' | 'ghost' | 'cta'; style?: StyleProp<ViewStyle>; onLight?: boolean;
+export function PinButton({ source, compact, size = 'sm', kind = 'secondary', style, onLight, onBefore }: {
+  source: PinSource; /** shown inside a sheet: closes it first (an iPhone shows one sheet at a time) */ onBefore?: () => void; compact?: boolean; size?: 'sm' | 'md'; kind?: 'primary' | 'secondary' | 'ghost' | 'cta'; style?: StyleProp<ViewStyle>; onLight?: boolean;
 }) {
   const t = useTheme();
   const s = usePins();
@@ -43,11 +44,11 @@ export function PinButton({ source, compact, size = 'sm', kind = 'secondary', st
       </Pressable>
     );
   }
-  return <Button title={pinned ? 'Pinned' : 'Pin'} icon={pinned ? 'pin' : 'pin-outline'} size={size} kind={pinned ? 'cta' : kind} style={style} onPress={() => openPinPicker(source)} />;
+  return <Button title={pinned ? 'Pinned' : 'Pin'} icon={pinned ? 'pin' : 'pin-outline'} size={size} kind={pinned ? 'cta' : kind} style={style} onPress={() => { if (onBefore) { onBefore(); setTimeout(() => openPinPicker(source), 350); } else openPinPicker(source); }} />;
 }
 
 /** A bottom sheet: dimmed backdrop, rounded card from the bottom, closes on back or outside tap. */
-export function Sheet({ visible, onClose, title, subtitle, children }: { visible: boolean; onClose: () => void; title: string; subtitle?: string; children: ReactNode }) {
+export function Sheet({ visible, onClose, title = '', subtitle, bare, children }: { visible: boolean; onClose: () => void; title?: string; /** no title row: what is inside starts at the top (a big picture), with Close over it */ bare?: boolean; subtitle?: string; children: ReactNode }) {
   const t = useTheme();
   const insets = useSafeAreaInsets();
   // Android draws edge to edge, so the keyboard covers the sheet unless it's lifted by hand
@@ -63,16 +64,21 @@ export function Sheet({ visible, onClose, title, subtitle, children }: { visible
         <Pressable style={{ flex: 1, backgroundColor: '#0000007A' }} onPress={onClose} accessibilityLabel="Close" />
         <View style={{ backgroundColor: t.bg, borderTopLeftRadius: 24, borderTopRightRadius: 24, paddingTop: 10, paddingBottom: lift ? 10 : insets.bottom + 14, marginBottom: lift, maxHeight: lift ? (winH - lift) * 0.9 : '82%' }}>
           <View style={{ alignSelf: 'center', width: 40, height: 4, borderRadius: 2, backgroundColor: t.border, marginBottom: 10 }} />
-          <Row style={{ paddingHorizontal: 20, marginBottom: 6, alignItems: 'flex-start' }}>
+          {bare ? null : <Row style={{ paddingHorizontal: 20, marginBottom: 6, alignItems: 'flex-start' }}>
             <View style={{ flex: 1 }}>
-              <T style={{ fontFamily: 'Barlow_700Bold', fontSize: 21, lineHeight: 26 }}>{title}</T>
+              <T variant="display">{title}</T>
               {subtitle ? <T variant="small" numberOfLines={2}>{subtitle}</T> : null}
             </View>
-            <Pressable onPress={onClose} accessibilityRole="button" accessibilityLabel="Close" hitSlop={10} style={{ padding: 4 }}>
-              <Ionicons name="close" size={24} color={t.muted} />
+            <Pressable onPress={onClose} accessibilityRole="button" accessibilityLabel="Close" hitSlop={10} style={{ width: 40, height: 40, alignItems: 'center', justifyContent: 'center' }}>
+              <Ionicons name="close" size={26} color={t.text} />
             </Pressable>
-          </Row>
+          </Row>}
           {children}
+          {bare ? (
+            <Pressable onPress={onClose} accessibilityRole="button" accessibilityLabel="Close" style={{ position: 'absolute', right: 26, top: 34, width: 48, height: 48, borderRadius: 24, backgroundColor: PAPER.bg, alignItems: 'center', justifyContent: 'center' }}>
+              <Ionicons name="close" size={26} color={PAPER.ink} />
+            </Pressable>
+          ) : null}
         </View>
       </KeyboardAvoidingView>
     </Modal>

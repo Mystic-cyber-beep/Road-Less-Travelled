@@ -4,7 +4,7 @@ import React, { forwardRef, memo, useEffect, useImperativeHandle, useMemo, useRe
 import { AccessibilityInfo, Image, View } from 'react-native';
 import { LonLat, simplify } from '../core/geo';
 import { Item, MODE_INFO, Mode, Timeline, playedOf, splitAtDateLine, travelOf } from '../core/tripStory';
-import { onFoot, spriteOf, walkerOf } from '../core/vehicleMarkers';
+import { spriteOf, walkerOf } from '../core/vehicleMarkers';
 import { WALK_COLOR } from '../core/walk';
 import { artOf, useFigures } from '../services/figures';
 import { useLook } from '../services/mapLook';
@@ -25,11 +25,13 @@ export function useReduceMotion(): boolean {
   return on;
 }
 
+/** The line's colour: rides on rails and water have their own. */
+export const lineColor = (mode: Mode, role: 'driver' | 'passenger'): string => (mode === 'train' ? '#6A4C93' : mode === 'ferry' ? '#1D8A99' : TRAVEL_COLOR[travelOf(mode, role)]);
 export const TRAVEL_COLOR = { driving: '#D9622B', passenger: '#3F7FA6', walking: WALK_COLOR, cycling: '#7A5C99', flying: '#6E7391' } as const;
 type FC = GeoJSON.FeatureCollection;
 const none: FC = { type: 'FeatureCollection', features: [] };
 const feature = (item: Item, line: LonLat[]): GeoJSON.Feature[] => splitAtDateLine(line).map((coordinates) => ({
-  type: 'Feature', properties: { color: TRAVEL_COLOR[travelOf(item.leg.mode, item.leg.role)], made: item.kind === 'flight' ? 1 : 0 }, geometry: { type: 'LineString', coordinates },
+  type: 'Feature', properties: { color: lineColor(item.leg.mode, item.leg.role), made: item.kind === 'flight' ? 1 : 0 }, geometry: { type: 'LineString', coordinates },
 }));
 const lineOf = (i: Item): LonLat[] => (i.kind === 'flight' ? i.line : i.kind === 'move' ? simplify(i.pts.map((p) => p.p), 6) : []);
 
@@ -88,7 +90,7 @@ const StopDot = memo(function StopDot({ n, on }: { n: number; on: boolean }) {
   return <View style={{ width: on ? 34 : 26, height: on ? 34 : 26, borderRadius: 17, borderWidth: 3, borderColor: '#fff', backgroundColor: on ? t.cta : t.primary, alignItems: 'center', justifyContent: 'center' }}><T cap={1} style={{ fontSize: 12, lineHeight: 15, fontWeight: '800' }} color={on ? t.ctaText : t.primaryText}>{n}</T></View>;
 });
 
-/** The miniature for how this leg was travelled; a plane, train or boat is an icon on a disc. */
+/** The miniature for how this leg was travelled; a plane is an icon on a disc. */
 export function Mover({ mode, heading, walking = false, size = 58 }: { mode: Mode; heading: number | null; walking?: boolean; size?: number }) {
   const t = useTheme();
   const { sprite: kind, icon } = MODE_INFO[mode], me = walkerOf(useLook()), sprite = kind === 'walk' && me !== 'dot' ? me : kind; // on foot it is you, as you look on the map
@@ -97,7 +99,7 @@ export function Mover({ mode, heading, walking = false, size = 58 }: { mode: Mod
   if (heading != null) last.current = heading;
   const h = heading ?? last.current;
   const [step, setStep] = useState(false);
-  const steps = walking && !!sprite && onFoot(sprite);
+  const steps = walking && mode === 'walk';
   useEffect(() => { if (!steps) return; const id = setInterval(() => setStep((x) => !x), 420); return () => clearInterval(id); }, [steps]);
   if (!sprite) return (
     <View style={{ width: 46, height: 46, borderRadius: 23, backgroundColor: t.primary, borderWidth: 3, borderColor: '#fff', alignItems: 'center', justifyContent: 'center' }}>

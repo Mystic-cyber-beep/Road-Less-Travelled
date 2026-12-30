@@ -7,9 +7,9 @@ jest.mock('../exploreActions', () => ({ getHere: async () => null }));
 
 import { haversine, LonLat } from '../../core/geo';
 import { needs4wd } from '../../core/gemFit';
-import { DEFAULT_PREFS, withBudget } from '../../core/outings';
+import { DEFAULT_PREFS, stayFor, withBudget } from '../../core/outings';
 import { arrivalFor } from '../curation';
-import { asPlace, catalogue, catalogueEntryFor, regionLabel, visitNote, visitWalk } from '../catalogue';
+import { asPlace, catalogue, catalogueEntryFor, regionLabel, searchCatalogue, visitNote, visitWalk } from '../catalogue';
 import { gemsNear } from '../gemFinder';
 import { planOutings } from '../outings';
 import { verdictFor } from '../recommend';
@@ -53,6 +53,29 @@ test('safety and respect stay on the card', () => {
   expect(say('pick:cisco-beach-nantucket')).toMatch(/rips/);
 });
 
+test('a place goes by the name on its official page, and the map name still finds it', () => {
+  const f = catalogueEntryFor({ id: 'pick:ubud-monkey-forest' })!;
+  expect(f.name).toBe('Ubud Monkey Forest');
+  expect(f.aka).toContain('Mandala Wisata Wenara Wana');
+  for (const text of ['ubud monkey forest', 'sacred monkey forest', 'wenara wana']) expect(searchCatalogue({ text }).map((p) => p.id)).toContain(f.id);
+});
+
+test('Nantucket: close places are strung together, and nothing is stretched to fill the time', async () => {
+  for (const minutes of [60, 180, 240]) {
+    const r = await planOutings({ ...withBudget(DEFAULT_PREFS, minutes), newRoads: false }, () => {}, 0, { start: { lonlat: STARTS.Nantucket, name: 'Town', kind: 'place' } });
+    const o = r.outings[0];
+    report.push(...r.outings.map((x) => `Nantucket ${minutes} min: ${x.title}: ${x.stops.map((s) => `${s.place.name} (${s.legMin} min there, ${s.visitMin} min)`).join(' → ')} = ${x.totalMin} min`));
+    expect(o.stops.length).toBeGreaterThan(1);
+    expect(o.totalMin).toBeLessThanOrEqual(minutes);
+    for (const s of o.stops) expect(s.visitMin).toBeLessThanOrEqual(60);
+  }
+  // a whole day is more than there is: it says so
+  const day = await planOutings({ ...withBudget(DEFAULT_PREFS, 600), newRoads: false }, () => {}, 0, { start: { lonlat: STARTS.Nantucket, name: 'Town', kind: 'place' } });
+  expect(day.outings).toEqual([]);
+  expect(day.widen[0]).toMatch(/too close to fill/);
+  report.push(day.widen[0]);
+});
+
 test('Nantucket is named as itself', () => {
   expect(regionLabel(catalogueEntryFor({ id: 'pick:brant-point' })!)).toMatch(/^Nantucket, /);
 });
@@ -88,7 +111,14 @@ test.each(Object.keys(STARTS))('the planner from %s fits the time and counts the
       report.push(`${name}, ${minutes / 60} h plan: none; ${r.widen[0]}`);
       expect({ name, minutes, other: !!r.alternative }).toEqual({ name, minutes, other: true });
     }
-    // Nantucket is small: everything is close, so the planner says so rather than padding three hours
-    if (minutes === 180 && name !== 'Nantucket') expect(r.outings.length).toBeGreaterThan(0);
+    if (minutes === 180) expect(r.outings.length).toBeGreaterThan(0);
   }
+});
+
+test('a pocket park is a short stop, not a full garden visit', async () => {
+  const parks = (await near(STARTS.Nantucket, 60)).gems.filter((g) => /rain-garden|easy-street|washington-street/.test(g.place.id));
+  expect(parks.length).toBeGreaterThan(0);
+  for (const g of parks) expect(g.fit.parts.stay).toBe(15);
+  const c = { kind: 'garden' as const, curated: { access: '', stayMin: 15 } };
+  expect(stayFor(c, DEFAULT_PREFS, true)).toBe(15);
 });
