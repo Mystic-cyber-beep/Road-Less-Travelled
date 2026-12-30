@@ -161,6 +161,7 @@ appId: app.roadlesstravelled
 - extendedWaitUntil: { visible: 'Close the photo', timeout: 10000 }
 - takeScreenshot: 19-photo-full
 - tapOn: 'Close the photo'
+- extendedWaitUntil: { notVisible: 'Close the photo', timeout: 10000 }
 - tapOn: 'Carry on'
 - extendedWaitUntil: { notVisible: 'Carry on', timeout: 10000 }
 - tapOn: { text: 'Pause', retryTapIfNoChange: false }
