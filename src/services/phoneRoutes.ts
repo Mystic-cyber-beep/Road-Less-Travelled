@@ -7,7 +7,7 @@ import { getDb, inTransaction } from '../data/db';
 import { store } from '../state/store';
 import { PRIORITY, ensureTiles, overpassRequest, savedWays, setRoadFocus, tilesAround, tilesForCorridor, yieldToUI } from './roadData';
 import { NoRoute, RoutePrefs, RouteProvider } from './routing';
-import { trace } from './trace';
+import { TRACING } from './trace';
 import { exploredIdSet } from './stats';
 
 /**
@@ -161,7 +161,7 @@ export const phoneProvider: RouteProvider = {
     kept = { id, g };
     const way = phoneWay(g, from, to, { heading, wish: walk ? (prefs?.fresh ? { been: await beenOn() } : {}) : await wishOf(prefs), most: store.get().settings.maxDetour });
     if (!way) throw new NoRoute(gone || !g.edges ? 'offline' : 'none');
-    trace('nav-route', { download: got - began, work: Date.now() - got, again: !!again, km: Math.round(way.distance / 100) / 10 });
+    if (TRACING) (require('./driveCheck') as typeof import('./driveCheck')).timed({ download: got - began, work: Date.now() - got, again: !!again, km: Math.round(way.distance / 100) / 10 });
     const rough = way.unsealed > 100;
     return {
       line: way.line, distance: way.distance, duration: way.duration, steps: way.steps, limits: way.limits, notices: [], walk,

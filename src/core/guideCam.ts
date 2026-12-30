@@ -1,6 +1,7 @@
 import { Cam, followCam } from './chase';
 import { LonLat, bearing, haversine } from './geo';
 import { NavState, NavView, RoutePlan } from './navigation';
+import { Look, contrast, grounds, mix } from './posterMap';
 
 /** Where the leaning map looks while someone is guided: from behind them, along the road they're on. Pure; the lean and the turning are the chase view's own (core/chase.ts). */
 
@@ -28,3 +29,18 @@ export function justDone(p: RoutePlan, along: number, m = 1500): LonLat[] {
   out.push(placeOn(p, along));
   return out;
 }
+
+/**
+ * A poster made for a glance: every look keeps its own colours, but where the words sit on the sky it is deepened
+ * until they are as readable as print (4.5 to 1), however low they run. Only Red Earth's sunset needs it.
+ */
+export function glanceLook(l: Look): Look {
+  const at = (sky: Look['sky'], k: number) => (k < 0.55 ? mix(sky[0], sky[1], k / 0.55) : mix(sky[1], sky[2], (k - 0.55) / 0.45));
+  for (let k = 0; k <= 1; k += 0.04) {
+    const sky: Look['sky'] = k ? [l.sky[0], mix(l.sky[1], l.sky[0], k), mix(l.sky[2], l.sky[0], k)] : l.sky;
+    if ([0, 0.2, 0.4, 0.55, 0.7, 0.8, 0.9].every((x) => contrast(l.skyText, at(sky, x)) >= 4.5)) return k ? { ...l, sky } : l;
+  }
+  return l;
+}
+/** The way to go stands out from everything a road runs over, and from its own edge. */
+export const wayStandsOut = (l: Look, walk = false): boolean => { const c = walk ? l.travel.walking : l.travel.driving; return contrast(c, l.travelEdge) >= 4.5 && grounds(l).every((g) => contrast(c, g) >= 3); };

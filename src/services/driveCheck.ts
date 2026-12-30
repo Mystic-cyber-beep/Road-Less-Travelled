@@ -24,6 +24,14 @@ async function send() {
   if (queue.length > 0) setTimeout(send, 500);
 }
 
+/** How long a route took: getting the road map, then working it out. */
+export const timed = (x: { download: number; work: number; again: boolean; km: number }) => tell('timed', x);
+
+/** Pictures a second the app itself is drawing, and the longest it went without answering, while directions run. */
+let frames = 0, since = 0, longest = 0, lastFrame = 0, counting = false;
+function count() { if (!counting) return; const n = nowMs(); if (lastFrame) longest = Math.max(longest, n - lastFrame); lastFrame = n; frames++; requestAnimationFrame(count); }
+const pace = () => { const n = nowMs(), s = (n - since) / 1000, r = { fps: s > 0 ? Math.round(frames / s) : 0, longest }; since = n; frames = 0; longest = 0; return r; };
+
 /** Along the way: places to go wrong. A side road, and where it goes for the next few hundred metres. */
 export async function wrongWays(p: RoutePlan, most = 8): Promise<{ at: number; line: LonLat[] }[]> {
   const g = keptRoads();
@@ -50,10 +58,11 @@ export async function wrongWays(p: RoutePlan, most = 8): Promise<{ at: number; l
 
 export function followAlong() {
   watching?.();
+  counting = true; since = nowMs(); lastFrame = 0; frames = 0; longest = 0; requestAnimationFrame(count);
   let plan: RoutePlan | null = null, lines = 0, shown = '', at = 0;
   watching = subscribeGuidance(() => {
     const g = guidance();
-    if (!g) { tell('ended'); watching?.(); watching = null; return; }
+    if (!g) { counting = false; tell('ended'); watching?.(); watching = null; return; }
     if (g.plan !== plan) {
       const first = !plan, now = (plan = g.plan);
       tell('route', { first, line: now.route.line.map((x) => [+x[0].toFixed(6), +x[1].toFixed(6)]), metres: Math.round(now.route.distance), steps: now.route.steps.length });
@@ -61,6 +70,6 @@ export function followAlong() {
     }
     if (g.lines !== lines) { lines = g.lines; tell('said', { line: g.line }); }
     const s = `${g.view.phase} ${g.again} ${g.moving}`;
-    if (s !== shown || nowMs() - at > 2000) { shown = s; at = nowMs(); tell('is', { phase: g.view.phase, again: g.again, moving: g.moving, along: Math.round(g.nav.along), left: Math.round(g.view.left), gps: g.view.gps }); }
+    if (s !== shown || nowMs() - at > 2000) { shown = s; at = nowMs(); tell('is', { phase: g.view.phase, again: g.again, moving: g.moving, along: Math.round(g.nav.along), left: Math.round(g.view.left), gps: g.view.gps, ...pace() }); }
   });
 }
