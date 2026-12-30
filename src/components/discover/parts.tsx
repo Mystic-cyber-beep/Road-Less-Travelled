@@ -8,18 +8,18 @@ import { LonLat } from '../../core/geo';
 import { centreFor, viewOf } from '../../core/tripStory';
 import type { Pick } from '../../services/discoverPicks';
 import { GalleryPhoto, drivePhotos, placeParam } from '../../services/placeGallery';
+import { usePlaceMap } from '../../services/placeMaps';
 import { useMapStyle } from '../../services/mapStyle';
 import { BIG_FONT, useTheme } from '../../theme';
 import { MapSource } from '../MapSource';
 import { usePage } from '../PosterPage';
 import { useReduceMotion } from '../TripMap';
-import { IconName, T } from '../ui';
+import { T } from '../ui';
 
 export const srcOf = (g: GalleryPhoto) => g.asset ?? { uri: g.uri };
 /** "25 min drive", "12 min walk": short enough to be big, and to the nearest five because it is worked out from the distance. */
 export const minWords = (p: Pick) => (p.foot ? `${p.foot} min walk` : `${Math.max(5, Math.ceil(p.min / 5) * 5)} min drive`);
-export type OpenStyle = 'photo' | 'map';
-export const openPlace = (p: Pick, v: OpenStyle) => router.push({ pathname: '/somewhere', params: { p: placeParam(p.place), v } });
+export const openPlace = (p: Pick) => router.push({ pathname: '/somewhere', params: { p: placeParam(p.place) } });
 
 /** A person's photo, alone. Nothing is ever written on it: who took it is said underneath. */
 export function Photo({ photo, height, onPress, label, onFailed, style, credit = true, ink }: { photo: GalleryPhoto; height: number; onPress?: () => void; label: string; onFailed?: () => void; style?: StyleProp<ViewStyle>; credit?: boolean; ink?: string }) {
@@ -33,15 +33,6 @@ export function Photo({ photo, height, onPress, label, onFailed, style, credit =
     </View>
   );
 }
-/** A photo that fills whatever room there is. */
-export function PhotoFill({ photo, onPress, label, onFailed }: { photo: GalleryPhoto; onPress: () => void; label: string; onFailed?: () => void }) {
-  const c = usePage();
-  return (
-    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={label} style={({ pressed }) => ({ flex: 1, backgroundColor: c.soft, opacity: pressed ? 0.92 : 1 })}>
-      <Image source={srcOf(photo)} style={{ flex: 1 }} contentFit="cover" transition={150} onError={onFailed} />
-    </Pressable>
-  );
-}
 export function Credit({ photo, ink }: { photo: GalleryPhoto; ink?: string }) {
   const c = usePage();
   return <T cap={1.4} color={ink ?? c.ink} style={{ fontSize: 11.5, lineHeight: 15, opacity: 0.78, paddingTop: 5 }}>{photo.credit.replace(/ · resized/, '').replace(/,? via Wikimedia Commons| · Wikimedia Commons/, '')}</T>;
@@ -51,20 +42,18 @@ export function Words({ children, size, color, style, cap }: { children: ReactNo
   return <T header cap={cap ?? (size > 28 ? 1.25 : 1.4)} color={color ?? c.ink} style={[{ fontFamily: BIG_FONT, fontSize: size, lineHeight: Math.round(size * 1.06) + 1, letterSpacing: -size * 0.022 }, style]}>{children}</T>;
 }
 
-export interface Way { id: string; icon: IconName; title: string; sub: string; go: () => void }
-/** Every other way in. The planner's price is said on its own page, not here. */
-export const WAYS: Record<'street' | 'long' | 'drives' | 'plan', Way> = {
-  street: { id: 'discover/new-street', icon: 'footsteps', title: 'A street you’ve never been down', sub: 'It starts from where you are', go: () => router.push('/new-street') },
-  long: { id: 'discover/how-long', icon: 'hourglass-outline', title: 'How long have you got?', sub: 'See what fits, and be home on time', go: () => router.push('/how-long') },
-  drives: { id: 'discover/scenic-drives', icon: 'car-sport-outline', title: 'Take the pretty way', sub: 'Scenic drives: roads worth driving for their own sake', go: () => router.push('/scenic-drives') },
-  plan: { id: 'discover/plan', icon: 'flag-outline', title: 'Make a day of it', sub: 'Plan an outing, stops and all', go: () => router.push('/plan') },
-};
-/** The drives' own picture, one we hold, and where it is. */
-export const drivesPhoto = () => drivePhotos('scenic:route-52-hills-seascapes')[0] ?? null;
-export const DRIVES_WHERE = 'the coast at Rapid Bay, on one of them';
+export interface Way { id: string; title: string; sub: string; go: () => void; /** a photo we ship with the app, and where it is */ photo?: { of: string; file: string; where: string } }
+/** Every other way in, each with a picture. The planner's price is said on its own page, not here. */
+export const WAYS: readonly Way[] = [
+  { id: 'discover/new-street', title: 'A street you’ve never been down', sub: 'From where you are', go: () => router.push('/new-street') },
+  { id: 'discover/how-long', title: 'How long have you got?', sub: 'See what fits', go: () => router.push('/how-long'), photo: { of: 'scenic:coast-glenelg-seacliff', file: 'Brighton-201212-03.jpg', where: 'Brighton' } },
+  { id: 'discover/scenic-drives', title: 'Take the pretty way', sub: 'Scenic drives', go: () => router.push('/scenic-drives'), photo: { of: 'scenic:route-52-hills-seascapes', file: 'Rapid Bay Coastline - South Australia.jpg', where: 'Rapid Bay' } },
+  { id: 'discover/plan', title: 'Make a day of it', sub: 'Plan an outing', go: () => router.push('/plan'), photo: { of: 'scenic:route-31-coastal', file: 'Sellick Beach looking north.jpg', where: 'Sellicks' } },
+];
+export const wayPhoto = (w: Way): GalleryPhoto | null => (w.photo ? drivePhotos(w.photo.of).find((g) => g.key.endsWith(w.photo!.file)) ?? null : null);
 
 /** From here to there on the poster map. The dashes join the two places; they are not a route, and nothing says they are. */
-export function WayMap({ here, to, width, height, top, bottom, lean = 38, still: frozen, closeUp }: { here: LonLat | null; to: LonLat; width: number; height: number; /** what covers it, in points */ top: number; bottom: number; lean?: number; still?: boolean; /** look at `to` itself, exactly in the middle, this close; the way there runs off the edge */ closeUp?: number }) {
+export function WayMap({ here, to, width, height, top, bottom, lean = 38, still: frozen, closeUp }: { here: LonLat | null; to: LonLat; width: number; height: number; /** what covers it, in points */ top: number; bottom: number; lean?: number; /** nobody can move it by hand */ still?: boolean; /** look at `to` itself, exactly in the middle, this close; the way there runs off the edge */ closeUp?: number }) {
   const c = usePage(), { mapStyle, onDidFailLoadingMap } = useMapStyle(), still = useReduceMotion(), cam = useRef<CameraRef>(null), pitch = c.lean * lean;
   const view = useMemo(() => {
     if (closeUp) return { center: to, zoom: closeUp, pitch };
@@ -72,7 +61,7 @@ export function WayMap({ here, to, width, height, top, bottom, lean = 38, still:
     return v && { center: centreFor(v.center, v.zoom, (bottom - top) / 2), zoom: v.zoom, pitch };
   }, [here?.[0], here?.[1], to[0], to[1], width, height, top, bottom, pitch, closeUp]);
   const first = useRef(view);
-  useEffect(() => { if (view && view !== first.current) { first.current = view; if (still) cam.current?.jumpTo(view); else cam.current?.easeTo({ ...view, duration: 900, easing: 'ease' }); } }, [view, still]);
+  useEffect(() => { if (view && view !== first.current) { first.current = view; if (still) cam.current?.jumpTo(view); else cam.current?.easeTo({ ...view, duration: 1300, easing: 'ease' }); } }, [view, still]);
   const line = useMemo((): GeoJSON.FeatureCollection => {
     if (!here) return { type: 'FeatureCollection', features: [] };
     const [ax, ay] = here, [bx, by] = to, k = 0.16, mx = (ax + bx) / 2 - (by - ay) * k, my = (ay + by) / 2 + (bx - ax) * k;
@@ -95,20 +84,34 @@ export function WayMap({ here, to, width, height, top, bottom, lean = 38, still:
   );
 }
 
-/** Places side by side, each to be opened: the first is as wide as the page, the rest share a row. */
-export function Tiles({ list, width, onOpen, onFailed }: { list: Pick[]; width: number; onOpen: (p: Pick) => void; onFailed: (id: string) => void }) {
-  const c = usePage(), t = useTheme(), { fontScale } = useWindowDimensions(), one = fontScale > 1.3, gap = 12, half = one ? width : (width - gap) / 2;
-  const odd = list.length % 2 === 1;
+/** One square picture with its words underneath: a place, or a way in. Everything below the postcards is one of these. */
+function Tile({ picture, credit, title, sub, red, width, onPress, label, testID }: { picture: ReactNode; credit: string; title: string; sub: string; red?: boolean; width: number; onPress: () => void; label: string; testID?: string }) {
+  const c = usePage(), t = useTheme();
   return (
-    <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: gap, rowGap: 20 }}>
-      {list.map((p, i) => { const big = odd && i === 0, w = big ? width : half, name = p.place.name ?? ''; return (
-        <Pressable key={p.place.id} onPress={() => onOpen(p)} accessibilityRole="button" accessibilityLabel={`${name}. ${p.when}. ${p.why}`} style={({ pressed }) => ({ width: w, opacity: pressed ? 0.88 : 1 })}>
-          <View style={{ height: Math.round(w * (big ? 0.7 : 1.08)), borderRadius: 18, overflow: 'hidden', backgroundColor: c.soft }}><Image source={srcOf(p.photo)} style={{ flex: 1 }} contentFit="cover" transition={150} onError={() => onFailed(p.place.id)} accessible={false} /></View>
-          <T cap={1.3} numberOfLines={1} color={c.ink} style={{ fontSize: 11, lineHeight: 15, opacity: 0.78, marginTop: 4 }}>{p.photo.short}</T>
-          <Words size={big ? 25 : 19} style={{ marginTop: 2 }}>{name}</Words>
-          <T color={t.accentText} style={{ fontWeight: '800', marginTop: 1 }}>{minWords(p)}</T>
-          {big ? <T color={c.ink} style={{ marginTop: 1 }}>{p.why}</T> : null}
-        </Pressable>); })}
-    </View>
+    <Pressable testID={testID} onPress={onPress} accessibilityRole="button" accessibilityLabel={label} style={({ pressed }) => ({ width, opacity: pressed ? 0.88 : 1 })}>
+      <View style={{ height: Math.round(width * (width > 260 ? 0.66 : 1)), borderRadius: 18, overflow: 'hidden', backgroundColor: c.soft }}>{picture}</View>
+      <T cap={1.3} numberOfLines={2} color={c.ink} style={{ fontSize: 11, lineHeight: 15, opacity: 0.78, marginTop: 4 }}>{credit}</T>
+      <Words size={19} style={{ marginTop: 2 }}>{title}</Words>
+      <T color={red ? t.accentText : c.ink} style={{ fontWeight: red ? '800' : '400', marginTop: 1 }}>{sub}</T>
+    </Pressable>
+  );
+}
+const Fill = ({ source, onError }: { source: any; onError?: () => void }) => <Image source={source} style={{ flex: 1 }} contentFit="cover" transition={150} onError={onError} accessible={false} />;
+/** Two to a row; one to a row with large text. */
+function Pairs({ children }: { children: (width: number) => ReactNode }) {
+  const { width, fontScale } = useWindowDimensions(), inner = width - 32;
+  return <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: 12, rowGap: 22 }}>{children(fontScale > 1.3 ? inner : (inner - 12) / 2)}</View>;
+}
+export const PlaceTiles = ({ list, onFailed }: { list: Pick[]; onFailed: (id: string) => void }) => (
+  <Pairs>{(w) => list.map((p) => <Tile key={p.place.id} width={w} picture={<Fill source={srcOf(p.photo)} onError={() => onFailed(p.place.id)} />} credit={p.photo.short} title={p.place.name ?? ''} sub={minWords(p)} red onPress={() => openPlace(p)} label={`${p.place.name}. ${p.when}. ${p.why}`} />)}</Pairs>
+);
+/** The other ways in. The street's picture is the map around them, to the nearest kilometre, drawn on this phone. */
+export function WayTiles({ here }: { here: LonLat | null }) {
+  const c = usePage(), map = usePlaceMap(here ? [+here[0].toFixed(2), +here[1].toFixed(2)] : null);
+  return (
+    <Pairs>{(w) => WAYS.map((x) => { const g = wayPhoto(x); return (
+      <Tile key={x.id} testID={x.id} width={w} title={x.title} sub={x.sub} onPress={x.go} label={`${x.title}. ${x.sub}`}
+        picture={g ? <Fill source={srcOf(g)} /> : map ? <Fill source={{ uri: map }} /> : <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}><Ionicons name="footsteps" size={56} color={c.go} /></View>}
+        credit={g ? `${x.photo!.where} · ${g.short}` : map ? '© OpenMapTiles © OpenStreetMap' : ' '} />); })}</Pairs>
   );
 }

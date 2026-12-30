@@ -28,7 +28,7 @@ import { ClosedNote } from '../../components/ClosedNote';
 import { isShut } from '../../services/closures';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { usePage } from '../../components/PosterPage';
-import { DiscoverFront, DiscoverLook } from '../../components/discover';
+import { DiscoverFront } from '../../components/discover';
 import { Print, asWall } from '../../components/PinWall';
 import { ThemedDays } from '../../components/ThemedDays';
 import { scenicPlaces } from '../../services/outings';
@@ -61,7 +61,7 @@ export default function Discoveries() {
   const [browse, setBrowse] = useState(false); // the kinds, themed days and full list, when asked for
   const [showUnverified, setShowUnverified] = useState(false);
   useReports(); // a report hides the place here at once
-  const params = useLocalSearchParams<{ tab?: Tab; look?: DiscoverLook }>();
+  const params = useLocalSearchParams<{ tab?: Tab }>();
   useEffect(() => { if (params.tab && (SHOW.community || params.tab !== 'community')) setTab(params.tab); }, [params.tab]);
   const [kind, setKind] = useState<'all' | 'hills' | PlaceKind>('all');
   const [near, setNear] = useState<Near[] | null>(null);
@@ -152,7 +152,7 @@ export default function Discoveries() {
         contentContainerStyle={{ paddingBottom: clear + (tab === 'nearby' && !browse ? 0 : 44), gap: 14 }}
         ListHeaderComponent={
           <View style={{ gap: 14 }}>
-            {tab === 'nearby' && !browse ? <DiscoverFront look={params.look} origin={origin?.p ?? null} more={() => setMore(true)} onAll={() => { if (!origin) loadNearby(true); setBrowse(true); listRef.current?.scrollToOffset({ offset: 0, animated: false }); }} /> : null}
+            {tab === 'nearby' && !browse ? <DiscoverFront origin={origin?.p ?? null} more={() => setMore(true)} onAll={() => { if (!origin) loadNearby(true); setBrowse(true); listRef.current?.scrollToOffset({ offset: 0, animated: false }); }} /> : null}
             {tab === 'nearby' && !browse ? null : <ScreenHeader plain title={tab === 'nearby' ? 'Everything near you' : tabs.find((x) => x.key === tab)?.label ?? 'Discover'}
               subtitle={{ nearby: '', community: 'Made-up posts, to try it out', wish: 'Everywhere on your list', been: 'The places you found and kept', family: 'Shared by your family' }[tab]}
               right={<SquareButton icon="close" testID={tab === 'nearby' ? 'discover-front' : undefined} label="Back to Discover" onPress={() => { setTab('nearby'); setBrowse(false); router.setParams({ tab: undefined }); listRef.current?.scrollToOffset({ offset: 0, animated: false }); }} />} />}
