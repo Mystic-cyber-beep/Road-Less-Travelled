@@ -170,6 +170,11 @@ round() { # name; the notice is not showing at the start, and must stay that way
   check "$n: and found not to be a drive" logged "$t" not-drive
   check "$n: no notice during or after that check" [ $seen = 0 ]
   check "$n: still watching in front after it" in_front
+  # picked up and put down while standing still: closer looks, but nothing starts
+  if [ "$n" = swiped ]; then t=$(since); moving; park 60; moving; park 120
+    check "$n: moved about while standing still, no drive starts" not logged "$t" drive
+    check "$n: and no trip is made" [ "$(db trips "$t")" = 0 ]
+    check "$n: still watching in front after that" in_front; fi
   t=$(since)
   [ "$n" = swiped ] && { drive 10; moving; drive 110; } || drive 120
   check "$n: a drive shows 'Recording your drive'" up '^Recording your drive'
