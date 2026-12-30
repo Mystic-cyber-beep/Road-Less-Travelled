@@ -155,7 +155,7 @@ export default function Discoveries() {
               right={tab === 'nearby' ? <SquareButton icon="ellipsis-horizontal" label="More: your lists, and save a place" testID="discover-more" onPress={() => setMore(true)} />
                 : <SquareButton icon="close" label="Back to Discover" onPress={() => { setTab('nearby'); router.setParams({ tab: undefined }); }} />} />
             {tab === 'community' ? <CommunityHeader f={feedF} setF={setFeedF} /> : null}
-            {tab === 'nearby' ? <DiscoverChoices origin={origin?.p ?? null} open={browse} onOpen={() => { if (!browse && !origin) loadNearby(true); setBrowse((v) => !v); }} /> : null}
+            {tab === 'nearby' ? <DiscoverChoices origin={origin?.p ?? null} open={browse} onOpen={() => { if (!browse && !origin) loadNearby(true); setBrowse((v) => !v); listRef.current?.scrollToOffset({ offset: 0, animated: false }); }} /> : null}
             {tab === 'wish' ? (
               <View style={{ marginHorizontal: 20 }}><BigRow icon="bookmark-outline" title="See them in My Pins" sub="On your Want to go board, with your other boards" onPress={() => router.dismissTo('/boards')} /></View>
             ) : null}

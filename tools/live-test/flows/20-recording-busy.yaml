@@ -4,7 +4,9 @@
 appId: app.roadlesstravelled
 ---
 - runFlow: warm-up.yaml
-- runScript: { file: step.js, env: { STEP: 'me' } }
+# standing where the drive begins: a pretend phone's sensors never move, so Android thinks it is still at the last place
+# and gives that as the first position (410 m away, once)
+- runScript: { file: step.js, env: { STEP: 'me?from=-35.0200,138.8000&to=-35.0200,138.8000' } }
 - runFlow: clear.yaml
 # a video on its way (Android only so far), left for the drive: the drive wins
 - runFlow:
@@ -15,12 +17,12 @@ appId: app.roadlesstravelled
       - tapOn: { text: 'Make the video', retryTapIfNoChange: false }
       - extendedWaitUntil: { visible: '(Drawing the map|Making the video), .*', timeout: 20000 }
       - takeScreenshot: 20-film-on-its-way
-- runScript: { file: step.js, env: { STEP: 'me?from=-35.0200,138.8000&to=-34.8200,138.8000&speed=15' } }
 - runFlow: { file: go.yaml, env: { LINK: 'roadlesstravelled:///' } }
 - runFlow: to-map.yaml
 - tapOn: { id: 'map-start', retryTapIfNoChange: false }
 - extendedWaitUntil: { visible: { id: 'start-passenger' }, timeout: 30000 }
 - tapOn: { id: 'start-passenger', retryTapIfNoChange: false }
+- runScript: { file: step.js, env: { STEP: 'me?to=-34.8200,138.8000&speed=15' } }
 - extendedWaitUntil: { visible: { id: 'rec-finish' }, timeout: 40000 }
 - tapOn: { id: 'tab-feed' }
 - waitForAnimationToEnd: { timeout: 6000 }
