@@ -17,7 +17,9 @@ import { verdictFor } from '../recommend';
 const STARTS: Record<string, LonLat> = {
   Ubud: [115.2625, -8.5069], Canggu: [115.137, -8.648], Queenstown: [168.6626, -45.0312], Auckland: [174.7633, -36.8485], Nantucket: [-70.0995, 41.2835],
 };
-const near = (at: LonLat, minutes: number) => gemsNear(at, minutes, { ids: new Set(), visited: [] });
+// mid-morning on the phone's clock: a place that will have shut by the time they arrive is rightly left out
+const MORNING = new Date(2026, 11, 30, 10).getTime(), EVENING = new Date(2026, 11, 30, 19).getTime();
+const near = (at: LonLat, minutes: number, now = MORNING) => gemsNear(at, minutes, { ids: new Set(), visited: [] }, '2wd', now);
 const checked = () => catalogue().places.filter((p) => p.evidence.pick?.page && /doc\.govt\.nz|indonesia\.travel|nantucket-ma\.gov/.test(p.evidence.pick.page));
 const report: string[] = [];
 afterAll(() => console.log(report.join('\n')));
@@ -121,4 +123,10 @@ test('a pocket park is a short stop, not a full garden visit', async () => {
   for (const g of parks) expect(g.fit.parts.stay).toBe(15);
   const c = { kind: 'garden' as const, curated: { access: '', stayMin: 15 } };
   expect(stayFor(c, DEFAULT_PREFS, true)).toBe(15);
+});
+
+test('after closing time a place with hours is left out', async () => {
+  const names = async (now: number) => (await near(STARTS.Ubud, 180, now)).gems.map((g) => g.place.name);
+  expect(await names(MORNING)).toContain('Ubud Monkey Forest');
+  expect(await names(EVENING)).not.toContain('Ubud Monkey Forest');
 });
