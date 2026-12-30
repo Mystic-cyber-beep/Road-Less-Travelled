@@ -17,7 +17,9 @@ const APP = walk(path.join(ROOT, 'src'), (n) => /\.tsx?$/.test(n)).map(code).joi
 /** Every testID the app gives, `${…}` in one standing for anything. */
 const ids = [...APP.matchAll(/(?:testID|tabBarButtonTestID)[=:]\s*(?:\{([^{}]*(?:\$\{[^}]*\}[^{}]*)*)\}|('[^']*'|"[^"]*"))/g)]
   .flatMap((m) => [...(m[1] ?? m[2]).matchAll(/'([^']+)'|"([^"]+)"|`([^`]+)`/g)].map((x) => x[1] ?? x[2] ?? x[3]))
-  .map((s) => s.split(/\$\{[^}]*\}/).map((p) => p.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('.+'));
+  .map((s) => s.split(/\$\{[^}]*\}/).map((p) => p.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('(.+)'));
+/** What fills a gap has to be in the app too, as a word or a number of its own: "start-${key}" doesn't make "start-anything" real. */
+const known = (id: string) => ids.some((i) => { const m = new RegExp(`^(?:${i})$`).exec(id); return !!m && m.slice(1).every((g) => new RegExp(`['"\`]${g}['"\`]|\\b${/^\d+$/.test(g) ? g : '(?!)'}\\b`).test(APP)); });
 
 /** a(b|c)d|e -> abd, acd, e */
 function options(re: string): string[] {
@@ -55,8 +57,10 @@ const NOT_OURS = [/^OK$/i, /^Open( in)?$/, /^dismiss popup$/, /^isn.t responding
 
 test('the walkthroughs were read', () => { expect(looks.length).toBeGreaterThan(200); expect(ids.length).toBeGreaterThan(15); });
 
+test('an id nothing in the app gives is noticed', () => { for (const x of ['start-driver', 'time-60', 'discover/how-long', 'home-map']) expect(known(x)).toBe(true); for (const x of ['start-zeppelin', 'discover/zeppelin', 'home-mapp', 'time-98765']) expect(known(x)).toBe(false); });
+
 test('every control a walkthrough presses by its testID is still in the app', () => {
-  const lost = looks.filter((l) => l.id).flatMap((l) => options(l.id!).filter((o) => !ids.some((i) => new RegExp(`^(?:${i})$`).test(o))).map((o) => `${l.file}: ${o}`));
+  const lost = looks.filter((l) => l.id).flatMap((l) => options(l.id!).filter((o) => !known(o)).map((o) => `${l.file}: ${o}`));
   expect([...new Set(lost)]).toEqual([]);
 });
 
@@ -75,5 +79,5 @@ test('the pretend-phone scripts for the widget and the notice press things that 
   const sh = ['run-preview.sh', 'notice-check.sh'].map((f) => fs.readFileSync(path.join(ROOT, 'tools/widget-host', f), 'utf8')).join('\n');
   const used = [...sh.matchAll(/(?:tap|maybe|where|seek) "#([^"]+)"/g)].map((m) => m[1]);
   expect(used).toContain('home-map');
-  expect(used.filter((u) => !ids.some((i) => new RegExp(`^(?:${i})$`).test(u)))).toEqual([]);
+  expect(used.filter((u) => !known(u))).toEqual([]);
 });

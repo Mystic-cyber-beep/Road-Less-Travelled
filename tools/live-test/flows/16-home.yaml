@@ -28,7 +28,7 @@ appId: app.roadlesstravelled
 - extendedWaitUntil: { visible: { id: 'home-map' }, timeout: 30000 }
 # somewhere nearby, with an hour
 - tapOn: { id: 'tab-discover' }
-- tapOn: { id: 'discover/(gem-nearby|how-long)' }
+- tapOn: { id: 'discover/how-long' }
 - extendedWaitUntil: { visible: { id: 'time-60' }, timeout: 30000 }
 - tapOn: { id: 'time-60' }
 - extendedWaitUntil: { visible: '(?i).*(About|Needs about) .* in all.*', timeout: 60000 }
