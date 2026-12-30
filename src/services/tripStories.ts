@@ -9,7 +9,7 @@ import { Purpose, isPurpose } from '../core/purpose';
 import { LegPart, Media, Mode, Spot, StoryLeg, StoryStop, TrackPoint, findStops, goodPoints, isMode, notKept, recordedMode, takenFrom } from '../core/tripStory';
 import { dayAt, dayLabel, isZone, phoneZone, toUtc } from '../core/tripTime';
 import { deviceLocale } from '../core/units';
-import { getDb, getDbBeside, inTransaction, uuid } from '../data/db';
+import { OWN, getDb, getDbBeside, inTransaction, uuid } from '../data/db';
 import { bumpData, store, toast, useApp } from '../state/store';
 import { canPlayVideos, clipStill } from './videoPlayer';
 
@@ -356,7 +356,7 @@ const JOURNEY = 'SELECT id, started_at, ended_at, role, activity, title, route, 
 async function recordedLeg(j: any, base: Pick<TripLeg, 'id' | 'ord' | 'status' | 'startTz' | 'endTz' | 'note'>, fix: { mode?: any; role?: any; title?: any }, stopMin: number, kept: TripStop[]): Promise<{ leg: TripLeg; found: TripStop[] }> {
   const d = await db(), mode: Mode = isMode(fix.mode) ? fix.mode : recordedMode(j.activity), role = (fix.role ?? j.role) === 'passenger' ? 'passenger' as const : 'driver' as const;
   // a fix every few seconds is plenty to draw and play, and keeps a fortnight's trip light. `seg` changes at each pause.
-  const points = await d.getAllAsync<TrackPoint>('SELECT seg, MIN(t) AS t, lat, lon, acc, speed FROM points WHERE journey_id = ? AND (acc IS NULL OR acc <= 100) GROUP BY seg, t / 4000 ORDER BY t', j.id);
+  const points = await d.getAllAsync<TrackPoint>(`SELECT seg, MIN(t) AS t, lat, lon, acc, speed FROM points WHERE journey_id = ? AND (acc IS NULL OR acc <= 100) AND ${OWN} GROUP BY seg, t / 4000 ORDER BY t`, j.id);
   const good = goodPoints(points, mode), lines = good.length > 1 ? undefined : (json<string[]>(j.route) ?? []).map((e) => decodePolyline(e));
   const movingMs = j.moving_ms ?? (points.length > 1 ? driveTime(points).movingMs : Math.max(0, (j.ended_at ?? j.started_at) - j.started_at)), purpose = isPurpose(j.purpose) ? j.purpose : null;
   return {

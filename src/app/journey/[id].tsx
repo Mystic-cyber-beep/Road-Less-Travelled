@@ -19,7 +19,7 @@ import { effectivePurpose, isPurpose } from '../../core/purpose';
 import { setJourneyNote, setPurpose } from '../../services/journal';
 import { mergeToLines } from '../../core/explore';
 import { LonLat, decodePolyline } from '../../core/geo';
-import { getDb, kvGet } from '../../data/db';
+import { OWN, getDb, kvGet } from '../../data/db';
 import { shareJourneyGpx } from '../../services/dataExport';
 import { START_GAP } from '../../services/autoTrack';
 import { deleteJourney, processJourney } from '../../services/processing';
@@ -60,7 +60,7 @@ export default function JourneyDetail() {
       setRoute(segs);
       const pieces = await db.getAllAsync<any>('SELECT * FROM explored WHERE user_id = ? AND first_journey = ?', row.user_id, id);
       setNewLines(mergeToLines(pieces.map(rowToPiece)));
-      const fixes = await db.getAllAsync<any>('SELECT t, lat, lon, seg FROM points WHERE journey_id = ? AND t <= ? ORDER BY t', id, row.ended_at ?? Date.now());
+      const fixes = await db.getAllAsync<any>(`SELECT t, lat, lon, seg FROM points WHERE journey_id = ? AND t <= ? AND ${OWN} ORDER BY t`, id, row.ended_at ?? Date.now());
       setClose(row.activity === 'walk' ? await closeUp(id).then((w) => (w && isSmall(w) ? w : null)).catch(() => null) : null);
       setParts(row.activity === 'walk' ? [] : legs(fixes));
       setPausedMs(driveTime(fixes).pausedMs);

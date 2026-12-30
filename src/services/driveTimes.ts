@@ -1,5 +1,5 @@
 import { driveTime } from '../core/driveTime';
-import { getDb, kvGet, kvSet } from '../data/db';
+import { OWN, getDb, kvGet, kvSet } from '../data/db';
 
 /**
  * Driving time (moving, parked, estimated across GPS gaps) for a journey, computed from the fixes it
@@ -11,7 +11,7 @@ export async function saveDriveTime(journeyId: string): Promise<void> {
   const db = await getDb();
   const j = await db.getFirstAsync<{ started_at: number; ended_at: number | null; distance_m: number }>('SELECT started_at, ended_at, distance_m FROM journeys WHERE id = ?', journeyId);
   if (!j) return;
-  const all = await db.getAllAsync<{ t: number; lat: number; lon: number; seg: number }>('SELECT t, lat, lon, seg FROM points WHERE journey_id = ? AND t <= COALESCE((SELECT ended_at FROM journeys WHERE id = journey_id), t) ORDER BY t', journeyId);
+  const all = await db.getAllAsync<{ t: number; lat: number; lon: number; seg: number }>(`SELECT t, lat, lon, seg FROM points WHERE journey_id = ? AND t <= COALESCE((SELECT ended_at FROM journeys WHERE id = journey_id), t) AND ${OWN} ORDER BY t`, journeyId);
   // an old first fix, measured before the trip began, isn't time spent on it
   const own = all.filter((p) => p.t >= j.started_at), pts = own.length >= 2 ? own : all;
   if (pts.length < 2) {

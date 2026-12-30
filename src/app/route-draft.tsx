@@ -8,7 +8,7 @@ import { Button, Card, Row, T, ToggleRow } from '../components/ui';
 import { SharedAdventure, draftLine, trackLength, trimToPlace } from '../core/adventures';
 import { LonLat } from '../core/geo';
 import { PLACE_KINDS, Place, placeLabel } from '../core/places';
-import { getDb } from '../data/db';
+import { OWN, getDb } from '../data/db';
 import { saveDraft } from '../services/adventures';
 import { boxAround, cachedPlaces, nearestPlaces } from '../services/places';
 import { toast } from '../state/store';
@@ -44,7 +44,7 @@ export default function RouteDraftScreen() {
       if (!j) return setBlocked('This journey is no longer here.');
       if (j.purpose === 'work') return setBlocked('Work trips can’t be made into shareable adventures, to keep where you work private.');
       if (j.status !== 'complete') return setBlocked('Wait until this journey has finished processing.');
-      const pts = await db.getAllAsync<{ lat: number; lon: number }>('SELECT lat, lon FROM points WHERE journey_id = ? AND t <= COALESCE((SELECT ended_at FROM journeys WHERE id = journey_id), t) ORDER BY t', journey);
+      const pts = await db.getAllAsync<{ lat: number; lon: number }>(`SELECT lat, lon FROM points WHERE journey_id = ? AND t <= COALESCE((SELECT ended_at FROM journeys WHERE id = journey_id), t) AND ${OWN} ORDER BY t`, journey);
       setTrack(pts.map((p) => [p.lon, p.lat] as LonLat));
     })().catch(() => setBlocked('Couldn’t load this journey.'));
   }, [journey]);

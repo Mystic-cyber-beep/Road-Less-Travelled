@@ -6,7 +6,7 @@ import { bounded } from '../core/bounded';
 import { CHUNK, ZipWriter } from '../core/zipStore';
 import { decodePolyline } from '../core/geo';
 import { Picture } from '../core/profilePicture';
-import { getDb, inTransaction, kvGet, wipePersonalData } from '../data/db';
+import { OWN, getDb, inTransaction, kvGet, wipePersonalData } from '../data/db';
 import { DEFAULT_ME, bumpData, store } from '../state/store';
 import { deleteAccountRemote, signOut } from './cloud';
 import { discardJourney } from './tracking';
@@ -231,7 +231,7 @@ async function gpxPieces(ids: string[], emit: (text: string) => Promise<void>) {
     const j = await db.getFirstAsync<any>('SELECT * FROM journeys WHERE id = ?', id);
     if (!j) continue;
     out += `<trk><name>${esc(j.title ?? 'Journey')}</name><time>${new Date(j.started_at).toISOString()}</time>\n`;
-    const pts = await db.getAllAsync<any>('SELECT seg, t, lat, lon FROM points WHERE journey_id = ? ORDER BY t', id);
+    const pts = await db.getAllAsync<any>(`SELECT seg, t, lat, lon FROM points WHERE journey_id = ? AND ${OWN} ORDER BY t`, id);
     if (pts.length) {
       let seg = -1;
       for (const p of pts) {

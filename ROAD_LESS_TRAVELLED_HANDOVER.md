@@ -146,6 +146,7 @@ Work from teams 2 to 5 goes in the build **after** this beta. Their code is not 
 - ☑️ **Days beside the kilometres** (Kara's idea): Journeys says "driven on 6 days"; the Passport adds days of driving, hours, and days since the first trip.
 - ☑️ **A save that failed could undo a trip just started, or a pin just saved** (long-standing): fixed, automated tests only.
 - 🟡 **Automatic recording can fail to begin watching if the app is left within about 20 seconds of opening it or turning it on:** found by the notice check, being fixed.
+- ☑️ **An old place given as a trip's first position** (the last place the phone knew) could add a few hundred metres and a wrong straight line; in every version so far, found on a simulated phone. Next version leaves it out when nobody could have come from it. Saved trips aren't changed. Automated tests only.
 - ☑️ **Automatic drives on Android could begin up to about 70 seconds and 1.4 km late** (measured on a simulated phone; the app looked once a minute to save battery). Next version: the phone's own movement sensor brings a short run of closer looks, and a start that is still missed is said plainly on the trip's page and never counted. Simulated only; a real drive must show how quickly a Samsung's sensor answers and what it does to the battery.
 - 📋 **Kara, 30 Dec late:** the floating bar at the bottom comes back, with nothing cut off; Profile much cleaner and easier to find your way round. Being built.
 - 📋 **Overnight, 30 to 31 Dec, asked for by Kara:** one version for their own Samsung to download in the morning, only if the checks pass. Installs over the top. No iPhone upload, nothing public, nothing on the live server.
@@ -2774,6 +2775,7 @@ development.
 
 | Date | Session summary |
 |---|---|
+| 31 Dec 2026, 05:00 | Recording team, next version: an old first position no longer adds distance to a new trip (automated tests only); Discover's full list opens at its top. The bold map replay passed on a simulated Android phone (52797429633) |
 | 31 Dec 2026, 04:40 | Recording team: ✅ on a simulated Android 14 phone (not a Samsung), the waiting notice stays away once dismissed until after the next trip, and drives still record by themselves (28 of 28 checks, run 52796454965); a real finger swipe has not been seen to do it in a test. ☑️ For the next version: automatic drives begin much nearer the start (simulated: 721 m missed on average at 50 km/h becomes about 50 to 130 m if the sensor answers in 10 to 20 seconds). |
 | 31 Dec 2026, 00:45 | Kara's evening choices recorded: Feed B, film motion A, floating bar back, simpler Profile, closed places kept with reasons, days beside kilometres. Two recording and saving faults found and fixed (automated tests only). Overnight Samsung check started. |
 | 30 Dec 2026, 23:50 | ✅ in automated tests: a trip started, paused or finished, or a pin saved, at the moment something else fails to save (a restore on a full phone, say) is no longer lost. ☑️ New checks for the simulated Android phone: recording stays right while the Feed, My Pins and map are in use, and the app hasn't become slower. Neither has run yet |

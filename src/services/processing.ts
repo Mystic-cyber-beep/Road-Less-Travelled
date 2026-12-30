@@ -2,7 +2,7 @@ import { fmtKm } from '../theme';
 import { LonLat, encodePolyline, haversine } from '../core/geo';
 import { recordedLines } from '../core/recordedLines';
 import { DEFAULT_MATCH, GpsPoint, drivenDistance, drivenPoints, matchTrack } from '../core/matcher';
-import { getDb, inTransaction } from '../data/db';
+import { OWN, getDb, inTransaction } from '../data/db';
 import { bumpData, store, toast } from '../state/store';
 import { PRIORITY, ensureTiles, loadNetwork, tilesAlongTrack } from './roadData';
 import { nearbyPlace } from './geocode';
@@ -27,7 +27,7 @@ export async function processJourney(journeyId: string, opts: { quiet?: boolean 
   if (!j) return 'empty';
   await require('./driveTimes').saveDriveTime(journeyId).catch(() => {});
   if (j.activity === 'walk') return processWalk(journeyId, j, opts);
-  const rows = await db.getAllAsync<PointRow>('SELECT seg, t, lat, lon, acc, speed, heading FROM points WHERE journey_id = ? AND t <= COALESCE((SELECT ended_at FROM journeys WHERE id = journey_id), t) ORDER BY t', journeyId);
+  const rows = await db.getAllAsync<PointRow>(`SELECT seg, t, lat, lon, acc, speed, heading FROM points WHERE journey_id = ? AND t <= COALESCE((SELECT ended_at FROM journeys WHERE id = journey_id), t) AND ${OWN} ORDER BY t`, journeyId);
   const setMsg = (message: string) => store.set({ processing: { journeyId, message } });
 
   const segs = new Map<number, GpsPoint[]>();
@@ -160,7 +160,7 @@ async function describePlaces(track: LonLat[], userId: string, at: number, recor
  */
 async function processWalk(journeyId: string, j: { user_id: string; started_at: number }, opts: { quiet?: boolean }): Promise<'complete' | 'empty'> {
   const db = await getDb();
-  const rows = await db.getAllAsync<PointRow>('SELECT seg, t, lat, lon, acc, speed, heading FROM points WHERE journey_id = ? AND t <= COALESCE((SELECT ended_at FROM journeys WHERE id = journey_id), t) ORDER BY t', journeyId);
+  const rows = await db.getAllAsync<PointRow>(`SELECT seg, t, lat, lon, acc, speed, heading FROM points WHERE journey_id = ? AND t <= COALESCE((SELECT ended_at FROM journeys WHERE id = journey_id), t) AND ${OWN} ORDER BY t`, journeyId);
   const segs = new Map<number, PointRow[]>();
   for (const r of rows) {
     let l = segs.get(r.seg);

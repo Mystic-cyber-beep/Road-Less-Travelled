@@ -3,7 +3,7 @@ import { LonLat, haversine, lineLength, projectToSegment, decodePolyline, bboxOf
 import { Call, Dir, Going, callWords, newGoing, step, turnsOf } from '../core/leftRight';
 import { THEMED_KINDS } from '../core/places';
 import type { RoadNetwork } from '../core/roads';
-import { getDb, kvGet, kvSet } from '../data/db';
+import { OWN, getDb, kvGet, kvSet } from '../data/db';
 import { store } from '../state/store';
 import { areaNetwork, cachedTileKeys, missingTiles, tilesAlongTrack, tilesAround } from './roadData';
 import { onDriveProgress } from './roadPrefetch';
@@ -109,7 +109,7 @@ function onSpot(f: { t: number; p: LonLat; speed: number | null; acc: number | n
 
 /** Where this trip set off from. */
 export async function setOffFrom(journeyId: string): Promise<LonLat | null> {
-  const p = await (await getDb()).getFirstAsync<{ lat: number; lon: number }>('SELECT lat, lon FROM points WHERE journey_id = ? AND (acc IS NULL OR acc <= 60) ORDER BY t LIMIT 1', journeyId);
+  const p = await (await getDb()).getFirstAsync<{ lat: number; lon: number }>(`SELECT lat, lon FROM points WHERE journey_id = ? AND (acc IS NULL OR acc <= 60) AND ${OWN} ORDER BY t LIMIT 1`, journeyId);
   return p ? [p.lon, p.lat] : null;
 }
 
@@ -121,7 +121,7 @@ export async function shapeOf(id: string): Promise<Shape | null> {
   if (!j || !j.ended_at) return null;
   let line: LonLat[] = [];
   try { line = (JSON.parse(j.route ?? '[]') as string[]).flatMap((e) => decodePolyline(e)); } catch {}
-  if (line.length < 2) line = (await db.getAllAsync<{ lon: number; lat: number }>('SELECT lon, lat FROM points WHERE journey_id = ? AND (acc IS NULL OR acc <= 40) ORDER BY t', id)).map((p) => [p.lon, p.lat]);
+  if (line.length < 2) line = (await db.getAllAsync<{ lon: number; lat: number }>(`SELECT lon, lat FROM points WHERE journey_id = ? AND (acc IS NULL OR acc <= 40) AND ${OWN} ORDER BY t`, id)).map((p) => [p.lon, p.lat]);
   const walk = j.activity === 'walk';
   let newRoads: Shape['newRoads'] = walk ? [] : null;
   if (!walk && j.status === 'complete') {
