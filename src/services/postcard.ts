@@ -5,11 +5,11 @@ import { Platform } from 'react-native';
 import { LonLat, haversine } from '../core/geo';
 import { kindForCategory } from '../core/pins';
 import { PLACE_KINDS, Place } from '../core/places';
-import { CARD_W, StampMap, StampView, cardName, drawTile, joinMaps, looksBlank, stampTiles, stampView } from '../core/postcard';
+import { CARD_W, SceneId, cardName, looksBlank } from '../core/postcard';
 import { DRIVE_PHOTOS } from '../data/drivePhotos.generated';
 import { SCENIC_DRIVES } from '../data/scenicDrives';
-import { kvGet, kvSet } from '../data/db';
 import { GalleryPhoto, hasKnownPhoto, heroOf, placeGallery } from './placeGallery';
+import { isPublic } from './stamp';
 
 /**
  * "Let's go": the picture is made on this phone and handed to the phone's own share sheet. Nothing is
@@ -20,7 +20,6 @@ const DIR = () => `${FileSystem.cacheDirectory}postcards/`;
 
 /** What a card can be about. `spot`: only for a public place, so a stamp never points at somebody's home. */
 export interface Idea { key: string; name: string; place: Place | null; spot: LonLat[] | null; scene: SceneId; own?: string | null }
-export type SceneId = 'road' | 'street' | 'lake' | 'park' | 'coffee';
 export interface CardPicture { src: number | string; credit: string | null }
 
 /** Small counts: nobody has to go far to go somewhere. */
@@ -46,8 +45,6 @@ const drivePicture = (file: string): CardPicture | null => {
   return d ? { src: d.image, credit: `Photo: ${d.author}, ${d.licence}, via Wikimedia Commons` } : null;
 };
 
-/** Places anybody could look up. Somebody's own saved or suggested spot isn't one: its map would say where they go. */
-const isPublic = (p: Place) => /^(osm|scenic|curated|card):/.test(p.id) || !!p.wikidata;
 export function ideaOf(p: Place): Idea {
   const d = p.id.startsWith('scenic:') && !p.route ? SCENIC_DRIVES.find((x) => x.id === p.id) : null;
   const way = p.route ?? d, from = d?.from ?? p.lonlat;
@@ -116,29 +113,6 @@ async function shrink(uri: string): Promise<string> {
   let img = await ctx.renderAsync();
   if (Math.max(img.width, img.height) > 1800) { ctx.resize(img.width >= img.height ? { width: 1800 } : { height: 1800 }); img = await ctx.renderAsync(); }
   return (await img.saveAsync({ compress: 0.9, format: SaveFormat.JPEG })).uri;
-}
-
-// ───────────────────────── the map stamp
-const TILES = 'https://tiles.openfreemap.org/planet'; // the same free map the app's own map uses
-let address: Promise<string> | null = null;
-const inTime = async (url: string) => {
-  const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), 12_000);
-  try { const r = await fetch(url, { signal: ctl.signal }); if (!r.ok) throw new Error(`HTTP ${r.status}`); return r; } finally { clearTimeout(timer); }
-};
-/** The map round a public place, kept on the phone afterwards. Null with no reception: the stamp is drawn instead. */
-export async function stampMap(spot: LonLat[]): Promise<{ view: StampView; map: StampMap } | null> {
-  const view = stampView(spot), key = `stamp:v1:${view.z}:${view.x.toFixed(3)}:${view.y.toFixed(3)}:${view.w.toFixed(3)}`;
-  const had = await kvGet<StampMap | null>(key, null).catch(() => null);
-  if (had) return { view, map: had };
-  try {
-    const at = await (address ??= inTime(TILES).then((r) => r.json()).then((j) => { const u = j?.tiles?.[0]; if (!/^https:\/\/tiles\.openfreemap\.org\//.test(u ?? '')) throw new Error('no map'); return u as string; }));
-    const map = joinMaps(await Promise.all(stampTiles(view).map(async ([x, y]) => {
-      const n = 2 ** view.z, r = await inTime(at.replace('{z}', String(view.z)).replace('{x}', String(((x % n) + n) % n)).replace('{y}', String(y)));
-      return drawTile(new Uint8Array(await r.arrayBuffer()), [x, y], view);
-    })));
-    kvSet(key, map).catch(() => {});
-    return { view, map };
-  } catch { address = null; return null; }
 }
 
 // ───────────────────────── making and sending it

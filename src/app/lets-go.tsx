@@ -6,7 +6,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Animated, Keyboard, Pressable, ScrollView, View, useWindowDimensions } from 'react-native';
 import Svg from 'react-native-svg';
 import { KeyboardScroll, KeyboardScrollHandle, revealOnFocus } from '../components/KeyboardScroll';
-import { CardScene, Postcard, stampLook } from '../components/Postcard';
+import { CardScene, PostcardArt, stampLook } from '../components/PostcardArt';
 import { useReduceMotion } from '../components/TripMap';
 import { BigRow, BigTitle, Button, Input, T } from '../components/ui';
 import { CARD_W, CREDIT, cardCredit, cardHeight, cardName, dayChoices, dayKey, handLine, moreDays, wrapWords } from '../core/postcard';
@@ -15,7 +15,8 @@ import { deviceLocale } from '../core/units';
 import { catalogue, matchCatalogue, asPlace, searchCatalogue } from '../services/catalogue';
 import { placeFromParam, usePlaceGallery } from '../services/placeGallery';
 import { usePins } from '../services/pins';
-import { CardPicture, Drawn, Idea, LITTLE, chooseOwn, clearOld, hasPicture, ideaFromSaved, ideaOf, makePicture, picturedIdeas, pictureFor, planIt, sendPicture, stampMap, thumbOf, typed } from '../services/postcard';
+import { CardPicture, Drawn, Idea, LITTLE, chooseOwn, clearOld, hasPicture, ideaFromSaved, ideaOf, makePicture, picturedIdeas, pictureFor, planIt, sendPicture, thumbOf, typed } from '../services/postcard';
+import { stampMap } from '../services/stamp';
 import { mapState } from '../state/mapState';
 import { toast, useApp } from '../state/store';
 import { BIG_FONT, cardShadow, radius, useTheme } from '../theme';
@@ -124,7 +125,7 @@ export default function LetsGo() {
             transform: [{ translateY: tilt.interpolate({ inputRange: [0, 1], outputRange: [-26, 0] }) }, { rotate: tilt.interpolate({ inputRange: [0, 1], outputRange: ['-7deg', '-2deg'] }) }] }}>
           <View style={{ width: LAID, height: (LAID * H) / CARD_W, transformOrigin: 'top left', transform: [{ scale: k }] }}>
             {fonts || fontsFailed ? (
-              <Postcard look={look} drawing={svg} width={LAID} name={idea.name} line={line} credit={credit} photo={photo?.src ?? null} scene={idea.scene} stamp={map && idea.spot ? { ...map, spot: idea.spot } : null}
+              <PostcardArt look={look} drawing={svg} width={LAID} name={`${idea.name}?`} line={line} credit={credit} photo={photo?.src ?? null} scene={idea.scene} stamp={map && idea.spot ? { ...map, spot: idea.spot } : null}
                 onPhoto={() => { drawn.current = String(photo?.src); }} onPhotoFailed={() => setPic({ key: picKey, pic: null })} />
             ) : null}
           </View>
