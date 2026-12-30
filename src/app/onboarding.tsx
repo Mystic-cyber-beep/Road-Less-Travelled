@@ -150,7 +150,7 @@ export default function Onboarding() {
                   onPress={async () => { const r = await enableAutoTrack(); if (r.ok) setAuto(true); else Alert.alert('Automatic recording', r.reason ?? 'Something went wrong.'); }} />
               </View>
             ) : null}
-            {perm?.bg ? <Button title="Stop Samsung pausing the app" kind="secondary" icon="battery-charging" onPress={() => openBatterySettings()} /> : null}
+            {perm?.bg && Platform.OS === 'android' ? <Button title="Stop Samsung pausing the app" kind="secondary" icon="battery-charging" onPress={() => openBatterySettings()} /> : null}
             <Button title={perm?.bg ? 'Start exploring' : 'Skip for now'} kind={perm?.bg ? 'primary' : 'ghost'} size="lg" onPress={finish} />
           </View>
         )}

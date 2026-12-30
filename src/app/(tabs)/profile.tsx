@@ -2,7 +2,7 @@ import { router, useFocusEffect } from 'expo-router';
 import { appBuildLabel } from '../../services/buildInfo';
 import { photoStats } from '../../services/placeGallery';
 import React, { useEffect, useState } from 'react';
-import { Alert, Linking, Pressable, ScrollView, Text, View } from 'react-native';
+import { Platform, Alert, Linking, Pressable, ScrollView, Text, View } from 'react-native';
 import { LEGAL } from '../../config/legal';
 import { disableSteps, enableSteps, stepsEnabled } from '../../services/steps';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -187,7 +187,7 @@ export default function Profile() {
           <Divider />
           <ListItem icon="download" title="Offline maps" subtitle="Download areas for country trips without reception" onPress={() => router.push('/offline')} />
           <Divider />
-          <ListItem icon="battery-charging" title="Reliable recording" subtitle="Permissions & Samsung battery settings" onPress={() => router.push('/tracking-help')} />
+          <ListItem icon="battery-charging" title="Reliable recording" subtitle={Platform.OS === 'ios' ? 'Location permission and tips' : 'Permissions & Samsung battery settings'} onPress={() => router.push('/tracking-help')} />
           <Divider />
           <ListItem icon="shield-checkmark" title="Privacy & your data" subtitle="Export, delete journeys, delete account" onPress={() => router.push('/privacy')} />
           <Divider />

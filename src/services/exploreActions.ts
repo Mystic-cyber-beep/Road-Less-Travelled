@@ -113,7 +113,7 @@ export async function explorationRoute(dest: LonLat, onProgress: (msg: string) =
 
 export interface RoadInfo {
   name: string;
-  explorers: { userId: string; name: string; color: string; emoji: string | null; firstAt: number; times: number }[];
+  explorers: { userId: string; name: string; color: string; emoji: string | null; /** only for yourself: family see which roads, never when or how often */ own?: { firstAt: number; times: number } }[];
 }
 
 /** Who has explored the road at this point? Considers everyone visible to you. */
@@ -141,8 +141,8 @@ export async function roadInfoAt(p: LonLat, zoom: number): Promise<RoadInfo | nu
   }
   const explorers = [...byUser.entries()].map(([uid, v]) => {
     const m = uid === s.me.id ? { name: `${s.me.name || 'You'} (you)`, color: s.me.color, emoji: s.me.emoji } : s.members.find((x) => x.userId === uid);
-    return { userId: uid, name: m?.name ?? 'Family member', color: m?.color ?? '#888', emoji: m?.emoji ?? null, ...v };
+    return { userId: uid, name: m?.name ?? 'Family member', color: m?.color ?? '#888', emoji: m?.emoji ?? null, own: uid === s.me.id ? v : undefined };
   });
-  explorers.sort((a, b) => a.firstAt - b.firstAt);
+  explorers.sort((a, b) => Number(!!b.own) - Number(!!a.own) || a.name.localeCompare(b.name)); // not by who was first: that would tell
   return { name: best.row.name ?? 'Unnamed road', explorers };
 }

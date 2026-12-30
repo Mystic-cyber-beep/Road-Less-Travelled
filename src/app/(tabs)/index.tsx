@@ -726,7 +726,7 @@ function PanelView({ panel, setPanel, destination, wander, onSurprise, onExplore
             <Row key={e.userId}>
               <View style={{ width: 14, height: 14, borderRadius: 7, backgroundColor: e.color }} />
               <T style={{ flex: 1 }}>{e.emoji ? `${e.emoji} ` : ''}{e.name}</T>
-              <T variant="small">{fmtDate(e.firstAt)}{e.times > 1 ? ` · ×${e.times}` : ''}</T>
+              {e.own ? <T variant="small">{fmtDate(e.own.firstAt)}{e.own.times > 1 ? ` · ×${e.own.times}` : ''}</T> : null}
             </Row>
           ))}
         </View>
