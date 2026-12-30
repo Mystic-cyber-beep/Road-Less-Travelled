@@ -1,3 +1,4 @@
+import { closureFor } from '../services/closures';
 import { Ionicons } from '@expo/vector-icons';
 import { router, useLocalSearchParams } from 'expo-router';
 import React, { useEffect, useState } from 'react';
@@ -128,7 +129,7 @@ function Leg({ icon, text }: { icon: any; text: string }) {
 function StopCard({ st, n, count, savedId, visited }: { st: OutingStop; n: number; count: number; savedId: string | null; visited: boolean }) {
   const t = useTheme();
   const { width } = useWindowDimensions();
-  const k = PLACE_KINDS[st.place.kind];
+  const k = PLACE_KINDS[st.place.kind], shut = closureFor(st.place); // it may have closed since the day was planned
   // the destination's photo already leads the page: its card shows another view, when there is one
   const gallery = usePlaceGallery(st.main ? st.place : null);
   const avoid = st.main && gallery.length > 1 ? heroOf(st.place, gallery)?.key : undefined;
@@ -144,6 +145,7 @@ function StopCard({ st, n, count, savedId, visited }: { st: OutingStop; n: numbe
           {visited ? <Ionicons name="checkmark-circle" size={20} color={t.primary} /> : null}
         </Row>
         <T style={{ fontFamily: 'Barlow_700Bold', fontSize: 20, lineHeight: 25 }}>{st.place.name}</T>
+        {shut ? <Row gap={8} style={{ alignItems: 'flex-start' }}><Ionicons name="alert-circle" size={20} color={t.accentText} /><T style={{ flex: 1, fontWeight: '700' }} color={t.accentText}>{shut.note}</T></Row> : null}
         <TierLine p={st.place} />
         <ReportPlaceButton place={st.place} compact />
         {st.place.context ? <T variant="small" color={t.muted}>{st.place.context[0].toUpperCase() + st.place.context.slice(1)}</T> : null}
