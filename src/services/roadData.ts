@@ -34,14 +34,40 @@ export const PRIORITY = { background: 0, normal: 1, now: 2 } as const;
 export type Priority = (typeof PRIORITY)[keyof typeof PRIORITY];
 
 let endpointIdx = 0;
+/** A server that has just said it's too busy is left alone this long, as its rules ask, or longer if it says so (up to a minute). */
+export const REST_MS = 30_000;
+const restUntil = new Map<string, number>();
+/** The road servers are there but slow or too busy, as opposed to a phone with no reception. */
+export class RoadsBusy extends Error {}
+/** How the last few questions went, on this phone only: for a walkthrough to say why there was no route. */
+export const roadAnswers: { ms: number; said: string }[] = [];
 
-/** `totalMs`: give up after this long in all, however many servers are left to ask (someone is waiting). */
-async function overpass(query: string, timeoutMs = 50_000, totalMs = Infinity): Promise<any> {
+/**
+ * `totalMs`: give up after this long in all, however many servers are left to ask (someone is waiting).
+ * `more` (directions): asked before each new try; false once nobody is waiting. What has been asked already is still
+ * let finish, and a server that said it was too busy is given its rest, which the other callers can't wait for.
+ */
+async function overpass(query: string, timeoutMs = 50_000, totalMs = Infinity, more?: () => boolean): Promise<any> {
   const until = Date.now() + totalMs;
-  let lastErr: unknown;
+  let lastErr: unknown, busy = false;
   const attempts = OVERPASS_ENDPOINTS.length * 2;
-  for (let attempt = 0; attempt < attempts; attempt++) {
-    const url = OVERPASS_ENDPOINTS[endpointIdx % OVERPASS_ENDPOINTS.length];
+  for (let attempt = 0; attempt < attempts && (more?.() ?? true); attempt++) {
+    // the next server that isn't resting; with both resting, wait for the first of them
+    const rest = (i: number) => (restUntil.get(OVERPASS_ENDPOINTS[i % OVERPASS_ENDPOINTS.length]) ?? 0) - Date.now();
+    if (more && rest(endpointIdx) > 0) {
+      let best = endpointIdx;
+      for (let i = 1; i < OVERPASS_ENDPOINTS.length; i++) if (rest(endpointIdx + i) < rest(best)) best = endpointIdx + i;
+      endpointIdx = best;
+      const wait = rest(best);
+      if (wait > 0) {
+        busy = true;
+        if (Date.now() + wait > until - 1000) break;
+        for (const end = Date.now() + wait; Date.now() < end && more();) await sleep(Math.min(1000, Math.max(1, end - Date.now())));
+        if (!more()) break;
+      }
+    }
+    const url = OVERPASS_ENDPOINTS[endpointIdx % OVERPASS_ENDPOINTS.length], began = Date.now();
+    const note = (said: string) => { roadAnswers.push({ ms: Date.now() - began, said }); if (roadAnswers.length > 12) roadAnswers.shift(); };
     const ctrl = new AbortController();
     const timer = setTimeout(() => ctrl.abort(), Math.min(timeoutMs, Math.max(0, until - Date.now())));
     try {
@@ -51,20 +77,28 @@ async function overpass(query: string, timeoutMs = 50_000, totalMs = Infinity): 
         body: 'data=' + encodeURIComponent(query),
         signal: ctrl.signal,
       });
-      if (res.status === 429 || res.status >= 500) throw new Error(`Overpass busy (${res.status})`);
+      if (res.status === 429 || res.status === 406 || res.status >= 500) {
+        const asks = Number(res.headers?.get?.('retry-after')) * 1000;
+        restUntil.set(url, Date.now() + Math.min(60_000, Math.max(REST_MS, asks || 0)));
+        throw new RoadsBusy(`Overpass busy (${res.status})`);
+      }
       if (!res.ok) throw new Error(`Overpass error ${res.status}`);
       const json = await res.json();
-      if (json?.remark && /runtime error|timed out|out of memory/i.test(json.remark)) throw new Error(json.remark);
+      if (json?.remark && /runtime error|timed out|out of memory/i.test(json.remark)) throw new RoadsBusy(json.remark);
+      note('ok');
       return json;
     } catch (e) {
       lastErr = e;
+      if (e instanceof RoadsBusy || ctrl.signal.aborted) busy = true;
+      note(ctrl.signal.aborted ? 'no answer' : e instanceof RoadsBusy ? e.message : 'not reached');
       endpointIdx++; // next attempt goes to another server
       if (until - Date.now() < 5000) break;
-      if (attempt < attempts - 1) await sleep(Math.min(3000, 400 * (attempt + 1)));
+      if (attempt < attempts - 1 && (more?.() ?? true)) await sleep(Math.min(3000, 400 * (attempt + 1)));
     } finally {
       clearTimeout(timer);
     }
   }
+  if (busy && !(lastErr instanceof RoadsBusy)) throw new RoadsBusy('Overpass busy');
   throw lastErr instanceof Error ? lastErr : new Error('Road data unavailable');
 }
 
@@ -100,7 +134,11 @@ export function resetRoadMemory() {
 /** Fetch roads for a bbox and store them split into tiles. */
 async function fetchBlock(b: BBox, tileKeys: string[]): Promise<void> {
   const json = await overpass(overpassQuery(b, tileKeys.length > 1 ? 90 : 40), tileKeys.length > 1 ? 100_000 : 50_000);
-  const ways = parseOverpass(json);
+  await saveTiles(parseOverpass(json), tileKeys);
+}
+
+/** Keep these roads as whole squares. Only for an answer that holds every road of each of them. */
+export async function saveTiles(ways: Way[], tileKeys: string[]): Promise<void> {
   const perTile = new Map<string, Way[]>(tileKeys.map((k) => [k, []]));
   const tiles = tileKeys.map((k) => ({ k, bb: tileBBox(k) }));
   for (const w of ways) {
@@ -157,6 +195,7 @@ function takeNext(): Job | undefined {
     const a = queue[i], b = queue[best];
     if (a.prio > b.prio || (a.prio === b.prio && d(a) < d(b))) best = i;
   }
+  if (waiting && queue[best].prio === PRIORITY.background) return undefined;
   return queue.splice(best, 1)[0];
 }
 
@@ -206,6 +245,41 @@ function enqueue(keys: string[], prio: number): Job {
   queue.push(job);
   pump();
   return job;
+}
+
+/** While someone waits for a route, squares nobody is waiting for aren't started. Call what it gives back when done. */
+let waiting = 0;
+export function holdBackground(): () => void {
+  waiting++;
+  let on = true;
+  return () => { if (on) { on = false; waiting--; pump(); } };
+}
+
+/**
+ * For one larger question that brings whole squares too (services/phoneRoutes.ts), so no square is asked for twice:
+ * those already on their way are left out and waited for, those only queued in the background are taken over,
+ * and anybody else who wants one of these waits for this. `done` with the ones that didn't come.
+ */
+export function claimTiles(keys: string[]): { ask: string[]; coming: Promise<unknown>; done: (failed: string[]) => void } {
+  const ask: string[] = [], coming: Promise<unknown>[] = [], over: Job[] = [];
+  for (const k of keys) {
+    const j = inflight.get(k), at = j ? queue.indexOf(j) : -1;
+    if (!j) { ask.push(k); continue; }
+    if (at >= 0 && j.prio === PRIORITY.background && j.keys.length === 1) { queue.splice(at, 1); over.push(j); ask.push(k); continue; }
+    if (j.prio < PRIORITY.now) j.prio = PRIORITY.now;
+    coming.push(j.done);
+  }
+  let resolve!: (f: string[]) => void;
+  const done = new Promise<string[]>((r) => (resolve = r)), job: Job = { keys: ask, prio: PRIORITY.now, center: [0, 0], done, resolve };
+  for (const k of ask) inflight.set(k, job);
+  return {
+    ask, coming: Promise.all(coming),
+    done: (failed) => {
+      for (const k of ask) if (inflight.get(k) === job) inflight.delete(k);
+      resolve(failed); for (const j of over) j.resolve(failed.filter((k) => j.keys.includes(k)));
+      pump();
+    },
+  };
 }
 
 /** Drop queued (not yet started) background downloads, e.g. after the map has moved on. */

@@ -150,11 +150,20 @@ async function reroute(f: NavFix, now: number, moved = false) {
   } finally { if (asking === ctrl) asking = null; }
 }
 
+/** What's kept for the next try, when it is worth saying. */
+export const keptWords = (e: unknown): string | null => (e instanceof NoRoute && e.got > 0 && e.got < e.of ? `${e.got} of ${e.of} squares of road map are saved on your phone, so the next try has less to get.` : null);
+/** For the walkthrough only: a person was told there's no route yet, and offered another way. */
+export function toldNoRoute(e: unknown, waited: number, offered: string[]) {
+  const n = e instanceof NoRoute ? e : null;
+  if (TRACING) (require('./driveCheck') as typeof import('./driveCheck')).noRoute({ why: n?.why ?? 'unknown', got: n?.got ?? 0, of: n?.of ?? 0, waited, offered });
+}
+
 /** In plain words, for the preview. */
 export const whyNoRoute = (e: unknown, by?: RouteProvider | null, walk?: boolean): string => {
   const why = e instanceof NoRoute ? e.why : 'offline';
   if (why === 'far') return `That’s further than the phone can work out by itself: up to ${(require('./phoneRoutes') as typeof import('./phoneRoutes')).phoneReach(walk)} ${walk ? 'on foot' : 'by car'} for now.`;
-  if (why === 'offline' && by?.onPhone) return 'The road map for this trip isn’t on the phone yet and couldn’t be downloaded just now.';
+  if (why === 'slow') return by?.onPhone ? 'No route yet. The free road map is slow to answer right now.' : `No route yet. ${by?.name ?? 'The route service'} is slow to answer right now.`;
+  if (why === 'offline' && by?.onPhone) return 'The road map for this trip isn’t on the phone yet, and there’s no answer from the internet. Check your reception.';
   return why === 'nobody' ? 'This build has no route service, so it can’t show you the way itself.'
     : why === 'none' ? `No ${walk ? 'walking' : 'driving'} route was found to this place.`
       : why === 'bad' ? 'The route service’s answer didn’t make sense, so it isn’t shown.'

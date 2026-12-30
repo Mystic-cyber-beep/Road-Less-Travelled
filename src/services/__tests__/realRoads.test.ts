@@ -27,13 +27,12 @@ const mockAll: { e: any; b: BBox }[] = []; let mockWays: { w: Way; b: BBox }[] =
 const mockHit = (a: BBox, b: BBox) => bboxIntersects(a, b);
 const mockBox = (k: string) => tileBBox(k);
 jest.mock('../roadData', () => ({
-  ...jest.requireActual('../roadData'), setRoadFocus: () => {}, ensureTiles: async () => [],
+  ...jest.requireActual('../roadData'), setRoadFocus: () => {}, ensureTiles: async () => [], missingTiles: async () => [],
   savedWays: async (keys: string[]) => new Map(keys.map((k) => [k, mockWays.filter((x) => mockHit(x.b, mockBox(k))).map((x) => x.w)])),
   overpassRequest: async (q: string) => {
     mockAsked.push(q);
-    const n = q.match(/\((-?\d[\d.,-]+)\)/)![1].split(',').map(Number), b: BBox = { minLat: n[0], minLon: n[1], maxLat: n[2], maxLon: n[3] };
-    const kinds = q.match(/"highway"~"\^\(([^)]*)\)\$"/)?.[1].split('|') ?? [];
-    return { elements: mockAll.filter((x) => kinds.includes(x.e.tags.highway) && mockHit(x.b, b)).map((x) => x.e) };
+    const parts = [...q.matchAll(/way\["highway"(?:~"\^\(|=")([^)"]*)(?:\)\$)?"\](?:\[[^\]]*\])*\(([-\d.,]+)\)/g)].map((m) => { const n = m[2].split(',').map(Number); return { kinds: new Set(m[1].split('|')), b: { minLat: n[0], minLon: n[1], maxLat: n[2], maxLon: n[3] } as BBox }; });
+    return { elements: mockAll.filter((x) => parts.some((p) => p.kinds.has(x.e.tags.highway) && mockHit(x.b, p.b))).map((x) => x.e) };
   },
 }));
 const mockBeen = new Set<string>();

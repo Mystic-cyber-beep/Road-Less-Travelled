@@ -74,7 +74,9 @@ Messy places are checked by name with the same roads (`realRoads.test.ts`): Henl
 
 ### The walkthrough on pretend phones
 
-`tools/live-test/flows/22-directions.yaml` (written, not run yet): records a drive and follows directions from the city to Glenelg together, on roads really downloaded, with a wrong turn while there's no signal, the phone locked for a while, arrival, and the trip kept compared with what the car drove. It measures the first route, a new route, and frames, and reads Android's own records for the voice. `[directions]` in the commit message runs only this. An iPhone simulator can't be locked, so there the app goes behind the home screen.
+**When the free road servers are slow** (30 December: 47 to 96 seconds an answer, and no route in three walkthroughs), nobody waits more than about a minute: the preview says there's no route yet and offers Waze, Google Maps and, on an iPhone, Apple Maps, with the place filled in, and "Keep trying". The city to Glenelg now takes 1 question to the server instead of 13. A walkthrough where that happens says FALLBACK, never PASS. A source for launch: `ROAD_DATA_OPTIONS.md`.
+
+`tools/live-test/flows/22-directions.yaml` (run three times; no route in any of them, so the drive itself hasn't been seen on a pretend phone): records a drive and follows directions from the city to Glenelg together, on roads really downloaded, with a wrong turn while there's no signal, the phone locked for a while, arrival, and the trip kept compared with what the car drove. It measures the first route, a new route, and frames, and reads Android's own records for the voice. `[directions]` in the commit message runs only this. An iPhone simulator can't be locked, so there the app goes behind the home screen.
 
 ### Asking the road server for as little as possible
 

@@ -15,7 +15,7 @@ export interface RouteRequest { prefs?: RoutePrefs; from: LonLat; to: LonLat; /*
 export interface RouteProvider { /** shown before asking: who is told the start and the end */ name: string; /** worked out here: nobody is told anything */ onPhone?: boolean; route(r: RouteRequest, signal?: AbortSignal, onProgress?: (done: number, of: number) => void): Promise<Route> }
 
 /** Why there's no route, for saying so plainly. */
-export class NoRoute extends Error { constructor(public why: 'nobody' | 'offline' | 'none' | 'bad' | 'far') { super(`No route: ${why}`); } }
+export class NoRoute extends Error { constructor(public why: 'nobody' | 'offline' | 'none' | 'bad' | 'far' | /** the road servers are slow or too busy */ 'slow', /** squares of map on the phone so far, of how many */ public got = 0, public of = 0) { super(`No route: ${why}`); } }
 
 export function providerFor(c: RouteConfig): RouteProvider | null {
   return c.kind === 'valhalla' ? { name: c.name, route: (r, s) => askValhalla(c.url, c.name, r, s) } : null;
@@ -28,6 +28,24 @@ export async function getRoute(r: RouteRequest, signal?: AbortSignal, by: RouteP
   const route = await by.route(r, signal, onProgress);
   if (!believable(route, r)) throw new NoRoute('bad');
   return route;
+}
+
+/** How long anybody is left waiting for a route before the app says so and offers another way. */
+export const PATIENCE_MS = 60_000;
+/**
+ * A route, or `NoRoute('slow')` after about a minute. Then nothing new is asked for, but an answer already on
+ * its way is still kept, so trying again starts from there. Once the whole road map is here it isn't cut short.
+ */
+export function routeInTime(r: RouteRequest, signal: AbortSignal | undefined, by: RouteProvider | null, onProgress?: (done: number, of: number) => void, ms = PATIENCE_MS): Promise<Route> {
+  return new Promise((ok, no) => {
+    const c = new AbortController(), stop = () => c.abort();
+    let got = 0, of = 0, late = false;
+    const enough = () => { if (of && got >= of) return; c.abort(); no(new NoRoute('slow', got, of)); };
+    const timer = setTimeout(() => { late = true; enough(); }, ms);
+    if (signal?.aborted) c.abort(); else signal?.addEventListener('abort', stop);
+    getRoute(r, c.signal, by, (d, n) => { got = d; of = n; if (!c.signal.aborted) onProgress?.(d, n); if (late) enough(); })
+      .then(ok, no).finally(() => { clearTimeout(timer); signal?.removeEventListener('abort', stop); });
+  });
 }
 
 /** A real route follows roads from about here to about there. Anything else isn't shown. */

@@ -1,11 +1,11 @@
-import { BBox, LonLat, bboxIntersects, bboxOf, expandBBox, haversine } from '../core/geo';
+import { BBox, LonLat, bboxIntersects, bboxOf, expandBBox, haversine, lerp } from '../core/geo';
 import { Junction, kerbNear, nextJunction, phoneWay } from '../core/phoneRoute';
-import { MAIN_CLASSES, Way, parseOverpass } from '../core/roads';
+import { MAIN_CLASSES, Way, everyRoad, parseOverpass } from '../core/roads';
 import { Rules, WayGraph, Wish, footWay, noRules as nothing, readRules } from '../core/wayGraph';
 import { fmtKm } from '../core/units';
 import { getDb, inTransaction } from '../data/db';
 import { store } from '../state/store';
-import { PRIORITY, ensureTiles, overpassRequest, savedWays, setRoadFocus, tilesAround, tilesForCorridor, yieldToUI } from './roadData';
+import { PRIORITY, RoadsBusy, aboutHere, claimTiles, ensureTiles, holdBackground, missingTiles, overpassRequest, saveTiles, savedWays, setRoadFocus, tilesAlongTrack, tilesAround, yieldToUI } from './roadData';
 import { NoRoute, RoutePrefs, RouteProvider } from './routing';
 import { TRACING } from './trace';
 import { exploredIdSet } from './stats';
@@ -14,105 +14,196 @@ import { exploredIdSet } from './stats';
  * Routes worked out on the phone itself, so no route service exists to be told anything, and a wrong turn
  * with no reception still gets a new route. Before leaving, any missing squares of the road map between
  * here and there are fetched from OpenStreetMap's server, as the map does while you look around it: that
- * shows it an area, not a person's position. On the way nothing is fetched at all.
+ * shows it an area, not a person's position.
  *
- * To ask that server for as little as possible:
- *  - a short trip uses the 5 km squares the app keeps anyway; a longer one uses those only at its two ends
- *    and one light square of main roads per 25 km between (no suburban streets);
- *  - banned turns are a tiny question of their own, asked once for the whole area;
- *  - footpaths are fetched only when someone asks for a walk, and only around that walk.
- * Everything is kept on the phone and not asked for again for four months.
+ * That server is free, shared and often slow, so it is asked for as little as possible, in as few questions:
+ *  - only squares along the way, not the whole rectangle around it;
+ *  - every street only at the two ends (or all the way, up to NEAR). Between: roads that go somewhere near the
+ *    ends, and only the big ones beyond that. Smaller ones there are fetched only if no sensible way is found;
+ *  - everything missing goes in one question, or a few for a long trip, never more than two at once;
+ *  - banned turns come with it; footpaths only for a walk, and only around that walk.
+ * Everything is kept on the phone and not asked for again for four months. The streets beside the way are
+ * added once there is a route (streetsBeside), so a wrong turn into one of them has a way too.
  *
- * The free road-data server is for development only: a paid app needs its own (docs/NAVIGATION_FEASIBILITY.md).
+ * The free road-data server is for development only: a paid app needs its own (docs/ROAD_DATA_OPTIONS.md).
  */
 export const PHONE_KM = { drive: 150, walk: 12 };
-const SHORT = 12_000, KEEP = 120 * 86_400_000;
+const NEAR = 4000, SHORT = 12_000, ENDS = 6000, EXTRAS_MS = 20_000, KEEP = 120 * 86_400_000;
 
 // ——— squares of map kept for directions only, apart from the explored-roads map ———
-type Kind = 'main' | 'rules' | 'foot';
-const PER_DEG: Record<Kind, number> = { main: 4, rules: 20, foot: 20 }; // about 25 km, and 5 km
+/** mid: roads that go somewhere. big: only the main ones. rules: banned turns for a square of every street. */
+type Kind = 'mid' | 'big' | 'rules' | 'foot';
+const PER_DEG: Record<Kind | 'full', number> = { mid: 10, big: 10, rules: 20, foot: 20, full: 20 }; // about 10 km, and 5 km
 interface Square { ways: Way[]; rules: Rules }
-const boxOf = (kind: Kind, k: string): BBox => { const [x, y] = k.split('_').map(Number), n = PER_DEG[kind]; return { minLon: x / n, minLat: y / n, maxLon: (x + 1) / n, maxLat: (y + 1) / n }; };
-const squaresFor = (kind: Kind, b: BBox): string[] => {
-  const n = PER_DEG[kind], out: string[] = [];
-  for (let x = Math.floor(b.minLon * n); x <= Math.floor(b.maxLon * n); x++) for (let y = Math.floor(b.minLat * n); y <= Math.floor(b.maxLat * n); y++) out.push(`${x}_${y}`);
+const boxOf = (kind: Kind | 'full', k: string): BBox => { const [x, y] = k.split('_').map(Number), n = PER_DEG[kind]; return { minLon: x / n, minLat: y / n, maxLon: (x + 1) / n, maxLat: (y + 1) / n }; };
+/** The squares within `m` of the straight line between two points; `ends`, only those this near one end. */
+function squaresAlong(kind: Kind | 'full', a: LonLat, b: LonLat, m: number, ends = Infinity): string[] {
+  const n = PER_DEG[kind], all = expandBBox(bboxOf([a, b]), m), out: string[] = [], parts = Math.max(1, Math.ceil(haversine(a, b) / 500));
+  const line = Array.from({ length: parts + 1 }, (_, i) => lerp(a, b, i / parts));
+  const inside = (w: BBox, p: LonLat) => p[0] >= w.minLon && p[0] <= w.maxLon && p[1] >= w.minLat && p[1] <= w.maxLat;
+  for (let x = Math.floor(all.minLon * n); x <= Math.floor(all.maxLon * n); x++) for (let y = Math.floor(all.minLat * n); y <= Math.floor(all.maxLat * n); y++) {
+    const k = `${x}_${y}`, box = boxOf(kind, k), wide = expandBBox(box, m);
+    if (line.some((p) => inside(wide, p)) && (ends === Infinity || [a, b].some((p) => inside(expandBBox(box, ends), p)))) out.push(k);
+  }
   return out;
-};
+}
 const table = async () => { const db = await getDb(); await db.execAsync('CREATE TABLE IF NOT EXISTS nav_squares (key TEXT PRIMARY KEY NOT NULL, fetched_at INTEGER NOT NULL, data TEXT NOT NULL)'); return db; };
 
+/** Squares that may go in one question together. */
+interface Area { full: string[]; mid: string[]; big: string[]; rules: string[]; foot: string[] }
+const none = (): Area => ({ full: [], mid: [], big: [], rules: [], foot: [] });
 const bb = (b: BBox) => `${b.minLat.toFixed(5)},${b.minLon.toFixed(5)},${b.maxLat.toFixed(5)},${b.maxLon.toFixed(5)}`;
-const RULES = (b: string) => `way["highway"]["junction"~"^(roundabout|circular)$"](${b});out ids;rel["type"="restriction"](${b});out body;`;
-export function squareQuery(kind: Kind, b: BBox): string {
-  const at = bb(b), head = `[out:json][timeout:${kind === 'main' ? 90 : 40}][maxsize:268435456];`;
-  if (kind === 'rules') return head + RULES(at);
-  if (kind === 'foot') return `${head}(way["highway"~"^(footway|path|pedestrian|steps|cycleway|bridleway)$"]["access"!~"^(private|no)$"](${at});way["highway"="service"]["service"!="driveway"]["access"!~"^(private|no)$"](${at}););out body geom qt;`;
-  const main = MAIN_CLASSES.filter((c) => !['residential', 'living_street', 'track', 'road'].includes(c));
-  return `${head}way["highway"~"^(${main.join('|')})$"](${at});out body geom qt;${RULES(at)}`;
+const links = (c: string[]) => `^(${c.flatMap((x) => (MAIN_CLASSES.includes(`${x}_link`) ? [x, `${x}_link`] : [x])).join('|')})$`;
+const ROADS = { big: links(['motorway', 'trunk', 'primary', 'secondary']), mid: links(['motorway', 'trunk', 'primary', 'secondary', 'tertiary', 'unclassified']) };
+/** Neighbours in a row become one box, so the question is short. */
+function boxes(kind: Kind | 'full', keys: string[]): string[] {
+  const rows = new Map<number, number[]>(), n = PER_DEG[kind], out: string[] = [];
+  for (const k of keys) { const [x, y] = k.split('_').map(Number); rows.set(y, [...(rows.get(y) ?? []), x]); }
+  for (const [y, xs] of rows) { xs.sort((a, b) => a - b); for (let i = 0; i < xs.length;) { let j = i; while (xs[j + 1] === xs[j] + 1) j++; out.push(bb({ minLon: xs[i] / n, maxLon: (xs[j] + 1) / n, minLat: y / n, maxLat: (y + 1) / n })); i = j + 1; } }
+  return out;
 }
-export function readSquare(kind: Kind, json: any): Square {
-  const ways = kind === 'rules' ? [] : kind === 'main' ? parseOverpass(json) : (json?.elements ?? []).filter((e: any) => e.type === 'way').flatMap((e: any) => { const w = footWay(e); return w ? [w] : []; });
-  return { ways, rules: kind === 'foot' ? nothing() : readRules(json) };
+/** One question for all of it. Asking for no more time and memory than it needs lets a busy server take it sooner. */
+export function areaQuery(a: Area): string {
+  const ways = [
+    ...boxes('full', a.full).map((b) => everyRoad(b)),
+    ...(['mid', 'big'] as const).flatMap((k) => boxes(k, a[k]).map((b) => `way["highway"~"${ROADS[k]}"](${b});`)),
+    ...boxes('foot', a.foot).map((b) => `way["highway"~"^(footway|path|pedestrian|steps|cycleway|bridleway)$"]["access"!~"^(private|no)$"](${b});way["highway"="service"]["service"!="driveway"]["access"!~"^(private|no)$"](${b});`),
+  ].join('');
+  const turns = [...boxes('rules', a.rules), ...boxes('mid', a.mid), ...boxes('big', a.big)];
+  return `[out:json][timeout:60][maxsize:134217728];${ways ? `(${ways});out body geom qt;` : ''}${turns.length ? `(${turns.map((b) => `way["highway"]["junction"~"^(roundabout|circular)$"](${b});`).join('')});out ids;(${turns.map((b) => `rel["type"="restriction"](${b});`).join('')});out body;` : ''}`;
+}
+/** An answer, cut into the squares it was asked for. */
+async function keep(a: Area, json: any): Promise<void> {
+  if (!Array.isArray(json?.elements)) throw new Error('not an answer');
+  const roads = parseOverpass(json), rules = readRules(json), db = await table(), rows: [string, Square][] = [];
+  const within = (ways: Way[], b: BBox) => ways.filter((w) => bboxIntersects(bboxOf(w.c), b));
+  // banned turns carry no position: each square keeps those of its own roads
+  const own = (ways: Way[]): Rules => { const ids = new Set(ways.map((w) => w.id)); return { turns: rules.turns.filter((t) => ids.has(t.from)), round: rules.round.filter((i) => ids.has(i)) }; };
+  for (const kind of ['mid', 'big'] as const) { const re = new RegExp(ROADS[kind]), some = a[kind].length ? roads.filter((w) => re.test(w.h)) : []; for (const k of a[kind]) { const ways = within(some, boxOf(kind, k)); rows.push([`${kind}:${k}`, { ways, rules: own(ways) }]); } }
+  for (const k of a.rules) rows.push([`rules:${k}`, { ways: [], rules: a.full.includes(k) ? own(within(roads, boxOf('full', k))) : rules }]);
+  if (a.foot.length) { const paths = json.elements.filter((e: any) => e.type === 'way').flatMap((e: any) => { const w = footWay(e); return w ? [w] : []; }); for (const k of a.foot) rows.push([`foot:${k}`, { ways: within(paths, boxOf('foot', k)), rules: nothing() }]); }
+  if (a.full.length) await saveTiles(roads, a.full);
+  await inTransaction(async () => { for (const [k, s] of rows) await db.runAsync('INSERT OR REPLACE INTO nav_squares (key, fetched_at, data) VALUES (?, ?, ?)', k, Date.now(), JSON.stringify(s)); });
 }
 
-/** Fetch what's missing, a few squares at a time, and say how many couldn't be. */
-async function fetchSquares(kind: Kind, keys: string[], signal?: AbortSignal, step?: () => void): Promise<number> {
-  const db = await table(), have = new Set<string>();
-  for (const r of await db.getAllAsync<{ key: string }>(`SELECT key FROM nav_squares WHERE fetched_at > ? AND key IN (${keys.map(() => '?').join(',')})`, Date.now() - KEEP, ...keys.map((k) => `${kind}:${k}`))) have.add(r.key);
-  const want = keys.filter((k) => !have.has(`${kind}:${k}`));
-  // neighbours in one request: four big squares, or the whole of a small area
-  const most = kind === 'main' ? 2 : kind === 'rules' ? 64 : 4;
-  const groups: string[][] = [];
-  const rows = new Map<number, string[]>();
-  for (const k of want) { const y = Math.floor(Number(k.split('_')[1]) / (kind === 'main' ? 1 : kind === 'rules' ? 8 : 2)); rows.set(y, [...(rows.get(y) ?? []), k]); }
-  for (const r of rows.values()) for (let i = 0; i < r.length; i += most) groups.push(r.slice(i, i + most));
-  let missing = 0;
-  for (const g of groups) {
-    if (signal?.aborted) throw new NoRoute('offline');
-    const area = g.map((k) => boxOf(kind, k)).reduce((a, b) => ({ minLon: Math.min(a.minLon, b.minLon), minLat: Math.min(a.minLat, b.minLat), maxLon: Math.max(a.maxLon, b.maxLon), maxLat: Math.max(a.maxLat, b.maxLat) }));
-    try {
-      const all = readSquare(kind, await overpassRequest(squareQuery(kind, area), kind === 'main' ? 100_000 : 45_000, kind === 'main' ? 150_000 : 60_000));
-      await inTransaction(async () => {
-        for (const k of g) {
-          const box = boxOf(kind, k), ways = all.ways.filter((w) => bboxIntersects(bboxOf(w.c), box));
-          // rules carry no position, so each square of the request keeps them all: they're few
-          await db.runAsync('INSERT OR REPLACE INTO nav_squares (key, fetched_at, data) VALUES (?, ?, ?)', `${kind}:${k}`, Date.now(), JSON.stringify({ ways, rules: all.rules }));
-        }
-      });
-    } catch (e) { if (e instanceof NoRoute) throw e; missing += g.length; }
-    step?.();
+/** What of it isn't on the phone. */
+async function missingOf(a: Area): Promise<Area> {
+  const keys = (['mid', 'big', 'rules', 'foot'] as const).flatMap((k) => a[k].flatMap((x) => (k === 'big' ? [`big:${x}`, `mid:${x}`] : [`${k}:${x}`]))), have = new Set<string>();
+  const db = await table();
+  if (keys.length) for (const r of await db.getAllAsync<{ key: string }>(`SELECT key FROM nav_squares WHERE fetched_at > ? AND key IN (${keys.map(() => '?').join(',')})`, Date.now() - KEEP, ...keys)) have.add(r.key);
+  const lack = (kind: Kind) => a[kind].filter((k) => !have.has(`${kind}:${k}`) && !(kind === 'big' && have.has(`mid:${k}`)));
+  return { full: await missingTiles(a.full), mid: lack('mid'), big: lack('big'), rules: lack('rules'), foot: lack('foot') };
+}
+const count = (a: Area) => a.full.length + a.mid.length + a.big.length + a.foot.length;
+
+/** Shared out over as few questions as their size allows: a town square of every street is about 1 MB. */
+const SIZE = { full: 1, foot: 0.7, mid: 0.7, big: 0.4 }, MOST = 12;
+let most = MOST;
+function questions(a: Area): Area[] {
+  const out: Area[] = [none()]; let size = 0;
+  for (const kind of ['full', 'foot', 'mid', 'big'] as const) for (const k of a[kind]) {
+    if (size && size + SIZE[kind] > most) { out.push(none()); size = 0; }
+    out[out.length - 1][kind].push(k); size += SIZE[kind];
+    if (kind === 'full' && a.rules.includes(k)) out[out.length - 1].rules.push(k);
   }
-  return missing;
+  out[0].rules.push(...a.rules.filter((k) => !a.full.includes(k)));
+  return out.filter((x) => count(x) || x.rules.length);
+}
+/** On their way right now, so pressing again waits for the same answer and never asks twice. */
+const coming = new Map<string, Promise<void>>();
+/** `joined`: some of it was already being asked for by an earlier try, which may yet fail. */
+async function askFor(a: Area, more: () => boolean, joined: () => void): Promise<void> {
+  const held: Promise<unknown>[] = [];
+  const left = (kind: Kind) => a[kind].filter((k) => { const c = coming.get(`${kind}:${k}`); if (c) held.push(c); return !c; });
+  const some = { mid: left('mid'), big: left('big'), rules: left('rules'), foot: left('foot') }, tiles = claimTiles(a.full), ask: Area = { full: tiles.ask, ...some };
+  if (held.length || tiles.ask.length < a.full.length) joined();
+  held.push(tiles.coming);
+  const keys = (['mid', 'big', 'rules', 'foot'] as const).flatMap((k) => ask[k].map((x) => `${k}:${x}`));
+  if (count(ask) || ask.rules.length) {
+    let ok = false;
+    const mine = (async () => { await keep(ask, await overpassRequest(areaQuery(ask), 100_000, Infinity, more)); ok = true; })()
+      .finally(() => { for (const k of keys) coming.delete(k); tiles.done(ok ? [] : ask.full); });
+    for (const k of keys) coming.set(k, mine);
+    held.push(mine);
+  } else tiles.done([]);
+  await Promise.all(held);
+}
+/** Get what's missing. Says what still is, and whether the servers were too busy (rather than the phone having no reception). */
+async function fetchArea(a: Area, signal?: AbortSignal, step?: (lack: Area) => void): Promise<{ lack: Area; busy: boolean }> {
+  let lack = await missingOf(a), busy = false;
+  step?.(lack);
+  let todo = questions(lack), joined = false;
+  const resume = holdBackground(), more = () => !signal?.aborted;
+  signal?.addEventListener('abort', resume);
+  const one = async () => {
+    for (let q = todo.shift(); q && more(); q = todo.shift()) {
+      try { await askFor(q, more, () => { joined = true; }); }
+      catch (e) {
+        if (e instanceof RoadsBusy) busy = true;
+        // too much in one question: smaller ones from now on
+        if (/runtime error|timed out|out of memory/i.test(String((e as Error)?.message))) most = 3;
+      }
+      const now = await missingOf(a);
+      if (more()) step?.(now);
+    }
+  };
+  try {
+    await Promise.all([one(), one()]);
+    lack = await missingOf(a);
+    // an earlier try's question that came to nothing: asked once more, for the person waiting now
+    if (joined && more() && (count(lack) || lack.rules.length)) { todo = questions(lack); await Promise.all([one(), one()]); lack = await missingOf(a); }
+  } finally { resume(); signal?.removeEventListener('abort', resume); }
+  return { lack, busy };
 }
 async function savedSquares(kind: Kind, keys: string[]): Promise<Square[]> {
   if (!keys.length) return [];
-  const db = await table();
-  return (await db.getAllAsync<{ data: string }>(`SELECT data FROM nav_squares WHERE key IN (${keys.map(() => '?').join(',')})`, ...keys.map((k) => `${kind}:${k}`))).map((r) => JSON.parse(r.data) as Square);
+  const db = await table(), out: Square[] = [];
+  const rows = new Map((await db.getAllAsync<{ key: string; data: string }>(`SELECT key, data FROM nav_squares WHERE key IN (${keys.map(() => '?,?').join(',')})`, ...keys.flatMap((k) => [`${kind}:${k}`, kind === 'big' ? `mid:${k}` : '']))).map((r) => [r.key, r.data]));
+  for (const k of keys) { const d = (kind === 'big' ? rows.get(`mid:${k}`) : undefined) ?? rows.get(`${kind}:${k}`); if (d) out.push(JSON.parse(d) as Square); }
+  return out;
 }
 
 // ——— the road map for a trip ———
-interface Area { full: string[]; main: string[]; rules: string[]; foot: string[] }
-function areaFor(from: LonLat, to: LonLat, walk: boolean): Area {
-  const far = haversine(from, to), box = (m: number) => expandBBox(bboxOf([from, to]), m);
-  if (walk) { const m = Math.max(700, far * 0.2); return { full: tilesForCorridor(from, to, m), main: [], rules: [], foot: squaresFor('foot', box(m)) }; }
-  if (far <= SHORT) { const m = Math.max(2000, far * 0.3); return { full: tilesForCorridor(from, to, m), main: [], rules: squaresFor('rules', box(m)), foot: [] }; }
-  return { full: [...new Set([...tilesAround(from, 2500), ...tilesAround(to, 2500)])], main: squaresFor('main', box(Math.min(12_000, far * 0.2))), rules: [], foot: [] };
+/** `every`: smaller roads all the way, for someone who wants roads they've never been on, or dirt ones. */
+function areaFor(from: LonLat, to: LonLat, walk: boolean, every = false): Area {
+  // chosen around about here, not the exact spot (roadData.ts, aboutHere)
+  const a = aboutHere(from), b = aboutHere(to), far = haversine(from, to);
+  if (walk) { const m = Math.max(1200, far * 0.2); return { ...none(), full: squaresAlong('full', a, b, m), foot: squaresAlong('foot', a, b, m) }; }
+  if (far <= NEAR || (every && far <= SHORT)) { const full = squaresAlong('full', a, b, every ? Math.max(2000, far * 0.3) : 1500); return { ...none(), full, rules: full }; }
+  const full = [...new Set([...tilesAround(a, 1200), ...tilesAround(b, 1200)])], wide = Math.max(2500, Math.min(14_000, far * 0.2));
+  const mid = every ? squaresAlong('mid', a, b, wide) : squaresAlong('mid', a, b, Math.min(6000, wide), ENDS), is = new Set(mid);
+  return { ...none(), full, rules: full, mid, big: squaresAlong('big', a, b, wide).filter((k) => !is.has(k)) };
 }
-/** The last road map used, so a new route on the way is quick. */
-let kept: { id: string; g: WayGraph } | null = null;
+/** The last road map used, so a new route on the way is quick. `beside`: streets added since it was put together. */
+let kept: { id: string; g: WayGraph; area: Area; box: BBox; walk: boolean; beside?: string[] } | null = null;
 export const forgetPhoneRoads = () => { kept = null; };
 export const keptRoads = (): WayGraph | null => kept?.g ?? null;
-const idOf = (a: Area, walk: boolean) => [walk ? 'w' : 'd', ...a.main, '|', ...[...a.full].sort()].join();
+const idOf = (a: Area, walk: boolean) => [walk ? 'w' : 'd', ...a.mid, '|', ...a.big, '|', ...[...a.full].sort()].join();
 
 async function graphOf(a: Area, walk: boolean): Promise<WayGraph> {
   const ways: Way[] = [], rules = nothing();
   // the newer squares first: where a road is in both, theirs is the one with roundabouts and limits
-  for (const kind of ['main', 'rules', 'foot'] as const) for (const s of await savedSquares(kind, a[kind])) { for (const w of s.ways) ways.push(w); rules.turns.push(...s.rules.turns); rules.round.push(...s.rules.round); }
+  for (const kind of ['mid', 'big', 'rules', 'foot'] as const) for (const s of await savedSquares(kind, a[kind])) { for (const w of s.ways) ways.push(w); for (const t of s.rules.turns) rules.turns.push(t); for (const i of s.rules.round) rules.round.push(i); }
   await yieldToUI();
   for (const l of (await savedWays(a.full)).values()) for (const w of l) ways.push(w);
   await yieldToUI();
   const seen = new Set<string>();
   rules.turns = rules.turns.filter((r) => { const k = `${r.from},${r.via},${r.to},${r.only}`; return !seen.has(k) && !!seen.add(k); });
   return new WayGraph(ways, rules, { walk });
+}
+/**
+ * Once there is a way by car: the streets beside it, so a wrong turn into one still gets a new way with no
+ * reception. Nobody waits for this, and it is far fewer squares than the whole area.
+ */
+export async function streetsBeside(line: LonLat[]): Promise<void> {
+  const k = kept;
+  if (!k || k.walk || haversine(line[0], line[line.length - 1]) > 30_000) return;
+  const close: LonLat[] = [];
+  for (let i = 1; i < line.length; i++) { const n = Math.max(1, Math.ceil(haversine(line[i - 1], line[i]) / 500)); for (let j = 0; j < n; j++) close.push(lerp(line[i - 1], line[i], j / n)); }
+  const keys = tilesAlongTrack(close, 250), want = (await missingTiles(keys)).slice(0, 12);
+  const lost = want.length ? await ensureTiles(want, undefined, 2, false, PRIORITY.normal) : [];
+  const more = keys.filter((x) => !lost.includes(x) && !k.area.full.includes(x));
+  if (more.length) k.beside = more;
 }
 
 /** How much of a road has been explored, from the 50 m pieces the app keeps (core/roads.ts names them by their two ends). */
@@ -138,28 +229,54 @@ export const phoneProvider: RouteProvider = {
   async route({ from, to, heading, walk = false, again, prefs }, signal, onProgress) {
     const far = haversine(from, to), most = (walk ? PHONE_KM.walk : PHONE_KM.drive) * 1000;
     if (far > most) throw new NoRoute('far');
-    const area = areaFor(from, to, walk);
-    const began = Date.now();
-    let gone = 0, noPaths = false, noRules = false;
-    if (!again) {
-      setRoadFocus(from);
-      const total = area.full.length + area.main.length;
-      let n = 0;
-      const lost = await ensureTiles(area.full, (d) => onProgress?.((n = d), total), area.full.length > 12 ? 2 : 1, false, PRIORITY.now);
+    const began = Date.now(), wish = walk ? (prefs?.fresh ? { been: await beenOn() } : {}) : await wishOf(prefs);
+    const wayOn = (g: WayGraph) => phoneWay(g, from, to, { heading, wish, most: store.get().settings.maxDetour });
+    let area = areaFor(from, to, walk, !!(prefs?.fresh || prefs?.dirt)), gone = 0, noPaths = false, noRules = false, g: WayGraph;
+    const get = async (a: Area) => {
+      const all = count(a);
+      const { lack, busy } = await fetchArea(a, signal, (l) => onProgress?.(all - count(l), all));
       if (signal?.aborted) throw new NoRoute('offline');
-      const lostMain = area.main.length ? await fetchSquares('main', area.main, signal, () => onProgress?.(Math.min(total, (n += 2)), total)) : 0;
-      if (area.rules.length) noRules = (await fetchSquares('rules', area.rules, signal)) > 0;
-      if (area.foot.length) noPaths = (await fetchSquares('foot', area.foot, signal)) > 0;
-      gone = lost.length + lostMain;
       // with a third of the map missing, a route could be a very long way round
-      if (gone > total / 3 || lostMain) throw new NoRoute('offline');
-      if (gone || area.foot.length || area.rules.length) kept = null;
+      if (lack.mid.length || lack.big.length || lack.full.length > a.full.length / 3) throw new NoRoute(busy ? 'slow' : 'offline', all - count(lack), all);
+      gone = lack.full.length; noPaths = lack.foot.length > 0; noRules = lack.rules.length > 0;
+      onProgress?.(all, all);
+    };
+    const build = async (a: Area) => {
+      const id = idOf(a, walk), fresh = kept?.id === id && !kept.beside && !gone && !a.foot.length ? kept.g : await graphOf(a, walk);
+      if (signal?.aborted) throw new NoRoute('offline');
+      kept = { id, g: fresh, area: a, box: expandBBox(bboxOf([from, to]), 3000), walk };
+      return fresh;
+    };
+    const holds = (p: LonLat) => !!kept && p[0] >= kept.box.minLon && p[0] <= kept.box.maxLon && p[1] >= kept.box.minLat && p[1] <= kept.box.maxLat;
+    let got = began;
+    if (again) {
+      // on the way nothing is fetched to wait for: the same road map as at the start, with the streets added since
+      if (kept && kept.walk === walk && holds(from) && holds(to)) {
+        if (kept.beside) { const { area: a, box, beside } = kept, more = { ...a, full: [...a.full, ...beside], rules: [...a.rules, ...beside] }; kept = { id: idOf(more, walk), g: await graphOf(more, walk), area: more, box, walk }; }
+        g = kept.g;
+      } else { if (!walk && far <= SHORT) area = { ...area, full: [...new Set([...area.full, ...squaresAlong('full', from, to, Math.max(2000, far * 0.3))])] }; g = await build(area); }
+      if (signal?.aborted) throw new NoRoute('offline');
+    } else {
+      setRoadFocus(from);
+      const lack = await missingOf(area);
+      // every road is here and only the banned turns aren't: worth a short wait, not a long one
+      if (!lack.full.length && !lack.mid.length && !lack.big.length && (lack.rules.length || lack.foot.length)) {
+        onProgress?.(count(area) - lack.foot.length, count(area));
+        let enough: ReturnType<typeof setTimeout>;
+        await Promise.race([fetchArea(area, signal), new Promise((r) => { enough = setTimeout(r, EXTRAS_MS); })]).finally(() => clearTimeout(enough));
+        const l = await missingOf(area); noPaths = l.foot.length > 0; noRules = l.rules.length > 0;
+        if (signal?.aborted) throw new NoRoute('offline');
+        onProgress?.(count(area), count(area));
+      } else await get(area);
+      got = Date.now(); g = await build(area);
     }
-    const got = Date.now(), id = idOf(area, walk);
-    const g = kept?.id === id ? kept.g : await graphOf(area, walk);
-    if (signal?.aborted) throw new NoRoute('offline');
-    kept = { id, g };
-    const way = phoneWay(g, from, to, { heading, wish: walk ? (prefs?.fresh ? { been: await beenOn() } : {}) : await wishOf(prefs), most: store.get().settings.maxDetour });
+    let way = wayOn(g), rougher = false;
+    // the big roads alone don't lead there, or only a long way round: now the smaller ones are worth asking for
+    if (!again && area.big.length && (!way || way.distance > far * 2 + 5000)) {
+      const more = areaFor(from, to, walk, true), first = way;
+      try { await get({ ...more, full: [...new Set([...area.full, ...more.full])] }); got = Date.now(); way = wayOn(await build(more)) ?? first; }
+      catch (e) { if (!first || signal?.aborted) throw e; rougher = true; }
+    }
     if (!way) throw new NoRoute(gone || !g.edges ? 'offline' : 'none');
     if (TRACING) (require('./driveCheck') as typeof import('./driveCheck')).timed({ download: got - began, work: Date.now() - got, again: !!again, km: Math.round(way.distance / 100) / 10 });
     const rough = way.unsealed > 100;
@@ -168,7 +285,7 @@ export const phoneProvider: RouteProvider = {
       about: [...(rough ? ['unsealed' as const] : []), ...(way.toll ? ['toll' as const] : []), ...(way.ford ? ['ford' as const] : [])],
       ...(rough ? { unsealed: way.unsealed } : {}), ...(prefs?.fresh ? { fresh: way.fresh } : {}),
       by: 'this phone', credit: '© OpenStreetMap contributors', at: Date.now(),
-      note: [gone ? 'Some of the road map couldn’t be downloaded, so there may be a better way.' : '', noPaths ? 'Footpaths couldn’t be downloaded, so this keeps to streets.' : '', noRules ? 'Banned turns couldn’t be downloaded, so watch the signs at every turn.' : ''].filter(Boolean).join(' ') || undefined,
+      note: [gone || rougher ? 'Some of the road map couldn’t be downloaded, so there may be a better way.' : '', noPaths ? 'Footpaths couldn’t be downloaded, so this keeps to streets.' : '', noRules ? 'Banned turns couldn’t be downloaded, so watch the signs at every turn.' : ''].filter(Boolean).join(' ') || undefined,
     };
   },
 };
@@ -178,8 +295,8 @@ export const phoneReach = (walk?: boolean): string => fmtKm((walk ? PHONE_KM.wal
 // ——— for "Left, right or straight" and "Come and get me": what's on the phone already, fetching nothing ———
 let near: { id: string; g: WayGraph } | null = null;
 async function around(p: LonLat): Promise<WayGraph> {
-  const full = tilesAround(p, 2500), rules = squaresFor('rules', expandBBox(bboxOf([p]), 2500)), id = [...full].sort().join();
-  if (near?.id !== id) { const g = await graphOf({ full, main: [], rules, foot: [] }, false); if (!g.edges) return g; near = { id, g }; }
+  const full = tilesAround(p, 2500), rules = full, id = [...full].sort().join();
+  if (near?.id !== id) { const g = await graphOf({ ...none(), full, rules }, false); if (!g.edges) return g; near = { id, g }; }
   return near.g;
 }
 /** The next choice of road for someone driving this way, marked with which are dirt and which they've never been on. */

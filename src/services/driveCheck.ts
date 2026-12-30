@@ -2,6 +2,7 @@ import { AppState } from 'react-native';
 import { LonLat, bearing, bearingDiff, haversine } from '../core/geo';
 import { nextJunction, phoneWay } from '../core/phoneRoute';
 import { keptRoads } from './phoneRoutes';
+import { roadAnswers } from './roadData';
 import { guidance, subscribeGuidance } from './guidance';
 import { RoutePlan } from '../core/navigation';
 
@@ -26,6 +27,9 @@ async function send() {
 
 /** How long a route took: getting the road map, then working it out. */
 export const timed = (x: { download: number; work: number; again: boolean; km: number }) => tell('timed', x);
+
+/** No route in time: what the person was told and offered, and how the road servers had answered. */
+export const noRoute = (x: { why: string; got: number; of: number; waited: number; offered: string[] }) => tell('no-route', { ...x, answers: roadAnswers.slice() });
 
 /** Pictures a second the app itself is drawing, and the longest it went without answering, while directions run. */
 let frames = 0, since = 0, longest = 0, lastFrame = 0, counting = false;

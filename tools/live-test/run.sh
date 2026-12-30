@@ -72,7 +72,9 @@ for f in "$HERE"/flows/[0-9]*.yaml; do
   done
   [ $R = PASS ] || ! gone || stopped "$n"
   [ $R = PASS ] || BAD=1
-  echo "$R $n ($(( $(date +%s) - T0 )) s)$AGAIN" | tee -a "$OUT/results.txt"
+  # directions with no route, because the free road servers were slow: the offer of another app is right, but it isn't a pass
+  L=$R; [ "$R$n" = PASS22-directions ] && curl -s http://127.0.0.1:8788/nav | grep -q '"routes":0' && L="FALLBACK (no route)"
+  echo "$L $n ($(( $(date +%s) - T0 )) s)$AGAIN" | tee -a "$OUT/results.txt"
   # how smoothly the drive played on the poster map: what the map itself drew, and (Android) what the app's window did
   if [ "$n" = 20-poster-map ]; then
     { grep -hoE 'map-frames [^}]*}' "$n.txt" || grep -rhoE 'map-frames [^}]*}' "$OUT/debug/$n"; } 2>/dev/null | sort -u | sed 's/^/  /' | tee -a "$OUT/results.txt"

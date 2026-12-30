@@ -77,6 +77,13 @@ export async function openDirections(to: LonLat, o: Omit<NavTrip, 'to'> & { ask?
   }
   ask = { trip, choices, legs: null, missing: null }; tell();
 }
+/** Straight to one maps app with this place filled in, for a page that has its own buttons. Nothing is remembered. */
+export const mapsAppsFor = (to: LonLat, walk?: boolean): NavApp[] => navChoices({ to, walk }, phone());
+export async function openIn(app: NavApp, to: LonLat, o: { walk?: boolean; name?: string } = {}): Promise<void> {
+  if (!realPlace(to)) { toast('That place has no position to go to', 'alert-circle'); return; }
+  const trip: NavTrip = { to, walk: o.walk, names: o.name ? [o.name] : undefined };
+  await go(app, trip, navChoices(trip, phone()));
+}
 export async function chooseNav(app: NavApp, remember: boolean): Promise<void> {
   const a = ask;
   if (!a) return;
