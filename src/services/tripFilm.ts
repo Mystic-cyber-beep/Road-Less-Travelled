@@ -1,6 +1,7 @@
 import * as FileSystem from 'expo-file-system/legacy';
 import { Image } from 'react-native';
 import { filmModule } from '../../modules/rlt-film';
+import { SHOW } from '../config/release';
 import { bounded } from '../core/bounded';
 import { SHOW } from '../config/release';
 import { FILM, Film, MAP_CREDIT, Scene } from '../core/tripFilm';
