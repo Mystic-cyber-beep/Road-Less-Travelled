@@ -2,19 +2,24 @@ import { useLiveStrip } from '../services/liveUi';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 /**
- * The tab bar: one plain strip across the bottom, down to the screen's edge, with the phone's own buttons (or the
- * iPhone's line) in the space below the tabs. Screens draw behind it, so anything at the bottom of a tab screen uses
+ * The floating tab bar: a rounded capsule with a clear gap each side of it and above the phone's own buttons (Samsung's
+ * row or gesture line, the iPhone's line). Screens draw behind it, so anything at the bottom of a tab screen uses
  * tabBarTop or useTabClearance to stay clear of it.
  */
-export const TAB_BAR = { height: 62, /** space each side of the sharing strip above the bar */ side: 12, /** thickness of the line over the chosen tab */ mark: 5 } as const;
+export const TAB_BAR = { height: 68, side: 12, gap: 10, /** a full half-circle at each end */ radius: 34 } as const;
+/** Every tab the same width, starting far enough in that the first and last chosen shapes sit wholly inside the round ends. */
+export function tabSizes(width: number): { pad: number; cell: number; chosen: { width: number; height: number; top: number } } {
+  const pad = width < 350 ? 7 : 10, cell = (width - TAB_BAR.side * 2 - pad * 2) / 6;
+  return { pad, cell, chosen: { width: Math.min(54, Math.floor(cell - 6)), height: 32, top: 9 } };
+}
 
 /** Distance from the screen's bottom edge to the bar's top edge. */
-export const tabBarTop = (insetBottom: number) => insetBottom + TAB_BAR.height;
+export const tabBarTop = (insetBottom: number) => insetBottom + TAB_BAR.gap + TAB_BAR.height;
 
 /** The live-sharing strip that sits on top of the bar while something is being shared. */
 export const LIVE_STRIP = 54;
 
-/** Where a panel that runs across the screen ends: right on the bar, or on the sharing strip while there is one. */
+/** Where a panel that runs across the screen ends: just above the bar, or on the sharing strip while there is one. */
 export function usePanelBottom(): number {
   const insets = useSafeAreaInsets();
   const live = useLiveStrip();
