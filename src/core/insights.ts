@@ -29,15 +29,11 @@ export function favouriteDay(js: InsightJourney[]): { day: number; km: number } 
   return max > 0 ? { day: byDay.indexOf(max), km: max } : null;
 }
 
-/** Weeks in a row (Monday to Sunday) with at least one adventure, counting back from this week or last. */
-export function adventureStreak(js: InsightJourney[], now = Date.now()): number {
-  const week = (t: number) => { const d = new Date(t); const day = (d.getDay() + 6) % 7; return Math.floor((new Date(d.getFullYear(), d.getMonth(), d.getDate() - day).getTime() + 12 * 3600e3) / (7 * 86400e3)); };
-  const weeks = new Set(js.filter((j) => effectivePurpose(j).purpose === 'adventure').map((j) => week(j.started_at)));
-  let w = week(now);
-  if (!weeks.has(w)) w--;
-  let n = 0;
-  while (weeks.has(w)) { n++; w--; }
-  return n;
+/** Adventures recorded: all of them (a total that only grows) and how many were this calendar month. Never a run that can be lost. */
+export function adventureCount(js: InsightJourney[], now = Date.now()): { total: number; month: number } {
+  const d = new Date(now), start = new Date(d.getFullYear(), d.getMonth(), 1).getTime();
+  const own = js.filter((j) => effectivePurpose(j).purpose === 'adventure');
+  return { total: own.length, month: own.filter((j) => j.started_at >= start).length };
 }
 
 export function topPlaces(js: InsightJourney[], n = 5): { name: string; trips: number }[] {

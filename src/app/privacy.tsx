@@ -34,7 +34,7 @@ export default function Privacy() {
     <ScrollView style={{ backgroundColor: t.bg }} contentContainerStyle={{ padding: 16, paddingBottom: 40 }}>
       <Card style={{ gap: 8 }}>
         <T style={{ fontWeight: '700' }}>How your location is handled</T>
-        <T variant="small">• GPS is recorded only while you’re recording a drive, and a notification shows whenever it is.</T>
+        <T variant="small">• GPS is recorded only while you’re recording a drive or a walk, and your phone shows whenever it is.</T>
         <T variant="small">• Raw GPS points stay on this phone. The backup holds your journeys’ simplified routes, explored road sections and discoveries.</T>
         <T variant="small">• Nothing is ever public. Only family members you invite can see your explored roads, and only if “Share my exploration” is on. Journeys (dates and routes) are never shared.</T>
         <T variant="small">• Nobody can follow you, and family can’t see where you are now.{SHOW.live ? ' Live sharing is off until you start it yourself, only for people you invite, and it always ends.' : ''}</T>

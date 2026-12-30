@@ -15,7 +15,7 @@ import { saveMe, savePrefs } from '../../services/bootstrap';
 import { autoTrackLabel } from '../../services/autoTrack';
 import { SHOW } from '../../config/release';
 import { useApp } from '../../state/store';
-import { PALETTES, PROFILE_EMOJI, ROAD_COLORS, themeFor, useTheme } from '../../theme';
+import { EMOJI_NAMES, PALETTES, PROFILE_EMOJI, ROAD_COLORS, colorName, themeFor, useTheme } from '../../theme';
 import { useTabClearance } from '../../components/tabBar';
 
 export default function Profile() {
@@ -51,7 +51,7 @@ export default function Profile() {
       </Pressable>
       <Card style={{ gap: 16 }}>
         <Row>
-          <Pressable onPress={() => setPickEmoji(!pickEmoji)} accessibilityLabel="Change icon">
+          <Pressable onPress={() => setPickEmoji(!pickEmoji)} accessibilityRole="button" accessibilityLabel="Change icon">
             <Avatar emoji={me.emoji} color={me.color} size={64} />
           </Pressable>
           <View style={{ flex: 1 }}>
@@ -61,7 +61,7 @@ export default function Profile() {
         {pickEmoji ? (
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
             {PROFILE_EMOJI.map((e) => (
-              <Pressable key={e} onPress={() => { saveMe({ emoji: e }); setPickEmoji(false); }} style={{ width: 44, height: 44, borderRadius: 12, backgroundColor: me.emoji === e ? t.primary + '33' : t.cardAlt, alignItems: 'center', justifyContent: 'center' }}>
+              <Pressable key={e} onPress={() => { saveMe({ emoji: e }); setPickEmoji(false); }} accessibilityRole="radio" accessibilityState={{ selected: me.emoji === e }} accessibilityLabel={EMOJI_NAMES[e]} style={{ width: 44, height: 44, borderRadius: 12, backgroundColor: me.emoji === e ? t.primary + '33' : t.cardAlt, alignItems: 'center', justifyContent: 'center' }}>
                 <Text style={{ fontSize: 22 }}>{e}</Text>
               </Pressable>
             ))}
@@ -70,7 +70,7 @@ export default function Profile() {
         <T variant="label">Your road colour</T>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
           {ROAD_COLORS.map((c) => (
-            <Pressable key={c} onPress={() => saveMe({ color: c })} accessibilityLabel={`Colour ${c}`}
+            <Pressable key={c} onPress={() => saveMe({ color: c })} accessibilityRole="radio" accessibilityState={{ selected: me.color === c }} accessibilityLabel={`Road colour: ${colorName(c)}`}
               style={{ width: 38, height: 38, borderRadius: 19, backgroundColor: c, borderWidth: me.color === c ? 4 : 0, borderColor: t.text }} />
           ))}
         </View>
