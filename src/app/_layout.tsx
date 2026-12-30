@@ -1,4 +1,4 @@
-import { NAVIGATION, SHOW } from '../config/release';
+import { LETS_GO, NAVIGATION, SHOW } from '../config/release';
 import { BarlowCondensed_500Medium, BarlowCondensed_700Bold } from '@expo-google-fonts/barlow-condensed';
 import { useFonts } from 'expo-font';
 import { Ionicons } from '@expo/vector-icons';
@@ -19,7 +19,7 @@ import { TRACING, touchWait, trace, traceStalls } from '../services/trace';
 import { useWantedFooter, useWantedStatusBar } from '../state/statusBar';
 import { setSystemButtons } from '../../modules/rlt-bars';
 import { useApp } from '../state/store';
-import { BIG_FONT, cardShadow, useTheme } from '../theme';
+import { BIG_FONT, HAND_FONT, cardShadow, useTheme } from '../theme';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
 traceStalls();
@@ -31,7 +31,7 @@ export default function RootLayout() {
   // Display type for headings; text falls back to the system font if loading fails.
   // Older screens ask for Barlow_700Bold by name: they get the same big lettering as the rest.
   const big = require('../../assets/fonts/Overpass_900Black.ttf');
-  useFonts({ [BIG_FONT]: big, Barlow_700Bold: big, BarlowCondensed_700Bold, BarlowCondensed_500Medium });
+  useFonts({ [BIG_FONT]: big, Barlow_700Bold: big, [HAND_FONT]: require('../../assets/fonts/Caveat_700Bold.ttf'), BarlowCondensed_700Bold, BarlowCondensed_500Medium });
   useEffect(() => {
     // the phone's own opening picture never stays up for long: the opening screen takes over
     const id = setTimeout(() => SplashScreen.hideAsync().catch(() => {}), 2500);
@@ -202,6 +202,9 @@ function AppStack() {
         <Stack.Screen name="trip/film" options={{ title: 'Save as a video' }} />
         <Stack.Screen name="trip/part" options={{ title: 'Part of a journey' }} />
         <Stack.Screen name="trip/play" options={{ headerShown: false, animation: 'fade', ...noPad }} />
+      </Stack.Protected>
+      <Stack.Protected guard={LETS_GO}>
+        <Stack.Screen name="lets-go" options={{ title: '' }} />
       </Stack.Protected>
       <Stack.Protected guard={SHOW.workReport}>
         <Stack.Screen name="work-report/index" options={{ title: 'Work report' }} />

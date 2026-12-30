@@ -1,0 +1,7 @@
+# Stop a trip that is playing. Its controls step aside after a few seconds; a touch on the map brings them back
+appId: app.roadlesstravelled
+---
+- runFlow: { when: { notVisible: 'Pause' }, commands: [{ tapOn: { point: '80%, 40%', retryTapIfNoChange: false } }] }
+- extendedWaitUntil: { visible: 'Pause', timeout: 10000 }
+- tapOn: { text: 'Pause', retryTapIfNoChange: false }
+- extendedWaitUntil: { visible: 'Play', timeout: 10000 }

@@ -29,6 +29,7 @@ import { scenicPlaces } from '../../services/outings';
 import { Discovery, categoryOf, listDiscoveries } from '../../services/discoveries';
 import { getHere } from '../../services/exploreActions';
 import { directionsTo, showPlaceOnMap, openLiveMap } from '../../services/placeActions';
+import { LetsGoButton } from '../../components/LetsGoButton';
 import { PinButton } from '../../components/PinButton';
 import { placesNear } from '../../services/places';
 import { gemsNear, reportGem } from '../../services/gems';
@@ -273,6 +274,7 @@ function PlaceCard({ p, exact, saved, avoid }: { p: Near; exact: boolean; saved:
           <PinButton source={{ kind: 'place', place: p }} kind="primary" style={{ flex: 1 }} />
           <Button title="Directions" icon="navigate" size="sm" kind="secondary" style={{ flex: 1 }} onPress={() => directionsTo(p)} />
         </Row>
+        {p.source !== 'community' ? <LetsGoButton place={p} /> : null}
         {p.source !== 'community' ? (
           <Button title={SHOW.community ? 'Photos · add yours' : 'Photos'} icon="camera-outline" kind="ghost" size="sm" onPress={() => router.push({ pathname: '/place-photos', params: { p: placeParam(p) } })} />
         ) : null}

@@ -1,7 +1,7 @@
 import React, { forwardRef, useCallback, useEffect, useImperativeHandle, useRef, useState } from 'react';
 import { Keyboard, Platform, ScrollView, ScrollViewProps, TextInput, View } from 'react-native';
 
-export interface KeyboardScrollHandle { reveal: () => void }
+export interface KeyboardScrollHandle { reveal: () => void; top: () => void }
 
 /**
  * A scroll view that keeps what you're typing in view above the keyboard, on Android (where the
@@ -22,7 +22,7 @@ export const KeyboardScroll = forwardRef<KeyboardScrollHandle, ScrollViewProps &
       }, () => {});
     } catch { /* the field isn't inside this scroll view */ }
   }, []);
-  useImperativeHandle(ref, () => ({ reveal }), [reveal]);
+  useImperativeHandle(ref, () => ({ reveal, top: () => scroll.current?.scrollTo({ y: 0, animated: false }) }), [reveal]);
 
   useEffect(() => {
     const show = Keyboard.addListener(Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow', (e) => {
