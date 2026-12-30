@@ -119,6 +119,7 @@ test('the trail stops behind the marker, and never runs ahead of it while it sli
   const far = (l: LonLat[]) => haversine(l[l.length - 1], end);
   expect(far(behind([x(0), x(280), x(290), end], 27))).toBeCloseTo(27, 0);
   expect(far(behind([x(0), x(240), end], 27))).toBeCloseTo(60, 0); // sliding from 60 m back
+  expect(far(behind([x(0), x(280), x(290), end], 27, 100))).toBeCloseTo(127, 0); // the trip's line, before the trail
   expect(behind([x(299), end], 27)).toEqual([]);
   expect(behind([end], 27)).toEqual([]);
   const f = fadingTrail(behind([x(0), x(150), x(270), end], 27), 100);
@@ -127,7 +128,7 @@ test('the trail stops behind the marker, and never runs ahead of it while it sli
 test('on the map, routes and trails are drawn before the person, so nothing crosses them', () => {
   const src = (f: string): string => require('fs').readFileSync(require('path').join(__dirname, '../../components', f), 'utf8');
   const order = (s: string, ids: string[]) => ids.map((i) => { const n = s.indexOf(i); expect([i, n > 0]).toEqual([i, true]); return n; });
-  const map = order(src('ExploreMap.tsx'), ['id="rlt-explored"', 'id="rlt-route"', 'id="rlt-highlight"', 'id="rlt-track"', 'id="rlt-places"', '<PeopleLayers', '<MeMarker']);
+  const map = order(src('ExploreMap.tsx'), ['id="rlt-explored"', 'id="rlt-route"', 'id="rlt-highlight"', '<TrackLine', 'id="rlt-places"', '<PeopleLayers', '<MeMarker']);
   const s = src('MapPeople.tsx');
   const me = order(s.slice(s.indexOf('export function MeMarker')), ['id="rlt-me-trail-line"', 'id="rlt-me-steps"', 'id="rlt-me-ring-line"', '<Pad id="rlt-me"', 'id="rlt-me-vehicle"', 'id="rlt-me-walk"']);
   for (const l of [map, me]) expect(l).toEqual([...l].sort((a, b) => a - b));

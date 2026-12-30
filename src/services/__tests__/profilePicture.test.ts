@@ -128,7 +128,7 @@ describe('framing', () => {
   });
 });
 test('initials, readable writing, and a damaged saved choice', () => {
-  expect(['Alex Rivers', 'sam', '  ', 'Ana de la Cruz', 'émile', '李 雷', '🌻 Joy', undefined].map(C.initialsOf)).toEqual(['AR', 'S', '', 'AC', 'É', '李雷', 'J', '']);
+  expect(['Alex Rivers', 'sam', '  ', 'Ana de la Cruz', 'émile', '李 雷', '🌻 Joy', 'Explorer B (test)', undefined].map(C.initialsOf)).toEqual(['AR', 'S', '', 'AC', 'É', '李雷', 'J', 'EB', '']);
   expect([C.inkOn('#FFD23F'), C.inkOn('#8338EC')]).toEqual(['#1B2620', '#FFFFFF']);
   expect(C.readPicture({ use: 'photo', photo: '../../etc/x' })).toEqual({ use: 'emoji' });
   expect(C.readPicture({ use: 'emblem', emblem: 'spaceship' })).toEqual({ use: 'emoji' });

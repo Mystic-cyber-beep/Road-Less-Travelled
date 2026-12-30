@@ -22,7 +22,7 @@ export function readPicture(x: any): Picture | null {
 
 /** "Alex Rivers" → AR, "sam" → S, nothing → ''. */
 export function initialsOf(name: string | null | undefined): string {
-  const words = (name ?? '').trim().split(/\s+/).map((w) => w.match(/[\p{L}\p{N}]\p{M}*/u)?.[0] ?? '').filter(Boolean);
+  const words = (name ?? '').replace(/\(.*?\)/g, ' ').trim().split(/\s+/).map((w) => w.match(/[\p{L}\p{N}]\p{M}*/u)?.[0] ?? '').filter(Boolean);
   return (words.length > 1 ? words[0] + words[words.length - 1] : words[0] ?? '').toLocaleUpperCase();
 }
 

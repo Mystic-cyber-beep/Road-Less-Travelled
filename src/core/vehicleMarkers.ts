@@ -46,12 +46,12 @@ export const trailMetres = (zoom: number, lat: number): number => Math.min(450, 
 /**
  * The line without its newest bit. The marker slides to each new position, and its picture has a length:
  * a trail drawn right up to the newest point would run ahead of it, or across it. So the trail stops
- * where the marker is sliding from, or at its back edge, whichever is further back.
+ * where the marker is sliding from, or at its back edge, whichever is further back (and `moreM` before that).
  */
-export function behind(track: LonLat[], bodyM: number): LonLat[] {
+export function behind(track: LonLat[], bodyM: number, moreM = 0): LonLat[] {
   const n = track.length;
   if (n < 2) return [];
-  let left = Math.max(bodyM, Math.min(120, haversine(track[n - 2], track[n - 1])));
+  let left = Math.max(bodyM, Math.min(120, haversine(track[n - 2], track[n - 1]))) + moreM;
   for (let i = n - 1; i > 0; i--) {
     const d = haversine(track[i], track[i - 1]);
     if (d > left) {

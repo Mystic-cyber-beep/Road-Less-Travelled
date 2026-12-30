@@ -4,7 +4,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { AccessibilityInfo, AppState } from 'react-native';
 import { LonLat } from '../core/geo';
 import { LiveMember, LiveSession, memberLine, visible } from '../core/live';
-import { LastTrip, MeRec, QUIET_MS, Seen, meLook, stepSeen } from '../core/meOnMap';
+import { LastTrip, MeRec, QUIET_MS, Seen, WALKED_M, meLook, stepSeen } from '../core/meOnMap';
 import { MarkerId, Motion, accuracyRing, behind, fadingTrail, metresPerPoint, onFoot, spriteOf, stepMotion, trailMetres } from '../core/vehicleMarkers';
 import { ART, STEPS } from '../data/markerArt';
 import { useEye } from '../state/mapState';
@@ -56,6 +56,7 @@ const z = (...stops: number[]) => ['interpolate', ['linear'], ['zoom'], ...stops
 const DISC = z(7, 6, 10, 9, 13, 16, 17, 19);
 const FAR = 10; // zoomed out past this, everyone is a small dot
 const SIZE = z(10, 0.55, 13, 0.8, 16, 1, 18, 1.15);
+const PERSON = z(10, 0.7, 13, 0.95, 16, 1.2, 18, 1.35);
 const isDot = ['==', ['get', 'icon'], ''] as any;
 const DOTS = [0.01, 2.6];
 const NIB_AT = z(10, 0.6, 13, 1, 17, 1.15);
@@ -92,6 +93,26 @@ const Pad = ({ id }: { id: string }) => (
 // kept between maps, so opening another one doesn't forget that you'd parked and walked
 let seen: Seen | null = null;
 let last: { trip: LastTrip | null } | null = null;
+
+/** The line of the trip so far. It hands over to the puffs or footsteps before it reaches you, so they are never drawn on top of each other. */
+export function TrackLine({ track }: { track?: LonLat[] | null }) {
+  const t = useTheme();
+  const { trail } = useLook();
+  const eye = useEye();
+  const rec = useApp((s) => s.recording);
+  const data = useMemo((): GeoJSON.FeatureCollection => {
+    if (!track || track.length < 2) return emptyFC;
+    const lat = track[track.length - 1][1], onFootNow = !!rec && rec.activity !== 'walk' && seen?.key === rec.journeyId && seen.travel.as === 'walk';
+    const newest = trail && rec?.state === 'recording' && eye.zoom >= 13 ? Math.min(trailMetres(eye.zoom, lat), onFootNow ? WALKED_M : Infinity) : 0;
+    const line = behind(track, BODY * metresPerPoint(eye.zoom, lat), newest);
+    return line.length > 1 ? { type: 'FeatureCollection', features: [{ type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: line } }] } : emptyFC;
+  }, [track, trail, rec, eye.zoom]);
+  return (
+    <MapSource id="rlt-track" data={data}>
+      <Layer id="rlt-track-line" type="line" layout={{ 'line-cap': 'round', 'line-join': 'round' }} paint={{ 'line-color': t.record, 'line-width': 3, 'line-opacity': 0.8, 'line-dasharray': [2, 1.2] }} />
+    </MapSource>
+  );
+}
 
 /** You: your vehicle or walker facing your direction, how sure the GPS is, and puffs or footsteps along the road just travelled. */
 export function MeMarker() {
@@ -152,7 +173,7 @@ export function MeMarker() {
         <Layer id="rlt-me-trail-line" type="line" minzoom={12} filter={['==', ['get', 'walk'], 0] as any} layout={{ 'line-cap': 'round' }}
           paint={{ 'line-color': '#FFFFFF', 'line-opacity': ['get', 'o'] as any, 'line-width': 6, 'line-dasharray': DOTS }} />
         <Layer id="rlt-me-steps" type="symbol" minzoom={13} filter={['==', ['get', 'walk'], 1] as any}
-          layout={{ 'symbol-placement': 'line', 'symbol-spacing': 24, 'icon-image': ['get', 'icon'] as any, 'icon-size': 0.85, 'icon-allow-overlap': true, 'icon-ignore-placement': true }} paint={{ 'icon-opacity': ['get', 'o'] as any }} />
+          layout={{ 'symbol-placement': 'line', 'symbol-spacing': 24, 'icon-image': ['get', 'icon'] as any, 'icon-size': 1, 'icon-allow-overlap': true, 'icon-ignore-placement': true }} paint={{ 'icon-opacity': ['get', 'o'] as any }} />
       </MapSource>
       <MapSource id="rlt-me-ring" data={ring}>
         <Layer id="rlt-me-ring-fill" type="fill" paint={{ 'fill-color': me.color, 'fill-opacity': 0.14 }} />
@@ -168,7 +189,7 @@ export function MeMarker() {
         <Layer id="rlt-me-vehicle" type="symbol" minzoom={FAR} filter={['all', ['!=', ['get', 'icon'], ''], ['==', ['get', 'walk'], 0]] as any}
           layout={{ 'icon-image': ['get', 'icon'] as any, 'icon-size': SIZE, 'icon-rotate': ['get', 'turn'] as any, 'icon-rotation-alignment': 'map', 'icon-allow-overlap': true, 'icon-ignore-placement': true }} paint={{ 'icon-opacity': ['get', 'o'] as any }} />
         <Layer id="rlt-me-walk" type="symbol" minzoom={FAR} filter={['==', ['get', 'walk'], 1] as any}
-          layout={{ 'icon-image': ['get', 'icon'] as any, 'icon-size': SIZE, 'icon-offset': [0, -9], 'icon-rotation-alignment': 'viewport', 'icon-allow-overlap': true, 'icon-ignore-placement': true }} paint={{ 'icon-opacity': ['get', 'o'] as any }} />
+          layout={{ 'icon-image': ['get', 'icon'] as any, 'icon-size': PERSON, 'icon-offset': [0, -9], 'icon-rotation-alignment': 'viewport', 'icon-allow-overlap': true, 'icon-ignore-placement': true }} paint={{ 'icon-opacity': ['get', 'o'] as any }} />
       </MapSource>
     </>
   );
@@ -213,7 +234,7 @@ export function PeopleLayers({ sessions, now, onPress }: { sessions: LiveSession
       <MapSource id="rlt-people-trails" data={trails}>
         <Layer id="rlt-people-trail" type="line" minzoom={11} filter={['==', ['get', 'walk'], 0] as any} layout={{ 'line-cap': 'round' }} paint={{ 'line-color': ['get', 'color'] as any, 'line-opacity': ['get', 'o'] as any, 'line-width': 5, 'line-dasharray': DOTS }} />
         <Layer id="rlt-people-steps" type="symbol" minzoom={13} filter={['==', ['get', 'walk'], 1] as any}
-          layout={{ 'symbol-placement': 'line', 'symbol-spacing': 24, 'icon-image': ['get', 'icon'] as any, 'icon-size': 0.85, 'icon-allow-overlap': true, 'icon-ignore-placement': true }} paint={{ 'icon-opacity': ['get', 'o'] as any }} />
+          layout={{ 'symbol-placement': 'line', 'symbol-spacing': 24, 'icon-image': ['get', 'icon'] as any, 'icon-size': 1, 'icon-allow-overlap': true, 'icon-ignore-placement': true }} paint={{ 'icon-opacity': ['get', 'o'] as any }} />
       </MapSource>
       <MapSource id="rlt-people-rings" data={rings}>
         <Layer id="rlt-people-ring" type="fill" paint={{ 'fill-color': ['get', 'color'] as any, 'fill-opacity': 0.13 }} />
@@ -238,7 +259,7 @@ export function PeopleLayers({ sessions, now, onPress }: { sessions: LiveSession
         <Layer id="rlt-people-vehicle" type="symbol" minzoom={FAR} filter={['all', ['!=', ['get', 'icon'], ''], ['==', ['get', 'walk'], 0]] as any}
           layout={{ 'icon-image': ['get', 'icon'] as any, 'icon-size': SIZE, 'icon-rotate': ['get', 'turn'] as any, 'icon-rotation-alignment': 'map', 'icon-allow-overlap': true, 'icon-ignore-placement': true }} paint={{ 'icon-opacity': ['get', 'o'] as any }} />
         <Layer id="rlt-people-walk" type="symbol" minzoom={FAR} filter={['==', ['get', 'walk'], 1] as any}
-          layout={{ 'icon-image': ['get', 'icon'] as any, 'icon-size': SIZE, 'icon-offset': [0, -9], 'icon-rotation-alignment': 'viewport', 'icon-allow-overlap': true, 'icon-ignore-placement': true }} paint={{ 'icon-opacity': ['get', 'o'] as any }} />
+          layout={{ 'icon-image': ['get', 'icon'] as any, 'icon-size': PERSON, 'icon-offset': [0, -9], 'icon-rotation-alignment': 'viewport', 'icon-allow-overlap': true, 'icon-ignore-placement': true }} paint={{ 'icon-opacity': ['get', 'o'] as any }} />
         {/* names collapse zoomed out; how old it is appears closer in */}
         <Layer id="rlt-people-name" type="symbol" minzoom={8} maxzoom={12}
           layout={{ 'text-field': ['get', 'name'] as any, 'text-font': ['Noto Sans Bold'], 'text-size': 12.5, 'text-anchor': 'top', 'text-offset': [0, 1.7], 'text-optional': true }}

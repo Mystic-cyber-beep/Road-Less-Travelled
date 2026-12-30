@@ -20,7 +20,7 @@ const STEPS_MS = 10_000;
 /** With no new position for this long, nothing on the map pretends to be moving. */
 export const QUIET_MS = 12_000;
 /** After parking and walking, at least this much of the way behind you was certainly walked (see stepTravel). */
-const WALKED_M = 60;
+export const WALKED_M = 60;
 
 const known = (r: MeRec | null): r is MeRec => !!r && !r.checking;
 
