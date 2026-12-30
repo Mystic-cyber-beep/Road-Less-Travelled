@@ -28,7 +28,7 @@ export function CloserCard({ origin, onFirst }: { origin: LonLat | null; /** the
       <Pressable onPress={() => router.push('/closer')} accessibilityRole="button" accessibilityLabel={c ? `Closer than you think. ${name}. ${c.when}. Not on your map yet` : 'Closer than you think. Places near you to see'}
         style={({ pressed }) => [{ gap: 14 }, pressed && { opacity: 0.88 }]}>
         <T variant="display">Closer than you think</T>
-        {c ? <Postcard inButton name={name} width={width - 32} ratio={0.78} photo={{ src: c.photo.asset ?? c.photo.uri!, credit: c.photo.credit }} town={`${c.when}. Not on your map yet`} onPhotoFailed={() => setBroken(c.place.id)} />
+        {c ? <Postcard inButton name={name} width={width - 32} ratio={0.78} photo={c.photo ? { src: c.photo.asset ?? c.photo.uri!, credit: c.photo.credit } : null} town={`${c.when}. Not on your map yet`} onPhotoFailed={() => setBroken(c.place.id)} />
           : <T style={{ fontWeight: '700' }}>Places near you that aren’t on your map yet</T>}
       </Pressable>
       <Pressable onPress={() => router.push('/new-street')} accessibilityRole="button" accessibilityLabel="Find a street you’ve never been down" accessibilityHint="On foot or a short drive, from where you are"
