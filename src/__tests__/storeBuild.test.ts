@@ -25,7 +25,7 @@ describe('the version for the stores', () => {
     expect(screens.filter((s) => /(^|\/)live(\/|$)/.test(s)).filter((s) => !closed('live').includes(s))).toEqual([]);
     expect(screens.filter((s) => /^(gems|gem-submit|photo-add|post-|route)/.test(s) || s === 'pins/shared').filter((s) => !closed('community').includes(s))).toEqual([]);
     expect(screens.filter((s) => /^trip\//.test(s)).sort()).toEqual(closed('trips').sort());
-    expect(read('src/app/(tabs)/journeys.tsx')).toMatch(/SHOW\.trips \? \(\s*<Pressable onPress=\{\(\) => router\.push\('\/trip'\)/);
+    expect(read('src/app/(tabs)/journeys.tsx')).toMatch(/SHOW\.trips \? \(\s*<Pressable (testID="journeys-trips" )?onPress=\{\(\) => router\.push\('\/trip'\)/);
     // playing a day, or one journey, from Journeys: every way in is behind the same switch
     for (const f of ['src/app/(tabs)/journeys.tsx', 'src/app/journey/[id].tsx']) {
       const ways = read(f).split("'/trip/play'");
