@@ -66,9 +66,9 @@ export default function ScenicDrives() {
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
         {FILTERS.map((f) => (
           <Pressable key={f.k} onPress={() => setFilter(f.k)} accessibilityRole="radio" accessibilityState={{ selected: filter === f.k }} accessibilityLabel={f.label}
-            style={{ flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, paddingVertical: 6, minHeight: 44, borderRadius: radius.pill, backgroundColor: filter === f.k ? t.header : t.card, borderWidth: 1, borderColor: filter === f.k ? t.header : t.border }}>
-            <Ionicons name={f.icon as any} size={15} color={filter === f.k ? t.headerText : t.muted} />
-            <T variant="small" style={{ fontWeight: '800', color: filter === f.k ? t.headerText : t.text }}>{f.label}</T>
+            style={{ flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, paddingVertical: 6, minHeight: 44, borderRadius: radius.pill, backgroundColor: filter === f.k ? t.primary : t.card, borderWidth: 1, borderColor: filter === f.k ? t.primary : t.border }}>
+            <Ionicons name={f.icon as any} size={15} color={filter === f.k ? t.primaryText : t.muted} />
+            <T variant="small" style={{ fontWeight: '800', color: filter === f.k ? t.primaryText : t.text }}>{f.label}</T>
           </Pressable>
         ))}
       </ScrollView>

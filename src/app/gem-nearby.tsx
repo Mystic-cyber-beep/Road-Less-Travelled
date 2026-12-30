@@ -123,9 +123,9 @@ function Chip({ on, label, icon, onPress, toggle }: { on: boolean; label: string
   const t = useTheme();
   return (
     <Pressable onPress={onPress} accessibilityRole={toggle ? 'button' : 'radio'} accessibilityState={toggle ? undefined : { selected: on }} accessibilityLabel={toggle ?? label}
-      style={{ flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, paddingVertical: 6, minHeight: 44, borderRadius: radius.pill, backgroundColor: on ? t.header : t.card, borderWidth: 1, borderColor: on ? t.header : t.border }}>
-      <Ionicons name={icon as any} size={15} color={on ? t.headerText : t.muted} />
-      <T variant="small" style={{ fontWeight: '800', color: on ? t.headerText : t.text }}>{label}</T>
+      style={{ flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, paddingVertical: 6, minHeight: 44, borderRadius: radius.pill, backgroundColor: on ? t.primary : t.card, borderWidth: 1, borderColor: on ? t.primary : t.border }}>
+      <Ionicons name={icon as any} size={15} color={on ? t.primaryText : t.muted} />
+      <T variant="small" style={{ fontWeight: '800', color: on ? t.primaryText : t.text }}>{label}</T>
     </Pressable>
   );
 }
