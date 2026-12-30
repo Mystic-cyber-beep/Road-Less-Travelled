@@ -44,5 +44,6 @@ test('someone who had turned the old alerts off in Android’s settings keeps th
 });
 test('nothing else in the app sends one around these limits', () => {
   const found = execSync("grep -rlE 'scheduleNotificationAsync|presentNotificationAsync|NotificationManagerCompat|getExpoPushToken|getDevicePushToken' src modules --include=*.ts --include=*.tsx --include=*.kt --include=*.swift || true", { encoding: 'utf8' });
-  expect(found.split('\n').filter((f) => f && !f.includes('__tests__') && !f.includes('node_modules'))).toEqual(['src/services/notices.ts']);
+  // howLong.ts: the one reminder someone switches on themselves, for the time they chose
+  expect(found.split('\n').filter((f) => f && !f.includes('__tests__') && !f.includes('node_modules')).sort()).toEqual(['src/services/howLong.ts', 'src/services/notices.ts']);
 });
