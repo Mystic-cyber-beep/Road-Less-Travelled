@@ -20,13 +20,13 @@ env:
   EXPO_PUBLIC_SAMPLE_DATA: '1'
   RLT_BUILD_NUMBER: ${{ github.run_number }}
   # "[pictures]" in the commit message: only take the store pictures (tools/live-test/pictures.sh)
-  # "[trips]": only My Trips, after setting the app up
+  # "[trips]": only My Trips, after setting the app up. "[iphone trips]": Home and My Trips, on the iPhone only
   # "[iphone store]": only the version for the stores, on the iPhone, when that is all that's left to check
-  ONLY: ${{ contains(github.event.head_commit.message, '[pictures]') && 'pictures' || contains(github.event.head_commit.message, '[iphone store]') && 'store' || contains(github.event.head_commit.message, '[trips]') && '19-trips' || '' }}
+  ONLY: ${{ contains(github.event.head_commit.message, '[pictures]') && 'pictures' || contains(github.event.head_commit.message, '[iphone store]') && 'store' || contains(github.event.head_commit.message, '[iphone trips]') && '16-home 19-trips' || contains(github.event.head_commit.message, '[trips]') && '19-trips' || '' }}
 
 jobs:
   android:
-    if: ${{ !contains(github.event.head_commit.message, '[iphone store]') }}
+    if: ${{ !contains(github.event.head_commit.message, '[iphone store]') && !contains(github.event.head_commit.message, '[iphone trips]') }}
     runs-on: ubuntu-latest
     timeout-minutes: 160
     services:

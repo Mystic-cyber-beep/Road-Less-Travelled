@@ -45,12 +45,12 @@ FROM=$(cat "$OUT/stopped-at" 2>/dev/null); rm -f "$OUT/stopped-at"
 stopped() { echo "The pretend phone itself stopped during $1${FROM:+, for the second time}" | tee -a "$OUT/results.txt"; [ -n "$FROM" ] || echo "$1" > "$OUT/stopped-at"; kill $FEED $SRV $LOG 2>/dev/null; exit 1; }
 STORE=$(ls -d "$(dirname "$APP")"/store/*.a[p][pk]* 2>/dev/null | head -1)
 # ONLY=pictures: just the store pictures, without the whole walkthrough. ONLY=store: just the version for the stores.
-# ONLY=19-trips: just that part, after setting the app up
+# ONLY='16-home 19-trips': just those parts, after setting the app up
 if [ "${ONLY:-}" != pictures ]; then
 for f in "$HERE"/flows/[0-9]*.yaml; do
   n=$(basename "$f" .yaml)
   [ "${ONLY:-}" = store ] && break
-  [[ "${ONLY:-}" = [0-9]* ]] && [ "$n" != 00-setup ] && [ "$n" != "$ONLY" ] && continue
+  [[ "${ONLY:-}" = [0-9]* ]] && [ "$n" != 00-setup ] && [[ " $ONLY " != *" $n "* ]] && continue
   [ -n "$FROM" ] && [ "$n" != 00-setup ] && { [ "$FROM" = 17-update ] || [[ "$n" < "$FROM" ]]; } && continue # passed or failed on the first phone
   T0=$(date +%s); AGAIN=
   for try in 1 2; do

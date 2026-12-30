@@ -52,6 +52,8 @@ appId: app.roadlesstravelled
 - runFlow: { file: go.yaml, env: { LINK: 'roadlesstravelled:///discoveries' } }
 - takeScreenshot: 16-reef-discover
 - runFlow: { file: go.yaml, env: { LINK: 'roadlesstravelled:///profile' } }
+# Profile may still be part-way down, past the colours: up to them first
+- scrollUntilVisible: { element: 'Forest colours.*', direction: UP, centerElement: true, timeout: 20000, optional: true }
 - scrollUntilVisible: { element: 'Forest colours.*', direction: DOWN, centerElement: true, timeout: 60000 }
 - tapOn: 'Forest colours.*'
 - runFlow: clear.yaml
