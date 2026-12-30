@@ -30,7 +30,7 @@ export default function SettingsPage() {
   return (
     <View style={{ flex: 1, backgroundColor: t.bg }}>
       <ScrollView contentContainerStyle={{ paddingBottom: insets.bottom + 40 }} keyboardShouldPersistTaps="handled">
-        <ScreenHeader plain title={title} right={<SquareButton icon="close" label="Back to Profile" onPress={() => (router.canGoBack() ? router.back() : router.replace('/profile'))} />} />
+        <ScreenHeader plain title={title} right={<SquareButton icon="close" label="Back to Profile" onPress={() => (router.canGoBack() ? router.back() : router.dismissTo('/profile'))} />} />
         <View style={{ paddingHorizontal: 20, paddingTop: 10, gap: 4 }}><Body /></View>
       </ScrollView>
       <StatusShield plain />
