@@ -5,6 +5,7 @@
 appId: app.roadlesstravelled
 ---
 - runFlow: warm-up.yaml
+- runScript: { file: step.js, env: { STEP: 'nav-new' } }
 - runScript: { file: step.js, env: { STEP: 'me?from=-34.9285,138.5999' } }
 - runFlow: clear.yaml
 - runFlow: to-map.yaml

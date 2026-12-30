@@ -201,3 +201,7 @@ export function simplify(coords: LonLat[], tolerance: number): LonLat[] {
   }
   return coords.filter((_, k) => keep[k]);
 }
+
+const WINDS = ['north', 'north-east', 'east', 'south-east', 'south', 'south-west', 'west', 'north-west'];
+/** "south-west", for a direction in degrees. */
+export const compassWord = (deg: number): string => WINDS[Math.round((((deg % 360) + 360) % 360) / 45) % 8];

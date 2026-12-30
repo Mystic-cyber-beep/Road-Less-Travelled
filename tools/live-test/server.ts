@@ -66,7 +66,8 @@ const log: string[] = [];
    * made-up car drives exactly that; asked to, it takes a wrong turn and carries on down that road until there's a new route.
    */
   type Said = { what: string; t: number; front: boolean; [k: string]: any };
-  const nav = { told: [] as Said[], path: [] as P[], routes: 0, wrong: [] as { at: number; line: P[] }[] | null, mode: 'waiting' as 'waiting' | 'route' | 'wrong' | 'there', speed: 0, driven: 0, along: 0, miss: false, signal: true, noSignalRoutes: 0, wrongAt: 0, newAfter: null as number | null, stoodStill: 0, todo: [] as string[] };
+  const afresh = () => ({ told: [] as Said[], path: [] as P[], routes: 0, wrong: [] as { at: number; line: P[] }[] | null, mode: 'waiting' as 'waiting' | 'route' | 'wrong' | 'there', speed: 0, driven: 0, along: 0, miss: false, signal: true, noSignalRoutes: 0, wrongAt: 0, newAfter: null as number | null, stoodStill: 0, todo: [] as string[] });
+  const nav = afresh();
   const metres = (a: P, b: P) => Math.hypot((b[0] - a[0]) * 111_320 * Math.cos((a[1] * Math.PI) / 180), (b[1] - a[1]) * 110_900);
   const from = (line: P[]): P[] => { // carry on from where the car is, along this
     let best = 0; line.forEach((p, i) => { if (i < 40 && metres(p, mine.at) < metres(line[best], mine.at)) best = i; });
@@ -110,6 +111,7 @@ const log: string[] = [];
 
   const does: Record<string, (q: URLSearchParams, body?: any) => Promise<any>> = {
     'nav-told': async (_, body) => { hear(body ?? []); return { ok: true }; },
+    'nav-new': async () => { Object.assign(nav, afresh()); return { ok: true }; },
     nav: async () => navNow(),
     'nav-lines': async () => nav.told.filter((e) => e.what === 'said').map((e) => ({ t: e.t, front: e.front, line: e.line })),
     'nav-drive': async (q) => { nav.speed = Number(q.get('speed') ?? 18); if (nav.mode === 'waiting') { if (!nav.path.length) throw new Error('the app has given no route'); nav.mode = 'route'; } return navNow(); },

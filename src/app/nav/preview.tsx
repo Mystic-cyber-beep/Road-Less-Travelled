@@ -4,12 +4,14 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ScrollView, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { GuideMap, useGuidePoster } from '../../components/GuideMap';
+import { ClosedFirst } from '../../components/ClosedFirst';
 import { useStatusBar } from '../../components/brand';
 import { Button, Chip, IconButton, Row, T, ToggleRow } from '../../components/ui';
 import { LonLat } from '../../core/geo';
 import { Route, planOf, awayWords, factWords, turnWords } from '../../core/navigation';
 import { Place } from '../../core/places';
 import { arrivalFor } from '../../services/curation';
+import { closureFor } from '../../services/closures';
 import { getHere, noLocationReason } from '../../services/exploreActions';
 import { Trip, startGuidance, whyNoRoute } from '../../services/guidance';
 import { openDirections } from '../../services/navigation';
@@ -32,7 +34,7 @@ export default function RoutePreview() {
   const insets = useSafeAreaInsets();
   const onMap = useApp((s) => s.destination);
   // "Take me there" says where; otherwise the place chosen on the map
-  const q = useLocalSearchParams<{ lat?: string; lon?: string; name?: string; walk?: string; arrival?: string; place?: string }>();
+  const q = useLocalSearchParams<{ lat?: string; lon?: string; name?: string; walk?: string; arrival?: string; place?: string; now?: string }>();
   const chosen = useMemo((): { name: string; detail?: string; lonlat: LonLat; arrival?: string } | null => {
     const at: LonLat = [Number(q.lon ?? NaN), Number(q.lat ?? NaN)];
     return realPlace(at) ? { name: q.name || 'the place you chose', lonlat: at, arrival: q.arrival } : onMap;
@@ -62,6 +64,12 @@ export default function RoutePreview() {
     const a = arrivalFor({ id: `geo:${chosen.lonlat.join()}`, kind: 'area' as Place['kind'], name: chosen.name, lonlat: chosen.lonlat, source: 'osm', info: {} });
     return { name: chosen.name, to: (a?.lonlat ?? chosen.lonlat) as LonLat, ...(a ? { arrival: a.label } : {}), walk };
   }, [chosen, walk]);
+
+  // closed by its own official page: that is said before any way there is
+  const shut = useMemo(() => (chosen ? closureFor(place ?? { id: `at:${chosen.lonlat.join()}`, name: chosen.name, lonlat: chosen.lonlat }) : null), [chosen, place]);
+  // "Walk from here", pressed on arriving: they have asked already, and working it out here tells nobody
+  const findNow = useRef<(() => void) | null>(null);
+  useEffect(() => { if (q.now === '1' && !shut && by?.onPhone) findNow.current?.(); }, []);
 
   if (locked) return (
     <View style={{ flex: 1, backgroundColor: t.bg, justifyContent: 'center', padding: 28, gap: 16 }}>
@@ -93,6 +101,7 @@ export default function RoutePreview() {
       if (!c.signal.aborted) setRoute(r);
     } catch (e) { if (!c.signal.aborted) setProblem(whyNoRoute(e, by, walk)); } finally { if (!c.signal.aborted) { setBusy(false); setGot(null); } }
   };
+  findNow.current = () => find();
   const plan = route ? planOf(route, trip.to) : null, top = Math.round(height * 0.44);
   const facts = route ? [route.unsealed ? `${route.unsealed < 950 ? fmtShort(Math.round(route.unsealed / 50) * 50) : fmtKm(route.unsealed)} unsealed` : null, prefs.fresh && route.fresh != null ? `${fmtKm(route.fresh)} you’ve never been on` : null].filter(Boolean).join(' · ') : '';
   const others = route ? factWords({ about: route.about?.filter((f) => f !== 'unsealed') }) : null;
@@ -106,6 +115,7 @@ export default function RoutePreview() {
           <T variant="hero">{trip.name}</T>
           {trip.arrival || chosen.detail ? <T variant="small">{trip.arrival ? `Arriving at: ${trip.arrival}` : chosen.detail}</T> : null}
         </View>
+        {shut ? <ClosedFirst shut={shut} /> : null}
         {route ? (
           <View accessible style={{ gap: 2 }}>
             <T variant="displaySm">About {fmtDuration(route.duration * 1000)} · {fmtKm(route.distance)}</T>
@@ -114,11 +124,11 @@ export default function RoutePreview() {
             {route.note ? <T variant="small">{route.note}</T> : null}
           </View>
         ) : null}
-        <Row gap={8} style={{ flexWrap: 'wrap' }}>
+        {shut ? null : <Row gap={8} style={{ flexWrap: 'wrap' }}>
           <Chip big icon="car" label="Drive" selected={!walk} onPress={() => go(false)} /><Chip big icon="walk" label="Walk" selected={walk} onPress={() => go(true)} />
           {by?.onPhone ? <Chip big icon="sparkles" label="Roads I’ve never been on" selected={!!prefs.fresh} onPress={() => like({ ...prefs, fresh: !prefs.fresh })} /> : null}
           {by?.onPhone && !walk ? <Chip big icon="trail-sign" label="Dirt roads welcome" selected={!!prefs.dirt} onPress={() => like({ ...prefs, dirt: !prefs.dirt })} /> : null}
-        </Row>
+        </Row>}
         {prefs.dirt && !walk ? <T variant="small">Dirt can be rough, or closed after rain. The map can’t see today’s surface, so turn back if it doesn’t suit your car.</T> : null}
         {route ? <Button title="Start" icon="navigate" size="lg" onPress={() => { startGuidance({ ...trip, prefs, ...(place ? { place } : {}) }, route, { by, auto }); router.push('/nav/guide'); }} /> : null}
         {route ? (
@@ -132,9 +142,9 @@ export default function RoutePreview() {
             )) : null}
           </View>
         ) : null}
-        {!by ? <T>{whyNoRoute(new NoRoute('nobody'))} Your maps app can.</T> : null}
+        {!by && !shut ? <T>{whyNoRoute(new NoRoute('nobody'))} Your maps app can.</T> : null}
         {problem ? <View accessibilityLiveRegion="polite"><T color={t.danger}>{problem} Your maps app may still have the way.</T></View> : null}
-        {by && !route ? (
+        {by && !route && !shut ? (
           <View style={{ gap: 6 }}>
             <Button title={problem ? 'Try again' : 'Show the route'} icon="map" size="lg" loading={busy} onPress={() => find()} />
             {got ? <T variant="small">{got}</T> : null}
@@ -156,7 +166,7 @@ export default function RoutePreview() {
           hasVoice() ? 'Directions are spoken by your phone and the screen stays on, which uses battery.' : 'This build has no voice yet. The screen stays on, which uses battery.',
           route ? `Route by ${route.by}. ${route.credit}.` : 'Map © OpenStreetMap contributors.',
         ].filter(Boolean).map((x) => <T key={x} variant="small">{x}</T>)}</View> : null}
-        <Button title="Open in Waze, Google or Apple" icon="open-outline" kind="secondary" onPress={() => { openDirections(trip.to, { ask: true, elsewhere: true, walk, names: [trip.name] }); }} />
+        {shut ? null : <Button title="Open in Waze, Google or Apple" icon="open-outline" kind="secondary" onPress={() => { openDirections(trip.to, { ask: true, elsewhere: true, walk, names: [trip.name] }); }} />}
       </ScrollView>
     </View>
   );
