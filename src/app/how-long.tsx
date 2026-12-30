@@ -1,3 +1,4 @@
+import { Image } from 'expo-image';
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
@@ -126,26 +127,38 @@ const Link = ({ t, title, onPress }: { t: Theme; title: string; onPress: () => v
 );
 
 function FitCard({ f, deadline, width, tall, on, onRemind }: { f: Fits; deadline: number; width: number; tall: number; on: boolean; onRemind: (on: boolean) => void }) {
-  const t = useTheme(), [more, setMore] = useState(false), [shown, setShown] = useState<Shown>(f.photo ? 'photo' : 'drawn'), [box, setBox] = useState(tall), [words, setWords] = useState(tall * 0.45), b = useBehind(f.photo, shown);
-  const { gem, photo } = f, name = gem.place.name ?? '', p = gem.fit.parts, at = clock(headBack(f, deadline));
+  const t = useTheme(), [more, setMore] = useState(false), [shown, setShown] = useState<Shown>('drawn'), [broken, setBroken] = useState(false), photo = broken ? null : f.photo, [box, setBox] = useState(tall), [words, setWords] = useState(tall * 0.45), b = useBehind(photo, photo ? 'photo' : shown);
+  const { gem } = f, name = gem.place.name ?? '', p = gem.fit.parts, at = clock(headBack(f, deadline));
   const parts = [`${fmtBudget(p.drive)} driving${gem.place.route ? ', the road itself included' : ''}`, p.walk ? `${fmtBudget(p.walk)} walking` : '', p.stay ? `${fmtBudget(p.stay)} to look around` : ''].filter(Boolean).join(', ');
+  // on a poster these are across the picture; under a photo they are on the card, because nothing is written on photos
+  const told = (ink: string, strong: string) => (
+    <>
+      <View accessible accessibilityRole="header" accessibilityLabel={`${name}. About ${roughly(gem.fit.totalMin)} in all. ${f.line}`} style={{ gap: 6 }}>
+        <T cap={1.4} style={{ color: strong, fontWeight: '800', fontSize: 17 }}>{`About ${roughly(gem.fit.totalMin)} in all${f.dark ? ', in the dark' : ''}`}</T>
+        <BigTitle color={ink} max={52} width={width - 36}>{name}</BigTitle>
+        <T cap={1.7} style={{ color: ink, fontSize: 16, lineHeight: 22, fontWeight: '600' }}>{f.line}</T>
+      </View>
+      {photo ? null : <AddFirstPhoto place={gem.place} />}
+      <Pressable disabled={!b.link} onPress={() => b.link && Linking.openURL(b.link).catch(() => {})} accessibilityRole={b.link ? 'link' : 'text'} accessibilityLabel={`${b.credit}${b.linkLabel}`} style={{ minHeight: 48, justifyContent: 'center' }}>
+        <T cap={1.4} style={{ color: ink, fontSize: 11.5, lineHeight: 15 }}>{b.credit}</T>
+      </Pressable>
+    </>
+  );
   return (
     <View style={{ borderRadius: 26, overflow: 'hidden', backgroundColor: t.card }}>
-      <View onLayout={(e) => setBox(Math.round(e.nativeEvent.layout.height))} style={{ minHeight: tall, justifyContent: 'flex-end' }}>
-        <PictureBehind place={gem.place} photo={photo} width={width} height={box} spot={spotAbove(box, words)} onShown={setShown} />
-        <WordShade shade={b.shade} shown={shown} height={box} words={words} />
-        <View onLayout={(e) => setWords(Math.round(e.nativeEvent.layout.height))} style={{ marginTop: 170, padding: 18, gap: 8 }}>
-          <View accessible accessibilityRole="header" accessibilityLabel={`${name}. About ${roughly(gem.fit.totalMin)} in all. ${f.line}`} style={{ gap: 6 }}>
-            <T cap={1.4} style={{ color: '#fff', fontWeight: '800', fontSize: 17 }}>{`About ${roughly(gem.fit.totalMin)} in all${f.dark ? ', in the dark' : ''}`}</T>
-            <BigTitle color="#fff" max={52} width={width - 36}>{name}</BigTitle>
-            <T cap={1.7} style={{ color: '#fff', fontSize: 16, lineHeight: 22, fontWeight: '600' }}>{f.line}</T>
-          </View>
-          {photo ? null : <AddFirstPhoto place={gem.place} />}
-          <Pressable disabled={!b.link} onPress={() => b.link && Linking.openURL(b.link).catch(() => {})} accessibilityRole={b.link ? 'link' : 'text'} accessibilityLabel={`${b.credit}${b.linkLabel}`} style={{ minHeight: 48, justifyContent: 'center' }}>
-            <T cap={1.4} style={{ color: '#fff', fontSize: 11.5, lineHeight: 15 }}>{b.credit}</T>
-          </Pressable>
+      {photo ? (
+        <View>
+          <Image source={photo.asset ?? { uri: photo.uri }} style={{ width, height: Math.round(tall * 0.62) }} contentFit="cover" cachePolicy="disk" transition={200} onError={() => setBroken(true)}
+            accessible accessibilityRole="image" accessibilityLabel={`Photo of ${name}${photo.caption ? `. ${photo.caption}` : ''}`} />
+          <View style={{ paddingHorizontal: 18, paddingTop: 16, gap: 8 }}>{told(t.text, t.primary)}</View>
         </View>
-      </View>
+      ) : (
+        <View onLayout={(e) => setBox(Math.round(e.nativeEvent.layout.height))} style={{ minHeight: tall, justifyContent: 'flex-end' }}>
+          <PictureBehind place={gem.place} photo={null} width={width} height={box} spot={spotAbove(box, words)} onShown={setShown} />
+          <WordShade shade={b.shade} shown={shown} height={box} words={words} />
+          <View onLayout={(e) => setWords(Math.round(e.nativeEvent.layout.height))} style={{ marginTop: 170, padding: 18, gap: 8 }}>{told('#fff', '#fff')}</View>
+        </View>
+      )}
       <View style={{ padding: 14, gap: 6 }}>
         <Pressable onPress={() => (gem.arrival && !gem.place.route ? openDirections(gem.arrival.lonlat, { names: [name], arrival: gem.arrival.label, place: placeParam(gem.place) }) : directionsTo(gem.place))} accessibilityRole="button" accessibilityLabel={`Take me there: ${name}`} accessibilityHint="Opens directions in your maps app"
           style={({ pressed }) => [{ minHeight: 60, borderRadius: 18, backgroundColor: t.cta, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 10, padding: 10 }, pressed && { opacity: 0.88 }]}>
