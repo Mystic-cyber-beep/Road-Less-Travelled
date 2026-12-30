@@ -53,6 +53,30 @@ Do the whole table, then swap phones' roles (Savannah starts, Kara joins) and do
 
 **Stop the whole test if** someone still shows after Stop, the wrong person can see you, or a journey is lost.
 
+## Where the server could live: one decision (30 December, evening)
+
+The free Supabase account already has its two active projects, so the separate empty one can't be made for $0.
+
+| Option | Cost | Works on a drive? | Risk |
+| --- | --- | --- | --- |
+| **A. Add-on inside the app's own server (recommended)** | $0 | Yes | It sits beside the family's backup. Everything below is about making that safe |
+| B. A server on a computer at home | $0, plus that computer left on | Only with a private network on every phone | Most to set up, most to go wrong, opens a way into a home computer |
+| C. A paid third project | A monthly fee: check the price before choosing | Yes | Cleanest separation. Costs money |
+
+**Why A:** it is what the finished app needs anyway, so the test tries the real thing. Proven on a computer with made-up people
+(`supabase/livefamily/prove.sh`): adding it left every existing table, rule and row exactly as it was; it arrives switched off;
+**only people named one by one can use it, so no child can, even with a link**; two hours at most; one off switch; and taking it out left the
+database identical to the start.
+
+**Not proven, and checked first if Kara says yes:** that the live server matches the copy tested here. The free plan has no automatic
+restore, so a full copy of the family's data is made and test-restored **before** anything is added. A fault could still affect the
+family's server while it is being added. Each person also needs a build with sharing in it: the Samsung's can come straight from here,
+the iPhone's is a new private upload and needs its own yes.
+
+**Order, if yes:** full copy and test restore → compare the live server's set-up → `20261228_live_sharing.sql` → `trial.sql` → name Kara and
+Savannah → `prove`-style checks → switch on for the test → `off.sql` straight afterwards.
+Until then nothing is applied, and `schema.sql` must not be re-run after it without checking who can call the helpers.
+
 ## What Kara has said yes to, and what is left
 
 | Question | Answer | Cost and risk |
@@ -60,7 +84,7 @@ Do the whole table, then swap phones' roles (Savannah starts, Kara joins) and do
 | A free, separate test server? | **Yes, 14:10.** | $0. Supabase says a person gets two active free projects. If it asks for money, stop. Risk: two adults' latest positions sit there during the test. |
 | A test version for the Samsung? | **Yes, 14:10.** | $0. We suggest it goes **over your normal app**, not beside it (why: below). Risk: a fault could affect your real app, so back up first. |
 | One extra iPhone upload to private TestFlight? | **Yes, 14:10**, for testing. | No extra fee, and no new Apple registration. Risk: it needs Apple's beta review, and it becomes the newest version offered to every tester in the group it is given to. |
-| **Still to do: make one empty Supabase project** and give access to that project only | Waiting on Kara | $0 |
+| ~~Make one empty Supabase project~~ | Not possible for $0: both free places are taken | See the decision above |
 
 ---
 

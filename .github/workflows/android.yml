@@ -52,6 +52,8 @@ jobs:
       - uses: actions/checkout@v4
       - name: Row-level security tests for the backup/family server
         run: bash supabase/tests/run.sh
+      - name: Live sharing beside the family's data changes nothing, and comes out again (made-up data)
+        run: bash supabase/livefamily/prove.sh
       - uses: actions/setup-node@v4
         with:
           node-version: 22
