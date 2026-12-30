@@ -15,8 +15,11 @@ import { bumpData, store } from '../state/store';
  * another id), itinerary days, the private links each pin was saved from, shared posts still
  * waiting for a place, and your own cover photos while their files are still on this phone.
  *
- * Not in the export, so not restored: raw GPS points (journeys keep their simplified route and
- * totals), photo files that are no longer on this phone, and family members' roads (they come
+ * Trips that hadn't been measured or matched to roads when they were backed up come back with their
+ * own points and wait, like any trip saved without reception.
+ *
+ * Not in the export, so not restored: finished trips' raw GPS points (they keep their simplified route
+ * and totals), photo files that are no longer on this phone, and family members' roads (they come
  * back from the cloud backup).
  */
 
@@ -49,6 +52,8 @@ export interface BackupFile {
   challenges?: Rows;
   placeStops?: Rows;
   journeyPieces?: { journey_id: string; piece_id: string }[];
+  /** trips still waiting to be finished: [seg, t, lat, lon, acc, speed, heading] per fix */
+  unfinishedTrips?: { journey_id: string; points: (number | null)[][] }[];
   savedOutings?: Rows;
   settings?: Record<string, unknown>;
   purposePrefs?: Record<string, unknown>;
@@ -75,7 +80,7 @@ export function parseBackup(text: string): BackupFile {
   if (!data || typeof data !== 'object' || data.app !== APP) {
     throw new Error('This file isn’t a Road Less Travelled backup. Choose the .json file from “Export all my data”, not the .gpx file.');
   }
-  for (const k of ['journeys', 'exploredRoadPieces', 'discoveries', 'places', 'challenges', 'placeStops', 'journeyPieces', 'savedOutings'] as const) {
+  for (const k of ['journeys', 'exploredRoadPieces', 'discoveries', 'places', 'challenges', 'placeStops', 'journeyPieces', 'savedOutings', 'unfinishedTrips'] as const) {
     if (data[k] != null && !Array.isArray(data[k])) throw new Error('This backup file is damaged, so nothing was restored.');
   }
   for (const k of ['pins', 'pinSourceLinks', 'pinOwnCovers'] as const) {
@@ -89,6 +94,7 @@ export function parseBackup(text: string): BackupFile {
 }
 
 const num = (v: any, d = 0) => (typeof v === 'number' && Number.isFinite(v) ? v : d);
+const real = (...v: any[]) => v.every((x) => typeof x === 'number' && Number.isFinite(x));
 const str = (v: any) => (v == null ? null : String(v));
 const json = (v: any, d: any) => JSON.stringify(v ?? d);
 
@@ -115,27 +121,40 @@ export async function importBackup(data: BackupFile): Promise<ImportSummary> {
 
   // photos are checked first (file access isn't allowed to hold the transaction open)
   const journeys: Record<string, any>[] = [];
-  for (const j of data.journeys ?? []) if (j?.id && j.started_at != null) journeys.push({ ...j, photos: await keepPhotos(j.photos, s) });
+  for (const j of data.journeys ?? []) if (j?.id && real(j.started_at)) journeys.push({ ...j, photos: await keepPhotos(j.photos, s) });
   const discoveries: Record<string, any>[] = [];
   for (const d of data.discoveries ?? []) if (d?.id && d.title) discoveries.push({ ...d, photos: await keepPhotos(d.photos, s) });
 
   // My Pins as they are before anything comes back (a restored Want to go discovery is the backup's own pin, not a second one)
   if (data.pins) await (require('./pins') as typeof import('./pins')).loadPins(true);
 
+  const fixes = new Map<string, (number | null)[][]>();
+  for (const u of data.unfinishedTrips ?? []) {
+    const ok = Array.isArray(u?.points) ? u.points.filter((p) => Array.isArray(p) && real(p[0], p[1], p[2], p[3])) : [];
+    if (ok.length) fixes.set(String(u.journey_id), ok);
+  }
   const restoredJourneys = new Set<string>();
+  // put back on purpose: a deletion still waiting to be told to the backup must not take it away again
+  const wanted = (kind: string, id: unknown) => db.runAsync('DELETE FROM pending_deletes WHERE kind = ? AND id = ?', kind, String(id));
   await inTransaction(async () => {
     for (const j of journeys) {
+      const own = fixes.get(String(j.id));
       const r = await db.runAsync(
-        `INSERT OR IGNORE INTO journeys (id, user_id, started_at, ended_at, status, role, distance_m, new_m, repeat_m, title, places, route, error, updated_at, synced, purpose, note, activity, steps, photos)
-         VALUES (?, ?, ?, ?, 'complete', ?, ?, ?, ?, ?, ?, ?, NULL, ?, 0, ?, ?, ?, ?, ?)`,
-        String(j.id), me, num(j.started_at), j.ended_at == null ? null : num(j.ended_at), j.role === 'passenger' ? 'passenger' : 'driver',
+        `INSERT OR IGNORE INTO journeys (id, user_id, started_at, ended_at, status, role, distance_m, new_m, repeat_m, title, places, route, error, updated_at, synced, purpose, note, activity, steps, photos, moving_ms, stopped_ms, est_ms, est_m)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, ?, 0, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        String(j.id), me, num(j.started_at), real(j.ended_at) ? j.ended_at : own ? own[own.length - 1][1] : null, own ? 'pending' : 'complete', j.role === 'passenger' ? 'passenger' : 'driver',
         num(j.distance_m), num(j.new_m), num(j.repeat_m), str(j.title), json(j.places, []), json(j.route, []), now,
         str(j.purpose), str(j.note), j.activity === 'walk' ? 'walk' : 'drive', j.steps == null ? null : num(j.steps), JSON.stringify(j.photos),
+        ...[j.moving_ms, j.stopped_ms, j.est_ms, j.est_m].map((v) => (real(v) ? v : null)),
       );
-      if (r.changes) { s.journeys++; restoredJourneys.add(String(j.id)); } else s.alreadyHere++;
+      if (!r.changes) { s.alreadyHere++; continue; }
+      s.journeys++;
+      restoredJourneys.add(String(j.id));
+      await wanted('journey', j.id);
+      for (const p of own ?? []) await db.runAsync('INSERT INTO points (journey_id, seg, t, lat, lon, acc, speed, heading) VALUES (?, ?, ?, ?, ?, ?, ?, ?)', String(j.id), p[0], p[1], p[2], p[3], ...[p[4], p[5], p[6]].map((v) => (real(v) ? v : null)));
     }
     for (const p of data.exploredRoadPieces ?? []) {
-      if (!p?.piece_id) continue;
+      if (!p?.piece_id || !real(p.lon1, p.lat1, p.lon2, p.lat2)) continue;
       const had = await db.getFirstAsync('SELECT 1 AS x FROM explored WHERE user_id = ? AND piece_id = ?', me, String(p.piece_id));
       await db.runAsync(
         `INSERT INTO explored (user_id, piece_id, way_id, seq, lon1, lat1, lon2, lat2, len, name, highway, unsealed, first_at, last_at, times, first_journey, synced)
@@ -144,12 +163,12 @@ export async function importBackup(data: BackupFile): Promise<ImportSummary> {
         me, String(p.piece_id), num(p.way_id), num(p.seq), num(p.lon1), num(p.lat1), num(p.lon2), num(p.lat2), num(p.len), str(p.name), str(p.highway),
         p.unsealed ? 1 : 0, num(p.first_at, now), num(p.last_at, now), Math.max(1, num(p.times, 1)), str(p.first_journey),
       );
-      if (had) s.alreadyHere++; else s.roadPieces++;
+      if (had) s.alreadyHere++; else { s.roadPieces++; await wanted('piece', p.piece_id); }
     }
     // which journey explored which road piece (so deleting a journey later removes only its own roads)
     const links = data.journeyPieces ?? (data.exploredRoadPieces ?? []).filter((p) => p?.first_journey).map((p) => ({ journey_id: p.first_journey, piece_id: p.piece_id }));
     for (const l of links) {
-      if (!restoredJourneys.has(String(l.journey_id))) continue;
+      if (!l?.piece_id || !restoredJourneys.has(String(l.journey_id))) continue;
       await db.runAsync('INSERT OR IGNORE INTO journey_pieces (journey_id, piece_id) VALUES (?, ?)', String(l.journey_id), String(l.piece_id));
     }
     for (const d of discoveries) {
@@ -159,7 +178,7 @@ export async function importBackup(data: BackupFile): Promise<ImportSummary> {
         String(d.id), me, String(d.title), str(d.note), String(d.category ?? 'other'), num(d.lat), num(d.lon), num(d.visited_at, now),
         JSON.stringify(d.photos), d.shared === 0 || d.shared === false ? 0 : 1, num(d.created_at, now), num(d.updated_at, now), d.wish ? 1 : 0,
       );
-      if (r.changes) s.discoveries++; else s.alreadyHere++;
+      if (r.changes) { s.discoveries++; await wanted('discovery', d.id); } else s.alreadyHere++;
     }
     for (const p of data.places ?? []) {
       if (!p?.place) continue;

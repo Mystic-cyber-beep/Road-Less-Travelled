@@ -8,7 +8,7 @@ import { discardJourney } from './tracking';
 
 /**
  * Everything that's yours, as one JSON object. `format` 2 added journeyPieces, savedOutings,
- * settings and purposePrefs; Profile › Privacy › Restore reads both 1 and 2 (dataImport.ts).
+ * settings and purposePrefs, later unfinishedTrips; Profile › Privacy › Restore reads both 1 and 2 (dataImport.ts).
  */
 export async function exportData() {
   const db = await getDb();
@@ -24,6 +24,11 @@ export async function exportData() {
     profile: { name: me.name, color: me.color, emoji: me.emoji, shareHistory: me.shareHistory },
     journeys: journeys.map((j) => ({ ...j, places: j.places ? JSON.parse(j.places) : [], route: j.route ? JSON.parse(j.route) : [], photos: JSON.parse(j.photos || '[]') })),
     exploredRoadPieces: explored,
+    // trips not measured or matched to roads yet (saved without reception, say) are nothing but their points
+    unfinishedTrips: await Promise.all(journeys.filter((j) => j.status !== 'complete').map(async (j) => ({
+      journey_id: j.id as string,
+      points: (await db.getAllAsync<any>('SELECT seg, t, lat, lon, acc, speed, heading FROM points WHERE journey_id = ? ORDER BY t', j.id)).map((p) => [p.seg, p.t, p.lat, p.lon, p.acc, p.speed, p.heading]),
+    }))),
     discoveries: discoveries.map((d) => ({ ...d, photos: JSON.parse(d.photos || '[]') })),
     places,
     challenges: (await db.getAllAsync<any>('SELECT * FROM challenges WHERE user_id = ?', me.id)).map((c) => ({ ...c, spec: JSON.parse(c.spec) })),
