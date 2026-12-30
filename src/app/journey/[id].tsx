@@ -13,6 +13,7 @@ import { CloseUp, closeUp, isSmall } from '../../services/smallSteps';
 import { wasLeftRight } from '../../services/leftRight';
 import { Ionicons } from '@expo/vector-icons';
 import { BigStat, PurposePill } from '../../components/brand';
+import { OutingStops } from '../../components/TripStops';
 import { PurposeSheet } from '../../components/PurposeSheet';
 import { Button, Card, Row, T } from '../../components/ui';
 import { effectivePurpose, isPurpose } from '../../core/purpose';
@@ -159,6 +160,7 @@ export default function JourneyDetail() {
           ))}
         </Card>
       ) : null}
+      {j.ended_at && !close ? <OutingStops id={`journey:${id}`} /> : null}
       {places.length ? (
         <Card style={{ gap: 0 }}>
           <T variant="label" style={{ marginBottom: 10 }}>The way you went</T>

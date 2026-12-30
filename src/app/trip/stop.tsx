@@ -42,7 +42,7 @@ function Form({ trip, story, first, stop, onKept }: { trip: string; story: TripS
   const add = async <X,>(f: (id: string) => Promise<X>) => { setBusy(true); try { return await f(await keep()); } finally { setBusy(false); } };
   return (
     <KeyboardScroll style={{ flex: 1, backgroundColor: t.bg }} contentContainerStyle={{ padding: 16, gap: 16, paddingBottom: 56 }} keyboardShouldPersistTaps="handled">
-      {found ? <T variant="small">Found in your recording: the phone stayed in one spot. Name it however you like; the app doesn’t guess where it was.</T> : null}
+      {found ? <T variant="small">{first?.parked ? 'Between two journeys: the first ended here, and this is how long until the next. Nothing was recorded in between. Name it however you like.' : 'Found in your recording: the phone stayed in one spot. Name it however you like; the app doesn’t guess where it was.'}</T> : null}
       <Input label="Name" value={name} onChangeText={setName} maxLength={60} placeholder="e.g. Lunch by the water" />
       <View style={{ gap: 8 }}>
         <T variant="label">{videos ? 'Photos and videos' : 'Photos'}</T>
