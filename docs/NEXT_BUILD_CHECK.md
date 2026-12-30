@@ -14,8 +14,8 @@ A pass on an older commit is only marked ✅ if it says which commit; every ⏳ 
 | 7 | iPhone walkthrough, every part | ⏳ | 16-home and 19-trips failed on 2bce1f6. Causes found and fixed (c6d0357, e176520); not run again since |
 | 8 | Trip videos, TV view and the saved video file on a simulated phone | ⏳ | Left out of the Samsung file (`leave_out`) |
 | 9 | Store version walkthrough with the new first minute | ✅ | 25a8bf5: 18-store and 19-store-closed (52783003571) |
-| 10 | Picture tour of every screen, then looked at by a person | ⏳ | Picture tour of 25a8bf5 still running (52783003574) |
-| 11 | Same signing certificate as Kara's 1.0.119, and a higher build number | ⏳ | 1.0.152 matches 1.0.135 and is higher; the file Kara is given must be checked itself |
+| 10 | Picture tour of every screen, then looked at by a person | ⏳ | The tour for 25a8bf5 (52783003574) had no result when last checked; the walkthrough's pictures were looked at |
+| 11 | Same signing certificate as Kara's 1.0.119, and a higher build number | ✅ | The file itself, 1.0.157 (52811229725, app code of 25a8bf5): same certificate and app id as 1.0.135 and 1.0.119, build 157, same permissions, Samsung only (arm64), trip videos and Come and get me off, bold map on, directions, store and live pilot off |
 
 Only a real Samsung can show these, so they come after the install, not before the offer:
 
