@@ -27,7 +27,7 @@ export default function TabsLayout() {
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
   const onboarded = useApp((s) => s.onboarded);
-  const recording = useApp((s) => s.recording);
+  const recording = useApp((s) => !!s.recording);
   if (!onboarded) return <Redirect href="/onboarding" />;
 
   const on = { fill: t.tabOn, ink: t.tabOnText }, { pad } = tabSizes(width);
