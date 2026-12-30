@@ -119,8 +119,8 @@
    "placeId": "osm:n1722834719",
    "season": "Winter and spring, after rain",
    "walk": {
-    "km": 1.2,
-    "min": 30,
+    "km": 0.3,
+    "min": 10,
     "grade": "easy",
     "note": "return, creek-side path"
    },

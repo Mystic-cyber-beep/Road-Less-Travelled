@@ -104,7 +104,7 @@ Corrected on 30 December: Mount Barker Summit (about 4 km out) and Laratinga Wet
 
 Settled, waiting for the lead to fix:
 
-- **Windy Point Lookout** in `curatedPlaces.json` (`near` [138.6325, -35]) is about 2.4 km too far east. Use the point already in our catalogue, **[138.60594, -35.0004]**. A separate map record, [Windy Point Recreation Park](https://mapcarta.com/28668514) (also [on Wikidata](https://www.wikidata.org/wiki/Q21935826)), is about 110 m from it, and both are listed as under 600 m from Lynton station. The old point is beside Belair station instead.
+- **Windy Point Lookout** in `curatedPlaces.json` (`near` [138.6325, -35]) is about 2.4 km too far east. Use the point already in our catalogue, **[138.60594, -35.0004]**. A separate map record, [Windy Point Recreation Park](https://mapcarta.com/28668514) (also [on Wikidata](https://www.wikidata.org/wiki/Q21935826)), is about 110 m from it, and both are listed as under 600 m from Lynton station. The old point is beside Belair station instead. **Corrected 30 December.**
 - **Hindmarsh Falls** in the waiting list says a 1.2 km, 30 minute walk. The sources say 200 to 300 m return.
 
 ## Biggest gaps for our testers
