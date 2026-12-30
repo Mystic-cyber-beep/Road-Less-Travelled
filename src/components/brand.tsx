@@ -5,11 +5,11 @@ import { Platform, Pressable, ScrollView, useWindowDimensions, View } from 'reac
 import Svg, { Path } from 'react-native-svg';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Purpose, PURPOSES } from '../core/purpose';
+import { bigSize } from '../core/bigType';
 import { segmentPlan } from '../core/segments';
 import { BarStyle, askStatusBar } from '../state/statusBar';
 import { radius, useTheme } from '../theme';
-import { Topo } from './art';
-import { IconName, OnHeader, Row, T } from './ui';
+import { BigTitle, IconName, OnHeader, Row, T } from './ui';
 
 /** The approved mark: the two-piece R with the winding, forked road as negative space (docs/brand/approved-mark-reference.svg). */
 export const MARK_PIECES = [
@@ -56,33 +56,27 @@ export function useThemeStatusBar() {
 export const useLightStatusBar = () => useStatusBar('light');
 
 /**
- * The brand header band: deep forest with ivory condensed capitals and the R mark, a faint contour
- * texture, and room for stats or tabs underneath. Text inside defaults to the header colours.
+ * The top of a screen: its name, as big as it fits, on a flat band of the theme's colour, with one plain line under it
+ * and room for one control. Text inside defaults to the header colours.
  */
-export function ScreenHeader({ eyebrow, title, subtitle, right, seed = 3, children }: {
+export function ScreenHeader({ eyebrow, title, subtitle, right, children }: {
+  /** said under the name when there is no subtitle */
   eyebrow?: string; title: string; subtitle?: string; right?: ReactNode; seed?: number; children?: ReactNode;
 }) {
   const t = useTheme();
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
-  const [h, setH] = React.useState(170);
+  const [taken, setTaken] = React.useState(0);
+  const line = subtitle ?? eyebrow;
   useLightStatusBar();
   return (
     <OnHeader>
-      <View onLayout={(e) => setH(Math.ceil(e.nativeEvent.layout.height))}
-        style={{ backgroundColor: t.header, paddingTop: insets.top + 12, paddingHorizontal: 20, paddingBottom: 18, borderBottomLeftRadius: 24, borderBottomRightRadius: 24, overflow: 'hidden' }}>
-        <Topo width={width} height={h} seed={seed} color={t.sage} opacity={0.09} />
-        <Row style={{ alignItems: 'flex-start' }}>
-          <View style={{ flex: 1, gap: 2 }}>
-            <Row gap={7}>
-              <BrandMark size={16} color={t.headerText} />
-              {eyebrow ? <T variant="eyebrow" cap={1.4} color={t.headerMuted} style={{ flexShrink: 1 }}>{eyebrow}</T> : null}
-            </Row>
-            <T variant="displayLg" color={t.headerText} style={{ marginTop: 4 }}>{title}</T>
-            {subtitle ? <T variant="small" color={t.headerMuted} style={{ marginTop: 2 }}>{subtitle}</T> : null}
-          </View>
-          {right}
+      <View style={{ backgroundColor: t.header, paddingTop: insets.top + 20, paddingHorizontal: 20, paddingBottom: 20 }}>
+        <Row style={{ alignItems: 'flex-start' }} gap={12}>
+          <View style={{ flex: 1 }}><BigTitle width={width - 40 - (right ? taken + 12 : 0)} max={56} lines={2}>{title}</BigTitle></View>
+          {right ? <View onLayout={(e) => setTaken(Math.ceil(e.nativeEvent.layout.width))}>{right}</View> : null}
         </Row>
+        {line ? <T color={t.headerText} style={{ marginTop: 2, fontSize: 17, lineHeight: 23, fontWeight: '700' }}>{line}</T> : null}
         {children}
       </View>
     </OnHeader>
@@ -99,15 +93,14 @@ export function Segmented<K extends string>({ options, value, onChange }: { opti
   const basis = plan.perRow < options.length ? (width - 8 - (plan.perRow - 1) * 4) / plan.perRow - 1 : undefined;
   return (
     <View onLayout={(e) => setWidth(Math.round(e.nativeEvent.layout.width))}
-      style={{ flexDirection: 'row', flexWrap: 'wrap', backgroundColor: t.dark ? t.bg : t.cardAlt, borderRadius: 28, padding: 4, gap: 4 }}>
+      style={{ flexDirection: 'row', flexWrap: 'wrap', backgroundColor: t.dark ? t.bg : t.cardAlt, borderRadius: 18, padding: 4, gap: 4 }}>
       {options.map((o, i) => {
         const on = o.key === value;
         return (
           <Pressable key={o.key} accessibilityRole="tab" accessibilityState={{ selected: on }} onPress={() => onChange(o.key)}
-            style={{ flexGrow: 1, flexShrink: 1, ...(basis ? { flexBasis: basis } : {}), minHeight: 48, borderRadius: 24, backgroundColor: on ? t.card : 'transparent', alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 6, paddingHorizontal: plan.pad,
-              ...(on ? { shadowColor: t.shadow, shadowOpacity: 0.12, shadowRadius: 4, shadowOffset: { width: 0, height: 1 }, elevation: 2 } : {}) }}>
-            {o.icon && plan.icons ? <Ionicons name={o.icon} size={15} color={on ? t.primary : t.tabInactive} /> : null}
-            <T cap={1.4} center style={{ fontSize: plan.font, fontWeight: '700', color: on ? t.text : t.tabInactive }}>{words[i]}</T>
+            style={{ flexGrow: 1, flexShrink: 1, ...(basis ? { flexBasis: basis } : {}), minHeight: 48, borderRadius: 14, backgroundColor: on ? t.text : 'transparent', alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 6, paddingHorizontal: plan.pad }}>
+            {o.icon && plan.icons ? <Ionicons name={o.icon} size={15} color={on ? t.bg : t.tabInactive} /> : null}
+            <T cap={1.4} center style={{ fontSize: plan.font, fontWeight: '700', color: on ? t.bg : t.tabInactive }}>{words[i]}</T>
           </Pressable>
         );
       })}
@@ -138,7 +131,7 @@ export function StatusTag({ kind, label }: { kind: 'live' | 'preview' | 'planned
   }[kind];
   return (
     <View style={{ borderRadius: radius.pill, borderWidth: 1, borderColor: m.color, paddingHorizontal: 7, paddingVertical: 1 }}>
-      <T cap={1.6} style={{ fontSize: 11, fontWeight: '800', letterSpacing: 0.6, color: m.color, textTransform: 'uppercase' }}>{label ?? m.label}</T>
+      <T cap={1.6} style={{ fontSize: 12, fontWeight: '800', color: m.color }}>{label ?? m.label}</T>
     </View>
   );
 }
@@ -152,9 +145,9 @@ export function FilterChips<K extends string>({ options, value, onChange }: { op
         const c = o.color ?? t.primary;
         return (
           <Pressable key={o.key} onPress={() => onChange(o.key)} accessibilityRole="radio" accessibilityLabel={o.label} accessibilityState={{ selected: on }}
-            style={{ flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 44, paddingHorizontal: 14, borderRadius: radius.pill, backgroundColor: on ? c : t.card, borderWidth: 1, borderColor: on ? c : t.border }}>
+            style={{ flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 48, paddingHorizontal: 15, borderRadius: 14, backgroundColor: on ? c : t.cardAlt }}>
             {o.icon ? <Ionicons name={o.icon} size={15} color={on ? (o.color ? '#fff' : t.primaryText) : c} /> : null}
-            <T style={{ fontSize: 14, fontWeight: '700', color: on ? (o.color ? '#fff' : t.primaryText) : t.text }}>{o.label}</T>
+            <T style={{ fontSize: 15, fontWeight: '700', color: on ? (o.color ? '#fff' : t.primaryText) : t.text }}>{o.label}</T>
           </Pressable>
         );
       })}
@@ -162,12 +155,13 @@ export function FilterChips<K extends string>({ options, value, onChange }: { op
   );
 }
 
-/** A serif number with a small caption, for headline stats. */
+/** A big number with a small caption, for headline stats. */
 export function BigStat({ value, label, color, wraps }: { value: string; label: string; color?: string; /** in a Row that wraps: goes to the next line rather than cutting the number short with large text */ wraps?: boolean }) {
-  const { fontScale } = useWindowDimensions();
+  const { width, fontScale } = useWindowDimensions();
+  const size = bigSize(value.replace(/\s/g, '\u00a0'), (width - 76) / 3, { max: 34, min: 18, lines: 1, scale: Math.min(fontScale, 1.25) }); // three to a row
   return (
     <View style={{ flex: 1, minWidth: wraps && fontScale > 1.15 ? 78 * fontScale : 0 }}>
-      <T variant="serifNum" color={color} numberOfLines={1}>{value}</T>
+      <T variant="serifNum" color={color} numberOfLines={1} cap={1.25} style={{ fontSize: size }}>{value}</T>
       <T variant="small" numberOfLines={2}>{label}</T>
     </View>
   );
@@ -183,7 +177,7 @@ export function PillRow<K extends string>({ options, value, onChange }: { option
         const c = o.color ?? t.primary;
         return (
           <Pressable key={o.key} onPress={() => onChange(o.key)} accessibilityRole="button" accessibilityState={{ selected: on }}
-            style={{ flex: 1, height: 38, borderRadius: radius.pill, backgroundColor: on ? c : t.card, borderWidth: 1, borderColor: on ? c : t.border, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 5, paddingHorizontal: 6 }}>
+            style={{ flex: 1, minHeight: 48, borderRadius: 14, backgroundColor: on ? c : t.cardAlt, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 5, paddingHorizontal: 6 }}>
             {o.color ? <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: on ? '#fff' : c }} /> : null}
             <T numberOfLines={1} adjustsFontSizeToFit style={{ fontSize: 13.5, fontWeight: '800', color: on ? (o.color ? '#fff' : t.primaryText) : t.text }}>{o.label}</T>
           </Pressable>
