@@ -73,7 +73,7 @@ These places are **waiting for the lead to check, except those marked “In the 
 | Glenelg Air Raid Shelter | Needs more | No arrival point checked yet | Open two hours a month: only worth offering once the app can suggest places by date. |
 | Semaphore Jetty | Needs more | No arrival point checked yet | Whether the whole jetty is open is not confirmed: the council site (www.cityofpae.sa.gov.au) answers with a robot check. Semaphore Beach in the app says so. |
 | Talisker Conservation Park and mine ruins | Needs more | No arrival point checked yet | CLOSED. The app no longer suggests it. Read both pages again before that changes. |
-| Deep Creek National Park | Needs more | No arrival point checked yet | MOSTLY CLOSED. The app no longer suggests its lookouts, waterfall or beaches. The list of what is shut is not on the page that opens. |
+| Deep Creek National Park | Needs more | No arrival point checked yet | PARTLY CLOSED, read 30 December. The waterfall, Deep Creek Circuit and Aaron Creek are shut; Stringybark and the Forest Circuit are open. The app shows both and doesn't suggest the park. |
 | Kyeema Conservation Park | Needs more | No arrival point checked yet | The car park is on Woodgate Hill Road about 3 km from Brookman Road, but it is not in the map data, so we have no exact point. |
 | Mylor Conservation Park | Needs more | No arrival point checked yet | The page has no parking or walk details. |
 | Montacute Conservation Park | Needs more | No arrival point checked yet | The nearest gate in the map data is about 200 m from the pin, and the page lists no walks. |

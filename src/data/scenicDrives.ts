@@ -103,7 +103,7 @@ export const SCENIC_DRIVES: ScenicDrive[] = [
     why: 'A loop through the southern Fleurieu hills to the coast: Torrens Vale, Parawa’s high country, Delamere, then down to Rapid Bay, Second Valley and Normanville',
     source: { label: 'South Australian Tourism Commission: Hills and Seascapes Discovery Drive, Route 52', url: 'https://southaustralia.com/products/fleurieu-peninsula/attraction/hills-and-seascapes-discovery-drive-tourist-route-52' },
     section: { name: 'Rapid Bay, Second Valley and Normanville', from: [138.1870, -35.5244], to: [138.3170, -35.4500], via: [[138.2330, -35.5500]], km: 20 },
-    check: 'Hill roads with some narrow, winding sections. Much of Deep Creek National Park and all of Talisker, off this route, were still closed after bushfire on 30 December 2026. Check fire danger and road conditions first.' },
+    check: 'Hill roads with some narrow, winding sections. Parts of Deep Creek National Park and all of Talisker, off this route, were still closed after bushfire on 30 December 2026. Check fire danger and road conditions first.' },
   // ---- Unsealed and forest drives (30 Dec 2026): each page was opened and read; road junctions and
   //      towns come from OpenStreetMap. None has been driven with the app yet, and each says so. ----
   { id: 'scenic:brachina-gorge', name: 'Brachina Gorge Geological Trail', region: 'Flinders Ranges', country: 'AU', terrain: 'country', km: 20, waypoints: 'road', unsealed: true,

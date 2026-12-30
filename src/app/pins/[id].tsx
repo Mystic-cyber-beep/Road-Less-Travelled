@@ -7,6 +7,9 @@ import { BoardMap, PinBadge, PinPhoto, PinSourceButton, boardWhen, openPinSource
 import { openLabel, openPinLink, useAllPinLinks, usePinLinks } from '../../services/linkImports';
 import { choosePinCover, removePinCover, usePinCovers } from '../../services/pinCovers';
 import { APP_LABEL } from '../../core/linkImport';
+import { ClosedMark, ClosedNote } from '../../components/ClosedNote';
+import { useOpenAgain } from '../../services/openAgain';
+import { isShut } from '../../services/closures';
 import { PinThumb, Sheet } from '../../components/PinButton';
 import { Segmented } from '../../components/brand';
 import { EmptyCard } from '../../components/EmptyCard';
@@ -99,6 +102,7 @@ export default function BoardScreen() {
 function PhotoGrid({ pins, width, onMenu }: { pins: Pin[]; width: number; onMenu: (p: Pin) => void }) {
   const t = useTheme();
   const links = useAllPinLinks();
+  const again = useOpenAgain(pins);
   const gap = 12, col = Math.floor((width - gap) / 2);
   const rhythm = [1.3, 1.0, 1.15, 0.9, 1.2, 1.05];
   const cols: Pin[][] = [[], []];
@@ -114,6 +118,7 @@ function PhotoGrid({ pins, width, onMenu }: { pins: Pin[]; width: number; onMenu
                 <View>
                   <PinPhoto pin={p} width={col} height={h} onPress={() => (links[p.id]?.length ? onMenu(p) : openPinSource(p))} onLongPress={() => onMenu(p)} />
                   <PinBadge visited={!!p.visitedAt} />
+                  <ClosedMark place={pinAsPlace(p)} again={again.has(p.id)} style={{ position: 'absolute', left: 8, top: 8, maxWidth: col - 52 }} />
                 </View>
                 <Pressable onPress={() => onMenu(p)} onLongPress={() => onMenu(p)} accessibilityRole="button" accessibilityLabel={`${pinLabel(p)}: more options`} style={{ flexDirection: 'row', gap: 4, paddingHorizontal: 2 }}>
                   <View style={{ flex: 1 }}>
@@ -285,7 +290,8 @@ function PinMenu({ s, board, pin, onClose }: { s: PinsState; board: Board; pin: 
             ))}
             {!links.length ? <Item icon="open-outline" title={pin.origin === 'route' ? 'Open the route' : pin.postId && !pin.withdrawn ? 'Open the post' : 'Show on the map'} onPress={() => { close(); openPinSource(pin); }} /> : null}
             {links.length || pin.origin === 'route' || (pin.postId && !pin.withdrawn) ? <Item icon="map-outline" title="Show on the map" onPress={() => { close(); showPlaceOnMap(pinAsPlace(pin)); }} /> : null}
-            <Item icon="navigate-outline" title="Directions" onPress={() => { close(); directionsTo(pinAsPlace(pin)); }} />
+            <ClosedNote place={pinAsPlace(pin)} noSave onLeave={close} />
+            {isShut(pinAsPlace(pin)) ? null : <Item icon="navigate-outline" title="Directions" onPress={() => { close(); directionsTo(pinAsPlace(pin)); }} />}
             <Item icon="image-outline" title="Use as board cover" onPress={async () => { await setCover(board.id, pin.id); close(); toast('Cover updated', 'image-outline'); }} />
             <Item icon="camera-outline" title={covers[pin.id] ? 'Choose a different photo of mine' : 'Use my own photo for this pin'} onPress={async () => { close(); if (await choosePinCover(pin.id)) toast('Your photo is this pin’s cover (private)', 'image-outline'); }} />
             {covers[pin.id] ? <Item icon="close-circle-outline" title="Stop using my photo" onPress={async () => { await removePinCover(pin.id); close(); }} /> : null}

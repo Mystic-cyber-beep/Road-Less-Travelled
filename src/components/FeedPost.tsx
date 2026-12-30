@@ -1,3 +1,5 @@
+import { ClosedNote } from './ClosedNote';
+import { isShut } from '../services/closures';
 import { Ionicons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
@@ -164,9 +166,10 @@ export function FeedPostCard({ post, who, width, onPin }: { post: C.FeedPost; wh
           <Action icon={post.saved ? 'bookmark' : 'bookmark-outline'} label={post.saved ? 'Pinned' : 'Pin'} a11y={post.saved ? 'Pinned: tap to unpin' : 'Pin'} onPress={pin} />
           <Action icon="chatbubble-outline" label={post.tips === 1 ? '1 tip' : post.tips ? `${post.tips} tips` : 'Tips'} a11y={`Tips: ${post.tips}`} onPress={() => openTips(post)} />
           <Action icon="map-outline" label="Map" onPress={() => showPlaceOnMap(postPlace(post))} />
-          <Action icon="navigate-outline" label={post.route ? 'Take me on this' : 'Take me there'} onPress={() => takeMeThere(post)} />
+          {isShut(postPlace(post)) ? null : <Action icon="navigate-outline" label={post.route ? 'Take me on this' : 'Take me there'} onPress={() => takeMeThere(post)} />}
         </Row>
         <T><T style={{ fontWeight: '800' }}>{post.place.name} </T>{post.caption}</T>
+        <ClosedNote place={postPlace(post)} />
         <T variant="small" color={t.muted}>{C.postKindInfo(post.place.kind).label}{!post.photo ? ' · no photo yet, map only' : ''}</T>
       </View>
     </Card>

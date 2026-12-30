@@ -69,7 +69,7 @@ export default function Guide() {
             {canAsk(g) ? <Button title="Find a new way from here" icon="refresh" onPress={() => askAgain()} /> : null}
             {canAsk(g) ? <T variant="small">{onPhone() ? 'Worked out on this phone. Nobody is told where you are.' : `This tells ${g.plan.route.by} where you are now.`}</T> : null}
             <Button title={done ? 'Done' : 'End directions'} icon="close" size="lg" onPress={() => { endGuidance(); router.back(); }} />
-            {!done ? <Button title="Open in Waze, Google or Apple" icon="open-outline" kind="secondary" onPress={() => { openDirections(g.trip.to, { ask: true, elsewhere: true, walk: g.trip.walk, names: [g.trip.name] }); }} /> : null}
+            {!done ? <Button title="Open in Waze, Google or Apple" icon="open-outline" kind="secondary" onPress={() => { openDirections(g.trip.to, { told: true, ask: true, elsewhere: true, walk: g.trip.walk, names: [g.trip.name] }); }} /> : null}
           </View>
         )}
       </View>

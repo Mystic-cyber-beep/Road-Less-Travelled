@@ -29,8 +29,8 @@ export type { PinSource } from '../core/pins';
  * the place is already on a board. A like is never a pin: nothing is pinned without this sheet.
  * `compact` gives a round icon button for photo overlays.
  */
-export function PinButton({ source, compact, size = 'sm', kind = 'secondary', style, onLight, onBefore }: {
-  source: PinSource; /** shown inside a sheet: closes it first (an iPhone shows one sheet at a time) */ onBefore?: () => void; compact?: boolean; size?: 'sm' | 'md'; kind?: 'primary' | 'secondary' | 'ghost' | 'cta'; style?: StyleProp<ViewStyle>; onLight?: boolean;
+export function PinButton({ source, title, compact, size = 'sm', kind = 'secondary', style, onLight, onBefore }: {
+  source: PinSource; /** instead of "Pin" */ title?: string; /** shown inside a sheet: closes it first (an iPhone shows one sheet at a time) */ onBefore?: () => void; compact?: boolean; size?: 'sm' | 'md'; kind?: 'primary' | 'secondary' | 'ghost' | 'cta'; style?: StyleProp<ViewStyle>; onLight?: boolean;
 }) {
   const t = useTheme();
   const s = usePins();
@@ -44,7 +44,7 @@ export function PinButton({ source, compact, size = 'sm', kind = 'secondary', st
       </Pressable>
     );
   }
-  return <Button title={pinned ? 'Pinned' : 'Pin'} icon={pinned ? 'pin' : 'pin-outline'} size={size} kind={pinned ? 'cta' : kind} style={style} onPress={() => { if (onBefore) { onBefore(); setTimeout(() => openPinPicker(source), 350); } else openPinPicker(source); }} />;
+  return <Button title={pinned ? 'Pinned' : title ?? 'Pin'} icon={pinned ? 'pin' : 'pin-outline'} size={size} kind={pinned ? 'cta' : kind} style={style} onPress={() => { if (onBefore) { onBefore(); setTimeout(() => openPinPicker(source), 350); } else openPinPicker(source); }} />;
 }
 
 /** A bottom sheet: dimmed backdrop, rounded card from the bottom, closes on back or outside tap. */

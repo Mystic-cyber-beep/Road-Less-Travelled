@@ -132,7 +132,11 @@ The second Route 31 drive added in the first round was a copy of one already in 
 - **Tunkalilla Beach** has a very steep unsealed road that its page allows for ordinary cars only in dry weather, so the finder offers it only when four-wheel drive is chosen.
 - **Checked curated destinations**: Horsnell Gully, Onkaparinga River National Park and Menglers Hill now have an official page, a car park and corrected walks.
 
-**Closed after bushfire (`src/data/closures.json`):** Talisker Conservation Park is shut until further notice, and most of Deep Creek National Park with it. Both stay on the map with the reason, but nothing suggests them: not the finder, planner, widget or Photo of the week. Read the park page again before removing an entry.
+**Closures (`src/data/closures.json`, read 30 December 2026):** Talisker is shut until further notice. Deep Creek is partly closed: the waterfall, the Deep Creek Circuit and Aaron Creek are shut, while Stringybark Campground, the Stringybark Loop and the Forest Circuit are open (an earlier version of this file said most of the park was shut, which was wrong). About twenty other South Australian parks are closed, partly closed, closed for a season or closed on set nights. Each entry has its reason, its official page and the day it was read.
+
+A closed place stays on the map, in search, in Discover and on boards, with its photo, a plain note (`src/components/ClosedNote.tsx`) and two or three open places near it. Nothing suggests it: not the finder, planner, widget or photo of the week. "Take me there" shows the note first. An entry never expires by itself; after 60 days the card says to check it's open before going.
+
+`node tools/catalogue/closures-check.mjs` re-reads the notices and lists what changed, for a person to act on. It never edits the list. New South Wales, New Zealand and Norway load their alerts separately and can't be read by it, so 104 of those pages have to be opened by hand; their cards say that alerts change daily.
 
 **Unsealed and forest drives**: Brachina Gorge, Westall Way Loop, Wallingat, Way Way Creek, Myrtle Scrub, Moonpar, plus Coast to the Highlands (surface not stated). None has been driven with the app. Unsealed ones are left out of "Everyday car" plans. No official page that opens names an unsealed scenic drive in the Adelaide Hills or Fleurieu. Still waiting: Route 50 (Goolwa) and the Barossa Heritage Drive (no list of stops), Narrung and Lake Albert Loop (no length), Sherwood Forest Drive (part of its route isn't clear on the map).
 
