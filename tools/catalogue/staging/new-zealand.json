@@ -1,0 +1,1413 @@
+{
+ "about": "Staging only: not used by the app. Researched on 30 Dec 2026. Every official site tried was blocked here, so all facts come from search summaries and no page was opened. “ready” means ready for the lead to check, not verified. “confirmed” means an official source or two independent publishers said it in those summaries. Points marked “our-record” were copied from the app’s own data.",
+ "region": "new-zealand",
+ "name": "Golden Bay/Mohua",
+ "country": "NZ",
+ "bbox": [
+  172.5,
+  -41.0,
+  173.1,
+  -40.45
+ ],
+ "built": "2026-12-30",
+ "skipped": [
+  {
+   "name": "The Wholemeal Café, Tākaka",
+   "kind": "cafe",
+   "status": "needs-more",
+   "reason": "Well sourced but no map point found, and the staging checker has no café kind yet.",
+   "arrival": "60 Commercial Street, Tākaka 7110",
+   "facts": [
+    "Open daily 7.30 am to 3 pm on its own site; other listings differ",
+    "Many vegetarian and some vegan dishes, with gluten-free items labelled: not a promise for allergies or coeliac disease"
+   ],
+   "sources": [
+    {
+     "publisher": "The Wholemeal Café (operator)",
+     "url": "https://wholemealcafe.co.nz/pages/about-us",
+     "kind": "official",
+     "read": "search-summary",
+     "date": "2026-12-30"
+    },
+    {
+     "publisher": "Nelson Tasman (regional tourism)",
+     "url": "https://www.nelsontasman.nz/eat-drink/the-wholemeal-cafe/",
+     "kind": "independent",
+     "read": "search-summary",
+     "date": "2026-12-30"
+    },
+    {
+     "publisher": "Neat Places",
+     "url": "https://neatplaces.co.nz/places/golden-bay/eat-drink/the-wholemeal-cafe",
+     "kind": "independent",
+     "read": "search-summary",
+     "date": "2026-12-30"
+    }
+   ],
+   "photoNote": "None sought."
+  },
+  {
+   "name": "Tākaka Village Market",
+   "kind": "market",
+   "status": "needs-more",
+   "reason": "Season not settled (weekly all year, October to April, or monthly in winter), no map point, and the checker has no market kind yet.",
+   "arrival": "Tākaka library car park, Junction Street",
+   "facts": [
+    "Saturdays, about 9 am to 1.30 pm: food, produce, crafts and music"
+   ],
+   "sources": [
+    {
+     "publisher": "Nelson Tasman (regional tourism)",
+     "url": "https://www.nelsontasman.nz/activities-day-trips/takaka-saturday-village-market/",
+     "kind": "independent",
+     "read": "search-summary",
+     "date": "2026-12-30"
+    },
+    {
+     "publisher": "The Hive NZ",
+     "url": "https://thehivenz.co.nz/?p=54253",
+     "kind": "independent",
+     "read": "search-summary",
+     "date": "2026-12-30"
+    }
+   ],
+   "photoNote": "None sought."
+  },
+  {
+   "name": "Mussel Inn, Onekaka",
+   "kind": "cafe",
+   "reason": "Not staged: closes for about six weeks each winter with no dates found, and gluten-free food not confirmed."
+  }
+ ],
+ "beforeMerge": [
+  "Open the official page and re-read hours, fees, closures and access",
+  "Put the arrival pin on the public entrance or car park and check it on the map",
+  "Look at a photo with its licence record, or add the place without one",
+  "Read DOC’s alerts for the place and Tasman District Council’s road notices on the day it is added"
+ ],
+ "places": [
+  {
+   "id": "nz-te-waikoropupu",
+   "name": "Te Waikoropupū Springs",
+   "alsoKnownAs": [
+    "Pupu Springs"
+   ],
+   "kind": "reserve",
+   "status": "ready",
+   "existing": "pick:te-waikoropupu-springs",
+   "location": {
+    "status": "confirmed",
+    "lonlat": [
+     172.77082,
+     -40.84799
+    ],
+    "records": [
+     {
+      "source": "OpenStreetMap way/893218676",
+      "url": "https://www.openstreetmap.org/way/893218676",
+      "licence": "ODbL",
+      "lonlat": [
+       172.77082,
+       -40.84799
+      ],
+      "read": "our-record",
+      "date": "2026-12-30",
+      "note": "Te Waikoropupū Springs Car Park (copied from our own record, which read OpenStreetMap on 26 December)"
+     },
+     {
+      "source": "Wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Te_Waikoropup%C5%AB_Springs",
+      "licence": "CC BY-SA 4.0",
+      "lonlat": [
+       172.7694,
+       -40.8477
+      ],
+      "read": "search-summary",
+      "date": "2026-12-30",
+      "note": "the springs, about 125 m west of the car park"
+     },
+     {
+      "source": "Rankers",
+      "url": "https://www.rankers.co.nz/experiences/4050-Te_Waikoropupu_Springs_Takaka",
+      "licence": "not open data: used only to compare",
+      "lonlat": [
+       172.7708244,
+       -40.8479693
+      ],
+      "read": "search-summary",
+      "date": "2026-12-30",
+      "note": "same spot as the car park: may share an origin"
+     },
+     {
+      "source": "Sygic Travel",
+      "url": "https://travel.sygic.com/es/poi/te-waikoropupu-springs-poi:55288",
+      "licence": "not open data: used only to compare",
+      "lonlat": [
+       172.76869,
+       -40.84786
+      ],
+      "read": "search-summary",
+      "date": "2026-12-30",
+      "note": "the springs, about 180 m away"
+     }
+    ]
+   },
+   "arrival": {
+    "status": "confirmed",
+    "text": "Springs car park at the end of Te Waikoropupū Springs Road: State Highway 60 north from Tākaka, then Pupu Valley Road. About 7 km, sealed.",
+    "sources": [
+     {
+      "publisher": "Department of Conservation (DOC)",
+      "url": "https://www.doc.govt.nz/parks-and-recreation/places-to-go/nelson-tasman/places/takaka-area/things-to-do/tracks/te-waikoropupu-springs-walk/",
+      "kind": "official",
+      "read": "search-summary",
+      "date": "2026-12-30"
+     },
+     {
+      "publisher": "Nelson Tasman (regional tourism)",
+      "url": "https://www.nelsontasman.nz/scenic-attractions/te-waikoropupu-springs/",
+      "kind": "independent",
+      "read": "search-summary",
+      "date": "2026-12-30"
+     }
+    ],
+    "pin": [
+     172.77082,
+     -40.84799
+    ]
+   },
+   "publicAccess": "confirmed",
+   "restriction": null,
+   "why": "Some of the clearest fresh water ever measured, seen from an easy accessible loop through bush. A sacred place: look, but never touch the water.",
+   "facts": [
+    {
+     "topic": "access",
+     "text": "Short, fully accessible loop for wheelchairs and prams to a platform over the springs",
+     "status": "confirmed",
+     "sources": [
+      {
+       "publisher": "Department of Conservation (DOC)",
+       "url": "https://www.doc.govt.nz/parks-and-recreation/places-to-go/nelson-tasman/places/takaka-area/things-to-do/tracks/te-waikoropupu-springs-walk/",
+       "kind": "official",
+       "read": "search-summary",
+       "date": "2026-12-30"
+      }
+     ]
+    },
+    {
+     "topic": "respect",
+     "text": "A sacred place. No contact with the water at all: no wading, swimming, boating or filling bottles, in the springs, Fish Creek or Springs River",
+     "status": "confirmed",
+     "sources": [
+      {
+       "publisher": "Department of Conservation (DOC)",
+       "url": "https://www.doc.govt.nz/parks-and-recreation/places-to-go/nelson-tasman/places/takaka-area/things-to-do/tracks/te-waikoropupu-springs-walk/",
+       "kind": "official",
+       "read": "search-summary",
+       "date": "2026-12-30"
+      },
+      {
+       "publisher": "Department of Conservation (DOC)",
+       "url": "https://www.doc.govt.nz/parks-and-recreation/places-to-go/nelson-tasman/places/takaka-area/te-waikoropupu-springs/",
+       "kind": "official",
+       "read": "search-summary",
+       "date": "2026-12-30"
+      }
+     ]
+    },
+    {
+     "topic": "hazard",
+     "text": "Some boardwalks and platforms have no fence and the water is swift and very cold: keep children close",
+     "status": "confirmed",
+     "sources": [
+      {
+       "publisher": "Department of Conservation (DOC)",
+       "url": "https://www.doc.govt.nz/parks-and-recreation/places-to-go/nelson-tasman/places/takaka-area/things-to-do/tracks/te-waikoropupu-springs-walk/",
+       "kind": "official",
+       "read": "search-summary",
+       "date": "2026-12-30"
+      }
+     ]
+    },
+    {
+     "topic": "dogs",
+     "text": "No dogs",
+     "status": "confirmed",
+     "sources": [
+      {
+       "publisher": "Department of Conservation (DOC)",
+       "url": "https://www.doc.govt.nz/parks-and-recreation/places-to-go/nelson-tasman/places/takaka-area/te-waikoropupu-springs/",
+       "kind": "official",
+       "read": "search-summary",
+       "date": "2026-12-30"
+      }
+     ]
+    },
+    {
+     "topic": "closures",
+     "text": "No closure notice found in the search summaries: current alerts were not read",
+     "status": "unconfirmed",
+     "sources": [
+      {
+       "publisher": "Department of Conservation (DOC)",
+       "url": "https://www.doc.govt.nz/parks-and-recreation/places-to-go/nelson-tasman/places/takaka-area/things-to-do/tracks/te-waikoropupu-springs-walk/",
+       "kind": "official",
+       "read": "search-summary",
+       "date": "2026-12-30"
+      }
+     ]
+    }
+   ],
+   "photo": {
+    "file": "File:Waikoropupu Springs.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Waikoropupu_Springs.jpg",
+    "author": "spentrails",
+    "licence": "CC BY 2.0",
+    "licenceRead": "wave 2 research pack, not re-checked",
+    "date": "2026-12-30",
+    "looked": false,
+    "note": "The app already has other photos of the springs."
+   },
+   "photoNote": "Not looked at. Licence not re-checked: Commons was off limits for this pass.",
+   "reasons": [
+    "Improves a place the app already has: DOC confirms the car park, the accessible loop and the no-contact rule. The app’s main pin is about 150 m north-east of the car park, on the far side from the springs: move it."
+   ]
+  },
+  {
+   "id": "nz-abel-tasman-monument",
+   "name": "Abel Tasman National Monument",
+   "alsoKnownAs": [
+    "Abel Tasman Monument",
+    "Abel Tasman Memorial"
+   ],
+   "kind": "lookout",
+   "status": "ready",
+   "location": {
+    "status": "confirmed",
+    "lonlat": [
+     172.903118,
+     -40.8214558
+    ],
+    "records": [
+     {
+      "source": "NZ Topo Map (LINZ names)",
+      "url": "https://www.topomap.co.nz/NZTopoMap/nz44735/Abel-Tasman-Monument/",
+      "licence": "CC BY 4.0 (LINZ names data)",
+      "lonlat": [
+       172.903118,
+       -40.8214558
+      ],
+      "read": "search-summary",
+      "date": "2026-12-30"
+     },
+     {
+      "source": "Wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Abel_Tasman_Monument",
+      "licence": "CC BY-SA 4.0",
+      "lonlat": [
+       172.90267,
+       -40.82122
+      ],
+      "read": "search-summary",
+      "date": "2026-12-30",
+      "note": "about 45 m away"
+     }
+    ]
+   },
+   "arrival": {
+    "status": "confirmed",
+    "text": "Signposted car park on Abel Tasman Drive, a short way past the Port Tarakohe boat harbour towards Ligar Bay. The monument is a five-minute walk.",
+    "sources": [
+     {
+      "publisher": "Department of Conservation (DOC)",
+      "url": "https://www.doc.govt.nz/parks-and-recreation/places-to-go/nelson-tasman/places/abel-tasman-national-park/abel-tasman-monument/",
+      "kind": "official",
+      "read": "search-summary",
+      "date": "2026-12-30"
+     },
+     {
+      "publisher": "Around Us",
+      "url": "https://es.aroundus.com/p/4693645-abel-tasman-monument",
+      "kind": "independent",
+      "read": "search-summary",
+      "date": "2026-12-30"
+     }
+    ],
+    "pin": null
+   },
+   "publicAccess": "confirmed",
+   "restriction": null,
+   "why": "A five-minute walk to a white column and a wide view over Ligar Bay, on the way to the national park.",
+   "facts": [
+    {
+     "topic": "access",
+     "text": "Easy five-minute track to a viewing platform and the monument, beside the main road about 12 km from Tākaka",
+     "status": "confirmed",
+     "sources": [
+      {
+       "publisher": "Department of Conservation (DOC)",
+       "url": "https://www.doc.govt.nz/parks-and-recreation/places-to-go/nelson-tasman/places/abel-tasman-national-park/abel-tasman-monument/",
+       "kind": "official",
+       "read": "search-summary",
+       "date": "2026-12-30"
+      }
+     ]
+    },
+    {
+     "topic": "view",
+     "text": "Looks over Ligar Bay and the Tata Islands",
+     "status": "confirmed",
+     "sources": [
+      {
+       "publisher": "Department of Conservation (DOC)",
+       "url": "https://www.doc.govt.nz/parks-and-recreation/places-to-go/nelson-tasman/places/abel-tasman-national-park/abel-tasman-monument/",
+       "kind": "official",
+       "read": "search-summary",
+       "date": "2026-12-30"
+      }
+     ]
+    },
+    {
+     "topic": "hazard",
+     "text": "The monument stands on a limestone outcrop above the sea: keep children close",
+     "status": "confirmed",
+     "sources": [
+      {
+       "publisher": "Department of Conservation (DOC)",
+       "url": "https://www.doc.govt.nz/parks-and-recreation/places-to-go/nelson-tasman/places/abel-tasman-national-park/abel-tasman-monument/",
+       "kind": "official",
+       "read": "search-summary",
+       "date": "2026-12-30"
+      }
+     ]
+    },
+    {
+     "topic": "dogs",
+     "text": "No dogs in Abel Tasman National Park",
+     "status": "confirmed",
+     "sources": [
+      {
+       "publisher": "Department of Conservation (DOC)",
+       "url": "https://www.doc.govt.nz/parks-and-recreation/places-to-go/nelson-tasman/places/abel-tasman-national-park/things-to-do/tracks/wainui-falls-track/",
+       "kind": "official",
+       "read": "search-summary",
+       "date": "2026-12-30"
+      }
+     ]
+    },
+    {
+     "topic": "road",
+     "text": "Slips cut the road further on, towards Wainui and Tōtaranui, in August 2022: check before driving",
+     "status": "unconfirmed",
+     "sources": [
+      {
+       "publisher": "Stuff",
+       "url": "https://i.stuff.co.nz/national/politics/local-democracy-reporting/129669496/deluge-closes-parts-of-abel-tasman-and-queen-charlotte-tracks",
+       "kind": "independent",
+       "read": "search-summary",
+       "date": "2026-12-30"
+      }
+     ]
+    }
+   ],
+   "photo": {
+    "file": "File:Abel Tasman Monument 69.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Abel_Tasman_Monument_69.jpg",
+    "author": "Schwede66",
+    "licence": "CC BY-SA 4.0",
+    "licenceRead": "wave 2 research pack, not re-checked",
+    "date": "2026-12-30",
+    "looked": false
+   },
+   "photoNote": "Not looked at. Licence not re-checked: Commons was off limits for this pass.",
+   "reasons": [
+    "DOC gives a signposted car park and an easy track, and the pack’s missing second record is now found: land-survey names and Wikipedia agree within 50 m. The pin is the monument: put the arrival pin on the car park."
+   ]
+  },
+  {
+   "id": "nz-pupu-hydro",
+   "name": "Pupu Hydro Walkway",
+   "kind": "reserve",
+   "status": "ready",
+   "location": {
+    "status": "confirmed",
+    "lonlat": [
+     172.73722,
+     -40.85528
+    ],
+    "records": [
+     {
+      "source": "Wikipedia (power station)",
+      "url": "https://en.wikipedia.org/wiki/Pupu_Hydro_Power_Scheme",
+      "licence": "CC BY-SA 4.0",
+      "lonlat": [
+       172.73722,
+       -40.85528
+      ],
+      "read": "search-summary",
+      "date": "2026-12-30",
+      "note": "the car park is next to the turbine house"
+     },
+     {
+      "source": "Rankers",
+      "url": "https://www.rankers.co.nz/experiences/3261-Pupu_Hydro_Walkway_Takaka",
+      "licence": "not open data: used only to compare",
+      "lonlat": [
+       172.73829,
+       -40.85589
+      ],
+      "read": "search-summary",
+      "date": "2026-12-30",
+      "note": "about 115 m away"
+     },
+     {
+      "source": "AllTrails",
+      "url": "https://www.alltrails.com/trail/new-zealand/nelson-tasman/pupu-hydro-walkway",
+      "licence": "not open data: used only to compare",
+      "lonlat": [
+       172.73848,
+       -40.85587
+      ],
+      "read": "search-summary",
+      "date": "2026-12-30",
+      "note": "about 125 m away"
+     },
+     {
+      "source": "NZ Topo Map (track)",
+      "url": "https://www.topomap.co.nz/NZTopoMap/trck129576/Pupu-Walkway/",
+      "licence": "CC BY 4.0 (LINZ names data)",
+      "lonlat": [
+       172.7273,
+       -40.8571
+      ],
+      "read": "search-summary",
+      "date": "2026-12-30",
+      "note": "the middle of the track: not used"
+     }
+    ]
+   },
+   "arrival": {
+    "status": "confirmed",
+    "text": "Car park at the end of Pupu Valley Road, about 9 km from Tākaka, next to the turbine house. On the road to the springs, turn right just before the bridge over the Waikoropupū River. Do not drive on to the walkway’s 4WD track.",
+    "sources": [
+     {
+      "publisher": "Department of Conservation (DOC)",
+      "url": "https://www.doc.govt.nz/parks-and-recreation/places-to-go/nelson-tasman/places/kahurangi-national-park/things-to-do/tracks/pupu-hydro-walkway/",
+      "kind": "official",
+      "read": "search-summary",
+      "date": "2026-12-30"
+     },
+     {
+      "publisher": "Nelson Trails",
+      "url": "https://nelsontrails.co.nz/pupu-hydro-walkway/",
+      "kind": "independent",
+      "read": "search-summary",
+      "date": "2026-12-30"
+     }
+    ],
+    "pin": null
+   },
+   "publicAccess": "confirmed",
+   "restriction": null,
+   "why": "A bush loop beside a gold-rush water channel that still feeds a small community power station.",
+   "facts": [
+    {
+     "topic": "walk",
+     "text": "Loop along an old gold-mining water race and back by the 4WD track. DOC’s guide says 1 hour 50 minutes; regional tourism says about 2 hours",
+     "status": "confirmed",
+     "sources": [
+      {
+       "publisher": "Department of Conservation (DOC)",
+       "url": "https://www.doc.govt.nz/globalassets/documents/parks-and-recreation/tracks-and-walks/nelson-marlborough/walks-in-golden-bay.pdf",
+       "kind": "official",
+       "read": "search-summary",
+       "date": "2026-12-30"
+      },
+      {
+       "publisher": "Nelson Tasman (regional tourism)",
+       "url": "https://www.nelsontasman.nz/activities-day-trips/pupu-hydro-walkway/",
+       "kind": "independent",
+       "read": "search-summary",
+       "date": "2026-12-30"
+      }
+     ]
+    },
+    {
+     "topic": "hazard",
+     "text": "A fall from the water race, and the water itself, can be dangerous: supervise children, and carry small ones",
+     "status": "confirmed",
+     "sources": [
+      {
+       "publisher": "Department of Conservation (DOC)",
+       "url": "https://www.doc.govt.nz/parks-and-recreation/places-to-go/nelson-tasman/places/kahurangi-national-park/things-to-do/tracks/pupu-hydro-walkway/",
+       "kind": "official",
+       "read": "search-summary",
+       "date": "2026-12-30"
+      }
+     ]
+    },
+    {
+     "topic": "track",
+     "text": "The lower part climbing to the water race has worn badly: take care",
+     "status": "confirmed",
+     "sources": [
+      {
+       "publisher": "Department of Conservation (DOC)",
+       "url": "https://www.doc.govt.nz/parks-and-recreation/places-to-go/nelson-tasman/places/kahurangi-national-park/things-to-do/tracks/pupu-hydro-walkway/",
+       "kind": "official",
+       "read": "search-summary",
+       "date": "2026-12-30"
+      }
+     ]
+    },
+    {
+     "topic": "closures",
+     "text": "No closure notice found in the search summaries: current alerts were not read",
+     "status": "unconfirmed",
+     "sources": [
+      {
+       "publisher": "Department of Conservation (DOC)",
+       "url": "https://www.doc.govt.nz/parks-and-recreation/places-to-go/nelson-tasman/places/kahurangi-national-park/things-to-do/tracks/pupu-hydro-walkway/",
+       "kind": "official",
+       "read": "search-summary",
+       "date": "2026-12-30"
+      }
+     ]
+    }
+   ],
+   "photo": {
+    "file": "File:Pupu Hydro Walkway along gold-mining water-race.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Pupu_Hydro_Walkway_along_gold-mining_water-race.jpg",
+    "author": "Pseudopanax",
+    "licence": "Public domain",
+    "licenceRead": "wave 2 research pack, not re-checked",
+    "date": "2026-12-30",
+    "looked": false
+   },
+   "photoNote": "Not looked at. Licence not re-checked: Commons was off limits for this pass.",
+   "reasons": [
+    "DOC and a local trail guide agree on the car park and the turn before the bridge; three records agree within 125 m. Read DOC’s current alert first, because the lower track is in poor shape."
+   ]
+  },
+  {
+   "id": "nz-the-grove",
+   "name": "The Grove Scenic Reserve",
+   "alsoKnownAs": [
+    "Grove Scenic Reserve"
+   ],
+   "kind": "reserve",
+   "status": "needs-more",
+   "location": {
+    "status": "unconfirmed",
+    "lonlat": [
+     172.870579,
+     -40.84758
+    ],
+    "records": [
+     {
+      "source": "CamperMate",
+      "url": "https://campermate.com/en/location/new-zealand/tas/nelson-tasman/walking-hiking/the-grove-scenic-reserve-walk/257af340-45b0-4324-94a6-96f294bda7e1",
+      "licence": "not open data: used only to compare",
+      "lonlat": [
+       172.870579,
+       -40.84758
+      ],
+      "read": "search-summary",
+      "date": "2026-12-30"
+     },
+     {
+      "source": "Rankers",
+      "url": "https://www.rankers.co.nz/experiences/3263-Grove_Scenic_Reserve_Takaka",
+      "licence": "not open data: used only to compare",
+      "lonlat": [
+       172.8707813,
+       -40.8482295
+      ],
+      "read": "search-summary",
+      "date": "2026-12-30",
+      "note": "about 75 m away"
+     },
+     {
+      "source": "AllTrails",
+      "url": "https://www.alltrails.com/trail/new-zealand/nelson-tasman/the-grove-trail",
+      "licence": "not open data: used only to compare",
+      "lonlat": [
+       172.87107,
+       -40.84733
+      ],
+      "read": "search-summary",
+      "date": "2026-12-30",
+      "note": "about 50 m away"
+     }
+    ]
+   },
+   "arrival": {
+    "status": "confirmed",
+    "text": "Small car park and picnic area on Rocklands Road, about 1 km from Clifton: turn off Abel Tasman Drive into Clifton Road, then Rocklands Road.",
+    "sources": [
+     {
+      "publisher": "Department of Conservation (DOC)",
+      "url": "https://www.doc.govt.nz/parks-and-recreation/places-to-go/nelson-tasman/places/takaka-area/things-to-do/tracks/grove-scenic-reserve-walk/",
+      "kind": "official",
+      "read": "search-summary",
+      "date": "2026-12-30"
+     },
+     {
+      "publisher": "Nelson Tasman (regional tourism)",
+      "url": "https://www.nelsontasman.nz/activities-day-trips/the-grove-scenic-reserve-walk/",
+      "kind": "independent",
+      "read": "search-summary",
+      "date": "2026-12-30"
+     }
+    ],
+    "pin": null
+   },
+   "publicAccess": "confirmed",
+   "restriction": null,
+   "facts": [
+    {
+     "topic": "walk",
+     "text": "About 20 minutes each way, easy, to a lookout over the farmland and Golden Bay",
+     "status": "confirmed",
+     "sources": [
+      {
+       "publisher": "Department of Conservation (DOC)",
+       "url": "https://www.doc.govt.nz/globalassets/documents/parks-and-recreation/tracks-and-walks/nelson-marlborough/walks-in-golden-bay.pdf",
+       "kind": "official",
+       "read": "search-summary",
+       "date": "2026-12-30"
+      },
+      {
+       "publisher": "Nelson Tasman (regional tourism)",
+       "url": "https://www.nelsontasman.nz/activities-day-trips/the-grove-scenic-reserve-walk/",
+       "kind": "independent",
+       "read": "search-summary",
+       "date": "2026-12-30"
+      }
+     ]
+    },
+    {
+     "topic": "toilet",
+     "text": "Toilet at the car park",
+     "status": "confirmed",
+     "sources": [
+      {
+       "publisher": "Nelson Tasman (regional tourism)",
+       "url": "https://www.nelsontasman.nz/activities-day-trips/the-grove-scenic-reserve-walk/",
+       "kind": "independent",
+       "read": "search-summary",
+       "date": "2026-12-30"
+      },
+      {
+       "publisher": "Nelson Trails",
+       "url": "https://nelsontrails.co.nz/the-grove/",
+       "kind": "independent",
+       "read": "search-summary",
+       "date": "2026-12-30"
+      }
+     ]
+    },
+    {
+     "topic": "dogs",
+     "text": "Conflict: the pack and a local guide say no dogs; DOC’s older walks guide says on a lead. Say “no dogs” until DOC’s page is read (the same guide is out of date for Cape Farewell)",
+     "status": "unconfirmed",
+     "sources": [
+      {
+       "publisher": "Department of Conservation (DOC)",
+       "url": "https://www.doc.govt.nz/globalassets/documents/parks-and-recreation/tracks-and-walks/nelson-marlborough/walks-in-golden-bay.pdf",
+       "kind": "official",
+       "read": "search-summary",
+       "date": "2026-12-30"
+      },
+      {
+       "publisher": "Nelson Trails",
+       "url": "https://nelsontrails.co.nz/the-grove/",
+       "kind": "independent",
+       "read": "search-summary",
+       "date": "2026-12-30"
+      }
+     ]
+    }
+   ],
+   "photo": {
+    "file": "File:Clifton - The Grove Scenic Reserve, New Zealand 2.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Clifton_-_The_Grove_Scenic_Reserve,_New_Zealand_2.jpg",
+    "author": "Michal Klajban",
+    "licence": "CC BY 4.0",
+    "licenceRead": "wave 2 research pack, not re-checked",
+    "date": "2026-12-30",
+    "looked": false
+   },
+   "photoNote": "Not looked at. Licence not re-checked: Commons was off limits for this pass.",
+   "reasons": [
+    "Strong entry waiting on one thing: all three map points, which agree within 80 m, come from travel sites we may only compare with. It needs one open map record (OpenStreetMap or LINZ)."
+   ]
+  },
+  {
+   "id": "nz-labyrinth-rocks",
+   "name": "Labyrinth Rocks Park",
+   "kind": "reserve",
+   "status": "needs-more",
+   "location": {
+    "status": "unconfirmed",
+    "lonlat": [
+     172.82421,
+     -40.850523
+    ],
+    "records": [
+     {
+      "source": "Rankers",
+      "url": "https://www.rankers.co.nz/experiences/7097-Takaka_Labyrinth_Rocks",
+      "licence": "not open data: used only to compare",
+      "lonlat": [
+       172.82421,
+       -40.850523
+      ],
+      "read": "search-summary",
+      "date": "2026-12-30"
+     },
+     {
+      "source": "MapQuest",
+      "url": "https://www.mapquest.com/nz/tasman/labyrinth-rocks-park-432214986",
+      "licence": "not open data: used only to compare",
+      "lonlat": [
+       172.823997,
+       -40.850591
+      ],
+      "read": "search-summary",
+      "date": "2026-12-30",
+      "note": "about 20 m away"
+     },
+     {
+      "source": "MapQuest (second listing)",
+      "url": "https://www.mapquest.com/nz/labyrinth-rocks-432214986",
+      "licence": "not open data: used only to compare",
+      "lonlat": [
+       172.82652,
+       -40.84941
+      ],
+      "read": "search-summary",
+      "date": "2026-12-30",
+      "note": "about 230 m away: not used"
+     }
+    ]
+   },
+   "arrival": {
+    "status": "unconfirmed",
+    "text": "Park entrance on Scott Road, Motupipi, about 2 km from Tākaka. Street number is given as both 45 and 36.",
+    "sources": [
+     {
+      "publisher": "Nelson Tasman (regional tourism)",
+      "url": "https://www.nelsontasman.nz/activities-day-trips/labyrinth-rocks-park/",
+      "kind": "independent",
+      "read": "search-summary",
+      "date": "2026-12-30"
+     },
+     {
+      "publisher": "Tasman District Council (Newsline, 14 May 2010)",
+      "url": "https://tasmandc-publicdocs.azurewebsites.net/api/doc/C8F82D29/25609",
+      "kind": "official",
+      "read": "search-summary",
+      "date": "2026-12-30"
+     }
+    ],
+    "pin": null
+   },
+   "publicAccess": "confirmed",
+   "restriction": null,
+   "facts": [
+    {
+     "topic": "access",
+     "text": "Free public reserve: a maze of paths between limestone outcrops, up to an hour",
+     "status": "confirmed",
+     "sources": [
+      {
+       "publisher": "Nelson Tasman (regional tourism)",
+       "url": "https://www.nelsontasman.nz/activities-day-trips/labyrinth-rocks-park/",
+       "kind": "independent",
+       "read": "search-summary",
+       "date": "2026-12-30"
+      },
+      {
+       "publisher": "Tasman District Council (Newsline, 14 May 2010)",
+       "url": "https://tasmandc-publicdocs.azurewebsites.net/api/doc/C8F82D29/25609",
+       "kind": "official",
+       "read": "search-summary",
+       "date": "2026-12-30"
+      }
+     ]
+    },
+    {
+     "topic": "parking",
+     "text": "A ten-car park, on 2010 council information",
+     "status": "unconfirmed",
+     "sources": [
+      {
+       "publisher": "Tasman District Council (Newsline, 14 May 2010)",
+       "url": "https://tasmandc-publicdocs.azurewebsites.net/api/doc/C8F82D29/25609",
+       "kind": "official",
+       "read": "search-summary",
+       "date": "2026-12-30"
+      }
+     ]
+    },
+    {
+     "topic": "hazard",
+     "text": "Narrow, uneven paths. A 2009 community board record mentions dangerous areas. Do not call it accessible",
+     "status": "unconfirmed",
+     "sources": [
+      {
+       "publisher": "Tasman District Council (2009 minutes)",
+       "url": "https://tasmandc-publicdocs.azurewebsites.net/api/doc/C8F82D29/25094",
+       "kind": "official",
+       "read": "search-summary",
+       "date": "2026-12-30"
+      }
+     ]
+    },
+    {
+     "topic": "change",
+     "text": "The council is rewriting its Golden Bay reserves plan, with a draft due in September 2026",
+     "status": "unconfirmed",
+     "sources": [
+      {
+       "publisher": "Tasman District Council",
+       "url": "https://shape.tasman.govt.nz/GB-Reserves/golden-bay-ward-reserve-management-plan-review",
+       "kind": "official",
+       "read": "search-summary",
+       "date": "2026-12-30"
+      }
+     ]
+    }
+   ],
+   "photo": {
+    "file": "File:Labyrinth rocks park.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Labyrinth_rocks_park.jpg",
+    "author": "Wildman NZ",
+    "licence": "CC BY-SA 4.0",
+    "licenceRead": "wave 2 research pack, not re-checked",
+    "date": "2026-12-30",
+    "looked": false
+   },
+   "photoNote": "Not looked at. Licence not re-checked: Commons was off limits for this pass.",
+   "reasons": [
+    "No open map record, the street number is unsettled, and the only council page on access and parking dates from 2010."
+   ]
+  },
+  {
+   "id": "nz-wainui-falls",
+   "name": "Wainui Falls",
+   "kind": "waterfall",
+   "status": "needs-more",
+   "location": {
+    "status": "confirmed",
+    "lonlat": [
+     172.92765,
+     -40.84924
+    ],
+    "records": [
+     {
+      "source": "NZ Topo Map (LINZ names)",
+      "url": "https://www.topomap.co.nz/NZTopoMap/nz41296/Wainui-Falls/",
+      "licence": "CC BY 4.0 (LINZ names data)",
+      "lonlat": [
+       172.92765,
+       -40.84924
+      ],
+      "read": "search-summary",
+      "date": "2026-12-30",
+      "note": "the waterfall"
+     },
+     {
+      "source": "Around Us",
+      "url": "https://aroundus.com/p/4693622-wainui-falls",
+      "licence": "Wikimedia data (its page says so): treat as Wikipedia/Wikidata, not a separate survey",
+      "lonlat": [
+       172.92841,
+       -40.84854
+      ],
+      "read": "search-summary",
+      "date": "2026-12-30",
+      "note": "the waterfall, about 100 m away"
+     },
+     {
+      "source": "Rankers",
+      "url": "https://www.rankers.co.nz/experiences/3264-Wainui_Falls_track_Golden_Bay",
+      "licence": "not open data: used only to compare",
+      "lonlat": [
+       172.93812,
+       -40.84063
+      ],
+      "read": "search-summary",
+      "date": "2026-12-30",
+      "note": "near the start of the track, 1.3 km from the falls"
+     },
+     {
+      "source": "AllTrails",
+      "url": "https://www.alltrails.com/trail/new-zealand/nelson-tasman/wainui-falls-track",
+      "licence": "not open data: used only to compare",
+      "lonlat": [
+       172.94013,
+       -40.83885
+      ],
+      "read": "search-summary",
+      "date": "2026-12-30",
+      "note": "near the start of the track, 260 m from the Rankers point"
+     }
+    ]
+   },
+   "arrival": {
+    "status": "unconfirmed",
+    "text": "Signposted car park at Wainui Bay, about 300 m after the Wainui River bridge on Abel Tasman Drive, 20 km from Tākaka. Its exact map point is not settled.",
+    "sources": [
+     {
+      "publisher": "Department of Conservation (DOC)",
+      "url": "https://www.doc.govt.nz/parks-and-recreation/places-to-go/nelson-tasman/places/abel-tasman-national-park/things-to-do/tracks/wainui-falls-track/",
+      "kind": "official",
+      "read": "search-summary",
+      "date": "2026-12-30"
+     },
+     {
+      "publisher": "Nelson Tasman (regional tourism)",
+      "url": "https://www.nelsontasman.nz/scenic-attractions/wainui-falls/",
+      "kind": "independent",
+      "read": "search-summary",
+      "date": "2026-12-30"
+     }
+    ],
+    "pin": null
+   },
+   "publicAccess": "confirmed",
+   "restriction": null,
+   "facts": [
+    {
+     "topic": "walk",
+     "text": "3.4 km return. The pack read about 1 hour on DOC’s page; Tourism New Zealand says 1½ hours",
+     "status": "confirmed",
+     "sources": [
+      {
+       "publisher": "Department of Conservation (DOC)",
+       "url": "https://www.doc.govt.nz/parks-and-recreation/places-to-go/nelson-tasman/places/abel-tasman-national-park/things-to-do/tracks/wainui-falls-track/",
+       "kind": "official",
+       "read": "search-summary",
+       "date": "2026-12-30"
+      },
+      {
+       "publisher": "Tourism New Zealand",
+       "url": "https://www.newzealand.com/nz/feature/wainui-falls-track/",
+       "kind": "independent",
+       "read": "search-summary",
+       "date": "2026-12-30"
+      }
+     ]
+    },
+    {
+     "topic": "hazard",
+     "text": "Dry weather only: a stream with no bridge can flood and must not be crossed during or just after heavy rain. Rocks can fall on the track, some drops have no barrier and the rocks by the falls are slippery",
+     "status": "confirmed",
+     "sources": [
+      {
+       "publisher": "Department of Conservation (DOC)",
+       "url": "https://www.doc.govt.nz/parks-and-recreation/places-to-go/nelson-tasman/places/abel-tasman-national-park/things-to-do/tracks/wainui-falls-track/",
+       "kind": "official",
+       "read": "search-summary",
+       "date": "2026-12-30"
+      }
+     ]
+    },
+    {
+     "topic": "dogs",
+     "text": "No dogs",
+     "status": "confirmed",
+     "sources": [
+      {
+       "publisher": "Department of Conservation (DOC)",
+       "url": "https://www.doc.govt.nz/parks-and-recreation/places-to-go/nelson-tasman/places/abel-tasman-national-park/things-to-do/tracks/wainui-falls-track/",
+       "kind": "official",
+       "read": "search-summary",
+       "date": "2026-12-30"
+      }
+     ]
+    },
+    {
+     "topic": "closures",
+     "text": "DOC closed it after the August 2022 storm. No current notice was found, but alerts were not read",
+     "status": "unconfirmed",
+     "sources": [
+      {
+       "publisher": "Department of Conservation (DOC)",
+       "url": "https://www.doc.govt.nz/news/media-releases/2022-media-releases/rain-damage-to-top-of-the-south-island-tracks/",
+       "kind": "official",
+       "read": "search-summary",
+       "date": "2026-12-30"
+      }
+     ]
+    }
+   ],
+   "photo": {
+    "file": "File:Wainui Falls, Tasman, New Zealand.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Wainui_Falls,_Tasman,_New_Zealand.jpg",
+    "author": "Michal Klajban",
+    "licence": "CC BY 4.0",
+    "licenceRead": "wave 2 research pack, not re-checked",
+    "date": "2026-12-30",
+    "looked": false
+   },
+   "photoNote": "Not looked at. Licence not re-checked: Commons was off limits for this pass.",
+   "reasons": [
+    "The waterfall is well mapped, but it is more than 1 km from the road and the two car park points are 260 m apart. Drivers need the car park, not the falls."
+   ]
+  },
+  {
+   "id": "nz-wharariki",
+   "name": "Wharariki Beach",
+   "kind": "beach",
+   "status": "needs-more",
+   "existing": "pick:wharariki-beach",
+   "location": {
+    "status": "confirmed",
+    "lonlat": [
+     172.673889,
+     -40.503889
+    ],
+    "records": [
+     {
+      "source": "Wikidata (point already in the app)",
+      "url": "https://www.wikidata.org/wiki/Q24189757",
+      "licence": "CC0",
+      "lonlat": [
+       172.673889,
+       -40.503889
+      ],
+      "read": "our-record",
+      "date": "2026-12-30",
+      "note": "the beach (copied from our own record)"
+     },
+     {
+      "source": "Rankers",
+      "url": "https://www.rankers.co.nz/experiences/4071-Wharariki_Beach_Walk_Archway_Islands_",
+      "licence": "not open data: used only to compare",
+      "lonlat": [
+       172.674179,
+       -40.503227
+      ],
+      "read": "search-summary",
+      "date": "2026-12-30",
+      "note": "the walk, about 75 m away"
+     },
+     {
+      "source": "AllTrails (loop walk)",
+      "url": "https://www.alltrails.com/trail/new-zealand/nelson-tasman/wharariki-beach-loop",
+      "licence": "not open data: used only to compare",
+      "lonlat": [
+       172.6847,
+       -40.50918
+      ],
+      "read": "search-summary",
+      "date": "2026-12-30",
+      "note": "probably near the car park, about 1.1 km from the app’s pin"
+     },
+     {
+      "source": "GeoTrips",
+      "url": "https://www.geotrips.org.nz/trip.html?id=440",
+      "licence": "not open data: used only to compare",
+      "lonlat": [
+       172.6784,
+       -40.5017
+      ],
+      "read": "search-summary",
+      "date": "2026-12-30",
+      "note": "on or near the beach: not used"
+     }
+    ]
+   },
+   "arrival": {
+    "status": "unconfirmed",
+    "text": "Car park at the end of Wharariki Road, past the holiday park, then about 1 km (20 minutes) on foot over farm paddocks and through coastal forest. No map point for the car park yet.",
+    "sources": [
+     {
+      "publisher": "Department of Conservation (DOC)",
+      "url": "https://www.doc.govt.nz/parks-and-recreation/places-to-go/nelson-tasman/places/farewell-spit-and-puponga-farm-park/things-to-do/tracks/wharariki-beach-track/",
+      "kind": "official",
+      "read": "search-summary",
+      "date": "2026-12-30"
+     },
+     {
+      "publisher": "Nelson Trails",
+      "url": "https://nelsontrails.co.nz/wharariki-beach/",
+      "kind": "independent",
+      "read": "search-summary",
+      "date": "2026-12-30"
+     }
+    ],
+    "pin": null
+   },
+   "publicAccess": "confirmed",
+   "restriction": null,
+   "facts": [
+    {
+     "topic": "hazard",
+     "text": "Strong currents and rips: DOC advises against swimming",
+     "status": "confirmed",
+     "sources": [
+      {
+       "publisher": "Department of Conservation (DOC)",
+       "url": "https://www.doc.govt.nz/parks-and-recreation/places-to-go/nelson-tasman/places/farewell-spit-and-puponga-farm-park/things-to-do/tracks/wharariki-beach-track/",
+       "kind": "official",
+       "read": "search-summary",
+       "date": "2026-12-30"
+      }
+     ]
+    },
+    {
+     "topic": "wildlife",
+     "text": "Seal pups use the pools: stay at least 20 m away and never follow or chase them",
+     "status": "confirmed",
+     "sources": [
+      {
+       "publisher": "Department of Conservation (DOC)",
+       "url": "https://www.doc.govt.nz/parks-and-recreation/places-to-go/nelson-tasman/places/farewell-spit-and-puponga-farm-park/things-to-do/tracks/wharariki-beach-track/",
+       "kind": "official",
+       "read": "search-summary",
+       "date": "2026-12-30"
+      }
+     ]
+    },
+    {
+     "topic": "dogs",
+     "text": "No dogs or other pets",
+     "status": "confirmed",
+     "sources": [
+      {
+       "publisher": "Department of Conservation (DOC)",
+       "url": "https://www.doc.govt.nz/parks-and-recreation/places-to-go/nelson-tasman/places/farewell-spit-and-puponga-farm-park/things-to-do/tracks/wharariki-beach-track/",
+       "kind": "official",
+       "read": "search-summary",
+       "date": "2026-12-30"
+      }
+     ]
+    },
+    {
+     "topic": "rules",
+     "text": "No camping in Pūponga Farm Park; keep vehicles on formed roads and car parks and out of closed paddocks",
+     "status": "confirmed",
+     "sources": [
+      {
+       "publisher": "Department of Conservation (DOC)",
+       "url": "https://www.doc.govt.nz/parks-and-recreation/places-to-go/nelson-tasman/places/farewell-spit-and-puponga-farm-park/things-to-do/tracks/wharariki-beach-track/",
+       "kind": "official",
+       "read": "search-summary",
+       "date": "2026-12-30"
+      }
+     ]
+    },
+    {
+     "topic": "tide",
+     "text": "The far western end, and the return by Green Hills, only at low tide",
+     "status": "confirmed",
+     "sources": [
+      {
+       "publisher": "Department of Conservation (DOC)",
+       "url": "https://www.doc.govt.nz/parks-and-recreation/places-to-go/nelson-tasman/places/farewell-spit-and-puponga-farm-park/things-to-do/tracks/wharariki-beach-track/",
+       "kind": "official",
+       "read": "search-summary",
+       "date": "2026-12-30"
+      },
+      {
+       "publisher": "Nelson Trails",
+       "url": "https://nelsontrails.co.nz/wharariki-beach/",
+       "kind": "independent",
+       "read": "search-summary",
+       "date": "2026-12-30"
+      }
+     ]
+    },
+    {
+     "topic": "closures",
+     "text": "The pack warns of seasonal farm closures; no dates or current notice were found",
+     "status": "unconfirmed",
+     "sources": [
+      {
+       "publisher": "Department of Conservation (DOC)",
+       "url": "https://www.doc.govt.nz/parks-and-recreation/places-to-go/nelson-tasman/places/farewell-spit-and-puponga-farm-park/things-to-do/tracks/wharariki-beach-track/",
+       "kind": "official",
+       "read": "search-summary",
+       "date": "2026-12-30"
+      }
+     ]
+    }
+   ],
+   "photo": {
+    "file": "File:Wharariki Beach and Archway Islands.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Wharariki_Beach_and_Archway_Islands.jpg",
+    "author": "Pseudopanax",
+    "licence": "Public domain",
+    "licenceRead": "wave 2 research pack, not re-checked",
+    "date": "2026-12-30",
+    "looked": false,
+    "note": "Already the app’s photo for this beach."
+   },
+   "photoNote": "Not looked at. Licence not re-checked: Commons was off limits for this pass.",
+   "reasons": [
+    "Already in the app, but with no arrival point at all: its pin is on the beach, about 1 km past the end of the road. It needs the car park mapped."
+   ]
+  },
+  {
+   "id": "nz-cape-farewell",
+   "name": "Cape Farewell lookout",
+   "kind": "lookout",
+   "status": "needs-more",
+   "location": {
+    "status": "unconfirmed",
+    "lonlat": [
+     172.68849,
+     -40.49829
+    ],
+    "records": [
+     {
+      "source": "NZ Topo Map (LINZ names)",
+      "url": "https://www.topomap.co.nz/NZTopoMap/nz44623/Cape-Farewell/",
+      "licence": "CC BY 4.0 (LINZ names data)",
+      "lonlat": [
+       172.68849,
+       -40.49829
+      ],
+      "read": "search-summary",
+      "date": "2026-12-30",
+      "note": "the headland"
+     },
+     {
+      "source": "Wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Cape_Farewell,_New_Zealand",
+      "licence": "CC BY-SA 4.0",
+      "lonlat": [
+       172.683706,
+       -40.498267
+      ],
+      "read": "search-summary",
+      "date": "2026-12-30",
+      "note": "the headland, about 400 m west"
+     },
+     {
+      "source": "Mapcarta",
+      "url": "https://mapcarta.com/16728056",
+      "licence": "ODbL / CC BY 4.0",
+      "lonlat": [
+       172.69528,
+       -40.49889
+      ],
+      "read": "search-summary",
+      "date": "2026-12-30",
+      "note": "about 580 m east"
+     },
+     {
+      "source": "GeoTrips",
+      "url": "https://www.geotrips.org.nz/trip.html?id=516",
+      "licence": "not open data: used only to compare",
+      "lonlat": [
+       172.6978,
+       -40.5005
+      ],
+      "read": "search-summary",
+      "date": "2026-12-30",
+      "note": "car park or lookout, about 830 m east"
+     }
+    ]
+   },
+   "arrival": {
+    "status": "unconfirmed",
+    "text": "Cape Farewell road-end car park: turn right off Wharariki Road at the sign, then about 200 m on foot. No settled map point.",
+    "sources": [
+     {
+      "publisher": "Department of Conservation (DOC)",
+      "url": "https://www.doc.govt.nz/parks-and-recreation/places-to-go/nelson-tasman/places/farewell-spit-and-puponga-farm-park/things-to-do/tracks/cape-farewell-track/",
+      "kind": "official",
+      "read": "search-summary",
+      "date": "2026-12-30"
+     },
+     {
+      "publisher": "GeoTrips (NZ geology site)",
+      "url": "https://www.geotrips.org.nz/trip.html?id=516",
+      "kind": "independent",
+      "read": "search-summary",
+      "date": "2026-12-30"
+     }
+    ],
+    "pin": null
+   },
+   "publicAccess": "confirmed",
+   "restriction": null,
+   "facts": [
+    {
+     "topic": "access",
+     "text": "Short track to a lookout platform with a safety fence",
+     "status": "confirmed",
+     "sources": [
+      {
+       "publisher": "Department of Conservation (DOC)",
+       "url": "https://www.doc.govt.nz/parks-and-recreation/places-to-go/nelson-tasman/places/farewell-spit-and-puponga-farm-park/things-to-do/tracks/cape-farewell-track/",
+       "kind": "official",
+       "read": "search-summary",
+       "date": "2026-12-30"
+      }
+     ]
+    },
+    {
+     "topic": "hazard",
+     "text": "Cliffs beyond the platform have no fence: stay behind the barrier, hold children’s hands, and keep back in strong wind",
+     "status": "confirmed",
+     "sources": [
+      {
+       "publisher": "Department of Conservation (DOC)",
+       "url": "https://www.doc.govt.nz/parks-and-recreation/places-to-go/nelson-tasman/places/farewell-spit-and-puponga-farm-park/things-to-do/tracks/cape-farewell-track/",
+       "kind": "official",
+       "read": "search-summary",
+       "date": "2026-12-30"
+      }
+     ]
+    },
+    {
+     "topic": "dogs",
+     "text": "No dogs or other pets (DOC’s older walks guide says on a lead: out of date)",
+     "status": "confirmed",
+     "sources": [
+      {
+       "publisher": "Department of Conservation (DOC)",
+       "url": "https://www.doc.govt.nz/parks-and-recreation/places-to-go/nelson-tasman/places/farewell-spit-and-puponga-farm-park/things-to-do/tracks/cape-farewell-track/",
+       "kind": "official",
+       "read": "search-summary",
+       "date": "2026-12-30"
+      }
+     ]
+    },
+    {
+     "topic": "route",
+     "text": "Farewell Spit beyond the base is not open to ordinary visits: do not route anyone along it",
+     "status": "confirmed",
+     "sources": [
+      {
+       "publisher": "Department of Conservation (DOC)",
+       "url": "https://www.doc.govt.nz/parks-and-recreation/places-to-go/nelson-tasman/places/farewell-spit-and-puponga-farm-park/",
+       "kind": "official",
+       "read": "search-summary",
+       "date": "2026-12-30"
+      }
+     ]
+    }
+   ],
+   "photo": {
+    "file": "File:Cape Farewell.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Cape_Farewell.jpg",
+    "author": "James Shook",
+    "licence": "CC BY 2.5",
+    "licenceRead": "wave 2 research pack, not re-checked",
+    "date": "2026-12-30",
+    "looked": false
+   },
+   "photoNote": "Not looked at. Licence not re-checked: Commons was off limits for this pass.",
+   "reasons": [
+    "Four map records spread over more than 1 km along a cliff edge. A pin on the headland could lead people towards unfenced cliffs, so it must wait for the car park or platform point."
+   ]
+  }
+ ]
+}

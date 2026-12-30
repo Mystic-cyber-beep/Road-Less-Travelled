@@ -26,6 +26,7 @@ export interface KnownPlace { ref: string; name: string; lonlat: LonLat; country
 export const COUNTRY_BOX: Record<string, [number, number, number, number]> = {
   AU: [112.9, -43.8, 153.7, -9.1], EG: [24.6, 21.9, 37.0, 31.8], MA: [-13.3, 27.6, -0.9, 36.0], US: [-125.0, 24.4, -66.9, 49.5],
   HR: [13.4, 42.3, 19.5, 46.6], IT: [6.6, 35.4, 18.6, 47.1], NO: [4.4, 57.9, 31.2, 71.2],
+  ID: [95.0, -11.1, 141.1, 6.1], NZ: [166.3, -47.4, 178.6, -34.3],
 };
 export const DUPLICATE_M = 150;
 /** Shops and stalls: one can sit beside a lookout or another shop, so only the same name nearby is a duplicate. */
