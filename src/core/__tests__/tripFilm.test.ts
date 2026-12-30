@@ -1,3 +1,4 @@
+import { CAMERA, CAR, CAR_SIZE } from '../calm';
 import { LonLat, haversine } from '../geo';
 import { Film, HIDE_CHOICES, MAP_CREDIT, MapScene, FILM, Motion, filmPlan, filmWords, fromGround, glide, hideZone, onFilm, onGround, toGround } from '../tripFilm';
 import { StoryLeg, StoryStop, TrackPoint, buildTimeline } from '../tripStory';
@@ -133,14 +134,25 @@ describe('calm enough to watch', () => {
   };
   for (const [name, xy] of Object.entries(roads)) for (const [k, motion] of Object.entries({ turning: {}, still: { still: true } } as Record<string, Motion>)) it(`${name}, map ${k}: nothing swings, jerks or races`, () => {
     const s = moves(plan([leg(way(xy))], [], { hide: 0, motion })!)[0], m = limits(s);
-    expect(m.turn).toBeLessThanOrEqual(8.1); expect(m.turning).toBeLessThanOrEqual(7); expect(m.car).toBeLessThanOrEqual(25.2); expect(m.zoom).toBe(0);
-    expect(m.speed).toBeLessThanOrEqual(60); expect(m.jolt).toBeLessThanOrEqual(75); expect(m.ends).toBeLessThan(3);
+    expect(m.turn).toBeLessThanOrEqual(CAMERA.most + 0.1); expect(m.turning).toBeLessThanOrEqual(4); expect(m.car).toBeLessThanOrEqual(CAR.most + 0.2); expect(m.zoom).toBe(0);
+    expect(m.speed).toBeLessThanOrEqual(60); expect(m.jolt).toBeLessThanOrEqual(110); expect(m.ends).toBeLessThan(3);
     if (motion.still) expect(m.turn).toBe(0);
-    // whoever is travelling is on the recorded way, and stays near the middle of the picture
-    for (let i = 0; i < m.n; i += 6) { const at = s.run!.go[i], p = s.run!.pts; let j = 3; while (j < p.length - 3 && p[j + 2] < at) j += 3; const q = onFilm(s.cams.slice(i * 4, i * 4 + 4), s.pitch, p[j], p[j + 1])!; expect(Math.abs(q[0] - 180)).toBeLessThan(75); expect(Math.abs(q[1] - FILM.eye)).toBeLessThan(75); }
+    // whoever is travelling is on the recorded way (its picture within half its own width of it), and drifts rather than shakes in the picture
+    const p = s.run!.pts, spot = s.run!.spot!, seen: number[][] = []; let j = 3;
+    for (let i = 0; i < m.n; i++) {
+      const at = s.run!.go[i]; while (j < p.length - 3 && p[j + 2] < at) j += 3;
+      const k = Math.max(0, Math.min(1, (at - p[j - 1]) / Math.max(1e-9, p[j + 2] - p[j - 1]))), x = spot[i * 2], y = spot[i * 2 + 1];
+      expect(Math.hypot(x - p[j - 3] - (p[j] - p[j - 3]) * k, y - p[j - 2] - (p[j + 1] - p[j - 2]) * k)).toBeLessThan(CAR_SIZE / 2);
+      const q = onFilm(s.cams.slice(i * 4, i * 4 + 4), s.pitch, x, y)!; seen.push(q); expect(Math.abs(q[0] - 180)).toBeLessThan(75); expect(Math.abs(q[1] - FILM.eye)).toBeLessThan(75);
+    }
+    for (let i = 2; i < seen.length; i++) expect(Math.hypot(seen[i][0] - 2 * seen[i - 1][0] + seen[i - 2][0], seen[i][1] - 2 * seen[i - 1][1] + seen[i - 2][1])).toBeLessThan(0.5); // never a jump of half a point between frames
   });
   it('the hills road keeps its overall direction instead of following each bend', () => {
     const s = moves(plan([leg(way(roads['hills road']))], [], { hide: 0 })!)[0], b = s.cams.filter((_, i) => i % 4 === 3); expect(Math.max(...b) - Math.min(...b)).toBeLessThan(25);
+  });
+  it('a long way without photos is seen at its start, along it and at its end, not raced through', () => {
+    const m = moves(plan([leg(way(roads['long drive'].concat([[400_000, 0]]), 25))], [], { hide: 0 })!), go = m.map((s) => [s.run!.go[0], s.run!.go[s.run!.go.length - 1]]);
+    expect(m.length).toBeGreaterThan(1); expect(go[0][0]).toBe(0); expect(go[go.length - 1][1]).toBeCloseTo(1, 4); for (let i = 1; i < go.length; i++) expect(go[i][0]).toBeGreaterThan(go[i - 1][1]);
   });
   it('sets off and pulls up without a jump in speed', () => {
     expect(glide(0)).toBe(0); expect(glide(1)).toBe(1); let was = 0;

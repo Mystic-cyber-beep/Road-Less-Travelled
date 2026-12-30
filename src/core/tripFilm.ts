@@ -1,4 +1,4 @@
-import { CAMERA, CAR, Turn, calmPlace, longWay, nearWay, turnTo } from './calm';
+import { CAMERA, CAR, Turn, calmPlace, glidePlace, longWay, nearWay, turnTo } from './calm';
 import { PITCH, PITCH_SMALL, chaseZoom, isSmall, metresPerPx, pathOf, placeAt } from './chase';
 import { LonLat, haversine, simplify } from './geo';
 import { CREDIT, LookId, lookOf } from './posterMap';
@@ -21,7 +21,7 @@ import { dayAt, dayLabel } from './tripTime';
  *  - every photo keeps its credit, on the picture and at the end, and the map keeps its own.
  */
 export const FILM = {
-  w: 720, h: 1280, fps: 24, dp: 360, tall: 640, most: 30_000,
+  w: 720, h: 1280, fps: 30, dp: 360, tall: 640, most: 30_000,
   /** the sky's height, and how far down the screen the camera looks */ sky: 170, eye: 400,
   /** one picture of the ground, and how far each runs under the next */ cell: 768, bleed: 4,
   /** how fast the ground goes by at most, in points a second, and the furthest out the ground is looked at from (metres a point) */ pace: 52, wide: 64, /** the most pictures of the ground */ pictures: 56,
@@ -41,7 +41,7 @@ interface View { ground: Ground; cams: number[]; pitch: number; lines: Line[] }
 export type MapScene = View & {
   kind: 'map'; ms: number; /** the opening: its lines draw themselves, and its words are in the sky */ title: boolean; pins: Pin[];
   /** who is travelling: x, y and how far along the way, 0 to 1, over and over. `go`: how far they have come on every frame; `face`: which way they look (degrees, never wrapped) */
-  run: { pts: number[]; color: string; dashed: boolean; sprite: StorySprite | null; dot: boolean; foot: boolean; go: number[]; face: number[] } | null;
+  run: { pts: number[]; color: string; dashed: boolean; sprite: StorySprite | null; dot: boolean; foot: boolean; go: number[]; face: number[]; spot?: number[] } | null;
   /** big words, each from this many ms in */ says: { from: number; head: string; sub: string }[];
 };
 export type PhotoScene = { kind: 'photo'; ms: number; uri: string | number; head: string; sub: string; credit: string; /** where it stood on the screen, to open out from */ from: [number, number] | null };
@@ -109,13 +109,13 @@ const words = (x: string | null | undefined, n = 60) => { const s = (x ?? '').re
 /** One or two big words for how somebody travelled: "Driving", never "4WD · Driving". */
 export const filmWords = (mode: Mode, role: 'driver' | 'passenger') => { const w = howWords(mode, role); return w.includes(' · ') ? TRAVEL_LABEL[travelOf(mode, role)] : w; };
 // ───────────────────────── calm movement
-const EASE = 0.34;
+const EASE = 0.42;
 /** Sets off gently, goes evenly and pulls up gently: neither the speed nor how it changes ever jumps. */
 export const glide = (k: number): number => { const u = Math.max(0, Math.min(1, k)), v = 1 / (1 - EASE), up = (q: number) => v * EASE * (q ** 3 - q ** 4 / 2); return u < EASE ? up(u / EASE) : u > 1 - EASE ? 1 - up((1 - u) / EASE) : v * (u - EASE / 2); };
-/** The film is planned before it is drawn, so the camera can also be evened out over the moments just before and after each frame. It still starts and ends where it did. */
-function settle(cams: number[]) {
-  const n = cams.length / 4;
-  for (const j of [0, 1]) { const v = Array.from({ length: n }, (_, i) => cams[i * 4 + j]); for (let i = 0; i < n; i++) { const w = Math.min(i, n - 1 - i, Math.round(FILM.fps * 0.6)); let sum = 0, all = 0; for (let d = -w; d <= w; d++) { const k = w + 1 - Math.abs(d); sum += v[i + d] * k; all += k; } cams[i * 4 + j] = r4(sum / all); } }
+/** The film is planned before it is drawn, so the camera can also be evened out over the moments just before and after each frame. `ends`: it still starts and ends exactly where it did. */
+function settle(cams: number[], step: number, which: number[], secs: number, ends = false) {
+  const n = cams.length / step;
+  for (const j of which) { const v = Array.from({ length: n }, (_, i) => cams[i * step + j]); for (let i = 0; i < n; i++) { const wide = Math.round(FILM.fps * secs), w = ends ? Math.min(i, n - 1 - i, wide) : wide; let sum = 0, all = 0; for (let d = -w; d <= w; d++) { const k = w + 1 - Math.abs(d); sum += v[Math.max(0, Math.min(n - 1, i + d))] * k; all += k; } cams[i * step + j] = r4(sum / all); } }
 }
 /** A choice for whoever watches: a small vehicle, or only a glowing dot; and whether the map may turn at all. */
 export interface Motion { dot?: boolean; still?: boolean }
@@ -210,7 +210,7 @@ export function filmPlan(tl: Timeline, o: { title: string; hide: Hide; spots: Lo
   const left = said([...carry, ...tail]);
   const credits = [...new Set([...chosen].map((s) => s.pic!.credit.replace(/^A still from a video( · )?/, '')).filter(Boolean))];
   const T = { title: 3_200, photo: 2_800, flight: 3_600, end: 4_600 + credits.length * 250 };
-  const room = FILM.most - T.title - T.end - chosen.size * T.photo - fly.size * T.flight, moving = kept.size ? Math.max(kept.size * 3_000, Math.min(room, 4_000 + kept.size * 5_000 + [...kept].reduce((n, r) => n + r.passing.length, 0) * 1_400)) : 0;
+  const room = FILM.most - T.title - T.end - chosen.size * T.photo - fly.size * T.flight, moving = kept.size ? Math.max(kept.size * 3_000, Math.min(room, 4_000 + kept.size * 5_000 + [...kept].reduce((n, r) => n + r.passing.length, 0) * 1_400 + (kept.size === 1 && !chosen.size && [...kept][0].m > 40_000 ? 6_000 : 0))) : 0;
   const share = [...kept].reduce((s, r) => s + Math.sqrt(r.m), 0) || 1, long = new Map([...kept].map((r) => [r, Math.floor(2_600 + ((moving - kept.size * 2_600) * Math.sqrt(r.m)) / share)]));
   const days = [...new Set(tl.items.map((i) => day(i.start, i.leg.startTz)).filter(Boolean))], firstDay = tl.items.find((i) => i.start != null), stampDay = firstDay ? dayAt(firstDay.start!, firstDay.leg.startTz).split('-') : null;
 
@@ -237,34 +237,38 @@ export function filmPlan(tl: Timeline, o: { title: string; hide: Hide; spots: Lo
     for (const b of beats) {
       const note = saying.get(b) ?? '';
       if (b.run && long.has(b.run)) {
-        const r = b.run, ms = long.get(r)!, foot = r.leg.mode === 'walk', path = pathOf({ kind: 'move', at: 0, len: r.m, leg: r.leg, start: r.start, end: null, pts: r.pts }), small = isSmall(path);
-        const lat = r.pts[0].p[1], hold = 350, secs = (ms - hold) / 1000, points = (FILM.pace * secs * (1 - EASE)) / closer, zoomOf = (mpp: number) => Math.log2(metresPerPx(0, lat) / mpp);
-        // unhurried: a long way is not raced through. What is shown of it is the last part, up to where they stopped (its first part, when it leads nowhere)
-        const mpp = Math.max(foot ? 0.35 : 2.4, Math.min(foot ? 12 : FILM.wide, r.m / points)), shown = small ? r.m : Math.min(r.m, mpp * points), start = r.to ? r.m - shown : 0;
+        const r = b.run, whole = long.get(r)!, foot = r.leg.mode === 'walk', path = pathOf({ kind: 'move', at: 0, len: r.m, leg: r.leg, start: r.start, end: null, pts: r.pts }), small = isSmall(path);
+        // unhurried: a long way is not raced through. It has one to three moments along it, one fading into the next, and the last is always where it ends
+        const hold = 350, lat = r.pts[0].p[1], most = (ms: number) => (FILM.pace * ((ms - hold) / 1000) * (1 - EASE)) / closer * (foot ? 12 : FILM.wide), parts = r.m > most(whole) * 1.3 ? Math.max(1, Math.min(3, Math.floor(whole / 6_500))) : 1;
+        for (let part = 0; part < parts; part++) {
+        const ms = Math.floor(whole / parts), secs = (ms - hold) / 1000, points = (FILM.pace * secs * (1 - EASE)) / closer, zoomOf = (mpp: number) => Math.log2(metresPerPx(0, lat) / mpp);
+        const mpp = Math.max(foot ? 0.35 : 2.4, Math.min(foot ? 12 : FILM.wide, r.m / points)), shown = small ? r.m : Math.min(r.m, mpp * points), start = parts > 1 ? ((r.m - shown) * part) / (parts - 1) : r.m - shown;
         const zoom = small ? chaseZoom(path, 2, FILM.dp) : zoomOf(mpp), pitch = small ? PITCH_SMALL : PITCH, perSec = small ? r.m / secs : mpp * FILM.pace;
-        const g = groundAt(zoom, r.pts[0].p), n = Math.max(2, Math.round((ms / 1000) * FILM.fps)), dt = 1000 / FILM.fps, cams: number[] = [], go: number[] = [], face: number[] = [];
+        const g = groundAt(zoom, r.pts[0].p), n = Math.max(2, Math.round((ms / 1000) * FILM.fps)), dt = 1000 / FILM.fps, cams: number[] = [], go: number[] = [], face: number[] = [], spot: number[] = [];
         let cam: Turn = { deg: still || small ? 0 : longWay(path, start, zoom) ?? 0, rate: 0 }, look: Turn | null = null;
         for (let i = 0; i <= n; i++) {
           const m = start + glide((i * dt) / (secs * 1000)) * shown;
-          if (i && !still && !small) cam = turnTo(cam, longWay(path, m, zoom), dt, CAMERA);
+          if (i && !still && !small) cam = turnTo(cam, (n - i) * dt < 2_200 ? null : longWay(path, m, zoom), dt, CAMERA); // it has stopped turning by the time they stop
           const facing = nearWay(path, m, zoom);
           look = look ? turnTo(look, facing, dt, CAR) : { deg: facing ?? cam.deg, rate: 0 };
           const c = onGround(g, small ? path.mid : calmPlace(path, m, perSec * 1.6));
           cams.push(r4(c[0]), r4(c[1]), 1, r4(cam.deg)); go.push(Math.round((m / r.m) * 1e6) / 1e6); face.push(r4(look.deg));
+          const at = onGround(g, glidePlace(path, m, zoom)); spot.push(r4(at[0]), r4(at[1]));
         }
-        settle(cams);
+        settle(cams, 4, [0, 1], 0.8, true); settle(cams, 4, [3], 0.8); settle(face, 1, [0], 0.4); settle(spot, 2, [0, 1], 0.15, true);
         cover(g, cams, pitch, add);
         const every = Math.max(1, Math.ceil(r.pts.length / 1500)), some = r.pts.filter((_, i) => i % every === 0 || i === r.pts.length - 1), d = day(r.start, r.leg.startTz);
         // words only when there is something to say: where they are heading, how they travel when it isn't by car, or a place going by
-        const how = filmWords(r.leg.mode, r.leg.role), first = r.to?.name ? `To ${r.to.name}` : how === TRAVEL_LABEL.driving || how === TRAVEL_LABEL.passenger ? '' : how;
-        const says = [{ from: 0, head: first, sub: [first !== how && r.to?.name && how !== TRAVEL_LABEL.driving && how !== TRAVEL_LABEL.passenger ? how : '', note || (d !== shownDay && days.length > 1 ? d : '')].filter(Boolean).join('. ') }];
+        const how = filmWords(r.leg.mode, r.leg.role), going = r.to?.name ? `To ${r.to.name}` : how === TRAVEL_LABEL.driving || how === TRAVEL_LABEL.passenger ? '' : how;
+        const says = part ? [{ from: 0, head: '', sub: '' }] : [{ from: 0, head: going, sub: [going !== how && r.to?.name && how !== TRAVEL_LABEL.driving && how !== TRAVEL_LABEL.passenger ? how : '', note || (d !== shownDay && days.length > 1 ? d : '')].filter(Boolean).join('. ') }];
         const when = (m: number) => { const i = go.findIndex((x) => x * r.m >= m); return i < 0 ? ms : Math.round(i * dt); };
         shownDay = d;
-        for (const p of r.passing) { if (p.o < start) continue; const t = Math.max(says[says.length - 1].from + 1_500, when(p.o) - 700); if (t < ms - 1_300) says.push({ from: t, head: p.stop.name, sub: '' }); }
+        for (const p of r.passing) { if (p.o < start || p.o > start + shown) continue; const t = Math.max(says[says.length - 1].from + 1_500, when(p.o) - 700); if (t < ms - 1_300) says.push({ from: t, head: p.stop.name, sub: '' }); }
         // said once, for long enough to read, and then the view has the screen to itself
         for (let i = says.length - 1; i >= 0; i--) if ((says[i].head || says[i].sub) && (says[i + 1]?.from ?? ms) - says[i].from > 4_200) says.splice(i + 1, 0, { from: says[i].from + 3_400, head: '', sub: '' });
         scenes.push({ kind: 'map', ms, ground: g, cams, pitch, lines: runs.slice(0, runs.indexOf(r)).map((x) => way(x, g)), title: false, says,
-          run: { pts: some.flatMap((p) => [...onGround(g, p.p).map(r2), Math.round((p.o / r.m) * 1e6) / 1e6]), color: color(r.leg), dashed: false, sprite: o.motion?.dot ? null : MODE_INFO[r.leg.mode].sprite, dot: !!o.motion?.dot, foot, go, face }, pins: [...r.passing.map((p) => pin(g, p.stop, false)), ...[...been, ...(r.to?.lonlat ? [r.to] : [])].map((s) => pin(g, s))] });
+          run: { pts: some.flatMap((p) => [...onGround(g, p.p).map(r2), Math.round((p.o / r.m) * 1e6) / 1e6]), color: color(r.leg), dashed: false, sprite: o.motion?.dot ? null : MODE_INFO[r.leg.mode].sprite, dot: !!o.motion?.dot, foot, go, face, spot }, pins: [...r.passing.map((p) => pin(g, p.stop, false)), ...[...been, ...(r.to?.lonlat ? [r.to] : [])].map((s) => pin(g, s))] });
+        }
       } else if (b.flight && fly.has(b.flight)) {
         const f = b.flight, { g, at } = wholeView(f.line, 235, 470), cams = [...at.map(round), 0.96, still ? 0 : -2, ...at.map(round), 1, still ? 0 : 2], n = f.line.length - 1, steps = Math.round((T.flight / 1000) * FILM.fps);
         cover(g, cams, PITCH, add);

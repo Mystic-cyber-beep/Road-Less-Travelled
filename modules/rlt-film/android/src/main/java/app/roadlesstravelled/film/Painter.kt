@@ -195,7 +195,7 @@ class Painter(private val plan: JSONObject, private val pictures: (String, Boole
   }
 
   /** One number a frame, and what is between two of them. */
-  private fun along(a: JSONArray, k: Float): Float { val v = nums(a); if (v.isEmpty()) return 0f; val at = min(1f, max(0f, k)) * (v.size - 1); val i = min(v.size - 1, at.toInt()); val j = min(v.size - 1, i + 1); return v[i] + (v[j] - v[i]) * (at - i) }
+  private fun along(a: JSONArray, k: Float, by: Int = 1, one: Int = 0): Float { val v = nums(a); val n = v.size / by; if (n == 0) return 0f; val at = min(1f, max(0f, k)) * (n - 1); val i = min(n - 1, at.toInt()); val j = min(n - 1, i + 1); val a0 = v[i * by + one]; return a0 + (v[j * by + one] - a0) * (at - i) }
 
   // ───────────────────────── the scenes
   private fun journey(c: Canvas, x: JSONObject, t: Int) {
@@ -253,7 +253,7 @@ class Painter(private val plan: JSONObject, private val pictures: (String, Boole
   private fun rider(c: Canvas, x: JSONObject, run: JSONObject, p: FloatArray, at: Float, k: Float, flies: Boolean) {
     val n = p.size / 3
     fun spot(f: Float): FloatArray { var lo = 1; var hi = n - 1; while (lo < hi) { val mid = (lo + hi) / 2; if (p[mid * 3 + 2] < f) lo = mid + 1 else hi = mid }; val i = lo; val a = p[i * 3 - 1]; val b = p[i * 3 + 2]; val q = if (b > a) min(1f, max(0f, (f - a) / (b - a))) else 1f; return floatArrayOf(p[i * 3 - 3] + (p[i * 3] - p[i * 3 - 3]) * q, p[i * 3 - 2] + (p[i * 3 + 1] - p[i * 3 - 2]) * q) }
-    val here = spot(at); put(here[0], here[1]); if (od == 0f) return
+    val seen = run.optJSONArray("spot"); val here = if (seen == null || seen.length() < 2) spot(at) else floatArrayOf(along(seen, k, 2, 0), along(seen, k, 2, 1)); put(here[0], here[1]); if (od == 0f) return
     val px = ox; val py = oy; val col = colour(run.getString("color"))
     if (flies) { // a plain paper plane
       val a = spot(max(0f, at - 0.03f)); val b = spot(min(1f, at + 0.03f)); put(a[0], a[1]); val ax = ox; val ay = oy; put(b[0], b[1])
@@ -270,11 +270,11 @@ class Painter(private val plan: JSONObject, private val pictures: (String, Boole
     val walks = run.getBoolean("foot"); val dirs = if (walks) 8 else 16; val each = 360f / dirs; val still = at <= 0.0005f || at >= 0.9995f
     val step = if (walks && !still) (if ((k * x.getInt("ms") / 260).toInt() % 2 == 0) 8 else 16) else 0
     fun face(i: Int) = art.getString(i % dirs + step).let { u -> small.getOrPut(u) { pictures(u, false) } }
-    val z = if (walks) 22f else 21f; val lift = if (walks) z * 0.42f else 0f; val low = i2(turn / each); val part = turn / each - low
+    val z = if (walks) 20f else plan.optDouble("car", 29.0).toFloat() * 0.57f; val lift = if (walks) z * 0.42f else 0f; val low = i2(turn / each); val part = turn / each - low
     fill.color = 0x30000000; c.drawOval(RectF(px - z * (if (walks) 0.3f else 0.6f), py - z * 0.1f + 3, px + z * (if (walks) 0.3f else 0.6f), py + z * 0.24f + 3), fill)
     if (walks) { face(Math.round(turn / each))?.let { c.drawBitmap(it, null, RectF(px - z, py - z - lift, px + z, py + z - lift), smooth) }; return }
     // there are 16 pictures of it. The two nearest, each turned by what is left over, one fading into the other: it never snaps round
-    val swap = soft((part - 0.3f) / 0.4f)
+    val swap = soft((part - 0.1f) / 0.8f)
     for ((i, clear) in listOf(low to 1f, low + 1 to swap)) { if (clear <= 0f || (i == low && swap >= 1f)) continue; val b = face(i) ?: continue; c.save(); c.rotate((turn / each - i) * each, px, py); smooth.alpha = (255 * clear).toInt(); c.drawBitmap(b, null, RectF(px - z, py - z, px + z, py + z), smooth); smooth.alpha = 255; c.restore() }
   }
   private fun i2(v: Float) = kotlin.math.floor(v).toInt()

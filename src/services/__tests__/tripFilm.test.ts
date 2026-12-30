@@ -1,5 +1,6 @@
 /** Making the film: what is handed to the phone, and what happens when a step fails. The encoder itself needs a phone. */
 import type { Film } from '../../core/tripFilm';
+import { FILM } from '../../core/tripFilm';
 
 const ground = { zoom: 12, origin: [0, 0] as [number, number], lon: 138.6, cells: [[0, 0, 0], [1, 768, 0]] as [number, number, number][] };
 const film: Film = { look: 'gulf', maps: [{ center: [138.6, -34.9], zoom: 12 }, { center: [138.7, -34.9], zoom: 12 }], ms: 3000, note: '', hidden: { stops: 0, photos: 0, line: false }, leftOut: { photos: 0, videos: 0, parts: 0 },
@@ -20,7 +21,7 @@ test('hands over its map pictures, its photos and the marker’s pictures, and s
   expect(await m.makeFilm(film, (k) => seen.push(k))).toEqual({ ok: true, uri: 'file:///films/x.mp4' });
   expect(createImage).toHaveBeenCalledTimes(2);
   const p = JSON.parse(native.make.mock.calls[0][0]);
-  expect(p).toMatchObject({ w: 720, h: 1280, fps: 24, maps: ['file:///tmp/map.png', 'file:///tmp/map.png'], side: 776, look: { land: '#F3E2BD' } });
+  expect(p).toMatchObject({ w: 720, h: 1280, fps: FILM.fps, maps: ['file:///tmp/map.png', 'file:///tmp/map.png'], side: 776, look: { land: '#F3E2BD' } });
   expect(p.scenes[0].art).toHaveLength(16); expect(p.scenes[1].uri).toBe('file:///a.jpg'); expect(p.scenes[0].pins[0].uri).toBe('assets_markers_train0'); expect(p.fonts.big).toBeTruthy();
   const asked = (createImage.mock.calls as any)[0][0]; expect(asked).toMatchObject({ width: 776, height: 776, zoom: 12 }); expect(JSON.parse(asked.mapStyle).layers.length).toBeGreaterThan(15); expect(asked.mapStyle).not.toMatch(/"type":"symbol"/); // names lying on the ground would turn upside down
   expect(p.mapCredit).toMatch(/OpenStreetMap/);
