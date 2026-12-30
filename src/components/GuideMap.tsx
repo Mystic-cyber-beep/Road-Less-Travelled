@@ -1,0 +1,111 @@
+import { Ionicons } from '@expo/vector-icons';
+import { Camera, CameraRef, Layer, Map, Marker } from '@maplibre/maplibre-react-native';
+import { LinearGradient } from 'expo-linear-gradient';
+import React, { memo, useEffect, useMemo, useRef, useState } from 'react';
+import { Image, View } from 'react-native';
+import { Cam, facing } from '../core/chase';
+import { LonLat } from '../core/geo';
+import { guideCam, justDone, placeOn } from '../core/guideCam';
+import { NavFix, NavState, NavView, RoutePlan } from '../core/navigation';
+import { FIRST_NAME, mix } from '../core/posterMap';
+import { MarkerId, onFoot, spriteOf } from '../core/vehicleMarkers';
+import { ART } from '../data/markerArt';
+import { useLook } from '../services/mapLook';
+import { useMapNight, useMapStyle } from '../services/mapStyle';
+import { Poster, posterFor, usePosterChoice } from '../services/posterMap';
+import { MapSource } from './MapSource';
+import { useReduceMotion } from './TripMap';
+
+const none: GeoJSON.FeatureCollection = { type: 'FeatureCollection', features: [] };
+const lineOf = (l: LonLat[]): GeoJSON.FeatureCollection => (l.length > 1 ? { type: 'FeatureCollection', features: [{ type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: l } }] } : none);
+const cap = { 'line-cap': 'round', 'line-join': 'round' } as const;
+const wide = (k: number) => ['interpolate', ['linear'], ['zoom'], 8, 3 * k, 13, 6 * k, 16, 13 * k, 19, 26 * k] as any;
+
+/** The poster map someone has chosen (Red Earth to begin with), or After dark when their map is set to night. */
+export function useGuidePoster(): Poster { const c = usePosterChoice(), night = useMapNight(); return posterFor(night ? 'dark' : c === 'plain' ? 'red' : c); }
+
+interface Props {
+  poster: Poster; plan: RoutePlan | null; to: LonLat; walk: boolean;
+  /** being guided now: the map leans back and follows. Without it the whole way is shown from above */
+  live?: { nav: NavState; view: NavView; fix: NavFix | null } | null;
+  height: number;
+  /** what covers the bottom of the map, so its credit stays readable */
+  under?: number;
+}
+/** Low on the screen, so most of what's shown is what's coming. The map is simply taller than its window. */
+const LOW = 0.68;
+
+/**
+ * The map behind the directions: a poster map (core/posterMap.ts) with the way to go drawn boldly on it, and
+ * your own chosen vehicle or walker in front of you. The vehicle is an ordinary picture that stays put while
+ * the phone's own map glides under it, so nothing has to be redrawn for it to move.
+ */
+export const GuideMap = memo(function GuideMap({ poster, plan, to, walk, live, height, under = 0 }: Props) {
+  const { look } = poster, mine = useLook(), still = useReduceMotion(), { onDidFailLoadingMap } = useMapStyle();
+  const cam = useRef<CameraRef>(null), at = useRef<Cam | null>(null), last = useRef(0);
+  const [turned, setTurned] = useState(0);
+  const chase = !!live && live.view.phase !== 'arrived' && !still, tall = chase ? Math.round(height * LOW * 2) : height;
+  const me: LonLat | null = live ? live.fix?.lonlat ?? null : null, fix = live?.fix ?? null;
+
+  useEffect(() => {
+    if (!live || !plan || !fix || live.view.phase === 'arrived') return;
+    const ms = last.current ? Math.min(1500, Math.max(300, fix.t - last.current)) : 0; last.current = fix.t;
+    const c = guideCam(plan, live.nav, live.view, { at: fix.lonlat, speed: fix.speed, heading: fix.heading }, at.current, ms, walk);
+    const first = !at.current;
+    at.current = c; setTurned(still ? 0 : c.bearing);
+    if (still) cam.current?.jumpTo({ ...c, bearing: 0, pitch: 0 });
+    else if (first) cam.current?.jumpTo(c);
+    else cam.current?.easeTo({ ...c, duration: ms + 80, easing: 'linear' });
+  }, [fix?.t, plan]);
+  // the whole way, from above
+  const whole = !live || live.view.phase === 'arrived';
+  useEffect(() => {
+    if (!whole) return;
+    const pts = live ? [to] : plan?.route.line ?? [to];
+    let w = 180, s = 90, e = -180, n = -90;
+    for (const [x, y] of pts) { w = Math.min(w, x); e = Math.max(e, x); s = Math.min(s, y); n = Math.max(n, y); }
+    const id = setTimeout(() => { if (pts.length < 2) cam.current?.easeTo({ center: to, zoom: 15.5, pitch: 0, bearing: 0, duration: 900 }); else cam.current?.fitBounds([w, s, e, n], { padding: { top: 70, bottom: 50 + under, left: 50, right: 50 }, duration: 900 }); }, 250);
+    return () => clearTimeout(id);
+  }, [whole, plan, height]);
+
+  const ink = walk ? look.travel.walking : look.travel.driving, full = useMemo(() => (plan ? lineOf(plan.route.line) : none), [plan]);
+  const done = useMemo(() => (live && plan && live.view.phase === 'following' ? lineOf(justDone(plan, live.nav.along)) : none), [plan, live?.nav.along]);
+  const turn = live && plan && live.view.phase === 'following' && live.view.next && live.view.next.turn !== 'arrive' ? placeOn(plan, live.view.next.at) : null;
+  const dot = useMemo((): GeoJSON.FeatureCollection => (turn ? { type: 'FeatureCollection', features: [{ type: 'Feature', properties: {}, geometry: { type: 'Point', coordinates: turn } }] } : none), [turn?.[0], turn?.[1]]);
+  const start = useMemo(() => ({ center: me ?? plan?.route.line[0] ?? to, zoom: live ? 16.5 : 11, bearing: 0, pitch: 0 }), []);
+  return (
+    <View style={{ height, overflow: 'hidden', backgroundColor: look.land }}>
+      <View style={{ height: tall }}>
+        <Map style={{ flex: 1 }} mapStyle={poster.mapStyle} onDidFailLoadingMap={onDidFailLoadingMap} logo={false} attribution attributionPosition={{ bottom: tall - height + under + 6, left: 10 }} compass={false} scaleBar={false} touchRotate={false} touchPitch={false} dragPan={whole} touchZoom={whole}>
+          <Camera ref={cam} initialViewState={start} />
+          <MapSource id="guide-way" data={full}>
+            <Layer id="guide-way-edge" type="line" beforeId={FIRST_NAME} layout={cap} paint={{ 'line-color': look.travelEdge, 'line-width': wide(1.5) }} />
+            <Layer id="guide-way-line" type="line" beforeId={FIRST_NAME} layout={cap} paint={{ 'line-color': ink, 'line-width': wide(1) }} />
+          </MapSource>
+          <MapSource id="guide-done" data={done}><Layer id="guide-done-line" type="line" beforeId={FIRST_NAME} layout={cap} paint={{ 'line-color': mix(look.land, look.travelEdge, 0.55), 'line-width': wide(1.02) }} /></MapSource>
+          <MapSource id="guide-turn" data={dot}><Layer id="guide-turn-dot" type="circle" paint={{ 'circle-color': look.travelEdge, 'circle-stroke-color': ink, 'circle-stroke-width': 4, 'circle-radius': 7, 'circle-pitch-alignment': 'map' }} /></MapSource>
+          <Marker id="guide-to" lngLat={to} anchor="bottom">
+            <View style={{ alignItems: 'center' }}>
+              <View style={{ width: 46, height: 46, borderRadius: 23, backgroundColor: look.sun, borderWidth: 3, borderColor: look.travelEdge, alignItems: 'center', justifyContent: 'center' }}><Ionicons name="flag" size={22} color="#5A1508" /></View>
+              <View style={{ width: 5, height: 14, backgroundColor: look.travelEdge }} />
+            </View>
+          </Marker>
+          {live && still && me ? <Marker id="guide-me" lngLat={me} anchor="center"><You m={walk ? mine.walk : mine.drive} heading={fix?.heading ?? null} color={ink} /></Marker> : null}
+        </Map>
+      </View>
+      {chase ? <LinearGradient pointerEvents="none" colors={[look.sky[2], `${look.sky[2]}A6`, `${look.sky[2]}00`]} locations={[0, 0.3, 1]} style={{ position: 'absolute', top: 0, left: 0, right: 0, height: Math.round(height * 0.2) }} /> : null}
+      {chase && me ? (
+        <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: tall / 2 - 60, height: 120, alignItems: 'center', justifyContent: 'center' }}>
+          <You m={walk ? mine.walk : mine.drive} heading={facing(live!.view.phase === 'following' ? turned : fix?.heading ?? turned, turned)} color={ink} />
+        </View>
+      ) : null}
+    </View>
+  );
+});
+
+/** The vehicle or walker chosen in Map look, seen from behind. */
+function You({ m, heading, color }: { m: MarkerId; heading: number | null; color: string }) {
+  if (m === 'dot') return <View style={{ width: 34, height: 34, borderRadius: 17, backgroundColor: color, borderWidth: 5, borderColor: '#FFFFFF' }} />;
+  const pic = spriteOf(m, heading, 0, 0), size = onFoot(m) ? 92 : 112;
+  return <Image source={ART[m === '4wd' ? 'fourwd' : m][pic.n]} resizeMode="contain" fadeDuration={0} style={{ width: size, height: size, transform: [{ rotate: `${pic.turn}deg` }] }} />;
+}

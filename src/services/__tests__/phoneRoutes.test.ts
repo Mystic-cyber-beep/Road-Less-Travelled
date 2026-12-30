@@ -16,10 +16,13 @@ let mockFail = false; const mockFetched: string[][] = [];
 jest.mock('../roadData', () => ({
   ...jest.requireActual('../roadData'), setRoadFocus: () => {},
   ensureTiles: async (keys: string[]) => { mockFetched.push(keys); return mockFail ? keys : []; },
-  loadNetwork: async () => new (jest.requireActual('../../core/roads').RoadNetwork)(mockWays),
+  savedWays: async (keys: string[]) => new Map([[keys[0], [...mockWays]]]),
+  overpassRequest: async (q: string) => { mockAsked.push(q); if (mockFail) throw new Error('no reception'); return { elements: mockRules(q) }; },
 }));
+const mockAsked: string[] = []; let mockElements: any[] = [];
+const mockRules = (q: string) => mockElements.filter((e) => (e.type === 'relation' ? q.includes('restriction') : !/type"="restriction/.test(q) || q.includes('^(motorway')));
 import { endGuidance, guidance, onFix, onPhone, startGuidance } from '../guidance';
-import { phoneProvider, forgetPhoneRoads } from '../phoneRoutes';
+import { phoneProvider, forgetPhoneRoads, junctionAhead, pickUpSpot, squareQuery } from '../phoneRoutes';
 import { NoRoute, getRoute, routeProvider } from '../routing';
 
 const settle = () => new Promise((r) => setTimeout(r, 0));
@@ -29,7 +32,7 @@ const drive = (path: LonLat[], t0: number, speed = 14): NavFix[] => {
   return out;
 };
 beforeAll(() => setUnits('km')); afterAll(() => setUnits('auto'));
-beforeEach(() => { mockFail = false; mockFetched.length = 0; forgetPhoneRoads(); (globalThis as any).fetch = jest.fn(async () => { throw new Error('nothing should be asked'); }); require('expo-location').watchPositionAsync = async () => ({ remove: () => {} }); });
+beforeEach(() => { mockFail = false; mockFetched.length = 0; mockAsked.length = 0; mockElements = []; forgetPhoneRoads(); (globalThis as any).fetch = jest.fn(async () => { throw new Error('nothing should be asked'); }); require('expo-location').watchPositionAsync = async () => ({ remove: () => {} }); });
 afterEach(() => endGuidance());
 
 test('the phone is the route finder when no service is named', () => { expect(routeProvider()).toBe(phoneProvider); });
@@ -38,18 +41,18 @@ test('a wrong turn with no reception: a new way by itself, telling nobody, and a
   const to = m(790, 600), route = await getRoute({ from: m(0, 5), to });
   expect(route).toMatchObject({ by: 'this phone', about: ['unsealed'] });
   expect(route.steps.map((s) => s.turn)).toEqual(['start', 'right', 'arrive']);
-  mockFail = true; const before = mockFetched.length;
+  mockFail = true; const before = mockFetched.length + mockAsked.length;
   startGuidance({ name: 'Made-up Falls', to }, route, { now: 0 });
   expect(guidance()!.auto).toBe(true); expect(onPhone()).toBe(true);
   const lines: string[] = []; let n = 0;
   // straight past the turn, then round the loop
   for (const f of drive([m(0, 5), m(0, 1200), m(800, 1200), m(800, 640), m(798, 602)], 1000)) { onFix(f, f.t); const see = () => { if (guidance()!.lines > n) { n = guidance()!.lines; lines.push(guidance()!.line!); } }; see(); await settle(); see(); }
-  expect(mockFetched).toHaveLength(before); // nothing downloaded on the way
+  expect(mockFetched.length + mockAsked.length).toBe(before); // nothing downloaded on the way
   expect(fetch).not.toHaveBeenCalled();
   expect(lines).toContain('You’re off the route. Looking for a new way.');
   const again = lines.findIndex((x) => /^New route\./.test(x));
   expect(again).toBeGreaterThan(0); expect(lines.slice(again).join(' ')).not.toMatch(/off the route|Turn around/); // round the block, not back
-  expect(guidance()!.plan.route.steps.map((x) => x.turn)).toEqual(['start', 'arrive']); // corners with no other road are bends
+  expect(guidance()!.plan.route.steps.map((x) => x.turn)).toEqual(['start', 'right', 'right', 'arrive']); // a square corner into another street is said
   expect(lines[lines.length - 1]).toBe('You’re at Made-up Falls');
 });
 
@@ -65,7 +68,7 @@ test('nothing for it but to turn round: that is what is said', async () => {
 
 test('a walk: walking pace, warnings close to the turn, its own words', async () => {
   const to = m(400, 600), route = await getRoute({ from: m(0, 5), to, walk: true });
-  expect(route.walk).toBe(true); expect(route.note).toMatch(/footpaths/); expect(route.limits).toEqual([]);
+  expect(route.walk).toBe(true); expect(route.note).toBeUndefined(); expect(route.limits).toEqual([]);
   expect(route.duration).toBeCloseTo(route.distance / (4.8 / 3.6), -1);
   startGuidance({ name: 'Made-up Falls', to, walk: true }, route, { now: 0 });
   const lines: string[] = []; let n = 0;
@@ -76,10 +79,46 @@ test('a walk: walking pace, warnings close to the turn, its own words', async ()
 
 test('says why when it can’t', async () => {
   const why = (r: Promise<unknown>) => r.then(() => 'ok', (e) => (e as NoRoute).why);
-  expect(await why(getRoute({ from: m(0, 0), to: m(0, 70_000) }))).toBe('far');
+  expect(await why(getRoute({ from: m(0, 0), to: m(0, 160_000) }))).toBe('far');
   expect(await why(getRoute({ from: m(0, 0), to: m(0, 13_000), walk: true }))).toBe('far');
   mockFail = true; expect(await why(getRoute({ from: m(0, 0), to: m(790, 600) }))).toBe('offline');
   mockFail = false; expect(await why(getRoute({ from: m(0, 0), to: m(9000, 9000) }))).toBe('none');
+});
+
+const wipe = async () => { await (await (require('../../data/db') as typeof import('../../data/db')).getDb()).execAsync('DROP TABLE IF EXISTS nav_squares'); };
+test('a banned turn is kept to, and the question about them is asked once', async () => {
+  await wipe();
+  mockElements = [{ type: 'relation', id: 9, tags: { type: 'restriction', restriction: 'no_right_turn' }, members: [{ type: 'way', role: 'from', ref: 1 }, { type: 'node', role: 'via', ref: 2 }, { type: 'way', role: 'to', ref: 2 }] }];
+  const go = () => getRoute({ from: m(0, 5), to: m(790, 600) });
+  expect((await go()).steps.map((s) => s.road)).toEqual(['Pretend Street', 'Loop Road', 'Invented Avenue', undefined]);
+  const n = mockAsked.length; expect(n).toBeGreaterThan(0); expect(mockAsked.every((q) => !/out body geom/.test(q))).toBe(true);
+  forgetPhoneRoads(); await go(); expect(mockAsked).toHaveLength(n);
+});
+test('without the banned turns, it says so', async () => {
+  await wipe(); const go = getRoute({ from: m(0, 5), to: m(790, 600) }); mockFail = false;
+  const real = mockElements; mockElements = null as any; // the road server's answer can't be read
+  expect((await go).note).toMatch(/[Bb]anned turns/); mockElements = real; await wipe();
+});
+test('footpaths are only asked for by a walk, and are used', async () => {
+  await wipe();
+  mockElements = [{ type: 'way', id: 50, nodes: [1, 70, 5], tags: { highway: 'path', name: 'Made-up Trail' }, geometry: [m(0, 0), m(400, 300), m(800, 600)].map(([lon, lat]) => ({ lon, lat })) }];
+  await getRoute({ from: m(0, 5), to: m(790, 600) }); expect(mockAsked.some((q) => /footway/.test(q))).toBe(false);
+  const w = await getRoute({ from: m(0, 5), to: m(790, 600), walk: true });
+  expect(mockAsked.some((q) => /footway/.test(q))).toBe(true); expect(w.steps[0]).toMatchObject({ road: 'Made-up Trail' }); expect(w.distance).toBeLessThan(1050);
+  await wipe();
+});
+test('a long trip asks for main roads between its ends, not every street', async () => {
+  await wipe();
+  await getRoute({ from: m(0, 5), to: m(0, 60_000) }).catch(() => {});
+  expect(mockFetched[0].length).toBeLessThan(20); expect(mockAsked.length).toBeLessThanOrEqual(6);
+  expect(mockAsked.every((q) => !/residential|track/.test(q))).toBe(true); expect(squareQuery('main', { minLon: 0, minLat: 0, maxLon: 1, maxLat: 1 })).toMatch(/motorway.*restriction/);
+  await wipe();
+});
+test('for the other screens: the next choice of road, and where a car can stop', async () => {
+  const j = (await junctionAhead(m(2, 100), 0))!;
+  expect(j.away).toBeCloseTo(500, -2); expect(j.choices.map((c) => [c.turn, c.road, c.dirt, c.fresh])).toEqual([['straight', 'Pretend Street', false, 1], ['right', 'Invented Avenue', true, 1]]);
+  expect(await pickUpSpot(m(30, 300))).toMatchObject({ road: 'Pretend Street' }); expect((await pickUpSpot(m(30, 300)))!.away).toBeCloseTo(30, 0);
+  expect(mockFetched).toEqual([]); expect(mockAsked).toEqual([]);
 });
 
 describe('“Take me there” with directions in the app', () => {
