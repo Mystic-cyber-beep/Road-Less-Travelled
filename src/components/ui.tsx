@@ -129,15 +129,15 @@ export function IconButton({ icon, onPress, label, size = 48, color, bg, style, 
   );
 }
 
-export function Chip({ label, selected, onPress, color, icon, dot }: { label: string; selected?: boolean; onPress?: () => void; color?: string; icon?: IconName; dot?: string }) {
+export function Chip({ label, spoken, selected, onPress, color, icon, dot }: { label: string; /** for a screen reader, when the words alone don't say what they are for */ spoken?: string; selected?: boolean; onPress?: () => void; color?: string; icon?: IconName; dot?: string }) {
   const t = useTheme();
   const active = color ?? t.primary;
   return (
     <Pressable
       onPress={onPress}
-      hitSlop={{ top: 4, bottom: 4 }}
+      hitSlop={{ top: 6, bottom: 6 }}
       accessibilityRole="button"
-      accessibilityLabel={label}
+      accessibilityLabel={spoken ?? label}
       accessibilityState={{ selected }}
       style={({ pressed }) => [
         { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 14, paddingVertical: 4, minHeight: 36, borderRadius: radius.pill, backgroundColor: selected ? active : t.overlay, borderWidth: 1, borderColor: selected ? active : t.border },

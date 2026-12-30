@@ -6,7 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
  * system navigation (Samsung buttons or gesture bar, the iPhone Home indicator). Screens draw
  * behind it, so anything at the bottom of a tab screen uses tabClearance to stay clear of it.
  */
-export const TAB_BAR = { height: 70, side: 12, gap: 8, radius: 35 } as const;
+export const TAB_BAR = { height: 70, side: 12, gap: 8, radius: 35, /** from the bar's edge to the chosen tab's shape */ inset: 5 } as const;
 
 /** Distance from the screen's bottom edge to the bar's top edge. */
 export const tabBarTop = (insetBottom: number) => insetBottom + TAB_BAR.gap + TAB_BAR.height;
