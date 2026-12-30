@@ -1,7 +1,7 @@
 import NetInfo from '@react-native-community/netinfo';
 import { LonLat, haversine } from '../core/geo';
 import { tilesForBBox } from '../core/roads';
-import { PRIORITY, byDistance, cancelBackgroundDownloads, ensureTiles, missingTiles, refreshStaleTiles, setRoadFocus, tilesAround } from './roadData';
+import { PRIORITY, aboutHere, byDistance, cancelBackgroundDownloads, ensureTiles, missingTiles, refreshStaleTiles, setRoadFocus, tilesAround } from './roadData';
 
 /**
  * Background road prefetch, so Surprise Me, exploration routes and finishing a drive are
@@ -66,7 +66,7 @@ export function onMapIdle(center: LonLat, zoom: number, bounds: [number, number,
 
 /** Roads around a place you are (app start, Surprise Me's first ring). */
 export function prefetchAround(p: LonLat, radiusM = 2500) {
-  prefetch(tilesAround(p, radiusM)).catch(() => {});
+  prefetch(tilesAround(aboutHere(p), radiusM)).catch(() => {});
 }
 
 /**
@@ -76,5 +76,5 @@ export function prefetchAround(p: LonLat, radiusM = 2500) {
 export function onDriveProgress(p: LonLat) {
   if (lastTrackPrefetch && haversine(lastTrackPrefetch, p) < 1500) return;
   lastTrackPrefetch = p;
-  prefetch(tilesAround(p, 1200)).catch(() => {});
+  prefetch(tilesAround(aboutHere(p), 1200)).catch(() => {});
 }

@@ -389,6 +389,12 @@ export function tilesAlongTrack(points: LonLat[], bufferM = 80): string[] {
   return [...keys];
 }
 
+/**
+ * About a kilometre: which squares are asked for, and nearest first, shows where someone is more closely
+ * than one square does. So squares around a person are chosen around this, not their exact place.
+ */
+export const aboutHere = (p: LonLat): LonLat => [Math.round(p[0] * 100) / 100, Math.round(p[1] * 100) / 100];
+
 /** Sort tile keys nearest-first from a point. */
 export function byDistance(keys: string[], p: LonLat): string[] {
   const d = (k: string) => {
