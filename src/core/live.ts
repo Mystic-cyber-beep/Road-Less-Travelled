@@ -1,5 +1,5 @@
 import { LonLat, haversine } from './geo';
-import { MarkerId, Motion, isMarker, onFoot } from './vehicleMarkers';
+import { Marker, Motion, readMarker, onFoot } from './vehicleMarkers';
 
 /**
  * Live sharing: Share my journey, Meet Up and Convoy. The rules here are the same for the real
@@ -16,7 +16,7 @@ export type MemberStatus = 'asked' | 'in' | 'arrived' | 'finished' | 'left';
 export interface LivePin { lat: number; lon: number; name: string | null; note: string | null; at: number; stamp?: number }
 export interface LivePos { lat: number; lon: number; acc: number | null; heading: number | null; moving: boolean; at: number; trail: LonLat[]; low?: boolean }
 export interface LiveMember {
-  id: string; me: boolean; host: boolean; name: string; color: string; marker: MarkerId;
+  id: string; me: boolean; host: boolean; name: string; color: string; marker: Marker;
   status: MemberStatus; sharing: boolean; until: number | null; pos: LivePos | null;
   /** when they last sent anything, kept after sharing stops so "Finished 3:42 pm" can be said (never where) */
   statusAt: number | null;
@@ -222,7 +222,7 @@ export function readSessions(rows: any, skew: number): LiveSession[] {
     suggestion: p2(r.suggestion) ? { ...p2(r.suggestion)!, mine: !!r.suggestion.mine } : null,
     members: (Array.isArray(r.members) ? r.members : []).map((m: any): LiveMember => ({
       id: String(m.id), me: !!m.me, host: !!m.host, name: String(m.name ?? 'Someone'), color: /^#[0-9A-Fa-f]{6}$/.test(m.color) ? m.color : '#3A86FF',
-      marker: isMarker(m.marker) ? m.marker : 'dot', status: m.status, sharing: !!m.sharing, until: t(m.until), statusAt: t(m.status_at), access: p2(m.access),
+      marker: readMarker(m.marker), status: m.status, sharing: !!m.sharing, until: t(m.until), statusAt: t(m.status_at), access: p2(m.access),
       pos: pin(m.pos) ? {
         lat: m.pos.lat, lon: m.pos.lon, acc: num(m.pos.acc), heading: num(m.pos.heading), moving: !!m.pos.moving, at: t(m.pos.at) ?? 0, low: !!m.pos.low,
         trail: Array.isArray(m.pos.trail) ? m.pos.trail.filter((q: any) => Array.isArray(q) && num(q[0]) != null && num(q[1]) != null) : [],

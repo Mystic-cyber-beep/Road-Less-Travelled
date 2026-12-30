@@ -25,14 +25,13 @@ import { PLACE_KINDS } from '../core/places';
 import { kvGet, kvSet } from '../data/db';
 import { PlanEnds, SavedOuting, loadPlanEnds, planOutings, rememberPlans, savePlanEnds, useSavedOutings } from '../services/outings';
 import { PlanEndsPicker } from '../components/PlanEndsPicker';
-import { useThemeStatusBar } from '../components/brand';
 import { getHere } from '../services/exploreActions';
 import { LonLat } from '../core/geo';
 import { fmtKm, radius, useTheme } from '../theme';
 
 export default function PlanScreen() {
   return (
-    <WandererGate title="Adventure Planner" text="Plan a whole outing: somewhere genuinely worth the trip, good stops on the way, and an honest idea of how long it all takes, there and back.">
+    <WandererGate title="A whole day out, worked out for you" text="Somewhere worth the trip, good stops on the way, and an honest idea of how long it all takes, there and back.">
       <Planner />
     </WandererGate>
   );
@@ -50,7 +49,6 @@ function Planner() {
   const scroll = useRef<any>(null);
   const resultsY = useRef(0); // where the results start: they open at the first one, not the last
   const { theme } = useLocalSearchParams<{ theme?: string }>();
-  useThemeStatusBar();
   // where it starts and ends (kept between visits): your location and back, unless you choose
   const [ends, setEndsState] = useState<PlanEnds>({});
   const [here, setHere] = useState<LonLat | null>(null);
@@ -92,11 +90,7 @@ function Planner() {
 
   return (
     <ScrollView ref={scroll} contentContainerStyle={{ padding: 16, gap: 14, paddingBottom: 40 }}>
-      <View style={{ gap: 4 }}>
-        <T variant="eyebrow">Wanderer · Adventure Planner</T>
-        <T variant="display">Plan an outing</T>
-        <T variant="small">One place that’s worth the trip, good stops on the way, and how long it all takes, there and back.</T>
-      </View>
+      <T style={{ fontSize: 17, lineHeight: 24, fontWeight: '600' }}>One place that’s worth the trip, good stops on the way, and how long it all takes, there and back.</T>
 
       {active.length ? (
         <View style={{ gap: 8 }}>

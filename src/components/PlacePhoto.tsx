@@ -9,7 +9,10 @@ import { useSavedPlace } from '../services/placePhotos';
 import { useWindowDimensions } from 'react-native';
 import { SceneArt } from './art';
 import { placeArt } from './artMap';
+import { LittleScene } from './LittleScene';
 import { T } from './ui';
+import { useLook } from '../services/mapLook';
+import { useApp } from '../state/store';
 
 /**
  * A place's real, licensed photo with its credit; otherwise (no verified photo, offline, still
@@ -73,6 +76,16 @@ export function PlacePhoto({ place, width, height, onPress, onLongPress, onlyPho
  */
 function CompactPlaceCard({ place, width, height, radius, sub, generic, onPress, onLongPress }: { place: Place; width: number; height: number; radius: number; sub?: string; generic?: boolean; onPress?: () => void; onLongPress?: () => void }) {
   // a place saved without a known type (a search result or a link) isn't called a heritage site
+  const look = useLook(), color = useApp((s) => s.me.color);
+  // a road we have no photo of yet: your own vehicle on an open road. The card under it has the name
+  if (place.kind === 'scenic' && !generic && width > 280) {
+    return (
+      <Pressable onPress={onPress} onLongPress={onLongPress} delayLongPress={350} disabled={!onPress && !onLongPress} accessibilityRole={onPress ? 'button' : undefined}
+        accessibilityLabel={`${place.name ?? 'Scenic drive'}. No photo yet`} style={{ width, height, borderRadius: radius, overflow: 'hidden' }}>
+        <LittleScene width={width} height={height} horizon={0.36} marker={look.drive} color={color} size={150} feet={0.9} />
+      </Pressable>
+    );
+  }
   const k = generic || !PLACE_KINDS[place.kind] ? { label: 'Saved place', icon: 'bookmark', color: '#3E6B55' } : PLACE_KINDS[place.kind];
   return (
     <Pressable onPress={onPress} onLongPress={onLongPress} delayLongPress={350} disabled={!onPress && !onLongPress} accessibilityRole={onPress ? 'button' : undefined}

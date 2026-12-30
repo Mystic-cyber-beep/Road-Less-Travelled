@@ -42,7 +42,6 @@ export default function LifeMapped() {
   return (
     <ScrollView style={{ flex: 1, backgroundColor: t.bg }} contentContainerStyle={{ padding: 16, paddingBottom: 48, gap: 16 }}>
       <View style={{ gap: 4 }}>
-        <T variant="label" color={t.primary}>My life mapped</T>
         <T variant="display">{title(period, offset)}</T>
         <T variant="small">{rangeLabel(range.start, range.end, period)}</T>
       </View>

@@ -191,10 +191,10 @@ export function PillRow<K extends string>({ options, value, onChange }: { option
 }
 
 /** Keeps scrolled content from showing through behind the status bar. */
-export function StatusShield() {
+export function StatusShield({ plain }: { plain?: boolean } = {}) {
   const t = useTheme();
   const insets = useSafeAreaInsets();
-  return <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, height: insets.top, backgroundColor: t.header, opacity: 0.98 }} />;
+  return <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, height: insets.top, backgroundColor: plain ? t.bg : t.header, opacity: 0.98 }} />;
 }
 
 /** The strip behind Android's own buttons on screens that scroll to the bottom edge: always plain, so the buttons can be seen. */
