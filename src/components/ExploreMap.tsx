@@ -15,6 +15,7 @@ import { onMapIdle } from '../services/roadPrefetch';
 import { mapState, rememberView, setEye } from '../state/mapState';
 import { useApp } from '../state/store';
 import { Cam } from '../core/chase';
+import { roadEdge } from '../core/posterMap';
 import { STEM } from '../core/opening';
 import { Stem } from '../services/stems';
 import { UNDER_NAMES, useMapStyle } from '../services/mapStyle';
@@ -145,6 +146,7 @@ export const ExploreMap = forwardRef<ExploreMapHandle, Props>(function ExploreMa
   }), [p.places]);
   const showRoadsToExplore = (showUnexplored || !!p.wander) && p.showExplored !== false;
   const placeHalo = ink.halo;
+  const roomFC = useMemo((): GeoJSON.FeatureCollection => (p.stems?.length ? { type: 'FeatureCollection', features: p.stems.map((s) => ({ type: 'Feature', properties: { icon: 'rlt-m-nib', o: 0.01 }, geometry: { type: 'Point', coordinates: s.lonlat } })) } : emptyFC), [p.stems]);
   // photos stand on a poster map while it is zoomed out; the dots come in as you get closer
   const dotsFrom = poster && !p.wander ? DOTS_FROM : 0;
 
@@ -263,7 +265,7 @@ export const ExploreMap = forwardRef<ExploreMapHandle, Props>(function ExploreMa
           layout={{ 'line-cap': 'round', 'line-join': 'round' }}
           paint={{
             // in Wander: the map's own land colour, so the amber beside your road simply disappears
-            'line-color': p.wander ? ink.land : casing,
+            'line-color': p.wander ? ink.land : poster ? roadEdge(poster.look) : casing,
             'line-opacity': 0.95,
             // your own roads are the strongest thing on the map. In Wander the edge is wider, so the
             // other half of a divided road (mapped as two lines) doesn't show amber beside your road
@@ -373,6 +375,10 @@ export const ExploreMap = forwardRef<ExploreMapHandle, Props>(function ExploreMa
           paint={{ 'text-color': ink.label, 'text-halo-color': placeHalo, 'text-halo-width': 1.6 }} />
       </MapSource>
 
+      {/* room for the photos: the names of places step aside for them (a mark too faint to see, taking the space) */}
+      <MapSource id="rlt-stem-room" data={roomFC}>
+        <Layer id="rlt-stem-room-mark" type="symbol" layout={{ 'icon-image': ['get', 'icon'] as any, 'icon-size': 3.4, 'icon-anchor': 'bottom', 'icon-allow-overlap': true, 'icon-ignore-placement': false }} paint={{ 'icon-opacity': ['get', 'o'] as any }} />
+      </MapSource>
       {(p.stems ?? []).map((s) => (
         <Marker key={s.id} id={`rlt-stem-${s.id}`} lngLat={s.lonlat} anchor="bottom" onPress={() => p.onStem?.(s)}><StandingPhoto s={s} gone={p.onStemGone} rim={poster?.look.night ? poster.look.text : '#FFFFFF'} /></Marker>
       ))}

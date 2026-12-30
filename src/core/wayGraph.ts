@@ -99,7 +99,7 @@ export class WayGraph {
     this.ea = I(); this.eb = I(); this.ew = I(); this.ei = I(); this.ej = I(); this.el = F(); this.es = F(); this.oa = F(); this.ob = F(); this.ef = new Uint8Array(count);
     let e = 0;
     this.ways.forEach((w, wi) => {
-      const ring = w.rb || round.has(w.id), ow = walk ? 0 : w.ow ?? (ring ? 1 : 0), v = speed(w, walk);
+      const ring = w.rb || round.has(w.id) || (!!w.ow && /\bRoundabout$/i.test(w.nm ?? '')), ow = walk ? 0 : w.ow ?? (ring ? 1 : 0), v = speed(w, walk);
       let from = 0;
       for (let i = 1; i < w.n.length; i++) {
         if (i !== w.n.length - 1 && uses.get(w.n[i])! <= 1) continue;
@@ -265,7 +265,8 @@ export class WayGraph {
     if (this.head[this.end(a) + 1] - this.head[this.end(a)] <= 2 || wa.h === 'motorway') return 0;
     const by = Math.abs(turnBy(this.comes(a), this.leaves(b)));
     // about half a wait at a set of lights; a divided road is met twice, once each side
-    return (by > 150 ? 60 : by > 50 ? 9 : 2) + (this.busy[this.end(a)] ? (wa.ow ? 4 : 9) : 0) + (RANK[wb.h] - RANK[wa.h] > 1 ? 5 : 0);
+    // doubling back out of a slip lane is mostly forbidden, and never what a driver would do to miss the lights
+    return (by > 100 && by <= 150 && wa.h.endsWith('_link') ? 30 : 0) + (by > 150 ? 60 : by > 50 ? 9 : 2) + (this.busy[this.end(a)] ? (wa.ow ? 4 : 9) : 0) + (RANK[wb.h] - RANK[wa.h] > 1 ? 5 : 0);
   }
 }
 const RANK: Record<string, number> = { track: 0, service: 0, living_street: 1, residential: 1, road: 1, unclassified: 1, tertiary: 2, tertiary_link: 2, secondary: 3, secondary_link: 3, primary: 4, primary_link: 4, trunk: 5, trunk_link: 5, motorway: 6, motorway_link: 6 };

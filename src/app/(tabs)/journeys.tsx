@@ -6,13 +6,14 @@ import { EmptyCard } from '../../components/EmptyCard';
 import { DayButtons, DayPostcard, DayRow, DaySheet } from '../../components/JourneyDays';
 import { MapRangeSheet } from '../../components/MapRangePicker';
 import { Sheet } from '../../components/PinButton';
+import { FirstTimeCard } from '../../components/SmallSteps';
 import { PurposeSheet } from '../../components/PurposeSheet';
 import { BigRow, Button, Chip, SquareButton, T } from '../../components/ui';
 import { useTabClearance } from '../../components/tabBar';
 import { SHOW } from '../../config/release';
 import { sumDriveTime } from '../../core/driveTime';
 import { Day, JourneyRow, earnedDays } from '../../core/journeyDays';
-import { countsInTotals, groupByDay, lifeHeadline, lifeSummary, periodRange } from '../../core/lifeMapped';
+import { countsInTotals, groupByDay, lifeHeadline, lifeSummary, periodRange, daysOut, daysWords } from '../../core/lifeMapped';
 import { countOnce } from '../../core/overlap';
 import { Purpose, PURPOSES, effectivePurpose, isPurpose } from '../../core/purpose';
 import { WALK_COLOR } from '../../core/walk';
@@ -65,7 +66,7 @@ export default function Journeys() {
 
   const cards = useMemo(() => earnedDays(sections.flatMap((s) => s.data)), [sections]), latest = sections[0]?.data[0];
   const w = Math.min(width, 640) - 32, only = activity !== 'all' ? (activity === 'walk' ? 'walks' : 'drives') : filter !== 'all' ? PURPOSES[filter].label.toLowerCase() + ' trips' : '';
-  const line = !rows.length ? 'Everywhere you go, kept for you' : [`${counted.length} ${counted.length === 1 ? 'trip' : 'trips'}`, total >= 500 ? `${fmtKm(total, 0)} driven` : '', totalNew >= 500 ? `${fmtKm(totalNew, 0)} of new road` : ''].filter(Boolean).join(', ');
+  const line = !rows.length ? 'Everywhere you go, kept for you' : [`${counted.length} ${counted.length === 1 ? 'trip' : 'trips'}`, total >= 500 ? `${fmtKm(total, 0)} driven on ${daysWords(daysOut(drives))}` : '', totalNew >= 500 ? `${fmtKm(totalNew, 0)} of new road` : ''].filter(Boolean).join(', ');
   const week = useMemo(() => lifeHeadline(lifeSummary(rows, periodRange('week')), 'week', (km) => fmtKm(km * 1000)), [rows]);
   // one sheet at a time: close this one, then go
   const away = (f: () => void) => { setMore(false); setTimeout(f, 350); };
@@ -84,6 +85,7 @@ export default function Journeys() {
         ListHeaderComponent={
           <View>
             <ScreenHeader plain title="Journeys" subtitle={line} right={<SquareButton icon="ellipsis-horizontal" label="More: your trips, memories, passport and calendar" testID="journeys-more" onPress={() => setMore(true)} />} />
+            <FirstTimeCard width={Math.min(width, 640)} />
             {only ? <View style={{ paddingHorizontal: 16, paddingTop: 10, alignItems: 'flex-start' }}><Button title={`Only ${only}. Show everything`} icon="close" kind="secondary" onPress={() => { setFilter('all'); setActivity('all'); }} /></View> : null}
           </View>
         }
@@ -109,8 +111,9 @@ export default function Journeys() {
         <ScrollView contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 8 }}>
           {SHOW.trips ? <BigRow testID="journeys-trips" icon="airplane-outline" title="My trips" sub="Plan one, then watch it again on the map" onPress={() => go('/trip')} /> : null}
           <BigRow icon="albums-outline" title="Memories" sub="The best of each month" onPress={() => go('/memories')} />
+          {rows.length ? <BigRow icon="footsteps-outline" title="Your circle" sub="Watch the ground you’ve covered grow" onPress={() => go('/circle')} /> : null}
           <BigRow icon="ribbon-outline" title="Adventure Passport" sub="Milestones, stamps and areas explored" onPress={() => go('/stats')} />
-          <BigRow icon="pulse-outline" title="Your week" sub={week} onPress={() => go('/life')} />
+          <BigRow icon="pulse-outline" title={SHOW.today ? 'Today, and every day' : 'Your week'} sub={SHOW.today ? 'Your days, weeks and years, each as one picture' : week} onPress={() => go('/life')} />
           <BigRow icon="calendar-outline" title="Pick a day" sub="See any day, or any few, on the map" onPress={() => away(() => setCalOpen(true))} />
           {SHOW.workReport ? <BigRow icon="document-text-outline" title="Work report" sub="Check your work trips and save a copy" onPress={() => go('/work-report')} /> : null}
           {rows.length ? (

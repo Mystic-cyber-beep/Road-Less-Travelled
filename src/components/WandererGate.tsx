@@ -18,6 +18,7 @@ export function WandererGate({ title, text, children }: { title: string; text: s
     <ScrollView bounces={false} style={{ backgroundColor: c.panel }} contentContainerStyle={{ flexGrow: 1 }}>
       <LittleScene width={width} height={Math.round(Math.max(230, Math.min(380, height * 0.4)))} horizon={0.36} feet={0.92} marker={me === 'dot' ? 'walk' : me} color={color} />
       <View style={{ padding: 20, gap: 12 }}>
+        <T color={c.ink} style={{ fontSize: 15, lineHeight: 21, fontWeight: '700' }}>Part of Wanderer</T>
         <BigTitle color={c.ink} max={42} lines={3}>{title}</BigTitle>
         <T color={c.ink} style={{ fontSize: 17, lineHeight: 24, fontWeight: '600' }}>{text}</T>
         <View style={{ height: 4 }} />

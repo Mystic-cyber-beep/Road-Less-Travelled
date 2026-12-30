@@ -27,7 +27,7 @@ function dayFor(w: When): number {
 }
 import { PHOTO, SceneId } from '../core/postcard';
 import { PLACE_KINDS } from '../core/places';
-import { closureFor } from '../services/closures';
+import { isShut } from '../services/closures';
 import { heroOf, usePlaceGallery } from '../services/placeGallery';
 import { publicSpot } from '../services/stamp';
 import { kvGet, kvSet } from '../data/db';
@@ -294,7 +294,7 @@ function OutingCard({ o }: { o: Outing }) {
 function SavedCard({ s }: { s: SavedOuting }) {
   const t = useTheme();
   const n = s.outing.stops.length;
-  const shut = s.completedAt ? null : s.outing.stops.find((x) => closureFor(x.place));
+  const shut = s.completedAt ? null : s.outing.stops.find((x) => isShut(x.place));
   const v = s.outing.stops.filter((x) => s.visited[x.place.id]).length;
   return (
     <Pressable onPress={() => router.push({ pathname: '/outing', params: { id: s.id } })} accessibilityRole="button"
@@ -303,7 +303,7 @@ function SavedCard({ s }: { s: SavedOuting }) {
       <View style={{ flex: 1 }}>
         <T style={{ fontWeight: '800' }} numberOfLines={2}>{s.outing.title}</T>
         <T variant="small">{s.completedAt ? 'Done' : `${v} of ${n} stops visited`} · {s.outing.style}</T>
-        {shut ? <T variant="small" color={t.accentText} style={{ fontWeight: '700' }}>{shut.place.name} is closed now</T> : null}
+        {shut ? <T variant="small" color={t.accentText} style={{ fontWeight: '700' }}>{shut.place.name} is closed for now</T> : null}
       </View>
       <Ionicons name="chevron-forward" size={18} color={t.muted} />
     </Pressable>

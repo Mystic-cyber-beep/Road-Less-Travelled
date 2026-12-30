@@ -1,3 +1,4 @@
+import { CAMERA, GUIDE, Limits, calmPlace, longWay, turnTo } from './calm';
 import { LonLat, bearing, haversine, simplify } from './geo';
 import { Item, Play, Speed, StoryLeg, StoryStop, Timeline, between, footNear, stepping } from './tripStory';
 
@@ -56,16 +57,20 @@ export function placeAt(p: ChasePath, m: number): LonLat {
 
 // ───────────────────────── the camera
 export const PITCH = 60, PITCH_SMALL = 48, TICK = 250;
-/** A walk no bigger than this is seen whole, from one place: the walker moves and the map keeps still. */
-export const SMALL = 70;
+/** How long each glide is given. Longer than a step, so a phone that is a little late never stands still between two. */
+export const GLIDE = 400;
+/** A walk no bigger than this (a garden, a lap of the block, over to the lake) is seen whole, from one place: the walker goes round, the way they've come fills in, and the map keeps still. */
+export const SMALL = 260;
 export const isSmall = (p: ChasePath) => p.onFoot && p.span <= SMALL;
 export interface Cam { center: LonLat; zoom: number; bearing: number; pitch: number }
+/** A camera that is moving: how fast it is turning too (core/calm.ts). Give the map only the camera. */
+export interface Moving extends Cam { rate: number }
 
 /** How close to look. On foot it is much closer, and closer again for a short walk. `width`: the map's, on screen. */
 export function chaseZoom(p: ChasePath, speed: Speed, width: number): number {
   const lat = p.item.pts[0].p[1], v = (p.run[p.run.length - 1] / Math.max(1, p.item.len / 1000)) * speed;
-  if (isSmall(p)) return Math.max(17.5, Math.min(20, zoomFor(Math.max(p.span, 12) / (width * 0.44), lat)));
-  const pace = zoomFor(Math.max(0.1, v) / (p.onFoot ? 48 : 72), lat); // points a second: brisk, but the eye can follow
+  if (isSmall(p)) return Math.max(15.6, Math.min(20, zoomFor(Math.max(p.span, 12) / (width * 0.44), lat)));
+  const pace = zoomFor(Math.max(0.1, v) / (p.onFoot ? 34 : 46), lat); // points a second: slow enough to sit back and watch
   return p.onFoot ? Math.max(15.5, Math.min(18.6, pace)) : Math.max(10.5, Math.min(16.2, pace));
 }
 
@@ -89,15 +94,35 @@ export function chaseCam(p: ChasePath, o: number, speed: Speed, width: number, p
   const way = wayAhead(p, o, zoom);
   return { center: placeAt(p, runAt(p, o)), zoom, bearing: prev ? easeBearing(prev.bearing, way, ms, p.onFoot) : way ?? 0, pitch: PITCH };
 }
+/** The replay's camera: behind the traveller, turning slowly (core/calm.ts), never jumping to another height or shaking at a kink. `run`: metres along. */
+export function calmCam(p: ChasePath, run: number, speed: Speed, width: number, prev: Moving | null, ms: number, rest = false, limits: Limits = CAMERA): Moving {
+  const want = chaseZoom(p, speed, width), zoom = prev ? prev.zoom + (want - prev.zoom) * (1 - Math.exp(-ms / 1400)) : want;
+  if (isSmall(p)) return { center: p.mid, zoom: want, bearing: 0, pitch: PITCH_SMALL, rate: 0 };
+  // coming up to a stop the view settles instead of starting another turn
+  const way = prev && rest ? null : longWay(p, run, zoom), t = prev ? turnTo({ deg: prev.bearing, rate: prev.rate }, way, ms, limits) : { deg: way ?? 0, rate: 0 };
+  return { center: calmPlace(p, run, metresPerPx(zoom, p.mid[1]) * 60), zoom, bearing: t.deg, pitch: PITCH, rate: t.rate };
+}
+/** The end of a story: the view drifts up until everywhere that was travelled is in it, still facing the way it was. Null when that is too far apart to be one picture. */
+export function wholeCam(tl: Timeline, box: { width: number; height: number }, bearingNow: number): Cam | null {
+  const all = tl.items.filter((x): x is MoveItem => x.kind === 'move' && x.pts.length > 1).map(pathOf);
+  if (!all.length) return null;
+  const o = all[0].mid, x = (p: LonLat) => ((((p[0] - o[0] + 180) % 360) + 360) % 360) - 180, pts = all.flatMap((p) => p.line);
+  const xs = pts.map(x), ys = pts.map((p) => p[1]), min = (v: number[]) => v.reduce((a, b) => Math.min(a, b)), max = (v: number[]) => v.reduce((a, b) => Math.max(a, b));
+  const w = min(xs), e = max(xs), s = min(ys), n = max(ys), c = between([o[0] + w, (s + n) / 2], [o[0] + e, (s + n) / 2], 0.5);
+  const across = Math.max(haversine([o[0] + w, c[1]], [o[0] + e, c[1]]), haversine([c[0], s], [c[0], n]));
+  if (across > 400_000 || tl.items.some((i) => i.kind === 'flight')) return null;
+  return { center: c, zoom: Math.min(18, zoomFor(Math.max(across, 40) / (Math.min(box.width, box.height) * 0.6), c[1])), bearing: bearingNow, pitch: PITCH_SMALL };
+}
 /**
  * The same camera for somebody moving right now (directions), one position at a time. `heading` null (standing
- * still, or not known) keeps looking the way it was. Glide to it: easeTo({ ...cam, duration: ms + 60, easing: 'linear' }).
+ * still, or not known) comes to rest where it is. Hand back all of it as `prev`; give the map everything but `rate`. Glide to it: easeTo({ ...cam, duration: ms + 60, easing: 'linear' }).
  */
-export function followCam(q: { at: LonLat; heading: number | null; metresPerSecond: number; onFoot: boolean; width: number; prev: Cam | null; ms: number; zoom?: number }): Cam {
+export function followCam(q: { at: LonLat; heading: number | null; metresPerSecond: number; onFoot: boolean; width: number; prev: (Cam & { rate?: number }) | null; ms: number; zoom?: number }): Moving {
   // where the road will be some seconds from now stays in view: closer when slow, further out at speed
   const want = q.zoom ?? Math.max(q.onFoot ? 17 : 14.5, Math.min(q.onFoot ? 18.4 : 17.2, zoomFor((Math.max(q.onFoot ? 1 : 6, q.metresPerSecond) * 12) / (q.width * 0.9), q.at[1])));
   const zoom = q.prev ? q.prev.zoom + (want - q.prev.zoom) * (1 - Math.exp(-q.ms / 2500)) : want;
-  return { center: q.at, zoom, bearing: q.prev ? easeBearing(q.prev.bearing, q.heading, q.ms, q.onFoot) : q.heading ?? 0, pitch: PITCH };
+  const t = q.prev ? turnTo({ deg: q.prev.bearing, rate: q.prev.rate ?? 0 }, q.heading, q.ms, q.heading == null ? { ...GUIDE, gain: 180 } : GUIDE) : { deg: q.heading ?? 0, rate: 0 };
+  return { center: q.at, zoom, bearing: t.deg, pitch: PITCH, rate: t.rate };
 }
 /** One still, leaning look at a place, for a poster picture of it. */
 export const stillCam = (center: LonLat, more: { zoom?: number; bearing?: number } = {}): Cam => ({ center, zoom: more.zoom ?? 13.6, bearing: more.bearing ?? 0, pitch: PITCH });
@@ -133,13 +158,23 @@ export function unsureAt(p: ChasePath, o: number): number | null {
   const { pts } = p.item, i = lastAtOrBefore(o, pts.length, (k) => pts[k].o), a = Math.max(pts[i].acc ?? 0, pts[Math.min(pts.length - 1, i + 1)].acc ?? 0);
   return a > (p.onFoot ? UNSURE.foot : UNSURE.road) ? step5(a) : null;
 }
+const doubts = new WeakMap<ChasePath, number[]>();
+/** The worst doubt on each finished stretch of the line: found once, because this is asked several times a second. */
+function doubtsOf(p: ChasePath): number[] {
+  let d = doubts.get(p);
+  if (!d) {
+    d = p.idx.slice(1).map((end, i) => { let a = 0; for (let k = p.idx[i]; k <= end; k++) a = Math.max(a, p.item.pts[k].acc ?? 0); return a; });
+    doubts.set(p, d);
+  }
+  return d;
+}
 /** The stretches where it was unsure, up to here: each as wide on the ground as the phone's own doubt. */
 export function unsureBands(p: ChasePath, o: number): { line: LonLat[]; m: number }[] {
-  const n = cornersAt(p, o), out: { line: LonLat[]; m: number }[] = [], { pts } = p.item;
+  const known = doubtsOf(p), n = cornersAt(p, o), out: { line: LonLat[]; m: number }[] = [], { pts } = p.item;
   for (let i = 0; i < n; i++) {
-    const last = i === n - 1, end = last ? lastAtOrBefore(o, pts.length, (k) => pts[k].o) : p.idx[i + 1];
-    let a = 0;
-    for (let k = p.idx[i]; k <= end; k++) a = Math.max(a, pts[k].acc ?? 0);
+    const last = i === n - 1;
+    let a = last ? 0 : known[i];
+    if (last) for (let k = p.idx[i], end = lastAtOrBefore(o, pts.length, (x) => pts[x].o); k <= end; k++) a = Math.max(a, pts[k].acc ?? 0);
     const to = last ? placeAt(p, runAt(p, o)) : p.line[i + 1], m = a > (p.onFoot ? UNSURE.foot : UNSURE.road) ? step5(a) : 0, prev = out[out.length - 1];
     if (!m || (last && haversine(p.line[i], to) < 0.05)) continue;
     if (prev && prev.m === m && prev.line[prev.line.length - 1] === p.line[i]) prev.line.push(to);
@@ -164,14 +199,22 @@ export function walkedThrough(s: StoryStop & { kept?: boolean }, legs: StoryLeg[
 const haversineSpan = (p: LonLat[]) => { const xs = p.map((q) => q[0]), ys = p.map((q) => q[1]); return haversine([Math.min(...xs), Math.min(...ys)], [Math.max(...xs), Math.max(...ys)]); };
 
 // ───────────────────────── words and pictures
-/** One short line, large: the place being come to or just left, else what this part is called. */
+/** One short line, large: the place being come to or just left, else what this part is called or where it leads. Nothing when there is nothing to say. */
 export function captionOf(tl: Timeline, s: Play, item: Item | undefined, speed: Speed, dayNow: { at: number; label: string } | null, days: number, plain: string): string {
   if (s.stop != null) return tl.stops[s.stop].stop.name ?? '';
   const watch = 4_000 * speed;
   const near = tl.stops.filter((m) => m.stop.name && Math.abs(m.at - s.pos) < watch).sort((a, b) => Math.abs(a.at - s.pos) - Math.abs(b.at - s.pos))[0];
-  if (near && item?.kind === 'move') return near.stop.name!;
+  if (near && item?.kind === 'move') return near.at > s.pos ? `To ${near.stop.name}` : near.stop.name!;
   if (days > 1 && dayNow && s.pos - dayNow.at < watch * 0.8) return dayNow.label;
-  return item?.leg.title || plain;
+  const next = tl.stops.slice(s.next).find((m) => m.stop.name);
+  return item?.leg.title || (item?.kind === 'move' && next ? `To ${next.stop.name}` : plain);
+}
+/** How far somebody has walked by now in this part, in the journey's own measure: every step of a short walk counts. */
+export function soFar(tl: Timeline, item: MoveItem, o: number): number | null {
+  const { leg } = item, all = tl.items.filter((x): x is MoveItem => x.kind === 'move' && x.leg.id === leg.id).map(pathOf), whole = (p: ChasePath) => p.run[p.run.length - 1];
+  const i = all.findIndex((p) => p.item === item), sum = all.reduce((s, p) => s + whole(p), 0);
+  if (leg.mode !== 'walk' || i < 0 || !(leg.meters > 0) || !sum) return null;
+  return (leg.meters * (all.slice(0, i).reduce((s, p) => s + whole(p), 0) + runAt(all[i], o))) / sum;
 }
 /** The few photos worth standing up on the map right now, nearest in the story first: more would hide the road and cost a phone dearly. */
 export function photosNear(tl: Timeline, pos: number, most = 3): number[] {

@@ -1,14 +1,17 @@
 import * as Location from 'expo-location';
 import * as TaskManager from 'expo-task-manager';
 import { Platform } from 'react-native';
-import { detectIdle, detectStep, DetectFix, newDetectState, nextLocalHour, zoneRadius } from '../core/driveDetect';
+import { detectIdle, detectStep, DetectFix, DetectState, newDetectState, nextLocalHour, zoneRadius } from '../core/driveDetect';
 import { haversine } from '../core/geo';
 import { autoFalseStart } from '../core/motion';
 import { getDb } from '../data/db';
 import { kvGet, kvSet } from '../data/db';
-import { AutoTrackState, store, toast } from '../state/store';
+import { AutoTrackState, RecordingState, store, toast } from '../state/store';
 import { LOCATION_TASK, askAllTheTime, currentRec, discardJourney, finishJourney, permissionStatus, startAutoCheck, startWatching, syncUpdates, updateRec } from './tracking';
 import { bounded } from '../core/bounded';
+import { newStopWatch, stepStopWatch } from '../core/stopWatch';
+import { WalkFix, walkDistanceOf, walkPoints } from '../core/walk';
+import { walkedAnyway } from '../core/smallWalks';
 
 /**
  * Automatic journey recording (optional, off by default).
@@ -352,7 +355,25 @@ export async function checkAutoIdle(): Promise<boolean> {
   return true;
 }
 
+/** Once round the block never gets far enough away to be noticed as a walk: the steps say it was one. */
+async function walkAfterAll(rec: RecordingState): Promise<DetectState | null> {
+  const a = rec.auto!;
+  if (!store.get().autoTrack.walks || a.phase !== 'checking' || a.fastFixes > 0) return null;
+  const rows = await (await getDb()).getAllAsync<WalkFix & { speed: number | null }>('SELECT t, lat, lon, acc, speed FROM points WHERE journey_id = ? ORDER BY t', rec.journeyId);
+  const pts = walkPoints(rows);
+  if (pts.length < 10) return null;
+  const steps = await bounded<number | null>(() => require('./steps').stepsBetween(rec.journeyId, rec.startedAt, Date.now()), 1500);
+  const reach = Math.max(...pts.map((p) => haversine([pts[0].lon, pts[0].lat], [p.lon, p.lat])));
+  if (!walkedAnyway({ reach, meters: walkDistanceOf(pts), steps: steps.state === 'done' ? steps.value : null })) return null;
+  const s = stepStopWatch(newStopWatch(rec.startedAt), rows, true);
+  return { ...a, phase: 'walking', lastMovingAt: s.lastMovingAt, stillAnchor: s.anchor, fastInWalk: 0 };
+}
+
 async function act(decision: ReturnType<typeof detectIdle>, rec: NonNullable<Awaited<ReturnType<typeof currentRec>>>) {
+  if (decision === 'abandon') {
+    const walked = await walkAfterAll(rec).catch(() => null);
+    if (walked) return act('walk', { ...rec, auto: walked });
+  }
   // every change applies only if this is still the trip being recorded (it may have been finished)
   const keep = (r = rec) => updateRec(rec.journeyId, (now) => ({ ...now, auto: r.auto, ...(r.activity ? { activity: r.activity } : {}) }));
   if (decision === 'none') {
@@ -419,6 +440,14 @@ export async function afterRecording() {
 }
 
 async function armHere() {
+  // Watching begins before the search for a position, which can take 24 seconds: Android refuses to let it
+  // start once the app has been left. Until the position is found, its first fix is where it watches from
+  // (the last place could be far away, and being here would look like setting off).
+  if (wantsWatcher() && !watcherInProcess && !(await Location.hasStartedLocationUpdatesAsync(LOCATION_TASK).catch(() => false))) {
+    const before = await kvGet<unknown>(ANCHOR_KEY, null);
+    await kvSet(ANCHOR_KEY, null);
+    if (!(await ensureWatcher()) && before) await kvSet(ANCHOR_KEY, before);
+  }
   // indoors or with GPS lost the phone may never answer: watch without a fresh position then
   const known = await bounded(() => Location.getLastKnownPositionAsync({ maxAge: 3 * 60_000, requiredAccuracy: 300 }), 4000);
   let pos = known.state === 'done' ? known.value : null;

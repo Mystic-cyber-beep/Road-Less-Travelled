@@ -1,6 +1,7 @@
 import { PURPOSE_COLOR_CHOICES } from '../purpose';
 import { PALETTES, ROAD_COLORS } from '../../theme';
-import { FIRST_NAME, FIRST_PLACE, FIRST_ROAD, LOOKS, TILES, lookFor, contrast, grounds, posterStyle, roadColor, roadExpression } from '../posterMap';
+import { FIRST_NAME, FIRST_PLACE, FIRST_ROAD, LOOKS, TILES, lookFor, contrast, grounds, posterStyle, UNPICKED, roadColor, roadEdge, roadExpression } from '../posterMap';
+import { DEFAULT_ME } from '../../state/store';
 import { asChoice, posterFor } from '../../services/posterMap';
 
 const styleOf = (id: any) => JSON.parse(posterStyle(id)) as { sources: any; glyphs: string; layers: any[] };
@@ -63,10 +64,18 @@ describe('the poster maps', () => {
     });
   });
 
-  it('only ever changes how a colour is drawn after dark, never in the other looks', () => {
-    expect(roadExpression(LOOKS[0], ROAD_COLORS)).toEqual(['get', 'color']);
-    expect(roadExpression(LOOKS[1], ROAD_COLORS)).toEqual(['get', 'color']);
-    expect(roadExpression(LOOKS[2], ROAD_COLORS)[0]).toBe('match');
+  it('draws the colour somebody picked, and the look’s own while nobody has', () => {
+    const picked = ROAD_COLORS.filter((c) => c !== UNPICKED);
+    expect(DEFAULT_ME.color).toBe(UNPICKED);
+    for (const l of LOOKS) {
+      expect(roadColor(l, UNPICKED)).toBe(l.travel.driving);
+      expect(roadExpression(l, ROAD_COLORS).slice(0, 4)).toEqual(['match', ['get', 'color'], UNPICKED, l.travel.driving]);
+      if (l.id !== 'dark') for (const c of picked) expect(roadColor(l, c)).toBe(c);
+    }
+    expect(roadEdge(LOOKS[0])).toEqual(['match', ['get', 'color'], UNPICKED, '#FFFFFF', LOOKS[0].edge]); // Gulf: red with a white edge
+  });
+  it('a town steps aside for whoever stands on it', () => {
+    for (const x of styleOf('gulf').layers.filter((y: any) => y['source-layer'] === 'place')) expect(x.layout['text-variable-anchor'][0]).toBe('center');
     expect(posterFor('dark')).toBe(posterFor('dark'));
   });
 });

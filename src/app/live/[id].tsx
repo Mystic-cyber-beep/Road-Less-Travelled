@@ -1,5 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
-import { router, useLocalSearchParams, useNavigation } from 'expo-router';
+import { Redirect, router, useLocalSearchParams, useNavigation } from 'expo-router';
 import React, { useEffect, useState } from 'react';
 import { ActivityIndicator, Alert, ScrollView, View } from 'react-native';
 import { EyesOnRoad, MeetingCard, SpotDetails, PersonRow, PersonSheet, PreviewNote, said, sendInvite, sendWebInvite, sessionTitle } from '../../components/LiveParts';
@@ -7,6 +7,8 @@ import { Sheet } from '../../components/PinButton';
 import { EndSheet } from '../../components/PlanEndsPicker';
 import { Button, Card, Chip, Divider, Empty, Input, ListItem, Row, Section, T, ToggleRow } from '../../components/ui';
 import { LIVE_WEB_READY } from '../../config/links';
+import { SHOW } from '../../config/release';
+import { isCome } from '../../core/comeGetMe';
 import { clock, iWalk, leftLabel } from '../../core/live';
 import { useDriverLocked } from '../../hooks/useDriverLocked';
 import { endSession, extend, leaveSession, setAccess, setMeeting, setTellBattery, startSharing, stopSharing, useLive } from '../../services/live';
@@ -39,6 +41,7 @@ export default function LiveSessionScreen() {
   if (locked) return <EyesOnRoad />;
   if (!s && live.readAt == null) return <View style={{ flex: 1, justifyContent: 'center', backgroundColor: t.bg }}><ActivityIndicator color={t.primary} /></View>;
   if (!s || s.endsAt <= now) return <Empty icon="checkmark-circle-outline" title="This has ended" text="Nobody can see anyone’s location any more, and nothing was kept." action={<Button title="Back to the map" onPress={() => router.dismissTo('/')} />} />;
+  if (SHOW.come && isCome(s)) return <Redirect href={{ pathname: '/live/come', params: { id: s.id } }} />;
   const me = s.members.find((m) => m.me), others = s.members.filter((m) => !m.me);
   const asked = me?.status === 'asked', watcher = s.kind === 'share' && !s.host;
   const member = others.find((m) => m.id === who) ?? null;
@@ -117,7 +120,7 @@ export default function LiveSessionScreen() {
       {s.kind !== 'meet' && (s.meeting || (s.host && !asked)) ? (
         <Card style={{ paddingVertical: 4 }}>
           <ListItem icon="flag" title={s.meeting?.name ?? (s.kind === 'convoy' ? 'Add a place to regroup' : 'Add where you’re heading')} subtitle={s.meeting ? (s.meeting.note ?? 'Tap for directions') : 'Everyone sees it on the map'}
-            onPress={() => (s.meeting ? openDirections([s.meeting.lon, s.meeting.lat], { walk: iWalk(s), names: [s.meeting.name ?? 'The meeting spot'] }) : setPicking(true))} />
+            onPress={() => (s.meeting ? openDirections([s.meeting.lon, s.meeting.lat], { walk: iWalk(s), told: true, names: [s.meeting.name ?? 'The meeting spot'] }) : setPicking(true))} />
           {s.meeting && s.host ? <><Divider /><ListItem icon="create-outline" title="Change the place" onPress={() => setPicking(true)} /></> : null}
         </Card>
       ) : null}

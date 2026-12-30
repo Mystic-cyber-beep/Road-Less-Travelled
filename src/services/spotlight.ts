@@ -42,16 +42,20 @@ async function commit(next: S.SpotlightState) {
 /* ---------- the editorial pool ---------- */
 
 let pool: S.SpotlightCandidate[] | null = null;
+/** Never lead people to a place that is shut. Hours of the day don't count: the photo is the same all week. */
+const canLead = (p: { id: string; name: string | null; lonlat: LonLat }) => { const c = closureFor(p as any); return !c?.hold || c.state === 'times'; };
+
 /**
  * Reviewed, openly licensed photos of exact places from the curated list: scenic kinds only,
  * never a photo marked as not for the hero. Bundled photos (CI) are used first, so it works offline.
  */
-export function editorialPool(): S.SpotlightCandidate[] {
+export const editorialPool = (): S.SpotlightCandidate[] => ownPhotos().filter((c) => canLead(c.place));
+function ownPhotos(): S.SpotlightCandidate[] {
   if (pool) return pool;
   const { CURATED_ASSETS } = require('../data/curatedAssets.generated') as typeof import('../data/curatedAssets.generated');
   const list = require('../data/curatedPlaces.json').places as CuratedPlace[];
   pool = list.flatMap((e): S.SpotlightCandidate[] => {
-    if (!e.reviewed || e.spotlight === false || closureFor({ id: `curated:${e.id}`, name: e.title, lonlat: (e.curation?.lonlat ?? e.near) as LonLat })) return []; // never lead people to a place that is shut
+    if (!e.reviewed || e.spotlight === false) return [];
     const kind = e.kinds.find((k) => SCENIC.includes(k));
     if (!kind) return [];
     const a = CURATED_ASSETS[e.id];
@@ -74,7 +78,7 @@ export function editorialPool(): S.SpotlightCandidate[] {
 function imageOf(p: C.StoredPost): S.PostImage | null {
   if (!p.photo) return null;
   if (p.photo === 'place-photo') {
-    const ed = editorialPool().find((c) => c.key === `editorial:${p.place.id.replace(/^curated:/, '')}` || c.place.id === p.place.id);
+    const ed = ownPhotos().find((c) => c.key === `editorial:${p.place.id.replace(/^curated:/, '')}` || c.place.id === p.place.id);
     return ed ? { uri: ed.uri, asset: ed.asset, author: ed.author, licence: ed.licence, licenceUrl: ed.licenceUrl, link: ed.link } : null;
   }
   return { uri: p.photo };
@@ -104,7 +108,7 @@ export const usePhotoOfTheWeek = () => useSpotlight(null).spotlight;
 /** This week's photo for a region (region id such as "fleurieu", a country code such as "ID", or nothing for global). */
 export async function currentSpotlight(region?: string | null, now = Date.now()): Promise<S.Spotlight | null> {
   const [st, posts] = await Promise.all([load(), communityState()]);
-  const community = SHOW.community ? posts : C.EMPTY_COMMUNITY; // a version without the Feed never shows a post
+  const community = SHOW.community ? { ...posts, posts: posts.posts.filter((p) => canLead(p.place)) } : C.EMPTY_COMMUNITY; // a version without the Feed never shows a post
   const sp = S.chooseSpotlight({ editorial: region ? editorialPool() : everyonesPool(), community, state: st, region, now, imageOf });
   if (sp) {
     const scope = sp.scope === 'global' ? 'global' : sp.scope === 'country' ? `country:${sp.country}` : sp.region!;
@@ -119,6 +123,7 @@ export async function currentSpotlight(region?: string | null, now = Date.now())
 export async function cachedSpotlight(region?: string | null, now = Date.now()): Promise<S.Spotlight | null> {
   const c = await kvGet<S.Spotlight | null>(`${CACHE_KEY}:${region ?? 'global'}`, null).catch(() => null);
   if (!c || c.weekKey !== S.weekKey(now) || c.expiresAt <= now || (c.kind === 'member' && !SHOW.community)) return null;
+  if (!canLead(c.place)) return null;
   // a bundled picture's number can change between app versions: take it from this build
   if (c.kind === 'editorial') {
     const e = editorialPool().find((x) => x.key === c.key);

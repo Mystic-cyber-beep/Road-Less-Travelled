@@ -14,6 +14,10 @@ on:
         description: 'With app_commit: made for the small approved live-sharing test'
         type: boolean
         default: false
+      leave_out:
+        description: 'Parts to leave out of this app because they are not proven yet, by name: posterMaps films trips today come workReport'
+        type: string
+        default: ''
       notices:
         description: 'Only check, on an emulator, that the waiting notice stays away once swiped and trips still record (about an hour)'
         type: boolean
@@ -89,6 +93,7 @@ jobs:
     timeout-minutes: 75
     env:
       EXPO_PUBLIC_LIVE_PILOT: ${{ inputs.live_pilot && '1' || '' }}
+      EXPO_PUBLIC_LEAVE_OUT: ${{ inputs.leave_out }}
       RLT_BUILD_NUMBER: ${{ github.run_number }}
     steps:
       - uses: actions/checkout@v4
