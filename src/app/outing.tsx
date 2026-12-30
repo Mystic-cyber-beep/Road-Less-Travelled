@@ -65,13 +65,13 @@ export default function OutingScreen() {
     <ScrollView style={{ flex: 1, backgroundColor: t.bg }} contentContainerStyle={{ paddingBottom: 48 }}>
       <PlacePhoto place={main.place} width={width} height={220} />
       <View style={{ padding: 16, gap: 12 }}>
-        <Row gap={8}><T variant="eyebrow" color={t.accent}>{o.style}</T></Row>
+        <Row gap={8}><T variant="eyebrow">{o.style}</T></Row>
         <T variant="display">{o.title}</T>
         <OutingSummary o={o} />
         <RoutePreview from={from} to={o.finish?.lonlat} stops={o.stops} width={width - 32} />
         <T variant="small">Estimated: {fmtDuration(o.driveMin)} driving, {fmtDuration(o.visitMin)} at the stops (walking there included){o.allowanceMin ? ` and ${fmtDuration(o.allowanceMin)} for parking and getting out` : ''}. Drive times come from straight-line distance, not a checked route: real roads, traffic and how long you linger will change it; after the trip, Journeys shows what you actually drove.</T>
         {o.budgetMin != null ? (
-          <T variant="small" color={overBudget(o) ? t.accent : t.muted}>{overBudget(o)
+          <T variant="small" color={overBudget(o) ? t.accentText : t.muted}>{overBudget(o)
             ? `With your changes this is now about ${fmtBudget(Math.ceil(o.totalMin / 5) * 5)}, more than the ${fmtBudget(o.budgetMin)} you planned for. Skip a stop to bring it back.`
             : `Planned to fit in ${fmtBudget(o.budgetMin)}.`}</T>
         ) : null}
@@ -140,7 +140,7 @@ function StopCard({ st, n, count, savedId, visited }: { st: OutingStop; n: numbe
           <View style={{ width: 24, height: 24, borderRadius: 12, backgroundColor: st.main ? t.accent : k.color, alignItems: 'center', justifyContent: 'center' }}>
             <T style={{ color: '#fff', fontSize: 12, fontWeight: '800' }}>{n}</T>
           </View>
-          <T variant="label" color={st.main ? t.accent : k.color} style={{ flex: 1 }}>{st.main ? 'The destination · ' : st.extra ? 'Extra nearby, not on your board · ' : 'On the way · '}{kindsLabel(st.place)}</T>
+          <T variant="label" color={t.accentText} style={{ flex: 1 }}>{st.main ? 'The destination · ' : st.extra ? 'Extra nearby, not on your board · ' : 'On the way · '}{kindsLabel(st.place)}</T>
           {visited ? <Ionicons name="checkmark-circle" size={20} color={t.primary} /> : null}
         </Row>
         <T style={{ fontFamily: 'Barlow_700Bold', fontSize: 20, lineHeight: 25 }}>{st.place.name}</T>
@@ -148,7 +148,7 @@ function StopCard({ st, n, count, savedId, visited }: { st: OutingStop; n: numbe
         <ReportPlaceButton place={st.place} compact />
         {st.place.context ? <T variant="small" color={t.muted}>{st.place.context[0].toUpperCase() + st.place.context.slice(1)}</T> : null}
         {st.place.route
-          ? <Row gap={5}><Ionicons name="car-sport-outline" size={14} color={t.muted} /><T variant="small">Drive it{st.reversed ? ' (from the far end)' : ''}: about {Math.round(st.place.route.km)} km</T></Row>
+          ? <Row gap={5}><Ionicons name="car-sport-outline" size={14} color={t.muted} /><T variant="small">Drive it{st.reversed ? ' (from the far end)' : ''}: about {fmtKm(st.place.route.km * 1000, 0)}</T></Row>
           : <Row gap={5}><Ionicons name="hourglass-outline" size={14} color={t.muted} /><T variant="small">Plan about {fmtDuration(st.visitMin)} here</T></Row>}
         <View style={{ gap: 4 }}>
           {st.why.map((w) => <Row key={w} gap={6} style={{ alignItems: 'flex-start' }}><Ionicons name="star" size={12} color={t.accent} style={{ marginTop: 3 }} /><T variant="small" style={{ flex: 1 }}>{w}</T></Row>)}
@@ -174,7 +174,7 @@ function IconBtn({ icon, label, onPress }: { icon: any; label: string; onPress: 
   const t = useTheme();
   return (
     <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={label} hitSlop={6}
-      style={{ width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: t.cardAlt }}>
+      style={{ width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: t.cardAlt }}>
       <Ionicons name={icon} size={18} color={t.primary} />
     </Pressable>
   );

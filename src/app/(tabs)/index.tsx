@@ -140,7 +140,7 @@ export default function ExploreScreen() {
 
   // everyone in view, in the part of the map that the buttons above and the card below leave free
   const bottomH = useRef(300);
-  const { height } = useWindowDimensions();
+  const { height, fontScale } = useWindowDimensions();
   useEffect(() => { trace('map-opened', { copies: ++copies }); return () => { copies--; }; }, []);
   const seeEveryone = () => {
     setFollow(false);
@@ -449,7 +449,7 @@ export default function ExploreScreen() {
         <View style={{ position: 'absolute', top: insets.top + 10, left: 12, right: 12, gap: 10 }}>
           <Pressable accessibilityRole="search" accessibilityLabel="Search a place or address" {...holdsButtons} onPress={() => router.push('/search')} style={[{ height: 54, borderRadius: radius.pill, backgroundColor: t.overlay, flexDirection: 'row', alignItems: 'center', paddingLeft: 7, paddingRight: 11, gap: 10, borderWidth: 1, borderColor: t.border }, cardShadow(t)]}>
             <Pressable onPress={() => setHome(true)} disabled={!!recording} accessibilityRole="button" accessibilityLabel="Home" hitSlop={6} style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: t.header, alignItems: 'center', justifyContent: 'center' }}><BrandMark size={22} color={t.headerText} /></Pressable>
-            <T color={destination ? t.text : t.muted} numberOfLines={1} style={{ flex: 1 }} {...rowWords(destination ? `Search. Going to ${destination.name}` : 'Search a place or address')}>{destination ? destination.name : 'Search places, towns or roads'}</T>
+            <T color={destination ? t.text : t.muted} numberOfLines={1} style={{ flex: 1 }} {...rowWords(destination ? `Search. Going to ${destination.name}` : 'Search a place or address')}>{destination ? destination.name : 'Search places or roads'}</T>
             {!destination ? <Ionicons name="search" size={20} color={t.muted} /> : null}
             {destination ? (
               <Pressable hitSlop={10} accessibilityRole="button" accessibilityLabel="Clear destination" onPress={() => { store.set({ destination: null }); setPanel({ kind: 'none' }); }}>
@@ -459,7 +459,8 @@ export default function ExploreScreen() {
               <Avatar emoji={me.emoji} color={me.color} size={32} />
             )}
           </Pressable>
-          <Row gap={8} style={{ flexWrap: 'wrap' }}>
+          {/* a place's card needs this room on a small phone; closing it brings the buttons back */}
+          {panel.kind === 'place' ? null : <Row gap={8} style={{ flexWrap: 'wrap' }}>
             <Chip label="Wander" icon="compass" selected={wander} color={WANDER_AMBER} onPress={toggleWander} />
             <Chip label="Places" icon="location" selected={showPlaces || wander} onPress={wander ? undefined : toggleShowPlaces} />
             <Chip label={layersLabel} icon="layers" selected={layersOpen} onPress={() => setLayersOpen(!layersOpen)} />
@@ -467,7 +468,7 @@ export default function ExploreScreen() {
             <Chip label="My Pins" icon="bookmarks" selected={false} onPress={() => router.dismissTo('/boards')} />
             {/* when: all time, or one day / period (Wander needs every road, so it's all time there) */}
             {!wander ? <Chip label={rangeMap.range.kind === 'range' ? rangeMap.range.label : 'All time'} icon="calendar" selected={rangeMap.range.kind === 'range'} onPress={() => setRangeOpen(true)} /> : null}
-          </Row>
+          </Row>}
           {rangeMap.range.kind === 'range' && !wander ? <MapRangeSummary range={rangeMap.range} map={rangeMap.map} loading={rangeMap.loading} onChange={() => setRangeOpen(true)} /> : null}
           {layersOpen ? (
             <View style={[{ backgroundColor: t.overlay, borderRadius: 20, padding: 14, gap: 10, borderWidth: 1, borderColor: t.border }, cardShadow(t)]}>
@@ -523,7 +524,7 @@ export default function ExploreScreen() {
           {group.length ? (
             <IconButton icon="people" label="See everyone" color={t.primary} onPress={seeEveryone} />
           ) : null}
-          <IconButton
+          {panel.kind === 'place' ? null : <IconButton
             icon={follow ? 'navigate' : 'navigate-outline'}
             label="Follow my location"
             color={follow ? t.primary : t.text}
@@ -533,7 +534,7 @@ export default function ExploreScreen() {
               setFollow(true);
               mapRef.current?.flyTo(here, 15);
             }}
-          />
+          />}
         </View>
         {processing && !recording ? (
           <Row style={[{ backgroundColor: t.overlay, borderRadius: radius.md, padding: 12 }, cardShadow(t)]}>
@@ -563,7 +564,7 @@ export default function ExploreScreen() {
             onStart={(e?: any) => openStart(touchWait(e))} onSurprise={() => doSurprise(false)} onPlace={onPlacePress} week={week} onWander={toggleWander}
             small={cardSmall} onToggleSmall={() => { setCardSmall(!cardSmall); kvSet('explore:cardSmall', !cardSmall).catch(() => {}); }} mine={me.color}
           />
-        ) : (
+        ) : panel.kind === 'place' && !roomForStart(height, fontScale) ? null : (
           <Row gap={10}>
             <Button title="Start adventure" icon="play" size="lg" onPress={(e?: any) => openStart(touchWait(e))} style={{ flex: 1 }} />
             <Button title={loading?.what === 'surprise' ? 'Finding…' : 'Surprise me'} icon="dice" size="lg" kind="secondary" loading={loading?.what === 'surprise'} onPress={() => doSurprise(false)} style={{ flex: 1 }} />
@@ -584,6 +585,9 @@ export default function ExploreScreen() {
   );
 }
 
+/** Under an open place card, Start and Surprise me show only where they leave the card enough room to read. */
+const roomForStart = (height: number, fontScale: number) => height >= 700 && fontScale <= 1.3;
+
 let copies = 0; // how many of this screen exist: always one (walkthrough builds check it)
 
 /** With no nearby photo yet (no location, or places still loading): a reviewed catalogue photo, rotating weekly. */
@@ -602,9 +606,11 @@ function PanelView({ panel, setPanel, destination, wander, onSurprise, onExplore
   here: LonLat | null; onSavePlace: (p: Place) => void;
 }) {
   const t = useTheme();
-  const { width: winWidth } = useWindowDimensions();
+  const { width: winWidth, height: winHeight, fontScale } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
+  const clear = useTabClearance();
   const box = [{ backgroundColor: t.overlay, borderRadius: radius.lg, padding: 16, gap: 12 }, cardShadow(t)];
-  const close = <IconButton icon="close" label="Close" size={34} bg={t.cardAlt} onPress={() => setPanel({ kind: 'none' })} />;
+  const close = <IconButton icon="close" label="Close" size={44} bg={t.cardAlt} onPress={() => setPanel({ kind: 'none' })} />;
 
   switch (panel.kind) {
     case 'place': {
@@ -613,18 +619,20 @@ function PanelView({ panel, setPanel, destination, wander, onSurprise, onExplore
       const notes = placeNotes(p);
       return (
         <View style={box}>
+          {/* never taller than the room between the search bar and the buttons below: with large text it scrolls, so its name and Close stay on screen */}
           <Row style={{ justifyContent: 'space-between', alignItems: 'flex-start' }}>
             <Row gap={12} style={{ flex: 1, alignItems: 'flex-start' }}>
               <View style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: k.color, alignItems: 'center', justifyContent: 'center' }}>
                 <Ionicons name={k.icon as any} size={22} color="#fff" />
               </View>
               <View style={{ flex: 1, gap: 2 }}>
-                <T variant="label" color={k.color}>{kindsLabel(p)}{here ? ` · ${fmtKm(haversine(here, p.lonlat))} away` : ''}</T>
+                <T variant="label" cap={1.4} color={t.accentText}>{kindsLabel(p)}{here ? ` · ${fmtKm(haversine(here, p.lonlat))} away` : ''}</T>
                 <T variant="displaySm" numberOfLines={2}>{placeLabel(p)}</T>
               </View>
             </Row>
             {close}
           </Row>
+          <ScrollView style={{ maxHeight: Math.max(130, winHeight - insets.top - clear - 260 - (roomForStart(winHeight, fontScale) ? 66 : 0)), flexGrow: 0 }} contentContainerStyle={{ gap: 12 }} showsVerticalScrollIndicator>
           <PlacePhoto place={p} width={Math.min(winWidth, 560) - 64} height={150} onlyPhoto radius={14} />
           {p.related?.length ? <T variant="small" numberOfLines={2}>{`Also here: ${p.related.map((r) => r.name).join(', ')}`}</T> : null}
           {p.info.description ? <T variant="small" numberOfLines={3}>{p.info.description}</T> : null}
@@ -637,16 +645,17 @@ function PanelView({ panel, setPanel, destination, wander, onSurprise, onExplore
               ))}
             </Row>
           ) : null}
-          <Row>
-            <PinButton source={{ kind: 'place', place: p }} kind="secondary" style={{ flex: 1 }} />
-            <Button title="Directions" icon="navigate" style={{ flex: 1 }} onPress={() => openGoogle(googleMapsUrl(p.lonlat, { navigate: true }))} />
-          </Row>
           <Button title={SHOW.community ? 'Photos · add yours' : 'Photos'} icon="camera-outline" kind="ghost" size="sm" onPress={() => router.push({ pathname: '/place-photos', params: { p: placeParam(p) } })} />
           <TierLine p={p} />
           <ReportPlaceButton place={p} compact />
           <T variant="small" style={{ fontSize: 11, lineHeight: 15 }}>
             Check access, closures and fees before you go.
           </T>
+          </ScrollView>
+          <Row>
+            <PinButton source={{ kind: 'place', place: p }} kind="secondary" size="md" style={{ flex: 1 }} />
+            <Button title="Directions" icon="navigate" style={{ flex: 1.3 }} onPress={() => openGoogle(googleMapsUrl(p.lonlat, { navigate: true }))} />
+          </Row>
         </View>
       );
     }
@@ -656,7 +665,7 @@ function PanelView({ panel, setPanel, destination, wander, onSurprise, onExplore
         <View style={box}>
           <Row style={{ justifyContent: 'space-between', alignItems: 'flex-start' }}>
             <View style={{ flex: 1, gap: 2 }}>
-              <T variant="label" color={t.accent}>Surprise road</T>
+              <T variant="label" color={t.accentText}>Surprise road</T>
               <T variant="title" numberOfLines={2}>{s.name}</T>
               <T variant="small">
                 {fmtKm(s.unexploredLength)} unexplored · {fmtKm(s.distance)} away{s.unsealed ? ' · includes unsealed' : ''}
@@ -681,8 +690,8 @@ function PanelView({ panel, setPanel, destination, wander, onSurprise, onExplore
               {destination.detail ? <T variant="small" numberOfLines={2}>{destination.detail}</T> : null}
               <T variant="small" style={{ marginTop: 4 }}>
                 {wander
-                  ? <><T variant="small" color={WANDER_AMBER}>Amber</T> roads are new to you · coloured roads are explored</>
-                  : <><T variant="small" color="#16A34A">Green</T> roads are unexplored · coloured roads are explored</>}
+                  ? <><T variant="small" color={t.accentText}>Amber</T> roads are new to you · coloured roads are explored</>
+                  : <><T variant="small" color={t.dark ? '#4ADE80' : '#15803D'}>Green</T> roads are unexplored · coloured roads are explored</>}
               </T>
             </View>
             {close}
@@ -700,7 +709,7 @@ function PanelView({ panel, setPanel, destination, wander, onSurprise, onExplore
         <View style={box}>
           <Row style={{ justifyContent: 'space-between', alignItems: 'flex-start' }}>
             <View style={{ flex: 1, gap: 2 }}>
-              <T variant="label" color={t.accent}>Exploration route</T>
+              <T variant="label" color={t.accentText}>Exploration route</T>
               <T variant="h2">{fmtKm(explore.distance)} · {fmtDuration(explore.duration * 1000)}</T>
               <T variant="small">
                 {fmtKm(explore.unexploredDistance)} of new roads

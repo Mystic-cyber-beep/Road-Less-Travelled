@@ -47,20 +47,20 @@ export function PlacePhoto({ place, width, height, onPress, onLongPress, onlyPho
         <Pressable onPress={gallery0} hitSlop={10} accessibilityRole="button" accessibilityLabel={`See all ${gallery.length} photos`}
           style={{ position: 'absolute', right: 8, bottom: width < 200 ? 40 : 30, backgroundColor: '#0000008C', borderRadius: 10, paddingHorizontal: 8, paddingVertical: 4, flexDirection: 'row', alignItems: 'center', gap: 4 }}>
           <Ionicons name="images-outline" size={12} color="#fff" />
-          <T style={{ color: '#fff', fontSize: 11.5, fontWeight: '800' }}>{`1 / ${gallery.length}`}</T>
+          <T cap={1.4} style={{ color: '#fff', fontSize: 11.5, fontWeight: '800' }}>{`1 / ${gallery.length}`}</T>
         </Pressable>
       ) : null}
       {show ? (
         <Pressable onPress={() => (photo.link ? Linking.openURL(photo.link) : open?.())} accessibilityRole="link"
           accessibilityLabel={`${photo.credit}.${photo.link ? ' Opens the photo’s page and licence.' : ''}`}
           style={{ position: 'absolute', right: 0, bottom: 0, left: 0, backgroundColor: '#0000008C', paddingHorizontal: 10, paddingVertical: 4 }}>
-          <T numberOfLines={width < 200 ? 2 : 1} style={{ color: '#fff', fontSize: width < 200 ? 9 : 10.5, fontWeight: '600' }}>
+          <T numberOfLines={width < 200 ? 2 : 1} cap={1.5} style={{ color: '#fff', fontSize: width < 200 ? 9 : 10.5, fontWeight: '600' }}>
             {width < 200 ? photo.short : photo.credit}
           </T>
         </Pressable>
       ) : (
         <View pointerEvents="none" style={{ position: 'absolute', right: 10, bottom: 8 }}>
-          <T style={{ color: '#ffffffcc', fontSize: 10, fontWeight: '700' }}>ILLUSTRATION</T>
+          <T cap={1.5} style={{ color: '#ffffffcc', fontSize: 10, fontWeight: '700' }}>ILLUSTRATION</T>
         </View>
       )}
     </View>
@@ -82,12 +82,12 @@ function CompactPlaceCard({ place, width, height, radius, sub, generic, onPress,
         <View style={{ width: 26, height: 26, borderRadius: 13, backgroundColor: k.color, alignItems: 'center', justifyContent: 'center' }}>
           <Ionicons name={k.icon as any} size={14} color="#fff" />
         </View>
-        <T style={{ color: '#E8C46A', fontSize: 10.5, fontWeight: '800', letterSpacing: 0.6 }} numberOfLines={1}>{k.label.toUpperCase()}</T>
+        <T cap={1.25} style={{ color: '#E8C46A', fontSize: 10.5, fontWeight: '800', letterSpacing: 0.6 }} numberOfLines={1}>{k.label.toUpperCase()}</T>
       </View>
       <View style={{ gap: 2 }}>
-        <T style={{ color: '#fff', fontFamily: 'Barlow_700Bold', fontSize: width < 200 ? 15 : 19, lineHeight: width < 200 ? 18 : 23 }} numberOfLines={3}>{place.name ?? 'Saved place'}</T>
-        {sub ? <T style={{ color: '#D9D4C7', fontSize: 11 }} numberOfLines={1}>{sub}</T> : null}
-        <T style={{ color: '#9A958A', fontSize: 9.5, fontWeight: '700' }}>NO PHOTO YET</T>
+        <T style={{ color: '#fff', fontFamily: 'Barlow_700Bold', fontSize: width < 200 ? 15 : 19, lineHeight: width < 200 ? 18 : 23 }} cap={1.2} numberOfLines={3}>{place.name ?? 'Saved place'}</T>
+        {sub ? <T cap={1.25} style={{ color: '#D9D4C7', fontSize: 11 }} numberOfLines={1}>{sub}</T> : null}
+        <T cap={1.25} style={{ color: '#B9B4A8', fontSize: 9.5, fontWeight: '700' }}>NO PHOTO YET</T>
       </View>
     </Pressable>
   );

@@ -137,15 +137,15 @@ export default function Discoveries() {
       <FlatList
         data={data as any[]}
         keyExtractor={(d) => d.key ?? d.id}
-        contentContainerStyle={{ paddingBottom: clear, gap: 14 }}
+        contentContainerStyle={{ paddingBottom: clear + (tab === 'nearby' && !browse ? 0 : 44), gap: 14 }}
         ListHeaderComponent={
           <View style={{ gap: 14 }}>
-            <ScreenHeader eyebrow="Places worth the detour" title="Discoveries" seed={23}
+            <ScreenHeader eyebrow="Places worth the detour" title="Discover" seed={23}
               subtitle={`${been.length} visited · ${wish.length} on your list`}>
               <View style={{ marginTop: 16 }}><Segmented<Tab> options={tabs} value={tab} onChange={setTab} /></View>
             </ScreenHeader>
             {tab === 'community' ? <CommunityHeader f={feedF} setF={setFeedF} /> : null}
-            {tab === 'nearby' ? <DiscoverChoices origin={origin?.p ?? null} open={browse} onOpen={() => setBrowse((v) => !v)} /> : null}
+            {tab === 'nearby' ? <DiscoverChoices origin={origin?.p ?? null} open={browse} onOpen={() => setBrowse((v) => !v)} onSave={addHere} /> : null}
             {tab === 'wish' ? (
               <Pressable onPress={() => router.dismissTo('/boards')} accessibilityRole="button" style={{ marginHorizontal: 16, flexDirection: 'row', alignItems: 'center', gap: 10, padding: 12, borderRadius: radius.md, backgroundColor: t.card, borderWidth: 1, borderColor: t.cta }}>
                 <Ionicons name="pin" size={20} color={t.accent} />
@@ -170,7 +170,7 @@ export default function Discoveries() {
                 {unverifiedCount ? (
                   <Pressable onPress={() => setShowUnverified((v) => !v)} accessibilityRole="switch" accessibilityState={{ checked: showUnverified }}
                     accessibilityLabel={showUnverified ? 'Hide unverified map places' : `Also show ${unverifiedCount} unverified map places`}
-                    style={{ marginHorizontal: 20, flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 6 }}>
+                    style={{ marginHorizontal: 20, flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 44 }}>
                     <Ionicons name={showUnverified ? 'eye-off-outline' : 'eye-outline'} size={16} color={t.primary} />
                     <T variant="small" style={{ fontWeight: '800', color: t.primary }}>{showUnverified ? 'Hide unverified map places' : `Also show ${unverifiedCount} unverified map place${unverifiedCount === 1 ? '' : 's'}`}</T>
                   </Pressable>
@@ -205,9 +205,11 @@ export default function Discoveries() {
           : <DiscoveryCard d={item as Discovery} />)}
         ListFooterComponent={tab === 'nearby' && browse && nearShown.length ? <HiddenGemsNote /> : undefined}
       />
-      <View style={{ position: 'absolute', bottom: clear - 2, right: 16 }}>
-        <Button title="Save a place" icon="add-circle" size="sm" onPress={addHere} />
-      </View>
+      {tab === 'nearby' && !browse ? null : (
+        <View style={{ position: 'absolute', bottom: clear - 2, right: 16 }}>
+          <Button title="Save a place" icon="add-circle" size="sm" onPress={addHere} />
+        </View>
+      )}
       <StatusShield />
     </View>
   );
@@ -235,7 +237,7 @@ function PlaceCard({ p, exact, saved, avoid }: { p: Near; exact: boolean; saved:
   return (
     <View style={{ marginHorizontal: 16, borderRadius: radius.lg, overflow: 'hidden', backgroundColor: t.card, borderWidth: t.dark ? 1 : 0, borderColor: t.border,
       shadowColor: t.shadow, shadowOpacity: t.dark ? 0 : 0.08, shadowRadius: 12, shadowOffset: { width: 0, height: 4 }, elevation: t.dark ? 0 : 3 }}>
-      <Pressable onPress={() => showPlaceOnMap(p)} accessibilityLabel={`${placeLabel(p)}, show on map`}>
+      <Pressable onPress={() => showPlaceOnMap(p)} accessibilityRole="button" accessibilityLabel={`${placeLabel(p)}, show on map`}>
         {(p as any).gem?.photos?.length ? (
           <View>
             <Image source={{ uri: (p as any).gem.photos[0] }} style={{ width: width - 32, height: 150 }} contentFit="cover" />

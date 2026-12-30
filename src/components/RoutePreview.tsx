@@ -42,9 +42,9 @@ export function RoutePreview({ from, to, stops, width, height = 170 }: { from: L
       <Svg width={width} height={height}>
         {legs.map((l, i) => <Polyline key={i} points={line(l)} fill="none" stroke={l.length > 2 ? '#4E7D5B' : t.muted} strokeWidth={l.length > 2 ? 4 : 2} strokeDasharray={l.length > 2 ? undefined : '6,5'} strokeLinejoin="round" />)}
         <Circle cx={hx} cy={hy} r={7} fill={t.text} />
-        <SvgText x={hx + 10} y={hy + 4} fontSize={11} fill={t.text}>Start</SvgText>
+        <SvgText x={hx > width - 50 ? hx - 11 : hx + 10} textAnchor={hx > width - 50 ? 'end' : 'start'} y={hy + 4} fontSize={11} fill={t.text}>Start</SvgText>
         {to ? <Rect x={fx - 7} y={fy - 7} width={14} height={14} fill={t.text} /> : null}
-        {to ? <SvgText x={fx + 10} y={fy + 4} fontSize={11} fill={t.text}>Finish</SvgText> : null}
+        {to ? <SvgText x={fx > width - 50 ? fx - 11 : fx + 10} textAnchor={fx > width - 50 ? 'end' : 'start'} y={fy + 4} fontSize={11} fill={t.text}>Finish</SvgText> : null}
         {pts.map((p) => {
           const [x, y] = P(p.ll);
           return [

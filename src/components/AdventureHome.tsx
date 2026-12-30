@@ -38,9 +38,11 @@ export function AdventureHome({ hero, here, autoLine, onOpenMap, onPlace }: {
   const t = useTheme();
   const clear = useTabClearance();
   const insets = useSafeAreaInsets();
-  const { width, height } = useWindowDimensions();
+  const { width, height, fontScale } = useWindowDimensions();
   // the photo fills the screen between the header and the line above the tabs, on any phone
-  const heroH = Math.round(Math.max(340, height - (insets.top + 62) - clear - 46));
+  const heroH = Math.round(Math.max(340, height - (insets.top + 62) - clear - 52));
+  // the photo's credit line, which grows with the text size: the button always sits clear above it
+  const creditH = hero?.photo ? 12 + Math.round(16 * Math.min(fontScale, 1.5)) : 8 + Math.ceil(22 * Math.min(fontScale, 1.5));
 
   return (
     <View style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, backgroundColor: t.bg, zIndex: 50, elevation: 50 }}>
@@ -59,7 +61,7 @@ export function AdventureHome({ hero, here, autoLine, onOpenMap, onPlace }: {
         {/* The photo and the way to the map */}
         <View style={{ height: heroH, backgroundColor: t.header, overflow: 'hidden' }}>
           {hero?.photo ? (
-            <Pressable onPress={() => onPlace(hero.place)} accessibilityRole="imagebutton" accessibilityLabel={`Photo of ${placeLabel(hero.place)}`}>
+            <Pressable onPress={() => onPlace(hero.place)} accessibilityRole="button" accessibilityLabel={`Photo of ${placeLabel(hero.place)}`}>
               <Image source={hero.photo.source} style={{ width, height: heroH }} contentFit="cover" transition={200} />
             </Pressable>
           ) : hero ? <PlacePhoto place={hero.place} width={width} height={heroH} noCount onPress={() => onPlace(hero.place)} /> : (
@@ -68,36 +70,36 @@ export function AdventureHome({ hero, here, autoLine, onOpenMap, onPlace }: {
           <LinearGradient pointerEvents="none" colors={['rgba(16,35,29,0.35)', 'rgba(16,35,29,0)', 'rgba(16,35,29,0.25)', 'rgba(16,35,29,0.9)']} locations={[0, 0.22, 0.5, 1]}
             style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 }} />
           {hero?.photo ? (
-            <Pressable onPress={() => hero.photo?.link && Linking.openURL(hero.photo.link)} accessibilityRole="link"
+            <Pressable onPress={() => hero.photo?.link && Linking.openURL(hero.photo.link)} accessibilityRole="link" hitSlop={{ bottom: 12 }}
               style={{ position: 'absolute', left: 0, right: 0, bottom: 0, paddingHorizontal: 12, paddingVertical: 5, backgroundColor: 'rgba(0,0,0,0.45)' }}>
-              <T style={{ color: '#E8E2D4', fontSize: 11, fontWeight: '700' }} numberOfLines={1}>{hero.photo.credit}</T>
+              <T style={{ color: '#E8E2D4', fontSize: 11, lineHeight: 16, fontWeight: '700' }} cap={1.5} numberOfLines={1}>{hero.photo.credit}</T>
             </Pressable>
           ) : null}
-          <View pointerEvents="box-none" style={{ position: 'absolute', left: 18, right: 18, bottom: hero ? 40 : 22, gap: 10 }}>
+          <View pointerEvents="box-none" style={{ position: 'absolute', left: 18, right: 18, bottom: hero ? creditH + 12 : 22, gap: 10 }}>
             <Pressable disabled={!hero} onPress={() => hero && onPlace(hero.place)} accessibilityRole="button"
               accessibilityLabel={hero ? `${hero.label}: ${placeLabel(hero.place)}. ${whyGo(hero.place)}` : 'See what’s out there'} style={{ gap: 3 }}>
-              {hero ? <View style={{ alignSelf: 'flex-start', backgroundColor: 'rgba(16,35,29,0.72)', borderRadius: 6, paddingHorizontal: 8, paddingVertical: 3 }}><T variant="label" color={BRAND.amber} style={{ fontSize: 11.5, letterSpacing: 1.6 }}>{hero.label}</T></View> : null}
+              {hero ? <View style={{ alignSelf: 'flex-start', backgroundColor: 'rgba(16,35,29,0.72)', borderRadius: 6, paddingHorizontal: 8, paddingVertical: 3 }}><T variant="label" cap={1.4} color={BRAND.amber} style={{ fontSize: 11.5, letterSpacing: 1.6 }}>{hero.label}</T></View> : null}
               <T style={{ fontFamily: 'BarlowCondensed_700Bold', fontSize: 40, lineHeight: 42, letterSpacing: 0.6, color: BRAND.ivory, textTransform: 'uppercase' }} numberOfLines={2} adjustsFontSizeToFit>
                 {hero ? placeLabel(hero.place) : 'See what’s out there'}
               </T>
               {hero ? (
-                <T style={{ color: '#E8E2D4', fontSize: 14 }} numberOfLines={2}>
+                <T cap={1.6} style={{ color: '#E8E2D4', fontSize: 14 }} numberOfLines={2}>
                   {[hero.sub ?? PLACE_KINDS[hero.place.kind].label, hero.place.distance != null && here ? `${fmtKm(hero.place.distance)} away` : null].filter(Boolean).join(' · ')}
                 </T>
               ) : <T style={{ color: '#E8E2D4', fontSize: 14 }}>Real places worth the detour, near you or wherever you’re headed.</T>}
             </Pressable>
             <Pressable onPress={onOpenMap} accessibilityRole="button" accessibilityLabel="Explore" accessibilityHint="Opens the map"
-              style={({ pressed }) => [{ minHeight: 60, borderRadius: 14, backgroundColor: t.cta, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 22 }, pressed && { opacity: 0.9 }]}>
+              style={({ pressed }) => [{ minHeight: 60, borderRadius: 14, backgroundColor: t.cta, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 22, paddingVertical: 6 }, pressed && { opacity: 0.9 }]}>
               <T style={{ color: t.ctaText, fontFamily: 'BarlowCondensed_700Bold', fontSize: 23, letterSpacing: 2.5 }}>EXPLORE</T>
               <Ionicons name="arrow-forward" size={24} color={t.ctaText} />
             </Pressable>
           </View>
         </View>
 
-        <View style={{ paddingHorizontal: 18, paddingTop: 6 }}>
-          <Pressable onPress={() => router.push('/auto-recording')} accessibilityRole="button" hitSlop={6} style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 4 }}>
+        <View style={{ paddingHorizontal: 18, paddingTop: 2 }}>
+          <Pressable onPress={() => router.push('/auto-recording')} accessibilityRole="button" hitSlop={6} style={{ flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 44 }}>
             <View style={{ width: 9, height: 9, borderRadius: 5, backgroundColor: autoLine.warn ? '#C4553F' : autoLine.label.includes('ready') ? t.primary : t.muted }} />
-            <T variant="small" style={{ flex: 1, fontWeight: autoLine.warn ? '800' : undefined }}>{autoLine.label}</T>
+            <T variant="small" cap={1.5} style={{ flex: 1, fontWeight: autoLine.warn ? '800' : undefined }}>{autoLine.label}</T>
             <Ionicons name="chevron-forward" size={14} color={t.muted} />
           </Pressable>
         </View>
