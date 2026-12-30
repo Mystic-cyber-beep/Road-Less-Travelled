@@ -153,4 +153,12 @@ export const SCENIC_DRIVES: ScenicDrive[] = [
     why: 'A winding climb through the foothills from Magill to Norton Summit' },
   { id: 'scenic:coast-glenelg-seacliff', name: 'The coast road, Glenelg to Seacliff', from: [138.5120, -34.9800], to: [138.5170, -35.0330], via: [[138.5150, -35.0170]], km: 7, terrain: 'coast',
     why: 'Follows the seafront past Brighton’s jetty, with the sea beside you most of the way' },
+  // Length, ends and the towns it links are from the state tourism pages, opened 30 Dec; town points
+  // are from the bundled map data, in order down the coast. Not yet driven with the app.
+  { id: 'scenic:route-31-coast', name: 'Route 31 Coastal Drive, O’Sullivan Beach to Sellicks Beach', region: 'Fleurieu Peninsula', country: 'AU', terrain: 'coast', km: 31, waypoints: 'towns',
+    from: [138.4746, -35.1192], to: [138.4498, -35.3317], via: [[138.4698, -35.1396], [138.4661, -35.1491], [138.4684, -35.2132], [138.4650, -35.2620], [138.4604, -35.2793]],
+    why: 'Links the southern beaches one after another: Christies Beach, Port Noarlunga’s jetty and reef, Maslin Beach, Port Willunga and Aldinga, down to the cliffs at Sellicks',
+    source: { label: 'South Australian Tourism Commission: Route 31 Coastal Drive', url: 'https://southaustralia.com/products/adelaide/attraction/route-31-coastal-drive' },
+    section: { name: 'O’Sullivan Beach to Port Noarlunga', from: [138.4746, -35.1192], to: [138.4661, -35.1491], via: [[138.4698, -35.1396]], km: 4 },
+    check: 'Not yet driven with the app: follow the Route 31 signs. Busy on hot weekends.' },
 ];

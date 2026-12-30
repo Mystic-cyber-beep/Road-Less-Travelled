@@ -1,6 +1,6 @@
 # Staged places: 30 December 2026
 
-These places are **waiting for the lead to check. None is in the app.** The records are in `tools/catalogue/staging/` (one file per region), the rules in `tools/catalogue/staging.ts`, and the test in `src/services/__tests__/catalogueStaging.test.ts`. The queue came from [the international starter pack](INTERNATIONAL_PILOTS_2026-12-30.md), plus gaps near our testers.
+These places are **waiting for the lead to check, except those marked “In the app data”.** The records are in `tools/catalogue/staging/` (one file per region), the rules in `tools/catalogue/staging.ts`, and the test in `src/services/__tests__/catalogueStaging.test.ts`. The queue came from [the international starter pack](INTERNATIONAL_PILOTS_2026-12-30.md), plus gaps near our testers.
 
 **How it was checked.** Official websites could not be opened from here, so every fact comes from a search summary of the page, not the page itself. Map points come from Wikidata, Wikipedia, OpenStreetMap/GeoNames (through Mapcarta) and US Geological Survey names, also as search summaries. Wikimedia Commons and Openverse both refused the first request of the second round (too many requests from this shared address), so we stopped. **No photo was looked at** and most photo licences are unconfirmed. The "why go" lines are our own words from general knowledge.
 
@@ -11,49 +11,85 @@ These places are **waiting for the lead to check. None is in the app.** The reco
 
 **Before adding any "ready" place:** open its official page and re-read the hours and closures; put the arrival pin on the entrance or car park; look at a photo with its licence, or add it without one.
 
-**Totals:** 18 ready to check, 28 need more, 2 rejected. (Second round, same day: 12 added for South Australia and New South Wales; five are ready.)
+**Totals:** 21 now in the app data, 17 ready to check, 81 need more, 3 rejected.
 
 **Lead check, 30 December (evening).** 13 official sites were opened. Six new places joined the next build, without photos: Barrenjoey Lighthouse, West Head Lookout, Abel Tasman National Monument, Pupu Hydro Walkway, Torvdalshalsen and Eggum rest area. Visiting details were corrected for Te Waikoropupū Springs, Jatiluwih and Penglipuran. Two notes from the search summaries were wrong and are fixed: Barrenjoey does have toilets at the lighthouse, and Plitvice says its Upper Lakes are open. The Egyptian Museum, Coptic Museum, Manial Palace and Brant Point pages opened and agree, but stay out until their areas have enough checked places to be useful. The rest still need their official page opened.
 
+**Australian places team, 30 December (late).** National Parks SA, state tourism (southaustralia.com) and NSW National Parks pages opened from the build machine, so 40 Australian places were read in full and joined the app data. Still blocked: the Adelaide Hills, Mount Barker, Port Adelaide Enfield, Holdfast Bay and Mitcham councils, Walking SA, visitnsw.com, and the address NSW park closures load from (api-prd.nswparks.cloud). Wikidata and Commons answered 429 at the first request and were left alone, so no new photo was looked at.
+
 ## South Australia gaps
 
-6 ready to check, 8 need more, 0 rejected.
+7 in the app data, 0 ready to check, 34 need more, 0 rejected. Places that went straight into the app data (never staged) are listed in CURATION.md.
 
 | Place | Status | Way in | Why this status |
 | --- | --- | --- | --- |
-| Laratinga Wetlands | Ready to check (improves `pending:laratinga-wetlands`) | Main car park on Bald Hills Road, by the picnic area | Council, Walking SA and a trail guide agree on place, access and car park. The council page also carries a Christmas closing notice (24 December to 4 January) that looks like the office, not the wetlands: check. |
-| Mount Barker Summit | Ready to check (improves `curated:mount-barker-summit`) | Car park on Mount Summit Road, open in daylight | Tourism, council and Walking SA agree on public access; two map records agree within 110 m. |
-| Mount Lofty Summit | Ready to check (improves `curated:mount-lofty-summit`) | Summit car park, Mount Lofty Summit Road | Parks SA and the car park operator agree on public access; three map records agree within 50 m. |
-| The Cedars, Hahndorf | Needs more | 68 Heysen Road, Hahndorf | Strong entry waiting on one thing: a second map record for the gate on Heysen Road. |
-| Mount George Conservation Park | Needs more | Picnic area car park, Mount George Road | Only the middle of the park has a map point; the car park needs one. |
-| Garden Island boardwalk | Needs more | End of Grand Trunkway, over the Torrens Island bridge | No exact map point for the boardwalk, and no recent notice that it is in good repair (it is not council land). |
-| Hindmarsh Falls | Ready to check (improves `pending:hindmarsh-falls`) | Car park at the end of Hindmarsh Falls Road, Hindmarsh Valley | Council tourism, Walking SA and a trail guide agree on the car park and walk; the falls and car park points are about 145 m apart. Our waiting entry says 1.2 km and 30 minutes: these sources say 200 to 300 m. The state is making a new national park here, so check for changes. |
-| The Organic Market and Cafe | Ready to check (improves `osm:n1149021496`) | 5 Druid Avenue, Stirling | State tourism and HappyCow agree on the address; two map points agree within 55 m. Hours are not confirmed. |
-| Willunga Farmers Market | Ready to check (improves `osm:n10297631259`) | Willunga High School, Main Road, Willunga | The market’s own site and state tourism agree on day, time and place. The pin we already have is right: about 60 m from the high school map point. Older guides that say Town Square are out of date. |
-| Beerenberg Farm | Needs more | 2106 Mount Barker Road, Hahndorf | Everything is settled except the map point: both points found agree within 10 m, but neither comes from an open map we may use. |
-| Stirling Market | Needs more | Druid Avenue, Stirling, on foot from the village | No map point for the closed part of Druid Avenue (it is beside The Organic Market). January 2027 date not confirmed. |
+| Laratinga Wetlands | **In the app data** | Main car park on Bald Hills Road, by the picnic area | Official page opened 30 December; details in the app data as `pick:laratinga-wetlands`. |
+| Mount Barker Summit | **In the app data** | Car park on Mount Summit Road, open in daylight | Official page opened 30 December; details in the app data as `pick:mount-barker-summit`. |
+| Mount Lofty Summit | **In the app data** | Summit car park, Mount Lofty Summit Road | Official page opened 30 December; details in the app data as `pick:mount-lofty-summit`. |
+| The Cedars, Hahndorf | **In the app data** | 68 Heysen Road, Hahndorf | Official page opened 30 December; details in the app data as `pick:the-cedars`. |
+| Mount George Conservation Park | Needs more | Picnic area car park, Mount George Road | Only the middle of the park has a map point; the car park needs one. 30 December: the park page opened (1.5 hour ridge loop, free, dogs only in the recreation zone, Tiersmen Bridge closed). Its pin and the tourism pin are about 700 m apart, so the car park still needs a checked point. |
+| Garden Island boardwalk | Needs more | End of Grand Trunkway, over the Torrens Island bridge | No exact map point for the boardwalk, and no recent notice that it is in good repair (it is not council land). 30 December: still waiting. The only official page that opens describes the ships’ graveyard kayak trail, not the boardwalk. The council page (www.cityofpae.sa.gov.au) is blocked from the build machine. Never suggest the restricted parts of Torrens Island. |
+| Hindmarsh Falls | **In the app data** | Car park at the end of Hindmarsh Falls Road, Hindmarsh Valley | Official page opened 30 December; details in the app data as `pick:hindmarsh-falls`. |
+| The Organic Market and Cafe | **In the app data** | 5 Druid Avenue, Stirling | Official page opened 30 December; details in the app data as `pick:organic-market-cafe-stirling`. |
+| Willunga Farmers Market | **In the app data** | Willunga High School, Main Road, Willunga | Official page opened 30 December; details in the app data as `pick:willunga-farmers-market`. |
+| Beerenberg Farm | Needs more | 2106 Mount Barker Road, Hahndorf | Everything is settled except the map point: both points found agree within 10 m, but neither comes from an open map we may use. 30 December: the state tourism page opened and agrees (daily 9 am to 5 pm except Christmas Day, picking November to April). Only an open map point is missing. |
+| Stirling Market | Needs more | Druid Avenue, Stirling, on foot from the village | No map point for the closed part of Druid Avenue (it is beside The Organic Market). January 2027 date not confirmed. 30 December: the state tourism page opened: fourth Sunday, 9 am to 3 pm, next listed 28 February 2027, none in January. Still needs a second map point for Druid Avenue. |
 | Adelaide Hills Farmers Market | Needs more | 23 Mann Street, Mount Barker | No map point for Mann Street, and no official page found. The winter location is not settled. |
 | Veggie Vie Hahndorf | Needs more | 13-15 Mount Barker Road, Hahndorf (another guide says 16 McHenry Street) | No map point, no page from the café itself, and two different addresses. |
 | Vinnies Mount Barker | Needs more | 79 Gawler Street, Mount Barker | No map point for the shop itself. |
+| Old Gum Tree Reserve, Glenelg North | Needs more | No arrival point checked yet | Three points agree within 20 m, but none comes from an open map we may use. |
+| Clipper Ship City of Adelaide | Needs more | No arrival point checked yet | Wikipedia still gives the old berth, about 450 m away. Needs an open map point for Dock 2. |
+| HMAS Hobart Memorial Lookout, Normanville | Needs more | No arrival point checked yet | Several points agree within 100 m, but none comes from an open map we may use. |
+| Windy Point Lookout | Needs more | No arrival point checked yet | No official page for the public lookout could be opened: www.mitchamcouncil.sa.gov.au is blocked. The map point is already in the app (OpenStreetMap). |
+| Glenelg Jetty | Needs more | No arrival point checked yet | Reopening after the repairs is not confirmed: www.holdfast.sa.gov.au is blocked. Glenelg Beach is in the app with a note about the jetty. |
+| Old Norton Summit Road | Needs more | No arrival point checked yet | No official page describing the road as a drive was found on a site that opens, and it needs a checked point on the road itself. |
+| Morialta Conservation Park | Needs more | No arrival point checked yet | Already in the app from map data. The two official pins are about 1.3 km apart: the Stradbroke Road car park needs a checked point before the visiting notes go in. |
+| Cobbler Creek Recreation Park | Needs more | No arrival point checked yet | Already in the app from map data. The main entrance (Bridge and Smith Roads) needs a second map point: the two official pins are about 730 m apart. |
+| Anstey Hill Recreation Park | Needs more | No arrival point checked yet | Already in the app from map data. Gate 1 needs a second map point: the two official pins are about 520 m apart. |
+| Brownhill Creek Recreation Park | Needs more | No arrival point checked yet | Already in the app from map data. The start needs a checked point: the two official pins are about 930 m apart. |
+| Black Hill Conservation Park | Needs more | No arrival point checked yet | Already in the app from map data. The entrance needs a checked point: the official pins are about 560 m apart. |
+| Para Wirra Conservation Park | Needs more | No arrival point checked yet | Already in the app from map data. The entrance needs a checked point: the official pins are several kilometres apart. |
+| Scott Creek Conservation Park | Needs more | No arrival point checked yet | Already in the app from map data. The mine car park needs a checked point. |
+| Sturt Gorge Recreation Park | Needs more | No arrival point checked yet | Already in the app from map data. The street entrance needs a checked point: the official pins are about 2 km apart. |
+| Lobethal Bushland Park | Needs more | No arrival point checked yet | Already in the app from map data, whose point is about 700 m from the car park pin: the car park needs a second source. |
+| Onkaparinga River Recreation Park, Perrys Bend | Needs more | No arrival point checked yet | The two official pins are about 400 m apart: the River Road car park needs a checked point. |
+| Whispering Wall | Needs more | No arrival point checked yet | The tourism pin is about 600 m from the wall itself in other listings: the car park needs a checked point. |
+| Herbig Family Tree | Needs more | No arrival point checked yet | One map point only. |
+| Happy Valley Reservoir | Needs more | No arrival point checked yet | Already in the app from map data. The entrance needs a second map point. |
+| Oaklands Wetland | Needs more | No arrival point checked yet | One map point only. |
+| Fort Glanville Conservation Park | Needs more | No arrival point checked yet | The tourism pin is about 2 km from the fort’s position in the app: needs an arrival point. Only worth offering on its open days. |
+| Old Government House, Belair | Needs more | No arrival point checked yet | State tourism says it closes in July and August; the park page does not. Needs a map point of its own. |
+| Joy of Flora Cafe | Needs more | No arrival point checked yet | One map point only, and HappyCow (seen in search results) says it is closed on Tuesdays. |
+| My Dead Grandpa | Needs more | No arrival point checked yet | One map point only. |
+| Echunga Trading Co | Needs more | No arrival point checked yet | One map point only. |
+| Morgan’s Vintage, Strathalbyn | Needs more | No arrival point checked yet | One map point only (the shop beside it is in the map data under another name). |
+| Adelaide Showground Farmers’ Market | Needs more | No arrival point checked yet | Already in the app from map data. The tourism pin and the map point are about 650 m apart: the right gate needs checking. |
 
 ## New South Wales gaps
 
-5 ready to check, 5 need more, 0 rejected.
+3 in the app data, 3 ready to check, 13 need more, 0 rejected. Places that went straight into the app data (never staged) are listed in CURATION.md.
 
 | Place | Status | Way in | Why this status |
 | --- | --- | --- | --- |
-| Barrenjoey Lighthouse | Ready to check | Governor Phillip Park car park, Palm Beach, then on foot | National Parks, NSW Government and a walking guide agree on public access and the walk in; two map records agree within 20 m (they may share an origin). |
+| Barrenjoey Lighthouse | **In the app data** | Governor Phillip Park car park, Palm Beach, then on foot | Official page opened 30 December; details in the app data as `pick:barrenjoey-lighthouse`. |
 | Norah Head Lighthouse | Ready to check | 40 Bush Street, Norah Head; park outside the gate | The reserve operator and a local guide agree; map records match (they may share an origin). |
 | Australian Botanic Garden Mount Annan | Ready to check | Main entrance, 362 Narellan Road, Mount Annan | Operator and NSW Government agree on free public entry; map records agree within 35 m (they may share an origin). |
 | Tacking Point Lighthouse | Needs more | Car park, Lighthouse Road, Port Macquarie | Three map records are 300 to 560 m apart: check against the map before adding. |
-| Fairfax Walk, North Head | Needs more | Car park at the end of North Head Scenic Drive, Manly | No map point for the car park. Parts of North Head are closed: confirm the loop itself is open. |
-| Bald Hill Lookout | Needs more | Car park, Otford Road, Stanwell Tops | The two map records mark different spots 390 m apart. The rest-area one is probably right: check before adding. |
+| Fairfax Walk, North Head | **In the app data** | Car park at the end of North Head Scenic Drive, Manly | Official page opened 30 December; details in the app data as `pick:fairfax-walk`. Second map point is 270 m along the loop. |
+| Bald Hill Lookout | Needs more | Car park, Otford Road, Stanwell Tops | The two map records mark different spots 390 m apart. The rest-area one is probably right: check before adding. 30 December: the national parks page called Bald Hill lookout is a different place, at Hill End. The council and tourism pages for this one are not reachable. |
 | Carriageworks Farmers Market | Ready to check | 245 Wilson Street, Eveleigh | NSW Government and Time Out agree on day, time and place; two map points agree within 45 m (they may share an origin). The summer break is not confirmed. |
-| West Head Lookout | Ready to check | Car park at the end of West Head Road, Ku-ring-gai Chase | National Parks and Destination NSW agree on public access and the road in; two map points agree within 20 m. |
-| Somersby Falls | Needs more | Somersby Falls picnic area car park, Brisbane Water National Park | The only open map point is rounded, and the car park has none. Not confirmed that the track fully reopened after the 2026 works. |
+| West Head Lookout | **In the app data** | Car park at the end of West Head Road, Ku-ring-gai Chase | Official page opened 30 December; details in the app data as `pick:west-head-lookout`. |
+| Somersby Falls | Needs more | Somersby Falls picnic area car park, Brisbane Water National Park | The only open map point is rounded, and the car park has none. Not confirmed that the track fully reopened after the 2026 works. 30 December: the walk and visitor pages opened ($8 a car, 7 am to 8 pm in daylight saving, 0.8 km return), but current closures load from api-prd.nswparks.cloud, which is blocked: still not known whether the track fully reopened after the 2026 works. |
 | Shields Orchard, Bilpin | Needs more | 2270 Bells Line of Road, Bilpin | No map point. Season opening for 2027 not announced. |
-
-Already in the app, so not staged: Kiama Blowhole, Fitzroy Falls, Cape Byron Lighthouse, Wattamolla, Dorrigo Rainforest Centre Skywalk.
+| Cape Solander | Needs more | No arrival point checked yet | Two map points agree within 10 m. Waiting on whether the works affect the lookout: current closures load from a blocked address (api-prd.nswparks.cloud). |
+| Robertson Lookout, Mount Keira | Needs more | No arrival point checked yet | One map point only. The best next Wollongong place. |
+| Byarong Park, Mount Keira | Needs more | No arrival point checked yet | One map point only. |
+| Jamberoo Lookout | Needs more | No arrival point checked yet | One map point only. |
+| Stockton Sandspit, Newcastle | Needs more | No arrival point checked yet | One map point only. |
+| Yuelarbah Track, Glenrock | Needs more | No arrival point checked yet | One map point only. |
+| Arabanoo Lookout, Dobroyd Head | Needs more | No arrival point checked yet | One map point only. |
+| Bungoona Lookout, Royal National Park | Needs more | No arrival point checked yet | One map point only. |
+| Hawkesbury Lookout | Needs more | No arrival point checked yet | One map point only. |
 
 ## Nantucket, Massachusetts
 

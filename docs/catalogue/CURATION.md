@@ -101,12 +101,25 @@ By region and main kind:
 
 Evidence behind them: 26 knowledge, 24 photo, 22 map, 13 wikidata, 3 official records; 22 are pinned to their OpenStreetMap record, 13 to a Wikidata item, and 3 have an official page the catalogue build confirmed names the place.
 
+### Read on their official page, 30 December (late)
+
+40 Australian places in `src/data/worldPicks.json` with `evidence.pick.page`: the page was opened, the map point has a second source, and fee, hours, toilets, dogs and walk time are in our own words. Where the map data already had the place, the pick adds to that entry (one card), and its page facts win over the map's. No new photos: Wikimedia answered 429.
+
+- **Adelaide and the coast**: Waterfall Gully, First Falls, Belair National Park, Marino Conservation Park, Shepherds Hill Recreation Park, Blackwood Forest Recreation Park, Glenthorne National Park, Tennyson Dunes, Glenelg Beach, Kingston Park and Tjilbruke Lookout, Adelaide Gaol, Carrick Hill, Adelaide Botanic Gardens, Wittunga Botanic Gardens, The Banksia Tree, Adelaide Central Markets.
+- **Adelaide Hills**: Mount Lofty Summit Lookout, Mount Barker Summit, Laratinga Wetlands, Woorabinda Lake, Mount Lofty Botanic Garden, Totness Recreation Park, Mark Oliphant Conservation Park, The Cedars, Hahndorf, The Organic Market Cafe, FRED Eatery, Springwood Farm Berries.
+- **Fleurieu**: Port Noarlunga Jetty, Horseshoe Bay, Hindmarsh Falls, Willunga Farmers Market.
+- **New South Wales**: Govetts Leap Lookout, Wattamolla, Minnamurra Rainforest and Falls, Tomaree Head Summit Walk, Evans Lookout, Echo Point Lookout, Princes Rock Lookout, Fairfax Walk, North Head, Bradleys Head, Crackneck Point Lookout.
+
+New drive: Route 31 Coastal Drive, O'Sullivan Beach to Sellicks Beach (31 km), **not yet driven with the app**.
+
 ### Waiting (asked for by the family, 30 December)
 
-- **Garden Island boardwalk, Port Adelaide**: the council page (as a search result quotes it) lists a boardwalk, car park, toilets and public boat ramp, dogs under control. Needs: an exact map point, a viewed photo, current access. Never suggest the restricted parts of Torrens Island.
-- **Mount Lofty Summit, Windy Point, Mount Barker Summit**: real public lookouts; each needs a photo with a licence record (Wikimedia was refusing requests from the build machine). Mount Barker's car park gates close around dusk; Mount Lofty's car park charges.
-- **Glenelg Jetty**: the council closed it for pile repairs from 24 November 2026, expected back by 12 December. Confirm it reopened first.
-- **Old Norton Summit Road**: a scenic drive that needs a checked point on the road itself, or maps would send people up the main road instead.
+- **Garden Island boardwalk, Port Adelaide**: no official page about the boardwalk can be opened from the build machine (council site blocked). Needs an exact map point and current access. Never suggest the restricted parts of Torrens Island.
+- **Windy Point**: only the restaurant's page opened. The public lookout's council page is blocked.
+- **Glenelg Jetty**: closed for pile repairs from 24 November 2026, expected back by 12 December. State tourism lists it as open but doesn't mention the repairs; the council page is blocked. Glenelg Beach is in, with that caution.
+- **Old Norton Summit Road**: no official page found on a site that opens, and it needs a checked point on the road itself, or maps would send people up the main road instead.
+- Mount Lofty Summit and Mount Barker Summit are now in (above), without new photos.
+- The other waiting places, with what each one is missing, are in [STAGING.md](STAGING.md).
 
 ### Every curated destination
 
