@@ -122,8 +122,8 @@ export function reachKm(min: number, at?: LonLat): number {
  * What a time budget allows: how far to search, the distance a destination ideally sits at, the
  * least distance worth the drive, and how many extra stops there is room for.
  */
-/** A destination whose reviewed walk takes at least a third of the time (and 40 min): close by is fine then. */
-export const walkFills = (c: { curated?: { walkMin?: number } }, budget: number) => (c.curated?.walkMin ?? 0) >= Math.max(40, budget / 3);
+/** A destination whose reviewed walk, or the time it needs (a big museum), takes at least a third of the time (and 40 min): close by is fine then. */
+export const walkFills = (c: { curated?: { walkMin?: number; stayMin?: number } }, budget: number) => Math.max(c.curated?.walkMin ?? 0, c.curated?.stayMin ?? 0) >= Math.max(40, budget / 3);
 
 export function budgetShape(minutes: number): { minutes: number; maxKm: number; idealKm: number; minKm: number; stops: number } {
   return budgetShapeAt(minutes);
@@ -229,7 +229,7 @@ export interface OutingCandidate extends Place {
    * places. `walkMin`: the reviewed walk from the car park (return), counted in the time there;
    * `arrival`: a checked car park or entrance, where the drive goes instead of the place itself.
    */
-  curated?: { access: string; walk?: string; walkMin?: number; arrival?: LonLat };
+  curated?: { access: string; walk?: string; walkMin?: number; /** minutes to allow there, when the usual time for its kind is too short */ stayMin?: number; arrival?: LonLat };
 }
 
 /** How much more a curated, reviewed destination is worth than an equal map-only place. */
@@ -447,7 +447,7 @@ export function visitFor(k: PlaceKind, prefs: Pick<OutingPrefs, 'effort'>, main:
  * walk from the car park and back plus a little time at the place itself.
  */
 export function stayFor(c: Pick<OutingCandidate, 'kind' | 'curated'>, prefs: Pick<OutingPrefs, 'effort'>, main: boolean): number {
-  const base = visitFor(c.kind, prefs, main);
+  const base = Math.max(visitFor(c.kind, prefs, main), c.curated?.stayMin ?? 0);
   const walk = c.curated?.walkMin;
   return walk && c.kind !== 'scenic' ? Math.max(base, roundMin(walk + 15)) : base;
 }

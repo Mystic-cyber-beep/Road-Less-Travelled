@@ -1,0 +1,7 @@
+{
+  "name": "rlt-film",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Android: draws a trip story and writes it as an MP4 with the phone's own encoder. Nothing is uploaded.",
+  "main": "index.ts"
+}

@@ -105,7 +105,7 @@ const PALETTE = {
   },
   dark: {
     top: [27, 41, 34] as RGB, bottom: [17, 27, 22] as RGB, contour: [38, 56, 47] as RGB,
-    minor: [52, 74, 62] as RGB, major: [66, 92, 77] as RGB, edge: [8, 14, 11] as RGB,
+    minor: [74, 100, 86] as RGB, major: [106, 134, 117] as RGB, edge: [8, 14, 11] as RGB,
     here: [140, 206, 164] as RGB, halo: [14, 22, 18] as RGB,
   },
 };

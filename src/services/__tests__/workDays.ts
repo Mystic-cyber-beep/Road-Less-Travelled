@@ -1,0 +1,63 @@
+/**
+ * Made-up working days for the work report tests and screen checks. The people are invented; the places are public
+ * squares, stations and roadhouses. Straight lines at a steady speed, one fix every 5 seconds.
+ */
+export type Fix = { seg: number; t: number; lat: number; lon: number; acc: number; speed: number };
+type At = [number, number]; // lat, lon
+export type Step = { to: At; mins: number } | { stop: number } | { pause: number } | { lost: At; mins: number } | { quiet: number };
+export interface Trip { id: string; start: number; end: number; purpose: string | null; activity?: string; role?: string; title?: string; note?: string; fixes: Fix[]; status?: string }
+
+export function trip(id: string, start: string, from: At, steps: Step[], o: Partial<Trip> = {}): Trip {
+  let t = Date.parse(start), at = from, seg = 0;
+  const t0 = t, fixes: Fix[] = [];
+  const put = (lat: number, lon: number, speed: number) => fixes.push({ seg, t, lat, lon, acc: 8, speed });
+  put(at[0], at[1], 0);
+  for (const s of steps) {
+    if ('to' in s) {
+      const n = s.mins * 12, a = at;
+      for (let i = 1; i <= n; i++) { t += 5000; put(a[0] + ((s.to[0] - a[0]) * i) / n, a[1] + ((s.to[1] - a[1]) * i) / n, 12); }
+      at = s.to;
+    } else if ('stop' in s) for (let i = 1; i <= s.stop * 12; i++) { t += 5000; put(at[0] + (i % 3) * 0.00002, at[1], 0); }
+    else if ('pause' in s) { t += s.pause * 60_000; seg++; put(at[0], at[1], 0); }
+    else if ('lost' in s) { t += s.mins * 60_000; at = s.lost; put(at[0], at[1], 12); }
+    else { t += s.quiet * 60_000; put(at[0], at[1], 0); }
+  }
+  return { id, start: t0, end: t, purpose: 'work', fixes, ...o };
+}
+
+export const PLACE = {
+  unley: [-34.9506, 138.6075] as At, norwood: [-34.9211, 138.6306] as At, burnside: [-34.9390, 138.6590] as At, glenelg: [-34.9803, 138.5117] as At, victoriaSquare: [-34.9285, 138.6000] as At,
+  prospect: [-34.8830, 138.5940] as At, semaphore: [-34.8390, 138.4830] as At, portAdelaide: [-34.8460, 138.5030] as At,
+  ceduna: [-32.1267, 133.6750] as At, yalata: [-31.4800, 131.8400] as At, borderVillage: [-31.6380, 129.0030] as At, eucla: [-31.6760, 128.8860] as At,
+};
+const P = PLACE;
+
+/** "Robin", support worker: four short visits, one of them by walking with somebody to the shops. 4 January 2027, Adelaide. */
+export const supportWorker = () => [
+  trip('robin-1', '2027-01-04T08:30:00+10:30', P.unley, [{ to: P.norwood, mins: 14 }]),
+  trip('robin-2', '2027-01-04T09:35:00+10:30', P.norwood, [{ to: P.burnside, mins: 11 }]),
+  trip('robin-3', '2027-01-04T10:05:00+10:30', P.burnside, [{ to: [-34.9345, 138.6590], mins: 8 }], { activity: 'walk', role: 'passenger' }),
+  trip('robin-4', '2027-01-04T11:20:00+10:30', P.burnside, [{ to: [-34.9450, 138.6300], mins: 9 }, { lost: [-34.9500, 138.6120], mins: 6 }, { to: P.unley, mins: 3 }]),
+];
+/** "Sam", courier: one long recording, 14 drop-offs of 4 minutes, two quick ones of 1 minute, lunch with the recording paused. */
+export const courier = () => {
+  const steps: Step[] = [];
+  for (let i = 0; i < 14; i++) {
+    const a: At = [P.prospect[0] + 0.012 * ((i % 4) + 1), P.prospect[1] - 0.009 * (i + 1)];
+    steps.push({ to: a, mins: 6 }, { stop: i === 4 || i === 9 ? 1 : 4 });
+    if (i === 7) steps.push({ pause: 35 });
+  }
+  return [trip('sam-1', '2027-01-05T07:55:00+10:30', P.prospect, [...steps, { to: P.portAdelaide, mins: 12 }])];
+};
+/** "Alex", truck driver: Ceduna to Eucla overnight, over midnight and from Adelaide time into Western Australia's. */
+export const truckDriver = () => [
+  trip('alex-1', '2027-01-06T21:40:00+10:30', P.ceduna, [{ to: P.yalata, mins: 125 }, { stop: 20 }, { lost: [-31.55, 130.5], mins: 85 }, { to: P.borderVillage, mins: 95 }, { stop: 10 }, { to: P.eucla, mins: 12 }]),
+];
+/** "Jo": a work trip each side of a school run and a swim that are nobody else's business. */
+export const mixedDay = () => [
+  trip('jo-work-1', '2027-01-08T08:50:00+10:30', P.victoriaSquare, [{ to: P.prospect, mins: 12 }], { title: 'PRIVATE-NAME visit', note: 'PRIVATE-JOURNAL' }),
+  trip('jo-home', '2027-01-08T10:00:00+10:30', P.prospect, [{ to: P.glenelg, mins: 25 }], { purpose: 'everyday', title: 'SECRET swim', note: 'SECRET' }),
+  trip('jo-untagged', '2027-01-08T11:30:00+10:30', P.glenelg, [{ to: P.semaphore, mins: 25 }], { purpose: null, title: 'SECRET untagged' }),
+  trip('jo-adventure', '2027-01-08T12:30:00+10:30', P.semaphore, [{ to: P.prospect, mins: 20 }], { purpose: 'adventure', title: 'SECRET lookout' }),
+  trip('jo-work-2', '2027-01-08T13:15:00+10:30', P.prospect, [{ to: P.victoriaSquare, mins: 13 }]),
+];

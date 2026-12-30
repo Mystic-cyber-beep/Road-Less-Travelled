@@ -579,32 +579,77 @@
    "id": "au-fairfax-walk",
    "name": "Fairfax Walk, North Head",
    "kind": "lookout",
-   "status": "needs-more",
+   "status": "ready",
    "location": {
-    "status": "unconfirmed",
-    "lonlat": null,
-    "records": []
-   },
-   "arrival": {
     "status": "confirmed",
-    "text": "Car park at the end of North Head Scenic Drive, Manly",
-    "sources": [
+    "lonlat": [
+     151.29994,
+     -33.8209
+    ],
+    "records": [
      {
-      "publisher": "NSW National Parks and Wildlife Service",
-      "url": "https://www.nationalparks.nsw.gov.au/things-to-do/walking-tracks/Fairfax-walk/visitor-info",
-      "kind": "official",
-      "read": "search-summary",
+      "source": "OpenStreetMap position: car park",
+      "url": "https://tiles.openfreemap.org/planet",
+      "licence": "ODbL 1.0",
+      "lonlat": [
+       151.29994,
+       -33.8209
+      ],
+      "read": "page",
       "date": "2026-12-30"
      },
      {
-      "publisher": "Trail Hiking Australia",
-      "url": "https://www.trailhiking.com.au/hikes/fairfax-walk-2/",
-      "kind": "independent",
+      "source": "NSW National Parks and Wildlife Service pin",
+      "url": "https://www.nationalparks.nsw.gov.au/things-to-do/walking-tracks/fairfax-walk",
+      "licence": "CC BY 4.0",
+      "lonlat": [
+       151.29991,
+       -33.82103
+      ],
+      "read": "page",
+      "date": "2026-12-30"
+     },
+     {
+      "source": "NSW National Parks and Wildlife Service page",
+      "url": "https://www.nationalparks.nsw.gov.au/things-to-do/walking-tracks/fairfax-walk/visitor-info",
+      "licence": "CC BY 4.0",
+      "lonlat": [
+       151.29991,
+       -33.82103
+      ],
+      "read": "page",
+      "date": "2026-12-30"
+     },
+     {
+      "source": "Monument Australia (Fairfax lookout)",
+      "url": "https://monumentaustralia.org.au/themes/technology/industry/display/104520-150th-anniversary-of-sydney-herald",
+      "licence": "not open data: used only to compare",
+      "lonlat": [
+       151.30036,
+       -33.82346
+      ],
       "read": "search-summary",
+      "date": "2026-12-30",
+      "note": "the lookout, about 270 m round the loop from the car park"
+     }
+    ]
+   },
+   "arrival": {
+    "status": "confirmed",
+    "text": "Fairfax car park, end of North Head Scenic Drive",
+    "sources": [
+     {
+      "publisher": "NSW National Parks and Wildlife Service",
+      "url": "https://www.nationalparks.nsw.gov.au/things-to-do/walking-tracks/fairfax-walk",
+      "kind": "official",
+      "read": "page",
       "date": "2026-12-30"
      }
     ],
-    "pin": null
+    "pin": [
+     151.29994,
+     -33.8209
+    ]
    },
    "publicAccess": "confirmed",
    "restriction": null,
@@ -657,27 +702,82 @@
        "date": "2026-12-30"
       }
      ]
+    },
+    {
+     "topic": "access",
+     "text": "A 1 km loop, 30 minutes to an hour. $5 a car. The North Head gates are open 6 am to 8 pm in daylight saving, to 6 pm the rest of the year. No toilets on the walk: the nearest are by the North Head Sanctuary visitor centre. No dogs.",
+     "status": "confirmed",
+     "sources": [
+      {
+       "publisher": "NSW National Parks and Wildlife Service",
+       "url": "https://www.nationalparks.nsw.gov.au/things-to-do/walking-tracks/fairfax-walk/visitor-info",
+       "kind": "official",
+       "read": "page",
+       "date": "2026-12-30"
+      }
+     ]
+    },
+    {
+     "topic": "access",
+     "text": "A 1 km paved loop, 30 minutes to an hour, suitable for prams and wheelchairs. $5 a car, by card or phone. North Head gates are open 6 am to 8 pm in daylight saving, to 6 pm the rest of the year. Two accessible spaces. No toilets on the walk: the nearest are opposite the North Head Sanctuary visitor centre.",
+     "status": "confirmed",
+     "sources": [
+      {
+       "publisher": "NSW National Parks and Wildlife Service",
+       "url": "https://www.nationalparks.nsw.gov.au/things-to-do/walking-tracks/fairfax-walk",
+       "kind": "official",
+       "read": "page",
+       "date": "2026-12-30"
+      }
+     ]
     }
    ],
    "photo": null,
    "photoNote": "No photo confirmed. None looked at.",
    "reasons": [
     "No map point for the car park.",
-    "Parts of North Head are closed: confirm the loop itself is open."
-   ]
+    "Parts of North Head are closed: confirm the loop itself is open.",
+    "30 December, lead: official page opened (https://www.nationalparks.nsw.gov.au/things-to-do/walking-tracks/fairfax-walk/visitor-info). In the app data with its visiting details.",
+    "Kept as needs more here: the second map point is on the same 1 km loop but 270 m from the car park, outside this file’s 160 m rule. The app uses the park service’s own pin.",
+    "30 December, second round: official page opened, and an OpenStreetMap point now agrees with its pin. The second point is now the car park itself, 15 m away. In the app data with its visiting details."
+   ],
+   "existing": "pick:fairfax-walk",
+   "why": "A gentle loop on North Head with the ocean on one side and the whole harbour on the other."
   },
   {
    "id": "au-bald-hill",
    "name": "Bald Hill Lookout",
    "kind": "lookout",
-   "status": "needs-more",
+   "status": "ready",
    "location": {
-    "status": "unconfirmed",
+    "status": "confirmed",
     "lonlat": [
-     150.99715,
-     -34.22393
+     150.99834,
+     -34.22315
     ],
     "records": [
+     {
+      "source": "OpenStreetMap position: viewpoint",
+      "url": "https://tiles.openfreemap.org/planet",
+      "licence": "ODbL 1.0",
+      "lonlat": [
+       150.99834,
+       -34.22315
+      ],
+      "read": "page",
+      "date": "2026-12-30"
+     },
+     {
+      "source": "Destination NSW pin",
+      "url": "https://www.visitnsw.com/destinations/south-coast/wollongong-and-surrounds/stanwell-park/attractions/bald-hill-lookout-otford",
+      "licence": "not open data: used only to compare",
+      "lonlat": [
+       150.99854,
+       -34.22238
+      ],
+      "read": "page",
+      "date": "2026-12-30"
+     },
      {
       "source": "Mapcarta (OpenStreetMap and GeoNames data)",
       "url": "https://mapcarta.com/N4885459071",
@@ -706,24 +806,20 @@
    },
    "arrival": {
     "status": "confirmed",
-    "text": "Car park, Otford Road, Stanwell Tops",
+    "text": "Lookout car park",
     "sources": [
      {
-      "publisher": "Destination Wollongong",
-      "url": "https://www.visitwollongong.com.au/operators/attraction/great-outdoors-beaches/bald-hill-lookout/",
-      "kind": "independent",
-      "read": "search-summary",
-      "date": "2026-12-30"
-     },
-     {
-      "publisher": "Wollongong City Council",
-      "url": "https://wollongong.nsw.gov.au/places/parks-and-gardens/bald-hill-reserve",
+      "publisher": "Destination NSW",
+      "url": "https://www.visitnsw.com/destinations/south-coast/wollongong-and-surrounds/stanwell-park/attractions/bald-hill-lookout-otford",
       "kind": "official",
-      "read": "search-summary",
+      "read": "page",
       "date": "2026-12-30"
      }
     ],
-    "pin": null
+    "pin": [
+     150.99808,
+     -34.22321
+    ]
    },
    "publicAccess": "confirmed",
    "restriction": null,
@@ -762,13 +858,31 @@
        "date": "2026-12-30"
       }
      ]
+    },
+    {
+     "topic": "access",
+     "text": "On Lawrence Hargrave Drive above Stanwell Park. Café in the car park.",
+     "status": "confirmed",
+     "sources": [
+      {
+       "publisher": "Destination NSW",
+       "url": "https://www.visitnsw.com/destinations/south-coast/wollongong-and-surrounds/stanwell-park/attractions/bald-hill-lookout-otford",
+       "kind": "official",
+       "read": "page",
+       "date": "2026-12-30"
+      }
+     ]
     }
    ],
    "photo": null,
    "photoNote": "No photo confirmed. None looked at.",
    "reasons": [
-    "The two map records mark different spots 390 m apart. The rest-area one is probably right: check before adding."
-   ]
+    "The two map records mark different spots 390 m apart. The rest-area one is probably right: check before adding.",
+    "30 December: the national parks page called Bald Hill lookout is a different place, at Hill End. The council and tourism pages for this one are not reachable.",
+    "30 December, second round: official page opened, and an OpenStreetMap point now agrees with its pin. In the app data with its visiting details."
+   ],
+   "existing": "pick:bald-hill-lookout",
+   "why": "Hang gliders launching over the sea, with the coast running away south towards the Sea Cliff Bridge."
   },
   {
    "id": "au-carriageworks-farmers-market",
@@ -1130,7 +1244,8 @@
    "photoNote": "No photo confirmed. None looked at.",
    "reasons": [
     "The only open map point is rounded, and the car park has none.",
-    "Not confirmed that the track fully reopened after the 2026 works."
+    "Not confirmed that the track fully reopened after the 2026 works.",
+    "30 December: the walk and visitor pages opened ($8 a car, 7 am to 8 pm in daylight saving, 0.8 km return), but current closures load from api-prd.nswparks.cloud, which is blocked: still not known whether the track fully reopened after the 2026 works."
    ]
   },
   {
@@ -1208,6 +1323,1020 @@
    "reasons": [
     "No map point.",
     "Season opening for 2027 not announced."
+   ]
+  },
+  {
+   "id": "au-cape-solander",
+   "name": "Cape Solander",
+   "kind": "lookout",
+   "status": "needs-more",
+   "location": {
+    "status": "unconfirmed",
+    "lonlat": null,
+    "records": [
+     {
+      "source": "NSW National Parks and Wildlife Service page",
+      "url": "https://www.nationalparks.nsw.gov.au/things-to-do/lookouts/cape-solander",
+      "licence": "CC BY 4.0",
+      "lonlat": [
+       151.23084,
+       -34.0171
+      ],
+      "read": "page",
+      "date": "2026-12-30"
+     }
+    ]
+   },
+   "arrival": {
+    "status": "unconfirmed",
+    "text": "No arrival point checked yet",
+    "sources": [
+     {
+      "publisher": "NSW National Parks and Wildlife Service",
+      "url": "https://www.nationalparks.nsw.gov.au/things-to-do/lookouts/cape-solander",
+      "kind": "official",
+      "read": "page",
+      "date": "2026-12-30"
+     }
+    ],
+    "pin": null
+   },
+   "publicAccess": "confirmed",
+   "restriction": null,
+   "facts": [
+    {
+     "topic": "access",
+     "text": "$8 a car; gates open 7 am to 7:30 pm. Unfenced cliffs; nearest toilets 2 km away",
+     "status": "confirmed",
+     "sources": [
+      {
+       "publisher": "NSW National Parks and Wildlife Service",
+       "url": "https://www.nationalparks.nsw.gov.au/things-to-do/lookouts/cape-solander",
+       "kind": "official",
+       "read": "page",
+       "date": "2026-12-30"
+      }
+     ]
+    },
+    {
+     "topic": "access",
+     "text": "Parts of the Kurnell area are closed for building works, and parking is affected",
+     "status": "confirmed",
+     "sources": [
+      {
+       "publisher": "NSW National Parks and Wildlife Service",
+       "url": "https://www.nationalparks.nsw.gov.au/things-to-do/lookouts/cape-solander",
+       "kind": "official",
+       "read": "page",
+       "date": "2026-12-30"
+      }
+     ]
+    }
+   ],
+   "photo": null,
+   "photoNote": "No photo looked at: Wikimedia refused requests (429).",
+   "reasons": [
+    "Two map points agree within 10 m. Waiting on whether the works affect the lookout: current closures load from a blocked address (api-prd.nswparks.cloud)."
+   ]
+  },
+  {
+   "id": "au-robertson-lookout",
+   "name": "Robertson Lookout, Mount Keira",
+   "kind": "lookout",
+   "status": "ready",
+   "location": {
+    "status": "confirmed",
+    "lonlat": [
+     150.84065,
+     -34.40211
+    ],
+    "records": [
+     {
+      "source": "OpenStreetMap position: lookout",
+      "url": "https://tiles.openfreemap.org/planet",
+      "licence": "ODbL 1.0",
+      "lonlat": [
+       150.84065,
+       -34.40211
+      ],
+      "read": "page",
+      "date": "2026-12-30"
+     },
+     {
+      "source": "NSW National Parks and Wildlife Service pin",
+      "url": "https://www.nationalparks.nsw.gov.au/things-to-do/lookouts/robertson-lookout",
+      "licence": "CC BY 4.0",
+      "lonlat": [
+       150.84068,
+       -34.40211
+      ],
+      "read": "page",
+      "date": "2026-12-30"
+     },
+     {
+      "source": "NSW National Parks and Wildlife Service page",
+      "url": "https://www.nationalparks.nsw.gov.au/things-to-do/lookouts/robertson-lookout/visitor-info",
+      "licence": "CC BY 4.0",
+      "lonlat": [
+       150.84068,
+       -34.40211
+      ],
+      "read": "page",
+      "date": "2026-12-30"
+     }
+    ]
+   },
+   "arrival": {
+    "status": "confirmed",
+    "text": "At the map point; see the visiting details",
+    "sources": [
+     {
+      "publisher": "NSW National Parks and Wildlife Service",
+      "url": "https://www.nationalparks.nsw.gov.au/things-to-do/lookouts/robertson-lookout",
+      "kind": "official",
+      "read": "page",
+      "date": "2026-12-30"
+     }
+    ],
+    "pin": [
+     150.84065,
+     -34.40211
+    ]
+   },
+   "publicAccess": "confirmed",
+   "restriction": null,
+   "facts": [
+    {
+     "topic": "access",
+     "text": "Free. Sealed road, car park off Harry Graham Drive and a short easy path to a wooden platform",
+     "status": "confirmed",
+     "sources": [
+      {
+       "publisher": "NSW National Parks and Wildlife Service",
+       "url": "https://www.nationalparks.nsw.gov.au/things-to-do/lookouts/robertson-lookout/visitor-info",
+       "kind": "official",
+       "read": "page",
+       "date": "2026-12-30"
+      }
+     ]
+    },
+    {
+     "topic": "access",
+     "text": "Sealed roads and a car park just off Harry Graham Drive. Picnic tables. No dogs.",
+     "status": "confirmed",
+     "sources": [
+      {
+       "publisher": "NSW National Parks and Wildlife Service",
+       "url": "https://www.nationalparks.nsw.gov.au/things-to-do/lookouts/robertson-lookout",
+       "kind": "official",
+       "read": "page",
+       "date": "2026-12-30"
+      }
+     ]
+    }
+   ],
+   "photo": null,
+   "photoNote": "No photo looked at: Wikimedia refused requests (429).",
+   "reasons": [
+    "One map point only. The best next Wollongong place.",
+    "30 December, second round: official page opened, and an OpenStreetMap point now agrees with its pin. In the app data with its visiting details."
+   ],
+   "existing": "pick:robertson-lookout-keira",
+   "why": "A wooden platform on the edge of the escarpment, with Mount Keira filling the middle of the view."
+  },
+  {
+   "id": "au-byarong-park",
+   "name": "Byarong Park, Mount Keira",
+   "kind": "reserve",
+   "status": "ready",
+   "location": {
+    "status": "confirmed",
+    "lonlat": [
+     150.84886,
+     -34.40767
+    ],
+    "records": [
+     {
+      "source": "OpenStreetMap position: park",
+      "url": "https://tiles.openfreemap.org/planet",
+      "licence": "ODbL 1.0",
+      "lonlat": [
+       150.84886,
+       -34.40767
+      ],
+      "read": "page",
+      "date": "2026-12-30"
+     },
+     {
+      "source": "NSW National Parks and Wildlife Service pin",
+      "url": "https://www.nationalparks.nsw.gov.au/things-to-do/picnic-areas/byarong-park-picnic-area",
+      "licence": "CC BY 4.0",
+      "lonlat": [
+       150.84884,
+       -34.40762
+      ],
+      "read": "page",
+      "date": "2026-12-30"
+     },
+     {
+      "source": "NSW National Parks and Wildlife Service page",
+      "url": "https://www.nationalparks.nsw.gov.au/things-to-do/picnic-areas/byarong-park-picnic-area/visitor-info",
+      "licence": "CC BY 4.0",
+      "lonlat": [
+       150.84884,
+       -34.40762
+      ],
+      "read": "page",
+      "date": "2026-12-30"
+     }
+    ]
+   },
+   "arrival": {
+    "status": "confirmed",
+    "text": "Picnic area car park",
+    "sources": [
+     {
+      "publisher": "NSW National Parks and Wildlife Service",
+      "url": "https://www.nationalparks.nsw.gov.au/things-to-do/picnic-areas/byarong-park-picnic-area",
+      "kind": "official",
+      "read": "page",
+      "date": "2026-12-30"
+     }
+    ],
+    "pin": [
+     150.84927,
+     -34.40758
+    ]
+   },
+   "publicAccess": "confirmed",
+   "restriction": null,
+   "facts": [
+    {
+     "topic": "access",
+     "text": "Barbecues and picnic area open sunrise to sunset; gravel car park, often full at weekends",
+     "status": "confirmed",
+     "sources": [
+      {
+       "publisher": "NSW National Parks and Wildlife Service",
+       "url": "https://www.nationalparks.nsw.gov.au/things-to-do/picnic-areas/byarong-park-picnic-area/visitor-info",
+       "kind": "official",
+       "read": "page",
+       "date": "2026-12-30"
+      }
+     ]
+    },
+    {
+     "topic": "access",
+     "text": "Free barbecues, tables, flush toilets and a gravel car park that can fill at weekends. Mostly flat and step-free, but over grass and hard ground rather than paths. No dogs.",
+     "status": "confirmed",
+     "sources": [
+      {
+       "publisher": "NSW National Parks and Wildlife Service",
+       "url": "https://www.nationalparks.nsw.gov.au/things-to-do/picnic-areas/byarong-park-picnic-area",
+       "kind": "official",
+       "read": "page",
+       "date": "2026-12-30"
+      }
+     ]
+    }
+   ],
+   "photo": null,
+   "photoNote": "No photo looked at: Wikimedia refused requests (429).",
+   "reasons": [
+    "One map point only.",
+    "30 December, second round: official page opened, and an OpenStreetMap point now agrees with its pin. In the app data with its visiting details."
+   ],
+   "existing": "pick:byarong-park",
+   "why": "A leafy rainforest picnic ground at the foot of Mount Keira, with lyrebirds about."
+  },
+  {
+   "id": "au-jamberoo-lookout",
+   "name": "Jamberoo Lookout",
+   "kind": "lookout",
+   "status": "ready",
+   "location": {
+    "status": "confirmed",
+    "lonlat": [
+     150.7043,
+     -34.65628
+    ],
+    "records": [
+     {
+      "source": "OpenStreetMap position: lookout",
+      "url": "https://tiles.openfreemap.org/planet",
+      "licence": "ODbL 1.0",
+      "lonlat": [
+       150.7043,
+       -34.65628
+      ],
+      "read": "page",
+      "date": "2026-12-30"
+     },
+     {
+      "source": "NSW National Parks and Wildlife Service pin",
+      "url": "https://www.nationalparks.nsw.gov.au/things-to-do/lookouts/jamberoo-lookout",
+      "licence": "CC BY 4.0",
+      "lonlat": [
+       150.7043,
+       -34.65628
+      ],
+      "read": "page",
+      "date": "2026-12-30"
+     },
+     {
+      "source": "NSW National Parks and Wildlife Service page",
+      "url": "https://www.nationalparks.nsw.gov.au/things-to-do/lookouts/jamberoo-lookout/visitor-info",
+      "licence": "CC BY 4.0",
+      "lonlat": [
+       150.7043,
+       -34.65628
+      ],
+      "read": "page",
+      "date": "2026-12-30"
+     }
+    ]
+   },
+   "arrival": {
+    "status": "confirmed",
+    "text": "Lookout car park",
+    "sources": [
+     {
+      "publisher": "NSW National Parks and Wildlife Service",
+      "url": "https://www.nationalparks.nsw.gov.au/things-to-do/lookouts/jamberoo-lookout",
+      "kind": "official",
+      "read": "page",
+      "date": "2026-12-30"
+     }
+    ],
+    "pin": [
+     150.70405,
+     -34.65611
+    ]
+   },
+   "publicAccess": "confirmed",
+   "restriction": null,
+   "facts": [
+    {
+     "topic": "access",
+     "text": "Free. Sealed road and a small car park; the sign is easy to miss",
+     "status": "confirmed",
+     "sources": [
+      {
+       "publisher": "NSW National Parks and Wildlife Service",
+       "url": "https://www.nationalparks.nsw.gov.au/things-to-do/lookouts/jamberoo-lookout/visitor-info",
+       "kind": "official",
+       "read": "page",
+       "date": "2026-12-30"
+      }
+     ]
+    },
+    {
+     "topic": "access",
+     "text": "Right beside the road with a small sealed car park; the sign is small, so watch for it. No dogs.",
+     "status": "confirmed",
+     "sources": [
+      {
+       "publisher": "NSW National Parks and Wildlife Service",
+       "url": "https://www.nationalparks.nsw.gov.au/things-to-do/lookouts/jamberoo-lookout",
+       "kind": "official",
+       "read": "page",
+       "date": "2026-12-30"
+      }
+     ]
+    }
+   ],
+   "photo": null,
+   "photoNote": "No photo looked at: Wikimedia refused requests (429).",
+   "reasons": [
+    "One map point only.",
+    "30 December, second round: official page opened, and an OpenStreetMap point now agrees with its pin. In the app data with its visiting details."
+   ],
+   "existing": "pick:jamberoo-lookout",
+   "why": "Green dairy country and the sea from high on Jamberoo Mountain Road."
+  },
+  {
+   "id": "au-stockton-sandspit",
+   "name": "Stockton Sandspit, Newcastle",
+   "kind": "reserve",
+   "status": "needs-more",
+   "location": {
+    "status": "unconfirmed",
+    "lonlat": null,
+    "records": [
+     {
+      "source": "NSW National Parks and Wildlife Service page",
+      "url": "https://www.nationalparks.nsw.gov.au/things-to-do/birdwatching-and-wildlife-facilities/stockton-sandspit/visitor-info",
+      "licence": "CC BY 4.0",
+      "lonlat": [
+       151.79153,
+       -32.88371
+      ],
+      "read": "page",
+      "date": "2026-12-30"
+     }
+    ]
+   },
+   "arrival": {
+    "status": "unconfirmed",
+    "text": "No arrival point checked yet",
+    "sources": [
+     {
+      "publisher": "NSW National Parks and Wildlife Service",
+      "url": "https://www.nationalparks.nsw.gov.au/things-to-do/birdwatching-and-wildlife-facilities/stockton-sandspit/visitor-info",
+      "kind": "official",
+      "read": "page",
+      "date": "2026-12-30"
+     }
+    ],
+    "pin": null
+   },
+   "publicAccess": "confirmed",
+   "restriction": null,
+   "facts": [
+    {
+     "topic": "access",
+     "text": "Free. Park under the bridge; short sandy walk to see shorebirds, best in summer. Not wheelchair accessible",
+     "status": "confirmed",
+     "sources": [
+      {
+       "publisher": "NSW National Parks and Wildlife Service",
+       "url": "https://www.nationalparks.nsw.gov.au/things-to-do/birdwatching-and-wildlife-facilities/stockton-sandspit/visitor-info",
+       "kind": "official",
+       "read": "page",
+       "date": "2026-12-30"
+      }
+     ]
+    }
+   ],
+   "photo": null,
+   "photoNote": "No photo looked at: Wikimedia refused requests (429).",
+   "reasons": [
+    "One map point only.",
+    "30 December, second round: still no arrival point: no car park in the map data near the pin."
+   ]
+  },
+  {
+   "id": "au-yuelarbah",
+   "name": "Yuelarbah Track, Glenrock",
+   "kind": "waterfall",
+   "status": "ready",
+   "location": {
+    "status": "confirmed",
+    "lonlat": [
+     151.71966,
+     -32.96227
+    ],
+    "records": [
+     {
+      "source": "OpenStreetMap position: car park",
+      "url": "https://tiles.openfreemap.org/planet",
+      "licence": "ODbL 1.0",
+      "lonlat": [
+       151.71966,
+       -32.96227
+      ],
+      "read": "page",
+      "date": "2026-12-30"
+     },
+     {
+      "source": "NSW National Parks and Wildlife Service pin",
+      "url": "https://www.nationalparks.nsw.gov.au/things-to-do/walking-tracks/yuelarbah-walking-track",
+      "licence": "CC BY 4.0",
+      "lonlat": [
+       151.7197,
+       -32.96228
+      ],
+      "read": "page",
+      "date": "2026-12-30"
+     },
+     {
+      "source": "NSW National Parks and Wildlife Service page",
+      "url": "https://www.nationalparks.nsw.gov.au/things-to-do/walking-tracks/yuelarbah-walking-track/visitor-info",
+      "licence": "CC BY 4.0",
+      "lonlat": [
+       151.7197,
+       -32.96228
+      ],
+      "read": "page",
+      "date": "2026-12-30"
+     }
+    ]
+   },
+   "arrival": {
+    "status": "confirmed",
+    "text": "Burwood Road car park",
+    "sources": [
+     {
+      "publisher": "NSW National Parks and Wildlife Service",
+      "url": "https://www.nationalparks.nsw.gov.au/things-to-do/walking-tracks/yuelarbah-walking-track",
+      "kind": "official",
+      "read": "page",
+      "date": "2026-12-30"
+     }
+    ],
+    "pin": [
+     151.71966,
+     -32.96227
+    ]
+   },
+   "publicAccess": "confirmed",
+   "restriction": null,
+   "facts": [
+    {
+     "topic": "access",
+     "text": "6.8 km return, 2 to 3 hours, with waterfalls and a lookout. Sealed car park on Burwood Road. No dogs",
+     "status": "confirmed",
+     "sources": [
+      {
+       "publisher": "NSW National Parks and Wildlife Service",
+       "url": "https://www.nationalparks.nsw.gov.au/things-to-do/walking-tracks/yuelarbah-walking-track/visitor-info",
+       "kind": "official",
+       "read": "page",
+       "date": "2026-12-30"
+      }
+     ]
+    },
+    {
+     "topic": "access",
+     "text": "The whole walk is 6.8 km return, 2 to 3 hours. The start is a raised boardwalk that suits wheelchairs. Three accessible spaces at the Burwood Road car park. No dogs.",
+     "status": "confirmed",
+     "sources": [
+      {
+       "publisher": "NSW National Parks and Wildlife Service",
+       "url": "https://www.nationalparks.nsw.gov.au/things-to-do/walking-tracks/yuelarbah-walking-track",
+       "kind": "official",
+       "read": "page",
+       "date": "2026-12-30"
+      }
+     ]
+    }
+   ],
+   "photo": null,
+   "photoNote": "No photo looked at: Wikimedia refused requests (429).",
+   "reasons": [
+    "One map point only.",
+    "30 December, second round: official page opened, and an OpenStreetMap point now agrees with its pin. In the app data with its visiting details."
+   ],
+   "existing": "pick:yuelarbah-track",
+   "why": "Rainforest gullies and two waterfalls on the way to a beach, close to Newcastle."
+  },
+  {
+   "id": "au-arabanoo-lookout",
+   "name": "Arabanoo Lookout, Dobroyd Head",
+   "kind": "lookout",
+   "status": "ready",
+   "location": {
+    "status": "confirmed",
+    "lonlat": [
+     151.26914,
+     -33.80783
+    ],
+    "records": [
+     {
+      "source": "OpenStreetMap position: lookout",
+      "url": "https://tiles.openfreemap.org/planet",
+      "licence": "ODbL 1.0",
+      "lonlat": [
+       151.26914,
+       -33.80783
+      ],
+      "read": "page",
+      "date": "2026-12-30"
+     },
+     {
+      "source": "NSW National Parks and Wildlife Service pin",
+      "url": "https://www.nationalparks.nsw.gov.au/things-to-do/lookouts/arabanoo-lookout-at-dobroyd-head",
+      "licence": "CC BY 4.0",
+      "lonlat": [
+       151.26912,
+       -33.80786
+      ],
+      "read": "page",
+      "date": "2026-12-30"
+     },
+     {
+      "source": "NSW National Parks and Wildlife Service page",
+      "url": "https://www.nationalparks.nsw.gov.au/things-to-do/lookouts/arabanoo-lookout-at-dobroyd-head/visitor-info",
+      "licence": "CC BY 4.0",
+      "lonlat": [
+       151.26912,
+       -33.80786
+      ],
+      "read": "page",
+      "date": "2026-12-30"
+     }
+    ]
+   },
+   "arrival": {
+    "status": "confirmed",
+    "text": "At the map point; see the visiting details",
+    "sources": [
+     {
+      "publisher": "NSW National Parks and Wildlife Service",
+      "url": "https://www.nationalparks.nsw.gov.au/things-to-do/lookouts/arabanoo-lookout-at-dobroyd-head",
+      "kind": "official",
+      "read": "page",
+      "date": "2026-12-30"
+     }
+    ],
+    "pin": [
+     151.26914,
+     -33.80783
+    ]
+   },
+   "publicAccess": "confirmed",
+   "restriction": null,
+   "facts": [
+    {
+     "topic": "access",
+     "text": "Free. Flat step-free path from Dobroyd Head Scenic Drive; toilets at Tania Park",
+     "status": "confirmed",
+     "sources": [
+      {
+       "publisher": "NSW National Parks and Wildlife Service",
+       "url": "https://www.nationalparks.nsw.gov.au/things-to-do/lookouts/arabanoo-lookout-at-dobroyd-head/visitor-info",
+       "kind": "official",
+       "read": "page",
+       "date": "2026-12-30"
+      }
+     ]
+    },
+    {
+     "topic": "access",
+     "text": "A flat, step-free concrete path leads from Dobroyd Head Scenic Drive to the platform, where there is a stone bench. Toilets are next door at Tania Park. Park along the drive; check the signs.",
+     "status": "confirmed",
+     "sources": [
+      {
+       "publisher": "NSW National Parks and Wildlife Service",
+       "url": "https://www.nationalparks.nsw.gov.au/things-to-do/lookouts/arabanoo-lookout-at-dobroyd-head",
+       "kind": "official",
+       "read": "page",
+       "date": "2026-12-30"
+      }
+     ]
+    }
+   ],
+   "photo": null,
+   "photoNote": "No photo looked at: Wikimedia refused requests (429).",
+   "reasons": [
+    "One map point only.",
+    "30 December, second round: official page opened, and an OpenStreetMap point now agrees with its pin. In the app data with its visiting details."
+   ],
+   "existing": "pick:arabanoo-lookout",
+   "why": "Straight through the heads of Sydney Harbour from a platform near Balgowlah."
+  },
+  {
+   "id": "au-bungoona-lookout",
+   "name": "Bungoona Lookout, Royal National Park",
+   "kind": "lookout",
+   "status": "ready",
+   "location": {
+    "status": "confirmed",
+    "lonlat": [
+     151.05774,
+     -34.06312
+    ],
+    "records": [
+     {
+      "source": "OpenStreetMap position: car park",
+      "url": "https://tiles.openfreemap.org/planet",
+      "licence": "ODbL 1.0",
+      "lonlat": [
+       151.05774,
+       -34.06312
+      ],
+      "read": "page",
+      "date": "2026-12-30"
+     },
+     {
+      "source": "NSW National Parks and Wildlife Service pin",
+      "url": "https://www.nationalparks.nsw.gov.au/things-to-do/walking-tracks/bungoona-lookout-and-path",
+      "licence": "CC BY 4.0",
+      "lonlat": [
+       151.05779,
+       -34.06297
+      ],
+      "read": "page",
+      "date": "2026-12-30"
+     },
+     {
+      "source": "NSW National Parks and Wildlife Service page",
+      "url": "https://www.nationalparks.nsw.gov.au/things-to-do/walking-tracks/bungoona-lookout-and-path/visitor-info",
+      "licence": "CC BY 4.0",
+      "lonlat": [
+       151.05779,
+       -34.06297
+      ],
+      "read": "page",
+      "date": "2026-12-30"
+     }
+    ]
+   },
+   "arrival": {
+    "status": "confirmed",
+    "text": "Car park by the park office, Audley",
+    "sources": [
+     {
+      "publisher": "NSW National Parks and Wildlife Service",
+      "url": "https://www.nationalparks.nsw.gov.au/things-to-do/walking-tracks/bungoona-lookout-and-path",
+      "kind": "official",
+      "read": "page",
+      "date": "2026-12-30"
+     }
+    ],
+    "pin": [
+     151.05774,
+     -34.06312
+    ]
+   },
+   "publicAccess": "confirmed",
+   "restriction": null,
+   "facts": [
+    {
+     "topic": "access",
+     "text": "$12 a car. 0.92 km return on a flat path, 30 minutes; toilets",
+     "status": "confirmed",
+     "sources": [
+      {
+       "publisher": "NSW National Parks and Wildlife Service",
+       "url": "https://www.nationalparks.nsw.gov.au/things-to-do/walking-tracks/bungoona-lookout-and-path/visitor-info",
+       "kind": "official",
+       "read": "page",
+       "date": "2026-12-30"
+      }
+     ]
+    },
+    {
+     "topic": "access",
+     "text": "$12 a car. The concrete path is 920 m return, about 30 minutes, made for prams and wheelchairs, with four seats on the way and two at the lookout. Two accessible spaces, accessible toilets and picnic tables at the start. No dogs.",
+     "status": "confirmed",
+     "sources": [
+      {
+       "publisher": "NSW National Parks and Wildlife Service",
+       "url": "https://www.nationalparks.nsw.gov.au/things-to-do/walking-tracks/bungoona-lookout-and-path",
+       "kind": "official",
+       "read": "page",
+       "date": "2026-12-30"
+      }
+     ]
+    }
+   ],
+   "photo": null,
+   "photoNote": "No photo looked at: Wikimedia refused requests (429).",
+   "reasons": [
+    "One map point only.",
+    "30 December, second round: official page opened, and an OpenStreetMap point now agrees with its pin. In the app data with its visiting details."
+   ],
+   "existing": "pick:bungoona-lookout",
+   "why": "A wide view down to the Hacking River from the top of Royal National Park."
+  },
+  {
+   "id": "au-hawkesbury-lookout",
+   "name": "Hawkesbury Lookout",
+   "kind": "lookout",
+   "status": "ready",
+   "location": {
+    "status": "confirmed",
+    "lonlat": [
+     150.65186,
+     -33.66721
+    ],
+    "records": [
+     {
+      "source": "OpenStreetMap position: lookout",
+      "url": "https://tiles.openfreemap.org/planet",
+      "licence": "ODbL 1.0",
+      "lonlat": [
+       150.65186,
+       -33.66721
+      ],
+      "read": "page",
+      "date": "2026-12-30"
+     },
+     {
+      "source": "NSW National Parks and Wildlife Service pin",
+      "url": "https://www.nationalparks.nsw.gov.au/things-to-do/lookouts/hawkesbury-lookout",
+      "licence": "CC BY 4.0",
+      "lonlat": [
+       150.65154,
+       -33.66724
+      ],
+      "read": "page",
+      "date": "2026-12-30"
+     },
+     {
+      "source": "NSW National Parks and Wildlife Service page",
+      "url": "https://www.nationalparks.nsw.gov.au/things-to-do/lookouts/hawkesbury-lookout/visitor-info",
+      "licence": "CC BY 4.0",
+      "lonlat": [
+       150.65154,
+       -33.66724
+      ],
+      "read": "page",
+      "date": "2026-12-30"
+     }
+    ]
+   },
+   "arrival": {
+    "status": "confirmed",
+    "text": "Lookout car park, Hawkesbury Road",
+    "sources": [
+     {
+      "publisher": "NSW National Parks and Wildlife Service",
+      "url": "https://www.nationalparks.nsw.gov.au/things-to-do/lookouts/hawkesbury-lookout",
+      "kind": "official",
+      "read": "page",
+      "date": "2026-12-30"
+     }
+    ],
+    "pin": [
+     150.6515,
+     -33.66714
+    ]
+   },
+   "publicAccess": "confirmed",
+   "restriction": null,
+   "facts": [
+    {
+     "topic": "access",
+     "text": "Free. Sealed car park beside the lookout with three accessible spaces; dogs on a lead",
+     "status": "confirmed",
+     "sources": [
+      {
+       "publisher": "NSW National Parks and Wildlife Service",
+       "url": "https://www.nationalparks.nsw.gov.au/things-to-do/lookouts/hawkesbury-lookout/visitor-info",
+       "kind": "official",
+       "read": "page",
+       "date": "2026-12-30"
+      }
+     ]
+    },
+    {
+     "topic": "access",
+     "text": "Sealed car park beside the lookout with three accessible spaces; no room for trailers. Dogs on a lead.",
+     "status": "confirmed",
+     "sources": [
+      {
+       "publisher": "NSW National Parks and Wildlife Service",
+       "url": "https://www.nationalparks.nsw.gov.au/things-to-do/lookouts/hawkesbury-lookout",
+       "kind": "official",
+       "read": "page",
+       "date": "2026-12-30"
+      }
+     ]
+    }
+   ],
+   "photo": null,
+   "photoNote": "No photo looked at: Wikimedia refused requests (429).",
+   "reasons": [
+    "One map point only.",
+    "30 December, second round: official page opened, and an OpenStreetMap point now agrees with its pin. In the app data with its visiting details."
+   ],
+   "existing": "pick:hawkesbury-lookout",
+   "why": "The edge of the lower mountains, looking over the Nepean River and the plains to Sydney."
+  },
+  {
+   "id": "au-merewether-baths",
+   "name": "Merewether Ocean Baths",
+   "kind": "beach",
+   "status": "needs-more",
+   "location": {
+    "status": "unconfirmed",
+    "lonlat": null,
+    "records": []
+   },
+   "arrival": {
+    "status": "unconfirmed",
+    "text": "No arrival point checked yet",
+    "sources": [
+     {
+      "publisher": "Destination NSW",
+      "url": "https://www.visitnsw.com/destinations/north-coast/newcastle-area/newcastle/attractions/merewether-ocean-baths",
+      "kind": "official",
+      "read": "page",
+      "date": "2026-12-30"
+     }
+    ],
+    "pin": null
+   },
+   "publicAccess": "confirmed",
+   "restriction": null,
+   "facts": [
+    {
+     "topic": "access",
+     "text": "Free ocean baths on Henderson Parade",
+     "status": "confirmed",
+     "sources": [
+      {
+       "publisher": "Destination NSW",
+       "url": "https://www.visitnsw.com/destinations/north-coast/newcastle-area/newcastle/attractions/merewether-ocean-baths",
+       "kind": "official",
+       "read": "page",
+       "date": "2026-12-30"
+      }
+     ]
+    }
+   ],
+   "photo": null,
+   "photoNote": "No photo looked at yet.",
+   "reasons": [
+    "No OpenStreetMap point within 160 m of the pin."
+   ]
+  },
+  {
+   "id": "au-newcastle-ocean-baths",
+   "name": "Newcastle Ocean Baths",
+   "kind": "beach",
+   "status": "needs-more",
+   "location": {
+    "status": "unconfirmed",
+    "lonlat": null,
+    "records": []
+   },
+   "arrival": {
+    "status": "unconfirmed",
+    "text": "No arrival point checked yet",
+    "sources": [
+     {
+      "publisher": "Destination NSW",
+      "url": "https://www.visitnsw.com/destinations/north-coast/newcastle-area/newcastle/attractions/newcastle-ocean-baths",
+      "kind": "official",
+      "read": "page",
+      "date": "2026-12-30"
+     }
+    ],
+    "pin": null
+   },
+   "publicAccess": "confirmed",
+   "restriction": null,
+   "facts": [
+    {
+     "topic": "access",
+     "text": "Open all year, apart from maintenance and cleaning days",
+     "status": "confirmed",
+     "sources": [
+      {
+       "publisher": "Destination NSW",
+       "url": "https://www.visitnsw.com/destinations/north-coast/newcastle-area/newcastle/attractions/newcastle-ocean-baths",
+       "kind": "official",
+       "read": "page",
+       "date": "2026-12-30"
+      }
+     ]
+    }
+   ],
+   "photo": null,
+   "photoNote": "No photo looked at yet.",
+   "reasons": [
+    "No OpenStreetMap point within 160 m of the pin."
+   ]
+  },
+  {
+   "id": "au-hunter-wetlands",
+   "name": "Hunter Wetlands Centre",
+   "kind": "reserve",
+   "status": "needs-more",
+   "location": {
+    "status": "unconfirmed",
+    "lonlat": null,
+    "records": []
+   },
+   "arrival": {
+    "status": "unconfirmed",
+    "text": "No arrival point checked yet",
+    "sources": [
+     {
+      "publisher": "Destination NSW",
+      "url": "https://www.visitnsw.com/destinations/north-coast/newcastle-area/newcastle/attractions/hunter-wetlands-centre",
+      "kind": "official",
+      "read": "page",
+      "date": "2026-12-30"
+     }
+    ],
+    "pin": null
+   },
+   "publicAccess": "confirmed",
+   "restriction": null,
+   "facts": [
+    {
+     "topic": "access",
+     "text": "45 hectares of wetland at 1 Wetlands Place, Shortland, with walking trails, canoeing and a playground",
+     "status": "confirmed",
+     "sources": [
+      {
+       "publisher": "Destination NSW",
+       "url": "https://www.visitnsw.com/destinations/north-coast/newcastle-area/newcastle/attractions/hunter-wetlands-centre",
+       "kind": "official",
+       "read": "page",
+       "date": "2026-12-30"
+      }
+     ]
+    }
+   ],
+   "photo": null,
+   "photoNote": "No photo looked at yet.",
+   "reasons": [
+    "Entry price and opening hours are not on the page that opens."
    ]
   }
  ]

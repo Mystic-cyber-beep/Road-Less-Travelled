@@ -3,8 +3,14 @@ import * as path from 'path';
 import { LonLat, encodePolyline, haversine } from '../../core/geo';
 import { NavFix, NavState, RoutePlan, asked, awayWords, newNav, planOf, rerouted, stepNav, turnWords, viewNav, wantsRoute } from '../../core/navigation';
 import { routeConfig } from '../../config/routing';
-import { endGuidance, guidance, onFix, startGuidance, tick } from '../guidance';
-import { NoRoute, RouteProvider, believable, getRoute, providerFor, readValhalla } from '../routing';
+import { askAgain, canAsk, endGuidance, guidance, onFix, startGuidance, tick } from '../guidance';
+import { heardNothing, nextWords, spokenAway, warnAt } from '../../core/navVoice';
+import { factWords, limitWords, noticeWords, unanswered } from '../../core/navigation';
+import { NoRoute, RouteProvider, believable, getRoute, providerFor, readLimits, readValhalla } from '../routing';
+
+import { setUnits } from '../../core/units';
+beforeAll(() => setUnits('km'));
+afterAll(() => setUnits('auto'));
 
 /**
  * EVERYTHING HERE IS MADE UP: the roads, the answer (written by hand in Valhalla's format, never fetched)
@@ -51,6 +57,10 @@ describe('who works out routes', () => {
     const r = await getRoute({ from: FROM, to: TO, heading: 12.3 }, undefined, providerFor(routeConfig('valhalla', 'https://routes.example.com')));
     expect(r.steps.map((s) => s.turn)).toEqual(['start', 'right', 'roundabout', 'arrive']);
     expect(r.distance).toBeCloseTo(KM * 1000, 0);
+    expect(r.limits).toEqual([]); // the same answer has no limits in it
+    expect(f).toHaveBeenCalledTimes(2);
+    // the second question is only the line they gave, no new place
+    expect(Object.keys(JSON.parse((f.mock.calls[1] as any)[1].body))).toEqual(['encoded_polyline', 'shape_match', 'costing', 'filters']);
     const [url, o] = f.mock.calls[0] as any;
     expect(url).toBe('https://routes.example.com/route');
     expect(JSON.parse(o.body)).toEqual({ locations: [{ lat: -34.9, lon: 138.6, heading: 12 }, { lat: -34.885, lon: 138.611 }], costing: 'auto', units: 'kilometers' });
@@ -145,7 +155,7 @@ describe('a trip being followed', () => {
   const L = require('expo-location');
   beforeEach(() => { L.watchPositionAsync = async () => ({ remove: () => {} }); });
   afterEach(() => endGuidance());
-  const go = (by: RouteProvider | null) => startGuidance({ name: 'Made-up Falls', to: TO }, plan().route, by, 0);
+  const go = (by: RouteProvider | null) => startGuidance({ name: 'Made-up Falls', to: TO }, plan().route, { by, auto: true, now: 0 });
 
   test('the buttons go while moving and come back after stopping', () => {
     go(null);
@@ -179,6 +189,158 @@ describe('a trip being followed', () => {
   });
 });
 
+describe('no reception on the way', () => {
+  const settle = () => new Promise((r) => setTimeout(r, 0));
+  const L = require('expo-location');
+  beforeEach(() => { L.watchPositionAsync = async () => ({ remove: () => {} }); });
+  afterEach(() => endGuidance());
+  const lost: LonLat = [138.6, -34.8895];
+  const away = (t: number): NavFix => ({ t, lonlat: [138.6, -34.886], acc: 8, speed: 0, heading: null });
+  const begin = (o: Parameters<typeof startGuidance>[2]) => { startGuidance({ name: 'Made-up Falls', to: TO }, plan().route, { now: 0, ...o }); for (const f of drive([P[0], P[1], [138.6, -34.886]])) onFix(f, f.t); };
+
+  test('on the route it goes on with no connection at all: turns, distance and arrival', async () => {
+    const f = ((globalThis as any).fetch = jest.fn(async () => { throw new Error('offline'); }));
+    startGuidance({ name: 'Made-up Falls', to: TO }, plan().route, { by: { name: 'x', route: async () => { throw new NoRoute('offline'); } }, auto: true, now: 0 });
+    const lines: string[] = []; let n = 0;
+    for (const x of drive(P)) { onFix(x, x.t); await settle(); if (guidance()!.lines > n) { n = guidance()!.lines; lines.push(guidance()!.line!); } }
+    expect(f).not.toHaveBeenCalled();
+    expect(guidance()!.view.phase).toBe('arrived');
+    expect(lines).toEqual([
+      'In 300 metres, turn right onto Pretend Street.', 'Turn right onto Pretend Street.',
+      'In 350 metres, at the roundabout, take exit 2 onto Invented Avenue.', 'At the roundabout, take exit 2 onto Invented Avenue.',
+      'In 300 metres, you arrive.', 'You’re at Made-up Falls',
+    ]);
+  });
+  test('off the route with none for an hour: it keeps trying, further apart, says so once, and works when it comes back', async () => {
+    let up = false; const asks: number[] = []; let now = 0;
+    const by: RouteProvider = { name: 'x', route: async (r) => { asks.push(now); if (!up) throw new NoRoute('offline'); return { ...plan().route, line: fine([r.from, [138.6, -34.88], [138.611, -34.88], TO]), distance: haversine(r.from, [138.6, -34.88]) + 1003 + 556, steps: [] }; } };
+    begin({ by, auto: true }); await settle();
+    const at = guidance()!.nav.fixAt!; asks.length = 0;
+    const said = new Set<string>();
+    for (now = at + 1000; now < at + 3_600_000; now += 1000) { onFix(away(now), now); if (asking() ) await settle(); said.add(guidance()!.line!); }
+    expect(guidance()).toMatchObject({ again: 'failed', offline: true });
+    expect(asks.length).toBeGreaterThan(10); expect(asks.length).toBeLessThan(20);
+    expect(asks[asks.length - 1] - asks[asks.length - 2]).toBeGreaterThanOrEqual(300_000);
+    expect([...said].filter((x) => /No reception/.test(x))).toHaveLength(1);
+    up = true;
+    for (const end = now + 400_000; now < end && guidance()!.view.phase === 'off'; now += 1000) { onFix(away(now), now); await settle(); }
+    expect(guidance()!.view.phase).toBe('following');
+    expect(guidance()!.line).toMatch(/^New route\./);
+  });
+  const asking = () => guidance()!.again === 'asking';
+  test('without a yes before leaving, nobody is told where the car is until the button', async () => {
+    const route = jest.fn(async (r: any) => ({ ...plan().route, line: fine([r.from, [138.6, -34.88], [138.611, -34.88], TO]), distance: haversine(r.from, [138.6, -34.88]) + 1003 + 556, steps: [] }));
+    begin({ by: { name: 'x', route } }); await settle();
+    const at = guidance()!.nav.fixAt!;
+    expect(guidance()!.view.phase).toBe('off'); expect(route).not.toHaveBeenCalled();
+    expect(guidance()!.line).toBe('You’re off the route. It’s still on the map.');
+    expect(canAsk(guidance()!, at + 120_000)).toBe(false); // the position is old
+    expect(canAsk(guidance()!, at)).toBe(true);
+    askAgain(at); await settle();
+    expect(route).toHaveBeenCalledTimes(1);
+    expect(guidance()!.view.phase).toBe('following');
+  });
+  test('finding the old road again by itself says so, and isn’t called a new route', async () => {
+    begin({ by: null });
+    const t = guidance()!.nav.fixAt!;
+    const said: string[] = [];
+    for (const f of drive([[138.605, -34.89], [138.608, -34.89]], t)) { onFix(f, f.t); said.push(guidance()!.line!); }
+    expect(guidance()!.view.phase).toBe('following');
+    expect(said.some((x) => /^Back on the route\./.test(x))).toBe(true); expect(said.join()).not.toMatch(/New route/);
+  });
+  test('a try with no connection doesn’t use one up', () => {
+    const s = unanswered(asked({ ...newNav(), phase: 'off', goodAt: 0 }, 0), 0);
+    expect(s).toMatchObject({ asks: [], missed: 1, retryAt: 15_000 });
+    expect(wantsRoute({ ...s, goodAt: 14_000 }, 14_000)).toBe(false); expect(wantsRoute({ ...s, goodAt: 15_000 }, 15_000)).toBe(true);
+  });
+});
+
+/**
+ * GPS in the form this app records it (seg, t, lat, lon, acc, speed: core/tripStory.ts), still made up:
+ * uneven gaps, a wait at lights with the position wandering, a tunnel, and a vague stretch.
+ */
+describe('a made-up drive in the recorder’s own format', () => {
+  const t0 = Date.UTC(2026, 11, 30, 1);
+  let seed = 7; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647 - 0.5);
+  const rows = (() => {
+    const out: { seg: number; t: number; lat: number; lon: number; acc: number; speed: number }[] = []; let t = t0;
+    drive(P).forEach((f, i) => {
+      t += i % 7 === 3 ? 3000 : 1000;
+      if (i > 90 && i < 118) return; // a tunnel
+      const vague = i > 125 && i < 132;
+      out.push({ seg: 0, t, lat: f.lonlat[1] + rnd() * (vague ? 2e-3 : 8e-5), lon: f.lonlat[0] + rnd() * (vague ? 2e-3 : 8e-5), acc: vague ? 90 : 9, speed: 15 });
+      if (i === 70) for (let k = 0; k < 40; k++) out.push({ seg: 0, t: (t += 1000), lat: f.lonlat[1] + rnd() * 2e-4, lon: f.lonlat[0] + rnd() * 2e-4, acc: 14, speed: 0.2 });
+    });
+    return out;
+  })();
+  test('never says off the route, says the signal went, and arrives', () => {
+    const p = plan(); let s = newNav(), h = heardNothing(); const phases = new Set<string>(), said: string[] = [];
+    let i = 0;
+    for (let now = t0; now <= rows[rows.length - 1].t; now += 1000) {
+      for (; i < rows.length && rows[i].t <= now; i++) { const r = rows[i]; s = stepNav(p, s, { t: r.t, lonlat: [r.lon, r.lat], acc: r.acc, speed: r.speed, heading: null }); phases.add(s.phase); }
+      const n = nextWords(viewNav(p, s, now), 15, h, { again: 'no', there: 'You’re there', auto: false, offline: false }); h = n.heard; if (n.text) said.push(n.text);
+    }
+    expect([...phases]).toEqual(['following', 'arrived']);
+    expect(said.filter((x) => /signal is weak/.test(x)).length).toBeGreaterThanOrEqual(1);
+    expect(said.filter((x) => /signal is weak/.test(x)).length).toBeLessThanOrEqual(2); // the tunnel, the vague stretch
+    expect(said.filter((x) => /GPS is back/.test(x)).length).toBeGreaterThanOrEqual(1);
+    expect(said[said.length - 1]).toBe('You’re there');
+    expect(new Set(said.filter((x) => /Pretend Street/.test(x))).size).toBe(2); // once early, once at the turn
+  });
+});
+
+describe('what a voice would say', () => {
+  const v = (o: any) => ({ phase: 'following', next: { turn: 'left', at: 5000, road: 'Pretend Street;B34' }, toNext: 1900, then: null, left: 9000, leftSec: 600, gps: 'good', age: 0, ahead: [], limit: null, ...o }) as any;
+  const o = { again: 'no' as const, there: 'There', auto: false, offline: false };
+  test('earlier when faster, each warning once', () => {
+    let h = heardNothing(); const said: string[] = [];
+    for (let d = 2500; d > 0; d -= 25) { const r = nextWords(v({ toNext: d }), 27, h, o); h = r.heard; if (r.text) said.push(r.text); }
+    expect(said).toEqual(['In 2 kilometres, turn left onto Pretend Street.', 'In 600 metres, turn left onto Pretend Street.', 'Turn left onto Pretend Street.']);
+    expect(warnAt(8)).toEqual({ far: 0, near: 176, now: 48 });
+  });
+  test('two turns close together are said together', () => {
+    expect(nextWords(v({ toNext: 150, then: { turn: 'right', at: 5080, road: 'Invented Avenue' } }), 10, heardNothing(), o).text).toBe('In 150 metres, turn left onto Pretend Street, then turn right onto Invented Avenue.');
+  });
+  test('whole words, never "m" or "km"', () => {
+    expect([40, 320, 960, 1400, 2100].map(spokenAway)).toEqual(['50 metres', '300 metres', '1 kilometre', '1.5 kilometres', '2 kilometres']);
+  });
+  test('in miles where the signs are', () => {
+    setUnits('mi');
+    expect([100, 805, 1609].map(spokenAway)).toEqual(['350 feet', '0.5 miles', '1 mile']); expect(limitWords(80)).toBe('50 mph');
+    setUnits('km');
+  });
+  test('weak GPS is said once, not every second, and no turn is called from an old position', () => {
+    let h = heardNothing(); const said: string[] = [];
+    for (let k = 0; k < 20; k++) { const r = nextWords(v({ toNext: 100, gps: 'stale' }), 15, h, o); h = r.heard; if (r.text) said.push(r.text); }
+    expect(said).toEqual(['The GPS signal is weak. Follow the road and its signs.']);
+  });
+});
+
+describe('what the map and road authorities say', () => {
+  test('a limit is shown only where the map has one and the position is good', () => {
+    const edges = [{ begin_shape_index: 0, end_shape_index: 10, speed_limit: 60 }, { begin_shape_index: 10, end_shape_index: 15 }, { begin_shape_index: 15, end_shape_index: 20, speed_limit: 'unlimited' }, { begin_shape_index: 20, end_shape_index: 25, speed_limit: 80 }, { begin_shape_index: 25, end_shape_index: 30, speed_limit: 80 }, { begin_shape_index: 28, end_shape_index: 99, speed_limit: 50 }];
+    const limits = readLimits({ units: 'kilometers', edges }, LINE);
+    expect(limits.map((l) => l.kmh)).toEqual([60, 80]);
+    const p = planOf({ ...plan().route, limits }, TO), all = drive(P), at = (n: number, wait = 0) => viewNav(p, run(p, all.slice(0, n)), all[n - 1].t + wait).limit;
+    expect([at(20), at(100), at(160)]).toEqual([60, null, 80]);
+    expect(at(20, 30_000)).toBeNull();
+    expect(readLimits(null, LINE)).toEqual([]);
+    expect(limitWords(80)).toBe('80 km/h');
+  });
+  test('unsealed roads, gates, tolls and ferries are told before leaving', () => {
+    const j = JSON.parse(JSON.stringify(ANSWER)); expect(factWords(readValhalla(j, 'x'))).toBeNull();
+    j.trip.legs[0].maneuvers[2].rough = true; j.trip.legs[0].maneuvers[3].ferry = true;
+    expect(factWords(readValhalla(j, 'x'))).toBe('Part of it is unsealed. It takes a ferry, says the map.');
+  });
+  test('a report shows its source and age, only ahead, and not once it is old', () => {
+    const now = 100 * 3_600_000, n = (y: number, at: number) => ({ kind: 'roadworks' as const, lonlat: [138.6, y] as LonLat, text: 'one lane closed', source: 'a made-up authority', at });
+    const p = planOf({ ...plan().route, notices: [n(-34.893, now - 40 * 60_000), n(-34.892, now - 7 * 3_600_000), n(-34.8995, now)] }, TO);
+    const s = run(p, drive(P).slice(0, 20)), v = viewNav(p, s, now);
+    expect(v.ahead).toHaveLength(1);
+    expect(noticeWords(v.ahead[0], now)).toBe('Roadworks in 500 m: one lane closed (a made-up authority, 40 min ago)');
+  });
+});
+
 describe('kept apart from everything else', () => {
   const read = (p: string) => fs.readFileSync(path.join(__dirname, '../../..', p), 'utf8');
   test('off unless a test build asks for it, and never in one for the stores', () => {
@@ -193,8 +355,12 @@ describe('kept apart from everything else', () => {
     for (const f of fs.readdirSync(path.join(__dirname, '../../app/nav'))) expect(closed).toContain(`name="nav/${f.replace('.tsx', '')}"`);
   });
   test('it never touches recording, and has no kind of notice for police or testing', () => {
-    const code = ['src/services/guidance.ts', 'src/services/routing.ts', 'src/core/navigation.ts', 'src/app/nav/preview.tsx', 'src/app/nav/guide.tsx'].map(read).join('\n');
+    const code = ['src/services/guidance.ts', 'src/services/routing.ts', 'src/core/navigation.ts', 'src/core/navVoice.ts', 'src/app/nav/preview.tsx', 'src/app/nav/guide.tsx'].map(read).join('\n');
     expect(code).not.toMatch(/services\/(tracking|autoTrack|startTrip|processing)|startRecording|stopRecording/);
     expect(/RoadNotice \{ kind: ([^;]+);/.exec(code)![1]).toBe("'congestion' | 'roadworks' | 'closure' | 'hazard'");
+    const said = code.replace(/\/\*[\s\S]*?\*\/|\/\/[^\n]*/g, '');
+    expect(said).not.toMatch(/police|camera|breath|checkpoint|\brbt\b|enforcement/i);
+    // the preview says who is told what, and looking for a new way by itself starts switched off
+    expect(read('src/app/nav/preview.tsx')).toMatch(/\[auto, setAuto\] = useState\(false\)/);
   });
 });

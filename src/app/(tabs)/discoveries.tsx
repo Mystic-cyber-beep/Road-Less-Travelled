@@ -64,11 +64,11 @@ export default function Discoveries() {
   const [loadingNear, setLoadingNear] = useState(false);
   const loadedAt = useRef(0);
 
-  const loadNearby = useCallback(async () => {
+  const loadNearby = useCallback(async (ask = false) => {
     if (Date.now() - loadedAt.current < 60_000 && near?.length) return;
     setLoadingNear(true);
     try {
-      const here = await getHere().catch(() => null);
+      const here = await getHere({ ask }).catch(() => null);
       const o = here ? { p: here, exact: true } : mapState.zoom >= 9 ? { p: mapState.center, exact: false } : null;
       setOrigin(o);
       if (!o) return;
@@ -145,7 +145,7 @@ export default function Discoveries() {
               <View style={{ marginTop: 16 }}><Segmented<Tab> options={tabs} value={tab} onChange={setTab} /></View>
             </ScreenHeader>
             {tab === 'community' ? <CommunityHeader f={feedF} setF={setFeedF} /> : null}
-            {tab === 'nearby' ? <DiscoverChoices origin={origin?.p ?? null} open={browse} onOpen={() => setBrowse((v) => !v)} onSave={addHere} /> : null}
+            {tab === 'nearby' ? <DiscoverChoices origin={origin?.p ?? null} open={browse} onOpen={() => { if (!browse && !origin) loadNearby(true); setBrowse((v) => !v); }} onSave={addHere} /> : null}
             {tab === 'wish' ? (
               <Pressable onPress={() => router.dismissTo('/boards')} accessibilityRole="button" style={{ marginHorizontal: 16, flexDirection: 'row', alignItems: 'center', gap: 10, padding: 12, borderRadius: radius.md, backgroundColor: t.card, borderWidth: 1, borderColor: t.cta }}>
                 <Ionicons name="pin" size={20} color={t.accent} />

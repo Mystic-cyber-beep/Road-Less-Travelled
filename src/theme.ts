@@ -2,10 +2,7 @@ import { useColorScheme } from 'react-native';
 import { useApp } from './state/store';
 
 /** Free OpenStreetMap vector maps from OpenFreeMap (no key, worldwide coverage). */
-export const MAP_STYLES = {
-  light: 'https://tiles.openfreemap.org/styles/liberty',
-  dark: 'https://tiles.openfreemap.org/styles/dark',
-} as const;
+export const MAP_STYLE_DAY = 'https://tiles.openfreemap.org/styles/liberty';
 export const MAP_STYLE_FALLBACK = 'https://tiles.openfreemap.org/styles/positron';
 
 /** Road colours people can pick from: bright, distinct, readable on light and dark maps. */
@@ -144,24 +141,43 @@ const dark: Theme = {
 };
 
 /**
- * Optional colour palettes (Profile → Appearance, founder-approved 27 Dec; the four brighter ones 30 Dec). Forest is the brand and the
+ * Optional colour palettes (Profile → Appearance, founder-approved 27 Dec; the four brighter ones and the three bold ones 30 Dec. The bold three match
+ * the poster maps in core/posterMap.ts. The earlier Red Earth is now called Ochre and looks the same, so nobody's choice changed). Forest is the brand and the
  * default for everyone; the others recolour the same semantic tokens (header band, buttons, calls to
  * action, paper tones) and nothing else: the logo, type, layout, map road and purpose colours, recording
  * red and real photos stay as they are. Each palette has a light and a dark set (contrast tested).
  */
-export type PaletteId = 'forest' | 'coastal' | 'outback' | 'sunset' | 'rainforest' | 'reef' | 'redearth' | 'goldenhour';
+export type PaletteId = 'forest' | 'coastal' | 'outback' | 'sunset' | 'rainforest' | 'reef' | 'redearth' | 'goldenhour' | 'earth' | 'gulf' | 'afterdark';
 export const PALETTES: { id: PaletteId; name: string; blurb: string }[] = [
   { id: 'forest', name: 'Forest', blurb: 'The original: forest, ivory and amber' },
+  { id: 'earth', name: 'Red Earth', blurb: 'Bold: red ground and warm cream' },
+  { id: 'gulf', name: 'Gulf', blurb: 'Bold: deep blue-green, sand and red' },
+  { id: 'afterdark', name: 'After dark', blurb: 'Bold: night forest and gold. Always dark' },
   { id: 'coastal', name: 'Coastal', blurb: 'Ocean blue and sand' },
   { id: 'outback', name: 'Outback', blurb: 'Terracotta and warm gold' },
   { id: 'sunset', name: 'Sunset', blurb: 'Plum and burnt orange' },
   { id: 'rainforest', name: 'Rainforest', blurb: 'Bright: fern green and gold' },
   { id: 'reef', name: 'Reef', blurb: 'Bright: turquoise and coral' },
-  { id: 'redearth', name: 'Red Earth', blurb: 'Bright: ochre and gold' },
+  { id: 'redearth', name: 'Ochre', blurb: 'Bright: ochre and gold' },
   { id: 'goldenhour', name: 'Golden Hour', blurb: 'Bright: pink, violet and gold' },
 ];
 
+const AFTER_DARK: Partial<Theme> = { bg: '#0A1F19', card: '#123029', cardAlt: '#1C4237', text: '#F1F6EA', muted: '#A9C4B6', tabInactive: '#D5E5DA', border: '#275046',
+  primary: '#FFC24A', primaryText: '#1C2B22', accent: '#FFC24A', paper: '#0F2A24', contour: '#5B8A78', header: '#14332B', headerText: '#F1F6EA', headerMuted: '#BCD3C5',
+  cta: '#FFC24A', ctaText: '#1C2B22', accentText: '#FFD27A', sage: '#8DBFA6', overlay: 'rgba(18,48,41,0.96)' };
+/** These are dark whatever the light or dark setting says. */
+export const ALWAYS_DARK: readonly string[] = ['afterdark'];
+
 const VARIANTS: Record<Exclude<PaletteId, 'forest'>, { light: Partial<Theme>; dark: Partial<Theme> }> = {
+  earth: {
+    light: { bg: '#FFF1DC', card: '#FFFAF1', cardAlt: '#F8E0C2', text: '#33120A', muted: '#71473A', tabInactive: '#5C3526', border: '#EBCFB0', primary: '#A5341A', primaryText: '#FFFFFF', accent: '#C9482C', paper: '#FBE6CB', contour: '#B98563', header: '#BF4128', headerText: '#FFF3DE', headerMuted: '#FFF0D8', cta: '#C2411F', ctaText: '#FFFFFF', accentText: '#9A3412', sage: '#F5B183', shadow: '#33120A' },
+    dark: { bg: '#24100A', card: '#381A10', cardAlt: '#4D2518', text: '#FFF1DC', muted: '#E0BBA4', tabInactive: '#F2DCC6', border: '#5E301F', primary: '#FFA17C', primaryText: '#33120A', accent: '#FFB08A', paper: '#381A10', contour: '#B4775A', header: '#A9361E', headerText: '#FFF3DE', headerMuted: '#FFEBD3', cta: '#FFF1DC', ctaText: '#8E2A14', accentText: '#FFC2A0', sage: '#F5B183', overlay: 'rgba(56,26,16,0.96)' },
+  },
+  gulf: {
+    light: { bg: '#FFF8E8', card: '#FFFFFF', cardAlt: '#F1E6CB', text: '#0E3438', muted: '#42626A', tabInactive: '#2C4D52', border: '#E3D6B4', primary: '#0A6A75', primaryText: '#FFFFFF', accent: '#D43516', paper: '#F7ECCF', contour: '#7FA9A6', header: '#0A7A87', headerText: '#FFFFFF', headerMuted: '#F2FFFC', cta: '#D43516', ctaText: '#FFFFFF', accentText: '#A92C10', sage: '#BFE6E0', shadow: '#0E3438' },
+    dark: { bg: '#062A30', card: '#0C3A42', cardAlt: '#144C56', text: '#FFF8E8', muted: '#A9CFD0', tabInactive: '#D8EEEC', border: '#1F5F69', primary: '#7CD3CF', primaryText: '#06282D', accent: '#FF7A5C', paper: '#0C3A42', contour: '#4E9DA9', header: '#0A6F7B', headerText: '#FFFFFF', headerMuted: '#E6F9F7', cta: '#FF7A5C', ctaText: '#2E0B03', accentText: '#FFB8A2', sage: '#A8DED8', overlay: 'rgba(12,58,66,0.96)' },
+  },
+  afterdark: { light: AFTER_DARK, dark: AFTER_DARK },
   coastal: {
     light: { bg: '#F6F1E7', card: '#FFFDF8', cardAlt: '#E9E2D2', text: '#1F2D36', muted: '#56656E', tabInactive: '#38474F', border: '#DED6C4',
       primary: '#1E4E6B', primaryText: '#F6F1E7', accent: '#D9A441', paper: '#E8E0CD', contour: '#7F8A8C', header: '#1E4E6B', headerText: '#F6F1E7',
@@ -206,10 +222,16 @@ const VARIANTS: Record<Exclude<PaletteId, 'forest'>, { light: Partial<Theme>; da
 
 /** The full token set for a palette in light or dark (unknown ids fall back to Forest). */
 export function themeFor(palette: PaletteId | string | undefined, isDark: boolean): Theme {
-  const base = isDark ? dark : light;
+  const base = isDark || ALWAYS_DARK.includes(palette ?? '') ? dark : light;
   const v = VARIANTS[palette as Exclude<PaletteId, 'forest'>];
   return v ? { ...base, ...(isDark ? v.dark : v.light) } : base;
 }
+
+/**
+ * The big lettering (Overpass 900, assets/fonts): headings, big numbers and buttons. It is already as heavy as it
+ * goes: never give it a fontWeight as well, or Android draws it twice.
+ */
+export const BIG_FONT = 'Overpass_900Black';
 
 const cache = new Map<string, Theme>();
 export function useTheme(): Theme {
@@ -223,7 +245,7 @@ export function useTheme(): Theme {
   return th;
 }
 
-export const radius = { sm: 10, md: 16, lg: 22, pill: 999 };
+export const radius = { sm: 12, md: 16, lg: 22, pill: 999 };
 export const space = (n: number) => n * 4;
 
 export function cardShadow(t: Theme) {

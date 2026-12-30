@@ -25,7 +25,7 @@ describe('find somewhere nearby', () => {
     }
     for (const g of r.longer) { expect(g.fit.totalMin).toBeGreaterThan(60); expect(g.verdict).not.toBe('unverified'); }
   });
-  test.each([['Nantucket', [-70.0995, 41.2835]], ['Marrakech', [-7.9811, 31.6295]], ['Cairo', [31.2357, 30.0444]]] as [string, LonLat][])('%s has no catalogue yet: an honest empty answer, no error', async (_n, at) => {
+  test.each([['Burlington, Vermont', [-73.2121, 44.4759]], ['Agadir', [-9.5981, 30.4278]], ['Aswan', [32.8998, 24.0889]]] as [string, LonLat][])('%s has no catalogue yet: an honest empty answer, no error', async (_n, at) => {
     expect(await gemsNear(at, 120, none)).toMatchObject({ gems: [], longer: [] });
   });
 });

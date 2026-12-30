@@ -75,6 +75,8 @@ export interface AppState {
   themePref: 'system' | 'light' | 'dark';
   /** Colour palette (theme.ts PALETTES); Forest unless the person picks another. */
   palette: import('../theme').PaletteId;
+  /** Maps for day or night, apart from the app's own appearance (services/mapStyle.ts); follows the app unless chosen. */
+  mapPref: import('../services/mapStyle').MapPref;
   viewMode: ViewMode;
   /** The live map's time filter (core/mapRange.ts): all time, or one day / period. Not stored. */
   mapRange: import('../core/mapRange').MapRange;
@@ -133,6 +135,7 @@ export const store = new Store<AppState>({
   dataVersion: 0,
   themePref: 'system',
   palette: 'forest',
+  mapPref: 'auto',
   wandererPreview: false,
   entitlement: null,
   purposePrefs: { workPrivate: true },

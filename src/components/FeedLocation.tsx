@@ -1,14 +1,18 @@
 import { Ionicons } from '@expo/vector-icons';
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, FlatList, Keyboard, Modal, Pressable, TextInput, View } from 'react-native';
-import { recentFeedPlaces, rememberFeedPlace, searchFeedPlaces } from '../services/feedPlaces';
+import { usePlaceSearch } from '../hooks/usePlaceSearch';
+import { asFeedPlace, feedLookUp, recentFeedPlaces, rememberFeedPlace } from '../services/feedPlaces';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { FeedPlace, FeedScope, RegionNode, allCountries, placeOptions, regionShortcuts, scopeFromKey, scopeKey } from '../core/postRegions';
+import { Place as Found } from '../services/geocode';
 import { radius, useTheme } from '../theme';
 import { called } from '../core/placeMatch';
-import { spellingsFor } from '../core/townNames';
 import { SearchHelp } from './SearchHelp';
 import { Input, Row, T } from './ui';
+
+/** The map's results that can be a destination for the feed, each name and region once. */
+const destinations = (list: Found[]) => { const seen = new Set<string>(); return list.filter((p) => { const f = asFeedPlace(p), k = f && `${f.name}|${f.sub}`; return !!k && !seen.has(k) && !!seen.add(k); }); };
 
 const NEARBY_KM = [25, 50, 100, 250];
 
@@ -27,7 +31,7 @@ export function FeedLocationPicker({ visible, scope, nodes, countries, onPick, o
   const [at, setAt] = useState<string | null>(null);
   const node = at ? nodes.get(at) : null;
   const rows = useMemo(() => {
-    if (q.trim()) return placeOptions(nodes, q).map((o) => ({ key: o.key, name: o.name, sub: o.sub, count: o.count, drill: false }));
+    if (q.trim()) return placeOptions(nodes, q, 60, true).map((o) => ({ key: o.key, name: o.name, sub: o.sub, count: o.count, drill: false }));
     const keys = node ? node.children : countries;
     const withPosts = keys.map((k) => nodes.get(k)!).filter(Boolean).sort((a, b) => b.count - a.count || a.name.localeCompare(b.name))
       .map((n) => ({ key: n.key, name: n.name, sub: n.level === 'country' ? 'Country' : n.level === 'admin' ? 'State, province or region' : 'Destination', count: n.count, drill: n.children.length > 0 }));
@@ -85,7 +89,7 @@ export function FeedLocationPicker({ visible, scope, nodes, countries, onPick, o
           ) : at && !q && node ? (
             <Row_ icon="albums-outline" title={`All of ${node.name}`} count={node.count} on={current === node.key} onPress={() => pick(scopeFromKey(node.key))} label={`Show all of ${node.name}`} />
           ) : undefined}
-          ListEmptyComponent={<T variant="small" style={{ paddingVertical: 12 }}>{q ? 'No country, region or destination with that name yet. Try another spelling.' : 'No posts with a known region yet.'}</T>}
+          ListEmptyComponent={<T variant="small" style={{ paddingVertical: 12 }}>{q ? 'No country, region or destination with that name. Check the spelling, or close this and search any place in the bar above.' : 'No posts with a known region yet.'}</T>}
           renderItem={({ item }) => item.key === '__all' ? <T variant="eyebrow" style={{ marginTop: 14 }}>All countries and territories</T> : (
             <Row_ icon={item.drill ? 'folder-open-outline' : 'location-outline'} title={item.name} sub={item.sub} count={item.count} on={current === item.key} drill={item.drill}
               onPress={() => (item.drill ? setAt(item.key) : pick(scopeFromKey(item.key)))} label={item.drill ? `${item.name}: choose a region` : `Show posts from ${item.name}`} />
@@ -107,30 +111,13 @@ export function FeedSearch({ scope, crumbs, count, nodes, onChange, onBrowse }: 
 }) {
   const t = useTheme();
   const [q, setQ] = useState('');
-  const [found, setFound] = useState<FeedPlace[]>([]);
-  const [state, setState] = useState<'idle' | 'busy' | 'offline'>('idle');
   const [recent, setRecent] = useState<FeedPlace[]>([]);
-  const [retry, setRetry] = useState(0);
-  const seq = useRef(0), pressed = useRef(false);
   useEffect(() => { recentFeedPlaces().then(setRecent).catch(() => {}); }, [scope]);
-  useEffect(() => {
-    const text = q.trim();
-    if (text.length < 2) { setFound([]); setState('idle'); return; }
-    const my = ++seq.current;
-    setState('busy');
-    const now = pressed.current;
-    pressed.current = false;
-    const timer = setTimeout(() => {
-      searchFeedPlaces(text, undefined, { pressed: now })
-        .then((r) => { if (my === seq.current) { setFound(r); setState('idle'); } })
-        .catch(() => { if (my === seq.current) { setFound([]); setState('offline'); } });
-    }, now ? 0 : 400);
-    return () => clearTimeout(timer);
-  }, [q, retry]);
-  const press = () => { pressed.current = true; setRetry((n) => n + 1); };
   const local = useMemo(() => (q.trim() ? placeOptions(nodes, q, 6) : []), [q, nodes]);
-  // found, but not under the name typed: ask, rather than leave it looking like the answer
-  const sure = useMemo(() => called(q, [...found, ...local].map((x) => x.name)), [q, found, local]);
+  // the same search as everywhere else, except that it never says where the person is
+  const search = usePlaceSearch(q, { ask: feedLookUp, tidy: destinations, mine: (p) => !!asFeedPlace(p), known: called(q, local.map((o) => o.name)) });
+  const { state } = search;
+  const found = search.found.list.slice(0, 10).flatMap((p) => { const f = asFeedPlace(p); return f ? [{ f, saved: !!p.saved }] : []; });
   const choose = (s: FeedScope) => {
     Keyboard.dismiss(); // or it stays up over the posts
     onChange(s); setQ('');
@@ -160,7 +147,7 @@ export function FeedSearch({ scope, crumbs, count, nodes, onChange, onBrowse }: 
     <View style={{ gap: 8 }}>
       <View style={{ marginHorizontal: 16, flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 14, minHeight: 50, borderRadius: radius.pill, backgroundColor: t.card, borderWidth: 1.5, borderColor: typing ? t.primary : t.border }}>
         <Ionicons name="search" size={20} color={t.muted} />
-        <TextInput value={q} onChangeText={setQ} placeholder="Search any place" placeholderTextColor={t.muted} autoCorrect={false} autoComplete="off" spellCheck={false} returnKeyType="search" onSubmitEditing={press}
+        <TextInput value={q} onChangeText={setQ} placeholder="Search any place" placeholderTextColor={t.muted} autoCorrect={false} autoComplete="off" spellCheck={false} returnKeyType="search" onSubmitEditing={search.press}
           accessibilityLabel="Search any place, city or country" style={{ flex: 1, minWidth: 0, fontSize: 16, color: t.text, paddingVertical: 10 }} maxFontSizeMultiplier={1.4} />
         {state === 'busy' ? <ActivityIndicator color={t.primary} /> : null}
         {typing ? (
@@ -169,14 +156,11 @@ export function FeedSearch({ scope, crumbs, count, nodes, onChange, onBrowse }: 
       </View>
       {typing ? (
         <View style={{ marginHorizontal: 16, paddingHorizontal: 10, paddingVertical: 4, borderRadius: radius.md, backgroundColor: t.card, borderWidth: 1, borderColor: t.border }}>
-          <SearchHelp offline={state === 'offline'} onRetry={press} onSpelling={(x) => { setQ(x); press(); }}
-            spellings={state === 'idle' && !sure ? spellingsFor(q).filter((x) => !called(x, found.map((f) => f.name))) : []}
-            note={state === 'offline' ? 'Can’t reach the map search. Countries and places that already have posts still work.'
-              : state !== 'idle' || q.trim().length < 2 || sure ? null
-                : found.length || local.length ? `Nothing called exactly “${q.trim()}”. Is it one of these?` : 'No place with that name found. Try another spelling, or add the country.'} />
+          <SearchHelp offline={state === 'offline'} onRetry={search.press} onSpelling={(x) => { setQ(x); search.press(); }} spellings={search.found.spellings}
+            note={state === 'offline' && local.length && !found.length ? 'Can’t reach the map search. These come from posts and countries already on this phone.' : search.note && local.length && state === 'done' ? `Nothing called exactly “${q.trim()}”. Is it one of these?` : search.note} />
           {local.map((o) => row(`l:${o.key}`, o.level === 'country' ? 'flag-outline' : 'albums-outline', o.name, o.sub, () => choose(scopeFromKey(o.key)), o.count))}
-          {found.filter((f) => !local.some((o) => o.name === f.name && o.level === 'country' && f.level === 'country'))
-            .map((f) => row(`f:${f.name}|${f.sub}|${f.lonlat.join(',')}`, f.level === 'country' ? 'flag-outline' : f.level === 'admin' ? 'map-outline' : 'location-outline', f.name, f.sub, () => choose(f)))}
+          {found.filter(({ f }) => !local.some((o) => o.name === f.name && o.level === 'country' && f.level === 'country'))
+            .map(({ f, saved }) => row(`f:${f.name}|${f.sub}|${f.lonlat.join(',')}`, saved ? 'bookmark-outline' : f.level === 'country' ? 'flag-outline' : f.level === 'admin' ? 'map-outline' : 'location-outline', f.name, saved ? ['In My Pins', f.sub].filter(Boolean).join(' · ') : f.sub, () => { if (!search.justChanged()) choose(f); }))}
           {state === 'busy' && !found.length ? <T variant="small" style={{ paddingVertical: 10 }}>Searching the map…</T> : null}
           <T variant="small" color={t.muted} style={{ paddingVertical: 6 }}>Places from OpenStreetMap. Only what you type is sent to the map search, never your location.</T>
         </View>

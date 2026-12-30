@@ -62,7 +62,7 @@ export function PlacePhoto({ place, width, height, onPress, onLongPress, onlyPho
         </Pressable>
       ) : (
         <View pointerEvents="none" style={{ position: 'absolute', right: 10, bottom: 8 }}>
-          <T cap={1.5} style={{ color: '#ffffffcc', fontSize: 10, fontWeight: '700' }}>ILLUSTRATION</T>
+          <T cap={1.5} style={{ color: '#ffffffcc', fontSize: 10, fontWeight: '700' }}>Illustration</T>
         </View>
       )}
     </View>
@@ -84,12 +84,12 @@ function CompactPlaceCard({ place, width, height, radius, sub, generic, onPress,
         <View style={{ width: 26, height: 26, borderRadius: 13, backgroundColor: k.color, alignItems: 'center', justifyContent: 'center' }}>
           <Ionicons name={k.icon as any} size={14} color="#fff" />
         </View>
-        <T cap={1.25} style={{ color: '#E8C46A', fontSize: 10.5, fontWeight: '800', letterSpacing: 0.6 }} numberOfLines={1}>{k.label.toUpperCase()}</T>
+        <T cap={1.25} style={{ color: '#E8C46A', fontSize: 10.5, fontWeight: '800' }} numberOfLines={1}>{k.label}</T>
       </View>
       <View style={{ gap: 2 }}>
         <T style={{ color: '#fff', fontFamily: 'Barlow_700Bold', fontSize: width < 200 ? 15 : 19, lineHeight: width < 200 ? 18 : 23 }} cap={1.2} numberOfLines={3}>{place.name ?? 'Saved place'}</T>
         {sub ? <T cap={1.25} style={{ color: '#D9D4C7', fontSize: 11 }} numberOfLines={1}>{sub}</T> : null}
-        <T cap={1.25} style={{ color: '#B9B4A8', fontSize: 9.5, fontWeight: '700' }}>NO PHOTO YET</T>
+        <T cap={1.25} style={{ color: '#B9B4A8', fontSize: 9.5, fontWeight: '700' }}>No photo yet</T>
       </View>
     </Pressable>
   );

@@ -1,6 +1,6 @@
 import { Platform, PermissionsAndroid } from 'react-native';
-import { motionAvailable, motionPermission, startMotion, stopMotion, motionEventsRaw } from '../../modules/rlt-motion';
-import { parseMotionEvents, newWakeUps, lastMovementStart, MotionEvent } from '../core/motion';
+import { motionAvailable, motionPermission, startMotion, stopMotion, motionEventsRaw, appExitsRaw } from '../../modules/rlt-motion';
+import { exitReason, parseMotionEvents, newWakeUps, lastMovementStart, MotionEvent } from '../core/motion';
 import { kvGet, kvSet } from '../data/db';
 
 /**
@@ -39,10 +39,13 @@ export const lastMotion = () => lastMovementStart(motionEvents());
 
 const SEEN = 'auto:motionSeen';
 /** Native wake-ups since the app last looked, to show in the automatic-recording log. */
-export async function takeWakeUps(): Promise<{ t: number; why: string }[]> {
+export async function takeWakeUps(): Promise<{ t: number; why: string; ok: boolean }[]> {
   if (!motionSupported()) return [];
   const since = await kvGet<number>(SEEN, 0);
   const xs = newWakeUps(motionEvents(), since);
   if (xs.length) await kvSet(SEEN, xs[xs.length - 1].t);
   return xs;
 }
+
+/** When and why Android last ended the app in a stretch of time, if it says. */
+export const closedBetween = (from: number, to: number) => (Platform.OS === 'android' ? exitReason(appExitsRaw(), from, to) : null);

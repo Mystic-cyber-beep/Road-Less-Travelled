@@ -16,6 +16,11 @@ let paused = 0;
 let pausedFrom: number | null = null;
 /** what the counter said and when, about every 5 s: a walk that ended earlier than now has its own count */
 let seen: { t: number; n: number }[] = [];
+/** the phone says when each step was taken (Android, patches/expo-sensors), not only when it told us */
+let timed = false;
+/** Phones report steps up to about 10 s late, so a finished walk is counted once more after this long. */
+export const LATE = { ms: 12_000 };
+let late: { id: string; run: () => void; timer: ReturnType<typeof setTimeout> } | null = null;
 
 function pedometer(): typeof import('expo-sensors').Pedometer | null {
   try {
@@ -56,15 +61,18 @@ export async function beginStepCount(journeyId: string) {
   if (Platform.OS !== 'android' || !(await stepsEnabled())) return;
   const P = pedometer();
   if (!P) return;
-  sub?.remove();
+  countLateNow(); // the walk before this one has had what it will get
+  sub?.remove(); // first: the phone counts from nought again only when nobody else is listening
   count = 0;
   paused = 0;
   pausedFrom = null;
   seen = [];
+  timed = false;
   watching = journeyId;
-  sub = P.watchStepCount((r) => {
+  sub = P.watchStepCount((r: { steps: number; t?: number }) => {
     count = r.steps;
-    const now = { t: Date.now(), n: count };
+    if (r.t) timed = true;
+    const now = { t: Math.min(r.t ?? Infinity, Date.now()), n: count };
     if (seen.length > 1 && now.t - seen[seen.length - 2].t < 5000) seen[seen.length - 1] = now;
     else seen.push(now);
   });
@@ -72,6 +80,7 @@ export async function beginStepCount(journeyId: string) {
 
 /** Stop counting without keeping anything (a drive, or a discarded trip). */
 export function dropStepCount(journeyId: string) {
+  if (late?.id === journeyId) { clearTimeout(late.timer); late = null; }
   if (watching !== journeyId) return;
   sub?.remove();
   sub = null;
@@ -83,6 +92,25 @@ function countedBy(endedAt: number): number {
   if (pausedFrom != null) return pausedFrom - paused; // finished while paused
   if (Date.now() - endedAt < 60_000) return count - paused;
   return Math.max(0, ([...seen].reverse().find((s) => s.t <= endedAt)?.n ?? 0) - paused);
+}
+
+/** Steps taken by a moment. When one report covers it, the report's steps are shared out by time (a few steps at most). */
+function takenBy(at: number): number {
+  let a = { t: -Infinity, n: 0 };
+  for (const b of seen) {
+    if (b.t > at) return b.t - a.t <= 15_000 ? Math.round(a.n + ((b.n - a.n) * (at - a.t)) / (b.t - a.t)) : a.n;
+    a = b;
+  }
+  return a.n;
+}
+
+/** Count a finished walk's last steps now instead of waiting for them. */
+function countLateNow() {
+  const l = late;
+  if (!l) return;
+  clearTimeout(l.timer);
+  late = null;
+  l.run();
 }
 
 /** Paused or carrying on: steps in between don't belong to the walk. */
@@ -104,23 +132,45 @@ export function activeSpans(from: number, to: number, breaks: { from: number; to
   return out;
 }
 
-/** Steps for a finished walk, or null when the phone couldn't count them reliably. */
-export async function endStepCount(journeyId: string, startedAt: number, endedAt: number, breaks: { from: number; to: number }[] = []): Promise<number | null> {
-  const counted = watching === journeyId ? countedBy(endedAt) : null;
-  sub?.remove();
-  sub = null;
+/**
+ * Steps for a finished walk, or null when the phone couldn't count them reliably. `more` is called a few
+ * seconds later if the phone then reports steps taken before the end (never ones taken after it).
+ */
+export async function endStepCount(
+  journeyId: string, startedAt: number, endedAt: number, breaks: { from: number; to: number }[] = [], more?: (steps: number) => void,
+): Promise<number | null> {
+  const spans = activeSpans(startedAt, endedAt, breaks);
+  const mine = watching === journeyId;
+  const listening = mine ? sub : null;
+  const total = () => spans.reduce((n, [a, b]) => n + Math.max(0, takenBy(b) - takenBy(a)), 0);
+  const counted = !mine ? null : timed ? total() : countedBy(endedAt);
   watching = null;
-  if (!(await stepsEnabled())) return null;
+  const stop = () => { listening?.remove(); if (sub === listening) sub = null; };
+  if (!mine) { sub?.remove(); sub = null; }
+  const again = (run: () => void) => {
+    countLateNow();
+    const timer = setTimeout(countLateNow, LATE.ms);
+    (timer as any).unref?.();
+    late = { id: journeyId, run, timer };
+  };
+  if (mine && timed && more) again(() => { const n = total(); stop(); if (n > (counted ?? 0)) more(n); });
+  else stop();
+  if (!(await stepsEnabled())) { dropStepCount(journeyId); stop(); return null; }
   if (Platform.OS === 'ios') {
     const P = pedometer();
     if (!P) return null;
-    let n = 0;
-    for (const [a, b] of activeSpans(startedAt, endedAt, breaks)) {
-      const r = await P.getStepCountAsync(new Date(a), new Date(b)).catch(() => null);
-      if (!r) return null; // part of the walk couldn't be read: no number rather than a wrong one
-      n += r.steps;
-    }
-    return n || null;
+    const read = async () => {
+      let n = 0;
+      for (const [a, b] of spans) {
+        const r = await P.getStepCountAsync(new Date(a), new Date(b)).catch(() => null);
+        if (!r) return null; // part of the walk couldn't be read: no number rather than a wrong one
+        n += r.steps;
+      }
+      return n || null;
+    };
+    const first = await read();
+    if (more) again(() => { read().then((n) => { if (n && n > (first ?? 0)) more(n); }).catch(() => {}); });
+    return first;
   }
   // a sensor that never reported isn't "0 steps"
   return counted || null;

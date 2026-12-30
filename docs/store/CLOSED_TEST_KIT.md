@@ -83,6 +83,9 @@ Closed testing › Testers. Never in this repository, an AI chat or a shared she
 **Anyone with the old downloaded app must not uninstall it** to join: that deletes their trips. Leave them out until
 the move is proven (`docs/RELEASE_SIGNING.md`).
 
+**Then give them** the one-page `TESTER_WELCOME.md`: what to try, and how to report a problem without saying where
+they were. **Keep count** in a private copy of `TESTER_TALLY.csv`.
+
 ## What to expect of people
 | When | Ask |
 |---|---|

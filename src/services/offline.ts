@@ -4,13 +4,14 @@ import { tilesForBBox } from '../core/roads';
 import { getDb, kvGet, kvSet, uuid } from '../data/db';
 import { store } from '../state/store';
 import { downloadPlacesPack } from './places';
-import { MAP_STYLES } from '../theme';
+import { MAP_STYLE_DAY } from '../theme';
 import { PRIORITY, ensureTiles } from './roadData';
 
 /**
- * Offline regions for travel without reception: map imagery (vector tiles, both light and
- * dark styles) via MapLibre's offline packs, plus the road network used for matching,
- * Surprise Me and exploration routes.
+ * Offline regions for travel without reception: map imagery (vector tiles) via MapLibre's offline
+ * packs, plus the road network used for matching, Surprise Me and exploration routes. One pack does
+ * for day and night: the night map is in the app and uses the day map's tiles (services/mapStyle.ts).
+ * Areas saved by older versions also have a 'dark' pack; it stays until the area is deleted.
  */
 export interface OfflineRegion {
   id: string;
@@ -64,18 +65,14 @@ export async function downloadRegion(name: string, bbox: BBox): Promise<string> 
   );
   emit();
   const bounds: [number, number, number, number] = [bbox.minLon, bbox.minLat, bbox.maxLon, bbox.maxLat];
-  for (const [variant, style] of Object.entries(MAP_STYLES)) {
-    OfflineManager.createPack(
-      { mapStyle: style, bounds, minZoom: 5, maxZoom: 14, metadata: { name, regionId: id, variant } },
-      (_pack, status) => {
-        if (variant === 'light') {
-          mapProgress.set(id, status.percentage);
-          emit();
-        }
-      },
-      () => {},
-    ).catch(() => {});
-  }
+  OfflineManager.createPack(
+    { mapStyle: MAP_STYLE_DAY, bounds, minZoom: 5, maxZoom: 14, metadata: { name, regionId: id, variant: 'light' } },
+    (_pack, status) => {
+      mapProgress.set(id, status.percentage);
+      emit();
+    },
+    () => {},
+  ).catch(() => {});
   // road data in 4x4 tile blocks (rural areas are small); runs in the background
   ensureTiles(tiles, async (done) => {
     await db.runAsync('UPDATE offline_regions SET road_tiles_done = ? WHERE id = ?', done, id);

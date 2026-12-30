@@ -4,7 +4,7 @@ import { Place, THEMED_KINDS, mergeSamePlaces, whyGo } from '../core/places';
 import { Verdict } from '../core/verification';
 import { Fit, gemFit } from '../core/gemFit';
 import { kvGet, kvSet } from '../data/db';
-import { asPlace, catalogueIn, catalogueSameAs, visitNote, visitWalk } from './catalogue';
+import { asPlace, catalogueIn, catalogueSameAs, visitNote, visitStay, visitWalk } from './catalogue';
 import { curatedFor, arrivalFor, curatedNear, plannerNote } from './curation';
 import { scenicPlaces } from './outings';
 import { boxAround } from './places';
@@ -59,18 +59,20 @@ export async function gemsNear(here: LonLat, minutes: number, exclude: { ids: Se
     if (v === 'unverified') { if (haversine(here, p.lonlat) < 25_000) unverifiedNearby++; continue; }
     if (v === 'rejected') continue;
     if (exclude.ids.has(p.id) || exclude.visited.some((ll) => haversine(ll, p.lonlat) < 250)) { been++; continue; }
-    const leg = legEstimate(here, p.lonlat);
+    // the drive goes to the checked car park when there is one, which can be well away from the middle of a big park
+    const own = arrivalFor(p);
+    const arr = own && (vehicle === '4wd' || own.vehicle === '2wd') ? own : null;
+    const leg = legEstimate(here, arr?.lonlat ?? p.lonlat);
     // where you already are is no outing, but a scenic drive can start on the doorstep
-    if (!p.route && haversine(here, p.lonlat) < 500) continue;
+    // (a place whose official page was read is worth naming even round the corner)
+    if (!p.route && haversine(here, p.lonlat) < (catalogueSameAs(p)?.evidence.pick?.page ? 150 : 500)) continue;
     const cur = curatedFor(p);
     const note = cur ? plannerNote(cur) : null;
     // a scenic drive: to its start, along the road, and home from where it ends
     const road = p.route ? { driveMin: (leg.min + legEstimate(p.route.to, here).min) / 2, routeMin: scenicMin(p.route.km) } : null;
-    const fit = gemFit({ driveMin: leg.min, routed: false, kind: p.kind, ...road, walkMin: cur ? cur.curation.walk?.min : visitWalk(p), access: cur?.curation.access, vehicle }, minutes);
+    const fit = gemFit({ driveMin: leg.min, routed: false, kind: p.kind, ...road, walkMin: cur ? cur.curation.walk?.min : visitWalk(p), stayMin: cur ? undefined : visitStay(p), access: cur?.curation.access, vehicle }, minutes);
     if (fit.reason === '4wd-only') { fourWd++; continue; }
-    const own = arrivalFor(p);
     const visit = note?.access ?? visitNote(p);
-    const arr = own && (vehicle === '4wd' || own.vehicle === '2wd') ? own : null;
     const wd = p.wikidata;
     (fit.fits ? out : longer).push({
       place: p, verdict: v, km: leg.km, driveMin: leg.min,

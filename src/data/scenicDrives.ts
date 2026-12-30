@@ -95,7 +95,7 @@ export const SCENIC_DRIVES: ScenicDrive[] = [
     why: 'The marked coastal route from O’Sullivan Beach to Sellicks Beach: Port Noarlunga’s reef, the Maslin and Port Willunga cliffs, and Aldinga’s long beach',
     source: { label: 'South Australian Tourism Commission: Route 31 Coastal Drive', url: 'https://southaustralia.com/products/adelaide/attraction/route-31-coastal-drive' },
     section: { name: 'Port Willunga to Sellicks Beach', from: [138.4650, -35.2660], to: [138.4480, -35.3300], via: [[138.4540, -35.2810]], km: 9 },
-    check: 'Follow the Route 31 signs; parts run through suburbs. Driving on Aldinga and Sellicks beaches has its own rules and tide limits.' },
+    check: 'Not yet driven with the app. Follow the Route 31 signs; parts run through suburbs. Driving on Aldinga and Sellicks beaches has its own rules and tide limits.' },
   { id: 'scenic:route-52-hills-seascapes', name: 'Hills & Seascapes Discovery Drive (Route 52)', region: 'Fleurieu Peninsula', country: 'AU', terrain: 'hills', km: 85, waypoints: 'towns',
     from: [138.3859, -35.5220], to: [138.3170, -35.4500], via: [[138.3558, -35.5641], [138.1980, -35.5700], [138.1870, -35.5244], [138.2330, -35.5500]],
     why: 'A loop through the southern Fleurieu hills to the coast: Torrens Vale, Parawa’s high country, Delamere, then down to Rapid Bay, Second Valley and Normanville',

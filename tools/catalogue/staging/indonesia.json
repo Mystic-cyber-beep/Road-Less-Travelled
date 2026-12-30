@@ -1,5 +1,5 @@
 {
- "about": "Staging only: not used by the app. Researched on 30 Dec 2026. Every official site tried was blocked here, so all facts come from search summaries and no page was opened. “ready” means ready for the lead to check, not verified. “confirmed” means an official source or two independent publishers said it in those summaries. Points marked “our-record” were copied from the app’s own data.",
+ "about": "Staging only: not used by the app. Researched on 30 Dec 2026. Every official site tried was blocked here, so all facts come from search summaries and no page was opened. “ready” means ready for the lead to check, not verified. “confirmed” means an official source or two independent publishers said it in those summaries. Points marked “our-record” were copied from the app’s own data. Second round, 30 Dec 2026: the official pages could be opened. Places whose page was read and whose way in was mapped moved to src/data/worldPicks.json and left this list; records added in this round have \"read\": \"page\".",
  "region": "indonesia",
  "name": "Bali",
  "country": "ID",
@@ -644,360 +644,6 @@
    ]
   },
   {
-   "id": "id-sanur-beach-walk",
-   "name": "Sanur Beach and coastal path",
-   "kind": "beach",
-   "status": "needs-more",
-   "existing": "pick:sanur-beach",
-   "location": {
-    "status": "unconfirmed",
-    "lonlat": [
-     115.266667,
-     -8.683333
-    ],
-    "records": [
-     {
-      "source": "Wikidata (point already in the app)",
-      "url": "https://www.wikidata.org/wiki/Q1789991",
-      "licence": "CC0",
-      "lonlat": [
-       115.266667,
-       -8.683333
-      ],
-      "read": "our-record",
-      "date": "2026-12-30",
-      "note": "rounded to a whole minute (copied from our own record)"
-     },
-     {
-      "source": "Sygic Travel",
-      "url": "https://travel.sygic.com/en/poi/sanur-beach-poi:22186",
-      "licence": "not open data: used only to compare",
-      "lonlat": [
-       115.26472,
-       -8.68222
-      ],
-      "read": "search-summary",
-      "date": "2026-12-30",
-      "note": "about 250 m away"
-     },
-     {
-      "source": "OpenStreetMap node/4446961402",
-      "url": "https://www.openstreetmap.org/node/4446961402",
-      "licence": "ODbL",
-      "lonlat": [
-       115.26459,
-       -8.68804
-      ],
-      "read": "our-record",
-      "date": "2026-12-30",
-      "note": "nearest public car park, about 570 m from the app’s pin (copied from our own record, which read OpenStreetMap on 26 December)"
-     }
-    ]
-   },
-   "arrival": {
-    "status": "unconfirmed",
-    "text": "Public beach entrance on Jalan Danau Buyan, Sanur (not through a hotel). No map point for it yet.",
-    "sources": [
-     {
-      "publisher": "Denpasar Tourism (city)",
-      "url": "https://denpasartourism.com/en/article/pantai-sanur",
-      "kind": "official",
-      "read": "search-summary",
-      "date": "2026-12-30"
-     }
-    ],
-    "pin": null
-   },
-   "publicAccess": "confirmed",
-   "restriction": null,
-   "facts": [
-    {
-     "topic": "access",
-     "text": "Public beach, open 24 hours",
-     "status": "confirmed",
-     "sources": [
-      {
-       "publisher": "Indonesia Travel (Ministry of Tourism)",
-       "url": "https://www.indonesia.travel/gb/en/destination/bali-nusa-tenggara/bali/pantai-sanur",
-       "kind": "official",
-       "read": "search-summary",
-       "date": "2026-12-30"
-      }
-     ]
-    },
-    {
-     "topic": "cost",
-     "text": "No entry fee; a small parking charge",
-     "status": "confirmed",
-     "sources": [
-      {
-       "publisher": "Indonesia Travel (Ministry of Tourism)",
-       "url": "https://www.indonesia.travel/gb/en/destination/bali-nusa-tenggara/bali/pantai-sanur",
-       "kind": "official",
-       "read": "search-summary",
-       "date": "2026-12-30"
-      },
-      {
-       "publisher": "Denpasar city",
-       "url": "https://denpasarkota.go.id/datangkunjungi/baca/952",
-       "kind": "official",
-       "read": "search-summary",
-       "date": "2026-12-30"
-      }
-     ]
-    },
-    {
-     "topic": "path",
-     "text": "A paved path for walking and cycling runs from Pantai Matahari Terbit to Pantai Mertasari, closed to cars and motorbikes",
-     "status": "confirmed",
-     "sources": [
-      {
-       "publisher": "Denpasar Tourism (city)",
-       "url": "https://denpasartourism.com/id/article/pantai-karang",
-       "kind": "official",
-       "read": "search-summary",
-       "date": "2026-12-30"
-      },
-      {
-       "publisher": "Bali.com",
-       "url": "https://bali.com/places/sanur-beach/",
-       "kind": "independent",
-       "read": "search-summary",
-       "date": "2026-12-30"
-      }
-     ]
-    },
-    {
-     "topic": "swimming",
-     "text": "Water safety not checked: say nothing about swimming",
-     "status": "unconfirmed",
-     "sources": [
-      {
-       "publisher": "Indonesia Travel (Ministry of Tourism)",
-       "url": "https://www.indonesia.travel/gb/en/destination/bali-nusa-tenggara/bali/pantai-sanur",
-       "kind": "official",
-       "read": "search-summary",
-       "date": "2026-12-30"
-      }
-     ]
-    }
-   ],
-   "photo": null,
-   "photoNote": "The pack’s suggestion, File:Sanur beach ESEAP.jpg (CC BY-SA 4.0), has no author recorded and shows the beach, not the path. None looked at.",
-   "reasons": [
-    "The app’s point is rounded and about 250 m from the only other record. It needs a map point for the public entrance on Jalan Danau Buyan and its car park."
-   ]
-  },
-  {
-   "id": "id-taman-ayun",
-   "name": "Pura Taman Ayun",
-   "kind": "heritage",
-   "status": "needs-more",
-   "existing": "pick:taman-ayun",
-   "location": {
-    "status": "confirmed",
-    "lonlat": [
-     115.1726028,
-     -8.5416083
-    ],
-    "records": [
-     {
-      "source": "Wikipedia",
-      "url": "https://en.wikipedia.org/wiki/Pura_Taman_Ayun",
-      "licence": "CC BY-SA 4.0",
-      "lonlat": [
-       115.1726028,
-       -8.5416083
-      ],
-      "read": "search-summary",
-      "date": "2026-12-30"
-     },
-     {
-      "source": "Tripomatic",
-      "url": "https://tripomatic.com/en/poi/taman-ayun-temple-poi:22095",
-      "licence": "not open data: used only to compare",
-      "lonlat": [
-       115.172493,
-       -8.541849
-      ],
-      "read": "search-summary",
-      "date": "2026-12-30",
-      "note": "about 30 m away"
-     },
-     {
-      "source": "OpenStreetMap way/130632431",
-      "url": "https://www.openstreetmap.org/way/130632431",
-      "licence": "ODbL",
-      "lonlat": [
-       115.17231,
-       -8.54396
-      ],
-      "read": "our-record",
-      "date": "2026-12-30",
-      "note": "nearest public car park, about 260 m south of the temple (copied from our own record, which read OpenStreetMap on 26 December)"
-     }
-    ]
-   },
-   "arrival": {
-    "status": "unconfirmed",
-    "text": "Temple entrance on Jalan Ayodya, Mengwi. Where visitors’ cars park is not settled.",
-    "sources": [
-     {
-      "publisher": "Bali Untold",
-      "url": "https://baliuntold.com/things-to-do/temples/pura-taman-ayun/",
-      "kind": "independent",
-      "read": "search-summary",
-      "date": "2026-12-30"
-     },
-     {
-      "publisher": "Water Sports Bali guide",
-      "url": "https://www.water-sports-bali.com/taman-ayun-temple-entrance-fee/",
-      "kind": "independent",
-      "read": "search-summary",
-      "date": "2026-12-30"
-     }
-    ],
-    "pin": null
-   },
-   "publicAccess": "confirmed",
-   "restriction": null,
-   "facts": [
-    {
-     "topic": "access",
-     "text": "Open to visitors with a ticket",
-     "status": "confirmed",
-     "sources": [
-      {
-       "publisher": "Indonesia Travel (Ministry of Tourism)",
-       "url": "https://www.indonesia.travel/id/en/travel-ideas/heritage/6-must-visit-temples-in-bali-to-experience-bliss",
-       "kind": "official",
-       "read": "search-summary",
-       "date": "2026-12-30"
-      },
-      {
-       "publisher": "Bali Untold",
-       "url": "https://baliuntold.com/things-to-do/temples/pura-taman-ayun/",
-       "kind": "independent",
-       "read": "search-summary",
-       "date": "2026-12-30"
-      }
-     ]
-    },
-    {
-     "topic": "ticket",
-     "text": "The ticket is for the gardens and outer courtyards",
-     "status": "unconfirmed",
-     "sources": [
-      {
-       "publisher": "Hey Bali",
-       "url": "https://heybali.info/news/taman-ayun-temple-bali-entrance-fee-2026/?amp=1",
-       "kind": "independent",
-       "read": "search-summary",
-       "date": "2026-12-30"
-      }
-     ]
-    },
-    {
-     "topic": "dress",
-     "text": "Cover shoulders and knees; a sarong is needed and is lent at the entrance",
-     "status": "confirmed",
-     "sources": [
-      {
-       "publisher": "Bali Untold",
-       "url": "https://baliuntold.com/things-to-do/temples/pura-taman-ayun/",
-       "kind": "independent",
-       "read": "search-summary",
-       "date": "2026-12-30"
-      },
-      {
-       "publisher": "Water Sports Bali guide",
-       "url": "https://www.water-sports-bali.com/taman-ayun-temple-entrance-fee/",
-       "kind": "independent",
-       "read": "search-summary",
-       "date": "2026-12-30"
-      }
-     ]
-    },
-    {
-     "topic": "hours",
-     "text": "From 8 am; closing is given as 5 pm by national tourism and 6.15 pm by a guide, and can change on ceremony days",
-     "status": "unconfirmed",
-     "sources": [
-      {
-       "publisher": "Indonesia Travel (Ministry of Tourism)",
-       "url": "https://www.indonesia.travel/id/en/travel-ideas/heritage/6-must-visit-temples-in-bali-to-experience-bliss",
-       "kind": "official",
-       "read": "search-summary",
-       "date": "2026-12-30"
-      },
-      {
-       "publisher": "Water Sports Bali guide",
-       "url": "https://www.water-sports-bali.com/taman-ayun-temple-entrance-fee/",
-       "kind": "independent",
-       "read": "search-summary",
-       "date": "2026-12-30"
-      }
-     ]
-    },
-    {
-     "topic": "parking",
-     "text": "Conflict: the regency page lists a large parking area, a guide says there is none at the temple and cars use a lot near the museum",
-     "status": "unconfirmed",
-     "sources": [
-      {
-       "publisher": "Badung Regency tourism",
-       "url": "https://badungtourism.badungkab.go.id/detail_obyek_wisata/detail/TA2021/pura-taman-ayun.html",
-       "kind": "official",
-       "read": "search-summary",
-       "date": "2026-12-30"
-      },
-      {
-       "publisher": "Bali Untold",
-       "url": "https://baliuntold.com/things-to-do/temples/pura-taman-ayun/",
-       "kind": "independent",
-       "read": "search-summary",
-       "date": "2026-12-30"
-      }
-     ]
-    },
-    {
-     "topic": "cost",
-     "text": "Paid entry; published prices differ, so do not show an amount",
-     "status": "unconfirmed",
-     "sources": [
-      {
-       "publisher": "Water Sports Bali guide",
-       "url": "https://www.water-sports-bali.com/taman-ayun-temple-entrance-fee/",
-       "kind": "independent",
-       "read": "search-summary",
-       "date": "2026-12-30"
-      },
-      {
-       "publisher": "Hey Bali",
-       "url": "https://heybali.info/news/taman-ayun-temple-bali-entrance-fee-2026/?amp=1",
-       "kind": "independent",
-       "read": "search-summary",
-       "date": "2026-12-30"
-      }
-     ]
-    }
-   ],
-   "photo": {
-    "file": "File:Pura Taman Ayun terletak di Mengwi, Bali.jpg",
-    "page": "https://commons.wikimedia.org/wiki/File:Pura_Taman_Ayun_terletak_di_Mengwi,_Bali.jpg",
-    "author": "Cindi CGJ",
-    "licence": "CC BY-SA 4.0",
-    "licenceRead": "wave 2 research pack, not re-checked",
-    "date": "2026-12-30",
-    "looked": false,
-    "note": "The app already has 2025 photos of this temple."
-   },
-   "photoNote": "Not looked at. Licence not re-checked: Commons was off limits for this pass.",
-   "reasons": [
-    "The temple point is good (two records within 30 m) but sources disagree on where cars park. Confirm that the car park already in our record is the visitors’ one."
-   ]
-  },
-  {
    "id": "id-taman-ujung",
    "name": "Taman Ujung Water Palace",
    "alsoKnownAs": [
@@ -1217,6 +863,591 @@
    "photoNote": "No photo sought.",
    "reasons": [
     "On hold in the pack and still is: nobody confirms the boardwalk has reopened. The Batu Lumbang mangrove area nearby was taking visitors in March 2026 and is worth its own research."
+   ]
+  },
+  {
+   "id": "id-museum-subak-masceti",
+   "name": "Museum Subak Masceti",
+   "kind": "heritage",
+   "status": "needs-more",
+   "location": {
+    "status": "unconfirmed",
+    "lonlat": null,
+    "records": []
+   },
+   "arrival": {
+    "status": "unconfirmed",
+    "text": "Masceti, Gianyar",
+    "sources": [
+     {
+      "publisher": "Indonesia Ministry of Tourism (indonesia.travel)",
+      "url": "https://www.indonesia.travel/gb/en/destination/bali-nusa-tenggara/bali/museum-subak-mascetti/",
+      "kind": "official",
+      "read": "page",
+      "date": "2026-12-30"
+     }
+    ],
+    "pin": null
+   },
+   "publicAccess": "confirmed",
+   "restriction": null,
+   "facts": [
+    {
+     "topic": "hours",
+     "text": "Monday to Friday, 9 am to 3 pm",
+     "status": "confirmed",
+     "sources": [
+      {
+       "publisher": "Indonesia Ministry of Tourism (indonesia.travel)",
+       "url": "https://www.indonesia.travel/gb/en/destination/bali-nusa-tenggara/bali/museum-subak-mascetti/",
+       "kind": "official",
+       "read": "page",
+       "date": "2026-12-30"
+      }
+     ]
+    }
+   ],
+   "photo": null,
+   "photoNote": "None looked at: Wikimedia Commons answered \"too many requests\" (429).",
+   "reasons": [
+    "Hours are known; it needs a map point for the entrance."
+   ]
+  },
+  {
+   "id": "id-museum-le-mayeur",
+   "name": "Museum Le Mayeur, Sanur",
+   "kind": "heritage",
+   "status": "needs-more",
+   "location": {
+    "status": "unconfirmed",
+    "lonlat": null,
+    "records": []
+   },
+   "arrival": {
+    "status": "unconfirmed",
+    "text": "On the beach path at Sanur (mapped at 115.263587, -8.675082), by Jalan Hang Tuah",
+    "sources": [
+     {
+      "publisher": "Indonesia Ministry of Tourism (indonesia.travel)",
+      "url": "https://www.indonesia.travel/gb/en/destination/bali-nusa-tenggara/bali/museum-le-mayeur/",
+      "kind": "official",
+      "read": "page",
+      "date": "2026-12-30"
+     }
+    ],
+    "pin": null
+   },
+   "publicAccess": "confirmed",
+   "restriction": null,
+   "facts": [
+    {
+     "topic": "what",
+     "text": "The painter Le Mayeur’s house and works, by the beach",
+     "status": "confirmed",
+     "sources": [
+      {
+       "publisher": "Indonesia Ministry of Tourism (indonesia.travel)",
+       "url": "https://www.indonesia.travel/gb/en/destination/bali-nusa-tenggara/bali/museum-le-mayeur/",
+       "kind": "official",
+       "read": "page",
+       "date": "2026-12-30"
+      }
+     ]
+    }
+   ],
+   "photo": null,
+   "photoNote": "None looked at: Wikimedia Commons answered \"too many requests\" (429).",
+   "reasons": [
+    "The official page was read but gives no opening hours or price, and the place’s own site was not reachable."
+   ]
+  },
+  {
+   "id": "id-museum-bali",
+   "name": "Museum Bali, Denpasar",
+   "kind": "heritage",
+   "status": "needs-more",
+   "location": {
+    "status": "unconfirmed",
+    "lonlat": null,
+    "records": []
+   },
+   "arrival": {
+    "status": "unconfirmed",
+    "text": "Beside Puputan Park, central Denpasar (mapped at 115.218676, -8.657651)",
+    "sources": [
+     {
+      "publisher": "Indonesia Ministry of Tourism (indonesia.travel)",
+      "url": "https://www.indonesia.travel/gb/en/destination/bali-nusa-tenggara/bali/museum-bali/",
+      "kind": "official",
+      "read": "page",
+      "date": "2026-12-30"
+     }
+    ],
+    "pin": null
+   },
+   "publicAccess": "confirmed",
+   "restriction": null,
+   "facts": [
+    {
+     "topic": "what",
+     "text": "Balinese history and art collection in palace-style buildings",
+     "status": "confirmed",
+     "sources": [
+      {
+       "publisher": "Indonesia Ministry of Tourism (indonesia.travel)",
+       "url": "https://www.indonesia.travel/gb/en/destination/bali-nusa-tenggara/bali/museum-bali/",
+       "kind": "official",
+       "read": "page",
+       "date": "2026-12-30"
+      }
+     ]
+    }
+   ],
+   "photo": null,
+   "photoNote": "None looked at: Wikimedia Commons answered \"too many requests\" (429).",
+   "reasons": [
+    "The official page was read but gives no opening hours or price, and the place’s own site was not reachable."
+   ]
+  },
+  {
+   "id": "id-segara-ayu",
+   "name": "Segara Ayu Beach, Sanur",
+   "kind": "beach",
+   "status": "needs-more",
+   "location": {
+    "status": "unconfirmed",
+    "lonlat": [
+     115.264118,
+     -8.682459
+    ],
+    "records": [
+     {
+      "source": "OpenStreetMap",
+      "url": "https://www.openstreetmap.org/copyright",
+      "licence": "ODbL",
+      "lonlat": [
+       115.264118,
+       -8.682459
+      ],
+      "note": "read from map tiles"
+     }
+    ]
+   },
+   "arrival": {
+    "status": "unconfirmed",
+    "text": "Lane end at Segara Ayu, Sanur",
+    "sources": [
+     {
+      "publisher": "Indonesia Ministry of Tourism (indonesia.travel)",
+      "url": "https://www.indonesia.travel/gb/en/destination/bali-nusa-tenggara/bali/pantai-segara-ayu/",
+      "kind": "official",
+      "read": "page",
+      "date": "2026-12-30"
+     }
+    ],
+    "pin": null
+   },
+   "publicAccess": "confirmed",
+   "restriction": null,
+   "facts": [
+    {
+     "topic": "facilities",
+     "text": "Parking area and warungs",
+     "status": "confirmed",
+     "sources": [
+      {
+       "publisher": "Indonesia Ministry of Tourism (indonesia.travel)",
+       "url": "https://www.indonesia.travel/gb/en/destination/bali-nusa-tenggara/bali/pantai-segara-ayu/",
+       "kind": "official",
+       "read": "page",
+       "date": "2026-12-30"
+      }
+     ]
+    }
+   ],
+   "photo": null,
+   "photoNote": "None looked at: Wikimedia Commons answered \"too many requests\" (429).",
+   "reasons": [
+    "Good details, but it is the same sand as Sanur Beach, 750 m away. Decide whether it should be its own place."
+   ]
+  },
+  {
+   "id": "id-seseh-beach",
+   "name": "Seseh Beach",
+   "kind": "beach",
+   "status": "needs-more",
+   "location": {
+    "status": "unconfirmed",
+    "lonlat": null,
+    "records": []
+   },
+   "arrival": {
+    "status": "unconfirmed",
+    "text": "End of the beach road in Seseh, Munggu",
+    "sources": [
+     {
+      "publisher": "Indonesia Ministry of Tourism (indonesia.travel)",
+      "url": "https://www.indonesia.travel/gb/en/destination/bali-nusa-tenggara/bali/pantai-seseh/",
+      "kind": "official",
+      "read": "page",
+      "date": "2026-12-30"
+     }
+    ],
+    "pin": null
+   },
+   "publicAccess": "confirmed",
+   "restriction": null,
+   "facts": [
+    {
+     "topic": "facilities",
+     "text": "Few facilities: bring your own food and water. Ceremonies are held here.",
+     "status": "confirmed",
+     "sources": [
+      {
+       "publisher": "Indonesia Ministry of Tourism (indonesia.travel)",
+       "url": "https://www.indonesia.travel/gb/en/destination/bali-nusa-tenggara/bali/pantai-seseh/",
+       "kind": "official",
+       "read": "page",
+       "date": "2026-12-30"
+      }
+     ]
+    }
+   ],
+   "photo": null,
+   "photoNote": "None looked at: Wikimedia Commons answered \"too many requests\" (429).",
+   "reasons": [
+    "It needs a map point for the beach and somewhere to park."
+   ]
+  },
+  {
+   "id": "id-batu-ngaus",
+   "name": "Pura Batu Ngaus and Cemagi Beach",
+   "kind": "heritage",
+   "status": "needs-more",
+   "location": {
+    "status": "unconfirmed",
+    "lonlat": [
+     115.099726,
+     -8.639916
+    ],
+    "records": [
+     {
+      "source": "OpenStreetMap",
+      "url": "https://www.openstreetmap.org/copyright",
+      "licence": "ODbL",
+      "lonlat": [
+       115.099726,
+       -8.639916
+      ],
+      "note": "read from map tiles"
+     }
+    ]
+   },
+   "arrival": {
+    "status": "unconfirmed",
+    "text": "Jalan Pantai Mengening, Cemagi",
+    "sources": [
+     {
+      "publisher": "Indonesia Ministry of Tourism (indonesia.travel)",
+      "url": "https://www.indonesia.travel/gb/en/destination/bali-nusa-tenggara/bali/pura-gede-luhur-batu-ngaus/",
+      "kind": "official",
+      "read": "page",
+      "date": "2026-12-30"
+     }
+    ],
+    "pin": null
+   },
+   "publicAccess": "unconfirmed",
+   "restriction": null,
+   "facts": [
+    {
+     "topic": "what",
+     "text": "A sea temple on a black rock outcrop",
+     "status": "confirmed",
+     "sources": [
+      {
+       "publisher": "Indonesia Ministry of Tourism (indonesia.travel)",
+       "url": "https://www.indonesia.travel/gb/en/destination/bali-nusa-tenggara/bali/pura-gede-luhur-batu-ngaus/",
+       "kind": "official",
+       "read": "page",
+       "date": "2026-12-30"
+      }
+     ]
+    }
+   ],
+   "photo": null,
+   "photoNote": "None looked at: Wikimedia Commons answered \"too many requests\" (429).",
+   "reasons": [
+    "Only motorbike parking is mapped, and the page does not say whether visitors may enter the temple."
+   ]
+  },
+  {
+   "id": "id-nungnung",
+   "name": "Nungnung Waterfall",
+   "kind": "waterfall",
+   "status": "needs-more",
+   "location": {
+    "status": "unconfirmed",
+    "lonlat": [
+     115.22919,
+     -8.32867
+    ],
+    "records": [
+     {
+      "source": "OpenStreetMap",
+      "url": "https://www.openstreetmap.org/copyright",
+      "licence": "ODbL",
+      "lonlat": [
+       115.22919,
+       -8.32867
+      ],
+      "note": "read from map tiles"
+     }
+    ]
+   },
+   "arrival": {
+    "status": "unconfirmed",
+    "text": "Village of Pelaga, Petang",
+    "sources": [
+     {
+      "publisher": "Indonesia Ministry of Tourism (indonesia.travel)",
+      "url": "https://www.indonesia.travel/gb/en/destination/bali-nusa-tenggara/bali/air-terjun-nungnung/",
+      "kind": "official",
+      "read": "page",
+      "date": "2026-12-30"
+     }
+    ],
+    "pin": null
+   },
+   "publicAccess": "confirmed",
+   "restriction": null,
+   "facts": [
+    {
+     "topic": "walk",
+     "text": "Hundreds of steps down and back up",
+     "status": "confirmed",
+     "sources": [
+      {
+       "publisher": "Indonesia Ministry of Tourism (indonesia.travel)",
+       "url": "https://www.indonesia.travel/gb/en/destination/bali-nusa-tenggara/bali/air-terjun-nungnung/",
+       "kind": "official",
+       "read": "page",
+       "date": "2026-12-30"
+      }
+     ]
+    }
+   ],
+   "photo": null,
+   "photoNote": "None looked at: Wikimedia Commons answered \"too many requests\" (429).",
+   "reasons": [
+    "It needs the car park point, the price, and the time the steps take."
+   ],
+   "existing": "osm:n5234482708"
+  },
+  {
+   "id": "id-yeh-pulu",
+   "name": "Yeh Pulu reliefs",
+   "kind": "heritage",
+   "status": "needs-more",
+   "location": {
+    "status": "unconfirmed",
+    "lonlat": [
+     115.293038,
+     -8.531449
+    ],
+    "records": [
+     {
+      "source": "OpenStreetMap",
+      "url": "https://www.openstreetmap.org/copyright",
+      "licence": "ODbL",
+      "lonlat": [
+       115.293038,
+       -8.531449
+      ],
+      "note": "read from map tiles"
+     }
+    ]
+   },
+   "arrival": {
+    "status": "unconfirmed",
+    "text": "South-east of Goa Gajah, Bedulu",
+    "sources": [
+     {
+      "publisher": "Indonesia Ministry of Tourism (indonesia.travel)",
+      "url": "https://www.indonesia.travel/gb/en/destination/bali-nusa-tenggara/bali/goa-gajah/",
+      "kind": "official",
+      "read": "page",
+      "date": "2026-12-30"
+     }
+    ],
+    "pin": null
+   },
+   "publicAccess": "unconfirmed",
+   "restriction": null,
+   "facts": [
+    {
+     "topic": "nearby",
+     "text": "Named with the Goa Gajah area",
+     "status": "confirmed",
+     "sources": [
+      {
+       "publisher": "Indonesia Ministry of Tourism (indonesia.travel)",
+       "url": "https://www.indonesia.travel/gb/en/destination/bali-nusa-tenggara/bali/goa-gajah/",
+       "kind": "official",
+       "read": "page",
+       "date": "2026-12-30"
+      }
+     ]
+    }
+   ],
+   "photo": null,
+   "photoNote": "None looked at: Wikimedia Commons answered \"too many requests\" (429).",
+   "reasons": [
+    "No official page of its own was found; it needs hours, price and the way in."
+   ]
+  },
+  {
+   "id": "id-puri-lukisan",
+   "name": "Museum Puri Lukisan, Ubud",
+   "kind": "heritage",
+   "status": "needs-more",
+   "location": {
+    "status": "unconfirmed",
+    "lonlat": null,
+    "records": []
+   },
+   "arrival": {
+    "status": "unconfirmed",
+    "text": "Jalan Raya Ubud, central Ubud",
+    "sources": [
+     {
+      "publisher": "Indonesia Ministry of Tourism (indonesia.travel)",
+      "url": "https://www.indonesia.travel/gb/en/destination/bali-nusa-tenggara/bali/museum-puri-lukisan/",
+      "kind": "official",
+      "read": "page",
+      "date": "2026-12-30"
+     }
+    ],
+    "pin": null
+   },
+   "publicAccess": "confirmed",
+   "restriction": null,
+   "facts": [
+    {
+     "topic": "what",
+     "text": "Balinese painting and carving",
+     "status": "confirmed",
+     "sources": [
+      {
+       "publisher": "Indonesia Ministry of Tourism (indonesia.travel)",
+       "url": "https://www.indonesia.travel/gb/en/destination/bali-nusa-tenggara/bali/museum-puri-lukisan/",
+       "kind": "official",
+       "read": "page",
+       "date": "2026-12-30"
+      }
+     ]
+    }
+   ],
+   "photo": null,
+   "photoNote": "None looked at: Wikimedia Commons answered \"too many requests\" (429).",
+   "reasons": [
+    "The official page was read but gives no opening hours or price, and the place’s own site was not reachable. It would be a good one-hour choice from Ubud."
+   ]
+  },
+  {
+   "id": "id-neka",
+   "name": "Neka Art Museum, Ubud",
+   "kind": "heritage",
+   "status": "needs-more",
+   "location": {
+    "status": "unconfirmed",
+    "lonlat": null,
+    "records": []
+   },
+   "arrival": {
+    "status": "unconfirmed",
+    "text": "Campuhan, Ubud",
+    "sources": [
+     {
+      "publisher": "Indonesia Ministry of Tourism (indonesia.travel)",
+      "url": "https://www.indonesia.travel/gb/en/destination/bali-nusa-tenggara/bali/neka-art-museum/",
+      "kind": "official",
+      "read": "page",
+      "date": "2026-12-30"
+     }
+    ],
+    "pin": null
+   },
+   "publicAccess": "confirmed",
+   "restriction": null,
+   "facts": [
+    {
+     "topic": "what",
+     "text": "Balinese and Indonesian painting",
+     "status": "confirmed",
+     "sources": [
+      {
+       "publisher": "Indonesia Ministry of Tourism (indonesia.travel)",
+       "url": "https://www.indonesia.travel/gb/en/destination/bali-nusa-tenggara/bali/neka-art-museum/",
+       "kind": "official",
+       "read": "page",
+       "date": "2026-12-30"
+      }
+     ]
+    }
+   ],
+   "photo": null,
+   "photoNote": "None looked at: Wikimedia Commons answered \"too many requests\" (429).",
+   "reasons": [
+    "The official page was read but gives no opening hours or price, and the place’s own site was not reachable. It would be a good one-hour choice from Ubud."
+   ]
+  },
+  {
+   "id": "id-arma",
+   "name": "Agung Rai Museum of Art (ARMA), Ubud",
+   "kind": "heritage",
+   "status": "needs-more",
+   "location": {
+    "status": "unconfirmed",
+    "lonlat": null,
+    "records": []
+   },
+   "arrival": {
+    "status": "unconfirmed",
+    "text": "Pengosekan, Ubud",
+    "sources": [
+     {
+      "publisher": "Indonesia Ministry of Tourism (indonesia.travel)",
+      "url": "https://www.indonesia.travel/gb/en/destination/bali-nusa-tenggara/bali/agung-rai-museum/",
+      "kind": "official",
+      "read": "page",
+      "date": "2026-12-30"
+     }
+    ],
+    "pin": null
+   },
+   "publicAccess": "confirmed",
+   "restriction": null,
+   "facts": [
+    {
+     "topic": "what",
+     "text": "Balinese and Indonesian art with gardens",
+     "status": "confirmed",
+     "sources": [
+      {
+       "publisher": "Indonesia Ministry of Tourism (indonesia.travel)",
+       "url": "https://www.indonesia.travel/gb/en/destination/bali-nusa-tenggara/bali/agung-rai-museum/",
+       "kind": "official",
+       "read": "page",
+       "date": "2026-12-30"
+      }
+     ]
+    }
+   ],
+   "photo": null,
+   "photoNote": "None looked at: Wikimedia Commons answered \"too many requests\" (429).",
+   "reasons": [
+    "The official page was read but gives no opening hours or price, and the place’s own site was not reachable."
    ]
   }
  ]

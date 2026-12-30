@@ -41,7 +41,7 @@ export default function ScenicDrives() {
   const [filter, setFilter] = useState<Filter>('all');
   const [time, setTime] = useState(0);
   const [here, setHere] = useState<LonLat | null>(null);
-  useEffect(() => { getHere().then((h) => h && setHere(h)).catch(() => {}); }, []);
+  useEffect(() => { getHere({ ask: false }).then((h) => h && setHere(h)).catch(() => {}); }, []);
 
   const list = useMemo(() => {
     const out: { d: ScenicDrive; section: boolean; min: number }[] = [];

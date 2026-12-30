@@ -2,9 +2,10 @@ import { Ionicons } from '@expo/vector-icons';
 import { TRACING, touchWait, trace } from '../services/trace';
 import React, { ReactNode, createContext, useContext } from 'react';
 import {
-  ActivityIndicator, Platform, Pressable, StyleProp, StyleSheet, Switch, Text, TextInput, TextInputProps, TextStyle, View, ViewStyle,
+  ActivityIndicator, Platform, Pressable, StyleProp, StyleSheet, Switch, Text, TextInput, TextInputProps, TextStyle, View, ViewStyle, useWindowDimensions,
 } from 'react-native';
-import { Theme, cardShadow, radius, useTheme } from '../theme';
+import { PAPER, bigSize } from '../core/bigType';
+import { BIG_FONT, Theme, cardShadow, radius, useTheme } from '../theme';
 
 export type IconName = keyof typeof Ionicons.glyphMap;
 
@@ -14,11 +15,13 @@ export type IconName = keyof typeof Ionicons.glyphMap;
  */
 export const textCap = (size: number) => (size >= 30 ? 1.25 : size >= 19 ? 1.4 : 2);
 
-export function T({ children, style, variant = 'body', color, numberOfLines, center, adjustsFontSizeToFit, cap }: {
+export function T({ children, style, variant = 'body', color, numberOfLines, center, adjustsFontSizeToFit, cap, header }: {
+  /** a screen reader's list of headings includes this */
+  header?: boolean;
   /** the most this text may grow with the text size setting, where there is no room for the usual (a badge, a photo credit) */
   cap?: number;
   adjustsFontSizeToFit?: boolean;
-  children: ReactNode; style?: StyleProp<TextStyle>; variant?: 'hero' | 'title' | 'h2' | 'body' | 'small' | 'label' | 'stat' | 'display' | 'displaySm' | 'displayLg' | 'eyebrow' | 'serifNum' | 'place';
+  children: ReactNode; style?: StyleProp<TextStyle>; variant?: 'place' | 'hero' | 'title' | 'h2' | 'body' | 'small' | 'label' | 'stat' | 'display' | 'displaySm' | 'displayLg' | 'eyebrow' | 'serifNum';
   color?: string; numberOfLines?: number; center?: boolean;
 }) {
   const t = useTheme();
@@ -27,7 +30,7 @@ export function T({ children, style, variant = 'body', color, numberOfLines, cen
   const muted = onHeader ? t.headerMuted : t.muted;
   const size = StyleSheet.flatten([v, style])?.fontSize ?? 16;
   return (
-    <Text maxFontSizeMultiplier={cap ?? textCap(size)} numberOfLines={numberOfLines} adjustsFontSizeToFit={adjustsFontSizeToFit} style={[{ color: color ?? (variant === 'small' || variant === 'label' ? muted : variant === 'eyebrow' ? (onHeader ? t.headerMuted : t.accentText) : onHeader ? t.headerText : t.text) }, v, center && { textAlign: 'center' }, style]}>
+    <Text accessibilityRole={header ? 'header' : undefined} maxFontSizeMultiplier={cap ?? textCap(size)} numberOfLines={numberOfLines} adjustsFontSizeToFit={adjustsFontSizeToFit} style={[{ color: color ?? (variant === 'small' || variant === 'label' ? muted : variant === 'eyebrow' ? (onHeader ? t.headerMuted : t.accentText) : onHeader ? t.headerText : t.text) }, v, center && { textAlign: 'center' }, style]}>
       {children}
     </Text>
   );
@@ -38,53 +41,65 @@ const HeaderCtx = createContext(false);
 export const OnHeader = ({ children }: { children: ReactNode }) => <HeaderCtx.Provider value>{children}</HeaderCtx.Provider>;
 export const OffHeader = ({ children }: { children: ReactNode }) => <HeaderCtx.Provider value={false}>{children}</HeaderCtx.Provider>;
 
+const big = (fontSize: number, lineHeight: number): TextStyle => ({ fontFamily: BIG_FONT, fontSize, lineHeight, letterSpacing: -fontSize * 0.02 });
 const VARIANTS: Record<string, TextStyle> = {
-  hero: { fontSize: 30, fontWeight: '800', letterSpacing: -0.5 },
-  /** Strong contemporary sans for headings ("Where to next?") */
-  display: { fontFamily: 'Barlow_700Bold', fontSize: 25, lineHeight: 30, letterSpacing: -0.2 },
-  /** Brand display: bold condensed capitals, as in the wordmark */
-  displayLg: { fontFamily: 'BarlowCondensed_700Bold', fontSize: 34, lineHeight: 38, letterSpacing: 0.6, textTransform: 'uppercase' },
+  hero: big(34, 38),
   /** A place's name, as big as its photo deserves (size it with nameSize in core/feedWords.ts) */
-  place: { fontFamily: 'Barlow_700Bold', fontSize: 54, letterSpacing: -1 },
-  /** Small spaced capitals above headings */
-  eyebrow: { fontSize: 12, fontWeight: '800', letterSpacing: 1.6, textTransform: 'uppercase' },
-  /** Big condensed numbers in stats and the passport */
-  serifNum: { fontFamily: 'BarlowCondensed_700Bold', fontSize: 32, lineHeight: 36, letterSpacing: 0.2 },
-  displaySm: { fontFamily: 'Barlow_700Bold', fontSize: 19, lineHeight: 24, letterSpacing: -0.1 },
-  title: { fontSize: 24, fontWeight: '800', letterSpacing: -0.3 },
-  h2: { fontSize: 18, fontWeight: '700' },
+  place: big(54, 56),
+  display: big(27, 31),
+  displayLg: big(40, 43),
+  displaySm: big(20, 25),
+  title: big(26, 30),
+  h2: big(19, 24),
+  /** Big numbers */
+  serifNum: big(34, 38),
+  stat: big(27, 31),
   body: { fontSize: 16, lineHeight: 22 },
-  small: { fontSize: 13, lineHeight: 18 },
-  label: { fontSize: 12, fontWeight: '700', letterSpacing: 0.8, textTransform: 'uppercase' },
-  stat: { fontSize: 26, fontWeight: '800', letterSpacing: -0.5 },
+  small: { fontSize: 14, lineHeight: 19 },
+  /** Short words that name what follows: plain, never in capitals */
+  eyebrow: { fontSize: 14, lineHeight: 19, fontWeight: '700' },
+  label: { fontSize: 14, lineHeight: 19, fontWeight: '700' },
 };
+
+/**
+ * The biggest words on a screen: a place's name, a page's name, a question. As big as the room allows without
+ * breaking a word or running past `lines` lines (core/bigType.ts), at any text size setting.
+ */
+export function BigTitle({ children, width, max = 60, lines = 3, color, style, label }: { children: string; /** room for the words; the screen less 40 when left out */ width?: number; max?: number; lines?: number; color?: string; style?: StyleProp<TextStyle>; label?: string }) {
+  const t = useTheme();
+  const onHeader = useContext(HeaderCtx);
+  const { width: screen, fontScale } = useWindowDimensions();
+  const size = bigSize(children, width ?? screen - 40, { max, lines, scale: Math.min(fontScale, 1.25) });
+  return (
+    <Text accessibilityRole="header" accessibilityLabel={label} maxFontSizeMultiplier={1.25} numberOfLines={lines + 1}
+      style={[big(size, Math.round(size * 1.02)), { color: color ?? (onHeader ? t.headerText : t.text), paddingBottom: Math.ceil(size * 0.07) }, style]}>{children}</Text>
+  );
+}
 
 /** `label`: what a screen reader says for a card that can be pressed, when its own words (and icons) don't make a clear name. */
 export function Card({ children, style, onPress, label }: { children: ReactNode; style?: StyleProp<ViewStyle>; onPress?: () => void; label?: string }) {
   const t = useTheme();
-  const base: ViewStyle = { backgroundColor: t.card, borderRadius: radius.md, padding: 16, borderWidth: t.dark ? 1 : 0, borderColor: t.border };
+  const base: ViewStyle = { backgroundColor: t.card, borderRadius: radius.lg, padding: 16 };
   if (onPress)
     return (
-      <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={label} style={({ pressed }) => [base, cardShadowLite(t), pressed && { opacity: 0.85 }, style]}>
+      <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={label} style={({ pressed }) => [base, pressed && { opacity: 0.85 }, style]}>
         <OffHeader>{children}</OffHeader>
       </Pressable>
     );
-  return <View style={[base, cardShadowLite(t), style]}><OffHeader>{children}</OffHeader></View>;
+  return <View style={[base, style]}><OffHeader>{children}</OffHeader></View>;
 }
 
-const cardShadowLite = (t: Theme): ViewStyle => ({
-  shadowColor: t.shadow, shadowOpacity: t.dark ? 0 : 0.06, shadowRadius: 8, shadowOffset: { width: 0, height: 2 }, elevation: t.dark ? 0 : 2,
-});
+const inkOn = (hex: string) => { const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)); return r * 0.299 + g * 0.587 + b * 0.114 > 140 ? '#1B1206' : '#FFFFFF'; };
 
 export function Button({ title, onPress, icon, kind = 'primary', size = 'md', disabled, loading, style, color }: {
-  title: string; onPress?: (e?: any) => void; icon?: IconName; kind?: 'primary' | 'secondary' | 'ghost' | 'danger' | 'accent' | 'cta';
+  title: string; onPress?: (e?: any) => void; icon?: IconName; kind?: 'primary' | 'secondary' | 'ghost' | 'danger' | 'accent' | 'cta' | /** solid and light: the main button on a photo or a coloured band */ 'paper';
   size?: 'md' | 'lg' | 'xl' | 'sm'; disabled?: boolean; loading?: boolean; style?: StyleProp<ViewStyle>; color?: string;
 }) {
   const t = useTheme();
-  const bg = color ?? { primary: t.primary, secondary: t.cardAlt, ghost: 'transparent', danger: t.danger, accent: t.accent, cta: t.cta }[kind];
-  const fg = kind === 'secondary' || kind === 'ghost' ? (kind === 'ghost' ? t.primary : t.text) : kind === 'cta' ? t.ctaText : kind === 'primary' && !color ? t.primaryText : kind === 'accent' && !color ? t.ctaText : kind === 'danger' && !color && t.dark ? '#1B1206' : '#FFFFFF';
-  const h = { sm: 36, md: 48, lg: 56, xl: 72 }[size];
-  const fs = { sm: 14, md: 16, lg: 17, xl: 20 }[size];
+  const bg = color ?? { primary: t.primary, secondary: t.cardAlt, ghost: 'transparent', danger: t.danger, accent: t.accent, cta: t.cta, paper: PAPER.bg }[kind];
+  const fg = kind === 'paper' ? PAPER.ink : kind === 'secondary' || kind === 'ghost' ? (kind === 'ghost' ? t.primary : t.text) : kind === 'cta' ? t.ctaText : kind === 'primary' && !color ? t.primaryText : kind === 'accent' && !color ? (t.dark || t.accent === t.cta ? t.ctaText : inkOn(t.accent)) : kind === 'danger' && !color && t.dark ? '#1B1206' : '#FFFFFF';
+  const h = { sm: 36, md: 48, lg: 60, xl: 72 }[size];
+  const fs = { sm: 14, md: 16, lg: 19, xl: 21 }[size];
   return (
     <Pressable
       hitSlop={size === 'sm' ? { top: 4, bottom: 4 } : undefined}
@@ -95,15 +110,14 @@ export function Button({ title, onPress, icon, kind = 'primary', size = 'md', di
       onPressOut={TRACING ? () => trace('press-out', { title }) : undefined}
       onPress={TRACING && onPress ? (e) => { trace('press', { title }); onPress(e); } : onPress}
       style={({ pressed }) => [
-        { minHeight: h, paddingVertical: 4, borderRadius: size === 'xl' ? radius.lg : radius.pill, backgroundColor: bg, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', paddingHorizontal: size === 'sm' ? 14 : 20, gap: 8, maxWidth: '100%' },
-        kind === 'ghost' && { borderWidth: 1.5, borderColor: t.border },
+        { minHeight: h, paddingVertical: 4, borderRadius: size === 'sm' ? 12 : 18, backgroundColor: bg, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', paddingHorizontal: size === 'sm' ? 14 : 20, gap: 8, maxWidth: '100%' },
         (disabled || loading) && { opacity: 0.5 },
         pressed && { transform: [{ scale: 0.98 }], opacity: 0.9 },
         style,
       ]}
     >
       {loading ? <ActivityIndicator color={fg} /> : icon ? <Ionicons name={icon} size={fs + 4} color={fg} /> : null}
-      <Text style={{ color: fg, fontSize: fs, fontWeight: '700', letterSpacing: kind === 'cta' ? 0.4 : 0, flexShrink: 1, textAlign: 'center' }} numberOfLines={/\s/.test(title) ? 2 : 1} adjustsFontSizeToFit={!/\s/.test(title)} minimumFontScale={0.7} maxFontSizeMultiplier={1.4}>{title}</Text>
+      <Text style={{ color: fg, fontFamily: BIG_FONT, fontSize: fs, letterSpacing: -0.2, flexShrink: 1, textAlign: 'center' }} numberOfLines={/\s/.test(title) ? 2 : 1} adjustsFontSizeToFit={!/\s/.test(title)} minimumFontScale={0.7} maxFontSizeMultiplier={1.4}>{title}</Text>
     </Pressable>
   );
 }
@@ -131,7 +145,36 @@ export function IconButton({ icon, onPress, label, size = 48, color, bg, style, 
   );
 }
 
-export function Chip({ label, selected, onPress, color, icon, dot }: { label: string; selected?: boolean; onPress?: () => void; color?: string; icon?: IconName; dot?: string }) {
+/** The one next to the main button: a big square with a picture, for the second thing people do here. */
+export function SquareButton({ icon, label, onPress, on, loading, kind = 'secondary' }: { icon: IconName; label: string; onPress?: () => void; on?: boolean; loading?: boolean; kind?: 'secondary' | 'paper' }) {
+  const t = useTheme();
+  const bg = on ? t.text : kind === 'paper' ? PAPER.bg : t.cardAlt, fg = on ? t.bg : kind === 'paper' ? PAPER.ink : t.text;
+  return (
+    <Pressable onPress={onPress} disabled={loading} accessibilityRole="button" accessibilityLabel={label} accessibilityState={on === undefined ? undefined : { selected: on }}
+      style={({ pressed }) => [{ width: 60, minHeight: 60, borderRadius: 18, backgroundColor: bg, alignItems: 'center', justifyContent: 'center' }, pressed && { opacity: 0.8 }]}>
+      {loading ? <ActivityIndicator color={fg} /> : <Ionicons name={icon} size={25} color={fg} />}
+    </Pressable>
+  );
+}
+
+/** One way on, in big plain words with a line under it: no box, no border. For menus and "more" sheets. */
+export function BigRow({ title, sub, onPress, icon, right, label }: { title: string; sub?: string; onPress: () => void; icon?: IconName; right?: ReactNode; label?: string }) {
+  const t = useTheme();
+  const onHeader = useContext(HeaderCtx);
+  return (
+    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={label ?? (sub ? `${title}, ${sub}` : title)}
+      style={({ pressed }) => [{ flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 60, paddingVertical: 9 }, pressed && { opacity: 0.6 }]}>
+      {icon ? <Ionicons name={icon} size={25} color={onHeader ? t.headerText : t.primary} /> : null}
+      <View style={{ flex: 1 }}>
+        <T variant="displaySm">{title}</T>
+        {sub ? <T variant="small">{sub}</T> : null}
+      </View>
+      {right ?? <Ionicons name="chevron-forward" size={20} color={onHeader ? t.headerMuted : t.muted} />}
+    </Pressable>
+  );
+}
+
+export function Chip({ label, spoken, selected, onPress, color, icon, dot, big }: { label: string; /** for a screen reader, when the words alone don't say what they are for */ spoken?: string; selected?: boolean; onPress?: () => void; color?: string; icon?: IconName; dot?: string; /** a full 48-point target */ big?: boolean }) {
   const t = useTheme();
   const active = color ?? t.primary;
   return (
@@ -139,16 +182,17 @@ export function Chip({ label, selected, onPress, color, icon, dot }: { label: st
       onPress={onPress}
       hitSlop={{ top: 4, bottom: 4 }}
       accessibilityRole="button"
-      accessibilityLabel={label}
+      accessibilityLabel={spoken ?? label}
       accessibilityState={{ selected }}
       style={({ pressed }) => [
-        { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 14, paddingVertical: 4, minHeight: 36, borderRadius: radius.pill, backgroundColor: selected ? active : t.overlay, borderWidth: 1, borderColor: selected ? active : t.border },
+        { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 14, paddingVertical: 4, minHeight: big ? 48 : 40, borderRadius: 14, backgroundColor: selected ? active : t.cardAlt },
+        big && { maxWidth: '100%' },
         pressed && { opacity: 0.85 },
       ]}
     >
       {dot ? <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: dot, borderWidth: selected ? 1.5 : 0, borderColor: '#fff' }} /> : null}
       {icon ? <Ionicons name={icon} size={16} color={selected ? (color ? '#fff' : t.primaryText) : t.text} /> : null}
-      <Text style={{ color: selected ? (color ? '#fff' : t.primaryText) : t.text, fontWeight: '600', fontSize: 14, flexShrink: 1 }} maxFontSizeMultiplier={1.5}>{label}</Text>
+      <Text style={{ color: selected ? (color ? '#fff' : t.primaryText) : t.text, fontWeight: '700', fontSize: 15, flexShrink: 1 }} maxFontSizeMultiplier={1.5}>{label}</Text>
     </Pressable>
   );
 }
@@ -159,10 +203,10 @@ export function Row({ children, style, gap = 10 }: { children: ReactNode; style?
 
 export function Section({ title, children, right, style }: { title?: string; children: ReactNode; right?: ReactNode; style?: StyleProp<ViewStyle> }) {
   return (
-    <View style={[{ marginTop: 22 }, style]}>
+    <View style={[{ marginTop: 30 }, style]}>
       {title ? (
         <Row style={{ justifyContent: 'space-between', marginBottom: 10, paddingHorizontal: 4 }}>
-          <T variant="label">{title}</T>
+          <T variant="display">{title}</T>
           {right}
         </Row>
       ) : null}
@@ -189,12 +233,12 @@ export function ListItem({ icon, iconColor, title, subtitle, right, onPress, dan
     <Pressable {...(inner ? holdsButtons : {})} onPress={onPress} disabled={!onPress} accessibilityRole={onPress ? 'button' : undefined} accessibilityLabel={right ? undefined : subtitle ? `${title}, ${subtitle}` : title}
       {...(checked !== undefined && Platform.OS === 'ios' ? { accessibilityRole: 'switch' as const, accessibilityState: { checked }, accessibilityLabel: subtitle ? `${title}, ${subtitle}` : title } : {})} style={({ pressed }) => [{ flexDirection: 'row', alignItems: 'center', paddingVertical: 12, gap: 14 }, pressed && { opacity: 0.6 }]}>
       {icon ? (
-        <View style={{ width: 36, height: 36, borderRadius: 10, backgroundColor: (iconColor ?? (danger ? t.danger : t.primary)) + '22', alignItems: 'center', justifyContent: 'center' }}>
-          <Ionicons name={icon} size={19} color={iconColor ?? (danger ? t.danger : t.primary)} />
+        <View style={{ width: 28, alignItems: 'center' }}>
+          <Ionicons name={icon} size={23} color={iconColor ?? (danger ? t.danger : t.primary)} />
         </View>
       ) : null}
       <View style={{ flex: 1 }} {...(inner ? rowWords(subtitle ? `${title}, ${subtitle}` : title) : {})}>
-        <T style={{ fontWeight: '600', color: danger ? t.danger : t.text }}>{title}</T>
+        <T style={{ fontSize: 17, fontWeight: '700', color: danger ? t.danger : t.text }}>{title}</T>
         {subtitle ? <T variant="small">{subtitle}</T> : null}
       </View>
       {right}
@@ -232,7 +276,7 @@ export function Input(props: TextInputProps & { label?: string }) {
       <TextInput
         placeholderTextColor={t.muted}
         {...rest}
-        style={[{ backgroundColor: t.cardAlt, color: t.text, borderRadius: radius.sm, paddingHorizontal: 14, paddingVertical: 12, fontSize: 16, borderWidth: 1, borderColor: t.border }, style]}
+        style={[{ backgroundColor: t.cardAlt, color: t.text, borderRadius: radius.sm, paddingHorizontal: 14, paddingVertical: 12, fontSize: 17 }, style]}
       />
     </View>
   );
@@ -241,7 +285,7 @@ export function Input(props: TextInputProps & { label?: string }) {
 export function Stat({ value, label, color, icon }: { value: string; label: string; color?: string; icon?: IconName }) {
   const t = useTheme();
   return (
-    <View style={{ flex: 1, minWidth: 140, backgroundColor: t.card, borderRadius: radius.md, padding: 14, gap: 2, borderWidth: t.dark ? 1 : 0, borderColor: t.border }}>
+    <View style={{ flex: 1, minWidth: 140, backgroundColor: t.card, borderRadius: radius.md, padding: 14, gap: 2 }}>
       {icon ? <Ionicons name={icon} size={18} color={color ?? t.primary} style={{ marginBottom: 4 }} /> : null}
       <T variant="stat" color={color}>{value}</T>
       <T variant="small">{label}</T>

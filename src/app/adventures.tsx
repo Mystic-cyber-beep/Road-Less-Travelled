@@ -4,7 +4,7 @@ import { Alert, Pressable, ScrollView, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Patch } from '../components/art';
-import { ScreenHeader, StatusShield } from '../components/brand';
+import { ScreenHeader, FooterShield, StatusShield } from '../components/brand';
 import { Button, Card, Row, T } from '../components/ui';
 import { Activity, STARTERS, STEP_HINT, challengeProgress, stepDone, stepLabel, stepValue } from '../core/challenges';
 import { Challenge, endChallenge, familyProgress, familyStandings, startChallenge, startStarter, useChallenges } from '../services/challenges';
@@ -96,6 +96,7 @@ export default function Adventures() {
       </View>
     </ScrollView>
     <StatusShield />
+    <FooterShield />
     </View>
   );
 }
