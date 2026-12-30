@@ -26,7 +26,7 @@ export function ScaleBar({ at, count, onChange, big, small, label, said, ticks, 
     Haptics.selectionAsync?.()?.catch?.(() => {});
     l.onChange(to);
   };
-  const press = (x: number) => { if (live.current.width > 0) go(Math.round((x / live.current.width) * live.current.last)); };
+  const press = (x: number) => { if (live.current.width > 0 && Number.isFinite(x)) go(Math.round((x / live.current.width) * live.current.last)); };
   const from = useRef(0);
   const pan = useRef(PanResponder.create({
     onStartShouldSetPanResponder: () => false,
@@ -56,7 +56,7 @@ export function ScaleBar({ at, count, onChange, big, small, label, said, ticks, 
         {step(1)}
       </Row>
       <View {...pan.panHandlers}>
-        <Pressable testID="time-bar" onPress={(e: GestureResponderEvent) => press(e.nativeEvent.locationX)} onLayout={(e) => setWidth(e.nativeEvent.layout.width)}
+        <Pressable testID="time-bar" onPress={(e: GestureResponderEvent) => press(e.nativeEvent.locationX ?? (e.nativeEvent as unknown as { offsetX: number }).offsetX /* in a browser */)} onLayout={(e) => setWidth(e.nativeEvent.layout.width)}
           accessibilityRole="adjustable" accessibilityLabel={label} accessibilityValue={{ text: said, min: 0, max: last, now: at }} accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}
           onAccessibilityAction={(e: AccessibilityActionEvent) => go(live.current.at + (e.nativeEvent.actionName === 'increment' ? 1 : e.nativeEvent.actionName === 'decrement' ? -1 : 0))}
           style={{ height: 60, justifyContent: 'center' }}>
