@@ -6,6 +6,7 @@ import { LonLat } from '../core/geo';
 import { PlaceKind } from '../core/places';
 import * as S from '../core/spotlight';
 import { kvGet, kvSet } from '../data/db';
+import { closureFor } from './closures';
 import { communityState, currentActor, useCommunity } from './communityTest';
 
 /**
@@ -50,7 +51,7 @@ export function editorialPool(): S.SpotlightCandidate[] {
   const { CURATED_ASSETS } = require('../data/curatedAssets.generated') as typeof import('../data/curatedAssets.generated');
   const list = require('../data/curatedPlaces.json').places as CuratedPlace[];
   pool = list.flatMap((e): S.SpotlightCandidate[] => {
-    if (!e.reviewed || e.spotlight === false) return [];
+    if (!e.reviewed || e.spotlight === false || closureFor({ id: `curated:${e.id}`, name: e.title, lonlat: (e.curation?.lonlat ?? e.near) as LonLat })) return []; // never lead people to a place that is shut
     const kind = e.kinds.find((k) => SCENIC.includes(k));
     if (!kind) return [];
     const a = CURATED_ASSETS[e.id];
