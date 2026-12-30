@@ -1,6 +1,8 @@
 {
- "about": "Photos looked at for number plates and recognisable people, 30 December 2026, most of them at 330 px. held: never shown (another photo of the place is, or its piece of map). notLookedAt: may still be shown, but leads only when the place has no photo that has been looked at. lead: always this one first. File names as on Wikimedia Commons, without \"File:\". Take a name out of notLookedAt once somebody has looked at it.",
- "lead": {"osm:n158173492": "Christies Beach Coastline.JPG"},
+ "about": "Photos looked at for number plates and recognisable people, 30 December 2026, most of them at 330 px. held: never shown (another photo of the place is, or its piece of map). notLookedAt: may still be shown, but leads only when the place has no photo that has been looked at. lead: always this one first. File names as on Wikimedia Commons, without \"File:\". Take a name out of notLookedAt once somebody has looked at it. dull: true to the place but no reason to go (power lines, car parks, a shed, dry grass): it never leads, another photo or the piece of map does. best: the ones that make somebody want to go; they come first.",
+ "lead": {
+  "osm:n158173492": "Christies Beach Coastline.JPG"
+ },
  "held": {
   "Campuhan Ridge Walk, Ubud, Bali (15003625958).jpg": "a man facing the camera, and we can't ask him",
   "Beach Road Christies Beach looking East.JPG": "a readable number plate and the driver",
@@ -551,5 +553,41 @@
   "Yallingup Beach, 2015 (01).JPG",
   "Yallingup Beach, 2015 (02).JPG",
   "Ørnesvingen view point.jpg"
+ ],
+ "dull": {
+  "Marino CP uncropped panorama.jpg": "a thin strip of dry grass",
+  "Marino Conservation Park trail - panoramio.jpg": "a power line across it",
+  "The Grove Way - Cobbler Creek Recreation Park.jpg": "a main road",
+  "Belair National Park on 27 September 2025 - 02.jpg": "two signs",
+ "Waitpinga Beach, early evening, looking east, Jan 2012.jpg": "most of it is dark scrub",
+  "Norton Summit Road, Norton Summit 20260928-120842.jpg": "power lines, parked cars and bitumen",
+  "Marino CP cropped panorama.jpg": "a thin strip, mostly rooftops",
+  "Cobbler creek grassy woodland.jpg": "dry slope, nothing to look at",
+  "Totness recreation Park.jpg": "bare trees over brown water",
+  "Horsnell Gully.JPG": "the side of a shed",
+  "Eden Valley Lookout.jpg": "dry paddock in front",
+  "Afternoon light, Menglers Hill Lookout, Barossa Valley, South Australia (6178264796).jpg": "too dark to see the valley",
+  "Goolwa beach 2009.jpg": "a full car park in the middle",
+  "Wittunga Botanic Garden3.jpg": "a bush in front of the lake"
+ },
+ "best": [
+  "Morialta (1st) Falls (50090094271).jpg",
+  "Morialta (3rd) Falls (50089520143).jpg",
+  "Autumn reflections over Mt Lofty Botanical Gardens.jpg",
+  "Wittunga Botanic Garden.jpg",
+  "Onkapringa River NP landscape P1000610.jpg",
+  "Sunset from Menglers Hill Lookout, Barossa Valley, South Australia (6177745871).jpg",
+ "OIC waitpinga beach.jpg",
+  "Second Valley Beach (50074386452).jpg",
+  "Port Noarlunga Jetty (50361392331).jpg",
+  "Hallett Cove Sugarloaf (48927310358).jpg",
+  "Semaphore Jetty, Adelaide (DSCF4231).jpg",
+  "Brighton Beach (50332680816).jpg",
+  "Port Willunga Old Jetty Sunset.jpg",
+  "Rapid Bay Coastline - South Australia.jpg",
+  "Ingalalla Waterfalls.jpg",
+  "Henley-Beach-helicopter-2099.jpg",
+  "Moana-Ochre-point-0857.jpg",
+  "Palm house, Adelaide Botanic Gardens - oblique.JPG"
  ]
 }

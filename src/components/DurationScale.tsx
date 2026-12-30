@@ -1,104 +1,83 @@
 import { Ionicons } from '@expo/vector-icons';
+import * as Haptics from 'expo-haptics';
 import React, { useRef, useState } from 'react';
-import { AccessibilityActionEvent, LayoutChangeEvent, PanResponder, Pressable, View } from 'react-native';
-import { BUDGET_SHORTCUTS, BUDGET_STEPS, fmtBudget, snapBudget, stepBudget } from '../core/outings';
+import { AccessibilityActionEvent, GestureResponderEvent, PanResponder, Pressable, View } from 'react-native';
+import { BUDGET_STEPS, fmtBudget, snapBudget } from '../core/outings';
 import { radius, useTheme } from '../theme';
 import { Row, T } from './ui';
 
 /**
- * "How long have you got?": a horizontal time scale (15 min to 12 h) in plain React Native, no
- * native slider. Drag or tap along the track, use − and +, or a shortcut. Each step on the scale
- * takes the same room, so the short end (15-minute steps) is as easy to pick as the long end.
- * Screen readers get one adjustable control that steps up and down.
+ * One bar to drag, with the answer in big letters over it: the only control the app has for "how long". Press anywhere
+ * along it, drag it with one thumb, or use − and + for one step. Every step takes the same room, so the short end is as
+ * easy to hit as the long one. It only takes hold of a finger that moves sideways: a finger going up or down scrolls the page.
+ * A screen reader gets one control it can turn up and down.
  */
-export function DurationScale({ value, onChange }: { value: number; onChange: (minutes: number) => void }) {
-  const t = useTheme();
-  const [width, setWidth] = useState(0);
-  const last = BUDGET_STEPS.length - 1;
-  const idx = BUDGET_STEPS.indexOf(snapBudget(value));
-  // the responder is made once: read the latest width, value and callback through refs
-  const live = useRef({ width, onChange, value });
-  live.current = { width, onChange, value };
-  const pick = (x: number) => {
-    const { width: w, onChange: f, value: v } = live.current;
-    if (w <= 0) return;
-    const i = Math.max(0, Math.min(last, Math.round((x / w) * last)));
-    if (BUDGET_STEPS[i] !== v) f(BUDGET_STEPS[i]);
+export function ScaleBar({ at, count, onChange, big, small, label, said, ticks, less, more }: {
+  /** which step, from 0 */ at: number; count: number; onChange: (step: number) => void;
+  /** the answer, and a line under it */ big: string; small?: string; /** for a screen reader: what it is, and the answer in words */ label: string; said: string;
+  /** words under the bar, each at its step */ ticks: { at: number; text: string }[]; less: string; more: string;
+}) {
+  const t = useTheme(), [width, setWidth] = useState(0), last = count - 1;
+  const live = useRef({ width, at, onChange, last }); live.current = { width, at, onChange, last }; // the responder is made once
+  const go = (i: number) => {
+    const l = live.current, to = Math.max(0, Math.min(l.last, i));
+    if (to === l.at) return;
+    l.at = to; // two moves can come before the next drawing
+    Haptics.selectionAsync?.()?.catch?.(() => {});
+    l.onChange(to);
   };
-  const startX = useRef(0);
+  const press = (x: number) => { if (live.current.width > 0 && Number.isFinite(x)) go(Math.round((x / live.current.width) * live.current.last)); };
+  const from = useRef(0);
   const pan = useRef(PanResponder.create({
-    onStartShouldSetPanResponder: () => true,
-    onMoveShouldSetPanResponder: () => true,
-    onPanResponderTerminationRequest: () => false, // keep the drag when the page would like to scroll
-    onPanResponderGrant: (e) => { startX.current = e.nativeEvent.locationX; pick(startX.current); },
-    onPanResponderMove: (_e, g) => pick(startX.current + g.dx),
+    onStartShouldSetPanResponder: () => false,
+    onMoveShouldSetPanResponderCapture: (_e, g) => Math.abs(g.dx) > 3 && Math.abs(g.dx) > Math.abs(g.dy),
+    onPanResponderTerminationRequest: () => false, // once it is being dragged, the page waits
+    onPanResponderGrant: (e) => { from.current = e.nativeEvent.locationX; press(from.current); },
+    onPanResponderMove: (_e, g) => press(from.current + g.dx),
   })).current;
-
-  const label = fmtBudget(BUDGET_STEPS[idx]);
-  const pct = (i: number) => `${(i / last) * 100}%` as const;
-  const ticks = [15, 120, 240, 480, 720];
-  const onAction = (e: AccessibilityActionEvent) => {
-    if (e.nativeEvent.actionName === 'increment') onChange(stepBudget(value, 1));
-    if (e.nativeEvent.actionName === 'decrement') onChange(stepBudget(value, -1));
-  };
-  const Step = ({ dir }: { dir: 1 | -1 }) => {
-    const off = dir < 0 ? idx === 0 : idx === last;
+  const pct = (i: number) => `${(i / Math.max(1, last)) * 100}%` as const;
+  const step = (dir: 1 | -1) => {
+    const off = dir < 0 ? at <= 0 : at >= last;
     return (
-      <Pressable onPress={() => onChange(stepBudget(value, dir))} disabled={off} hitSlop={6}
-        accessibilityRole="button" accessibilityLabel={dir < 0 ? 'Less time' : 'More time'} accessibilityState={{ disabled: off }}
-        style={({ pressed }) => ({ width: 52, height: 52, borderRadius: 26, alignItems: 'center', justifyContent: 'center', backgroundColor: t.card, borderWidth: 1, borderColor: t.border, opacity: off ? 0.4 : pressed ? 0.75 : 1 })}>
-        <Ionicons name={dir < 0 ? 'remove' : 'add'} size={26} color={t.primary} />
+      <Pressable onPress={() => go(at + dir)} disabled={off} hitSlop={6} accessibilityRole="button" accessibilityLabel={dir < 0 ? less : more} accessibilityState={{ disabled: off }}
+        style={({ pressed }) => ({ width: 52, height: 52, borderRadius: 26, alignItems: 'center', justifyContent: 'center', backgroundColor: t.cardAlt, opacity: off ? 0.35 : pressed ? 0.75 : 1 })}>
+        <Ionicons name={dir < 0 ? 'remove' : 'add'} size={26} color={t.text} />
       </Pressable>
     );
   };
-
   return (
-    <View style={{ gap: 12 }}>
-      <Row gap={12} style={{ alignItems: 'center' }}>
-        <Step dir={-1} />
-        <View style={{ flex: 1, alignItems: 'center' }}>
-          <T style={{ fontSize: 30, lineHeight: 36, fontWeight: '800', color: t.primary }}>{label}</T>
-          <T variant="small" center>there and back, stops included</T>
+    <View style={{ gap: 6 }}>
+      <Row gap={10} style={{ alignItems: 'center' }}>
+        {step(-1)}
+        <View testID="time-says" style={{ flex: 1, alignItems: 'center' }}>
+          <T center cap={1.3} style={{ fontFamily: 'Barlow_700Bold', fontSize: 42, lineHeight: 50, color: t.text }}>{big.replace(' ', '\u00a0')}</T>
+          {small ? <T center cap={1.5} style={{ fontSize: 15, lineHeight: 20, color: t.muted }}>{small}</T> : null}
         </View>
-        <Step dir={1} />
+        {step(1)}
       </Row>
-
-      <View
-        accessible
-        accessibilityRole="adjustable"
-        accessibilityLabel="How long have you got"
-        accessibilityValue={{ text: label, min: 0, max: last, now: idx }}
-        accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}
-        onAccessibilityAction={onAction}
-        onLayout={(e: LayoutChangeEvent) => setWidth(e.nativeEvent.layout.width)}
-        {...pan.panHandlers}
-        style={{ height: 48, justifyContent: 'center' }}
-      >
-        <View pointerEvents="none" style={{ height: 8, borderRadius: radius.pill, backgroundColor: t.border }}>
-          <View style={{ width: pct(idx), height: 8, borderRadius: radius.pill, backgroundColor: t.primary }} />
-        </View>
-        <View pointerEvents="none" style={{ position: 'absolute', left: pct(idx), marginLeft: -16, width: 32, height: 32, borderRadius: 16, backgroundColor: t.primary, borderWidth: 3, borderColor: t.card }} />
+      <View {...pan.panHandlers}>
+        <Pressable testID="time-bar" onPress={(e: GestureResponderEvent) => press(e.nativeEvent.locationX ?? (e.nativeEvent as unknown as { offsetX: number }).offsetX /* in a browser */)} onLayout={(e) => setWidth(e.nativeEvent.layout.width)}
+          accessibilityRole="adjustable" accessibilityLabel={label} accessibilityValue={{ text: said, min: 0, max: last, now: at }} accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}
+          onAccessibilityAction={(e: AccessibilityActionEvent) => go(live.current.at + (e.nativeEvent.actionName === 'increment' ? 1 : e.nativeEvent.actionName === 'decrement' ? -1 : 0))}
+          style={{ height: 60, justifyContent: 'center' }}>
+          <View pointerEvents="none" style={{ height: 14, borderRadius: radius.pill, backgroundColor: t.cardAlt, overflow: 'hidden' }}><View style={{ width: pct(at), height: 14, backgroundColor: t.primary }} /></View>
+          <View pointerEvents="none" style={{ position: 'absolute', left: pct(at), marginLeft: -20, width: 40, height: 40, borderRadius: 20, backgroundColor: t.cta, borderWidth: 4, borderColor: t.card, shadowColor: '#000', shadowOpacity: 0.3, shadowRadius: 4, shadowOffset: { width: 0, height: 2 }, elevation: 4 }} />
+        </Pressable>
       </View>
-      <View pointerEvents="none" style={{ height: 16, marginTop: -6 }}>
-        {ticks.map((m, k) => {
-          const i = BUDGET_STEPS.indexOf(m);
-          const edge = k === 0 ? { left: 0 } : k === ticks.length - 1 ? { right: 0 } : { left: pct(i), marginLeft: -20, width: 40 };
-          return <T key={m} cap={1.15} variant="small" color={t.muted} style={{ position: 'absolute', fontSize: 12, textAlign: k === 0 ? 'left' : k === ticks.length - 1 ? 'right' : 'center', ...edge }}>{fmtBudget(m)}</T>;
-        })}
-      </View>
-
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-        {BUDGET_SHORTCUTS.map((s) => {
-          const on = BUDGET_STEPS[idx] === s.minutes;
-          return (
-            <Pressable key={s.label} onPress={() => onChange(s.minutes)} accessibilityRole="button" accessibilityState={{ selected: on }}
-              accessibilityLabel={s.label === fmtBudget(s.minutes) ? s.label : `${s.label}, ${fmtBudget(s.minutes)}`}
-              style={({ pressed }) => ({ flexGrow: 1, minHeight: 44, paddingHorizontal: 12, alignItems: 'center', justifyContent: 'center', borderRadius: radius.pill, backgroundColor: on ? t.primary : t.card, borderWidth: 1, borderColor: on ? t.primary : t.border, opacity: pressed ? 0.8 : 1 })}>
-              <T style={{ fontWeight: '700', fontSize: 14, color: on ? '#fff' : t.text }}>{s.label}</T>
-            </Pressable>
-          );
-        })}
+      <View importantForAccessibility="no-hide-descendants" accessibilityElementsHidden style={{ height: 20, marginTop: -8 }}>
+        {ticks.map(({ at: i, text }) => (
+          <T key={text} cap={1.15} numberOfLines={1} style={{ position: 'absolute', fontSize: 13, lineHeight: 18, color: t.muted, width: 70, textAlign: i === 0 ? 'left' : i === last ? 'right' : 'center', ...(i === 0 ? { left: 0 } : i === last ? { right: 0 } : { left: pct(i), marginLeft: -35 }) }}>{text}</T>
+        ))}
       </View>
     </View>
   );
+}
+
+const TICKS = [15, 60, 120, 240, 480].map((m) => ({ at: BUDGET_STEPS.indexOf(m), text: m === 480 ? 'All day' : fmtBudget(m) }));
+/** "How long have you got?", from 15 minutes to a whole day (12 hours). The steps are in core/outings.ts. */
+export function DurationScale({ value, onChange, small = 'there and back, stops included', shown, label = 'How long have you got' }: {
+  value: number; onChange: (minutes: number) => void; small?: string; /** the time in words, when some of it has gone by already */ shown?: string; label?: string;
+}) {
+  const at = BUDGET_STEPS.indexOf(snapBudget(value)), said = shown ?? fmtBudget(value);
+  return <ScaleBar at={at} count={BUDGET_STEPS.length} onChange={(i) => onChange(BUDGET_STEPS[i])} big={said} said={`${said}${value >= 480 ? ', all day' : ''}`} small={value >= 480 ? `All day, ${small}` : small} label={label} ticks={TICKS} less="Less time" more="More time" />;
 }

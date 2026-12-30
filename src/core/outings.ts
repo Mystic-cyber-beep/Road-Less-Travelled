@@ -50,19 +50,16 @@ export const DEFAULT_PREFS: OutingPrefs = { time: 'half', interests: [], effort:
 export const LEGACY_MINUTES: Record<OutingTime, number> = { short: 120, half: 240, day: 480 };
 
 /**
- * The time scale: 15-minute steps up to 4 h, half-hour steps to 8 h, then hourly to 12 h.
+ * The time scale: 5-minute steps from 15 min to an hour, quarter hours to 4 h, half hours to 8 h, then hourly to 12 h.
  * The scale moves by these steps; any whole number of minutes in range is still understood.
  */
 export const MIN_BUDGET = 15;
 export const MAX_BUDGET = 720;
 export const BUDGET_STEPS: number[] = [
-  ...Array.from({ length: 16 }, (_, i) => 15 * (i + 1)), // 15 min … 4 h
+  ...Array.from({ length: 10 }, (_, i) => 15 + 5 * i), // 15 min … 1 h
+  ...Array.from({ length: 12 }, (_, i) => 75 + 15 * i), // 1 h 15 … 4 h
   ...Array.from({ length: 8 }, (_, i) => 270 + 30 * i), // 4 h 30 … 8 h
   ...Array.from({ length: 4 }, (_, i) => 540 + 60 * i), // 9 h … 12 h
-];
-/** Shortcuts shown beside the scale (not the only choices). */
-export const BUDGET_SHORTCUTS: { label: string; minutes: number }[] = [
-  { label: '45 min', minutes: 45 }, { label: '2 h', minutes: 120 }, { label: 'Half day', minutes: 240 }, { label: 'Full day', minutes: 480 },
 ];
 
 /** The nearest step on the scale. */
@@ -224,6 +221,8 @@ export interface OutingCandidate extends Place {
   exploredKmNear: number;
   /** has a reviewed real photo: preferred as a destination */
   photo?: boolean;
+  /** has a photo that would make somebody want to go: these stops come first, so a day is pictures and not drawings */
+  pictured?: boolean;
   /**
    * a curated destination (src/data/curatedPlaces.json): checked by a reviewer, preferred over map-only
    * places. `walkMin`: the reviewed walk from the car park (return), counted in the time there;
@@ -443,11 +442,17 @@ export function visitFor(k: PlaceKind, prefs: Pick<OutingPrefs, 'effort'>, main:
 }
 
 /**
+ * With less than an hour and a half, nobody spends an hour on the sand: about half the time is for being there (never under
+ * 15 minutes), so half an hour is enough for a beach round the corner. Longer outings keep the usual times.
+ */
+const quickLook = (budget: number) => (budget >= 90 ? Infinity : Math.max(MIN_VISIT, Math.floor(budget / 10) * 5));
+
+/**
  * Time to plan at a place: the time given for this place, or the usual time for its kind (visitFor), but never less than the reviewed
  * walk from the car park and back plus a little time at the place itself.
  */
-export function stayFor(c: Pick<OutingCandidate, 'kind' | 'curated'>, prefs: Pick<OutingPrefs, 'effort'>, main: boolean): number {
-  const base = c.curated?.stayMin ?? visitFor(c.kind, prefs, main);
+export function stayFor(c: Pick<OutingCandidate, 'kind' | 'curated'>, prefs: Pick<OutingPrefs, 'effort'>, main: boolean, budget = MAX_BUDGET): number {
+  const base = c.curated?.stayMin ?? Math.min(visitFor(c.kind, prefs, main), quickLook(budget));
   const walk = c.curated?.walkMin;
   return walk && c.kind !== 'scenic' ? Math.max(base, roundMin(walk + 15)) : base;
 }
@@ -581,6 +586,9 @@ export function buildOutings(from: LonLat, cands: OutingCandidate[], prefs: Outi
   return { outings, searched: named.length, widen, budgetMin: budget, ...(alternative ? { alternative } : {}) };
 }
 
+/** Which stop to leave out first when a day is too long. */
+const worthKeeping = (c: OutingCandidate) => notability(c) + (c.pictured ? 0.6 : 0);
+
 /** The smallest step on the time scale that is at least `min`. */
 const stepAtLeast = (min: number) => BUDGET_STEPS.find((m) => m >= min) ?? MAX_BUDGET;
 
@@ -631,15 +639,15 @@ function oneWayWithin(from: LonLat, finish: LonLat, named: OutingCandidate[], pr
       const chosen = THEMED_KINDS.includes(c.kind) && prefs.interests.some((i) => THEMED_INTERESTS.includes(i) && INTERESTS[i].kinds.includes(c.kind)) ? Math.max(0, 0.8 - APPEAL[c.kind]) : 0;
       const quality = APPEAL[c.kind] + chosen + notability(c) + (c.photo ? 0.3 : 0) + (c.curated ? CURATED_BONUS : 0);
       const fresh = prefs.newRoads ? 1 / (1 + c.exploredKmNear / 1.5) : 0.5;
-      const cost = detourMin + stayFor(c, prefs, false) + ALLOWANCE_PER_STOP;
-      return { c, t: a.t, offKm: a.offKm, cost, quality, score: quality * 1.4 + fresh * 0.5 - (cost / Math.max(30, spare)) * 0.8 + rand() * (prefs.surprise ? 0.9 : 0.3) };
+      const cost = detourMin + stayFor(c, prefs, false, budget) + ALLOWANCE_PER_STOP;
+      return { c, t: a.t, offKm: a.offKm, cost, quality, score: quality * 1.4 + fresh * 0.5 + (c.pictured ? 0.5 : 0) - (cost / Math.max(30, spare)) * 0.8 + rand() * (prefs.surprise ? 0.9 : 0.3) };
     })
     // on the way: between the ends (a little either side), and a detour the spare time allows
     .filter((x) => x.t > -0.05 && x.t < 1.05 && x.cost <= spare && x.quality >= 0.75)
     .sort((x, y) => y.score - x.score);
 
   const outings: Outing[] = [];
-  const mk = (c: OutingCandidate, main: boolean): OutingStop => ({ place: c, visitMin: stayFor(c, prefs, main), legKm: 0, legMin: 0, why: whyGo(c, prefs), cautions: cautionsFor(c, prefs), main });
+  const mk = (c: OutingCandidate, main: boolean): OutingStop => ({ place: c, visitMin: stayFor(c, prefs, main, budget), legKm: 0, legMin: 0, why: whyGo(c, prefs), cautions: cautionsFor(c, prefs), main });
   for (const a of cands) {
     if (outings.length >= n) break;
     // different ideas, not the same stops with another one called the destination
@@ -655,7 +663,7 @@ function oneWayWithin(from: LonLat, finish: LonLat, named: OutingCandidate[], pr
     let order = bestOrder(from, picked.sort((x, y) => x.t - y.t).map((x) => mk(x.c, x === a)), finish);
     let r = recompute(from, order, finish);
     while (r.totalMin > budget && order.length > 1) {
-      const weakest = [...order].filter((s) => !s.main).sort((x, y) => notability(x.place) - notability(y.place))[0];
+      const weakest = [...order].filter((s) => !s.main).sort((x, y) => worthKeeping(x.place) - worthKeeping(y.place))[0];
       order = bestOrder(from, order.filter((s) => s !== weakest), finish);
       r = recompute(from, order, finish);
     }
@@ -704,7 +712,7 @@ function closeTogether(from: LonLat, named: OutingCandidate[], prefs: OutingPref
       if (stops.length >= T.stops + 2) break;
       if (stops.some((s) => sameStop(s.place, c) || haversine(s.place.lonlat, c.lonlat) < CLOSE_STOPS_M) || stops.filter((s) => s.place.kind === c.kind).length >= 2) continue;
       const main = !stops.length;
-      const next = bestOrder(from, [...stops, { place: c, visitMin: stayFor(c, prefs, main), legKm: 0, legMin: 0, why: whyGo(c, prefs), cautions: cautionsFor(c, prefs), main }]);
+      const next = bestOrder(from, [...stops, { place: c, visitMin: stayFor(c, prefs, main, budget), legKm: 0, legMin: 0, why: whyGo(c, prefs), cautions: cautionsFor(c, prefs), main }]);
       const t = recompute(from, next);
       if (t.totalMin <= budget) { stops = next; r = t; }
     }
@@ -741,7 +749,7 @@ function planWithin(from: LonLat, named: OutingCandidate[], prefs: OutingPrefs, 
       // a café is a reason to go out when a café day is what you asked for
       const chosen = THEMED_KINDS.includes(c.kind) && prefs.interests.some((i) => THEMED_INTERESTS.includes(i) && INTERESTS[i].kinds.includes(c.kind)) ? Math.max(0, 0.8 - APPEAL[c.kind]) : 0;
       const quality = APPEAL[c.kind] + chosen + notability(c) + (c.photo ? 0.3 : 0) + (c.curated ? CURATED_BONUS : 0) + (prefs.diet && c.kind === 'cafe' && c.info.diet?.[DIETS[prefs.diet].tag] === 'only' ? 0.45 : 0);
-      return { c, quality, score: quality * 1.4 + fit * 0.8 + fresh * 0.6 + access + rand() * (prefs.surprise ? 0.9 : 0.35) };
+      return { c, quality, score: quality * 1.4 + fit * 0.8 + fresh * 0.6 + (c.pictured ? 0.5 : 0) + access + rand() * (prefs.surprise ? 0.9 : 0.35) };
     })
     // an ordinary reserve or picnic ground with nothing known about it isn't a reason for an outing
     .filter((a) => a.quality >= 0.75)
@@ -756,7 +764,7 @@ function planWithin(from: LonLat, named: OutingCandidate[], prefs: OutingPrefs, 
     // 2. stops on the way (or near the destination), of a different kind, worth a pause
     const goes = GOES_WITH[a.c.kind];
     const extras = named
-      .filter((c) => !sameStop(c, a.c) && goes.includes(c.kind) && !(prefs.stepFree && c.info.wheelchair === 'no'))
+      .filter((c) => !sameStop(c, a.c) && (goes.includes(c.kind) || (c.kind === 'reserve' && !!c.pictured && !THEMED_KINDS.includes(a.c.kind))) && !(prefs.stepFree && c.info.wheelchair === 'no'))
       // with Hills chosen, stops on the way are in the hills too
       .filter((c) => !prefs.interests.includes('hills') || prefs.interests.length > 1 || hilly(c))
       .map((c) => ({ c, ...along(from, a.c.lonlat, c.lonlat) }))
@@ -765,7 +773,7 @@ function planWithin(from: LonLat, named: OutingCandidate[], prefs: OutingPrefs, 
         // or just past the destination: a short loop on from it
         || (x.t >= 1 && haversine(x.c.lonlat, a.c.lonlat) < Math.max(4000, D * 350))))
       .map((x) => ({ ...x, s: APPEAL[x.c.kind] * 0.6 + notability(x.c) + (prefs.newRoads ? 0.3 / (1 + x.c.exploredKmNear) : 0) - x.offKm * 0.05 + rand() * 0.25
-        + (x.c.kind === 'scenic' && (prefs.interests.includes('scenic') || prefs.interests.includes('hills')) ? 0.6 : 0) + (x.c.photo ? 0.3 : 0) + (x.c.curated ? CURATED_BONUS * 0.8 : 0)
+        + (x.c.kind === 'scenic' && (prefs.interests.includes('scenic') || prefs.interests.includes('hills')) ? 0.6 : 0) + (x.c.photo ? 0.3 : 0) + (x.c.pictured ? 1 : 0) + (x.c.curated ? CURATED_BONUS * 0.8 : 0)
         // a themed day: stops that fit the theme come first (a café is welcome on any of them)
         + (THEMED_KINDS.includes(x.c.kind) && wanted(x.c, prefs) ? 0.8 : 0) }))
       .sort((p, q) => q.s - p.s);
@@ -781,12 +789,12 @@ function planWithin(from: LonLat, named: OutingCandidate[], prefs: OutingPrefs, 
     }
 
     // 3. driving order: stops by how far along the way they are; the destination at its place
-    const mk = (c: OutingCandidate, main: boolean): OutingStop => ({ place: c, visitMin: stayFor(c, prefs, main), legKm: 0, legMin: 0, why: whyGo(c, prefs), cautions: cautionsFor(c, prefs), main });
+    const mk = (c: OutingCandidate, main: boolean): OutingStop => ({ place: c, visitMin: stayFor(c, prefs, main, budget), legKm: 0, legMin: 0, why: whyGo(c, prefs), cautions: cautionsFor(c, prefs), main });
     let order = bestOrder(from, [...chosen.map((e) => ({ t: e.t, stop: mk(e.c, false) })), { t: 1, stop: mk(a.c, true) }].sort((x, y) => x.t - y.t).map((x) => x.stop));
     let r = recompute(from, order);
     // 4. fit the time: drop the weakest extra stops until it fits; skip the destination if it never does
     while (r.totalMin > budget && order.length > 1) {
-      const weakest = [...order].filter((s) => !s.main).sort((x, y) => notability(x.place) - notability(y.place))[0];
+      const weakest = [...order].filter((s) => !s.main).sort((x, y) => worthKeeping(x.place) - worthKeeping(y.place))[0];
       order = bestOrder(from, order.filter((s) => s !== weakest));
       r = recompute(from, order);
     }

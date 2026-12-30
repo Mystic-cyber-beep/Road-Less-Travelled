@@ -1,13 +1,16 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router, useLocalSearchParams } from 'expo-router';
 import React, { useEffect, useState } from 'react';
-import { Alert, View, useWindowDimensions } from 'react-native';
+import { Alert, Pressable, View, useWindowDimensions } from 'react-native';
 import { ClosedNote } from '../components/ClosedNote';
 import { EmptyState } from '../components/EmptyState';
-import { PlacePhoto } from '../components/PlacePhoto';
+import { PhotoOver, PlaceCard } from '../components/PlaceCard';
+import { BeforeYouGo } from '../components/BeforeYouGo';
 import { PlainPage } from '../components/PlainPage';
 import { PlanMap } from '../components/PlanMap';
-import { PlanStops, whereName } from '../components/PlanStops';
+import { WarningLine, stopWords, whereName } from '../components/PlanStops';
+import { ScaleBar } from '../components/DurationScale';
+import { clock } from '../core/live';
 import { ReportPlaceButton } from '../components/ReportPlace';
 import { TierLine, VisitNote } from '../components/TierLine';
 import { BigRow, Button, IconName, Row, Section, T } from '../components/ui';
@@ -17,7 +20,7 @@ import { accessSentence, kindsLabel, placeLabel } from '../core/places';
 import { accessRead } from '../services/catalogue';
 import { openDirections } from '../services/navigation';
 import { SavedOuting, deleteOuting, markVisited, moveStop, plannedOuting, saveOuting, skipStop, useSavedOutings } from '../services/outings';
-import { placeParam } from '../services/placeGallery';
+import { goodPhotos, placeParam } from '../services/placeGallery';
 import { startJourney } from '../services/tracking';
 import { store, toast } from '../state/store';
 import { fmtKm, useTheme } from '../theme';
@@ -68,7 +71,10 @@ function PlanPage({ o, from, s, onSaved, open }: { o: Outing; from: LonLat; s: S
   const trips = s?.trips ?? [];
   return (
     <PlainPage title={o.title} label="Close the plan" icon="close" home="/plan">
+      <DayAhead o={o} open={open} go={go} saved={!!s} save={save} />
+      <Section title="On the map">
       <PlanMap from={from} to={o.finish?.lonlat} stops={o.stops} width={width - 40} height={Math.round((width - 40) * 0.66)} />
+      </Section>
       <T variant="displaySm" style={{ marginTop: 14 }}>{`About ${fmtDuration(o.totalMin)}, ${fmtKm(o.totalKm * 1000, 0)} ${o.finish ? 'one way' : 'there and back'}`}</T>
       {o.newRoads !== 'familiar' ? <T style={{ marginTop: 2 }}>{o.newRoads === 'mostly new' ? 'Mostly roads you’ve never driven' : 'Some roads you’ve never driven'}</T> : null}
       {overBudget(o) ? <T color={t.accentText} style={{ marginTop: 6, fontWeight: '700' }}>{`That’s more than the ${fmtBudget(o.budgetMin!)} you planned for. Leave out a stop to bring it back.`}</T> : null}
@@ -79,13 +85,7 @@ function PlanPage({ o, from, s, onSaved, open }: { o: Outing; from: LonLat; s: S
           {trips.map((j, i) => <BigRow key={j} icon="map-outline" title={trips.length > 1 ? `See trip ${i + 1}` : 'See the trip'} onPress={() => router.push(`/journey/${j}`)} />)}
         </View>
       ) : null}
-      <Button testID="outing-go" title="Take me there" icon="navigate" kind="cta" size="lg" onPress={go} style={{ marginTop: 16 }} />
-      {s ? null : <Button title="Save it for later" icon="bookmark-outline" kind="secondary" style={{ marginTop: 10 }} onPress={async () => { await save(); toast('Saved. It’s in the Adventure Planner.', 'bookmark'); }} />}
       <T variant="small" style={{ marginTop: 10 }}>This opens your maps app with every stop (Waze takes them one at a time) and records the trip. Set it up before you drive, never while driving.</T>
-
-      <Section title="Your stops">
-        <PlanStops o={o} been={s?.visited} open={open} start={o.startName ? `Start from ${whereName(o.startName)}` : s ? 'Start from where you planned it' : 'Start from here'} />
-      </Section>
 
       <Section title="Good to know">
         <T variant="small">{`${fmtDuration(o.driveMin)} driving and ${fmtDuration(o.visitMin)} at the stops${o.allowanceMin ? `, with ${fmtDuration(o.allowanceMin)} for parking` : ''}. These are estimates from straight lines, not a checked route: real roads, traffic and how long you linger will change them.`}</T>
@@ -102,16 +102,60 @@ function PlanPage({ o, from, s, onSaved, open }: { o: Outing; from: LonLat; s: S
   );
 }
 
+const HALF = 30 * 60_000;
+/** The day as it will feel: the place it is about, when to leave, and each stop at its time with its picture. */
+function DayAhead({ o, open, go, saved, save }: { o: Outing; open: (st: OutingStop) => void; go: () => void; saved: boolean; save: () => Promise<void> }) {
+  const t = useTheme(), { width } = useWindowDimensions(), w = width - 40;
+  const [first] = useState(() => { const d = new Date(); if (d.getHours() >= 15) d.setDate(d.getDate() + 1); d.setHours(6, 0, 0, 0); return d.getTime(); });
+  const [at, setAt] = useState(6), leave = first + at * HALF, round = (x: number) => clock(Math.round(x / 300_000) * 300_000);
+  let now = leave;
+  const stops = o.stops.map((st) => { now += st.legMin * 60_000; const there = now; now += (st.visitMin + 5) * 60_000; return { st, there }; }), home = leave + o.totalMin * 60_000;
+  const main = o.stops.find((x) => x.main) ?? o.stops[0], rest = o.stops.length - 1;
+  const [lost, setLost] = useState(false), [lead, second] = goodPhotos(main.place), danger = o.stops.map((st) => ({ name: placeLabel(st.place), texts: stopWords(st) }));
+  const drive = (min: number) => <Row gap={14} style={{ minHeight: 56, paddingLeft: 12 }}><View style={{ width: 0, height: 56, borderLeftWidth: 4, borderStyle: 'dotted', borderColor: t.primary }} /><Ionicons name="car-outline" size={20} color={t.muted} /><T style={{ color: t.muted }}>{`${fmtDuration(min)} on the road`}</T></Row>;
+  const time = (x: number, word: string) => <Row gap={10} style={{ alignItems: 'baseline' }}><T cap={1.4} style={{ fontFamily: 'Barlow_700Bold', fontSize: 24, lineHeight: 30, color: t.primary }}>{round(x)}</T><T style={{ fontSize: 16, fontWeight: '700', flex: 1 }}>{word}</T></Row>;
+  return (
+    <View style={{ gap: 16 }}>
+      {lead && !lost ? <View style={{ marginHorizontal: -20 }}><PhotoOver photo={lead} name={placeLabel(main.place)} width={width} height={Math.round(width * 0.92)} pad={20} onLost={() => setLost(true)} /></View> : <PlaceCard place={main.place} photo={null} width={w} ratio={0.85} />}
+      <T style={{ fontSize: 18, lineHeight: 26 }}>{`${main.why[0] ?? kindsLabel(main.place)}${rest ? ` And ${rest === 1 ? 'a good stop' : `${rest} good stops`} on the way.` : ''}`}</T>
+      <View style={{ backgroundColor: t.card, borderRadius: 24, padding: 16, gap: 4 }}>
+        <T center style={{ fontWeight: '800' }}>Leave at</T>
+        <ScaleBar at={at} count={29} onChange={setAt} big={clock(leave)} small={`Home about ${round(home)}`} label="Leave at" said={`${clock(leave)}, home about ${round(home)}`} ticks={[0, 6, 12, 18, 24].map((i) => ({ at: i, text: clock(first + i * HALF).replace(':00', '') }))} less="Earlier" more="Later" />
+      </View>
+      <BeforeYouGo items={danger} />
+      <Button testID="outing-go" title="Let’s go" icon="navigate" kind="cta" size="lg" onPress={go} />
+      {saved ? null : <Button title="Save it for later" icon="bookmark-outline" kind="secondary" size="lg" onPress={async () => { await save(); toast('Saved. It’s in the Adventure Planner.', 'bookmark'); }} />}
+      <Section title="How the day goes">
+        {time(leave, o.startName ? `Leave from ${whereName(o.startName)}` : 'Out the door')}
+        {stops.map(({ st, there }, i) => (
+          <View key={st.place.id}>
+            {drive(st.legMin)}
+            <View style={{ gap: 8 }}>
+              <Pressable testID={`plan-stop-${i + 1}`} onPress={() => open(st)} accessibilityRole="button" accessibilityLabel={`${round(there)}. ${placeLabel(st.place)}. ${fmtDuration(st.visitMin)} there. Open this stop`} style={{ minHeight: 48, justifyContent: 'center' }}>{time(there, placeLabel(st.place))}</Pressable>
+              {st.main ? (second && !lost ? <PhotoOver photo={second} name={placeLabel(st.place)} width={w} height={Math.round(w * 0.66)} /> : null)
+                : <PlaceCard place={st.place} width={Math.round(w * 0.88)} ratio={0.62} line={st.place.route ? `Drive it, about ${fmtKm(st.place.route.km * 1000, 0)}` : `${fmtDuration(st.visitMin)} to enjoy it`} onPress={() => open(st)} />}
+              <T style={{ fontSize: 16, lineHeight: 23 }}>{st.main ? `What the day is for. ${fmtDuration(st.visitMin)} to enjoy it.` : st.why[0] ?? kindsLabel(st.place)}</T>
+              <WarningLine texts={stopWords(st)} />
+            </View>
+          </View>
+        ))}
+        {drive(o.homeMin)}
+        {time(home, o.finish ? `There: ${o.finish.name}` : 'Home, with a story')}
+      </Section>
+    </View>
+  );
+}
+
 /** The map keeps some hours in a code ("Apr Su[1]-Oct"): say what it means for you instead of printing it. */
 const readable = (c: string) => (/^Hours on the map:.*\[/.test(c) ? 'Its hours change through the year: check before you go' : c);
 
 /** Everything about one stop, one level down. */
 function StopPage({ st, n, count, s }: { st: OutingStop; n: number; count: number; s: SavedOuting | null }) {
-  const t = useTheme(), { width } = useWindowDimensions(), p = st.place, been = !!s?.visited[p.id], read = accessRead(p) ?? accessSentence(p);
+  const t = useTheme(), { width } = useWindowDimensions(), p = st.place, [gone, setGone] = useState(false), photo = gone ? null : goodPhotos(p)[0] ?? null, been = !!s?.visited[p.id], read = accessRead(p) ?? accessSentence(p);
   const note = (icon: IconName, text: string, color: string) => <Row key={text} gap={12} style={{ alignItems: 'flex-start' }}><Ionicons name={icon} size={20} color={color} style={{ marginTop: 1 }} /><T style={{ flex: 1 }}>{text}</T></Row>;
   return (
     <PlainPage title={placeLabel(p)} label="Back to the plan" home="/plan">
-      <PlacePhoto place={p} width={width - 40} height={Math.round((width - 40) * 0.72)} radius={22} />
+      {photo ? <PhotoOver photo={photo} name={placeLabel(p)} width={width - 40} height={Math.round((width - 40) * 0.72)} onLost={() => setGone(true)} /> : <PlaceCard place={p} photo={null} width={width - 40} />}
       <T variant="displaySm" style={{ marginTop: 14 }}>{p.route ? `Drive it${st.reversed ? ' from the far end' : ''}, about ${fmtKm(p.route.km * 1000, 0)}` : `Stay about ${fmtDuration(st.visitMin)}`}</T>
       <T style={{ marginTop: 2 }}>{`${kindsLabel(p)}. ${st.extra ? 'An extra close by, not on your board.' : st.main ? 'The place this day is about.' : 'On the way.'}`}</T>
       <View style={{ gap: 12, marginTop: 14 }}>
