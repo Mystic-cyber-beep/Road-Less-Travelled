@@ -50,16 +50,21 @@ export const LOOKS: readonly Look[] = [
 ];
 /** What a person picked: a look, the everyday map, or "match my colours". */
 export type MapChoice = LookId | 'plain' | 'auto';
-const FOR_COLOURS: Record<string, LookId> = { earth: 'red', gulf: 'gulf', afterdark: 'dark' };
+const FOR_COLOURS: Record<string, LookId> = { earth: 'red', afterdark: 'dark' };
 /**
  * Which poster map to show; null is the everyday one. What somebody picked always wins, and so does a Day or
- * Night map chosen before there were posters. Otherwise it matches the app's colours: the three bold ones have
- * a map of their own, the rest get Gulf by day and After dark at night.
+ * Night map chosen before there were posters. Otherwise it matches the app's colours: Red Earth and After dark
+ * have a map of their own, the rest (Gulf too: Kara's choice) get Gulf by day and After dark at night.
  */
-export function lookFor(picked: MapChoice | null, dayOrNight: 'auto' | 'day' | 'night', colours: string, appDark: boolean): LookId | null {
+export function lookFor(picked: MapChoice | null, dayOrNight: 'auto' | 'day' | 'night', colours: string, atNight: boolean): LookId | null {
   const c = picked ?? (dayOrNight === 'auto' ? 'auto' : 'plain');
-  return c === 'plain' ? null : c !== 'auto' ? c : FOR_COLOURS[colours] ?? (appDark ? 'dark' : 'gulf');
+  return c === 'plain' ? null : c !== 'auto' ? c : FOR_COLOURS[colours] ?? (atNight ? 'dark' : 'gulf');
 }
+/**
+ * The look a map is printed in: under a pin, on a postcard, on its stamp. Printed once, like a photo, so it keeps its daytime colours
+ * when the app or the phone goes dark. Only the After dark colours print dark.
+ */
+export const printLook = (colours: string | undefined): LookId => (colours === 'earth' ? 'red' : colours === 'afterdark' ? 'dark' : 'gulf');
 export const lookOf = (id: LookId): Look => LOOKS.find((l) => l.id === id) ?? LOOKS[0];
 
 // ───────────────────────── colour sums (the same ones the tests use)

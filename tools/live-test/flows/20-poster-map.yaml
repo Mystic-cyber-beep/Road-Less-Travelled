@@ -69,12 +69,12 @@ appId: app.roadlesstravelled
 - extendedWaitUntil: { visible: 'More', timeout: 30000 }
 - waitForAnimationToEnd: { timeout: 8000 }
 - takeScreenshot: 20-replay-ready
-- repeat: { times: 2, while: { notVisible: 'Speed: 30 times real. Change' }, commands: [{ tapOn: 'Speed: .*' }] }
+- repeat: { times: 3, while: { notVisible: 'Speed: 30 times real. Change' }, commands: [{ tapOn: 'Speed: .*' }] }
 - tapOn: { text: 'Play', retryTapIfNoChange: false }
 # only the trip on the screen while it plays
 - extendedWaitUntil: { notVisible: 'Pause', timeout: 15000, optional: true }
 # it waits at a stop that has a name: on from there
-- runFlow: { when: { visible: 'Carry on' }, commands: [{ tapOn: { text: 'Carry on', retryTapIfNoChange: false } }, { extendedWaitUntil: { notVisible: 'Pause', timeout: 20000 } }] }
+- runFlow: { when: { visible: 'Carry on' }, commands: [{ tapOn: { text: 'Carry on', retryTapIfNoChange: false, optional: true } }, { extendedWaitUntil: { notVisible: 'Pause', timeout: 20000 } }] }
 - takeScreenshot: 20-replay-1
 - waitForAnimationToEnd: { timeout: 12000 } # it never ends: this lets it play
 - takeScreenshot: 20-replay-2

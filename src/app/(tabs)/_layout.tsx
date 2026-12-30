@@ -30,8 +30,7 @@ export default function TabsLayout() {
   const recording = useApp((s) => s.recording);
   if (!onboarded) return <Redirect href="/onboarding" />;
 
-  // After dark's own green is the bar, so gold marks the chosen tab there
-  const on = t.dark ? { fill: t.cta, ink: t.ctaText } : { fill: t.header, ink: t.headerText }, { pad } = tabSizes(width);
+  const on = { fill: t.tabOn, ink: t.tabOnText }, { pad } = tabSizes(width);
   const icon = (name: keyof typeof Ionicons.glyphMap, active: keyof typeof Ionicons.glyphMap) =>
     ({ focused }: { focused: boolean }) => <Ionicons name={focused ? active : name} size={23} color={focused ? on.ink : t.tabInactive} />;
 

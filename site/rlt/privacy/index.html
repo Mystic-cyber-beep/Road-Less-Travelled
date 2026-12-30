@@ -39,13 +39,15 @@ vehicle or on foot, so automatic recording can restart if Android has closed the
 keeps only the kind of movement and the time (the last 30, on your phone); it never stores a
 position with them and never sends them anywhere. Without this permission automatic recording
 still works while its background notification is running.</p>
+<p>If you also turn on automatic walks, the phone's own step counter tells the app when you walk away from where you were, so
+the walk begins near the door. Those readings stay in the phone's memory for half an hour. The steps that belong to a walk are saved with it, like the rest of the walk; the others are thrown away.</p>
 <h2>Services that receive data to make the app work</h2>
 <p>The app asks these services directly for maps, roads and place names. <b>None of them receives your name, email or
 account.</b> Some do receive locations, and your internet (IP) address goes with every request. We don't have contracts
 with the public map services, and they have their own privacy rules.</p>
 <div class="card"><p>OpenFreeMap (map pictures)</p><p><small>What it receives</small><br>The map area you're viewing</p><p><small>Purpose</small><br>Drawing the map</p></div>
 <div class="card"><p>Overpass road-data servers (overpass.private.coffee, overpass-api.de)</p><p><small>What it receives</small><br>The roughly 5 km squares you drive through or look at</p><p><small>Purpose</small><br>Road data for colouring your drives, and places nearby</p></div>
-<div class="card"><p>Nominatim (OpenStreetMap)</p><p><small>What it receives</small><br>Up to about 12 points along each finished trip, <b>including where it starts and ends</b>; the spot where you save a place; and areas you look up</p><p><small>Purpose</small><br>Town and street names</p></div>
+<div class="card"><p>Nominatim (OpenStreetMap)</p><p><small>What it receives</small><br>Up to about 12 points along each finished trip, <b>including where it starts and ends</b>; the spot where you save a place; and areas you look up.. In newer versions the trip points are rounded to about 1 km</p><p><small>Purpose</small><br>Town and street names</p></div>
 <div class="card"><p>Photon (komoot)</p><p><small>What it receives</small><br>The words you search for, and a position to put nearby results first</p><p><small>Purpose</small><br>Place search</p></div>
 <div class="card"><p>Supabase (our backup server, in [server region])</p><p><small>What it receives</small><br>Your account and backed-up data, encrypted in transit</p><p><small>Purpose</small><br>Backup, restore, groups</p></div>
 <div class="card"><p>Wikimedia (some place photos)</p><p><small>What it receives</small><br>Which photo is shown</p><p><small>Purpose</small><br>Place photos</p></div>

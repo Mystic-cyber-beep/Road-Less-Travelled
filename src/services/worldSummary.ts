@@ -52,7 +52,7 @@ export function pinAreas(pins: Pin[]): { at: LonLat; count: number; bbox: [numbe
 
 export function worldFC(pins: Pin[]): GeoJSON.FeatureCollection {
   const fs: GeoJSON.Feature[] = worldRegions().map((r) => ({
-    type: 'Feature', properties: { kind: 'region', id: r.id, label: `${r.name}\n${r.verified} verified · ${r.withPhoto} with photos`, n: r.verified, bbox: r.bbox.join(',') },
+    type: 'Feature', properties: { kind: 'region', id: r.id, label: r.name, n: r.verified, bbox: r.bbox.join(',') },
     geometry: { type: 'Point', coordinates: r.at },
   }));
   for (const a of pinAreas(pins)) fs.push({ type: 'Feature', properties: { kind: 'pins', label: `${a.count} pin${a.count === 1 ? '' : 's'}`, n: a.count, bbox: a.bbox.join(',') }, geometry: { type: 'Point', coordinates: a.at } });
