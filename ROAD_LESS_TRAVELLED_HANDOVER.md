@@ -76,6 +76,12 @@ in a separate copy on their own branch, kept off GitHub so they can't restart th
 
 Work from teams 2 to 5 goes in the build **after** this beta. Their code is not in the candidate. All of it is now joined on the work branch: 913 automated tests pass together. Simulated-phone checks are running on 2bce1f6, before the latest place changes. No real phone has run it, and it replaces no download.
 
+## 30 Dec 22:00 — Kara wants wow; a bold new look to tap through (not approved yet)
+
+Kara, in chat: the app looks dated and like other map apps. It should make people want to go exploring, plan a trip and share it with a friend, look better than what's out there, and stay easy to read. Claude agreed too much effort had gone into unseen work and safe-looking screens.
+- 🟡 **Preview made:** a private page Kara can open on a phone. Tilted poster-style map in three looks (Red Earth, Gulf, After dark), a car driving a real road route with photos standing along it, a full-screen feed where the photo shrinks into its own map, and a "Let's go" postcard for friends. It is a preview, not the app: sample trips, made-up people, nothing sends. Source: `docs/design/preview/`.
+- **Two more teams started (12 in all):** the poster map and chase drive in the real app, and "Let's go" in the real app. The Feed team is matching the preview. All behind a switch until Kara approves the look.
+
 ## 30 Dec 21:50 — Claude: who is working now
 
 Ten teams were started from the 21:16 and 21:34 notes, each in its own separate copy. The lead (Claude) does live sharing, checks, merges and builds. "Started" means running, not finished; results are added here as they arrive.
