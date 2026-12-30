@@ -9,7 +9,7 @@ import { Button, Card, Row, T } from '../components/ui';
 import { LonLat, haversine } from '../core/geo';
 import { fmtDuration } from '../core/outings';
 import { Place } from '../core/places';
-import { googleMapsUrl } from '../core/router';
+import { openDirections } from '../services/navigation';
 import { fmtClock, sunTimes } from '../core/sun';
 import { SCENIC_DRIVES, ScenicDrive } from '../data/scenicDrives';
 import { getHere } from '../services/exploreActions';
@@ -94,7 +94,7 @@ function DriveCard({ d, section, min, width }: { d: ScenicDrive; section: boolea
   const place: Place = { id: d.id, kind: 'scenic', name: d.name, lonlat: d.from, source: 'curated', info: { description: d.why }, route: { to: d.to, via: d.via, km: d.km, terrain: d.terrain, sealed: true } };
   const sun = sunTimes(leg.to[0], leg.to[1], new Date());
   const tz = TZ[d.country ?? 'AU'];
-  const navigate = () => Linking.openURL(googleMapsUrl(leg.to, { waypoints: [leg.from, ...leg.via], navigate: true })).catch(() => {});
+  const navigate = () => { openDirections(leg.to, { waypoints: [leg.from, ...leg.via], names: ['The start of the drive'] }); };
   return (
     <View style={{ borderRadius: radius.lg, overflow: 'hidden', backgroundColor: t.card, borderWidth: 1, borderColor: t.border }}>
       <PlacePhoto place={place} width={width} height={Math.round(width * 0.56)} compact sub={d.region} />

@@ -1,42 +1,126 @@
-# Live sharing on two real phones: the smallest private test
+# Live sharing on two real phones: the private test
 
-**Status:** a plan. Nothing here is switched on, and every step marked 🔑 needs Kara's yes first.
+**Status, 30 December 2026:** the app side and the server set-up are written and pass on a computer.
+**No server exists yet, no test build exists yet, and nothing has been tried on a real phone.**
 
-**What it would prove:** two real phones can see each other move, and stop seeing each other the moment
-sharing stops. So far this works between simulated phones on a throwaway server, never between real ones.
+**Who:** Kara (Samsung) and Savannah (iPhone), both adults, both saying yes on the day. Later, Kara and Connor.
+No children in this test.
 
-## What is needed
+**Where:** a public place, such as a beach car park. Never near anyone's home.
 
-| Item | Detail | Cost |
+**The rule:** whoever is driving never touches the phone. Start, stop and look only while parked, or a passenger does it.
+
+## How it stays safe
+
+- It is your normal app. **Only sharing** talks to the test server. Journeys, your account and your backup stay where they are now.
+- You each sign in to the test with a made-up name, not your own account. The other person sees the made-up name.
+- The server keeps one latest position per person, no trail of where you've been unless you switch the trail on (leave it off).
+  It goes when you stop, leave or run out of time. Nothing can run longer than two hours.
+- The app won't share from near where your trips often start or end.
+
+## Before you go (5 minutes, at the table)
+
+1. Both: Profile → Account & backup, and check the last backup worked.
+2. Install the test version over the app. Check your journeys are all there. **If any are missing, stop.**
+3. Profile → Share live → sign in with your test name.
+
+## Test 1: Meet Up, standing still (15 minutes)
+
+Do the whole table, then swap phones' roles (Savannah starts, Kara joins) and do it again.
+
+| # | Do this | It passes when | ✓ |
+| --- | --- | --- | --- |
+| 1 | Kara: Meet up, choose a clear public spot, send the code | Savannah can open it, and sees no location yet | |
+| 2 | Both switch on sharing, standing apart | Each sees the other within 10 seconds, in the right place | |
+| 3 | Try the same code on a third phone or test name | It is refused | |
+| 4 | Kara walks 5 minutes, phone locked in her pocket | Savannah sees her move, as a walker | |
+| 5 | Kara turns on aeroplane mode for 3 minutes, then off | Her marker fades and shows its age. It never pretends to move, and it comes back by itself | |
+| 6 | Tap **Drive there** or **Walk there** | Your own maps app opens at the meeting spot. On foot it is never Waze | |
+| 7 | Go back to Road Less Travelled | Still recording | |
+| 8 | Kara presses **Stop sharing** | She disappears from Savannah's phone within 15 seconds | |
+| 9 | Share again, locked, for 15 minutes and let it run out | It ends by itself on both phones | |
+
+## Test 2: two cars (30 minutes, only if Test 1 passed)
+
+| # | Do this | It passes when | ✓ |
+| --- | --- | --- | --- |
+| 1 | Parked: Kara starts a Convoy, lets Savannah in, both share | Both see two vehicles | |
+| 2 | Drive an ordinary, familiar road and stop at an agreed car park | Nobody touches a phone. A passenger, if there is one, checks that the right vehicle moves and faces the right way | |
+| 3 | Parked: look at both phones | Position and age are right, including after any patch with no reception | |
+| 4 | Savannah leaves the convoy | She disappears. Kara's sharing carries on | |
+| 5 | Kara stops, and both finish their journey | Both journeys saved whole, with the right distance | |
+| 6 | Swap who starts, and drive back | The same again | |
+
+**Stop the whole test if** someone still shows after Stop, the wrong person can see you, or a journey is lost.
+
+## What Kara has said yes to, and what is left
+
+| Question | Answer | Cost and risk |
 | --- | --- | --- |
-| 🔑 A separate test server | A new, empty Supabase project used for nothing else. The family's live database is not touched, and neither is Rediscovery Isle. | Free if the account has a spare free project (Supabase allows a small number; check first). If not, stop: no upgrade without Kara's approval. |
-| 🔑 Database set-up on that server only | `supabase/schema.sql`, the migrations, then `20261228_live_sharing.sql` with sharing turned on there. | Free |
-| 🔑 One test build for each phone | Pointed at the test server. On Android it must install beside the real app under its own name, so Kara's journeys can't be touched. On iPhone it needs its own TestFlight build. | Free |
-| Two adults | Each says yes to being seen by the other for the test. New test accounts, made-up names. | Free |
+| A free, separate test server? | **Yes, 14:10.** | $0. Supabase says a person gets two active free projects. If it asks for money, stop. Risk: two adults' latest positions sit there during the test. |
+| A test version for the Samsung? | **Yes, 14:10.** | $0. We suggest it goes **over your normal app**, not beside it (why: below). Risk: a fault could affect your real app, so back up first. |
+| One extra iPhone upload to private TestFlight? | **Yes, 14:10**, for testing. | No extra fee, and no new Apple registration. Risk: it needs Apple's beta review, and it becomes the newest version offered to every tester in the group it is given to. |
+| **Still to do: make one empty Supabase project** and give access to that project only | Waiting on Kara | $0 |
 
-**Data it would hold:** one latest position per person while sharing, overwritten each time and deleted on
-stop, leave, finish or time out. No history. The test server is deleted afterwards.
+---
 
-## The test (about 40 minutes, a public place, not anyone's home)
+# Technical appendix
 
-Whoever is driving never touches the phone: start and stop only while parked.
+## Why one app and not a second one
+A second connection inside the real app already keeps the two apart, and tests prove it, so a separate Android package
+adds little safety. It would cost more than it saves: the widgets, the share menu and the `roadlesstravelled://` links are fixed
+to one app, so with two installed a widget or link could open the wrong one; two apps would both record; and it wouldn't test the
+real app. On iPhone a second app would need a new bundle ID (two with widgets, plus an app group) and a new App Store Connect
+entry. Using the same app needs none of that.
 
-| # | Do this | It passes when |
-| --- | --- | --- |
-| 1 | A shares for 15 minutes with B, both standing still | B sees A within 10 s, and nobody else can |
-| 2 | A walks for 5 minutes, phone in pocket, screen off | B sees A move; "how long ago" stays honest |
-| 3 | A turns on aeroplane mode for 3 minutes | B sees the position grow old and fade; it never pretends to move |
-| 4 | A turns it off | B sees A again without anyone touching anything |
-| 5 | A passenger in a car shares for 10 minutes | The vehicle faces the way it is going |
-| 6 | A presses Stop | A disappears from B's phone within 15 s |
-| 7 | A shares again and lets the 15 minutes run out | It ends by itself on both phones |
-| 8 | A third test account tries B's used link | It is refused |
-| 9 | Both record a journey while sharing | Both journeys save whole |
+## Setting up the server (the lead does this, once)
+1. `bash supabase/livetest/order.sh > livetest.sql`, then run that file once in the **new, empty** project. One transaction, in this order:
+   `1_guard.sql` (refuses a project with any person or table) → `20261228_live_sharing.sql` → its privacy checks with made-up people,
+   rolled back → `4_switch_on.sql` (two-hour limit, clean-up every minute, on) → `5_check.sql`.
+   **Never** `schema.sql`, the other migrations or `scripts/supabase-setup.mjs`: this server must have nowhere to put a journey.
+2. Authentication: email provider on; new sign-ups **off**; anonymous and every other provider off; access token 3600 s.
+3. Then add three users by hand, auto-confirmed: `tester-one@example.com`, `tester-two@example.com`, `tester-three@example.com`,
+   each with its own long random password, given to that person privately. No email is ever sent.
+4. Check that `/auth/v1/settings` says `disable_signup: true`, and that `select jobname, active from cron.job` lists `livetest-purge`.
 
-**Stop at once if** a position shows after Stop, to the wrong person, or a journey is lost.
+## Making the builds
+Same steps as the normal private builds, with three values set for the **whole job** (both `expo prebuild` and the bundling read them):
 
-**Risks:** the location of two consenting adults sits on a private server for the length of the test;
-sharing uses more battery; an Android phone set to restrict the app may pause updates.
+```
+RLT_LIVE_TEST=1
+EXPO_PUBLIC_LIVE_TEST_URL=https://<test project>.supabase.co
+EXPO_PUBLIC_LIVE_TEST_KEY=<its publishable or anon key, never a secret key>
+```
 
-**Not part of this:** the store versions, the family's accounts, convoys of more than two, children, or
-any public link.
+`app.config.js` stops the build if one is missing, the address is the family's server, the key is secret or belongs to another
+project, or sample data is on. With none set, the app config is identical to before. Android must be signed with the key of the app
+already on Kara's phone, with a higher build number, or it won't install over it. **Never uninstall to get around that: uninstalling
+deletes journeys that aren't backed up.** Never offer a build made this way as the public or family download.
+
+## What is proven, and where
+| Checked on a computer | By |
+| --- | --- |
+| Non-empty project refused; second run refused; who sees what; used, old and made-up links; stop, leave, expiry; two-hour limit; removal | `supabase/livetest/prove.sh` (local throwaway database) |
+| Only sharing calls reach the test server; no journey, account, real name or token does; no sharing call reaches the family's; switching the test off keeps every journey, the sign-in and the backup | `src/services/__tests__/liveTestServer.test.ts` |
+| Wrong or half settings stop the build; normal builds unchanged | `src/__tests__/liveTestBuild.test.ts` |
+| Maps links, remembered choice, missing app, walking, stop order | `src/services/__tests__/navigation.test.ts` |
+
+**Not proven:** anything on a real phone; the minute-by-minute clean-up (the local database has no scheduler); the set-up on a real
+Supabase project. If the clean-up isn't running, a position whose time is up is still hidden at once, but is only deleted at the next
+call from any phone. A chosen meeting place can stay up to a day after a session that simply ran out.
+
+## Maps app links
+Google: `google.com/maps/dir`. Waze: `waze.com/ul`, one place, driving only. Apple: `maps.apple.com/directions` on iOS 18.4 and later,
+and the older `maps.apple.com/?daddr=` before that. Apple's page was read directly on 30 December 2026. This session's network
+blocked Google's two pages, so those forms were checked only against search summaries of them:
+[Apple](https://developer.apple.com/documentation/mapkit/unified-map-urls),
+[Waze](https://developers.google.com/waze/deeplinks),
+[Google](https://developers.google.com/maps/documentation/urls/get-started).
+Google documents at most three stops in a link opened by a phone's **browser**, and nine otherwise.
+Free project limit: [Supabase billing](https://supabase.com/docs/guides/platform/billing-faq) (also from a search summary).
+
+## Afterwards
+1. Both: Stop sharing, then Sign out on the Share live screen.
+2. Delete the whole test project in Supabase (check its name twice). To keep it empty for another day instead, run
+   `supabase/livetest/9_remove.sql`, which refuses to run on any other project.
+3. The next normal build forgets the test by itself. Journeys stay.

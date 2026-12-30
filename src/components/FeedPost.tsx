@@ -2,13 +2,13 @@ import { Ionicons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import React, { ReactNode, useState } from 'react';
-import { Alert, Linking, Pressable, View } from 'react-native';
+import { Alert, Pressable, View } from 'react-native';
 import Svg, { Circle, Polyline, Text as SvgText } from 'react-native-svg';
 import * as C from '../core/communityPosts';
 import { LonLat } from '../core/geo';
 import { PLACE_KINDS, Place } from '../core/places';
 import { regionLine } from '../core/postRegions';
-import { googleMapsUrl } from '../core/router';
+import { openDirections } from '../services/navigation';
 import { showPlaceOnMap } from '../services/placeActions';
 import { act } from '../services/communityTest';
 import { toast } from '../state/store';
@@ -81,18 +81,18 @@ export function Measured({ estimate, children, style }: { estimate: number; chil
   );
 }
 
-/** "Take me on this adventure": Google Maps through the route (at most 9 stops on the way), or to the place. */
+/** "Take me on this adventure": the person's maps app through the route (at most 9 stops on the way), or to the place. */
 export function takeMeThere(post: Pick<C.PostDraft, 'place' | 'route'>) {
   const line = post.route?.line;
   if (!line || line.length < 2) {
-    Linking.openURL(googleMapsUrl(post.place.lonlat, { navigate: true })).catch(() => {});
+    openDirections(post.place.lonlat);
     return;
   }
   const n = Math.min(9, line.length - 2);
   const via = Array.from({ length: n }, (_, i) => line[Math.round(((i + 1) * (line.length - 1)) / (n + 1))]);
-  Alert.alert('Take me on this adventure', `Google Maps will go from ${post.route!.from} to ${post.route!.to} through ${n} points on the author’s route. Google picks its own roads between them, so check it follows the way you expect.`, [
+  Alert.alert('Take me on this adventure', `Your maps app will go from ${post.route!.from} to ${post.route!.to} through ${n} points on the author’s route. It picks its own roads between them, so check it follows the way you expect.`, [
     { text: 'Cancel', style: 'cancel' },
-    { text: 'Open Google Maps', onPress: () => Linking.openURL(googleMapsUrl(line[line.length - 1], { origin: line[0], waypoints: via, navigate: true })).catch(() => {}) },
+    { text: 'Continue', onPress: () => { openDirections(line[line.length - 1], { origin: line[0], waypoints: via }); } },
   ]);
 }
 

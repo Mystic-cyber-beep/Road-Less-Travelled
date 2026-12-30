@@ -1,17 +1,17 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router, useLocalSearchParams } from 'expo-router';
 import React, { useState } from 'react';
-import { ActivityIndicator, Alert, Linking, ScrollView, View } from 'react-native';
+import { ActivityIndicator, Alert, ScrollView, View } from 'react-native';
 import { EyesOnRoad, MeetingCard, SpotDetails, PersonRow, PersonSheet, PreviewNote, said, sendInvite, sendWebInvite, sessionTitle } from '../../components/LiveParts';
 import { Sheet } from '../../components/PinButton';
 import { EndSheet } from '../../components/PlanEndsPicker';
 import { Button, Card, Chip, Divider, Empty, Input, ListItem, Row, Section, T, ToggleRow } from '../../components/ui';
 import { LIVE_WEB_READY } from '../../config/links';
-import { googleMapsUrl } from '../../core/router';
 import { clock, iWalk, leftLabel } from '../../core/live';
 import { useDriverLocked } from '../../hooks/useDriverLocked';
 import { endSession, extend, leaveSession, setAccess, setMeeting, setTellBattery, startSharing, stopSharing, useLive } from '../../services/live';
 import { useNow } from '../../services/liveUi';
+import { openDirections } from '../../services/navigation';
 import { startJourney } from '../../services/tracking';
 import { mapState } from '../../state/mapState';
 import { store, toast, useApp } from '../../state/store';
@@ -116,7 +116,7 @@ export default function LiveSessionScreen() {
       {s.kind !== 'meet' && (s.meeting || (s.host && !asked)) ? (
         <Card style={{ paddingVertical: 4 }}>
           <ListItem icon="flag" title={s.meeting?.name ?? (s.kind === 'convoy' ? 'Add a place to regroup' : 'Add where you’re heading')} subtitle={s.meeting ? (s.meeting.note ?? 'Tap for directions') : 'Everyone sees it on the map'}
-            onPress={() => (s.meeting ? Linking.openURL(googleMapsUrl([s.meeting.lon, s.meeting.lat], { navigate: true })).catch(() => {}) : setPicking(true))} />
+            onPress={() => (s.meeting ? openDirections([s.meeting.lon, s.meeting.lat], { walk: iWalk(s) }) : setPicking(true))} />
           {s.meeting && s.host ? <><Divider /><ListItem icon="create-outline" title="Change the place" onPress={() => setPicking(true)} /></> : null}
         </Card>
       ) : null}

@@ -26,7 +26,7 @@ import { suitability } from '../../core/quality';
 import { isRecommendable } from '../../services/recommend';
 import { router, useFocusEffect, useNavigation } from 'expo-router';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, BackHandler, Image, Linking, Modal, Pressable, ScrollView, View, useWindowDimensions } from 'react-native';
+import { ActivityIndicator, Alert, BackHandler, Image, Modal, Pressable, ScrollView, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ExploreMap, ExploreMapHandle, MapPin } from '../../components/ExploreMap';
 import { Patch } from '../../components/art';
@@ -38,7 +38,7 @@ import { PLACE_KINDS, Place, PlaceKind, genericName, isSuggestable, kindsLabel, 
 import { LifeSummary, lifeSummary, periodRange } from '../../core/lifeMapped';
 import { LifeBar, lifeFacts } from '../../components/LifeMapped';
 import { PlacePhoto } from '../../components/PlacePhoto';
-import { ExplorationPlan, googleMapsUrl } from '../../core/router';
+import { ExplorationPlan } from '../../core/router';
 import { getDb, kvGet, kvSet } from '../../data/db';
 import { autoReadiness, autoTrackLabel, isAutoActive } from '../../services/autoTrack';
 import { cachedPlaces, loadPlacesFor, nearestPlaces } from '../../services/places';
@@ -54,6 +54,7 @@ import { discardJourney, finishJourney, keepRecording, pauseJourney, resumeJourn
 import { familyDiscoveries } from '../../services/sync';
 import { mapState } from '../../state/mapState';
 import { savePlaceForLater } from '../../services/placeActions';
+import { openDirections } from '../../services/navigation';
 import { store, toast, useApp } from '../../state/store';
 import { BRAND, WANDER_AMBER, cardShadow, fmtClock, fmtDate, fmtDuration, fmtKm, radius, useTheme } from '../../theme';
 import { useTabClearance } from '../../components/tabBar';
@@ -327,8 +328,6 @@ export default function ExploreScreen() {
     mapRef.current?.fitTo(plan.explore.coords.concat(plan.fastest.coords));
   };
 
-  const openGoogle = (url: string) => Linking.openURL(url).catch(() => Alert.alert('Google Maps', 'Couldn’t open Google Maps.'));
-
   const onPlacePress = (place: Place) => {
     if (driverLocked) return;
     placeTapAt.current = Date.now();
@@ -550,7 +549,7 @@ export default function ExploreScreen() {
           </Row>
         ) : null}
 
-        {!driverLocked ? <PanelView panel={panel} setPanel={setPanel} destination={destination} wander={wander} onSurprise={doSurprise} onExploreRoute={doExploreRoute} routeLoading={loading?.what === 'route'} openGoogle={openGoogle} here={here} onSavePlace={savePlace} /> : null}
+        {!driverLocked ? <PanelView panel={panel} setPanel={setPanel} destination={destination} wander={wander} onSurprise={doSurprise} onExploreRoute={doExploreRoute} routeLoading={loading?.what === 'route'} here={here} onSavePlace={savePlace} /> : null}
 
         {recording ? (
           <RecordingBar recording={recording} distance={live.distance} locked={driverLocked} lastFixAt={live.lastFixAt}
@@ -596,9 +595,9 @@ function editorialHero(near: LonLat | null): { place: Place; sub: string } | nul
   return { place: asPlace(pick), sub: `Editorial pick · ${PLACE_KINDS[pick.kind].label}` };
 }
 
-function PanelView({ panel, setPanel, destination, wander, onSurprise, onExploreRoute, routeLoading, openGoogle, here, onSavePlace }: {
+function PanelView({ panel, setPanel, destination, wander, onSurprise, onExploreRoute, routeLoading, here, onSavePlace }: {
   panel: Panel; setPanel: (p: Panel) => void; destination: { name: string; detail: string; lonlat: LonLat } | null; wander: boolean;
-  onSurprise: (again: boolean) => void; onExploreRoute: () => void; routeLoading: boolean; openGoogle: (u: string) => void;
+  onSurprise: (again: boolean) => void; onExploreRoute: () => void; routeLoading: boolean;
   here: LonLat | null; onSavePlace: (p: Place) => void;
 }) {
   const t = useTheme();
@@ -639,7 +638,7 @@ function PanelView({ panel, setPanel, destination, wander, onSurprise, onExplore
           ) : null}
           <Row>
             <PinButton source={{ kind: 'place', place: p }} kind="secondary" style={{ flex: 1 }} />
-            <Button title="Directions" icon="navigate" style={{ flex: 1 }} onPress={() => openGoogle(googleMapsUrl(p.lonlat, { navigate: true }))} />
+            <Button title="Directions" icon="navigate" style={{ flex: 1 }} onPress={() => { openDirections(p.lonlat); }} />
           </Row>
           <Button title={SHOW.community ? 'Photos · add yours' : 'Photos'} icon="camera-outline" kind="ghost" size="sm" onPress={() => router.push({ pathname: '/place-photos', params: { p: placeParam(p) } })} />
           <TierLine p={p} />
@@ -665,7 +664,7 @@ function PanelView({ panel, setPanel, destination, wander, onSurprise, onExplore
             {close}
           </Row>
           <Row>
-            <Button title="Go in Google Maps" icon="navigate" style={{ flex: 1 }} onPress={() => openGoogle(googleMapsUrl(s.target, { navigate: true }))} />
+            <Button title="Go there" icon="navigate" style={{ flex: 1 }} onPress={() => { openDirections(s.target); }} />
             <IconButton icon="shuffle" label="Another suggestion" bg={t.cardAlt} onPress={() => onSurprise(true)} />
           </Row>
         </View>
@@ -688,7 +687,7 @@ function PanelView({ panel, setPanel, destination, wander, onSurprise, onExplore
             {close}
           </Row>
           <Row>
-            <Button title="Navigate" icon="navigate" style={{ flex: 1 }} onPress={() => openGoogle(googleMapsUrl(destination.lonlat, { navigate: true }))} />
+            <Button title="Navigate" icon="navigate" style={{ flex: 1 }} onPress={() => { openDirections(destination.lonlat); }} />
             <Button title="Explore route" icon="git-branch" kind="accent" style={{ flex: 1 }} loading={routeLoading} onPress={onExploreRoute} />
           </Row>
         </View>
@@ -710,8 +709,8 @@ function PanelView({ panel, setPanel, destination, wander, onSurprise, onExplore
             </View>
             {close}
           </Row>
-          <Button title="Drive this route in Google Maps" icon="navigate" onPress={() => openGoogle(googleMapsUrl(destination!.lonlat, { waypoints, navigate: true }))} />
-          <Button title="Fastest route in Google Maps" kind="ghost" size="sm" onPress={() => openGoogle(googleMapsUrl(destination!.lonlat, { navigate: true }))} />
+          <Button title="Drive this route" icon="navigate" onPress={() => { openDirections(destination!.lonlat, { waypoints }); }} />
+          <Button title="Take the fastest route" kind="ghost" size="sm" onPress={() => { openDirections(destination!.lonlat); }} />
         </View>
       );
     }

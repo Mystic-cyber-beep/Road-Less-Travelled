@@ -1,7 +1,6 @@
 import { router } from 'expo-router';
-import { Linking } from 'react-native';
 import { Place, PLACE_KINDS, placeLabel } from '../core/places';
-import { googleMapsUrl } from '../core/router';
+import { openDirections } from './navigation';
 import { curatedFor, arrivalFor } from './curation';
 import { store } from '../state/store';
 
@@ -19,8 +18,8 @@ export function directionsTo(place: Place) {
   const r = place.route;
   // a reviewed car park or entrance, when there is one, rather than the falls or the cliff edge
   const arrival = r ? null : arrivalFor(place);
-  const url = r ? googleMapsUrl(r.to, { waypoints: [place.lonlat, ...r.via], navigate: true }) : googleMapsUrl(arrival?.lonlat ?? place.lonlat, { navigate: true });
-  Linking.openURL(url).catch(() => {});
+  if (r) openDirections(r.to, { waypoints: [place.lonlat, ...r.via], names: [`The start of ${placeLabel(place)}`] });
+  else openDirections(arrival?.lonlat ?? place.lonlat);
 }
 
 /** Go to the live map (not Home) from anywhere. */

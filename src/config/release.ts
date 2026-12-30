@@ -1,3 +1,5 @@
+import { LIVE_TEST } from './liveTest';
+
 /**
  * Which kind of build this is, fixed when it is built.
  *
@@ -11,8 +13,9 @@ export const STORE = process.env.EXPO_PUBLIC_STORE === '1';
 export const SHOW = {
   /** Feed, Inspiration, Hidden Gem and photo submissions, shared boards, shareable routes: sample or on-phone only */
   community: !STORE,
-  /** Share my journey, Meet up, Convoy, Pick me up: previews with made-up people until the server is approved */
-  live: !STORE,
+  /** Share my journey, Meet up, Convoy, Pick me up: previews with made-up people until the server is approved,
+   *  or real sharing in a build made for the private live test (config/liveTest.ts) */
+  live: !STORE || LIVE_TEST != null,
   /** review queues, moderator tools, brand sheet, own-server settings, photo counters */
   testTools: !STORE,
   /** features listed as "planned" */
