@@ -1,5 +1,5 @@
 import { SHOW } from '../../config/release';
-import { Leg, legs } from '../../core/driveTime';
+import { driveTime, Leg, legs } from '../../core/driveTime';
 import { Stack, router, useLocalSearchParams } from 'expo-router';
 import React, { useEffect, useRef, useState } from 'react';
 import { Alert, Image, Modal, Pressable, ScrollView, TextInput, View } from 'react-native';
@@ -33,6 +33,7 @@ export default function JourneyDetail() {
   const [route, setRoute] = useState<LonLat[][]>([]);
   const [newLines, setNewLines] = useState<LonLat[][]>([]);
   const [parts, setParts] = useState<Leg[]>([]);
+  const [pausedMs, setPausedMs] = useState(0);
   const [title, setTitle] = useState('');
   const [note, setNote] = useState('');
   const [tagging, setTagging] = useState(false);
@@ -49,8 +50,9 @@ export default function JourneyDetail() {
       setRoute(segs);
       const pieces = await db.getAllAsync<any>('SELECT * FROM explored WHERE user_id = ? AND first_journey = ?', row.user_id, id);
       setNewLines(mergeToLines(pieces.map(rowToPiece)));
-      const fixes = row.activity === 'walk' ? [] : await db.getAllAsync<any>('SELECT t, lat, lon FROM points WHERE journey_id = ? AND t <= ? ORDER BY t', id, row.ended_at ?? Date.now());
-      setParts(legs(fixes));
+      const fixes = await db.getAllAsync<any>('SELECT t, lat, lon, seg FROM points WHERE journey_id = ? AND t <= ? ORDER BY t', id, row.ended_at ?? Date.now());
+      setParts(row.activity === 'walk' ? [] : legs(fixes));
+      setPausedMs(driveTime(fixes).pausedMs);
       setTimeout(() => mapRef.current?.fitTo(segs.flat(), { top: 40, bottom: 40, left: 40, right: 40 }), 600);
     })();
   }, [id, version]);
@@ -112,7 +114,7 @@ export default function JourneyDetail() {
           </Row>
         )}
         {j.moving_ms != null ? (
-          <View accessible accessibilityLabel={`${walk ? 'On foot' : 'Driving time'} ${fmtDuration(j.moving_ms)}${j.stopped_ms ? `, stopped ${fmtDuration(j.stopped_ms)}` : ''}${j.est_ms ? `, ${fmtDuration(j.est_ms)} of it estimated where the GPS was missing` : ''}`}
+          <View accessible accessibilityLabel={`${walk ? 'On foot' : 'Driving time'} ${fmtDuration(j.moving_ms)}${j.stopped_ms ? `, stopped ${fmtDuration(j.stopped_ms)}` : ''}${j.est_ms ? `, ${fmtDuration(j.est_ms)} of it estimated where the GPS was missing` : ''}${pausedMs >= 60_000 ? `. Recording paused for ${fmtDuration(pausedMs)}` : ''}`}
             style={{ marginTop: 12, paddingTop: 12, borderTopWidth: 1, borderTopColor: t.border, gap: 4 }}>
             <Row gap={12} style={{ alignItems: 'flex-start' }}>
               <BigStat value={fmtDuration(j.moving_ms)} label={walk ? 'on foot' : 'driving time'} />
@@ -122,6 +124,7 @@ export default function JourneyDetail() {
             {j.est_ms ? (
               <T variant="small" color={t.muted}>Includes {fmtDuration(j.est_ms)}{j.est_m ? ` and ${fmtKm(j.est_m)}` : ''} estimated where the GPS was missing.</T>
             ) : null}
+            {pausedMs >= 60_000 ? <T variant="small" color={t.muted}>Recording was paused for {fmtDuration(pausedMs)}. That isn’t counted as {walk ? 'walking' : 'driving'} or stopped time.</T> : null}
           </View>
         ) : null}
       </Card>
@@ -129,13 +132,14 @@ export default function JourneyDetail() {
         <Card style={{ gap: 10 }}>
           <T variant="label">Drives and stops</T>
           {parts.map((l, i) => (
-            <View key={l.from} accessible accessibilityLabel={`Drive ${i + 1}: ${fmtDuration(l.to - l.from)}, ${fmtKm(l.meters)}${l.stopMs ? `, then stopped for ${fmtDuration(l.stopMs)}` : ''}`} style={{ gap: 4 }}>
+            <View key={l.from} accessible accessibilityLabel={`Drive ${i + 1}: ${fmtDuration(l.to - l.from)}, ${fmtKm(l.meters)}${l.stopMs ? `, then stopped for ${fmtDuration(l.stopMs)}` : ''}${(l.pausedMs ?? 0) >= 60_000 ? `, then recording paused for ${fmtDuration(l.pausedMs!)}` : ''}`} style={{ gap: 4 }}>
               <Row gap={10}>
                 <Ionicons name="car-sport" size={18} color={t.primary} />
                 <T style={{ flex: 1, fontWeight: '700' }}>{fmtDuration(l.to - l.from)} · {fmtKm(l.meters)}</T>
                 <T variant="small">{new Date(l.from).toLocaleTimeString(deviceLocale(), { hour: 'numeric', minute: '2-digit' })}</T>
               </Row>
               {l.stopMs ? <Row gap={10}><Ionicons name="pause-circle-outline" size={18} color={t.muted} /><T variant="small">Stopped for {fmtDuration(l.stopMs)}</T></Row> : null}
+              {(l.pausedMs ?? 0) >= 60_000 ? <Row gap={10}><Ionicons name="pause-outline" size={18} color={t.muted} /><T variant="small">Recording paused for {fmtDuration(l.pausedMs!)}</T></Row> : null}
             </View>
           ))}
         </Card>
