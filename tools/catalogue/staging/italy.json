@@ -1,0 +1,979 @@
+{
+ "about": "Staging only: not used by the app. Checked from search summaries on 30 Dec 2026 because the official sites are blocked from here; no official page was opened. “ready” means ready for the lead to check, not verified. “confirmed” means an official source, or two independent publishers, said it in those summaries. seeAlso and appKind are notes for the lead (our record that is the same place, and the app category), not fields the checker reads.",
+ "region": "it-val-dorcia",
+ "name": "Val d'Orcia, Tuscany",
+ "country": "IT",
+ "bbox": [
+  11.5,
+  42.95,
+  11.85,
+  43.15
+ ],
+ "built": "2026-12-30",
+ "skipped": [],
+ "beforeMerge": [
+  "Open the official page and re-read hours, closures and access on the day",
+  "Put the arrival pin on the public entrance or car park and check it on the map",
+  "Look at a photo with its licence record, or add the place without one",
+  "Italian heritage sites can have their own rules on commercial pictures: a free licence may not be enough",
+  "Never let a route enter Pienza’s traffic zone"
+ ],
+ "places": [
+  {
+   "id": "it-sp146-val-dorcia-drive",
+   "name": "Val d'Orcia drive: SP146 Montepulciano, Pienza, San Quirico",
+   "kind": "scenic",
+   "status": "needs-more",
+   "location": {
+    "status": "unconfirmed",
+    "lonlat": null,
+    "records": []
+   },
+   "arrival": {
+    "status": "unconfirmed",
+    "text": "Two separate legs: the SP146 from Montepulciano to San Quirico, then the SS2 Cassia to Bagno Vignoni. Start and stopping places not settled",
+    "sources": [
+     {
+      "publisher": "Visit Tuscany (regional tourism)",
+      "url": "https://www.visittuscany.com/en/itineraries/through-val-dorcia-and-val-di-chiana-by-motorcycle/",
+      "kind": "official",
+      "read": "search-summary",
+      "date": "2026-12-30"
+     }
+    ],
+    "pin": null
+   },
+   "publicAccess": "confirmed",
+   "restriction": null,
+   "facts": [
+    {
+     "topic": "route",
+     "text": "The regional route stays on the SP146 between Pienza and San Quirico, then takes the Cassia (SS2) towards Bagno Vignoni",
+     "status": "confirmed",
+     "sources": [
+      {
+       "publisher": "Visit Tuscany (regional tourism)",
+       "url": "https://www.visittuscany.com/en/itineraries/through-val-dorcia-and-val-di-chiana-by-motorcycle/",
+       "kind": "official",
+       "read": "search-summary",
+       "date": "2026-12-30"
+      }
+     ]
+    },
+    {
+     "topic": "closures",
+     "text": "The Cassia (SS2) bridge at Bagno Vignoni was announced in 2024 to close for about six months from late 2025. No source says whether that happened or has finished: check ANAS before driving",
+     "status": "unconfirmed",
+     "sources": [
+      {
+       "publisher": "La Nazione, Siena",
+       "url": "https://www.lanazione.it/cronaca/chiusura-ponte-lungo-la-cassia-interviene-anna-paris-consigliera-regionale-pd-l669dw5r",
+       "kind": "independent",
+       "read": "search-summary",
+       "date": "2026-12-30"
+      }
+     ]
+    },
+    {
+     "topic": "traffic zones",
+     "text": "Keep the line out of Pienza’s old town, which is a permit-only zone, and off farm lanes",
+     "status": "unconfirmed",
+     "sources": [
+      {
+       "publisher": "Tyremap emission zones",
+       "url": "https://tyremap.com/it/emission-zones/pienza/",
+       "kind": "independent",
+       "read": "search-summary",
+       "date": "2026-12-30"
+      },
+      {
+       "publisher": "Visit Tuscany (regional tourism)",
+       "url": "https://www.visittuscany.com/en/ideas/pienza-and-val-dorcia-by-camper/",
+       "kind": "official",
+       "read": "search-summary",
+       "date": "2026-12-30"
+      }
+     ]
+    }
+   ],
+   "photo": null,
+   "photoNote": "Pack candidate: https://commons.wikimedia.org/wiki/File:The_Val_d%27Orcia.jpg (CC BY-SA 4.0). No author found, so not recorded as a photo. Not looked at.",
+   "reasons": [
+    "It is a drive, not a place: it needs a checked road line and legal stopping places. No duration is given because none was confirmed.",
+    "The state of the Cassia bridge at Bagno Vignoni is unknown."
+   ]
+  },
+  {
+   "id": "it-vitaleta",
+   "name": "Cappella della Madonna di Vitaleta",
+   "kind": "heritage",
+   "status": "needs-more",
+   "existing": "pick:cappella-di-vitaleta",
+   "location": {
+    "status": "confirmed",
+    "lonlat": [
+     11.634355,
+     43.070857
+    ],
+    "records": [
+     {
+      "source": "Wikidata",
+      "url": "https://www.wikidata.org/wiki/Q3657492",
+      "licence": "CC0",
+      "lonlat": [
+       11.634355,
+       43.070857
+      ],
+      "read": "our-catalogue",
+      "date": "2026-12-30",
+      "note": "the point our catalogue already holds; not re-read"
+     },
+     {
+      "source": "Wikipedia (Italian)",
+      "url": "https://it.wikipedia.org/wiki/Cappella_della_Madonna_di_Vitaleta",
+      "licence": "CC BY-SA 4.0",
+      "lonlat": [
+       11.634356,
+       43.070858
+      ],
+      "read": "search-summary",
+      "date": "2026-12-30",
+      "note": "same value as Wikidata, so probably one origin"
+     },
+     {
+      "source": "Pixeo photo guide",
+      "url": "https://pixeoapp.com/location/cappella-madonna-di-vitaleta/c0532047d6e92b15bf2bb994fd2c4d5bda2f6081",
+      "licence": "not open data",
+      "lonlat": [
+       11.634481,
+       43.070815
+      ],
+      "read": "search-summary",
+      "date": "2026-12-30",
+      "note": "about 11 m away; used only to compare"
+     }
+    ]
+   },
+   "arrival": {
+    "status": "unconfirmed",
+    "text": "Signed dirt road off the SP146 between San Quirico and Pienza; park, then walk. The legal parking place is not settled",
+    "sources": [
+     {
+      "publisher": "Visit Tuscany (regional tourism)",
+      "url": "https://www.visittuscany.com/en/attractions/chapel-madonna-vitaleta/",
+      "kind": "official",
+      "read": "search-summary",
+      "date": "2026-12-30"
+     },
+     {
+      "publisher": "Valdorcia.it",
+      "url": "https://valdorcia.it/en/schede/vitaleta-chapel-cappella-della-madonna-della-vitaleta/",
+      "kind": "independent",
+      "read": "search-summary",
+      "date": "2026-12-30"
+     }
+    ],
+    "pin": null
+   },
+   "publicAccess": "confirmed",
+   "restriction": null,
+   "facts": [
+    {
+     "topic": "access",
+     "text": "Turn off at the chapel sign, leave the car and walk to the chapel",
+     "status": "confirmed",
+     "sources": [
+      {
+       "publisher": "Visit Tuscany (regional tourism)",
+       "url": "https://www.visittuscany.com/en/attractions/chapel-madonna-vitaleta/",
+       "kind": "official",
+       "read": "search-summary",
+       "date": "2026-12-30"
+      },
+      {
+       "publisher": "Valdorcia.it",
+       "url": "https://valdorcia.it/en/schede/vitaleta-chapel-cappella-della-madonna-della-vitaleta/",
+       "kind": "independent",
+       "read": "search-summary",
+       "date": "2026-12-30"
+      }
+     ]
+    },
+    {
+     "topic": "walk",
+     "text": "Sources disagree: about 1 km each way, or 2 km of dirt road then the last 500 m on foot",
+     "status": "unconfirmed",
+     "sources": [
+      {
+       "publisher": "Visit Tuscany (regional tourism)",
+       "url": "https://www.visittuscany.com/en/attractions/chapel-madonna-vitaleta/",
+       "kind": "official",
+       "read": "search-summary",
+       "date": "2026-12-30"
+      },
+      {
+       "publisher": "The Wom Travel",
+       "url": "https://travel.thewom.it/italia/toscana/cappella-madonna-di-vitaleta.html",
+       "kind": "independent",
+       "read": "search-summary",
+       "date": "2026-12-30"
+      }
+     ]
+    },
+    {
+     "topic": "parking",
+     "text": "A photo guide marks parking by a gate at 43.07039, 11.64156. No official source says it is public",
+     "status": "unconfirmed",
+     "sources": [
+      {
+       "publisher": "Locationscout",
+       "url": "https://www.locationscout.net/italy/19288-cappella-madonna-di-vitaleta",
+       "kind": "independent",
+       "read": "search-summary",
+       "date": "2026-12-30"
+      }
+     ]
+    }
+   ],
+   "photo": {
+    "file": "File:Cap vitaleta.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Cap_vitaleta.jpg",
+    "author": "Vignaccia76",
+    "licence": "CC BY-SA 3.0",
+    "licenceRead": "second-wave research pack; file page not re-read",
+    "looked": false
+   },
+   "photoNote": "Not looked at. Author and licence come from the research pack: re-read the file page.",
+   "reasons": [
+    "Already in the app, although the research pack says it is missing.",
+    "No official source says where visitors may legally leave a car, or whether the gated farm road is open to walkers.",
+    "Our record says a 30 minute walk; no source found gives that time."
+   ]
+  },
+  {
+   "id": "it-horti-leonini",
+   "name": "Horti Leonini",
+   "kind": "garden",
+   "status": "ready",
+   "location": {
+    "status": "confirmed",
+    "lonlat": [
+     11.604444,
+     43.058611
+    ],
+    "records": [
+     {
+      "source": "Wikipedia (Italian), Tuscany monuments list",
+      "url": "https://it.wikipedia.org/wiki/Progetto:Wiki_Loves_Monuments_2020/Monumenti/Toscana/Provincia_di_Siena",
+      "licence": "CC BY-SA 4.0",
+      "lonlat": [
+       11.604444,
+       43.058611
+      ],
+      "read": "search-summary",
+      "date": "2026-12-30"
+     },
+     {
+      "source": "GPS stamp of a photo taken in the garden, 2017",
+      "url": "https://it.wikipedia.org/wiki/File:Horti_leonini_-_San_Quirico_d'Orcia_02.jpg",
+      "licence": "CC BY-SA 4.0",
+      "lonlat": [
+       11.604589,
+       43.058536
+      ],
+      "read": "search-summary",
+      "date": "2026-12-30",
+      "note": "about 14 m away; a camera reading, so separate from the list"
+     }
+    ]
+   },
+   "arrival": {
+    "status": "confirmed",
+    "text": "Main entrance on Piazza della Libertà, San Quirico d'Orcia, on foot",
+    "sources": [
+     {
+      "publisher": "San Quirico town tourism",
+      "url": "https://www.visitsanquirico.it/en/discover-news/must-see/horti-leonini/",
+      "kind": "official",
+      "read": "search-summary",
+      "date": "2026-12-30"
+     },
+     {
+      "publisher": "Italia.it (national tourism)",
+      "url": "https://www.italia.it/it/toscana/siena/horti-leonini-san-quirico-d-orcia",
+      "kind": "official",
+      "read": "search-summary",
+      "date": "2026-12-30"
+     }
+    ],
+    "pin": null
+   },
+   "publicAccess": "confirmed",
+   "restriction": null,
+   "why": "A free walled Renaissance garden of clipped box hedges, right on the town square.",
+   "facts": [
+    {
+     "topic": "hours",
+     "text": "Winter time 9 am to 5.30 pm, summer time 8 am to 7.30 pm on the town tourism site; Italia.it lists 8 am to 7.30 pm all year, so use the shorter winter hours",
+     "status": "confirmed",
+     "sources": [
+      {
+       "publisher": "San Quirico town tourism",
+       "url": "https://www.visitsanquirico.it/en/discover-news/must-see/horti-leonini/",
+       "kind": "official",
+       "read": "search-summary",
+       "date": "2026-12-30"
+      },
+      {
+       "publisher": "Italia.it (national tourism)",
+       "url": "https://www.italia.it/it/toscana/siena/horti-leonini-san-quirico-d-orcia",
+       "kind": "official",
+       "read": "search-summary",
+       "date": "2026-12-30"
+      }
+     ]
+    },
+    {
+     "topic": "cost",
+     "text": "Free",
+     "status": "confirmed",
+     "sources": [
+      {
+       "publisher": "Italian Parks and Gardens Association",
+       "url": "https://www.apgi.it/wp-content/plugins/custom_garden/ajax/get_pdf_client.php?id=8579",
+       "kind": "independent",
+       "read": "search-summary",
+       "date": "2026-12-30"
+      },
+      {
+       "publisher": "Museionline",
+       "url": "https://museionline.info/musei/horti-leonini",
+       "kind": "independent",
+       "read": "search-summary",
+       "date": "2026-12-30"
+      }
+     ]
+    },
+    {
+     "topic": "address",
+     "text": "The pack’s Via Diomede Leoni 6 appears in one directory; the main entrance is Piazza della Libertà",
+     "status": "unconfirmed",
+     "sources": [
+      {
+       "publisher": "Museionline",
+       "url": "https://museionline.info/musei/horti-leonini",
+       "kind": "independent",
+       "read": "search-summary",
+       "date": "2026-12-30"
+      }
+     ]
+    },
+    {
+     "topic": "steps",
+     "text": "The upper part is reached by steps. No step-free route was found",
+     "status": "confirmed",
+     "sources": [
+      {
+       "publisher": "San Quirico town tourism",
+       "url": "https://www.visitsanquirico.it/en/discover-news/must-see/horti-leonini/",
+       "kind": "official",
+       "read": "search-summary",
+       "date": "2026-12-30"
+      },
+      {
+       "publisher": "Visit Tuscany (regional tourism)",
+       "url": "https://www.visittuscany.com/en/attractions/horti-leonini-in-san-quirico-dorcia/",
+       "kind": "official",
+       "read": "search-summary",
+       "date": "2026-12-30"
+      }
+     ]
+    },
+    {
+     "topic": "parking",
+     "text": "Car and camper area at Via delle Scuole, about 350 m from the garden in a straight line. No traffic-zone rule for San Quirico was found: follow the signs",
+     "status": "unconfirmed",
+     "sources": [
+      {
+       "publisher": "Campercontact",
+       "url": "https://www.campercontact.com/en/italy/tuscany/san-quirico-dorcia/4470/area-comunale",
+       "kind": "independent",
+       "read": "search-summary",
+       "date": "2026-12-30"
+      }
+     ]
+    }
+   ],
+   "photo": null,
+   "photoNote": "Pack candidate: https://commons.wikimedia.org/wiki/File:Horti_Leonini.jpg (CC BY-SA 4.0). No author found, so not recorded as a photo. Not looked at.",
+   "reasons": [
+    "Town and national tourism agree on public entry and the main entrance; two separate map records agree within 15 m."
+   ]
+  },
+  {
+   "id": "it-bagno-vignoni",
+   "name": "Bagno Vignoni and Parco dei Mulini",
+   "kind": "heritage",
+   "status": "needs-more",
+   "location": {
+    "status": "confirmed",
+    "lonlat": [
+     11.618314,
+     43.027886
+    ],
+    "records": [
+     {
+      "source": "Wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Bagno_Vignoni",
+      "licence": "CC BY-SA 4.0",
+      "lonlat": [
+       11.618314,
+       43.027886
+      ],
+      "read": "search-summary",
+      "date": "2026-12-30"
+     },
+     {
+      "source": "Wikipedia (Italian), village church",
+      "url": "https://it.wikipedia.org/wiki/Chiesa_di_San_Giovanni_Battista_a_Bagno_Vignoni",
+      "licence": "CC BY-SA 4.0",
+      "lonlat": [
+       11.617778,
+       43.028056
+      ],
+      "read": "search-summary",
+      "date": "2026-12-30",
+      "note": "about 47 m away, a different article and building"
+     }
+    ]
+   },
+   "arrival": {
+    "status": "unconfirmed",
+    "text": "Park outside the village and walk in. Free car park reported on Strada di Bagno Vignoni (43.0285, 11.6238), from one visitor site only",
+    "sources": [
+     {
+      "publisher": "Visit Tuscany (regional tourism)",
+      "url": "https://www.visittuscany.com/en/towns-and-villages/borgo-bagno-vignoni/",
+      "kind": "official",
+      "read": "search-summary",
+      "date": "2026-12-30"
+     },
+     {
+      "publisher": "park4night (visitor reports)",
+      "url": "https://park4night.com/en/place/654660",
+      "kind": "independent",
+      "read": "search-summary",
+      "date": "2026-12-30"
+     }
+    ],
+    "pin": null
+   },
+   "publicAccess": "confirmed",
+   "restriction": null,
+   "facts": [
+    {
+     "topic": "bathing",
+     "text": "No bathing in the big pool in the square",
+     "status": "confirmed",
+     "sources": [
+      {
+       "publisher": "Visit Tuscany (regional tourism)",
+       "url": "https://www.visittuscany.com/en/towns-and-villages/borgo-bagno-vignoni/",
+       "kind": "official",
+       "read": "search-summary",
+       "date": "2026-12-30"
+      },
+      {
+       "publisher": "The Wom Travel",
+       "url": "https://travel.thewom.it/italia/toscana/bagno-vignoni-terme.html",
+       "kind": "independent",
+       "read": "search-summary",
+       "date": "2026-12-30"
+      }
+     ]
+    },
+    {
+     "topic": "bathing in the park",
+     "text": "One guide says a mayor’s order bans bathing at Parco dei Mulini and a net closes the pool; Visit Tuscany pages still suggest a dip. Do not suggest bathing",
+     "status": "unconfirmed",
+     "sources": [
+      {
+       "publisher": "The Wom Travel",
+       "url": "https://travel.thewom.it/italia/toscana/bagno-vignoni-terme.html",
+       "kind": "independent",
+       "read": "search-summary",
+       "date": "2026-12-30"
+      },
+      {
+       "publisher": "Visit Tuscany (regional tourism)",
+       "url": "https://www.visittuscany.com/en/ideas/5-things-to-do-in-bagno-vignoni/",
+       "kind": "official",
+       "read": "search-summary",
+       "date": "2026-12-30"
+      }
+     ]
+    },
+    {
+     "topic": "walk",
+     "text": "A path goes down from the village to the old mills cut into the rock",
+     "status": "confirmed",
+     "sources": [
+      {
+       "publisher": "Visit Tuscany (regional tourism)",
+       "url": "https://www.visittuscany.com/en/ideas/5-things-to-do-in-bagno-vignoni/",
+       "kind": "official",
+       "read": "search-summary",
+       "date": "2026-12-30"
+      }
+     ]
+    },
+    {
+     "topic": "closures",
+     "text": "The Cassia (SS2) bridge at Bagno Vignoni was announced in 2024 to close for about six months from late 2025. No source says whether that happened or has finished: check ANAS before driving",
+     "status": "unconfirmed",
+     "sources": [
+      {
+       "publisher": "La Nazione, Siena",
+       "url": "https://www.lanazione.it/cronaca/chiusura-ponte-lungo-la-cassia-interviene-anna-paris-consigliera-regionale-pd-l669dw5r",
+       "kind": "independent",
+       "read": "search-summary",
+       "date": "2026-12-30"
+      }
+     ]
+    }
+   ],
+   "photo": null,
+   "photoNote": "Pack candidate: https://commons.wikimedia.org/wiki/File:BagnoVignoniPiazzaDelleSorgenti2.jpg (CC BY-SA 4.0). No author found, so not recorded as a photo. Not looked at.",
+   "reasons": [
+    "The car park rests on one visitor site.",
+    "The Cassia bridge by the village may be closed: not settled."
+   ]
+  },
+  {
+   "id": "it-pienza",
+   "name": "Pienza old town",
+   "kind": "heritage",
+   "status": "ready",
+   "location": {
+    "status": "confirmed",
+    "lonlat": [
+     11.6789,
+     43.0765
+    ],
+    "records": [
+     {
+      "source": "Mapcarta (OpenStreetMap and GeoNames data)",
+      "url": "https://mapcarta.com/Pienza",
+      "licence": "ODbL / CC BY 4.0",
+      "lonlat": [
+       11.6789,
+       43.0765
+      ],
+      "read": "search-summary",
+      "date": "2026-12-30"
+     },
+     {
+      "source": "UNESCO World Heritage Centre",
+      "url": "https://whc.unesco.org/en/list/789/maps/",
+      "licence": "not open data",
+      "lonlat": [
+       11.678611,
+       43.076944
+      ],
+      "read": "search-summary",
+      "date": "2026-12-30",
+      "note": "about 55 m away; used only to compare"
+     }
+    ]
+   },
+   "arrival": {
+    "status": "confirmed",
+    "text": "Paid car park on Via Mario Mencattelli, outside the walls, then on foot",
+    "sources": [
+     {
+      "publisher": "Pienza Welcome (town tourism site)",
+      "url": "https://www.pienzawelcome.it/en/pienza-useful-information/services/",
+      "kind": "official",
+      "read": "search-summary",
+      "date": "2026-12-30"
+     },
+     {
+      "publisher": "park4night (visitor reports)",
+      "url": "https://park4night.com/en/place/19725",
+      "kind": "independent",
+      "read": "search-summary",
+      "date": "2026-12-30"
+     }
+    ],
+    "pin": [
+     11.68101,
+     43.07832
+    ]
+   },
+   "publicAccess": "confirmed",
+   "restriction": null,
+   "why": "A small Renaissance hill town with a walk along the walls looking out over the Val d'Orcia.",
+   "facts": [
+    {
+     "topic": "parking",
+     "text": "Paid parking on Via Mario Mencattelli. Spaces along the old walls are for residents only",
+     "status": "confirmed",
+     "sources": [
+      {
+       "publisher": "Pienza Welcome (town tourism site)",
+       "url": "https://www.pienzawelcome.it/en/pienza-useful-information/services/",
+       "kind": "official",
+       "read": "search-summary",
+       "date": "2026-12-30"
+      }
+     ]
+    },
+    {
+     "topic": "market day",
+     "text": "A visitor report says this car park cannot be used on Fridays because of the market",
+     "status": "unconfirmed",
+     "sources": [
+      {
+       "publisher": "park4night (visitor reports)",
+       "url": "https://park4night.com/en/place/19725",
+       "kind": "independent",
+       "read": "search-summary",
+       "date": "2026-12-30"
+      }
+     ]
+    },
+    {
+     "topic": "traffic zone",
+     "text": "The old town is a permit-only traffic zone (ZTL). Hours and fines not confirmed by the council: never drive in through the walls",
+     "status": "unconfirmed",
+     "sources": [
+      {
+       "publisher": "Tyremap emission zones",
+       "url": "https://tyremap.com/it/emission-zones/pienza/",
+       "kind": "independent",
+       "read": "search-summary",
+       "date": "2026-12-30"
+      }
+     ]
+    },
+    {
+     "topic": "heritage",
+     "text": "World Heritage historic centre, listed in 1996",
+     "status": "confirmed",
+     "sources": [
+      {
+       "publisher": "UNESCO World Heritage Centre",
+       "url": "https://whc.unesco.org/en/list/789/",
+       "kind": "official",
+       "read": "search-summary",
+       "date": "2026-12-30"
+      }
+     ]
+    }
+   ],
+   "photo": null,
+   "photoNote": "No photo confirmed. None looked at.",
+   "reasons": [
+    "Town tourism names the public parking and UNESCO confirms the place; two map records agree within 55 m, and two camper guides put the car park within 50 m of each other."
+   ]
+  },
+  {
+   "id": "it-monticchiello",
+   "name": "Monticchiello",
+   "kind": "heritage",
+   "status": "needs-more",
+   "location": {
+    "status": "confirmed",
+    "lonlat": [
+     11.72559,
+     43.06824
+    ],
+    "records": [
+     {
+      "source": "Mapcarta (OpenStreetMap and GeoNames data)",
+      "url": "https://mapcarta.com/18691076",
+      "licence": "ODbL / CC BY 4.0",
+      "lonlat": [
+       11.72559,
+       43.06824
+      ],
+      "read": "search-summary",
+      "date": "2026-12-30"
+     },
+     {
+      "source": "Wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Monticchiello",
+      "licence": "CC BY-SA 4.0",
+      "lonlat": [
+       11.72528,
+       43.06833
+      ],
+      "read": "search-summary",
+      "date": "2026-12-30",
+      "note": "about 27 m away; may share an origin"
+     }
+    ]
+   },
+   "arrival": {
+    "status": "unconfirmed",
+    "text": "Park outside the walls and walk in. Small free car park reported at 43.0667, 11.7260 (about 10 spaces, steep), from one visitor site only",
+    "sources": [
+     {
+      "publisher": "park4night (visitor reports)",
+      "url": "https://park4night.com/en/place/23459",
+      "kind": "independent",
+      "read": "search-summary",
+      "date": "2026-12-30"
+     }
+    ],
+    "pin": null
+   },
+   "publicAccess": "confirmed",
+   "restriction": null,
+   "facts": [
+    {
+     "topic": "place",
+     "text": "Walled village; the walls and the keep are seen from outside",
+     "status": "confirmed",
+     "sources": [
+      {
+       "publisher": "Pienza Welcome (town tourism site)",
+       "url": "https://www.pienzawelcome.it/en/discover-pienza/monuments/monticchiello-and-the-keep-historical-profile/",
+       "kind": "official",
+       "read": "search-summary",
+       "date": "2026-12-30"
+      },
+      {
+       "publisher": "Visit Tuscany (regional tourism)",
+       "url": "https://www.visittuscany.com/en/towns-and-villages/monticchiello/",
+       "kind": "official",
+       "read": "search-summary",
+       "date": "2026-12-30"
+      }
+     ]
+    },
+    {
+     "topic": "traffic zone",
+     "text": "No official rule about driving in was found: do not route through the gate",
+     "status": "unconfirmed",
+     "sources": [
+      {
+       "publisher": "park4night (visitor reports)",
+       "url": "https://park4night.com/en/place/23459",
+       "kind": "independent",
+       "read": "search-summary",
+       "date": "2026-12-30"
+      }
+     ]
+    }
+   ],
+   "photo": null,
+   "photoNote": "No photo confirmed. None looked at.",
+   "reasons": [
+    "Only one visitor site gives a car park, and no official source covers parking or the village traffic rules."
+   ]
+  },
+  {
+   "id": "it-podere-il-casale",
+   "name": "Podere il Casale",
+   "kind": "scenic",
+   "appKind": "farm",
+   "status": "needs-more",
+   "location": {
+    "status": "confirmed",
+    "lonlat": [
+     11.711618,
+     43.080901
+    ],
+    "records": [
+     {
+      "source": "Podere il Casale (operator)",
+      "url": "https://podereilcasale.com/en/campsite/",
+      "licence": "operator's own published position",
+      "lonlat": [
+       11.711618,
+       43.080901
+      ],
+      "read": "search-summary",
+      "date": "2026-12-30"
+     },
+     {
+      "source": "park4night",
+      "url": "https://park4night.com/en/place/106773",
+      "licence": "not open data",
+      "lonlat": [
+       11.7116,
+       43.081
+      ],
+      "read": "search-summary",
+      "date": "2026-12-30",
+      "note": "about 11 m away; may copy the operator; used only to compare"
+     }
+    ]
+   },
+   "arrival": {
+    "status": "confirmed",
+    "text": "Via Podere il Casale 64, Pienza, by a gravel road of about 2 to 3 km",
+    "sources": [
+     {
+      "publisher": "Podere il Casale (operator)",
+      "url": "https://podereilcasale.com/en/campsite/",
+      "kind": "official",
+      "read": "search-summary",
+      "date": "2026-12-30"
+     },
+     {
+      "publisher": "park4night (visitor reports)",
+      "url": "https://park4night.com/en/place/106773",
+      "kind": "independent",
+      "read": "search-summary",
+      "date": "2026-12-30"
+     }
+    ],
+    "pin": null
+   },
+   "publicAccess": "confirmed",
+   "restriction": null,
+   "facts": [
+    {
+     "topic": "season",
+     "text": "Restaurant April to October; campsite open all year, bookings needed April to October",
+     "status": "confirmed",
+     "sources": [
+      {
+       "publisher": "Podere il Casale (operator)",
+       "url": "https://podereilcasale.com/en/campsite/",
+       "kind": "official",
+       "read": "search-summary",
+       "date": "2026-12-30"
+      },
+      {
+       "publisher": "Podere il Casale (operator catalogue)",
+       "url": "https://podereilcasale.com/pdf/catalogo-privati-eng.pdf",
+       "kind": "official",
+       "read": "search-summary",
+       "date": "2026-12-30"
+      }
+     ]
+    },
+    {
+     "topic": "shop",
+     "text": "No winter hours found for the farm shop",
+     "status": "unconfirmed",
+     "sources": [
+      {
+       "publisher": "park4night (visitor reports)",
+       "url": "https://park4night.com/en/place/106773",
+       "kind": "independent",
+       "read": "search-summary",
+       "date": "2026-12-30"
+      }
+     ]
+    },
+    {
+     "topic": "food",
+     "text": "Vegan and gluten-free badges appear on a listing site only. Do not promise allergy safety",
+     "status": "unconfirmed",
+     "sources": [
+      {
+       "publisher": "Swipein",
+       "url": "https://www.swipein.restaurant/en/restaurant/podere-il-casale-pienza",
+       "kind": "independent",
+       "read": "search-summary",
+       "date": "2026-12-30"
+      }
+     ]
+    }
+   ],
+   "photo": null,
+   "photoNote": "No photo confirmed. None looked at.",
+   "reasons": [
+    "The restaurant is closed until April and nothing says when the farm shop opens in winter. Ask the lead to recheck in March."
+   ]
+  },
+  {
+   "id": "it-pienza-market",
+   "name": "Pienza weekly and local-products markets",
+   "kind": "scenic",
+   "appKind": "market",
+   "status": "needs-more",
+   "location": {
+    "status": "unconfirmed",
+    "lonlat": null,
+    "records": []
+   },
+   "arrival": {
+    "status": "unconfirmed",
+    "text": "Piazza Dante Alighieri, just outside the old town, on both town calendars; one guide says Via Mencattelli",
+    "sources": [
+     {
+      "publisher": "Pienza Welcome (town tourism site)",
+      "url": "https://www.pienzawelcome.it/esperienze-viaggio-a-pienza/eventi-e-feste/calendario-eventi/",
+      "kind": "official",
+      "read": "search-summary",
+      "date": "2026-12-30"
+     },
+     {
+      "publisher": "Pro Loco Pienza",
+      "url": "https://www.prolocopienza.it/ultimi-eventi/calendario-2026/",
+      "kind": "official",
+      "read": "search-summary",
+      "date": "2026-12-30"
+     }
+    ],
+    "pin": null
+   },
+   "publicAccess": "confirmed",
+   "restriction": null,
+   "facts": [
+    {
+     "topic": "days",
+     "text": "Weekly market on Fridays that are not public holidays; local-products market on the first Sunday of the month. Both in Piazza Dante Alighieri in the 2026 calendar",
+     "status": "confirmed",
+     "sources": [
+      {
+       "publisher": "Pienza Welcome (town tourism site)",
+       "url": "https://www.pienzawelcome.it/esperienze-viaggio-a-pienza/eventi-e-feste/calendario-eventi/",
+       "kind": "official",
+       "read": "search-summary",
+       "date": "2026-12-30"
+      },
+      {
+       "publisher": "Pro Loco Pienza",
+       "url": "https://www.prolocopienza.it/ultimi-eventi/calendario-2026/",
+       "kind": "official",
+       "read": "search-summary",
+       "date": "2026-12-30"
+      }
+     ]
+    },
+    {
+     "topic": "place",
+     "text": "A regional market guide puts the Friday market in Via Mencattelli, 8.30 am to 1 pm, and campers report that car park closing on Fridays",
+     "status": "unconfirmed",
+     "sources": [
+      {
+       "publisher": "Tuscany Market Hub",
+       "url": "https://tuscanymarkethub.it/pages/toscana-si-pienza-mercato",
+       "kind": "independent",
+       "read": "search-summary",
+       "date": "2026-12-30"
+      },
+      {
+       "publisher": "park4night (visitor reports)",
+       "url": "https://park4night.com/en/place/19725",
+       "kind": "independent",
+       "read": "search-summary",
+       "date": "2026-12-30"
+      }
+     ]
+    }
+   ],
+   "photo": null,
+   "photoNote": "No photo claimed.",
+   "reasons": [
+    "The 2027 calendar is not published, there is no map point, and the Friday location still conflicts."
+   ]
+  }
+ ]
+}
