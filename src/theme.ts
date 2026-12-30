@@ -264,7 +264,7 @@ export function cardShadow(t: Theme) {
 }
 
 import { deviceLocale } from './core/units';
-export { currentUnitPref, deviceLocale, fmtKm, fmtShort, setUnits, unitLabel, unitsAreMiles, type UnitPref } from './core/units';
+export { currentUnitPref, dateWords, deviceLocale, fmtKm, fmtShort, setUnits, unitLabel, unitsAreMiles, wordedFor, type UnitPref } from './core/units';
 
 export function fmtDuration(ms: number): string {
   const mins = Math.round(ms / 60000);

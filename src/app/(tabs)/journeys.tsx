@@ -12,7 +12,7 @@ import { BigRow, Button, Chip, SquareButton, T } from '../../components/ui';
 import { useTabClearance } from '../../components/tabBar';
 import { SHOW } from '../../config/release';
 import { sumDriveTime } from '../../core/driveTime';
-import { Day, JourneyRow, earnedDays } from '../../core/journeyDays';
+import { Day, JourneyRow, earnedDays, sameDays, sameTrips } from '../../core/journeyDays';
 import { countsInTotals, groupByDay, lifeHeadline, lifeSummary, periodRange, daysOut, daysWords } from '../../core/lifeMapped';
 import { countOnce } from '../../core/overlap';
 import { Purpose, PURPOSES, effectivePurpose, isPurpose } from '../../core/purpose';
@@ -21,7 +21,7 @@ import { getDb } from '../../data/db';
 import { setPurpose } from '../../services/journal';
 import { processPending } from '../../services/processing';
 import { useApp } from '../../state/store';
-import { deviceLocale, fmtDuration, fmtKm, useTheme } from '../../theme';
+import { dateWords, fmtDuration, fmtKm, useTheme, wordedFor } from '../../theme';
 
 type Filter = 'all' | Purpose;
 type Activity = 'all' | 'drive' | 'walk';
@@ -43,9 +43,14 @@ export default function Journeys() {
   const { width } = useWindowDimensions();
   const [tagging, setTagging] = useState<JourneyRow | null>(null);
 
+  const worded = useRef('');
   const load = useCallback(async () => {
     const db = await getDb();
-    setRows(await db.getAllAsync<JourneyRow>('SELECT id, started_at, ended_at, status, role, distance_m, new_m, repeat_m, title, error, route, places, purpose, note, activity, steps, photos, moving_ms, est_ms FROM journeys WHERE user_id = ? ORDER BY started_at DESC', me.id));
+    const now = await db.getAllAsync<JourneyRow>('SELECT id, started_at, ended_at, status, role, distance_m, new_m, repeat_m, title, error, route, places, purpose, note, activity, steps, photos, moving_ms, est_ms FROM journeys WHERE user_id = ? ORDER BY started_at DESC', me.id);
+    // only what changed is drawn again; all of it when the day, the units or the phone's language has changed
+    const words = wordedFor(), same = words === worded.current;
+    worded.current = words;
+    setRows((before) => (same ? sameTrips(before, now) : now));
   }, [me.id]);
 
   useFocusEffect(useCallback(() => { load(); }, [load, version]));
@@ -53,7 +58,13 @@ export default function Journeys() {
   const shown = useMemo(() => rows
     .filter((r) => activity === 'all' || r.activity === activity)
     .filter((r) => filter === 'all' || (r.status === 'complete' && effectivePurpose(r).purpose === filter)), [rows, filter, activity]);
-  const sections = useMemo(() => groupByMonth(shown), [shown]);
+  const days = useRef(new Map<string, Day>());
+  const sections = useMemo(() => {
+    const out = groupByMonth(shown);
+    for (const s of out) s.data = sameDays(days.current, s.data);
+    days.current = new Map(out.flatMap((s) => s.data).map((d) => [d.key, d]));
+    return out;
+  }, [shown]);
   const listRef = useRef<SectionList<Day, { title: string; short: string; trips: JourneyRow[]; data: Day[] }>>(null);
   // the header follows the purpose filter (e.g. Work: that period's work kilometres and driving time)
   const counted = filter === 'all' ? rows : shown;
@@ -100,9 +111,9 @@ export default function Journeys() {
         renderItem={({ item }) => (
           <View style={{ marginHorizontal: 16 }}>
             {item === latest ? (
-              <View style={{ paddingTop: 14, paddingBottom: 12, gap: 18 }}><DayPostcard day={item} width={w} onOpen={() => setOpen(item)} /><DayButtons day={item} /></View>
-            ) : cards.has(item.key) ? <View style={{ paddingVertical: 10 }}><DayPostcard day={item} width={w} onOpen={() => setOpen(item)} /></View>
-              : <DayRow day={item} onOpen={() => setOpen(item)} />}
+              <View style={{ paddingTop: 14, paddingBottom: 12, gap: 18 }}><DayPostcard day={item} width={w} onOpen={setOpen} /><DayButtons day={item} /></View>
+            ) : cards.has(item.key) ? <View style={{ paddingVertical: 10 }}><DayPostcard day={item} width={w} onOpen={setOpen} /></View>
+              : <DayRow day={item} onOpen={setOpen} />}
           </View>
         )}
       />
@@ -153,10 +164,9 @@ export default function Journeys() {
 function groupByMonth(rows: JourneyRow[]) {
   const out: { title: string; short: string; trips: JourneyRow[]; data: Day[] }[] = [];
   for (const r of rows) {
-    const d = new Date(r.started_at);
-    const title = d.toLocaleDateString(deviceLocale(), { month: 'long', year: 'numeric' });
+    const title = dateWords(r.started_at, { month: 'long', year: 'numeric' });
     let sec = out[out.length - 1];
-    if (!sec || sec.title !== title) out.push((sec = { title, short: d.toLocaleDateString(deviceLocale(), { month: 'short', year: '2-digit' }), trips: [], data: [] }));
+    if (!sec || sec.title !== title) out.push((sec = { title, short: dateWords(r.started_at, { month: 'short', year: '2-digit' }), trips: [], data: [] }));
     sec.trips.push(r);
   }
   for (const sec of out) sec.data = groupByDay(sec.trips);

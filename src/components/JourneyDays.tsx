@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { memo, useEffect, useMemo, useState } from 'react';
 import { Pressable, ScrollView, View, useWindowDimensions } from 'react-native';
 import { SHOW } from '../config/release';
 import { LonLat } from '../core/geo';
@@ -12,7 +12,7 @@ import { softArea } from '../core/smallWalks';
 import { WALK_COLOR } from '../core/walk';
 import { tripLines, useRouteMap } from '../services/placeMaps';
 import { store } from '../state/store';
-import { deviceLocale, fmtDuration, fmtKm, useTheme } from '../theme';
+import { dateWords, deviceLocale, fmtDuration, fmtKm, useTheme } from '../theme';
 import { DayThumb } from './art';
 import { PurposePill } from './brand';
 import { Sheet } from './PinButton';
@@ -41,26 +41,26 @@ const closeIn = (f: DayFacts, day: Day): LonLat[] | null => { const p = f.segs.f
 const useDayMap = (f: DayFacts, day: Day) => useRouteMap(f.photo || closeIn(f, day) ? null : f.pic, () => linesOf(day));
 
 /** A day worth remembering: a postcard you earned, with the postmark of the day. Nothing is written on the picture. */
-export function DayPostcard({ day, width, onOpen }: { day: Day; width: number; onOpen: () => void }) {
+export const DayPostcard = memo(function DayPostcard({ day, width, onOpen }: { day: Day; width: number; onOpen: (day: Day) => void }) {
   const f = useMemo(() => dayFacts(day), [day]), map = useDayMap(f, day), src = f.photo ?? map;
-  const when = f.today ? 'Today' : new Date(day.start).toLocaleDateString(deviceLocale(), { day: 'numeric', month: 'long' });
+  const when = f.today ? 'Today' : dateWords(day.start, { day: 'numeric', month: 'long' });
   const words = [[when, f.m >= 50 ? kmWords(f.m) : ''].filter(Boolean).join(', '), newWords(f)].filter(Boolean);
   return (
-    <Pressable testID="day-open" onPress={onOpen} accessibilityRole="button" accessibilityLabel={[f.name, ...words, f.note].filter(Boolean).join('. ')} style={({ pressed }) => pressed && { opacity: 0.9, transform: [{ scale: 0.99 }] }}>
+    <Pressable testID="day-open" onPress={() => onOpen(day)} accessibilityRole="button" accessibilityLabel={[f.name, ...words, f.note].filter(Boolean).join('. ')} style={({ pressed }) => pressed && { opacity: 0.9, transform: [{ scale: 0.99 }] }}>
       <Postcard inButton name={f.name} width={width} ratio={0.7} photo={src ? { src: { uri: src }, credit: f.photo ? null : '© OpenMapTiles © OpenStreetMap' } : null}
         town={words.join('\n')} line={f.note} day={f.done ? day.start : null} />
     </Pressable>
   );
-}
+});
 
 /** Any other day: a small picture of where you went, the day and how far. */
-export function DayRow({ day, onOpen }: { day: Day; onOpen: () => void }) {
+export const DayRow = memo(function DayRow({ day, onOpen }: { day: Day; onOpen: (day: Day) => void }) {
   const t = useTheme();
   const f = useMemo(() => dayFacts(day), [day]);
-  const title = f.today ? 'Today' : new Date(day.start).toLocaleDateString(deviceLocale(), { weekday: 'long', day: 'numeric' });
+  const title = f.today ? 'Today' : dateWords(day.start, { weekday: 'long', day: 'numeric' });
   const status = day.items.find((j) => j.status === 'recording' || j.status === 'paused') ? 'Recording now' : day.items.some((j) => j.status === 'pending') ? 'Waiting for reception' : day.items.some((j) => j.status === 'processing') ? 'Colouring in roads' : '';
   return (
-    <Pressable testID="day-open" onPress={onOpen} accessibilityRole="button" accessibilityLabel={[title, f.name, farWords(f), status].filter(Boolean).join(', ')}
+    <Pressable testID="day-open" onPress={() => onOpen(day)} accessibilityRole="button" accessibilityLabel={[title, f.name, farWords(f), status].filter(Boolean).join(', ')}
       style={({ pressed }) => [{ flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 84 }, pressed && { opacity: 0.65 }]}>
       <View style={{ width: 100, height: 76, borderRadius: 14, overflow: 'hidden', backgroundColor: t.cardAlt }}><DayPicture f={f} day={day} width={100} height={76} /></View>
       <View style={{ flex: 1 }}>
@@ -70,7 +70,7 @@ export function DayRow({ day, onOpen }: { day: Day; onOpen: () => void }) {
       </View>
     </Pressable>
   );
-}
+});
 
 const playDay = (start: number) => router.push({ pathname: '/trip/play', params: { id: `day:${start}` } });
 const mapDay = (start: number, first: LonLat) => { store.set({ mapRange: dayRange(start), focus: { lonlat: first, zoom: 12.5, at: Date.now() } }); router.dismissTo('/'); };

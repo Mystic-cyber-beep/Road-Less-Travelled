@@ -2,7 +2,7 @@ import { sumDriveTime } from './driveTime';
 import { LonLat, decodePolyline } from './geo';
 import { DayGroup, countsInTotals } from './lifeMapped';
 import { countOnce } from './overlap';
-import { deviceLocale, fmtKm } from './units';
+import { dateWords, fmtKm } from './units';
 
 export interface JourneyRow {
   id: string;
@@ -31,6 +31,19 @@ export interface JourneyRow {
 
 export type Day = DayGroup<JourneyRow>;
 
+/**
+ * Trips read again, but as the very same objects where nothing about them changed (and the very same list when
+ * nothing changed at all). Only what is new or edited is then drawn again, however long the history.
+ */
+export function sameTrips(before: JourneyRow[], now: JourneyRow[]): JourneyRow[] {
+  const had = new Map(before.map((j) => [j.id, j]));
+  const out = now.map((j) => { const b = had.get(j.id); return b && (Object.keys(j) as (keyof JourneyRow)[]).every((k) => j[k] === b[k]) ? b : j; });
+  return out.length === before.length && out.every((j, i) => j === before[i]) ? before : out;
+}
+/** The same for days: a day is the same one as before when its trips are. */
+export const sameDays = (before: Map<string, Day>, now: Day[]): Day[] =>
+  now.map((d) => { const b = before.get(d.key); return b && b.start === d.start && b.items.length === d.items.length && b.items.every((j, i) => j === d.items[i]) ? b : d; });
+
 /** The short line kept with a trip. */
 export function keptLine(j: Pick<JourneyRow, 'route'>): LonLat[][] {
   try { return ((j.route ? JSON.parse(j.route) : []) as string[]).map((e) => decodePolyline(e)).filter((s) => s.length > 1); } catch { return []; }
@@ -50,7 +63,7 @@ export function dayFacts(day: Day) {
   const driving = sumDriveTime(day.items.filter((j) => j.activity !== 'walk' && countsInTotals(j))).movingMs;
   const walks = day.items.filter((j) => j.activity === 'walk').length;
   const date = new Date(day.start), today = date.toDateString() === new Date().toDateString();
-  const when = date.toLocaleDateString(deviceLocale(), { weekday: 'long', day: 'numeric', month: 'long' });
+  const when = dateWords(day.start, { weekday: 'long', day: 'numeric', month: 'long' });
   // the name of the day: what its longest trip is called, or where it went
   const longest = [...day.items].sort((a, b) => b.distance_m - a.distance_m)[0];
   const part = longest ? new Date(longest.started_at).getHours() : 12, onFoot = `${part < 5 || part >= 21 ? 'A night' : part < 12 ? 'A morning' : part < 17 ? 'An afternoon' : 'An evening'} walk`;
