@@ -34,6 +34,6 @@ test('turning it over: the button says in words what is on the other side, there
 test('the card takes them from here, with nothing left out for some posts, and says the word on the button', () => {
   const s = readFileSync('src/components/FeedCard.tsx', 'utf8');
   expect(s).toMatch(/acts\.map\(/);
-  expect(s).toMatch(/\{other\.word\}<\/T>/);
+  expect(s).toMatch(/other\.word\}<\/T>/);
   expect(s).not.toMatch(/mine \? null/);
 });

@@ -1,6 +1,6 @@
 import { SHOW } from '../../config/release';
 import { router, useFocusEffect } from 'expo-router';
-import React, { useCallback, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { NativeScrollEvent, NativeSyntheticEvent, Pressable, ScrollView, TextInput, View, useWindowDimensions } from 'react-native';
 import { EmptyCard } from '../../components/EmptyCard';
 import { boardWhen } from '../../components/PinBoard';
@@ -16,7 +16,10 @@ import { LonLat } from '../../core/geo';
 import { APP_LABEL } from '../../core/linkImport';
 import { Pin, pinAsPlace } from '../../core/pins';
 import { closest, spreadMaps } from '../../core/pinWall';
-import { getHere } from '../../services/exploreActions';
+import { LookPins } from '../../components/look/LookPins';
+import { feedLook } from '../../config/feedLook';
+import { leads } from '../../services/leads';
+import { getHere, lastKnownPlace } from '../../services/exploreActions';
 import { usePendingImports } from '../../services/linkImports';
 import { createBoard, refreshPins, sortBoards, summarise, usePins } from '../../services/pins';
 import { mapState } from '../../state/mapState';
@@ -45,6 +48,8 @@ export default function PinsScreen({ asTab }: { asTab?: boolean } = {}) {
   const [sheet, setSheet] = useState<'add' | 'board' | 'find' | null>(null);
   const [open, setOpen] = useState<Pin | null>(null);
   const [here, setHere] = useState<LonLat | null>(mapState.userPos);
+  const [last, setLast] = useState<LonLat | null>(null);
+  useEffect(() => { lastKnownPlace().then(setLast).catch(() => {}); }, []);
   const [near, setNear] = useState(false);
   const [finding, setFinding] = useState(false);
   const [most, setMost] = useState(PAGE), scroll = useWallScroll();
@@ -80,6 +85,8 @@ export default function PinsScreen({ asTab }: { asTab?: boolean } = {}) {
   const line = !n ? 'Everywhere you want to go' : been ? `${placesWord(n)}, ${been} you’ve been to` : `${placesWord(n)} to go`;
   const add = <SquareButton icon="add" label="Add a place or a board" onPress={() => setSheet('add')} />;
 
+  const tabs = <Segmented<Look> value={look} onChange={setLook} options={[{ key: 'places', label: 'Photos' }, { key: 'boards', label: 'Boards' }, { key: 'map', label: 'Map' }]} />;
+  const feel = feedLook(), bold = feel !== 'print' && s.ready, at = here ?? last, best = useMemo(() => (bold ? leads(at, new Set(), s) : []), [bold, at, s]);
   const sorts = n > FEW; // with only a few there is nothing to sort
   return (
     <View style={{ flex: 1, backgroundColor: t.bg }}>
@@ -87,9 +94,9 @@ export default function PinsScreen({ asTab }: { asTab?: boolean } = {}) {
         {asTab ? <ScreenHeader plain title="My Pins" subtitle={line} right={add} /> : (
           <Row style={{ paddingHorizontal: 16, paddingTop: 12, justifyContent: 'space-between' }}><T style={{ fontWeight: '700', flex: 1 }}>{line}</T><SquareButton icon="add" label="Add a place or a board" onPress={() => setSheet('add')} /></Row>
         )}
-        <View onLayout={scroll.onBox} style={{ padding: 16, paddingTop: 10, gap: 14 }}>
+        {bold && look === 'places' ? <View style={{ paddingTop: 10 }}>{n ? <View style={{ paddingHorizontal: 16, paddingBottom: 14 }}>{tabs}</View> : null}<LookPins look={feel} pins={wall} here={at} width={width} all={best} onOpen={setOpen} />{n ? <Credit /> : null}</View> : <View onLayout={scroll.onBox} style={{ padding: 16, paddingTop: 10, gap: 14 }}>
           {pending.length ? <BigRow icon="location" title={pending.length === 1 ? 'One saved link needs its place' : `${pending.length} saved links need their place`} sub="Show us where, and it joins your wall" onPress={() => setSheet('find')} /> : null}
-          {n || boards.length ? <Segmented<Look> value={look} onChange={setLook} options={[{ key: 'places', label: 'Photos' }, { key: 'boards', label: 'Boards' }, { key: 'map', label: 'Map' }]} /> : null}
+          {n || boards.length ? tabs : null}
 
           {!s.ready ? null : look === 'places' || (!n && look === 'map') ? (
             n ? (
@@ -123,7 +130,7 @@ export default function PinsScreen({ asTab }: { asTab?: boolean } = {}) {
               {boards.length ? <Credit /> : null}
             </>
           ) : <PinsMap pins={s.pins} width={w} height={Math.max(320, height * 0.56)} onOpen={setOpen} />}
-        </View>
+        </View>}
       </ScrollView>
 
       {asTab ? <StatusShield plain /> : null}

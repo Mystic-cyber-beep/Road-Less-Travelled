@@ -30,6 +30,11 @@ import { asPlace, regionLabel, searchCatalogue } from '../../services/catalogue'
 import { act, addRegionalTestPosts, resetTestCommunity, useCommunity } from '../../services/communityTest';
 import { getHere, lastKnownPlace } from '../../services/exploreActions';
 import { FeedPlace, feedPlaces, nice, quickPin, shutWords, useBeen, useLikedPlaces, useMemoryToday } from '../../services/feedMix';
+import { leads, useMapThenNow } from '../../services/leads';
+import { feedLook } from '../../config/feedLook';
+import { BigFeed } from '../../components/look/BigFeed';
+import { RoadFeed } from '../../components/look/RoadFeed';
+import { OpenLead } from '../../components/look/parts';
 import { feedRoad } from '../../services/feedRoads';
 import { setFeedScope, useFeedScope } from '../../services/feedScope';
 import { catalogueGallery, leadPhoto, placeParam } from '../../services/placeGallery';
@@ -195,6 +200,7 @@ function Feed() {
     return [...hit, ...more.filter((x): x is Subject => !!x)];
   }, [wall, base, likedPlaces, pins]);
 
+  const feel = feedLook(), thenNow = useMapThenNow(), best = useMemo(() => (feel === 'print' || !base ? [] : leads(base.at, likedPlaces, pins)), [feel, base, likedPlaces, pins]);
   const title = focusId ? 'Saved post' : pick ? pick.name : view === 'saved' ? 'Saved' : view === 'mine' ? 'My posts' : scope.kind === 'all' ? 'Feed' : scope.kind === 'nearby' ? 'Near you' : crumbs[crumbs.length - 1];
   const narrow = !!focusId || !!pick || view !== 'feed' || scope.kind !== 'all';
   const all = () => { setFocusId(null); setPick(null); setView('feed'); setFeedScope({ kind: 'all' }); if (only) router.setParams({ post: undefined } as any); };
@@ -220,6 +226,10 @@ function Feed() {
       </View>
     </Sheet>
   ) : null;
+  if (feel !== 'print' && !exploring && view === 'feed' && !narrow && best.length) {
+    const L = feel === 'big' ? BigFeed : RoadFeed, lead = one ? best.find((x) => x.key === one.key) : null;
+    return <><L all={best} map={thenNow} on={on} still={still} bar={bar()} />{lead ? <OpenLead key={lead.key} s={lead} all={best} on={on} still={still} note={note} print={feel === 'road'} onClose={() => setOne(null)} onOpen={setOne} /> : note}{quiet}{sheet}</>;
+  }
   if (exploring) return <>{quiet}<ExploreGrid all={wall} find={find} on={on} still={still} note={opened ? null : note} onClose={() => setExploring(false)} />{popup}</>;
   if (view !== 'mine' && order.length) {
     return (

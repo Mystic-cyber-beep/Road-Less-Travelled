@@ -32,7 +32,7 @@ export interface CardDo { like: (s: Subject, on: boolean) => void; save: (s: Sub
 /** Close by, the state goes without saying. */
 const area = (s: Subject) => (s.m != null && s.m < 400_000 ? s.where.split(', ')[0] : s.where);
 const HEART = '#FF4D5E';
-const placeOf = (s: Subject): Place | null => (s.pin.kind === 'route' ? null : (s.pin.place as Place));
+export const placeOf = (s: Subject): Place | null => (s.pin.kind === 'route' ? null : (s.pin.place as Place));
 
 /** An icon button that gives a little hop when it turns on. */
 function Hop({ icon, on, color, label, onPress, onLongPress, hint, still }: { icon: IconName; on: boolean; color: string; label: string; onPress: () => void; onLongPress?: () => void; hint?: string; still: boolean }) {
@@ -51,14 +51,17 @@ function Hop({ icon, on, color, label, onPress, onLongPress, hint, still }: { ic
 }
 
 /** The paper a post is printed on, and its inks. White paper in every look, as in My Pins and on the postcards. */
-interface Paper { bg: string; ink: string; soft: string; act: string; onAct: string; rule: string; red: string; star: string }
+export interface Paper { bg: string; ink: string; soft: string; act: string; onAct: string; rule: string; red: string; star: string }
 const usePaper = (): Paper => {
   const t = useTheme();
   return { bg: PAPER_WHITE, ink: INK, soft: '#5F4A40', act: t.dark ? '#0A6A75' : t.primary, onAct: t.dark ? '#FFFFFF' : t.primaryText, rule: '#EADFCF', red: '#D92D3A', star: '#A32B16' };
 };
 
+/** The same inks for a post that lies straight on the page. */
+export const usePage = (): Paper => { const t = useTheme(); return { bg: t.bg, ink: t.text, soft: t.muted, act: t.primary, onAct: t.primaryText, rule: t.border, red: t.dark ? HEART : '#D92D3A', star: t.accentText }; };
+
 /** What makes this feed different: you can go. One solid button on the post itself; when it is closed, that is said there instead. */
-function Go({ s, p }: { s: Subject; p: Paper }) {
+export function Go({ s, p }: { s: Subject; p: Paper }) {
   const far = goWords(s.m);
   if (s.shut) return (
     <View style={{ flexGrow: 1, flexBasis: 170, minHeight: 52, flexDirection: 'row', alignItems: 'center', gap: 8, paddingLeft: 4 }}>
@@ -78,25 +81,25 @@ function Go({ s, p }: { s: Subject; p: Paper }) {
   );
 }
 /** Turns the print over. It says what is on the other side, so nobody has to find that out by pressing the photo. */
-function Turn({ turned, name, onPress, p }: { turned: boolean; name: string; onPress: () => void; p: Paper }) {
+export function Turn({ turned, name, onPress, p, word }: { turned: boolean; name: string; onPress: () => void; p: Paper; /** instead of what is on the other side */ word?: string }) {
   const other = turnButton(turned, name);
   return (
     <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={other.label}
       style={({ pressed }) => [{ minHeight: 52, borderRadius: 14, borderWidth: 1.5, borderColor: p.act, paddingHorizontal: 15, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 }, pressed && { opacity: 0.6 }]}>
       <Ionicons name={other.icon} size={21} color={p.act} />
-      <T cap={1.6} color={p.act} style={{ fontSize: 16.5, lineHeight: 21, fontWeight: '800' }}>{other.word}</T>
+      <T cap={1.6} color={p.act} style={{ fontSize: 16.5, lineHeight: 21, fontWeight: '800' }}>{word ?? other.word}</T>
     </Pressable>
   );
 }
 /** The same buttons in the same order under every post (core/postActions.ts). */
-function Actions({ s, on, still, p }: { s: Subject; on: CardDo; still: boolean; p: Paper }) {
+export function Actions({ s, on, still, p }: { s: Subject; on: CardDo; still: boolean; p: Paper }) {
   const place = placeOf(s), send = LETS_GO ? place ?? s.post?.place ?? null : null;
   const acts = postActions({ name: s.name, liked: s.liked, pinned: s.pinned, tips: s.post?.tips ?? 0, send: !!send });
   const press: Record<PostAction['id'], () => void> = {
     love: () => { if (!s.liked) thump(); on.like(s, !s.liked); },
     comment: () => on.tips(s),
     keep: () => (s.pinned ? on.choose(s) : on.save(s)),
-    send: () => { if (send) router.push({ pathname: '/lets-go', params: { p: placeParam(send as Place) } }); },
+    send: () => {LETS_GO && send ? router.push({ pathname: '/lets-go', params: { p: placeParam(send as Place) } }) : null; },
   };
   return (
     <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', marginLeft: -6 }}>
