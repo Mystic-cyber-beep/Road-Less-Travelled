@@ -7,6 +7,7 @@ import { getDb, inTransaction } from '../data/db';
 import { store } from '../state/store';
 import { PRIORITY, ensureTiles, overpassRequest, savedWays, setRoadFocus, tilesAround, tilesForCorridor, yieldToUI } from './roadData';
 import { NoRoute, RoutePrefs, RouteProvider } from './routing';
+import { trace } from './trace';
 import { exploredIdSet } from './stats';
 
 /**
@@ -99,6 +100,7 @@ function areaFor(from: LonLat, to: LonLat, walk: boolean): Area {
 /** The last road map used, so a new route on the way is quick. */
 let kept: { id: string; g: WayGraph } | null = null;
 export const forgetPhoneRoads = () => { kept = null; };
+export const keptRoads = (): WayGraph | null => kept?.g ?? null;
 const idOf = (a: Area, walk: boolean) => [walk ? 'w' : 'd', ...a.main, '|', ...[...a.full].sort()].join();
 
 async function graphOf(a: Area, walk: boolean): Promise<WayGraph> {
@@ -137,6 +139,7 @@ export const phoneProvider: RouteProvider = {
     const far = haversine(from, to), most = (walk ? PHONE_KM.walk : PHONE_KM.drive) * 1000;
     if (far > most) throw new NoRoute('far');
     const area = areaFor(from, to, walk);
+    const began = Date.now();
     let gone = 0, noPaths = false, noRules = false;
     if (!again) {
       setRoadFocus(from);
@@ -152,12 +155,13 @@ export const phoneProvider: RouteProvider = {
       if (gone > total / 3 || lostMain) throw new NoRoute('offline');
       if (gone || area.foot.length || area.rules.length) kept = null;
     }
-    const id = idOf(area, walk);
+    const got = Date.now(), id = idOf(area, walk);
     const g = kept?.id === id ? kept.g : await graphOf(area, walk);
     if (signal?.aborted) throw new NoRoute('offline');
     kept = { id, g };
     const way = phoneWay(g, from, to, { heading, wish: walk ? (prefs?.fresh ? { been: await beenOn() } : {}) : await wishOf(prefs), most: store.get().settings.maxDetour });
     if (!way) throw new NoRoute(gone || !g.edges ? 'offline' : 'none');
+    trace('nav-route', { download: got - began, work: Date.now() - got, again: !!again, km: Math.round(way.distance / 100) / 10 });
     const rough = way.unsealed > 100;
     return {
       line: way.line, distance: way.distance, duration: way.duration, steps: way.steps, limits: way.limits, notices: [], walk,

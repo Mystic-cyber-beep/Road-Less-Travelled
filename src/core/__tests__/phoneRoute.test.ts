@@ -140,3 +140,27 @@ describe('for the other teams', () => {
     expect(kerbNear(grid(), m(5000, 5000))).toBeNull();
   });
 });
+
+describe('what is one thing to a driver is said once, or not at all', () => {
+  // a small island in the middle of a crossing, drawn as four short one-way pieces with no name and no roundabout tag (Henley Square)
+  const island = (east = 'Seaview Road') => net([
+    way(1, [[-400, 0], [-12, 0]], { nodes: [1, 2], nm: 'Seaview Road' }), way(2, [[12, 0], [400, 0]], { nodes: [4, 6], nm: east }), way(3, [[0, 12], [0, 400]], { nodes: [3, 7], nm: 'Jetty Street' }), way(4, [[0, -12], [0, -400]], { nodes: [5, 8], nm: 'Jetty Street' }),
+    way(5, [[-12, 0], [-9, 9], [0, 12]], { nodes: [2, 11, 3], ow: 1 }), way(6, [[0, 12], [9, 9], [12, 0]], { nodes: [3, 12, 4], ow: 1 }), way(7, [[12, 0], [9, -9], [0, -12]], { nodes: [4, 13, 5], ow: 1 }), way(8, [[0, -12], [-9, -9], [-12, 0]], { nodes: [5, 14, 2], ow: 1 }),
+  ]);
+  test('straight on past an island: silence on the same road, one word on another', () => {
+    expect(words(island(), [-390, 0], [390, 0])).toEqual(['0 Head off on Seaview Road', '780 Arrive'].map((x) => expect.stringMatching(new RegExp(x.replace(/^\d+/, '\\d+')))));
+    expect(words(island('Esplanade'), [-390, 0], [390, 0])![1]).toMatch(/Continue on Esplanade/);
+  });
+  test('a real turn at it is still said, once', () => {
+    expect(words(island(), [-390, 0], [0, 390])!.slice(1, -1)).toEqual([expect.stringMatching(/Turn left onto Jetty Street/)]);
+    expect(words(island(), [-390, 0], [0, -390])!.slice(1, -1)).toEqual([expect.stringMatching(/Turn right onto Jetty Street/)]);
+  });
+  test('a staggered crossing is two real corners, and both are said', () => {
+    const g = net([way(1, [[0, -400], [0, 0]], { nodes: [1, 2], nm: 'Hill Street' }), way(2, [[-400, 0], [0, 0], [28, 0], [400, 0]], { nodes: [3, 2, 4, 5], nm: 'Main Road' }), way(3, [[28, 0], [28, 400]], { nodes: [4, 6], nm: 'Hill Street' })]);
+    expect(words(g, [0, -390], [28, 390])!.slice(1, -1)).toEqual([expect.stringMatching(/Turn right onto Main Road/), expect.stringMatching(/Turn left onto Hill Street/)]);
+  });
+  test('a kink where a side road happens to join says nothing', () => {
+    const g = net([way(1, [[0, -400], [0, 0]], { nodes: [1, 2], nm: 'Creek Road' }), way(2, [[0, 0], [9, 9], [9, 400]], { nodes: [2, 3, 4], nm: 'Creek Road' }), way(3, [[0, 0], [-300, 30]], { nodes: [2, 5], nm: 'Mill Lane' })]);
+    expect(words(g, [0, -390], [9, 390])!).toHaveLength(2);
+  });
+});

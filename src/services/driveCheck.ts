@@ -1,0 +1,66 @@
+import { AppState } from 'react-native';
+import { LonLat, bearing, bearingDiff, haversine } from '../core/geo';
+import { nextJunction, phoneWay } from '../core/phoneRoute';
+import { keptRoads } from './phoneRoutes';
+import { guidance, subscribeGuidance } from './guidance';
+import { RoutePlan } from '../core/navigation';
+
+/**
+ * Walkthrough builds only (EXPO_PUBLIC_SAMPLE_DATA; tools/live-test/flows/22-directions.yaml). Tells the made-up
+ * phone's driver, a program on the same computer, which way this app says to go, so it can drive that way and,
+ * once, a wrong one; and what the app showed and said on the way. Never in any other build, and only ever to
+ * the computer it is plugged into.
+ */
+const TO = 'http://localhost:8788/nav-told';
+const nowMs = () => Date.now();
+let queue: object[] = [], busy = false, watching: (() => void) | null = null;
+function tell(what: string, more: object = {}) { queue.push({ what, t: nowMs(), front: AppState.currentState === 'active', ...more }); if (queue.length > 2000) queue.shift(); send(); }
+async function send() {
+  if (busy || !queue.length) return;
+  busy = true;
+  const some = queue.slice(0, 50), stop = new AbortController(), id = setTimeout(() => stop.abort(), 4000);
+  try { await fetch(TO, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(some), signal: stop.signal }); queue = queue.slice(some.length); } catch { /* it goes with the next */ }
+  finally { clearTimeout(id); busy = false; }
+  if (queue.length > 0) setTimeout(send, 500);
+}
+
+/** Along the way: places to go wrong. A side road, and where it goes for the next few hundred metres. */
+export async function wrongWays(p: RoutePlan, most = 8): Promise<{ at: number; line: LonLat[] }[]> {
+  const g = keptRoads();
+  if (!g) return [];
+  const out: { at: number; line: LonLat[] }[] = [], { line } = p.route, end = p.along[p.along.length - 1];
+  const spot = (m: number) => { const i = Math.max(1, p.along.findIndex((x) => x >= m)); return { at: line[i - 1], head: bearing(line[i - 1], line[i]), along: p.along[i - 1] }; };
+  const away = (q: LonLat) => Math.min(...line.map((x) => haversine(x, q)));
+  for (let m = 400; m < end - 1500 && out.length < most; m += 500) {
+    const s = spot(m), j = nextJunction(g, s.at, s.head, { after: 20 });
+    await new Promise((r) => setTimeout(r, 0));
+    if (!j || j.away > 400) continue;
+    const i = line.findIndex((x) => haversine(x, j.at) < 3);
+    if (i < 1 || i + 1 >= line.length) continue;
+    const on = bearing(line[i], line[i + 1]);
+    for (const c of j.choices.filter((x) => bearingDiff(x.heading, on) > 50)) {
+      const r = (c.heading * Math.PI) / 180, far: LonLat = [j.at[0] + (Math.sin(r) * 450) / (111_320 * Math.cos((j.at[1] * Math.PI) / 180)), j.at[1] + (Math.cos(r) * 450) / 111_320];
+      const way = phoneWay(g, j.at, far, { heading: c.heading });
+      if (!way || way.distance < 300 || way.distance > 1200 || way.line.filter((q) => away(q) < 25).length > 3 || away(way.line[way.line.length - 1]) < 150) continue;
+      out.push({ at: p.along[i], line: way.line }); break;
+    }
+  }
+  return out;
+}
+
+export function followAlong() {
+  watching?.();
+  let plan: RoutePlan | null = null, lines = 0, shown = '', at = 0;
+  watching = subscribeGuidance(() => {
+    const g = guidance();
+    if (!g) { tell('ended'); watching?.(); watching = null; return; }
+    if (g.plan !== plan) {
+      const first = !plan, now = (plan = g.plan);
+      tell('route', { first, line: now.route.line.map((x) => [+x[0].toFixed(6), +x[1].toFixed(6)]), metres: Math.round(now.route.distance), steps: now.route.steps.length });
+      if (first) wrongWays(now).then((ways) => tell('wrong-ways', { ways }), (e) => tell('wrong-ways', { ways: [], why: String(e) }));
+    }
+    if (g.lines !== lines) { lines = g.lines; tell('said', { line: g.line }); }
+    const s = `${g.view.phase} ${g.again} ${g.moving}`;
+    if (s !== shown || nowMs() - at > 2000) { shown = s; at = nowMs(); tell('is', { phase: g.view.phase, again: g.again, moving: g.moving, along: Math.round(g.nav.along), left: Math.round(g.view.left), gps: g.view.gps }); }
+  });
+}
