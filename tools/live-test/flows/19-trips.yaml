@@ -67,7 +67,9 @@ appId: app.roadlesstravelled
 # ——— a trip. The way in is on Journeys
 - runFlow: { file: go.yaml, env: { LINK: 'roadlesstravelled:///journeys' } }
 # the page is still part-way down: go up, so the card is clear of the phone's own top bar
-- scrollUntilVisible: { element: { id: 'journeys-trips' }, direction: UP, centerElement: true, timeout: 60000 }
+- extendedWaitUntil: { visible: { id: 'journeys-more' }, timeout: 60000 }
+- tapOn: { id: 'journeys-more' }
+- extendedWaitUntil: { visible: { id: 'journeys-trips' }, timeout: 20000 }
 - tapOn: { id: 'journeys-trips' }
 - extendedWaitUntil: { visible: 'Plan a trip, record it.*', timeout: 20000 }
 - takeScreenshot: 19-my-trips
@@ -131,6 +133,8 @@ appId: app.roadlesstravelled
 - takeScreenshot: 19-reopened-trip
 # and the drive itself is as it was recorded: 23 km, as the driver
 - runFlow: { file: go.yaml, env: { LINK: 'roadlesstravelled:///journeys' } }
+# the trips of a day are inside it
+- tapOn: { id: 'day-open', index: 0 }
 - scrollUntilVisible: { element: 'Sample hills run.*', direction: DOWN, centerElement: true, timeout: 90000 }
 - assertVisible: '.*(23 km|14 mi).*'
 - takeScreenshot: 19-journeys-unchanged

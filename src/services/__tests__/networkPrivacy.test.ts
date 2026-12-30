@@ -179,6 +179,9 @@ test('only these files can send anything: a new one has to be checked here first
   const talks = (readdirSync('src', { recursive: true }) as string[]).map((f) => f.replace(/\\/g, '/')).filter((f) => /\.tsx?$/.test(f) && !f.includes('__tests__')
     && /[^\w.]fetch\(|downloadAsync\(|uploadAsync\(|XMLHttpRequest|new WebSocket|createClient\(/.test(readFileSync(`src/${f}`, 'utf8'))).sort();
   // cloud: our own server, only with an account · liveServer: sharing tests, off · placePhotos: a place's public id, no
-  // position · routing: nobody unless a build names a server · geocode and roadData: everything above
-  expect(talks).toEqual(['services/cloud.ts', 'services/geocode.ts', 'services/liveServer.ts', 'services/placePhotos.ts', 'services/roadData.ts', 'services/routing.ts']);
+  // position · figures: the drawings that come with the app, from the developer's computer in development only (__DEV__)
+  // stamp: map squares some 30 km across or bigger, as the map itself asks for, and nothing else (src/__tests__/postcard.test.ts)
+  // postcard (Let's go): a copy of a public place's credited photo, from its own web address, and nothing about who or where
+  // routing: nobody unless a build names a server · geocode and roadData: everything above
+  expect(talks).toEqual(['services/cloud.ts', 'services/figures.ts', 'services/geocode.ts', 'services/liveServer.ts', 'services/placePhotos.ts', 'services/postcard.ts', 'services/roadData.ts', 'services/routing.ts', 'services/stamp.ts']);
 });

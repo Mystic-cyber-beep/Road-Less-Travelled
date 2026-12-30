@@ -5,7 +5,6 @@ import { LetsGoButton } from '../components/LetsGoButton';
 import { PinButton } from '../components/PinButton';
 import { PlacePhoto } from '../components/PlacePhoto';
 import { RoutePreview } from '../components/RoutePreview';
-import { useThemeStatusBar } from '../components/brand';
 import { Button, Card, Row, T } from '../components/ui';
 import { LonLat, haversine } from '../core/geo';
 import { fmtDuration } from '../core/outings';
@@ -37,7 +36,6 @@ export const driveMinutes = (km: number, stops: number) => Math.round((km / 50) 
 
 export default function ScenicDrives() {
   const t = useTheme();
-  useThemeStatusBar();
   const { width } = useWindowDimensions();
   const [filter, setFilter] = useState<Filter>('all');
   const [time, setTime] = useState(0);
@@ -59,11 +57,7 @@ export default function ScenicDrives() {
 
   return (
     <ScrollView style={{ flex: 1, backgroundColor: t.bg }} contentContainerStyle={{ padding: 16, gap: 14, paddingBottom: 48 }}>
-      <View style={{ gap: 4 }}>
-        <Row gap={6}><Ionicons name="ribbon" size={14} color={t.accentText} /><T variant="eyebrow" color={t.accentText}>Road Less Travelled picks</T></Row>
-        <T variant="display">Scenic drives</T>
-        <T variant="small">Roads worth driving for their own sake, from official tourism routes and our own reviewed list. Not posts by members.</T>
-      </View>
+      <T style={{ fontSize: 17, lineHeight: 24, fontWeight: '600' }}>Roads worth driving just for the drive. Picked from official tourism routes and our own checked list.</T>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
         {FILTERS.map((f) => (
           <Pressable key={f.k} onPress={() => setFilter(f.k)} accessibilityRole="radio" accessibilityState={{ selected: filter === f.k }} accessibilityLabel={f.label}
@@ -82,7 +76,7 @@ export default function ScenicDrives() {
         ))}
       </Row>
       {filter === 'near' && !here ? <Card><T variant="small">Your location isn’t available yet. If it doesn’t appear, check location is allowed, or browse All.</T></Card> : null}
-      {!list.length ? <Card><T variant="small">{time ? 'Nothing in this list fits that time yet. Try a bit longer, or All.' : 'No drives here yet. We add regions as they’re researched.'}</T></Card> : null}
+      {!list.length ? <Card><T variant="small">{time ? 'Nothing in this list fits that time yet. Try a bit longer, or All.' : 'No drives picked around here yet.'}</T></Card> : null}
       {list.map(({ d, section, min }) => <DriveCard key={`${d.id}${section}`} d={d} section={section} min={min} width={width - 32} />)}
       <T variant="small" center color={t.muted}>Times are estimates, not a routed journey. Check road conditions, closures and fire danger first, and don’t plan to drive unfamiliar winding roads in the dark.</T>
     </ScrollView>

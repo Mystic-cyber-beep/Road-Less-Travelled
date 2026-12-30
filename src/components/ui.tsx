@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { TRACING, touchWait, trace } from '../services/trace';
-import React, { ReactNode, createContext, useContext } from 'react';
+import React, { ReactNode, createContext, useContext, useState } from 'react';
 import {
   ActivityIndicator, Platform, Pressable, StyleProp, StyleSheet, Switch, Text, TextInput, TextInputProps, TextStyle, View, ViewStyle, useWindowDimensions,
 } from 'react-native';
@@ -146,11 +146,11 @@ export function IconButton({ icon, onPress, label, size = 48, color, bg, style, 
 }
 
 /** The one next to the main button: a big square with a picture, for the second thing people do here. */
-export function SquareButton({ icon, label, onPress, on, loading, kind = 'secondary' }: { icon: IconName; label: string; onPress?: () => void; on?: boolean; loading?: boolean; kind?: 'secondary' | 'paper' }) {
+export function SquareButton({ icon, label, onPress, on, loading, kind = 'secondary', testID }: { testID?: string; icon: IconName; label: string; onPress?: () => void; on?: boolean; loading?: boolean; kind?: 'secondary' | 'paper' }) {
   const t = useTheme();
   const bg = on ? t.text : kind === 'paper' ? PAPER.bg : t.cardAlt, fg = on ? t.bg : kind === 'paper' ? PAPER.ink : t.text;
   return (
-    <Pressable onPress={onPress} disabled={loading} accessibilityRole="button" accessibilityLabel={label} accessibilityState={on === undefined ? undefined : { selected: on }}
+    <Pressable testID={testID} onPress={onPress} disabled={loading} accessibilityRole="button" accessibilityLabel={label} accessibilityState={on === undefined ? undefined : { selected: on }}
       style={({ pressed }) => [{ width: 60, minHeight: 60, borderRadius: 18, backgroundColor: bg, alignItems: 'center', justifyContent: 'center' }, pressed && { opacity: 0.8 }]}>
       {loading ? <ActivityIndicator color={fg} /> : <Ionicons name={icon} size={25} color={fg} />}
     </Pressable>
@@ -158,11 +158,11 @@ export function SquareButton({ icon, label, onPress, on, loading, kind = 'second
 }
 
 /** One way on, in big plain words with a line under it: no box, no border. For menus and "more" sheets. */
-export function BigRow({ title, sub, onPress, icon, right, label }: { title: string; sub?: string; onPress: () => void; icon?: IconName; right?: ReactNode; label?: string }) {
+export function BigRow({ title, sub, onPress, icon, right, label, testID }: { testID?: string; title: string; sub?: string; onPress: () => void; icon?: IconName; right?: ReactNode; label?: string }) {
   const t = useTheme();
   const onHeader = useContext(HeaderCtx);
   return (
-    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={label ?? (sub ? `${title}, ${sub}` : title)}
+    <Pressable testID={testID} onPress={onPress} accessibilityRole="button" accessibilityLabel={label ?? (sub ? `${title}, ${sub}` : title)}
       style={({ pressed }) => [{ flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 60, paddingVertical: 9 }, pressed && { opacity: 0.6 }]}>
       {icon ? <Ionicons name={icon} size={25} color={onHeader ? t.headerText : t.primary} /> : null}
       <View style={{ flex: 1 }}>
@@ -211,6 +211,22 @@ export function Section({ title, children, right, style }: { title?: string; chi
         </Row>
       ) : null}
       {children}
+    </View>
+  );
+}
+
+/** Words most people only need once: one line to tap, and the rest opens under it. Never put a switch or a setting in here. */
+export function Fold({ title, children, open: first = false }: { title: string; children: ReactNode; open?: boolean }) {
+  const t = useTheme();
+  const [open, setOpen] = useState(first);
+  return (
+    <View style={{ borderRadius: radius.lg, backgroundColor: t.card, overflow: 'hidden', borderWidth: t.dark ? 1 : 0, borderColor: t.border }}>
+      <Pressable onPress={() => setOpen(!open)} accessibilityRole="button" accessibilityLabel={title} accessibilityState={{ expanded: open }}
+        style={({ pressed }) => [{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 60, paddingHorizontal: 16, paddingVertical: 10 }, pressed && { opacity: 0.6 }]}>
+        <T style={{ flex: 1, fontFamily: 'Barlow_700Bold', fontSize: 19, lineHeight: 24 }}>{title}</T>
+        <Ionicons name={open ? 'chevron-up' : 'chevron-down'} size={22} color={t.muted} />
+      </Pressable>
+      {open ? <View style={{ paddingHorizontal: 16, paddingBottom: 16, gap: 10 }}>{children}</View> : null}
     </View>
   );
 }

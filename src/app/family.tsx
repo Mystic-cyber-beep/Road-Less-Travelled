@@ -1,6 +1,7 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import React, { useEffect, useState } from 'react';
 import { Alert, ScrollView, Share, View } from 'react-native';
+import { EmptyState } from '../components/EmptyState';
 import { Avatar, Button, Card, Divider, Input, ListItem, Row, Section, T } from '../components/ui';
 import { createFamily, inviteLink, joinFamily, leaveFamily, loadFamily, parseInvite, regenerateInvite, removeMember, setCloudConfig } from '../services/cloud';
 import { fullSync } from '../services/sync';
@@ -48,7 +49,6 @@ export default function Family() {
   if (!cloud.signedIn) {
     return (
       <ScrollView style={{ backgroundColor: t.bg }} contentContainerStyle={{ padding: 16, gap: 16 }}>
-        <T>Family sharing is private: only people you invite can join, and each person chooses whether to share their explored roads. Nobody here can see where you are now.</T>
         {invite ? (
           <Card style={{ gap: 6 }}>
             <T style={{ fontWeight: '700' }}>You’ve been invited to join a family group 🎉</T>
@@ -56,7 +56,7 @@ export default function Family() {
             <T variant="small" color={t.muted}>Invite code {invite}</T>
           </Card>
         ) : null}
-        <Button title={invite ? 'Create account & join' : 'Sign in or create account'} icon="person-add" onPress={() => router.push('/account')} />
+        <EmptyState title="See the roads you’ve all been down" text="Only people you invite can join, and each person chooses whether to share the roads they’ve explored. Nobody here can see where you are now." action={invite ? 'Create account and join' : 'Sign in or create account'} icon="person-add" onPress={() => router.push('/account')} />
       </ScrollView>
     );
   }
