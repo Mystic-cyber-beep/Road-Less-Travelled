@@ -51,3 +51,14 @@ test('a place the app already has is caught by position and by name', () => {
   expect(after(() => {}, [{ ref: 'y', name: `The ${at.name}`, lonlat: [lon + 0.02, lat] }])).toMatch(/duplicate of y/);
   expect(after(() => {}, [{ ref: 'z', name: 'Something else', lonlat: [lon + 0.003, lat] }])).toBe('');
 });
+
+test('shops: opening days must be mentioned, and only the same name nearby is a duplicate', () => {
+  const at = egypt.places.find((p) => p.status === 'ready')!;
+  const [lon, lat] = at.location.lonlat!;
+  const shop = (p: any) => { p.kind = 'market'; p.facts.push({ ...p.facts[0], topic: 'hours' }); };
+  expect(after(shop)).toBe('');
+  expect(after((p) => { shop(p); p.facts = p.facts.filter((f: any) => f.topic !== 'hours'); })).toMatch(/opening days/);
+  expect(after(shop, [{ ref: 'x', name: 'A lookout next door', lonlat: [lon + 0.0002, lat] }])).toBe('');
+  expect(after(shop, [{ ref: 'y', name: at.name, lonlat: [lon + 0.005, lat], themed: true }])).toMatch(/duplicate of y/);
+  expect(after(shop, [{ ref: 'z', name: at.name, lonlat: [lon + 0.05, lat], themed: true }])).toBe('');
+});
