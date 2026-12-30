@@ -71,7 +71,7 @@ appId: app.roadlesstravelled
 - runFlow: { when: { platform: Android }, commands: [hideKeyboard] }
 - runFlow: { when: { platform: iOS }, commands: [{ pressKey: Enter }] }
 - tapOn: 'Make this trip'
-- extendedWaitUntil: { visible: 'Nothing here yet', timeout: 20000 }
+- extendedWaitUntil: { visible: 'Start with one thing', timeout: 20000 }
 - takeScreenshot: 19-new-trip
 # the drive goes in only when it is ticked
 - scrollUntilVisible: { element: 'Add journeys you recorded', direction: DOWN, centerElement: true, timeout: 30000 }

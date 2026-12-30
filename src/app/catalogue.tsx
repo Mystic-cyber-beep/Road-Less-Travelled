@@ -37,7 +37,7 @@ export default function Catalogue() {
   const [photo, setPhoto] = useState(false);
   const [here, setHere] = useState<LonLat | null>(null);
   const [showCoverage, setShowCoverage] = useState(false);
-  useEffect(() => { getHere().then((h) => setHere(h ?? (mapState.zoom >= 8 ? mapState.center : null))).catch(() => {}); }, []);
+  useEffect(() => { getHere({ ask: false }).then((h) => setHere(h ?? (mapState.zoom >= 8 ? mapState.center : null))).catch(() => {}); }, []);
 
   const { list, note } = useMemo(() => {
     const ask: CatalogueQuery = {

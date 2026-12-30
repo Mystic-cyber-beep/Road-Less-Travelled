@@ -273,7 +273,24 @@ export async function requestTrackingPermissions(allTheTime = true): Promise<Per
   return permissionStatus();
 }
 
-/** What Google requires to be said in the app, just before the phone's own "all the time" question. The welcome screens say the same. */
+const BELL = 'asked:notifications';
+/** Android 13+: will the first Start ask about notifications by themselves (location is already allowed)? */
+export async function willAskToShow(): Promise<boolean> {
+  if (Platform.OS !== 'android' || Number(Platform.Version) < 33) return false;
+  if (await kvGet<boolean>(BELL, false)) return false;
+  const r = await bounded(async () => (await Location.getForegroundPermissionsAsync()).granted && !(await PermissionsAndroid.check('android.permission.POST_NOTIFICATIONS' as any)), 1500);
+  return r.state === 'done' && r.value;
+}
+/** Asked once, at the first Start by hand, so the notice that recording is on can be seen. Whatever the answer, Start goes ahead. */
+export async function askToShowRecording(): Promise<void> {
+  try {
+    if (!(await willAskToShow())) return;
+    await kvSet(BELL, true);
+    await PermissionsAndroid.request('android.permission.POST_NOTIFICATIONS' as any);
+  } catch {}
+}
+
+/** What Google requires to be said in the app, just before the phone's own "all the time" question. The only place that asks for it: the first screens don't. */
 export const LOCATION_DISCLOSURE = 'Road Less Travelled collects location data to record your drives and walks and colour in those roads, even when the app is closed or not in use. That is how automatic recording notices you setting off, and how recording carries on with your screen locked.\n\nYour location is never public. You can turn automatic recording off at any time.';
 
 /** Explain, and only if the person says yes, ask the phone for location all the time. */

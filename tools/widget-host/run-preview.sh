@@ -112,8 +112,8 @@ adb shell am start -W -n app.roadlesstravelled/.MainActivity > /dev/null
 sleep 8
 if tap "Let.s go"; then
   sleep 2; tap "e\.g\. Sam" && adb shell input text "Kara"; adb shell input keyevent KEYCODE_BACK
-  sleep 1; tap "^Next" ; sleep 3
-  tap "Skip for now|Start exploring"; sleep 6
+  sleep 1; tap "^Next" ; sleep 3; tap "^Next"; sleep 3
+  tap "Skip for now"; sleep 6
 fi
 # Home: the parked, cold-launch adventure hub (brand masthead, real photo, Explore, your map)
 to_map() { tap "^Open the live map|^Open map" > /dev/null && sleep 4; }

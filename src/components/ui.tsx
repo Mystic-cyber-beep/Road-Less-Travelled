@@ -15,7 +15,9 @@ export type IconName = keyof typeof Ionicons.glyphMap;
  */
 export const textCap = (size: number) => (size >= 30 ? 1.25 : size >= 19 ? 1.4 : 2);
 
-export function T({ children, style, variant = 'body', color, numberOfLines, center, adjustsFontSizeToFit, cap }: {
+export function T({ children, style, variant = 'body', color, numberOfLines, center, adjustsFontSizeToFit, cap, header }: {
+  /** a screen reader's list of headings includes this */
+  header?: boolean;
   /** the most this text may grow with the text size setting, where there is no room for the usual (a badge, a photo credit) */
   cap?: number;
   adjustsFontSizeToFit?: boolean;
@@ -28,7 +30,7 @@ export function T({ children, style, variant = 'body', color, numberOfLines, cen
   const muted = onHeader ? t.headerMuted : t.muted;
   const size = StyleSheet.flatten([v, style])?.fontSize ?? 16;
   return (
-    <Text maxFontSizeMultiplier={cap ?? textCap(size)} numberOfLines={numberOfLines} adjustsFontSizeToFit={adjustsFontSizeToFit} style={[{ color: color ?? (variant === 'small' || variant === 'label' ? muted : variant === 'eyebrow' ? (onHeader ? t.headerMuted : t.accentText) : onHeader ? t.headerText : t.text) }, v, center && { textAlign: 'center' }, style]}>
+    <Text accessibilityRole={header ? 'header' : undefined} maxFontSizeMultiplier={cap ?? textCap(size)} numberOfLines={numberOfLines} adjustsFontSizeToFit={adjustsFontSizeToFit} style={[{ color: color ?? (variant === 'small' || variant === 'label' ? muted : variant === 'eyebrow' ? (onHeader ? t.headerMuted : t.accentText) : onHeader ? t.headerText : t.text) }, v, center && { textAlign: 'center' }, style]}>
       {children}
     </Text>
   );
