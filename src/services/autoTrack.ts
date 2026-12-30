@@ -419,6 +419,14 @@ export async function afterRecording() {
 }
 
 async function armHere() {
+  // Watching begins before the search for a position, which can take 24 seconds: Android refuses to let it
+  // start once the app has been left. Until the position is found, its first fix is where it watches from
+  // (the last place could be far away, and being here would look like setting off).
+  if (wantsWatcher() && !watcherInProcess && !(await Location.hasStartedLocationUpdatesAsync(LOCATION_TASK).catch(() => false))) {
+    const before = await kvGet<unknown>(ANCHOR_KEY, null);
+    await kvSet(ANCHOR_KEY, null);
+    if (!(await ensureWatcher()) && before) await kvSet(ANCHOR_KEY, before);
+  }
   // indoors or with GPS lost the phone may never answer: watch without a fresh position then
   const known = await bounded(() => Location.getLastKnownPositionAsync({ maxAge: 3 * 60_000, requiredAccuracy: 300 }), 4000);
   let pos = known.state === 'done' ? known.value : null;
