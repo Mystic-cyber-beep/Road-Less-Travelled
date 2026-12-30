@@ -202,10 +202,21 @@
    "location": {
     "status": "confirmed",
     "lonlat": [
-     31.23333,
-     30.04778
+     31.233763,
+     30.047303
     ],
     "records": [
+     {
+      "source": "Egypt Ministry of Tourism and Antiquities",
+      "url": "https://egymonuments.gov.eg/en/museums/egyptian-museum",
+      "licence": "published by the operator; a fact, credited",
+      "lonlat": [
+       31.233763,
+       30.047303
+      ],
+      "read": "page",
+      "date": "2026-12-30"
+     },
      {
       "source": "Wikipedia",
       "url": "https://en.wikipedia.org/wiki/Egyptian_Museum",
@@ -242,6 +253,13 @@
       "date": "2026-12-30"
      },
      {
+      "publisher": "Egypt Ministry of Tourism and Antiquities",
+      "url": "https://egymonuments.gov.eg/en/museums/egyptian-museum",
+      "kind": "official",
+      "read": "page",
+      "date": "2026-12-30"
+     },
+     {
       "publisher": "Trvlogue guide 2026",
       "url": "https://www.trvlogue.com/en/cairo-egyptian-museum-guide",
       "kind": "independent",
@@ -255,6 +273,20 @@
    "restriction": null,
    "why": "The pink 1902 museum on Tahrir Square, still packed with statues, coffins and everyday things from ancient Egypt.",
    "facts": [
+    {
+     "topic": "official page",
+     "text": "North side of Tahrir Square. Open daily 8 am to 5 pm, last tickets 4 pm. Ticket for foreign visitors 550 EGP, students 275 (December 2026). Check your government’s current travel advice for Egypt.",
+     "status": "confirmed",
+     "sources": [
+      {
+       "publisher": "Egypt Ministry of Tourism and Antiquities",
+       "url": "https://egymonuments.gov.eg/en/museums/egyptian-museum",
+       "kind": "official",
+       "read": "page",
+       "date": "2026-12-30"
+      }
+     ]
+    },
     {
      "topic": "access",
      "text": "Open to the public with a ticket",
@@ -343,8 +375,9 @@
    "photo": null,
    "photoNote": "Starter-pack suggestion File:Cairo Egyptian Museum3.JPG: licence and author not confirmed (Wikimedia Commons was rate limiting) and not looked at. Check Egyptian site photography rules as well as the Commons licence before use.",
    "reasons": [
-    "Ministry page and a 2026 guide agree it is open; two map records agree within 30 m."
-   ]
+    "In the app: official page opened and read on 30 December 2026. The older notes below it came from search summaries."
+   ],
+   "existing": "pick:egyptian-museum-cairo"
   },
   {
    "id": "eg-coptic-museum",
@@ -354,10 +387,21 @@
    "location": {
     "status": "confirmed",
     "lonlat": [
-     31.23067,
-     30.00592
+     31.230648,
+     30.005946
     ],
     "records": [
+     {
+      "source": "Egypt Ministry of Tourism and Antiquities",
+      "url": "https://egymonuments.gov.eg/en/museums/the-coptic-museum",
+      "licence": "published by the operator; a fact, credited",
+      "lonlat": [
+       31.230648,
+       30.005946
+      ],
+      "read": "page",
+      "date": "2026-12-30"
+     },
      {
       "source": "Wikidata",
       "url": "https://www.wikidata.org/wiki/Q1784177",
@@ -405,6 +449,13 @@
       "date": "2026-12-30"
      },
      {
+      "publisher": "Egypt Ministry of Tourism and Antiquities",
+      "url": "https://egymonuments.gov.eg/en/museums/the-coptic-museum",
+      "kind": "official",
+      "read": "page",
+      "date": "2026-12-30"
+     },
+     {
       "publisher": "Coptic Orthodox Church",
       "url": "https://copticorthodox.church/en/?p=23116",
       "kind": "independent",
@@ -418,6 +469,20 @@
    "restriction": null,
    "why": "Carved wood, painted saints and early Christian weaving in a quiet old house beside the Roman walls.",
    "facts": [
+    {
+     "topic": "official page",
+     "text": "By Mar Girgis metro station. Open daily 9 am to 5 pm, last tickets 4 pm. Ticket for foreign visitors 280 EGP, students 140 (December 2026). Check your government’s current travel advice for Egypt.",
+     "status": "confirmed",
+     "sources": [
+      {
+       "publisher": "Egypt Ministry of Tourism and Antiquities",
+       "url": "https://egymonuments.gov.eg/en/museums/the-coptic-museum",
+       "kind": "official",
+       "read": "page",
+       "date": "2026-12-30"
+      }
+     ]
+    },
     {
      "topic": "access",
      "text": "Open to the public with a ticket; next to Mar Girgis metro station (Line 1)",
@@ -506,10 +571,11 @@
     "looked": false,
     "note": "Copyright holder is Fundacja Nomos. Check Egyptian site photography rules as well as the Commons licence before use."
    },
-   "photoNote": "Not looked at.",
+   "photoNote": "Not added: Wikimedia Commons answered “too many requests”, so nobody has looked at it yet.",
    "reasons": [
-    "Ministry and the Coptic Church agree on the address; three map records agree within 40 m."
-   ]
+    "In the app: official page opened and read on 30 December 2026. The older notes below it came from search summaries."
+   ],
+   "existing": "pick:coptic-museum"
   },
   {
    "id": "eg-manial-palace",
@@ -522,10 +588,21 @@
    "location": {
     "status": "confirmed",
     "lonlat": [
-     31.23024,
-     30.02748
+     31.231167,
+     30.027444
     ],
     "records": [
+     {
+      "source": "Egypt Ministry of Tourism and Antiquities",
+      "url": "https://egymonuments.gov.eg/en/museums/manial-palace-museum",
+      "licence": "published by the operator; a fact, credited",
+      "lonlat": [
+       31.231167,
+       30.027444
+      ],
+      "read": "page",
+      "date": "2026-12-30"
+     },
      {
       "source": "Wikidata",
       "url": "https://www.wikidata.org/wiki/Q2586045",
@@ -562,6 +639,13 @@
       "date": "2026-12-30"
      },
      {
+      "publisher": "Egypt Ministry of Tourism and Antiquities",
+      "url": "https://egymonuments.gov.eg/en/museums/manial-palace-museum",
+      "kind": "official",
+      "read": "page",
+      "date": "2026-12-30"
+     },
+     {
       "publisher": "Cairo 360",
       "url": "https://www.cairo360.com/article/arts-culture/glimpse-into-egypts-past-at-the-manial-palace-museum-of-prince-mohamed-ali/",
       "kind": "independent",
@@ -575,6 +659,20 @@
    "restriction": null,
    "why": "A prince’s tiled halls and old garden on an island in the Nile, usually quieter than the big museums.",
    "facts": [
+    {
+     "topic": "official page",
+     "text": "On Rhoda Island. Open daily 9 am to 5 pm, last tickets 4 pm. Ticket for foreign visitors 220 EGP, students 110 (December 2026). The garden is not part of the visit. Check your government’s current travel advice for Egypt.",
+     "status": "confirmed",
+     "sources": [
+      {
+       "publisher": "Egypt Ministry of Tourism and Antiquities",
+       "url": "https://egymonuments.gov.eg/en/museums/manial-palace-museum",
+       "kind": "official",
+       "read": "page",
+       "date": "2026-12-30"
+      }
+     ]
+    },
     {
      "topic": "access",
      "text": "Open to the public with a ticket",
@@ -656,10 +754,11 @@
     "looked": false,
     "note": "Check Egyptian site photography rules as well as the Commons licence before use."
    },
-   "photoNote": "Not looked at.",
+   "photoNote": "Not added: Wikimedia Commons answered “too many requests”, so nobody has looked at it yet.",
    "reasons": [
-    "Ministry, a Cairo guide and a ticket seller agree on address and hours; two map records agree within 55 m (they may share an origin)."
-   ]
+    "In the app: official page opened and read on 30 December 2026. The older notes below it came from search summaries."
+   ],
+   "existing": "pick:manial-palace"
   },
   {
    "id": "eg-al-azhar-park",
@@ -1134,6 +1233,206 @@
    "photoNote": "Starter-pack suggestion File:PyramidsofGiza.jpg: licence and author not confirmed (Wikimedia Commons was rate limiting) and not looked at. Check Egyptian site photography rules as well as the Commons licence before use.",
    "reasons": [
     "No checked map point for the new visitor centre. A pin on the pyramids would send people to the closed gate, so this must not go in yet."
+   ]
+  },
+  {
+   "id": "eg-baron-palace",
+   "name": "Baron Empain Palace",
+   "kind": "heritage",
+   "status": "needs-more",
+   "location": {
+    "status": "unconfirmed",
+    "lonlat": [
+     31.332448,
+     30.086713
+    ],
+    "records": [
+     {
+      "source": "Egypt Ministry of Tourism and Antiquities",
+      "url": "https://egymonuments.gov.eg/en/monuments/baron-empain-palace",
+      "licence": "published by the operator; a fact, credited",
+      "lonlat": [
+       31.332448,
+       30.086713
+      ],
+      "read": "page",
+      "date": "2026-12-30"
+     },
+     {
+      "source": "Wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Baron_Empain_Palace",
+      "licence": "CC BY-SA 4.0",
+      "lonlat": [
+       31.33028,
+       30.08667
+      ],
+      "read": "search-summary",
+      "date": "2026-12-30"
+     }
+    ]
+   },
+   "arrival": {
+    "status": "unconfirmed",
+    "text": "Heliopolis; which gate is open is not settled",
+    "sources": [
+     {
+      "publisher": "Egypt Ministry of Tourism and Antiquities",
+      "url": "https://egymonuments.gov.eg/en/monuments/baron-empain-palace",
+      "kind": "official",
+      "read": "page",
+      "date": "2026-12-30"
+     }
+    ],
+    "pin": null
+   },
+   "publicAccess": "confirmed",
+   "restriction": null,
+   "why": "A 1911 palace in Hindu temple style, in Heliopolis.",
+   "facts": [
+    {
+     "topic": "hours",
+     "text": "Open daily 9 am to 6 pm. Foreign visitors 220 EGP, students 110; the roof is 120 more",
+     "status": "confirmed",
+     "sources": [
+      {
+       "publisher": "Egypt Ministry of Tourism and Antiquities",
+       "url": "https://egymonuments.gov.eg/en/monuments/baron-empain-palace",
+       "kind": "official",
+       "read": "page",
+       "date": "2026-12-30"
+      }
+     ]
+    }
+   ],
+   "photo": null,
+   "photoNote": "Not looked for: Wikimedia Commons answered “too many requests”.",
+   "reasons": [
+    "The ministry’s point is about 210 m from two other records of the palace: settle the gate."
+   ]
+  },
+  {
+   "id": "eg-gayer-anderson",
+   "name": "Gayer-Anderson Museum",
+   "kind": "heritage",
+   "status": "needs-more",
+   "location": {
+    "status": "unconfirmed",
+    "lonlat": null,
+    "records": [
+     {
+      "source": "Sygic",
+      "url": "https://travel.sygic.com/en/poi/gayer-anderson-museum-poi:8671",
+      "licence": "point of interest listing",
+      "lonlat": [
+       31.25073,
+       30.02838
+      ],
+      "read": "search-summary",
+      "date": "2026-12-30"
+     }
+    ]
+   },
+   "arrival": {
+    "status": "unconfirmed",
+    "text": "Beside the Mosque of Ibn Tulun",
+    "sources": [
+     {
+      "publisher": "Egypt Ministry of Tourism and Antiquities",
+      "url": "https://egymonuments.gov.eg/en/museums/gayer-anderson-museum",
+      "kind": "official",
+      "read": "page",
+      "date": "2026-12-30"
+     }
+    ],
+    "pin": null
+   },
+   "publicAccess": "confirmed",
+   "restriction": null,
+   "why": "Two old Cairo houses joined together and filled by a collector.",
+   "facts": [
+    {
+     "topic": "hours",
+     "text": "Open daily 9 am to 5 pm, last tickets 4 pm. Foreign visitors 100 EGP, students 50",
+     "status": "confirmed",
+     "sources": [
+      {
+       "publisher": "Egypt Ministry of Tourism and Antiquities",
+       "url": "https://egymonuments.gov.eg/en/museums/gayer-anderson-museum",
+       "kind": "official",
+       "read": "page",
+       "date": "2026-12-30"
+      }
+     ]
+    }
+   ],
+   "photo": null,
+   "photoNote": "Not looked for: Wikimedia Commons answered “too many requests”.",
+   "reasons": [
+    "The ministry’s own map point is wrong (about 1,100 km south), so it needs a second record."
+   ]
+  },
+  {
+   "id": "eg-dahshur",
+   "name": "Dahshur pyramids",
+   "kind": "heritage",
+   "status": "needs-more",
+   "location": {
+    "status": "unconfirmed",
+    "lonlat": [
+     31.209684,
+     29.790419
+    ],
+    "records": [
+     {
+      "source": "Egypt Ministry of Tourism and Antiquities",
+      "url": "https://egymonuments.gov.eg/en/archaeological-sites/dahshur",
+      "licence": "published by the operator; a fact, credited",
+      "lonlat": [
+       31.209684,
+       29.790419
+      ],
+      "read": "page",
+      "date": "2026-12-30"
+     }
+    ]
+   },
+   "arrival": {
+    "status": "unconfirmed",
+    "text": "Ticket gate not settled",
+    "sources": [
+     {
+      "publisher": "Egypt Ministry of Tourism and Antiquities",
+      "url": "https://egymonuments.gov.eg/en/archaeological-sites/dahshur",
+      "kind": "official",
+      "read": "page",
+      "date": "2026-12-30"
+     }
+    ],
+    "pin": null
+   },
+   "publicAccess": "confirmed",
+   "restriction": null,
+   "why": "The Bent Pyramid and the Red Pyramid, in the desert south of Saqqara.",
+   "facts": [
+    {
+     "topic": "hours",
+     "text": "Open daily 8 am to 4 pm. Foreign visitors 200 EGP, students 100",
+     "status": "confirmed",
+     "sources": [
+      {
+       "publisher": "Egypt Ministry of Tourism and Antiquities",
+       "url": "https://egymonuments.gov.eg/en/archaeological-sites/dahshur",
+       "kind": "official",
+       "read": "page",
+       "date": "2026-12-30"
+      }
+     ]
+    }
+   ],
+   "photo": null,
+   "photoNote": "Not looked for: Wikimedia Commons answered “too many requests”.",
+   "reasons": [
+    "No position for the ticket gate, which is a drive from the pyramids."
    ]
   }
  ]

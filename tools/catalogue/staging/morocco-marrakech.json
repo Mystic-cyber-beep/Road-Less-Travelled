@@ -25,10 +25,21 @@
    "location": {
     "status": "confirmed",
     "lonlat": [
-     -8.00278,
-     31.64139
+     -8.0032233,
+     31.6425407
     ],
     "records": [
+     {
+      "source": "Visit Marrakech (regional tourism)",
+      "url": "https://visitmarrakech.com/en/places/jardin-majorelle",
+      "licence": "published by the operator; a fact, credited",
+      "lonlat": [
+       -8.0032233,
+       31.6425407
+      ],
+      "read": "page",
+      "date": "2026-12-30"
+     },
      {
       "source": "Wikidata",
       "url": "https://www.wikidata.org/wiki/Q1395431",
@@ -70,6 +81,13 @@
     "text": "Rue Yves Saint Laurent, Guéliz, Marrakech",
     "sources": [
      {
+      "publisher": "Visit Marrakech (regional tourism)",
+      "url": "https://visitmarrakech.com/en/places/jardin-majorelle",
+      "kind": "official",
+      "read": "page",
+      "date": "2026-12-30"
+     },
+     {
       "publisher": "Jardin Majorelle (operator)",
       "url": "https://www.jardinmajorelle.com/en/thegarden/",
       "kind": "official",
@@ -90,6 +108,20 @@
    "restriction": null,
    "why": "A painter’s garden of cactus, palms and pools around a bright blue studio, small enough for an hour.",
    "facts": [
+    {
+     "topic": "official page",
+     "text": "Rue Yves Saint Laurent, Guéliz. Open daily 8 am to 6 pm; older pages say it closes earlier in winter. 150 DH, students and children over 10 75 DH. Book a time slot online first. Check your government’s current travel advice for Morocco.",
+     "status": "confirmed",
+     "sources": [
+      {
+       "publisher": "Visit Marrakech (regional tourism)",
+       "url": "https://visitmarrakech.com/en/places/jardin-majorelle",
+       "kind": "official",
+       "read": "page",
+       "date": "2026-12-30"
+      }
+     ]
+    },
     {
      "topic": "access",
      "text": "Open to the public with a ticket; the garden and museums are accessible to disabled visitors",
@@ -171,21 +203,33 @@
    "photo": null,
    "photoNote": "No photo confirmed. None looked at.",
    "reasons": [
-    "Operator and regional tourism agree on the place, address and public entry; two open map records agree within 15 m."
-   ]
+    "In the app: official page opened and read on 30 December 2026. The older notes below it came from search summaries."
+   ],
+   "existing": "pick:jardin-majorelle"
   },
   {
    "id": "ma-menara",
    "name": "Menara Gardens",
    "kind": "garden",
-   "status": "needs-more",
+   "status": "ready",
    "location": {
     "status": "confirmed",
     "lonlat": [
-     -8.02167,
-     31.61333
+     -8.0216007,
+     31.6141814
     ],
     "records": [
+     {
+      "source": "Visit Marrakech (regional tourism)",
+      "url": "https://visitmarrakech.com/en/places/the-menara-gardens",
+      "licence": "published by the operator; a fact, credited",
+      "lonlat": [
+       -8.0216007,
+       31.6141814
+      ],
+      "read": "page",
+      "date": "2026-12-30"
+     },
      {
       "source": "Wikipedia",
       "url": "https://en.wikipedia.org/wiki/Menara_gardens",
@@ -225,9 +269,16 @@
     ]
    },
    "arrival": {
-    "status": "unconfirmed",
+    "status": "confirmed",
     "text": "Reached by Avenue de la Ménara; exact public gate not settled",
     "sources": [
+     {
+      "publisher": "Visit Marrakech (regional tourism)",
+      "url": "https://visitmarrakech.com/en/places/the-menara-gardens",
+      "kind": "official",
+      "read": "page",
+      "date": "2026-12-30"
+     },
      {
       "publisher": "Headout",
       "url": "https://www.headout.com/the-menara-pavilion-c-7189/",
@@ -248,6 +299,20 @@
    "publicAccess": "confirmed",
    "restriction": null,
    "facts": [
+    {
+     "topic": "official page",
+     "text": "West of the old city. The page says daily 8 am to 5 pm and 70 DH, children under 12 30 DH, but the same office also writes that the gardens are free: check at the gate. Check your government’s current travel advice for Morocco.",
+     "status": "confirmed",
+     "sources": [
+      {
+       "publisher": "Visit Marrakech (regional tourism)",
+       "url": "https://visitmarrakech.com/en/places/the-menara-gardens",
+       "kind": "official",
+       "read": "page",
+       "date": "2026-12-30"
+      }
+     ]
+    },
     {
      "topic": "cost",
      "text": "The garden is free; going up the pavilion costs extra",
@@ -308,22 +373,34 @@
    "photo": null,
    "photoNote": "Starter-pack suggestion File:Pavilion of the Menara Gardens.jpg: licence and author not confirmed (Wikimedia Commons was rate limiting) and not looked at.",
    "reasons": [
-    "The entrance needs a map pin: one guide says the northern gate, another the corner of Avenue Bab Jdid.",
-    "Opening hours conflict, even on the tourism office’s own pages."
-   ]
+    "In the app: official page opened and read on 30 December 2026. The older notes below it came from search summaries."
+   ],
+   "existing": "pick:menara-gardens",
+   "why": "One of the oldest gardens in the western Muslim world, around a large water basin."
   },
   {
    "id": "ma-cyber-parc",
    "name": "Cyber Parc Arsat Moulay Abdeslam",
    "kind": "garden",
-   "status": "needs-more",
+   "status": "ready",
    "location": {
-    "status": "unconfirmed",
+    "status": "confirmed",
     "lonlat": [
-     -7.99914,
-     31.62672
+     -7.9994634,
+     31.6268337
     ],
     "records": [
+     {
+      "source": "Visit Marrakech (regional tourism)",
+      "url": "https://visitmarrakech.com/en/articles/the-7-must-see-gardens-of-marrakech-al-bahja",
+      "licence": "published by the operator; a fact, credited",
+      "lonlat": [
+       -7.9994634,
+       31.6268337
+      ],
+      "read": "page",
+      "date": "2026-12-30"
+     },
      {
       "source": "Mapcarta (OpenStreetMap and GeoNames data)",
       "url": "https://mapcarta.com/W126302813",
@@ -350,9 +427,16 @@
     ]
    },
    "arrival": {
-    "status": "unconfirmed",
+    "status": "confirmed",
     "text": "Off Avenue Mohammed V; gate not settled",
     "sources": [
+     {
+      "publisher": "Visit Marrakech (regional tourism)",
+      "url": "https://visitmarrakech.com/en/articles/the-7-must-see-gardens-of-marrakech-al-bahja",
+      "kind": "official",
+      "read": "page",
+      "date": "2026-12-30"
+     },
      {
       "publisher": "Audiala",
       "url": "https://audiala.com/en/morocco/marrakesh/arsat-moulay-abdessalam-garden/",
@@ -367,10 +451,31 @@
    "restriction": null,
    "facts": [
     {
+     "topic": "official page",
+     "text": "Avenue Mohammed V, across from the Koutoubia. Free, open daily 6 am to 10 pm. Check your government’s current travel advice for Morocco.",
+     "status": "confirmed",
+     "sources": [
+      {
+       "publisher": "Visit Marrakech (regional tourism)",
+       "url": "https://visitmarrakech.com/en/articles/the-7-must-see-gardens-of-marrakech-al-bahja",
+       "kind": "official",
+       "read": "page",
+       "date": "2026-12-30"
+      }
+     ]
+    },
+    {
      "topic": "cost",
      "text": "Free entry",
      "status": "confirmed",
      "sources": [
+      {
+       "publisher": "Visit Marrakech (regional tourism)",
+       "url": "https://visitmarrakech.com/en/articles/the-7-must-see-gardens-of-marrakech-al-bahja",
+       "kind": "official",
+       "read": "page",
+       "date": "2026-12-30"
+      },
       {
        "publisher": "Audiala",
        "url": "https://audiala.com/en/morocco/marrakesh/arsat-moulay-abdessalam-garden/",
@@ -398,9 +503,10 @@
    "photo": null,
    "photoNote": "Starter-pack suggestion File:Arsat Moulay Abdeslam cyber park.jpg: licence and author not confirmed (Wikimedia Commons was rate limiting) and not looked at.",
    "reasons": [
-    "Only one precise map point.",
-    "No official page could be read for hours or the entrance."
-   ]
+    "In the app: official page opened and read on 30 December 2026. The older notes below it came from search summaries."
+   ],
+   "existing": "pick:cyber-parc",
+   "why": "A shady public garden just inside the city walls."
   },
   {
    "id": "ma-jardin-secret",
@@ -810,6 +916,274 @@
    "reasons": [
     "The pin is the waterfall in the gorge. It needs the car park at the top, by Tanaghmeilt village, confirmed.",
     "Only one open map record."
+   ]
+  },
+  {
+   "id": "ma-macaal",
+   "name": "MACAAL",
+   "kind": "heritage",
+   "status": "needs-more",
+   "location": {
+    "status": "unconfirmed",
+    "lonlat": [
+     -7.9498156,
+     31.6000793
+    ],
+    "records": [
+     {
+      "source": "Visit Marrakech (regional tourism)",
+      "url": "https://visitmarrakech.com/en/places/maacal-museum",
+      "licence": "published by the operator; a fact, credited",
+      "lonlat": [
+       -7.9498156,
+       31.6000793
+      ],
+      "read": "page",
+      "date": "2026-12-30"
+     }
+    ]
+   },
+   "arrival": {
+    "status": "unconfirmed",
+    "text": "Al Maaden, south-east of the city",
+    "sources": [
+     {
+      "publisher": "Visit Marrakech (regional tourism)",
+      "url": "https://visitmarrakech.com/en/places/maacal-museum",
+      "kind": "official",
+      "read": "page",
+      "date": "2026-12-30"
+     }
+    ],
+    "pin": null
+   },
+   "publicAccess": "confirmed",
+   "restriction": null,
+   "why": "A museum of contemporary African art.",
+   "facts": [
+    {
+     "topic": "hours",
+     "text": "Wednesday to Sunday 10 am to 6 pm. 40 DH",
+     "status": "confirmed",
+     "sources": [
+      {
+       "publisher": "Visit Marrakech (regional tourism)",
+       "url": "https://visitmarrakech.com/en/places/maacal-museum",
+       "kind": "official",
+       "read": "page",
+       "date": "2026-12-30"
+      }
+     ]
+    }
+   ],
+   "photo": null,
+   "photoNote": "Not looked for: Wikimedia Commons answered “too many requests”.",
+   "reasons": [
+    "Positions disagree: a published map code for the museum is about 1.3 km from the point on the tourist page."
+   ]
+  },
+  {
+   "id": "ma-cactus-thiemann",
+   "name": "Cactus Thiemann",
+   "kind": "garden",
+   "status": "needs-more",
+   "location": {
+    "status": "unconfirmed",
+    "lonlat": [
+     -7.9887593,
+     31.715282
+    ],
+    "records": [
+     {
+      "source": "Visit Marrakech (regional tourism)",
+      "url": "https://visitmarrakech.com/en/places/cactus-thiemann",
+      "licence": "published by the operator; a fact, credited",
+      "lonlat": [
+       -7.9887593,
+       31.715282
+      ],
+      "read": "page",
+      "date": "2026-12-30"
+     },
+     {
+      "source": "AroundUs",
+      "url": "https://aroundus.com/p/177487637-cactus-thiemann",
+      "licence": "CC BY-SA 4.0",
+      "lonlat": [
+       -7.9907,
+       31.71511
+      ],
+      "read": "search-summary",
+      "date": "2026-12-30"
+     }
+    ]
+   },
+   "arrival": {
+    "status": "unconfirmed",
+    "text": "Off the Casablanca road, about 10 km north of the city",
+    "sources": [
+     {
+      "publisher": "Visit Marrakech (regional tourism)",
+      "url": "https://visitmarrakech.com/en/places/cactus-thiemann",
+      "kind": "official",
+      "read": "page",
+      "date": "2026-12-30"
+     }
+    ],
+    "pin": null
+   },
+   "publicAccess": "confirmed",
+   "restriction": null,
+   "why": "A family cactus nursery with thousands of tall plants.",
+   "facts": [
+    {
+     "topic": "hours",
+     "text": "Wednesday to Saturday 10 am to 5 pm, last entry 4 pm. Closed in August",
+     "status": "confirmed",
+     "sources": [
+      {
+       "publisher": "Visit Marrakech (regional tourism)",
+       "url": "https://visitmarrakech.com/en/places/cactus-thiemann",
+       "kind": "official",
+       "read": "page",
+       "date": "2026-12-30"
+      }
+     ]
+    }
+   ],
+   "photo": null,
+   "photoNote": "Not looked for: Wikimedia Commons answered “too many requests”.",
+   "reasons": [
+    "The two positions are about 185 m apart, and guides say the gate is hard to find: settle the gate first."
+   ]
+  },
+  {
+   "id": "ma-jardin-des-arts",
+   "name": "Jardin des Arts",
+   "kind": "garden",
+   "status": "needs-more",
+   "location": {
+    "status": "unconfirmed",
+    "lonlat": [
+     -8.0028304,
+     31.6292251
+    ],
+    "records": [
+     {
+      "source": "Visit Marrakech (regional tourism)",
+      "url": "https://visitmarrakech.com/en/places/jardin-des-arts",
+      "licence": "published by the operator; a fact, credited",
+      "lonlat": [
+       -8.0028304,
+       31.6292251
+      ],
+      "read": "page",
+      "date": "2026-12-30"
+     }
+    ]
+   },
+   "arrival": {
+    "status": "unconfirmed",
+    "text": "By the city walls, near Avenue Mohammed VI",
+    "sources": [
+     {
+      "publisher": "Visit Marrakech (regional tourism)",
+      "url": "https://visitmarrakech.com/en/places/jardin-des-arts",
+      "kind": "official",
+      "read": "page",
+      "date": "2026-12-30"
+     }
+    ],
+    "pin": null
+   },
+   "publicAccess": "confirmed",
+   "restriction": null,
+   "why": "An open-air sculpture garden.",
+   "facts": [
+    {
+     "topic": "hours",
+     "text": "Open day and night",
+     "status": "confirmed",
+     "sources": [
+      {
+       "publisher": "Visit Marrakech (regional tourism)",
+       "url": "https://visitmarrakech.com/en/places/jardin-des-arts",
+       "kind": "official",
+       "read": "page",
+       "date": "2026-12-30"
+      }
+     ]
+    }
+   ],
+   "photo": null,
+   "photoNote": "Not looked for: Wikimedia Commons answered “too many requests”.",
+   "reasons": [
+    "No second map record for this position could be found yet: Wikidata and Commons answered “too many requests”."
+   ]
+  },
+  {
+   "id": "ma-agdal",
+   "name": "Agdal Gardens",
+   "kind": "garden",
+   "status": "needs-more",
+   "location": {
+    "status": "unconfirmed",
+    "lonlat": [
+     -7.9737327,
+     31.603738
+    ],
+    "records": [
+     {
+      "source": "Visit Marrakech (regional tourism)",
+      "url": "https://visitmarrakech.com/en/places/agdal-gardens",
+      "licence": "published by the operator; a fact, credited",
+      "lonlat": [
+       -7.9737327,
+       31.603738
+      ],
+      "read": "page",
+      "date": "2026-12-30"
+     }
+    ]
+   },
+   "arrival": {
+    "status": "unconfirmed",
+    "text": "South of the medina; gate not settled",
+    "sources": [
+     {
+      "publisher": "Visit Marrakech (regional tourism)",
+      "url": "https://visitmarrakech.com/en/places/agdal-gardens",
+      "kind": "official",
+      "read": "page",
+      "date": "2026-12-30"
+     }
+    ],
+    "pin": null
+   },
+   "publicAccess": "confirmed",
+   "restriction": null,
+   "why": "Old royal orchards and water basins south of the palace.",
+   "facts": [
+    {
+     "topic": "place",
+     "text": "Historic orchards with large basins",
+     "status": "confirmed",
+     "sources": [
+      {
+       "publisher": "Visit Marrakech (regional tourism)",
+       "url": "https://visitmarrakech.com/en/places/agdal-gardens",
+       "kind": "official",
+       "read": "page",
+       "date": "2026-12-30"
+      }
+     ]
+    }
+   ],
+   "photo": null,
+   "photoNote": "Not looked for: Wikimedia Commons answered “too many requests”.",
+   "reasons": [
+    "The tourist office gives two different opening times: every day, or Friday to Sunday only.",
+    "No second map record for this position could be found yet: Wikidata and Commons answered “too many requests”."
    ]
   }
  ]

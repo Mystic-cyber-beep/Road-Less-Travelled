@@ -4,7 +4,7 @@ import { Place, THEMED_KINDS, mergeSamePlaces, whyGo } from '../core/places';
 import { Verdict } from '../core/verification';
 import { Fit, gemFit } from '../core/gemFit';
 import { kvGet, kvSet } from '../data/db';
-import { asPlace, catalogueIn, catalogueSameAs, visitNote, visitWalk } from './catalogue';
+import { asPlace, catalogueIn, catalogueSameAs, visitNote, visitStay, visitWalk } from './catalogue';
 import { curatedFor, arrivalFor, curatedNear, plannerNote } from './curation';
 import { scenicPlaces } from './outings';
 import { boxAround } from './places';
@@ -66,7 +66,7 @@ export async function gemsNear(here: LonLat, minutes: number, exclude: { ids: Se
     const note = cur ? plannerNote(cur) : null;
     // a scenic drive: to its start, along the road, and home from where it ends
     const road = p.route ? { driveMin: (leg.min + legEstimate(p.route.to, here).min) / 2, routeMin: scenicMin(p.route.km) } : null;
-    const fit = gemFit({ driveMin: leg.min, routed: false, kind: p.kind, ...road, walkMin: cur ? cur.curation.walk?.min : visitWalk(p), access: cur?.curation.access, vehicle }, minutes);
+    const fit = gemFit({ driveMin: leg.min, routed: false, kind: p.kind, ...road, walkMin: cur ? cur.curation.walk?.min : visitWalk(p), stayMin: cur ? undefined : visitStay(p), access: cur?.curation.access, vehicle }, minutes);
     if (fit.reason === '4wd-only') { fourWd++; continue; }
     const own = arrivalFor(p);
     const visit = note?.access ?? visitNote(p);
