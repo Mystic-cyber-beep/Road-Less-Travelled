@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { newClips, useScreenReader } from '../../components/TripClip';
 import { PosterTripMap } from '../../components/PosterTripMap';
 import { TripMap, TripMapHandle, useReduceMotion } from '../../components/TripMap';
+import { stopLasted } from '../../components/TripStops';
 import { TripStopCard } from '../../components/TripStopCard';
 import { TV_EDGE, TvControls, TvTitle } from '../../components/TripTv';
 import { useStatusBar } from '../../components/brand';
@@ -23,7 +24,7 @@ import { mediaWords } from '../../core/tripVideo';
 import { holdAwake } from '../../services/keepAwake';
 import { canMakeFilm } from '../../services/tripFilm';
 import { usePoster } from '../../services/posterMap';
-import { isPhotosCard, journeyStory, useStory } from '../../services/tripStories';
+import { TripStop, addToStop, isPhotosCard, storyFor, useStory } from '../../services/tripStories';
 import { useApp } from '../../state/store';
 import { cardShadow, deviceLocale, fmtDuration, fmtKm, radius, useTheme } from '../../theme';
 
@@ -46,7 +47,7 @@ export default function PlayTrip() {
   const { story, ready } = useStory(id, work);
   const t = useTheme();
   const fine = !!usePoster(); // the chase view plays a short walk step by step, and doesn't mistake laps of a garden for a stop
-  const tl = useMemo(() => (story ? buildTimeline(story.legs, fine ? story.stops.filter((s) => !walkedThrough(s, story.legs)) : story.stops, { legs: !!story.outing, fine }) : null), [story, fine]);
+  const tl = useMemo(() => (story ? buildTimeline(story.legs, fine ? story.stops.filter((s) => !walkedThrough(s, story.legs)) : story.stops, { legs: !!story.outing, fine, open: true }) : null), [story, fine]);
   // Never beside a journey being recorded: no map, no photos, no movement
   const recording = useApp((s) => !!s.recording);
   if (!ready) return <View style={{ flex: 1, backgroundColor: t.bg }} />;
@@ -84,6 +85,7 @@ function Player({ id, tl, name, demo, outing, work, onWork }: { id: string; tl: 
   const [tv, setTv] = useState(false), [fresh, setFresh] = useState(true), [tvH, setTvH] = useState(0); // TV view: big words, no buttons while it plays
   const clips = useRef(newClips()).current, reader = useScreenReader(), alone = full || tv;
   const [list, setList] = useState(false), [more, setMore] = useState(false);
+  const [wait, setWait] = useState(false), [adding, setAdding] = useState(false); // `wait`: they came to this stop on purpose, so it doesn't go on by itself
   const [touch, setTouch] = useState(0); // the last time the panel was used, so it never leaves from under a finger
   const overMap = useMapNight() ? 'light' : 'dark', theme = t.dark ? 'light' : 'dark';
   const black = tv && s.stop != null; // a stop in TV view is a picture on black
@@ -154,9 +156,9 @@ function Player({ id, tl, name, demo, outing, work, onWork }: { id: string; tl: 
   useEffect(() => { if (on) setFresh(false); }, [on]);
 
   const play = () => { if (over) { jumpTo(START); setPlaying(true); } else setPlaying((x) => !x); };
-  const go = (c: Chapter | null) => { if (c) jumpTo(goTo(tl, c)); };
+  const go = (c: Chapter | null) => { if (c) { setWait(c.kind === 'stop'); jumpTo(goTo(tl, c)); } };
   const legOf = (c: Chapter) => tl.items.find((i) => i.leg.id === c.legId)?.leg;
-  const carryOn = () => { setS(resume); setPlaying(true); };
+  const carryOn = () => { setWait(false); setS(resume); setPlaying(true); };
   const stop = s.stop != null ? tl.stops[s.stop] : null;
   const dayNow = [...tl.chapters].reverse().find((c) => c.kind === 'day' && c.at <= s.pos + 1);
   const leg = item?.leg, info = leg ? MODE_INFO[leg.mode] : null;
@@ -174,7 +176,10 @@ function Player({ id, tl, name, demo, outing, work, onWork }: { id: string; tl: 
   const sky = insets.top + (wide ? 62 : big ? 140 : 104); // never changes with the controls: giving the map another size is dear
   const words = poster ? (note && s.stop == null ? '' /* the panel says it, with what isn't known */ : captionOf(tl, s, item, speed, dayNow ?? null, days, '')) : '', inSky = poster ? poster.look.skyText : undefined;
   // something the person adds goes to the trip, or else to the journey it happened on
-  const edit = (p: Record<string, string>, journeyId = leg?.journeyId, pathname: '/trip/stop' | '/trip/part' = '/trip/stop') => { const to = outing ? (journeyId ? journeyStory(journeyId) : null) : id; if (!to) return; setPlaying(false); router.push({ pathname, params: { trip: to, ...p } }); };
+  const edit = (p: Record<string, string>, journeyId = leg?.journeyId, pathname: '/trip/stop' | '/trip/part' = '/trip/stop') => { const to = storyFor(id, outing, journeyId); if (!to) return; setPlaying(false); router.push({ pathname, params: { trip: to, ...p } }); };
+  // photos for a stop, picked without leaving it: paused, and still at this very stop afterwards
+  const own = stop && !demo && !isPhotosCard(stop.stop) ? storyFor(id, outing, stop.stop.journeyId) : null;
+  const add = async () => { setPlaying(false); setAdding(true); try { await addToStop(own!, stop!.stop as TripStop); } finally { setAdding(false); } };
   const hereIs = !demo && !on && !over && s.stop == null && s.pos > 0 && item?.kind === 'move' && f?.t != null && !!f.p && !!leg?.journeyId;
 
   const back = () => go(chapterFrom(tl, s, -1) ?? { kind: 'day', at: 0, label: '' }), next = () => go(chapterFrom(tl, s, 1));
@@ -248,6 +253,7 @@ function Player({ id, tl, name, demo, outing, work, onWork }: { id: string; tl: 
             <Button title="Back a stop" icon="play-skip-back" kind="secondary" onPress={then(back)} style={{ flex: 1, paddingHorizontal: 8 }} />
             <Button title="Next stop" icon="play-skip-forward" kind="secondary" onPress={then(next)} style={{ flex: 1, paddingHorizontal: 8 }} />
           </Row>
+          {tl.quick ? <T variant="small" style={{ marginBottom: 6 }}>Long open roads go by up to twice as fast as the speed you choose.</T> : null}
           <BigRow icon="list" title={outing ? 'Journeys and stops' : 'Days and stops'} onPress={then(() => setList(true))} />
           <BigRow icon="tv-outline" title="TV view" sub="Big words, nothing else on the screen" onPress={then(toTv)} />
           <BigRow icon={full ? 'contract' : 'expand'} title={full ? 'Leave full screen' : 'Full screen'} onPress={then(() => setFull((x) => !x))} />
@@ -258,7 +264,7 @@ function Player({ id, tl, name, demo, outing, work, onWork }: { id: string; tl: 
         </ScrollView>
       </Sheet>
 
-      {stop ? <TripStopCard stop={stop.stop} n={tl.stops.slice(0, s.stop! + 1).filter((x) => !isPhotosCard(x.stop)).length} of={tl.stops.filter((x) => !isPhotosCard(x.stop)).length} wide={wide} width={width} height={height - (wide ? 0 : insets.top)} onCarryOn={carryOn} onEdit={demo || isPhotosCard(stop.stop) ? undefined : () => edit({ stop: stop.stop.id }, stop.stop.journeyId)} last={s.stop === tl.stops.length - 1 && s.pos >= tl.total} clips={clips} quiet={still || reader} tv={tv} onLeaveTv={() => setTv(false)} /> : null}
+      {stop ? <TripStopCard stop={stop.stop} n={tl.stops.slice(0, s.stop! + 1).filter((x) => !isPhotosCard(x.stop)).length} of={tl.stops.filter((x) => !isPhotosCard(x.stop)).length} wide={wide} width={width} height={height - (wide ? 0 : insets.top)} onCarryOn={carryOn} auto={playing && !wait} adding={adding} onAdd={own ? add : undefined} onEdit={!own ? undefined : () => edit({ stop: stop.stop.id }, stop.stop.journeyId)} last={s.stop === tl.stops.length - 1 && s.pos >= tl.total} clips={clips} quiet={still || reader} tv={tv} onLeaveTv={() => setTv(false)} /> : null}
 
       {list ? (
         <View style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: t.bg, paddingTop: insets.top + 8 }} accessibilityViewIsModal>
@@ -268,13 +274,13 @@ function Player({ id, tl, name, demo, outing, work, onWork }: { id: string; tl: 
           </Row>
           <ScrollView contentContainerStyle={{ padding: 16, gap: 8, paddingBottom: insets.bottom + 24 }}>
             {tl.chapters.filter((c) => !(oneDay && c.kind === 'day')).map((c, i) => {
-              const l = c.kind === 'leg' ? legOf(c) : null, pics = c.kind === 'stop' && c.stopIndex != null ? mediaWords(tl.stops[c.stopIndex].stop.media) : '';
+              const l = c.kind === 'leg' ? legOf(c) : null, at = c.kind === 'stop' && c.stopIndex != null ? tl.stops[c.stopIndex].stop : null, pics = at ? [stopLasted(at), mediaWords(at.media)].filter(Boolean).join(' · ') : '';
               const title = c.kind === 'day' && !dayName ? dayLabel(c.day!, deviceLocale()) : c.label;
               const more = c.kind === 'leg' ? [l?.start != null ? clockAt(l.start, l.startTz) : '', l?.meters ? fmtKm(l.meters) : '', l?.work ? 'Work' : ''].filter(Boolean).join(' · ')
                 : c.kind === 'day' ? (dayName ? dayLabel(c.day!, deviceLocale()) : '') : pics;
               return (
                 // its own words for a screen reader: an iPhone would read the icon's symbol out too
-                <Pressable key={i} onPress={() => { setList(false); jumpTo(c.kind === 'stop' ? openStop(tl, c.stopIndex!) : seek(tl, c.at)); }} accessibilityRole="button" accessibilityLabel={[title, more].filter(Boolean).join(', ')}
+                <Pressable key={i} onPress={() => { setList(false); go(c); }} accessibilityRole="button" accessibilityLabel={[title, more].filter(Boolean).join(', ')}
                   style={({ pressed }) => ({ minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingVertical: 8, marginLeft: c.kind === 'stop' ? 24 : 0, // under its day or journey
                     borderRadius: radius.md, backgroundColor: c.kind === 'stop' ? t.card : t.cardAlt, borderWidth: 1, borderColor: t.border, opacity: pressed ? 0.8 : 1 })}>
                   <Ionicons name={(c.kind === 'day' ? 'sunny-outline' : c.kind === 'leg' ? MODE_INFO[l?.mode ?? 'car'].icon : 'location-outline') as any} size={22} color={t.primary} />

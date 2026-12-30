@@ -3,11 +3,12 @@ import { haversine } from '../core/geo';
 import type { Media, TrackPoint } from '../core/tripStory';
 import { toUtc } from '../core/tripTime';
 import type { TripLeg, TripStop, TripStory } from '../services/tripStories';
+import { SampleRoad, roadLine } from './sampleRoads';
 import { DRIVE_PHOTOS } from './drivePhotos.generated';
 
 /**
  * A made-up trip for trying the player (test builds only, config/release.ts SHOW.trips). Nobody took
- * it: the lines are invented between well-known public places and are not real roads or real times.
+ * it: the days and times are invented. The roads are real public ones between well-known places (sampleRoads.ts).
  * It lives only in memory, so it can never reach anyone's journeys, totals or backup. Its pictures
  * are ones the app already shows, with their credit, each at the place it really shows. Its one video
  * is a moving pattern made for this app, and says so.
@@ -16,28 +17,16 @@ const ADL = 'Australia/Adelaide', DPS = 'Asia/Makassar';
 export const DEMO_NAME = 'Hills to Bali (made-up demo)';
 const NOTE = 'Made up for testing';
 
-/** A smooth wander through these places at a steady pace, a fix every four seconds. */
-function wander(way: LonLat[], t0: number, mps: number, seg = 0): TrackPoint[] {
-  const line: LonLat[] = [];
-  for (let i = 0; i < way.length - 1; i++) {
-    const [a, b, c, d] = [way[Math.max(0, i - 1)], way[i], way[i + 1], way[Math.min(way.length - 1, i + 2)]];
-    for (let k = 0; k < 24; k++) {
-      const u = k / 24, f = (j: 0 | 1) => 0.5 * (2 * b[j] + (c[j] - a[j]) * u + (2 * a[j] - 5 * b[j] + 4 * c[j] - d[j]) * u * u + (3 * b[j] - a[j] - 3 * c[j] + d[j]) * u ** 3);
-      line.push([f(0), f(1)]);
-    }
-  }
-  line.push(way[way.length - 1]);
-  const out: TrackPoint[] = [], step = mps * 4;
-  let run = 0, next = 0, n = 0;
-  for (let i = 1; i < line.length; i++) {
-    const d = haversine(line[i - 1], line[i]);
-    while (d > 0 && next <= run + d) {
-      const k = (next - run) / d;
-      out.push({ seg, t: t0 + n++ * 4000, lon: line[i - 1][0] + (line[i][0] - line[i - 1][0]) * k, lat: line[i - 1][1] + (line[i][1] - line[i - 1][1]) * k, acc: 8 });
-      next += step;
-    }
-    run += d;
-  }
+/** Along a real road at a steady pace, a fix every four seconds. `from` and `to`: the part of it, 0 to 1. */
+function along(road: SampleRoad, t0: number, mps: number, { from = 0, to = 1, back = false } = {}): TrackPoint[] {
+  const r = roadLine(road, back), start = r.meters * from, n = Math.floor((r.meters * (to - from)) / (mps * 4));
+  return Array.from({ length: n + 1 }, (_, k) => { const [lon, lat] = r.at(start + k * mps * 4); return { seg: 0, t: t0 + k * 4000, lon, lat, acc: 8 }; });
+}
+/** Through the terminal: no road, so a short wander on foot. */
+function wander(way: LonLat[], t0: number, mps: number): TrackPoint[] {
+  const out: TrackPoint[] = [];
+  let t = t0;
+  way.slice(1).forEach((b, i) => { const a = way[i], n = Math.max(1, Math.round(haversine(a, b) / (mps * 4))); for (let k = 0; k < n; k++, t += 4000) out.push({ seg: 0, t, lon: a[0] + ((b[0] - a[0]) * k) / n, lat: a[1] + ((b[1] - a[1]) * k) / n, acc: 8 }); });
   return out;
 }
 const rest = (p: TrackPoint, min: number): TrackPoint[] =>
@@ -60,22 +49,22 @@ export function demoStory(): TripStory {
   const clip: Media = { id: 'demo-v1', kind: 'video', uri: require('../../assets/demo/clip.mp4'), poster: require('../../assets/demo/clip-still.jpg'), durationMs: 6000, caption: 'A moving pattern made for this app, to try videos. Not a real place.', importedAt: at(d3, '20:00', DPS), takenAt: null };
 
   // Thursday: up to the lookout, on to the airport (with a stretch the phone missed), and away
-  const up = wander([[138.7289, -34.9222], [138.7262, -34.936], [138.7205, -34.951], [138.714, -34.965], [138.7085, -34.9785]], at(d1, '09:10', ADL), 13);
+  const up = along('up', at(d1, '09:10', ADL), 13);
   const look = rest(end(up), 25);
-  const down = wander([[138.7085, -34.9785], [138.7068, -34.987], [138.7025, -34.9955], [138.688, -34.991], [138.672, -34.981]], end(look).t + 10_000, 16);
-  const city = wander([[138.6445, -34.9618], [138.622, -34.9642], [138.596, -34.9648], [138.574, -34.958], [138.552, -34.948], [138.5372, -34.9453]], end(down).t + 9 * 60_000, 14);
+  const down = along('back', end(look).t + 10_000, 14, { to: 0.62 });
+  const city = along('city', end(down).t + 9 * 60_000, 14);
   const lofty = DRIVE_PHOTOS.find((p) => /mount lofty/i.test(p.file));
   const airport = wander([[138.5372, -34.9453], [138.5362, -34.9461], [138.5349, -34.9466], [138.5337, -34.9462]], end(city).t + 22 * 60_000, 1.2);
   // that evening: a ride to Ubud
-  const ride = wander([[115.1668, -8.7462], [115.186, -8.7235], [115.217, -8.712], [115.247, -8.695], [115.261, -8.655], [115.264, -8.618], [115.282, -8.592], [115.272, -8.552], [115.263, -8.507]], at(d1, '21:20', DPS), 11);
+  const ride = along('ride', at(d1, '21:20', DPS), 11);
   // Friday: the ridge on foot, then a bus out and a stop with no pictures
-  const ridge1 = wander([[115.2545, -8.5072], [115.2541, -8.504], [115.2546, -8.5], [115.2552, -8.4962]], at(d2, '07:15', DPS), 1.25);
+  const ridge1 = along('ridge', at(d2, '07:15', DPS), 1.25);
   const sit = rest(end(ridge1), 12);
-  const ridge2 = wander([[115.2552, -8.4962], [115.2546, -8.5], [115.2541, -8.504], [115.2545, -8.5072]], end(sit).t + 10_000, 1.3);
-  const bus1 = wander([[115.263, -8.507], [115.27, -8.492], [115.278, -8.468], [115.2795, -8.432]], at(d2, '11:05', DPS), 9);
+  const ridge2 = along('ridge', end(sit).t + 10_000, 1.3, { back: true });
+  const bus1 = along('bus', at(d2, '11:05', DPS), 9);
   const wait = rest(end(bus1), 14);
-  const bus2 = wander([[115.2795, -8.432], [115.278, -8.468], [115.27, -8.492], [115.263, -8.507]], end(wait).t + 10_000, 9);
-  const back = wander([[115.263, -8.507], [115.272, -8.552], [115.282, -8.592], [115.264, -8.618], [115.261, -8.655], [115.247, -8.695], [115.217, -8.712], [115.186, -8.7235], [115.1668, -8.7462]], at(d3, '09:30', DPS), 11);
+  const bus2 = along('bus', end(wait).t + 10_000, 9, { back: true });
+  const back = along('ride', at(d3, '09:30', DPS), 11, { back: true });
 
   const bali = { startTz: DPS, endTz: DPS };
   const legs: TripLeg[] = [

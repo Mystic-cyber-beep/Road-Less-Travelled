@@ -1,6 +1,6 @@
 import { LonLat, haversine } from '../geo';
 import {
-  Item, START, StoryLeg, StoryStop, TrackPoint, advance, buildTimeline, byPart, centreFor, chapterFrom, countedOnce, ended, findStops, firstSpeed, flightArc, followZoom, frameAt, goTo, goodPoints, howWords, inOrder,
+  Item, SITTING, START, StoryLeg, StoryStop, TrackPoint, advance, buildTimeline, byPart, centreFor, chapterFrom, countedOnce, ended, findStops, firstSpeed, watchMs, parkedAfter, flightArc, followZoom, frameAt, goTo, goodPoints, howWords, inOrder,
   playedOf, resume, seek, splitAtDateLine, stretchAt, totals, travelOf, viewOf,
 } from '../tripStory';
 import { clockAt, dayAt, dayLabel, isZone, toUtc, zoneLabel } from '../tripTime';
@@ -69,7 +69,11 @@ describe('a day with only a short walk in it', () => {
     const tl = buildTimeline([leg('box', drive([138.6, -34.9], T0, 60, 1.1), { mode: 'walk' })], []);
     expect(kinds(tl)).toEqual(['move']);
     expect(firstSpeed(tl)).toBe(2);
-    expect(firstSpeed(buildTimeline([leg('far', drive([138.6, -34.9], T0, 3600))], []))).toBe(10);
+    // about as long as a song, whatever the drive: 20 minutes, an hour, three hours
+    const far = (s: number) => buildTimeline([leg('far', drive([138.6, -34.9], T0, s, 27))], [], { open: true });
+    expect([20 * 60, 3600, 3 * 3600].map((s) => firstSpeed(far(s)))).toEqual([10, 30, 50]);
+    expect([20 * 60, 3600, 3 * 3600].map((s) => watchMs(far(s), firstSpeed(far(s))) <= SITTING)).toEqual([true, true, true]);
+    expect(firstSpeed(far(12 * 3600))).toBe(50); // the fastest there is, so it takes longer
   });
 });
 
@@ -276,4 +280,21 @@ test('the map is centred lower down so the traveller shows above the controls', 
   }
   expect(centreFor([-179.9, 0], 3, 0, 100)[0]).toBeCloseTo(-179.9 - (100 / 4096) * 360 + 360, 6); // over the date line
   expect(centreFor([10, -20], 9, 0)[1]).toBeCloseTo(-20, 9);
+});
+
+describe('parked between two journeys', () => {
+  const tz = 'Australia/Adelaide', H = 3600_000, end = Date.UTC(2027, 5, 4, 1), A: [number, number] = [138.6, -34.9], leg = { end, tz, at: A }, min = 10 * 60_000;
+  it('is a stop from the end of one to the start of the next, and says whether the next began there', () => {
+    expect(parkedAfter(leg, { start: end + 3 * H, at: [138.601, -34.9] }, min, [])).toEqual({ start: end, end: end + 3 * H, lonlat: A, parked: 'here' });
+    expect(parkedAfter(leg, { start: end + 3 * H, at: [138.7, -34.9] }, min, [])!.parked).toBe('away');
+    expect(parkedAfter(leg, { start: end + 3 * H, at: null }, min, [])!.parked).toBe('away');
+  });
+  it('is nothing for a short break, the next day, no next journey, or where the person has a stop already', () => {
+    expect(parkedAfter(leg, { start: end + min - 1, at: A }, min, [])).toBeNull();
+    expect(parkedAfter(leg, { start: end + 20 * H, at: A }, min, [])).toBeNull();
+    expect(parkedAfter(leg, null, min, [])).toBeNull();
+    expect(parkedAfter(leg, { start: end + 3 * H, at: A }, min, [{ start: end - H, end: end }])).toBeNull();
+    expect(parkedAfter(leg, { start: end + 3 * H, at: A }, min, [{ start: end + H, end: null }])).toBeNull();
+    expect(parkedAfter(leg, { start: end + 3 * H, at: A }, min, [{ start: end - 2 * H, end: end - H }])).not.toBeNull();
+  });
 });
