@@ -74,6 +74,8 @@ export function mergePicks(base: CatalogueEntry[], picks: CatalogueEntry[]): Cat
     out[i] = {
       ...same,
       aliases: [...new Set([...(same.aliases ?? []), k.id])],
+      // on the map and read on its official page: no longer a map-only candidate
+      ...(k.evidence.pick?.page && same.tier === 'candidate' ? { tier: k.tier } : {}),
       evidence: { ...same.evidence, pick: k.evidence.pick },
       // a pick read on the place's official page knows its fee, hours and access better than the map does
       info: k.evidence.pick?.page ? { ...same.info, ...k.info } : { ...k.info, ...same.info, description: same.info?.description ?? k.info?.description },

@@ -696,7 +696,8 @@
    "photoNote": "No photo confirmed. None looked at.",
    "reasons": [
     "Only the middle of the park has a map point; the car park needs one.",
-    "30 December: the park page opened (1.5 hour ridge loop, free, dogs only in the recreation zone, Tiersmen Bridge closed). Its pin and the tourism pin are about 700 m apart, so the car park still needs a checked point."
+    "30 December: the park page opened (1.5 hour ridge loop, free, dogs only in the recreation zone, Tiersmen Bridge closed). Its pin and the tourism pin are about 700 m apart, so the car park still needs a checked point.",
+    "30 December, second round: the nearest OpenStreetMap car park is about 280 m from the pin."
    ]
   },
   {
@@ -789,7 +790,8 @@
    "photoNote": "No photo confirmed. None looked at.",
    "reasons": [
     "No exact map point for the boardwalk, and no recent notice that it is in good repair (it is not council land).",
-    "30 December: still waiting. The only official page that opens describes the ships’ graveyard kayak trail, not the boardwalk. The council page (www.cityofpae.sa.gov.au) is blocked from the build machine. Never suggest the restricted parts of Torrens Island."
+    "30 December: still waiting. The only official page that opens describes the ships’ graveyard kayak trail, not the boardwalk. The council page (www.cityofpae.sa.gov.au) is blocked from the build machine. Never suggest the restricted parts of Torrens Island.",
+    "30 December, second round: the island’s foreshore is in the app data (pick:garden-island-foreshore) from the dolphin sanctuary page. The boardwalk itself is still waiting: the council site now answers with a robot check, which we don’t try to get past."
    ]
   },
   {
@@ -1232,14 +1234,36 @@
    "id": "au-beerenberg",
    "name": "Beerenberg Farm",
    "kind": "farm",
-   "status": "needs-more",
+   "status": "ready",
    "location": {
     "status": "confirmed",
     "lonlat": [
-     138.81787,
-     -35.0381
+     138.81778,
+     -35.03808
     ],
     "records": [
+     {
+      "source": "OpenStreetMap position: farm shop",
+      "url": "https://tiles.openfreemap.org/planet",
+      "licence": "ODbL 1.0",
+      "lonlat": [
+       138.81778,
+       -35.03808
+      ],
+      "read": "page",
+      "date": "2026-12-30"
+     },
+     {
+      "source": "South Australian Tourism Commission pin",
+      "url": "https://southaustralia.com/products/adelaide-hills/attraction/the-beerenberg-family-farm",
+      "licence": "not open data: used only to compare",
+      "lonlat": [
+       138.81787,
+       -35.0381
+      ],
+      "read": "page",
+      "date": "2026-12-30"
+     },
      {
       "source": "South Australian Tourism listing",
       "url": "https://southaustralia.com/products/adelaide-hills/attraction/the-beerenberg-family-farm",
@@ -1266,24 +1290,20 @@
    },
    "arrival": {
     "status": "confirmed",
-    "text": "2106 Mount Barker Road, Hahndorf",
+    "text": "Farm car park",
     "sources": [
      {
-      "publisher": "Beerenberg (operator)",
-      "url": "https://beerenberg.com.au/pages/getting-here",
-      "kind": "official",
-      "read": "search-summary",
-      "date": "2026-12-30"
-     },
-     {
-      "publisher": "South Australian Tourism",
+      "publisher": "South Australian Tourism Commission",
       "url": "https://southaustralia.com/products/adelaide-hills/attraction/the-beerenberg-family-farm",
-      "kind": "independent",
-      "read": "search-summary",
+      "kind": "official",
+      "read": "page",
       "date": "2026-12-30"
      }
     ],
-    "pin": null
+    "pin": [
+     138.81774,
+     -35.03785
+    ]
    },
    "publicAccess": "confirmed",
    "restriction": null,
@@ -1329,14 +1349,45 @@
        "date": "2026-12-30"
       }
      ]
+    },
+    {
+     "topic": "access",
+     "text": "Open every day 9 am to 5 pm except Christmas Day. Strawberry picking runs November to April. Café, farm shop and toilets.",
+     "status": "confirmed",
+     "sources": [
+      {
+       "publisher": "South Australian Tourism Commission",
+       "url": "https://southaustralia.com/products/adelaide-hills/attraction/the-beerenberg-family-farm",
+       "kind": "official",
+       "read": "page",
+       "date": "2026-12-30"
+      }
+     ]
+    },
+    {
+     "topic": "hours",
+     "text": "Mo-Su 09:00-17:00; Dec 25 off",
+     "status": "confirmed",
+     "sources": [
+      {
+       "publisher": "South Australian Tourism Commission",
+       "url": "https://southaustralia.com/products/adelaide-hills/attraction/the-beerenberg-family-farm",
+       "kind": "official",
+       "read": "page",
+       "date": "2026-12-30"
+      }
+     ]
     }
    ],
    "photo": null,
    "photoNote": "No photo confirmed. None looked at.",
    "reasons": [
     "Everything is settled except the map point: both points found agree within 10 m, but neither comes from an open map we may use.",
-    "30 December: the state tourism page opened and agrees (daily 9 am to 5 pm except Christmas Day, picking November to April). Only an open map point is missing."
-   ]
+    "30 December: the state tourism page opened and agrees (daily 9 am to 5 pm except Christmas Day, picking November to April). Only an open map point is missing.",
+    "30 December, second round: official page opened, and an OpenStreetMap point now agrees with its pin. In the app data with its visiting details."
+   ],
+   "existing": "pick:beerenberg-farm",
+   "why": "Pick your own strawberries in season at a family farm just outside Hahndorf."
   },
   {
    "id": "au-stirling-market",
@@ -1642,11 +1693,36 @@
    "id": "au-old-gum-tree",
    "name": "Old Gum Tree Reserve, Glenelg North",
    "kind": "heritage",
-   "status": "needs-more",
+   "status": "ready",
    "location": {
-    "status": "unconfirmed",
-    "lonlat": null,
+    "status": "confirmed",
+    "lonlat": [
+     138.52062,
+     -34.9704
+    ],
     "records": [
+     {
+      "source": "OpenStreetMap position: tree",
+      "url": "https://tiles.openfreemap.org/planet",
+      "licence": "ODbL 1.0",
+      "lonlat": [
+       138.52062,
+       -34.9704
+      ],
+      "read": "page",
+      "date": "2026-12-30"
+     },
+     {
+      "source": "City of Holdfast Bay pin",
+      "url": "https://www.holdfast.sa.gov.au/old-gum-tree-reserve",
+      "licence": "not open data: used only to compare",
+      "lonlat": [
+       138.5208,
+       -34.97032
+      ],
+      "read": "page",
+      "date": "2026-12-30"
+     },
      {
       "source": "South Australian Tourism Commission page",
       "url": "https://southaustralia.com/products/adelaide/attraction/old-gum-tree-reserve",
@@ -1672,18 +1748,21 @@
     ]
    },
    "arrival": {
-    "status": "unconfirmed",
-    "text": "No arrival point checked yet",
+    "status": "confirmed",
+    "text": "Reserve car park off Macfarlane Street",
     "sources": [
      {
-      "publisher": "South Australian Tourism Commission",
-      "url": "https://southaustralia.com/products/adelaide/attraction/old-gum-tree-reserve",
+      "publisher": "City of Holdfast Bay",
+      "url": "https://www.holdfast.sa.gov.au/old-gum-tree-reserve",
       "kind": "official",
       "read": "page",
       "date": "2026-12-30"
      }
     ],
-    "pin": null
+    "pin": [
+     138.5214,
+     -34.97044
+    ]
    },
    "publicAccess": "confirmed",
    "restriction": null,
@@ -1701,23 +1780,65 @@
        "date": "2026-12-30"
       }
      ]
+    },
+    {
+     "topic": "access",
+     "text": "On Macfarlane Street, with parking in the reserve and on the street. Fenced, with seats, shade, a barbecue, toilets and a playground with a flying fox.",
+     "status": "confirmed",
+     "sources": [
+      {
+       "publisher": "City of Holdfast Bay",
+       "url": "https://www.holdfast.sa.gov.au/old-gum-tree-reserve",
+       "kind": "official",
+       "read": "page",
+       "date": "2026-12-30"
+      }
+     ]
     }
    ],
    "photo": null,
    "photoNote": "No photo looked at: Wikimedia refused requests (429).",
    "reasons": [
-    "Three points agree within 20 m, but none comes from an open map we may use."
-   ]
+    "Three points agree within 20 m, but none comes from an open map we may use.",
+    "30 December, second round: official page opened, and an OpenStreetMap point now agrees with its pin. In the app data with its visiting details."
+   ],
+   "existing": "pick:old-gum-tree-reserve",
+   "why": "The bent old tree in Glenelg North where the new colony was proclaimed in 1836, in a park children will like."
   },
   {
    "id": "au-clipper-ship",
    "name": "Clipper Ship City of Adelaide",
    "kind": "heritage",
-   "status": "needs-more",
+   "status": "ready",
    "location": {
-    "status": "unconfirmed",
-    "lonlat": null,
+    "status": "confirmed",
+    "lonlat": [
+     138.50846,
+     -34.83746
+    ],
     "records": [
+     {
+      "source": "OpenStreetMap position: ship",
+      "url": "https://tiles.openfreemap.org/planet",
+      "licence": "ODbL 1.0",
+      "lonlat": [
+       138.50846,
+       -34.83746
+      ],
+      "read": "page",
+      "date": "2026-12-30"
+     },
+     {
+      "source": "South Australian Tourism Commission pin",
+      "url": "https://southaustralia.com/products/adelaide/attraction/clipper-ship-city-of-adelaide",
+      "licence": "not open data: used only to compare",
+      "lonlat": [
+       138.50973,
+       -34.83776
+      ],
+      "read": "page",
+      "date": "2026-12-30"
+     },
      {
       "source": "South Australian Tourism Commission page",
       "url": "https://southaustralia.com/products/adelaide/attraction/clipper-ship-city-of-adelaide",
@@ -1732,8 +1853,8 @@
     ]
    },
    "arrival": {
-    "status": "unconfirmed",
-    "text": "No arrival point checked yet",
+    "status": "confirmed",
+    "text": "Car park at Dock 2, Honey Street",
     "sources": [
      {
       "publisher": "South Australian Tourism Commission",
@@ -1743,7 +1864,10 @@
       "date": "2026-12-30"
      }
     ],
-    "pin": null
+    "pin": [
+     138.51031,
+     -34.8378
+    ]
    },
    "publicAccess": "confirmed",
    "restriction": null,
@@ -1761,23 +1885,79 @@
        "date": "2026-12-30"
       }
      ]
+    },
+    {
+     "topic": "access",
+     "text": "At Dock 2, Honey Street, open every day 10 am to 3 pm. Guided tours are $20, under 16 free; the display gallery is free. The way onto the ship is by stairs. Toilets and a car park.",
+     "status": "confirmed",
+     "sources": [
+      {
+       "publisher": "South Australian Tourism Commission",
+       "url": "https://southaustralia.com/products/adelaide/attraction/clipper-ship-city-of-adelaide",
+       "kind": "official",
+       "read": "page",
+       "date": "2026-12-30"
+      }
+     ]
+    },
+    {
+     "topic": "hours",
+     "text": "Mo-Su 10:00-15:00",
+     "status": "confirmed",
+     "sources": [
+      {
+       "publisher": "South Australian Tourism Commission",
+       "url": "https://southaustralia.com/products/adelaide/attraction/clipper-ship-city-of-adelaide",
+       "kind": "official",
+       "read": "page",
+       "date": "2026-12-30"
+      }
+     ]
     }
    ],
    "photo": null,
    "photoNote": "No photo looked at: Wikimedia refused requests (429).",
    "reasons": [
-    "Wikipedia still gives the old berth, about 450 m away. Needs an open map point for Dock 2."
-   ]
+    "Wikipedia still gives the old berth, about 450 m away. Needs an open map point for Dock 2.",
+    "30 December, second round: official page opened, and an OpenStreetMap point now agrees with its pin. In the app data with its visiting details."
+   ],
+   "existing": "pick:city-of-adelaide-clipper",
+   "why": "Go inside an 1864 sailing ship, the oldest of its kind, at Port Adelaide."
   },
   {
    "id": "au-hmas-hobart-lookout",
    "name": "HMAS Hobart Memorial Lookout, Normanville",
    "kind": "lookout",
-   "status": "needs-more",
+   "status": "ready",
    "location": {
-    "status": "unconfirmed",
-    "lonlat": null,
+    "status": "confirmed",
+    "lonlat": [
+     138.27503,
+     -35.48117
+    ],
     "records": [
+     {
+      "source": "OpenStreetMap position: lookout car park",
+      "url": "https://tiles.openfreemap.org/planet",
+      "licence": "ODbL 1.0",
+      "lonlat": [
+       138.27503,
+       -35.48117
+      ],
+      "read": "page",
+      "date": "2026-12-30"
+     },
+     {
+      "source": "South Australian Tourism Commission pin",
+      "url": "https://southaustralia.com/products/fleurieu-peninsula/attraction/hmas-hobart-lookout",
+      "licence": "not open data: used only to compare",
+      "lonlat": [
+       138.27479,
+       -35.48028
+      ],
+      "read": "page",
+      "date": "2026-12-30"
+     },
      {
       "source": "South Australian Tourism Commission page",
       "url": "https://southaustralia.com/products/fleurieu-peninsula/attraction/hmas-hobart-lookout",
@@ -1792,8 +1972,8 @@
     ]
    },
    "arrival": {
-    "status": "unconfirmed",
-    "text": "No arrival point checked yet",
+    "status": "confirmed",
+    "text": "Lookout car park",
     "sources": [
      {
       "publisher": "South Australian Tourism Commission",
@@ -1803,7 +1983,10 @@
       "date": "2026-12-30"
      }
     ],
-    "pin": null
+    "pin": [
+     138.27503,
+     -35.48117
+    ]
    },
    "publicAccess": "confirmed",
    "restriction": null,
@@ -1821,13 +2004,30 @@
        "date": "2026-12-30"
       }
      ]
+    },
+    {
+     "topic": "access",
+     "text": "Off Main South Road by Willis Drive, with a free car park.",
+     "status": "confirmed",
+     "sources": [
+      {
+       "publisher": "South Australian Tourism Commission",
+       "url": "https://southaustralia.com/products/fleurieu-peninsula/attraction/hmas-hobart-lookout",
+       "kind": "official",
+       "read": "page",
+       "date": "2026-12-30"
+      }
+     ]
     }
    ],
    "photo": null,
    "photoNote": "No photo looked at: Wikimedia refused requests (429).",
    "reasons": [
-    "Several points agree within 100 m, but none comes from an open map we may use."
-   ]
+    "Several points agree within 100 m, but none comes from an open map we may use.",
+    "30 December, second round: official page opened, and an OpenStreetMap point now agrees with its pin. In the app data with its visiting details."
+   ],
+   "existing": "pick:hmas-hobart-lookout",
+   "why": "A clifftop stop above the gulf, looking out to where the warship HMAS Hobart now rests as a dive wreck."
   },
   {
    "id": "au-windy-point",
@@ -1874,7 +2074,8 @@
    "photo": null,
    "photoNote": "No photo looked at: Wikimedia refused requests (429).",
    "reasons": [
-    "No official page for the public lookout could be opened: www.mitchamcouncil.sa.gov.au is blocked. The map point is already in the app (OpenStreetMap)."
+    "No official page for the public lookout could be opened: www.mitchamcouncil.sa.gov.au is blocked. The map point is already in the app (OpenStreetMap).",
+    "30 December, second round: still waiting: www.mitchamcouncil.sa.gov.au answers with a robot check, and no other official page describes the public lookout."
    ]
   },
   {
@@ -1922,7 +2123,8 @@
    "photo": null,
    "photoNote": "No photo looked at: Wikimedia refused requests (429).",
    "reasons": [
-    "Reopening after the repairs is not confirmed: www.holdfast.sa.gov.au is blocked. Glenelg Beach is in the app with a note about the jetty."
+    "Reopening after the repairs is not confirmed: www.holdfast.sa.gov.au is blocked. Glenelg Beach is in the app with a note about the jetty.",
+    "30 December, second round: the council’s New Year page (www.holdfast.sa.gov.au) closes the jetty from 12 pm on 31 December and reopens it by 4 am on 1 January 2027, so it should be back in use after the repairs. Glenelg Beach in the app no longer says it is shut. No separate card: it is the same spot as the beach."
    ]
   },
   {
@@ -1977,11 +2179,36 @@
    "id": "au-morialta",
    "name": "Morialta Conservation Park",
    "kind": "reserve",
-   "status": "needs-more",
+   "status": "ready",
    "location": {
-    "status": "unconfirmed",
-    "lonlat": null,
+    "status": "confirmed",
+    "lonlat": [
+     138.70196,
+     -34.90302
+    ],
     "records": [
+     {
+      "source": "OpenStreetMap position: car park",
+      "url": "https://tiles.openfreemap.org/planet",
+      "licence": "ODbL 1.0",
+      "lonlat": [
+       138.70196,
+       -34.90302
+      ],
+      "read": "page",
+      "date": "2026-12-30"
+     },
+     {
+      "source": "National Parks and Wildlife Service SA pin",
+      "url": "https://www.parks.sa.gov.au/parks/morialta-conservation-park",
+      "licence": "CC BY 3.0 AU",
+      "lonlat": [
+       138.70163,
+       -34.90297
+      ],
+      "read": "page",
+      "date": "2026-12-30"
+     },
      {
       "source": "National Parks and Wildlife Service SA page",
       "url": "https://www.parks.sa.gov.au/parks/morialta-conservation-park",
@@ -2007,8 +2234,8 @@
     ]
    },
    "arrival": {
-    "status": "unconfirmed",
-    "text": "No arrival point checked yet",
+    "status": "confirmed",
+    "text": "Stradbroke Road car park, beside the playspace",
     "sources": [
      {
       "publisher": "National Parks and Wildlife Service SA",
@@ -2018,7 +2245,10 @@
       "date": "2026-12-30"
      }
     ],
-    "pin": null
+    "pin": [
+     138.70196,
+     -34.90302
+    ]
    },
    "publicAccess": "confirmed",
    "restriction": null,
@@ -2050,23 +2280,65 @@
        "date": "2026-12-30"
       }
      ]
+    },
+    {
+     "topic": "access",
+     "text": "Free. From the Stradbroke Road car park the path to the falls trailhead is 2 km return, with one short slope; carrying on to First Falls makes it 3.6 km return. The falls run best in winter and spring. The Mukanthi Playspace has barbecues, accessible toilets and accessible parking. Dogs only on a lead in the recreation zone. Some trails are closed: read the park page first. Car park gates are open 6:30 am to 7 pm, to 9 pm in daylight saving; closed Christmas Day. Closed on Catastrophic fire danger days, and may close on Extreme ones.",
+     "status": "confirmed",
+     "sources": [
+      {
+       "publisher": "National Parks and Wildlife Service SA",
+       "url": "https://www.parks.sa.gov.au/parks/morialta-conservation-park",
+       "kind": "official",
+       "read": "page",
+       "date": "2026-12-30"
+      }
+     ]
     }
    ],
    "photo": null,
    "photoNote": "No photo looked at: Wikimedia refused requests (429).",
    "reasons": [
-    "Already in the app from map data. The two official pins are about 1.3 km apart: the Stradbroke Road car park needs a checked point before the visiting notes go in."
-   ]
+    "Already in the app from map data. The two official pins are about 1.3 km apart: the Stradbroke Road car park needs a checked point before the visiting notes go in.",
+    "30 December, second round: official page opened, and an OpenStreetMap point now agrees with its pin. In the app data with its visiting details."
+   ],
+   "existing": "pick:morialta-cp",
+   "why": "A gorge with waterfalls at the edge of the suburbs, with a big nature playspace at the front gate."
   },
   {
    "id": "au-cobbler-creek",
    "name": "Cobbler Creek Recreation Park",
    "kind": "reserve",
-   "status": "needs-more",
+   "status": "ready",
    "location": {
-    "status": "unconfirmed",
-    "lonlat": null,
+    "status": "confirmed",
+    "lonlat": [
+     138.67511,
+     -34.78155
+    ],
     "records": [
+     {
+      "source": "OpenStreetMap position: playground",
+      "url": "https://tiles.openfreemap.org/planet",
+      "licence": "ODbL 1.0",
+      "lonlat": [
+       138.67511,
+       -34.78155
+      ],
+      "read": "page",
+      "date": "2026-12-30"
+     },
+     {
+      "source": "National Parks and Wildlife Service SA pin",
+      "url": "https://www.parks.sa.gov.au/parks/cobbler-creek-recreation-park",
+      "licence": "CC BY 3.0 AU",
+      "lonlat": [
+       138.67421,
+       -34.78195
+      ],
+      "read": "page",
+      "date": "2026-12-30"
+     },
      {
       "source": "National Parks and Wildlife Service SA page",
       "url": "https://www.parks.sa.gov.au/parks/cobbler-creek-recreation-park",
@@ -2092,8 +2364,8 @@
     ]
    },
    "arrival": {
-    "status": "unconfirmed",
-    "text": "No arrival point checked yet",
+    "status": "confirmed",
+    "text": "Playground car park, corner of Bridge and Smith Roads",
     "sources": [
      {
       "publisher": "National Parks and Wildlife Service SA",
@@ -2103,7 +2375,10 @@
       "date": "2026-12-30"
      }
     ],
-    "pin": null
+    "pin": [
+     138.67583,
+     -34.78175
+    ]
    },
    "publicAccess": "confirmed",
    "restriction": null,
@@ -2135,23 +2410,65 @@
        "date": "2026-12-30"
       }
      ]
+    },
+    {
+     "topic": "access",
+     "text": "The main way in is on the corner of Bridge and Smith Roads. Kites and Kestrels playground with a flying fox, picnic area, drinking water and accessible toilets close to the car park. The Mai Tappa loop is 2.2 km. Dogs on a lead, on the walking trails. Car park gates are open 6:30 am to 7 pm, to 9 pm in daylight saving; closed Christmas Day. Closed on Catastrophic fire danger days, and may close on Extreme ones.",
+     "status": "confirmed",
+     "sources": [
+      {
+       "publisher": "National Parks and Wildlife Service SA",
+       "url": "https://www.parks.sa.gov.au/parks/cobbler-creek-recreation-park",
+       "kind": "official",
+       "read": "page",
+       "date": "2026-12-30"
+      }
+     ]
     }
    ],
    "photo": null,
    "photoNote": "No photo looked at: Wikimedia refused requests (429).",
    "reasons": [
-    "Already in the app from map data. The main entrance (Bridge and Smith Roads) needs a second map point: the two official pins are about 730 m apart."
-   ]
+    "Already in the app from map data. The main entrance (Bridge and Smith Roads) needs a second map point: the two official pins are about 730 m apart.",
+    "30 December, second round: official page opened, and an OpenStreetMap point now agrees with its pin. In the app data with its visiting details."
+   ],
+   "existing": "pick:cobbler-creek-rp",
+   "why": "Open grassy hills in Salisbury East with an adventure playground built like birds of prey nests."
   },
   {
    "id": "au-anstey-hill",
    "name": "Anstey Hill Recreation Park",
    "kind": "reserve",
-   "status": "needs-more",
+   "status": "ready",
    "location": {
-    "status": "unconfirmed",
-    "lonlat": null,
+    "status": "confirmed",
+    "lonlat": [
+     138.72677,
+     -34.82795
+    ],
     "records": [
+     {
+      "source": "OpenStreetMap position: car park",
+      "url": "https://tiles.openfreemap.org/planet",
+      "licence": "ODbL 1.0",
+      "lonlat": [
+       138.72677,
+       -34.82795
+      ],
+      "read": "page",
+      "date": "2026-12-30"
+     },
+     {
+      "source": "National Parks and Wildlife Service SA pin",
+      "url": "https://www.parks.sa.gov.au/parks/anstey-hill-recreation-park",
+      "licence": "CC BY 3.0 AU",
+      "lonlat": [
+       138.72693,
+       -34.82793
+      ],
+      "read": "page",
+      "date": "2026-12-30"
+     },
      {
       "source": "National Parks and Wildlife Service SA page",
       "url": "https://www.parks.sa.gov.au/parks/anstey-hill-recreation-park",
@@ -2177,8 +2494,8 @@
     ]
    },
    "arrival": {
-    "status": "unconfirmed",
-    "text": "No arrival point checked yet",
+    "status": "confirmed",
+    "text": "Gate 3 car park, Perseverance Road",
     "sources": [
      {
       "publisher": "National Parks and Wildlife Service SA",
@@ -2188,7 +2505,10 @@
       "date": "2026-12-30"
      }
     ],
-    "pin": null
+    "pin": [
+     138.72677,
+     -34.82795
+    ]
    },
    "publicAccess": "confirmed",
    "restriction": null,
@@ -2220,23 +2540,65 @@
        "date": "2026-12-30"
       }
      ]
+    },
+    {
+     "topic": "access",
+     "text": "The Little Quarry Loop is 650 m, short and easy, for people of all abilities, with accessible picnic spots along it. It starts near the main car park in the old quarry. For toilets and accessible parking head to gate 1, off North East Road near Ellis Cottage; the map pin is gate 3, on Perseverance Road. Dogs on a lead. Car park gates are open 6:30 am to 7 pm, to 9 pm in daylight saving; closed Christmas Day. Closed on Catastrophic fire danger days, and may close on Extreme ones.",
+     "status": "confirmed",
+     "sources": [
+      {
+       "publisher": "National Parks and Wildlife Service SA",
+       "url": "https://www.parks.sa.gov.au/parks/anstey-hill-recreation-park",
+       "kind": "official",
+       "read": "page",
+       "date": "2026-12-30"
+      }
+     ]
     }
    ],
    "photo": null,
    "photoNote": "No photo looked at: Wikimedia refused requests (429).",
    "reasons": [
-    "Already in the app from map data. Gate 1 needs a second map point: the two official pins are about 520 m apart."
-   ]
+    "Already in the app from map data. Gate 1 needs a second map point: the two official pins are about 520 m apart.",
+    "30 December, second round: official page opened, and an OpenStreetMap point now agrees with its pin. In the app data with its visiting details."
+   ],
+   "existing": "pick:anstey-hill-rp",
+   "why": "Old quarries turned bush park above Tea Tree Gully, with a very short loop made for everyone."
   },
   {
    "id": "au-brownhill-creek",
    "name": "Brownhill Creek Recreation Park",
    "kind": "reserve",
-   "status": "needs-more",
+   "status": "ready",
    "location": {
-    "status": "unconfirmed",
-    "lonlat": null,
+    "status": "confirmed",
+    "lonlat": [
+     138.62608,
+     -34.98357
+    ],
     "records": [
+     {
+      "source": "OpenStreetMap position: car park",
+      "url": "https://tiles.openfreemap.org/planet",
+      "licence": "ODbL 1.0",
+      "lonlat": [
+       138.62608,
+       -34.98357
+      ],
+      "read": "page",
+      "date": "2026-12-30"
+     },
+     {
+      "source": "National Parks and Wildlife Service SA pin",
+      "url": "https://www.parks.sa.gov.au/parks/brownhill-creek-recreation-park",
+      "licence": "CC BY 3.0 AU",
+      "lonlat": [
+       138.62538,
+       -34.98408
+      ],
+      "read": "page",
+      "date": "2026-12-30"
+     },
      {
       "source": "National Parks and Wildlife Service SA page",
       "url": "https://www.parks.sa.gov.au/parks/brownhill-creek-recreation-park",
@@ -2262,8 +2624,8 @@
     ]
    },
    "arrival": {
-    "status": "unconfirmed",
-    "text": "No arrival point checked yet",
+    "status": "confirmed",
+    "text": "Car park at the bottom of the valley, Mitcham",
     "sources": [
      {
       "publisher": "National Parks and Wildlife Service SA",
@@ -2273,7 +2635,10 @@
       "date": "2026-12-30"
      }
     ],
-    "pin": null
+    "pin": [
+     138.62608,
+     -34.98357
+    ]
    },
    "publicAccess": "confirmed",
    "restriction": null,
@@ -2291,13 +2656,30 @@
        "date": "2026-12-30"
       }
      ]
+    },
+    {
+     "topic": "access",
+     "text": "Free. Picnic areas under the trees. The Wirraparinga Trail is 2.3 km and about 45 minutes each way. Dogs on a lead. Closed on Catastrophic fire danger days, and may close on Extreme ones.",
+     "status": "confirmed",
+     "sources": [
+      {
+       "publisher": "National Parks and Wildlife Service SA",
+       "url": "https://www.parks.sa.gov.au/parks/brownhill-creek-recreation-park",
+       "kind": "official",
+       "read": "page",
+       "date": "2026-12-30"
+      }
+     ]
     }
    ],
    "photo": null,
    "photoNote": "No photo looked at: Wikimedia refused requests (429).",
    "reasons": [
-    "Already in the app from map data. The start needs a checked point: the two official pins are about 930 m apart."
-   ]
+    "Already in the app from map data. The start needs a checked point: the two official pins are about 930 m apart.",
+    "30 December, second round: official page opened, and an OpenStreetMap point now agrees with its pin. In the app data with its visiting details."
+   ],
+   "existing": "pick:brownhill-creek-rp",
+   "why": "A shady creek valley with huge old river red gums, just up from Mitcham."
   },
   {
    "id": "au-black-hill",
@@ -2452,7 +2834,8 @@
    "photo": null,
    "photoNote": "No photo looked at: Wikimedia refused requests (429).",
    "reasons": [
-    "Already in the app from map data. The entrance needs a checked point: the official pins are several kilometres apart."
+    "Already in the app from map data. The entrance needs a checked point: the official pins are several kilometres apart.",
+    "30 December, second round: no OpenStreetMap entrance or car park within 160 m of either pin (the nearest car park is about 770 m away)."
    ]
   },
   {
@@ -2512,7 +2895,8 @@
    "photo": null,
    "photoNote": "No photo looked at: Wikimedia refused requests (429).",
    "reasons": [
-    "Already in the app from map data. The mine car park needs a checked point."
+    "Already in the app from map data. The mine car park needs a checked point.",
+    "30 December, second round: the OpenStreetMap car park for Almanda Mine is about 230 m from the park’s pin: just outside our rule."
    ]
   },
   {
@@ -2590,11 +2974,36 @@
    "id": "au-lobethal-bushland",
    "name": "Lobethal Bushland Park",
    "kind": "reserve",
-   "status": "needs-more",
+   "status": "ready",
    "location": {
-    "status": "unconfirmed",
-    "lonlat": null,
+    "status": "confirmed",
+    "lonlat": [
+     138.8785,
+     -34.89074
+    ],
     "records": [
+     {
+      "source": "OpenStreetMap position: car park",
+      "url": "https://tiles.openfreemap.org/planet",
+      "licence": "ODbL 1.0",
+      "lonlat": [
+       138.8785,
+       -34.89074
+      ],
+      "read": "page",
+      "date": "2026-12-30"
+     },
+     {
+      "source": "South Australian Tourism Commission pin",
+      "url": "https://www.ahc.sa.gov.au/discover/parks-recreation/bushland-park",
+      "licence": "not open data: used only to compare",
+      "lonlat": [
+       138.87911,
+       -34.89081
+      ],
+      "read": "page",
+      "date": "2026-12-30"
+     },
      {
       "source": "South Australian Tourism Commission page",
       "url": "https://southaustralia.com/products/adelaide-hills/attraction/lobethal-bushland-park",
@@ -2609,18 +3018,21 @@
     ]
    },
    "arrival": {
-    "status": "unconfirmed",
-    "text": "No arrival point checked yet",
+    "status": "confirmed",
+    "text": "Trailhead car park, 25 Kenton Valley Road",
     "sources": [
      {
-      "publisher": "South Australian Tourism Commission",
-      "url": "https://southaustralia.com/products/adelaide-hills/attraction/lobethal-bushland-park",
+      "publisher": "Adelaide Hills Council",
+      "url": "https://www.ahc.sa.gov.au/discover/parks-recreation/bushland-park",
       "kind": "official",
       "read": "page",
       "date": "2026-12-30"
      }
     ],
-    "pin": null
+    "pin": [
+     138.8785,
+     -34.89074
+    ]
    },
    "publicAccess": "confirmed",
    "restriction": null,
@@ -2638,23 +3050,65 @@
        "date": "2026-12-30"
       }
      ]
+    },
+    {
+     "topic": "access",
+     "text": "Trails start near the car park at 25 Kenton Valley Road. Playground with sensory play, picnic area, barbecue and toilets. The council shuts the park on the worst fire danger days.",
+     "status": "confirmed",
+     "sources": [
+      {
+       "publisher": "Adelaide Hills Council",
+       "url": "https://www.ahc.sa.gov.au/discover/parks-recreation/bushland-park",
+       "kind": "official",
+       "read": "page",
+       "date": "2026-12-30"
+      }
+     ]
     }
    ],
    "photo": null,
    "photoNote": "No photo looked at: Wikimedia refused requests (429).",
    "reasons": [
-    "Already in the app from map data, whose point is about 700 m from the car park pin: the car park needs a second source."
-   ]
+    "Already in the app from map data, whose point is about 700 m from the car park pin: the car park needs a second source.",
+    "30 December, second round: official page opened, and an OpenStreetMap point now agrees with its pin. In the app data with its visiting details."
+   ],
+   "existing": "pick:lobethal-bushland",
+   "why": "Tall stringybarks around two old reservoirs, growing back beautifully since the 2019 fire."
   },
   {
    "id": "au-onkaparinga-wetlands",
    "name": "Onkaparinga River Recreation Park, Perrys Bend",
    "kind": "reserve",
-   "status": "needs-more",
+   "status": "ready",
    "location": {
-    "status": "unconfirmed",
-    "lonlat": null,
+    "status": "confirmed",
+    "lonlat": [
+     138.49903,
+     -35.15755
+    ],
     "records": [
+     {
+      "source": "OpenStreetMap position: car park",
+      "url": "https://tiles.openfreemap.org/planet",
+      "licence": "ODbL 1.0",
+      "lonlat": [
+       138.49903,
+       -35.15755
+      ],
+      "read": "page",
+      "date": "2026-12-30"
+     },
+     {
+      "source": "National Parks and Wildlife Service SA pin",
+      "url": "https://www.parks.sa.gov.au/parks/onkaparinga-river-recreation-park",
+      "licence": "CC BY 3.0 AU",
+      "lonlat": [
+       138.49871,
+       -35.15738
+      ],
+      "read": "page",
+      "date": "2026-12-30"
+     },
      {
       "source": "National Parks and Wildlife Service SA page",
       "url": "https://www.parks.sa.gov.au/parks/onkaparinga-river-recreation-park",
@@ -2680,8 +3134,8 @@
     ]
    },
    "arrival": {
-    "status": "unconfirmed",
-    "text": "No arrival point checked yet",
+    "status": "confirmed",
+    "text": "Perrys Bend car park, River Road",
     "sources": [
      {
       "publisher": "National Parks and Wildlife Service SA",
@@ -2691,7 +3145,10 @@
       "date": "2026-12-30"
      }
     ],
-    "pin": null
+    "pin": [
+     138.49903,
+     -35.15755
+    ]
    },
    "publicAccess": "confirmed",
    "restriction": null,
@@ -2709,13 +3166,30 @@
        "date": "2026-12-30"
       }
      ]
+    },
+    {
+     "topic": "access",
+     "text": "Free. The Noarlunga Downs Wetland Trail is 1.2 km return, about 30 minutes. Barbecue, picnic tables, an accessible toilet and an accessible parking space at the River Road car park. Gravel paths can be muddy in winter. Dogs on a lead. Closed on Catastrophic fire danger days, and may close on Extreme ones.",
+     "status": "confirmed",
+     "sources": [
+      {
+       "publisher": "National Parks and Wildlife Service SA",
+       "url": "https://www.parks.sa.gov.au/parks/onkaparinga-river-recreation-park",
+       "kind": "official",
+       "read": "page",
+       "date": "2026-12-30"
+      }
+     ]
     }
    ],
    "photo": null,
    "photoNote": "No photo looked at: Wikimedia refused requests (429).",
    "reasons": [
-    "The two official pins are about 400 m apart: the River Road car park needs a checked point."
-   ]
+    "The two official pins are about 400 m apart: the River Road car park needs a checked point.",
+    "30 December, second round: official page opened, and an OpenStreetMap point now agrees with its pin. In the app data with its visiting details."
+   ],
+   "existing": "pick:onkaparinga-river-rp",
+   "why": "Boardwalks over the river wetlands at Noarlunga Downs, with artwork that tells the river’s stories."
   },
   {
    "id": "au-whispering-wall",
@@ -2774,18 +3248,44 @@
    "photo": null,
    "photoNote": "No photo looked at: Wikimedia refused requests (429).",
    "reasons": [
-    "The tourism pin is about 600 m from the wall itself in other listings: the car park needs a checked point."
+    "The tourism pin is about 600 m from the wall itself in other listings: the car park needs a checked point.",
+    "30 December, second round: the nearest OpenStreetMap point is about 580 m from the pin."
    ]
   },
   {
    "id": "au-herbig-tree",
    "name": "Herbig Family Tree",
    "kind": "heritage",
-   "status": "needs-more",
+   "status": "ready",
    "location": {
-    "status": "unconfirmed",
-    "lonlat": null,
+    "status": "confirmed",
+    "lonlat": [
+     139.08854,
+     -34.71
+    ],
     "records": [
+     {
+      "source": "OpenStreetMap position: tree",
+      "url": "https://tiles.openfreemap.org/planet",
+      "licence": "ODbL 1.0",
+      "lonlat": [
+       139.08854,
+       -34.71
+      ],
+      "read": "page",
+      "date": "2026-12-30"
+     },
+     {
+      "source": "South Australian Tourism Commission pin",
+      "url": "https://southaustralia.com/products/barossa/attraction/the-herbig-family-tree",
+      "licence": "not open data: used only to compare",
+      "lonlat": [
+       139.0885,
+       -34.71075
+      ],
+      "read": "page",
+      "date": "2026-12-30"
+     },
      {
       "source": "South Australian Tourism Commission page",
       "url": "https://southaustralia.com/products/barossa/attraction/the-herbig-family-tree",
@@ -2800,8 +3300,8 @@
     ]
    },
    "arrival": {
-    "status": "unconfirmed",
-    "text": "No arrival point checked yet",
+    "status": "confirmed",
+    "text": "At the map point; see the visiting details",
     "sources": [
      {
       "publisher": "South Australian Tourism Commission",
@@ -2811,7 +3311,10 @@
       "date": "2026-12-30"
      }
     ],
-    "pin": null
+    "pin": [
+     139.08854,
+     -34.71
+    ]
    },
    "publicAccess": "confirmed",
    "restriction": null,
@@ -2829,13 +3332,30 @@
        "date": "2026-12-30"
       }
      ]
+    },
+    {
+     "topic": "access",
+     "text": "Beside Angaston Road in Springton, with a car park.",
+     "status": "confirmed",
+     "sources": [
+      {
+       "publisher": "South Australian Tourism Commission",
+       "url": "https://southaustralia.com/products/barossa/attraction/the-herbig-family-tree",
+       "kind": "official",
+       "read": "page",
+       "date": "2026-12-30"
+      }
+     ]
     }
    ],
    "photo": null,
    "photoNote": "No photo looked at: Wikimedia refused requests (429).",
    "reasons": [
-    "One map point only."
-   ]
+    "One map point only.",
+    "30 December, second round: official page opened, and an OpenStreetMap point now agrees with its pin. In the app data with its visiting details."
+   ],
+   "existing": "pick:herbig-family-tree",
+   "why": "A hollow red gum so big that a settler family once lived in it, and Peramangk people sheltered there long before."
   },
   {
    "id": "au-happy-valley-reservoir",
@@ -2894,18 +3414,44 @@
    "photo": null,
    "photoNote": "No photo looked at: Wikimedia refused requests (429).",
    "reasons": [
-    "Already in the app from map data. The entrance needs a second map point."
+    "Already in the app from map data. The entrance needs a second map point.",
+    "30 December, second round: the nearest OpenStreetMap car park is about 380 m from the pin."
    ]
   },
   {
    "id": "au-oaklands-wetland",
    "name": "Oaklands Wetland",
    "kind": "reserve",
-   "status": "needs-more",
+   "status": "ready",
    "location": {
-    "status": "unconfirmed",
-    "lonlat": null,
+    "status": "confirmed",
+    "lonlat": [
+     138.54732,
+     -34.99753
+    ],
     "records": [
+     {
+      "source": "OpenStreetMap position: wetland",
+      "url": "https://tiles.openfreemap.org/planet",
+      "licence": "ODbL 1.0",
+      "lonlat": [
+       138.54732,
+       -34.99753
+      ],
+      "read": "page",
+      "date": "2026-12-30"
+     },
+     {
+      "source": "South Australian Tourism Commission pin",
+      "url": "https://southaustralia.com/products/adelaide/attraction/oaklands-wetland",
+      "licence": "not open data: used only to compare",
+      "lonlat": [
+       138.54766,
+       -34.997
+      ],
+      "read": "page",
+      "date": "2026-12-30"
+     },
      {
       "source": "South Australian Tourism Commission page",
       "url": "https://southaustralia.com/products/adelaide/attraction/oaklands-wetland",
@@ -2920,8 +3466,8 @@
     ]
    },
    "arrival": {
-    "status": "unconfirmed",
-    "text": "No arrival point checked yet",
+    "status": "confirmed",
+    "text": "Wetland car park",
     "sources": [
      {
       "publisher": "South Australian Tourism Commission",
@@ -2931,7 +3477,10 @@
       "date": "2026-12-30"
      }
     ],
-    "pin": null
+    "pin": [
+     138.54828,
+     -34.99723
+    ]
    },
    "publicAccess": "confirmed",
    "restriction": null,
@@ -2949,13 +3498,30 @@
        "date": "2026-12-30"
       }
      ]
+    },
+    {
+     "topic": "access",
+     "text": "Walking trails, sheltered picnic spots, barbecues, toilets and a car park. The listing says it suits wheelchair users. Free guided tours on the second Thursday of the month.",
+     "status": "confirmed",
+     "sources": [
+      {
+       "publisher": "South Australian Tourism Commission",
+       "url": "https://southaustralia.com/products/adelaide/attraction/oaklands-wetland",
+       "kind": "official",
+       "read": "page",
+       "date": "2026-12-30"
+      }
+     ]
     }
    ],
    "photo": null,
    "photoNote": "No photo looked at: Wikimedia refused requests (429).",
    "reasons": [
-    "One map point only."
-   ]
+    "One map point only.",
+    "30 December, second round: official page opened, and an OpenStreetMap point now agrees with its pin. In the app data with its visiting details."
+   ],
+   "existing": "pick:oaklands-wetland",
+   "why": "Ponds full of birds in the middle of the southern suburbs, with walking trails and a nature playground close by."
   },
   {
    "id": "au-fort-glanville",
@@ -3069,11 +3635,36 @@
    "id": "au-joy-of-flora",
    "name": "Joy of Flora Cafe",
    "kind": "cafe",
-   "status": "needs-more",
+   "status": "ready",
    "location": {
-    "status": "unconfirmed",
-    "lonlat": null,
+    "status": "confirmed",
+    "lonlat": [
+     138.55585,
+     -34.89231
+    ],
     "records": [
+     {
+      "source": "OpenStreetMap position: stretch of Rosetta Street outside",
+      "url": "https://tiles.openfreemap.org/planet",
+      "licence": "ODbL 1.0",
+      "lonlat": [
+       138.55585,
+       -34.89231
+      ],
+      "read": "page",
+      "date": "2026-12-30"
+     },
+     {
+      "source": "South Australian Tourism Commission pin",
+      "url": "https://southaustralia.com/products/adelaide/food-and-drink/joy-of-flora-cafe-gallery-and-secret-garden",
+      "licence": "not open data: used only to compare",
+      "lonlat": [
+       138.55601,
+       -34.89242
+      ],
+      "read": "page",
+      "date": "2026-12-30"
+     },
      {
       "source": "South Australian Tourism Commission page",
       "url": "https://southaustralia.com/products/adelaide/food-and-drink/joy-of-flora-cafe-gallery-and-secret-garden",
@@ -3088,8 +3679,8 @@
     ]
    },
    "arrival": {
-    "status": "unconfirmed",
-    "text": "No arrival point checked yet",
+    "status": "confirmed",
+    "text": "At the map point; see the visiting details",
     "sources": [
      {
       "publisher": "South Australian Tourism Commission",
@@ -3099,7 +3690,10 @@
       "date": "2026-12-30"
      }
     ],
-    "pin": null
+    "pin": [
+     138.55585,
+     -34.89231
+    ]
    },
    "publicAccess": "confirmed",
    "restriction": null,
@@ -3117,23 +3711,79 @@
        "date": "2026-12-30"
       }
      ]
+    },
+    {
+     "topic": "access",
+     "text": "At 8–16 Rosetta Street. The café says everything is vegan. The listing gives Tuesday to Friday 7 am to 3 pm and weekends 8 am to 3 pm; look at the café’s own page before a Tuesday trip, as another guide says it is closed then. Car park.",
+     "status": "confirmed",
+     "sources": [
+      {
+       "publisher": "South Australian Tourism Commission",
+       "url": "https://southaustralia.com/products/adelaide/food-and-drink/joy-of-flora-cafe-gallery-and-secret-garden",
+       "kind": "official",
+       "read": "page",
+       "date": "2026-12-30"
+      }
+     ]
+    },
+    {
+     "topic": "hours",
+     "text": "Tu-Fr 07:00-15:00; Sa-Su 08:00-15:00",
+     "status": "confirmed",
+     "sources": [
+      {
+       "publisher": "South Australian Tourism Commission",
+       "url": "https://southaustralia.com/products/adelaide/food-and-drink/joy-of-flora-cafe-gallery-and-secret-garden",
+       "kind": "official",
+       "read": "page",
+       "date": "2026-12-30"
+      }
+     ]
     }
    ],
    "photo": null,
    "photoNote": "No photo looked at: Wikimedia refused requests (429).",
    "reasons": [
-    "One map point only, and HappyCow (seen in search results) says it is closed on Tuesdays."
-   ]
+    "One map point only, and HappyCow (seen in search results) says it is closed on Tuesdays.",
+    "30 December, second round: official page opened, and an OpenStreetMap point now agrees with its pin. In the app data with its visiting details."
+   ],
+   "existing": "pick:joy-of-flora",
+   "why": "A fully vegan community café in West Croydon, with a gallery and a secret garden out the back."
   },
   {
    "id": "au-my-dead-grandpa",
    "name": "My Dead Grandpa",
    "kind": "thrift",
-   "status": "needs-more",
+   "status": "ready",
    "location": {
-    "status": "unconfirmed",
-    "lonlat": null,
+    "status": "confirmed",
+    "lonlat": [
+     138.59263,
+     -34.92673
+    ],
     "records": [
+     {
+      "source": "OpenStreetMap position: shop",
+      "url": "https://tiles.openfreemap.org/planet",
+      "licence": "ODbL 1.0",
+      "lonlat": [
+       138.59263,
+       -34.92673
+      ],
+      "read": "page",
+      "date": "2026-12-30"
+     },
+     {
+      "source": "South Australian Tourism Commission pin",
+      "url": "https://southaustralia.com/products/adelaide/attraction/my-dead-grandpa-a-gritty-glorious-vintage-time-machine",
+      "licence": "not open data: used only to compare",
+      "lonlat": [
+       138.59269,
+       -34.92665
+      ],
+      "read": "page",
+      "date": "2026-12-30"
+     },
      {
       "source": "South Australian Tourism Commission page",
       "url": "https://southaustralia.com/products/adelaide/attraction/my-dead-grandpa-a-gritty-glorious-vintage-time-machine",
@@ -3148,8 +3798,8 @@
     ]
    },
    "arrival": {
-    "status": "unconfirmed",
-    "text": "No arrival point checked yet",
+    "status": "confirmed",
+    "text": "At the map point; see the visiting details",
     "sources": [
      {
       "publisher": "South Australian Tourism Commission",
@@ -3159,7 +3809,10 @@
       "date": "2026-12-30"
      }
     ],
-    "pin": null
+    "pin": [
+     138.59263,
+     -34.92673
+    ]
    },
    "publicAccess": "confirmed",
    "restriction": null,
@@ -3177,23 +3830,79 @@
        "date": "2026-12-30"
       }
      ]
+    },
+    {
+     "topic": "access",
+     "text": "At 10–16 Ranelagh Street in the city. Open Tuesday to Saturday 9 am to 5 pm and Sunday 11 am to 5 pm; closed Mondays. Toilets. The listing says it suits wheelchair users.",
+     "status": "confirmed",
+     "sources": [
+      {
+       "publisher": "South Australian Tourism Commission",
+       "url": "https://southaustralia.com/products/adelaide/attraction/my-dead-grandpa-a-gritty-glorious-vintage-time-machine",
+       "kind": "official",
+       "read": "page",
+       "date": "2026-12-30"
+      }
+     ]
+    },
+    {
+     "topic": "hours",
+     "text": "Tu-Sa 09:00-17:00; Su 11:00-17:00",
+     "status": "confirmed",
+     "sources": [
+      {
+       "publisher": "South Australian Tourism Commission",
+       "url": "https://southaustralia.com/products/adelaide/attraction/my-dead-grandpa-a-gritty-glorious-vintage-time-machine",
+       "kind": "official",
+       "read": "page",
+       "date": "2026-12-30"
+      }
+     ]
     }
    ],
    "photo": null,
    "photoNote": "No photo looked at: Wikimedia refused requests (429).",
    "reasons": [
-    "One map point only."
-   ]
+    "One map point only.",
+    "30 December, second round: official page opened, and an OpenStreetMap point now agrees with its pin. In the app data with its visiting details."
+   ],
+   "existing": "pick:my-dead-grandpa",
+   "why": "More than 50 vintage sellers under one roof in an old city car park: clothes, vinyl, furniture and oddities."
   },
   {
    "id": "au-echunga-trading-co",
    "name": "Echunga Trading Co",
    "kind": "thrift",
-   "status": "needs-more",
+   "status": "ready",
    "location": {
-    "status": "unconfirmed",
-    "lonlat": null,
+    "status": "confirmed",
+    "lonlat": [
+     138.79593,
+     -35.10444
+    ],
     "records": [
+     {
+      "source": "OpenStreetMap position: stretch of Angus Road outside",
+      "url": "https://tiles.openfreemap.org/planet",
+      "licence": "ODbL 1.0",
+      "lonlat": [
+       138.79593,
+       -35.10444
+      ],
+      "read": "page",
+      "date": "2026-12-30"
+     },
+     {
+      "source": "South Australian Tourism Commission pin",
+      "url": "https://southaustralia.com/products/adelaide-hills/food-and-drink/echunga-trading-co",
+      "licence": "not open data: used only to compare",
+      "lonlat": [
+       138.7955,
+       -35.10437
+      ],
+      "read": "page",
+      "date": "2026-12-30"
+     },
      {
       "source": "South Australian Tourism Commission page",
       "url": "https://southaustralia.com/products/adelaide-hills/food-and-drink/echunga-trading-co",
@@ -3208,8 +3917,8 @@
     ]
    },
    "arrival": {
-    "status": "unconfirmed",
-    "text": "No arrival point checked yet",
+    "status": "confirmed",
+    "text": "At the map point; see the visiting details",
     "sources": [
      {
       "publisher": "South Australian Tourism Commission",
@@ -3219,7 +3928,10 @@
       "date": "2026-12-30"
      }
     ],
-    "pin": null
+    "pin": [
+     138.79593,
+     -35.10444
+    ]
    },
    "publicAccess": "confirmed",
    "restriction": null,
@@ -3237,23 +3949,79 @@
        "date": "2026-12-30"
       }
      ]
+    },
+    {
+     "topic": "access",
+     "text": "At 4 Angus Road, Echunga. Open 9 am to 5 pm on weekdays and 10 am to 3 pm at weekends. Coffee bar and a car park.",
+     "status": "confirmed",
+     "sources": [
+      {
+       "publisher": "South Australian Tourism Commission",
+       "url": "https://southaustralia.com/products/adelaide-hills/food-and-drink/echunga-trading-co",
+       "kind": "official",
+       "read": "page",
+       "date": "2026-12-30"
+      }
+     ]
+    },
+    {
+     "topic": "hours",
+     "text": "Mo-Fr 09:00-17:00; Sa-Su 10:00-15:00",
+     "status": "confirmed",
+     "sources": [
+      {
+       "publisher": "South Australian Tourism Commission",
+       "url": "https://southaustralia.com/products/adelaide-hills/food-and-drink/echunga-trading-co",
+       "kind": "official",
+       "read": "page",
+       "date": "2026-12-30"
+      }
+     ]
     }
    ],
    "photo": null,
    "photoNote": "No photo looked at: Wikimedia refused requests (429).",
    "reasons": [
-    "One map point only."
-   ]
+    "One map point only.",
+    "30 December, second round: official page opened, and an OpenStreetMap point now agrees with its pin. In the app data with its visiting details."
+   ],
+   "existing": "pick:echunga-trading-co",
+   "why": "A family-run country store of antiques, vintage finds, local art and homemade cake."
   },
   {
    "id": "au-morgans-vintage",
    "name": "Morgan’s Vintage, Strathalbyn",
    "kind": "thrift",
-   "status": "needs-more",
+   "status": "ready",
    "location": {
-    "status": "unconfirmed",
-    "lonlat": null,
+    "status": "confirmed",
+    "lonlat": [
+     138.8928,
+     -35.25536
+    ],
     "records": [
+     {
+      "source": "OpenStreetMap position: shop beside it on High Street",
+      "url": "https://tiles.openfreemap.org/planet",
+      "licence": "ODbL 1.0",
+      "lonlat": [
+       138.8928,
+       -35.25536
+      ],
+      "read": "page",
+      "date": "2026-12-30"
+     },
+     {
+      "source": "South Australian Tourism Commission pin",
+      "url": "https://southaustralia.com/products/fleurieu-peninsula/attraction/morgans-vintage",
+      "licence": "not open data: used only to compare",
+      "lonlat": [
+       138.89274,
+       -35.25541
+      ],
+      "read": "page",
+      "date": "2026-12-30"
+     },
      {
       "source": "South Australian Tourism Commission page",
       "url": "https://southaustralia.com/products/fleurieu-peninsula/attraction/morgans-vintage",
@@ -3268,8 +4036,8 @@
     ]
    },
    "arrival": {
-    "status": "unconfirmed",
-    "text": "No arrival point checked yet",
+    "status": "confirmed",
+    "text": "At the map point; see the visiting details",
     "sources": [
      {
       "publisher": "South Australian Tourism Commission",
@@ -3279,7 +4047,10 @@
       "date": "2026-12-30"
      }
     ],
-    "pin": null
+    "pin": [
+     138.8928,
+     -35.25536
+    ]
    },
    "publicAccess": "confirmed",
    "restriction": null,
@@ -3297,13 +4068,44 @@
        "date": "2026-12-30"
       }
      ]
+    },
+    {
+     "topic": "access",
+     "text": "At 21 High Street. Open Wednesday to Sunday 10 am to 4 pm; closed Monday and Tuesday. The listing says it suits wheelchair users.",
+     "status": "confirmed",
+     "sources": [
+      {
+       "publisher": "South Australian Tourism Commission",
+       "url": "https://southaustralia.com/products/fleurieu-peninsula/attraction/morgans-vintage",
+       "kind": "official",
+       "read": "page",
+       "date": "2026-12-30"
+      }
+     ]
+    },
+    {
+     "topic": "hours",
+     "text": "We-Su 10:00-16:00",
+     "status": "confirmed",
+     "sources": [
+      {
+       "publisher": "South Australian Tourism Commission",
+       "url": "https://southaustralia.com/products/fleurieu-peninsula/attraction/morgans-vintage",
+       "kind": "official",
+       "read": "page",
+       "date": "2026-12-30"
+      }
+     ]
     }
    ],
    "photo": null,
    "photoNote": "No photo looked at: Wikimedia refused requests (429).",
    "reasons": [
-    "One map point only (the shop beside it is in the map data under another name)."
-   ]
+    "One map point only (the shop beside it is in the map data under another name).",
+    "30 December, second round: official page opened, and an OpenStreetMap point now agrees with its pin. In the app data with its visiting details."
+   ],
+   "existing": "pick:morgans-vintage",
+   "why": "Toys, posters, vinyl and retro clothes among the antique shops of Strathalbyn’s High Street."
   },
   {
    "id": "au-adelaide-farmers-market",
@@ -3363,6 +4165,222 @@
    "photoNote": "No photo looked at: Wikimedia refused requests (429).",
    "reasons": [
     "Already in the app from map data. The tourism pin and the map point are about 650 m apart: the right gate needs checking."
+   ]
+  },
+  {
+   "id": "au-woodside-providore",
+   "name": "Woodside Providore",
+   "kind": "cafe",
+   "status": "needs-more",
+   "location": {
+    "status": "unconfirmed",
+    "lonlat": null,
+    "records": [
+     {
+      "source": "South Australian Tourism Commission page",
+      "url": "https://southaustralia.com/products/adelaide-hills/food-and-drink/woodside-providore",
+      "licence": "not open data: used only to compare",
+      "lonlat": [
+       138.875868,
+       -34.9508722
+      ],
+      "read": "page",
+      "date": "2026-12-30"
+     }
+    ]
+   },
+   "arrival": {
+    "status": "unconfirmed",
+    "text": "No arrival point checked yet",
+    "sources": [
+     {
+      "publisher": "South Australian Tourism Commission",
+      "url": "https://southaustralia.com/products/adelaide-hills/food-and-drink/woodside-providore",
+      "kind": "official",
+      "read": "page",
+      "date": "2026-12-30"
+     }
+    ],
+    "pin": null
+   },
+   "publicAccess": "confirmed",
+   "restriction": null,
+   "facts": [
+    {
+     "topic": "food",
+     "text": "Breakfast and lunch at 69 Onkaparinga Valley Road; cakes baked there, with vegan and gluten-free ones",
+     "status": "confirmed",
+     "sources": [
+      {
+       "publisher": "South Australian Tourism Commission",
+       "url": "https://southaustralia.com/products/adelaide-hills/food-and-drink/woodside-providore",
+       "kind": "official",
+       "read": "page",
+       "date": "2026-12-30"
+      }
+     ]
+    }
+   ],
+   "photo": null,
+   "photoNote": "No photo looked at yet.",
+   "reasons": [
+    "The page says open seven days with the kitchen closing at 3 pm, but its hours table shows shorter holiday hours to 3 January 2027 and no Friday. Read it again after the holidays."
+   ]
+  },
+  {
+   "id": "au-little-para",
+   "name": "Little Para Reservoir Reserve",
+   "kind": "reserve",
+   "status": "needs-more",
+   "location": {
+    "status": "unconfirmed",
+    "lonlat": null,
+    "records": [
+     {
+      "source": "South Australian Tourism Commission page",
+      "url": "https://southaustralia.com/products/adelaide/attraction/little-para-reservoir-reserve",
+      "licence": "not open data: used only to compare",
+      "lonlat": [
+       138.7275469,
+       -34.7461125
+      ],
+      "read": "page",
+      "date": "2026-12-30"
+     }
+    ]
+   },
+   "arrival": {
+    "status": "unconfirmed",
+    "text": "No arrival point checked yet",
+    "sources": [
+     {
+      "publisher": "South Australian Tourism Commission",
+      "url": "https://southaustralia.com/products/adelaide/attraction/little-para-reservoir-reserve",
+      "kind": "official",
+      "read": "page",
+      "date": "2026-12-30"
+     }
+    ],
+    "pin": null
+   },
+   "publicAccess": "confirmed",
+   "restriction": null,
+   "facts": [
+    {
+     "topic": "access",
+     "text": "Free. Nearly 4 km of trails, two picnic areas and a lookout. Open 7:30 am to 5 pm, to 8 pm in daylight saving; closed on total fire ban days",
+     "status": "confirmed",
+     "sources": [
+      {
+       "publisher": "South Australian Tourism Commission",
+       "url": "https://southaustralia.com/products/adelaide/attraction/little-para-reservoir-reserve",
+       "kind": "official",
+       "read": "page",
+       "date": "2026-12-30"
+      }
+     ]
+    }
+   ],
+   "photo": null,
+   "photoNote": "No photo looked at yet.",
+   "reasons": [
+    "No OpenStreetMap entrance or car park near the pin. The page itself steers visitors from further away to Hope Valley, which is in the app: keep this one for people who live close by."
+   ]
+  },
+  {
+   "id": "au-glenelg-air-raid-shelter",
+   "name": "Glenelg Air Raid Shelter",
+   "kind": "heritage",
+   "status": "needs-more",
+   "location": {
+    "status": "unconfirmed",
+    "lonlat": null,
+    "records": []
+   },
+   "arrival": {
+    "status": "unconfirmed",
+    "text": "No arrival point checked yet",
+    "sources": [
+     {
+      "publisher": "City of Holdfast Bay",
+      "url": "https://www.holdfast.sa.gov.au/discover/glenelg-air-raid-shelter",
+      "kind": "official",
+      "read": "page",
+      "date": "2026-12-30"
+     }
+    ],
+    "pin": null
+   },
+   "publicAccess": "confirmed",
+   "restriction": null,
+   "facts": [
+    {
+     "topic": "hours",
+     "text": "Open on the third Sunday of the month, 1 to 3 pm, but not from June to September or in December",
+     "status": "confirmed",
+     "sources": [
+      {
+       "publisher": "City of Holdfast Bay",
+       "url": "https://www.holdfast.sa.gov.au/discover/glenelg-air-raid-shelter",
+       "kind": "official",
+       "read": "page",
+       "date": "2026-12-30"
+      }
+     ]
+    }
+   ],
+   "photo": null,
+   "photoNote": "No photo looked at yet.",
+   "reasons": [
+    "Open two hours a month: only worth offering once the app can suggest places by date."
+   ]
+  },
+  {
+   "id": "au-semaphore-jetty",
+   "name": "Semaphore Jetty",
+   "kind": "beach",
+   "status": "needs-more",
+   "location": {
+    "status": "unconfirmed",
+    "lonlat": null,
+    "records": []
+   },
+   "arrival": {
+    "status": "unconfirmed",
+    "text": "No arrival point checked yet",
+    "sources": [
+     {
+      "publisher": "South Australian Tourism Commission",
+      "url": "https://southaustralia.com/products/adelaide/attraction/semaphore-beach",
+      "kind": "official",
+      "read": "page",
+      "date": "2026-12-30"
+     }
+    ],
+    "pin": null
+   },
+   "publicAccess": "confirmed",
+   "restriction": null,
+   "facts": [
+    {
+     "topic": "access",
+     "text": "The beach and its long foreshore lawn are open; the page describes the jetty but not its condition",
+     "status": "confirmed",
+     "sources": [
+      {
+       "publisher": "South Australian Tourism Commission",
+       "url": "https://southaustralia.com/products/adelaide/attraction/semaphore-beach",
+       "kind": "official",
+       "read": "page",
+       "date": "2026-12-30"
+      }
+     ]
+    }
+   ],
+   "photo": null,
+   "photoNote": "No photo looked at yet.",
+   "reasons": [
+    "Whether the whole jetty is open is not confirmed: the council site (www.cityofpae.sa.gov.au) answers with a robot check. Semaphore Beach in the app says so."
    ]
   }
  ]
