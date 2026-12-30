@@ -13,7 +13,9 @@ export const KIND_LABEL: Record<LiveKind, string> = { share: 'Share my journey',
 export type Pickup = 'host_rides' | 'host_drives';
 export type MemberStatus = 'asked' | 'in' | 'arrived' | 'finished' | 'left';
 
-export interface LivePin { lat: number; lon: number; name: string | null; note: string | null; at: number; stamp?: number }
+export interface LivePin { lat: number; lon: number; name: string | null; note: string | null; at: number; stamp?: number;
+  /** Come and get me: metres it may be out by, how many seconds old it was when sent, and whether the battery was low */
+  acc?: number; age?: number; low?: boolean }
 export interface LivePos { lat: number; lon: number; acc: number | null; heading: number | null; moving: boolean; at: number; trail: LonLat[]; low?: boolean }
 export interface LiveMember {
   id: string; me: boolean; host: boolean; name: string; color: string; marker: MarkerId;
@@ -209,7 +211,8 @@ export function inviteText(kind: LiveKind, url: string, endsAt: number, meetingN
 // ───────────────────────── reading the server's answer
 const num = (x: any): number | null => (typeof x === 'number' && Number.isFinite(x) ? x : null);
 /** The server's own time for a place is kept (`stamp`), so a yes can name exactly what was on the screen. */
-const pin = (x: any): LivePin | null => (x && num(x.lat) != null && num(x.lon) != null ? { lat: x.lat, lon: x.lon, name: x.name ?? null, note: x.note ?? null, at: num(x.at) ?? 0 } : null);
+const pin = (x: any): LivePin | null => (x && num(x.lat) != null && num(x.lon) != null ? { lat: x.lat, lon: x.lon, name: x.name ?? null, note: x.note ?? null, at: num(x.at) ?? 0,
+  ...(num(x.acc) != null ? { acc: x.acc } : {}), ...(num(x.age) != null ? { age: x.age } : {}), ...(x.low === true ? { low: true } : {}) } : null);
 /** `skew` = this phone's clock minus the server's, so a wrong phone clock can't make old look new. */
 export function readSessions(rows: any, skew: number): LiveSession[] {
   if (!Array.isArray(rows)) return [];

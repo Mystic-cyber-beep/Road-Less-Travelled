@@ -179,6 +179,7 @@ function AppStack() {
         <Stack.Screen name="live/index" options={{ title: 'Share live' }} />
         <Stack.Screen name="live/new" options={{ title: '' }} />
         <Stack.Screen name="live/join" options={{ title: 'Invitation' }} />
+        <Stack.Screen name="live/come" options={{ headerShown: false }} />
         <Stack.Screen name="live/[id]" options={{ title: '' }} />
         <Stack.Screen name="rlt/live" options={{ headerShown: false }} />
       </Stack.Protected>

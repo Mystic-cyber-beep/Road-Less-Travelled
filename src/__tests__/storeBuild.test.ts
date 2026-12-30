@@ -14,8 +14,8 @@ describe('the version for the stores', () => {
       if (was === undefined) delete process.env.EXPO_PUBLIC_STORE; else process.env.EXPO_PUBLIC_STORE = was;
       return m!;
     };
-    expect(Object.values(load('1').SHOW)).toEqual([false, false, false, false, false, false]);
-    expect(Object.values(load().SHOW)).toEqual([true, true, true, true, true, true]);
+    expect(Object.values(load('1').SHOW)).toEqual(Array(7).fill(false));
+    expect(Object.values(load().SHOW)).toEqual(Array(7).fill(true));
   });
 
   it('every screen of an unfinished part is closed off by the router, not only its buttons', () => {
