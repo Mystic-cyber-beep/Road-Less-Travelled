@@ -201,7 +201,8 @@ function Feed() {
     </TopBar>
   );
 
-  if (mod) return <Review s={s} header={<ScreenHeader title="Review" seed={7} right={<Button title="Test tools" size="sm" kind="secondary" onPress={() => setChoosing(true)} />} />} sheet={sheet} width={width} clear={clear} />;
+  if (mod) return <Review s={s} header={<View style={{ gap: 12 }}><ScreenHeader title="Review" seed={7} right={<Button title="Test tools" size="sm" kind="secondary" onPress={() => setChoosing(true)} />} />
+    <Button title="Pick the Photo of the week" icon="star-outline" kind="secondary" style={{ marginHorizontal: 16 }} onPress={() => router.push('/spotlight-admin')} /></View>} sheet={sheet} width={width} clear={clear} />;
   // kept up to date while it is open: a like or a save shows at once
   const opened = one ? subjects.get(one.key) ?? { ...one, liked: likedPlaces.has(one.key), pinned: boardsWith(one.pin, pins).length > 0 } : null;
   const popup = opened ? <OnePlace s={opened} all={wall} on={on} still={still} note={note} onClose={() => setOne(null)} /> : null;

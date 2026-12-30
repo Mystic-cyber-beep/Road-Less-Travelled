@@ -8,6 +8,7 @@ import * as S from '../core/spotlight';
 import { kvGet, kvSet } from '../data/db';
 import { closureFor } from './closures';
 import { communityState, currentActor, useCommunity } from './communityTest';
+import { leadPhoto } from './placeGallery';
 
 /**
  * Photo of the week, on this phone (test mode): the moderator's picks and the authors' consent
@@ -30,7 +31,7 @@ const listeners = new Set<() => void>();
 const emit = () => listeners.forEach((f) => f());
 
 async function load(): Promise<S.SpotlightState> {
-  if (!state) state = { ...S.EMPTY_SPOTLIGHT, ...(await kvGet<S.SpotlightState | null>(KEY, null)) };
+  if (!state) { const kept = await kvGet<S.SpotlightState | null>(KEY, null); state ??= { ...S.EMPTY_SPOTLIGHT, ...kept }; } // two screens can ask at once
   return state;
 }
 async function commit(next: S.SpotlightState) {
@@ -74,12 +75,18 @@ function ownPhotos(): S.SpotlightCandidate[] {
   return pool;
 }
 
-/** A post's picture for the hero. A test post that reused its place's reviewed photo keeps that photo's credit. */
+/** A member's photo that wouldn't load: Home shows one of ours instead of nothing, and tries it again next time the app opens. */
+const broken = new Set<string>();
+export function photoFailed(postId?: string) { if (postId && !broken.has(postId)) { broken.add(postId); emit(); } }
+
+/** A post's picture for the hero: the very one its post shows in the Feed. A test post that reused its place's photo keeps that photo's credit. */
 function imageOf(p: C.StoredPost): S.PostImage | null {
-  if (!p.photo) return null;
+  if (!p.photo || broken.has(p.id)) return null;
   if (p.photo === 'place-photo') {
-    const ed = ownPhotos().find((c) => c.key === `editorial:${p.place.id.replace(/^curated:/, '')}` || c.place.id === p.place.id);
-    return ed ? { uri: ed.uri, asset: ed.asset, author: ed.author, licence: ed.licence, licenceUrl: ed.licenceUrl, link: ed.link } : null;
+    const g = leadPhoto({ id: p.place.id, kind: p.place.kind === 'area' ? 'scenic' : p.place.kind, name: p.place.name, lonlat: p.place.lonlat, source: 'curated', info: {} });
+    if (!g) return null;
+    const [author, licence] = g.short.replace(/^(©|Photo:) ?/, '').split(' · ');
+    return { uri: g.uri, asset: g.asset, author, licence, link: g.link };
   }
   return { uri: p.photo };
 }
@@ -107,13 +114,16 @@ export const usePhotoOfTheWeek = () => useSpotlight(null).spotlight;
 
 /** This week's photo for a region (region id such as "fleurieu", a country code such as "ID", or nothing for global). */
 export async function currentSpotlight(region?: string | null, now = Date.now()): Promise<S.Spotlight | null> {
-  const [st, posts] = await Promise.all([load(), communityState()]);
+  const posts = await communityState(), had = await load();
+  const who = currentActor();
   const community = SHOW.community ? { ...posts, posts: posts.posts.filter((p) => canLead(p.place)) } : C.EMPTY_COMMUNITY; // a version without the Feed never shows a post
-  const sp = S.chooseSpotlight({ editorial: region ? editorialPool() : everyonesPool(), community, state: st, region, now, imageOf });
+  const st = S.fillWeek(had, community, now);
+  if (st !== had) await commit(st);
+  const sp = S.chooseSpotlight({ editorial: region ? editorialPool() : everyonesPool(), community, state: st, region, now, imageOf, viewer: who === 'moderator' ? null : who });
   if (sp) {
     const scope = sp.scope === 'global' ? 'global' : sp.scope === 'country' ? `country:${sp.country}` : sp.region!;
-    const next = S.noteShown(st, sp, scope);
-    if (next !== st) await commit(next).catch(() => {});
+    const cur = state ?? st, next = S.noteShown(cur, sp, scope); // somebody may have picked or changed their mind meanwhile
+    if (next !== cur) await commit(next).catch(() => {});
     await kvSet(`${CACHE_KEY}:${region ?? 'global'}`, sp).catch(() => {});
   }
   return sp;
@@ -130,7 +140,9 @@ export async function cachedSpotlight(region?: string | null, now = Date.now()):
     if (!e) return null;
     return { ...c, asset: e.asset, uri: e.uri };
   }
-  return c;
+  // a member's photo is never shown from memory alone: it may have been taken back, reported or blocked since
+  const cur = await currentSpotlight(region, now);
+  return cur?.key === c.key ? cur : null;
 }
 
 /**
@@ -138,7 +150,7 @@ export async function cachedSpotlight(region?: string | null, now = Date.now()):
  * week's photo; changes when the week ends, a moderator picks or removes one, or a post leaves.
  */
 export function useSpotlight(region?: string | null): { spotlight: S.Spotlight | null; loading: boolean; refresh: () => void } {
-  const { s: community } = useCommunity();
+  const { s: community, actor } = useCommunity();
   const [sp, setSp] = useState<S.Spotlight | null>(null);
   const [loading, setLoading] = useState(true);
   const [v, setV] = useState(0);
@@ -157,7 +169,7 @@ export function useSpotlight(region?: string | null): { spotlight: S.Spotlight |
     // a new photo when the week ends while the app is open
     const t = setTimeout(() => setV((x) => x + 1), Math.min(S.weekEnds() - Date.now() + 1000, 2 ** 31 - 1));
     return () => { live = false; clearTimeout(t); };
-  }, [region, community, v]);
+  }, [region, community, actor, v]);
   return { spotlight: sp, loading, refresh: () => setV((x) => x + 1) };
 }
 
@@ -167,7 +179,8 @@ export function useSpotlight(region?: string | null): { spotlight: S.Spotlight |
 export async function setFeatureConsent(postId: string, feature: boolean, rights: boolean): Promise<void> {
   const who = currentActor();
   if (who === 'moderator') throw new S.SpotlightError('Switch to the post’s author');
-  await commit(S.setConsent(await load(), await communityState(), who, postId, feature, rights));
+  const community = await communityState();
+  await commit(S.setConsent(await load(), community, who, postId, feature, rights));
 }
 
 export async function consentOf(postId: string): Promise<S.FeatureConsent | null> {
@@ -176,7 +189,10 @@ export async function consentOf(postId: string): Promise<S.FeatureConsent | null
 
 /** Moderator: pick an eligible post as the photo of a week (this week unless said) for its region, a country or "global". */
 export async function selectForWeek(postId: string, scope?: S.Scope, week = S.weekKey()): Promise<void> {
-  await commit(S.selectForWeek(await load(), await communityState(), currentActor(), postId, week, scope));
+  const community = await communityState();
+  const why = community.posts.filter((p) => p.id === postId).flatMap(cantShow)[0];
+  if (why) throw new S.SpotlightError(`Can’t feature this post: ${why.toLowerCase()}`);
+  await commit(S.selectForWeek(await load(), community, currentActor(), postId, week, scope));
 }
 
 /** Moderator: take a week's pick down (the editorial photo shows instead). */
@@ -184,12 +200,15 @@ export async function removeSelection(week: string, scope: S.Scope, note?: strin
   await commit(S.removeSelection(await load(), currentActor(), week, scope, note));
 }
 
-/** Posts a moderator can pick, and why the others can't be. */
-export async function moderatorView(): Promise<{ eligible: C.StoredPost[]; others: { post: C.StoredPost; why: string[] }[]; selections: S.Selection[] }> {
+/** Home would quietly show another photo for these, so they can't be picked at all. */
+const cantShow = (p: C.StoredPost): string[] => [...(canLead(p.place) ? [] : ['The place is closed for now']), ...(p.photo && !imageOf(p) ? ['Its photo can’t be shown'] : [])];
+
+/** The photos to pick from, in the order the rule in core/spotlight.ts (WHO_PICKS) says, and why the others can't be. */
+export async function moderatorView(): Promise<{ eligible: (C.StoredPost & { loved: number })[]; others: { post: C.StoredPost; why: string[] }[]; selections: S.Selection[] }> {
   const [st, community] = await Promise.all([load(), communityState()]);
   return {
-    eligible: S.eligiblePosts(st, community),
-    others: community.posts.filter((p) => !S.eligible(st, community, p.id)).map((post) => ({ post, why: S.ineligibility(st, community, post.id) })),
+    eligible: S.shortlist(st, { ...community, posts: community.posts.filter((p) => !cantShow(p).length) }).map((p) => ({ ...p, loved: S.lovedBy(community, p) })),
+    others: community.posts.map((post) => ({ post, why: [...S.ineligibility(st, community, post.id), ...cantShow(post)] })).filter((x) => x.why.length),
     selections: st.selections.filter((x) => !x.removed && x.weekKey >= S.shiftWeek(S.weekKey(), -1)),
   };
 }

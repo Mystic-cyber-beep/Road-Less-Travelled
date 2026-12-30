@@ -12,8 +12,9 @@ import { useTheme } from '../theme';
 /**
  * Photo of the week: moderator tools (TEST MODE, on this phone only). Open with
  * roadlesstravelled://spotlight-admin. Pick an approved post whose author asked for it and
- * confirmed the rights, for this week, for its region or for everyone; take a pick down; preview
- * what the Home hero shows for each region. Nothing is published.
+ * confirmed the rights, for everyone's Home this week or for its region; take a pick down; preview
+ * what the Home hero shows for each region. Which photos are offered, and in what order, is the one
+ * rule WHO_PICKS in core/spotlight.ts. Nothing is published.
  */
 export default function SpotlightAdmin() {
   const t = useTheme();
@@ -67,16 +68,16 @@ export default function SpotlightAdmin() {
       </Card>
 
       <Card style={{ gap: 10 }}>
-        <T variant="eyebrow">Can be featured</T>
+        <T variant="eyebrow">{S.WHO_PICKS === 'we-pick-from-loved' && !view?.eligible.some((p) => p.loved) ? 'Pick from these (none loved yet)' : RULE[S.WHO_PICKS]}</T>
         {view?.eligible.length ? view.eligible.map((p) => {
           const r = S.postRegion(p);
           return (
             <View key={p.id} style={{ gap: 6, borderBottomWidth: 1, borderColor: t.border, paddingBottom: 8 }}>
               <T style={{ fontWeight: '800' }}>{p.place.name}</T>
-              <T variant="small" color={t.muted}>{p.authorName} · {r?.name ?? 'No region'} · “{p.caption.slice(0, 80)}”</T>
+              <T variant="small" color={t.muted}>{p.authorName} · {r?.name ?? 'No region'}{p.loved ? ` · loved by ${p.loved}` : ''} · “{p.caption.slice(0, 80)}”</T>
               <Row gap={8} style={{ flexWrap: 'wrap' }}>
-                {r ? <Button title={`This week: ${r.name}`} icon="star-outline" size="sm" disabled={!mod} onPress={() => run(() => selectForWeek(p.id, r.id), `Photo of the week for ${r.name}`)} /> : null}
-                <Button title="This week: everyone" icon="globe-outline" size="sm" kind="secondary" disabled={!mod} onPress={() => run(() => selectForWeek(p.id, 'global'), 'Photo of the week for everyone')} />
+                <Button title="This week: everyone" icon="star-outline" size="sm" disabled={!mod} onPress={() => run(() => selectForWeek(p.id, 'global'), 'On everyone’s Home until Sunday')} />
+                {r ? <Button title={`Only ${r.name}`} icon="map-outline" size="sm" kind="secondary" disabled={!mod} onPress={() => run(() => selectForWeek(p.id, r.id), `Photo of the week for ${r.name}`)} /> : null}
               </Row>
             </View>
           );
@@ -95,4 +96,5 @@ export default function SpotlightAdmin() {
   );
 }
 
+const RULE: Record<S.WhoPicks, string> = { 'we-pick': 'Pick from these', 'we-pick-from-loved': 'Pick from the most loved', 'most-loved': 'The most loved takes the week' };
 const scopeLabel = (sc: S.Scope) => sc === 'global' ? 'Everyone' : sc.startsWith('country:') ? S.COUNTRIES[sc.slice(8)] ?? sc : S.SPOTLIGHT_REGIONS.find((r) => r.id === sc)?.name ?? sc;

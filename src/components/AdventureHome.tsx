@@ -7,8 +7,10 @@ import { Linking, Pressable, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { PAPER } from '../core/bigType';
 import { Place, PlaceKind } from '../core/places';
+import { personOf } from '../core/feedWords';
 import { Spotlight, whereLine } from '../core/spotlight';
 import { directionsTo } from '../services/placeActions';
+import { photoFailed } from '../services/spotlight';
 import { useTheme } from '../theme';
 import { BrandLockup } from './brand';
 import { usePanelBottom } from './tabBar';
@@ -37,16 +39,18 @@ export function AdventureHome({ photo, autoLine, onOpenMap, onPlace }: {
   useEffect(() => { trace('home-shown'); }, []);
   const [wordsH, setWordsH] = useState(220);
   const place = photo ? spotlightPlace(photo) : null;
-  const member = photo?.kind === 'member', by = photo ? (member ? photo.sharedBy ?? photo.author : photo.author) : '';
+  const member = photo?.kind === 'member', by = photo ? (member ? `${personOf(photo.sharedBy ?? photo.author)}${photo.pretend ? ' (made\u2011up)' : ''}` : photo.author) : '';
+  // somebody who shared one of the app's own photos didn't take it: the photographer is named under them
+  const did = member && photo!.author !== photo!.sharedBy ? 'Shared by' : 'Photo by';
   // a member's own photo needs no licence; one of ours keeps its licence and where it came from, in small print
-  const licence = photo && (!member || photo.author !== photo.sharedBy) ? (member ? `${photo.author}, ${photo.licence}` : `${photo.licence}, Wikimedia Commons`) : null;
+  const licence = photo && (!member || photo.author !== photo.sharedBy) ? (member ? `Photo: ${photo.author}, ${photo.licence}` : `${photo.licence}, Wikimedia Commons`) : null;
 
   return (
     <View style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, backgroundColor: t.header, zIndex: 50, elevation: 50 }}>
       <View style={{ height: h, overflow: 'hidden' }}>
         {photo && place ? (
           <Pressable onPress={() => onPlace(place)} accessibilityRole="button" accessibilityLabel={`Photo of the week: ${whereLine(photo.place)}. Opens the place`}>
-            <Image source={photo.asset ?? { uri: photo.uri! }} style={{ width, height: h }} contentFit="cover" cachePolicy="disk" transition={200} />
+            <Image source={photo.asset ?? { uri: photo.uri! }} style={{ width, height: h }} contentFit="cover" cachePolicy="disk" transition={200} onError={() => photoFailed(photo.postId)} />
           </Pressable>
         ) : null}
         <LinearGradient pointerEvents="none" colors={['rgba(0,0,0,0.5)', 'rgba(0,0,0,0)']} style={{ position: 'absolute', left: 0, right: 0, top: 0, height: Math.max(130, h * 0.22) }} />
@@ -78,13 +82,13 @@ export function AdventureHome({ photo, autoLine, onOpenMap, onPlace }: {
               </Pressable>
               <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', justifyContent: 'space-between', columnGap: 12, marginBottom: 12 }}>
                 <Pressable disabled={!photo.link} onPress={() => photo.link && Linking.openURL(photo.link)} accessibilityRole={photo.link ? 'link' : undefined}
-                  accessibilityLabel={`Photo by ${by}${licence ? `. ${licence}` : ''}${photo.link ? '. Opens the photo’s own page' : ''}`}
+                  accessibilityLabel={`${did} ${by}${licence ? `. ${licence}` : ''}${photo.link ? '. Opens the photo’s own page' : ''}`}
                   style={{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 52, flexShrink: 1 }}>
                   {/* only somebody in the app has a picture here: a photographer from outside gets a camera, never a made-up face */}
                   {member ? <Avatar name={by} color={PAPER.bg} size={38} />
                     : <View style={{ width: 38, height: 38, borderRadius: 19, backgroundColor: PAPER.bg, alignItems: 'center', justifyContent: 'center' }}><Ionicons name="camera" size={20} color={PAPER.ink} /></View>}
                   <View style={{ flexShrink: 1 }}>
-                    <T cap={1.5} numberOfLines={2} style={{ color: WHITE, fontSize: 15, lineHeight: 19, fontWeight: '700' }}>{`Photo by ${by}`}</T>
+                    <T cap={1.5} numberOfLines={2} style={{ color: WHITE, fontSize: 15, lineHeight: 19, fontWeight: '700' }}>{`${did} ${by}`}</T>
                     {licence ? <T cap={1.5} numberOfLines={2} style={{ color: WHITE, fontSize: 12, lineHeight: 16 }}>{licence}</T> : null}
                   </View>
                 </Pressable>
