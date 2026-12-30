@@ -53,7 +53,15 @@ d = sqlite3.connect(sys.argv[1]); t = int(sys.argv[3])
 if sys.argv[2] == 'log':
     r = d.execute("select v from kv where k = 'auto:log'").fetchone()
     print(' '.join(x['e'] for x in (json.loads(r[0]) if r else []) if x['t'] >= t))
-else: print(d.execute("select count(*) from journeys where status != 'recording' and started_at >= ? and distance_m > 1000", (t - 60000,)).fetchone()[0])
+else:
+    from math import cos, radians, hypot
+    n = 0
+    for i, st, a, e, m in d.execute("select id, status, started_at, ended_at, distance_m from journeys where coalesce(ended_at, started_at) >= ? order by started_at", (t,)).fetchall():
+        p = d.execute("select lat, lon from points where journey_id = ? order by seg, t", (i,)).fetchall()
+        far = sum(hypot(y[0] - x[0], (y[1] - x[1]) * cos(radians(x[0]))) * 111195 for x, y in zip(p, p[1:]))
+        n += st != 'recording' and far > 1000
+        print(f"[notice] trip: {st}, began {round((a - t) / 1000)} s after, ended {round((e - t) / 1000) if e else '-'} s after, {len(p)} points, {round(far)} m by its points, {round(m or 0)} m saved", file=sys.stderr)
+    print(n)
 PY
   rm -f "$OUT"/n.db*; }
 logged() { db log "$1" | tr ' ' '\n' | grep -qx "$2"; }
@@ -117,7 +125,8 @@ check "after a trip, the notice may show again" up "$QUIET"
 link auto-recording
 for i in 1 2 3 4 5 6 7 8; do where "^Turn that notice off" > /dev/null && break; adb shell input swipe 540 1700 540 800 300; sleep 1; done
 tap "^Turn that notice off"; sleep 4; shot 2-android-settings; words "Android's settings"
-tap "^(Show notifications|Waiting for your next trip)"; sleep 2; shot 2-android-settings-off; words "Android's settings, after"
+# the switch, not the page's title, which has the notice's name too
+for i in 1 2 3; do case "$(importance)" in 0|NONE|IMPORTANCE_NONE) break;; esac; tap "^Show notifications" || tap "#switch_widget" || note "Android's switch wasn't found"; sleep 3; done; shot 2-android-settings-off; words "Android's settings, after"
 check "turned off with the app's own button" turned_off
 home; park 20
 check "turned off: the notice is gone" not up "$QUIET"

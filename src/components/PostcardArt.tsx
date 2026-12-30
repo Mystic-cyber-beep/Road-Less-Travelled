@@ -1,4 +1,4 @@
-import React, { Ref } from 'react';
+import React, { Ref, useId } from 'react';
 import Svg, { Circle, ClipPath, Defs, Ellipse, G, Image, Line, LinearGradient, Path, Rect, Stop, Text } from 'react-native-svg';
 import { CARD_W, CREDIT, MapSize, PHOTO, STAMP, SceneId, StampMap, StampView, cardHeight, fitHand, fitName, onStamp, ringLetters, softLine, stampEdge, textWidth } from '../core/postcard';
 import type { LonLat } from '../core/geo';
@@ -9,6 +9,9 @@ import { BIG_FONT } from '../theme';
  * picture to send ("Let's go"). Everywhere else in the app shows components/Postcard.tsx, made with these. The card is the same in every look; only its stamp is printed in the colours the app is wearing.
  */
 export const INK = '#2A1410', PAPER_WHITE = '#FFFDF8', RED = '#C2411F', SEA = '#123B45', SAND = '#FFF0DC', SUN = '#FFC24A';
+
+/** Names inside a drawing are its own: two cards must never share one, or one can lose its edges. */
+const useUid = () => `pc${useId().replace(/[^\w]/g, '')}`;
 
 export type StampLook = 'red' | 'gulf' | 'dark';
 const STAMPS: Record<StampLook, { land: string; wood: string; sea: string; road: string; way: string; pin: string; dot: string; hill: string; sun: string }> = {
@@ -26,21 +29,21 @@ export interface PostcardArtProps {
   width: number; onPhoto?: () => void; onPhotoFailed?: () => void; drawing?: Ref<Svg>;
 }
 export function PostcardArt({ look, name, line, credit, photo, scene, stamp, width, onPhoto, onPhotoFailed, drawing }: PostcardArtProps) {
-  const H = cardHeight(credit.length), { x, y, w, h } = PHOTO, title = fitName(name, w - 104), hand = fitHand(line, w - 130);
+  const uid = useUid(), H = cardHeight(credit.length), { x, y, w, h } = PHOTO, title = fitName(name, w - 104), hand = fitHand(line, w - 130);
   const base = y + h - 56 - hand * 0.32, up = base - hand * 0.82 - 26;
   return (
     <Svg ref={drawing} width={width} height={(width * H) / CARD_W} viewBox={`0 0 ${CARD_W} ${H}`}>
       <Defs>
-        <ClipPath id="pc-photo"><Rect x={x} y={y} width={w} height={h} rx={8} /></ClipPath>
-        <LinearGradient id="pc-shade" x1="0" y1="0" x2="0" y2="1">
+        <ClipPath id={`${uid}-photo`}><Rect x={x} y={y} width={w} height={h} rx={8} /></ClipPath>
+        <LinearGradient id={`${uid}-shade`} x1="0" y1="0" x2="0" y2="1">
           <Stop offset="0" stopColor="#0B1512" stopOpacity={0} /><Stop offset="0.45" stopColor="#0B1512" stopOpacity={0.3} /><Stop offset="1" stopColor="#0B1512" stopOpacity={0.8} />
         </LinearGradient>
       </Defs>
       <Rect x={0} y={0} width={CARD_W} height={H} fill={PAPER_WHITE} />
-      <G clipPath="url(#pc-photo)">
+      <G clipPath={`url(#${uid}-photo)`}>
         {photo ? <Rect x={x} y={y} width={w} height={h} fill={SEA} /> : <G transform={`translate(${x} ${y})`}><CardScene id={scene} /></G>}
         {photo ? <Image href={(typeof photo === 'number' ? photo : { uri: photo }) as any} x={x} y={y} width={w} height={h} preserveAspectRatio="xMidYMid slice" onLoad={onPhoto} {...({ onError: onPhotoFailed } as object)} /> : null}
-        <Rect x={x} y={y + h * 0.36} width={w} height={h * 0.64} fill="url(#pc-shade)" />
+        <Rect x={x} y={y + h * 0.36} width={w} height={h * 0.64} fill={`url(#${uid}-shade)`} />
       </G>
       {title.lines.map((l, i) => (
         <Text key={i} x={x + 52} y={up - (title.lines.length - 1 - i) * title.size * 0.98} fontFamily={BIG_FONT} fontSize={title.size} fill="#FFFFFF">{l}</Text>
@@ -79,13 +82,13 @@ export function MapArt({ look, stamp, size = STAMP }: { look: StampLook; stamp: 
 }
 /** The postage stamp, 250 by 304 inside a punched edge of 24: the place's own map, or a drawn sun. */
 export function StampArt({ look, stamp, edge = PAPER_WHITE }: { look: StampLook; stamp: MapDrawing | null; /** its own paper: a shade darker where it is stuck on white */ edge?: string }) {
-  const { w, h } = STAMP, c = STAMPS[look];
+  const { w, h } = STAMP, c = STAMPS[look], uid = useUid();
   return (
     <G>
       <Path d={EDGE} transform="translate(-20 -16)" fill="#000000" opacity={0.28} />
       <Path d={EDGE} transform="translate(-24 -24)" fill={edge} />
-      <Defs><ClipPath id="pc-stamp"><Rect x={0} y={0} width={w} height={h} /></ClipPath></Defs>
-      <G clipPath="url(#pc-stamp)">
+      <Defs><ClipPath id={`${uid}-stamp`}><Rect x={0} y={0} width={w} height={h} /></ClipPath></Defs>
+      <G clipPath={`url(#${uid}-stamp)`}>
         {stamp ? <MapArt look={look} stamp={stamp} /> : (
           <>
             <Rect x={0} y={0} width={w} height={h} fill={c.land} />
@@ -145,12 +148,12 @@ const House = ({ x, w, h, c, roof }: { x: number; w: number; h: number; c: strin
 
 /** When there is no photo: a big, plain, happy drawing of the kind of outing it is. */
 export function CardScene({ id }: { id: SceneId }) {
-  const w = PHOTO.w, h = PHOTO.h, sky = id === 'lake' ? ['#FFD79A', '#F58A5B'] : id === 'park' ? ['#BFE6E2', '#FFE9B8'] : id === 'coffee' ? ['#FFE2B0', '#F6A56B'] : ['#FFC98A', '#F0714B'];
+  const uid = useUid(), w = PHOTO.w, h = PHOTO.h, sky = id === 'lake' ? ['#FFD79A', '#F58A5B'] : id === 'park' ? ['#BFE6E2', '#FFE9B8'] : id === 'coffee' ? ['#FFE2B0', '#F6A56B'] : ['#FFC98A', '#F0714B'];
   const sun = (x: number, y: number, r: number) => <><Circle cx={x} cy={y} r={r * 1.5} fill="#FFF3CF" opacity={0.3} /><Circle cx={x} cy={y} r={r} fill="#FFF3CF" /></>;
   return (
     <G>
-      <Defs><LinearGradient id={`pc-sky-${id}`} x1="0" y1="0" x2="0" y2="1"><Stop offset="0" stopColor={sky[0]} /><Stop offset="0.7" stopColor={sky[1]} /></LinearGradient></Defs>
-      <Rect x={0} y={0} width={w} height={h} fill={`url(#pc-sky-${id})`} />
+      <Defs><LinearGradient id={`${uid}-sky`} x1="0" y1="0" x2="0" y2="1"><Stop offset="0" stopColor={sky[0]} /><Stop offset="0.7" stopColor={sky[1]} /></LinearGradient></Defs>
+      <Rect x={0} y={0} width={w} height={h} fill={`url(#${uid}-sky)`} />
       {id === 'street' ? (
         <>
           {sun(700, 170, 88)}

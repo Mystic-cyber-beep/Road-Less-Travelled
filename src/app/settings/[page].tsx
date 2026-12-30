@@ -1,9 +1,9 @@
 import { Ionicons } from '@expo/vector-icons';
-import { Image } from 'expo-image';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import React, { ReactNode, useEffect, useState } from 'react';
 import { Alert, Linking, Platform, Pressable, ScrollView, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { BigFigure } from '../../components/LittleScene';
 import { DayNight, MapChips } from '../../components/PosterPicker';
 import { BrandLockup, ScreenHeader, StatusShield } from '../../components/brand';
 import { Avatar, BigRow, Button, Chip, Input, ListItem, Row, Section, SquareButton, T, ToggleRow } from '../../components/ui';
@@ -11,14 +11,14 @@ import { LEGAL } from '../../config/legal';
 import { SHOW } from '../../config/release';
 import { Figure, WHO, WHO_LABEL, personId } from '../../core/figure';
 import { NAV_NAME, NavApp } from '../../core/navApps';
-import { Marker, WALKERS } from '../../core/vehicleMarkers';
+import { WALKERS } from '../../core/vehicleMarkers';
 import { autoTrackLabel } from '../../services/autoTrack';
 import { saveMe, savePrefs } from '../../services/bootstrap';
 import { appBuildLabel } from '../../services/buildInfo';
-import { bigOf, useBigFigure } from '../../services/figures';
 import { setLook, useLook } from '../../services/mapLook';
 import { phone, setNavApp, useNavPref } from '../../services/navigation';
 import { photoStats } from '../../services/placeGallery';
+import { firstsOn, setFirsts } from '../../services/smallSteps';
 import { disableSteps, enableSteps, stepsEnabled } from '../../services/steps';
 import { useApp } from '../../state/store';
 import { BIG_FONT, PALETTES, PaletteId, ROAD_COLORS, colorName, themeFor, useTheme } from '../../theme';
@@ -42,7 +42,7 @@ const PAGES = {
   look: ['My look', Look],
   recording: ['Recording', Recording],
   family: ['Family and sharing', Family],
-  maps: ['Maps and distances', Maps],
+  map: ['Maps and distances', Maps],
   privacy: ['Privacy and backup', Privacy],
   help: ['Help', Help],
 } as const satisfies Record<string, readonly [string, () => ReactNode]>;
@@ -64,13 +64,6 @@ function Colours({ id, tall }: { id: PaletteId; tall?: boolean }) {
   );
 }
 
-/** Somebody standing, seen from the front, as on Profile. */
-function Person({ marker }: { marker: Exclude<Marker, 'dot'> }) {
-  useBigFigure(marker);
-  const art = bigOf(marker)?.[0];
-  return <View style={{ width: 110, height: 128, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>{art ? <Image source={art} style={{ width: 160, height: 160 }} contentFit="contain" /> : null}</View>;
-}
-
 function Look() {
   const t = useTheme(), me = useApp((s) => s.me), palette = useApp((s) => s.palette), look = useLook();
   const [name, setName] = useState(me.name), [more, setMore] = useState(!BOLD.includes(palette)); // the one you have is always in sight
@@ -85,7 +78,7 @@ function Look() {
           return (
             <Pressable key={who} testID={`figure-${who}`} onPress={() => { setLook({ figure: f, walk: carry }).catch(() => {}); }} accessibilityRole="radio" accessibilityState={{ selected: on }} accessibilityLabel={WHO_LABEL[who]}
               style={{ flex: 1, alignItems: 'center', paddingVertical: 12, borderRadius: 20, borderWidth: 3, borderColor: on ? t.text : 'transparent', backgroundColor: t.cardAlt }}>
-              <Person marker={personId(f, carry)} />
+              <View style={{ width: 110, height: 128, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}><BigFigure marker={personId(f, carry)} size={168} /></View>
             </Pressable>
           );
         })}
@@ -118,6 +111,8 @@ function Look() {
 
 function Recording() {
   const autoTrack = useApp((s) => s.autoTrack), [steps, setSteps] = useState(false);
+  const [firsts, setFirstsOn] = useState(true);
+  useFocusEffect(React.useCallback(() => { firstsOn().then(setFirstsOn).catch(() => {}); }, []));
   useEffect(() => { stepsEnabled().then(setSteps).catch(() => {}); }, []);
   return (
     <>
@@ -133,6 +128,9 @@ function Recording() {
               if (!r.ok) Alert.alert('Step counting', r.reason ?? 'Not available on this phone.');
               setSteps(r.ok);
             }} />
+      <ListItem icon="footsteps" title="Your circle" subtitle="Watch the ground you’ve covered grow. Only you see it." onPress={() => router.push('/circle')} />
+      <ToggleRow icon="sunny-outline" title="First times" subtitle="A quiet card, once, when you do something for the first time. Stays on this phone. No reminders." value={firsts}
+        onChange={(v) => { setFirstsOn(v); setFirsts(v).catch(() => {}); }} />
     </>
   );
 }

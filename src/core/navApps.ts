@@ -18,6 +18,8 @@ export interface NavTrip {
   arrival?: string;
   /** which place it is (placeGallery's placeParam), so its own photo can welcome them: the same */
   place?: string;
+  /** a person is there, not a place: nothing is offered on reaching them */
+  person?: boolean;
 }
 export interface NavPhone { os: string; version: number }
 

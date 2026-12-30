@@ -1,3 +1,4 @@
+import { isShut } from '../../services/closures';
 import { Ionicons } from '@expo/vector-icons';
 import { router, useLocalSearchParams } from 'expo-router';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
@@ -11,7 +12,7 @@ import { EndSheet } from '../../components/PlanEndsPicker';
 import { Button, Card, Row, T } from '../../components/ui';
 import { LonLat } from '../../core/geo';
 import { fmtBudget, fmtDuration } from '../../core/outings';
-import { BoardPlan, chooseStart, pinLabel } from '../../core/pins';
+import { pinAsPlace, BoardPlan, chooseStart, pinLabel } from '../../core/pins';
 import { PLACE_KINDS } from '../../core/places';
 import { getHere } from '../../services/exploreActions';
 import { saveOuting } from '../../services/outings';
@@ -64,7 +65,8 @@ export default function PlanFromBoard() {
   useEffect(() => { if (located && board && pins.length && !start) { const c = chooseStart(board, pins, here); if (c) setStart(c); } }, [board?.id, pins.length, here, located]);
   useEffect(() => { setPlan(null); setDays(null); }, [minutes, chosen, start, extra, finish, mode, travel]);
   if (!board) return <View style={{ flex: 1, backgroundColor: t.bg }} />;
-  const sel = chosen ?? new Set(pins.map((p) => p.id));
+  // a pin whose place is shut stays on the board, but it isn't planned unless you put it back yourself
+  const shut = new Set(pins.filter((p) => isShut(pinAsPlace(p))).map((p) => p.id)), sel = chosen ?? new Set(pins.filter((p) => !shut.has(p.id)).map((p) => p.id));
   const toggle = (pid: string) => { const n = new Set(sel); if (n.has(pid)) n.delete(pid); else n.add(pid); setChosen(n); };
 
   const run = async () => {
@@ -151,7 +153,7 @@ export default function PlanFromBoard() {
             {pins.map((p) => {
               const on = sel.has(p.id);
               return (
-                <Pressable key={p.id} onPress={() => toggle(p.id)} accessibilityRole="checkbox" accessibilityState={{ checked: on }} accessibilityLabel={pinLabel(p)} style={{ width: col, gap: 4, opacity: on ? 1 : 0.45 }}>
+                <Pressable key={p.id} onPress={() => toggle(p.id)} accessibilityRole="checkbox" accessibilityState={{ checked: on }} accessibilityLabel={`${pinLabel(p)}${shut.has(p.id) ? '. Closed for now' : ''}`} style={{ width: col, gap: 4, opacity: on ? 1 : 0.45 }}>
                   <View>
                     <PinThumb pin={p} size={col} />
                     <View style={{ position: 'absolute', top: 4, right: 4, width: 22, height: 22, borderRadius: 11, backgroundColor: on ? t.cta : '#000000AA', alignItems: 'center', justifyContent: 'center' }}>
@@ -159,6 +161,7 @@ export default function PlanFromBoard() {
                     </View>
                   </View>
                   <T variant="small" numberOfLines={2} style={{ fontSize: 11.5, lineHeight: 14 }}>{pinLabel(p)}</T>
+                  {shut.has(p.id) ? <T variant="small" color={t.accentText} style={{ fontWeight: '800' }}>Closed for now</T> : null}
                 </Pressable>
               );
             })}

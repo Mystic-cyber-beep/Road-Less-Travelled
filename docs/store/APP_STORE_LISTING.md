@@ -29,7 +29,7 @@ Support and privacy policy: the published pages. Marketing link: leave blank.
 
 ## Notes for the reviewer (paste into App Review)
 - Location "Always" keeps a drive or walk recording with the screen off or a maps app in front, and allows optional
-  automatic recording, which is off until turned on in Profile › Automatic recording. The app explains this before the
+  automatic recording, which is off until turned on in Profile › Recording › Automatic recording. The app explains this before the
   system asks. The map works with "While Using"; recording asks for "Always".
 - iOS shows its location indicator while recording.
 - No account is needed. Backup and family groups use an optional email account.

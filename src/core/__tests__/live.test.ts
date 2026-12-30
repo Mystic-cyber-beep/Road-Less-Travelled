@@ -42,7 +42,7 @@ describe('Take me to them', () => {
     const raw = goTo(mem(), ses(), now);
     expect(raw).toMatchObject({ ok: true, from: 'position' });
     expect((raw as any).warn).toMatch(/bridge/);
-    const access = { lat: -34.921, lon: 138.601, name: null, note: 'Under the bridge, use the service road', at: now - 5 * min };
+    const access = { lat: -34.921, lon: 138.601, name: null, note: 'On the service road', at: now - 5 * min };
     expect(goTo(mem({ access }), ses(), now)).toMatchObject({ ok: true, from: 'access', warn: null, pin: access });
     // they drove off again: the old pin is no longer where they are
     expect(goTo(mem({ access, pos: pos({ moving: true }) }), ses(), now)).toMatchObject({ ok: false });

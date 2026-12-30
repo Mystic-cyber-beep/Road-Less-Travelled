@@ -1,11 +1,15 @@
-import { driveWords, firstLine, mixed, needsBoat, waterBetween } from '../core/closer';
+import { driveWords, easeOf, effort, firstLine, footMin, hoursSaid, mixed, needsBoat, walkWords, waterBetween } from '../core/closer';
 import { BBox, LonLat, decodePolyline, haversine, projectToSegment } from '../core/geo';
 import { needs4wd } from '../core/gemFit';
+import { sunsetAfter } from '../core/headBack';
+import { dayState, openOnArrival } from '../core/hours';
 import { DEFAULT_PREFS, cautionsFor, legEstimate } from '../core/outings';
 import { Place, THEMED_KINDS, mergeSamePlaces, whyGo } from '../core/places';
 import { getDb, kvGet, kvSet } from '../data/db';
 import { store } from '../state/store';
-import { asPlace, catalogueIn, visitNote } from './catalogue';
+import { asPlace, catalogueIn, visitNote, visitWalk } from './catalogue';
+import { idsOf } from '../core/canonical';
+import { ownPhotos } from './contributions';
 import { arrivalFor, curatedFor, curatedNear, plannerNote } from './curation';
 import { GalleryPhoto, catalogueGallery, curatedPhoto, fileKey } from './placeGallery';
 import { boxAround } from './places';
@@ -13,15 +17,19 @@ import { loadReports } from './placeReports';
 import { verdictFor } from './recommend';
 
 /**
- * "Closer than you think": checked places near here that aren't on this person's map yet, each with a real, licensed
- * photo of that place. Worked out on the phone from the bundled places and their own recordings: nobody is asked
+ * "Closer than you think": checked places near here that aren't on this person's map yet. The first is the easiest
+ * of them to get to right now; then those with a real, licensed photo, nearest first. Worked out on the phone from the bundled places and their own recordings: nobody is asked
  * where they are, and nothing about where they have or haven't been leaves the phone.
  */
 export interface Closer {
-  place: Place; min: number; when: string; line: string; photo: GalleryPhoto;
+  place: Place; min: number; when: string; line: string; /** null: nobody has a photo we may use yet, so it is drawn from the map (components/PlacePicture) */ photo: GalleryPhoto | null;
   /** what to know before setting out */
   notes: string[];
   arrival: string | null;
+  /** minutes on foot, when it is a short walk */
+  foot: number | null;
+  /** how easy it is, where somebody has checked: "Free", "Open now"; and the two that count against it, a fee and the dark */
+  easy: string[];
 }
 export interface CloserAnswer { list: Closer[]; /** checked places near here already on their map, or said to be */ been: number; /** nothing was within `NEAR_MIN`, so these are the nearest further out */ further: boolean }
 
@@ -86,33 +94,47 @@ export async function beenNear(here: LonLat, places: Place[]): Promise<(p: Place
 /** The photo that would lead: one we already hold the licence and author for. Nobody is asked for another. */
 export const photoOf = (p: Place): GalleryPhoto | null => curatedPhoto(p) ?? catalogueGallery(p)[0] ?? null;
 
-export async function closerPlaces(here: LonLat): Promise<CloserAnswer> {
+export async function closerPlaces(here: LonLat, now = Date.now()): Promise<CloserAnswer> {
   await loadReports().catch(() => []);
   const km = 110, box = boxAround(here, km);
   const pool = mergeSamePlaces([...curatedNear(here, km), ...catalogueIn(box).map(asPlace)].filter((p) => p.name && !p.route && !THEMED_KINDS.includes(p.kind)), haversine);
   const fourWd = store.get().settings.allow4wd;
-  const good: (Closer & { kind: string })[] = [];
+  const good: (Closer & { kind: string; effort: number })[] = [], mine = await ownPhotos().catch(() => []);
   for (const p of pool) {
     // where they are standing is no discovery, and the sea is not a road
-    if (haversine(here, p.lonlat) < 700 || waterBetween(here, p.lonlat)) continue;
-    const own = arrivalFor(p), min = legEstimate(here, own?.lonlat ?? p.lonlat).min;
+    if (haversine(here, p.lonlat) < hitOf(p) || waterBetween(here, p.lonlat)) continue;
+    const way = arrivalFor(p), min = legEstimate(here, way?.lonlat ?? p.lonlat).min;
     // only ones somebody has read up on for the app: a name and a type is no reason to send anyone
     if (min > FAR_MIN || verdictFor(p) !== 'verified') continue;
-    const photo = photoOf(p);
-    if (!photo) continue;
+    const own = photoOf(p) ? null : mine.find((c) => idsOf(p).includes(c.placeId));
+    const photo: GalleryPhoto | null = photoOf(p) ?? (own ? { key: own.id, uri: own.local, credit: `Photo: ${own.creditName}, kept on this phone`, short: `© ${own.creditName}` } : null);
     const cur = curatedFor(p), note = cur ? plannerNote(cur) : null, access = note?.access ?? visitNote(p) ?? p.info.access;
-    if (needsBoat(`${access ?? ''} ${p.info.description ?? ''}`) || (!fourWd && (needs4wd(access) || own?.vehicle === '4wd'))) continue;
+    if (needsBoat(`${access ?? ''} ${p.info.description ?? ''}`) || (!fourWd && (needs4wd(access) || way?.vehicle === '4wd'))) continue;
     const notes = [access, note?.walk && `The walk: ${note.walk}`, ...cautionsFor(p, DEFAULT_PREFS)].filter((x): x is string => !!x && x !== `Access: ${access}`);
-    good.push({ place: p, kind: p.kind, min, when: driveWords(min), line: firstLine(cur?.curation.why ?? p.info.description ?? whyGo(p)), photo, notes: [...new Set(notes)].slice(0, 4), arrival: own?.label ?? null });
+    // what they'd find, setting out now. Somewhere that will be shut is no place to send anyone
+    const foot = footMin(haversine(here, way?.lonlat ?? p.lonlat)), there = now + (foot ?? min) * 60_000;
+    const told = [access, note?.walk, p.info.description].filter(Boolean).join('. '), hours = p.info.hours ?? hoursSaid(access) ?? undefined;
+    if (!openOnArrival(hours, new Date(there))) continue;
+    const open = dayState(hours, new Date(there)).state === 'open', sunset = sunsetAfter(p.lonlat, there), stay = visitWalk(p) ?? cur?.curation.walk?.min ?? 0;
+    const dark = !open && (sunset === null || (sunset !== undefined && sunset < there + Math.max(30, stay) * 60_000));
+    const ease = easeOf(told, p.info);
+    if (cur?.curation.walk && cur.curation.walk.grade !== 'easy') ease.flat = false;
+    const easy = [ease.free ? 'Free' : ease.free === false && 'Has a fee', ease.flat && 'Flat', ease.wheels && 'Suits wheelchairs', open && 'Open now', ease.toilets && 'Toilets', dark && 'Best in daylight'].filter((x): x is string => !!x);
+    good.push({ place: p, kind: p.kind, min, foot, easy, effort: effort({ foot, min, ease, walk: stay, open, dark, unsure: p.kind === 'heritage' && !open }), when: foot ? walkWords(foot) : driveWords(min), line: firstLine(cur?.curation.why ?? p.info.description ?? whyGo(p)), photo, notes: [...new Set(notes)].slice(0, 4), arrival: way?.label ?? null });
   }
   const been = await beenNear(here, good.map((g) => g.place));
   const fresh = good.filter((g) => !been(g.place)), close = fresh.filter((g) => g.min <= NEAR_MIN);
   const seen = new Set<string>(), list: Closer[] = [];
-  for (const g of mixed(close.length ? close : fresh)) {
-    const k = fileKey(g.photo.key);
-    if (seen.has(k)) continue; // never one photo for two places
-    seen.add(k);
-    const { kind, ...c } = g;
+  const pick = close.length ? close : fresh;
+  // the one that asks the least goes first, photo or not
+  const first = [...pick].sort((a, b) => a.effort - b.effort || a.min - b.min)[0], rest = pick.filter((x) => x !== first);
+  for (const g of [...(first ? [first] : []), ...mixed(rest.filter((x) => x.photo)), ...mixed(rest.filter((x) => !x.photo))]) {
+    if (g.photo) {
+      const k = fileKey(g.photo.key);
+      if (seen.has(k)) continue; // never one photo for two places
+      seen.add(k);
+    }
+    const { kind, effort: _, ...c } = g;
     list.push(c);
     if (list.length >= (close.length ? 20 : 5)) break;
   }

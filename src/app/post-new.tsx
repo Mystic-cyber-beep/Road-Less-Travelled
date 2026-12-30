@@ -2,7 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import * as ImagePicker from 'expo-image-picker';
 import { router, Stack } from 'expo-router';
 import React, { useEffect, useMemo, useState } from 'react';
-import { Alert, Pressable, ScrollView, View, useWindowDimensions } from 'react-native';
+import { Alert, Image, Pressable, ScrollView, View, useWindowDimensions } from 'react-native';
 import { StatusTag } from '../components/brand';
 import { FeatureChoice, FeatureConsent } from '../components/FeatureConsent';
 import { Measured, PostMap, PostPhoto, postPlace } from '../components/FeedPost';
@@ -71,7 +71,7 @@ export default function NewPost() {
     setPlace(p);
     setRegion(regionForTaggedPlace(p, address));
   };
-  const [photo, setPhoto] = useState<{ uri: string; credit?: string } | null>(null);
+  const [photo, setPhoto] = useState<{ uri: string; credit?: string; ratio?: number } | null>(null);
   const [drafts, setDrafts] = useState<SharedAdventure[]>([]);
   const [route, setRoute] = useState<SharedAdventure | null>(null);
   const [caption, setCaption] = useState('');
@@ -106,7 +106,7 @@ export default function NewPost() {
   }, [q, checked, place, mapped]);
 
   const draft: C.PostDraft | null = place ? {
-    place, caption, ...(photo ? { photo: photo.uri, photoCredit: photo.credit } : {}),
+    place, caption, ...(photo ? { photo: photo.uri, photoCredit: photo.credit, ...(photo.ratio ? { photoRatio: photo.ratio } : {}) } : {}),
     ...(route?.line ? { route: { line: route.line, from: route.start.name, to: route.stops[route.stops.length - 1]?.name ?? route.start.name, km: Math.round(lineKm(route.line)) } } : {}),
     consentPublic, consentRoute, ...(region ? { region } : {}),
   } : null;
@@ -117,7 +117,9 @@ export default function NewPost() {
     const r = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 0.9, exif: false });
     if (r.canceled) return;
     const kept = await keepPhoto(r.assets[0].uri); // re-encoded copy: no location or camera data
-    setPhoto({ uri: kept.local!, credit: `Photo: ${name.trim() || 'the author'}` });
+    // measured from the kept copy, the right way up, so the Feed can show all of it
+    const ratio = await new Promise<number | undefined>((ok) => Image.getSize(kept.local!, (a, b) => ok(b ? a / b : undefined), () => ok(undefined)));
+    setPhoto({ uri: kept.local!, ratio, credit: `Photo: ${name.trim() || 'the author'}` });
   };
 
   const send = async () => {

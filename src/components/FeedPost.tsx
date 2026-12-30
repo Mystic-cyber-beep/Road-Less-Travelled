@@ -1,5 +1,3 @@
-import { ClosedNote } from './ClosedNote';
-import { isShut } from '../services/closures';
 import { Ionicons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
@@ -7,18 +5,16 @@ import React, { ReactNode, useState } from 'react';
 import { Alert, Pressable, View } from 'react-native';
 import Svg, { Circle, Polyline, Text as SvgText } from 'react-native-svg';
 import * as C from '../core/communityPosts';
+import { personOf } from '../core/feedWords';
 import { LonLat } from '../core/geo';
-import { PLACE_KINDS, Place } from '../core/places';
-import { regionLine } from '../core/postRegions';
+import { Place } from '../core/places';
 import { openDirections } from '../services/navigation';
-import { showPlaceOnMap } from '../services/placeActions';
+import { directionsTo } from '../services/placeActions';
 import { act } from '../services/communityTest';
 import { toast } from '../state/store';
 import { fmtKm, radius, useTheme } from '../theme';
-import { StatusTag } from './brand';
 import { PlacePhoto } from './PlacePhoto';
-import { Avatar, Card, Row, T } from './ui';
-import { placeParam } from '../services/placeGallery';
+import { T } from './ui';
 
 export const postPlace = (p: { place: C.PostPlace }): Place => ({ id: p.place.id, kind: p.place.kind === 'area' ? 'scenic' : p.place.kind, name: p.place.name, lonlat: p.place.lonlat, source: 'curated', info: {} });
 
@@ -84,22 +80,24 @@ export function Measured({ estimate, children, style }: { estimate: number; chil
   );
 }
 
-/** "Take me on this adventure": the person's maps app through the route (at most 9 stops on the way), or to the place. */
+/** "Take me there": the person's own maps app, to the place or to the start of the road and along it. */
 export function takeMeThere(post: Pick<C.PostDraft, 'place' | 'route'>) {
   const line = post.route?.line;
   if (!line || line.length < 2) {
-    openDirections(post.place.lonlat, { names: [post.place.name], place: placeParam(postPlace(post)) });
+    directionsTo(postPlace(post)); // a checked car park or entrance, where there is one
     return;
   }
-  const n = Math.min(9, line.length - 2);
+  // from where you are, to the start, then along the road (a maps link takes nine stops at most)
+  const n = Math.min(8, line.length - 2);
   const via = Array.from({ length: n }, (_, i) => line[Math.round(((i + 1) * (line.length - 1)) / (n + 1))]);
-  Alert.alert('Take me on this adventure', `Your maps app will go from ${post.route!.from} to ${post.route!.to} through ${n} points on the author’s route. It picks its own roads between them, so check it follows the way you expect.`, [
-    { text: 'Cancel', style: 'cancel' },
-    { text: 'Continue', onPress: () => { openDirections(line[line.length - 1], { origin: line[0], waypoints: via }); } },
+  Alert.alert('Take me there', `First to ${post.route!.from}, then along the road to ${post.route!.to}. Your maps app picks its own roads between the points, so check it goes the way you expect.`, [
+    { text: 'Not now', style: 'cancel' },
+    { text: 'Continue', onPress: () => { openDirections(line[line.length - 1], { waypoints: [line[0], ...via], names: [post.route!.from, ...via.map((_, i) => `Along the road ${i + 1}`), post.route!.to] }); } },
   ]);
 }
 
-function menu(post: C.FeedPost, who: C.AccountId) {
+/** The three dots: withdraw your own post; report or block someone else's. */
+export function postMenu(post: C.FeedPost, who: C.AccountId) {
   const run = (fn: (s: C.CommunityState) => C.CommunityState, done: string) => act(fn).then(() => toast(done)).catch((e) => Alert.alert('Not done', e.message));
   if (post.mine) {
     Alert.alert('Your post', 'Withdraw it? It disappears from everyone’s feed straight away.', [
@@ -108,80 +106,14 @@ function menu(post: C.FeedPost, who: C.AccountId) {
     ]);
     return;
   }
-  Alert.alert(post.authorName, 'What would you like to do?', [
+  Alert.alert(personOf(post.authorName), 'What would you like to do?', [
     { text: 'Report this post', onPress: () => Alert.alert('Report', 'Why should a moderator look at this?', [
       ...(['private', 'unsafe', 'not_this_place'] as C.ReportReason[]).map((r) => ({ text: C.REPORT_REASONS[r], onPress: () => run((s) => C.report(s, who, post.id, r), 'Reported: hidden for you and sent to a moderator') })),
     ], { cancelable: true }) },
-    { text: `Block ${post.authorName}`, style: 'destructive', onPress: () => run((s) => C.block(s, who, post.authorPublicId), `You won’t see ${post.authorName}’s posts`) },
+    { text: `Block ${personOf(post.authorName)}`, style: 'destructive', onPress: () => run((s) => C.block(s, who, post.authorPublicId), `You won’t see ${personOf(post.authorName)}’s posts`) },
     { text: 'Cancel', style: 'cancel' },
   ]);
 }
 
 /** Opens the post's tips (comments) screen. */
 export const openTips = (post: Pick<C.FeedPost, 'id'>) => router.push({ pathname: '/post-tips', params: { id: post.id } });
-
-/**
- * A post in the community feed: who and when (month only), where (the tagged place and its region),
- * photo, map, story, and what you can do: Like (a heart, appreciation only), Pin, tips, Map, Take me there.
- *
- * `onPin`: TODO(pinboards) the pinboards work wires this to "choose or create a board". Until it is
- * passed, Pin keeps the post in the feed's own Pinned list (the existing private save).
- */
-export function FeedPostCard({ post, who, width, onPin }: { post: C.FeedPost; who: C.AccountId; width: number; onPin?: (post: C.FeedPost) => void }) {
-  const t = useTheme();
-  const run = (fn: (s: C.CommunityState) => C.CommunityState) => act(fn).catch((e) => Alert.alert('Not done', e.message));
-  const pin = () => (onPin ? onPin(post) : run((s) => C.toggleSave(s, who, post.id)));
-  return (
-    <Card style={{ marginHorizontal: 16, padding: 0, overflow: 'hidden' }}>
-      <Row gap={10} style={{ paddingHorizontal: 14, paddingVertical: 12 }}>
-        <Avatar mine={post.mine} name={post.authorName} color={t.primary} size={38} />
-        <View style={{ flex: 1, minWidth: 0 }}>
-          <Row gap={6} style={{ flexWrap: 'wrap' }}>
-            <T style={{ fontWeight: '800', flexShrink: 1 }} numberOfLines={1}>{post.authorName}{post.mine ? ' · you' : ''}</T>
-            {post.test ? <StatusTag kind="test" label="Test post" /> : null}
-          </Row>
-          <Pressable onPress={() => showPlaceOnMap(postPlace(post))} hitSlop={{ top: 4, bottom: 6 }} accessibilityRole="button" accessibilityLabel={`Show ${post.place.name} on the map. ${regionLine(post.region)}`}>
-            <Row gap={4}>
-              <Ionicons name="location" size={13} color={C.postKindInfo(post.place.kind).color} />
-              <T variant="small" color={t.muted} style={{ flex: 1 }} numberOfLines={2}>{regionLine(post.region)} · {post.month}</T>
-            </Row>
-          </Pressable>
-        </View>
-        <Pressable onPress={() => menu(post, who)} accessibilityRole="button" accessibilityLabel="More: report, block or withdraw" style={{ width: 44, height: 44, marginRight: -10, alignItems: 'center', justifyContent: 'center' }}>
-          <Ionicons name="ellipsis-horizontal" size={22} color={t.muted} />
-        </Pressable>
-      </Row>
-      <Measured estimate={width - 32}>
-        {(w) => (
-          <View style={{ gap: 2 }}>
-            <PostPhoto post={post} width={w} square creditInset />
-            {post.route || !post.photo ? <View style={{ paddingHorizontal: post.photo ? 14 : 0, paddingTop: post.photo ? 10 : 0 }}><PostMap post={post} width={post.photo ? w - 28 : w} square={!post.photo} /></View> : null}
-          </View>
-        )}
-      </Measured>
-      <View style={{ paddingHorizontal: 14, paddingTop: 10, paddingBottom: 14, gap: 10 }}>
-        <Row gap={14} style={{ flexWrap: 'wrap', rowGap: 0, marginVertical: -8 }}>
-          <Action icon={post.appreciated ? 'heart' : 'heart-outline'} label={post.appreciations ? String(post.appreciations) : 'Like'} color={post.appreciated ? '#C0577A' : undefined}
-            a11y={post.mine ? `${post.appreciations} likes on your post` : post.appreciated ? 'Unlike' : 'Like'}
-            onPress={() => !post.mine && run((s) => C.toggleAppreciate(s, who, post.id))} />
-          <Action icon={post.saved ? 'bookmark' : 'bookmark-outline'} label={post.saved ? 'Pinned' : 'Pin'} a11y={post.saved ? 'Pinned: tap to unpin' : 'Pin'} onPress={pin} />
-          <Action icon="chatbubble-outline" label={post.tips === 1 ? '1 tip' : post.tips ? `${post.tips} tips` : 'Tips'} a11y={`Tips: ${post.tips}`} onPress={() => openTips(post)} />
-          <Action icon="map-outline" label="Map" onPress={() => showPlaceOnMap(postPlace(post))} />
-          {isShut(postPlace(post)) ? null : <Action icon="navigate-outline" label={post.route ? 'Take me on this' : 'Take me there'} onPress={() => takeMeThere(post)} />}
-        </Row>
-        <T><T style={{ fontWeight: '800' }}>{post.place.name} </T>{post.caption}</T>
-        <ClosedNote place={postPlace(post)} />
-        <T variant="small" color={t.muted}>{C.postKindInfo(post.place.kind).label}{!post.photo ? ' · no photo yet, map only' : ''}</T>
-      </View>
-    </Card>
-  );
-}
-
-function Action({ icon, label, onPress, color, a11y }: { icon: any; label: string; onPress: () => void; color?: string; a11y?: string }) {
-  const t = useTheme();
-  return (
-    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={a11y ?? label} style={{ minHeight: 44, minWidth: 44, justifyContent: 'center' }}>
-      <Row gap={5}><Ionicons name={icon} size={20} color={color ?? t.text} /><T variant="small" style={{ fontWeight: '700' }}>{label}</T></Row>
-    </Pressable>
-  );
-}

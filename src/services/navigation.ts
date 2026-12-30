@@ -45,7 +45,7 @@ export async function takeMeInApp(remember: boolean): Promise<void> {
   inApp(a.trip);
 }
 function inApp(t: NavTrip) {
-  (require('expo-router') as typeof import('expo-router')).router.push({ pathname: '/nav/preview', params: { lon: String(t.to[0]), lat: String(t.to[1]), name: t.names?.[t.names.length - 1] ?? '', ...(t.walk ? { walk: '1' } : {}), ...(t.arrival ? { arrival: t.arrival } : {}), ...(t.place ? { place: t.place } : {}) } });
+  (require('expo-router') as typeof import('expo-router')).router.push({ pathname: '/nav/preview', params: { lon: String(t.to[0]), lat: String(t.to[1]), name: t.names?.[t.names.length - 1] ?? '', ...(t.person ? { person: '1' } : {}), ...(t.walk ? { walk: '1' } : {}), ...(t.arrival ? { arrival: t.arrival } : {}), ...(t.place ? { place: t.place } : {}) } });
 }
 
 /**
@@ -81,7 +81,7 @@ export async function chooseNav(app: NavApp, remember: boolean): Promise<void> {
   const a = ask;
   if (!a) return;
   closeNav();
-  if (!(await go(app, a.trip, a.choices)) || !remember) return; // an app that isn't here is never remembered
+  if (!(await go(app, a.trip, a.choices, false, a.own)) || !remember) return; // an app that isn't here is never remembered
   // Google and Apple do walks too, so one answer covers both; Waze says nothing about walking
   if (a.own) pref = { ...pref, own: false };
   pref = a.trip.walk ? { ...pref, walk: app } : { ...pref, drive: app, ...(app === 'waze' || pref.walk ? {} : { walk: app }) };
@@ -99,10 +99,11 @@ export async function openAnyway(app: NavApp): Promise<void> {
   if (a) await go(app, a.trip, a.choices, true);
 }
 
-async function go(app: NavApp, trip: NavTrip, choices: NavApp[], sure = false): Promise<boolean> {
+/** `own`: directions in this app were on the list too, so whatever is remembered is instead of them. */
+async function go(app: NavApp, trip: NavTrip, choices: NavApp[], sure = false, own?: boolean): Promise<boolean> {
   // Google's and Apple's links always lead to a working map, even without the app. Waze's web page doesn't give directions on a phone.
   if (app === 'waze' && !sure && !(await Linking.canOpenURL('waze://').catch(() => false))) {
-    ask = { trip, choices: choices.filter((c) => c !== app), legs: null, missing: app }; tell(); return false;
+    ask = { trip, choices: choices.filter((c) => c !== app), legs: null, missing: app, own }; tell(); return false;
   }
   const url = navUrl(app, trip, phone());
   if (!url) { ask = { trip, choices, legs: 0, missing: null }; tell(); return true; }

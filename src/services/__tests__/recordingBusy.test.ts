@@ -31,10 +31,11 @@ const T0 = Date.now() - 3600_000;
 const drive = (n: number, from = 0, t0 = Date.now()) => Array.from({ length: n }, (_, i) => { const [lon, lat] = metres((from + i) * 42, 0); return { timestamp: t0 + (from + i) * 3000, coords: { latitude: lat, longitude: lon, accuracy: 5, speed: 14, heading: 90 } }; });
 /** Another part of the app in the middle of saving something, until told how it ends. */
 function otherSaving() {
-  let end!: (how: 'ok' | 'fails') => void;
+  let end!: (how: 'ok' | 'fails') => void, begun!: () => void;
+  const open = new Promise<void>((r) => { begun = r; });
   const until = new Promise<string>((r) => { end = r; });
-  const done = m.db.inTransaction(async () => { await (await m.db.getDb()).runAsync("INSERT OR REPLACE INTO kv (k, v) VALUES ('other', '1')"); if ((await until) === 'fails') throw new Error('No space left on device'); }).catch(() => {});
-  return { end: async (how: 'ok' | 'fails') => { end(how); await done; await settle(); } };
+  const done = m.db.inTransaction(async () => { await (await m.db.getDb()).runAsync("INSERT OR REPLACE INTO kv (k, v) VALUES ('other', '1')"); begun(); if ((await until) === 'fails') throw new Error('No space left on device'); }).catch(() => {});
+  return { open, end: async (how: 'ok' | 'fails') => { end(how); await done; await settle(150); } };
 }
 /** The app closed and opened again: only what is on the phone counts. */
 const reopen = () => { m = load(); };
@@ -50,7 +51,7 @@ afterAll(() => settle(500));
 describe('something else is saving, and fails, as the trip', () => {
   test('starts: the trip and every point are kept', async () => {
     await m.db.getDb();
-    const other = otherSaving(); await settle();
+    const other = otherSaving(); await other.open;
     expect((await m.tracking.startJourney('driver')).ok).toBe(true);
     const id = m.store.get().recording!.journeyId, fixes = drive(100);
     const first = send(fixes.slice(0, 40));
@@ -67,7 +68,7 @@ describe('something else is saving, and fails, as the trip', () => {
   test('is finished: it stays finished', async () => {
     await m.tracking.startJourney('driver');
     await send(drive(100));
-    const other = otherSaving(); await settle();
+    const other = otherSaving(); await other.open;
     const id = await m.tracking.finishJourney(); // doesn't wait for the other one
     await other.end('fails');
     expect((await one('SELECT status FROM journeys WHERE id = ?', id))?.status).toBe('processing');
@@ -78,13 +79,13 @@ describe('something else is saving, and fails, as the trip', () => {
   test('is paused, and carried on: neither is undone', async () => {
     await m.tracking.startJourney('driver');
     await send(drive(20));
-    let other = otherSaving(); await settle();
+    let other = otherSaving(); await other.open;
     await m.tracking.pauseJourney();
     await other.end('fails');
     reopen();
     expect((await m.tracking.currentRec())?.state).toBe('paused');
     expect((await one('SELECT status FROM journeys'))?.status).toBe('paused');
-    other = otherSaving(); await settle();
+    other = otherSaving(); await other.open;
     await m.tracking.resumeJourney();
     await other.end('fails');
     reopen();
@@ -95,7 +96,7 @@ describe('something else is saving, and fails, as the trip', () => {
   test('is discarded, or finished and another begun: nothing old comes back', async () => {
     await m.tracking.startJourney('driver');
     const old = m.store.get().recording!.journeyId;
-    const other = otherSaving(); await settle();
+    const other = otherSaving(); await other.open;
     await m.tracking.discardJourney();
     await m.tracking.startJourney('passenger');
     const now = m.store.get().recording!.journeyId;

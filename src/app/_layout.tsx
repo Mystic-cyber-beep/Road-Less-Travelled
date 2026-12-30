@@ -1,4 +1,4 @@
-import { NAVIGATION, SHOW } from '../config/release';
+import { LETS_GO, NAVIGATION, SHOW } from '../config/release';
 import { BarlowCondensed_500Medium, BarlowCondensed_700Bold } from '@expo-google-fonts/barlow-condensed';
 import { useFonts } from 'expo-font';
 import { Ionicons } from '@expo/vector-icons';
@@ -143,6 +143,10 @@ function AppStack() {
       <Stack.Screen name="onboarding" options={{ headerShown: false, gestureEnabled: false, ...noPad }} />
       <Stack.Screen name="search" options={{ headerShown: false, presentation: 'modal', animation: 'fade_from_bottom' }} />
       <Stack.Screen name="journey/[id]" options={{ title: 'Journey' }} />
+      <Stack.Screen name="walk/[id]" options={{ headerShown: false, animation: 'fade', ...noPad }} />
+      <Stack.Screen name="left-right/index" options={{ headerShown: false, animation: 'fade', ...noPad }} />
+      <Stack.Screen name="left-right/[id]" options={{ headerShown: false, ...noPad }} />
+      <Stack.Screen name="circle" options={{ headerShown: false, ...noPad }} />
       <Stack.Screen name="discovery/[id]" options={{ title: 'Discovery' }} />
       <Stack.Screen name="account" options={{ title: 'Account & backup' }} />
       <Stack.Screen name="family" options={{ title: 'Family' }} />
@@ -155,7 +159,7 @@ function AppStack() {
       <Stack.Screen name="wanderer" options={{ headerShown: false, ...noPad }} />
       <Stack.Screen name="plan" options={{ title: 'Adventure Planner' }} />
       <Stack.Screen name="insights" options={{ title: 'Exploration insights' }} />
-      <Stack.Screen name="life" options={{ title: 'My life mapped' }} />
+      <Stack.Screen name="life" options={SHOW.today ? { headerShown: false, ...noPad } : { title: 'My life mapped' }} />
       <Stack.Screen name="purposes" options={{ title: 'Trip purposes' }} />
       <Stack.Screen name="memories" options={{ headerShown: false, ...noPad }} />
       <Stack.Screen name="stats" options={{ headerShown: false, ...noPad }} />
@@ -193,19 +197,23 @@ function AppStack() {
       </Stack.Protected>
       <Stack.Protected guard={SHOW.live}>
         <Stack.Screen name="live/index" options={{ title: 'Share live' }} />
-        <Stack.Screen name="live/new" options={{ title: '' }} />
+        <Stack.Screen name="live/new" options={{ title: 'Share live' }} />
         <Stack.Screen name="live/join" options={{ title: 'Invitation' }} />
-        <Stack.Screen name="live/[id]" options={{ title: '' }} />
+        <Stack.Screen name="live/come" options={{ ...noPad, headerShown: false }} />
+        <Stack.Screen name="live/[id]" options={{ title: 'Share live' }} />
         <Stack.Screen name="rlt/live" options={{ headerShown: false }} />
       </Stack.Protected>
       <Stack.Protected guard={SHOW.trips}>
         <Stack.Screen name="trip/index" options={{ title: 'My Trips' }} />
         <Stack.Screen name="trip/[id]" options={{ title: 'Trip' }} />
-        <Stack.Screen name="trip/leg" options={{ title: '' }} />
+        <Stack.Screen name="trip/leg" options={{ title: 'A leg of your trip' }} />
         <Stack.Screen name="trip/stop" options={{ title: 'Stop' }} />
         <Stack.Screen name="trip/film" options={{ title: 'Save as a video' }} />
         <Stack.Screen name="trip/part" options={{ title: 'Part of a journey' }} />
         <Stack.Screen name="trip/play" options={{ headerShown: false, animation: 'fade', ...noPad }} />
+      </Stack.Protected>
+      <Stack.Protected guard={LETS_GO}>
+        <Stack.Screen name="lets-go" options={{ title: 'Let’s go.' }} />
       </Stack.Protected>
       <Stack.Protected guard={SHOW.workReport}>
         <Stack.Screen name="work-report/index" options={{ title: 'Work report' }} />

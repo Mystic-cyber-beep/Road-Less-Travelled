@@ -1,6 +1,6 @@
 import * as fs from 'node:fs';
 import * as path from 'node:path';
-import { clipClock, clipFacts, clipWarning, mediaWords, startsItself } from '../tripVideo';
+import { STUCK_MS, clipClock, clipFacts, clipWarning, clipWatch, mediaWords, startsItself } from '../tripVideo';
 
 /** reads out of memory, and counts how much was read */
 const from = (b: Uint8Array) => { const o = { read: 0, at: async (off: number, n: number) => { const x = b.slice(off, off + n); o.read += x.length; return x; } }; return o; };
@@ -59,4 +59,12 @@ test('words', () => {
   expect([0, 7400, 750_000, 3_723_000].map(clipClock)).toEqual(['0:00', '0:07', '12:30', '1:02:03']);
   expect(mediaWords([])).toBe('');
   expect(mediaWords([{ kind: 'photo' }, { kind: 'video' }, { kind: 'photo' }])).toBe('2 photos, 1 video');
+});
+
+it('a video that should be running and isn’t is noticed after a while, and one that is paused, moving or done never is', () => {
+  const w = clipWatch();
+  expect(w(true, 0, 0)).toBe(false); expect(w(true, 0, STUCK_MS - 1)).toBe(false); expect(w(true, 0, STUCK_MS)).toBe(true); // never started
+  const slow = clipWatch(); for (let i = 0; i < 60; i++) expect(slow(true, i * 0.1, i * 1000)).toBe(false); // slow, but going
+  expect(slow(true, 5.9, 59_000 + STUCK_MS)).toBe(true); // then stopped half way
+  const rest = clipWatch(); rest(true, 2, 0); expect(rest(false, 2, 60_000)).toBe(false); expect(rest(true, 2, 61_000)).toBe(false); // time paused doesn't count
 });

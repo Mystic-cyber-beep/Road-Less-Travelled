@@ -7,6 +7,7 @@ import { PersonSheet } from '../../components/LiveParts';
 import { useDriverLocked } from '../../hooks/useDriverLocked';
 import { liveState, useLive } from '../../services/live';
 import { useNow } from '../../services/liveUi';
+import { LetsGoButton } from '../../components/LetsGoButton';
 import { usePhotoOfTheWeek } from '../../services/spotlight';
 import { PinButton, Sheet } from '../../components/PinButton';
 import { MapRangeSheet, MapRangeSummary } from '../../components/MapRangePicker';
@@ -58,6 +59,7 @@ import { openDirections } from '../../services/navigation';
 import { useMapStyle } from '../../services/mapStyle';
 import { DOTS_FROM } from '../../components/ExploreMap';
 import { MapSky, useOpening, useStems } from '../../components/MapOpening';
+import { roadColor } from '../../core/posterMap';
 import { MapChips } from '../../components/PosterPicker';
 import { Stem } from '../../services/stems';
 import { store, toast, useApp } from '../../state/store';
@@ -195,7 +197,7 @@ export default function ExploreScreen() {
   // photos stand on the map while it is zoomed out; closer in, places are dots
   const [seen, setSeen] = useState<{ center: LonLat; zoom: number } | null>(null);
   const wide = !opening && poster && seen && seen.zoom < DOTS_FROM && seen.zoom > 5.5 && !recording && !driverLocked && !group.length && !wander && (panel.kind === 'none' || panel.kind === 'place') && !showHome;
-  const stemFree = useMemo(() => view ? { ...view.free, top: view.free.top - 26 } : { left: 8, right: width - 8, top: insets.top + 74, bottom: height - bottom - panelH - 20 }, [view, width, height, insets.top, bottom, panelH]);
+  const stemFree = useMemo(() => view ? view.free : { left: 8, right: width - 8, top: insets.top + 74, bottom: height - bottom - panelH - 20 }, [view, width, height, insets.top, bottom, panelH]);
   const stemCam = useMemo(() => (opening ? view!.cam : wide ? { center: seen!.center, zoom: seen!.zoom, bearing: mapState.bearing, pitch: mapState.pitch } : null), [opening, view, wide, seen]);
   const { stems, onGone } = useStems(stemCam, stemFree, discoveries);
   useStatusBar(showHome || (opening ? poster!.look.id !== 'gulf' : ink.night) ? 'light' : 'dark');
@@ -540,7 +542,7 @@ export default function ExploreScreen() {
                 </>
               ) : null}
               {SHOW.posterMaps ? <><T variant="label" style={{ marginTop: 4 }}>Map look</T><MapChips /></> : null}
-              <MapLegend wander={wander} mine={me.color} purpose={viewMode.kind === 'purpose'} />
+              <MapLegend wander={wander} mine={poster ? roadColor(poster.look, me.color) : me.color} purpose={viewMode.kind === 'purpose'} />
             </ScrollView>
           ) : null}
         </View>
@@ -646,6 +648,7 @@ function PlaceAbout({ p, style, onMap, onLeave }: { p: Place; style: StyleProp<V
               ))}
             </Row>
           ) : null}
+          {p.source !== 'community' ? <LetsGoButton place={p} onBefore={onLeave} /> : null}
           <Button title={SHOW.community ? 'Photos · add yours' : 'Photos'} icon="camera-outline" kind="ghost" size="sm" onPress={() => { onLeave?.(); router.push({ pathname: '/place-photos', params: { p: placeParam(p) } }); }} />
         {onMap ? <Button title="Show it on the map" icon="map-outline" kind="ghost" size="sm" onPress={onMap} /> : null}
           <TierLine p={p} />

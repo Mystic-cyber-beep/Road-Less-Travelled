@@ -77,7 +77,7 @@ Closed testing › Testers. Never in this repository, an AI chat or a shared she
 > trips; they stay on your phone unless you make an account to back them up. Town names, maps and road details come
 > from outside map services.
 >
-> If anything's odd: Profile › Reliable recording › Show problem report, read it, then send it to me.
+> If anything's odd: Profile › Recording › Reliable recording › Show problem report, read it, then send it to me.
 
 [LINK] comes from Play Console. It is normally `https://play.google.com/apps/testing/app.roadlesstravelled`.
 **Anyone with the old downloaded app must not uninstall it** to join: that deletes their trips. Leave them out until

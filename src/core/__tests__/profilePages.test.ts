@@ -11,7 +11,7 @@ const HOME: Record<string, Record<string, string>> = {
     'your figure': 'setLook(', 'skin, hair, vehicle and trail': "'/map-look'", 'your picture': "'/picture'", 'your name': 'saveMe({ name', 'road colour': 'saveMe({ color', 'app colours': '<Colours ',
   },
   Recording: {
-    'automatic recording': "'/auto-recording'", 'reliable recording': "'/tracking-help'", 'home screen widgets': 'Home screen widgets', 'trip purposes': "'/purposes'", 'count steps': 'enableSteps(',
+    'automatic recording': "'/auto-recording'", 'reliable recording': "'/tracking-help'", 'home screen widgets': 'Home screen widgets', 'trip purposes': "'/purposes'", 'count steps': 'enableSteps(', 'your circle': "'/circle'", 'first times': 'setFirsts(',
   },
   Family: { family: "'/family'", 'share live': "'/live'", 'share my roads with family': 'shareHistory' },
   Maps: {

@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
-import { router, useLocalSearchParams } from 'expo-router';
+import { router, useLocalSearchParams, useNavigation } from 'expo-router';
 import React, { useEffect, useState } from 'react';
 import { Alert, Pressable, ScrollView, View } from 'react-native';
 import { AdultGate, EyesOnRoad, PreviewNote, SpotDetails, TesterGate, said, sendInvite, useNeedsTester } from '../../components/LiveParts';
@@ -27,6 +27,8 @@ export default function NewLive() {
   const locked = useDriverLocked();
   const s = useLive();
   const recording = useApp((x) => x.recording);
+  const nav = useNavigation();
+  useEffect(() => { nav.setOptions({ title: KIND_LABEL[kind] }); }, [nav, kind]);
   const [len, setLen] = useState(LENGTHS[kind][kind === 'share' ? 0 : 1]);
   const [title, setTitle] = useState('');
   const [pin, setPin] = useState<{ lat: number; lon: number; name: string } | null>(null);
@@ -67,10 +69,7 @@ export default function NewLive() {
   return (
     <View style={{ flex: 1, backgroundColor: t.bg }}>
       <ScrollView contentContainerStyle={{ padding: 16, gap: 16, paddingBottom: 24 }} keyboardShouldPersistTaps="handled">
-        <View style={{ gap: 6 }}>
-          <T variant="display">{KIND_LABEL[kind]}</T>
-          <T>{x.head}</T>
-        </View>
+        <T style={{ fontSize: 17, lineHeight: 24 }}>{x.head}</T>
         <PreviewNote />
         {kind === 'meet' ? (
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>

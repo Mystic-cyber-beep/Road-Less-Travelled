@@ -3,16 +3,20 @@ import { router } from 'expo-router';
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import React, { useEffect, useState } from 'react';
-import { AccessibilityInfo, View, useWindowDimensions } from 'react-native';
+import { AccessibilityInfo, Pressable, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { GuideMap, Sky, useGuidePoster } from '../../components/GuideMap';
 import { useStatusBar } from '../../components/brand';
 import { Button, IconButton, Row, T } from '../../components/ui';
+import { LETS_GO } from '../../config/release';
+import { LonLat, bearing, compassWord } from '../../core/geo';
+import { PLACE_KINDS } from '../../core/places';
+import { contrast } from '../../core/posterMap';
 import { Turn, awayWords, limitWords, noticeWords, turnWords } from '../../core/navigation';
 import { holdAwake } from '../../services/keepAwake';
-import { Guidance, askAgain, canAsk, clock, endGuidance, onPhone, thereWords, useGuidance } from '../../services/guidance';
+import { Guidance, Offer, askAgain, canAsk, clock, endGuidance, offerAt, onPhone, thereWords, useGuidance } from '../../services/guidance';
 import { openDirections } from '../../services/navigation';
-import { heroOf, usePlaceGallery } from '../../services/placeGallery';
+import { heroOf, placeParam, usePlaceGallery } from '../../services/placeGallery';
 import { hasVoice, hush, say, setMuted, useMuted } from '../../services/voice';
 import { fmtDuration, fmtKm, useTheme } from '../../theme';
 
@@ -101,25 +105,61 @@ export default function Guide() {
 }
 const CREAM = '#FFF3DE', DARK = '#3A0E05';
 
-/** The end of the way: the place's own photo when it has one, or its spot on the map. */
+/** The end of the way: the place's own photo when it has one, or its spot on the map; and one thing worth doing there. */
 function MadeIt({ g }: { g: Guidance }) {
   const insets = useSafeAreaInsets(), { height } = useWindowDimensions(), poster = useGuidePoster(g.trip.to), list = usePlaceGallery(g.trip.place), photo = g.trip.place ? heroOf(g.trip.place, list) : null;
   const [failed, setFailed] = useState(false), show = !!photo && !failed, { look } = poster, sky = Math.round(insets.top + height * 0.3), ink = show ? '#FFFFFF' : look.skyText;
-  const end = g.nav.short ? thereWords(g) : g.trip.arrival ? `${g.trip.name}: ${g.trip.arrival}` : g.trip.name;
+  const { trip } = g, short = g.nav.short, end = short ? thereWords(g) : trip.arrival ? `${trip.name}: ${trip.arrival}` : trip.name, offer = offerAt(g, LETS_GO);
+  // whichever the ground is, the offer is what stands out and Done is what doesn't
+  const dark = !show && contrast(look.land, CREAM) > 3;
+  const words = <>
+    <T variant="displayLg" color={ink} cap={1.3} style={{ fontSize: show ? 60 : 56, lineHeight: show ? 64 : 62 }}>You made it.</T>
+    <Row gap={12} style={{ alignItems: 'center' }}>{short && g.fix ? <Toward from={g.fix.lonlat} to={trip.to} color={ink} /> : null}<T variant="h2" color={ink} cap={1.4} style={{ flex: 1 }}>{end}</T></Row>
+  </>;
+  const leave = (then: () => void) => { endGuidance(); then(); };
+  const go = {
+    walk: () => leave(() => router.replace({ pathname: '/nav/preview', params: { lat: String(trip.to[1]), lon: String(trip.to[0]), name: trip.name, walk: '1', now: '1', ...(trip.person ? { person: '1' } : {}), ...(trip.arrival ? { arrival: trip.arrival } : {}), ...(trip.place ? { place: placeParam(trip.place) } : {}) } })),
+    postcard: () => leave(() => router.replace({ pathname: '/lets-go', params: { p: placeParam(trip.place!) } })),
+    photo: () => leave(() => { const [lon, lat] = trip.place?.lonlat ?? trip.to; router.replace({ pathname: '/discovery/[id]', params: { id: 'new', lat: String(lat), lon: String(lon), title: trip.name, ...(trip.place ? { category: PLACE_KINDS[trip.place.kind].discovery } : {}) } }); }),
+  };
   return (
     <View style={{ flex: 1, backgroundColor: show ? '#0B1512' : look.land }}>
       {show ? <>
-        <Image source={photo.asset ?? { uri: photo.uri }} style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} contentFit="cover" cachePolicy="disk" onError={() => setFailed(true)} accessibilityLabel={`Photo of ${g.trip.name}`} />
+        <Image source={photo.asset ?? { uri: photo.uri }} style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} contentFit="cover" cachePolicy="disk" onError={() => setFailed(true)} accessibilityLabel={`Photo of ${trip.name}`} />
         <LinearGradient pointerEvents="none" colors={['#00000066', '#00000000', '#000000D9']} locations={[0, 0.35, 1]} style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} />
       </> : <>
-        <Sky poster={poster} height={sky}><View style={{ paddingTop: insets.top + 16, paddingHorizontal: 22, gap: 4 }}><T variant="displayLg" color={ink} cap={1.3} style={{ fontSize: 56, lineHeight: 62 }}>You made it.</T><T variant="h2" color={ink} cap={1.4}>{end}</T></View></Sky>
-        <View pointerEvents="none"><GuideMap poster={poster} plan={g.plan} to={g.trip.to} walk={!!g.trip.walk} live={{ nav: g.nav, view: g.view, fix: g.fix }} height={height - sky} under={insets.bottom + 90} /></View>
+        <Sky poster={poster} height={sky}><View style={{ paddingTop: insets.top + 16, paddingHorizontal: 22, gap: 4 }}>{words}</View></Sky>
+        <View pointerEvents="none"><GuideMap poster={poster} plan={g.plan} to={trip.to} walk={!!trip.walk} live={{ nav: g.nav, view: g.view, fix: g.fix }} height={height - sky} under={insets.bottom + (offer ? 160 : 90)} /></View>
       </>}
-      <View style={{ position: 'absolute', left: 22, right: 22, bottom: insets.bottom + 18, gap: 8 }}>
-        {show ? <><T variant="displayLg" color={ink} cap={1.3} style={{ fontSize: 60, lineHeight: 64 }}>You made it.</T><T variant="h2" color={ink}>{end}</T></> : null}
-        <Button title="Done" size="lg" kind="paper" onPress={() => { endGuidance(); router.back(); }} />
+      <View style={{ position: 'absolute', left: 22, right: 22, bottom: insets.bottom + 14, gap: 8 }}>
+        {show ? words : null}
+        {offer ? <Button title={OFFER[offer].title} icon={OFFER[offer].icon} size="lg" kind={dark ? 'paper' : 'primary'} onPress={go[offer]} style={{ marginTop: 6 }} /> : null}
+        {offer ? (
+          <Pressable onPress={() => leave(() => router.back())} accessibilityRole="button" accessibilityLabel="Done" style={{ alignSelf: 'center', minHeight: 48, minWidth: 120, justifyContent: 'center', borderRadius: 24, paddingHorizontal: 20, ...(show ? {} : { backgroundColor: dark ? '#00000080' : `${CREAM}E6` }) }}>
+            <T center color={show || dark ? '#FFFFFF' : DARK} style={{ fontWeight: '800', fontSize: 17 }}>Done</T>
+          </Pressable>
+        ) : <Button title="Done" size="lg" kind="paper" onPress={() => leave(() => router.back())} />}
         {show ? <T variant="small" color={ink}>{photo.credit}</T> : null}
       </View>
+    </View>
+  );
+}
+const OFFER: Record<Offer, { title: string; icon: React.ComponentProps<typeof Ionicons>['name'] }> = {
+  walk: { title: 'Walk from here', icon: 'walk' }, postcard: { title: 'Send a postcard', icon: 'mail' }, photo: { title: 'Add a photo', icon: 'image' },
+};
+/** Which way it is from where they stand, turning with the phone's compass. Without one, north is up as on the map, and the words say so. */
+function Toward({ from, to, color }: { from: LonLat; to: LonLat; color: string }) {
+  const [facing, setFacing] = useState<number | null>(null);
+  useEffect(() => {
+    let sub: { remove(): void } | null = null, over = false;
+    (async () => { try { const x = await (require('expo-location') as typeof import('expo-location')).watchHeadingAsync((h) => { const d = h.trueHeading >= 0 ? h.trueHeading : h.magHeading; if (!over && h.accuracy > 0 && d >= 0) setFacing(Math.round(d / 5) * 5); }); if (over) x.remove(); else sub = x; } catch { /* no compass: north is up */ } })();
+    return () => { over = true; sub?.remove(); };
+  }, []);
+  const b = bearing(from, to), way = compassWord(b);
+  return (
+    <View accessible accessibilityLabel={`It’s to the ${way}`} style={{ alignItems: 'center' }}>
+      <Ionicons name="arrow-up" size={52} color={color} style={{ transform: [{ rotate: `${Math.round(b - (facing ?? 0))}deg` }] }} />
+      {facing == null ? <T variant="small" color={color} style={{ fontWeight: '800' }}>{way}</T> : null}
     </View>
   );
 }

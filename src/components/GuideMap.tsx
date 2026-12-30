@@ -2,18 +2,18 @@ import { Ionicons } from '@expo/vector-icons';
 import { Camera, CameraRef, Layer, Map, Marker } from '@maplibre/maplibre-react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import React, { memo, useEffect, useMemo, useRef, useState } from 'react';
-import { Image, View, useWindowDimensions } from 'react-native';
-import { Cam, facing } from '../core/chase';
+import { View, useWindowDimensions } from 'react-native';
+import { Moving, PITCH, facing } from '../core/chase';
 import { LonLat } from '../core/geo';
 import { sunDown } from '../core/sun';
-import { guideCam, justDone, placeOn } from '../core/guideCam';
+import { glanceLook, guideCam, justDone, placeOn } from '../core/guideCam';
 import { NavFix, NavState, NavView, RoutePlan } from '../core/navigation';
-import { FIRST_NAME, mix } from '../core/posterMap';
-import { MarkerId, onFoot, spriteOf } from '../core/vehicleMarkers';
-import { ART } from '../data/markerArt';
+import { FIRST_NAME, LookId, mix } from '../core/posterMap';
+import { Marker as Look, onFoot, walkerOf } from '../core/vehicleMarkers';
 import { useLook } from '../services/mapLook';
 import { useMapNight, useMapStyle } from '../services/mapStyle';
 import { Poster, posterFor, usePoster } from '../services/posterMap';
+import { MapFigure } from './MapFigure';
 import { MapSource } from './MapSource';
 import { useReduceMotion } from './TripMap';
 
@@ -22,11 +22,16 @@ const lineOf = (l: LonLat[]): GeoJSON.FeatureCollection => (l.length > 1 ? { typ
 const cap = { 'line-cap': 'round', 'line-join': 'round' } as const;
 const wide = (k: number) => ['interpolate', ['linear'], ['zoom'], 8, 3 * k, 13, 6 * k, 16, 13 * k, 19, 26 * k] as any;
 
-/** Easiest to read wins on this screen: Gulf by day, and After dark once the sun is down there or for someone who keeps a dark map. */
+const glance = new globalThis.Map<LookId, Poster>();
+const forGlance = (id: LookId): Poster => { let p = glance.get(id); if (!p) glance.set(id, (p = { ...posterFor(id), look: glanceLook(posterFor(id).look) })); return p; };
+/**
+ * Easiest to read wins on this screen: Gulf by day, or Red Earth for someone who picked it (its lower sky is deepened
+ * under the words, core/guideCam.ts), and After dark once the sun is down there or for someone who keeps a dark map.
+ */
 export function useGuidePoster(at: LonLat | null | undefined): Poster {
   const p = usePoster(), night = useMapNight(), [, look] = useState(0);
   useEffect(() => { const id = setInterval(() => look((n) => n + 1), 60_000); return () => clearInterval(id); }, []);
-  return posterFor((p ? p.look.id === 'dark' : night) || (at && sunDown(at, new Date())) ? 'dark' : 'gulf');
+  return forGlance((p ? p.look.id === 'dark' : night) || (at && sunDown(at, new Date())) ? 'dark' : p?.look.id === 'red' ? 'red' : 'gulf');
 }
 /** A line of sky above the map, with the sun on the horizon. */
 export function Sky({ poster: { look }, height, children }: { poster: Poster; height: number; children?: React.ReactNode }) {
@@ -57,7 +62,7 @@ const LOW = 0.62;
  */
 export const GuideMap = memo(function GuideMap({ poster, plan, to, walk, live, height, under = 0 }: Props) {
   const { width } = useWindowDimensions(), { look } = poster, mine = useLook(), still = useReduceMotion(), { onDidFailLoadingMap } = useMapStyle();
-  const cam = useRef<CameraRef>(null), at = useRef<Cam | null>(null), last = useRef(0);
+  const cam = useRef<CameraRef>(null), at = useRef<Moving | null>(null), last = useRef(0);
   const [turned, setTurned] = useState(0);
   const chase = !!live && live.view.phase !== 'arrived' && !still, tall = chase ? Math.round(height * LOW * 2) : height;
   const me: LonLat | null = live ? live.fix?.lonlat ?? null : null, fix = live?.fix ?? null;
@@ -65,9 +70,9 @@ export const GuideMap = memo(function GuideMap({ poster, plan, to, walk, live, h
   useEffect(() => {
     if (!live || !plan || !fix || live.view.phase === 'arrived') return;
     const ms = last.current ? Math.min(1500, Math.max(300, fix.t - last.current)) : 0; last.current = fix.t;
-    const c = guideCam(plan, live.nav, live.view, { at: fix.lonlat, speed: fix.speed, heading: fix.heading }, at.current, ms, walk, width);
+    const now = guideCam(plan, live.nav, live.view, { at: fix.lonlat, speed: fix.speed, heading: fix.heading }, at.current, ms, walk, width), { rate: _, ...c } = now;
     const first = !at.current;
-    at.current = c; setTurned(still ? 0 : c.bearing);
+    at.current = now; setTurned(still ? 0 : c.bearing);
     if (still) cam.current?.jumpTo({ ...c, bearing: 0, pitch: 0 });
     else if (first) cam.current?.jumpTo(c);
     else cam.current?.easeTo({ ...c, duration: ms + 60, easing: 'linear' });
@@ -79,7 +84,7 @@ export const GuideMap = memo(function GuideMap({ poster, plan, to, walk, live, h
     const pts = live ? [to] : plan?.route.line ?? [to];
     let w = 180, s = 90, e = -180, n = -90;
     for (const [x, y] of pts) { w = Math.min(w, x); e = Math.max(e, x); s = Math.min(s, y); n = Math.max(n, y); }
-    const id = setTimeout(() => { if (pts.length < 2) cam.current?.easeTo({ center: to, zoom: 15.5, pitch: 0, bearing: 0, duration: 900 }); else cam.current?.fitBounds([w, s, e, n], { padding: { top: 70, bottom: 50 + under, left: 50, right: 50 }, duration: 900 }); }, 250);
+    const id = setTimeout(() => { if (pts.length < 2) cam.current?.easeTo({ center: to, zoom: 15.5, pitch: 0, bearing: 0, padding: { top: 40, bottom: under, left: 0, right: 0 }, duration: 900 }); else cam.current?.fitBounds([w, s, e, n], { padding: { top: 70, bottom: 50 + under, left: 50, right: 50 }, duration: 900 }); }, 250);
     return () => clearTimeout(id);
   }, [whole, plan, height]);
 
@@ -105,13 +110,13 @@ export const GuideMap = memo(function GuideMap({ poster, plan, to, walk, live, h
               <View style={{ width: 5, height: 14, backgroundColor: look.travelEdge }} />
             </View>
           </Marker>
-          {live && still && me ? <Marker id="guide-me" lngLat={me} anchor="center"><You m={walk ? mine.walk : mine.drive} heading={fix?.heading ?? null} color={ink} /></Marker> : null}
+          {live && still && me ? <Marker id="guide-me" lngLat={me} anchor="center"><You m={walk ? walkerOf(mine) : mine.drive} heading={fix?.heading ?? null} color={ink} /></Marker> : null}
         </Map>
       </View>
       {chase ? <LinearGradient pointerEvents="none" colors={[look.sky[2], `${look.sky[2]}A6`, `${look.sky[2]}00`]} locations={[0, 0.3, 1]} style={{ position: 'absolute', top: 0, left: 0, right: 0, height: Math.round(height * 0.2) }} /> : null}
       {chase && me ? (
         <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: tall / 2 - 60, height: 120, alignItems: 'center', justifyContent: 'center' }}>
-          <You m={walk ? mine.walk : mine.drive} heading={facing(live!.view.phase === 'following' ? turned : fix?.heading ?? turned, turned)} color={ink} />
+          <You m={walk ? walkerOf(mine) : mine.drive} heading={facing(live!.view.phase === 'following' ? turned : fix?.heading ?? turned, turned)} color={ink} walking={walk && (fix?.speed ?? 0) > 0.4} lean={PITCH} />
         </View>
       ) : null}
     </View>
@@ -119,8 +124,7 @@ export const GuideMap = memo(function GuideMap({ poster, plan, to, walk, live, h
 });
 
 /** The vehicle or walker chosen in Map look, seen from behind. */
-function You({ m, heading, color }: { m: MarkerId; heading: number | null; color: string }) {
+function You({ m, heading, color, walking = false, lean = 0 }: { m: Look; heading: number | null; color: string; walking?: boolean; lean?: number }) {
   if (m === 'dot') return <View style={{ width: 34, height: 34, borderRadius: 17, backgroundColor: color, borderWidth: 5, borderColor: '#FFFFFF' }} />;
-  const pic = spriteOf(m, heading, 0, 0), size = onFoot(m) ? 92 : 112;
-  return <Image source={ART[m === '4wd' ? 'fourwd' : m][pic.n]} resizeMode="contain" fadeDuration={0} style={{ width: size, height: size, transform: [{ rotate: `${pic.turn}deg` }] }} />;
+  return <MapFigure marker={m} heading={heading} walking={walking} size={onFoot(m) ? 92 : 112} lean={lean} />;
 }

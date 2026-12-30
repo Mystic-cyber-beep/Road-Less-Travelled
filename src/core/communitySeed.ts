@@ -15,6 +15,8 @@ export interface SeedPost {
   photo?: 'place-photo';
   photoCredit?: string;
   region?: PostRegion | null;
+  /** a drive: the real public road (never a person's own trip) */
+  route?: StoredPost['route'];
   /** how many days ago (so the months shown are plausible and the order is stable) */
   daysAgo: number;
   tips?: { key: string; account: AccountId; text: string; replyTo?: string; minutesAfter: number }[];
@@ -36,7 +38,7 @@ export function addTestPosts(s: CommunityState, seeds: SeedPost[], now = Date.no
     const at = now - x.daysAgo * 86_400_000;
     posts.push({
       id, account: x.account, authorPublicId: prof.publicId, authorName: prof.name, place: x.place, caption: x.caption,
-      ...(x.photo ? { photo: x.photo, photoCredit: x.photoCredit } : {}), ...(x.region ? { region: x.region } : {}),
+      ...(x.photo ? { photo: x.photo, photoCredit: x.photoCredit } : {}), ...(x.region ? { region: x.region } : {}), ...(x.route ? { route: x.route } : {}),
       status: 'approved', createdAt: at, test: true,
     });
     for (const c of x.tips ?? []) {

@@ -15,7 +15,7 @@ on:
         type: boolean
         default: false
       leave_out:
-        description: 'Parts to leave out of this app because they are not proven yet, by name: posterMaps films trips workReport'
+        description: 'Parts to leave out of this app because they are not proven yet, by name: posterMaps films trips today come workReport'
         type: string
         default: ''
       notices:

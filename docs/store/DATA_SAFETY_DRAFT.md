@@ -31,7 +31,7 @@ neighbourhood, not a house. In the country, 1 km can be a single farm. Only our 
 
 ## Google Play › App content › Data safety
 Collects or shares data: **Yes**. Encrypted in transit: **Yes**. People can ask for deletion: **Yes**, in the app
-(Profile › Privacy & your data) and at `/rlt/delete-account/`.
+(Profile › Privacy and backup › Privacy and your data) and at `/rlt/delete-account/`.
 
 | Data type | Collected | Shared | Optional? | Why |
 |---|---|---|---|---|

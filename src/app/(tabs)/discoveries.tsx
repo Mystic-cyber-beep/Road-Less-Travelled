@@ -33,6 +33,7 @@ import { scenicPlaces } from '../../services/outings';
 import { Discovery, categoryOf, listDiscoveries } from '../../services/discoveries';
 import { getHere } from '../../services/exploreActions';
 import { directionsTo, showPlaceOnMap, openLiveMap } from '../../services/placeActions';
+import { LetsGoButton } from '../../components/LetsGoButton';
 import { PinButton, Sheet } from '../../components/PinButton';
 import { placesNear } from '../../services/places';
 import { gemsNear, reportGem } from '../../services/gems';
@@ -259,6 +260,7 @@ function PlaceCard({ p, exact, avoid }: { p: Near; exact: boolean; avoid?: strin
           [...REPORT_REASONS.map((r) => ({ text: r.label, onPress: () => reportGem(p.id.replace(/^gem:/, ''), r.key) })), { text: 'Cancel', style: 'cancel' as const }])} />
       ) : (
         <Row gap={4} style={{ flexWrap: 'wrap', justifyContent: 'space-between' }}>
+          <LetsGoButton place={p} kind="ghost" size="sm" />
           <Button title={SHOW.community ? 'Photos, or add yours' : 'Photos'} icon="camera-outline" kind="ghost" size="sm" onPress={() => router.push({ pathname: '/place-photos', params: { p: placeParam(p) } })} />
           <ReportPlaceButton place={p} compact />
         </Row>

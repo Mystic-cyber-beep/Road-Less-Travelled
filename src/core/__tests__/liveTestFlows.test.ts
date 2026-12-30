@@ -79,5 +79,6 @@ test('the pretend-phone scripts for the widget and the notice press things that 
   const sh = ['run-preview.sh', 'notice-check.sh'].map((f) => fs.readFileSync(path.join(ROOT, 'tools/widget-host', f), 'utf8')).join('\n');
   const used = [...sh.matchAll(/(?:tap|maybe|where|seek) "#([^"]+)"/g)].map((m) => m[1]);
   expect(used).toContain('home-map');
-  expect(used.filter((u) => !known(u))).toEqual([]);
+  const androids = ['switch_widget']; // on Android's own settings page, not in the app
+  expect(used.filter((u) => !known(u) && !androids.includes(u))).toEqual([]);
 });

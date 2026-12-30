@@ -21,7 +21,7 @@ export function T({ children, style, variant = 'body', color, numberOfLines, cen
   /** the most this text may grow with the text size setting, where there is no room for the usual (a badge, a photo credit) */
   cap?: number;
   adjustsFontSizeToFit?: boolean;
-  children: ReactNode; style?: StyleProp<TextStyle>; variant?: 'hero' | 'title' | 'h2' | 'body' | 'small' | 'label' | 'stat' | 'display' | 'displaySm' | 'displayLg' | 'eyebrow' | 'serifNum';
+  children: ReactNode; style?: StyleProp<TextStyle>; variant?: 'place' | 'hero' | 'title' | 'h2' | 'body' | 'small' | 'label' | 'stat' | 'display' | 'displaySm' | 'displayLg' | 'eyebrow' | 'serifNum';
   color?: string; numberOfLines?: number; center?: boolean;
 }) {
   const t = useTheme();
@@ -44,6 +44,8 @@ export const OffHeader = ({ children }: { children: ReactNode }) => <HeaderCtx.P
 const big = (fontSize: number, lineHeight: number): TextStyle => ({ fontFamily: BIG_FONT, fontSize, lineHeight, letterSpacing: -fontSize * 0.02 });
 const VARIANTS: Record<string, TextStyle> = {
   hero: big(34, 38),
+  /** A place's name, as big as its photo deserves (size it with nameSize in core/feedWords.ts) */
+  place: big(54, 56),
   display: big(27, 31),
   displayLg: big(40, 43),
   displaySm: big(20, 25),
