@@ -49,6 +49,8 @@ appId: app.roadlesstravelled
 - takeScreenshot: 16-browse
 # the brighter colours
 - runFlow: { file: go.yaml, env: { LINK: 'roadlesstravelled:///profile' } }
+- scrollUntilVisible: { element: { id: 'colours-more' }, direction: DOWN, centerElement: true, timeout: 20000, optional: true }
+- tapOn: { id: 'colours-more', optional: true }
 - scrollUntilVisible: { element: { id: 'colours-reef' }, direction: DOWN, centerElement: true, timeout: 60000 }
 - tapOn: { id: 'colours-reef' }
 - takeScreenshot: 16-reef
