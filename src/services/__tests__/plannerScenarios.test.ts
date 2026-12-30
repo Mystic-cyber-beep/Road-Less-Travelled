@@ -107,11 +107,13 @@ describe('(a) an unfamiliar start, 45 min to a full day', () => {
     // and back) is the outing; the walk is counted in the time there, and nothing far is squeezed in
     const three = await plan(UBUD, 180);
     expect(three.outings.length).toBeGreaterThan(0);
-    const ridge = three.outings[0].stops.find((s) => /Campuhan/.test(s.place.name ?? ''));
+    // (Penglipuran and Jatiluwih, about 55 min each way, fit 3 h too since their official pages were checked)
+    const near = three.outings.find((o) => o.stops.some((s) => /Campuhan/.test(s.place.name ?? '')))!;
+    const ridge = near?.stops.find((s) => /Campuhan/.test(s.place.name ?? ''));
     expect(ridge).toBeTruthy();
     expect(ridge!.visitMin).toBeGreaterThanOrEqual(75);
     expect(ridge!.legMin).toBeLessThanOrEqual(15);
-    expect(three.outings[0].totalMin).toBeLessThanOrEqual(180);
+    for (const o of three.outings) expect(o.totalMin).toBeLessThanOrEqual(180);
     const day = await plan(UBUD, 480);
     expect(day.outings.length).toBeGreaterThan(0);
     const o = day.outings[0];

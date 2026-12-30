@@ -159,7 +159,7 @@
       "publisher": "Indonesia Travel (Ministry of Tourism)",
       "url": "https://www.indonesia.travel/id/id/travel-ideas/adventure/15-destinasi-instagrammable-di-bali-yang-harus-sobat-pesona-kunjungi",
       "kind": "official",
-      "read": "search-summary",
+      "read": "page",
       "date": "2026-12-30"
      },
      {
@@ -188,7 +188,7 @@
        "publisher": "Indonesia Travel (Ministry of Tourism)",
        "url": "https://www.indonesia.travel/gb/en/destination/bali-nusa-tenggara/bali/bukit-campuhan",
        "kind": "official",
-       "read": "search-summary",
+       "read": "page",
        "date": "2026-12-30"
       }
      ]
@@ -202,7 +202,7 @@
        "publisher": "Indonesia Travel (Ministry of Tourism)",
        "url": "https://www.indonesia.travel/gb/en/destination/bali-nusa-tenggara/bali/bukit-campuhan",
        "kind": "official",
-       "read": "search-summary",
+       "read": "page",
        "date": "2026-12-30"
       }
      ]
@@ -310,14 +310,14 @@
       "publisher": "DTW Jatiluwih (operator)",
       "url": "https://jatiluwih.id/",
       "kind": "official",
-      "read": "search-summary",
+      "read": "page",
       "date": "2026-12-30"
      },
      {
       "publisher": "DTW Jatiluwih (operator)",
       "url": "https://jatiluwih.id/information/",
       "kind": "official",
-      "read": "search-summary",
+      "read": "page",
       "date": "2026-12-30"
      }
     ],
@@ -339,7 +339,7 @@
        "publisher": "DTW Jatiluwih (operator)",
        "url": "https://jatiluwih.id/information/",
        "kind": "official",
-       "read": "search-summary",
+       "read": "page",
        "date": "2026-12-30"
       }
      ]
@@ -353,14 +353,14 @@
        "publisher": "DTW Jatiluwih (operator)",
        "url": "https://jatiluwih.id/product/ticket/",
        "kind": "official",
-       "read": "search-summary",
+       "read": "page",
        "date": "2026-12-30"
       },
       {
        "publisher": "DTW Jatiluwih (operator)",
        "url": "https://jatiluwih.id/",
        "kind": "official",
-       "read": "search-summary",
+       "read": "page",
        "date": "2026-12-30"
       }
      ]
@@ -374,7 +374,7 @@
        "publisher": "DTW Jatiluwih (operator)",
        "url": "https://jatiluwih.id/information/",
        "kind": "official",
-       "read": "search-summary",
+       "read": "page",
        "date": "2026-12-30"
       },
       {
@@ -395,14 +395,14 @@
        "publisher": "DTW Jatiluwih (operator)",
        "url": "https://jatiluwih.id/product/ticket/",
        "kind": "official",
-       "read": "search-summary",
+       "read": "page",
        "date": "2026-12-30"
       },
       {
        "publisher": "DTW Jatiluwih (operator)",
        "url": "https://jatiluwih.id/entrance-fee-jatiluwih-2024/",
        "kind": "official",
-       "read": "search-summary",
+       "read": "page",
        "date": "2026-12-30"
       }
      ]
@@ -416,14 +416,14 @@
        "publisher": "DTW Jatiluwih (operator)",
        "url": "https://jatiluwih.id/",
        "kind": "official",
-       "read": "search-summary",
+       "read": "page",
        "date": "2026-12-30"
       },
       {
        "publisher": "DTW Jatiluwih (operator)",
        "url": "https://jatiluwih.id/product/ticket/",
        "kind": "official",
-       "read": "search-summary",
+       "read": "page",
        "date": "2026-12-30"
       }
      ]
@@ -446,7 +446,8 @@
    "photo": null,
    "photoNote": "The app already has photos for this place. The pack’s suggestion, File:Rice fields at Jatiluwih. Bali, Indonesia.JPG (CC BY-SA 4.0), has no author recorded, so it is not offered. None looked at.",
    "reasons": [
-    "Improves a place the app already has. The operator confirms hours, tickets and trails, and the car park point has a second record 80 m away. The app’s main pin is about 370 m north of the car park: use the car park. Check it is the one beside the ticket counter."
+    "Improves a place the app already has. The operator confirms hours, tickets and trails, and the car park point has a second record 80 m away. The app’s main pin is about 370 m north of the car park: use the car park. Check it is the one beside the ticket counter.",
+    "30 December, lead: official page opened and agrees. Visiting details are in the next build, without a photo."
    ]
   },
   {
@@ -521,7 +522,7 @@
       "publisher": "Indonesia Travel (Ministry of Tourism)",
       "url": "https://www.indonesia.travel/us/en/travel-ideas/adventure/desa-penglipuran",
       "kind": "official",
-      "read": "search-summary",
+      "read": "page",
       "date": "2026-12-30"
      },
      {
@@ -550,14 +551,14 @@
        "publisher": "Indonesia Travel (Ministry of Tourism)",
        "url": "https://www.indonesia.travel/us/en/travel-ideas/adventure/desa-penglipuran",
        "kind": "official",
-       "read": "search-summary",
+       "read": "page",
        "date": "2026-12-30"
       },
       {
        "publisher": "Indonesia Travel (Ministry of Tourism)",
        "url": "https://www.indonesia.travel/id/id/tourism-village/desa-wisata-penglipuran",
        "kind": "official",
-       "read": "search-summary",
+       "read": "page",
        "date": "2026-12-30"
       }
      ]
@@ -592,7 +593,7 @@
        "publisher": "Indonesia Travel (Ministry of Tourism)",
        "url": "https://www.indonesia.travel/us/en/travel-ideas/adventure/desa-penglipuran",
        "kind": "official",
-       "read": "search-summary",
+       "read": "page",
        "date": "2026-12-30"
       },
       {
@@ -638,7 +639,8 @@
    },
    "photoNote": "Not looked at. Licence not re-checked: Commons was off limits for this pass.",
    "reasons": [
-    "Improves a place the app already has: national tourism and public radio agree that cars park outside the gate, and the car park and village points agree within 65 m (both from OpenStreetMap; two other records also agree). Read the ticket rules before adding."
+    "Improves a place the app already has: national tourism and public radio agree that cars park outside the gate, and the car park and village points agree within 65 m (both from OpenStreetMap; two other records also agree). Read the ticket rules before adding.",
+    "30 December, lead: official page opened and agrees. Visiting details are in the next build, without a photo."
    ]
   },
   {

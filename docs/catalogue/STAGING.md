@@ -13,6 +13,8 @@ These places are **waiting for the lead to check. None is in the app.** The reco
 
 **Totals:** 18 ready to check, 28 need more, 2 rejected. (Second round, same day: 12 added for South Australia and New South Wales; five are ready.)
 
+**Lead check, 30 December (evening).** 13 official sites were opened. Six new places joined the next build, without photos: Barrenjoey Lighthouse, West Head Lookout, Abel Tasman National Monument, Pupu Hydro Walkway, Torvdalshalsen and Eggum rest area. Visiting details were corrected for Te Waikoropupū Springs, Jatiluwih and Penglipuran. Two notes from the search summaries were wrong and are fixed: Barrenjoey does have toilets at the lighthouse, and Plitvice says its Upper Lakes are open. The Egyptian Museum, Coptic Museum, Manial Palace and Brant Point pages opened and agree, but stay out until their areas have enough checked places to be useful. The rest still need their official page opened.
+
 ## South Australia gaps
 
 6 ready to check, 8 need more, 0 rejected.

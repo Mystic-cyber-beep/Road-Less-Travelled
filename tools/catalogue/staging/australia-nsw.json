@@ -85,7 +85,7 @@
       "publisher": "NSW National Parks and Wildlife Service",
       "url": "https://www.nationalparks.nsw.gov.au/things-to-do/historic-buildings-places/barrenjoey-lighthouse/visitor-info",
       "kind": "official",
-      "read": "search-summary",
+      "read": "page",
       "date": "2026-12-30"
      },
      {
@@ -111,7 +111,7 @@
        "publisher": "NSW National Parks and Wildlife Service",
        "url": "https://www.nationalparks.nsw.gov.au/things-to-do/historic-buildings-places/barrenjoey-lighthouse/visitor-info",
        "kind": "official",
-       "read": "search-summary",
+       "read": "page",
        "date": "2026-12-30"
       },
       {
@@ -133,7 +133,7 @@
     {
      "topic": "parking",
      "text": "Paid parking at Governor Phillip Park",
-     "status": "unconfirmed",
+     "status": "confirmed",
      "sources": [
       {
        "publisher": "Sydney Coast Walks",
@@ -141,19 +141,26 @@
        "kind": "independent",
        "read": "search-summary",
        "date": "2026-12-30"
+      },
+      {
+       "publisher": "NSW National Parks and Wildlife Service",
+       "url": "https://www.nationalparks.nsw.gov.au/things-to-do/historic-buildings-places/barrenjoey-lighthouse/visitor-info",
+       "kind": "official",
+       "read": "page",
+       "date": "2026-12-30"
       }
      ]
     },
     {
      "topic": "access",
-     "text": "Toilets and drinking water are at the Governor Phillip car park, before the climb",
+     "text": "Toilets and drinking water at the car park; toilets at the lighthouse too, one of them accessible",
      "status": "confirmed",
      "sources": [
       {
        "publisher": "NSW National Parks and Wildlife Service",
        "url": "https://www.nationalparks.nsw.gov.au/things-to-do/historic-buildings-places/barrenjoey-lighthouse/visitor-info",
        "kind": "official",
-       "read": "search-summary",
+       "read": "page",
        "date": "2026-12-30"
       }
      ]
@@ -167,7 +174,7 @@
        "publisher": "NSW National Parks and Wildlife Service",
        "url": "https://www.nationalparks.nsw.gov.au/things-to-do/volunteer-activities/pittwater-bush-regeneration/local-alerts",
        "kind": "official",
-       "read": "search-summary",
+       "read": "page",
        "date": "2026-12-30"
       }
      ]
@@ -176,8 +183,10 @@
    "photo": null,
    "photoNote": "Two Commons photos seen in search (CC BY-SA), but which author goes with which file was not clear. Not looked at.",
    "reasons": [
-    "National Parks, NSW Government and a walking guide agree on public access and the walk in; two map records agree within 20 m (they may share an origin)."
-   ]
+    "National Parks, NSW Government and a walking guide agree on public access and the walk in; two map records agree within 20 m (they may share an origin).",
+    "30 December, lead: official page opened and agrees. Visiting details are in the next build, without a photo."
+   ],
+   "existing": "pick:barrenjoey-lighthouse"
   },
   {
    "id": "au-norah-head",
@@ -937,7 +946,7 @@
       "publisher": "NSW National Parks and Wildlife Service",
       "url": "https://www.nationalparks.nsw.gov.au/things-to-do/lookouts/west-head-lookout/visitor-info",
       "kind": "official",
-      "read": "search-summary",
+      "read": "page",
       "date": "2026-12-30"
      },
      {
@@ -963,7 +972,7 @@
        "publisher": "NSW National Parks and Wildlife Service",
        "url": "https://www.nationalparks.nsw.gov.au/things-to-do/lookouts/west-head-lookout/visitor-info",
        "kind": "official",
-       "read": "search-summary",
+       "read": "page",
        "date": "2026-12-30"
       }
      ]
@@ -977,21 +986,21 @@
        "publisher": "NSW National Parks and Wildlife Service",
        "url": "https://www.nationalparks.nsw.gov.au/things-to-do/lookouts/west-head-lookout/visitor-info",
        "kind": "official",
-       "read": "search-summary",
+       "read": "page",
        "date": "2026-12-30"
       }
      ]
     },
     {
      "topic": "cost",
-     "text": "A park entry fee applies per vehicle; amount not confirmed",
-     "status": "unconfirmed",
+     "text": "Park entry fee per vehicle ($12 a day on the official page, 30 December 2026)",
+     "status": "confirmed",
      "sources": [
       {
        "publisher": "NSW National Parks and Wildlife Service",
        "url": "https://www.nationalparks.nsw.gov.au/things-to-do/lookouts/west-head-lookout/visitor-info",
        "kind": "official",
-       "read": "search-summary",
+       "read": "page",
        "date": "2026-12-30"
       }
      ]
@@ -1005,7 +1014,7 @@
        "publisher": "NSW National Parks and Wildlife Service",
        "url": "https://www.nationalparks.nsw.gov.au/things-to-do/lookouts/west-head-lookout/local-alerts",
        "kind": "official",
-       "read": "search-summary",
+       "read": "page",
        "date": "2026-12-30"
       }
      ]
@@ -1014,8 +1023,10 @@
    "photo": null,
    "photoNote": "No photo confirmed. None looked at.",
    "reasons": [
-    "National Parks and Destination NSW agree on public access and the road in; two map points agree within 20 m."
-   ]
+    "National Parks and Destination NSW agree on public access and the road in; two map points agree within 20 m.",
+    "30 December, lead: official page opened and agrees. Visiting details are in the next build, without a photo."
+   ],
+   "existing": "pick:west-head-lookout"
   },
   {
    "id": "au-somersby-falls",

@@ -160,7 +160,7 @@
       "publisher": "Department of Conservation (DOC)",
       "url": "https://www.doc.govt.nz/parks-and-recreation/places-to-go/nelson-tasman/places/takaka-area/things-to-do/tracks/te-waikoropupu-springs-walk/",
       "kind": "official",
-      "read": "search-summary",
+      "read": "page",
       "date": "2026-12-30"
      },
      {
@@ -189,7 +189,7 @@
        "publisher": "Department of Conservation (DOC)",
        "url": "https://www.doc.govt.nz/parks-and-recreation/places-to-go/nelson-tasman/places/takaka-area/things-to-do/tracks/te-waikoropupu-springs-walk/",
        "kind": "official",
-       "read": "search-summary",
+       "read": "page",
        "date": "2026-12-30"
       }
      ]
@@ -203,14 +203,14 @@
        "publisher": "Department of Conservation (DOC)",
        "url": "https://www.doc.govt.nz/parks-and-recreation/places-to-go/nelson-tasman/places/takaka-area/things-to-do/tracks/te-waikoropupu-springs-walk/",
        "kind": "official",
-       "read": "search-summary",
+       "read": "page",
        "date": "2026-12-30"
       },
       {
        "publisher": "Department of Conservation (DOC)",
        "url": "https://www.doc.govt.nz/parks-and-recreation/places-to-go/nelson-tasman/places/takaka-area/te-waikoropupu-springs/",
        "kind": "official",
-       "read": "search-summary",
+       "read": "page",
        "date": "2026-12-30"
       }
      ]
@@ -224,7 +224,7 @@
        "publisher": "Department of Conservation (DOC)",
        "url": "https://www.doc.govt.nz/parks-and-recreation/places-to-go/nelson-tasman/places/takaka-area/things-to-do/tracks/te-waikoropupu-springs-walk/",
        "kind": "official",
-       "read": "search-summary",
+       "read": "page",
        "date": "2026-12-30"
       }
      ]
@@ -238,7 +238,7 @@
        "publisher": "Department of Conservation (DOC)",
        "url": "https://www.doc.govt.nz/parks-and-recreation/places-to-go/nelson-tasman/places/takaka-area/te-waikoropupu-springs/",
        "kind": "official",
-       "read": "search-summary",
+       "read": "page",
        "date": "2026-12-30"
       }
      ]
@@ -252,7 +252,7 @@
        "publisher": "Department of Conservation (DOC)",
        "url": "https://www.doc.govt.nz/parks-and-recreation/places-to-go/nelson-tasman/places/takaka-area/things-to-do/tracks/te-waikoropupu-springs-walk/",
        "kind": "official",
-       "read": "search-summary",
+       "read": "page",
        "date": "2026-12-30"
       }
      ]
@@ -270,7 +270,8 @@
    },
    "photoNote": "Not looked at. Licence not re-checked: Commons was off limits for this pass.",
    "reasons": [
-    "Improves a place the app already has: DOC confirms the car park, the accessible loop and the no-contact rule. The app’s main pin is about 150 m north-east of the car park, on the far side from the springs: move it."
+    "Improves a place the app already has: DOC confirms the car park, the accessible loop and the no-contact rule. The app’s main pin is about 150 m north-east of the car park, on the far side from the springs: move it.",
+    "30 December, lead: official page opened and agrees. Visiting details are in the next build, without a photo."
    ]
   },
   {
@@ -322,7 +323,7 @@
       "publisher": "Department of Conservation (DOC)",
       "url": "https://www.doc.govt.nz/parks-and-recreation/places-to-go/nelson-tasman/places/abel-tasman-national-park/abel-tasman-monument/",
       "kind": "official",
-      "read": "search-summary",
+      "read": "page",
       "date": "2026-12-30"
      },
      {
@@ -348,7 +349,7 @@
        "publisher": "Department of Conservation (DOC)",
        "url": "https://www.doc.govt.nz/parks-and-recreation/places-to-go/nelson-tasman/places/abel-tasman-national-park/abel-tasman-monument/",
        "kind": "official",
-       "read": "search-summary",
+       "read": "page",
        "date": "2026-12-30"
       }
      ]
@@ -362,7 +363,7 @@
        "publisher": "Department of Conservation (DOC)",
        "url": "https://www.doc.govt.nz/parks-and-recreation/places-to-go/nelson-tasman/places/abel-tasman-national-park/abel-tasman-monument/",
        "kind": "official",
-       "read": "search-summary",
+       "read": "page",
        "date": "2026-12-30"
       }
      ]
@@ -376,7 +377,7 @@
        "publisher": "Department of Conservation (DOC)",
        "url": "https://www.doc.govt.nz/parks-and-recreation/places-to-go/nelson-tasman/places/abel-tasman-national-park/abel-tasman-monument/",
        "kind": "official",
-       "read": "search-summary",
+       "read": "page",
        "date": "2026-12-30"
       }
      ]
@@ -390,7 +391,7 @@
        "publisher": "Department of Conservation (DOC)",
        "url": "https://www.doc.govt.nz/parks-and-recreation/places-to-go/nelson-tasman/places/abel-tasman-national-park/things-to-do/tracks/wainui-falls-track/",
        "kind": "official",
-       "read": "search-summary",
+       "read": "page",
        "date": "2026-12-30"
       }
      ]
@@ -421,8 +422,10 @@
    },
    "photoNote": "Not looked at. Licence not re-checked: Commons was off limits for this pass.",
    "reasons": [
-    "DOC gives a signposted car park and an easy track, and the pack’s missing second record is now found: land-survey names and Wikipedia agree within 50 m. The pin is the monument: put the arrival pin on the car park."
-   ]
+    "DOC gives a signposted car park and an easy track, and the pack’s missing second record is now found: land-survey names and Wikipedia agree within 50 m. The pin is the monument: put the arrival pin on the car park.",
+    "30 December, lead: official page opened and agrees. Visiting details are in the next build, without a photo."
+   ],
+   "existing": "pick:abel-tasman-monument"
   },
   {
    "id": "nz-pupu-hydro",
@@ -494,7 +497,7 @@
       "publisher": "Department of Conservation (DOC)",
       "url": "https://www.doc.govt.nz/parks-and-recreation/places-to-go/nelson-tasman/places/kahurangi-national-park/things-to-do/tracks/pupu-hydro-walkway/",
       "kind": "official",
-      "read": "search-summary",
+      "read": "page",
       "date": "2026-12-30"
      },
      {
@@ -541,7 +544,7 @@
        "publisher": "Department of Conservation (DOC)",
        "url": "https://www.doc.govt.nz/parks-and-recreation/places-to-go/nelson-tasman/places/kahurangi-national-park/things-to-do/tracks/pupu-hydro-walkway/",
        "kind": "official",
-       "read": "search-summary",
+       "read": "page",
        "date": "2026-12-30"
       }
      ]
@@ -555,7 +558,7 @@
        "publisher": "Department of Conservation (DOC)",
        "url": "https://www.doc.govt.nz/parks-and-recreation/places-to-go/nelson-tasman/places/kahurangi-national-park/things-to-do/tracks/pupu-hydro-walkway/",
        "kind": "official",
-       "read": "search-summary",
+       "read": "page",
        "date": "2026-12-30"
       }
      ]
@@ -569,7 +572,7 @@
        "publisher": "Department of Conservation (DOC)",
        "url": "https://www.doc.govt.nz/parks-and-recreation/places-to-go/nelson-tasman/places/kahurangi-national-park/things-to-do/tracks/pupu-hydro-walkway/",
        "kind": "official",
-       "read": "search-summary",
+       "read": "page",
        "date": "2026-12-30"
       }
      ]
@@ -586,8 +589,10 @@
    },
    "photoNote": "Not looked at. Licence not re-checked: Commons was off limits for this pass.",
    "reasons": [
-    "DOC and a local trail guide agree on the car park and the turn before the bridge; three records agree within 125 m. Read DOC’s current alert first, because the lower track is in poor shape."
-   ]
+    "DOC and a local trail guide agree on the car park and the turn before the bridge; three records agree within 125 m. Read DOC’s current alert first, because the lower track is in poor shape.",
+    "30 December, lead: official page opened and agrees. Visiting details are in the next build, without a photo."
+   ],
+   "existing": "pick:pupu-hydro-walkway"
   },
   {
    "id": "nz-the-grove",

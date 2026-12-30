@@ -22,7 +22,7 @@ import { hilly } from '../../core/outings';
 import { FeedFilter } from '../../core/community';
 import { CommunityHeader, PostCard, useFeed } from '../../components/CommunityFeed';
 import { AdventureCard } from '../../components/AdventureCard';
-import { TierLine } from '../../components/TierLine';
+import { TierLine, VisitNote } from '../../components/TierLine';
 import { DiscoverChoices } from '../../components/DiscoverChoices';
 import { ThemedDays } from '../../components/ThemedDays';
 import { scenicPlaces } from '../../services/outings';
@@ -263,6 +263,7 @@ function PlaceCard({ p, exact, saved, avoid }: { p: Near; exact: boolean; saved:
         <TierLine p={p} />
         {p.related?.length ? <T variant="small" numberOfLines={2}>{`Also here: ${p.related.map((r) => r.name).join(', ')}`}</T> : null}
         {p.info.description ? <T variant="small" numberOfLines={2}>{p.info.description}</T> : null}
+        <VisitNote p={p} />
         {notes.length ? (
           <Row gap={6} style={{ flexWrap: 'wrap' }}>
             {notes.map((n) => <View key={n} style={{ backgroundColor: t.cardAlt, borderRadius: radius.pill, paddingHorizontal: 9, paddingVertical: 3 }}><T variant="small" style={{ fontSize: 12 }}>{n}</T></View>)}

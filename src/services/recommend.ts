@@ -15,8 +15,9 @@ let types: Record<string, { p31: string[]; at?: [number, number] }> | null = nul
 const typesOf = () => (types ??= (require('../data/placeTypes.json') as { items: typeof types }).items!);
 
 export function evidenceFor(p: Place): PlaceEvidence {
-  const reviewed = !!curatedFor(p);
   const cat = catalogueEntryFor(p as any) as any;
+  // reviewed for the app, or its access and reason to go read on its own official page (evidence.pick.page)
+  const reviewed = !!curatedFor(p) || !!cat?.evidence?.pick?.page;
   const q: string | undefined = p.wikidata ?? cat?.wikidata ?? cat?.evidence?.item?.id;
   const t = q ? typesOf()[q] : undefined;
   const reach = (ITEM_REACH_KM[p.kind] ?? 1.5) * 1000;

@@ -13,7 +13,7 @@ import { setMapRange, useRangeMap } from '../../services/mapRange';
 import { worldFC } from '../../services/worldSummary';
 import { usePins } from '../../services/pins';
 import { ReportPlaceButton } from '../../components/ReportPlace';
-import { TierLine } from '../../components/TierLine';
+import { TierLine, VisitNote } from '../../components/TierLine';
 import { WALK_COLOR } from '../../core/walk';
 import { PURPOSE_KEYS, purposeColor, purposeLabel } from '../../core/purpose';
 import { Ionicons } from '@expo/vector-icons';
@@ -636,6 +636,7 @@ function PanelView({ panel, setPanel, destination, wander, onSurprise, onExplore
           <PlacePhoto place={p} width={Math.min(winWidth, 560) - 64} height={150} onlyPhoto radius={14} />
           {p.related?.length ? <T variant="small" numberOfLines={2}>{`Also here: ${p.related.map((r) => r.name).join(', ')}`}</T> : null}
           {p.info.description ? <T variant="small" numberOfLines={3}>{p.info.description}</T> : null}
+          <VisitNote p={p} />
           {notes.length ? (
             <Row gap={6} style={{ flexWrap: 'wrap' }}>
               {notes.map((n) => (

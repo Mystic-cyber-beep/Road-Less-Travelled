@@ -273,14 +273,14 @@
       "publisher": "Norwegian Scenic Routes (road authority)",
       "url": "https://www.nasjonaleturistveger.no/en/routes/lofoten/hauklandstranda/",
       "kind": "official",
-      "read": "search-summary",
+      "read": "page",
       "date": "2026-12-30"
      },
      {
       "publisher": "Visit Lofoten",
       "url": "https://visitlofoten.com/en/topic/beaches-in-lofoten/haukland-beach/",
       "kind": "official",
-      "read": "search-summary",
+      "read": "page",
       "date": "2026-12-30"
      }
     ],
@@ -302,7 +302,7 @@
        "publisher": "Norwegian Scenic Routes (road authority)",
        "url": "https://www.nasjonaleturistveger.no/en/routes/lofoten/hauklandstranda/",
        "kind": "official",
-       "read": "search-summary",
+       "read": "page",
        "date": "2026-12-30"
       }
      ]
@@ -316,14 +316,14 @@
        "publisher": "Visit Lofoten",
        "url": "https://visitlofoten.com/en/topic/beaches-in-lofoten/haukland-beach/",
        "kind": "official",
-       "read": "search-summary",
+       "read": "page",
        "date": "2026-12-30"
       },
       {
        "publisher": "Visit Lofoten",
        "url": "https://visitlofoten.com/en/haukland-beach/",
        "kind": "official",
-       "read": "search-summary",
+       "read": "page",
        "date": "2026-12-30"
       }
      ]
@@ -337,7 +337,7 @@
        "publisher": "Visit Lofoten",
        "url": "https://visitlofoten.com/en/topic/beaches-in-lofoten/haukland-beach/",
        "kind": "official",
-       "read": "search-summary",
+       "read": "page",
        "date": "2026-12-30"
       }
      ]
@@ -413,7 +413,7 @@
       "publisher": "Norwegian Scenic Routes (road authority)",
       "url": "https://www.nasjonaleturistveger.no/en/routes/lofoten/torvdalshalsen/",
       "kind": "official",
-      "read": "search-summary",
+      "read": "page",
       "date": "2026-12-30"
      },
      {
@@ -442,14 +442,14 @@
        "publisher": "Norwegian Scenic Routes (road authority)",
        "url": "https://www.nasjonaleturistveger.no/en/routes/lofoten/torvdalshalsen/",
        "kind": "official",
-       "read": "search-summary",
+       "read": "page",
        "date": "2026-12-30"
       },
       {
        "publisher": "Visit Lofoten",
        "url": "https://visitlofoten.com/en/national-scenic-route-lofoten/",
        "kind": "official",
-       "read": "search-summary",
+       "read": "page",
        "date": "2026-12-30"
       }
      ]
@@ -463,7 +463,7 @@
        "publisher": "Norwegian Scenic Routes (road authority)",
        "url": "https://www.nasjonaleturistveger.no/en/routes/lofoten/torvdalshalsen/",
        "kind": "official",
-       "read": "search-summary",
+       "read": "page",
        "date": "2026-12-30"
       }
      ]
@@ -486,8 +486,10 @@
    "photo": null,
    "photoNote": "No photo confirmed. None looked at.",
    "reasons": [
-    "The road authority gives the position, access and year-round toilets, and a university guide confirms the car park; two records agree within 100 m."
-   ]
+    "The road authority gives the position, access and year-round toilets, and a university guide confirms the car park; two records agree within 100 m.",
+    "30 December, lead: official page opened and agrees. Visiting details are in the next build, without a photo."
+   ],
+   "existing": "pick:torvdalshalsen"
   },
   {
    "id": "no-eggum-rest-area",
@@ -546,7 +548,7 @@
       "publisher": "Norwegian Scenic Routes (road authority)",
       "url": "https://www.nasjonaleturistveger.no/en/routes/lofoten/eggum/",
       "kind": "official",
-      "read": "search-summary",
+      "read": "page",
       "date": "2026-12-30"
      },
      {
@@ -575,7 +577,7 @@
        "publisher": "Norwegian Scenic Routes (road authority)",
        "url": "https://www.nasjonaleturistveger.no/en/routes/lofoten/eggum/",
        "kind": "official",
-       "read": "search-summary",
+       "read": "page",
        "date": "2026-12-30"
       },
       {
@@ -596,7 +598,7 @@
        "publisher": "Norwegian Scenic Routes (road authority)",
        "url": "https://www.nasjonaleturistveger.no/en/routes/lofoten/eggum/",
        "kind": "official",
-       "read": "search-summary",
+       "read": "page",
        "date": "2026-12-30"
       }
      ]
@@ -638,7 +640,7 @@
        "publisher": "Norwegian Scenic Routes (road authority)",
        "url": "https://www.nasjonaleturistveger.no/en/routes/lofoten/eggum/",
        "kind": "official",
-       "read": "search-summary",
+       "read": "page",
        "date": "2026-12-30"
       }
      ]
@@ -647,8 +649,10 @@
    "photo": null,
    "photoNote": "No photo confirmed. None looked at.",
    "reasons": [
-    "Road authority and national tourism agree on a public rest area; three map records agree within 70 m. It is not the Eggum nature reserve (osm:w683265967), about 1 km away: keep them apart and do not share its photo."
-   ]
+    "Road authority and national tourism agree on a public rest area; three map records agree within 70 m. It is not the Eggum nature reserve (osm:w683265967), about 1 km away: keep them apart and do not share its photo.",
+    "30 December, lead: official page opened and agrees. Visiting details are in the next build, without a photo."
+   ],
+   "existing": "pick:eggum-rest-area"
   },
   {
    "id": "no-ornesvingen",

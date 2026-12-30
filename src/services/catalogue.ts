@@ -17,7 +17,7 @@ export interface CatalogueEvidence {
   review?: { place?: 'ok' | 'reject'; photo?: 'ok' | 'reject'; by: string; at: string; note?: string };
   independent?: { source: string; at: string };
   /** a Road Less Travelled pick (src/data/worldPicks.json): why it's worth going, and how it was confirmed to exist */
-  pick?: { why: string; existsBy: string[]; hiddenGem: boolean; sun?: 'sunrise' | 'sunset'; sunWhy?: string; walkMin?: number; accessToCheck: boolean; at: string };
+  pick?: { why: string; existsBy: string[]; hiddenGem: boolean; sun?: 'sunrise' | 'sunset'; sunWhy?: string; walkMin?: number; accessToCheck: boolean; at: string; /** the official page someone opened to check it: kept when the harvest runs again */ page?: string; /** the whole walk that page gives, there and back, in minutes */ walk?: number };
 }
 /** Where to drive to (a car park), when one was checked: curated places carry their own. */
 export interface CatalogueArrival { lonlat: [number, number]; label: string; vehicle: '2wd' | '4wd'; source: string; checked: string }
@@ -137,6 +137,18 @@ export function verified(e: Pick<CatalogueEntry, 'tier' | 'evidence'>): boolean 
 
 export function catalogueIn([w, s, e, n]: [number, number, number, number]): CatalogueEntry[] {
   return catalogue().places.filter((p) => p.lonlat[0] >= w && p.lonlat[0] <= e && p.lonlat[1] >= s && p.lonlat[1] <= n);
+}
+
+/** How to visit, as someone read it on the place's official page. Null when nobody has opened that page. */
+export function visitNote(p: Parameters<typeof catalogueSameAs>[0]): string | null {
+  const e = catalogueSameAs(p);
+  return e?.evidence.pick?.page ? e.info.access ?? null : null;
+}
+
+/** The whole walk there and back (minutes) given on that page, so the time for an outing includes it. */
+export function visitWalk(p: Parameters<typeof catalogueSameAs>[0]): number | undefined {
+  const k = catalogueSameAs(p)?.evidence.pick;
+  return k?.page ? k.walk : undefined;
 }
 
 export interface CatalogueQuery { text?: string; region?: string; kinds?: PlaceKind[]; tier?: 'verified' | 'all'; photo?: boolean; near?: LonLat }

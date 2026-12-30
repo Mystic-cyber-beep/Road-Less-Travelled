@@ -202,7 +202,7 @@
       "publisher": "South Australian Tourism",
       "url": "https://southaustralia.com/products/adelaide-hills/attraction/mount-barker-summit",
       "kind": "official",
-      "read": "search-summary",
+      "read": "page",
       "date": "2026-12-30"
      },
      {
@@ -235,7 +235,7 @@
        "publisher": "South Australian Tourism",
        "url": "https://southaustralia.com/products/adelaide-hills/attraction/mount-barker-summit",
        "kind": "official",
-       "read": "search-summary",
+       "read": "page",
        "date": "2026-12-30"
       }
      ]
@@ -249,7 +249,7 @@
        "publisher": "South Australian Tourism",
        "url": "https://southaustralia.com/products/adelaide-hills/attraction/mount-barker-summit",
        "kind": "official",
-       "read": "search-summary",
+       "read": "page",
        "date": "2026-12-30"
       },
       {
@@ -360,7 +360,7 @@
       "publisher": "National Parks and Wildlife Service SA",
       "url": "https://www.parks.sa.gov.au/parks/cleland-national-park",
       "kind": "official",
-      "read": "search-summary",
+      "read": "page",
       "date": "2026-12-30"
      },
      {
@@ -386,14 +386,14 @@
        "publisher": "National Parks and Wildlife Service SA",
        "url": "https://www.parks.sa.gov.au/parks/cleland-national-park",
        "kind": "official",
-       "read": "search-summary",
+       "read": "page",
        "date": "2026-12-30"
       },
       {
        "publisher": "South Australian Tourism",
        "url": "https://southaustralia.com/products/adelaide-hills/attraction/mount-lofty-summit",
        "kind": "official",
-       "read": "search-summary",
+       "read": "page",
        "date": "2026-12-30"
       }
      ]
@@ -421,7 +421,7 @@
        "publisher": "National Parks and Wildlife Service SA",
        "url": "https://www.parks.sa.gov.au/parks/cleland-national-park",
        "kind": "official",
-       "read": "search-summary",
+       "read": "page",
        "date": "2026-12-30"
       }
      ]
@@ -435,7 +435,7 @@
        "publisher": "National Parks and Wildlife Service SA",
        "url": "https://www.parks.sa.gov.au/parks/cleland-national-park",
        "kind": "official",
-       "read": "search-summary",
+       "read": "page",
        "date": "2026-12-30"
       }
      ]
@@ -884,7 +884,7 @@
       "publisher": "South Australian Tourism",
       "url": "https://southaustralia.com/products/adelaide-hills/food-and-drink/the-organic-market-cafe",
       "kind": "official",
-      "read": "search-summary",
+      "read": "page",
       "date": "2026-12-30"
      },
      {
@@ -910,7 +910,7 @@
        "publisher": "South Australian Tourism",
        "url": "https://southaustralia.com/products/adelaide-hills/food-and-drink/the-organic-market-cafe",
        "kind": "official",
-       "read": "search-summary",
+       "read": "page",
        "date": "2026-12-30"
       },
       {
@@ -952,7 +952,7 @@
        "publisher": "South Australian Tourism",
        "url": "https://southaustralia.com/products/adelaide-hills/food-and-drink/the-organic-market-cafe",
        "kind": "official",
-       "read": "search-summary",
+       "read": "page",
        "date": "2026-12-30"
       }
      ]
@@ -1035,7 +1035,7 @@
       "publisher": "South Australian Tourism",
       "url": "https://southaustralia.com/products/fleurieu-peninsula/attraction/willunga-farmers-market",
       "kind": "independent",
-      "read": "search-summary",
+      "read": "page",
       "date": "2026-12-30"
      }
     ],
@@ -1061,7 +1061,7 @@
        "publisher": "South Australian Tourism",
        "url": "https://southaustralia.com/products/fleurieu-peninsula/attraction/willunga-farmers-market",
        "kind": "independent",
-       "read": "search-summary",
+       "read": "page",
        "date": "2026-12-30"
       }
      ]
