@@ -73,7 +73,7 @@ export interface AppState {
   processing: { journeyId: string; message: string } | null;
   dataVersion: number;
   themePref: 'system' | 'light' | 'dark';
-  /** Colour palette (theme.ts PALETTES); Forest unless the person picks another. */
+  /** Colour palette (theme.ts PALETTES); a new person starts on Gulf; before that it was Forest. */
   palette: import('../theme').PaletteId;
   /** Maps for day or night, apart from the app's own appearance (services/mapStyle.ts); follows the app unless chosen. */
   mapPref: import('../services/mapStyle').MapPref;
