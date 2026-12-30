@@ -46,12 +46,12 @@ export async function makeFilm(film: Film, going: (k: number) => void): Promise<
   const made: string[] = [];
   let watch: ReturnType<typeof setInterval> | undefined;
   try {
-    const { StaticMapImageManager } = require('@maplibre/maplibre-react-native') as typeof import('@maplibre/maplibre-react-native');
+    const { mapPicture } = require('./mapPicture') as typeof import('./mapPicture');
     const style = groundStyle(film.look), side = FILM.cell + 2 * FILM.bleed;
     for (const [i, m] of film.maps.entries()) {
       if (stopped) return { ok: false, why: 'stopped' };
       // it never answers when it can't finish, so it isn't waited for for ever
-      const r = await bounded(() => StaticMapImageManager.createImage({ mapStyle: style, center: m.center, zoom: m.zoom, width: side, height: side, output: 'file', logo: false }), 40_000);
+      const r = await bounded(() => mapPicture({ mapStyle: style, center: m.center, zoom: m.zoom, width: side, height: side, output: 'file', logo: false }), 40_000);
       if (r.state !== 'done' || !r.value) return { ok: false, why: 'map' };
       made.push(r.value); going((0.35 * (i + 1)) / film.maps.length);
     }
