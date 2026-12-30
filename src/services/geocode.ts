@@ -182,6 +182,11 @@ export async function nearbyPlace(p: LonLat): Promise<ReverseResult | null> {
   }
 }
 
+/** The name of the area around a point if this phone already knows it. Never asks anybody. */
+export async function knownPlaceName(p: LonLat): Promise<string | null> {
+  return (await knownAreas()).get(vague(p))?.place ?? null;
+}
+
 function readReverse(r: any): ReverseResult {
   const a = r?.address ?? {};
   const place = a.suburb ?? a.town ?? a.village ?? a.hamlet ?? a.locality ?? a.city_district ?? a.city ?? a.county ?? null;

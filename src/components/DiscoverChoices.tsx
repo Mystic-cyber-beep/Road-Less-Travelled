@@ -10,6 +10,7 @@ import { scenicPlaces } from '../services/outings';
 import { hasKnownPhoto } from '../services/placeGallery';
 import { useWanderer } from '../services/wanderer';
 import { radius, useTheme } from '../theme';
+import { CloserCard } from './CloserCard';
 import { PlacePhoto } from './PlacePhoto';
 import { useTabClearance } from './tabBar';
 import { Button, Row, T } from './ui';
@@ -46,6 +47,7 @@ export function DiscoverChoices({ origin, open, onOpen, onSave }: { origin: LonL
   ] as const;
   return (
     <View style={{ marginHorizontal: 16, marginTop: 12, gap: 12 }}>
+      <CloserCard origin={origin} />
       {choices.map((c, i) => (
         <Pressable key={c.to} onPress={() => router.push(c.to)} accessibilityRole="button" accessibilityLabel={c.title} accessibilityHint={c.sub}
           onLayout={(e) => { const n = Math.ceil(e.nativeEvent.layout.height); if (n !== (tall[i] ?? h)) setTall((v) => { const x = [...v]; x[i] = n; return x; }); }}
