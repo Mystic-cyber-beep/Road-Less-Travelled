@@ -230,7 +230,10 @@ export default function ExploreScreen() {
   useEffect(() => () => { asking.current++; }, []);
   useEffect(() => { if (openView || (wide && seen)) readNames(); }, [openView, wide, seen, readNames]);
   const cellsHeld = useRef(view?.cells); if (view) cellsHeld.current = view.cells;
-  const { stems, onGone } = useStems(stemCam, stemFree, discoveries, cellsHeld.current, names, !opening);
+  const { stems: standingNow, onGone } = useStems(stemCam, stemFree, discoveries, cellsHeld.current, names, !opening);
+  // one place to go at a time: today's unlit road, when Home has one, instead of the place that isn't lit yet
+  const [roadToday, setRoadToday] = useState(false), one = opening && roadToday;
+  const stems = useMemo(() => (one ? standingNow.filter((s) => !s.next) : standingNow), [one, standingNow]);
   useStatusBar(showHome || (opening ? poster!.look.id !== 'gulf' : ink.night) ? 'light' : 'dark');
 
   const openingRef = useRef(false); openingRef.current = opening;
@@ -627,7 +630,7 @@ export default function ExploreScreen() {
             onKeep={() => startJourney(recording.role)} onNotDriving={() => discardJourney()} />
         ) : opening ? (
           <HomeCards photo={featured} onPhoto={() => setBigPhoto(true)} warn={isAutoActive(autoTrack) && autoReady === false ? 'Auto-recording needs attention' : null}
-            today={null /* the steps team's card about today's unlit road goes here: the view above makes room for whatever height it has */}
+            here={here} onRoad={setRoadToday}
             onOpenMap={() => toMap()} onStart={(e?: any) => openStart(touchWait(e))} />
         ) : panel.kind === 'none' ? (
           <MapPanel bare={!!poster && !wander} wander={wander} zoomedOut={zoomedOut} km={myKm} small={cardSmall} nearby={nearby} showDistance={!!here} onPlace={onPlacePress}

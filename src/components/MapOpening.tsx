@@ -148,7 +148,7 @@ export function MapSky({ look, show, driven, dot }: { /** the place to go next, 
       <LinearGradient colors={[end, `${end}E0`, `${end}00`]} locations={[0, 0.4, 1]} style={{ height: haze + 1, marginTop: -1 }} />
       <View style={{ position: 'absolute', top: room.top, left: 20, right: 20 }}>
         <BigTitle color={look.skyText} max={room.max} lines={room.lines}>{TITLE}</BigTitle>
-        <T cap={1.6} color={look.skyText} style={{ fontWeight: '700' }}>{driven ? (dot ? `See the dot? ${dot}. Not lit yet.` : LINE) : NEW}</T>
+        <T cap={1.6} color={look.skyText} style={{ fontWeight: '700' }}>{driven ? (dot ? `See the dot? ${dot}. Not\u00A0lit\u00A0yet.` : LINE) : NEW}</T>
       </View>
     </Animated.View>
   );

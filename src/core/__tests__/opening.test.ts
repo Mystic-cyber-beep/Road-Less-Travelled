@@ -1,5 +1,5 @@
 import { onScreen } from '../chase';
-import { OPENING_LEAN, STEM, aside, boldness, covered, drivingArea, openingCam, standing, standsClear, unlit } from '../opening';
+import { OPENING_LEAN, STEM, aside, boldness, covered, drivingArea, openingCam, standing, standsClear, unlit, sameArea } from '../opening';
 import { LonLat } from '../geo';
 
 const phone = { width: 390, height: 844 }, free = { left: 10, right: 380, top: 270, bottom: 640 };
@@ -82,4 +82,11 @@ describe('the opening view of the map', () => {
       expect(standsClear(at, cam, phone, [{ x0: x + 60, y0: y - 60, x1: x + 90, y1: y }])).toBe(true);
     });
   });
+});
+
+test('a position that turns up late moves Home’s map only when they are somewhere else', () => {
+  const at = { w: 138.4, e: 138.8, s: -35.1, n: -34.8 };
+  expect(sameArea(at, { w: 138.45, e: 138.85, s: -35.12, n: -34.82 })).toBe(true);
+  expect(sameArea(at, { w: 144.8, e: 145.2, s: -38, n: -37.7 })).toBe(false);
+  expect(sameArea(at, { w: 137.6, e: 139.6, s: -35.7, n: -34.2 })).toBe(false); // the same middle, but much more of it
 });
