@@ -7,7 +7,7 @@ import { router, useFocusEffect } from 'expo-router';
 import React, { useCallback, useMemo, useState } from 'react';
 import { Image, Pressable, RefreshControl, ScrollView, SectionList, View, useWindowDimensions } from 'react-native';
 import { DayThumb, Patch } from '../../components/art';
-import { LifeMappedCard } from '../../components/LifeMapped';
+import { LifeCard } from '../../components/LifeMapped';
 import { DayGroup, countsInTotals, groupByDay } from '../../core/lifeMapped';
 import { BigStat, PillRow, PurposePill, ScreenHeader, StatusShield } from '../../components/brand';
 import { PurposeSheet } from '../../components/PurposeSheet';
@@ -174,7 +174,7 @@ export default function Journeys() {
                 <T variant="small" style={{ marginHorizontal: 20, marginTop: 8 }}>
                   Tap a trip’s tag to change it. Dashed tags are suggestions from how much new road it had.
                 </T>
-                <View style={{ marginTop: 14 }}><LifeMappedCard rows={rows} /></View>
+                <View style={{ marginTop: 14 }}><LifeCard rows={rows} /></View>
                 {sections.length > 1 ? (
                   <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 16, gap: 8, marginTop: 14 }}>
                     {sections.map((sec, i) => (
@@ -257,7 +257,11 @@ function DayCard({ day, onTag }: { day: DayGroup<JourneyRow>; onTag: (j: Journey
       shadowColor: t.shadow, shadowOpacity: t.dark ? 0 : 0.07, shadowRadius: 10, shadowOffset: { width: 0, height: 3 }, elevation: t.dark ? 0 : 2 }}>
       <View style={{ paddingHorizontal: 16, paddingTop: 14, paddingBottom: 10, gap: 2 }}>
         <Row gap={8} style={{ alignItems: 'center' }}>
-          <T style={{ flex: 1, fontFamily: 'Barlow_700Bold', fontSize: 21, lineHeight: 26 }} numberOfLines={1}>{title}</T>
+          {SHOW.today ? (
+            <Pressable onPress={() => router.push({ pathname: '/life', params: { period: 'day', at: String(day.start) } })} accessibilityRole="button" accessibilityLabel={`${title}: see the whole day`} hitSlop={{ top: 12, bottom: 10 }} style={({ pressed }) => ({ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 4, opacity: pressed ? 0.6 : 1 })}>
+              <T style={{ flexShrink: 1, fontFamily: 'Barlow_700Bold', fontSize: 21, lineHeight: 26 }} numberOfLines={1}>{title}</T><Ionicons name="chevron-forward" size={18} color={t.muted} />
+            </Pressable>
+          ) : <T style={{ flex: 1, fontFamily: 'Barlow_700Bold', fontSize: 21, lineHeight: 26 }} numberOfLines={1}>{title}</T>}
           {SHOW.trips && day.items.some((j) => j.ended_at && j.status !== 'recording' && j.status !== 'paused') ? (
             <Pressable onPress={() => router.push({ pathname: '/trip/play', params: { id: `day:${day.start}` } })} accessibilityRole="button" accessibilityLabel={`Play ${title}`} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
               style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 5, minHeight: 34, paddingHorizontal: 12, borderRadius: 17, backgroundColor: t.cardAlt, opacity: pressed ? 0.7 : 1 })}>

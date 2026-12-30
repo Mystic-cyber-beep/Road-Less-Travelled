@@ -898,7 +898,7 @@ function WelcomeCard({ km, featured, showDistance, week, autoLabel, autoOn, auto
         <Button title="Start recording" icon="play" onPress={onStart} style={{ flex: 1.15, paddingHorizontal: 12 }} />
       </Row>
 
-      <Pressable onPress={() => router.push('/life')} accessibilityRole="button" accessibilityLabel="My life mapped: your week in numbers" style={{ gap: 6, paddingHorizontal: 4 }}>
+      <Pressable onPress={() => router.push({ pathname: '/life', params: { period: 'week' } })} accessibilityRole="button" accessibilityLabel="My life mapped: your week in numbers" style={{ gap: 6, paddingHorizontal: 4 }}>
         <Row style={{ justifyContent: 'space-between' }}>
           <T variant="small" style={{ fontWeight: '800', fontSize: 12 }} color={t.text}>Your week in numbers</T>
           <T variant="small" style={{ fontSize: 12 }} numberOfLines={1}>{week?.trips ? facts.join(' · ') : km == null ? 'Loading…' : km > 0 ? `${fmtKm(km)} explored so far` : 'Nothing yet this week'}</T>

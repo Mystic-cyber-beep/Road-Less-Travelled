@@ -5,9 +5,11 @@ import { router, useFocusEffect } from 'expo-router';
 import React, { useCallback, useMemo, useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 import { LifeBar, LifeLegend, lifeFacts } from '../components/LifeMapped';
+import { TodayPage } from '../components/TodayPage';
 import { Patch } from '../components/art';
 import { Segmented } from '../components/brand';
 import { Button, Row, T } from '../components/ui';
+import { SHOW } from '../config/release';
 import { LifeJourney, Period, countsInTotals, groupByDay, lifeHeadline, lifeSummary, periodRange } from '../core/lifeMapped';
 import { PURPOSE_KEYS, PURPOSES, effectivePurpose } from '../core/purpose';
 import { WALK_COLOR } from '../core/walk';
@@ -18,7 +20,9 @@ import { deviceLocale, fmtKm, radius, useTheme } from '../theme';
 type Row_ = LifeJourney & { title: string | null; role: string };
 
 /** My life mapped: a private look back at a day, week, month, year or everything, from recorded journeys only. */
-export default function LifeMapped() {
+export default SHOW.today ? TodayPage : LifeMapped;
+
+function LifeMapped() {
   const t = useTheme();
   const me = useApp((s) => s.me);
   const version = useApp((s) => s.dataVersion);

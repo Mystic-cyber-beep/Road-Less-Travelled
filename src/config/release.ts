@@ -26,6 +26,8 @@ export const SHOW = {
   testTools: !STORE,
   /** My Trips and the Trip Story player: test builds only until Kara approves it */
   trips: !STORE,
+  /** Today: a day, week, month or year as one picture (components/TodayPage.tsx). The stores keep My life mapped until the phone checks are done */
+  today: !STORE,
   /** features listed as "planned" */
   planned: !STORE,
 } as const;
