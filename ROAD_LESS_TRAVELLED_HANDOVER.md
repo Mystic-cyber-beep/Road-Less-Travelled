@@ -2736,6 +2736,7 @@ development.
 
 | Date | Session summary |
 |---|---|
+| 30 Dec 2026, 23:50 | ✅ in automated tests: a trip started, paused or finished, or a pin saved, at the moment something else fails to save (a restore on a full phone, say) is no longer lost. ☑️ New checks for the simulated Android phone: recording stays right while the Feed, My Pins and map are in use, and the app hasn't become slower. Neither has run yet |
 | 30 Dec 2026, 23:20 | Quality for the next build. ✅ in automated tests: updating from 1.0.119, 1.0.129 or 1.0.135 keeps every trip, pin, board, photo and setting, and a trip in progress, even if the phone switches off part-way. ☑️ The simulated-phone walkthroughs now find buttons by a fixed name instead of their wording; not run yet. What must pass before a build is offered: `docs/NEXT_BUILD_CHECK.md` |
 | 30 Dec 2026, 22:25 | Feed becomes an everyday scroll and My Pins a photo wall, in Kara's words. Left, right or straight; I've got time; Come and get me added. Night map, 79 places, work report and recording fixes joined; full check running |
 | 30 Dec 2026, 22:05 | Kara approved the bold new look from a tap-through preview. Teams now 14: poster map, Let's go postcards, small steps and closer-than-you-think added; in-app directions and a saveable film made core |
