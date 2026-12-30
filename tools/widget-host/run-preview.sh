@@ -110,13 +110,12 @@ adb shell appops set app.roadlesstravelled android:mock_location allow > /dev/nu
 GEO=$!
 adb shell am start -W -n app.roadlesstravelled/.MainActivity > /dev/null
 sleep 8
-if tap "Let.s go"; then
-  sleep 2; tap "e\.g\. Sam" && adb shell input text "Kara"; adb shell input keyevent KEYCODE_BACK
-  sleep 1; tap "^Next" ; sleep 3
-  tap "Skip for now|Start exploring"; sleep 6
+if tap "#welcome-go"; then
+  sleep 2; tap "#welcome-name" && adb shell input text "Kara"; adb shell input keyevent KEYCODE_BACK; sleep 1
+  for k in 1 2 3 4 5 6; do maybe "#welcome-skip" && break; maybe "#welcome-next"; sleep 2; done; sleep 6
 fi
 # Home: the parked, cold-launch adventure hub (brand masthead, real photo, Explore, your map)
-to_map() { tap "^Open the live map|^Open map" > /dev/null && sleep 4; }
+to_map() { maybe "#home-map" && sleep 3; }
 appshot 4-home 20
 adb shell input swipe 540 1700 540 500 600; sleep 2; appshot 4-home-2 2
 adb shell input swipe 540 700 540 1900 300; sleep 1

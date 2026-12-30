@@ -74,7 +74,7 @@ export default function Onboarding() {
               ))}
             </View>
             <View style={{ flex: 1 }} />
-            <Button title="Let’s go" size="lg" icon="arrow-forward" onPress={() => setStep(1)} />
+            <Button testID="welcome-go" title="Let’s go" size="lg" icon="arrow-forward" onPress={() => setStep(1)} />
           </View>
         ) : step === 1 ? (
           <View style={{ flex: 1, gap: 18 }}>
@@ -85,7 +85,7 @@ export default function Onboarding() {
               <View style={{ height: 8, width: 160, borderRadius: 4, backgroundColor: color }} />
               <T variant="small">This is how your roads will look</T>
             </View>
-            <Input label="Your name" value={name} onChangeText={setName} placeholder="e.g. Sam" autoCapitalize="words" maxLength={30} />
+            <Input testID="welcome-name" label="Your name" value={name} onChangeText={setName} placeholder="e.g. Sam" autoCapitalize="words" maxLength={30} />
             <T variant="label">Road colour</T>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
               {ROAD_COLORS.map((c) => (
@@ -102,7 +102,7 @@ export default function Onboarding() {
               ))}
             </View>
             <View style={{ flex: 1 }} />
-            <Button title="Next" size="lg" icon="arrow-forward" disabled={!name.trim()} onPress={async () => { await saveMe({ name: name.trim(), color, emoji }); setStep(2); }} />
+            <Button testID="welcome-next" title="Next" size="lg" icon="arrow-forward" disabled={!name.trim()} onPress={async () => { await saveMe({ name: name.trim(), color, emoji }); setStep(2); }} />
           </View>
         ) : (
           <View style={{ flex: 1, gap: 18 }}>
@@ -151,7 +151,7 @@ export default function Onboarding() {
               </View>
             ) : null}
             {perm?.bg && Platform.OS === 'android' ? <Button title="Stop Samsung pausing the app" kind="secondary" icon="battery-charging" onPress={() => openBatterySettings()} /> : null}
-            <Button title={perm?.bg ? 'Start exploring' : 'Skip for now'} kind={perm?.bg ? 'primary' : 'ghost'} size="lg" onPress={finish} />
+            <Button testID="welcome-skip" title={perm?.bg ? 'Start exploring' : 'Skip for now'} kind={perm?.bg ? 'primary' : 'ghost'} size="lg" onPress={finish} />
           </View>
         )}
       </ScrollView>

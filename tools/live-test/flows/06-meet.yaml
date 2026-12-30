@@ -5,10 +5,10 @@ appId: app.roadlesstravelled
 - runScript: { file: step.js, env: { STEP: 'me?from=-35.0200,138.8000&to=-35.0150,138.8060&speed=10' } }
 - runFlow: clear.yaml
 - runFlow:
-    when: { notVisible: 'Follow my location' }
+    when: { notVisible: { id: 'map-follow' } }
     commands:
-      - tapOn: 'Explore'
-- tapOn: 'Follow my location'
+      - tapOn: { id: 'home-map' }
+- tapOn: { id: 'map-follow' }
 - waitForAnimationToEnd: { timeout: 6000 }
 - runFlow: { file: go.yaml, env: { LINK: 'roadlesstravelled://live/new?kind=meet' } }
 - runFlow: gate.yaml

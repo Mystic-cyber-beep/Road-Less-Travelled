@@ -5,14 +5,7 @@ appId: app.roadlesstravelled
 # the simulated phone's own home screen can stall, and says so over the app
 - extendedWaitUntil: { visible: 'Let.s go|Wait', timeout: 90000 }
 - tapOn: { text: 'Wait', optional: true }
-- extendedWaitUntil: { visible: 'Let.s go', timeout: 60000 }
+- extendedWaitUntil: { visible: { id: 'welcome-go' }, timeout: 60000 }
 - runFlow: ../warm-up.yaml
-- tapOn: 'Let.s go'
-- tapOn: 'e\.g\. Sam'
-- inputText: Sam
-- runFlow: { when: { platform: Android }, commands: [hideKeyboard] }
-- runFlow: { when: { platform: iOS }, commands: [{ pressKey: Enter }] }
-- tapOn: 'Next'
-- extendedWaitUntil: { visible: 'Skip for now|Start exploring', timeout: 20000 }
-- tapOn: 'Skip for now|Start exploring'
-- extendedWaitUntil: { visible: 'Explore', timeout: 60000 }
+- runFlow: { file: ../onboard.yaml, env: { NAME: Sam } }
+- extendedWaitUntil: { visible: { id: 'home-map' }, timeout: 60000 }

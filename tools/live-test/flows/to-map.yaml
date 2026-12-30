@@ -1,6 +1,6 @@
 # From Home, on to the map, where recording starts (already on the map: nothing to do)
 appId: app.roadlesstravelled
 ---
-- extendedWaitUntil: { visible: 'Explore|Start recording|Start|Start adventure', timeout: 60000 }
-- runFlow: { when: { visible: 'Explore' }, commands: [{ tapOn: 'Explore' }] }
-- extendedWaitUntil: { visible: 'Start recording|Start|Start adventure', timeout: 60000 }
+- extendedWaitUntil: { visible: { id: 'home-map|map-start' }, timeout: 60000 }
+- runFlow: { when: { visible: { id: 'home-map' } }, commands: [{ tapOn: { id: 'home-map' } }] }
+- extendedWaitUntil: { visible: { id: 'map-start' }, timeout: 60000 }

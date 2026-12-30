@@ -79,7 +79,7 @@ export function AdventureHome({ hero, here, autoLine, onOpenMap, onPlace }: {
             <BigTitle max={74} color="#FFFFFF">{hero ? placeLabel(hero.place) : 'See what’s out there'}</BigTitle>
             <T cap={1.5} style={{ color: '#FFFFFF', fontSize: 17, lineHeight: 23, fontWeight: '700' }} numberOfLines={3}>{line}</T>
           </Pressable>
-          <Button title="Explore" kind="paper" size="lg" onPress={onOpenMap} />
+          <Button testID="home-map" title="Explore" kind="paper" size="lg" onPress={onOpenMap} />
         </View>
         {hero?.photo ? (
           <Pressable onPress={() => hero.photo?.link && Linking.openURL(hero.photo.link)} accessibilityRole="link" hitSlop={{ bottom: 6, top: 6 }}

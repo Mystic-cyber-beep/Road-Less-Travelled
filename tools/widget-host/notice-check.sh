@@ -90,7 +90,8 @@ adb shell cmd location set-location-enabled true
 adb shell settings put secure immersive_mode_confirmations confirmed
 for p in ACCESS_FINE_LOCATION ACCESS_BACKGROUND_LOCATION POST_NOTIFICATIONS ACTIVITY_RECOGNITION; do adb shell pm grant $APPID android.permission.$p; done
 fix; adb shell am start -W -n $APPID/.MainActivity > /dev/null; sleep 20
-if tap "Let.s go"; then sleep 2; tap "e\.g\. Sam" && adb shell input text "Test"; adb shell input keyevent KEYCODE_BACK; sleep 1; tap "^Next"; sleep 3; tap "Skip for now|Start exploring"; sleep 6; fi
+if tap "#welcome-go"; then sleep 2; tap "#welcome-name" && adb shell input text "Test"; adb shell input keyevent KEYCODE_BACK; sleep 1
+  for i in 1 2 3 4 5 6; do where "#welcome-skip" > /dev/null && break; tap "#welcome-next"; sleep 3; done; tap "#welcome-skip"; sleep 6; fi
 link auto-recording
 tap "Record my drives automatically"; park 10
 for i in 1 2; do dump; grep -qE 'text="(OK|Allow|Continue|Turn on|While using the app)"' "$OUT/ui.xml" && tap "^(OK|Allow|Continue|Turn on|While using the app)$" && sleep 3; done

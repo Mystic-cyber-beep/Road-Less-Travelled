@@ -47,7 +47,7 @@ export function DiscoverChoices({ origin, open, onOpen, onSave }: { origin: LonL
   return (
     <View style={{ marginHorizontal: 16, marginTop: 12, gap: 12 }}>
       {choices.map((c, i) => (
-        <Pressable key={c.to} onPress={() => router.push(c.to)} accessibilityRole="button" accessibilityLabel={c.title} accessibilityHint={c.sub}
+        <Pressable key={c.to} testID={`discover${c.to}`} onPress={() => router.push(c.to)} accessibilityRole="button" accessibilityLabel={c.title} accessibilityHint={c.sub}
           onLayout={(e) => { const n = Math.ceil(e.nativeEvent.layout.height); if (n !== (tall[i] ?? h)) setTall((v) => { const x = [...v]; x[i] = n; return x; }); }}
           style={({ pressed }) => [{ minHeight: h, borderRadius: radius.lg, overflow: 'hidden', backgroundColor: t.header, justifyContent: 'flex-end' }, pressed && { opacity: 0.88 }]}>
           {pics[i] ? <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, bottom: 0 }}><PlacePhoto place={pics[i]!} width={w} height={Math.max(h, tall[i] ?? h)} noCount onlyPhoto /></View> : null}
@@ -63,7 +63,7 @@ export function DiscoverChoices({ origin, open, onOpen, onSave }: { origin: LonL
         </Pressable>
       ))}
       {/* open, it moves left: the floating Save a place button sits on the right */}
-      <Pressable onPress={onOpen} accessibilityRole="button" accessibilityState={{ expanded: open }} accessibilityLabel={open ? 'Close the list of places' : 'Browse places near you'}
+      <Pressable testID="discover-browse" onPress={onOpen} accessibilityRole="button" accessibilityState={{ expanded: open }} accessibilityLabel={open ? 'Close the list of places' : 'Browse places near you'}
         style={{ minHeight: 48, flexDirection: 'row', alignItems: 'center', justifyContent: open ? 'flex-start' : 'center', gap: 8, paddingHorizontal: 6 }}>
         <T style={{ fontWeight: '800', color: t.primary }}>{open ? 'Close the list' : 'Browse places near you'}</T>
         <Ionicons name={open ? 'chevron-up' : 'chevron-down'} size={18} color={t.primary} />

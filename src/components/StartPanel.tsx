@@ -38,7 +38,7 @@ export function StartPanel({ bottom, onStart }: { bottom: number; onStart: (c: S
         <T variant="title" center>{busy ? 'Starting…' : 'Who’s exploring?'}</T>
         <Row gap={12} style={{ alignItems: 'stretch' }}>
           {CHOICES.map((c) => (
-            <Pressable key={c.key} disabled={!!busy} onPress={(e) => onStart(c.key, touchWait(e))} accessibilityRole="button" accessibilityLabel={c.title} accessibilityState={{ busy: busy === c, disabled: !!busy }}
+            <Pressable key={c.key} testID={`start-${c.key}`} disabled={!!busy} onPress={(e) => onStart(c.key, touchWait(e))} accessibilityRole="button" accessibilityLabel={c.title} accessibilityState={{ busy: busy === c, disabled: !!busy }}
               style={({ pressed }) => [{ flex: 1, backgroundColor: t.cardAlt, borderRadius: radius.md, paddingVertical: 16, paddingHorizontal: 8, gap: 8, alignItems: 'center', borderWidth: 2, borderColor: busy === c ? t.primary : 'transparent', opacity: busy && busy !== c ? 0.4 : 1 }, pressed && { opacity: 0.7 }]}>
               <View style={{ width: 56, height: 56, borderRadius: 28, backgroundColor: c.key === 'walk' ? WALK_COLOR : t.primary, alignItems: 'center', justifyContent: 'center' }}>
                 {busy === c ? <ActivityIndicator color={t.primaryText} /> : <Ionicons name={c.icon} size={28} color={t.primaryText} />}
