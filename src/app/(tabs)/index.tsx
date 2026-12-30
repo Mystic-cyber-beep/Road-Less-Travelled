@@ -6,6 +6,7 @@ import { liveState, useLive } from '../../services/live';
 import { useNow } from '../../services/liveUi';
 import { useSpotlight } from '../../services/spotlight';
 import { regionAt } from '../../core/spotlight';
+import { LetsGoButton } from '../../components/LetsGoButton';
 import { PinButton } from '../../components/PinButton';
 import { MapRangeSheet, MapRangeSummary } from '../../components/MapRangePicker';
 import { ALL_TIME } from '../../core/mapRange';
@@ -646,6 +647,7 @@ function PanelView({ panel, setPanel, destination, wander, onSurprise, onExplore
               ))}
             </Row>
           ) : null}
+          {p.source !== 'community' ? <LetsGoButton place={p} /> : null}
           <Button title={SHOW.community ? 'Photos · add yours' : 'Photos'} icon="camera-outline" kind="ghost" size="sm" onPress={() => router.push({ pathname: '/place-photos', params: { p: placeParam(p) } })} />
           <TierLine p={p} />
           <ReportPlaceButton place={p} compact />

@@ -1,6 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import React, { useEffect, useMemo, useState } from 'react';
 import { Linking, Pressable, ScrollView, View, useWindowDimensions } from 'react-native';
+import { LetsGoButton } from '../components/LetsGoButton';
 import { PinButton } from '../components/PinButton';
 import { PlacePhoto } from '../components/PlacePhoto';
 import { RoutePreview } from '../components/RoutePreview';
@@ -118,6 +119,7 @@ function DriveCard({ d, section, min, width }: { d: ScenicDrive; section: boolea
           <Button title="Drive it" icon="navigate" style={{ flex: 1 }} onPress={navigate} />
           <Button title="Map" icon="map-outline" kind="secondary" style={{ flex: 0.7 }} onPress={() => showPlaceOnMap(place)} />
         </Row>
+        <LetsGoButton place={place} />
         <PinButton source={{ kind: 'place', place }} kind="ghost" size="md" />
       </View>
     </View>

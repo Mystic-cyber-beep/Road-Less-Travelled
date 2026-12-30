@@ -1,4 +1,4 @@
-import { NAVIGATION, SHOW } from '../config/release';
+import { LETS_GO, NAVIGATION, SHOW } from '../config/release';
 import { Barlow_700Bold } from '@expo-google-fonts/barlow';
 import { BarlowCondensed_500Medium, BarlowCondensed_700Bold } from '@expo-google-fonts/barlow-condensed';
 import { useFonts } from 'expo-font';
@@ -187,6 +187,9 @@ function AppStack() {
         <Stack.Screen name="trip/leg" options={{ title: '' }} />
         <Stack.Screen name="trip/stop" options={{ title: 'Stop' }} />
         <Stack.Screen name="trip/play" options={{ headerShown: false, animation: 'fade', ...noPad }} />
+      </Stack.Protected>
+      <Stack.Protected guard={LETS_GO}>
+        <Stack.Screen name="lets-go" options={{ title: '' }} />
       </Stack.Protected>
       <Stack.Protected guard={NAVIGATION}>
         <Stack.Screen name="nav/preview" options={{ title: 'The way there' }} />
