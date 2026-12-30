@@ -1,3 +1,4 @@
+import { ClosedNote } from '../components/ClosedNote';
 import { Ionicons } from '@expo/vector-icons';
 import { router, useLocalSearchParams } from 'expo-router';
 import React, { useEffect, useState } from 'react';
@@ -144,6 +145,7 @@ function StopCard({ st, n, count, savedId, visited }: { st: OutingStop; n: numbe
           {visited ? <Ionicons name="checkmark-circle" size={20} color={t.primary} /> : null}
         </Row>
         <T style={{ fontFamily: 'Barlow_700Bold', fontSize: 20, lineHeight: 25 }}>{st.place.name}</T>
+        <ClosedNote place={st.place} />
         <TierLine p={st.place} />
         <ReportPlaceButton place={st.place} compact />
         {st.place.context ? <T variant="small" color={t.muted}>{st.place.context[0].toUpperCase() + st.place.context.slice(1)}</T> : null}

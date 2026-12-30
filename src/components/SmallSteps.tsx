@@ -1,20 +1,20 @@
 import { Camera, CameraRef, Layer, Map, Marker } from '@maplibre/maplibre-react-native';
 import { router, useFocusEffect } from 'expo-router';
 import React, { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Alert, Image, Pressable, Share, View } from 'react-native';
+import { Alert, Pressable, Share, View } from 'react-native';
 import Svg, { Circle as Dot, Path } from 'react-native-svg';
 import { FIRST_WORDS, Moment, PastTrip, firstText, shareWords } from '../core/firsts';
 import { LonLat, bearing, bboxOf } from '../core/geo';
 import { WalkSpot, Area, along, footprints, ring, softArea, steady } from '../core/smallWalks';
 import { markDay } from '../core/postcard';
 import { viewOf } from '../core/tripStory';
-import { onFoot, spriteOf } from '../core/vehicleMarkers';
+import { MapLook, walkerOf } from '../core/vehicleMarkers';
 import { closeMoment, firstMoment, momentShown, setFirsts } from '../services/smallSteps';
-import { artOf, ready, useFigures } from '../services/figures';
 import { useLook } from '../services/mapLook';
 import { useApp } from '../state/store';
 import { cardShadow, deviceLocale, useTheme } from '../theme';
 import { LittleScene } from './LittleScene';
+import { MAP_FEET, MapFigure } from './MapFigure';
 import { MapSource } from './MapSource';
 import { PostmarkArt } from './PostcardArt';
 import { BIG, Go, Quiet, Sky, usePage } from './PosterPage';
@@ -24,17 +24,13 @@ export { BIG };
 const cap = { 'line-cap': 'round', 'line-join': 'round' } as const;
 
 /** How far down the walker's picture its feet are. */
-export const FEET = 0.72;
-/** The person's own little walker (or car), standing or mid-step. */
-export function Figure({ walk = true, heading = null, walking = false, size = 84, map = 0 }: { walk?: boolean; heading?: number | null; walking?: boolean; size?: number; /** the way the map is turned */ map?: number }) {
-  const look = useLook(), [step, setStep] = useState(false);
-  useEffect(() => { if (!walking || !walk) return; const id = setInterval(() => setStep((x) => !x), 380); return () => clearInterval(id); }, [walking, walk]);
-  const own = walk ? (look.walk === 'dot' ? 'walk' : look.walk) : look.drive === 'dot' ? 'car' : look.drive;
-  useFigures(own); // a person they made is drawn once, then kept
-  const r = ready(own), m = r === 'dot' ? 'walk' : r;
-  const pic = spriteOf(m, heading, map, walking && onFoot(m) ? (step ? 1 : 2) : 0);
-  return <Image source={artOf(m)[pic.n]} resizeMode="contain" fadeDuration={0} style={{ width: size, height: size, transform: [{ rotate: `${pic.turn}deg` }] }} />;
+export const FEET = MAP_FEET;
+/** The person's own little walker (or car), standing or mid-step. The middle of its box is the spot it stands on (see MapFigure). */
+export function Figure({ walk = true, heading = null, walking = false, size = 84, map = 0, lean = 0 }: { walk?: boolean; heading?: number | null; walking?: boolean; size?: number; /** the way the map is turned */ map?: number; /** how far it leans back */ lean?: number }) {
+  return <MapFigure marker={usualMarker(useLook(), walk)} heading={heading} bearing={map} walking={walking} size={size} lean={lean} />;
 }
+/** You on foot or in your vehicle, for places where a plain dot would say nothing. */
+export const usualMarker = (look: MapLook, walk: boolean) => { const m = walk ? walkerOf(look) : look.drive; return m === 'dot' ? (walk ? 'walk' : 'car') : m; };
 
 /** So many metres on the ground, as a line width at every zoom (never thinner than `least` on the screen). */
 export const metresWide = (m: number, lat: number, least = 5) =>
@@ -74,7 +70,7 @@ export const WalkMap = memo(function WalkMap({ pts, area, k, walking, width, hei
         <MapSource id="small-prints" data={prints}>
           <Layer id="small-print" type="circle" paint={{ 'circle-radius': area ? 4 : 3, 'circle-color': c.look.text, 'circle-stroke-width': 1.5, 'circle-stroke-color': c.edge, 'circle-stroke-opacity': ['get', 'o'] as any, 'circle-opacity': ['get', 'o'] as any }} />
         </MapSource>
-        <Marker id="small-me" lngLat={at.p} anchor="bottom"><View style={{ transform: [{ translateY: (area ? 116 : 96) * (1 - FEET) }] }}><Figure heading={walking || !area ? bearing(back, ahead) : null} walking={walking && !still} size={area ? 116 : 96} /></View></Marker>
+        <Marker id="small-me" lngLat={at.p} anchor="center"><Figure heading={walking || !area ? bearing(back, ahead) : null} walking={walking && !still} size={area ? 116 : 96} lean={pitch} /></Marker>
       </Map>
     </View>
   );
@@ -123,7 +119,7 @@ export function FirstTimeCard({ width }: { width: number }) {
   }, [version, recording]));
   if (!m) return null;
   const w = FIRST_WORDS[m.moment.kind], W = width - 32, H = Math.round(Math.min(W * 0.96, 420)), pic = W - 20;
-  const marker = m.trip.walk ? (look.walk === 'dot' ? 'walk' : look.walk) : look.drive === 'dot' ? 'car' : look.drive;
+  const marker = usualMarker(look, m.trip.walk);
   return (
     <View style={{ marginHorizontal: 16, marginTop: 22, marginBottom: 4, gap: 14 }}>
       {/* a postcard to themselves: the words on the sky, the little figure on its road, and the shape of the trip for a stamp */}

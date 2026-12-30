@@ -1,70 +1,66 @@
-import { Ionicons } from '@expo/vector-icons';
 import React from 'react';
-import { Pressable, ScrollView, View, useWindowDimensions } from 'react-native';
-import { PosterPicker } from '../components/PosterPicker';
-import { SHOW } from '../config/release';
-import { MarkerBadge } from '../components/LiveParts';
+import { ScrollView, View, useWindowDimensions } from 'react-native';
+import { BothFigures, PictureTile, useFour } from '../components/FigureChooser';
 import { FigureTones } from '../components/FigureTones';
-import { Card, Section, T, ToggleRow } from '../components/ui';
-import { Figure, WHO, WHO_LABEL, personId } from '../core/figure';
-import { MARKERS, MARKER_LABEL, Marker, MarkerId, RESTS, Rest, WALKERS, onFoot, walkerOf } from '../core/vehicleMarkers';
+import { BigFigure, LittleScene, usePoster } from '../components/LittleScene';
+import { PosterPicker } from '../components/PosterPicker';
+import { BigTitle, T, ToggleRow } from '../components/ui';
+import { SHOW } from '../config/release';
+import { Figure, personId } from '../core/figure';
+import { MARKERS, MARKER_LABEL, Marker, RESTS, Rest, WALKERS, onFoot, walkerOf } from '../core/vehicleMarkers';
 import { setLook, useLook } from '../services/mapLook';
 import { useApp } from '../state/store';
-import { radius, useTheme } from '../theme';
 
 /** Profile › Map appearance: how you look on the map. Drawing only: recording isn't touched. */
 export default function MapLookScreen() {
-  const t = useTheme();
-  const { width, fontScale } = useWindowDimensions();
-  const across = width / fontScale < 260 ? '47%' : '30.5%'; // two across when large text needs the room
-  const look = useLook();
-  const color = useApp((s) => s.me.color);
-  const tile = (key: string, m: Marker, on: boolean, pick: () => void, said: string, label?: string, size = 60) => (
-    <Pressable key={key} onPress={pick} accessibilityRole="radio" accessibilityState={{ selected: on }} accessibilityLabel={said}
-      style={{ width: across, alignItems: 'center', gap: 8, paddingVertical: 14, paddingHorizontal: 4, borderRadius: radius.md, borderWidth: 2, borderColor: on ? t.primary : t.border, backgroundColor: on ? t.primary + '14' : t.card }}>
-      <MarkerBadge marker={m} color={color} size={size} who={false} />
-      {label ? <T style={{ fontSize: 13, fontWeight: '700' }} cap={1.3} center numberOfLines={3}>{label}</T> : null}
-    </Pressable>
-  );
-  const grid = (ids: MarkerId[], value: MarkerId, on: (m: MarkerId) => void, seen: (m: MarkerId) => Marker = (m) => m) => (
-    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>{ids.map((m) => tile(m, seen(m), value === m, () => on(m), MARKER_LABEL[m], MARKER_LABEL[m]))}</View>
-  );
+  const c = usePoster(), look = useLook(), color = useApp((s) => s.me.color), four = useFour();
+  const { width, height, fontScale } = useWindowDimensions();
+  const pic = fontScale > 1.05 || width < 360 ? 92 : 76;
   // the older figure stays here for people who had it: changing is a choice, and so is changing back
   const [hadOld] = React.useState(!look.figure), old = hadOld || !look.figure;
   const carry = WALKERS.find((m) => m === look.walk) ?? 'walk', set = (figure: Figure | null) => { setLook({ figure, walk: carry }).catch(() => {}); };
-  const me = walkerOf(look);
+  const you: Figure = look.figure ?? { who: 'a', skin: null, hair: null }, me = walkerOf(look);
   const restLabel: Record<Rest, string> = { auto: 'Automatic', walk: 'Always me, on foot', drive: 'Always my vehicle', dot: 'Simple dot' };
   const rests = RESTS.filter((r) => r !== 'dot' || (look.walk !== 'dot' && look.drive !== 'dot'));
+  const picture = (m: Marker) => (m === 'dot'
+    ? <View style={{ height: pic, justifyContent: 'center' }}><View style={{ width: 34, height: 34, borderRadius: 17, backgroundColor: color, borderWidth: 4, borderColor: '#FFFFFF' }} /></View>
+    : <BigFigure marker={m} size={pic} />);
+  const part = (title: string, children: React.ReactNode, note?: string) => (
+    <View style={{ gap: 12 }}>
+      <View style={{ gap: 4 }}><BigTitle max={30} lines={2} color={c.ink}>{title}</BigTitle>{note ? <T color={c.ink} style={{ lineHeight: 22 }}>{note}</T> : null}</View>
+      {children}
+    </View>
+  );
+  const row = (children: React.ReactNode) => <View accessibilityRole="radiogroup" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>{children}</View>;
+  const sceneH = Math.round(Math.min(350, height * 0.44));
   return (
-    <ScrollView style={{ flex: 1, backgroundColor: t.bg }} contentContainerStyle={{ padding: 16, paddingBottom: 32 }}>
-      {SHOW.posterMaps ? <Section title="Map look"><PosterPicker /></Section> : null}
-      <T>Your marker faces the way you’re heading and keeps still when you stop. People you share with see the same one.</T>
-      <Section title="This is me">
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }} accessibilityRole="radiogroup">
-          {WHO.map((who) => { const f: Figure = { skin: null, hair: null, ...look.figure, who }; return tile(who, personId(f, carry), look.figure?.who === who, () => set(f), WHO_LABEL[who], undefined, 84); })}
-          {old ? tile('old', carry, !look.figure, () => set(null), 'The figure you had before', undefined, 84) : null}
+    <ScrollView style={{ flex: 1, backgroundColor: c.panel }} bounces={false}>
+      <View>
+        <LittleScene width={width} height={sceneH} horizon={0.34} feet={0.89} marker={null} color={color} />
+        <BothFigures width={width} height={sceneH} feet={0.84} top={0} who={look.figure?.who ?? null} id={(who) => personId({ ...you, who }, carry)} onPick={(who) => set({ ...you, who })} />
+      </View>
+      <View style={{ padding: 20, paddingBottom: 40, gap: 34 }}>
+        <View style={{ gap: 14 }}>
+          <T color={c.ink} style={{ fontSize: 17, lineHeight: 24, fontWeight: '600' }}>{look.figure ? 'This is you, everywhere in the app. Tap the other one to change.' : 'Tap the one that’s you. The figure you have now stays until you do.'}</T>
+          {look.figure ? <FigureTones figure={look.figure} ink={c.ink} onChange={set} /> : null}
+          {old ? row(<PictureTile on={!look.figure} label="The one you had" said="The figure you had before" onPress={() => set(null)}><BigFigure marker={carry} size={92} /></PictureTile>) : null}
         </View>
-        {look.figure ? <View style={{ marginTop: 14 }}><FigureTones figure={look.figure} ink={t.text} onChange={set} /></View> : null}
-      </Section>
-      <Section title="When I drive">{grid(MARKERS.filter((m) => !onFoot(m)), look.drive, (m) => { setLook({ drive: m }).catch(() => {}); })}</Section>
-      <Section title="When I walk">{grid([...WALKERS, 'dot'], look.walk, (m) => { setLook({ walk: m }).catch(() => {}); }, (m) => (look.figure ? walkerOf({ ...look, walk: m }) : m))}</Section>
-      <Section title="When I’m not recording">
-        <T variant="small" style={{ marginBottom: 10 }}>Automatic shows your vehicle for a little while after you park, then you on foot.</T>
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }} accessibilityRole="radiogroup">
-          {rests.map((r) => (
-            <Pressable key={r} onPress={() => { setLook({ rest: r }).catch(() => {}); }} accessibilityRole="radio" accessibilityState={{ selected: look.rest === r }} accessibilityLabel={r === 'auto' ? 'Automatic: your vehicle just after you park, then you on foot' : restLabel[r]}
-              style={{ width: '47%', flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 64, padding: 10, borderRadius: radius.md, borderWidth: 2, borderColor: look.rest === r ? t.primary : t.border, backgroundColor: look.rest === r ? t.primary + '14' : t.card }}>
-              {r === 'auto' ? <Ionicons name="sparkles-outline" size={26} color={t.primary} style={{ width: 40, textAlign: 'center' }} /> : <MarkerBadge marker={r === 'walk' ? me : r === 'drive' ? look.drive : 'dot'} color={color} size={40} who={false} />}
-              <T style={{ flex: 1, fontSize: 13, fontWeight: '700' }} cap={1.3}>{restLabel[r]}</T>
-            </Pressable>
-          ))}
-        </View>
-      </Section>
-      <Section title="Trail">
-        <Card style={{ paddingVertical: 4 }}>
+        {part('When I walk', row([...WALKERS, 'dot' as const].map((m) => (
+          <PictureTile key={m} wide={four} on={look.walk === m} label={MARKER_LABEL[m]} onPress={() => { setLook({ walk: m }).catch(() => {}); }}>{picture(look.figure ? walkerOf({ ...look, walk: m }) : m)}</PictureTile>
+        ))))}
+        {part('When I drive', row(MARKERS.filter((m) => !onFoot(m)).map((m) => (
+          <PictureTile key={m} wide={fontScale > 1.05 || width < 360 ? '47%' : '30%'} on={look.drive === m} label={MARKER_LABEL[m]} onPress={() => { setLook({ drive: m }).catch(() => {}); }}>{picture(m)}</PictureTile>
+        ))))}
+        {part('When I’m not recording', row(rests.map((r) => (
+          <PictureTile key={r} wide="47%" on={look.rest === r} label={restLabel[r]} said={r === 'auto' ? 'Automatic: your vehicle just after you park, then you on foot' : restLabel[r]} onPress={() => { setLook({ rest: r }).catch(() => {}); }}>
+            {r === 'auto' ? <View style={{ flexDirection: 'row' }}>{picture(look.drive)}{picture(me)}</View> : picture(r === 'walk' ? me : r === 'drive' ? look.drive : 'dot')}
+          </PictureTile>
+        ))), 'Automatic shows your vehicle for a little while after you park, then you on foot.')}
+        {part('Trail', <View style={{ backgroundColor: c.soft, borderRadius: 18, paddingHorizontal: 14, paddingVertical: 4 }}>
           <ToggleRow icon="analytics" title="Trail behind me" subtitle="Little puffs when you drive, footsteps when you walk, along the way you really went. While recording" value={look.trail} onChange={(v) => { setLook({ trail: v }).catch(() => {}); }} />
-        </Card>
-      </Section>
+        </View>)}
+        {SHOW.posterMaps ? part('Map look', <PosterPicker />) : null}
+      </View>
     </ScrollView>
   );
 }

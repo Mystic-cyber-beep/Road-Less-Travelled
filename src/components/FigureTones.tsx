@@ -1,6 +1,7 @@
 import React from 'react';
 import { Pressable, View } from 'react-native';
 import { Figure, HAIR, SKIN, Tone, tonesOf } from '../core/figure';
+import { SHOW } from '../config/release';
 import { T } from './ui';
 
 /** Skin and hair for your little person: one row of dots each. Nobody has to touch them. */
@@ -25,6 +26,7 @@ export function FigureTones({ figure, ink, onChange }: { figure: Figure; ink: st
     <View style={{ marginVertical: -4 }}>
       {row('Skin', SKIN, now.skin, (skin) => onChange({ ...figure, skin }))}
       {row('Hair', HAIR, now.hair, (hair) => onChange({ ...figure, hair }))}
+      {SHOW.live ? <T color={ink} style={{ fontSize: 14, lineHeight: 19, marginTop: 2 }}>People you share live with see this too.</T> : null}
     </View>
   );
 }

@@ -9,12 +9,15 @@ import { PAPER } from '../core/bigType';
 import { spotAbove } from '../core/placePoster';
 import { AddFirstPhoto, PictureBehind, Shown, WordShade, useBehind } from '../components/PlacePicture';
 import { useReduceMotion } from '../components/TripMap';
+import { BigFigure, FEET } from '../components/LittleScene';
 import { useLightStatusBar } from '../components/brand';
 import { BigTitle, Button, IconName, Row, T } from '../components/ui';
 import { nameSize } from '../core/closer';
+import { walkerOf } from '../core/vehicleMarkers';
 import { useDriverLocked } from '../hooks/useDriverLocked';
 import { Closer, CloserAnswer, closerPlaces, sayBeen } from '../services/closer';
 import { getHere, noLocationReason } from '../services/exploreActions';
+import { useLook } from '../services/mapLook';
 import { directionsTo, openLiveMap } from '../services/placeActions';
 import { useReports } from '../services/placeReports';
 import { bumpData } from '../state/store';
@@ -171,12 +174,22 @@ const Plain = ({ title, onPress }: { title: string; onPress: () => void }) => {
   return <Pressable onPress={onPress} accessibilityRole="button" style={{ minHeight: 48, justifyContent: 'center', alignItems: 'center' }}><T style={{ color: t.headerText, fontWeight: '800', textDecorationLine: 'underline' }}>{title}</T></Pressable>;
 };
 
+/** You, as you look everywhere else, standing where there is nothing else to show. */
+function Me() {
+  const me = walkerOf(useLook()), size = 210;
+  return (
+    <View style={{ height: size, justifyContent: 'flex-end' }}>
+      <View style={{ position: 'absolute', left: size * 0.3, top: size * FEET - 11, width: size * 0.4, height: 22, borderRadius: 40, backgroundColor: '#00000033' }} />
+      <BigFigure marker={me === 'dot' ? 'walk' : me} size={size} />
+    </View>
+  );
+}
 function Quiet({ title, text, action, busy, bare }: { title: string; text?: string; action?: React.ReactNode; busy?: boolean; bare?: boolean }) {
   const t = useTheme(), insets = useSafeAreaInsets(), { width, fontScale } = useWindowDimensions(), size = nameSize(title, width - 48, fontScale, 56);
   return (
     <View style={{ flex: 1, backgroundColor: t.header }}>
       <ScrollView contentContainerStyle={{ flexGrow: 1, justifyContent: 'flex-end', padding: 24, paddingTop: insets.top + 80, paddingBottom: insets.bottom + 28, gap: 14 }}>
-        {busy ? <ActivityIndicator color={t.headerText} style={{ alignSelf: 'flex-start' }} /> : null}
+        {busy ? <ActivityIndicator color={t.headerText} style={{ alignSelf: 'flex-start' }} /> : <Me />}
         <T cap={1.25} style={{ color: t.headerText, fontFamily: 'Barlow_700Bold', fontSize: size, lineHeight: Math.round(size * 1.02), letterSpacing: -1 }}>{title}</T>
         {text ? <T style={{ color: t.headerText, fontSize: 17, lineHeight: 24 }}>{text}</T> : null}
         {action}

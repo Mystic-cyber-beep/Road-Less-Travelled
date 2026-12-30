@@ -8,7 +8,7 @@ import * as Haptics from 'expo-haptics';
 import { LittleScene } from '../../components/LittleScene';
 import { MapSource } from '../../components/MapSource';
 import { BIG, Chips, Go, Quiet, Sky, usePage } from '../../components/PosterPage';
-import { FEET, Figure } from '../../components/SmallSteps';
+import { Figure, usualMarker } from '../../components/SmallSteps';
 import { useReduceMotion } from '../../components/TripMap';
 import { IconButton, T } from '../../components/ui';
 import { LonLat, bearing, bearingDiff, haversine, simplify } from '../../core/geo';
@@ -64,7 +64,7 @@ function Start({ onGo }: { onGo: () => void }) {
       onGo();
     } catch { Alert.alert('It hasn’t started', 'Please try again.'); } finally { setBusy(false); }
   };
-  const marker = who === 'walk' ? (look.walk === 'dot' ? 'walk' : look.walk) : look.drive === 'dot' ? 'car' : look.drive, big = fontScale > 1.4;
+  const marker = usualMarker(look, who === 'walk'), big = fontScale > 1.4;
   return (
     <View style={{ flex: 1, backgroundColor: c.look.land }}>
       <LittleScene width={width} height={height} horizon={wide ? 0.5 : 0.44} feet={wide ? 0.9 : 0.69} marker={marker} color={c.line} size={Math.min(width * 0.58, height * (big ? 0.2 : 0.3))} />
@@ -151,7 +151,7 @@ function Going({ walk, driver, paused, done }: { walk: boolean; driver: boolean;
             <Layer id="lr-edge" type="line" layout={cap} paint={{ 'line-color': p.edge, 'line-width': 17 }} />
             <Layer id="lr-core" type="line" layout={cap} paint={{ 'line-color': p.line, 'line-width': 11 }} />
           </MapSource>
-          {at ? <Marker id="lr-me" lngLat={at} anchor={walk ? 'bottom' : 'center'}><View style={walk ? { transform: [{ translateY: 112 * (1 - FEET) }] } : null}><Figure walk={walk} heading={heading} map={up} walking={walk && !still && (live.speed ?? 0) > 0.4} size={112} /></View></Marker> : null}
+          {at ? <Marker id="lr-me" lngLat={at} anchor="center"><Figure walk={walk} heading={heading} map={up} walking={walk && !still && (live.speed ?? 0) > 0.4} size={112} /></Marker> : null}
         </Map>
       </View>
       <Sky width={width} height={head + (wide ? 30 : 90)} />
