@@ -10,6 +10,10 @@ The app draws its map from one place, and gets the *road details* (which street 
 
 **Make our own copy of the roads, cut into small squares, and keep it on ordinary file storage. Australia first.** Then no busy server is in the way: the phone just downloads a small file. Probably a few dollars a month, and quite possibly nothing at first.
 
+## Measured: all of South Australia (31 December, build server, run 52851718275)
+
+138,731 roads, 117,162 paths and 4,693 banned turns came to **58 MB in 21,769 small files**, made in about a minute from one download. Nine trips, including Port Lincoln to Coffin Bay and Port Augusta to Quorn, gave the same route turn for turn as a road server on the same map. Each needed 0.2 to 1.5 MB. The guess for the whole wait on a phone is 1 to 3 seconds, against 47 seconds to several minutes from the free servers on 30 December. At this size, the first 10 GB being free would cover South Australia many times over; the number of downloads would cost before the storage does. Not tried yet: a real host, or a real phone.
+
 ## The choices
 
 | | Allowed in a paid app? | Speed | Cost a month | The catch |
