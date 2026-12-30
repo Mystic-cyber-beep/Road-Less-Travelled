@@ -33,15 +33,17 @@ export function asFeedPlace(r: Found): FeedPlace | null {
 }
 
 /** Real places matching what was typed, anywhere in the world (cached; throws when offline with nothing cached). */
-export async function searchFeedPlaces(q: string, within?: string): Promise<FeedPlace[]> {
+export async function searchFeedPlaces(q: string, within?: string, o: { pressed?: boolean } = {}): Promise<FeedPlace[]> {
   const query = q.trim();
   if (query.length < 2) return [];
   const key = `${query.toLowerCase()}|${within ?? ''}`;
-  if (memo.has(key)) return memo.get(key)!;
+  // nothing found while typing isn't the last word once Search is pressed
+  const enough = (l: FeedPlace[]) => l.length > 0 || !o.pressed;
+  if (memo.has(key) && enough(memo.get(key)!)) return memo.get(key)!;
   const cached = await kvGet<{ at: number; list: FeedPlace[] } | null>(CACHE + key, null).catch(() => null);
-  if (cached && Date.now() - cached.at < 30 * DAY) { memo.set(key, cached.list); return cached.list; }
+  if (cached && enough(cached.list) && Date.now() - cached.at < 30 * DAY) { memo.set(key, cached.list); return cached.list; }
   try {
-    const found = (await lookUp(within ? `${query}, ${within}` : query, undefined, { typing: true })).list;
+    const found = (await lookUp(within ? `${query}, ${within}` : query, undefined, o)).list;
     const seen = new Set<string>();
     const list = found.map(asFeedPlace).filter((x): x is FeedPlace => !!x).filter((x) => {
       const k = `${x.name.toLowerCase()}|${x.sub.toLowerCase()}`;

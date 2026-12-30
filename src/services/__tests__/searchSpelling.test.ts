@@ -1,8 +1,10 @@
 import { spellingsFor } from '../../core/townNames';
 import { catalogue, matchCatalogue, searchCatalogue } from '../catalogue';
 import { searchFeedPlaces } from '../feedPlaces';
-import { blend, forgetSearches, searchApp, searchMap } from '../placeSearch';
-import { searchPlaces } from '../geocode';
+import { blend, forgetSearches, lookUp, searchApp, searchMap } from '../placeSearch';
+import * as fs from 'fs';
+import * as path from 'path';
+import { forgetAnswers, nearbyPlace, searchAreas, searchPlaces } from '../geocode';
 
 /** Stands in for the map search: it knows places by exact name only, so what our side adds is what's measured. */
 const WORLD: any[] = [
@@ -17,7 +19,7 @@ const plain = (s: string) => s.normalize('NFKD').replace(/[\u0300-\u036f]/g, '')
 const g = globalThis as any;
 let asked: string[] = [], mode: 'ok' | 'offline' | 'empty' = 'ok', extra: any[] = [];
 beforeEach(() => {
-  asked = []; mode = 'ok'; extra = []; forgetSearches();
+  asked = []; mode = 'ok'; extra = []; forgetSearches(); forgetAnswers();
   g.fetch = jest.fn(async (url: string, o: any) => {
     asked.push(url);
     if (o?.signal?.aborted) throw new Error('aborted');
@@ -27,7 +29,7 @@ beforeEach(() => {
     return { ok: true, json: async () => ({ features: mode === 'empty' ? [] : [...WORLD.filter((w) => plain(w.properties.name) === q), ...extra] }) };
   });
 });
-const look = async (q: string, me?: [number, number]) => blend(q, searchApp(q), await searchMap(q, me, { typing: true }), me);
+const look = async (q: string, me?: [number, number]) => blend(q, searchApp(q), await searchMap(q, me), me);
 
 describe('places in the app', () => {
   // the ones marked * found nothing before this change (recorded in the commit before it)
@@ -48,6 +50,11 @@ describe('places in the app', () => {
     expect(m && !m.close).toBe(sure);
     // the catalogue list, the tag picker and link imports take spelling variants, never a guess
     expect(searchCatalogue({ text: typed }).some((e) => e.name!.replace(/’/g, "'").includes(want))).toBe(sure);
+  });
+  test('says the region as well as the state, and a word that only shares its consonants isn’t offered', () => {
+    const l = searchApp('Moriatla');
+    expect(l.map((x) => x.place.name).join()).not.toMatch(/Myrtle/);
+    expect(l.find((x) => x.place.name === 'Morialta Conservation Park')!.place.detail).toMatch(/^\w.+, SA$/);
   });
   test('one short word nearly in a long name is not offered', () => expect(matchCatalogue('Rome').filter((m) => /Robe|Rose/.test(m.item.name!))).toEqual([]));
   test('the name exactly as typed is first, in the catalogue list too', () => {
@@ -112,32 +119,64 @@ describe('the search screen’s list', () => {
 
 describe('what leaves the phone', () => {
   test('only the words typed and a position rounded to about 11 km', async () => {
-    await searchMap('Rome', [138.60543, -34.92871], { typing: true });
+    await searchMap('Rome', [138.60543, -34.92871]);
     const u = new URL(asked[0]).searchParams;
     expect([u.get('lat'), u.get('lon')]).toEqual(['-34.9', '138.6']);
     expect(asked[0]).not.toMatch(/138\.605|34\.928/);
   });
   test('the same search again asks nothing; offline is an error, not an empty answer', async () => {
-    await searchMap('Rome', undefined, { typing: true }); await searchMap('rome ', undefined, { typing: true });
+    await searchMap('Rome', undefined); await searchMap('rome ', undefined);
     expect(asked).toHaveLength(1);
     mode = 'offline';
-    await expect(searchMap('Perth', undefined, { typing: true })).rejects.toThrow();
+    await expect(searchMap('Perth', undefined)).rejects.toThrow();
     // offline, places in the app still come up
     expect(blend('Moriatla', searchApp('Moriatla'), null).list[0].name).toMatch(/Morialta/);
   });
   test('while typing, only the type-ahead service is asked; the search key may use the other', async () => {
     mode = 'empty';
-    await searchMap('xyzzyx', undefined, { typing: true });
+    await searchMap('xyzzyx', undefined);
     expect(asked.some((u) => u.includes('nominatim'))).toBe(false);
-    await searchMap('xyzzyx', undefined, {});
+    await searchMap('xyzzyx', undefined, { pressed: true });
     expect(asked.some((u) => u.includes('nominatim'))).toBe(true);
   });
   test('a replaced search stops and asks nothing more', async () => {
     const stop = new AbortController();
-    const p = searchMap('Gizah', undefined, { signal: stop.signal, typing: true });
+    const p = searchMap('Gizah', undefined, { signal: stop.signal });
     stop.abort();
     await expect(p).rejects.toThrow();
     expect(asked).toHaveLength(1);
+  });
+});
+
+describe('Nominatim’s rules (geocode.ts keeps them for everyone)', () => {
+  const toNominatim = () => asked.filter((u) => u.includes('nominatim'));
+  test.each(['empty', 'offline'] as const)('no search made while typing gets there, even when the other service is %s', async (m) => {
+    mode = m;
+    for (const ask of [() => searchPlaces('xyzzyx'), () => searchPlaces('xyzzyx', [138.6, -34.9], {}), () => searchMap('xyzzyx'), () => lookUp('Gizah'), () => searchFeedPlaces(`xyzzyx ${m}`), () => (searchAreas as any)('xyzzyx', {})]) await Promise.resolve().then(ask).catch(() => {});
+    expect(asked.length).toBeGreaterThan(0);
+    expect(toNominatim()).toEqual([]);
+  });
+  test('a press does, once a second at most, and the same question isn’t asked twice', async () => {
+    mode = 'empty';
+    const at: number[] = [], f = g.fetch;
+    g.fetch = async (u: string, o: any) => { if (u.includes('nominatim')) at.push(Date.now()); return f(u, o); };
+    await Promise.all([searchPlaces('one', undefined, { pressed: true }), searchPlaces('two', undefined, { pressed: true }), nearbyPlace([138.61, -34.91])]);
+    expect(at).toHaveLength(3);
+    for (let i = 1; i < at.length; i++) expect(at[i] - at[i - 1]).toBeGreaterThanOrEqual(1000);
+    await searchPlaces('one', undefined, { pressed: true });
+    expect(at).toHaveLength(3);
+  }, 15_000);
+  test('no screen goes round it', () => {
+    const root = path.join(__dirname, '../..');
+    const code = (fs.readdirSync(root, { recursive: true }) as string[]).filter((f) => /\.tsx?$/.test(f) && !/__tests__/.test(f)).map((f) => [f.replace(/\\/g, '/'), fs.readFileSync(path.join(root, f), 'utf8')] as const);
+    const having = (r: RegExp) => code.filter(([, s]) => r.test(s)).map(([f]) => f).sort();
+    expect(having(/nominatim\.openstreetmap|photon\.komoot/)).toEqual(['services/geocode.ts']);
+    expect(having(/\bsearchPlaces\b/)).toEqual(['services/geocode.ts', 'services/placeSearch.ts']); // screens use hooks/usePlaceSearch
+    // a new place that says "pressed" has to be looked at and added here
+    expect(having(/[{,] pressed: /)).toEqual(['app/stats.tsx', 'components/FeedLocation.tsx', 'hooks/usePlaceSearch.ts', 'services/geocode.ts']);
+    const stats = code.find(([f]) => f === 'app/stats.tsx')![1];
+    expect(stats).not.toMatch(/onChangeText=\{[^}]*findAreas/);
+    expect(stats).not.toMatch(/useEffect\([^;]*(findAreas|searchAreas)/);
   });
 });
 

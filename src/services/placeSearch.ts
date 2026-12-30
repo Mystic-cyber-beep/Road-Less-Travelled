@@ -10,6 +10,8 @@ import { Place, SearchOptions, roughly, searchPlaces } from './geocode';
  * offered as a similar name: nothing here chooses a place, and nothing starts directions.
  */
 export interface FoundPlace extends Place {
+  /** one of the app's own places (its id is the catalogue's) */
+  ours?: boolean;
   /** only a similar name to what was typed */
   close: boolean;
   /** metres from the person, when the phone knows where they are */
@@ -22,7 +24,7 @@ export interface Found {
   /** other spellings the person may have meant, to look up only if they ask */
   spellings: string[];
 }
-type Scored = { place: Place; score: number; close: boolean };
+type Scored = { place: Place & { ours?: boolean }; score: number; close: boolean };
 export interface LookedUp { list: Place[]; spellings: string[] }
 
 /** How well each map result's name fits what was typed: 0 when it doesn't (often the same place's name in another language). */
@@ -43,7 +45,8 @@ export async function lookUp(typed: string, near?: LonLat, o?: SearchOptions): P
   const [first, ...spellings] = spellingsFor(typed);
   if (!first) return { list, spellings };
   // the first answer still stands if the second one fails
-  const more = await searchPlaces(first, near, o).catch((): Place[] => { if (o?.signal?.aborted) throw new Error('Search stopped'); return []; });
+  // (the second spelling is ours, not theirs, so it never goes further than the type-ahead service)
+  const more = await searchPlaces(first, near, { signal: o?.signal }).catch((): Place[] => { if (o?.signal?.aborted) throw new Error('Search stopped'); return []; });
   return { list: [...more, ...list.filter((p) => !more.some((x) => samePlaceTwice(x, p)))], spellings };
 }
 
@@ -55,7 +58,7 @@ export const forgetSearches = () => kept.clear();
 export async function searchMap(typed: string, near?: LonLat, o?: SearchOptions): Promise<LookedUp> {
   const at = near ? roughly(near) : null, key = `${typed.trim().toLowerCase()}|${at ? `${at.lat},${at.lon}` : ''}`;
   const had = kept.get(key);
-  if (had && Date.now() - had.at < HOUR && (had.r.list.length || o?.typing)) return had.r;
+  if (had && Date.now() - had.at < HOUR && (had.r.list.length || !o?.pressed)) return had.r;
   const r = await lookUp(typed.trim(), near, o);
   if (kept.size >= 40) kept.delete(kept.keys().next().value!);
   kept.set(key, { at: Date.now(), r });
@@ -66,7 +69,7 @@ export async function searchMap(typed: string, near?: LonLat, o?: SearchOptions)
 export function searchApp(typed: string): Scored[] {
   return matchCatalogue(typed, 8).map(({ item: e, score, close }) => {
     const osm = /^osm:([nwr])(\d+)$/.exec(e.id);
-    return { score, close, place: { id: e.id, name: e.name ?? '', detail: regionLabel(e), lonlat: e.lonlat as LonLat, kind: e.kind, ...(osm ? { osm: { type: osm[1].toUpperCase(), id: Number(osm[2]) } } : {}) } };
+    return { score, close, place: { ours: true, id: e.id, name: e.name ?? '', detail: regionLabel(e), lonlat: e.lonlat as LonLat, kind: e.kind, ...(osm ? { osm: { type: osm[1].toUpperCase(), id: Number(osm[2]) } } : {}) } };
   });
 }
 
