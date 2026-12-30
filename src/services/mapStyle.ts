@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useApp } from '../state/store';
 import { usePoster } from './posterMap';
-import { MAP_STYLE_FALLBACK, UNEXPLORED_GREEN, useTheme } from '../theme';
+import { MAP_STYLE_FALLBACK, UNEXPLORED_GREEN, useMapsDark } from '../theme';
 
 /**
  * Whether a map is drawn for day or for night, decided here for every map in the app. It is its own
@@ -44,7 +44,7 @@ export function useMapNight(): boolean {
 }
 function usePlainNight(): boolean {
   const pref = useApp((s) => s.mapPref);
-  return mapIsNight(pref, useTheme().dark);
+  return mapIsNight(pref, useMapsDark());
 }
 
 /** The one place every map gets its look: the poster map when there is one, else the everyday map by day or night. */
