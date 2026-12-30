@@ -9,7 +9,7 @@ import { useTheme } from '../theme';
 /** Two of the approved poster looks: Red Earth by day, After dark at night. */
 export const POSTER = {
   day: { sky: ['#0F3B47', '#6E5F5B', '#F5B183'], sun: '#FFEBC4', land: '#BF4128', block: '#A3351F', sea: '#0F3B47', street: '#E08A66', edge: '#FFF3D9', ink: '#33120A', panel: '#FFF1DC', soft: '#F3D9B8', go: '#A8321A', goInk: '#FFF6E6', onSky: '#FFF3DE' },
-  night: { sky: ['#03121A', '#0F2F2C', '#4B8A72'], sun: '#F6EBC8', land: '#14332B', block: '#0F2A24', sea: '#082C40', street: '#4E7F6F', edge: '#04120F', ink: '#F1F6EA', panel: '#0E2922', soft: '#1D4438', go: '#FFC24A', goInk: '#2A1A00', onSky: '#F1F6EA' },
+  night: { sky: ['#03121A', '#0F2F2C', '#4B8A72'], sun: '#F6EBC8', land: '#14332B', block: '#0F2A24', sea: '#0E4F6E', street: '#4E7F6F', edge: '#04120F', ink: '#F1F6EA', panel: '#0E2922', soft: '#1D4438', go: '#FFC24A', goInk: '#2A1A00', onSky: '#F1F6EA' },
 } as const;
 export type Poster = (typeof POSTER)[keyof typeof POSTER];
 export const usePoster = (): Poster => (useTheme().dark ? POSTER.night : POSTER.day);
