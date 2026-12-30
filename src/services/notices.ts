@@ -5,7 +5,8 @@
  *   Ready for your next… / Checking  Android's own rule while automatic recording is on. Quiet; stays away once
  *                                    swiped, can be turned off (patches/expo-location, openWaitingNotice)
  *   Recording didn't start by itself through `notify`: LIMITS below
- * iPhone shows none of these, and nothing is ever pushed from a server.
+ *   Head back by…                   only when the person switches it on, once, at the time they chose (howLong.ts)
+ * iPhone shows none of the first three, and nothing is ever pushed from a server.
  */
 import { Platform } from 'react-native';
 import { kvGet, kvSet } from '../data/db';
