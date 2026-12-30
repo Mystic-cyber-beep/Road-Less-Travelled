@@ -1,7 +1,8 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
 import React, { useEffect, useRef, useState } from 'react';
-import { Linking, Pressable, ScrollView, View, useWindowDimensions } from 'react-native';
+import { BackHandler, Linking, Pressable, ScrollView, View, useWindowDimensions } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Media, StoryStop } from '../core/tripStory';
 import { clockAt, dayAt, dayLabel, zoneLabel } from '../core/tripTime';
 import { isPhotosCard } from '../services/tripStories';
@@ -21,6 +22,13 @@ export function TripStopCard({ stop, n, of, wide, width, height, onCarryOn, onEd
   const t = useTheme();
   const [full, setFull] = useState<number | null>(null);
   const [i, setI] = useState(0);
+  const insets = useSafeAreaInsets(), open = full != null;
+  // the phone's own Back closes the photo first, not the whole player
+  useEffect(() => {
+    if (!open) return;
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => { setFull(null); return true; });
+    return () => sub.remove();
+  }, [open]);
   useEffect(() => { setI(0); setFull(null); }, [stop.id]);
   const m = stop.media, mins = stop.start != null && stop.end != null ? Math.round((stop.end - stop.start) / 60_000) : 0;
   const { fontScale } = useWindowDimensions(), said = m.some((x) => x.caption || x.credit);
@@ -43,7 +51,7 @@ export function TripStopCard({ stop, n, of, wide, width, height, onCarryOn, onEd
     </View>
   );
   return (
-    <View style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: '#00000066', alignItems: 'center', justifyContent: wide ? 'center' : 'flex-end', padding: 12 }} accessibilityViewIsModal>
+    <View style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: '#00000066', alignItems: 'center', justifyContent: wide ? 'center' : 'flex-end', padding: 12, paddingBottom: 12 + (wide ? 0 : insets.bottom) }} accessibilityViewIsModal>
       <View style={{ width: cardW, maxHeight: height - 24, borderRadius: radius.lg, backgroundColor: t.card, overflow: 'hidden' }}>
       <ScrollView style={{ flexGrow: 0, flexShrink: 1 }} contentContainerStyle={{ padding: 12, gap: 14, flexDirection: wide ? 'row' : 'column' }}>
         {m.length ? <Gallery media={m} width={picW} height={picH} index={i} onIndex={setI} onOpen={setFull} />
@@ -55,7 +63,7 @@ export function TripStopCard({ stop, n, of, wide, width, height, onCarryOn, onEd
       {full != null ? (
         <View style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: '#000' }}>
           <Gallery media={m} width={width} height={height} index={full} onIndex={(k) => { setFull(k); setI(k); }} black />
-          <IconButton icon="close" label="Close the photo" size={56} onPress={() => setFull(null)} style={{ position: 'absolute', top: 16, right: 16 }} />
+          <IconButton icon="close" label="Close the photo" size={56} onPress={() => setFull(null)} style={{ position: 'absolute', top: insets.top + 12, right: insets.right + 16 }} />
         </View>
       ) : null}
     </View>
