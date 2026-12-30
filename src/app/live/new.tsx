@@ -3,7 +3,7 @@ import * as Haptics from 'expo-haptics';
 import { router, useLocalSearchParams } from 'expo-router';
 import React, { useEffect, useState } from 'react';
 import { Alert, Pressable, ScrollView, View } from 'react-native';
-import { AdultGate, EyesOnRoad, PreviewNote, SpotDetails, said, sendInvite } from '../../components/LiveParts';
+import { AdultGate, EyesOnRoad, PreviewNote, SpotDetails, TesterGate, said, sendInvite, useNeedsTester } from '../../components/LiveParts';
 import { EndSheet } from '../../components/PlanEndsPicker';
 import { Button, Card, Chip, Divider, Input, T, ToggleRow, ListItem } from '../../components/ui';
 import { KIND_LABEL, LENGTHS, LiveKind, Pickup } from '../../core/live';
@@ -40,7 +40,9 @@ export default function NewLive() {
   const [busy, setBusy] = useState(false);
   const ride = (v: Pickup | null) => { setPickup(v); setAs(v === 'host_rides' ? 'walk' : 'driver'); };
   useEffect(() => { checkLive().catch(() => {}); }, []);
+  const outside = useNeedsTester();
   if (locked) return <EyesOnRoad />;
+  if (outside) return <TesterGate />;
   if (!s.adult) return <AdultGate />;
   const x = { ...TEXT[kind], ...(pickup === 'host_rides' ? { head: 'Pick a spot a car can reach. You see them drive in, they see you waiting.', pin: 'Where to pick me up', go: 'Ask for a pick-up' }
     : pickup ? { head: 'Agree on a spot they can walk to. You see each other on the way.', pin: 'Where to pick them up', go: 'Offer a pick-up' } : {}) };

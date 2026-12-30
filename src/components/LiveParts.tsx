@@ -6,11 +6,12 @@ import React, { ReactNode, useEffect, useState } from 'react';
 import { Alert, Linking, Platform, Pressable, ScrollView, Share, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LIVE_URL } from '../config/links';
+import { LIVE_TEST } from '../config/liveTest';
 import { LonLat, haversine } from '../core/geo';
-import { LiveKind, LiveMember, LivePin, LiveSession, SPOT_WARNING, SpotWarning, aboutMinutes, aboutWalkMinutes, appleMapsUrl, clock, goTo, iWalk, inviteText, leftLabel, memberLine, sharingWith } from '../core/live';
+import { LiveKind, LiveMember, LivePin, LiveSession, SPOT_WARNING, SpotWarning, aboutMinutes, aboutWalkMinutes, appleMapsUrl, clock, goTo, iWalk, inviteText, leftLabel, memberLine, sharingWith, spacedCode } from '../core/live';
 import { googleMapsUrl } from '../core/router';
 import { MarkerId, isMarker, onFoot } from '../core/vehicleMarkers';
-import { admit, agreeSpot, arrive, block, checkSpot, confirmAdult, declineSpot, doneMeeting, liveProblem, liveState, newInvite, newWebInvite, parkAndWalk, stopAll, useLive } from '../services/live';
+import { admit, agreeSpot, arrive, block, checkSpot, confirmAdult, declineSpot, doneMeeting, liveProblem, liveState, newInvite, newWebInvite, parkAndWalk, signInTester, signOutTester, stopAll, useLive } from '../services/live';
 import { useLiveKeeper, useNow } from '../services/liveUi';
 import { mapState } from '../state/mapState';
 import { toast, useApp } from '../state/store';
@@ -88,6 +89,14 @@ export function LiveStrip() {
 
 export function PreviewNote() {
   const t = useTheme();
+  const { tester } = useLive();
+  if (LIVE_TEST) return (
+    <Row gap={10} style={{ backgroundColor: t.cardAlt, borderRadius: radius.md, padding: 12, alignItems: 'center' }}>
+      <Ionicons name="flask-outline" size={18} color={t.primary} />
+      <T variant="small" style={{ flex: 1 }} color={t.text}>{`Private live test. You’re “${tester ?? 'signed out'}”. Your journeys and backup stay where they always were.`}</T>
+      {tester ? <Pressable accessibilityRole="button" hitSlop={10} onPress={() => { signOutTester().catch(said); }}><T variant="small" style={{ fontWeight: '800' }}>Sign out</T></Pressable> : null}
+    </Row>
+  );
   if (useLive().mode !== 'preview') return null;
   return (
     <Row gap={10} style={{ backgroundColor: t.cardAlt, borderRadius: radius.md, padding: 12, alignItems: 'flex-start' }}>
@@ -105,7 +114,8 @@ export async function sendInvite(s: LiveSession, code: string | undefined) {
   }
   try {
     const c = code ?? (await newInvite(s.id));
-    await Share.share({ message: inviteText(s.kind, inviteUrl(c), Math.min(s.endsAt, Date.now() + 4 * 3600_000), s.meeting?.name, s.pickup) });
+    // a live test: the code itself, because the link's web page isn't published and an iPhone would only show an error
+    await Share.share({ message: LIVE_TEST ? `Live test: in Road Less Travelled open Profile → Share live → I have an invitation code, and type ${spacedCode(c)}` : inviteText(s.kind, inviteUrl(c), Math.min(s.endsAt, Date.now() + 4 * 3600_000), s.meeting?.name, s.pickup) });
   } catch (e) { said(e); }
 }
 
@@ -278,6 +288,24 @@ export function EyesOnRoad({ children }: { children?: ReactNode }) {
     </View>
   );
 }
+
+/** Private live-test builds only: the test server's own sign-in, made up for the test. Not the family account. */
+export function TesterGate() {
+  const t = useTheme();
+  const [name, setName] = useState(''), [word, setWord] = useState(''), [busy, setBusy] = useState(false);
+  return (
+    <ScrollView style={{ flex: 1, backgroundColor: t.bg }} contentContainerStyle={{ padding: 24, gap: 16 }} keyboardShouldPersistTaps="handled">
+      <T variant="display" center>Private live test</T>
+      <T center>Use the made-up test name and password you were given, not your own account. Only sharing uses it. Your journeys, account and backup don’t change.</T>
+      <Input label="Test name" value={name} onChangeText={setName} autoCapitalize="none" autoCorrect={false} placeholder="tester-one" />
+      <Input label="Test password" value={word} onChangeText={setWord} secureTextEntry autoCapitalize="none" autoCorrect={false} />
+      <Button title="Sign in to the test" kind="cta" size="lg" loading={busy} disabled={busy || !name.trim() || !word.trim()} onPress={() => { setBusy(true); signInTester(name, word).catch(said).finally(() => setBusy(false)); }} />
+      <Button title="Not now" kind="ghost" onPress={() => (router.canGoBack() ? router.back() : router.dismissTo('/'))} />
+    </ScrollView>
+  );
+}
+/** A live-test build, and nobody signed in to the test yet. */
+export const useNeedsTester = () => { const s = useLive(); return !!LIVE_TEST && !s.tester; };
 
 /** Asked once, before the first use. Younger accounts keep the no-live-sharing rule. */
 export function AdultGate() {

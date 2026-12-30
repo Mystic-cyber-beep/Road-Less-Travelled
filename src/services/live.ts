@@ -5,12 +5,13 @@ import { bounded } from '../core/bounded';
 import { LonLat, projectToSegment } from '../core/geo';
 import { LiveKind, LivePin, LiveSession, Pickup, Sent, cleanCode, arriveWithin, hasArrived, nearPrivate, readSessions, shareTrail, shouldSend, SpotWarning, spotWarnings } from '../core/live';
 import { Motion, Travel, TravelState, markerFor, stepMotion, stepTravel, travelMarker } from '../core/vehicleMarkers';
+import { LIVE_TEST } from '../config/liveTest';
 import { kvGet, kvSet } from '../data/db';
 import { store } from '../state/store';
-import { cloud } from './cloud';
 import { myPrivateSpots } from './gems';
 import { note } from './incidents';
 import { preview } from './livePreview';
+import { liveClient, liveSignedIn, loadTester, testerName, testerSignIn, testerSignOut } from './liveServer';
 import { look } from './mapLook';
 
 /**
@@ -57,26 +58,30 @@ export interface LiveState {
   travel: Travel;
   /** stops this phone still has to tell the server about */
   stopping: boolean;
+  /** in a private live-test build: the made-up name signed in to the test server */
+  tester: string | null;
 }
-let state: LiveState = { mode: 'preview', adult: false, sessions: [], readAt: null, offline: false, codes: {}, hidden: false, sentAt: null, showTrail: false, tellBattery: false, travel: 'drive', stopping: false };
+let state: LiveState = { mode: 'preview', adult: false, sessions: [], readAt: null, offline: false, codes: {}, hidden: false, sentAt: null, showTrail: false, tellBattery: false, travel: 'drive', stopping: false, tester: null };
 const subs = new Set<() => void>();
 function set(p: Partial<LiveState>) { state = { ...state, ...p }; subs.forEach((f) => f()); }
 export const liveState = () => state;
 export const useLive = () => useSyncExternalStore((f) => { subs.add(f); return () => subs.delete(f); }, liveState, liveState);
 
 // ───────────────────────── what survives closing the app: which session, never a position
-interface Kept { mode: Mode; codes: Record<string, string>; sharing: string[]; showTrail: boolean; tellBattery?: boolean; stops: Stop[];
+interface Kept { /** which server this belongs to: a session on the test server is never mentioned to another */ on?: string | null; mode: Mode; codes: Record<string, string>; sharing: string[]; showTrail: boolean; tellBattery?: boolean; stops: Stop[];
   /** agreed meeting places, so they still show with no reception after the app was closed. A chosen place, never a position. */
   places?: KeptPlace[] }
 interface KeptPlace { id: string; kind: LiveKind; title: string | null; host: boolean; endsAt: number; meeting: LivePin; pickup: Pickup | null }
 type Stop = { do: 'off' | 'leave' | 'end' | 'finish'; id?: string; mode: Mode };
-const KEY = 'live:kept';
+const KEY = 'live:kept', HERE = LIVE_TEST?.url ?? null;
 let kept: Kept = { mode: 'preview', codes: {}, sharing: [], showTrail: false, stops: [] };
 let loading: Promise<void> | null = null;
 export function loadLive(): Promise<void> {
   loading ??= (async () => {
-    kept = { ...kept, ...(await kvGet<Partial<Kept>>(KEY, {})) };
-    set({ mode: kept.mode, codes: kept.codes, showTrail: kept.showTrail, tellBattery: !!kept.tellBattery, sessions: state.sessions.length ? state.sessions : fromKept(), adult: await kvGet('live:adult', false), stopping: kept.stops.length > 0 });
+    const was = await kvGet<Partial<Kept>>(KEY, {});
+    if ((was.on ?? null) === HERE) kept = { ...kept, ...was };
+    else await kvSet(KEY, (kept = { ...kept, on: HERE })); // the build changed servers: start clean. What was shared there ends there by itself
+    set({ tester: await loadTester(), mode: kept.mode, codes: kept.codes, showTrail: kept.showTrail, tellBattery: !!kept.tellBattery, sessions: state.sessions.length ? state.sessions : fromKept(), adult: await kvGet('live:adult', false), stopping: kept.stops.length > 0 });
   })().catch(() => { loading = null; });
   return loading;
 }
@@ -88,13 +93,13 @@ function fromKept(): LiveSession[] {
     members: [{ id: 'me', me: true, host: p.host, ...c, marker: markerFor(look(), store.get().recording?.activity), status: 'in', sharing: kept.sharing.includes(p.id), until: null, pos: null, statusAt: null, access: null }],
   }));
 }
-async function keep(p: Partial<Kept>) { kept = { ...kept, ...p }; await kvSet(KEY, kept); }
+async function keep(p: Partial<Kept>) { kept = { ...kept, ...p, on: HERE }; await kvSet(KEY, kept); }
 
 // ───────────────────────── the server
 const LIMIT = 12_000;
 async function rpc(fn: string, args: Record<string, unknown> = {}): Promise<any> {
   const r = await bounded(async () => {
-    const sb = await cloud();
+    const sb = await liveClient();
     if (!sb) throw new Error('live_signed_out');
     const { data, error } = await sb.rpc(fn, args);
     if (error) throw new Error(error.message || 'network');
@@ -128,9 +133,8 @@ let checkedAt = 0;
 /** Is live sharing switched on at the server? Until the owner switches it on, the preview is used. */
 export async function checkLive(force = false): Promise<Mode> {
   await loadLive();
-  const s = store.get().cloud;
   if (kept.sharing.length && !force) return state.mode; // never changes under a running session
-  if (!s.signedIn) { if (state.mode !== 'preview') { await keep({ mode: 'preview' }); set({ mode: 'preview' }); } return 'preview'; }
+  if (!liveSignedIn()) { if (state.mode !== 'preview') { await keep({ mode: 'preview' }); set({ mode: 'preview' }); } return 'preview'; }
   if (!force && Date.now() - checkedAt < 10 * 60_000) return state.mode;
   try {
     const r = await rpc('live_ready');
@@ -153,6 +157,20 @@ export async function confirmAdult() {
   set({ adult: true });
 }
 
+/** Private live-test builds only: the test server's own sign-in. It never touches the family account or backup. */
+export async function signInTester(name: string, password: string) {
+  await testerSignIn(name, password);
+  set({ tester: testerName() });
+  if ((await checkLive(true)) !== 'server') throw new Error('live_off');
+}
+export async function signOutTester() {
+  await stopAll(); // nobody is left able to see you
+  if (kept.stops.length) throw new Error('network'); // the server hasn't heard the stop yet, and only this sign-in can tell it
+  await testerSignOut();
+  await keep({ mode: 'preview', codes: {}, sharing: [], places: [] });
+  set({ tester: null, mode: 'preview', sessions: [], codes: {} });
+}
+
 /** What went wrong, in plain words. */
 export function liveProblem(e: any): string {
   const m = String(e?.message ?? e);
@@ -162,6 +180,8 @@ export function liveProblem(e: any): string {
   if (/live_ended/.test(m)) return 'This has already ended.';
   if (/live_limit/.test(m)) return 'You already have a few of these running. End one first.';
   if (/live_adults_only/.test(m)) return 'Live sharing is only for people 18 or over for now.';
+  if (/live_wrong_sign_in/.test(m)) return 'That test name or password isn’t right.';
+  if (LIVE_TEST && /live_signed_out|permission denied|JWT/.test(m)) return 'Sign in to the live test first (Profile → Share live).';
   if (/live_signed_out/.test(m)) return 'Sign in first (Profile → Account & backup).';
   if (/live_off/.test(m)) return 'Live sharing isn’t switched on yet.';
   return 'No answer. Check your reception and try again.';
@@ -169,7 +189,8 @@ export function liveProblem(e: any): string {
 
 const card = (): Card => {
   const s = store.get();
-  return { name: (s.me.name || 'A friend').slice(0, 40), color: s.me.color, marker: markerFor(look(), s.recording?.activity) };
+  return { name: (LIVE_TEST ? testerName() ?? 'A tester' : s.me.name || 'A friend').slice(0, 40), // a live test never sends a real name
+    color: s.me.color, marker: markerFor(look(), s.recording?.activity) };
 };
 
 // ───────────────────────── reading
@@ -330,6 +351,7 @@ export async function stopAll() {
 // ───────────────────────── doing things
 export async function createSession(p: NewSession & { showTrail?: boolean }): Promise<string> {
   await checkLive();
+  if (LIVE_TEST && state.mode !== 'server') throw new Error('live_signed_out'); // never made-up people in a real test
   const r = await api().create({ ...p, ...card() });
   last = null;
   await keep({ codes: { ...kept.codes, [r.id]: r.code }, sharing: p.kind === 'share' || p.sharing ? [...kept.sharing, r.id] : kept.sharing, showTrail: !!p.showTrail });
