@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import React from 'react';
 import { View } from 'react-native';
-import { Place, THEMED_KINDS } from '../core/places';
+import { Place, THEMED_KINDS, accessSentence } from '../core/places';
 import { VERDICT_LABEL } from '../core/verification';
 import { visitNote } from '../services/catalogue';
 import { verdictFor } from '../services/recommend';
@@ -24,10 +24,10 @@ export function TierLine({ p }: { p: Place }) {
   );
 }
 
-/** Parking, hours and warnings read on the place's own official page. Never cut short: some are about safety or respect. */
+/** Parking, hours and warnings: read on the place's own official page when someone has, else what we have noted. Never cut short: some are about safety or respect. */
 export function VisitNote({ p }: { p: Place }) {
   const t = useTheme();
-  const note = visitNote(p);
+  const note = visitNote(p) ?? accessSentence(p);
   return note ? (
     <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 6 }}>
       <Ionicons name="information-circle-outline" size={15} color={t.muted} style={{ marginTop: 2 }} />

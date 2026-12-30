@@ -1,3 +1,4 @@
+import { placeNotes } from '../../core/places';
 import { asPlace, catalogue, catalogueEntryFor, visitNote } from '../catalogue';
 import { gemsNear } from '../gemFinder';
 import { verdictFor } from '../recommend';
@@ -35,4 +36,8 @@ test('they are found nearby, with the details said once', async () => {
   const g = [...gems, ...longer].find((x) => x.place.id === west.id);
   expect(g?.access).toMatch(/Gates are shut/);
   expect(g!.cautions.join(' ')).not.toMatch(/Gates are shut/);
+});
+
+test('a written access note is a line of its own, never a cut-off label', () => {
+  for (const p of catalogue().places) for (const n of placeNotes(asPlace(p))) if (n.startsWith('Access: ')) expect(n.length).toBeLessThan(30);
 });

@@ -280,6 +280,9 @@ export function parsePlaces(json: any): Place[] {
   return out;
 }
 
+/** Access written as words ("Town centre, street parking."), not a map tag: too long for a small label, shown as its own line. */
+export const accessSentence = (p: Pick<Place, 'info'>): string | null => (/\s/.test(p.info.access ?? '') ? p.info.access! : null);
+
 /** Plain-language notes for the place card ("Entry fee", "Seasonal access" and so on). */
 export function placeNotes(p: Place): string[] {
   const notes: string[] = [];
@@ -289,7 +292,7 @@ export function placeNotes(p: Place): string[] {
   if (hours) notes.push(hours === '24/7' ? 'Open any time' : `Hours: ${hours}`);
   if (access === 'permissive') notes.push('Access allowed by the owner');
   else if (access === 'destination') notes.push('Local access only');
-  else if (access && access !== 'yes') notes.push(`Access: ${access}`);
+  else if (access && access !== 'yes' && !accessSentence(p)) notes.push(`Access: ${access}`);
   if (wheelchair === 'yes') notes.push('Wheelchair accessible');
   const d = p.info.diet ?? {};
   if (d.vegan === 'only') notes.push('Fully vegan (on the map)');

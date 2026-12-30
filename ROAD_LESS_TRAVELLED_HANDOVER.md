@@ -74,7 +74,7 @@ in a separate copy on their own branch, kept off GitHub so they can't restart th
 
 **Kara to decide:** should roads of someone newly joining a family start unshared until they choose? (Recommended: yes. Existing members keep their setting.) Relatives' dates are no longer shown but still download to family phones; that needs its own fix.
 
-Work from teams 2 to 5 goes in the build **after** this beta. Their code is not in the candidate. All of it is now joined on the work branch: 912 automated tests pass together. Simulated-phone checks are running on 2bce1f6, before the latest place changes. No real phone has run it, and it replaces no download.
+Work from teams 2 to 5 goes in the build **after** this beta. Their code is not in the candidate. All of it is now joined on the work branch: 913 automated tests pass together. Simulated-phone checks are running on 2bce1f6, before the latest place changes. No real phone has run it, and it replaces no download.
 
 ## 30 Dec 15:50 — country-specific teams and safety/compliance reminders
 
