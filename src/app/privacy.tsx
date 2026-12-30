@@ -49,7 +49,7 @@ export default function Privacy() {
       </Section>
       <Section title="Your data">
         <Card style={{ paddingVertical: 4 }}>
-          <ListItem icon="download" title="Export all my data" subtitle="JSON (everything) and GPX (journeys). Save the JSON file somewhere safe, such as Downloads, to restore it later" onPress={() => guard(exportAll)} />
+          <ListItem icon="download" title="Export all my data" subtitle="JSON (everything) and GPX (journeys). Save the JSON file somewhere safe, such as Downloads, to restore it later. Your own photos aren’t in it: copy those separately" onPress={() => guard(exportAll)} />
           <Divider />
           <ListItem icon="cloud-upload" title="Restore from an export file" subtitle="Adds journeys, roads, discoveries and saved outings from a .json export. Never changes or deletes anything already here"
             onPress={() => Alert.alert('Restore from an export file?', (Platform.OS === 'ios' ? 'Choose the .json export you saved in Files.' : 'Choose the folder where you saved the export (usually Download).') + ' Anything already on this phone is kept as it is; only what’s missing is added.', [
@@ -61,7 +61,7 @@ export default function Privacy() {
                   Alert.alert('No export found there', 'Look for a file named like road-less-travelled-2026-12-25.json (from “Export all my data”), then choose the folder it is in.');
                   return;
                 }
-                const restore = (uri: string) => guard(async () => Alert.alert('Restore finished', summaryText(await importBackupFile(uri))));
+                const restore = (uri: string) => guard(async () => Alert.alert('Restore finished', `${summaryText(await importBackupFile(uri))}\n\nOn a new phone, turn automatic recording and step counting on again in Profile: each phone has to allow them itself.`));
                 Alert.alert('Which export?', files.length > 2 ? `${files.length} exports found; the two newest are shown.` : 'Newest first.', [
                   ...files.slice(0, 2).map((f) => ({ text: f.name.replace(/^road-less-travelled-|\.json$/gi, ''), onPress: () => restore(f.uri) })),
                   { text: 'Cancel', style: 'cancel' as const },
