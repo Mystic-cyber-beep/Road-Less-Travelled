@@ -3,7 +3,7 @@ import { SHOW } from '../config/release';
 import { LOOKS, Look, LookId, MapChoice, lookFor, lookOf, posterStyle, roadExpression } from '../core/posterMap';
 import { kvGet, kvSet } from '../data/db';
 import { useApp } from '../state/store';
-import { ROAD_COLORS, useTheme } from '../theme';
+import { ROAD_COLORS, useMapsDark } from '../theme';
 import type { MapInk } from './mapStyle';
 
 /**
@@ -42,7 +42,7 @@ export function posterFor(id: LookId): Poster {
 }
 /** The poster map to draw, or null for the everyday one. */
 export function usePoster(): Poster | null {
-  const picked = usePicked(), pref = useApp((s) => s.mapPref), colours = useApp((s) => s.palette), dark = useTheme().dark;
+  const picked = usePicked(), pref = useApp((s) => s.mapPref), colours = useApp((s) => s.palette), dark = useMapsDark();
   const id = SHOW.posterMaps ? lookFor(picked, pref, colours, dark) : null;
   return id && posterFor(id);
 }

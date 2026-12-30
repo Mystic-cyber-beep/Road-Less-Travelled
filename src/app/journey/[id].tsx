@@ -13,6 +13,7 @@ import { CloseUp, closeUp, isSmall } from '../../services/smallSteps';
 import { wasLeftRight } from '../../services/leftRight';
 import { Ionicons } from '@expo/vector-icons';
 import { BigStat, PurposePill } from '../../components/brand';
+import { OutingStops } from '../../components/TripStops';
 import { PurposeSheet } from '../../components/PurposeSheet';
 import { Button, Card, Row, T } from '../../components/ui';
 import { effectivePurpose, isPurpose } from '../../core/purpose';
@@ -22,7 +23,7 @@ import { LonLat, decodePolyline } from '../../core/geo';
 import { OWN, getDb, kvGet } from '../../data/db';
 import { worthACard } from '../../core/tripCard';
 import { shareJourneyGpx } from '../../services/dataExport';
-import { START_GAP } from '../../services/autoTrack';
+import { START_GAP, START_STEPS } from '../../services/autoTrack';
 import { deleteJourney, processJourney } from '../../services/processing';
 import { rowToPiece } from '../../services/stats';
 import { bumpData, useApp } from '../../state/store';
@@ -39,7 +40,7 @@ export default function JourneyDetail() {
   const [newLines, setNewLines] = useState<LonLat[][]>([]);
   const [parts, setParts] = useState<Leg[]>([]);
   const [pausedMs, setPausedMs] = useState(0);
-  const [gap, setGap] = useState(0);
+  const [gap, setGap] = useState(0), [before, setBefore] = useState(0);
   const [close, setClose] = useState<CloseUp | null>(null);
   const [shape, setShape] = useState(false);
   useEffect(() => { wasLeftRight(id).then(setShape).catch(() => {}); }, [id]);
@@ -54,7 +55,8 @@ export default function JourneyDetail() {
       const row = await db.getFirstAsync<any>('SELECT * FROM journeys WHERE id = ?', id);
       setJ(row);
       if (!row) return;
-      setGap(row.activity === 'walk' ? 0 : await kvGet<number>(`${START_GAP}${id}`, 0).catch(() => 0));
+      setGap(await kvGet<number>(`${START_GAP}${id}`, 0).catch(() => 0));
+      setBefore(row.activity === 'walk' && row.steps != null ? await kvGet<number>(`${START_STEPS}${id}`, 0).catch(() => 0) : 0);
       setTitle(row.title ?? '');
       setNote(row.note ?? '');
       const segs: LonLat[][] = row.route ? (JSON.parse(row.route) as string[]).map((e) => decodePolyline(e)) : [];
@@ -129,7 +131,9 @@ export default function JourneyDetail() {
             <BigStat value={fmtKm(j.repeat_m)} label="familiar road" wraps />
           </Row>
         )}
-        {gap ? <T variant="small" color={t.muted} style={{ marginTop: 10 }}>The start wasn’t recorded: about {fmtKm(gap)}, in a straight line, from where the app last saw you parked. It isn’t in your distance.</T> : null}
+        {gap ? <T variant="small" color={t.muted} style={{ marginTop: 10 }}>{j.activity === 'walk'
+          ? `The first part wasn’t seen: about ${fmtKm(gap)}, in a straight line, from where you set off. It isn’t drawn or in your distance.${before ? ` The ${before.toLocaleString(deviceLocale())} steps you took on the way are counted.` : ''}`
+          : `The start wasn’t recorded: about ${fmtKm(gap)}, in a straight line, from where the app last saw you parked. It isn’t in your distance.`}</T> : null}
         {j.moving_ms != null ? (
           <View accessible accessibilityLabel={`${walk ? 'On foot' : 'Driving time'} ${fmtDuration(j.moving_ms)}${j.stopped_ms ? `, stopped ${fmtDuration(j.stopped_ms)}` : ''}${j.est_ms ? `, ${fmtDuration(j.est_ms)} of it estimated where the GPS was missing` : ''}${pausedMs >= 60_000 ? `. Recording paused for ${fmtDuration(pausedMs)}` : ''}`}
             style={{ marginTop: 12, paddingTop: 12, borderTopWidth: 1, borderTopColor: t.border, gap: 4 }}>
@@ -161,6 +165,7 @@ export default function JourneyDetail() {
           ))}
         </Card>
       ) : null}
+      {j.ended_at && !close ? <OutingStops id={`journey:${id}`} /> : null}
       {places.length ? (
         <Card style={{ gap: 0 }}>
           <T variant="label" style={{ marginBottom: 10 }}>The way you went</T>

@@ -1,0 +1,97 @@
+import type { Look } from './departure';
+
+/**
+ * Setting off on foot (Android). The phone's own step counter never stops counting, so readings kept from before a walk
+ * was noticed say truly when it began and how many steps it had by then. They say nothing about where: distance only
+ * ever comes from places the phone located.
+ *
+ * A reading is the counter's total and when the last of those steps was taken. Phones hand them over some seconds late.
+ */
+export interface StepReading { t: number; n: number }
+
+export const FOOT = {
+  /** walking along, not from the kettle to the table: this many steps within `window` */
+  steady: 45,
+  window: 45_000,
+  /** this far from the parked place, twice running, with the steps to match: out of the door and away */
+  away: 80,
+  /** …and after checks that came to nothing within the hour (shops, a day on their feet), further */
+  awayLater: 150,
+  /** after this many of those, only the ordinary distance counts */
+  giveUp: 4,
+  /** still inside this, they haven't left the house: a trip's first point is the last look in it */
+  door: 25,
+  /** further than this from the parked place, or no idea where: worth GPS */
+  doubt: 35,
+  /** GPS that found nobody leaving isn't tried again for this long */
+  gpsRest: 5 * 60_000,
+  /** two looks further apart than this don't make one walk */
+  joined: 150_000,
+  /** nobody walks further than this without the steps for it: metres a step, at the very most */
+  stride: 1.3,
+  /** steps before the first place belong to the walk only for as long as getting there on foot can have taken */
+  slow: 0.6,
+  atDoor: 30_000,
+};
+
+/** Steps taken by a moment. A report that covers it is shared out by time when it is short. */
+export function takenBy(r: StepReading[], at: number): number | null {
+  if (!r.length) return null;
+  let a = r[0];
+  if (at < a.t) return null; // from before the readings: not known
+  for (const b of r) {
+    if (b.t > at) return b.t - a.t <= 15_000 ? Math.round(a.n + ((b.n - a.n) * (at - a.t)) / (b.t - a.t)) : a.n;
+    a = b;
+  }
+  return a.n;
+}
+
+/** Steps between two moments; null when the readings don't go back that far. */
+export function stepsIn(r: StepReading[], from: number, to: number): number | null {
+  const a = takenBy(r, from), b = takenBy(r, to);
+  return a == null || b == null ? null : Math.max(0, b - a);
+}
+
+/** Walking along right now? (the last step told of may be ten seconds old already) */
+export function steady(r: StepReading[], now: number): boolean {
+  const last = r[r.length - 1];
+  if (!last || now - last.t > 20_000) return false;
+  const from = Math.max(r[0].t, last.t - FOOT.window);
+  return (stepsIn(r, from, last.t) ?? 0) >= FOOT.steady;
+}
+
+/** How much of a stretch of time was spent walking along: 0 to 1, in half minutes. Null when it isn't known. */
+export function walkingShare(r: StepReading[], from: number, to: number): number | null {
+  const n = Math.floor((to - from) / 30_000);
+  if (n < 1 || takenBy(r, from) == null) return null;
+  let on = 0;
+  for (let i = 0; i < n; i++) if (stepsIn(r, from + i * 30_000, from + (i + 1) * 30_000)! >= 25) on++;
+  return on / n;
+}
+
+/**
+ * When the walking that led to this place began, and the steps from then until it. `gap`: metres between the parked
+ * place and the first place located. Nothing earlier than walking there can have taken is counted, so an hour in the
+ * kitchen before leaving isn't part of the walk. Null when the phone can't say.
+ */
+export function setOff(r: StepReading[], first: number, gap: number): { from: number; steps: number } | null {
+  if (!r.length) return null;
+  const oldest = Math.max(r[0].t, first - (gap / FOOT.slow) * 1000 - FOOT.atDoor);
+  let from = first, quiet = 0;
+  for (let t = first; t - 15_000 >= oldest - 14_999 && quiet < 2; t -= 15_000) {
+    const a = Math.max(oldest, t - 15_000);
+    if ((stepsIn(r, a, t) ?? 0) >= 8 * ((t - a) / 15_000)) { from = a; quiet = 0; } else quiet++;
+  }
+  const steps = stepsIn(r, from, first) ?? 0;
+  return steps > 0 ? { from, steps } : null;
+}
+
+/** Are these two looks somebody walking away? `d`: metres from the parked place. */
+export function leftOnFoot(r: StepReading[], a: Look & { d: number }, b: Look & { d: number }, away: number): boolean {
+  if ((a.acc ?? 999) > 60 || (b.acc ?? 999) > 60 || (b.speed ?? 0) >= 4) return false;
+  if (b.t - a.t < 4000 || b.t - a.t > FOOT.joined || b.d < away || a.d < away * 0.6) return false;
+  // the steps have to be enough for the distance, allowing for how wrong the place can be: a place that jumps has none
+  const need = Math.max(50, (b.d - (b.acc ?? 0)) / FOOT.stride);
+  const since = setOff(r, b.t, b.d);
+  return !!since && since.steps >= need;
+}

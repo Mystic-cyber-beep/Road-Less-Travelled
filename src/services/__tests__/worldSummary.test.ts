@@ -19,3 +19,7 @@ test('pins are grouped into areas (about 1°), never shown at their exact addres
   const fc = worldFC([pin('c', [115.26, -8.51])]);
   expect(fc.features.filter((f: any) => f.properties.kind === 'pins')).toHaveLength(1);
 });
+
+test('a region on the map says its name and nothing about how many places were checked', () => {
+  for (const f of worldFC([]).features) expect(f.properties!.label).not.toMatch(/\d|verified|photo/);
+});

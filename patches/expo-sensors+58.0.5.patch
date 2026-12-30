@@ -59,13 +59,15 @@ index c59ef6e..412da21 100644
  import expo.modules.interfaces.permissions.Permissions
  import expo.modules.kotlin.Promise
  import expo.modules.kotlin.exception.CodedException
-@@ -27,6 +28,11 @@ class PedometerModule : Module() {
+@@ -27,6 +28,13 @@ class PedometerModule : Module() {
        }
        Bundle().apply {
          putDouble("steps", (sensorEvent.values[0] - (stepsAtTheBeginning ?: (sensorEvent.values[0].toInt() - 1))).toDouble())
 +        // Road Less Travelled: when the last of these steps was taken. Phones report steps up to about
 +        // 10 s late, so without this a walk's last steps can't be told from the ones after Finish.
 +        // Left out if the phone's sensor clock clearly isn't the usual one.
++        // `total`: the counter itself, which never starts again, so steps read before this can be joined on.
++        putDouble("total", sensorEvent.values[0].toDouble())
 +        val ageMs = (SystemClock.elapsedRealtimeNanos() - sensorEvent.timestamp) / 1_000_000
 +        if (ageMs in 0L..60_000L) putDouble("t", (System.currentTimeMillis() - ageMs).toDouble())
        }

@@ -15,6 +15,7 @@ import android.hardware.TriggerEventListener
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
 import android.util.Log
 import androidx.core.content.ContextCompat
 import com.google.android.gms.location.ActivityRecognition
@@ -102,10 +103,14 @@ object Motion {
   private const val KEY_QUICK = "quick"
   /** The phone's own end to a run of closer looks, whatever the app does (QUICK.max in departure.ts). */
   private const val QUICK_MS = 120_000L
+  /** FOOT.gpsRest in onFoot.ts */
+  private const val FOOT_GPS_REST = 5 * 60_000L
   private val main = Handler(Looper.getMainLooper())
   private var armed = false
   private var since = 0L
   private var vehicle = false
+  private var gps = false
+  private var footGpsAt = 0L
   private var rest = 0L
   private var listener: TriggerEventListener? = null
 
@@ -146,11 +151,14 @@ object Motion {
     }
   }
 
-  /** The phone is moving. Look more closely for a short while, with GPS only when it says "in a vehicle". */
-  fun hint(ctx: Context, inVehicle: Boolean) {
+  /**
+   * The phone is moving. Look more closely for a short while, with GPS only when it says "in a vehicle", or for someone
+   * `onFoot` who may have left (a walker goes from one house's Wi-Fi to the next; between them only GPS knows where).
+   */
+  fun hint(ctx: Context, inVehicle: Boolean, onFoot: Boolean = false) {
     val app = ctx.applicationContext
     if (!prefs(app).getBoolean(KEY_QUICK, false)) return
-    synchronized(this) { if (since != 0L && (vehicle || !inVehicle)) return }
+    synchronized(this) { if (since != 0L && (vehicle || (!inVehicle && (!onFoot || gps)))) return }
     val done = Runnable {
       val wait = synchronized(Motion) { since = 0L; rest.also { rest = 0L } }
       if (wait > 0L) main.postDelayed({ arm(app) }, wait) else arm(app)
@@ -158,17 +166,24 @@ object Motion {
     val began = System.currentTimeMillis()
     val ok = try {
       consumer().getMethod("quickLooks", java.lang.Long.TYPE, java.lang.Boolean.TYPE, Runnable::class.java)
-        .invoke(null, QUICK_MS, inVehicle, done) as Boolean
+        .invoke(null, QUICK_MS, inVehicle || onFoot, done) as Boolean
     } catch (e: Throwable) {
       Log.w(TAG, "closer looks failed", e)
       false
     }
-    if (ok) synchronized(this) { since = began; vehicle = inVehicle }
+    if (ok) synchronized(this) { since = began; vehicle = inVehicle; gps = inVehicle || onFoot }
     else main.postDelayed({ arm(app) }, 60_000) // not watching just now: asked again later
-    Log.i(TAG, "[motion] ${if (inVehicle) "vehicle" else "moving"}: closer looks ${if (ok) "on" else "not possible"}")
+    Log.i(TAG, "[motion] ${if (inVehicle) "vehicle" else if (onFoot) "on foot" else "moving"}: closer looks ${if (ok) "on" else "not possible"}")
   }
 
-  fun quickNow(): String = synchronized(this) { if (since == 0L) "null" else JSONObject().put("since", since).put("vehicle", vehicle).toString() }
+  /** Android says "walking": GPS straight away, but not again and again on a day spent on their feet. */
+  fun walking(ctx: Context) {
+    val now = SystemClock.elapsedRealtime()
+    val gpsNow = Steps.on && synchronized(this) { (footGpsAt == 0L || now - footGpsAt >= FOOT_GPS_REST).also { if (it) footGpsAt = now } }
+    hint(ctx, false, gpsNow)
+  }
+
+  fun quickNow(): String = synchronized(this) { if (since == 0L) "null" else JSONObject().put("since", since).put("vehicle", vehicle).put("gps", gps).toString() }
 
   /** Back to the slow looks; the phone is asked to say when it moves again after `restMs`. */
   fun calm(restMs: Long = 0L) {
