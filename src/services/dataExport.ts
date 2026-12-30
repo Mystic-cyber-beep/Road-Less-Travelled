@@ -49,6 +49,7 @@ export async function exportData() {
     workReport: await kvGet<Record<string, unknown> | null>('work:report', null), // notes and choices typed for work reports
     // My Pins: boards, pins, which board each pin is on, itinerary days
     // links each pin was saved from (kept privately), and shared posts still waiting for a place
+    ownPlaces: await kvGet<Record<string, unknown>>('own:places', {}), // home and work, when saved for "take me home"
     pinSourceLinks: await kvGet<Record<string, unknown>>('pins:links', {}),
     pinsToFind: await kvGet<unknown[]>('pins:pending', []),
     pinOwnCovers: await kvGet<Record<string, unknown>>('pins:covers', {}),
