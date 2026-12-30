@@ -1,11 +1,13 @@
 import { BBox, LonLat, bboxIntersects, bboxOf, expandBBox, haversine, lerp } from '../core/geo';
 import { Junction, kerbNear, nextJunction, phoneWay } from '../core/phoneRoute';
-import { MAIN_CLASSES, Way, everyRoad, parseOverpass } from '../core/roads';
+import { BIG_ROADS, MID_ROADS, SquareKind } from '../core/roadSquares';
+import { Way, everyRoad, parseOverpass } from '../core/roads';
 import { Rules, WayGraph, Wish, footWay, noRules as nothing, readRules } from '../core/wayGraph';
 import { fmtKm } from '../core/units';
 import { getDb, inTransaction } from '../data/db';
 import { store } from '../state/store';
 import { PRIORITY, RoadsBusy, aboutHere, claimTiles, ensureTiles, holdBackground, missingTiles, overpassRequest, saveTiles, savedWays, setRoadFocus, tilesAlongTrack, tilesAround, yieldToUI } from './roadData';
+import { getSquares, squaresOn } from './roadSquares';
 import { NoRoute, RoutePrefs, RouteProvider } from './routing';
 import { TRACING } from './trace';
 import { exploredIdSet } from './stats';
@@ -53,8 +55,7 @@ const table = async () => { const db = await getDb(); await db.execAsync('CREATE
 interface Area { full: string[]; mid: string[]; big: string[]; rules: string[]; foot: string[] }
 const none = (): Area => ({ full: [], mid: [], big: [], rules: [], foot: [] });
 const bb = (b: BBox) => `${b.minLat.toFixed(5)},${b.minLon.toFixed(5)},${b.maxLat.toFixed(5)},${b.maxLon.toFixed(5)}`;
-const links = (c: string[]) => `^(${c.flatMap((x) => (MAIN_CLASSES.includes(`${x}_link`) ? [x, `${x}_link`] : [x])).join('|')})$`;
-const ROADS = { big: links(['motorway', 'trunk', 'primary', 'secondary']), mid: links(['motorway', 'trunk', 'primary', 'secondary', 'tertiary', 'unclassified']) };
+const ROADS = { big: BIG_ROADS, mid: MID_ROADS };
 /** Neighbours in a row become one box, so the question is short. */
 function boxes(kind: Kind | 'full', keys: string[]): string[] {
   const rows = new Map<number, number[]>(), n = PER_DEG[kind], out: string[] = [];
@@ -128,12 +129,27 @@ async function askFor(a: Area, more: () => boolean, joined: () => void): Promise
   } else tiles.done([]);
   await Promise.all(held);
 }
+/** What our own ready-made squares have of it, when a build uses them. What they don't have is asked for as before. */
+async function fromSquares(a: Area, more: () => boolean): Promise<void> {
+  const tiles = claimTiles(a.full), bans = new Set(a.rules), left = new Set(tiles.ask), db = await table();
+  const want: { kind: SquareKind; key: string }[] = [...new Set([...tiles.ask, ...a.rules])].map((key) => ({ kind: 'full', key }));
+  for (const kind of ['foot', 'mid', 'big'] as const) for (const key of a[kind]) want.push({ kind, key });
+  const row = (k: string, s: Square) => db.runAsync('INSERT OR REPLACE INTO nav_squares (key, fetched_at, data) VALUES (?, ?, ?)', k, Date.now(), JSON.stringify(s));
+  try {
+    await getSquares(want, async (kind, k, s) => {
+      if (kind !== 'full') { await row(`${kind}:${k}`, s); return; }
+      if (left.has(k)) { await saveTiles(s.ways, [k]); left.delete(k); }
+      if (bans.has(k)) await row(`rules:${k}`, { ways: [], rules: s.rules });
+    }, more);
+  } finally { tiles.done([...left]); }
+}
 /** Get what's missing. Says what still is, and whether the servers were too busy (rather than the phone having no reception). */
 async function fetchArea(a: Area, signal?: AbortSignal, step?: (lack: Area) => void): Promise<{ lack: Area; busy: boolean }> {
   let lack = await missingOf(a), busy = false;
   step?.(lack);
-  let todo = questions(lack), joined = false;
   const resume = holdBackground(), more = () => !signal?.aborted;
+  if (squaresOn() && (count(lack) || lack.rules.length)) { await fromSquares(lack, more).catch(() => {}); lack = await missingOf(a); if (more()) step?.(lack); }
+  let todo = questions(lack), joined = false;
   signal?.addEventListener('abort', resume);
   const one = async () => {
     for (let q = todo.shift(); q && more(); q = todo.shift()) {
