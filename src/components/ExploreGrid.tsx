@@ -43,6 +43,7 @@ export function ExploreGrid({ all, find, on, still, note, onClose }: { all: Subj
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 12, gap: 8 }}>
               {ONLY.map((o) => <Pressable key={o.id} onPress={() => setOnly(o.id)} accessibilityRole="button" accessibilityState={{ selected: only === o.id }} style={{ minHeight: 48, justifyContent: 'center' }}><View style={{ minHeight: 38, borderRadius: 20, paddingHorizontal: 16, justifyContent: 'center', backgroundColor: only === o.id ? t.primary : t.cardAlt }}><T cap={1.4} color={only === o.id ? t.primaryText : t.text} style={{ fontSize: 15, lineHeight: 19, fontWeight: '800' }}>{o.label}</T></View></Pressable>)}
             </ScrollView>
+            <T variant="small" color={t.muted} style={{ paddingHorizontal: 16 }}>Tap a photo to see who took it.</T>
           </View>
         }
         ListEmptyComponent={<T center color={t.muted} style={{ padding: 36, fontSize: 16 }}>{q.trim().length > 1 ? 'Nothing with that name and a photo yet.' : only === 'liked' ? 'Double-tap a photo to like it.' : only === 'saved' ? 'Tap the bookmark on a place to keep it.' : 'Turn on location to see what’s close.'}</T>}

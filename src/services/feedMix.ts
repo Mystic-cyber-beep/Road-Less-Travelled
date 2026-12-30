@@ -40,14 +40,6 @@ export function feedPlaces(here: LonLat | null, seed: number): FeedPlace[] {
   return out;
 }
 
-/** Where this phone last was, only if location is already allowed: the Feed never asks. */
-export function useLastPlace(): { here: LonLat | null; again: () => Promise<void> } {
-  const [here, setHere] = useState<LonLat | null>(null);
-  const again = useMemo(() => () => lastKnownPlace().then((x) => { if (x) setHere((o) => (o && haversine(o, x) < 500 ? o : x)); }).catch(() => {}), []);
-  useEffect(() => { again(); }, [again]);
-  return { here, again };
-}
-
 /** One of your own trips from this day in an earlier year (or a month ago). Never shown to anyone else. */
 export function useMemoryToday(): { trip: MemJourney; label: string } | null {
   const v = useApp((s) => s.dataVersion);

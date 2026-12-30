@@ -20,13 +20,14 @@ import { IconName, Row, T } from './ui';
 export interface Subject {
   key: string; placeId: string; name: string; where: string; kind: string; icon: IconName; words: string; photos: GalleryPhoto[];
   /** metres from this phone, when it knows */ m: number | null;
-  road: FeedRoad | null; post: FeedPost | null; pin: PinSource; liked: boolean; pinned: boolean; go: () => void;
+  road: FeedRoad | null; post: FeedPost | null; pin: PinSource; liked: boolean; pinned: boolean; /** a person picked it as Photo of the week */ starred?: boolean; go: () => void;
 }
 export interface CardDo { like: (s: Subject, on: boolean) => void; save: (s: Subject) => void; choose: (s: Subject) => void; tips: (s: Subject) => void; more: (s: Subject) => void; open: (s: Subject) => void }
 
 /** "26 km away". Never a guess: nothing when the phone doesn't know where it is. */
 export const away = (m: number | null) => (m == null ? '' : m < 400 ? 'Right here' : `${fmtKm(m, m < 10_000 ? 1 : 0)} away`.replace(/ /g, '\u00a0'));
-const line2 = (s: Subject) => [s.where, away(s.m)].filter(Boolean).join(' · ');
+/** Close by, the state goes without saying. */
+const line2 = (s: Subject) => [s.m != null && s.m < 400_000 ? s.where.split(', ')[0] : s.where, away(s.m)].filter(Boolean).join(' · ');
 const HEART = '#FF4D5E';
 
 /** The heart that jumps up where you double-tapped, and is gone in under a second. */
@@ -81,6 +82,16 @@ function Actions({ s, on, still }: { s: Subject; on: CardDo; still: boolean }) {
         <T cap={1.5} color={t.ctaText} style={{ fontFamily: 'Barlow_700Bold', fontSize: 17, lineHeight: 21 }}>Take me there</T>
         <Ionicons name="navigate" size={16} color={t.ctaText} />
       </Pressable>
+    </View>
+  );
+}
+
+/** A small, proud mark on a photo that was picked for everyone's Home. */
+export function StarMark({ style }: { style?: object }) {
+  const t = useTheme();
+  return (
+    <View accessible accessibilityLabel="Photo of the week" pointerEvents="none" style={[{ alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 6, borderRadius: 18, paddingLeft: 10, paddingRight: 13, paddingVertical: 7, backgroundColor: t.cta }, style]}>
+      <Ionicons name="star" size={15} color={t.ctaText} /><T cap={1.35} color={t.ctaText} style={{ fontFamily: 'Barlow_700Bold', fontSize: 15, lineHeight: 18 }}>Photo of the week</T>
     </View>
   );
 }
@@ -185,6 +196,7 @@ export const FeedCard = memo(function FeedCard({ s, shape, w, active, still, on,
             <Ionicons name={map ? 'image' : 'map'} size={23} color={ON_PHOTO.ink} />
           </Pressable>
         ) : null}
+        {s.starred && !map ? <StarMark style={{ position: 'absolute', left: 12, top: 12 }} /> : null}
         {heart}
       </View>
       <Actions s={s} on={on} still={still} />

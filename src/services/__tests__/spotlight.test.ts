@@ -85,3 +85,24 @@ test('the moderator removes a pick and the editorial photo shows; a cached photo
   const nextWeek = S.weekEnds() + 3 * 86_400_000;
   expect(await sp.cachedSpotlight(null, nextWeek)).toBeNull();
 });
+
+test('the Photo of the week mark: only once picked, still there in later weeks, gone when the owner changes their mind', async () => {
+  const { C, community, sp } = fresh();
+  const S = require('../../core/spotlight') as typeof import('../../core/spotlight');
+  const kv = require('../../data/db') as typeof import('../../data/db');
+  const marks = async (at?: number) => [...S.featuredPosts(await kv.kvGet('spotlight:test:v1', S.EMPTY_SPOTLIGHT), await community.communityState(), at)];
+  await community.setActor('explorer-a');
+  const post = await community.submit({ place, caption: 'Running well after the rain this week.', photo: 'file:///kept/a1.jpg', consentPublic: true, consentRoute: false });
+  await sp.setFeatureConsent(post.id, true, true);
+  await community.setActor('moderator');
+  await community.act((s) => C.moderate(s, 'moderator', post.id, 'approved'));
+  expect(await marks()).toEqual([]); // being happy to be picked is not being picked
+  await sp.selectForWeek(post.id, 'global');
+  expect(await marks()).toEqual([post.id]);
+  expect(await marks(Date.now() + 21 * 86_400_000)).toEqual([post.id]);
+  expect(await marks(Date.now() - 14 * 86_400_000)).toEqual([]);
+  await community.setActor('explorer-a');
+  await sp.setFeatureConsent(post.id, false, false);
+  expect(await marks()).toEqual([]);
+  expect((await sp.currentSpotlight())!.kind).toBe('editorial');
+});

@@ -7,7 +7,8 @@ import { Alert, FlatList, View, useWindowDimensions } from 'react-native';
 import { ScreenHeader, StatusShield } from '../../components/brand';
 import { EmptyCard } from '../../components/EmptyCard';
 import { ExploreGrid, OnePlace } from '../../components/ExploreGrid';
-import { CardDo, Subject, placeIcon } from '../../components/FeedCard';
+import { CardDo, StarMark, Subject, placeIcon } from '../../components/FeedCard';
+import { FeatureConsent } from '../../components/FeatureConsent';
 import { Face, FeedView, PostSheet, ShowSheet } from '../../components/FeedParts';
 import { photosOf } from '../../components/FeedPhoto';
 import { FeedPlaceEmpty } from '../../components/FeedPlaceEmpty';
@@ -32,6 +33,8 @@ import { feedRoad } from '../../services/feedRoads';
 import { setFeedScope, useFeedScope } from '../../services/feedScope';
 import { catalogueGallery, leadPhoto, placeParam } from '../../services/placeGallery';
 import { boardsWith, usePins } from '../../services/pins';
+import { setFeatureConsent, useSpotlightState } from '../../services/spotlight';
+import { consentFor, featuredPosts } from '../../core/spotlight';
 import { directionsTo } from '../../services/placeActions';
 import { toast, useApp } from '../../state/store';
 import { useTheme } from '../../theme';
@@ -68,6 +71,7 @@ function Feed() {
   const [likedPlaces, likePlace] = useLikedPlaces();
   const [seen, setSeen] = useSeenPosts();
   const memory = useMemoryToday();
+  const spot = useSpotlightState(), starred = useMemo(() => featuredPosts(spot, s), [spot, s]);
   const who: C.AccountId = actor === 'moderator' ? 'explorer-a' : actor;
   const mod = actor === 'moderator';
 
@@ -97,11 +101,11 @@ function Feed() {
     const at = base?.at ?? null;
     for (const p of feed) {
       const pin = pinOf(p);
-      m.set(p.id, { key: p.id, placeId: p.place.id, name: p.place.name, where: whereOf(p.place.name, p.region), kind: C.postKindInfo(p.place.kind).label, icon: 'location', words: '', photos: photosOf(p), m: at ? haversine(at, p.place.lonlat) : null, road: feedRoad(p), post: p, pin, liked: p.appreciated, pinned: p.saved || boardsWith(pin, pins).length > 0, go: () => takeMeThere(p) });
+      m.set(p.id, { key: p.id, placeId: p.place.id, name: p.place.name, where: whereOf(p.place.name, p.region), kind: C.postKindInfo(p.place.kind).label, icon: 'location', words: '', photos: photosOf(p), m: at ? haversine(at, p.place.lonlat) : null, road: feedRoad(p), post: p, pin, liked: p.appreciated, pinned: p.saved || boardsWith(pin, pins).length > 0, starred: starred.has(p.id), go: () => takeMeThere(p) });
     }
     for (const p of places) m.set(p.id, subjectOf(p, likedPlaces, pins));
     return m;
-  }, [feed, places, base, pins, likedPlaces]);
+  }, [feed, places, base, pins, likedPlaces, starred]);
   const get = useCallback((k: string) => subjects.get(k), [subjects]);
 
   const inPick = useCallback((x: Subject) => !pick || (pick.kind === 'person' ? x.post?.authorPublicId === pick.id : (x.post ? x.post.region?.destination ?? '' : x.where) === pick.id), [pick]);
@@ -229,7 +233,7 @@ function Feed() {
             text={view === 'saved' ? 'Tap the bookmark on anywhere you’d love to go.' : 'Share a photo or a road from a real public place you went to.'}
             action={view === 'saved' ? <Button title="Back to the Feed" onPress={all} /> : <Button title="Create a post" icon="add" onPress={() => router.push('/post-new')} />} />
         )}
-        renderItem={({ item }) => <MineCard p={item} width={width} who={who} />} />
+        renderItem={({ item }) => <MineCard p={item} width={width} who={who} starred={starred.has(item.id)} happy={consentFor(spot, item as any)} />} />
       {sheet}
     </View>
   );
@@ -281,7 +285,7 @@ const STATUS: Record<C.StoredPost['status'], { label: string; color: string }> =
   hidden: { label: 'Hidden after reports', color: '#7A6A4F' },
 };
 
-function MineCard({ p, width, who }: { p: C.FeedPost; width: number; who: C.AccountId }) {
+function MineCard({ p, width, who, starred, happy }: { p: C.FeedPost; width: number; who: C.AccountId; starred: boolean; happy: boolean }) {
   const t = useTheme();
   return (
     <Card style={{ marginHorizontal: 16, gap: 8 }}>
@@ -295,6 +299,8 @@ function MineCard({ p, width, who }: { p: C.FeedPost; width: number; who: C.Acco
       <T variant="small">{regionLine(p.region)}{p.tips ? ` · ${p.tips === 1 ? '1 tip' : `${p.tips} tips`}` : ''}</T>
       <Measured estimate={width - 64}>{(w) => <View style={{ gap: 8 }}><PostPhoto post={p} width={w} />{p.route ? <PostMap post={p} width={w} height={120} /> : null}</View>}</Measured>
       <T>{p.caption}</T>
+      {starred ? <StarMark /> : null}
+      {p.photo ? <FeatureConsent value={{ feature: happy, rights: happy }} onChange={(v) => setFeatureConsent(p.id, v.feature, v.rights).then(() => { if (starred && !v.feature) toast('Taken off Home'); }).catch((e) => Alert.alert('Not done', e.message))} /> : null}
       {p.decisionNote ? <T variant="small" color={t.muted}>Moderator: {p.decisionNote}</T> : null}
       <Button title="Withdraw" icon="trash-outline" kind="secondary" size="sm" onPress={() => Alert.alert('Withdraw this post?', 'It disappears from everyone’s feed straight away.', [
         { text: 'Cancel', style: 'cancel' },

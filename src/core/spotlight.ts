@@ -331,3 +331,9 @@ function finish(c: SpotlightCandidate, level: Spotlight['scope'], week: string, 
     scope: level, weekKey: week, expiresAt: weekEnds(now),
   };
 }
+
+/** Posts picked as Photo of the week, now or in an earlier week, for as long as their owner is still happy with it. */
+export function featuredPosts(s: SpotlightState, community: C.CommunityState, now = Date.now()): Set<string> {
+  const week = weekKey(now);
+  return new Set(s.selections.filter((x) => !x.removed && x.weekKey <= week && eligible(s, community, x.postId)).map((x) => x.postId));
+}

@@ -53,7 +53,7 @@ export const Circles = memo(function Circles({ items, still }: { items: Circle[]
             {c.face ?? <View style={{ width: 60, height: 60, borderRadius: 30, overflow: 'hidden' }}><FeedPhoto photo={c.photo ?? null} name={c.label} width={60} height={60} still={still} /></View>}
             {c.plus ? <View style={{ position: 'absolute', right: -3, bottom: -2, width: 26, height: 26, borderRadius: 13, backgroundColor: t.cta, borderWidth: 2.5, borderColor: t.bg, alignItems: 'center', justifyContent: 'center' }}><Ionicons name="add" size={17} color={t.ctaText} /></View> : null}
           </View>
-          <T cap={1.35} center numberOfLines={2} style={{ fontSize: 12.5, lineHeight: 15, fontWeight: c.on || c.fresh ? '800' : '600' }}>{c.label}</T>
+          <T cap={1.35} center numberOfLines={2} style={{ fontSize: 12.5, lineHeight: 15, paddingHorizontal: 5, fontWeight: c.on || c.fresh ? '800' : '600' }}>{c.label}</T>
         </Pressable>
       ))}
     </ScrollView>
