@@ -56,7 +56,7 @@ for f in "$HERE"/flows/[0-9]*.yaml; do
   [[ "${ONLY:-}" = [0-9]* ]] && [ "$n" != 00-setup ] && [[ " $ONLY " != *" $n "* ]] && continue
   [ -n "$FROM" ] && [ "$n" != 00-setup ] && { [ "$FROM" = 17-update ] || [[ "$n" < "$FROM" ]]; } && continue # passed or failed on the first phone
   # My Trips is far the longest part (8 minutes on Android before videos were added; an iPhone takes about three times as long)
-  LIMIT=900; { [ "$n" = 19-trips ] || [ "$n" = 22-directions ]; } && LIMIT=2700
+  LIMIT=900; { [ "$n" = 19-trips ] || [ "$n" = 22-directions ]; } && LIMIT=2700; [ "$n" = 25-finish-busy ] && LIMIT=3600
   T0=$(date +%s); AGAIN=
   [ "$OS$n" = android20-poster-map ] && adb shell dumpsys gfxinfo $ID reset > /dev/null 2>&1
   for try in 1 2; do
@@ -87,6 +87,10 @@ for f in "$HERE"/flows/[0-9]*.yaml; do
   if [ "$n" = 22-directions ]; then bash "$HERE/directions.sh" signal-on "$OS" "$OUT" "$SIM"; bash "$HERE/directions.sh" check "$OS" "$OUT" "$SIM" "$R" | tee -a "$OUT/results.txt"; [ "${PIPESTATUS[0]}" = 0 ] || BAD=1; fi
   # every part starts from the same place, whatever the one before it did
   curl -s "http://127.0.0.1:8788/reception?on=1" > /dev/null
+  if [ "$n" = 25-finish-busy ]; then
+    { grep -hoE 'Answers \([^)]*\) .*' "$n.txt" || grep -rhoE 'Answers \([^)]*\) .*' "$OUT/debug/$n"; } 2>/dev/null | sort -u | sed 's/^/  /' | tee -a "$OUT/results.txt"
+    for d in signal-on gps-on; do bash "$HERE/directions.sh" $d "$OS" "$OUT" "$SIM"; done; curl -s "http://127.0.0.1:8788/positions?on=1" > /dev/null
+  fi
 done
 # how quick it is, on the phone the walkthrough has filled (Android only: the iPhone simulator runs on the Mac's own speed)
 if [ "$OS" = android ] && { [ -z "${ONLY:-}" ] || [[ " $ONLY " = *" speed "* ]]; } && [ "$FROM" != 17-update ] && ! gone; then bash "$HERE/speed.sh" "$OUT" | tee -a "$OUT/results.txt"; [ "${PIPESTATUS[0]}" = 0 ] || BAD=1; fi
