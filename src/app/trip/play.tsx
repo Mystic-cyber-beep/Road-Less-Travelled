@@ -9,7 +9,7 @@ import { TripStopCard } from '../../components/TripStopCard';
 import { TV_EDGE, TvControls, TvTitle } from '../../components/TripTv';
 import { Button, IconButton, Row, T } from '../../components/ui';
 import {
-  Chapter, Item, MODE_INFO, Play, SPEEDS, START, Speed, TRAVEL_LABEL, Timeline, advance, buildTimeline, centreFor, chapterFrom, ended, followZoom, frameAt, goTo, itemAt, openStop, resume, seek, travelOf, viewOf,
+  Chapter, Item, MODE_INFO, Play, SPEEDS, START, Speed, Timeline, advance, buildTimeline, centreFor, chapterFrom, ended, firstSpeed, followZoom, frameAt, goTo, howWords, itemAt, openStop, resume, seek, viewOf,
 } from '../../core/tripStory';
 import { clockAt, dayAt, dayLabel, zoneLabel } from '../../core/tripTime';
 import { mediaWords } from '../../core/tripVideo';
@@ -67,7 +67,7 @@ function Player({ id, tl, name, demo, outing, work, onWork }: { id: string; tl: 
   const wide = width > height, nav = useNavigation(), still = useReduceMotion();
   const [s, setS] = useState<Play>(START);
   const [playing, setPlaying] = useState(false);
-  const [speed, setSpeed] = useState<Speed>(10);
+  const [speed, setSpeed] = useState<Speed>(() => firstSpeed(tl));
   const [full, setFull] = useState(false);
   const [bare, setBare] = useState(false); // full screen, playing, controls away until the screen is touched
   const [tv, setTv] = useState(false), [fresh, setFresh] = useState(true), [tvH, setTvH] = useState(0); // TV view: big words, no buttons while it plays
@@ -152,7 +152,7 @@ function Player({ id, tl, name, demo, outing, work, onWork }: { id: string; tl: 
     : item?.leg.source === 'restored' ? { title: 'From a backup', text: 'The route came back without its times, so the pace shown is even, not real.' } : null;
   const big = fontScale > 1.3;
   // something the person adds goes to the trip, or else to the journey it happened on
-  const edit = (p: Record<string, string>, journeyId = leg?.journeyId) => { const to = outing ? (journeyId ? journeyStory(journeyId) : null) : id; if (!to) return; setPlaying(false); router.push({ pathname: '/trip/stop', params: { trip: to, ...p } }); };
+  const edit = (p: Record<string, string>, journeyId = leg?.journeyId, pathname: '/trip/stop' | '/trip/part' = '/trip/stop') => { const to = outing ? (journeyId ? journeyStory(journeyId) : null) : id; if (!to) return; setPlaying(false); router.push({ pathname, params: { trip: to, ...p } }); };
   const hereIs = !demo && !bare && !on && !over && s.stop == null && s.pos > 0 && item?.kind === 'move' && f?.t != null && !!f.p && !!leg?.journeyId;
 
   const back = () => go(chapterFrom(tl, s, -1) ?? { kind: 'day', at: 0, label: '' }), next = () => go(chapterFrom(tl, s, 1)), slim = width < 350;
@@ -183,7 +183,7 @@ function Player({ id, tl, name, demo, outing, work, onWork }: { id: string; tl: 
       {info ? <Ionicons name={info.icon as any} size={22} color={t.primary} /> : null}
       <View style={{ flex: 1 }}>
         <T cap={wide ? 1.2 : 1.5} style={{ fontWeight: '800' }} numberOfLines={2}>{note && !wide ? note.title : leg?.title || info?.label || name}</T>
-        {wide && leg?.title && leg.title.length > 16 ? null : <T variant="small" cap={wide ? 1.2 : 1.5} color={note && !wide ? t.text : undefined}>{note && !wide ? note.text : leg && info ? [info.label, TRAVEL_LABEL[travelOf(leg.mode, leg.role)], leg.work ? 'Work' : ''].filter((x, i, a) => x && a.indexOf(x) === i).join(' · ') : ''}</T>}
+        {wide && leg?.title && leg.title.length > 16 ? null : <T variant="small" cap={wide ? 1.2 : 1.5} color={note && !wide ? t.text : undefined}>{note && !wide ? note.text : leg && info ? [howWords(leg.mode, leg.role), leg.work ? 'Work' : ''].filter((x) => x && x !== leg.title).join(' · ') : ''}</T>}
       </View>
     </Row>
   );
@@ -212,6 +212,7 @@ function Player({ id, tl, name, demo, outing, work, onWork }: { id: string; tl: 
         </View>
         {work && !bare && s.stop == null && !on ? <Button title={work.shown ? 'Leave work out' : `Include work (${work.count})`} icon="briefcase-outline" size="sm" kind="secondary" onPress={() => onWork(!work.shown)} style={{ alignSelf: 'flex-start' }} /> : null}
         {hereIs ? <Button title="Add a stop here" icon="add" size="sm" kind="secondary" onPress={() => edit({ at: String(Math.round(f!.t!)), lon: String(f!.p![0]), lat: String(f!.p![1]) })} style={{ alignSelf: 'flex-start' }} /> : null}
+        {hereIs ? <Button title="Bus, train or ferry here" icon="bus-outline" size="sm" kind="secondary" onPress={() => edit({ journey: leg!.journeyId!, at: String(Math.round(f!.t!)) }, leg!.journeyId, '/trip/part')} style={{ alignSelf: 'flex-start' }} /> : null}
         {!follow ? <Button title={outing ? 'Follow along' : 'Follow the trip'} icon="navigate" size="sm" kind="secondary" onPress={() => setFollow(true)} style={{ alignSelf: 'flex-start' }} /> : null}
       </View>}
       {wide && !tv && !bare && !stop ? <View style={{ position: 'absolute', top: insets.top + 8, right: insets.right + 12 }}>{toTv}</View> : null}

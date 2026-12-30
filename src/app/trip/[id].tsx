@@ -8,7 +8,7 @@ import { ZonePick } from '../../components/TripForms';
 import { MediaThumb } from '../../components/TripClip';
 import { TRAVEL_COLOR } from '../../components/TripMap';
 import { Button, Chip, Row, Section, Stat, T } from '../../components/ui';
-import { MODE_INFO, Media, StoryLeg, TRAVEL_LABEL, Travel, buildTimeline, inOrder, suggestStop, totals, travelOf } from '../../core/tripStory';
+import { MODE_INFO, Media, StoryLeg, TRAVEL_LABEL, Travel, buildTimeline, howWords, inOrder, suggestStop, totals, travelOf } from '../../core/tripStory';
 import { clockAt, dayAt, dayLabel } from '../../core/tripTime';
 import { mediaNoun, mediaWords } from '../../core/tripVideo';
 import { Candidate, TripStop, addJourneys, deleteTrip, journeysToOffer, movePhoto, pickPhotos, removePhoto, saveStop, setTrip, useStory } from '../../services/tripStories';
@@ -16,7 +16,7 @@ import { canPlayVideos } from '../../services/videoPlayer';
 import { toast, useApp } from '../../state/store';
 import { deviceLocale, fmtDate, fmtDuration, fmtKm, radius, useTheme } from '../../theme';
 
-const legWhen = (l: StoryLeg) => (l.missing ? 'This journey was deleted from Journeys, so it can’t be played' : [l.status === 'planned' ? 'Planned' : '', l.start == null ? '' : `${clockAt(l.start, l.startTz)}${l.end != null ? ` to ${clockAt(l.end, l.endTz)}` : ''}`, l.meters ? fmtKm(l.meters) : '', l.source === 'manual' ? 'entered by hand' : l.source === 'restored' ? 'from a backup' : ''].filter(Boolean).join(' · '));
+const legWhen = (l: StoryLeg) => (l.missing ? 'This journey was deleted from Journeys, so it can’t be played' : [l.status === 'planned' ? 'Planned' : '', l.start == null ? '' : `${clockAt(l.start, l.startTz)}${l.end != null ? ` to ${clockAt(l.end, l.endTz)}` : ''}`, l.meters ? fmtKm(l.meters) : '', ...(l.parts ?? []).map((p) => `${howWords(p.mode, p.role).toLowerCase()} from ${clockAt(p.start, l.startTz)} to ${clockAt(p.end, l.startTz)}`), l.source === 'manual' ? 'entered by hand' : l.source === 'restored' ? 'from a backup' : ''].filter(Boolean).join(' · '));
 
 /** One trip: play it, see what is in it, and put it right. */
 export default function Trip() {

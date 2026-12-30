@@ -6,7 +6,7 @@ import { LonLat, decodePolyline } from '../core/geo';
 import type { Board } from '../core/pins';
 import { ClipFacts, clipFacts, clipWarning, mediaWords } from '../core/tripVideo';
 import { Purpose, isPurpose } from '../core/purpose';
-import { Media, Mode, Spot, StoryLeg, StoryStop, TrackPoint, findStops, goodPoints, isMode, notKept, recordedMode, takenFrom } from '../core/tripStory';
+import { LegPart, Media, Mode, Spot, StoryLeg, StoryStop, TrackPoint, findStops, goodPoints, isMode, notKept, recordedMode, takenFrom } from '../core/tripStory';
 import { dayAt, dayLabel, isZone, phoneZone, toUtc } from '../core/tripTime';
 import { deviceLocale } from '../core/units';
 import { getDb, inTransaction, uuid } from '../data/db';
@@ -181,6 +181,18 @@ export async function removeEvent(eventId: string): Promise<void> {
   await touch(r.board_id);
 }
 
+/** Say how a stretch of a recorded journey was travelled, in this story only. Nothing here is ever guessed. */
+export async function savePart(boardId: string, journeyId: string, p: Omit<LegPart, 'id'>): Promise<string | null> {
+  if (!(p.end > p.start) || !isMode(p.mode)) return null;
+  const d = await db(), now = Date.now(), id = uuid();
+  await d.runAsync("INSERT INTO trip_events (id, board_id, type, ord, journey_id, source, mode, role, title, starts_at, ends_at, created_at, updated_at) VALUES (?, ?, 'part', ?, ?, 'manual', ?, ?, ?, ?, ?, ?, ?)",
+    id, boardId, await nextOrd(boardId), journeyId, p.mode, p.role, p.title?.trim() || null, p.start, p.end, now, now);
+  await touch(boardId);
+  return id;
+}
+const partsOf = (rows: any[], journeyId: string): LegPart[] => rows.filter((r) => r.type === 'part' && r.journey_id === journeyId && isMode(r.mode) && r.starts_at < r.ends_at)
+  .map((r) => ({ id: r.id, start: r.starts_at, end: r.ends_at, mode: r.mode, role: r.role === 'driver' ? 'driver' : 'passenger', title: r.title }));
+
 // ───────────────────────── stops
 export interface StopEdit { name?: string | null; note?: string | null; start?: number | null; end?: number | null; tz?: string; lonlat?: LonLat | null; hidden?: boolean; ord?: number }
 /** Keep, change or hide a stop. One only found so far becomes a row of the story; the recording is not touched. */
@@ -353,7 +365,7 @@ export async function loadStory(boardId: string): Promise<TripStory | null> {
   const info = infoOf(t), rows = await d.getAllAsync<any>('SELECT * FROM trip_events WHERE board_id = ? ORDER BY ord', boardId), media = await mediaOf(boardId, rows);
   const zone = (z: any) => (isZone(z) ? z : info.tz);
   const kept = rows.filter((r) => r.type === 'stop').map((r) => stopOf(r, media, info.tz)), stops = [...kept], legs: TripLeg[] = [];
-  for (const r of rows.filter((x) => x.type !== 'stop')) {
+  for (const r of rows.filter((x) => x.type === 'leg' || x.type === 'journey')) {
     const base = { id: r.id as string, ord: r.ord as number, status: r.status === 'planned' ? 'planned' as const : 'completed' as const, startTz: zone(r.start_tz), endTz: zone(r.end_tz), note: r.note };
     if (r.type === 'leg') {
       const mode: Mode = isMode(r.mode) ? r.mode : 'car';
@@ -363,7 +375,7 @@ export async function loadStory(boardId: string): Promise<TripStory | null> {
     const j = await d.getFirstAsync<any>(`${JOURNEY} WHERE id = ?`, r.journey_id);
     if (!j) { legs.push({ ...base, source: 'recorded', mode: isMode(r.mode) ? r.mode : 'car', role: r.role === 'passenger' ? 'passenger' : 'driver', title: r.title ?? 'A deleted journey', start: null, end: null, points: [], meters: 0, movingMs: 0, journeyId: r.journey_id, missing: true, purpose: null }); continue; }
     const x = await recordedLeg(j, base, r, info.stopMin, kept);
-    legs.push(x.leg); stops.push(...x.found);
+    legs.push({ ...x.leg, parts: partsOf(rows, j.id) }); stops.push(...x.found);
   }
   return { board, info, legs, stops: inTime(stops), loose: media.get(null) ?? [] };
 }
@@ -398,10 +410,10 @@ export async function loadOuting(what: { journey: string } | { day: number }, wo
   const tz = phoneZone(), isDay = 'day' in what, count = js.filter((j) => j.purpose === 'work').length, name = isDay ? dayLabel(dayAt(what.day, tz), deviceLocale()) : js[0].title ?? (js[0].activity === 'walk' ? 'Walk' : 'Drive');
   const legs: TripLeg[] = [], stops: TripStop[] = [];
   for (const [i, j] of js.filter((x) => !isDay || work || x.purpose !== 'work').entries()) {
-    const own = journeyStory(j.id), rows = await d.getAllAsync<any>("SELECT * FROM trip_events WHERE board_id = ? AND type = 'stop' ORDER BY ord", own), media = await mediaOf(own, rows);
+    const own = journeyStory(j.id), all = await d.getAllAsync<any>("SELECT * FROM trip_events WHERE board_id = ? AND type IN ('stop', 'part') ORDER BY ord", own), rows = all.filter((r) => r.type === 'stop'), media = await mediaOf(own, rows);
     const kept = rows.map((r) => ({ ...stopOf(r, media, tz), journeyId: j.id as string }));
     const x = await recordedLeg(j, { id: j.id, ord: i, status: 'completed', startTz: tz, endTz: tz, note: null }, {}, 10, kept);
-    legs.push(x.leg); stops.push(...kept, ...x.found);
+    legs.push({ ...x.leg, parts: partsOf(all, j.id) }); stops.push(...kept, ...x.found);
     const used = new Set((await d.getAllAsync<{ file: string }>('SELECT file FROM trip_media WHERE board_id = ?', own)).map((m) => m.file));
     const rest = [...(media.get(null) ?? []), ...(await journeyPhotos(j.id, used))];
     // just after the end, so it comes before the next journey
@@ -453,7 +465,7 @@ export async function restoreStories(x: StoryRows, boardFor: (id: string) => str
         to, isZone(t.tz) ? t.tz : phoneZone(), t.stop_min === 20 ? 20 : 10, num(t.started_at), num(t.finished_at), num(t.created_at) ?? now, num(t.updated_at) ?? now);
       if (!r.changes) { s.alreadyHere++; continue; }
       if (!journeyOf(to)) s.trips++;
-      for (const e of (x.events ?? []).filter((v) => v?.board_id === t.board_id && v.id && ['journey', 'leg', 'stop'].includes(v.type)))
+      for (const e of (x.events ?? []).filter((v) => v?.board_id === t.board_id && v.id && ['journey', 'leg', 'stop', 'part'].includes(v.type)))
         await d.runAsync(`INSERT OR IGNORE INTO trip_events (id, board_id, type, ord, journey_id, status, source, mode, role, title, note, starts_at, ends_at, start_tz, end_tz, from_spot, to_spot, flight_no, lon, lat, hidden, created_at, updated_at)
           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`, String(e.id), to, e.type, num(e.ord) ?? 0, str(e.journey_id), e.status === 'planned' ? 'planned' : 'completed', String(e.source ?? 'manual'), isMode(e.mode) ? e.mode : null,
           e.role === 'passenger' || e.role === 'driver' ? e.role : null, str(e.title), str(e.note), num(e.starts_at), num(e.ends_at), str(e.start_tz), str(e.end_tz), str(e.from_spot), str(e.to_spot), str(e.flight_no), num(e.lon), num(e.lat), e.hidden ? 1 : 0, num(e.created_at) ?? now, num(e.updated_at) ?? now);

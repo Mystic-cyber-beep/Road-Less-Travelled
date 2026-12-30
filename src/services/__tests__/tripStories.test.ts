@@ -90,6 +90,19 @@ describe('a trip', () => {
     expect(totals((await m.trips.loadStory(b.id))!.legs).meters.driving).toBe(6600);
   });
 
+  test('part of a journey can be marked as a train, in this story only, and taken back', async () => {
+    const saved = await everything(m), was = (await m.trips.loadStory(b.id))!, id = (await m.trips.savePart(b.id, 'drive', { start: T, end: T + 4 * MIN, mode: 'train', role: 'passenger' }))!;
+    const s = (await m.trips.loadStory(b.id))!, l = s.legs.find((x) => x.journeyId === 'drive')!;
+    expect(l.parts).toMatchObject([{ id, mode: 'train', role: 'passenger' }]);
+    expect(s.legs).toHaveLength(was.legs.length); // a part is not another journey
+    expect(buildTimeline(s.legs, s.stops).items.filter((i) => i.kind === 'move' && i.leg.journeyId === 'drive').map((i) => i.leg.mode)).toEqual(expect.arrayContaining(['train']));
+    expect((await m.trips.loadOuting({ journey: 'drive' }))!.legs[0].parts).toEqual([]); // another story
+    expect(await m.trips.savePart(b.id, 'drive', { start: T, end: T, mode: 'bus', role: 'passenger' })).toBeNull();
+    await m.trips.removeEvent(id);
+    expect((await m.trips.loadStory(b.id))!.legs.find((x) => x.journeyId === 'drive')!.parts).toEqual([]);
+    expect(await everything(m)).toBe(saved);
+  });
+
   test('a flight can be marked flown', async () => {
     const f = (await m.trips.loadStory(b.id))!.legs.find((l) => l.mode === 'flight')!;
     await m.trips.saveLeg(b.id, { mode: 'flight', status: 'completed', from: f.from, to: f.to, start: T + 6 * 3600_000, end: T + 11 * 3600_000, startTz: ADL, endTz: DPS }, f.id);
@@ -257,6 +270,19 @@ describe('playing a journey, or a day, without making a trip', () => {
     expect(all.legs.map((l) => [l.journeyId, !!l.work])).toEqual([['out', false], ['job', true], ['beach', false], ['back', false], ['blip', false]]);
     expect(await rows()).toEqual([0, 0, 0]);
     expect(await everything(m)).toBe(before);
+  });
+
+  test('an ordinary day with only a few laps of the garden plays, as a walk with no stops made up', async () => {
+    const d = await m.db.getDb(), n = new Date(T + 20 * 86400_000); n.setHours(0, 0, 0, 0);
+    const t0 = n.getTime() + 10 * 3600_000;
+    for (let i = 0; i < 150; i++) await d.runAsync("INSERT INTO points (journey_id, seg, t, lat, lon, acc, speed) VALUES ('garden', 0, ?, ?, ?, 6, 0.9)", t0 + i * 5000, -34.9 + (6 * Math.sin(i * 0.75)) / 111_195, 138.6 + (6 * Math.cos(i * 0.75)) / 91_300);
+    await d.runAsync("INSERT INTO journeys (id, user_id, started_at, ended_at, status, role, distance_m, title, activity, moving_ms, route, updated_at) VALUES ('garden', 'u1', ?, ?, 'complete', 'driver', 0, 'Walk', 'walk', 0, '[]', 1)", t0, t0 + 150 * 5000);
+    const s = (await m.trips.loadOuting({ day: n.getTime() }))!, tl = buildTimeline(s.legs, s.stops);
+    expect(s.stops).toEqual([]);
+    expect(tl.items.map((i) => [i.kind, i.leg?.mode])).toEqual([['move', 'walk']]);
+    const id = await m.trips.savePart('journey:garden', 'garden', { start: t0, end: t0 + 5 * MIN, mode: 'bus', role: 'passenger' });
+    expect((await m.trips.loadOuting({ day: n.getTime() }))!.legs[0].parts).toMatchObject([{ id, mode: 'bus' }]);
+    await m.trips.removeEvent(id!); await d.runAsync("DELETE FROM points WHERE journey_id = 'garden'"); await d.runAsync("DELETE FROM journeys WHERE id = 'garden'");
   });
 
   test('a journey with one point has nothing to draw', async () => {
