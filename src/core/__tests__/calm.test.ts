@@ -63,7 +63,7 @@ it('turns the short way past north, and comes to rest when there is nothing to t
   let t: Turn = { deg: 350, rate: 0 };
   for (let i = 0; i < 60; i++) t = turnTo(t, 10, TICK, CAMERA);
   expect(t.deg).toBeCloseTo(370, 0); expect(Math.abs(t.rate)).toBeLessThan(0.2);
-  t = { deg: 20, rate: 8 };
+  t = { deg: 20, rate: CAMERA.most };
   for (let i = 0; i < 12; i++) t = turnTo(t, null, TICK, CAMERA);
   expect(t.rate).toBe(0); expect(t.deg).toBeLessThan(30);
 });

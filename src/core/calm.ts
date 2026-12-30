@@ -11,12 +11,12 @@ import type { Play, Speed, Timeline } from './tripStory';
 export interface Turn { deg: number; rate: number }
 /** `most`: degrees a second. `gain`: how fast that may change, degrees a second each second. `ease`: seconds it likes to take. */
 export interface Limits { most: number; gain: number; ease: number }
-export const CAMERA: Limits = { most: 8, gain: 5, ease: 1.8 };
-export const CAR: Limits = { most: 25, gain: 45, ease: 0.6 };
+export const CAMERA: Limits = { most: 6, gain: 3, ease: 2.4 };
+export const CAR: Limits = { most: 22, gain: 20, ease: 0.9 };
 /** Following the road in directions: quick enough for a real corner, still without a jerk. */
 export const GUIDE: Limits = { most: 40, gain: 60, ease: 0.9 };
-/** The car in the first chase view was 92 points long: far too much. */
-export const CAR_SIZE = 37;
+/** The car in the first chase view was 92 points long: far too much. Then 37, and Kara asked for "just that little bit smaller". */
+export const CAR_SIZE = 29;
 
 const STEP = 0.05;
 /**
@@ -42,7 +42,9 @@ export function longWay(p: ChasePath, m: number, zoom: number, back = 140, on = 
   return d < Math.min(mpp * (back + on) * 0.3, p.run[p.run.length - 1] * 0.3) || d < 2 ? null : bearing(a, b);
 }
 /** The way the vehicle itself points: the road just around it, so it starts into a bend a little before it. */
-export const nearWay = (p: ChasePath, m: number, zoom: number) => longWay(p, m, zoom, 14, 30);
+export const nearWay = (p: ChasePath, m: number, zoom: number) => longWay(p, m, zoom, 24, 52);
+/** Where to draw the vehicle's picture: on its road, without shaking at every small kink. Never further off the line than the picture itself covers. */
+export const glidePlace = (p: ChasePath, m: number, zoom: number): LonLat => calmPlace(p, m, metresPerPx(zoom, p.mid[1]) * 14);
 
 /**
  * What to centre the view on: the middle of the road from `reach` metres back to `reach` metres on, so a kink
