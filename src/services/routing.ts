@@ -1,5 +1,5 @@
 import { LonLat, decodePolyline, haversine, lineLength } from '../core/geo';
-import { Route, RouteStep, Turn } from '../core/navigation';
+import { RoadFact, Route, RouteStep, SpeedLimit, Turn } from '../core/navigation';
 import { ROUTE_CONFIG, RouteConfig } from '../config/routing';
 import { USER_AGENT } from './roadData';
 
@@ -56,7 +56,25 @@ export function readValhalla(json: any, by: string, now = Date.now()): Route {
     const road = (m.begin_street_names ?? m.street_names)?.[0];
     return [{ turn, at, ...(road ? { road } : {}), ...(m.roundabout_exit_count ? { exit: m.roundabout_exit_count } : {}) }];
   });
-  return { line, distance: leg.summary.length * per, duration: leg.summary.time, steps, notices: [], by, credit: '© OpenStreetMap contributors', at: now };
+  const has = (k: string) => (leg.maneuvers ?? []).some((m: any) => m[k] === true);
+  const about = ([['rough', 'unsealed'], ['gate', 'gate'], ['toll', 'toll'], ['ferry', 'ferry']] as const).flatMap(([k, f]): RoadFact[] => (has(k) ? [f] : []));
+  return { line, distance: leg.summary.length * per, duration: leg.summary.time, steps, notices: [], about, by, credit: '© OpenStreetMap contributors', at: now };
+}
+/**
+ * Speed limits along a route, from Valhalla's `trace_attributes` answer about the same line. They are
+ * OpenStreetMap's, so often missing and sometimes out of date: a missing or odd one is left out.
+ */
+export function readLimits(json: any, line: LonLat[]): SpeedLimit[] {
+  const along = [0], per = json?.units === 'miles' ? 1.609344 : 1;
+  for (let i = 1; i < line.length; i++) along.push(along[i - 1] + haversine(line[i - 1], line[i]));
+  const out: SpeedLimit[] = [];
+  for (const e of json?.edges ?? []) {
+    const from = along[e.begin_shape_index], to = along[e.end_shape_index], kmh = Math.round(Number(e.speed_limit) * per);
+    if (from == null || to == null || !(to > from) || !(kmh >= 5 && kmh <= 140)) continue;
+    const last = out[out.length - 1];
+    if (last && last.kmh === kmh && Math.abs(last.to - from) < 1) last.to = to; else out.push({ from, to, kmh });
+  }
+  return out;
 }
 async function askValhalla(url: string, name: string, r: RouteRequest, signal?: AbortSignal): Promise<Route> {
   const ctrl = new AbortController(), end = () => ctrl.abort(), timer = setTimeout(end, 15_000);
@@ -70,6 +88,15 @@ async function askValhalla(url: string, name: string, r: RouteRequest, signal?: 
     }).catch(() => { throw new NoRoute('offline'); });
     if (res.status === 400) throw new NoRoute('none'); // Valhalla's answer when no road joins the two
     if (!res.ok) throw new NoRoute('offline');
-    return readValhalla(await res.json().catch(() => { throw new NoRoute('bad'); }), name);
+    const json = await res.json().catch(() => { throw new NoRoute('bad'); }), route = readValhalla(json, name);
+    // the same service is told nothing new here: it's given its own line back. Without an answer there are just no limits
+    const more = await Promise.race([
+      fetch(`${url}/trace_attributes`, {
+        method: 'POST', headers: { 'Content-Type': 'application/json', 'User-Agent': USER_AGENT }, signal: ctrl.signal,
+        body: JSON.stringify({ encoded_polyline: json.trip.legs[0].shape, shape_match: 'edge_walk', costing: 'auto', filters: { attributes: ['edge.speed_limit', 'edge.begin_shape_index', 'edge.end_shape_index'], action: 'include' } }),
+      }).then((x) => (x.ok ? x.json() : null)).catch(() => null),
+      new Promise<null>((r) => { const h = setTimeout(() => r(null), 3000); (h as any).unref?.(); }),
+    ]);
+    return more ? { ...route, limits: readLimits(more, route.line) } : route;
   } finally { clearTimeout(timer); signal?.removeEventListener?.('abort', end); }
 }

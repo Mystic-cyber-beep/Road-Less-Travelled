@@ -4,9 +4,9 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ExploreMap, ExploreMapHandle } from '../../components/ExploreMap';
-import { Button, Row, T } from '../../components/ui';
+import { Button, Row, T, ToggleRow } from '../../components/ui';
 import { LonLat } from '../../core/geo';
-import { Route } from '../../core/navigation';
+import { Route, factWords } from '../../core/navigation';
 import { Place } from '../../core/places';
 import { arrivalFor } from '../../services/curation';
 import { getHere, noLocationReason } from '../../services/exploreActions';
@@ -31,6 +31,7 @@ export default function RoutePreview() {
   const by = useMemo(() => routeProvider(), []);
   const [route, setRoute] = useState<Route | null>(null);
   const [busy, setBusy] = useState(false);
+  const [auto, setAuto] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   const ask = useRef<AbortController | null>(null);
   useEffect(() => () => ask.current?.abort(), []);
@@ -89,6 +90,7 @@ export default function RoutePreview() {
         {route ? (
           <View accessible style={{ gap: 2 }}>
             <T variant="title">About {fmtKm(route.distance)} · about {fmtDuration(route.duration * 1000)}</T>
+            {factWords(route) ? <T variant="small">{factWords(route)}</T> : null}
             <T variant="small">An estimate that doesn’t know today’s traffic, roadworks or closures. Signs and road rules come first.</T>
             <T variant="small">Route by {route.by} · {route.credit}</T>
           </View>
@@ -98,10 +100,11 @@ export default function RoutePreview() {
         {by && !route ? (
           <View style={{ gap: 6 }}>
             <Button title={problem ? 'Try again' : 'Show the route'} icon="map" loading={busy} onPress={find} />
-            <T variant="small">This tells {by.name} where you are and where you’re going.</T>
+            <T variant="small">This tells {by.name} where you are and where you’re going, once. Nobody else is told.</T>
           </View>
         ) : null}
-        {route ? <Button title="Start directions" icon="navigate" onPress={() => { startGuidance(trip, route, by); router.push('/nav/guide'); }} /> : null}
+        {route && by ? <ToggleRow title="Find a new way if I leave the route" subtitle={`Each time, ${by.name} is told where you are and which way you’re facing. Off: the line stays on the map, and a button asks once you’ve stopped.`} value={auto} onChange={setAuto} /> : null}
+        {route ? <Button title="Start directions" icon="navigate" onPress={() => { startGuidance(trip, route, { by, auto }); router.push('/nav/guide'); }} /> : null}
         <Button title="Open in Waze, Google or Apple" icon="open-outline" kind="secondary" onPress={() => { openDirections(trip.to, { ask: true, names: [trip.name] }); }} />
       </ScrollView>
     </View>

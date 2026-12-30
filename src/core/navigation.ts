@@ -12,11 +12,14 @@ export type Turn = 'start' | 'straight' | 'slight-left' | 'left' | 'sharp-left' 
 export interface RouteStep { turn: Turn; /** metres from the start of the route */ at: number; road?: string; /** which way out of a roundabout */ exit?: number }
 
 /**
- * Something on the road ahead, from a road authority or another source we're allowed to use. Nothing fills
- * this in yet. Police, breath testing, checkpoints and cameras are not kinds of notice, and are never to be
+ * Something on the road ahead, from a road authority whose data may be used in a paid app
+ * (docs/NAVIGATION_FEASIBILITY.md lists them). Nothing fills this in yet. Police, breath testing, checkpoints and cameras are not kinds of notice, and are never to be
  * added or routed around.
  */
 export interface RoadNotice { kind: 'congestion' | 'roadworks' | 'closure' | 'hazard'; lonlat: LonLat; text: string; source: string; /** when the source said so */ at: number }
+
+export interface SpeedLimit { from: number; to: number; kmh: number }
+export type RoadFact = 'unsealed' | 'gate' | 'toll' | 'ferry';
 
 export interface Route {
   line: LonLat[];
@@ -24,6 +27,10 @@ export interface Route {
   distance: number; duration: number;
   steps: RouteStep[];
   notices: RoadNotice[];
+  /** the speed limits the map has, between two distances along the route. Stretches it doesn't have are simply missing */
+  limits?: SpeedLimit[];
+  /** things the map says about the roads used, worth knowing before leaving */
+  about?: RoadFact[];
   /** whose route it is, shown with it */
   by: string; credit: string;
   at: number;
@@ -48,10 +55,12 @@ export interface NavState {
   strays: number; strayAt: number | null;
   /** new routes asked for while off this one, and when */
   asks: number[];
+  /** tries in a row that couldn't reach the service, and when to try next: these don't use up the asks */
+  missed: number; retryAt: number | null;
   /** the road ended short of the place, by this many metres */
   short: number;
 }
-export const newNav = (asks: number[] = []): NavState => ({ phase: 'waiting', along: 0, fixAt: null, goodAt: null, poor: false, strays: 0, strayAt: null, asks, short: 0 });
+export const newNav = (asks: number[] = []): NavState => ({ phase: 'waiting', along: 0, fixAt: null, goodAt: null, poor: false, strays: 0, strayAt: null, asks, missed: 0, retryAt: null, short: 0 });
 
 const POOR = 50;            // m: a reading less sure than this says nothing about which road it is
 const OFF = 40;             // m from the line, or more when the reading is vague
@@ -94,6 +103,7 @@ export function stepNav(p: RoutePlan, s: NavState, f: NavFix): NavState {
   if (fits) {
     next.along = Math.max(s.phase === 'waiting' ? 0 : s.along - 60, on!.along);
     next.strays = 0; next.strayAt = null; next.phase = 'following';
+    if (s.phase === 'off') { next.missed = 0; next.retryAt = null; next.asks = s.asks.filter((t) => f.t - t < 600_000); }
     if (end - next.along < 25 && direct > THERE) return { ...next, phase: 'arrived', along: end, short: direct };
   } else if (s.phase !== 'waiting' || (f.speed ?? 0) > 3) { // parked off the road before setting out isn't off the route
     next.strays = s.strays + 1; next.strayAt = s.strayAt ?? f.t;
@@ -108,10 +118,13 @@ export function stepNav(p: RoutePlan, s: NavState, f: NavFix): NavState {
 export const MAX_ASKS = 6;
 export function wantsRoute(s: NavState, now: number): boolean {
   if (s.phase !== 'off' || s.poor || s.goodAt == null || now - s.goodAt > STALE_MS || s.asks.length >= MAX_ASKS) return false;
+  if (s.retryAt != null) return now >= s.retryAt;
   const last = s.asks[s.asks.length - 1];
   return last == null || now - last >= Math.min(300_000, 15_000 * 2 ** (s.asks.length - 1));
 }
-export const asked = (s: NavState, now: number): NavState => ({ ...s, asks: [...s.asks, now] });
+export const asked = (s: NavState, now: number): NavState => ({ ...s, asks: [...s.asks, now], retryAt: null });
+/** No reception: that try doesn't count, and it goes on trying, less and less often, for as long as it takes. */
+export const unanswered = (s: NavState, now: number): NavState => ({ ...s, asks: s.asks.slice(0, -1), missed: s.missed + 1, retryAt: now + Math.min(300_000, 15_000 * 2 ** s.missed) });
 /** A new route begins afresh, but remembers how often it has asked; ten quiet minutes wipe the slate. */
 export const rerouted = (s: NavState, now: number): NavState => newNav(s.asks.filter((t) => now - t < 600_000));
 
@@ -124,20 +137,37 @@ export interface NavView {
   gps: 'good' | 'poor' | 'stale' | 'none';
   /** seconds since a reading that could be used */
   age: number | null;
-  ahead: RoadNotice[];
+  ahead: (RoadNotice & { /** metres to it */ away: number })[];
+  /** what the map has as the speed limit here, in km/h. It may be wrong: the signs are what counts */
+  limit: number | null;
 }
+/** A report nobody has renewed for this long says nothing about the road now. */
+export const OLD_NOTICE = 6 * 3_600_000;
 export function viewNav(p: RoutePlan, s: NavState, now: number): NavView {
   const end = lengthOf(p), left = Math.max(0, end - s.along);
   const coming = p.route.steps.filter((x) => x.turn !== 'start' && x.at > s.along + 8);
   const next = s.phase === 'arrived' ? null : coming[0] ?? null;
+  const good = s.goodAt != null && !s.poor && now - s.goodAt <= STALE_MS;
   return {
     phase: s.phase, next, toNext: next ? next.at - s.along : null,
     then: next && coming[1] && coming[1].at - next.at < 200 ? coming[1] : null,
     left, leftSec: end ? (p.route.duration * left) / end : 0,
     gps: s.fixAt == null ? 'none' : s.goodAt == null || now - s.goodAt > STALE_MS ? (s.poor && now - s.fixAt <= STALE_MS ? 'poor' : 'stale') : 'good',
     age: s.goodAt == null ? null : Math.max(0, Math.round((now - s.goodAt) / 1000)),
-    ahead: p.route.notices.filter((n) => { const at = nearest(p, n.lonlat, s.along, end); return !!at && at.dist < 100; }),
+    ahead: p.route.notices.flatMap((n) => { const at = now - n.at > OLD_NOTICE ? null : nearest(p, n.lonlat, s.along, end); return at && at.dist < 100 ? [{ ...n, away: Math.max(0, at.along - s.along) }] : []; }).sort((a, b) => a.away - b.away),
+    limit: s.phase === 'following' && good ? p.route.limits?.find((l) => s.along >= l.from && s.along < l.to)?.kmh ?? null : null,
   };
+}
+
+const FACTS: Record<RoadFact, string> = { unsealed: 'Part of it is unsealed', gate: 'There’s a gate on the way', toll: 'It uses a toll road', ferry: 'It takes a ferry' };
+/** "Part of it is unsealed. It takes a ferry." Only what the map says, so silence isn't a promise. */
+export const factWords = (r: Pick<Route, 'about'>): string | null => (r.about?.length ? `${r.about.map((f) => FACTS[f]).join('. ')}, says the map.` : null);
+/** "80 km/h", or the same in miles where the signs are. */
+export const limitWords = (kmh: number): string => (unitsAreMiles() ? `${Math.round(kmh / 1.609344 / 5) * 5} mph` : `${kmh} km/h`);
+/** "Roadworks in 2.1 km: one lane closed (Traffic SA, 40 min ago)". */
+export function noticeWords(n: NavView['ahead'][number], now: number): string {
+  const min = Math.max(0, Math.round((now - n.at) / 60_000));
+  return `${{ congestion: 'Slow traffic', roadworks: 'Roadworks', closure: 'Road closed', hazard: 'Hazard' }[n.kind]} ${n.away < 100 ? 'here' : `in ${awayWords(n.away)}`}: ${n.text} (${n.source}, ${min < 60 ? `${min} min` : `${Math.round(min / 60)} h`} ago)`;
 }
 
 const DO: Record<Turn, string> = {
