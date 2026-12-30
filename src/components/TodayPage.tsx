@@ -132,7 +132,7 @@ export function TodayPage() {
             <Rect width={width} height={topPad + 50} fill="url(#life-sky)" />
           </Svg>
           <Row gap={2} style={{ paddingTop: insets.top + 6, paddingLeft: 6, paddingRight: 10 }}>
-            <IconButton icon="chevron-back" label="Back" bg="transparent" color={ink} onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} />
+            <IconButton icon="chevron-back" label="Back" bg="transparent" color={ink} onPress={() => (router.canGoBack() ? router.back() : router.dismissTo('/'))} />
             <View accessibilityRole="tablist" style={{ flex: 1, flexDirection: 'row', justifyContent: 'flex-end' }}>
               {PERIODS.map((p) => (
                 <Pressable key={p} onPress={() => go(p, p === 'all' || period === 'all' ? 0 : offsetOf(p, Math.min(range.end - 1, now), now), 0)} accessibilityRole="tab" accessibilityState={{ selected: p === period }} accessibilityLabel={p === 'all' ? 'Everything' : NAMES[p]}

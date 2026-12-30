@@ -29,7 +29,7 @@ export const SHOW = {
   /** Today: a day, week, month or year as one picture (components/TodayPage.tsx). The stores keep My life mapped until the phone checks are done */
   today: !STORE,
   /** Come and get me: with made-up people, until the owner approves it (it needs a server change too) */
-  come: !STORE && !LIVE_PILOT,
+  come: !STORE && !LIVE_PILOT && LIVE_TEST == null,
   /** features listed as "planned" */
   planned: !STORE,
 } as const;

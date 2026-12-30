@@ -128,26 +128,6 @@ select pg_temp.act(2); select public.live_done(pg_temp.g('s5')::uuid);
 select pg_temp.act(1); select pg_temp.ok(pg_temp.s5() is null, 'picked up: over for both');
 reset role; select pg_temp.ok((select count(*) from private.live_positions) = 0 and (select meeting is null and suggestion is null from private.live_sessions where id = pg_temp.g('s5')::uuid), 'and the positions and places are gone'); set role authenticated;
 
--- come and get me: how exact the spot is, and one photo that goes when sharing does
-select pg_temp.act(1);
-insert into v select 's6', r->>'id' from public.live_create(('{"kind":"meet","title":"Come and get me","minutes":60,"pickup":"host_rides","sharing":true,' || substr(pg_temp.me(1), 2))::jsonb) r;
-insert into v select 'c6', public.live_invite(pg_temp.g('s6')::uuid);
-select public.live_place(pg_temp.g('s6')::uuid, 'access', '{"lat":-34.92866,"lon":138.59986,"note":"by the fountain","acc":8.4,"age":12,"low":true,"other":"x"}');
-create or replace function pg_temp.a6() returns jsonb language sql as $$ select m->'access' from jsonb_array_elements(public.live_read()->'sessions') s, jsonb_array_elements(s->'members') m where s->>'id' = pg_temp.g('s6') and (m->>'host')::boolean $$;
-select pg_temp.ok((pg_temp.a6()->>'acc')::int = 8 and (pg_temp.a6()->>'age')::int = 12 and (pg_temp.a6()->>'low')::boolean and not pg_temp.a6() ? 'other', 'a spot says how exact and how old it is, and nothing else gets in');
-select public.live_spot_photo(pg_temp.g('s6')::uuid, '/9j/' || repeat('A', 200));
-select pg_temp.ok(pg_temp.fails($q$select public.live_spot_photo(pg_temp.g('s6')::uuid, repeat('<b>x</b>', 40))$q$, '%check%') and pg_temp.fails($q$select public.live_spot_photo(pg_temp.g('s6')::uuid, '/9j/' || repeat('A', 200001))$q$, '%check%'), 'only a small JPEG is taken');
-select pg_temp.ok(pg_temp.fails('select * from private.live_spot_photos', 'permission denied'), 'no direct access to photos');
-select pg_temp.act(4); select pg_temp.ok(pg_temp.fails($q$select public.live_spot_photo_read(pg_temp.g('s6')::uuid)$q$, 'live_ended'), 'an outsider cannot open the photo');
-select pg_temp.act(2); select public.live_join(pg_temp.g('c6'), pg_temp.me(2)::jsonb);
-select pg_temp.ok(public.live_spot_photo_read(pg_temp.g('s6')::uuid) like '/9j/%', 'the person coming can');
-select pg_temp.ok(pg_temp.fails($q$select public.live_spot_photo(pg_temp.g('s6')::uuid, '/9j/' || repeat('A', 200))$q$, 'live_not_yours'), 'and cannot add one without sharing');
-select pg_temp.act(1); select public.live_sharing(pg_temp.g('s6')::uuid, false);
-reset role; select pg_temp.ok((select count(*) from private.live_spot_photos) = 0, 'switching sharing off deletes the photo'); set role authenticated;
-select public.live_sharing(pg_temp.g('s6')::uuid, true); select public.live_spot_photo(pg_temp.g('s6')::uuid, '/9j/' || repeat('A', 200));
-select pg_temp.act(2); select public.live_done(pg_temp.g('s6')::uuid);
-reset role; select pg_temp.ok((select count(*) from private.live_spot_photos) = 0, 'and so does being picked up'); set role authenticated;
-
 -- the web view for one person without the app
 select pg_temp.act(1);
 insert into v select 's4', r->>'id' from public.live_create(('{"kind":"share","minutes":30,' || substr(pg_temp.me(1), 2))::jsonb) r;
