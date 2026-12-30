@@ -35,6 +35,6 @@ test('places near home-like spots or any work stop cannot be shared', () => {
 
 test('consent is required, including for photos', () => {
   expect(gemProblems({ ...ok, consentPublic: false }, { adult: true, spots: [] }).join()).toMatch(/public \(without your name\)/);
-  expect(gemProblems({ ...ok, consentPhotos: false }, { adult: true, spots: [] }).join()).toMatch(/no people/);
+  expect(gemProblems({ ...ok, consentPhotos: false }, { adult: true, spots: [] }).join()).toMatch(/adult who has said yes/);
   expect(gemProblems({ ...ok, consentPhotos: false, photos: 0 }, { adult: true, spots: [] })).toEqual([]);
 });

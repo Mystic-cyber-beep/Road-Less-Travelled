@@ -64,7 +64,7 @@ export function demoStory(): TripStory {
   const look = rest(end(up), 25);
   const down = wander([[138.7085, -34.9785], [138.7068, -34.987], [138.7025, -34.9955], [138.688, -34.991], [138.672, -34.981]], end(look).t + 10_000, 16);
   const city = wander([[138.6445, -34.9618], [138.622, -34.9642], [138.596, -34.9648], [138.574, -34.958], [138.552, -34.948], [138.5372, -34.9453]], end(down).t + 9 * 60_000, 14);
-  const lofty = DRIVE_PHOTOS.find((p) => /mount lofty/i.test(p.file)), curated = (require('./curatedPlaces.json') as { places: any[] }).places.find((p) => p.id === 'campuhan-ridge-walk')?.photo;
+  const lofty = DRIVE_PHOTOS.find((p) => /mount lofty/i.test(p.file));
   const airport = wander([[138.5372, -34.9453], [138.5362, -34.9461], [138.5349, -34.9466], [138.5337, -34.9462]], end(city).t + 22 * 60_000, 1.2);
   // that evening: a ride to Ubud
   const ride = wander([[115.1668, -8.7462], [115.186, -8.7235], [115.217, -8.712], [115.247, -8.695], [115.261, -8.655], [115.264, -8.618], [115.282, -8.592], [115.272, -8.552], [115.263, -8.507]], at(d1, '21:20', DPS), 11);
@@ -90,7 +90,7 @@ export function demoStory(): TripStory {
   ];
   const stops: TripStop[] = [
     stop('demo-s1', 'Mount Lofty lookout', end(up), 25, 'demo-drive', ADL, lofty ? [pic('demo-p1', lofty.image, lofty.caption, `${lofty.author} · ${lofty.licence}`, lofty.page)] : []),
-    stop('demo-s2', 'Campuhan Ridge Walk', end(ridge1), 12, 'demo-ridge', DPS, curated ? [clip, pic('demo-p2', curated.thumb, 'The ridge path near Ubud', `${curated.author} · ${curated.licence}`, curated.page)] : [clip]),
+    stop('demo-s2', 'Campuhan Ridge Walk', end(ridge1), 12, 'demo-ridge', DPS, [clip]),
     stop('demo-s3', 'A roadside stop', end(bus1), 14, 'demo-bus', DPS, []),
   ];
   return { demo: true, board: { id: 'demo', name: DEMO_NAME, startsAt: Date.UTC(2026, 5, 4), endsAt: Date.UTC(2026, 5, 6), region: 'Bali' }, info: { boardId: 'demo', tz: DPS, stopMin: 10, startedAt: null, finishedAt: null }, legs, stops, loose: [] };

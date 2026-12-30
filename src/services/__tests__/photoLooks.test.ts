@@ -1,4 +1,5 @@
 import { asPlace, catalogueEntryFor, onlyHeldPhotos, photoLook } from '../catalogue';
+import { asCuratedPlace, curatedDestinations } from '../curation';
 import { catalogueGallery, heroOf, leadPhoto } from '../placeGallery';
 const looks = require('../../data/photoLooks.json') as { lead: Record<string, string>; held: Record<string, string>; notLookedAt: string[] };
 const all = ['catalogue', 'worldPicks', 'curatedPlaces'].flatMap((f) => (require(`../../data/${f}.json`).places as any[]).flatMap((p) => [p.photo, ...(p.more ?? [])].filter(Boolean).map((x: any) => (x.file ?? p.file).replace(/^File:/, '').replace(/_/g, ' '))));
@@ -29,4 +30,11 @@ test('a photo nobody has looked at leads only when there is no other', () => {
 test('every name in the list is a photo the app has', () => {
   const have = new Set(all);
   expect([...Object.values(looks.lead), ...Object.keys(looks.held), ...looks.notLookedAt].filter((f) => !have.has(f))).toEqual([]);
+});
+test('people only show when they said yes: the ridge walk whose only photo faces a stranger shows its map, everywhere', () => {
+  const file = 'Campuhan Ridge Walk, Ubud, Bali (15003625958).jpg', p = asCuratedPlace(curatedDestinations().find((e) => e.id === 'campuhan-ridge-walk')!);
+  expect(photoLook(`File:${file}`)).toBe('held');
+  expect(leadPhoto(p)).toBeNull();
+  const trip = require('../../data/tripDemo');
+  expect(JSON.stringify(Object.values(trip).map((x: any) => (typeof x === 'function' && !x.length ? x() : x)))).not.toMatch(/Campuhan_Ridge_Walk/);
 });

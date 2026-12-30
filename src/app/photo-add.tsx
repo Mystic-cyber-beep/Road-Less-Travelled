@@ -67,7 +67,7 @@ export default function PhotoAdd() {
       <Card style={{ gap: 12 }}>
         <Consent value={ownPhoto} onChange={setOwn} text="I took this photo myself." />
         <Consent value={rightPlace} onChange={setRight} text="It really shows this place." />
-        <Consent value={noPeople} onChange={setNoPeople} text="No one can be recognised, and there are no number plates or homes." />
+        <Consent value={noPeople} onChange={setNoPeople} text="Anyone you can recognise is an adult who has said yes to this. There are no children, number plates or homes." />
         <Consent value={consentShow} onChange={setShow} text="It can be shown to everyone on this place with my credit name. I can withdraw it any time." />
       </Card>
       {tried && problems.length ? (

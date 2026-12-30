@@ -20,7 +20,7 @@ const STATUS: Record<GemStatus, { label: string; color: string; icon: any }> = {
 };
 const CHECKS = [
   'Publicly accessible: not private land, a home, a school or a workplace',
-  'Photos show no people, number plates or homes',
+  'Anyone you can recognise in a photo is an adult who said yes; no children, number plates or homes',
   'Nothing unsafe, illegal or risky is encouraged',
   'Words are kind, accurate and free of contact details',
 ];

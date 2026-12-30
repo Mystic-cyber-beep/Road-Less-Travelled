@@ -327,7 +327,7 @@ function ReviewCard({ p, width }: { p: C.StoredPost & { reports: number }; width
       </Row>
       <T variant="small">{regionLine(p.region)}</T>
       {!p.place.verified ? <T variant="small" color={t.accent} style={{ fontWeight: '700' }}>Tagged from the map, not independently checked: make sure it’s a real public place.</T> : null}
-      <T variant="small" color={t.muted}>Check: it’s this public place, the photo shows no people’s faces close up, homes, number plates or private land, and a route starts and ends at public places.</T>
+      <T variant="small" color={t.muted}>Check: it’s this public place, anyone you can recognise is an adult the poster says has agreed, there are no children, homes, number plates or private land, and a route starts and ends at public places.</T>
       <Measured estimate={width - 64}>{(w) => <View style={{ gap: 8 }}><PostPhoto post={p} width={w} />{p.route ? <PostMap post={p} width={w} height={130} /> : null}</View>}</Measured>
       <T>{p.caption}</T>
       <Row gap={8}>

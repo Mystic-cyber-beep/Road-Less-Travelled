@@ -9,7 +9,7 @@ export interface ContributionDraft {
   caption: string; // optional, up to 140 letters
   creditName: string; // how the photo is credited: a first name or nickname, never an email
   ownPhoto: boolean; // "I took this photo"
-  noPeople: boolean; // no recognisable people, number plates or homes
+  noPeople: boolean; // anyone recognisable is an adult who agreed; no children, number plates or homes
   rightPlace: boolean; // it really shows this place
   consentShow: boolean; // may be shown to everyone with my credit name; I can withdraw it
   photos: number;
@@ -27,7 +27,7 @@ export function contributionProblems(d: ContributionDraft, ctx: { adult: boolean
   if (CONTACT.some((r) => r.test(cap) || r.test(name))) p.push('Leave out phone numbers, emails, links, social handles and street addresses.');
   if (!d.ownPhoto) p.push('Only photos you took yourself can be added.');
   if (!d.rightPlace) p.push('Confirm the photo really shows this place.');
-  if (!d.noPeople) p.push('Confirm no one can be recognised, and there are no number plates or homes.');
+  if (!d.noPeople) p.push('Confirm that anyone who can be recognised is an adult who has said yes, and there are no children, number plates or homes.');
   if (!d.consentShow) p.push('Confirm it can be shown to everyone with your credit name, and that you can withdraw it any time.');
   return p;
 }
@@ -36,7 +36,7 @@ export function contributionProblems(d: ContributionDraft, ctx: { adult: boolean
 export const PHOTO_CHECKS = [
   'It shows this place (not somewhere else, not a stock photo)',
   'Clear and well lit: it would make someone want to go',
-  'No recognisable people, number plates, homes or private property',
+  'Anyone recognisable is an adult who has said yes; no children, number plates, homes or private property',
   'Nothing unsafe, misleading or inappropriate',
 ];
 

@@ -78,7 +78,7 @@ export default function GemSubmit() {
       <Card style={{ gap: 12 }}>
         <Consent value={consentAccess} onChange={setConsentAccess} text="It’s open to the public. It isn’t private land, a home, a school or somewhere people would expect privacy." />
         <Consent value={consentPublic} onChange={setConsentPublic} text="I understand it will be public, shown without my name, and I can withdraw it at any time." />
-        {pick.length ? <Consent value={consentPhotos} onChange={setConsentPhotos} text="My photos show no people, number plates or homes." /> : null}
+        {pick.length ? <Consent value={consentPhotos} onChange={setConsentPhotos} text="Anyone you can recognise is an adult who has said yes to this. There are no children, number plates or homes." /> : null}
       </Card>
       {tried && problems.length ? (
         <Card style={{ gap: 6 }}>

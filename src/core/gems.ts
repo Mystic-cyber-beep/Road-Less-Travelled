@@ -22,7 +22,7 @@ export interface GemDraft {
   lonlat: LonLat;
   consentPublic: boolean; // understands it'll be public (without their name) and can withdraw it
   consentAccess: boolean; // it's publicly accessible, not private land or a home
-  consentPhotos: boolean; // no people, number plates or homes in photos (only when there are photos)
+  consentPhotos: boolean; // anyone recognisable is an adult who agreed; no children, number plates or homes in photos (only when there are photos)
   photos: number;
 }
 
@@ -56,7 +56,7 @@ export function gemProblems(d: GemDraft, ctx: { adult: boolean | null; spots: Lo
     p.push('This is close to somewhere you often start or finish trips (like home, work or school), or a work stop. To protect you, it can’t be shared.');
   if (!d.consentAccess) p.push('Confirm it’s open to the public (not private land or someone’s home).');
   if (!d.consentPublic) p.push('Confirm you understand it will be public (without your name), and that you can withdraw it.');
-  if (d.photos > 0 && !d.consentPhotos) p.push('Confirm the photos show no people, number plates or homes.');
+  if (d.photos > 0 && !d.consentPhotos) p.push('Confirm that anyone who can be recognised in the photos is an adult who has said yes, and there are no children, number plates or homes.');
   if (d.photos > 3) p.push('Choose up to 3 photos.');
   return p;
 }

@@ -350,7 +350,7 @@ describe('the made-up demo', () => {
     expect(s.board.name).toMatch(/made-up demo/i);
     expect(tl.items.map((i) => (i.kind === 'gap' ? `gap:${i.why}` : i.kind)).filter((k) => k !== 'move')).toEqual(['gap:lost', 'flight', 'gap:between', 'gap:between']);
     expect(tl.chapters.filter((c) => c.kind === 'day')).toHaveLength(3);
-    expect(s.stops.map((x) => x.media.length)).toEqual([1, 2, 0]);
+    expect(s.stops.map((x) => x.media.length)).toEqual([1, 1, 0]);
     expect(s.stops.flatMap((x) => x.media).every((p) => (p.credit || (p.kind === 'video' && /made for this app/.test(p.caption!))) && p.takenAt == null)).toBe(true);
     for (const k of ['driving', 'passenger', 'walking'] as const) expect(t.meters[k]).toBeGreaterThan(1000);
     expect(t.meters.flying).toBe(0); expect(tl.planned).toBe(1); expect(tl.repeated).toEqual([]);

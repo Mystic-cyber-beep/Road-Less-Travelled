@@ -10,6 +10,6 @@ export interface FeatureChoice { feature: boolean; rights: boolean }
 export function FeatureConsent({ value, onChange }: { value: FeatureChoice; onChange: (v: FeatureChoice) => void }) {
   return (
     <ToggleRow title="Happy for this to be Photo of the week" value={value.feature && value.rights} onChange={(on) => onChange({ feature: on, rights: on })}
-      subtitle="Everyone using the app would see your photo, your name and the place. It must be your own photo and never show a home. We look at it first, and you can change your mind any time." />
+      subtitle="Everyone using the app would see your photo, your name and the place. It must be your own photo, anyone you can recognise in it must be an adult who has said yes, and it can’t show children or a home. We look at it first, and you can change your mind any time." />
   );
 }
