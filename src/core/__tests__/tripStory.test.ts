@@ -60,9 +60,13 @@ describe('gaps', () => {
       if (f.item.kind === 'gap') { expect(f.p).toBeNull(); expect(f.t).toBeNull(); } else expect(f.p![1] <= last(a).lat + 1e-6 || f.p![1] >= b[0].lat - 1e-6).toBe(true);
     }
   });
-  it('paused and carried on nearby a moment later is one drive', () => {
+  it('a pause is a break, however short: never drawn or travelled across, and never a stop', () => {
     const c = drive([138.6, last(a).lat], last(a).t + 5000, 300, 15, 1);
-    expect(kinds(buildTimeline([leg('a', [...a, ...c])], []))).toEqual(['move']);
+    expect(kinds(buildTimeline([leg('a', [...a, ...c])], []))).toEqual(['move', 'gap:paused', 'move']);
+    const p1 = park(last(a), 400), p2 = park({ ...last(p1), seg: 1, t: last(p1).t + 60_000 }, 400);
+    expect(findStops([...a, ...p1, ...p2], 600_000)).toEqual([]);
+    const t = totals([leg('a', [...a, ...c])]);
+    expect([t.gapMs, t.pausedMs]).toEqual([0, 5000]);
   });
   it('two recordings that do not meet have a gap said between them', () => {
     expect(kinds(buildTimeline([leg('a', a), leg('b', b)], []))).toEqual(['move', 'gap:between', 'move']);

@@ -100,15 +100,16 @@ export function goodPoints(points: TrackPoint[], mode: Mode): TrackPoint[] {
   return out;
 }
 const at = (p: TrackPoint): LonLat => [p.lon, p.lat];
+/** A pause starts a new segment: always a break, however short, and never travelled across. */
 const isGap = (a: TrackPoint, b: TrackPoint, mode: Mode) => {
   const dt = b.t - a.t, d = haversine(at(a), at(b));
-  return a.seg !== b.seg ? dt > 60_000 || d > 100 : dt > REPLAY.gapMs || d > REPLAY.gapM || (d > 200 && d / Math.max(0.5, dt / 1000) > topSpeed(mode));
+  return a.seg !== b.seg || dt > REPLAY.gapMs || d > REPLAY.gapM || (d > 200 && d / Math.max(0.5, dt / 1000) > topSpeed(mode));
 };
 
 export interface FoundStop { start: number; end: number; lonlat: LonLat; fixes: number }
 /**
  * Stops of at least `minMs`: the phone stayed within 60 m and kept reporting (never silent for over
- * five minutes). A phone that went quiet and woke in the same place proves nothing, so it isn't a stop.
+ * five minutes, never paused). A phone that went quiet and woke in the same place proves nothing, so it isn't a stop.
  */
 export function findStops(points: TrackPoint[], minMs: number, mode: Mode = 'car'): FoundStop[] {
   const p = goodPoints(points, mode).filter((x) => (x.acc ?? 0) <= REPLAY.stopAcc);
@@ -116,7 +117,7 @@ export function findStops(points: TrackPoint[], minMs: number, mode: Mode = 'car
   let i = 0;
   while (i < p.length - 1) {
     let last = i;
-    for (let j = i + 1; j < p.length && p[j].t - p[j - 1].t <= REPLAY.silent; j++) {
+    for (let j = i + 1; j < p.length && p[j].seg === p[i].seg && p[j].t - p[j - 1].t <= REPLAY.silent; j++) {
       if (haversine(at(p[i]), at(p[j])) <= REPLAY.stopRadius) last = j;
       else if (p[j].t - p[last].t > REPLAY.away) break; // really left (a stray fix comes straight back)
     }
@@ -163,17 +164,17 @@ export function countedOnce(legs: StoryLeg[]): { kept: KeptLeg[]; repeated: stri
   return { kept, repeated };
 }
 
-export interface Totals { meters: Record<Travel, number>; ms: Record<Travel, number>; gapMs: number; handLegs: number }
+export interface Totals { meters: Record<Travel, number>; ms: Record<Travel, number>; gapMs: number; pausedMs: number; handLegs: number }
 const zero = (): Record<Travel, number> => ({ driving: 0, passenger: 0, walking: 0, cycling: 0, flying: 0 });
 /** Measured distance and time, by how you travelled. A leg typed in by hand adds its entered time only, never a distance. */
 export function totals(legs: StoryLeg[]): Totals {
-  const o: Totals = { meters: zero(), ms: zero(), gapMs: 0, handLegs: 0 };
+  const o: Totals = { meters: zero(), ms: zero(), gapMs: 0, pausedMs: 0, handLegs: 0 };
   for (const { leg, share } of countedOnce(legs).kept) {
     const k = travelOf(leg.mode, leg.role);
     if (leg.source === 'manual' || leg.mode === 'flight') { o.handLegs++; if (leg.start != null && leg.end != null) o.ms[k] += Math.max(0, leg.end - leg.start); continue; }
     o.meters[k] += leg.meters * share; o.ms[k] += leg.movingMs * share;
     const p = goodPoints(leg.points, leg.mode);
-    for (let i = 1; i < p.length; i++) if (isGap(p[i - 1], p[i], leg.mode)) o.gapMs += p[i].t - p[i - 1].t;
+    for (let i = 1; i < p.length; i++) if (isGap(p[i - 1], p[i], leg.mode)) o[p[i].seg !== p[i - 1].seg ? 'pausedMs' : 'gapMs'] += p[i].t - p[i - 1].t;
   }
   return o;
 }
@@ -234,8 +235,8 @@ export type Item =
   | (Base & { kind: 'move'; pts: MovePoint[] })
   /** entered by hand: a curve, not a track */
   | (Base & { kind: 'flight'; line: LonLat[] })
-  /** nothing was recorded here: `why` lost reception or a pause, travelled between recordings, or a leg typed in by hand */
-  | (Base & { kind: 'gap'; why: 'lost' | 'between' | 'hand'; from: LonLat | null; to: LonLat | null; ms: number | null });
+  /** nothing was recorded here: `why` lost reception, paused by the person, travelled between recordings, or a leg typed in by hand */
+  | (Base & { kind: 'gap'; why: 'lost' | 'paused' | 'between' | 'hand'; from: LonLat | null; to: LonLat | null; ms: number | null });
 export interface StopMark { at: number; stop: StoryStop }
 export interface Chapter { kind: 'day' | 'stop'; at: number; label: string; day?: string; n?: number; stopIndex?: number }
 export interface Timeline { items: Item[]; stops: StopMark[]; chapters: Chapter[]; total: number; repeated: string[]; planned: number }
@@ -277,7 +278,7 @@ export function buildTimeline(allLegs: StoryLeg[], allStops: StoryStop[]): Timel
       if (i < pts.length && !isGap(pts[i - 1], pts[i], leg.mode)) continue;
       const piece = pts.slice(from, i);
       if (piece.length > 1) { const m = offsets(piece); raw.push({ it: { kind: 'move', leg, len: m[m.length - 1].o, pts: m, start: piece[0].t, end: piece[piece.length - 1].t } }); }
-      if (i < pts.length) raw.push({ it: { kind: 'gap', why: 'lost', leg, len: 0, from: at(pts[i - 1]), to: at(pts[i]), start: pts[i - 1].t, end: pts[i].t, ms: pts[i].t - pts[i - 1].t } });
+      if (i < pts.length) raw.push({ it: { kind: 'gap', why: pts[i - 1].seg !== pts[i].seg ? 'paused' : 'lost', leg, len: 0, from: at(pts[i - 1]), to: at(pts[i]), start: pts[i - 1].t, end: pts[i].t, ms: pts[i].t - pts[i - 1].t } });
       from = i;
     }
   };
@@ -294,9 +295,9 @@ export function buildTimeline(allLegs: StoryLeg[], allStops: StoryStop[]): Timel
         track(leg, pts.filter((p) => p.t <= s.start!));
         raw.push({ stop: s });
         const rest = pts.filter((p) => p.t >= end), was = pts.filter((p) => p.t <= s.start!).pop();
-        if (rest.length && was && haversine(at(was), at(rest[0])) > 500) raw.push({ it: { kind: 'gap', why: 'lost', leg, len: 0, from: at(was), to: at(rest[0]), start: was.t, end: rest[0].t, ms: rest[0].t - was.t } });
+        if (rest.length && was && (was.seg !== rest[0].seg || haversine(at(was), at(rest[0])) > 500)) raw.push({ it: { kind: 'gap', why: was.seg !== rest[0].seg ? 'paused' : 'lost', leg, len: 0, from: at(was), to: at(rest[0]), start: was.t, end: rest[0].t, ms: rest[0].t - was.t } });
         // a stop without an end carries on from exactly where it was
-        pts = rest.length && was && rest[0].t !== was.t && end === s.start ? [was, ...rest] : rest;
+        pts = rest.length && was && was.seg === rest[0].seg && rest[0].t !== was.t && end === s.start ? [was, ...rest] : rest;
       }
       track(leg, pts);
       const lastPt = goodPoints(leg.points, leg.mode).filter((p) => to == null || p.t <= to).pop();
