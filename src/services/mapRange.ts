@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { LonLat } from '../core/geo';
 import { MapRange, RangeFix, lineKm, rangeLines, timeInRange } from '../core/mapRange';
 import { PurposeKey, purposeColor } from '../core/purpose';
+import { ring, softArea } from '../core/smallWalks';
 import { WALK_COLOR } from '../core/walk';
 import { getDb } from '../data/db';
 import { store, useApp } from '../state/store';
@@ -47,10 +48,11 @@ export async function loadRangeMap(range: Extract<MapRange, { kind: 'range' }>, 
     if (!ls.length) continue;
     journeys++;
     const walk = j.activity === 'walk';
-    const km = lineKm(ls);
+    // laps of a garden: a ring about where they were, and no distance made out of the wobble
+    const small = walk ? softArea(ls.flat()) : null, km = small ? 0 : lineKm(ls);
     if (walk) walkKm += km; else driveKm += km;
     const color = walk ? WALK_COLOR : opts.purposes ? purposeColor((j.purpose ?? 'unclassified') as PurposeKey) : opts.color;
-    for (const l of ls) {
+    for (const l of small ? [ring(small)] : ls) {
       features.push({ type: 'Feature', properties: { color, walk: walk ? 1 : 0, journey: j.id }, geometry: { type: 'LineString', coordinates: l } });
       bounds.push(l[0], l[Math.floor(l.length / 2)], l[l.length - 1]);
     }

@@ -6,6 +6,7 @@ import { EmptyCard } from '../../components/EmptyCard';
 import { DayButtons, DayPostcard, DayRow, DaySheet } from '../../components/JourneyDays';
 import { MapRangeSheet } from '../../components/MapRangePicker';
 import { Sheet } from '../../components/PinButton';
+import { FirstTimeCard } from '../../components/SmallSteps';
 import { PurposeSheet } from '../../components/PurposeSheet';
 import { BigRow, Button, Chip, SquareButton, T } from '../../components/ui';
 import { useTabClearance } from '../../components/tabBar';
@@ -84,6 +85,7 @@ export default function Journeys() {
         ListHeaderComponent={
           <View>
             <ScreenHeader plain title="Journeys" subtitle={line} right={<SquareButton icon="ellipsis-horizontal" label="More: your trips, memories, passport and calendar" testID="journeys-more" onPress={() => setMore(true)} />} />
+            <FirstTimeCard width={Math.min(width, 640)} />
             {only ? <View style={{ paddingHorizontal: 16, paddingTop: 10, alignItems: 'flex-start' }}><Button title={`Only ${only}. Show everything`} icon="close" kind="secondary" onPress={() => { setFilter('all'); setActivity('all'); }} /></View> : null}
           </View>
         }
@@ -109,6 +111,7 @@ export default function Journeys() {
         <ScrollView contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 8 }}>
           {SHOW.trips ? <BigRow testID="journeys-trips" icon="airplane-outline" title="My trips" sub="Plan one, then watch it again on the map" onPress={() => go('/trip')} /> : null}
           <BigRow icon="albums-outline" title="Memories" sub="The best of each month" onPress={() => go('/memories')} />
+          {rows.length ? <BigRow icon="footsteps-outline" title="Your circle" sub="Watch the ground you’ve covered grow" onPress={() => go('/circle')} /> : null}
           <BigRow icon="ribbon-outline" title="Adventure Passport" sub="Milestones, stamps and areas explored" onPress={() => go('/stats')} />
           <BigRow icon="pulse-outline" title={SHOW.today ? 'Today, and every day' : 'Your week'} sub={SHOW.today ? 'Your days, weeks and years, each as one picture' : week} onPress={() => go('/life')} />
           <BigRow icon="calendar-outline" title="Pick a day" sub="See any day, or any few, on the map" onPress={() => away(() => setCalOpen(true))} />

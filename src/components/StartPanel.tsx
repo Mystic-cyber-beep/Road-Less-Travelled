@@ -8,7 +8,7 @@ import { askToShowRecording, permissionStatus, willAskToShow } from '../services
 import { touchWait } from '../services/trace';
 import { useApp } from '../state/store';
 import { WALK_COLOR } from '../core/walk';
-import { radius, useTheme } from '../theme';
+import { BIG_FONT, radius, useTheme } from '../theme';
 import { Button, Row, T } from './ui';
 
 const CHOICES: { key: StartChoice; icon: any; title: string; text: string }[] = [
@@ -59,6 +59,16 @@ export function StartPanel({ bottom, onStart }: { bottom: number; onStart: (c: S
             </Pressable>
           ))}
         </Row>
+        {!busy ? (
+          <Pressable onPress={() => { closeStart(); router.push('/left-right'); }} accessibilityRole="button" accessibilityLabel="Left, right or straight. No plan: someone calls the way, and you see where you end up."
+            style={({ pressed }) => [{ minHeight: 64, flexDirection: 'row', alignItems: 'center', gap: 14, backgroundColor: t.cta, borderRadius: radius.md, paddingVertical: 12, paddingHorizontal: 18 }, pressed && { opacity: 0.85 }]}>
+            <Ionicons name="shuffle" size={28} color={t.ctaText} />
+            <View style={{ flex: 1 }}>
+              <T color={t.ctaText} style={{ fontFamily: BIG_FONT, fontSize: 21, lineHeight: 26 }}>Left, right or straight?</T>
+              <T variant="small" color={t.ctaText}>No plan. See where you end up.</T>
+            </View>
+          </Pressable>
+        ) : null}
         {s.problem ? (
           <View accessibilityLiveRegion="polite" style={{ backgroundColor: t.danger + '18', padding: 14, borderRadius: radius.sm, gap: 10 }}>
             <T variant="small">{s.problem}</T>
