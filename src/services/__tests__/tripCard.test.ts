@@ -81,3 +81,11 @@ test('on the picture itself, in its own dots, the ink stays clear of the start, 
   }
   expect(fs.readFileSync(path.join(__dirname, '../../components/TripCardArt.tsx'), 'utf8').match(/drawnPath\(ls, got\.view, size\)/g)).toHaveLength(1);
 });
+test('a photo is always drawn afresh before it is posted, and never used as it was if that fails', async () => {
+  const save = jest.fn(async () => ({ uri: 'file:///clean.jpg' })), renderAsync = jest.fn(async () => ({ width: 1200, height: 800, saveAsync: save }));
+  jest.doMock('expo-image-manipulator', () => ({ ImageManipulator: { manipulate: () => ({ resize: () => {}, renderAsync }) }, SaveFormat: { JPEG: 'jpeg' } }), { virtual: true });
+  expect(await cards.cleanPhoto('file:///own.jpg')).toEqual({ uri: 'file:///clean.jpg', ratio: 1.5 });
+  renderAsync.mockRejectedValueOnce(new Error('no'));
+  await expect(cards.cleanPhoto('file:///own.jpg')).rejects.toThrow();
+  expect(fs.readFileSync(path.join(__dirname, '../../components/PostcardMaker.tsx'), 'utf8')).toContain('photo: (await cleanPhoto(photos[0].uri)).uri');
+});

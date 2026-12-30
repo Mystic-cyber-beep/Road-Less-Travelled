@@ -70,15 +70,15 @@ export async function cleanPhoto(uri: string): Promise<{ uri: string; ratio: num
   return { uri: out.uri, ratio: img.height ? img.width / img.height : 1.5 };
 }
 /** Photos from the phone, and the trip they were taken on. Only a photo's date is read, to find that trip; its position never is. */
-export async function pickForCard(): Promise<{ photos: { uri: string; ratio: number }[]; trip: string | null } | null> {
+export async function pickForCard(): Promise<{ photos: { uri: string; ratio: number }[]; trip: string | null; /** when the first one was taken, if it says */ at: number | null } | null> {
   const ImagePicker = require('expo-image-picker') as typeof import('expo-image-picker');
   const { takenFrom } = require('../core/tripStory') as typeof import('../core/tripStory');
   const r = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 0.9, exif: true, allowsMultipleSelection: true, selectionLimit: 4, orderedSelection: true });
   if (r.canceled || !r.assets?.length) return null;
   const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
-  let trip: string | null = null;
-  for (const a of r.assets) { const at = takenFrom(a.exif as any, zone)?.at; if (at && !trip) trip = await tripAt(at); }
+  let trip: string | null = null, first: number | null = null;
+  for (const a of r.assets) { const at = takenFrom(a.exif as any, zone)?.at; first ??= at ?? null; if (at && !trip) trip = await tripAt(at); }
   const photos = [];
   for (const a of r.assets) photos.push(await cleanPhoto(a.uri));
-  return { photos, trip };
+  return { photos, trip, at: first };
 }

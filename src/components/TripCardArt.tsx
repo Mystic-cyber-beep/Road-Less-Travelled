@@ -24,19 +24,23 @@ const PLAN = { photo: { w: W, h: 760 }, map: { w: W, h: 1960 } } as const;
 const ROW = 300, GAP = 18;
 const INKS = { gulf: { faint: '#2B5B58', edge: '#FFFDF8', fresh: '#D43516' }, dark: { faint: '#BFD8C6', edge: '#04120F', fresh: '#FFC24A' }, red: { faint: '#FFE7CF', edge: '#5A1508', fresh: '#FFD23F' } } as const;
 
+const wordsH = (line: boolean) => (line ? 430 : 350);
+/** The photo standing on the map, and how much of the map's foot it takes. */
+const standing = (p?: CardPhoto) => { const r = p ? shape(p) : 1.5, w = r >= 1 ? 700 : 460; return { w, h: Math.round(w / r) }; };
+
 /** How tall the drawing is (it is always 1500 wide). */
-export function tripCardHeight(lead: 'photo' | 'map', map: boolean, photos: CardPhoto[]): number {
+export function tripCardHeight(lead: 'photo' | 'map', map: boolean, photos: CardPhoto[], line: boolean): number {
   if (lead === 'map') return M + PLAN.map.h + FOOT;
-  return M + (photos[0] ? Math.round(W / shape(photos[0])) : 0) + (photos.length > 1 ? GAP + ROW : 0) + 430 + (map ? PLAN.photo.h + FOOT : 24);
+  return M + (photos[0] ? Math.round(W / shape(photos[0])) : 0) + (photos.length > 1 ? GAP + ROW : 0) + wordsH(line) + (map ? PLAN.photo.h + FOOT : 50);
 }
 /** The map under it, when it comes. Undefined while it is being fetched, null with no reception. */
-function useWindow(map: CardMap | null, lead: 'photo' | 'map', photo: boolean): { size: MapSize; got: Stamp | null | undefined } {
-  const size = PLAN[lead], key = map ? JSON.stringify([lead, photo, map.pin?.lonlat, map.way.map((l) => [l.length, l[0]])]) : '';
+function useWindow(map: CardMap | null, lead: 'photo' | 'map', photo?: CardPhoto): { size: MapSize; got: Stamp | null | undefined } {
+  const size = PLAN[lead], key = map ? JSON.stringify([lead, photo && shape(photo), map.pin?.lonlat, map.way.map((l) => [l.length, l[0]])]) : '';
   const [s, set] = useState<{ key: string; got: Stamp | null } | null>(null);
   const view = useMemo(() => {
     if (!map) return null;
     const all = [...map.way.flat(), ...map.fresh.flat(), ...(map.pin ? [map.pin.lonlat] : [])];
-    return all.length ? clearView(all, size, lead === 'photo' ? { top: 90, right: 120, bottom: 70, left: 120 } : { top: 640, right: 130, bottom: photo ? 720 : 330, left: 130 }) : null;
+    return all.length ? clearView(all, size, lead === 'photo' ? { top: 90, right: 120, bottom: 70, left: 120 } : { top: 790, right: 130, bottom: photo ? standing(photo).h + 240 : 330, left: 130 }) : null;
   }, [key]);
   useEffect(() => { let on = true; if (view) mapOf(view, size).then((got) => { if (on) set({ key, got }); }); return () => { on = false; }; }, [key]);
   if (!view) return { size, got: null };
@@ -46,7 +50,7 @@ function useWindow(map: CardMap | null, lead: 'photo' | 'map', photo: boolean): 
 
 export function TripCardArt({ look, lead, words, map, photos, width, drawing, onPhoto, onPhotoFailed, onMap }: Props) {
   const uid = `tc${useId().replace(/[^\w]/g, '')}`; // two cards on a page must never share a name
-  const c = INKS[look], sky = lookOf(look), H = tripCardHeight(lead, !!map, photos), first = photos[0], { size, got } = useWindow(map, lead, !!first);
+  const c = INKS[look], sky = lookOf(look), H = tripCardHeight(lead, !!map, photos, !!words.line), first = photos[0], { size, got } = useWindow(map, lead, first);
   useEffect(() => { if (got !== undefined) onMap?.(); }, [got]);
   const path = (ls: LonLat[][]) => (got ? drawnPath(ls, got.view, size) : '');
   const pin = got && map?.pin ? onStamp(got.view, map.pin.lonlat, size) : null, label = map?.pin?.name.slice(0, 30) ?? '', wide = textWidth(label, 'big', 46), left = pin ? pin[0] + 40 + wide > size.w - 24 : false;
@@ -56,7 +60,7 @@ export function TripCardArt({ look, lead, words, map, photos, width, drawing, on
       <G clipPath={`url(#${id})`}>
         <Rect x={0} y={0} width={size.w} height={size.h} fill={sky.land} />
         {got ? <MapArt look={look} stamp={{ ...got, spot: [], line: false }} size={size} /> : null}
-        <Path d={path(map?.way ?? [])} stroke={c.faint} strokeOpacity={0.62} strokeWidth={8} fill="none" strokeLinecap="round" strokeLinejoin="round" />
+        <Path d={path(map?.way ?? [])} stroke={c.faint} strokeOpacity={0.75} strokeWidth={10} fill="none" strokeLinecap="round" strokeLinejoin="round" />
         <Path d={path(map?.fresh ?? [])} stroke={c.edge} strokeWidth={26} fill="none" strokeLinecap="round" strokeLinejoin="round" />
         <Path d={path(map?.fresh ?? [])} stroke={c.fresh} strokeWidth={15} fill="none" strokeLinecap="round" strokeLinejoin="round" />
         {pin ? (
@@ -86,21 +90,21 @@ export function TripCardArt({ look, lead, words, map, photos, width, drawing, on
           <Text x={M + 340} y={y} fontFamily={BIG_FONT} fontSize={30} fill={INK}>been before</Text>
         </G>
       ) : null}
-      <Text x={CARD_W - M - 4} y={y} textAnchor="end" fontSize={26} fill="#5F4A40">{[words.credit, map ? MAP_CREDIT : null].filter(Boolean).join(' · ')}</Text>
+      <Text x={CARD_W - M - 4} y={y} textAnchor="end" fontSize={26} fill="#5F4A40">{['Road Less Travelled', words.credit, map ? MAP_CREDIT : null].filter(Boolean).join(' · ')}</Text>
     </G>
   );
   const mark = (x: number, y: number, k: number) => <G transform={`translate(${x} ${y}) rotate(-9) scale(${k})`}><PostmarkArt day={words.day} /></G>;
   const lead1 = words.figure ?? words.name ?? '';
 
   if (lead === 'map') {
-    const big = fitName(lead1, W - 120, words.figure ? 360 : 250), tail = words.tail ? fitName(words.tail, W - 130, 118) : null, r = first ? shape(first) : 1.5, pw = r >= 1 ? 800 : 560, ph = Math.round(pw / r), px = M + W - pw - 90, py = M + size.h - ph - 170;
+    const big = fitName(lead1, W - 120, words.figure ? 360 : 250), tail = words.tail ? fitName(words.tail, W - 130, 118) : null, { w: pw, h: ph } = standing(first), px = M + W - pw - 90, py = M + size.h - ph - 170;
     const hand = words.line ? fitHand(words.line, first ? pw : W - 320, 82) : 0;
     return (
       <Svg ref={drawing} width={width} height={(width * H) / CARD_W} viewBox={`0 0 ${CARD_W} ${H}`}>
         <Rect x={0} y={0} width={CARD_W} height={H} fill={PAPER_WHITE} />
         {plan(`${uid}-plan`, M, M)}
         <Defs><LinearGradient id={`${uid}-sky`} x1="0" y1="0" x2="0" y2="1"><Stop offset="0" stopColor={sky.sky[0]} /><Stop offset="0.42" stopColor={sky.sky[1]} /><Stop offset="0.74" stopColor={sky.sky[2]} /><Stop offset="1" stopColor={sky.sky[2]} stopOpacity={0} /></LinearGradient></Defs>
-        <Rect x={M} y={M} width={W} height={760} fill={`url(#${uid}-sky)`} />
+        <Rect x={M} y={M} width={W} height={880} fill={`url(#${uid}-sky)`} />
         {big.lines.map((l, i) => <Text key={i} x={M + 56} y={M + 70 + big.size * (0.8 + i * 0.98)} fontFamily={BIG_FONT} fontSize={big.size} fill={sky.skyText}>{l}</Text>)}
         {tail?.lines.map((l, i) => <Text key={i} x={M + 62} y={M + 96 + big.size * (0.8 + (big.lines.length - 1) * 0.98) + tail.size * (0.95 + i)} fontFamily={BIG_FONT} fontSize={tail.size} fill={sky.skyText}>{l}</Text>)}
         {first ? (
@@ -119,7 +123,7 @@ export function TripCardArt({ look, lead, words, map, photos, width, drawing, on
     );
   }
   const ph = first ? Math.round(W / shape(first)) : 0, few = photos.slice(1, 4), rowY = M + ph + GAP, cell = (W - GAP * (few.length - 1)) / Math.max(1, few.length), top = M + ph + (few.length ? GAP + ROW : 0);
-  const room = W - 290, big = fitName(lead1, room, words.figure ? 190 : 150), tail = words.tail ? fitName(words.tail, room, 74) : null, hand = words.line ? fitHand(words.line, room, 92) : 0;
+  const room = W - 290, big = fitName(lead1, room, words.figure ? 190 : 150), tail = words.tail ? { lines: [words.tail], size: Math.floor(Math.min(100, (room * 100) / textWidth(words.tail, 'big', 100))) } : null, hand = words.line ? fitHand(words.line, room, 92) : 0;
   const y1 = top + 34 + big.size * 0.8, y2 = y1 + (big.lines.length - 1) * big.size + (tail ? tail.size * 1.18 : 0), y3 = y2 + (tail ? (tail.lines.length - 1) * tail.size : 0) + 30 + hand * 0.72;
   return (
     <Svg ref={drawing} width={width} height={(width * H) / CARD_W} viewBox={`0 0 ${CARD_W} ${H}`}>
@@ -129,9 +133,9 @@ export function TripCardArt({ look, lead, words, map, photos, width, drawing, on
       {big.lines.map((l, i) => <Text key={i} x={M + 8} y={y1 + i * big.size} fontFamily={BIG_FONT} fontSize={big.size} fill={INK}>{l}</Text>)}
       {tail?.lines.map((l, i) => <Text key={i} x={M + 12} y={y2 + i * tail.size} fontFamily={BIG_FONT} fontSize={tail.size} fill={INK}>{l}</Text>)}
       {words.line ? <Text x={M + 12} y={y3} fontFamily={HAND_FONT} fontSize={hand} fill="#A92C10">{words.line}</Text> : null}
-      {mark(CARD_W - M - 130, top + 200, 1.18)}
-      {map ? plan(`${uid}-plan`, M, top + 430) : null}
-      {map ? foot(top + 430 + size.h + 50) : words.credit ? foot(H - 24) : null}
+      {mark(CARD_W - M - 130, top + wordsH(!!words.line) / 2 - 5, 1.18)}
+      {map ? plan(`${uid}-plan`, M, top + wordsH(!!words.line)) : null}
+      {map ? foot(top + wordsH(!!words.line) + size.h + 50) : foot(H - 24)}
     </Svg>
   );
 }
