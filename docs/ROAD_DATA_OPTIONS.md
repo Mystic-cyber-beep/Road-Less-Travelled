@@ -33,6 +33,20 @@ The app draws its map from one place, and gets the *road details* (which street 
 
 **Until then:** directions stay switched off in the version for the stores. In test builds, if there's no route within a minute, the app says so and offers Waze, Google Maps or Apple Maps.
 
+## Step 1: built and tried, 30 December 2026
+
+The builder (`tools/roads`) and the part of the app that reads the squares (`src/services/roadSquares.ts`) are written. **The app part is off**: no host is chosen, and a build setting alone can't switch it on. South Australia itself hasn't been built yet, because the map download is blocked from this machine. `.github/workflows/road-squares.yml` builds and measures it on GitHub's build server when someone starts it.
+
+Tried on the Adelaide roads already here, about Salisbury to Victor Harbor, with both servers played by this computer:
+
+- **Size:** 385 small files, about 8 MB in all, footpaths included. This sample has simpler shapes than the real map, so the real one will be bigger.
+- **Routes:** seven trips gave the same way, turn for turn, as a road server on the same map. One was a country trip, Willunga to Victor Harbor.
+- **Download for a trip:** 0.2 to 0.9 MB, a bit over half of what a road server sends.
+- **Speed:** 0.2 to 1.1 seconds of work on this computer. With a made-up ordinary phone connection, 1 to 3 seconds in all. A phone is slower, and none has tried it.
+- **If a square is missing, damaged, too big or the host is down,** the app asks today's road servers instead. Roads already on the phone are never removed.
+
+**The host must** send `.rsq` files as plain bytes (`application/octet-stream`), without "Content-Encoding: gzip". A new set goes in its own folder; `latest.json` is changed last.
+
 ## Where this came from
 
 1. [OpenStreetMap wiki, Overpass API](https://wiki.openstreetmap.org/wiki/Overpass_API): paid apps should use their own or a paid server; about 10,000 questions and 1 GB a day at most, and wait 30 seconds after being told it's busy.

@@ -1,0 +1,63 @@
+name: Road squares
+
+# Makes and measures our own squares of road map (tools/roads, docs/ROAD_DATA_OPTIONS.md) from OpenStreetMap data, and
+# keeps them with this run for 30 days. Map data only. Nothing is published, hosted, released or committed.
+#
+# It only starts by hand: "Run workflow", once this file is on the default branch. Until then GitHub doesn't show that
+# button, so committing tools/roads/request.json (any contents) to a branch starts it too. That file isn't there now.
+on:
+  workflow_dispatch:
+  push:
+    branches: ['**']
+    paths: ['tools/roads/request.json']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: road-squares
+  cancel-in-progress: true
+
+env:
+  EXTRACT: https://download.geofabrik.de/australia-oceania/australia-latest.osm.pbf
+  # the whole of South Australia, to its borders and a little out to sea
+  AREA: 129,-38.1,141,-26
+  # Adelaide to Victor Harbor, Port Lincoln, Port Augusta: for the same trips from our squares and from a road server
+  COMPARE: 138.3,-35.8,139.1,-34.6 135.2,-35.0,136.1,-34.4 137.5,-32.8,138.3,-32.1
+  NODE_OPTIONS: --max-old-space-size=6500
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci --no-audit --no-fund
+      - run: sudo apt-get update -q && sudo apt-get install -y -q osmium-tool
+      - name: One download of the map of Australia, checked
+        run: |
+          curl -fsSL --retry 2 -A 'RoadLessTravelled/1.0' -o "$RUNNER_TEMP/australia.osm.pbf" "$EXTRACT"
+          WANT="$(curl -fsSL --retry 2 -A 'RoadLessTravelled/1.0' "$EXTRACT.md5" | cut -d' ' -f1)"
+          echo "$WANT  $RUNNER_TEMP/australia.osm.pbf" | md5sum -c -
+          ls -l "$RUNNER_TEMP/australia.osm.pbf"
+      - name: Make the squares
+        run: |
+          set -o pipefail
+          bash tools/roads/make.sh "$RUNNER_TEMP/australia.osm.pbf" out sa "$AREA" $COMPARE 2>&1 | tee out-build.txt
+          { echo '## South Australia'; echo '```'; cat out-build.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+      - name: The same trips from our squares and from a road server
+        run: |
+          mkdir -p result
+          REAL_ROADS="$(ls out/compare-*.opl | paste -sd, -)" REAL_SQUARES=out REAL_OUT=result/trips npx jest --maxWorkers=1 services/__tests__/roadSquaresReal
+          { echo; cat result/trips.md; } >> "$GITHUB_STEP_SUMMARY"
+      - name: Keep them with this run
+        if: always()
+        run: |
+          mkdir -p result; cp out-build.txt out/built.json out/v1/latest.json result/ 2>/dev/null || true
+          printf 'Map data © OpenStreetMap contributors, ODbL 1.0: openstreetmap.org/copyright. Extract by Geofabrik.\n' > result/CREDIT.txt
+          [ ! -d out/v1 ] || tar -cf result/squares.tar -C out v1
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: road-squares-sa, path: result, retention-days: 30, compression-level: 0 }
