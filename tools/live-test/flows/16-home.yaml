@@ -45,7 +45,7 @@ appId: app.roadlesstravelled
 - takeScreenshot: 16-scenic
 # the full list opens when asked for
 - runFlow: { file: go.yaml, env: { LINK: 'roadlesstravelled:///discoveries' } }
-- scrollUntilVisible: { element: { id: 'discover-browse' }, direction: DOWN, timeout: 60000 }
+- scrollUntilVisible: { element: { id: 'discover-browse' }, direction: DOWN, centerElement: true, timeout: 60000 }
 - tapOn: { id: 'discover-browse' }
 - extendedWaitUntil: { visible: '(?i)Themed days out', timeout: 30000 }
 - takeScreenshot: 16-browse

@@ -30,6 +30,9 @@ def read(d: Path):
         if w.startswith('tab '):
             _, turn, tab = w.split()
             ms = next((x[2]['ms'] for x in here if x[1] == 'tab-shown'), None)
+            if ms is None and turn == 'first': # made only now, so it wasn't listening yet: until the app stopped being busy with it
+                press = next((x[0] for x in here if x[1] == 'touch-up'), None)
+                if press is not None: ms = round(max([x[0] for x in here if x[1] == 'stall' and x[0] - press < 5] + [press]) * 1000 - press * 1000)
             if ms is None: raise ValueError(f'{tab} never opened')
             (first if turn == 'first' else again)[tab] = ms
         if w == 'scroll': out['feed_stall_ms'] = sum(x[2]['ms'] for x in here if x[1] == 'stall')

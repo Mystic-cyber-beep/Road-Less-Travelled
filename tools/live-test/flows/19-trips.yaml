@@ -226,7 +226,8 @@ appId: app.roadlesstravelled
 - takeScreenshot: 19-video-ended
 - tapOn: 'Turn the sound on'
 - extendedWaitUntil: { visible: 'Turn the sound off', timeout: 10000 }
-- tapOn: { text: 'Play the video again, 1 of 2.*', retryTapIfNoChange: false }
+# (looks at once: left to settle, the six seconds are over before it does)
+- tapOn: { text: 'Play the video again, 1 of 2.*', retryTapIfNoChange: false, waitToSettleTimeoutMs: 300 }
 - extendedWaitUntil: { visible: 'Pause the video, 1 of 2.*', timeout: 10000 }
 - takeScreenshot: 19-video-playing
 - tapOn: { text: 'Open the video full screen', retryTapIfNoChange: false }
