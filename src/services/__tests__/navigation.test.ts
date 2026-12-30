@@ -95,3 +95,32 @@ describe('the choice', () => {
     expect(bad).toEqual([]);
   });
 });
+
+describe('with directions in the app (test builds)', () => {
+  const was = process.env.EXPO_PUBLIC_NAVIGATION;
+  let nav: typeof import('../navigation'), pushed: any[], waze = false;
+  beforeEach(() => {
+    process.env.EXPO_PUBLIC_NAVIGATION = '1'; jest.resetModules(); pushed = []; waze = false;
+    const RN = require('react-native'); RN.Linking.openURL = async () => {}; RN.Linking.canOpenURL = async () => waze;
+    jest.doMock('expo-router', () => ({ router: { push: (x: any) => { pushed.push(x); } } }));
+    nav = require('../navigation');
+  });
+  afterAll(() => { if (was == null) delete process.env.EXPO_PUBLIC_NAVIGATION; else process.env.EXPO_PUBLIC_NAVIGATION = was; });
+  test('an app chosen after Waze turned out to be missing is remembered: nobody is asked again', async () => {
+    await nav.setNavApp(null);
+    await nav.openDirections(to); expect(nav.navAsk()!.own).toBe(true);
+    await nav.chooseNav('waze', true); expect(nav.navAsk()).toMatchObject({ missing: 'waze', own: true });
+    await nav.chooseNav('google', true); expect(nav.navAsk()).toBeNull();
+    await nav.openDirections(to); expect(nav.navAsk()).toBeNull();
+    await nav.setNavApp(null);
+  });
+  test('a person inside a closed park can be reached, by name; nothing about closures stands in the way', async () => {
+    const inside: LonLat = [138.2108, -35.6276];
+    await nav.openDirections(inside, { told: true, person: true, names: ['Ella'], walk: false });
+    await nav.takeMeInApp(false);
+    expect(pushed[0].params).toMatchObject({ person: '1', name: 'Ella' });
+    const src = (f: string) => require('fs').readFileSync(require('path').join(__dirname, '../../app', f), 'utf8') as string;
+    expect(src('nav/preview.tsx')).toMatch(/const closed = useMemo\(\(\) => \{\s*if \(q\.person\) return null;/);
+    expect(src('nav/guide.tsx')).toMatch(/now: '1', \.\.\.\(trip\.person \? \{ person: '1' \}/);
+  });
+});
