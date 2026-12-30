@@ -70,12 +70,8 @@ export default function GemNearby() {
 
   return (
     <ScrollView style={{ flex: 1, backgroundColor: t.bg }} contentContainerStyle={{ padding: 16, gap: 14, paddingBottom: 48 }}>
-      <View style={{ gap: 4 }}>
-        <T variant="display">Where to from here?</T>
-        <T variant="small">Only places we’ve checked, or that two separate records confirm.</T>
-      </View>
-      <T variant="label">Time for the whole outing</T>
-      <Row gap={8} style={{ marginTop: -6 }}>
+      <T style={{ fontSize: 17, lineHeight: 24, fontWeight: '600' }}>Look around somewhere else on the map, or count the places that need a 4WD. How long have you got in all?</T>
+      <Row gap={8}>
         {GEM_TIMES.map((g) => (
           <Pressable key={g.min} onPress={() => setMinutes(g.min)} accessibilityRole="radio" accessibilityState={{ selected: minutes === g.min }} accessibilityLabel={`${g.label} in all`}
             style={{ flex: 1, alignItems: 'center', justifyContent: 'center', minHeight: 48, paddingHorizontal: 4, paddingVertical: 6, borderRadius: radius.pill, backgroundColor: minutes === g.min ? t.primary : t.card, borderWidth: 1, borderColor: minutes === g.min ? t.primary : t.border }}>

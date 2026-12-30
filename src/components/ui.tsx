@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { TRACING, touchWait, trace } from '../services/trace';
-import React, { ReactNode, createContext, useContext } from 'react';
+import React, { ReactNode, createContext, useContext, useState } from 'react';
 import {
   ActivityIndicator, Platform, Pressable, StyleProp, StyleSheet, Switch, Text, TextInput, TextInputProps, TextStyle, View, ViewStyle, useWindowDimensions,
 } from 'react-native';
@@ -209,6 +209,22 @@ export function Section({ title, children, right, style }: { title?: string; chi
         </Row>
       ) : null}
       {children}
+    </View>
+  );
+}
+
+/** Words most people only need once: one line to tap, and the rest opens under it. Never put a switch or a setting in here. */
+export function Fold({ title, children, open: first = false }: { title: string; children: ReactNode; open?: boolean }) {
+  const t = useTheme();
+  const [open, setOpen] = useState(first);
+  return (
+    <View style={{ borderRadius: radius.lg, backgroundColor: t.card, overflow: 'hidden', borderWidth: t.dark ? 1 : 0, borderColor: t.border }}>
+      <Pressable onPress={() => setOpen(!open)} accessibilityRole="button" accessibilityLabel={title} accessibilityState={{ expanded: open }}
+        style={({ pressed }) => [{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 60, paddingHorizontal: 16, paddingVertical: 10 }, pressed && { opacity: 0.6 }]}>
+        <T style={{ flex: 1, fontFamily: 'Barlow_700Bold', fontSize: 19, lineHeight: 24 }}>{title}</T>
+        <Ionicons name={open ? 'chevron-up' : 'chevron-down'} size={22} color={t.muted} />
+      </Pressable>
+      {open ? <View style={{ paddingHorizontal: 16, paddingBottom: 16, gap: 10 }}>{children}</View> : null}
     </View>
   );
 }

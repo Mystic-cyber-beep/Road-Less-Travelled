@@ -2,11 +2,13 @@ import { useFocusEffect } from 'expo-router';
 import React, { useCallback, useState } from 'react';
 import { ScrollView, View } from 'react-native';
 import { BigStat } from '../components/brand';
+import { EmptyState } from '../components/EmptyState';
 import { WandererGate } from '../components/WandererGate';
 import { Card, Row, Section, T } from '../components/ui';
 import { InsightJourney, adventureCount, favouriteDay, monthlyBars, newShare, purposeKm, topPlaces } from '../core/insights';
 import { PURPOSES, PURPOSE_ORDER } from '../core/purpose';
 import { getDb } from '../data/db';
+import { openLiveMap } from '../services/placeActions';
 import { useApp } from '../state/store';
 import { deviceLocale, fmtKm, useTheme } from '../theme';
 
@@ -31,7 +33,7 @@ function Insights() {
   }, [me.id, version]));
 
   if (!js) return null;
-  if (!js.length) return <View style={{ padding: 24 }}><T center>Record a few journeys and your insights will appear here.</T></View>;
+  if (!js.length) return <View style={{ padding: 16 }}><EmptyState title="Your story starts small" text="Take a trip or two and this page shows how much was new road, your favourite day to explore and the towns you keep going back to." action="Open my map" onPress={openLiveMap} /></View>;
 
   const bars = monthlyBars(js);
   const max = Math.max(1, ...bars.map((b) => b.adventure + b.everyday + b.work));
@@ -44,9 +46,7 @@ function Insights() {
 
   return (
     <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 40 }}>
-      <T variant="eyebrow">Wanderer</T>
-      <T variant="display" style={{ marginTop: 4 }}>Your exploring, in detail</T>
-      <T variant="small" style={{ marginTop: 4 }}>Worked out on your phone from your own journeys. Untagged trips use their suggested purpose.</T>
+      <T variant="small">Worked out on your phone from your own journeys. Untagged trips use their suggested purpose.</T>
 
       <Card style={{ marginTop: 16 }}>
         <Row gap={12} style={{ alignItems: 'flex-start' }}>
