@@ -50,7 +50,7 @@ export function ScaleBar({ at, count, onChange, big, small, label, said, ticks, 
       <Row gap={10} style={{ alignItems: 'center' }}>
         {step(-1)}
         <View testID="time-says" style={{ flex: 1, alignItems: 'center' }}>
-          <T center cap={1.3} style={{ fontFamily: 'Barlow_700Bold', fontSize: 42, lineHeight: 50, color: t.text }}>{big}</T>
+          <T center cap={1.3} style={{ fontFamily: 'Barlow_700Bold', fontSize: 42, lineHeight: 50, color: t.text }}>{big.replace(' ', '\u00a0')}</T>
           {small ? <T center cap={1.5} style={{ fontSize: 15, lineHeight: 20, color: t.muted }}>{small}</T> : null}
         </View>
         {step(1)}

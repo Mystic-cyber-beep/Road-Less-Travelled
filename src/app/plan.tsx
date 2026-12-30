@@ -1,6 +1,8 @@
+import { Image } from 'expo-image';
+import { Reach, fitsIn, reachNear } from '../services/howLong';
 import { Ionicons } from '@expo/vector-icons';
 import { useLocalSearchParams, router } from 'expo-router';
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, Switch, View, useWindowDimensions } from 'react-native';
 import Svg from 'react-native-svg';
 import { PictureTile } from '../components/FigureChooser';
@@ -112,6 +114,7 @@ function Planner() {
       <T style={{ fontSize: 17, lineHeight: 24 }}>One place worth the trip and good stops on the way, for today or another day.</T>
       <Card style={{ padding: 16, gap: 8, borderRadius: 24 }}>
         <T center style={{ fontWeight: '800', fontSize: 17, lineHeight: 22 }}>How much time, all up?</T>
+        <PostcardFan minutes={minutes} />
         <DurationScale value={minutes} onChange={(m) => setPrefs(withBudget(prefs, m))} label="How much time, all up" />
         <T center style={{ fontSize: 15, lineHeight: 21, marginTop: 2 }}>{budgetNote(minutes, !!ends.finish)}</T>
       </Card>
@@ -191,7 +194,7 @@ function Planner() {
       {result && !busy ? (
         <View style={{ gap: 18 }} onLayout={(e) => { resultsY.current = e.nativeEvent.layout.y; }}>
           <BigTitle max={28} lines={3}>{result.direct?.tooLong ? 'The drive alone is longer than your time'
-            : result.outings.length ? `${result.direct ? 'Stops on the way' : 'Outings worth the trip'} in ${fmtBudget(result.budgetMin ?? budgetMinutes(prefs))}` : `Nothing worthwhile fits in ${fmtBudget(result.budgetMin ?? budgetMinutes(prefs))}`}</BigTitle>
+            : result.outings.length ? `${result.direct ? 'Stops on the way' : 'Outings worth the trip'} in ${fmtBudget(result.budgetMin ?? budgetMinutes(prefs)).replace(/ /g, '\u00a0')}` : `Nothing worthwhile fits in ${fmtBudget(result.budgetMin ?? budgetMinutes(prefs))}`}</BigTitle>
           {result.offline ? <T variant="small" color={t.accent}>We couldn’t look up more places just now, so these use the ones already on your phone.</T> : null}
           {!result.outings.length ? (
             <Card style={{ gap: 12 }}>
@@ -225,6 +228,33 @@ function Planner() {
         </View>
       ) : null}
     </ScrollView>
+  );
+}
+
+/** The kind of day this much time makes, as a hand of postcards: one for a little while, more and further away as it grows. */
+function PostcardFan({ minutes }: { minutes: number }) {
+  const t = useTheme(), { width } = useWindowDimensions(), [reach, setReach] = useState<Reach | null>(null), [bad, setBad] = useState<string[]>([]);
+  useEffect(() => { let on = true; (async () => { const here = await getHere({ ask: false }), r = here ? await reachNear(here) : null; if (on) setReach(r); })().catch(() => {}); return () => { on = false; }; }, []);
+  const cards = useMemo(() => {
+    if (!reach) return [];
+    const a = fitsIn(reach, minutes), from = (a.next?.list ?? a.list).filter((f) => f.photo && !bad.includes(f.photo.key)), kinds = new Set<string>(), n = a.next ? 1 : Math.min(5, 1 + (budgetShape(minutes).stops || 0) + (minutes >= 480 ? 1 : 0));
+    const mixed = from.filter((f) => !kinds.has(f.gem.place.kind) && kinds.add(f.gem.place.kind));
+    return [...mixed, ...from.filter((f) => !mixed.includes(f))].slice(0, n);
+  }, [reach, minutes, bad]);
+  if (!cards.length) return null;
+  const w = 150, space = Math.min(74, (width - 72 - w) / Math.max(1, cards.length - 1));
+  return (
+    <View accessible accessibilityRole="image" accessibilityLabel={`Places this could reach: ${cards.map((c) => c.gem.place.name).join(', ')}`} style={{ height: 206, alignItems: 'center', justifyContent: 'center' }}>
+      {cards.map((f, i) => {
+        const k = i - (cards.length - 1) / 2;
+        return (
+          <View key={f.gem.place.id} style={{ position: 'absolute', width: w, padding: 7, paddingBottom: 6, backgroundColor: '#FFFDF8', borderRadius: 4, elevation: 4, shadowColor: '#000', shadowOpacity: 0.28, shadowRadius: 5, shadowOffset: { width: 0, height: 2 }, transform: [{ translateX: k * space }, { translateY: Math.abs(k) * 7 }, { rotate: `${k * 6 || -2}deg` }] }}>
+            <Image source={f.photo!.asset ?? { uri: f.photo!.uri }} style={{ width: w - 14, height: 128 }} contentFit="cover" transition={150} onError={() => setBad((b) => [...b, f.photo!.key])} />
+            <T cap={1.1} numberOfLines={1} style={{ fontFamily: 'Caveat_700Bold', fontSize: 18, lineHeight: 24, color: '#2A1410', marginTop: 4 }}>{f.gem.place.name}</T>
+          </View>
+        );
+      })}
+    </View>
   );
 }
 

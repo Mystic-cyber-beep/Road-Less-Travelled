@@ -1,15 +1,16 @@
 import { Image } from 'expo-image';
+import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import React, { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Linking, Pressable, ScrollView, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Segmented } from '../components/brand';
+import { OpeningMap } from '../components/OpeningMap';
 import { DurationScale, ScaleBar } from '../components/DurationScale';
 import { AddFirstPhoto, PictureBehind, PlaceArt, Shown, WordShade, useBehind } from '../components/PlacePicture';
 import { spotAbove } from '../core/placePoster';
-import { BigRow, BigTitle, Button, Card, T } from '../components/ui';
-import { fmtBudget } from '../core/outings';
+import { BigRow, BigTitle, Button, T } from '../components/ui';
+import { budgetShape, fmtBudget } from '../core/outings';
 import { QUARTER, backByCount, firstBackBy, minutesLeft, roughly } from '../core/headBack';
 import { clock } from '../core/live';
 import { useDriverLocked } from '../hooks/useDriverLocked';
@@ -25,6 +26,7 @@ const MIN = 60_000;
 /** Opening hours and daylight move on, so what's in reach is worked out again after this long. */
 const FRESH = 10 * MIN;
 const SHORT = 6;
+const NONE: Fits[] = [];
 
 /**
  * One place, right now, and home in time. Everything in reach is worked out once, when the page opens; dragging the bar only
@@ -37,6 +39,7 @@ export default function HowLong() {
   const [now, setNow] = useState(Date.now), [deadline, setDeadline] = useState(() => now + 60 * MIN);
   const [reach, setReach] = useState<Reach | null>(null), [problem, setProblem] = useState<string | null>(null), [busy, setBusy] = useState(true);
   const [open, setOpen] = useState<string | null>(null), [all, setAll] = useState(false);
+  const { idea = 'a' } = useLocalSearchParams<{ idea?: string }>(), [picked1, setPicked1] = useState<string | null>(null);
   const asked = useRef(0), last = useRef<Reach | null>(null);
 
   /** `ask`: only when they press for it. Opening the page never brings up the phone's question. */
@@ -64,7 +67,9 @@ export default function HowLong() {
 
   const forMinutes = useCallback((m: number) => { const at = Date.now(); setNow(at); setPicked(m); setDeadline(at + m * MIN); setMode('for'); }, []);
   const left = minutesLeft(deadline, now), shown = Math.ceil((deadline - now) / MIN); // said as they said it; the fitting uses whole minutes, rounded down
-  const answer = useMemo(() => (reach ? fitsIn(reach, left) : null), [reach, left]);
+  const [bad, setBad] = useState<string[]>([]), lost = useCallback((f: Fits) => setBad((b) => (f.photo && !b.includes(f.photo.key) ? [...b, f.photo.key] : b)), []); // a photo that wouldn't load
+  const seen = useMemo(() => reach && (bad.length ? { ...reach, all: reach.all.map((f) => (f.photo && bad.includes(f.photo.key) ? { ...f, photo: null } : f)) } : reach), [reach, bad]);
+  const answer = useMemo(() => (seen ? fitsIn(seen, left) : null), [seen, left]);
   const first = firstBackBy(now), count = backByCount(now), at = Math.max(0, Math.min(count - 1, Math.round((deadline - first) / QUARTER)));
   const switchTo = (m: 'for' | 'by') => {
     if (m === mode) return;
@@ -87,21 +92,61 @@ export default function HowLong() {
         }} /> : null}
     </View>
   );
+  const bar = (
+    <View style={{ gap: 2 }}>
+        {mode === 'for' ? <DurationScale value={shown} onChange={forMinutes} small={`home again by ${clock(deadline)}`} />
+          : <ScaleBar at={at} count={count} onChange={(i) => { setNow(Date.now()); setDeadline(first + i * QUARTER); }} big={clock(deadline)} small={`${fmtBudget(shown)} from now`} label="Be back by" said={`${clock(deadline)}, ${fmtBudget(shown)} from now`}
+              ticks={[0, Math.round((count - 1) / 3), Math.round(((count - 1) * 2) / 3), count - 1].map((i) => ({ at: i, text: clock(first + i * QUARTER) }))} less="Earlier" more="Later" />}
+      <Pressable onPress={() => switchTo(mode === 'for' ? 'by' : 'for')} accessibilityRole="button" style={{ minHeight: 48, flexDirection: 'row', gap: 8, alignItems: 'center', justifyContent: 'center' }}><Ionicons name={mode === 'for' ? 'alarm-outline' : 'hourglass-outline'} size={19} color={t.primary} /><T style={{ color: t.primary, fontWeight: '800' }}>{mode === 'for' ? 'Need to be back by a time?' : 'Pick how long instead'}</T></Pressable>
+    </View>
+  );
+  const best = list.find((f) => f.gem.place.id === picked1) ?? list[0] ?? null, pick = (f: Fits) => setPicked1(f.gem.place.id);
+  const km = Math.max(budgetShape(Math.max(15, shown)).maxKm, ...list.map((f) => f.gem.km), 0.4), far = list.length ? Math.max(...list.map((f) => f.gem.km)) : 0;
+  const mood = !list.length ? 'Just out the door' : far < 6 ? 'Just round the corner' : far < 18 ? 'The other side of town' : far < 45 ? 'Out of the everyday' : far < 80 ? 'A proper drive' : 'Far enough to feel away';
+  const back = <Pressable onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} accessibilityRole="button" accessibilityLabel="Back" style={{ position: 'absolute', left: 16, top: insets.top + 14, width: 48, height: 48, borderRadius: 24, backgroundColor: t.card, alignItems: 'center', justifyContent: 'center', elevation: 4 }}><Ionicons name="chevron-back" size={24} color={t.text} /></Pressable>;
+  const question = <T style={{ fontFamily: 'Barlow_700Bold', fontSize: 22, lineHeight: 28 }}>How long have you got?</T>;
+  const nothing = next ? (
+    <View style={{ gap: 10 }}>
+      <T style={{ fontSize: 16, lineHeight: 23 }}>{`${fmtBudget(next.minutes)} gets you to ${next.list[0].gem.place.name}. ${fmtBudget(shown)} isn’t quite enough for anywhere we’ve checked.`}</T>
+      <Button testID="time-next" title={`Make it ${fmtBudget(next.minutes)}`} icon="time-outline" kind="cta" size="lg" onPress={() => forMinutes(next.minutes)} />
+    </View>
+  ) : null;
+
+  if (idea === 'b' && reach) {
+    const f = best ?? next?.list[0] ?? null;
+    return (
+      <View testID="how-long" style={{ flex: 1, backgroundColor: t.bg }}>
+        <View style={{ flex: 1 }}>
+          {f?.photo ? <Image source={f.photo.asset ?? { uri: f.photo.uri }} style={{ flex: 1 }} contentFit="cover" transition={260} /> : f ? <PlaceArt place={f.gem.place} width={width} height={height * 0.5} bare /> : null}
+          <View style={{ position: 'absolute', right: 16, top: insets.top + 14, width: 118, height: 118, borderRadius: 59, overflow: 'hidden', borderWidth: 4, borderColor: '#fff' }}><OpeningMap here={reach.here} km={km} list={NONE} width={110} height={110} top={0} bottom={-40} onPick={pick} onLost={lost} /></View>
+        </View>
+        <View style={{ backgroundColor: t.card, borderTopLeftRadius: 28, borderTopRightRadius: 28, marginTop: -28, padding: 20, paddingBottom: insets.bottom + 20, gap: 14 }}>
+          <View style={{ height: 124, gap: 10 }}>
+            <View><T numberOfLines={1} cap={1.2} style={{ fontFamily: 'Barlow_700Bold', fontSize: 24, lineHeight: 30 }}>{list.length ? f?.gem.place.name : `Nearly: ${f?.gem.place.name}`}</T><T cap={1.2} numberOfLines={1} style={{ color: t.primary, fontWeight: '800' }}>{f ? `${list.length ? 'About' : 'Needs about'} ${roughly(f.gem.fit.totalMin)} in all` : ''}</T></View>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>{(list.length ? list : next?.list ?? []).filter((x) => x.photo).slice(0, 10).map((x) => <Pressable key={x.gem.place.id} onPress={() => pick(x)} accessibilityRole="button" accessibilityLabel={x.gem.place.name ?? ''}><Image source={x.photo!.asset ?? { uri: x.photo!.uri }} style={{ width: 60, height: 60, borderRadius: 12, borderWidth: 3, borderColor: x === f ? t.cta : t.card }} contentFit="cover" onError={() => lost(x)} /></Pressable>)}</ScrollView>
+          </View>
+          {bar}
+          {next ? <Button testID="time-next" title={`Make it ${fmtBudget(next.minutes)}`} icon="time-outline" kind="cta" size="lg" onPress={() => forMinutes(next.minutes)} /> : <Button title="Take me there" icon="navigate" kind="cta" size="lg" disabled={!f} onPress={() => f && openDirections(f.gem.place.lonlat)} />}
+          <T cap={1.2} numberOfLines={1} style={{ fontSize: 11, lineHeight: 14, color: t.muted }}>{`${f?.photo?.credit ?? ''}. Map © OpenStreetMap, OpenFreeMap`}</T>
+        </View>
+        {back}
+      </View>
+    );
+  }
+  const top = Math.round(height * 0.44), wide = Math.round(width * 0.74);
   return (
-    <ScrollView testID="how-long" style={{ flex: 1, backgroundColor: t.bg }} contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 16, paddingBottom: insets.bottom + 32, gap: 18 }}>
+    <ScrollView testID="how-long" style={{ flex: 1, backgroundColor: t.bg }} contentContainerStyle={{ paddingBottom: insets.bottom + 32 }}>
+      {reach ? <OpeningMap here={reach.here} km={km} list={next ? next.list.slice(0, 1) : list} picked={best?.gem.place.id} width={width} height={top} top={insets.top} bottom={28} onPick={pick} onLost={lost} /> : <View style={{ height: insets.top + 80 }} />}
+      {back}
+      <View style={{ marginTop: -28, borderTopLeftRadius: 28, borderTopRightRadius: 28, backgroundColor: t.bg, paddingHorizontal: 20, paddingTop: 18, gap: 16 }}>
+      {question}
+      {bar}
       {reminder ? (
         <Pressable onPress={() => { forgetReminder(); toast('Reminder off', 'alarm-outline'); }} accessibilityRole="button" accessibilityLabel={`Head back from ${reminder.name} by ${clock(reminder.at)}. Reminder on. Turn it off`}
           style={{ minHeight: 52, borderRadius: 18, backgroundColor: t.cardAlt, flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 16 }}>
           <Ionicons name="alarm" size={20} color={t.primary} /><T cap={1.4} style={{ flex: 1, fontWeight: '800' }}>{`Head back by ${clock(reminder.at)}`}</T><Ionicons name="close" size={20} color={t.muted} />
         </Pressable>
       ) : null}
-
-      <Card style={{ padding: 16, gap: 14, borderRadius: 24 }}>
-        <Segmented<'for' | 'by'> value={mode} onChange={switchTo} options={[{ key: 'for', label: 'I’ve got this long' }, { key: 'by', label: 'Be back by a time' }]} />
-        {mode === 'for' ? <DurationScale value={shown} onChange={forMinutes} small={`home again by ${clock(deadline)}`} />
-          : <ScaleBar at={at} count={count} onChange={(i) => { setNow(Date.now()); setDeadline(first + i * QUARTER); }} big={clock(deadline)} small={`${fmtBudget(shown)} from now`} label="Be back by" said={`${clock(deadline)}, ${fmtBudget(shown)} from now`}
-              ticks={[0, Math.round((count - 1) / 3), Math.round(((count - 1) * 2) / 3), count - 1].map((i) => ({ at: i, text: clock(first + i * QUARTER) }))} less="Earlier" more="Later" />}
-      </Card>
 
       {problem ? (
         <View style={{ gap: 14 }}>
@@ -110,15 +155,22 @@ export default function HowLong() {
         </View>
       ) : !answer ? <View style={{ minHeight: 120, alignItems: 'center', justifyContent: 'center', gap: 10 }}><ActivityIndicator color={t.primary} /><T>Looking close by</T></View> : (
         <>
-          <View accessibilityLiveRegion="polite" style={{ gap: 4 }}>
-            <BigTitle max={28} lines={2}>{list.length ? (list.length === 1 ? 'One place fits' : `${list.length} places fit`) : next ? 'Not quite long enough' : 'Nothing we’d rush'}</BigTitle>
-            <T style={{ fontSize: 16, lineHeight: 23 }}>{list.length ? 'There, a look around and home again, with a little to spare.'
-              : next ? `Nothing we’ve checked near you fits ${fmtBudget(shown)}, there and back. With ${fmtBudget(next.minutes)} you could go here:`
-                : 'We only show places somebody has read up on, and none near here fits yet. A street you’ve never been down might.'}</T>
+          <View accessibilityLiveRegion="polite"><BigTitle max={26} lines={2}>{mood}</BigTitle>
+            {list.length ? <T style={{ fontSize: 16, lineHeight: 23 }}>{`${list.length} ${list.length === 1 ? 'place' : 'places'}, up to ${Math.round(far)} km away`}</T> : null}
             {answer.dark ? <T style={{ fontSize: 16, lineHeight: 23 }}>It will be dark, so we’ve left out walks, parks and gardens.</T> : null}
           </View>
-          {rows.length ? <View style={{ gap: 12 }}>{rows.map(card)}</View> : null}
-          {next ? <Button testID="time-next" title={`Make it ${fmtBudget(next.minutes)}`} icon="time-outline" kind="cta" size="lg" onPress={() => forMinutes(next.minutes)} /> : null}
+          {nothing}
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} snapToInterval={wide + 14} decelerationRate="fast" style={{ marginHorizontal: -20 }} contentContainerStyle={{ gap: 14, paddingHorizontal: 20, paddingVertical: 8 }}>
+            {(next ? next.list.slice(0, 1) : best ? [best, ...list.filter((f) => f !== best)].slice(0, 12) : []).map((f, i) => (
+              <Pressable key={f.gem.place.id} disabled={!!next} onPress={() => { pick(f); setOpen(open === f.gem.place.id ? null : f.gem.place.id); }} accessibilityRole="button" accessibilityLabel={`${f.gem.place.name}. About ${roughly(f.gem.fit.totalMin)} in all. ${f.line}`}
+                style={{ width: wide, backgroundColor: '#FFFDF8', padding: 10, borderRadius: 6, transform: [{ rotate: i % 2 ? '1.2deg' : '-1.2deg' }], elevation: 4, shadowColor: '#000', shadowOpacity: 0.25, shadowRadius: 6, shadowOffset: { width: 0, height: 3 } }}>
+                <View style={{ height: Math.round(wide * 0.78), backgroundColor: '#eee', overflow: 'hidden' }}>{f.photo ? <Image source={f.photo.asset ?? { uri: f.photo.uri }} style={{ flex: 1 }} contentFit="cover" cachePolicy="disk" onError={() => lost(f)} /> : <PlaceArt place={f.gem.place} width={wide - 20} height={Math.round(wide * 0.78)} bare />}</View>
+                <T cap={1.4} style={{ fontFamily: 'Barlow_700Bold', fontSize: 21, lineHeight: 26, color: '#2A1410', marginTop: 10 }}>{f.gem.place.name}</T>
+                <T cap={1.3} style={{ fontFamily: 'Caveat_700Bold', fontSize: 22, lineHeight: 28, color: '#2A1410' }}>{`${roughly(f.gem.fit.totalMin)} all up`}</T>
+              </Pressable>
+            ))}
+          </ScrollView>
+          {open && !next && list.some((f) => f.gem.place.id === open) ? card(list.find((f) => f.gem.place.id === open)!) : null}
           {!next && !all && list.length > SHORT ? <Button title={`Show all ${list.length}`} kind="secondary" size="lg" onPress={() => setAll(true)} /> : null}
           <View>
             <BigRow icon="footsteps-outline" title="A street you’ve never been down" sub="Always close, whatever time you’ve got" onPress={() => router.push('/new-street')} />
@@ -128,6 +180,7 @@ export default function HowLong() {
           {rows.length ? <T variant="small">Tap a place for its photo credit, what to know and the way there. Times are worked out from distance, with some added, not from a route. Traffic, roadworks and how long you linger can change them, so check the drive home in your maps app before you set off, and check opening times, weather and tides.</T> : null}
         </>
       )}
+      </View>
     </ScrollView>
   );
 }
