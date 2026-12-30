@@ -572,10 +572,9 @@ export default function ExploreScreen() {
       </View> : null}
 
       {showHome ? (
-        <AdventureHome hero={homeHero} nearby={nearbyWide} here={here} version={version} week={week} km={myKm}
+        <AdventureHome hero={homeHero} here={here}
           autoLine={{ label: isAutoActive(autoTrack) ? (autoReady === false ? 'Auto-recording needs attention' : 'Auto-recording ready') : autoTrackLabel(autoTrack).startsWith('Paused') ? autoTrackLabel(autoTrack) : 'Auto-recording off · set up', warn: isAutoActive(autoTrack) && autoReady === false }}
-          onOpenMap={() => setHome(false)} onStart={(e?: any) => openStart(touchWait(e))}
-          onWander={() => { setHome(false); if (!wander) toggleWander(); }}
+          onOpenMap={() => setHome(false)}
           onPlace={(p) => { setHome(false); onPlacePress(p); setTimeout(() => mapRef.current?.flyTo(p.lonlat, 14), 250); }} />
       ) : null}
       <StartPanel bottom={clear} onStart={start} />

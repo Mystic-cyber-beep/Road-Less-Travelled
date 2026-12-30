@@ -5,6 +5,7 @@ appId: app.roadlesstravelled
 # a simulated iPhone can hand over the first link very late (25 s seen, run 14)
 - extendedWaitUntil: { visible: 'When I drive', timeout: 60000 }
 - takeScreenshot: 01-map-appearance
+- assertVisible: 'Convertible'
 - tapOn: '4WD'
 - takeScreenshot: 01-map-appearance-4wd
 - runFlow: { file: go.yaml, env: { LINK: 'roadlesstravelled:///' } }

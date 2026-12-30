@@ -4,14 +4,14 @@ appId: app.roadlesstravelled
 - runFlow: warm-up.yaml
 - runScript: { file: step.js, env: { STEP: 'me' } }
 - runFlow: clear.yaml
-- extendedWaitUntil: { visible: 'Start recording|Start|Start adventure', timeout: 60000 }
+- runFlow: to-map.yaml
 - tapOn: { text: 'Start recording|Start|Start adventure', retryTapIfNoChange: false }
 - extendedWaitUntil: { visible: 'I.m driving', timeout: 30000 }
 - tapOn: { text: 'Passenger.*', retryTapIfNoChange: false }
 - extendedWaitUntil: { visible: '.*Recording.*', timeout: 30000 }
 - takeScreenshot: 12-passenger
 - runFlow: finish.yaml
-- extendedWaitUntil: { visible: 'Start recording|Start|Start adventure', timeout: 60000 }
+- runFlow: to-map.yaml
 - tapOn: { text: 'Start recording|Start|Start adventure', retryTapIfNoChange: false }
 - extendedWaitUntil: { visible: 'I.m driving', timeout: 30000 }
 - tapOn: { text: 'Walking.*', retryTapIfNoChange: false }
@@ -19,7 +19,7 @@ appId: app.roadlesstravelled
 - takeScreenshot: 12-walking
 - runFlow: finish.yaml
 # the widget's Start pressed while the choices are open: one trip, not two, and the choices go away
-- extendedWaitUntil: { visible: 'Start recording|Start|Start adventure', timeout: 60000 }
+- runFlow: to-map.yaml
 - tapOn: { text: 'Start recording|Start|Start adventure', retryTapIfNoChange: false }
 - extendedWaitUntil: { visible: 'I.m driving', timeout: 30000 }
 - runFlow: { file: go.yaml, env: { LINK: 'roadlesstravelled://track?action=start' } }
@@ -41,7 +41,7 @@ appId: app.roadlesstravelled
 - runScript: { file: step.js, env: { STEP: 'me' } }
 - runFlow: { file: go.yaml, env: { LINK: 'roadlesstravelled:///' } }
 - runFlow: finish.yaml
-- extendedWaitUntil: { visible: 'Start recording|Start|Start adventure', timeout: 60000 }
+- runFlow: to-map.yaml
 - runFlow: { file: go.yaml, env: { LINK: 'roadlesstravelled://test-server?report=choices' } }
 - extendedWaitUntil: { visible: 'Timings.*', timeout: 30000 }
 - copyTextFrom: 'Timings.*'

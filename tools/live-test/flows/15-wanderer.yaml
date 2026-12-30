@@ -31,7 +31,7 @@ appId: app.roadlesstravelled
 # still there after the app is closed and opened
 - stopApp
 - launchApp
-- extendedWaitUntil: { visible: 'Start recording|Finish', timeout: 90000 }
+- extendedWaitUntil: { visible: 'Explore|Start recording|Finish', timeout: 90000 }
 - runFlow: { file: go.yaml, env: { LINK: 'roadlesstravelled://wanderer' } }
 - extendedWaitUntil: { visible: 'You have Wanderer.*', timeout: 20000 }
 # ended: the extras close, the journeys don't

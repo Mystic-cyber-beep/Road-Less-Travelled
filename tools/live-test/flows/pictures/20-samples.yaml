@@ -15,4 +15,4 @@ appId: app.roadlesstravelled
 - tapOn: 'Next'
 - extendedWaitUntil: { visible: 'Skip for now|Start exploring', timeout: 20000 }
 - tapOn: 'Skip for now|Start exploring'
-- extendedWaitUntil: { visible: 'Start recording', timeout: 60000 }
+- extendedWaitUntil: { visible: 'Explore', timeout: 60000 }

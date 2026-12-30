@@ -1,16 +1,16 @@
 import { LonLat, bearingDiff, haversine } from './geo';
 
 /**
- * How you appear on the map: a vehicle seen from above (turning with your direction), a walker, or a
+ * How you appear on the map: a miniature vehicle facing the way you're going, a walker, or a
  * plain dot. This only changes the drawing: it is never part of what is recorded.
  */
-export const MARKERS = ['car', '4wd', 'motorbike', 'campervan', 'caravan', 'truck', 'bicycle', 'walk', 'walkhat', 'walkumbrella', 'walkdog', 'dot'] as const;
+export const MARKERS = ['car', 'convertible', '4wd', 'motorbike', 'campervan', 'caravan', 'truck', 'bicycle', 'walk', 'walkhat', 'walkumbrella', 'walkdog', 'dot'] as const;
 export type MarkerId = (typeof MARKERS)[number];
 export const MARKER_LABEL: Record<MarkerId, string> = {
-  car: 'Car', '4wd': '4WD', motorbike: 'Motorbike', campervan: 'Campervan', caravan: 'Towing a caravan',
+  car: 'Car', convertible: 'Convertible', '4wd': '4WD', motorbike: 'Motorbike', campervan: 'Campervan', caravan: 'Towing a caravan',
   truck: 'Bus or truck', bicycle: 'Bicycle', walk: 'Backpack', walkhat: 'Sun hat', walkumbrella: 'Umbrella', walkdog: 'With a dog', dot: 'Simple dot',
 };
-/** People on foot stay upright on the map, whichever way they walk. */
+/** People on foot stay upright on the screen, whichever way they walk. */
 export const WALKERS = ['walk', 'walkhat', 'walkumbrella', 'walkdog'] as const satisfies readonly MarkerId[];
 export const onFoot = (m: MarkerId): boolean => (WALKERS as readonly string[]).includes(m);
 export const isMarker = (x: unknown): x is MarkerId => MARKERS.includes(x as MarkerId);
@@ -21,6 +21,22 @@ export const DEFAULT_LOOK: MapLook = { drive: 'car', walk: 'walk', trail: true }
 export function readLook(x: any): MapLook {
   return { drive: isMarker(x?.drive) ? x.drive : DEFAULT_LOOK.drive, walk: isMarker(x?.walk) ? x.walk : DEFAULT_LOOK.walk, trail: typeof x?.trail === 'boolean' ? x.trail : DEFAULT_LOOK.trail };
 }
+/**
+ * Which picture to show, and how far to turn it. Every marker is drawn from a set of directions seen at
+ * a slant; `bearing` is the way the map is turned, so the picture always matches the screen, and the last
+ * few degrees are made up by turning a vehicle's picture (a person is never tilted). No direction yet:
+ * a friendly three-quarter view. `turn` is measured on the map, so it stays right while the map turns.
+ */
+export function spriteOf(m: Exclude<MarkerId, 'dot'>, heading: number | null, bearing: number, stride: 0 | 1 | 2 = 0): { n: number; turn: number } {
+  const walks = onFoot(m), step = walks ? 45 : 22.5, count = 360 / step;
+  const h = heading ?? bearing + (walks ? 135 : 45);
+  const k = ((Math.round((h - bearing) / step) % count) + count) % count;
+  const turn = ((((h - k * step) % 360) + 540) % 360) - 180;
+  return walks ? { n: k * 3 + stride, turn: 0 } : { n: k, turn };
+}
+/** How much of the trail to draw: about the same length on the screen at every zoom, in real metres. */
+export const trailMetres = (zoom: number, lat: number): number => Math.min(450, Math.max(30, (120 * 78_271.5 * Math.cos((lat * Math.PI) / 180)) / 2 ** zoom));
+
 export const markerFor = (look: MapLook, activity?: 'walk' | null): MarkerId => (activity === 'walk' ? look.walk : look.drive);
 
 export interface Fix { t: number; lat: number; lon: number; speed: number | null; heading: number | null; acc: number | null }

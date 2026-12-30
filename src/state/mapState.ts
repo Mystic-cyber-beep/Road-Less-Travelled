@@ -1,3 +1,4 @@
+import { useSyncExternalStore } from 'react';
 import { LonLat } from '../core/geo';
 import { kvSet } from '../data/db';
 
@@ -16,3 +17,15 @@ export function rememberView() {
   if (saveTimer) clearTimeout(saveTimer);
   saveTimer = setTimeout(() => kvSet('mapView', { center: mapState.center, zoom: mapState.zoom }).catch(() => {}), 2000);
 }
+
+/** How the map is being looked at, in coarse steps, for the markers standing on it. */
+let eye = { zoom: 15, bearing: 0 };
+const watchers = new Set<() => void>();
+export function setEye(zoom: number, bearing: number) {
+  const n = { zoom: Math.round(zoom), bearing: Math.round(bearing / 5) * 5 };
+  if (n.zoom === eye.zoom && n.bearing === eye.bearing) return;
+  eye = n;
+  watchers.forEach((f) => f());
+}
+const getEye = () => eye;
+export const useEye = () => useSyncExternalStore((f) => { watchers.add(f); return () => { watchers.delete(f); }; }, getEye, getEye);

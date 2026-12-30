@@ -1,28 +1,62 @@
 import { Images, Layer, useCurrentPosition } from '@maplibre/maplibre-react-native';
 import { MapSource } from './MapSource';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { AccessibilityInfo } from 'react-native';
+import { AccessibilityInfo, AppState } from 'react-native';
 import { LonLat } from '../core/geo';
 import { LiveMember, LiveSession, memberLine, visible } from '../core/live';
-import { MarkerId, Motion, accuracyRing, fadingTrail, markerFor, onFoot, stepMotion, travelMarker } from '../core/vehicleMarkers';
+import { MarkerId, Motion, accuracyRing, fadingTrail, markerFor, onFoot, spriteOf, stepMotion, trailMetres, travelMarker } from '../core/vehicleMarkers';
+import { ART, STEPS } from '../data/markerArt';
+import { useEye } from '../state/mapState';
 import { useLive } from '../services/live';
 import { useLook } from '../services/mapLook';
 import { useApp } from '../state/store';
-import { WANDER_AMBER, useTheme } from '../theme';
+import { useTheme } from '../theme';
 
-/** Vehicles seen from above, pointing north (tools/markers). */
-export const MARKER_ART: Record<Exclude<MarkerId, 'dot'>, number> = {
-  car: require('../../assets/markers/car.png'), '4wd': require('../../assets/markers/fourwd.png'), motorbike: require('../../assets/markers/motorbike.png'),
-  campervan: require('../../assets/markers/campervan.png'), caravan: require('../../assets/markers/caravan.png'), truck: require('../../assets/markers/truck.png'),
-  bicycle: require('../../assets/markers/bicycle.png'), walk: require('../../assets/markers/walk.png'),
-  walkhat: require('../../assets/markers/walkhat.png'), walkumbrella: require('../../assets/markers/walkumbrella.png'), walkdog: require('../../assets/markers/walkdog.png'),
-};
-const IMAGES = { ...Object.fromEntries(Object.entries(MARKER_ART).map(([k, v]) => [`rlt-m-${k}`, v])), 'rlt-m-nib': require('../../assets/markers/nib.png') } as Record<string, number>;
-export const MarkerImages = () => <Images images={IMAGES} />;
+type Drawn = Exclude<MarkerId, 'dot'>;
+const artOf = (m: Drawn) => ART[m === '4wd' ? 'fourwd' : m];
+/** The picture for lists and choices: a three-quarter view. */
+export const markerPicture = (m: Drawn): number => artOf(m)[spriteOf(m, null, 0).n];
+const imageName = (m: Drawn, n: number) => `rlt-m-${m}-${n}`;
+const SETS = new globalThis.Map<Drawn, Record<string, number>>();
+const setOf = (m: Drawn) => { let x = SETS.get(m); if (!x) { x = Object.fromEntries(artOf(m).map((v, n) => [imageName(m, n), v])); SETS.set(m, x); } return x; };
+const COMMON = { 'rlt-m-nib': require('../../assets/markers/nib.png') as number, 'rlt-m-steps': STEPS };
+/** Only the markers in use are loaded: yours for driving and walking, and those of people sharing with you. */
+export function MarkerImages({ sessions }: { sessions: LiveSession[] }) {
+  const look = useLook();
+  const ids = [...new Set<MarkerId>([look.drive, look.walk, ...sessions.flatMap((s) => s.members.map((m) => m.marker))])].filter((m): m is Drawn => m !== 'dot').sort();
+  return <><Images images={COMMON} />{ids.map((m) => <Images key={m} images={setOf(m)} />)}</>;
+}
+
+/** Left foot, right foot, while somebody on foot is moving and the map is really being looked at. */
+function useStride(on: boolean): 0 | 1 | 2 {
+  const [n, setN] = useState(false);
+  const [front, setFront] = useState(AppState.currentState !== 'background');
+  useEffect(() => { const s = AppState.addEventListener('change', (x) => setFront(x === 'active')); return () => s.remove(); }, []);
+  useEffect(() => {
+    if (!on || !front) return;
+    const timer = setInterval(() => setN((x) => !x), 420);
+    return () => clearInterval(timer);
+  }, [on, front]);
+  return !on ? 0 : n ? 1 : 2;
+}
+/** The phone's "reduce motion" setting. */
+function useStill(): boolean {
+  const [still, setStill] = useState(false);
+  useEffect(() => {
+    let on = true;
+    AccessibilityInfo.isReduceMotionEnabled().then((v) => { if (on) setStill(v); }).catch(() => {});
+    const sub = AccessibilityInfo.addEventListener('reduceMotionChanged', setStill);
+    return () => { on = false; sub.remove(); };
+  }, []);
+  return still;
+}
 
 const z = (...stops: number[]) => ['interpolate', ['linear'], ['zoom'], ...stops] as any;
 const DISC = z(7, 6, 10, 9, 13, 16, 17, 19);
-const GLYPH = z(10, 0.45, 13, 0.76, 17, 0.9);
+const FAR = 10; // zoomed out past this, everyone is a small dot
+const SIZE = z(10, 0.55, 13, 0.8, 16, 1, 18, 1.15);
+const isDot = ['==', ['get', 'icon'], ''] as any;
+const DOTS = [0.01, 2.6];
 const NIB_AT = z(10, 0.6, 13, 1, 17, 1.15);
 const emptyFC: GeoJSON.FeatureCollection = { type: 'FeatureCollection', features: [] };
 
@@ -41,7 +75,7 @@ function useGlide(to: LonLat | null, still: boolean): LonLat | null {
   return p;
 }
 
-/** You: the chosen vehicle turning with your direction, how sure the GPS is, and a short fading trail. */
+/** You: the chosen miniature facing your direction, how sure the GPS is, and puffs or footsteps along the road just travelled. */
 export function MeMarker() {
   const t = useTheme();
   const look = useLook();
@@ -52,13 +86,8 @@ export function MeMarker() {
   const track = useApp((s) => (s.recording ? s.live.track : null));
   const pos = useCurrentPosition();
   const motion = useRef<Motion | null>(null);
-  const [still, setStill] = useState(false); // the phone's "reduce motion" setting
-  useEffect(() => {
-    let on = true;
-    AccessibilityInfo.isReduceMotionEnabled().then((v) => { if (on) setStill(v); }).catch(() => {});
-    const sub = AccessibilityInfo.addEventListener('reduceMotionChanged', setStill);
-    return () => { on = false; sub.remove(); };
-  }, []);
+  const still = useStill();
+  const eye = useEye();
   const c = pos?.coords;
   const m = useMemo(() => {
     if (!pos || !c) return null;
@@ -72,39 +101,43 @@ export function MeMarker() {
   }, [pos]);
   const trail = useMemo((): GeoJSON.FeatureCollection => ({
     type: 'FeatureCollection',
-    features: !look.trail || !recording || !track ? [] : fadingTrail(track).map((x) => ({ type: 'Feature', properties: { o: x.o }, geometry: { type: 'LineString', coordinates: x.line } })),
-  }), [track, look.trail, recording]);
+    features: !look.trail || !recording || !track ? [] : fadingTrail(track, trailMetres(eye.zoom, track[track.length - 1]?.[1] ?? 0)).map((x) => ({ type: 'Feature', properties: { o: x.o, walk: activity === 'walk' ? 1 : 0, icon: 'rlt-m-steps' }, geometry: { type: 'LineString', coordinates: [...x.line].reverse() } })),
+  }), [track, look.trail, recording, activity, eye.zoom]);
   const sharing = live.sessions.some((s) => s.members.some((m) => m.me && m.sharing));
   const id = sharing && activity !== 'walk' ? travelMarker(look, live.travel) : markerFor(look, activity); // the same one they see
   const heading = m?.heading ?? null;
   const shown = useGlide(at, still);
+  const stride = useStride(onFoot(id) && !!m?.moving && !still);
+  const pic = id === 'dot' ? null : spriteOf(id, heading, eye.bearing, stride);
   // pictures and opacity both come from the point's own properties: with either fixed in the layer, the
   // Android emulator draws nothing at all (seen in two walkthroughs), so no layer here fixes them
   const point = useMemo((): GeoJSON.FeatureCollection => (!shown ? emptyFC : {
     type: 'FeatureCollection',
-    features: [{ type: 'Feature', geometry: { type: 'Point', coordinates: shown }, properties: { o: 1, color: me.color, icon: id === 'dot' ? '' : `rlt-m-${id}`, walk: onFoot(id) ? 1 : 0, turn: heading ?? 0, nib: heading == null ? '' : 'rlt-m-nib' } }],
-  }), [shown?.[0], shown?.[1], me.color, id, heading]);
+    features: [{ type: 'Feature', geometry: { type: 'Point', coordinates: shown }, properties: { o: 1, color: me.color, icon: id === 'dot' ? '' : imageName(id, pic!.n), walk: onFoot(id) ? 1 : 0, turn: pic?.turn ?? heading ?? 0, nib: id !== 'dot' || heading == null ? '' : 'rlt-m-nib' } }],
+  }), [shown?.[0], shown?.[1], me.color, id, heading, pic?.n, pic?.turn]);
   return (
     <>
       <MapSource id="rlt-me-trail" data={trail}>
-        <Layer id="rlt-me-trail-glow" type="line" minzoom={12} layout={{ 'line-join': 'round' }}
-          paint={{ 'line-color': WANDER_AMBER, 'line-opacity': ['*', ['get', 'o'], 0.45] as any, 'line-width': z(12, 6, 16, 16), 'line-blur': z(12, 3, 16, 7) }} />
-        <Layer id="rlt-me-trail-line" type="line" minzoom={12} layout={{ 'line-join': 'round' }}
-          paint={{ 'line-color': '#FFF3D6', 'line-opacity': ['get', 'o'] as any, 'line-width': z(12, 1.6, 16, 4) }} />
+        <Layer id="rlt-me-trail-edge" type="line" minzoom={12} filter={['==', ['get', 'walk'], 0] as any} layout={{ 'line-cap': 'round' }}
+          paint={{ 'line-color': '#6F675A', 'line-opacity': ['get', 'o'] as any, 'line-width': 7.5, 'line-dasharray': [0.01, 2.08] }} />
+        <Layer id="rlt-me-trail-line" type="line" minzoom={12} filter={['==', ['get', 'walk'], 0] as any} layout={{ 'line-cap': 'round' }}
+          paint={{ 'line-color': '#FFFFFF', 'line-opacity': ['get', 'o'] as any, 'line-width': 6, 'line-dasharray': DOTS }} />
+        <Layer id="rlt-me-steps" type="symbol" minzoom={13} filter={['==', ['get', 'walk'], 1] as any}
+          layout={{ 'symbol-placement': 'line', 'symbol-spacing': 24, 'icon-image': ['get', 'icon'] as any, 'icon-size': 0.85, 'icon-allow-overlap': true, 'icon-ignore-placement': true }} paint={{ 'icon-opacity': ['get', 'o'] as any }} />
       </MapSource>
       <MapSource id="rlt-me-ring" data={ring}>
         <Layer id="rlt-me-ring-fill" type="fill" paint={{ 'fill-color': me.color, 'fill-opacity': 0.13 }} />
         <Layer id="rlt-me-ring-line" type="line" paint={{ 'line-color': me.color, 'line-opacity': 0.4, 'line-width': 1 }} />
       </MapSource>
       <MapSource id="rlt-me" data={point}>
-        <Layer id="rlt-me-shadow" type="circle" paint={{ 'circle-color': '#000', 'circle-opacity': 0.2, 'circle-blur': 0.6, 'circle-radius': z(7, 9, 10, 13, 13, 22, 17, 26), 'circle-pitch-alignment': 'map' }} />
+        <Layer id="rlt-me-far" type="circle" maxzoom={FAR} paint={{ 'circle-color': ['get', 'color'] as any, 'circle-opacity': ['get', 'o'] as any, 'circle-radius': DISC, 'circle-stroke-color': '#FFFFFF', 'circle-stroke-width': 2.5 }} />
         <Layer id="rlt-me-nib" type="symbol" filter={['!=', ['get', 'nib'], ''] as any}
           layout={{ 'icon-image': ['get', 'nib'] as any, 'icon-size': NIB_AT, 'icon-offset': [0, -21], 'icon-rotate': ['get', 'turn'] as any, 'icon-rotation-alignment': 'map', 'icon-allow-overlap': true, 'icon-ignore-placement': true }} paint={{ 'icon-opacity': ['get', 'o'] as any }} />
-        <Layer id="rlt-me-disc" type="circle" paint={{ 'circle-color': ['get', 'color'] as any, 'circle-radius': DISC, 'circle-stroke-color': '#FFFFFF', 'circle-stroke-width': 2.5 }} />
-        <Layer id="rlt-me-glyph" type="symbol" minzoom={10} filter={['all', ['!=', ['get', 'icon'], ''], ['==', ['get', 'walk'], 0]] as any}
-          layout={{ 'icon-image': ['get', 'icon'] as any, 'icon-size': GLYPH, 'icon-rotate': ['get', 'turn'] as any, 'icon-rotation-alignment': 'map', 'icon-allow-overlap': true, 'icon-ignore-placement': true }} paint={{ 'icon-opacity': ['get', 'o'] as any }} />
-        <Layer id="rlt-me-walk" type="symbol" minzoom={10} filter={['==', ['get', 'walk'], 1] as any}
-          layout={{ 'icon-image': ['get', 'icon'] as any, 'icon-size': GLYPH, 'icon-allow-overlap': true, 'icon-ignore-placement': true }} paint={{ 'icon-opacity': ['get', 'o'] as any }} />
+        <Layer id="rlt-me-disc" type="circle" minzoom={FAR} filter={isDot} paint={{ 'circle-color': ['get', 'color'] as any, 'circle-opacity': ['get', 'o'] as any, 'circle-radius': DISC, 'circle-stroke-color': '#FFFFFF', 'circle-stroke-width': 2.5 }} />
+        <Layer id="rlt-me-vehicle" type="symbol" minzoom={FAR} filter={['all', ['!=', ['get', 'icon'], ''], ['==', ['get', 'walk'], 0]] as any}
+          layout={{ 'icon-image': ['get', 'icon'] as any, 'icon-size': SIZE, 'icon-rotate': ['get', 'turn'] as any, 'icon-rotation-alignment': 'map', 'icon-allow-overlap': true, 'icon-ignore-placement': true }} paint={{ 'icon-opacity': ['get', 'o'] as any }} />
+        <Layer id="rlt-me-walk" type="symbol" minzoom={FAR} filter={['==', ['get', 'walk'], 1] as any}
+          layout={{ 'icon-image': ['get', 'icon'] as any, 'icon-size': SIZE, 'icon-offset': [0, -9], 'icon-rotation-alignment': 'viewport', 'icon-allow-overlap': true, 'icon-ignore-placement': true }} paint={{ 'icon-opacity': ['get', 'o'] as any }} />
       </MapSource>
     </>
   );
@@ -114,26 +147,30 @@ export function MeMarker() {
 export function PeopleLayers({ sessions, now, onPress }: { sessions: LiveSession[]; now: number; onPress?: (s: LiveSession, m: LiveMember) => void }) {
   const t = useTheme();
   const list = useMemo(() => sessions.flatMap((s) => visible(s, now).filter((m) => !m.me).map((m) => ({ s, m }))), [sessions, now]);
+  const eye = useEye();
+  const still = useStill();
+  const stride = useStride(!still && list.some(({ m }) => onFoot(m.marker) && m.pos!.moving && memberLine(m, now).fresh !== 'old'));
   const fc = useMemo((): GeoJSON.FeatureCollection => ({
     type: 'FeatureCollection',
     features: list.map(({ s, m }) => {
       const l = memberLine(m, now), old = l.fresh === 'old', p = m.pos!;
+      const pic = m.marker === 'dot' ? null : spriteOf(m.marker, p.heading, eye.bearing, p.moving && !old ? stride : 0);
       return {
         type: 'Feature', geometry: { type: 'Point', coordinates: [p.lon, p.lat] },
         properties: {
           key: `${s.id}|${m.id}`, color: m.color, name: m.name, line: `${l.state} · ${l.when}${l.rough ? '\nrough location' : ''}`, o: old ? 0.6 : 1,
-          icon: m.marker === 'dot' ? '' : `rlt-m-${m.marker}`, walk: onFoot(m.marker) ? 1 : 0, turn: p.heading ?? 0, nib: p.heading != null && !old && p.moving ? 'rlt-m-nib' : '',
+          icon: m.marker === 'dot' ? '' : imageName(m.marker, pic!.n), walk: onFoot(m.marker) ? 1 : 0, turn: pic?.turn ?? p.heading ?? 0, nib: m.marker === 'dot' && p.heading != null && !old && p.moving ? 'rlt-m-nib' : '',
         },
       };
     }),
-  }), [list, now]);
+  }), [list, now, eye.bearing, stride]);
   const rings = useMemo((): GeoJSON.FeatureCollection => ({
     type: 'FeatureCollection',
     features: list.flatMap(({ m }) => { const r = accuracyRing([m.pos!.lon, m.pos!.lat], m.pos!.acc); return r ? [{ type: 'Feature' as const, properties: { color: m.color }, geometry: { type: 'Polygon' as const, coordinates: [r] } }] : []; }),
   }), [list]);
   const trails = useMemo((): GeoJSON.FeatureCollection => ({
     type: 'FeatureCollection',
-    features: list.filter(({ m }) => m.pos!.trail.length > 1).map(({ m }) => ({ type: 'Feature', properties: { color: m.color }, geometry: { type: 'LineString', coordinates: m.pos!.trail } })),
+    features: list.filter(({ m }) => m.pos!.trail.length > 1).map(({ m }) => ({ type: 'Feature', properties: { color: m.color, o: memberLine(m, now).fresh === 'old' ? 0.35 : 0.8, walk: onFoot(m.marker) ? 1 : 0, icon: 'rlt-m-steps' }, geometry: { type: 'LineString', coordinates: m.pos!.trail } })),
   }), [list]);
   const meets = useMemo((): GeoJSON.FeatureCollection => ({
     type: 'FeatureCollection',
@@ -143,7 +180,9 @@ export function PeopleLayers({ sessions, now, onPress }: { sessions: LiveSession
   return (
     <>
       <MapSource id="rlt-people-trails" data={trails}>
-        <Layer id="rlt-people-trail" type="line" minzoom={11} layout={{ 'line-cap': 'round', 'line-join': 'round' }} paint={{ 'line-color': ['get', 'color'] as any, 'line-opacity': 0.45, 'line-width': 4, 'line-dasharray': [0.4, 1.8] }} />
+        <Layer id="rlt-people-trail" type="line" minzoom={11} filter={['==', ['get', 'walk'], 0] as any} layout={{ 'line-cap': 'round' }} paint={{ 'line-color': ['get', 'color'] as any, 'line-opacity': ['get', 'o'] as any, 'line-width': 5, 'line-dasharray': DOTS }} />
+        <Layer id="rlt-people-steps" type="symbol" minzoom={13} filter={['==', ['get', 'walk'], 1] as any}
+          layout={{ 'symbol-placement': 'line', 'symbol-spacing': 24, 'icon-image': ['get', 'icon'] as any, 'icon-size': 0.85, 'icon-allow-overlap': true, 'icon-ignore-placement': true }} paint={{ 'icon-opacity': ['get', 'o'] as any }} />
       </MapSource>
       <MapSource id="rlt-people-rings" data={rings}>
         <Layer id="rlt-people-ring" type="fill" paint={{ 'fill-color': ['get', 'color'] as any, 'fill-opacity': 0.13 }} />
@@ -160,19 +199,20 @@ export function PeopleLayers({ sessions, now, onPress }: { sessions: LiveSession
           const hit = list.find((x) => `${x.s.id}|${x.m.id}` === key);
           if (hit) onPress?.(hit.s, hit.m);
         }}>
+        <Layer id="rlt-people-far" type="circle" maxzoom={FAR} paint={{ 'circle-color': ['get', 'color'] as any, 'circle-opacity': ['get', 'o'] as any, 'circle-radius': DISC, 'circle-stroke-color': '#FFFFFF', 'circle-stroke-width': 2.5 }} />
         <Layer id="rlt-people-nib" type="symbol" filter={['!=', ['get', 'nib'], ''] as any}
           layout={{ 'icon-image': ['get', 'nib'] as any, 'icon-size': NIB_AT, 'icon-offset': [0, -21], 'icon-rotate': ['get', 'turn'] as any, 'icon-rotation-alignment': 'map', 'icon-allow-overlap': true, 'icon-ignore-placement': true }} paint={{ 'icon-opacity': ['get', 'o'] as any }} />
-        <Layer id="rlt-people-disc" type="circle" paint={{ 'circle-color': ['get', 'color'] as any, 'circle-opacity': ['get', 'o'] as any, 'circle-radius': DISC, 'circle-stroke-color': '#FFFFFF', 'circle-stroke-width': 2.5 }} />
-        <Layer id="rlt-people-glyph" type="symbol" minzoom={10} filter={['all', ['!=', ['get', 'icon'], ''], ['==', ['get', 'walk'], 0]] as any}
-          layout={{ 'icon-image': ['get', 'icon'] as any, 'icon-size': GLYPH, 'icon-rotate': ['get', 'turn'] as any, 'icon-rotation-alignment': 'map', 'icon-allow-overlap': true, 'icon-ignore-placement': true }} paint={{ 'icon-opacity': ['get', 'o'] as any }} />
-        <Layer id="rlt-people-walk" type="symbol" minzoom={10} filter={['==', ['get', 'walk'], 1] as any}
-          layout={{ 'icon-image': ['get', 'icon'] as any, 'icon-size': GLYPH, 'icon-allow-overlap': true, 'icon-ignore-placement': true }} paint={{ 'icon-opacity': ['get', 'o'] as any }} />
+        <Layer id="rlt-people-disc" type="circle" minzoom={FAR} filter={isDot} paint={{ 'circle-color': ['get', 'color'] as any, 'circle-opacity': ['get', 'o'] as any, 'circle-radius': DISC, 'circle-stroke-color': '#FFFFFF', 'circle-stroke-width': 2.5 }} />
+        <Layer id="rlt-people-vehicle" type="symbol" minzoom={FAR} filter={['all', ['!=', ['get', 'icon'], ''], ['==', ['get', 'walk'], 0]] as any}
+          layout={{ 'icon-image': ['get', 'icon'] as any, 'icon-size': SIZE, 'icon-rotate': ['get', 'turn'] as any, 'icon-rotation-alignment': 'map', 'icon-allow-overlap': true, 'icon-ignore-placement': true }} paint={{ 'icon-opacity': ['get', 'o'] as any }} />
+        <Layer id="rlt-people-walk" type="symbol" minzoom={FAR} filter={['==', ['get', 'walk'], 1] as any}
+          layout={{ 'icon-image': ['get', 'icon'] as any, 'icon-size': SIZE, 'icon-offset': [0, -9], 'icon-rotation-alignment': 'viewport', 'icon-allow-overlap': true, 'icon-ignore-placement': true }} paint={{ 'icon-opacity': ['get', 'o'] as any }} />
         {/* names collapse zoomed out; how old it is appears closer in */}
         <Layer id="rlt-people-name" type="symbol" minzoom={8} maxzoom={12}
-          layout={{ 'text-field': ['get', 'name'] as any, 'text-font': ['Noto Sans Bold'], 'text-size': 12.5, 'text-anchor': 'top', 'text-offset': [0, 1.3], 'text-optional': true }}
+          layout={{ 'text-field': ['get', 'name'] as any, 'text-font': ['Noto Sans Bold'], 'text-size': 12.5, 'text-anchor': 'top', 'text-offset': [0, 1.7], 'text-optional': true }}
           paint={{ 'text-color': t.text, 'text-halo-color': halo, 'text-halo-width': 2, 'text-opacity': ['get', 'o'] as any }} />
         <Layer id="rlt-people-label" type="symbol" minzoom={12}
-          layout={{ 'text-field': ['format', ['get', 'name'], { 'font-scale': 1 }, '\n', {}, ['get', 'line'], { 'font-scale': 0.85 }] as any, 'text-font': ['Noto Sans Bold'], 'text-size': 13.5, 'text-anchor': 'top', 'text-offset': [0, 1.65], 'text-max-width': 16, 'text-optional': true }}
+          layout={{ 'text-field': ['format', ['get', 'name'], { 'font-scale': 1 }, '\n', {}, ['get', 'line'], { 'font-scale': 0.85 }] as any, 'text-font': ['Noto Sans Bold'], 'text-size': 13.5, 'text-anchor': 'top', 'text-offset': [0, 2.1], 'text-max-width': 16, 'text-optional': true }}
           paint={{ 'text-color': t.text, 'text-halo-color': halo, 'text-halo-width': 2, 'text-opacity': ['get', 'o'] as any }} />
       </MapSource>
     </>

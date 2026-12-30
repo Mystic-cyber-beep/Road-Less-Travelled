@@ -11,7 +11,7 @@ import { MarkerImages, MeMarker, PeopleLayers } from './MapPeople';
 import { useExploredGeoJSON, useWalksGeoJSON } from '../hooks/useExplored';
 import { categoryOf } from '../services/discoveries';
 import { onMapIdle } from '../services/roadPrefetch';
-import { mapState, rememberView } from '../state/mapState';
+import { mapState, rememberView, setEye } from '../state/mapState';
 import { useApp } from '../state/store';
 import { MAP_STYLES, MAP_STYLE_FALLBACK, UNEXPLORED_GREEN, WANDER_AMBER, useTheme } from '../theme';
 
@@ -145,6 +145,7 @@ export const ExploreMap = forwardRef<ExploreMapHandle, Props>(function ExploreMa
         mapState.center = e.nativeEvent.center as LonLat;
         mapState.zoom = e.nativeEvent.zoom;
         mapState.bounds = e.nativeEvent.bounds as [number, number, number, number];
+        setEye(mapState.zoom, e.nativeEvent.bearing);
         rememberView();
         if (p.prefetchRoads !== false) onMapIdle(mapState.center, mapState.zoom, mapState.bounds);
         p.onRegionIdle?.(mapState.bounds, mapState.zoom);
@@ -352,7 +353,7 @@ export const ExploreMap = forwardRef<ExploreMapHandle, Props>(function ExploreMa
         </Marker>
       ) : null}
 
-      <MarkerImages />
+      <MarkerImages sessions={p.people?.sessions ?? NOBODY} />
       <PeopleLayers sessions={p.people?.sessions ?? NOBODY} now={p.people?.now ?? 0} onPress={p.people?.onPress} />
       <MeMarker />
     </Map>

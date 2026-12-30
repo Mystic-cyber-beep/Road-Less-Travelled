@@ -14,7 +14,7 @@ appId: app.roadlesstravelled
 - extendedWaitUntil: { visible: '.*even when the app is closed or not in use.*', timeout: 20000 }
 - takeScreenshot: 18-location-reason
 - tapOn: 'Skip for now|Start exploring'
-- extendedWaitUntil: { visible: 'Start recording', timeout: 60000 }
+- extendedWaitUntil: { visible: 'Explore', timeout: 60000 }
 - assertNotVisible: 'Feed'
 - assertNotVisible: 'Share live'
 - assertNotVisible: 'Community'

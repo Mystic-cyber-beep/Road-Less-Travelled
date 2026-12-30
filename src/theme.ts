@@ -112,17 +112,21 @@ const dark: Theme = {
 };
 
 /**
- * Optional colour palettes (Profile → Appearance, founder-approved 27 Dec). Forest is the brand and the
+ * Optional colour palettes (Profile → Appearance, founder-approved 27 Dec; the four brighter ones 30 Dec). Forest is the brand and the
  * default for everyone; the others recolour the same semantic tokens (header band, buttons, calls to
  * action, paper tones) and nothing else: the logo, type, layout, map road and purpose colours, recording
  * red and real photos stay as they are. Each palette has a light and a dark set (contrast tested).
  */
-export type PaletteId = 'forest' | 'coastal' | 'outback' | 'sunset';
+export type PaletteId = 'forest' | 'coastal' | 'outback' | 'sunset' | 'rainforest' | 'reef' | 'redearth' | 'goldenhour';
 export const PALETTES: { id: PaletteId; name: string; blurb: string }[] = [
   { id: 'forest', name: 'Forest', blurb: 'The original: forest, ivory and amber' },
   { id: 'coastal', name: 'Coastal', blurb: 'Ocean blue and sand' },
   { id: 'outback', name: 'Outback', blurb: 'Terracotta and warm gold' },
   { id: 'sunset', name: 'Sunset', blurb: 'Plum and burnt orange' },
+  { id: 'rainforest', name: 'Rainforest', blurb: 'Bright: fern green and gold' },
+  { id: 'reef', name: 'Reef', blurb: 'Bright: turquoise and coral' },
+  { id: 'redearth', name: 'Red Earth', blurb: 'Bright: ochre and gold' },
+  { id: 'goldenhour', name: 'Golden Hour', blurb: 'Bright: pink, violet and gold' },
 ];
 
 const VARIANTS: Record<Exclude<PaletteId, 'forest'>, { light: Partial<Theme>; dark: Partial<Theme> }> = {
@@ -149,6 +153,22 @@ const VARIANTS: Record<Exclude<PaletteId, 'forest'>, { light: Partial<Theme>; da
     dark: { bg: '#160F15', card: '#21161F', cardAlt: '#2C1E29', text: '#F2EAF0', muted: '#B3A2AE', tabInactive: '#E2D5DE', border: '#382634',
       primary: '#C9A3C0', primaryText: '#21101C', accent: '#EC8048', paper: '#21101C', contour: '#7E6577', header: '#21101C', headerText: '#F7F0EC',
       headerMuted: '#C7B3C1', cta: '#EC8048', ctaText: '#21101C', accentText: '#F2955F', sage: '#B89AB0', overlay: 'rgba(33,22,31,0.95)' },
+  },
+  rainforest: {
+    light: { bg: '#EFF7EA', card: '#FFFFFF', cardAlt: '#D5EBCB', text: '#143524', muted: '#3F6350', tabInactive: '#2C5240', border: '#C3DEB8', primary: '#0F7A4B', primaryText: '#FFFFFF', accent: '#FFC233', paper: '#DDF0D2', contour: '#5E9A78', header: '#0F7A4B', headerText: '#FFFFFF', headerMuted: '#EAF9E3', cta: '#FFC233', ctaText: '#2B1F00', accentText: '#7A5200', sage: '#8CCB9F', shadow: '#0C2A1C' },
+    dark: { bg: '#0C2A1C', card: '#15402B', cardAlt: '#1F5539', text: '#F0FAEC', muted: '#B2D3BF', tabInactive: '#DCF0E2', border: '#2A6646', primary: '#5FD394', primaryText: '#06251A', accent: '#FFC94D', paper: '#1B4A31', contour: '#5FA57F', header: '#0F6B43', headerText: '#FFFFFF', headerMuted: '#DDF3E4', cta: '#FFC94D', ctaText: '#2B1F00', accentText: '#FFD471', sage: '#8CCB9F', overlay: 'rgba(21,64,43,0.95)' },
+  },
+  reef: {
+    light: { bg: '#EAF8F8', card: '#FFFFFF', cardAlt: '#C9ECEC', text: '#0B3440', muted: '#3A616B', tabInactive: '#28505B', border: '#B7DEDF', primary: '#007C89', primaryText: '#FFFFFF', accent: '#FF7A59', paper: '#D6F0EC', contour: '#5A9DA6', header: '#007C89', headerText: '#FFFFFF', headerMuted: '#EFFCFC', cta: '#FF7A59', ctaText: '#33100A', accentText: '#A93A1C', sage: '#7FCFD3', shadow: '#06303B' },
+    dark: { bg: '#06303B', card: '#0D4552', cardAlt: '#145A69', text: '#EAFBFB', muted: '#A9D3D9', tabInactive: '#D6F0F2', border: '#1C6A79', primary: '#4FD6DC', primaryText: '#04262E', accent: '#FF8C6E', paper: '#0F4C58', contour: '#4E9DA9', header: '#00707C', headerText: '#FFFFFF', headerMuted: '#DDF6F7', cta: '#FF8C6E', ctaText: '#33100A', accentText: '#FFAE97', sage: '#7FCFD3', overlay: 'rgba(13,69,82,0.95)' },
+  },
+  redearth: {
+    light: { bg: '#FFF3E6', card: '#FFFFFF', cardAlt: '#FFDDBF', text: '#43200F', muted: '#77503B', tabInactive: '#5F3B28', border: '#F2CDAE', primary: '#C2441C', primaryText: '#FFFFFF', accent: '#FFC233', paper: '#FFE6CC', contour: '#B98563', header: '#C2441C', headerText: '#FFFFFF', headerMuted: '#FFF6EE', cta: '#FFC233', ctaText: '#3A1D00', accentText: '#8A5000', sage: '#F0B48A', shadow: '#3A190D' },
+    dark: { bg: '#3A190D', card: '#532616', cardAlt: '#6B3520', text: '#FFF1E4', muted: '#E3BFA9', tabInactive: '#F7E0D1', border: '#7D4229', primary: '#FF9A66', primaryText: '#371507', accent: '#FFC94D', paper: '#5A2A18', contour: '#B4775A', header: '#AE3B16', headerText: '#FFFFFF', headerMuted: '#FFEDE2', cta: '#FFC94D', ctaText: '#3A1D00', accentText: '#FFD471', sage: '#F0B48A', overlay: 'rgba(83,38,22,0.95)' },
+  },
+  goldenhour: {
+    light: { bg: '#FDF0F4', card: '#FFFFFF', cardAlt: '#F7D5E3', text: '#3B1238', muted: '#6F4A67', tabInactive: '#573353', border: '#EFC6D7', primary: '#A32A6E', primaryText: '#FFFFFF', accent: '#FFB52E', paper: '#FBE1EA', contour: '#B27F9C', header: '#A32A6E', headerText: '#FFFFFF', headerMuted: '#FDE6F0', cta: '#FFB52E', ctaText: '#3A1D00', accentText: '#8F4B00', sage: '#E3A6C6', shadow: '#2F1238' },
+    dark: { bg: '#2F1238', card: '#45204F', cardAlt: '#5B2F66', text: '#FDEFFA', muted: '#D9B9D8', tabInactive: '#F0DCEE', border: '#6E3C79', primary: '#F58BC0', primaryText: '#33092A', accent: '#FFC04D', paper: '#4A2555', contour: '#A573AC', header: '#8F2461', headerText: '#FFFFFF', headerMuted: '#FBDCEB', cta: '#FFC04D', ctaText: '#3A1D00', accentText: '#FFCF78', sage: '#E3A6C6', overlay: 'rgba(69,32,79,0.95)' },
   },
 };
 

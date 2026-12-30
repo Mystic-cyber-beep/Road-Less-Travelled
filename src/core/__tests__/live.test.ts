@@ -1,5 +1,5 @@
 import { LiveMember, LiveSession, aboutMinutes, ago, arriveWithin, cleanCode, goTo, hasArrived, iWalk, inviteText, leftLabel, memberLine, nearPrivate, readSessions, shareTrail, sharingWith, shouldSend, spotWarnings, visible } from '../live';
-import { DEFAULT_LOOK, TravelState, accuracyRing, fadingTrail, readLook, stepMotion, stepTravel, travelMarker } from '../vehicleMarkers';
+import { DEFAULT_LOOK, MARKERS, onFoot, TravelState, accuracyRing, fadingTrail, readLook, spriteOf, stepMotion, stepTravel, trailMetres, travelMarker } from '../vehicleMarkers';
 import { haversine, LonLat } from '../geo';
 import { googleMapsUrl } from '../router';
 
@@ -107,6 +107,28 @@ describe('the personal marker', () => {
     const m = stepMotion(stepMotion(null, f(0, 0)), f(3, 45));
     expect(m.moving).toBe(true);
     expect(m.heading).toBeGreaterThan(85); expect(m.heading).toBeLessThan(95);
+  });
+  test('the miniature faces the way you go on the screen, however the map is turned', () => {
+    for (const bearing of [0, 37, 180, 300]) for (let h = 0; h < 360; h += 7) {
+      const v = spriteOf('convertible', h, bearing);
+      expect(v.n).toBeGreaterThanOrEqual(0); expect(v.n).toBeLessThan(16);
+      expect(((v.n * 22.5 + v.turn - h) % 360 + 360) % 360).toBeCloseTo(0, 5); // picture + turn = the real direction
+      const onScreen = ((v.n * 22.5 - (h - bearing)) % 360 + 540) % 360 - 180;
+      expect(Math.abs(onScreen)).toBeLessThanOrEqual(11.26); // and the slant drawn is the one seen
+      const w = spriteOf('walkhat', h, bearing, 2);
+      expect(w.turn).toBe(0); expect(w.n % 3).toBe(2); expect(w.n).toBeLessThan(24); // people never lean over
+    }
+    expect(spriteOf('car', null, 90).n).toBe(2); // no direction yet: the same friendly angle on any map
+  });
+  test('every marker has all its pictures', () => {
+    const { ART } = require('../../data/markerArt');
+    for (const m of MARKERS) if (m !== 'dot') expect(ART[m === '4wd' ? 'fourwd' : m]).toHaveLength(onFoot(m) ? 24 : 16);
+    expect(MARKERS).toEqual(expect.arrayContaining(['convertible', 'walkhat', 'walk', 'walkumbrella', 'walkdog', 'dot']));
+  });
+  test('the trail is about as long on the screen at every zoom, never more than 450 m', () => {
+    expect(trailMetres(17, -35)).toBeLessThan(trailMetres(15, -35));
+    expect(trailMetres(8, -35)).toBe(450);
+    expect(trailMetres(22, -35)).toBe(30);
   });
   test('the trail is only the recorded line, fades, and leaves gaps as gaps', () => {
     const tr = Array.from({ length: 60 }, (_, i) => at(i * 15)), out = fadingTrail(tr, 450, 6);

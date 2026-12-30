@@ -123,7 +123,6 @@ export function FeedSearch({ scope, crumbs, count, nodes, onChange, onBrowse }: 
     return () => clearTimeout(timer);
   }, [q, retry]);
   const local = useMemo(() => (q.trim() ? placeOptions(nodes, q, 6) : []), [q, nodes]);
-  const regions = useMemo(() => regionShortcuts(nodes), [nodes]);
   const choose = (s: FeedScope) => {
     Keyboard.dismiss(); // or it stays up over the posts
     onChange(s); setQ('');
@@ -179,23 +178,14 @@ export function FeedSearch({ scope, crumbs, count, nodes, onChange, onBrowse }: 
         <>
           <Row gap={6} style={{ marginHorizontal: 16 }}>
             <Ionicons name={scope.kind === 'all' ? 'earth' : scope.kind === 'nearby' ? 'navigate' : 'location'} size={16} color={t.primary} />
-            <T variant="small" style={{ flex: 1, fontWeight: '700', color: t.text }} numberOfLines={2}>{scope.kind === 'all' ? 'Worldwide' : crumbs.join(' › ')} · {count === 1 ? '1 post' : `${count} posts`}</T>
+            <T variant="small" style={{ flex: 1, fontWeight: '700', color: t.text }} numberOfLines={2}>{scope.kind === 'all' ? 'Everywhere' : crumbs.join(' › ')} · {count === 1 ? '1 post' : `${count} posts`}</T>
           </Row>
           <FlatList horizontal data={['all', 'nearby', ...recent.map((r) => `r:${scopeKey(r)}`), 'browse']} keyExtractor={(k) => k} showsHorizontalScrollIndicator={false}
             contentContainerStyle={{ gap: 8, paddingHorizontal: 16 }} keyboardShouldPersistTaps="handled"
-            renderItem={({ item }) => item === 'all' ? chip('Worldwide', scope.kind === 'all', () => onChange({ kind: 'all' }), 'earth')
+            renderItem={({ item }) => item === 'all' ? chip('Everywhere', scope.kind === 'all', () => onChange({ kind: 'all' }), 'earth')
               : item === 'nearby' ? chip('Nearby', scope.kind === 'nearby', () => onChange({ kind: 'nearby', km: scope.kind === 'nearby' ? scope.km : 50 }), 'navigate')
-              : item === 'browse' ? chip('Browse countries', false, onBrowse, 'list')
+              : item === 'browse' ? chip('My state or a region', false, onBrowse, 'list')
               : (() => { const r = recent.find((x) => `r:${scopeKey(x)}` === item)!; return chip(r.name, placeKey === scopeKey(r), () => choose(r), 'time-outline', `Recent: ${r.name}, ${r.sub}`); })()} />
-          {regions.length ? (
-            <View style={{ gap: 6 }}>
-              <T variant="eyebrow" style={{ marginHorizontal: 16 }}>Regions with posts</T>
-              <FlatList horizontal data={regions} keyExtractor={(n) => n.key} showsHorizontalScrollIndicator={false}
-                contentContainerStyle={{ gap: 8, paddingHorizontal: 16 }} keyboardShouldPersistTaps="handled"
-                renderItem={({ item: n }) => chip(`${n.name} · ${n.count}`, scopeKey(scope) === n.key, () => onChange(scopeFromKey(n.key)), n.level === 'country' ? 'flag-outline' : 'map-outline',
-                  `Region: ${n.name}, ${n.count === 1 ? '1 post' : `${n.count} posts`}`)} />
-            </View>
-          ) : null}
         </>
       )}
     </View>

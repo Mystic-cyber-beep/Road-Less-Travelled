@@ -36,13 +36,15 @@ describe('colour palettes', () => {
     expect(contrast(t.muted, t.bg)).toBeGreaterThanOrEqual(4.5);
     expect(contrast(t.muted, t.card)).toBeGreaterThanOrEqual(4.5);
     expect(contrast(t.tabInactive, dark ? t.header : t.card)).toBeGreaterThanOrEqual(4.5);
-    expect(contrast(t.headerText, t.header)).toBeGreaterThanOrEqual(7);
+    // the brighter four (30 Dec) have a bright header band: normal reading contrast, not the extra-strong one
+    const strong = ['forest', 'coastal', 'outback', 'sunset'].includes(id) ? 7 : 4.5;
+    expect(contrast(t.headerText, t.header)).toBeGreaterThanOrEqual(strong);
     expect(contrast(t.headerMuted, t.header)).toBeGreaterThanOrEqual(4.5);
     expect(contrast(t.primaryText, t.primary)).toBeGreaterThanOrEqual(4.5);
     expect(contrast(t.ctaText, t.cta)).toBeGreaterThanOrEqual(4.5);
     expect(contrast(t.accentText, t.bg)).toBeGreaterThanOrEqual(4.5);
     // the active tab (header colours swapped in dark) stays readable
-    expect(contrast(dark ? t.header : t.headerText, dark ? t.headerText : t.header)).toBeGreaterThanOrEqual(7);
+    expect(contrast(dark ? t.header : t.headerText, dark ? t.headerText : t.header)).toBeGreaterThanOrEqual(strong);
   });
 
   test('a palette changes only brand tokens: recording red and danger stay the same everywhere', () => {

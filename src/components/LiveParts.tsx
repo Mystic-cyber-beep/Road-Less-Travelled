@@ -15,7 +15,7 @@ import { useLiveKeeper, useNow } from '../services/liveUi';
 import { mapState } from '../state/mapState';
 import { toast, useApp } from '../state/store';
 import { cardShadow, fmtKm, fmtShort, radius, useTheme } from '../theme';
-import { MARKER_ART } from './MapPeople';
+import { markerPicture } from './MapPeople';
 import { Sheet } from './PinButton';
 import { tabBarTop, TAB_BAR } from './tabBar';
 import { Button, Card, Chip, Input, Row, T, holdsButtons, rowWords } from './ui';
@@ -31,12 +31,17 @@ export const sessionTitle = (s: LiveSession) => {
 };
 export const said = (e: any) => Alert.alert('That didn’t work', liveProblem(e));
 
-/** The round coloured marker, as on the map. */
-export function MarkerBadge({ marker, color, size = 44 }: { marker: string; color: string; size?: number }) {
+/** The marker as on the map. `who`: with a small spot of the person's own colour, to tell people apart. */
+export function MarkerBadge({ marker, color, size = 44, who = true }: { marker: string; color: string; size?: number; who?: boolean }) {
   const id: MarkerId = isMarker(marker) ? marker : 'dot';
+  if (id === 'dot') {
+    return <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}><View style={{ width: size * 0.62, height: size * 0.62, borderRadius: size, backgroundColor: color, borderWidth: 2.5, borderColor: '#fff' }} /></View>;
+  }
+  const big = size * (onFoot(id) ? 1.45 : 1.25), out = (size - big) / 2; // the pictures have room around them for turning
   return (
-    <View style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: color, borderWidth: 2.5, borderColor: '#fff', alignItems: 'center', justifyContent: 'center' }}>
-      {id === 'dot' ? null : <Image source={MARKER_ART[id]} style={{ width: size * 0.68, height: size * 0.68 }} contentFit="contain" />}
+    <View style={{ width: size, height: size }}>
+      <Image source={markerPicture(id)} style={{ position: 'absolute', left: out, top: out, width: big, height: big }} contentFit="contain" />
+      {who ? <View style={{ position: 'absolute', right: 0, bottom: 0, width: 14, height: 14, borderRadius: 7, backgroundColor: color, borderWidth: 2, borderColor: '#fff' }} /> : null}
     </View>
   );
 }

@@ -17,7 +17,7 @@ export default function MapLookScreen() {
       {ids.map((m) => (
         <Pressable key={m} onPress={() => on(m)} accessibilityRole="button" accessibilityState={{ selected: value === m }} accessibilityLabel={MARKER_LABEL[m]}
           style={{ width: '30.5%', alignItems: 'center', gap: 8, paddingVertical: 14, paddingHorizontal: 4, borderRadius: radius.md, borderWidth: 2, borderColor: value === m ? t.primary : t.border, backgroundColor: value === m ? t.primary + '14' : t.card }}>
-          <MarkerBadge marker={m} color={color} size={52} />
+          <MarkerBadge marker={m} color={color} size={60} who={false} />
           <T style={{ fontSize: 13, fontWeight: '700' }} center numberOfLines={2}>{MARKER_LABEL[m]}</T>
         </Pressable>
       ))}
@@ -25,12 +25,12 @@ export default function MapLookScreen() {
   );
   return (
     <ScrollView style={{ flex: 1, backgroundColor: t.bg }} contentContainerStyle={{ padding: 16, paddingBottom: 32 }}>
-      <T>Your marker turns the way you’re heading and keeps still when you stop. People you share with see the same one.</T>
+      <T>Your marker faces the way you’re heading and keeps still when you stop. People you share with see the same one.</T>
       <Section title="When I drive">{grid(MARKERS.filter((m) => !onFoot(m)), look.drive, (m) => { setLook({ drive: m }).catch(() => {}); })}</Section>
       <Section title="When I walk">{grid([...WALKERS, 'dot'], look.walk, (m) => { setLook({ walk: m }).catch(() => {}); })}</Section>
       <Section title="Trail">
         <Card style={{ paddingVertical: 4 }}>
-          <ToggleRow icon="analytics" title="Fading trail behind me" subtitle="The last stretch you really drove, while recording" value={look.trail} onChange={(v) => { setLook({ trail: v }).catch(() => {}); }} />
+          <ToggleRow icon="analytics" title="Trail behind me" subtitle="Little puffs when you drive, footsteps when you walk, along the way you really went. While recording" value={look.trail} onChange={(v) => { setLook({ trail: v }).catch(() => {}); }} />
         </Card>
       </Section>
     </ScrollView>

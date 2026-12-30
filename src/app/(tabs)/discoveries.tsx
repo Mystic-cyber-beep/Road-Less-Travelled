@@ -23,6 +23,7 @@ import { FeedFilter } from '../../core/community';
 import { CommunityHeader, PostCard, useFeed } from '../../components/CommunityFeed';
 import { AdventureCard } from '../../components/AdventureCard';
 import { TierLine } from '../../components/TierLine';
+import { DiscoverChoices } from '../../components/DiscoverChoices';
 import { ThemedDays } from '../../components/ThemedDays';
 import { scenicPlaces } from '../../services/outings';
 import { Discovery, categoryOf, listDiscoveries } from '../../services/discoveries';
@@ -50,6 +51,7 @@ export default function Discoveries() {
   const [items, setItems] = useState<Discovery[]>([]);
   const [family, setFamily] = useState<any[]>([]);
   const [tab, setTab] = useState<Tab>('nearby');
+  const [browse, setBrowse] = useState(false); // the kinds, themed days and full list, when asked for
   const [showUnverified, setShowUnverified] = useState(false);
   useReports(); // a report hides the place here at once
   const params = useLocalSearchParams<{ tab?: Tab }>();
@@ -115,7 +117,7 @@ export default function Discoveries() {
   const nearShown = (showUnverified ? [...recommended, ...ofKind.filter((p) => verdictFor(p) === 'unverified')] : recommended).slice(0, 60);
   // one photo never leads two cards in the list: later cards fall back to another photo or the illustration
   const avoid = useMemo(() => photoClashes(nearShown, leadPhotoKey), [nearShown.map((p) => p.id).join(',')]);
-  const data: any[] = tab === 'nearby' ? nearShown : tab === 'community' ? posts : tab === 'wish' ? wish : tab === 'been' ? been : famItems;
+  const data: any[] = tab === 'nearby' ? (browse ? nearShown : []) : tab === 'community' ? posts : tab === 'wish' ? wish : tab === 'been' ? been : famItems;
 
   const addHere = async () => {
     const here = await getHere();
@@ -139,26 +141,11 @@ export default function Discoveries() {
         ListHeaderComponent={
           <View style={{ gap: 14 }}>
             <ScreenHeader eyebrow="Places worth the detour" title="Discoveries" seed={23}
-              subtitle={`${been.length} visited · ${wish.length} on your list`}
-              right={<Pressable onPress={() => router.dismissTo('/boards')} accessibilityRole="button" accessibilityLabel="My Pins: your boards of places to go"
-                style={{ flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: t.cta, borderRadius: radius.pill, paddingHorizontal: 14, height: 40, marginTop: 4 }}>
-                <Ionicons name="pin" size={17} color={t.ctaText} /><T style={{ color: t.ctaText, fontWeight: '800', fontSize: 15 }}>My Pins</T>
-              </Pressable>}>
+              subtitle={`${been.length} visited · ${wish.length} on your list`}>
               <View style={{ marginTop: 16 }}><Segmented<Tab> options={tabs} value={tab} onChange={setTab} /></View>
             </ScreenHeader>
             {tab === 'community' ? <CommunityHeader f={feedF} setF={setFeedF} /> : null}
-            {tab !== 'community' && tab !== 'wish' ? (
-              // the same three words as Home, so each has one name everywhere
-              <Row gap={8} style={{ marginHorizontal: 16, marginTop: 12, alignItems: 'stretch' }}>
-                {([['Find somewhere nearby', 'diamond', '/gem-nearby'], ['Scenic drives', 'car-sport', '/scenic-drives'], ['Plan an outing', 'time', '/plan']] as const).map(([label, icon, to]) => (
-                  <Pressable key={to} onPress={() => router.push(to)} accessibilityRole="button" accessibilityLabel={label}
-                    style={({ pressed }) => [{ flex: 1, alignItems: 'center', gap: 6, paddingVertical: 14, paddingHorizontal: 6, borderRadius: radius.md, backgroundColor: t.header }, pressed && { opacity: 0.85 }]}>
-                    <Ionicons name={icon} size={24} color={t.cta} />
-                    <T variant="small" center style={{ color: '#fff', fontWeight: '800' }}>{label}</T>
-                  </Pressable>
-                ))}
-              </Row>
-            ) : null}
+            {tab === 'nearby' ? <DiscoverChoices origin={origin?.p ?? null} open={browse} onOpen={() => setBrowse((v) => !v)} /> : null}
             {tab === 'wish' ? (
               <Pressable onPress={() => router.dismissTo('/boards')} accessibilityRole="button" style={{ marginHorizontal: 16, flexDirection: 'row', alignItems: 'center', gap: 10, padding: 12, borderRadius: radius.md, backgroundColor: t.card, borderWidth: 1, borderColor: t.cta }}>
                 <Ionicons name="pin" size={20} color={t.accent} />
@@ -166,7 +153,7 @@ export default function Discoveries() {
                 <Ionicons name="chevron-forward" size={18} color={t.muted} />
               </Pressable>
             ) : null}
-            {tab === 'nearby' ? (
+            {tab === 'nearby' && browse ? (
               <View style={{ gap: 10 }}>
                 <ThemedDays />
                 <FilterChips<'all' | 'hills' | PlaceKind> value={kind} onChange={setKind} options={[
@@ -193,7 +180,7 @@ export default function Discoveries() {
           </View>
         }
         ListEmptyComponent={
-          tab === 'community' ? (
+          tab === 'nearby' && !browse ? <View /> : tab === 'community' ? (
             <EmptyState motif="compass" title="No sample posts here" text="Try another area or kind of place." />
           ) : tab === 'nearby' ? (
             loadingNear || (origin && near == null) ? (
@@ -216,7 +203,7 @@ export default function Discoveries() {
         renderItem={({ item }) => ('adventure' in item ? <AdventureCard a={item.adventure} saved={item.saved} /> : 'sample' in item ? <PostCard post={item} /> : 'kind' in item && 'source' in item
           ? <PlaceCard p={item as Near} exact={!!origin?.exact} saved={savedNear.has(item.id)} avoid={avoid.get(item.id)} />
           : <DiscoveryCard d={item as Discovery} />)}
-        ListFooterComponent={tab === 'nearby' && nearShown.length ? <HiddenGemsNote /> : undefined}
+        ListFooterComponent={tab === 'nearby' && browse && nearShown.length ? <HiddenGemsNote /> : undefined}
       />
       <View style={{ position: 'absolute', bottom: clear - 2, right: 16 }}>
         <Button title="Save a place" icon="add-circle" size="sm" onPress={addHere} />

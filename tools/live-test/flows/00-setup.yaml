@@ -2,7 +2,7 @@ appId: app.roadlesstravelled
 ---
 - launchApp
 - runFlow: { when: { platform: Android, visible: '.*isn.t responding' }, commands: [{ tapOn: 'Wait' }] }
-- extendedWaitUntil: { visible: 'Let.s go|Share live|Plan an outing', timeout: 90000 }
+- extendedWaitUntil: { visible: 'Let.s go|Explore|Start recording', timeout: 90000 }
 - runFlow: warm-up.yaml
 - runFlow:
     when: { visible: 'Let.s go' }
@@ -15,6 +15,5 @@ appId: app.roadlesstravelled
       - tapOn: 'Next'
       - extendedWaitUntil: { visible: 'Skip for now|Start exploring', timeout: 20000 }
       - tapOn: 'Skip for now|Start exploring'
-- extendedWaitUntil: { visible: 'Share live', timeout: 60000 }
-- scrollUntilVisible: { element: 'Share live', direction: DOWN }
+- extendedWaitUntil: { visible: 'Explore', timeout: 60000 }
 - takeScreenshot: 00-home

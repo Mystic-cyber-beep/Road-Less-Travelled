@@ -9,7 +9,7 @@ appId: app.roadlesstravelled
 - extendedWaitUntil: { visible: 'History ready', timeout: 240000 }
 - stopApp
 - launchApp
-- extendedWaitUntil: { visible: 'Start recording|Start|Start adventure', timeout: 60000 }
+- runFlow: to-map.yaml
 - tapOn: { text: 'Start recording|Start|Start adventure', retryTapIfNoChange: false }
 - extendedWaitUntil: { visible: 'I.m driving', timeout: 30000 }
 - takeScreenshot: 11-who
@@ -29,7 +29,7 @@ appId: app.roadlesstravelled
 - openLink: 'roadlesstravelled:///'
 - openLink: 'roadlesstravelled:///'
 - openLink: 'roadlesstravelled:///'
-- extendedWaitUntil: { visible: 'Start recording|Start|Start adventure', timeout: 60000 }
+- runFlow: to-map.yaml
 - tapOn: { text: 'Start recording|Start|Start adventure', retryTapIfNoChange: false }
 - extendedWaitUntil: { visible: 'I.m driving', timeout: 30000 }
 - tapOn: { text: 'I.m driving', retryTapIfNoChange: false }
@@ -43,7 +43,7 @@ appId: app.roadlesstravelled
 - runFlow: finish.yaml
 - runFlow: { file: go.yaml, env: { LINK: 'roadlesstravelled://test-server?maps=8' } }
 - waitForAnimationToEnd: { timeout: 6000 }
-- extendedWaitUntil: { visible: 'Start recording|Start|Start adventure', timeout: 60000 }
+- runFlow: to-map.yaml
 - tapOn: { text: 'Start recording|Start|Start adventure', retryTapIfNoChange: false }
 - extendedWaitUntil: { visible: 'I.m driving', timeout: 30000 }
 - tapOn: { text: 'I.m driving', retryTapIfNoChange: false }
