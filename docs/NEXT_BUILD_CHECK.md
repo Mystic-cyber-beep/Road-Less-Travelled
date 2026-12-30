@@ -41,7 +41,7 @@ Leave out, as in 1.0.157, what isn't proven: `leave_out` "films come", direction
 |---|---|
 | The update keeps their trips, pins, boards, photos and settings, and the drive that was open | ✅ trips, 1.0.157 (Kara, 31 Dec); the rest ⏳ |
 | **Finish and Save answer at once**, more than 10 minutes into a drive, app open, Wandering on, dark map. Parked when pressing | ❌ on 1.0.157 |
-| If it is ever slow again: Profile, Help, problem report. It now says how long the app was held up during the drive, and by what | ⏳ |
+| If it is ever slow again: Profile, Help, "A trip didn’t record", then Problem report. It now says how long the app was held up during the drive, and by what | ⏳ |
 | **A walk from the front door**, phone in the hand, app closed: begins within about a minute; steps close to Samsung Health's | ❌ on 1.0.157 (began about halfway) |
 | A day about the house makes no walks; battery is no worse than usual | ⏳ |
 | A drive starts and stops by itself; kilometres and minutes match the car | 🟡 three started and stopped on 1.0.119; never measured |
