@@ -25,7 +25,7 @@ import { KeyboardScroll, KeyboardScrollHandle, revealOnFocus } from './KeyboardS
 import { Sky, useLook } from './Sky';
 import { stampLook } from './PostcardArt';
 import { PublicPlaceFinder } from './PublicPlaceFinder';
-import { CardMap, CardPhoto, CardWords, TripCardArt, tripCardHeight } from './TripCardArt';
+import { CardMap, CardPhoto, CardWords, MapFacts, TripCardArt, tripCardHeight } from './TripCardArt';
 import { useReduceMotion } from './TripMap';
 import { BigTitle, Button, T, ToggleRow } from './ui';
 
@@ -56,7 +56,7 @@ export function PostcardMaker({ journey, feed, find, lead: first }: { journey?: 
   const [photos, setPhotos] = useState<CardPhoto[]>([]), [place, setPlace] = useState<C.PostPlace | null>(null), [address, setAddress] = useState<PlaceAddress | undefined>();
   const [line, setLine] = useState(''), [lead, setLead] = useState<'photo' | 'map' | null>(first ?? null), [busy, setBusy] = useState(false), [finding, setFinding] = useState(!!find);
   const [promise, setPromise] = useState(false), [road, setRoad] = useState(true), [feature, setFeature] = useState<FeatureChoice>({ feature: false, rights: false });
-  const [mapReady, setMapReady] = useState(false), [taken, setTaken] = useState<number | null>(null), svg = useRef<Svg>(null), loaded = useRef(new Set<string>()), scroll = useRef<KeyboardScrollHandle>(null), drop = useRef(new Animated.Value(0)).current;
+  const [mapReady, setMapReady] = useState(false), [taken, setTaken] = useState<number | null>(null), svg = useRef<Svg>(null), loaded = useRef(new Set<string>()), facts = useRef<MapFacts | null>(null), scroll = useRef<KeyboardScrollHandle>(null), drop = useRef(new Animated.Value(0)).current;
 
   useEffect(() => { clearOld(); }, []);
   const openTrip = async (id: string, with_?: CardPhoto[]) => {
@@ -101,7 +101,10 @@ export function PostcardMaker({ journey, feed, find, lead: first }: { journey?: 
       for (let i = 0; i < 120 && !set(); i++) await new Promise((r) => setTimeout(r, 100));
       if (!set()) throw new Error('not ready');
       await new Promise((r) => setTimeout(r, 120));
-      await sendPicture(await makePicture(svg.current as unknown as Drawn, { height: H, laid: { width: LAID, height: (LAID * H) / CARD_W }, photo: photos.length > 0 }));
+      const file = await makePicture(svg.current as unknown as Drawn, { height: H, laid: { width: LAID, height: (LAID * H) / CARD_W }, photo: photos.length > 0 });
+      // the emulator's walkthrough finds home and both ends on the finished picture with this (tools/widget-host/postcard-check.sh)
+      if (process.env.EXPO_PUBLIC_SAMPLE_DATA === '1' && SHOW.testTools) console.log(`[postcard] ${JSON.stringify({ height: H, lead: side, ...facts.current, on: map?.way.flat().filter((_, i, a) => i % Math.ceil(a.length / 30) === 0) ?? [] })}`);
+      await sendPicture(file);
     } catch { toast('The postcard couldn’t be made. Please try again.', 'alert-circle'); } finally { setBusy(false); }
   };
   const sendWay = () => place && Share.share({ message: wayThere(place.name, place.lonlat) }).catch(() => {});
@@ -130,7 +133,7 @@ export function PostcardMaker({ journey, feed, find, lead: first }: { journey?: 
   const art = (w: number, live = true) => (
     <View style={{ width: w, height: (w * H) / CARD_W, borderRadius: 6, backgroundColor: '#FFFDF8', ...cardShadow(t), shadowOpacity: 0.3, elevation: 10 }}>
       <View style={{ width: LAID, height: (LAID * H) / CARD_W, transformOrigin: 'top left', transform: [{ scale: w / LAID }] }}>
-        <TripCardArt look={look} lead={side} words={words} map={map} photos={photos} width={LAID} drawing={live ? svg : undefined} onMap={() => setMapReady(true)} onPhoto={(u) => { loaded.current.add(u); }} onPhotoFailed={(u) => setPhotos((x) => x.filter((p) => p.uri !== u))} />
+        <TripCardArt look={look} lead={side} words={words} map={map} photos={photos} width={LAID} drawing={live ? svg : undefined} onMap={(m) => { facts.current = m; setMapReady(true); }} onPhoto={(u) => { loaded.current.add(u); }} onPhotoFailed={(u) => setPhotos((x) => x.filter((p) => p.uri !== u))} />
       </View>
     </View>
   );
@@ -210,7 +213,7 @@ export function PostcardMaker({ journey, feed, find, lead: first }: { journey?: 
         {nothing ? <View style={{ gap: 14, paddingTop: 30 }}><BigTitle max={44}>This one needs a photo</BigTitle><T>It was close to where you start from, so its map stays yours. Add a photo and it’s a postcard.</T><Button title="Add a photo" icon="image" kind="cta" size="lg" onPress={choose} /></View> : (
           <>
             <Animated.View accessible accessibilityRole="image" accessibilityLabel={says} style={[{ alignSelf: 'center' }, landing]}>{art(w)}</Animated.View>
-            <TextInput value={line} onChangeText={setLine} maxLength={70} placeholder="Write a line, if you like" placeholderTextColor={t.muted} accessibilityLabel="A line on the card, in handwriting" returnKeyType="done" {...revealOnFocus(scroll)}
+            <TextInput maxFontSizeMultiplier={1.25} value={line} onChangeText={setLine} maxLength={70} placeholder="Write a line, if you like" placeholderTextColor={t.muted} accessibilityLabel="A line on the card, in handwriting" returnKeyType="done" {...revealOnFocus(scroll)}
               style={{ fontFamily: HAND_FONT, fontSize: 28, color: t.text, minHeight: 58, borderBottomWidth: 2, borderColor: t.border, paddingVertical: 8 }} />
             <T variant="small">Only you have it until you send it.{whole?.way.length ? ' Where you started and finished, and home, are left off the map.' : ''}</T>
           </>

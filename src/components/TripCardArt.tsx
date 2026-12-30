@@ -2,7 +2,7 @@ import React, { Ref, useEffect, useId, useMemo, useState } from 'react';
 import Svg, { Circle, ClipPath, Defs, G, Image, Line, LinearGradient, Path, Rect, Stop, Text } from 'react-native-svg';
 import { LonLat } from '../core/geo';
 import { lookOf } from '../core/posterMap';
-import { CARD_W, MAP_CREDIT, MapSize, fitHand, fitName, onStamp, textWidth } from '../core/postcard';
+import { CARD_W, MAP_CREDIT, MapSize, StampView, fitHand, fitName, onStamp, textWidth } from '../core/postcard';
 import { clearView, drawnPath } from '../core/tripCard';
 import { Stamp, mapOf } from '../services/stamp';
 import { BIG_FONT, HAND_FONT } from '../theme';
@@ -16,7 +16,9 @@ import { INK, MapArt, PAPER_WHITE, PostmarkArt, StampLook } from './PostcardArt'
 export interface CardWords { /** "11 km" */ figure: string | null; /** under the figure, or under the name */ tail: string | null; name: string | null; line: string; /** null: when it was isn't known, so there is no postmark */ day: [string, string, string] | null; credit?: string | null }
 export interface CardMap { way: LonLat[][]; fresh: LonLat[][]; pin: { name: string; lonlat: LonLat } | null }
 export interface CardPhoto { uri: string; /** width over height */ ratio: number }
-interface Props { look: StampLook; lead: 'photo' | 'map'; words: CardWords; map: CardMap | null; photos: CardPhoto[]; width: number; drawing?: Ref<Svg>; onPhoto?: (uri: string) => void; onPhotoFailed?: (uri: string) => void; onMap?: () => void }
+/** Where the map sits on the picture and what it is drawn in: what a check of the finished picture needs to find a place on it. */
+export interface MapFacts { view: StampView; size: MapSize; x: number; y: number; fresh: string; faint: string; edge: string; land: string }
+interface Props { look: StampLook; lead: 'photo' | 'map'; words: CardWords; map: CardMap | null; photos: CardPhoto[]; width: number; drawing?: Ref<Svg>; onPhoto?: (uri: string) => void; onPhotoFailed?: (uri: string) => void; onMap?: (m: MapFacts | null) => void }
 
 const M = 36, W = CARD_W - M * 2, FOOT = 74;
 const shape = (p: CardPhoto) => Math.max(0.8, Math.min(1.78, p.ratio || 1.5)); // the whole photo, but for the very tall and the very wide
@@ -80,7 +82,7 @@ const clearOf = (lead: 'photo' | 'map', photo?: CardPhoto) => (lead === 'photo' 
 export function TripCardArt({ look, lead, words, map, photos, width, drawing, onPhoto, onPhotoFailed, onMap }: Props) {
   const uid = `tc${useId().replace(/[^\w]/g, '')}`; // two cards on a page must never share a name
   const sky = lookOf(look), H = tripCardHeight(lead, !!map, photos, !!words.line), first = photos[0], size: MapSize = PLAN[lead], got = useMap(map, size, clearOf(lead, first));
-  useEffect(() => { if (got !== undefined) onMap?.(); }, [got]);
+  useEffect(() => { if (got !== undefined) onMap?.(got ? { view: got.view, size, x: M, y: lead === 'map' ? M : H - PLAN.photo.h - FOOT, fresh: INKS[look].fresh, faint: INKS[look].faint, edge: INKS[look].edge, land: lookOf(look).land } : null); }, [got]);
   const plan = (id: string, x: number, y: number) => <G transform={`translate(${x} ${y})`}><Plan id={id} look={look} size={size} got={got} map={map} named round /></G>;
   const pic = (p: CardPhoto, id: string, x: number, y: number, w: number, h: number) => (
     <G key={id}>
