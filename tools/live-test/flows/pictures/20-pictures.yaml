@@ -33,7 +33,9 @@ appId: app.roadlesstravelled
 - tapOn: { text: 'Make the card smaller', optional: true }
 - waitForAnimationToEnd: { timeout: 15000 }
 - runFlow: { file: ../store/clean.yaml, env: { SHOT: P8-map } }
+- tapOn: { text: 'What the map shows.*', optional: true }
 - tapOn: { text: 'Wander', optional: true }
+- tapOn: { text: 'What the map shows.*', optional: true }
 - waitForAnimationToEnd: { timeout: 15000 }
 - runFlow: { file: ../store/clean.yaml, env: { SHOT: P9-wander } }
 # a day out, planned (looks places up, so last)

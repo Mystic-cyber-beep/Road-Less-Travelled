@@ -70,7 +70,7 @@ export function LiveStrip() {
     : on ? `${mine.some((x) => x.untilFinish) ? 'Until you finish' : leftLabel(until, now)}${s.mode === 'preview' ? ' · preview' : ''}`
     : `You’re not sharing · ${leftLabel(first!.endsAt, now)}`;
   return (
-    <View style={[{ position: 'absolute', left: TAB_BAR.side, right: TAB_BAR.side, bottom: tabBarTop(insets.bottom) + 8, height: 54, borderRadius: 27, backgroundColor: on ? t.header : t.card, borderWidth: on ? 0 : 1, borderColor: t.border, flexDirection: 'row', alignItems: 'center', paddingLeft: 18, paddingRight: 6, gap: 10 }, cardShadow(t)]}>
+    <View style={[{ position: 'absolute', left: TAB_BAR.side, right: TAB_BAR.side, bottom: tabBarTop(insets.bottom) + 8, height: 54, borderRadius: 18, backgroundColor: on ? t.header : t.card, borderWidth: on ? 0 : 1, borderColor: t.border, flexDirection: 'row', alignItems: 'center', paddingLeft: 18, paddingRight: 6, gap: 10 }, cardShadow(t)]}>
       <Pressable onPress={() => router.push(s.sessions.length === 1 ? { pathname: '/live/[id]', params: { id: first!.id } } : '/live')} accessibilityRole="button" accessibilityLabel={`${title}. ${sub}. Open`} style={{ flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
         <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: on ? (s.hidden || s.offline ? t.muted : '#4ADE80') : t.border }} />
         <View style={{ flex: 1, minWidth: 0 }}>
@@ -80,8 +80,8 @@ export function LiveStrip() {
       </Pressable>
       {on ? (
         <Pressable accessibilityRole="button" accessibilityLabel="Stop sharing" onPress={() => { Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {}); stopAll().then(() => toast('Stopped. Nobody can see where you are.', 'eye-off'), () => {}); }}
-          style={({ pressed }) => [{ height: 42, paddingHorizontal: 18, borderRadius: 21, backgroundColor: t.cta, alignItems: 'center', justifyContent: 'center' }, pressed && { opacity: 0.8 }]}>
-          <T color={t.ctaText} style={{ fontWeight: '800', fontSize: 15 }}>Stop</T>
+          style={({ pressed }) => [{ height: 42, paddingHorizontal: 18, borderRadius: 12, backgroundColor: t.headerText, alignItems: 'center', justifyContent: 'center' }, pressed && { opacity: 0.8 }]}>
+          <T color={t.header} style={{ fontWeight: '800', fontSize: 15 }}>Stop</T>
         </Pressable>
       ) : null}
     </View>

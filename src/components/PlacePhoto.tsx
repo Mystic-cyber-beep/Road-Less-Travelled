@@ -1,5 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
-import React, { useState } from 'react';
+import React, { ReactNode, useState } from 'react';
 import { Image } from 'expo-image';
 import { Linking, Pressable, View } from 'react-native';
 import { router } from 'expo-router';
@@ -15,7 +15,7 @@ import { T } from './ui';
  * A place's real, licensed photo with its credit; otherwise (no verified photo, offline, still
  * loading, or it failed to load) an illustration that's clearly labelled as one.
  */
-export function PlacePhoto({ place, width, height, onPress, onLongPress, onlyPhoto, radius = 0, avoid, noCount, compact, sub, generic }: { noCount?: boolean; place: Place; width: number; height: number; onPress?: () => void; onLongPress?: () => void; onlyPhoto?: boolean; radius?: number; avoid?: string | null;
+export function PlacePhoto({ place, width, height, onPress, onLongPress, onlyPhoto, radius = 0, avoid, noCount, compact, sub, generic, bareCredit, shade }: { /** drawn over the photo and under its credit */ shade?: ReactNode; /** a full-screen photo with its own shade: the credit is a plain line, in from the edge */ bareCredit?: boolean; noCount?: boolean; place: Place; width: number; height: number; onPress?: () => void; onLongPress?: () => void; onlyPhoto?: boolean; radius?: number; avoid?: string | null;
   /** no photo: a small branded name card instead of a big illustration (boards, lists) */
   compact?: boolean; sub?: string; generic?: boolean }) {
   const gallery = usePlaceGallery(place);
@@ -43,6 +43,7 @@ export function PlacePhoto({ place, width, height, onPress, onLongPress, onlyPho
           <SceneArt motif={art.motif} palette={art.palette} width={width} height={height} />
         )}
       </Pressable>
+      {show ? shade : null}
       {show && !noCount && gallery.length > 1 ? (
         <Pressable onPress={gallery0} hitSlop={10} accessibilityRole="button" accessibilityLabel={`See all ${gallery.length} photos`}
           style={{ position: 'absolute', right: 8, bottom: width < 200 ? 40 : 30, backgroundColor: '#0000008C', borderRadius: 10, paddingHorizontal: 8, paddingVertical: 4, flexDirection: 'row', alignItems: 'center', gap: 4 }}>
@@ -53,14 +54,14 @@ export function PlacePhoto({ place, width, height, onPress, onLongPress, onlyPho
       {show ? (
         <Pressable onPress={() => (photo.link ? Linking.openURL(photo.link) : open?.())} accessibilityRole="link"
           accessibilityLabel={`${photo.credit}.${photo.link ? ' Opens the photo’s page and licence.' : ''}`}
-          style={{ position: 'absolute', right: 0, bottom: 0, left: 0, backgroundColor: '#0000008C', paddingHorizontal: 10, paddingVertical: 4 }}>
-          <T numberOfLines={width < 200 ? 2 : 1} cap={1.5} style={{ color: '#fff', fontSize: width < 200 ? 9 : 10.5, fontWeight: '600' }}>
+          style={bareCredit ? { position: 'absolute', right: 20, bottom: 6, left: 20 } : { position: 'absolute', right: 0, bottom: 0, left: 0, backgroundColor: '#0000008C', paddingHorizontal: 10, paddingVertical: 4 }}>
+          <T numberOfLines={width < 200 ? 2 : 1} cap={1.5} style={bareCredit ? { color: '#fff', fontSize: 12, lineHeight: 16 } : { color: '#fff', fontSize: width < 200 ? 9 : 10.5, fontWeight: '600' }}>
             {width < 200 ? photo.short : photo.credit}
           </T>
         </Pressable>
       ) : (
         <View pointerEvents="none" style={{ position: 'absolute', right: 10, bottom: 8 }}>
-          <T cap={1.5} style={{ color: '#ffffffcc', fontSize: 10, fontWeight: '700' }}>ILLUSTRATION</T>
+          <T cap={1.5} style={{ color: '#ffffffcc', fontSize: 10, fontWeight: '700' }}>Illustration</T>
         </View>
       )}
     </View>
@@ -82,12 +83,12 @@ function CompactPlaceCard({ place, width, height, radius, sub, generic, onPress,
         <View style={{ width: 26, height: 26, borderRadius: 13, backgroundColor: k.color, alignItems: 'center', justifyContent: 'center' }}>
           <Ionicons name={k.icon as any} size={14} color="#fff" />
         </View>
-        <T cap={1.25} style={{ color: '#E8C46A', fontSize: 10.5, fontWeight: '800', letterSpacing: 0.6 }} numberOfLines={1}>{k.label.toUpperCase()}</T>
+        <T cap={1.25} style={{ color: '#E8C46A', fontSize: 10.5, fontWeight: '800' }} numberOfLines={1}>{k.label}</T>
       </View>
       <View style={{ gap: 2 }}>
         <T style={{ color: '#fff', fontFamily: 'Barlow_700Bold', fontSize: width < 200 ? 15 : 19, lineHeight: width < 200 ? 18 : 23 }} cap={1.2} numberOfLines={3}>{place.name ?? 'Saved place'}</T>
         {sub ? <T cap={1.25} style={{ color: '#D9D4C7', fontSize: 11 }} numberOfLines={1}>{sub}</T> : null}
-        <T cap={1.25} style={{ color: '#B9B4A8', fontSize: 9.5, fontWeight: '700' }}>NO PHOTO YET</T>
+        <T cap={1.25} style={{ color: '#B9B4A8', fontSize: 9.5, fontWeight: '700' }}>No photo yet</T>
       </View>
     </Pressable>
   );
