@@ -1,10 +1,11 @@
 import { Ionicons } from '@expo/vector-icons';
 import React, { ReactNode } from 'react';
 import { useFocusEffect } from 'expo-router';
-import { Pressable, ScrollView, useWindowDimensions, View } from 'react-native';
+import { Platform, Pressable, ScrollView, useWindowDimensions, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Purpose, PURPOSES } from '../core/purpose';
+import { segmentPlan } from '../core/segments';
 import { BarStyle, askStatusBar } from '../state/statusBar';
 import { radius, useTheme } from '../theme';
 import { Topo } from './art';
@@ -42,8 +43,8 @@ export function BrandLockup({ color, size = 34, tagline }: { color?: string; siz
 }
 
 /** The colour of the phone's own clock, signal and battery while this screen is showing (state/statusBar.ts). */
-export function useStatusBar(style: BarStyle) {
-  useFocusEffect(React.useCallback(() => askStatusBar(style), [style]));
+export function useStatusBar(style: BarStyle, footer?: BarStyle) {
+  useFocusEffect(React.useCallback(() => askStatusBar(style, footer), [style, footer]));
 }
 
 /** Status bar text that suits the theme (dark text on light screens): for screens without the forest header. */
@@ -88,28 +89,30 @@ export function ScreenHeader({ eyebrow, title, subtitle, right, seed = 3, childr
   );
 }
 
+/** Tabs in a rounded track. Every word shows, whatever the screen or text size (core/segments.ts). */
 export function Segmented<K extends string>({ options, value, onChange }: { options: { key: K; label: string; icon?: IconName; count?: number }[]; value: K; onChange: (k: K) => void }) {
   const t = useTheme();
-  // more than three: each tab as wide as its words, scrolling sideways (never cut-off labels)
-  const { width, fontScale } = useWindowDimensions();
-  const scroll = options.length > 3 || (options.length === 3 && Math.min(fontScale, 1.4) * 360 > width * 1.15);
-  // three that are too wide only because the text is large: without their icons they fit even a small phone
-  const tight = scroll && options.length === 3;
-  const bar = { flexDirection: 'row' as const, flexGrow: 1, backgroundColor: t.dark ? '#0B110E' : '#E3DAC6', borderRadius: radius.pill, padding: 4, gap: 4 };
-  const items = options.map((o) => {
+  const { width: screen, fontScale } = useWindowDimensions();
+  const [width, setWidth] = React.useState(screen - 40);
+  const words = options.map((o) => `${o.label}${o.count != null ? ` ${o.count}` : ''}`);
+  const plan = segmentPlan({ words, icons: options.some((o) => o.icon), width, scale: Math.min(fontScale, 1.4) });
+  const basis = plan.perRow < options.length ? (width - 8 - (plan.perRow - 1) * 4) / plan.perRow - 1 : undefined;
+  return (
+    <View onLayout={(e) => setWidth(Math.round(e.nativeEvent.layout.width))}
+      style={{ flexDirection: 'row', flexWrap: 'wrap', backgroundColor: t.dark ? t.bg : t.cardAlt, borderRadius: 28, padding: 4, gap: 4 }}>
+      {options.map((o, i) => {
         const on = o.key === value;
         return (
           <Pressable key={o.key} accessibilityRole="tab" accessibilityState={{ selected: on }} onPress={() => onChange(o.key)}
-            style={{ ...(tight ? { flexGrow: 1 } : scroll ? {} : { flex: 1 }), minHeight: 44, borderRadius: radius.pill, backgroundColor: on ? t.card : 'transparent', alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 6, paddingHorizontal: tight ? 10 : scroll ? 14 : 6,
+            style={{ flexGrow: 1, flexShrink: 1, ...(basis ? { flexBasis: basis } : {}), minHeight: 48, borderRadius: 24, backgroundColor: on ? t.card : 'transparent', alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 6, paddingHorizontal: plan.pad,
               ...(on ? { shadowColor: t.shadow, shadowOpacity: 0.12, shadowRadius: 4, shadowOffset: { width: 0, height: 1 }, elevation: 2 } : {}) }}>
-            {o.icon && !tight ? <Ionicons name={o.icon} size={15} color={on ? t.primary : t.muted} /> : null}
-            <T numberOfLines={1} cap={1.4} style={{ fontSize: 14, fontWeight: '700', color: on ? t.text : t.dark ? t.muted : '#5B5648' }}>{o.label}{o.count != null ? ` ${o.count}` : ''}</T>
+            {o.icon && plan.icons ? <Ionicons name={o.icon} size={15} color={on ? t.primary : t.tabInactive} /> : null}
+            <T cap={1.4} center style={{ fontSize: plan.font, fontWeight: '700', color: on ? t.text : t.tabInactive }}>{words[i]}</T>
           </Pressable>
         );
-      });
-  return scroll
-    ? <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ borderRadius: radius.pill }} contentContainerStyle={bar}>{items}</ScrollView>
-    : <View style={{ ...bar, flexGrow: 0 }}>{items}</View>;
+      })}
+    </View>
+  );
 }
 
 export function PurposePill({ purpose, guessed, onPress, small }: { purpose: Purpose; guessed?: boolean; onPress?: () => void; small?: boolean }) {
@@ -195,4 +198,12 @@ export function StatusShield() {
   const t = useTheme();
   const insets = useSafeAreaInsets();
   return <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, height: insets.top, backgroundColor: t.header, opacity: 0.98 }} />;
+}
+
+/** The strip behind Android's own buttons on screens that scroll to the bottom edge: always plain, so the buttons can be seen. */
+export function FooterShield() {
+  const t = useTheme();
+  const insets = useSafeAreaInsets();
+  if (Platform.OS === 'ios' || !insets.bottom) return null; // an iPhone colours its own line to suit
+  return <View pointerEvents="none" style={{ position: 'absolute', bottom: 0, left: 0, right: 0, height: insets.bottom, backgroundColor: t.bg }} />;
 }

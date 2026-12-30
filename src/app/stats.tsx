@@ -13,7 +13,7 @@ import React, { useCallback, useState } from 'react';
 import { ActivityIndicator, Modal, Pressable, ScrollView, View, useWindowDimensions } from 'react-native';
 import { router } from 'expo-router';
 import { Stamp, Topo } from '../components/art';
-import { BigStat, ScreenHeader, StatusShield, StatusTag } from '../components/brand';
+import { BigStat, ScreenHeader, FooterShield, StatusShield, StatusTag } from '../components/brand';
 import { Avatar, Button, Card, Chip, Input, Progress, Row, Section, T } from '../components/ui';
 import { ACHIEVEMENTS, Achievement, StatsSnapshot } from '../core/achievements';
 import { MILESTONES, level, patchOf, progressText } from '../core/passport';
@@ -256,6 +256,7 @@ export default function Stats() {
       </View>
     </ScrollView>
     <StatusShield />
+    <FooterShield />
     <PatchDetail a={open} snap={snap} unlockedAt={open ? unlockedAt[open.id] : undefined} onClose={() => setOpen(null)} />
     </View>
   );

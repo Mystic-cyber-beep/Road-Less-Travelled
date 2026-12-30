@@ -56,6 +56,7 @@ import { familyDiscoveries } from '../../services/sync';
 import { mapState } from '../../state/mapState';
 import { savePlaceForLater } from '../../services/placeActions';
 import { openDirections } from '../../services/navigation';
+import { useMapNight } from '../../services/mapStyle';
 import { store, toast, useApp } from '../../state/store';
 import { BRAND, WANDER_AMBER, cardShadow, fmtClock, fmtDate, fmtDuration, fmtKm, radius, useTheme } from '../../theme';
 import { useTabClearance } from '../../components/tabBar';
@@ -175,7 +176,8 @@ export default function ExploreScreen() {
     });
     return () => sub.remove();
   }, [home, panel.kind]));
-  useStatusBar(showHome || t.dark ? 'light' : 'dark');
+  const mapNight = useMapNight();
+  useStatusBar(showHome || mapNight ? 'light' : 'dark');
 
   useEffect(() => {
     if (recording?.state === 'recording') setFollow(true);

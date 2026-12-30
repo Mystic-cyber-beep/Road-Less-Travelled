@@ -3,7 +3,7 @@ import { Redirect, router } from 'expo-router';
 import React, { useState } from 'react';
 import { Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, View, useWindowDimensions } from 'react-native';
 import { Topo } from '../components/art';
-import { BrandLockup, useStatusBar } from '../components/brand';
+import { FooterShield, BrandLockup, useStatusBar } from '../components/brand';
 import { enableAutoTrack } from '../services/autoTrack';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Avatar, Button, Input, Row, T } from '../components/ui';
@@ -155,6 +155,7 @@ export default function Onboarding() {
           </View>
         )}
       </ScrollView>
+      <FooterShield />
     </KeyboardAvoidingView>
   );
 }

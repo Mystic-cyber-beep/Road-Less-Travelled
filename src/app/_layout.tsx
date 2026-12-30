@@ -8,7 +8,7 @@ import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import * as SystemUI from 'expo-system-ui';
 import React, { useEffect, useState } from 'react';
-import { ActivityIndicator, Platform, Pressable, Text, View } from 'react-native';
+import { ActivityIndicator, Appearance, AppState, Platform, Pressable, Text, View } from 'react-native';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useDriveNotificationTaps } from '../hooks/useDriveNotificationTaps';
 import { useLiveTracking } from '../hooks/useLiveTracking';
@@ -17,7 +17,8 @@ import { PinPickerHost } from '../components/PinButton';
 import { bootstrap, retryBootstrap } from '../services/bootstrap';
 import { note } from '../services/incidents';
 import { TRACING, touchWait, trace, traceStalls } from '../services/trace';
-import { useWantedStatusBar } from '../state/statusBar';
+import { useWantedFooter, useWantedStatusBar } from '../state/statusBar';
+import { setSystemButtons } from '../../modules/rlt-bars';
 import { useApp } from '../state/store';
 import { cardShadow, useTheme } from '../theme';
 
@@ -43,6 +44,13 @@ export default function RootLayout() {
   useEffect(() => {
     SystemUI.setBackgroundColorAsync(t.bg).catch(() => {});
   }, [t.bg]);
+  const darkButtons = (useWantedFooter() ?? (t.dark ? 'light' : 'dark')) === 'dark';
+  useEffect(() => {
+    setSystemButtons(darkButtons);
+    // Android puts its own choice back when the phone turns light or dark, or the app comes back
+    const again = [AppState.addEventListener('change', (s) => { if (s === 'active') setSystemButtons(darkButtons); }), Appearance.addChangeListener(() => setSystemButtons(darkButtons))];
+    return () => again.forEach((x) => x.remove());
+  }, [darkButtons, ready]);
   useLiveTracking();
   useDriveNotificationTaps();
 

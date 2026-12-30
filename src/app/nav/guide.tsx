@@ -4,6 +4,7 @@ import React, { useEffect, useRef } from 'react';
 import { AccessibilityInfo, ScrollView, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ExploreMap } from '../../components/ExploreMap';
+import { useLightStatusBar } from '../../components/brand';
 import { Button, Row, T } from '../../components/ui';
 import { Turn, awayWords, turnWords } from '../../core/navigation';
 import { endGuidance, useGuidance } from '../../services/guidance';
@@ -21,6 +22,7 @@ export default function Guide() {
   const t = useTheme();
   const insets = useSafeAreaInsets();
   const { height } = useWindowDimensions();
+  useLightStatusBar();
   const g = useGuidance();
   useEffect(() => () => endGuidance(), []);
   const v = g?.view;

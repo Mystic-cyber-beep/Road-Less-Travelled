@@ -5,6 +5,8 @@ import { AccessibilityInfo, AppState, PanResponder, Platform, Pressable, ScrollV
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { TripMap, TripMapHandle, useReduceMotion } from '../../components/TripMap';
 import { TripStopCard } from '../../components/TripStopCard';
+import { useStatusBar } from '../../components/brand';
+import { useMapNight } from '../../services/mapStyle';
 import { Button, IconButton, Row, T } from '../../components/ui';
 import {
   Chapter, Item, MODE_INFO, Play, SPEEDS, START, Speed, TRAVEL_LABEL, Timeline, advance, buildTimeline, centreFor, chapterFrom, ended, followZoom, frameAt, goTo, itemAt, openStop, resume, seek, travelOf, viewOf,
@@ -67,6 +69,8 @@ function Player({ id, tl, name, demo, outing, work, onWork }: { id: string; tl: 
   const [full, setFull] = useState(false);
   const [bare, setBare] = useState(false); // full screen, playing, controls away until the screen is touched
   const [list, setList] = useState(false);
+  const overMap = useMapNight() ? 'light' : 'dark', theme = t.dark ? 'light' : 'dark';
+  useStatusBar(list ? theme : overMap, !list && (bare || width > height) ? overMap : theme);
   const [follow, setFollow] = useState(true);
   const [panelH, setPanelH] = useState(200), [topW, setTopW] = useState(0);
   const map = useRef<TripMapHandle>(null);

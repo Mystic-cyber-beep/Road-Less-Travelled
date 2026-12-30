@@ -4,10 +4,11 @@ import React from 'react';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useApp } from '../../state/store';
 import { useTheme } from '../../theme';
-import { View, useWindowDimensions } from 'react-native';
+import { Platform, View, useWindowDimensions } from 'react-native';
 import { LiveStrip } from '../../components/LiveParts';
 import { SHOW } from '../../config/release';
 import { TAB_BAR } from '../../components/tabBar';
+import { TabButton } from '../../components/TabButton';
 
 
 export default function TabsLayout() {
@@ -33,15 +34,25 @@ export default function TabsLayout() {
         // (Samsung buttons or gestures, iPhone Home indicator), so it never takes their touches.
         tabBarActiveTintColor: t.dark ? t.header : t.headerText,
         tabBarInactiveTintColor: t.tabInactive,
-        tabBarActiveBackgroundColor: t.dark ? t.headerText : t.header,
+        tabBarActiveBackgroundColor: 'transparent', // drawn by TabButton
+        tabBarButton: (p) => <TabButton {...p} fill={t.dark ? t.headerText : t.header} />,
         tabBarHideOnKeyboard: true,
         tabBarStyle: {
           position: 'absolute', left: TAB_BAR.side, right: TAB_BAR.side, bottom: insets.bottom + TAB_BAR.gap,
-          height: TAB_BAR.height, borderRadius: TAB_BAR.radius, paddingTop: 0, paddingBottom: 0, paddingHorizontal: 5,
-          backgroundColor: t.dark ? t.header : t.card, borderTopWidth: 0, borderWidth: 1, borderColor: t.border,
-          elevation: 10, shadowColor: '#000', shadowOpacity: 0.16, shadowRadius: 14, shadowOffset: { width: 0, height: 5 },
+          height: TAB_BAR.height, paddingTop: 0, paddingBottom: 0, paddingHorizontal: width < 350 ? 3 : 5,
+          backgroundColor: 'transparent', borderTopWidth: 0, elevation: 0,
         },
-        tabBarItemStyle: { marginVertical: 5, marginHorizontal: 1, borderRadius: TAB_BAR.radius - 5, overflow: 'hidden', paddingTop: 4, paddingBottom: 5 },
+        tabBarBackground: () => (
+          <>
+            {/* Android: plain ground from halfway down the bar to the edge, so nothing shows behind the phone's own buttons */}
+            {Platform.OS === 'ios' ? null : <View style={{ position: 'absolute', top: TAB_BAR.height / 2, bottom: -(insets.bottom + TAB_BAR.gap), left: -TAB_BAR.side, right: -TAB_BAR.side, backgroundColor: t.bg }} />}
+            <View style={{
+              flex: 1, borderRadius: TAB_BAR.radius, borderWidth: 1, borderColor: t.border, backgroundColor: t.dark ? t.header : t.card,
+              elevation: 10, shadowColor: '#000', shadowOpacity: 0.16, shadowRadius: 14, shadowOffset: { width: 0, height: 5 },
+            }} />
+          </>
+        ),
+        tabBarItemStyle: { padding: 0 },
         tabBarIconStyle: { marginBottom: -1 },
         // the label may use the button's own side padding, or “Journeys” is cut on a small phone
         tabBarLabelStyle: { marginHorizontal: -5, maxWidth: 80, fontSize: width < 350 ? 10 : 11, lineHeight: 14, fontWeight: '700' },
