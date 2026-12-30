@@ -61,10 +61,67 @@ const log: string[] = [];
     if (d > 0.5 && go) mine.at = [x + (mine.to[0] - x) * (go / d), y + (mine.to[1] - y) * (go / d)];
   }, 1000);
 
-  const does: Record<string, (q: URLSearchParams) => Promise<any>> = {
+  /**
+   * Directions (flows/22-directions.yaml). The app says which way it would go (src/services/driveCheck.ts), and the
+   * made-up car drives exactly that; asked to, it takes a wrong turn and carries on down that road until there's a new route.
+   */
+  type Said = { what: string; t: number; front: boolean; [k: string]: any };
+  const afresh = () => ({ told: [] as Said[], path: [] as P[], routes: 0, wrong: [] as { at: number; line: P[] }[] | null, mode: 'waiting' as 'waiting' | 'route' | 'wrong' | 'there', speed: 0, driven: 0, along: 0, miss: false, signal: true, noSignalRoutes: 0, wrongAt: 0, newAfter: null as number | null, stoodStill: 0, todo: [] as string[] });
+  const nav = afresh();
+  const metres = (a: P, b: P) => Math.hypot((b[0] - a[0]) * 111_320 * Math.cos((a[1] * Math.PI) / 180), (b[1] - a[1]) * 110_900);
+  const from = (line: P[]): P[] => { // carry on from where the car is, along this
+    let best = 0; line.forEach((p, i) => { if (i < 40 && metres(p, mine.at) < metres(line[best], mine.at)) best = i; });
+    return line.slice(Math.min(best + 1, line.length - 1));
+  };
+  setInterval(() => {
+    if (!nav.speed || nav.mode === 'waiting' || nav.mode === 'there') return;
+    const turn = nav.miss && nav.mode === 'route' && nav.routes === 1 ? nav.wrong?.find((w) => w.at > nav.along - 1 && w.at <= nav.along + nav.speed) : null;
+    if (turn) { nav.mode = 'wrong'; nav.wrongAt = Date.now(); nav.miss = false; nav.path = turn.line.slice(1); console.log(`wrong turn, ${Math.round(nav.along)} m in`); }
+    let left = nav.speed, at = mine.at;
+    while (left > 0 && nav.path.length) {
+      const d = metres(at, nav.path[0]);
+      if (d <= left) { at = nav.path.shift()!; left -= d; } else { const k = left / d; at = [at[0] + (nav.path[0][0] - at[0]) * k, at[1] + (nav.path[0][1] - at[1]) * k]; left = 0; }
+    }
+    const went = nav.speed - left; nav.driven += went; nav.along += went;
+    if (!went) { if (nav.mode === 'wrong') nav.stoodStill++; else nav.mode = 'there'; }
+    mine = { at, to: at, speed: 0 };
+  }, 1000);
+  const hear = (all: Said[]) => {
+    for (const e of all) {
+      nav.told.push(e);
+      if (e.what === 'wrong-ways') { nav.wrong = e.ways; console.log(`places to go wrong: ${e.ways.map((w: any) => Math.round(w.at)).join(', ') || 'none'} ${e.why ?? ''}`); }
+      if (e.what === 'said') console.log(`${new Date(e.t).toISOString().slice(11, 19)}${e.front ? '' : ' (in the background)'} ${e.line}`);
+      if (e.what !== 'route') continue;
+      nav.routes++; console.log(`route ${nav.routes}: ${e.metres} m, ${e.steps} steps${nav.signal ? '' : ', with no signal'}`);
+      if (e.first) { nav.path = e.line.slice(1); nav.mode = 'waiting'; nav.along = 0; continue; }
+      if (!nav.signal) nav.noSignalRoutes++;
+      if (nav.newAfter == null && nav.wrongAt) nav.newAfter = Math.round((Date.now() - nav.wrongAt) / 100) / 10;
+      if (nav.mode !== 'there') { nav.path = from(e.line); nav.mode = 'route'; }
+    }
+  };
+  const navNow = () => {
+    const is = nav.told.filter((e) => e.what === 'is'), last = is[is.length - 1], hidden = is.filter((e) => !e.front && e.phase === 'following'), said = nav.told.filter((e) => e.what === 'said'), first = nav.told.find((e) => e.what === 'route');
+    return {
+      mode: nav.mode, routes: nav.routes, wrongs: nav.wrong?.length ?? -1, driven: Math.round(nav.driven), phase: last?.phase ?? 'none', left: last?.left ?? -1, moving: String(last?.moving ?? ''), said: said.length, saidHidden: said.filter((e) => !e.front).length,
+      hiddenMoved: hidden.length ? Math.max(...hidden.map((e) => e.along)) - Math.min(...hidden.map((e) => e.along)) : 0, noSignalRoutes: nav.noSignalRoutes, signal: nav.signal ? 'on' : 'off', newAfter: nav.newAfter, stoodStill: nav.stoodStill, metres: first?.metres ?? 0, steps: first?.steps ?? 0,
+      ...(() => { const f = is.slice(3).filter((e, i, all) => e.front && all[i - 1]?.front && e.moving && e.t - all[i - 1].t > 1500).map((e) => e.fps).sort((a, b) => a - b), l = is.slice(3).filter((e, i, all) => e.front && all[i - 1]?.front).map((e) => e.longest); return { fps: f.length ? f[f.length >> 1] : -1, fpsLow: f.length ? f[Math.floor(f.length * 0.1)] : -1, longestStall: l.length ? Math.max(...l) : -1 }; })(),
+      timings: nav.told.filter((e) => e.what === 'timed').map(({ t, what, front, ...x }) => x),
+    };
+  };
+
+  const does: Record<string, (q: URLSearchParams, body?: any) => Promise<any>> = {
+    'nav-told': async (_, body) => { hear(body ?? []); return { ok: true }; },
+    'nav-new': async () => { Object.assign(nav, afresh()); return { ok: true }; },
+    nav: async () => navNow(),
+    'nav-lines': async () => nav.told.filter((e) => e.what === 'said').map((e) => ({ t: e.t, front: e.front, line: e.line })),
+    'nav-drive': async (q) => { nav.speed = Number(q.get('speed') ?? 18); if (nav.mode === 'waiting') { if (!nav.path.length) throw new Error('the app has given no route'); nav.mode = 'route'; } return navNow(); },
+    'nav-miss': async () => { if (!nav.wrong?.some((w) => w.at > nav.along)) throw new Error('no wrong turn left to take'); nav.miss = true; return navNow(); },
+    /** something only the computer can do to the phone: run.sh does it, within a second or two (directions.sh) */
+    'nav-do': async (q) => { nav.todo.push(q.get('what')!); return { ok: true }; },
+    'nav-signal': async (q) => { nav.signal = q.get('on') !== '0'; return { ok: true }; },
     info: async () => ({ key: fake.anonKey, code, session }),
     me: async (q) => { mine = { at: q.get('from') ? pt(q.get('from')) : mine.at, to: q.get('to') ? pt(q.get('to')) : mine.at, speed: Number(q.get('speed') ?? 0) }; return mine; },
-    where: async () => ({ lat: mine.at[1], lon: mine.at[0] }),
+    where: async () => { const d = nav.todo.shift(), going = nav.speed > 0 && ['route', 'wrong'].includes(nav.mode); return { lat: mine.at[1], lon: mine.at[0], ...(going ? { knots: Math.round(nav.speed * 1.94) } : {}), ...(d ? { do: d } : {}) }; },
     /** a companion starts something and gives back its invitation code */
     host: async (q) => {
       const b = await bot(q.get('who') ?? 'Sam');
@@ -101,8 +158,9 @@ const log: string[] = [];
     const u = new URL(req.url!, 'http://x'), f = does[u.pathname.slice(1)];
     try {
       if (!f) throw new Error('unknown step');
-      const r = await f(u.searchParams);
-      if (u.pathname !== '/where') console.log(u.pathname + u.search, JSON.stringify(r).slice(0, 300));
+      let text = ''; if (req.method === 'POST') for await (const c of req) text += c;
+      const r = await f(u.searchParams, text ? JSON.parse(text) : undefined);
+      if (!['/where', '/nav-told', '/nav'].includes(u.pathname)) console.log(u.pathname + u.search, JSON.stringify(r).slice(0, 300));
       res.writeHead(200, { 'Content-Type': 'application/json' }); res.end(JSON.stringify(r));
     } catch (e: any) { console.log(u.pathname + u.search, 'FAILED', e.message); res.writeHead(500); res.end(JSON.stringify({ error: e.message })); }
   }).listen(8788, '127.0.0.1', () => console.log('ready'));

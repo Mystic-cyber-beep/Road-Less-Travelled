@@ -236,7 +236,7 @@ function Feed() {
           <EmptyCard style={{ marginHorizontal: 16 }} icon={view === 'saved' ? 'bookmark-outline' : 'images-outline'}
             title={view === 'feed' ? 'No posts yet' : view === 'saved' ? 'Nothing saved yet' : 'You haven’t posted yet'}
             text={view === 'saved' ? 'Tap the bookmark on anywhere you’d love to go.' : 'Share a photo or a road from a real public place you went to.'}
-            action={view === 'saved' ? <Button title="Back to the Feed" onPress={all} /> : <Button title="Create a post" icon="add" onPress={() => router.push('/post-new')} />} />
+            action={view === 'saved' ? <Button title="Show everything" onPress={all} /> : <Button title="Create a post" icon="add" onPress={() => router.push('/post-new')} />} />
         )}
         renderItem={({ item }) => <MineCard p={item} width={width} who={who} starred={starred.has(item.id)} happy={consentFor(spot, item as any)} />} />
       {sheet}

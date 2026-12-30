@@ -33,7 +33,7 @@ export function AdventureHome({ photo, autoLine, onOpenMap, onPlace }: {
   const bottom = usePanelBottom();
   const insets = useSafeAreaInsets();
   const { width, height } = useWindowDimensions();
-  const h = height - bottom;
+  const h = height; // the photo goes on under the floating bar; its words stay above it
   useEffect(() => { trace('home-shown'); }, []);
   const [wordsH, setWordsH] = useState(220);
   const place = photo ? spotlightPlace(photo) : null;
@@ -51,7 +51,7 @@ export function AdventureHome({ photo, autoLine, onOpenMap, onPlace }: {
         ) : null}
         <LinearGradient pointerEvents="none" colors={['rgba(0,0,0,0.5)', 'rgba(0,0,0,0)']} style={{ position: 'absolute', left: 0, right: 0, top: 0, height: Math.max(130, h * 0.22) }} />
         {/* as tall as the words need, so they can be read on any photo however big the text is */}
-        <LinearGradient pointerEvents="none" colors={['rgba(0,0,0,0)', 'rgba(0,0,0,0.55)', 'rgba(0,0,0,0.82)']} locations={[0, 0.34, 1]} style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: Math.min(h, wordsH + 16 + 110) }} />
+        <LinearGradient pointerEvents="none" colors={['rgba(0,0,0,0)', 'rgba(0,0,0,0.55)', 'rgba(0,0,0,0.82)']} locations={[0, 0.34, 1]} style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: Math.min(h, wordsH + bottom + 14 + 110) }} />
 
         <View pointerEvents="box-none" style={{ position: 'absolute', left: 20, right: 12, top: insets.top + 12, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
           <BrandLockup color={WHITE} size={36} />
@@ -69,7 +69,7 @@ export function AdventureHome({ photo, autoLine, onOpenMap, onPlace }: {
           </Pressable>
         ) : null}
 
-        <View pointerEvents="box-none" onLayout={(e) => setWordsH(e.nativeEvent.layout.height)} style={{ position: 'absolute', left: 20, right: 20, bottom: 16 }}>
+        <View pointerEvents="box-none" onLayout={(e) => setWordsH(e.nativeEvent.layout.height)} style={{ position: 'absolute', left: 20, right: 20, bottom: bottom + 14 }}>
           {photo && place ? (
             <>
               <Pressable onPress={() => onPlace(place)} accessible={false}>

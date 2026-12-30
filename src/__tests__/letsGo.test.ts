@@ -22,7 +22,9 @@ describe('the switch', () => {
     expect(read('src/app/_layout.tsx')).toMatch(/guard=\{LETS_GO\}>\s*<Stack\.Screen name="lets-go"/);
     expect(read('src/components/LetsGoButton.tsx')).toContain('if (!LETS_GO) return null;');
     const ways = fs.readdirSync(path.join(root, 'src'), { recursive: true }).map(String).filter((f) => f.endsWith('.tsx') && read(`src/${f}`).includes("'/lets-go'"));
-    expect(ways).toEqual(['components/LetsGoButton.tsx']);
+    expect(ways.map((f) => f.replace(/\\/g, '/')).sort()).toEqual(['app/nav/guide.tsx', 'components/FeedCard.tsx', 'components/LetsGoButton.tsx']);
+    for (const l of read('src/components/FeedCard.tsx').split('\n').filter((x) => x.includes("'/lets-go'"))) expect(l).toContain('{LETS_GO && ');
+    expect(read('src/app/nav/guide.tsx')).toContain('offerAt(g, LETS_GO)'); // on arriving: a postcard only with the switch on
   });
 });
 
@@ -118,7 +120,7 @@ describe('what the card gives away', () => {
     expect(await pictureFor(mine)).toEqual({ src: 'file:///p.jpg', credit: null });
   });
   it('asks for no location or contacts, keeps no names and sends nothing anywhere itself', () => {
-    const src = read('src/services/postcard.ts') + read('src/app/lets-go.tsx') + read('src/components/Postcard.tsx');
+    const src = read('src/services/postcard.ts') + read('src/app/lets-go.tsx') + ['src/services/stamp.ts', 'src/components/Postcard.tsx', 'src/components/PostcardArt.tsx'].map(read).join('');
     expect(src).not.toMatch(/expo-contacts|expo-location|getHere|supabase|services\/cloud|requestMediaLibrary/);
     expect(src.match(/kvSet\([^)]*\)/g)).toEqual(['kvSet(key, map)']);
     expect(src.match(/https:\/\/[a-z.]+/g)!.every((u) => u === 'https://tiles.openfreemap.org')).toBe(true);

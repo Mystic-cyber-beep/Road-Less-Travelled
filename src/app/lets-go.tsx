@@ -8,7 +8,7 @@ import Svg from 'react-native-svg';
 import { KeyboardScroll, KeyboardScrollHandle, revealOnFocus } from '../components/KeyboardScroll';
 import { CardScene, PostcardArt, stampLook } from '../components/PostcardArt';
 import { useReduceMotion } from '../components/TripMap';
-import { BigRow, BigTitle, Button, Input, T } from '../components/ui';
+import { BigRow, Button, Input, T } from '../components/ui';
 import { CARD_W, CREDIT, cardCredit, cardHeight, cardName, dayChoices, dayKey, handLine, moreDays, wrapWords } from '../core/postcard';
 import { pinAsPlace } from '../core/pins';
 import { deviceLocale } from '../core/units';
@@ -117,9 +117,7 @@ export default function LetsGo() {
 
   return (
     <View style={{ flex: 1, backgroundColor: t.bg }}>
-      <KeyboardScroll ref={scroll} style={{ flex: 1 }} contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 24, gap: 22 }}>
-        <BigTitle max={56} lines={1}>Let’s go.</BigTitle>
-
+      <KeyboardScroll ref={scroll} style={{ flex: 1 }} contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 26, paddingBottom: 24, gap: 22 }}>
         <Animated.View accessible accessibilityRole="image" accessibilityLabel={`Your postcard. ${idea.name}? ${line} ${credit.join(' ')}`}
           style={{ width: cw, height: (cw * H) / CARD_W, alignSelf: 'center', borderRadius: 6, backgroundColor: '#FFFDF8', ...cardShadow(t), shadowOpacity: 0.3, elevation: 10,
             transform: [{ translateY: tilt.interpolate({ inputRange: [0, 1], outputRange: [-26, 0] }) }, { rotate: tilt.interpolate({ inputRange: [0, 1], outputRange: ['-7deg', '-2deg'] }) }] }}>

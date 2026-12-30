@@ -3,7 +3,6 @@ import React, { ReactNode, useState } from 'react';
 import { Image } from 'expo-image';
 import { Linking, Pressable, View } from 'react-native';
 import { router } from 'expo-router';
-import { fitCredit } from '../core/photoLicence';
 import { PLACE_KINDS, Place } from '../core/places';
 import { heroOf, notePhoto, placeParam, usePlaceGallery } from '../services/placeGallery';
 import { useSavedPlace } from '../services/placePhotos';
@@ -19,10 +18,9 @@ import { useApp } from '../state/store';
  * A place's real, licensed photo with its credit; otherwise (no verified photo, offline, still
  * loading, or it failed to load) an illustration that's clearly labelled as one.
  */
-export function PlacePhoto({ place, width, height, onPress, onLongPress, onlyPhoto, radius = 0, avoid, noCount, compact, sub, generic, bareCredit, shade, fallback }: { /** shown instead of the illustration when there is no photo to show (see PlacePicture) */ fallback?: (failed: boolean) => ReactNode; /** drawn over the photo and under its credit */ shade?: ReactNode; /** a full-screen photo with its own shade: the credit is a plain line, in from the edge */ bareCredit?: boolean; noCount?: boolean; place: Place; width: number; height: number; onPress?: () => void; onLongPress?: () => void; onlyPhoto?: boolean; radius?: number; avoid?: string | null;
+export function PlacePhoto({ place, width, height, onPress, onLongPress, onlyPhoto, radius = 0, avoid, noCount, compact, sub, generic, fallback }: { /** shown instead of the illustration when there is no photo to show (see PlacePicture) */ fallback?: (failed: boolean) => ReactNode; noCount?: boolean; place: Place; width: number; height: number; onPress?: () => void; onLongPress?: () => void; onlyPhoto?: boolean; radius?: number; avoid?: string | null;
   /** no photo: a small branded name card instead of a big illustration (boards, lists) */
   compact?: boolean; sub?: string; generic?: boolean }) {
-  const big = Math.min(useWindowDimensions().fontScale, 1.5);
   const gallery = usePlaceGallery(place);
   // `avoid`: the picture an earlier card in the same list leads with (never one photo on two cards)
   const photo = heroOf(place, gallery, avoid);
@@ -61,7 +59,7 @@ export function PlacePhoto({ place, width, height, onPress, onLongPress, onlyPho
           accessibilityLabel={`${photo.credit}.${photo.link ? ' Opens the photo’s page and licence.' : ''}`}
           style={{ position: 'absolute', right: 0, bottom: 0, left: 0, backgroundColor: '#0000008C', paddingHorizontal: 10, paddingVertical: 4 }}>
           <T numberOfLines={width < 200 ? 2 : 1} cap={1.5} style={{ color: '#fff', fontSize: width < 200 ? 9 : 10.5, fontWeight: '600' }}>
-            {width < 200 ? photo.short : fitCredit(photo.credit, (width - 20) / (5.5 * big))}
+            {width < 200 ? photo.short : photo.credit}
           </T>
         </Pressable>
       ) : (

@@ -1,7 +1,7 @@
 import fs from 'fs';
 import { goWords, sideBySide } from '../feedShape';
 import * as C from '../../core/communityPosts';
-import { closureFor } from '../closures';
+import { isShut } from '../closures';
 import path from 'path';
 import { FEED_PHOTOS } from '../../data/feedPhotos.generated';
 import { haversine } from '../../core/geo';
@@ -99,7 +99,7 @@ describe('photos keep their own shape', () => {
 });
 test('a place that is shut says so, is never near or in today’s post, and comes at most once', () => {
   for (const seed of [1, 2, 3]) {
-    const ps = feedPlaces([138.6, -34.93], seed), shut = ps.filter((p) => closureFor(p.place));
+    const ps = feedPlaces([138.6, -34.93], seed), shut = ps.filter((p) => isShut(p.place));
     expect(shut.length).toBeLessThanOrEqual(1);
     for (const p of shut) expect([p.name, !!p.shut, p.near, p.good]).toEqual([p.name, true, false, false]);
   }

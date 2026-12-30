@@ -7,7 +7,7 @@ import { getDb, kvGet, kvSet } from '../data/db';
 import { store } from '../state/store';
 import { asPlace, catalogueIn, visitNote } from './catalogue';
 import { idsOf } from '../core/canonical';
-import { ownPhotoFor } from './contributions';
+import { ownPhotos } from './contributions';
 import { arrivalFor, curatedFor, curatedNear, plannerNote } from './curation';
 import { GalleryPhoto, catalogueGallery, curatedPhoto, fileKey } from './placeGallery';
 import { boxAround } from './places';
@@ -93,14 +93,14 @@ export async function closerPlaces(here: LonLat): Promise<CloserAnswer> {
   const km = 110, box = boxAround(here, km);
   const pool = mergeSamePlaces([...curatedNear(here, km), ...catalogueIn(box).map(asPlace)].filter((p) => p.name && !p.route && !THEMED_KINDS.includes(p.kind)), haversine);
   const fourWd = store.get().settings.allow4wd;
-  const good: (Closer & { kind: string })[] = [];
+  const good: (Closer & { kind: string })[] = [], mine = await ownPhotos().catch(() => []);
   for (const p of pool) {
     // where they are standing is no discovery, and the sea is not a road
     if (haversine(here, p.lonlat) < 700 || waterBetween(here, p.lonlat)) continue;
     const way = arrivalFor(p), min = legEstimate(here, way?.lonlat ?? p.lonlat).min;
     // only ones somebody has read up on for the app: a name and a type is no reason to send anyone
     if (min > FAR_MIN || verdictFor(p) !== 'verified') continue;
-    const own = photoOf(p) ? null : await ownPhotoFor(idsOf(p)).catch(() => null);
+    const own = photoOf(p) ? null : mine.find((c) => idsOf(p).includes(c.placeId));
     const photo: GalleryPhoto | null = photoOf(p) ?? (own ? { key: own.id, uri: own.local, credit: `Photo: ${own.creditName}, kept on this phone`, short: `© ${own.creditName}` } : null);
     const cur = curatedFor(p), note = cur ? plannerNote(cur) : null, access = note?.access ?? visitNote(p) ?? p.info.access;
     if (needsBoat(`${access ?? ''} ${p.info.description ?? ''}`) || (!fourWd && (needs4wd(access) || way?.vehicle === '4wd'))) continue;

@@ -8,21 +8,21 @@ appId: app.roadlesstravelled
 # the opening view shows once each time the app starts
 - stopApp
 - launchApp
-- extendedWaitUntil: { visible: 'Open my map|Finish', timeout: 90000 }
+- extendedWaitUntil: { visible: { id: 'home-map|rec-finish' }, timeout: 90000 }
 - runFlow: warm-up.yaml
 - waitForAnimationToEnd: { timeout: 8000 }
-- tapOn: 'Open my map'
-- extendedWaitUntil: { visible: 'Follow my location', timeout: 30000 }
+- tapOn: { id: 'home-map' }
+- extendedWaitUntil: { visible: { id: 'map-follow' }, timeout: 30000 }
 - waitForAnimationToEnd: { timeout: 8000 }
 - takeScreenshot: 20-opening
 - assertVisible: 'Where haven.t you been\?'
-- assertVisible: 'Start adventure'
+- assertVisible: { id: 'map-start' }
 # the first touch: the sky and its words leave, the map stays
 - swipe: { start: '50%, 60%', end: '40%, 50%', duration: 600 }
 - extendedWaitUntil: { notVisible: 'Where haven.t you been\?', timeout: 10000 }
 - waitForAnimationToEnd: { timeout: 6000 }
 - takeScreenshot: 20-working
-- tapOn: 'Follow my location'
+- tapOn: { id: 'map-follow' }
 - waitForAnimationToEnd: { timeout: 8000 }
 - takeScreenshot: 20-street
 # another look, with the map open: every one of them, and back
@@ -30,38 +30,38 @@ appId: app.roadlesstravelled
 - scrollUntilVisible: { element: 'Map: Red Earth', direction: DOWN, timeout: 20000 }
 - tapOn: 'Map: Red Earth'
 - tapOn: 'What the map shows.*'
-- extendedWaitUntil: { visible: 'Follow my location', timeout: 20000 }
+- extendedWaitUntil: { visible: { id: 'map-follow' }, timeout: 20000 }
 - waitForAnimationToEnd: { timeout: 8000 }
 - takeScreenshot: 20-look-red
 - tapOn: 'What the map shows.*'
 - scrollUntilVisible: { element: 'Map: After dark', direction: DOWN, timeout: 20000 }
 - tapOn: 'Map: After dark'
 - tapOn: 'What the map shows.*'
-- extendedWaitUntil: { visible: 'Follow my location', timeout: 20000 }
+- extendedWaitUntil: { visible: { id: 'map-follow' }, timeout: 20000 }
 - waitForAnimationToEnd: { timeout: 8000 }
 - takeScreenshot: 20-look-dark
 - tapOn: 'What the map shows.*'
 - scrollUntilVisible: { element: 'Map: Everyday map', direction: DOWN, timeout: 20000 }
 - tapOn: 'Map: Everyday map'
 - tapOn: 'What the map shows.*'
-- extendedWaitUntil: { visible: 'Follow my location', timeout: 20000 }
+- extendedWaitUntil: { visible: { id: 'map-follow' }, timeout: 20000 }
 - waitForAnimationToEnd: { timeout: 8000 }
 - takeScreenshot: 20-look-everyday
 - tapOn: 'What the map shows.*'
 - scrollUntilVisible: { element: 'Map: Gulf', direction: DOWN, timeout: 20000 }
 - tapOn: 'Map: Gulf'
 - tapOn: 'What the map shows.*'
-- extendedWaitUntil: { visible: 'Follow my location', timeout: 20000 }
+- extendedWaitUntil: { visible: { id: 'map-follow' }, timeout: 20000 }
 - waitForAnimationToEnd: { timeout: 8000 }
 - takeScreenshot: 20-look-gulf
 - tapOn: 'What the map shows.*'
 - scrollUntilVisible: { element: 'Map: Match my colours', direction: DOWN, timeout: 20000 }
 - tapOn: 'Map: Match my colours'
 - tapOn: 'What the map shows.*'
-- extendedWaitUntil: { visible: 'Follow my location', timeout: 20000 }
+- extendedWaitUntil: { visible: { id: 'map-follow' }, timeout: 20000 }
 - waitForAnimationToEnd: { timeout: 8000 }
 - takeScreenshot: 20-look-match
-- tapOn: 'Follow my location' # still a working map
+- tapOn: { id: 'map-follow' } # still a working map
 # a real-length drive at 30x
 - runFlow: { file: go.yaml, env: { LINK: 'roadlesstravelled://test-server?trip=1' } }
 - extendedWaitUntil: { visible: 'Sample drive ready', timeout: 60000 }

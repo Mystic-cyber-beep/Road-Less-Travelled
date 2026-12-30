@@ -62,7 +62,8 @@ export async function reportContribution(id: string, reason: ReportReason) {
 const forIds = (ids: string | string[]) => { const xs = Array.isArray(ids) ? ids : [ids]; return (c: Contribution) => xs.includes(c.placeId); };
 export const approvedFor = async (placeId: string | string[]) => (await all()).filter((c) => forIds(placeId)(c) && c.status === 'approved');
 /** Somebody's own photo of a place, on their own phone: it needn't wait for a review to be seen by the person who took it. */
-export const ownPhotoFor = async (placeId: string | string[]) => (await all()).filter((c) => forIds(placeId)(c) && (c.status === 'approved' || c.status === 'pending'))[0] ?? null;
+export const ownPhotos = async () => (await all()).filter((c) => c.status === 'approved' || c.status === 'pending');
+export const ownPhotoFor = async (placeId: string | string[]) => (await ownPhotos()).find(forIds(placeId)) ?? null;
 export const pendingFor = async (placeId: string | string[]) => (await all()).filter((c) => forIds(placeId)(c) && c.status === 'pending').length;
 
 export function useContributions() {

@@ -3,16 +3,19 @@ import { LonLat, haversine } from '../core/geo';
 import { Watch, movingUntil, newWatch, stepWatch } from '../core/moving';
 import { Again, Heard, heardNothing, nextWords } from '../core/navVoice';
 import type { Place } from '../core/places';
-import { NavFix, NavState, NavView, RoutePlan, asked, awayWords, newNav, planOf, rerouted, stepNav, unanswered, viewNav, wantsRoute } from '../core/navigation';
+import { NavFix, NavState, NavView, RoutePlan, asked, awayWords, THERE, newNav, planOf, rerouted, stepNav, unanswered, viewNav, wantsRoute } from '../core/navigation';
 import { Route } from '../core/navigation';
 import { NoRoute, RoutePrefs, RouteProvider, getRoute, routeProvider } from './routing';
+import { TRACING } from './trace';
 
 /**
- * One trip being followed, while its screen is open. It listens to the phone's position by itself: it
- * doesn't start, stop or read a recording, and a recording doesn't know about it. The route stays on the
- * phone (in memory only) whatever happens to the signal, and is forgotten when guidance ends.
+ * One trip being followed, while its screen is open. It listens to the phone's position by itself, and
+ * never starts, stops or changes a recording. But a phone gives an app nothing to listen to while it is locked
+ * or another app is in front, unless it is recording: so when a trip is being recorded, the readings kept for
+ * that are heard here too, and the voice carries on with the screen off. The route stays on the phone (in
+ * memory only) whatever happens to the signal, and is forgotten when guidance ends.
  */
-export interface Trip { name: string; /** a checked car park or entrance, or the place itself */ to: LonLat; /** what the arrival point is, when it was checked */ arrival?: string; walk?: boolean; /** the place's own page of photos, to be met by when they arrive */ place?: Place; /** what they'd like the way to be, for new routes too */ prefs?: RoutePrefs }
+export interface Trip { name: string; /** a checked car park or entrance, or the place itself */ to: LonLat; /** what the arrival point is, when it was checked */ arrival?: string; walk?: boolean; /** the place's own page of photos, to be met by when they arrive */ place?: Place; /** what they'd like the way to be, for new routes too */ prefs?: RoutePrefs; /** somebody being met or picked up, not a place */ person?: boolean }
 export interface Guidance {
   trip: Trip; plan: RoutePlan; nav: NavState; view: NavView;
   /** the car is moving: nothing on the screen can be pressed */
@@ -43,7 +46,8 @@ let asking: AbortController | null = null, by: RouteProvider | null = null;
 const subs = new Set<() => void>();
 const set = (x: Guidance | null) => { g = x; subs.forEach((f) => f()); };
 export const guidance = () => g;
-export const useGuidance = () => useSyncExternalStore((f) => { subs.add(f); return () => { subs.delete(f); }; }, guidance, guidance);
+export const subscribeGuidance = (f: () => void) => { subs.add(f); return () => { subs.delete(f); }; };
+export const useGuidance = () => useSyncExternalStore(subscribeGuidance, guidance, guidance);
 
 /**
  * `auto`: asking for a new route tells the route service where the car is. So it only happens by itself
@@ -68,11 +72,15 @@ function listen() {
   let over = false, sub: { remove(): void } | null = null;
   const timer = setInterval(() => tick(clock()), 1000);
   (timer as any).unref?.();
-  stopWatching = () => { over = true; clearInterval(timer); sub?.remove(); };
   const L = require('expo-location') as typeof import('expo-location');
-  L.watchPositionAsync({ accuracy: L.Accuracy.BestForNavigation, timeInterval: 1000, distanceInterval: 0 }, (l) => {
+  const hear = (l: import('expo-location').LocationObject) => {
     if (!over) onFix({ t: readAt(l.timestamp), lonlat: [l.coords.longitude, l.coords.latitude], acc: l.coords.accuracy ?? null, speed: l.coords.speed != null && l.coords.speed >= 0 ? l.coords.speed : null, heading: l.coords.heading != null && l.coords.heading >= 0 ? l.coords.heading : null });
-  }).then((x) => { if (over) x.remove(); else sub = x; }).catch(() => { if (!over && g) set({ ...g, problem: 'This phone isn’t giving the app its position. Check that location is on and allowed.' }); });
+  };
+  // nothing that goes wrong here may reach the recording, which is saving these same readings
+  const beside = (require('./tracking') as typeof import('./tracking')).onLiveFixes((ls) => { try { for (const l of ls) if (l.timestamp <= Date.now() + 1000 && readAt(l.timestamp) > (last?.t ?? 0) + 700) hear(l); } catch { /* the next one */ } });
+  stopWatching = () => { over = true; clearInterval(timer); sub?.remove(); beside(); };
+  if (TRACING) (require('./driveCheck') as typeof import('./driveCheck')).followAlong();
+  L.watchPositionAsync({ accuracy: L.Accuracy.BestForNavigation, timeInterval: 1000, distanceInterval: 0 }, hear).then((x) => { if (over) x.remove(); else sub = x; }).catch(() => { if (!over && g) set({ ...g, problem: 'This phone isn’t giving the app its position. Check that location is on and allowed.' }); });
 }
 
 export function onFix(f: NavFix, now = clock()): void {
@@ -91,6 +99,14 @@ export function tick(now: number): void {
   if (g.auto && by && last && !asking && wantsRoute(g.nav, now)) reroute(last, now);
 }
 export const thereWords = (x: Pick<Guidance, 'nav' | 'trip'>): string => (x.nav.short ? `The road ends here. ${x.trip.name} is ${awayWords(x.nav.short)} from here` : `You’re at ${x.trip.arrival ?? x.trip.name}`);
+/**
+ * One thing worth doing on arrival, above a quiet Done. The road ended short of it: walk the rest. A place the app
+ * knows: a postcard from it, in a build that has them. Anywhere else, a photo of their own to keep. Somebody
+ * being met is company enough.
+ */
+export type Offer = 'walk' | 'postcard' | 'photo';
+export const offerAt = (x: Pick<Guidance, 'nav' | 'trip'>, postcards: boolean): Offer | null =>
+  x.nav.short > THERE && !x.trip.walk ? (x.nav.short < 12_000 ? 'walk' : null) : x.trip.person ? null : postcards && x.trip.place ? 'postcard' : 'photo';
 /** Everything shown goes through here, so what would be said always matches it. */
 function speak(x: Guidance) {
   const r = nextWords(x.view, last?.speed ?? null, heard, { again: x.again, there: thereWords(x), auto: x.auto, offline: x.offline, walk: x.trip.walk, onPhone: !!by?.onPhone });

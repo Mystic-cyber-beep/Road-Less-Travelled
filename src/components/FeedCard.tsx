@@ -14,6 +14,7 @@ import { away, goWords, learnShape, shapeOf } from '../services/feedShape';
 import { GalleryPhoto, placeParam } from '../services/placeGallery';
 import { publicSpot, sharedLine } from '../services/stamp';
 import { cardShadow, fmtKm, useTheme } from '../theme';
+import { ClosedNote } from './ClosedNote';
 import { FeedPhoto } from './FeedPhoto';
 import { PostcardBack } from './Postcard';
 import { INK, PAPER_WHITE, PostmarkArt } from './PostcardArt';
@@ -23,7 +24,7 @@ import { IconName, Row, T } from './ui';
 export interface Subject {
   key: string; placeId: string; name: string; where: string; kind: string; icon: IconName; words: string; photos: GalleryPhoto[];
   /** metres from this phone, when it knows */ m: number | null;
-  road: FeedRoad | null; post: FeedPost | null; pin: PinSource; liked: boolean; pinned: boolean; /** a person picked it as Photo of the week */ starred?: boolean; /** `words` were written about this very place, not its kind */ said?: boolean; /** when this phone last knew you there */ been?: number | null; /** an official page says it is shut: what it says */ shut?: string | null; go: () => void;
+  road: FeedRoad | null; post: FeedPost | null; pin: PinSource; liked: boolean; pinned: boolean; /** a person picked it as Photo of the week */ starred?: boolean; /** `words` were written about this very place, not its kind */ said?: boolean; /** when this phone last knew you there */ been?: number | null; /** "Closed for now", when an official page says so */ shut?: string | null; go: () => void;
 }
 export interface CardDo { like: (s: Subject, on: boolean) => void; save: (s: Subject) => void; choose: (s: Subject) => void; tips: (s: Subject) => void; more: (s: Subject) => void; open: (s: Subject) => void }
 
@@ -54,7 +55,7 @@ function Go({ s, small }: { s: Subject; small?: boolean }) {
   if (s.shut) return (
     <View style={{ flex: 1, minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: small ? 5 : 8 }}>
       <Ionicons name="time-outline" size={small ? 15 : 20} color={t.accentText} />
-      <T cap={1.7} color={t.accentText} style={{ flexShrink: 1, fontSize: size, lineHeight: Math.round(size * 1.3), fontWeight: '800' }}>Closed for now</T>
+      <T cap={1.7} color={t.accentText} style={{ flexShrink: 1, fontSize: size, lineHeight: Math.round(size * 1.3), fontWeight: '800' }}>{s.shut}</T>
     </View>
   );
   return (
@@ -185,15 +186,15 @@ export const FeedCard = memo(function FeedCard({ s, shape, w: full, still, on, a
       </Animated.View>
       <View style={{ paddingHorizontal: 16 }}>
         <Row gap={4}>
-          <Go s={s} />
+          {s.shut && alone ? <View style={{ flex: 1 }} /> : <Go s={s} />}
           {many ? <T variant="small" color={t.muted}>{`${at + 1} of ${s.photos.length}`}</T> : null}
           <Pressable onPress={turn} accessibilityRole="button" accessibilityLabel={turned ? `Show the photo of ${s.name}` : `Turn ${s.name} over to see the map`} style={({ pressed }) => [{ width: 48, height: 48, marginRight: -12, alignItems: 'center', justifyContent: 'center' }, pressed && { opacity: 0.6 }]}><Ionicons name={turned ? 'image-outline' : 'map-outline'} size={24} color={t.text} /></Pressable>
         </Row>
         {s.starred ? <StarMark style={{ marginBottom: 6 }} /> : null}
         {turned ? null : who || words ? <T cap={1.8} numberOfLines={alone ? undefined : 4} style={{ fontSize: 15.5, lineHeight: 21 }}>{who ? <T cap={1.8} style={{ fontSize: 15.5, lineHeight: 21, fontWeight: '800' }}>{who}</T> : null}{s.post?.test && !s.post.mine ? <T cap={1.8} color={t.muted} style={{ fontSize: 13.5, lineHeight: 21 }}> (made-up)</T> : null}{`${who ? '  ' : ''}${words}`}</T>
           : s.name.toLowerCase().includes(s.kind.toLowerCase()) ? null : <T cap={1.8} color={t.muted} style={{ fontSize: 15.5, lineHeight: 21 }}>{s.kind}</T>}
-        {s.shut ? (alone ? <T cap={1.8} style={{ fontSize: 15.5, lineHeight: 21, marginTop: 4 }}>{s.shut}</T>
-          : <Pressable onPress={() => on.open(s)} accessibilityRole="button" style={{ minHeight: 48, justifyContent: 'center' }}><T cap={1.8} color={t.primary} style={{ fontSize: 15.5, lineHeight: 21, fontWeight: '800' }}>See why, and what’s open close by</T></Pressable>) : null}
+        {alone && place ? <View style={{ marginTop: 4, marginBottom: 6 }}><ClosedNote place={place} brief /></View> : null}
+        {s.shut && !alone ? (<Pressable onPress={() => on.open(s)} accessibilityRole="button" style={{ minHeight: 48, justifyContent: 'center' }}><T cap={1.8} color={t.primary} style={{ fontSize: 15.5, lineHeight: 21, fontWeight: '800' }}>See why, and what’s open close by</T></Pressable>) : null}
         {s.been ? <Row gap={5}><Ionicons name="checkmark-circle" size={16} color={t.accentText} /><T cap={1.8} variant="small" color={t.accentText} style={{ fontWeight: '800' }}>You’ve been here</T></Row> : null}
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', marginLeft: -11, marginTop: -5, marginBottom: -5 }}>
           <Love s={s} on={on} still={still} />

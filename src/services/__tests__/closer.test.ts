@@ -45,8 +45,10 @@ test.each([['central Sydney', SYDNEY], ['a remote place', REMOTE]] as [string, L
 });
 
 test('checked places without a photo count too', async () => {
-  const { list } = await closerPlaces(HENLEY);
+  // Canggu: few there have a photo yet. Around Adelaide those with one can fill the whole list, and they come first
+  const { list } = await closerPlaces([115.137, -8.65]);
   expect(list.some((c) => !c.photo)).toBe(true);
+  const first = list.findIndex((c) => !c.photo); expect(list.slice(first).every((c) => !c.photo)).toBe(true);
 });
 
 describe('what counts as on their map', () => {

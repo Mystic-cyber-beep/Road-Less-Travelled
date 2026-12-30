@@ -13,6 +13,8 @@ export interface StopWatch {
   lastFixAt: number;
   /** the person chose to keep recording through stops */
   keep?: boolean;
+  /** it has been well away from where it began. Until then, a walk may be laps of a garden */
+  went?: boolean;
 }
 export type StopState = { state: 'moving' | 'stopped' | 'no-gps' | 'end'; stoppedMs: number; endsInMs: number | null };
 
@@ -38,10 +40,16 @@ export function stepStopWatch(s0: StopWatch, fixes: DetectFix[], walk: boolean):
     // on foot GPS wanders about as far as its own accuracy: that isn't walking
     const away = haversine(s.anchor, p) > Math.max(walk ? DETECT.walkStillRadius : DETECT.stillRadius, 1.5 * (f.acc ?? 0));
     const fast = !walk && f.speed != null && f.speed >= DETECT.stopSpeed && f.speed < 70;
-    if (away || fast) { s.lastMovingAt = f.t; s.anchor = p; }
+    if (away || fast) { s.lastMovingAt = f.t; s.anchor = p; s.went = true; }
   }
   return s;
 }
+
+/** A walk that stays close in is still a walk while steps are being taken: at least this many a minute, for up to an hour. */
+export const CLOSE_IN = { every: 60_000, steps: 30, most: 60 * 60_000 };
+/** Is it time to ask the step counter whether this walk, which GPS sees as standing still, is still going? */
+export const askSteps = (s: StopWatch, startedAt: number): boolean =>
+  !s.went && s.lastFixAt - s.lastMovingAt >= CLOSE_IN.every && s.lastFixAt - startedAt <= CLOSE_IN.most;
 
 export function readStopWatch(s: StopWatch, now: number, walk: boolean): StopState {
   if (!s.lastFixAt) return { state: 'no-gps', stoppedMs: 0, endsInMs: null };

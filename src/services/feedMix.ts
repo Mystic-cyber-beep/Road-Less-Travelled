@@ -14,7 +14,7 @@ import { GalleryPhoto, catalogueGallery, fileKey, leadPhoto } from './placeGalle
 import { createBoard, loadPins, pinTo, sortBoards } from './pins';
 
 /** A real, public place the Feed can show, with its licensed photos. */
-export interface FeedPlace { id: string; place: Place; name: string; why: string; area: string; photos: GalleryPhoto[]; m: number | null; near: boolean; /** somebody has looked at its photo and it makes you want to go */ good: boolean; /** `why` was written about this very place */ said?: boolean; /** what its closure says */ shut?: string | null }
+export interface FeedPlace { id: string; place: Place; name: string; why: string; area: string; photos: GalleryPhoto[]; m: number | null; near: boolean; /** somebody has looked at its photo and it makes you want to go */ good: boolean; /** `why` was written about this very place */ said?: boolean; /** "Closed for now" */ shut?: string | null }
 /** "Near you": an easy half-day there and back. */
 const NEAR_M = 80_000;
 
@@ -28,8 +28,8 @@ export function appeal(kind: string, g: GalleryPhoto): 0 | 1 | 2 {
 }
 
 export const nice = (s: string) => s.replace(/\s*\((picks|pilot)\)\s*/gi, '').replace(/, [A-Z]{2,3}$/, '').trim();
-/** What an official page says when a place is shut, for the Feed. The one spot here that reads services/closures.ts. */
-export const shutWords = (p: Pick<Place, 'id' | 'name' | 'lonlat'>): string | null => closureFor(p)?.note ?? null;
+/** "Closed for now" when a place is not one to head to (its ClosedNote says why), for the Feed. The one spot here that reads services/closures.ts. */
+export const shutWords = (p: Pick<Place, 'id' | 'name' | 'lonlat'>): string | null => { const c = closureFor(p); return c?.hold ? c.label : null; };
 function feedPlace(place: Place, area: string, here: LonLat | null): FeedPlace | null {
   const lead = leadPhoto(place);
   if (!lead || !place.name) return null;

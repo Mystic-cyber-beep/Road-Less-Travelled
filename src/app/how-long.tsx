@@ -1,13 +1,12 @@
 import { Ionicons } from '@expo/vector-icons';
-import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Linking, Pressable, ScrollView, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useLightStatusBar } from '../components/brand';
-import { AddFirstPhoto, PictureBehind, Shown, behindInfo } from '../components/PlacePicture';
-import { Button, Row, T } from '../components/ui';
-import { nameSize } from '../core/closer';
+import { AddFirstPhoto, PictureBehind, Shown, WordShade, useBehind } from '../components/PlacePicture';
+import { spotAbove } from '../core/placePoster';
+import { Button, Row, T, BigTitle } from '../components/ui';
 import { fmtBudget } from '../core/outings';
 import { firstBackBy, minutesLeft, roughly, stepBackBy } from '../core/headBack';
 import { clock } from '../core/live';
@@ -24,7 +23,7 @@ const TIMES = [{ m: 30, label: '30 min' }, { m: 60, label: '1 hour' }, { m: 120,
 
 /** One question, then only what truly fits from here, there and back. */
 export default function HowLong() {
-  const t = useTheme(), insets = useSafeAreaInsets(), { width, height, fontScale } = useWindowDimensions();
+  const t = useTheme(), insets = useSafeAreaInsets(), { width, height } = useWindowDimensions();
   useLightStatusBar();
   const locked = useDriverLocked(), reminder = useHeadBack();
   const [picked, setPicked] = useState<number | 'by' | null>(null);
@@ -51,14 +50,13 @@ export default function HowLong() {
   const left = deadline ? minutesLeft(deadline, now) : 0;
   const shown = deadline ? Math.ceil((deadline - now) / 60_000) : 0; // said as they said it; the fitting uses whole minutes, rounded down
   const list = (answer?.list ?? []).filter((f) => stillFits(f, left));
-  const big = (s: string, most = 60) => { const z = nameSize(s, width - 40, fontScale, most); return { color: t.headerText, fontFamily: 'Barlow_700Bold', fontSize: z, lineHeight: Math.round(z * 1.02), letterSpacing: -z / 40 } as const; };
   const words = { color: t.headerText, fontSize: 17, lineHeight: 24 } as const;
   const title = locked ? 'Eyes on the road' : !deadline ? 'How long have you got?' : problem ? 'Where are you?' : !answer ? 'Looking close by' : list.length ? `Back by ${clock(deadline).replace(/\s/g, '\u00a0')}` : left < 20 ? 'Time’s nearly up' : 'Nothing we’d rush';
 
   return (
     <View style={{ flex: 1, backgroundColor: t.header }}>
       <ScrollView key={deadline ? 'answer' : 'ask'} contentContainerStyle={{ flexGrow: 1, paddingHorizontal: 20, paddingTop: insets.top + 76, paddingBottom: insets.bottom + 28, gap: 14, justifyContent: deadline && !locked ? 'flex-start' : 'flex-end' }}>
-        <T cap={1.25} style={big(title)}>{title}</T>
+        <BigTitle color={t.headerText} max={64}>{title}</BigTitle>
         {locked ? <T style={words}>Have a look once you’re parked.</T> : !deadline ? (
           <>
             <T style={{ ...words, marginBottom: 6 }}>We’ll find places near you that fit, with time to get there, look around and get back.</T>
@@ -128,18 +126,18 @@ const Link = ({ t, title, onPress }: { t: Theme; title: string; onPress: () => v
 );
 
 function FitCard({ f, deadline, width, tall, on, onRemind }: { f: Fits; deadline: number; width: number; tall: number; on: boolean; onRemind: (on: boolean) => void }) {
-  const t = useTheme(), { fontScale } = useWindowDimensions(), [more, setMore] = useState(false), [shown, setShown] = useState<Shown>(f.photo ? 'photo' : 'drawn'), [box, setBox] = useState(tall), b = behindInfo(f.gem.place, f.photo, shown);
-  const { gem, photo } = f, name = gem.place.name ?? '', size = nameSize(name, width - 36, fontScale, 48), p = gem.fit.parts, at = clock(headBack(f, deadline));
+  const t = useTheme(), [more, setMore] = useState(false), [shown, setShown] = useState<Shown>(f.photo ? 'photo' : 'drawn'), [box, setBox] = useState(tall), [words, setWords] = useState(tall * 0.45), b = useBehind(f.photo, shown);
+  const { gem, photo } = f, name = gem.place.name ?? '', p = gem.fit.parts, at = clock(headBack(f, deadline));
   const parts = [`${fmtBudget(p.drive)} driving${gem.place.route ? ', the road itself included' : ''}`, p.walk ? `${fmtBudget(p.walk)} walking` : '', p.stay ? `${fmtBudget(p.stay)} to look around` : ''].filter(Boolean).join(', ');
   return (
     <View style={{ borderRadius: 26, overflow: 'hidden', backgroundColor: t.card }}>
       <View onLayout={(e) => setBox(Math.round(e.nativeEvent.layout.height))} style={{ minHeight: tall, justifyContent: 'flex-end' }}>
-        <PictureBehind place={gem.place} photo={photo} width={width} height={box} spot={0.2} onShown={setShown} />
-        <LinearGradient pointerEvents="none" colors={[`${b.shade}0D`, `${b.shade}${shown === 'photo' ? '9E' : 'D9'}`, `${b.shade}${shown === 'photo' ? 'E6' : 'FF'}`]} locations={[0.1, 0.42, 1]} style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 }} />
-        <View style={{ padding: 18, gap: 8 }}>
+        <PictureBehind place={gem.place} photo={photo} width={width} height={box} spot={spotAbove(box, words)} onShown={setShown} />
+        <WordShade shade={b.shade} shown={shown} height={box} words={words} />
+        <View onLayout={(e) => setWords(Math.round(e.nativeEvent.layout.height))} style={{ marginTop: 170, padding: 18, gap: 8 }}>
           <View accessible accessibilityRole="header" accessibilityLabel={`${name}. About ${roughly(gem.fit.totalMin)} in all. ${f.line}`} style={{ gap: 6 }}>
             <T cap={1.4} style={{ color: '#fff', fontWeight: '800', fontSize: 17 }}>{`About ${roughly(gem.fit.totalMin)} in all${f.dark ? ', in the dark' : ''}`}</T>
-            <T cap={1.25} style={{ color: '#fff', fontFamily: 'Barlow_700Bold', fontSize: size, lineHeight: Math.round(size), letterSpacing: -1 }}>{name}</T>
+            <BigTitle color="#fff" max={52} width={width - 36}>{name}</BigTitle>
             <T cap={1.7} style={{ color: '#fff', fontSize: 16, lineHeight: 22, fontWeight: '600' }}>{f.line}</T>
           </View>
           {photo ? null : <AddFirstPhoto place={gem.place} />}

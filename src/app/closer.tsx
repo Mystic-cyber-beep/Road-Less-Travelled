@@ -5,10 +5,12 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, AccessibilityInfo, FlatList, Linking, Platform, Pressable, ScrollView, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Sheet } from '../components/PinButton';
-import { AddFirstPhoto, PictureBehind, Shown, behindInfo } from '../components/PlacePicture';
+import { PAPER } from '../core/bigType';
+import { spotAbove } from '../core/placePoster';
+import { AddFirstPhoto, PictureBehind, Shown, WordShade, useBehind } from '../components/PlacePicture';
 import { useReduceMotion } from '../components/TripMap';
 import { useLightStatusBar } from '../components/brand';
-import { Button, IconName, Row, T } from '../components/ui';
+import { BigTitle, Button, IconName, Row, T } from '../components/ui';
 import { nameSize } from '../core/closer';
 import { useDriverLocked } from '../hooks/useDriverLocked';
 import { Closer, CloserAnswer, closerPlaces, sayBeen } from '../services/closer';
@@ -16,7 +18,7 @@ import { getHere, noLocationReason } from '../services/exploreActions';
 import { directionsTo, openLiveMap } from '../services/placeActions';
 import { useReports } from '../services/placeReports';
 import { bumpData } from '../state/store';
-import { useTheme } from '../theme';
+import { BIG_FONT, useTheme } from '../theme';
 
 /** "Closer than you think": one real place at a time, near here and not on their map yet. Swipe for the next. */
 export default function CloserThanYouThink() {
@@ -111,25 +113,25 @@ function Page({ c, width, height, top, bottom, further, onInfo, onNext, onBeen }
   c: Closer; width: number; height: number; top: number; bottom: number; further: boolean; onInfo: () => void; onNext: () => void; onBeen: () => void;
 }) {
   const t = useTheme(), { fontScale } = useWindowDimensions();
-  const [words, setWords] = useState(320), [shown, setShown] = useState<Shown>(c.photo ? 'photo' : 'drawn'), b = behindInfo(c.place, c.photo, shown);
-  const name = c.place.name ?? '', size = nameSize(name, width - 40, fontScale, height < 640 ? 50 : 68);
+  const [words, setWords] = useState(320), [shown, setShown] = useState<Shown>(c.photo ? 'photo' : 'drawn'), b = useBehind(c.photo, shown);
+  const name = c.place.name ?? '';
   return (
     <View style={{ flex: 1, backgroundColor: t.header, justifyContent: 'flex-end' }}>
-      <PictureBehind place={c.place} photo={c.photo} width={width} height={height} spot={Math.max(0.16, Math.min(0.34, (height - words) / height / 1.9))} onShown={setShown} />
-      <LinearGradient pointerEvents="none" colors={[`${b.shade}8C`, `${b.shade}00`]} style={{ position: 'absolute', left: 0, right: 0, top: 0, height: top + 110 }} />
-      <LinearGradient pointerEvents="none" colors={[`${b.shade}00`, `${b.shade}${shown === 'photo' ? '9E' : 'D9'}`, `${b.shade}${shown === 'photo' ? 'E0' : 'FF'}`]} locations={[0, 0.3, 1]} style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: Math.min(height, words + 90) }} />
+      <PictureBehind place={c.place} photo={c.photo} width={width} height={height} spot={spotAbove(height, words)} onShown={setShown} />
+      {shown === 'photo' ? <LinearGradient pointerEvents="none" colors={[`${b.shade}8C`, `${b.shade}00`]} style={{ position: 'absolute', left: 0, right: 0, top: 0, height: top + 110 }} /> : null}
+      <WordShade shade={b.shade} shown={shown} height={height} words={words} />
       <ScrollView style={{ flexGrow: 0, maxHeight: height - top - 70 }} contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: bottom + 14 }} showsVerticalScrollIndicator={false} bounces={false}
         onContentSizeChange={(_, h) => setWords(h)}>
         <View accessible accessibilityRole="header" accessibilityLabel={`${name}. ${c.when}. Not on your map yet. ${c.line}`}>
           <T cap={1.4} style={{ color: WHITE, fontWeight: '800', fontSize: 17, lineHeight: 23 }}>{`${c.when}${further ? '. The nearest we’ve checked' : ''}`}</T>
-          <T cap={1.25} style={{ color: WHITE, fontFamily: 'Barlow_700Bold', fontSize: size, lineHeight: Math.round(size * 0.98), letterSpacing: -size / 40, marginTop: 4 }}>{name}</T>
+          <BigTitle color={WHITE} max={height < 640 ? 50 : 72} width={width - 40} style={{ marginTop: 4 }}>{name}</BigTitle>
           <T cap={1.7} style={{ color: WHITE, fontSize: 17, lineHeight: 23, fontWeight: '600', marginTop: 10, marginBottom: 16 }}>{c.line}</T>
         </View>
         <Row gap={10} style={{ alignItems: 'stretch' }}>
           <Pressable onPress={() => directionsTo(c.place)} accessibilityRole="button" accessibilityLabel={`Take me there: ${name}`} accessibilityHint="Opens directions in your maps app"
-            style={({ pressed }) => [{ flex: 1, minHeight: 60, borderRadius: 18, backgroundColor: t.cta, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 10, paddingHorizontal: 12, paddingVertical: 8 }, pressed && { opacity: 0.88 }]}>
-            {fontScale > 1.5 ? null : <Ionicons name="navigate" size={22} color={t.ctaText} />}
-            <T cap={1.3} center style={{ color: t.ctaText, fontFamily: 'Barlow_700Bold', fontSize: 20, lineHeight: 25, flexShrink: 1 }}>Take me there</T>
+            style={({ pressed }) => [{ flex: 1, minHeight: 60, borderRadius: 18, backgroundColor: PAPER.bg, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 10, paddingHorizontal: 12, paddingVertical: 8 }, pressed && { opacity: 0.88 }]}>
+            {fontScale > 1.5 ? null : <Ionicons name="navigate" size={22} color={PAPER.ink} />}
+            <T cap={1.3} center style={{ color: PAPER.ink, fontFamily: BIG_FONT, fontSize: 20, lineHeight: 25, flexShrink: 1 }}>Take me there</T>
           </Pressable>
           <Square icon="information" label={`Before you go to ${name}`} onPress={onInfo} />
           <Square icon="arrow-forward" label="Next place" onPress={onNext} />

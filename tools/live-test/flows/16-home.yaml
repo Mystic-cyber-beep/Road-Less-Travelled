@@ -29,6 +29,7 @@ appId: app.roadlesstravelled
 # somewhere nearby, with an hour
 - tapOn: { id: 'tab-discover' }
 - scrollUntilVisible: { element: { id: 'discover/how-long' }, direction: UP, centerElement: true, timeout: 30000 }
+- waitForAnimationToEnd: { timeout: 6000 } # places are still arriving above it
 - tapOn: { id: 'discover/how-long' }
 - extendedWaitUntil: { visible: { id: 'time-60' }, timeout: 30000 }
 - tapOn: { id: 'time-60' }
@@ -38,6 +39,7 @@ appId: app.roadlesstravelled
 - takeScreenshot: 16-one-hour
 - runFlow: { file: go.yaml, env: { LINK: 'roadlesstravelled:///discoveries' } }
 - scrollUntilVisible: { element: { id: 'discover/scenic-drives' }, direction: DOWN, centerElement: true, timeout: 30000 }
+- waitForAnimationToEnd: { timeout: 6000 } # places are still arriving above it
 - tapOn: { id: 'discover/scenic-drives' }
 - extendedWaitUntil: { visible: '.*Onkaparinga Valley Scenic Drive.*', timeout: 60000 }
 - takeScreenshot: 16-scenic
@@ -49,6 +51,8 @@ appId: app.roadlesstravelled
 - takeScreenshot: 16-browse
 # the brighter colours
 - runFlow: { file: go.yaml, env: { LINK: 'roadlesstravelled:///profile' } }
+- scrollUntilVisible: { element: { id: 'colours-more' }, direction: DOWN, centerElement: true, timeout: 20000, optional: true }
+- tapOn: { id: 'colours-more', optional: true }
 - scrollUntilVisible: { element: { id: 'colours-reef' }, direction: DOWN, centerElement: true, timeout: 60000 }
 - tapOn: { id: 'colours-reef' }
 - takeScreenshot: 16-reef

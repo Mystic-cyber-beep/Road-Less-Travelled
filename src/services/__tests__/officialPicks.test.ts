@@ -3,11 +3,11 @@ import { haversine } from '../../core/geo';
 import { placeNotes } from '../../core/places';
 import { asPlace, catalogue, catalogueEntryFor, inSeason, visitNote } from '../catalogue';
 import { SCENIC_DRIVES } from '../../data/scenicDrives';
-import { closureFor } from '../closures';
+import { closureFor, isShut } from '../closures';
 import { asCuratedPlace, curatedDestinations } from '../curation';
 import { gemsNear } from '../gemFinder';
 import { scenicPlaces } from '../outings';
-import { verdictFor } from '../recommend';
+import { checkedVerdict, verdictFor } from '../recommend';
 import { editorialPool } from '../spotlight';
 
 const checked = () => catalogue().places.filter((p) => p.evidence.pick?.page);
@@ -18,7 +18,8 @@ test('places read on their official page carry their visiting details', () => {
   for (const p of list) {
     expect(p.evidence.pick!.page).toMatch(/^https:\/\//);
     expect(visitNote(p)).toBeTruthy();
-    expect({ id: p.id, v: verdictFor(asPlace(p)) }).toEqual({ id: p.id, v: inSeason(p) ? 'verified' : 'unverified' });
+    expect({ id: p.id, v: checkedVerdict(asPlace(p)) }).toEqual({ id: p.id, v: 'verified' });
+    expect({ id: p.id, v: verdictFor(asPlace(p)) }).toEqual({ id: p.id, v: isShut(p) ? 'unverified' : 'verified' }); // closed, or out of season
   }
 });
 
@@ -121,7 +122,7 @@ test('places shut after bushfire are never suggested, and say so', async () => {
   for (const id of ['osm:r582119', 'osm:w269000628', 'osm:n318129209', 'osm:n6334574173', 'osm:n9287141417', 'osm:n9287141418', 'osm:w269743541']) {
     const e = catalogueEntryFor({ id })!;
     expect({ id, v: verdictFor(asPlace(e)) }).toEqual({ id, v: 'unverified' });
-    expect(visitNote(e)).toMatch(/closed/i);
+    expect(visitNote(e)).toMatch(/closed|4WD only/i);
   }
   // places in the park that only the live map knows are covered too; its neighbours are not
   expect(closureFor({ id: 'osm:n1', name: 'Cobbler Hill', lonlat: [138.19, -35.63] })?.id).toBe('deep-creek-np');

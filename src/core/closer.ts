@@ -1,3 +1,4 @@
+import { bigSize } from './bigType';
 import { LonLat } from './geo';
 
 /** "Closer than you think": the words and small rules (services/closer.ts finds the places). */
@@ -21,10 +22,7 @@ export function firstLine(text: string, max = 165): string {
 }
 
 /** As big as the name can be with every word whole, on `width` points at this text size. */
-export function nameSize(name: string, width: number, scale = 1, most = 68): number {
-  const word = Math.max(...name.split(/\s+/).map((w) => w.length)), lines = name.length > 30 ? 0.72 : name.length > 20 ? 0.86 : 1;
-  return Math.round(Math.max(26, Math.min(most * lines, width / (word * 0.6)) / Math.max(1, Math.min(1.25, scale))));
-}
+export const nameSize = (name: string, width: number, scale = 1, most = 68): number => bigSize(name, width, { max: most, scale: Math.min(scale, 1.25) });
 
 /**
  * Islands with no road to them. The drive time is worked out from distance, which knows nothing of the sea, so a place

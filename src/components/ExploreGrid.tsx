@@ -32,7 +32,7 @@ export function ExploreGrid({ all, find, on, still, note, onClose }: { all: Subj
   const cell = (s: Subject, k: 1 | 2) => { const z = k === 1 ? c : c * 2 + gap; return <Tile key={s.key} s={s} w={z} h={k === 1 ? c * 1.18 : c * 2.36 + gap} still={still} on={on} />; };
   return (
     <View style={{ flex: 1, backgroundColor: t.bg }}>
-      <TopBar title="Explore"><BarIcon icon="close" label="Back to the Feed" onPress={onClose} /></TopBar>
+      <TopBar title="Explore"><BarIcon icon="close" label="Close Explore" onPress={onClose} /></TopBar>
       <FlatList data={rows} keyExtractor={(r) => r.key} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" style={{ width, alignSelf: 'center' }} contentContainerStyle={{ gap, paddingBottom: clear }} initialNumToRender={5} windowSize={5} maxToRenderPerBatch={3} removeClippedSubviews={Platform.OS === 'android'}
         ListHeaderComponent={
           <View style={{ paddingTop: 12, paddingBottom: 10, gap: 10 }}>

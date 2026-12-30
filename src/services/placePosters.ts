@@ -4,7 +4,8 @@ import { useEffect, useState } from 'react';
 import { LonLat } from '../core/geo';
 import { idsOf } from '../core/canonical';
 import { Place, PlaceKind } from '../core/places';
-import { POSTER_VERSION, hashOf, posterShot } from '../core/placePoster';
+import { POSTER_VERSION, artLook, hashOf, posterShot } from '../core/placePoster';
+import { LookId } from '../core/posterMap';
 import { kvGet, kvSet } from '../data/db';
 import { catalogueSameAs } from './catalogue';
 import { curatedFor } from './curation';
@@ -17,7 +18,7 @@ import { curatedFor } from './curation';
  */
 const DIR = () => `${FileSystem.cacheDirectory}place-posters/`;
 const KEY = 'posters:used';
-/** About 100 KB each, so at most 20 MB or so. The ones not looked at for longest go first. */
+/** Counting day and night ones. About 100 KB each, so at most 20 MB or so. The ones not looked at for longest go first. */
 export const MAX_STILLS = 150;
 /** Smaller than this and it's one flat colour: the map hadn't arrived. */
 const BLANK = 22_000;
@@ -32,14 +33,15 @@ export function publicSpot(p: Place): { id: string; kind: PlaceKind; at: LonLat 
   return c ? { id: c.id, kind: c.kinds[0] ?? p.kind, at: c.near } : null;
 }
 
-const fileOf = (id: string) => `${hashOf(id).toString(36)}${hashOf(`${id}#`).toString(36)}-${POSTER_VERSION}.jpg`;
+type Spot = NonNullable<ReturnType<typeof publicSpot>> & { look: LookId };
+const fileOf = (s: Pick<Spot, 'id' | 'look'>) => `${hashOf(s.id).toString(36)}${hashOf(`${s.id}#`).toString(36)}-${s.look}-${POSTER_VERSION}.jpg`;
 let used: Record<string, number> | null = null;
 const usedNow = async (): Promise<Record<string, number>> => (used ??= await kvGet<Record<string, number>>(KEY, {}).catch(() => ({})));
 let saving: any = null;
 const saveSoon = () => { if (!saving) saving = setTimeout(() => { saving = null; kvSet(KEY, used).catch(() => {}); }, 1500); };
 
-async function kept(id: string): Promise<string | null> {
-  const f = fileOf(id), i = await FileSystem.getInfoAsync(DIR() + f).catch(() => null);
+async function kept(s: Spot): Promise<string | null> {
+  const f = fileOf(s), i = await FileSystem.getInfoAsync(DIR() + f).catch(() => null);
   if (!i?.exists) return null;
   (await usedNow())[f] = Date.now();
   saveSoon();
@@ -54,9 +56,9 @@ async function tidy() {
   await kvSet(KEY, u).catch(() => {});
 }
 
-async function make(s: { id: string; kind: PlaceKind; at: LonLat }): Promise<string> {
+async function make(s: Spot): Promise<string> {
   const { StaticMapImageManager } = require('@maplibre/maplibre-react-native') as typeof import('@maplibre/maplibre-react-native');
-  const { look, ...shot } = posterShot(s.id, s.kind, s.at);
+  const { look, ...shot } = posterShot(s.id, s.kind, s.at, s.look);
   let timer: any;
   // on Android a map that can't load never answers at all, so it is only given so long
   const raw = await Promise.race([StaticMapImageManager.createImage({ ...shot, output: 'file' }), new Promise<never>((_, no) => { timer = setTimeout(() => no(new Error('slow')), WAIT); })]).finally(() => clearTimeout(timer));
@@ -66,10 +68,10 @@ async function make(s: { id: string; kind: PlaceKind; at: LonLat }): Promise<str
     const i = await FileSystem.getInfoAsync(small.uri);
     if (!i.exists || (i.size ?? 0) < BLANK) { await FileSystem.deleteAsync(small.uri, { idempotent: true }).catch(() => {}); throw new Error('blank'); }
     await FileSystem.makeDirectoryAsync(DIR(), { intermediates: true }).catch(() => {});
-    const to = DIR() + fileOf(s.id);
+    const to = DIR() + fileOf(s);
     await FileSystem.deleteAsync(to, { idempotent: true }).catch(() => {});
     await FileSystem.moveAsync({ from: small.uri, to });
-    (await usedNow())[fileOf(s.id)] = Date.now();
+    (await usedNow())[fileOf(s)] = Date.now();
     await tidy();
     return to;
   } finally { await FileSystem.deleteAsync(from, { idempotent: true }).catch(() => {}); }
@@ -80,7 +82,7 @@ const online = async () => {
 };
 
 // ——— one at a time, the card looked at last first; a card scrolled away before its turn is dropped
-interface Job { spot: NonNullable<ReturnType<typeof publicSpot>>; done: Set<(uri: string) => void> }
+interface Job { spot: Spot; done: Set<(uri: string) => void> }
 const jobs = new Map<string, Job>(), missed = new Map<string, number>();
 let busy = false, restUntil = 0;
 async function work() {
@@ -92,7 +94,7 @@ async function work() {
       const [id, job] = [...jobs].filter(([, j]) => j.done.size).pop() ?? [];
       if (!id || !job) break;
       try {
-        const uri = (await kept(id)) ?? (await make(job.spot));
+        const uri = (await kept(job.spot)) ?? (await make(job.spot));
         job.done.forEach((f) => f(uri));
         missed.delete(id);
       } catch {
@@ -102,34 +104,35 @@ async function work() {
       jobs.delete(id);
     }
   } finally { busy = false; }
+  for (const [k, j] of jobs) if (!j.done.size) jobs.delete(k); // nobody is looking at these any more
   if (jobs.size) setTimeout(work, Math.max(1000, restUntil - Date.now()));
 }
 
 /** Calls back with the picture once there is one. Returns how to stop waiting. */
-export function askStill(p: Place, got: (uri: string) => void): () => void {
-  const spot = publicSpot(p);
+export function askStill(p: Place, night: boolean, got: (uri: string) => void): () => void {
+  const at = publicSpot(p), spot: Spot | null = at && { ...at, look: artLook(night) }, key = spot ? `${spot.id}|${spot.look}` : '';
   let live = true;
   const give = (u: string) => { if (live) got(u); };
-  if (spot) kept(spot.id).then((u) => {
+  if (spot) kept(spot).then((u) => {
     if (!live) return;
     if (u) { got(u); return; }
-    if (Date.now() - (missed.get(spot.id) ?? 0) < REST) return;
-    const j = jobs.get(spot.id) ?? { spot, done: new Set() };
-    j.done.add(give); jobs.delete(spot.id); jobs.set(spot.id, j);
+    if (Date.now() - (missed.get(key) ?? 0) < REST) return;
+    const j = jobs.get(key) ?? { spot, done: new Set() };
+    j.done.add(give); jobs.delete(key); jobs.set(key, j);
     work();
   }).catch(() => {});
-  return () => { live = false; const j = spot && jobs.get(spot.id); if (j) { j.done.delete(give); if (!j.done.size && !busy) jobs.delete(spot!.id); } };
+  return () => { live = false; const j = jobs.get(key); if (j) { j.done.delete(give); if (!j.done.size && !busy) jobs.delete(key); } };
 }
 
-export function useStill(p: Place, want = true): string | null {
-  const [got, setGot] = useState<{ id: string; uri: string } | null>(null), key = idsOf(p).join();
+export function useStill(p: Place, night: boolean, want = true): string | null {
+  const [got, setGot] = useState<{ id: string; uri: string } | null>(null), key = `${idsOf(p).join()}|${night}`;
   // a little wait, so a list flung past asks for nothing
   useEffect(() => {
     if (!want) return;
     let stop = () => {};
-    const t = setTimeout(() => { stop = askStill(p, (uri) => setGot({ id: p.id, uri })); }, 250);
+    const t = setTimeout(() => { stop = askStill(p, night, (uri) => setGot({ id: `${p.id}|${night}`, uri })); }, 250);
     return () => { clearTimeout(t); stop(); };
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key, want]);
-  return got?.id === p.id ? got.uri : null;
+  return got?.id === `${p.id}|${night}` ? got.uri : null;
 }

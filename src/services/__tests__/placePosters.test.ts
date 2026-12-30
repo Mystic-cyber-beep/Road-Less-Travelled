@@ -1,7 +1,7 @@
 /** Pictures drawn from the map for places without a photo: what is asked for, what is kept, and what never leaves. */
 import * as fs from 'node:fs';
 import { LonLat, haversine } from '../../core/geo';
-import { SPOT, STILL, deepOf, lookFor, placeStill, posterShot } from '../../core/placePoster';
+import { SPOT, STILL, artLook, deepOf, placeStill, posterShot } from '../../core/placePoster';
 import { LOOKS, contrast } from '../../core/posterMap';
 import { Place, PlaceKind } from '../../core/places';
 import { asPlace, catalogue } from '../catalogue';
@@ -20,32 +20,35 @@ let S: typeof import('../placePosters');
 beforeEach(() => { online = true; asked = []; answer = async () => picture(60_000); jest.isolateModules(() => { S = require('../placePosters'); }); fs.rmSync(`${g.__fsRoot}/cache/place-posters`, { recursive: true, force: true }); });
 
 const bare = catalogue().places.filter((e) => e.name && !photoOf(asPlace(e))).map(asPlace);
-const ask = (p: Place, ms = 3000) => new Promise<string | null>((ok) => { const t = setTimeout(() => ok(null), ms); S.askStill(p, (u) => { clearTimeout(t); ok(u); }); });
+const ask = (p: Place, ms = 3000) => new Promise<string | null>((ok) => { const t = setTimeout(() => { stop(); ok(null); }, ms), stop = S.askStill(p, false, (u) => { clearTimeout(t); ok(u); }); });
 
 test('the picture is of that very place, high in the frame, whatever the kind or side of the world', () => {
   for (const [kind, at] of [['cafe', [138.6, -34.9]], ['beach', [17.394, 69.479]], ['reserve', [168.57, -44.99]], ['lookout', [0.01, 0.01]]] as [PlaceKind, LonLat][]) {
-    const s = posterShot(`x-${kind}`, kind, at), mpp = (78271.517 * Math.cos((at[1] * Math.PI) / 180)) / 2 ** s.zoom, ground = haversine(s.center, at) / mpp;
+    const s = posterShot(`x-${kind}`, kind, at, 'gulf'), mpp = (78271.517 * Math.cos((at[1] * Math.PI) / 180)) / 2 ** s.zoom, ground = haversine(s.center, at) / mpp;
     const p = (s.pitch * Math.PI) / 180, eye = 1.5 * STILL.height, up = (ground * Math.cos(p) * eye) / (eye + ground * Math.sin(p));
     expect(Math.abs(0.5 - up / STILL.height - SPOT)).toBeLessThan(0.01);
-    expect(posterShot(`x-${kind}`, kind, at)).toEqual(s);
+    expect(posterShot(`x-${kind}`, kind, at, 'gulf')).toEqual(s);
   }
 });
 test('poster colours, no words, and only the map host the app already uses', () => {
   for (const kind of ['cafe', 'beach', 'reserve'] as PlaceKind[]) for (let i = 0; i < 8; i++) {
-    const s = posterShot(`p${i}`, kind, [138.6, -34.9]), st = JSON.parse(s.mapStyle);
+    const s = posterShot(`p${i}`, kind, [138.6, -34.9], artLook(i % 2 === 0)), st = JSON.parse(s.mapStyle);
     expect(st.layers.some((l: any) => l.type === 'symbol')).toBe(false); expect(st.glyphs).toBeUndefined();
     expect([...s.mapStyle.matchAll(/https?:\/\/([^/"]+)/g)].map((m) => m[1])).toEqual(['tiles.openfreemap.org']);
-    expect(s.look).not.toBe(kind === 'cafe' ? 'gulf' : 'dark');
+    expect(s.look).toBe(i % 2 ? 'gulf' : 'dark');
   }
-  for (const l of LOOKS) expect(contrast('#FFF6E6', deepOf(l))).toBeGreaterThan(7);
-  expect(new Set(Array.from({ length: 20 }, (_, i) => lookFor(`p${i}`, 'beach'))).size).toBe(2);
+  for (const l of LOOKS) expect(contrast('#FFFFFF', deepOf(l))).toBeGreaterThan(7);
 });
-test('it covers a card of any shape, with the place inside it', () => {
-  for (const [w, h] of [[390, 844], [358, 200], [170, 220], [120, 90], [844, 390], [320, 640]]) {
-    const b = placeStill(w, h, 0.26);
-    expect(b.left).toBeLessThanOrEqual(0.01); expect(b.top).toBeLessThanOrEqual(0.01); expect(b.left + b.width).toBeGreaterThanOrEqual(w - 0.01); expect(b.top + b.height).toBeGreaterThanOrEqual(h - 0.01);
-    expect(b.spotY).toBeGreaterThan(h * 0.2); expect(b.spotY).toBeLessThan(h * 0.5);
+test('the land fills a card of any shape below the horizon, with the place on it and sky above', () => {
+  for (const [w, h] of [[390, 844], [358, 200], [170, 220], [120, 90], [844, 390], [320, 640]]) for (const spot of [0.25, 0.5, 0.8]) {
+    const b = placeStill(w, h, spot);
+    expect(b.left).toBeLessThanOrEqual(0.01); expect(b.left + b.width).toBeGreaterThanOrEqual(w - 0.01); expect(b.top + b.height).toBeGreaterThanOrEqual(h - 0.01);
+    expect(b.spotY).toBeCloseTo(h * spot); expect(b.horizon).toBeGreaterThan(b.top); expect(b.clear).toBeGreaterThan(b.horizon); expect(b.clear).toBeLessThan(b.spotY);
   }
+});
+test('day and night are two pictures', async () => {
+  const a = await ask(bare[30]), b = await new Promise<string>((ok) => S.askStill(bare[30], true, ok));
+  expect(a).not.toBe(b); expect(asked.map((x) => JSON.parse(x.mapStyle).name)).toEqual(['Road Less Travelled: Gulf', 'Road Less Travelled: After dark']);
 });
 test('made once, kept, and there without reception', async () => {
   const u = await ask(bare[0]); expect(u).toMatch(/place-posters\/.+\.jpg$/); expect(asked).toHaveLength(1);
@@ -68,18 +71,18 @@ test('offline asks for nothing; a flat empty picture is thrown away', async () =
 });
 test('three failures and it rests, instead of trying every card in the list', async () => {
   answer = async () => { throw new Error('no'); };
-  for (const p of bare.slice(4, 12)) S.askStill(p, () => {});
-  await wait(900); expect(asked).toHaveLength(3);
+  const stops = bare.slice(4, 12).map((p) => S.askStill(p, false, () => {}));
+  await wait(900); expect(asked).toHaveLength(3); stops.forEach((f) => f());
 });
 test('a card scrolled away before its turn is dropped', async () => {
   answer = async () => { await wait(150); return picture(60_000); };
-  const stops = bare.slice(12, 18).map((p) => S.askStill(p, () => {}));
+  const stops = bare.slice(12, 18).map((p) => S.askStill(p, false, () => {}));
   await wait(60); stops.forEach((s) => s());
   await wait(700); expect(asked.length).toBeLessThanOrEqual(1);
 });
 test('never more than the limit on the phone, newest kept', async () => {
   const dir = `${g.__fsRoot}/cache/place-posters`; fs.mkdirSync(dir, { recursive: true });
-  for (let i = 0; i < S.MAX_STILLS + 20; i++) fs.writeFileSync(`${dir}/old${i}-1.jpg`, 'x');
+  for (let i = 0; i < S.MAX_STILLS + 20; i++) fs.writeFileSync(`${dir}/old${i}-gulf-2.jpg`, 'x');
   fs.writeFileSync(`${dir}/older-0.jpg`, 'x');
   const u = (await ask(bare[20]))!; await wait(50);
   const left = fs.readdirSync(dir); expect(left.length).toBe(S.MAX_STILLS); expect(left).toContain(u.split('/').pop()); expect(left).not.toContain('older-0.jpg');

@@ -1,4 +1,4 @@
-import { LonLat, bearing, bearingDiff, haversine } from './geo';
+import { LonLat, bearing, bearingDiff, haversine, lerp } from './geo';
 import { RouteStep, SpeedLimit, Turn } from './navigation';
 import { Way } from './roads';
 import { Found, WayGraph, Wish, isPath, turnBy } from './wayGraph';
@@ -84,7 +84,46 @@ export function describe(g: WayGraph, f: Found): PhoneWay {
   // really facing the other way by the second turn, not just round a kink
   const back = (p: number, s: number) => { const i = at.indexOf(p), j = at.indexOf(s); return i > 0 && j > 0 && Math.abs(turnBy(g.comes(legs[i - 1].d), g.leaves(legs[j].d))) > 150; };
   const has = (x: string) => legs.some((l) => g.way(l.d).x?.includes(x));
-  return { line: f.line, distance: f.distance, duration: f.duration, steps: tidy(steps, back), limits, unsealed: g.walk ? 0 : f.unsealed, fresh: f.fresh, toll: !g.walk && has('t'), ford: has('f') };
+  return { line: f.line, distance: f.distance, duration: f.duration, steps: tidy(settle(g, f, at, steps), back), limits, unsealed: g.walk ? 0 : f.unsealed, fresh: f.fresh, toll: !g.walk && has('t'), ford: has('f') };
+}
+
+/**
+ * Turns a few metres apart are often one thing to a driver: a road that bends round a small island, a crossing of
+ * two divided roads, a gap in the median. What counts is where they come out: straight on along the same road is
+ * nothing to say, on along another is a word, and otherwise it's one turn. Two real corners close together, into a
+ * named street and out of it again, are still two.
+ */
+function settle(g: WayGraph, f: Found, at: number[], steps: RouteStep[]): RouteStep[] {
+  const { legs, line } = f, far = [0], end = at[at.length - 1];
+  for (let i = 1; i < line.length; i++) far.push(far[i - 1] + haversine(line[i - 1], line[i]));
+  const spot = (m: number): LonLat => { let i = 1; while (i < line.length - 1 && far[i] < m) i++; const len = far[i] - far[i - 1] || 1; return lerp(line[i - 1], line[i], Math.min(1, Math.max(0, (m - far[i - 1]) / len))); };
+  const named = (m: number, way: 1 | -1): string | undefined => { let i = Math.max(0, at.findIndex((x) => x > m) - 1); for (let n = 0; n < 60 && legs[i]; i += way, n += legs[i]?.len ?? 60) { const x = nameOf(g.way(legs[i].d)); if (x) return x; } return undefined; };
+  const plain = (s: RouteStep, next?: RouteStep) => /left|right/.test(s.turn) && (!s.turn.startsWith('exit') || (!!next && next.at - s.at < 30));
+  const out: RouteStep[] = [];
+  for (let i = 0; i < steps.length; i++) {
+    let j = i;
+    if (plain(steps[i], steps[i + 1])) while (steps[j + 1] && steps[j + 1].at - steps[j].at <= 35 && steps[j + 1].at - steps[i].at <= 70 && plain(steps[j + 1], steps[j + 2])) j++;
+    const a = steps[i].at, b = steps[j].at, run = steps.slice(i, j + 1), go = () => { out.push(...run); i = j; };
+    if (!plain(steps[i], steps[i + 1]) || a < 20 || b > end - 20) { go(); continue; }
+    const p = spot(a - 22), q = spot(b + 22), before = bearing(spot(a - 50), p), net = turnBy(before, bearing(q, spot(b + 50))), size = Math.abs(net);
+    const aside = Math.abs(haversine(p, q) * Math.sin((turnBy(before, bearing(p, q)) * Math.PI) / 180));
+    const was = named(a - 22, -1), is = named(b + 22, 1), same = !!was && was === is;
+    if (size < 30 && aside < 14 && (same || run.length > 1)) { // out the other side
+      if (!same && is) out.push({ turn: 'straight', at: a, road: is });
+      i = j; continue;
+    }
+    if (run.length > 1 && size >= 35) {
+      const inner = legs.filter((_, k) => at[k] >= a - 1 && at[k + 1] <= b + 1).map((l) => nameOf(g.way(l.d))).filter((x) => x && x !== was && x !== is);
+      const bends = legs.flatMap((l, k) => (k && at[k] >= a - 25 && at[k] <= b + 25 ? [turnBy(g.comes(legs[k - 1].d), g.leaves(l.d))] : [])), both = bends.some((x) => x > 20) && bends.some((x) => x < -20);
+      if (!inner.length && (both || legs.every((l, k) => at[k] < a - 1 || at[k + 1] > b + 1 || !nameOf(g.way(l.d))))) {
+        const side = net < 0 ? 'left' : 'right';
+        out.push({ turn: size > 155 ? 'u-turn' : size > 130 ? `sharp-${side}` : size < 45 ? `slight-${side}` : side, at: a, ...(is ? { road: is } : {}) });
+        i = j; continue;
+      }
+    }
+    go();
+  }
+  return out;
 }
 
 /** Two square turns the same way across a median are one turn back; two "keep left"s a few metres apart are one. */
@@ -94,6 +133,7 @@ function tidy(steps: RouteStep[], back: (from: number, to: number) => boolean): 
     if (out.length === 1 && s.turn !== 'arrive' && s.at < 15) { out[0] = { ...out[0], ...(s.road ? { road: s.road } : {}) }; continue; } // setting off from a corner: there's no turn to make
     const p = out[out.length - 1], close = p && p.turn !== 'start' && s.at - p.at < 25;
     if (close && (s.turn === 'left' || s.turn === 'right') && p.turn === s.turn && back(p.at, s.at)) { out[out.length - 1] = { ...s, turn: 'u-turn', at: p.at }; continue; }
+    if (s.turn === 'merge' && p && s.at - p.at < 200 && s.road && p.road === s.road) continue; // the slip road already said where it goes
     if (close && s.turn.startsWith('slight') && p.turn === s.turn) { out[out.length - 1] = { ...s, at: p.at }; continue; }
     out.push(s);
   }
