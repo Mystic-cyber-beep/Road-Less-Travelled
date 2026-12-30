@@ -38,3 +38,10 @@ export const SHOW = {
  * never in one for the stores. Waze, Google Maps and Apple Maps are what everyone else gets.
  */
 export const NAVIGATION = !STORE && process.env.EXPO_PUBLIC_NAVIGATION === '1';
+
+/**
+ * "Let's go" (src/app/lets-go.tsx): pick a place and a day, make a postcard and send it through the phone's
+ * own share sheet. Kara approved the look on 30 Dec; it stays off until the phone checks are done. Only in a
+ * test build made with EXPO_PUBLIC_LETS_GO=1, never in one for the stores.
+ */
+export const LETS_GO = !STORE && process.env.EXPO_PUBLIC_LETS_GO === '1';

@@ -4,6 +4,7 @@ import { PersonSheet } from '../../components/LiveParts';
 import { useDriverLocked } from '../../hooks/useDriverLocked';
 import { liveState, useLive } from '../../services/live';
 import { useNow } from '../../services/liveUi';
+import { LetsGoButton } from '../../components/LetsGoButton';
 import { usePhotoOfTheWeek } from '../../services/spotlight';
 import { PinButton, Sheet } from '../../components/PinButton';
 import { MapRangeSheet, MapRangeSummary } from '../../components/MapRangePicker';
@@ -590,6 +591,7 @@ function PlaceAbout({ p, style, onMap, onLeave }: { p: Place; style: StyleProp<V
               ))}
             </Row>
           ) : null}
+          {p.source !== 'community' ? <LetsGoButton place={p} onBefore={onLeave} /> : null}
           <Button title={SHOW.community ? 'Photos · add yours' : 'Photos'} icon="camera-outline" kind="ghost" size="sm" onPress={() => { onLeave?.(); router.push({ pathname: '/place-photos', params: { p: placeParam(p) } }); }} />
         {onMap ? <Button title="Show it on the map" icon="map-outline" kind="ghost" size="sm" onPress={onMap} /> : null}
           <TierLine p={p} />
