@@ -205,9 +205,11 @@ export const pinsVersion = () => version;
 
 export interface BoardSummary { board: Board; count: number; cover: Pin | null; pins: Pin[] }
 
+/** Worked out only when asked: the photo lists are big. */
+const hasPhoto = (p: Pin) => (require('./placeGallery') as typeof import('./placeGallery')).hasKnownPhoto(pinAsPlace(p));
 export function summarise(s: PinsState, b: Board): BoardSummary {
   const pins = boardPins(s, b.id);
-  const cover = pins.find((p) => p.id === b.coverPinId) ?? pins.find((p) => p.photo) ?? pins[0] ?? null;
+  const cover = pins.find((p) => p.id === b.coverPinId) ?? pins.find((p) => p.photo) ?? pins.find((p) => hasPhoto(p)) ?? pins[0] ?? null;
   return { board: b, count: pins.length, cover, pins };
 }
 /** A board's pins, newest first. */
@@ -406,11 +408,17 @@ export async function planBoard(boardId: string, req: BoardPlanRequest): Promise
 
 // ——— The pin picker (one sheet for the whole app; see components/PinButton.tsx) ———
 
-let picker: PinSource | null = null;
+let picker: PinSource | null = null, instead: string | null = null;
 const pickerListeners = new Set<() => void>();
 /** Open the "Pin to a board" sheet for a place, post or route. */
-export function openPinPicker(source: PinSource) { picker = source; pickerListeners.forEach((f) => f()); }
-export function closePinPicker() { picker = null; pickerListeners.forEach((f) => f()); }
+export function openPinPicker(source: PinSource, /** it was just put on this board for you: choosing another moves it */ from?: string) { picker = source; instead = from ?? null; pickerListeners.forEach((f) => f()); }
+/** The board to move it from, once: after that, boards are added to as usual. */
+export function pickerInstead() { const b = instead; instead = null; return b; }
+const LAST = 'pins:lastBoard';
+/** The board used last, for the next one-tap save. */
+export const lastBoard = () => kvGet<string | null>(LAST, null);
+export const usedBoard = (id: string) => kvSet(LAST, id).catch(() => {});
+export function closePinPicker() { picker = null; instead = null; pickerListeners.forEach((f) => f()); }
 export function usePinPicker(): PinSource | null {
   const [, setV] = useState(0);
   useEffect(() => { const f = () => setV((v) => v + 1); pickerListeners.add(f); return () => { pickerListeners.delete(f); }; }, []);

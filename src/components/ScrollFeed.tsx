@@ -103,7 +103,7 @@ export const Stamps = memo(function Stamps({ items, still }: { items: Stamp[]; s
 });
 
 // ——— saved, just now ———
-export interface Saved { n: number; s: Subject; board: string }
+export interface Saved { n: number; s: Subject; board: { id: string; name: string } }
 /** A small word that it's kept, where, and a way to put it somewhere else. Gone by itself. */
 export function SavedNote({ saved, still, onChange, onDone }: { saved: Saved; still: boolean; onChange: () => void; onDone: () => void }) {
   const t = useTheme();
@@ -120,7 +120,7 @@ export function SavedNote({ saved, still, onChange, onDone }: { saved: Saved; st
         <View style={{ width: 48, height: 48, borderRadius: 14, overflow: 'hidden' }}><FeedPhoto photo={saved.s.photos[0] ?? null} name={saved.s.name} width={48} height={48} still /></View>
         <View style={{ flex: 1 }}>
           <T cap={1.4} color={t.bg} style={{ fontSize: 15.5, lineHeight: 19, fontWeight: '800' }}>Saved</T>
-          <T cap={1.4} color={t.bg} style={{ fontSize: 14, lineHeight: 18 }}>{saved.board}</T>
+          <T cap={1.4} color={t.bg} style={{ fontSize: 14, lineHeight: 18 }}>{saved.board.name}</T>
         </View>
         <Pressable onPress={onChange} accessibilityRole="button" accessibilityLabel="Choose a different board" style={{ minHeight: 48, justifyContent: 'center', paddingHorizontal: 14 }}><T cap={1.4} color={t.bg} style={{ fontSize: 15, fontWeight: '800', textDecorationLine: 'underline' }}>Change</T></Pressable>
       </Row>

@@ -9,13 +9,14 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { PAPER } from '../core/bigType';
 import { Pin, PinSource, pinAsPlace, sourcePlace } from '../core/pins';
 import { heroOf, usePlaceGallery } from '../services/placeGallery';
-import { boardsWith, closePinPicker, pinFor, createBoard, openPinPicker, pinTo, sortBoards, summarise, unpin, usePinPicker, usePins } from '../services/pins';
+import { boardsWith, closePinPicker, pinFor, createBoard, openPinPicker, pinTo, sortBoards, summarise, unpin, usePinPicker, usePins, movePin, pickerInstead, usedBoard } from '../services/pins';
 import { useReduceMotion } from '../services/reduceMotion';
 import { toast } from '../state/store';
 import { radius, useTheme } from '../theme';
 import { SceneArt } from './art';
 import { placeArt } from './artMap';
-import { BoardCover, PinPicture } from './PinPicture';
+import { PinPicture } from './PinPicture';
+import { PrintStack } from './PrintStack';
 import { Button, Row, T } from './ui';
 
 export { openPinPicker } from '../services/pins';
@@ -32,7 +33,8 @@ export type { PinSource } from '../core/pins';
  * the place is already on a board. A like is never a pin: nothing is pinned without this sheet.
  * `compact` gives a round icon button for photo overlays.
  */
-export function PinButton({ source, title, compact, size = 'sm', kind = 'secondary', style, onLight, onBefore }: {
+export function PinButton({ source, title, compact, size = 'sm', kind = 'secondary', style, onLight, onBefore, ink }: {
+  /** `compact` on paper: the icon's own colour */ ink?: string;
   source: PinSource; /** instead of "Pin" */ title?: string; /** shown inside a sheet: closes it first (an iPhone shows one sheet at a time) */ onBefore?: () => void; compact?: boolean; size?: 'sm' | 'md'; kind?: 'primary' | 'secondary' | 'ghost' | 'cta'; style?: StyleProp<ViewStyle>; onLight?: boolean;
 }) {
   const t = useTheme();
@@ -43,7 +45,7 @@ export function PinButton({ source, title, compact, size = 'sm', kind = 'seconda
     return (
       <Pressable onPress={() => openPinPicker(source)} accessibilityRole="button" accessibilityLabel={pinned ? `${name} is saved. Change boards` : `Save ${name} to a board`} hitSlop={8}
         style={({ pressed }) => [{ width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: pinned ? t.cta : onLight ? t.card : '#000000AA' }, pressed && { opacity: 0.8 }, style]}>
-        <Ionicons name={pinned ? 'bookmark' : 'bookmark-outline'} size={20} color={pinned ? t.ctaText : onLight ? t.text : '#fff'} />
+        <Ionicons name={pinned ? 'bookmark' : 'bookmark-outline'} size={20} color={ink ?? (pinned ? t.ctaText : onLight ? t.text : '#fff')} />
       </Pressable>
     );
   }
@@ -139,8 +141,10 @@ export function PinPickerHost() {
         if (pin) { await unpin(boardId, pin.id); toast(`Removed from ${boardName}`, 'bookmark-outline'); }
       } else {
         thump();
-        await pinTo([boardId], source);
-        toast(`Saved to ${boardName}`, 'bookmark');
+        const from = pickerInstead(), pin = pinFor(source, s);
+        if (from && pin && on.has(from)) { await movePin(pin.id, from, boardId); toast(`Moved to ${boardName}`, 'bookmark'); }
+        else { await pinTo([boardId], source); toast(`Saved to ${boardName}`, 'bookmark'); }
+        usedBoard(boardId);
       }
     } finally { setBusy(false); }
   };
@@ -151,7 +155,9 @@ export function PinPickerHost() {
     try {
       const b = await createBoard({ name: n });
       thump();
-      await pinTo([b.id], source);
+      const from = pickerInstead(), pin = pinFor(source, s);
+      if (from && pin && on.has(from)) await movePin(pin.id, from, b.id); else await pinTo([b.id], source);
+      usedBoard(b.id);
       toast(`Saved to ${b.name}`, 'bookmark');
       setNaming(null);
     } finally { setBusy(false); }
@@ -165,9 +171,9 @@ export function PinPickerHost() {
             <Pressable key={board.id} onPress={() => toggle(board.id, board.name)} accessibilityRole="checkbox" accessibilityState={{ checked: sel }}
               accessibilityLabel={`${board.name}, ${count} place${count === 1 ? '' : 's'}${sel ? ', saved here' : ''}`}
               style={({ pressed }) => [{ flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 78, paddingVertical: 7 }, pressed && { opacity: 0.7 }]}>
-              <BoardCover pins={pins} cover={cover} width={88} height={64} rounded={13} />
+              <PrintStack flat pins={pins} cover={cover} width={88} height={68} />
               <View style={{ flex: 1 }}>
-                <T variant="displaySm" numberOfLines={2}>{board.name}</T>
+                <T variant="displaySm">{board.name}</T>
                 <T variant="small">{count} place{count === 1 ? '' : 's'}</T>
               </View>
               <Tick on={sel} />

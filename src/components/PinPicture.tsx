@@ -25,14 +25,14 @@ export function usePinPhoto(pin: Pin | null): { source: number | { uri: string }
 }
 
 /** A pin's picture: its photo, or else a piece of map of the very spot with the pin on it. */
-export function PinPicture({ pin, width, height, rounded = 18 }: { pin: Pin; width: number; height: number; rounded?: number }) {
+export function PinPicture({ pin, width, height, rounded = 18, onSize }: { pin: Pin; width: number; height: number; rounded?: number; /** the photo's true size, once it is loaded */ onSize?: (w: number, h: number) => void }) {
   const photo = usePinPhoto(pin);
   const [failed, setFailed] = useState<string | null>(null);
   const key = photo ? JSON.stringify(photo.source) : '';
   const show = photo && failed !== key;
   return (
     <View style={{ width, height, borderRadius: rounded, overflow: 'hidden' }}>
-      {show ? <Image source={photo.source} style={{ width, height }} contentFit="cover" cachePolicy="disk" transition={180} onError={() => setFailed(key)} />
+      {show ? <Image source={photo.source} style={{ width, height }} contentFit="cover" cachePolicy="disk" transition={180} onLoad={onSize ? (e) => onSize(e.source?.width ?? 0, e.source?.height ?? 0) : undefined} onError={() => setFailed(key)} />
         : <SpotMap pin={pin} width={width} height={height} />}
     </View>
   );
@@ -51,31 +51,6 @@ export function SpotMap({ pin, width, height }: { pin: Pin; width: number; heigh
       <View style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: k.color, borderWidth: Math.max(3, size * 0.09), borderColor: PAPER.bg, alignItems: 'center', justifyContent: 'center' }}>
         <Ionicons name={k.icon as any} size={size * 0.46} color="#fff" />
       </View>
-    </View>
-  );
-}
-
-/** A board's cover, made of what is on it: one big picture and two small ones (the one you chose goes first). */
-export function BoardCover({ pins, cover, width, height, rounded = 18, empty = 'bookmark' }: { pins: Pin[]; cover: Pin | null; width: number; height: number; rounded?: number; empty?: string }) {
-  const t = useTheme();
-  const list = cover ? [cover, ...pins.filter((p) => p.id !== cover.id)] : pins;
-  if (!list.length) return (
-    <View style={{ width, height, borderRadius: rounded, backgroundColor: t.header, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' }}>
-      <Topo width={width} height={height} seed={31} color={t.headerText} opacity={0.22} />
-      <Ionicons name={empty as any} size={Math.min(40, height * 0.4)} color={t.headerText} />
-    </View>
-  );
-  const gap = Math.max(2, Math.round(width * 0.015)), small = list.length < 2 ? 0 : Math.round(width * 0.36), big = width - small - (small ? gap : 0);
-  const half = Math.round((height - gap) / 2);
-  return (
-    <View style={{ width, height, borderRadius: rounded, overflow: 'hidden', flexDirection: 'row', gap }}>
-      <PinPicture pin={list[0]} width={big} height={height} rounded={0} />
-      {small ? (
-        <View style={{ gap }}>
-          <PinPicture pin={list[1]} width={small} height={list.length > 2 ? half : height} rounded={0} />
-          {list.length > 2 ? <PinPicture pin={list[2]} width={small} height={height - half - gap} rounded={0} /> : null}
-        </View>
-      ) : null}
     </View>
   );
 }

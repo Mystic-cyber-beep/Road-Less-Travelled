@@ -2,7 +2,8 @@ import { useEffect, useMemo, useState } from 'react';
 import { onThisDay, shuffled } from '../core/feedMix';
 import { LonLat, haversine } from '../core/geo';
 import type { MemJourney } from '../core/memories';
-import { PinSource } from '../core/pins';
+import { PinSource, sourcePlace } from '../core/pins';
+import { rightBoard } from '../core/rightBoard';
 import { Place, whyGo } from '../core/places';
 import { getDb, kvGet, kvSet } from '../data/db';
 import { store, useApp } from '../state/store';
@@ -11,7 +12,7 @@ import { asCuratedPlace, curatedDestinations } from './curation';
 import { lastKnownPlace } from './exploreActions';
 import { closureFor } from './closures';
 import { GalleryPhoto, catalogueGallery, fileKey, leadPhoto } from './placeGallery';
-import { createBoard, loadPins, pinTo, sortBoards } from './pins';
+import { boardPins, createBoard, lastBoard, loadPins, pinTo, sortBoards, usedBoard } from './pins';
 
 /** A real, public place the Feed can show, with its licensed photos. */
 export interface FeedPlace { id: string; place: Place; name: string; why: string; area: string; photos: GalleryPhoto[]; m: number | null; near: boolean; /** somebody has looked at its photo and it makes you want to go */ good: boolean; /** `why` was written about this very place */ said?: boolean; /** "Closed for now" */ shut?: string | null }
@@ -87,7 +88,7 @@ export function useBeen(): (p: { id: string; lonlat: LonLat }) => number | null 
 }
 
 // ——— hearts on places: private to this phone, never counted or shown to anyone ———
-const LIKED = 'feed:liked', BOARD = 'pins:lastBoard';
+const LIKED = 'feed:liked';
 function useIdSet(key: string): [Set<string>, (id: string, on: boolean) => void] {
   const [ids, setIds] = useState<Set<string>>(new Set());
   useEffect(() => { kvGet<string[]>(key, []).then((x) => setIds(new Set(x))).catch(() => {}); }, [key]);
@@ -96,11 +97,15 @@ function useIdSet(key: string): [Set<string>, (id: string, on: boolean) => void]
 }
 export const useLikedPlaces = () => useIdSet(LIKED);
 
-/** One tap to keep a place: on the board used last, or the newest, or a first one made for it. Returns the board's name. */
-export async function quickPin(src: PinSource): Promise<string> {
-  const s = await loadPins(), last = await kvGet<string | null>(BOARD, null);
-  const board = s.boards.find((b) => b.id === last) ?? sortBoards(s)[0] ?? await createBoard({ name: 'Places to go' });
+/** One tap to keep a place, on the board it belongs on (core/rightBoard); a first one is made when none suits. Returns that board. */
+export async function quickPin(src: PinSource): Promise<{ id: string; name: string }> {
+  const s = await loadPins(), p = sourcePlace(src);
+  const { regionForTaggedPlace } = require('./postRegion') as typeof import('./postRegion');
+  let r: ReturnType<typeof regionForTaggedPlace> = null;
+  try { r = regionForTaggedPlace({ id: p.id, lonlat: p.lonlat }, null); } catch {}
+  const id = rightBoard(sortBoards(s).map((board) => ({ board, pins: boardPins(s, board.id) })), { name: p.name, kind: p.kind, lonlat: p.lonlat, areas: [r?.destination, r?.admin?.name, r?.countryName].filter((x): x is string => !!x) }, await lastBoard());
+  const board = s.boards.find((b) => b.id === id) ?? s.boards.find((b) => b.name === 'Places to go') ?? await createBoard({ name: 'Places to go' });
   await pinTo([board.id], src);
-  await kvSet(BOARD, board.id);
-  return board.name;
+  await usedBoard(board.id);
+  return { id: board.id, name: board.name };
 }

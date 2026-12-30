@@ -10,11 +10,11 @@ export function shapeOf(id: string): number {
 }
 
 /** Two (or three) columns, each new pin going to the shorter one: order is kept from top to bottom. */
-export function wallColumns<P extends { id: string }>(pins: P[], cols: number, extra = 0.3): { pin: P; ratio: number }[][] {
+export function wallColumns<P extends { id: string }>(pins: P[], cols: number, extra = 0.3, tall: (p: P) => number = (p) => shapeOf(p.id)): { pin: P; ratio: number }[][] {
   const out = Array.from({ length: cols }, () => ({ h: 0, list: [] as { pin: P; ratio: number }[] }));
   for (const pin of pins) {
     const c = out.reduce((a, b) => (b.h < a.h - 0.01 ? b : a));
-    const ratio = shapeOf(pin.id);
+    const ratio = tall(pin);
     c.list.push({ pin, ratio }); c.h += ratio + extra;
   }
   return out.map((c) => c.list);
@@ -24,19 +24,6 @@ export function wallColumns<P extends { id: string }>(pins: P[], cols: number, e
 export function closest(pins: Pin[], here: LonLat): { pin: Pin; m: number }[] {
   return pins.map((pin) => ({ pin, m: haversine(here, pin.place.lonlat) }))
     .sort((a, b) => Number(!!a.pin.visitedAt) - Number(!!b.pin.visitedAt) || a.m - b.m);
-}
-
-/**
- * Which of a wall's pins are postcards: places you've been, then a few you haven't, never two close together, so
- * coming across one stays special.
- */
-export function postcards(pins: Pick<Pin, 'id' | 'visitedAt'>[]): Set<string> {
-  const out = new Set<string>();
-  let last = -3;
-  pins.forEach((p, i) => {
-    if (i - last >= (p.visitedAt ? 4 : 6)) { out.add(p.id); last = i; }
-  });
-  return out;
 }
 
 /**

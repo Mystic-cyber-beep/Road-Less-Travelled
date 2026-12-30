@@ -6,7 +6,7 @@ import { Alert, Pressable, ScrollView, TextInput, View, useWindowDimensions } fr
 import { EmptyCard } from '../../components/EmptyCard';
 import { boardWhen } from '../../components/PinBoard';
 import { PinThumb, Sheet } from '../../components/PinButton';
-import { BoardCover } from '../../components/PinPicture';
+import { PrintStack } from '../../components/PrintStack';
 import { PinSheet } from '../../components/PinSheet';
 import { Credit, PinWall } from '../../components/PinWall';
 import { PinsMap } from '../../components/PinsMap';
@@ -65,7 +65,7 @@ export default function BoardScreen() {
   return (
     <View style={{ flex: 1, backgroundColor: t.bg }}>
       <ScrollView contentContainerStyle={{ paddingBottom: 56 }}>
-        {pins.length ? <BoardCover pins={pins} cover={cover} width={width} height={Math.round(Math.min(width * 0.62, 340))} rounded={0} /> : null}
+        {pins.length ? <View style={{ alignItems: 'center', paddingTop: 18 }}><PrintStack pins={pins} cover={cover} width={Math.min(width * 0.78, 420)} height={Math.round(Math.min(width * 0.56, 300))} /></View> : null}
         <View style={{ padding: 16, gap: 16 }}>
           <View style={{ paddingHorizontal: 4 }}>
             <BigTitle width={width - 40} max={48}>{board.name}</BigTitle>

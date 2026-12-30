@@ -163,7 +163,7 @@ function Feed() {
       onReset={() => Alert.alert('Reset the test feed?', 'Deletes every test post, save, report and block on this phone. Your journeys and places are not touched.', [
         { text: 'Cancel', style: 'cancel' }, { text: 'Reset', style: 'destructive', onPress: () => resetTestCommunity().then(() => toast('Test feed reset')) }])} />
   );
-  const note = saved ? <SavedNote key={saved.n} saved={saved} still={still} onChange={() => { setOne(null); openPinPicker(saved.s.pin); setSaved(null); }} onDone={() => setSaved(null)} /> : null;
+  const note = saved ? <SavedNote key={saved.n} saved={saved} still={still} onChange={() => { setOne(null); openPinPicker(saved.s.pin, saved.board.id); setSaved(null); }} onDone={() => setSaved(null)} /> : null;
 
   // the stamps: people with posts, then the areas close by (or the ones with most to see)
   const stamps = useMemo((): Stamp[] => {
