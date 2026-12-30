@@ -34,8 +34,8 @@ export const PRIORITY = { background: 0, normal: 1, now: 2 } as const;
 export type Priority = (typeof PRIORITY)[keyof typeof PRIORITY];
 
 let endpointIdx = 0;
-/** A server that has just said it's too busy is left alone this long, or as long as it asks (up to a minute). */
-export const REST_MS = 15_000;
+/** A server that has just said it's too busy is left alone this long, as its rules ask, or longer if it says so (up to a minute). */
+export const REST_MS = 30_000;
 const restUntil = new Map<string, number>();
 /** The road servers are there but slow or too busy, as opposed to a phone with no reception. */
 export class RoadsBusy extends Error {}
@@ -44,16 +44,17 @@ export const roadAnswers: { ms: number; said: string }[] = [];
 
 /**
  * `totalMs`: give up after this long in all, however many servers are left to ask (someone is waiting).
- * `more`: asked before each new try; false once nobody is waiting. What has been asked already is still let finish.
+ * `more` (directions): asked before each new try; false once nobody is waiting. What has been asked already is still
+ * let finish, and a server that said it was too busy is given its rest, which the other callers can't wait for.
  */
-async function overpass(query: string, timeoutMs = 50_000, totalMs = Infinity, more: () => boolean = () => true): Promise<any> {
+async function overpass(query: string, timeoutMs = 50_000, totalMs = Infinity, more?: () => boolean): Promise<any> {
   const until = Date.now() + totalMs;
   let lastErr: unknown, busy = false;
   const attempts = OVERPASS_ENDPOINTS.length * 2;
-  for (let attempt = 0; attempt < attempts && more(); attempt++) {
+  for (let attempt = 0; attempt < attempts && (more?.() ?? true); attempt++) {
     // the next server that isn't resting; with both resting, wait for the first of them
     const rest = (i: number) => (restUntil.get(OVERPASS_ENDPOINTS[i % OVERPASS_ENDPOINTS.length]) ?? 0) - Date.now();
-    if (rest(endpointIdx) > 0) {
+    if (more && rest(endpointIdx) > 0) {
       let best = endpointIdx;
       for (let i = 1; i < OVERPASS_ENDPOINTS.length; i++) if (rest(endpointIdx + i) < rest(best)) best = endpointIdx + i;
       endpointIdx = best;
@@ -76,7 +77,7 @@ async function overpass(query: string, timeoutMs = 50_000, totalMs = Infinity, m
         body: 'data=' + encodeURIComponent(query),
         signal: ctrl.signal,
       });
-      if (res.status === 429 || res.status >= 500) {
+      if (res.status === 429 || res.status === 406 || res.status >= 500) {
         const asks = Number(res.headers?.get?.('retry-after')) * 1000;
         restUntil.set(url, Date.now() + Math.min(60_000, Math.max(REST_MS, asks || 0)));
         throw new RoadsBusy(`Overpass busy (${res.status})`);
@@ -92,7 +93,7 @@ async function overpass(query: string, timeoutMs = 50_000, totalMs = Infinity, m
       note(ctrl.signal.aborted ? 'no answer' : e instanceof RoadsBusy ? e.message : 'not reached');
       endpointIdx++; // next attempt goes to another server
       if (until - Date.now() < 5000) break;
-      if (attempt < attempts - 1 && more()) await sleep(Math.min(3000, 400 * (attempt + 1)));
+      if (attempt < attempts - 1 && (more?.() ?? true)) await sleep(Math.min(3000, 400 * (attempt + 1)));
     } finally {
       clearTimeout(timer);
     }

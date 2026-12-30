@@ -44,7 +44,7 @@ test('slow, and left alone: nothing more is asked for, and the next press is ins
 test('no answer at all: after a minute nothing new is asked for, ever, until they press', async () => {
   server = () => ({ after: 1e9 }); const a = press(); await pass(61); expect(a.out).toBe('slow'); await pass(400); expect(asked).toHaveLength(1);
 });
-test('504 from both: a busy server is left alone for 15 seconds, and it is said well inside the minute', async () => {
+test('504 from both: a busy server is left alone for 30 seconds, and it is said well inside the minute', async () => {
   server = () => ({ after: 1000, status: 504 });
   const a = press(); await pass(61); expect(a.out).toBe('slow'); expect(a.s).toBeLessThan(60); expect(asked).toHaveLength(4);
   for (const url of new Set(asked.map((x) => x.url))) { const at = asked.filter((x) => x.url === url).map((x) => x.at); for (let i = 1; i < at.length; i++) expect(at[i] - at[i - 1]).toBeGreaterThanOrEqual(roads.REST_MS); }
@@ -56,8 +56,8 @@ test('pressing “Keep trying” over and over asks a busy server no more often'
 });
 test('504, then well again: trying again gets the route', async () => {
   let ill = true; server = () => (ill ? { after: 500, status: 504 } : { after: 3000 });
-  const a = press(); await pass(40); expect(a.out).toBe('slow');
-  ill = false; const b = press(); await pass(20); expect(b.out).toBe('3 steps');
+  const a = press(); await pass(45); expect(a.out).toBe('slow');
+  ill = false; const b = press(); await pass(40); expect(b.out).toBe('3 steps');
 });
 test('an earlier try’s question fails while they wait again: it is asked once more', async () => {
   server = (n) => (n === 0 ? { after: 70_000, status: 504 } : { after: 2000 });
@@ -85,4 +85,15 @@ test('a long trip keeps the part that came, says how much, and asks only for the
   server = () => ({ after: 1000 }); routing.routeInTime(r, undefined, routing.routeProvider()).catch(() => {}); await pass(3);
   const box = (q: string) => [...q.matchAll(/\(([-\d.]+,[-\d.,]+)\)/g)].map((x) => x[1]), done = new Set(box(asked[0].q));
   expect(asked.slice(first, first + 2).flatMap((x) => box(x.q)).some((b) => done.has(b))).toBe(false);
+});
+test('the other maps apps, with the place already filled in: Apple Maps on an iPhone only, Waze never for a walk', async () => {
+  const RN = require('react-native'), nav = require('../navigation') as typeof import('../navigation'), was = [RN.Platform.OS, RN.Platform.Version], opened: string[] = [], to: [number, number] = [138.5115, -34.9803];
+  RN.Linking.openURL = async (u: string) => { opened.push(decodeURIComponent(u)); }; RN.Linking.canOpenURL = async () => true;
+  try {
+    RN.Platform.OS = 'android'; expect(nav.mapsAppsFor(to)).toEqual(['waze', 'google']); expect(nav.mapsAppsFor(to, true)).toEqual(['google']);
+    RN.Platform.OS = 'ios'; RN.Platform.Version = '26.0'; expect(nav.mapsAppsFor(to)).toEqual(['waze', 'google', 'apple']);
+    for (const a of nav.mapsAppsFor(to)) await nav.openIn(a, to, { name: 'Glenelg' });
+    expect(opened).toHaveLength(3); for (const u of opened) expect(u).toContain('-34.980300,138.511500'); expect(opened.map((u) => new URL(u).hostname)).toEqual(['waze.com', 'www.google.com', 'maps.apple.com']);
+    expect(nav.navAsk()).toBeNull();
+  } finally { [RN.Platform.OS, RN.Platform.Version] = was; }
 });

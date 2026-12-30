@@ -391,6 +391,6 @@ describe('on arriving', () => {
   test('somewhere closed says so before any way there', () => {
     const src = fs.readFileSync(path.join(__dirname, '../../app/nav/preview.tsx'), 'utf8');
     expect(src.indexOf('<ClosedNote')).toBeGreaterThan(0); expect(src.indexOf('<ClosedNote')).toBeLessThan(src.indexOf('title={problem ? \'Try again\''));
-    for (const x of ['by && !route && !shut ? (', '{shut ? null : <Row', '{shut ? null : <Button title="Open in Waze']) expect(src).toContain(x);
+    for (const x of ['by && !route && !shut && !instead ? (', '{shut ? null : <Row', '{shut || instead ? null : <Button title="Open in Waze']) expect(src).toContain(x);
   });
 });
