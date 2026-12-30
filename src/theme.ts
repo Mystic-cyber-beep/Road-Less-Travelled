@@ -2,10 +2,7 @@ import { useColorScheme } from 'react-native';
 import { useApp } from './state/store';
 
 /** Free OpenStreetMap vector maps from OpenFreeMap (no key, worldwide coverage). */
-export const MAP_STYLES = {
-  light: 'https://tiles.openfreemap.org/styles/liberty',
-  dark: 'https://tiles.openfreemap.org/styles/dark',
-} as const;
+export const MAP_STYLE_DAY = 'https://tiles.openfreemap.org/styles/liberty';
 export const MAP_STYLE_FALLBACK = 'https://tiles.openfreemap.org/styles/positron';
 
 /** Road colours people can pick from: bright, distinct, readable on light and dark maps. */

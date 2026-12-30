@@ -1,0 +1,44 @@
+import { useState } from 'react';
+import { useApp } from '../state/store';
+import { MAP_STYLE_DAY, MAP_STYLE_FALLBACK, useTheme } from '../theme';
+
+/**
+ * Whether a map is drawn for day or for night, decided here for every map in the app. It is its own
+ * setting (Profile → App): someone can keep a dark app and a bright map, or the other way round.
+ */
+export type MapPref = 'auto' | 'day' | 'night';
+export const MAP_PREFS: MapPref[] = ['auto', 'day', 'night'];
+/** A saved choice this version doesn't know (or none at all) follows the app, as maps always did. */
+export const asMapPref = (v: unknown): MapPref => (MAP_PREFS.includes(v as MapPref) ? (v as MapPref) : 'auto');
+export const mapIsNight = (pref: MapPref, appDark: boolean) => (pref === 'auto' ? appDark : pref === 'night');
+
+let night: string | null = null;
+/**
+ * The night map (tools/night-map/build.js): the day map in night colours, ready made in the app. Text, and
+ * the same text every time, so the phone never builds it again. Its tiles and lettering are the day map's
+ * own, so an area saved for offline covers both.
+ */
+export const nightStyle = (): string => (night ??= JSON.stringify(require('../data/nightMap.json')));
+
+/** What to hand the map. If the day style can't be opened, a plainer one; the night style is in the app already. */
+export const styleFor = (isNight: boolean, failed = false): string =>
+  (isNight ? nightStyle() : failed ? MAP_STYLE_FALLBACK : MAP_STYLE_DAY);
+
+/** The map's first name layer, in every style above: roads drawn under it leave the street names readable. */
+export const UNDER_NAMES = 'waterway_line_label';
+
+/** The app's own lines and words on the map suit the map under them, not the app's appearance. */
+export const mapInk = (isNight: boolean) => (isNight
+  ? { night: true, casing: '#0B0F0D', land: '#2F3B46', halo: '#1A232B', edge: '#000000', label: '#F4EEDF', quiet: '#C9D2DA' }
+  : { night: false, casing: '#FFFFFF', land: '#F3EFE7', halo: '#FBF7EE', edge: '#3B3326', label: '#3B3326', quiet: '#5C6760' });
+
+export function useMapNight(): boolean {
+  const pref = useApp((s) => s.mapPref);
+  return mapIsNight(pref, useTheme().dark);
+}
+
+export function useMapStyle() {
+  const isNight = useMapNight();
+  const [failed, setFailed] = useState(false);
+  return { mapStyle: styleFor(isNight, failed), onDidFailLoadingMap: () => { if (!isNight) setFailed(true); }, ink: mapInk(isNight) };
+}
