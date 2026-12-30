@@ -1,94 +1,133 @@
 import { LonLat, bearing, bearingDiff, haversine } from './geo';
 import { RouteStep, SpeedLimit, Turn } from './navigation';
-import { Piece, RoadNetwork } from './roads';
-import { RouteResult, route } from './router';
+import { Way } from './roads';
+import { Found, WayGraph, Wish, isPath, turnBy } from './wayGraph';
 
 /**
- * Turn-by-turn directions worked out on the phone, from the road map it already keeps for explored roads
- * (OpenStreetMap). Nobody is asked and nobody is told. Pure.
- *
- * What that map doesn't have, and the preview therefore says: banned turns, lanes, traffic, tolls, ferries,
- * footpaths and walking tracks. SIMULATED ONLY: nobody has driven or walked with it.
+ * Turn-by-turn directions worked out on the phone, from the road map it keeps (OpenStreetMap). Nobody is
+ * asked and nobody is told. Pure. What that map doesn't have (lanes, traffic, closures) the preview says.
  */
-export interface PhoneWay { line: LonLat[]; distance: number; duration: number; steps: RouteStep[]; limits: SpeedLimit[]; unsealed: boolean }
-
-const isLink = (p: Piece) => p.highway.endsWith('_link'), isFast = (p: Piece) => p.highway === 'motorway' || p.highway === 'trunk';
-/** How far the way turns, from -180 (left) to 180 (right). */
-const turnBy = (from: number, to: number) => ((to - from + 540) % 360) - 180;
-const LOOK = 18; // m: the angle is judged over this much road, so a kink in the drawing isn't a turn
-
-/** The way it points over the first `LOOK` metres from a node, along a piece and whatever follows on the route. */
-function heading(line: LonLat[], i: number, step: 1 | -1): number {
-  let j = i, d = 0;
-  while (j + step >= 0 && j + step < line.length && d < LOOK) { d += haversine(line[j], line[j + step]); j += step; }
-  return step > 0 ? bearing(line[i], line[j]) : bearing(line[j], line[i]);
+export interface PhoneWay {
+  line: LonLat[]; distance: number; duration: number; steps: RouteStep[]; limits: SpeedLimit[];
+  /** metres of it that are gravel or dirt, says the map, and metres on roads never been on (when asked for) */
+  unsealed: number; fresh: number;
+  toll: boolean; ford: boolean;
 }
-const nameOf = (p: Piece) => p.name?.split(';')[0].trim();
 
-/** A walk goes along streets either way, whatever the arrows say, but never on a motorway. */
-export function phoneWay(net: RoadNetwork, from: LonLat, to: LonLat, o: { walk?: boolean; allowUnsealed: boolean; heading?: number | null }): PhoneWay | null {
-  const r = route(net, from, to, new Set(), { unexploredFactor: 1, allowUnsealed: o.walk || o.allowUnsealed, allow4wd: !!o.walk, walk: o.walk, heading: o.heading });
-  if (!r || r.coords.length !== r.pieces.length + 1) return null;
-  const w = describe(net, r, !!o.walk);
+const isLink = (w: Way) => w.h.endsWith('_link'), isFast = (w: Way) => w.h === 'motorway' || w.h === 'trunk';
+export const nameOf = (w: Way): string | undefined => w.nm?.split(';')[0].trim() || (isPath(w.h) ? (w.h === 'steps' ? 'the steps' : 'the path') : undefined);
+const road = (w: Way): { road?: string } => { const n = nameOf(w); return n ? { road: n } : {}; };
+
+export interface WayWish { walk?: boolean; heading?: number | null; wish?: Wish; /** how much longer than the quickest way a wish may make it: 0.5 is half as long again */ most?: number }
+export function phoneWay(g: WayGraph, from: LonLat, to: LonLat, o: WayWish = {}): PhoneWay | null {
+  const { heading, wish } = o, plain = g.find(from, to, { heading, wish: wish?.dirt === 'avoid' ? { dirt: 'avoid' } : undefined });
+  if (!plain) return null;
+  let f = plain;
+  // as much of what they asked for as fits in the extra time they'd give it
+  if (wish?.been || wish?.dirt === 'welcome') for (const pull of [1, 0.65, 0.35]) {
+    const x = g.find(from, to, { heading, wish: { ...wish, pull } });
+    if (x && x.duration <= plain.duration * (1 + (o.most ?? 0.5)) + 120) { f = x; break; }
+  }
+  const w = describe(g, f);
   // facing the other way, with no better choice: that has to be said
-  if (o.heading != null && o.heading >= 0 && bearingDiff(o.heading, heading(w.line, 0, 1)) > 110) w.steps[0] = { ...w.steps[0], turn: 'u-turn' };
+  if (heading != null && heading >= 0 && w.line.length > 1 && bearingDiff(heading, along(w.line, 18)) > 110) w.steps[0] = { ...w.steps[0], turn: 'u-turn' };
   return w;
 }
+function along(line: LonLat[], m: number): number { let i = 0, d = 0; while (i + 1 < line.length && d < m) d += haversine(line[i], line[++i]); return bearing(line[0], line[i]); }
 
-function describe(net: RoadNetwork, r: RouteResult, walk: boolean): PhoneWay {
-  const { coords: line } = r, ps = r.pieces.map((i) => net.pieces[i]), along = [0];
-  for (let i = 1; i < line.length; i++) along.push(along[i - 1] + haversine(line[i - 1], line[i]));
-  const open = (p: Piece, node: string) => (walk ? p.highway !== 'motorway' && p.highway !== 'motorway_link' : !p.fourWd && !(p.oneway === 1 && node === p.nb) && !(p.oneway === -1 && node === p.na));
-  /** the node where piece i-1 ends and piece i begins */
-  const joint = (i: number) => (ps[i].na === ps[i - 1].na || ps[i].na === ps[i - 1].nb ? ps[i].na : ps[i].nb);
-  const others = (i: number) => (net.adj.get(joint(i)) ?? []).map((e) => net.pieces[e.piece]).filter((p) => p !== ps[i] && p !== ps[i - 1] && open(p, joint(i)));
-  const leaves = (p: Piece, node: string) => (p.na === node ? bearing(p.a, p.b) : bearing(p.b, p.a));
+/** What to say about going from one road onto another, or null when there's nothing to do. */
+export function turnAt(g: WayGraph, a: number, b: number): Turn | null {
+  const wa = g.way(a), wb = g.way(b), alt = g.from(g.end(a)).filter((d) => d !== b && d !== (a ^ 1) && g.open(d) && !(g.round(d) && !g.round(a) && !g.round(b)));
+  const by = turnBy(g.comes(a), g.leaves(b)), size = Math.abs(by), side = by < 0 ? 'left' : 'right';
+  if (!g.walk && isLink(wa) && isFast(wb) && size < 60) return 'merge';
+  if (size > 165) return 'u-turn';
+  // the road only bends, or changes its name; a square corner into a street of another name is worth saying
+  if (!alt.length) return size >= 60 && nameOf(wa) !== nameOf(wb) && nameOf(wb) ? (size > 130 ? `sharp-${side}` : side) : null;
+  const others = alt.map((d) => turnBy(g.comes(a), g.leaves(d))).sort((x, y) => Math.abs(x) - Math.abs(y));
+  if (!g.walk && isLink(wb) && isFast(wa)) return by < others[0] ? 'exit-left' : 'exit-right';
+  if (size >= 60) return size > 130 ? `sharp-${side}` : side;
+  // nearly straight on: only worth a word when another road could be mistaken for it
+  const same = !!wa.nm && nameOf(wa) === nameOf(wb), straightest = others[0];
+  if (Math.abs(straightest) < 60 && (Math.abs(straightest) < size - 5 || !same) && Math.abs(straightest - by) > 8) return size >= 40 ? side : by < straightest ? 'slight-left' : 'slight-right';
+  return size >= 40 && !same ? side : null;
+}
 
+export function describe(g: WayGraph, f: Found): PhoneWay {
+  const { legs } = f, at: number[] = [0];
+  for (const l of legs) at.push(at[at.length - 1] + l.len);
   // a start or an end right at a corner: the few steps along the other street aren't a turn to announce
-  const first = ps.length > 1 && along[1] < 8 ? 1 : 0, end = ps.length > 2 && along[ps.length] - along[ps.length - 1] < 8 ? ps.length - 1 : ps.length;
-  const steps: RouteStep[] = [{ turn: 'start', at: 0, ...road(ps[first]) }];
+  const first = legs.length > 1 && legs[0].len < 8 ? 1 : 0, end = legs.length > first + 1 && legs[legs.length - 1].len < 8 ? legs.length - 1 : legs.length;
+  const steps: RouteStep[] = [{ turn: 'start', at: 0, ...road(g.way(legs[first].d)) }];
   for (let i = first + 1; i < end; i++) {
-    const a = ps[i - 1], b = ps[i];
-    if (!walk && b.round && a.round) continue;
-    if (!walk && b.round) { // into a roundabout: count the ways out, up to the one taken
-      let j = i + 1, exit = 1;
-      for (; j < ps.length && ps[j].round; j++) if (others(j).some((p) => !p.round)) exit++;
-      steps.push(j < ps.length ? { turn: 'roundabout', at: along[i], exit, ...road(ps[j]) } : { turn: 'roundabout', at: along[i] });
+    const a = legs[i - 1].d, b = legs[i].d;
+    if (!g.walk && g.round(a)) continue; // the way out was part of going in
+    if (!g.walk && g.round(b)) { // count the ways out, up to the one taken
+      let j = i, exit = 0;
+      for (; j < legs.length && g.round(legs[j].d); j++) if (g.from(g.end(legs[j].d)).some((d) => !g.round(d) && g.open(d))) exit++;
+      steps.push({ turn: 'roundabout', at: at[i], ...(j < legs.length ? { exit, ...road(g.way(legs[j].d)) } : {}) });
       continue;
     }
-    if (!walk && a.round) continue; // the way out was part of going in
-    const by = turnBy(heading(line, i, -1), heading(line, i, 1)), size = Math.abs(by), alt = others(i);
-    const step = (turn: Turn) => { steps.push({ turn, at: along[i], ...road(b) }); };
-    if (size > 165) { step('u-turn'); continue; }
-    if (!walk && isLink(a) && isFast(b) && size < 60) { step('merge'); continue; }
-    if (!alt.length) continue; // the road only bends, or changes its name
-    if (isLink(b) && isFast(a)) { step(by < alt.map((p) => turnBy(heading(line, i, -1), leaves(p, joint(i)))).sort((x, y) => Math.abs(x) - Math.abs(y))[0] ? 'exit-left' : 'exit-right'); continue; }
-    const side = by < 0 ? 'left' : 'right';
-    if (size >= 60) { step(size > 130 ? `sharp-${side}` : side); continue; }
-    // nearly straight on: only worth a word when another road could be mistaken for it
-    const same = !!nameOf(a) && nameOf(a) === nameOf(b);
-    const straighter = alt.map((p) => ({ p, by: turnBy(heading(line, i, -1), leaves(p, joint(i))) })).filter((x) => Math.abs(x.by) < 60).sort((x, y) => Math.abs(x.by) - Math.abs(y.by))[0];
-    if (straighter && (Math.abs(straighter.by) < size - 5 || !same) && Math.abs(straighter.by - by) > 8) step(size < 60 && size >= 40 ? side : by < straighter.by ? 'slight-left' : 'slight-right');
-    else if (size >= 40 && !same) step(side);
+    const turn = turnAt(g, a, b);
+    if (!turn) continue;
+    // a slip road has no name of its own: say the road it leads to
+    let k = i;
+    if (!g.walk && !nameOf(g.way(b)) && isLink(g.way(b))) while (k + 1 < end && at[k + 1] - at[i] < 1500 && !nameOf(g.way(legs[k].d)) && !g.round(legs[k + 1].d)) k++;
+    steps.push({ turn, at: at[i], ...road(g.way(legs[k].d)) });
   }
-  steps.push({ turn: 'arrive', at: along[along.length - 1] });
+  steps.push({ turn: 'arrive', at: at[at.length - 1] });
   const limits: SpeedLimit[] = [];
-  if (!walk) ps.forEach((p, i) => {
-    if (!p.limit) return;
-    const last = limits[limits.length - 1];
-    if (last && last.kmh === p.limit && last.to === along[i]) last.to = along[i + 1]; else limits.push({ from: along[i], to: along[i + 1], kmh: p.limit });
+  if (!g.walk) legs.forEach((l, i) => {
+    const kmh = g.way(l.d).ms, last = limits[limits.length - 1];
+    if (!kmh) return;
+    if (last && last.kmh === kmh && last.to === at[i]) last.to = at[i + 1]; else limits.push({ from: at[i], to: at[i + 1], kmh });
   });
-  return { line, distance: r.distance, duration: r.duration, steps: uTurns(steps), limits, unsealed: ps.some((p) => p.unsealed) };
+  // really facing the other way by the second turn, not just round a kink
+  const back = (p: number, s: number) => { const i = at.indexOf(p), j = at.indexOf(s); return i > 0 && j > 0 && Math.abs(turnBy(g.comes(legs[i - 1].d), g.leaves(legs[j].d))) > 150; };
+  const has = (x: string) => legs.some((l) => g.way(l.d).x?.includes(x));
+  return { line: f.line, distance: f.distance, duration: f.duration, steps: tidy(steps, back), limits, unsealed: g.walk ? 0 : f.unsealed, fresh: f.fresh, toll: !g.walk && has('t'), ford: has('f') };
 }
-const road = (p: Piece): { road?: string } => { const n = nameOf(p); return n ? { road: n } : {}; };
 
-/** Two square turns the same way across a median are one turn back. */
-function uTurns(steps: RouteStep[]): RouteStep[] {
+/** Two square turns the same way across a median are one turn back; two "keep left"s a few metres apart are one. */
+function tidy(steps: RouteStep[], back: (from: number, to: number) => boolean): RouteStep[] {
   const out: RouteStep[] = [];
   for (const s of steps) {
-    const p = out[out.length - 1];
-    if (p && (s.turn === 'left' || s.turn === 'right') && p.turn === s.turn && s.at - p.at < 25) { out[out.length - 1] = { ...s, turn: 'u-turn', at: p.at }; continue; }
+    if (out.length === 1 && s.turn !== 'arrive' && s.at < 15) { out[0] = { ...out[0], ...(s.road ? { road: s.road } : {}) }; continue; } // setting off from a corner: there's no turn to make
+    const p = out[out.length - 1], close = p && p.turn !== 'start' && s.at - p.at < 25;
+    if (close && (s.turn === 'left' || s.turn === 'right') && p.turn === s.turn && back(p.at, s.at)) { out[out.length - 1] = { ...s, turn: 'u-turn', at: p.at }; continue; }
+    if (close && s.turn.startsWith('slight') && p.turn === s.turn) { out[out.length - 1] = { ...s, at: p.at }; continue; }
     out.push(s);
   }
   return out;
+}
+
+// ——— for "Left, right or straight" and "Come and get me" ———
+export interface Choice { /** what to say: "left", "right", "straight", or keeping to one side */ turn: Turn; road?: string; /** degrees from the way you're going, left below zero */ by: number; dirt: boolean; /** share never been on, when that's known */ fresh: number | null; /** which way it points, and a place a little along it */ heading: number; to: LonLat }
+export interface Junction { at: LonLat; /** metres to it along the road */ away: number; road?: string; choices: Choice[] }
+/** The next real choice of road ahead of someone going this way. Null at a dead end, or with no road map here. */
+export function nextJunction(g: WayGraph, here: LonLat, heading: number, o: { /** ignore one closer than this: too late to choose */ after?: number; within?: number; been?: Wish['been'] } = {}): Junction | null {
+  const spot = g.near(here, 60, 6).map((s) => { const e = s.edge * 2, fwd = turnBy(heading, bearingAt(g, s.edge, s.i)); return { s, d: Math.abs(fwd) <= 90 ? e : e + 1, off: Math.min(Math.abs(fwd), 180 - Math.abs(fwd)) }; })
+    .filter((x) => x.off < 50 && g.open(x.d)).sort((a, b) => a.s.off + a.off / 3 - (b.s.off + b.off / 3))[0];
+  if (!spot) return null;
+  let d = spot.d, away = d & 1 ? spot.s.along : g.length(d) - spot.s.along;
+  for (let k = 0; k < 400 && away <= (o.within ?? 5000); k++) {
+    const next = g.from(g.end(d)).filter((x) => g.allowed(d, x));
+    if (!next.length) return null;
+    if (next.length > 1 && away >= (o.after ?? 0) && !g.round(d)) {
+      const l = g.line(d);
+      return { at: l[l.length - 1], away, ...road(g.way(d)), choices: next.map((x): Choice => {
+        const by = turnBy(g.comes(d), g.leaves(x)), size = Math.abs(by), side = by < 0 ? 'left' : 'right', line = g.line(x), w = g.way(x);
+        return { turn: g.round(x) ? 'roundabout' : size < 30 ? 'straight' : size < 50 ? `slight-${side}` : size > 130 ? `sharp-${side}` : side, ...road(w), by, dirt: !!w.us, fresh: o.been ? 1 - g.been(x, o.been) : null, heading: g.leaves(x), to: line[Math.min(line.length - 1, 1)] };
+      }).sort((a, b) => a.by - b.by) };
+    }
+    // straight on through anything there's no time, or no need, to choose at
+    d = next.sort((x, y) => Math.abs(turnBy(g.comes(d), g.leaves(x))) - Math.abs(turnBy(g.comes(d), g.leaves(y))))[0];
+    away += g.length(d);
+  }
+  return null;
+}
+const bearingAt = (g: WayGraph, edge: number, i: number) => { const c = g.way(edge * 2).c; return bearing(c[i], c[i + 1]); };
+/** Where a car can stop nearest to someone standing here, and how far they are from it. */
+export function kerbNear(g: WayGraph, at: LonLat): { lonlat: LonLat; away: number; road?: string } | null {
+  const s = g.near(at, 500, 1)[0];
+  return s ? { lonlat: s.at, away: s.off, ...road(g.way(s.edge * 2)) } : null;
 }

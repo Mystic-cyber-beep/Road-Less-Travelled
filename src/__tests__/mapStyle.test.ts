@@ -63,7 +63,7 @@ describe('the setting', () => {
     const src = path.join(__dirname, '..');
     const users = files(src).filter((f) => /MAP_STYLE_DAY|MAP_STYLE_FALLBACK/.test(fs.readFileSync(f, 'utf8'))).map((f) => path.relative(src, f)).sort();
     expect(users).toEqual(['services/mapStyle.ts', 'services/offline.ts', 'theme.ts']);
-    for (const f of files(src)) { const s = fs.readFileSync(f, 'utf8'); if (/<Map\s/.test(s)) expect([f, /useMapStyle\(\)/.test(s) && /mapStyle=\{mapStyle\}/.test(s)]).toEqual([f, true]); }
+    for (const f of files(src)) { const s = fs.readFileSync(f, 'utf8'); if (/<Map\s/.test(s)) expect([f, (/useMapStyle\(\)/.test(s) && /mapStyle=\{mapStyle\}/.test(s)) || /mapStyle=\{(p\.)?poster\.mapStyle\}/.test(s)]).toEqual([f, true]); }
   });
 });
 

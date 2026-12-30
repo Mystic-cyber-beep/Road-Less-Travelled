@@ -65,11 +65,11 @@ const VARIANTS: Record<string, TextStyle> = {
  * The biggest words on a screen: a place's name, a page's name, a question. As big as the room allows without
  * breaking a word or running past `lines` lines (core/bigType.ts), at any text size setting.
  */
-export function BigTitle({ children, width, max = 60, lines = 3, color, style, label }: { children: string; /** room for the words; the screen less 40 when left out */ width?: number; max?: number; lines?: number; color?: string; style?: StyleProp<TextStyle>; label?: string }) {
+export function BigTitle({ children, width, max = 60, min, lines = 3, color, style, label }: { children: string; /** room for the words; the screen less 40 when left out */ width?: number; max?: number; min?: number; lines?: number; color?: string; style?: StyleProp<TextStyle>; label?: string }) {
   const t = useTheme();
   const onHeader = useContext(HeaderCtx);
   const { width: screen, fontScale } = useWindowDimensions();
-  const size = bigSize(children, width ?? screen - 40, { max, lines, scale: Math.min(fontScale, 1.25) });
+  const size = bigSize(children, width ?? screen - 40, { max, min, lines, scale: Math.min(fontScale, 1.25) });
   return (
     <Text accessibilityRole="header" accessibilityLabel={label} maxFontSizeMultiplier={1.25} numberOfLines={lines + 1}
       style={[big(size, Math.round(size * 1.02)), { color: color ?? (onHeader ? t.headerText : t.text), paddingBottom: Math.ceil(size * 0.07) }, style]}>{children}</Text>
@@ -91,9 +91,9 @@ export function Card({ children, style, onPress, label }: { children: ReactNode;
 
 const inkOn = (hex: string) => { const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)); return r * 0.299 + g * 0.587 + b * 0.114 > 140 ? '#1B1206' : '#FFFFFF'; };
 
-export function Button({ title, onPress, icon, kind = 'primary', size = 'md', disabled, loading, style, color }: {
+export function Button({ title, onPress, icon, kind = 'primary', size = 'md', disabled, loading, style, color, testID }: {
   title: string; onPress?: (e?: any) => void; icon?: IconName; kind?: 'primary' | 'secondary' | 'ghost' | 'danger' | 'accent' | 'cta' | /** solid and light: the main button on a photo or a coloured band */ 'paper';
-  size?: 'md' | 'lg' | 'xl' | 'sm'; disabled?: boolean; loading?: boolean; style?: StyleProp<ViewStyle>; color?: string;
+  size?: 'md' | 'lg' | 'xl' | 'sm'; disabled?: boolean; loading?: boolean; style?: StyleProp<ViewStyle>; color?: string; /** the phone walkthroughs press it by this, whatever its words say (tools/live-test) */ testID?: string;
 }) {
   const t = useTheme();
   const bg = color ?? { primary: t.primary, secondary: t.cardAlt, ghost: 'transparent', danger: t.danger, accent: t.accent, cta: t.cta, paper: PAPER.bg }[kind];
@@ -102,6 +102,7 @@ export function Button({ title, onPress, icon, kind = 'primary', size = 'md', di
   const fs = { sm: 14, md: 16, lg: 19, xl: 21 }[size];
   return (
     <Pressable
+      testID={testID}
       hitSlop={size === 'sm' ? { top: 4, bottom: 4 } : undefined}
       accessibilityRole="button"
       accessibilityLabel={title}
@@ -122,12 +123,13 @@ export function Button({ title, onPress, icon, kind = 'primary', size = 'md', di
   );
 }
 
-export function IconButton({ icon, onPress, label, size = 48, color, bg, style, badge }: {
-  icon: IconName; onPress?: () => void; label: string; size?: number; color?: string; bg?: string; style?: StyleProp<ViewStyle>; badge?: boolean;
+export function IconButton({ icon, onPress, label, size = 48, color, bg, style, badge, testID }: {
+  testID?: string; icon: IconName; onPress?: () => void; label: string; size?: number; color?: string; bg?: string; style?: StyleProp<ViewStyle>; badge?: boolean;
 }) {
   const t = useTheme();
   return (
     <Pressable
+      testID={testID}
       accessibilityRole="button"
       accessibilityLabel={label}
       onPress={onPress}
@@ -169,7 +171,7 @@ export function BigRow({ title, sub, onPress, icon, right, label }: { title: str
         <T variant="displaySm">{title}</T>
         {sub ? <T variant="small">{sub}</T> : null}
       </View>
-      {right ?? <Ionicons name="chevron-forward" size={20} color={onHeader ? t.headerMuted : t.muted} />}
+      {right === undefined ? <Ionicons name="chevron-forward" size={20} color={onHeader ? t.headerMuted : t.muted} /> : right}
     </Pressable>
   );
 }

@@ -1,5 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
-import React, { useState } from 'react';
+import React, { ReactNode, useState } from 'react';
 import { Image } from 'expo-image';
 import { Linking, Pressable, View } from 'react-native';
 import { router } from 'expo-router';

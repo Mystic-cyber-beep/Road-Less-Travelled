@@ -2,20 +2,11 @@ appId: app.roadlesstravelled
 ---
 - launchApp
 - runFlow: { when: { platform: Android, visible: '.*isn.t responding' }, commands: [{ tapOn: 'Wait' }] }
-- extendedWaitUntil: { visible: 'Let.s go|Open my map|Start recording', timeout: 90000 }
+- extendedWaitUntil: { visible: { id: 'welcome-go|home-map|map-start' }, timeout: 90000 }
 - runFlow: warm-up.yaml
 - runFlow:
-    when: { visible: 'Let.s go' }
+    when: { visible: { id: 'welcome-go' } }
     commands:
-      - tapOn: 'Let.s go'
-      - tapOn: 'e\.g\. Sam'
-      - inputText: Kara
-      - runFlow: { when: { platform: Android }, commands: [hideKeyboard] }
-      - runFlow: { when: { platform: iOS }, commands: [{ pressKey: Enter }] }
-      - tapOn: 'Next'
-      - extendedWaitUntil: { visible: 'How do you get about.*', timeout: 20000 }
-      - tapOn: 'Next'
-      - extendedWaitUntil: { visible: 'Skip for now', timeout: 20000 }
-      - tapOn: 'Skip for now'
-- extendedWaitUntil: { visible: 'Open my map', timeout: 60000 }
+      - runFlow: { file: onboard.yaml, env: { NAME: Kara } }
+- extendedWaitUntil: { visible: { id: 'home-map' }, timeout: 60000 }
 - takeScreenshot: 00-home

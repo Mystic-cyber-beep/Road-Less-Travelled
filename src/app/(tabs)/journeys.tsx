@@ -144,7 +144,7 @@ export default function Journeys() {
               <Ionicons name="chevron-forward" size={18} color={t.muted} />
             </Pressable>
             {SHOW.trips ? (
-              <Pressable onPress={() => router.push('/trip')} accessibilityRole="button" accessibilityLabel="My Trips: plan a trip, then watch it again on the map"
+              <Pressable testID="journeys-trips" onPress={() => router.push('/trip')} accessibilityRole="button" accessibilityLabel="My Trips: plan a trip, then watch it again on the map"
                 style={{ marginHorizontal: 16, marginTop: 10, flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, borderRadius: 18, backgroundColor: t.card, borderWidth: 1, borderColor: t.border }}>
                 <View style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: t.header, alignItems: 'center', justifyContent: 'center' }}><Ionicons name="airplane" size={21} color={t.cta} /></View>
                 <View style={{ flex: 1 }}>
@@ -267,7 +267,7 @@ function DayCard({ day, onTag }: { day: DayGroup<JourneyRow>; onTag: (j: Journey
         <Row gap={8} style={{ alignItems: 'center' }}>
           <T style={{ flex: 1, fontFamily: 'Barlow_700Bold', fontSize: 21, lineHeight: 26 }} numberOfLines={1}>{title}</T>
           {SHOW.trips && day.items.some((j) => j.ended_at && j.status !== 'recording' && j.status !== 'paused') ? (
-            <Pressable onPress={() => router.push({ pathname: '/trip/play', params: { id: `day:${day.start}` } })} accessibilityRole="button" accessibilityLabel={`Play ${title}`} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+            <Pressable testID="day-play" onPress={() => router.push({ pathname: '/trip/play', params: { id: `day:${day.start}` } })} accessibilityRole="button" accessibilityLabel={`Play ${title}`} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
               style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 5, minHeight: 34, paddingHorizontal: 12, borderRadius: 17, backgroundColor: t.cardAlt, opacity: pressed ? 0.7 : 1 })}>
               <Ionicons name="play" size={14} color={t.primary} /><T variant="small" cap={1.4} style={{ fontWeight: '700' }} color={t.primary}>Play</T>
             </Pressable>

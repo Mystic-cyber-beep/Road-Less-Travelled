@@ -3,6 +3,7 @@ import { Place, PLACE_KINDS, placeLabel } from '../core/places';
 import { openDirections } from './navigation';
 import { curatedFor, arrivalFor } from './curation';
 import { store } from '../state/store';
+import { placeParam } from './placeGallery';
 
 /** "Save for later": opens the new-discovery screen pre-filled, as a wishlist place. */
 export function savePlaceForLater(place: Place) {
@@ -19,7 +20,7 @@ export function directionsTo(place: Place) {
   // a reviewed car park or entrance, when there is one, rather than the falls or the cliff edge
   const arrival = r ? null : arrivalFor(place);
   if (r) openDirections(r.to, { waypoints: [place.lonlat, ...r.via], names: [`The start of ${placeLabel(place)}`] });
-  else openDirections(arrival?.lonlat ?? place.lonlat, { names: [placeLabel(place)], ...(arrival ? { arrival: arrival.label } : {}) });
+  else openDirections(arrival?.lonlat ?? place.lonlat, { names: [placeLabel(place)], place: placeParam(place), ...(arrival ? { arrival: arrival.label } : {}) });
 }
 
 /** Go to the live map (not Home) from anywhere. */

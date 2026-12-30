@@ -92,7 +92,7 @@ export default function ScenicDrives() {
 function DriveCard({ d, section, min, width }: { d: ScenicDrive; section: boolean; min: number; width: number }) {
   const t = useTheme();
   const leg = section && d.section ? d.section : { from: d.from, to: d.to, via: d.via, km: d.km, name: d.name };
-  const place: Place = { id: d.id, kind: 'scenic', name: d.name, lonlat: d.from, source: 'curated', info: { description: d.why }, route: { to: d.to, via: d.via, km: d.km, terrain: d.terrain, sealed: true } };
+  const place: Place = { id: d.id, kind: 'scenic', name: d.name, lonlat: d.from, source: 'curated', info: { description: d.why }, route: { to: d.to, via: d.via, km: d.km, terrain: d.terrain, sealed: !d.unsealed } };
   const sun = sunTimes(leg.to[0], leg.to[1], new Date());
   const tz = zoneOf(d.country ?? 'AU', leg.to);
   const country = COUNTRIES[d.country ?? 'AU'];

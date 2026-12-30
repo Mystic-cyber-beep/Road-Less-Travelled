@@ -142,16 +142,16 @@ const dark: Theme = {
 
 /**
  * Optional colour palettes (Profile → Appearance, founder-approved 27 Dec; the four brighter ones and the three bold ones 30 Dec. The bold three match
- * the poster maps in core/posterMap.ts. The earlier Red Earth is now called Ochre and looks the same, so nobody's choice changed). Forest is the brand and the
- * default for everyone; the others recolour the same semantic tokens (header band, buttons, calls to
+ * the poster maps in core/posterMap.ts. The earlier Red Earth is now called Ochre and looks the same, so nobody's choice changed). New people start on
+ * Gulf (NEW_PALETTE, Kara's choice); anyone who had the app before keeps what they had, which is Forest unless they chose. They all recolour the same semantic tokens (header band, buttons, calls to
  * action, paper tones) and nothing else: the logo, type, layout, map road and purpose colours, recording
  * red and real photos stay as they are. Each palette has a light and a dark set (contrast tested).
  */
 export type PaletteId = 'forest' | 'coastal' | 'outback' | 'sunset' | 'rainforest' | 'reef' | 'redearth' | 'goldenhour' | 'earth' | 'gulf' | 'afterdark';
 export const PALETTES: { id: PaletteId; name: string; blurb: string }[] = [
+  { id: 'gulf', name: 'Gulf', blurb: 'Bold: blue-green, sand and red. After dark at night' },
   { id: 'forest', name: 'Forest', blurb: 'The original: forest, ivory and amber' },
   { id: 'earth', name: 'Red Earth', blurb: 'Bold: red ground and warm cream' },
-  { id: 'gulf', name: 'Gulf', blurb: 'Bold: deep blue-green, sand and red' },
   { id: 'afterdark', name: 'After dark', blurb: 'Bold: night forest and gold. Always dark' },
   { id: 'coastal', name: 'Coastal', blurb: 'Ocean blue and sand' },
   { id: 'outback', name: 'Outback', blurb: 'Terracotta and warm gold' },
@@ -161,6 +161,9 @@ export const PALETTES: { id: PaletteId; name: string; blurb: string }[] = [
   { id: 'redearth', name: 'Ochre', blurb: 'Bright: ochre and gold' },
   { id: 'goldenhour', name: 'Golden Hour', blurb: 'Bright: pink, violet and gold' },
 ];
+
+/** What somebody opening the app for the very first time sees. */
+export const NEW_PALETTE: PaletteId = 'gulf';
 
 const AFTER_DARK: Partial<Theme> = { bg: '#0A1F19', card: '#123029', cardAlt: '#1C4237', text: '#F1F6EA', muted: '#A9C4B6', tabInactive: '#D5E5DA', border: '#275046',
   primary: '#FFC24A', primaryText: '#1C2B22', accent: '#FFC24A', paper: '#0F2A24', contour: '#5B8A78', header: '#14332B', headerText: '#F1F6EA', headerMuted: '#BCD3C5',
@@ -175,7 +178,7 @@ const VARIANTS: Record<Exclude<PaletteId, 'forest'>, { light: Partial<Theme>; da
   },
   gulf: {
     light: { bg: '#FFF8E8', card: '#FFFFFF', cardAlt: '#F1E6CB', text: '#0E3438', muted: '#42626A', tabInactive: '#2C4D52', border: '#E3D6B4', primary: '#0A6A75', primaryText: '#FFFFFF', accent: '#D43516', paper: '#F7ECCF', contour: '#7FA9A6', header: '#0A7A87', headerText: '#FFFFFF', headerMuted: '#F2FFFC', cta: '#D43516', ctaText: '#FFFFFF', accentText: '#A92C10', sage: '#BFE6E0', shadow: '#0E3438' },
-    dark: { bg: '#062A30', card: '#0C3A42', cardAlt: '#144C56', text: '#FFF8E8', muted: '#A9CFD0', tabInactive: '#D8EEEC', border: '#1F5F69', primary: '#7CD3CF', primaryText: '#06282D', accent: '#FF7A5C', paper: '#0C3A42', contour: '#4E9DA9', header: '#0A6F7B', headerText: '#FFFFFF', headerMuted: '#E6F9F7', cta: '#FF7A5C', ctaText: '#2E0B03', accentText: '#FFB8A2', sage: '#A8DED8', overlay: 'rgba(12,58,66,0.96)' },
+    dark: AFTER_DARK, // Kara's choice: Gulf by day, After dark at night
   },
   afterdark: { light: AFTER_DARK, dark: AFTER_DARK },
   coastal: {

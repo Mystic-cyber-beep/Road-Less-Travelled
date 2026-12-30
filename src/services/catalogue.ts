@@ -3,6 +3,7 @@ import { idsOf, namesOf, samePlace } from '../core/canonical';
 import { EXACT, PlaceIndex, PlaceMatch, foldName, indexPlaces, matchPlaces } from '../core/placeMatch';
 import { Place, PlaceKind, THEMED_KINDS } from '../core/places';
 import { COUNTRIES } from '../core/postRegions';
+import { closureFor } from './closures';
 
 /**
  * The bundled discovery catalogue (src/data/catalogue.json), built by tools/catalogue/ingest.ts
@@ -73,6 +74,8 @@ export function mergePicks(base: CatalogueEntry[], picks: CatalogueEntry[]): Cat
     const photos = [...own, ...extra];
     out[i] = {
       ...same,
+      // the name on the place's official page comes first ("Ubud Monkey Forest"); the map's name still finds it
+      ...(k.evidence.pick?.page && k.name && same.name && k.name !== same.name ? { name: k.name, aka: [...new Set([same.name, ...(same.aka ?? []), ...(k.aka ?? [])])] } : {}),
       aliases: [...new Set([...(same.aliases ?? []), k.id])],
       // on the map and read on its official page: no longer a map-only candidate
       ...(k.evidence.pick?.page && same.tier === 'candidate' ? { tier: k.tier } : {}),
@@ -142,8 +145,10 @@ export function catalogueIn([w, s, e, n]: [number, number, number, number]): Cat
   return catalogue().places.filter((p) => p.lonlat[0] >= w && p.lonlat[0] <= e && p.lonlat[1] >= s && p.lonlat[1] <= n);
 }
 
-/** How to visit, as someone read it on the place's official page. Null when nobody has opened that page. */
+/** How to visit, as someone read it on the place's official page (a closure first). Null when nobody has opened that page. */
 export function visitNote(p: Parameters<typeof catalogueSameAs>[0]): string | null {
+  const shut = closureFor(p);
+  if (shut) return shut.note;
   const e = catalogueSameAs(p);
   return e?.evidence.pick?.page ? e.info.access ?? null : null;
 }
@@ -154,7 +159,7 @@ export function visitWalk(p: Parameters<typeof catalogueSameAs>[0]): number | un
   return k?.page ? k.walk : undefined;
 }
 
-/** Minutes to allow there, when a short stop would never do (a big museum, a whole town). */
+/** Minutes to allow there, when the usual time for its kind is wrong (a big museum, a whole town, a pocket park). */
 export function visitStay(p: Parameters<typeof catalogueSameAs>[0]): number | undefined {
   const k = catalogueSameAs(p)?.evidence.pick;
   return k?.page ? k.stay : undefined;
