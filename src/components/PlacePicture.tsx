@@ -14,7 +14,6 @@ import { CREDIT, Look, lookOf, mix } from '../core/posterMap';
 import { Contribution, ownPhotoFor } from '../services/contributions';
 import { GalleryPhoto, hasKnownPhoto, placeParam } from '../services/placeGallery';
 import { publicSpot, useStill } from '../services/placePosters';
-import { useMapNight } from '../services/mapStyle';
 import { useApp } from '../state/store';
 import { BIG_FONT } from '../theme';
 import { PlacePhoto } from './PlacePhoto';
@@ -25,8 +24,8 @@ export const ART_CREDIT = `Drawn from the map, not a photo. ${CREDIT}`;
 /** The same while it is only flat shapes, before the map's picture is made. */
 export const DRAWN_CREDIT = 'A drawing, not a photo';
 export const ART_LINK = 'https://www.openstreetmap.org/copyright';
-/** Gulf when maps are drawn for day, After dark when they're drawn for night. */
-export const useArtLook = (): Look => lookOf(artLook(useMapNight()));
+/** A picture, so it keeps its daytime colours when the app or the phone goes dark; only the After dark colours draw it dark. */
+export const useArtLook = (): Look => lookOf(artLook(useApp((s) => s.palette) === 'afterdark'));
 
 export interface PlacePictureProps {
   place: Place; width: number; height: number; radius?: number;

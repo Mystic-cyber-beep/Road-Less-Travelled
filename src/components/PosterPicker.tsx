@@ -6,7 +6,7 @@ import { savePrefs } from '../services/bootstrap';
 import { MAP_PREFS } from '../services/mapStyle';
 import { setPoster, useMapChoice } from '../services/posterMap';
 import { useApp } from '../state/store';
-import { radius, useTheme } from '../theme';
+import { radius, useMapsDark, useTheme } from '../theme';
 import { Chip, Row, T } from './ui';
 
 const DAY_NIGHT = { auto: 'Automatic', day: 'Day', night: 'Night' } as const;
@@ -22,7 +22,7 @@ export function DayNight() {
 
 /** Which map: matching the app's colours, one of the posters, or the everyday one (by day or night). Nothing at all in a build without them. */
 export function PosterPicker() {
-  const t = useTheme(), now = useMapChoice(), colours = useApp((s) => s.palette);
+  const t = useTheme(), now = useMapChoice(), colours = useApp((s) => s.palette), night = useMapsDark();
   if (!SHOW.posterMaps) return null;
   const card = (id: MapChoice, name: string, blurb: string, l: Look | null) => (
     <Pressable key={id} testID={`map-look-${id}`} onPress={() => { setPoster(id).catch(() => {}); }} accessibilityRole="radio" accessibilityState={{ checked: now === id }} accessibilityLabel={`${name}. ${blurb}`}
@@ -37,7 +37,7 @@ export function PosterPicker() {
   );
   return (
     <View style={{ gap: 10 }}>
-      {card('auto', 'Match my colours', 'Changes with the app’s colours, day and night', lookOf(lookFor('auto', 'auto', colours, t.dark) ?? 'gulf'))}
+      {card('auto', 'Match my colours', 'Goes with the app’s colours, and turns dark when your phone does', lookOf(lookFor('auto', 'auto', colours, night) ?? 'gulf'))}
       {LOOKS.map((l) => card(l.id, l.name, l.blurb, l))}
       {card('plain', 'Everyday map', 'The plain map, by day or by night', null)}
       {now === 'plain' ? <DayNight /> : null}

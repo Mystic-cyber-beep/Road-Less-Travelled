@@ -1,4 +1,5 @@
 import { useColorScheme } from 'react-native';
+import { contrast } from './core/posterMap';
 import { useApp } from './state/store';
 
 /** Free OpenStreetMap vector maps from OpenFreeMap (no key, worldwide coverage). */
@@ -71,6 +72,9 @@ export interface Theme {
   accentText: string;
   /** Sage supporting tone */
   sage: string;
+  /** The chosen tab in the floating bar, and its picture */
+  tabOn: string;
+  tabOnText: string;
 }
 
 /** Founder-approved brand palette (docs/brand). Independent of the road colours people choose. */
@@ -86,7 +90,8 @@ export const ON_PHOTO = {
   glass: 'rgba(12,26,21,0.55)', edge: 'rgba(245,240,230,0.28)',
 } as const;
 
-const light: Theme = {
+type Tokens = Omit<Theme, 'tabOn' | 'tabOnText'>;
+const light: Tokens = {
   dark: false,
   bg: BRAND.ivory,
   card: '#FFFDF8',
@@ -113,7 +118,7 @@ const light: Theme = {
   sage: BRAND.sage,
 };
 
-const dark: Theme = {
+const dark: Tokens = {
   dark: true,
   bg: '#0F1A16',
   card: '#172520',
@@ -149,7 +154,7 @@ const dark: Theme = {
  */
 export type PaletteId = 'forest' | 'coastal' | 'outback' | 'sunset' | 'rainforest' | 'reef' | 'redearth' | 'goldenhour' | 'earth' | 'gulf' | 'afterdark';
 export const PALETTES: { id: PaletteId; name: string; blurb: string }[] = [
-  { id: 'gulf', name: 'Gulf', blurb: 'Bold: blue-green, sand and red. After dark at night' },
+  { id: 'gulf', name: 'Gulf', blurb: 'Bold: blue-green, sand and red. Its map turns dark at night' },
   { id: 'forest', name: 'Forest', blurb: 'The original: forest, ivory and amber' },
   { id: 'earth', name: 'Red Earth', blurb: 'Bold: red ground and warm cream' },
   { id: 'afterdark', name: 'After dark', blurb: 'Bold: night forest and gold. Always dark' },
@@ -174,11 +179,13 @@ export const ALWAYS_DARK: readonly string[] = ['afterdark'];
 const VARIANTS: Record<Exclude<PaletteId, 'forest'>, { light: Partial<Theme>; dark: Partial<Theme> }> = {
   earth: {
     light: { bg: '#FFF1DC', card: '#FFFAF1', cardAlt: '#F8E0C2', text: '#33120A', muted: '#71473A', tabInactive: '#5C3526', border: '#EBCFB0', primary: '#A5341A', primaryText: '#FFFFFF', accent: '#C9482C', paper: '#FBE6CB', contour: '#B98563', header: '#BF4128', headerText: '#FFF3DE', headerMuted: '#FFF0D8', cta: '#C2411F', ctaText: '#FFFFFF', accentText: '#9A3412', sage: '#F5B183', shadow: '#33120A' },
-    dark: { bg: '#24100A', card: '#381A10', cardAlt: '#4D2518', text: '#FFF1DC', muted: '#E0BBA4', tabInactive: '#F2DCC6', border: '#5E301F', primary: '#FFA17C', primaryText: '#33120A', accent: '#FFB08A', paper: '#381A10', contour: '#B4775A', header: '#A9361E', headerText: '#FFF3DE', headerMuted: '#FFEBD3', cta: '#FFF1DC', ctaText: '#8E2A14', accentText: '#FFC2A0', sage: '#F5B183', overlay: 'rgba(56,26,16,0.96)' },
+    dark: { bg: '#1E1512', card: '#2D201B', cardAlt: '#3D2C25', text: '#FFF1DC', muted: '#D9BFAF', tabInactive: '#F2DCC6', border: '#4F3A31', primary: '#FFA17C', primaryText: '#33120A', accent: '#FFB08A', paper: '#2D201B', contour: '#B4775A', header: '#A9361E', headerText: '#FFF3DE', headerMuted: '#FFEBD3', cta: '#FFF1DC', ctaText: '#8E2A14', accentText: '#FFC2A0', sage: '#F5B183', overlay: 'rgba(45,32,27,0.96)' },
   },
   gulf: {
     light: { bg: '#FFF8E8', card: '#FFFFFF', cardAlt: '#F1E6CB', text: '#0E3438', muted: '#42626A', tabInactive: '#2C4D52', border: '#E3D6B4', primary: '#0A6A75', primaryText: '#FFFFFF', accent: '#D43516', paper: '#F7ECCF', contour: '#7FA9A6', header: '#0A7A87', headerText: '#FFFFFF', headerMuted: '#F2FFFC', cta: '#D43516', ctaText: '#FFFFFF', accentText: '#A92C10', sage: '#BFE6E0', shadow: '#0E3438' },
-    dark: AFTER_DARK, // Kara's choice: Gulf by day, After dark at night
+    // the same teal bands and red button on a calm, deep blue-green ground. The map has its own night look (core/posterMap.ts)
+    dark: { bg: '#10242A', card: '#19343B', cardAlt: '#22444C', text: '#FFF8E8', muted: '#B4C8C8', tabInactive: '#DCE8E4', border: '#2C525A', primary: '#74CDD3', primaryText: '#06262B', accent: '#FF8A6B', paper: '#17323A', contour: '#5E8F94',
+      accentText: '#FFA88F', sage: '#8FCBC5', overlay: 'rgba(25,52,59,0.96)' },
   },
   afterdark: { light: AFTER_DARK, dark: AFTER_DARK },
   coastal: {
@@ -207,28 +214,37 @@ const VARIANTS: Record<Exclude<PaletteId, 'forest'>, { light: Partial<Theme>; da
   },
   rainforest: {
     light: { bg: '#EFF7EA', card: '#FFFFFF', cardAlt: '#D5EBCB', text: '#143524', muted: '#3F6350', tabInactive: '#2C5240', border: '#C3DEB8', primary: '#0D7145', primaryText: '#FFFFFF', accent: '#FFC233', paper: '#DDF0D2', contour: '#5E9A78', header: '#0F7A4B', headerText: '#FFFFFF', headerMuted: '#EAF9E3', cta: '#FFC233', ctaText: '#2B1F00', accentText: '#7A5200', sage: '#8CCB9F', shadow: '#0C2A1C' },
-    dark: { bg: '#0C2A1C', card: '#15402B', cardAlt: '#1F5539', text: '#F0FAEC', muted: '#B2D3BF', tabInactive: '#DCF0E2', border: '#2A6646', primary: '#5FD394', primaryText: '#06251A', accent: '#FFC94D', paper: '#1B4A31', contour: '#5FA57F', header: '#0F6B43', headerText: '#FFFFFF', headerMuted: '#DDF3E4', cta: '#FFC94D', ctaText: '#2B1F00', accentText: '#FFD471', sage: '#8CCB9F', overlay: 'rgba(21,64,43,0.95)' },
+    dark: { bg: '#131F19', card: '#1D2E25', cardAlt: '#294034', text: '#F0FAEC', muted: '#B5CBBE', tabInactive: '#DCF0E2', border: '#365143', primary: '#5FD394', primaryText: '#06251A', accent: '#FFC94D', paper: '#1D2E25', contour: '#5FA57F', header: '#0F6B43', headerText: '#FFFFFF', headerMuted: '#DDF3E4', cta: '#FFC94D', ctaText: '#2B1F00', accentText: '#FFD471', sage: '#8CCB9F', overlay: 'rgba(29,46,37,0.95)' },
   },
   reef: {
     light: { bg: '#EAF8F8', card: '#FFFFFF', cardAlt: '#C9ECEC', text: '#0B3440', muted: '#3A616B', tabInactive: '#28505B', border: '#B7DEDF', primary: '#006F7B', primaryText: '#FFFFFF', accent: '#FF7A59', paper: '#D6F0EC', contour: '#5A9DA6', header: '#007C89', headerText: '#FFFFFF', headerMuted: '#EFFCFC', cta: '#FF7A59', ctaText: '#33100A', accentText: '#A93A1C', sage: '#7FCFD3', shadow: '#06303B' },
-    dark: { bg: '#06303B', card: '#0D4552', cardAlt: '#145A69', text: '#EAFBFB', muted: '#A9D3D9', tabInactive: '#D6F0F2', border: '#1C6A79', primary: '#5CDCE2', primaryText: '#04262E', accent: '#FF8C6E', paper: '#0F4C58', contour: '#4E9DA9', header: '#00707C', headerText: '#FFFFFF', headerMuted: '#DDF6F7', cta: '#FF8C6E', ctaText: '#33100A', accentText: '#FFB7A2', sage: '#7FCFD3', overlay: 'rgba(13,69,82,0.95)' },
+    dark: { bg: '#112227', card: '#1A3238', cardAlt: '#24444C', text: '#EAFBFB', muted: '#B0CACE', tabInactive: '#D6F0F2', border: '#30545C', primary: '#5CDCE2', primaryText: '#04262E', accent: '#FF8C6E', paper: '#1A3238', contour: '#4E9DA9', header: '#00707C', headerText: '#FFFFFF', headerMuted: '#DDF6F7', cta: '#FF8C6E', ctaText: '#33100A', accentText: '#FFB7A2', sage: '#7FCFD3', overlay: 'rgba(26,50,56,0.95)' },
   },
   redearth: {
     light: { bg: '#FFF3E6', card: '#FFFFFF', cardAlt: '#FFDDBF', text: '#43200F', muted: '#77503B', tabInactive: '#5F3B28', border: '#F2CDAE', primary: '#B03B16', primaryText: '#FFFFFF', accent: '#FFC233', paper: '#FFE6CC', contour: '#B98563', header: '#C2441C', headerText: '#FFFFFF', headerMuted: '#FFF6EE', cta: '#FFC233', ctaText: '#3A1D00', accentText: '#8A5000', sage: '#F0B48A', shadow: '#3A190D' },
-    dark: { bg: '#3A190D', card: '#532616', cardAlt: '#6B3520', text: '#FFF1E4', muted: '#E3BFA9', tabInactive: '#F7E0D1', border: '#7D4229', primary: '#FF9A66', primaryText: '#371507', accent: '#FFC94D', paper: '#5A2A18', contour: '#B4775A', header: '#AE3B16', headerText: '#FFFFFF', headerMuted: '#FFEDE2', cta: '#FFC94D', ctaText: '#3A1D00', accentText: '#FFD471', sage: '#F0B48A', overlay: 'rgba(83,38,22,0.95)' },
+    dark: { bg: '#211713', card: '#31231C', cardAlt: '#433026', text: '#FFF1E4', muted: '#D8C0B1', tabInactive: '#F7E0D1', border: '#574034', primary: '#FF9A66', primaryText: '#371507', accent: '#FFC94D', paper: '#31231C', contour: '#B4775A', header: '#AE3B16', headerText: '#FFFFFF', headerMuted: '#FFEDE2', cta: '#FFC94D', ctaText: '#3A1D00', accentText: '#FFD471', sage: '#F0B48A', overlay: 'rgba(49,35,28,0.95)' },
   },
   goldenhour: {
     light: { bg: '#FDF0F4', card: '#FFFFFF', cardAlt: '#F7D5E3', text: '#3B1238', muted: '#6F4A67', tabInactive: '#573353', border: '#EFC6D7', primary: '#A32A6E', primaryText: '#FFFFFF', accent: '#FFB52E', paper: '#FBE1EA', contour: '#B27F9C', header: '#A32A6E', headerText: '#FFFFFF', headerMuted: '#FDE6F0', cta: '#FFB52E', ctaText: '#3A1D00', accentText: '#8F4B00', sage: '#E3A6C6', shadow: '#2F1238' },
-    dark: { bg: '#2F1238', card: '#45204F', cardAlt: '#5B2F66', text: '#FDEFFA', muted: '#D9B9D8', tabInactive: '#F0DCEE', border: '#6E3C79', primary: '#F58BC0', primaryText: '#33092A', accent: '#FFC04D', paper: '#4A2555', contour: '#A573AC', header: '#8F2461', headerText: '#FFFFFF', headerMuted: '#FBDCEB', cta: '#FFC04D', ctaText: '#3A1D00', accentText: '#FFCF78', sage: '#E3A6C6', overlay: 'rgba(69,32,79,0.95)' },
+    dark: { bg: '#1E1720', card: '#2D2330', cardAlt: '#3E3142', text: '#FDEFFA', muted: '#CDBBCD', tabInactive: '#F0DCEE', border: '#514055', primary: '#F58BC0', primaryText: '#33092A', accent: '#FFC04D', paper: '#2D2330', contour: '#A573AC', header: '#8F2461', headerText: '#FFFFFF', headerMuted: '#FBDCEB', cta: '#FFC04D', ctaText: '#3A1D00', accentText: '#FFCF78', sage: '#E3A6C6', overlay: 'rgba(45,35,48,0.95)' },
   },
 };
 
-/** The full token set for a palette in light or dark (unknown ids fall back to Forest). */
+/**
+ * The full token set for a palette in light or dark (unknown ids fall back to Forest). Dark is the same app with the lights down:
+ * the same bands and the same main button as by day, on a calm ground.
+ */
 export function themeFor(palette: PaletteId | string | undefined, isDark: boolean): Theme {
-  const base = isDark || ALWAYS_DARK.includes(palette ?? '') ? dark : light;
-  const v = VARIANTS[palette as Exclude<PaletteId, 'forest'>];
-  return v ? { ...base, ...(isDark ? v.dark : v.light) } : base;
+  const always = ALWAYS_DARK.includes(palette ?? ''), night = isDark || always;
+  const v = VARIANTS[palette as Exclude<PaletteId, 'forest'>], day = { ...light, ...v?.light };
+  const t: Tokens = !night ? day : { ...dark, ...v?.dark, ...(always ? null : { header: day.header, headerText: day.headerText, headerMuted: day.headerMuted, cta: day.cta, ctaText: day.ctaText }) };
+  // the chosen tab wears the band's colour, unless that would be lost on a dark bar
+  return { ...t, ...(night && contrast(t.header, t.card) < 1.9 ? { tabOn: t.cta, tabOnText: t.ctaText } : { tabOn: t.header, tabOnText: t.headerText }) };
 }
+
+/** Light or dark, as chosen. Never chosen is light: the app keeps its look when the phone goes dark. */
+export type ThemePref = 'light' | 'dark' | 'system';
+export const appIsDark = (pref: ThemePref, phoneDark: boolean) => pref === 'dark' || (pref === 'system' && phoneDark);
 
 /**
  * The big lettering (Overpass 900, assets/fonts): headings, big numbers and buttons. It is already as heavy as it
@@ -243,11 +259,21 @@ export function useTheme(): Theme {
   const pref = useApp((s) => s.themePref);
   const palette = useApp((s) => s.palette);
   const sys = useColorScheme();
-  const isDark = pref === 'dark' || (pref === 'system' && sys === 'dark');
+  const isDark = appIsDark(pref, sys === 'dark');
   const key = `${palette}:${isDark}`;
   let th = cache.get(key);
   if (!th) { th = themeFor(palette, isDark); cache.set(key, th); }
   return th;
+}
+
+/**
+ * Whether maps that match the app are drawn for night: with a dark app, and whenever the phone itself has gone dark, though the pages
+ * around them stay light. Somebody who had chosen Light before the two came apart keeps the day map they had (nightMap false).
+ */
+export const mapsAreDark = (appDark: boolean, phoneDark: boolean, nightMap: boolean) => appDark || (phoneDark && nightMap);
+export function useMapsDark(): boolean {
+  const sys = useColorScheme(), nightMap = useApp((s) => s.nightMap);
+  return mapsAreDark(useTheme().dark, sys === 'dark', nightMap);
 }
 
 export const radius = { sm: 12, md: 16, lg: 22, pill: 999 };
