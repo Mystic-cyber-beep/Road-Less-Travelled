@@ -205,7 +205,7 @@ function AppStack() {
         <Stack.Screen name="trip/play" options={{ headerShown: false, animation: 'fade', ...noPad }} />
       </Stack.Protected>
       <Stack.Protected guard={LETS_GO}>
-        <Stack.Screen name="lets-go" options={{ title: '' }} />
+        <Stack.Screen name="lets-go" options={{ title: 'Let’s go.' }} />
       </Stack.Protected>
       <Stack.Protected guard={SHOW.workReport}>
         <Stack.Screen name="work-report/index" options={{ title: 'Work report' }} />
