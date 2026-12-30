@@ -5,14 +5,14 @@ import { LinearGradient } from 'expo-linear-gradient';
 import React, { memo, useEffect, useMemo, useRef, useState } from 'react';
 import { Animated, Easing, View, useWindowDimensions } from 'react-native';
 import { CAR, CAR_SIZE, Turn, calmAt, nearWay, paceNow, turnTo } from '../core/calm';
-import { Cam, ChasePath, Moving, TICK, behind, calmCam, chaseCam, isSmall, metresPerPx, onScreen, pathOf, photosNear, runAt, placeAt, unsureAt, unsureBands } from '../core/chase';
+import { Cam, ChasePath, GLIDE, Moving, TICK, behind, calmCam, chaseCam, isSmall, metresPerPx, onScreen, pathOf, photosNear, runAt, soFar, placeAt, unsureAt, unsureBands } from '../core/chase';
 import { LonLat, haversine, simplify } from '../core/geo';
 import { FIRST_NAME, FIRST_PLACE, FIRST_ROAD, mix } from '../core/posterMap';
 import { Item, MODE_INFO, Mode, Play, Speed, Timeline, advance, followZoom, frameAt, splitAtDateLine, travelOf, viewOf } from '../core/tripStory';
 import { STEPS } from '../data/markerArt';
 import { useMapStyle } from '../services/mapStyle';
 import type { Poster } from '../services/posterMap';
-import { fmtShort } from '../theme';
+import { fmtKm, fmtShort } from '../theme';
 import { MapSource } from './MapSource';
 import { Mover, StopDot } from './TripMap';
 import { T } from './ui';
@@ -52,7 +52,7 @@ export const PosterTripMap = memo(function PosterTripMap(p: Props) {
   const f = frameAt(p.tl, p.play.pos);
   const chase = !!path && !p.still && p.follow, small = !!path && isSmall(path);
   // the chase shows the same road with its jolts smoothed out; the clock and the words stay with what was recorded
-  const calm = (x: number) => (path && chase && !small ? calmAt(path, x, p.speed) : x), o = calm(raw), here = path && chase && !small ? placeAt(path, runAt(path, o)) : f?.p ?? null;
+  const calm = (x: number) => (path && chase ? calmAt(path, x, p.speed) : x), o = calm(raw), here = path && chase ? placeAt(path, runAt(path, o)) : f?.p ?? null;
   const soon = (ms: number) => (path && p.on ? Math.min(path.item.len, advance(p.tl, p.play, ms * paceNow(p.tl, p.play, p.speed), p.speed).pos - path.item.at) : raw);
   const stepped = useRef(0);
   // where the vehicle is on the screen, and which way it points there: its own way, less the camera's
@@ -76,12 +76,12 @@ export const PosterTripMap = memo(function PosterTripMap(p: Props) {
     }
     // aim a moment ahead, along what was really recorded, so the glide never has to wait
     if (steady && at.current && small) return; // seen whole: the map keeps still
-    const run = runAt(path, calm(soon(TICK + 60))), ms = p.on ? TICK : 0;
+    const run = runAt(path, calm(soon(GLIDE))), ms = p.on ? TICK : 0;
     const next = calmCam(path, run, p.speed, box.width, steady ? at.current : null, ms), { rate: _, ...c } = next, way = nearWay(path, run, c.zoom);
     at.current = next;
     car.current = steady && car.current ? turnTo(car.current, way, ms, CAR) : { deg: way ?? c.bearing, rate: 0 };
     setCar({ ...onScreen(c, box.height, placeAt(path, run)), turn: car.current.deg - c.bearing, jump: !steady });
-    if (steady) cam.current?.easeTo({ ...c, duration: p.on ? TICK + 60 : 200, easing: 'linear' });
+    if (steady) cam.current?.easeTo({ ...c, duration: p.on ? GLIDE : 200, easing: 'linear' });
     else if (w.index >= 0 && w.index !== p.index && p.on) cam.current?.easeTo({ ...c, duration: 1600, easing: 'ease' });
     else cam.current?.jumpTo(c);
   }, [p.play, p.index, p.speed, p.on, p.still, p.follow, box.width, box.height]);
@@ -109,10 +109,10 @@ export const PosterTripMap = memo(function PosterTripMap(p: Props) {
   const wide = (k: number) => ['interpolate', ['exponential', 2], ['zoom'], 9, ['*', ['get', 'm'], (2 * k) / metresPerPx(9, here?.[1] ?? 0)], 22, ['*', ['get', 'm'], (2 * k) / metresPerPx(22, here?.[1] ?? 0)]] as any;
   // the moving part's edge ends square, so no seam shows where it meets the finished part
   const strong = (id: string, ends: 'round' | 'butt') => [
-    <Layer key="c" id={`${id}-casing`} type="line" beforeId={FIRST_PLACE} filter={['all', ['==', ['get', 'made'], 0], ['==', ['get', 'foot'], 0]] as any} layout={{ ...cap, 'line-cap': ends }} paint={{ 'line-color': look.travelEdge, 'line-width': ['interpolate', ['linear'], ['zoom'], 4, 4.5, 10, 8.5, 13, 13, 17, 17] as any }} />,
+    <Layer key="c" id={`${id}-casing`} type="line" beforeId={FIRST_PLACE} filter={['all', ['==', ['get', 'made'], 0], ['==', ['get', 'foot'], 0]] as any} layout={{ ...cap, 'line-cap': ends }} paint={{ 'line-color': look.travelEdge, 'line-width': ['interpolate', ['linear'], ['zoom'], 4, 4, 10, 7, 13, 10, 17, 13.5] as any }} />,
     // on foot: a narrower ribbon with footsteps along it
     <Layer key="wc" id={`${id}-foot-casing`} type="line" beforeId={FIRST_PLACE} filter={['==', ['get', 'foot'], 1] as any} layout={{ ...cap, 'line-cap': ends }} paint={{ 'line-color': look.travelEdge, 'line-width': ['interpolate', ['linear'], ['zoom'], 4, 4, 14, 8, 17, 15, 20, 19] as any }} />,
-    <Layer key="l" id={`${id}-line`} type="line" beforeId={FIRST_PLACE} filter={['all', ['==', ['get', 'made'], 0], ['==', ['get', 'foot'], 0]] as any} layout={cap} paint={{ 'line-color': ['get', 'color'] as any, 'line-width': ['interpolate', ['linear'], ['zoom'], 4, 2.5, 10, 5, 13, 8.5, 17, 11.5] as any }} />,
+    <Layer key="l" id={`${id}-line`} type="line" beforeId={FIRST_PLACE} filter={['all', ['==', ['get', 'made'], 0], ['==', ['get', 'foot'], 0]] as any} layout={cap} paint={{ 'line-color': ['get', 'color'] as any, 'line-width': ['interpolate', ['linear'], ['zoom'], 4, 2.2, 10, 4.2, 13, 6.4, 17, 9] as any }} />,
     <Layer key="w" id={`${id}-foot-line`} type="line" beforeId={FIRST_PLACE} filter={['==', ['get', 'foot'], 1] as any} layout={cap} paint={{ 'line-color': ['get', 'color'] as any, 'line-width': ['interpolate', ['linear'], ['zoom'], 4, 2.5, 14, 5, 17, 10.5, 20, 14] as any }} />,
     <Layer key="s" id={`${id}-steps`} type="symbol" minzoom={15} beforeId={FIRST_PLACE} filter={['==', ['get', 'foot'], 1] as any}
       layout={{ 'symbol-placement': 'line', 'symbol-spacing': 26, 'icon-image': ['get', 'icon'] as any, 'icon-size': ['interpolate', ['linear'], ['zoom'], 15, 0.55, 18, 0.95] as any, 'icon-allow-overlap': true, 'icon-ignore-placement': true }} />,
@@ -123,6 +123,7 @@ export const PosterTripMap = memo(function PosterTripMap(p: Props) {
   const photos = useMemo(() => (chase ? photosNear(p.tl, p.play.pos) : []), [chase, p.tl, p.index, p.play.stop, p.play.next]);
   const near = (q: LonLat) => !here || !chase || haversine(here, q) < metresPerPx(at.current?.zoom ?? 14, here[1]) * 1600;
   const start = useMemo((): Cam => (path && !p.still ? chaseCam(path, 0, p.speed, box.width, null, 0) : { center: startOf(p.tl), zoom: 11, bearing: 0, pitch: 0 }), []);
+  const walked = move && !p.still ? soFar(p.tl, move, raw) : null;
   const rider = chase && here && !small;
   return (
     <View style={{ flex: 1, backgroundColor: look.land }}>
@@ -151,11 +152,12 @@ export const PosterTripMap = memo(function PosterTripMap(p: Props) {
             <Rider mode={p.mode} glide={p.on && !car2.jump} heading={car2.turn} walking={!!f?.moving && p.on} doubt={unsure ? unsure / metresPerPx(at.current?.zoom ?? 16, here![1]) : 0} lean={0.5} tint={color} />
           </Drift>
         ) : null}
-        {chase && small && path && here ? <SmallWalk path={path} o={o} ahead={p.on ? Math.min(path.item.len, o + TICK * p.speed) : o} box={box} speed={p.speed} mode={p.mode} heading={f!.heading} walking={!!f?.moving && p.on} unsure={unsure} tint={color} /> : null}
+        {chase && small && path && here ? <SmallWalk path={path} o={o} ahead={calm(soon(GLIDE))} box={box} speed={p.speed} mode={p.mode} heading={f!.heading} walking={!!f?.moving && p.on} unsure={unsure} tint={color} /> : null}
       </View>
       {/* large and short: what a room full of people can read */}
       <View pointerEvents="none" style={{ position: 'absolute', left: Math.max(18, p.inset), right: 18, bottom: p.bottom + p.under + 30 }}>
         {p.caption ? <T cap={tight ? 1.1 : 1.3} numberOfLines={tight ? 1 : 2} color={look.text} style={{ fontFamily: 'Barlow_700Bold', fontSize: tight ? 24 : 34, lineHeight: tight ? 30 : 42, letterSpacing: -0.6, textShadowColor: look.halo, textShadowRadius: 10, textShadowOffset: { width: 0, height: 1 } }}>{p.caption}</T> : null}
+        {walked != null && walked >= 1 ? <T cap={1.4} color={look.text} style={{ fontWeight: '700', fontSize: 18, lineHeight: 24, fontVariant: ['tabular-nums'], textShadowColor: look.halo, textShadowRadius: 8 }}>{`${walked < 1000 ? fmtShort(walked) : fmtKm(walked)}${raw < move!.len ? ' so far' : ''}`}</T> : null}
         {unsure ? <T cap={1.4} color={look.text} style={{ fontWeight: '700', fontSize: 15, lineHeight: 20, textShadowColor: look.halo, textShadowRadius: 8 }}>{`Somewhere in the shaded part, give or take ${fmtShort(unsure)}`}</T> : null}
       </View>
     </View>
@@ -182,7 +184,7 @@ function useSlide(to: number, jump: boolean) {
   const v = useRef(new Animated.Value(to)).current;
   useEffect(() => {
     if (jump) { v.setValue(to); return; }
-    const a = Animated.timing(v, { toValue: to, duration: TICK + 60, easing: Easing.linear, useNativeDriver: true });
+    const a = Animated.timing(v, { toValue: to, duration: GLIDE, easing: Easing.linear, useNativeDriver: true });
     a.start();
     return () => a.stop();
   }, [to, jump]);
@@ -210,9 +212,9 @@ function SmallWalk({ path, o, ahead, box, speed, mode, heading, walking, unsure,
   const place = (x: number) => onScreen(cam, box.height, placeAt(path, runAt(path, x)));
   const xy = useRef(new Animated.ValueXY(place(o))).current, last = useRef(o);
   useEffect(() => {
-    const jump = o < last.current || o - last.current > 1600 * speed; last.current = o;
+    const jump = o < last.current - speed || o - last.current > 1600 * speed; last.current = o;
     if (jump) xy.setValue(place(o));
-    const a = Animated.timing(xy, { toValue: place(ahead), duration: ahead > o ? TICK : 80, easing: Easing.linear, useNativeDriver: true });
+    const a = Animated.timing(xy, { toValue: place(ahead), duration: ahead > o ? GLIDE : 80, easing: Easing.linear, useNativeDriver: true });
     a.start();
     return () => a.stop();
   }, [o, ahead, cam, box.height]);

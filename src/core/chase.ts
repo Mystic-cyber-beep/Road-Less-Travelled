@@ -57,8 +57,10 @@ export function placeAt(p: ChasePath, m: number): LonLat {
 
 // ───────────────────────── the camera
 export const PITCH = 60, PITCH_SMALL = 48, TICK = 250;
-/** A walk no bigger than this is seen whole, from one place: the walker moves and the map keeps still. */
-export const SMALL = 70;
+/** How long each glide is given. Longer than a step, so a phone that is a little late never stands still between two. */
+export const GLIDE = 400;
+/** A walk no bigger than this (a garden, a lap of the block, over to the lake) is seen whole, from one place: the walker goes round, the way they've come fills in, and the map keeps still. */
+export const SMALL = 260;
 export const isSmall = (p: ChasePath) => p.onFoot && p.span <= SMALL;
 export interface Cam { center: LonLat; zoom: number; bearing: number; pitch: number }
 /** A camera that is moving: how fast it is turning too (core/calm.ts). Give the map only the camera. */
@@ -67,7 +69,7 @@ export interface Moving extends Cam { rate: number }
 /** How close to look. On foot it is much closer, and closer again for a short walk. `width`: the map's, on screen. */
 export function chaseZoom(p: ChasePath, speed: Speed, width: number): number {
   const lat = p.item.pts[0].p[1], v = (p.run[p.run.length - 1] / Math.max(1, p.item.len / 1000)) * speed;
-  if (isSmall(p)) return Math.max(17.5, Math.min(20, zoomFor(Math.max(p.span, 12) / (width * 0.44), lat)));
+  if (isSmall(p)) return Math.max(15.6, Math.min(20, zoomFor(Math.max(p.span, 12) / (width * 0.44), lat)));
   const pace = zoomFor(Math.max(0.1, v) / (p.onFoot ? 34 : 46), lat); // points a second: slow enough to sit back and watch
   return p.onFoot ? Math.max(15.5, Math.min(18.6, pace)) : Math.max(10.5, Math.min(16.2, pace));
 }
@@ -184,6 +186,13 @@ export function captionOf(tl: Timeline, s: Play, item: Item | undefined, speed: 
   if (days > 1 && dayNow && s.pos - dayNow.at < watch * 0.8) return dayNow.label;
   const next = tl.stops.slice(s.next).find((m) => m.stop.name);
   return item?.leg.title || (item?.kind === 'move' && next ? `To ${next.stop.name}` : plain);
+}
+/** How far somebody has walked by now in this part, in the journey's own measure: every step of a short walk counts. */
+export function soFar(tl: Timeline, item: MoveItem, o: number): number | null {
+  const { leg } = item, all = tl.items.filter((x): x is MoveItem => x.kind === 'move' && x.leg.id === leg.id).map(pathOf), whole = (p: ChasePath) => p.run[p.run.length - 1];
+  const i = all.findIndex((p) => p.item === item), sum = all.reduce((s, p) => s + whole(p), 0);
+  if (leg.mode !== 'walk' || i < 0 || !(leg.meters > 0) || !sum) return null;
+  return (leg.meters * (all.slice(0, i).reduce((s, p) => s + whole(p), 0) + runAt(all[i], o))) / sum;
 }
 /** The few photos worth standing up on the map right now, nearest in the story first: more would hide the road and cost a phone dearly. */
 export function photosNear(tl: Timeline, pos: number, most = 3): number[] {

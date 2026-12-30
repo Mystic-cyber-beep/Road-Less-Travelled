@@ -1,4 +1,4 @@
-import { SMALL, TICK, behind, captionOf, chaseCam, easeBearing, facing, followCam, stillCam, isSmall, onScreen, pathOf, placeAt, runAt, unsureAt, unsureBands, walkedThrough, MoveItem } from '../chase';
+import { SMALL, TICK, behind, captionOf, chaseCam, easeBearing, facing, followCam, stillCam, isSmall, onScreen, pathOf, placeAt, runAt, soFar, unsureAt, unsureBands, walkedThrough, MoveItem } from '../chase';
 import { LonLat, haversine } from '../geo';
 import { StoryLeg, StoryStop, TrackPoint, buildTimeline } from '../tripStory';
 
@@ -44,7 +44,7 @@ describe('the chase view', () => {
     expect(home.zoom).toBeGreaterThan(around.zoom + 0.5);
     const g = pathOf(move(leg('walk', garden())));
     expect(g.span).toBeLessThan(SMALL); expect(isSmall(g)).toBe(true);
-    expect(isSmall(pathOf(move(leg('walk', block()))))).toBe(false);
+    expect(isSmall(pathOf(move(leg('walk', block()))))).toBe(true); // a lap of the block is seen whole too
     for (let k = 0; k <= 50; k++) { const s = onScreen(home, 500, placeAt(g, runAt(g, (g.item.len * k) / 50))); expect(Math.abs(s.x)).toBeLessThan(150); expect(Math.abs(s.y)).toBeLessThan(180); }
   });
 
@@ -86,6 +86,12 @@ describe('the chase view', () => {
     const plain = { ...tl.items[0], leg: { ...tl.items[0].leg, title: '' } } as any, stops = [{ at: 9e6, stop: { name: 'Mount Lofty' } }] as any;
     expect(captionOf({ ...tl, stops }, { pos: 100, stop: null, next: 0 } as any, plain, 10, null, 1, '')).toBe('To Mount Lofty');
     expect(captionOf({ ...tl, stops: [] }, { pos: 100, stop: null, next: 0 } as any, plain, 10, null, 1, '')).toBe('');
+  });
+
+  it('counts how far a walk has come, in the journey’s own metres', () => {
+    const tl = buildTimeline([leg('walk', block())], [], { legs: true, fine: true }), it = tl.items[0] as MoveItem;
+    expect(soFar(tl, it, 0)).toBe(0); expect(soFar(tl, it, it.len)).toBeCloseTo(1000); expect(soFar(tl, it, it.len / 2)!).toBeCloseTo(500, -1);
+    const d = buildTimeline([leg('car', drive())], [], { legs: true, fine: true }); expect(soFar(d, d.items[0] as MoveItem, 5000)).toBeNull();
   });
 
   it('lends its camera to directions and to still pictures', () => {
