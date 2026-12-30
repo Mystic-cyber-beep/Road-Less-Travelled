@@ -9,7 +9,7 @@ import { bigSize } from '../core/bigType';
 import { segmentPlan } from '../core/segments';
 import { BarStyle, askStatusBar } from '../state/statusBar';
 import { radius, useTheme } from '../theme';
-import { BigTitle, IconName, OnHeader, Row, T } from './ui';
+import { BigTitle, IconName, OffHeader, OnHeader, Row, T } from './ui';
 
 /** The approved mark: the two-piece R with the winding, forked road as negative space (docs/brand/approved-mark-reference.svg). */
 export const MARK_PIECES = [
@@ -59,7 +59,9 @@ export const useLightStatusBar = () => useStatusBar('light');
  * The top of a screen: its name, as big as it fits, on a flat band of the theme's colour, with one plain line under it
  * and room for one control. Text inside defaults to the header colours.
  */
-export function ScreenHeader({ eyebrow, title, subtitle, right, children }: {
+export function ScreenHeader({ eyebrow, title, subtitle, right, plain, children }: {
+  /** on the page's own paper instead of a coloured band: dark lettering, for screens whose pictures bring the colour */
+  plain?: boolean;
   /** said under the name when there is no subtitle */
   eyebrow?: string; title: string; subtitle?: string; right?: ReactNode; seed?: number; children?: ReactNode;
 }) {
@@ -68,18 +70,19 @@ export function ScreenHeader({ eyebrow, title, subtitle, right, children }: {
   const { width } = useWindowDimensions();
   const [taken, setTaken] = React.useState(0);
   const line = subtitle ?? eyebrow;
-  useLightStatusBar();
+  useStatusBar(plain && !t.dark ? 'dark' : 'light');
+  const Band = plain ? OffHeader : OnHeader, ink = plain ? t.text : t.headerText;
   return (
-    <OnHeader>
-      <View style={{ backgroundColor: t.header, paddingTop: insets.top + 20, paddingHorizontal: 20, paddingBottom: 20 }}>
+    <Band>
+      <View style={{ backgroundColor: plain ? t.bg : t.header, paddingTop: insets.top + 20, paddingHorizontal: 20, paddingBottom: plain ? 4 : 20 }}>
         <Row style={{ alignItems: 'flex-start' }} gap={12}>
-          <View style={{ flex: 1 }}><BigTitle width={width - 40 - (right ? taken + 12 : 0)} max={56} lines={2}>{title}</BigTitle></View>
+          <View style={{ flex: 1 }}><BigTitle width={width - 40 - (right ? taken + 12 : 0)} max={plain ? 64 : 56} lines={2} color={ink}>{title}</BigTitle></View>
           {right ? <View onLayout={(e) => setTaken(Math.ceil(e.nativeEvent.layout.width))}>{right}</View> : null}
         </Row>
-        {line ? <T color={t.headerText} style={{ marginTop: 2, fontSize: 17, lineHeight: 23, fontWeight: '700' }}>{line}</T> : null}
+        {line ? <T color={ink} style={{ marginTop: 2, fontSize: 17, lineHeight: 23, fontWeight: '700' }}>{line}</T> : null}
         {children}
       </View>
-    </OnHeader>
+    </Band>
   );
 }
 

@@ -63,11 +63,11 @@ const VARIANTS: Record<string, TextStyle> = {
  * The biggest words on a screen: a place's name, a page's name, a question. As big as the room allows without
  * breaking a word or running past `lines` lines (core/bigType.ts), at any text size setting.
  */
-export function BigTitle({ children, width, max = 60, lines = 3, color, style, label }: { children: string; /** room for the words; the screen less 40 when left out */ width?: number; max?: number; lines?: number; color?: string; style?: StyleProp<TextStyle>; label?: string }) {
+export function BigTitle({ children, width, max = 60, min, lines = 3, color, style, label }: { children: string; /** room for the words; the screen less 40 when left out */ width?: number; max?: number; min?: number; lines?: number; color?: string; style?: StyleProp<TextStyle>; label?: string }) {
   const t = useTheme();
   const onHeader = useContext(HeaderCtx);
   const { width: screen, fontScale } = useWindowDimensions();
-  const size = bigSize(children, width ?? screen - 40, { max, lines, scale: Math.min(fontScale, 1.25) });
+  const size = bigSize(children, width ?? screen - 40, { max, min, lines, scale: Math.min(fontScale, 1.25) });
   return (
     <Text accessibilityRole="header" accessibilityLabel={label} maxFontSizeMultiplier={1.25} numberOfLines={lines + 1}
       style={[big(size, Math.round(size * 1.02)), { color: color ?? (onHeader ? t.headerText : t.text), paddingBottom: Math.ceil(size * 0.07) }, style]}>{children}</Text>
@@ -169,7 +169,7 @@ export function BigRow({ title, sub, onPress, icon, right, label }: { title: str
         <T variant="displaySm">{title}</T>
         {sub ? <T variant="small">{sub}</T> : null}
       </View>
-      {right ?? <Ionicons name="chevron-forward" size={20} color={onHeader ? t.headerMuted : t.muted} />}
+      {right === undefined ? <Ionicons name="chevron-forward" size={20} color={onHeader ? t.headerMuted : t.muted} /> : right}
     </Pressable>
   );
 }
