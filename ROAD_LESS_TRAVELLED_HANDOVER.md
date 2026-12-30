@@ -101,6 +101,10 @@ Work from teams 2 to 5 goes in the build **after** this beta. Their code is not 
 - ☑️ **The first minute:** choose your little person, vehicle and road colour, then "Show me somewhere close" or "Just start from here". No account needed; location is asked only then.
 - 34 more places in Norway, Italy, Croatia, Morocco and Egypt: 226 joined tonight, 466 checked records in all.
 - ☑️ **The bold map is in the real app code** in Red Earth, Gulf and After dark, with the tilted chase view for replays. Seen in a browser on real map data, not on a phone. Being joined and switched on for test builds; "Everyday map" stays one tap away.
+- **Kara's choices, 30 Dec night:** Gulf is the look everyone sees first (After dark at night); people who have the app keep their colours, and Red Earth stays one tap away. The map page opens like the approved preview: big sky, big words, photos standing at real places. **Postcards are the app's signature** ("similar but different… its own really cool vibe"): in the Feed, My Pins, finished trips and Let's go. 🟡 All being built.
+- 🟡 **The scrolling Feed works in a browser:** big photos, drives drawn on them, double-tap to like, one tap to save. Being given its own look so it isn't mistaken for Instagram.
+- ☑️ **Exports can hold trip videos too**, with the size shown first. Not tried on a phone.
+- ☑️ **Fixed before it reached anyone:** a phone clock put back an hour could have left a finished trip waiting for its name. Found by the recording stress tests.
 - 🟡 **Your little person:** Kara wants a female and a male looking figure to choose from. Being drawn, with skin tone and hair colour as extras.
 - 🟡 **Trip films:** own videos at stops, a TV view, bus, train and ferry legs, and saving a trip as a video on Android are built on their own branch, not joined yet. The film is being remade in the bold look.
 - **Notifications are limited in one place** (`services/notices.ts`): apart from recording and the quiet waiting notice, at most one a day, none from 9 pm to 8 am. iPhone gets none.
