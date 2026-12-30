@@ -253,6 +253,41 @@ describe('automatic recording on Android (quiet watcher)', () => {
     expect(await count("SELECT COUNT(*) n FROM points WHERE journey_id = 'stranded-1'")).toBe(1);
   });
 
+  test('it is watching before a position is found: leaving the app after a few seconds can’t stop it', async () => {
+    const L = require('expo-location');
+    const last = jest.spyOn(L, 'getLastKnownPositionAsync').mockResolvedValue(null);
+    let answer: (p: any) => void = () => {};
+    const fresh = jest.spyOn(L, 'getCurrentPositionAsync').mockImplementation(() => new Promise((r) => { answer = r; })); // indoors: slow to answer
+    try {
+      await m.tracking.discardJourney().catch(() => {});
+      g.__loc.foreground = true;
+      await m.auto.disableAutoTrack('walks');
+      await m.auto.disableAutoTrack();
+      expect(g.__loc.started).toBe(false);
+      const [oldLon, oldLat] = metres(200000, 0);
+      await m.db.kvSet('auto:anchor', { lat: oldLat, lon: oldLon, at: Date.now() - 3600_000 }); // where it last watched, far away
+      const on = m.auto.enableAutoTrack();
+      for (let i = 0; i < 100 && !fresh.mock.calls.length; i++) await new Promise((r) => setTimeout(r, 20));
+      expect(fresh).toHaveBeenCalled(); // still looking for a position
+      await new Promise((r) => setTimeout(r, 3000));
+      g.__loc.foreground = false; // home pressed, a few seconds in
+      expect(g.__loc.started).toBe(true);
+      expect(title()).toBe('Ready for your next drive');
+      await deliver(fixes(1, 0, 90000, Date.now(), 3, 30)); // its first fix isn't taken for a departure from the old place
+      expect(m.store.store.get().recording).toBeNull();
+      answer({ timestamp: Date.now(), coords: { latitude: metres(90000, 0)[1], longitude: metres(90000, 0)[0], accuracy: 30, speed: 0, heading: null } });
+      expect((await on).ok).toBe(true);
+      expect(g.__loc.geofence).toBeTruthy();
+      await deliver(fixes(1, 12, 90450, Date.now() + 1000, 3, 30)); // and the next drive is noticed
+      expect(m.store.store.get().recording?.auto?.phase).toBe('checking');
+      await m.tracking.discardJourney();
+    } finally {
+      answer(null);
+      last.mockRestore();
+      fresh.mockRestore();
+    }
+  });
+
   test('turning everything off stops the watcher and its notification', async () => {
     g.__loc.foreground = true;
     await m.auto.disableAutoTrack('walks');
