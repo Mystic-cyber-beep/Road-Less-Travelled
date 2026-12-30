@@ -1,0 +1,816 @@
+{
+ "about": "Staging only: not used by the app. Researched from search summaries on 30 Dec 2026 because official sites were blocked here; no page was opened. “ready” means ready for the lead to check, not verified. “confirmed” means an official source or two independent publishers said it in those summaries.",
+ "region": "morocco-marrakech",
+ "name": "Marrakech, Ourika and Azilal",
+ "country": "MA",
+ "bbox": [
+  -8.3,
+  31.0,
+  -6.5,
+  32.3
+ ],
+ "built": "2026-12-30",
+ "skipped": [],
+ "beforeMerge": [
+  "Open the official page and re-read hours, closures and access",
+  "Put the arrival pin on the public entrance or car park and check it on the map",
+  "Look at a photo with its licence record, or add the place without one"
+ ],
+ "places": [
+  {
+   "id": "ma-majorelle",
+   "name": "Jardin Majorelle",
+   "kind": "garden",
+   "status": "ready",
+   "location": {
+    "status": "confirmed",
+    "lonlat": [
+     -8.00278,
+     31.64139
+    ],
+    "records": [
+     {
+      "source": "Wikidata",
+      "url": "https://www.wikidata.org/wiki/Q1395431",
+      "licence": "CC0",
+      "lonlat": [
+       -8.00278,
+       31.64139
+      ],
+      "read": "search-summary",
+      "date": "2026-12-30"
+     },
+     {
+      "source": "Mapcarta (OpenStreetMap and GeoNames data)",
+      "url": "https://mapcarta.com/27412860",
+      "licence": "ODbL / CC BY 4.0",
+      "lonlat": [
+       -8.00292,
+       31.64137
+      ],
+      "read": "search-summary",
+      "date": "2026-12-30"
+     },
+     {
+      "source": "Wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Majorelle_Garden",
+      "licence": "CC BY-SA 4.0",
+      "lonlat": [
+       -8.00306,
+       31.64278
+      ],
+      "read": "search-summary",
+      "date": "2026-12-30",
+      "note": "about 155 m north of the other two: not used"
+     }
+    ]
+   },
+   "arrival": {
+    "status": "confirmed",
+    "text": "Rue Yves Saint Laurent, Guéliz, Marrakech",
+    "sources": [
+     {
+      "publisher": "Jardin Majorelle (operator)",
+      "url": "https://www.jardinmajorelle.com/en/thegarden/",
+      "kind": "official",
+      "read": "search-summary",
+      "date": "2026-12-30"
+     },
+     {
+      "publisher": "Visit Marrakech (regional tourism)",
+      "url": "https://visitmarrakech.com/en/listing/majorelle-garden/",
+      "kind": "independent",
+      "read": "search-summary",
+      "date": "2026-12-30"
+     }
+    ],
+    "pin": null
+   },
+   "publicAccess": "confirmed",
+   "restriction": null,
+   "why": "A painter’s garden of cactus, palms and pools around a bright blue studio, small enough for an hour.",
+   "facts": [
+    {
+     "topic": "access",
+     "text": "Open to the public with a ticket; the garden and museums are accessible to disabled visitors",
+     "status": "confirmed",
+     "sources": [
+      {
+       "publisher": "Jardin Majorelle (operator)",
+       "url": "https://www.jardinmajorelle.com/en/thegarden/",
+       "kind": "official",
+       "read": "search-summary",
+       "date": "2026-12-30"
+      }
+     ]
+    },
+    {
+     "topic": "booking",
+     "text": "Book online ahead for a set day and time and show the e-ticket at the gate; tickets from other sites are not honoured",
+     "status": "confirmed",
+     "sources": [
+      {
+       "publisher": "Jardin Majorelle (operator)",
+       "url": "https://www.jardinmajorelle.com/en/thegarden/",
+       "kind": "official",
+       "read": "search-summary",
+       "date": "2026-12-30"
+      },
+      {
+       "publisher": "Jardin Majorelle ticketing (operator)",
+       "url": "https://tickets.jardinmajorelle.com/visite",
+       "kind": "official",
+       "read": "search-summary",
+       "date": "2026-12-30"
+      }
+     ]
+    },
+    {
+     "topic": "hours",
+     "text": "Every day from 8 am; closing is given as 5:30 pm, 6 pm or 6:30 pm on different official pages, with shorter hours in Ramadan",
+     "status": "unconfirmed",
+     "sources": [
+      {
+       "publisher": "Jardin Majorelle (operator)",
+       "url": "https://www.jardinmajorelle.com/en/thegarden/",
+       "kind": "official",
+       "read": "search-summary",
+       "date": "2026-12-30"
+      },
+      {
+       "publisher": "Jardin Majorelle ticketing (operator)",
+       "url": "https://tickets.jardinmajorelle.com/visite",
+       "kind": "official",
+       "read": "search-summary",
+       "date": "2026-12-30"
+      }
+     ]
+    },
+    {
+     "topic": "cost",
+     "text": "Paid entry; published prices differ between pages, so do not show an amount",
+     "status": "unconfirmed",
+     "sources": [
+      {
+       "publisher": "Jardin Majorelle (operator)",
+       "url": "https://www.jardinmajorelle.com/en/thegarden/",
+       "kind": "official",
+       "read": "search-summary",
+       "date": "2026-12-30"
+      },
+      {
+       "publisher": "Visit Marrakech (regional tourism)",
+       "url": "https://visitmarrakech.com/en/listing/majorelle-garden/",
+       "kind": "independent",
+       "read": "search-summary",
+       "date": "2026-12-30"
+      }
+     ]
+    }
+   ],
+   "photo": null,
+   "photoNote": "No photo confirmed. None looked at.",
+   "reasons": [
+    "Operator and regional tourism agree on the place, address and public entry; two open map records agree within 15 m."
+   ]
+  },
+  {
+   "id": "ma-menara",
+   "name": "Menara Gardens",
+   "kind": "garden",
+   "status": "needs-more",
+   "location": {
+    "status": "confirmed",
+    "lonlat": [
+     -8.02167,
+     31.61333
+    ],
+    "records": [
+     {
+      "source": "Wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Menara_gardens",
+      "licence": "CC BY-SA 4.0",
+      "lonlat": [
+       -8.02167,
+       31.61333
+      ],
+      "read": "search-summary",
+      "date": "2026-12-30",
+      "note": "the big pool"
+     },
+     {
+      "source": "Mapcarta (OpenStreetMap and GeoNames data)",
+      "url": "https://mapcarta.com/17430888",
+      "licence": "ODbL / CC BY 4.0",
+      "lonlat": [
+       -8.0216,
+       31.61334
+      ],
+      "read": "search-summary",
+      "date": "2026-12-30",
+      "note": "the reservoir"
+     },
+     {
+      "source": "Wikidata",
+      "url": "https://www.wikidata.org/wiki/Q1920259",
+      "licence": "CC0",
+      "lonlat": [
+       -8.02424,
+       31.6167
+      ],
+      "read": "search-summary",
+      "date": "2026-12-30",
+      "note": "about 440 m north: the garden as a whole"
+     }
+    ]
+   },
+   "arrival": {
+    "status": "unconfirmed",
+    "text": "Reached by Avenue de la Ménara; exact public gate not settled",
+    "sources": [
+     {
+      "publisher": "Headout",
+      "url": "https://www.headout.com/the-menara-pavilion-c-7189/",
+      "kind": "independent",
+      "read": "search-summary",
+      "date": "2026-12-30"
+     },
+     {
+      "publisher": "Nomads Travel Guide",
+      "url": "https://www.nomads-travel-guide.com/places/menara-gardens",
+      "kind": "independent",
+      "read": "search-summary",
+      "date": "2026-12-30"
+     }
+    ],
+    "pin": null
+   },
+   "publicAccess": "confirmed",
+   "restriction": null,
+   "facts": [
+    {
+     "topic": "cost",
+     "text": "The garden is free; going up the pavilion costs extra",
+     "status": "confirmed",
+     "sources": [
+      {
+       "publisher": "Visit Marrakech (regional tourism)",
+       "url": "https://visitmarrakech.com/en/articles/the-7-must-see-gardens-of-marrakech-al-bahja",
+       "kind": "official",
+       "read": "search-summary",
+       "date": "2026-12-30"
+      },
+      {
+       "publisher": "Headout",
+       "url": "https://www.headout.com/the-menara-pavilion-c-7189/",
+       "kind": "independent",
+       "read": "search-summary",
+       "date": "2026-12-30"
+      }
+     ]
+    },
+    {
+     "topic": "hours",
+     "text": "Published hours disagree (8 am to noon, 8 am to 5 pm, 5 or 6 am to about 7 pm)",
+     "status": "unconfirmed",
+     "sources": [
+      {
+       "publisher": "Visit Marrakech (regional tourism)",
+       "url": "https://visitmarrakech.com/en/places/the-menara-gardens",
+       "kind": "official",
+       "read": "search-summary",
+       "date": "2026-12-30"
+      },
+      {
+       "publisher": "Visit Marrakech (regional tourism)",
+       "url": "https://visitmarrakech.com/en/articles/the-7-must-see-gardens-of-marrakech-al-bahja",
+       "kind": "official",
+       "read": "search-summary",
+       "date": "2026-12-30"
+      }
+     ]
+    },
+    {
+     "topic": "safety",
+     "text": "Large open pool (about 200 by 150 m): keep children close",
+     "status": "unconfirmed",
+     "sources": [
+      {
+       "publisher": "Visit Marrakech (regional tourism)",
+       "url": "https://visitmarrakech.com/en/places/the-menara-gardens",
+       "kind": "official",
+       "read": "search-summary",
+       "date": "2026-12-30"
+      }
+     ]
+    }
+   ],
+   "photo": null,
+   "photoNote": "Starter-pack suggestion File:Pavilion of the Menara Gardens.jpg: licence and author not confirmed (Wikimedia Commons was rate limiting) and not looked at.",
+   "reasons": [
+    "The entrance needs a map pin: one guide says the northern gate, another the corner of Avenue Bab Jdid.",
+    "Opening hours conflict, even on the tourism office’s own pages."
+   ]
+  },
+  {
+   "id": "ma-cyber-parc",
+   "name": "Cyber Parc Arsat Moulay Abdeslam",
+   "kind": "garden",
+   "status": "needs-more",
+   "location": {
+    "status": "unconfirmed",
+    "lonlat": [
+     -7.99914,
+     31.62672
+    ],
+    "records": [
+     {
+      "source": "Mapcarta (OpenStreetMap and GeoNames data)",
+      "url": "https://mapcarta.com/W126302813",
+      "licence": "ODbL / CC BY 4.0",
+      "lonlat": [
+       -7.99914,
+       31.62672
+      ],
+      "read": "search-summary",
+      "date": "2026-12-30"
+     },
+     {
+      "source": "Wikidata",
+      "url": "https://www.wikidata.org/wiki/Q3162287",
+      "licence": "CC0",
+      "lonlat": [
+       -8.0,
+       31.63
+      ],
+      "read": "search-summary",
+      "date": "2026-12-30",
+      "note": "rounded to the minute, about 370 m away"
+     }
+    ]
+   },
+   "arrival": {
+    "status": "unconfirmed",
+    "text": "Off Avenue Mohammed V; gate not settled",
+    "sources": [
+     {
+      "publisher": "Audiala",
+      "url": "https://audiala.com/en/morocco/marrakesh/arsat-moulay-abdessalam-garden/",
+      "kind": "independent",
+      "read": "search-summary",
+      "date": "2026-12-30"
+     }
+    ],
+    "pin": null
+   },
+   "publicAccess": "confirmed",
+   "restriction": null,
+   "facts": [
+    {
+     "topic": "cost",
+     "text": "Free entry",
+     "status": "confirmed",
+     "sources": [
+      {
+       "publisher": "Audiala",
+       "url": "https://audiala.com/en/morocco/marrakesh/arsat-moulay-abdessalam-garden/",
+       "kind": "independent",
+       "read": "search-summary",
+       "date": "2026-12-30"
+      }
+     ]
+    },
+    {
+     "topic": "hours",
+     "text": "Hours vary between guides (7, 8 or 9 am opening)",
+     "status": "unconfirmed",
+     "sources": [
+      {
+       "publisher": "Audiala",
+       "url": "https://audiala.com/en/morocco/marrakesh/arsat-moulay-abdessalam-garden/",
+       "kind": "independent",
+       "read": "search-summary",
+       "date": "2026-12-30"
+      }
+     ]
+    }
+   ],
+   "photo": null,
+   "photoNote": "Starter-pack suggestion File:Arsat Moulay Abdeslam cyber park.jpg: licence and author not confirmed (Wikimedia Commons was rate limiting) and not looked at.",
+   "reasons": [
+    "Only one precise map point.",
+    "No official page could be read for hours or the entrance."
+   ]
+  },
+  {
+   "id": "ma-jardin-secret",
+   "name": "Le Jardin Secret",
+   "kind": "garden",
+   "status": "needs-more",
+   "location": {
+    "status": "unconfirmed",
+    "lonlat": null,
+    "records": []
+   },
+   "arrival": {
+    "status": "confirmed",
+    "text": "121 Rue Mouassine, in the medina: walk in, no cars",
+    "sources": [
+     {
+      "publisher": "Le Jardin Secret (operator)",
+      "url": "https://www.lejardinsecretmarrakech.com/en/essential-information/",
+      "kind": "official",
+      "read": "search-summary",
+      "date": "2026-12-30"
+     },
+     {
+      "publisher": "Visit Marrakech (regional tourism)",
+      "url": "https://visitmarrakech.com/en/listing/the-secret-garden-architectural-discovery/",
+      "kind": "independent",
+      "read": "search-summary",
+      "date": "2026-12-30"
+     }
+    ],
+    "pin": null
+   },
+   "publicAccess": "confirmed",
+   "restriction": null,
+   "facts": [
+    {
+     "topic": "access",
+     "text": "Open every day with a ticket; last entry 30 minutes before closing",
+     "status": "confirmed",
+     "sources": [
+      {
+       "publisher": "Le Jardin Secret (operator)",
+       "url": "https://www.lejardinsecretmarrakech.com/en/essential-information/",
+       "kind": "official",
+       "read": "search-summary",
+       "date": "2026-12-30"
+      }
+     ]
+    },
+    {
+     "topic": "safety",
+     "text": "The tower is a separate ticket and children under 6 are not allowed up it",
+     "status": "confirmed",
+     "sources": [
+      {
+       "publisher": "Le Jardin Secret (operator)",
+       "url": "https://www.lejardinsecretmarrakech.com/en/essential-information/",
+       "kind": "official",
+       "read": "search-summary",
+       "date": "2026-12-30"
+      }
+     ]
+    },
+    {
+     "topic": "hours",
+     "text": "From 9:30 am; closing time changes by season and official pages differ; shorter in Ramadan",
+     "status": "unconfirmed",
+     "sources": [
+      {
+       "publisher": "Le Jardin Secret (operator)",
+       "url": "https://www.lejardinsecretmarrakech.com/en/essential-information/",
+       "kind": "official",
+       "read": "search-summary",
+       "date": "2026-12-30"
+      },
+      {
+       "publisher": "Visit Marrakech (regional tourism)",
+       "url": "https://visitmarrakech.com/en/listing/the-secret-garden-architectural-discovery/",
+       "kind": "independent",
+       "read": "search-summary",
+       "date": "2026-12-30"
+      }
+     ]
+    }
+   ],
+   "photo": null,
+   "photoNote": "No photo confirmed. None looked at.",
+   "reasons": [
+    "No open map record found: the only coordinates (about 31.6309, -7.9900) come from commercial travel guides."
+   ]
+  },
+  {
+   "id": "ma-jemaa-el-fna",
+   "name": "Jemaa el-Fna",
+   "alsoKnownAs": [
+    "Jemaa el-Fnaa"
+   ],
+   "kind": "heritage",
+   "status": "needs-more",
+   "location": {
+    "status": "confirmed",
+    "lonlat": [
+     -7.98944,
+     31.62583
+    ],
+    "records": [
+     {
+      "source": "Wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Jemaa_el-Fnaa",
+      "licence": "CC BY-SA 4.0",
+      "lonlat": [
+       -7.98944,
+       31.62583
+      ],
+      "read": "search-summary",
+      "date": "2026-12-30"
+     },
+     {
+      "source": "Wikidata",
+      "url": "https://www.wikidata.org/wiki/Q258348",
+      "licence": "CC0",
+      "lonlat": [
+       -7.9891,
+       31.62597
+      ],
+      "read": "search-summary",
+      "date": "2026-12-30"
+     }
+    ]
+   },
+   "arrival": {
+    "status": "unconfirmed",
+    "text": "Open square: arrive on foot",
+    "sources": [
+     {
+      "publisher": "Le Matin",
+      "url": "https://lematin.ma/regions/marrakech-les-travaux-de-renovation-de-jemaa-el-fna-en-phase-finale/350424",
+      "kind": "independent",
+      "read": "search-summary",
+      "date": "2026-12-30"
+     }
+    ],
+    "pin": null
+   },
+   "publicAccess": "unconfirmed",
+   "restriction": null,
+   "facts": [
+    {
+     "topic": "closure",
+     "text": "The square has been rebuilt in stages; reported as in its final phase in June 2026, with stall works still being tendered later in the year",
+     "status": "confirmed",
+     "sources": [
+      {
+       "publisher": "Le Matin",
+       "url": "https://lematin.ma/regions/marrakech-les-travaux-de-renovation-de-jemaa-el-fna-en-phase-finale/350424",
+       "kind": "independent",
+       "read": "search-summary",
+       "date": "2026-12-30"
+      },
+      {
+       "publisher": "Bladi",
+       "url": "https://www.bladi.net/millions-dirhams-travaux-jemaa-el-fna-remet-millions-table,123892.html",
+       "kind": "independent",
+       "read": "search-summary",
+       "date": "2026-12-30"
+      }
+     ]
+    }
+   ],
+   "photo": null,
+   "photoNote": "Starter-pack suggestion File:Jemaa el-Fnaa at night.jpg: licence and author not confirmed (Wikimedia Commons was rate limiting) and not looked at. Recognisable people need checking.",
+   "reasons": [
+    "No source confirms what is open to walkers today after the rebuilding works."
+   ]
+  },
+  {
+   "id": "ma-ourika-garden",
+   "name": "Jardin Bio-Aromatique d’Ourika",
+   "kind": "garden",
+   "status": "needs-more",
+   "location": {
+    "status": "unconfirmed",
+    "lonlat": null,
+    "records": []
+   },
+   "arrival": {
+    "status": "unconfirmed",
+    "text": "About km 34 on the Ourika road, Tnine Ourika",
+    "sources": [
+     {
+      "publisher": "Lonely Planet (French)",
+      "url": "https://www.lonelyplanet.fr/poi/maroc-marrakechetcentredummaroccg-jardin-bio-aromatique-dourika",
+      "kind": "independent",
+      "read": "search-summary",
+      "date": "2026-12-30"
+     }
+    ],
+    "pin": null
+   },
+   "publicAccess": "unconfirmed",
+   "restriction": null,
+   "facts": [
+    {
+     "topic": "hours",
+     "text": "Seasonal, and one guide says it closes in August",
+     "status": "unconfirmed",
+     "sources": [
+      {
+       "publisher": "Lonely Planet (French)",
+       "url": "https://www.lonelyplanet.fr/poi/maroc-marrakechetcentredummaroccg-jardin-bio-aromatique-dourika",
+       "kind": "independent",
+       "read": "search-summary",
+       "date": "2026-12-30"
+      }
+     ]
+    }
+   ],
+   "photo": null,
+   "photoNote": "No photo confirmed. None looked at.",
+   "reasons": [
+    "No map point found.",
+    "Hours, price and seasonal closing not confirmed by the operator."
+   ]
+  },
+  {
+   "id": "ma-ourika-valley",
+   "name": "Ourika Valley drive to Setti Fatma",
+   "kind": "scenic",
+   "status": "rejected",
+   "location": {
+    "status": "unconfirmed",
+    "lonlat": null,
+    "records": []
+   },
+   "arrival": {
+    "status": "unconfirmed",
+    "text": "None checked",
+    "sources": [
+     {
+      "publisher": "SNRT News",
+      "url": "https://snrtnews.com/fr/article/intemperies-fermeture-des-routes-menant-a-oukaimeden-setti-fatma-et-tichka-145318",
+      "kind": "independent",
+      "read": "search-summary",
+      "date": "2026-12-30"
+     }
+    ],
+    "pin": null
+   },
+   "publicAccess": "unconfirmed",
+   "restriction": "Flood, snow and rockfall closures",
+   "facts": [
+    {
+     "topic": "closure",
+     "text": "The road to Setti Fatma was closed by snow and rockfall in January 2026",
+     "status": "confirmed",
+     "sources": [
+      {
+       "publisher": "SNRT News",
+       "url": "https://snrtnews.com/fr/article/intemperies-fermeture-des-routes-menant-a-oukaimeden-setti-fatma-et-tichka-145318",
+       "kind": "independent",
+       "read": "search-summary",
+       "date": "2026-12-30"
+      }
+     ]
+    },
+    {
+     "topic": "safety",
+     "text": "Flash floods: the river rose suddenly in August 2025, and floods damaged roads in the same province in October 2026",
+     "status": "confirmed",
+     "sources": [
+      {
+       "publisher": "TelQuel",
+       "url": "https://telquel.ma/instant-t/2025/08/07/ourika-les-fortes-pluies-provoquent-une-crue-spectaculaire-de-loued_1945736/",
+       "kind": "independent",
+       "read": "search-summary",
+       "date": "2026-12-30"
+      },
+      {
+       "publisher": "Morocco World News",
+       "url": "https://www.moroccoworldnews.com/2026/10/341635/heavy-rains-trigger-flash-floods-across-moroccos-high-atlas/",
+       "kind": "independent",
+       "read": "search-summary",
+       "date": "2026-12-30"
+      }
+     ]
+    }
+   ],
+   "photo": null,
+   "photoNote": "Starter-pack suggestion File:Ourika Valley.jpg: licence and author not confirmed (Wikimedia Commons was rate limiting) and not looked at.",
+   "reasons": [
+    "It is a drive, not a place, with no checked route or arrival point.",
+    "Repeated flash floods and rockfall closures: not something the app should suggest without live road information."
+   ]
+  },
+  {
+   "id": "ma-ouzoud",
+   "name": "Ouzoud Falls",
+   "kind": "waterfall",
+   "status": "needs-more",
+   "location": {
+    "status": "unconfirmed",
+    "lonlat": [
+     -6.71889,
+     32.01528
+    ],
+    "records": [
+     {
+      "source": "Wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Ouzoud_Falls",
+      "licence": "CC BY-SA 4.0",
+      "lonlat": [
+       -6.71889,
+       32.01528
+      ],
+      "read": "search-summary",
+      "date": "2026-12-30"
+     },
+     {
+      "source": "Wondermondo",
+      "url": "https://wondermondo.com/ouzoud-falls",
+      "licence": "not open data: used only to compare",
+      "lonlat": [
+       -6.7201,
+       32.0152
+      ],
+      "read": "search-summary",
+      "date": "2026-12-30"
+     }
+    ]
+   },
+   "arrival": {
+    "status": "unconfirmed",
+    "text": "Car park beside Tanaghmeilt village (one travel guide only)",
+    "sources": [
+     {
+      "publisher": "Barcelo travel guide",
+      "url": "https://www.barcelo.com/guia-turismo/en/morocco/marrakech/things-to-do/ouzoud-waterfalls/",
+      "kind": "independent",
+      "read": "search-summary",
+      "date": "2026-12-30"
+     }
+    ],
+    "pin": null
+   },
+   "publicAccess": "confirmed",
+   "restriction": null,
+   "facts": [
+    {
+     "topic": "access",
+     "text": "Listed by the geopark as an easy visit, about 25 km from Azilal",
+     "status": "confirmed",
+     "sources": [
+      {
+       "publisher": "M'Goun UNESCO Global Geopark",
+       "url": "https://www.geoparcmgoun.ma/discover",
+       "kind": "official",
+       "read": "search-summary",
+       "date": "2026-12-30"
+      }
+     ]
+    },
+    {
+     "topic": "safety",
+     "text": "More than 500 steps down to the base, and back up",
+     "status": "unconfirmed",
+     "sources": [
+      {
+       "publisher": "Barcelo travel guide",
+       "url": "https://www.barcelo.com/guia-turismo/en/morocco/marrakech/things-to-do/ouzoud-waterfalls/",
+       "kind": "independent",
+       "read": "search-summary",
+       "date": "2026-12-30"
+      }
+     ]
+    },
+    {
+     "topic": "distance",
+     "text": "About 2.5 to 3 hours by car from Marrakech: a full day out",
+     "status": "unconfirmed",
+     "sources": [
+      {
+       "publisher": "Barcelo travel guide",
+       "url": "https://www.barcelo.com/guia-turismo/en/morocco/marrakech/things-to-do/ouzoud-waterfalls/",
+       "kind": "independent",
+       "read": "search-summary",
+       "date": "2026-12-30"
+      }
+     ]
+    },
+    {
+     "topic": "season",
+     "text": "Floods have been reported in Azilal province after heavy rain; no official warning page found for the falls",
+     "status": "unconfirmed",
+     "sources": [
+      {
+       "publisher": "Le Matin",
+       "url": "https://lematin.ma/regions/inondations-a-azilal-cultures-ravagees-forte-crue-de-loued-ourika/295484/amp",
+       "kind": "independent",
+       "read": "search-summary",
+       "date": "2026-12-30"
+      }
+     ]
+    }
+   ],
+   "photo": null,
+   "photoNote": "Starter-pack suggestion File:Ouzoud waterfalls - View from far.jpg: licence and author not confirmed (Wikimedia Commons was rate limiting) and not looked at.",
+   "reasons": [
+    "The pin is the waterfall in the gorge. It needs the car park at the top, by Tanaghmeilt village, confirmed.",
+    "Only one open map record."
+   ]
+  }
+ ]
+}
