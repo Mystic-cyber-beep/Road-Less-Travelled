@@ -38,7 +38,7 @@ export default function Trip() {
   let day = '';
   return (
     <ScrollView style={{ flex: 1, backgroundColor: t.bg }} contentContainerStyle={{ padding: 16, gap: 14, paddingBottom: 56 }}>
-      {demo ? <View style={{ backgroundColor: t.cardAlt, borderRadius: radius.md, padding: 12 }}><T style={{ fontWeight: '800' }}>Made up for testing</T><T variant="small" color={t.text}>Nobody took this trip. The lines, times and stops are invented; the pictures are credited ones already in the app.</T></View> : null}
+      {demo ? <View style={{ backgroundColor: t.cardAlt, borderRadius: radius.md, padding: 12 }}><T style={{ fontWeight: '800' }}>Made up for testing</T><T variant="small" color={t.text}>Nobody took this trip. The times and stops are invented, on real public roads; the pictures are credited ones already in the app.</T></View> : null}
       <Button title="Play this trip" icon="play" kind="cta" size="xl" disabled={!canPlay || recording} onPress={() => router.push({ pathname: '/trip/play', params: { id } })} />
       {canMakeFilm() && canPlay ? <Button title="Save as a video" icon="film-outline" kind="secondary" disabled={recording} onPress={() => router.push({ pathname: '/trip/film', params: { id } })} /> : null}
       {recording ? <T variant="small" center>You can play it once the journey being recorded is finished.</T> : !canPlay ? <T variant="small" center>Add a journey you recorded, or a flight you’ve taken, to play it.</T> : null}
