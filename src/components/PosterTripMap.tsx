@@ -163,7 +163,7 @@ function Rider({ mode, heading, walking, doubt, lean, tint }: { mode: Mode; head
   return (
     <View style={{ width: 0, height: 0, alignItems: 'center', justifyContent: 'center' }}>
       {r > 12 ? <View style={{ position: 'absolute', width: r * 2, height: r * 2, borderRadius: r, backgroundColor: `${tint}33`, borderWidth: 2, borderColor: `${tint}AA`, transform: [{ scaleY: lean }] }} /> : null}
-      <View style={{ position: 'absolute', transform: [{ translateY: mode === 'walk' ? -size * 0.21 : 0 }] }}><Mover mode={mode} heading={heading} walking={walking} size={size} /></View>
+      <View style={{ position: 'absolute' }}><Mover mode={mode} heading={heading} walking={walking} size={size} lean={(Math.acos(lean) * 180) / Math.PI} /></View>
     </View>
   );
 }

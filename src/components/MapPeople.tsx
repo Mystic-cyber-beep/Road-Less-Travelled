@@ -88,8 +88,8 @@ const hasPicture = ['!=', ['get', 'icon'], ''] as any;
 /** (the opacities come from the point too: see below) */
 const Pad = ({ id }: { id: string }) => (
   <>
-    <Layer id={`${id}-shade`} type="circle" minzoom={FAR} filter={hasPicture} paint={{ 'circle-color': '#14201A', 'circle-opacity': ['*', ['get', 'o'], 0.42] as any, 'circle-radius': PAD_EDGE, 'circle-blur': 0.75 }} />
-    <Layer id={`${id}-pad`} type="circle" minzoom={FAR} filter={hasPicture} paint={{ 'circle-color': '#FBF9F3', 'circle-opacity': ['*', ['get', 'o'], 0.94] as any, 'circle-radius': PAD, 'circle-blur': 0.12, 'circle-stroke-color': ['get', 'color'] as any, 'circle-stroke-opacity': ['get', 'o'] as any, 'circle-stroke-width': 2.5 }} />
+    <Layer id={`${id}-shade`} type="circle" minzoom={FAR} filter={hasPicture} paint={{ 'circle-color': '#14201A', 'circle-opacity': ['*', ['get', 'o'], 0.42] as any, 'circle-pitch-alignment': 'map', 'circle-radius': PAD_EDGE, 'circle-blur': 0.75 }} />
+    <Layer id={`${id}-pad`} type="circle" minzoom={FAR} filter={hasPicture} paint={{ 'circle-color': '#FBF9F3', 'circle-opacity': ['*', ['get', 'o'], 0.94] as any, 'circle-pitch-alignment': 'map', 'circle-radius': PAD, 'circle-blur': 0.12, 'circle-stroke-color': ['get', 'color'] as any, 'circle-stroke-opacity': ['get', 'o'] as any, 'circle-stroke-width': 2.5 }} />
   </>
 );
 

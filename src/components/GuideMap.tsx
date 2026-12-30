@@ -2,18 +2,18 @@ import { Ionicons } from '@expo/vector-icons';
 import { Camera, CameraRef, Layer, Map, Marker } from '@maplibre/maplibre-react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import React, { memo, useEffect, useMemo, useRef, useState } from 'react';
-import { Image, View, useWindowDimensions } from 'react-native';
-import { Cam, facing } from '../core/chase';
+import { View, useWindowDimensions } from 'react-native';
+import { Cam, PITCH, facing } from '../core/chase';
 import { LonLat } from '../core/geo';
 import { sunDown } from '../core/sun';
 import { guideCam, justDone, placeOn } from '../core/guideCam';
 import { NavFix, NavState, NavView, RoutePlan } from '../core/navigation';
 import { FIRST_NAME, mix } from '../core/posterMap';
-import { MarkerId, onFoot, spriteOf } from '../core/vehicleMarkers';
-import { ART } from '../data/markerArt';
+import { Marker as Look, onFoot, walkerOf } from '../core/vehicleMarkers';
 import { useLook } from '../services/mapLook';
 import { useMapNight, useMapStyle } from '../services/mapStyle';
 import { Poster, posterFor, usePoster } from '../services/posterMap';
+import { MapFigure } from './MapFigure';
 import { MapSource } from './MapSource';
 import { useReduceMotion } from './TripMap';
 
@@ -105,13 +105,13 @@ export const GuideMap = memo(function GuideMap({ poster, plan, to, walk, live, h
               <View style={{ width: 5, height: 14, backgroundColor: look.travelEdge }} />
             </View>
           </Marker>
-          {live && still && me ? <Marker id="guide-me" lngLat={me} anchor="center"><You m={walk ? mine.walk : mine.drive} heading={fix?.heading ?? null} color={ink} /></Marker> : null}
+          {live && still && me ? <Marker id="guide-me" lngLat={me} anchor="center"><You m={walk ? walkerOf(mine) : mine.drive} heading={fix?.heading ?? null} color={ink} /></Marker> : null}
         </Map>
       </View>
       {chase ? <LinearGradient pointerEvents="none" colors={[look.sky[2], `${look.sky[2]}A6`, `${look.sky[2]}00`]} locations={[0, 0.3, 1]} style={{ position: 'absolute', top: 0, left: 0, right: 0, height: Math.round(height * 0.2) }} /> : null}
       {chase && me ? (
         <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: tall / 2 - 60, height: 120, alignItems: 'center', justifyContent: 'center' }}>
-          <You m={walk ? mine.walk : mine.drive} heading={facing(live!.view.phase === 'following' ? turned : fix?.heading ?? turned, turned)} color={ink} />
+          <You m={walk ? walkerOf(mine) : mine.drive} heading={facing(live!.view.phase === 'following' ? turned : fix?.heading ?? turned, turned)} color={ink} walking={walk && (fix?.speed ?? 0) > 0.4} lean={PITCH} />
         </View>
       ) : null}
     </View>
@@ -119,8 +119,7 @@ export const GuideMap = memo(function GuideMap({ poster, plan, to, walk, live, h
 });
 
 /** The vehicle or walker chosen in Map look, seen from behind. */
-function You({ m, heading, color }: { m: MarkerId; heading: number | null; color: string }) {
+function You({ m, heading, color, walking = false, lean = 0 }: { m: Look; heading: number | null; color: string; walking?: boolean; lean?: number }) {
   if (m === 'dot') return <View style={{ width: 34, height: 34, borderRadius: 17, backgroundColor: color, borderWidth: 5, borderColor: '#FFFFFF' }} />;
-  const pic = spriteOf(m, heading, 0, 0), size = onFoot(m) ? 92 : 112;
-  return <Image source={ART[m === '4wd' ? 'fourwd' : m][pic.n]} resizeMode="contain" fadeDuration={0} style={{ width: size, height: size, transform: [{ rotate: `${pic.turn}deg` }] }} />;
+  return <MapFigure marker={m} heading={heading} walking={walking} size={onFoot(m) ? 92 : 112} lean={lean} />;
 }
