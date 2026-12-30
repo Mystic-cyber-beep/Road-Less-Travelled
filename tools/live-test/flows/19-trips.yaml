@@ -218,8 +218,8 @@ appId: app.roadlesstravelled
 - runFlow:
     when: { platform: Android }
     commands:
-      # upright this button is under Play; sideways it is beside it
-      - assertNotVisible: { text: 'Days and stops', below: 'Play' }
+      # upright the speeds start to the left of Play; sideways they are to its right
+      - assertVisible: { text: '2 times real speed', rightOf: 'Play' }
       - tapOn: 'Days and stops'
       - tapOn: 'Mount Lofty lookout.*'
       - extendedWaitUntil: { visible: 'Carry on', timeout: 10000 }

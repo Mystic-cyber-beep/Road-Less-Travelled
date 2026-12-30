@@ -17,6 +17,7 @@ if [ "$OS" = android ]; then
   adb shell settings put global window_animation_scale 0
   # the emulator's own home screen sometimes stalls and puts its message over the app; ours is still caught, in app-log.txt
   adb shell settings put global hide_error_dialogs 1
+  adb shell settings put secure immersive_mode_confirmations confirmed # Android's own "Viewing full screen", shown once, covers the app
   adb shell locksettings set-disabled true || true # waking the screen goes straight back to the app
   place() { adb emu geo fix "$2" "$1" 0 10 > /dev/null 2>&1; }
   DEV=()
