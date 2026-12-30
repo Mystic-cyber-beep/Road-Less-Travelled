@@ -3,7 +3,7 @@ import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Linking, Pressable, ScrollView, Switch, View, useWindowDimensions } from 'react-native';
+import { ActivityIndicator, Linking, Pressable, ScrollView, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useLightStatusBar } from '../components/brand';
 import { Button, Row, T } from '../components/ui';
@@ -100,7 +100,7 @@ export default function HowLong() {
             )}
       </ScrollView>
       <Row style={{ position: 'absolute', left: 0, right: 0, top: 0, paddingTop: insets.top + 8, paddingBottom: 8, paddingHorizontal: 16, backgroundColor: t.header }} gap={10}>
-        <Pressable onPress={() => (deadline && !locked ? again() : router.canGoBack() ? router.back() : router.replace('/'))} accessibilityRole="button" accessibilityLabel={deadline ? 'Back to the times' : 'Back'} style={{ width: 48, height: 48, borderRadius: 24, backgroundColor: t.card, alignItems: 'center', justifyContent: 'center' }}>
+        <Pressable onPress={() => (deadline && !locked ? again() : router.canGoBack() ? router.back() : router.dismissTo('/'))} accessibilityRole="button" accessibilityLabel={deadline ? 'Back to the times' : 'Back'} style={{ width: 48, height: 48, borderRadius: 24, backgroundColor: t.card, alignItems: 'center', justifyContent: 'center' }}>
           <Ionicons name="chevron-back" size={24} color={t.text} />
         </Pressable>
         {reminder && !locked ? (
@@ -154,7 +154,8 @@ function FitCard({ f, deadline, width, tall, on, onRemind }: { f: Fits; deadline
         </Pressable>
         <Pressable onPress={() => onRemind(!on)} accessibilityRole="switch" accessibilityState={{ checked: on }} accessibilityLabel={`Head back by ${at}. Remind me`} style={{ minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 4 }}>
           <View style={{ flex: 1 }}><T style={{ fontWeight: '800', fontSize: 17 }}>{`Head back by ${at}`}</T><T variant="small">{on ? 'We’ll remind you 5 minutes before' : 'Remind me'}</T></View>
-          <View pointerEvents="none" importantForAccessibility="no-hide-descendants" accessibilityElementsHidden><Switch value={on} trackColor={{ true: t.primary, false: t.border }} thumbColor="#fff" /></View>
+          {/* drawn, not a real switch: a control inside a control can't be reached on iPhone */}
+          <View pointerEvents="none" style={{ width: 52, height: 32, borderRadius: 16, padding: 3, backgroundColor: on ? t.primary : t.muted, alignItems: on ? 'flex-end' : 'flex-start' }}><View style={{ width: 26, height: 26, borderRadius: 13, backgroundColor: t.card }} /></View>
         </Pressable>
         <Pressable onPress={() => setMore((x) => !x)} accessibilityRole="button" accessibilityState={{ expanded: more }} accessibilityLabel={`Before you go to ${name}`} style={{ minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 4 }}>
           <T style={{ flex: 1, fontWeight: '700', color: t.primary }}>Before you go</T><Ionicons name={more ? 'chevron-up' : 'chevron-down'} size={20} color={t.primary} />
