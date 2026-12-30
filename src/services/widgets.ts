@@ -218,8 +218,10 @@ export async function whereNext(): Promise<{ idea: string; ideaSub: string; idea
   // your own list first (what you chose stays yours), but an old entry today's rules reject, such as
   // a building once mapped as a lookout ("Grange Hall, 1898"), isn't put forward on the widget
   const { BUILDING_NAME_RULE } = require('../core/places') as typeof import('../core/places');
+  const { isShut } = require('./closures') as typeof import('./closures');
   const wish = (await db.getAllAsync<{ title: string; category: string; lon: number; lat: number }>('SELECT title, category, lon, lat FROM discoveries WHERE user_id = ? AND wish = 1', s.me.id))
-    .filter((w) => !(w.category === 'lookout' && BUILDING_NAME_RULE.test(w.title)));
+    // nor is one that is closed for now: it keeps its place on the list, and comes back here when it opens
+    .filter((w) => !(w.category === 'lookout' && BUILDING_NAME_RULE.test(w.title)) && !isShut({ id: `wish:${w.title}`, name: w.title, lonlat: [w.lon, w.lat] }));
   if (wish.length) {
     const best = here ? wish.map((w) => ({ ...w, d: haversine(here, [w.lon, w.lat]) })).sort((a, b) => a.d - b.d)[0] : { ...wish[0], d: NaN };
     return { idea: best.title, ideaSub: Number.isFinite(best.d) ? `On your list · ${fmtKm(best.d, 0)} away` : 'On your list', ideaUrl: 'roadlesstravelled://discoveries' };

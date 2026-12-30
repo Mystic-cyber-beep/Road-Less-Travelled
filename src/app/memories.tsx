@@ -1,4 +1,3 @@
-import { SHOW } from '../config/release';
 import { router } from 'expo-router';
 import React, { useMemo, useState } from 'react';
 import { Image, Pressable, ScrollView, View, useWindowDimensions } from 'react-native';
@@ -7,6 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Patch, RouteThumb, SceneArt } from '../components/art';
 import { BigStat, ScreenHeader, FooterShield, StatusShield } from '../components/brand';
 import { EmptyState } from '../components/EmptyState';
+import { SHOW } from '../config/release';
 import { Card, Chip, Row, T } from '../components/ui';
 import { LonLat, decodePolyline } from '../core/geo';
 import { MonthMemory, monthArt } from '../core/memories';

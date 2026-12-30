@@ -50,7 +50,7 @@ At 1,000 active people making 20 trips a month, 20,000 routes would fit B's $20 
 - **Roads and turns:** one-way streets, roundabout exits, slip roads by the name of the road they lead to, and banned turns where the map has them. A turn banned only at some hours is kept as always banned. Bans that run through a whole road, not one point, aren't understood and are left out. It doesn't know lanes, traffic, roadworks or closures, and there may be tolls and gates the map doesn't have.
 - **Walking:** uses footpaths, and prefers them; avoids busy roads the map shows no footpath on.
 - **"Roads I've never been on" and "Dirt roads welcome":** as much of either as fits in the extra time set in Profile. Only roads the map says are plainly open are chosen on purpose, so farm tracks and unnamed private roads are not. The preview says how much is unsealed, and that the map can't see today's surface.
-- **Voice:** `expo-speech`, the phone's own voice; nothing is sent anywhere. On an iPhone music is turned down while it speaks. On Android the package can't do that, so it speaks over the music. On an iPhone in silent mode it may make no sound. It needs a new build; in an older one the words are on the screen only. The screen stays on while someone is guided (`services/keepAwake.ts`, no new package). With the screen off by hand, guidance stops.
+- **Voice:** `expo-speech`, the phone's own voice; nothing is sent anywhere. On an iPhone music is turned down while it speaks. On Android the package can't do that, so it speaks over the music. On an iPhone in silent mode it may make no sound. It needs a new build; in an older one the words are on the screen only. The screen stays on while someone is guided (`services/keepAwake.ts`, no new package). With the screen off by hand, or another app in front, a phone gives the app no position of its own: guidance goes quiet and catches up when it is opened. While a trip is being recorded it carries on, voice included, from the positions kept for the recording. The recording never depends on it.
 - **While the car moves nothing can be pressed**, the mute button included; the phone's volume buttons still work.
 
 ### Tried on real roads
@@ -64,17 +64,26 @@ At 1,000 active people making 20 trips a month, 20,000 routes would fit B's $20 
 | Salisbury to Victor Harbor | 103 km, 92 min, the motorway, expressway and Victor Harbor Road | yes |
 | Hahndorf to Willunga | 44 km, 37 min, through Meadows | yes |
 | Myponga to Mount Compass, dirt welcome | 17 km with 10 km of dirt by Blockers Road, 4 min longer | yes |
-| Henley to Semaphore | 9.6 km, 18 min | the way is right, but too many small turns are called near the square |
+| Henley to Semaphore | 9.6 km, 18 min | yes: 5 steps, where it used to say 19 |
 
 Judged by reading them, not against another app. A simulated drive to Glenelg with a wrong turn got one new route and arrived.
 
 On the development computer the longest of these (103 km) took 1.4 to 2.2 seconds the first time and about 0.2 for a new route; one reading takes under 20 ms. Every street of two Adelaides at once added 12 MB on top of the roads themselves and took 7 seconds to prepare. **A phone will be slower, and nobody has measured one**; nor has a full 150 km trip been run.
+
+Messy places are checked by name with the same roads (`realRoads.test.ts`): Henley Square, Britannia roundabout, the O-Bahn entry, Port Road's crossovers, Gepps Cross and Hindmarsh Square. The rule (`settle` in `core/phoneRoute.ts`): turns within a few metres are judged by where they come out. Straight on along the same road is silent, on along another is "Continue on", otherwise it is one turn. A real stagger (into a named street and out of it) is still two.
+
+### The walkthrough on pretend phones
+
+`tools/live-test/flows/22-directions.yaml` (written, not run yet): records a drive and follows directions from the city to Glenelg together, on roads really downloaded, with a wrong turn while there's no signal, the phone locked for a while, arrival, and the trip kept compared with what the car drove. It measures the first route, a new route, and frames, and reads Android's own records for the voice. `[directions]` in the commit message runs only this. An iPhone simulator can't be locked, so there the app goes behind the home screen.
 
 ### Asking the road server for as little as possible
 
 A trip up to 12 km uses the squares the explored-roads map keeps anyway, plus one tiny question about banned turns. A longer one uses those squares only at its two ends, and light squares of main roads between: 6 to 8 requests for the 103 km trip. Footpaths are asked for only by a walk. All of it is kept for four months, and nothing at all is asked for on the way. The free server is still for development only. OpenFreeMap's tiles, which may be used in a paid app, hold everything but banned turns and limits, so they are worth a look as a replacement.
 
 ### For other screens
+
+- **Arriving** (`offerAt` in `services/guidance.ts`): one offer above a quiet Done. The road ended short: "Walk from here", with an arrow. A known place: "Send a postcard" in a build with Let's go. Otherwise "Add a photo". Pass `person: true` on a `Trip` for somebody being met or picked up, and there is no offer.
+- **Closed places** say so before any way there (`components/ClosedFirst.tsx`, until the shared ClosedNote joins).
 
 - `getRoute({ from, to, walk, heading, prefs: { fresh, dirt } })` in `services/routing.ts`: a route, or `NoRoute` saying why.
 - `junctionAhead(here, heading, { after, within })` in `services/phoneRoutes.ts`: the next real choice of road, each with what to say (`left`, `right`, `straight`...), its name, whether it's dirt, and how much of it has never been driven. `after` skips one too close to choose at. Null at a dead end or with no roads saved. It fetches nothing. For "Left, right or straight".

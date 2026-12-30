@@ -5,6 +5,7 @@ import React, { useEffect, useState } from 'react';
 import { Platform, Alert, Linking, Pressable, ScrollView, View } from 'react-native';
 import { LEGAL } from '../../config/legal';
 import { disableSteps, enableSteps, stepsEnabled } from '../../services/steps';
+import { firstsOn, setFirsts } from '../../services/smallSteps';
 import { Ionicons } from '@expo/vector-icons';
 import { ScreenHeader, StatusShield, BrandLockup } from '../../components/brand';
 import { useWanderer } from '../../services/wanderer';
@@ -61,6 +62,8 @@ export default function Profile() {
   const [name, setName] = useState(me.name);
   const wanderer = useWanderer();
   const [steps, setSteps] = useState(false);
+  const [firsts, setFirstsOn] = useState(true);
+  useFocusEffect(React.useCallback(() => { firstsOn().then(setFirstsOn).catch(() => {}); }, []));
   useEffect(() => { stepsEnabled().then(setSteps).catch(() => {}); }, []);
 
   return (
@@ -121,6 +124,9 @@ export default function Profile() {
           <ListItem icon="car-sport" title="Automatic recording" subtitle={autoTrackLabel(autoTrack)} onPress={() => router.push('/auto-recording')} />
           <ListItem icon="navigate-circle-outline" title="Map appearance" subtitle="Your vehicle or walker, and the trail behind it" onPress={() => router.push('/map-look')} />
           <ListItem icon="apps" title="Home screen widgets" subtitle="Start and stop from your home screen" onPress={() => router.push('/tracking-help')} />
+          <ListItem icon="footsteps" title="Your circle" subtitle="Watch the ground you’ve covered grow. Only you see it." onPress={() => router.push('/circle')} />
+          <ToggleRow icon="sunny-outline" title="First times" subtitle="A quiet card, once, when you do something for the first time. Stays on this phone. No reminders." value={firsts}
+            onChange={(v) => { setFirstsOn(v); setFirsts(v).catch(() => {}); }} />
           <ToggleRow icon="walk" title="Count steps on walks" value={steps}
             subtitle="Uses your phone’s step counter while you record a walk. Steps stay on this phone."
             onChange={async (v) => {

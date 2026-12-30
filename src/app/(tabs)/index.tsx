@@ -1,9 +1,13 @@
 import { SHOW } from '../../config/release';
 import { LiveMember, LiveSession, visible } from '../../core/live';
+import { ClosedNote } from '../../components/ClosedNote';
+import { isShut } from '../../services/closures';
+import { closedByName } from '../../services/closedAsk';
 import { PersonSheet } from '../../components/LiveParts';
 import { useDriverLocked } from '../../hooks/useDriverLocked';
 import { liveState, useLive } from '../../services/live';
 import { useNow } from '../../services/liveUi';
+import { LetsGoButton } from '../../components/LetsGoButton';
 import { usePhotoOfTheWeek } from '../../services/spotlight';
 import { PinButton, Sheet } from '../../components/PinButton';
 import { MapRangeSheet, MapRangeSummary } from '../../components/MapRangePicker';
@@ -55,6 +59,7 @@ import { openDirections } from '../../services/navigation';
 import { useMapStyle } from '../../services/mapStyle';
 import { DOTS_FROM } from '../../components/ExploreMap';
 import { MapSky, useOpening, useStems } from '../../components/MapOpening';
+import { roadColor } from '../../core/posterMap';
 import { MapChips } from '../../components/PosterPicker';
 import { Stem } from '../../services/stems';
 import { store, toast, useApp } from '../../state/store';
@@ -192,7 +197,7 @@ export default function ExploreScreen() {
   // photos stand on the map while it is zoomed out; closer in, places are dots
   const [seen, setSeen] = useState<{ center: LonLat; zoom: number } | null>(null);
   const wide = !opening && poster && seen && seen.zoom < DOTS_FROM && seen.zoom > 5.5 && !recording && !driverLocked && !group.length && !wander && (panel.kind === 'none' || panel.kind === 'place') && !showHome;
-  const stemFree = useMemo(() => view ? { ...view.free, top: view.free.top - 26 } : { left: 8, right: width - 8, top: insets.top + 74, bottom: height - bottom - panelH - 20 }, [view, width, height, insets.top, bottom, panelH]);
+  const stemFree = useMemo(() => view ? view.free : { left: 8, right: width - 8, top: insets.top + 74, bottom: height - bottom - panelH - 20 }, [view, width, height, insets.top, bottom, panelH]);
   const stemCam = useMemo(() => (opening ? view!.cam : wide ? { center: seen!.center, zoom: seen!.zoom, bearing: mapState.bearing, pitch: mapState.pitch } : null), [opening, view, wide, seen]);
   const { stems, onGone } = useStems(stemCam, stemFree, discoveries);
   useStatusBar(showHome || (opening ? poster!.look.id !== 'gulf' : ink.night) ? 'light' : 'dark');
@@ -537,7 +542,7 @@ export default function ExploreScreen() {
                 </>
               ) : null}
               {SHOW.posterMaps ? <><T variant="label" style={{ marginTop: 4 }}>Map look</T><MapChips /></> : null}
-              <MapLegend wander={wander} mine={me.color} purpose={viewMode.kind === 'purpose'} />
+              <MapLegend wander={wander} mine={poster ? roadColor(poster.look, me.color) : me.color} purpose={viewMode.kind === 'purpose'} />
             </ScrollView>
           ) : null}
         </View>
@@ -630,6 +635,7 @@ function PlaceAbout({ p, style, onMap, onLeave }: { p: Place; style: StyleProp<V
 <PlacePhoto place={p} width={winWidth - 40} height={190} onlyPhoto radius={16} />
           {p.related?.length ? <T variant="small" numberOfLines={2}>{`Also here: ${p.related.map((r) => r.name).join(', ')}`}</T> : null}
           {p.info.description ? <T variant="small" numberOfLines={3}>{p.info.description}</T> : null}
+          <ClosedNote place={p} noSave onLeave={onLeave} />
           <VisitNote p={p} />
           {notes.length ? (
             <Row gap={6} style={{ flexWrap: 'wrap' }}>
@@ -640,6 +646,7 @@ function PlaceAbout({ p, style, onMap, onLeave }: { p: Place; style: StyleProp<V
               ))}
             </Row>
           ) : null}
+          {p.source !== 'community' ? <LetsGoButton place={p} onBefore={onLeave} /> : null}
           <Button title={SHOW.community ? 'Photos · add yours' : 'Photos'} icon="camera-outline" kind="ghost" size="sm" onPress={() => { onLeave?.(); router.push({ pathname: '/place-photos', params: { p: placeParam(p) } }); }} />
         {onMap ? <Button title="Show it on the map" icon="map-outline" kind="ghost" size="sm" onPress={onMap} /> : null}
           <TierLine p={p} />
@@ -649,14 +656,14 @@ function PlaceAbout({ p, style, onMap, onLeave }: { p: Place; style: StyleProp<V
           </T>
           </ScrollView>
           <Row>
-            <PinButton source={{ kind: 'place', place: p }} kind="secondary" size="md" style={{ flex: 1 }} onBefore={onLeave} />
-            <Button title="Take me there" kind="cta" icon={fontScale > 1.3 ? undefined : 'navigate'} style={{ flex: fontScale > 1.3 ? 1.8 : 1.6, paddingHorizontal: 12 }} onPress={() => { onLeave?.(); directionsTo(p); }} />
+            <PinButton source={{ kind: 'place', place: p }} {...(isShut(p) ? { title: 'Save it for when it opens', kind: 'cta' as const } : { kind: 'secondary' as const })} size="md" style={{ flex: 1 }} onBefore={onLeave} />
+            {isShut(p) ? null : <Button title="Take me there" kind="cta" icon={fontScale > 1.3 ? undefined : 'navigate'} style={{ flex: fontScale > 1.3 ? 1.8 : 1.6, paddingHorizontal: 12 }} onPress={() => { onLeave?.(); directionsTo(p); }} />}
           </Row>
     </>
   );
 }
 
-function PanelView({ panel, setPanel, destination, wander, onSurprise, onExploreRoute, routeLoading, here, onSavePlace }: {
+function PanelView({ panel: asked, setPanel, destination, wander, onSurprise, onExploreRoute, routeLoading, here, onSavePlace }: {
   panel: Panel; setPanel: (p: Panel) => void; destination: { name: string; detail: string; lonlat: LonLat } | null; wander: boolean;
   onSurprise: (again: boolean) => void; onExploreRoute: () => void; routeLoading: boolean;
   here: LonLat | null; onSavePlace: (p: Place) => void;
@@ -668,6 +675,9 @@ function PanelView({ panel, setPanel, destination, wander, onSurprise, onExplore
   const box = panelBox(t);
   const close = <IconButton icon="close" label="Close" size={48} bg={t.cardAlt} onPress={() => setPanel({ kind: 'none' })} />;
 
+  // somewhere they searched for that is closed: its own card (photo, why, open places by it), not a way there
+  const shut = asked.kind === 'destination' && destination ? closedByName(destination.name, destination.lonlat) : null;
+  const panel: Panel = shut ? { kind: 'place', place: shut.place } : asked;
   switch (panel.kind) {
     case 'place': {
       const p = panel.place;

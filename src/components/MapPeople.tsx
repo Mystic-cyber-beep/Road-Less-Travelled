@@ -167,7 +167,7 @@ export function MeMarker() {
   // Android emulator draws nothing at all (seen in two walkthroughs), so no layer here fixes them
   const point = useMemo((): GeoJSON.FeatureCollection => (!shown ? emptyFC : {
     type: 'FeatureCollection',
-    features: [{ type: 'Feature', geometry: { type: 'Point', coordinates: shown }, properties: { o: 1, color: me.color, icon: id === 'dot' ? '' : imageName(id, pic!.n), walk: onFoot(id) ? 1 : 0, turn: pic?.turn ?? heading ?? 0, nib: id === 'dot' && arrow ? 'rlt-m-nib' : '' } }],
+    features: [{ type: 'Feature', geometry: { type: 'Point', coordinates: shown }, properties: { o: 1, room: 'rlt-m-nib', faint: 0.01, color: me.color, icon: id === 'dot' ? '' : imageName(id, pic!.n), walk: onFoot(id) ? 1 : 0, turn: pic?.turn ?? heading ?? 0, nib: id === 'dot' && arrow ? 'rlt-m-nib' : '' } }],
   }), [shown?.[0], shown?.[1], me.color, id, heading, arrow, pic?.n, pic?.turn]);
   return (
     <>
@@ -186,6 +186,8 @@ export function MeMarker() {
       </MapSource>
       <MapSource id="rlt-me" data={point}>
         <Layer id="rlt-me-far" type="circle" maxzoom={FAR} paint={{ 'circle-color': ['get', 'color'] as any, 'circle-opacity': ['get', 'o'] as any, 'circle-radius': DISC, 'circle-stroke-color': '#FFFFFF', 'circle-stroke-width': 2.5 }} />
+        {/* a mark too faint to see that takes the dot's space, so a town's name steps aside for it */}
+        <Layer id="rlt-me-room" type="symbol" maxzoom={FAR} layout={{ 'icon-image': ['get', 'room'] as any, 'icon-size': 1.2, 'icon-allow-overlap': true, 'icon-ignore-placement': false }} paint={{ 'icon-opacity': ['get', 'faint'] as any }} />
         <Pad id="rlt-me" />
         <Layer id="rlt-me-nib" type="symbol" filter={['!=', ['get', 'nib'], ''] as any}
           layout={{ 'icon-image': ['get', 'nib'] as any, 'icon-size': NIB_AT, 'icon-offset': [0, -21], 'icon-rotate': ['get', 'turn'] as any, 'icon-rotation-alignment': 'map', 'icon-allow-overlap': true, 'icon-ignore-placement': true }} paint={{ 'icon-opacity': ['get', 'o'] as any }} />

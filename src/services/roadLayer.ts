@@ -1,6 +1,7 @@
 import { purposeColor, dominantPurpose, piecePurposes } from '../core/purpose';
 import { RoadRow, RoadStyle, roadText } from '../core/roadText';
 import { decodePolyline } from '../core/geo';
+import { ring, softArea } from '../core/smallWalks';
 import { getDb } from '../data/db';
 import { Me, Member, ViewMode } from '../state/store';
 import { piecePurposeRows } from './journal';
@@ -93,9 +94,13 @@ export async function walksLayer(meId: string): Promise<string> {
   let last = '';
   for (;;) {
     const rows: { id: string; route: string | null }[] = await db.getAllAsync(`SELECT id, route ${where} AND id > ? ORDER BY id LIMIT 25`, meId, last);
-    for (const r of rows) for (const enc of (r.route ? JSON.parse(r.route) : []) as string[]) {
-      const coordinates = decodePolyline(enc);
+    for (const r of rows) {
+     const all = ((r.route ? JSON.parse(r.route) : []) as string[]).map((enc) => decodePolyline(enc));
+     // laps of a garden: a ring about where they were, not a scribble that looks exact
+     const small = softArea(all.flat());
+     for (const coordinates of small ? [ring(small)] : all) {
       if (coordinates.length >= 2) parts.push(JSON.stringify({ type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates } }));
+     }
     }
     if (rows.length < 25) break;
     last = rows[rows.length - 1].id;

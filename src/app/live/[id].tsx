@@ -119,7 +119,7 @@ export default function LiveSessionScreen() {
       {s.kind !== 'meet' && (s.meeting || (s.host && !asked)) ? (
         <Card style={{ paddingVertical: 4 }}>
           <ListItem icon="flag" title={s.meeting?.name ?? (s.kind === 'convoy' ? 'Add a place to regroup' : 'Add where you’re heading')} subtitle={s.meeting ? (s.meeting.note ?? 'Tap for directions') : 'Everyone sees it on the map'}
-            onPress={() => (s.meeting ? openDirections([s.meeting.lon, s.meeting.lat], { walk: iWalk(s), names: [s.meeting.name ?? 'The meeting spot'] }) : setPicking(true))} />
+            onPress={() => (s.meeting ? openDirections([s.meeting.lon, s.meeting.lat], { walk: iWalk(s), told: true, names: [s.meeting.name ?? 'The meeting spot'] }) : setPicking(true))} />
           {s.meeting && s.host ? <><Divider /><ListItem icon="create-outline" title="Change the place" onPress={() => setPicking(true)} /></> : null}
         </Card>
       ) : null}

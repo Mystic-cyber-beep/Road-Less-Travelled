@@ -3,7 +3,7 @@ import { LonLat, haversine } from '../core/geo';
 import { OutingCandidate, OutingPrefs, normalizePrefs, withBudget } from '../core/outings';
 import {
   Board, BoardDay, BoardEntry, BoardPlan, Pin, PinSource, WishEntry, absorb, assignDay as assignDayPure, chooseStart, findPin,
-  moveEntry as moveEntryPure, newPin, pinAsPlace, planFromBoard, reconcilePosts, wishPin,
+  moveEntry as moveEntryPure, newPin, pinAsPlace, pinLabel, planFromBoard, reconcilePosts, wishPin,
 } from '../core/pins';
 import { getDbBeside, kvGet, kvSet, uuid } from '../data/db';
 import { store } from '../state/store';
@@ -397,8 +397,11 @@ export async function planBoard(boardId: string, req: BoardPlanRequest): Promise
   if (!start) return null;
   const prefs: OutingPrefs = withBudget(normalizePrefs(await kvGet<Partial<OutingPrefs> | null>('outings:prefs', null)), req.minutes);
   const extras = req.extra === false ? [] : extrasNear([start.from, ...(req.finish ? [req.finish.lonlat] : []), ...pins.map((p) => p.place.lonlat)].filter((p) => haversine(p, start.from) < 60_000));
-  const plan = planFromBoard({ boardId, boardName: board.name, from: start.from, startName: start.name, startPinId: start.pinId, ...(req.finish ? { finish: req.finish } : {}), pins, extras, prefs: { ...prefs, interests: [] } });
-  return { ...plan, from: start.from, startName: start.name };
+  // a pin that is closed for now is left out, and says why
+  const { closureFor } = require('./closures') as typeof import('./closures');
+  const shut = pins.map((p) => ({ p, c: closureFor(pinAsPlace(p)) })).filter((x) => x.c?.hold);
+  const plan = planFromBoard({ boardId, boardName: board.name, from: start.from, startName: start.name, startPinId: start.pinId, ...(req.finish ? { finish: req.finish } : {}), pins: pins.filter((p) => !shut.some((x) => x.p === p)), extras, prefs: { ...prefs, interests: [] } });
+  return { ...plan, omitted: [...plan.omitted, ...shut.map(({ p, c }) => ({ pinId: p.id, name: pinLabel(p), reason: `${c!.label}. ${c!.reason}` }))], from: start.from, startName: start.name };
 }
 
 // ——— The pin picker (one sheet for the whole app; see components/PinButton.tsx) ———

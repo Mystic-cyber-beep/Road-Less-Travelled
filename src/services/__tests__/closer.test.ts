@@ -23,23 +23,30 @@ test('someone in Henley Beach is shown Semaphore first, and someone in Semaphore
   expect((await names(SEMAPHORE))[0]).toBe('Henley Beach');
 });
 
-test.each([['Henley Beach', HENLEY], ['Semaphore', SEMAPHORE], ['Stirling', STIRLING], ['Glenelg', GLENELG], ['Ubud', UBUD]] as [string, LonLat][])('%s: checked, near, with a licensed photo and a reason, never where they stand', async (_n, at) => {
+test.each([['Henley Beach', HENLEY], ['Semaphore', SEMAPHORE], ['Stirling', STIRLING], ['Glenelg', GLENELG], ['Ubud', UBUD]] as [string, LonLat][])('%s: checked, near, licensed photos, and a reason, never where they stand, photos first', async (_n, at) => {
   const { list } = await closerPlaces(at);
   expect(list.length).toBeGreaterThan(0);
   for (const c of list) {
     expect(verdictFor(c.place)).toBe('verified');
-    expect(c.photo.credit).toMatch(/CC|Public domain|CC0/); expect(c.photo.link).toMatch(/^https:/);
+    if (c.photo) { expect(c.photo.credit).toMatch(/CC|Public domain|CC0/); expect(c.photo.link).toMatch(/^https:/); }
     expect(c.when).toMatch(/^About \d/); expect(c.min).toBeLessThanOrEqual(45);
     expect(c.line.length).toBeGreaterThan(20);
     expect(haversine(at, c.place.lonlat)).toBeGreaterThan(700);
   }
-  expect(new Set(list.map((c) => c.photo.key)).size).toBe(list.length);
+  const photos = list.filter((c) => c.photo);
+  expect(new Set(photos.map((c) => c.photo!.key)).size).toBe(photos.length);
+  expect(list.slice(0, photos.length)).toEqual(photos);
 });
 
 test.each([['central Sydney', SYDNEY], ['a remote place', REMOTE]] as [string, LonLat][])('%s: anything shown is really near; otherwise an honest nothing', async (_n, at) => {
   const { list } = await closerPlaces(at);
   for (const c of list) expect(c.min).toBeLessThanOrEqual(90);
   if (at === REMOTE) expect(list).toEqual([]);
+});
+
+test('checked places without a photo count too', async () => {
+  const { list } = await closerPlaces(HENLEY);
+  expect(list.some((c) => !c.photo)).toBe(true);
 });
 
 describe('what counts as on their map', () => {

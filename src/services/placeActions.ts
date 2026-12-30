@@ -4,6 +4,8 @@ import { openDirections } from './navigation';
 import { curatedFor, arrivalFor } from './curation';
 import { store } from '../state/store';
 import { placeParam } from './placeGallery';
+import { askClosed, wayToOpenPart } from './closedAsk';
+import { closureFor } from './closures';
 
 /** "Save for later": opens the new-discovery screen pre-filled, as a wishlist place. */
 export function savePlaceForLater(place: Place) {
@@ -14,13 +16,16 @@ export function savePlaceForLater(place: Place) {
   });
 }
 
-export function directionsTo(place: Place) {
+export function directionsTo(place: Place, told = false) {
+  // closed: say so before any route, and offer the way only when some of it is open
+  const shut = told ? null : closureFor(place);
+  if (shut) { askClosed({ place, info: shut, ...(!wayToOpenPart(place, shut) ? {} : { go: () => directionsTo(place, true) }) }); return; }
   // a scenic drive: to its start, then along the road to its end
   const r = place.route;
   // a reviewed car park or entrance, when there is one, rather than the falls or the cliff edge
   const arrival = r ? null : arrivalFor(place);
-  if (r) openDirections(r.to, { waypoints: [place.lonlat, ...r.via], names: [`The start of ${placeLabel(place)}`] });
-  else openDirections(arrival?.lonlat ?? place.lonlat, { names: [placeLabel(place)], place: placeParam(place), ...(arrival ? { arrival: arrival.label } : {}) });
+  if (r) openDirections(r.to, { waypoints: [place.lonlat, ...r.via], names: [`The start of ${placeLabel(place)}`], told: true });
+  else openDirections(arrival?.lonlat ?? place.lonlat, { told: true, names: [placeLabel(place)], place: placeParam(place), ...(arrival ? { arrival: arrival.label } : {}) });
 }
 
 /** Go to the live map (not Home) from anywhere. */

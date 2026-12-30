@@ -4,6 +4,7 @@ import React, { useEffect, useState } from 'react';
 import { Pressable, View, useWindowDimensions } from 'react-native';
 import { LonLat } from '../core/geo';
 import { Closer, closerPlaces } from '../services/closer';
+import { usePlaceMap } from '../services/placeMaps';
 import { useApp } from '../state/store';
 import { radius, useTheme } from '../theme';
 import { Postcard } from './Postcard';
@@ -22,13 +23,13 @@ export function CloserCard({ origin, onFirst }: { origin: LonLat | null; /** the
     return () => { live = false; };
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [at, version]);
-  const c = first && broken !== first.place.id ? first : null, name = c?.place.name ?? '';
+  const c = first && broken !== first.place.id ? first : null, name = c?.place.name ?? '', map = usePlaceMap(c && !c.photo ? c.place.lonlat : null); // no photo yet: a piece of map of the very spot
   return (
     <View style={{ gap: 12 }}>
       <Pressable onPress={() => router.push('/closer')} accessibilityRole="button" accessibilityLabel={c ? `Closer than you think. ${name}. ${c.when}. Not on your map yet` : 'Closer than you think. Places near you to see'}
         style={({ pressed }) => [{ gap: 14 }, pressed && { opacity: 0.88 }]}>
         <T variant="display">Closer than you think</T>
-        {c ? <Postcard inButton name={name} width={width - 32} ratio={0.78} photo={{ src: c.photo.asset ?? c.photo.uri!, credit: c.photo.credit }} town={`${c.when}. Not on your map yet`} onPhotoFailed={() => setBroken(c.place.id)} />
+        {c ? <Postcard inButton name={name} width={width - 32} ratio={0.78} photo={c.photo ? { src: c.photo.asset ?? { uri: c.photo.uri! }, credit: c.photo.credit } : map ? { src: { uri: map }, credit: '© OpenMapTiles © OpenStreetMap' } : null} town={`${c.when}. Not on your map yet`} onPhotoFailed={() => setBroken(c.place.id)} />
           : <T style={{ fontWeight: '700' }}>Places near you that aren’t on your map yet</T>}
       </Pressable>
       <Pressable onPress={() => router.push('/new-street')} accessibilityRole="button" accessibilityLabel="Find a street you’ve never been down" accessibilityHint="On foot or a short drive, from where you are"
