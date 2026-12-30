@@ -1,6 +1,6 @@
 import { Camera, CameraRef, Layer, Map, Marker } from '@maplibre/maplibre-react-native';
 import { Image } from 'expo-image';
-import React, { memo, useEffect, useMemo, useRef } from 'react';
+import React, { memo, useEffect, useMemo, useRef, useState } from 'react';
 import { View } from 'react-native';
 import { circle } from '../core/comeGetMe';
 import { LonLat, haversine } from '../core/geo';
@@ -18,6 +18,7 @@ import { useReduceMotion } from './TripMap';
 
 /** How many photos stand on the map: a few to choose from, not a crowd. */
 const MOST = 4, SMALL = 50, BIG = 70;
+const NOTHING: GeoJSON.FeatureCollection = { type: 'FeatureCollection', features: [] };
 /** The first few postcards that aren't next door to each other, and whichever is in front. */
 export function photosFor(list: Fits[], km: number, picked?: string): Fits[] {
   const some = list.filter((f) => f.photo), out: Fits[] = [];
@@ -42,6 +43,9 @@ export const OpeningMap = memo(function OpeningMap({ here, km, list, picked, wid
   }, [here, km, width, height, top, bottom]);
   const first = useRef(view);
   useEffect(() => { if (view === first.current) return; if (still) cam.current?.jumpTo(view); else cam.current?.easeTo({ ...view, duration: 450, easing: 'ease' }); }, [view, still]);
+  // while the bar moves only the photo in front stays up; the others come back once the map has come to rest
+  const [rested, setRested] = useState(view), calm = rested === view;
+  useEffect(() => { if (calm) return; const at = setTimeout(() => setRested(view), 550); return () => clearTimeout(at); }, [view, calm]);
   const ring = useMemo((): GeoJSON.FeatureCollection => ({ type: 'FeatureCollection', features: [{ type: 'Feature', properties: {}, geometry: { type: 'Polygon', coordinates: [circle(here, Math.max(0.3, km) * 1000)] } }] }), [here, km]);
   const { pins, ways } = useMemo(() => {
     const chosen = photosFor(list, km, picked), k = Math.cos((here[1] * Math.PI) / 180), px = (512 * 2 ** view.zoom) / 360; // points for one degree of longitude
@@ -58,12 +62,12 @@ export const OpeningMap = memo(function OpeningMap({ here, km, list, picked, wid
           <Layer id="reach-fill" type="fill" paint={{ 'fill-color': t.cta, 'fill-opacity': 0.2 }} />
           <Layer id="reach-edge" type="line" paint={{ 'line-color': t.cta, 'line-width': 4 }} />
         </MapSource>
-        <MapSource id="reach-ways" data={ways}>
+        <MapSource id="reach-ways" data={calm ? ways : NOTHING}>
           <Layer id="reach-way" type="line" paint={{ 'line-color': ['case', ['get', 'on'], t.cta, '#FFFFFF'], 'line-width': ['case', ['get', 'on'], 4, 2] }} />
-          <Layer id="reach-spot" type="circle" filter={['==', ['geometry-type'], 'Point']} paint={{ 'circle-radius': ['case', ['get', 'on'], 6, 4], 'circle-color': t.cta, 'circle-stroke-color': '#FFFFFF', 'circle-stroke-width': 2 }} />
+          <Layer id="reach-spot" type="circle" filter={['==', ['geometry-type'], 'Point']} paint={{ 'circle-radius': ['case', ['get', 'on'], 6, 4], 'circle-color': ['case', ['get', 'on'], t.cta, '#5B6B6B'], 'circle-stroke-color': '#FFFFFF', 'circle-stroke-width': 2 }} />
         </MapSource>
         <Marker id="reach-me" lngLat={here} anchor="center"><Me /></Marker>
-        {[...pins].sort((a, b) => a.size - b.size).map(({ f, p, size }) => (
+        {pins.filter((x) => calm || x.size === BIG).sort((a, b) => a.size - b.size).map(({ f, p, size }) => (
           <Marker key={f.gem.place.id} accessibilityLabel={f.gem.place.name ?? undefined} id={`reach-${f.gem.place.id}`} lngLat={p} anchor="center" onPress={() => onPick(f)}>
             <View style={{ width: size, height: size, borderRadius: 12, overflow: 'hidden', borderWidth: size === BIG ? 4 : 2, borderColor: size === BIG ? t.cta : '#fff', backgroundColor: '#fff', opacity: size === BIG ? 1 : 0.92 }}>
               <Image source={f.photo!.asset ?? { uri: f.photo!.uri }} style={{ flex: 1 }} contentFit="cover" cachePolicy="disk" onError={() => onLost(f)} />

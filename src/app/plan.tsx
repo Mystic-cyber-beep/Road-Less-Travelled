@@ -251,7 +251,8 @@ function PostcardFan({ minutes }: { minutes: number }) {
     const mixed = from.filter((f) => !kinds.has(f.gem.place.kind) && kinds.add(f.gem.place.kind));
     return [...mixed, ...from.filter((f) => !mixed.includes(f))].slice(0, n);
   }, [reach, minutes, bad]);
-  if (!cards.length) return null;
+  if (!reach) return null;
+  if (!cards.length) return <View style={{ height: 230, alignItems: 'center', justifyContent: 'center' }}><Ionicons name="footsteps-outline" size={44} color={t.primary} /><T center style={{ marginTop: 8, color: t.muted }}>Somewhere close by</T></View>; // the same height, so the bar stays under the thumb
   const w = 158, side = Math.min(82, (width - 72 - w) / 2);
   // the best one straight on in the middle with its name; the others lean out from behind it
   return (
@@ -264,7 +265,7 @@ function PostcardFan({ minutes }: { minutes: number }) {
           </View>
         ))}
       </View>
-      <T center cap={1.2} style={{ fontSize: 10.5, lineHeight: 14, color: t.muted }}>{`Photos: ${[...new Set(cards.map((c) => c.photo!.short))].join(' · ')}`}</T>
+      <T center cap={1.2} numberOfLines={2} style={{ fontSize: 10.5, lineHeight: 14, height: 34, color: t.muted }}>{`Photos: ${[...new Set(cards.map((c) => c.photo!.short))].join(' · ')}`}</T>
     </View>
   );
 }
