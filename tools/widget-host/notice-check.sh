@@ -1,0 +1,120 @@
+#!/usr/bin/env bash
+# On the CI emulator (Android 14), by itself: does the "Ready for your next drive" notice stay away once swiped,
+# while the app still watches, still records by itself and still shows a recording? Then the same with that
+# notice turned off through the app's own button.  Usage: notice-check.sh <app.apk> <outDir>
+# Report: <outDir>/notice-report.txt. Ends with an error if anything failed.
+set -u
+APK="$1"; OUT="$2"; DIR="$(cd "$(dirname "$0")" && pwd)"; APPID=app.roadlesstravelled
+mkdir -p "$OUT"; R="$OUT/notice-report.txt"; : > "$R"; FAILS=0
+note() { echo "[notice] $(date -u +%H:%M:%S) $*" | tee -a "$R"; }
+check() { local n="$1"; shift; if "$@"; then note "PASS $n"; else note "FAIL $n | posted: $(posted | tr '\n' ';')"; FAILS=$((FAILS + 1)); fi; }
+not() { ! "$@"; }
+
+# titles of this app's notices that are up now (not the phone's history of them)
+posted() { adb shell dumpsys notification --noredact 2>/dev/null | tr -d '\r' | python3 -c '
+import re, sys
+on, own = False, False
+for l in sys.stdin:
+    if l.startswith("  Notification List:"): on = True; continue
+    if on and re.match(r"  \S", l): on = False
+    if not on: continue
+    if "NotificationRecord(" in l: own = "pkg='$APPID' " in l
+    m = re.search(r"android\.title=\w+ \((.*)\)\s*$", l)
+    if own and m: print(m.group(1))'; }
+up() { posted | grep -qE "$1"; }
+QUIET='^(Ready for your next|Checking for)'
+in_front() { adb shell dumpsys activity services $APPID | tr -d '\r' | awk '/ServiceRecord/{s=/LocationTaskService/} s' | grep -q 'isForeground=true'; }
+importance() { adb shell dumpsys notification | tr -d '\r' | grep -o "NotificationChannel{mId='rlt-waiting'.*" | head -1 | grep -oE 'mImportance=[A-Za-z0-9_]+' | cut -d= -f2; }
+turned_off() { case "$(importance)" in 0|NONE|IMPORTANCE_NONE) true;; *) note "importance: $(importance)"; false;; esac; }
+
+dump() { rm -f "$OUT/ui.xml"; adb shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1; adb pull /sdcard/ui.xml "$OUT/ui.xml" > /dev/null 2>&1; }
+where() { dump; python3 "$DIR/ui.py" "$OUT/ui.xml" "$1" 2>/dev/null; }
+tap() { local i xy; for i in 1 2 3 4; do xy=$(where "$1") && { adb shell input tap $xy; return 0; }; sleep 2; done; return 1; }
+shot() { adb exec-out screencap -p > "$OUT/$1.png"; }
+link() { adb shell am start -W -a android.intent.action.VIEW -d "roadlesstravelled://$1" $APPID > /dev/null; sleep "${2:-5}"; }
+home() { adb shell input keyevent KEYCODE_HOME; sleep 2; }
+
+# what the app wrote down and saved since a moment (device clock, ms)
+since() { adb shell date +%s%3N | tr -d '\r'; }
+db() { # sql using ? once, for the moment
+  local f x; f=$(adb shell "ls /data/data/$APPID/files/SQLite/*.db" | tr -d '\r' | head -1)
+  rm -f "$OUT"/n.db*; adb pull "$f" "$OUT/n.db" > /dev/null 2>&1; for x in wal shm; do adb pull "$f-$x" "$OUT/n.db-$x" > /dev/null 2>&1; done
+  python3 - "$OUT/n.db" "$1" "$2" <<'PY'
+import json, sqlite3, sys
+d = sqlite3.connect(sys.argv[1]); t = int(sys.argv[3])
+if sys.argv[2] == 'log':
+    r = d.execute("select v from kv where k = 'auto:log'").fetchone()
+    print(' '.join(x['e'] for x in (json.loads(r[0]) if r else []) if x['t'] >= t))
+else: print(d.execute("select count(*) from journeys where status != 'recording' and started_at >= ? and distance_m > 1000", (t - 60000,)).fetchone()[0])
+PY
+  rm -f "$OUT"/n.db*; }
+logged() { db log "$1" | tr ' ' '\n' | grep -qx "$2"; }
+saved() { [ "$(db trips "$1")" = 1 ]; }
+
+X=0
+fix() { adb emu geo fix "$(python3 -c "print(round(138.60 + $X/91300, 6))")" -34.92 > /dev/null 2>&1; }
+drive() { local i; for i in $(seq 1 $(( $1 / 2 ))); do X=$(( X + 40 )); fix; sleep 2; done; }   # seconds, at about 20 m/s
+stroll() { local i; for i in $(seq 1 "$1"); do X=$(( X + 3 )); fix; sleep 1; done; }              # metres / 3, below driving speed
+park() { local i; for i in $(seq 1 $(( $1 / 5 ))); do fix; sleep 5; done; }
+swipe_away() { # the notice, in the shade, as a person would
+  local xy; adb shell cmd statusbar expand-notifications; sleep 2; shot "$1-shade"
+  if xy=$(where "$QUIET"); then set -- $xy; adb shell input swipe "$1" "$2" 1070 "$2" 120; sleep 2; else note "the notice wasn't found in the shade"; fi
+  shot swiped-shade; adb shell cmd statusbar collapse; sleep 2; }
+
+round() { # name; the notice is not showing at the start, and must stay that way until the drive
+  local n="$1" t i seen=0
+  for i in 1 2; do
+    adb shell am start -W -n $APPID/.MainActivity > /dev/null; park 20; home; park 10
+    check "$n: app opened and closed ($i), the notice stays away" not up "$QUIET"
+  done
+  check "$n: still watching in front" in_front
+  t=$(since); stroll 160
+  for i in $(seq 1 14); do park 30; up "$QUIET" && seen=1; done
+  check "$n: moving off a little was checked" logged "$t" checking
+  check "$n: and found not to be a drive" logged "$t" not-drive
+  check "$n: no notice during or after that check" [ $seen = 0 ]
+  check "$n: still watching in front after it" in_front
+  t=$(since); drive 120
+  check "$n: a drive shows 'Recording your drive'" up '^Recording your drive'
+  check "$n: it started by itself" logged "$t" drive
+  shot "$n-recording"
+  park 360
+  check "$n: nothing left saying Recording" not up Recording
+  check "$n: the drive was saved, once" saved "$t"
+  check "$n: watching in front again" in_front
+}
+
+adb install -r -g "$APK" > /dev/null
+adb root > /dev/null 2>&1; sleep 4; adb wait-for-device
+adb shell cmd location set-location-enabled true
+adb shell settings put secure immersive_mode_confirmations confirmed
+for p in ACCESS_FINE_LOCATION ACCESS_BACKGROUND_LOCATION POST_NOTIFICATIONS ACTIVITY_RECOGNITION; do adb shell pm grant $APPID android.permission.$p; done
+fix; adb shell am start -W -n $APPID/.MainActivity > /dev/null; sleep 20
+if tap "#welcome-go"; then sleep 2; tap "#welcome-name" && adb shell input text "Test"; adb shell input keyevent KEYCODE_BACK; sleep 1
+  for i in 1 2 3 4 5 6; do where "#welcome-skip" > /dev/null && break; tap "#welcome-next"; sleep 3; done; tap "#welcome-skip"; sleep 6; fi
+link auto-recording
+tap "Record my drives automatically"; park 10
+for i in 1 2; do dump; grep -qE 'text="(OK|Allow|Continue|Turn on|While using the app)"' "$OUT/ui.xml" && tap "^(OK|Allow|Continue|Turn on|While using the app)$" && sleep 3; done
+home; park 30
+check "the notice shows while waiting" up "$QUIET"
+check "watching in front" in_front
+swipe_away 1
+check "swiped: the notice is gone" not up "$QUIET"
+check "swiped: still watching in front" in_front
+round swiped
+check "after a trip, the notice may show again" up "$QUIET"
+
+link auto-recording
+for i in 1 2 3 4 5 6 7 8; do where "^Turn that notice off" > /dev/null && break; adb shell input swipe 540 1700 540 800 300; sleep 1; done
+tap "^Turn that notice off"; sleep 4; shot 2-android-settings
+tap "^(Show notifications|Waiting for your next trip)"; sleep 2; shot 2-android-settings-off
+check "turned off with the app's own button" turned_off
+home; park 20
+check "turned off: the notice is gone" not up "$QUIET"
+round off
+check "turned off: it hasn't come back after a trip" not up "$QUIET"
+
+adb logcat -d | grep -iE "LocationTask|not allowed|AndroidRuntime|ReactNativeJS" | tail -200 > "$OUT/notice-logcat.txt"
+check "the app didn't crash" not grep -q "FATAL EXCEPTION" "$OUT/notice-logcat.txt"
+note "$FAILS failed"
+[ $FAILS = 0 ] || { echo "::error::notice check: $FAILS failed (see notice-report.txt)"; exit 1; }

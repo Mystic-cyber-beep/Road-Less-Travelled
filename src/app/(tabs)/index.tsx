@@ -1,4 +1,4 @@
-import { NAVIGATION, SHOW } from '../../config/release';
+import { SHOW } from '../../config/release';
 import { LiveMember, LiveSession, visible } from '../../core/live';
 import { PersonSheet } from '../../components/LiveParts';
 import { useDriverLocked } from '../../hooks/useDriverLocked';
@@ -185,7 +185,7 @@ export default function ExploreScreen() {
   useEffect(() => {
     // first visit with no saved view and no drives yet: start near you, not on a world map
     if (mapState.zoom < 3) {
-      getHere().then((p) => { if (p && mapState.zoom < 3) { setHere(p); mapRef.current?.flyTo(p, 12.5); } }).catch(() => {});
+      getHere({ ask: false }).then((p) => { if (p && mapState.zoom < 3) { setHere(p); mapRef.current?.flyTo(p, 12.5); } }).catch(() => {});
     }
     kvGet('explore:wander', false).then(setWander).catch(() => {});
     kvGet('explore:cardSmall', false).then(setCardSmall).catch(() => {});
@@ -239,7 +239,7 @@ export default function ExploreScreen() {
 
   useFocusEffect(
     useCallback(() => {
-      getHere().then((p) => p && setHere(p)).catch(() => {});
+      getHere({ ask: false }).then((p) => p && setHere(p)).catch(() => {});
       getDb()
         .then((db) => db.getFirstAsync<{ m: number }>('SELECT COALESCE(SUM(len), 0) AS m FROM explored WHERE user_id = ?', store.get().me.id))
         .then((r) => setMyKm(r?.m ?? 0))
@@ -283,7 +283,7 @@ export default function ExploreScreen() {
 
   useEffect(() => {
     // fetch the roads around you in the background as soon as the map opens
-    getHere().then((p) => p && prefetchAround(p)).catch(() => {});
+    getHere({ ask: false }).then((p) => p && prefetchAround(p)).catch(() => {});
   }, []);
 
   const cancelLoading = () => {
@@ -503,6 +503,7 @@ export default function ExploreScreen() {
             <IconButton icon="people" label="See everyone" color={t.primary} onPress={seeEveryone} />
           ) : null}
           {panel.kind === 'place' ? null : <IconButton
+            testID="map-follow"
             icon={follow ? 'navigate' : 'navigate-outline'}
             label="Follow my location"
             color={follow ? t.primary : t.text}
@@ -542,7 +543,7 @@ export default function ExploreScreen() {
         ) : panel.kind === 'destination' || panel.kind === 'route' ? (
           // going somewhere: the trip there can still be recorded from here
           <View style={{ backgroundColor: t.card, marginTop: -10, paddingHorizontal: 20, paddingBottom: 16 }}>
-            <Button title="Start adventure" icon="play" kind="secondary" onPress={(e?: any) => openStart(touchWait(e))} />
+            <Button testID="map-start" title="Start adventure" icon="play" kind="secondary" onPress={(e?: any) => openStart(touchWait(e))} />
           </View>
         ) : null}
       </View> : null}
@@ -650,7 +651,7 @@ function PanelView({ panel, setPanel, destination, wander, onSurprise, onExplore
             {close}
           </Row>
           <Row>
-            <Button title="Go there" icon="navigate" style={{ flex: 1 }} onPress={() => { openDirections(s.target); }} />
+            <Button title="Go there" icon="navigate" style={{ flex: 1 }} onPress={() => { openDirections(s.target, { names: [s.name || 'The start of the road'] }); }} />
             <IconButton icon="shuffle" label="Another suggestion" bg={t.cardAlt} onPress={() => onSurprise(true)} />
           </Row>
         </View>
@@ -673,10 +674,9 @@ function PanelView({ panel, setPanel, destination, wander, onSurprise, onExplore
             {close}
           </Row>
           <Row>
-            <Button title="Navigate" kind="cta" icon="navigate" style={{ flex: 1 }} onPress={() => { openDirections(destination.lonlat); }} />
+            <Button title="Navigate" kind="cta" icon="navigate" style={{ flex: 1 }} onPress={() => { openDirections(destination.lonlat, { names: [destination.name] }); }} />
             <Button title="Explore route" icon="git-branch" kind="secondary" style={{ flex: 1 }} loading={routeLoading} onPress={onExploreRoute} />
           </Row>
-          {NAVIGATION && !wander ? <Button title="Show the way here (test)" icon="map" kind="ghost" onPress={() => router.push('/nav/preview')} /> : null}
         </View>
       );
     case 'route': {
@@ -756,7 +756,7 @@ function MapPanel({ wander, zoomedOut, km, small, nearby, showDistance, onPlace,
     : km == null ? 'Finding your roads…' : km > 0 ? `${fmtKm(km)} of roads are yours. Go light up more.` : 'Every road you take lights up here.';
   const actions = (
     <Row gap={10}>
-      <Button title="Start adventure" icon="play" kind="paper" size="lg" onPress={onStart} style={{ flex: 1, paddingHorizontal: 12 }} />
+      <Button testID="map-start" title="Start adventure" icon="play" kind="paper" size="lg" onPress={onStart} style={{ flex: 1, paddingHorizontal: 12 }} />
       <SquareButton icon="ellipsis-horizontal" label="More ways to explore" kind="paper" onPress={onMore} />
     </Row>
   );
@@ -904,8 +904,8 @@ function RecordingBar({ recording, distance, locked, lastFixAt, onPause, onResum
           {!locked ? <Button title={walk ? 'Discard this walk' : 'Discard this drive'} kind="ghost" size="sm" onPress={() => setAsk('discard')} /> : null}
           <T variant="h2" center>{walk ? 'Finish this walk?' : 'Finish this drive?'}</T>
           <Row>
-            <Button title="Not yet" size="xl" kind="secondary" style={{ flex: 1 }} onPress={() => setAsk('no')} />
-            <Button title={walk ? 'Save walk' : 'Save drive'} icon="checkmark" size="xl" style={{ flex: 1 }} color={t.record} onPress={save} />
+            <Button testID="rec-not-yet" title="Not yet" size="xl" kind="secondary" style={{ flex: 1 }} onPress={() => setAsk('no')} />
+            <Button testID={walk ? 'rec-save-walk' : 'rec-save-drive'} title={walk ? 'Save walk' : 'Save drive'} icon="checkmark" size="xl" style={{ flex: 1 }} color={t.record} onPress={save} />
           </Row>
         </View>
       ) : ask === 'discard' ? (
@@ -927,7 +927,7 @@ function RecordingBar({ recording, distance, locked, lastFixAt, onPause, onResum
           <T variant="small" center>That didn’t save, so it’s still recording and nothing is lost. If your phone’s storage is full, free some space, then try again.</T>
           <Row>
             <Button title="Keep recording" kind="secondary" size="lg" style={{ flex: 1 }} onPress={() => setAsk('no')} />
-            <Button title="Try again" size="lg" style={{ flex: 1 }} color={t.record} onPress={save} />
+            <Button testID="rec-try-again" title="Try again" size="lg" style={{ flex: 1 }} color={t.record} onPress={save} />
           </Row>
         </View>
       ) : (
@@ -937,7 +937,7 @@ function RecordingBar({ recording, distance, locked, lastFixAt, onPause, onResum
           ) : (
             <Button title="Pause" icon="pause" size="xl" kind="secondary" style={{ flex: 1 }} onPress={onPause} />
           )}
-          <Button title="Finish" icon="flag" size="xl" style={{ flex: 1 }} color={t.record} onPress={() => setAsk('finish')} />
+          <Button testID="rec-finish" title="Finish" icon="flag" size="xl" style={{ flex: 1 }} color={t.record} onPress={() => setAsk('finish')} />
         </Row>
       )}
     </View>

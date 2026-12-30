@@ -56,7 +56,7 @@ export type FeedItem = (CommunityPost & { distance: number | null }) | { adventu
 export function useFeed(f: FeedFilter): FeedItem[] {
   const [here, setHere] = useState<LonLat | null>(null);
   const { all, saved } = useAdventures();
-  useEffect(() => { getHere().then((h) => setHere(h ?? (mapState.zoom >= 9 ? mapState.center : null))).catch(() => {}); }, []);
+  useEffect(() => { getHere({ ask: false }).then((h) => setHere(h ?? (mapState.zoom >= 9 ? mapState.center : null))).catch(() => {}); }, []);
   const show = f.show ?? 'all';
   const posts = show === 'adventures' ? [] : feed(SAMPLE_POSTS, f, here);
   const advs = show === 'places' ? [] : all

@@ -1,5 +1,5 @@
 {
- "about": "Staging only: not used by the app. Researched from search summaries on 30 Dec 2026 because official sites were blocked here; no page was opened. “ready” means ready for the lead to check, not verified. “confirmed” means an official source or two independent publishers said it in those summaries.",
+ "about": "Staging only: not used by the app. Researched from search summaries on 30 Dec 2026 because official sites were blocked here; no page was opened. “ready” means ready for the lead to check, not verified. “confirmed” means an official source or two independent publishers said it in those summaries. Second round, 30 Dec 2026: the official pages could be opened. Places whose page was read and whose way in was mapped moved to src/data/worldPicks.json and left this list; records added in this round have \"read\": \"page\".",
  "region": "usa-nantucket",
  "name": "Nantucket, Massachusetts",
  "country": "US",
@@ -17,162 +17,6 @@
   "Look at a photo with its licence record, or add the place without one"
  ],
  "places": [
-  {
-   "id": "us-brant-point",
-   "name": "Brant Point Light",
-   "kind": "lookout",
-   "status": "ready",
-   "location": {
-    "status": "confirmed",
-    "lonlat": [
-     -70.09,
-     41.29
-    ],
-    "records": [
-     {
-      "source": "Wikidata",
-      "url": "https://www.wikidata.org/wiki/Q4957614",
-      "licence": "CC0",
-      "lonlat": [
-       -70.09,
-       41.29
-      ],
-      "read": "search-summary",
-      "date": "2026-12-30"
-     },
-     {
-      "source": "Wikipedia",
-      "url": "https://en.wikipedia.org/wiki/List_of_lighthouses_in_Massachusetts",
-      "licence": "CC BY-SA 4.0",
-      "lonlat": [
-       -70.09028,
-       41.29
-      ],
-      "read": "search-summary",
-      "date": "2026-12-30"
-     },
-     {
-      "source": "TopoZone (US Geological Survey names)",
-      "url": "https://www.topozone.com/massachusetts/nantucket-ma/locale/brant-point-light/",
-      "licence": "public domain",
-      "lonlat": [
-       -70.0903,
-       41.2898
-      ],
-      "read": "search-summary",
-      "date": "2026-12-30"
-     }
-    ]
-   },
-   "arrival": {
-    "status": "confirmed",
-    "text": "Beach at the far end of Easton Street, on foot",
-    "sources": [
-     {
-      "publisher": "Afar",
-      "url": "https://www.afar.com/places/brant-point-lighthouse-nantucket",
-      "kind": "independent",
-      "read": "search-summary",
-      "date": "2026-12-30"
-     },
-     {
-      "publisher": "Massachusetts Office of Travel and Tourism",
-      "url": "https://www.visitma.com/cape-cod-the-islands-lighthouse-trail/",
-      "kind": "official",
-      "read": "search-summary",
-      "date": "2026-12-30"
-     }
-    ],
-    "pin": null
-   },
-   "publicAccess": "confirmed",
-   "restriction": null,
-   "why": "The little white lighthouse at the harbour mouth, an easy stroll from town with ferries gliding past.",
-   "facts": [
-    {
-     "topic": "access",
-     "text": "The outside of the lighthouse is easy to visit from the public beach; the building is not open",
-     "status": "confirmed",
-     "sources": [
-      {
-       "publisher": "Massachusetts Office of Travel and Tourism",
-       "url": "https://www.visitma.com/cape-cod-the-islands-lighthouse-trail/",
-       "kind": "official",
-       "read": "search-summary",
-       "date": "2026-12-30"
-      },
-      {
-       "publisher": "Town of Nantucket",
-       "url": "https://nantucket-ma.gov/3675/The-Eighth-Lighthouse-at-Brant-Point",
-       "kind": "official",
-       "read": "page",
-       "date": "2026-12-30"
-      }
-     ]
-    },
-    {
-     "topic": "access",
-     "text": "Do not enter the Coast Guard station next door",
-     "status": "unconfirmed",
-     "sources": [
-      {
-       "publisher": "U.S. Lighthouse Society archive",
-       "url": "https://archives.uslhs.org/places/brant-point",
-       "kind": "independent",
-       "read": "search-summary",
-       "date": "2026-12-30"
-      },
-      {
-       "publisher": "Town of Nantucket",
-       "url": "https://nantucket-ma.gov/3675/The-Eighth-Lighthouse-at-Brant-Point",
-       "kind": "official",
-       "read": "page",
-       "date": "2026-12-30"
-      }
-     ]
-    },
-    {
-     "topic": "parking",
-     "text": "No car park at the light and few spaces on Easton Street: walk 15 to 20 minutes from town, or cycle",
-     "status": "confirmed",
-     "sources": [
-      {
-       "publisher": "Afar",
-       "url": "https://www.afar.com/places/brant-point-lighthouse-nantucket",
-       "kind": "independent",
-       "read": "search-summary",
-       "date": "2026-12-30"
-      },
-      {
-       "publisher": "Nantucket.net",
-       "url": "https://nantucket.net/nantucket_beaches/brant-point-beach/",
-       "kind": "independent",
-       "read": "search-summary",
-       "date": "2026-12-30"
-      }
-     ]
-    },
-    {
-     "topic": "safety",
-     "text": "Ferries and boats pass close by, so not a place to swim out",
-     "status": "unconfirmed",
-     "sources": [
-      {
-       "publisher": "Nantucket.net",
-       "url": "https://nantucket.net/nantucket_beaches/brant-point-beach/",
-       "kind": "independent",
-       "read": "search-summary",
-       "date": "2026-12-30"
-      }
-     ]
-    }
-   ],
-   "photo": null,
-   "photoNote": "Starter-pack suggestion File:Brant Point Light - Nantucket MA.jpg: licence and author not confirmed (Wikimedia Commons was rate limiting) and not looked at. Alternative seen in search: File:Coast Guard Station Brant Point.jpg (Kevin Rutherford, CC BY-SA 4.0). Avoid File:Brant Point Light, oblique.jpg: its permission was still marked pending.",
-   "reasons": [
-    "State tourism and a local guide agree on public access from the beach; three map records agree within 35 m."
-   ]
-  },
   {
    "id": "us-sankaty",
    "name": "Sankaty Head Light",
@@ -272,8 +116,7 @@
    "photo": null,
    "photoNote": "Starter-pack suggestion File:Sankaty Head Light - Nantucket, MA - panoramio (1).jpg: licence and author not confirmed (Wikimedia Commons was rate limiting) and not looked at.",
    "reasons": [
-    "The lighthouse was moved back from the cliff in 2007 (general knowledge, and noted in the starter pack) and no source says whether these map points are from before or after. A pin on the old spot would be at the cliff edge.",
-    "Parking, and whether Baxter Road is open all the way, not confirmed."
+    "OpenStreetMap now shows both the lighthouse where it stands (-69.9662477, 41.2844006) and the ruins of the old spot, so the pin is settled. It still needs the owner’s page (sconsettrust.org) for access and parking."
    ]
   },
   {
@@ -346,131 +189,6 @@
    ]
   },
   {
-   "id": "us-sanford-farm",
-   "name": "Sanford Farm",
-   "kind": "reserve",
-   "status": "needs-more",
-   "location": {
-    "status": "unconfirmed",
-    "lonlat": null,
-    "records": []
-   },
-   "arrival": {
-    "status": "unconfirmed",
-    "text": "Car park on Madaket Road, west of town",
-    "sources": [
-     {
-      "publisher": "Great Runs",
-      "url": "https://greatruns.com/nantucket-sanford-farm/",
-      "kind": "independent",
-      "read": "search-summary",
-      "date": "2026-12-30"
-     }
-    ],
-    "pin": null
-   },
-   "publicAccess": "confirmed",
-   "restriction": null,
-   "facts": [
-    {
-     "topic": "access",
-     "text": "Public walking trails across Sanford Farm, Ram Pasture and The Woods, open sunrise to sunset on the Land Bank side",
-     "status": "confirmed",
-     "sources": [
-      {
-       "publisher": "Nantucket Land Bank",
-       "url": "https://www.nantucketlandbank.org/property/sanford-farm-west-head-of-the-plains/",
-       "kind": "official",
-       "read": "search-summary",
-       "date": "2026-12-30"
-      },
-      {
-       "publisher": "Great Runs",
-       "url": "https://greatruns.com/nantucket-sanford-farm/",
-       "kind": "independent",
-       "read": "search-summary",
-       "date": "2026-12-30"
-      }
-     ]
-    },
-    {
-     "topic": "access",
-     "text": "Rules about dogs conflict between leaflets",
-     "status": "unconfirmed",
-     "sources": [
-      {
-       "publisher": "Nantucket Land Bank",
-       "url": "https://www.nantucketlandbank.org/property/sanford-farm-west-head-of-the-plains/",
-       "kind": "official",
-       "read": "search-summary",
-       "date": "2026-12-30"
-      },
-      {
-       "publisher": "Great Runs",
-       "url": "https://greatruns.com/nantucket-sanford-farm/",
-       "kind": "independent",
-       "read": "search-summary",
-       "date": "2026-12-30"
-      }
-     ]
-    }
-   ],
-   "photo": null,
-   "photoNote": "No photo confirmed. None looked at.",
-   "reasons": [
-    "No map point for the car park on Madaket Road."
-   ]
-  },
-  {
-   "id": "us-tupancy-links",
-   "name": "Tupancy Links",
-   "kind": "reserve",
-   "status": "needs-more",
-   "location": {
-    "status": "unconfirmed",
-    "lonlat": null,
-    "records": []
-   },
-   "arrival": {
-    "status": "unconfirmed",
-    "text": "Car park on Cliff Road, about a mile from town",
-    "sources": [
-     {
-      "publisher": "Birding Hotspots",
-      "url": "https://birdinghotspots.org/hotspot/L4733623",
-      "kind": "independent",
-      "read": "search-summary",
-      "date": "2026-12-30"
-     }
-    ],
-    "pin": null
-   },
-   "publicAccess": "confirmed",
-   "restriction": null,
-   "facts": [
-    {
-     "topic": "access",
-     "text": "Marked walking trails with a bluff-top bench; no toilets and no beach access",
-     "status": "confirmed",
-     "sources": [
-      {
-       "publisher": "Birding Hotspots",
-       "url": "https://birdinghotspots.org/hotspot/L4733623",
-       "kind": "independent",
-       "read": "search-summary",
-       "date": "2026-12-30"
-      }
-     ]
-    }
-   ],
-   "photo": null,
-   "photoNote": "No photo confirmed. None looked at.",
-   "reasons": [
-    "No map point.",
-    "Street number is given as both 157 and 165 Cliff Road."
-   ]
-  },
-  {
    "id": "us-squam-swamp",
    "name": "Squam Swamp",
    "kind": "reserve",
@@ -534,94 +252,6 @@
    ]
   },
   {
-   "id": "us-cisco-beach",
-   "name": "Cisco Beach",
-   "kind": "beach",
-   "status": "needs-more",
-   "location": {
-    "status": "confirmed",
-    "lonlat": [
-     -70.15779,
-     41.25235
-    ],
-    "records": [
-     {
-      "source": "TopoZone (US Geological Survey names)",
-      "url": "https://www.topozone.com/massachusetts/nantucket-ma/beach/cisco-beach/",
-      "licence": "public domain",
-      "lonlat": [
-       -70.15779,
-       41.25235
-      ],
-      "read": "search-summary",
-      "date": "2026-12-30"
-     },
-     {
-      "source": "AroundUs",
-      "url": "https://aroundus.com/p/14282089-cisco-beach",
-      "licence": "not open data: used only to compare",
-      "lonlat": [
-       -70.15778,
-       41.25222
-      ],
-      "read": "search-summary",
-      "date": "2026-12-30"
-     }
-    ]
-   },
-   "arrival": {
-    "status": "unconfirmed",
-    "text": "End of Hummock Pond Road; current car park not settled",
-    "sources": [
-     {
-      "publisher": "Nantucket.net",
-      "url": "https://nantucket.net/nantucket_beaches/cisco-beach/",
-      "kind": "independent",
-      "read": "search-summary",
-      "date": "2026-12-30"
-     }
-    ],
-    "pin": null
-   },
-   "publicAccess": "confirmed",
-   "restriction": null,
-   "facts": [
-    {
-     "topic": "closure",
-     "text": "Storms undercut the front of the car park in winter 2023/24; that part is closed for good and the car park was to move back",
-     "status": "confirmed",
-     "sources": [
-      {
-       "publisher": "Nantucket Land Bank",
-       "url": "https://www.nantucketlandbank.org/?p=3622",
-       "kind": "official",
-       "read": "search-summary",
-       "date": "2026-12-30"
-      }
-     ]
-    },
-    {
-     "topic": "safety",
-     "text": "Heavy surf and strong rip currents; lifeguards only in season",
-     "status": "confirmed",
-     "sources": [
-      {
-       "publisher": "Nantucket.net",
-       "url": "https://nantucket.net/nantucket_beaches/cisco-beach/",
-       "kind": "independent",
-       "read": "search-summary",
-       "date": "2026-12-30"
-      }
-     ]
-    }
-   ],
-   "photo": null,
-   "photoNote": "No photo confirmed. None looked at.",
-   "reasons": [
-    "Where people park and reach the sand now, after the erosion, is not confirmed."
-   ]
-  },
-  {
    "id": "us-west-end-overlook",
    "name": "West End Overlook",
    "kind": "lookout",
@@ -667,6 +297,150 @@
    "photoNote": "No photo confirmed. None looked at.",
    "reasons": [
     "No map point and no second independent source."
+   ]
+  },
+  {
+   "id": "us-whaling-roof-deck",
+   "name": "Whaling Museum roof deck",
+   "kind": "heritage",
+   "status": "needs-more",
+   "location": {
+    "status": "unconfirmed",
+    "lonlat": null,
+    "records": []
+   },
+   "arrival": {
+    "status": "unconfirmed",
+    "text": "13 Broad Street, in town",
+    "sources": [
+     {
+      "publisher": "Town of Nantucket",
+      "url": "https://www.nantucket-ma.gov/3678",
+      "kind": "official",
+      "read": "page",
+      "date": "2026-12-30"
+     }
+    ],
+    "pin": null
+   },
+   "publicAccess": "confirmed",
+   "restriction": null,
+   "facts": [
+    {
+     "topic": "fee",
+     "text": "Museum entry: $25 adult, $23 senior or student, $10 youth",
+     "status": "confirmed",
+     "sources": [
+      {
+       "publisher": "Town of Nantucket",
+       "url": "https://www.nantucket-ma.gov/3678",
+       "kind": "official",
+       "read": "page",
+       "date": "2026-12-30"
+      }
+     ]
+    }
+   ],
+   "photo": null,
+   "photoNote": "None looked at: Wikimedia Commons answered \"too many requests\" (429).",
+   "reasons": [
+    "It needs opening days and hours from the museum’s own site (nha.org), which was not reachable."
+   ]
+  },
+  {
+   "id": "us-low-beach",
+   "name": "Low Beach, Siasconset",
+   "kind": "beach",
+   "status": "needs-more",
+   "location": {
+    "status": "unconfirmed",
+    "lonlat": null,
+    "records": []
+   },
+   "arrival": {
+    "status": "unconfirmed",
+    "text": "Small dirt road on the left off Ocean Avenue, just after Stone Post Way, Siasconset",
+    "sources": [
+     {
+      "publisher": "Town of Nantucket",
+      "url": "https://www.nantucket-ma.gov/2456/Low-Beach",
+      "kind": "official",
+      "read": "page",
+      "date": "2026-12-30"
+     }
+    ],
+    "pin": null
+   },
+   "publicAccess": "confirmed",
+   "restriction": null,
+   "facts": [
+    {
+     "topic": "safety",
+     "text": "No lifeguards. Limited unpaved parking.",
+     "status": "confirmed",
+     "sources": [
+      {
+       "publisher": "Town of Nantucket",
+       "url": "https://www.nantucket-ma.gov/2456/Low-Beach",
+       "kind": "official",
+       "read": "page",
+       "date": "2026-12-30"
+      }
+     ]
+    }
+   ],
+   "photo": null,
+   "photoNote": "None looked at: Wikimedia Commons answered \"too many requests\" (429).",
+   "reasons": [
+    "The car park is described but not mapped."
+   ]
+  },
+  {
+   "id": "us-altar-rock",
+   "name": "Altar Rock and the Moors",
+   "kind": "lookout",
+   "status": "needs-more",
+   "location": {
+    "status": "unconfirmed",
+    "lonlat": null,
+    "records": []
+   },
+   "arrival": {
+    "status": "unconfirmed",
+    "text": "Dirt road from Polpis Road, opposite Quaise Road",
+    "sources": [
+     {
+      "publisher": "Town of Nantucket",
+      "url": "https://www.nantucket-ma.gov/1334/Scenic-Walks-Birding",
+      "kind": "official",
+      "read": "page",
+      "date": "2026-12-30"
+     }
+    ],
+    "pin": null
+   },
+   "publicAccess": "confirmed",
+   "restriction": null,
+   "facts": [
+    {
+     "topic": "way in",
+     "text": "Keep on the dirt road, then turn left up the hill just before the airport radio beacon. Easy to drive past.",
+     "status": "confirmed",
+     "sources": [
+      {
+       "publisher": "Town of Nantucket",
+       "url": "https://www.nantucket-ma.gov/1334/Scenic-Walks-Birding",
+       "kind": "official",
+       "read": "page",
+       "date": "2026-12-30"
+      }
+     ]
+    }
+   ],
+   "photo": null,
+   "photoNote": "None looked at: Wikimedia Commons answered \"too many requests\" (429).",
+   "reasons": [
+    "The rock is mapped (-70.0249653, 41.2814601). It needs word on whether an ordinary car can manage the dirt road."
    ]
   }
  ]

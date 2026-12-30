@@ -18,11 +18,11 @@ describe('movement sensing events (what woke recording while the app was closed)
   test('only wake-ups newer than the last look are reported, in order, with a plain reason', () => {
     const ev = parseMotionEvents(raw);
     expect(newWakeUps(ev, 0)).toEqual([
-      { t: 201, why: 'movement sensed' },
-      { t: 401, why: 'after the phone restarted' },
-      { t: 500, why: 'failed: SecurityException' },
+      { t: 201, why: 'movement sensed', ok: true },
+      { t: 401, why: 'after the phone restarted', ok: true },
+      { t: 500, why: 'failed: SecurityException', ok: false },
     ]);
-    expect(newWakeUps(ev, 401)).toEqual([{ t: 500, why: 'failed: SecurityException' }]);
+    expect(newWakeUps(ev, 401)).toEqual([{ t: 500, why: 'failed: SecurityException', ok: false }]);
   });
   test('standing still is not a departure', () => {
     expect(lastMovementStart(parseMotionEvents(raw))?.a).toBe('vehicle');

@@ -1,7 +1,8 @@
 import { haversine } from '../core/geo';
 import { Place, isSuggestable } from '../core/places';
 import { ITEM_REACH_KM, PlaceEvidence, Verdict, gate, recommendable, verdictOf } from '../core/verification';
-import { catalogueEntryFor } from './catalogue';
+import { catalogueEntryFor, inSeason } from './catalogue';
+import { closureFor } from './closures';
 import { curatedFor } from './curation';
 import { isReported } from './placeReports';
 
@@ -31,6 +32,10 @@ export function evidenceFor(p: Place): PlaceEvidence {
 
 export function verdictFor(p: Place): Verdict {
   if (!isSuggestable(p)) return 'rejected';
+  // shut until further notice, by its official page
+  if (closureFor(p)) return 'unverified';
+  // closed for the season: still on the map and in search, but not somewhere to send anyone today
+  if (!inSeason(catalogueEntryFor(p as any))) return 'unverified';
   return verdictOf(p, evidenceFor(p));
 }
 

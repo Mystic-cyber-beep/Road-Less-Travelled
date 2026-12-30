@@ -15,7 +15,9 @@ export type IconName = keyof typeof Ionicons.glyphMap;
  */
 export const textCap = (size: number) => (size >= 30 ? 1.25 : size >= 19 ? 1.4 : 2);
 
-export function T({ children, style, variant = 'body', color, numberOfLines, center, adjustsFontSizeToFit, cap }: {
+export function T({ children, style, variant = 'body', color, numberOfLines, center, adjustsFontSizeToFit, cap, header }: {
+  /** a screen reader's list of headings includes this */
+  header?: boolean;
   /** the most this text may grow with the text size setting, where there is no room for the usual (a badge, a photo credit) */
   cap?: number;
   adjustsFontSizeToFit?: boolean;
@@ -28,7 +30,7 @@ export function T({ children, style, variant = 'body', color, numberOfLines, cen
   const muted = onHeader ? t.headerMuted : t.muted;
   const size = StyleSheet.flatten([v, style])?.fontSize ?? 16;
   return (
-    <Text maxFontSizeMultiplier={cap ?? textCap(size)} numberOfLines={numberOfLines} adjustsFontSizeToFit={adjustsFontSizeToFit} style={[{ color: color ?? (variant === 'small' || variant === 'label' ? muted : variant === 'eyebrow' ? (onHeader ? t.headerMuted : t.accentText) : onHeader ? t.headerText : t.text) }, v, center && { textAlign: 'center' }, style]}>
+    <Text accessibilityRole={header ? 'header' : undefined} maxFontSizeMultiplier={cap ?? textCap(size)} numberOfLines={numberOfLines} adjustsFontSizeToFit={adjustsFontSizeToFit} style={[{ color: color ?? (variant === 'small' || variant === 'label' ? muted : variant === 'eyebrow' ? (onHeader ? t.headerMuted : t.accentText) : onHeader ? t.headerText : t.text) }, v, center && { textAlign: 'center' }, style]}>
       {children}
     </Text>
   );
@@ -87,9 +89,9 @@ export function Card({ children, style, onPress, label }: { children: ReactNode;
 
 const inkOn = (hex: string) => { const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)); return r * 0.299 + g * 0.587 + b * 0.114 > 140 ? '#1B1206' : '#FFFFFF'; };
 
-export function Button({ title, onPress, icon, kind = 'primary', size = 'md', disabled, loading, style, color }: {
+export function Button({ title, onPress, icon, kind = 'primary', size = 'md', disabled, loading, style, color, testID }: {
   title: string; onPress?: (e?: any) => void; icon?: IconName; kind?: 'primary' | 'secondary' | 'ghost' | 'danger' | 'accent' | 'cta' | /** solid and light: the main button on a photo or a coloured band */ 'paper';
-  size?: 'md' | 'lg' | 'xl' | 'sm'; disabled?: boolean; loading?: boolean; style?: StyleProp<ViewStyle>; color?: string;
+  size?: 'md' | 'lg' | 'xl' | 'sm'; disabled?: boolean; loading?: boolean; style?: StyleProp<ViewStyle>; color?: string; /** the phone walkthroughs press it by this, whatever its words say (tools/live-test) */ testID?: string;
 }) {
   const t = useTheme();
   const bg = color ?? { primary: t.primary, secondary: t.cardAlt, ghost: 'transparent', danger: t.danger, accent: t.accent, cta: t.cta, paper: PAPER.bg }[kind];
@@ -98,6 +100,7 @@ export function Button({ title, onPress, icon, kind = 'primary', size = 'md', di
   const fs = { sm: 14, md: 16, lg: 19, xl: 21 }[size];
   return (
     <Pressable
+      testID={testID}
       hitSlop={size === 'sm' ? { top: 4, bottom: 4 } : undefined}
       accessibilityRole="button"
       accessibilityLabel={title}
@@ -118,12 +121,13 @@ export function Button({ title, onPress, icon, kind = 'primary', size = 'md', di
   );
 }
 
-export function IconButton({ icon, onPress, label, size = 48, color, bg, style, badge }: {
-  icon: IconName; onPress?: () => void; label: string; size?: number; color?: string; bg?: string; style?: StyleProp<ViewStyle>; badge?: boolean;
+export function IconButton({ icon, onPress, label, size = 48, color, bg, style, badge, testID }: {
+  testID?: string; icon: IconName; onPress?: () => void; label: string; size?: number; color?: string; bg?: string; style?: StyleProp<ViewStyle>; badge?: boolean;
 }) {
   const t = useTheme();
   return (
     <Pressable
+      testID={testID}
       accessibilityRole="button"
       accessibilityLabel={label}
       onPress={onPress}

@@ -103,12 +103,14 @@ describe('(a) an unfamiliar start, 45 min to a full day', () => {
     }
     // the hill places are 33–37 km away (over an hour each way on Bali's roads); 45 min is honestly empty
     expect((await plan(UBUD, 45)).outings).toEqual([]);
-    // 3 h: the Campuhan Ridge Walk, a few minutes from the centre, whose own walk (about 75 min there
-    // and back) is the outing; the walk is counted in the time there, and nothing far is squeezed in
+    // 3 h: temples and terraces whose official pages were checked fill the three ideas
     const three = await plan(UBUD, 180);
-    expect(three.outings.length).toBeGreaterThan(0);
-    // (Penglipuran and Jatiluwih, about 55 min each way, fit 3 h too since their official pages were checked)
-    const near = three.outings.find((o) => o.stops.some((s) => /Campuhan/.test(s.place.name ?? '')))!;
+    expect(three.outings.length).toBe(3);
+    // asked for a bush walk: the Campuhan Ridge Walk, a few minutes from the centre, whose own walk (about
+    // 75 min there and back) is the outing; the walk is counted in the time there
+    const bush = await plan(UBUD, 180, undefined, ['bush']);
+    for (const o of bush.outings) checkPlan(o, 180, UBUD);
+    const near = bush.outings.find((o) => o.stops.some((s) => /Campuhan/.test(s.place.name ?? '')))!;
     const ridge = near?.stops.find((s) => /Campuhan/.test(s.place.name ?? ''));
     expect(ridge).toBeTruthy();
     expect(ridge!.visitMin).toBeGreaterThanOrEqual(75);
@@ -273,7 +275,7 @@ describe('(c) a saved board into an outing, and into a holiday', () => {
     // A's pins carry private notes and photos; B's include the same waterfall under another record
     const a = ['Gitgit Waterfall', 'Banyumala Waterfall', 'Kebun Raya Bali'].map((n, i) => ({ ...pinOf(n, `a${i}`), note: 'our villa is near here', photo: 'file:///a-private.jpg' }));
     const gitgitAgain: Pin = { id: 'b0', origin: 'place', createdAt: 2, place: { id: 'curated:gitgit-copy', name: 'Gitgit Waterfall', kind: 'waterfall', lonlat: [a[0].place.lonlat[0] + 0.0002, a[0].place.lonlat[1] + 0.0001] } };
-    const b = [gitgitAgain, pinOf('Sekumpul Waterfall', 'b1'), pinOf('Mandala Wisata Wenara Wana', 'b2')];
+    const b = [gitgitAgain, pinOf('Sekumpul Waterfall', 'b1'), pinOf('Ubud Monkey Forest', 'b2')];
     let s = S.createShared(S.EMPTY_SHARED, 'explorer-a', 'Bali 2027 together', 'sb1', 1);
     s = S.invite(s, 'explorer-a', 'sb1', 'explorer-b', 'editor');
     s = S.accept(s, 'explorer-b', 'sb1');
@@ -284,8 +286,8 @@ describe('(c) a saved board into an outing, and into a holiday', () => {
     const board = s.boards[0];
     // one Gitgit, everyone credited for what they added, nothing private on the shared board
     expect(r.added).toBe(2);
-    expect(board.pins.map((p) => p.place.name).sort()).toEqual(['Banyumala Waterfall', 'Gitgit Waterfall', 'Kebun Raya Bali', 'Mandala Wisata Wenara Wana', 'Sekumpul Waterfall']);
-    expect(board.pins.filter((p) => p.addedBy === 'explorer-b').map((p) => p.place.name).sort()).toEqual(['Mandala Wisata Wenara Wana', 'Sekumpul Waterfall']);
+    expect(board.pins.map((p) => p.place.name).sort()).toEqual(['Banyumala Waterfall', 'Gitgit Waterfall', 'Kebun Raya Bali', 'Sekumpul Waterfall', 'Ubud Monkey Forest']);
+    expect(board.pins.filter((p) => p.addedBy === 'explorer-b').map((p) => p.place.name).sort()).toEqual(['Sekumpul Waterfall', 'Ubud Monkey Forest']);
     expect(JSON.stringify(s)).not.toMatch(/villa|a-private|note|photo/);
     // the combined pins, as days from a base in Ubud (6 h a day)
     const pins: Pin[] = board.pins.map((p) => ({ id: p.id, origin: 'place', createdAt: p.addedAt, place: p.place as Pin['place'] }));
@@ -299,7 +301,7 @@ describe('(c) a saved board into an outing, and into a holiday', () => {
   });
 
   test('pins from Bali: a road trip from Ubud with honest Bali drive times', () => {
-    const bali = ['Banyumala Waterfall', 'Gitgit Waterfall', 'Sekumpul Waterfall', 'Mandala Wisata Wenara Wana', 'Kebun Raya Bali'].map((n, i) => pinOf(n, `bali${i}`));
+    const bali = ['Banyumala Waterfall', 'Gitgit Waterfall', 'Sekumpul Waterfall', 'Ubud Monkey Forest', 'Kebun Raya Bali'].map((n, i) => pinOf(n, `bali${i}`));
     const p = splitIntoDays({ boardId: 'bali', boardName: 'Bali 2027', from: UBUD, startName: 'Ubud', pins: bali, prefs: withBudget(DEFAULT_PREFS, 360), mode: 'base' });
     report.push(`Bali board, base Ubud, 6 h days: ${p.days.length} days`);
     checkDays(p, 360, 'bali');

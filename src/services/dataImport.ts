@@ -1,7 +1,10 @@
+import { File, FileMode } from 'expo-file-system';
 import * as FileSystem from 'expo-file-system/legacy';
 import { Platform } from 'react-native';
+import { Entry, ZipReader } from '../core/zipStore';
 import { getDb, inTransaction, kvGet, kvSet } from '../data/db';
-import { bumpData, store } from '../state/store';
+import { DEFAULT_ME, bumpData, store } from '../state/store';
+import { BACKUP_JSON, clearOldExports, needRoom, photoNames } from './dataExport';
 
 /**
  * Restore from a file made by "Export all my data" (dataExport.ts), on this phone or a new one.
@@ -18,9 +21,14 @@ import { bumpData, store } from '../state/store';
  * Trips that hadn't been measured or matched to roads when they were backed up come back with their
  * own points and wait, like any trip saved without reception.
  *
- * Not in the export, so not restored: finished trips' raw GPS points (they keep their simplified route
- * and totals), photo files that are no longer on this phone, and family members' roads (they come
- * back from the cloud backup).
+ * An export made "with photos" is a .zip with the same .json inside and the photos beside it. They are put
+ * back first, each under its own name only once it's whole, so a restore that is interrupted can simply be
+ * run again. A trip or place already here gets back only the photos it is missing. The profile's name,
+ * colour and picture come back where this phone has none of its own.
+ *
+ * Not restored: finished trips' raw GPS points (they keep their simplified route and totals; the .gpx has
+ * the points), photos from an export without them, and family members' roads (they come back from the
+ * cloud backup).
  */
 
 export interface ImportSummary {
@@ -40,6 +48,12 @@ export interface ImportSummary {
   alreadyHere: number;
   /** photos whose files are not on this phone (the rest of the item is restored) */
   photosMissing: number;
+  /** videos in trip stories whose files aren't on this phone or in the file */
+  videosMissing?: number;
+  /** photos and videos put back from the file, and whether the profile was */
+  photosBack?: number;
+  videosBack?: number;
+  profile?: boolean;
 }
 
 type Rows = Record<string, any>[];
@@ -71,6 +85,9 @@ export interface BackupFile {
   pinsToFind?: Rows;
   /** pinId → your own cover photo (services/pinCovers.ts) */
   pinOwnCovers?: Record<string, unknown>;
+  profile?: { name?: unknown; color?: unknown; emoji?: unknown; shareHistory?: unknown; picture?: unknown };
+  /** in a .zip: the photos beside this file */
+  photoFiles?: { name: string; size: number }[];
 }
 
 const APP = 'Road Less Travelled';
@@ -107,11 +124,20 @@ const real = (...v: any[]) => v.every((x) => typeof x === 'number' && Number.isF
 const str = (v: any) => (v == null ? null : String(v));
 const json = (v: any, d: any) => JSON.stringify(v ?? d);
 
+const fileOf = (uri: unknown) => String(uri ?? '').split('/').pop() ?? '';
+const photoDir = () => `${FileSystem.documentDirectory}photos/`;
+/** Where a photo from the export is on this phone: at its old address, or in this phone's own photo folder. */
+async function onThisPhone(uri: string): Promise<string> {
+  const own = photoDir() + fileOf(uri);
+  return !(await exists(uri)) && /^[\w-]+(\.[\w-]+)+$/.test(fileOf(uri)) && (await exists(own)) ? own : uri;
+}
+
 /** Keep photos the phone can still show: uploaded ones, and local files that still exist. */
 async function keepPhotos(list: any, summary: ImportSummary): Promise<any[]> {
   const out: any[] = [];
-  for (const p of Array.isArray(list) ? list : []) {
-    if (!p || typeof p !== 'object') continue;
+  for (const x of Array.isArray(list) ? list : []) {
+    if (!x || typeof x !== 'object') continue;
+    const p = typeof x.local === 'string' ? { ...x, local: await onThisPhone(x.local) } : x;
     if (p.remote) { out.push(p.local ? { ...p, local: (await exists(p.local)) ? p.local : undefined } : p); continue; }
     if (p.local && (await exists(p.local))) { out.push(p); continue; }
     summary.photosMissing++;
@@ -122,7 +148,8 @@ async function exists(uri: string) {
   return (await FileSystem.getInfoAsync(uri).catch(() => ({ exists: false }))).exists;
 }
 
-export async function importBackup(data: BackupFile): Promise<ImportSummary> {
+/** `came`: names of the photos that came in the same file. */
+export async function importBackup(data: BackupFile, came: Set<string> = new Set()): Promise<ImportSummary> {
   const me = store.get().me.id;
   const db = await getDb();
   const s: ImportSummary = { journeys: 0, roadPieces: 0, discoveries: 0, places: 0, challenges: 0, placeStops: 0, savedOutings: 0, boards: 0, pins: 0, trips: 0, alreadyHere: 0, photosMissing: 0 };
@@ -145,6 +172,16 @@ export async function importBackup(data: BackupFile): Promise<ImportSummary> {
   const restoredJourneys = new Set<string>();
   // put back on purpose: a deletion still waiting to be told to the backup must not take it away again
   const wanted = (kind: string, id: unknown) => db.runAsync('DELETE FROM pending_deletes WHERE kind = ? AND id = ?', kind, String(id));
+  // something already here is left as it is, except for photos it is missing that came in this file
+  const giveBack = async (table: 'journeys' | 'discoveries', id: string, photos: any[]) => {
+    const r = came.size ? await db.getFirstAsync<{ photos: string | null }>(`SELECT photos FROM ${table} WHERE id = ? AND user_id = ?`, id, me) : null;
+    if (!r) return;
+    let mine: any[];
+    try { mine = JSON.parse(r.photos || '[]'); } catch { return; }
+    const has = new Set(mine.flatMap((p) => [fileOf(p?.local), fileOf(p?.remote)]));
+    const add = photos.filter((p) => p.local && came.has(fileOf(p.local)) && !has.has(fileOf(p.local)) && !(p.remote && has.has(fileOf(p.remote))));
+    if (add.length) await db.runAsync(`UPDATE ${table} SET photos = ?, synced = 0 WHERE id = ?`, JSON.stringify([...mine, ...add]), id);
+  };
   await inTransaction(async () => {
     for (const j of journeys) {
       const own = fixes.get(String(j.id));
@@ -156,7 +193,7 @@ export async function importBackup(data: BackupFile): Promise<ImportSummary> {
         str(j.purpose), str(j.note), j.activity === 'walk' ? 'walk' : 'drive', j.steps == null ? null : num(j.steps), JSON.stringify(j.photos),
         ...[j.moving_ms, j.stopped_ms, j.est_ms, j.est_m].map((v) => (real(v) ? v : null)),
       );
-      if (!r.changes) { s.alreadyHere++; continue; }
+      if (!r.changes) { s.alreadyHere++; await giveBack('journeys', String(j.id), j.photos); continue; }
       s.journeys++;
       restoredJourneys.add(String(j.id));
       await wanted('journey', j.id);
@@ -187,7 +224,7 @@ export async function importBackup(data: BackupFile): Promise<ImportSummary> {
         String(d.id), me, String(d.title), str(d.note), String(d.category ?? 'other'), num(d.lat), num(d.lon), num(d.visited_at, now),
         JSON.stringify(d.photos), d.shared === 0 || d.shared === false ? 0 : 1, num(d.created_at, now), num(d.updated_at, now), d.wish ? 1 : 0,
       );
-      if (r.changes) { s.discoveries++; await wanted('discovery', d.id); } else s.alreadyHere++;
+      if (r.changes) { s.discoveries++; await wanted('discovery', d.id); } else { s.alreadyHere++; await giveBack('discoveries', String(d.id), d.photos); }
     }
     for (const p of data.places ?? []) {
       if (!p?.place) continue;
@@ -227,8 +264,8 @@ export async function importBackup(data: BackupFile): Promise<ImportSummary> {
     const wish = (data.pins?.boards ?? []).find((b) => b?.system === 'wish')?.id;
     const mine = (await (require('./pins') as typeof import('./pins')).loadPins()).boards;
     const have = new Set((await (await getDb()).getAllAsync<{ id: string }>('SELECT id FROM journeys')).map((j) => `journey:${j.id}`)); // what was added to one journey
-    const r = await (require('./tripStories') as typeof import('./tripStories')).restoreStories(data.tripStories, (id) => (have.has(id) || mine.some((b) => b.id === id) ? id : id === wish ? mine.find((b) => b.system === 'wish')?.id ?? null : null));
-    s.trips = r.trips; s.alreadyHere += r.alreadyHere; s.photosMissing += r.photosMissing;
+    const r = await (require('./tripStories') as typeof import('./tripStories')).restoreStories(data.tripStories, (id) => (have.has(id) || mine.some((b) => b.id === id) ? id : id === wish ? mine.find((b) => b.system === 'wish')?.id ?? null : null), came);
+    s.trips = r.trips; s.alreadyHere += r.alreadyHere; s.photosMissing += r.photosMissing; if (r.videosMissing) s.videosMissing = r.videosMissing;
   }
   // preferences only where this phone has none of its own yet
   if (data.settings && typeof data.settings === 'object' && (await kvGet('settings', null)) == null) {
@@ -240,9 +277,28 @@ export async function importBackup(data: BackupFile): Promise<ImportSummary> {
     store.set({ purposePrefs: { ...store.get().purposePrefs, ...(data.purposePrefs as any) } });
   }
   if (data.workReport) await (require('./workReport') as typeof import('./workReport')).restoreWorkReport(data.workReport);
+  if (await restoreProfile(data.profile).catch(() => false)) s.profile = true;
   bumpData();
   if (store.get().cloud?.signedIn) require('./sync').requestBackup?.();
   return s;
+}
+
+/** Each part only where this phone still has what the app starts with. Someone who had turned sharing off keeps it off. */
+async function restoreProfile(p: BackupFile['profile']): Promise<boolean> {
+  if (!p || typeof p !== 'object') return false;
+  const me = store.get().me, back: Partial<typeof me> = {};
+  if (!me.name.trim() && typeof p.name === 'string' && p.name.trim()) back.name = p.name.trim().slice(0, 30);
+  if (me.color === DEFAULT_ME.color && typeof p.color === 'string' && /^#[0-9a-f]{6}$/i.test(p.color) && p.color !== me.color) back.color = p.color;
+  if (me.emoji === DEFAULT_ME.emoji && typeof p.emoji === 'string' && p.emoji && p.emoji.length <= 16 && p.emoji !== me.emoji) back.emoji = p.emoji;
+  const seen = Object.keys(back).length > 0;
+  if (p.shareHistory === false && me.shareHistory && !store.get().cloud?.familyId) back.shareHistory = false;
+  if (Object.keys(back).length) {
+    store.set({ me: { ...me, ...back } });
+    await kvSet('me', store.get().me);
+    if (store.get().cloud?.signedIn) (require('./cloud') as typeof import('./cloud')).pushProfile().catch(() => {});
+  }
+  const picture = await (require('./profilePicture') as typeof import('./profilePicture')).bringPicture(p.picture);
+  return seen || picture;
 }
 
 const WISH_DONE = 'pins:wishImported';
@@ -349,8 +405,9 @@ async function restorePins(data: BackupFile, s: ImportSummary) {
     for (const [id, c] of Object.entries(covers) as [string, any][]) {
       const to = await target(id);
       if (!to || have[to] || !c || typeof c.local !== 'string') continue;
-      if (!(await exists(c.local))) { s.photosMissing++; continue; }
-      have[to] = { local: c.local, at: num(c.at, now) };
+      const local = await onThisPhone(c.local);
+      if (!(await exists(local))) { s.photosMissing++; continue; }
+      have[to] = { local, at: num(c.at, now) };
       changed = true;
     }
     if (changed) await kvSet('pins:covers', have);
@@ -368,11 +425,15 @@ export function summaryText(s: ImportSummary): string {
     [s.boards, 'board', 'boards'], [s.pins, 'pin', 'pins'], [s.trips, 'trip story', 'trip stories'],
   ];
   const parts = words.filter(([n]) => n > 0).map(([n, one, many]) => `${n} ${n === 1 ? one : many}`);
+  if (s.photosBack) parts.push(`${s.photosBack} photo${s.photosBack === 1 ? '' : 's'}`);
+  if (s.videosBack) parts.push(`${s.videosBack} video${s.videosBack === 1 ? '' : 's'}`);
+  if (s.profile) parts.push('your profile');
   const added = parts.length ? `Restored ${parts.join(', ')}.` : 'Nothing new to restore: everything in this backup is already on this phone.';
   const kept = s.alreadyHere ? ` ${s.alreadyHere} item${s.alreadyHere === 1 ? ' was' : 's were'} already here and left unchanged.` : '';
   // a backup file lists your own photos but doesn't hold them: say so, rather than let a cover quietly vanish
-  const photos = s.photosMissing ? ` ${s.photosMissing} of your own photo${s.photosMissing === 1 ? ' isn’t' : 's aren’t'} on this phone, and the backup file doesn’t contain photos themselves (only which photo goes where), so ${s.photosMissing === 1 ? 'it was' : 'they were'} left out. Everything else from the backup is back; copy the photos across to keep them.` : '';
-  return added + kept + photos;
+  const photos = s.photosMissing ? ` ${s.photosMissing} of your own photo${s.photosMissing === 1 ? ' isn’t' : 's aren’t'} ${s.photosBack == null ? 'on this phone, and the backup file doesn’t contain photos themselves (only which photo goes where)' : 'in the file, or couldn’t be read from it'}, so ${s.photosMissing === 1 ? 'it was' : 'they were'} left out. Everything else from the backup is back. ${s.photosBack == null ? 'If you still have the old phone, export there again with photos and restore that file: they’ll be added.' : 'If you have another copy of the file, restore it too: they’ll be added.'}` : '';
+  const v = s.videosMissing ?? 0, videos = v ? ` ${v} of your own video${v === 1 ? ' isn’t' : 's aren’t'} on this phone ${s.photosBack == null ? 'and this kind of backup file doesn’t hold videos' : 'or in the file'}, so ${v === 1 ? 'it was' : 'they were'} left out. Exporting again with videos, where they still are, brings them back.` : '';
+  return added + kept + photos + videos;
 }
 
 /**
@@ -382,7 +443,7 @@ export function summaryText(s: ImportSummary): string {
 export async function findBackupFiles(): Promise<{ uri: string; name: string }[] | null> {
   if (Platform.OS === 'ios') {
     const { File } = require('expo-file-system') as typeof import('expo-file-system');
-    const r = await File.pickFileAsync({ mimeTypes: ['application/json'] });
+    const r = await File.pickFileAsync({ mimeTypes: ['application/json', 'application/zip'] });
     return r.canceled ? null : [{ uri: r.result.uri, name: decodeURIComponent(r.result.uri).split('/').pop() ?? '' }];
   }
   const SAF = (FileSystem as any).StorageAccessFramework;
@@ -391,11 +452,68 @@ export async function findBackupFiles(): Promise<{ uri: string; name: string }[]
   const uris: string[] = await SAF.readDirectoryAsync(perm.directoryUri);
   return uris
     .map((uri) => ({ uri, name: decodeURIComponent(uri).split(/[/:]/).pop() ?? '' }))
-    .filter((f) => /^road-less-travelled-\d{4}-\d{2}-\d{2}.*\.json$/i.test(f.name))
+    .filter((f) => /^road-less-travelled-\d{4}-\d{2}-\d{2}.*\.(json|zip)$/i.test(f.name))
     .sort((a, b) => b.name.localeCompare(a.name));
 }
 
-export async function importBackupFile(uri: string): Promise<ImportSummary> {
+export async function importBackupFile(uri: string, onProgress?: (part: number) => void): Promise<ImportSummary> {
+  if (/\.zip$/i.test(decodeURIComponent(uri))) return importFullBackup(uri, onProgress);
   const text = await FileSystem.readAsStringAsync(uri);
   return importBackup(parseBackup(text));
+}
+
+/** An export "with photos". The photos first, then everything that refers to them, as one step. */
+async function importFullBackup(uri: string, onProgress?: (part: number) => void): Promise<ImportSummary> {
+  await clearOldExports();
+  const h = new File(uri).open(FileMode.ReadOnly), zip = new ZipReader(h), temp = `${FileSystem.cacheDirectory}export-restore.json`;
+  /** Written under another name until it's whole. */
+  const save = async (e: Entry, to: string, each?: (n: number) => void): Promise<boolean> => {
+    const part = `${to}.part`;
+    await FileSystem.writeAsStringAsync(part, '');
+    const out = new File(part).open(FileMode.WriteOnly);
+    let ok = false;
+    try { ok = await zip.read(e, async (b) => { await out.writeBytes(b); each?.(b.length); }); } finally {
+      out.close();
+      if (!ok) await FileSystem.deleteAsync(part, { idempotent: true }).catch(() => {});
+    }
+    if (ok) await FileSystem.moveAsync({ from: part, to });
+    return ok;
+  };
+  const added: string[] = [];
+  try {
+    const first = await zip.next();
+    if (typeof first === 'string' || first.name !== BACKUP_JSON) throw new Error('This file isn’t a Road Less Travelled backup, or it has been unpacked and packed again. Choose the original .zip from “Export all my data”.');
+    await needRoom(first.size, 'to restore this backup');
+    if (!(await save(first, temp))) throw new Error('This backup file is damaged, so nothing was restored.');
+    const data = parseBackup(await FileSystem.readAsStringAsync(temp));
+    await FileSystem.deleteAsync(temp, { idempotent: true }).catch(() => {});
+    // only photos the export itself uses are taken from the file, and none already here is replaced
+    const used = new Set(photoNames({ journeys: [], discoveries: [], tripStories: null, ...data } as any).names), came = new Set<string>();
+    const wait: { name: string; size: number }[] = [];
+    for (const f of Array.isArray(data.photoFiles) ? data.photoFiles : []) if (used.has(f?.name) && !(await exists(photoDir() + f.name))) wait.push({ name: f.name, size: num(f.size) });
+    const total = wait.reduce((n, f) => n + f.size, 0);
+    await needRoom(total, 'for the photos in this backup');
+    await FileSystem.makeDirectoryAsync(photoDir(), { intermediates: true }).catch(() => {});
+    let done = 0;
+    for (let e = await zip.next(); typeof e !== 'string'; e = await zip.next()) {
+      const name = e.name.startsWith('photos/') ? e.name.slice(7) : '';
+      if (!used.has(name)) continue;
+      if (await exists(photoDir() + name)) { came.add(name); continue; }
+      if (await save(e, photoDir() + name, (n) => { done += n; onProgress?.(Math.min(1, done / Math.max(1, total))); })) { came.add(name); added.push(name); }
+    }
+    const s = await importBackup(data, came);
+    const { videos, stills } = photoNames({ journeys: [], discoveries: [], tripStories: null, ...data } as any);
+    s.photosBack = added.filter((n) => !videos.has(n) && !stills.has(n)).length; s.videosBack = added.filter((n) => videos.has(n)).length;
+    return s;
+  } catch (e: any) {
+    if (/no space|out of space|enough space|ENOSPC|disk is full|SQLITE_FULL/i.test(e?.message ?? '')) {
+      // leave the phone as it was, rather than full of photos nothing refers to yet
+      for (const n of added) await FileSystem.deleteAsync(photoDir() + n, { idempotent: true }).catch(() => {});
+      throw new Error('The phone ran out of space, so nothing was restored. Free some space and restore the same file again.');
+    }
+    throw e;
+  } finally {
+    h.close();
+    await FileSystem.deleteAsync(temp, { idempotent: true }).catch(() => {});
+  }
 }

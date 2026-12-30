@@ -160,6 +160,9 @@ function AppStack() {
       <Stack.Screen name="adventures" options={{ headerShown: false, ...noPad }} />
       <Stack.Screen name="challenge-new" options={{ title: 'New adventure' }} />
       <Stack.Screen name="gem-nearby" options={{ title: 'Find somewhere nearby' }} />
+      <Stack.Screen name="closer" options={{ headerShown: false, ...noPad }} />
+      <Stack.Screen name="how-long" options={{ headerShown: false, ...noPad }} />
+      <Stack.Screen name="new-street" options={{ headerShown: false, ...noPad }} />
       <Stack.Screen name="scenic-drives" options={{ title: 'Scenic drives' }} />
       <Stack.Screen name="place-reports" options={{ title: 'Reported places' }} />
       <Stack.Screen name="place-photos" options={{ title: 'Photos' }} />
@@ -196,6 +199,8 @@ function AppStack() {
         <Stack.Screen name="trip/[id]" options={{ title: 'Trip' }} />
         <Stack.Screen name="trip/leg" options={{ title: '' }} />
         <Stack.Screen name="trip/stop" options={{ title: 'Stop' }} />
+        <Stack.Screen name="trip/film" options={{ title: 'Save as a video' }} />
+        <Stack.Screen name="trip/part" options={{ title: 'Part of a journey' }} />
         <Stack.Screen name="trip/play" options={{ headerShown: false, animation: 'fade', ...noPad }} />
       </Stack.Protected>
       <Stack.Protected guard={SHOW.workReport}>

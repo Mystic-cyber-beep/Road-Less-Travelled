@@ -1,0 +1,289 @@
+{
+ "about": "Staging only: not used by the app. The Department of Conservation pages were opened and read on 30 Dec 2026, with their alerts; each place is waiting on what its \"reasons\" say.",
+ "region": "new-zealand-lakes-auckland",
+ "name": "Queenstown Lakes and Auckland",
+ "country": "NZ",
+ "bbox": [
+  166.3,
+  -47.4,
+  178.6,
+  -34.3
+ ],
+ "built": "2026-12-30",
+ "skipped": [],
+ "beforeMerge": [
+  "Re-read the page and its alert on the day",
+  "Put the arrival pin on the named car park",
+  "Look at a photo with its licence record, or add the place without one"
+ ],
+ "places": [
+  {
+   "id": "nz-mt-crichton",
+   "name": "Mt Crichton Loop Track",
+   "kind": "reserve",
+   "status": "needs-more",
+   "location": {
+    "status": "unconfirmed",
+    "lonlat": [
+     168.536839,
+     -45.066902
+    ],
+    "records": [
+     {
+      "source": "OpenStreetMap",
+      "url": "https://www.openstreetmap.org/copyright",
+      "licence": "ODbL",
+      "lonlat": [
+       168.536839,
+       -45.066902
+      ],
+      "note": "read from map tiles"
+     }
+    ]
+   },
+   "arrival": {
+    "status": "unconfirmed",
+    "text": "Car park on the Glenorchy–Queenstown Road",
+    "sources": [
+     {
+      "publisher": "Department of Conservation (DOC)",
+      "url": "https://www.doc.govt.nz/parks-and-recreation/places-to-go/otago/places/queenstown-area/things-to-do/mt-crichton-loop-track/",
+      "kind": "official",
+      "read": "page",
+      "date": "2026-12-30"
+     }
+    ],
+    "pin": null
+   },
+   "publicAccess": "confirmed",
+   "restriction": "Bridge destroyed, slips on the track",
+   "facts": [
+    {
+     "topic": "closure",
+     "text": "The Māori Gully bridge was destroyed by a flood and there are slips on the track (first published 5 October 2026)",
+     "status": "confirmed",
+     "sources": [
+      {
+       "publisher": "Department of Conservation (DOC)",
+       "url": "https://www.doc.govt.nz/parks-and-recreation/places-to-go/otago/places/queenstown-area/things-to-do/mt-crichton-loop-track/",
+       "kind": "official",
+       "read": "page",
+       "date": "2026-12-30"
+      }
+     ]
+    }
+   ],
+   "photo": null,
+   "photoNote": "None looked at: Wikimedia Commons answered \"too many requests\" (429).",
+   "reasons": [
+    "Wait until the bridge is replaced."
+   ]
+  },
+  {
+   "id": "nz-okura",
+   "name": "Okura Bush Walkway",
+   "kind": "reserve",
+   "status": "needs-more",
+   "location": {
+    "status": "unconfirmed",
+    "lonlat": null,
+    "records": []
+   },
+   "arrival": {
+    "status": "unconfirmed",
+    "text": "Stillwater end only",
+    "sources": [
+     {
+      "publisher": "Department of Conservation (DOC)",
+      "url": "https://www.doc.govt.nz/parks-and-recreation/places-to-go/auckland/places/okura-bush-scenic-reserve/tracks/okura-bush-walkway/",
+      "kind": "official",
+      "read": "page",
+      "date": "2026-12-30"
+     }
+    ],
+    "pin": null
+   },
+   "publicAccess": "confirmed",
+   "restriction": "Southern half closed",
+   "facts": [
+    {
+     "topic": "closure",
+     "text": "Haigh Road to Karepiro Bay is closed; Stillwater to Dacre Cottage is open (reviewed 18 December 2026)",
+     "status": "confirmed",
+     "sources": [
+      {
+       "publisher": "Department of Conservation (DOC)",
+       "url": "https://www.doc.govt.nz/parks-and-recreation/places-to-go/auckland/places/okura-bush-scenic-reserve/tracks/okura-bush-walkway/",
+       "kind": "official",
+       "read": "page",
+       "date": "2026-12-30"
+      }
+     ]
+    }
+   ],
+   "photo": null,
+   "photoNote": "None looked at: Wikimedia Commons answered \"too many requests\" (429).",
+   "reasons": [
+    "It needs the Stillwater car park point and the time for the open half."
+   ]
+  },
+  {
+   "id": "nz-rangitoto",
+   "name": "Rangitoto Summit Track",
+   "kind": "lookout",
+   "status": "needs-more",
+   "location": {
+    "status": "unconfirmed",
+    "lonlat": null,
+    "records": []
+   },
+   "arrival": {
+    "status": "unconfirmed",
+    "text": "Ferry from downtown Auckland",
+    "sources": [
+     {
+      "publisher": "Department of Conservation (DOC)",
+      "url": "https://www.doc.govt.nz/parks-and-recreation/places-to-go/auckland/places/rangitoto-island/tracks/rangitoto-summit-track/",
+      "kind": "official",
+      "read": "page",
+      "date": "2026-12-30"
+     }
+    ],
+    "pin": null
+   },
+   "publicAccess": "confirmed",
+   "restriction": null,
+   "facts": [
+    {
+     "topic": "access",
+     "text": "An island reached only by boat",
+     "status": "confirmed",
+     "sources": [
+      {
+       "publisher": "Department of Conservation (DOC)",
+       "url": "https://www.doc.govt.nz/parks-and-recreation/places-to-go/auckland/places/rangitoto-island/tracks/rangitoto-summit-track/",
+       "kind": "official",
+       "read": "page",
+       "date": "2026-12-30"
+      }
+     ]
+    }
+   ],
+   "photo": null,
+   "photoNote": "None looked at: Wikimedia Commons answered \"too many requests\" (429).",
+   "reasons": [
+    "The app cannot yet count ferry times, so it would promise an outing that does not fit."
+   ]
+  },
+  {
+   "id": "nz-north-head",
+   "name": "Maungauika / North Head, Devonport",
+   "kind": "lookout",
+   "status": "needs-more",
+   "location": {
+    "status": "unconfirmed",
+    "lonlat": [
+     174.8120284,
+     -36.8274271
+    ],
+    "records": [
+     {
+      "source": "OpenStreetMap",
+      "url": "https://www.openstreetmap.org/copyright",
+      "licence": "ODbL",
+      "lonlat": [
+       174.8120284,
+       -36.8274271
+      ],
+      "note": "read from map tiles"
+     }
+    ]
+   },
+   "arrival": {
+    "status": "unconfirmed",
+    "text": "Devonport, by road or by ferry from downtown",
+    "sources": [
+     {
+      "publisher": "Department of Conservation (DOC)",
+      "url": "https://www.doc.govt.nz/our-work/heritage/by-region/auckland/hauraki-gulf-defences/",
+      "kind": "official",
+      "read": "page",
+      "date": "2026-12-30"
+     }
+    ],
+    "pin": null
+   },
+   "publicAccess": "confirmed",
+   "restriction": null,
+   "facts": [
+    {
+     "topic": "what",
+     "text": "An old volcano with tunnels, gun pits and searchlights from the 1880s on",
+     "status": "confirmed",
+     "sources": [
+      {
+       "publisher": "Department of Conservation (DOC)",
+       "url": "https://www.doc.govt.nz/our-work/heritage/by-region/auckland/hauraki-gulf-defences/",
+       "kind": "official",
+       "read": "page",
+       "date": "2026-12-30"
+      }
+     ]
+    }
+   ],
+   "photo": null,
+   "photoNote": "None looked at: Wikimedia Commons answered \"too many requests\" (429).",
+   "reasons": [
+    "The page read is only the history: it needs gate times and parking from maunga.nz. The app also guesses its drive in a straight line across the harbour, so it would look much closer than it is."
+   ]
+  },
+  {
+   "id": "nz-waiotapu-boardwalk",
+   "name": "Waiotapu Boardwalk",
+   "kind": "reserve",
+   "status": "needs-more",
+   "location": {
+    "status": "unconfirmed",
+    "lonlat": null,
+    "records": []
+   },
+   "arrival": {
+    "status": "unconfirmed",
+    "text": "Loop Road, off SH5 27 km south of Rotorua",
+    "sources": [
+     {
+      "publisher": "Department of Conservation (DOC)",
+      "url": "https://www.doc.govt.nz/parks-and-recreation/places-to-go/bay-of-plenty/places/maunga-kakaramea-and-waiotapu-scenic-reserves/things-to-do/waiotapu-boardwalk/",
+      "kind": "official",
+      "read": "page",
+      "date": "2026-12-30"
+     }
+    ],
+    "pin": null
+   },
+   "publicAccess": "confirmed",
+   "restriction": null,
+   "facts": [
+    {
+     "topic": "walk",
+     "text": "2 minutes each way, wheelchair access",
+     "status": "confirmed",
+     "sources": [
+      {
+       "publisher": "Department of Conservation (DOC)",
+       "url": "https://www.doc.govt.nz/parks-and-recreation/places-to-go/bay-of-plenty/places/maunga-kakaramea-and-waiotapu-scenic-reserves/things-to-do/waiotapu-boardwalk/",
+       "kind": "official",
+       "read": "page",
+       "date": "2026-12-30"
+      }
+     ]
+    }
+   ],
+   "photo": null,
+   "photoNote": "None looked at: Wikimedia Commons answered \"too many requests\" (429).",
+   "reasons": [
+    "Several car parks are mapped along Loop Road and the page does not say which one."
+   ]
+  }
+ ]
+}

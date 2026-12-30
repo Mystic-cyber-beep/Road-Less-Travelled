@@ -10,7 +10,7 @@ import { Button, Card, Row, T } from '../components/ui';
 import { LonLat } from '../core/geo';
 import { fmtMin } from '../core/gemFit';
 import { openDirections } from '../services/navigation';
-import { PLACE_KINDS } from '../core/places';
+import { PLACE_KINDS, placeLabel } from '../core/places';
 import { listDiscoveries } from '../services/discoveries';
 import { getHere, noLocationReason } from '../services/exploreActions';
 import { GEM_TIMES, Gem, dismissGems, dismissedGems, gemsNear, resetDismissed } from '../services/gemFinder';
@@ -79,7 +79,7 @@ export default function GemNearby() {
       <T variant="label">Time for the whole outing</T>
       <Row gap={8} style={{ marginTop: -6 }}>
         {GEM_TIMES.map((g) => (
-          <Pressable key={g.min} onPress={() => setMinutes(g.min)} accessibilityRole="radio" accessibilityState={{ selected: minutes === g.min }} accessibilityLabel={`${g.label} in all`}
+          <Pressable key={g.min} testID={`time-${g.min}`} onPress={() => setMinutes(g.min)} accessibilityRole="radio" accessibilityState={{ selected: minutes === g.min }} accessibilityLabel={`${g.label} in all`}
             style={{ flex: 1, alignItems: 'center', justifyContent: 'center', minHeight: 48, paddingHorizontal: 4, paddingVertical: 6, borderRadius: radius.pill, backgroundColor: minutes === g.min ? t.primary : t.card, borderWidth: 1, borderColor: minutes === g.min ? t.primary : t.border }}>
             <T center cap={1.25} numberOfLines={2} style={{ fontWeight: '800', color: minutes === g.min ? t.primaryText : t.text }}>{g.label}</T>
           </Pressable>
@@ -153,7 +153,7 @@ function GemCard({ g, width, longer }: { g: Gem; width: number; longer?: boolean
         ) : null}
         <Row gap={8} style={{ marginTop: 4 }}>
           <Button title="Directions" icon="navigate" style={{ flex: 1.25 }}
-            onPress={() => (g.arrival ? openDirections(g.arrival.lonlat) : directionsTo(g.place))} />
+            onPress={() => (g.arrival ? openDirections(g.arrival.lonlat, { names: [placeLabel(g.place)], arrival: g.arrival.label }) : directionsTo(g.place))} />
           <PinButton source={{ kind: 'place', place: g.place }} kind="secondary" size="md" style={{ flex: 1 }} />
         </Row>
         <T variant="small" color={g.arrival ? t.muted : t.accentText}>{g.arrival ? `Directions go to ${g.arrival.label}${/^OpenStreetMap/.test(g.arrival.source) ? ' (the nearest public car park on the map)' : ' (checked)'}, not the ${k.label.toLowerCase()} itself.` : g.walk || /car ?park|parking|trailhead|track/i.test(g.access ?? '') ? 'The car park isn’t confirmed in the app yet: maps will go to the place itself, so follow the signs to the car park.' : 'Maps will go to the place itself; check where to park.'}</T>

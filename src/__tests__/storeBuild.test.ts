@@ -56,7 +56,10 @@ describe('the version for the stores', () => {
   });
 
   it('asks for background location in the words Google requires, before the phone does', () => {
-    expect(read('src/app/onboarding.tsx')).toMatch(/collects location data to [^"]*even when the app is closed or not in use/);
+    // said by the one place that asks for it, straight before it does (order tested in permissionsAndPlaces.test.ts)
+    expect(read('src/services/tracking.ts')).toMatch(/collects location data to [^"]*even when the app is closed or not in use/);
+    // and the first screens never ask for it
+    for (const f of ['src/app/onboarding.tsx', 'src/services/firstRun.ts']) expect(read(f)).not.toMatch(/requestTrackingPermissions|requestBackground|requestMotion|POST_NOTIFICATIONS|enableAutoTrack/);
   });
 
   it('the public pages can’t go out with details missing', () => {

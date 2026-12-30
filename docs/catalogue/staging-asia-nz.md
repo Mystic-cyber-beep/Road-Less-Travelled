@@ -1,6 +1,41 @@
 # Staged places: Bali and New Zealand, 30 December 2026
 
-These places are **waiting for the lead to check. None is in the app.** The records are in `tools/catalogue/staging/indonesia.json` and `new-zealand.json`. The rules and the meaning of each status are in [STAGING.md](STAGING.md). The queue came from [the wave 2 research pack](INTERNATIONAL_PILOTS_WAVE2_2026-12-30.md).
+These places were **waiting for the lead to check**; the second round below says which are now in the app. The records are in `tools/catalogue/staging/indonesia.json` and `new-zealand.json`. The rules and the meaning of each status are in [STAGING.md](STAGING.md). The queue came from [the wave 2 research pack](INTERNATIONAL_PILOTS_WAVE2_2026-12-30.md).
+
+## Second round, 30 December 2026: pages opened
+
+`www.indonesia.travel` and `www.doc.govt.nz` could be opened this time, so everything in this section was read on the official page, and for New Zealand with DOC’s live alerts. Way-in points come from OpenStreetMap, matched to the directions on the page. The first round’s notes below are kept as they were.
+
+**Now in the app** (`src/data/worldPicks.json`): 8 new places in Bali and 19 in New Zealand, and 33 existing picks corrected with visiting details, whole-walk times and car parks. Sanur Beach, Taman Ayun, The Grove, Wainui Falls, Wharariki and Cape Farewell left the waiting list this way.
+
+**No photos were added**: Wikimedia Commons and Openverse both answered "too many requests", so the search stopped there.
+
+**Third round, 30 December:** 18 more are in the app. Ubud gains Museum Puri Lukisan, Neka Art Museum and ARMA (their hours come from the map, and each note says so; allow about 45 minutes inside, so they suit a little over an hour, not one hour). Queenstown gains the Lake Dispute Walkway and Peregrine Loop. Ten short, easy New Zealand stops were added: Rainbow Falls, Manginangina Kauri Walk, Whakapapa Nature Walk, Aratiatia Rapids, Roaring Billy Falls, Ōkārito Wetland Walk, Lake Gunn Nature Walk, Alpine Nature Walk, Hawkes Lookout and Lake Rotoroa Nature Walk. Nantucket gains three small town parks. Two more are waiting: North Head (gate times and parking) and the Waiotapu Boardwalk (which car park). Left out because the official page says they are closed: Bowen Falls Walk and the boardwalk at Carter Scenic Reserve.
+
+**Waiting in Bali**
+
+| Place | What is missing |
+| --- | --- |
+| Museum Subak Masceti | Hours are known; it needs a map point for the entrance. |
+| Museum Le Mayeur, Sanur | The official page was read but gives no opening hours or price, and the place’s own site was not reachable. |
+| Museum Bali, Denpasar | The official page was read but gives no opening hours or price, and the place’s own site was not reachable. |
+| Segara Ayu Beach, Sanur | Good details, but it is the same sand as Sanur Beach, 750 m away. Decide whether it should be its own place. |
+| Seseh Beach | It needs a map point for the beach and somewhere to park. |
+| Pura Batu Ngaus and Cemagi Beach | Only motorbike parking is mapped, and the page does not say whether visitors may enter the temple. |
+| Nungnung Waterfall | It needs the car park point, the price, and the time the steps take. |
+| Yeh Pulu reliefs | No official page of its own was found; it needs hours, price and the way in. |
+
+**Waiting around Queenstown and Auckland** (`new-zealand-lakes-auckland.json`)
+
+| Place | What is missing |
+| --- | --- |
+| Mt Crichton Loop Track | Wait until the bridge is replaced. |
+| Okura Bush Walkway | It needs the Stillwater car park point and the time for the open half. |
+| Rangitoto Summit Track | The app cannot yet count ferry times, so it would promise an outing that does not fit. |
+
+**Auckland is still thin.** DOC looks after little inside the city. The maunga, the city parks and the regional parks need `www.aucklandcouncil.govt.nz` and `www.maunga.nz`, both blocked here. Queenstown Gardens needs `www.qldc.govt.nz`.
+
+## First round
 
 **How it was checked.** Every official website we tried was blocked, so **no page was opened**: facts come from search summaries read on 30 December. Points marked "our record" come from OpenStreetMap or Wikidata data already in the app. Wikimedia was off limits, so **no photo was looked at**; authors and licences are as the pack gave them. **Current track alerts were not read**, for any place.
 

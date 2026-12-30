@@ -3,6 +3,7 @@ import { idsOf, namesOf, samePlace } from '../core/canonical';
 import { EXACT, PlaceIndex, PlaceMatch, foldName, indexPlaces, matchPlaces } from '../core/placeMatch';
 import { Place, PlaceKind, THEMED_KINDS } from '../core/places';
 import { COUNTRIES } from '../core/postRegions';
+import { closureFor } from './closures';
 
 /**
  * The bundled discovery catalogue (src/data/catalogue.json), built by tools/catalogue/ingest.ts
@@ -17,7 +18,7 @@ export interface CatalogueEvidence {
   review?: { place?: 'ok' | 'reject'; photo?: 'ok' | 'reject'; by: string; at: string; note?: string };
   independent?: { source: string; at: string };
   /** a Road Less Travelled pick (src/data/worldPicks.json): why it's worth going, and how it was confirmed to exist */
-  pick?: { why: string; existsBy: string[]; hiddenGem: boolean; sun?: 'sunrise' | 'sunset'; sunWhy?: string; walkMin?: number; accessToCheck: boolean; at: string; /** the official page someone opened to check it: kept when the harvest runs again */ page?: string; /** the whole walk that page gives, there and back, in minutes */ walk?: number };
+  pick?: { why: string; existsBy: string[]; hiddenGem: boolean; sun?: 'sunrise' | 'sunset'; sunWhy?: string; walkMin?: number; accessToCheck: boolean; at: string; /** the official page someone opened to check it: kept when the harvest runs again */ page?: string; /** the whole walk that page gives, there and back, in minutes */ walk?: number; /** minutes to allow there, when the usual time for its kind is far too short (our own allowance, for planning only) */ stay?: number; /** only reachable between these dates each year (MM-DD, both included): the safe part of its season, from its official page or, where that is silent on winter, a cautious one the access note explains */ open?: { from: string; to: string } };
 }
 /** Where to drive to (a car park), when one was checked: curated places carry their own. */
 export interface CatalogueArrival { lonlat: [number, number]; label: string; vehicle: '2wd' | '4wd'; source: string; checked: string }
@@ -73,7 +74,11 @@ export function mergePicks(base: CatalogueEntry[], picks: CatalogueEntry[]): Cat
     const photos = [...own, ...extra];
     out[i] = {
       ...same,
+      // the name on the place's official page comes first ("Ubud Monkey Forest"); the map's name still finds it
+      ...(k.evidence.pick?.page && k.name && same.name && k.name !== same.name ? { name: k.name, aka: [...new Set([same.name, ...(same.aka ?? []), ...(k.aka ?? [])])] } : {}),
       aliases: [...new Set([...(same.aliases ?? []), k.id])],
+      // on the map and read on its official page: no longer a map-only candidate
+      ...(k.evidence.pick?.page && same.tier === 'candidate' ? { tier: k.tier } : {}),
       evidence: { ...same.evidence, pick: k.evidence.pick },
       // a pick read on the place's official page knows its fee, hours and access better than the map does
       info: k.evidence.pick?.page ? { ...same.info, ...k.info } : { ...k.info, ...same.info, description: same.info?.description ?? k.info?.description },
@@ -140,8 +145,10 @@ export function catalogueIn([w, s, e, n]: [number, number, number, number]): Cat
   return catalogue().places.filter((p) => p.lonlat[0] >= w && p.lonlat[0] <= e && p.lonlat[1] >= s && p.lonlat[1] <= n);
 }
 
-/** How to visit, as someone read it on the place's official page. Null when nobody has opened that page. */
+/** How to visit, as someone read it on the place's official page (a closure first). Null when nobody has opened that page. */
 export function visitNote(p: Parameters<typeof catalogueSameAs>[0]): string | null {
+  const shut = closureFor(p);
+  if (shut) return shut.note;
   const e = catalogueSameAs(p);
   return e?.evidence.pick?.page ? e.info.access ?? null : null;
 }
@@ -152,8 +159,24 @@ export function visitWalk(p: Parameters<typeof catalogueSameAs>[0]): number | un
   return k?.page ? k.walk : undefined;
 }
 
+/** Minutes to allow there, when the usual time for its kind is wrong (a big museum, a whole town, a pocket park). */
+export function visitStay(p: Parameters<typeof catalogueSameAs>[0]): number | undefined {
+  const k = catalogueSameAs(p)?.evidence.pick;
+  return k?.page ? k.stay : undefined;
+}
+
+/** Can it be reached at this time of year? True unless it has a season (`open`) and this isn't it. */
+export function inSeason(e: Pick<CatalogueEntry, 'evidence'> | null, now = new Date()): boolean {
+  const o = e?.evidence?.pick?.open;
+  if (!o) return true;
+  const day = `${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+  return o.from <= o.to ? day >= o.from && day <= o.to : day >= o.from || day <= o.to;
+}
+
 export interface CatalogueQuery { text?: string; region?: string; kinds?: PlaceKind[]; tier?: 'verified' | 'all'; photo?: boolean; near?: LonLat }
 const STATES: Record<string, string> = { SA: 'South Australia', VIC: 'Victoria', NSW: 'New South Wales', QLD: 'Queensland', WA: 'Western Australia', TAS: 'Tasmania', NT: 'Northern Territory', ACT: 'Australian Capital Territory' };
+/** "South Australia" for a region that says "SA". */
+export const stateName = (r: { country: string; state: string }): string => (r.country === 'AU' ? STATES[r.state] ?? r.state : r.state);
 /** "Adelaide Hills, SA": where an entry is, for telling places apart. */
 export function regionLabel(e: Pick<CatalogueEntry, 'region'>): string {
   const r = catalogue().regions.find((x) => x.id === e.region);
@@ -205,6 +228,13 @@ export function searchCatalogue(q: CatalogueQuery, limit = 200): (CatalogueEntry
     .map((p) => ({ ...p, distance: away(p) }))
     .sort(nearestOrReviewed)
     .slice(0, limit);
+}
+/** For when `searchCatalogue` has nothing: places with a similar name, under the same filters. The person picks; they're never an answer. */
+export function similarInCatalogue(q: CatalogueQuery, limit = 8): Ranked[] {
+  if (foldName(q.text).length < 2) return [];
+  const inside = new Set(searchCatalogue({ ...q, text: undefined }, Infinity).map((p) => p.id));
+  return matchCatalogue(q.text!, 60).filter((m) => m.close && inside.has(m.item.id)).slice(0, limit)
+    .map(({ item }) => ({ ...item, distance: q.near ? haversine(q.near, item.lonlat) : null }));
 }
 type Ranked = CatalogueEntry & { distance: number | null };
 const nearestOrReviewed = (a: Ranked, b: Ranked) => (a.distance != null && b.distance != null ? a.distance - b.distance : (b.tier === 'reviewed' ? 1 : 0) - (a.tier === 'reviewed' ? 1 : 0));
