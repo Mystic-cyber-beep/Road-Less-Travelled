@@ -98,7 +98,8 @@ let seen: Seen | null = null;
 let last: { trip: LastTrip | null } | null = null;
 
 /** The line of the trip so far. It hands over to the puffs or footsteps before it reaches you, so they are never drawn on top of each other. */
-export function TrackLine({ track }: { track?: LonLat[] | null }) {
+export function TrackLine({ track: given }: { track?: LonLat[] | 'live' | null }) {
+  const growing = useApp((s) => (given === 'live' && s.recording ? s.live.track : null)), track = given === 'live' ? growing : given;
   const t = useTheme();
   const { trail } = useLook();
   const eye = useEye();

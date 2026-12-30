@@ -140,7 +140,10 @@ async function fetchBlock(b: BBox, tileKeys: string[]): Promise<void> {
     b = tileKeys.map(tileBBox).reduce((a, c) => ({ minLon: Math.min(a.minLon, c.minLon), minLat: Math.min(a.minLat, c.minLat), maxLon: Math.max(a.maxLon, c.maxLon), maxLat: Math.max(a.maxLat, c.maxLat) }));
   }
   const json = await overpass(overpassQuery(b, tileKeys.length > 1 ? 90 : 40), tileKeys.length > 1 ? 100_000 : 50_000);
-  await saveTiles(parseOverpass(json), tileKeys);
+  await yieldToUI();
+  const ways = parseOverpass(json);
+  await yieldToUI();
+  await saveTiles(ways, tileKeys);
 }
 
 /** Those of these that our own ready-made squares have are saved; the rest are given back, for the road servers. */
@@ -410,18 +413,15 @@ async function tileWays(keys: string[]): Promise<Map<string, Way[]>> {
   }
   if (!need.length) return out;
   const db = await getDb();
-  for (let i = 0; i < need.length; i += 50) {
-    const chunk = need.slice(i, i + 50);
-    const rows = await db.getAllAsync<{ key: string; data: string }>(
-      `SELECT key, data FROM road_tiles WHERE key IN (${chunk.map(() => '?').join(',')})`,
-      ...chunk,
-    );
-    for (const r of rows) {
-      const ways = JSON.parse(r.data) as Way[];
-      remember(r.key, ways);
-      out.set(r.key, ways);
-      known.add(r.key);
-    }
+  // one at a time: a town's square is a megabyte or more, and a long drive has dozens
+  for (const key of need) {
+    const r = await db.getFirstAsync<{ data: string }>('SELECT data FROM road_tiles WHERE key = ?', key);
+    if (!r) continue;
+    const ways = JSON.parse(r.data) as Way[];
+    remember(key, ways);
+    out.set(key, ways);
+    known.add(key);
+    await yieldToUI();
   }
   return out;
 }
@@ -432,6 +432,16 @@ export async function tilesWithoutCare(keys: string[]): Promise<string[]> {
   return keys.filter((k) => ways.get(k)?.some((w) => w.cr == null));
 }
 
+/** A town's square is tens of thousands of pieces of road: a part at a time, so taps are answered in between. */
+async function addSlowly(net: RoadNetwork, ways: Way[]) {
+  let t = Date.now();
+  for (let i = 0; i < ways.length; i += 20) {
+    net.addWays(ways.slice(i, i + 20));
+    if (Date.now() - t >= 12) { await yieldToUI(); t = Date.now(); }
+  }
+  await yieldToUI();
+}
+
 /** A fresh road network for exactly these tiles (built a tile at a time, yielding to the UI). */
 export async function loadNetwork(keys: string[]): Promise<RoadNetwork> {
   const net = new RoadNetwork();
@@ -439,8 +449,7 @@ export async function loadNetwork(keys: string[]): Promise<RoadNetwork> {
   for (const k of keys) {
     const w = ways.get(k);
     if (!w) continue;
-    net.addWays(w);
-    await yieldToUI();
+    await addSlowly(net, w);
   }
   return net;
 }
@@ -462,9 +471,8 @@ export async function areaNetwork(keys: string[]): Promise<RoadNetwork> {
   for (const k of todo) {
     const w = ways.get(k);
     if (!w) continue; // not downloaded (offline): try again next time
-    s.net.addWays(w);
+    await addSlowly(s.net, w);
     s.tiles.add(k);
-    await yieldToUI();
   }
   return s.net;
 }
