@@ -75,9 +75,10 @@ export function mergePicks(base: CatalogueEntry[], picks: CatalogueEntry[]): Cat
       ...same,
       aliases: [...new Set([...(same.aliases ?? []), k.id])],
       evidence: { ...same.evidence, pick: k.evidence.pick },
-      info: { ...k.info, ...same.info, description: same.info?.description ?? k.info?.description },
+      // a pick read on the place's official page knows its fee, hours and access better than the map does
+      info: k.evidence.pick?.page ? { ...same.info, ...k.info } : { ...k.info, ...same.info, description: same.info?.description ?? k.info?.description },
       ...(photos.length ? { photo: photos[0], ...(photos.length > 1 ? { more: photos.slice(1) } : { more: undefined }) } : {}),
-      ...(!same.arrival && k.arrival ? { arrival: k.arrival } : {}),
+      ...(k.arrival && (!same.arrival || k.evidence.pick?.page) ? { arrival: k.arrival } : {}),
     };
   }
   return out;
