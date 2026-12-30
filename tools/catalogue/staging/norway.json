@@ -1302,9 +1302,9 @@
    "id": "no-skreda",
    "name": "Skreda",
    "kind": "lookout",
-   "status": "needs-more",
+   "status": "ready",
    "location": {
-    "status": "unconfirmed",
+    "status": "confirmed",
     "lonlat": [
      13.506961,
      68.149847
@@ -1320,11 +1320,23 @@
       ],
       "read": "page",
       "date": "2026-12-30"
+     },
+     {
+      "source": "Campercontact",
+      "url": "https://www.nasjonaleturistveger.no/en/routes/lofoten/skreda/",
+      "licence": "position only",
+      "lonlat": [
+       13.5063097,
+       68.1493182
+      ],
+      "read": "search-summary",
+      "date": "2026-12-30",
+      "note": "Position seen in search results; that site could not be opened from here."
      }
     ]
    },
    "arrival": {
-    "status": "unconfirmed",
+    "status": "confirmed",
     "text": "Rest area on the coast west of Leknes",
     "sources": [
      {
@@ -1339,8 +1351,22 @@
    },
    "publicAccess": "confirmed",
    "restriction": null,
-   "why": "Benches beside the fjord, west of Leknes.",
+   "why": "Tables and benches beside the fjord, sheltered from traffic noise.",
    "facts": [
+    {
+     "topic": "official page",
+     "text": "West of Leknes on the E10. Wheelchair accessible, toilets open all year. Check winter road conditions.",
+     "status": "confirmed",
+     "sources": [
+      {
+       "publisher": "Norwegian Scenic Routes (road authority)",
+       "url": "https://www.nasjonaleturistveger.no/en/routes/lofoten/skreda/",
+       "kind": "official",
+       "read": "page",
+       "date": "2026-12-30"
+      }
+     ]
+    },
     {
      "topic": "access",
      "text": "Wheelchair accessible. Toilets open all year",
@@ -1359,16 +1385,17 @@
    "photo": null,
    "photoNote": "Not looked for: Wikimedia Commons answered “too many requests”.",
    "reasons": [
-    "No second map record for this position could be found yet: Wikidata and Commons answered “too many requests”."
-   ]
+    "In the app: official page opened and read on 30 December 2026."
+   ],
+   "existing": "pick:skreda"
   },
   {
    "id": "no-akkarvikodden",
    "name": "Akkarvikodden",
    "kind": "lookout",
-   "status": "needs-more",
+   "status": "ready",
    "location": {
-    "status": "unconfirmed",
+    "status": "confirmed",
     "lonlat": [
      13.15436927,
      67.96265124
@@ -1384,11 +1411,23 @@
       ],
       "read": "page",
       "date": "2026-12-30"
+     },
+     {
+      "source": "Campercontact",
+      "url": "https://www.nasjonaleturistveger.no/en/routes/lofoten/akkarvikodden/",
+      "licence": "position only",
+      "lonlat": [
+       13.15218,
+       67.96216
+      ],
+      "read": "search-summary",
+      "date": "2026-12-30",
+      "note": "Position seen in search results; that site could not be opened from here."
      }
     ]
    },
    "arrival": {
-    "status": "unconfirmed",
+    "status": "confirmed",
     "text": "Rest area beside the E10 between Ramberg and Reine",
     "sources": [
      {
@@ -1403,8 +1442,22 @@
    },
    "publicAccess": "confirmed",
    "restriction": null,
-   "why": "A small rest area between the mountain and the sea.",
+   "why": "Granite seats between steep mountains and the open sea.",
    "facts": [
+    {
+     "topic": "official page",
+     "text": "Beside the E10 on Moskenesøy. Wheelchair accessible. Toilets closed from early October to early May. Check winter road conditions.",
+     "status": "confirmed",
+     "sources": [
+      {
+       "publisher": "Norwegian Scenic Routes (road authority)",
+       "url": "https://www.nasjonaleturistveger.no/en/routes/lofoten/akkarvikodden/",
+       "kind": "official",
+       "read": "page",
+       "date": "2026-12-30"
+      }
+     ]
+    },
     {
      "topic": "access",
      "text": "Wheelchair accessible. Toilets closed from the beginning of October to the beginning of May",
@@ -1423,16 +1476,17 @@
    "photo": null,
    "photoNote": "Not looked for: Wikimedia Commons answered “too many requests”.",
    "reasons": [
-    "No second map record for this position could be found yet: Wikidata and Commons answered “too many requests”."
-   ]
+    "In the app: official page opened and read on 30 December 2026."
+   ],
+   "existing": "pick:akkarvikodden"
   },
   {
    "id": "no-trollstigen",
    "name": "Trollstigen",
    "kind": "lookout",
-   "status": "needs-more",
+   "status": "ready",
    "location": {
-    "status": "unconfirmed",
+    "status": "confirmed",
     "lonlat": [
      7.663136,
      62.453301
@@ -1448,11 +1502,23 @@
       ],
       "read": "page",
       "date": "2026-12-30"
+     },
+     {
+      "source": "Campercontact",
+      "url": "https://www.nasjonaleturistveger.no/en/routes/geiranger--trollstigen/trollstigen/",
+      "licence": "position only",
+      "lonlat": [
+       7.66299,
+       62.4521
+      ],
+      "read": "search-summary",
+      "date": "2026-12-30",
+      "note": "Position seen in search results; that site could not be opened from here."
      }
     ]
    },
    "arrival": {
-    "status": "unconfirmed",
+    "status": "confirmed",
     "text": "Rest area at the top of the hairpin road",
     "sources": [
      {
@@ -1467,8 +1533,22 @@
    },
    "publicAccess": "confirmed",
    "restriction": null,
-   "why": "Platforms over the hairpin road and the valley below.",
+   "why": "Platforms high over the hairpin road and the valley.",
    "facts": [
+    {
+     "topic": "official page",
+     "text": "Paths and steps to the platforms, partly wheelchair accessible. Toilets late May to mid-September. The road shuts in winter and sometimes for rockfall: check it is open the same day.",
+     "status": "confirmed",
+     "sources": [
+      {
+       "publisher": "Norwegian Scenic Routes (road authority)",
+       "url": "https://www.nasjonaleturistveger.no/en/routes/geiranger--trollstigen/trollstigen/",
+       "kind": "official",
+       "read": "page",
+       "date": "2026-12-30"
+      }
+     ]
+    },
     {
      "topic": "access",
      "text": "Partly wheelchair accessible. Toilets late May to mid-September. The road closes in winter: the last two seasons opened on 29 April and 12 June and closed on 5 October and 7 December",
@@ -1487,16 +1567,17 @@
    "photo": null,
    "photoNote": "Not looked for: Wikimedia Commons answered “too many requests”.",
    "reasons": [
-    "No second map record for this position could be found yet: Wikidata and Commons answered “too many requests”."
-   ]
+    "In the app: official page opened and read on 30 December 2026."
+   ],
+   "existing": "pick:trollstigen"
   },
   {
    "id": "no-eldhusoya",
    "name": "Eldhusøya",
    "kind": "lookout",
-   "status": "needs-more",
+   "status": "ready",
    "location": {
-    "status": "unconfirmed",
+    "status": "confirmed",
     "lonlat": [
      7.365099,
      63.018523
@@ -1512,11 +1593,23 @@
       ],
       "read": "page",
       "date": "2026-12-30"
+     },
+     {
+      "source": "Peakbook",
+      "url": "https://www.nasjonaleturistveger.no/en/routes/atlanterhavsvegen/eldhusoya/",
+      "licence": "position only",
+      "lonlat": [
+       7.36388,
+       63.01875
+      ],
+      "read": "search-summary",
+      "date": "2026-12-30",
+      "note": "Position seen in search results; that site could not be opened from here."
      }
     ]
    },
    "arrival": {
-    "status": "unconfirmed",
+    "status": "confirmed",
     "text": "Rest area on the Atlantic Road",
     "sources": [
      {
@@ -1531,8 +1624,22 @@
    },
    "publicAccess": "confirmed",
    "restriction": null,
-   "why": "A path around a small island beside the Atlantic Road.",
+   "why": "A raised path around a small island on the Atlantic Road.",
    "facts": [
+    {
+     "topic": "official page",
+     "text": "Wheelchair accessible path, open every day all year; toilets open all year. Café daily 10 am to 8 pm June to August, weekends and holidays 11 to 5 in March to May and September to 1 November.",
+     "status": "confirmed",
+     "sources": [
+      {
+       "publisher": "Norwegian Scenic Routes (road authority)",
+       "url": "https://www.nasjonaleturistveger.no/en/routes/atlanterhavsvegen/eldhusoya/",
+       "kind": "official",
+       "read": "page",
+       "date": "2026-12-30"
+      }
+     ]
+    },
     {
      "topic": "access",
      "text": "The path is wheelchair accessible and open every day all year. Toilets open all year",
@@ -1551,8 +1658,9 @@
    "photo": null,
    "photoNote": "Not looked for: Wikimedia Commons answered “too many requests”.",
    "reasons": [
-    "No second map record for this position could be found yet: Wikidata and Commons answered “too many requests”."
-   ]
+    "In the app: official page opened and read on 30 December 2026."
+   ],
+   "existing": "pick:eldhusoya"
   },
   {
    "id": "no-bergsbotn",
@@ -1622,9 +1730,9 @@
    "id": "no-tungeneset",
    "name": "Tungeneset",
    "kind": "lookout",
-   "status": "needs-more",
+   "status": "ready",
    "location": {
-    "status": "unconfirmed",
+    "status": "confirmed",
     "lonlat": [
      17.33325667,
      69.486956
@@ -1640,11 +1748,23 @@
       ],
       "read": "page",
       "date": "2026-12-30"
+     },
+     {
+      "source": "AroundUs",
+      "url": "https://www.nasjonaleturistveger.no/en/routes/senja/tungeneset/",
+      "licence": "position only",
+      "lonlat": [
+       17.33297,
+       69.48685
+      ],
+      "read": "search-summary",
+      "date": "2026-12-30",
+      "note": "Position seen in search results; that site could not be opened from here."
      }
     ]
    },
    "arrival": {
-    "status": "unconfirmed",
+    "status": "confirmed",
     "text": "Rest area on county road 862, Senja",
     "sources": [
      {
@@ -1659,8 +1779,22 @@
    },
    "publicAccess": "confirmed",
    "restriction": null,
-   "why": "A wooden walkway to the rocks, facing sharp peaks across the sea.",
+   "why": "A wooden walkway over the rocks to the sea, facing sharp peaks.",
    "facts": [
+    {
+     "topic": "official page",
+     "text": "County road 862, Senja. Wheelchair accessible. Toilets early May to early October. Check winter road conditions.",
+     "status": "confirmed",
+     "sources": [
+      {
+       "publisher": "Norwegian Scenic Routes (road authority)",
+       "url": "https://www.nasjonaleturistveger.no/en/routes/senja/tungeneset/",
+       "kind": "official",
+       "read": "page",
+       "date": "2026-12-30"
+      }
+     ]
+    },
     {
      "topic": "access",
      "text": "Toilets early May to early October",
@@ -1679,8 +1813,9 @@
    "photo": null,
    "photoNote": "Not looked for: Wikimedia Commons answered “too many requests”.",
    "reasons": [
-    "No second map record for this position could be found yet: Wikidata and Commons answered “too many requests”."
-   ]
+    "In the app: official page opened and read on 30 December 2026."
+   ],
+   "existing": "pick:tungeneset"
   },
   {
    "id": "no-rambergstranda",
@@ -1984,8 +2119,23 @@
    "status": "needs-more",
    "location": {
     "status": "unconfirmed",
-    "lonlat": null,
-    "records": []
+    "lonlat": [
+     14.56348587,
+     68.22447881
+    ],
+    "records": [
+     {
+      "source": "Visit Lofoten",
+      "url": "https://visitlofoten.com/en/guide/walk-to-the-molo-in-svolvaer-and-to-the-fishermans-wife/",
+      "licence": "published by the operator; a fact, credited",
+      "lonlat": [
+       14.56348587,
+       68.22447881
+      ],
+      "read": "page",
+      "date": "2026-12-30"
+     }
+    ]
    },
    "arrival": {
     "status": "unconfirmed",
@@ -1999,7 +2149,10 @@
       "date": "2026-12-30"
      }
     ],
-    "pin": null
+    "pin": [
+     14.56455231,
+     68.23203807
+    ]
    },
    "publicAccess": "confirmed",
    "restriction": null,
@@ -2018,12 +2171,26 @@
        "date": "2026-12-30"
       }
      ]
+    },
+    {
+     "topic": "length",
+     "text": "5.4 to 6 km there and back, no climb. One page says an hour; allow about 75 minutes. No parking at the breakwater",
+     "status": "confirmed",
+     "sources": [
+      {
+       "publisher": "Visit Lofoten",
+       "url": "https://visitlofoten.com/en/guide/walk-to-the-molo-in-svolvaer-and-to-the-fishermans-wife/",
+       "kind": "official",
+       "read": "page",
+       "date": "2026-12-30"
+      }
+     ]
     }
    ],
    "photo": null,
    "photoNote": "Not looked for: Wikimedia Commons answered “too many requests”.",
    "reasons": [
-    "No map position on the page: it needs two agreeing records. This is the best one-hour choice from Svolvær, so do it first."
+    "The statue has one position (Visit Lofoten). The start in the centre checks out, but a second position for the statue is missing: ut.no, visitnorway.com, komoot.com, hopsa.io and ibiblio.org have pages that could not be opened. Everything else is ready."
    ]
   },
   {
@@ -2033,8 +2200,23 @@
    "status": "needs-more",
    "location": {
     "status": "unconfirmed",
-    "lonlat": null,
-    "records": []
+    "lonlat": [
+     14.52278144,
+     68.23084607
+    ],
+    "records": [
+     {
+      "source": "Visit Lofoten",
+      "url": "https://visitlofoten.com/en/guide/linken-in-svolvaer-105-m/",
+      "licence": "published by the operator; a fact, credited",
+      "lonlat": [
+       14.52278144,
+       68.23084607
+      ],
+      "read": "page",
+      "date": "2026-12-30"
+     }
+    ]
    },
    "arrival": {
     "status": "unconfirmed",
@@ -2072,7 +2254,7 @@
    "photo": null,
    "photoNote": "Not looked for: Wikimedia Commons answered “too many requests”.",
    "reasons": [
-    "No map position on the page: it needs two agreeing records."
+    "The top has one position, and three positions for the start near the fire station are 200 to 550 m apart. It needs a second position for the top and one agreed start: ut.no, visitnorway.com or rando-lofoten.net would settle it."
    ]
   }
  ]

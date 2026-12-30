@@ -12,7 +12,7 @@ export const MARKER_LABEL: Record<MarkerId, string> = {
 };
 /** People on foot stay upright on the screen, whichever way they walk. */
 export const WALKERS = ['walk', 'walkhat', 'walkumbrella', 'walkdog'] as const satisfies readonly MarkerId[];
-export const onFoot = (m: MarkerId): boolean => (WALKERS as readonly string[]).includes(m);
+export const onFoot = (m: string): boolean => (WALKERS as readonly string[]).includes(m);
 export const isMarker = (x: unknown): x is MarkerId => MARKERS.includes(x as MarkerId);
 
 /** `rest`: what stands on the map while nothing is being recorded and you aren't going anywhere. */
@@ -31,7 +31,7 @@ export function readLook(x: any): MapLook {
  * few degrees are made up by turning a vehicle's picture (a person is never tilted). No direction yet:
  * a friendly three-quarter view. `turn` is measured on the map, so it stays right while the map turns.
  */
-export function spriteOf(m: Exclude<MarkerId, 'dot'>, heading: number | null, bearing: number, stride: 0 | 1 | 2 = 0): { n: number; turn: number } {
+export function spriteOf(m: Exclude<MarkerId, 'dot'> | 'train' | 'ferry', heading: number | null, bearing: number, stride: 0 | 1 | 2 = 0): { n: number; turn: number } {
   const walks = onFoot(m), step = walks ? 45 : 22.5, count = 360 / step;
   const h = heading ?? bearing + (walks ? 135 : 45);
   const k = ((Math.round((h - bearing) / step) % count) + count) % count;

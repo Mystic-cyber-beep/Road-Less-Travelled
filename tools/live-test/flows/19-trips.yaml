@@ -71,7 +71,7 @@ appId: app.roadlesstravelled
 - runFlow: { when: { platform: Android }, commands: [hideKeyboard] }
 - runFlow: { when: { platform: iOS }, commands: [{ pressKey: Enter }] }
 - tapOn: 'Make this trip'
-- extendedWaitUntil: { visible: 'Nothing here yet', timeout: 20000 }
+- extendedWaitUntil: { visible: 'Start with one thing', timeout: 20000 }
 - takeScreenshot: 19-new-trip
 # the drive goes in only when it is ticked
 - scrollUntilVisible: { element: 'Add journeys you recorded', direction: DOWN, centerElement: true, timeout: 30000 }
@@ -200,6 +200,29 @@ appId: app.roadlesstravelled
 - extendedWaitUntil: { visible: '.*Illustration only.*', timeout: 10000 }
 - waitForAnimationToEnd: { timeout: 5000 }
 - takeScreenshot: 19-flight
+# a video at a stop (a moving pattern made for the app): silent, starts as the stop opens, and the trip waits for it
+- tapOn: 'Days and stops'
+- scrollUntilVisible: { element: 'Campuhan Ridge Walk, .*1 video', direction: DOWN, timeout: 20000 }
+- tapOn: 'Campuhan Ridge Walk, .*1 video'
+- extendedWaitUntil: { visible: 'Turn the sound on', timeout: 15000 } # silent until asked
+- extendedWaitUntil: { visible: 'Play the video again, 1 of 2.*', timeout: 30000 } # it really ran, to its end
+- takeScreenshot: 19-video-ended
+- tapOn: 'Turn the sound on'
+- extendedWaitUntil: { visible: 'Turn the sound off', timeout: 10000 }
+- tapOn: { text: 'Play the video again, 1 of 2.*', retryTapIfNoChange: false }
+- extendedWaitUntil: { visible: 'Pause the video, 1 of 2.*', timeout: 10000 }
+- takeScreenshot: 19-video-playing
+- tapOn: { text: 'Open the video full screen', retryTapIfNoChange: false }
+- extendedWaitUntil: { visible: 'Close the video', timeout: 10000 }
+- takeScreenshot: 19-video-full
+- tapOn: 'Close the video'
+- extendedWaitUntil: { notVisible: 'Close the video', timeout: 10000 }
+- tapOn: { text: 'The next one', retryTapIfNoChange: false }
+- extendedWaitUntil: { visible: 'Photo 2 of 2.*', timeout: 10000 }
+- tapOn: 'Carry on'
+- extendedWaitUntil: { visible: 'Pause', timeout: 10000 }
+- tapOn: { text: 'Pause', retryTapIfNoChange: false }
+- extendedWaitUntil: { visible: 'Play', timeout: 10000 }
 # days and stops
 - tapOn: 'Days and stops'
 - extendedWaitUntil: { visible: 'Day 3.*', timeout: 10000 }
@@ -236,9 +259,54 @@ appId: app.roadlesstravelled
 - tapOn: { text: 'Leave full screen', retryTapIfNoChange: false }
 - extendedWaitUntil: { visible: 'Full screen', timeout: 15000 }
 - waitForAnimationToEnd: { timeout: 6000 }
+# TV view: big words and the map; the buttons go away while it plays and come back at a touch
+- tapOn: { text: 'TV view', retryTapIfNoChange: false }
+- extendedWaitUntil: { visible: 'Leave TV view', timeout: 15000 }
+- assertVisible: 'To watch on a TV, .*'
+- waitForAnimationToEnd: { timeout: 6000 }
+- takeScreenshot: 19-tv
+- tapOn: { text: 'Play', retryTapIfNoChange: false }
+- extendedWaitUntil: { notVisible: 'Leave TV view', timeout: 20000 }
+- takeScreenshot: 19-tv-playing
+- tapOn: { point: '80%, 40%', retryTapIfNoChange: false }
+- extendedWaitUntil: { visible: 'Pause', timeout: 10000 }
+- tapOn: { text: 'Pause', retryTapIfNoChange: false }
+- repeat:
+    times: 4
+    while: { notVisible: 'Carry on' }
+    commands: [{ tapOn: { text: 'On to the next stop or day', retryTapIfNoChange: false } }, { waitForAnimationToEnd: { timeout: 3000 } }]
+- assertVisible: 'Campuhan Ridge Walk.*'
+- takeScreenshot: 19-tv-stop
+- tapOn: { text: 'Leave TV view', retryTapIfNoChange: false }
+- extendedWaitUntil: { visible: 'Stop 2 of 3', timeout: 15000 }
+- waitForAnimationToEnd: { timeout: 6000 }
+- tapOn: 'Carry on'
+- extendedWaitUntil: { visible: 'Pause', timeout: 10000 }
+- tapOn: { text: 'Pause', retryTapIfNoChange: false }
 # back out: every other screen is upright again
 - tapOn: 'Back'
 - extendedWaitUntil: { visible: 'Play this trip', timeout: 20000 }
 - waitForAnimationToEnd: { timeout: 6000 }
 - takeScreenshot: 19-back-upright
+# the trip as a video file, drawn and encoded by the phone itself (Android only so far)
+- runFlow:
+    when: { platform: Android }
+    commands:
+      - tapOn: 'Save as a video'
+      - extendedWaitUntil: { visible: 'Make the video', timeout: 20000 }
+      - assertVisible: 'Left out: the route.*'
+      - takeScreenshot: 19-film-ready
+      - tapOn: 'Hide nothing'
+      - extendedWaitUntil: { visible: '.*will know where you live.*', timeout: 10000 }
+      - tapOn: '500 m'
+      - extendedWaitUntil: { visible: 'Left out: the route.*', timeout: 10000 }
+      - scrollUntilVisible: { element: 'Make the video', direction: DOWN }
+      - tapOn: { text: 'Make the video', retryTapIfNoChange: false }
+      - extendedWaitUntil: { visible: 'Watch it before you share it', timeout: 600000 }
+      - scrollUntilVisible: { element: 'Save to my gallery', direction: DOWN }
+      - takeScreenshot: 19-film-made
+      - tapOn: { text: 'Save to my gallery', retryTapIfNoChange: false }
+      - extendedWaitUntil: { visible: 'Saved in your gallery', timeout: 30000 }
+      - tapOn: 'Back'
+      - extendedWaitUntil: { visible: 'Play this trip', timeout: 20000 }
 - runFlow: clear.yaml

@@ -6,7 +6,7 @@ import { LEGAL } from '../config/legal';
 import { SHOW } from '../config/release';
 import { useEntitlement, storeName } from '../services/wanderer';
 import { initCloud } from '../services/cloud';
-import { clearOldExports, deleteAllJourneys, deleteEverything, exportAll, exportWarning, planExport, sizeText } from '../services/dataExport';
+import { ExportPlan, clearOldExports, deleteAllJourneys, deleteEverything, exportAll, exportWarning, planExport, sizeText, withoutVideos } from '../services/dataExport';
 import { findBackupFiles, importBackupFile, summaryText } from '../services/dataImport';
 import { useApp } from '../state/store';
 import { useTheme } from '../theme';
@@ -37,15 +37,21 @@ export default function Privacy() {
   const startExport = () => guard(async () => {
     setDoing({ what: 'export', text: 'Adding up what you have…' });
     const plan = await planExport();
-    const go = (photos: boolean) => guard(async () => {
+    const go = (plan: ExportPlan, photos: boolean) => guard(async () => {
       setDoing({ what: 'export', text: 'Making your file… Keep the app open.' });
       const { unread } = await exportAll(plan, photos, step('export', 'Making your file…'));
-      if (unread) Alert.alert('Some photos couldn’t be read', `${unread} photo${unread === 1 ? ' isn’t' : 's aren’t'} in the file. Everything else is.`);
+      if (unread) Alert.alert('Not everything could be read', `${unread} of your photos and videos ${unread === 1 ? 'isn’t' : 'aren’t'} in the file. Everything else is.`);
     });
+    // videos can be most of the size, so they are a choice of their own
+    const few = withoutVideos(plan), which = () => Alert.alert('Your videos too?', `Your videos come to ${sizeText(plan.photos - few.photos)}. Without them, the file still says which video goes where.`, [
+      { text: 'Cancel', style: 'cancel' },
+      { text: few.files.length ? `Photos only (${sizeText(few.words + few.photos)})` : `Leave them out (${sizeText(few.words)})`, onPress: () => { go(few, few.files.length > 0); } },
+      { text: `With videos (${sizeText(plan.words + plan.photos)})`, onPress: () => { go(plan, true); } },
+    ]);
     Alert.alert('Export all my data?', exportWarning(plan), [
       { text: 'Cancel', style: 'cancel' },
-      ...(plan.files.length ? [{ text: 'Without photos', onPress: () => { go(false); } }] : []),
-      { text: plan.files.length ? `With photos (${sizeText(plan.words + plan.photos)})` : 'Export', onPress: () => { go(!!plan.files.length); } },
+      ...(plan.files.length ? [{ text: 'Without photos', onPress: () => { go(plan, false); } }] : []),
+      { text: !plan.files.length ? 'Export' : plan.videos.length ? 'With photos or videos…' : `With photos (${sizeText(plan.words + plan.photos)})`, onPress: () => { if (plan.videos.length) which(); else go(plan, !!plan.files.length); } },
     ]);
   });
 
@@ -68,9 +74,9 @@ export default function Privacy() {
       </Section>
       <Section title="Your data">
         <Card style={{ paddingVertical: 4 }}>
-          <ListItem icon="download" title="Export all my data" subtitle={doing?.what === 'export' ? doing.text : 'Everything you’ve recorded and saved, with your own photos if you like. You’ll see the size first. Save the file somewhere only you can open, to restore it later or on a new phone'} onPress={startExport} />
+          <ListItem icon="download" title="Export all my data" subtitle={doing?.what === 'export' ? doing.text : 'Everything you’ve recorded and saved, with your own photos and videos if you like. You’ll see the size first. Save the file somewhere only you can open, to restore it later or on a new phone'} onPress={startExport} />
           <Divider />
-          <ListItem icon="cloud-upload" title="Restore from an export file" subtitle={doing?.what === 'restore' ? doing.text : 'Adds back what’s missing from an export: trips, roads, places, pins, and photos if it has them. Never deletes anything already here'}
+          <ListItem icon="cloud-upload" title="Restore from an export file" subtitle={doing?.what === 'restore' ? doing.text : 'Adds back what’s missing from an export: trips, roads, places, pins, and photos and videos if it has them. Never deletes anything already here'}
             onPress={() => Alert.alert('Restore from an export file?', (Platform.OS === 'ios' ? 'Choose the export you saved in Files (.zip or .json).' : 'Choose the folder where you saved the export (usually Download).') + ' Anything already on this phone is kept as it is; only what’s missing is added.', [
               { text: 'Cancel', style: 'cancel' },
               { text: Platform.OS === 'ios' ? 'Choose file' : 'Choose folder', onPress: () => guard(async () => {

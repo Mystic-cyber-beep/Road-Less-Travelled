@@ -20,11 +20,15 @@ const got = <T>(r: { state: string; value?: T }): T | null => (r.state === 'done
 /**
  * Where you are, or null. Never waits longer than a few seconds: a phone that can't get a fix now
  * may never answer, so then its own fix from the last half hour is used.
+ *
+ * `ask: false` is for a page that is only opening: if location isn't allowed yet the phone is not asked,
+ * because nobody has pressed anything that needs it.
  */
-export async function getHere(): Promise<LonLat | null> {
+export async function getHere({ ask = true }: { ask?: boolean } = {}): Promise<LonLat | null> {
   try {
     const perm = await Location.getForegroundPermissionsAsync();
     if (!perm.granted) {
+      if (!ask) return mapState.userPos;
       const req = await Location.requestForegroundPermissionsAsync();
       if (!req.granted) return mapState.userPos;
     }

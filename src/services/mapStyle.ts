@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useApp } from '../state/store';
-import { MAP_STYLE_DAY, MAP_STYLE_FALLBACK, useTheme } from '../theme';
+import { MAP_STYLE_FALLBACK, useTheme } from '../theme';
 
 /**
  * Whether a map is drawn for day or for night, decided here for every map in the app. It is its own
@@ -12,7 +12,9 @@ export const MAP_PREFS: MapPref[] = ['auto', 'day', 'night'];
 export const asMapPref = (v: unknown): MapPref => (MAP_PREFS.includes(v as MapPref) ? (v as MapPref) : 'auto');
 export const mapIsNight = (pref: MapPref, appDark: boolean) => (pref === 'auto' ? appDark : pref === 'night');
 
-let night: string | null = null;
+let night: string | null = null, day: string | null = null;
+/** The day map without bus stops and small shops: made ahead of time beside the night one, and kept as the same text. */
+export const dayStyle = (): string => (day ??= JSON.stringify(require('../data/dayMap.json')));
 /**
  * The night map (tools/night-map/build.js): the day map in night colours, ready made in the app. Text, and
  * the same text every time, so the phone never builds it again. Its tiles and lettering are the day map's
@@ -20,9 +22,9 @@ let night: string | null = null;
  */
 export const nightStyle = (): string => (night ??= JSON.stringify(require('../data/nightMap.json')));
 
-/** What to hand the map. If the day style can't be opened, a plainer one; the night style is in the app already. */
+/** What to hand the map. If the day map can't be opened, a plainer one. */
 export const styleFor = (isNight: boolean, failed = false): string =>
-  (isNight ? nightStyle() : failed ? MAP_STYLE_FALLBACK : MAP_STYLE_DAY);
+  (isNight ? nightStyle() : failed ? MAP_STYLE_FALLBACK : dayStyle());
 
 /** The map's first name layer, in every style above: roads drawn under it leave the street names readable. */
 export const UNDER_NAMES = 'waterway_line_label';

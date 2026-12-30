@@ -6,6 +6,7 @@ appId: app.roadlesstravelled
 - runFlow: clear.yaml
 - runFlow: { when: { notVisible: { id: 'home-map' } }, commands: [{ tapOn: { id: 'tab-home' } }] }
 - extendedWaitUntil: { visible: { id: 'home-map' }, timeout: 30000 }
+- assertVisible: 'Photo of the week.*'
 - takeScreenshot: 16-home
 # the map, then another tab, then Home
 - tapOn: { id: 'home-map' }

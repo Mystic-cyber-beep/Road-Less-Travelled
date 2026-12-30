@@ -1,35 +1,29 @@
 import { Ionicons } from '@expo/vector-icons';
+import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
-import React from 'react';
+import React, { useState } from 'react';
 import { Linking, Pressable, View, useWindowDimensions } from 'react-native';
-import { Image } from 'expo-image';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { LonLat } from '../core/geo';
-import { PLACE_KINDS, Place, placeLabel, whyGo } from '../core/places';
-import { fmtKm, useTheme } from '../theme';
+import { PAPER } from '../core/bigType';
+import { Place, PlaceKind } from '../core/places';
+import { Spotlight, whereLine } from '../core/spotlight';
+import { directionsTo } from '../services/placeActions';
+import { useTheme } from '../theme';
 import { BrandLockup } from './brand';
-import { PlacePhoto } from './PlacePhoto';
-import { BigTitle, Button, T } from './ui';
 import { usePanelBottom } from './tabBar';
+import { Avatar, Button, T } from './ui';
 
-export interface HomeHero {
-  place: Place & { distance?: number };
-  /** e.g. "Photo of the week", "Nearby", "Featured" (said by a screen reader) */
-  label: string;
-  /** shown under the place name instead of its kind, e.g. "Fleurieu Peninsula" */
-  sub?: string;
-  /** a chosen photo (Photo of the week) instead of the place's own lead photo */
-  photo?: { source: number | { uri: string }; credit: string; link?: string };
-}
+const WHITE = '#FFFFFF';
+/** The place in a featured photo, for its page and for the way there. */
+export const spotlightPlace = (s: Spotlight): Place => ({ id: s.place.id, name: s.place.name, kind: s.place.kind as PlaceKind, lonlat: s.place.lonlat, source: 'osm', info: {} });
 
 /**
- * Home does one thing: a real place, filling the whole screen, and one button to the map, where recording, wandering
- * and your numbers are. Ideas for outings live in Discover.
+ * Home: the photo of the week, filling the screen, with where it is and who took it, and one big button to the map,
+ * where recording, wandering and your numbers are. Press the photo to read about the place.
  */
-export function AdventureHome({ hero, here, autoLine, onOpenMap, onPlace }: {
-  hero: HomeHero | null;
-  here: LonLat | null;
+export function AdventureHome({ photo, autoLine, onOpenMap, onPlace }: {
+  photo: Spotlight | null;
   autoLine: { label: string; warn: boolean };
   onOpenMap: () => void;
   onPlace: (p: Place) => void;
@@ -37,56 +31,71 @@ export function AdventureHome({ hero, here, autoLine, onOpenMap, onPlace }: {
   const t = useTheme();
   const bottom = usePanelBottom();
   const insets = useSafeAreaInsets();
-  const { width, height, fontScale } = useWindowDimensions();
+  const { width, height } = useWindowDimensions();
   const h = height - bottom;
-  // the photo's credit line, which grows with the text size: the button always sits clear above it
-  const creditH = hero ? 10 + Math.ceil(16 * Math.min(fontScale, 1.5)) : 0;
-  const line = hero ? [hero.sub ?? PLACE_KINDS[hero.place.kind].label, hero.place.distance != null && here ? `${fmtKm(hero.place.distance)} away` : null].filter(Boolean).join(', ')
-    : 'Real places worth the detour, near you or wherever you’re headed.';
-
-  const shade = <LinearGradient pointerEvents="none" colors={['rgba(0,0,0,0.5)', 'rgba(0,0,0,0)', 'rgba(0,0,0,0.06)', 'rgba(0,0,0,0.82)']} locations={[0, 0.24, 0.45, 0.94]}
-    style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 }} />;
+  const [wordsH, setWordsH] = useState(220);
+  const place = photo ? spotlightPlace(photo) : null;
+  const member = photo?.kind === 'member', by = photo ? (member ? photo.sharedBy ?? photo.author : photo.author) : '';
+  // a member's own photo needs no licence; one of ours keeps its licence and where it came from, in small print
+  const licence = photo && (!member || photo.author !== photo.sharedBy) ? (member ? `${photo.author}, ${photo.licence}` : `${photo.licence}, Wikimedia Commons`) : null;
 
   return (
     <View style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, backgroundColor: t.header, zIndex: 50, elevation: 50 }}>
       <View style={{ height: h, overflow: 'hidden' }}>
-        {hero?.photo ? (
-          <Pressable onPress={() => onPlace(hero.place)} accessibilityRole="button" accessibilityLabel={`Photo of ${placeLabel(hero.place)}`}>
-            <Image source={hero.photo.source} style={{ width, height: h }} contentFit="cover" transition={200} />
+        {photo && place ? (
+          <Pressable onPress={() => onPlace(place)} accessibilityRole="button" accessibilityLabel={`Photo of the week: ${whereLine(photo.place)}. Opens the place`}>
+            <Image source={photo.asset ?? { uri: photo.uri! }} style={{ width, height: h }} contentFit="cover" cachePolicy="disk" transition={200} />
           </Pressable>
-        ) : hero ? <PlacePhoto place={hero.place} width={width} height={h} noCount bareCredit shade={shade} onPress={() => onPlace(hero.place)} /> : null}
-        {hero?.photo ? shade : null}
+        ) : null}
+        <LinearGradient pointerEvents="none" colors={['rgba(0,0,0,0.5)', 'rgba(0,0,0,0)']} style={{ position: 'absolute', left: 0, right: 0, top: 0, height: Math.max(130, h * 0.22) }} />
+        {/* as tall as the words need, so they can be read on any photo however big the text is */}
+        <LinearGradient pointerEvents="none" colors={['rgba(0,0,0,0)', 'rgba(0,0,0,0.55)', 'rgba(0,0,0,0.82)']} locations={[0, 0.34, 1]} style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: Math.min(h, wordsH + 16 + 110) }} />
 
         <View pointerEvents="box-none" style={{ position: 'absolute', left: 20, right: 12, top: insets.top + 12, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-          <BrandLockup color="#FFFFFF" size={36} />
+          <BrandLockup color={WHITE} size={36} />
           <Pressable onPress={() => router.dismissTo('/profile')} accessibilityRole="button" accessibilityLabel="Menu and settings"
             style={{ width: 48, height: 48, alignItems: 'center', justifyContent: 'center' }}>
-            <Ionicons name="menu" size={30} color="#FFFFFF" />
+            <Ionicons name="menu" size={30} color={WHITE} />
           </Pressable>
         </View>
         {/* only when something needs doing: how it is going otherwise is under More on the map, and in Profile */}
         {autoLine.warn ? (
           <Pressable onPress={() => router.push('/auto-recording')} accessibilityRole="button"
-            style={{ position: 'absolute', left: 20, top: insets.top + 68, minHeight: 48, borderRadius: 14, paddingHorizontal: 14, paddingVertical: 6, backgroundColor: '#FFF3DF', flexDirection: 'row', alignItems: 'center', gap: 8, maxWidth: width - 40 }}>
+            style={{ position: 'absolute', left: 20, top: insets.top + 68, minHeight: 48, borderRadius: 14, paddingHorizontal: 14, paddingVertical: 6, backgroundColor: PAPER.bg, flexDirection: 'row', alignItems: 'center', gap: 8, maxWidth: width - 40 }}>
             <Ionicons name="alert-circle" size={20} color="#B3261E" />
-            <T cap={1.5} style={{ color: '#16211D', fontWeight: '700', flexShrink: 1 }}>{autoLine.label}</T>
+            <T cap={1.5} style={{ color: PAPER.ink, fontWeight: '700', flexShrink: 1 }}>{autoLine.label}</T>
           </Pressable>
         ) : null}
 
-        <View pointerEvents="box-none" style={{ position: 'absolute', left: 20, right: 20, bottom: creditH + 12, gap: 18 }}>
-          <Pressable disabled={!hero} onPress={() => hero && onPlace(hero.place)} accessibilityRole="button"
-            accessibilityLabel={hero ? `${hero.label}: ${placeLabel(hero.place)}. ${line}. ${whyGo(hero.place)}` : 'See what’s out there'}>
-            <BigTitle max={74} color="#FFFFFF">{hero ? placeLabel(hero.place) : 'See what’s out there'}</BigTitle>
-            <T cap={1.5} style={{ color: '#FFFFFF', fontSize: 17, lineHeight: 23, fontWeight: '700' }} numberOfLines={3}>{line}</T>
-          </Pressable>
-          <Button testID="home-map" title="Explore" kind="paper" size="lg" onPress={onOpenMap} />
+        <View pointerEvents="box-none" onLayout={(e) => setWordsH(e.nativeEvent.layout.height)} style={{ position: 'absolute', left: 20, right: 20, bottom: 16 }}>
+          {photo && place ? (
+            <>
+              <Pressable onPress={() => onPlace(place)} accessible={false}>
+                <T cap={1.5} style={{ color: '#FFD98A', fontSize: 15, lineHeight: 20, fontWeight: '800' }}>Photo of the week</T>
+                <T cap={1.5} style={{ color: WHITE, fontSize: 19, lineHeight: 25, fontWeight: '800', marginTop: 1 }}>{whereLine(photo.place).replace(/, (\S{2,3})$/, ',\u00A0$1')}</T>
+              </Pressable>
+              <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', justifyContent: 'space-between', columnGap: 12, marginBottom: 12 }}>
+                <Pressable disabled={!photo.link} onPress={() => photo.link && Linking.openURL(photo.link)} accessibilityRole={photo.link ? 'link' : undefined}
+                  accessibilityLabel={`Photo by ${by}${licence ? `. ${licence}` : ''}${photo.link ? '. Opens the photo’s own page' : ''}`}
+                  style={{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 52, flexShrink: 1 }}>
+                  {/* only somebody in the app has a picture here: a photographer from outside gets a camera, never a made-up face */}
+                  {member ? <Avatar name={by} color={PAPER.bg} size={38} />
+                    : <View style={{ width: 38, height: 38, borderRadius: 19, backgroundColor: PAPER.bg, alignItems: 'center', justifyContent: 'center' }}><Ionicons name="camera" size={20} color={PAPER.ink} /></View>}
+                  <View style={{ flexShrink: 1 }}>
+                    <T cap={1.5} numberOfLines={2} style={{ color: WHITE, fontSize: 15, lineHeight: 19, fontWeight: '700' }}>{`Photo by ${by}`}</T>
+                    {licence ? <T cap={1.5} numberOfLines={2} style={{ color: WHITE, fontSize: 12, lineHeight: 16 }}>{licence}</T> : null}
+                  </View>
+                </Pressable>
+                <Pressable onPress={() => directionsTo(place)} accessibilityRole="button" accessibilityLabel="Take me there"
+                  style={({ pressed }) => [{ minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: 6 }, pressed && { opacity: 0.6 }]}>
+                  <Ionicons name="navigate" size={16} color={WHITE} />
+                  <T cap={1.5} style={{ color: WHITE, fontSize: 15, lineHeight: 20, fontWeight: '800' }}>Take me there</T>
+                </Pressable>
+              </View>
+            </>
+          ) : null}
+          <Button testID="home-map" title="Open my map" kind="paper" size="xl" icon="map" onPress={onOpenMap} />
         </View>
-        {hero?.photo ? (
-          <Pressable onPress={() => hero.photo?.link && Linking.openURL(hero.photo.link)} accessibilityRole="link" hitSlop={{ bottom: 6, top: 6 }}
-            style={{ position: 'absolute', left: 20, right: 20, bottom: 6 }}>
-            <T style={{ color: '#FFFFFF', fontSize: 12, lineHeight: 16 }} cap={1.5} numberOfLines={1}>{hero.photo.credit}</T>
-          </Pressable>
-        ) : null}
       </View>
     </View>
   );

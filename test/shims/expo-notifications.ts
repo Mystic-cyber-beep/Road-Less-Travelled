@@ -17,3 +17,4 @@ export const getPresentedNotificationsAsync = async () => g.__notifications.map(
 /** Channels a phone already has: tests set g.__channels. */
 export const getNotificationChannelAsync = async (id: string) => g.__channels?.[id] ?? null;
 export const deleteNotificationChannelAsync = async (id: string) => { delete g.__channels?.[id]; };
+export const cancelScheduledNotificationAsync = dismissNotificationAsync;

@@ -51,7 +51,7 @@ for (const f of walk(FLOWS, (n) => n.endsWith('.yaml'))) yaml.loadAll(fs.readFil
 
 /** Words that belong to the phone, or to nothing on purpose. */
 const NOT_OURS = [/^OK$/i, /^Open( in)?$/, /^dismiss popup$/, /^isn.t responding$/, /^Wait$/, /^nothing$/, /^a wait with the screen off$/, /^Back to the map should have left that screen$/,
-  /^Open Convoy$/, /^a month$/]; // the last two are put together as the app runs;
+  /^Open Convoy$/, /^a month$/, /^Close the (photo|video)$/]; // these last are put together as the app runs
 
 test('the walkthroughs were read', () => { expect(looks.length).toBeGreaterThan(200); expect(ids.length).toBeGreaterThan(15); });
 

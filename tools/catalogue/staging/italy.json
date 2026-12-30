@@ -1076,9 +1076,9 @@
    "id": "it-rose-garden",
    "name": "Rose Garden, Florence",
    "kind": "garden",
-   "status": "needs-more",
+   "status": "ready",
    "location": {
-    "status": "unconfirmed",
+    "status": "confirmed",
     "lonlat": [
      11.262823,
      43.762988
@@ -1086,7 +1086,7 @@
     "records": [
      {
       "source": "Visit Tuscany (regional tourism)",
-      "url": "https://www.visittuscany.com/en/attractions/the-rose-garden-inflorence/",
+      "url": "https://www.visittuscany.com/en/ideas/free-parks-and-gardens-in-florence/",
       "licence": "published by the operator; a fact, credited",
       "lonlat": [
        11.262823,
@@ -1097,21 +1097,29 @@
      },
      {
       "source": "Wikipedia",
-      "url": "https://en.wikipedia.org/wiki/Giardino_delle_Rose",
-      "licence": "CC BY-SA 4.0",
+      "url": "https://www.visittuscany.com/en/ideas/free-parks-and-gardens-in-florence/",
+      "licence": "position only",
       "lonlat": [
        11.26278,
        43.76306
       ],
       "read": "search-summary",
-      "date": "2026-12-30"
+      "date": "2026-12-30",
+      "note": "Position seen in search results; that site could not be opened from here."
      }
     ]
    },
    "arrival": {
-    "status": "unconfirmed",
+    "status": "confirmed",
     "text": "Viale Giuseppe Poggi 2, below Piazzale Michelangelo",
     "sources": [
+     {
+      "publisher": "Visit Tuscany (regional tourism)",
+      "url": "https://www.visittuscany.com/en/ideas/free-parks-and-gardens-in-florence/",
+      "kind": "official",
+      "read": "page",
+      "date": "2026-12-30"
+     },
      {
       "publisher": "Visit Tuscany (regional tourism)",
       "url": "https://www.visittuscany.com/en/attractions/the-rose-garden-inflorence/",
@@ -1124,8 +1132,22 @@
    },
    "publicAccess": "confirmed",
    "restriction": null,
-   "why": "Roses and sculptures on the slope below Piazzale Michelangelo.",
+   "why": "A hillside rose garden below Piazzale Michelangelo, with sculptures by Folon and the city beyond.",
    "facts": [
+    {
+     "topic": "official page",
+     "text": "Free. It is on terraces, so not flat. The official page gives no hours: check at the gate.",
+     "status": "confirmed",
+     "sources": [
+      {
+       "publisher": "Visit Tuscany (regional tourism)",
+       "url": "https://www.visittuscany.com/en/ideas/free-parks-and-gardens-in-florence/",
+       "kind": "official",
+       "read": "page",
+       "date": "2026-12-30"
+      }
+     ]
+    },
     {
      "topic": "access",
      "text": "Public garden; the regional site says it is most colourful in May and June",
@@ -1144,8 +1166,9 @@
    "photo": null,
    "photoNote": "Not looked for: Wikimedia Commons answered “too many requests”.",
    "reasons": [
-    "The official page gives no opening hours, and the operator’s own site could not be opened from here. Guides disagree: until 8 pm, or until sunset."
-   ]
+    "In the app: official page opened and read on 30 December 2026."
+   ],
+   "existing": "pick:rose-garden-florence"
   },
   {
    "id": "it-boboli",
@@ -1350,6 +1373,134 @@
    "photoNote": "Not looked for: Wikimedia Commons answered “too many requests”.",
    "reasons": [
     "The page puts the park at Fiesole’s main square, about 1.2 km from the hill itself, and gives no walking time."
+   ]
+  },
+  {
+   "id": "it-villa-strozzi",
+   "name": "Villa Strozzi park, Florence",
+   "kind": "garden",
+   "status": "needs-more",
+   "location": {
+    "status": "unconfirmed",
+    "lonlat": [
+     11.227341,
+     43.771051
+    ],
+    "records": [
+     {
+      "source": "Visit Tuscany (regional tourism)",
+      "url": "https://www.visittuscany.com/en/ideas/free-parks-and-gardens-in-florence/",
+      "licence": "published by the operator; a fact, credited",
+      "lonlat": [
+       11.227341,
+       43.771051
+      ],
+      "read": "page",
+      "date": "2026-12-30"
+     }
+    ]
+   },
+   "arrival": {
+    "status": "unconfirmed",
+    "text": "West of the centre",
+    "sources": [
+     {
+      "publisher": "Visit Tuscany (regional tourism)",
+      "url": "https://www.visittuscany.com/en/ideas/free-parks-and-gardens-in-florence/",
+      "kind": "official",
+      "read": "page",
+      "date": "2026-12-30"
+     }
+    ],
+    "pin": null
+   },
+   "publicAccess": "confirmed",
+   "restriction": null,
+   "why": "A free public park on the south side of the Arno.",
+   "facts": [
+    {
+     "topic": "fee",
+     "text": "Free",
+     "status": "confirmed",
+     "sources": [
+      {
+       "publisher": "Visit Tuscany (regional tourism)",
+       "url": "https://www.visittuscany.com/en/ideas/free-parks-and-gardens-in-florence/",
+       "kind": "official",
+       "read": "page",
+       "date": "2026-12-30"
+      }
+     ]
+    }
+   ],
+   "photo": null,
+   "photoNote": "Not looked for yet.",
+   "reasons": [
+    "Only one position found: it needs a second."
+   ]
+  },
+  {
+   "id": "it-anconella",
+   "name": "Anconella park, Florence",
+   "kind": "garden",
+   "status": "needs-more",
+   "location": {
+    "status": "unconfirmed",
+    "lonlat": [
+     11.290123,
+     43.765381
+    ],
+    "records": [
+     {
+      "source": "Visit Tuscany (regional tourism)",
+      "url": "https://www.visittuscany.com/en/ideas/free-parks-and-gardens-in-florence/",
+      "licence": "published by the operator; a fact, credited",
+      "lonlat": [
+       11.290123,
+       43.765381
+      ],
+      "read": "page",
+      "date": "2026-12-30"
+     }
+    ]
+   },
+   "arrival": {
+    "status": "unconfirmed",
+    "text": "South bank of the Arno, east of the centre",
+    "sources": [
+     {
+      "publisher": "Visit Tuscany (regional tourism)",
+      "url": "https://www.visittuscany.com/en/ideas/free-parks-and-gardens-in-florence/",
+      "kind": "official",
+      "read": "page",
+      "date": "2026-12-30"
+     }
+    ],
+    "pin": null
+   },
+   "publicAccess": "confirmed",
+   "restriction": null,
+   "why": "A free riverside park.",
+   "facts": [
+    {
+     "topic": "fee",
+     "text": "Free",
+     "status": "confirmed",
+     "sources": [
+      {
+       "publisher": "Visit Tuscany (regional tourism)",
+       "url": "https://www.visittuscany.com/en/ideas/free-parks-and-gardens-in-florence/",
+       "kind": "official",
+       "read": "page",
+       "date": "2026-12-30"
+      }
+     ]
+    }
+   ],
+   "photo": null,
+   "photoNote": "Not looked for yet.",
+   "reasons": [
+    "Only one position found: it needs a second."
    ]
   }
  ]

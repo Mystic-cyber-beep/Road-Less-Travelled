@@ -10,6 +10,7 @@ import { scenicPlaces } from '../services/outings';
 import { hasKnownPhoto } from '../services/placeGallery';
 import { useWanderer } from '../services/wanderer';
 import { radius, useTheme } from '../theme';
+import { CloserCard } from './CloserCard';
 import { PlacePhoto } from './PlacePhoto';
 import { useTabClearance } from './tabBar';
 import { Button, Row, T } from './ui';
@@ -40,12 +41,13 @@ export function DiscoverChoices({ origin, open, onOpen, onSave }: { origin: LonL
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [at]);
   const choices = [
-    { title: 'Find somewhere nearby', sub: 'An hour, two hours or half a day', icon: 'diamond', to: '/gem-nearby' },
+    { title: 'How long have you got?', sub: 'What truly fits from here, and gets you back on time', icon: 'hourglass', to: '/how-long' },
     { title: 'Scenic drives', sub: 'Roads worth driving for their own sake', icon: 'car-sport', to: '/scenic-drives' },
     { title: 'Plan an outing', sub: wanderer ? 'A whole day with stops, made for you' : 'A whole day with stops · part of Wanderer', icon: 'time', to: '/plan' },
   ] as const;
   return (
     <View style={{ marginHorizontal: 16, marginTop: 12, gap: 12 }}>
+      <CloserCard origin={origin} />
       {choices.map((c, i) => (
         <Pressable key={c.to} testID={`discover${c.to}`} onPress={() => router.push(c.to)} accessibilityRole="button" accessibilityLabel={c.title} accessibilityHint={c.sub}
           onLayout={(e) => { const n = Math.ceil(e.nativeEvent.layout.height); if (n !== (tall[i] ?? h)) setTall((v) => { const x = [...v]; x[i] = n; return x; }); }}

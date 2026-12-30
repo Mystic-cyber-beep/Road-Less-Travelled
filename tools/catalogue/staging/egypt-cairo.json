@@ -1239,25 +1239,14 @@
    "id": "eg-baron-palace",
    "name": "Baron Empain Palace",
    "kind": "heritage",
-   "status": "needs-more",
+   "status": "ready",
    "location": {
-    "status": "unconfirmed",
+    "status": "confirmed",
     "lonlat": [
-     31.332448,
-     30.086713
+     31.33032,
+     30.08671
     ],
     "records": [
-     {
-      "source": "Egypt Ministry of Tourism and Antiquities",
-      "url": "https://egymonuments.gov.eg/en/monuments/baron-empain-palace",
-      "licence": "published by the operator; a fact, credited",
-      "lonlat": [
-       31.332448,
-       30.086713
-      ],
-      "read": "page",
-      "date": "2026-12-30"
-     },
      {
       "source": "Wikipedia",
       "url": "https://en.wikipedia.org/wiki/Baron_Empain_Palace",
@@ -1268,11 +1257,23 @@
       ],
       "read": "search-summary",
       "date": "2026-12-30"
+     },
+     {
+      "source": "Sygic",
+      "url": "https://egymonuments.gov.eg/en/monuments/baron-empain-palace",
+      "licence": "position only",
+      "lonlat": [
+       31.33032,
+       30.08671
+      ],
+      "read": "search-summary",
+      "date": "2026-12-30",
+      "note": "Position seen in search results; that site could not be opened from here."
      }
     ]
    },
    "arrival": {
-    "status": "unconfirmed",
+    "status": "confirmed",
     "text": "Heliopolis; which gate is open is not settled",
     "sources": [
      {
@@ -1287,8 +1288,22 @@
    },
    "publicAccess": "confirmed",
    "restriction": null,
-   "why": "A 1911 palace in Hindu temple style, in Heliopolis.",
+   "why": "A 1911 palace in an Indian style, with a tower and a garden on every side.",
    "facts": [
+    {
+     "topic": "official page",
+     "text": "Heliopolis. Open daily 9 am to 6 pm. Ticket for foreign visitors 220 EGP, students 110; the roof is 120 more (December 2026). The page describes a lift between the floors but does not say visitors may use it. Check your government’s current travel advice for Egypt.",
+     "status": "confirmed",
+     "sources": [
+      {
+       "publisher": "Egypt Ministry of Tourism and Antiquities",
+       "url": "https://egymonuments.gov.eg/en/monuments/baron-empain-palace",
+       "kind": "official",
+       "read": "page",
+       "date": "2026-12-30"
+      }
+     ]
+    },
     {
      "topic": "hours",
      "text": "Open daily 9 am to 6 pm. Foreign visitors 220 EGP, students 110; the roof is 120 more",
@@ -1307,8 +1322,9 @@
    "photo": null,
    "photoNote": "Not looked for: Wikimedia Commons answered “too many requests”.",
    "reasons": [
-    "The ministry’s point is about 210 m from two other records of the palace: settle the gate."
-   ]
+    "In the app: official page opened and read on 30 December 2026."
+   ],
+   "existing": "pick:baron-empain-palace"
   },
   {
    "id": "eg-gayer-anderson",

@@ -1,14 +1,17 @@
 import * as FileSystem from 'expo-file-system/legacy';
 import { useEffect, useState } from 'react';
+import { Alert } from 'react-native';
 import { driveTime } from '../core/driveTime';
 import { LonLat, decodePolyline } from '../core/geo';
 import type { Board } from '../core/pins';
+import { ClipFacts, clipFacts, clipWarning, mediaWords } from '../core/tripVideo';
 import { Purpose, isPurpose } from '../core/purpose';
-import { Media, Mode, Spot, StoryLeg, StoryStop, TrackPoint, findStops, goodPoints, isMode, notKept, recordedMode, takenFrom } from '../core/tripStory';
+import { LegPart, Media, Mode, Spot, StoryLeg, StoryStop, TrackPoint, findStops, goodPoints, isMode, notKept, recordedMode, takenFrom } from '../core/tripStory';
 import { dayAt, dayLabel, isZone, phoneZone, toUtc } from '../core/tripTime';
 import { deviceLocale } from '../core/units';
 import { getDb, inTransaction, uuid } from '../data/db';
-import { bumpData, store, useApp } from '../state/store';
+import { bumpData, store, toast, useApp } from '../state/store';
+import { canPlayVideos, clipStill } from './videoPlayer';
 
 /**
  * Trip stories (on this phone, private): a named board plus what happened on it. A trip only ever
@@ -16,8 +19,8 @@ import { bumpData, store, useApp } from '../state/store';
  * correction ("I was the passenger") belongs to the story, not to the journey.
  *
  * Additive tables, made on first use, like My Pins: nothing that exists is altered. Times are UTC with
- * the time zone they are shown in. Photos are the person's own picked files; a story holds only their
- * file names, and backup files don't contain the pictures themselves.
+ * the time zone they are shown in. Photos and videos are the person's own picked files; a story holds only
+ * their file names, and backup files don't contain the pictures or videos themselves. Nothing here is uploaded.
  */
 const SCHEMA = `
   CREATE TABLE IF NOT EXISTS trip_stories (
@@ -95,24 +98,25 @@ export async function setTrip(boardId: string, p: Partial<Omit<TripInfo, 'boardI
   await (await db()).runAsync('UPDATE trip_stories SET tz = ?, stop_min = ?, started_at = ?, finished_at = ? WHERE board_id = ?', n.tz, n.stopMin, n.startedAt, n.finishedAt, boardId);
   await touch(boardId);
 }
-export interface TripRow { board: Board; info: TripInfo; journeys: number; photos: number }
+export interface TripRow { board: Board; info: TripInfo; journeys: number; /** "2 photos, 1 video" */ media: string }
 /** Trips, the most recently changed first, with how much is in each. */
 export async function listTrips(): Promise<TripRow[]> {
   const d = await db(), bs = await boards();
   const rows = await d.getAllAsync<any>(`SELECT s.*, (SELECT COUNT(*) FROM trip_events e WHERE e.board_id = s.board_id AND e.type = 'journey') AS journeys,
-    (SELECT COUNT(*) FROM trip_media m WHERE m.board_id = s.board_id) AS photos FROM trip_stories s ORDER BY s.updated_at DESC`);
-  return rows.flatMap((r) => { const board = bs.find((b) => b.id === r.board_id); return board ? [{ board, info: infoOf(r), journeys: r.journeys, photos: r.photos }] : []; });
+    (SELECT COUNT(*) FROM trip_media m WHERE m.board_id = s.board_id) AS photos,
+    (SELECT COUNT(*) FROM trip_media m WHERE m.board_id = s.board_id AND m.kind = 'video') AS videos FROM trip_stories s ORDER BY s.updated_at DESC`);
+  return rows.flatMap((r) => { const board = bs.find((b) => b.id === r.board_id); return board ? [{ board, info: infoOf(r), journeys: r.journeys, media: mediaWords(Array.from({ length: r.photos }, (_, i) => ({ kind: i < r.videos ? 'video' : 'photo' }))) }] : []; });
 }
 /** Remove the story from a board: its links, stops and the photo copies made for it. The board and every journey stay. */
 export async function deleteTrip(boardId: string): Promise<void> {
   const d = await db();
-  const files = await d.getAllAsync<{ file: string }>('SELECT file FROM trip_media WHERE board_id = ? AND owned = 1', boardId);
+  const files = await d.getAllAsync<Files>('SELECT file, poster FROM trip_media WHERE board_id = ? AND owned = 1', boardId);
   await inTransaction(async () => {
     await d.runAsync('DELETE FROM trip_media WHERE board_id = ?', boardId);
     await d.runAsync('DELETE FROM trip_events WHERE board_id = ?', boardId);
     await d.runAsync('DELETE FROM trip_stories WHERE board_id = ?', boardId);
   });
-  for (const f of files) await FileSystem.deleteAsync(uriOf(f.file), { idempotent: true }).catch(() => {});
+  for (const f of files) await dropFiles(f);
   bumpData();
 }
 
@@ -177,6 +181,18 @@ export async function removeEvent(eventId: string): Promise<void> {
   await touch(r.board_id);
 }
 
+/** Say how a stretch of a recorded journey was travelled, in this story only. Nothing here is ever guessed. */
+export async function savePart(boardId: string, journeyId: string, p: Omit<LegPart, 'id'>): Promise<string | null> {
+  if (!(p.end > p.start) || !isMode(p.mode)) return null;
+  const d = await db(), now = Date.now(), id = uuid();
+  await d.runAsync("INSERT INTO trip_events (id, board_id, type, ord, journey_id, source, mode, role, title, starts_at, ends_at, created_at, updated_at) VALUES (?, ?, 'part', ?, ?, 'manual', ?, ?, ?, ?, ?, ?, ?)",
+    id, boardId, await nextOrd(boardId), journeyId, p.mode, p.role, p.title?.trim() || null, p.start, p.end, now, now);
+  await touch(boardId);
+  return id;
+}
+const partsOf = (rows: any[], journeyId: string): LegPart[] => rows.filter((r) => r.type === 'part' && r.journey_id === journeyId && isMode(r.mode) && r.starts_at < r.ends_at)
+  .map((r) => ({ id: r.id, start: r.starts_at, end: r.ends_at, mode: r.mode, role: r.role === 'driver' ? 'driver' : 'passenger', title: r.title }));
+
 // ───────────────────────── stops
 export interface StopEdit { name?: string | null; note?: string | null; start?: number | null; end?: number | null; tz?: string; lonlat?: LonLat | null; hidden?: boolean; ord?: number }
 /** Keep, change or hide a stop. One only found so far becomes a row of the story; the recording is not touched. */
@@ -207,18 +223,52 @@ export async function splitStop(boardId: string, s: TripStop, when: number): Pro
   return saveStop(boardId, { ...s, kept: false, name: null, note: null, media: [] }, { start: when, end: s.end });
 }
 
-// ───────────────────────── photos
+// ───────────────────────── photos and videos
 /** Only the file's name is stored: an iPhone moves the app's folder at every update. */
 const uriOf = (file: string) => `${FileSystem.documentDirectory}photos/${file}`;
 const fileOf = (uri: string) => uri.split('/').pop() ?? uri;
-export interface Picked { uri: string; exif?: Record<string, unknown> | null; width?: number; height?: number }
+export interface Picked { uri: string; kind?: 'photo' | 'video'; exif?: Record<string, unknown> | null; width?: number; height?: number; durationMs?: number | null }
+interface Files { file: string; poster?: string | null }
+const dropFile = (uri: string) => FileSystem.deleteAsync(uri, { idempotent: true }).catch(() => {});
+/** The story's own copy, and the still made from it. */
+const dropFiles = async (f: Files) => { for (const x of [f.file, f.poster]) if (x) await dropFile(uriOf(x)); };
+
+/** What a video's own header says. Never throws: a file nobody can read just says nothing. */
+async function factsOf(uri: string): Promise<ClipFacts> {
+  let h: { offset: number | null; size: number | null; readBytes(n: number): Promise<Uint8Array>; close(): void } | null = null;
+  try {
+    const { File, FileMode } = require('expo-file-system') as typeof import('expo-file-system'), open = (h = new File(uri).open(FileMode.ReadOnly));
+    return await clipFacts(async (at, n) => { open.offset = at; return open.readBytes(n); }, open.size ?? 0);
+  } catch { return { takenAt: null, durationMs: null }; } finally { try { h?.close(); } catch {} }
+}
+const bytesOf = async (uri: string): Promise<number> => { const i = await FileSystem.getInfoAsync(uri).catch(() => null); return i?.exists ? (i as { size?: number }).size ?? 0 : 0; };
+/** The chooser already made a copy for the app: that one is kept, at full size, so it doesn't take the space twice. */
+async function keepClip(uri: string): Promise<string> {
+  const ext = /\.(mp4|mov|m4v|webm|3gp|mkv)$/i.exec(uri.split('?')[0])?.[1].toLowerCase() ?? 'mp4', to = uriOf(`${uuid()}.${ext}`);
+  await FileSystem.makeDirectoryAsync(uriOf(''), { intermediates: true }).catch(() => {});
+  try { await FileSystem.moveAsync({ from: uri, to }); } catch {
+    try { await FileSystem.copyAsync({ from: uri, to }); await dropFile(uri); } catch (e) { await dropFile(to); throw e; } // no half a video
+  }
+  return to;
+}
 /**
- * The photos somebody chose, copied (made smaller) into the app's own folder. `imported_at` is now;
- * `taken_at` only what the picture itself says. A photo's place is not read.
+ * The photos and videos somebody chose, in the app's own folder: photos made smaller, videos as they are. `imported_at`
+ * is now; `taken_at` only what the picture or video itself says. Where it was taken is not read.
  */
 export async function addPhotos(boardId: string, stopId: string | null, picks: Picked[], tz: string): Promise<string[]> {
   const d = await db(), { keepPhoto } = require('./discoveries') as typeof import('./discoveries'), ids: string[] = [];
   for (const p of picks) {
+    if (p.kind === 'video') {
+      const file = await keepClip(p.uri), facts = await factsOf(file), ms = p.durationMs || facts.durationMs, still = await clipStill(file, ms);
+      const poster = still ? (await keepPhoto(still).catch(() => null))?.local ?? null : null, id = uuid(), now = Date.now();
+      if (still) await dropFile(still);
+      try {
+        await d.runAsync('INSERT INTO trip_media (id, board_id, event_id, kind, file, owned, imported_at, taken_at, zone_assumed, duration_ms, poster, width, height, ord) VALUES (?, ?, ?, ?, ?, 1, ?, ?, 0, ?, ?, ?, ?, ?)',
+          id, boardId, stopId, 'video', fileOf(file), now, facts.takenAt, ms ?? null, poster ? fileOf(poster) : null, p.width || null, p.height || null, now + ids.length);
+      } catch (e) { await dropFiles({ file: fileOf(file), poster: poster ? fileOf(poster) : null }); throw e; }
+      ids.push(id);
+      continue;
+    }
     const kept = await keepPhoto(p.uri);
     if (!kept.local) continue;
     const taken = takenFrom(p.exif, tz), id = uuid(), now = Date.now();
@@ -229,12 +279,30 @@ export async function addPhotos(boardId: string, stopId: string | null, picks: P
   await touch(boardId);
   return ids;
 }
-/** Photos picked in the phone's own chooser. The app never sees the rest of the library, so it asks for no permission. */
-export async function pickPhotos(boardId: string, stopId: string | null, tz: string): Promise<number> {
-  const P = require('expo-image-picker') as typeof import('expo-image-picker');
-  const r = await P.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 0.9, allowsMultipleSelection: true, selectionLimit: 20, exif: true });
-  if (r.canceled || !r.assets?.length) return 0;
-  return (await addPhotos(boardId, stopId, r.assets.map((a) => ({ uri: a.uri, exif: a.exif, width: a.width, height: a.height })), tz)).length;
+const askKeep = (text: string) => new Promise<boolean>((ok) => Alert.alert('Keep this video in the trip?', text, [{ text: 'Leave it out', style: 'cancel', onPress: () => ok(false) }, { text: 'Keep it', onPress: () => ok(true) }], { onDismiss: () => ok(false) }));
+/**
+ * Photos, and videos where this build can play them, picked in the phone's own chooser. The app never sees the rest of
+ * the library, so it asks for no permission. Returns what was added; says so when something couldn't be.
+ */
+export async function pickPhotos(boardId: string, stopId: string | null, tz: string): Promise<string[]> {
+  const P = require('expo-image-picker') as typeof import('expo-image-picker'), ids: string[] = [];
+  let failed = 0;
+  try {
+    const r = await P.launchImageLibraryAsync({ mediaTypes: canPlayVideos() ? ['images', 'videos'] : ['images'], quality: 0.9, allowsMultipleSelection: true, selectionLimit: 20, exif: true,
+      preferredAssetRepresentationMode: P.UIImagePickerPreferredAssetRepresentationMode?.Current }); // an iPhone would otherwise convert each video first
+    if (r.canceled || !r.assets?.length) return ids;
+    for (const a of r.assets) {
+      const video = a.type === 'video';
+      if (video) {
+        const free = await FileSystem.getFreeDiskStorageAsync().catch(() => null), text = clipWarning({ bytes: a.fileSize ?? (await bytesOf(a.uri)), ms: a.duration ?? null, free });
+        if (text && !(await askKeep(text))) { await dropFile(a.uri); continue; }
+      }
+      try { ids.push(...(await addPhotos(boardId, stopId, [{ uri: a.uri, kind: video ? 'video' : 'photo', exif: a.exif, width: a.width, height: a.height, durationMs: a.duration }], tz))); }
+      catch { failed++; if (video) await dropFile(a.uri); }
+    }
+  } catch { failed++; }
+  if (failed) toast(ids.length ? `${failed} of them couldn’t be added. There may not be enough room on this phone.` : 'That couldn’t be added. There may not be enough room on this phone, or it is still in the cloud.', 'alert-circle-outline');
+  return ids;
 }
 /** Photos already on a journey, shown in the story too. The journey keeps them: nothing is copied. */
 export async function addJourneyPhotos(boardId: string, stopId: string | null, journeyId: string): Promise<number> {
@@ -258,7 +326,7 @@ export async function removePhoto(id: string): Promise<void> {
   const d = await db(), r = await d.getFirstAsync<any>('SELECT * FROM trip_media WHERE id = ?', id);
   if (!r) return;
   await d.runAsync('DELETE FROM trip_media WHERE id = ?', id);
-  if (r.owned) await FileSystem.deleteAsync(uriOf(r.file), { idempotent: true }).catch(() => {});
+  if (r.owned) await dropFiles(r);
   await touch(r.board_id);
 }
 
@@ -269,8 +337,8 @@ const exists = async (uri: string) => (await FileSystem.getInfoAsync(uri).catch(
 async function mediaOf(boardId: string, rows: any[]): Promise<Map<string | null, Media[]>> {
   const media = new Map<string | null, Media[]>();
   for (const m of await (await db()).getAllAsync<any>('SELECT * FROM trip_media WHERE board_id = ? ORDER BY ord', boardId)) {
-    const uri = uriOf(m.file), key = rows.some((r) => r.id === m.event_id) ? (m.event_id as string) : null;
-    media.set(key, [...(media.get(key) ?? []), { id: m.id, kind: m.kind === 'video' ? 'video' : 'photo', uri, importedAt: m.imported_at, takenAt: m.taken_at, takenZoneAssumed: !!m.zone_assumed, caption: m.caption, durationMs: m.duration_ms, poster: m.poster, missing: !(await exists(uri)) }]);
+    const uri = uriOf(m.file), poster = m.poster ? uriOf(m.poster) : null, key = rows.some((r) => r.id === m.event_id) ? (m.event_id as string) : null;
+    media.set(key, [...(media.get(key) ?? []), { id: m.id, kind: m.kind === 'video' ? 'video' : 'photo', uri, importedAt: m.imported_at, takenAt: m.taken_at, takenZoneAssumed: !!m.zone_assumed, caption: m.caption, durationMs: m.duration_ms, poster: poster && (await exists(poster)) ? poster : null, missing: !(await exists(uri)) }]);
   }
   return media;
 }
@@ -297,7 +365,7 @@ export async function loadStory(boardId: string): Promise<TripStory | null> {
   const info = infoOf(t), rows = await d.getAllAsync<any>('SELECT * FROM trip_events WHERE board_id = ? ORDER BY ord', boardId), media = await mediaOf(boardId, rows);
   const zone = (z: any) => (isZone(z) ? z : info.tz);
   const kept = rows.filter((r) => r.type === 'stop').map((r) => stopOf(r, media, info.tz)), stops = [...kept], legs: TripLeg[] = [];
-  for (const r of rows.filter((x) => x.type !== 'stop')) {
+  for (const r of rows.filter((x) => x.type === 'leg' || x.type === 'journey')) {
     const base = { id: r.id as string, ord: r.ord as number, status: r.status === 'planned' ? 'planned' as const : 'completed' as const, startTz: zone(r.start_tz), endTz: zone(r.end_tz), note: r.note };
     if (r.type === 'leg') {
       const mode: Mode = isMode(r.mode) ? r.mode : 'car';
@@ -307,7 +375,7 @@ export async function loadStory(boardId: string): Promise<TripStory | null> {
     const j = await d.getFirstAsync<any>(`${JOURNEY} WHERE id = ?`, r.journey_id);
     if (!j) { legs.push({ ...base, source: 'recorded', mode: isMode(r.mode) ? r.mode : 'car', role: r.role === 'passenger' ? 'passenger' : 'driver', title: r.title ?? 'A deleted journey', start: null, end: null, points: [], meters: 0, movingMs: 0, journeyId: r.journey_id, missing: true, purpose: null }); continue; }
     const x = await recordedLeg(j, base, r, info.stopMin, kept);
-    legs.push(x.leg); stops.push(...x.found);
+    legs.push({ ...x.leg, parts: partsOf(rows, j.id) }); stops.push(...x.found);
   }
   return { board, info, legs, stops: inTime(stops), loose: media.get(null) ?? [] };
 }
@@ -342,14 +410,14 @@ export async function loadOuting(what: { journey: string } | { day: number }, wo
   const tz = phoneZone(), isDay = 'day' in what, count = js.filter((j) => j.purpose === 'work').length, name = isDay ? dayLabel(dayAt(what.day, tz), deviceLocale()) : js[0].title ?? (js[0].activity === 'walk' ? 'Walk' : 'Drive');
   const legs: TripLeg[] = [], stops: TripStop[] = [];
   for (const [i, j] of js.filter((x) => !isDay || work || x.purpose !== 'work').entries()) {
-    const own = journeyStory(j.id), rows = await d.getAllAsync<any>("SELECT * FROM trip_events WHERE board_id = ? AND type = 'stop' ORDER BY ord", own), media = await mediaOf(own, rows);
+    const own = journeyStory(j.id), all = await d.getAllAsync<any>("SELECT * FROM trip_events WHERE board_id = ? AND type IN ('stop', 'part') ORDER BY ord", own), rows = all.filter((r) => r.type === 'stop'), media = await mediaOf(own, rows);
     const kept = rows.map((r) => ({ ...stopOf(r, media, tz), journeyId: j.id as string }));
     const x = await recordedLeg(j, { id: j.id, ord: i, status: 'completed', startTz: tz, endTz: tz, note: null }, {}, 10, kept);
-    legs.push(x.leg); stops.push(...kept, ...x.found);
+    legs.push({ ...x.leg, parts: partsOf(all, j.id) }); stops.push(...kept, ...x.found);
     const used = new Set((await d.getAllAsync<{ file: string }>('SELECT file FROM trip_media WHERE board_id = ?', own)).map((m) => m.file));
     const rest = [...(media.get(null) ?? []), ...(await journeyPhotos(j.id, used))];
     // just after the end, so it comes before the next journey
-    if (rest.length) stops.push({ id: `photos:${j.id}`, ord: i + 0.5, start: j.ended_at + 1500, end: null, tz, lonlat: null, name: 'Photos from this journey', source: 'manual', journeyId: null, media: rest, kept: false });
+    if (rest.length) stops.push({ id: `photos:${j.id}`, ord: i + 0.5, start: j.ended_at + 1500, end: null, tz, lonlat: null, name: rest.some((m) => m.kind === 'video') ? 'Photos and videos from this journey' : 'Photos from this journey', source: 'manual', journeyId: null, media: rest, kept: false });
   }
   return { board: { id: isDay ? `day:${what.day}` : journeyStory(what.journey), name, startsAt: null, endsAt: null, region: null } as TripStory['board'], info: { boardId: '', tz, stopMin: 10, startedAt: null, finishedAt: null }, legs, stops: inTime(stops), loose: [],
     outing: isDay ? 'day' : 'journey', work: isDay && count ? { count, shown: work } : undefined };
@@ -375,7 +443,7 @@ export function useStory(id: string, work = false): { story: TripStory | null; r
 
 // ───────────────────────── backup
 export interface StoryRows { trips?: any[]; events?: any[]; media?: any[] }
-/** Every trip row for "Export all my data". The pictures themselves are not in it: only which one goes where. */
+/** Every trip row for "Export all my data". The pictures and videos themselves go in the .zip beside it, if they were asked for. */
 export async function exportStories(): Promise<StoryRows> {
   const d = await db();
   return { trips: await d.getAllAsync('SELECT * FROM trip_stories'), events: await d.getAllAsync('SELECT * FROM trip_events'), media: await d.getAllAsync('SELECT * FROM trip_media') };
@@ -383,15 +451,15 @@ export async function exportStories(): Promise<StoryRows> {
 const num = (v: any) => (typeof v === 'number' && Number.isFinite(v) ? v : null), str = (v: any) => (v == null ? null : String(v));
 /**
  * Put trips back, after their boards and journeys. Additive: a trip already on this phone is left exactly
- * as it is, but for photos it is missing that `came` in the same file. Photos whose files aren't on this phone are left out and counted.
+ * as it is, but for photos and videos it is missing that `came` in the same file. Photos and videos whose files aren't on this phone are left out and counted.
  */
-export async function restoreStories(x: StoryRows, boardFor: (id: string) => string | null, came: Set<string> = new Set()): Promise<{ trips: number; alreadyHere: number; photosMissing: number }> {
-  const d = await db(), s = { trips: 0, alreadyHere: 0, photosMissing: 0 }, now = Date.now();
+export async function restoreStories(x: StoryRows, boardFor: (id: string) => string | null, came: Set<string> = new Set()): Promise<{ trips: number; alreadyHere: number; photosMissing: number; videosMissing: number }> {
+  const d = await db(), s = { trips: 0, alreadyHere: 0, photosMissing: 0, videosMissing: 0 }, now = Date.now();
   const here = new Set<string>();
   for (const m of x.media ?? []) if (m?.id && typeof m.file === 'string' && (await exists(uriOf(fileOf(m.file))))) here.add(String(m.id));
   const addMedia = async (m: any, to: string) => {
     await d.runAsync('INSERT OR IGNORE INTO trip_media (id, board_id, event_id, kind, file, owned, imported_at, taken_at, zone_assumed, caption, duration_ms, poster, width, height, ord) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
-      String(m.id), to, str(m.event_id), m.kind === 'video' ? 'video' : 'photo', fileOf(m.file), m.owned ? 1 : 0, num(m.imported_at) ?? now, num(m.taken_at), m.zone_assumed ? 1 : 0, str(m.caption), num(m.duration_ms), str(m.poster), num(m.width), num(m.height), num(m.ord) ?? 0);
+      String(m.id), to, str(m.event_id), m.kind === 'video' ? 'video' : 'photo', fileOf(m.file), m.owned ? 1 : 0, num(m.imported_at) ?? now, num(m.taken_at), m.zone_assumed ? 1 : 0, str(m.caption), num(m.duration_ms), typeof m.poster === 'string' ? fileOf(m.poster) : null, num(m.width), num(m.height), num(m.ord) ?? 0);
   };
   await inTransaction(async () => {
     for (const t of x.trips ?? []) {
@@ -406,12 +474,12 @@ export async function restoreStories(x: StoryRows, boardFor: (id: string) => str
         continue;
       }
       if (!journeyOf(to)) s.trips++;
-      for (const e of (x.events ?? []).filter((v) => v?.board_id === t.board_id && v.id && ['journey', 'leg', 'stop'].includes(v.type)))
+      for (const e of (x.events ?? []).filter((v) => v?.board_id === t.board_id && v.id && ['journey', 'leg', 'stop', 'part'].includes(v.type)))
         await d.runAsync(`INSERT OR IGNORE INTO trip_events (id, board_id, type, ord, journey_id, status, source, mode, role, title, note, starts_at, ends_at, start_tz, end_tz, from_spot, to_spot, flight_no, lon, lat, hidden, created_at, updated_at)
           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`, String(e.id), to, e.type, num(e.ord) ?? 0, str(e.journey_id), e.status === 'planned' ? 'planned' : 'completed', String(e.source ?? 'manual'), isMode(e.mode) ? e.mode : null,
           e.role === 'passenger' || e.role === 'driver' ? e.role : null, str(e.title), str(e.note), num(e.starts_at), num(e.ends_at), str(e.start_tz), str(e.end_tz), str(e.from_spot), str(e.to_spot), str(e.flight_no), num(e.lon), num(e.lat), e.hidden ? 1 : 0, num(e.created_at) ?? now, num(e.updated_at) ?? now);
       for (const m of mine) {
-        if (!here.has(String(m.id))) { s.photosMissing++; continue; }
+        if (!here.has(String(m.id))) { s[m.kind === 'video' ? 'videosMissing' : 'photosMissing']++; continue; }
         await addMedia(m, to);
       }
     }
