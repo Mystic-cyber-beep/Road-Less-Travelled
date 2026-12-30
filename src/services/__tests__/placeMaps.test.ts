@@ -2,7 +2,7 @@ jest.mock('@maplibre/maplibre-react-native', () => ({ StaticMapImageManager: { c
 const files = new Set<string>();
 jest.mock('expo-file-system/legacy', () => ({ cacheDirectory: 'file:///cache/', getInfoAsync: async (f: string) => ({ exists: files.has(f) }), makeDirectoryAsync: async () => {}, moveAsync: async ({ to }: { to: string }) => { files.add(to); } }));
 import { StaticMapImageManager } from '@maplibre/maplibre-react-native';
-import { SPOT_LOOKS, SpotLook, placeMap, spotLook, spotStyle } from '../placeMaps';
+import { SPOT_LOOKS, SpotLook, frameMap, placeMap, spotLook, spotStyle } from '../placeMaps';
 
 const make = StaticMapImageManager.createImage as jest.Mock;
 const ink: SpotLook = 'gulf';
@@ -17,6 +17,13 @@ test('one map is drawn at a time, each place once, and then it is a kept picture
   expect(got.every((x) => x?.startsWith('file:///cache/place-maps/'))).toBe(true);
   await placeMap(at[0], ink);
   expect(make).toHaveBeenCalledTimes(3);
+});
+
+test('the map of the plan somebody opened is next, however long the list behind it', async () => {
+  make.mockReset(); const order: number[] = [];
+  make.mockImplementation(async (o: { zoom: number }) => { order.push(o.zoom); await new Promise((r) => setTimeout(r, 2)); return 'file:///tmp/x.png'; });
+  await Promise.all([placeMap([10, 1], ink), placeMap([11, 1], ink), placeMap([12, 1], ink), frameMap({ center: [10, 1], zoom: 9 }, 300, 200, ink)]);
+  expect(order).toEqual([12.6, 9, 12.6, 12.6]);
 });
 
 test('no reception: nothing is shown as a map, and the rest of the wall doesn’t wait its turn to find out', async () => {

@@ -170,7 +170,7 @@ function AppStack() {
       <Stack.Screen name="closer" options={{ headerShown: false, ...noPad }} />
       <Stack.Screen name="how-long" options={{ headerShown: false, ...noPad }} />
       <Stack.Screen name="new-street" options={{ headerShown: false, ...noPad }} />
-      <Stack.Screen name="scenic-drives" options={{ title: 'Scenic drives' }} />
+      <Stack.Screen name="scenic-drives" options={{ headerShown: false, ...noPad }} />
       <Stack.Screen name="place-reports" options={{ title: 'Reported places' }} />
       <Stack.Screen name="place-photos" options={{ title: 'Photos' }} />
       <Stack.Screen name="outing" options={{ headerShown: false, ...noPad }} />
@@ -183,7 +183,7 @@ function AppStack() {
       <Stack.Screen name="rlt/auth" options={{ title: 'Road Less Travelled' }} />
       <Stack.Screen name="pins/index" options={{ title: 'My Pins' }} />
       <Stack.Screen name="pins/[id]" options={{ title: '' }} />
-      <Stack.Screen name="pins/plan" options={{ title: 'Plan from this board' }} />
+      <Stack.Screen name="pins/plan" options={{ headerShown: false, ...noPad }} />
       {/* unfinished or on-phone-only parts: in a store build these screens don't exist, even by link (config/release.ts) */}
       <Stack.Protected guard={SHOW.community}>
         <Stack.Screen name="gems" options={{ title: 'Hidden Gems' }} />

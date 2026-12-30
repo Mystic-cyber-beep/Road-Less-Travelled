@@ -9,7 +9,8 @@ import { useTheme } from '../theme';
 import { T } from './ui';
 
 /** The day on a real map: where you start, each stop by its number, and the order between them. The dashes are straight: your maps app chooses the roads. */
-export function PlanMap({ from, to, stops, width, height }: { from: LonLat; to?: LonLat; stops: OutingStop[]; width: number; height: number }) {
+const NONE: LonLat[] = [];
+export function PlanMap({ from, to, stops, through = NONE, width, height }: { from: LonLat; to?: LonLat; stops: OutingStop[]; /** a drive: the towns it goes through, in order */ through?: LonLat[]; width: number; height: number }) {
   const t = useTheme(), look = useSpotLook(), way = WAY[look];
   const plan = useMemo(() => {
     const legs: LonLat[][] = [], drives: LonLat[][] = [], heads: LonLat[] = [];
@@ -21,14 +22,14 @@ export function PlanMap({ from, to, stops, width, height }: { from: LonLat; to?:
       heads.push(path[0]);
       prev = path[path.length - 1];
     }
-    legs.push([prev, to ?? from]);
+    legs.push([prev, ...through, to ?? from]);
     return { legs, drives, heads, f: frameOf([...legs, ...drives].flat(), width, height, 40) };
-  }, [from, to, stops, width, height]);
+  }, [from, to, stops, through, width, height]);
   const map = useFrameMap(plan.f, width, height), { at } = plan.f;
   const pts = (l: LonLat[]) => l.map((p) => at(p).map((n) => n.toFixed(1)).join(',')).join(' ');
   const ends: [LonLat, string][] = to ? [[from, 'Start'], [to, 'Finish']] : [[from, 'Start']];
   return (
-    <View accessible accessibilityRole="image" accessibilityLabel={`Map of the plan: from the start, through ${stops.length} stop${stops.length === 1 ? '' : 's'}, ${to ? 'to the finish' : 'and back'}`}
+    <View accessible accessibilityRole="image" accessibilityLabel={!stops.length ? 'Map of the drive, from its start to its finish' : `Map of the plan: from the start, through ${stops.length} stop${stops.length === 1 ? '' : 's'}, ${to ? 'to the finish' : 'and back'}`}
       style={{ width, height, borderRadius: 22, overflow: 'hidden', backgroundColor: SPOT_LOOKS[look].land }}>
       {map ? <Image source={{ uri: map }} style={{ position: 'absolute', width, height }} contentFit="cover" transition={250} /> : null}
       <Svg width={width} height={height} style={{ position: 'absolute' }}>

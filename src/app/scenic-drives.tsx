@@ -1,41 +1,54 @@
-import { Ionicons } from '@expo/vector-icons';
+import { router, useLocalSearchParams } from 'expo-router';
 import React, { useEffect, useMemo, useState } from 'react';
 import { Linking, Pressable, ScrollView, View, useWindowDimensions } from 'react-native';
 import { LetsGoButton } from '../components/LetsGoButton';
 import { PinButton } from '../components/PinButton';
+import { Print, asWall } from '../components/PinWall';
 import { PlacePhoto } from '../components/PlacePhoto';
-import { RoutePreview } from '../components/RoutePreview';
-import { Button, Card, Row, T } from '../components/ui';
+import { PlainPage } from '../components/PlainPage';
+import { PlanMap } from '../components/PlanMap';
+import { WarningLine } from '../components/PlanStops';
+import { ClosedNote } from '../components/ClosedNote';
+import { BigRow, Button, Chip, Section, T } from '../components/ui';
 import { LonLat, haversine } from '../core/geo';
 import { fmtDuration } from '../core/outings';
 import { Place } from '../core/places';
-import { openDirections } from '../services/navigation';
 import { COUNTRIES } from '../core/postRegions';
 import { fmtClock, sunTimes, zoneOf } from '../core/sun';
 import { SCENIC_DRIVES, ScenicDrive } from '../data/scenicDrives';
 import { getHere } from '../services/exploreActions';
+import { openDirections } from '../services/navigation';
 import { showPlaceOnMap } from '../services/placeActions';
-import { fmtKm, radius, useTheme } from '../theme';
+import { heroOf, usePlaceGallery } from '../services/placeGallery';
+import { fmtKm } from '../theme';
 
 /**
  * Scenic drives: Road Less Travelled picks, roads worth driving for their own sake, from official
  * tourism routes and our own reviewed list. Pick by kind of road and the time you have; do the
  * whole route or the shorter section. Times are estimates, and the route follows the towns it
- * passes through (maps picks the roads between them), so it says so.
+ * passes through (maps picks the roads between them), so it says so. A drive opens on a page of its own (`drive`).
  */
 type Filter = 'all' | 'coast' | 'hills' | 'country' | 'near';
-const FILTERS: { k: Filter; label: string; icon: string }[] = [
-  { k: 'all', label: 'All', icon: 'car-sport-outline' }, { k: 'near', label: 'Near me', icon: 'locate' },
-  { k: 'coast', label: 'Coastal roads', icon: 'water-outline' }, { k: 'hills', label: 'Hills & mountains', icon: 'triangle-outline' },
-  { k: 'country', label: 'Country & forest', icon: 'leaf-outline' },
+const FILTERS: { k: Filter; label: string }[] = [
+  { k: 'all', label: 'All' }, { k: 'near', label: 'Near me' }, { k: 'coast', label: 'Coast' }, { k: 'hills', label: 'Hills and mountains' }, { k: 'country', label: 'Country and forest' },
 ];
-const TIMES = [{ min: 45, label: '45 min' }, { min: 90, label: '1½ h' }, { min: 180, label: '3 h' }, { min: 0, label: 'Any time' }];
+const TIMES = [{ min: 0, label: 'Any time' }, { min: 45, label: '45 min' }, { min: 90, label: '1½ hours' }, { min: 180, label: '3 hours' }];
 
 /** Driving time estimate: winding scenic roads at about 50 km/h, plus a few minutes per town. */
 export const driveMinutes = (km: number, stops: number) => Math.round((km / 50) * 60 + stops * 3);
+const legOf = (d: ScenicDrive, section: boolean) => (section && d.section ? d.section : { from: d.from, to: d.to, via: d.via, km: d.km, name: d.name });
+const placeOf = (d: ScenicDrive): Place => ({ id: d.id, kind: 'scenic', name: d.name, lonlat: d.from, source: 'curated', info: { description: d.why }, route: { to: d.to, via: d.via, km: d.km, terrain: d.terrain, sealed: !d.unsealed } });
+const whereOf = (d: ScenicDrive) => { const c = COUNTRIES[d.country ?? 'AU']; return [d.region ?? 'South Australia', d.country && d.country !== 'AU' && !d.region?.includes(c) ? c : null].filter(Boolean).join(', '); };
+const factsOf = (d: ScenicDrive, section: boolean) => { const l = legOf(d, section); return `${fmtKm(l.km * 1000, 0)}, about ${fmtDuration(Math.ceil(driveMinutes(l.km, l.via.length) / 5) * 5)}`; };
+const wordsOf = (d: ScenicDrive) => [d.unsealed ? 'Unsealed road.' : null, d.check];
 
 export default function ScenicDrives() {
-  const t = useTheme();
+  const { drive, short } = useLocalSearchParams<{ drive?: string; short?: string }>();
+  const d = drive ? SCENIC_DRIVES.find((x) => x.id === drive) : null;
+  return d ? <Drive d={d} section={short === '1' && !!d.section} /> : <Drives />;
+}
+
+function Drives() {
   const { width } = useWindowDimensions();
   const [filter, setFilter] = useState<Filter>('all');
   const [time, setTime] = useState(0);
@@ -43,79 +56,75 @@ export default function ScenicDrives() {
   useEffect(() => { getHere({ ask: false }).then((h) => h && setHere(h)).catch(() => {}); }, []);
 
   const list = useMemo(() => {
-    const out: { d: ScenicDrive; section: boolean; min: number }[] = [];
+    const out: { d: ScenicDrive; section: boolean }[] = [];
     for (const d of SCENIC_DRIVES) {
       if (filter !== 'all' && filter !== 'near' && d.terrain !== filter) continue;
       if (filter === 'near' && (!here || haversine(here, d.from) > 150000)) continue;
-      const full = driveMinutes(d.km, d.via.length);
-      if (!time || full <= time) { out.push({ d, section: false, min: full }); continue; }
+      if (!time || driveMinutes(d.km, d.via.length) <= time) { out.push({ d, section: false }); continue; }
       // too long for the time you have: the worthwhile shorter section, when there is one
-      if (d.section) { const m = driveMinutes(d.section.km, d.section.via.length); if (m <= time) out.push({ d, section: true, min: m }); }
+      if (d.section && driveMinutes(d.section.km, d.section.via.length) <= time) out.push({ d, section: true });
     }
     return out.sort((a, b) => (here ? haversine(here, a.d.from) - haversine(here, b.d.from) : 0));
   }, [filter, time, here]);
 
   return (
-    <ScrollView style={{ flex: 1, backgroundColor: t.bg }} contentContainerStyle={{ padding: 16, gap: 14, paddingBottom: 48 }}>
-      <T style={{ fontSize: 17, lineHeight: 24, fontWeight: '600' }}>Roads worth driving just for the drive. Picked from official tourism routes and our own checked list.</T>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
-        {FILTERS.map((f) => (
-          <Pressable key={f.k} onPress={() => setFilter(f.k)} accessibilityRole="radio" accessibilityState={{ selected: filter === f.k }} accessibilityLabel={f.label}
-            style={{ flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, paddingVertical: 6, minHeight: 44, borderRadius: radius.pill, backgroundColor: filter === f.k ? t.primary : t.card, borderWidth: 1, borderColor: filter === f.k ? t.primary : t.border }}>
-            <Ionicons name={f.icon as any} size={15} color={filter === f.k ? t.primaryText : t.muted} />
-            <T variant="small" style={{ fontWeight: '800', color: filter === f.k ? t.primaryText : t.text }}>{f.label}</T>
-          </Pressable>
-        ))}
-      </ScrollView>
-      <Row gap={8}>
-        {TIMES.map((x) => (
-          <Pressable key={x.min} onPress={() => setTime(x.min)} accessibilityRole="radio" accessibilityState={{ selected: time === x.min }} accessibilityLabel={`Time: ${x.label}`}
-            style={{ flex: 1, alignItems: 'center', justifyContent: 'center', minHeight: 44, paddingHorizontal: 4, paddingVertical: 4, borderRadius: radius.pill, backgroundColor: time === x.min ? t.primary : t.card, borderWidth: 1, borderColor: time === x.min ? t.primary : t.border }}>
-            <T variant="small" center cap={1.25} numberOfLines={2} style={{ fontWeight: '800', color: time === x.min ? t.primaryText : t.text }}>{x.label}</T>
-          </Pressable>
-        ))}
-      </Row>
-      {filter === 'near' && !here ? <Card><T variant="small">Your location isn’t available yet. If it doesn’t appear, check location is allowed, or browse All.</T></Card> : null}
-      {!list.length ? <Card><T variant="small">{time ? 'Nothing in this list fits that time yet. Try a bit longer, or All.' : 'No drives picked around here yet.'}</T></Card> : null}
-      {list.map(({ d, section, min }) => <DriveCard key={`${d.id}${section}`} d={d} section={section} min={min} width={width - 32} />)}
-      <T variant="small" center color={t.muted}>Times are estimates, not a routed journey. Check road conditions, closures and fire danger first, and don’t plan to drive unfamiliar winding roads in the dark.</T>
-    </ScrollView>
+    <PlainPage title="Scenic drives" subtitle="Roads worth driving just for the drive">
+      <View style={{ marginHorizontal: -20, gap: 10, marginBottom: 20 }}>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingHorizontal: 20 }}>
+          {FILTERS.map((f) => <Chip key={f.k} big label={f.label} selected={filter === f.k} onPress={() => setFilter(f.k)} />)}
+        </ScrollView>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingHorizontal: 20 }}>
+          {TIMES.map((x) => <Chip key={x.min} big label={x.label} spoken={`Time: ${x.label}`} selected={time === x.min} onPress={() => setTime(x.min)} />)}
+        </ScrollView>
+      </View>
+      {filter === 'near' && !here ? <T>Your location isn’t here yet. If it doesn’t come, check that location is allowed, or look through All.</T>
+        : !list.length ? <T>{time ? 'Nothing here fits that time yet. Try a bit longer, or All.' : 'No drives picked around here yet.'}</T> : null}
+      {list.map(({ d, section }) => <DriveCard key={`${d.id}${section}`} d={d} section={section} width={width - 40} />)}
+    </PlainPage>
   );
 }
 
-function DriveCard({ d, section, min, width }: { d: ScenicDrive; section: boolean; min: number; width: number }) {
-  const t = useTheme();
-  const leg = section && d.section ? d.section : { from: d.from, to: d.to, via: d.via, km: d.km, name: d.name };
-  const place: Place = { id: d.id, kind: 'scenic', name: d.name, lonlat: d.from, source: 'curated', info: { description: d.why }, route: { to: d.to, via: d.via, km: d.km, terrain: d.terrain, sealed: !d.unsealed } };
-  const sun = sunTimes(leg.to[0], leg.to[1], new Date());
-  const tz = zoneOf(d.country ?? 'AU', leg.to);
-  const country = COUNTRIES[d.country ?? 'AU'];
-  const navigate = () => { openDirections(leg.to, { waypoints: [leg.from, ...leg.via], names: ['The start of the drive'] }); };
+/** A drive as a print, its name and how long under the picture, and what to know before setting off. */
+function DriveCard({ d, section, width }: { d: ScenicDrive; section: boolean; width: number }) {
+  const place = placeOf(d), hero = heroOf(place, usePlaceGallery(place)), name = legOf(d, section).name ?? d.name, facts = factsOf(d, section);
   return (
-    <View style={{ borderRadius: radius.lg, overflow: 'hidden', backgroundColor: t.card, borderWidth: 1, borderColor: t.border }}>
-      <PlacePhoto place={place} width={width} height={Math.round(width * 0.56)} compact sub={d.region} />
-      <View style={{ padding: 14, gap: 6 }}>
-        <T variant="eyebrow" color={t.accentText}>{[d.region ?? 'South Australia', d.country && d.country !== 'AU' && !d.region?.includes(country) ? country : null].filter(Boolean).join(' · ')}</T>
-        <T style={{ fontFamily: 'Barlow_700Bold', fontSize: 20, lineHeight: 25 }}>{section ? `${leg.name}` : d.name}</T>
-        {section ? <T variant="small" color={t.primary} style={{ fontWeight: '800' }}>{`The shorter section of ${d.name}`}</T> : null}
-        <T variant="small" style={{ fontWeight: '700', color: t.text }}>{`${fmtKm(leg.km * 1000, 0)} · about ${fmtDuration(min)} driving (estimate)`}</T>
-        <T variant="small">{d.why}</T>
-        {sun && tz ? <Row gap={6}><Ionicons name="partly-sunny-outline" size={14} color={t.muted} /><T variant="small">{`Today there: sunrise ${fmtClock(sun.rise, tz)}, sunset ${fmtClock(sun.set, tz)}`}</T></Row> : null}
-        {d.check ? <Row gap={6} style={{ alignItems: 'flex-start' }}><Ionicons name="alert-circle-outline" size={14} color={t.accentText} style={{ marginTop: 2 }} /><T variant="small" style={{ flex: 1 }}>{d.check}</T></Row> : null}
-        <RoutePreview from={leg.from} to={leg.to} stops={leg.via.map((ll, i) => ({ place: { id: `${d.id}:${i}`, kind: 'scenic', name: '', lonlat: ll, source: 'curated', info: {} } as any, main: false, reversed: false } as any))} width={width - 28} height={110} />
-        {d.waypoints === 'towns' ? <T variant="small" color={t.muted}>The route goes through these towns in order; maps chooses the roads between them, so follow the route signs.</T> : null}
-        {d.source ? (
-          <Pressable onPress={() => Linking.openURL(d.source!.url).catch(() => {})} accessibilityRole="link" style={{ minHeight: 44, justifyContent: 'center' }}>
-            <T variant="small" color={t.primary}>{`Source: ${d.source.label}`}</T>
-          </Pressable>
-        ) : <T variant="small" color={t.muted}>Source: Road Less Travelled’s reviewed list</T>}
-        <Row gap={8} style={{ marginTop: 4 }}>
-          <Button title="Drive it" icon="navigate" style={{ flex: 1 }} onPress={navigate} />
-          <Button title="Map" icon="map-outline" kind="secondary" style={{ flex: 0.7 }} onPress={() => showPlaceOnMap(place)} />
-        </Row>
-        <LetsGoButton place={place} />
-        <PinButton source={{ kind: 'place', place }} kind="ghost" size="md" />
-      </View>
-    </View>
+    <Pressable testID={`drive-${d.id}`} onPress={() => router.push({ pathname: '/scenic-drives', params: { drive: d.id, ...(section ? { short: '1' } : {}) } })} accessibilityRole="button" accessibilityLabel={`${name}. ${whereOf(d)}. ${facts}. Open this drive`}
+      style={({ pressed }) => [{ marginBottom: 26 }, pressed && { opacity: 0.88 }]}>
+      <Print pin={asWall(place)} photo={hero ? { source: hero.asset ?? { uri: hero.uri }, credit: hero.credit } : null} name={name} width={width} ratio={0.66} words={`${whereOf(d)}. ${facts}`} />
+      {section ? <T variant="small" style={{ marginTop: 8 }}>{`The shorter part of ${d.name}`}</T> : null}
+      <View style={{ marginTop: 6 }}><WarningLine texts={wordsOf(d)} /></View>
+    </Pressable>
   );
 }
+
+function Drive({ d, section }: { d: ScenicDrive; section: boolean }) {
+  const { width } = useWindowDimensions(), w = width - 40, leg = legOf(d, section), place = placeOf(d);
+  const sun = sunTimes(leg.to[0], leg.to[1], new Date()), tz = zoneOf(d.country ?? 'AU', leg.to);
+  return (
+    <PlainPage title={leg.name ?? d.name} subtitle={whereOf(d)} label="Back to the drives" home="/scenic-drives">
+      <PlanMap from={leg.from} to={leg.to} stops={NO_STOPS} through={leg.via} width={w} height={Math.round(w * 0.66)} />
+      <T variant="displaySm" style={{ marginTop: 14 }}>{factsOf(d, section)}</T>
+      {section ? <T style={{ marginTop: 2 }}>{`The shorter part of ${d.name}`}</T> : null}
+      <WarningLine texts={wordsOf(d)} />
+      <View style={{ marginTop: 10 }}><ClosedNote place={place} /></View>
+      <Button testID="drive-go" title="Take me there" icon="navigate" kind="cta" size="lg" style={{ marginTop: 14 }} onPress={() => openDirections(leg.to, { waypoints: [leg.from, ...leg.via], names: ['The start of the drive'] })} />
+      <T style={{ marginTop: 16, marginBottom: 14 }}>{d.why}</T>
+      <PlacePhoto place={place} width={w} height={Math.round(w * 0.66)} radius={22} onlyPhoto />
+      <View style={{ marginTop: 14, gap: 10 }}>
+        <PinButton source={{ kind: 'place', place }} kind="secondary" size="md" />
+        <LetsGoButton place={place} kind="secondary" />
+        <BigRow icon="map-outline" title="See it on the map" onPress={() => showPlaceOnMap(place)} />
+      </View>
+      <Section title="Good to know">
+        <View style={{ gap: 10 }}>
+          {d.check ? <T>{d.check}</T> : null}
+          {sun && tz ? <T variant="small">{`Today there, sunrise is ${fmtClock(sun.rise, tz)} and sunset ${fmtClock(sun.set, tz)}.`}</T> : null}
+          {d.waypoints === 'towns' ? <T variant="small">The route goes through these towns in order. Your maps app chooses the roads between them, so follow the route signs.</T> : null}
+          <T variant="small">Times are estimates. Check road conditions, closures and fire danger first, and don’t plan to drive winding roads you don’t know in the dark.</T>
+          {d.source ? <Button title={d.source.label} icon="open-outline" kind="ghost" onPress={() => Linking.openURL(d.source!.url).catch(() => {})} /> : <T variant="small">Picked from Road Less Travelled’s own reviewed list.</T>}
+        </View>
+      </Section>
+    </PlainPage>
+  );
+}
+const NO_STOPS: never[] = [];

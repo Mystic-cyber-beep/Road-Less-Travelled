@@ -1,20 +1,20 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router, useLocalSearchParams } from 'expo-router';
-import React, { ReactNode, useEffect, useState } from 'react';
-import { Alert, Pressable, ScrollView, View, useWindowDimensions } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import React, { useEffect, useState } from 'react';
+import { Alert, View, useWindowDimensions } from 'react-native';
 import { ClosedNote } from '../components/ClosedNote';
 import { EmptyState } from '../components/EmptyState';
 import { PlacePhoto } from '../components/PlacePhoto';
-import { Num, PlanMap } from '../components/PlanMap';
+import { PlainPage } from '../components/PlainPage';
+import { PlanMap } from '../components/PlanMap';
+import { PlanStops, whereName } from '../components/PlanStops';
 import { ReportPlaceButton } from '../components/ReportPlace';
-import { TierLine } from '../components/TierLine';
-import { ScreenHeader, StatusShield } from '../components/brand';
-import { BigRow, Button, IconName, Row, Section, SquareButton, T } from '../components/ui';
+import { TierLine, VisitNote } from '../components/TierLine';
+import { BigRow, Button, IconName, Row, Section, T } from '../components/ui';
 import { LonLat } from '../core/geo';
 import { Outing, OutingStop, fmtBudget, fmtDuration, outingWaypoints, overBudget } from '../core/outings';
-import { kindsLabel, placeLabel } from '../core/places';
-import { closureFor } from '../services/closures';
+import { accessSentence, kindsLabel, placeLabel } from '../core/places';
+import { accessRead } from '../services/catalogue';
 import { openDirections } from '../services/navigation';
 import { SavedOuting, deleteOuting, markVisited, moveStop, plannedOuting, saveOuting, skipStop, useSavedOutings } from '../services/outings';
 import { placeParam } from '../services/placeGallery';
@@ -41,27 +41,13 @@ export default function OutingScreen() {
   if (gone) return <View style={{ flex: 1, backgroundColor: t.bg }} />;
   if (!o || !from) {
     return saved === null ? <View style={{ flex: 1, backgroundColor: t.bg }} /> : (
-      <Page title="Your plan">
+      <PlainPage title="Your plan" label="Close the plan" icon="close" home="/plan">
         <EmptyState title="Time for a new plan" text="This one isn’t on your phone any more. Tell us how long you’ve got and we’ll find somewhere worth going." action="Show me somewhere close" onPress={() => router.replace('/how-long')}
           also={{ title: 'Open the Adventure Planner', onPress: () => router.replace('/plan') }} />
-      </Page>
+      </PlainPage>
     );
   }
   return n >= 0 ? <StopPage st={o.stops[n]} n={n + 1} count={o.stops.length} s={s} /> : <PlanPage o={o} from={from} s={s} onSaved={setSavedId} open={(st) => router.push({ pathname: '/outing', params: { ...(s ? { id: s.id } : { plan: plan! }), stop: st.place.id } })} />;
-}
-
-/** The same top as every other page. */
-function Page({ title, label = 'Close the plan', icon = 'close', children }: { title: string; label?: string; icon?: IconName; children: ReactNode }) {
-  const t = useTheme(), { bottom } = useSafeAreaInsets();
-  return (
-    <View style={{ flex: 1, backgroundColor: t.bg }}>
-      <ScrollView contentContainerStyle={{ paddingBottom: bottom + 40 }}>
-        <ScreenHeader plain title={title} right={<SquareButton icon={icon} label={label} onPress={back} />} />
-        <View style={{ paddingHorizontal: 20, paddingTop: 10 }}>{children}</View>
-      </ScrollView>
-      <StatusShield plain />
-    </View>
-  );
 }
 
 function PlanPage({ o, from, s, onSaved, open }: { o: Outing; from: LonLat; s: SavedOuting | null; onSaved: (id: string) => void; open: (st: OutingStop) => void }) {
@@ -81,7 +67,7 @@ function PlanPage({ o, from, s, onSaved, open }: { o: Outing; from: LonLat; s: S
   };
   const trips = s?.trips ?? [];
   return (
-    <Page title={o.title}>
+    <PlainPage title={o.title} label="Close the plan" icon="close" home="/plan">
       <PlanMap from={from} to={o.finish?.lonlat} stops={o.stops} width={width - 40} height={Math.round((width - 40) * 0.66)} />
       <T variant="displaySm" style={{ marginTop: 14 }}>{`About ${fmtDuration(o.totalMin)}, ${fmtKm(o.totalKm * 1000, 0)} ${o.finish ? 'one way' : 'there and back'}`}</T>
       {o.newRoads !== 'familiar' ? <T style={{ marginTop: 2 }}>{o.newRoads === 'mostly new' ? 'Mostly roads you’ve never driven' : 'Some roads you’ve never driven'}</T> : null}
@@ -93,14 +79,12 @@ function PlanPage({ o, from, s, onSaved, open }: { o: Outing; from: LonLat; s: S
           {trips.map((j, i) => <BigRow key={j} icon="map-outline" title={trips.length > 1 ? `See trip ${i + 1}` : 'See the trip'} onPress={() => router.push(`/journey/${j}`)} />)}
         </View>
       ) : null}
-      <Button testID="plan-go" title="Take me there" icon="navigate" kind="cta" size="lg" onPress={go} style={{ marginTop: 16 }} />
+      <Button testID="outing-go" title="Take me there" icon="navigate" kind="cta" size="lg" onPress={go} style={{ marginTop: 16 }} />
       {s ? null : <Button title="Save it for later" icon="bookmark-outline" kind="secondary" style={{ marginTop: 10 }} onPress={async () => { await save(); toast('Saved. It’s in the Adventure Planner.', 'bookmark'); }} />}
       <T variant="small" style={{ marginTop: 10 }}>This opens your maps app with every stop (Waze takes them one at a time) and records the trip. Set it up before you drive, never while driving.</T>
 
       <Section title="Your stops">
-        <End icon="home-outline" text={o.startName ? `Start from ${o.startName}` : s ? 'Start from where you planned it' : 'Start from here'} />
-        {o.stops.map((st, i) => <StopRow key={st.place.id} st={st} n={i + 1} been={!!s?.visited[st.place.id]} onPress={() => open(st)} />)}
-        <End icon={o.finish ? 'flag-outline' : 'home-outline'} text={`${o.finish ? `Finish at ${o.finish.name}` : o.startName ? `Back to ${o.startName}` : 'Home'}, ${fmtDuration(o.homeMin)} drive`} />
+        <PlanStops o={o} been={s?.visited} open={open} start={o.startName ? `Start from ${whereName(o.startName)}` : s ? 'Start from where you planned it' : 'Start from here'} />
       </Section>
 
       <Section title="Good to know">
@@ -114,41 +98,19 @@ function PlanPage({ o, from, s, onSaved, open }: { o: Outing; from: LonLat; s: S
           Alert.alert('Delete this plan?', 'Your recorded journeys and saved places stay.', [
             { text: 'Cancel', style: 'cancel' }, { text: 'Delete', style: 'destructive', onPress: async () => { await deleteOuting(s.id); back(); } }])} />
       ) : null}
-    </Page>
+    </PlainPage>
   );
 }
 
-function End({ icon, text }: { icon: IconName; text: string }) {
-  const t = useTheme();
-  return <Row gap={14} style={{ minHeight: 48 }}><View style={{ width: 34, alignItems: 'center' }}><Ionicons name={icon} size={22} color={t.muted} /></View><T style={{ flex: 1 }}>{text}</T></Row>;
-}
-
-/** One stop: its number, its name, what it is, and what to know before going. */
-function StopRow({ st, n, been, onPress }: { st: OutingStop; n: number; been: boolean; onPress: () => void }) {
-  const t = useTheme(), shut = !!closureFor(st.place);
-  const line = `${kindsLabel(st.place)}, ${fmtDuration(st.legMin)} drive`;
-  return (
-    <View>
-      <Pressable testID={`plan-stop-${n}`} onPress={onPress} accessibilityRole="button" accessibilityLabel={`Stop ${n}. ${placeLabel(st.place)}. ${line}${been ? '. You’ve been' : ''}${shut ? '. Closed, see below' : ''}. Open this stop`}
-        style={({ pressed }) => [{ flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 10, minHeight: 76 }, pressed && { opacity: 0.6 }]}>
-        {been ? <Ionicons name="checkmark-circle" size={34} color={t.primary} /> : <Num n={n} />}
-        <View style={{ flex: 1 }}>
-          <T variant="displaySm">{placeLabel(st.place)}</T>
-          <T variant="small">{line}</T>
-        </View>
-        <Ionicons name="chevron-forward" size={20} color={t.muted} />
-      </Pressable>
-      {shut ? <View style={{ marginLeft: 48, marginBottom: 10 }}><ClosedNote place={st.place} brief /></View> : null}
-    </View>
-  );
-}
+/** The map keeps some hours in a code ("Apr Su[1]-Oct"): say what it means for you instead of printing it. */
+const readable = (c: string) => (/^Hours on the map:.*\[/.test(c) ? 'Its hours change through the year: check before you go' : c);
 
 /** Everything about one stop, one level down. */
 function StopPage({ st, n, count, s }: { st: OutingStop; n: number; count: number; s: SavedOuting | null }) {
-  const t = useTheme(), { width } = useWindowDimensions(), p = st.place, been = !!s?.visited[p.id];
+  const t = useTheme(), { width } = useWindowDimensions(), p = st.place, been = !!s?.visited[p.id], read = accessRead(p) ?? accessSentence(p);
   const note = (icon: IconName, text: string, color: string) => <Row key={text} gap={12} style={{ alignItems: 'flex-start' }}><Ionicons name={icon} size={20} color={color} style={{ marginTop: 1 }} /><T style={{ flex: 1 }}>{text}</T></Row>;
   return (
-    <Page title={placeLabel(p)} label="Back to the plan" icon="chevron-back">
+    <PlainPage title={placeLabel(p)} label="Back to the plan" home="/plan">
       <PlacePhoto place={p} width={width - 40} height={Math.round((width - 40) * 0.72)} radius={22} />
       <T variant="displaySm" style={{ marginTop: 14 }}>{p.route ? `Drive it${st.reversed ? ' from the far end' : ''}, about ${fmtKm(p.route.km * 1000, 0)}` : `Stay about ${fmtDuration(st.visitMin)}`}</T>
       <T style={{ marginTop: 2 }}>{`${kindsLabel(p)}. ${st.extra ? 'An extra close by, not on your board.' : st.main ? 'The place this day is about.' : 'On the way.'}`}</T>
@@ -156,7 +118,8 @@ function StopPage({ st, n, count, s }: { st: OutingStop; n: number; count: numbe
         <ClosedNote place={p} />
         {p.context ? <T>{p.context[0].toUpperCase() + p.context.slice(1)}</T> : null}
         {st.why.map((w) => note('heart-outline', w, t.primary))}
-        {st.cautions.map((c) => note('alert-circle-outline', c, t.accentText))}
+        {st.cautions.filter((c) => c !== read && c !== `Access: ${read}`).map((c) => note('alert-circle-outline', readable(c), t.accentText))}
+        <VisitNote p={p} />
         <TierLine p={p} />
       </View>
       <View style={{ marginTop: 14 }}>
@@ -171,6 +134,6 @@ function StopPage({ st, n, count, s }: { st: OutingStop; n: number; count: numbe
         ) : count > 1 ? <T variant="small" style={{ marginVertical: 8 }}>Save the plan to change the order or leave a stop out.</T> : null}
         <ReportPlaceButton place={p} compact />
       </View>
-    </Page>
+    </PlainPage>
   );
 }
