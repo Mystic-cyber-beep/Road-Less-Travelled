@@ -190,15 +190,15 @@ function AppStack() {
       </Stack.Protected>
       <Stack.Protected guard={SHOW.live}>
         <Stack.Screen name="live/index" options={{ title: 'Share live' }} />
-        <Stack.Screen name="live/new" options={{ title: '' }} />
+        <Stack.Screen name="live/new" options={{ title: 'Share live' }} />
         <Stack.Screen name="live/join" options={{ title: 'Invitation' }} />
-        <Stack.Screen name="live/[id]" options={{ title: '' }} />
+        <Stack.Screen name="live/[id]" options={{ title: 'Share live' }} />
         <Stack.Screen name="rlt/live" options={{ headerShown: false }} />
       </Stack.Protected>
       <Stack.Protected guard={SHOW.trips}>
         <Stack.Screen name="trip/index" options={{ title: 'My Trips' }} />
         <Stack.Screen name="trip/[id]" options={{ title: 'Trip' }} />
-        <Stack.Screen name="trip/leg" options={{ title: '' }} />
+        <Stack.Screen name="trip/leg" options={{ title: 'A leg of your trip' }} />
         <Stack.Screen name="trip/stop" options={{ title: 'Stop' }} />
         <Stack.Screen name="trip/film" options={{ title: 'Save as a video' }} />
         <Stack.Screen name="trip/part" options={{ title: 'Part of a journey' }} />

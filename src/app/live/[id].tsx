@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
-import { router, useLocalSearchParams } from 'expo-router';
-import React, { useState } from 'react';
+import { router, useLocalSearchParams, useNavigation } from 'expo-router';
+import React, { useEffect, useState } from 'react';
 import { ActivityIndicator, Alert, ScrollView, View } from 'react-native';
 import { EyesOnRoad, MeetingCard, SpotDetails, PersonRow, PersonSheet, PreviewNote, said, sendInvite, sendWebInvite, sessionTitle } from '../../components/LiveParts';
 import { Sheet } from '../../components/PinButton';
@@ -27,6 +27,8 @@ export default function LiveSessionScreen() {
   const live = useLive();
   const recording = useApp((x) => !!x.recording);
   const s = live.sessions.find((x) => x.id === id);
+  const nav = useNavigation(), called = s ? sessionTitle(s) : 'Share live';
+  useEffect(() => { nav.setOptions({ title: called }); }, [nav, called]);
   const [who, setWho] = useState<string | null>(null);
   const [picking, setPicking] = useState(false);
   const [spot, setSpot] = useState(false);
@@ -58,8 +60,7 @@ export default function LiveSessionScreen() {
   return (
     <ScrollView style={{ flex: 1, backgroundColor: t.bg }} contentContainerStyle={{ padding: 16, paddingBottom: 36, gap: 14 }}>
       <View style={{ gap: 2 }}>
-        <T variant="display">{sessionTitle(s)}</T>
-        <T variant="small">{s.untilFinish && s.host ? 'Until you press Finish' : `Ends at ${clock(s.endsAt)} · ${leftLabel(s.endsAt, now)}`}{live.offline ? ' · no reception just now' : ''}</T>
+        <T style={{ fontWeight: '700' }}>{s.untilFinish && s.host ? 'Until you press Finish' : `Ends at ${clock(s.endsAt)} · ${leftLabel(s.endsAt, now)}`}{live.offline ? ' · no reception just now' : ''}</T>
       </View>
       <PreviewNote />
 
