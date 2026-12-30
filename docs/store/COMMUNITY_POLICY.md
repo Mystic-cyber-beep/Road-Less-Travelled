@@ -1,5 +1,8 @@
 # Community guidelines and moderation plan (draft)
 
+> **Not in the first release.** The store version has no Feed, Hidden Gems or public photos. Keep this for the release
+> that adds them; nothing here goes in the first listing or forms.
+
 Covers member posts in the Feed (photos and routes of public places), hidden-gem suggestions and
 place photos. Needed for Apple App Review Guideline 1.2 and Google Play's User Generated Content
 policy. The in-app rules already enforced by code are marked ✅ (`src/core/communityPosts.ts`).
@@ -73,4 +76,8 @@ Kept for 12 months (👤 to confirm) for appeals and store enquiries.
 
 ## Contact for content complaints
 The support email on the store listing (👤). The terms of use (`docs/legal/TERMS_DRAFT.md`) need a
-community section with these rules before the first public post (LAUNCH_CHECKLIST G).
+community section with these rules, shown and accepted, before the first public post.
+
+## Still needed before it can go live
+Moderators and response times (Kara), the two server updates for gems and posts plus a private photo store (Kara
+approves), new content-rating and data-safety answers, and pictures of the Feed.
