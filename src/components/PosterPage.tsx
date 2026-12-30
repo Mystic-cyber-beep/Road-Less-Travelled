@@ -3,7 +3,7 @@ import React, { useId, useMemo } from 'react';
 import { ActivityIndicator, Pressable, View, useWindowDimensions } from 'react-native';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import { SHOW } from '../config/release';
-import { Look, LookId, lookFor, lookOf } from '../core/posterMap';
+import { Look, LookId, lookFor, lookOf, printLook } from '../core/posterMap';
 import { useMapStyle } from '../services/mapStyle';
 import { posterFor } from '../services/posterMap';
 import { useApp } from '../state/store';
@@ -19,14 +19,14 @@ const PAGE: Record<LookId, { line: string; edge: string }> = {
   red: { line: '#FFF3D9', edge: '#7A1E0C' },
   dark: { line: '#FFC24A', edge: '#0A1E18' },
 };
-export interface Page { look: Look; mapStyle: string; /** when the everyday map can't be opened: a plainer one */ onMapFail?: () => void; /** how far its map leans back */ lean: number; line: string; edge: string; go: string; goInk: string; panel: string; ink: string; soft: string }
+export interface Page { look: Look; /** the look of a drawn scene (LittleScene), for words that stand on its sky: a picture stays as it is when the map turns dark */ scene: Look; mapStyle: string; /** when the everyday map can't be opened: a plainer one */ onMapFail?: () => void; /** how far its map leans back */ lean: number; line: string; edge: string; go: string; goInk: string; panel: string; ink: string; soft: string }
 /**
  * The poster look that goes with the app's colours: Gulf by day and After dark at night, unless they chose Red Earth.
  * Where the poster maps aren't switched on yet (SHOW.posterMaps) the page keeps its look over the everyday map, lying flat.
  */
 export function usePage(): Page {
   const t = useTheme(), palette = useApp((s) => s.palette), dark = useMapsDark(), { mapStyle: everyday, onDidFailLoadingMap } = useMapStyle(), id = lookFor(null, 'auto', palette, dark) ?? 'gulf';
-  return useMemo(() => ({ look: lookOf(id), mapStyle: SHOW.posterMaps ? posterFor(id).mapStyle : everyday, onMapFail: onDidFailLoadingMap, lean: SHOW.posterMaps ? 1 : 0, ...PAGE[id], go: t.cta, goInk: t.ctaText, panel: t.bg, ink: t.text, soft: t.cardAlt }), [id, everyday, t]);
+  return useMemo(() => ({ look: lookOf(id), scene: lookOf(printLook(palette)), mapStyle: SHOW.posterMaps ? posterFor(id).mapStyle : everyday, onMapFail: onDidFailLoadingMap, lean: SHOW.posterMaps ? 1 : 0, ...PAGE[id], go: t.cta, goInk: t.ctaText, panel: t.bg, ink: t.text, soft: t.cardAlt }), [id, palette, everyday, t]);
 }
 
 /** The sky at the top of a poster, melting into the land. */

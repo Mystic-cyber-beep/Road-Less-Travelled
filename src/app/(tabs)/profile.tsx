@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { Pressable, ScrollView, View, useWindowDimensions } from 'react-native';
 import { BigFigure } from '../../components/LittleScene';
 import { NewLookOffer } from '../../components/NewLookOffer';
@@ -14,7 +14,12 @@ import { useLook } from '../../services/mapLook';
 import { usePlaceMap } from '../../services/placeMaps';
 import { mapState } from '../../state/mapState';
 import { useApp } from '../../state/store';
-import { useTheme } from '../../theme';
+import { fmtKm, useTheme } from '../../theme';
+import { YouTop } from '../../components/PosterTops';
+import { countsInTotals, daysOut, daysWords } from '../../core/lifeMapped';
+import { countOnce } from '../../core/overlap';
+import { getDb } from '../../data/db';
+import { useTry } from '../../services/tryouts';
 
 const open = (page: string) => router.push({ pathname: '/settings/[page]', params: { page } });
 const ROWS: [string, IconName, string][] = [
@@ -28,13 +33,13 @@ const ROWS: [string, IconName, string][] = [
 /** You, standing on your map, and five plain ways in. Everything else is on the page behind one of them (settings/[page].tsx). */
 export default function Profile() {
   const t = useTheme(), clear = useTabClearance(), { height } = useWindowDimensions();
-  const name = useApp((s) => s.me.name);
+  const name = useApp((s) => s.me.name), road = useTry('profile') === 'road', out = useDaysOut(road);
   return (
     <View style={{ flex: 1, backgroundColor: t.bg }}>
       <ScrollView contentContainerStyle={{ paddingBottom: clear }}>
-        <ScreenHeader plain title={name || 'You'} />
+        {road ? <YouTop name={name || 'You'} line={out} onPress={() => open('look')} /> : <ScreenHeader plain title={name || 'You'} />}
         <View style={{ paddingHorizontal: 20, paddingTop: 6 }}>
-          <You height={Math.round(Math.min(260, Math.max(140, height * 0.27)))} />
+          {road ? null : <You height={Math.round(Math.min(260, Math.max(140, height * 0.27)))} />}
           <Button testID="profile-look" title="Change how I look" kind="cta" size="lg" onPress={() => open('look')} style={{ marginTop: 12, marginBottom: 8 }} />
           <NewLookOffer />
           {ROWS.map(([page, icon, title]) => (
@@ -47,9 +52,24 @@ export default function Profile() {
           ))}
         </View>
       </ScrollView>
-      <StatusShield plain />
+      {road ? null : <StatusShield plain />}
     </View>
   );
+}
+
+/** "6 days out, 742 km": how much of it there has been, and over how long. */
+function useDaysOut(on: boolean): string {
+  const me = useApp((s) => s.me.id), version = useApp((s) => s.dataVersion), [line, setLine] = useState('');
+  useEffect(() => {
+    if (!on) return;
+    let live = true;
+    getDb().then((db) => db.getAllAsync<{ started_at: number; ended_at: number | null; status: string; distance_m: number }>('SELECT started_at, ended_at, status, distance_m FROM journeys WHERE user_id = ?', [me])).then((js) => {
+      const mine = js.filter(countsInTotals), days = daysOut(mine);
+      if (live) setLine(days ? `${daysWords(days)} out, ${fmtKm(countOnce(mine as any, (r: any) => r.distance_m).total, 0)}` : 'The road’s all yours');
+    }).catch(() => {});
+    return () => { live = false; };
+  }, [on, me, version]);
+  return line;
 }
 
 /** Your little figure on a piece of your own map: wherever you last had it open. */
