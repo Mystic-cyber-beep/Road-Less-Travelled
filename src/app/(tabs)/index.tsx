@@ -327,7 +327,7 @@ export default function ExploreScreen() {
       if (!current()) return;
       setLoading(null);
       if (!s) {
-        Alert.alert('Nothing new nearby', 'You’ve explored every road we can find around here. Try somewhere new, or include unsealed roads in Profile → Exploring preferences.');
+        Alert.alert('Nothing new nearby', 'You’ve explored every road we can find around here. Try somewhere new, or include unsealed roads in Profile → Roads and directions.');
         return;
       }
       setFollow(false);
