@@ -69,7 +69,7 @@ export function TripStopCard({ stop, n, of, wide, width, height, onCarryOn, onEd
   const next = useRef(() => {}); next.current = () => (i < m.length - 1 ? turn(i + 1) : onCarryOn());
   useEffect(() => { if (!going) return; const id = setTimeout(() => next.current(), step); return () => clearTimeout(id); }, [going, stop.id, i, step]);
   const { fontScale } = useWindowDimensions(), said = m.some((x) => x.caption || x.credit);
-  const cardW = wide ? Math.min(width - 48, 980) : width - 24, picW = wide ? Math.round(cardW * 0.6) : cardW - 24, picH = wide ? height - 52 - (said ? 66 * Math.min(fontScale, 1.5) : 0) : Math.min(picW * 0.75, height * 0.42);
+  const cardW = wide ? Math.min(width - 48, 980) : width - 24, picW = wide ? Math.round(cardW * 0.6) : cardW - 24, picH = wide ? height - 52 - (m.length > 1 ? STEPS : 0) - (said ? 66 * Math.min(fontScale, 1.5) : 0) : Math.min(picW * 0.75, height * 0.42);
   // upright, the way on stays in reach however long the words are
   const buttons = (
     <View style={{ gap: 8, marginTop: 6 }}>
@@ -158,13 +158,23 @@ function Going({ ms, last, more }: { ms: number; last: boolean; more: boolean })
   );
 }
 
+/** The row under a card's picture: its arrows and "1 of 2". */
+const STEPS = 54;
 /** `resting`: another gallery is open over this one, so its videos have no player. `arrows`: false when somebody else has them. */
 function Gallery({ media, width, height, index, onIndex, onOpen, black, clips, resting, arrows = true, edge = { top: 8, left: 8 } }: { media: Media[]; width: number; height: number; index: number; onIndex: (i: number) => void; onOpen?: (i: number) => void; black?: boolean; clips: ClipSession; resting?: boolean; arrows?: boolean; edge?: { top: number; left: number } }) {
   const t = useTheme();
   const list = useRef<React.ComponentRef<typeof ScrollView>>(null);
   const was = useRef(width), go = onIndex, only = media.every((x) => x.kind === 'photo');
   useEffect(() => { list.current?.scrollTo({ x: index * width, animated: was.current === width }); was.current = width; }, [width, index]);
-  const m = media[index];
+  const m = media[index], quiet = black ? undefined : t.cardAlt;
+  // which one this is, and the way to the others: under the picture on the card, over the black edge when it fills the screen
+  const steps = media.length > 1 && arrows ? (
+    <View pointerEvents="box-none" style={[{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }, black ? { position: 'absolute', left: 8, right: 8, bottom: 8 } : { height: STEPS, paddingTop: 6 }]}>
+      <IconButton icon="chevron-back" label={only ? 'Photo before' : 'The one before'} size={black ? 52 : 48} bg={quiet} onPress={() => go(Math.max(0, index - 1))} style={index ? undefined : { opacity: 0.4 }} />
+      <View style={black ? { backgroundColor: '#000000B3', borderRadius: 14, paddingHorizontal: 12, paddingVertical: 5 } : undefined}><T cap={1.4} color={black ? '#fff' : t.text} style={{ fontWeight: '700', fontSize: 14 }}>{`${index + 1} of ${media.length}`}</T></View>
+      <IconButton icon="chevron-forward" label={only ? 'Next photo' : 'The next one'} size={black ? 52 : 48} bg={quiet} onPress={() => go(Math.min(media.length - 1, index + 1))} style={index < media.length - 1 ? undefined : { opacity: 0.4 }} />
+    </View>
+  ) : null;
   return (
     <View style={{ width }}>
       <View style={{ width, height, borderRadius: black ? 0 : radius.md, overflow: 'hidden', backgroundColor: black ? '#000' : t.cardAlt }}>
@@ -180,14 +190,9 @@ function Gallery({ media, width, height, index, onIndex, onOpen, black, clips, r
             </Pressable>
           ))}
         </ScrollView>
-        {media.length > 1 && arrows ? (
-          <View pointerEvents="box-none" style={{ position: 'absolute', left: 8, right: 8, bottom: 8, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-            <IconButton icon="chevron-back" label={only ? 'Photo before' : 'The one before'} size={52} onPress={() => go(Math.max(0, index - 1))} style={index ? undefined : { opacity: 0.4 }} />
-            <View style={{ backgroundColor: '#000000B3', borderRadius: 14, paddingHorizontal: 12, paddingVertical: 5 }}><T cap={1.4} color="#fff" style={{ fontWeight: '700', fontSize: 14 }}>{`${index + 1} of ${media.length}`}</T></View>
-            <IconButton icon="chevron-forward" label={only ? 'Next photo' : 'The next one'} size={52} onPress={() => go(Math.min(media.length - 1, index + 1))} style={index < media.length - 1 ? undefined : { opacity: 0.4 }} />
-          </View>
-        ) : null}
+        {black ? steps : null}
       </View>
+      {black ? null : steps}
       {!black && m && (m.caption || m.credit) ? (
         <Pressable disabled={!m.creditUrl} onPress={() => m.creditUrl && Linking.openURL(m.creditUrl).catch(() => {})} accessibilityRole={m.creditUrl ? 'link' : undefined} style={{ paddingTop: 6 }}>
           {m.caption ? <T variant="small" cap={1.5} color={t.text} numberOfLines={3}>{m.caption}</T> : null}
