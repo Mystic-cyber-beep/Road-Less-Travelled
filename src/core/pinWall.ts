@@ -38,3 +38,18 @@ export function postcards(pins: Pick<Pin, 'id' | 'visitedAt'>[]): Set<string> {
   });
   return out;
 }
+
+/**
+ * The same places with the ones that only have a map kept apart, by bringing a photo up from a little further down:
+ * `reach` is how far it may look, so the order you asked for (closest first) hardly changes.
+ */
+export function spreadMaps<P>(pins: P[], hasPhoto: (p: P) => boolean, reach: number): P[] {
+  const left: { p: P; photo: boolean }[] = pins.map((p) => ({ p, photo: hasPhoto(p) })), out: P[] = [];
+  let map = false;
+  while (left.length) {
+    const i: number = map && !left[0].photo ? left.slice(0, reach + 1).findIndex((x) => x.photo) : 0;
+    const x = left.splice(Math.max(0, i), 1)[0];
+    out.push(x.p); map = !x.photo;
+  }
+  return out;
+}

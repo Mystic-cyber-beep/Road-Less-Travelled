@@ -1,3 +1,4 @@
+import { Figure, PersonId, isPerson, personId, readFigure } from './figure';
 import { LonLat, bearingDiff, haversine } from './geo';
 
 /**
@@ -6,32 +7,39 @@ import { LonLat, bearingDiff, haversine } from './geo';
  */
 export const MARKERS = ['car', 'convertible', '4wd', 'motorbike', 'campervan', 'caravan', 'truck', 'bicycle', 'walk', 'walkhat', 'walkumbrella', 'walkdog', 'dot'] as const;
 export type MarkerId = (typeof MARKERS)[number];
+/** Anything that can stand on a map: a marker from the list, or a person somebody has made their own (figure.ts). */
+export type Marker = MarkerId | PersonId;
 export const MARKER_LABEL: Record<MarkerId, string> = {
   car: 'Car', convertible: 'Convertible', '4wd': '4WD', motorbike: 'Motorbike', campervan: 'Campervan', caravan: 'Towing a caravan',
   truck: 'Bus or truck', bicycle: 'Bicycle', walk: 'Backpack', walkhat: 'Sun hat', walkumbrella: 'Umbrella', walkdog: 'With a dog', dot: 'Simple dot',
 };
 /** People on foot stay upright on the screen, whichever way they walk. */
 export const WALKERS = ['walk', 'walkhat', 'walkumbrella', 'walkdog'] as const satisfies readonly MarkerId[];
-export const onFoot = (m: string): boolean => (WALKERS as readonly string[]).includes(m);
+export const onFoot = (m: string): boolean => (WALKERS as readonly string[]).includes(m) || isPerson(m);
 export const isMarker = (x: unknown): x is MarkerId => MARKERS.includes(x as MarkerId);
+/** What somebody sharing with you looks like. A person from a newer app than this one is still a person. */
+export const readMarker = (x: unknown): Marker => (isMarker(x) || isPerson(x) ? x : typeof x === 'string' && /^p[a-z]\d/.test(x) ? 'walk' : 'dot');
 
 /** `rest`: what stands on the map while nothing is being recorded and you aren't going anywhere. */
 export const RESTS = ['auto', 'walk', 'drive', 'dot'] as const;
 export type Rest = (typeof RESTS)[number];
-export interface MapLook { drive: MarkerId; walk: MarkerId; trail: boolean; rest: Rest }
-export const DEFAULT_LOOK: MapLook = { drive: 'car', walk: 'walk', trail: true, rest: 'auto' };
+/** `walk`: what you carry (or a dot); `figure`: who carries it, null for the older single figure. */
+export interface MapLook { drive: MarkerId; walk: MarkerId; figure: Figure | null; trail: boolean; rest: Rest }
+export const DEFAULT_LOOK: MapLook = { drive: 'car', walk: 'walk', figure: null, trail: true, rest: 'auto' };
 /** Saved choices, with anything missing or unknown (an older or newer version) put back to the default. */
 export function readLook(x: any): MapLook {
-  return { drive: isMarker(x?.drive) ? x.drive : DEFAULT_LOOK.drive, walk: isMarker(x?.walk) ? x.walk : DEFAULT_LOOK.walk, trail: typeof x?.trail === 'boolean' ? x.trail : DEFAULT_LOOK.trail,
+  return { drive: isMarker(x?.drive) ? x.drive : DEFAULT_LOOK.drive, walk: isMarker(x?.walk) ? x.walk : DEFAULT_LOOK.walk, figure: readFigure(x?.figure), trail: typeof x?.trail === 'boolean' ? x.trail : DEFAULT_LOOK.trail,
     rest: RESTS.includes(x?.rest) ? x.rest : DEFAULT_LOOK.rest };
 }
+/** You on foot, as you have made yourself. */
+export const walkerOf = (look: MapLook): Marker => (look.figure && onFoot(look.walk) ? personId(look.figure, look.walk as (typeof WALKERS)[number]) : look.walk);
 /**
  * Which picture to show, and how far to turn it. Every marker is drawn from a set of directions seen at
  * a slant; `bearing` is the way the map is turned, so the picture always matches the screen, and the last
  * few degrees are made up by turning a vehicle's picture (a person is never tilted). No direction yet:
  * a friendly three-quarter view. `turn` is measured on the map, so it stays right while the map turns.
  */
-export function spriteOf(m: Exclude<MarkerId, 'dot'> | 'train' | 'ferry', heading: number | null, bearing: number, stride: 0 | 1 | 2 = 0): { n: number; turn: number } {
+export function spriteOf(m: Exclude<Marker, 'dot'> | 'train' | 'ferry', heading: number | null, bearing: number, stride: 0 | 1 | 2 = 0): { n: number; turn: number } {
   const walks = onFoot(m), step = walks ? 45 : 22.5, count = 360 / step;
   const h = heading ?? bearing + (walks ? 135 : 45);
   const k = ((Math.round((h - bearing) / step) % count) + count) % count;
@@ -63,7 +71,7 @@ export function behind(track: LonLat[], bodyM: number, moreM = 0): LonLat[] {
   return [];
 }
 
-export const markerFor = (look: MapLook, activity?: 'walk' | null): MarkerId => (activity === 'walk' ? look.walk : look.drive);
+export const markerFor = (look: MapLook, activity?: 'walk' | null): Marker => (activity === 'walk' ? walkerOf(look) : look.drive);
 
 export interface Fix { t: number; lat: number; lon: number; speed: number | null; heading: number | null; acc: number | null }
 /** Which way the marker points, and whether it is moving. */
@@ -194,4 +202,4 @@ export function stepTravel(s: TravelState | null, f: Fix, began: 'drive' | 'walk
   else if (n.as === 'drive' && w && f.t - n.parkedSince >= 60_000 && f.t - w.t >= 20_000) n.as = 'unsure';
   return n;
 }
-export const travelMarker = (look: MapLook, as: Travel): MarkerId => (as === 'unsure' ? 'dot' : as === 'walk' ? look.walk : look.drive);
+export const travelMarker = (look: MapLook, as: Travel): Marker => (as === 'unsure' ? 'dot' : as === 'walk' ? walkerOf(look) : look.drive);

@@ -2,7 +2,7 @@ import { NAVIGATION, SHOW } from '../config/release';
 import { BarlowCondensed_500Medium, BarlowCondensed_700Bold } from '@expo-google-fonts/barlow-condensed';
 import { useFonts } from 'expo-font';
 import { Ionicons } from '@expo/vector-icons';
-import { Stack } from 'expo-router';
+import { Stack, router } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import * as SystemUI from 'expo-system-ui';
@@ -12,6 +12,7 @@ import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-cont
 import { useDriveNotificationTaps } from '../hooks/useDriveNotificationTaps';
 import { useLiveTracking } from '../hooks/useLiveTracking';
 import { NavSheetHost } from '../components/NavSheet';
+import { PageBar } from '../components/PageBar';
 import { PinPickerHost } from '../components/PinButton';
 import { bootstrap, retryBootstrap } from '../services/bootstrap';
 import { note } from '../services/incidents';
@@ -19,7 +20,7 @@ import { TRACING, touchWait, trace, traceStalls } from '../services/trace';
 import { useWantedFooter, useWantedStatusBar } from '../state/statusBar';
 import { setSystemButtons } from '../../modules/rlt-bars';
 import { useApp } from '../state/store';
-import { BIG_FONT, cardShadow, useTheme } from '../theme';
+import { BIG_FONT, HAND_FONT, cardShadow, useTheme } from '../theme';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
 traceStalls();
@@ -31,7 +32,7 @@ export default function RootLayout() {
   // Display type for headings; text falls back to the system font if loading fails.
   // Older screens ask for Barlow_700Bold by name: they get the same big lettering as the rest.
   const big = require('../../assets/fonts/Overpass_900Black.ttf');
-  useFonts({ [BIG_FONT]: big, Barlow_700Bold: big, BarlowCondensed_700Bold, BarlowCondensed_500Medium });
+  useFonts({ [BIG_FONT]: big, Barlow_700Bold: big, [HAND_FONT]: require('../../assets/fonts/Caveat_700Bold.ttf'), BarlowCondensed_700Bold, BarlowCondensed_500Medium });
   useEffect(() => {
     // the phone's own opening picture never stays up for long: the opening screen takes over
     const id = setTimeout(() => SplashScreen.hideAsync().catch(() => {}), 2500);
@@ -124,15 +125,15 @@ function AppStack() {
   return (
     <Stack
       screenOptions={{
-        headerStyle: { backgroundColor: t.bg },
-        headerTintColor: t.text,
-        headerTitleStyle: { fontFamily: BIG_FONT, fontSize: 19 },
-        headerShadowVisible: false,
+        // every page you go into has the same top: components/PageBar.tsx
+        header: ({ options, navigation }) => (
+          <PageBar title={options.title ?? ''} right={options.headerRight?.({ canGoBack: navigation.canGoBack() })} bg={(options.headerStyle as { backgroundColor?: string } | undefined)?.backgroundColor} ink={options.headerTintColor as string | undefined}
+            onBack={() => (navigation.canGoBack() ? navigation.goBack() : router.dismissTo('/'))} />
+        ),
         // an iPhone takes it from the screen that is showing
         ...(Platform.OS === 'ios' ? { statusBarStyle: bar } : null),
         // the trip player may turn sideways; Android would then let every other screen turn too
         ...(SHOW.trips && Platform.OS === 'android' ? { orientation: 'portrait' as const } : null),
-        headerBackButtonDisplayMode: 'minimal', // iPhone would otherwise print the last screen's internal name
         contentStyle: { backgroundColor: t.bg, paddingBottom: insets.bottom },
       }}
     >
@@ -159,7 +160,7 @@ function AppStack() {
       <Stack.Screen name="add-link" options={{ title: 'Add from a link' }} />
       <Stack.Screen name="adventures" options={{ headerShown: false, ...noPad }} />
       <Stack.Screen name="challenge-new" options={{ title: 'New adventure' }} />
-      <Stack.Screen name="gem-nearby" options={{ title: 'Find somewhere nearby' }} />
+      <Stack.Screen name="gem-nearby" options={{ title: 'Another area, or a 4WD' }} />
       <Stack.Screen name="closer" options={{ headerShown: false, ...noPad }} />
       <Stack.Screen name="how-long" options={{ headerShown: false, ...noPad }} />
       <Stack.Screen name="new-street" options={{ headerShown: false, ...noPad }} />
@@ -167,7 +168,7 @@ function AppStack() {
       <Stack.Screen name="place-reports" options={{ title: 'Reported places' }} />
       <Stack.Screen name="place-photos" options={{ title: 'Photos' }} />
       <Stack.Screen name="outing" options={{ title: 'Your outing' }} />
-      <Stack.Screen name="catalogue" options={{ title: 'Discovery catalogue' }} />
+      <Stack.Screen name="catalogue" options={{ title: 'Every place we know' }} />
       <Stack.Screen name="recap" options={{ headerShown: false, animation: 'fade', ...noPad }} />
       <Stack.Screen name="rlt/join" options={{ headerShown: false }} />
       <Stack.Screen name="picture" options={{ title: 'Your picture' }} />

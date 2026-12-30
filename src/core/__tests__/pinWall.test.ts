@@ -1,4 +1,4 @@
-import { closest, shapeOf, postcards, wallColumns } from '../pinWall';
+import { closest, shapeOf, postcards, spreadMaps, wallColumns } from '../pinWall';
 
 const ids = Array.from({ length: 41 }, (_, i) => ({ id: `pin-${i}` }));
 const nth = (id: string) => ids.findIndex((i) => i.id === id);
@@ -31,4 +31,12 @@ describe('postcards on the wall', () => {
     }
   });
   test('a place you’ve been gets one sooner', () => expect(at(postcards(pins(12, [7]))).includes(7)).toBe(true));
+});
+
+test('places with only a map are kept apart while there are photos to put between them, and nothing is lost', () => {
+  const has = (x: string) => x[0] === 'p';
+  const out = spreadMaps(['m1', 'm2', 'm3', 'p1', 'p2', 'm4', 'p3'], has, 6);
+  expect(out).toEqual(['m1', 'p1', 'm2', 'p2', 'm3', 'p3', 'm4']);
+  expect(spreadMaps(['m1', 'm2', 'm3', 'm4', 'p1'], has, 2)).toEqual(['m1', 'm2', 'p1', 'm3', 'm4']); // closest first: only a short reach
+  expect(spreadMaps(['m1', 'm2'], has, 6)).toEqual(['m1', 'm2']);
 });
