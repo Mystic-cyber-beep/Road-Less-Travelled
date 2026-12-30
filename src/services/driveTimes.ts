@@ -11,7 +11,9 @@ export async function saveDriveTime(journeyId: string): Promise<void> {
   const db = await getDb();
   const j = await db.getFirstAsync<{ started_at: number; ended_at: number | null; distance_m: number }>('SELECT started_at, ended_at, distance_m FROM journeys WHERE id = ?', journeyId);
   if (!j) return;
-  const pts = await db.getAllAsync<{ t: number; lat: number; lon: number }>('SELECT t, lat, lon FROM points WHERE journey_id = ? AND t <= COALESCE((SELECT ended_at FROM journeys WHERE id = journey_id), t) ORDER BY t', journeyId);
+  const all = await db.getAllAsync<{ t: number; lat: number; lon: number }>('SELECT t, lat, lon FROM points WHERE journey_id = ? AND t <= COALESCE((SELECT ended_at FROM journeys WHERE id = journey_id), t) ORDER BY t', journeyId);
+  // an old first fix, measured before the trip began, isn't time spent on it
+  const own = all.filter((p) => p.t >= j.started_at), pts = own.length >= 2 ? own : all;
   if (pts.length < 2) {
     const span = j.ended_at && j.ended_at > j.started_at ? j.ended_at - j.started_at : 0;
     await db.runAsync('UPDATE journeys SET moving_ms = ?, stopped_ms = 0, est_ms = ?, est_m = ? WHERE id = ?', span, span, j.distance_m, journeyId);

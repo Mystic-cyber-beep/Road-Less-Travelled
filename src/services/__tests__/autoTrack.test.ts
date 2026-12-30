@@ -206,7 +206,7 @@ describe('automatic journey recording (zone wakes the app, as on iPhone)', () =>
     expect(p.ideaSub).toBe('Follow the Water · 0 of 1');
   });
 
-  test('automatic walks are their own opt-in: a real walk is kept as a walk, a short one is not', async () => {
+  test('automatic walks are their own opt-in: a real walk is kept as a walk, a short one too', async () => {
     const db = await m.db.getDb();
     const before = await count('SELECT COUNT(*) n FROM journeys');
     await m.auto.enableAutoTrack('walks');
@@ -228,7 +228,7 @@ describe('automatic journey recording (zone wakes the app, as on iPhone)', () =>
     expect(await count('SELECT COUNT(*) n FROM journeys')).toBe(before + 1);
     // walks never colour roads
     expect(await count('SELECT COUNT(*) n FROM explored WHERE journey_id = ?', rec.journeyId).catch(() => 0)).toBe(0);
-    // a 5-minute stroll is deleted
+    // a 5-minute walk is a walk too: nothing the phone recognised as one is erased for being short
     const t1 = Date.now() - 20 * 60_000;
     await leaveZone();
     await deliver(fixes(100, 1.4, 0, t1));
@@ -236,7 +236,9 @@ describe('automatic journey recording (zone wakes the app, as on iPhone)', () =>
     expect(rec?.activity).toBe('walk');
     await deliver(fixes(180, 0, 99 * 3 * 1.4, t1 + 100 * 3000));
     expect(m.store.store.get().recording).toBeNull();
-    expect(await count("SELECT COUNT(*) n FROM journeys WHERE activity = 'walk'")).toBe(1);
+    expect(await count("SELECT COUNT(*) n FROM journeys WHERE activity = 'walk'")).toBe(2);
+    await m.processing.processPending();
+    expect((await db.getFirstAsync<any>('SELECT distance_m FROM journeys WHERE id = ?', rec.journeyId)).distance_m).toBeGreaterThan(380); // 416 m walked
     expect(await count('SELECT COUNT(*) n FROM explored')).toBe(exploredBefore);
     // turning walks off leaves drives on
     await m.auto.disableAutoTrack('walks');

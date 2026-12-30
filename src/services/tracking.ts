@@ -38,7 +38,13 @@ export async function currentRec(): Promise<RecordingState | null> {
 export async function setRec(r: RecordingState | null) {
   const before = cachedRec;
   cachedRec = r;
-  await kvSet(REC_KEY, r);
+  try {
+    await kvSet(REC_KEY, r);
+  } catch (e) {
+    // a start, pause or resume the phone couldn't save hasn't happened (progress within one is only noted again later)
+    if (cachedRec === r && (before?.journeyId !== r?.journeyId || before?.state !== r?.state)) cachedRec = before;
+    throw e;
+  }
   store.set({ recording: cachedRec ?? null });
   // the widgets only need telling at once when something they show has changed
   if (before?.journeyId !== r?.journeyId || before?.state !== r?.state || before?.auto?.phase !== r?.auto?.phase) require('./widgets').updateWidgetsSoon();
@@ -119,17 +125,32 @@ export async function startWatching(): Promise<boolean> {
   return r.state === 'done' && r.value;
 }
 
+/** Fixes the phone couldn't store (full or busy): kept while the app runs, and stored with the next ones. */
+let unsaved: { id: string; seg: number; l: Location.LocationObject }[] = [];
+const UNSAVED_MAX = 20_000; // about 11 hours of driving
 async function writeFixes(journeyId: string, seg: number, locations: Location.LocationObject[]) {
-  const db = await getDb();
-  await inTransaction(async () => {
-    for (const l of locations) {
-      await db.runAsync(
-        'INSERT INTO points (journey_id, seg, t, lat, lon, acc, speed, heading) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
-        journeyId, seg, l.timestamp, l.coords.latitude, l.coords.longitude,
-        l.coords.accuracy ?? null, l.coords.speed ?? null, l.coords.heading ?? null,
-      );
+  const again = unsaved.length > 0;
+  const rows = [...unsaved, ...locations.map((l) => ({ id: journeyId, seg, l }))];
+  if (!rows.length) return;
+  unsaved = [];
+  try {
+    const db = await getDb();
+    await inTransaction(async () => {
+      for (const { id, seg: s, l } of rows) {
+        await db.runAsync(
+          'INSERT INTO points (journey_id, seg, t, lat, lon, acc, speed, heading) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+          id, s, l.timestamp, l.coords.latitude, l.coords.longitude,
+          l.coords.accuracy ?? null, l.coords.speed ?? null, l.coords.heading ?? null,
+        );
+      }
+    });
+  } catch (e) {
+    unsaved = [...rows, ...unsaved].slice(-UNSAVED_MAX);
+    if (!again) {
+      note('fixes-waiting', { d: faultKind(e) });
+      Promise.resolve().then(() => require('./preflight').warnIfFull()).catch(() => {});
     }
-  });
+  }
 }
 
 /** The trip that just finished: Android can still hand over fixes measured before it ended. */
@@ -358,28 +379,37 @@ export function startAutoCheck(auto: RecordingState['auto'], role: 'driver' | 'p
     const now = Date.now();
     const pts = seed.filter((l) => l.timestamp <= now).sort((a, b) => a.timestamp - b.timestamp);
     const startedAt = pts.length ? Math.min(now, pts[0].timestamp) : now;
-    await db.runAsync(
-      'INSERT INTO journeys (id, user_id, started_at, status, role, updated_at, purpose) VALUES (?, ?, ?, ?, ?, ?, ?)',
-      id, store.get().me.id, startedAt, 'recording', role, now, store.get().purposePrefs.defaultPurpose ?? null,
-    );
-    await setRec({ journeyId: id, state: 'recording', seg: 0, startedAt, role, auto });
-    store.set({ live: { distance: 0, fixes: 0, lastFixAt: null, speed: null, fastAt: null, track: [] } });
     try {
+      await db.runAsync(
+        'INSERT INTO journeys (id, user_id, started_at, status, role, updated_at, purpose) VALUES (?, ?, ?, ?, ?, ?, ?)',
+        id, store.get().me.id, startedAt, 'recording', role, now, store.get().purposePrefs.defaultPurpose ?? null,
+      );
+      await setRec({ journeyId: id, state: 'recording', seg: 0, startedAt, role, auto });
+      store.set({ live: { distance: 0, fixes: 0, lastFixAt: null, speed: null, fastAt: null, track: [] } });
       const up = await syncUpdates();
       if (up.state === 'failed') throw up.error;
       if (pts.length) await writeFixes(id, 0, pts);
       require('./autoTrack').dismissDrivePrompt().catch(() => {});
+      // it may turn out to be a walk: its steps are counted from here, or they would miss the first minutes
+      if (store.get().autoTrack.walks) await bounded(() => require('./steps').beginStepCount(id), 1500);
       return 'started';
     } catch (e: any) {
       lastStartError = errorKind(e);
       // Android can refuse to start recording from the background; the caller falls back to
       // a notification the person can tap
-      await setRec(null);
-      await db.runAsync('DELETE FROM points WHERE journey_id = ?', id);
-      await db.runAsync('DELETE FROM journeys WHERE id = ?', id);
+      await forgetStart(id);
       return 'failed';
     }
   });
+}
+
+/** A start that didn't work: nothing is being recorded, even if the phone can't save that either (tidied on opening). */
+async function forgetStart(id: string) {
+  unsaved = unsaved.filter((x) => x.id !== id);
+  await setRec(null).catch(() => { cachedRec = null; store.set({ recording: null }); });
+  const db = await getDb();
+  await db.runAsync('DELETE FROM points WHERE journey_id = ?', id).catch(() => {});
+  await db.runAsync('DELETE FROM journeys WHERE id = ?', id).catch(() => {});
 }
 
 export async function startJourney(role: 'driver' | 'passenger', activity: 'drive' | 'walk' = 'drive', wanted: () => boolean = () => true): Promise<{ ok: boolean; reason?: string }> {
@@ -415,15 +445,25 @@ async function notAllowed(activity: 'drive' | 'walk'): Promise<{ ok: false; reas
 async function startJourneyNow(role: 'driver' | 'passenger', activity: 'drive' | 'walk' = 'drive'): Promise<{ ok: boolean; reason?: string }> {
   const running = await currentRec();
   if (running) {
-    if (running.auto && activity === 'walk') {
+    const phase = running.auto?.phase;
+    if (phase === 'checking' && activity === 'walk') {
       // not a drive after all: the automatic check is dropped and the walk starts fresh
       await discardNow();
       return startJourneyNow(role, 'walk');
+    }
+    if ((phase === 'driving' && activity === 'walk') || (phase === 'walking' && activity === 'drive')) {
+      // a real trip of the other kind was being recorded: it is saved as it is, and this one starts fresh
+      try {
+        const id = await finishNow({ by: 'auto' });
+        if (id) Promise.resolve().then(() => require('./processing').processJourney(id, { quiet: true })).catch(() => {});
+      } catch (e) { return { ok: false, reason: startProblem(e) }; }
+      return startJourneyNow(role, activity);
     }
     if (running.auto) {
       // pressed Record while a check was pending: the same journey carries on, with what it has
       // already measured (never a second journey alongside it)
       await setRec({ ...running, auto: undefined, role, stop: newStopWatch(Date.now()) });
+      if (running.activity !== 'walk') require('./steps').dropStepCount(running.journeyId);
       await syncUpdates();
       await logStart('manual-promoted');
     }
@@ -433,13 +473,13 @@ async function startJourneyNow(role: 'driver' | 'passenger', activity: 'drive' |
   const id = uuid();
   const now = Date.now();
   const me = store.get().me;
-  await db.runAsync(
-    'INSERT INTO journeys (id, user_id, started_at, status, role, updated_at, purpose, activity) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
-    id, me.id, now, 'recording', role, now, store.get().purposePrefs.defaultPurpose ?? null, activity,
-  );
-  await setRec({ journeyId: id, state: 'recording', seg: 0, startedAt: now, role, stop: newStopWatch(now), ...(activity === 'walk' ? { activity } : {}) });
-  store.set({ live: { distance: 0, fixes: 0, lastFixAt: null, speed: null, fastAt: null, track: [] } });
   try {
+    await db.runAsync(
+      'INSERT INTO journeys (id, user_id, started_at, status, role, updated_at, purpose, activity) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+      id, me.id, now, 'recording', role, now, store.get().purposePrefs.defaultPurpose ?? null, activity,
+    );
+    await setRec({ journeyId: id, state: 'recording', seg: 0, startedAt: now, role, stop: newStopWatch(now), ...(activity === 'walk' ? { activity } : {}) });
+    store.set({ live: { distance: 0, fixes: 0, lastFixAt: null, speed: null, fastAt: null, track: [] } });
     // a phone that is slow to answer still records: the request is repeated when it does
     const up = await syncUpdates();
     if (up.state === 'failed') throw up.error;
@@ -448,15 +488,17 @@ async function startJourneyNow(role: 'driver' | 'passenger', activity: 'drive' |
     await logStart(activity === 'walk' ? 'manual-walk' : 'manual');
     note('start', { ms: Date.now() - now });
   } catch (e: any) {
-    await setRec(null);
-    await db.runAsync('DELETE FROM journeys WHERE id = ?', id);
+    await forgetStart(id);
     note('start-failed', { ms: Date.now() - now, d: faultKind(e) });
-    return { ok: false, reason: e?.message ?? 'Could not start location updates.' };
+    return { ok: false, reason: startProblem(e) };
   }
   // only advice, afterwards: nothing about it can affect the trip
   Promise.resolve().then(() => require('./preflight').warnIfFull()).catch(() => {});
   return { ok: true };
 }
+
+const startProblem = (e: any): string =>
+  /storage/.test(faultKind(e)) ? 'Your phone couldn’t save the trip. Check its free storage space, then try again. Don’t clear this app’s data.' : e?.message ?? 'Could not start location updates.';
 
 export const pauseJourney = () => transition(pauseNow);
 async function pauseNow() {
@@ -507,7 +549,7 @@ async function finishNow(opts: { only?: string; endedAt?: number; by?: 'auto' })
   const ended = opts.endedAt != null ? Math.max(rec.startedAt, opts.endedAt)
     : settled ? Math.max(rec.startedAt, rec.auto!.lastMovingAt + 30_000) : rec.state === 'paused' && rec.pausedAt ? Math.max(rec.startedAt, rec.pausedAt)
     // no location at all for a long time (the app was closed, say): it ended at the last one
-    : rec.stop && rec.stop.lastFixAt > rec.startedAt && t0 - rec.stop.lastFixAt >= STOP.silence ? rec.stop.lastFixAt : t0;
+    : rec.stop && rec.stop.lastFixAt > rec.startedAt && t0 - rec.stop.lastFixAt >= STOP.silence ? rec.stop.lastFixAt : Math.max(rec.startedAt, t0); // the clock can have been set back
   ending = rec.journeyId;
   try {
     await saveEnd(rec.journeyId, ended);
@@ -527,6 +569,7 @@ async function finishNow(opts: { only?: string; endedAt?: number; by?: 'auto' })
   try { require('./live').onRecordingFinished(!opts.only && !opts.by).catch(() => {}); } catch {}
   // the trip is safe from here on: the rest is tidying up, each with its own time limit
   try {
+    await bounded(() => writeFixes(rec.journeyId, rec.seg, []), 1500); // any that couldn't be stored earlier
     const db = await getDb();
     if (settled) await db.runAsync('DELETE FROM points WHERE journey_id = ? AND t > ?', rec.journeyId, ended);
     await fitToFixes(rec.journeyId, opts.endedAt != null);
@@ -569,12 +612,12 @@ async function discardNow() {
   const rec = await currentRec();
   if (!rec) return;
   await setRec(null);
+  unsaved = unsaved.filter((x) => x.id !== rec.journeyId);
   if (!rec.auto) try { require('./live').onRecordingFinished(true).catch(() => {}); } catch {}
   const db = await getDb();
   await db.runAsync('DELETE FROM points WHERE journey_id = ?', rec.journeyId);
   await db.runAsync('DELETE FROM journeys WHERE id = ?', rec.journeyId);
-  // a discarded walk must not leave the step counter running
-  if (rec.activity === 'walk') await bounded(() => require('./steps').endStepCount(rec.journeyId, rec.startedAt, Date.now()), 1500);
+  require('./steps').dropStepCount(rec.journeyId); // a discarded walk must not leave the step counter running
   await bounded(syncUpdates(), 1500);
   require('./autoTrack').afterRecording().catch(() => {});
 }
@@ -697,14 +740,29 @@ export async function refreshLive() {
 }
 
 /**
+ * When the journey's own fixes begin, if that is before its recorded start. A phone's first answer is
+ * often its last known place, measured long before Start was pressed: a few such fixes, with nothing
+ * between them and the trip, are not the trip, nor is anything dated more than a day before it.
+ */
+async function firstOwnFix(journeyId: string, startedAt: number): Promise<number> {
+  const db = await getDb();
+  const early = await db.getAllAsync<{ t: number }>('SELECT t FROM points WHERE journey_id = ? AND t < ? AND t >= ? ORDER BY t', journeyId, startedAt, startedAt - 24 * 3600_000);
+  if (!early.length) return startedAt;
+  const next = (await db.getFirstAsync<{ t: number | null }>('SELECT MIN(t) AS t FROM points WHERE journey_id = ? AND t >= ?', journeyId, startedAt))?.t ?? Infinity;
+  const old = early.length <= 5 && next - early[early.length - 1].t > 2 * 60_000;
+  return old ? startedAt : early[0].t;
+}
+
+/**
  * A journey's start and end come from its own recorded fixes when they reach further: Android can
  * deliver a delayed batch timed before the journey row was made (15 km "in 0 min" on the Samsung).
  * Only ever widens to real measured fix times; points are never moved, added or dropped.
  */
 async function fitToFixes(journeyId: string, startOnly = false) {
   const db = await getDb();
-  const b = await db.getFirstAsync<{ first: number | null; last: number | null }>('SELECT MIN(t) AS first, MAX(t) AS last FROM points WHERE journey_id = ?', journeyId);
+  const b = await db.getFirstAsync<{ first: number | null; last: number | null; started: number }>('SELECT MIN(t) AS first, MAX(t) AS last, (SELECT started_at FROM journeys WHERE id = ?) AS started FROM points WHERE journey_id = ?', journeyId, journeyId);
   if (b?.first == null || b.last == null) return;
+  b.first = await firstOwnFix(journeyId, b.started);
   await db.runAsync(
     'UPDATE journeys SET started_at = MIN(started_at, ?), ended_at = CASE WHEN ended_at IS NULL THEN NULL ELSE MAX(ended_at, ?) END WHERE id = ?',
     b.first, startOnly ? 0 : b.last, journeyId,
@@ -723,9 +781,11 @@ export async function repairJourneyTimes(): Promise<{ fixed: number; overlapping
      WHERE j.ended_at IS NOT NULL AND j.status NOT IN ('recording', 'paused') GROUP BY j.id
      HAVING MIN(p.t) < j.started_at - 60000 OR MAX(p.t) > j.ended_at + 60000`,
   );
-  if (rows.length) {
+  for (const r of rows) r.first = await firstOwnFix(r.id, r.started_at);
+  const wrong = rows.filter((r) => r.first < r.started_at || r.last > r.ended_at + 60_000);
+  if (wrong.length) {
     const backup = await kvGet<Record<string, { started_at: number; ended_at: number }>>('repair:journeyTimes', {});
-    for (const r of rows) {
+    for (const r of wrong) {
       backup[r.id] ??= { started_at: r.started_at, ended_at: r.ended_at };
       await db.runAsync('UPDATE journeys SET started_at = ?, ended_at = ? WHERE id = ?', Math.min(r.started_at, r.first), Math.max(r.ended_at, r.last), r.id);
     }
@@ -735,7 +795,7 @@ export async function repairJourneyTimes(): Promise<{ fixed: number; overlapping
     `SELECT COUNT(*) AS n FROM journeys a JOIN journeys b ON a.id < b.id AND a.user_id = b.user_id
      WHERE a.ended_at IS NOT NULL AND b.ended_at IS NOT NULL AND a.started_at < b.ended_at - 60000 AND b.started_at < a.ended_at - 60000`,
   );
-  return { fixed: rows.length, overlapping: ov?.n ?? 0 };
+  return { fixed: wrong.length, overlapping: ov?.n ?? 0 };
 }
 
 /** Undo repairJourneyTimes (the original times were kept). */

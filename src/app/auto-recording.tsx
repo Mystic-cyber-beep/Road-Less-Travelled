@@ -41,7 +41,7 @@ export default function AutoRecording() {
         <Card style={{ paddingVertical: 4 }}>
           <ToggleRow icon="car-sport" title="Record my drives automatically" subtitle={autoTrackLabel(auto)} value={auto.enabled} onChange={(v) => !busy && toggle(v)} />
           <Divider />
-          <ToggleRow icon="walk" title="Record my walks automatically" subtitle={auto.walks ? 'Walks of 10 minutes or more are kept as walks' : 'Off: walks are only recorded when you press Start'} value={!!auto.walks} onChange={(v) => !busy && toggle(v, 'walks')} />
+          <ToggleRow icon="walk" title="Record my walks automatically" subtitle={auto.walks ? 'Steady walks are kept as walks, short ones too' : 'Off: walks are only recorded when you press Start'} value={!!auto.walks} onChange={(v) => !busy && toggle(v, 'walks')} />
           {on ? (
             <>
               <Divider />
@@ -76,7 +76,7 @@ export default function AutoRecording() {
       <Section title="How it works">
         <Card style={{ gap: 10 }}>
           <T>• While you’re not driving, no GPS is used. The phone’s own low-power location system notices when you leave the place you stopped.</T>
-          <T>• Then the app checks for a few minutes. Driving speeds become a journey. A walk is deleted straight away and never saved, unless you’ve turned on automatic walks: then a steady walk of 10 minutes or more is kept as a walk (pottering around the garden or the shops isn’t). Bike rides aren’t recorded.</T>
+          <T>• Then the app checks for a few minutes. Driving speeds become a journey. A walk is deleted straight away and never saved, unless you’ve turned on automatic walks: then a steady walk that gets about 250 m away is kept as a walk (pottering around the garden or the shops isn’t). Bike rides aren’t recorded.</T>
           <T>• Walks never colour roads or count as driving, and getting into a car ends a walk so nothing is counted twice.</T>
           <T>• The journey ends by itself after you’ve been parked for 5 minutes. Stops at traffic lights or in queues don’t end it.</T>
           <T>• No reception? Everything is recorded on the phone, and roads are coloured and backed up once you’re online.</T>
