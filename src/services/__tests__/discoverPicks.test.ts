@@ -44,7 +44,7 @@ test('near sunset a sunset place leads and says when to leave; after dark it is 
   const eve = await discoverPicks(ADELAIDE, DAY + 9 * HOUR); // half past six
   expect(eve.top!.sunset).toBe(true); expect(eve.top!.today).toMatch(/^Sunset’s at 8:2\d.*Leave by \d/);
   expect((await discoverPicks(ADELAIDE, DAY + 12.5 * HOUR)).top!.today).toMatch(/tomorrow/);
-  expect(todayLine(eve.top!.place, 40, true, DAY)).toMatch(/^Leave now, be there about 10:10/);
+  expect(todayLine(eve.top!.place, 40, true, DAY)).toMatch(/^You could be there by 10:30/);
   expect(topPick([], DAY)).toBeNull();
 });
 test('reasons are a few words and make no claim about how popular a place is', () => {

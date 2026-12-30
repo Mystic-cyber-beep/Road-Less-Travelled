@@ -1,80 +1,103 @@
 import { Ionicons } from '@expo/vector-icons';
-import { LinearGradient } from 'expo-linear-gradient';
+import { Image } from 'expo-image';
 import React, { ReactNode, useState } from 'react';
 import { FlatList, Pressable, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import Svg from 'react-native-svg';
+import { STAMP } from '../../core/postcard';
 import { LonLat } from '../../core/geo';
 import type { Pick } from '../../services/discoverPicks';
 import { directionsTo } from '../../services/placeActions';
-import { publicSpot } from '../../services/stamp';
-import { Postcard } from '../Postcard';
-import { Go, usePage } from '../PosterPage';
-import { tabBarTop } from '../tabBar';
-import { SquareButton, T } from '../ui';
+import { publicSpot, useStamp } from '../../services/stamp';
+import { useApp } from '../../state/store';
+import { HAND_FONT, cardShadow, useTheme } from '../../theme';
+import { INK, PAPER_WHITE, StampArt, stampLook } from '../PostcardArt';
+import { Go, Sky, usePage } from '../PosterPage';
 import { MapCredit } from '../Sky';
+import { usePanelBottom } from '../tabBar';
+import { SquareButton, T } from '../ui';
 import { AllButton } from './RoadOut';
-import { DRIVES_WHERE, Photo, WAYS, Way, WayMap, Words, drivesPhoto, minWords, openPlace } from './parts';
+import { DRIVES_WHERE, Photo, Tiles, WAYS, WayMap, Words, drivesPhoto, minWords, openPlace, srcOf } from './parts';
 
 /**
  * Direction B, "A handful of postcards". The poster map is the page; postcards of places near you lie on it, and it
- * swings to each one as you flick. The other ways in are posters underneath.
+ * swings to each one as you flick. The first screen is laid out from the outside in: the words, the strip of map and the
+ * button take what they need and the photo gets all that is left, so nothing ever lies over anything else. Underneath
+ * are more places to open, with the other ways in between them.
  */
 export function CardRack({ here, top, rest, more, onAll, unlit, onFailed }: { here: LonLat | null; top: Pick | null; rest: Pick[]; more: () => void; onAll: () => void; unlit?: ReactNode; onFailed: (id: string) => void }) {
-  const c = usePage(), { width, height } = useWindowDimensions(), insets = useSafeAreaInsets(), [i, setI] = useState(0);
-  const deck = [...(top ? [top] : []), ...rest].slice(0, 12), p = deck[Math.min(i, deck.length - 1)];
-  const page = height - 40, wide = Math.min(width - 64, 380), sky = insets.top + 94, ratio = Math.max(0.55, Math.min(0.9, (height - tabBarTop(insets.bottom) - sky - 350) / wide)), step = wide + 14;
-  const [a, b, e] = c.look.sky, drives = drivesPhoto(), tile = (width - 32 - 12) / 2;
+  const c = usePage(), { width, height, fontScale } = useWindowDimensions(), insets = useSafeAreaInsets(), bottom = usePanelBottom(), [i, setI] = useState(0);
+  const lead = rest.filter((x) => x.top), deck = [...(top ? [top] : []), ...(lead.length > 2 ? lead : rest.slice(0, 5))].slice(0, 7), p = deck[Math.min(i, deck.length - 1)];
+  const others = rest.filter((x) => !deck.includes(x)), close = others.filter((x) => x.min <= 30).slice(0, 5), far = others.filter((x) => x.min > 30).slice(0, 5);
+  const screen = height - bottom - 12, roomy = height / fontScale > 690, strip = roomy ? 74 : 0, wide = Math.min(width - 40, 420), step = wide + 10;
+  // the map is bigger than the page and centred on the pin, so the pin stands exactly in its strip however far the map leans
+  const pinX = width * 0.76, pinY = screen - 64 - 14, drives = drivesPhoto(), inner = width - 32;
   return (
     <View style={{ backgroundColor: c.look.land }}>
       {p ? (
-        <View style={{ height: page }}>
-          <View style={{ position: 'absolute', left: 0, top: 0 }}><WayMap still closeUp here={here} to={p.place.lonlat} width={width} height={page} top={sky + wide * ratio + 300} bottom={page - (height - tabBarTop(insets.bottom)) + 84} /></View>
-          <MapCredit bottom={page - (height - tabBarTop(insets.bottom)) + 80} />
-          <LinearGradient pointerEvents="none" colors={[a, b, e, `${e}00`]} locations={[0, 0.4, 0.75, 1]} style={{ position: 'absolute', left: 0, right: 0, top: 0, height: sky + 120 }} />
-          <View style={{ height: sky, paddingTop: insets.top + 8, paddingLeft: 20, paddingRight: 12, flexDirection: 'row', alignItems: 'flex-start', gap: 10 }}>
-            <View style={{ flex: 1 }}>
-              <Words size={44} color={c.look.skyText}>{minWords(p)}</Words>
-              <T color={c.look.skyText} style={{ fontWeight: '700', marginTop: 3 }}>{p.today ?? 'You haven’t been here yet.'}</T>
-            </View>
-            <SquareButton icon="ellipsis-horizontal" label="More: your lists, and save a place" testID="discover-more" onPress={more} />
-          </View>
-          <FlatList data={deck} horizontal showsHorizontalScrollIndicator={false} snapToInterval={step} decelerationRate="fast" keyExtractor={(x) => x.place.id} style={{ flexGrow: 0 }} contentContainerStyle={{ paddingHorizontal: (width - wide) / 2 - 7, paddingTop: 10, paddingBottom: 18 }}
-            onScroll={(ev) => { const n = Math.max(0, Math.min(deck.length - 1, Math.round(ev.nativeEvent.contentOffset.x / step))); if (n !== i) setI(n); }} scrollEventThrottle={48} initialNumToRender={3} windowSize={5}
-            renderItem={({ item }) => (
-              <View style={{ width: step, alignItems: 'center' }}>
-                <Postcard swipe={false} name={item.place.name ?? ''} width={wide} ratio={ratio} spot={publicSpot(item.place)} line={item.why} photo={{ src: item.photo.asset ?? { uri: item.photo.uri }, credit: item.photo.credit }} onPress={() => openPlace(item, 'map')} onPhotoFailed={() => onFailed(item.place.id)} />
+        <View style={{ height: screen + 34, overflow: 'hidden' }}>
+          {strip ? <View style={{ position: 'absolute', left: 0, top: 0 }}><WayMap still closeUp={10.4} here={here} to={p.place.lonlat} width={pinX * 2} height={pinY * 2} top={0} bottom={0} /></View> : null}
+          <Sky width={width} height={insets.top + 250} />
+          <View style={{ height: screen, paddingTop: insets.top + 8 }}>
+            <View style={{ paddingLeft: 20, paddingRight: 12, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+              <View style={{ flex: 1 }}>
+                <Words size={roomy ? 40 : 30} cap={1.1} color={c.look.skyText}>{minWords(p)}</Words>
+                {roomy ? <T cap={1.2} color={c.look.skyText} style={{ fontWeight: '700', fontSize: 15, lineHeight: 20, marginTop: 1 }}>{p.today ?? 'Not on your map yet.'}</T> : null}
               </View>
-            )} />
-          <View style={{ position: 'absolute', left: 16, right: 16, top: height - tabBarTop(insets.bottom) - 78 }}><Go title="Take me there" icon={p.foot ? 'walk' : 'navigate'} onPress={() => directionsTo(p.place, false, !!p.foot)} hint={`Opens directions to ${p.place.name}`} /></View>
+              <SquareButton icon="ellipsis-horizontal" label="More: your lists, and save a place" testID="discover-more" onPress={more} />
+            </View>
+            <FlatList data={deck} horizontal showsHorizontalScrollIndicator={false} snapToInterval={step} decelerationRate="fast" keyExtractor={(x) => x.place.id} style={{ flex: 1 }} contentContainerStyle={{ paddingHorizontal: (width - step) / 2, paddingTop: 12, paddingBottom: 14 }}
+              onScroll={(ev) => { const n = Math.max(0, Math.min(deck.length - 1, Math.round(ev.nativeEvent.contentOffset.x / step))); if (n !== i) setI(n); }} scrollEventThrottle={48} initialNumToRender={3} windowSize={5}
+              renderItem={({ item, index }) => <View style={{ width: step, paddingHorizontal: 5 }}><Card p={item} tilt={index % 2 ? 0.9 : -0.9} roomy={roomy} onFailed={() => onFailed(item.place.id)} /></View>} />
+            <View style={{ height: strip }}>{strip ? <View pointerEvents="none" style={{ position: 'absolute', left: 6, bottom: 6, width: pinX - 40 }}><View style={{ alignSelf: 'flex-start', width: 262, maxWidth: '100%', height: 18 }}><MapCredit bottom={0} /></View></View> : null}</View>
+            <View style={{ paddingHorizontal: 16 }}><Go title="Take me there" icon={p.foot ? 'walk' : 'navigate'} onPress={() => directionsTo(p.place, false, !!p.foot)} hint={`Opens directions to ${p.place.name}`} /></View>
+          </View>
         </View>
       ) : (
         <View style={{ paddingTop: insets.top + 8, paddingHorizontal: 20, paddingBottom: 16, flexDirection: 'row' }}><Words size={38} color={c.look.text} style={{ flex: 1 }}>Which way today?</Words><SquareButton icon="ellipsis-horizontal" label="More: your lists, and save a place" testID="discover-more" onPress={more} /></View>
       )}
-      <View style={{ backgroundColor: c.panel, borderTopLeftRadius: 28, borderTopRightRadius: 28, marginTop: p ? -26 : 0, paddingHorizontal: 16, paddingTop: 24, gap: 12, paddingBottom: 24 }}>
-        <Words size={30} style={{ marginLeft: 4, marginBottom: 2 }}>Or go your own way</Words>
+      <View style={{ backgroundColor: c.panel, borderTopLeftRadius: 28, borderTopRightRadius: 28, marginTop: p ? -22 : 0, paddingHorizontal: 16, paddingTop: 26, gap: 30, paddingBottom: 24 }}>
+        {close.length ? <View style={{ gap: 12 }}><Words size={30}>Not far away</Words><Tiles list={close} width={inner} onOpen={(x) => openPlace(x, 'map')} onFailed={onFailed} /></View> : null}
         {unlit}
-        <Poster way={WAYS.street} width={width - 32} height={132} bg={c.go} ink={c.goInk} />
-        <View style={{ flexDirection: 'row', gap: 12 }}>
-          <Poster way={WAYS.long} width={tile} height={196} bg={c.look.sea} ink={c.look.waterText} />
-          <Poster way={WAYS.plan} width={tile} height={196} bg={c.look.night ? c.soft : c.look.wood} ink={c.look.text} />
-        </View>
-        {drives ? (
-          <Pressable testID={WAYS.drives.id} onPress={WAYS.drives.go} accessibilityRole="button" accessibilityLabel={`${WAYS.drives.title}. ${WAYS.drives.sub}`} style={({ pressed }) => ({ borderRadius: 22, overflow: 'hidden', backgroundColor: c.soft, opacity: pressed ? 0.88 : 1 })}>
-            <Photo photo={drives} height={190} label="Green cliffs above the sea at Rapid Bay" credit={false} />
-            <View style={{ padding: 16 }}><Words size={24}>{WAYS.drives.title}</Words><T color={c.ink}>{WAYS.drives.sub}</T><T cap={1.4} color={c.ink} style={{ fontSize: 11.5, lineHeight: 15, opacity: 0.78, marginTop: 6 }}>{`${drives.short} · ${DRIVES_WHERE}`}</T></View>
-          </Pressable>
-        ) : <Poster way={WAYS.drives} width={width - 32} height={132} bg={c.soft} ink={c.ink} />}
+        <Way way={WAYS.street} picture={here ? <View style={{ height: 170, overflow: 'hidden' }}><WayMap still closeUp={14.6} here={here} to={here} width={inner} height={170} top={0} bottom={0} /><MapCredit bottom={4} /></View> : null} />
+        <Way way={WAYS.long} />
+        {far.length ? <View style={{ gap: 12 }}><Words size={30}>Worth the longer drive</Words><Tiles list={far} width={inner} onOpen={(x) => openPlace(x, 'map')} onFailed={onFailed} /></View> : null}
+        <Way way={WAYS.drives} credit={drives ? `${drives.short} · ${DRIVES_WHERE}` : undefined} picture={drives ? <Photo photo={drives} height={Math.round(inner * 0.62)} label="Green cliffs above the sea at Rapid Bay" credit={false} /> : null} />
+        <Way way={WAYS.plan} />
         <AllButton onPress={onAll} />
       </View>
     </View>
   );
 }
 
-function Poster({ way, width, height, bg, ink }: { way: Way; width: number; height: number; bg: string; ink: string }) {
+/** A postcard as tall as the room it is given: its words are always whole, and the photo has the rest. */
+function Card({ p, tilt, roomy, onFailed }: { p: Pick; tilt: number; roomy: boolean; onFailed: () => void }) {
+  const t = useTheme(), look = stampLook(useApp((s) => s.palette)), spot = publicSpot(p.place), stamp = useStamp(roomy ? spot : null), name = p.place.name ?? '', w = STAMP.w + 60, h = STAMP.h + 64, sw = 40;
   return (
-    <Pressable testID={way.id} onPress={way.go} accessibilityRole="button" accessibilityLabel={`${way.title}. ${way.sub}`} style={({ pressed }) => ({ width, minHeight: height, borderRadius: 22, backgroundColor: bg, padding: 16, justifyContent: 'space-between', gap: 10, opacity: pressed ? 0.88 : 1 })}>
-      <Ionicons name={way.icon} size={34} color={ink} />
-      <View><Words size={width > 220 ? 27 : 23} color={ink}>{way.title}</Words><T color={ink} style={{ marginTop: 3 }}>{way.sub}</T></View>
+    <Pressable onPress={() => openPlace(p, 'map')} accessibilityRole="button" accessibilityLabel={`${name}. ${p.when}. ${p.why} ${p.photo.credit}. Open it`}
+      style={({ pressed }) => [{ flex: 1, backgroundColor: PAPER_WHITE, borderRadius: 5, padding: 8, paddingBottom: 7, transform: [{ rotate: `${tilt}deg` }], opacity: pressed ? 0.94 : 1 }, cardShadow(t)]}>
+      <Image source={srcOf(p.photo)} style={{ flex: 1, minHeight: 80, borderRadius: 2, backgroundColor: '#123B45' }} contentFit="cover" transition={150} onError={onFailed} accessible={false} />
+      <View style={{ flexDirection: 'row', gap: 10, paddingTop: 9, paddingHorizontal: 5 }}>
+        <View style={{ flex: 1 }}><Words size={roomy ? 23 : 19} cap={1.25} color={INK}>{name}</Words></View>
+        {roomy ? <Svg width={sw} height={Math.round((sw * h) / w)} viewBox={`-26 -26 ${w} ${h}`} style={{ transform: [{ rotate: '4deg' }] }}><StampArt look={look} edge="#F0E1C8" stamp={stamp && spot ? { ...stamp, spot: spot.show === 'nothing' ? [] : spot.at, line: spot.show === 'line' } : null} /></Svg> : null}
+      </View>
+      <T cap={1.25} color={INK} style={{ fontFamily: HAND_FONT, fontSize: 23, lineHeight: 25, marginTop: 2, paddingHorizontal: 5 }}>{p.why}</T>
+      <T cap={1.2} numberOfLines={2} color="#5F4A40" style={{ fontSize: 11, lineHeight: 14, paddingTop: 3, paddingHorizontal: 5 }}>{`${p.photo.short}${stamp ? ' · © OpenStreetMap' : ''}`}</T>
+    </Pressable>
+  );
+}
+
+function Way({ way, picture, credit }: { way: (typeof WAYS)[keyof typeof WAYS]; picture?: ReactNode; credit?: string }) {
+  const c = usePage();
+  return (
+    <Pressable testID={way.id} onPress={way.go} accessibilityRole="button" accessibilityLabel={`${way.title}. ${way.sub}`} style={({ pressed }) => ({ borderRadius: 22, overflow: 'hidden', backgroundColor: c.soft, opacity: pressed ? 0.88 : 1 })}>
+      {picture}
+      <View style={{ padding: 16, flexDirection: 'row', alignItems: 'center', gap: 14 }}>
+        <Ionicons name={way.icon} size={30} color={useTheme().accentText} />
+        <View style={{ flex: 1 }}><Words size={23}>{way.title}</Words><T color={c.ink} style={{ marginTop: 2 }}>{way.sub}</T>
+          {credit ? <T cap={1.4} color={c.ink} style={{ fontSize: 11.5, lineHeight: 15, opacity: 0.78, marginTop: 5 }}>{credit}</T> : null}</View>
+        <Ionicons name="chevron-forward" size={22} color={c.ink} />
+      </View>
     </Pressable>
   );
 }

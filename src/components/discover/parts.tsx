@@ -3,13 +3,13 @@ import { Camera, CameraRef, Layer, Map, Marker } from '@maplibre/maplibre-react-
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import React, { ReactNode, useEffect, useMemo, useRef } from 'react';
-import { Pressable, StyleProp, View, ViewStyle } from 'react-native';
+import { Pressable, StyleProp, View, ViewStyle, useWindowDimensions } from 'react-native';
 import { LonLat } from '../../core/geo';
 import { centreFor, viewOf } from '../../core/tripStory';
 import type { Pick } from '../../services/discoverPicks';
 import { GalleryPhoto, drivePhotos, placeParam } from '../../services/placeGallery';
 import { useMapStyle } from '../../services/mapStyle';
-import { BIG_FONT } from '../../theme';
+import { BIG_FONT, useTheme } from '../../theme';
 import { MapSource } from '../MapSource';
 import { usePage } from '../PosterPage';
 import { useReduceMotion } from '../TripMap';
@@ -33,13 +33,22 @@ export function Photo({ photo, height, onPress, label, onFailed, style, credit =
     </View>
   );
 }
+/** A photo that fills whatever room there is. */
+export function PhotoFill({ photo, onPress, label, onFailed }: { photo: GalleryPhoto; onPress: () => void; label: string; onFailed?: () => void }) {
+  const c = usePage();
+  return (
+    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={label} style={({ pressed }) => ({ flex: 1, backgroundColor: c.soft, opacity: pressed ? 0.92 : 1 })}>
+      <Image source={srcOf(photo)} style={{ flex: 1 }} contentFit="cover" transition={150} onError={onFailed} />
+    </Pressable>
+  );
+}
 export function Credit({ photo, ink }: { photo: GalleryPhoto; ink?: string }) {
   const c = usePage();
   return <T cap={1.4} color={ink ?? c.ink} style={{ fontSize: 11.5, lineHeight: 15, opacity: 0.78, paddingTop: 5 }}>{photo.credit.replace(/ · resized/, '').replace(/,? via Wikimedia Commons| · Wikimedia Commons/, '')}</T>;
 }
-export function Words({ children, size, color, style }: { children: ReactNode; size: number; color?: string; style?: any }) {
+export function Words({ children, size, color, style, cap }: { children: ReactNode; size: number; color?: string; style?: any; cap?: number }) {
   const c = usePage();
-  return <T header cap={size > 28 ? 1.25 : 1.4} color={color ?? c.ink} style={[{ fontFamily: BIG_FONT, fontSize: size, lineHeight: Math.round(size * 1.06) + 1, letterSpacing: -size * 0.022 }, style]}>{children}</T>;
+  return <T header cap={cap ?? (size > 28 ? 1.25 : 1.4)} color={color ?? c.ink} style={[{ fontFamily: BIG_FONT, fontSize: size, lineHeight: Math.round(size * 1.06) + 1, letterSpacing: -size * 0.022 }, style]}>{children}</T>;
 }
 
 export interface Way { id: string; icon: IconName; title: string; sub: string; go: () => void }
@@ -55,10 +64,11 @@ export const drivesPhoto = () => drivePhotos('scenic:route-52-hills-seascapes')[
 export const DRIVES_WHERE = 'the coast at Rapid Bay, on one of them';
 
 /** From here to there on the poster map. The dashes join the two places; they are not a route, and nothing says they are. */
-export function WayMap({ here, to, width, height, top, bottom, lean = 38, still: frozen, closeUp }: { here: LonLat | null; to: LonLat; width: number; height: number; /** what covers it, in points */ top: number; bottom: number; lean?: number; still?: boolean; /** look at the place itself; the way there runs off the edge */ closeUp?: boolean }) {
+export function WayMap({ here, to, width, height, top, bottom, lean = 38, still: frozen, closeUp }: { here: LonLat | null; to: LonLat; width: number; height: number; /** what covers it, in points */ top: number; bottom: number; lean?: number; still?: boolean; /** look at `to` itself, exactly in the middle, this close; the way there runs off the edge */ closeUp?: number }) {
   const c = usePage(), { mapStyle, onDidFailLoadingMap } = useMapStyle(), still = useReduceMotion(), cam = useRef<CameraRef>(null), pitch = c.lean * lean;
   const view = useMemo(() => {
-    const v = viewOf(here && !closeUp ? [here, to] : [to], { width, height: Math.max(90, height - top - bottom) }, 34, closeUp ? 10.6 : 12.5);
+    if (closeUp) return { center: to, zoom: closeUp, pitch };
+    const v = viewOf(here ? [here, to] : [to], { width, height: Math.max(90, height - top - bottom) }, 34, 12.5);
     return v && { center: centreFor(v.center, v.zoom, (bottom - top) / 2), zoom: v.zoom, pitch };
   }, [here?.[0], here?.[1], to[0], to[1], width, height, top, bottom, pitch, closeUp]);
   const first = useRef(view);
@@ -79,8 +89,26 @@ export function WayMap({ here, to, width, height, top, bottom, lean = 38, still:
           <Layer id="way-line" type="line" layout={{ 'line-cap': 'round' }} paint={{ 'line-color': c.line, 'line-width': 5, 'line-dasharray': [0.1, 1.9] }} />
         </MapSource>
         {here ? <Marker id="way-you" lngLat={here} anchor="center"><View style={{ width: 22, height: 22, borderRadius: 11, backgroundColor: c.look.sea, borderWidth: 4, borderColor: '#FFFFFF' }} /></Marker> : null}
-        <Marker id="way-to" lngLat={to} anchor="bottom"><Ionicons name="location" size={48} color={c.go} /></Marker>
+        {here && here[0] === to[0] && here[1] === to[1] ? null : <Marker id="way-to" lngLat={to} anchor="bottom"><Ionicons name="location" size={48} color={c.go} /></Marker>}
       </Map>
+    </View>
+  );
+}
+
+/** Places side by side, each to be opened: the first is as wide as the page, the rest share a row. */
+export function Tiles({ list, width, onOpen, onFailed }: { list: Pick[]; width: number; onOpen: (p: Pick) => void; onFailed: (id: string) => void }) {
+  const c = usePage(), t = useTheme(), { fontScale } = useWindowDimensions(), one = fontScale > 1.3, gap = 12, half = one ? width : (width - gap) / 2;
+  const odd = list.length % 2 === 1;
+  return (
+    <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: gap, rowGap: 20 }}>
+      {list.map((p, i) => { const big = odd && i === 0, w = big ? width : half, name = p.place.name ?? ''; return (
+        <Pressable key={p.place.id} onPress={() => onOpen(p)} accessibilityRole="button" accessibilityLabel={`${name}. ${p.when}. ${p.why}`} style={({ pressed }) => ({ width: w, opacity: pressed ? 0.88 : 1 })}>
+          <View style={{ height: Math.round(w * (big ? 0.7 : 1.08)), borderRadius: 18, overflow: 'hidden', backgroundColor: c.soft }}><Image source={srcOf(p.photo)} style={{ flex: 1 }} contentFit="cover" transition={150} onError={() => onFailed(p.place.id)} accessible={false} /></View>
+          <T cap={1.3} numberOfLines={1} color={c.ink} style={{ fontSize: 11, lineHeight: 15, opacity: 0.78, marginTop: 4 }}>{p.photo.short}</T>
+          <Words size={big ? 25 : 19} style={{ marginTop: 2 }}>{name}</Words>
+          <T color={t.accentText} style={{ fontWeight: '800', marginTop: 1 }}>{minWords(p)}</T>
+          {big ? <T color={c.ink} style={{ marginTop: 1 }}>{p.why}</T> : null}
+        </Pressable>); })}
     </View>
   );
 }

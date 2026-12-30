@@ -15,12 +15,13 @@ import { sayBeen } from '../services/closer';
 import { directionsTo } from '../services/placeActions';
 import { placeFromParam, usePlaceGallery } from '../services/placeGallery';
 import { isShut } from '../services/closures';
+import { useTheme } from '../theme';
 import { bumpData } from '../state/store';
 
 /** One place, opened from Discover: enough to decide, and one button to go. `v`: photo first, or where it is first. */
 export default function Somewhere() {
   const { p: param, v = 'photo' } = useLocalSearchParams<{ p: string; v?: OpenStyle }>(), given = useMemo(() => placeFromParam(param), [param]);
-  const c = usePage(), insets = useSafeAreaInsets(), { width, height } = useWindowDimensions();
+  const c = usePage(), t = useTheme(), insets = useSafeAreaInsets(), { width, height } = useWindowDimensions();
   const [here, setHere] = useState<LonLat | null>(null), [found, setFound] = useState<Pick | null>(() => knownPick(given?.id));
   useEffect(() => { let live = true; getHere({ ask: false }).then(async (h) => { if (!live || !h || !given) return; setHere(h); const x = (await discoverPicks(h)).all.find((y) => y.place.id === given.id); if (live && x) setFound(x); }).catch(() => {}); return () => { live = false; }; }, [given]);
   const place = found?.place ?? given, gallery = usePlaceGallery(place).filter((g) => !g.unseen), lead = found?.photo ?? (place ? goodPhoto(place)?.photo : null) ?? null;
@@ -38,7 +39,7 @@ export default function Somewhere() {
   const words = (
     <View style={{ paddingHorizontal: 18, gap: 8 }}>
       {v === 'photo' ? <Words size={name.length > 24 ? 31 : 40}>{name}</Words> : null}
-      {when ? <T color={c.go} style={{ fontWeight: '800', fontSize: 17, lineHeight: 23 }}>{when}</T> : null}
+      {when ? <T color={t.accentText} style={{ fontWeight: '800', fontSize: 17, lineHeight: 23 }}>{when}</T> : null}
       <T color={c.ink} style={{ fontSize: 19, lineHeight: 26, fontWeight: '600' }}>{found?.why ?? place.info.description ?? ''}</T>
       {facts.length ? <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 4 }}>{facts.map((f) => <View key={f} style={{ backgroundColor: c.soft, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 7 }}><T color={c.ink} style={{ fontWeight: '800' }}>{f}</T></View>)}</View> : null}
       {shut ? <ClosedNote place={place} /> : null}

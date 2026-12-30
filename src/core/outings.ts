@@ -1,3 +1,4 @@
+import { driveEstimate, driveReachKm } from './driveEstimate';
 import { LonLat, haversine } from './geo';
 import { PLACE_KINDS, Place, PlaceKind, THEMED_KINDS, isChain, placeLabel } from './places';
 import { baseName, samePlace } from './canonical';
@@ -110,13 +111,7 @@ export const ALLOWANCE_PER_STOP = 5;
 const MIN_VISIT = 15;
 
 /** The longest straight-line distance (km) that an estimated drive of `min` minutes covers (inverse of legEstimate). */
-export function reachKm(min: number, at?: LonLat): number {
-  if (min <= 0) return 0;
-  const { winding, speed } = roadPace(at);
-  const r75 = (min * 75 * speed) / 60, r55 = (min * 55 * speed) / 60, r35 = (min * 35 * speed) / 60;
-  const road = r75 >= 30 ? r75 : r55 >= 8 ? Math.min(r55, 30) : Math.min(r35, 8);
-  return road / winding;
-}
+export const reachKm = driveReachKm;
 
 /**
  * What a time budget allows: how far to search, the distance a destination ideally sits at, the
@@ -299,31 +294,10 @@ export interface OutingResult {
   direct?: { km: number; min: number; tooLong: boolean };
 }
 
-const WINDING = 1.3;
-
-/**
- * How roads go in a region, for straight-line estimates: how much longer the road is than the straight
- * line, and how fast it is compared with Australian country roads. Bali's roads wind over volcanoes
- * through villages (Ubud to Munduk, about 33 km apart, is well over an hour); Norway's follow fjords.
- * Rough, deliberately cautious factors, not routing: every time on screen still says it's an estimate.
- */
-const PACES: { box: [number, number, number, number]; winding: number; speed: number }[] = [
-  { box: [94, -11.5, 141.5, 6.5], winding: 1.5, speed: 0.45 }, // Indonesia (Bali, Lombok, Java…)
-  { box: [4, 57.8, 31.5, 71.5], winding: 1.45, speed: 0.8 }, // Norway
-  { box: [166, -47.6, 179, -34], winding: 1.4, speed: 0.9 }, // New Zealand
-  { box: [13.3, 42.3, 19.5, 46.6], winding: 1.35, speed: 0.85 }, // Croatia
-];
-export function roadPace(at?: LonLat): { winding: number; speed: number } {
-  if (at) for (const p of PACES) if (at[0] >= p.box[0] && at[0] <= p.box[2] && at[1] >= p.box[1] && at[1] <= p.box[3]) return p;
-  return { winding: WINDING, speed: 1 };
-}
-
-/** Estimated road distance and time for a straight-line hop: country roads are quicker per km than town streets. */
+/** Estimated road distance and time for a straight-line hop: the app's one estimate (core/driveEstimate.ts). */
 export function legEstimate(a: LonLat, b: LonLat): { km: number; min: number } {
-  const pace = roadPace([(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]);
-  const km = (haversine(a, b) / 1000) * pace.winding;
-  const kmh = (km < 8 ? 35 : km < 30 ? 55 : 75) * pace.speed;
-  return { km, min: Math.max(3, Math.round((km / kmh) * 60)) };
+  const e = driveEstimate(haversine(a, b), [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]);
+  return { km: e.km, min: Math.max(3, Math.round(e.min)) };
 }
 
 export const roundMin = (m: number) => (m < 60 ? Math.round(m / 5) * 5 : Math.round(m / 15) * 15);

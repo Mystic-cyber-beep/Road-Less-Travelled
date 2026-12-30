@@ -1,5 +1,6 @@
 import { heroIndex } from '../core/photoLicence';
 import { LonLat } from '../core/geo';
+import { slowMinutes } from '../core/driveEstimate';
 import { sunsetAfter } from '../core/headBack';
 import { Place } from '../core/places';
 import { fmtClock, zoneOf } from '../core/sun';
@@ -25,19 +26,22 @@ export function goodPhoto(p: Place): { photo: GalleryPhoto; worth: Worth | null 
   return kept ? { photo: kept, worth: null } : null;
 }
 
-const MIN = 60_000, FIVE = 5 * MIN;
-/** One true thing about today: when they could be standing there, or when to leave for the sunset. Times are the place's own. */
+const MIN = 60_000, FIVE = 5 * MIN, HALF = 30 * MIN;
+/**
+ * One true thing about today: when they could be there by, or when to leave for the sunset. The drive is only an estimate, so
+ * both allow for a slow one (slowMinutes), and "by" is the next half hour after that. Times are the place's own.
+ */
 export function todayLine(p: Place, min: number, sunset: boolean, now: number): string | null {
   const there = now + min * MIN, set = sunsetAfter(p.lonlat, there), clock = (t: number) => fmtClock(new Date(t), zoneOf('AU', p.lonlat)).replace(/\s/g, '\u00a0');
-  if (sunset && set && set - now < 5 * 60 * MIN) return `Sunset’s at ${clock(set)}. Leave by ${clock(Math.floor((set - (min + 20) * MIN) / FIVE) * FIVE)} to catch it.`;
-  return set && set - there > 60 * MIN ? `Leave now, be there about ${clock(Math.ceil(there / FIVE) * FIVE)}.` : null;
+  if (sunset && set && set - now < 5 * 60 * MIN) return `Sunset’s at ${clock(set)}. Leave by ${clock(Math.floor((set - (slowMinutes(min) + 10) * MIN) / FIVE) * FIVE)} to catch it.`;
+  return set && set - there > 60 * MIN ? `You could be there by ${clock(Math.ceil((now + slowMinutes(min) * MIN) / HALF) * HALF)}.` : null;
 }
 
 export function picksFrom(list: Closer[], now: number): Pick[] {
   const seen = new Set<string>(), out: Pick[] = [];
   for (const c of list) {
     const g = isShut(c.place) ? null : goodPhoto(c.place);
-    if (!g || g.worth?.plain || seen.has(norm(g.photo.key))) continue;
+    if (!g || g.worth?.plain || (g.worth?.months && !g.worth.months.includes(new Date(now).getMonth() + 1)) || seen.has(norm(g.photo.key))) continue;
     seen.add(norm(g.photo.key));
     const sunset = !!g.worth?.sunset;
     out.push({ ...c, photo: g.photo, why: g.worth?.why ?? c.line, sunset, top: !!g.worth?.top, dark: c.easy.includes('Best in daylight'), today: todayLine(c.place, c.foot ?? c.min, sunset, now) });
