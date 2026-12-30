@@ -83,7 +83,7 @@ export function DurationScale({ value, onChange }: { value: number; onChange: (m
         {ticks.map((m, k) => {
           const i = BUDGET_STEPS.indexOf(m);
           const edge = k === 0 ? { left: 0 } : k === ticks.length - 1 ? { right: 0 } : { left: pct(i), marginLeft: -20, width: 40 };
-          return <T key={m} variant="small" color={t.muted} style={{ position: 'absolute', fontSize: 12, textAlign: k === 0 ? 'left' : k === ticks.length - 1 ? 'right' : 'center', ...edge }}>{fmtBudget(m)}</T>;
+          return <T key={m} cap={1.15} variant="small" color={t.muted} style={{ position: 'absolute', fontSize: 12, textAlign: k === 0 ? 'left' : k === ticks.length - 1 ? 'right' : 'center', ...edge }}>{fmtBudget(m)}</T>;
         })}
       </View>
 

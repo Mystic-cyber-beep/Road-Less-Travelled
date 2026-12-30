@@ -51,12 +51,25 @@ export function spotStyle(look: SpotLook): string {
 }
 
 const done = new Map<string, string>(), busy = new Map<string, Promise<string | null>>();
-let line: Promise<unknown> = Promise.resolve();
+/** One is drawn at a time. What a page is about goes to the front, so opening it never waits for a long list behind it. */
+const waiting: (() => Promise<void>)[] = [];
+let drawing = false;
+function takeTurn(job: () => Promise<string | null>, first?: boolean): Promise<string | null> {
+  return new Promise((ok) => {
+    waiting[first ? 'unshift' : 'push'](async () => ok(await job().catch(() => null)));
+    if (!drawing) next();
+  });
+}
+async function next(): Promise<void> {
+  drawing = true;
+  for (let job = waiting.shift(); job; job = waiting.shift()) await job();
+  drawing = false;
+}
 let failedAt = 0; // no reception: don't make every pin in a long wall wait its turn to find that out
 
 type Picture = (Pick<StaticMapBoundsOptions, 'bounds'> | Pick<StaticMapCenterOptions, 'center' | 'zoom'>) & { mapStyle: string; width: number; height: number };
 /** One picture, once: from memory, from the cache, or drawn when its turn comes. */
-function picture(key: string, what: () => Picture | Promise<Picture>): Promise<string | null> {
+function picture(key: string, what: () => Picture | Promise<Picture>, first?: boolean): Promise<string | null> {
   const got = done.get(key);
   if (got) return Promise.resolve(got);
   const going = busy.get(key);
@@ -64,9 +77,7 @@ function picture(key: string, what: () => Picture | Promise<Picture>): Promise<s
   const job = (async () => {
     const file = `${DIR}${key}.png`;
     if ((await FileSystem.getInfoAsync(file).catch(() => ({ exists: false }))).exists) { done.set(key, file); return file; }
-    const turn = line.then(() => draw(what, file), () => draw(what, file));
-    line = turn.catch(() => null);
-    const uri = await turn.catch(() => null);
+    const uri = await takeTurn(() => draw(what, file), first);
     if (uri) done.set(key, uri);
     return uri;
   })().finally(() => busy.delete(key));
@@ -144,4 +155,22 @@ export function usePlaceMap(p: LonLat | null): string | null {
 export function useRouteMap(id: string | null, lines: () => Promise<LonLat[][]>): string | null {
   const look = useSpotLook();
   return usePicture(id ? `way2_${id}_${look}` : '', () => routeMap(id as string, lines, look));
+}
+
+/** Where to put the middle of a map, and how close, so all these points are on it with `pad` around them; `at` says where a point lands. */
+export function frameOf(pts: LonLat[], width: number, height: number, pad: number): { center: LonLat; zoom: number; at: (p: LonLat) => [number, number] } {
+  const X = (lon: number) => (lon + 180) / 360, Y = (lat: number) => { const s = Math.sin((lat * Math.PI) / 180); return 0.5 - Math.log((1 + s) / (1 - s)) / (4 * Math.PI); };
+  const b = bboxOf(pts), x0 = X(b.minLon), x1 = X(b.maxLon), y0 = Y(b.maxLat), y1 = Y(b.minLat);
+  const fits = Math.log2(Math.min((width - pad * 2) / Math.max(x1 - x0, 1e-9), (height - pad * 2) / Math.max(y1 - y0, 1e-9)) / 512);
+  const zoom = Math.floor(Math.max(1, Math.min(fits, 14)) * 100) / 100, size = 512 * 2 ** zoom, cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
+  const center: LonLat = [cx * 360 - 180, (Math.atan(Math.sinh(Math.PI * (1 - 2 * cy))) * 180) / Math.PI];
+  return { center, zoom, at: ([lon, lat]) => [width / 2 + (X(lon) - cx) * size, height / 2 + (Y(lat) - cy) * size] };
+}
+type Frame = { center: LonLat; zoom: number };
+const frameKey = (f: Frame, width: number, height: number, look: SpotLook) => `plan_${f.center[0].toFixed(4)}_${f.center[1].toFixed(4)}_${f.zoom}_${width}x${height}_${look}`;
+export const frameMap = (f: Frame, width: number, height: number, look: SpotLook) => picture(frameKey(f, width, height, look), () => ({ center: f.center, zoom: f.zoom, mapStyle: spotStyle(look), width, height }), true);
+/** The map under a plan: only the ground. What is drawn on it stays in the app, so it is there without reception too. */
+export function useFrameMap(f: Frame, width: number, height: number): string | null {
+  const look = useSpotLook();
+  return usePicture(frameKey(f, width, height, look), () => frameMap(f, width, height, look));
 }
