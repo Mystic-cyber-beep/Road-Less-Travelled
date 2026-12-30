@@ -109,7 +109,7 @@ Work from teams 2 to 5 goes in the build **after** this beta. Their code is not 
 
 **Kara's first look at 1.0.157 on their own Samsung, 31 Dec, and who is on it (all 📋 until joined):**
 - ✅ It is installed and opens on a real Samsung. Whether every old trip is there has not been confirmed in words.
-- The phone still used the old pink "Sunset" colours, so the new look never showed; dark mode changes too much, map pictures go dark, and the clock turns white on a pale page. Look team.
+- The phone still used the older pink "Golden Hour" colours, so the new look never showed; dark mode changes too much, map pictures go dark, and the clock turns white on a pale page. Look team.
 - Feed: heart and comment differ from post to post, the words don't belong to the photo, nobody would guess the photo turns over. My Pins still the old page. Feed team.
 - "How long have you got?" needs a slider, and fuller pages. Planner team.
 - Replay: 50x, long drives too slow; add photos or video at a stop. Trip Story team.
