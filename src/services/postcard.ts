@@ -39,7 +39,8 @@ const PICTURED: [file: string, name: string, kind: Place['kind'], lonlat: LonLat
   ['Lake Te Anau from the shore 11.jpg', 'Lake Te Anau', 'scenic', [167.714, -45.417]],
   ['Averøy Atlanterhavsvegen lub 2025-07-26 img20 Storseisundbrua.jpg', 'Atlantic Road', 'scenic', [7.3545, 63.0167]],
 ];
-const pictured = (p: Place) => PICTURED.find((x) => p.id === (x[4] ?? `card:${x[0]}`)) ?? null;
+/** By its id, or the same name in the same spot (a pin saved from another list has another id). */
+const pictured = (p: Place) => PICTURED.find((x) => p.id === (x[4] ?? `card:${x[0]}`) || (p.name?.startsWith(x[1]) && haversine(p.lonlat, x[3]) < 1500)) ?? null;
 const drivePicture = (file: string): CardPicture | null => {
   const d = DRIVE_PHOTOS.find((x) => x.file === file);
   return d ? { src: d.image, credit: `Photo: ${d.author}, ${d.licence}, via Wikimedia Commons` } : null;

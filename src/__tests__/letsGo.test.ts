@@ -125,6 +125,9 @@ describe('what the card gives away', () => {
   it('the pictured places each have their own credited photo', async () => {
     for (const i of picturedIdeas(null)) { const x = await pictureFor(i); expect(x?.credit).toMatch(/^Photo: .+, CC BY/); }
     expect(picturedIdeas([169, -46])[0].name).toBe('Tautuku Bay');
+    const pin = (lonlat: [number, number]) => pictureFor(ideaOf({ id: 'osm:other', kind: 'lookout', name: 'Mount Lofty Summit', lonlat, source: 'osm', info: {} }));
+    expect((await pin([138.7085, -34.9785]))?.credit).toContain('Orderinchaos');
+    expect(await pin([10, 50])).toBeNull(); // the same name somewhere else is another place
   });
 });
 
