@@ -13,7 +13,7 @@ import { PinButton } from '../../components/PinButton';
 import { kindForCategory } from '../../core/pins';
 import { openDirections } from '../../services/navigation';
 import { CATEGORIES, categoryOf, deleteDiscovery, getDiscovery, keepPhoto, saveDiscovery } from '../../services/discoveries';
-import { reverseGeocode } from '../../services/geocode';
+import { nearbyPlace } from '../../services/geocode';
 import { cloud } from '../../services/cloud';
 import { Photo, photoUrl } from '../../services/sync';
 import { store, useApp } from '../../state/store';
@@ -44,8 +44,8 @@ export default function DiscoveryScreen() {
     (async () => {
       if (isNew) {
         if (isFinite(lat) && isFinite(lon)) {
-          const r = await reverseGeocode([lon, lat]);
-          if (r?.label) setTitle((cur) => cur || r.road || r.place || '');
+          const r = await nearbyPlace([lon, lat]);
+          if (r?.place) setTitle((cur) => cur || r.place!);
         }
         return;
       }

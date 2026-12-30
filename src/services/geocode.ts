@@ -1,5 +1,6 @@
 import { LonLat, haversine } from '../core/geo';
 import { foldName } from '../core/placeMatch';
+import { kvGet, kvSet } from '../data/db';
 import { USER_AGENT } from './roadData';
 
 /**
@@ -133,7 +134,7 @@ export async function searchPlaces(q: string, near?: LonLat, o: SearchOptions = 
   }));
 }
 
-/** The address of a public place (country, state, town), for placing an older post's tagged place. */
+/** The address of a public place (country, state, town), for placing an older post's tagged place. Never for where a person is. */
 export async function reverseAddress(p: LonLat): Promise<PlaceAddress | null> {
   const r = await nominatim(`/reverse?lat=${p[1]}&lon=${p[0]}&format=jsonv2&zoom=14&addressdetails=1`, { for: 'reverse' });
   const a = r?.address;
@@ -152,30 +153,29 @@ export interface ReverseResult {
   label: string;
 }
 
-export async function reverseGeocode(p: LonLat): Promise<ReverseResult | null> {
-  try {
-    const r = await nominatim(`/reverse?lat=${p[1]}&lon=${p[0]}&format=jsonv2&zoom=16&addressdetails=1`, { for: 'reverse' });
-    return readReverse(r);
-  } catch {
-    return null;
-  }
-}
+/** Where a person is, was or saved something, as the map service is told it: the nearest hundredth of a degree, about a kilometre. */
+const vague = (p: LonLat) => `lat=${p[1].toFixed(2)}&lon=${p[0].toFixed(2)}`;
 
-const areas = new Map<string, ReverseResult>();
+/** Kept on the phone, so a home or work area is asked about once and not on every trip. */
+const AREAS = 'geo:areas';
+// read each time, never held in memory: deleting all data must not bring them back
+const knownAreas = async () => new Map(await kvGet<[string, ReverseResult][]>(AREAS, []).catch(() => []));
 /**
- * The suburb or town around a point, for naming a trip. The map service is asked about the nearest
- * hundredth of a degree (about a kilometre), never the point itself, so where a trip began or ended
- * doesn't leave the phone. The phone's own geocoder isn't used: it sends the exact point to Google or Apple.
+ * The suburb or town around a point, for naming a trip or a saved place. The map service is asked about
+ * the area (`vague`), never the point itself, so where a trip began or ended doesn't leave the phone. The phone's own geocoder isn't used: it sends the exact point to Google or Apple.
  */
 export async function nearbyPlace(p: LonLat): Promise<ReverseResult | null> {
-  const lat = p[1].toFixed(2), lon = p[0].toFixed(2), key = `${lat},${lon}`;
-  const known = areas.get(key);
+  const key = vague(p), list = await knownAreas();
+  const known = list.get(key);
   if (known) return known;
   try {
-    const r = await nominatim(`/reverse?lat=${lat}&lon=${lon}&format=jsonv2&zoom=14&addressdetails=1`, { for: 'reverse' });
+    const r = await nominatim(`/reverse?${key}&format=jsonv2&zoom=14&addressdetails=1`, { for: 'reverse' });
     const out = readReverse(r);
-    if (areas.size > 500) areas.clear();
-    if (out.place) areas.set(key, out);
+    if (out.place) {
+      if (list.size >= 500) list.delete(list.keys().next().value!);
+      list.set(key, out);
+      await kvSet(AREAS, [...list]).catch(() => {});
+    }
     return out;
   } catch {
     return null;
@@ -210,9 +210,9 @@ export async function searchAreas(q: string, o: { pressed: true }): Promise<Area
     }));
 }
 
-/** Boundary of the suburb/locality containing a point. */
+/** Boundary of the suburb or council around a point (`vague`: near an edge it can be the one next door, and its name is shown). */
 export async function areaAt(p: LonLat, zoom = 14): Promise<Area | null> {
-  const r = await nominatim(`/reverse?lat=${p[1]}&lon=${p[0]}&format=jsonv2&zoom=${zoom}&polygon_geojson=1&polygon_threshold=0.0015`, { for: 'reverse', timeout: 25000 });
+  const r = await nominatim(`/reverse?${vague(p)}&format=jsonv2&zoom=${zoom}&polygon_geojson=1&polygon_threshold=0.0015`, { for: 'reverse', timeout: 25000 });
   if (!r || r.osm_type !== 'relation' || !r.geojson || !/Polygon/.test(r.geojson.type)) return null;
   return {
     name: r.name || r.display_name.split(',')[0],

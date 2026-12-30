@@ -10,8 +10,8 @@ careful answer is Yes. It isn't selling or advertising.
 
 | What leaves the phone, account or not | To |
 |---|---|
-| Up to about 12 exact points along each finished trip, **including its start and end**, to get town names | Nominatim (OpenStreetMap) |
-| The point where a place is saved, and "where I am" searches | Nominatim |
+| Up to about 12 exact points along each finished trip, **including its start and end**, to get town names. True of 1.0.139 and earlier. *From the next build: rounded to about 1 km, and each area asked about once* | Nominatim (OpenStreetMap) |
+| The point where a place is saved, and "where I am" searches. *From the next build: rounded to about 1 km* | Nominatim |
 | The 5 km squares driven through or explored | Road-data servers (Overpass) |
 | Search words, with a rough position to put nearby results first | Photon (komoot) |
 | The map area being looked at | OpenFreeMap |

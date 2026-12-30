@@ -20,7 +20,7 @@ import { MILESTONES, level, patchOf, progressText } from '../core/passport';
 import { PURPOSES, PURPOSE_ORDER, Purpose, effectivePurpose } from '../core/purpose';
 import { purposeTotals } from '../services/journal';
 import { usersForView } from '../services/roadLayer';
-import { Area, areaAt, reverseGeocode, searchAreas } from '../services/geocode';
+import { Area, areaAt, nearbyPlace, searchAreas } from '../services/geocode';
 import { called } from '../core/placeMatch';
 import { spellingsFor } from '../core/townNames';
 import { SearchHelp } from '../components/SearchHelp';
@@ -346,7 +346,7 @@ function AreaCard() {
           <Chip label="My council area" icon="business" onPress={() => quick('your council area', async () => { const h = await getHere(); return h ? areaAt(h, 10) : null; })} />
           <Chip label="My state" icon="flag" onPress={() => quick('your state', async () => {
             const h = await getHere();
-            const r = h ? await reverseGeocode(h) : null;
+            const r = h ? await nearbyPlace(h) : null;
             if (!r?.state) return null;
             return (await searchAreas([r.state, r.country].filter(Boolean).join(', '), { pressed: true }))[0] ?? null;
           })} />
