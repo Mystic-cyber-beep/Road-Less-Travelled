@@ -5,9 +5,10 @@ import { Board, Pin, pinAsPlace, pinLabel } from '../core/pins';
 import { openLabel, openPinLink, usePinLinks } from '../services/linkImports';
 import { choosePinCover, removePinCover, usePinCovers } from '../services/pinCovers';
 import { copyPin, movePin, openPinPicker, setCover, sortBoards, summarise, unpin, updatePin, usePins } from '../services/pins';
+import { closureFor } from '../services/closures';
 import { directionsTo, showPlaceOnMap } from '../services/placeActions';
 import { toast } from '../state/store';
-import { fmtKm } from '../theme';
+import { fmtKm, useTheme } from '../theme';
 import { openPinSource, pinSourceLine } from './PinBoard';
 import { Sheet } from './PinButton';
 import { BoardCover, PinPicture, usePinPhoto } from './PinPicture';
@@ -20,6 +21,7 @@ import { BigRow, BigTitle, Button, Row, SquareButton, T } from './ui';
 export function PinSheet({ pin: given, board, here, onClose }: { pin: Pin | null; /** the board it was opened from, if any */ board?: Board | null; here: LonLat | null; onClose: () => void }) {
   const s = usePins();
   const pin = given ? s.pins.find((p) => p.id === given.id) ?? given : null; // as it is now
+  const t = useTheme();
   const { width, height, fontScale } = useWindowDimensions();
   const [step, setStep] = useState<'pin' | 'move' | 'copy'>('pin');
   useEffect(() => { setStep('pin'); }, [given?.id]);
@@ -54,6 +56,7 @@ export function PinSheet({ pin: given, board, here, onClose }: { pin: Pin | null
       </ScrollView>
     </Sheet>
   );
+  const shut = closureFor(place);
   return (
     <Sheet visible onClose={close} bare>
       <ScrollView contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 12 }}>
@@ -68,10 +71,17 @@ export function PinSheet({ pin: given, board, here, onClose }: { pin: Pin | null
         <View style={{ paddingHorizontal: 4, paddingTop: 10 }}>
           <BigTitle width={w - 8} max={44}>{pinLabel(pin)}</BigTitle>
           <T style={{ fontWeight: '700' }}>{[pinSourceLine(pin), far].filter(Boolean).join(', ')}</T>
+          {shut ? (
+            <View style={{ marginTop: 10, padding: 14, borderRadius: 16, backgroundColor: t.cardAlt, gap: 2 }}>
+              <T style={{ fontWeight: '800' }} color={t.danger}>Closed for now</T>
+              <T>{shut.note}</T>
+              <Pressable onPress={() => Linking.openURL(shut.page)} accessibilityRole="link" style={{ minHeight: 48, justifyContent: 'center' }}><T style={{ fontWeight: '800' }} color={t.primary}>See the official page</T></Pressable>
+            </View>
+          ) : null}
           {pin.note ? <T style={{ marginTop: 6 }}>{pin.note}</T> : null}
         </View>
         <Row gap={10} style={{ marginTop: 16, marginBottom: 8 }}>
-          <Button title="Take me there" kind="cta" size="lg" icon="navigate" style={{ flex: 1 }} onPress={() => { close(); directionsTo(place); }} />
+          <Button title="Take me there" kind={shut ? 'secondary' : 'cta'} size="lg" icon="navigate" style={{ flex: 1 }} onPress={() => { close(); directionsTo(place); }} />
           <SquareButton icon="bookmark" label={`On ${on.length} board${on.length === 1 ? '' : 's'}. Change boards`} onPress={boards} />
         </Row>
         <View style={{ paddingHorizontal: 4 }}>

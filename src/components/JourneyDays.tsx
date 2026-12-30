@@ -1,0 +1,144 @@
+import { Ionicons } from '@expo/vector-icons';
+import { Image } from 'expo-image';
+import { router } from 'expo-router';
+import React, { useMemo } from 'react';
+import { Pressable, ScrollView, View, useWindowDimensions } from 'react-native';
+import { SHOW } from '../config/release';
+import { LonLat } from '../core/geo';
+import { Day, DayFacts, JourneyRow, dayFacts, farWords } from '../core/journeyDays';
+import { dayRange } from '../core/mapRange';
+import { PURPOSES, effectivePurpose } from '../core/purpose';
+import { WALK_COLOR } from '../core/walk';
+import { useRouteMap } from '../services/placeMaps';
+import { store } from '../state/store';
+import { deviceLocale, fmtDuration, fmtKm, useTheme } from '../theme';
+import { DayThumb } from './art';
+import { PurposePill } from './brand';
+import { Sheet } from './PinButton';
+import { CARD, PaperCard, Postmark } from './PostPaper';
+import { BigRow, BigTitle, Button, Row, SquareButton, T, holdsButtons, rowWords } from './ui';
+
+/** Your own photo of the day, or else where you went, drawn on the map of the very place. */
+function DayPicture({ f, day, width, height }: { f: DayFacts; day: Day; width: number; height: number }) {
+  const map = useRouteMap(f.photo ? null : f.pic, f.segs);
+  const trips = useMemo(() => [{ segs: f.segs, color: '#D43516' }], [f.segs]);
+  if (f.photo || map) return <Image source={{ uri: (f.photo ?? map) as string }} style={{ width, height }} contentFit="cover" transition={200} />;
+  return <DayThumb trips={trips} width={width} height={height} seed={day.start % 97} style={{ borderRadius: 0 }} />;
+}
+
+/** A day worth remembering: a postcard you earned, with the postmark of the day. */
+export function DayPostcard({ day, width, onOpen }: { day: Day; width: number; onOpen: () => void }) {
+  const f = useMemo(() => dayFacts(day), [day]), pad = 11, w = width - pad * 2;
+  const words = [f.today ? 'Today' : f.when, farWords(f)].filter(Boolean).join(', ');
+  return (
+    <Pressable testID="day-open" onPress={onOpen} accessibilityRole="button" accessibilityLabel={`${f.name}. ${words}`} style={({ pressed }) => pressed && { opacity: 0.9, transform: [{ scale: 0.99 }] }}>
+      <PaperCard width={width} pad={pad} lean={(day.start / 86_400_000) % 2 >= 1 ? -1 : 1}>
+        <DayPicture f={f} day={day} width={w} height={Math.round(w * 0.68)} />
+        <View style={{ paddingTop: 10, paddingHorizontal: 4, paddingBottom: 2 }}>
+          <Row gap={8} style={{ alignItems: 'flex-start' }}>
+            <View style={{ flex: 1 }}>
+              <BigTitle width={w - 8 - (f.done ? 80 : 0)} max={34} lines={2} color={CARD.ink}>{f.name}</BigTitle>
+              <T color={CARD.ink} style={{ fontWeight: '700' }}>{words}</T>
+            </View>
+            {/* across the edge of the picture, not over it */}
+            {f.done ? <View style={{ marginTop: -26 }}><Postmark at={day.start} size={72} /></View> : null}
+          </Row>
+          {f.note ? <T color={CARD.ink} numberOfLines={3} style={{ marginTop: 4, fontStyle: 'italic', fontSize: 17, lineHeight: 23 }}>{f.note}</T> : null}
+        </View>
+      </PaperCard>
+    </Pressable>
+  );
+}
+
+/** Any other day: a small picture of where you went, the day and how far. */
+export function DayRow({ day, onOpen }: { day: Day; onOpen: () => void }) {
+  const t = useTheme();
+  const f = useMemo(() => dayFacts(day), [day]);
+  const title = f.today ? 'Today' : new Date(day.start).toLocaleDateString(deviceLocale(), { weekday: 'long', day: 'numeric' });
+  const status = day.items.find((j) => j.status === 'recording' || j.status === 'paused') ? 'Recording now' : day.items.some((j) => j.status === 'pending') ? 'Waiting for reception' : day.items.some((j) => j.status === 'processing') ? 'Colouring in roads' : '';
+  return (
+    <Pressable testID="day-open" onPress={onOpen} accessibilityRole="button" accessibilityLabel={[title, f.name, farWords(f), status].filter(Boolean).join(', ')}
+      style={({ pressed }) => [{ flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 84 }, pressed && { opacity: 0.65 }]}>
+      <View style={{ width: 100, height: 76, borderRadius: 14, overflow: 'hidden', backgroundColor: t.cardAlt }}><DayPicture f={f} day={day} width={100} height={76} /></View>
+      <View style={{ flex: 1 }}>
+        <T variant="displaySm">{title}</T>
+        <T numberOfLines={1}>{f.name}</T>
+        <T variant="small" color={status === 'Recording now' ? t.record : undefined}>{status || farWords(f) || (f.walks ? `${f.walks} ${f.walks === 1 ? 'walk' : 'walks'}` : '')}</T>
+      </View>
+    </Pressable>
+  );
+}
+
+const playDay = (start: number) => router.push({ pathname: '/trip/play', params: { id: `day:${start}` } });
+const mapDay = (start: number, first: LonLat) => { store.set({ mapRange: dayRange(start), focus: { lonlat: first, zoom: 12.5, at: Date.now() } }); router.dismissTo('/'); };
+
+/** The one thing to do with a day: watch it again (where trips can be played), or see it on the map. */
+export function DayButtons({ day, before }: { day: Day; before?: () => void }) {
+  const f = useMemo(() => dayFacts(day), [day]), first = f.segs[0]?.[0], play = SHOW.trips && f.done;
+  const map = () => { before?.(); mapDay(day.start, first); };
+  if (!play && !first) return null;
+  return (
+    <Row gap={10}>
+      {play ? <Button testID="day-play" title="Watch it again" icon="play" kind="cta" size="lg" style={{ flex: 1 }} onPress={() => { before?.(); playDay(day.start); }} />
+        : <Button title="See it on the map" icon="map" kind="cta" size="lg" style={{ flex: 1 }} onPress={map} />}
+      {play && first ? <SquareButton icon="map-outline" label="See this day on the map" onPress={map} /> : null}
+    </Row>
+  );
+}
+
+/** A day opened up: its picture, every trip in it, and the words you wrote. */
+export function DaySheet({ day, onClose, onTag }: { day: Day | null; onClose: () => void; onTag: (j: JourneyRow) => void }) {
+  const f = useMemo(() => (day ? dayFacts(day) : null), [day]);
+  const { width, height } = useWindowDimensions(), w = Math.min(width, 640) - 40;
+  if (!day || !f) return null;
+  const go = (id: string) => { onClose(); router.push(`/journey/${id}`); };
+  const facts = [`${day.items.length} ${day.items.length === 1 ? 'trip' : 'trips'}`, farWords(f), f.driving >= 60_000 ? `${fmtDuration(f.driving)} driving` : ''].filter(Boolean).join(', ');
+  const last = day.items.filter((j) => j.status === 'complete').pop();
+  return (
+    <Sheet visible onClose={onClose} title={f.today ? 'Today' : f.when} subtitle={facts}>
+      <ScrollView contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 12, gap: 14 }}>
+        {f.segs.length || f.photo ? <View style={{ borderRadius: 18, overflow: 'hidden' }}><DayPicture f={f} day={day} width={w} height={Math.round(Math.min(w * 0.6, height * 0.26))} /></View> : null}
+        <DayButtons day={day} before={onClose} />
+        {f.note ? <T style={{ fontStyle: 'italic', fontSize: 18, lineHeight: 25 }}>{f.note}</T> : null}
+        <View>{day.items.map((j) => <TripRow key={j.id} j={j} onTag={() => { onClose(); setTimeout(() => onTag(j), 350); }} onOpen={() => go(j.id)} />)}</View>
+        {f.places.length ? <T variant="small">You passed {f.places.slice(0, 8).join(', ')}{f.places.length > 8 ? ` and ${f.places.length - 8} more` : ''}.</T> : null}
+        {last && !f.note ? <BigRow icon="create-outline" title="Add a note or a photo" onPress={() => go(last.id)} /> : null}
+      </ScrollView>
+    </Sheet>
+  );
+}
+
+export function TripRow({ j, onTag, onOpen }: { j: JourneyRow; onTag: () => void; onOpen: () => void }) {
+  const t = useTheme();
+  const { purpose, guessed } = effectivePurpose(j);
+  const walk = j.activity === 'walk';
+  const d = new Date(j.started_at);
+  const time = d.toLocaleTimeString(deviceLocale(), { hour: 'numeric', minute: '2-digit' });
+  const status =
+    j.status === 'recording' || j.status === 'paused' ? { label: 'Recording now', color: t.record, icon: 'radio-button-on' } :
+    j.status === 'pending' ? { label: 'Waiting for reception to colour in roads', color: t.accent, icon: 'cloud-offline' } :
+    j.status === 'processing' ? { label: 'Colouring in roads…', color: t.accent, icon: 'time' } : null;
+  const name = j.title ?? (walk ? 'Walk' : j.role === 'passenger' ? 'Passenger trip' : 'Drive');
+  const steps = walk && j.steps != null ? `${j.steps.toLocaleString(deviceLocale())} steps` : '';
+  const far = walk && j.distance_m < 50 ? '' : fmtKm(j.distance_m); // “0 m” is a poor thing to say about a walk
+  return (
+    <Pressable onPress={onOpen} accessibilityLabel={`${name}, ${time}`} {...holdsButtons}
+      style={({ pressed }) => [{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 56, paddingVertical: 8 }, pressed && { backgroundColor: t.cardAlt }]}>
+      <View style={{ width: 4, alignSelf: 'stretch', borderRadius: 2, backgroundColor: walk ? WALK_COLOR : PURPOSES[purpose].color }} />
+      <View style={{ flex: 1, minWidth: 0 }} {...rowWords(`${name}, ${time}, ${status ? status.label : far || steps}`)}>
+        <T style={{ fontWeight: '800', fontSize: 17, lineHeight: 22 }} numberOfLines={2}>{name}</T>
+        {status ? (
+          <Row gap={6}><Ionicons name={status.icon as any} size={13} color={status.color} /><T variant="small" color={status.color} numberOfLines={1} style={{ flex: 1 }}>{status.label}</T></Row>
+        ) : (
+          <T variant="small" numberOfLines={2}>
+            {time}{j.moving_ms != null ? `, ${fmtDuration(j.moving_ms)}${walk ? '' : ' driving'}` : j.ended_at ? `, ${fmtDuration(j.ended_at - j.started_at)}` : ''}{far ? `, ${far}` : ''}{steps ? `, ${steps}` : ''}
+            {!walk && j.new_m >= 50 ? <T variant="small" color={t.primary} style={{ fontWeight: '700' }}>{`, ${fmtKm(Math.min(j.new_m, j.distance_m))} new`}</T> : null}
+          </T>
+        )}
+      </View>
+      {!status && !walk ? <PurposePill purpose={purpose} guessed={guessed} onPress={onTag} small /> : null}
+      <Ionicons name="chevron-forward" size={16} color={t.muted} />
+    </Pressable>
+  );
+}
+

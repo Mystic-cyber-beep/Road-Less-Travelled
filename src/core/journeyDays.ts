@@ -1,0 +1,75 @@
+import { sumDriveTime } from './driveTime';
+import { LonLat, decodePolyline } from './geo';
+import { DayGroup, countsInTotals } from './lifeMapped';
+import { countOnce } from './overlap';
+import { deviceLocale, fmtKm } from './units';
+
+export interface JourneyRow {
+  id: string;
+  started_at: number;
+  ended_at: number | null;
+  status: string;
+  role: string;
+  distance_m: number;
+  new_m: number;
+  repeat_m: number;
+  title: string | null;
+  error: string | null;
+  route: string | null;
+  places: string | null;
+  purpose: string | null;
+  note: string | null;
+  activity: string;
+  steps: number | null;
+  photos: string;
+  /** driving (or walking) time from its fixes, parked stops left out; null until worked out */
+  moving_ms?: number | null;
+  /** of which estimated across GPS gaps */
+  est_ms?: number | null;
+}
+
+
+export type Day = DayGroup<JourneyRow>;
+
+/** What a day has to show for itself. */
+export function dayFacts(day: Day) {
+  const segs: LonLat[][] = [], places: string[] = [];
+  let photo: string | null = null;
+  for (const j of day.items) {
+    try { for (const e of (j.route ? JSON.parse(j.route) : []) as string[]) { const s = decodePolyline(e); if (s.length > 1) segs.push(s); } } catch {}
+    try { for (const p of (j.places ? JSON.parse(j.places) : []) as string[]) if (!places.includes(p)) places.push(p); } catch {}
+    try { photo ??= ((JSON.parse(j.photos || '[]') as { local?: string }[]).find((x) => x.local)?.local) ?? null; } catch {}
+  }
+  const done = day.items.filter((j) => j.ended_at && j.status !== 'recording' && j.status !== 'paused');
+  const newM = day.items.reduce((s, j) => s + Math.min(j.new_m, j.distance_m), 0), m = countOnce(day.items, (j) => j.distance_m).total;
+  const driving = sumDriveTime(day.items.filter((j) => j.activity !== 'walk' && countsInTotals(j))).movingMs;
+  const walks = day.items.filter((j) => j.activity === 'walk').length;
+  const date = new Date(day.start), today = date.toDateString() === new Date().toDateString();
+  const when = date.toLocaleDateString(deviceLocale(), { weekday: 'long', day: 'numeric', month: 'long' });
+  // the name of the day: what its longest trip is called, or where it went
+  const longest = [...day.items].sort((a, b) => b.distance_m - a.distance_m)[0];
+  const name = longest?.title || (places.length > 1 ? `${places[0]} to ${places[places.length - 1]}` : places[0]) || (walks === day.items.length ? (walks > 1 ? 'A day of walks' : 'A walk') : 'Out and about');
+  return {
+    segs, places, photo, done: done.length > 0, live: done.length < day.items.length, newM, m, driving, walks, today, when, name,
+    note: day.items.map((j) => j.note).find((n) => n && n.trim()) ?? null,
+    /** changes when the day's line does, so its picture is drawn again */
+    pic: done.length === day.items.length ? `${day.key}_${day.items.length}_${Math.round(m)}` : null,
+  };
+}
+export type DayFacts = ReturnType<typeof dayFacts>;
+export const farWords = (f: DayFacts) => [f.m >= 50 ? fmtKm(f.m) : '', f.newM >= 50 ? `${fmtKm(f.newM)} of it new` : ''].filter(Boolean).join(', ');
+
+/**
+ * The days that are postcards: the ones with your photo, or with a good stretch of new road, and never close together.
+ * The newest day is always one. Looks only at what is quick to read, as it goes through every day there is.
+ */
+export function earnedDays(days: Pick<Day, 'key' | 'items'>[]): Set<string> {
+  const out = new Set<string>();
+  let last = 0;
+  days.forEach((d, i) => {
+    if (!i) { out.add(d.key); return; }
+    if (i - last < 4 || !d.items.every((j) => j.status === 'complete')) return;
+    if (d.items.some((j) => j.photos?.includes('"local"')) || d.items.reduce((s, j) => s + Math.min(j.new_m, j.distance_m), 0) >= 15_000) { out.add(d.key); last = i; }
+  });
+  return out;
+}
