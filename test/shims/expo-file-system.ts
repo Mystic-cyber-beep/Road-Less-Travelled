@@ -48,8 +48,8 @@ export async function moveAsync({ from, to }: { from: string; to: string }) {
   fs.mkdirSync(path.dirname(p(to)), { recursive: true });
   fs.renameSync(p(from), p(to));
 }
-export async function downloadAsync(url: string, to: string) {
-  const r = await fetch(url), b = Buffer.from(await r.arrayBuffer());
+export async function downloadAsync(url: string, to: string, opts?: { headers?: Record<string, string> }) {
+  const r = await fetch(url, { headers: opts?.headers }), b = Buffer.from(await r.arrayBuffer());
   fs.mkdirSync(path.dirname(p(to)), { recursive: true });
   fs.writeFileSync(p(to), b);
   return { status: r.status, uri: to };
