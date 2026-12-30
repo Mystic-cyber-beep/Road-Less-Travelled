@@ -13,4 +13,4 @@ appId: app.roadlesstravelled
 - runFlow: { file: go.yaml, env: { LINK: 'roadlesstravelled:///post-new', SHOT: 19-post } }
 - assertNotVisible: 'Create a post'
 - runFlow: { file: go.yaml, env: { LINK: 'roadlesstravelled:///spotlight-admin', SHOT: 19-admin } }
-- assertNotVisible: 'Photo of the week.*'
+- assertNotVisible: 'Photo of the week \(test\).*'

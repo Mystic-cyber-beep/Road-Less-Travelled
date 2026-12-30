@@ -1,9 +1,9 @@
 import * as fs from 'fs';
 import * as path from 'path';
-import { LonLat, encodePolyline, haversine } from '../../core/geo';
+import { LonLat, compassWord, encodePolyline, haversine } from '../../core/geo';
 import { NavFix, NavState, RoutePlan, asked, awayWords, newNav, planOf, rerouted, stepNav, turnWords, viewNav, wantsRoute } from '../../core/navigation';
 import { routeConfig } from '../../config/routing';
-import { askAgain, canAsk, endGuidance, guidance, onFix, startGuidance, tick } from '../guidance';
+import { askAgain, canAsk, endGuidance, guidance, offerAt, onFix, startGuidance, tick } from '../guidance';
 import { heardNothing, nextWords, spokenAway, warnAt } from '../../core/navVoice';
 import { factWords, limitWords, noticeWords, unanswered } from '../../core/navigation';
 import { NoRoute, RouteProvider, believable, getRoute, providerFor, readLimits, readValhalla } from '../routing';
@@ -376,4 +376,21 @@ test('the phone’s clock put back an hour on the way: readings still count', as
   try { at(b.lonlat, Date.now()); } finally { Date.now = real; }
   expect(guidance()!.nav.fixAt!).toBeGreaterThan(first); expect(guidance()!.nav.fixAt! - first).toBeLessThan(5000); expect(guidance()!.view.gps).toBe('good');
   endGuidance();
+});
+
+describe('on arriving', () => {
+  const at = (short: number, trip: object = {}) => ({ nav: { ...newNav(), short }, trip: { name: 'There', to: TO, ...trip } }) as any;
+  const place = { id: 'osm:n1', kind: 'reserve', name: 'There', lonlat: TO, source: 'osm', info: {} };
+  test('one thing worth doing: the rest on foot, else a postcard, else a photo; nothing when meeting somebody', () => {
+    expect(offerAt(at(130, { place }), true)).toBe('walk'); expect(offerAt(at(130, { place, walk: true }), true)).toBe('postcard');
+    expect(offerAt(at(0, { place }), true)).toBe('postcard'); expect(offerAt(at(0, { place }), false)).toBe('photo'); expect(offerAt(at(0), true)).toBe('photo');
+    expect(offerAt(at(0, { person: true }), true)).toBeNull(); expect(offerAt(at(90, { person: true }), true)).toBe('walk');
+    expect(offerAt(at(20_000), true)).toBeNull(); // a long way short isn't a walk
+  });
+  test('which way it is, in a word', () => { expect([0, 44, 95, 225, 338, -90].map(compassWord)).toEqual(['north', 'north-east', 'east', 'south-west', 'north', 'west']); });
+  test('somewhere closed says so before any way there', () => {
+    const src = fs.readFileSync(path.join(__dirname, '../../app/nav/preview.tsx'), 'utf8');
+    expect(src.indexOf('<ClosedNote')).toBeGreaterThan(0); expect(src.indexOf('<ClosedNote')).toBeLessThan(src.indexOf('title={problem ? \'Try again\''));
+    for (const x of ['by && !route && !shut ? (', '{shut ? null : <Row', '{shut ? null : <Button title="Open in Waze']) expect(src).toContain(x);
+  });
 });

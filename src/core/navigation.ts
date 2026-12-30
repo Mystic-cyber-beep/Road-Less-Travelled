@@ -71,7 +71,7 @@ export const newNav = (asks: number[] = []): NavState => ({ phase: 'waiting', al
 const POOR = 50;            // m: a reading less sure than this says nothing about which road it is
 const OFF = 40;             // m from the line, or more when the reading is vague
 const STRAYS = 3, STRAY_MS = 6_000; // this many readings over this long, so one bad one never says "off route"
-const THERE = 40;           // m from the place
+export const THERE = 40;           // m from the place
 export const STALE_MS = 10_000;
 
 interface Near { along: number; dist: number; heading: number }

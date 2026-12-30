@@ -74,8 +74,15 @@ export const mix = (a: string, b: string, k: number) => { const x = parts(a), y 
 export const grounds = (l: Look) => [l.land, l.urban, l.wood, l.park, l.sand, l.building, iceOf(l)];
 const iceOf = (l: Look) => (l.id === 'red' ? mix(l.land, l.sea, 0.16) : mix(l.land, '#FFFFFF', l.night ? 0.1 : 0.7));
 
+/** The road colour everyone starts with (DEFAULT_ME). Until somebody picks another, their roads wear the look's own. */
+export const UNPICKED = '#FF5A5F';
+const isUnpicked = (hex: string) => hex.toUpperCase() === UNPICKED;
+/** The edge of a driven road: the look's own beside its own colour, a strong dark or light one beside a colour somebody picked. */
+export const roadEdge = (l: Look): any => ['match', ['get', 'color'], UNPICKED, l.travelEdge, l.edge];
+
 /** Somebody's own colour, made lighter only as far as it takes to be seen after dark. In daylight looks the edge does that. */
 export function roadColor(l: Look, hex: string): string {
+  if (isUnpicked(hex)) return l.travel.driving; // nobody chose this one: each look has a better one
   if (l.id !== 'dark') return hex;
   for (let k = 0; k < 1; k += 0.05) { const c = k ? mix(hex, '#FFFFFF', k) : hex; if (grounds(l).every((g) => contrast(c, g) >= 3)) return c; }
   return '#FFFFFF';
@@ -101,6 +108,9 @@ const z = (...a: any[]) => ['interpolate', ['exponential', 1.5], ['zoom'], ...a]
 const cls = (...c: string[]) => ['match', ['get', 'class'], c, true, false];
 const NAME = ['coalesce', ['get', 'name:en'], ['get', 'name:latin'], ['get', 'name']];
 
+/** A place's name moves over when something stands on it (you, or a photo), instead of being covered. */
+const ASIDE = { 'text-variable-anchor': ['center', 'top', 'bottom', 'left', 'right'], 'text-radial-offset': 0.9, 'text-justify': 'auto' };
+
 function build(l: Look): object {
   const src = (id: string, type: string, layer: string, more: object) => ({ id, type, source: 'openmaptiles', 'source-layer': layer, ...more });
   const area = (id: string, layer: string, color: string, filter?: any, more: object = {}) => src(id, 'fill', layer, { ...(filter ? { filter } : {}), ...more, paint: { 'fill-color': color, 'fill-antialias': false } });
@@ -110,7 +120,7 @@ function build(l: Look): object {
   });
   const name = (id: string, layer: string, filter: any, size: any, more: any = {}) => src(id, 'symbol', layer, {
     ...(more.minzoom ? { minzoom: more.minzoom } : {}), ...(more.maxzoom ? { maxzoom: more.maxzoom } : {}), ...(filter ? { filter } : {}),
-    layout: { 'text-field': more.field ?? NAME, 'text-font': [more.font ?? 'Noto Sans Bold'], 'text-size': size, 'text-max-width': more.wrap ?? 8, ...more.layout },
+    layout: { 'text-field': more.field ?? NAME, 'text-font': [more.font ?? 'Noto Sans Bold'], 'text-size': size, 'text-max-width': more.wrap ?? 8, ...(layer === 'place' ? ASIDE : {}), ...more.layout },
     paint: { 'text-color': more.color ?? l.text, 'text-halo-color': more.halo ?? l.halo, 'text-halo-width': more.haloWidth ?? 1.6 },
   });
   const road = ['==', ['geometry-type'], 'LineString'];
