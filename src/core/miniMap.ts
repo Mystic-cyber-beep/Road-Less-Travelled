@@ -1,4 +1,4 @@
-import { zlibSync } from 'fflate';
+import { Zlib } from 'fflate';
 import { haversine, LonLat } from './geo';
 
 /**
@@ -126,18 +126,22 @@ export function renderMiniMap(input: MiniMapInput): Uint8Array {
  * responsive to taps while widget maps are drawn (a phone's JavaScript is far slower than a
  * computer's: drawing four maps in one go froze the app for many seconds).
  */
-export async function renderMiniMapAsync(input: MiniMapInput, sliceMs = 12): Promise<Uint8Array> {
+export async function renderMiniMapAsync(input: MiniMapInput, sliceMs = 12, breathe: Breath = pause): Promise<Uint8Array> {
   const it = renderSteps(input);
   let t0 = Date.now();
   for (;;) {
     const r = it.next();
     if (r.done) return r.value;
     if (Date.now() - t0 >= sliceMs) {
-      await new Promise((res) => setTimeout(res, 0));
+      await breathe();
       t0 = Date.now();
     }
   }
 }
+
+/** Hands control back between two slices. It may throw, to give the drawing up. */
+export type Breath = () => Promise<unknown>;
+const pause: Breath = () => new Promise((res) => setTimeout(res, 0));
 
 function* renderSteps(input: MiniMapInput): Generator<void, Uint8Array, void> {
   const { width: W, height: H, dark } = input;
@@ -192,6 +196,8 @@ function* renderSteps(input: MiniMapInput): Generator<void, Uint8Array, void> {
       let prev = P(r.pts[0]);
       for (let i = 1; i < r.pts.length; i++) {
         const cur = P(r.pts[i]);
+        // a bend smaller than a dot can't be seen, and a dense town has hundreds of thousands of them
+        if (i < r.pts.length - 1 && Math.abs(cur[0] - prev[0]) + Math.abs(cur[1] - prev[1]) < 2) continue;
         if (visible(prev, cur)) cv.line(prev[0], prev[1], cur[0], cur[1], w, c);
         prev = cur;
       }
@@ -242,7 +248,7 @@ function* renderSteps(input: MiniMapInput): Generator<void, Uint8Array, void> {
     cv.disc(x, y, 5.6 * k, pal.halo, 1);
     cv.disc(x, y, 3.8 * k, pal.here, 1);
   }
-  return encodePng(W, H, cv.px);
+  return yield* pngSteps(W, H, cv.px);
 }
 
 /** Pick the area to show: centred on `center`, zoomed to fit the nearby roads (within limits). */
@@ -281,24 +287,27 @@ function chunk(type: string, data: Uint8Array): Uint8Array {
   return out;
 }
 
-export function encodePng(w: number, h: number, rgba: Uint8ClampedArray): Uint8Array {
-  const raw = new Uint8Array((w * 4 + 1) * h);
-  for (let y = 0; y < h; y++) {
-    raw[y * (w * 4 + 1)] = 0; // no filter
-    raw.set(rgba.subarray(y * w * 4, (y + 1) * w * 4), y * (w * 4 + 1) + 1);
-  }
+/** Packing a picture took over half a second in one go on a computer, several on a phone: a band of rows at a time. */
+const BAND = 24;
+function* pngSteps(w: number, h: number, rgba: Uint8ClampedArray): Generator<void, Uint8Array> {
   const ihdr = new Uint8Array(13);
   const dv = new DataView(ihdr.buffer);
   dv.setUint32(0, w);
   dv.setUint32(4, h);
   ihdr[8] = 8; // bit depth
   ihdr[9] = 6; // RGBA
-  const parts = [
-    new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10]),
-    chunk('IHDR', ihdr),
-    chunk('IDAT', zlibSync(raw, { level: 6 })),
-    chunk('IEND', new Uint8Array(0)),
-  ];
+  const row = w * 4, packed: Uint8Array[] = [];
+  const zip = new Zlib({ level: 6 }, (part) => { if (part.length) packed.push(part); });
+  for (let y = 0; y < h; y += BAND) {
+    const n = Math.min(BAND, h - y), raw = new Uint8Array((row + 1) * n); // each row starts with 0: no filter
+    for (let i = 0; i < n; i++) raw.set(rgba.subarray((y + i) * row, (y + i + 1) * row), i * (row + 1) + 1);
+    zip.push(raw, y + n >= h);
+    yield;
+  }
+  // a picture may hold its data in as many parts as it likes
+  const parts = [new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10]), chunk('IHDR', ihdr)];
+  for (const part of packed) { parts.push(chunk('IDAT', part)); yield; }
+  parts.push(chunk('IEND', new Uint8Array(0)));
   const out = new Uint8Array(parts.reduce((n, p) => n + p.length, 0));
   let o = 0;
   for (const p of parts) {
@@ -306,6 +315,14 @@ export function encodePng(w: number, h: number, rgba: Uint8ClampedArray): Uint8A
     o += p.length;
   }
   return out;
+}
+
+/** The same, a piece at a time. */
+export async function toBase64Async(bytes: Uint8Array, breathe: Breath = pause): Promise<string> {
+  const PIECE = 12_288; // a multiple of three, so the pieces join up
+  const out: string[] = [];
+  for (let i = 0; i < bytes.length; i += PIECE) { out.push(toBase64(bytes.subarray(i, i + PIECE))); await breathe(); }
+  return out.join('');
 }
 
 const B64 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';

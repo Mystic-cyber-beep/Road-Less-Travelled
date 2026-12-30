@@ -75,7 +75,7 @@ export const PostcardBack = ({ onTurn, ...p }: Omit<PostcardProps, 'onPress' | '
 export const Postcard = (p: PostcardProps) => <Card {...p} />;
 
 function Card({ onTurn, name, width, ratio = 0.67, photo, map, scene = 'road', spot, line, day, town, tilt = true, mark: stamped, pinned, back, onPress, onDoublePress, swipe = true, over, onPhotoFailed, label, inButton, creditElsewhere, style }: PostcardProps & { onTurn?: () => void }) {
-  const t = useTheme(), { fontScale } = useWindowDimensions(), look = stampLook(useApp((s) => s.palette), t.dark), L = deviceLocale();
+  const t = useTheme(), { fontScale } = useWindowDimensions(), look = stampLook(useApp((s) => s.palette)), L = deviceLocale();
   const [turned, setTurned] = useState(!!onTurn), [failed, setFailed] = useState<unknown>(null), [tall, setTall] = useState(0);
   const flip = useRef(new Animated.Value(0)).current, turning = useRef(false);
   useEffect(() => { stillNow(); }, []); // ask before the first turn

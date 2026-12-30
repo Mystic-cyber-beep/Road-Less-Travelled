@@ -18,6 +18,7 @@ import { PurposePill } from './brand';
 import { Sheet } from './PinButton';
 import { Postcard } from './Postcard';
 import { TripPicture } from './SmallSteps';
+import { OutingStops } from './TripStops';
 import { BigRow, Button, Row, SquareButton, T, holdsButtons, rowWords } from './ui';
 
 /** Your own photo of the day, or else where you went, drawn on the map of the very place. */
@@ -105,6 +106,7 @@ export function DaySheet({ day, onClose, onTag }: { day: Day | null; onClose: ()
         {SHOW.today ? <BigRow icon="map-outline" title="See the whole day" onPress={() => { onClose(); router.push({ pathname: '/life', params: { period: 'day', at: String(day.start) } }); }} /> : null}
         {f.note ? <T style={{ fontStyle: 'italic', fontSize: 18, lineHeight: 25 }}>{f.note}</T> : null}
         <View>{day.items.map((j) => <TripRow key={j.id} j={j} onTag={() => { onClose(); setTimeout(() => onTag(j), 350); }} onOpen={() => go(j.id)} />)}</View>
+        <OutingStops id={`day:${day.start}`} before={onClose} />
         {f.places.length ? <T variant="small">You passed {f.places.slice(0, 8).join(', ')}{f.places.length > 8 ? ` and ${f.places.length - 8} more` : ''}.</T> : null}
         {last && !f.note ? <BigRow icon="create-outline" title="Add a note or a photo" onPress={() => go(last.id)} /> : null}
       </ScrollView>

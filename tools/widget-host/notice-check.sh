@@ -58,6 +58,12 @@ d = sqlite3.connect(sys.argv[1]); t = int(sys.argv[3])
 if sys.argv[2] == 'log':
     r = d.execute("select v from kv where k = 'auto:log'").fetchone()
     print(' '.join(x['e'] for x in (json.loads(r[0]) if r else []) if x['t'] >= t))
+elif sys.argv[2] == 'walks':
+    n = 0
+    for i, st, a in d.execute("select id, status, started_at from journeys where activity = 'walk' and started_at >= ? order by started_at", (t,)).fetchall():
+        p = d.execute("select lon from points where journey_id = ? order by t", (i,)).fetchall(); n += 1
+        print(f"[notice] walk: {st}, began {round((a - t) / 1000)} s after, {len(p)} points, first one {round((p[0][0] - 138.60) * 91300) if p else '-'} m along", file=sys.stderr)
+    print(n)
 else:
     from math import cos, radians, hypot
     n = 0
@@ -73,6 +79,30 @@ logged() { db log "$1" | tr ' ' '\n' | grep -qx "$2"; }
 began() { db trips "$1" 2>&1 > /dev/null | grep -oE 'began -?[0-9]+' | grep -oE '[0-9]+' | head -1; }
 # a phone's own "it is moving", which a pretend phone can't feel (test build only; the app then takes closer looks)
 moving() { adb shell am broadcast -a app.roadlesstravelled.motion.TEST -n $APPID/app.roadlesstravelled.motion.MotionReceiver --ei activity 0 > /dev/null 2>&1; }
+# the phone's step counter, which a pretend phone hasn't got: its total so far (test build only)
+steps() { adb shell am broadcast -a app.roadlesstravelled.motion.TEST -n $APPID/app.roadlesstravelled.motion.MotionReceiver --ei steps "$1" > /dev/null 2>&1; }
+says_walking() { adb shell am broadcast -a app.roadlesstravelled.motion.TEST -n $APPID/app.roadlesstravelled.motion.MotionReceiver --ei activity 7 > /dev/null 2>&1; }
+STEPS=7000
+on_foot() { # seconds, metres a second times 100: along the road with steps to match, by the clock
+  local a=$SECONDS x=$X n=$STEPS e last=0 said=0; while e=$((SECONDS - a)); [ $e -lt "$1" ]; do X=$(( x + e * $2 / 100 )); fix; STEPS=$(( n + e * 18 / 10 ))
+    [ $((e - last)) -ge 4 ] && { steps $STEPS; last=$e; }; [ $said = 0 ] && [ $e -ge 15 ] && { says_walking; said=1; }; sleep 1; done; }
+walks() { db walks "$1" 2>&1 | grep -v '^[0-9]*$' | tee -a "$R" >&2; db walks "$1" 2> /dev/null; }
+walk_by_itself() {
+  local t b; link auto-recording
+  tap "Record my walks automatically" || { note "the walks switch wasn't found"; adb shell input swipe 540 1500 540 900 300; tap "Record my walks automatically"; }
+  sleep 5; words "after turning walks on"; home; steps $STEPS; park 60
+  t=$(since); on_foot 180 0
+  check "walk: steps about the house start nothing" [ "$(walks "$t")" = 0 ]
+  park 60; t=$(since); on_foot 420 135
+  check "walk: it started by itself" logged "$t" walk
+  check "walk: 'Recording your walk' shows" up '^Recording your walk'; shot 3-walk
+  b=$(db walks "$t" 2>&1 > /dev/null | grep -oE 'began -?[0-9]+' | grep -oE '[0-9]+' | head -1); note "the walk began ${b:-?} s after setting off"
+  check "walk: it began near the door" [ "${b:-999}" -le 60 ]
+  park 660
+  check "walk: it ended by itself, once" [ "$(walks "$t")" = 1 ]
+  check "walk: nothing left saying Recording" not up Recording
+  check "walk: watching in front again" in_front
+  link auto-recording; tap "Record my walks automatically"; sleep 5; home; }   # off again: the next round looks for a drive only
 saved() { [ "$(db trips "$1")" = 1 ]; }
 
 X=0
@@ -216,6 +246,8 @@ check "swiped: the notice is gone" not up "$QUIET"
 check "swiped: still watching in front" in_front
 round swiped
 check "after a trip, the notice may show again" up "$QUIET"
+
+walk_by_itself
 
 link auto-recording
 for i in 1 2 3 4 5 6 7 8; do where "^Turn that notice off" > /dev/null && break; adb shell input swipe 540 1700 540 800 300; sleep 1; done

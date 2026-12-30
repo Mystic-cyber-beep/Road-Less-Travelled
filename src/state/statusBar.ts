@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react';
+import { Appearance, AppState } from 'react-native';
 
 /**
  * Which colour the phone's own clock, signal and battery should be, decided in one place. Each screen asks
@@ -32,3 +33,17 @@ export const useWantedStatusBar = () =>
 export const wantedFooter = (): BarStyle | null => asks[asks.length - 1]?.footer ?? null;
 export const useWantedFooter = () =>
   useSyncExternalStore((l) => { listeners.add(l); return () => { listeners.delete(l); }; }, wantedFooter);
+
+/**
+ * Paints the phone's clock and buttons now, and again whenever Android may have put its own choice back: when the phone turns light or
+ * dark, and when the app comes back to the front. Android can do that a moment after telling us, so each of those is painted twice.
+ * Before this the clock was left out: it stayed white on a light page after the phone had been dark.
+ */
+export const SETTLE = 400;
+export function keepPainted(paint: () => void): () => void {
+  let later: ReturnType<typeof setTimeout> | undefined;
+  const again = () => { paint(); clearTimeout(later); later = setTimeout(paint, SETTLE); };
+  paint();
+  const subs = [AppState.addEventListener('change', (s) => { if (s === 'active') again(); }), Appearance.addChangeListener(again)];
+  return () => { clearTimeout(later); subs.forEach((x) => x.remove()); };
+}

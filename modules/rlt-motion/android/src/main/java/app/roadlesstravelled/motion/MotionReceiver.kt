@@ -35,12 +35,13 @@ class MotionReceiver : BroadcastReceiver() {
       }
       Motion.ACTION_TEST -> {
         if (!testHookEnabled(ctx)) { Log.w(Motion.TAG, "test event ignored: not a test build"); return }
+        if (intent.hasExtra("steps")) { Steps.pretend(intent.getIntExtra("steps", 0)); return } // a pretend phone has no step counter
         val a = intent.getIntExtra("activity", DetectedActivity.IN_VEHICLE)
         Motion.record(ctx, "transition", a, ActivityTransition.ACTIVITY_TRANSITION_ENTER, "simulated (test build)")
         if (Motion.isOn(ctx)) {
           val pending = goAsync()
           wake(ctx, "test") { pending.finish() }
-          Motion.hint(ctx, a == DetectedActivity.IN_VEHICLE)
+          if (a == DetectedActivity.WALKING) Motion.walking(ctx) else Motion.hint(ctx, a == DetectedActivity.IN_VEHICLE)
         }
       }
       else -> {
@@ -60,7 +61,7 @@ class MotionReceiver : BroadcastReceiver() {
         if (moving && Motion.isOn(ctx)) {
           val pending = goAsync()
           wake(ctx, "transition") { pending.finish() }
-          Motion.hint(ctx, riding) // already watching: look more closely now, not in a minute
+          if (riding) Motion.hint(ctx, true) else Motion.walking(ctx) // already watching: look more closely now, not in a minute
         }
       }
     }

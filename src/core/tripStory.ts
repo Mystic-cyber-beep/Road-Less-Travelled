@@ -91,6 +91,8 @@ export interface StoryStop {
   /** `found` in the recording, `manual` by the person, `demo` made up */
   source: 'found' | 'manual' | 'demo';
   journeyId?: string | null; media: Media[]; hidden?: boolean;
+  /** the time between this journey's end and the next one's start: `here` when the next began at the same spot, `away` when it began somewhere else */
+  parked?: 'here' | 'away';
 }
 
 // ───────────────────────── the recording, cleaned
@@ -153,6 +155,20 @@ export function findStops(points: TrackPoint[], minMs: number, mode: Mode = 'car
   }
   return out;
 }
+
+/** Near enough to be the same car park. */
+const SAME_SPOT = 300;
+/**
+ * Between two journeys of one day: where the first ended, until the next began. The phone wasn't recording,
+ * so it says no more than that. Nothing for a short break, another day, or a time the person already has a stop for.
+ */
+export function parkedAfter(leg: { end: number | null; tz: string; at: LonLat | null }, next: { start: number | null; at: LonLat | null } | null, minMs: number, kept: { start: number | null; end: number | null }[]): { start: number; end: number; lonlat: LonLat; parked: 'here' | 'away' } | null {
+  if (leg.end == null || !leg.at || next?.start == null || next.start - leg.end < minMs || dayAt(leg.end, leg.tz) !== dayAt(next.start, leg.tz)) return null;
+  const from = leg.end, to = next.start;
+  if (kept.some((k) => k.start != null && k.start < to && (k.end ?? k.start) > from - 2 * 60_000)) return null;
+  return { start: from, end: to, lonlat: leg.at, parked: parkedHow(leg.at, next.at) };
+}
+export const parkedHow = (a: LonLat | null, b: LonLat | null | undefined): 'here' | 'away' => (a && b && haversine(a, b) <= SAME_SPOT ? 'here' : 'away');
 
 // ───────────────────────── order, and counting once
 /** By time. Something without a time stays after whatever it was put after. */
@@ -301,7 +317,7 @@ export type Item =
   | (Base & { kind: 'gap'; why: 'lost' | 'paused' | 'between' | 'hand' | /* a recording with too few points to draw */ 'thin'; from: LonLat | null; to: LonLat | null; ms: number | null });
 export interface StopMark { at: number; stop: StoryStop }
 export interface Chapter { kind: 'day' | 'leg' | 'stop'; at: number; label: string; legId?: string; day?: string; n?: number; stopIndex?: number }
-export interface Timeline { items: Item[]; stops: StopMark[]; chapters: Chapter[]; total: number; repeated: string[]; planned: number }
+export interface Timeline { items: Item[]; stops: StopMark[]; chapters: Chapter[]; total: number; repeated: string[]; planned: number; /** long open roads go by quicker than the rest */ quick?: boolean }
 
 const IDLE = { ms: 60_000, m: 25, shown: 10_000 };
 /** Play time for each point: real time, except that standing about is shortened (the clock on screen still tells the truth). */
@@ -321,6 +337,24 @@ function offsets(p: TrackPoint[], near = IDLE.m): MovePoint[] {
 }
 
 /**
+ * A long drive is mostly open road. Where it was fast and straight for a while it is played up to twice as
+ * quickly, easing in and out, so towns, hills and corners keep the time they need. Only the play time
+ * changes: the clock, the line and the distances are as recorded.
+ */
+export const OPEN = { from: 25 * 60_000, speed: 22, straight: 0.97, look: 45_000, ease: 60_000, rate: 0.5 };
+export function openRoad(m: MovePoint[]): MovePoint[] {
+  const n = m.length, run = [0];
+  if (n < 3 || m.some((x) => x.t == null)) return m;
+  for (let i = 1; i < n; i++) run.push(run[i - 1] + haversine(m[i - 1].p, m[i].p));
+  const near = (ms: number, f: (a: number, b: number, i: number) => number) => { let a = 0, b = 0; return m.map((x, i) => { while (m[a].t! < x.t! - ms) a++; while (b < n - 1 && m[b + 1].t! <= x.t! + ms) b++; return f(a, b, i); }); };
+  const rate = near(OPEN.look, (a, b) => { const far = run[b] - run[a], s = (m[b].t! - m[a].t!) / 1000; return s > 0 && far / s >= OPEN.speed && haversine(m[a].p, m[b].p) >= far * OPEN.straight ? OPEN.rate : 1; });
+  const sum = [0]; for (const r of rate) sum.push(sum[sum.length - 1] + r);
+  const eased = near(OPEN.ease, (a, b) => (sum[b + 1] - sum[a]) / (b - a + 1));
+  let o = 0;
+  return m.map((x, i) => { if (i) o += (x.o - m[i - 1].o) * ((eased[i - 1] + eased[i]) / 2); return { ...x, o }; });
+}
+
+/**
  * How small a movement on foot still counts as walking. Laps of a garden are a walk, not standing about: the
  * phone measures speed apart from place, so when it says somebody was walking even small steps count.
  * Without that, wandering inside the phone's own uncertainty doesn't.
@@ -332,8 +366,8 @@ export const footNear = (p: TrackPoint[]): number => {
   return Math.max(8, Math.min(IDLE.m, a.length ? a[a.length >> 1] : IDLE.m));
 };
 
-/** `legs`: name each journey as a chapter too (a day out: there and back). `fine`: play short walks step by step (the chase view). */
-export function buildTimeline(allLegs: StoryLeg[], allStops: StoryStop[], opt: { legs?: boolean; fine?: boolean } = {}): Timeline {
+/** `legs`: name each journey as a chapter too (a day out: there and back). `fine`: play short walks step by step (the chase view). `open`: the open road of a long drive goes by quicker. */
+export function buildTimeline(allLegs: StoryLeg[], allStops: StoryStop[], opt: { legs?: boolean; fine?: boolean; open?: boolean } = {}): Timeline {
   const { kept, repeated } = countedOnce(allLegs.flatMap(byPart));
   const stops = allStops.filter((s) => !s.hidden);
   const inside = new Map<string, StoryStop[]>(), loose: StoryStop[] = [];
@@ -397,6 +431,12 @@ export function buildTimeline(allLegs: StoryLeg[], allStops: StoryStop[], opt: {
       here = b ?? here; lastEnd = to ?? lastEnd;
     }
   }
+  let quick = false;
+  if (opt.open && raw.reduce((s, r) => s + ('it' in r && r.it.kind === 'move' ? r.it.len : 0), 0) > OPEN.from) for (const r of raw) {
+    if (!('it' in r) || r.it.kind !== 'move' || r.it.leg.mode === 'walk' || r.it.leg.mode === 'bicycle') continue;
+    const pts = openRoad(r.it.pts), len = pts[pts.length - 1].o;
+    if (len < r.it.len * 0.97) { r.it = { ...r.it, pts, len }; quick = true; }
+  }
   // things that aren't played in real time get a share of the bar big enough to see and touch
   const real = raw.reduce((s, r) => s + ('it' in r ? r.it.len : 0), 0) || 60_000;
   const items: Item[] = [], marks: StopMark[] = [];
@@ -407,7 +447,7 @@ export function buildTimeline(allLegs: StoryLeg[], allStops: StoryStop[], opt: {
     items.push({ ...r.it, at: pos, len } as Item);
     pos += len;
   }
-  return { items, stops: marks, total: pos, repeated, planned: allLegs.filter((l) => l.status === 'planned').length, chapters: chaptersOf(items, marks, !!opt.legs) };
+  return { items, stops: marks, total: pos, repeated, ...(quick ? { quick } : null), planned: allLegs.filter((l) => l.status === 'planned').length, chapters: chaptersOf(items, marks, !!opt.legs) };
 }
 
 function chaptersOf(items: Item[], marks: StopMark[], byLeg: boolean): Chapter[] {
@@ -430,15 +470,21 @@ function chaptersOf(items: Item[], marks: StopMark[], byLeg: boolean): Chapter[]
 }
 
 // ───────────────────────── playing it
-export const SPEEDS = [2, 10, 30] as const;
+export const SPEEDS = [2, 10, 30, 50] as const;
 export type Speed = (typeof SPEEDS)[number];
-/** A short walk isn't over in a blink: real time doubled, instead of the usual ten times. */
-export const firstSpeed = (tl: Timeline): Speed => (tl.total < 5 * 60_000 ? 2 : 10);
 /** `stop`: the stop whose card is open; `next`: the first stop still to come. Nothing else is needed to carry on exactly. */
 export interface Play { pos: number; stop: number | null; next: number }
 export const START: Play = { pos: 0, stop: null, next: 0 };
 /** How long a flight or a gap takes to watch: these have no real speed to multiply. */
-const WATCH = { flight: { 2: 12_000, 10: 8_000, 30: 5_000 }, gap: { 2: 3_500, 10: 2_500, 30: 1_800 } };
+const WATCH = { flight: { 2: 12_000, 10: 8_000, 30: 5_000, 50: 4_000 }, gap: { 2: 3_500, 10: 2_500, 30: 1_800, 50: 1_500 } };
+/** How long it takes to watch at this speed, not counting the stops. */
+export const watchMs = (tl: Timeline, speed: Speed): number => tl.items.reduce((s, i) => s + (i.kind === 'move' ? i.len / speed : WATCH[i.kind][speed]), 0);
+/**
+ * About as long as a song: a journey somebody will sit through without touching the speed. A few minutes on
+ * foot stay at twice real time, and only a drive of over an hour starts at the fastest.
+ */
+export const SITTING = 150_000;
+export const firstSpeed = (tl: Timeline): Speed => SPEEDS.find((s) => watchMs(tl, s) <= SITTING) ?? SPEEDS[SPEEDS.length - 1];
 export const itemAt = (tl: Timeline, pos: number): number => {
   let a = 0, b = tl.items.length - 1;
   while (a < b) { const m = (a + b + 1) >> 1; if (tl.items[m].at <= pos) a = m; else b = m - 1; }

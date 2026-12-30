@@ -126,7 +126,7 @@ export function FirstTimeCard({ width }: { width: number }) {
       <View style={[{ width: W, height: H, padding: 10, borderRadius: 4, backgroundColor: '#FFFDF8', transform: [{ rotate: '-1.6deg' }] }, cardShadow(t)]}>
         <View style={{ width: pic, height: H - 20, overflow: 'hidden', borderRadius: 2 }}>
           <LittleScene width={pic} height={H - 20} horizon={0.6} feet={0.96} marker={marker} color={c.line} size={Math.min(pic * 0.52, 190)} />
-          <View style={{ position: 'absolute', left: 16, right: 96, top: 14 }}><T cap={1.2} color={c.look.skyText} style={BIG}>{w.title}</T></View>
+          <View style={{ position: 'absolute', left: 16, right: 96, top: 14 }}><T cap={1.2} color={c.scene.skyText} style={BIG}>{w.title}</T></View>
           <Stamp line={m.trip.line} walk={m.trip.walk} />
           {/* the day it happened, postmarked across the stamp; no town */}
           <View style={{ position: 'absolute', right: 58, top: 78 }} accessible accessibilityLabel={`Postmarked ${new Date(m.trip.start).toLocaleDateString(deviceLocale(), { weekday: 'long', day: 'numeric', month: 'long' })}`}>
