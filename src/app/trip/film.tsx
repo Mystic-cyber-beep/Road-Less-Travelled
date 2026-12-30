@@ -1,6 +1,6 @@
 import { useLocalSearchParams } from 'expo-router';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { AppState, TextInput, View } from 'react-native';
+import { AppState, TextInput, View, useWindowDimensions } from 'react-native';
 import { KeyboardScroll } from '../../components/KeyboardScroll';
 import { Clip, newClips } from '../../components/TripClip';
 import { lineColor } from '../../components/TripMap';
@@ -32,7 +32,7 @@ export default function FilmScreen() {
 const HIDE_WORDS: Record<Hide, string> = { 500: '500 m', 1000: '1 km', 2000: '2 km', 0: 'Hide nothing' };
 
 function Maker({ story, spots, unsure }: { story: TripStory; spots: [number, number][]; unsure: boolean }) {
-  const t = useTheme(), clips = useRef(newClips()), [w, setW] = useState(0);
+  const t = useTheme(), clips = useRef(newClips()), w = Math.min(300, useWindowDimensions().width - 32), tall = Math.round((w * FILM.h) / FILM.w);
   const [title, setTitle] = useState(story.board.name), [hide, setHide] = useState<Hide>(500), [part, setPart] = useState<number | null>(null), [file, setFile] = useState<string | null>(null), [kept, setKept] = useState(false);
   const film = useMemo(() => filmPlan(buildTimeline(story.legs, story.stops, { legs: !!story.outing }), { title, hide, spots, tz: story.info.tz, locale: deviceLocale(), color: lineColor, distance: (m) => fmtKm(m), minutes: fmtDuration, demo: story.demo }), [story, title, hide, spots]);
   const alive = useRef(true), making = part != null;
@@ -72,12 +72,12 @@ function Maker({ story, spots, unsure }: { story: TripStory; spots: [number, num
       {!film ? (
         <View style={{ backgroundColor: t.cardAlt, borderRadius: 14, padding: 14, gap: 4 }}>
           <T style={{ fontWeight: '800' }}>Nothing left to show</T>
-          <T variant="small" color={t.text}>{hide ? 'All of this is close to home, so it is all hidden. You can still play it here, or choose to hide less.' : 'The phone recorded too few places to draw.'}</T>
+          <T variant="small" color={t.text}>{hide ? 'All of this is close to where it starts or ends, so it is all hidden. You can still play it here, or choose to hide less.' : 'The phone recorded too few places to draw.'}</T>
         </View>
       ) : (
         <View style={{ backgroundColor: t.cardAlt, borderRadius: 14, padding: 14, gap: 4 }}>
           <T style={{ fontWeight: '800' }}>{`About ${Math.round(film.ms / 1000)} seconds, upright, without sound`}</T>
-          <T variant="small" color={t.text}>{`It shows the map, your route, the names of stops, the days and your photos with their credits.${film.leftOut.videos ? ' Your videos appear as a still picture.' : ''}${film.leftOut.photos ? ` ${film.leftOut.photos} more ${film.leftOut.photos === 1 ? 'photo doesn’t' : 'photos don’t'} fit.` : ''} It doesn’t show clock times. Check the photos yourself: they may show a house, a number plate or other people.`}</T>
+          <T variant="small" color={t.text}>{`It shows the map, your route, the names of stops, the days and your photos with their credits.${film.leftOut.videos ? ' Your videos appear as a still picture.' : ''}${film.leftOut.photos ? ` ${film.leftOut.photos} more ${film.leftOut.photos === 1 ? 'photo isn’t' : 'photos aren’t'} included.` : ''} It doesn’t show clock times. Check the photos yourself: they may show a house, a number plate or other people.`}</T>
         </View>
       )}
       {making ? (
@@ -87,9 +87,9 @@ function Maker({ story, spots, unsure }: { story: TripStory; spots: [number, num
           <Button title="Stop" kind="secondary" onPress={stopFilm} />
         </View>
       ) : file ? (
-        <View style={{ gap: 12 }} onLayout={(e) => setW(Math.round(e.nativeEvent.layout.width))}>
+        <View style={{ gap: 12 }}>
           <T variant="label">Watch it before you share it</T>
-          {canPlayVideos() && w ? <View style={{ alignSelf: 'center', borderRadius: 16, overflow: 'hidden', backgroundColor: '#000' }}><Clip key={file} media={{ id: file, kind: 'video', uri: file, importedAt: 0, takenAt: null }} n="1 of 1" width={Math.min(w, 300)} height={Math.round((Math.min(w, 300) * FILM.h) / FILM.w)} black active clips={clips.current} edge={{ top: 10, left: 10 }} /></View> : null}
+          {canPlayVideos() ? <View style={{ alignSelf: 'center', width: w, height: tall, borderRadius: 16, overflow: 'hidden', backgroundColor: '#000' }}><Clip key={file} media={{ id: file, kind: 'video', uri: file, importedAt: 0, takenAt: null }} n="1 of 1" width={w} height={tall} black active clips={clips.current} edge={{ top: 10, left: 10 }} /></View> : <T variant="small" color={t.text}>This version of the app can’t play it here. Save it, then watch it in your gallery.</T>}
           <Button title={kept ? 'Saved in your gallery' : 'Save to my gallery'} icon={kept ? 'checkmark-circle' : 'download-outline'} kind="cta" size="lg" disabled={kept} onPress={async () => { if (await keepFilm(file, title)) { setKept(true); toast('Saved in your gallery, under Road Less Travelled.', 'checkmark-circle'); } else await sendFilm(file).catch(() => toast('It couldn’t be saved. Try Share instead.', 'alert-circle')); }} />
           <Button title="Share" icon="share-outline" kind="secondary" onPress={() => { sendFilm(file).catch(() => toast('Sharing didn’t open. Try again.', 'alert-circle')); }} />
           <T variant="small" center>A copy you save or share is yours to delete: the app can’t take it back.</T>
