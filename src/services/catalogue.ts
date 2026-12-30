@@ -73,6 +73,8 @@ export function mergePicks(base: CatalogueEntry[], picks: CatalogueEntry[]): Cat
     const photos = [...own, ...extra];
     out[i] = {
       ...same,
+      // the name on the place's official page comes first ("Ubud Monkey Forest"); the map's name still finds it
+      ...(k.evidence.pick?.page && k.name && same.name && k.name !== same.name ? { name: k.name, aka: [...new Set([same.name, ...(same.aka ?? []), ...(k.aka ?? [])])] } : {}),
       aliases: [...new Set([...(same.aliases ?? []), k.id])],
       evidence: { ...same.evidence, pick: k.evidence.pick },
       // a pick read on the place's official page knows its fee, hours and access better than the map does
