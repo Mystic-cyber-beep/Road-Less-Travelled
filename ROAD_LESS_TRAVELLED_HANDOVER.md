@@ -105,6 +105,8 @@ Work from teams 2 to 5 goes in the build **after** this beta. Their code is not 
 - 🟡 **The scrolling Feed works in a browser:** big photos, drives drawn on them, double-tap to like, one tap to save. Being given its own look so it isn't mistaken for Instagram.
 - ☑️ **Exports can hold trip videos too**, with the size shown first. Not tried on a phone.
 - ☑️ **Fixed before it reached anyone:** a phone clock put back an hour could have left a finished trip waiting for its name. Found by the recording stress tests.
+- 🟡 **Kara's idea: the Adventure Feed is a scroll of postcards.** Photo on the front; turn it over for the drive on the map, the note and tips. A like is a postmark, a save is a pin, sending is posting it. A few fresh places each day as "Today's post", then "Go and see one." Being built.
+- ☑️ **18 more checked places** in Bali, New Zealand and Nantucket (484 in this list now), and the planner strings close stops together to fill an hour. Queenstown and Auckland still have nothing for one hour. Most new places still have no photo: the photo library is refusing requests for now.
 - 🟡 **Your little person:** Kara wants a female and a male looking figure to choose from. Being drawn, with skin tone and hair colour as extras.
 - 🟡 **Trip films:** own videos at stops, a TV view, bus, train and ferry legs, and saving a trip as a video on Android are built on their own branch, not joined yet. The film is being remade in the bold look.
 - **Notifications are limited in one place** (`services/notices.ts`): apart from recording and the quiet waiting notice, at most one a day, none from 9 pm to 8 am. iPhone gets none.

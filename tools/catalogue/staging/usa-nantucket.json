@@ -116,8 +116,7 @@
    "photo": null,
    "photoNote": "Starter-pack suggestion File:Sankaty Head Light - Nantucket, MA - panoramio (1).jpg: licence and author not confirmed (Wikimedia Commons was rate limiting) and not looked at.",
    "reasons": [
-    "The lighthouse was moved back from the cliff in 2007 (general knowledge, and noted in the starter pack) and no source says whether these map points are from before or after. A pin on the old spot would be at the cliff edge.",
-    "Parking, and whether Baxter Road is open all the way, not confirmed."
+    "OpenStreetMap now shows both the lighthouse where it stands (-69.9662477, 41.2844006) and the ruins of the old spot, so the pin is settled. It still needs the owner’s page (sconsettrust.org) for access and parking."
    ]
   },
   {
@@ -441,7 +440,7 @@
    "photo": null,
    "photoNote": "None looked at: Wikimedia Commons answered \"too many requests\" (429).",
    "reasons": [
-    "It needs a map point for the rock and word on whether an ordinary car can manage the dirt road."
+    "The rock is mapped (-70.0249653, 41.2814601). It needs word on whether an ordinary car can manage the dirt road."
    ]
   }
  ]
