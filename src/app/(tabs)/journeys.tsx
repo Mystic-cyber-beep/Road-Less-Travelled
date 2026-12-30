@@ -171,6 +171,14 @@ export default function Journeys() {
                   { key: 'everyday', label: 'Everyday', color: PURPOSES.everyday.color },
                   { key: 'work', label: 'Work', color: PURPOSES.work.color },
                 ]} />
+                {SHOW.workReport && filter === 'work' ? (
+                  <Pressable onPress={() => router.push('/work-report')} accessibilityRole="button" accessibilityLabel="Work report: check your work trips and save a copy"
+                    style={({ pressed }) => ({ marginHorizontal: 16, marginTop: 10, minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 14, paddingVertical: 8, borderRadius: radius.md, backgroundColor: t.card, borderWidth: 1, borderColor: t.border, opacity: pressed ? 0.8 : 1 })}>
+                    <Ionicons name="document-text-outline" size={20} color={t.primary} />
+                    <T style={{ flex: 1, fontWeight: '700' }}>Work report</T>
+                    <Ionicons name="chevron-forward" size={18} color={t.muted} />
+                  </Pressable>
+                ) : null}
                 <T variant="small" style={{ marginHorizontal: 20, marginTop: 8 }}>
                   Tap a trip’s tag to change it. Dashed tags are suggestions from how much new road it had.
                 </T>

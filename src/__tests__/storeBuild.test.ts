@@ -14,8 +14,8 @@ describe('the version for the stores', () => {
       if (was === undefined) delete process.env.EXPO_PUBLIC_STORE; else process.env.EXPO_PUBLIC_STORE = was;
       return m!;
     };
-    expect(Object.values(load('1').SHOW)).toEqual([false, false, false, false, false]);
-    expect(Object.values(load().SHOW)).toEqual([true, true, true, true, true]);
+    expect(Object.values(load('1').SHOW)).toEqual([false, false, false, false, false, false]);
+    expect(Object.values(load().SHOW)).toEqual([true, true, true, true, true, true]);
   });
 
   it('every screen of an unfinished part is closed off by the router, not only its buttons', () => {
@@ -32,9 +32,15 @@ describe('the version for the stores', () => {
       expect(ways).toHaveLength(2);
       expect(ways[0].slice(-420)).toContain('SHOW.trips &&');
     }
+    // the work report: one quiet way in, from the Work filter in Journeys
+    expect(screens.filter((s) => /^work-report/.test(s)).sort()).toEqual(closed('workReport').sort());
+    const ways = screens.filter((s) => !s.startsWith('work-report')).flatMap((s) => read(`src/app/${s}.tsx`).split("'/work-report'").slice(0, -1).map((before) => [s, before.slice(-160)]));
+    expect(ways).toHaveLength(1);
+    expect(ways[0][0]).toBe('(tabs)/journeys');
+    expect(ways[0][1]).toContain("SHOW.workReport && filter === 'work'");
     expect(closed('testTools').sort()).toEqual(['brand', 'spotlight-admin', 'test-server']);
     // and each name is a real screen, so a renamed one can't slip out
-    for (const s of ['live', 'community', 'testTools'].flatMap(closed)) expect(screens).toContain(s);
+    for (const s of ['live', 'community', 'testTools', 'workReport'].flatMap(closed)) expect(screens).toContain(s);
   });
 
   it('no wording calls the catalogue a test, and the Feed is only mentioned where there is one', () => {
