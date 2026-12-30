@@ -586,7 +586,7 @@ export default function ExploreScreen() {
             onPause={() => pauseJourney()} onResume={() => resumeJourney()} onFinish={finish} onDiscard={() => discardJourney()} onKeepGoing={(k) => { keepRecording(k).catch(() => {}); }}
             onKeep={() => startJourney(recording.role)} onNotDriving={() => discardJourney()} />
         ) : panel.kind === 'none' ? (
-          <MapPanel bare={!!poster && !wander} onWatch={opening && latest != null ? () => router.push({ pathname: '/trip/play', params: { id: `day:${latest}` } }) : undefined} wander={wander} zoomedOut={zoomedOut} km={myKm} small={cardSmall} nearby={nearby} showDistance={!!here} onPlace={onPlacePress}
+          <MapPanel bare={!!poster && !wander} onWatch={SHOW.trips && opening && latest != null ? () => router.push({ pathname: '/trip/play', params: { id: `day:${latest}` } }) : undefined} wander={wander} zoomedOut={zoomedOut} km={myKm} small={cardSmall} nearby={nearby} showDistance={!!here} onPlace={onPlacePress}
             onStart={(e?: any) => openStart(touchWait(e))} onMore={() => setMoreOpen(true)}
             onToggleSmall={() => { setCardSmall(!cardSmall); kvSet('explore:cardSmall', !cardSmall).catch(() => {}); }} />
         ) : panel.kind === 'destination' || panel.kind === 'route' ? (
