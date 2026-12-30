@@ -144,9 +144,9 @@ test('from the very first version, switched off at any step of the upgrade itsel
     const { m } = await open();
     expect({ at: `${k}: ${first1.life.last}`, missing: missing(o) }).toEqual({ at: `${k}: ${first1.life.last}`, missing: [] });
     expect(m.store.get()).toMatchObject({ ready: true, onboarded: true, me: { name: 'Test Person' } });
-    expect((raw().prepare('PRAGMA user_version').get() as any).user_version).toBeGreaterThanOrEqual(6);
+    expect((raw().prepare('PRAGMA user_version').get() as any).user_version).toBeGreaterThanOrEqual(7);
   }
-  expect(new Set(steps)).toEqual(new Set([1, 2, 3, 4, 5, 6])); // it really was stopped between, and inside, every step
+  expect(new Set(steps)).toEqual(new Set([1, 2, 3, 4, 5, 6, 7])); // it really was stopped between, and inside, every step
 });
 
 describe.each(['1.0.119', '1.0.129', '1.0.135'])('updating from %s', (v) => {
