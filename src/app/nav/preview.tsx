@@ -67,10 +67,12 @@ export default function RoutePreview() {
   }, [chosen, walk, q.person]);
 
   // closed by its own official page: that is said before any way there is
+  // (somebody waiting inside a closed park is still somebody to go and get)
   const closed = useMemo(() => {
+    if (q.person) return null;
     const info = place ? closureFor(place) : null;
     return place && info ? { place, info } : chosen ? closedByName(chosen.name, chosen.lonlat) : null;
-  }, [chosen, place]);
+  }, [chosen, place, q.person]);
   // no way there at all, unless the part that is open has its own checked entrance
   const shut = !!closed && !wayToOpenPart(closed.place, closed.info);
   // "Walk from here", pressed on arriving: they have asked already, and working it out here tells nobody
@@ -154,7 +156,7 @@ export default function RoutePreview() {
           <View style={{ gap: 6 }}>
             <Button title={problem ? 'Try again' : 'Show the route'} icon="map" size="lg" loading={busy} onPress={() => find()} />
             {got ? <T variant="small">{got}</T> : null}
-{by.onPhone ? null : <T variant="small">{`This tells ${by.name} where you are and where you’re going, once. Nobody else is told.`}</T>}
+            {by.onPhone ? null : <T variant="small">{`This tells ${by.name} where you are and where you’re going, once. Nobody else is told.`}</T>}
           </View>
         ) : null}
         {route && by && !by.onPhone ? <ToggleRow title="Find a new way if I leave the route" subtitle={`Each time, ${by.name} is told where you are and which way you’re facing. Off: the line stays on the map, and a button asks once you’ve stopped.`} value={auto} onChange={setAuto} /> : null}
@@ -166,13 +168,13 @@ export default function RoutePreview() {
           'These directions have never been tried on a real road.',
           'The time is an estimate. It doesn’t know today’s traffic, roadworks or closures, and there may be tolls or gates the map doesn’t have.',
           walk ? 'Footpaths, steps and crossings are only as good as the map.' : 'Banned turns and one-way streets are followed where the map has them. It doesn’t know lanes. A speed limit shown may be wrong or missing.',
-          trip.arrival ? null : 'We haven’t checked where to park or enter.',
+          trip.arrival || trip.person ? null : 'We haven’t checked where to park or enter.',
           by?.onPhone ? 'The phone works the way out itself, so nobody is told where you are or where you’re going. Roads it doesn’t have yet come from OpenStreetMap, which sees only the area.' : null,
           by?.onPhone ? 'Leave the route and it finds a new way by itself, even with no reception.' : null,
           hasVoice() ? 'Directions are spoken by your phone and the screen stays on, which uses battery.' : 'This build has no voice yet. The screen stays on, which uses battery.',
           route ? `Route by ${route.by}. ${route.credit}.` : 'Map © OpenStreetMap contributors.',
         ].filter(Boolean).map((x) => <T key={x} variant="small">{x}</T>)}</View> : null}
-        {shut ? null : <Button title="Open in Waze, Google or Apple" icon="open-outline" kind="secondary" onPress={() => { openDirections(trip.to, { ask: true, elsewhere: true, walk, names: [trip.name] }); }} />}
+        {shut ? null : <Button title="Open in Waze, Google or Apple" icon="open-outline" kind="secondary" onPress={() => { openDirections(trip.to, { told: true, ask: true, elsewhere: true, walk, names: [trip.name] }); }} />}
       </ScrollView>
     </View>
   );

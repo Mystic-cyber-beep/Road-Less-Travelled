@@ -118,7 +118,7 @@ function MadeIt({ g }: { g: Guidance }) {
   </>;
   const leave = (then: () => void) => { endGuidance(); then(); };
   const go = {
-    walk: () => leave(() => router.replace({ pathname: '/nav/preview', params: { lat: String(trip.to[1]), lon: String(trip.to[0]), name: trip.name, walk: '1', now: '1', ...(trip.arrival ? { arrival: trip.arrival } : {}), ...(trip.place ? { place: placeParam(trip.place) } : {}) } })),
+    walk: () => leave(() => router.replace({ pathname: '/nav/preview', params: { lat: String(trip.to[1]), lon: String(trip.to[0]), name: trip.name, walk: '1', now: '1', ...(trip.person ? { person: '1' } : {}), ...(trip.arrival ? { arrival: trip.arrival } : {}), ...(trip.place ? { place: placeParam(trip.place) } : {}) } })),
     postcard: () => leave(() => router.replace({ pathname: '/lets-go', params: { p: placeParam(trip.place!) } })),
     photo: () => leave(() => { const [lon, lat] = trip.place?.lonlat ?? trip.to; router.replace({ pathname: '/discovery/[id]', params: { id: 'new', lat: String(lat), lon: String(lon), title: trip.name, ...(trip.place ? { category: PLACE_KINDS[trip.place.kind].discovery } : {}) } }); }),
   };
