@@ -11,8 +11,11 @@ export const LOOP = {
   walk: { min: 1000, aim: 2200, max: 3400, reach: 1500, start: 120, again: 0.2, turns: 12, kmh: 4.5 },
   drive: { min: 3500, aim: 7000, max: 11000, reach: 3500, start: 200, again: 0.12, turns: 12, kmh: 28 },
 } as const;
+/** An everyday size, 10 to 25 minutes on foot: a smaller loop, or less of one. */
+export const SMALL = { min: 700, aim: 1300, max: 1750 } as const;
+type Size = { min: number; aim: number; max: number };
 
-export interface NewStreet { name: string; /** straight-line metres to its nearest part */ away: number; at: LonLat; newM: number }
+export interface NewStreet { name: string; /** straight-line metres to its nearest part */ away: number; at: LonLat; newM: number; /** in a loop: each piece of it that is new, in the order it is met */ parts?: [LonLat, LonLat][]; /** in a loop: the kind of road */ highway?: string }
 export interface StreetLoop {
   line: LonLat[]; meters: number; newM: number; minutes: number;
   /** the streets along the way, in order */
@@ -101,17 +104,25 @@ function path(best: Map<string, Reach>, to: string): Step[] {
   return out.reverse();
 }
 
-/** Loops from here and back, the most new street first, each heading a different way. None when nothing suits. */
-export async function streetLoops(net: RoadNetwork, here: LonLat, done: Set<string>, mode: StreetMode, o: { allowUnsealed?: boolean; limit?: number; breathe?: () => Promise<void> } = {}): Promise<StreetLoop[]> {
-  const L = LOOP[mode], unsealed = o.allowUnsealed ?? true;
+/** The end of the nearest open road to set off from. */
+function startOf(net: RoadNetwork, here: LonLat, mode: StreetMode, unsealed: boolean): { node: string; at: LonLat } | null {
+  const near = LOOP[mode].start;
   let s: { d: number; p: Piece } | null = null;
-  for (const i of net.near(here, L.start)) {
+  for (const i of net.near(here, near)) {
     const p = net.pieces[i], d = projectToSegment(here, p.a, p.b).dist;
-    if (d <= L.start && openFor(p, mode, unsealed) && (!s || d < s.d)) s = { d, p };
+    if (d <= near && openFor(p, mode, unsealed) && (!s || d < s.d)) s = { d, p };
   }
-  if (!s) return [];
+  if (!s) return null;
   const toB = mode === 'drive' && s.p.oneway ? s.p.oneway === 1 : haversine(here, s.p.b) <= haversine(here, s.p.a);
-  const start = toB ? s.p.nb : s.p.na, at = toB ? s.p.b : s.p.a;
+  return toB ? { node: s.p.nb, at: s.p.b } : { node: s.p.na, at: s.p.a };
+}
+
+/** Loops from here and back, the most new street first, each heading a different way. None when nothing suits. */
+export async function streetLoops(net: RoadNetwork, here: LonLat, done: Set<string>, mode: StreetMode, o: { allowUnsealed?: boolean; limit?: number; size?: Size; breathe?: () => Promise<void> } = {}): Promise<StreetLoop[]> {
+  const L = { ...LOOP[mode], ...o.size }, unsealed = o.allowUnsealed ?? true;
+  const s = startOf(net, here, mode, unsealed);
+  if (!s) return [];
+  const { node: start, at } = s;
   const base = (p: Piece) => (openFor(p, mode, unsealed) && haversine(at, p.a) <= L.reach ? p.len * (done.has(p.id) ? 1 : 0.6) : Infinity);
   const out = spread(net, start, at, L.max * 0.6, done, mode, (_, p) => base(p));
   // the best turning points in each direction
@@ -143,11 +154,11 @@ export async function streetLoops(net: RoadNetwork, here: LonLat, done: Set<stri
       seen.add(p.id);
       if (done.has(p.id)) continue;
       newM += p.len;
-      if (p.name) { const s0 = fresh.get(p.name); if (s0) s0.newM += p.len; else fresh.set(p.name, { name: p.name, away: projectToSegment(here, p.a, p.b).dist, at: [(p.a[0] + p.b[0]) / 2, (p.a[1] + p.b[1]) / 2], newM: p.len }); }
+      if (p.name) { const s0 = fresh.get(p.name); if (s0) { s0.newM += p.len; s0.parts!.push(fwd ? [p.a, p.b] : [p.b, p.a]); } else fresh.set(p.name, { name: p.name, away: projectToSegment(here, p.a, p.b).dist, at: [(p.a[0] + p.b[0]) / 2, (p.a[1] + p.b[1]) / 2], newM: p.len, highway: p.highway, parts: [fwd ? [p.a, p.b] : [p.b, p.a]] }); }
     }
     // a few metres of one street on the way across to the next isn't worth a mention
     const names = runs.filter((r) => r.name && r.m >= 45).map((r) => r.name!).filter((x, i, a) => x !== a[i - 1]);
-    if (names.length > L.turns || meters < L.min || meters > L.max || again > meters * L.again || newM < Math.max(250, meters * 0.25)) continue;
+    if (names.length > L.turns || meters < L.min || meters > L.max || again > meters * L.again || newM < Math.max(o.size ? 120 : 250, meters * (o.size ? 0.12 : 0.25))) continue;
     const met = new Set<string>(); let crosses = 0;
     for (const q of line.slice(1)) { const k = q.join(); if (met.has(k)) crosses++; met.add(k); }
     const streets = [...fresh.values()].filter((x) => x.newM >= 60);
@@ -162,6 +173,31 @@ export async function streetLoops(net: RoadNetwork, here: LonLat, done: Set<stri
     kept.push(x);
   }
   return kept.map(({ score, way, ids, ...l }) => l);
+}
+
+/** Where there is no loop: the way to a new street, along it, and back by road. None when the roads on the phone don't join up. */
+export function thereAndBack(net: RoadNetwork, here: LonLat, street: string, done: Set<string>, mode: StreetMode, allowUnsealed = true, size?: Size): StreetLoop | null {
+  const L = { ...LOOP[mode], ...size }, s = startOf(net, here, mode, allowUnsealed);
+  if (!s) return null;
+  const cost = (_: number, p: Piece) => (openFor(p, mode, allowUnsealed) ? p.len * (p.name === street && !done.has(p.id) ? 0.3 : 1) : Infinity);
+  const out = spread(net, s.node, s.at, L.max / 2, done, mode, cost);
+  const on = (r: Reach) => { let m = 0; for (let q: Reach | undefined = r; q?.from; q = out.get(q.from.node)) { const p = net.pieces[q.from.piece]; if (p.name === street && !done.has(p.id)) m += p.len; } return m; };
+  let far: { n: string; r: Reach; m: number } | null = null;
+  for (const [n, r] of out) if (r.name === street && r.fresh > 0) { const m = on(r); if (!far || m > far.m) far = { n, r, m }; }
+  if (!far || far.m < 80) return null;
+  const home = spread(net, far.n, far.r.at, L.max, done, mode, (_, p) => (openFor(p, mode, allowUnsealed) ? p.len : Infinity), undefined, s.node).get(s.node);
+  if (!home) return null; // one-way streets, and no way home that we can see
+  const line: LonLat[] = [s.at], parts: [LonLat, LonLat][] = [], names: string[] = [];
+  let cur = s.node, highway: string | undefined;
+  for (const x of path(out, far.n)) {
+    const p = net.pieces[x.piece], fwd = cur === p.na;
+    line.push(fwd ? p.b : p.a); cur = fwd ? p.nb : p.na;
+    if (p.name && names[names.length - 1] !== p.name) names.push(p.name);
+    if (p.name === street && !done.has(p.id)) { parts.push(fwd ? [p.a, p.b] : [p.b, p.a]); highway ??= p.highway; }
+  }
+  const meters = far.r.m + home.m, away = Math.min(...parts.map(([a, b]) => projectToSegment(here, a, b).dist));
+  if (meters > L.max || (size && meters < size.min)) return null;
+  return { line, meters, newM: far.m, minutes: (meters / 1000 / L.kmh) * 60, names, fresh: [{ name: street, away, at: parts[Math.floor(parts.length / 2)][0], newM: far.m, highway, parts }] };
 }
 
 /** How much of the streets within `radius` of here is on the map. */
