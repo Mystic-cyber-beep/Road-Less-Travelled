@@ -4,7 +4,7 @@ import { ScrollView, View } from 'react-native';
 import { BigStat } from '../components/brand';
 import { WandererGate } from '../components/WandererGate';
 import { Card, Row, Section, T } from '../components/ui';
-import { InsightJourney, adventureStreak, favouriteDay, monthlyBars, newShare, purposeKm, topPlaces } from '../core/insights';
+import { InsightJourney, adventureCount, favouriteDay, monthlyBars, newShare, purposeKm, topPlaces } from '../core/insights';
 import { PURPOSES, PURPOSE_ORDER } from '../core/purpose';
 import { getDb } from '../data/db';
 import { useApp } from '../state/store';
@@ -12,7 +12,7 @@ import { deviceLocale, fmtKm, useTheme } from '../theme';
 
 export default function InsightsScreen() {
   return (
-    <WandererGate title="Exploration insights" text="Month-by-month adventure, everyday and work driving, how much is new road, your favourite day to explore, adventure streaks and the towns you explore most.">
+    <WandererGate title="Exploration insights" text="Month-by-month adventure, everyday and work driving, how much is new road, your favourite day to explore, the adventures you’ve recorded and the towns you explore most.">
       <Insights />
     </WandererGate>
   );
@@ -36,7 +36,7 @@ function Insights() {
   const bars = monthlyBars(js);
   const max = Math.max(1, ...bars.map((b) => b.adventure + b.everyday + b.work));
   const fav = favouriteDay(js);
-  const streak = adventureStreak(js);
+  const adv = adventureCount(js);
   const places = topPlaces(js);
   const share30 = newShare(js, Date.now() - 30 * 86400e3);
   const shareAll = newShare(js);
@@ -50,7 +50,7 @@ function Insights() {
 
       <Card style={{ marginTop: 16 }}>
         <Row gap={12} style={{ alignItems: 'flex-start' }}>
-          <BigStat value={`${streak}`} label={streak === 1 ? 'week adventure streak' : 'weeks adventure streak'} color={PURPOSES.adventure.color} />
+          <BigStat value={`${adv.total}`} label={adv.total === 1 ? 'adventure recorded' : 'adventures recorded'} color={PURPOSES.adventure.color} />
           <BigStat value={share30 != null ? `${Math.round(share30 * 100)}%` : '–'} label="new road, last 30 days" color={t.primary} />
           <BigStat value={shareAll != null ? `${Math.round(shareAll * 100)}%` : '–'} label="new road, all time" />
         </Row>
@@ -84,7 +84,7 @@ function Insights() {
       <Section title="Patterns">
         <Card style={{ gap: 12 }}>
           <T>{fav ? <>Your favourite day for adventures is <T style={{ fontWeight: '800' }}>{DAYS[fav.day]}</T>.</> : 'Tag a few trips as Adventure to see your favourite day to explore.'}</T>
-          <T>{streak > 0 ? `You’ve had an adventure every week for ${streak} week${streak > 1 ? 's' : ''}. Keep it going this week.` : 'No adventure yet this week: Wander mode shows the nearest roads you’ve never driven.'}</T>
+          <T>{adv.total ? `You’ve recorded ${adv.total} adventure${adv.total === 1 ? '' : 's'}${adv.month ? `, ${adv.month} of them this month` : ''}. They’re kept on your map.` : 'When you fancy it, Wander on the map shows the nearest roads you’ve never driven.'}</T>
         </Card>
       </Section>
 

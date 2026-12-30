@@ -43,7 +43,7 @@ export const dismissedGems = () => kvGet<string[]>(DISMISSED, []);
 export async function dismissGems(ids: string[]) { await kvSet(DISMISSED, [...new Set([...(await dismissedGems()), ...ids])].slice(-300)); }
 export async function resetDismissed() { await kvSet(DISMISSED, []); }
 
-export async function gemsNear(here: LonLat, minutes: number, exclude: { ids: Set<string>; visited: LonLat[] }, vehicle: '2wd' | '4wd' = '2wd'): Promise<{ gems: Gem[]; longer: Gem[]; checked: number; unverifiedNearby: number; fourWd: number }> {
+export async function gemsNear(here: LonLat, minutes: number, exclude: { ids: Set<string>; visited: LonLat[] }, vehicle: '2wd' | '4wd' = '2wd'): Promise<{ gems: Gem[]; longer: Gem[]; checked: number; unverifiedNearby: number; fourWd: number; /** checked places left out because they've been visited or skipped */ been: number }> {
   await loadReports().catch(() => []);
   // wide enough to offer the nearest checked places when nothing fits; what fits is decided below
   const reachKm = Math.min(120, Math.max(60, minutes * 0.4));
@@ -53,12 +53,12 @@ export async function gemsNear(here: LonLat, minutes: number, exclude: { ids: Se
     ...scenicPlaces().filter((d) => haversine(here, d.lonlat) <= reachKm * 1000),
   ].filter((p) => p.name && !THEMED_KINDS.includes(p.kind)), haversine);
   const out: Gem[] = [], longer: Gem[] = [];
-  let unverifiedNearby = 0, fourWd = 0;
+  let unverifiedNearby = 0, fourWd = 0, been = 0;
   for (const p of pool) {
     const v = verdictFor(p);
     if (v === 'unverified') { if (haversine(here, p.lonlat) < 25_000) unverifiedNearby++; continue; }
     if (v === 'rejected') continue;
-    if (exclude.ids.has(p.id) || exclude.visited.some((ll) => haversine(ll, p.lonlat) < 250)) continue;
+    if (exclude.ids.has(p.id) || exclude.visited.some((ll) => haversine(ll, p.lonlat) < 250)) { been++; continue; }
     const leg = legEstimate(here, p.lonlat);
     // where you already are is no outing, but a scenic drive can start on the doorstep
     if (!p.route && haversine(here, p.lonlat) < 500) continue;
@@ -91,5 +91,5 @@ export async function gemsNear(here: LonLat, minutes: number, exclude: { ids: Se
     varied.push(g);
   }
   longer.sort((a, b) => a.fit.totalMin - b.fit.totalMin);
-  return { gems: varied, longer: longer.slice(0, 3), checked: pool.length, unverifiedNearby, fourWd };
+  return { gems: varied, longer: longer.slice(0, 3), checked: pool.length, unverifiedNearby, fourWd, been };
 }

@@ -1,5 +1,5 @@
 import React from 'react';
-import { Pressable, ScrollView, View } from 'react-native';
+import { Pressable, ScrollView, View, useWindowDimensions } from 'react-native';
 import { MarkerBadge } from '../components/LiveParts';
 import { Card, Section, T, ToggleRow } from '../components/ui';
 import { MARKERS, MARKER_LABEL, WALKERS, onFoot, MarkerId } from '../core/vehicleMarkers';
@@ -10,15 +10,17 @@ import { radius, useTheme } from '../theme';
 /** Profile › Map appearance: how you look on the map. Drawing only: recording isn't touched. */
 export default function MapLookScreen() {
   const t = useTheme();
+  const { width, fontScale } = useWindowDimensions();
+  const across = width / fontScale < 260 ? '47%' : '30.5%'; // two across when large text needs the room
   const look = useLook();
   const color = useApp((s) => s.me.color);
   const grid = (ids: MarkerId[], value: MarkerId, on: (m: MarkerId) => void) => (
     <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
       {ids.map((m) => (
-        <Pressable key={m} onPress={() => on(m)} accessibilityRole="button" accessibilityState={{ selected: value === m }} accessibilityLabel={MARKER_LABEL[m]}
-          style={{ width: '30.5%', alignItems: 'center', gap: 8, paddingVertical: 14, paddingHorizontal: 4, borderRadius: radius.md, borderWidth: 2, borderColor: value === m ? t.primary : t.border, backgroundColor: value === m ? t.primary + '14' : t.card }}>
+        <Pressable key={m} onPress={() => on(m)} accessibilityRole="radio" accessibilityState={{ selected: value === m }} accessibilityLabel={MARKER_LABEL[m]}
+          style={{ width: across, alignItems: 'center', gap: 8, paddingVertical: 14, paddingHorizontal: 4, borderRadius: radius.md, borderWidth: 2, borderColor: value === m ? t.primary : t.border, backgroundColor: value === m ? t.primary + '14' : t.card }}>
           <MarkerBadge marker={m} color={color} size={60} who={false} />
-          <T style={{ fontSize: 13, fontWeight: '700' }} center numberOfLines={2}>{MARKER_LABEL[m]}</T>
+          <T style={{ fontSize: 13, fontWeight: '700' }} cap={1.3} center numberOfLines={3}>{MARKER_LABEL[m]}</T>
         </Pressable>
       ))}
     </View>

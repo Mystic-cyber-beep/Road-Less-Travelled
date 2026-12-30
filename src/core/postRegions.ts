@@ -1,3 +1,4 @@
+import { fmtKm } from './units';
 import { LonLat, haversine } from './geo';
 import { ISO_COUNTRIES } from '../data/countries';
 
@@ -232,8 +233,8 @@ export function postsIn<P extends { region?: PostRegion; place: { lonlat: LonLat
 
 /** "Australia › South Australia › Fleurieu Peninsula" for a region scope (names from the index or the static list). */
 export function scopeCrumbs(scope: FeedScope, nodes: Map<string, RegionNode>): string[] {
-  if (scope.kind === 'all') return ['Worldwide'];
-  if (scope.kind === 'nearby') return [`Nearby · within ${scope.km} km`];
+  if (scope.kind === 'all') return ['Everywhere'];
+  if (scope.kind === 'nearby') return [`Nearby · within ${fmtKm(scope.km * 1000, 0)}`];
   if (scope.kind === 'place') return [scope.sub ? `${scope.name}, ${scope.sub}` : scope.name];
   const keys = [scope.country, scope.admin && scope.admin !== '-' && `${scope.country}/${scope.admin}`, scope.destination && `${scope.country}/${scope.admin ?? '-'}/${scope.destination}`].filter((x): x is string => !!x);
   return keys.map((k, i) => nodes.get(k)?.name ?? (i === 0 ? COUNTRIES[k] ?? k : k.split('/').pop()!.replace(/-/g, ' ')));

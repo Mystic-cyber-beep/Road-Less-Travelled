@@ -14,7 +14,7 @@ import { PLACE_KINDS } from '../core/places';
 import { listDiscoveries } from '../services/discoveries';
 import { getHere, noLocationReason } from '../services/exploreActions';
 import { GEM_TIMES, Gem, dismissGems, dismissedGems, gemsNear, resetDismissed } from '../services/gemFinder';
-import { directionsTo } from '../services/placeActions';
+import { directionsTo, openLiveMap } from '../services/placeActions';
 import { useReports } from '../services/placeReports';
 import { mapState } from '../state/mapState';
 import { fmtKm, radius, useTheme } from '../theme';
@@ -73,7 +73,6 @@ export default function GemNearby() {
   return (
     <ScrollView style={{ flex: 1, backgroundColor: t.bg }} contentContainerStyle={{ padding: 16, gap: 14, paddingBottom: 48 }}>
       <View style={{ gap: 4 }}>
-        <T variant="eyebrow">Find somewhere nearby</T>
         <T variant="display">Where to from here?</T>
         <T variant="small">Only places we’ve checked, or that two separate records confirm.</T>
       </View>
@@ -81,8 +80,8 @@ export default function GemNearby() {
       <Row gap={8} style={{ marginTop: -6 }}>
         {GEM_TIMES.map((g) => (
           <Pressable key={g.min} onPress={() => setMinutes(g.min)} accessibilityRole="radio" accessibilityState={{ selected: minutes === g.min }} accessibilityLabel={`${g.label} in all`}
-            style={{ flex: 1, alignItems: 'center', paddingVertical: 10, borderRadius: radius.pill, backgroundColor: minutes === g.min ? t.primary : t.card, borderWidth: 1, borderColor: minutes === g.min ? t.primary : t.border }}>
-            <T style={{ fontWeight: '800', color: minutes === g.min ? t.primaryText : t.text }}>{g.label}</T>
+            style={{ flex: 1, alignItems: 'center', justifyContent: 'center', minHeight: 48, paddingHorizontal: 4, paddingVertical: 6, borderRadius: radius.pill, backgroundColor: minutes === g.min ? t.primary : t.card, borderWidth: 1, borderColor: minutes === g.min ? t.primary : t.border }}>
+            <T center cap={1.25} numberOfLines={2} style={{ fontWeight: '800', color: minutes === g.min ? t.primaryText : t.text }}>{g.label}</T>
           </Pressable>
         ))}
       </Row>
@@ -90,7 +89,7 @@ export default function GemNearby() {
         {([['me', 'Near me', 'locate'], ['map', 'This map area', 'map']] as const).map(([k, label, icon]) => (
           <Chip key={k} on={from === k} label={label} icon={icon} onPress={() => setFrom(k)} />
         ))}
-        <Chip on={vehicle === '4wd'} label={vehicle === '4wd' ? '4WD' : 'Ordinary car'} icon="car-outline" onPress={() => setVehicle(vehicle === '2wd' ? '4wd' : '2wd')} />
+        <Chip toggle={vehicle === '4wd' ? 'Vehicle: 4WD. Changes to an ordinary car' : 'Vehicle: ordinary car. Changes to a 4WD'} on={vehicle === '4wd'} label={vehicle === '4wd' ? '4WD' : 'Ordinary car'} icon="car-outline" onPress={() => setVehicle(vehicle === '2wd' ? '4wd' : '2wd')} />
       </Row>
       <T variant="small">{`There, a look around and home again. ${here ? (here.exact ? 'From where you are now.' : 'From the middle of the map you were browsing.') : ''}`}</T>
       {busy ? <Row><ActivityIndicator color={t.primary} /><T variant="small">Checking verified places near you…</T></Row> : null}
@@ -98,11 +97,11 @@ export default function GemNearby() {
       {!busy && res?.fourWd ? <T variant="small" color={t.muted}>{`${res.fourWd} more need${res.fourWd === 1 ? 's' : ''} a 4WD`}</T> : null}
       {!busy && res && !shown.length ? (
         <Card style={{ gap: 8 }}>
-          <T style={{ fontWeight: '800' }}>{res.longer.length ? `Nothing checked fits ${minutes === 240 ? 'half a day' : fmtMin(minutes)} from here` : 'No checked places near here yet'}</T>
-          <T variant="small">{res.longer.length ? 'The closest ones are below, with how long each really takes.' : `We’re still adding places in this area.${res.unverifiedNearby ? ' Discover can show places from the map that nobody has checked yet.' : ''}`}</T>
+          <T style={{ fontWeight: '800' }}>{res.longer.length ? `Nothing checked fits ${minutes === 240 ? 'half a day' : fmtMin(minutes)} from here` : res.been ? 'You’ve seen the checked places near here' : 'No checked places near here yet'}</T>
+          <T variant="small">{res.longer.length ? 'The closest ones are below, with how long each really takes.' : res.been ? 'You’ve been to them or skipped them. You can bring the skipped ones back.' : `We haven’t checked any places around here, so we won’t guess.${res.unverifiedNearby ? ' Discover can show places from the map that nobody has checked yet.' : ' The map and its search still work here.'}`}</T>
           <Row gap={8} style={{ flexWrap: 'wrap' }}>
-            {minutes < 240 ? <Button title="More time" icon="time-outline" kind="secondary" size="sm" onPress={() => setMinutes(minutes === 60 ? 120 : 240)} /> : null}
-            <Button title="Bring back skipped" icon="refresh" kind="ghost" size="sm" onPress={async () => { await resetDismissed(); load(); }} />
+            {!res.longer.length ? <Button title="Look on the map" icon="map-outline" kind="secondary" size="sm" onPress={openLiveMap} /> : minutes < 240 ? <Button title="More time" icon="time-outline" kind="secondary" size="sm" onPress={() => setMinutes(minutes === 60 ? 120 : 240)} /> : null}
+            {res.longer.length || res.been ? <Button title="Bring back skipped" icon="refresh" kind="ghost" size="sm" onPress={async () => { await resetDismissed(); load(); }} /> : null}
           </Row>
         </Card>
       ) : null}
@@ -119,13 +118,14 @@ export default function GemNearby() {
   );
 }
 
-function Chip({ on, label, icon, onPress }: { on: boolean; label: string; icon: string; onPress: () => void }) {
+/** `toggle`: what a screen reader says for a chip that switches one thing, rather than being one of a set. */
+function Chip({ on, label, icon, onPress, toggle }: { on: boolean; label: string; icon: string; onPress: () => void; toggle?: string }) {
   const t = useTheme();
   return (
-    <Pressable onPress={onPress} accessibilityRole="radio" accessibilityState={{ selected: on }} accessibilityLabel={label}
-      style={{ flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, paddingVertical: 8, borderRadius: radius.pill, backgroundColor: on ? t.header : t.card, borderWidth: 1, borderColor: on ? t.header : t.border }}>
-      <Ionicons name={icon as any} size={15} color={on ? t.cta : t.muted} />
-      <T variant="small" style={{ fontWeight: '800', color: on ? '#fff' : t.text }}>{label}</T>
+    <Pressable onPress={onPress} accessibilityRole={toggle ? 'button' : 'radio'} accessibilityState={toggle ? undefined : { selected: on }} accessibilityLabel={toggle ?? label}
+      style={{ flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, paddingVertical: 6, minHeight: 44, borderRadius: radius.pill, backgroundColor: on ? t.primary : t.card, borderWidth: 1, borderColor: on ? t.primary : t.border }}>
+      <Ionicons name={icon as any} size={15} color={on ? t.primaryText : t.muted} />
+      <T variant="small" style={{ fontWeight: '800', color: on ? t.primaryText : t.text }}>{label}</T>
     </Pressable>
   );
 }
@@ -147,16 +147,16 @@ function GemCard({ g, width, longer }: { g: Gem; width: number; longer?: boolean
         {g.walk ? <Row gap={6} style={{ alignItems: 'flex-start' }}><Ionicons name="walk-outline" size={14} color={t.muted} style={{ marginTop: 2 }} /><T variant="small" style={{ flex: 1 }}>{g.walk}</T></Row> : null}
         {g.cautions.map((c) => <Row key={c} gap={6} style={{ alignItems: 'flex-start' }}><Ionicons name="alert-circle-outline" size={14} color={t.accentText} style={{ marginTop: 2 }} /><T variant="small" style={{ flex: 1 }}>{c}</T></Row>)}
         {g.source ? (
-          <Pressable disabled={!g.source.url} onPress={() => g.source?.url && Linking.openURL(g.source.url).catch(() => {})} accessibilityRole={g.source.url ? 'link' : undefined}>
+          <Pressable disabled={!g.source.url} onPress={() => g.source?.url && Linking.openURL(g.source.url).catch(() => {})} accessibilityRole={g.source.url ? 'link' : undefined} style={{ minHeight: 44, justifyContent: 'center' }}>
             <T variant="small" color={g.source.url ? t.primary : t.muted}>{`Source: ${g.source.label}`}</T>
           </Pressable>
         ) : null}
         <Row gap={8} style={{ marginTop: 4 }}>
-          <Button title={g.arrival ? 'Navigate' : 'Open in maps'} icon="navigate" style={{ flex: 1 }}
+          <Button title="Directions" icon="navigate" style={{ flex: 1.25 }}
             onPress={() => (g.arrival ? openDirections(g.arrival.lonlat) : directionsTo(g.place))} />
-          <PinButton source={{ kind: 'place', place: g.place }} kind="secondary" style={{ flex: 1 }} />
+          <PinButton source={{ kind: 'place', place: g.place }} kind="secondary" size="md" style={{ flex: 1 }} />
         </Row>
-        <T variant="small" color={g.arrival ? t.muted : t.accentText}>{g.arrival ? `Navigates to ${g.arrival.label}${/^OpenStreetMap/.test(g.arrival.source) ? ' (the nearest public car park on the map)' : ' (checked)'}, not the ${k.label.toLowerCase()} itself.` : g.walk || /car ?park|parking|trailhead|track/i.test(g.access ?? '') ? 'The car park isn’t confirmed in the app yet: maps will go to the place itself, so follow the signs to the car park.' : 'Maps will go to the place itself; check where to park.'}</T>
+        <T variant="small" color={g.arrival ? t.muted : t.accentText}>{g.arrival ? `Directions go to ${g.arrival.label}${/^OpenStreetMap/.test(g.arrival.source) ? ' (the nearest public car park on the map)' : ' (checked)'}, not the ${k.label.toLowerCase()} itself.` : g.walk || /car ?park|parking|trailhead|track/i.test(g.access ?? '') ? 'The car park isn’t confirmed in the app yet: maps will go to the place itself, so follow the signs to the car park.' : 'Maps will go to the place itself; check where to park.'}</T>
         <ReportPlaceButton place={g.place} compact />
       </View>
     </View>

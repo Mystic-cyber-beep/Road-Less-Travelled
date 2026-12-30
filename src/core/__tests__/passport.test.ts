@@ -34,3 +34,10 @@ test('purpose guesses never say work', () => {
   expect(effectivePurpose({ purpose: 'work', distance_m: 1, new_m: 0 })).toEqual({ purpose: 'work', guessed: false });
   expect(effectivePurpose({ purpose: null, distance_m: 8000, new_m: 0 }).guessed).toBe(true);
 });
+
+test('a very long drive or a late-night one is never suggested as the next stamp', () => {
+  const close = { ...snap, longestJourneyKm: 299, drivenKm: 0, nightJourneys: 0 };
+  const everything = ACHIEVEMENTS.map((a) => a.id).filter((id) => !['long_haul', 'night_owl'].includes(id));
+  expect(nextUp(close, new Set(everything))).toEqual([]);
+  expect(ACHIEVEMENTS.map((a) => a.id)).toEqual(expect.arrayContaining(['long_haul', 'night_owl'])); // still earned and kept
+});

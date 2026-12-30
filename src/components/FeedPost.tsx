@@ -132,21 +132,21 @@ export function FeedPostCard({ post, who, width, onPin }: { post: C.FeedPost; wh
     <Card style={{ marginHorizontal: 16, padding: 0, overflow: 'hidden' }}>
       <Row gap={10} style={{ paddingHorizontal: 14, paddingVertical: 12 }}>
         <View style={{ width: 36, height: 36, borderRadius: 18, backgroundColor: t.primary, alignItems: 'center', justifyContent: 'center' }}>
-          <T style={{ color: '#fff', fontWeight: '800' }}>{post.authorName.slice(0, 1).toUpperCase()}</T>
+          <T cap={1.3} style={{ color: t.primaryText, fontWeight: '800' }}>{post.authorName.slice(0, 1).toUpperCase()}</T>
         </View>
         <View style={{ flex: 1, minWidth: 0 }}>
-          <Row gap={6}>
+          <Row gap={6} style={{ flexWrap: 'wrap' }}>
             <T style={{ fontWeight: '800', flexShrink: 1 }} numberOfLines={1}>{post.authorName}{post.mine ? ' · you' : ''}</T>
             {post.test ? <StatusTag kind="test" label="Test post" /> : null}
           </Row>
-          <Pressable onPress={() => showPlaceOnMap(postPlace(post))} accessibilityLabel={`Show ${post.place.name} on the map. ${regionLine(post.region)}`}>
+          <Pressable onPress={() => showPlaceOnMap(postPlace(post))} hitSlop={{ top: 4, bottom: 6 }} accessibilityRole="button" accessibilityLabel={`Show ${post.place.name} on the map. ${regionLine(post.region)}`}>
             <Row gap={4}>
               <Ionicons name="location" size={13} color={C.postKindInfo(post.place.kind).color} />
               <T variant="small" color={t.muted} style={{ flex: 1 }} numberOfLines={2}>{regionLine(post.region)} · {post.month}</T>
             </Row>
           </Pressable>
         </View>
-        <Pressable onPress={() => menu(post, who)} hitSlop={12} accessibilityLabel="More: report, block or withdraw">
+        <Pressable onPress={() => menu(post, who)} accessibilityRole="button" accessibilityLabel="More: report, block or withdraw" style={{ width: 44, height: 44, marginRight: -10, alignItems: 'center', justifyContent: 'center' }}>
           <Ionicons name="ellipsis-horizontal" size={22} color={t.muted} />
         </Pressable>
       </Row>
@@ -159,7 +159,7 @@ export function FeedPostCard({ post, who, width, onPin }: { post: C.FeedPost; wh
         )}
       </Measured>
       <View style={{ paddingHorizontal: 14, paddingTop: 10, paddingBottom: 14, gap: 10 }}>
-        <Row gap={14} style={{ flexWrap: 'wrap', rowGap: 10 }}>
+        <Row gap={14} style={{ flexWrap: 'wrap', rowGap: 0, marginVertical: -8 }}>
           <Action icon={post.appreciated ? 'heart' : 'heart-outline'} label={post.appreciations ? String(post.appreciations) : 'Like'} color={post.appreciated ? '#C0577A' : undefined}
             a11y={post.mine ? `${post.appreciations} likes on your post` : post.appreciated ? 'Unlike' : 'Like'}
             onPress={() => !post.mine && run((s) => C.toggleAppreciate(s, who, post.id))} />
@@ -178,7 +178,7 @@ export function FeedPostCard({ post, who, width, onPin }: { post: C.FeedPost; wh
 function Action({ icon, label, onPress, color, a11y }: { icon: any; label: string; onPress: () => void; color?: string; a11y?: string }) {
   const t = useTheme();
   return (
-    <Pressable onPress={onPress} hitSlop={8} accessibilityRole="button" accessibilityLabel={a11y ?? label}>
+    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={a11y ?? label} style={{ minHeight: 44, minWidth: 44, justifyContent: 'center' }}>
       <Row gap={5}><Ionicons name={icon} size={20} color={color ?? t.text} /><T variant="small" style={{ fontWeight: '700' }}>{label}</T></Row>
     </Pressable>
   );

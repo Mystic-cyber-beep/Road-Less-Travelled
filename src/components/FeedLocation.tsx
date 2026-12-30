@@ -49,7 +49,7 @@ export function FeedLocationPicker({ visible, scope, nodes, countries, onPick, o
   );
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose} statusBarTranslucent>
-      <Pressable style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.35)' }} onPress={onClose} accessibilityLabel="Close" />
+      <Pressable style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.35)' }} onPress={onClose} accessibilityRole="button" accessibilityLabel="Close" />
       <View style={{ maxHeight: '85%', backgroundColor: t.card, borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: 20, paddingBottom: insets.bottom + 16, gap: 10 }}>
         <Row gap={8}>
           {at && !q ? (
@@ -65,13 +65,13 @@ export function FeedLocationPicker({ visible, scope, nodes, countries, onPick, o
         <FlatList data={rows} keyExtractor={(r) => r.key} keyboardShouldPersistTaps="handled" initialNumToRender={20}
           ListHeaderComponent={!q && !at ? (
             <View>
-              <Row_ icon="earth" title="Worldwide" sub="Every approved post, newest first" on={scope.kind === 'all'} onPress={() => pick({ kind: 'all' })} />
+              <Row_ icon="earth" title="Everywhere" sub="Every approved post, newest first" on={scope.kind === 'all'} onPress={() => pick({ kind: 'all' })} />
               <Row_ icon="navigate" title="Nearby" sub="Close to where this phone is (uses location on this phone only)" on={scope.kind === 'nearby'} onPress={() => pick({ kind: 'nearby', km: scope.kind === 'nearby' ? scope.km : 50 })} />
               {scope.kind === 'nearby' ? (
                 <Row gap={8} style={{ paddingVertical: 8, flexWrap: 'wrap' }}>
                   {NEARBY_KM.map((km) => (
                     <Pressable key={km} onPress={() => pick({ kind: 'nearby', km })} accessibilityRole="button" accessibilityState={{ selected: scope.km === km }}
-                      style={{ paddingHorizontal: 12, paddingVertical: 6, borderRadius: radius.pill, backgroundColor: scope.km === km ? t.primary : t.cardAlt }}>
+                      style={{ minHeight: 44, justifyContent: 'center', paddingHorizontal: 14, paddingVertical: 6, borderRadius: radius.pill, backgroundColor: scope.km === km ? t.primary : t.cardAlt }}>
                       <T variant="small" style={{ fontWeight: '800', color: scope.km === km ? t.primaryText : t.text }}>{km} km</T>
                     </Pressable>
                   ))}
@@ -95,7 +95,7 @@ export function FeedLocationPicker({ visible, scope, nodes, countries, onPick, o
 /**
  * The feed's search bar, always on show: type any town, landmark, state or country in the world
  * (Victor Harbor, Florence, Ubud, Italy…) and pick a real place, with or without posts. Under it:
- * Worldwide, Nearby, recently chosen places and Browse countries. Places with posts come up at once
+ * Everywhere, Nearby, recently chosen places and Browse countries. Places with posts come up at once
  * from the phone; the map search adds everywhere else (only the typed text is sent).
  */
 export function FeedSearch({ scope, crumbs, count, nodes, onChange, onBrowse }: {
@@ -130,7 +130,7 @@ export function FeedSearch({ scope, crumbs, count, nodes, onChange, onBrowse }: 
   };
   const chip = (label: string, on: boolean, onPress: () => void, icon?: any, a11y?: string) => (
     <Pressable key={label} onPress={onPress} accessibilityRole="button" accessibilityState={{ selected: on }} accessibilityLabel={a11y ?? label}
-      style={{ height: 34, paddingHorizontal: 12, flexDirection: 'row', alignItems: 'center', gap: 5, borderRadius: radius.pill, backgroundColor: on ? t.primary : t.card, borderWidth: 1, borderColor: on ? t.primary : t.border }}>
+      style={{ minHeight: 44, paddingHorizontal: 14, paddingVertical: 4, flexDirection: 'row', alignItems: 'center', gap: 5, borderRadius: radius.pill, backgroundColor: on ? t.primary : t.card, borderWidth: 1, borderColor: on ? t.primary : t.border }}>
       {icon ? <Ionicons name={icon} size={14} color={on ? t.primaryText : t.muted} /> : null}
       <T variant="small" style={{ fontWeight: '800', color: on ? t.primaryText : t.text }} numberOfLines={1}>{label}</T>
     </Pressable>
@@ -152,8 +152,8 @@ export function FeedSearch({ scope, crumbs, count, nodes, onChange, onBrowse }: 
     <View style={{ gap: 8 }}>
       <View style={{ marginHorizontal: 16, flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 14, minHeight: 50, borderRadius: radius.pill, backgroundColor: t.card, borderWidth: 1.5, borderColor: typing ? t.primary : t.border }}>
         <Ionicons name="search" size={20} color={t.muted} />
-        <TextInput value={q} onChangeText={setQ} placeholder="Search any place, city or country" placeholderTextColor={t.muted} autoCorrect={false} autoComplete="off" spellCheck={false} returnKeyType="search"
-          accessibilityLabel="Search any place, city or country" style={{ flex: 1, fontSize: 16, color: t.text, paddingVertical: 10 }} />
+        <TextInput value={q} onChangeText={setQ} placeholder="Search any place" placeholderTextColor={t.muted} autoCorrect={false} autoComplete="off" spellCheck={false} returnKeyType="search"
+          accessibilityLabel="Search any place, city or country" style={{ flex: 1, minWidth: 0, fontSize: 16, color: t.text, paddingVertical: 10 }} maxFontSizeMultiplier={1.4} />
         {state === 'busy' ? <ActivityIndicator color={t.primary} /> : null}
         {typing ? (
           <Pressable onPress={() => setQ('')} hitSlop={10} accessibilityRole="button" accessibilityLabel="Clear search"><Ionicons name="close-circle" size={22} color={t.muted} /></Pressable>

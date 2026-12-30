@@ -4,7 +4,7 @@ import React from 'react';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useApp } from '../../state/store';
 import { useTheme } from '../../theme';
-import { View } from 'react-native';
+import { View, useWindowDimensions } from 'react-native';
 import { LiveStrip } from '../../components/LiveParts';
 import { SHOW } from '../../config/release';
 import { TAB_BAR } from '../../components/tabBar';
@@ -13,6 +13,7 @@ import { TAB_BAR } from '../../components/tabBar';
 export default function TabsLayout() {
   const t = useTheme();
   const insets = useSafeAreaInsets();
+  const { width } = useWindowDimensions();
   const onboarded = useApp((s) => s.onboarded);
   const recording = useApp((s) => s.recording);
   if (!onboarded) return <Redirect href="/onboarding" />;
@@ -42,7 +43,8 @@ export default function TabsLayout() {
         },
         tabBarItemStyle: { marginVertical: 5, marginHorizontal: 1, borderRadius: TAB_BAR.radius - 5, overflow: 'hidden', paddingTop: 4, paddingBottom: 5 },
         tabBarIconStyle: { marginBottom: -1 },
-        tabBarLabelStyle: { fontSize: 11, lineHeight: 14, fontWeight: '700' },
+        // the label may use the button's own side padding, or “Journeys” is cut on a small phone
+        tabBarLabelStyle: { marginHorizontal: -5, maxWidth: 80, fontSize: width < 350 ? 10 : 11, lineHeight: 14, fontWeight: '700' },
         // six tabs: at large text sizes the labels would be cut to "Journe…"; the screens themselves still scale
         tabBarAllowFontScaling: false,
         sceneStyle: { backgroundColor: t.bg },

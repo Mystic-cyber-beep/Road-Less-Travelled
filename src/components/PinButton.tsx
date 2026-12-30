@@ -94,6 +94,9 @@ export function PinThumb({ pin, size, radius: r = 10 }: { pin: Pin | null; size:
   );
 }
 
+/** The board offered for someone's very first pin. They can rename it like any other. */
+const FIRST_BOARD = 'Places to go';
+
 /**
  * The "Pin to a board" sheet, mounted once (root layout). Tap a board to pin or unpin there; one
  * place can be on several boards. "New board" makes one and pins to it straight away.
@@ -122,9 +125,9 @@ export function PinPickerHost() {
       }
     } finally { setBusy(false); }
   };
-  const create = async () => {
-    const n = (naming ?? '').trim();
-    if (!n) return;
+  const create = async (given?: string) => {
+    const n = (given ?? naming ?? '').trim();
+    if (!n || busy) return;
     setBusy(true);
     try {
       const b = await createBoard({ name: n });
@@ -151,6 +154,9 @@ export function PinPickerHost() {
             </Pressable>
           );
         })}
+        {!boards.length && naming === null ? ( // the first pin: one tap saves it, no naming needed
+          <Button title={`Save to “${FIRST_BOARD}”`} icon="pin" kind="cta" loading={busy} onPress={() => create(FIRST_BOARD)} />
+        ) : null}
         {naming === null ? (
           <Pressable onPress={() => setNaming('')} accessibilityRole="button" accessibilityLabel="New board"
             style={({ pressed }) => [{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 8, borderRadius: radius.md, borderWidth: 1.5, borderStyle: 'dashed', borderColor: t.border }, pressed && { opacity: 0.85 }]}>
@@ -160,18 +166,18 @@ export function PinPickerHost() {
         ) : (
           <View style={{ gap: 8, padding: 10, borderRadius: radius.md, backgroundColor: t.card, borderWidth: 1, borderColor: t.border }}>
             <TextInput value={naming} onChangeText={setNaming} autoFocus placeholder="Board name, e.g. Bali 2027" placeholderTextColor={t.muted} maxLength={60}
-              onSubmitEditing={create} returnKeyType="done" accessibilityLabel="Board name"
+              onSubmitEditing={() => create()} returnKeyType="done" accessibilityLabel="Board name"
               style={{ fontSize: 17, color: t.text, paddingVertical: 8, paddingHorizontal: 10, borderRadius: radius.sm, backgroundColor: t.bg, borderWidth: 1, borderColor: t.border }} />
             <Row gap={8}>
               <Button title="Cancel" kind="ghost" size="sm" style={{ flex: 1 }} onPress={() => setNaming(null)} />
-              <Button title="Create & pin" icon="pin" kind="cta" size="sm" style={{ flex: 1.4 }} disabled={!naming.trim()} loading={busy} onPress={create} />
+              <Button title="Create & pin" icon="pin" kind="cta" size="sm" style={{ flex: 1.4 }} disabled={!naming.trim()} loading={busy} onPress={() => create()} />
             </Row>
           </View>
         )}
       </ScrollView>
       <Row gap={8} style={{ paddingHorizontal: 16, paddingTop: 10 }}>
         <Button title="My Pins" icon="grid-outline" kind="ghost" size="sm" style={{ flex: 1 }} onPress={() => { close(); router.dismissTo('/boards'); }} />
-        <Button title="Done" kind="primary" size="sm" style={{ flex: 1 }} onPress={close} />
+        <Button title={on.size ? 'Done' : 'Not now'} kind={on.size ? 'primary' : 'ghost'} size="sm" style={{ flex: 1 }} onPress={close} />
       </Row>
     </Sheet>
   );

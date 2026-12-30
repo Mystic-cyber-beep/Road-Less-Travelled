@@ -1,4 +1,4 @@
-import { adventureStreak, favouriteDay, monthlyBars, newShare, topPlaces } from '../insights';
+import { adventureCount, favouriteDay, monthlyBars, newShare, topPlaces } from '../insights';
 
 const day = 86400e3;
 const now = new Date(2026, 11, 23, 12).getTime(); // Wednesday
@@ -14,9 +14,10 @@ test('monthly bars split by purpose', () => {
   expect(bars[4].everyday).toBeCloseTo(5);
 });
 
-test('streak counts consecutive weeks with an adventure', () => {
-  expect(adventureStreak([j(1, 40, 20), j(8, 40, 20), j(15, 40, 20), j(30, 40, 20)], now)).toBe(3);
-  expect(adventureStreak([j(1, 10, 0)], now)).toBe(0);
+test('adventures are a total that is kept, with this month beside it: never a run that a week off can break', () => {
+  expect(adventureCount([j(1, 40, 20), j(8, 40, 20), j(15, 40, 20), j(30, 40, 20)], now)).toEqual({ total: 4, month: 3 });
+  expect(adventureCount([j(1, 10, 0), j(2, 30, 10, 'work')], now)).toEqual({ total: 0, month: 0 });
+  expect(adventureCount([j(200, 40, 20)], now)).toEqual({ total: 1, month: 0 }); // months later it still counts
 });
 
 test('favourite day, top places, new share', () => {
