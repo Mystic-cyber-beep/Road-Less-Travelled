@@ -58,6 +58,8 @@ export interface StoryLeg {
   journeyId?: string | null; note?: string | null; flightNo?: string | null;
   /** the journey it pointed to was deleted: kept so it can be said, never played */
   missing?: boolean;
+  /** tagged Work in Journeys */
+  work?: boolean;
 }
 export interface Media {
   id: string; kind: 'photo' | 'video';
@@ -236,9 +238,9 @@ export type Item =
   /** entered by hand: a curve, not a track */
   | (Base & { kind: 'flight'; line: LonLat[] })
   /** nothing was recorded here: `why` lost reception, paused by the person, travelled between recordings, or a leg typed in by hand */
-  | (Base & { kind: 'gap'; why: 'lost' | 'paused' | 'between' | 'hand'; from: LonLat | null; to: LonLat | null; ms: number | null });
+  | (Base & { kind: 'gap'; why: 'lost' | 'paused' | 'between' | 'hand' | /* a recording with too few points to draw */ 'thin'; from: LonLat | null; to: LonLat | null; ms: number | null });
 export interface StopMark { at: number; stop: StoryStop }
-export interface Chapter { kind: 'day' | 'stop'; at: number; label: string; day?: string; n?: number; stopIndex?: number }
+export interface Chapter { kind: 'day' | 'leg' | 'stop'; at: number; label: string; legId?: string; day?: string; n?: number; stopIndex?: number }
 export interface Timeline { items: Item[]; stops: StopMark[]; chapters: Chapter[]; total: number; repeated: string[]; planned: number }
 
 const IDLE = { ms: 60_000, m: 25, shown: 10_000 };
@@ -258,7 +260,8 @@ function offsets(p: TrackPoint[]): MovePoint[] {
   return out;
 }
 
-export function buildTimeline(allLegs: StoryLeg[], allStops: StoryStop[]): Timeline {
+/** `legs`: name each journey as a chapter too (a day out: there and back). */
+export function buildTimeline(allLegs: StoryLeg[], allStops: StoryStop[], opt: { legs?: boolean } = {}): Timeline {
   const { kept, repeated } = countedOnce(allLegs);
   const stops = allStops.filter((s) => !s.hidden);
   const inside = new Map<string, StoryStop[]>(), loose: StoryStop[] = [];
@@ -318,7 +321,7 @@ export function buildTimeline(allLegs: StoryLeg[], allStops: StoryStop[]): Timel
       const a = leg.from?.lonlat ?? null, b = leg.to?.lonlat ?? null;
       if (a) arrive(a, leg, from);
       raw.push({ it: leg.mode === 'flight' && a && b ? { kind: 'flight', leg, len: 0, line: flightArc(a, b), start: from, end: to }
-        : { kind: 'gap', why: 'hand', leg, len: 0, from: a, to: b, start: from, end: to, ms: from != null && to != null ? Math.max(0, to - from) : null } });
+        : { kind: 'gap', why: leg.source === 'manual' ? 'hand' : 'thin', leg, len: 0, from: a, to: b, start: from, end: to, ms: from != null && to != null ? Math.max(0, to - from) : null } });
       here = b ?? here; lastEnd = to ?? lastEnd;
     }
   }
@@ -332,18 +335,19 @@ export function buildTimeline(allLegs: StoryLeg[], allStops: StoryStop[]): Timel
     items.push({ ...r.it, at: pos, len } as Item);
     pos += len;
   }
-  return { items, stops: marks, total: pos, repeated, planned: allLegs.filter((l) => l.status === 'planned').length, chapters: chaptersOf(items, marks) };
+  return { items, stops: marks, total: pos, repeated, planned: allLegs.filter((l) => l.status === 'planned').length, chapters: chaptersOf(items, marks, !!opt.legs) };
 }
 
-function chaptersOf(items: Item[], marks: StopMark[]): Chapter[] {
+function chaptersOf(items: Item[], marks: StopMark[], byLeg: boolean): Chapter[] {
   const out: Chapter[] = [];
-  let day = '', n = 0;
+  let day = '', n = 0, leg = '';
   const see = (at: number, t: number | null, tz: string) => { if (t == null) return; const d = dayAt(t, tz); if (d !== day) { day = d; out.push({ kind: 'day', at, day: d, n: ++n, label: `Day ${n}` }); } };
   const all = [...items.map((i) => ({ at: i.at, i })), ...marks.map((m, k) => ({ at: m.at, m, k }))].sort((a, b) => a.at - b.at || ('m' in a ? 0 : 1) - ('m' in b ? 0 : 1));
   for (const e of all) {
     if ('m' in e) { see(e.at, e.m.stop.start, e.m.stop.tz); out.push({ kind: 'stop', at: e.at, stopIndex: e.k, label: e.m.stop.name ?? 'A stop' }); continue; }
     const it = e.i;
     see(it.at, it.start, it.leg.startTz);
+    if (byLeg && it.leg.id !== leg && !(it.kind === 'gap' && it.why === 'between')) { leg = it.leg.id; out.push({ kind: 'leg', at: it.at, legId: leg, label: it.leg.title || MODE_INFO[it.leg.mode].label }); }
     if (it.kind === 'move' && it.end != null && dayAt(it.end, it.leg.startTz) !== day) { // past midnight on the road
       let a = 0, b = it.pts.length - 1;
       while (b - a > 1) { const m = (a + b) >> 1; if (it.pts[m].t != null && dayAt(it.pts[m].t!, it.leg.startTz) === day) a = m; else b = m; }

@@ -228,6 +228,7 @@ export async function deleteJourney(journeyId: string): Promise<void> {
   const j = await db.getFirstAsync<{ user_id: string }>('SELECT user_id FROM journeys WHERE id = ?', journeyId);
   if (!j) return;
   await require('./tripPhotos').forgetTripPhotos(journeyId);
+  await require('./tripStories').deleteTrip(`journey:${journeyId}`); // stops and photos added to its replay
   await inTransaction(async () => {
     const orphans = await db.getAllAsync<{ piece_id: string }>(
       `SELECT jp.piece_id FROM journey_pieces jp WHERE jp.journey_id = ?

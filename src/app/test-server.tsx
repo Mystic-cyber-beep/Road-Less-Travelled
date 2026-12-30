@@ -6,12 +6,13 @@ import { setCloudConfig, signUp } from '../services/cloud';
 import { checkLive } from '../services/live';
 import { getDb } from '../data/db';
 import { takeTrace } from '../services/trace';
-import { store } from '../state/store';
+import { LonLat, encodePolyline } from '../core/geo';
+import { bumpData, store } from '../state/store';
 
 /** Emulator walkthrough only (EXPO_PUBLIC_SAMPLE_DATA): use the throwaway test server and a made-up account. */
 const TEST_BUILD = process.env.EXPO_PUBLIC_SAMPLE_DATA === '1';
 export default function TestServer() {
-  const p = useLocalSearchParams<{ url?: string; key?: string; email?: string; history?: string; maps?: string; report?: string }>();
+  const p = useLocalSearchParams<{ url?: string; key?: string; email?: string; history?: string; maps?: string; report?: string; trip?: string }>();
   const [said, setSaid] = useState('Connecting…');
   useEffect(() => {
     if (!TEST_BUILD || !p.url || !p.key || !p.email) return;
@@ -23,11 +24,37 @@ export default function TestServer() {
   }, [p.url, p.key, p.email]);
   // years of heavy use, to time the buttons against (made up; the same size as largeHistory.test.ts)
   useEffect(() => { if (TEST_BUILD && p.history) seedHistory().then(() => setSaid('History ready'), (e) => setSaid(`History failed: ${String(e?.message ?? e)}`)); }, [p.history]);
+  // one finished drive with a stop in it, to put in a trip (My Trips)
+  useEffect(() => { if (TEST_BUILD && p.trip) seedDrive().then(() => setSaid('Sample drive ready'), (e) => setSaid(`Sample drive failed: ${String(e?.message ?? e)}`)); }, [p.trip]);
   // the fault up to 1.0.119, on purpose: that many extra copies of the map on top of each other
   useEffect(() => { if (TEST_BUILD && p.maps) for (let i = 0; i < Number(p.maps); i++) setTimeout(() => router.push('/'), i * 400); }, [p.maps]);
   useEffect(() => { if (TEST_BUILD && p.report) setSaid(`Timings ${takeTrace().filter((l) => /^(start|stall|work|map|press|locked|touch)/.test(l)).slice(-90).join(' ; ')}`); }, [p.report]);
   if (!TEST_BUILD) return <Redirect href="/" />;
   return <View style={{ flex: 1, justifyContent: 'center', padding: 24 }}><T center>{said}</T></View>;
+}
+
+/**
+ * Made up, over the last 75 minutes: a short work drive; then out (ten minutes, a twelve-minute stop,
+ * fifteen minutes more: 22.5 km as the driver) and back by another road as a passenger.
+ */
+async function seedDrive() {
+  const db = await getDb(), M = 60_000, me = store.get().me.id, midnight = new Date().setHours(0, 0, 0, 0);
+  const now = Date.now() - 76 * M < midnight ? midnight - M : Date.now(); // just after midnight it was all yesterday, so it stays one day
+  const add = async (id: string, title: string, start: number, secs: number, role: string, purpose: string | null, park: [number, number] | null, at: (moving: number) => LonLat) => {
+    const moving = (s: number) => (park ? Math.min(s, park[0]) + Math.max(0, s - park[1]) : s), all = Array.from({ length: secs / 5 + 1 }, (_, i) => i * 5), m = moving(secs) * 15;
+    await db.runAsync('DELETE FROM points WHERE journey_id = ?', id);
+    await db.runAsync(`INSERT OR REPLACE INTO journeys (id, user_id, title, started_at, ended_at, status, role, purpose, distance_m, repeat_m, updated_at, route, synced) VALUES (?, ?, ?, ?, ?, 'complete', ?, ?, ?, ?, ?, ?, 1)`,
+      id, me, title, start, start + secs * 1000, role, purpose, m, m, now, JSON.stringify([encodePolyline(all.filter((s) => s % 60 === 0).map((s) => at(moving(s))))]));
+    for (let i = 0; i < all.length; i += 60) {
+      const some = all.slice(i, i + 60);
+      await db.runAsync(`INSERT INTO points (journey_id, seg, t, lat, lon, acc, speed) VALUES ${some.map(() => '(?, 0, ?, ?, ?, 8, ?)').join(', ')}`, ...some.flatMap((s) => [id, start + s * 1000, at(moving(s))[1], at(moving(s))[0], park && s > park[0] && s < park[1] ? 0 : 15]));
+    }
+  };
+  const S = 15 / 111_195, top = -35.05 + 1500 * S;
+  await add('sample-work', 'Sample work run', now - 75 * M, 600, 'driver', 'work', null, (s) => [138.72, -35.05 - s * S]);
+  await add('sample-drive', 'Sample hills run', now - 60 * M, 2220, 'driver', null, [600, 1320], (s) => [138.7, -35.05 + s * S]);
+  await add('sample-back', 'Sample way back', now - 20 * M, 900, 'passenger', null, null, (s) => [138.7 + 0.03 * Math.sin((s / 900) * Math.PI), top - s * S]);
+  bumpData();
 }
 
 async function seedHistory() {

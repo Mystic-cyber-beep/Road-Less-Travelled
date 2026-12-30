@@ -4,18 +4,20 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Linking, Pressable, ScrollView, View, useWindowDimensions } from 'react-native';
 import { Media, StoryStop } from '../core/tripStory';
 import { clockAt, dayAt, dayLabel, zoneLabel } from '../core/tripTime';
+import { isPhotosCard } from '../services/tripStories';
 import { deviceLocale, fmtDuration, radius, useTheme } from '../theme';
 import { Button, IconButton, Row, T } from './ui';
 
 /** "Fri 5 Jun, 07:31 to 07:43 · Makassar time (UTC+8)" in the time of the place. */
 export function stopWhen(s: StoryStop): string {
+  if (isPhotosCard(s)) return 'Added to this journey. Not placed at a stop.';
   if (s.start == null) return 'Time not recorded';
   const d = dayLabel(dayAt(s.start, s.tz), deviceLocale()), end = s.end != null && s.end > s.start ? ` to ${clockAt(s.end, s.tz)}` : '';
   return `${d}, ${clockAt(s.start, s.tz)}${end} · ${zoneLabel(s.tz, s.start)}`;
 }
 
 /** Playing halts here. Photos to swipe (or step with the big arrows), then Carry on, from exactly the same spot. */
-export function TripStopCard({ stop, n, of, wide, width, height, onCarryOn, last }: { stop: StoryStop; n: number; of: number; wide: boolean; width: number; height: number; onCarryOn: () => void; last: boolean }) {
+export function TripStopCard({ stop, n, of, wide, width, height, onCarryOn, onEdit, last }: { stop: StoryStop; n: number; of: number; wide: boolean; width: number; height: number; onCarryOn: () => void; onEdit?: () => void; last: boolean }) {
   const t = useTheme();
   const [full, setFull] = useState<number | null>(null);
   const [i, setI] = useState(0);
@@ -23,23 +25,33 @@ export function TripStopCard({ stop, n, of, wide, width, height, onCarryOn, last
   const m = stop.media, mins = stop.start != null && stop.end != null ? Math.round((stop.end - stop.start) / 60_000) : 0;
   const { fontScale } = useWindowDimensions(), said = m.some((x) => x.caption || x.credit);
   const cardW = wide ? Math.min(width - 48, 980) : width - 24, picW = wide ? Math.round(cardW * 0.6) : cardW - 24, picH = wide ? height - 52 - (said ? 66 * Math.min(fontScale, 1.5) : 0) : Math.min(picW * 0.75, height * 0.42);
+  // upright, the way on stays in reach however long the words are
+  const buttons = (
+    <View style={{ gap: 8, marginTop: 6 }}>
+      {onEdit ? <Button title={m.length ? 'Change this stop' : 'Add a photo or name'} icon="create-outline" kind="secondary" size="sm" onPress={onEdit} /> : null}
+      <Button title={last ? 'Finish' : 'Carry on'} icon={last ? 'checkmark' : 'play'} kind="cta" size="lg" onPress={onCarryOn} />
+    </View>
+  );
   const words = (
     <View style={{ flex: wide ? 1 : undefined, gap: 6, justifyContent: 'center' }}>
-      <T variant="eyebrow" color={t.accentText}>{`Stop ${n} of ${of}`}</T>
+      {isPhotosCard(stop) ? null : <T variant="eyebrow" color={t.accentText}>{`Stop ${n} of ${of}`}</T>}
       <T variant="display">{stop.name ?? 'A stop'}</T>
       <T variant="small" color={t.text}>{stopWhen(stop)}</T>
       {stop.note ? <T>{stop.note}</T> : null}
       {!m.length ? <T variant="small">{mins ? `${fmtDuration(mins * 60_000)} here. No photos were chosen for this stop.` : 'No photos were chosen for this stop.'}</T> : null}
-      <Button title={last ? 'Finish' : 'Carry on'} icon={last ? 'checkmark' : 'play'} kind="cta" size="lg" onPress={onCarryOn} style={{ marginTop: 6 }} />
+      {wide ? buttons : null}
     </View>
   );
   return (
     <View style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: '#00000066', alignItems: 'center', justifyContent: wide ? 'center' : 'flex-end', padding: 12 }} accessibilityViewIsModal>
-      <ScrollView style={{ width: cardW, maxHeight: height - 24, flexGrow: 0, borderRadius: radius.lg, backgroundColor: t.card }} contentContainerStyle={{ padding: 12, gap: 14, flexDirection: wide ? 'row' : 'column' }}>
+      <View style={{ width: cardW, maxHeight: height - 24, borderRadius: radius.lg, backgroundColor: t.card, overflow: 'hidden' }}>
+      <ScrollView style={{ flexGrow: 0, flexShrink: 1 }} contentContainerStyle={{ padding: 12, gap: 14, flexDirection: wide ? 'row' : 'column' }}>
         {m.length ? <Gallery media={m} width={picW} height={picH} index={i} onIndex={setI} onOpen={setFull} />
           : <View style={{ width: wide ? 120 : undefined, alignItems: 'center', justifyContent: 'center', paddingVertical: 18 }}><View style={{ width: 72, height: 72, borderRadius: 36, backgroundColor: t.cardAlt, alignItems: 'center', justifyContent: 'center' }}><Ionicons name="cafe-outline" size={34} color={t.primary} /></View></View>}
         {words}
       </ScrollView>
+      {wide ? null : <View style={{ paddingHorizontal: 12, paddingBottom: 12 }}>{buttons}</View>}
+      </View>
       {full != null ? (
         <View style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: '#000' }}>
           <Gallery media={m} width={width} height={height} index={full} onIndex={(k) => { setFull(k); setI(k); }} black />

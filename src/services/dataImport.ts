@@ -224,7 +224,8 @@ export async function importBackup(data: BackupFile): Promise<ImportSummary> {
   if (data.tripStories?.trips?.length) {
     const wish = (data.pins?.boards ?? []).find((b) => b?.system === 'wish')?.id;
     const mine = (await (require('./pins') as typeof import('./pins')).loadPins()).boards;
-    const r = await (require('./tripStories') as typeof import('./tripStories')).restoreStories(data.tripStories, (id) => (mine.some((b) => b.id === id) ? id : id === wish ? mine.find((b) => b.system === 'wish')?.id ?? null : null));
+    const have = new Set((await (await getDb()).getAllAsync<{ id: string }>('SELECT id FROM journeys')).map((j) => `journey:${j.id}`)); // what was added to one journey
+    const r = await (require('./tripStories') as typeof import('./tripStories')).restoreStories(data.tripStories, (id) => (have.has(id) || mine.some((b) => b.id === id) ? id : id === wish ? mine.find((b) => b.system === 'wish')?.id ?? null : null));
     s.trips = r.trips; s.alreadyHere += r.alreadyHere; s.photosMissing += r.photosMissing;
   }
   // preferences only where this phone has none of its own yet

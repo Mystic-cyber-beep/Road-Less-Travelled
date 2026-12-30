@@ -55,7 +55,7 @@ export default function Trip() {
             return (
               <View key={(l ?? s)!.id} style={{ gap: 8 }}>
                 {head ? <T variant="displaySm" style={{ marginTop: 6 }}>{dayLabel(d, deviceLocale())}</T> : null}
-                <Pressable disabled={demo} accessibilityRole="button" onPress={() => (s ? router.push({ pathname: '/trip/stop', params: { trip: id, stop: s.id } }) : router.push({ pathname: '/trip/leg', params: { trip: id, leg: l!.id } }))}
+                <Pressable disabled={demo} accessibilityRole="button" accessibilityLabel={l ? `${l.title || MODE_INFO[l.mode].label}, ${MODE_INFO[l.mode].label}, ${TRAVEL_LABEL[k!]}, ${legWhen(l)}` : `Stop: ${s!.name ?? 'A stop'}, ${s!.media.length ? `${s!.media.length} photo${s!.media.length === 1 ? '' : 's'}` : 'no photos'}`} onPress={() => (s ? router.push({ pathname: '/trip/stop', params: { trip: id, stop: s.id } }) : router.push({ pathname: '/trip/leg', params: { trip: id, leg: l!.id } }))}
                   style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 60, padding: 12, borderRadius: radius.md, backgroundColor: s ? t.cardAlt : t.card, borderWidth: 1, borderColor: t.border, borderStyle: l?.status === 'planned' ? 'dashed' : 'solid', opacity: pressed ? 0.85 : 1 })}>
                   <View style={{ width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center', backgroundColor: k ? TRAVEL_COLOR[k] : t.primary }}><Ionicons name={(l ? MODE_INFO[l.mode].icon : 'location') as any} size={20} color={k ? '#fff' : t.primaryText} /></View>
                   <View style={{ flex: 1 }}>
@@ -115,7 +115,7 @@ export default function Trip() {
           {offer?.map((j) => {
             const yes = picked.includes(j.id);
             return (
-              <Pressable key={j.id} onPress={() => setPicked((x) => (yes ? x.filter((y) => y !== j.id) : [...x, j.id]))} accessibilityRole="checkbox" accessibilityState={{ checked: yes }} accessibilityLabel={`${j.title ?? 'Journey'}, ${fmtDate(j.started_at, true)}`}
+              <Pressable key={j.id} onPress={() => setPicked((x) => (yes ? x.filter((y) => y !== j.id) : [...x, j.id]))} accessibilityRole="checkbox" accessibilityState={{ checked: yes }} accessibilityLabel={`${j.title ?? (j.activity === 'walk' ? 'Walk' : 'Drive')}, ${fmtDate(j.started_at, true)}`}
                 style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 58, padding: 10, borderRadius: radius.md, borderWidth: 1.5, borderColor: yes ? t.primary : t.border, backgroundColor: t.card }}>
                 <Ionicons name={yes ? 'checkbox' : 'square-outline'} size={26} color={yes ? t.primary : t.muted} />
                 <View style={{ flex: 1 }}><T style={{ fontWeight: '700' }}>{j.title ?? (j.activity === 'walk' ? 'Walk' : 'Drive')}</T><T variant="small">{`${fmtDate(j.started_at, true)} · ${fmtKm(j.distance_m)}${j.purpose === 'work' ? ' · Work' : ''}`}</T></View>

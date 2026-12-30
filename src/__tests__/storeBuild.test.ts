@@ -26,6 +26,12 @@ describe('the version for the stores', () => {
     expect(screens.filter((s) => /^(gems|gem-submit|photo-add|post-|route)/.test(s) || s === 'pins/shared').filter((s) => !closed('community').includes(s))).toEqual([]);
     expect(screens.filter((s) => /^trip\//.test(s)).sort()).toEqual(closed('trips').sort());
     expect(read('src/app/(tabs)/journeys.tsx')).toMatch(/SHOW\.trips \? \(\s*<Pressable onPress=\{\(\) => router\.push\('\/trip'\)/);
+    // playing a day, or one journey, from Journeys: every way in is behind the same switch
+    for (const f of ['src/app/(tabs)/journeys.tsx', 'src/app/journey/[id].tsx']) {
+      const ways = read(f).split("'/trip/play'");
+      expect(ways).toHaveLength(2);
+      expect(ways[0].slice(-420)).toContain('SHOW.trips &&');
+    }
     expect(closed('testTools').sort()).toEqual(['brand', 'spotlight-admin', 'test-server']);
     // and each name is a real screen, so a renamed one can't slip out
     for (const s of ['live', 'community', 'testTools'].flatMap(closed)) expect(screens).toContain(s);
