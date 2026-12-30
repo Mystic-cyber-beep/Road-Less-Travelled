@@ -145,3 +145,18 @@ export function useRouteMap(id: string | null, lines: () => Promise<LonLat[][]>)
   const look = useSpotLook();
   return usePicture(id ? `way2_${id}_${look}` : '', () => routeMap(id as string, lines, look));
 }
+
+/** Where to put the middle of a map, and how close, so all these points are on it with `pad` around them; `at` says where a point lands. */
+export function frameOf(pts: LonLat[], width: number, height: number, pad: number): { center: LonLat; zoom: number; at: (p: LonLat) => [number, number] } {
+  const X = (lon: number) => (lon + 180) / 360, Y = (lat: number) => { const s = Math.sin((lat * Math.PI) / 180); return 0.5 - Math.log((1 + s) / (1 - s)) / (4 * Math.PI); };
+  const b = bboxOf(pts), x0 = X(b.minLon), x1 = X(b.maxLon), y0 = Y(b.maxLat), y1 = Y(b.minLat);
+  const fits = Math.log2(Math.min((width - pad * 2) / Math.max(x1 - x0, 1e-9), (height - pad * 2) / Math.max(y1 - y0, 1e-9)) / 512);
+  const zoom = Math.floor(Math.max(1, Math.min(fits, 14)) * 100) / 100, size = 512 * 2 ** zoom, cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
+  const center: LonLat = [cx * 360 - 180, (Math.atan(Math.sinh(Math.PI * (1 - 2 * cy))) * 180) / Math.PI];
+  return { center, zoom, at: ([lon, lat]) => [width / 2 + (X(lon) - cx) * size, height / 2 + (Y(lat) - cy) * size] };
+}
+/** The map under a plan: only the ground. What is drawn on it stays in the app, so it is there without reception too. */
+export function useFrameMap(f: { center: LonLat; zoom: number }, width: number, height: number): string | null {
+  const look = useSpotLook(), key = `plan_${f.center[0].toFixed(4)}_${f.center[1].toFixed(4)}_${f.zoom}_${width}x${height}_${look}`;
+  return usePicture(key, () => picture(key, () => ({ center: f.center, zoom: f.zoom, mapStyle: spotStyle(look), width, height })));
+}

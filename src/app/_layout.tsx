@@ -173,7 +173,7 @@ function AppStack() {
       <Stack.Screen name="scenic-drives" options={{ title: 'Scenic drives' }} />
       <Stack.Screen name="place-reports" options={{ title: 'Reported places' }} />
       <Stack.Screen name="place-photos" options={{ title: 'Photos' }} />
-      <Stack.Screen name="outing" options={{ title: 'Your outing' }} />
+      <Stack.Screen name="outing" options={{ headerShown: false, ...noPad }} />
       <Stack.Screen name="catalogue" options={{ title: 'Every place we know' }} />
       <Stack.Screen name="recap" options={{ headerShown: false, animation: 'fade', ...noPad }} />
       <Stack.Screen name="rlt/join" options={{ headerShown: false }} />
