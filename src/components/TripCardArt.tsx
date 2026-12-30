@@ -1,0 +1,137 @@
+import React, { Ref, useEffect, useId, useMemo, useState } from 'react';
+import Svg, { Circle, ClipPath, Defs, G, Image, Line, LinearGradient, Path, Rect, Stop, Text } from 'react-native-svg';
+import { LonLat } from '../core/geo';
+import { lookOf } from '../core/posterMap';
+import { CARD_W, MAP_CREDIT, MapSize, fitHand, fitName, onStamp, textWidth } from '../core/postcard';
+import { clearView, drawnPath } from '../core/tripCard';
+import { Stamp, mapOf } from '../services/stamp';
+import { BIG_FONT, HAND_FONT } from '../theme';
+import { INK, MapArt, PAPER_WHITE, PostmarkArt, StampLook } from './PostcardArt';
+
+/**
+ * The postcard somebody makes from their own trip or photo, as one drawing: what is on the screen is what is sent.
+ * It is a card opened out, so both sides are there to be seen. Nothing is written on the photo.
+ *   photo first: the photo, the words, then the map.   map first: a poster of the map, the photo standing on it.
+ */
+export interface CardWords { /** "11 km" */ figure: string | null; /** under the figure, or under the name */ tail: string | null; name: string | null; line: string; day: [string, string, string]; credit?: string | null }
+export interface CardMap { way: LonLat[][]; fresh: LonLat[][]; pin: { name: string; lonlat: LonLat } | null }
+export interface CardPhoto { uri: string; /** width over height */ ratio: number }
+interface Props { look: StampLook; lead: 'photo' | 'map'; words: CardWords; map: CardMap | null; photos: CardPhoto[]; width: number; drawing?: Ref<Svg>; onPhoto?: (uri: string) => void; onPhotoFailed?: (uri: string) => void; onMap?: () => void }
+
+const M = 36, W = CARD_W - M * 2, FOOT = 74;
+const shape = (p: CardPhoto) => Math.max(0.8, Math.min(1.78, p.ratio || 1.5)); // the whole photo, but for the very tall and the very wide
+const PLAN = { photo: { w: W, h: 760 }, map: { w: W, h: 1960 } } as const;
+const ROW = 300, GAP = 18;
+const INKS = { gulf: { faint: '#2B5B58', edge: '#FFFDF8', fresh: '#D43516' }, dark: { faint: '#BFD8C6', edge: '#04120F', fresh: '#FFC24A' }, red: { faint: '#FFE7CF', edge: '#5A1508', fresh: '#FFD23F' } } as const;
+
+/** How tall the drawing is (it is always 1500 wide). */
+export function tripCardHeight(lead: 'photo' | 'map', map: boolean, photos: CardPhoto[]): number {
+  if (lead === 'map') return M + PLAN.map.h + FOOT;
+  return M + (photos[0] ? Math.round(W / shape(photos[0])) : 0) + (photos.length > 1 ? GAP + ROW : 0) + 430 + (map ? PLAN.photo.h + FOOT : 24);
+}
+/** The map under it, when it comes. Undefined while it is being fetched, null with no reception. */
+function useWindow(map: CardMap | null, lead: 'photo' | 'map', photo: boolean): { size: MapSize; got: Stamp | null | undefined } {
+  const size = PLAN[lead], key = map ? JSON.stringify([lead, photo, map.pin?.lonlat, map.way.map((l) => [l.length, l[0]])]) : '';
+  const [s, set] = useState<{ key: string; got: Stamp | null } | null>(null);
+  const view = useMemo(() => {
+    if (!map) return null;
+    const all = [...map.way.flat(), ...map.fresh.flat(), ...(map.pin ? [map.pin.lonlat] : [])];
+    return all.length ? clearView(all, size, lead === 'photo' ? { top: 90, right: 120, bottom: 70, left: 120 } : { top: 640, right: 130, bottom: photo ? 720 : 330, left: 130 }) : null;
+  }, [key]);
+  useEffect(() => { let on = true; if (view) mapOf(view, size).then((got) => { if (on) set({ key, got }); }); return () => { on = false; }; }, [key]);
+  if (!view) return { size, got: null };
+  // with no reception the way is still drawn, on plain ground
+  return { size, got: s?.key === key ? s.got ?? { view, map: { water: '', wood: '', roads: '', big: '' } } : undefined };
+}
+
+export function TripCardArt({ look, lead, words, map, photos, width, drawing, onPhoto, onPhotoFailed, onMap }: Props) {
+  const uid = `tc${useId().replace(/[^\w]/g, '')}`; // two cards on a page must never share a name
+  const c = INKS[look], sky = lookOf(look), H = tripCardHeight(lead, !!map, photos), first = photos[0], { size, got } = useWindow(map, lead, !!first);
+  useEffect(() => { if (got !== undefined) onMap?.(); }, [got]);
+  const path = (ls: LonLat[][]) => (got ? drawnPath(ls, got.view, size) : '');
+  const pin = got && map?.pin ? onStamp(got.view, map.pin.lonlat, size) : null, label = map?.pin?.name.slice(0, 30) ?? '', wide = textWidth(label, 'big', 46), left = pin ? pin[0] + 40 + wide > size.w - 24 : false;
+  const plan = (id: string, x: number, y: number) => (
+    <G transform={`translate(${x} ${y})`}>
+      <Defs><ClipPath id={id}><Rect x={0} y={0} width={size.w} height={size.h} rx={8} /></ClipPath></Defs>
+      <G clipPath={`url(#${id})`}>
+        <Rect x={0} y={0} width={size.w} height={size.h} fill={sky.land} />
+        {got ? <MapArt look={look} stamp={{ ...got, spot: [], line: false }} size={size} /> : null}
+        <Path d={path(map?.way ?? [])} stroke={c.faint} strokeOpacity={0.62} strokeWidth={8} fill="none" strokeLinecap="round" strokeLinejoin="round" />
+        <Path d={path(map?.fresh ?? [])} stroke={c.edge} strokeWidth={26} fill="none" strokeLinecap="round" strokeLinejoin="round" />
+        <Path d={path(map?.fresh ?? [])} stroke={c.fresh} strokeWidth={15} fill="none" strokeLinecap="round" strokeLinejoin="round" />
+        {pin ? (
+          <G>
+            <Circle cx={pin[0]} cy={pin[1]} r={19} fill={c.fresh} stroke={PAPER_WHITE} strokeWidth={7} />
+            {[true, false].map((halo) => <Text key={String(halo)} x={left ? pin[0] - 36 : pin[0] + 36} y={pin[1] + 16} textAnchor={left ? 'end' : 'start'} fontFamily={BIG_FONT} fontSize={46} fill={halo ? sky.halo : sky.text} stroke={halo ? sky.halo : 'none'} strokeWidth={halo ? 14 : 0} strokeLinejoin="round">{label}</Text>)}
+          </G>
+        ) : null}
+      </G>
+    </G>
+  );
+  const pic = (p: CardPhoto, id: string, x: number, y: number, w: number, h: number) => (
+    <G key={id}>
+      <Defs><ClipPath id={id}><Rect x={x} y={y} width={w} height={h} rx={6} /></ClipPath></Defs>
+      <Rect x={x} y={y} width={w} height={h} rx={6} fill="#D9CDB8" />
+      <Image href={{ uri: p.uri } as any} x={x} y={y} width={w} height={h} preserveAspectRatio="xMidYMid slice" clipPath={`url(#${id})`} onLoad={() => onPhoto?.(p.uri)} {...({ onError: () => onPhotoFailed?.(p.uri) } as object)} />
+    </G>
+  );
+  const key = !!map?.fresh.length && !!map.way.length;
+  const foot = (y: number) => (
+    <G>
+      {key ? (
+        <G>
+          <Line x1={M + 8} y1={y - 10} x2={M + 62} y2={y - 10} stroke={look === 'dark' ? '#D98A12' : '#D43516'} strokeWidth={13} strokeLinecap="round" />
+          <Text x={M + 80} y={y} fontFamily={BIG_FONT} fontSize={30} fill={INK}>first time</Text>
+          <Line x1={M + 268} y1={y - 10} x2={M + 322} y2={y - 10} stroke="#8A8272" strokeWidth={8} strokeLinecap="round" />
+          <Text x={M + 340} y={y} fontFamily={BIG_FONT} fontSize={30} fill={INK}>been before</Text>
+        </G>
+      ) : null}
+      <Text x={CARD_W - M - 4} y={y} textAnchor="end" fontSize={26} fill="#5F4A40">{[words.credit, map ? MAP_CREDIT : null].filter(Boolean).join(' · ')}</Text>
+    </G>
+  );
+  const mark = (x: number, y: number, k: number) => <G transform={`translate(${x} ${y}) rotate(-9) scale(${k})`}><PostmarkArt day={words.day} /></G>;
+  const lead1 = words.figure ?? words.name ?? '';
+
+  if (lead === 'map') {
+    const big = fitName(lead1, W - 120, words.figure ? 360 : 250), tail = words.tail ? fitName(words.tail, W - 130, 118) : null, r = first ? shape(first) : 1.5, pw = r >= 1 ? 800 : 560, ph = Math.round(pw / r), px = M + W - pw - 90, py = M + size.h - ph - 170;
+    const hand = words.line ? fitHand(words.line, first ? pw : W - 320, 82) : 0;
+    return (
+      <Svg ref={drawing} width={width} height={(width * H) / CARD_W} viewBox={`0 0 ${CARD_W} ${H}`}>
+        <Rect x={0} y={0} width={CARD_W} height={H} fill={PAPER_WHITE} />
+        {plan(`${uid}-plan`, M, M)}
+        <Defs><LinearGradient id={`${uid}-sky`} x1="0" y1="0" x2="0" y2="1"><Stop offset="0" stopColor={sky.sky[0]} /><Stop offset="0.42" stopColor={sky.sky[1]} /><Stop offset="0.74" stopColor={sky.sky[2]} /><Stop offset="1" stopColor={sky.sky[2]} stopOpacity={0} /></LinearGradient></Defs>
+        <Rect x={M} y={M} width={W} height={760} fill={`url(#${uid}-sky)`} />
+        {big.lines.map((l, i) => <Text key={i} x={M + 56} y={M + 70 + big.size * (0.8 + i * 0.98)} fontFamily={BIG_FONT} fontSize={big.size} fill={sky.skyText}>{l}</Text>)}
+        {tail?.lines.map((l, i) => <Text key={i} x={M + 62} y={M + 96 + big.size * (0.8 + (big.lines.length - 1) * 0.98) + tail.size * (0.95 + i)} fontFamily={BIG_FONT} fontSize={tail.size} fill={sky.skyText}>{l}</Text>)}
+        {first ? (
+          <G transform={`rotate(-3 ${px + pw / 2} ${py + ph / 2})`}>
+            <Rect x={px - 24} y={py - 10} width={pw + 60} height={ph + 150} rx={8} fill="#000000" opacity={0.22} />
+            <Rect x={px - 30} y={py - 30} width={pw + 60} height={ph + 150} rx={8} fill={PAPER_WHITE} />
+            {pic(first, `${uid}-p0`, px, py, pw, ph)}
+            {words.line ? <Text x={px + 6} y={py + ph + 84} fontFamily={HAND_FONT} fontSize={hand} fill={INK}>{words.line}</Text> : null}
+          </G>
+        ) : words.line ? (
+          <G transform={`translate(${M + 60} ${M + size.h - 190}) rotate(-2)`}><Rect x={0} y={0} width={W - 340} height={130} rx={8} fill={PAPER_WHITE} /><Text x={36} y={88} fontFamily={HAND_FONT} fontSize={Math.min(hand, 82)} fill={INK}>{words.line}</Text></G>
+        ) : null}
+        {mark(first ? M + 160 : M + W - 150, M + size.h - 170, 1.1)}
+        {foot(M + size.h + 50)}
+      </Svg>
+    );
+  }
+  const ph = first ? Math.round(W / shape(first)) : 0, few = photos.slice(1, 4), rowY = M + ph + GAP, cell = (W - GAP * (few.length - 1)) / Math.max(1, few.length), top = M + ph + (few.length ? GAP + ROW : 0);
+  const room = W - 290, big = fitName(lead1, room, words.figure ? 190 : 150), tail = words.tail ? fitName(words.tail, room, 74) : null, hand = words.line ? fitHand(words.line, room, 92) : 0;
+  const y1 = top + 34 + big.size * 0.8, y2 = y1 + (big.lines.length - 1) * big.size + (tail ? tail.size * 1.18 : 0), y3 = y2 + (tail ? (tail.lines.length - 1) * tail.size : 0) + 30 + hand * 0.72;
+  return (
+    <Svg ref={drawing} width={width} height={(width * H) / CARD_W} viewBox={`0 0 ${CARD_W} ${H}`}>
+      <Rect x={0} y={0} width={CARD_W} height={H} fill={PAPER_WHITE} />
+      {first ? pic(first, `${uid}-p0`, M, M, W, ph) : null}
+      {few.map((p, i) => pic(p, `${uid}-p${i + 1}`, M + i * (cell + GAP), rowY, cell, ROW))}
+      {big.lines.map((l, i) => <Text key={i} x={M + 8} y={y1 + i * big.size} fontFamily={BIG_FONT} fontSize={big.size} fill={INK}>{l}</Text>)}
+      {tail?.lines.map((l, i) => <Text key={i} x={M + 12} y={y2 + i * tail.size} fontFamily={BIG_FONT} fontSize={tail.size} fill={INK}>{l}</Text>)}
+      {words.line ? <Text x={M + 12} y={y3} fontFamily={HAND_FONT} fontSize={hand} fill="#A92C10">{words.line}</Text> : null}
+      {mark(CARD_W - M - 130, top + 200, 1.18)}
+      {map ? plan(`${uid}-plan`, M, top + 430) : null}
+      {map ? foot(top + 430 + size.h + 50) : words.credit ? foot(H - 24) : null}
+    </Svg>
+  );
+}

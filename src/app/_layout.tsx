@@ -189,7 +189,7 @@ function AppStack() {
         <Stack.Screen name="gems" options={{ title: 'Hidden Gems' }} />
         <Stack.Screen name="gem-submit" options={{ title: 'Suggest a Hidden Gem' }} />
         <Stack.Screen name="photo-add" options={{ title: 'Add your photo' }} />
-        <Stack.Screen name="post-new" options={{ title: 'Create a post' }} />
+        <Stack.Screen name="post-new" options={{ headerShown: false, ...noPad }} />
         <Stack.Screen name="post-tips" />
         <Stack.Screen name="route/[id]" options={{ title: 'Shared adventure' }} />
         <Stack.Screen name="route-draft" options={{ title: 'Create shareable adventure' }} />
@@ -214,6 +214,9 @@ function AppStack() {
       </Stack.Protected>
       <Stack.Protected guard={LETS_GO}>
         <Stack.Screen name="lets-go" options={{ title: 'Let’s go.' }} />
+      </Stack.Protected>
+      <Stack.Protected guard={SHOW.postcards}>
+        <Stack.Screen name="postcard" options={{ headerShown: false, ...noPad }} />
       </Stack.Protected>
       <Stack.Protected guard={SHOW.workReport}>
         <Stack.Screen name="work-report/index" options={{ title: 'Work report' }} />
