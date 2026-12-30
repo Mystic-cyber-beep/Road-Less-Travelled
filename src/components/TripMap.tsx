@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Camera, CameraRef, Layer, Map, Marker } from '@maplibre/maplibre-react-native';
 import React, { forwardRef, memo, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react';
-import { AccessibilityInfo, Image, View } from 'react-native';
+import { Image, View } from 'react-native';
 import { LonLat, simplify } from '../core/geo';
 import { Item, MODE_INFO, Mode, Timeline, playedOf, splitAtDateLine, travelOf } from '../core/tripStory';
 import { onFoot, spriteOf } from '../core/vehicleMarkers';
@@ -12,17 +12,7 @@ import { useTheme } from '../theme';
 import { MapSource } from './MapSource';
 import { T } from './ui';
 
-/** The phone's "reduce motion" setting. */
-export function useReduceMotion(): boolean {
-  const [on, setOn] = useState(false);
-  useEffect(() => {
-    let live = true;
-    AccessibilityInfo.isReduceMotionEnabled().then((v) => { if (live) setOn(v); }).catch(() => {});
-    const sub = AccessibilityInfo.addEventListener('reduceMotionChanged', setOn);
-    return () => { live = false; sub.remove(); };
-  }, []);
-  return on;
-}
+export { useReduceMotion } from '../services/reduceMotion';
 
 export const TRAVEL_COLOR = { driving: '#D9622B', passenger: '#3F7FA6', walking: WALK_COLOR, cycling: '#7A5C99', flying: '#6E7391' } as const;
 type FC = GeoJSON.FeatureCollection;
