@@ -28,6 +28,8 @@ export const SHOW = {
   trips: !STORE,
   /** the work travel report (src/app/work-report): test builds only until it is proven on real drives and Kara approves it */
   workReport: !STORE,
+  /** the poster maps and the chase view (core/posterMap.ts, core/chase.ts): test builds until the phone checks pass */
+  posterMaps: !STORE,
   /** features listed as "planned" */
   planned: !STORE,
 } as const;
@@ -38,3 +40,4 @@ export const SHOW = {
  * never in one for the stores. Waze, Google Maps and Apple Maps are what everyone else gets.
  */
 export const NAVIGATION = !STORE && process.env.EXPO_PUBLIC_NAVIGATION === '1';
+
