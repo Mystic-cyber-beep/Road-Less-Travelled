@@ -14,6 +14,8 @@ export interface NavTrip {
   to: LonLat; origin?: LonLat; waypoints?: LonLat[]; walk?: boolean;
   /** what each stop is called, in order and ending with the destination: only shown here, never sent */
   names?: string[];
+  /** what the arrival point is, when it was checked ("Main car park"): the same */
+  arrival?: string;
 }
 export interface NavPhone { os: string; version: number }
 

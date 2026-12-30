@@ -10,7 +10,8 @@ import { APP_LABEL, SharedLink, parseShared, searchTextFor } from '../core/linkI
 import { SearchHelp } from '../components/SearchHelp';
 import { usePlaceSearch } from '../hooks/usePlaceSearch';
 import { asPlace, catalogueEntryFor } from '../services/catalogue';
-import { FoundPlace } from '../services/placeSearch';
+import { FoundPlace, whereIs } from '../services/placeSearch';
+import { foldName } from '../core/placeMatch';
 import { KnownMatch, foundAsPlace, knownMatches, linkPlace, pendingImports, saveImported, savePending } from '../services/linkImports';
 import { KeyboardScroll, KeyboardScrollHandle, revealOnFocus } from '../components/KeyboardScroll';
 import { centreOf } from '../core/pins';
@@ -88,7 +89,7 @@ export default function AddLink() {
   const results = s.found.list.filter((x) => !(known.length && x.close)
     // a place we already know is shown once, from our own reviewed record
     && !known.some((m) => m.place.id === x.id || (Math.abs(m.place.lonlat[0] - x.lonlat[0]) < 0.003 && Math.abs(m.place.lonlat[1] - x.lonlat[1]) < 0.003)
-      || (m.place.name?.toLowerCase() === x.name.toLowerCase() && haversine(m.place.lonlat, x.lonlat) < 3000))).slice(0, 8);
+      || (foldName(m.place.name) === foldName(x.name) && haversine(m.place.lonlat, x.lonlat) < 3000))).slice(0, 8);
   useEffect(() => { if (!boardId && boards.length) setBoardId((boards.find((b) => b.system !== 'wish') ?? boards[0]).id); }, [boards.length]);
 
   const target = async (): Promise<string[]> => {
@@ -193,10 +194,10 @@ export default function AddLink() {
         {results.map((r) => {
           const on = choice?.kind === 'found' && choice.r.id === r.id;
           return (
-            <Pressable key={r.id} onPress={() => { if (s.justChanged()) return; Keyboard.dismiss(); setChoice({ kind: 'found', r }); }} accessibilityRole="radio" accessibilityState={{ selected: on }} accessibilityLabel={`Choose ${r.name}, ${r.detail}`}
+            <Pressable key={r.id} onPress={() => { if (s.justChanged()) return; Keyboard.dismiss(); setChoice({ kind: 'found', r }); }} accessibilityRole="radio" accessibilityState={{ selected: on }} accessibilityLabel={`Choose ${r.name}, ${whereIs(r)}`}
               style={{ flexDirection: 'row', alignItems: 'center', gap: 10, padding: 12, borderRadius: radius.md, backgroundColor: t.card, borderWidth: 1.5, borderColor: on ? t.cta : t.border }}>
               <Ionicons name={on ? 'radio-button-on' : 'radio-button-off'} size={20} color={on ? t.cta : t.muted} />
-              <View style={{ flex: 1 }}><T style={{ fontWeight: '700' }} numberOfLines={3}>{r.name}</T><T variant="small" numberOfLines={3}>{r.detail}</T></View>
+              <View style={{ flex: 1 }}><T style={{ fontWeight: '700' }} numberOfLines={3}>{r.name}</T><T variant="small" numberOfLines={3}>{whereIs(r)}</T></View>
             </Pressable>
           );
         })}

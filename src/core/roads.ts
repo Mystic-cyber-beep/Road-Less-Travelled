@@ -47,6 +47,8 @@ export interface Way {
   ow?: 1 | -1; // oneway direction
   us?: 1; // unsealed
   fw?: 1; // 4wd only
+  rb?: 1; // part of a roundabout (missing on roads saved before 30 Dec 2026)
+  ms?: number; // signed speed limit in km/h, where the map has a plain number (same)
 }
 
 export function tileKeyFor(lon: number, lat: number): string {
@@ -103,6 +105,9 @@ export function compactWay(w: RawWay): Way | null {
   const ow = t.oneway;
   if (ow === 'yes' || ow === '1' || ow === 'true' || t.junction === 'roundabout' || ((t.highway === 'motorway' || t.highway === 'motorway_link') && ow !== 'no')) way.ow = 1;
   else if (ow === '-1' || ow === 'reverse') way.ow = -1;
+  if (t.junction === 'roundabout' || t.junction === 'circular') way.rb = 1;
+  const ms = /^(\d{1,3})( mph)?$/.exec(t.maxspeed ?? '');
+  if (ms && +ms[1] >= 5) way.ms = Math.round(+ms[1] * (ms[2] ? 1.609344 : 1));
   const surface = t.surface;
   if ((surface && UNSEALED.has(surface)) || (!surface && t.highway === 'track')) way.us = 1;
   if (t['4wd_only'] === 'yes' || t['4wd_only'] === 'recommended') way.fw = 1;
@@ -164,6 +169,8 @@ export interface Piece {
   name?: string;
   unsealed: boolean;
   fourWd: boolean;
+  round?: boolean;
+  limit?: number;
 }
 
 export function piecesOfWay(w: Way): Piece[] {
@@ -201,6 +208,8 @@ export function piecesOfWay(w: Way): Piece[] {
         name: w.nm,
         unsealed: !!w.us,
         fourWd: !!w.fw,
+        ...(w.rb ? { round: true } : {}),
+        ...(w.ms ? { limit: w.ms } : {}),
       });
     }
   }
