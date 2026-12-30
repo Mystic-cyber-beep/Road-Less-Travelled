@@ -94,17 +94,67 @@ export function standing<P extends StemPick>(all: readonly P[], cam: Cam, size: 
 /** How much bolder than usual somebody's roads are drawn from far off: a week of driving has to be seen, years of it must not run together. */
 export const boldness = (metres: number | null): number => (metres == null ? 1.2 : Math.round((1.55 - 0.65 * Math.min(1, Math.max(0, Math.log10(Math.max(1, metres / 1000)) - 1.3) / 2)) * 100) / 100);
 
+/** A box on the screen, in points from its top left. */
+export interface Box { x0: number; y0: number; x1: number; y1: number; /** a name may have stepped aside to here: no card or photo goes on it, but a place's own small dot may */ maybe?: true }
+const meets = (a: Box, b: Box) => a.x0 < b.x1 && a.x1 > b.x0 && a.y0 < b.y1 && a.y1 > b.y0;
+const onTo = (cam: Cam, size: { width: number; height: number }, p: LonLat): [number, number] => { const q = onScreen(cam, size.height, p); return [size.width / 2 + q.x, size.height / 2 + q.y]; };
+
+/** A name the map has drawn: where its middle is and how big its letters are. */
+export interface MapName { at: LonLat; text: string; size: number }
+/** What nothing may stand on: the squares their own roads run through, and the names of towns. */
+export function covered(cells: readonly RoadCell[], names: readonly MapName[], cam: Cam, size: { width: number; height: number }): Box[] {
+  const on = (b: Box) => b.x1 > 0 && b.y1 > 0 && b.x0 < size.width && b.y0 < size.height, half = 0.01; // a square is a fiftieth of a degree
+  return [
+    ...cells.map((c): Box => { const [x0, y1] = onTo(cam, size, [c.lon - half, c.lat - half]), [x1, y0] = onTo(cam, size, [c.lon + half, c.lat + half]); return { x0: Math.min(x0, x1) - 3, y0: Math.min(y0, y1) - 3, x1: Math.max(x0, x1) + 3, y1: Math.max(y0, y1) + 3 }; }),
+    // a name sits on its place, or steps to any side of it when something stands there (posterMap.ts ASIDE): none of those is covered
+    ...names.flatMap((n): Box[] => {
+      const [x, y] = onTo(cam, size, n.at), wide = n.text.length * 0.6, w = Math.min(wide, 8) * n.size / 2 + 4, h = Math.ceil(wide / 8) * n.size * 0.62 + 3, off = n.size * 0.9; // broken at eight letters' width
+      return [{ x0: x - w, y0: y - h, x1: x + w, y1: y + h }, { x0: x - w * 2 - off, y0: y - h, x1: x + w * 2 + off, y1: y + h, maybe: true }, { x0: x - w, y0: y - h * 2 - off, x1: x + w, y1: y + h * 2 + off, maybe: true }];
+    }),
+  ].filter(on);
+}
+/** A standing photo and its stem, foot at the place, covers none of them. */
+export const standsClear = (at: LonLat, cam: Cam, size: { width: number; height: number }, blocks: readonly Box[]): boolean => {
+  const [x, y] = onTo(cam, size, at), b = { x0: x - STEM.photo / 2, y0: y - STEM.photo - STEM.stem, x1: x + STEM.photo / 2, y1: y };
+  return !blocks.some((k) => meets(b, k));
+};
+
+/** The place's own small dot is in view, and on none of their roads and no name. */
+export function dotFits(at: LonLat, cam: Cam, size: { width: number; height: number }, free: Free, blocks: readonly Box[]): boolean {
+  const [x, y] = onTo(cam, size, at);
+  return x >= free.left && x <= free.right && y >= free.top && y <= free.bottom && !blocks.some((k) => !k.maybe && meets({ x0: x - 6, y0: y - 6, x1: x + 6, y1: y + 6 }, k));
+}
+
+/** Where the card about a place goes: across and up (or down) from it, on a thin line. */
+export interface Aside { dx: number; dy: number }
+const STEPS = [16, 36, 60, 90, 125, 165, 205];
 /**
- * One place near their roads that none of them has reached yet: the thing to go and light up. `all` is best first; the nearer of the good
- * ones wins, because an hour's drive is a reason to go and half a day is not.
+ * A clear spot for a card of this size near a place: on none of their roads, on no town's name, wholly in the free part of the screen, with
+ * its line as short as it can be and crossing as little as it can. Null: there is none, and nothing is shown there.
  */
-export function unlit<P extends StemPick>(all: readonly P[], cells: readonly RoadCell[]): P | null {
-  let best: P | null = null, most = -Infinity;
-  all.slice(0, 80).forEach((p, i) => {
-    const far = Math.min(...cells.map((c) => haversine([c.lon, c.lat], p.lonlat)));
-    if (far < 3000 || far > 40_000) return; // a square of roads is about two kilometres across
-    const s = -i / 12 - far / 9000;
-    if (s > most) { most = s; best = p; }
-  });
+export function aside(at: LonLat, card: { width: number; height: number }, cam: Cam, size: { width: number; height: number }, free: Free, blocks: readonly Box[]): Aside | null {
+  const [x, y] = onTo(cam, size, at);
+  if (!dotFits(at, cam, size, free, blocks)) return null;
+  let best: Aside | null = null, least = Infinity;
+  for (const sx of [1, -1]) for (const sy of [-1, 1]) for (const a of STEPS) for (const b of STEPS) {
+    const long = Math.hypot(a, b);
+    if (long > 230 || long >= least) continue;
+    const x0 = sx > 0 ? x + a : x - a - card.width, y0 = sy > 0 ? y + b : y - b - card.height, box = { x0, y0, x1: x0 + card.width, y1: y0 + card.height };
+    if (box.x0 < free.left || box.x1 > free.right || box.y0 < free.top || box.y1 > free.bottom || blocks.some((k) => meets(box, k))) continue;
+    let crossed = 0;
+    for (let i = 1; i < 12; i++) { const px = x + (sx * a * i) / 12, py = y + (sy * b * i) / 12; if (blocks.some((k) => px > k.x0 && px < k.x1 && py > k.y0 && py < k.y1)) crossed++; }
+    const cost = long + crossed * 45;
+    if (cost < least) { least = cost; best = { dx: sx * a, dy: sy * b }; }
+  }
   return best;
+}
+
+/**
+ * Places near their roads that none of them has reached yet: the things to go and light up, best first. `all` is best first; the nearer of the
+ * good ones wins, because an hour's drive is a reason to go and half a day is not.
+ */
+export function unlit<P extends StemPick>(all: readonly P[], cells: readonly RoadCell[]): P[] {
+  return all.slice(0, 80).map((p, i) => ({ p, i, far: Math.min(...cells.map((c) => haversine([c.lon, c.lat], p.lonlat))) }))
+    .filter((k) => k.far >= 3000 && k.far <= 40_000) // a square of roads is about two kilometres across
+    .sort((a, b) => a.i / 12 + a.far / 9000 - b.i / 12 - b.far / 9000).map((k) => k.p);
 }

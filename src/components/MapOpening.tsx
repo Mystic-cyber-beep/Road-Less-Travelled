@@ -6,7 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { bigSize } from '../core/bigType';
 import { Cam } from '../core/chase';
 import { LonLat } from '../core/geo';
-import { Area, Free, OPENING_LEAN, RoadCell, drivingArea, openingCam, standing, unlit, STEM } from '../core/opening';
+import { Area, Free, MapName, OPENING_LEAN, RoadCell, aside, covered, dotFits, drivingArea, openingCam, standing, standsClear, unlit } from '../core/opening';
 import { Look } from '../core/posterMap';
 import { getDb } from '../data/db';
 import { Discovery } from '../services/discoveries';
@@ -65,9 +65,15 @@ export function useOpening({ on, frozen, covered }: { on: boolean; /** already o
   }, [on, area, cells, width, height, sky, haze, covered, still]);
 }
 
-/** The photos standing in a view. `cam` null: none. */
-export function useStems(cam: Cam | null, free: Free, pins: Discovery[], /** their roads: one place they haven't reached stands out */ cells?: RoadCell[], /** the map is in use: other places worth going to stand there too */ inUse = false): { stems: Stem[]; onGone: (id: string) => void } {
-  const { width, height } = useWindowDimensions(), version = useApp((s) => s.dataVersion);
+/** The little card about the place to light up next: big enough for its name, never big enough to be in the way. */
+export function nextCard(name: string, scale: number, plain = false) {
+  const k = Math.min(Math.max(scale, 1), 1.2), room = Math.max(76, Math.min(128, name.length * 8.2)), lines = name.length * 8.2 > 128 ? 2 : 1;
+  return { width: Math.round((plain ? 10 : 62) + room * k + 10), height: Math.round(Math.max(plain ? 0 : 52, (17 * lines + 15) * k + 10)), plain };
+}
+
+/** The photos standing in a view. `cam` null: none. None of them stands on `names` or on their roads; until the names are known, none is shown. */
+export function useStems(cam: Cam | null, free: Free, pins: Discovery[], /** their roads: one place they haven't reached stands out */ cells: RoadCell[] | undefined, /** the towns named on the map now */ names: readonly MapName[] | null, /** the map is in use: other places worth going to stand there too */ inUse = false): { stems: Stem[]; onGone: (id: string) => void } {
+  const { width, height, fontScale } = useWindowDimensions(), version = useApp((s) => s.dataVersion);
   const [stops, setStops] = useState<PhotoStop[]>([]), before = useRef<string[]>([]), goal = useRef<string | null>(null);
   // pictures that couldn't be fetched (no reception): others take their place, until the map moves on
   const [missing, setMissing] = useState<ReadonlySet<string>>(NOTHING), onGone = useCallback((id: string) => setMissing((m) => (m.size > 60 ? m : new Set(m).add(id))), []);
@@ -75,28 +81,33 @@ export function useStems(cam: Cam | null, free: Free, pins: Discovery[], /** the
   const own = useMemo(() => ownStems(pins, stops), [pins, stops]);
   const key = cam ? [cam.center[0].toFixed(3), cam.center[1].toFixed(3), cam.zoom.toFixed(1), Math.round(cam.bearing), cam.pitch, width, height, free.top, free.bottom].join() : '';
   const stems = useMemo(() => {
-    if (!cam) { before.current = []; return NONE; }
+    if (!cam || !names) { before.current = []; return NONE; }
     const half = (360 / 2 ** cam.zoom) * (Math.max(width, height) / 512) * 1.1, tall = half * Math.cos((cam.center[1] * Math.PI) / 180);
-    const places = placeStems([cam.center[0] - half, cam.center[1] - tall, cam.center[0] + half, cam.center[1] + tall]).filter((s) => !missing.has(s.id)), mine = own.slice(0, 40).filter((s) => !missing.has(s.id));
-    const size = { width, height };
-    if (cells?.length) {
-      // the way in: their roads, one place to go next, and at most two of their own photos. Nothing else
-      const room = { left: free.left + 34, right: free.right - 34, top: free.top + 30 /* its name stands on top of it */, bottom: free.bottom - 34 }, fits = places.filter((s) => standing([s], cam, size, room).length).slice(0, 80);
-      // their own roads are the picture: a photo stands where it covers none of them, if there is such a place
-      const at = cells.map((c) => onScreen(cam, height, [c.lon, c.lat]));
-      const clear = fits.filter((s) => { const q = onScreen(cam, height, s.lonlat); return !at.some((r) => Math.abs(r.x - q.x) < 52 && r.y < q.y + 6 && r.y > q.y - STEM.photo - STEM.stem - 66); });
-      // and it stays the same place for as long as it is in view
-      const next = fits.find((s) => s.id === goal.current) ?? unlit(clear, cells) ?? unlit(fits, cells);
-      goal.current = next?.id ?? goal.current;
-      const got = standing([...(next ? [{ ...next, next: true }] : []), ...mine, ...(inUse ? places.filter((s) => s.id !== next?.id) : [])], cam, size, free, inUse ? [...(next ? [next.id] : []), ...before.current] : [], inUse ? 4 : next ? 3 : 2);
+    const size = { width, height }, blocks = covered(cells ?? [], names, cam, size), open = (s: Stem) => !missing.has(s.id) && standsClear(s.lonlat, cam, size, blocks);
+    const places = placeStems([cam.center[0] - half, cam.center[1] - tall, cam.center[0] + half, cam.center[1] + tall]), mine = own.slice(0, 40).filter(open);
+    if (!cells?.length) {
+      const got = standing([...mine, ...places.filter(open)], cam, size, free, before.current);
       before.current = got.map((g) => g.id);
       return got;
     }
-    const got = standing([...mine, ...places], cam, size, free, before.current);
+    // their roads, one place to go next, and at most two of their own photos on the way in
+    let next: Stem | null = null;
+    const room = { ...free, top: free.top + (inUse ? 56 : 0) /* clear of the strip of sky */, bottom: free.bottom - 44 /* and of the map's credit */ };
+    const near = unlit(places.filter((s) => !missing.has(s.id) && s.name.length <= 40), cells), held = near.find((s) => s.id === goal.current); // the same place for as long as it can be shown
+    for (const [s, plain] of [false, true].flatMap((p) => (held ? [held, ...near] : near).map((s): [Stem, boolean] => [s, p]))) {
+      const card = nextCard(s.name, fontScale, plain), spot = aside(s.lonlat, card, cam, size, room, blocks);
+      if (spot) { next = { ...s, next: { ...spot, ...card } }; break; }
+    }
+    if (!next && !inUse) { const s = near.find((x) => dotFits(x.lonlat, cam, size, room, blocks)); if (s) next = { ...s, next: { dx: 1, dy: -1, width: 12, height: 12, dot: true } }; }
+    goal.current = next?.id ?? goal.current;
+    // the others keep off the card and its line too
+    const taken = next ? (([x, y]) => [{ x0: Math.min(x, x + next!.next!.dx + (next!.next!.dx < 0 ? -next!.next!.width : 0)), x1: Math.max(x, x + next!.next!.dx + (next!.next!.dx > 0 ? next!.next!.width : 0)), y0: Math.min(y, y + next!.next!.dy + (next!.next!.dy < 0 ? -next!.next!.height : 0)), y1: Math.max(y, y + next!.next!.dy + (next!.next!.dy > 0 ? next!.next!.height : 0)) }])(((q) => [width / 2 + q.x, height / 2 + q.y])(onScreen(cam, height, next.lonlat))) : [];
+    const others = [...mine, ...(inUse ? places.filter((s) => s.id !== next?.id && open(s)) : [])].filter((s) => standsClear(s.lonlat, cam, size, taken));
+    const got = standing(others, cam, size, free, inUse ? before.current : [], inUse ? 3 : 2);
     before.current = got.map((g) => g.id);
-    return got;
+    return next ? [...got, next] : got;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [key, own, missing, cells, inUse]);
+  }, [key, own, missing, cells, names, inUse, fontScale]);
   return { stems, onGone };
 }
 const NONE: Stem[] = [], NOTHING: ReadonlySet<string> = new Set();
@@ -119,7 +130,7 @@ export function MapGround({ look, height }: { look: Look; height: number }) {
 }
 
 /** The painted sky over the far edge of the map, with the big words on it. It slides away as soon as the map is touched. */
-export function MapSky({ look, show, driven }: { look: Look; show: boolean; /** they have roads to light up already */ driven: boolean }) {
+export function MapSky({ look, show, driven, dot }: { /** the place to go next, when there is only room on the map for its dot */ dot?: string; look: Look; show: boolean; /** they have roads to light up already */ driven: boolean }) {
   const still = useReduceMotion(), room = useSkyRoom();
   const at = useRef(new Animated.Value(show ? 1 : 0)).current, [gone, setGone] = useState(!show);
   useEffect(() => {
@@ -136,7 +147,7 @@ export function MapSky({ look, show, driven }: { look: Look; show: boolean; /** 
       <LinearGradient colors={[end, `${end}E0`, `${end}00`]} locations={[0, 0.4, 1]} style={{ height: haze + 1, marginTop: -1 }} />
       <View style={{ position: 'absolute', top: room.top, left: 20, right: 20 }}>
         <BigTitle color={look.skyText} max={room.max} lines={room.lines}>{TITLE}</BigTitle>
-        <T cap={1.6} color={look.skyText} style={{ fontWeight: '700' }}>{driven ? LINE : NEW}</T>
+        <T cap={1.6} color={look.skyText} style={{ fontWeight: '700' }}>{driven ? (dot ? `See the dot? ${dot}. Not lit yet.` : LINE) : NEW}</T>
       </View>
     </Animated.View>
   );

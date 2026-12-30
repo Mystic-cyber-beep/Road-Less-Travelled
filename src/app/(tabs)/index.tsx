@@ -62,7 +62,7 @@ import { openDirections } from '../../services/navigation';
 import { useMapStyle } from '../../services/mapStyle';
 import { DOTS_FROM } from '../../components/ExploreMap';
 import { MapGround, MapHaze, MapSky, useOpening, useStems } from '../../components/MapOpening';
-import { boldness } from '../../core/opening';
+import { MapName, boldness } from '../../core/opening';
 import { roadColor } from '../../core/posterMap';
 import { MapChips } from '../../components/PosterPicker';
 import { Stem } from '../../services/stems';
@@ -196,7 +196,9 @@ export default function ExploreScreen() {
   // working map, and so does the first touch. It opens once each time the app starts.
   const [settled, setSettled] = useState(false);
   const canOpen = !!poster && height >= 560 /* sideways there is no room for a sky */ && !settled && !recording && !driverLocked && panel.kind === 'none' && !destination && !focus && !mapRequest && !group.length && !wander && rangeMap.range.kind === 'all';
-  const view = useOpening({ on: canOpen, frozen: !showHome, covered: bottom + (roadsFirst ? 206 : 150) });
+  // Home 2's place for the steps team's card about today's unlit road, above the photo of the week: put the card here, and say how tall it is with the gap under it
+  const todayCard: React.ReactNode = null, todayRoom = todayCard ? 94 : 0;
+  const view = useOpening({ on: canOpen, frozen: !showHome, covered: bottom + (roadsFirst ? 206 + todayRoom : 150) });
   const opening = !!view && canOpen;
   useEffect(() => { if (!canOpen && !settled && !showHome) setSettled(true); }, [canOpen, settled, showHome]);
   const [latest, setLatest] = useState<number | null>(null); // the start of the last day out there is to watch
@@ -205,8 +207,27 @@ export default function ExploreScreen() {
   const wide = !opening && poster && seen && seen.zoom < DOTS_FROM && seen.zoom > 5.5 && !recording && !driverLocked && !group.length && !wander && (panel.kind === 'none' || panel.kind === 'place') && !showHome;
   const stemFree = useMemo(() => view ? view.free : { left: 8, right: width - 8, top: insets.top + 74, bottom: height - bottom - panelH - 20 }, [view, width, height, insets.top, bottom, panelH]);
   const stemCam = useMemo(() => (opening ? view!.cam : wide ? { center: seen!.center, zoom: seen!.zoom, bearing: mapState.bearing, pitch: mapState.pitch } : null), [opening, view, wide, seen]);
+  // the towns named on the map now, asked for once it has settled: photos keep off them. Never during a trip
+  const [names, setNames] = useState<MapName[] | null>(null), asking = useRef(0), openView = opening ? view : null;
+  const readNames = useCallback(() => {
+    const turn = ++asking.current;
+    let last = -1, tries = 0;
+    const look = async () => {
+      if (turn !== asking.current || store.get().recording) return;
+      const got = await mapRef.current?.names().catch(() => []) ?? [];
+      if (turn !== asking.current) return;
+      // tiles are still arriving while the count grows; without reception there may be no names at all
+      const same = got.length > 0 && got.length === last;
+      last = got.length; tries++;
+      if (same || tries >= 7) setNames((was) => (was && was.map((n) => n.text).join() === got.map((n) => n.text).join() ? was : got));
+      if (tries < 12) setTimeout(look, same ? 1500 : 450); // and again for the slow ones
+    };
+    look();
+  }, []);
+  useEffect(() => () => { asking.current++; }, []);
+  useEffect(() => { if (openView || (wide && seen)) readNames(); }, [openView, wide, seen, readNames]);
   const cellsHeld = useRef(view?.cells); if (view) cellsHeld.current = view.cells;
-  const { stems, onGone } = useStems(stemCam, stemFree, discoveries, cellsHeld.current, !opening);
+  const { stems, onGone } = useStems(stemCam, stemFree, discoveries, cellsHeld.current, names, !opening);
   useStatusBar(showHome || (opening ? poster!.look.id !== 'gulf' : ink.night) ? 'light' : 'dark');
 
   const openingRef = useRef(false); openingRef.current = canOpen;
@@ -476,8 +497,8 @@ export default function ExploreScreen() {
       />
 
       {poster && !showHome ? <MapHaze look={poster.look} show={!opening && !recording && !driverLocked} /> : null}
-      {poster && !showHome && !recording && !driverLocked && panel.kind === 'none' && !wander && !layersOpen ? <MapGround look={poster.look} height={bottom + (roadsFirst && opening && featured ? 240 : opening && latest != null && SHOW.trips ? 176 : 118)} /> : null}
-      {poster && !showHome ? <MapSky look={poster.look} show={opening} driven={(myKm ?? 1) > 0} /> : null}
+      {poster && !showHome && !recording && !driverLocked && panel.kind === 'none' && !wander && !layersOpen ? <MapGround look={poster.look} height={bottom + (roadsFirst && opening && featured ? 240 + todayRoom : opening && latest != null && SHOW.trips ? 176 : 118)} /> : null}
+      {poster && !showHome ? <MapSky look={poster.look} show={opening} driven={(myKm ?? 1) > 0} dot={stems.find((s) => s.next?.dot)?.name} /> : null}
 
       {/* Top: search, and one button for what the map shows (hidden for a driver on the move, and under Home) */}
       {!driverLocked && !showHome ? (
@@ -600,7 +621,7 @@ export default function ExploreScreen() {
             onPause={() => pauseJourney()} onResume={() => resumeJourney()} onFinish={finish} onDiscard={() => discardJourney()} onKeepGoing={(k) => { keepRecording(k).catch(() => {}); }}
             onKeep={() => startJourney(recording.role)} onNotDriving={() => discardJourney()} />
         ) : panel.kind === 'none' ? (
-          <MapPanel bare={!!poster && !wander} photo={roadsFirst && opening ? featured : null} onPhoto={() => setHome(true)} onWatch={!roadsFirst && SHOW.trips && opening && latest != null ? () => router.push({ pathname: '/trip/play', params: { id: `day:${latest}` } }) : undefined} wander={wander} zoomedOut={zoomedOut} km={myKm} small={cardSmall} nearby={nearby} showDistance={!!here} onPlace={onPlacePress}
+          <MapPanel bare={!!poster && !wander} today={roadsFirst && opening ? todayCard : null} photo={roadsFirst && opening ? featured : null} onPhoto={() => setHome(true)} onWatch={!roadsFirst && SHOW.trips && opening && latest != null ? () => router.push({ pathname: '/trip/play', params: { id: `day:${latest}` } }) : undefined} wander={wander} zoomedOut={zoomedOut} km={myKm} small={cardSmall} nearby={nearby} showDistance={!!here} onPlace={onPlacePress}
             onStart={(e?: any) => openStart(touchWait(e))} onMore={() => setMoreOpen(true)}
             onToggleSmall={() => { setCardSmall(!cardSmall); kvSet('explore:cardSmall', !cardSmall).catch(() => {}); }} />
         ) : panel.kind === 'destination' || panel.kind === 'route' ? (
@@ -817,9 +838,9 @@ function MapLegend({ wander, mine, purpose }: { wander: boolean; mine: string; p
 const panelBox = (t: ReturnType<typeof useTheme>) => ({ backgroundColor: t.card, borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: 20, paddingBottom: 16, gap: 12 });
 
 /** Parked, not recording: a question worth answering, Start, and everything else one press away under More. */
-function MapPanel({ bare, photo, onPhoto, onWatch, wander, zoomedOut, km, small, nearby, showDistance, onPlace, onStart, onMore, onToggleSmall }: {
+function MapPanel({ bare, today, photo, onPhoto, onWatch, wander, zoomedOut, km, small, nearby, showDistance, onPlace, onStart, onMore, onToggleSmall }: {
   /** a poster map: only the buttons, straight on the map (the words are on its sky when it opens) */
-  bare: boolean; /** the photo of the week, small, when the roads come first */ photo?: Spotlight | null; onPhoto?: () => void; /** play their last day out, when there is one */ onWatch?: () => void;
+  bare: boolean; /** a card about today, above the photo of the week */ today?: React.ReactNode; /** the photo of the week, small, when the roads come first */ photo?: Spotlight | null; onPhoto?: () => void; /** play their last day out, when there is one */ onWatch?: () => void;
   wander: boolean; zoomedOut: boolean; km: number | null; small: boolean; nearby: (Place & { distance: number })[]; showDistance: boolean;
   onPlace: (p: Place) => void; onStart: () => void; onMore: () => void; onToggleSmall: () => void;
 }) {
@@ -836,6 +857,7 @@ function MapPanel({ bare, photo, onPhoto, onWatch, wander, zoomedOut, km, small,
   if (bare) {
     return (
       <View style={{ paddingHorizontal: 16, paddingBottom: 14, gap: 10 }}>
+        {today}
         {photo ? (
           <Pressable onPress={onPhoto} accessibilityRole="button" accessibilityLabel={`Photo of the week: ${whereLine(photo.place)}. Opens the photo`}
             style={({ pressed }) => [{ flexDirection: 'row', alignItems: 'center', gap: 14, padding: 8, paddingRight: 16, borderRadius: 18, backgroundColor: t.card }, pressed && { opacity: 0.8 }]}>

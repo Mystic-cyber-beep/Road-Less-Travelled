@@ -1,5 +1,5 @@
 import { onScreen } from '../chase';
-import { OPENING_LEAN, STEM, boldness, drivingArea, openingCam, standing, unlit } from '../opening';
+import { OPENING_LEAN, STEM, aside, boldness, covered, drivingArea, openingCam, standing, standsClear, unlit } from '../opening';
 import { LonLat } from '../geo';
 
 const phone = { width: 390, height: 844 }, free = { left: 10, right: 380, top: 270, bottom: 640 };
@@ -53,8 +53,33 @@ describe('the opening view of the map', () => {
   });
   test('the place to light up next is near their roads, but not on one, and never far off', () => {
     const cells = [{ lon: 138.6, lat: -34.93, m: 9000 }], p = (id: string, lon: number) => ({ id, lonlat: [lon, -34.93] as LonLat });
-    expect(unlit([p('been', 138.61), p('far', 140), p('near', 138.7)], cells)?.id).toBe('near');
-    expect(unlit([p('been', 138.61), p('far', 140)], cells)).toBeNull();
-    expect(unlit([], cells)).toBeNull();
+    expect(unlit([p('been', 138.61), p('far', 140), p('near', 138.7)], cells).map((x) => x.id)).toEqual(['near']);
+    expect(unlit([p('been', 138.61), p('far', 140)], cells)).toEqual([]);
+    expect(unlit([], cells)).toEqual([]);
+  });
+  describe('nothing stands on their roads or on a town', () => {
+    const cam = openingCam(drivingArea([], [138.6, -34.93])!, phone, free, OPENING_LEAN), card = { width: 170, height: 60 };
+    const put = (p: LonLat) => { const q = onScreen(cam, 844, p); return [195 + q.x, 422 + q.y]; };
+    const boxOf = (at: LonLat, s: { dx: number; dy: number }) => { const [x, y] = put(at); const x0 = s.dx > 0 ? x + s.dx : x + s.dx - card.width, y0 = s.dy > 0 ? y + s.dy : y + s.dy - card.height; return { x0, y0, x1: x0 + card.width, y1: y0 + card.height }; };
+    const apart = (a: any, b: any) => a.x1 <= b.x0 || a.x0 >= b.x1 || a.y1 <= b.y0 || a.y0 >= b.y1;
+    test('the card goes to the side of the place, clear of both, on the screen', () => {
+      const at: LonLat = [138.62, -34.95], blocks = covered([{ lon: 138.68, lat: -34.9, m: 1 }, { lon: 138.7, lat: -34.88, m: 1 }], [{ at: [138.5, -34.75], text: 'Adelaide', size: 23 }], cam, phone);
+      expect(blocks).toHaveLength(5); // a square for each road; a name, and where it may have stepped to
+      const s = aside(at, card, cam, phone, free, blocks)!;
+      expect(s).not.toBeNull();
+      const b = boxOf(at, s);
+      expect(blocks.every((k) => apart(b, k))).toBe(true);
+      expect(b.x0).toBeGreaterThanOrEqual(free.left); expect(b.x1).toBeLessThanOrEqual(free.right); expect(b.y0).toBeGreaterThanOrEqual(free.top); expect(b.y1).toBeLessThanOrEqual(free.bottom);
+    });
+    test('no clear spot, or a place under a name: not shown at all', () => {
+      const all = Array.from({ length: 60 * 60 }, (_, i) => ({ lon: 138.1 + (i % 60) * 0.02, lat: -35.5 + Math.floor(i / 60) * 0.02, m: 1 }));
+      expect(aside([138.62, -34.95], card, cam, phone, free, covered(all, [], cam, phone))).toBeNull();
+      expect(aside([138.62, -34.95], card, cam, phone, free, covered([], [{ at: [138.62, -34.95], text: 'Town', size: 16 }], cam, phone))).toBeNull();
+    });
+    test('a standing photo is judged by the photo, not only its foot', () => {
+      const at: LonLat = [138.62, -34.95], [x, y] = put(at);
+      expect(standsClear(at, cam, phone, [{ x0: x - 10, y0: y - 60, x1: x + 10, y1: y - 50 }])).toBe(false);
+      expect(standsClear(at, cam, phone, [{ x0: x + 60, y0: y - 60, x1: x + 90, y1: y }])).toBe(true);
+    });
   });
 });
