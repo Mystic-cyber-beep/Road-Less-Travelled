@@ -4,12 +4,13 @@ import { Pressable, View, useWindowDimensions } from 'react-native';
 import { PAPER } from '../core/bigType';
 import { LonLat, haversine } from '../core/geo';
 import { postcards, wallColumns } from '../core/pinWall';
-import { Pin, pinAsPlace, pinLabel, placeKindOf } from '../core/pins';
-import { PLACE_KINDS } from '../core/places';
+import { Pin, pinAsPlace, pinLabel, placeKindOf, sourcePlace } from '../core/pins';
+import { PLACE_KINDS, Place } from '../core/places';
 import { useBeenDays } from '../services/beenDays';
 import { closureFor } from '../services/closures';
 import { directionsTo } from '../services/placeActions';
 import { fmtDate, fmtKm } from '../theme';
+import { PinButton } from './PinButton';
 import { PinPicture } from './PinPicture';
 import { CARD, PaperCard, Postmark } from './PostPaper';
 import { BigTitle, T } from './ui';
@@ -19,23 +20,23 @@ import { BigTitle, T } from './ui';
  * here and there. A place you've been has a postmark. Press one to open it, or its arrow
  * to go there. The only words are its name and how far it is; who took the photo is on the opened pin.
  */
-export function PinWall({ pins, width, here, onOpen }: { pins: Pin[]; width: number; here: LonLat | null; onOpen: (p: Pin) => void }) {
+export function PinWall({ pins, width, here, onOpen, toSave }: { pins: Pin[]; width: number; here: LonLat | null; onOpen: (p: Pin) => void; /** places you haven't saved yet: each has a bookmark instead of an arrow, and none is a postcard */ toSave?: boolean }) {
   const { fontScale } = useWindowDimensions();
   const cols = width >= 640 ? 3 : 2, gap = 10, col = Math.floor((width - gap * (cols - 1)) / cols);
   const columns = useMemo(() => wallColumns(pins, cols, (60 * Math.min(fontScale, 1.6)) / col), [pins, cols, col, fontScale]);
-  const cards = useMemo(() => postcards(pins), [pins]), days = useBeenDays(pins);
+  const cards = useMemo(() => (toSave ? new Set<string>() : postcards(pins)), [pins, toSave]), days = useBeenDays(pins);
   return (
     <View style={{ flexDirection: 'row', gap, alignItems: 'flex-start' }}>
       {columns.map((list, i) => (
         <View key={i} style={{ width: col, gap: 16 }}>
-          {list.map(({ pin, ratio }) => <Tile key={pin.id} pin={pin} width={col} height={Math.round(col * ratio)} here={here} onOpen={onOpen} card={cards.has(pin.id)} day={days[pin.id] ?? null} />)}
+          {list.map(({ pin, ratio }) => <Tile key={pin.id} pin={pin} width={col} height={Math.round(col * ratio)} here={here} onOpen={onOpen} card={cards.has(pin.id)} toSave={toSave} day={days[pin.id] ?? null} />)}
         </View>
       ))}
     </View>
   );
 }
 
-const Tile = React.memo(function Tile({ pin, width, height, here, onOpen, card, day }: { pin: Pin; width: number; height: number; here: LonLat | null; onOpen: (p: Pin) => void; card: boolean; day: number | null }) {
+const Tile = React.memo(function Tile({ pin, width, height, here, onOpen, card, day, toSave }: { toSave?: boolean; pin: Pin; width: number; height: number; here: LonLat | null; onOpen: (p: Pin) => void; card: boolean; day: number | null }) {
   const name = pinLabel(pin), pad = card ? 8 : 0, inner = width - pad * 2, tall = height - pad;
   const far = here ? `${fmtKm(haversine(here, pin.place.lonlat))} away` : PLACE_KINDS[placeKindOf(pin.place.kind)].label;
   const been = pin.visitedAt ? `, you’ve been${day ? `, ${fmtDate(day)}` : ''}` : '';
@@ -70,10 +71,12 @@ const Tile = React.memo(function Tile({ pin, width, height, here, onOpen, card, 
           </>
         )}
       </Pressable>
+      {toSave ? <PinButton compact onLight source={{ kind: 'place', place: pinAsPlace(pin) }} style={{ position: 'absolute', right: 6, top: height - 54, width: 48, height: 48, borderRadius: 24 }} /> : (
       <Pressable onPress={() => directionsTo(pinAsPlace(pin))} accessibilityRole="button" accessibilityLabel={`Take me there: ${name}`}
         style={({ pressed }) => [{ position: 'absolute', right: 6 + pad, top: height - 54, width: 48, height: 48, borderRadius: 24, backgroundColor: PAPER.bg, alignItems: 'center', justifyContent: 'center', elevation: card ? 6 : 0 }, pressed && { opacity: 0.8 }]}>
         <Ionicons name="navigate" size={21} color={PAPER.ink} />
       </Pressable>
+      )}
     </View>
   );
 });
@@ -82,3 +85,6 @@ const Tile = React.memo(function Tile({ pin, width, height, here, onOpen, card, 
 export function Credit() {
   return <T variant="small" center style={{ fontSize: 12, lineHeight: 17, marginTop: 4 }}>Only you see your pins. Open one to see who took its photo. Maps: OpenFreeMap © OpenMapTiles, data from OpenStreetMap</T>;
 }
+
+/** Any place as something the wall can show, before anybody has saved it. */
+export const asWall = (place: Place): Pin => ({ id: place.id, place: sourcePlace({ kind: 'place', place }), origin: 'place', createdAt: 0 } as Pin);
