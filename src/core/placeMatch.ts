@@ -85,7 +85,7 @@ function wordCost(typed: string, typedBits: number, typedSound: string, word: st
     // still typing: "moriat" is on its way to "morialta"
     if (best === NO && typed.length > 4 && word.length > typed.length + 1 && !off && bitCount(typedBits & ~wordBits) <= max && editsBetween(typed, word.slice(0, typed.length), 1) === 1) best = 1.5;
   }
-  if (best > 2 && typed.length > 5 && word.length > 5 && typedSound.length > 2 && typedSound === wordSound) best = 2;
+  if (best > 2 && typed.length > 5 && word.length > 5 && typedSound.length > 2 && typedSound === wordSound && editsBetween(typed, word, 3) <= 3) best = 2;
   return best;
 }
 
@@ -169,3 +169,6 @@ export function matchPlaces<T>(index: PlaceIndex<T>, typed: string, limit = 50):
   }
   return out.sort((a, b) => b.score - a.score).slice(0, limit);
 }
+
+/** Is one of these called what was typed (or does its name start with it, or hold its words)? */
+export const called = (typed: string, names: readonly string[]): boolean => matchPlaces(indexPlaces(names, (n) => [n]), typed, 1).some((m) => !m.close);

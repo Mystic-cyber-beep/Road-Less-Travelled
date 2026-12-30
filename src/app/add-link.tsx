@@ -7,7 +7,10 @@ import { useThemeStatusBar } from '../components/brand';
 import { Button, Card, Row, T } from '../components/ui';
 import { LonLat, haversine } from '../core/geo';
 import { APP_LABEL, SharedLink, parseShared, searchTextFor } from '../core/linkImport';
-import { Place as Found, searchPlaces } from '../services/geocode';
+import { SearchHelp } from '../components/SearchHelp';
+import { usePlaceSearch } from '../hooks/usePlaceSearch';
+import { asPlace, catalogueEntryFor } from '../services/catalogue';
+import { FoundPlace } from '../services/placeSearch';
 import { KnownMatch, foundAsPlace, knownMatches, linkPlace, pendingImports, saveImported, savePending } from '../services/linkImports';
 import { KeyboardScroll, KeyboardScrollHandle, revealOnFocus } from '../components/KeyboardScroll';
 import { centreOf } from '../core/pins';
@@ -15,7 +18,10 @@ import { createBoard, sortBoards, usePins } from '../services/pins';
 import { toast } from '../state/store';
 import { radius, useTheme } from '../theme';
 
-type Choice = { kind: 'link'; name: string; at: LonLat } | { kind: 'found'; r: Found } | { kind: 'known'; k: KnownMatch } | null;
+type Choice = { kind: 'link'; name: string; at: LonLat } | { kind: 'found'; r: FoundPlace } | { kind: 'known'; k: KnownMatch } | null;
+
+/** One of our own places keeps its own record (photos, kind); a map result becomes a new one. */
+const savedAs = (r: FoundPlace) => { const e = r.ours ? catalogueEntryFor(r) : null; return e ? asPlace(e) : foundAsPlace(r); };
 
 /**
  * Save to Road Less Travelled: from the share sheet (a Google Maps place, an Instagram reel, a
@@ -32,15 +38,11 @@ export default function AddLink() {
   const [pendingId, setPendingId] = useState<string | null>(null);
   const [shared, setShared] = useState<SharedLink | null>(params.text ? parseShared(String(params.text)) : null);
   const [q, setQ] = useState('');
-  const [results, setResults] = useState<Found[]>([]);
-  const [searching, setSearching] = useState(false);
-  const [searchError, setSearchError] = useState<string | null>(null);
   const [choice, setChoice] = useState<Choice>(null);
   const [boardId, setBoardId] = useState<string | null>(params.board ? String(params.board) : null);
   const [newBoard, setNewBoard] = useState('');
   const [note, setNote] = useState('');
   const [busy, setBusy] = useState(false);
-  const seq = useRef(0);
   const scrollRef = useRef<KeyboardScrollHandle>(null);
   const focus = revealOnFocus(scrollRef);
   // search anywhere (default), or around the board's own places when you choose to
@@ -52,7 +54,7 @@ export default function AddLink() {
   useEffect(() => {
     if (!params.text || params.text === lastText.current) return;
     lastText.current = params.text;
-    setRaw(String(params.text)); setShared(parseShared(String(params.text))); setPendingId(null); setNote(''); setChoice(null); setResults([]); setKnown([]);
+    setRaw(String(params.text)); setShared(parseShared(String(params.text))); setPendingId(null); setNote(''); setChoice(null); setKnown([]);
   }, [params.text]);
 
   // reopening a "Find location" pin
@@ -71,35 +73,22 @@ export default function AddLink() {
     setChoice(shared.lonlat ? { kind: 'link', name: shared.name ?? 'Place from the link', at: shared.lonlat } : null);
   }, [shared]);
 
-  // worldwide search, no location bias (a Bali reel shared from Adelaide finds Bali)
-  useEffect(() => {
-    const query = q.trim();
-    if (query.length < 2) { setResults([]); setKnown([]); return; }
-    const my = ++seq.current;
-    const bias = near === 'board' ? boardCentre : undefined;
-    const h = setTimeout(async () => {
-      setSearching(true); setSearchError(null);
-      const k = knownMatches(query);
-      if (my === seq.current) setKnown(k);
-      try {
-        const r = placesFirst(await searchPlaces(query, bias ?? undefined))
-          // a place we already know is shown once, from our own reviewed record
-          .filter((x) => !k.some((m) => (Math.abs(m.place.lonlat[0] - x.lonlat[0]) < 0.003 && Math.abs(m.place.lonlat[1] - x.lonlat[1]) < 0.003)
-            || (m.place.name?.toLowerCase() === x.name.toLowerCase() && haversine(m.place.lonlat, x.lonlat) < 3000))).slice(0, 8);
-        if (my === seq.current) setResults(r);
-      }
-      catch { if (my === seq.current) setSearchError('Search needs a connection. You can save it to find later.'); }
-      finally { if (my === seq.current) setSearching(false); }
-    }, 450);
-    return () => clearTimeout(h);
-  }, [q, near]);
-
   const boards = useMemo(() => sortBoards(pins), [pins]);
   const boardName = boards.find((b) => b.id === boardId)?.name;
   const boardCentre = useMemo(() => {
     const ids = new Set(pins.entries.filter((e) => e.boardId === boardId).map((e) => e.pinId));
     return centreOf(pins.pins.filter((p) => ids.has(p.id)).map((p) => p.place.lonlat));
   }, [pins, boardId]);
+  // worldwide search, no location bias (a Bali reel shared from Adelaide finds Bali)
+  useEffect(() => {
+    const h = setTimeout(() => setKnown(q.trim().length < 2 ? [] : knownMatches(q)), 120);
+    return () => clearTimeout(h);
+  }, [q]);
+  const s = usePlaceSearch(q, { near: near === 'board' ? boardCentre : null, tidy: placesFirst, known: known.length > 0 });
+  const results = s.found.list.filter((x) => !(known.length && x.close)
+    // a place we already know is shown once, from our own reviewed record
+    && !known.some((m) => m.place.id === x.id || (Math.abs(m.place.lonlat[0] - x.lonlat[0]) < 0.003 && Math.abs(m.place.lonlat[1] - x.lonlat[1]) < 0.003)
+      || (m.place.name?.toLowerCase() === x.name.toLowerCase() && haversine(m.place.lonlat, x.lonlat) < 3000))).slice(0, 8);
   useEffect(() => { if (!boardId && boards.length) setBoardId((boards.find((b) => b.system !== 'wish') ?? boards[0]).id); }, [boards.length]);
 
   const target = async (): Promise<string[]> => {
@@ -110,7 +99,7 @@ export default function AddLink() {
     if (!shared || !choice) return;
     setBusy(true);
     try {
-      const place = choice.kind === 'link' ? linkPlace(choice.name, choice.at) : choice.kind === 'known' ? choice.k.place : foundAsPlace(choice.r);
+      const place = choice.kind === 'link' ? linkPlace(choice.name, choice.at) : choice.kind === 'known' ? choice.k.place : savedAs(choice.r);
       const ids = await target();
       await saveImported(place, ids, shared, note, pendingId ?? undefined);
       toast(`Saved ${place.name} to your board`, 'bookmark');
@@ -177,7 +166,7 @@ export default function AddLink() {
       <View style={{ gap: 8 }}>
         <T variant="label" style={{ fontSize: 11 }}>{shared.lonlat ? 'Or search for it' : 'Search for the place'}</T>
         <TextInput value={q} onChangeText={setQ} placeholder="Place, town or landmark, anywhere" placeholderTextColor={t.muted} autoCorrect={false} spellCheck={false} autoComplete="off"
-          accessibilityLabel="Search for the place" style={input} returnKeyType="search" onSubmitEditing={() => Keyboard.dismiss()} {...focus} />
+          accessibilityLabel="Search for the place" style={input} returnKeyType="search" onSubmitEditing={() => { Keyboard.dismiss(); s.press(); }} {...focus} />
         {boardCentre ? (
           <Row gap={8}>
             {([['anywhere', 'Anywhere in the world'], ['board', `Near ${boardName ?? 'this board'}`]] as const).map(([k, label]) => (
@@ -199,15 +188,15 @@ export default function AddLink() {
             </Pressable>
           );
         })}
-        {searching ? <Row gap={8}><ActivityIndicator color={t.primary} /><T variant="small">Searching…</T></Row> : null}
-        {searchError ? <T variant="small" color={t.accentText}>{searchError}</T> : null}
+        {s.state === 'busy' ? <Row gap={8}><ActivityIndicator color={t.primary} /><T variant="small">Searching…</T></Row> : null}
+        <SearchHelp note={s.note && s.state === 'offline' ? `${s.note} You can also keep it to find later.` : s.note} offline={s.state === 'offline'} spellings={known.length ? [] : s.found.spellings} onRetry={s.press} onSpelling={(x) => { setQ(x); s.press(); }} />
         {results.map((r) => {
           const on = choice?.kind === 'found' && choice.r.id === r.id;
           return (
-            <Pressable key={r.id} onPress={() => { Keyboard.dismiss(); setChoice({ kind: 'found', r }); }} accessibilityRole="radio" accessibilityState={{ selected: on }} accessibilityLabel={`Choose ${r.name}, ${r.detail}`}
+            <Pressable key={r.id} onPress={() => { if (s.justChanged()) return; Keyboard.dismiss(); setChoice({ kind: 'found', r }); }} accessibilityRole="radio" accessibilityState={{ selected: on }} accessibilityLabel={`Choose ${r.name}, ${r.detail}`}
               style={{ flexDirection: 'row', alignItems: 'center', gap: 10, padding: 12, borderRadius: radius.md, backgroundColor: t.card, borderWidth: 1.5, borderColor: on ? t.cta : t.border }}>
               <Ionicons name={on ? 'radio-button-on' : 'radio-button-off'} size={20} color={on ? t.cta : t.muted} />
-              <View style={{ flex: 1 }}><T style={{ fontWeight: '700' }} numberOfLines={1}>{r.name}</T><T variant="small" numberOfLines={1}>{r.detail}</T></View>
+              <View style={{ flex: 1 }}><T style={{ fontWeight: '700' }} numberOfLines={3}>{r.name}</T><T variant="small" numberOfLines={3}>{r.detail}</T></View>
             </Pressable>
           );
         })}

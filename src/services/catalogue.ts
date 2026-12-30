@@ -146,7 +146,8 @@ export function regionLabel(e: Pick<CatalogueEntry, 'region'>): string {
   const r = catalogue().regions.find((x) => x.id === e.region);
   if (!r) return '';
   const name = r.name.replace(/ \((pilot|picks)\)$/, '');
-  return [name, r.country === 'AU' ? r.state : COUNTRIES[r.country] ?? r.country].filter((x) => x && x !== name).join(', ') || name;
+  const wider = r.country === 'AU' ? r.state : COUNTRIES[r.country] ?? r.country;
+  return wider && wider !== name ? `${name}, ${wider}` : name;
 }
 
 let names: PlaceIndex<CatalogueEntry> | null = null;

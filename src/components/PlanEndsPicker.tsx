@@ -1,12 +1,14 @@
 import { Ionicons } from '@expo/vector-icons';
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, TextInput, View } from 'react-native';
 import { LonLat, haversine } from '../core/geo';
 import { fmtBudget, fmtDuration, legEstimate } from '../core/outings';
-import { Place as Found, searchPlaces } from '../services/geocode';
+import { usePlaceSearch } from '../hooks/usePlaceSearch';
+import { Place as Found } from '../services/geocode';
 import { PlanEnd, PlanEnds } from '../services/outings';
 import { mapState } from '../state/mapState';
-import { radius, useTheme } from '../theme';
+import { fmtKm, radius, useTheme } from '../theme';
+import { SearchHelp } from './SearchHelp';
 import { Sheet } from './PinButton';
 import { Row, T } from './ui';
 
@@ -63,28 +65,14 @@ export function placesFirst(list: Found[]): Found[] {
 export function EndSheet({ which, near, onClose, onPick, title, subtitle, extra }: { title?: string; subtitle?: string; extra?: { icon: string; title: string; sub: string; end: PlanEnd } | null; which: 'start' | 'finish' | 'spot' | null; near: LonLat | null; onClose: () => void; onPick: (e: PlanEnd | null) => void }) {
   const t = useTheme();
   const [q, setQ] = useState('');
-  const [results, setResults] = useState<Found[]>([]);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const seq = useRef(0);
-  useEffect(() => { if (!which) { setQ(''); setResults([]); } }, [which]);
-  useEffect(() => {
-    if (q.trim().length < 2) { setResults([]); return; }
-    const my = ++seq.current;
-    const timer = setTimeout(async () => {
-      setLoading(true); setError(null);
-      try { const r = await searchPlaces(q, near ?? mapState.center); if (my === seq.current) setResults(placesFirst(r).slice(0, 8)); }
-      catch { if (my === seq.current) setError('Search needs an internet connection.'); }
-      finally { if (my === seq.current) setLoading(false); }
-    }, 350);
-    return () => clearTimeout(timer);
-  }, [q]);
-  const option = (icon: any, title: string, sub: string, on: () => void) => (
-    <Pressable key={title + sub} onPress={on} accessibilityRole="button" accessibilityLabel={`Choose ${title}, ${sub}`} style={({ pressed }) => [{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12 }, pressed && { opacity: 0.7 }]}>
+  const s = usePlaceSearch(q, { near: near ?? (mapState.zoom >= 4 ? mapState.center : null), me: near, tidy: placesFirst, off: !which });
+  useEffect(() => { if (!which) setQ(''); }, [which]);
+  const option = (icon: any, title: string, sub: string, on: () => void, key?: string) => (
+    <Pressable key={key ?? title + sub} onPress={on} accessibilityRole="button" accessibilityLabel={`Choose ${title}, ${sub}`} style={({ pressed }) => [{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12 }, pressed && { opacity: 0.7 }]}>
       <Ionicons name={icon} size={20} color={t.primary} />
       <View style={{ flex: 1 }}>
-        <T style={{ fontWeight: '700' }} numberOfLines={1}>{title}</T>
-        <T variant="small" numberOfLines={1}>{sub}</T>
+        <T style={{ fontWeight: '700' }} numberOfLines={3}>{title}</T>
+        <T variant="small" numberOfLines={3}>{sub}</T>
       </View>
     </Pressable>
   );
@@ -96,11 +84,11 @@ export function EndSheet({ which, near, onClose, onPick, title, subtitle, extra 
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 12, borderRadius: radius.md, backgroundColor: t.cardAlt }}>
         <Ionicons name="search" size={18} color={t.muted} />
         <TextInput value={q} onChangeText={setQ} placeholder="Search a town or place" placeholderTextColor={t.muted} autoCorrect={false} autoComplete="off" spellCheck={false}
-          accessibilityLabel="Search a town or place" style={{ flex: 1, paddingVertical: 12, color: t.text, fontSize: 16 }} />
-        {loading ? <ActivityIndicator color={t.primary} /> : null}
+          accessibilityLabel="Search a town or place" returnKeyType="search" onSubmitEditing={s.press} style={{ flex: 1, paddingVertical: 12, color: t.text, fontSize: 16 }} />
+        {s.state === 'busy' ? <ActivityIndicator color={t.primary} /> : null}
       </View>
       <ScrollView style={{ maxHeight: 380, flexShrink: 1 }} keyboardShouldPersistTaps="handled">
-        {error ? <T variant="small" style={{ paddingVertical: 8 }}>{error}</T> : null}
+        <SearchHelp note={s.note} offline={s.state === 'offline'} spellings={s.found.spellings} onRetry={s.press} onSpelling={(x) => { setQ(x); s.press(); }} />
         {!q.trim() ? (
           <>
             {extra ? option(extra.icon, extra.title, extra.sub, () => onPick(extra.end)) : null}
@@ -110,9 +98,9 @@ export function EndSheet({ which, near, onClose, onPick, title, subtitle, extra 
             {mapPoint ? option('map', 'The middle of the map', `${mapPoint[1].toFixed(3)}, ${mapPoint[0].toFixed(3)}`, () => onPick({ lonlat: mapPoint, name: 'Map point', kind: 'map' })) : null}
           </>
         ) : null}
-        {results.map((r) => option('location', r.name, r.detail, () => onPick({ lonlat: r.lonlat, name: r.name, kind: 'place' })))}
+        {s.found.list.slice(0, 8).map((r) => option('location', r.name, [r.detail, r.distance != null ? `${fmtKm(r.distance)} away` : null].filter(Boolean).join(' · '), () => { if (!s.justChanged()) onPick({ lonlat: r.lonlat, name: r.name, kind: 'place' }); }, r.id))}
       </ScrollView>
-      <T variant="small" color={t.muted}>{which === 'spot' ? '' : 'Your start and finish stay on your phone. '}Searching sends only what you type to the map search service.</T>
+      <T variant="small" color={t.muted}>{which === 'spot' ? '' : 'Your start and finish stay on your phone. '}Searching sends what you type, and roughly where to look first (to about 11 km), to the map search service.</T>
       </View>
     </Sheet>
   );
