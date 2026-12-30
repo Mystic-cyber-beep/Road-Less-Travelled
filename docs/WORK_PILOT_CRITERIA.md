@@ -1,6 +1,12 @@
 # Work travel: the report, and when a pilot could start
 
-A plan for later (30 December 2026). Nothing here is built, no organisation has been contacted, and **we make no claim
+**Built since, for test builds only (30 December 2026):** a report the worker makes on their own phone, from trips they marked
+Work, for a shift, a day or a week. Journeys › Work › Work report (`src/core/workReport.ts`, `src/app/work-report/`). They look it
+over, leave trips out, add a note and share it themselves as a page to print or a spreadsheet. Differences from the plan below:
+there is no Start shift button (trips less than 5 hours apart are offered as one shift), corrections are notes and never
+figures, and it hasn't been tried on a phone or a real drive. **Everything about employers and a pilot is still only a plan.**
+
+A plan for later (30 December 2026). No organisation has been contacted, and **we make no claim
 about accuracy** until it has been measured on real phones. Picture: `design/work-report-sample.html` (made-up data).
 
 **What it is:** a worker's own travel diary. **It is not a timesheet, payroll, tax or wage-compliance record**, not an NDIS

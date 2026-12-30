@@ -1,6 +1,23 @@
 # Staged places in Italy, Croatia and Norway: 30 December 2026
 
-These 23 records are **waiting for the lead to check. None is in the app.** They come from the [second research pack](INTERNATIONAL_PILOTS_WAVE2_2026-12-30.md), checked again and completed. The rules are the same as in [STAGING.md](STAGING.md); the records are `italy.json`, `croatia.json` and `norway.json` in `tools/catalogue/staging/`.
+**Update, 30 December (night).** The official pages for Norway, Split, Plitvice and Tuscany could now be opened, and the results are in the app's data:
+
+- **Italy, 7 added:** Piazzale Michelangelo, San Miniato al Monte, Ponte Vecchio, Fiesole, Monte Senario, Pienza and Bagno Vignoni. Vitaleta chapel's details were corrected.
+- **Croatia, 6 added or improved:** Marjan's first viewpoint, Bačvice, Diocletian's Palace, the Pazar, the Ribarnica and Veliki slap. Plitvice's details were corrected.
+- **Norway, 6 added or improved:** Austnesfjorden, Lofoten War Memorial Museum, Hauklandstranda, Brunstranda (Skagsanden on our map), Stegastein and Gudbrandsjuvet. Ørnesvingen, Flydalsjuvet, Låtefossen and Steinsdalsfossen were corrected.
+- **Still waiting:** Italy 9, Croatia 8, Norway 15. Each record says what is missing. The nearest to ready are Sustipan (Split), and the walk to the Fisherman's Wife (Svolvær), which needs only a map position.
+- **Seasons now work:** a place can carry the dates it can be reached, and the app does not suggest it outside them (Flydalsjuvet, Ørnesvingen and Gudbrandsjuvet use it).
+- No photo was added: Wikidata and Wikimedia Commons answered "too many requests", so we stopped. A second map position marked "seen in search results" was read there, not on that site.
+
+**Second round, 30 December.** 34 more places joined the app's data, mostly gentle ones: 18 in Norway (Lofoten and the scenic routes), 4 in Split, 6 in Tuscany, and 3 each in Marrakech and Cairo. Facilities are listed only where the official page states them.
+
+- **Svolvær** now has two choices within an hour: the war museum and Galleri Dagfinn Bakke.
+- **Held back:** the Fisherman's Wife and Linken walks. The statue and the hilltop each have only one position, and Linken's start has three that disagree. Nobody is sent there until a second position agrees.
+- **Marjan's paths and Sedlo watchtower** wait for a map position; the park's own site should have one.
+- **Positions read only in search results:** Sustipan, Katalinić hill, Vågan Church and Baron Empain Palace have two or more agreeing positions, but none is from a page we opened. Their official pages were opened and read.
+- **Still waiting:** Italy 9, Croatia 8, Norway 10.
+
+The rest of this page is the earlier check, kept for its notes. These 23 records come from the [second research pack](INTERNATIONAL_PILOTS_WAVE2_2026-12-30.md). The rules are the same as in [STAGING.md](STAGING.md); the records are `italy.json`, `croatia.json` and `norway.json` in `tools/catalogue/staging/`.
 
 **How it was checked.** Every official website tried was blocked from here, so each official statement was read **in a search summary, never on the page itself**. No photo was looked at. Photo authors and licences come from the pack.
 
@@ -65,9 +82,9 @@ These files belong to other teams, so nothing was changed.
 - **Reinehalsen** (`osm:n5009606110`): several guides say parking there has been closed.
 - **Mirabela** (`osm:n839773043`): closed from 15 October to 15 April except by arrangement, and our record does not say so.
 
-## One thing the app needs
+## Seasons
 
-Mirabela, Ørnesvingen and Flydalsjuvet are held back only by the season. A simple “show from / show until” date on a place would let them in.
+The app can now hold a place back outside its season (`evidence.pick.open`). Mirabela is the next to use it, once its official page (`www.visitomis.hr`) can be opened.
 
 ## Blocked official websites
 

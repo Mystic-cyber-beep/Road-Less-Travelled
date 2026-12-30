@@ -1,4 +1,3 @@
-import { Barlow_500Medium } from '@expo-google-fonts/barlow/500Medium';
 import { Ionicons } from '@expo/vector-icons';
 import { useFonts } from 'expo-font';
 import { Image } from 'expo-image';
@@ -7,9 +6,9 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Animated, Keyboard, Pressable, ScrollView, View, useWindowDimensions } from 'react-native';
 import Svg from 'react-native-svg';
 import { KeyboardScroll, KeyboardScrollHandle, revealOnFocus } from '../components/KeyboardScroll';
-import { CardScene, Postcard } from '../components/Postcard';
+import { CardScene, Postcard, stampLook } from '../components/Postcard';
 import { useReduceMotion } from '../components/TripMap';
-import { Button, Input, T } from '../components/ui';
+import { BigRow, BigTitle, Button, Input, T } from '../components/ui';
 import { CARD_W, CREDIT, cardCredit, cardHeight, cardName, dayChoices, dayKey, handLine, moreDays, wrapWords } from '../core/postcard';
 import { pinAsPlace } from '../core/pins';
 import { deviceLocale } from '../core/units';
@@ -18,8 +17,8 @@ import { placeFromParam, usePlaceGallery } from '../services/placeGallery';
 import { usePins } from '../services/pins';
 import { CardPicture, Drawn, Idea, LITTLE, chooseOwn, clearOld, hasPicture, ideaFromSaved, ideaOf, makePicture, picturedIdeas, pictureFor, planIt, sendPicture, stampMap, thumbOf, typed } from '../services/postcard';
 import { mapState } from '../state/mapState';
-import { toast } from '../state/store';
-import { cardShadow, radius, useTheme } from '../theme';
+import { toast, useApp } from '../state/store';
+import { BIG_FONT, cardShadow, radius, useTheme } from '../theme';
 
 /** The card is laid out this wide and shown smaller, so an iPhone's picture of it is sharp (services/postcard.ts). */
 const LAID = 500;
@@ -29,9 +28,9 @@ const LAID = 500;
  * the other side of the world. The picture is made here and goes only where the person sends it.
  */
 export default function LetsGo() {
-  const t = useTheme(), { width, fontScale } = useWindowDimensions(), still = useReduceMotion(), L = deviceLocale();
+  const t = useTheme(), { width, fontScale } = useWindowDimensions(), still = useReduceMotion(), look = stampLook(useApp((s) => s.palette), t.dark), L = deviceLocale();
   const { p, saved } = useLocalSearchParams<{ p?: string; saved?: string }>();
-  const [fonts, fontsFailed] = useFonts({ Barlow_500Medium, Caveat_700Bold: require('../../assets/fonts/Caveat_700Bold.ttf') });
+  const [fonts, fontsFailed] = useFonts({ Caveat_700Bold: require('../../assets/fonts/Caveat_700Bold.ttf') });
   const now = useMemo(() => new Date(), []), choices = useMemo(() => dayChoices(now, L), [now]);
   const pins = usePins();
   const [came, setCame] = useState<Idea | null>(() => { const x = placeFromParam(p); return x ? ideaOf(x) : null; });
@@ -113,19 +112,19 @@ export default function LetsGo() {
 
   const dayOn = day ? dayKey(day) : 'someday', other = !choices.some((c) => c.key === dayOn);
   const tile = (on: boolean) => ({ minHeight: 50, paddingHorizontal: 16, paddingVertical: 8, borderRadius: 15, justifyContent: 'center' as const, backgroundColor: on ? t.text : t.cardAlt });
-  const heading = (s: string) => <T variant="displaySm" style={{ fontSize: 21, lineHeight: 26 }}>{s}</T>;
+  const heading = (s: string) => <T variant="displaySm" header>{s}</T>;
 
   return (
     <View style={{ flex: 1, backgroundColor: t.bg }}>
       <KeyboardScroll ref={scroll} style={{ flex: 1 }} contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 24, gap: 22 }}>
-        <T variant="display" cap={1.2} style={{ fontSize: 50, lineHeight: 54, letterSpacing: -1 }}>Let’s go.</T>
+        <BigTitle max={56} lines={1}>Let’s go.</BigTitle>
 
         <Animated.View accessible accessibilityRole="image" accessibilityLabel={`Your postcard. ${idea.name}? ${line} ${credit.join(' ')}`}
           style={{ width: cw, height: (cw * H) / CARD_W, alignSelf: 'center', borderRadius: 6, backgroundColor: '#FFFDF8', ...cardShadow(t), shadowOpacity: 0.3, elevation: 10,
             transform: [{ translateY: tilt.interpolate({ inputRange: [0, 1], outputRange: [-26, 0] }) }, { rotate: tilt.interpolate({ inputRange: [0, 1], outputRange: ['-7deg', '-2deg'] }) }] }}>
           <View style={{ width: LAID, height: (LAID * H) / CARD_W, transformOrigin: 'top left', transform: [{ scale: k }] }}>
             {fonts || fontsFailed ? (
-              <Postcard drawing={svg} width={LAID} name={idea.name} line={line} credit={credit} photo={photo?.src ?? null} scene={idea.scene} stamp={map && idea.spot ? { ...map, spot: idea.spot } : null}
+              <Postcard look={look} drawing={svg} width={LAID} name={idea.name} line={line} credit={credit} photo={photo?.src ?? null} scene={idea.scene} stamp={map && idea.spot ? { ...map, spot: idea.spot } : null}
                 onPhoto={() => { drawn.current = String(photo?.src); }} onPhotoFailed={() => setPic({ key: picKey, pic: null })} />
             ) : null}
           </View>
@@ -143,7 +142,7 @@ export default function LetsGo() {
             <View style={{ gap: 8 }}>
               <Input label="Anywhere at all" value={words} onChangeText={setWords} placeholder="e.g. Nan’s, or Kangaroo Island" maxLength={48} autoFocus returnKeyType="done" {...revealOnFocus(scroll)} />
               {found.map((e) => (
-                <Pressable key={e.id} onPress={() => choose(ideaOf(asPlace(e)))} accessibilityRole="button" accessibilityLabel={`Use ${e.name}, ${regionOf(e.region) ?? ''}`} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 50, paddingHorizontal: 14, paddingVertical: 6, borderRadius: radius.md, backgroundColor: t.card, borderWidth: 1, borderColor: t.border }}>
+                <Pressable key={e.id} onPress={() => choose(ideaOf(asPlace(e)))} accessibilityRole="button" accessibilityLabel={`Use ${e.name}, ${regionOf(e.region) ?? ''}`} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 50, paddingHorizontal: 14, paddingVertical: 6, borderRadius: radius.md, backgroundColor: t.card }}>
                   <Ionicons name="location" size={20} color={t.accentText} /><View style={{ flex: 1 }}><T style={{ fontWeight: '700' }}>{e.name}</T><T variant="small">{regionOf(e.region) ?? ''}</T></View>
                 </Pressable>
               ))}
@@ -173,7 +172,7 @@ export default function LetsGo() {
                 <Pressable key={dayKey(d)} onPress={() => setDay(d)} accessibilityRole="radio" accessibilityState={{ selected: on }} accessibilityLabel={d.toLocaleDateString(L, { weekday: 'long', day: 'numeric', month: 'long' })}
                   style={{ minWidth: 62, minHeight: 78, paddingHorizontal: 8, paddingVertical: 8, borderRadius: 15, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? t.text : t.cardAlt }}>
                   <T variant="small" cap={1.3} color={on ? t.bg : t.text}>{d.toLocaleDateString(L, { weekday: 'short' })}</T>
-                  <T cap={1.3} style={{ fontFamily: 'Barlow_700Bold', fontSize: 23, lineHeight: 28 }} color={on ? t.bg : t.text}>{String(d.getDate())}</T>
+                  <T cap={1.3} style={{ fontFamily: BIG_FONT, fontSize: 23, lineHeight: 28 }} color={on ? t.bg : t.text}>{String(d.getDate())}</T>
                   <T variant="small" cap={1.3} color={on ? t.bg : t.text}>{d.toLocaleDateString(L, { month: 'short' })}</T>
                 </Pressable>
               ); })}
@@ -186,15 +185,11 @@ export default function LetsGo() {
           <Input label="Only written on the card, if you like" value={names} onChangeText={setNames} placeholder="e.g. Maya & Tom" maxLength={40} autoCapitalize="words" autoComplete="off" returnKeyType="done" {...revealOnFocus(scroll)} />
         </View>
 
-        <Pressable onPress={plan} accessibilityRole="button" accessibilityLabel={planId ? 'Open it in My Trips' : `Keep ${idea.name} as a trip on this phone`}
-          style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 64, padding: 14, borderRadius: radius.lg, backgroundColor: t.card, borderWidth: 1, borderColor: t.border, opacity: pressed ? 0.8 : 1 })}>
-          <Ionicons name={planId ? 'checkmark-circle' : 'bookmark-outline'} size={26} color={t.primary} />
-          <View style={{ flex: 1 }}><T style={{ fontWeight: '800' }}>{planId ? 'It’s in My Trips' : 'Keep it as a trip'}</T><T variant="small">{planId ? 'Open it' : 'On this phone, just for you'}</T></View>
-          <Ionicons name="chevron-forward" size={18} color={t.muted} />
-        </Pressable>
+        <BigRow icon={planId ? 'checkmark-circle' : 'bookmark-outline'} title={planId ? 'It’s in My Trips' : 'Keep it as a trip'} sub={planId ? 'Open it' : 'On this phone, just for you'}
+          label={planId ? 'Open it in My Trips' : `Keep ${idea.name} as a trip on this phone`} onPress={plan} />
       </KeyboardScroll>
       <View style={{ paddingHorizontal: 18, paddingTop: 10, paddingBottom: 14, backgroundColor: t.bg }}>
-        <Button title="Send the postcard" icon="paper-plane" kind="cta" size="lg" loading={busy} onPress={send} style={{ borderRadius: 18, minHeight: 60 }} />
+        <Button title="Send the postcard" icon="paper-plane" kind="cta" size="lg" loading={busy} onPress={send} />
       </View>
     </View>
   );

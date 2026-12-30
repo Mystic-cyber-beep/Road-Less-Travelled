@@ -26,6 +26,8 @@ export const SHOW = {
   testTools: !STORE,
   /** My Trips and the Trip Story player: test builds only until Kara approves it */
   trips: !STORE,
+  /** the work travel report (src/app/work-report): test builds only until it is proven on real drives and Kara approves it */
+  workReport: !STORE,
   /** features listed as "planned" */
   planned: !STORE,
 } as const;

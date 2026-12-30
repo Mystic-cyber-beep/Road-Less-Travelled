@@ -2,20 +2,31 @@ import React, { Ref } from 'react';
 import Svg, { Circle, ClipPath, Defs, Ellipse, G, Image, Line, LinearGradient, Path, Rect, Stop, Text } from 'react-native-svg';
 import { CARD_W, CREDIT, PHOTO, STAMP, StampMap, StampView, cardHeight, fitHand, fitName, onStamp, softLine, stampEdge } from '../core/postcard';
 import type { LonLat } from '../core/geo';
+import { BIG_FONT } from '../theme';
 import type { SceneId } from '../services/postcard';
 
 /**
  * The postcard, as one drawing: the same thing is shown on the screen and turned into the picture that is
- * sent. It has its own colours, so it looks the same whatever the app's colours and light or dark.
+ * sent. The card is the same in every look; only its stamp is printed in the colours the app is wearing.
  */
 const INK = '#2A1410', CARD = '#FFFDF8', RED = '#C2411F', SEA = '#123B45', SAND = '#FFF0DC', SUN = '#FFC24A';
 
+export type StampLook = 'red' | 'gulf' | 'dark';
+const STAMPS: Record<StampLook, { land: string; wood: string; sea: string; road: string; way: string; pin: string; dot: string; hill: string; sun: string }> = {
+  red: { land: RED, wood: '#A23216', sea: SEA, road: SAND, way: SUN, pin: SUN, dot: INK, hill: '#8E2C14', sun: SUN },
+  gulf: { land: '#F6DFB2', wood: '#A9CFA9', sea: '#0A7A87', road: '#D98A2B', way: '#D43516', pin: '#D43516', dot: '#FFF8E8', hill: '#D43516', sun: '#D98A2B' },
+  dark: { land: '#17382C', wood: '#0F2A20', sea: '#07181F', road: '#8FB59F', way: SUN, pin: SUN, dot: INK, hill: '#2C5A46', sun: SUN },
+};
+/** The stamp's colours for the look the app has on. */
+export const stampLook = (palette: string | undefined, dark: boolean): StampLook => (palette === 'afterdark' || (dark && palette === 'gulf') ? 'dark' : palette === 'gulf' ? 'gulf' : 'red');
+
 export interface PostcardProps {
+  look: StampLook;
   name: string; line: string; credit: string[]; photo: number | string | null; scene: SceneId;
   stamp: { view: StampView; map: StampMap; spot: LonLat[] } | null;
   width: number; onPhoto?: () => void; onPhotoFailed?: () => void; drawing?: Ref<Svg>;
 }
-export function Postcard({ name, line, credit, photo, scene, stamp, width, onPhoto, onPhotoFailed, drawing }: PostcardProps) {
+export function Postcard({ look, name, line, credit, photo, scene, stamp, width, onPhoto, onPhotoFailed, drawing }: PostcardProps) {
   const H = cardHeight(credit.length), { x, y, w, h } = PHOTO, title = fitName(`${name}?`, w - 104), hand = fitHand(line, w - 130);
   const base = y + h - 56 - hand * 0.32, up = base - hand * 0.82 - 26;
   return (
@@ -33,18 +44,18 @@ export function Postcard({ name, line, credit, photo, scene, stamp, width, onPho
         <Rect x={x} y={y + h * 0.36} width={w} height={h * 0.64} fill="url(#pc-shade)" />
       </G>
       {title.lines.map((l, i) => (
-        <Text key={i} x={x + 52} y={up - (title.lines.length - 1 - i) * title.size * 0.98} fontFamily="Barlow_700Bold" fontSize={title.size} fill="#FFFFFF">{l}</Text>
+        <Text key={i} x={x + 52} y={up - (title.lines.length - 1 - i) * title.size * 0.98} fontFamily={BIG_FONT} fontSize={title.size} fill="#FFFFFF">{l}</Text>
       ))}
       <Text x={x + 58} y={base} fontFamily="Caveat_700Bold" fontSize={hand} fill="#FFFFFF">{line}</Text>
-      <G transform={`translate(${x + w - STAMP.w - 78} ${y + 48}) rotate(4 ${STAMP.w / 2} ${STAMP.h / 2})`}><CardStamp stamp={stamp} /></G>
-      {credit.map((l, i) => <Text key={i} x={x + 6} y={y + h + 26 + CREDIT.size + i * CREDIT.line - 4} fontFamily="Barlow_500Medium" fontSize={CREDIT.size} fill={INK}>{l}</Text>)}
+      <G transform={`translate(${x + w - STAMP.w - 78} ${y + 48}) rotate(4 ${STAMP.w / 2} ${STAMP.h / 2})`}><CardStamp stamp={stamp} c={STAMPS[look]} /></G>
+      {credit.map((l, i) => <Text key={i} x={x + 6} y={y + h + 26 + CREDIT.size + i * CREDIT.line - 4} fontSize={CREDIT.size} fill={INK}>{l}</Text>)}
     </Svg>
   );
 }
 
 const EDGE = stampEdge(STAMP.w + 48, STAMP.h + 48, 11);
 /** A real map of the place in the card's colours, with a pin on it or the drive across it; or a drawn sun. */
-function CardStamp({ stamp }: { stamp: PostcardProps['stamp'] }) {
+function CardStamp({ stamp, c }: { stamp: PostcardProps['stamp']; c: (typeof STAMPS)[StampLook] }) {
   const { w, h } = STAMP, pts = stamp?.spot.map((p) => onStamp(stamp.view, p)) ?? [], at = pts[pts.length - 1];
   return (
     <G>
@@ -54,25 +65,25 @@ function CardStamp({ stamp }: { stamp: PostcardProps['stamp'] }) {
       <G clipPath="url(#pc-stamp)">
         {stamp && at ? (
           <>
-            <Rect x={0} y={0} width={w} height={h} fill={RED} />
-            {stamp.map.wood ? <Path d={stamp.map.wood} fill="#A23216" /> : null}
-            {stamp.map.water ? <Path d={stamp.map.water} fill={SEA} /> : null}
-            {stamp.map.roads ? <Path d={stamp.map.roads} stroke={SAND} strokeOpacity={0.45} strokeWidth={2} fill="none" /> : null}
-            {stamp.map.big ? <Path d={stamp.map.big} stroke={SAND} strokeOpacity={0.9} strokeWidth={4} fill="none" strokeLinejoin="round" /> : null}
-            {pts.length > 1 ? <Path d={softLine(pts)} stroke={SUN} strokeWidth={9} fill="none" strokeLinecap="round" strokeDasharray="1 16" /> : null}
+            <Rect x={0} y={0} width={w} height={h} fill={c.land} />
+            {stamp.map.wood ? <Path d={stamp.map.wood} fill={c.wood} /> : null}
+            {stamp.map.water ? <Path d={stamp.map.water} fill={c.sea} /> : null}
+            {stamp.map.roads ? <Path d={stamp.map.roads} stroke={c.road} strokeOpacity={0.5} strokeWidth={2} fill="none" /> : null}
+            {stamp.map.big ? <Path d={stamp.map.big} stroke={c.road} strokeOpacity={0.95} strokeWidth={4} fill="none" strokeLinejoin="round" /> : null}
+            {pts.length > 1 ? <Path d={softLine(pts)} stroke={c.way} strokeWidth={9} fill="none" strokeLinecap="round" strokeDasharray="1 16" /> : null}
             <G transform={`translate(${at[0]} ${at[1]})`}>
               <Ellipse cx={0} cy={2} rx={13} ry={5} fill="#000000" opacity={0.35} />
-              <Path d="M0 0 C-8 -17 -25 -27 -25 -46 A25 25 0 1 1 25 -46 C25 -27 8 -17 0 0 Z" fill={SUN} stroke={CARD} strokeWidth={5} />
-              <Circle cx={0} cy={-46} r={9} fill={INK} />
+              <Path d="M0 0 C-8 -17 -25 -27 -25 -46 A25 25 0 1 1 25 -46 C25 -27 8 -17 0 0 Z" fill={c.pin} stroke={CARD} strokeWidth={5} />
+              <Circle cx={0} cy={-46} r={9} fill={c.dot} />
             </G>
           </>
         ) : (
           <>
-            <Rect x={0} y={0} width={w} height={h} fill={RED} />
-            {Array.from({ length: 9 }, (_, i) => { const a = Math.PI + ((i + 0.5) * Math.PI) / 9; return <Line key={i} x1={125 + Math.cos(a) * 82} y1={172 + Math.sin(a) * 82} x2={125 + Math.cos(a) * 112} y2={172 + Math.sin(a) * 112} stroke={SUN} strokeWidth={9} strokeLinecap="round" />; })}
-            <Circle cx={125} cy={172} r={62} fill={SUN} />
-            <Path d="M0 196 Q60 148 130 184 T250 172 V304 H0 Z" fill="#8E2C14" /><Path d="M0 240 Q80 204 150 232 T250 222 V304 H0 Z" fill={SEA} />
-            <Path d="M96 304 Q118 268 104 252 T138 226" stroke={SAND} strokeWidth={9} fill="none" strokeLinecap="round" />
+            <Rect x={0} y={0} width={w} height={h} fill={c.land} />
+            {Array.from({ length: 9 }, (_, i) => { const a = Math.PI + ((i + 0.5) * Math.PI) / 9; return <Line key={i} x1={125 + Math.cos(a) * 82} y1={172 + Math.sin(a) * 82} x2={125 + Math.cos(a) * 112} y2={172 + Math.sin(a) * 112} stroke={c.sun} strokeWidth={9} strokeLinecap="round" />; })}
+            <Circle cx={125} cy={172} r={62} fill={c.sun} />
+            <Path d="M0 196 Q60 148 130 184 T250 172 V304 H0 Z" fill={c.hill} /><Path d="M0 240 Q80 204 150 232 T250 222 V304 H0 Z" fill={c.sea} />
+            <Path d="M96 304 Q118 268 104 252 T138 226" stroke={c.road} strokeWidth={9} fill="none" strokeLinecap="round" />
           </>
         )}
       </G>

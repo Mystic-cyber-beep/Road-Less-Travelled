@@ -18,7 +18,7 @@ export default function LegScreen() {
   useEffect(() => { if (story && !first && (!legId || leg)) setFirst({ story, leg }); }, [story, leg]);
   useEffect(() => { nav.setOptions({ title: !legId ? 'Add a leg' : leg?.source === 'manual' ? 'Edit this leg' : 'Correct this leg' }); }, [nav, legId, leg?.source]);
   if (!first) return <View style={{ flex: 1, backgroundColor: t.bg }} />;
-  return first.leg && first.leg.source !== 'manual' ? <Recorded leg={first.leg} /> : <ByHand trip={trip} tz={first.story.info.tz} leg={first.leg} />;
+  return first.leg && first.leg.source !== 'manual' ? <Recorded trip={trip} leg={first.leg} /> : <ByHand trip={trip} tz={first.story.info.tz} leg={first.leg} />;
 }
 
 const page = { padding: 16, gap: 16, paddingBottom: 56 } as const;
@@ -31,7 +31,7 @@ function Role({ mode, role, onChange }: { mode: Mode; role: 'driver' | 'passenge
 }
 const remove = (leg: TripLeg, text: string) => Alert.alert('Take this out of the story?', text, [{ text: 'Cancel', style: 'cancel' }, { text: 'Take out', style: 'destructive', onPress: async () => { await removeEvent(leg.id); router.back(); } }]);
 
-function Recorded({ leg }: { leg: TripLeg }) {
+function Recorded({ trip, leg }: { trip: string; leg: TripLeg }) {
   const t = useTheme();
   const [mode, setMode] = useState(leg.mode), [role, setRole] = useState(leg.role), [title, setTitle] = useState(leg.title), [tz, setTz] = useState(leg.startTz);
   return (
@@ -44,6 +44,7 @@ function Recorded({ leg }: { leg: TripLeg }) {
           <Role mode={mode} role={role} onChange={setRole} />
           <ZonePick tz={tz} onChange={setTz} />
           <Button title="Save" size="lg" onPress={async () => { await correctLeg(leg.id, { mode, role, title, tz }); router.back(); }} />
+          {leg.points.length > 1 && leg.journeyId ? <Button title="Only part of it was a bus, train or ferry" icon="bus-outline" kind="secondary" onPress={() => router.push({ pathname: '/trip/part', params: { trip, journey: leg.journeyId! } })} /> : null}
           <Button title="Open the journey" icon="open-outline" kind="secondary" onPress={() => router.push(`/journey/${leg.journeyId}`)} />
         </>
       )}

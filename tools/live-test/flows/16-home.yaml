@@ -4,27 +4,28 @@ appId: app.roadlesstravelled
 ---
 - runFlow: warm-up.yaml
 - runFlow: clear.yaml
-- runFlow: { when: { notVisible: 'Explore' }, commands: [{ tapOn: { text: 'Home.*', index: 0 } }] }
-- extendedWaitUntil: { visible: 'Explore', timeout: 30000 }
+- runFlow: { when: { notVisible: 'Open my map' }, commands: [{ tapOn: { text: 'Home.*', index: 0 } }] }
+- extendedWaitUntil: { visible: 'Open my map', timeout: 30000 }
+- assertVisible: 'Photo of the week.*'
 - takeScreenshot: 16-home
 # the map, then another tab, then Home
-- tapOn: 'Explore'
+- tapOn: 'Open my map'
 - extendedWaitUntil: { visible: 'Follow my location', timeout: 30000 }
 - extendedWaitUntil: { visible: 'Start recording|Start|Start adventure', timeout: 30000 }
 - takeScreenshot: 16-map
 - tapOn: { text: 'Journeys.*', index: 0 }
 - extendedWaitUntil: { notVisible: 'Follow my location', timeout: 30000 }
 - tapOn: { text: 'Home.*', index: 0 }
-- extendedWaitUntil: { visible: 'Explore', timeout: 30000 }
+- extendedWaitUntil: { visible: 'Open my map', timeout: 30000 }
 # and once more, from Discover
-- tapOn: 'Explore'
+- tapOn: 'Open my map'
 - extendedWaitUntil: { visible: 'Follow my location', timeout: 30000 }
 - tapOn: { text: 'Discover.*', index: 0 }
 - extendedWaitUntil: { visible: 'Plan an outing', timeout: 30000 }
 - waitForAnimationToEnd: { timeout: 6000 }
 - takeScreenshot: 16-discover
 - tapOn: { text: 'Home.*', index: 0 }
-- extendedWaitUntil: { visible: 'Explore', timeout: 30000 }
+- extendedWaitUntil: { visible: 'Open my map', timeout: 30000 }
 # somewhere nearby, with an hour
 - tapOn: { text: 'Discover.*', index: 0 }
 - tapOn: 'Find somewhere nearby'

@@ -1,7 +1,7 @@
 import { LonLat, haversine } from '../geo';
 import {
-  Item, START, StoryLeg, StoryStop, TrackPoint, advance, buildTimeline, centreFor, chapterFrom, countedOnce, ended, findStops, flightArc, followZoom, frameAt, goTo, goodPoints, inOrder,
-  playedOf, resume, seek, splitAtDateLine, totals, travelOf, viewOf,
+  Item, START, StoryLeg, StoryStop, TrackPoint, advance, buildTimeline, byPart, centreFor, chapterFrom, countedOnce, ended, findStops, firstSpeed, flightArc, followZoom, frameAt, goTo, goodPoints, howWords, inOrder,
+  playedOf, resume, seek, splitAtDateLine, stretchAt, totals, travelOf, viewOf,
 } from '../tripStory';
 import { clockAt, dayAt, dayLabel, isZone, toUtc, zoneLabel } from '../tripTime';
 
@@ -46,6 +46,67 @@ describe('stops', () => {
     expect(findStops([...a, ...later], 10 * 60_000)).toEqual([]);
   });
   it('a slow queue that keeps creeping forward is not a stop', () => expect(findStops(drive([138.6, -34.9], T0, 1800, 0.6), 10 * 60_000)).toEqual([]));
+});
+
+describe('a day with only a short walk in it', () => {
+  // laps of a back garden, 12 m across, at a stroll: 20 minutes, never more than 12 m from the door
+  const laps = (mins: number, speed: number | null = 0.9): TrackPoint[] => Array.from({ length: mins * 12 }, (_, i) => {
+    const a = (i * 5 * 0.9) / 6; return { seg: 0, t: T0 + i * 5000, lon: 138.6 + (6 * Math.cos(a)) / 91_300, lat: -34.9 + (6 * Math.sin(a)) / 111_195, acc: 6, speed };
+  });
+  it('laps of the garden are a walk, not one long stop', () => {
+    const p = laps(20), tl = buildTimeline([leg('garden', p, { mode: 'walk' })], []);
+    expect(findStops(p, 10 * 60_000)).toEqual([]);
+    expect(kinds(tl)).toEqual(['move']);
+    expect(tl.total).toBeGreaterThan(18 * 60_000); // not squeezed away as standing still
+    expect(frameAt(tl, tl.total / 2)!.p).not.toBeNull();
+  });
+  it('sitting down afterwards is still a stop, and an unknown speed is never taken for walking', () => {
+    const p = laps(5), sat = park(last(p), 900).map((x) => ({ ...x, speed: 0 }));
+    expect(findStops([...p, ...sat], 10 * 60_000)).toHaveLength(1);
+    expect(findStops(laps(20, null), 10 * 60_000)).toHaveLength(1);
+  });
+  it('a minute to the letterbox plays, slowly enough to see and close enough to follow', () => {
+    const tl = buildTimeline([leg('box', drive([138.6, -34.9], T0, 60, 1.1), { mode: 'walk' })], []);
+    expect(kinds(tl)).toEqual(['move']);
+    expect(firstSpeed(tl)).toBe(2);
+    expect(firstSpeed(buildTimeline([leg('far', drive([138.6, -34.9], T0, 3600))], []))).toBe(10);
+  });
+});
+
+describe('part of a recording was a bus, a train or a ferry', () => {
+  // ten minutes on foot, twenty at speed, ten on foot, recorded as one drive
+  const a = drive([138.6, -34.9], T0, 600, 1.2), b = drive([138.6, last(a).lat], last(a).t, 1200, 22).slice(1), c = drive([138.6, last(b).lat], last(b).t, 600, 1.2).slice(1);
+  const whole = leg('w', [...a, ...b, ...c]), part = (start: number, end: number, mode: 'train' | 'bus' | 'ferry', id = mode) => ({ id, start, end, mode, role: 'passenger' as const });
+  const marked = { ...whole, parts: [part(last(a).t, last(b).t, 'train')] };
+  it('nothing marked, nothing changed: fast isn’t taken for a train', () => expect(byPart(whole)).toEqual([whole]));
+  it('plays in three pieces that meet, and adds up to exactly what was measured', () => {
+    const copy = JSON.stringify(marked), p = byPart(marked);
+    expect(p.map((x) => [x.mode, x.role, x.points.length])).toEqual([['car', 'driver', a.length], ['train', 'passenger', b.length + 1], ['car', 'driver', c.length + 1]]);
+    expect(p[0].end).toBe(p[1].start); expect(p[1].end).toBe(p[2].start);
+    expect(p.reduce((s, x) => s + x.meters, 0)).toBeCloseTo(whole.meters, 3);
+    expect(p[1].title).toBe('On a train');
+    expect(JSON.stringify(marked)).toBe(copy);
+    expect(buildTimeline([marked], []).items.filter((i) => i.kind === 'move').map((i) => i.leg.mode)).toEqual(['car', 'train', 'car']);
+  });
+  it('the train’s distance leaves driving and joins passenger', () => {
+    const t0 = totals([whole]), t1 = totals([marked]);
+    expect(t1.meters.driving).toBeLessThan(t0.meters.driving / 5);
+    expect(t1.meters.driving + t1.meters.passenger).toBeCloseTo(t0.meters.driving, 3);
+  });
+  it('a later mark wins where two overlap, and a mark outside the recording does nothing', () => {
+    expect(byPart({ ...whole, parts: [part(last(a).t, last(b).t, 'train'), part(last(a).t, last(b).t, 'bus')] }).map((x) => x.mode)).toEqual(['car', 'bus', 'car']);
+    expect(byPart({ ...whole, parts: [part(T0 - 7200_000, T0 - 3600_000, 'ferry')] }).map((x) => x.mode)).toEqual(['car']);
+  });
+  it('a lost signal stays a gap on a ferry', () => {
+    const far = drive([138.6, -34.5], last(a).t + 3000_000, 300), l = leg('f', [...a, ...far]);
+    expect(kinds(buildTimeline([{ ...l, parts: [part(T0, last(far).t, 'ferry')] }], []))).toEqual(['move', 'gap:lost', 'move']);
+  });
+  it('offers the stretch between the stops either side', () => {
+    const stops = [stop('s', last(a).t - 60_000, last(a).t), stop('x', last(b).t, last(b).t + 60_000)];
+    expect(stretchAt(whole, stops, last(a).t + 300_000)).toEqual([last(a).t, last(b).t]);
+    expect(stretchAt(whole, [], last(a).t)).toEqual([whole.start, whole.end]);
+  });
+  it('says each in its own words', () => expect([howWords('bus', 'passenger'), howWords('train', 'passenger'), howWords('ferry', 'passenger'), howWords('car', 'passenger')]).toEqual(['On a bus', 'On a train', 'On a ferry', 'Car · As a passenger']));
 });
 
 describe('gaps', () => {

@@ -2,8 +2,8 @@ import { router, useFocusEffect } from 'expo-router';
 import React, { useCallback, useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { EmptyCard } from '../../components/EmptyCard';
 import { LetsGoButton } from '../../components/LetsGoButton';
+import { EmptyState } from '../../components/EmptyState';
 import { Button, Input, T } from '../../components/ui';
 import { phoneZone } from '../../core/tripTime';
 import { DEMO_NAME } from '../../data/tripDemo';
@@ -34,8 +34,8 @@ export default function Trips() {
     <ScrollView style={{ flex: 1, backgroundColor: t.bg }} contentContainerStyle={{ padding: 16, gap: 12, paddingBottom: 48 }} keyboardShouldPersistTaps="handled">
       <T>Plan a trip, record it, then watch it again on the map with your photos.</T>
       <LetsGoButton size="lg" />
-      {rows?.map((r) => row(r.board.id, 'airplane', r.board.name, [boardWhen(r.board), `${r.journeys} ${r.journeys === 1 ? 'journey' : 'journeys'}`, r.photos ? `${r.photos} ${r.photos === 1 ? 'photo' : 'photos'}` : ''].filter(Boolean).join(' · '), () => open(r.board.id)))}
-      {rows && !rows.length ? <EmptyCard icon="airplane-outline" title="No trips yet" text="Name one below. You can add dates, places and flights whenever you know them." /> : null}
+      {rows?.map((r) => row(r.board.id, 'airplane', r.board.name, [boardWhen(r.board), `${r.journeys} ${r.journeys === 1 ? 'journey' : 'journeys'}`, r.media].filter(Boolean).join(' · '), () => open(r.board.id)))}
+      {rows && !rows.length ? <EmptyState page="trips" figure="vehicle" /> : null}
       <View style={{ gap: 8, marginTop: 8 }}>
         <Input label="A new trip" value={name} onChangeText={setName} placeholder="e.g. Bali 2027" maxLength={60} />
         <Button title="Make this trip" icon="add" disabled={!name.trim()} onPress={async () => { const b = await createBoard({ name }); setName(''); await from(b.id); }} />

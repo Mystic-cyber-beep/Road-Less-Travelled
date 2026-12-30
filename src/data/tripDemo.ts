@@ -9,7 +9,8 @@ import { DRIVE_PHOTOS } from './drivePhotos.generated';
  * A made-up trip for trying the player (test builds only, config/release.ts SHOW.trips). Nobody took
  * it: the lines are invented between well-known public places and are not real roads or real times.
  * It lives only in memory, so it can never reach anyone's journeys, totals or backup. Its pictures
- * are ones the app already shows, with their credit, each at the place it really shows.
+ * are ones the app already shows, with their credit, each at the place it really shows. Its one video
+ * is a moving pattern made for this app, and says so.
  */
 const ADL = 'Australia/Adelaide', DPS = 'Asia/Makassar';
 export const DEMO_NAME = 'Hills to Bali (made-up demo)';
@@ -56,6 +57,8 @@ export function demoStory(): TripStory {
     ({ id, ord: ord++, start: p.t, end: p.t + min * 60_000, tz, lonlat: [p.lon, p.lat], name, source: 'demo', journeyId, media, kept: true });
   const pic = (id: string, uri: string | number, caption: string, credit: string, creditUrl: string): Media => ({ id, kind: 'photo', uri, caption, credit, creditUrl, importedAt: at(d3, '20:00', DPS), takenAt: null });
 
+  const clip: Media = { id: 'demo-v1', kind: 'video', uri: require('../../assets/demo/clip.mp4'), poster: require('../../assets/demo/clip-still.jpg'), durationMs: 6000, caption: 'A moving pattern made for this app, to try videos. Not a real place.', importedAt: at(d3, '20:00', DPS), takenAt: null };
+
   // Thursday: up to the lookout, on to the airport (with a stretch the phone missed), and away
   const up = wander([[138.7289, -34.9222], [138.7262, -34.936], [138.7205, -34.951], [138.714, -34.965], [138.7085, -34.9785]], at(d1, '09:10', ADL), 13);
   const look = rest(end(up), 25);
@@ -87,7 +90,7 @@ export function demoStory(): TripStory {
   ];
   const stops: TripStop[] = [
     stop('demo-s1', 'Mount Lofty lookout', end(up), 25, 'demo-drive', ADL, lofty ? [pic('demo-p1', lofty.image, lofty.caption, `${lofty.author} · ${lofty.licence}`, lofty.page)] : []),
-    stop('demo-s2', 'Campuhan Ridge Walk', end(ridge1), 12, 'demo-ridge', DPS, curated ? [pic('demo-p2', curated.thumb, 'The ridge path near Ubud', `${curated.author} · ${curated.licence}`, curated.page)] : []),
+    stop('demo-s2', 'Campuhan Ridge Walk', end(ridge1), 12, 'demo-ridge', DPS, curated ? [clip, pic('demo-p2', curated.thumb, 'The ridge path near Ubud', `${curated.author} · ${curated.licence}`, curated.page)] : [clip]),
     stop('demo-s3', 'A roadside stop', end(bus1), 14, 'demo-bus', DPS, []),
   ];
   return { demo: true, board: { id: 'demo', name: DEMO_NAME, startsAt: Date.UTC(2026, 5, 4), endsAt: Date.UTC(2026, 5, 6), region: 'Bali' }, info: { boardId: 'demo', tz: DPS, stopMin: 10, startedAt: null, finishedAt: null }, legs, stops, loose: [] };

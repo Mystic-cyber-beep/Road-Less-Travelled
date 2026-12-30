@@ -70,7 +70,7 @@ export function LiveStrip() {
     : on ? `${mine.some((x) => x.untilFinish) ? 'Until you finish' : leftLabel(until, now)}${s.mode === 'preview' ? ' · preview' : ''}`
     : `You’re not sharing · ${leftLabel(first!.endsAt, now)}`;
   return (
-    <View style={[{ position: 'absolute', left: TAB_BAR.side, right: TAB_BAR.side, bottom: tabBarTop(insets.bottom) + 8, height: 54, borderRadius: 27, backgroundColor: on ? t.header : t.card, borderWidth: on ? 0 : 1, borderColor: t.border, flexDirection: 'row', alignItems: 'center', paddingLeft: 18, paddingRight: 6, gap: 10 }, cardShadow(t)]}>
+    <View style={[{ position: 'absolute', left: TAB_BAR.side, right: TAB_BAR.side, bottom: tabBarTop(insets.bottom) + 8, height: 54, borderRadius: 18, backgroundColor: on ? t.header : t.card, borderWidth: on ? 0 : 1, borderColor: t.border, flexDirection: 'row', alignItems: 'center', paddingLeft: 18, paddingRight: 6, gap: 10 }, cardShadow(t)]}>
       <Pressable onPress={() => router.push(s.sessions.length === 1 ? { pathname: '/live/[id]', params: { id: first!.id } } : '/live')} accessibilityRole="button" accessibilityLabel={`${title}. ${sub}. Open`} style={{ flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
         <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: on ? (s.hidden || s.offline ? t.muted : '#4ADE80') : t.border }} />
         <View style={{ flex: 1, minWidth: 0 }}>
@@ -80,8 +80,8 @@ export function LiveStrip() {
       </Pressable>
       {on ? (
         <Pressable accessibilityRole="button" accessibilityLabel="Stop sharing" onPress={() => { Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {}); stopAll().then(() => toast('Stopped. Nobody can see where you are.', 'eye-off'), () => {}); }}
-          style={({ pressed }) => [{ height: 42, paddingHorizontal: 18, borderRadius: 21, backgroundColor: t.cta, alignItems: 'center', justifyContent: 'center' }, pressed && { opacity: 0.8 }]}>
-          <T color={t.ctaText} style={{ fontWeight: '800', fontSize: 15 }}>Stop</T>
+          style={({ pressed }) => [{ height: 42, paddingHorizontal: 18, borderRadius: 12, backgroundColor: t.headerText, alignItems: 'center', justifyContent: 'center' }, pressed && { opacity: 0.8 }]}>
+          <T color={t.header} style={{ fontWeight: '800', fontSize: 15 }}>Stop</T>
         </Pressable>
       ) : null}
     </View>
@@ -170,7 +170,7 @@ export function PersonSheet({ s, m, here, onClose, onMap }: { s: LiveSession | n
   const l = memberLine(m, now), g = goTo(m, s, now), first = m.name.split(' ')[0];
   const at: LonLat | null = m.pos ? [m.pos.lon, m.pos.lat] : null, me = here ?? mapState.userPos;
   // goTo() never gives a moving person's position: a confirmed way in, the meeting place, or where they have stopped
-  const go = (p: LivePin, ask = false) => { onClose(); openDirections([p.lon, p.lat], { walk, ask }); };
+  const go = (p: LivePin, ask = false) => { onClose(); openDirections([p.lon, p.lat], { walk, ask, names: [p.name ?? 'The chosen spot'] }); };
   const leave = (reason?: string) => Alert.alert(`Block ${first}?`, 'You both disappear from each other’s sharing now, and invitations between you stop working. They aren’t told why.', [
     { text: 'Cancel', style: 'cancel' }, { text: reason ? 'Report and block' : 'Block', style: 'destructive', onPress: () => { onClose(); block(m.id, reason).then(() => toast(`${first} is blocked`, 'shield-checkmark'), said); } },
   ]);
@@ -247,7 +247,7 @@ export function MeetingCard({ s, busy, act, onSuggest }: { s: LiveSession; busy:
   const name = other?.name ?? 'the other person', first = name.split(' ')[0];
   const sug = s.suggestion, m = s.meeting;
   const place = (p: LivePin) => <View style={{ flex: 1, gap: 2 }}><T style={{ fontWeight: '800', fontSize: 17 }}>{p.name ?? 'The chosen spot'}</T>{p.note ? <T>“{p.note}”</T> : null}</View>;
-  const go = (p: LivePin, ask = false) => { openDirections([p.lon, p.lat], { walk, ask }); };
+  const go = (p: LivePin, ask = false) => { openDirections([p.lon, p.lat], { walk, ask, names: [p.name ?? 'The chosen spot'] }); };
   const here = me?.status === 'arrived', there = other?.status === 'arrived';
   return (
     <Card style={{ gap: 12 }}>

@@ -1,3 +1,4 @@
+import { called, foldName } from '../core/placeMatch';
 import { useEffect, useState } from 'react';
 import { LonLat, haversine } from '../core/geo';
 import { Linking } from 'react-native';
@@ -61,22 +62,22 @@ function sameSpot(p: Place, name: string, at: LonLat): boolean {
 }
 
 export function knownMatches(query: string, limit = 4): KnownMatch[] {
-  const q = query.trim().toLowerCase();
+  const q = foldName(query);
   const words = q.split(/\s+/).filter((w) => w.length > 1);
   if (!words.length) return [];
   const { catalogue, searchCatalogue } = require('./catalogue') as typeof import('./catalogue');
   const regionName = new Map(catalogue().regions.map((r) => [r.id, `${r.name.replace(/ \(pilot\)$/, '')}, ${r.country === 'AU' ? r.state : r.country}`]));
   const out: (KnownMatch & { score: number })[] = [];
-  const score = (name: string) => (name.toLowerCase() === q ? 3 : name.toLowerCase().startsWith(q) ? 2 : 1);
+  const score = (name: string) => (foldName(name) === q ? 3 : foldName(name).startsWith(q) ? 2 : 1);
   for (const e of require('../data/curatedPlaces.json').places as import('../core/curated').CuratedPlace[]) {
-    const names = [e.title.toLowerCase(), ...e.names];
-    if (!words.every((w) => names.some((n) => n.includes(w)))) continue;
+    const names = [e.title, ...e.names].map(foldName);
+    if (!words.every((w) => names.some((n) => n.includes(w))) && !called(query, names)) continue;
     const at = (e.curation?.lonlat ?? e.near) as LonLat;
     if (out.some((o) => sameSpot(o.place, e.title, at))) continue;
     out.push({ place: { id: e.curation?.placeId ?? `curated:${e.id}`, kind: e.kinds[0], name: e.title, lonlat: at, source: 'osm', info: {}, ...(e.wikidata ?? e.curation?.wikidata ? { wikidata: e.wikidata ?? e.curation?.wikidata } : {}) } as Place,
       detail: e.curation ? `Reviewed place · ${e.curation.region}` : 'A place in Road Less Travelled', score: score(e.title) + (e.curation ? 1 : 0) });
   }
-  for (const e of searchCatalogue({ text: q }, 6)) {
+  for (const e of searchCatalogue({ text: query }, 6)) {
     if (out.some((o) => sameSpot(o.place, e.name ?? '', e.lonlat))) continue;
     const { asPlace } = require('./catalogue') as typeof import('./catalogue');
     out.push({ place: asPlace(e), detail: `${regionName.get(e.region) ?? 'Catalogue'} · from our catalogue`, score: score(e.name ?? '') + (e.tier === 'reviewed' ? 0.5 : 0) });

@@ -2,7 +2,7 @@
 appId: app.roadlesstravelled
 ---
 - launchApp
-- extendedWaitUntil: { visible: 'Explore', timeout: 90000 }
+- extendedWaitUntil: { visible: 'Open my map', timeout: 90000 }
 - runFlow: ../warm-up.yaml
 - waitForAnimationToEnd: { timeout: 15000 }
 - runFlow: { file: ../store/clean.yaml, env: { SHOT: P1-home } }
@@ -28,12 +28,14 @@ appId: app.roadlesstravelled
 - runFlow: { file: ../store/clean.yaml, env: { SHOT: P7-passport-stamps } }
 # the map: coloured roads, then the ones never driven
 - runFlow: { file: ../go.yaml, env: { LINK: 'roadlesstravelled:///' } }
-- tapOn: { text: 'Explore', optional: true }
+- tapOn: { text: 'Open my map', optional: true }
 - waitForAnimationToEnd: { timeout: 15000 }
 - tapOn: { text: 'Make the card smaller', optional: true }
 - waitForAnimationToEnd: { timeout: 15000 }
 - runFlow: { file: ../store/clean.yaml, env: { SHOT: P8-map } }
+- tapOn: { text: 'What the map shows.*', optional: true }
 - tapOn: { text: 'Wander', optional: true }
+- tapOn: { text: 'What the map shows.*', optional: true }
 - waitForAnimationToEnd: { timeout: 15000 }
 - runFlow: { file: ../store/clean.yaml, env: { SHOT: P9-wander } }
 # a day out, planned (looks places up, so last)

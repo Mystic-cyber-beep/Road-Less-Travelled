@@ -223,6 +223,34 @@ d('accounts, backup and family sharing', () => {
     expect(j).toMatchObject({ title: 'Hills loop', distance_m: 300, status: 'complete' });
   });
 
+  test('family members’ roads come without when or how often they were driven, and dates already here aren’t altered', async () => {
+    const asked: string[] = [], answers: string[] = [], send = g.fetch;
+    g.fetch = async (url: any, init: any) => {
+      const r = await send(url, init);
+      if (/explored_pieces/.test(String(url)) && (init?.method ?? 'GET') === 'GET') { asked.push(String(url)); answers.push(await r.clone().text()); }
+      return r;
+    };
+    const p = await newPhone(fake, { name: 'Kara', color: '#112233' });
+    const db = await p.db.getDb();
+    try {
+      await p.cloud.signIn('kara@example.com', 'correct-horse-1');
+      await p.sync.fullSync();
+      const theirs = await db.getAllAsync<any>('SELECT * FROM explored WHERE user_id = ?', savId);
+      expect(theirs.length).toBe(3);
+      for (const r of theirs) expect(r).toMatchObject({ first_at: 0, last_at: 0, times: 1, name: 'Main Road' });
+      // her own come back with their dates; not one of the relatives' dates is even sent to this phone
+      expect((await db.getFirstAsync<any>('SELECT MIN(first_at) AS t FROM explored WHERE user_id = ?', karaId)).t).toBeGreaterThan(1e12);
+      const family = answers.filter((_, i) => asked[i].includes(savId));
+      expect(family.length).toBeGreaterThan(0);
+      for (const x of family) expect(x).not.toMatch(/first_at|last_at|"times"|updated_at/);
+      // a phone that already has them (an older version): nothing stored is rewritten by the next sync
+      await db.runAsync('UPDATE explored SET first_at = 5, last_at = 9, times = 4 WHERE user_id = ?', savId);
+      await db.runAsync('UPDATE members SET synced_at = 0');
+      await p.sync.fullSync();
+      for (const r of await db.getAllAsync<any>('SELECT * FROM explored WHERE user_id = ?', savId)) expect(r).toMatchObject({ first_at: 5, last_at: 9, times: 4 });
+    } finally { g.fetch = send; }
+  });
+
   test('deleting a journey removes its roads from the backup and from family members’ maps', async () => {
     await kara.processing.deleteJourney(firstJourney);
     await kara.sync.fullSync();

@@ -2,6 +2,8 @@ package app.roadlesstravelled.motion
 
 import android.Manifest
 import android.annotation.SuppressLint
+import android.app.ActivityManager
+import android.app.ApplicationExitInfo
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
@@ -116,4 +118,31 @@ object Motion {
   }
 
   fun events(ctx: Context): String = prefs(ctx).getString(KEY_EVENTS, "[]") ?: "[]"
+
+  /**
+   * Android's own record of why it ended this app (Android 11 and later): when, and one fixed word.
+   * Reasons that don't say anything certain are left as "other".
+   */
+  fun exits(ctx: Context): String {
+    val out = JSONArray()
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return out.toString()
+    try {
+      val am = ctx.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager
+      for (x in am.getHistoricalProcessExitReasons(ctx.packageName, 0, 10)) {
+        val word = when (x.reason) {
+          ApplicationExitInfo.REASON_LOW_MEMORY -> "memory"
+          ApplicationExitInfo.REASON_USER_REQUESTED, ApplicationExitInfo.REASON_USER_STOPPED -> "user"
+          ApplicationExitInfo.REASON_CRASH, ApplicationExitInfo.REASON_CRASH_NATIVE, ApplicationExitInfo.REASON_ANR -> "crash"
+          ApplicationExitInfo.REASON_EXCESSIVE_RESOURCE_USAGE -> "busy"
+          ApplicationExitInfo.REASON_PERMISSION_CHANGE -> "permission"
+          16 -> "updated" // REASON_PACKAGE_UPDATED, Android 14 and later
+          else -> "other"
+        }
+        out.put(JSONObject().put("t", x.timestamp).put("r", word))
+      }
+    } catch (e: Exception) {
+      Log.w(TAG, "exit reasons unavailable", e)
+    }
+    return out.toString()
+  }
 }

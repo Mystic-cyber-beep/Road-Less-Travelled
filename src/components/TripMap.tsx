@@ -4,10 +4,11 @@ import React, { forwardRef, memo, useEffect, useImperativeHandle, useMemo, useRe
 import { AccessibilityInfo, Image, View } from 'react-native';
 import { LonLat, simplify } from '../core/geo';
 import { Item, MODE_INFO, Mode, Timeline, playedOf, splitAtDateLine, travelOf } from '../core/tripStory';
-import { onFoot, spriteOf } from '../core/vehicleMarkers';
+import { spriteOf } from '../core/vehicleMarkers';
 import { WALK_COLOR } from '../core/walk';
 import { ART } from '../data/markerArt';
-import { MAP_STYLES, MAP_STYLE_FALLBACK, useTheme } from '../theme';
+import { useMapStyle } from '../services/mapStyle';
+import { useTheme } from '../theme';
 import { MapSource } from './MapSource';
 import { T } from './ui';
 
@@ -23,11 +24,13 @@ export function useReduceMotion(): boolean {
   return on;
 }
 
+/** The line's colour: rides on rails and water have their own. */
+export const lineColor = (mode: Mode, role: 'driver' | 'passenger'): string => (mode === 'train' ? '#6A4C93' : mode === 'ferry' ? '#1D8A99' : TRAVEL_COLOR[travelOf(mode, role)]);
 export const TRAVEL_COLOR = { driving: '#D9622B', passenger: '#3F7FA6', walking: WALK_COLOR, cycling: '#7A5C99', flying: '#6E7391' } as const;
 type FC = GeoJSON.FeatureCollection;
 const none: FC = { type: 'FeatureCollection', features: [] };
 const feature = (item: Item, line: LonLat[]): GeoJSON.Feature[] => splitAtDateLine(line).map((coordinates) => ({
-  type: 'Feature', properties: { color: TRAVEL_COLOR[travelOf(item.leg.mode, item.leg.role)], made: item.kind === 'flight' ? 1 : 0 }, geometry: { type: 'LineString', coordinates },
+  type: 'Feature', properties: { color: lineColor(item.leg.mode, item.leg.role), made: item.kind === 'flight' ? 1 : 0 }, geometry: { type: 'LineString', coordinates },
 }));
 const lineOf = (i: Item): LonLat[] => (i.kind === 'flight' ? i.line : i.kind === 'move' ? simplify(i.pts.map((p) => p.p), 6) : []);
 
@@ -46,9 +49,8 @@ const LINE = ['interpolate', ['linear'], ['zoom'], 4, 2.5, 10, 4, 15, 7] as any;
  * asks for GPS, and leaves Home's view where it was. Lines come only from recorded points; a flight is dashed.
  */
 export const TripMap = memo(forwardRef<TripMapHandle, Props>(function TripMap(p, ref) {
-  const t = useTheme();
+  const { mapStyle, onDidFailLoadingMap, ink } = useMapStyle();
   const cam = useRef<CameraRef>(null);
-  const [failed, setFailed] = useState(false);
   useImperativeHandle(ref, () => ({
     look: (center, zoom, ms, jump) => (jump ? cam.current?.jumpTo({ center, zoom }) : cam.current?.easeTo({ center, zoom, duration: ms, easing: ms > 1000 ? 'ease' : 'linear' })),
   }));
@@ -63,15 +65,15 @@ export const TripMap = memo(forwardRef<TripMapHandle, Props>(function TripMap(p,
   }, [item, tick, p.stopNow]);
   const played = useMemo((): FC => ({ type: 'FeatureCollection', features: done }), [done]);
   const first = p.tl.items.find((i) => i.kind !== 'gap'), start = first?.kind === 'move' ? first.pts[0].p : first?.kind === 'flight' ? first.line[0] : ([138.6, -34.9] as LonLat);
-  const cap = { 'line-cap': 'round', 'line-join': 'round' } as const, casing = t.dark ? '#0B0F0D' : '#FFFFFF';
+  const cap = { 'line-cap': 'round', 'line-join': 'round' } as const, casing = ink.casing;
   const layers = (id: string, strong: boolean) => [
     <Layer key="c" id={`${id}-casing`} type="line" filter={['==', ['get', 'made'], 0] as any} layout={cap} paint={{ 'line-color': casing, 'line-opacity': strong ? 0.95 : 0.6, 'line-width': ['interpolate', ['linear'], ['zoom'], 4, 4, 10, 7, 15, 11] as any }} />,
     <Layer key="l" id={`${id}-line`} type="line" filter={['==', ['get', 'made'], 0] as any} layout={cap} paint={{ 'line-color': ['get', 'color'] as any, 'line-opacity': strong ? 1 : 0.4, 'line-width': LINE }} />,
     <Layer key="f" id={`${id}-flight`} type="line" filter={['==', ['get', 'made'], 1] as any} layout={cap} paint={{ 'line-color': ['get', 'color'] as any, 'line-opacity': strong ? 1 : 0.45, 'line-width': 3.5, 'line-dasharray': [1, 2.2] }} />,
   ];
   return (
-    <Map style={{ flex: 1 }} mapStyle={failed ? MAP_STYLE_FALLBACK : t.dark ? MAP_STYLES.dark : MAP_STYLES.light} logo={false} attribution attributionPosition={{ bottom: p.bottom + 6, left: 8 }} compass={false} scaleBar={false}
-      touchRotate={false} touchPitch={false} onDidFailLoadingMap={() => setFailed(true)} onPress={p.onTap} onRegionWillChange={(e) => { if (e.nativeEvent.userInteraction) p.onTouched(); }}>
+    <Map style={{ flex: 1 }} mapStyle={mapStyle} logo={false} attribution attributionPosition={{ bottom: p.bottom + 6, left: 8 }} compass={false} scaleBar={false}
+      touchRotate={false} touchPitch={false} onDidFailLoadingMap={onDidFailLoadingMap} onPress={p.onTap} onRegionWillChange={(e) => { if (e.nativeEvent.userInteraction) p.onTouched(); }}>
       <Camera ref={cam} initialViewState={{ center: start, zoom: 11 }} />
       <MapSource id="trip-all" data={all}>{layers('trip-all', false)}</MapSource>
       <MapSource id="trip-played" data={played}>{layers('trip-played', true)}</MapSource>
@@ -87,14 +89,14 @@ const StopDot = memo(function StopDot({ n, on }: { n: number; on: boolean }) {
   return <View style={{ width: on ? 34 : 26, height: on ? 34 : 26, borderRadius: 17, borderWidth: 3, borderColor: '#fff', backgroundColor: on ? t.cta : t.primary, alignItems: 'center', justifyContent: 'center' }}><T cap={1} style={{ fontSize: 12, lineHeight: 15, fontWeight: '800' }} color={on ? t.ctaText : t.primaryText}>{n}</T></View>;
 });
 
-/** The miniature for how this leg was travelled; a plane, train or boat is an icon on a disc. */
+/** The miniature for how this leg was travelled; a plane is an icon on a disc. */
 export function Mover({ mode, heading, walking = false, size = 58 }: { mode: Mode; heading: number | null; walking?: boolean; size?: number }) {
   const t = useTheme();
   const { sprite, icon } = MODE_INFO[mode], last = useRef<number | null>(null);
   if (heading != null) last.current = heading;
   const h = heading ?? last.current;
   const [step, setStep] = useState(false);
-  const steps = walking && !!sprite && onFoot(sprite);
+  const steps = walking && mode === 'walk';
   useEffect(() => { if (!steps) return; const id = setInterval(() => setStep((x) => !x), 420); return () => clearInterval(id); }, [steps]);
   if (!sprite) return (
     <View style={{ width: 46, height: 46, borderRadius: 23, backgroundColor: t.primary, borderWidth: 3, borderColor: '#fff', alignItems: 'center', justifyContent: 'center' }}>

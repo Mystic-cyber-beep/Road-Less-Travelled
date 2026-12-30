@@ -1,5 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import React, { useState } from 'react';
 import { ActivityIndicator, FlatList, Keyboard, Pressable, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -7,7 +7,7 @@ import { Divider, T } from '../components/ui';
 import { fmtKm } from '../core/units';
 import { SearchHelp } from '../components/SearchHelp';
 import { usePlaceSearch } from '../hooks/usePlaceSearch';
-import { FoundPlace } from '../services/placeSearch';
+import { FoundPlace, whereIs } from '../services/placeSearch';
 import { mapState } from '../state/mapState';
 import { store } from '../state/store';
 import { radius, useTheme } from '../theme';
@@ -16,7 +16,9 @@ import { radius, useTheme } from '../theme';
 export default function SearchScreen() {
   const t = useTheme();
   const insets = useSafeAreaInsets();
-  const [q, setQ] = useState('');
+  // sent here by a list that hadn't got it
+  const { from } = useLocalSearchParams<{ from?: string }>();
+  const [q, setQ] = useState(from ?? '');
   const me = mapState.userPos;
   // where the map is, once it has been somewhere (it starts out showing the whole world)
   const { found, state, note, press, justChanged } = usePlaceSearch(q, { me, near: me ?? (mapState.zoom >= 4 ? mapState.center : null) });
@@ -24,7 +26,7 @@ export default function SearchScreen() {
   const choose = (p: FoundPlace) => {
     if (justChanged()) return;
     store.set({ destination: { name: p.name, detail: p.detail, lonlat: p.lonlat, bbox: p.bbox } });
-    router.back();
+    if (from) router.dismissTo('/'); else router.back();
   };
 
   return (
@@ -69,11 +71,11 @@ export default function SearchScreen() {
           ) : undefined
         }
         renderItem={({ item }) => {
-          const where = [item.detail, item.distance != null ? `${fmtKm(item.distance)} away` : null].filter(Boolean).join(' · ');
+          const where = whereIs(item, item.distance != null ? `${fmtKm(item.distance)} away` : null);
           return (
-            <Pressable onPress={() => choose(item)} accessibilityRole="button" accessibilityLabel={`Go to ${item.name}${where ? `, ${where.replace(' · ', ', ')}` : ''}${item.close ? '. Similar name' : ''}`} style={({ pressed }) => [{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingVertical: 12, gap: 14 }, pressed && { backgroundColor: t.cardAlt }]}>
+            <Pressable onPress={() => choose(item)} accessibilityRole="button" accessibilityLabel={`Go to ${item.name}${where ? `, ${where.replace(/ · /g, ', ')}` : ''}${item.close ? '. Similar name' : ''}`} style={({ pressed }) => [{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingVertical: 12, gap: 14 }, pressed && { backgroundColor: t.cardAlt }]}>
               <View style={{ width: 36, height: 36, borderRadius: 18, backgroundColor: t.cardAlt, alignItems: 'center', justifyContent: 'center' }}>
-                <Ionicons name={iconFor(item.kind)} size={18} color={t.primary} />
+                <Ionicons name={item.saved ? 'bookmark' : iconFor(item.kind)} size={18} color={t.primary} />
               </View>
               <View style={{ flex: 1, minWidth: 0 }}>
                 <T style={{ fontWeight: '600' }} numberOfLines={3}>{item.name}</T>
