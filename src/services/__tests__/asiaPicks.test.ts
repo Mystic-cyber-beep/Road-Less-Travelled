@@ -17,7 +17,9 @@ import { verdictFor } from '../recommend';
 const STARTS: Record<string, LonLat> = {
   Ubud: [115.2625, -8.5069], Canggu: [115.137, -8.648], Queenstown: [168.6626, -45.0312], Auckland: [174.7633, -36.8485], Nantucket: [-70.0995, 41.2835],
 };
-const near = (at: LonLat, minutes: number) => gemsNear(at, minutes, { ids: new Set(), visited: [] });
+/** A morning: some places are only open by day, and this has to pass whatever time it is run. */
+const MORNING = new Date(2026, 11, 30, 10).getTime();
+const near = (at: LonLat, minutes: number) => gemsNear(at, minutes, { ids: new Set(), visited: [] }, '2wd', MORNING);
 const checked = () => catalogue().places.filter((p) => p.evidence.pick?.page && /doc\.govt\.nz|indonesia\.travel|nantucket-ma\.gov/.test(p.evidence.pick.page));
 const report: string[] = [];
 afterAll(() => console.log(report.join('\n')));
