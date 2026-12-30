@@ -4,13 +4,13 @@ import { recommendOnly, verdictFor } from '../../services/recommend';
 import { useReports } from '../../services/placeReports';
 import { ReportPlaceButton } from '../../components/ReportPlace';
 import { Image } from 'expo-image';
-import { leadPhotoKey, placeParam } from '../../services/placeGallery';
+import { heroOf, leadPhotoKey, placeParam, usePlaceGallery } from '../../services/placeGallery';
 import { photoClashes } from '../../core/canonical';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, FlatList, Pressable, ScrollView, View, useWindowDimensions } from 'react-native';
 import { SceneArt } from '../../components/art';
-import { PlacePhoto, SavedPlacePhoto } from '../../components/PlacePhoto';
+import { SavedPlacePhoto } from '../../components/PlacePhoto';
 import { PLACE_ART, categoryArt } from '../../components/artMap';
 import { FilterChips, ScreenHeader, StatusShield, StatusTag } from '../../components/brand';
 import { EmptyCard } from '../../components/EmptyCard';
@@ -25,6 +25,7 @@ import { CommunityHeader, PostCard, useFeed } from '../../components/CommunityFe
 import { AdventureCard } from '../../components/AdventureCard';
 import { TierLine, VisitNote } from '../../components/TierLine';
 import { DiscoverChoices } from '../../components/DiscoverChoices';
+import { Print, asWall } from '../../components/PinWall';
 import { ThemedDays } from '../../components/ThemedDays';
 import { scenicPlaces } from '../../services/outings';
 import { Discovery, categoryOf, listDiscoveries } from '../../services/discoveries';
@@ -229,16 +230,13 @@ function PlaceCard({ p, exact, avoid }: { p: Near; exact: boolean; avoid?: strin
   const t = useTheme();
   const { width } = useWindowDimensions();
   const notes = placeNotes(p).slice(0, 2);
-  const w = width - 32, h = Math.round(w * 0.7), gem = p.source === 'community', gemPhoto = (p as any).gem?.photos?.[0] as string | undefined;
+  const w = width - 32, gem = p.source === 'community', gemPhoto = (p as any).gem?.photos?.[0] as string | undefined;
+  const hero = heroOf(p, usePlaceGallery(p), avoid);
+  const photo = gemPhoto ? { source: { uri: gemPhoto }, credit: 'Photo shared with the Hidden Gem (test)' } : hero ? { source: hero.asset ?? { uri: hero.uri }, credit: hero.credit } : null;
   return (
-    <View style={{ marginHorizontal: 16, marginBottom: 18, gap: 10 }}>
+    <View style={{ marginHorizontal: 16, marginBottom: 22, gap: 12 }}>
       <Pressable onPress={() => showPlaceOnMap(p)} accessibilityRole="button" accessibilityLabel={`${placeLabel(p)}, ${kindsLabel(p)}, ${fmtKm(p.distance)} away, show on map`} style={({ pressed }) => pressed && { opacity: 0.88 }}>
-        <View style={{ borderRadius: 20, overflow: 'hidden' }}>
-          {gemPhoto ? <Image source={{ uri: gemPhoto }} style={{ width: w, height: h }} contentFit="cover" /> : <PlacePhoto place={p} width={w} height={h} avoid={avoid} />}
-        </View>
-        {gemPhoto ? <T variant="small" style={{ fontSize: 12, marginTop: 4 }}>Photo shared with the Hidden Gem (test)</T> : null}
-        <T variant="display" style={{ marginTop: 10 }}>{placeLabel(p)}</T>
-        <T style={{ fontWeight: '700' }}>{`${kindsLabel(p)}, ${fmtKm(p.distance)} ${exact ? 'away' : 'from the middle of the map'}`}</T>
+        <Print pin={asWall(p)} photo={photo} name={placeLabel(p)} width={w} ratio={0.7} words={`${kindsLabel(p)}, ${fmtKm(p.distance)} ${exact ? 'away' : 'from the middle of the map'}`} />
       </Pressable>
       {gem ? <Row gap={6}><Ionicons name="diamond" size={16} color={t.primary} /><T style={{ fontWeight: '800' }}>Hidden gem, checked by a person</T><StatusTag kind="test" /></Row> : null}
       <TierLine p={p} />

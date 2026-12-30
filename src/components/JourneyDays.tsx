@@ -1,51 +1,49 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
-import React, { useMemo } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Pressable, ScrollView, View, useWindowDimensions } from 'react-native';
 import { SHOW } from '../config/release';
 import { LonLat } from '../core/geo';
-import { Day, DayFacts, JourneyRow, dayFacts, farWords } from '../core/journeyDays';
+import { Day, DayFacts, JourneyRow, dayFacts, farWords, keptLine, kmWords, newWords } from '../core/journeyDays';
 import { dayRange } from '../core/mapRange';
 import { PURPOSES, effectivePurpose } from '../core/purpose';
 import { WALK_COLOR } from '../core/walk';
-import { useRouteMap } from '../services/placeMaps';
+import { tripLines, useRouteMap } from '../services/placeMaps';
 import { store } from '../state/store';
 import { deviceLocale, fmtDuration, fmtKm, useTheme } from '../theme';
 import { DayThumb } from './art';
 import { PurposePill } from './brand';
 import { Sheet } from './PinButton';
-import { CARD, PaperCard, Postmark } from './PostPaper';
-import { BigRow, BigTitle, Button, Row, SquareButton, T, holdsButtons, rowWords } from './ui';
+import { Postcard } from './Postcard';
+import { BigRow, Button, Row, SquareButton, T, holdsButtons, rowWords } from './ui';
 
 /** Your own photo of the day, or else where you went, drawn on the map of the very place. */
 function DayPicture({ f, day, width, height }: { f: DayFacts; day: Day; width: number; height: number }) {
-  const map = useRouteMap(f.photo ? null : f.pic, f.segs);
-  const trips = useMemo(() => [{ segs: f.segs, color: '#D43516' }], [f.segs]);
+  const map = useDayMap(f, day), [lines, setLines] = useState<LonLat[][]>([]);
+  // no map picture (still being drawn, or no reception): the line alone, a moment later so a picture already kept comes first
+  useEffect(() => {
+    if (f.photo || map || !f.segs.length) return;
+    let live = true;
+    const id = setTimeout(() => { linesOf(day).then((l) => { if (live) setLines(l); }).catch(() => {}); }, 1200);
+    return () => { live = false; clearTimeout(id); };
+  }, [f, map, day]);
+  const trips = useMemo(() => [{ segs: lines, color: '#D43516' }], [lines]);
   if (f.photo || map) return <Image source={{ uri: (f.photo ?? map) as string }} style={{ width, height }} contentFit="cover" transition={200} />;
   return <DayThumb trips={trips} width={width} height={height} seed={day.start % 97} style={{ borderRadius: 0 }} />;
 }
+const linesOf = (day: Day) => tripLines(day.items, (id) => keptLine(day.items.find((j) => j.id === id)!));
+const useDayMap = (f: DayFacts, day: Day) => useRouteMap(f.photo ? null : f.pic, () => linesOf(day));
 
-/** A day worth remembering: a postcard you earned, with the postmark of the day. */
+/** A day worth remembering: a postcard you earned, with the postmark of the day. Nothing is written on the picture. */
 export function DayPostcard({ day, width, onOpen }: { day: Day; width: number; onOpen: () => void }) {
-  const f = useMemo(() => dayFacts(day), [day]), pad = 11, w = width - pad * 2;
-  const words = [f.today ? 'Today' : f.when, farWords(f)].filter(Boolean).join(', ');
+  const f = useMemo(() => dayFacts(day), [day]), map = useDayMap(f, day), src = f.photo ?? map;
+  const when = f.today ? 'Today' : new Date(day.start).toLocaleDateString(deviceLocale(), { day: 'numeric', month: 'long' });
+  const words = [[when, f.m >= 50 ? kmWords(f.m) : ''].filter(Boolean).join(', '), newWords(f)].filter(Boolean);
   return (
-    <Pressable testID="day-open" onPress={onOpen} accessibilityRole="button" accessibilityLabel={`${f.name}. ${words}`} style={({ pressed }) => pressed && { opacity: 0.9, transform: [{ scale: 0.99 }] }}>
-      <PaperCard width={width} pad={pad} lean={(day.start / 86_400_000) % 2 >= 1 ? -1 : 1}>
-        <DayPicture f={f} day={day} width={w} height={Math.round(w * 0.68)} />
-        <View style={{ paddingTop: 10, paddingHorizontal: 4, paddingBottom: 2 }}>
-          <Row gap={8} style={{ alignItems: 'flex-start' }}>
-            <View style={{ flex: 1 }}>
-              <BigTitle width={w - 8 - (f.done ? 80 : 0)} max={34} lines={2} color={CARD.ink}>{f.name}</BigTitle>
-              <T color={CARD.ink} style={{ fontWeight: '700' }}>{words}</T>
-            </View>
-            {/* across the edge of the picture, not over it */}
-            {f.done ? <View style={{ marginTop: -26 }}><Postmark at={day.start} size={72} /></View> : null}
-          </Row>
-          {f.note ? <T color={CARD.ink} numberOfLines={3} style={{ marginTop: 4, fontStyle: 'italic', fontSize: 17, lineHeight: 23 }}>{f.note}</T> : null}
-        </View>
-      </PaperCard>
+    <Pressable testID="day-open" onPress={onOpen} accessibilityRole="button" accessibilityLabel={[f.name, ...words, f.note].filter(Boolean).join('. ')} style={({ pressed }) => pressed && { opacity: 0.9, transform: [{ scale: 0.99 }] }}>
+      <Postcard inButton name={f.name} width={width} ratio={0.7} photo={src ? { src: { uri: src }, credit: f.photo ? null : '© OpenMapTiles © OpenStreetMap' } : null}
+        town={words.join('\n')} line={f.note} day={f.done ? day.start : null} />
     </Pressable>
   );
 }

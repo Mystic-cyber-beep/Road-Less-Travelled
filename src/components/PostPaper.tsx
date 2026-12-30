@@ -6,15 +6,6 @@ import { BIG_FONT, deviceLocale } from '../theme';
 /** Card, ink and the postmark's red: a postcard is the same in every theme, like a real one. */
 export const CARD = { paper: '#FFFDF8', ink: '#2A1410', mark: '#A8321A' } as const;
 
-/** The paper around a postcard: a white border, a soft shadow and a slight lean, as if it had been put down by hand. */
-export function PaperCard({ width, lean = 0, pad = 8, children }: { width: number; lean?: number; pad?: number; children: ReactNode }) {
-  return (
-    <View style={{ width, padding: pad, backgroundColor: CARD.paper, borderRadius: 4, transform: [{ rotate: `${lean}deg` }], shadowColor: '#000', shadowOpacity: 0.22, shadowRadius: 9, shadowOffset: { width: 0, height: 4 }, elevation: 5 }}>
-      {children}
-    </View>
-  );
-}
-
 /** The two lines of a postmark: the day and the year, or that you've been, when the day isn't known. */
 export const postmarkWords = (at: number | null) => (at == null ? ['Been', 'here'] : [new Date(at).toLocaleDateString(deviceLocale(), { day: 'numeric', month: 'short' }), String(new Date(at).getFullYear())]);
 

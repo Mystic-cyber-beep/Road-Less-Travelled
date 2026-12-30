@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import React, { useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
 import { View, useWindowDimensions } from 'react-native';
 import { LonLat } from '../core/geo';
 import { THEMED_KINDS, Place } from '../core/places';
@@ -15,9 +15,9 @@ import { BigRow, Button, T } from './ui';
 const FAR = 200_000; // further than this isn't "near you"
 
 /** Checked places with a real photo, closest first; open ones only. With no position: ones worth the trip, anywhere. */
-export function wallPlaces(near: LonLat | null, most = 14): { places: Place[]; close: boolean } {
+export function wallPlaces(near: LonLat | null, most = 14, not: string | null = null): { places: Place[]; close: boolean } {
   const found = searchCatalogue({ photo: true, tier: 'verified', ...(near ? { near } : {}) }, 80)
-    .map((e) => ({ e, p: asPlace(e) })).filter(({ p }) => !THEMED_KINDS.includes(p.kind) && !closureFor(p) && hasKnownPhoto(p));
+    .map((e) => ({ e, p: asPlace(e) })).filter(({ p }) => !THEMED_KINDS.includes(p.kind) && p.id !== not && !closureFor(p) && hasKnownPhoto(p));
   const close = near ? found.filter(({ e }) => (e.distance ?? Infinity) < FAR) : [];
   return { places: (close.length >= 4 ? close : found).slice(0, most).map(({ p }) => p), close: close.length >= 4 };
 }
@@ -26,13 +26,14 @@ export function wallPlaces(near: LonLat | null, most = 14): { places: Place[]; c
 export function DiscoverChoices({ origin, open, onOpen }: { origin: LonLat | null; open: boolean; onOpen: () => void }) {
   const { width } = useWindowDimensions();
   const wanderer = useWanderer();
+  const [first, setFirst] = useState<string | null>(null);
   const at = origin ? `${origin[0].toFixed(2)},${origin[1].toFixed(2)}` : '';
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  const wall = useMemo(() => { const w = wallPlaces(origin); return { ...w, pins: w.places.map(asWall) }; }, [at]);
+  const wall = useMemo(() => { const w = wallPlaces(origin, 14, first); return { ...w, pins: w.places.map(asWall) }; }, [at, first]);
   if (open) return <View style={{ marginHorizontal: 16 }}><Button testID="discover-browse" title="Back to Discover" icon="arrow-back" kind="secondary" onPress={onOpen} /></View>;
   return (
     <View style={{ marginHorizontal: 16, gap: 14 }}>
-      <CloserCard origin={origin} />
+      <CloserCard origin={origin} onFirst={setFirst} />
       <View style={{ paddingHorizontal: 4 }}>
         <BigRow testID="discover/how-long" icon="hourglass-outline" title="How long have you got?" sub="What truly fits, and gets you back on time" onPress={() => router.push('/how-long')} />
         <BigRow testID="discover/scenic-drives" icon="car-sport-outline" title="Scenic drives" sub="Roads worth driving for their own sake" onPress={() => router.push('/scenic-drives')} />
