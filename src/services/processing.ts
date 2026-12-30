@@ -1,5 +1,6 @@
 import { fmtKm } from '../theme';
-import { LonLat, encodePolyline, simplify, haversine } from '../core/geo';
+import { LonLat, encodePolyline, haversine } from '../core/geo';
+import { recordedLines } from '../core/recordedLines';
 import { DEFAULT_MATCH, GpsPoint, drivenDistance, drivenPoints, matchTrack } from '../core/matcher';
 import { getDb, inTransaction } from '../data/db';
 import { bumpData, store, toast } from '../state/store';
@@ -36,11 +37,9 @@ export async function processJourney(journeyId: string, opts: { quiet?: boolean 
     l.push({ lon: r.lon, lat: r.lat, t: r.t, acc: r.acc, speed: r.speed, heading: r.heading });
   }
   let distance = 0;
-  const routes: string[] = [];
+  const routes = recordedLines(rows, false, 4).map((l) => encodePolyline(l));
   for (const pts of segs.values()) {
     distance += drivenDistance(pts);
-    const line = simplify(drivenPoints(pts).map((p) => [p.lon, p.lat] as LonLat), 4);
-    if (line.length >= 2) routes.push(encodePolyline(line));
   }
 
   if (distance < 50) {
@@ -166,11 +165,9 @@ async function processWalk(journeyId: string, j: { user_id: string; started_at: 
     l.push(r);
   }
   let distance = 0;
-  const routes: string[] = [];
+  const routes = recordedLines(rows, true, 3).map((l) => encodePolyline(l));
   for (const pts of segs.values()) {
     distance += walkDistance(pts);
-    const line = simplify(walkPoints(pts).map((p) => [p.lon, p.lat] as LonLat), 3);
-    if (line.length >= 2) routes.push(encodePolyline(line));
   }
   const good = [...segs.values()].flatMap((pts) => walkPoints(pts)).map((r) => [r.lon, r.lat] as LonLat);
   const places = distance >= 50 ? await describePlaces(good, j.user_id, j.started_at, false).catch(() => [] as string[]) : [];

@@ -145,7 +145,7 @@ function Going({ walk, driver, paused, done }: { walk: boolean; driver: boolean;
   return (
     <View style={{ flex: 1, backgroundColor: p.look.land }}>
       <View style={{ flex: 1 }} pointerEvents="none" accessible accessibilityRole="image" accessibilityLabel="The road ahead, and the line you’re drawing">
-        <Map style={{ flex: 1 }} mapStyle={poster.mapStyle} logo={false} attribution attributionPosition={{ bottom: foot + 4, left: 8 }} compass={false} scaleBar={false}>
+        <Map style={{ flex: 1 }} mapStyle={poster.mapStyle} onDidFailLoadingMap={poster.onMapFail} logo={false} attribution attributionPosition={{ bottom: foot + 4, left: 8 }} compass={false} scaleBar={false}>
           <Camera ref={cam} initialViewState={at ? { center: at, zoom, bearing: up, pitch: 55 * p.lean, padding } : { center: [134, -26], zoom: 3 }} />
           <MapSource id="lr-line" data={line}>
             <Layer id="lr-edge" type="line" layout={cap} paint={{ 'line-color': p.edge, 'line-width': 17 }} />

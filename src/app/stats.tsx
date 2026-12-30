@@ -16,6 +16,7 @@ import { Stamp, Topo } from '../components/art';
 import { BigStat, ScreenHeader, FooterShield, StatusShield, StatusTag } from '../components/brand';
 import { Avatar, Button, Card, Chip, Input, Progress, Row, Section, T } from '../components/ui';
 import { ACHIEVEMENTS, Achievement, StatsSnapshot } from '../core/achievements';
+import { daysSince, daysWords } from '../core/lifeMapped';
 import { MILESTONES, level, patchOf, progressText } from '../core/passport';
 import { PURPOSES, PURPOSE_ORDER, Purpose, effectivePurpose } from '../core/purpose';
 import { purposeTotals } from '../services/journal';
@@ -27,7 +28,7 @@ import { SearchHelp } from '../components/SearchHelp';
 import { getHere } from '../services/exploreActions';
 import { PersonStats, areaExploration, checkAchievements, familyStats, personStats, snapshot } from '../services/stats';
 import { useApp } from '../state/store';
-import { fmtDate, fmtKm, radius, useTheme } from '../theme';
+import { fmtDate, fmtDuration, fmtKm, radius, useTheme } from '../theme';
 
 const km = (v: number) => fmtKm(v * 1000, v < 100 ? 1 : 0);
 /** whole numbers for goals ("21 of 50 km", or miles where the phone uses miles) */
@@ -119,13 +120,20 @@ export default function Stats() {
         <AdventuresEntry />
         <PinsEntry />
         <Card style={{ marginTop: 16, gap: 16 }}>
+          {mine?.driveDays ? (
+            <Row gap={12} style={{ alignItems: 'flex-start' }}>
+              <BigStat value={km(mine.drivenKm)} label="driven in total" />
+              <BigStat value={String(mine.driveDays)} label={mine.driveDays === 1 ? 'day of driving' : 'days of driving'} color={t.primary} />
+              <BigStat value={mine.driveMs >= 60_000 ? fmtDuration(mine.driveMs) : '—'} label="behind the wheel" />
+            </Row>
+          ) : null}
+          {mine?.since ? <T>{`Your first trip was ${fmtDate(mine.since, true)}. That’s ${daysWords(daysSince(mine.since))} of exploring so far.`}</T> : null}
           <Row gap={12} style={{ alignItems: 'flex-start' }}>
             <BigStat value={km(uniqueKm)} label="new road explored" color={t.primary} />
             <BigStat value={String(mine?.uniqueRoads ?? 0)} label="different roads" />
             <BigStat value={String(mine?.places ?? 0)} label="suburbs & towns" />
           </Row>
           <Row gap={12} style={{ alignItems: 'flex-start' }}>
-            <BigStat value={km(mine?.drivenKm ?? 0)} label="driven in total" />
             <BigStat value={String(mine?.journeys ?? 0)} label="journeys" />
             <BigStat value={km(mine?.unsealedKm ?? 0)} label="unsealed" />
           </Row>

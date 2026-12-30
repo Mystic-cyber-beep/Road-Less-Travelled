@@ -180,6 +180,8 @@ test('only these files can send anything: a new one has to be checked here first
     && /[^\w.]fetch\(|downloadAsync\(|uploadAsync\(|XMLHttpRequest|new WebSocket|createClient\(/.test(readFileSync(`src/${f}`, 'utf8'))).sort();
   // cloud: our own server, only with an account · liveServer: sharing tests, off · placePhotos: a place's public id, no
   // position · figures: the drawings that come with the app, from the developer's computer in development only (__DEV__)
+  // stamp: map squares some 30 km across or bigger, as the map itself asks for, and nothing else (src/__tests__/postcard.test.ts)
+  // a private place is asked for only as a region about 50 km wide
   // routing: nobody unless a build names a server · geocode and roadData: everything above
-  expect(talks).toEqual(['services/cloud.ts', 'services/figures.ts', 'services/geocode.ts', 'services/liveServer.ts', 'services/placePhotos.ts', 'services/roadData.ts', 'services/routing.ts']);
+  expect(talks).toEqual(['services/cloud.ts', 'services/figures.ts', 'services/geocode.ts', 'services/liveServer.ts', 'services/placePhotos.ts', 'services/roadData.ts', 'services/routing.ts', 'services/stamp.ts']);
 });

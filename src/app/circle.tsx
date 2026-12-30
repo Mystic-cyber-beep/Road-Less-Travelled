@@ -65,7 +65,7 @@ export default function YourCircle() {
   return (
     <View style={{ flex: 1, backgroundColor: c0.look.land }}>
       <View style={{ flex: 1 }} accessible accessibilityRole="image" accessibilityLabel={`Map of the ground you’ve covered up to ${when(c.stages[s].from)}: ${size}.`}>
-        <Map style={{ flex: 1 }} mapStyle={poster.mapStyle} logo={false} attribution attributionPosition={{ bottom: foot + 4, left: 8 }} compass={false} scaleBar={false} touchRotate={false} touchPitch={false}>
+        <Map style={{ flex: 1 }} mapStyle={poster.mapStyle} onDidFailLoadingMap={poster.onMapFail} logo={false} attribution attributionPosition={{ bottom: foot + 4, left: 8 }} compass={false} scaleBar={false} touchRotate={false} touchPitch={false}>
           <Camera ref={cam} initialViewState={view} />
           <MapSource id="circle" data={shapes}>{[...layers('then', then, c0.look.id === 'gulf' ? c0.look.sea : c0.look.id === 'dark' ? '#6FB79D' : c0.look.text), ...layers('now', now, c0.line)]}</MapSource>
         </Map>

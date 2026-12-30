@@ -13,7 +13,7 @@ import { useTabClearance } from '../../components/tabBar';
 import { SHOW } from '../../config/release';
 import { sumDriveTime } from '../../core/driveTime';
 import { Day, JourneyRow, earnedDays } from '../../core/journeyDays';
-import { countsInTotals, groupByDay, lifeHeadline, lifeSummary, periodRange } from '../../core/lifeMapped';
+import { countsInTotals, groupByDay, lifeHeadline, lifeSummary, periodRange, daysOut, daysWords } from '../../core/lifeMapped';
 import { countOnce } from '../../core/overlap';
 import { Purpose, PURPOSES, effectivePurpose, isPurpose } from '../../core/purpose';
 import { WALK_COLOR } from '../../core/walk';
@@ -66,7 +66,7 @@ export default function Journeys() {
 
   const cards = useMemo(() => earnedDays(sections.flatMap((s) => s.data)), [sections]), latest = sections[0]?.data[0];
   const w = Math.min(width, 640) - 32, only = activity !== 'all' ? (activity === 'walk' ? 'walks' : 'drives') : filter !== 'all' ? PURPOSES[filter].label.toLowerCase() + ' trips' : '';
-  const line = !rows.length ? 'Everywhere you go, kept for you' : [`${counted.length} ${counted.length === 1 ? 'trip' : 'trips'}`, total >= 500 ? `${fmtKm(total, 0)} driven` : '', totalNew >= 500 ? `${fmtKm(totalNew, 0)} of new road` : ''].filter(Boolean).join(', ');
+  const line = !rows.length ? 'Everywhere you go, kept for you' : [`${counted.length} ${counted.length === 1 ? 'trip' : 'trips'}`, total >= 500 ? `${fmtKm(total, 0)} driven on ${daysWords(daysOut(drives))}` : '', totalNew >= 500 ? `${fmtKm(totalNew, 0)} of new road` : ''].filter(Boolean).join(', ');
   const week = useMemo(() => lifeHeadline(lifeSummary(rows, periodRange('week')), 'week', (km) => fmtKm(km * 1000)), [rows]);
   // one sheet at a time: close this one, then go
   const away = (f: () => void) => { setMore(false); setTimeout(f, 350); };

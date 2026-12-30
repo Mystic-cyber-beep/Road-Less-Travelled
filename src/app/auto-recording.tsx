@@ -142,7 +142,7 @@ function Readiness() {
               <T variant="small" style={{ flex: 1 }}>{AUTO_EVENT_TEXT[l.e]}{l.d ? ` (${l.d})` : ''}</T>
             </Row>
           ))}
-          <T variant="small" color={t.muted}>Kept on this phone only, so you can see why a trip was or wasn’t recorded. To share it, open Profile › Reliable recording › Problem report.</T>
+          <T variant="small" color={t.muted}>Kept on this phone only, so you can see why a trip was or wasn’t recorded. To share it, open Profile › Recording › Reliable recording › Problem report.</T>
         </Card>
       ) : null}
     </Section>

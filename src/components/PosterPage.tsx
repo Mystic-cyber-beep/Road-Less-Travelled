@@ -19,14 +19,14 @@ const PAGE: Record<LookId, { line: string; edge: string; go: string; goInk: stri
   red: { line: '#FFF3D9', edge: '#7A1E0C', go: '#FFF1DC', goInk: '#8E2A14', panel: '#FFF1DC', ink: '#33120A', soft: '#EBCFB0' },
   dark: { line: '#FFC24A', edge: '#0A1E18', go: '#FFC24A', goInk: '#1C2B22', panel: '#0E2922', ink: '#F1F6EA', soft: '#23493D' },
 };
-export interface Page { look: Look; mapStyle: string; /** how far its map leans back */ lean: number; line: string; edge: string; go: string; goInk: string; panel: string; ink: string; soft: string }
+export interface Page { look: Look; mapStyle: string; /** when the everyday map can't be opened: a plainer one */ onMapFail?: () => void; /** how far its map leans back */ lean: number; line: string; edge: string; go: string; goInk: string; panel: string; ink: string; soft: string }
 /**
  * The poster look that goes with the app's colours: Gulf by day and After dark at night, unless they chose Red Earth.
  * Where the poster maps aren't switched on yet (SHOW.posterMaps) the page keeps its look over the everyday map, lying flat.
  */
 export function usePage(): Page {
-  const palette = useApp((s) => s.palette), dark = useTheme().dark, { mapStyle: everyday } = useMapStyle(), id = lookFor(null, 'auto', palette, dark) ?? 'gulf';
-  return useMemo(() => ({ look: lookOf(id), mapStyle: SHOW.posterMaps ? posterFor(id).mapStyle : everyday, lean: SHOW.posterMaps ? 1 : 0, ...PAGE[id] }), [id, everyday]);
+  const palette = useApp((s) => s.palette), dark = useTheme().dark, { mapStyle: everyday, onDidFailLoadingMap } = useMapStyle(), id = lookFor(null, 'auto', palette, dark) ?? 'gulf';
+  return useMemo(() => ({ look: lookOf(id), mapStyle: SHOW.posterMaps ? posterFor(id).mapStyle : everyday, onMapFail: onDidFailLoadingMap, lean: SHOW.posterMaps ? 1 : 0, ...PAGE[id] }), [id, everyday]);
 }
 
 /** The sky at the top of a poster, melting into the land. */

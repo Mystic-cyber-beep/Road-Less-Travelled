@@ -2,7 +2,7 @@ import { newWatch, stepWatch } from '../core/moving';
 import * as Location from 'expo-location';
 import * as TaskManager from 'expo-task-manager';
 import { Alert, Linking, PermissionsAndroid, Platform } from 'react-native';
-import { getDb, kvGet, kvSet, uuid, inTransaction } from '../data/db';
+import { getDb, getDbBeside, kvGet, kvSet, uuid, inTransaction } from '../data/db';
 import { GpsPoint, drivenDistanceOf, drivenPoints } from '../core/matcher';
 import { walkDistanceOf, walkPoints } from '../core/walk';
 import { bounded, lane } from '../core/bounded';
@@ -431,7 +431,7 @@ export function startAutoCheck(auto: RecordingState['auto'], role: 'driver' | 'p
     // already recording (or a check already started by an earlier batch): not a failure
     if (await currentRec()) return 'busy';
     lastStartError = null;
-    const db = await getDb();
+    const db = await getDbBeside();
     const id = uuid();
     const now = Date.now();
     const pts = seed.filter((l) => l.timestamp <= now).sort((a, b) => a.timestamp - b.timestamp);
@@ -464,7 +464,7 @@ export function startAutoCheck(auto: RecordingState['auto'], role: 'driver' | 'p
 async function forgetStart(id: string) {
   unsaved = unsaved.filter((x) => x.id !== id);
   await setRec(null).catch(() => { cachedRec = null; store.set({ recording: null }); });
-  const db = await getDb();
+  const db = await getDbBeside();
   await db.runAsync('DELETE FROM points WHERE journey_id = ?', id).catch(() => {});
   await db.runAsync('DELETE FROM journeys WHERE id = ?', id).catch(() => {});
 }
@@ -527,7 +527,7 @@ async function startJourneyNow(role: 'driver' | 'passenger', activity: 'drive' |
     }
     return { ok: true };
   }
-  const db = await getDb();
+  const db = await getDbBeside();
   const id = uuid();
   const now = Date.now();
   const me = store.get().me;
@@ -564,7 +564,7 @@ async function pauseNow() {
   const rec = await currentRec();
   if (!rec || rec.state !== 'recording') return;
   await setRec({ ...rec, state: 'paused', pausedAt: Date.now() });
-  const db = await getDb();
+  const db = await getDbBeside();
   await db.runAsync("UPDATE journeys SET status = 'paused', updated_at = ? WHERE id = ?", Date.now(), rec.journeyId);
   require('./steps').pauseStepCount(true);
   await bounded(syncUpdates(), 1500);
@@ -583,7 +583,7 @@ async function resumeNow() {
     ...(rec.auto ? {} : { stop: newStopWatch(now, rec.stop?.keep) }),
     ...(pausedAt ? { breaks: [...(rec.breaks ?? []), { from: pausedAt, to: now }] } : {}),
   });
-  const db = await getDb();
+  const db = await getDbBeside();
   await db.runAsync("UPDATE journeys SET status = 'recording', updated_at = ? WHERE id = ?", Date.now(), rec.journeyId);
   require('./steps').pauseStepCount(false);
   // a check that was paused is still a check (its notification and accuracy stay as they were)
@@ -642,8 +642,8 @@ async function finishNow(opts: { only?: string; endedAt?: number; by?: 'auto' })
 
 /** Write the end of the trip and forget "recording", together. */
 async function saveEnd(journeyId: string, ended: number) {
-  const write = async () => {
-    const db = await getDb();
+  const write = async (alone = false) => {
+    const db = await (alone ? getDbBeside() : getDb());
     await db.runAsync("UPDATE journeys SET status = 'processing', ended_at = ?, updated_at = ? WHERE id = ?", ended, Date.now(), journeyId);
     await db.runAsync('DELETE FROM kv WHERE k = ? AND v LIKE ?', REC_KEY, `%${journeyId}%`);
   };
@@ -652,7 +652,7 @@ async function saveEnd(journeyId: string, ended: number) {
   if (r.state === 'done') return;
   // another job is holding the queue (a large backup, say): save without waiting for it
   direct = true;
-  const again = await bounded(write, 5000);
+  const again = await bounded(() => write(true), 5000); // written again if that job fails
   if (again.state === 'done') return;
   throw again.state === 'failed' ? again.error : new Error('The phone’s storage isn’t answering');
 }
@@ -660,7 +660,7 @@ async function saveEnd(journeyId: string, ended: number) {
 /** Steps arrive when the phone has them (even after the walk was saved); never estimated. */
 async function saveSteps(rec: RecordingState, ended: number) {
   const save = async (steps: number) => {
-    await (await getDb()).runAsync('UPDATE journeys SET steps = ?, updated_at = ?, synced = 0 WHERE id = ?', steps, Date.now(), rec.journeyId);
+    await (await getDbBeside()).runAsync('UPDATE journeys SET steps = ?, updated_at = ?, synced = 0 WHERE id = ?', steps, Date.now(), rec.journeyId);
     bumpData();
   };
   // the last few, which the phone reports some seconds after they were taken, are added when they come
@@ -676,7 +676,7 @@ async function discardNow() {
   await setRec(null);
   unsaved = unsaved.filter((x) => x.id !== rec.journeyId);
   if (!rec.auto) try { require('./live').onRecordingFinished(true).catch(() => {}); } catch {}
-  const db = await getDb();
+  const db = await getDbBeside();
   await db.runAsync('DELETE FROM points WHERE journey_id = ?', rec.journeyId);
   await db.runAsync('DELETE FROM journeys WHERE id = ?', rec.journeyId);
   require('./steps').dropStepCount(rec.journeyId); // a discarded walk must not leave the step counter running

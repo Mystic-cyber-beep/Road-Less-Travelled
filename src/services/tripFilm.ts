@@ -1,6 +1,7 @@
 import * as FileSystem from 'expo-file-system/legacy';
 import { Image } from 'react-native';
 import { filmModule } from '../../modules/rlt-film';
+import { SHOW } from '../config/release';
 import { bounded } from '../core/bounded';
 import { FILM, Film, MAP_CREDIT, Scene } from '../core/tripFilm';
 import { walkerOf } from '../core/vehicleMarkers';
@@ -13,7 +14,7 @@ import { styleFor } from './mapStyle';
  * encodes the film (modules/rlt-film, Android only so far). Nothing is uploaded and no other service is used;
  * the map itself comes from where the app's maps always do.
  */
-export const canMakeFilm = () => !!filmModule;
+export const canMakeFilm = () => SHOW.films && !!filmModule;
 /** `map`: the pictures of the map couldn't be drawn (no reception, usually). `stopped`: the person did. */
 export type FilmResult = { ok: true; uri: string } | { ok: false; why: 'map' | 'stopped' | 'failed' };
 

@@ -1,5 +1,8 @@
 import { SHOW } from '../../config/release';
 import { LiveMember, LiveSession, visible } from '../../core/live';
+import { ClosedNote } from '../../components/ClosedNote';
+import { isShut } from '../../services/closures';
+import { closedByName } from '../../services/closedAsk';
 import { PersonSheet } from '../../components/LiveParts';
 import { useDriverLocked } from '../../hooks/useDriverLocked';
 import { liveState, useLive } from '../../services/live';
@@ -327,7 +330,7 @@ export default function ExploreScreen() {
       if (!current()) return;
       setLoading(null);
       if (!s) {
-        Alert.alert('Nothing new nearby', 'You’ve explored every road we can find around here. Try somewhere new, or include unsealed roads in Profile → Exploring preferences.');
+        Alert.alert('Nothing new nearby', 'You’ve explored every road we can find around here. Try somewhere new, or include unsealed roads in Profile → Roads and directions.');
         return;
       }
       setFollow(false);
@@ -630,6 +633,7 @@ function PlaceAbout({ p, style, onMap, onLeave }: { p: Place; style: StyleProp<V
 <PlacePhoto place={p} width={winWidth - 40} height={190} onlyPhoto radius={16} />
           {p.related?.length ? <T variant="small" numberOfLines={2}>{`Also here: ${p.related.map((r) => r.name).join(', ')}`}</T> : null}
           {p.info.description ? <T variant="small" numberOfLines={3}>{p.info.description}</T> : null}
+          <ClosedNote place={p} noSave onLeave={onLeave} />
           <VisitNote p={p} />
           {notes.length ? (
             <Row gap={6} style={{ flexWrap: 'wrap' }}>
@@ -649,14 +653,14 @@ function PlaceAbout({ p, style, onMap, onLeave }: { p: Place; style: StyleProp<V
           </T>
           </ScrollView>
           <Row>
-            <PinButton source={{ kind: 'place', place: p }} kind="secondary" size="md" style={{ flex: 1 }} onBefore={onLeave} />
-            <Button title="Take me there" kind="cta" icon={fontScale > 1.3 ? undefined : 'navigate'} style={{ flex: fontScale > 1.3 ? 1.8 : 1.6, paddingHorizontal: 12 }} onPress={() => { onLeave?.(); directionsTo(p); }} />
+            <PinButton source={{ kind: 'place', place: p }} {...(isShut(p) ? { title: 'Save it for when it opens', kind: 'cta' as const } : { kind: 'secondary' as const })} size="md" style={{ flex: 1 }} onBefore={onLeave} />
+            {isShut(p) ? null : <Button title="Take me there" kind="cta" icon={fontScale > 1.3 ? undefined : 'navigate'} style={{ flex: fontScale > 1.3 ? 1.8 : 1.6, paddingHorizontal: 12 }} onPress={() => { onLeave?.(); directionsTo(p); }} />}
           </Row>
     </>
   );
 }
 
-function PanelView({ panel, setPanel, destination, wander, onSurprise, onExploreRoute, routeLoading, here, onSavePlace }: {
+function PanelView({ panel: asked, setPanel, destination, wander, onSurprise, onExploreRoute, routeLoading, here, onSavePlace }: {
   panel: Panel; setPanel: (p: Panel) => void; destination: { name: string; detail: string; lonlat: LonLat } | null; wander: boolean;
   onSurprise: (again: boolean) => void; onExploreRoute: () => void; routeLoading: boolean;
   here: LonLat | null; onSavePlace: (p: Place) => void;
@@ -668,6 +672,9 @@ function PanelView({ panel, setPanel, destination, wander, onSurprise, onExplore
   const box = panelBox(t);
   const close = <IconButton icon="close" label="Close" size={48} bg={t.cardAlt} onPress={() => setPanel({ kind: 'none' })} />;
 
+  // somewhere they searched for that is closed: its own card (photo, why, open places by it), not a way there
+  const shut = asked.kind === 'destination' && destination ? closedByName(destination.name, destination.lonlat) : null;
+  const panel: Panel = shut ? { kind: 'place', place: shut.place } : asked;
   switch (panel.kind) {
     case 'place': {
       const p = panel.place;
