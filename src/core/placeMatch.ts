@@ -23,6 +23,7 @@ export function foldName(name: string | null | undefined): string {
     .replace(/\bharbour/g, 'harbor')
     .replace(/\bcentre\b/g, 'center')
     .replace(/\bmt\b/g, 'mount')
+    .replace(/^pt (?=[a-z])/, 'port ')
     .replace(/\bst (?=[a-z])/g, 'saint ')
     .trim()
     .replace(/^the (?=.)/, '');
@@ -156,7 +157,7 @@ export function matchPlaces<T>(index: PlaceIndex<T>, typed: string, limit = 50):
           named++;
           if (c > STARTS) slips += c;
         }
-        if (ok && named) score = slips ? Math.max(5, 62 - 8 * slips - 8 * placed - Math.min(6, Math.max(0, n.words.length - parts.length))) : named === n.words.length ? 92 : 80;
+        if (ok && named) score = slips ? Math.max(5, 62 - 8 * slips - 8 * placed - Math.min(6, Math.max(0, n.words.length - parts.length))) : named === n.words.length ? (placed ? EXACT : 92) : 80; // "Glenelg SA" is Glenelg, said in full
         // spaces left out or in the wrong place as well as a slip: "victorharber"
         if (score < 50 && tightMax && tight[0] === n.tight[0] && bitCount(tightBits ^ n.bits) <= 2 * tightMax) {
           const d = editsBetween(tight, n.tight, tightMax);
