@@ -12,7 +12,8 @@ permissions:
   contents: write
 
 concurrency:
-  group: live-test-${{ github.ref }}
+  # "[part 16-home]" in the commit message (android-part, below) never stops a whole walkthrough under way
+  group: live-test-${{ github.ref }}${{ contains(github.event.head_commit.message, '[part ') && '-part' || '' }}
   cancel-in-progress: true
 
 env:
@@ -22,7 +23,58 @@ env:
   ONLY: ${{ contains(github.event.head_commit.message, '[pictures]') && 'pictures' || '' }}
 
 jobs:
+  # One part on its own, to look into a fault: with the usual software graphics, with the other kind, and
+  # (tools/live-test/flows/look/) with smaller steps. The app comes from the cache of an earlier run.
+  android-part:
+    if: contains(github.event.head_commit.message, '[part ')
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { gpu: swiftshader_indirect, flow: 16-home }
+          - { gpu: swangle_indirect, flow: 16-home }
+          - { gpu: swiftshader_indirect, flow: look/discover-only }
+          - { gpu: swiftshader_indirect, flow: look/map-discover }
+    services:
+      postgres:
+        image: postgres:16
+        env: { POSTGRES_HOST_AUTH_METHOD: trust }
+        ports: ['5432:5432']
+    env: { PART: '${{ matrix.flow }}' }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - id: key
+        run: echo "k=$(git ls-files -s src assets modules plugins patches app.json app.config.js package-lock.json scripts tsconfig.json babel.config.js metro.config.js index.ts index.js | sha256sum | cut -c1-32)" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache/restore@v4
+        with: { path: apk, key: 'live-apk-${{ steps.key.outputs.k }}', fail-on-cache-miss: true }
+      - run: |
+          curl -fsSL https://get.maestro.mobile.dev | bash
+          echo "$HOME/.maestro/bin" >> "$GITHUB_PATH"
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          emulator-options: -no-window -gpu ${{ matrix.gpu }} -noaudio -no-boot-anim -camera-back none
+          script: bash tools/live-test/run.sh android "$(ls apk/*.apk | head -1)" out
+      - name: Names the results
+        if: always()
+        run: echo "n=$(echo '${{ matrix.gpu }}-${{ matrix.flow }}' | tr '/' '-')" >> "$GITHUB_ENV"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: 'part-${{ env.n }}', path: out, include-hidden-files: true, retention-days: 3 }
+
   android:
+    if: ${{ !contains(github.event.head_commit.message, '[part ') }}
     runs-on: ubuntu-latest
     timeout-minutes: 160
     services:
@@ -111,7 +163,7 @@ jobs:
         run: bash tools/live-test/publish.sh android "${{ github.run_number }}"
 
   iphone:
-    if: ${{ !contains(github.event.head_commit.message, '[android only]') }}
+    if: ${{ !contains(github.event.head_commit.message, '[android only]') && !contains(github.event.head_commit.message, '[part ') }}
     runs-on: macos-26
     timeout-minutes: 170
     steps:
