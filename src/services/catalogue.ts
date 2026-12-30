@@ -1,6 +1,8 @@
 import { LonLat, haversine } from '../core/geo';
 import { idsOf, namesOf, samePlace } from '../core/canonical';
+import { EXACT, PlaceIndex, PlaceMatch, foldName, indexPlaces, matchPlaces } from '../core/placeMatch';
 import { Place, PlaceKind, THEMED_KINDS } from '../core/places';
+import { COUNTRIES } from '../core/postRegions';
 
 /**
  * The bundled discovery catalogue (src/data/catalogue.json), built by tools/catalogue/ingest.ts
@@ -138,17 +140,60 @@ export function catalogueIn([w, s, e, n]: [number, number, number, number]): Cat
 }
 
 export interface CatalogueQuery { text?: string; region?: string; kinds?: PlaceKind[]; tier?: 'verified' | 'all'; photo?: boolean; near?: LonLat }
+const STATES: Record<string, string> = { SA: 'South Australia', VIC: 'Victoria', NSW: 'New South Wales', QLD: 'Queensland', WA: 'Western Australia', TAS: 'Tasmania', NT: 'Northern Territory', ACT: 'Australian Capital Territory' };
+/** "Adelaide Hills, SA": where an entry is, for telling places apart. */
+export function regionLabel(e: Pick<CatalogueEntry, 'region'>): string {
+  const r = catalogue().regions.find((x) => x.id === e.region);
+  if (!r) return '';
+  const name = r.name.replace(/ \((pilot|picks)\)$/, '');
+  return [name, r.country === 'AU' ? r.state : COUNTRIES[r.country] ?? r.country].filter((x) => x && x !== name).join(', ') || name;
+}
+
+let names: PlaceIndex<CatalogueEntry> | null = null;
+/** Made once, the first time someone searches. */
+function nameIndex(): PlaceIndex<CatalogueEntry> {
+  if (!names) {
+    const { places, regions } = catalogue();
+    const where = new Map(regions.map((r) => [r.id, [r.name, r.state, r.country === 'AU' ? STATES[r.state] : '', COUNTRIES[r.country]]]));
+    names = indexPlaces(places, namesOf, (e) => where.get(e.region) ?? []);
+  }
+  return names;
+}
+/** Bundled places by name, forgiving of spelling, best first. A `close` one is only a similar name: show it as that. */
+export const matchCatalogue = (text: string, limit = 50): PlaceMatch<CatalogueEntry>[] => matchPlaces(nameIndex(), text, limit);
+
+const said = new Map<string, string>();
+/** Everything a typed word may be found in: names and the description, spelling variants evened out. */
+function wordsAbout(p: CatalogueEntry): string {
+  let s = said.get(p.id);
+  if (s === undefined) said.set(p.id, (s = foldName(`${namesOf(p).join(' ')} ${p.info.description ?? ''}`)));
+  return s;
+}
+
+/** Names in any spelling variant (accents, apostrophes, spaces, Mt/Mount, harbour/harbor). Misspelt ones are matchCatalogue's job. */
 export function searchCatalogue(q: CatalogueQuery, limit = 200): (CatalogueEntry & { distance: number | null })[] {
-  const words = (q.text ?? '').toLowerCase().split(/\s+/).filter(Boolean);
+  const words = foldName(q.text).split(' ').filter(Boolean);
+  const fits = (p: CatalogueEntry) => (!q.region || p.region === q.region) && (!q.kinds?.length || q.kinds.includes(p.kind) || (p.also ?? []).some((k) => q.kinds!.includes(k)))
+    && (q.tier !== 'verified' || verified(p)) && (!q.photo || !!p.photo);
+  const away = (p: CatalogueEntry) => (q.near ? haversine(q.near, p.lonlat) : null);
+  if (words.length) {
+    const sure = matchCatalogue(q.text!, Infinity).filter((m) => !m.close && fits(m.item));
+    // exactly the name typed comes before places that only mention it
+    const exact = new Set(sure.filter((m) => m.score >= EXACT).map((m) => m.item.id)), named = new Set(sure.map((m) => m.item.id));
+    return catalogue().places
+      .filter((p) => named.has(p.id) || (fits(p) && words.every((w) => wordsAbout(p).includes(w))))
+      .map((p) => ({ ...p, distance: away(p) }))
+      .sort((a, b) => Number(exact.has(b.id)) - Number(exact.has(a.id)) || nearestOrReviewed(a, b))
+      .slice(0, limit);
+  }
   return catalogue().places
-    .filter((p) => (!q.region || p.region === q.region) && (!q.kinds?.length || q.kinds.includes(p.kind) || (p.also ?? []).some((k) => q.kinds!.includes(k)))
-      && (q.tier !== 'verified' || verified(p)) && (!q.photo || !!p.photo)
-      // every name it answers to: "Henley Beach Jetty" finds the Henley Beach card
-      && words.every((w) => `${namesOf(p).join(' ')} ${p.info.description ?? ''}`.toLowerCase().includes(w)))
-    .map((p) => ({ ...p, distance: q.near ? haversine(q.near, p.lonlat) : null }))
-    .sort((a, b) => (a.distance != null && b.distance != null ? a.distance - b.distance : (b.tier === 'reviewed' ? 1 : 0) - (a.tier === 'reviewed' ? 1 : 0)))
+    .filter(fits)
+    .map((p) => ({ ...p, distance: away(p) }))
+    .sort(nearestOrReviewed)
     .slice(0, limit);
 }
+type Ranked = CatalogueEntry & { distance: number | null };
+const nearestOrReviewed = (a: Ranked, b: Ranked) => (a.distance != null && b.distance != null ? a.distance - b.distance : (b.tier === 'reviewed' ? 1 : 0) - (a.tier === 'reviewed' ? 1 : 0));
 
 /** Exact counts for the coverage screen. */
 export function coverage() {
