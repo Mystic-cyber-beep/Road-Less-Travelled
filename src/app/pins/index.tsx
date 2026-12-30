@@ -112,7 +112,7 @@ export default function PinsScreen({ asTab }: { asTab?: boolean } = {}) {
       {asTab ? <StatusShield plain /> : null}
       {/* always within reach over the wall, which goes on under it */}
       {n && look === 'places' ? (
-        <View pointerEvents="box-none" style={{ position: 'absolute', left: 16, right: 16, bottom: (asTab ? clear : 32) - 12, alignItems: 'center' }}>
+        <View pointerEvents="box-none" style={{ position: 'absolute', left: 16, right: 16, bottom: (asTab ? clear : 32) - 2, alignItems: 'center' }}>
           <Button title={near ? 'Show newest' : 'Near me now'} icon={near ? 'time-outline' : 'locate'} kind={near ? 'paper' : 'cta'} loading={finding} onPress={nearMe} style={[{ borderRadius: 28, paddingHorizontal: 22 }, cardShadow(t)]} />
         </View>
       ) : null}

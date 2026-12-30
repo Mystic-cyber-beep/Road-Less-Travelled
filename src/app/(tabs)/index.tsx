@@ -599,6 +599,8 @@ export default function ExploreScreen() {
             <Button testID="map-start" title="Start adventure" icon="play" kind="secondary" onPress={(e?: any) => openStart(touchWait(e))} />
           </View>
         ) : null}
+        {/* a panel's colour goes on down to the screen's edge, under the floating bar */}
+        {recording || panel.kind !== 'none' || !poster || wander ? <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: '100%', height: bottom, backgroundColor: recording || panel.kind !== 'none' ? t.card : t.header }} /> : null}
       </View> : null}
 
       {showHome ? (

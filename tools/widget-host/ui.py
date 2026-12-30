@@ -14,8 +14,9 @@ pats = [re.compile(sys.argv[2]), re.compile(sys.argv[2], re.IGNORECASE)] if not 
 nodes = list(ET.parse(sys.argv[1]).iter('node'))
 box = lambda n: tuple(map(int, re.findall(r'\d+', n.get('bounds') or '[0,0][0,0]')))
 screen_h = max((box(n)[3] for n in nodes), default=0)
+tab_cells = [box(n)[1] for n in nodes if re.search(r'(:id/|^)tab-(home|journeys|feed|discover|pins|profile)$', n.get('resource-id') or '')]
 tab_tops = [box(n)[1] for n in nodes if (n.get('text') or '') in TABS and box(n)[1] > screen_h * 0.75]
-bar_top = min(tab_tops) - 40 if len(tab_tops) >= 4 else None  # the capsule starts a little above its labels
+bar_top = min(tab_cells) if len(tab_cells) >= 4 else min(tab_tops) - 40 if len(tab_tops) >= 4 else None  # the capsule starts a little above its labels
 
 for pat in pats:
   for node in nodes:
