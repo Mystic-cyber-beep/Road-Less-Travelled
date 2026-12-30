@@ -141,7 +141,7 @@ function Player({ id, tl, name, demo, outing, work, onWork }: { id: string; tl: 
   useEffect(() => { if (!on || bare) { if (!on) setBare(false); return; }
     let live = true;
     // controls never disappear under a screen reader
-    const id = setTimeout(() => AccessibilityInfo.isScreenReaderEnabled().then((sr) => { if (live && !sr) setBare(true); }, () => {}), 3000);
+    const id = setTimeout(() => AccessibilityInfo.isScreenReaderEnabled().then((sr) => { if (live && !sr) setBare(true); }, () => {}), 4500);
     return () => { live = false; clearTimeout(id); };
   }, [alone, on, bare, touch]);
   // the phone's own Back leaves TV view first, not the whole player
