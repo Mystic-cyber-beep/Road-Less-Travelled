@@ -52,11 +52,13 @@ for f in "$HERE"/flows/[0-9]*.yaml; do
   [ "${ONLY:-}" = store ] && break
   [[ "${ONLY:-}" = [0-9]* ]] && [ "$n" != 00-setup ] && [[ " $ONLY " != *" $n "* ]] && continue
   [ -n "$FROM" ] && [ "$n" != 00-setup ] && { [ "$FROM" = 17-update ] || [[ "$n" < "$FROM" ]]; } && continue # passed or failed on the first phone
+  # My Trips is far the longest part (8 minutes on Android before videos were added; an iPhone takes about three times as long)
+  LIMIT=900; [ "$n" = 19-trips ] && LIMIT=2700
   T0=$(date +%s); AGAIN=
   [ "$OS$n" = android20-poster-map ] && adb shell dumpsys gfxinfo $ID reset > /dev/null 2>&1
   for try in 1 2; do
   SEEN=$(cat "$OUT/touches.txt" 2>/dev/null | wc -l)
-  if timeout 900 maestro "${DEV[@]}" test -e SERVER="$SERVER" -e WHO="$WHO" --debug-output "$OUT/debug/$n" "$f" > "$n.txt" 2>&1; then R=PASS; break; fi
+  if timeout $LIMIT maestro "${DEV[@]}" test -e SERVER="$SERVER" -e WHO="$WHO" --debug-output "$OUT/debug/$n" "$f" > "$n.txt" 2>&1; then R=PASS; break; fi
   R=FAIL
   # only when the test tool itself went wrong (the log says so), never because of what the app did
   [ $try = 1 ] && [ "$n" != 00-setup ] || break

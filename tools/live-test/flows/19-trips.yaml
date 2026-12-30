@@ -10,9 +10,9 @@ appId: app.roadlesstravelled
 
 # ——— a day plays without making anything first: there, back, and Work only when asked for
 - runFlow: { file: go.yaml, env: { LINK: 'roadlesstravelled:///journeys' } }
-- scrollUntilVisible: { element: 'Play (Today|Yesterday)', direction: DOWN, centerElement: true, timeout: 60000 }
+- scrollUntilVisible: { element: { id: 'day-play' }, direction: DOWN, centerElement: true, timeout: 60000 }
 - takeScreenshot: 19-day-heading
-- tapOn: 'Play (Today|Yesterday)'
+- tapOn: { id: 'day-play' }
 - extendedWaitUntil: { visible: 'More', timeout: 30000 }
 - waitForAnimationToEnd: { timeout: 8000 }
 - takeScreenshot: 19-day
@@ -67,8 +67,8 @@ appId: app.roadlesstravelled
 # ——— a trip. The way in is on Journeys
 - runFlow: { file: go.yaml, env: { LINK: 'roadlesstravelled:///journeys' } }
 # the page is still part-way down: go up, so the card is clear of the phone's own top bar
-- scrollUntilVisible: { element: 'My Trips.*', direction: UP, centerElement: true, timeout: 60000 }
-- tapOn: 'My Trips.*'
+- scrollUntilVisible: { element: { id: 'journeys-trips' }, direction: UP, centerElement: true, timeout: 60000 }
+- tapOn: { id: 'journeys-trips' }
 - extendedWaitUntil: { visible: 'Plan a trip, record it.*', timeout: 20000 }
 - takeScreenshot: 19-my-trips
 - scrollUntilVisible: { element: 'Make this trip', direction: DOWN, timeout: 30000 }
@@ -120,7 +120,7 @@ appId: app.roadlesstravelled
 # all of it is still there after the app is closed and opened
 - stopApp
 - launchApp
-- extendedWaitUntil: { visible: 'Open my map|Start recording|Finish', timeout: 90000 }
+- extendedWaitUntil: { visible: { id: 'home-map|map-start|rec-finish' }, timeout: 90000 }
 - runFlow: warm-up.yaml
 - runFlow: { file: go.yaml, env: { LINK: 'roadlesstravelled://trip' } }
 - extendedWaitUntil: { visible: 'Hills weekend, .*1 journey.*', timeout: 30000 }

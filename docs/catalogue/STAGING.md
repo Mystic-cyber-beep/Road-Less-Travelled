@@ -11,7 +11,7 @@ These places are **waiting for the lead to check, except those marked “In the 
 
 **Before adding any "ready" place:** open its official page and re-read the hours and closures; put the arrival pin on the entrance or car park; look at a photo with its licence, or add it without one.
 
-**Totals:** 46 now in the app data, 12 ready to check, 68 need more, 3 rejected.
+**Totals:** 46 now in the app data, 12 ready to check, 84 need more, 3 rejected.
 
 **Lead check, 30 December (evening).** 13 official sites were opened. Six new places joined the next build, without photos: Barrenjoey Lighthouse, West Head Lookout, Abel Tasman National Monument, Pupu Hydro Walkway, Torvdalshalsen and Eggum rest area. Visiting details were corrected for Te Waikoropupū Springs, Jatiluwih and Penglipuran. Two notes from the search summaries were wrong and are fixed: Barrenjoey does have toilets at the lighthouse, and Plitvice says its Upper Lakes are open. The Egyptian Museum, Coptic Museum, Manial Palace and Brant Point pages opened and agree, but stay out until their areas have enough checked places to be useful. The rest still need their official page opened.
 
@@ -23,7 +23,7 @@ These places are **waiting for the lead to check, except those marked “In the 
 
 ## South Australia gaps
 
-23 in the app data, 0 ready to check, 22 need more, 0 rejected. Places that went straight into the app data (never staged) are listed in CURATION.md.
+23 in the app data, 0 ready to check, 38 need more, 0 rejected. Places that went straight into the app data (never staged) are listed in CURATION.md.
 
 | Place | Status | Way in | Why this status |
 | --- | --- | --- | --- |
@@ -51,9 +51,9 @@ These places are **waiting for the lead to check, except those marked “In the 
 | Cobbler Creek Recreation Park | **In the app data** | Playground car park, corner of Bridge and Smith Roads | Official page opened 30 December; details in the app data as `pick:cobbler-creek-rp`. |
 | Anstey Hill Recreation Park | **In the app data** | Gate 3 car park, Perseverance Road | Official page opened 30 December; details in the app data as `pick:anstey-hill-rp`. |
 | Brownhill Creek Recreation Park | **In the app data** | Car park at the bottom of the valley, Mitcham | Official page opened 30 December; details in the app data as `pick:brownhill-creek-rp`. |
-| Black Hill Conservation Park | Needs more | No arrival point checked yet | Already in the app from map data. The entrance needs a checked point: the official pins are about 560 m apart. |
-| Para Wirra Conservation Park | Needs more | No arrival point checked yet | Already in the app from map data. The entrance needs a checked point: the official pins are several kilometres apart. 30 December, second round: no OpenStreetMap entrance or car park within 160 m of either pin (the nearest car park is about 770 m away). |
-| Scott Creek Conservation Park | Needs more | No arrival point checked yet | Already in the app from map data. The mine car park needs a checked point. 30 December, second round: the OpenStreetMap car park for Almanda Mine is about 230 m from the park’s pin: just outside our rule. |
+| Black Hill Conservation Park | Needs more | No arrival point checked yet | Already in the app from map data. The entrance needs a checked point: the official pins are about 560 m apart. 30 December, third round: the page is read (a 1.25 km track with views from the Maryvale Road centre; no dogs), but no car park or entrance in the map data is near its pin. Heavy rain has damaged tracks. |
+| Para Wirra Conservation Park | Needs more | No arrival point checked yet | Already in the app from map data. The entrance needs a checked point: the official pins are several kilometres apart. 30 December, second round: no OpenStreetMap entrance or car park within 160 m of either pin (the nearest car park is about 770 m away). 30 December, third round: the nearest car park in the map data is still far from the pin. The goldfields walks at its northern edge are in the app as Barossa Goldfields Trail. |
+| Scott Creek Conservation Park | Needs more | No arrival point checked yet | Already in the app from map data. The mine car park needs a checked point. 30 December, second round: the OpenStreetMap car park for Almanda Mine is about 230 m from the park’s pin: just outside our rule. 30 December, third round: no nearer car park found: about 230 m, outside our 160 m rule. |
 | Sturt Gorge Recreation Park | Needs more | No arrival point checked yet | Already in the app from map data. The street entrance needs a checked point: the official pins are about 2 km apart. |
 | Lobethal Bushland Park | **In the app data** | Trailhead car park, 25 Kenton Valley Road | Official page opened 30 December; details in the app data as `pick:lobethal-bushland`. |
 | Onkaparinga River Recreation Park, Perrys Bend | **In the app data** | Perrys Bend car park, River Road | Official page opened 30 December; details in the app data as `pick:onkaparinga-river-rp`. |
@@ -72,6 +72,22 @@ These places are **waiting for the lead to check, except those marked “In the 
 | Little Para Reservoir Reserve | Needs more | No arrival point checked yet | No OpenStreetMap entrance or car park near the pin. The page itself steers visitors from further away to Hope Valley, which is in the app: keep this one for people who live close by. |
 | Glenelg Air Raid Shelter | Needs more | No arrival point checked yet | Open two hours a month: only worth offering once the app can suggest places by date. |
 | Semaphore Jetty | Needs more | No arrival point checked yet | Whether the whole jetty is open is not confirmed: the council site (www.cityofpae.sa.gov.au) answers with a robot check. Semaphore Beach in the app says so. |
+| Talisker Conservation Park and mine ruins | Needs more | No arrival point checked yet | CLOSED. The app no longer suggests it. Read both pages again before that changes. |
+| Deep Creek National Park | Needs more | No arrival point checked yet | MOSTLY CLOSED. The app no longer suggests its lookouts, waterfall or beaches. The list of what is shut is not on the page that opens. |
+| Kyeema Conservation Park | Needs more | No arrival point checked yet | The car park is on Woodgate Hill Road about 3 km from Brookman Road, but it is not in the map data, so we have no exact point. |
+| Mylor Conservation Park | Needs more | No arrival point checked yet | The page has no parking or walk details. |
+| Montacute Conservation Park | Needs more | No arrival point checked yet | The nearest gate in the map data is about 200 m from the pin, and the page lists no walks. |
+| Warren Conservation Park | Needs more | No arrival point checked yet | No car park or entrance in the map data within 160 m of the official pin. |
+| Kaiserstuhl Conservation Park | Needs more | No arrival point checked yet | No car park or entrance in the map data within 160 m of the official pin. |
+| Mount Billy Conservation Park | Needs more | No arrival point checked yet | No gate in the map data within 160 m of the official pin. |
+| Uleybury Native Wildlife Sanctuary | Needs more | No arrival point checked yet | Not somewhere to send anyone without a booking, and prices are not on the page. |
+| Prospect Hill Historical Museum | Needs more | No arrival point checked yet | Open three hours a week: only worth offering once the app can suggest places by date. |
+| Witton Bluff Base Trail | Needs more | No arrival point checked yet | The official pin is in a shopping street, not at either end of the path. |
+| Nakurami Kondoli Whale Lookout, Kings Beach | Needs more | No arrival point checked yet | The car park in the map data is 169 m from the pin and the lookout 212 m: just outside our 160 m rule. |
+| Fishery Beach | Needs more | No arrival point checked yet | No car park in the map data near the pin, and it is close to the area closed after fire. Confirm the road is open first. |
+| Inman River Trail, Kent Reserve | Needs more | No arrival point checked yet | The page doesn’t say whether 8 km is one way or return, or how long to allow. |
+| Marion Coastal Walkway | Needs more | No arrival point checked yet | The nearest car park in the map data is about 200 m from the pin. |
+| Angove Conservation Park | Needs more | No arrival point checked yet | No walks, parking or facilities on the page; the nearest car park in the map data is about 235 m away. |
 
 ## New South Wales gaps
 
@@ -159,7 +175,7 @@ Settled, waiting for the lead to fix:
 
 - **Adelaide Hills:** The Cedars (one more map record) and Mount George (car park pin) are closest. Neither Laratinga nor Mount Barker Summit has a usable photo yet. Beerenberg only needs an open map point; Stirling Market and the Mount Barker market need one too.
 - **New South Wales:** our picks are mostly waterfalls, lookouts and national parks. Barrenjoey, West Head, Mount Annan and Carriageworks help around Sydney, but there is no plant-based café or op shop there yet, and nothing in the far west.
-- **Nantucket:** 12 places are now in the app. Sankaty Head and Squam still need their owners’ pages.
+- **Nantucket:** 15 places are now in the app. Sankaty Head and Squam still need their owners’ pages.
 - **Marrakech:** covered in and near the city since tonight. Ouzoud Falls and the Ourika garden still need a car park.
 - **Cairo:** well covered, but the pyramids must wait for a pin on the new visitor centre: a pin on the pyramids leads to the closed gate.
 
@@ -190,4 +206,4 @@ Exact names, best first. "Seen blocked" means a request from here was refused; t
 | `www.jardinmajorelle.com` | Closing time | Not tested |
 | `azharpark.com` | Hours and prices | Not tested |
 
-These give facts, not map points. The missing pins need an open map: `nominatim.openstreetmap.org` (seen blocked) would help most.
+These give facts, not map points. The missing pins need an open map: `nominatim.openstreetmap.org` is now allowed (one small lookup a second at most).

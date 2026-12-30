@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Camera, CameraRef, Layer, Map, Marker } from '@maplibre/maplibre-react-native';
 import React, { forwardRef, memo, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react';
-import { AccessibilityInfo, Image, View } from 'react-native';
+import { Image, View } from 'react-native';
 import { LonLat, simplify } from '../core/geo';
 import { Item, MODE_INFO, Mode, Timeline, playedOf, splitAtDateLine, travelOf } from '../core/tripStory';
 import { spriteOf } from '../core/vehicleMarkers';
@@ -12,17 +12,7 @@ import { useTheme } from '../theme';
 import { MapSource } from './MapSource';
 import { T } from './ui';
 
-/** The phone's "reduce motion" setting. */
-export function useReduceMotion(): boolean {
-  const [on, setOn] = useState(false);
-  useEffect(() => {
-    let live = true;
-    AccessibilityInfo.isReduceMotionEnabled().then((v) => { if (live) setOn(v); }).catch(() => {});
-    const sub = AccessibilityInfo.addEventListener('reduceMotionChanged', setOn);
-    return () => { live = false; sub.remove(); };
-  }, []);
-  return on;
-}
+export { useReduceMotion } from '../services/reduceMotion';
 
 /** The line's colour: rides on rails and water have their own. */
 export const lineColor = (mode: Mode, role: 'driver' | 'passenger'): string => (mode === 'train' ? '#6A4C93' : mode === 'ferry' ? '#1D8A99' : TRAVEL_COLOR[travelOf(mode, role)]);

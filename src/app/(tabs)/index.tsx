@@ -550,6 +550,7 @@ export default function ExploreScreen() {
             <IconButton icon="people" label="See everyone" color={t.primary} onPress={seeEveryone} />
           ) : null}
           {panel.kind === 'place' ? null : <IconButton
+            testID="map-follow"
             icon={follow ? 'navigate' : 'navigate-outline'}
             label="Follow my location"
             color={follow ? t.primary : t.text}
@@ -590,7 +591,7 @@ export default function ExploreScreen() {
         ) : panel.kind === 'destination' || panel.kind === 'route' ? (
           // going somewhere: the trip there can still be recorded from here
           <View style={{ backgroundColor: t.card, marginTop: -10, paddingHorizontal: 20, paddingBottom: 16 }}>
-            <Button title="Start adventure" icon="play" kind="secondary" onPress={(e?: any) => openStart(touchWait(e))} />
+            <Button testID="map-start" title="Start adventure" icon="play" kind="secondary" onPress={(e?: any) => openStart(touchWait(e))} />
           </View>
         ) : null}
       </View> : null}
@@ -806,7 +807,7 @@ function MapPanel({ bare, onWatch, wander, zoomedOut, km, small, nearby, showDis
     : km == null ? 'Finding your roads…' : km > 0 ? `${fmtKm(km)} of roads are yours. Go light up more.` : 'Every road you take lights up here.';
   const actions = (
     <Row gap={10}>
-      <Button title="Start adventure" icon="play" kind="paper" size="lg" onPress={onStart} style={{ flex: 1, paddingHorizontal: 12 }} />
+      <Button testID="map-start" title="Start adventure" icon="play" kind="paper" size="lg" onPress={onStart} style={{ flex: 1, paddingHorizontal: 12 }} />
       <SquareButton icon="ellipsis-horizontal" label="More ways to explore" kind="paper" onPress={onMore} />
     </Row>
   );
@@ -969,8 +970,8 @@ function RecordingBar({ recording, distance, locked, lastFixAt, onPause, onResum
           {!locked ? <Button title={walk ? 'Discard this walk' : 'Discard this drive'} kind="ghost" size="sm" onPress={() => setAsk('discard')} /> : null}
           <T variant="h2" center>{walk ? 'Finish this walk?' : 'Finish this drive?'}</T>
           <Row>
-            <Button title="Not yet" size="xl" kind="secondary" style={{ flex: 1 }} onPress={() => setAsk('no')} />
-            <Button title={walk ? 'Save walk' : 'Save drive'} icon="checkmark" size="xl" style={{ flex: 1 }} color={t.record} onPress={save} />
+            <Button testID="rec-not-yet" title="Not yet" size="xl" kind="secondary" style={{ flex: 1 }} onPress={() => setAsk('no')} />
+            <Button testID={walk ? 'rec-save-walk' : 'rec-save-drive'} title={walk ? 'Save walk' : 'Save drive'} icon="checkmark" size="xl" style={{ flex: 1 }} color={t.record} onPress={save} />
           </Row>
         </View>
       ) : ask === 'discard' ? (
@@ -992,7 +993,7 @@ function RecordingBar({ recording, distance, locked, lastFixAt, onPause, onResum
           <T variant="small" center>That didn’t save, so it’s still recording and nothing is lost. If your phone’s storage is full, free some space, then try again.</T>
           <Row>
             <Button title="Keep recording" kind="secondary" size="lg" style={{ flex: 1 }} onPress={() => setAsk('no')} />
-            <Button title="Try again" size="lg" style={{ flex: 1 }} color={t.record} onPress={save} />
+            <Button testID="rec-try-again" title="Try again" size="lg" style={{ flex: 1 }} color={t.record} onPress={save} />
           </Row>
         </View>
       ) : (
@@ -1002,7 +1003,7 @@ function RecordingBar({ recording, distance, locked, lastFixAt, onPause, onResum
           ) : (
             <Button title="Pause" icon="pause" size="xl" kind="secondary" style={{ flex: 1 }} onPress={onPause} />
           )}
-          <Button title="Finish" icon="flag" size="xl" style={{ flex: 1 }} color={t.record} onPress={() => setAsk('finish')} />
+          <Button testID="rec-finish" title="Finish" icon="flag" size="xl" style={{ flex: 1 }} color={t.record} onPress={() => setAsk('finish')} />
         </Row>
       )}
     </View>

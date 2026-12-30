@@ -2,14 +2,19 @@ import { samePlace } from '../../core/canonical';
 import { haversine } from '../../core/geo';
 import { placeNotes } from '../../core/places';
 import { asPlace, catalogue, catalogueEntryFor, inSeason, visitNote } from '../catalogue';
+import { SCENIC_DRIVES } from '../../data/scenicDrives';
+import { closureFor } from '../closures';
+import { asCuratedPlace, curatedDestinations } from '../curation';
 import { gemsNear } from '../gemFinder';
+import { scenicPlaces } from '../outings';
 import { verdictFor } from '../recommend';
+import { editorialPool } from '../spotlight';
 
 const checked = () => catalogue().places.filter((p) => p.evidence.pick?.page);
 
 test('places read on their official page carry their visiting details', () => {
   const list = checked();
-  expect(list.length).toBeGreaterThanOrEqual(120);
+  expect(list.length).toBeGreaterThanOrEqual(200);
   for (const p of list) {
     expect(p.evidence.pick!.page).toMatch(/^https:\/\//);
     expect(visitNote(p)).toBeTruthy();
@@ -22,7 +27,7 @@ test('the springs always say not to touch the water', () => {
 });
 
 test('a place nobody has read up on says nothing extra', () => {
-  expect(visitNote(catalogueEntryFor({ id: 'pick:aldinga-scrub' })!)).toBeNull();
+  expect(visitNote(catalogueEntryFor({ id: 'osm:r1345513' })!)).toBeNull();
 });
 
 test('a walk on the official page counts in the time for the outing', async () => {
@@ -107,5 +112,41 @@ test('checked parks lead you to an entrance, not to the middle of the park', () 
     const e = catalogueEntryFor({ id: `pick:${id}` })!;
     expect({ id, map: e.id.startsWith('osm:'), tier: e.tier === 'candidate' }).toEqual({ id, map: true, tier: false }); // read on its page, so not map-only
     expect(haversine(e.arrival!.lonlat, e.lonlat)).toBeGreaterThan(300);
+  }
+});
+
+test('places shut after bushfire are never suggested, and say so', async () => {
+  const talisker = asCuratedPlace(curatedDestinations().find((e) => e.id === 'talisker-cp')!);
+  expect(verdictFor(talisker)).toBe('unverified');
+  for (const id of ['osm:r582119', 'osm:w269000628', 'osm:n318129209', 'osm:n6334574173', 'osm:n9287141417', 'osm:n9287141418', 'osm:w269743541']) {
+    const e = catalogueEntryFor({ id })!;
+    expect({ id, v: verdictFor(asPlace(e)) }).toEqual({ id, v: 'unverified' });
+    expect(visitNote(e)).toMatch(/closed/i);
+  }
+  // places in the park that only the live map knows are covered too; its neighbours are not
+  expect(closureFor({ id: 'osm:n1', name: 'Cobbler Hill', lonlat: [138.19, -35.63] })?.id).toBe('deep-creek-np');
+  expect(closureFor({ id: 'osm:n2', name: 'Stringybark Campground', lonlat: [138.25, -35.62] })).toBeNull();
+  expect(closureFor(catalogueEntryFor({ id: 'pick:tunkalilla-beach' })!)).toBeNull();
+  const { gems, longer } = await gemsNear([138.2400, -35.5700], 180, { ids: new Set(), visited: [] }, '4wd');
+  expect(gems.length).toBeGreaterThan(3);
+  for (const g of [...gems, ...longer]) expect({ name: g.place.name, shut: closureFor(g.place) }).toEqual({ name: g.place.name, shut: null });
+  expect(editorialPool().filter((c) => /talisker|deep creek/i.test(c.place.name ?? ''))).toEqual([]);
+});
+
+test('a beach at the end of a steep dirt road is for four-wheel drives in the finder, with the reason written out', async () => {
+  const near: [number, number] = [138.3300, -35.5800], none = { ids: new Set<string>(), visited: [] };
+  const names = async (v: '2wd' | '4wd') => { const r = await gemsNear(near, 180, none, v); return [...r.gems, ...r.longer].map((g) => g.place.name); };
+  expect(await names('2wd')).not.toContain('Tunkalilla Beach');
+  expect(visitNote(catalogueEntryFor({ id: 'pick:tunkalilla-beach' })!)).toMatch(/unsealed and very steep.*only in dry weather/s);
+});
+
+test('unsealed drives say so, say they are not driven yet, and stay out of everyday-car plans', () => {
+  const list = SCENIC_DRIVES.filter((d) => d.unsealed);
+  expect(list.length).toBeGreaterThanOrEqual(6);
+  for (const d of list) {
+    expect(d.check).toMatch(/unsealed|boggy/i);
+    expect(d.check).toMatch(/Not yet driven with the app\.$/);
+    expect(d.source?.url).toMatch(/^https:/);
+    expect(scenicPlaces().find((p) => p.id === d.id)!.route!.sealed).toBe(false);
   }
 });

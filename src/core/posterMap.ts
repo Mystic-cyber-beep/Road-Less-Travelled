@@ -41,7 +41,7 @@ export const LOOKS: readonly Look[] = [
   },
   {
     id: 'dark', name: 'After dark', blurb: 'Night forest with glowing roads', night: true,
-    land: '#14332B', urban: '#193C33', wood: '#0F2A24', park: '#103028', sand: '#1F4238', building: '#214A3F', sea: '#082C40',
+    land: '#14332B', urban: '#193C33', wood: '#0F2A24', park: '#103028', sand: '#1F4238', building: '#214A3F', sea: '#0E4F6E',
     minor: '#2F5B4E', major: '#4E7F6F', motorway: '#6A9C89', rail: '#0A211B', border: '#6F9384',
     text: '#EAF4E6', halo: '#0A1F19', waterText: '#8FC4CF', edge: '#04120F', toExplore: '#6FA18E',
     sky: ['#03121A', '#0F2F2C', '#4B8A72'], sun: '#F6EBC8', skyText: '#F1F6EA',

@@ -2,7 +2,7 @@
 appId: app.roadlesstravelled
 ---
 - launchApp
-- extendedWaitUntil: { visible: 'Open my map', timeout: 90000 }
+- extendedWaitUntil: { visible: { id: 'home-map' }, timeout: 90000 }
 - runFlow: ../warm-up.yaml
 - waitForAnimationToEnd: { timeout: 15000 }
 - runFlow: { file: ../store/clean.yaml, env: { SHOT: P1-home } }
@@ -28,7 +28,7 @@ appId: app.roadlesstravelled
 - runFlow: { file: ../store/clean.yaml, env: { SHOT: P7-passport-stamps } }
 # the map: coloured roads, then the ones never driven
 - runFlow: { file: ../go.yaml, env: { LINK: 'roadlesstravelled:///' } }
-- tapOn: { text: 'Open my map', optional: true }
+- tapOn: { id: 'home-map', optional: true }
 - waitForAnimationToEnd: { timeout: 15000 }
 - tapOn: { text: 'Make the card smaller', optional: true }
 - waitForAnimationToEnd: { timeout: 15000 }
