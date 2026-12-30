@@ -9,7 +9,7 @@ import { Purpose, isPurpose } from '../core/purpose';
 import { LegPart, Media, Mode, Spot, StoryLeg, StoryStop, TrackPoint, findStops, goodPoints, isMode, notKept, recordedMode, takenFrom } from '../core/tripStory';
 import { dayAt, dayLabel, isZone, phoneZone, toUtc } from '../core/tripTime';
 import { deviceLocale } from '../core/units';
-import { getDb, inTransaction, uuid } from '../data/db';
+import { getDb, getDbBeside, inTransaction, uuid } from '../data/db';
 import { bumpData, store, toast, useApp } from '../state/store';
 import { canPlayVideos, clipStill } from './videoPlayer';
 
@@ -45,7 +45,7 @@ const SCHEMA = `
 let schema: Promise<void> | null = null;
 async function db() {
   const d = await getDb();
-  if (!schema) schema = d.execAsync(SCHEMA).catch((e) => { schema = null; throw e; });
+  if (!schema) schema = (await getDbBeside()).execAsync(SCHEMA).catch((e) => { schema = null; throw e; });
   await schema;
   return d;
 }

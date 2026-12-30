@@ -2,7 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Linking, Pressable, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { PAPER } from '../core/bigType';
@@ -13,6 +13,7 @@ import { useTheme } from '../theme';
 import { BrandLockup } from './brand';
 import { usePanelBottom } from './tabBar';
 import { Avatar, Button, T } from './ui';
+import { trace } from '../services/trace';
 
 const WHITE = '#FFFFFF';
 /** The place in a featured photo, for its page and for the way there. */
@@ -33,6 +34,7 @@ export function AdventureHome({ photo, autoLine, onOpenMap, onPlace }: {
   const insets = useSafeAreaInsets();
   const { width, height } = useWindowDimensions();
   const h = height - bottom;
+  useEffect(() => { trace('home-shown'); }, []);
   const [wordsH, setWordsH] = useState(220);
   const place = photo ? spotlightPlace(photo) : null;
   const member = photo?.kind === 'member', by = photo ? (member ? photo.sharedBy ?? photo.author : photo.author) : '';
