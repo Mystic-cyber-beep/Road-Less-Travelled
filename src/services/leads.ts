@@ -59,8 +59,9 @@ async function taste(xs: Lead[]): Promise<Taste> {
 
 /** Today's Feed: places and people's posts, in an order that stays put until tomorrow or a pull to refresh. Null for the moment it takes to read this phone. */
 export function useToday({ on, here, turn, liked, pins, real, moved }: { on: boolean; here: LonLat | null | undefined; /** goes up with each pull to refresh */ turn: number; liked: Set<string>; pins: PinsState; /** approved posts by real people */ real: Lead[]; /** has the person started scrolling? then nothing more is slipped in */ moved: { current: boolean } }): Lead[] | null {
-  const day = dayNumber(), v = useApp((s) => s.dataVersion), [order, setOrder] = useState<Lead[] | null>(null), ready = on && here !== undefined;
+  const day = dayNumber(), v = useApp((s) => s.dataVersion), members = useApp((s) => s.members.map((m) => m.userId).join()), [order, setOrder] = useState<Lead[] | null>(null), shown = useRef(order), ready = on && here !== undefined;
   const all = useMemo(() => (ready ? leads(here!, liked, pins) : []), [ready, here, liked, pins]), now = useRef({ all, real }), kept = useRef<{ key: string; t: Taste } | null>(null); now.current = { all, real };
+  shown.current = order;
   const realKey = real.map((x) => x.key).join();
   useEffect(() => {
     if (!ready) return;
@@ -74,11 +75,17 @@ export function useToday({ on, here, turn, liked, pins, real, moved }: { on: boo
       if (live) setOrder(withPeople<Lead>(places, people, Date.now()).map((x, lead) => ({ ...x, lead })));
     };
     make().catch(() => {});
-    askFamily().then((news) => { if (live && news && !moved.current) make().catch(() => {}); });
+    askFamily().then(() => {
+      if (!live) return;
+      const theirs = familyPosts(here!).map((x) => x.key), up = (shown.current ?? []).filter((x) => x.who?.kind === 'family').map((x) => x.key);
+      // something they stopped sharing goes at once; something new is only slipped in before anybody has started looking
+      if (up.some((k) => !theirs.includes(k))) setOrder((o) => o && o.filter((x) => x.who?.kind !== 'family' || theirs.includes(x.key)));
+      if (!moved.current && theirs.slice(0, 4).some((k) => !up.includes(k))) make().catch(() => {});
+    });
     return () => { live = false; };
   // a new photo of your own shows at once; saving or liking moves nothing
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ready, here, turn, day, v, realKey]);
+  }, [ready, here, turn, day, v, realKey, members]);
   return useMemo(() => (order ? order.map((o) => { const x = all.find((y) => y.key === o.key) ?? real.find((y) => y.key === o.key); return { ...o, liked: x?.liked ?? liked.has(o.key), pinned: x?.pinned ?? boardsWith(o.pin, pins).length > 0 }; }) : null), [order, all, real, liked, pins]);
 }
 const where = (x: Lead): LonLat => x.pin.place.lonlat as LonLat;
