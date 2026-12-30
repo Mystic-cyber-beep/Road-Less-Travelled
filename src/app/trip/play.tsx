@@ -232,15 +232,21 @@ function Player({ id, tl, name, demo, outing, work, onWork }: { id: string; tl: 
             <IconButton icon="close" label="Close" size={52} bg={t.cardAlt} onPress={() => setList(false)} />
           </Row>
           <ScrollView contentContainerStyle={{ padding: 16, gap: 8, paddingBottom: insets.bottom + 24 }}>
-            {tl.chapters.filter((c) => !(oneDay && c.kind === 'day')).map((c, i) => (
-              <Pressable key={i} onPress={() => { setList(false); jumpTo(c.kind === 'stop' ? openStop(tl, c.stopIndex!) : seek(tl, c.at)); }} accessibilityRole="button"
-                style={({ pressed }) => ({ minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingVertical: 8, marginLeft: c.kind === 'stop' ? 24 : 0, // under its day or journey
-                   borderRadius: radius.md, backgroundColor: c.kind === 'stop' ? t.card : t.cardAlt, borderWidth: 1, borderColor: t.border, opacity: pressed ? 0.8 : 1 })}>
-                <Ionicons name={(c.kind === 'day' ? 'sunny-outline' : c.kind === 'leg' ? MODE_INFO[legOf(c)?.mode ?? 'car'].icon : 'location-outline') as any} size={22} color={t.primary} />
-                <View style={{ flex: 1 }}><T style={{ fontWeight: '800' }}>{c.kind === 'day' && !dayName ? dayLabel(c.day!, deviceLocale()) : c.label}</T>
-                  {c.kind === 'leg' ? <T variant="small">{[legOf(c)?.start != null ? clockAt(legOf(c)!.start!, legOf(c)!.startTz) : '', legOf(c)?.meters ? fmtKm(legOf(c)!.meters) : '', legOf(c)?.work ? 'Work' : ''].filter(Boolean).join(' · ')}</T> : c.kind === 'day' ? !dayName ? null : <T variant="small">{dayLabel(c.day!, deviceLocale())}</T> : c.stopIndex != null && tl.stops[c.stopIndex].stop.media.length ? <T variant="small">{`${tl.stops[c.stopIndex].stop.media.length} photo${tl.stops[c.stopIndex].stop.media.length === 1 ? '' : 's'}`}</T> : null}</View>
-              </Pressable>
-            ))}
+            {tl.chapters.filter((c) => !(oneDay && c.kind === 'day')).map((c, i) => {
+              const l = c.kind === 'leg' ? legOf(c) : null, pics = c.kind === 'stop' && c.stopIndex != null ? tl.stops[c.stopIndex].stop.media.length : 0;
+              const title = c.kind === 'day' && !dayName ? dayLabel(c.day!, deviceLocale()) : c.label;
+              const more = c.kind === 'leg' ? [l?.start != null ? clockAt(l.start, l.startTz) : '', l?.meters ? fmtKm(l.meters) : '', l?.work ? 'Work' : ''].filter(Boolean).join(' · ')
+                : c.kind === 'day' ? (dayName ? dayLabel(c.day!, deviceLocale()) : '') : pics ? `${pics} photo${pics === 1 ? '' : 's'}` : '';
+              return (
+                // its own words for a screen reader: an iPhone would read the icon's symbol out too
+                <Pressable key={i} onPress={() => { setList(false); jumpTo(c.kind === 'stop' ? openStop(tl, c.stopIndex!) : seek(tl, c.at)); }} accessibilityRole="button" accessibilityLabel={[title, more].filter(Boolean).join(', ')}
+                  style={({ pressed }) => ({ minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingVertical: 8, marginLeft: c.kind === 'stop' ? 24 : 0, // under its day or journey
+                    borderRadius: radius.md, backgroundColor: c.kind === 'stop' ? t.card : t.cardAlt, borderWidth: 1, borderColor: t.border, opacity: pressed ? 0.8 : 1 })}>
+                  <Ionicons name={(c.kind === 'day' ? 'sunny-outline' : c.kind === 'leg' ? MODE_INFO[l?.mode ?? 'car'].icon : 'location-outline') as any} size={22} color={t.primary} />
+                  <View style={{ flex: 1 }}><T style={{ fontWeight: '800' }}>{title}</T>{more ? <T variant="small">{more}</T> : null}</View>
+                </Pressable>
+              );
+            })}
           </ScrollView>
         </View>
       ) : null}
