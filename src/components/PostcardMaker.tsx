@@ -53,7 +53,7 @@ const mapFor = (card: TripCard | null, place: C.PostPlace | null): CardMap | nul
  * choose to post it. `feed`: they came to post, so that button is the big one.
  */
 export function PostcardMaker({ journey, feed, find, lead: first }: { journey?: string; feed?: boolean; /** the name of a place to begin with */ find?: string; lead?: 'photo' | 'map' }) {
-  const t = useTheme(), insets = useSafeAreaInsets(), { width, height } = useWindowDimensions(), sky = useLook(), still = useReduceMotion(), look = stampLook(useApp((s) => s.palette), t.dark);
+  const t = useTheme(), insets = useSafeAreaInsets(), { width, height } = useWindowDimensions(), sky = useLook(), still = useReduceMotion(), look = stampLook(useApp((s) => s.palette));
   const { s: community, actor } = useCommunity(), who = actor === 'moderator' ? 'explorer-a' : actor;
   const [step, setStep] = useState<Step>(journey ? 'card' : 'start'), [card, setCard] = useState<TripCard | null>(null), [ready, setReady] = useState(!journey);
   const [photos, setPhotos] = useState<CardPhoto[]>([]), [place, setPlace] = useState<C.PostPlace | null>(null), [address, setAddress] = useState<PlaceAddress | undefined>();
@@ -225,7 +225,7 @@ const asPost = (s: TripCard['stops'][number]): C.PostPlace => ({ id: s.id, name:
 
 /** Before there is a card: the trips that already have one waiting, and a photo. */
 function Start({ onTrip, onPhoto, top }: { onTrip: (id: string) => void; onPhoto: () => void; top: ReactNode }) {
-  const t = useTheme(), insets = useSafeAreaInsets(), sky = useLook(), look = stampLook(useApp((s) => s.palette), t.dark), [cards, setCards] = useState<{ c: TripCard; photos: CardPhoto[] }[] | null>(null);
+  const t = useTheme(), insets = useSafeAreaInsets(), sky = useLook(), look = stampLook(useApp((s) => s.palette)), [cards, setCards] = useState<{ c: TripCard; photos: CardPhoto[] }[] | null>(null);
   useEffect(() => {
     let on = true;
     (async () => {
