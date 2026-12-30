@@ -28,6 +28,10 @@ import { getSquares, squaresDate, squaresOn } from './roadSquares';
 const DE = 'https://overpass-api.de/api/interpreter', COFFEE = 'https://overpass.private.coffee/api/interpreter';
 export const OVERPASS_ENDPOINTS = STORE ? [COFFEE, DE] : [DE, COFFEE];
 
+/** Walkthrough builds only: a made-up road server on the computer the phone is plugged into, which can be slow, answer with far too much, or not at all. */
+const PRACTICE = 'http://localhost:8788/roads';
+export function usePracticeRoads() { if (process.env.EXPO_PUBLIC_SAMPLE_DATA === '1') OVERPASS_ENDPOINTS.splice(0, 2, PRACTICE); }
+
 const STALE_MS = 120 * 24 * 3600 * 1000;
 export const USER_AGENT = 'RoadLessTravelled/1.0';
 
