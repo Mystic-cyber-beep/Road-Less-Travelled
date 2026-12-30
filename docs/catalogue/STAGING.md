@@ -87,11 +87,10 @@ Already in the app, so not staged: Kiama Blowhole, Fitzroy Falls, Cape Byron Lig
 
 ## Wrong points found in our own data
 
-Not changed here, because the lead owns these files.
+Corrected on 30 December: Mount Barker Summit (about 4 km out) and Laratinga Wetlands (1.6 km) in the waiting list, and Mount Lofty Summit (about 430 m) in the app's own list.
 
-- **Mount Barker Summit** in `curation-pending.json` is pinned in the town, about 4 km west of the summit.
-- **Laratinga Wetlands** in `curation-pending.json` is pinned about 1.6 km from the wetlands.
-- **Mount Lofty Summit** in `curatedPlaces.json` is about 430 m south of the summit, so its photo may not match reliably.
+Still open:
+
 - **Windy Point Lookout** in `curatedPlaces.json` is about 2.4 km east of the map record in our own catalogue. No outside source settled which is right; the address is 339 Belair Road.
 
 ## Biggest gaps for our testers
