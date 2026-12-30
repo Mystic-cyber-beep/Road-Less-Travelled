@@ -25,7 +25,7 @@ Google allows **one feature** to be declared, shown working from the background 
 "Road Less Travelled collects location data to record your drives and walks and colour in those roads, even when the app
 is closed or not in use…"
 
-**Video 1 (Kara, on a real phone, unlisted link, no real trips or home in view):** Profile › Automatic recording › turn
+**Video 1 (Kara, on a real phone, unlisted link, no real trips or home in view):** Profile › Recording › Automatic recording › turn
 it on › the app's explanation › the phone's own question › "Ready for your next drive" › leave the app › the recording
 notification.
 

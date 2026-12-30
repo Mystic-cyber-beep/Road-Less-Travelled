@@ -76,9 +76,10 @@ export default function PinsScreen({ asTab }: { asTab?: boolean } = {}) {
   const line = !n ? 'Everywhere you want to go' : been ? `${placesWord(n)}, ${been} you’ve been to` : `${placesWord(n)} to go`;
   const add = <SquareButton icon="add" label="Add a place or a board" onPress={() => setSheet('add')} />;
 
+  const sorts = n > 3; // with only a few there is nothing to sort, and the button would only cover them
   return (
     <View style={{ flex: 1, backgroundColor: t.bg }}>
-      <ScrollView onScroll={more} scrollEventThrottle={100} contentContainerStyle={{ paddingBottom: (asTab ? clear : 48) + (n && look === 'places' ? 72 : 0) }}>
+      <ScrollView onScroll={more} scrollEventThrottle={100} contentContainerStyle={{ paddingBottom: (asTab ? clear : 48) + (sorts && look === 'places' ? 72 : 0) }}>
         {asTab ? <ScreenHeader plain title="My Pins" subtitle={line} right={add} /> : (
           <Row style={{ paddingHorizontal: 16, paddingTop: 12, justifyContent: 'space-between' }}><T style={{ fontWeight: '700', flex: 1 }}>{line}</T><SquareButton icon="add" label="Add a place or a board" onPress={() => setSheet('add')} /></Row>
         )}
@@ -111,7 +112,7 @@ export default function PinsScreen({ asTab }: { asTab?: boolean } = {}) {
 
       {asTab ? <StatusShield plain /> : null}
       {/* always within reach over the wall, which goes on under it */}
-      {n && look === 'places' ? (
+      {sorts && look === 'places' ? (
         <View pointerEvents="box-none" style={{ position: 'absolute', left: 16, right: 16, bottom: (asTab ? clear : 32) - 2, alignItems: 'center' }}>
           <Button title={near ? 'Show newest' : 'Near me now'} icon={near ? 'time-outline' : 'locate'} kind={near ? 'paper' : 'cta'} loading={finding} onPress={nearMe} style={[{ borderRadius: 28, paddingHorizontal: 22 }, cardShadow(t)]} />
         </View>

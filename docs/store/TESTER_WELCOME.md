@@ -36,13 +36,13 @@ Four short lines are plenty:
 - Say "near home" or "on a country road", not the street or suburb. "About 2 km short" is enough for a wrong distance.
 - Don't send map screenshots, trip names, exported files or a work report. If a picture helps, choose a screen without a map.
 - Leave out other people's names.
-- If we need more, open Profile › Reliable recording › Show problem report. Read it first, and send it only if you're happy to.
+- If we need more, open Profile › Recording › Reliable recording › Show problem report. Read it first, and send it only if you're happy to.
 
 **Send it to:** **KARA: a public support email or a private message. One person at a time, not a group chat.**
 **Expect a reply:** **KARA: for example, within two days.**
 
 ## Stopping
-You can stop at any time and you don't need a reason. To delete everything, use Profile › Privacy & your data before
+You can stop at any time and you don't need a reason. To delete everything, use Profile › Privacy and backup › Privacy and your data before
 you uninstall. If something feels unsafe, stop using it and tell us.
 
 ---

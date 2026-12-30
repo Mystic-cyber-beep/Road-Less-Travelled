@@ -188,8 +188,8 @@ export function liveProblem(e: any): string {
   if (LIVE_PILOT && /live_adults_only/.test(m)) return 'Only the people testing live sharing can use it just now.';
   if (/live_adults_only/.test(m)) return 'Live sharing is only for people 18 or over for now.';
   if (/live_wrong_sign_in/.test(m)) return 'That test name or password isn’t right.';
-  if (LIVE_TEST && /live_signed_out|permission denied|JWT/.test(m)) return 'Sign in to the live test first (Profile → Share live).';
-  if (/live_signed_out/.test(m)) return 'Sign in first (Profile → Account & backup).';
+  if (LIVE_TEST && /live_signed_out|permission denied|JWT/.test(m)) return 'Sign in to the live test first (Profile → Family and sharing → Share live).';
+  if (/live_signed_out/.test(m)) return 'Sign in first (Profile → Privacy and backup).';
   if (/live_off/.test(m)) return 'Live sharing isn’t switched on yet.';
   return 'No answer. Check your reception and try again.';
 }
