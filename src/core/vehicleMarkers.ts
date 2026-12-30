@@ -32,7 +32,8 @@ export function spriteOf(m: Exclude<MarkerId, 'dot'>, heading: number | null, be
   const h = heading ?? bearing + (walks ? 135 : 45);
   const k = ((Math.round((h - bearing) / step) % count) + count) % count;
   const turn = ((((h - k * step) % 360) + 540) % 360) - 180;
-  return walks ? { n: k * 3 + stride, turn: 0 } : { n: k, turn };
+  // the walkers' pictures are listed all eight directions standing, then left foot, then right foot
+  return walks ? { n: stride * count + k, turn: 0 } : { n: k, turn };
 }
 /** How much of the trail to draw: about the same length on the screen at every zoom, in real metres. */
 export const trailMetres = (zoom: number, lat: number): number => Math.min(450, Math.max(30, (120 * 78_271.5 * Math.cos((lat * Math.PI) / 180)) / 2 ** zoom));

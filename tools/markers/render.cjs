@@ -15,6 +15,6 @@ const s = http.createServer((q, r) => { const f = path.join(__dirname, path.norm
   for (const k of ids) fs.writeFileSync(path.join(dir, `${k}@3x.png`), Buffer.from(out[k].split(',')[1], 'base64'));
   const row = (n) => `  ${JSON.stringify(n)}: [${ids.filter((k) => k.replace(/-\d+(-\d)?$/, '') === n && k !== 'steps').map((k) => `require('../../assets/markers/${k}.png')`).join(', ')}],`;
   const names = [...new Set(ids.filter((k) => k !== 'steps').map((k) => k.replace(/-\d+(-\d)?$/, '')))];
-  fs.writeFileSync(path.join(repo, 'src/data/markerArt.ts'), `/** Made by tools/markers/render.cjs. Vehicles: 16 headings clockwise from up. Walkers: 8 headings, each standing, left foot, right foot (by heading, then foot). */\nexport const ART: Record<string, number[]> = {\n${names.map(row).join('\n')}\n};\nexport const STEPS: number = require('../../assets/markers/steps.png');\n`);
+  fs.writeFileSync(path.join(repo, 'src/data/markerArt.ts'), `/** Made by tools/markers/render.cjs. Vehicles: 16 headings clockwise from up. Walkers: 8 headings standing, then the 8 with the left foot, then the 8 with the right foot. */\nexport const ART: Record<string, number[]> = {\n${names.map(row).join('\n')}\n};\nexport const STEPS: number = require('../../assets/markers/steps.png');\n`);
   await b.close(); s.close(); console.log(ids.length, 'pictures');
 });

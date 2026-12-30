@@ -108,15 +108,22 @@ describe('the personal marker', () => {
     expect(m.moving).toBe(true);
     expect(m.heading).toBeGreaterThan(85); expect(m.heading).toBeLessThan(95);
   });
+  /** a marker's picture files in the order the app has them */
+  const names = (m: string): string[] => { const src: string = require('fs').readFileSync(require('path').join(__dirname, '../../data/markerArt.ts'), 'utf8'); return [...src.split('\n').find((l) => l.includes(`"${m}": [`))!.matchAll(/markers\/([^']+)'/g)].map((x) => x[1]); };
   test('the miniature faces the way you go on the screen, however the map is turned', () => {
     for (const bearing of [0, 37, 180, 300]) for (let h = 0; h < 360; h += 7) {
       const v = spriteOf('convertible', h, bearing);
       expect(v.n).toBeGreaterThanOrEqual(0); expect(v.n).toBeLessThan(16);
       expect(((v.n * 22.5 + v.turn - h) % 360 + 360) % 360).toBeCloseTo(0, 5); // picture + turn = the real direction
       const onScreen = ((v.n * 22.5 - (h - bearing)) % 360 + 540) % 360 - 180;
+      expect(names('convertible')[v.n]).toBe(`convertible-${v.n}.png`);
       expect(Math.abs(onScreen)).toBeLessThanOrEqual(11.26); // and the slant drawn is the one seen
       const w = spriteOf('walkhat', h, bearing, 2);
-      expect(w.turn).toBe(0); expect(w.n % 3).toBe(2); expect(w.n).toBeLessThan(24); // people never lean over
+      expect(w.turn).toBe(0); // people never lean over
+      // the very picture shown, by its file name (walkhat-<direction>-<foot>): facing the way they go, on the right foot
+      const [, k, foot] = /walkhat-(\d)-(\d)\.png/.exec(names('walkhat')[w.n])!.map(Number);
+      expect(foot).toBe(2);
+      expect(Math.abs(((k * 45 - (h - bearing)) % 360 + 540) % 360 - 180)).toBeLessThanOrEqual(22.51);
     }
     expect(spriteOf('car', null, 90).n).toBe(2); // no direction yet: the same friendly angle on any map
   });
