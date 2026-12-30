@@ -81,7 +81,7 @@ test('playgrounds, short paths and seats near home are found in an hour, with wh
 test('checked parks lead you to an entrance, not to the middle of the park', () => {
   for (const id of ['morialta-cp', 'cobbler-creek-rp', 'anstey-hill-rp', 'brownhill-creek-rp', 'onkaparinga-river-rp', 'lobethal-bushland']) {
     const e = catalogueEntryFor({ id: `pick:${id}` })!;
-    expect({ id, map: e.id.startsWith('osm:') }).toEqual({ id, map: true });
+    expect({ id, map: e.id.startsWith('osm:'), tier: e.tier === 'candidate' }).toEqual({ id, map: true, tier: false }); // read on its page, so not map-only
     expect(haversine(e.arrival!.lonlat, e.lonlat)).toBeGreaterThan(300);
   }
 });
