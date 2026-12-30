@@ -1,4 +1,4 @@
-import { CAMERA, CAR, Turn, calmAt, calmPlace, easedRate, nearWay, paceNow, turnTo } from '../calm';
+import { CAMERA, CAR, Turn, calmAt, calmPlace, easedRate, glidePlace, nearWay, paceNow, turnTo } from '../calm';
 import { GLIDE, Moving, TICK, calmCam, onScreen, pathOf, placeAt, runAt, MoveItem } from '../chase';
 import { haversine } from '../geo';
 import { Speed, StoryLeg, StoryStop, TrackPoint, advance, buildTimeline, resume, seek } from '../tripStory';
@@ -25,10 +25,10 @@ function watch(xy: XY[], speed: Speed) {
   const frames: number[][] = [], steps: { cam: Moving; car: Turn; m: number; x: number; y: number }[] = [];
   while (s.pos < tl.total) {
     const ahead = advance(tl, s, (GLIDE) * paceNow(tl, s, speed), speed), m = runAt(p, calmAt(p, ahead.pos - item.at, speed));
-    cam = calmCam(p, m, speed, 390, cam, TICK);
+    cam = calmCam(p, m, speed, 390, cam, TICK, tl.total - s.pos < 2200 * speed);
     const way = nearWay(p, m, cam.zoom);
     car = car ? turnTo(car, way, TICK, CAR) : { deg: way ?? cam.bearing, rate: 0 };
-    steps.push({ cam, car, m, ...onScreen(cam, 600, placeAt(p, m)) });
+    steps.push({ cam, car, m, ...onScreen(cam, 600, glidePlace(p, m, cam.zoom)) });
     const to = [cam.bearing, cam.zoom, car.deg, m];
     glide = { from: now.length ? now : to, to };
     for (let t = 0; t < TICK; t += 1000 / 60) { const k = t / (GLIDE); now = glide.from.map((a, i) => a + (glide!.to[i] - a) * k); frames.push(now); }
@@ -63,7 +63,7 @@ it('turns the short way past north, and comes to rest when there is nothing to t
   let t: Turn = { deg: 350, rate: 0 };
   for (let i = 0; i < 60; i++) t = turnTo(t, 10, TICK, CAMERA);
   expect(t.deg).toBeCloseTo(370, 0); expect(Math.abs(t.rate)).toBeLessThan(0.2);
-  t = { deg: 20, rate: 8 };
+  t = { deg: 20, rate: CAMERA.most };
   for (let i = 0; i < 12; i++) t = turnTo(t, null, TICK, CAMERA);
   expect(t.rate).toBe(0); expect(t.deg).toBeLessThan(30);
 });

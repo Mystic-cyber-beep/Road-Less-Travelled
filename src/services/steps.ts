@@ -175,3 +175,15 @@ export async function endStepCount(
   // a sensor that never reported isn't "0 steps"
   return counted || null;
 }
+
+/**
+ * Steps between two moments of the walk being recorded, or null when the phone can't say. A walk that stays
+ * in a garden looks like standing still to GPS; only the steps tell them apart.
+ */
+export async function stepsBetween(journeyId: string, from: number, to: number): Promise<number | null> {
+  if (!(await stepsEnabled())) return null;
+  if (Platform.OS === 'ios') return (await pedometer()?.getStepCountAsync(new Date(from), new Date(to)).catch(() => null))?.steps ?? null;
+  if (watching !== journeyId || !seen.length) return null;
+  const by = (t: number) => [...seen].reverse().find((s) => s.t <= t)?.n ?? 0;
+  return Math.max(0, by(to) - by(from));
+}

@@ -1,4 +1,4 @@
-import { driveWords, firstLine, mixed, nameSize, needsBoat, waterBetween } from '../closer';
+import { driveWords, firstLine, mixed, needsBoat, waterBetween } from '../closer';
 import { LonLat, haversine } from '../geo';
 import { LOOP, around, loopStops, newStreets, shareWords, streetLoops, walkedPieces } from '../newStreet';
 import { KEEP_OUT, NO_FOOT, RoadNetwork, Way, compactWay, roadCare } from '../roads';
@@ -107,7 +107,6 @@ describe('closer: the words', () => {
     expect(firstLine('A long timber jetty over a wide beach. Second sentence.')).toBe('A long timber jetty over a wide beach.');
     expect(firstLine(`Bush hills near the cape hiding the remains of an old mine: ${'an open cut, '.repeat(20)}`)).toBe('Bush hills near the cape hiding the remains of an old mine.');
   });
-  test('every word of a long name fits', () => { for (const s of ['Onkaparinga River National Park', 'Henley Beach', 'Penglipuran']) { const w = Math.max(...s.split(' ').map((x) => x.length)); expect(nameSize(s, 320) * 0.6 * w).toBeLessThanOrEqual(330); } });
   test('the sea is not a road', () => {
     expect(waterBetween([138.1, -35.6], [137.94, -35.72])).toBe(true); // Cape Jervis and Penneshaw
     expect(waterBetween([137.94, -35.72], [137.6, -35.65])).toBe(false); // both on the island

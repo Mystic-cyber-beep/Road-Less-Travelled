@@ -4,8 +4,8 @@ import { TRACING, mapFrames } from '../services/trace';
 import { LinearGradient } from 'expo-linear-gradient';
 import React, { memo, useEffect, useMemo, useRef, useState } from 'react';
 import { Animated, Easing, View, useWindowDimensions } from 'react-native';
-import { CAR, CAR_SIZE, Turn, calmAt, nearWay, paceNow, turnTo } from '../core/calm';
-import { Cam, ChasePath, GLIDE, Moving, TICK, behind, calmCam, chaseCam, isSmall, metresPerPx, onScreen, pathOf, photosNear, runAt, soFar, placeAt, unsureAt, unsureBands } from '../core/chase';
+import { CAR, CAR_SIZE, Turn, calmAt, glidePlace, nearWay, paceNow, turnTo } from '../core/calm';
+import { Cam, ChasePath, GLIDE, Moving, TICK, behind, calmCam, chaseCam, isSmall, metresPerPx, onScreen, pathOf, photosNear, runAt, soFar, placeAt, unsureAt, unsureBands, wholeCam } from '../core/chase';
 import { LonLat, haversine, simplify } from '../core/geo';
 import { FIRST_NAME, FIRST_PLACE, FIRST_ROAD, mix } from '../core/posterMap';
 import { Item, MODE_INFO, Mode, Play, Speed, Timeline, advance, followZoom, frameAt, splitAtDateLine, travelOf, viewOf } from '../core/tripStory';
@@ -56,7 +56,7 @@ export const PosterTripMap = memo(function PosterTripMap(p: Props) {
   const soon = (ms: number) => (path && p.on ? Math.min(path.item.len, advance(p.tl, p.play, ms * paceNow(p.tl, p.play, p.speed), p.speed).pos - path.item.at) : raw);
   const stepped = useRef(0);
   // where the vehicle is on the screen, and which way it points there: its own way, less the camera's
-  const [car2, setCar] = useState({ x: 0, y: 0, turn: 0, jump: true });
+  const [car2, setCar] = useState({ x: 0, y: 0, turn: 0, jump: true, ms: GLIDE });
 
   // ——— the camera
   useEffect(() => {
@@ -75,12 +75,20 @@ export const PosterTripMap = memo(function PosterTripMap(p: Props) {
       return;
     }
     // aim a moment ahead, along what was really recorded, so the glide never has to wait
+    // the end: drift up to see everywhere they went
+    const whole = p.play.pos >= p.tl.total && at.current && !small ? wholeCam(p.tl, { width: box.width, height: box.height - p.under }, at.current.bearing) : null;
+    if (whole) {
+      const b2 = at.current!.bearing, turn = (car.current?.deg ?? b2) - b2; at.current = { ...whole, rate: 0 };
+      cam.current?.easeTo({ ...whole, duration: 2600, easing: 'ease' });
+      setCar({ ...onScreen(whole, box.height, placeAt(path, path.run[path.run.length - 1])), turn, jump: false, ms: 2600 });
+      return;
+    }
     if (steady && at.current && small) return; // seen whole: the map keeps still
     const run = runAt(path, calm(soon(GLIDE))), ms = p.on ? TICK : 0;
-    const next = calmCam(path, run, p.speed, box.width, steady ? at.current : null, ms), { rate: _, ...c } = next, way = nearWay(path, run, c.zoom);
+    const next = calmCam(path, run, p.speed, box.width, steady ? at.current : null, ms, (p.tl.stops[p.play.next]?.at ?? p.tl.total) - p.play.pos < 2200 * p.speed), { rate: _, ...c } = next, way = nearWay(path, run, c.zoom);
     at.current = next;
     car.current = steady && car.current ? turnTo(car.current, way, ms, CAR) : { deg: way ?? c.bearing, rate: 0 };
-    setCar({ ...onScreen(c, box.height, placeAt(path, run)), turn: car.current.deg - c.bearing, jump: !steady });
+    setCar({ ...onScreen(c, box.height, glidePlace(path, run, c.zoom)), turn: car.current.deg - c.bearing, jump: !steady, ms: GLIDE });
     if (steady) cam.current?.easeTo({ ...c, duration: p.on ? GLIDE : 200, easing: 'linear' });
     else if (w.index >= 0 && w.index !== p.index && p.on) cam.current?.easeTo({ ...c, duration: 1600, easing: 'ease' });
     else cam.current?.jumpTo(c);
@@ -94,7 +102,7 @@ export const PosterTripMap = memo(function PosterTripMap(p: Props) {
   const color = item ? look.travel[travelOf(item.leg.mode, item.leg.role)] : look.text, foot = move?.leg.mode === 'walk' ? 1 : 0;
   const before = useMemo(() => p.tl.items.slice(0, p.index).flatMap((i) => (i.kind === 'gap' ? [] : lines(i.kind === 'flight' ? i.line : pathOf2(i), { color: look.travel[travelOf(i.leg.mode, i.leg.role)], made: i.kind === 'flight' ? 1 : 0, foot: i.leg.mode === 'walk' ? 1 : 0 }))), [p.tl, p.index, look]);
   // drawn to where the camera will be in a moment: under the wheels, never out in front
-  const tip = path && p.on ? calm(soon(TICK * 0.7)) : o;
+  const tip = path && p.on ? calm(soon(TICK * 0.4)) : o;
   const b = path ? behind(path, tip) : null, cut = b?.cut ?? 0;
   const done = useMemo(() => fc([...before, ...(b?.done.length ? lines(b.done, { color, made: 0, foot }) : [])]), [before, cut, color, foot]);
   // the whole way, faintly, only where nothing is being followed (as the flat view always did)
@@ -104,7 +112,7 @@ export const PosterTripMap = memo(function PosterTripMap(p: Props) {
     if (item?.kind === 'flight' && here) return fc(lines([...item.line.slice(0, Math.floor(((p.play.pos - item.at) / item.len) * (item.line.length - 1)) + 1), here], { color, made: 1, foot: 0 }));
     return none;
   }, [path, tip, item, color]);
-  const bands = useMemo(() => (path ? fc(unsureBands(path, tip).flatMap((x) => lines(x.line, { m: x.m }))) : none), [path, tip]);
+  const bands = useMemo(() => (path ? fc(unsureBands(path, tip).flatMap((x) => lines(x.line, { m: x.m }))) : none), [path, cut, Math.floor(tip / (1000 * p.speed))]); // once a second is enough for the shading
   const unsure = path ? unsureAt(path, o) : null;
   const wide = (k: number) => ['interpolate', ['exponential', 2], ['zoom'], 9, ['*', ['get', 'm'], (2 * k) / metresPerPx(9, here?.[1] ?? 0)], 22, ['*', ['get', 'm'], (2 * k) / metresPerPx(22, here?.[1] ?? 0)]] as any;
   // the moving part's edge ends square, so no seam shows where it meets the finished part
@@ -148,7 +156,7 @@ export const PosterTripMap = memo(function PosterTripMap(p: Props) {
         {/* the far edge of the map melts into the sky */}
         <LinearGradient pointerEvents="none" colors={[look.sky[2], `${look.sky[2]}B3`, `${look.sky[2]}00`]} locations={[0, 0.3, 1]} style={{ position: 'absolute', top: 0, left: 0, right: 0, height: Math.round(box.height * 0.2) }} />
         {rider ? (
-          <Drift x={car2.x} y={car2.y} jump={car2.jump || !p.on} box={box}>
+          <Drift x={car2.x} y={car2.y} ms={car2.ms} jump={car2.jump || (!p.on && car2.ms === GLIDE)} box={box}>
             <Rider mode={p.mode} glide={p.on && !car2.jump} heading={car2.turn} walking={!!f?.moving && p.on} doubt={unsure ? unsure / metresPerPx(at.current?.zoom ?? 16, here![1]) : 0} lean={0.5} tint={color} />
           </Drift>
         ) : null}
@@ -179,20 +187,22 @@ function Rider({ mode, heading, walking, doubt, lean, tint, glide = false }: { g
   );
 }
 
+/** The map's own "ease", so whoever is on it moves with it. */
+const EASE = Easing.bezier(0.25, 0.1, 0.25, 1);
 /** Slide a number to its next value over one step, by the phone itself, so nothing waits for the app. */
-function useSlide(to: number, jump: boolean) {
+function useSlide(to: number, jump: boolean, duration = GLIDE) {
   const v = useRef(new Animated.Value(to)).current;
   useEffect(() => {
     if (jump) { v.setValue(to); return; }
-    const a = Animated.timing(v, { toValue: to, duration: GLIDE, easing: Easing.linear, useNativeDriver: true });
+    const a = Animated.timing(v, { toValue: to, duration, easing: duration === GLIDE ? Easing.linear : EASE, useNativeDriver: true });
     a.start();
     return () => a.stop();
-  }, [to, jump]);
+  }, [to, jump, duration]);
   return v;
 }
 /** The vehicle's own place on the screen: near the middle, and always on its true line. */
-function Drift({ x, y, jump, box, children }: { x: number; y: number; jump: boolean; box: { width: number; height: number }; children: React.ReactNode }) {
-  const translateX = useSlide(x, jump), translateY = useSlide(y, jump);
+function Drift({ x, y, ms, jump, box, children }: { x: number; y: number; ms: number; jump: boolean; box: { width: number; height: number }; children: React.ReactNode }) {
+  const translateX = useSlide(x, jump, ms), translateY = useSlide(y, jump, ms);
   return <Animated.View pointerEvents="none" style={{ position: 'absolute', left: box.width / 2, top: box.height / 2, transform: [{ translateX }, { translateY }] }}>{children}</Animated.View>;
 }
 /** The vehicle, swinging round instead of ticking round: the two nearest of its sixteen pictures, one fading into the other. */

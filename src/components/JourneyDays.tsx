@@ -8,6 +8,7 @@ import { LonLat } from '../core/geo';
 import { Day, DayFacts, JourneyRow, dayFacts, farWords, keptLine, kmWords, newWords } from '../core/journeyDays';
 import { dayRange } from '../core/mapRange';
 import { PURPOSES, effectivePurpose } from '../core/purpose';
+import { softArea } from '../core/smallWalks';
 import { WALK_COLOR } from '../core/walk';
 import { tripLines, useRouteMap } from '../services/placeMaps';
 import { store } from '../state/store';
@@ -16,24 +17,28 @@ import { DayThumb } from './art';
 import { PurposePill } from './brand';
 import { Sheet } from './PinButton';
 import { Postcard } from './Postcard';
+import { TripPicture } from './SmallSteps';
 import { BigRow, Button, Row, SquareButton, T, holdsButtons, rowWords } from './ui';
 
 /** Your own photo of the day, or else where you went, drawn on the map of the very place. */
 function DayPicture({ f, day, width, height }: { f: DayFacts; day: Day; width: number; height: number }) {
-  const map = useDayMap(f, day), [lines, setLines] = useState<LonLat[][]>([]);
+  const soft = useMemo(() => closeIn(f, day), [f, day]), map = useDayMap(f, day), [lines, setLines] = useState<LonLat[][]>([]);
   // no map picture (still being drawn, or no reception): the line alone, a moment later so a picture already kept comes first
   useEffect(() => {
-    if (f.photo || map || !f.segs.length) return;
+    if (f.photo || map || soft || !f.segs.length) return;
     let live = true;
     const id = setTimeout(() => { linesOf(day).then((l) => { if (live) setLines(l); }).catch(() => {}); }, 1200);
     return () => { live = false; clearTimeout(id); };
-  }, [f, map, day]);
+  }, [f, map, soft, day]);
   const trips = useMemo(() => [{ segs: lines, color: '#D43516' }], [lines]);
+  if (soft && !f.photo) return <TripPicture line={soft} walk width={width} height={height} />;
   if (f.photo || map) return <Image source={{ uri: (f.photo ?? map) as string }} style={{ width, height }} contentFit="cover" transition={200} />;
   return <DayThumb trips={trips} width={width} height={height} seed={day.start % 97} style={{ borderRadius: 0 }} />;
 }
 const linesOf = (day: Day) => tripLines(day.items, (id) => keptLine(day.items.find((j) => j.id === id)!));
-const useDayMap = (f: DayFacts, day: Day) => useRouteMap(f.photo ? null : f.pic, () => linesOf(day));
+/** A day of only small walks, such as a few laps of a garden: shown as roughly where, never a scribble that looks like a path. */
+const closeIn = (f: DayFacts, day: Day): LonLat[] | null => { const p = f.segs.flat(); return p.length && day.items.every((j) => j.activity === 'walk') && softArea(p) ? p : null; };
+const useDayMap = (f: DayFacts, day: Day) => useRouteMap(f.photo || closeIn(f, day) ? null : f.pic, () => linesOf(day));
 
 /** A day worth remembering: a postcard you earned, with the postmark of the day. Nothing is written on the picture. */
 export function DayPostcard({ day, width, onOpen }: { day: Day; width: number; onOpen: () => void }) {

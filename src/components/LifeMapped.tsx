@@ -2,6 +2,8 @@ import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import React, { useMemo } from 'react';
 import { Pressable, View } from 'react-native';
+import { SHOW } from '../config/release';
+import { LifeRow, factsOf, lifeLines, seen } from '../core/today';
 import { LifeJourney, LifeSummary, Period, lifeHeadline, lifeSummary, periodRange } from '../core/lifeMapped';
 import { PURPOSE_KEYS, PurposeKey, purposeColor, purposeLabel } from '../core/purpose';
 import { WALK_COLOR } from '../core/walk';
@@ -52,8 +54,25 @@ export function lifeFacts(s: LifeSummary): string[] {
   return out;
 }
 
+/** The way in to Today from Journeys: what today holds so far, in a few words. */
+function TodayCard({ rows }: { rows: LifeRow[] }) {
+  const t = useTheme();
+  const words = useMemo(() => lifeLines(factsOf(seen(rows, false), periodRange('day')), 'day', fmtDuration).slice(0, 2).map((x) => `${x.big} ${x.words}`.trim()).join(' · '), [rows]);
+  return (
+    <Pressable onPress={() => router.push('/life')} accessibilityRole="button" accessibilityLabel={`Today. ${words || 'See your days, weeks and years on the map'}`}
+      style={({ pressed }) => [{ marginHorizontal: 16, backgroundColor: t.header, borderRadius: radius.lg, padding: 18, flexDirection: 'row', alignItems: 'center', gap: 14 }, pressed && { opacity: 0.9 }]}>
+      <View style={{ flex: 1, gap: 2 }}>
+        <T cap={1.3} style={{ fontFamily: 'Barlow_700Bold', fontSize: 32, lineHeight: 36, letterSpacing: -0.6 }} color={t.headerText}>Today</T>
+        <T style={{ fontWeight: '600' }} color={t.headerText}>{words || 'See your days, weeks and years on the map'}</T>
+      </View>
+      <View style={{ width: 48, height: 48, borderRadius: 24, backgroundColor: t.cta, alignItems: 'center', justifyContent: 'center' }}><Ionicons name="arrow-forward" size={24} color={t.ctaText} /></View>
+    </Pressable>
+  );
+}
+export const LifeCard = ({ rows }: { rows: LifeRow[] }) => (SHOW.today ? <TodayCard rows={rows} /> : <LifeMappedCard rows={rows} />);
+
 /** Compact "Your week in numbers" card; opens the full My life mapped screen. */
-export function LifeMappedCard({ rows, period = 'week' }: { rows: LifeJourney[]; period?: Period }) {
+function LifeMappedCard({ rows, period = 'week' }: { rows: LifeJourney[]; period?: Period }) {
   const t = useTheme();
   const s = useMemo(() => lifeSummary(rows, periodRange(period)), [rows, period]);
   const facts = lifeFacts(s);

@@ -95,11 +95,23 @@ export function chaseCam(p: ChasePath, o: number, speed: Speed, width: number, p
   return { center: placeAt(p, runAt(p, o)), zoom, bearing: prev ? easeBearing(prev.bearing, way, ms, p.onFoot) : way ?? 0, pitch: PITCH };
 }
 /** The replay's camera: behind the traveller, turning slowly (core/calm.ts), never jumping to another height or shaking at a kink. `run`: metres along. */
-export function calmCam(p: ChasePath, run: number, speed: Speed, width: number, prev: Moving | null, ms: number, limits: Limits = CAMERA): Moving {
+export function calmCam(p: ChasePath, run: number, speed: Speed, width: number, prev: Moving | null, ms: number, rest = false, limits: Limits = CAMERA): Moving {
   const want = chaseZoom(p, speed, width), zoom = prev ? prev.zoom + (want - prev.zoom) * (1 - Math.exp(-ms / 1400)) : want;
   if (isSmall(p)) return { center: p.mid, zoom: want, bearing: 0, pitch: PITCH_SMALL, rate: 0 };
-  const way = longWay(p, run, zoom), t = prev ? turnTo({ deg: prev.bearing, rate: prev.rate }, way, ms, limits) : { deg: way ?? 0, rate: 0 };
+  // coming up to a stop the view settles instead of starting another turn
+  const way = prev && rest ? null : longWay(p, run, zoom), t = prev ? turnTo({ deg: prev.bearing, rate: prev.rate }, way, ms, limits) : { deg: way ?? 0, rate: 0 };
   return { center: calmPlace(p, run, metresPerPx(zoom, p.mid[1]) * 60), zoom, bearing: t.deg, pitch: PITCH, rate: t.rate };
+}
+/** The end of a story: the view drifts up until everywhere that was travelled is in it, still facing the way it was. Null when that is too far apart to be one picture. */
+export function wholeCam(tl: Timeline, box: { width: number; height: number }, bearingNow: number): Cam | null {
+  const all = tl.items.filter((x): x is MoveItem => x.kind === 'move' && x.pts.length > 1).map(pathOf);
+  if (!all.length) return null;
+  const o = all[0].mid, x = (p: LonLat) => ((((p[0] - o[0] + 180) % 360) + 360) % 360) - 180, pts = all.flatMap((p) => p.line);
+  const xs = pts.map(x), ys = pts.map((p) => p[1]), min = (v: number[]) => v.reduce((a, b) => Math.min(a, b)), max = (v: number[]) => v.reduce((a, b) => Math.max(a, b));
+  const w = min(xs), e = max(xs), s = min(ys), n = max(ys), c = between([o[0] + w, (s + n) / 2], [o[0] + e, (s + n) / 2], 0.5);
+  const across = Math.max(haversine([o[0] + w, c[1]], [o[0] + e, c[1]]), haversine([c[0], s], [c[0], n]));
+  if (across > 400_000 || tl.items.some((i) => i.kind === 'flight')) return null;
+  return { center: c, zoom: Math.min(18, zoomFor(Math.max(across, 40) / (Math.min(box.width, box.height) * 0.6), c[1])), bearing: bearingNow, pitch: PITCH_SMALL };
 }
 /**
  * The same camera for somebody moving right now (directions), one position at a time. `heading` null (standing
@@ -146,13 +158,23 @@ export function unsureAt(p: ChasePath, o: number): number | null {
   const { pts } = p.item, i = lastAtOrBefore(o, pts.length, (k) => pts[k].o), a = Math.max(pts[i].acc ?? 0, pts[Math.min(pts.length - 1, i + 1)].acc ?? 0);
   return a > (p.onFoot ? UNSURE.foot : UNSURE.road) ? step5(a) : null;
 }
+const doubts = new WeakMap<ChasePath, number[]>();
+/** The worst doubt on each finished stretch of the line: found once, because this is asked several times a second. */
+function doubtsOf(p: ChasePath): number[] {
+  let d = doubts.get(p);
+  if (!d) {
+    d = p.idx.slice(1).map((end, i) => { let a = 0; for (let k = p.idx[i]; k <= end; k++) a = Math.max(a, p.item.pts[k].acc ?? 0); return a; });
+    doubts.set(p, d);
+  }
+  return d;
+}
 /** The stretches where it was unsure, up to here: each as wide on the ground as the phone's own doubt. */
 export function unsureBands(p: ChasePath, o: number): { line: LonLat[]; m: number }[] {
-  const n = cornersAt(p, o), out: { line: LonLat[]; m: number }[] = [], { pts } = p.item;
+  const known = doubtsOf(p), n = cornersAt(p, o), out: { line: LonLat[]; m: number }[] = [], { pts } = p.item;
   for (let i = 0; i < n; i++) {
-    const last = i === n - 1, end = last ? lastAtOrBefore(o, pts.length, (k) => pts[k].o) : p.idx[i + 1];
-    let a = 0;
-    for (let k = p.idx[i]; k <= end; k++) a = Math.max(a, pts[k].acc ?? 0);
+    const last = i === n - 1;
+    let a = last ? 0 : known[i];
+    if (last) for (let k = p.idx[i], end = lastAtOrBefore(o, pts.length, (x) => pts[x].o); k <= end; k++) a = Math.max(a, pts[k].acc ?? 0);
     const to = last ? placeAt(p, runAt(p, o)) : p.line[i + 1], m = a > (p.onFoot ? UNSURE.foot : UNSURE.road) ? step5(a) : 0, prev = out[out.length - 1];
     if (!m || (last && haversine(p.line[i], to) < 0.05)) continue;
     if (prev && prev.m === m && prev.line[prev.line.length - 1] === p.line[i]) prev.line.push(to);

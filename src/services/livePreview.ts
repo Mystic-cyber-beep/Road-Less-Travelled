@@ -1,5 +1,6 @@
 import { bounded } from '../core/bounded';
 import { LonLat, haversine } from '../core/geo';
+import { COME } from '../core/comeGetMe';
 import { LIMITS, LiveKind, clampMin } from '../core/live';
 import { planExploration } from '../core/router';
 import { kvGet, kvSet } from '../data/db';
@@ -72,7 +73,7 @@ function botMember(b: Bot, s: Sess, now: number) {
   if (b.quietAfterM != null && m > b.quietAfterM) { at = b.joinAt + (b.quietAfterM / b.speed) * PACE * 1000; m = b.quietAfterM; } // no reception since then
   const a = along(b.path, m);
   if (a.done) {
-    if (s.kind === 'meet' || s.meeting) return { ...base, status: 'arrived', sharing: false, pos: null, status_at: Math.min(now, b.joinAt + (length(b.path) / b.speed) * PACE * 1000) };
+    if (s.title !== COME && (s.kind === 'meet' || s.meeting)) return { ...base, status: 'arrived', sharing: false, pos: null, status_at: Math.min(now, b.joinAt + (length(b.path) / b.speed) * PACE * 1000) };
     moving = false;
   }
   const access = !moving && b.stopAfterM != null ? { lat: a.p[1], lon: a.p[0], name: 'Pulled over here', note: 'On the wide shoulder, plenty of room', at: now - 60_000 } : null;
@@ -82,24 +83,26 @@ const length = (p: LonLat[]) => { let n = 0; for (let i = 1; i < p.length; i++) 
 
 const off = (at: LonLat, km: number, deg: number): LonLat => { const r = (deg * Math.PI) / 180; return [at[0] + (Math.sin(r) * km) / (111.32 * Math.cos((at[1] * Math.PI) / 180)), at[1] + (Math.cos(r) * km) / 111.32]; };
 
-async function cast(s: Sess) {
+export const PREVIEW_PEOPLE = CAST.map(({ id, name, color }) => ({ id, name, color }));
+async function cast(s: Sess, only?: string | null) {
   const here = (await getHere().catch(() => null)) ?? ([138.6, -34.93] as LonLat);
   const to: LonLat = s.meeting ? [s.meeting.lon, s.meeting.lat] : here;
-  const now = Date.now(), who = s.kind === 'convoy' ? CAST : CAST.slice(0, 1);
+  const now = Date.now(), who = s.kind === 'convoy' ? CAST : [CAST.find((b) => b.id === only) ?? CAST[0]];
   s.bots = who.map((b, i) => ({ ...b, ...(s.kind === 'convoy' ? {} : { quietAfterM: undefined, stopAfterM: undefined }), ...(s.pickup === 'host_drives' ? { marker: 'walkhat', speed: 1.4 } : s.pickup ? { marker: 'car' } : {}), path: [], bornAt: now, joinAt: now + (4000 + i * 3000) * PACE }));
   await save();
   if (s.kind === 'share') return;
   for (let i = 0; i < s.bots.length; i++) {
     // from different sides, each heading for the same place (or past you, when there isn't one)
     const from = off(to, s.pickup === 'host_drives' ? 0.5 : s.kind === 'meet' ? 3 : 2.5 + i, [40, 165, 285][i]);
-    const path = await roadPath(from, s.meeting ? to : off(to, 2, [220, 345, 105][i]));
+    const path = await roadPath(from, s.meeting || s.title === COME ? to : off(to, 2, [220, 345, 105][i]));
     s.bots[i] = { ...s.bots[i], path, joinAt: Math.max(Date.now(), s.bots[i].joinAt) };
     await save();
   }
 }
 
 const mine = async (id: string) => { const s = (await load()).find((x) => x.id === id && x.endsAt > Date.now()); if (!s) throw new Error('live_ended'); return s; };
-const drop = async (id: string) => { all = (await load()).filter((x) => x.id !== id); await save(); };
+const photos = new Map<string, string>();
+const drop = async (id: string) => { photos.delete(id); all = (await load()).filter((x) => x.id !== id); await save(); };
 
 export const preview: Backend = {
   async create(p) {
@@ -111,7 +114,7 @@ export const preview: Backend = {
     };
     all = [...(await load()), s];
     await save();
-    cast(s).catch(() => {});
+    cast(s, p.who).catch(() => {});
     return { id: s.id, code: 'PREVIEWPREVIEW22' };
   },
   async invite(id) { await mine(id); return 'PREVIEWPREVIEW22'; },
@@ -159,5 +162,8 @@ export const preview: Backend = {
   },
   async extend(id, minutes) { const s = await mine(id); s.endsAt = Math.min(s.maxEndsAt, s.endsAt + minutes * 60_000); if (s.me.sharing) s.me.until = s.endsAt; await save(); },
   async place(id, what, pin) { const s = await mine(id), p = pin ? { ...pin, at: Date.now() } : null; if (what === 'meeting') s.meeting = p; else if (what === 'access') s.me.access = p; await save(); },
+  // held only while the app is open: the preview keeps no photo
+  async spotPhoto(id, jpeg) { await mine(id); if (jpeg) photos.set(id, jpeg); else photos.delete(id); },
+  async readSpotPhoto(id) { await mine(id); return photos.get(id) ?? null; },
   async block(user) { for (const s of await load()) s.bots = s.bots.filter((b) => b.id !== user); await save(); },
 };

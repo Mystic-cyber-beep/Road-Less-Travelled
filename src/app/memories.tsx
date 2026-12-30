@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Patch, RouteThumb, SceneArt } from '../components/art';
 import { BigStat, ScreenHeader, FooterShield, StatusShield } from '../components/brand';
 import { EmptyState } from '../components/EmptyState';
+import { SHOW } from '../config/release';
 import { Card, Chip, Row, T } from '../components/ui';
 import { LonLat, decodePolyline } from '../core/geo';
 import { MonthMemory, monthArt } from '../core/memories';
@@ -78,6 +79,7 @@ function MonthCard({ m }: { m: MonthMemory }) {
       <View>
         <SceneArt motif={art.motif} palette={art.palette} width={width - 32} height={96} crop />
         <View style={{ position: 'absolute', left: 16, bottom: 10 }}>
+          {SHOW.today ? <Pressable onPress={() => router.push({ pathname: '/life', params: { period: 'month', at: String(new Date(m.year, m.month, 1).getTime()) } })} accessibilityRole="button" accessibilityLabel={`${name} on the map`} hitSlop={{ top: 12, bottom: 10, right: 20 }} style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 2 }}><Ionicons name="map" size={14} color="#F2C46D" /><T style={{ color: '#fff', fontSize: 13, fontWeight: '800', textShadowColor: '#0008', textShadowRadius: 6 }}>See the map</T></Pressable> : null}
           <T style={{ color: '#fff', fontFamily: 'BarlowCondensed_700Bold', fontSize: 24, textShadowColor: '#0008', textShadowRadius: 6 }}>{name}</T>
         </View>
         <Pressable onPress={() => router.push({ pathname: '/recap', params: { month: m.key } })} accessibilityRole="button" accessibilityLabel={`${name} recap`}
