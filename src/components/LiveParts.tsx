@@ -172,7 +172,7 @@ export function PersonSheet({ s, m, here, onClose, onMap }: { s: LiveSession | n
   const l = memberLine(m, now), g = goTo(m, s, now), first = m.name.split(' ')[0];
   const at: LonLat | null = m.pos ? [m.pos.lon, m.pos.lat] : null, me = here ?? mapState.userPos;
   // goTo() never gives a moving person's position: a confirmed way in, the meeting place, or where they have stopped
-  const go = (p: LivePin, ask = false) => { onClose(); openDirections([p.lon, p.lat], { walk, ask, names: [p.name ?? 'The chosen spot'] }); };
+  const go = (p: LivePin, ask = false) => { onClose(); openDirections([p.lon, p.lat], { walk, ask, told: true, names: [p.name ?? 'The chosen spot'] }); };
   const leave = (reason?: string) => Alert.alert(`Block ${first}?`, 'You both disappear from each other’s sharing now, and invitations between you stop working. They aren’t told why.', [
     { text: 'Cancel', style: 'cancel' }, { text: reason ? 'Report and block' : 'Block', style: 'destructive', onPress: () => { onClose(); block(m.id, reason).then(() => toast(`${first} is blocked`, 'shield-checkmark'), said); } },
   ]);
@@ -249,7 +249,7 @@ export function MeetingCard({ s, busy, act, onSuggest }: { s: LiveSession; busy:
   const name = other?.name ?? 'the other person', first = name.split(' ')[0];
   const sug = s.suggestion, m = s.meeting;
   const place = (p: LivePin) => <View style={{ flex: 1, gap: 2 }}><T style={{ fontWeight: '800', fontSize: 17 }}>{p.name ?? 'The chosen spot'}</T>{p.note ? <T>“{p.note}”</T> : null}</View>;
-  const go = (p: LivePin, ask = false) => { openDirections([p.lon, p.lat], { walk, ask, names: [p.name ?? 'The chosen spot'] }); };
+  const go = (p: LivePin, ask = false) => { openDirections([p.lon, p.lat], { walk, ask, told: true, names: [p.name ?? 'The chosen spot'] }); };
   const here = me?.status === 'arrived', there = other?.status === 'arrived';
   return (
     <Card style={{ gap: 12 }}>

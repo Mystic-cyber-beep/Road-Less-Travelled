@@ -88,7 +88,7 @@ export default function Guide() {
                 {canAsk(g) && !onPhone() ? <View style={chip}><T variant="small" color={DARK}>This tells {g.plan.route.by} where you are now.</T></View> : null}
                 <Row gap={10}>
                   {hasVoice() ? <IconButton icon={muted ? 'volume-mute' : 'volume-high'} label={muted ? 'Voice is off. Turn it on' : 'Voice is on. Turn it off'} size={60} bg={CREAM} color={DARK} onPress={() => setMuted(!muted)} /> : null}
-                  <IconButton icon="map" label="Open in Waze, Google or Apple" size={60} bg={CREAM} color={DARK} onPress={() => { openDirections(g.trip.to, { ask: true, elsewhere: true, walk: g.trip.walk, names: [g.trip.name] }); }} />
+                  <IconButton icon="map" label="Open in Waze, Google or Apple" size={60} bg={CREAM} color={DARK} onPress={() => { openDirections(g.trip.to, { told: true, ask: true, elsewhere: true, walk: g.trip.walk, names: [g.trip.name] }); }} />
                   <View style={{ flex: 1 }}><Button title="End" icon="close" size="lg" kind="paper" onPress={() => { endGuidance(); router.back(); }} /></View>
                 </Row>
               </View>

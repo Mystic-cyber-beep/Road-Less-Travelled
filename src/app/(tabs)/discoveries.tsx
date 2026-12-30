@@ -1,6 +1,6 @@
 import { SHOW } from '../../config/release';
 import { Ionicons } from '@expo/vector-icons';
-import { recommendOnly, verdictFor } from '../../services/recommend';
+import { closedHere, recommendOnly, verdictFor } from '../../services/recommend';
 import { useReports } from '../../services/placeReports';
 import { ReportPlaceButton } from '../../components/ReportPlace';
 import { Image } from 'expo-image';
@@ -24,6 +24,8 @@ import { FeedFilter } from '../../core/community';
 import { CommunityHeader, PostCard, useFeed } from '../../components/CommunityFeed';
 import { AdventureCard } from '../../components/AdventureCard';
 import { TierLine, VisitNote } from '../../components/TierLine';
+import { ClosedNote } from '../../components/ClosedNote';
+import { isShut } from '../../services/closures';
 import { DiscoverChoices } from '../../components/DiscoverChoices';
 import { Print, asWall } from '../../components/PinWall';
 import { ThemedDays } from '../../components/ThemedDays';
@@ -113,8 +115,10 @@ export default function Discoveries() {
   // the recommendation gate: by default only verified or type-confirmed places (a themed filter
   // shows its businesses, labelled); unverified map places only when asked for, and labelled
   const recommended = recommendOnly(ofKind, { themedAllowed: THEMED_KINDS.includes(kind as PlaceKind) });
-  const unverifiedCount = ofKind.filter((p) => verdictFor(p) === 'unverified').length;
-  const nearShown = (showUnverified ? [...recommended, ...ofKind.filter((p) => verdictFor(p) === 'unverified')] : recommended).slice(0, 60);
+  // closed places stay in the list with why, after the ones you can go to today
+  const shutHere = closedHere(ofKind), shutIds = new Set(shutHere.map((p) => p.id));
+  const mapOnly = ofKind.filter((p) => !shutIds.has(p.id) && verdictFor(p) === 'unverified'), unverifiedCount = mapOnly.length;
+  const nearShown = [...recommended.slice(0, 60 - Math.min(10, shutHere.length)), ...shutHere.slice(0, 10), ...(showUnverified ? mapOnly : [])].slice(0, 60);
   // one photo never leads two cards in the list: later cards fall back to another photo or the illustration
   const avoid = useMemo(() => photoClashes(nearShown, leadPhotoKey), [nearShown.map((p) => p.id).join(',')]);
   const data: any[] = tab === 'nearby' ? (browse ? nearShown : []) : tab === 'community' ? posts : tab === 'wish' ? wish : tab === 'been' ? been : famItems;
@@ -242,11 +246,12 @@ function PlaceCard({ p, exact, avoid }: { p: Near; exact: boolean; avoid?: strin
       <TierLine p={p} />
       {p.info.description ? <T>{p.info.description}</T> : null}
       {p.related?.length ? <T variant="small">{`Also here: ${p.related.map((r) => r.name).join(', ')}`}</T> : null}
+      <ClosedNote place={p} brief />
       <VisitNote p={p} />
       {notes.length ? <T variant="small">{notes.join('. ')}</T> : null}
       <Row gap={10} style={{ marginTop: 4 }}>
-        <Button title="Take me there" icon="navigate" kind="cta" style={{ flex: 1 }} onPress={() => directionsTo(p)} />
-        <PinButton source={{ kind: 'place', place: p }} size="md" />
+        {isShut(p) ? null : <Button title="Take me there" icon="navigate" kind="cta" style={{ flex: 1 }} onPress={() => directionsTo(p)} />}
+        <PinButton source={{ kind: 'place', place: p }} size="md" title={isShut(p) ? 'Save it for when it opens' : undefined} style={isShut(p) ? { flex: 1 } : undefined} />
       </Row>
       {gem ? (
         <Button title="Report this place" icon="flag-outline" kind="ghost" size="sm" onPress={() => Alert.alert('What’s wrong?', 'It will be hidden straight away and checked again.',

@@ -70,10 +70,10 @@ These places are **waiting for the lead to check, except those marked “In the 
 | Adelaide Showground Farmers’ Market | Needs more | No arrival point checked yet | Already in the app from map data. The tourism pin and the map point are about 650 m apart: the right gate needs checking. |
 | Woodside Providore | Needs more | No arrival point checked yet | The page says open seven days with the kitchen closing at 3 pm, but its hours table shows shorter holiday hours to 3 January 2027 and no Friday. Read it again after the holidays. |
 | Little Para Reservoir Reserve | Needs more | No arrival point checked yet | No OpenStreetMap entrance or car park near the pin. The page itself steers visitors from further away to Hope Valley, which is in the app: keep this one for people who live close by. |
-| Glenelg Air Raid Shelter | Needs more | No arrival point checked yet | Open two hours a month: only worth offering once the app can suggest places by date. |
+| Glenelg Air Raid Shelter | Needs more | No arrival point checked yet | Open two hours a month: needs reading "third Sunday, not June to September" as a date rule, and a checked position. Its page answered with a robot check on the second visit. |
 | Semaphore Jetty | Needs more | No arrival point checked yet | Whether the whole jetty is open is not confirmed: the council site (www.cityofpae.sa.gov.au) answers with a robot check. Semaphore Beach in the app says so. |
 | Talisker Conservation Park and mine ruins | Needs more | No arrival point checked yet | CLOSED. The app no longer suggests it. Read both pages again before that changes. |
-| Deep Creek National Park | Needs more | No arrival point checked yet | MOSTLY CLOSED. The app no longer suggests its lookouts, waterfall or beaches. The list of what is shut is not on the page that opens. |
+| Deep Creek National Park | Needs more | No arrival point checked yet | PARTLY CLOSED, read 30 December. The waterfall, Deep Creek Circuit and Aaron Creek are shut; Stringybark and the Forest Circuit are open. The app shows both and doesn't suggest the park. |
 | Kyeema Conservation Park | Needs more | No arrival point checked yet | The car park is on Woodgate Hill Road about 3 km from Brookman Road, but it is not in the map data, so we have no exact point. |
 | Mylor Conservation Park | Needs more | No arrival point checked yet | The page has no parking or walk details. |
 | Montacute Conservation Park | Needs more | No arrival point checked yet | The nearest gate in the map data is about 200 m from the pin, and the page lists no walks. |
@@ -81,7 +81,6 @@ These places are **waiting for the lead to check, except those marked “In the 
 | Kaiserstuhl Conservation Park | Needs more | No arrival point checked yet | No car park or entrance in the map data within 160 m of the official pin. |
 | Mount Billy Conservation Park | Needs more | No arrival point checked yet | No gate in the map data within 160 m of the official pin. |
 | Uleybury Native Wildlife Sanctuary | Needs more | No arrival point checked yet | Not somewhere to send anyone without a booking, and prices are not on the page. |
-| Prospect Hill Historical Museum | Needs more | No arrival point checked yet | Open three hours a week: only worth offering once the app can suggest places by date. |
 | Witton Bluff Base Trail | Needs more | No arrival point checked yet | The official pin is in a shopping street, not at either end of the path. |
 | Nakurami Kondoli Whale Lookout, Kings Beach | Needs more | No arrival point checked yet | The car park in the map data is 169 m from the pin and the lookout 212 m: just outside our 160 m rule. |
 | Fishery Beach | Needs more | No arrival point checked yet | No car park in the map data near the pin, and it is close to the area closed after fire. Confirm the road is open first. |

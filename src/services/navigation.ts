@@ -5,6 +5,7 @@ import { NAV_NAME, NavApp, NavPhone, NavTrip, navChoices, navUrl, realPlace, waz
 import { NAVIGATION } from '../config/release';
 import { kvGet, kvSet } from '../data/db';
 import { toast } from '../state/store';
+import { askClosed, closedByName, wayToOpenPart } from './closedAsk';
 
 /**
  * "Take me there": opens the maps app this person likes. Asked once, then remembered, and changed any
@@ -47,11 +48,24 @@ function inApp(t: NavTrip) {
   (require('expo-router') as typeof import('expo-router')).router.push({ pathname: '/nav/preview', params: { lon: String(t.to[0]), lat: String(t.to[1]), name: t.names?.[t.names.length - 1] ?? '', ...(t.walk ? { walk: '1' } : {}), ...(t.arrival ? { arrival: t.arrival } : {}), ...(t.place ? { place: t.place } : {}) } });
 }
 
-/** `ask`: choose again this time, even with a remembered app. `elsewhere`: another app, not this one. */
-export async function openDirections(to: LonLat, o: Omit<NavTrip, 'to'> & { ask?: boolean; elsewhere?: boolean } = {}): Promise<void> {
+/**
+ * `ask`: choose again this time, even with a remembered app. `elsewhere`: another app, not this one.
+ * `told`: they have been told it is closed, or it is a person, not a place. Otherwise somewhere closed says so first,
+ * and a closed stop on the way is left out.
+ */
+export async function openDirections(to: LonLat, o: Omit<NavTrip, 'to'> & { ask?: boolean; elsewhere?: boolean; told?: boolean } = {}): Promise<void> {
   if (!realPlace(to)) { toast('That place has no position to go to', 'alert-circle'); return; }
+  if (!o.told) {
+    const stops = o.waypoints ?? [], names = o.names ?? [], end = closedByName(names[stops.length], to);
+    if (end) { askClosed({ ...end, ...(!wayToOpenPart(end.place, end.info) ? {} : { go: () => { openDirections(to, { ...o, told: true }); } }) }); return; }
+    const shut = stops.map((s, i) => !!closedByName(names[i], s)?.info.hold);
+    if (shut.some(Boolean)) {
+      toast(`${names[shut.indexOf(true)]} is closed for now, so the way leaves it out`, 'time-outline');
+      return openDirections(to, { ...o, told: true, waypoints: stops.filter((_, i) => !shut[i]), names: names.filter((_, i) => !shut[i]) });
+    }
+  }
   await load();
-  const { ask: again, elsewhere, ...rest } = o, trip: NavTrip = { ...rest, to, waypoints: rest.waypoints?.filter(realPlace) };
+  const { ask: again, elsewhere, told: _told, ...rest } = o, trip: NavTrip = { ...rest, to, waypoints: rest.waypoints?.filter(realPlace) };
   const choices = navChoices(trip, phone()), liked = trip.walk ? pref.walk : pref.drive;
   const own = NAVIGATION && !elsewhere && !trip.origin && !trip.waypoints?.length;
   if (own && !again && pref.own) { inApp(trip); return; }

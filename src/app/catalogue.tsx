@@ -10,6 +10,7 @@ import { PLACE_KINDS, PlaceKind, isChain } from '../core/places';
 import { CatalogueEntry, CatalogueQuery, asPlace, catalogue, coverage, searchCatalogue, similarInCatalogue, verified } from '../services/catalogue';
 import { getHere } from '../services/exploreActions';
 import { directionsTo, showPlaceOnMap } from '../services/placeActions';
+import { ClosedNote } from '../components/ClosedNote';
 import { PinButton } from '../components/PinButton';
 import { SearchHelp } from '../components/SearchHelp';
 import { mapState } from '../state/mapState';
@@ -131,6 +132,7 @@ function EntryCard({ e, width }: { e: CatalogueEntry & { distance: number | null
         </View>
       </Row>
       {e.info.description ? <T variant="small">{e.info.description}</T> : null}
+      <ClosedNote place={p} brief />
       {facts.length ? <T variant="small" color={t.muted}>{facts.join(' · ')}</T> : null}
       {e.kind === 'cafe' && e.info.diet ? <T variant="small" color={t.muted}>Diet tags on the map (not checked, never an allergy guarantee): {Object.entries(e.info.diet).map(([d, v]) => `${d.replace('_', '-')} ${v}`).join(', ')}</T> : null}
       <Row gap={8} style={{ flexWrap: 'wrap' }}>
