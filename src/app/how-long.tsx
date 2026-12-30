@@ -1,130 +1,157 @@
 import { Image } from 'expo-image';
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Linking, Pressable, ScrollView, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useLightStatusBar } from '../components/brand';
-import { AddFirstPhoto, PictureBehind, Shown, WordShade, useBehind } from '../components/PlacePicture';
+import { Segmented } from '../components/brand';
+import { DurationScale, ScaleBar } from '../components/DurationScale';
+import { AddFirstPhoto, PictureBehind, PlaceArt, Shown, WordShade, useBehind } from '../components/PlacePicture';
 import { spotAbove } from '../core/placePoster';
-import { Button, Row, T, BigTitle } from '../components/ui';
+import { BigRow, BigTitle, Button, Card, T } from '../components/ui';
 import { fmtBudget } from '../core/outings';
-import { firstBackBy, minutesLeft, roughly, stepBackBy } from '../core/headBack';
+import { QUARTER, backByCount, firstBackBy, minutesLeft, roughly } from '../core/headBack';
 import { clock } from '../core/live';
 import { useDriverLocked } from '../hooks/useDriverLocked';
 import { getHere, noLocationReason } from '../services/exploreActions';
-import { EARLY, Fits, FitsAnswer, fitsNear, forgetReminder, headBack, remindMe, stillFits, useHeadBack } from '../services/howLong';
+import { EARLY, Fits, Reach, fitsIn, forgetReminder, headBack, reachNear, remindMe, useHeadBack } from '../services/howLong';
 import { openDirections } from '../services/navigation';
 import { directionsTo } from '../services/placeActions';
 import { toast } from '../state/store';
-import { Theme, useTheme } from '../theme';
+import { useTheme } from '../theme';
 import { placeParam } from '../services/placeGallery';
 
-const TIMES = [{ m: 30, label: '30 min' }, { m: 60, label: '1 hour' }, { m: 120, label: '2 hours' }, { m: 240, label: '4 hours' }];
+const MIN = 60_000;
+/** Opening hours and daylight move on, so what's in reach is worked out again after this long. */
+const FRESH = 10 * MIN;
+const SHORT = 6;
 
-/** One question, then only what truly fits from here, there and back. */
+/**
+ * One place, right now, and home in time. Everything in reach is worked out once, when the page opens; dragging the bar only
+ * chooses from it, so the places change as the thumb moves. A day with stops is the planner's job (plan.tsx).
+ */
 export default function HowLong() {
   const t = useTheme(), insets = useSafeAreaInsets(), { width, height } = useWindowDimensions();
-  useLightStatusBar();
   const locked = useDriverLocked(), reminder = useHeadBack();
-  const [picked, setPicked] = useState<number | 'by' | null>(null);
-  const [by, setBy] = useState(() => firstBackBy(Date.now() + 90 * 60_000));
-  const [deadline, setDeadline] = useState<number | null>(null);
-  const [answer, setAnswer] = useState<FitsAnswer | null>(null);
-  const [problem, setProblem] = useState<string | null>(null);
-  const [now, setNow] = useState(Date.now());
-  const asked = useRef(0);
-  useEffect(() => { const id = setInterval(() => setNow(Date.now()), 20_000); return () => { clearInterval(id); asked.current++; }; }, []);
+  const [mode, setMode] = useState<'for' | 'by'>('for'), [picked, setPicked] = useState(60);
+  const [now, setNow] = useState(Date.now), [deadline, setDeadline] = useState(() => now + 60 * MIN);
+  const [reach, setReach] = useState<Reach | null>(null), [problem, setProblem] = useState<string | null>(null), [busy, setBusy] = useState(true);
+  const [open, setOpen] = useState<string | null>(null), [all, setAll] = useState(false);
+  const asked = useRef(0), last = useRef<Reach | null>(null);
 
-  const find = useCallback(async (until: number) => {
+  /** `ask`: only when they press for it. Opening the page never brings up the phone's question. */
+  const look = useCallback(async (ask: boolean, quietly = false) => {
     const mine = ++asked.current;
-    setDeadline(until); setAnswer(null); setProblem(null); setNow(Date.now());
+    if (!quietly) { setBusy(true); setProblem(null); }
     try {
-      const here = await getHere(), a = here ? await fitsNear(here, minutesLeft(until, Date.now())) : null;
+      const here = await getHere({ ask }), r = here ? await reachNear(here) : null;
       if (mine !== asked.current) return;
-      if (a) setAnswer(a); else setProblem(`${await noLocationReason()} We need it to work out what’s in reach.`);
-    } catch { if (mine === asked.current) setProblem('Something went wrong looking for places. Please try again.'); }
+      if (r) { last.current = r; setReach(r); setProblem(null); } else if (!quietly) setProblem(ask ? `${await noLocationReason()} We need it to work out what’s in reach.` : 'We need to know where you are to work out what’s in reach.');
+    } catch { if (mine === asked.current && !quietly) setProblem('Something went wrong looking for places. Please try again.'); }
+    if (mine === asked.current) setBusy(false);
   }, []);
-  const pick = (m: number) => { setPicked(m); find(Date.now() + m * 60_000); };
-  const again = () => { asked.current++; setPicked(null); setDeadline(null); setAnswer(null); setProblem(null); };
+  useEffect(() => { look(false); return () => { asked.current++; }; }, [look]);
+  useEffect(() => {
+    const id = setInterval(() => {
+      const at = Date.now();
+      setNow(at);
+      if (last.current && at - last.current.at > FRESH) { last.current = { ...last.current, at }; look(false, true); }
+    }, 20_000);
+    return () => clearInterval(id);
+  }, [look]);
+  // left open until the time ran out: start again from now, with the length they had chosen
+  useEffect(() => { if (deadline - now < 5 * MIN) { setMode('for'); setDeadline(now + picked * MIN); } }, [now, deadline, picked]);
 
-  const left = deadline ? minutesLeft(deadline, now) : 0;
-  const shown = deadline ? Math.ceil((deadline - now) / 60_000) : 0; // said as they said it; the fitting uses whole minutes, rounded down
-  const list = (answer?.list ?? []).filter((f) => stillFits(f, left));
-  const words = { color: t.headerText, fontSize: 17, lineHeight: 24 } as const;
-  const title = locked ? 'Eyes on the road' : !deadline ? 'How long have you got?' : problem ? 'Where are you?' : !answer ? 'Looking close by' : list.length ? `Back by ${clock(deadline).replace(/\s/g, '\u00a0')}` : left < 20 ? 'Time’s nearly up' : 'Nothing we’d rush';
+  const forMinutes = useCallback((m: number) => { const at = Date.now(); setNow(at); setPicked(m); setDeadline(at + m * MIN); setMode('for'); }, []);
+  const left = minutesLeft(deadline, now), shown = Math.ceil((deadline - now) / MIN); // said as they said it; the fitting uses whole minutes, rounded down
+  const answer = useMemo(() => (reach ? fitsIn(reach, left) : null), [reach, left]);
+  const first = firstBackBy(now), count = backByCount(now), at = Math.max(0, Math.min(count - 1, Math.round((deadline - first) / QUARTER)));
+  const switchTo = (m: 'for' | 'by') => {
+    if (m === mode) return;
+    if (m === 'for') forMinutes(shown);
+    else { const n = Date.now(), f = firstBackBy(n); setNow(n); setMode('by'); setDeadline(Math.max(f, Math.min(f + (backByCount(n) - 1) * QUARTER, Math.round(deadline / QUARTER) * QUARTER))); }
+  };
 
-  return (
-    <View style={{ flex: 1, backgroundColor: t.header }}>
-      <ScrollView key={deadline ? 'answer' : 'ask'} contentContainerStyle={{ flexGrow: 1, paddingHorizontal: 20, paddingTop: insets.top + 76, paddingBottom: insets.bottom + 28, gap: 14, justifyContent: deadline && !locked ? 'flex-start' : 'flex-end' }}>
-        <BigTitle color={t.headerText} max={64}>{title}</BigTitle>
-        {locked ? <T style={words}>Have a look once you’re parked.</T> : !deadline ? (
-          <>
-            <T style={{ ...words, marginBottom: 6 }}>We’ll find places near you that fit, with time to get there, look around and get back.</T>
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
-              {TIMES.map((x) => <Tile key={x.m} testID={`time-${x.m}`} t={t} label={x.label} onPress={() => pick(x.m)} />)}
-            </View>
-            {picked === 'by' ? (
-              <View style={{ borderRadius: 22, backgroundColor: t.card, padding: 14, gap: 12 }}>
-                <Row style={{ justifyContent: 'space-between' }}>
-                  <Step t={t} icon="remove" label="Earlier" onPress={() => setBy((x) => stepBackBy(x, -1, Date.now()))} />
-                  <View style={{ flex: 1 }} accessible accessibilityLiveRegion="polite" accessibilityLabel={`Back by ${clock(by)}`}><T variant="small" center>Back by</T><T center cap={1.3} style={{ fontFamily: 'Barlow_700Bold', fontSize: 34, lineHeight: 40 }}>{clock(by)}</T></View>
-                  <Step t={t} icon="add" label="Later" onPress={() => setBy((x) => stepBackBy(x, 1, Date.now()))} />
-                </Row>
-                <Button title="Find places" kind="cta" size="lg" onPress={() => find(Math.max(by, firstBackBy(Date.now())))} />
-              </View>
-            ) : <Tile t={t} wide label="Be back by a time" onPress={() => { setBy(firstBackBy(Date.now() + 90 * 60_000)); setPicked('by'); }} />}
-          </>
-        ) : problem ? <><T style={words}>{problem}</T><Button title="Try again" icon="refresh" kind="cta" size="lg" onPress={() => find(deadline)} /></>
-          : !answer ? <ActivityIndicator color={t.headerText} style={{ alignSelf: 'flex-start' }} />
-            : (
-              <>
-                <T style={words}>{list.length ? `${fmtBudget(shown)} from now. ${list.length === 1 ? 'This one fits' : `These ${list.length} fit`}, there and back, with a little to spare.`
-                  : answer.next ? `We’ve nothing checked near here that fits ${fmtBudget(shown)} there and back. The closest is ${answer.next.gem.place.name}, and it needs about ${roughly(answer.next.gem.fit.totalMin)} in all.`
-                    : 'We only show places somebody has read up on, and none near here fits yet. A street you’ve never been down might.'}</T>
-                {answer.dark ? <T style={words}>It will be dark, so we’ve left out walks, parks and gardens.</T> : null}
-                {list.map((f) => <FitCard key={f.gem.place.id} f={f} deadline={deadline} width={width - 40} tall={Math.round(Math.min(480, Math.max(340, height * 0.56)))}
-                  on={reminder?.id === f.gem.place.id && reminder.at === headBack(f, deadline)} onRemind={async (on) => {
-                    if (!on) { await forgetReminder(); return; }
-                    const at = headBack(f, deadline);
-                    if (await remindMe({ id: f.gem.place.id, name: f.gem.place.name ?? 'here', at })) toast(`We’ll remind you at ${clock(at - EARLY)}`, 'alarm');
-                    else toast('Your phone won’t allow reminders from this app. You can change that in its settings.', 'alert-circle');
-                  }} />)}
-                <Pressable onPress={() => router.push('/new-street')} accessibilityRole="button" accessibilityLabel="A street you’ve never been down" style={({ pressed }) => [{ minHeight: 64, borderRadius: 22, backgroundColor: t.cta, flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 18, paddingVertical: 12 }, pressed && { opacity: 0.88 }]}>
-                  <Ionicons name="footsteps" size={24} color={t.ctaText} /><T cap={1.4} style={{ flex: 1, color: t.ctaText, fontFamily: 'Barlow_700Bold', fontSize: 19, lineHeight: 24 }}>A street you’ve never been down</T><Ionicons name="chevron-forward" size={22} color={t.ctaText} />
-                </Pressable>
-                <Link t={t} title="Change the time" onPress={again} />
-                <Link t={t} title="Another area, or a 4WD" onPress={() => router.push('/gem-nearby')} />
-                {list.length ? <T style={{ color: t.headerText }}>Times are worked out from distance, with some added, not from a route. Traffic, roadworks and how long you linger can change them, so check the drive home in your maps app before you set off, and check opening times, weather and tides.</T> : null}
-              </>
-            )}
-      </ScrollView>
-      <Row style={{ position: 'absolute', left: 0, right: 0, top: 0, paddingTop: insets.top + 8, paddingBottom: 8, paddingHorizontal: 16, backgroundColor: t.header }} gap={10}>
-        <Pressable onPress={() => (deadline && !locked ? again() : router.canGoBack() ? router.back() : router.dismissTo('/'))} accessibilityRole="button" accessibilityLabel={deadline ? 'Back to the times' : 'Back'} style={{ width: 48, height: 48, borderRadius: 24, backgroundColor: t.card, alignItems: 'center', justifyContent: 'center' }}>
-          <Ionicons name="chevron-back" size={24} color={t.text} />
-        </Pressable>
-        {reminder && !locked ? (
-          <Pressable onPress={() => { forgetReminder(); toast('Reminder off', 'alarm-outline'); }} accessibilityRole="button" accessibilityLabel={`Head back from ${reminder.name} by ${clock(reminder.at)}. Reminder on. Turn it off`}
-            style={{ flex: 1, minHeight: 48, borderRadius: 24, backgroundColor: t.card, flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 16 }}>
-            <Ionicons name="alarm" size={20} color={t.primary} /><T cap={1.4} style={{ flex: 1, fontWeight: '800' }}>{`Head back by ${clock(reminder.at)}`}</T><Ionicons name="close" size={20} color={t.muted} />
-          </Pressable>
-        ) : null}
-      </Row>
+  if (locked) return <View style={{ flex: 1, backgroundColor: t.bg, padding: 20, gap: 8 }}><BigTitle max={34}>Eyes on the road</BigTitle><T style={{ fontSize: 17, lineHeight: 24 }}>Have a look once you’re parked.</T></View>;
+
+  const list = answer?.list ?? [], next = answer?.next ?? null, rows = next ? next.list.slice(0, 3) : all ? list : list.slice(0, SHORT);
+  const card = (f: Fits) => (
+    <View key={f.gem.place.id} style={{ gap: 8 }}>
+      <FitRow f={f} needs={!!next} open={open === f.gem.place.id} onPress={setOpen} />
+      {open === f.gem.place.id && !next ? <FitCard f={f} deadline={deadline} width={width - 40} tall={Math.round(Math.min(480, Math.max(340, height * 0.56)))}
+        on={reminder?.id === f.gem.place.id && reminder.at === headBack(f, deadline)} onRemind={async (on) => {
+          if (!on) { await forgetReminder(); return; }
+          const when = headBack(f, deadline);
+          if (await remindMe({ id: f.gem.place.id, name: f.gem.place.name ?? 'here', at: when })) toast(`We’ll remind you at ${clock(when - EARLY)}`, 'alarm');
+          else toast('Your phone won’t allow reminders from this app. You can change that in its settings.', 'alert-circle');
+        }} /> : null}
     </View>
+  );
+  return (
+    <ScrollView testID="how-long" style={{ flex: 1, backgroundColor: t.bg }} contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 16, paddingBottom: insets.bottom + 32, gap: 18 }}>
+      {reminder ? (
+        <Pressable onPress={() => { forgetReminder(); toast('Reminder off', 'alarm-outline'); }} accessibilityRole="button" accessibilityLabel={`Head back from ${reminder.name} by ${clock(reminder.at)}. Reminder on. Turn it off`}
+          style={{ minHeight: 52, borderRadius: 18, backgroundColor: t.cardAlt, flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 16 }}>
+          <Ionicons name="alarm" size={20} color={t.primary} /><T cap={1.4} style={{ flex: 1, fontWeight: '800' }}>{`Head back by ${clock(reminder.at)}`}</T><Ionicons name="close" size={20} color={t.muted} />
+        </Pressable>
+      ) : null}
+
+      <Card style={{ padding: 16, gap: 14, borderRadius: 24 }}>
+        <Segmented<'for' | 'by'> value={mode} onChange={switchTo} options={[{ key: 'for', label: 'I’ve got this long' }, { key: 'by', label: 'Be back by a time' }]} />
+        {mode === 'for' ? <DurationScale value={shown} onChange={forMinutes} small={`home again by ${clock(deadline)}`} />
+          : <ScaleBar at={at} count={count} onChange={(i) => { setNow(Date.now()); setDeadline(first + i * QUARTER); }} big={clock(deadline)} small={`${fmtBudget(shown)} from now`} label="Be back by" said={`${clock(deadline)}, ${fmtBudget(shown)} from now`}
+              ticks={[0, Math.round((count - 1) / 3), Math.round(((count - 1) * 2) / 3), count - 1].map((i) => ({ at: i, text: clock(first + i * QUARTER) }))} less="Earlier" more="Later" />}
+      </Card>
+
+      {problem ? (
+        <View style={{ gap: 14 }}>
+          <BigTitle max={28}>Where are you?</BigTitle><T style={{ fontSize: 17, lineHeight: 24 }}>{problem}</T>
+          <Button title="Show me what’s close" icon="locate" kind="cta" size="lg" loading={busy} onPress={() => look(true)} />
+        </View>
+      ) : !answer ? <View style={{ minHeight: 120, alignItems: 'center', justifyContent: 'center', gap: 10 }}><ActivityIndicator color={t.primary} /><T>Looking close by</T></View> : (
+        <>
+          <View accessibilityLiveRegion="polite" style={{ gap: 4 }}>
+            <BigTitle max={28} lines={2}>{list.length ? (list.length === 1 ? 'One place fits' : `${list.length} places fit`) : next ? 'Not quite long enough' : 'Nothing we’d rush'}</BigTitle>
+            <T style={{ fontSize: 16, lineHeight: 23 }}>{list.length ? 'There, a look around and home again, with a little to spare.'
+              : next ? `Nothing we’ve checked near you fits ${fmtBudget(shown)}, there and back. With ${fmtBudget(next.minutes)} you could go here:`
+                : 'We only show places somebody has read up on, and none near here fits yet. A street you’ve never been down might.'}</T>
+            {answer.dark ? <T style={{ fontSize: 16, lineHeight: 23 }}>It will be dark, so we’ve left out walks, parks and gardens.</T> : null}
+          </View>
+          {rows.length ? <View style={{ gap: 12 }}>{rows.map(card)}</View> : null}
+          {next ? <Button testID="time-next" title={`Make it ${fmtBudget(next.minutes)}`} icon="time-outline" kind="cta" size="lg" onPress={() => forMinutes(next.minutes)} /> : null}
+          {!next && !all && list.length > SHORT ? <Button title={`Show all ${list.length}`} kind="secondary" size="lg" onPress={() => setAll(true)} /> : null}
+          <View>
+            <BigRow icon="footsteps-outline" title="A street you’ve never been down" sub="Always close, whatever time you’ve got" onPress={() => router.push('/new-street')} />
+            <BigRow icon="flag-outline" title="Plan a day out instead" sub="A few stops, today or another day" onPress={() => router.push({ pathname: '/plan', params: { minutes: String(Math.max(15, shown)) } })} />
+            <BigRow icon="map-outline" title="Another area, or a 4WD" onPress={() => router.push('/gem-nearby')} />
+          </View>
+          {rows.length ? <T variant="small">Tap a place for its photo credit, what to know and the way there. Times are worked out from distance, with some added, not from a route. Traffic, roadworks and how long you linger can change them, so check the drive home in your maps app before you set off, and check opening times, weather and tides.</T> : null}
+        </>
+      )}
+    </ScrollView>
   );
 }
 
-const Tile = ({ t, label, onPress, wide, testID }: { testID?: string; t: Theme; label: string; onPress: () => void; wide?: boolean }) => (
-  <Pressable testID={testID} onPress={onPress} accessibilityRole="button" accessibilityLabel={label} style={({ pressed }) => [{ minHeight: wide ? 60 : 84, borderRadius: 22, backgroundColor: wide ? t.card : t.cta, alignItems: 'center', justifyContent: 'center', padding: 10 }, wide ? null : { flexBasis: '45%', flexGrow: 1 }, pressed && { opacity: 0.85 }]}>
-    <T cap={1.3} center style={{ color: wide ? t.text : t.ctaText, fontFamily: 'Barlow_700Bold', fontSize: wide ? 20 : 27, lineHeight: wide ? 25 : 32 }}>{label}</T>
-  </Pressable>
-);
-const Step = ({ t, icon, label, onPress }: { t: Theme; icon: 'add' | 'remove'; label: string; onPress: () => void }) => (
-  <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={label} style={{ width: 56, height: 56, borderRadius: 28, backgroundColor: t.cardAlt, alignItems: 'center', justifyContent: 'center' }}><Ionicons name={icon} size={26} color={t.text} /></Pressable>
-);
-const Link = ({ t, title, onPress }: { t: Theme; title: string; onPress: () => void }) => (
-  <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={title} style={{ minHeight: 48, alignItems: 'center', justifyContent: 'center' }}><T center style={{ color: t.headerText, fontWeight: '800', textDecorationLine: 'underline' }}>{title}</T></Pressable>
-);
+/** One place in the list: small enough that several can be seen changing while the bar is dragged. */
+const FitRow = memo(function FitRow({ f, open, needs, onPress }: { f: Fits; open: boolean; /** it needs more time than there is */ needs: boolean; onPress: (id: string | null) => void }) {
+  const t = useTheme(), { fontScale } = useWindowDimensions(), [broken, setBroken] = useState(false), { gem, photo } = f, name = gem.place.name ?? '';
+  const size = fontScale > 1.3 ? 88 : 108, time = `${needs ? 'Needs about' : 'About'} ${roughly(gem.fit.totalMin)} in all${f.dark ? ', in the dark' : ''}`;
+  return (
+    <Pressable disabled={needs} onPress={() => onPress(open ? null : gem.place.id)} accessibilityRole={needs ? 'text' : 'button'} accessibilityState={needs ? undefined : { expanded: open }} accessibilityLabel={`${name}. ${time}. ${f.line}`}
+      style={({ pressed }) => ({ flexDirection: 'row', minHeight: size, borderRadius: 20, overflow: 'hidden', backgroundColor: t.card, borderWidth: 2, borderColor: open ? t.primary : 'transparent', opacity: pressed ? 0.85 : 1 })}>
+      <View pointerEvents="none" style={{ width: size, minHeight: size, backgroundColor: t.cardAlt }}>
+        {photo && !broken ? <Image source={photo.asset ?? { uri: photo.uri }} style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 }} contentFit="cover" cachePolicy="disk" recyclingKey={photo.key} onError={() => setBroken(true)} />
+          : <PlaceArt place={gem.place} width={size} height={size} bare />}
+      </View>
+      <View style={{ flex: 1, paddingHorizontal: 14, paddingVertical: 10, gap: 3, justifyContent: 'center' }}>
+        <T cap={1.5} style={{ fontFamily: 'Barlow_700Bold', fontSize: 20, lineHeight: 24 }}>{name}</T>
+        <T cap={1.6} style={{ color: t.primary, fontWeight: '800', fontSize: 15, lineHeight: 20 }}>{time}</T>
+        <T cap={1.5} numberOfLines={2} style={{ fontSize: 14, lineHeight: 19, color: t.muted }}>{f.line}</T>
+      </View>
+      {needs ? null : <View style={{ justifyContent: 'center', paddingRight: 12 }}><Ionicons name={open ? 'chevron-up' : 'chevron-down'} size={20} color={t.muted} /></View>}
+    </Pressable>
+  );
+});
 
 function FitCard({ f, deadline, width, tall, on, onRemind }: { f: Fits; deadline: number; width: number; tall: number; on: boolean; onRemind: (on: boolean) => void }) {
   const t = useTheme(), [more, setMore] = useState(false), [shown, setShown] = useState<Shown>('drawn'), [broken, setBroken] = useState(false), photo = broken ? null : f.photo, [box, setBox] = useState(tall), [words, setWords] = useState(tall * 0.45), b = useBehind(photo, photo ? 'photo' : shown);

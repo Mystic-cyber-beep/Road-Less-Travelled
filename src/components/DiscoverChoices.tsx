@@ -35,9 +35,9 @@ export function DiscoverChoices({ origin, open, onOpen }: { origin: LonLat | nul
     <View style={{ marginHorizontal: 16, gap: 14 }}>
       <CloserCard origin={origin} onFirst={setFirst} />
       <View style={{ paddingHorizontal: 4 }}>
-        <BigRow testID="discover/how-long" icon="hourglass-outline" title="How long have you got?" sub="What truly fits, and gets you back on time" onPress={() => router.push('/how-long')} />
+        <BigRow testID="discover/how-long" icon="hourglass-outline" title="How long have you got?" sub="One place, right now, and home in time" onPress={() => router.push('/how-long')} />
         <BigRow testID="discover/scenic-drives" icon="car-sport-outline" title="Scenic drives" sub="Roads worth driving for their own sake" onPress={() => router.push('/scenic-drives')} />
-        <BigRow testID="discover/plan" icon="flag-outline" title="Plan an outing" sub={wanderer ? 'A whole day with stops, made for you' : 'A whole day with stops, part of Wanderer'} onPress={() => router.push('/plan')} />
+        <BigRow testID="discover/plan" icon="flag-outline" title="Plan a day out" sub={wanderer ? 'A few stops, today or another day' : 'A few stops, today or another day. Part of Wanderer'} onPress={() => router.push('/plan')} />
       </View>
       <T variant="display" style={{ marginTop: 10, marginHorizontal: 4 }}>{wall.close ? 'Not far from you' : 'Worth the trip'}</T>
       <PinWall toSave pins={wall.pins} width={width - 32} here={origin} onOpen={(p) => showPlaceOnMap(wall.places.find((x) => x.id === p.id)!)} />

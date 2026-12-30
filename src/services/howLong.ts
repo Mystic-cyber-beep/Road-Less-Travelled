@@ -3,7 +3,7 @@ import { Platform } from 'react-native';
 import { firstLine, needsBoat, waterBetween } from '../core/closer';
 import { LonLat } from '../core/geo';
 import { daylightOnly, headBackAt, sunsetAfter } from '../core/headBack';
-import { legEstimate } from '../core/outings';
+import { BUDGET_STEPS, MAX_BUDGET, legEstimate } from '../core/outings';
 import { clock } from '../core/live';
 import { kvGet, kvSet } from '../data/db';
 import { store } from '../state/store';
@@ -18,14 +18,18 @@ import { GalleryPhoto, drivePhotos, fileKey } from './placeGallery';
  * aren't on this person's map yet, photos first, and says when to turn for home.
  */
 export interface Fits { gem: Gem; photo: GalleryPhoto | null; line: string; notes: string[]; homeMin: number; /** it would be dark for some of it */ dark: boolean; /** when daylight ends there today */ sunset: number | null }
-export interface FitsAnswer { list: Fits[]; /** the nearest that needs more time than there is */ next: Fits | null; /** some were left out because it would be dark */ dark: boolean }
+export interface FitsAnswer {
+  /** everything that fits, best first */ list: Fits[];
+  /** nothing fits: what the next length of time that fits something would give, and how long that is */ next: { minutes: number; list: Fits[] } | null;
+  /** some were left out because it would be dark */ dark: boolean;
+}
+/** Everything checked in reach of one spot, the quickest first, setting off at `at`. Working this out takes a moment; choosing from it (fitsIn) doesn't. */
+export interface Reach { here: LonLat; at: number; all: Fits[]; dark: boolean }
 
-/** A short list, not a catalogue. */
-const SHORT = 6;
-export async function fitsNear(here: LonLat, minutes: number, at = Date.now()): Promise<FitsAnswer> {
+export async function reachNear(here: LonLat, at = Date.now()): Promise<Reach> {
   const visited = (await listDiscoveries().catch(() => [])).filter((d) => !d.wish).map((d): LonLat => [d.lon, d.lat]);
-  const r = await gemsNear(here, minutes, { ids: new Set(), visited }, store.get().settings.allow4wd ? '4wd' : '2wd');
-  const all = [...r.gems, ...r.longer], been = await beenNear(here, all.filter((g) => !g.place.route).map((g) => g.place));
+  const r = await gemsNear(here, MAX_BUDGET, { ids: new Set(), visited }, store.get().settings.allow4wd ? '4wd' : '2wd', at);
+  const been = await beenNear(here, r.all.filter((g) => !g.place.route).map((g) => g.place));
   const seen = new Set<string>();
   let tooDark = false;
   const good = (g: Gem): Fits | null => {
@@ -42,9 +46,32 @@ export async function fitsNear(here: LonLat, minutes: number, at = Date.now()): 
     }
     return { gem: g, photo, line: firstLine(g.why), notes: [g.access, g.walk && `The walk: ${g.walk}`, ...g.cautions].filter((x): x is string => !!x), homeMin: home, dark, sunset: sunset ?? null };
   };
-  const list = r.gems.map(good).filter((x): x is Fits => !!x).sort((a, b) => Number(!!b.photo) - Number(!!a.photo)).slice(0, SHORT);
-  return { list, next: list.length ? null : r.longer.map(good).find((x) => !!x) ?? null, dark: tooDark };
+  return { here, at, all: r.all.map(good).filter((x): x is Fits => !!x), dark: tooDark };
 }
+
+/**
+ * What fits this many minutes, out of what's in reach. Photos first; then the ones that make good use of the time (about two
+ * thirds of it, up to a day's worth), so more time shows places further out and not the same ones again; no kind three
+ * times before the others have had a turn. Quick enough to ask at every step of the slider.
+ */
+export function fitsIn(r: Pick<Reach, 'all' | 'dark'>, minutes: number): FitsAnswer {
+  const best = (m: number) => {
+    const good = Math.min(m, 420) * 0.66, rest = r.all.filter((f) => stillFits(f, m))
+      .sort((a, b) => Number(!!b.photo) - Number(!!a.photo) || Math.abs(a.gem.fit.totalMin - good) - Math.abs(b.gem.fit.totalMin - good));
+    const out: Fits[] = [];
+    for (const photo of [true, false]) {
+      let left = rest.filter((f) => !!f.photo === photo);
+      while (left.length) { // two of a kind a round
+        const n = new Map<string, number>(), round = left.filter((f) => { const k = f.gem.place.kind, x = (n.get(k) ?? 0) + 1; n.set(k, x); return x <= 2; });
+        out.push(...round); left = left.filter((f) => !round.includes(f));
+      }
+    }
+    return out;
+  };
+  const list = best(minutes), first = r.all.find((f) => !stillFits(f, minutes)), step = first && BUDGET_STEPS.find((m) => stillFits(first, m));
+  return { list, next: !list.length && step ? { minutes: step, list: best(step) } : null, dark: r.dark };
+}
+export const fitsNear = async (here: LonLat, minutes: number, at = Date.now()): Promise<FitsAnswer> => fitsIn(await reachNear(here, at), minutes);
 export const headBack = (f: Fits, deadline: number) => headBackAt(deadline, f.homeMin, f.gem.fit.parts.buffer);
 /** Still possible with this many minutes left? The list gets shorter as time goes by; it never bends. */
 export const stillFits = (f: Fits, minutes: number) => f.gem.fit.totalMin <= minutes;

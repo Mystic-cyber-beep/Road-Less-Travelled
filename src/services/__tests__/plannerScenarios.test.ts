@@ -89,6 +89,19 @@ async function plan(start: LonLat, minutes: number, finish?: LonLat, interests: 
 }
 
 describe('(a) an unfamiliar start, 45 min to a full day', () => {
+  test('15 and 30 minutes: a real place close by, or what a little longer would give', async () => {
+    for (const [name, at] of Object.entries({ Adelaide: ADELAIDE, Lorne: LORNE, 'Victor Harbor': VICTOR, Ubud: UBUD })) for (const m of [15, 20, 30]) {
+      const r = await plan(at, m);
+      say(`${name} ${m} min`, r.outings[0]);
+      for (const o of r.outings) checkPlan(o, m, at);
+      if (m === 15) expect(r.outings).toEqual([]);
+      if (!r.outings.length) {
+        report.push(`  ${r.widen[0]}`);
+        expect(r.alternative!.longer).toBe(true); expect(r.alternative!.minutes).toBeGreaterThan(m);
+        expect((await plan(at, r.alternative!.minutes)).outings.length).toBeGreaterThan(0); // and it really does
+      }
+    }
+  });
   test('Ubud, Bali: honest about what fits, and Bali’s slow roads are counted', async () => {
     for (const m of [45, 90, 180, 480]) {
       const r = await plan(UBUD, m);
@@ -101,8 +114,8 @@ describe('(a) an unfamiliar start, 45 min to a full day', () => {
         expect(r.alternative!.minutes).toBeGreaterThan(m);
       }
     }
-    // the hill places are 33–37 km away (over an hour each way on Bali's roads); 45 min is honestly empty
-    expect((await plan(UBUD, 45)).outings).toEqual([]);
+    // the hill places are 33–37 km away (over an hour each way on Bali's roads): 45 min keeps to the town, one place and a short look
+    for (const o of (await plan(UBUD, 45)).outings) { expect(o.stops).toHaveLength(1); expect(o.totalKm).toBeLessThan(15); }
     // 3 h: temples and terraces whose official pages were checked fill the three ideas
     const three = await plan(UBUD, 180);
     expect(three.outings.length).toBe(3);

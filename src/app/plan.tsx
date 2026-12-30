@@ -3,15 +3,13 @@ import { useLocalSearchParams, router } from 'expo-router';
 import React, { useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, Switch, View, useWindowDimensions } from 'react-native';
 import Svg from 'react-native-svg';
-import { BigButton } from '../components/BigButton';
-import { PictureTile, useFour } from '../components/FigureChooser';
-import { usePoster } from '../components/LittleScene';
+import { PictureTile } from '../components/FigureChooser';
 import { Postcard } from '../components/Postcard';
 import { CardScene } from '../components/PostcardArt';
 import { Segmented } from '../components/brand';
 import { WandererGate } from '../components/WandererGate';
-import { BigTitle, Button, Card, Chip, Row, T } from '../components/ui';
-import { BUDGET_SHORTCUTS, VISIBLE_INTERESTS, isThemedDay, DEFAULT_PREFS, DIETS, Diet, EFFORTS, Effort, INTERESTS, Interest, Outing, OutingPrefs, OutingResult, budgetMinutes, budgetShape, fmtBudget, fmtDuration, normalizePrefs, withBudget } from '../core/outings';
+import { BigRow, BigTitle, Button, Card, Chip, Row, T } from '../components/ui';
+import { VISIBLE_INTERESTS, isThemedDay, snapBudget, DEFAULT_PREFS, DIETS, Diet, EFFORTS, Effort, INTERESTS, Interest, Outing, OutingPrefs, OutingResult, budgetMinutes, budgetShape, fmtBudget, fmtDuration, normalizePrefs, withBudget } from '../core/outings';
 import { DurationScale } from '../components/DurationScale';
 
 type When = 'today' | 'tomorrow' | 'sat' | 'sun';
@@ -46,7 +44,7 @@ export default function PlanScreen() {
 }
 
 function Planner() {
-  const t = useTheme(), c = usePoster(), four = useFour();
+  const t = useTheme();
   const [surprise, setSurprise] = useState(false), [more, setMore] = useState(false);
   const [prefs, setPrefsState] = useState<OutingPrefs>(DEFAULT_PREFS);
   const [busy, setBusy] = useState<string | null>(null);
@@ -57,7 +55,7 @@ function Planner() {
   const again = useRef(0);
   const scroll = useRef<any>(null);
   const resultsY = useRef(0); // where the results start: they open at the first one, not the last
-  const { theme } = useLocalSearchParams<{ theme?: string }>();
+  const { theme, minutes: asked } = useLocalSearchParams<{ theme?: string; /** brought from "How long have you got?", for this visit */ minutes?: string }>();
   // where it starts and ends (kept between visits): your location and back, unless you choose
   const [ends, setEndsState] = useState<PlanEnds>({});
   const [here, setHere] = useState<LonLat | null>(null);
@@ -66,14 +64,14 @@ function Planner() {
   React.useEffect(() => {
     kvGet<Partial<OutingPrefs> | null>('outings:prefs', null).then((p) => {
       // older saved choices (short / half / day) become a time budget; nothing else changes
-      const base = { ...normalizePrefs(p), surprise: false };
+      const saved0 = { ...normalizePrefs(p), surprise: false }, base = Number(asked) ? withBudget(saved0, snapBudget(Number(asked))) : saved0;
       // opened from a themed-day card: start with just that theme (and a weekend day for markets)
       if (theme === 'thrift' || theme === 'cafes' || theme === 'markets') {
         setPrefsState({ ...base, interests: [theme] }); setSurprise(false);
         if (theme === 'markets') setWhen('sat');
-      } else { if (p) setPrefsState(base); setSurprise(!base.interests.length); }
+      } else { if (p || asked) setPrefsState(base); setSurprise(!base.interests.length); }
     });
-  }, [theme]);
+  }, [theme, asked]);
   const setPrefs = (p: OutingPrefs) => { setPrefsState(p); kvSet('outings:prefs', p).catch(() => {}); };
 
   const run = async (opts: { shuffle?: boolean; minutes?: number } = {}) => {
@@ -99,11 +97,10 @@ function Planner() {
 
   const minutes = budgetMinutes(prefs), picked = surprise ? 'surprise' : pickOf(prefs.interests), day = isThemedDay(prefs);
   const choose = (k: Pick4) => { setSurprise(k === 'surprise'); setPrefs({ ...prefs, interests: PICKS[k].interests }); };
-  const go = <BigButton testID="plan-go" title={result ? 'Plan again' : 'Plan my adventure'} icon="map" busy={!!busy} onPress={() => run()} />;
+  const go = <Button testID="plan-go" title={result ? 'Plan again' : 'Plan my adventure'} icon="map" kind="cta" size="lg" loading={!!busy} onPress={() => run()} />;
   // what is set behind More, said in one line so nothing hidden is ever a surprise
   const set = [
     ends.start ? `from ${ends.start.name}` : null, ends.finish ? `finishing at ${ends.finish.name}` : null,
-    BUDGET_SHORTCUTS.some((x) => x.minutes === minutes) ? null : fmtBudget(minutes),
     !picked ? (prefs.interests.length ? prefs.interests.map((i) => INTERESTS[i].label).join(', ') : null) : null,
     day ? WHEN[when] : null, prefs.diet && prefs.interests.some((i) => i === 'cafes' || i === 'food') ? DIETS[prefs.diet].label : null,
     prefs.effort !== DEFAULT_PREFS.effort ? `${EFFORTS[prefs.effort].label} on foot` : null,
@@ -111,20 +108,20 @@ function Planner() {
   ].filter(Boolean).join(' · ');
 
   return (
-    <ScrollView ref={scroll} style={{ backgroundColor: c.panel }} contentContainerStyle={{ padding: 20, gap: 24, paddingBottom: 48 }}>
-      <View style={{ gap: 14 }}>
-        <BigTitle max={40} lines={2} color={c.ink}>How long have you got?</BigTitle>
-        <View accessibilityRole="radiogroup" accessibilityLabel="How long have you got?" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-          {BUDGET_SHORTCUTS.map((x) => <PictureTile key={x.minutes} picture={false} wide={four} on={minutes === x.minutes} label={TIME_WORDS[x.minutes] ?? x.label} onPress={() => setPrefs(withBudget(prefs, x.minutes))} />)}
-        </View>
-      </View>
+    <ScrollView ref={scroll} style={{ backgroundColor: t.bg }} contentContainerStyle={{ padding: 20, paddingTop: 16, gap: 20, paddingBottom: 48 }}>
+      <T style={{ fontSize: 17, lineHeight: 24 }}>One place worth the trip and good stops on the way, for today or another day.</T>
+      <Card style={{ padding: 16, gap: 8, borderRadius: 24 }}>
+        <T center style={{ fontWeight: '800', fontSize: 17, lineHeight: 22 }}>How much time, all up?</T>
+        <DurationScale value={minutes} onChange={(m) => setPrefs(withBudget(prefs, m))} label="How much time, all up" />
+        <T center style={{ fontSize: 15, lineHeight: 21, marginTop: 2 }}>{budgetNote(minutes, !!ends.finish)}</T>
+      </Card>
 
-      <View style={{ gap: 14 }}>
-        <BigTitle max={30} lines={2} color={c.ink}>What are you in the mood for?</BigTitle>
+      <View style={{ gap: 12 }}>
+        <BigTitle max={26} lines={2}>What are you in the mood for?</BigTitle>
         <View accessibilityRole="radiogroup" accessibilityLabel="What are you in the mood for?" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
           {(Object.keys(PICKS) as Pick4[]).map((k) => (
-            <PictureTile key={k} wide="46%" on={picked === k} label={PICKS[k].label} said={PICKS[k].said} onPress={() => choose(k)}>
-              <View style={{ width: '100%', marginTop: -4, marginBottom: 8, aspectRatio: 1.55 }}><Svg width="100%" height="100%" viewBox={`0 0 ${PHOTO.w} ${PHOTO.h}`} preserveAspectRatio="xMidYMid slice"><CardScene id={PICKS[k].scene} /></Svg></View>
+            <PictureTile key={k} wide="46%" on={picked === k} label={PICKS[k].label} said={PICKS[k].said} onPress={() => choose(k)} colors={{ ink: t.text, soft: t.card, go: t.primary }}>
+              <View style={{ width: '100%', marginTop: -4, marginBottom: 8, aspectRatio: 1.9 }}><Svg width="100%" height="100%" viewBox={`0 0 ${PHOTO.w} ${PHOTO.h}`} preserveAspectRatio="xMidYMid slice"><CardScene id={PICKS[k].scene} /></Svg></View>
             </PictureTile>
           ))}
         </View>
@@ -135,19 +132,15 @@ function Planner() {
       <Pressable onPress={() => setMore((x) => !x)} accessibilityRole="button" accessibilityState={{ expanded: more }} accessibilityLabel={`More choices${set ? `. Set now: ${set}` : ''}`} testID="plan-more"
         style={({ pressed }) => ({ minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: 12, opacity: pressed ? 0.7 : 1 })}>
         <View style={{ flex: 1 }}>
-          <T color={c.ink} style={{ fontSize: 18, lineHeight: 23, fontWeight: '800' }}>More</T>
-          <T color={c.ink} style={{ fontSize: 15, lineHeight: 20 }}>{set || 'Where you start, more to see, how far you’ll walk'}</T>
+          <T style={{ fontSize: 18, lineHeight: 23, fontWeight: '800' }}>More</T>
+          <T style={{ fontSize: 15, lineHeight: 20 }}>{set || 'Where you start, more to see, how far you’ll walk'}</T>
         </View>
-        <Ionicons name={more ? 'chevron-up' : 'chevron-down'} size={24} color={c.ink} />
+        <Ionicons name={more ? 'chevron-up' : 'chevron-down'} size={24} />
       </Pressable>
 
       {more ? <View style={{ gap: 14 }}>
       <T variant="displaySm">Where from, and where to?</T>
       <PlanEndsPicker ends={ends} onChange={setEnds} here={here} budget={minutes} />
-
-      <T variant="displaySm" style={{ marginTop: 10 }}>A different length of time</T>
-      <DurationScale value={minutes} onChange={(m) => setPrefs(withBudget(prefs, m))} />
-      <T variant="small">{budgetNote(minutes, !!ends.finish)}</T>
 
       <T variant="displaySm" style={{ marginTop: 10 }}>More to see</T>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
@@ -197,16 +190,16 @@ function Planner() {
 
       {result && !busy ? (
         <View style={{ gap: 18 }} onLayout={(e) => { resultsY.current = e.nativeEvent.layout.y; }}>
-          <BigTitle max={34} lines={3} color={c.ink}>{result.direct?.tooLong ? 'The drive alone is longer than your time'
+          <BigTitle max={28} lines={3}>{result.direct?.tooLong ? 'The drive alone is longer than your time'
             : result.outings.length ? `${result.direct ? 'Stops on the way' : 'Outings worth the trip'} in ${fmtBudget(result.budgetMin ?? budgetMinutes(prefs))}` : `Nothing worthwhile fits in ${fmtBudget(result.budgetMin ?? budgetMinutes(prefs))}`}</BigTitle>
           {result.offline ? <T variant="small" color={t.accent}>We couldn’t look up more places just now, so these use the ones already on your phone.</T> : null}
           {!result.outings.length ? (
-            <Card style={{ gap: 8 }}>
-              <T variant="small">{result.direct?.tooLong ? 'No stops have been invented to fill the gap:' : `Rather than send you somewhere ordinary, here’s what might help (${result.searched} places checked):`}</T>
-              {result.widen.map((w) => <Row key={w} gap={8} style={{ alignItems: 'flex-start' }}><Ionicons name="arrow-forward-circle" size={16} color={t.primary} /><T variant="small" style={{ flex: 1 }}>{w}</T></Row>)}
-              {result.alternative ? (
-                <Button title={`Try ${fmtBudget(result.alternative.minutes)} instead`} icon="time-outline" kind="secondary" onPress={() => run({ minutes: result.alternative!.minutes })} />
-              ) : null}
+            <Card style={{ gap: 12 }}>
+              {result.widen.slice(0, result.alternative ? 1 : undefined).map((w) => <T key={w} style={{ fontSize: 16, lineHeight: 23 }}>{w}</T>)}
+              {result.alternative ? <>
+                <Button testID="plan-next" title={`Make it ${fmtBudget(result.alternative.minutes)}`} icon="time-outline" kind="cta" size="lg" onPress={() => run({ minutes: result.alternative!.minutes })} />
+                {result.widen.slice(1).map((w) => <T key={w} variant="small">{w}</T>)}
+              </> : null}
             </Card>
           ) : null}
           {result.outings.length && result.measuredFrom ? <T variant="small">Measured from {result.measuredFrom} (location not available now).</T> : null}
@@ -216,16 +209,18 @@ function Planner() {
         </View>
       ) : null}
 
+      <BigRow icon="hourglass-outline" title="Only got a little while?" sub="One place, right now, and home in time" onPress={() => router.push('/how-long')} />
+
       {active.length ? (
         <View style={{ gap: 8 }}>
-          <BigTitle max={26} lines={2} color={c.ink}>Days you’ve planned</BigTitle>
+          <BigTitle max={26} lines={2}>Days you’ve planned</BigTitle>
           {active.map((x) => <SavedCard key={x.id} s={x} />)}
         </View>
       ) : null}
 
       {done.length ? (
         <View style={{ gap: 8, marginTop: 8 }}>
-          <BigTitle max={26} lines={2} color={c.ink}>Days you’ve had</BigTitle>
+          <BigTitle max={26} lines={2}>Days you’ve had</BigTitle>
           {done.map((s) => <SavedCard key={s.id} s={s} />)}
         </View>
       ) : null}
@@ -235,11 +230,10 @@ function Planner() {
 
 /** What the chosen time allows, in plain words. */
 function budgetNote(min: number, oneWay = false): string {
-  if (oneWay) return `The whole trip in ${fmtBudget(min)}: the drive to your finish, time at each stop, and a few spare minutes. Stops are chosen along the way, so there’s no doubling back. Times are estimates.`;
+  if (oneWay) return 'The drive to your finish and any stops all fit in this. Stops are along the way, so there’s no doubling back.';
   const b = budgetShape(min);
-  if (b.maxKm < 2) return 'That’s too short to drive somewhere and look around: the planner will suggest the shortest outing that works.';
-  const stops = b.stops === 0 ? 'one place, no extra stops' : `one place worth the trip and up to ${b.stops} stop${b.stops > 1 ? 's' : ''} on the way`;
-  return `Room for ${stops}. Driving there and back, time at each place and a few spare minutes all fit in ${fmtBudget(min)}. Times are estimates.`;
+  if (b.maxKm <= 0) return 'Too short to drive anywhere and look around. Plan it, and we’ll say what a little longer would give you.';
+  return b.stops ? `Room for one place worth the trip and up to ${b.stops} stop${b.stops > 1 ? 's' : ''} on the way.` : 'Room for one place close by.';
 }
 
 type Pick4 = 'beach' | 'bush' | 'food' | 'surprise';
@@ -251,7 +245,6 @@ const PICKS: Record<Pick4, { label: string; said: string; scene: SceneId; intere
   surprise: { label: 'Surprise me', said: 'Surprise me: anywhere good', scene: 'road', interests: [] },
 };
 const pickOf = (xs: Interest[]) => (Object.keys(PICKS) as Pick4[]).find((k) => k !== 'surprise' && PICKS[k].interests.length === xs.length && PICKS[k].interests.every((i) => xs.includes(i))) ?? null;
-const TIME_WORDS: Record<number, string> = { 45: '45 minutes', 120: '2 hours', 240: 'Half a day', 480: 'All day' };
 
 const chip = (t: any, on: boolean) => ({ width: '31.5%' as const, flexGrow: 1, alignItems: 'center' as const, justifyContent: 'center' as const, gap: 6, paddingVertical: 12, paddingHorizontal: 8, borderRadius: radius.md, backgroundColor: on ? t.accent : t.card, borderWidth: 1, borderColor: on ? t.accent : t.border });
 
@@ -286,7 +279,7 @@ function OutingCard({ o }: { o: Outing }) {
           o.newRoads !== 'familiar' ? (o.newRoads === 'mostly new' ? 'Mostly new roads for you' : 'Some new roads for you') : null,
           o.budgetMin && o.totalMin < o.budgetMin * 0.6 ? `Leaves plenty of your ${fmtBudget(o.budgetMin)}: nothing else checked fits nicely with it, so there’s time to linger.` : null,
         ] }} />
-      <View style={{ width: width - 48 }}><BigButton title="See the plan" icon="arrow-forward" soft onPress={open} /></View>
+      <View style={{ width: width - 48 }}><Button title="See the plan" icon="arrow-forward" kind="secondary" size="lg" onPress={open} /></View>
     </View>
   );
 }
