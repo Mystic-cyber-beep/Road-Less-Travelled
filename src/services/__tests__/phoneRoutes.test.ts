@@ -12,17 +12,19 @@ const mockWays = [
 ];
 const mockPushed: any[] = [];
 jest.mock('expo-router', () => ({ router: { push: (x: any) => { mockPushed.push(x); } } }));
+const mockRaw = (w: any) => ({ type: 'way', id: w.id, nodes: w.n, tags: { highway: 'residential' }, geometry: w.c.map(([lon, lat]: number[]) => ({ lon, lat })) });
 let mockFail = false; const mockFetched: string[][] = [];
 jest.mock('../roadData', () => ({
   ...jest.requireActual('../roadData'), setRoadFocus: () => {},
   ensureTiles: async (keys: string[]) => { mockFetched.push(keys); return mockFail ? keys : []; },
+  missingTiles: async (keys: string[]) => keys.filter((k) => !mockHave.has(k)), saveTiles: async (_: unknown, keys: string[]) => { for (const k of keys) mockHave.add(k); },
   savedWays: async (keys: string[]) => new Map([[keys[0], [...mockWays]]]),
-  overpassRequest: async (q: string) => { mockAsked.push(q); if (mockFail) throw new Error('no reception'); return { elements: mockRules(q) }; },
+  overpassRequest: async (q: string) => { mockAsked.push(q); if (mockFail) throw new Error('no reception'); return { elements: [...(/residential/.test(q) ? mockWays.map(mockRaw) : []), ...mockRules(q)] }; },
 }));
-const mockAsked: string[] = []; let mockElements: any[] = [];
+const mockAsked: string[] = [], mockHave = new Set<string>(); let mockElements: any[] = [];
 const mockRules = (q: string) => mockElements.filter((e) => (e.type === 'relation' ? q.includes('restriction') : !/type"="restriction/.test(q) || q.includes('^(motorway')));
 import { endGuidance, guidance, moveTo, onFix, onPhone, startGuidance } from '../guidance';
-import { phoneProvider, forgetPhoneRoads, junctionAhead, pickUpSpot, squareQuery } from '../phoneRoutes';
+import { phoneProvider, forgetPhoneRoads, junctionAhead, pickUpSpot, streetsBeside } from '../phoneRoutes';
 import { NoRoute, getRoute, routeProvider } from '../routing';
 
 const settle = () => new Promise((r) => setTimeout(r, 0));
@@ -92,23 +94,23 @@ test('says why when it can’t', async () => {
   const why = (r: Promise<unknown>) => r.then(() => 'ok', (e) => (e as NoRoute).why);
   expect(await why(getRoute({ from: m(0, 0), to: m(0, 160_000) }))).toBe('far');
   expect(await why(getRoute({ from: m(0, 0), to: m(0, 13_000), walk: true }))).toBe('far');
-  mockFail = true; expect(await why(getRoute({ from: m(0, 0), to: m(790, 600) }))).toBe('offline');
+  await wipe(); mockFail = true; expect(await why(getRoute({ from: m(0, 0), to: m(790, 600) }))).toBe('offline');
   mockFail = false; expect(await why(getRoute({ from: m(0, 0), to: m(9000, 9000) }))).toBe('none');
 });
 
-const wipe = async () => { await (await (require('../../data/db') as typeof import('../../data/db')).getDb()).execAsync('DROP TABLE IF EXISTS nav_squares'); };
+const wipe = async () => { await (await (require('../../data/db') as typeof import('../../data/db')).getDb()).execAsync('DROP TABLE IF EXISTS nav_squares'); mockHave.clear(); };
 test('a banned turn is kept to, and the question about them is asked once', async () => {
   await wipe();
   mockElements = [{ type: 'relation', id: 9, tags: { type: 'restriction', restriction: 'no_right_turn' }, members: [{ type: 'way', role: 'from', ref: 1 }, { type: 'node', role: 'via', ref: 2 }, { type: 'way', role: 'to', ref: 2 }] }];
   const go = () => getRoute({ from: m(0, 5), to: m(790, 600) });
   expect((await go()).steps.map((s) => s.road)).toEqual(['Pretend Street', 'Loop Road', 'Invented Avenue', undefined]);
-  const n = mockAsked.length; expect(n).toBeGreaterThan(0); expect(mockAsked.every((q) => !/out body geom/.test(q))).toBe(true);
+  const n = mockAsked.length; expect(n).toBe(1); // the streets and the banned turns, in one question
   forgetPhoneRoads(); await go(); expect(mockAsked).toHaveLength(n);
 });
 test('without the banned turns, it says so', async () => {
-  await wipe(); const go = getRoute({ from: m(0, 5), to: m(790, 600) }); mockFail = false;
-  const real = mockElements; mockElements = null as any; // the road server's answer can't be read
-  expect((await go).note).toMatch(/[Bb]anned turns/); mockElements = real; await wipe();
+  await wipe(); await getRoute({ from: m(0, 5), to: m(790, 600) }); const have = [...mockHave];
+  await wipe(); for (const k of have) mockHave.add(k); // the streets are here from looking at the map, the turns aren't
+  mockFail = true; expect((await getRoute({ from: m(0, 5), to: m(790, 600) })).note).toMatch(/[Bb]anned turns/); await wipe();
 });
 test('footpaths are only asked for by a walk, and are used', async () => {
   await wipe();
@@ -121,9 +123,18 @@ test('footpaths are only asked for by a walk, and are used', async () => {
 test('a long trip asks for main roads between its ends, not every street', async () => {
   await wipe();
   await getRoute({ from: m(0, 5), to: m(0, 60_000) }).catch(() => {});
-  expect(mockFetched[0].length).toBeLessThan(20); expect(mockAsked.length).toBeLessThanOrEqual(6);
-  expect(mockAsked.every((q) => !/residential|track/.test(q))).toBe(true); expect(squareQuery('main', { minLon: 0, minLat: 0, maxLon: 1, maxLat: 1 })).toMatch(/motorway.*restriction/);
+  // the big roads first; there are none in this made-up place, so then the smaller ones too: a question or two each time
+  expect(mockAsked.length).toBeLessThanOrEqual(5); expect(mockAsked[0]).toMatch(/residential/); expect(mockAsked[0]).toMatch(/restriction/);
+  expect((mockAsked[0].match(/residential/g) ?? []).length).toBeLessThanOrEqual(4); // every street only at the two ends
+  expect(mockAsked.join()).toMatch(/"\^\(motorway\|motorway_link\|trunk\|trunk_link\|primary\|primary_link\|secondary\|secondary_link\)\$"/);
   await wipe();
+});
+test('once there is a way, the streets beside it are added, so a wrong turn later knows them', async () => {
+  await wipe(); mockWays.push(way(80, [[0, 1200], [0, 22_000]], { nodes: [3, 81], nm: 'Long Road' }));
+  const to = m(0, 21_990), r = await getRoute({ from: m(0, 5), to }); expect(mockAsked).toHaveLength(1);
+  await streetsBeside(r.line); expect(mockFetched).toHaveLength(1); expect(mockFetched[0].length).toBeLessThanOrEqual(12);
+  const n = mockAsked.length; mockFail = true; mockWays.push(way(77, [[0, 1200], [-400, 1200]], { nodes: [3, 91], nm: 'Side Street' }));
+  expect((await getRoute({ from: m(-390, 1200), to, again: true })).steps[0].road).toBe('Side Street'); mockWays.splice(-2); expect(mockAsked).toHaveLength(n); await wipe();
 });
 test('for the other screens: the next choice of road, and where a car can stop', async () => {
   const j = (await junctionAhead(m(2, 100), 0))!;

@@ -14,15 +14,18 @@ import { arrivalFor } from '../../services/curation';
 import { closedByName, wayToOpenPart } from '../../services/closedAsk';
 import { closureFor } from '../../services/closures';
 import { getHere, noLocationReason } from '../../services/exploreActions';
-import { Trip, startGuidance, whyNoRoute } from '../../services/guidance';
-import { openDirections } from '../../services/navigation';
-import { realPlace } from '../../core/navApps';
-import { NoRoute, RoutePrefs, getRoute, routeProvider } from '../../services/routing';
+import { Trip, keptWords, startGuidance, toldNoRoute, whyNoRoute } from '../../services/guidance';
+import { mapsAppsFor, openDirections, openIn } from '../../services/navigation';
+import { NAV_NAME, realPlace } from '../../core/navApps';
+import { NoRoute, PATIENCE_MS, RoutePrefs, routeInTime, routeProvider } from '../../services/routing';
 import { placeFromParam } from '../../services/placeGallery';
 import { useDriverLocked } from '../../hooks/useDriverLocked';
 import { hasVoice } from '../../services/voice';
 import { useApp } from '../../state/store';
 import { fmtDuration, fmtKm, fmtShort, useTheme } from '../../theme';
+
+/** After this long, say it's slow rather than only spin. */
+const SLOW_MS = 15_000;
 
 /**
  * The way to a place the person has already chosen, by car or on foot, before setting out (test builds
@@ -55,6 +58,8 @@ export default function RoutePreview() {
   const [busy, setBusy] = useState(false);
   const [auto, setAuto] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
+  // no route in time, or no reception: their maps app instead, right here, with this place filled in
+  const [instead, setInstead] = useState<{ saved: string | null; offline: boolean } | null>(null);
   const ask = useRef<AbortController | null>(null);
   useEffect(() => () => ask.current?.abort(), []);
 
@@ -94,20 +99,27 @@ export default function RoutePreview() {
     </View>
   );
 
-  const clear = () => { ask.current?.abort(); setBusy(false); setGot(null); setRoute(null); setProblem(null); setTurns(false); };
+  const clear = () => { ask.current?.abort(); setBusy(false); setGot(null); setRoute(null); setProblem(null); setInstead(null); setTurns(false); };
   const go = (on: boolean) => { if (on !== walk) { clear(); setWalk(on); } };
   // changing your mind about the kind of road works it out again, once there's a route: here that tells nobody
   const like = (p: RoutePrefs) => { const had = !!route; clear(); setPrefs(p); if (had && by?.onPhone) find(p); };
   const find = async (p = prefs) => {
     const c = (ask.current = new AbortController());
-    setBusy(true); setProblem(null); setGot(null);
+    setBusy(true); setProblem(null); setInstead(null); setGot(null);
+    const began = Date.now(), slow = setTimeout(() => { if (!c.signal.aborted) setGot('Still getting the roads. The free road map is slow to answer right now.'); }, SLOW_MS);
     try {
       const from = await getHere();
       if (c.signal.aborted) return;
       if (!from) { setProblem(await noLocationReason()); return; }
-      const r = await getRoute({ from, to: trip.to, walk, prefs: p }, c.signal, by, (d, n) => { if (!c.signal.aborted) setGot(`Getting the road map: ${d} of ${n}`); });
-      if (!c.signal.aborted) setRoute(r);
-    } catch (e) { if (!c.signal.aborted) setProblem(whyNoRoute(e, by, walk)); } finally { if (!c.signal.aborted) { setBusy(false); setGot(null); } }
+      const r = await routeInTime({ from, to: trip.to, walk, prefs: p }, c.signal, by, (d, n) => { if (!c.signal.aborted && Date.now() - began < SLOW_MS) setGot(d < n ? 'Getting the roads along the way' : 'Working out the way'); }, Math.max(20_000, PATIENCE_MS - (Date.now() - began)));
+      if (c.signal.aborted) return;
+      setRoute(r);
+      if (by?.onPhone && !walk) (require('../../services/phoneRoutes') as typeof import('../../services/phoneRoutes')).streetsBeside(r.line).catch(() => {});
+    } catch (e) {
+      if (c.signal.aborted) return;
+      setProblem(whyNoRoute(e, by, walk));
+      if (e instanceof NoRoute && (e.why === 'slow' || e.why === 'offline')) { setInstead({ saved: keptWords(e), offline: e.why === 'offline' }); toldNoRoute(e, Date.now() - began, mapsAppsFor(trip.to, walk)); }
+    } finally { clearTimeout(slow); if (!c.signal.aborted) { setBusy(false); setGot(null); } }
   };
   findNow.current = () => find();
   const plan = route ? planOf(route, trip.to) : null, top = Math.round(height * 0.44);
@@ -151,8 +163,17 @@ export default function RoutePreview() {
           </View>
         ) : null}
         {!by && !shut ? <T>{whyNoRoute(new NoRoute('nobody'))} Your maps app can.</T> : null}
-        {problem ? <View accessibilityLiveRegion="polite"><T color={t.danger}>{problem} Your maps app may still have the way.</T></View> : null}
-        {by && !route && !shut ? (
+        {instead && problem ? (
+          <View style={{ gap: 10 }}>
+            <View accessible accessibilityLiveRegion="polite" style={{ gap: 4 }}><T style={{ fontWeight: '800' }}>{problem}</T><T>{instead.offline ? 'Your maps app may still have the way.' : 'Your maps app can take you there now.'}</T></View>
+            <Row gap={8} style={{ flexWrap: 'wrap' }}>
+              {mapsAppsFor(trip.to, walk).map((a) => <Button key={a} title={NAV_NAME[a]} icon="open-outline" onPress={() => { openIn(a, trip.to, { walk, name: trip.name }); }} />)}
+            </Row>
+            <Button title="Keep trying" icon="refresh" kind="secondary" onPress={() => find()} />
+            {instead.saved ? <T variant="small">{instead.saved}</T> : null}
+          </View>
+        ) : problem ? <View accessibilityLiveRegion="polite"><T color={t.danger}>{problem} Your maps app may still have the way.</T></View> : null}
+        {by && !route && !shut && !instead ? (
           <View style={{ gap: 6 }}>
             <Button title={problem ? 'Try again' : 'Show the route'} icon="map" size="lg" loading={busy} onPress={() => find()} />
             {got ? <T variant="small">{got}</T> : null}
@@ -174,7 +195,7 @@ export default function RoutePreview() {
           hasVoice() ? 'Directions are spoken by your phone and the screen stays on, which uses battery.' : 'This build has no voice yet. The screen stays on, which uses battery.',
           route ? `Route by ${route.by}. ${route.credit}.` : 'Map © OpenStreetMap contributors.',
         ].filter(Boolean).map((x) => <T key={x} variant="small">{x}</T>)}</View> : null}
-        {shut ? null : <Button title="Open in Waze, Google or Apple" icon="open-outline" kind="secondary" onPress={() => { openDirections(trip.to, { told: true, ask: true, elsewhere: true, walk, names: [trip.name] }); }} />}
+        {shut || instead ? null : <Button title="Open in Waze, Google or Apple" icon="open-outline" kind="secondary" onPress={() => { openDirections(trip.to, { told: true, ask: true, elsewhere: true, walk, names: [trip.name] }); }} />}
       </ScrollView>
     </View>
   );

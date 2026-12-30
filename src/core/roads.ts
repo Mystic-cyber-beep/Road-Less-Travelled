@@ -173,10 +173,10 @@ export function parseOverpass(json: any): Way[] {
  * queries by their declared budget, so small declared budgets are served first when busy.
  */
 export function overpassQuery(b: BBox, timeoutS = 40): string {
-  const bb = `${b.minLat.toFixed(5)},${b.minLon.toFixed(5)},${b.maxLat.toFixed(5)},${b.maxLon.toFixed(5)}`;
-  const re = `^(${MAIN_CLASSES.join('|')})$`;
-  return `[out:json][timeout:${timeoutS}][maxsize:268435456];(way["highway"~"${re}"](${bb});way["highway"="service"]["name"][!"service"](${bb}););out body geom qt;`;
+  return `[out:json][timeout:${timeoutS}][maxsize:268435456];(${everyRoad(`${b.minLat.toFixed(5)},${b.minLon.toFixed(5)},${b.maxLat.toFixed(5)},${b.maxLon.toFixed(5)}`)});out body geom qt;`;
 }
+/** The part of a question that asks for every road in a box, "south,west,north,east". */
+export const everyRoad = (box: string): string => `way["highway"~"^(${MAIN_CLASSES.join('|')})$"](${box});way["highway"="service"]["name"][!"service"](${box});`;
 
 /** Overpass QL that sums eligible road length (metres) inside an OSM area (relation id). */
 export function overpassLengthQuery(relationId: number): string {
