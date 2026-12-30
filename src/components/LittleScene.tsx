@@ -11,6 +11,8 @@ export const POSTER = {
   day: { sky: ['#0F3B47', '#6E5F5B', '#F5B183'], sun: '#FFEBC4', land: '#BF4128', block: '#A3351F', sea: '#0F3B47', street: '#E08A66', edge: '#FFF3D9', ink: '#33120A', panel: '#FFF1DC', soft: '#F3D9B8', go: '#A8321A', goInk: '#FFF6E6', onSky: '#FFF3DE' },
   night: { sky: ['#03121A', '#0F2F2C', '#4B8A72'], sun: '#F6EBC8', land: '#14332B', block: '#0F2A24', sea: '#082C40', street: '#4E7F6F', edge: '#04120F', ink: '#F1F6EA', panel: '#0E2922', soft: '#1D4438', go: '#FFC24A', goInk: '#2A1A00', onSky: '#F1F6EA' },
 } as const;
+/** The same drawing in another poster look's colours. */
+export interface SceneColors { sky: readonly [string, string, string]; sun: string; land: string; block: string; sea: string; street: string; edge: string }
 export type Poster = (typeof POSTER)[keyof typeof POSTER];
 export const usePoster = (): Poster => (useTheme().dark ? POSTER.night : POSTER.day);
 
@@ -61,11 +63,11 @@ const BLOCKS: P[][] = [[[0.75, 1.75], [1.75, 1.75], [2.1, 2.75], [0.95, 2.72]], 
  * A little poster of a town at your feet: the road behind you lit in your own colour, streets you
  * haven't been down either side. Drawn, not a map of anywhere.
  */
-export function LittleScene({ width, height, marker, color, horizon = 0.42, size, steps = 6, feet = 0.93, lit = true }: {
+export function LittleScene({ width, height, marker, color, horizon = 0.42, size, steps = 6, feet = 0.93, lit = true, colors }: {
   width: number; height: number; marker: MarkerId; color: string;
-  /** how far down the picture the land begins */ horizon?: number; size?: number; steps?: number; /** how far down the figure stands */ feet?: number; lit?: boolean;
+  /** how far down the picture the land begins */ horizon?: number; size?: number; steps?: number; /** how far down the figure stands */ feet?: number; lit?: boolean; colors?: SceneColors;
 }) {
-  const c = usePoster(), key = useId().replace(/\W/g, '');
+  const own = usePoster(), c: SceneColors = colors ?? own, key = useId().replace(/\W/g, '');
   const art = useMemo(() => {
     const hor = height * horizon, k = height * feet - hor, cx = width / 2, s = Math.max(120, Math.min(width, 460) * 0.42);
     const at = ([x, z]: P): string => `${(cx + (x * s) / z).toFixed(1)},${(hor + k / z).toFixed(1)}`;
