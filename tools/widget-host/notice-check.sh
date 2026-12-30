@@ -70,6 +70,9 @@ else:
 PY
   rm -f "$OUT"/n.db*; }
 logged() { db log "$1" | tr ' ' '\n' | grep -qx "$2"; }
+began() { db trips "$1" 2>&1 > /dev/null | grep -oE 'began -?[0-9]+' | grep -oE '[0-9]+' | head -1; }
+# a phone's own "it is moving", which a pretend phone can't feel (test build only; the app then takes closer looks)
+moving() { adb shell am broadcast -a app.roadlesstravelled.motion.TEST -n $APPID/app.roadlesstravelled.motion.MotionReceiver --ei activity 0 > /dev/null 2>&1; }
 saved() { [ "$(db trips "$1")" = 1 ]; }
 
 X=0
@@ -167,13 +170,16 @@ round() { # name; the notice is not showing at the start, and must stay that way
   check "$n: and found not to be a drive" logged "$t" not-drive
   check "$n: no notice during or after that check" [ $seen = 0 ]
   check "$n: still watching in front after it" in_front
-  t=$(since); drive 120
+  t=$(since)
+  [ "$n" = swiped ] && { drive 10; moving; drive 110; } || drive 120
   check "$n: a drive shows 'Recording your drive'" up '^Recording your drive'
   check "$n: it started by itself" logged "$t" drive
   shot "$n-recording"
   park 360
   check "$n: nothing left saying Recording" not up Recording
   check "$n: the drive was saved, once" saved "$t"
+  # told of the movement after 10 s, its beginning is kept (without that it began 68 and 70 s late)
+  [ "$n" = swiped ] && { local b; b=$(began "$t"); note "began ${b:-?} s after setting off"; check "$n: the beginning was kept" [ "${b:-99}" -le 30 ]; }
   check "$n: watching in front again" in_front
 }
 

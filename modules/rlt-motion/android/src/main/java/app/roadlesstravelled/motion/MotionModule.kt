@@ -19,6 +19,9 @@ class MotionModule : Module() {
     AsyncFunction("stop") { Motion.stop(ctx) }
     Function("events") { Motion.events(ctx) }
     Function("exits") { Motion.exits(ctx) }
+    Function("quickLooks") { on: Boolean -> Motion.quickLooks(ctx, on) }
+    Function("quickNow") { Motion.quickNow() }
+    Function("calm") { rest: Double -> Motion.calm(rest.toLong()) }
     Function("endNotice") { id: String, ms: Double -> endNotice(ctx, id, ms.toLong()) }
   }
 }

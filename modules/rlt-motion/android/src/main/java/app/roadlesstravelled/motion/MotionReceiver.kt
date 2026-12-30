@@ -37,19 +37,31 @@ class MotionReceiver : BroadcastReceiver() {
         if (!testHookEnabled(ctx)) { Log.w(Motion.TAG, "test event ignored: not a test build"); return }
         val a = intent.getIntExtra("activity", DetectedActivity.IN_VEHICLE)
         Motion.record(ctx, "transition", a, ActivityTransition.ACTIVITY_TRANSITION_ENTER, "simulated (test build)")
-        if (Motion.isOn(ctx)) { val pending = goAsync(); wake(ctx, "test") { pending.finish() } }
+        if (Motion.isOn(ctx)) {
+          val pending = goAsync()
+          wake(ctx, "test") { pending.finish() }
+          Motion.hint(ctx, a == DetectedActivity.IN_VEHICLE)
+        }
       }
       else -> {
         if (!ActivityTransitionResult.hasResult(intent)) return
         val result = ActivityTransitionResult.extractResult(intent) ?: return
         var moving = false
+        var riding = false
         for (ev in result.transitionEvents) {
           Motion.record(ctx, "transition", ev.activityType, ev.transitionType)
           if (ev.transitionType == ActivityTransition.ACTIVITY_TRANSITION_ENTER &&
             ev.activityType in setOf(DetectedActivity.IN_VEHICLE, DetectedActivity.ON_BICYCLE, DetectedActivity.WALKING, DetectedActivity.RUNNING)
-          ) moving = true
+          ) {
+            moving = true
+            if (ev.activityType == DetectedActivity.IN_VEHICLE || ev.activityType == DetectedActivity.ON_BICYCLE) riding = true
+          }
         }
-        if (moving && Motion.isOn(ctx)) { val pending = goAsync(); wake(ctx, "transition") { pending.finish() } }
+        if (moving && Motion.isOn(ctx)) {
+          val pending = goAsync()
+          wake(ctx, "transition") { pending.finish() }
+          Motion.hint(ctx, riding) // already watching: look more closely now, not in a minute
+        }
       }
     }
   }

@@ -1,4 +1,5 @@
 import { Platform, PermissionsAndroid } from 'react-native';
+import * as Native from '../../modules/rlt-motion';
 import { motionAvailable, motionPermission, startMotion, stopMotion, motionEventsRaw, appExitsRaw } from '../../modules/rlt-motion';
 import { exitReason, parseMotionEvents, newWakeUps, lastMovementStart, MotionEvent } from '../core/motion';
 import { kvGet, kvSet } from '../data/db';
@@ -33,6 +34,11 @@ export async function ensureMotion(): Promise<string> {
   return startMotion();
 }
 export async function endMotion() { if (motionSupported()) await stopMotion(); }
+
+/** A hint of movement may bring closer looks: only while quietly watching, never while paused, off or recording. */
+export const quickLooks = (on: boolean) => { if (Platform.OS === 'android') Native.quickLooks?.(on); };
+export const quickNow = () => (Platform.OS === 'android' ? Native.quickNow?.() ?? null : null);
+export const calmLooks = (restMs = 0) => { if (Platform.OS === 'android') Native.calm?.(restMs); };
 
 export const motionEvents = (): MotionEvent[] => parseMotionEvents(motionEventsRaw());
 export const lastMotion = () => lastMovementStart(motionEvents());

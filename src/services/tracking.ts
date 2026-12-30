@@ -106,6 +106,7 @@ export function syncUpdates(retry = true) {
     if (require('./autoTrack').wantsWatcher()) {
       try { return await startUpdates('driver', 'watch'); } catch {}
     }
+    require('./motion').quickLooks(false);
     if (await Location.hasStartedLocationUpdatesAsync(LOCATION_TASK)) await Location.stopLocationUpdatesAsync(LOCATION_TASK);
   }, () => { if (retry) syncUpdates(false); }).then((r) => {
     if (r.state === 'late') { require('./diagnostics').notePhase('location service slow to answer'); note('location-slow'); }
@@ -345,6 +346,7 @@ export async function openBatterySettings() {
  * end of the drive can be noticed.
  */
 export async function startUpdates(role: 'driver' | 'passenger', mode: 'manual' | 'checking' | 'auto' | 'walk' | 'watch' = 'manual') {
+  if (mode !== 'watch') require('./motion').quickLooks(false);
   if (mode === 'watch') {
     // Android, automatic recording on and nothing recording: low-power location (Wi-Fi and mobile
     // network, not GPS), only when the phone has moved. Keeping this one service running is what
@@ -360,6 +362,7 @@ export async function startUpdates(role: 'driver' | 'passenger', mode: 'manual' 
       // no colour: a quiet notice, not put back once swiped away (patches/expo-location)
       foregroundService: { notificationTitle: title, notificationBody: body, killServiceOnDestroy: false },
     });
+    require('./motion').quickLooks(require('./autoTrack').isAutoActive());
     return;
   }
   if (mode === 'walk') {

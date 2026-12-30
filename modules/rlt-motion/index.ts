@@ -2,7 +2,7 @@
  * Android activity transitions (see android/…/Motion.kt). On iPhone, in tests, or in a build
  * without the module, every call is a harmless no-op.
  */
-type Native = { hasPermission(): boolean; isOn(): boolean; start(): Promise<string>; stop(): Promise<void>; events(): string; exits?(): string; endNotice?(id: string, ms: number): boolean };
+type Native = { hasPermission(): boolean; isOn(): boolean; start(): Promise<string>; stop(): Promise<void>; events(): string; exits?(): string; endNotice?(id: string, ms: number): boolean; quickLooks?(on: boolean): string; quickNow?(): string; calm?(restMs: number): void };
 let native: Native | null = null;
 try {
   // eslint-disable-next-line @typescript-eslint/no-var-requires
@@ -18,5 +18,14 @@ export async function stopMotion(): Promise<void> { try { await native?.stop(); 
 export function motionEventsRaw(): string { try { return native?.events() ?? '[]'; } catch { return '[]'; } }
 /** Android's own record of why it ended the app: a time and a fixed word each (Android 11 and later). */
 export function appExitsRaw(): string { try { return native?.exits?.() ?? '[]'; } catch { return '[]'; } }
+/**
+ * While the quiet watch runs: may a hint of movement (the phone's significant-motion sensor, or "in a vehicle") bring a
+ * short run of closer looks? Says "ok", or why there is no sensor to ask. No permission is needed for it.
+ */
+export function quickLooks(on: boolean): string { try { return native?.quickLooks?.(on) ?? 'unavailable'; } catch { return 'unavailable'; } }
+/** The run of closer looks going on now, if any. */
+export function quickNow(): { since: number; vehicle: boolean } | null { try { const q = JSON.parse(native?.quickNow?.() || 'null'); return q && typeof q.since === 'number' ? { since: q.since, vehicle: !!q.vehicle } : null; } catch { return null; } }
+/** Nobody has gone anywhere: back to the slow looks, and wait for the next hint, after a rest. */
+export function calm(restMs = 0): void { try { native?.calm?.(restMs); } catch { /* it stops by itself within two minutes */ } }
 /** One of this app's own notices that is up now is taken away by Android after `ms`. True once done, or when it can't be. */
 export function endNotice(id: string, ms: number): boolean { try { return native?.endNotice ? native.endNotice(id, ms) : true; } catch { return true; } }

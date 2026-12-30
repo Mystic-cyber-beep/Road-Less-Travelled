@@ -233,6 +233,7 @@ export async function deleteJourney(journeyId: string): Promise<void> {
   await require('./tripPhotos').forgetTripPhotos(journeyId);
   await require('./tripStories').deleteTrip(`journey:${journeyId}`); // stops and photos added to its replay
   await require('./workReport').forgetWorkTrip(journeyId).catch(() => {}); // its note and choices
+  await db.runAsync('DELETE FROM kv WHERE k = ?', `startGap:${journeyId}`).catch(() => {});
   await inTransaction(async () => {
     const orphans = await db.getAllAsync<{ piece_id: string }>(
       `SELECT jp.piece_id FROM journey_pieces jp WHERE jp.journey_id = ?
