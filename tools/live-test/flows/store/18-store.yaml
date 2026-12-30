@@ -6,6 +6,8 @@ appId: app.roadlesstravelled
 - runFlow: ../warm-up.yaml
 - runFlow: { file: clean.yaml, env: { SHOT: 18-welcome } }
 - tapOn: 'Let.s go'
+# the simulator itself once took 30 s to say what was on the screen, Apple's own status bar included
+- extendedWaitUntil: { visible: 'e\.g\. Sam', timeout: 90000 }
 - tapOn: 'e\.g\. Sam'
 - inputText: Sam
 - runFlow: { when: { platform: Android }, commands: [hideKeyboard] }
