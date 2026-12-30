@@ -106,7 +106,7 @@ export default function NewPost() {
   }, [q, checked, place, mapped]);
 
   const draft: C.PostDraft | null = place ? {
-    place, caption, ...(photo ? { photo: photo.uri, photoCredit: photo.credit, ...(photo.ratio ? { photoRatio: photo.ratio } : {}) } : {}),
+    place, caption, ...(photo ? { photo: photo.uri, photoCredit: photo.credit ?? `Photo: ${name.trim() || 'the author'}`, ...(photo.ratio ? { photoRatio: photo.ratio } : {}) } : {}),
     ...(route?.line ? { route: { line: route.line, from: route.start.name, to: route.stops[route.stops.length - 1]?.name ?? route.start.name, km: Math.round(lineKm(route.line)) } } : {}),
     consentPublic, consentRoute, ...(region ? { region } : {}),
   } : null;
@@ -119,7 +119,7 @@ export default function NewPost() {
     const kept = await keepPhoto(r.assets[0].uri); // re-encoded copy: no location or camera data
     // measured from the kept copy, the right way up, so the Feed can show all of it
     const ratio = await new Promise<number | undefined>((ok) => Image.getSize(kept.local!, (a, b) => ok(b ? a / b : undefined), () => ok(undefined)));
-    setPhoto({ uri: kept.local!, ratio, credit: `Photo: ${name.trim() || 'the author'}` });
+    setPhoto({ uri: kept.local!, ratio }); // credited to the name it is posted under, even if that is changed after choosing the photo
   };
 
   const send = async () => {

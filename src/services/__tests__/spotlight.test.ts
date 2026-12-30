@@ -135,3 +135,97 @@ test('the Photo of the week mark: only once picked, still there in later weeks, 
   expect(await marks()).toEqual([]);
   expect((await sp.currentSpotlight())!.kind).toBe('editorial');
 });
+
+describe('from start to finish on one phone', () => {
+  async function picked() {
+    const m = fresh();
+    await m.community.setActor('explorer-a');
+    const post = await m.community.submit({ place, caption: 'Running well after the rain this week.', photo: 'file:///kept/a1.jpg', consentPublic: true, consentRoute: false });
+    await m.sp.setFeatureConsent(post.id, true, true);
+    await m.community.setActor('moderator');
+    await m.community.act((s) => m.C.moderate(s, 'moderator', post.id, 'approved'));
+    await m.sp.selectForWeek(post.id, 'global');
+    await m.community.setActor('explorer-b');
+    expect(await m.sp.photoOfTheWeek()).toMatchObject({ kind: 'member', postId: post.id, pretend: true });
+    return { ...m, post };
+  }
+  type M = Awaited<ReturnType<typeof picked>>;
+  const ways: [string, (m: M) => Promise<unknown>][] = [
+    ['its owner changes their mind', async (m) => { await m.community.setActor('explorer-a'); await m.sp.setFeatureConsent(m.post.id, false, false); }],
+    ['its owner takes the post down', async (m) => { await m.community.setActor('explorer-a'); await m.community.act((s) => m.C.withdraw(s, 'explorer-a', m.post.id)); }],
+    ['we take the post down', (m) => m.community.act((s) => m.C.moderate(s, 'moderator', m.post.id, 'rejected'))],
+    ['we take only the pick down', async (m) => { await m.community.setActor('moderator'); await m.sp.removeSelection((require('../../core/spotlight') as typeof import('../../core/spotlight')).weekKey(), 'global'); }],
+    ['somebody reports it', (m) => m.community.act((s) => m.C.report(s, 'explorer-b', m.post.id, 'private'))],
+    ['you block them', (m) => m.community.act((s) => m.C.block(s, 'explorer-b', m.post.authorPublicId))],
+    ['the test Feed is cleared', (m) => m.community.resetTestCommunity()],
+  ];
+  test.each(ways)('off Home, and not even shown from memory, when %s', async (_, go) => {
+    const m = await picked();
+    await go(m);
+    expect(await m.sp.cachedSpotlight()).toBeNull(); // what Home shows first, before anything is worked out
+    expect((await m.sp.photoOfTheWeek())!.kind).toBe('editorial');
+    expect(fetchSpy).not.toHaveBeenCalled();
+  });
+
+  test('blocked only for the one who blocked: another person still sees it', async () => {
+    const m = await picked();
+    await m.community.act((s) => m.C.block(s, 'explorer-b', m.post.authorPublicId));
+    await m.community.setActor('explorer-a');
+    expect((await m.sp.photoOfTheWeek())!.kind).toBe('member');
+  });
+
+  test('every sample photo that can be picked really shows on Home, as the photo in its post, with who took it', async () => {
+    const { community, sp } = fresh();
+    const posts = (await community.communityState()).posts.filter((p) => p.photo === 'place-photo' && p.account === 'explorer-a');
+    expect(posts.length).toBeGreaterThan(3);
+    const S = require('../../core/spotlight') as typeof import('../../core/spotlight');
+    let shown = 0;
+    for (const p of posts) {
+      await community.setActor('explorer-a');
+      await sp.setFeatureConsent(p.id, true, true);
+      await community.setActor('moderator');
+      const other = (await sp.moderatorView()).others.find((x) => x.post.id === p.id);
+      if (other) { await expect(sp.selectForWeek(p.id, 'global')).rejects.toThrow(/closed for now/); continue; }
+      await sp.selectForWeek(p.id, 'global');
+      const home = (await sp.photoOfTheWeek())!;
+      expect(home).toMatchObject({ kind: 'member', postId: p.id, pretend: true });
+      expect(p.photoCredit).toContain(home.author); // the photographer, never the made-up person
+      expect(home.author).not.toBe(home.sharedBy);
+      expect(home.licence).toMatch(/^(CC|Public domain)/);
+      await sp.removeSelection(S.weekKey(), 'global');
+      shown++;
+    }
+    expect(shown).toBeGreaterThan(3);
+  });
+
+  test('reading the posts starts no timer and goes nowhere', async () => {
+    const { community } = fresh();
+    const t = jest.spyOn(globalThis, 'setTimeout');
+    await community.communityState();
+    expect(t).not.toHaveBeenCalled();
+    t.mockRestore();
+  });
+});
+
+test('Home and another screen opening at once never undo a choice made meanwhile', async () => {
+  const { community, sp } = fresh();
+  await community.setActor('explorer-a');
+  const id = (await community.communityState()).posts.find((p) => p.photo && p.account === 'explorer-a')!.id;
+  await Promise.all([sp.photoOfTheWeek(), sp.setFeatureConsent(id, true, true), sp.photoOfTheWeek()]);
+  await sp.photoOfTheWeek();
+  sp._resetSpotlightCache(); // what was really kept
+  expect((await sp.consentOf(id))?.feature).toBe(true);
+});
+
+test('a picked photo that won’t load: one of ours instead of an empty Home', async () => {
+  const { C, community, sp } = fresh();
+  await community.setActor('explorer-a');
+  const post = await community.submit({ place, caption: 'Running well after the rain this week.', photo: 'file:///gone.jpg', consentPublic: true, consentRoute: false });
+  await sp.setFeatureConsent(post.id, true, true);
+  await community.setActor('moderator');
+  await community.act((s) => C.moderate(s, 'moderator', post.id, 'approved'));
+  await sp.selectForWeek(post.id, 'global');
+  expect((await sp.photoOfTheWeek())!.kind).toBe('member');
+  sp.photoFailed(post.id);
+  expect((await sp.photoOfTheWeek())!.kind).toBe('editorial');
+});

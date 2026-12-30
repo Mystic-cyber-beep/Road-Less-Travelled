@@ -193,3 +193,62 @@ test('where a photo was taken, in the words you would write on it', () => {
   expect(S.whereLine({ name: 'Uluwatu', lonlat: [115.08, -8.83] })).toBe('Uluwatu, Bali, Indonesia');
   expect(S.whereLine({ name: 'Somewhere Else', lonlat: [2, 48] })).toBe('Somewhere Else');
 });
+
+describe('who picks is one rule', () => {
+  /** three photos everybody agreed to; the middle one is loved by the other person, the newest only by its own author */
+  function three() {
+    let s = C.setProfile(C.setProfile(C.EMPTY_COMMUNITY, 'explorer-a', 'Coastal Kara'), 'explorer-b', 'Hills Wanderer'), sp = S.EMPTY_SPOTLIGHT;
+    const id: string[] = [];
+    for (const n of [0, 1, 2]) {
+      const r = C.submitPost(s, 'explorer-a', { place: { id: `osm:w${n}`, name: `Beach ${n}`, kind: 'beach', lonlat: FLEURIEU, verified: true }, caption: 'Clear water and rock pools.', photo: `file:///p${n}.jpg`, consentPublic: true, consentRoute: false }, wk(0) - (3 - n) * 1000);
+      s = C.moderate(r.state, 'moderator', r.post.id, 'approved');
+      sp = S.setConsent(sp, s, 'explorer-a', r.post.id, true, true, wk(0));
+      id.push(r.post.id);
+    }
+    s = C.toggleAppreciate(C.toggleAppreciate(s, 'explorer-b', id[1]), 'explorer-a', id[2]);
+    return { s, sp, id };
+  }
+  const list = (x: ReturnType<typeof three>, rule: S.WhoPicks, s = x.s, sp = x.sp, now = wk(0)) => S.shortlist(sp, s, now, rule).map((p) => x.id.indexOf(p.id));
+
+  test('we pick from all, newest first; or from the loved, where your own heart doesn’t count; or it picks itself', () => {
+    const x = three();
+    expect(list(x, 'we-pick')).toEqual([2, 1, 0]);
+    expect(list(x, 'we-pick-from-loved')).toEqual([1]);
+    const none = C.toggleAppreciate(x.s, 'explorer-b', x.id[1]);
+    expect(list(x, 'we-pick-from-loved', none)).toEqual([2, 1, 0]); // nothing loved yet: there is still something to pick from
+    expect(S.fillWeek(x.sp, x.s, wk(0), 'we-pick')).toBe(x.sp);
+    expect(S.fillWeek(x.sp, x.s, wk(0), 'we-pick-from-loved')).toBe(x.sp);
+    expect(S.fillWeek(x.sp, none, wk(0), 'most-loved')).toBe(x.sp); // and one nobody loves never takes the week by itself
+  });
+
+  test('by itself: once for the week, still only what people agreed to, and nothing steps in when it is taken back', () => {
+    const x = three();
+    const sp = S.fillWeek(x.sp, x.s, wk(0), 'most-loved');
+    expect(choose({ state: sp, community: x.s, now: wk(0) })!.postId).toBe(x.id[1]);
+    const more = C.toggleAppreciate(x.s, 'explorer-b', x.id[0]);
+    expect(S.fillWeek(sp, more, wk(0), 'most-loved')).toBe(sp); // new hearts don't change this week
+    expect(choose({ state: S.fillWeek(sp, more, wk(1), 'most-loved'), community: more, now: wk(1) })!.postId).toBe(x.id[0]); // it had its turn
+    const back = S.setConsent(sp, x.s, 'explorer-a', x.id[1], false, false);
+    expect(S.fillWeek(back, more, wk(0), 'most-loved')).toBe(back);
+    expect(choose({ state: back, community: more, now: wk(0) })!.kind).toBe('editorial');
+    const down = S.removeSelection(sp, 'moderator', S.weekKey(wk(0)), 'global');
+    expect(S.shortlist(S.fillWeek(down, x.s, wk(1), 'most-loved'), x.s, wk(1), 'most-loved').length).toBe(1);
+    expect(S.fillWeek(down, x.s, wk(1), 'most-loved')).toBe(down); // we took it down: it never comes back by itself
+    const unasked = S.setConsent(x.sp, x.s, 'explorer-a', x.id[1], false, false);
+    expect(S.fillWeek(unasked, x.s, wk(0), 'most-loved')).toBe(unasked);
+  });
+
+  test('blocked: the one who blocked sees another photo, everyone else still sees it', () => {
+    const x = three();
+    const sp = S.selectForWeek(x.sp, x.s, 'moderator', x.id[1], '2026-W52', 'global', wk(0));
+    const s = C.block(x.s, 'explorer-b', x.s.profiles['explorer-a']!.publicId);
+    expect(choose({ state: sp, community: s, now: wk(0), viewer: 'explorer-b' })!.kind).toBe('editorial');
+    expect(choose({ state: sp, community: s, now: wk(0), viewer: 'explorer-a' })!.kind).toBe('member');
+  });
+
+  test('a pick for one area is not everybody’s Photo of the week, so its post doesn’t carry the mark', () => {
+    const x = three();
+    const only = S.selectForWeek(x.sp, x.s, 'moderator', x.id[1], '2026-W52', undefined, wk(0));
+    expect([...S.featuredPosts(only, x.s, wk(0))]).toEqual([]);
+  });
+});

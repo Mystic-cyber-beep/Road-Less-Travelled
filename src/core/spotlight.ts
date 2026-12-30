@@ -12,8 +12,9 @@ import * as C from './communityPosts';
  *  - member: an approved community post whose author asked for it to be considered AND confirmed
  *    they have the rights to it, which a moderator picked for the week.
  *
- * Moderation decides, never likes, distance or popularity. A post that is withdrawn, rejected,
- * hidden after reports, or whose consent is taken back is never shown, even if it was picked.
+ * Who picks is one rule, WHO_PICKS below. Whatever it says, a person has always looked at the post first and
+ * its author has always agreed. A post that is withdrawn, rejected, hidden after reports, or whose consent is
+ * taken back is never shown, even if it was picked, and somebody who blocked its author sees another photo.
  * A region filter shows that region's photo, else its country's, else the global editorial one,
  * and says which region it is. The same photo is never shown two weeks running for the same
  * region. Nothing here knows where the phone is.
@@ -83,6 +84,8 @@ export interface SpotlightCandidate {
   postId?: string; // member photos
   /** member photos: the explorer name of who shared it */
   sharedBy?: string;
+  /** member photos: the person is one of the test Feed's made-up people, which has to be said */
+  pretend?: boolean;
 }
 
 export interface Spotlight extends SpotlightCandidate {
@@ -144,7 +147,7 @@ export const scopeOf = (region: SpotlightRegion | null, level: 'region' | 'count
   level === 'global' ? 'global' : !region ? null : level === 'country' ? `country:${region.country}` : region.id;
 
 export interface FeatureConsent { feature: boolean; rights: boolean; at: number }
-export interface Selection { weekKey: string; scope: Scope; postId: string; by: 'moderator'; at: number; removed?: { at: number; note?: string } }
+export interface Selection { weekKey: string; scope: Scope; postId: string; by: 'moderator' | 'rule'; at: number; removed?: { at: number; note?: string } }
 export interface SpotlightState {
   /** the author's choices for each post (also accepted from the post itself: featureConsent + rightsConfirmed) */
   consents: Record<string, FeatureConsent>;
@@ -194,6 +197,40 @@ export const eligible = (s: SpotlightState, community: C.CommunityState, postId:
 /** Approved, consented posts a moderator could pick from. */
 export function eligiblePosts(s: SpotlightState, community: C.CommunityState): C.StoredPost[] {
   return community.posts.filter((p) => eligible(s, community, p.id));
+}
+
+/* ---------- who picks ---------- */
+
+/**
+ *  - 'we-pick': we choose from every photo that may be shown, newest first;
+ *  - 'we-pick-from-loved': we choose from the few that other people love most (all of them while none has been loved);
+ *  - 'most-loved': the most loved one takes the week by itself.
+ * TO CHANGE WHO PICKS, CHANGE THIS ONE LINE. Nothing else in the app decides it.
+ */
+export type WhoPicks = 'we-pick' | 'we-pick-from-loved' | 'most-loved';
+export const WHO_PICKS: WhoPicks = 'we-pick-from-loved';
+export const SHORTLIST = 10;
+
+/** How many other people love a post: its author's own heart doesn't count. */
+export const lovedBy = (community: C.CommunityState, p: Pick<C.StoredPost, 'id' | 'account'>) => (community.appreciations[p.id] ?? []).filter((a) => a !== p.account).length;
+
+/** The photos to pick this week's from, best first. One that has already had a week on everybody's Home has had its turn. */
+export function shortlist(s: SpotlightState, community: C.CommunityState, now = Date.now(), rule: WhoPicks = WHO_PICKS): C.StoredPost[] {
+  const week = weekKey(now);
+  const had = new Set(s.selections.filter((x) => x.scope === 'global' && x.weekKey !== week && !x.removed).map((x) => x.postId));
+  const can = eligiblePosts(s, community).filter((p) => !had.has(p.id)).sort((a, b) => b.createdAt - a.createdAt);
+  if (rule === 'we-pick') return can;
+  const loved = can.filter((p) => lovedBy(community, p) > 0).sort((a, b) => lovedBy(community, b) - lovedBy(community, a));
+  return rule === 'most-loved' ? loved : (loved.length ? loved : can).slice(0, SHORTLIST);
+}
+
+/** When the rule picks by itself: fills a week nobody has filled, once, so the photo stays the same until Monday. Otherwise changes nothing. */
+export function fillWeek(s: SpotlightState, community: C.CommunityState, now = Date.now(), rule: WhoPicks = WHO_PICKS): SpotlightState {
+  if (rule !== 'most-loved') return s;
+  const week = weekKey(now);
+  if (s.selections.some((x) => x.weekKey === week && x.scope === 'global')) return s; // taken down or withdrawn: one of ours until Monday
+  const p = shortlist(s, community, now, rule).find((x) => !s.selections.some((y) => y.postId === x.id && y.scope === 'global')); // never one we took down
+  return p ? { ...s, selections: [...s.selections, { weekKey: week, scope: 'global', postId: p.id, by: 'rule', at: now }] } : s;
 }
 
 /** The featured region of a post: the region it was tagged with, else where its public place is. */
@@ -257,6 +294,7 @@ export function memberCandidate(p: C.StoredPost, image: PostImage): SpotlightCan
   const { author, licence, licenceUrl, link, ...img } = image;
   return {
     key: `member:${p.id}`, kind: 'member', ...img, postId: p.id, sharedBy: p.authorName,
+    ...(p.test || /\(test\)$/i.test(p.authorName) ? { pretend: true } : {}),
     place: { id: p.place.id, name: p.place.name, lonlat: p.place.lonlat, kind: p.place.kind },
     author: author ?? p.authorName, licence: licence ?? 'Shared by the member for featuring in the app',
     ...(licenceUrl ? { licenceUrl } : {}), ...(link ? { link } : {}), caption: p.caption,
@@ -295,6 +333,8 @@ export interface ChooseInput {
   /** the region asked for (a region id or a country code); nothing for the global photo */
   region?: string | null;
   now?: number;
+  /** who is looking: they never see a photo by somebody they blocked */
+  viewer?: C.AccountId | null;
   /** a post's own photo for the hero (test posts may reuse the place's bundled photo) */
   imageOf: (p: C.StoredPost) => PostImage | null;
 }
@@ -315,13 +355,14 @@ export function chooseSpotlight(i: ChooseInput): Spotlight | null {
   if (askedCountry) levels.push({ scope: `country:${askedCountry}`, level: 'country', inScope: (c) => regionAt(c.place.lonlat)?.country === askedCountry });
   levels.push({ scope: 'global', level: 'global', inScope: () => true });
 
+  const blocked = new Set(i.viewer ? i.community.blocks[i.viewer] ?? [] : []);
   for (const lv of levels) {
     const last = new Set<string>(i.state.shown.filter((x) => x.weekKey === prevWeek && x.scope === lv.scope).map((x) => x.key));
     const pick = active(i.state, week, lv.scope);
     if (pick && eligible(i.state, i.community, pick.postId)) {
       const p = i.community.posts.find((x) => x.id === pick.postId)!;
       const img = i.imageOf(p);
-      if (img && (img.uri || img.asset != null) && !last.has(`member:${p.id}`)) return finish(memberCandidate(p, img), lv.level, week, now);
+      if (img && (img.uri || img.asset != null) && !blocked.has(p.authorPublicId) && !last.has(`member:${p.id}`)) return finish(memberCandidate(p, img), lv.level, week, now);
     }
     const prevEditorial = rotateEditorial(i.editorial.filter(lv.inScope), prevWeek, lv.scope, new Set());
     const avoid = new Set<string>([...last, ...(prevEditorial && !i.state.shown.some((x) => x.weekKey === prevWeek && x.scope === lv.scope) ? [prevEditorial.key] : [])]);
@@ -341,8 +382,8 @@ function finish(c: SpotlightCandidate, level: Spotlight['scope'], week: string, 
   };
 }
 
-/** Posts picked as Photo of the week, now or in an earlier week, for as long as their owner is still happy with it. */
+/** Posts picked as everybody's Photo of the week, now or in an earlier week, for as long as their owner is still happy with it. */
 export function featuredPosts(s: SpotlightState, community: C.CommunityState, now = Date.now()): Set<string> {
   const week = weekKey(now);
-  return new Set(s.selections.filter((x) => !x.removed && x.weekKey <= week && eligible(s, community, x.postId)).map((x) => x.postId));
+  return new Set(s.selections.filter((x) => !x.removed && x.scope === 'global' && x.weekKey <= week && eligible(s, community, x.postId)).map((x) => x.postId));
 }

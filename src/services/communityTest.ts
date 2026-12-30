@@ -22,7 +22,10 @@ let actor: C.Actor = 'explorer-a';
 const listeners = new Set<() => void>();
 const emit = () => listeners.forEach((f) => f());
 
-async function load(): Promise<C.CommunityState> {
+let loading: Promise<C.CommunityState> | null = null;
+/** Read once, however many screens ask at the same moment, so a late reader never puts back what was there before a change. */
+const load = (): Promise<C.CommunityState> => (state ? Promise.resolve(state) : (loading ??= read().finally(() => { loading = null; })));
+async function read(): Promise<C.CommunityState> {
   if (!state) {
     // older saved states lack the comment fields: the defaults fill them in, nothing is dropped
     let s: C.CommunityState = { ...C.EMPTY_COMMUNITY, ...(await kvGet<C.CommunityState | null>(KEY, null)) };
@@ -42,8 +45,6 @@ async function load(): Promise<C.CommunityState> {
       if (b.filled) { s = b.state; await kvSet(KEY, s); }
     } catch {}
     state = s;
-    const later = setTimeout(() => { backfillOnline().catch(() => {}); }, 4000);
-    (later as any)?.unref?.(); // tests need not wait for it
   }
   return state;
 }
@@ -53,7 +54,13 @@ async function load(): Promise<C.CommunityState> {
  * a few at a time and slowly, never blocking start-up. Offline, they stay unknown and are retried
  * next time.
  */
-let backfilling = false;
+let backfilling = false, planned = false;
+/** Once, a little after a screen first shows the community: only reading the posts never starts a timer or goes online. */
+function planBackfill() {
+  if (planned) return;
+  planned = true;
+  setTimeout(() => { backfillOnline().catch(() => {}); }, 4000);
+}
 async function backfillOnline() {
   if (backfilling || !state) return;
   const todo = state.posts.filter((p) => !p.region).slice(0, 5);
@@ -128,7 +135,7 @@ export function useCommunity(): { s: C.CommunityState; actor: C.Actor; ready: bo
   useEffect(() => {
     const f = () => setV((v) => v + 1);
     listeners.add(f);
-    load().then(f).catch(() => {});
+    load().then(() => { f(); planBackfill(); }).catch(() => {});
     return () => { listeners.delete(f); };
   }, []);
   return { s: state ?? C.EMPTY_COMMUNITY, actor, ready: !!state };
