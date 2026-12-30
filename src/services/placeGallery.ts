@@ -75,6 +75,9 @@ export function drivePhotos(routeId: string): GalleryPhoto[] {
   }));
 }
 
+/** The photo a place leads with, from the app's own reviewed, credited ones: known at once, without the network. */
+export const leadPhoto = (p: Place): GalleryPhoto | null => (p.id.startsWith('scenic:') ? drivePhotos(p.id)[0] : curatedPhoto(p) ?? catalogueGallery(p)[0]) ?? null;
+
 export async function placeGallery(p: Place): Promise<GalleryPhoto[]> {
   // a contribution saved against any record folded into this card still belongs to it
   const [commons, community] = await Promise.all([placePhotos(p).catch(() => []), approvedFor(idsOf(p)).catch(() => [])]);

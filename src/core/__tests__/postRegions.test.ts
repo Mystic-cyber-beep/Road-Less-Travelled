@@ -101,7 +101,7 @@ test('seeded test posts are approved, labelled, idempotent and carry their tips'
   const feed = C.feedFor(s, 'explorer-a');
   expect(feed.map((p) => [p.place.name, p.test, p.status])).toEqual([['Second Valley', true, 'approved'], ['Plitvice Lakes National Park', true, 'approved']]);
   expect(feed[0].tips).toBe(2);
-  expect(feed[0].authorName).toBe('Explorer B (test)');
+  expect(feed[0].authorName).toBe('Tom (test)');
 });
 
 test('region shortcuts: regions people posted from, biggest first, states rather than whole countries; none invented', () => {

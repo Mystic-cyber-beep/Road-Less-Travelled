@@ -18,7 +18,7 @@ export function T({ children, style, variant = 'body', color, numberOfLines, cen
   /** the most this text may grow with the text size setting, where there is no room for the usual (a badge, a photo credit) */
   cap?: number;
   adjustsFontSizeToFit?: boolean;
-  children: ReactNode; style?: StyleProp<TextStyle>; variant?: 'hero' | 'title' | 'h2' | 'body' | 'small' | 'label' | 'stat' | 'display' | 'displaySm' | 'displayLg' | 'eyebrow' | 'serifNum';
+  children: ReactNode; style?: StyleProp<TextStyle>; variant?: 'hero' | 'title' | 'h2' | 'body' | 'small' | 'label' | 'stat' | 'display' | 'displaySm' | 'displayLg' | 'eyebrow' | 'serifNum' | 'place';
   color?: string; numberOfLines?: number; center?: boolean;
 }) {
   const t = useTheme();
@@ -44,6 +44,8 @@ const VARIANTS: Record<string, TextStyle> = {
   display: { fontFamily: 'Barlow_700Bold', fontSize: 25, lineHeight: 30, letterSpacing: -0.2 },
   /** Brand display: bold condensed capitals, as in the wordmark */
   displayLg: { fontFamily: 'BarlowCondensed_700Bold', fontSize: 34, lineHeight: 38, letterSpacing: 0.6, textTransform: 'uppercase' },
+  /** A place's name, as big as its photo deserves (size it with nameSize in core/feedWords.ts) */
+  place: { fontFamily: 'Barlow_700Bold', fontSize: 54, letterSpacing: -1 },
   /** Small spaced capitals above headings */
   eyebrow: { fontSize: 12, fontWeight: '800', letterSpacing: 1.6, textTransform: 'uppercase' },
   /** Big condensed numbers in stats and the passport */

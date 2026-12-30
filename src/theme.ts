@@ -79,6 +79,16 @@ export interface Theme {
 /** Founder-approved brand palette (docs/brand). Independent of the road colours people choose. */
 export const BRAND = { forest: '#173B31', ivory: '#F5F0E6', charcoal: '#25332D', sage: '#A5B197', amber: '#D68A35' } as const;
 
+/**
+ * Words and buttons that sit on a photo. The same in every palette, light or dark, because the photo is behind them,
+ * not the page: white words on a soft dark shade, and solid light buttons with dark ink.
+ */
+export const ON_PHOTO = {
+  text: '#FFFFFF', soft: '#F1EDE3', ink: '#16211D', paper: '#FFF3DF',
+  shade: (a: number) => `rgba(12,26,21,${a})`,
+  glass: 'rgba(12,26,21,0.55)', edge: 'rgba(245,240,230,0.28)',
+} as const;
+
 const light: Theme = {
   dark: false,
   bg: BRAND.ivory,

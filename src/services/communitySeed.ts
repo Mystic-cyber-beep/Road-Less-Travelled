@@ -2,18 +2,18 @@ import * as C from '../core/communityPosts';
 import { SeedPost } from '../core/communitySeed';
 import { Place } from '../core/places';
 import { regionFromAddress } from '../core/postRegions';
-import { catalogueGallery, curatedPhoto } from './placeGallery';
+import { leadPhoto } from './placeGallery';
 import { regionForTaggedPlace } from './postRegion';
 
 /**
- * The regional TEST posts: South Australia, Bali (Indonesia), Croatia, Italy and Japan, written for the test by
+ * The regional TEST posts: South Australia, New Zealand, Bali (Indonesia), Croatia, Italy and Japan, written for the test by
  * the two test explorers. Real public places; photos only where the app already has a licensed,
  * credited photo of that exact place (a reviewed bundled photo or its Commons photo in the
  * catalogue), otherwise the post is map-only. Regions come from the same code that tags real posts.
  */
 function photoOf(p: C.PostPlace): { photo?: 'place-photo'; photoCredit?: string } {
   const place: Place = { id: p.id, kind: p.kind === 'area' ? 'scenic' : p.kind, name: p.name, lonlat: p.lonlat, source: 'curated', info: {} };
-  const g = curatedPhoto(place) ?? catalogueGallery(place)[0] ?? null;
+  const g = leadPhoto(place);
   return g ? { photo: 'place-photo', photoCredit: `${g.short} · licensed photo of this place, used for a test post` } : {};
 }
 
@@ -26,12 +26,47 @@ function seed(x: Omit<SeedPost, 'photo' | 'photoCredit' | 'region'> & { locality
   };
 }
 
+/** A drive's real road, end to end between public places (src/data/feedRoads.json, from OpenStreetMap). */
+function road(id: string, from: string, to: string): SeedPost['route'] {
+  const r = (require('../data/feedRoads.json') as Record<string, { km: number; line: [number, number][] }>)[id];
+  return r ? { line: r.line, from, to, km: r.km } : undefined;
+}
+
 export function testSeeds(): SeedPost[] {
   return [
     seed({
+      key: 'rapid-bay-drive', account: 'explorer-b', daysAgo: 1,
+      place: { id: 'scenic:route-52-hills-seascapes', name: 'Rapid Bay', kind: 'scenic', lonlat: [138.1870, -35.5244], verified: true },
+      route: road('scenic:route-52-hills-seascapes', 'Rapid Bay', 'Normanville'),
+      caption: 'Test post: You come over the hill and just stop talking. Then it is coast all the way to Normanville.',
+    }),
+    seed({
+      key: 'brighton-jetty', account: 'explorer-a', daysAgo: 2,
+      place: { id: 'scenic:coast-glenelg-seacliff', name: 'Brighton Jetty', kind: 'scenic', lonlat: [138.5147, -35.0170], verified: true },
+      route: road('scenic:coast-glenelg-seacliff', 'Glenelg', 'Seacliff'),
+      caption: 'Test post: A Tuesday. Chips, this, and home by eight. You do not need a holiday to have a night out.',
+    }),
+    seed({
+      key: 'sellicks-drive', account: 'explorer-b', daysAgo: 5,
+      place: { id: 'scenic:route-31-coastal', name: 'Sellicks Beach', kind: 'scenic', lonlat: [138.4540, -35.3330], verified: true },
+      route: road('scenic:route-31-coastal', 'Port Willunga', 'Sellicks Beach'),
+      caption: 'Test post: Red cliffs, white sand, an hour from town. The coast road is short, so stop often.',
+    }),
+    seed({
+      key: 'port-willunga', account: 'explorer-a', daysAgo: 7, locality: 'Port Willunga',
+      place: { id: 'curated:port-willunga', name: 'Port Willunga', kind: 'beach', lonlat: [138.4617, -35.2609], verified: true },
+      caption: 'Test post: The jetty’s gone. The sunset stayed. Bring something warm for after.',
+    }),
+    seed({
+      key: 'summit-road-drive', account: 'explorer-a', daysAgo: 15,
+      place: { id: 'scenic:summit-road', name: 'Mount Lofty', kind: 'scenic', lonlat: [138.7065, -34.9925], verified: true },
+      route: road('scenic:summit-road', 'Crafers', 'Summertown'),
+      caption: 'Test post: The whole city, laid out at your feet. Go at dusk and watch the lights come on.',
+    }),
+    seed({
       key: 'second-valley', account: 'explorer-b', daysAgo: 3, locality: 'Second Valley',
       place: { id: 'curated:second-valley', name: 'Second Valley', kind: 'beach', lonlat: [138.22, -35.51], verified: true },
-      caption: 'Test post: the little cove and jetty at Second Valley. Calm, clear water on a still morning, with rock pools either side of the jetty.',
+      caption: 'Test post: One tiny jetty, clear water, no plans. Rock pools either side when the tide is out.',
       tips: [
         { key: 't1', account: 'explorer-a', minutesAfter: 90, text: 'Test tip: go early on a summer weekend, the small car park near the jetty fills up quickly.' },
         { key: 't2', account: 'explorer-b', minutesAfter: 140, replyTo: 't1', text: 'Test reply: agreed, and bring reef shoes for the rocks.' },
@@ -40,29 +75,36 @@ export function testSeeds(): SeedPost[] {
     seed({
       key: 'morialta-first-falls', account: 'explorer-a', daysAgo: 9,
       place: { id: 'curated:morialta-first-falls', name: 'First Falls, Morialta Conservation Park', kind: 'waterfall', lonlat: [138.7215, -34.899], verified: true },
-      caption: 'Test post: First Falls at Morialta after a wet week. An easy gorge walk from the car park, and the lookout gives the best view of the falls.',
+      caption: 'Test post: Go after rain. It is an easy gorge walk from the car park, and the lookout has the best view of the falls.',
       tips: [{ key: 't1', account: 'explorer-b', minutesAfter: 300, text: 'Test tip: the falls are much smaller in late summer, winter and spring are the time to go.' }],
     }),
     seed({
-      key: 'semaphore-jetty', account: 'explorer-b', daysAgo: 20, locality: 'Semaphore',
+      key: 'semaphore-jetty', account: 'explorer-a', daysAgo: 4, locality: 'Semaphore',
       place: { id: 'osm:w29222191', name: 'Semaphore Jetty', kind: 'beach', lonlat: [138.47698, -34.83757], verified: false },
-      caption: 'Test post: an evening walk along Semaphore Jetty and the foreshore. Flat and easy, good for a sunset over the gulf.',
+      caption: 'Test post: Just a little walk, and the sun going down. Flat and easy, with the sea beside you all the way.',
+    }),
+    seed({
+      key: 'tautuku-bay', account: 'explorer-b', daysAgo: 28,
+      address: { countryCode: 'NZ', country: 'New Zealand', state: 'Otago', town: 'Papatowai' },
+      place: { id: 'scenic:nz-catlins', name: 'Tautuku Bay', kind: 'scenic', lonlat: [169.4300, -46.5930], verified: true },
+      route: road('scenic:nz-catlins', 'Papatowai', 'Tautuku Bay'),
+      caption: 'Test post: A whole bay, and nobody in it. Worth every bend of the Catlins road.',
     }),
     seed({
       key: 'monkey-forest', account: 'explorer-a', daysAgo: 35, locality: 'Ubud',
       place: { id: 'osm:r9732447', name: 'Mandala Wisata Wenara Wana', kind: 'reserve', lonlat: [115.25811, -8.51877], verified: true },
-      caption: 'Test post: the Sacred Monkey Forest in Ubud. Shady paths, mossy temple statues and a ravine bridge. Keep bags zipped, the monkeys are quick.',
+      caption: 'Test post: Mossy statues, shady paths, cheeky locals. Keep bags zipped, the monkeys are quick.',
       tips: [{ key: 't1', account: 'explorer-b', minutesAfter: 60, text: 'Test tip: leave food and loose sunglasses in the car or hotel.' }],
     }),
     seed({
       key: 'banyumala', account: 'explorer-b', daysAgo: 41,
       place: { id: 'osm:n4423304495', name: 'Banyumala Waterfall', kind: 'waterfall', lonlat: [115.10166, -8.2173], verified: true },
-      caption: 'Test post: Banyumala twin waterfalls in the northern Bali highlands. A steep path down, then a cool swimming pool under the falls.',
+      caption: 'Test post: Twin falls, and you can swim under them. It is a steep path down.',
     }),
     seed({
       key: 'kebun-raya-bali', account: 'explorer-a', daysAgo: 47, locality: 'Bedugul',
       place: { id: 'osm:w460354842', name: 'Kebun Raya Bali', kind: 'reserve', lonlat: [115.15405, -8.27408], verified: true },
-      caption: 'Test post: Bali Botanic Garden up in the cool hills at Bedugul. Big lawns for a picnic and misty forest walks.',
+      caption: 'Test post: Cool air, big lawns, bring a picnic. The forest walks are lovely in the mist.',
     }),
     seed({
       key: 'plitvice', account: 'explorer-b', daysAgo: 60, mapOnly: true,
@@ -73,7 +115,7 @@ export function testSeeds(): SeedPost[] {
     seed({
       key: 'granite-island', account: 'explorer-a', daysAgo: 12, locality: 'Victor Harbor',
       place: { id: 'test:granite-island', name: 'Granite Island', kind: 'reserve', lonlat: [138.6268, -35.5644], verified: false },
-      caption: 'Test post: the causeway walk out to Granite Island from Victor Harbor, then the loop path around the boulders. Windy, so bring a jacket.',
+      caption: 'Test post: Out over the causeway, once around the boulders. Windy, so bring a jacket.',
     }),
     seed({
       key: 'piazzale-michelangelo', account: 'explorer-b', daysAgo: 70, mapOnly: true,

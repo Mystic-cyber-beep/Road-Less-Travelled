@@ -16,8 +16,8 @@ import type { PostRegion } from './postRegions';
 export type AccountId = 'explorer-a' | 'explorer-b';
 export type Actor = AccountId | 'moderator';
 export const TEST_ACCOUNTS: Record<AccountId, { label: string; defaultName: string }> = {
-  'explorer-a': { label: 'Test explorer A', defaultName: 'Explorer A (test)' },
-  'explorer-b': { label: 'Test explorer B', defaultName: 'Explorer B (test)' },
+  'explorer-a': { label: 'Test explorer A', defaultName: 'Maya (test)' },
+  'explorer-b': { label: 'Test explorer B', defaultName: 'Tom (test)' },
 };
 
 /** What a post can be about: the app's place kinds, plus a named town, suburb or island ('area'). */
