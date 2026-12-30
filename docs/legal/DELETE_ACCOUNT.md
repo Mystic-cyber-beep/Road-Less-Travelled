@@ -20,7 +20,7 @@ Your email address, name, journeys, explored roads, places, notes, photos and fa
 ## What isn't
 
 - Files you exported yourself.
-- Your subscription, if you have one. Apple or Google run it, so cancel it in the App Store or Google Play. They keep their own purchase records.
+- Your subscription, if you have one (nothing is on sale yet). Apple or Google run it, so cancel it in the App Store or Google Play. They keep their own purchase records.
 
 ## Delete only some of it
 

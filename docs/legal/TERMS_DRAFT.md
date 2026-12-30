@@ -1,8 +1,9 @@
 # Terms of Use (DRAFT for review)
 
 > **Draft only. This is not legal advice.**
-> Fill in the [bracketed] details and have the terms reviewed before public release,
-> particularly the subscription, liability and Australian Consumer Law wording.
+> Details come from `docs/legal/owner.json`. Have the terms reviewed before public release, particularly
+> subscriptions, liability (section 7 caps it at what someone paid, which is nothing for a free user) and the
+> Australian Consumer Law wording.
 
 **Operator:** {{OPERATOR}} · **Contact:** {{EMAIL}} · **Last updated:** {{DATE}}
 
@@ -16,6 +17,8 @@
   unsuitable for your vehicle** because of a challenge, suggestion or route in the app.
 - Road data comes from OpenStreetMap and may be wrong or out of date. Suggested routes and
   "unexplored" roads are not a guarantee that a road is public, open, safe or legal to use.
+- Automatic recording catches most trips, not every one. Distances, times and steps are estimates. Don't rely on them
+  for tax, wages, claims or safety.
 - Challenges reward discovery, not speed. We don't reward fast or excessive driving.
 
 ## 2. Your account
@@ -33,7 +36,9 @@
 
 ## 4. Subscriptions (Wanderer)
 
-- Wanderer is an optional paid subscription, billed by Apple or Google through your store account.
+- **Nothing is on sale yet.** Until Wanderer goes on sale its features are open to everyone, free. They may need a
+  subscription later; recording, your map, your journal and exports won't.
+- Once on sale, Wanderer is an optional paid subscription, billed by Apple or Google through your store account.
 - Prices are shown in the app before you buy. A free trial, if offered, converts to a paid
   subscription unless you cancel at least 24 hours before it ends.
 - Subscriptions renew automatically until cancelled. Cancel at any time in your App Store or
@@ -41,13 +46,13 @@
 - Refunds are handled by Apple or Google under their policies. Nothing in these terms limits your
   rights under the Australian Consumer Law.
 - **If your subscription ends, you keep access to everything you've already created.** Your map,
-  journeys, places, photos and exports remain available. Only Wanderer-only features and
-  extra storage beyond the free limits pause.
+  journeys, places, photos and exports remain available. Only the features that are part of
+  Wanderer pause.
 
 ## 5. Map data and licences
 
 - Map data © OpenStreetMap contributors, available under the Open Database Licence (ODbL).
-  Map tiles are provided by OpenFreeMap.
+  Map tiles are provided by OpenFreeMap. Place photos belong to the people credited, under the licences shown.
 
 ## 6. Availability and changes
 
