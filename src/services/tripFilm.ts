@@ -2,6 +2,7 @@ import * as FileSystem from 'expo-file-system/legacy';
 import { Image } from 'react-native';
 import { filmModule } from '../../modules/rlt-film';
 import { bounded } from '../core/bounded';
+import { SHOW } from '../config/release';
 import { FILM, Film, MAP_CREDIT, Scene } from '../core/tripFilm';
 import { walkerOf } from '../core/vehicleMarkers';
 import { artOf, makePerson } from './figures';
