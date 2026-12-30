@@ -40,7 +40,7 @@
 - **Automatic recording:** a drive that starts right after Android closes the app can still be missed; Android gives no sure way round it. ☑️ In code for the next build: the app says so once when opened, and a trip whose app is closed part-way starts recording again further along. The gap is not filled in.
 - ☑️ **Short walks measured about 20 m short, and could lose their last 10 seconds of steps.** Both fixed in code, simulated only. Do the measured kilometre and 200 steps on the next build.
 - **Outing ideas sent the exact position to the public map server** in 1.0.139 and earlier. ☑️ Fixed in code: about 11 km squares now.
-- **New phone:** own photos are not in the export file. The app now says so before and after. A complete export with photos is not built.
+- ☑️ **New phone:** “Export all my data” can now include own photos and the profile picture in one .zip, saying the size and what it gives away first; restoring it brings them back. In code for the next build, simulated only. Photos on community posts aren't in it.
 - **Never measured on a real phone:** distance, time and steps.
 - **Apple:** Xcode 27 is required for uploads from April 2027.
 
@@ -75,7 +75,7 @@ in a separate copy on their own branch, kept off GitHub so they can't restart th
 | 8 Search and navigation (15:35, 15:45) | Finished | Search that forgives misspellings; `docs/NAVIGATION_FEASIBILITY.md`; directions prototype | ☑️ Search built, 852 tests pass, not seen on a phone. Directions: 🟡 made-up route and GPS only, no route service chosen, switched off except in a special test build. Spelling help is now on every place search box |
 | 9 Work reports and travel modes (15:02) | Finished | `docs/WORK_PILOT_CRITERIA.md`, `docs/design/work-report-sample.html`, `docs/TRAVEL_MODES.md` | Done, documents only. Found paused time counted as driving or stopped: ☑️ fixed for the next build, paused trips recalculated from their own points |
 
-**Kara to decide:** should roads of someone newly joining a family start unshared until they choose? (Recommended: yes. Existing members keep their setting.) Relatives' dates are no longer shown but still download to family phones; that needs its own fix.
+**Kara to decide:** should roads of someone newly joining a family start unshared until they choose? (Recommended: yes. Existing members keep their setting.) ☑️ Relatives' dates no longer download to family phones (fixed in code 30 Dec). Phones that already hold them keep them, and the server would still answer an altered app: closing that needs a server change.
 
 Work from teams 2 to 5 goes in the build **after** this beta. Their code is not in the candidate. All of it is now joined on the work branch: 913 automated tests pass together. Simulated-phone checks are running on 2bce1f6, before the latest place changes. No real phone has run it, and it replaces no download.
 
@@ -2697,6 +2697,7 @@ development.
 | Date | Session summary |
 |---|---|
 | 30 Dec 2026, 22:05 | Kara approved the bold new look from a tap-through preview. Teams now 14: poster map, Let's go postcards, small steps and closer-than-you-think added; in-app directions and a saveable film made core |
+| 2026-12-30 (recording and reliability team, second round) | ☑️ Export and restore can include own photos and the profile; family roads no longer bring dates. Simulated only, on `team/rec2`, not on any phone |
 | 2026-12-30 (recording and reliability team) | Short-walk distance and late steps fixed; a zone travels with each trip so a closed app can come back; missed trips are said plainly; outing searches no longer send the exact position; `docs/PHONE_TEST.md` shortened. All ☑️ simulated only, on `team/rec2` |
 | 30 Dec 2026, 21:40 | Server backup made, restored and proven identical; live sharing rehearsed on the copy, nothing added to the live server. My Trips passes on simulated Android. Two teams on the real-Samsung feedback |
 | 30 Dec 2026, 19:35 | Samsung update 1.0.135 built, checked and offered (same app code as iPhone beta 1.0.139). Next build no longer sends exact trip points to name a trip. Live sharing inside the app's own server proven on made-up data, not applied; decision with Kara |

@@ -101,7 +101,7 @@ export default function Trip() {
                 : <><T variant="small">{`Started ${fmtDate(info.startedAt, true)}${info.finishedAt ? `, finished ${fmtDate(info.finishedAt, true)}` : ''}. This only decides which journeys are offered; it doesn’t record.`}</T>
                   {info.finishedAt ? null : <Button title="We’re home: finish the trip" icon="home-outline" kind="secondary" size="sm" onPress={() => setTrip(id, { finishedAt: Date.now() })} />}</>}
               <Button title="Places to go and days" icon="albums-outline" kind="secondary" size="sm" onPress={() => router.push(`/pins/${id}`)} />
-              <T variant="small">Private to you, on this phone. “Export all my data” keeps this trip’s list, stops and flights, but not the photo files themselves: keep your originals.</T>
+              <T variant="small">Private to you, on this phone. “Export all my data” keeps this trip, and its photos if you choose “With photos”.</T>
               <Button title="Remove this story" icon="trash-outline" kind="ghost" size="sm" onPress={() => Alert.alert(`Remove the story of “${board.name}”?`, 'Its stops, flights and photo copies go. Your journeys, your own photos and the board all stay.', [
                 { text: 'Cancel', style: 'cancel' }, { text: 'Remove', style: 'destructive', onPress: async () => { await deleteTrip(id); toast('Story removed. Your journeys are all still here.', 'checkmark-circle'); router.back(); } }])} />
             </View>

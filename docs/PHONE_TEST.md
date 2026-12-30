@@ -11,7 +11,7 @@ a TestFlight build; its exact number isn't confirmed (1.0.129 is the approved on
 |---|---|---|---|
 | Name and date | | | |
 | Build in Profile | write it down | | |
-| **1. Back up first.** Profile › Privacy & your data › Export all my data. Save the .json file outside the app. Write down the trips and kilometres in Journeys | file saved | ___ trips ___ km | ___ trips ___ km |
+| **1. Back up first.** Profile › Privacy & your data › Export all my data. Save the file outside the app (next build: choose “With photos”, and check the size it says). Write down the trips and kilometres in Journeys | file saved | ___ trips ___ km | ___ trips ___ km |
 | ★ **2. 200 steps.** Turn on step counting (in Profile). Tap Start and choose a walk. Count 200 steps, tap Finish, stand still, **read the steps 15 seconds later** | 190 to 210 | ___ | ___ |
 | ★ The same Finish: count "one, two" from the tap to "saved" | under 2 s | ___ s | ___ s |
 | ★ **3. A measured kilometre,** phone locked in a pocket: 2½ laps of a 400 m track, inside lane. Start and Finish on the line | 0.97 to 1.03 km | ___ km | ___ km |

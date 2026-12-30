@@ -94,7 +94,7 @@ test('it follows you into an account, and never shows for anyone else on this ph
   store.set({ me: { ...DEFAULT_ME, id: 'made-up-a' } });
   expect(now()!.photo).toBe(photo); expect(await mine()).toEqual([photo]);
 });
-test('never in the export, and nothing that talks to a server knows about it', async () => {
+test('not in an export without photos, and nothing that talks to a server knows about it', async () => {
   const { exportData } = require('../dataExport') as typeof import('../dataExport');
   const out = JSON.stringify((await exportData()).data);
   expect(out).not.toContain(now()!.photo!); expect(out).not.toContain('me:picture');
