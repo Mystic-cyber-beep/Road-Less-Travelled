@@ -67,7 +67,7 @@ export default function LeftRightPicture() {
       {!s ? <View style={{ flex: 1, justifyContent: 'center', padding: 28 }}><T color={t.headerText} style={BIG}>This trip is no longer on this phone.</T></View> : wide ? (
         <View style={{ flex: 1, flexDirection: 'row' }}><Drawing line={s.line} width={w} height={height} walk={s.walk} /><ScrollView contentContainerStyle={{ paddingTop: insets.top + 20, paddingBottom: insets.bottom + 16 }}>{words}</ScrollView></View>
       ) : <ScrollView contentContainerStyle={{ paddingTop: insets.top + 56, paddingBottom: insets.bottom + 20 }}><Drawing line={s.line} width={w} height={Math.min(width * 1.05, height * 0.5)} walk={s.walk} />{words}</ScrollView>}
-      <IconButton icon="close" label="Close" size={52} bg={t.headerText + '1F'} color={t.headerText} onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} style={{ position: 'absolute', left: insets.left + 14, top: insets.top + 12 }} />
+      <IconButton icon="close" label="Close" size={52} bg={t.headerText + '1F'} color={t.headerText} onPress={() => (router.canGoBack() ? router.back() : router.dismissTo('/'))} style={{ position: 'absolute', left: insets.left + 14, top: insets.top + 12 }} />
     </View>
   );
 }
