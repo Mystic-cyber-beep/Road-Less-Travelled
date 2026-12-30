@@ -9,8 +9,8 @@ const styleOf = (id: any) => JSON.parse(posterStyle(id)) as { sources: any; glyp
 describe('the poster maps', () => {
   it('are three, and match the app: bold colours have their own, the rest get Gulf by day and After dark at night', () => {
     expect(LOOKS.map((l) => l.id)).toEqual(['gulf', 'red', 'dark']);
-    for (const dark of [false, true]) expect(['earth', 'gulf', 'afterdark'].map((c) => lookFor(null, 'auto', c, dark))).toEqual(['red', 'gulf', 'dark']);
-    for (const c of PALETTES.map((p) => p.id).filter((x) => !['earth', 'gulf', 'afterdark'].includes(x))) expect([lookFor(null, 'auto', c, false), lookFor(null, 'auto', c, true)]).toEqual(['gulf', 'dark']);
+    for (const dark of [false, true]) expect(['earth', 'afterdark'].map((c) => lookFor(null, 'auto', c, dark))).toEqual(['red', 'dark']);
+    for (const c of PALETTES.map((p) => p.id).filter((x) => !['earth', 'afterdark'].includes(x))) expect([lookFor(null, 'auto', c, false), lookFor(null, 'auto', c, true)]).toEqual(['gulf', 'dark']);
   });
 
   it('never overrule a choice: a look, the everyday map, or a Day or Night map picked before there were posters', () => {

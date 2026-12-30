@@ -4,6 +4,7 @@ import { router } from 'expo-router';
 import React from 'react';
 import { Pressable, ScrollView, View, useWindowDimensions } from 'react-native';
 import { BigFigure } from '../../components/LittleScene';
+import { NewLookOffer } from '../../components/NewLookOffer';
 import { Topo } from '../../components/art';
 import { ScreenHeader, StatusShield } from '../../components/brand';
 import { useTabClearance } from '../../components/tabBar';
@@ -35,6 +36,7 @@ export default function Profile() {
         <View style={{ paddingHorizontal: 20, paddingTop: 6 }}>
           <You height={Math.round(Math.min(260, Math.max(140, height * 0.27)))} />
           <Button testID="profile-look" title="Change how I look" kind="cta" size="lg" onPress={() => open('look')} style={{ marginTop: 12, marginBottom: 8 }} />
+          <NewLookOffer />
           {ROWS.map(([page, icon, title]) => (
             <Pressable key={page} testID={`profile-${page}`} onPress={() => open(page)} accessibilityRole="button" accessibilityLabel={title}
               style={({ pressed }) => [{ flexDirection: 'row', alignItems: 'center', gap: 16, minHeight: 54, paddingVertical: 6 }, pressed && { opacity: 0.6 }]}>

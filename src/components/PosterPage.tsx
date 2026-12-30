@@ -7,17 +7,17 @@ import { Look, LookId, lookFor, lookOf } from '../core/posterMap';
 import { useMapStyle } from '../services/mapStyle';
 import { posterFor } from '../services/posterMap';
 import { useApp } from '../state/store';
-import { BIG_FONT, useTheme } from '../theme';
+import { BIG_FONT, useMapsDark, useTheme } from '../theme';
 import { IconName, T } from './ui';
 
 /** Big, plain words. */
 export const BIG = { fontFamily: BIG_FONT, fontSize: 42, lineHeight: 44, letterSpacing: -1.2 } as const;
 
-/** What the poster look adds to its map: the lit line, the one big button and the paper it all sits on. */
-const PAGE: Record<LookId, { line: string; edge: string; go: string; goInk: string; panel: string; ink: string; soft: string }> = {
-  gulf: { line: '#E53A19', edge: '#FFFFFF', go: '#D43516', goInk: '#FFFFFF', panel: '#FFF8E8', ink: '#0E3438', soft: '#EADDBB' },
-  red: { line: '#FFF3D9', edge: '#7A1E0C', go: '#FFF1DC', goInk: '#8E2A14', panel: '#FFF1DC', ink: '#33120A', soft: '#EBCFB0' },
-  dark: { line: '#FFC24A', edge: '#0A1E18', go: '#FFC24A', goInk: '#1C2B22', panel: '#0E2922', ink: '#F1F6EA', soft: '#23493D' },
+/** What the poster look adds to its map: the lit line and its edge. Buttons and paper are the app's own colours. */
+const PAGE: Record<LookId, { line: string; edge: string }> = {
+  gulf: { line: '#E53A19', edge: '#FFFFFF' },
+  red: { line: '#FFF3D9', edge: '#7A1E0C' },
+  dark: { line: '#FFC24A', edge: '#0A1E18' },
 };
 export interface Page { look: Look; mapStyle: string; /** when the everyday map can't be opened: a plainer one */ onMapFail?: () => void; /** how far its map leans back */ lean: number; line: string; edge: string; go: string; goInk: string; panel: string; ink: string; soft: string }
 /**
@@ -25,8 +25,8 @@ export interface Page { look: Look; mapStyle: string; /** when the everyday map 
  * Where the poster maps aren't switched on yet (SHOW.posterMaps) the page keeps its look over the everyday map, lying flat.
  */
 export function usePage(): Page {
-  const palette = useApp((s) => s.palette), dark = useTheme().dark, { mapStyle: everyday, onDidFailLoadingMap } = useMapStyle(), id = lookFor(null, 'auto', palette, dark) ?? 'gulf';
-  return useMemo(() => ({ look: lookOf(id), mapStyle: SHOW.posterMaps ? posterFor(id).mapStyle : everyday, onMapFail: onDidFailLoadingMap, lean: SHOW.posterMaps ? 1 : 0, ...PAGE[id] }), [id, everyday]);
+  const t = useTheme(), palette = useApp((s) => s.palette), dark = useMapsDark(), { mapStyle: everyday, onDidFailLoadingMap } = useMapStyle(), id = lookFor(null, 'auto', palette, dark) ?? 'gulf';
+  return useMemo(() => ({ look: lookOf(id), mapStyle: SHOW.posterMaps ? posterFor(id).mapStyle : everyday, onMapFail: onDidFailLoadingMap, lean: SHOW.posterMaps ? 1 : 0, ...PAGE[id], go: t.cta, goInk: t.ctaText, panel: t.bg, ink: t.text, soft: t.cardAlt }), [id, everyday, t]);
 }
 
 /** The sky at the top of a poster, melting into the land. */

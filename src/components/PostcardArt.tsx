@@ -2,6 +2,7 @@ import React, { Ref, useId } from 'react';
 import Svg, { Circle, ClipPath, Defs, Ellipse, G, Image, Line, LinearGradient, Path, Rect, Stop, Text } from 'react-native-svg';
 import { CARD_W, CREDIT, MapSize, PHOTO, STAMP, SceneId, StampMap, StampView, cardHeight, fitHand, fitName, onStamp, ringLetters, softLine, stampEdge, textWidth } from '../core/postcard';
 import type { LonLat } from '../core/geo';
+import { printLook } from '../core/posterMap';
 import { BIG_FONT } from '../theme';
 
 /**
@@ -19,8 +20,8 @@ const STAMPS: Record<StampLook, { land: string; wood: string; sea: string; road:
   gulf: { land: '#F6DFB2', wood: '#A9CFA9', sea: '#0A7A87', road: '#D98A2B', way: '#D43516', pin: '#D43516', dot: '#FFF8E8', hill: '#D43516', sun: '#D98A2B' },
   dark: { land: '#17382C', wood: '#0F2A20', sea: '#07181F', road: '#8FB59F', way: SUN, pin: SUN, dot: INK, hill: '#2C5A46', sun: SUN },
 };
-/** The stamp's colours for the look the app has on. */
-export const stampLook = (palette: string | undefined, dark: boolean): StampLook => (palette === 'afterdark' || (dark && palette === 'gulf') ? 'dark' : palette === 'gulf' ? 'gulf' : 'red');
+/** The stamp's colours for the look the app has on: the same choice as the map prints beside it, and the same by day and by night. */
+export const stampLook = (palette: string | undefined): StampLook => printLook(palette);
 
 export interface PostcardArtProps {
   look: StampLook;

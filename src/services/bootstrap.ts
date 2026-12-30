@@ -63,6 +63,15 @@ export async function startingPalette(onboarded: boolean): Promise<AppState['pal
   return NEW_PALETTE;
 }
 
+/**
+ * Light or dark, as chosen. Never chosen: light, whatever the phone does (it used to follow the phone). Somebody who chose Light
+ * before maps had their own night keeps the day map that came with it, until they choose again.
+ */
+export async function startingTheme(): Promise<Pick<AppState, 'themePref' | 'nightMap'>> {
+  const chosen = await kvGet<AppState['themePref'] | null>('theme', null);
+  return { themePref: chosen ?? 'light', nightMap: chosen !== 'light' || await kvGet<boolean>('theme:nightMap', false) };
+}
+
 async function hydrate() {
   phase('opening your saved data');
   await getDb();
@@ -70,7 +79,7 @@ async function hydrate() {
   phase('loading settings');
   const me = await kvGet<Me>('me', DEFAULT_ME);
   const onboarded = await kvGet<boolean>('onboarded', false);
-  const themePref = await kvGet<AppState['themePref']>('theme', 'system');
+  const { themePref, nightMap } = await startingTheme();
   const palette = await startingPalette(onboarded);
   const mapPref = asMapPref(await kvGet<unknown>('mapPref', 'auto'));
   const settings = { ...store.get().settings, ...(await kvGet<Partial<AppState['settings']>>('settings', {})) };
@@ -93,7 +102,7 @@ async function hydrate() {
     if (last) Object.assign(mapState, { center: [last.lon1, last.lat1], zoom: 10.5 });
   }
   if (store.get().ready) return; // an earlier, slower attempt got there first
-  store.set({ me, onboarded, themePref, palette, mapPref, settings, members, showUnexplored, wandererPreview, purposePrefs });
+  store.set({ me, onboarded, themePref, nightMap, palette, mapPref, settings, members, showUnexplored, wandererPreview, purposePrefs });
   await loadAutoTrack();
   phase('checking for a trip in progress');
   await hydrateRecording();
@@ -189,12 +198,12 @@ async function afterConnect() {
 export async function savePrefs(patch: Partial<Pick<AppState, 'themePref' | 'palette' | 'mapPref' | 'settings' | 'showUnexplored'>>) {
   const unitsChanged = !!patch.settings && patch.settings.units !== store.get().settings.units;
   if (patch.settings) setUnits(patch.settings.units ?? 'auto');
-  store.set(patch);
+  store.set(patch.themePref ? { ...patch, nightMap: true } : patch);
   if (unitsChanged) {
     bumpData(); // re-render every distance on screen
     updateWidgetsSoon(300);
   }
-  if (patch.themePref) await kvSet('theme', patch.themePref);
+  if (patch.themePref) { await kvSet('theme:nightMap', true); await kvSet('theme', patch.themePref); }
   if (patch.palette) await kvSet('palette', patch.palette);
   if (patch.mapPref) {
     await kvSet('mapPref', patch.mapPref);
