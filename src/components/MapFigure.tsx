@@ -21,7 +21,7 @@ export function MapFigure({ marker, heading, bearing = 0, walking = false, size,
   if (heading != null) last.current = heading;
   const foot = onFoot(marker), steps = walking && foot;
   useEffect(() => { if (!steps) return; const id = setInterval(() => setStep((x) => !x), 420); return () => clearInterval(id); }, [steps]);
-  const pic = spriteOf(marker, last.current, bearing, steps ? (step ? 1 : 2) : 0), w = size * 0.36, h = w * Math.cos((lean * Math.PI) / 180);
+  const pic = spriteOf(marker, last.current, bearing, steps ? (step ? 1 : 2) : 0), w = size * 0.32, h = w * Math.cos((Math.max(lean, 42) * Math.PI) / 180);
   const tall = foot ? size * MAP_FEET * 2 : size;
   return (
     <View pointerEvents="none" style={{ width: size, height: tall }}>
