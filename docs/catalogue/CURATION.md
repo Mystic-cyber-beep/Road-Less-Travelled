@@ -81,6 +81,8 @@ no paid APIs.
 
 30 December: Semaphore, Henley and Brighton beaches added for short outings from the coast (their evidence is not in the totals below).
 
+Places still being checked are listed in [STAGING.md](STAGING.md); they are not in the app.
+
 By region and main kind:
 
 | Region | waterfall | beach | lookout | reserve | heritage | Total |
