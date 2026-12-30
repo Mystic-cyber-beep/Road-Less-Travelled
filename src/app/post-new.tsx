@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import * as ImagePicker from 'expo-image-picker';
-import { router, Stack } from 'expo-router';
+import { router, Stack, useLocalSearchParams } from 'expo-router';
 import React, { useEffect, useMemo, useState } from 'react';
 import { Alert, Image, Pressable, ScrollView, View, useWindowDimensions } from 'react-native';
 import { StatusTag } from '../components/brand';
@@ -62,7 +62,7 @@ export default function NewPost() {
   const { s, actor } = useCommunity();
   const who = actor === 'moderator' ? 'explorer-a' : actor;
   const [here, setHere] = useState<LonLat | null>(null);
-  const [q, setQ] = useState('');
+  const [q, setQ] = useState(useLocalSearchParams<{ q?: string }>().q ?? ''); // opened from a place: its name, ready to tag
   const [place, setPlace] = useState<C.PostPlace | null>(null);
   // the tagged place's region (country → state/region → destination), from the place itself, never from this phone's location
   const [region, setRegion] = useState<PostRegion | null>(null);

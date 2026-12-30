@@ -7,7 +7,7 @@ import { boardWhen } from '../../components/PinBoard';
 import { Sheet } from '../../components/PinButton';
 import { PrintStack } from '../../components/PrintStack';
 import { PinSheet } from '../../components/PinSheet';
-import { Credit, PinWall } from '../../components/PinWall';
+import { Credit, FEW, PinWall, RoomForMore } from '../../components/PinWall';
 import { PinsMap } from '../../components/PinsMap';
 import { ScreenHeader, Segmented, StatusShield } from '../../components/brand';
 import { useTabClearance } from '../../components/tabBar';
@@ -56,7 +56,9 @@ export default function PinsScreen({ asTab }: { asTab?: boolean } = {}) {
     if (near && here) return spreadMaps(closest(s.pins, here).map((x) => x.pin), photo, 2);
     const when = new Map<string, number>();
     for (const e of s.entries) when.set(e.pinId, Math.max(when.get(e.pinId) ?? 0, e.addedAt));
-    return spreadMaps([...s.pins].sort((a, b) => (when.get(b.id) ?? 0) - (when.get(a.id) ?? 0)), photo, 8);
+    const newest = [...s.pins].sort((a, b) => (when.get(b.id) ?? 0) - (when.get(a.id) ?? 0));
+    // only a few: they are big, and one with a photo goes at the top
+    return newest.length <= FEW ? newest.sort((a, b) => Number(photo(b)) - Number(photo(a))) : spreadMaps(newest, photo, 8);
   }, [s.pins, s.entries, near, here, covers]);
   const w = width - 32, n = s.pins.length, been = s.pins.filter((p) => p.visitedAt).length;
 
@@ -78,7 +80,7 @@ export default function PinsScreen({ asTab }: { asTab?: boolean } = {}) {
   const line = !n ? 'Everywhere you want to go' : been ? `${placesWord(n)}, ${been} you’ve been to` : `${placesWord(n)} to go`;
   const add = <SquareButton icon="add" label="Add a place or a board" onPress={() => setSheet('add')} />;
 
-  const sorts = n > 3; // with only a few there is nothing to sort
+  const sorts = n > FEW; // with only a few there is nothing to sort
   return (
     <View style={{ flex: 1, backgroundColor: t.bg }}>
       <ScrollView onLayout={scroll.onLayout} onScroll={more} scrollEventThrottle={100} contentContainerStyle={{ paddingBottom: (asTab ? clear : 48) }}>
@@ -92,7 +94,7 @@ export default function PinsScreen({ asTab }: { asTab?: boolean } = {}) {
           {!s.ready ? null : look === 'places' || (!n && look === 'map') ? (
             n ? (
               <>
-                {boards.length ? (
+                {boards.length && n > FEW ? ( /* one little stack of the same two photos adds nothing; Boards is one press away */
                   <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -16 }} contentContainerStyle={{ paddingHorizontal: 12, gap: 6, paddingTop: 6 }}>
                     {boards.slice(0, 8).map((b) => <BoardStack key={b.board.id} b={b} width={118} />)}
                   </ScrollView>
@@ -104,6 +106,7 @@ export default function PinsScreen({ asTab }: { asTab?: boolean } = {}) {
                   </Row>
                 ) : null}
                 <PinWall scroll={scroll} pins={wall.slice(0, most)} width={w} here={here} onOpen={setOpen} />
+                {n <= FEW ? <RoomForMore width={w} onPress={() => router.dismissTo('/(tabs)/discoveries')} /> : null}
                 <Credit />
               </>
             ) : (

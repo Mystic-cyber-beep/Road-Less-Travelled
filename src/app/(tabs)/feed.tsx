@@ -15,6 +15,7 @@ import { FeedPlaceEmpty } from '../../components/FeedPlaceEmpty';
 import { Measured, PostMap, PostPhoto, openTips, takeMeThere } from '../../components/FeedPost';
 import { BarIcon, Saved, Stamp, SavedNote, ScrollFeed, TopBar } from '../../components/ScrollFeed';
 import { useReduceMotion } from '../../components/TripMap';
+import { Sheet } from '../../components/PinButton';
 import { Avatar, Button, Card, Row, T } from '../../components/ui';
 import * as C from '../../core/communityPosts';
 import { MixItem, mixFeed, todaysPost } from '../../core/feedMix';
@@ -23,6 +24,7 @@ import { LonLat, haversine } from '../../core/geo';
 import { PinSource } from '../../core/pins';
 import { PLACE_KINDS, Place, whyGo } from '../../core/places';
 import { commentQueue, moderateComment } from '../../core/postComments';
+import { commentsFor } from '../../core/postActions';
 import { buildRegionIndex, postsIn, regionLine, scopeCrumbs } from '../../core/postRegions';
 import { asPlace, regionLabel, searchCatalogue } from '../../services/catalogue';
 import { act, addRegionalTestPosts, resetTestCommunity, useCommunity } from '../../services/communityTest';
@@ -63,6 +65,7 @@ function Feed() {
   const [about, setAbout] = useState<C.FeedPost | null>(null);
   const [exploring, setExploring] = useState(false);
   const [one, setOne] = useState<Subject | null>(null);
+  const [nobody, setNobody] = useState<Subject | null>(null);
   const [saved, setSaved] = useState<Saved | null>(null);
   const [pick, setPick] = useState<Pick>(null);
   const scope = useFeedScope();
@@ -146,12 +149,15 @@ function Feed() {
   const waiting = C.reviewQueue(s, 'moderator').filter((p) => p.status === 'pending').length + commentQueue(s, 'moderator').length;
   const crumbs = scopeCrumbs(scope, idx.nodes);
 
-  const busy = useRef(false);
+  const busy = useRef(false), look = useRef({ feed, one }); look.current = { feed, one };
   const on = useMemo((): CardDo => ({
-    like: (x, yes) => { if (!x.post) likePlace(x.key, yes); else if (!x.post.mine && x.post.appreciated !== yes) act((c) => C.toggleAppreciate(c, who, x.post!.id)).catch((e) => Alert.alert('Not done', e.message)); },
+    like: (x, yes) => { if (!x.post) likePlace(x.key, yes); else if (x.post.appreciated !== yes) act((c) => C.toggleAppreciate(c, who, x.post!.id)).catch((e) => Alert.alert('Not done', e.message)); },
     save: (x) => { if (busy.current) return; busy.current = true; quickPin(x.pin).then((board) => setSaved({ n: Date.now(), s: x, board })).catch(() => toast('That didn’t save. Try again.')).finally(() => { busy.current = false; }); },
     choose: (x) => { setSaved(null); setOne(null); openPinPicker(x.pin); },
-    tips: (x) => { setOne(null); if (x.post) openTips(x.post); },
+    tips: (x) => {
+      const { feed, one } = look.current, p = commentsFor(x, feed); setOne(null);
+      if (p) openTips(p); else setTimeout(() => setNobody(x), one ? 350 : 0); // one sheet at a time
+    },
     more: (x) => { if (x.post) setAbout(x.post); else { setOne(null); router.push({ pathname: '/place-photos', params: { p: placeParam((x.pin as { place: Place }).place) } }); } },
     open: setOne,
   }), [who, likePlace]);
@@ -189,11 +195,11 @@ function Feed() {
     return [...hit, ...more.filter((x): x is Subject => !!x)];
   }, [wall, base, likedPlaces, pins]);
 
-  const title = focusId ? 'Saved post' : pick ? pick.name : view === 'saved' ? 'Saved' : view === 'mine' ? 'My posts' : scope.kind === 'all' ? 'Feed' : crumbs[crumbs.length - 1];
+  const title = focusId ? 'Saved post' : pick ? pick.name : view === 'saved' ? 'Saved' : view === 'mine' ? 'My posts' : scope.kind === 'all' ? 'Feed' : scope.kind === 'nearby' ? 'Near you' : crumbs[crumbs.length - 1];
   const narrow = !!focusId || !!pick || view !== 'feed' || scope.kind !== 'all';
   const all = () => { setFocusId(null); setPick(null); setView('feed'); setFeedScope({ kind: 'all' }); if (only) router.setParams({ post: undefined } as any); };
   const bar = (top?: () => void) => (
-    <TopBar title={title} onTitle={top}>
+    <TopBar title={title} sub={title === 'Near you' && scope.kind === 'nearby' ? `Within ${scope.km} km` : undefined} onTitle={top}>
       {narrow ? <BarIcon icon="close" label="Show everything" onPress={all} /> : null}
       <BarIcon icon="add-circle-outline" label="Post a place you went" onPress={() => router.push('/post-new')} />
       <BarIcon icon="search" label="Explore places" onPress={() => setExploring(true)} />
@@ -206,13 +212,22 @@ function Feed() {
   // kept up to date while it is open: a like or a save shows at once
   const opened = one ? subjects.get(one.key) ?? { ...one, liked: likedPlaces.has(one.key), pinned: boardsWith(one.pin, pins).length > 0 } : null;
   const popup = opened ? <OnePlace s={opened} all={wall} on={on} still={still} note={note} onClose={() => setOne(null)} /> : null;
-  if (exploring) return <><ExploreGrid all={wall} find={find} on={on} still={still} note={opened ? null : note} onClose={() => setExploring(false)} />{popup}</>;
+  const quiet = nobody ? (
+    <Sheet visible onClose={() => setNobody(null)} title={nobody.name}>
+      <View style={{ paddingHorizontal: 20, gap: 14, paddingBottom: 8 }}>
+        <T style={{ fontSize: 17, lineHeight: 24 }}>No comments yet. They go on someone’s post, and nobody has posted about this place.</T>
+        <Button title="Post about it" icon="add" size="lg" onPress={() => { const q = nobody.name; setNobody(null); router.push({ pathname: '/post-new', params: { q } }); }} />
+      </View>
+    </Sheet>
+  ) : null;
+  if (exploring) return <>{quiet}<ExploreGrid all={wall} find={find} on={on} still={still} note={opened ? null : note} onClose={() => setExploring(false)} />{popup}</>;
   if (view !== 'mine' && order.length) {
     return (
       <>
         <ScrollFeed key={`${view}:${JSON.stringify(scope)}:${pick?.id ?? ''}:${focusId ?? ''}:${base?.turn ?? 0}`} items={order} get={get} memory={memory} on={on} stamps={stamps} today={today} known={!!base?.at} bar={bar} still={still} note={opened ? null : note}
           refreshing={refreshing} onRefresh={refresh} narrow={narrow} remember={!narrow} />
         <PostSheet post={about} who={who} onClose={() => setAbout(null)} />
+        {quiet}
         {popup}
         {sheet}
       </>

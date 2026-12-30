@@ -21,14 +21,15 @@ import { useTabClearance } from './tabBar';
 import { BigTitle, Button, IconName, Row, T } from './ui';
 
 // ——— the bar along the top: plain paper, like the rest ———
-export function TopBar({ title, onTitle, children }: { title: string; onTitle?: () => void; children?: ReactNode }) {
+export function TopBar({ title, sub, onTitle, children }: { title: string; /** a few small words under it */ sub?: string; onTitle?: () => void; children?: ReactNode }) {
   const t = useTheme();
   const insets = useSafeAreaInsets();
   useThemeStatusBar();
   return (
     <View style={{ backgroundColor: t.bg, paddingTop: insets.top + 2, paddingLeft: 16, paddingRight: 4, minHeight: insets.top + 56, flexDirection: 'row', alignItems: 'center' }}>
-      <Pressable onPress={onTitle} disabled={!onTitle} accessibilityRole="header" accessibilityLabel={title} accessibilityHint={onTitle ? 'Goes back to the top' : undefined} style={{ flex: 1, minHeight: 50, justifyContent: 'center' }}>
-        <T variant="display" cap={1.25} style={{ paddingTop: 4 }}>{title}</T>
+      <Pressable onPress={onTitle} disabled={!onTitle} accessibilityRole="header" accessibilityLabel={sub ? `${title}, ${sub}` : title} accessibilityHint={onTitle ? 'Goes back to the top' : undefined} style={{ flex: 1, minHeight: 50, justifyContent: 'center' }}>
+        <T variant={title.length > 13 && children ? 'displaySm' : 'display'} cap={1.25} style={{ paddingTop: 4 }}>{title}</T>
+        {sub ? <T cap={1.4} color={t.muted} style={{ fontSize: 14, lineHeight: 18, marginTop: -2 }}>{sub}</T> : null}
       </Pressable>
       {children}
     </View>
