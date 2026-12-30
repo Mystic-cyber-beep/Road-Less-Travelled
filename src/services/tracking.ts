@@ -288,6 +288,9 @@ export async function askAllTheTime(): Promise<PermissionStatus & { asked?: bool
 /** Android's own switch for the "waiting for your next trip" notice. A recording still shows its own. */
 export async function openWaitingNotice() {
   try {
+    // Android opens an empty page for one that hasn't been shown yet. One already turned off stays off.
+    const N = require('expo-notifications');
+    await N.setNotificationChannelAsync('rlt-waiting', { name: 'Waiting for your next trip', importance: N.AndroidImportance.LOW, showBadge: false }).catch(() => {});
     await require('expo-intent-launcher').startActivityAsync('android.settings.CHANNEL_NOTIFICATION_SETTINGS', {
       extra: { 'android.provider.extra.APP_PACKAGE': 'app.roadlesstravelled', 'android.provider.extra.CHANNEL_ID': 'rlt-waiting' },
     });

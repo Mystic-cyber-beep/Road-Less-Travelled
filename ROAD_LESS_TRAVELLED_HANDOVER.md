@@ -2719,6 +2719,7 @@ development.
 |---|---|
 | 30 Dec 2026, 22:25 | Feed becomes an everyday scroll and My Pins a photo wall, in Kara's words. Left, right or straight; I've got time; Come and get me added. Night map, 79 places, work report and recording fixes joined; full check running |
 | 30 Dec 2026, 22:05 | Kara approved the bold new look from a tap-through preview. Teams now 14: poster map, Let's go postcards, small steps and closer-than-you-think added; in-app directions and a saveable film made core |
+| 2026-12-30 (recording and reliability team, third round) | ☑️ The waiting notice reviewed: four cases fixed where it could be left saying “Recording”, or come and go wrongly. The one other alert is now at most once a day, never 9 pm to 8 am, no pop-up, with its own switch. Emulator check written, not yet run |
 | 2026-12-30 (recording and reliability team, second round) | ☑️ Export and restore can include own photos and the profile; family roads no longer bring dates. Simulated only, on `team/rec2`, not on any phone |
 | 2026-12-30 (recording and reliability team) | Short-walk distance and late steps fixed; a zone travels with each trip so a closed app can come back; missed trips are said plainly; outing searches no longer send the exact position; `docs/PHONE_TEST.md` shortened. All ☑️ simulated only, on `team/rec2` |
 | 30 Dec 2026, 21:40 | Server backup made, restored and proven identical; live sharing rehearsed on the copy, nothing added to the live server. My Trips passes on simulated Android. Two teams on the real-Samsung feedback |
