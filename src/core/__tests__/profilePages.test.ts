@@ -8,14 +8,14 @@ const body = (name: string) => { const at = pages.indexOf(`\nfunction ${name}(`)
 /** Everything Profile has ever held, and the page it is on now. Moving one is fine: move it here too. */
 const HOME: Record<string, Record<string, string>> = {
   Look: {
-    'your figure': 'setLook(', 'skin, hair, vehicle and trail': "'/map-look'", 'your picture': "'/picture'", 'your name': 'saveMe({ name', 'road colour': 'saveMe({ color', 'app colours': '<Colours ',
+    'your figure': 'setLook(', 'skin, hair, vehicle and trail': "'/map-look'", 'your picture': "'/picture'", 'your name': 'saveMe({ name', 'road colour': 'saveMe({ color', 'app colours': '<Colours ', 'light or dark': '<LightDark',
   },
   Recording: {
     'automatic recording': "'/auto-recording'", 'reliable recording': "'/tracking-help'", 'home screen widgets': 'Home screen widgets', 'trip purposes': "'/purposes'", 'count steps': 'enableSteps(', 'your circle': "'/circle'", 'first times': 'setFirsts(',
   },
   Family: { family: "'/family'", 'share live': "'/live'", 'share my roads with family': 'shareHistory' },
   Maps: {
-    'light or dark': 'themePref: m', 'map look': '<MapChips', 'day or night map': '<DayNight', 'kilometres or miles': 'units: u', 'which maps app': 'setNavApp(', 'dirt roads': 'allowUnsealed: v', '4WD tracks': 'allow4wd: v',
+    'map look': '<MapChips', 'day or night map': '<DayNight', 'kilometres or miles': 'units: u', 'which maps app': 'setNavApp(', 'dirt roads': 'allowUnsealed: v', '4WD tracks': 'allow4wd: v',
     'detour': 'maxDetour: d', 'offline maps': "'/offline'", 'reported places': "'/place-reports'",
   },
   Privacy: { 'account and backup': "'/account'", 'privacy and your data': "'/privacy'" },

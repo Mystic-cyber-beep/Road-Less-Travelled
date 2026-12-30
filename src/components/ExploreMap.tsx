@@ -21,6 +21,7 @@ import { Stem } from '../services/stems';
 import { UNDER_NAMES, useMapStyle } from '../services/mapStyle';
 import { useReduceMotion } from './TripMap';
 import { WANDER_AMBER, useTheme } from '../theme';
+import { T } from './ui';
 
 export interface MapPin { id: string; lonlat: LonLat; category: string; ring?: string; onPress?: () => void }
 
@@ -68,6 +69,8 @@ interface Props {
   onStem?: (s: Stem) => void;
   /** its picture couldn't be fetched: another can stand there instead */
   onStemGone?: (id: string) => void;
+  /** How much bolder than usual their own roads are from far off (core/opening.ts boldness). */
+  bold?: number;
   /** People sharing with you right now (live sharing). */
   people?: { sessions: LiveSession[]; now: number; onPress?: (s: LiveSession, m: LiveMember) => void } | null;
   /** Called when the map settles after moving: [west, south, east, north] and zoom. */
@@ -84,7 +87,7 @@ function configureTileCache() {
 }
 
 /** How far the main map leans back on a poster map, in degrees: enough to feel like looking out over it, not enough to lose the names. */
-const POSTER_LEAN = 35;
+const POSTER_LEAN = 45;
 /** Places are dots from here in; further out, photos stand for them (poster maps only). */
 export const DOTS_FROM = 11;
 const NOBODY: LiveSession[] = [];
@@ -128,7 +131,7 @@ export const ExploreMap = forwardRef<ExploreMapHandle, Props>(function ExploreMa
     zoom: async () => (await mapRef.current?.getZoom()) ?? mapState.zoom,
   }));
 
-  const casing = ink.casing;
+  const casing = ink.casing, k = poster ? p.bold ?? 1 : 1;
   const routeFC = useMemo(() => (p.route ? lines([p.route]) : emptyFC), [p.route]);
   const altFC = useMemo(() => {
     const a = p.altRoute;
@@ -272,7 +275,7 @@ export const ExploreMap = forwardRef<ExploreMapHandle, Props>(function ExploreMa
             // other half of a divided road (mapped as two lines) doesn't show amber beside your road
             'line-width': (p.wander
               ? ['interpolate', ['linear'], ['zoom'], 6, 2.6, 10, 5, 12, 11, 14, 17, 18, 30]
-              : ['interpolate', ['linear'], ['zoom'], 6, 2.6, 10, 4.2, 14, 8.5, 18, 16]) as any,
+              : ['interpolate', ['linear'], ['zoom'], 6, 2.6 * k, 10, (poster ? 6.4 : 4.2) * k, 14, 8.5 * k, 18, 16]) as any,
           }}
         />
         <Layer
@@ -282,7 +285,7 @@ export const ExploreMap = forwardRef<ExploreMapHandle, Props>(function ExploreMa
           layout={{ 'line-cap': 'round', 'line-join': 'round' }}
           paint={{
             'line-color': ink.road,
-            'line-width': ['interpolate', ['linear'], ['zoom'], 6, 1.6, 10, 2.8, 14, 5.5, 18, 10.5] as any,
+            'line-width': ['interpolate', ['linear'], ['zoom'], 6, 1.6 * k, 10, (poster ? 4 : 2.8) * k, 14, 5.5 * k, 18, 10.5] as any,
             'line-offset': ['interpolate', ['linear'], ['zoom'], 6, ['*', ['get', 'slot'], 1.2], 10, ['*', ['get', 'slot'], 2.2], 14, ['*', ['get', 'slot'], 4.2], 18, ['*', ['get', 'slot'], 8.5]] as any,
           }}
         />
@@ -414,9 +417,11 @@ export const ExploreMap = forwardRef<ExploreMapHandle, Props>(function ExploreMa
 const StandingPhoto = memo(function StandingPhoto({ s, rim, gone }: { s: Stem; rim: string; gone?: (id: string) => void }) {
   const [failed, setFailed] = useState(false);
   if (failed) return <View />;
+  const size = s.next ? STEM.photo + 22 : STEM.photo;
   return (
-    <View accessible accessibilityRole="button" accessibilityLabel={`${s.name}. Photo`} style={{ alignItems: 'center' }}>
-      <View style={{ width: STEM.photo, height: STEM.photo, borderRadius: STEM.photo / 2, borderWidth: 4, borderColor: rim, overflow: 'hidden', backgroundColor: rim }}>
+    <View accessible accessibilityRole="button" accessibilityLabel={s.next ? `${s.name}. You haven’t been here yet` : `${s.name}. Photo`} style={{ alignItems: 'center' }}>
+      {s.next ? <View style={{ maxWidth: 170, marginBottom: -10, zIndex: 1, borderRadius: 12, paddingHorizontal: 10, paddingVertical: 5, backgroundColor: rim }}><T center cap={1.2} color="#0E3438" style={{ fontWeight: '800', fontSize: 14, lineHeight: 17 }} numberOfLines={2}>{s.name}</T><T center cap={1.2} color="#0E3438" style={{ fontSize: 12, lineHeight: 15 }}>Not lit yet</T></View> : null}
+      <View style={{ width: size, height: size, borderRadius: size / 2, borderWidth: 4, borderColor: rim, overflow: 'hidden', backgroundColor: rim }}>
         <Image source={s.image as any} style={{ flex: 1 }} contentFit="cover" cachePolicy="disk" onError={() => { setFailed(true); gone?.(s.id); }} />
       </View>
       <View style={{ width: 5, height: STEM.stem, borderBottomLeftRadius: 3, borderBottomRightRadius: 3, backgroundColor: rim }} />
