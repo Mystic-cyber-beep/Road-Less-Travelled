@@ -170,6 +170,7 @@ function AppStack() {
       <Stack.Screen name="closer" options={{ headerShown: false, ...noPad }} />
       <Stack.Screen name="how-long" options={{ headerShown: false, ...noPad }} />
       <Stack.Screen name="new-street" options={{ headerShown: false, ...noPad }} />
+      <Stack.Screen name="unlit" options={{ headerShown: false, ...noPad }} />
       <Stack.Screen name="scenic-drives" options={{ headerShown: false, ...noPad }} />
       <Stack.Screen name="place-reports" options={{ title: 'Reported places' }} />
       <Stack.Screen name="place-photos" options={{ title: 'Photos' }} />

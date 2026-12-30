@@ -1,0 +1,152 @@
+import { useCallback, useEffect, useState } from 'react';
+import { AppState } from 'react-native';
+import { LonLat, decodePolyline, expandBBox, haversine, projectToSegment } from '../core/geo';
+import { LOOP, StreetMode, newStreets, streetLoops, thereAndBack, walkedPieces } from '../core/newStreet';
+import { THEMED_KINDS } from '../core/places';
+import { tileKeyFor } from '../core/roads';
+import { Choice, LIT, MOVED_M, Pick, around, choicesIn, chooseRoad, dayKey, evening, shareTaken } from '../core/unlit';
+import { getDb, kvGet, kvSet } from '../data/db';
+import { store, useApp } from '../state/store';
+import { myWalks } from './closer';
+import { PRIORITY, cachedTileKeys, ensureTiles, loadNetwork, tilesAround, tilesWithoutCare, yieldToUI } from './roadData';
+import { exploredIdSet } from './stats';
+
+/**
+ * "Today's unlit road". Worked out on this phone from the roads it already holds; the day's road is then kept with its
+ * own small picture, so for the rest of the day it needs nothing. If the square of road map somebody is standing in isn't
+ * here, that one square is asked for, once a day at most, and by its square, never their position. The note (`unlit`)
+ * is never uploaded or shared, and goes when the person's data does.
+ */
+const KEY = 'unlit';
+interface Note {
+  pick?: Pick;
+  /** the day they said "Not today" */ no?: string;
+  /** kept for this day too */ keep?: string;
+  lit?: { at: number; journeyId: string; /** they have watched it light up */ seen?: boolean };
+  /** what was offered lately, so tomorrow is different */ lately?: string[];
+  /** the day the one question was asked */ asked?: string;
+  /** a day, and about where, nothing suited: not worked out again */ none?: string;
+}
+export type Unlit =
+  | { state: 'dark'; pick: Pick }
+  | { state: 'lit'; pick: Pick; journeyId: string; /** still to be watched */ fresh: boolean }
+  | { state: 'no'; pick: Pick | null }
+  /** where: nobody knows where they are. roads: no road map here yet. none: nothing here that suits */
+  | { state: 'nothing'; why: 'where' | 'roads' | 'none' };
+
+const read = () => kvGet<Note>(KEY, {});
+let line: Promise<unknown> = Promise.resolve();
+/** One at a time: a card and the page asking together get the same road. */
+const queue = <T,>(f: () => Promise<T>): Promise<T> => { const p = line.catch(() => {}).then(f); line = p; return p; };
+const change = (f: (n: Note) => Note) => queue(async () => { await kvSet(KEY, f(await read())); subs.forEach((s) => s()); });
+const subs = new Set<() => void>();
+
+/** Has it been gone down since it was offered? Looks only at finished trips on this phone. */
+async function litBy(p: Pick): Promise<{ at: number; journeyId: string } | null> {
+  const rows = await (await getDb()).getAllAsync<{ id: string; route: string | null; ended_at: number }>(
+    "SELECT id, route, ended_at FROM journeys WHERE user_id = ? AND status IN ('complete', 'pending') AND ended_at >= ? ORDER BY ended_at", store.get().me.id, p.at);
+  const tracks: LonLat[][] = [];
+  for (const r of rows) {
+    try { for (const e of (r.route ? JSON.parse(r.route) : []) as string[]) tracks.push(decodePolyline(e)); } catch {}
+    if (shareTaken(p.road, tracks) >= LIT) return { at: r.ended_at, journeyId: r.id };
+  }
+  return null;
+}
+
+/** A checked, open place beside the way. */
+function placeOnWay(way: LonLat[], within: number): string | null {
+  try {
+    const C = require('./catalogue') as typeof import('./catalogue'), { closureFor } = require('./closures') as typeof import('./closures');
+    const xs = way.map((p) => p[0]), ys = way.map((p) => p[1]), b = expandBBox({ minLon: Math.min(...xs), minLat: Math.min(...ys), maxLon: Math.max(...xs), maxLat: Math.max(...ys) }, within);
+    return C.catalogueIn([b.minLon, b.minLat, b.maxLon, b.maxLat]).find((e) => !!e.name && C.verified(e) && !THEMED_KINDS.includes(e.kind) && !closureFor(C.asPlace(e))
+      && way.some((q, i) => i > 0 && projectToSegment(e.lonlat, way[i - 1], q).dist <= within))?.name ?? null;
+  } catch { return null; }
+}
+
+async function pickFor(here: LonLat, now: number, lately: string[], ask: () => Promise<boolean>): Promise<Pick | 'roads' | 'none'> {
+  const day = dayKey(now), home = tileKeyFor(here[0], here[1]), allowUnsealed = store.get().settings.allowUnsealed, late = evening(here, now);
+  if (!(await cachedTileKeys([home])).size || (await tilesWithoutCare([home])).length) {
+    const force = (await cachedTileKeys([home])).size > 0; // saved before the app looked at who a road is for
+    if (await ask()) await ensureTiles([home], undefined, 1, force, PRIORITY.normal);
+    if (!(await cachedTileKeys([home])).size) return 'roads';
+  }
+  // on foot first; by car where there's no nice walk, or once the sun is down
+  const modes: StreetMode[] = late ? ['drive', 'walk'] : ['walk', 'drive'];
+  const unsure = (await tilesWithoutCare([home])).length > 0;
+  for (const mode of modes) {
+    const keys = tilesAround(here, LOOP[mode].reach + 200), have = await cachedTileKeys(keys), net = await loadNetwork(keys.filter((k) => have.has(k)));
+    await yieldToUI();
+    const done = await exploredIdSet([store.get().me.id]);
+    for (const id of walkedPieces(net, await myWalks(expandBBox({ minLon: here[0], minLat: here[1], maxLon: here[0], maxLat: here[1] }, LOOP[mode].reach)))) done.add(id);
+    const dirt = allowUnsealed && !late; // no dirt roads in the dark
+    let list: Choice[] = choicesIn(await streetLoops(net, here, done, mode, { allowUnsealed: dirt, limit: 8, breathe: yieldToUI }));
+    if (!list.some((c) => !lately.includes(c.street.name))) for (const s of newStreets(net, here, done, mode, dirt, 8)) {
+      await yieldToUI();
+      const t = thereAndBack(net, here, s.name, done, mode, dirt);
+      if (t) list.push(...choicesIn([t], false));
+    }
+    list = list.map((c) => ({ ...c, past: placeOnWay(c.trip.line, mode === 'walk' ? 60 : 120) }));
+    const c = chooseRoad(list, day, lately);
+    if (c) {
+      const x = { here, line: c.trip.line, road: c.street.parts! };
+      return { day, at: now, mode, name: c.street.name, loop: c.loop, ...x, meters: c.trip.meters, minutes: c.trip.minutes, past: c.past ?? null, ...around(net, x, done) };
+    }
+  }
+  return unsure ? 'roads' : 'none';
+}
+
+const said = (n: Note): Unlit => (n.lit ? { state: 'lit', pick: n.pick!, journeyId: n.lit.journeyId, fresh: !n.lit.seen } : { state: 'dark', pick: n.pick! });
+/**
+ * Today's road. `here` may be missing: one already picked today still shows. `again`: somebody pressed "Try again", so
+ * the road map may be asked for once more.
+ */
+export const unlitToday = (here: LonLat | null, { now = Date.now(), again = false }: { now?: number; again?: boolean } = {}): Promise<Unlit> => queue(async (): Promise<Unlit> => {
+  const day = dayKey(now);
+  let n = await read(), p = n.pick;
+  const save = async (x: Note) => { n = x; await kvSet(KEY, x); };
+  // kept from yesterday
+  if (p && p.day !== day && n.keep === day && !n.lit) { p = { ...p, day }; await save({ ...n, pick: p, keep: undefined }); }
+  const today = p?.day === day;
+  if (p && today && !n.lit) { const l = await litBy(p); if (l) await save({ ...n, lit: l, no: undefined }); }
+  if (today && n.lit) return said(n);
+  if (n.no === day) return { state: 'no', pick: today ? p! : null };
+  if (p && today && !(here && haversine(here, p.here) > MOVED_M)) return said(n);
+  if (!here) return { state: 'nothing', why: 'where' };
+  const spot = `${day} ${here[0].toFixed(2)} ${here[1].toFixed(2)} ${store.get().settings.allowUnsealed}`;
+  if (n.none === spot && !again) return { state: 'nothing', why: 'none' };
+  const made = await pickFor(here, now, n.lately ?? [], async () => {
+    if (n.asked === day && !again) return false;
+    await save({ ...n, asked: day });
+    return true;
+  });
+  if (typeof made === 'string') { if (made === 'none') await save({ ...n, none: spot }); return { state: 'nothing', why: made }; }
+  await save({ pick: made, asked: n.asked, lately: [...(n.lately ?? []).filter((x) => x !== made.name), made.name].slice(-30) });
+  return said(n);
+});
+/** Not today, and nothing more said about it. */
+export const notToday = (now = Date.now()) => change((n) => ({ ...n, no: dayKey(now) }));
+export const showAgain = () => change((n) => ({ ...n, no: undefined }));
+/** The same road tomorrow, in daylight. */
+export const keepForTomorrow = (now = Date.now()) => { const d = new Date(now); d.setDate(d.getDate() + 1); return change((n) => ({ ...n, keep: dayKey(d.getTime()), no: dayKey(now) })); };
+export const keptForTomorrow = async (now = Date.now()) => { const k = (await read()).keep; return !!k && k > dayKey(now); };
+export const watched = () => change((n) => (n.lit ? { ...n, lit: { ...n.lit, seen: true } } : n));
+
+/** Today's road for a card or a page: looked at again after each trip, when the app comes back, and on a new day. */
+export function useUnlit(here: LonLat | null): { today: Unlit | null; again: () => void } {
+  const version = useApp((s) => s.dataVersion), busy = useApp((s) => !!s.recording), at = here ? `${here[0].toFixed(2)},${here[1].toFixed(2)}` : '';
+  const [today, setToday] = useState<Unlit | null>(null), [n, setN] = useState(0);
+  useEffect(() => {
+    const on = () => setN((x) => x + 1), sub = AppState.addEventListener('change', (s) => { if (s === 'active') on(); });
+    subs.add(on);
+    return () => { subs.delete(on); sub.remove(); };
+  }, []);
+  useEffect(() => {
+    let live = true;
+    // once the page itself is drawn
+    const job = setTimeout(() => { unlitToday(here).then((u) => { if (live) setToday(u); }).catch(() => {}); }, 300);
+    return () => { live = false; clearTimeout(job); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [at, version, busy, n]);
+  const again = useCallback(() => { setToday(null); unlitToday(here, { again: true }).then(setToday).catch(() => setToday({ state: 'nothing', why: 'roads' })); }, [at]);
+  return { today, again };
+}
