@@ -99,12 +99,14 @@ export async function updateWidgets(redrawMap = false, asked = false) {
   } else if (redrawMap || owed || stale || !maps) {
     const allowed = () => (asked ? !store.get().recording : mapsMayBeDrawn());
     owed = true;
+    if (redrawMap && drawing) startOver = true;
+    // one set at a time: on a slow phone they used to pile up, a new one every minute
     if (allowed() && !drawing) {
       drawing = true;
       try {
         const t0 = Date.now();
         maps = await during('widget maps', () => drawMaps(dir, allowed));
-        owed = false;
+        owed = startOver; // something changed while they were being drawn: once more, next time
         lastMapAt = Date.now();
         await kvSet('widgetMapAt', lastMapAt).catch(() => {});
         notePhase('widget maps drawn', Date.now() - t0);
@@ -278,6 +280,12 @@ async function drawMaps(dir: string, allowed: () => boolean): Promise<WidgetMaps
     else await FileSystem.getInfoAsync(dir).catch(() => {});
     if (!allowed()) throw new NotNow();
   };
+  // given up part-way a moment ago: what was drawn then is still right
+  if (begun && (startOver || Date.now() - begun.at > 30 * 60_000)) {
+    for (const f of begun.done) await FileSystem.deleteAsync(f, { idempotent: true }).catch(() => {});
+    begun = null;
+  }
+  startOver = false;
   const s = store.get();
   const db = await getDb();
   // centre: where you are now, else the end of your latest drive, else your latest road,
@@ -317,12 +325,6 @@ async function drawMaps(dir: string, allowed: () => boolean): Promise<WidgetMaps
   const base = await baseRoads(center, radiusM * 2.2, breathe);
 
   const folder = dir.endsWith('/') ? dir : `${dir}/`;
-  // given up part-way a moment ago: what was drawn then is still right
-  if (begun && (startOver || Date.now() - begun.at > 30 * 60_000)) {
-    for (const f of begun.done) await FileSystem.deleteAsync(f, { idempotent: true }).catch(() => {});
-    begun = null;
-  }
-  startOver = false;
   const stamp = Date.now();
   begun ??= { at: stamp, done: new Set(), out: {
     light: `${folder}map-light-${stamp}.png`,
