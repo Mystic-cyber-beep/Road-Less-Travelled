@@ -22,6 +22,10 @@ on:
         description: 'Only check, on an emulator, that the waiting notice stays away once swiped and trips still record (about an hour)'
         type: boolean
         default: false
+      swipes_only:
+        description: 'With notices: only how the waiting notice answers to real swipes (about 10 minutes)'
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -391,6 +395,8 @@ jobs:
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
       - name: Swipe it away, turn it off, and drive
+        env:
+          SWIPES_ONLY: ${{ inputs.swipes_only && '1' || '' }}
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 34

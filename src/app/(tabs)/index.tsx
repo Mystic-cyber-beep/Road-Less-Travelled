@@ -832,7 +832,7 @@ function MapPanel({ bare, onWatch, wander, zoomedOut, km, small, nearby, showDis
           </Pressable>
         ) : null}
         <Row gap={10}>
-          <Button title="Start adventure" icon="play" kind="cta" size="lg" onPress={onStart} style={{ flex: 1, paddingHorizontal: 12 }} />
+          <Button testID="map-start" title="Start adventure" icon="play" kind="cta" size="lg" onPress={onStart} style={{ flex: 1, paddingHorizontal: 12 }} />
           <SquareButton icon="ellipsis-horizontal" label="More ways to explore" kind="paper" onPress={onMore} />
         </Row>
       </View>

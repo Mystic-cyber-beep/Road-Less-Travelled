@@ -2,6 +2,7 @@
 # On the CI emulator (Android 14), by itself: does the "Ready for your next drive" notice stay away once swiped,
 # while the app still watches, still records by itself and still shows a recording? Then the same with that
 # notice turned off through the app's own button.  Usage: notice-check.sh <app.apk> <outDir>
+# With SWIPES_ONLY=1: only how the notice answers to real swipes, in detail (about 10 minutes).
 # Report: <outDir>/notice-report.txt. Ends with an error if anything failed.
 set -u
 APK="$1"; OUT="$2"; DIR="$(cd "$(dirname "$0")" && pwd)"; APPID=app.roadlesstravelled
@@ -27,7 +28,11 @@ in_front() { adb shell dumpsys activity services $APPID | tr -d '\r' | awk '/Ser
 importance() { adb shell dumpsys notification | tr -d '\r' | grep -o "NotificationChannel{mId='rlt-waiting'.*" | head -1 | grep -oE 'mImportance=[A-Za-z0-9_]+' | cut -d= -f2; }
 turned_off() { case "$(importance)" in 0|NONE|IMPORTANCE_NONE) true;; *) note "importance: $(importance)"; false;; esac; }
 
-dump() { rm -f "$OUT/ui.xml"; adb shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1; adb pull /sdcard/ui.xml "$OUT/ui.xml" > /dev/null 2>&1; }
+dump1() { rm -f "$OUT/ui.xml"; adb shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1; adb pull /sdcard/ui.xml "$OUT/ui.xml" > /dev/null 2>&1; }
+# a slow emulator puts "... isn't responding" over everything, which hid the app for a whole run: press Wait and look again
+dump() { local i xy; for i in 1 2 3 4 5; do dump1
+  grep -q "isn.t responding" "$OUT/ui.xml" 2>/dev/null && xy=$(python3 "$DIR/ui.py" "$OUT/ui.xml" "^Wait$" 2>/dev/null) || return 0
+  adb shell input tap $xy; sleep 5; done; }
 where() { dump; python3 "$DIR/ui.py" "$OUT/ui.xml" "$1" 2>/dev/null; }
 tap() { local i xy; for i in 1 2 3 4; do xy=$(where "$1") && { adb shell input tap $xy; return 0; }; sleep 2; done; return 1; }
 # what can be read on the screen now, in the log (this copy of the app holds only made-up things)
@@ -72,10 +77,65 @@ fix() { adb emu geo fix "$(python3 -c "print(round(138.60 + $X/91300, 6))")" -34
 drive() { local i; for i in $(seq 1 $(( $1 / 2 ))); do X=$(( X + 40 )); fix; sleep 2; done; }   # seconds, at about 20 m/s
 stroll() { local i; for i in $(seq 1 "$1"); do X=$(( X + 3 )); fix; sleep 1; done; }              # metres / 3, below driving speed
 park() { local i; for i in $(seq 1 $(( $1 / 5 ))); do fix; sleep 5; done; }
-swipe_away() { # the notice, in the shade, as a person would
-  local xy; adb shell cmd statusbar expand-notifications; sleep 2; shot "$1-shade"
-  if xy=$(where "$QUIET"); then set -- $xy; adb shell input swipe "$1" "$2" 1070 "$2" 120; sleep 2; else note "the notice wasn't found in the shade"; fi
-  shot swiped-shade; adb shell cmd statusbar collapse; sleep 2; }
+swipe_away() { # the notice, in the shade, as a person would: up to three kinds of swipe, saying what each did
+  local s; SW=0; shot "$1-shade"
+  for s in "3 97 300" "10 95 1800" "97 3 300"; do SW=$((SW + 1)); up "$QUIET" || break; swipe_card "Ready for your next" $s; done; }
+
+# ── only the swipes: what Android holds about the notice before and after each, and whether it was put back
+record() { # title: flags, channel, importance and times of the notice with this title, one line; "not posted" if none
+  adb shell dumpsys notification --noredact 2>/dev/null | tr -d '\r' | python3 -c '
+import re, sys
+title, on, cur, out = sys.argv[1], False, [], []
+def done():
+    t = "\n".join(cur)
+    if cur and re.search(r"android\.title=\w+ \(" + re.escape(title), t):
+        f = lambda p: (re.search(p, t) or [None, "?"])[1]
+        out.append("id %s, channel %s, importance %s, flags %s, made %s, updated %s, when %s" % (f(r" id=(\S+)"), f(r"channel=(\S+)"), f(r" importance=(\S+)"), f(r"flags=(\S+)"), f(r"mCreationTimeMs=(\d+)"), f(r"mUpdateTimeMs=(\d+)"), f(r"\bwhen=(\S+)")))
+for l in sys.stdin:
+    if l.startswith("  Notification List:"): on = True; continue
+    if on and re.match(r"  \S", l): on = False
+    if not on: continue
+    if "NotificationRecord(" in l: done(); cur = []
+    cur.append(l.rstrip())
+done()
+print(" ;; ".join(out) or "not posted")' "$1"; }
+card() { # title: left top right bottom of its card in the shade
+  dump; python3 -c '
+import re, sys, xml.etree.ElementTree as ET
+r = ET.parse(sys.argv[1]).getroot(); up = {c: p for p in r.iter() for c in p}
+for n in r.iter("node"):
+    if (n.get("text") or "").startswith(sys.argv[2]):
+        while n is not None and "expandableNotificationRow" not in (n.get("resource-id") or ""): n = up.get(n)
+        if n is not None: print(*re.findall(r"\d+", n.get("bounds"))); sys.exit(0)
+sys.exit(1)' "$OUT/ui.xml" "$1"; }
+swipe_card() { # title, from (share of the width), to, ms; prints what happened
+  local title="$1" b x1 x2 y w=1080
+  adb shell cmd statusbar expand-notifications; sleep 3
+  note "before: $(record "$title")"
+  if ! b=$(card "$title"); then words "the shade, without '$title'"; adb shell cmd statusbar collapse; return; fi
+  set -- "$1" "$2" "$3" "$4" $b; y=$(( ($6 + $8) / 2 )); x1=$(( w * $2 / 100 )); x2=$(( w * $3 / 100 ))
+  shot "swipe-$SW-before"; adb logcat -b events -c
+  note "swipe from $x1,$y to $x2,$y in $4 ms (card $5,$6 to $7,$8)"; adb shell input swipe "$x1" "$y" "$x2" "$y" "$4"; sleep 1
+  shot "swipe-$SW-after"; note "1 s after: $(record "$title")"; sleep 12; note "13 s after: $(record "$title")"
+  adb logcat -b events -d -v time | tr -d '\r' | grep -E 'notification_(cancel|canceled|enqueue)' | cut -c1-330 | head -12 | while read -r l; do note "event: $l"; done
+  adb shell cmd statusbar collapse; sleep 2; }
+swipes() {
+  local s OURS="Ready for your next" ok=0 was; SW=0
+  for s in "3 97 300" "10 95 1800" "97 3 300"; do
+    SW=$((SW + 1)); note "== try $SW: $s =="
+    note "post: $(adb shell "su shell cmd notification post -t Control control 'an ordinary notice'" 2>&1 | tr -d '\r' | tail -1)"; sleep 2   # as root it isn't posted at all
+    note "-- an ordinary notice"; swipe_card Control $s
+    note "-- ours"; up "$QUIET" || { link auto-recording; tap "Record my drives automatically"; sleep 6; tap "Record my drives automatically"; park 10; home; park 30; }
+    was=1; up "$QUIET" || { was=0; note "RESULT $SW: not tried, our notice wasn't up"; }
+    [ $was = 1 ] || continue
+    swipe_card "$OURS" $s
+    if up "$QUIET"; then note "RESULT $SW: still there"; else
+      adb shell am start -W -n $APPID/.MainActivity > /dev/null; park 20; home; park 20
+      if up "$QUIET"; then note "RESULT $SW: went, and came back: $(record "$OURS")"; else note "RESULT $SW: went, and stayed away"; ok=1; fi
+      in_front && note "still watching in front" || note "NOT watching in front"
+    fi
+  done
+  [ $ok = 1 ]; }
 
 round() { # name; the notice is not showing at the start, and must stay that way until the drive
   local n="$1" t i seen=0
@@ -110,12 +170,13 @@ if tap "#welcome-go"; then sleep 2; tap "#welcome-name" && adb shell input text 
   for i in 1 2 3 4 5 6; do where "#welcome-skip" > /dev/null && break; tap "#welcome-next"; sleep 3; done; tap "#welcome-skip"; sleep 6; fi
 words "after setup"
 link auto-recording
-tap "Record my drives automatically" || note "the switch wasn't found"
+tap "Record my drives automatically" || { note "the switch wasn't found, trying once more"; link auto-recording 15; tap "Record my drives automatically" || note "the switch wasn't found"; }
 park 10; words "after turning it on"; shot 0-turned-on
 for i in 1 2; do dump; grep -qE 'text="(OK|Allow|Continue|Turn on|While using the app)"' "$OUT/ui.xml" && tap "^(OK|Allow|Continue|Turn on|While using the app)$" && sleep 3; done
 home; park 30
 check "the notice shows while waiting" up "$QUIET"
 check "watching in front" in_front
+if [ "${SWIPES_ONLY:-}" = 1 ]; then swipes; r=$?; [ $r = 0 ] || echo "::error::no swipe was seen to take the notice away for good"; exit $r; fi
 swipe_away 1
 check "swiped: the notice is gone" not up "$QUIET"
 check "swiped: still watching in front" in_front

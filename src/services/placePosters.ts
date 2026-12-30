@@ -57,11 +57,11 @@ async function tidy() {
 }
 
 async function make(s: Spot): Promise<string> {
-  const { StaticMapImageManager } = require('@maplibre/maplibre-react-native') as typeof import('@maplibre/maplibre-react-native');
+  const { mapPicture } = require('./mapPicture') as typeof import('./mapPicture');
   const { look, ...shot } = posterShot(s.id, s.kind, s.at, s.look);
   let timer: any;
   // on Android a map that can't load never answers at all, so it is only given so long
-  const raw = await Promise.race([StaticMapImageManager.createImage({ ...shot, output: 'file' }), new Promise<never>((_, no) => { timer = setTimeout(() => no(new Error('slow')), WAIT); })]).finally(() => clearTimeout(timer));
+  const raw = await Promise.race([mapPicture({ ...shot, output: 'file' }), new Promise<never>((_, no) => { timer = setTimeout(() => no(new Error('slow')), WAIT); })]).finally(() => clearTimeout(timer));
   const from = raw.startsWith('/') ? `file://${raw}` : raw;
   try {
     const small = await (await ImageManipulator.manipulate(from).resize({ width: 960 }).renderAsync()).saveAsync({ format: SaveFormat.JPEG, compress: 0.8 });

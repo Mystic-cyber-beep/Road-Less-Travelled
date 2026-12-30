@@ -17,6 +17,8 @@ import { useApp } from '../state/store';
 import { useReduceMotion } from './TripMap';
 import { BigTitle, T } from './ui';
 
+/** how long the opening view waits to be told where they are */
+const SOON_MS = 700;
 const TITLE = 'Where haven’t you been?', LINE = 'Glowing roads are yours. Go light up more.', NEW = 'Your first road starts here.';
 
 /** Where the sky ends and the words sit on it: always room for the words, even in large lettering. */
@@ -38,13 +40,20 @@ export function useOpening({ on, frozen, covered }: { on: boolean; /** already o
     if (!on || hold.current) return;
     let live = true;
     (async () => {
-      const [here, cells] = await Promise.all([
-        getHere({ ask: false }).catch(() => null),
-        // squares of about two kilometres, so years of roads come back as a handful of numbers
-        getDb().then((d) => d.getAllAsync<RoadCell>('SELECT AVG(lon1) AS lon, AVG(lat1) AS lat, SUM(len) AS m FROM explored WHERE user_id = ? GROUP BY ROUND(lon1 * 50), ROUND(lat1 * 50)', me)).catch(() => []),
-      ]);
-      const near: LonLat | null = here ?? (cells.length || mapState.zoom < 3 ? null : mapState.center);
-      if (live && !hold.current) setArea(drivingArea(cells, near));
+      const where = getHere({ ask: false }).catch(() => null);
+      // squares of about two kilometres, so years of roads come back as a handful of numbers
+      const cells = await getDb().then((d) => d.getAllAsync<RoadCell>('SELECT AVG(lon1) AS lon, AVG(lat1) AS lat, SUM(len) AS m FROM explored WHERE user_id = ? GROUP BY ROUND(lon1 * 50), ROUND(lat1 * 50)', me)).catch(() => []);
+      const show = (here: LonLat | null) => {
+        const near = here ?? mapState.userPos ?? (cells.length || mapState.zoom < 3 ? null : mapState.center);
+        if (live && !hold.current) setArea(drivingArea(cells, near));
+      };
+      // finding where they are can take half a minute indoors, and the map may be opened long before: it is ready
+      // with their own roads after a moment, and moves over if their position turns up while Home still covers it
+      let found = false;
+      const wait = setTimeout(() => { if (!found) show(null); }, SOON_MS);
+      const here = await where;
+      found = true; clearTimeout(wait);
+      show(here);
     })();
     return () => { live = false; };
   }, [on, me, version]);
