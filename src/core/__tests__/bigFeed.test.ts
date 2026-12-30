@@ -7,6 +7,10 @@ describe('the Feed’s road', () => {
     expect(minutes(null)).toBeNull(); expect(minutes(700_000)).toBeNull(); expect(minutes(100)).toBe(5);
     expect(clock(20)).toBe('20 min'); expect(clock(60)).toBe('1 h'); expect(clock(75)).toBe('1 h 15');
   });
+  it('never takes less time to go further, at home or in Bali', () => {
+    for (const at of [undefined, [115.2, -8.4] as [number, number]]) for (let m = 0, last = 0; m <= 600_000; m += 250) { const n = minutes(m, at)!; expect(n).toBeGreaterThanOrEqual(last); last = n; }
+    expect(minutes(30_000, [115.2, -8.4])!).toBeGreaterThan(minutes(30_000)!);
+  });
   it('only lets the photos picked by eye through, best first, each place once', () => {
     expect(leading([x('B', 1, 2), x('Street', 1, 0, false), x('A', 1, 1), x('A, Somewhere', 1, 5)]).map((p) => p.name)).toEqual(['A', 'B']);
   });
