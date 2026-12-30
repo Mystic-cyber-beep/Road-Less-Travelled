@@ -6,7 +6,8 @@ import { LonLat, decodePolyline } from '../core/geo';
 import type { Board } from '../core/pins';
 import { ClipFacts, clipFacts, clipWarning, mediaWords } from '../core/tripVideo';
 import { Purpose, isPurpose } from '../core/purpose';
-import { LegPart, Media, Mode, Spot, StoryLeg, StoryStop, TrackPoint, findStops, goodPoints, isMode, notKept, recordedMode, takenFrom } from '../core/tripStory';
+import { LegPart, Media, Mode, Spot, StoryLeg, StoryStop, TrackPoint, findStops, goodPoints, isMode, notKept, recordedMode, parkedAfter, parkedHow, takenFrom } from '../core/tripStory';
+import { walkedThrough } from '../core/chase';
 import { dayAt, dayLabel, isZone, phoneZone, toUtc } from '../core/tripTime';
 import { deviceLocale } from '../core/units';
 import { OWN, getDb, getDbBeside, inTransaction, uuid } from '../data/db';
@@ -284,9 +285,9 @@ const askKeep = (text: string) => new Promise<boolean>((ok) => Alert.alert('Keep
  * Photos, and videos where this build can play them, picked in the phone's own chooser. The app never sees the rest of
  * the library, so it asks for no permission. Returns what was added; says so when something couldn't be.
  */
-export async function pickPhotos(boardId: string, stopId: string | null, tz: string): Promise<string[]> {
+export async function pickPhotos(boardId: string, stop: string | null | (() => Promise<string>), tz: string): Promise<string[]> {
   const P = require('expo-image-picker') as typeof import('expo-image-picker'), ids: string[] = [];
-  let failed = 0;
+  let failed = 0, stopId = typeof stop === 'function' ? null : stop;
   try {
     const r = await P.launchImageLibraryAsync({ mediaTypes: canPlayVideos() ? ['images', 'videos'] : ['images'], quality: 0.9, allowsMultipleSelection: true, selectionLimit: 20, exif: true,
       preferredAssetRepresentationMode: P.UIImagePickerPreferredAssetRepresentationMode?.Current }); // an iPhone would otherwise convert each video first
@@ -297,13 +298,19 @@ export async function pickPhotos(boardId: string, stopId: string | null, tz: str
         const free = await FileSystem.getFreeDiskStorageAsync().catch(() => null), text = clipWarning({ bytes: a.fileSize ?? (await bytesOf(a.uri)), ms: a.duration ?? null, free });
         if (text && !(await askKeep(text))) { await dropFile(a.uri); continue; }
       }
+      if (typeof stop === 'function' && !stopId) stopId = await stop(); // only now: looking and choosing nothing leaves no trace
       try { ids.push(...(await addPhotos(boardId, stopId, [{ uri: a.uri, kind: video ? 'video' : 'photo', exif: a.exif, width: a.width, height: a.height, durationMs: a.duration }], tz))); }
       catch { failed++; if (video) await dropFile(a.uri); }
     }
   } catch { failed++; }
+  if (typeof stop === 'function' && stopId && !ids.length) await removeEvent(stopId);
   if (failed) toast(ids.length ? `${failed} of them couldn’t be added. There may not be enough room on this phone.` : 'That couldn’t be added. There may not be enough room on this phone, or it is still in the cloud.', 'alert-circle-outline');
   return ids;
 }
+/** "Add photos or video" at a stop: straight to the phone's chooser, and what is picked stays with that stop. */
+export const addToStop = (boardId: string, s: TripStop): Promise<string[]> => pickPhotos(boardId, s.kept ? s.id : () => saveStop(boardId, s, {}), s.tz);
+/** Where what is added to this stop is kept: in the trip, or else with the journey it happened on. */
+export const storyFor = (id: string, outing: TripStory['outing'], journeyId?: string | null): string | null => (outing ? (journeyId ? journeyStory(journeyId) : null) : id);
 /** Photos already on a journey, shown in the story too. The journey keeps them: nothing is copied. */
 export async function addJourneyPhotos(boardId: string, stopId: string | null, journeyId: string): Promise<number> {
   const d = await db(), { tripPhotos } = require('./tripPhotos') as typeof import('./tripPhotos');
@@ -364,6 +371,22 @@ async function recordedLeg(j: any, base: Pick<TripLeg, 'id' | 'ord' | 'status' |
     found: notKept(findStops(points, stopMin * 60_000, mode), kept, j.id).map((f) => ({ id: `found:${j.id}:${f.start}`, ord: base.ord, start: f.start, end: f.end, tz: base.startTz, lonlat: f.lonlat, name: null, source: 'found' as const, journeyId: j.id, media: [], kept: false })),
   };
 }
+/** Where a recording ended, or null when nothing says. */
+const endOf = (l: TripLeg): LonLat | null => { const p = l.points[l.points.length - 1], r = l.lines?.[l.lines.length - 1]; return p ? [p.lon, p.lat] : r?.[r.length - 1] ?? null; };
+const startOf = (l: TripLeg): LonLat | null => (l.points[0] ? [l.points[0].lon, l.points[0].lat] : l.lines?.[0]?.[0] ?? null);
+/**
+ * Adds the time parked between this journey and the next, as one stop with any the recording already shows at
+ * its end. What the person has kept, changed or left out there is never touched, only told apart (`parked`).
+ */
+function withParked(leg: TripLeg, stops: { found: TripStop[]; kept: TripStop[] }, next: { start: number | null; at: LonLat | null } | null, stopMin: number): TripStop[] {
+  const at = endOf(leg), end = leg.end;
+  if (end == null || !leg.journeyId) return stops.found;
+  for (const k of stops.kept) if (k.journeyId === leg.journeyId && k.start != null && k.end != null && k.end > end + 60_000) k.parked = parkedHow(k.lonlat ?? at, next?.at);
+  const p = parkedAfter({ end, tz: leg.startTz, at }, next, stopMin * 60_000, stops.kept);
+  if (!p) return stops.found;
+  const same = stops.found.find((f) => f.end! >= end - 2 * 60_000 && !walkedThrough(f, [leg]));
+  return [...stops.found.filter((f) => f !== same), { id: `parked:${leg.journeyId}`, ord: leg.ord, start: same?.start ?? p.start, end: p.end, tz: leg.startTz, lonlat: same?.lonlat ?? p.lonlat, name: null, source: 'found', journeyId: leg.journeyId, media: [], kept: false, parked: p.parked }];
+}
 const inTime = (stops: TripStop[]) => stops.sort((a, b) => (a.start ?? Infinity) - (b.start ?? Infinity) || a.ord - b.ord);
 
 export async function loadStory(boardId: string): Promise<TripStory | null> {
@@ -371,7 +394,7 @@ export async function loadStory(boardId: string): Promise<TripStory | null> {
   if (!board || !t) return null;
   const info = infoOf(t), rows = await d.getAllAsync<any>('SELECT * FROM trip_events WHERE board_id = ? ORDER BY ord', boardId), media = await mediaOf(boardId, rows);
   const zone = (z: any) => (isZone(z) ? z : info.tz);
-  const kept = rows.filter((r) => r.type === 'stop').map((r) => stopOf(r, media, info.tz)), stops = [...kept], legs: TripLeg[] = [];
+  const kept = rows.filter((r) => r.type === 'stop').map((r) => stopOf(r, media, info.tz)), stops = [...kept], legs: TripLeg[] = [], found = new Map<TripLeg, TripStop[]>();
   for (const r of rows.filter((x) => x.type === 'leg' || x.type === 'journey')) {
     const base = { id: r.id as string, ord: r.ord as number, status: r.status === 'planned' ? 'planned' as const : 'completed' as const, startTz: zone(r.start_tz), endTz: zone(r.end_tz), note: r.note };
     if (r.type === 'leg') {
@@ -382,7 +405,13 @@ export async function loadStory(boardId: string): Promise<TripStory | null> {
     const j = await d.getFirstAsync<any>(`${JOURNEY} WHERE id = ?`, r.journey_id);
     if (!j) { legs.push({ ...base, source: 'recorded', mode: isMode(r.mode) ? r.mode : 'car', role: r.role === 'passenger' ? 'passenger' : 'driver', title: r.title ?? 'A deleted journey', start: null, end: null, points: [], meters: 0, movingMs: 0, journeyId: r.journey_id, missing: true, purpose: null }); continue; }
     const x = await recordedLeg(j, base, r, info.stopMin, kept);
-    legs.push({ ...x.leg, parts: partsOf(rows, j.id) }); stops.push(...x.found);
+    const leg = { ...x.leg, parts: partsOf(rows, j.id) };
+    legs.push(leg); found.set(leg, x.found);
+  }
+  const went = legs.filter((l) => l.status === 'completed' && l.start != null).sort((a, b) => a.start! - b.start!);
+  for (const [leg, x] of found) {
+    const n = went.find((l) => l !== leg && l.end !== leg.end && l.start! >= (leg.end ?? Infinity));
+    stops.push(...withParked(leg, { found: x, kept }, n ? { start: n.start, at: n.source === 'manual' ? n.from?.lonlat ?? null : startOf(n) } : null, info.stopMin));
   }
   return { board, info, legs, stops: inTime(stops), loose: media.get(null) ?? [] };
 }
@@ -416,11 +445,20 @@ export async function loadOuting(what: { journey: string } | { day: number }, wo
   if (!js.length) return null;
   const tz = phoneZone(), isDay = 'day' in what, count = js.filter((j) => j.purpose === 'work').length, name = isDay ? dayLabel(dayAt(what.day, tz), deviceLocale()) : js[0].title ?? (js[0].activity === 'walk' ? 'Walk' : 'Drive');
   const legs: TripLeg[] = [], stops: TripStop[] = [];
+  // the journey after this one, whatever it was, so a time between two never runs over a third. Where it began, but nothing else about it.
+  const after = async (j: any) => {
+    if (j.ended_at == null) return null;
+    const n = await d.getFirstAsync<any>(`${JOURNEY} WHERE started_at >= ? AND id != ? AND user_id = ? ORDER BY started_at LIMIT 1`, j.ended_at, j.id, me);
+    if (!n || (isDay && !work && n.purpose === 'work')) return null;
+    const p = await d.getFirstAsync<{ lat: number; lon: number }>(`SELECT lat, lon FROM points WHERE journey_id = ? AND (acc IS NULL OR acc <= 100) AND ${OWN} ORDER BY t LIMIT 1`, n.id);
+    return { start: n.started_at as number, at: p ? [p.lon, p.lat] as LonLat : (json<string[]>(n.route) ?? []).flatMap((e) => decodePolyline(e))[0] ?? null };
+  };
   for (const [i, j] of js.filter((x) => !isDay || work || x.purpose !== 'work').entries()) {
     const own = journeyStory(j.id), all = await d.getAllAsync<any>("SELECT * FROM trip_events WHERE board_id = ? AND type IN ('stop', 'part') ORDER BY ord", own), rows = all.filter((r) => r.type === 'stop'), media = await mediaOf(own, rows);
     const kept = rows.map((r) => ({ ...stopOf(r, media, tz), journeyId: j.id as string }));
     const x = await recordedLeg(j, { id: j.id, ord: i, status: 'completed', startTz: tz, endTz: tz, note: null }, {}, 10, kept);
-    legs.push({ ...x.leg, parts: partsOf(all, j.id) }); stops.push(...kept, ...x.found);
+    const leg = { ...x.leg, parts: partsOf(all, j.id) };
+    legs.push(leg); stops.push(...kept, ...withParked(leg, { found: x.found, kept }, await after(j), 10));
     const used = new Set((await d.getAllAsync<{ file: string }>('SELECT file FROM trip_media WHERE board_id = ?', own)).map((m) => m.file));
     const rest = [...(media.get(null) ?? []), ...(await journeyPhotos(j.id, used))];
     // just after the end, so it comes before the next journey

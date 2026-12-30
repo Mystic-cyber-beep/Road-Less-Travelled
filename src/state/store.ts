@@ -72,7 +72,9 @@ export interface AppState {
   live: { distance: number; fixes: number; lastFixAt: number | null; speed: number | null; /** when it last really moved fast (core/moving.ts) */ fastAt: number | null; track: [number, number][] };
   processing: { journeyId: string; message: string } | null;
   dataVersion: number;
-  themePref: 'system' | 'light' | 'dark';
+  themePref: import('../theme').ThemePref;
+  /** matching maps go dark when the phone does, even with a light app (theme.ts useMapsDark) */
+  nightMap: boolean;
   /** Colour palette (theme.ts PALETTES); a new person starts on Gulf; before that it was Forest. */
   palette: import('../theme').PaletteId;
   /** Maps for day or night, apart from the app's own appearance (services/mapStyle.ts); follows the app unless chosen. */
@@ -133,7 +135,8 @@ export const store = new Store<AppState>({
   live: { distance: 0, fixes: 0, lastFixAt: null, speed: null, fastAt: null, track: [] },
   processing: null,
   dataVersion: 0,
-  themePref: 'system',
+  themePref: 'light',
+  nightMap: true,
   palette: 'forest',
   mapPref: 'auto',
   wandererPreview: false,

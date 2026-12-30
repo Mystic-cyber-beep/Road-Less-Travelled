@@ -58,7 +58,7 @@ export async function loadLifeDay(start: number, end: number, work: boolean): Pr
   const ids = story.legs.map((l) => l.journeyId!);
   const places = ids.length ? await (await getDb()).getAllAsync<{ name: string | null; at: number; lat: number | null; lon: number | null; journey_id: string }>(
     `SELECT name, at, lat, lon, journey_id FROM place_stops WHERE user_id = ? AND journey_id IN (${ids.map(() => '?').join(',')}) ORDER BY at`, store.get().me.id, ...ids) : [];
-  const real = story.stops.filter((s) => !s.hidden && !isPhotosCard(s));
+  const real = story.stops.filter((s) => !s.hidden && !isPhotosCard(s) && (!s.parked || s.kept));
   return {
     tracks,
     stops: stoppedAt(real.map((s) => ({ at: s.start ?? start, end: s.end, name: s.name, lonlat: s.lonlat, journeyId: s.journeyId ?? null })),

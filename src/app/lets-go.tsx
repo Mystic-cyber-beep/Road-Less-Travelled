@@ -29,7 +29,7 @@ const LAID = 500;
  * the other side of the world. The picture is made here and goes only where the person sends it.
  */
 export default function LetsGo() {
-  const t = useTheme(), { width, fontScale } = useWindowDimensions(), still = useReduceMotion(), look = stampLook(useApp((s) => s.palette), t.dark), L = deviceLocale();
+  const t = useTheme(), { width, fontScale } = useWindowDimensions(), still = useReduceMotion(), look = stampLook(useApp((s) => s.palette)), L = deviceLocale();
   const { p, saved } = useLocalSearchParams<{ p?: string; saved?: string }>();
   const [fonts, fontsFailed] = useFonts({ Caveat_700Bold: require('../../assets/fonts/Caveat_700Bold.ttf') });
   const now = useMemo(() => new Date(), []), choices = useMemo(() => dayChoices(now, L), [now]);

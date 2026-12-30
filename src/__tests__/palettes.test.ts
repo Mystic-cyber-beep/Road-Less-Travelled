@@ -24,7 +24,6 @@ const contrast = (a: string, b: string) => { const [x, y] = [lum(a), lum(b)].sor
 describe('colour palettes', () => {
   test('Gulf comes first; Forest is what anything unknown falls back to, and exactly the original brand tokens', () => {
     expect([PALETTES[0].id, NEW_PALETTE]).toEqual(['gulf', 'gulf']);
-    expect(themeFor('gulf', true)).toEqual(themeFor('afterdark', true)); // Gulf by day, After dark at night
     for (const dark of [false, true]) {
       expect(themeFor('forest', dark)).toEqual(themeFor(undefined, dark));
       expect(themeFor('no-such-palette', dark)).toEqual(themeFor('forest', dark));
@@ -39,7 +38,7 @@ describe('colour palettes', () => {
     expect(contrast(t.text, t.card)).toBeGreaterThanOrEqual(7);
     expect(contrast(t.muted, t.bg)).toBeGreaterThanOrEqual(4.5);
     expect(contrast(t.muted, t.card)).toBeGreaterThanOrEqual(4.5);
-    expect(contrast(t.tabInactive, dark ? t.header : t.card)).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(t.tabInactive, t.card)).toBeGreaterThanOrEqual(4.5);
     // the brighter four (30 Dec) have a bright header band: normal reading contrast, not the extra-strong one
     const strong = ['forest', 'coastal', 'outback', 'sunset'].includes(id) ? 7 : 4.5;
     expect(contrast(t.headerText, t.header)).toBeGreaterThanOrEqual(strong);
@@ -51,6 +50,8 @@ describe('colour palettes', () => {
     for (const c of [t.primary, t.danger]) expect(contrast(c, t.bg)).toBeGreaterThanOrEqual(4.5);
     expect(contrast(t.danger, t.card)).toBeGreaterThanOrEqual(4.5);
     expect(contrast(dark ? '#1B1206' : '#FFFFFF', t.danger)).toBeGreaterThanOrEqual(4.5); // the words on a red button
+    expect(contrast(t.tabOnText, t.tabOn)).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(t.tabOn, t.card)).toBeGreaterThanOrEqual(1.9); // the chosen tab stands out from the bar
     // the tabs, on their plain strip, and the light button on a coloured band
     for (const c of [t.text, t.muted]) expect(contrast(c, dark ? t.bg : t.card)).toBeGreaterThanOrEqual(4.5);
     expect(contrast(PAPER.bg, t.header)).toBeGreaterThanOrEqual(3);

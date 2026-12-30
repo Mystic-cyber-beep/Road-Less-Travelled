@@ -8,7 +8,7 @@ import { catalogueGallery, curatedPhoto } from './placeGallery';
 import { PhotoStop } from './tripStories';
 
 /** A photo that can stand on the map: somewhere they have been and photographed, or a checked place with a licensed photo. */
-export interface Stem { id: string; lonlat: LonLat; image: ImageSourcePropType; name: string; /** open this place */ place?: Place; /** or go here */ to?: string; /** the pin this stands in for */ pin?: string }
+export interface Stem { id: string; lonlat: LonLat; image: ImageSourcePropType; name: string; /** open this place */ place?: Place; /** or go here */ to?: string; /** the pin this stands in for */ pin?: string; /** the one place to go and light up next */ next?: boolean }
 
 /** Their own photos first: a pin with a picture, then a stop on a trip. */
 export function ownStems(pins: readonly Discovery[], stops: readonly PhotoStop[]): Stem[] {
