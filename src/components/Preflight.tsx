@@ -1,9 +1,9 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useFocusEffect } from 'expo-router';
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { AppState, Linking, Platform, Pressable, Share, View } from 'react-native';
 import { armNow } from '../services/autoTrack';
-import { Check, CheckFix, preflight, problemReport, verdict } from '../services/preflight';
+import { Check, CheckFix, preflight, problemReport, settling, verdict } from '../services/preflight';
 import { askAllTheTime, openBatterySettings } from '../services/tracking';
 import { useTheme } from '../theme';
 import { Button, Card, Row, T } from './ui';
@@ -42,17 +42,17 @@ export function Preflight() {
     return () => sub.remove();
   }, [run]);
 
-  // the test save didn't get an answer in time: look again a few times without being asked
-  const again = useRef(0);
-  const late = !!checks?.some((c) => c.key === 'saving' && c.state === 'unknown');
+  // the test save didn't answer in time, or watching is only just starting: look again a few times without being asked
+  const [again, setAgain] = useState(0);
+  const { saving, watching } = settling(checks), late = saving || watching;
   useEffect(() => {
-    if (!late) { again.current = 0; return; }
-    if (busy || again.current >= 3) return;
-    const timer = setTimeout(() => { again.current += 1; run(); }, 3000);
+    if (!late) { setAgain(0); return; }
+    if (busy || again >= 3) return;
+    const timer = setTimeout(() => { setAgain((n) => n + 1); run(); }, watching ? 1500 : 3000);
     return () => clearTimeout(timer);
-  }, [late, busy, run]);
+  }, [late, watching, busy, again, run]);
 
-  if (!checks) return <Card><T>Checking your phone…</T></Card>;
+  if (!checks || (watching && again < 3)) return <Card><T>Checking your phone…</T></Card>;
   if (!checks.length) return <Card style={{ gap: 10 }}><T>The check didn’t finish.</T><Button title="Check again" icon="refresh" kind="secondary" size="sm" loading={busy} onPress={run} /></Card>;
   const v = verdict(checks);
   const look = { ok: ['checkmark-circle', t.primary, 'OK'], fix: ['close-circle', t.danger, 'Needs fixing'], warn: ['alert-circle', t.accent, 'At risk'], unknown: ['help-circle', t.muted, 'Not known'] } as const;

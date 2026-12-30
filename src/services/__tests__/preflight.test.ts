@@ -91,3 +91,19 @@ test('the log is bounded, and survives storage failing for a while', async () =>
   I.note('opened');
   expect((await I.incidents()).slice(-2).map((x) => x.e)).toEqual(['storage-low', 'opened']);
 });
+
+test('just switched on: "not watching yet" is looked at again, and is fine once the phone has begun', async () => {
+  const { store } = require('../../state/store') as typeof import('../../state/store');
+  const was = store.get().autoTrack, started = L.hasStartedLocationUpdatesAsync;
+  try {
+    store.set({ autoTrack: { ...was, enabled: true } });
+    L.hasStartedLocationUpdatesAsync = async () => false;
+    const at = await P.preflight();
+    expect(P.verdict(at).state).toBe('not-ready');
+    expect(P.settling(at)).toEqual({ saving: false, watching: true });
+    L.hasStartedLocationUpdatesAsync = async () => true;
+    const then = await P.preflight();
+    expect(P.settling(then)).toEqual({ saving: false, watching: false });
+    expect(P.verdict(then).state).not.toBe('not-ready');
+  } finally { store.set({ autoTrack: was }); L.hasStartedLocationUpdatesAsync = started; }
+});

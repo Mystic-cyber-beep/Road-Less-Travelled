@@ -66,6 +66,15 @@ async function savingCheck(): Promise<Check> {
   return { ...base, state: 'fix', fix: 'storage', text: 'A test save didn’t work. Your saved trips aren’t affected. Check the phone’s free space, then restart the phone.' };
 }
 
+/**
+ * Not the last word yet, so worth another look by itself: the test save hadn't answered in time, or automatic recording
+ * was only just switched on and the phone hasn't begun watching (a moment earlier this said "Not ready to record").
+ */
+export const settling = (checks: Check[] | null) => ({
+  saving: !!checks?.some((c) => c.key === 'saving' && c.state === 'unknown'),
+  watching: !!checks?.some((c) => c.key === 'watching' && c.state !== 'ok'),
+});
+
 export async function preflight(): Promise<Check[]> {
   const android = Platform.OS === 'android';
   const always = android ? 'Allow all the time' : 'Always';
