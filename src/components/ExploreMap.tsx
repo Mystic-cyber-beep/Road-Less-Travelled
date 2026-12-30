@@ -2,7 +2,7 @@ import { WALK_COLOR } from '../core/walk';
 import { Ionicons } from '@expo/vector-icons';
 import { Camera, CameraRef, Layer, Map, MapRef, Marker, OfflineManager } from '@maplibre/maplibre-react-native';
 import { MapSource } from './MapSource';
-import React, { forwardRef, useImperativeHandle, useMemo, useRef } from 'react';
+import React, { forwardRef, useEffect, useImperativeHandle, useMemo, useRef } from 'react';
 import { View } from 'react-native';
 import { LonLat } from '../core/geo';
 import { PLACE_KINDS, Place, placeLabel } from '../core/places';
@@ -11,8 +11,10 @@ import { MarkerImages, MeMarker, PeopleLayers, TrackLine } from './MapPeople';
 import { useExploredGeoJSON, useWalksGeoJSON } from '../hooks/useExplored';
 import { categoryOf } from '../services/discoveries';
 import { onMapIdle } from '../services/roadPrefetch';
+import { usePoster } from '../services/posterMap';
 import { mapState, rememberView, setEye } from '../state/mapState';
 import { useApp } from '../state/store';
+import { useReduceMotion } from './TripMap';
 import { UNDER_NAMES, useMapStyle } from '../services/mapStyle';
 import { UNEXPLORED_GREEN, WANDER_AMBER, useTheme } from '../theme';
 
@@ -68,6 +70,8 @@ function configureTileCache() {
   OfflineManager.setMaximumAmbientCacheSize(300 * 1024 * 1024).catch(() => {});
 }
 
+/** How far the main map leans back on a poster map, in degrees: enough to feel like looking out over it, not enough to lose the names. */
+const POSTER_LEAN = 35;
 const NOBODY: LiveSession[] = [];
 const emptyFC: GeoJSON.FeatureCollection = { type: 'FeatureCollection', features: [] };
 const lines = (ls: LonLat[][]): GeoJSON.FeatureCollection => ({
@@ -88,6 +92,10 @@ export const ExploreMap = forwardRef<ExploreMapHandle, Props>(function ExploreMa
   const explored = useExploredGeoJSON();
   const walks = useWalksGeoJSON();
   const { mapStyle, onDidFailLoadingMap, ink } = useMapStyle();
+  const poster = usePoster(), still = useReduceMotion();
+  // the main map leans back a little on a poster map; flat for anyone who asked for less movement
+  const lean = poster && !still && p.prefetchRoads !== false && p.interactive !== false ? POSTER_LEAN : 0, leant = useRef(lean);
+  useEffect(() => { if (leant.current === lean) return; leant.current = lean; camRef.current?.easeTo({ center: mapState.center, zoom: mapState.zoom, pitch: lean, duration: 600 }); }, [lean]);
 
   useImperativeHandle(ref, () => ({
     flyTo: (c, zoom) => camRef.current?.flyTo({ center: c, zoom: zoom ?? 14, duration: 1200 }),
@@ -152,7 +160,7 @@ export const ExploreMap = forwardRef<ExploreMapHandle, Props>(function ExploreMa
     >
       <Camera
         ref={camRef}
-        initialViewState={{ center: p.initial?.center ?? mapState.center, zoom: p.initial?.zoom ?? mapState.zoom }}
+        initialViewState={{ center: p.initial?.center ?? mapState.center, zoom: p.initial?.zoom ?? mapState.zoom, ...(lean ? { pitch: lean } : {}) }}
         trackUserLocation={p.follow ? 'course' : undefined}
         onTrackUserLocationChange={(e) => {
           if (!e.nativeEvent.trackUserLocation && p.follow) p.onFollowChange?.(false);
@@ -192,7 +200,7 @@ export const ExploreMap = forwardRef<ExploreMapHandle, Props>(function ExploreMa
           filter={['all', ['==', ['geometry-type'], 'LineString'], ['match', ['get', 'class'], ['motorway', 'trunk', 'primary', 'secondary', 'tertiary', 'minor', 'track'], true, false]] as any}
           layout={{ 'line-cap': 'round', 'line-join': 'round', visibility: showRoadsToExplore ? 'visible' : 'none' }}
           paint={{
-            'line-color': p.wander ? WANDER_AMBER : UNEXPLORED_GREEN,
+            'line-color': p.wander ? WANDER_AMBER : ink?.toExplore ?? UNEXPLORED_GREEN,
             // Wander: main roads stand out, side streets are a quieter amber so junctions stay readable
             'line-opacity': (p.wander
               ? ['match', ['get', 'class'], ['minor', 'track'], ink.night ? 0.6 : 0.55, ink.night ? 0.85 : 0.8]
@@ -236,7 +244,7 @@ export const ExploreMap = forwardRef<ExploreMapHandle, Props>(function ExploreMa
           type="line"
           layout={{ 'line-cap': 'round', 'line-join': 'round' }}
           paint={{
-            'line-color': ['get', 'color'] as any,
+            'line-color': ink?.road ?? (['get', 'color'] as any),
             'line-width': ['interpolate', ['linear'], ['zoom'], 6, 1.6, 10, 2.8, 14, 5.5, 18, 10.5] as any,
             'line-offset': ['interpolate', ['linear'], ['zoom'], 6, ['*', ['get', 'slot'], 1.2], 10, ['*', ['get', 'slot'], 2.2], 14, ['*', ['get', 'slot'], 4.2], 18, ['*', ['get', 'slot'], 8.5]] as any,
           }}
@@ -247,9 +255,9 @@ export const ExploreMap = forwardRef<ExploreMapHandle, Props>(function ExploreMa
         <Layer id="rlt-range-casing" type="line" layout={{ 'line-cap': 'round', 'line-join': 'round' }}
           paint={{ 'line-color': casing, 'line-opacity': 0.95, 'line-width': ['interpolate', ['linear'], ['zoom'], 6, 3, 10, 5, 14, 9, 18, 16] as any }} />
         <Layer id="rlt-range-drive" type="line" filter={['==', ['get', 'walk'], 0] as any} layout={{ 'line-cap': 'round', 'line-join': 'round' }}
-          paint={{ 'line-color': ['get', 'color'] as any, 'line-width': ['interpolate', ['linear'], ['zoom'], 6, 2, 10, 3.2, 14, 6, 18, 11] as any }} />
+          paint={{ 'line-color': ink?.road ?? (['get', 'color'] as any), 'line-width': ['interpolate', ['linear'], ['zoom'], 6, 2, 10, 3.2, 14, 6, 18, 11] as any }} />
         <Layer id="rlt-range-walk" type="line" filter={['==', ['get', 'walk'], 1] as any} layout={{ 'line-cap': 'round', 'line-join': 'round' }}
-          paint={{ 'line-color': ['get', 'color'] as any, 'line-width': ['interpolate', ['linear'], ['zoom'], 6, 1.8, 14, 4, 18, 6] as any, 'line-dasharray': [1.2, 1.4] }} />
+          paint={{ 'line-color': ink?.road ?? (['get', 'color'] as any), 'line-width': ['interpolate', ['linear'], ['zoom'], 6, 1.8, 14, 4, 18, 6] as any, 'line-dasharray': [1.2, 1.4] }} />
       </MapSource>
 
       <MapSource id="rlt-alt-route" data={altFC}>

@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useApp } from '../state/store';
+import { usePoster } from './posterMap';
 import { MAP_STYLE_DAY, MAP_STYLE_FALLBACK, useTheme } from '../theme';
 
 /**
@@ -28,7 +29,8 @@ export const styleFor = (isNight: boolean, failed = false): string =>
 export const UNDER_NAMES = 'waterway_line_label';
 
 /** The app's own lines and words on the map suit the map under them, not the app's appearance. */
-export const mapInk = (isNight: boolean) => (isNight
+export interface MapInk { night: boolean; casing: string; land: string; halo: string; edge: string; label: string; quiet: string; /** poster maps only: how each person's road colour is drawn, and a road still to explore */ road?: any; toExplore?: string }
+export const mapInk = (isNight: boolean): MapInk => (isNight
   ? { night: true, casing: '#0B0F0D', land: '#2F3B46', halo: '#1A232B', edge: '#000000', label: '#F4EEDF', quiet: '#C9D2DA' }
   : { night: false, casing: '#FFFFFF', land: '#F3EFE7', halo: '#FBF7EE', edge: '#3B3326', label: '#3B3326', quiet: '#5C6760' });
 
@@ -40,5 +42,7 @@ export function useMapNight(): boolean {
 export function useMapStyle() {
   const isNight = useMapNight();
   const [failed, setFailed] = useState(false);
+  const poster = usePoster(); // a poster map (services/posterMap.ts), in builds that have them, brings its own colours
+  if (poster) return { mapStyle: poster.mapStyle, onDidFailLoadingMap: () => {}, ink: poster.ink };
   return { mapStyle: styleFor(isNight, failed), onDidFailLoadingMap: () => { if (!isNight) setFailed(true); }, ink: mapInk(isNight) };
 }

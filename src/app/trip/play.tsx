@@ -3,6 +3,7 @@ import { router, useLocalSearchParams, useNavigation } from 'expo-router';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AccessibilityInfo, AppState, PanResponder, Platform, Pressable, ScrollView, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { PosterTripMap } from '../../components/PosterTripMap';
 import { TripMap, TripMapHandle, useReduceMotion } from '../../components/TripMap';
 import { TripStopCard } from '../../components/TripStopCard';
 import { useStatusBar } from '../../components/brand';
@@ -11,7 +12,9 @@ import { Button, IconButton, Row, T } from '../../components/ui';
 import {
   Chapter, Item, MODE_INFO, Play, SPEEDS, START, Speed, TRAVEL_LABEL, Timeline, advance, buildTimeline, centreFor, chapterFrom, ended, followZoom, frameAt, goTo, itemAt, openStop, resume, seek, travelOf, viewOf,
 } from '../../core/tripStory';
+import { TICK, captionOf, walkedThrough } from '../../core/chase';
 import { clockAt, dayAt, dayLabel, zoneLabel } from '../../core/tripTime';
+import { usePoster } from '../../services/posterMap';
 import { isPhotosCard, journeyStory, useStory } from '../../services/tripStories';
 import { useApp } from '../../state/store';
 import { cardShadow, deviceLocale, fmtDuration, fmtKm, radius, useTheme } from '../../theme';
@@ -33,7 +36,8 @@ export default function PlayTrip() {
   const [work, setWork] = useState(false);
   const { story, ready } = useStory(id, work);
   const t = useTheme();
-  const tl = useMemo(() => (story ? buildTimeline(story.legs, story.stops, { legs: !!story.outing }) : null), [story]);
+  const fine = !!usePoster(); // the chase view plays a short walk step by step, and doesn't mistake laps of a garden for a stop
+  const tl = useMemo(() => (story ? buildTimeline(story.legs, fine ? story.stops.filter((s) => !walkedThrough(s, story.legs)) : story.stops, { legs: !!story.outing, fine }) : null), [story, fine]);
   // Never beside a journey being recorded: no map, no photos, no movement
   const recording = useApp((s) => !!s.recording);
   if (!ready) return <View style={{ flex: 1, backgroundColor: t.bg }} />;
@@ -62,7 +66,7 @@ function Player({ id, tl, name, demo, outing, work, onWork }: { id: string; tl: 
   const t = useTheme();
   const insets = useSafeAreaInsets();
   const { width, height, fontScale } = useWindowDimensions();
-  const wide = width > height, nav = useNavigation(), still = useReduceMotion();
+  const wide = width > height, nav = useNavigation(), still = useReduceMotion(), poster = usePoster();
   const [s, setS] = useState<Play>(START);
   const [playing, setPlaying] = useState(false);
   const [speed, setSpeed] = useState<Speed>(10);
@@ -96,9 +100,9 @@ function Player({ id, tl, name, demo, outing, work, onWork }: { id: string; tl: 
   useEffect(() => {
     if (!on) return;
     let last = Date.now();
-    const id = setInterval(() => { const now = Date.now(), ms = Math.min(1500, now - last); last = now; setS((x) => advance(tl, x, ms, speed)); }, still ? 1000 : 50);
+    const id = setInterval(() => { const now = Date.now(), ms = Math.min(1500, now - last); last = now; setS((x) => advance(tl, x, ms, speed)); }, still ? 1000 : poster ? TICK : 50); // the poster map glides between by itself
     return () => clearInterval(id);
-  }, [on, speed, tl, still]);
+  }, [on, speed, tl, still, !poster]);
   useEffect(() => { if (over) setPlaying(false); }, [over]);
   useEffect(() => { const sub = AppState.addEventListener('change', (x) => { if (x !== 'active') setPlaying(false); }); return () => sub.remove(); }, []);
 
@@ -142,6 +146,9 @@ function Player({ id, tl, name, demo, outing, work, onWork }: { id: string; tl: 
   const note = item?.kind === 'gap' ? gapWords(item, !!work && !work.shown) : item?.kind === 'flight' ? { title: `${item.leg.flightNo ? `${item.leg.flightNo} · ` : ''}${item.leg.from?.name} to ${item.leg.to?.name}`, text: 'Illustration only: the curve joins the two airports. The flight itself wasn’t tracked.' }
     : item?.leg.source === 'restored' ? { title: 'From a backup', text: 'The route came back without its times, so the pace shown is even, not real.' } : null;
   const big = fontScale > 1.3;
+  const sky = insets.top + (wide ? 62 : bare ? 74 : big ? 150 : 118), panelMost = useRef(0); // the map's own size changes as seldom as possible: that is dear
+  panelMost.current = Math.max(panelMost.current, panelH);
+  const words = poster ? (note && s.stop == null ? note.title : captionOf(tl, s, item, speed, dayNow ?? null, days, info?.label ?? name)) : '', inSky = poster ? poster.look.skyText : undefined;
   // something the person adds goes to the trip, or else to the journey it happened on
   const edit = (p: Record<string, string>, journeyId = leg?.journeyId) => { const to = outing ? (journeyId ? journeyStory(journeyId) : null) : id; if (!to) return; setPlaying(false); router.push({ pathname: '/trip/stop', params: { trip: to, ...p } }); };
   const hereIs = !demo && !bare && !on && !over && s.stop == null && s.pos > 0 && item?.kind === 'move' && f?.t != null && !!f.p && !!leg?.journeyId;
@@ -183,19 +190,21 @@ function Player({ id, tl, name, demo, outing, work, onWork }: { id: string; tl: 
 
   return (
     <View style={{ flex: 1, backgroundColor: t.bg }}>
-      <TripMap ref={map} tl={tl} index={index} pos={s.pos} here={f?.p ? { p: f.p, heading: f.heading, moving: f.moving && on } : null} mode={leg?.mode ?? 'car'} still={still} stopNow={s.stop} bottom={bare ? 0 : wide ? panelH + 8 : panelH}
+      {poster ? <PosterTripMap poster={poster} tl={tl} index={index} play={s} speed={speed} mode={leg?.mode ?? 'car'} on={on} still={still} follow={follow} caption={wide && !bare ? '' : over ? name : words} sky={sky} bottom={bare ? 0 : wide ? panelH + 14 : panelMost.current - 18} under={bare ? insets.bottom : wide ? 0 : 18} inset={insets.left + 18}
         onTouched={() => { if (follow) setFollow(false); }} onTap={() => { if (bare) setBare(false); }} />
+      : <TripMap ref={map} tl={tl} index={index} pos={s.pos} here={f?.p ? { p: f.p, heading: f.heading, moving: f.moving && on } : null} mode={leg?.mode ?? 'car'} still={still} stopNow={s.stop} bottom={bare ? 0 : wide ? panelH + 8 : panelH}
+        onTouched={() => { if (follow) setFollow(false); }} onTap={() => { if (bare) setBare(false); }} />}
 
       {/* top: where and when */}
       <View pointerEvents="box-none" style={{ position: 'absolute', top: insets.top + 8, left: insets.left + 12, right: insets.right + 12, gap: 8 }}>
-        <View style={{ flexDirection: 'row', gap: 8, alignItems: 'flex-start', alignSelf: 'flex-start', maxWidth: wide ? 330 : '100%' }} onLayout={(e) => setTopW(Math.round(e.nativeEvent.layout.width))}>
+        <View style={{ flexDirection: 'row', gap: 8, alignItems: 'flex-start', alignSelf: 'flex-start', maxWidth: poster ? (wide ? '70%' : '82%') : wide ? 330 : '100%' }} onLayout={(e) => setTopW(Math.round(e.nativeEvent.layout.width))}>
           {bare ? null : <IconButton icon="arrow-back" label="Back" size={52} onPress={() => router.back()} />}
-          <View accessible style={[{ flexShrink: 1, backgroundColor: t.overlay, borderRadius: 18, paddingHorizontal: 14, paddingVertical: 8, minHeight: 52, justifyContent: 'center' }, cardShadow(t)]}>
-            {bare || (big && demo) || (note && wide) ? null : <T cap={1.4} style={{ fontWeight: '800' }} numberOfLines={big ? 1 : 2}>{name}</T>}
-            <T variant="small" cap={1.5} color={t.text}>{when.trim() ? when : when ? 'No time for this part' : 'Time not recorded'}</T>
-            {zone && !bare && !(note && wide) ? <T variant="small" cap={1.5}>{zone}</T> : null}
-            {note && (wide || bare) && s.stop == null && !over ? <T variant="small" cap={1.3} color={t.text}><T variant="small" cap={1.3} color={t.text} style={{ fontWeight: '800' }}>{`${note.title}. `}</T>{note.text}</T> : null}
-            {demo ? <T variant="small" cap={wide ? 1.1 : 1.5} color={t.accentText} style={{ fontWeight: '800' }}>Made up for testing. Not a real trip.</T> : null}
+          <View accessible style={[{ flexShrink: 1, backgroundColor: poster ? undefined : t.overlay, borderRadius: 18, paddingHorizontal: poster ? 4 : 14, paddingVertical: poster ? 2 : 8, minHeight: 52, justifyContent: 'center' }, poster ? null : cardShadow(t)]}>
+            {bare || (big && demo) || (note && wide) ? null : <T cap={1.4} color={inSky} style={{ fontWeight: '800' }} numberOfLines={big || (poster && wide) ? 1 : 2}>{name}</T>}
+            <T variant="small" cap={1.5} color={inSky ?? t.text}>{when.trim() ? when : when ? 'No time for this part' : 'Time not recorded'}</T>
+            {zone && !bare && !(note && wide) && !(poster && wide) ? <T variant="small" cap={1.5} color={inSky}>{zone}</T> : null}
+            {note && (wide || bare) && s.stop == null && !over ? <T variant="small" cap={1.3} color={inSky ?? t.text}><T variant="small" cap={1.3} color={inSky ?? t.text} style={{ fontWeight: '800' }}>{`${note.title}. `}</T>{note.text}</T> : null}
+            {demo ? <T variant="small" cap={wide ? 1.1 : 1.5} color={inSky ?? t.accentText} style={{ fontWeight: '800' }}>Made up for testing. Not a real trip.</T> : null}
           </View>
         </View>
         {work && !bare && s.stop == null && !on ? <Button title={work.shown ? 'Leave work out' : `Include work (${work.count})`} icon="briefcase-outline" size="sm" kind="secondary" onPress={() => onWork(!work.shown)} style={{ alignSelf: 'flex-start' }} /> : null}
@@ -218,7 +227,7 @@ function Player({ id, tl, name, demo, outing, work, onWork }: { id: string; tl: 
             </>
           ) : (
             <>
-              {caption}
+              {poster && !note ? null : caption}
               <Scrub tl={tl} pos={s.pos} onSeek={(p) => jumpTo(seek(tl, p))} />
               {controls}
               <Row style={{ justifyContent: 'space-between', flexWrap: 'wrap' }}>{speeds}{extras}</Row>

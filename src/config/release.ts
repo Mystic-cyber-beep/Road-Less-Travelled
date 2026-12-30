@@ -38,3 +38,10 @@ export const SHOW = {
  * never in one for the stores. Waze, Google Maps and Apple Maps are what everyone else gets.
  */
 export const NAVIGATION = !STORE && process.env.EXPO_PUBLIC_NAVIGATION === '1';
+
+/**
+ * The poster maps and the chase view (src/core/posterMap.ts, src/components/PosterTripMap.tsx): the look Kara
+ * chose on 30 December. Only in a test build made with EXPO_PUBLIC_POSTER=1 until the full phone checks are
+ * done; then the lead turns it on here. Off, every map is exactly as it was.
+ */
+export const POSTER_MAPS = !STORE && process.env.EXPO_PUBLIC_POSTER === '1';
