@@ -2806,6 +2806,7 @@ development.
 | Date | Session summary |
 |---|---|
 | 31 Dec 05:00 | Overnight version (25a8bf5, 1.0.157): crash in the Feed found and fixed, walkthrough and reminder checks read, what isn't proven listed; next version joined separately |
+| 31 Dec 2026, 06:15 | Recording team, next version: the quicker automatic start passed on a simulated Android 14 phone, 28 of 28 (run 52815388894); the phone's own movement sensor is still unproven. Switching automatic recording on no longer says "Not ready to record" by mistake (automated tests only) |
 | 31 Dec 2026, 05:00 | Recording team, next version: an old first position no longer adds distance to a new trip (automated tests only); Discover's full list opens at its top. The bold map replay passed on a simulated Android phone (52797429633) |
 | 31 Dec 2026, 04:40 | Recording team: ✅ on a simulated Android 14 phone (not a Samsung), the waiting notice stays away once dismissed until after the next trip, and drives still record by themselves (28 of 28 checks, run 52796454965); a real finger swipe has not been seen to do it in a test. ☑️ For the next version: automatic drives begin much nearer the start (simulated: 721 m missed on average at 50 km/h becomes about 50 to 130 m if the sensor answers in 10 to 20 seconds). |
 | 31 Dec 2026, 00:45 | Kara's evening choices recorded: Feed B, film motion A, floating bar back, simpler Profile, closed places kept with reasons, days beside kilometres. Two recording and saving faults found and fixed (automated tests only). Overnight Samsung check started. |
