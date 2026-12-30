@@ -1,22 +1,25 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router, useLocalSearchParams } from 'expo-router';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { ScrollView, View } from 'react-native';
+import { ScrollView, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { ExploreMap, ExploreMapHandle } from '../../components/ExploreMap';
-import { Button, Chip, Row, T, ToggleRow } from '../../components/ui';
+import { GuideMap, useGuidePoster } from '../../components/GuideMap';
+import { useStatusBar } from '../../components/brand';
+import { Button, Chip, IconButton, Row, T, ToggleRow } from '../../components/ui';
 import { LonLat } from '../../core/geo';
-import { Route, awayWords, factWords, turnWords } from '../../core/navigation';
+import { Route, planOf, awayWords, factWords, turnWords } from '../../core/navigation';
 import { Place } from '../../core/places';
 import { arrivalFor } from '../../services/curation';
 import { getHere, noLocationReason } from '../../services/exploreActions';
 import { Trip, startGuidance, whyNoRoute } from '../../services/guidance';
 import { openDirections } from '../../services/navigation';
 import { realPlace } from '../../core/navApps';
-import { NoRoute, getRoute, routeProvider } from '../../services/routing';
+import { NoRoute, RoutePrefs, getRoute, routeProvider } from '../../services/routing';
+import { placeFromParam } from '../../services/placeGallery';
 import { useDriverLocked } from '../../hooks/useDriverLocked';
+import { hasVoice } from '../../services/voice';
 import { useApp } from '../../state/store';
-import { fmtDuration, fmtKm, useTheme } from '../../theme';
+import { fmtDuration, fmtKm, fmtShort, useTheme } from '../../theme';
 
 /**
  * The way to a place the person has already chosen, by car or on foot, before setting out (test builds
@@ -29,7 +32,7 @@ export default function RoutePreview() {
   const insets = useSafeAreaInsets();
   const onMap = useApp((s) => s.destination);
   // "Take me there" says where; otherwise the place chosen on the map
-  const q = useLocalSearchParams<{ lat?: string; lon?: string; name?: string; walk?: string; arrival?: string }>();
+  const q = useLocalSearchParams<{ lat?: string; lon?: string; name?: string; walk?: string; arrival?: string; place?: string }>();
   const chosen = useMemo((): { name: string; detail?: string; lonlat: LonLat; arrival?: string } | null => {
     const at: LonLat = [Number(q.lon ?? NaN), Number(q.lat ?? NaN)];
     return realPlace(at) ? { name: q.name || 'the place you chose', lonlat: at, arrival: q.arrival } : onMap;
@@ -38,7 +41,12 @@ export default function RoutePreview() {
   const [turns, setTurns] = useState(false);
   const [got, setGot] = useState<string | null>(null);
   const locked = useDriverLocked();
-  const map = useRef<ExploreMapHandle>(null);
+  const { height } = useWindowDimensions(), poster = useGuidePoster(chosen?.lonlat);
+  const onMapNow = !locked && !!chosen, bar = (onMapNow ? poster.look.night : t.dark) ? 'light' : 'dark';
+  useStatusBar(bar, t.dark ? 'light' : 'dark');
+  const [prefs, setPrefs] = useState<RoutePrefs>({});
+  const [more, setMore] = useState(false);
+  const place = useMemo(() => placeFromParam(q.place), [q.place]);
   const by = useMemo(() => routeProvider(), []);
   const [route, setRoute] = useState<Route | null>(null);
   const [busy, setBusy] = useState(false);
@@ -59,58 +67,60 @@ export default function RoutePreview() {
     <View style={{ flex: 1, backgroundColor: t.bg, justifyContent: 'center', padding: 28, gap: 16 }}>
       <T variant="h2" center>Eyes on the road</T>
       <T center>Choose a route before you leave, or once you’re parked.</T>
+      <Button title="Back" icon="arrow-back" kind="secondary" onPress={() => router.back()} />
     </View>
   );
   if (!trip || !chosen) return (
     <View style={{ flex: 1, backgroundColor: t.bg, justifyContent: 'center', padding: 28, gap: 16 }}>
       <T center>Choose where you’re going first.</T>
       <Button title="Search for a place" icon="search" onPress={() => router.replace('/search')} />
+      <Button title="Back" icon="arrow-back" kind="secondary" onPress={() => router.back()} />
     </View>
   );
 
-  const go = (on: boolean) => { if (on === walk) return; ask.current?.abort(); setBusy(false); setGot(null); setRoute(null); setProblem(null); setTurns(false); setWalk(on); };
-  const find = async () => {
+  const clear = () => { ask.current?.abort(); setBusy(false); setGot(null); setRoute(null); setProblem(null); setTurns(false); };
+  const go = (on: boolean) => { if (on !== walk) { clear(); setWalk(on); } };
+  // changing your mind about the kind of road works it out again, once there's a route: here that tells nobody
+  const like = (p: RoutePrefs) => { const had = !!route; clear(); setPrefs(p); if (had && by?.onPhone) find(p); };
+  const find = async (p = prefs) => {
     const c = (ask.current = new AbortController());
     setBusy(true); setProblem(null); setGot(null);
     try {
       const from = await getHere();
       if (c.signal.aborted) return;
       if (!from) { setProblem(await noLocationReason()); return; }
-      const r = await getRoute({ from, to: trip.to, walk }, c.signal, by, (d, n) => { if (!c.signal.aborted) setGot(`Getting the road map: ${d} of ${n}`); });
-      if (c.signal.aborted) return;
-      setRoute(r);
-      setTimeout(() => map.current?.fitTo(r.line, { top: 60, bottom: 60, left: 40, right: 40 }), 300);
+      const r = await getRoute({ from, to: trip.to, walk, prefs: p }, c.signal, by, (d, n) => { if (!c.signal.aborted) setGot(`Getting the road map: ${d} of ${n}`); });
+      if (!c.signal.aborted) setRoute(r);
     } catch (e) { if (!c.signal.aborted) setProblem(whyNoRoute(e, by, walk)); } finally { if (!c.signal.aborted) { setBusy(false); setGot(null); } }
   };
+  const plan = route ? planOf(route, trip.to) : null, top = Math.round(height * 0.44);
+  const facts = route ? [route.unsealed ? `${route.unsealed < 950 ? fmtShort(Math.round(route.unsealed / 50) * 50) : fmtKm(route.unsealed)} unsealed` : null, prefs.fresh && route.fresh != null ? `${fmtKm(route.fresh)} you’ve never been on` : null].filter(Boolean).join(' · ') : '';
+  const others = route ? factWords({ about: route.about?.filter((f) => f !== 'unsealed') }) : null;
 
   return (
     <View style={{ flex: 1, backgroundColor: t.bg }}>
-      <View style={{ flex: 1, minHeight: 160 }}>
-        <ExploreMap ref={map} initial={{ center: trip.to, zoom: 12 }} destination={trip.to} route={route?.line ?? null} prefetchRoads={false} showExplored={false} />
-      </View>
-      <ScrollView style={{ maxHeight: '58%', flexGrow: 0 }} contentContainerStyle={{ padding: 16, gap: 12, paddingBottom: insets.bottom + 16 }}>
-        <T variant="small" style={{ fontWeight: '800' }}>Test only. These directions have never been tried on a road.</T>
-        <Row gap={8}><Chip label="Drive" selected={!walk} onPress={() => go(false)} /><Chip label="Walk" selected={walk} onPress={() => go(true)} /></Row>
-        <View accessible accessibilityLabel={`From where you are now, to ${trip.name}${chosen.detail ? `, ${chosen.detail}` : ''}`} style={{ gap: 4 }}>
-          <Row gap={8}><Ionicons name="navigate" size={18} color={t.muted} /><T style={{ flex: 1 }}>From where you are now</T></Row>
-          <Row gap={8} style={{ alignItems: 'flex-start' }}>
-            <Ionicons name="flag" size={18} color={t.primary} />
-            <View style={{ flex: 1 }}>
-              <T style={{ fontWeight: '800' }}>To {trip.name}</T>
-              {chosen.detail ? <T variant="small">{chosen.detail}</T> : null}
-              <T variant="small">{trip.arrival ? `Arriving at: ${trip.arrival}` : 'We haven’t checked where to park or enter.'}</T>
-            </View>
-          </Row>
+      <GuideMap poster={poster} plan={plan} to={trip.to} walk={walk} height={top} under={26} />
+      <View style={{ position: 'absolute', top: insets.top + 8, left: 14 }}><IconButton icon="arrow-back" label="Back" size={52} onPress={() => router.back()} /></View>
+      <ScrollView style={{ flex: 1, marginTop: -26, backgroundColor: t.bg, borderTopLeftRadius: 26, borderTopRightRadius: 26 }} contentContainerStyle={{ padding: 20, gap: 14, paddingBottom: insets.bottom + 20 }}>
+        <View accessible accessibilityLabel={`From where you are now, to ${trip.name}${chosen.detail ? `, ${chosen.detail}` : ''}`} style={{ gap: 2 }}>
+          <T variant="hero">{trip.name}</T>
+          {trip.arrival || chosen.detail ? <T variant="small">{trip.arrival ? `Arriving at: ${trip.arrival}` : chosen.detail}</T> : null}
         </View>
         {route ? (
           <View accessible style={{ gap: 2 }}>
-            <T variant="title">About {fmtKm(route.distance)} · about {fmtDuration(route.duration * 1000)}</T>
-            {factWords(route) ? <T variant="small">{factWords(route)}</T> : null}
+            <T variant="displaySm">About {fmtDuration(route.duration * 1000)} · {fmtKm(route.distance)}</T>
+            {facts ? <T style={{ fontWeight: '800' }}>{facts}</T> : null}
+            {others ? <T variant="small">{others}</T> : null}
             {route.note ? <T variant="small">{route.note}</T> : null}
-            <T variant="small">An estimate that doesn’t know today’s traffic, roadworks or closures. Signs and road rules come first.</T>
-            <T variant="small">Route by {route.by} · {route.credit}</T>
           </View>
         ) : null}
+        <Row gap={8} style={{ flexWrap: 'wrap' }}>
+          <Chip big icon="car" label="Drive" selected={!walk} onPress={() => go(false)} /><Chip big icon="walk" label="Walk" selected={walk} onPress={() => go(true)} />
+          {by?.onPhone ? <Chip big icon="sparkles" label="Roads I’ve never been on" selected={!!prefs.fresh} onPress={() => like({ ...prefs, fresh: !prefs.fresh })} /> : null}
+          {by?.onPhone && !walk ? <Chip big icon="trail-sign" label="Dirt roads welcome" selected={!!prefs.dirt} onPress={() => like({ ...prefs, dirt: !prefs.dirt })} /> : null}
+        </Row>
+        {prefs.dirt && !walk ? <T variant="small">Dirt can be rough, or closed after rain. The map can’t see today’s surface, so turn back if it doesn’t suit your car.</T> : null}
+        {route ? <Button title="Start" icon="navigate" size="lg" onPress={() => { startGuidance({ ...trip, prefs, ...(place ? { place } : {}) }, route, { by, auto }); router.push('/nav/guide'); }} /> : null}
         {route ? (
           <View style={{ gap: 8 }}>
             <Button title={turns ? 'Hide the turns' : `See the ${route.steps.length} steps`} icon="list" size="sm" kind="ghost" onPress={() => setTurns(!turns)} />
@@ -126,14 +136,26 @@ export default function RoutePreview() {
         {problem ? <View accessibilityLiveRegion="polite"><T color={t.danger}>{problem} Your maps app may still have the way.</T></View> : null}
         {by && !route ? (
           <View style={{ gap: 6 }}>
-            <Button title={problem ? 'Try again' : 'Show the route'} icon="map" loading={busy} onPress={find} />
+            <Button title={problem ? 'Try again' : 'Show the route'} icon="map" size="lg" loading={busy} onPress={() => find()} />
             {got ? <T variant="small">{got}</T> : null}
-            <T variant="small">{by.onPhone ? 'Worked out on this phone, so nobody is told where you are or where you’re going. Roads it doesn’t have yet are downloaded from OpenStreetMap, which sees only the area.' : `This tells ${by.name} where you are and where you’re going, once. Nobody else is told.`}</T>
+{by.onPhone ? null : <T variant="small">{`This tells ${by.name} where you are and where you’re going, once. Nobody else is told.`}</T>}
           </View>
         ) : null}
-        {route && by?.onPhone ? <T variant="small">If you leave the route, the phone finds a new way by itself, even with no reception.</T> : null}
         {route && by && !by.onPhone ? <ToggleRow title="Find a new way if I leave the route" subtitle={`Each time, ${by.name} is told where you are and which way you’re facing. Off: the line stays on the map, and a button asks once you’ve stopped.`} value={auto} onChange={setAuto} /> : null}
-        {route ? <Button title="Start directions" icon="navigate" onPress={() => { startGuidance(trip, route, { by, auto }); router.push('/nav/guide'); }} /> : null}
+        <Row gap={8} style={{ alignItems: 'center' }}>
+          <T variant="small" style={{ flex: 1 }}>Test only. Signs and road rules come first.</T>
+          <Button title={more ? 'Close' : 'Good to know'} icon="information-circle" size="sm" kind="ghost" onPress={() => setMore(!more)} />
+        </Row>
+        {more ? <View style={{ gap: 8 }}>{[
+          'These directions have never been tried on a real road.',
+          'The time is an estimate. It doesn’t know today’s traffic, roadworks or closures, and there may be tolls or gates the map doesn’t have.',
+          walk ? 'Footpaths, steps and crossings are only as good as the map.' : 'Banned turns and one-way streets are followed where the map has them. It doesn’t know lanes. A speed limit shown may be wrong or missing.',
+          trip.arrival ? null : 'We haven’t checked where to park or enter.',
+          by?.onPhone ? 'The phone works the way out itself, so nobody is told where you are or where you’re going. Roads it doesn’t have yet come from OpenStreetMap, which sees only the area.' : null,
+          by?.onPhone ? 'Leave the route and it finds a new way by itself, even with no reception.' : null,
+          hasVoice() ? 'Directions are spoken by your phone and the screen stays on, which uses battery.' : 'This build has no voice yet. The screen stays on, which uses battery.',
+          route ? `Route by ${route.by}. ${route.credit}.` : 'Map © OpenStreetMap contributors.',
+        ].filter(Boolean).map((x) => <T key={x} variant="small">{x}</T>)}</View> : null}
         <Button title="Open in Waze, Google or Apple" icon="open-outline" kind="secondary" onPress={() => { openDirections(trip.to, { ask: true, elsewhere: true, walk, names: [trip.name] }); }} />
       </ScrollView>
     </View>

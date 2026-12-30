@@ -10,10 +10,10 @@ appId: app.roadlesstravelled
 - stopApp
 - launchApp
 - runFlow: to-map.yaml
-- tapOn: { text: 'Start recording|Start|Start adventure', retryTapIfNoChange: false }
-- extendedWaitUntil: { visible: 'I.m driving', timeout: 30000 }
+- tapOn: { id: 'map-start', retryTapIfNoChange: false }
+- extendedWaitUntil: { visible: { id: 'start-driver' }, timeout: 30000 }
 - takeScreenshot: 11-who
-- tapOn: { text: 'I.m driving', retryTapIfNoChange: false }
+- tapOn: { id: 'start-driver', retryTapIfNoChange: false }
 - extendedWaitUntil: { visible: '.*Recording.*', timeout: 30000 }
 - takeScreenshot: 11-recording
 - runFlow: { file: go.yaml, env: { LINK: 'roadlesstravelled://test-server?report=opened' } }
@@ -30,9 +30,9 @@ appId: app.roadlesstravelled
 - openLink: 'roadlesstravelled:///'
 - openLink: 'roadlesstravelled:///'
 - runFlow: to-map.yaml
-- tapOn: { text: 'Start recording|Start|Start adventure', retryTapIfNoChange: false }
-- extendedWaitUntil: { visible: 'I.m driving', timeout: 30000 }
-- tapOn: { text: 'I.m driving', retryTapIfNoChange: false }
+- tapOn: { id: 'map-start', retryTapIfNoChange: false }
+- extendedWaitUntil: { visible: { id: 'start-driver' }, timeout: 30000 }
+- tapOn: { id: 'start-driver', retryTapIfNoChange: false }
 - extendedWaitUntil: { visible: '.*Recording.*', timeout: 30000 }
 - runFlow: { file: go.yaml, env: { LINK: 'roadlesstravelled://test-server?report=widget' } }
 - extendedWaitUntil: { visible: 'Timings.*', timeout: 30000 }
@@ -44,9 +44,9 @@ appId: app.roadlesstravelled
 - runFlow: { file: go.yaml, env: { LINK: 'roadlesstravelled://test-server?maps=8' } }
 - waitForAnimationToEnd: { timeout: 6000 }
 - runFlow: to-map.yaml
-- tapOn: { text: 'Start recording|Start|Start adventure', retryTapIfNoChange: false }
-- extendedWaitUntil: { visible: 'I.m driving', timeout: 30000 }
-- tapOn: { text: 'I.m driving', retryTapIfNoChange: false }
+- tapOn: { id: 'map-start', retryTapIfNoChange: false }
+- extendedWaitUntil: { visible: { id: 'start-driver' }, timeout: 30000 }
+- tapOn: { id: 'start-driver', retryTapIfNoChange: false }
 - extendedWaitUntil: { visible: '.*Recording.*', timeout: 30000 }
 - runFlow: { file: go.yaml, env: { LINK: 'roadlesstravelled://test-server?report=oldfault' } }
 - extendedWaitUntil: { visible: 'Timings.*', timeout: 30000 }
@@ -55,6 +55,6 @@ appId: app.roadlesstravelled
 - takeScreenshot: 11-timings-oldfault
 - stopApp
 - launchApp
-- extendedWaitUntil: { visible: 'Finish', timeout: 60000 }
+- extendedWaitUntil: { visible: { id: 'rec-finish' }, timeout: 60000 }
 - takeScreenshot: 11-reopened-still-recording
 - runFlow: finish.yaml

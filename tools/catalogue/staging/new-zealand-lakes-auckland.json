@@ -18,116 +18,6 @@
  ],
  "places": [
   {
-   "id": "nz-lake-dispute",
-   "name": "Lake Dispute Walkway",
-   "kind": "reserve",
-   "status": "needs-more",
-   "location": {
-    "status": "unconfirmed",
-    "lonlat": [
-     168.543159,
-     -45.065875
-    ],
-    "records": [
-     {
-      "source": "OpenStreetMap",
-      "url": "https://www.openstreetmap.org/copyright",
-      "licence": "ODbL",
-      "lonlat": [
-       168.543159,
-       -45.065875
-      ],
-      "note": "read from map tiles"
-     }
-    ]
-   },
-   "arrival": {
-    "status": "unconfirmed",
-    "text": "Small car park on the lake side of the Glenorchy–Queenstown Road, 1.4 km past Wilson Bay, opposite the track",
-    "sources": [
-     {
-      "publisher": "Department of Conservation (DOC)",
-      "url": "https://www.doc.govt.nz/parks-and-recreation/places-to-go/otago/places/queenstown-area/things-to-do/lake-dispute-walkway/",
-      "kind": "official",
-      "read": "page",
-      "date": "2026-12-30"
-     }
-    ],
-    "pin": null
-   },
-   "publicAccess": "confirmed",
-   "restriction": null,
-   "facts": [
-    {
-     "topic": "walk",
-     "text": "5.6 km, 90 minutes return. No dogs.",
-     "status": "confirmed",
-     "sources": [
-      {
-       "publisher": "Department of Conservation (DOC)",
-       "url": "https://www.doc.govt.nz/parks-and-recreation/places-to-go/otago/places/queenstown-area/things-to-do/lake-dispute-walkway/",
-       "kind": "official",
-       "read": "page",
-       "date": "2026-12-30"
-      }
-     ]
-    }
-   ],
-   "photo": null,
-   "photoNote": "None looked at: Wikimedia Commons answered \"too many requests\" (429).",
-   "reasons": [
-    "A car park is mapped about where the page says, but nothing yet proves it is the one opposite the track."
-   ]
-  },
-  {
-   "id": "nz-peregrine-loop",
-   "name": "Peregrine Loop Track, Gibbston",
-   "kind": "reserve",
-   "status": "needs-more",
-   "location": {
-    "status": "unconfirmed",
-    "lonlat": null,
-    "records": []
-   },
-   "arrival": {
-    "status": "unconfirmed",
-    "text": "Peregrine Winery car park, State Highway 6, just outside Gibbston",
-    "sources": [
-     {
-      "publisher": "Department of Conservation (DOC)",
-      "url": "https://www.doc.govt.nz/parks-and-recreation/places-to-go/otago/places/queenstown-area/things-to-do/peregrine-loop-track/",
-      "kind": "official",
-      "read": "page",
-      "date": "2026-12-30"
-     }
-    ],
-    "pin": null
-   },
-   "publicAccess": "confirmed",
-   "restriction": null,
-   "facts": [
-    {
-     "topic": "walk",
-     "text": "2.7 km loop, about an hour, shared with bikes, with steep drops",
-     "status": "confirmed",
-     "sources": [
-      {
-       "publisher": "Department of Conservation (DOC)",
-       "url": "https://www.doc.govt.nz/parks-and-recreation/places-to-go/otago/places/queenstown-area/things-to-do/peregrine-loop-track/",
-       "kind": "official",
-       "read": "page",
-       "date": "2026-12-30"
-      }
-     ]
-    }
-   ],
-   "photo": null,
-   "photoNote": "None looked at: Wikimedia Commons answered \"too many requests\" (429).",
-   "reasons": [
-    "It needs a map point for the winery car park."
-   ]
-  },
-  {
    "id": "nz-mt-crichton",
    "name": "Mt Crichton Loop Track",
    "kind": "reserve",
@@ -283,6 +173,116 @@
    "photoNote": "None looked at: Wikimedia Commons answered \"too many requests\" (429).",
    "reasons": [
     "The app cannot yet count ferry times, so it would promise an outing that does not fit."
+   ]
+  },
+  {
+   "id": "nz-north-head",
+   "name": "Maungauika / North Head, Devonport",
+   "kind": "lookout",
+   "status": "needs-more",
+   "location": {
+    "status": "unconfirmed",
+    "lonlat": [
+     174.8120284,
+     -36.8274271
+    ],
+    "records": [
+     {
+      "source": "OpenStreetMap",
+      "url": "https://www.openstreetmap.org/copyright",
+      "licence": "ODbL",
+      "lonlat": [
+       174.8120284,
+       -36.8274271
+      ],
+      "note": "read from map tiles"
+     }
+    ]
+   },
+   "arrival": {
+    "status": "unconfirmed",
+    "text": "Devonport, by road or by ferry from downtown",
+    "sources": [
+     {
+      "publisher": "Department of Conservation (DOC)",
+      "url": "https://www.doc.govt.nz/our-work/heritage/by-region/auckland/hauraki-gulf-defences/",
+      "kind": "official",
+      "read": "page",
+      "date": "2026-12-30"
+     }
+    ],
+    "pin": null
+   },
+   "publicAccess": "confirmed",
+   "restriction": null,
+   "facts": [
+    {
+     "topic": "what",
+     "text": "An old volcano with tunnels, gun pits and searchlights from the 1880s on",
+     "status": "confirmed",
+     "sources": [
+      {
+       "publisher": "Department of Conservation (DOC)",
+       "url": "https://www.doc.govt.nz/our-work/heritage/by-region/auckland/hauraki-gulf-defences/",
+       "kind": "official",
+       "read": "page",
+       "date": "2026-12-30"
+      }
+     ]
+    }
+   ],
+   "photo": null,
+   "photoNote": "None looked at: Wikimedia Commons answered \"too many requests\" (429).",
+   "reasons": [
+    "The page read is only the history: it needs gate times and parking from maunga.nz. The app also guesses its drive in a straight line across the harbour, so it would look much closer than it is."
+   ]
+  },
+  {
+   "id": "nz-waiotapu-boardwalk",
+   "name": "Waiotapu Boardwalk",
+   "kind": "reserve",
+   "status": "needs-more",
+   "location": {
+    "status": "unconfirmed",
+    "lonlat": null,
+    "records": []
+   },
+   "arrival": {
+    "status": "unconfirmed",
+    "text": "Loop Road, off SH5 27 km south of Rotorua",
+    "sources": [
+     {
+      "publisher": "Department of Conservation (DOC)",
+      "url": "https://www.doc.govt.nz/parks-and-recreation/places-to-go/bay-of-plenty/places/maunga-kakaramea-and-waiotapu-scenic-reserves/things-to-do/waiotapu-boardwalk/",
+      "kind": "official",
+      "read": "page",
+      "date": "2026-12-30"
+     }
+    ],
+    "pin": null
+   },
+   "publicAccess": "confirmed",
+   "restriction": null,
+   "facts": [
+    {
+     "topic": "walk",
+     "text": "2 minutes each way, wheelchair access",
+     "status": "confirmed",
+     "sources": [
+      {
+       "publisher": "Department of Conservation (DOC)",
+       "url": "https://www.doc.govt.nz/parks-and-recreation/places-to-go/bay-of-plenty/places/maunga-kakaramea-and-waiotapu-scenic-reserves/things-to-do/waiotapu-boardwalk/",
+       "kind": "official",
+       "read": "page",
+       "date": "2026-12-30"
+      }
+     ]
+    }
+   ],
+   "photo": null,
+   "photoNote": "None looked at: Wikimedia Commons answered \"too many requests\" (429).",
+   "reasons": [
+    "Several car parks are mapped along Loop Road and the page does not say which one."
    ]
   }
  ]

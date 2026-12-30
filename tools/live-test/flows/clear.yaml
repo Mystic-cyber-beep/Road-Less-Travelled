@@ -2,5 +2,5 @@
 appId: app.roadlesstravelled
 ---
 - runFlow: { file: go.yaml, env: { LINK: 'roadlesstravelled:///' } }
-- runFlow: { when: { visible: 'Not yet' }, commands: [{ tapOn: 'Not yet' }] }
-- runFlow: { when: { visible: 'Finish' }, file: finish.yaml }
+- runFlow: { when: { visible: { id: 'rec-not-yet' } }, commands: [{ tapOn: { id: 'rec-not-yet' } }] }
+- runFlow: { when: { visible: { id: 'rec-finish' } }, file: finish.yaml }

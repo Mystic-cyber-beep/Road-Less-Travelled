@@ -41,7 +41,7 @@ export const LOOKS: readonly Look[] = [
   },
   {
     id: 'dark', name: 'After dark', blurb: 'Night forest with glowing roads', night: true,
-    land: '#14332B', urban: '#193C33', wood: '#0F2A24', park: '#103028', sand: '#1F4238', building: '#214A3F', sea: '#082C40',
+    land: '#14332B', urban: '#193C33', wood: '#0F2A24', park: '#103028', sand: '#1F4238', building: '#214A3F', sea: '#0E4F6E',
     minor: '#2F5B4E', major: '#4E7F6F', motorway: '#6A9C89', rail: '#0A211B', border: '#6F9384',
     text: '#EAF4E6', halo: '#0A1F19', waterText: '#8FC4CF', edge: '#04120F', toExplore: '#6FA18E',
     sky: ['#03121A', '#0F2F2C', '#4B8A72'], sun: '#F6EBC8', skyText: '#F1F6EA',
@@ -74,8 +74,15 @@ export const mix = (a: string, b: string, k: number) => { const x = parts(a), y 
 export const grounds = (l: Look) => [l.land, l.urban, l.wood, l.park, l.sand, l.building, iceOf(l)];
 const iceOf = (l: Look) => (l.id === 'red' ? mix(l.land, l.sea, 0.16) : mix(l.land, '#FFFFFF', l.night ? 0.1 : 0.7));
 
+/** The road colour everyone starts with (DEFAULT_ME). Until somebody picks another, their roads wear the look's own. */
+export const UNPICKED = '#FF5A5F';
+const isUnpicked = (hex: string) => hex.toUpperCase() === UNPICKED;
+/** The edge of a driven road: the look's own beside its own colour, a strong dark or light one beside a colour somebody picked. */
+export const roadEdge = (l: Look): any => ['match', ['get', 'color'], UNPICKED, l.travelEdge, l.edge];
+
 /** Somebody's own colour, made lighter only as far as it takes to be seen after dark. In daylight looks the edge does that. */
 export function roadColor(l: Look, hex: string): string {
+  if (isUnpicked(hex)) return l.travel.driving; // nobody chose this one: each look has a better one
   if (l.id !== 'dark') return hex;
   for (let k = 0; k < 1; k += 0.05) { const c = k ? mix(hex, '#FFFFFF', k) : hex; if (grounds(l).every((g) => contrast(c, g) >= 3)) return c; }
   return '#FFFFFF';
@@ -101,6 +108,9 @@ const z = (...a: any[]) => ['interpolate', ['exponential', 1.5], ['zoom'], ...a]
 const cls = (...c: string[]) => ['match', ['get', 'class'], c, true, false];
 const NAME = ['coalesce', ['get', 'name:en'], ['get', 'name:latin'], ['get', 'name']];
 
+/** A place's name moves over when something stands on it (you, or a photo), instead of being covered. */
+const ASIDE = { 'text-variable-anchor': ['center', 'top', 'bottom', 'left', 'right'], 'text-radial-offset': 0.9, 'text-justify': 'auto' };
+
 function build(l: Look): object {
   const src = (id: string, type: string, layer: string, more: object) => ({ id, type, source: 'openmaptiles', 'source-layer': layer, ...more });
   const area = (id: string, layer: string, color: string, filter?: any, more: object = {}) => src(id, 'fill', layer, { ...(filter ? { filter } : {}), ...more, paint: { 'fill-color': color, 'fill-antialias': false } });
@@ -110,7 +120,7 @@ function build(l: Look): object {
   });
   const name = (id: string, layer: string, filter: any, size: any, more: any = {}) => src(id, 'symbol', layer, {
     ...(more.minzoom ? { minzoom: more.minzoom } : {}), ...(more.maxzoom ? { maxzoom: more.maxzoom } : {}), ...(filter ? { filter } : {}),
-    layout: { 'text-field': more.field ?? NAME, 'text-font': [more.font ?? 'Noto Sans Bold'], 'text-size': size, 'text-max-width': more.wrap ?? 8, ...more.layout },
+    layout: { 'text-field': more.field ?? NAME, 'text-font': [more.font ?? 'Noto Sans Bold'], 'text-size': size, 'text-max-width': more.wrap ?? 8, ...(layer === 'place' ? ASIDE : {}), ...more.layout },
     paint: { 'text-color': more.color ?? l.text, 'text-halo-color': more.halo ?? l.halo, 'text-halo-width': more.haloWidth ?? 1.6 },
   });
   const road = ['==', ['geometry-type'], 'LineString'];
@@ -150,7 +160,7 @@ function build(l: Look): object {
       name('poster-lane-name', 'transportation_name', ['all', road, cls('path', 'track', 'service')], 12, { minzoom: 16, font: 'Noto Sans Regular', layout: { 'symbol-placement': 'line', 'symbol-spacing': 300 } }),
       name('poster-street-name', 'transportation_name', ['all', road, cls('minor')], lin(14.5, 11.5, 17, 14.5, 19, 17), { minzoom: 14.5, layout: { 'symbol-placement': 'line', 'symbol-spacing': 280 } }),
       name('poster-road-name', 'transportation_name', ['all', road, cls('tertiary', 'secondary', 'primary', 'trunk', 'motorway')], lin(12.5, 11.5, 15, 13.5, 18, 17), { minzoom: 12.5, layout: { 'symbol-placement': 'line', 'symbol-spacing': 320 } }),
-      name('poster-road-number', 'transportation_name', ['all', road, cls('primary', 'trunk', 'motorway'), ['has', 'ref'], ['<=', ['length', ['to-string', ['get', 'ref']]], 5]], 11.5, { minzoom: 8, maxzoom: 14, field: ['to-string', ['get', 'ref']], halo: l.halo, haloWidth: 2.4, layout: { 'symbol-placement': 'line', 'symbol-spacing': 420, 'text-rotation-alignment': 'viewport' } }),
+      name('poster-road-number', 'transportation_name', ['all', road, cls('primary', 'trunk', 'motorway'), ['has', 'ref'], ['<=', ['length', ['to-string', ['get', 'ref']]], 5]], 11.5, { minzoom: 10, maxzoom: 14, field: ['to-string', ['get', 'ref']], halo: l.halo, haloWidth: 2.4, layout: { 'symbol-placement': 'line', 'symbol-spacing': 420, 'text-rotation-alignment': 'viewport' } }),
       name(FIRST_PLACE, 'park', ['all', ['==', ['geometry-type'], 'Point'], ['<=', ['coalesce', ['get', 'rank'], 9], 3]], 12.5, { minzoom: 10, font: 'Noto Sans Italic' }),
       name('poster-peak-name', 'mountain_peak', ['<=', ['coalesce', ['get', 'rank'], 9], 2], 12.5, { minzoom: 10.5, field: ['concat', '▲ ', NAME] }),
       name('poster-water-name', 'water_name', ['==', ['geometry-type'], 'Point'], lin(3, 12, 10, 15), { font: 'Noto Sans Italic', color: l.waterText, halo: l.sea, layout: { 'text-letter-spacing': 0.08 } }),

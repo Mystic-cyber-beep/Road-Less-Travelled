@@ -1,0 +1,20 @@
+# The first minute, from the first button to Home, saying as little as it lets you. However many steps there are
+# in between, each has the same Next (at most six); the end of it is the quiet way out.
+appId: app.roadlesstravelled
+---
+- tapOn: { id: 'welcome-go' }
+- extendedWaitUntil: { visible: { id: 'welcome-name' }, timeout: 90000 }
+- tapOn: { id: 'welcome-name' }
+- inputText: ${NAME}
+- runFlow: { when: { platform: Android }, commands: [hideKeyboard] }
+- runFlow: { when: { platform: iOS }, commands: [{ pressKey: Enter }] }
+- extendedWaitUntil: { visible: { id: 'welcome-next' }, timeout: 20000 }
+- repeat:
+    times: 6
+    while: { notVisible: { id: 'welcome-skip' } }
+    commands:
+      - runFlow: { when: { visible: { id: 'welcome-next' } }, commands: [{ tapOn: { id: 'welcome-next' } }] }
+      - waitForAnimationToEnd: { timeout: 3000 }
+- extendedWaitUntil: { visible: { id: 'welcome-skip' }, timeout: 20000 }
+- tapOn: { id: 'welcome-skip' }
+- extendedWaitUntil: { visible: { id: 'home-map' }, timeout: 60000 }

@@ -181,3 +181,25 @@ test('filters still apply with a time budget: step-free, 2WD and interests', () 
   const coast = plan(180, { interests: ['coast'] });
   expect(coast.outings.every((o) => o.stops.find((s) => s.main)!.place.kind === 'beach')).toBe(true);
 });
+
+test('a small island: several close stops make one outing, never over the time or stretched to fill it', () => {
+  const isle = [
+    P('i1', 'beach', 'North Beach', [138.60, -34.902], { wikidata: 'Q21', info: { description: 'Sandy beach by the harbour.' } }),
+    P('i2', 'lookout', 'Harbour Lookout', [138.62, -34.92], { wikidata: 'Q22', info: { description: 'Views over the town.' } }),
+    P('i3', 'heritage', 'Old Lighthouse', [138.60, -34.94], { wikidata: 'Q23', info: { description: 'A stone lighthouse from 1850.' } }),
+    P('i4', 'reserve', 'Pond Reserve', [138.58, -34.92], { wikidata: 'Q24', info: { description: 'A path around a pond.' } }),
+  ];
+  let strung = 0;
+  for (const minutes of BUDGET_STEPS.filter((m) => m >= 60)) for (const o of plan(minutes, {}, isle).outings) {
+    expect(o.totalMin).toBeLessThanOrEqual(minutes);
+    if (!/ more close by$/.test(o.title)) continue;
+    strung++;
+    expect(o.stops.length).toBeGreaterThanOrEqual(2);
+    expect(o.totalMin).toBeGreaterThanOrEqual(minutes * 0.6);
+    // the travel is the same offline estimate as any other outing with these stops
+    expect(recompute(home, o.stops).totalMin).toBe(o.totalMin);
+  }
+  expect(strung).toBeGreaterThan(0);
+  // one close place alone can't fill a day: say so rather than pad it
+  expect(plan(480, {}, isle.slice(0, 1)).outings).toHaveLength(0);
+});

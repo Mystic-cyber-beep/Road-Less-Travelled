@@ -206,8 +206,8 @@ describe('no reception on the way', () => {
     expect(f).not.toHaveBeenCalled();
     expect(guidance()!.view.phase).toBe('arrived');
     expect(lines).toEqual([
-      'In 300 metres, turn right onto Pretend Street.', 'Turn right onto Pretend Street.',
-      'In 350 metres, at the roundabout, take exit 2 onto Invented Avenue.', 'At the roundabout, take exit 2 onto Invented Avenue.',
+      'In 800 metres, turn right onto Pretend Street.', 'In 300 metres, turn right onto Pretend Street.', 'Turn right onto Pretend Street.',
+      'In 800 metres, at the roundabout, take exit 2 onto Invented Avenue.', 'In 350 metres, at the roundabout, take exit 2 onto Invented Avenue.', 'At the roundabout, take exit 2 onto Invented Avenue.',
       'In 300 metres, you arrive.', 'You’re at Made-up Falls',
     ]);
   });
@@ -285,7 +285,7 @@ describe('a made-up drive in the recorder’s own format', () => {
     expect(said.filter((x) => /signal is weak/.test(x)).length).toBeLessThanOrEqual(2); // the tunnel, the vague stretch
     expect(said.filter((x) => /GPS is back/.test(x)).length).toBeGreaterThanOrEqual(1);
     expect(said[said.length - 1]).toBe('You’re there');
-    expect(new Set(said.filter((x) => /Pretend Street/.test(x))).size).toBe(2); // once early, once at the turn
+    expect(new Set(said.filter((x) => /Pretend Street/.test(x))).size).toBe(3); // well ahead, coming up, and at the turn
   });
 });
 
@@ -363,4 +363,17 @@ describe('kept apart from everything else', () => {
     // the preview says who is told what, and looking for a new way by itself starts switched off
     expect(read('src/app/nav/preview.tsx')).toMatch(/\[auto, setAuto\] = useState\(false\)/);
   });
+});
+
+test('the phone’s clock put back an hour on the way: readings still count', async () => {
+  let give: (l: any) => void = () => {}; const real = Date.now;
+  require('expo-location').watchPositionAsync = async (_: unknown, f: typeof give) => { give = f; return { remove: () => {} }; };
+  startGuidance({ name: 'Made-up Falls', to: TO }, plan().route, { by: null });
+  const at = (p: LonLat, stamp: number) => give({ timestamp: stamp, coords: { longitude: p[0], latitude: p[1], accuracy: 5, speed: 10, heading: 0 } });
+  const [a, b] = drive(P); at(a.lonlat, Date.now()); const first = guidance()!.nav.fixAt!;
+  await new Promise((r) => setTimeout(r, 15));
+  Date.now = () => real() - 3_600_000;
+  try { at(b.lonlat, Date.now()); } finally { Date.now = real; }
+  expect(guidance()!.nav.fixAt!).toBeGreaterThan(first); expect(guidance()!.nav.fixAt! - first).toBeLessThan(5000); expect(guidance()!.view.gps).toBe('good');
+  endGuidance();
 });

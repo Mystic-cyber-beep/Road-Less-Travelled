@@ -27,7 +27,7 @@ export function scenicPlaces(): Place[] {
   return SCENIC_DRIVES.map((d) => ({
     id: d.id, kind: 'scenic' as const, name: d.name, lonlat: d.from, source: 'curated' as const,
     info: { description: d.why },
-    route: { to: d.to, via: d.via, km: d.km, terrain: d.terrain, sealed: true },
+    route: { to: d.to, via: d.via, km: d.km, terrain: d.terrain, sealed: !d.unsealed },
   }));
 }
 

@@ -358,15 +358,22 @@
     "wikidata": "Q1140071",
     "region": "fleurieu",
     "country": "AU",
-    "why": "A deep river gorge on the southern edge of Adelaide, with lookouts on the rim and steep tracks down to rock pools on the river.",
-    "access": "Free. Gorge tracks are steep and rough; parts close on high fire danger days and after heavy rain.",
+    "why": "A deep river gorge on the southern edge of Adelaide, with lookouts on the rim, and kangaroos and koalas about.",
+    "access": "Free. Park at the Sundews car park on Piggott Range Road, which has an accessible toilet and one accessible space. The Sundews Lookout walk is 2.5 km, about an hour and a half. For something gentle, the separate Punchbowl Lookout trail is 2 km return, about an hour, and suits prams. No dogs. The park also shuts overnight on some dates: check its page. Closed on Catastrophic fire danger days, and may close on Extreme ones.",
     "walk": {
-     "km": 3,
+     "km": 2.5,
      "min": 90,
-     "grade": "hard",
-     "note": "down to the river and back"
+     "grade": "moderate",
+     "note": "to Sundews Lookout and back"
     },
     "evidence": [
+     {
+      "source": "National Parks and Wildlife Service SA page read",
+      "ref": "https://www.parks.sa.gov.au/parks/onkaparinga-river-national-park",
+      "checked": "2026-12-30",
+      "level": "official",
+      "note": "access, walks, toilets, dogs and fire closures"
+     },
      {
       "source": "OpenStreetMap, via the bundled catalogue",
       "ref": "osm:r552045",
@@ -396,7 +403,17 @@
      }
     ],
     "reviewedBy": "development session (photo thumbnail and records checked; not a person’s approval)",
-    "reviewedAt": "2026-12-24"
+    "reviewedAt": "2026-12-24",
+    "arrival": {
+     "lonlat": [
+      138.57875,
+      -35.14566
+     ],
+     "label": "Sundews car park, Piggott Range Road",
+     "vehicle": "2wd",
+     "source": "OpenStreetMap and National Parks and Wildlife Service SA pins agree",
+     "checked": "2026-12-30"
+    }
    },
    "photo": {
     "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/0/0f/Onkaparinga_NP_river.JPG/960px-Onkaparinga_NP_river.JPG",
@@ -1186,13 +1203,21 @@
     "region": "adelaide-hills",
     "country": "AU",
     "why": "A quiet, steep-sided gully below Norton Summit with the stone ruins of an early farm, and tracks that link to Morialta and the Yurrebilla Trail.",
-    "access": "Free. Tracks are steep in places; parks close on catastrophic fire danger days.",
+    "access": "Free. From the car park at the end of Horsnell Gully Road the waterfall walk is 1 km each way, about 30 minutes each way: rocky, slippery when wet and for experienced walkers. The old homestead ruins are close to the start. No dogs. On 30 December 2026 the park warned of slippery, washed-out tracks after heavy rain. Closed on Catastrophic fire danger days, and may close on Extreme ones.",
     "walk": {
-     "km": 3,
-     "min": 90,
-     "grade": "moderate"
+     "km": 2,
+     "min": 60,
+     "grade": "hard",
+     "note": "waterfall walk, there and back"
     },
     "evidence": [
+     {
+      "source": "National Parks and Wildlife Service SA page read",
+      "ref": "https://www.parks.sa.gov.au/parks/horsnell-gully-giles-conservation-parks",
+      "checked": "2026-12-30",
+      "level": "official",
+      "note": "access, walks, dogs, fire closures and alerts"
+     },
      {
       "source": "OpenStreetMap, via the bundled catalogue",
       "ref": "osm:w56255423",
@@ -1222,7 +1247,17 @@
      }
     ],
     "reviewedBy": "development session (photo thumbnail and records checked; not a person’s approval)",
-    "reviewedAt": "2026-12-24"
+    "reviewedAt": "2026-12-24",
+    "arrival": {
+     "lonlat": [
+      138.70228,
+      -34.93007
+     ],
+     "label": "Car park at the end of Horsnell Gully Road",
+     "vehicle": "2wd",
+     "source": "OpenStreetMap and National Parks and Wildlife Service SA pins agree",
+     "checked": "2026-12-30"
+    }
    },
    "photo": {
     "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/5/58/Horsnell_Gully.JPG/960px-Horsnell_Gully.JPG",
@@ -1261,8 +1296,15 @@
     "region": "barossa",
     "country": "AU",
     "why": "The classic view down over the Barossa’s vineyards and villages, with a small sculpture park of carved stone on the hillside.",
-    "access": "Free, roadside car park.",
+    "access": "Car park beside the lookout, on Menglers Hill Road. The sculpture park, with 17 works, is right beside it.",
     "evidence": [
+     {
+      "source": "South Australian Tourism Commission page read (the sculpture park beside the lookout)",
+      "ref": "https://southaustralia.com/products/barossa/attraction/barossa-sculpture-park",
+      "checked": "2026-12-30",
+      "level": "official",
+      "note": "car park, lookout and the 17 sculptures"
+     },
      {
       "source": "OpenStreetMap, via the bundled catalogue",
       "ref": "osm:n952758657",
@@ -1285,7 +1327,17 @@
      }
     ],
     "reviewedBy": "development session (photo thumbnail and records checked; not a person’s approval)",
-    "reviewedAt": "2026-12-24"
+    "reviewedAt": "2026-12-24",
+    "arrival": {
+     "lonlat": [
+      138.99946,
+      -34.53738
+     ],
+     "label": "Lookout car park, Menglers Hill Road",
+     "vehicle": "2wd",
+     "source": "OpenStreetMap and South Australian Tourism Commission pins agree",
+     "checked": "2026-12-30"
+    }
    },
    "photo": {
     "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/1/10/Afternoon_light%2C_Menglers_Hill_Lookout%2C_Barossa_Valley%2C_South_Australia_%286178264796%29.jpg/960px-Afternoon_light%2C_Menglers_Hill_Lookout%2C_Barossa_Valley%2C_South_Australia_%286178264796%29.jpg",
@@ -1961,13 +2013,20 @@
     "region": "fleurieu",
     "country": "AU",
     "why": "Bush hills near Cape Jervis hiding the remains of a 19th-century silver-lead mine: an open cut, old workings and stone ruins along a short walking trail.",
-    "access": "Free. Old mine workings: stay on the track and behind fences. Unsealed road in.",
+    "access": "CLOSED until further notice after the February 2026 bushfires (checked 30 December 2026). When it reopens: free, old mine workings, so stay on the track and behind fences. Unsealed road in.",
     "walk": {
      "km": 1.5,
      "min": 40,
      "grade": "moderate"
     },
     "evidence": [
+     {
+      "source": "National Parks and Wildlife Service SA page read (alert on the neighbouring park’s page)",
+      "ref": "https://www.parks.sa.gov.au/parks/deep-creek-national-park",
+      "checked": "2026-12-30",
+      "level": "official",
+      "note": "closed until further notice; the tourism page says the same"
+     },
      {
       "source": "OpenStreetMap, via the bundled catalogue",
       "ref": "osm:r582119",

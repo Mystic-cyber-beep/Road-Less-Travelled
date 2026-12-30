@@ -52,7 +52,12 @@ import { familyDiscoveries } from '../../services/sync';
 import { mapState } from '../../state/mapState';
 import { directionsTo, savePlaceForLater } from '../../services/placeActions';
 import { openDirections } from '../../services/navigation';
-import { useMapNight } from '../../services/mapStyle';
+import { useMapStyle } from '../../services/mapStyle';
+import { DOTS_FROM } from '../../components/ExploreMap';
+import { MapSky, useOpening, useStems } from '../../components/MapOpening';
+import { roadColor } from '../../core/posterMap';
+import { MapChips } from '../../components/PosterPicker';
+import { Stem } from '../../services/stems';
 import { store, toast, useApp } from '../../state/store';
 import { WANDER_AMBER, fmtClock, fmtDate, fmtDuration, fmtKm, radius, useTheme } from '../../theme';
 import { usePanelBottom, useTabClearance } from '../../components/tabBar';
@@ -142,7 +147,7 @@ export default function ExploreScreen() {
 
   // everyone in view, in the part of the map that the buttons above and the card below leave free
   const bottomH = useRef(300);
-  const { height, fontScale } = useWindowDimensions();
+  const { height, width, fontScale } = useWindowDimensions();
   useEffect(() => { trace('map-opened', { copies: ++copies }); return () => { copies--; }; }, []);
   const seeEveryone = () => {
     setFollow(false);
@@ -175,9 +180,25 @@ export default function ExploreScreen() {
     });
     return () => sub.remove();
   }, [home, panel.kind]));
-  const mapNight = useMapNight();
-  useStatusBar(showHome || mapNight ? 'light' : 'dark');
+  const { ink, poster } = useMapStyle();
+  // The opening view of the map: leaning back over their own part of the world, with a painted sky. It is for
+  // looking, so anything with a job to do (recording, a place to go, somebody sharing) goes straight to the
+  // working map, and so does the first touch. It opens once each time the app starts.
+  const [settled, setSettled] = useState(false);
+  const canOpen = !!poster && height >= 560 /* sideways there is no room for a sky */ && !settled && !recording && !driverLocked && panel.kind === 'none' && !destination && !focus && !mapRequest && !group.length && !wander && rangeMap.range.kind === 'all';
+  const view = useOpening({ on: canOpen, frozen: !showHome, covered: bottom + 150 });
+  const opening = !!view && canOpen;
+  useEffect(() => { if (!canOpen && !settled && !showHome) setSettled(true); }, [canOpen, settled, showHome]);
+  const [latest, setLatest] = useState<number | null>(null); // the start of the last day out there is to watch
+  // photos stand on the map while it is zoomed out; closer in, places are dots
+  const [seen, setSeen] = useState<{ center: LonLat; zoom: number } | null>(null);
+  const wide = !opening && poster && seen && seen.zoom < DOTS_FROM && seen.zoom > 5.5 && !recording && !driverLocked && !group.length && !wander && (panel.kind === 'none' || panel.kind === 'place') && !showHome;
+  const stemFree = useMemo(() => view ? view.free : { left: 8, right: width - 8, top: insets.top + 74, bottom: height - bottom - panelH - 20 }, [view, width, height, insets.top, bottom, panelH]);
+  const stemCam = useMemo(() => (opening ? view!.cam : wide ? { center: seen!.center, zoom: seen!.zoom, bearing: mapState.bearing, pitch: mapState.pitch } : null), [opening, view, wide, seen]);
+  const { stems, onGone } = useStems(stemCam, stemFree, discoveries);
+  useStatusBar(showHome || (opening ? poster!.look.id !== 'gulf' : ink.night) ? 'light' : 'dark');
 
+  const openingRef = useRef(false); openingRef.current = canOpen;
   useEffect(() => {
     if (recording?.state === 'recording') setFollow(true);
   }, [recording?.state]);
@@ -185,7 +206,7 @@ export default function ExploreScreen() {
   useEffect(() => {
     // first visit with no saved view and no drives yet: start near you, not on a world map
     if (mapState.zoom < 3) {
-      getHere({ ask: false }).then((p) => { if (p && mapState.zoom < 3) { setHere(p); mapRef.current?.flyTo(p, 12.5); } }).catch(() => {});
+      getHere({ ask: false }).then((p) => { if (p && mapState.zoom < 3) { setHere(p); if (!openingRef.current) mapRef.current?.flyTo(p, 12.5); } }).catch(() => {});
     }
     kvGet('explore:wander', false).then(setWander).catch(() => {});
     kvGet('explore:cardSmall', false).then(setCardSmall).catch(() => {});
@@ -202,10 +223,11 @@ export default function ExploreScreen() {
 
   const onRegionIdle = useCallback((bounds: [number, number, number, number], zoom: number) => {
     viewRef.current = { bounds, zoom };
+    setSeen({ center: mapState.center, zoom });
     setZoomedOutFar(zoom < 8);
     setZoomedOut(zoom < 11.5);
     refreshPlaces();
-    if (store.get().onboarded) loadPlacesFor(bounds, zoom, refreshPlaces).catch(() => {});
+    if (store.get().onboarded && !openingRef.current) loadPlacesFor(bounds, zoom, refreshPlaces).catch(() => {});
   }, [refreshPlaces]);
 
   const toggleWander = async () => {
@@ -250,6 +272,9 @@ export default function ExploreScreen() {
         .then((rows) => setWeek(lifeSummary(rows, wk)))
         .catch(() => {});
       listDiscoveries().then(setDiscoveries).catch(() => {});
+      if (SHOW.trips) getDb()
+        .then((db) => db.getFirstAsync<{ at: number }>("SELECT started_at AS at FROM journeys WHERE user_id = ? AND status = 'complete' AND ended_at IS NOT NULL AND distance_m > 300 ORDER BY started_at DESC LIMIT 1", store.get().me.id))
+        .then((r) => setLatest(r ? new Date(r.at).setHours(0, 0, 0, 0) : null)).catch(() => {});
       familyDiscoveries().then(setFamDisc).catch(() => {});
     }, [version]),
   );
@@ -272,14 +297,16 @@ export default function ExploreScreen() {
     }
   }, [focus]);
 
+  const standingPins = stems.flatMap((s) => (s.pin ? [s.pin] : [])).join();
   const pins: MapPin[] = useMemo(() => {
-    const own = discoveries.map((d) => ({ id: d.id, lonlat: [d.lon, d.lat] as LonLat, category: d.category, onPress: () => router.push(`/discovery/${d.id}`) }));
+    if (opening) return []; // only photos and roads to begin with
+    const own = discoveries.filter((d) => !standingPins.split(',').includes(d.id)).map((d) => ({ id: d.id, lonlat: [d.lon, d.lat] as LonLat, category: d.category, onPress: () => router.push(`/discovery/${d.id}`) }));
     const fam = famDisc.map((d) => {
       const m = members.find((x) => x.userId === d.user_id);
       return { id: `f-${d.id}`, lonlat: [d.lon, d.lat] as LonLat, category: d.category, ring: m?.color, onPress: () => router.push({ pathname: '/discovery/[id]', params: { id: d.id, family: '1' } }) };
     });
     return [...own, ...fam];
-  }, [discoveries, famDisc, members]);
+  }, [discoveries, famDisc, members, opening, standingPins]);
 
   useEffect(() => {
     // fetch the roads around you in the background as soon as the map opens
@@ -338,10 +365,18 @@ export default function ExploreScreen() {
     setPanel({ kind: 'place', place });
   };
 
+  const onStem = (s: Stem) => {
+    if (driverLocked) return;
+    placeTapAt.current = Date.now();
+    if (s.place) return onPlacePress(s.place);
+    if (s.to) router.push(s.to as any);
+  };
+
   const savePlace = (place: Place) => savePlaceForLater(place);
 
   const onMapPress = async (p: LonLat) => {
     if (driverLocked || Date.now() - placeTapAt.current < 600) return;
+    if (openingRef.current) return setSettled(true);
     const zoom = (await mapRef.current?.zoom()) ?? 14;
     const info = await roadInfoAt(p, zoom).catch(() => null);
     if (info) setPanel({ kind: 'road', info });
@@ -403,6 +438,11 @@ export default function ExploreScreen() {
         bottomInset={bottom + (showHome ? 0 : panelH)}
         ref={mapRef}
         pins={pins}
+        opening={opening ? view!.cam : null}
+        onSettle={() => setSettled(true)}
+        stems={stems}
+        onStem={onStem}
+        onStemGone={onGone}
         highlight={highlight}
         route={route}
         altRoute={altRoute}
@@ -417,17 +457,24 @@ export default function ExploreScreen() {
         onPress={onMapPress}
         onLongPress={onLongPress}
         wander={wander}
-        places={visiblePlaces}
+        places={opening ? NO_PLACES : visiblePlaces}
         onPlacePress={onPlacePress}
         onRegionIdle={onRegionIdle}
         people={people}
       />
 
+      {poster && !showHome ? <MapSky look={poster.look} show={opening} driven={(myKm ?? 1) > 0} /> : null}
+
       {/* Top: search, and one button for what the map shows (hidden for a driver on the move, and under Home) */}
       {!driverLocked && !showHome ? (
         <View pointerEvents="box-none" style={{ position: 'absolute', top: insets.top + 10, left: 12, right: 12, gap: 8 }}>
-          <Row gap={8}>
-            <Pressable accessibilityRole="search" accessibilityLabel="Search a place or address" {...holdsButtons} onPress={() => router.push('/search')} style={{ flex: 1, minWidth: 0, height: 56, borderRadius: 18, backgroundColor: t.card, flexDirection: 'row', alignItems: 'center', paddingLeft: 6, paddingRight: 14, gap: 10 }}>
+          <Row gap={8} style={opening ? { justifyContent: 'flex-end' } : undefined}>
+            {opening ? (
+              <>
+                <Pressable onPress={() => setHome(true)} accessibilityRole="button" accessibilityLabel="Home" style={{ width: 52, height: 52, borderRadius: 26, backgroundColor: t.card, alignItems: 'center', justifyContent: 'center', marginRight: 'auto' }}><BrandMark size={26} color={t.text} /></Pressable>
+                <Pressable onPress={() => router.push('/search')} accessibilityRole="search" accessibilityLabel="Search a place or address" style={{ width: 52, height: 52, borderRadius: 26, backgroundColor: t.card, alignItems: 'center', justifyContent: 'center' }}><Ionicons name="search" size={23} color={t.text} /></Pressable>
+              </>
+            ) : <Pressable accessibilityRole="search" accessibilityLabel="Search a place or address" {...holdsButtons} onPress={() => router.push('/search')} style={{ flex: 1, minWidth: 0, height: 56, borderRadius: 18, backgroundColor: t.card, flexDirection: 'row', alignItems: 'center', paddingLeft: 6, paddingRight: 14, gap: 10 }}>
               <Pressable onPress={() => setHome(true)} disabled={!!recording} accessibilityRole="button" accessibilityLabel="Home" hitSlop={4} style={{ width: 44, height: 44, borderRadius: 14, backgroundColor: t.header, alignItems: 'center', justifyContent: 'center' }}><BrandMark size={24} color={t.headerText} /></Pressable>
               <T cap={1.4} color={destination ? t.text : t.muted} numberOfLines={1} style={{ flex: 1, fontSize: 17, fontWeight: destination ? '700' : undefined }} {...rowWords(destination ? `Search. Going to ${destination.name}` : 'Search a place or address')}>{destination ? destination.name : 'Where to?'}</T>
               {destination ? (
@@ -435,9 +482,9 @@ export default function ExploreScreen() {
                   <Ionicons name="close-circle" size={24} color={t.muted} />
                 </Pressable>
               ) : <Ionicons name="search" size={22} color={t.text} />}
-            </Pressable>
-            <Pressable onPress={() => setLayersOpen(!layersOpen)} accessibilityRole="button" accessibilityLabel={viewMode.kind === 'me' ? 'What the map shows' : `What the map shows. Now: ${layersLabel}`} accessibilityState={{ expanded: layersOpen }}
-              style={{ width: 56, height: 56, borderRadius: 18, backgroundColor: layersOpen ? t.text : t.card, alignItems: 'center', justifyContent: 'center' }}>
+            </Pressable>}
+            <Pressable onPress={() => { if (opening) setSettled(true); setLayersOpen(!layersOpen); }} accessibilityRole="button" accessibilityLabel={viewMode.kind === 'me' ? 'What the map shows' : `What the map shows. Now: ${layersLabel}`} accessibilityState={{ expanded: layersOpen }}
+              style={{ width: opening ? 52 : 56, height: opening ? 52 : 56, borderRadius: opening ? 26 : 18, backgroundColor: layersOpen ? t.text : t.card, alignItems: 'center', justifyContent: 'center' }}>
               <Ionicons name={layersOpen ? 'close' : 'layers'} size={24} color={layersOpen ? t.bg : t.text} />
               {!layersOpen && viewMode.kind !== 'me' ? <View style={{ position: 'absolute', top: 11, right: 11, width: 10, height: 10, borderRadius: 5, backgroundColor: t.cta }} /> : null}
             </Pressable>
@@ -486,11 +533,12 @@ export default function ExploreScreen() {
                 <>
                   <T variant="label" style={{ marginTop: 4 }}>Roads to explore</T>
                   <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-                    <Chip label="Show in green" icon="leaf" selected={showUnexplored} color="#16A34A" onPress={() => savePrefs({ showUnexplored: !showUnexplored })} />
+                    <Chip label="Show them" icon="leaf" selected={showUnexplored} color={ink.toExplore} onPress={() => savePrefs({ showUnexplored: !showUnexplored })} />
                   </View>
                 </>
               ) : null}
-              <MapLegend wander={wander} mine={me.color} purpose={viewMode.kind === 'purpose'} />
+              {SHOW.posterMaps ? <><T variant="label" style={{ marginTop: 4 }}>Map look</T><MapChips /></> : null}
+              <MapLegend wander={wander} mine={poster ? roadColor(poster.look, me.color) : me.color} purpose={viewMode.kind === 'purpose'} />
             </ScrollView>
           ) : null}
         </View>
@@ -503,11 +551,13 @@ export default function ExploreScreen() {
             <IconButton icon="people" label="See everyone" color={t.primary} onPress={seeEveryone} />
           ) : null}
           {panel.kind === 'place' ? null : <IconButton
+            testID="map-follow"
             icon={follow ? 'navigate' : 'navigate-outline'}
             label="Follow my location"
             color={follow ? t.primary : t.text}
             onPress={async () => {
               const here = await getHere();
+              if (here) setSettled(true);
               if (!here) return Alert.alert('Location', await noLocationReason());
               setFollow(true);
               mapRef.current?.flyTo(here, 15);
@@ -536,13 +586,13 @@ export default function ExploreScreen() {
             onPause={() => pauseJourney()} onResume={() => resumeJourney()} onFinish={finish} onDiscard={() => discardJourney()} onKeepGoing={(k) => { keepRecording(k).catch(() => {}); }}
             onKeep={() => startJourney(recording.role)} onNotDriving={() => discardJourney()} />
         ) : panel.kind === 'none' ? (
-          <MapPanel wander={wander} zoomedOut={zoomedOut} km={myKm} small={cardSmall} nearby={nearby} showDistance={!!here} onPlace={onPlacePress}
+          <MapPanel bare={!!poster && !wander} onWatch={opening && latest != null ? () => router.push({ pathname: '/trip/play', params: { id: `day:${latest}` } }) : undefined} wander={wander} zoomedOut={zoomedOut} km={myKm} small={cardSmall} nearby={nearby} showDistance={!!here} onPlace={onPlacePress}
             onStart={(e?: any) => openStart(touchWait(e))} onMore={() => setMoreOpen(true)}
             onToggleSmall={() => { setCardSmall(!cardSmall); kvSet('explore:cardSmall', !cardSmall).catch(() => {}); }} />
         ) : panel.kind === 'destination' || panel.kind === 'route' ? (
           // going somewhere: the trip there can still be recorded from here
           <View style={{ backgroundColor: t.card, marginTop: -10, paddingHorizontal: 20, paddingBottom: 16 }}>
-            <Button title="Start adventure" icon="play" kind="secondary" onPress={(e?: any) => openStart(touchWait(e))} />
+            <Button testID="map-start" title="Start adventure" icon="play" kind="secondary" onPress={(e?: any) => openStart(touchWait(e))} />
           </View>
         ) : null}
       </View> : null}
@@ -567,6 +617,7 @@ export default function ExploreScreen() {
   );
 }
 
+const NO_PLACES: Place[] = [];
 let copies = 0; // how many of this screen exist: always one (walkthrough builds check it)
 
 /** What a place is like: its photo, what to know before going, and the two things to do about it (keep it, go). */
@@ -745,7 +796,9 @@ function MapLegend({ wander, mine, purpose }: { wander: boolean; mine: string; p
 const panelBox = (t: ReturnType<typeof useTheme>) => ({ backgroundColor: t.card, borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: 20, paddingBottom: 16, gap: 12 });
 
 /** Parked, not recording: a question worth answering, Start, and everything else one press away under More. */
-function MapPanel({ wander, zoomedOut, km, small, nearby, showDistance, onPlace, onStart, onMore, onToggleSmall }: {
+function MapPanel({ bare, onWatch, wander, zoomedOut, km, small, nearby, showDistance, onPlace, onStart, onMore, onToggleSmall }: {
+  /** a poster map: only the buttons, straight on the map (the words are on its sky when it opens) */
+  bare: boolean; /** play their last day out, when there is one */ onWatch?: () => void;
   wander: boolean; zoomedOut: boolean; km: number | null; small: boolean; nearby: (Place & { distance: number })[]; showDistance: boolean;
   onPlace: (p: Place) => void; onStart: () => void; onMore: () => void; onToggleSmall: () => void;
 }) {
@@ -755,10 +808,25 @@ function MapPanel({ wander, zoomedOut, km, small, nearby, showDistance, onPlace,
     : km == null ? 'Finding your roads…' : km > 0 ? `${fmtKm(km)} of roads are yours. Go light up more.` : 'Every road you take lights up here.';
   const actions = (
     <Row gap={10}>
-      <Button title="Start adventure" icon="play" kind="paper" size="lg" onPress={onStart} style={{ flex: 1, paddingHorizontal: 12 }} />
+      <Button testID="map-start" title="Start adventure" icon="play" kind="paper" size="lg" onPress={onStart} style={{ flex: 1, paddingHorizontal: 12 }} />
       <SquareButton icon="ellipsis-horizontal" label="More ways to explore" kind="paper" onPress={onMore} />
     </Row>
   );
+  if (bare) {
+    return (
+      <View style={{ paddingHorizontal: 16, paddingBottom: 14, gap: 10 }}>
+        {onWatch ? (
+          <Pressable onPress={onWatch} accessibilityRole="button" accessibilityLabel="Watch a day out" style={{ alignSelf: 'flex-start', minHeight: 48, borderRadius: 24, backgroundColor: t.card, flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 16 }}>
+            <Ionicons name="film" size={20} color={t.accentText} /><T cap={1.4} style={{ fontWeight: '700' }}>Watch a day out</T>
+          </Pressable>
+        ) : null}
+        <Row gap={10}>
+          <Button title="Start adventure" icon="play" kind="cta" size="lg" onPress={onStart} style={{ flex: 1, paddingHorizontal: 12 }} />
+          <SquareButton icon="ellipsis-horizontal" label="More ways to explore" kind="paper" onPress={onMore} />
+        </Row>
+      </View>
+    );
+  }
   return (
     <OnHeader>
       <View style={{ backgroundColor: t.header, paddingHorizontal: 20, paddingTop: small ? 14 : 20, paddingBottom: 14, gap: 14 }}>
@@ -903,8 +971,8 @@ function RecordingBar({ recording, distance, locked, lastFixAt, onPause, onResum
           {!locked ? <Button title={walk ? 'Discard this walk' : 'Discard this drive'} kind="ghost" size="sm" onPress={() => setAsk('discard')} /> : null}
           <T variant="h2" center>{walk ? 'Finish this walk?' : 'Finish this drive?'}</T>
           <Row>
-            <Button title="Not yet" size="xl" kind="secondary" style={{ flex: 1 }} onPress={() => setAsk('no')} />
-            <Button title={walk ? 'Save walk' : 'Save drive'} icon="checkmark" size="xl" style={{ flex: 1 }} color={t.record} onPress={save} />
+            <Button testID="rec-not-yet" title="Not yet" size="xl" kind="secondary" style={{ flex: 1 }} onPress={() => setAsk('no')} />
+            <Button testID={walk ? 'rec-save-walk' : 'rec-save-drive'} title={walk ? 'Save walk' : 'Save drive'} icon="checkmark" size="xl" style={{ flex: 1 }} color={t.record} onPress={save} />
           </Row>
         </View>
       ) : ask === 'discard' ? (
@@ -926,7 +994,7 @@ function RecordingBar({ recording, distance, locked, lastFixAt, onPause, onResum
           <T variant="small" center>That didn’t save, so it’s still recording and nothing is lost. If your phone’s storage is full, free some space, then try again.</T>
           <Row>
             <Button title="Keep recording" kind="secondary" size="lg" style={{ flex: 1 }} onPress={() => setAsk('no')} />
-            <Button title="Try again" size="lg" style={{ flex: 1 }} color={t.record} onPress={save} />
+            <Button testID="rec-try-again" title="Try again" size="lg" style={{ flex: 1 }} color={t.record} onPress={save} />
           </Row>
         </View>
       ) : (
@@ -936,7 +1004,7 @@ function RecordingBar({ recording, distance, locked, lastFixAt, onPause, onResum
           ) : (
             <Button title="Pause" icon="pause" size="xl" kind="secondary" style={{ flex: 1 }} onPress={onPause} />
           )}
-          <Button title="Finish" icon="flag" size="xl" style={{ flex: 1 }} color={t.record} onPress={() => setAsk('finish')} />
+          <Button testID="rec-finish" title="Finish" icon="flag" size="xl" style={{ flex: 1 }} color={t.record} onPress={() => setAsk('finish')} />
         </Row>
       )}
     </View>

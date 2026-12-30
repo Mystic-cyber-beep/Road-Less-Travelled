@@ -122,6 +122,20 @@ Evidence behind them: 26 knowledge, 24 photo, 22 map, 13 wikidata, 3 official re
 
 The second Route 31 drive added in the first round was a copy of one already in the app, so it is gone; the older one now says it hasn't been driven with the app.
 
+### Third round, 30 December: hidden corners of the Hills and down south
+
+22 by the same rules, all in South Australia (20 new, and Aldinga Scrub and Mount Crawford Forest now read on an official page). No photo requests this round. Each note gives dogs, facilities, fire closures and an unsealed last stretch only where an official page states them.
+
+- **Fleurieu**: Mount Magnificent, Cox Scrub and Bullock Hill Conservation Parks, Hindmarsh Valley National Park, Mount Bold Reservoir Lookout, Myponga Reservoir Reserve, Chapel Hill Picnic Ground, Aldinga Scrub (now Wangkuntila–Aldinga), Morgan's Beach, Tunkalilla Beach, Myponga Beach, Rapid Bay, Goolwa Beach, Glacier Rock, Starfish Hill viewing area.
+- **Barossa and north**: Hale and Sandy Creek Conservation Parks, Barossa Goldfields Trail, Mount Crawford Forest, Kapunda Mine, Davidson Reserve.
+- **Adelaide**: St Kilda shorebirds (Adelaide International Bird Sanctuary).
+- **Tunkalilla Beach** has a very steep unsealed road that its page allows for ordinary cars only in dry weather, so the finder offers it only when four-wheel drive is chosen.
+- **Checked curated destinations**: Horsnell Gully, Onkaparinga River National Park and Menglers Hill now have an official page, a car park and corrected walks.
+
+**Closed after bushfire (`src/data/closures.json`):** Talisker Conservation Park is shut until further notice, and most of Deep Creek National Park with it. Both stay on the map with the reason, but nothing suggests them: not the finder, planner, widget or Photo of the week. Read the park page again before removing an entry.
+
+**Unsealed and forest drives**: Brachina Gorge, Westall Way Loop, Wallingat, Way Way Creek, Myrtle Scrub, Moonpar, plus Coast to the Highlands (surface not stated). None has been driven with the app. Unsealed ones are left out of "Everyday car" plans. No official page that opens names an unsealed scenic drive in the Adelaide Hills or Fleurieu. Still waiting: Route 50 (Goolwa) and the Barossa Heritage Drive (no list of stops), Narrung and Lake Albert Loop (no length), Sherwood Forest Drive (part of its route isn't clear on the map).
+
 ### Waiting (asked for by the family, 30 December)
 
 - **Garden Island boardwalk, Port Adelaide**: the island's foreshore is in the app; the boardwalk is not, because no official page about it can be opened. Never suggest the restricted parts of Torrens Island.
@@ -137,16 +151,16 @@ The second Route 31 drive added in the first round was a copy of one already in 
 | Destination | Region | Kind | Walk | Photo (author, licence) | Evidence | Checked |
 | --- | --- | --- | --- | --- | --- | --- |
 | Hallett Cove Conservation Park | Adelaide & the coast | reserve/heritage/lookout | 2.2 km, moderate | [Hallett Cove Sugarloaf (48927310358).jpg](https://commons.wikimedia.org/wiki/File:Hallett_Cove_Sugarloaf_(48927310358).jpg) (Luke Anderson from Adelaide, Australia, CC BY 2.0) | knowledge, map, official, photo, wikidata | 2026-12-24 |
-| Horsnell Gully Conservation Park | Adelaide Hills | reserve/heritage | 3.0 km, moderate | [Horsnell Gully.JPG](https://commons.wikimedia.org/wiki/File:Horsnell_Gully.JPG) (Foraminifera, CC BY-SA 3.0) | knowledge, map, photo, wikidata | 2026-12-24 |
+| Horsnell Gully Conservation Park | Adelaide Hills | reserve/heritage | 2 km, hard | [Horsnell Gully.JPG](https://commons.wikimedia.org/wiki/File:Horsnell_Gully.JPG) (Foraminifera, CC BY-SA 3.0) | official, knowledge, map, photo, wikidata | 2026-12-30 |
 | Ingalalla Falls | Fleurieu Peninsula | waterfall | 0.6 km, easy | [Ingalalla Waterfalls.jpg](https://commons.wikimedia.org/wiki/File:Ingalalla_Waterfalls.jpg) (GGrudge, CC BY 2.0) | knowledge, map, photo, wikidata | 2026-12-24 |
 | Ochre Point, Moana | Fleurieu Peninsula | reserve/beach/lookout | – | [Moana-Ochre-point-0857.jpg](https://commons.wikimedia.org/wiki/File:Moana-Ochre-point-0857.jpg) (Vmenkov, CC BY-SA 3.0) | knowledge, map, photo, wikidata | 2026-12-24 |
-| Onkaparinga River National Park | Fleurieu Peninsula | reserve/lookout | 3.0 km, hard | [Onkaparinga NP river.JPG](https://commons.wikimedia.org/wiki/File:Onkaparinga_NP_river.JPG) (Diceman, CC BY-SA 3.0) | knowledge, map, photo, wikidata | 2026-12-24 |
+| Onkaparinga River National Park | Fleurieu Peninsula | reserve/lookout | 2.5 km, moderate | [Onkaparinga NP river.JPG](https://commons.wikimedia.org/wiki/File:Onkaparinga_NP_river.JPG) (Diceman, CC BY-SA 3.0) | official, knowledge, map, photo, wikidata | 2026-12-30 |
 | Port Willunga | Fleurieu Peninsula | beach/heritage | – | [Port Willunga Old Jetty Sunset.jpg](https://commons.wikimedia.org/wiki/File:Port_Willunga_Old_Jetty_Sunset.jpg) (Nolham, CC BY-SA 4.0) | knowledge, photo | 2026-12-24 |
 | Second Valley | Fleurieu Peninsula | beach | – | [Second Valley Beach (50074386452).jpg](https://commons.wikimedia.org/wiki/File:Second_Valley_Beach_(50074386452).jpg) (Luke Anderson from Adelaide, Australia, CC BY 2.0) | knowledge, photo | 2026-12-24 |
-| Talisker Conservation Park | Fleurieu Peninsula | heritage/reserve | 1.5 km, moderate | [Talisker Conservation Park open cut.JPG](https://commons.wikimedia.org/wiki/File:Talisker_Conservation_Park_open_cut.JPG) (Foraminifera, CC BY-SA 3.0) | knowledge, map, photo, wikidata | 2026-12-24 |
+| Talisker Conservation Park (closed, not suggested) | Fleurieu Peninsula | heritage/reserve | 1.5 km, moderate | [Talisker Conservation Park open cut.JPG](https://commons.wikimedia.org/wiki/File:Talisker_Conservation_Park_open_cut.JPG) (Foraminifera, CC BY-SA 3.0) | official, knowledge, map, photo, wikidata | 2026-12-30 |
 | Waitpinga Beach | Fleurieu Peninsula | beach | – | [Waitpinga Beach, early evening, looking east, Jan 2012.](https://commons.wikimedia.org/wiki/File:Waitpinga_Beach,_early_evening,_looking_east,_Jan_2012.jpg) (DarrylLawson, CC BY-SA 3.0) | knowledge, map, photo, wikidata | 2026-12-24 |
 | Eden Valley Lookout | Barossa & Gawler | lookout | – | [Eden Valley Lookout.jpg](https://commons.wikimedia.org/wiki/File:Eden_Valley_Lookout.jpg) (Jeff Marquis, CC BY 2.0) | knowledge, map, photo | 2026-12-24 |
-| Menglers Hill Lookout | Barossa & Gawler | lookout | – | [Afternoon light, Menglers Hill Lookout, Barossa Valley,](https://commons.wikimedia.org/wiki/File:Afternoon_light,_Menglers_Hill_Lookout,_Barossa_Valley,_South_Australia_(6178264796).jpg) (Rexness, CC BY-SA 2.0) | knowledge, map, photo | 2026-12-24 |
+| Menglers Hill Lookout | Barossa & Gawler | lookout | – | [Afternoon light, Menglers Hill Lookout, Barossa Valley,](https://commons.wikimedia.org/wiki/File:Afternoon_light,_Menglers_Hill_Lookout,_Barossa_Valley,_South_Australia_(6178264796).jpg) (Rexness, CC BY-SA 2.0) | official, knowledge, map, photo | 2026-12-30 |
 | Burra Monster Mine | Clare Valley & Mid North | heritage/lookout | – | [Burra Monster Mine, Burra, South Australia.jpg](https://commons.wikimedia.org/wiki/File:Burra_Monster_Mine,_Burra,_South_Australia.jpg) (Rabogna, CC BY-SA 4.0) | knowledge, map, photo | 2026-12-24 |
 | Dhilba Guuranda-Innes National Park | Yorke Peninsula | reserve/beach/heritage | – | [Innes National Park.jpg](https://commons.wikimedia.org/wiki/File:Innes_National_Park.jpg) (Foraminifera, CC BY-SA 3.0) | knowledge, map, official, photo, wikidata | 2026-12-24 |
 | Cape Willoughby Lighthouse | Kangaroo Island | heritage/lookout | – | [Cape Willoughby Light.jpg](https://commons.wikimedia.org/wiki/File:Cape_Willoughby_Light.jpg) (mrpbps, CC BY 2.0) | knowledge, map, photo, wikidata | 2026-12-24 |

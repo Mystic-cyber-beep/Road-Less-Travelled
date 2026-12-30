@@ -1,4 +1,4 @@
-import { LonLat, bearingDiff, haversine, projectToSegment } from './geo';
+import { LonLat, haversine, projectToSegment } from './geo';
 import { MinHeap, Piece, RoadNetwork } from './roads';
 
 /**
@@ -12,10 +12,6 @@ export interface RouteOptions {
   unexploredFactor: number;
   allowUnsealed: boolean;
   allow4wd: boolean;
-  /** on foot: either way along any street, never on a motorway, at walking pace */
-  walk?: boolean;
-  /** the way the car is facing, so the route doesn't begin by turning round */
-  heading?: number | null;
 }
 
 export interface RouteResult {
@@ -43,9 +39,7 @@ export function pieceTime(p: Piece): number {
   return p.len / pieceSpeed(p);
 }
 
-const WALK_MS = 4.8 / 3.6;
 function usable(p: Piece, o: RouteOptions) {
-  if (o.walk) return p.highway !== 'motorway' && p.highway !== 'motorway_link';
   if (p.fourWd && !o.allow4wd) return false;
   if (!o.allowUnsealed && (p.unsealed || p.highway === 'track')) return false;
   return true;
@@ -75,18 +69,15 @@ export function route(net: RoadNetwork, from: LonLat, to: LonLat, explored: Set<
   const e = snap(net, to, o);
   if (!s || !e) return null;
   const sp = net.pieces[s.piece], ep = net.pieces[e.piece];
-  const way = (p: Piece) => (o.walk ? 0 : p.oneway), time = (p: Piece) => (o.walk ? p.len / WALK_MS : pieceTime(p));
-  // turning round straight away costs two minutes, so it's only for when there's no other sensible way
-  const back = (toB: boolean) => (o.heading != null && o.heading >= 0 && bearingDiff(o.heading, toB ? sp.bearing : sp.bearing + 180) > 110 ? 120 : 0);
-  if (s.piece === e.piece && (way(sp) === 0 || (sp.oneway === 1) === e.t >= s.t)) {
+  if (s.piece === e.piece && (sp.oneway === 0 || (sp.oneway === 1) === e.t >= s.t)) {
     const frac = Math.abs(e.t - s.t);
     const lerpP = (t: number): LonLat => [sp.a[0] + (sp.b[0] - sp.a[0]) * t, sp.a[1] + (sp.b[1] - sp.a[1]) * t];
-    return { coords: [lerpP(s.t), lerpP(e.t)], pieces: [s.piece], distance: sp.len * frac, duration: time(sp) * frac, unexploredDistance: explored.has(sp.id) ? 0 : sp.len * frac };
+    return { coords: [lerpP(s.t), lerpP(e.t)], pieces: [s.piece], distance: sp.len * frac, duration: pieceTime(sp) * frac, unexploredDistance: explored.has(sp.id) ? 0 : sp.len * frac };
   }
-  const cost = (p: Piece) => time(p) * (explored.has(p.id) ? 1 : o.unexploredFactor);
+  const cost = (p: Piece) => pieceTime(p) * (explored.has(p.id) ? 1 : o.unexploredFactor);
   const minFactor = Math.min(1, o.unexploredFactor);
   const target = ep.a;
-  const h = (node: string, pos: LonLat) => (haversine(pos, target) / (o.walk ? WALK_MS : 110 / 3.6)) * minFactor;
+  const h = (node: string, pos: LonLat) => (haversine(pos, target) / (110 / 3.6)) * minFactor;
 
   const g = new Map<string, number>();
   const prev = new Map<string, { node: string; piece: number } | null>();
@@ -101,8 +92,8 @@ export function route(net: RoadNetwork, from: LonLat, to: LonLat, explored: Set<
     }
   };
   // leave the start piece in any allowed direction
-  if (way(sp) !== -1) seed(sp.nb, cost(sp) * (1 - s.t) + back(true), sp.b);
-  if (way(sp) !== 1) seed(sp.na, cost(sp) * s.t + back(false), sp.a);
+  if (sp.oneway !== -1) seed(sp.nb, cost(sp) * (1 - s.t), sp.b);
+  if (sp.oneway !== 1) seed(sp.na, cost(sp) * s.t, sp.a);
 
   const goal = new Set([ep.na, ep.nb]);
   const closed = new Set<string>();
@@ -114,8 +105,8 @@ export function route(net: RoadNetwork, from: LonLat, to: LonLat, explored: Set<
     closed.add(node);
     if (goal.has(node)) {
       // entering the end piece from this node must respect its one-way direction
-      const okA = node === ep.na && way(ep) !== -1;
-      const okB = node === ep.nb && way(ep) !== 1;
+      const okA = node === ep.na && ep.oneway !== -1;
+      const okB = node === ep.nb && ep.oneway !== 1;
       if (okA || okB) {
         reached = node;
         break;
@@ -125,10 +116,10 @@ export function route(net: RoadNetwork, from: LonLat, to: LonLat, explored: Set<
     const gc = g.get(node)!;
     for (const edge of net.adj.get(node) ?? []) {
       const p = net.pieces[edge.piece];
-      if (edge.piece === s.piece || !usable(p, o)) continue; // both ways out of it are already begun
+      if (!usable(p, o)) continue;
       const forward = edge.to === p.nb;
-      if (forward && way(p) === -1) continue;
-      if (!forward && way(p) === 1) continue;
+      if (forward && p.oneway === -1) continue;
+      if (!forward && p.oneway === 1) continue;
       const nc = gc + cost(p);
       if (nc < (g.get(edge.to) ?? Infinity)) {
         g.set(edge.to, nc);
@@ -170,7 +161,7 @@ export function route(net: RoadNetwork, from: LonLat, to: LonLat, explored: Set<
   let distance = 0, duration = 0, unexploredDistance = 0;
   const add = (p: Piece, frac: number) => {
     distance += p.len * frac;
-    duration += time(p) * frac;
+    duration += pieceTime(p) * frac;
     if (!explored.has(p.id)) unexploredDistance += p.len * frac;
   };
   add(sp, n === sp.na ? s.t : 1 - s.t);
