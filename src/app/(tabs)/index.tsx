@@ -893,8 +893,8 @@ function WelcomeCard({ km, featured, showDistance, week, autoLabel, autoOn, auto
 
       <Button title="Find an adventure" icon="arrow-forward" kind="cta" size="lg" onPress={() => (wanderer ? router.push('/plan') : router.dismissTo('/(tabs)/discoveries'))} />
       <Row gap={10}>
-        <Button title="Just wander" icon="compass" kind="secondary" onPress={onWander} style={{ flex: 1 }} />
-        <Button title="Start recording" icon="play" onPress={onStart} style={{ flex: 1 }} />
+        <Button title="Just wander" icon="compass" kind="secondary" onPress={onWander} style={{ flex: 1, paddingHorizontal: 12 }} />
+        <Button title="Start recording" icon="play" onPress={onStart} style={{ flex: 1.15, paddingHorizontal: 12 }} />
       </Row>
 
       <Pressable onPress={() => router.push('/life')} accessibilityRole="button" accessibilityLabel="My life mapped: your week in numbers" style={{ gap: 6, paddingHorizontal: 4 }}>
