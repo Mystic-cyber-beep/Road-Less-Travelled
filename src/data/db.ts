@@ -158,9 +158,37 @@ let txQueue: Promise<unknown> = Promise.resolve();
  */
 export async function inTransaction(fn: () => Promise<void>): Promise<void> {
   const db = await getDb();
-  const run = txQueue.then(() => db.withTransactionAsync(fn));
+  const run = txQueue.then(async () => {
+    const mine: Write[] = beside = [];
+    try { await db.withTransactionAsync(fn); } catch (e) {
+      // in the order they were made; one that was in fact saved is only written over with itself
+      await Promise.all(mine.map((w) => (db as any)[w.how](w.sql, ...w.args).catch(() => {})));
+      throw e;
+    } finally { if (beside === mine) beside = null; }
+  });
   txQueue = run.catch(() => {});
   return run;
+}
+
+interface Write { how: 'runAsync' | 'execAsync'; sql: string; args: any[] }
+/** What has been written from elsewhere since the transaction now open began. */
+let beside: Write[] | null = null;
+/**
+ * The database, for writing one thing outside any transaction: a trip starting, a pin, a setting. With one shared
+ * connection such a write lands inside whatever transaction is open (a restore, the points of a trip), and if that
+ * fails the phone takes the write back with it, although it was reported as saved. Written through here, it is
+ * written again. Never for use inside `inTransaction`: what failed there must stay undone.
+ */
+export async function getDbBeside(): Promise<SQLite.SQLiteDatabase> {
+  const db = await getDb();
+  const own = Object.create(db) as SQLite.SQLiteDatabase;
+  const kept = (how: 'runAsync' | 'execAsync') => async (sql: string, ...args: any[]) => {
+    const w: Write = { how, sql, args }, into = beside;
+    into?.push(w);
+    try { return await (db as any)[how](sql, ...args); } catch (e) { const i = into?.indexOf(w) ?? -1; if (i >= 0) into!.splice(i, 1); throw e; }
+  };
+  Object.assign(own, { runAsync: kept('runAsync'), execAsync: kept('execAsync') });
+  return own;
 }
 
 export async function kvGet<T>(k: string, fallback: T): Promise<T> {
@@ -175,7 +203,7 @@ export async function kvGet<T>(k: string, fallback: T): Promise<T> {
 }
 
 export async function kvSet(k: string, v: unknown): Promise<void> {
-  const db = await getDb();
+  const db = await getDbBeside();
   if (v === undefined || v === null) await db.runAsync('DELETE FROM kv WHERE k = ?', k);
   else await db.runAsync('INSERT OR REPLACE INTO kv (k, v) VALUES (?, ?)', k, JSON.stringify(v));
 }

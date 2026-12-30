@@ -6,13 +6,13 @@ import { setCloudConfig, signUp } from '../services/cloud';
 import { checkLive } from '../services/live';
 import { getDb } from '../data/db';
 import { takeTrace } from '../services/trace';
-import { LonLat, encodePolyline } from '../core/geo';
+import { LonLat, encodePolyline, haversine } from '../core/geo';
 import { bumpData, store } from '../state/store';
 
 /** Emulator walkthrough only (EXPO_PUBLIC_SAMPLE_DATA): use the throwaway test server and a made-up account. */
 const TEST_BUILD = process.env.EXPO_PUBLIC_SAMPLE_DATA === '1';
 export default function TestServer() {
-  const p = useLocalSearchParams<{ url?: string; key?: string; email?: string; history?: string; maps?: string; report?: string; trip?: string }>();
+  const p = useLocalSearchParams<{ url?: string; key?: string; email?: string; history?: string; maps?: string; report?: string; trip?: string; last?: string }>();
   const [said, setSaid] = useState('Connecting…');
   useEffect(() => {
     if (!TEST_BUILD || !p.url || !p.key || !p.email) return;
@@ -29,8 +29,19 @@ export default function TestServer() {
   // the fault up to 1.0.119, on purpose: that many extra copies of the map on top of each other
   useEffect(() => { if (TEST_BUILD && p.maps) for (let i = 0; i < Number(p.maps); i++) setTimeout(() => router.push('/'), i * 400); }, [p.maps]);
   useEffect(() => { if (TEST_BUILD && p.report) setSaid(`Timings ${takeTrace().filter((l) => /^(start|stall|work|map|press|locked|touch)/.test(l)).slice(-90).join(' ; ')}`); }, [p.report]);
+  // what was really kept of the newest trip, worked out from its points alone (the walkthrough knows how fast it was going)
+  useEffect(() => { if (TEST_BUILD && p.last) lastTrip().then(setSaid, (e) => setSaid(`No last trip: ${String(e?.message ?? e)}`)); }, [p.last]);
   if (!TEST_BUILD) return <Redirect href="/" />;
   return <View style={{ flex: 1, justifyContent: 'center', padding: 24 }}><T center>{said}</T></View>;
+}
+
+async function lastTrip() {
+  const db = await getDb(), j = (await db.getAllAsync<{ id: string; role: string; status: string }>('SELECT id, role, status FROM journeys ORDER BY started_at DESC LIMIT 1'))[0];
+  const p = await db.getAllAsync<{ t: number; lat: number; lon: number }>('SELECT t, lat, lon FROM points WHERE journey_id = ? ORDER BY rowid', j.id);
+  let m = 0, gap = 0, back = 0;
+  for (let i = 1; i < p.length; i++) { m += haversine([p[i - 1].lon, p[i - 1].lat], [p[i].lon, p[i].lat]); gap = Math.max(gap, p[i].t - p[i - 1].t); if (p[i].t < p[i - 1].t) back++; }
+  const open = (await db.getAllAsync<{ n: number }>("SELECT COUNT(*) AS n FROM journeys WHERE status IN ('recording', 'paused')"))[0].n;
+  return `Last trip ${JSON.stringify({ role: j.role, status: j.status, points: p.length, metres: Math.round(m), seconds: p.length ? Math.round((p[p.length - 1].t - p[0].t) / 1000) : 0, gap: Math.round(gap / 1000), back, open })}`;
 }
 
 /**

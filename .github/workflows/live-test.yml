@@ -13,7 +13,7 @@ permissions:
 
 concurrency:
   # "[android only]" never stops the iPhone walkthrough of an earlier commit
-  group: live-test-${{ github.ref }}${{ contains(github.event.head_commit.message, '[android only]') && '-android' || '' }}
+  group: live-test-${{ github.ref }}${{ (contains(github.event.head_commit.message, '[android only]') || contains(github.event.head_commit.message, '[android speed]')) && '-android' || '' }}
   cancel-in-progress: true
 
 env:
@@ -21,14 +21,16 @@ env:
   RLT_BUILD_NUMBER: ${{ github.run_number }}
   # "[pictures]" in the commit message: only take the store pictures (tools/live-test/pictures.sh)
   # "[trips]": only My Trips, after setting the app up. "[iphone trips]": Home and My Trips, on the iPhone only
+  # "[android speed]": only recording with the rest of the app in use, and how quick it is, on Android only (its numbers come from an
+  # almost empty phone, so the baseline in speed-limits.json is taken from a full run)
   # "[iphone store]": only the version for the stores, on the iPhone, when that is all that's left to check
-  ONLY: ${{ contains(github.event.head_commit.message, '[pictures]') && 'pictures' || contains(github.event.head_commit.message, '[iphone store]') && 'store' || contains(github.event.head_commit.message, '[iphone trips]') && '16-home 19-trips' || contains(github.event.head_commit.message, '[trips]') && '19-trips' || '' }}
+  ONLY: ${{ contains(github.event.head_commit.message, '[pictures]') && 'pictures' || contains(github.event.head_commit.message, '[iphone store]') && 'store' || contains(github.event.head_commit.message, '[iphone trips]') && '16-home 19-trips' || contains(github.event.head_commit.message, '[android speed]') && '20-recording-busy speed' || contains(github.event.head_commit.message, '[trips]') && '19-trips' || '' }}
 
 jobs:
   android:
     if: ${{ !contains(github.event.head_commit.message, '[iphone store]') && !contains(github.event.head_commit.message, '[iphone trips]') }}
     runs-on: ubuntu-latest
-    timeout-minutes: 160
+    timeout-minutes: 185
     services:
       postgres:
         image: postgres:16
@@ -77,7 +79,7 @@ jobs:
           sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
       - id: walk
         continue-on-error: true # decided below
-        timeout-minutes: 90
+        timeout-minutes: 115
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 34
@@ -116,7 +118,7 @@ jobs:
         run: bash tools/live-test/publish.sh android "${{ github.run_number }}"
 
   iphone:
-    if: ${{ !contains(github.event.head_commit.message, '[android only]') }}
+    if: ${{ !contains(github.event.head_commit.message, '[android only]') && !contains(github.event.head_commit.message, '[android speed]') }}
     runs-on: macos-26
     timeout-minutes: 210
     steps:
