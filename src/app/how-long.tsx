@@ -103,7 +103,7 @@ export default function HowLong() {
   const best = list.find((f) => f.gem.place.id === picked1) ?? list[0] ?? null, pick = (f: Fits) => setPicked1(f.gem.place.id);
   const km = Math.max(budgetShape(Math.max(15, shown)).maxKm, ...list.map((f) => f.gem.km), 0.4), far = list.length ? Math.max(...list.map((f) => f.gem.km)) : 0;
   const mood = !list.length ? 'Just out the door' : far < 6 ? 'Just round the corner' : far < 18 ? 'The other side of town' : far < 45 ? 'Out of the everyday' : far < 80 ? 'A proper drive' : 'Far enough to feel away';
-  const back = <Pressable onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} accessibilityRole="button" accessibilityLabel="Back" style={{ position: 'absolute', left: 16, top: insets.top + 14, width: 48, height: 48, borderRadius: 24, backgroundColor: t.card, alignItems: 'center', justifyContent: 'center', elevation: 4 }}><Ionicons name="chevron-back" size={24} color={t.text} /></Pressable>;
+  const back = <Pressable onPress={() => (router.canGoBack() ? router.back() : router.dismissTo('/'))} accessibilityRole="button" accessibilityLabel="Back" style={{ position: 'absolute', left: 16, top: insets.top + 14, width: 48, height: 48, borderRadius: 24, backgroundColor: t.card, alignItems: 'center', justifyContent: 'center', elevation: 4 }}><Ionicons name="chevron-back" size={24} color={t.text} /></Pressable>;
   const question = <T style={{ fontFamily: 'Barlow_700Bold', fontSize: 22, lineHeight: 28 }}>How long have you got?</T>;
   const nothing = next ? (
     <View style={{ gap: 10 }}>

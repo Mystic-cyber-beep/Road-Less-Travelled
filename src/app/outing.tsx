@@ -128,12 +128,12 @@ function DayAhead({ o, open, go, saved, save }: { o: Outing; open: (st: OutingSt
         {stops.map(({ st, there }, i) => (
           <View key={st.place.id}>
             {drive(st.legMin)}
-            <Pressable testID={`plan-stop-${i + 1}`} onPress={() => open(st)} accessibilityRole="button" accessibilityLabel={`${round(there)}. ${placeLabel(st.place)}. ${fmtDuration(st.visitMin)} there. Open this stop`} style={{ gap: 8 }}>
-              {time(there, placeLabel(st.place))}
+            <View style={{ gap: 8 }}>
+              <Pressable testID={`plan-stop-${i + 1}`} onPress={() => open(st)} accessibilityRole="button" accessibilityLabel={`${round(there)}. ${placeLabel(st.place)}. ${fmtDuration(st.visitMin)} there. Open this stop`} style={{ minHeight: 48, justifyContent: 'center' }}>{time(there, placeLabel(st.place))}</Pressable>
               <PlacePhoto place={st.place} width={w} height={Math.round(w * (st.main ? 0.7 : 0.5))} radius={18} noCount onPress={() => open(st)} avoid={lead} onlyPhoto={st.main && !!lead} />
               <T style={{ fontSize: 16, lineHeight: 23 }}>{`${st.why[0] ? `${st.why[0]} ` : ''}${fmtDuration(st.visitMin)} to enjoy it.`}</T>
               <WarningLine texts={stopWords(st)} />
-            </Pressable>
+            </View>
           </View>
         ))}
         {drive(o.homeMin)}
