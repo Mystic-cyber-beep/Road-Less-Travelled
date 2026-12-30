@@ -37,7 +37,10 @@
 **Risks and known faults**
 - **Map names on Android:** ✅ settled 30 Dec. With different graphics the simulated Android phone draws town names, road names and circle numbers (run 52637366955), so the gap was the pretend phone, not the app. A glance at Kara's Samsung is still welcome.
 - **Free roads and places server:** too slow or silent several times on 29 Dec. The app falls back to saved places, but a dependable source is needed before selling. Options and costs go to Kara first; nothing is chosen or bought.
-- **Automatic recording:** a drive that starts right after Android closes the app is still missed.
+- **Automatic recording:** a drive that starts right after Android closes the app can still be missed; Android gives no sure way round it. ☑️ In code for the next build: the app says so once when opened, and a trip whose app is closed part-way starts recording again further along. The gap is not filled in.
+- ☑️ **Short walks measured about 20 m short, and could lose their last 10 seconds of steps.** Both fixed in code, simulated only. Do the measured kilometre and 200 steps on the next build.
+- **Outing ideas sent the exact position to the public map server** in 1.0.139 and earlier. ☑️ Fixed in code: about 11 km squares now.
+- **New phone:** own photos are not in the export file. The app now says so before and after. A complete export with photos is not built.
 - **Never measured on a real phone:** distance, time and steps.
 - **Apple:** Xcode 27 is required for uploads from April 2027.
 
@@ -2663,6 +2666,7 @@ development.
 
 | Date | Session summary |
 |---|---|
+| 2026-12-30 (recording and reliability team) | Short-walk distance and late steps fixed; a zone travels with each trip so a closed app can come back; missed trips are said plainly; outing searches no longer send the exact position; `docs/PHONE_TEST.md` shortened. All ☑️ simulated only, on `team/rec2` |
 | 30 Dec 2026, 21:40 | Server backup made, restored and proven identical; live sharing rehearsed on the copy, nothing added to the live server. My Trips passes on simulated Android. Two teams on the real-Samsung feedback |
 | 30 Dec 2026, 19:35 | Samsung update 1.0.135 built, checked and offered (same app code as iPhone beta 1.0.139). Next build no longer sends exact trip points to name a trip. Live sharing inside the app's own server proven on made-up data, not applied; decision with Kara |
 | 30 Dec 2026, 18:28 | iPhone beta 1.0.139 uploaded to private TestFlight and sent for private beta review; 1.0.129 stays available, nobody invited. All the teams' work joined on the work branch and its simulated-phone checks started |

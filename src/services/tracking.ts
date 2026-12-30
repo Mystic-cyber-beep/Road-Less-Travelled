@@ -179,6 +179,7 @@ async function handleFixes(all: Location.LocationObject[]) {
   }
   if (rec.state !== 'recording') return;
   await writeFixes(rec.journeyId, rec.seg, locations);
+  try { require('./autoTrack').guardTrip(rec, locations[locations.length - 1]); } catch {}
   liveListeners.forEach((fn) => fn(locations));
   // live sharing, only if the person has it on. Not awaited: it can never hold up or fail a recording
   try { require('./live').onRecordedFixes(locations); } catch {}
