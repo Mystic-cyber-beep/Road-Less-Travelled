@@ -1,11 +1,11 @@
 import { Ionicons } from '@expo/vector-icons';
-import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, AccessibilityInfo, FlatList, Linking, Platform, Pressable, ScrollView, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Sheet } from '../components/PinButton';
+import { AddFirstPhoto, PictureBehind, Shown, behindInfo } from '../components/PlacePicture';
 import { useReduceMotion } from '../components/TripMap';
 import { useLightStatusBar } from '../components/brand';
 import { Button, IconName, Row, T } from '../components/ui';
@@ -25,7 +25,6 @@ export default function CloserThanYouThink() {
   const locked = useDriverLocked(), still = useReduceMotion(), reports = useReports();
   const [answer, setAnswer] = useState<CloserAnswer | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
-  const [dark, setDark] = useState<string[]>([]); // photos that wouldn't load
   const [i, setI] = useState(0);
   const [info, setInfo] = useState<Closer | null>(null);
   const [gone, setGone] = useState<Closer | null>(null);
@@ -33,7 +32,7 @@ export default function CloserThanYouThink() {
 
   const load = useCallback(async () => {
     const mine = ++asked.current;
-    setAnswer(null); setProblem(null); setDark([]); setI(0);
+    setAnswer(null); setProblem(null); setI(0);
     try {
       const here = await getHere();
       const found = here ? await closerPlaces(here) : null;
@@ -43,7 +42,7 @@ export default function CloserThanYouThink() {
   }, []);
   useEffect(() => { load(); return () => { asked.current++; }; }, [load, reports.length]);
 
-  const list = (answer?.list ?? []).filter((c) => !dark.includes(c.place.id) && c !== gone);
+  const list = (answer?.list ?? []).filter((c) => c !== gone);
   const pages: (Closer | null)[] = list.length ? [...list, null] : [];
   const go = (n: number) => {
     const to = Math.max(0, Math.min(pages.length - 1, n));
@@ -63,11 +62,9 @@ export default function CloserThanYouThink() {
   if (locked) return <Quiet title="Eyes on the road" text="Have a look at these once you’re parked." />;
   if (problem) return <Quiet title="Where are you?" text={`${problem} We need it to find what’s close to you.`} action={<Button title="Try again" icon="refresh" kind="cta" size="lg" onPress={load} />} />;
   if (!answer) return <Quiet title="Looking close by" busy />;
-  if (!list.length) return dark.length
-    ? <Quiet title="No photos just now" text="There are places near you to see, but their photos need reception. Try again when you’re connected." action={<Button title="Try again" icon="refresh" kind="cta" size="lg" onPress={load} />} />
-    : answer.been || gone
+  if (!list.length) return answer.been || gone
       ? <Quiet title="You’ve seen them all" text="Every place we’ve checked near here is on your map already. That’s something." action={<Button title="Find a new street" icon="walk" kind="cta" size="lg" onPress={() => router.replace('/new-street')} />} />
-      : <Quiet title="Nothing checked here yet" text="We only show places somebody has read up on, with a real photo, and we don’t have one close to you yet. There may still be a street you’ve never been down." action={<Button title="Find a new street" icon="walk" kind="cta" size="lg" onPress={() => router.replace('/new-street')} />} />;
+      : <Quiet title="Nothing checked here yet" text="We only show places somebody has read up on, and we don’t have one close to you yet. There may still be a street you’ve never been down." action={<Button title="Find a new street" icon="walk" kind="cta" size="lg" onPress={() => router.replace('/new-street')} />} />;
 
   return (
     <View style={{ flex: 1, backgroundColor: t.header }}>
@@ -76,7 +73,7 @@ export default function CloserThanYouThink() {
         onScroll={(e) => { const n = Math.round(e.nativeEvent.contentOffset.x / Math.max(1, width)); if (n !== i && n >= 0 && n < pages.length) setI(n); }} scrollEventThrottle={64}
         renderItem={({ item, index }) => (
           <View style={{ width, height }} accessibilityElementsHidden={index !== i} importantForAccessibility={index === i ? 'auto' : 'no-hide-descendants'}>
-            {item ? <Page c={item} width={width} height={height} top={insets.top} bottom={insets.bottom} further={answer.further} onBroken={() => setDark((d) => [...d, item.place.id])}
+            {item ? <Page c={item} width={width} height={height} top={insets.top} bottom={insets.bottom} further={answer.further}
               onInfo={() => setInfo(item)} onNext={() => go(index + 1)} onBeen={() => been(item)} />
               : <End onAgain={() => go(0)} />}
           </View>
@@ -95,7 +92,7 @@ export default function CloserThanYouThink() {
           <Note icon="flag-outline" text={info?.arrival ? `Directions go to ${info.arrival}.` : 'Directions go to the place itself. We haven’t checked where to park.'} />
           <Note icon="alert-circle-outline" text="Check opening times, weather, tides and closures on the day." />
           <Note icon="map-outline" text="“Not on your map yet” means this app has no recording or saved visit there. It can’t know about trips it didn’t see." />
-          {info ? <Button title="See the photo’s page and licence" icon="image-outline" kind="ghost" onPress={() => info.photo.link && Linking.openURL(info.photo.link).catch(() => {})} /> : null}
+          {info?.photo?.link ? <Button title="See the photo’s page and licence" icon="image-outline" kind="ghost" onPress={() => Linking.openURL(info.photo!.link!).catch(() => {})} /> : null}
         </ScrollView>
       </Sheet>
     </View>
@@ -110,18 +107,17 @@ const Note = ({ icon, text }: { icon: IconName; text: string }) => {
 /** White words on a photo are the same in every theme: the photo is behind them, not the page. */
 const WHITE = '#FFFFFF', INK = '#10231D';
 
-function Page({ c, width, height, top, bottom, further, onBroken, onInfo, onNext, onBeen }: {
-  c: Closer; width: number; height: number; top: number; bottom: number; further: boolean; onBroken: () => void; onInfo: () => void; onNext: () => void; onBeen: () => void;
+function Page({ c, width, height, top, bottom, further, onInfo, onNext, onBeen }: {
+  c: Closer; width: number; height: number; top: number; bottom: number; further: boolean; onInfo: () => void; onNext: () => void; onBeen: () => void;
 }) {
   const t = useTheme(), { fontScale } = useWindowDimensions();
-  const [words, setWords] = useState(320);
+  const [words, setWords] = useState(320), [shown, setShown] = useState<Shown>(c.photo ? 'photo' : 'drawn'), b = behindInfo(c.place, c.photo, shown);
   const name = c.place.name ?? '', size = nameSize(name, width - 40, fontScale, height < 640 ? 50 : 68);
   return (
     <View style={{ flex: 1, backgroundColor: t.header, justifyContent: 'flex-end' }}>
-      <Image source={c.photo.asset ?? { uri: c.photo.uri }} style={{ position: 'absolute', left: 0, top: 0, width, height }} contentFit="cover" cachePolicy="disk" transition={200} onError={onBroken}
-        accessible accessibilityRole="image" accessibilityLabel={`Photo of ${name}${c.photo.caption ? `. ${c.photo.caption}` : ''}`} />
-      <LinearGradient pointerEvents="none" colors={['rgba(8,18,15,0.55)', 'rgba(8,18,15,0)']} style={{ position: 'absolute', left: 0, right: 0, top: 0, height: top + 110 }} />
-      <LinearGradient pointerEvents="none" colors={['rgba(8,18,15,0)', 'rgba(8,18,15,0.62)', 'rgba(8,18,15,0.88)']} locations={[0, 0.3, 1]} style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: Math.min(height, words + 90) }} />
+      <PictureBehind place={c.place} photo={c.photo} width={width} height={height} spot={Math.max(0.16, Math.min(0.34, (height - words) / height / 1.9))} onShown={setShown} />
+      <LinearGradient pointerEvents="none" colors={[`${b.shade}8C`, `${b.shade}00`]} style={{ position: 'absolute', left: 0, right: 0, top: 0, height: top + 110 }} />
+      <LinearGradient pointerEvents="none" colors={[`${b.shade}00`, `${b.shade}${shown === 'photo' ? '9E' : 'D9'}`, `${b.shade}${shown === 'photo' ? 'E0' : 'FF'}`]} locations={[0, 0.3, 1]} style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: Math.min(height, words + 90) }} />
       <ScrollView style={{ flexGrow: 0, maxHeight: height - top - 70 }} contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: bottom + 14 }} showsVerticalScrollIndicator={false} bounces={false}
         onContentSizeChange={(_, h) => setWords(h)}>
         <View accessible accessibilityRole="header" accessibilityLabel={`${name}. ${c.when}. Not on your map yet. ${c.line}`}>
@@ -144,8 +140,9 @@ function Page({ c, width, height, top, bottom, further, onBroken, onInfo, onNext
             <T cap={1.5} style={{ color: WHITE, fontSize: 15.5, fontWeight: '800', textDecorationLine: 'underline' }}>I’ve been</T>
           </Pressable>
         </Row>
-        <Pressable onPress={() => c.photo.link && Linking.openURL(c.photo.link).catch(() => {})} accessibilityRole="link" accessibilityLabel={`${c.photo.credit}. Opens the photo’s page and licence`} style={{ minHeight: 48, justifyContent: 'center' }}>
-          <T cap={1.4} style={{ color: WHITE, fontSize: 12, lineHeight: 16 }}>{c.photo.credit}</T>
+        {c.photo ? null : <AddFirstPhoto place={c.place} />}
+        <Pressable disabled={!b.link} onPress={() => b.link && Linking.openURL(b.link).catch(() => {})} accessibilityRole={b.link ? 'link' : 'text'} accessibilityLabel={`${b.credit}${b.linkLabel}`} style={{ minHeight: 48, justifyContent: 'center' }}>
+          <T cap={1.4} style={{ color: WHITE, fontSize: 12, lineHeight: 16 }}>{b.credit}</T>
         </Pressable>
       </ScrollView>
     </View>

@@ -8,15 +8,16 @@ const AT: Record<string, LonLat> = { henley: [138.4935, -34.92], semaphore: [138
 const g = globalThis as any, MIN = 60_000, T0 = new Date(2026, 11, 30, 10, 7).getTime();
 const DAY = Date.parse('2026-12-30T00:30:00Z'), NIGHT = Date.parse('2026-12-30T12:00:00Z'); // 11 am and 10:30 pm in Adelaide
 
-test.each(Object.keys(AT).flatMap((k) => [30, 60, 120, 240].map((m) => [k, m] as [string, number])))('%s with %i minutes: everything offered fits, is checked and has a photo', async (k, m) => {
+test.each(Object.keys(AT).flatMap((k) => [30, 60, 120, 240].map((m) => [k, m] as [string, number])))('%s with %i minutes: everything offered fits and is checked, photos first', async (k, m) => {
   const r = await fitsNear(AT[k], m, DAY);
   for (const f of r.list) {
-    expect(f.gem.verdict).toBe('verified'); expect(f.photo.credit).toBeTruthy();
+    expect(f.gem.verdict).toBe('verified'); if (f.photo) expect(f.photo.credit).toBeTruthy();
     expect(f.gem.fit.totalMin).toBeLessThanOrEqual(m);
     const until = T0 + m * MIN, turn = headBack(f, until);
     expect(turn + Math.ceil(f.homeMin * UNROUTED_PAD) * MIN).toBeLessThanOrEqual(until - 5 * MIN); // home with a margin
     expect(turn - T0).toBeGreaterThan(f.gem.driveMin * MIN); // and time to have been there at all
   }
+  expect(r.list.map((f) => !f.photo)).toEqual(r.list.map((f) => !f.photo).sort());
   if (r.next) expect(r.next.gem.fit.totalMin).toBeGreaterThan(m);
   if (k === 'remote') expect(r).toEqual({ list: [], next: null, dark: false });
 });
