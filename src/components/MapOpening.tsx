@@ -92,7 +92,7 @@ export function MapSky({ look, show, driven }: { look: Look; show: boolean; /** 
   return (
     <Animated.View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, height: room.sky + haze, opacity: at, transform: [{ translateY: at.interpolate({ inputRange: [0, 1], outputRange: [-room.sky - haze, 0] }) }] }}>
       <LinearGradient colors={[look.sky[0], look.sky[0], look.sky[1], end]} locations={[0, 0.34, 0.68, 1]} style={{ height: room.sky }} />
-      <LinearGradient colors={[end, `${end}E0`, `${end}00`]} locations={[0, 0.4, 1]} style={{ height: haze }} />
+      <LinearGradient colors={[end, `${end}E0`, `${end}00`]} locations={[0, 0.4, 1]} style={{ height: haze + 1, marginTop: -1 }} />
       <View style={{ position: 'absolute', top: room.top, left: 20, right: 20 }}>
         <BigTitle color={look.skyText} max={room.max} lines={room.lines}>{TITLE}</BigTitle>
         <T cap={1.6} color={look.skyText} style={{ fontWeight: '700' }}>{driven ? LINE : NEW}</T>
