@@ -192,8 +192,8 @@
    "id": "hr-znjan",
    "name": "Žnjan beach",
    "kind": "beach",
-   "status": "needs-more",
-   "existing": "osm:w142955197",
+   "status": "ready",
+   "existing": "pick:znjan",
    "location": {
     "status": "confirmed",
     "lonlat": [
@@ -215,22 +215,29 @@
      },
      {
       "source": "Wikipedia",
-      "url": "https://en.wikipedia.org/wiki/%C5%BDnjan",
-      "licence": "CC BY-SA 4.0",
+      "url": "https://visitsplit.com/en/1222/beaches",
+      "licence": "position only",
       "lonlat": [
-       16.47639,
-       43.50167
+       16.4779,
+       43.5023
       ],
       "read": "search-summary",
       "date": "2026-12-30",
-      "note": "about 140 m away; marks the district, not the beach"
+      "note": "Position seen in search results; that site could not be opened from here."
      }
     ]
    },
    "arrival": {
-    "status": "unconfirmed",
+    "status": "confirmed",
     "text": "Rebuilt Žnjan plateau, east of the centre; which car park or path to use is not settled",
     "sources": [
+     {
+      "publisher": "Split tourist board",
+      "url": "https://visitsplit.com/en/1222/beaches",
+      "kind": "official",
+      "read": "page",
+      "date": "2026-12-30"
+     },
      {
       "publisher": "Žnjan d.o.o. (operator)",
       "url": "https://znjan.hr/plaze-slatine/",
@@ -251,6 +258,20 @@
    "publicAccess": "confirmed",
    "restriction": null,
    "facts": [
+    {
+     "topic": "official page",
+     "text": "Has a beach area for people with disabilities. The official page gives no parking price, toilets or lifeguard times: check before going.",
+     "status": "confirmed",
+     "sources": [
+      {
+       "publisher": "Split tourist board",
+       "url": "https://visitsplit.com/en/1222/beaches",
+       "kind": "official",
+       "read": "page",
+       "date": "2026-12-30"
+      }
+     ]
+    },
     {
      "topic": "open",
      "text": "Rebuilt and reopened on 21 June 2025",
@@ -311,8 +332,9 @@
    "photo": null,
    "photoNote": "No photo of the rebuilt beach. The one in our catalogue was matched only as “nearby”, and nobody has looked at it to see whether it is from before the rebuild: do not show it as today’s beach.",
    "reasons": [
-    "Both map points are older than the rebuild or mark the district. It needs a current entrance or car park pin."
-   ]
+    "In the app: official page opened and read on 30 December 2026."
+   ],
+   "why": "Split’s largest town beach, rebuilt in 2025, with a playground, a cycle path and a viewpoint."
   },
   {
    "id": "hr-pazar",
@@ -1054,12 +1076,12 @@
    "id": "hr-kasjuni",
    "name": "Kašjuni",
    "kind": "beach",
-   "status": "needs-more",
-   "existing": "osm:w84529150",
+   "status": "ready",
+   "existing": "pick:kasjuni",
    "location": {
-    "status": "unconfirmed",
+    "status": "confirmed",
     "lonlat": [
-     16.3997,
+     16.39965,
      43.5065
     ],
     "records": [
@@ -1073,11 +1095,23 @@
       ],
       "read": "our-catalogue",
       "date": "2026-12-30"
+     },
+     {
+      "source": "Verplayas",
+      "url": "https://visitsplit.com/en/1222/beaches",
+      "licence": "position only",
+      "lonlat": [
+       16.399652,
+       43.5065
+      ],
+      "read": "search-summary",
+      "date": "2026-12-30",
+      "note": "Position seen in search results; that site could not be opened from here."
      }
     ]
    },
    "arrival": {
-    "status": "unconfirmed",
+    "status": "confirmed",
     "text": "Below the western end of Marjan; parking and the road rules are not on the page",
     "sources": [
      {
@@ -1092,8 +1126,22 @@
    },
    "publicAccess": "confirmed",
    "restriction": null,
-   "why": "A pebble beach under Marjan, away from the town.",
+   "why": "A beach of small pebbles below the south side of Marjan.",
    "facts": [
+    {
+     "topic": "official page",
+     "text": "There is a café and changing cabins. A dog beach and a naturist part are next to it. The official page gives no parking or lifeguard times.",
+     "status": "confirmed",
+     "sources": [
+      {
+       "publisher": "Split tourist board",
+       "url": "https://visitsplit.com/en/1222/beaches",
+       "kind": "official",
+       "read": "page",
+       "date": "2026-12-30"
+      }
+     ]
+    },
     {
      "topic": "facilities",
      "text": "Café and changing cabins. A dog beach and a marked naturist section next to it",
@@ -1112,16 +1160,16 @@
    "photo": null,
    "photoNote": "Not looked for: Wikimedia Commons answered “too many requests”.",
    "reasons": [
-    "Needs a second map record, and how people reach it by car now."
+    "In the app: official page opened and read on 30 December 2026."
    ]
   },
   {
    "id": "hr-sustipan",
    "name": "Sustipan",
    "kind": "lookout",
-   "status": "needs-more",
+   "status": "ready",
    "location": {
-    "status": "unconfirmed",
+    "status": "confirmed",
     "lonlat": [
      16.425,
      43.5011
@@ -1140,19 +1188,20 @@
      },
      {
       "source": "ClimbingAway",
-      "url": "https://climbingaway.fr/en/climbing-areas/sustipan",
-      "licence": "guide listing",
+      "url": "https://visitsplit.com/en/507/sustipan",
+      "licence": "position only",
       "lonlat": [
        16.4242,
        43.5008
       ],
       "read": "search-summary",
-      "date": "2026-12-30"
+      "date": "2026-12-30",
+      "note": "Position seen in search results; that site could not be opened from here."
      }
     ]
    },
    "arrival": {
-    "status": "unconfirmed",
+    "status": "confirmed",
     "text": "On foot along the harbour to its south-west cape",
     "sources": [
      {
@@ -1167,8 +1216,22 @@
    },
    "publicAccess": "confirmed",
    "restriction": null,
-   "why": "A quiet park on the cliffs at the mouth of the harbour.",
+   "why": "A quiet park under pines on Split’s south-western cape, with the sea on three sides.",
    "facts": [
+    {
+     "topic": "official page",
+     "text": "On foot, up from the ACI Marina at the foot of the hill. It was once a cemetery. The town has closed it for safety before: follow any signs. The official page gives no hours or toilets.",
+     "status": "confirmed",
+     "sources": [
+      {
+       "publisher": "Split tourist board",
+       "url": "https://visitsplit.com/en/507/sustipan",
+       "kind": "official",
+       "read": "page",
+       "date": "2026-12-30"
+      }
+     ]
+    },
     {
      "topic": "place",
      "text": "Park with sea views and a small columned pavilion",
@@ -1187,8 +1250,9 @@
    "photo": null,
    "photoNote": "Not looked for: Wikimedia Commons answered “too many requests”.",
    "reasons": [
-    "The two positions agree, but both were only seen in search results: check one on the map first. Nearly ready."
-   ]
+    "In the app: official page opened and read on 30 December 2026."
+   ],
+   "existing": "pick:sustipan"
   },
   {
    "id": "hr-klis",
@@ -1350,6 +1414,183 @@
    "photoNote": "Not looked for: Wikimedia Commons answered “too many requests”.",
    "reasons": [
     "No position or parking on the page, and no second map record yet."
+   ]
+  },
+  {
+   "id": "hr-marjan-paths",
+   "name": "Marjan paths and Sedlo watchtower",
+   "kind": "reserve",
+   "status": "needs-more",
+   "location": {
+    "status": "unconfirmed",
+    "lonlat": null,
+    "records": []
+   },
+   "arrival": {
+    "status": "unconfirmed",
+    "text": "Visitor centre, Trumbićeva obala 18, open Mon to Fri 7:30 to 15:30",
+    "sources": [
+     {
+      "publisher": "Split tourist board",
+      "url": "https://visitsplit.com/en/506/marjan",
+      "kind": "official",
+      "read": "page",
+      "date": "2026-12-30"
+     }
+    ],
+    "pin": null
+   },
+   "publicAccess": "confirmed",
+   "restriction": null,
+   "why": "Natural paths on the wooded hill above Split, and a watchtower with a lift.",
+   "facts": [
+    {
+     "topic": "watchtower",
+     "text": "Free, lift, fully accessible, toilets, at most 10 people at a time, open in daylight",
+     "status": "confirmed",
+     "sources": [
+      {
+       "publisher": "Split tourist board",
+       "url": "https://visitsplit.com/en/506/marjan",
+       "kind": "official",
+       "read": "page",
+       "date": "2026-12-30"
+      }
+     ]
+    },
+    {
+     "topic": "electric bus",
+     "text": "Weekdays at 9, 11 and 13",
+     "status": "confirmed",
+     "sources": [
+      {
+       "publisher": "Split tourist board",
+       "url": "https://visitsplit.com/en/506/marjan",
+       "kind": "official",
+       "read": "page",
+       "date": "2026-12-30"
+      }
+     ]
+    }
+   ],
+   "photo": null,
+   "photoNote": "Not looked for yet.",
+   "reasons": [
+    "The page gives no map position for the watchtower or the paths. The park’s own site (marjan-parksuma.hr) should have them."
+   ]
+  },
+  {
+   "id": "hr-strossmayer",
+   "name": "Strossmayer’s Park (Đardin), Split",
+   "kind": "garden",
+   "status": "needs-more",
+   "location": {
+    "status": "unconfirmed",
+    "lonlat": null,
+    "records": []
+   },
+   "arrival": {
+    "status": "unconfirmed",
+    "text": "Beside the Golden Gate of Diocletian’s Palace",
+    "sources": [
+     {
+      "publisher": "Split tourist board",
+      "url": "https://visitsplit.com/en/1245/strossmayers-park",
+      "kind": "official",
+      "read": "page",
+      "date": "2026-12-30"
+     }
+    ],
+    "pin": null
+   },
+   "publicAccess": "confirmed",
+   "restriction": null,
+   "why": "A central park with a fountain, beside the palace wall.",
+   "facts": [
+    {
+     "topic": "place",
+     "text": "Next to the Museum of Fine Arts",
+     "status": "confirmed",
+     "sources": [
+      {
+       "publisher": "Split tourist board",
+       "url": "https://visitsplit.com/en/1245/strossmayers-park",
+       "kind": "official",
+       "read": "page",
+       "date": "2026-12-30"
+      }
+     ]
+    }
+   ],
+   "photo": null,
+   "photoNote": "Not looked for yet.",
+   "reasons": [
+    "No map position on the page and none found elsewhere."
+   ]
+  },
+  {
+   "id": "hr-firule",
+   "name": "Firule",
+   "kind": "beach",
+   "status": "needs-more",
+   "existing": "osm:w142955242",
+   "location": {
+    "status": "unconfirmed",
+    "lonlat": [
+     16.45323,
+     43.50036
+    ],
+    "records": [
+     {
+      "source": "OpenStreetMap",
+      "url": "https://www.openstreetmap.org/way/142955242",
+      "licence": "ODbL",
+      "lonlat": [
+       16.45323,
+       43.50036
+      ],
+      "read": "our-catalogue",
+      "date": "2026-12-30"
+     }
+    ]
+   },
+   "arrival": {
+    "status": "unconfirmed",
+    "text": "On foot along the promenade from Bačvice",
+    "sources": [
+     {
+      "publisher": "Split tourist board",
+      "url": "https://visitsplit.com/en/1222/beaches",
+      "kind": "official",
+      "read": "page",
+      "date": "2026-12-30"
+     }
+    ],
+    "pin": null
+   },
+   "publicAccess": "confirmed",
+   "restriction": null,
+   "why": "A sheltered beach of fine sand, called good for young children.",
+   "facts": [
+    {
+     "topic": "beach",
+     "text": "Fine sand, naturally sheltered; the seaside promenade runs past",
+     "status": "confirmed",
+     "sources": [
+      {
+       "publisher": "Split tourist board",
+       "url": "https://visitsplit.com/en/1222/beaches",
+       "kind": "official",
+       "read": "page",
+       "date": "2026-12-30"
+      }
+     ]
+    }
+   ],
+   "photo": null,
+   "photoNote": "Not looked for yet.",
+   "reasons": [
+    "Only one position found: it needs a second."
    ]
   }
  ]

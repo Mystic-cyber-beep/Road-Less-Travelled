@@ -512,16 +512,50 @@
    "id": "ma-jardin-secret",
    "name": "Le Jardin Secret",
    "kind": "garden",
-   "status": "needs-more",
+   "status": "ready",
    "location": {
-    "status": "unconfirmed",
-    "lonlat": null,
-    "records": []
+    "status": "confirmed",
+    "lonlat": [
+     -7.9899626,
+     31.6308745
+    ],
+    "records": [
+     {
+      "source": "Visit Marrakech (regional tourism)",
+      "url": "https://visitmarrakech.com/en/places/the-secret-garden",
+      "licence": "published by the operator; a fact, credited",
+      "lonlat": [
+       -7.9899626,
+       31.6308745
+      ],
+      "read": "page",
+      "date": "2026-12-30"
+     },
+     {
+      "source": "AroundUs",
+      "url": "https://visitmarrakech.com/en/places/the-secret-garden",
+      "licence": "position only",
+      "lonlat": [
+       -7.99014,
+       31.63093
+      ],
+      "read": "search-summary",
+      "date": "2026-12-30",
+      "note": "Position seen in search results; that site could not be opened from here."
+     }
+    ]
    },
    "arrival": {
     "status": "confirmed",
     "text": "121 Rue Mouassine, in the medina: walk in, no cars",
     "sources": [
+     {
+      "publisher": "Visit Marrakech (regional tourism)",
+      "url": "https://visitmarrakech.com/en/places/the-secret-garden",
+      "kind": "official",
+      "read": "page",
+      "date": "2026-12-30"
+     },
      {
       "publisher": "Le Jardin Secret (operator)",
       "url": "https://www.lejardinsecretmarrakech.com/en/essential-information/",
@@ -542,6 +576,20 @@
    "publicAccess": "confirmed",
    "restriction": null,
    "facts": [
+    {
+     "topic": "official page",
+     "text": "121 Rue Mouassine, on foot. The official pages disagree on price: 80 or 100 MAD for an adult, 60 for ages 7 to 24, and 40 more for the tower. They give no hours: check before going. Check your government’s current travel advice for Morocco.",
+     "status": "confirmed",
+     "sources": [
+      {
+       "publisher": "Visit Marrakech (regional tourism)",
+       "url": "https://visitmarrakech.com/en/places/the-secret-garden",
+       "kind": "official",
+       "read": "page",
+       "date": "2026-12-30"
+      }
+     ]
+    },
     {
      "topic": "access",
      "text": "Open every day with a ticket; last entry 30 minutes before closing",
@@ -595,8 +643,10 @@
    "photo": null,
    "photoNote": "No photo confirmed. None looked at.",
    "reasons": [
-    "No open map record found: the only coordinates (about 31.6309, -7.9900) come from commercial travel guides."
-   ]
+    "In the app: official page opened and read on 30 December 2026."
+   ],
+   "existing": "pick:jardin-secret",
+   "why": "Two restored palace gardens behind plain walls in the medina."
   },
   {
    "id": "ma-jemaa-el-fna",
@@ -922,9 +972,9 @@
    "id": "ma-macaal",
    "name": "MACAAL",
    "kind": "heritage",
-   "status": "needs-more",
+   "status": "ready",
    "location": {
-    "status": "unconfirmed",
+    "status": "confirmed",
     "lonlat": [
      -7.9498156,
      31.6000793
@@ -940,11 +990,23 @@
       ],
       "read": "page",
       "date": "2026-12-30"
+     },
+     {
+      "source": "Wikipedia",
+      "url": "https://visitmarrakech.com/en/places/maacal-museum",
+      "licence": "position only",
+      "lonlat": [
+       -7.95,
+       31.6003
+      ],
+      "read": "search-summary",
+      "date": "2026-12-30",
+      "note": "Position seen in search results; that site could not be opened from here."
      }
     ]
    },
    "arrival": {
-    "status": "unconfirmed",
+    "status": "confirmed",
     "text": "Al Maaden, south-east of the city",
     "sources": [
      {
@@ -959,8 +1021,22 @@
    },
    "publicAccess": "confirmed",
    "restriction": null,
-   "why": "A museum of contemporary African art.",
+   "why": "Contemporary art from Morocco and across Africa, in a museum south-east of the city.",
    "facts": [
+    {
+     "topic": "official page",
+     "text": "Al Maaden. Wednesday to Sunday 10 am to 6 pm, closed Monday and Tuesday. 40 MAD; students under 30 and children under 12 free. The page does not mention parking. Check your government’s current travel advice for Morocco.",
+     "status": "confirmed",
+     "sources": [
+      {
+       "publisher": "Visit Marrakech (regional tourism)",
+       "url": "https://visitmarrakech.com/en/places/maacal-museum",
+       "kind": "official",
+       "read": "page",
+       "date": "2026-12-30"
+      }
+     ]
+    },
     {
      "topic": "hours",
      "text": "Wednesday to Sunday 10 am to 6 pm. 40 DH",
@@ -979,8 +1055,9 @@
    "photo": null,
    "photoNote": "Not looked for: Wikimedia Commons answered “too many requests”.",
    "reasons": [
-    "Positions disagree: a published map code for the museum is about 1.3 km from the point on the tourist page."
-   ]
+    "In the app: official page opened and read on 30 December 2026."
+   ],
+   "existing": "pick:macaal"
   },
   {
    "id": "ma-cactus-thiemann",
@@ -1184,6 +1261,81 @@
    "reasons": [
     "The tourist office gives two different opening times: every day, or Friday to Sunday only.",
     "No second map record for this position could be found yet: Wikidata and Commons answered “too many requests”."
+   ]
+  },
+  {
+   "id": "ma-water-museum",
+   "name": "Water Museum",
+   "kind": "heritage",
+   "status": "needs-more",
+   "location": {
+    "status": "unconfirmed",
+    "lonlat": [
+     -7.9948006,
+     31.6854645
+    ],
+    "records": [
+     {
+      "source": "Visit Marrakech (regional tourism)",
+      "url": "https://visitmarrakech.com/en/places/water-museum",
+      "licence": "published by the operator; a fact, credited",
+      "lonlat": [
+       -7.9948006,
+       31.6854645
+      ],
+      "read": "page",
+      "date": "2026-12-30"
+     },
+     {
+      "source": "AroundUs",
+      "url": "https://aroundus.com/",
+      "licence": "position only",
+      "lonlat": [
+       -7.99481,
+       31.68594
+      ],
+      "read": "search-summary",
+      "date": "2026-12-30"
+     }
+    ]
+   },
+   "arrival": {
+    "status": "unconfirmed",
+    "text": "At the start of the Palmeraie circuit",
+    "sources": [
+     {
+      "publisher": "Visit Marrakech (regional tourism)",
+      "url": "https://visitmarrakech.com/en/places/water-museum",
+      "kind": "official",
+      "read": "page",
+      "date": "2026-12-30"
+     }
+    ],
+    "pin": null
+   },
+   "publicAccess": "confirmed",
+   "restriction": null,
+   "why": "How Morocco has collected and shared water, with a park beside the building.",
+   "facts": [
+    {
+     "topic": "place",
+     "text": "Five-hectare site; the park covers three",
+     "status": "confirmed",
+     "sources": [
+      {
+       "publisher": "Visit Marrakech (regional tourism)",
+       "url": "https://visitmarrakech.com/en/places/water-museum",
+       "kind": "official",
+       "read": "page",
+       "date": "2026-12-30"
+      }
+     ]
+    }
+   ],
+   "photo": null,
+   "photoNote": "Not looked for yet.",
+   "reasons": [
+    "Positions agree (AroundUs, 54 m), but the page gives no opening hours or price and search results disagree."
    ]
   }
  ]

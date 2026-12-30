@@ -39,7 +39,7 @@ test('no screen asks for location just by opening', () => {
   const walk = (d: string): void => { for (const e of readdirSync(join(root, d), { withFileTypes: true })) e.isDirectory() ? walk(join(d, e.name)) : /\.tsx$/.test(e.name) && /getHere\(\)\.then/.test(readFileSync(join(root, d, e.name), 'utf8')) && found.push(join(d, e.name)); };
   walk('app'); walk('components');
   // "Find somewhere nearby" is opened to use where you are; Feed's is its Allow button
-  expect(found.sort()).toEqual(['app/(tabs)/feed.tsx', 'app/gem-nearby.tsx']);
+  expect(found.sort()).toEqual(['app/(tabs)/feed.tsx', 'app/closer.tsx']);
 });
 
 describe('“Just start from here”', () => {

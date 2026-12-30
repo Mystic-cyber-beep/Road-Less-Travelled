@@ -29,4 +29,4 @@ export function openMapToStart() {
   openLiveMap();
   openStart();
 }
-export const openSomewhereClose = () => router.push('/gem-nearby');
+export const openSomewhereClose = () => router.push('/closer');

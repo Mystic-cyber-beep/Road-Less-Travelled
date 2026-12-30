@@ -64,7 +64,8 @@ export async function gemsNear(here: LonLat, minutes: number, exclude: { ids: Se
     const arr = own && (vehicle === '4wd' || own.vehicle === '2wd') ? own : null;
     const leg = legEstimate(here, arr?.lonlat ?? p.lonlat);
     // where you already are is no outing, but a scenic drive can start on the doorstep
-    if (!p.route && haversine(here, p.lonlat) < 500) continue;
+    // (a place whose official page was read is worth naming even round the corner)
+    if (!p.route && haversine(here, p.lonlat) < (catalogueSameAs(p)?.evidence.pick?.page ? 150 : 500)) continue;
     const cur = curatedFor(p);
     const note = cur ? plannerNote(cur) : null;
     // a scenic drive: to its start, along the road, and home from where it ends
