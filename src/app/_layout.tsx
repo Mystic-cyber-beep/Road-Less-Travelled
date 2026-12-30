@@ -158,6 +158,7 @@ function AppStack() {
       <Stack.Screen name="catalogue" options={{ title: 'Discovery catalogue' }} />
       <Stack.Screen name="recap" options={{ headerShown: false, animation: 'fade', ...noPad }} />
       <Stack.Screen name="rlt/join" options={{ headerShown: false }} />
+      <Stack.Screen name="picture" options={{ title: 'Your picture' }} />
       <Stack.Screen name="map-look" options={{ title: 'Map appearance' }} />
       <Stack.Screen name="rlt/auth" options={{ title: 'Road Less Travelled' }} />
       <Stack.Screen name="pins/index" options={{ title: 'My Pins' }} />

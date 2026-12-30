@@ -7,8 +7,8 @@ import * as C from '../core/communityPosts';
 import { firstLine, nameSize, personOf, splitName, storyOf } from '../core/feedWords';
 import { feedRoad } from '../services/feedRoads';
 import { ON_PHOTO, useTheme } from '../theme';
-import { FeedPhoto, pictureOf } from './FeedPhoto';
-import { Initials, PostActions, PostDo, kindLine } from './FeedParts';
+import { FeedPhoto, PhotoState, photoState, pictureOf } from './FeedPhoto';
+import { Face, PostActions, PostDo, kindLine } from './FeedParts';
 import { PinDrop } from './PinDrop';
 import { RoadTrace } from './RoadTrace';
 import { useLightStatusBar } from './brand';
@@ -60,6 +60,11 @@ const Page = memo(function Page({ post, index, w, h, y, arrived, still, pinned, 
   const [big] = splitName(post.place.name), { kind, where } = kindLine(post, road);
   const size = Math.round(nameSize(big, w - 40) * (h < 780 ? 0.88 : 1));
   const [words, setWords] = useState(Math.round(h * 0.34));
+  const [photo, setPhoto] = useState<PhotoState>(pic.source ? photoState.get(post.id) ?? 'waiting' : 'none');
+  // only a picture that is really on the screen is credited
+  const credit = photo === 'shown' ? pic.credit : null, link = credit ? pic.link : undefined;
+  const person = !post.test ? 'Test post.' : post.mine ? 'Your test account.' : 'Made-up person.';
+  const note = photo === 'shown' ? (credit ? ` Photo: ${credit}` : '') : photo === 'failed' ? ' The photo couldn’t load.' : photo === 'none' ? ' No photo yet.' : '';
   const [all, setAll] = useState(false);
   useEffect(() => { if (!arrived) setAll(false); }, [arrived]);
   // the photo moves slower than the page, so each one is uncovered as you swipe
@@ -70,14 +75,14 @@ const Page = memo(function Page({ post, index, w, h, y, arrived, still, pinned, 
   const shadow = { textShadowColor: ON_PHOTO.shade(0.45), textShadowRadius: 14, textShadowOffset: { width: 0, height: 1 } };
   return (
     <View style={{ width: w, height: h, overflow: 'hidden' }}>
-      <Animated.View style={{ position: 'absolute', transform: [{ translateY: slide }] }}><FeedPhoto post={post} width={w} height={h} still={still} /></Animated.View>
+      <Animated.View style={{ position: 'absolute', transform: [{ translateY: slide }] }}><FeedPhoto post={post} width={w} height={h} still={still} onState={setPhoto} /></Animated.View>
       <LinearGradient pointerEvents="none" colors={[ON_PHOTO.shade(0.6), ON_PHOTO.shade(0.42), ON_PHOTO.shade(0)]} locations={[0, 0.5, 1]} style={{ position: 'absolute', left: 0, right: 0, top: 0, height: insets.top + 124 }} />
-      <LinearGradient pointerEvents="none" colors={[ON_PHOTO.shade(0), ON_PHOTO.shade(0.4), ON_PHOTO.shade(0.66), ON_PHOTO.shade(0.84)]} locations={[0, 0.3, 0.6, 1]} style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: words + clear + 70 }} />
+      <LinearGradient pointerEvents="none" colors={[ON_PHOTO.shade(0), ON_PHOTO.shade(0.46), ON_PHOTO.shade(0.68), ON_PHOTO.shade(0.84)]} locations={[0, 0.24, 0.55, 1]} style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: words + clear + 70 }} />
       {road && roadH > 80 ? <View pointerEvents="none" style={{ position: 'absolute', left: (w - roadW) / 2, top }}><RoadTrace line={road.line} width={roadW} height={roadH} on={arrived} still={still} /></View> : null}
 
       <Row gap={11} style={{ position: 'absolute', left: 20, top: insets.top + 13, width: w * 0.54 - 20, alignItems: 'flex-start' }}>
-        <Initials name={post.authorName} />
-        <View accessible accessibilityLabel={`${post.mine ? 'You' : personOf(post.authorName)}, a made-up person. ${kind}`} style={{ flex: 1, minHeight: 46, justifyContent: 'center' }}>
+        <Face post={post} />
+        <View accessible accessibilityLabel={`${post.mine ? 'You' : personOf(post.authorName)}. ${kind}`} style={{ flex: 1, minHeight: 46, justifyContent: 'center' }}>
           <T cap={1.4} color={ON_PHOTO.text} style={[{ fontSize: 16, lineHeight: 20, fontWeight: '800' }, shadow]}>{post.mine ? 'You' : personOf(post.authorName)}</T>
           <T cap={1.4} color={ON_PHOTO.text} style={[{ fontSize: 14, lineHeight: 18, fontWeight: '600' }, shadow]}>{kind}</T>
         </View>
@@ -93,8 +98,8 @@ const Page = memo(function Page({ post, index, w, h, y, arrived, still, pinned, 
         </Pressable>
         <PostActions post={post} pinned={pinned} on={on} />
         <Row gap={4} style={{ marginBottom: -8 }}>
-          <Pressable disabled={!pic.link} onPress={() => { if (pic.link) Linking.openURL(pic.link).catch(() => {}); }} accessibilityRole={pic.link ? 'link' : 'text'} accessibilityLabel={`Made-up person.${pic.credit ? ` Photo by ${pic.credit}. Opens the photo’s page and licence` : ''}`} style={{ flex: 1, minHeight: 48, justifyContent: 'center' }}>
-            <T cap={1.4} color={ON_PHOTO.soft} style={{ fontSize: 12.5, lineHeight: 16 }}>{post.test ? 'Made-up person.' : 'Test post.'}{pic.credit ? ` Photo: ${pic.credit}` : post.photo ? '' : ' No photo yet.'}</T>
+          <Pressable disabled={!link} onPress={() => { if (link) Linking.openURL(link).catch(() => {}); }} accessibilityRole={link ? 'link' : 'text'} accessibilityLabel={`${person}${note}${link ? '. Opens the photo’s page and licence' : ''}`} style={{ flex: 1, minHeight: 48, justifyContent: 'center' }}>
+            <T cap={1.4} color={ON_PHOTO.soft} style={{ fontSize: 12.5, lineHeight: 16 }}>{person}{note}</T>
           </Pressable>
           <Pressable onPress={() => on.more(post)} accessibilityRole="button" accessibilityLabel={`More about ${big}: tips, photos, report`} style={{ minWidth: 48, height: 48, flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', gap: 6 }}>
             {post.tips ? <T cap={1.4} color={ON_PHOTO.text} style={{ fontSize: 13, lineHeight: 17, fontWeight: '800' }}>{post.tips === 1 ? '1 tip' : `${post.tips} tips`}</T> : null}

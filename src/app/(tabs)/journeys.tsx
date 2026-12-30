@@ -219,7 +219,7 @@ function EmptyJournal() {
         A walk round the block or a long drive to somewhere new: each one you record becomes a day in your journal, with its map, the places you passed and any photos or notes you add.
       </T>
       <Button title="Start an adventure" icon="play" onPress={() => router.dismissTo('/')} style={{ marginTop: 6, alignSelf: 'stretch' }} />
-      <T variant="small" center color={t.muted}>Or switch on automatic recording in Profile so trips are saved without tapping anything.</T>
+      <Button title="Save trips by themselves" icon="flash-outline" kind="ghost" onPress={() => router.push('/auto-recording')} style={{ alignSelf: 'stretch' }} />
     </View>
   );
 }

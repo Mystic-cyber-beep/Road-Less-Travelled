@@ -258,13 +258,7 @@ export function Progress({ value, color, height = 8 }: { value: number; color?: 
   );
 }
 
-export function Avatar({ emoji, color, size = 44 }: { emoji?: string | null; color: string; size?: number }) {
-  return (
-    <View style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: color, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: '#ffffffaa' }}>
-      <Text style={{ fontSize: size * 0.5 }}>{emoji ?? '🚗'}</Text>
-    </View>
-  );
-}
+export { Avatar } from './Avatar';
 
 export function Empty({ icon, title, text, action }: { icon: IconName; title: string; text: string; action?: ReactNode }) {
   const t = useTheme();

@@ -18,19 +18,24 @@ export function pictureOf(p: Pick<FeedPost, 'photo' | 'photoCredit' | 'place'>):
   return g ? { source: g.asset ?? { uri: g.uri }, credit: g.short.replace('© ', '').replace(' · ', ', '), link: g.link, lead: g } : { source: null, credit: null, lead: null };
 }
 
+export type PhotoState = 'waiting' | 'shown' | 'failed' | 'none';
+/** What happened to each photo last time, so nothing credits a picture that isn't on the screen. */
+export const photoState = new Map<string, PhotoState>();
+
 /**
  * A post's photo in a space that is the right size from the start, so nothing jumps when it arrives. No photo, no
  * reception or a photo that won't load: contour lines in the theme's own colour, never someone else's picture.
  */
-export const FeedPhoto = memo(function FeedPhoto({ post, width, height, still }: { post: FeedPost; width: number; height: number; still?: boolean }) {
+export const FeedPhoto = memo(function FeedPhoto({ post, width, height, still, onState }: { post: FeedPost; width: number; height: number; still?: boolean; onState?: (s: PhotoState) => void }) {
   const t = useTheme();
   const pic = useMemo(() => pictureOf(post), [post.id, post.photo]);
   const [failed, setFailed] = useState(false);
+  const say = (s: PhotoState) => { photoState.set(post.id, s); onState?.(s); };
   return (
     <View style={{ width, height, backgroundColor: t.header, overflow: 'hidden' }}>
       {pic.source && !failed ? (
         <Image source={pic.source} recyclingKey={post.id} style={{ width, height }} contentFit="cover" cachePolicy="disk" transition={still ? 0 : 220}
-          accessibilityLabel={`Photo of ${post.place.name}`} onError={() => setFailed(true)} />
+          accessibilityLabel={`Photo of ${post.place.name}`} onLoad={() => say('shown')} onError={() => { setFailed(true); say('failed'); }} />
       ) : <Topo width={width} height={height} seed={post.place.name.length + 5} color={t.sage} opacity={0.4} />}
     </View>
   );

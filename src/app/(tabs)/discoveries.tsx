@@ -141,7 +141,7 @@ export default function Discoveries() {
         ListHeaderComponent={
           <View style={{ gap: 14 }}>
             <ScreenHeader eyebrow="Places worth the detour" title="Discover" seed={23}
-              subtitle={`${been.length} visited · ${wish.length} on your list`}>
+              subtitle={been.length || wish.length ? `${been.length} visited · ${wish.length} on your list` : undefined}>
               <View style={{ marginTop: 16 }}><Segmented<Tab> options={tabs} value={tab} onChange={setTab} /></View>
             </ScreenHeader>
             {tab === 'community' ? <CommunityHeader f={feedF} setF={setFeedF} /> : null}

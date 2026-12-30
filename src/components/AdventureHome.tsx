@@ -5,6 +5,7 @@ import React from 'react';
 import { Linking, Pressable, ScrollView, View, useWindowDimensions } from 'react-native';
 import { Image } from 'expo-image';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { fitCredit } from '../core/photoLicence';
 import { LonLat } from '../core/geo';
 import { PLACE_KINDS, Place, placeLabel, whyGo } from '../core/places';
 import { BRAND, fmtKm, useTheme } from '../theme';
@@ -42,7 +43,9 @@ export function AdventureHome({ hero, here, autoLine, onOpenMap, onPlace }: {
   // the photo fills the screen between the header and the line above the tabs, on any phone
   const heroH = Math.round(Math.max(340, height - (insets.top + 62) - clear - 52));
   // the photo's credit line, which grows with the text size: the button always sits clear above it
-  const creditH = hero?.photo ? 12 + Math.round(16 * Math.min(fontScale, 1.5)) : 8 + Math.ceil(22 * Math.min(fontScale, 1.5));
+  const fs = Math.min(fontScale, 1.5), fits = Math.floor((width - 24) / (5.7 * fs)), full = hero?.photo?.credit ?? '';
+  const credit = fitCredit(full, fits), lines = Math.min(3, Math.ceil(credit.length / fits) || 1);
+  const creditH = hero?.photo ? 12 + Math.round(16 * fs) * lines : 8 + Math.ceil(22 * Math.min(fontScale, 1.5));
 
   return (
     <View style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, backgroundColor: t.bg, zIndex: 50, elevation: 50 }}>
@@ -70,9 +73,9 @@ export function AdventureHome({ hero, here, autoLine, onOpenMap, onPlace }: {
           <LinearGradient pointerEvents="none" colors={['rgba(16,35,29,0.35)', 'rgba(16,35,29,0)', 'rgba(16,35,29,0.25)', 'rgba(16,35,29,0.9)']} locations={[0, 0.22, 0.5, 1]}
             style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 }} />
           {hero?.photo ? (
-            <Pressable onPress={() => hero.photo?.link && Linking.openURL(hero.photo.link)} accessibilityRole="link" hitSlop={{ bottom: 12 }}
+            <Pressable onPress={() => hero.photo?.link && Linking.openURL(hero.photo.link)} accessibilityRole="link" accessibilityLabel={full} hitSlop={{ bottom: 12 }}
               style={{ position: 'absolute', left: 0, right: 0, bottom: 0, paddingHorizontal: 12, paddingVertical: 5, backgroundColor: 'rgba(0,0,0,0.45)' }}>
-              <T style={{ color: '#E8E2D4', fontSize: 11, lineHeight: 16, fontWeight: '700' }} cap={1.5} numberOfLines={1}>{hero.photo.credit}</T>
+              <T style={{ color: '#E8E2D4', fontSize: 11, lineHeight: 16, fontWeight: '700' }} cap={1.5} numberOfLines={lines}>{credit}</T>
             </Pressable>
           ) : null}
           <View pointerEvents="box-none" style={{ position: 'absolute', left: 18, right: 18, bottom: hero ? creditH + 12 : 22, gap: 10 }}>

@@ -456,7 +456,7 @@ export default function ExploreScreen() {
                 <Ionicons name="close-circle" size={22} color={t.muted} />
               </Pressable>
             ) : (
-              <Avatar emoji={me.emoji} color={me.color} size={32} />
+              <Avatar mine color={me.color} size={34} />
             )}
           </Pressable>
           {/* a place's card needs this room on a small phone; closing it brings the buttons back */}

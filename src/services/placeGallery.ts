@@ -69,14 +69,19 @@ export const hasKnownPhoto = (p: Place) => !!leadPhotoKey(p);
 /** A scenic drive's own photos, hero first (src/data/drivePhotos.json, bundled with the app). */
 export function drivePhotos(routeId: string): GalleryPhoto[] {
   const { DRIVE_PHOTOS } = require('../data/drivePhotos.generated') as typeof import('../data/drivePhotos.generated');
-  return DRIVE_PHOTOS.filter((d) => d.route === routeId).sort((a, b) => Number(b.hero) - Number(a.hero)).map((d) => ({
+  return bundled(DRIVE_PHOTOS.filter((d) => d.route === routeId).sort((a, b) => Number(b.hero) - Number(a.hero)));
+}
+const bundled = (xs: import('../data/drivePhotos.generated').DrivePhoto[]): GalleryPhoto[] => xs.map((d) => ({
     key: `drive:${d.file}`, uri: '', asset: d.image, caption: d.caption, link: d.page,
     credit: `Photo: ${d.author} · ${d.licence}${d.resized ? ' · resized' : ''} · Wikimedia Commons`, short: `© ${d.author} · ${d.licence}`,
-  }));
-}
+}));
 
-/** The photo a place leads with, from the app's own reviewed, credited ones: known at once, without the network. */
-export const leadPhoto = (p: Place): GalleryPhoto | null => (p.id.startsWith('scenic:') ? drivePhotos(p.id)[0] : curatedPhoto(p) ?? catalogueGallery(p)[0]) ?? null;
+/** The photo a place leads with, from the app's own reviewed, credited ones: known at once, and shipped in the app where it can be. */
+export function leadPhoto(p: Place): GalleryPhoto | null {
+  if (p.id.startsWith('scenic:')) return drivePhotos(p.id)[0] ?? null;
+  const { FEED_PHOTOS } = require('../data/feedPhotos.generated') as typeof import('../data/feedPhotos.generated');
+  return bundled(FEED_PHOTOS.filter((d) => d.route === p.id))[0] ?? curatedPhoto(p) ?? catalogueGallery(p)[0] ?? null;
+}
 
 export async function placeGallery(p: Place): Promise<GalleryPhoto[]> {
   // a contribution saved against any record folded into this card still belongs to it

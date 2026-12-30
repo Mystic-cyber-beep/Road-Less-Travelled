@@ -10,20 +10,16 @@ import { FeedRoad } from '../services/feedRoads';
 import { placeParam } from '../services/placeGallery';
 import { ON_PHOTO, fmtKm, useTheme } from '../theme';
 import { FeedLocationPicker, FeedSearch } from './FeedLocation';
-import { pictureOf } from './FeedPhoto';
+import { photoState, pictureOf } from './FeedPhoto';
 import { openTips, postMenu, postPlace, takeMeThere } from './FeedPost';
 import { Sheet } from './PinButton';
-import { Button, IconName, ListItem, Row, T } from './ui';
+import { Avatar, Button, IconName, ListItem, Row, T } from './ui';
 
-/** Someone's initial in a circle. To be swapped for the shared Avatar (<Avatar mine name color size />) once it is in. */
-const INITIAL_COLORS = ['#FFC24A', '#7CD3C4', '#FF9A76', '#BFD98A'];
-export function Initials({ name, size = 46 }: { name: string; size?: number }) {
-  const n = personOf(name);
-  return (
-    <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: INITIAL_COLORS[n.length % 4], alignItems: 'center', justifyContent: 'center' }}>
-      <T cap={1} color={ON_PHOTO.ink} style={{ fontFamily: 'Barlow_700Bold', fontSize: size * 0.42, lineHeight: size * 0.52 }}>{n.slice(0, 1).toUpperCase()}</T>
-    </View>
-  );
+/** Who posted: your own chosen picture, or somebody else's initial on one of four sunny colours. */
+const FACE = ['#FFC24A', '#7CD3C4', '#FF9A76', '#BFD98A'];
+export function Face({ post, size = 46 }: { post: C.FeedPost; size?: number }) {
+  const n = personOf(post.authorName);
+  return <Avatar mine={post.mine} name={n} color={FACE[n.length % 4]} size={size} />;
 }
 
 /** What kind of outing this is, how long, and where: "Scenic drive, 24 km" and "Fleurieu Peninsula, South Australia". */
@@ -43,7 +39,7 @@ export function PostActions({ post, pinned, mapOpen, on }: { post: C.FeedPost; p
   const own = fontScale > 1.25 && width < 480, name = splitName(post.place.name)[0], side = width < 380 ? 52 : 58;
   const square = (icon: IconName, a11y: string, go: () => void, bg = '#FFFFFF', ink: string = ON_PHOTO.ink, selected?: boolean) => (
     <Pressable key={icon} onPress={go} accessibilityRole="button" accessibilityLabel={a11y} accessibilityState={{ selected: !!selected }}
-      style={({ pressed }) => [{ width: side, height: 60, borderRadius: 18, backgroundColor: bg, alignItems: 'center', justifyContent: 'center' }, own && { flex: 1 }, pressed && { transform: [{ scale: 0.92 }] }]}>
+      style={({ pressed }) => [{ width: side, height: 60, borderRadius: 18, backgroundColor: bg, alignItems: 'center', justifyContent: 'center' }, own && { flex: 1 }, bg === ON_PHOTO.ink && { borderWidth: 1.5, borderColor: ON_PHOTO.edge }, pressed && { transform: [{ scale: 0.92 }] }]}>
       <Ionicons name={icon} size={25} color={ink} />
     </Pressable>
   );
@@ -63,7 +59,7 @@ export function PostActions({ post, pinned, mapOpen, on }: { post: C.FeedPost; p
 /** The three dots: everything that isn't needed on the photo itself. */
 export function PostSheet({ post, who, onClose }: { post: C.FeedPost | null; who: C.AccountId; onClose: () => void }) {
   if (!post) return null;
-  const pic = pictureOf(post);
+  const pic = pictureOf(photoState.get(post.id) === 'shown' ? post : { ...post, photo: undefined });
   const then = (go: () => void) => () => { onClose(); go(); };
   return (
     <Sheet visible onClose={onClose} title={post.place.name} subtitle={`${post.mine ? 'You' : personOf(post.authorName)}, ${post.month}`}>

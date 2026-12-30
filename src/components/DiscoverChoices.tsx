@@ -7,7 +7,7 @@ import { LonLat, haversine } from '../core/geo';
 import { Place, PlaceKind } from '../core/places';
 import { asPlace, searchCatalogue } from '../services/catalogue';
 import { scenicPlaces } from '../services/outings';
-import { hasKnownPhoto } from '../services/placeGallery';
+import { leadPhoto } from '../services/placeGallery';
 import { useWanderer } from '../services/wanderer';
 import { radius, useTheme } from '../theme';
 import { PlacePhoto } from './PlacePhoto';
@@ -34,7 +34,7 @@ export function DiscoverChoices({ origin, open, onOpen, onSave }: { origin: LonL
   const h = Math.round(Math.min(190, Math.max(126, (height - clear - 330) / 3)));
   const at = origin ? `${origin[0].toFixed(1)},${origin[1].toFixed(1)}` : '';
   const pics = useMemo(() => {
-    const drives = scenicPlaces().filter((p) => hasKnownPhoto(p));
+    const drives = scenicPlaces().filter((p) => !!leadPhoto(p));
     if (origin) drives.sort((a, b) => haversine(origin, a.lonlat) - haversine(origin, b.lonlat));
     return [picture(['waterfall', 'lookout', 'reserve'], origin), drives[0] ?? null, picture(['beach', 'garden', 'heritage'], origin)];
   // eslint-disable-next-line react-hooks/exhaustive-deps

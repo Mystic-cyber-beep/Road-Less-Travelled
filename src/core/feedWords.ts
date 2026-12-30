@@ -3,7 +3,7 @@ import { LonLat } from './geo';
 
 /** The few words a post shows in the Feed, and the shape of its road on a photo. No screens in here, so it can all be tested. */
 
-/** The story without the "Test post:" label it is stored with: the "Made up" tag beside the name says that. */
+/** The story without the "Test post:" label it is stored with: the line under the photo says the person is made up. */
 export const storyOf = (caption: string) => {
   const s = caption.replace(/^Test post(?: \([^)]*\))?:\s*/i, '');
   return s.charAt(0).toUpperCase() + s.slice(1);
