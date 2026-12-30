@@ -21,6 +21,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import * as Haptics from 'expo-haptics';
 import { curatedPhoto, hasKnownPhoto, placeParam } from '../../services/placeGallery';
 import { asPlace, searchCatalogue } from '../../services/catalogue';
+import { useWanderer } from '../../services/wanderer';
 import { AdventureHome } from '../../components/AdventureHome';
 import { suitability } from '../../core/quality';
 import { isRecommendable } from '../../services/recommend';
@@ -632,7 +633,7 @@ function PanelView({ panel, setPanel, destination, wander, onSurprise, onExplore
             </Row>
             {close}
           </Row>
-          <ScrollView style={{ maxHeight: Math.max(130, winHeight - insets.top - clear - 260 - (roomForStart(winHeight, fontScale) ? 66 : 0)), flexGrow: 0 }} contentContainerStyle={{ gap: 12 }} showsVerticalScrollIndicator>
+          <ScrollView style={{ maxHeight: Math.max(130, winHeight - insets.top - clear - (fontScale > 1.3 ? 310 : 260) - (roomForStart(winHeight, fontScale) ? 66 : 0)), flexGrow: 0 }} contentContainerStyle={{ gap: 12 }} showsVerticalScrollIndicator>
           <PlacePhoto place={p} width={Math.min(winWidth, 560) - 64} height={150} onlyPhoto radius={14} />
           {p.related?.length ? <T variant="small" numberOfLines={2}>{`Also here: ${p.related.map((r) => r.name).join(', ')}`}</T> : null}
           {p.info.description ? <T variant="small" numberOfLines={3}>{p.info.description}</T> : null}
@@ -654,7 +655,7 @@ function PanelView({ panel, setPanel, destination, wander, onSurprise, onExplore
           </ScrollView>
           <Row>
             <PinButton source={{ kind: 'place', place: p }} kind="secondary" size="md" style={{ flex: 1 }} />
-            <Button title="Directions" icon="navigate" style={{ flex: 1.3 }} onPress={() => openGoogle(googleMapsUrl(p.lonlat, { navigate: true }))} />
+            <Button title="Directions" icon={fontScale > 1.3 ? undefined : 'navigate'} style={{ flex: 1.3 }} onPress={() => openGoogle(googleMapsUrl(p.lonlat, { navigate: true }))} />
           </Row>
         </View>
       );
@@ -794,7 +795,7 @@ function AdventureCard({ wander, zoomedOut, km, nearby, showDistance, autoLabel,
   }
   return (
     <View style={[{ backgroundColor: t.overlay, borderRadius: 26, paddingHorizontal: 18, paddingTop: 14, paddingBottom: 12, gap: 12, borderWidth: 1, borderColor: t.border }, cardShadow(t)]}>
-      <Pressable onPress={onToggleSmall} hitSlop={12} accessibilityLabel="Make the card smaller" style={{ position: 'absolute', right: 12, top: 10, padding: 6, zIndex: 2 }}>
+      <Pressable onPress={onToggleSmall} hitSlop={12} accessibilityRole="button" accessibilityLabel="Make the card smaller" style={{ position: 'absolute', right: 12, top: 10, padding: 6, zIndex: 2 }}>
         <Ionicons name="chevron-down" size={22} color={t.muted} />
       </Pressable>
       <View style={{ gap: 3, paddingRight: 30 }}>
@@ -851,7 +852,7 @@ function AdventureCard({ wander, zoomedOut, km, nearby, showDistance, autoLabel,
 
 function greeting(): string {
   const h = new Date().getHours();
-  return h < 5 ? 'Night owl' : h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening';
+  return h < 5 ? 'Hello' : h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening';
 }
 
 /** Parked, not recording: a warm, photo-led welcome with one real nearby idea. Collapsible; never blocks the map. */
@@ -860,19 +861,20 @@ function WelcomeCard({ km, featured, showDistance, week, autoLabel, autoOn, auto
   surpriseLoading: boolean; onStart: () => void; onSurprise: () => void; onPlace: (p: Place) => void; onToggleSmall: () => void; onWander: () => void;
 }) {
   const t = useTheme();
-  const { width } = useWindowDimensions();
+  const { width, fontScale } = useWindowDimensions();
+  const wanderer = useWanderer(); // the planner is part of Wanderer; without it, Discover has the free ways to find somewhere
   const w = Math.min(width, 560) - 24 - 28;
   const facts = week ? lifeFacts(week).slice(0, 2) : [];
   return (
     <View style={[{ backgroundColor: t.overlay, borderRadius: 24, padding: 10, gap: 10, borderWidth: 1, borderColor: t.border }, cardShadow(t)]}>
       <View style={{ borderRadius: 18, overflow: 'hidden', backgroundColor: t.header }}>
-        {featured ? <PlacePhoto place={featured} width={w + 8} height={170} onPress={() => onPlace(featured)} /> : <View style={{ height: 120 }} />}
+        {featured ? <PlacePhoto place={featured} width={w + 8} height={170} onPress={() => onPlace(featured)} /> : <View style={{ height: 68 + Math.round(72 * Math.min(1.5, Math.max(1, fontScale))) }} />}
         <LinearGradient pointerEvents="none" colors={['rgba(16,35,29,0.0)', 'rgba(16,35,29,0.55)', 'rgba(16,35,29,0.92)']} locations={[0, 0.45, 1]}
           style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 }} />
         <View pointerEvents="box-none" style={{ position: 'absolute', left: 14, right: 14, top: 12, flexDirection: 'row', alignItems: 'center', gap: 7 }}>
           <View style={{ width: 26, height: 26, borderRadius: 13, backgroundColor: 'rgba(16,35,29,0.7)', alignItems: 'center', justifyContent: 'center' }}><BrandMark size={16} color={BRAND.ivory} /></View>
-          <T variant="label" color={BRAND.ivory} style={{ fontSize: 11, flex: 1, textShadowColor: '#0008', textShadowRadius: 4 }}>{greeting()}</T>
-          <Pressable onPress={onToggleSmall} hitSlop={12} accessibilityLabel="Make the card smaller" style={{ width: 32, height: 32, borderRadius: 16, backgroundColor: 'rgba(16,35,29,0.7)', alignItems: 'center', justifyContent: 'center' }}>
+          <T variant="label" cap={1.3} numberOfLines={1} color={BRAND.ivory} style={{ fontSize: 11, flex: 1, textShadowColor: '#0008', textShadowRadius: 4 }}>{greeting()}</T>
+          <Pressable onPress={onToggleSmall} hitSlop={12} accessibilityRole="button" accessibilityLabel="Make the card smaller" style={{ width: 32, height: 32, borderRadius: 16, backgroundColor: 'rgba(16,35,29,0.7)', alignItems: 'center', justifyContent: 'center' }}>
             <Ionicons name="chevron-down" size={20} color={BRAND.ivory} />
           </Pressable>
         </View>
@@ -884,12 +886,12 @@ function WelcomeCard({ km, featured, showDistance, week, autoLabel, autoOn, auto
             <T style={{ color: BRAND.ivory, fontSize: 13.5, fontWeight: '700' }} numberOfLines={1}>
               {placeLabel(featured)}<T style={{ color: '#E8E2D4', fontSize: 13, fontWeight: '400' }}>{` · ${PLACE_KINDS[featured.kind].label}${showDistance ? ` · ${fmtKm(featured.distance)}` : ''}`}</T>
             </T>
-          ) : <T style={{ color: '#E8E2D4', fontSize: 13 }}>No places nearby yet: zoom in on an area or let the planner suggest one.</T>}
+          ) : <T cap={1.3} style={{ color: '#E8E2D4', fontSize: 13 }}>No places on the map here yet. Zoom in on an area, or tap Find an adventure.</T>}
         </Pressable>
       </View>
       {featured ? <T variant="small" numberOfLines={2} style={{ paddingHorizontal: 6, marginTop: -2 }}>{whyGo(featured)}</T> : null}
 
-      <Button title="Find an adventure" icon="arrow-forward" kind="cta" size="lg" onPress={() => router.push('/plan')} />
+      <Button title="Find an adventure" icon="arrow-forward" kind="cta" size="lg" onPress={() => (wanderer ? router.push('/plan') : router.navigate('/(tabs)/discoveries'))} />
       <Row gap={10}>
         <Button title="Just wander" icon="compass" kind="secondary" onPress={onWander} style={{ flex: 1 }} />
         <Button title="Start recording" icon="play" onPress={onStart} style={{ flex: 1 }} />
