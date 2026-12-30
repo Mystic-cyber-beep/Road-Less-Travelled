@@ -17,6 +17,8 @@ These places are **waiting for the lead to check, except those marked “In the 
 
 **Australian places team, 30 December (late).** National Parks SA, state tourism (southaustralia.com) and NSW National Parks pages opened from the build machine, so 40 Australian places were read in full and joined the app data. Still blocked: the Adelaide Hills, Mount Barker, Port Adelaide Enfield, Holdfast Bay and Mitcham councils, Walking SA, visitnsw.com, and the address NSW park closures load from (api-prd.nswparks.cloud). Wikidata and Commons answered 429 at the first request and were left alone, so no new photo was looked at.
 
+**Morocco and Egypt, 30 December (night).** The official pages opened, and 21 places joined the app's data: 10 in and around Marrakech and 11 in Cairo. Their tables below show only what was staged before; the three from each that went in are marked. Still waiting: 8 for Morocco (1 more rejected) and 8 for Egypt. Two are close: the **Grand Egyptian Museum** and **Al-Azhar Park** need only their own official pages (`gem.eg`, `cairo.gov.eg`), which could not be opened from here. New in the queue: MACAAL, Cactus Thiemann, Jardin des Arts, Agdal Gardens, Baron Empain Palace, Gayer-Anderson Museum and Dahshur, each with what is missing in its record.
+
 ## South Australia gaps
 
 7 in the app data, 0 ready to check, 34 need more, 0 rejected. Places that went straight into the app data (never staged) are listed in CURATION.md.
@@ -112,9 +114,9 @@ These places are **waiting for the lead to check, except those marked “In the 
 
 | Place | Status | Way in | Why this status |
 | --- | --- | --- | --- |
-| Jardin Majorelle | Ready to check | Rue Yves Saint Laurent, Guéliz, Marrakech | Operator and regional tourism agree on the place, address and public entry; two open map records agree within 15 m. |
-| Menara Gardens | Needs more | Reached by Avenue de la Ménara; exact public gate not settled | The entrance needs a map pin: one guide says the northern gate, another the corner of Avenue Bab Jdid. Opening hours conflict, even on the tourism office’s own pages. |
-| Cyber Parc Arsat Moulay Abdeslam | Needs more | Off Avenue Mohammed V; gate not settled | Only one precise map point. No official page could be read for hours or the entrance. |
+| Jardin Majorelle | **In the app** | Rue Yves Saint Laurent, Guéliz, Marrakech | Operator and regional tourism agree on the place, address and public entry; two open map records agree within 15 m. |
+| Menara Gardens | **In the app** | Reached by Avenue de la Ménara; exact public gate not settled | The entrance needs a map pin: one guide says the northern gate, another the corner of Avenue Bab Jdid. Opening hours conflict, even on the tourism office’s own pages. |
+| Cyber Parc Arsat Moulay Abdeslam | **In the app** | Off Avenue Mohammed V; gate not settled | Only one precise map point. No official page could be read for hours or the entrance. |
 | Le Jardin Secret | Needs more | 121 Rue Mouassine, in the medina: walk in, no cars | No open map record found: the only coordinates (about 31.6309, -7.9900) come from commercial travel guides. |
 | Jemaa el-Fna | Needs more | Open square: arrive on foot | No source confirms what is open to walkers today after the rebuilding works. |
 | Jardin Bio-Aromatique d’Ourika | Needs more | About km 34 on the Ourika road, Tnine Ourika | No map point found. Hours, price and seasonal closing not confirmed by the operator. |
@@ -128,9 +130,9 @@ These places are **waiting for the lead to check, except those marked “In the 
 | Place | Status | Way in | Why this status |
 | --- | --- | --- | --- |
 | Grand Egyptian Museum | Ready to check | El Remayah Square, Cairo–Alexandria Desert Road, Giza | Operator and the State Information Service agree on public entry and booking; map records agree. |
-| Egyptian Museum, Tahrir Square | Ready to check | North side of Tahrir Square, downtown Cairo | Ministry page and a 2026 guide agree it is open; two map records agree within 30 m. |
-| Coptic Museum | Ready to check | 3 Mar Girgis Street, Old Cairo | Ministry and the Coptic Church agree on the address; three map records agree within 40 m. |
-| Manial Palace Museum | Ready to check | 1 El Saray Street, Manial, Rhoda Island | Ministry, a Cairo guide and a ticket seller agree on address and hours; two map records agree within 55 m (they may share an origin). |
+| Egyptian Museum, Tahrir Square | **In the app** | North side of Tahrir Square, downtown Cairo | Ministry page and a 2026 guide agree it is open; two map records agree within 30 m. |
+| Coptic Museum | **In the app** | 3 Mar Girgis Street, Old Cairo | Ministry and the Coptic Church agree on the address; three map records agree within 40 m. |
+| Manial Palace Museum | **In the app** | 1 El Saray Street, Manial, Rhoda Island | Ministry, a Cairo guide and a ticket seller agree on address and hours; two map records agree within 55 m (they may share an origin). |
 | Al-Azhar Park | Ready to check | Salah Salem Street, El-Darb El-Ahmar | The governorate and the park agree on hours and public entry; a second map record agrees within 20 m. |
 | Cairo Citadel | Needs more | From Salah Salem Street; gate not settled | The visitor gate is not confirmed, and the pin sits in the middle of a walled hill. |
 | Saqqara | Needs more | Ticket entrance near the Imhotep Museum: no map point | The pin is the Step Pyramid, not the ticket office. Drivers need the entrance. |
@@ -150,8 +152,8 @@ Settled, waiting for the lead to fix:
 - **Adelaide Hills:** The Cedars (one more map record) and Mount George (car park pin) are closest. Neither Laratinga nor Mount Barker Summit has a usable photo yet. Beerenberg only needs an open map point; Stirling Market and the Mount Barker market need one too.
 - **New South Wales:** our picks are mostly waterfalls, lookouts and national parks. Barrenjoey, West Head, Mount Annan and Carriageworks help around Sydney, but there is no plant-based café or op shop there yet, and nothing in the far west.
 - **Nantucket:** only one place is ready. The conservation walks need car park pins, which the Nantucket Conservation Foundation and Land Bank maps should give.
-- **Marrakech:** only one place is ready, and it is ticketed. No free place has a settled entrance.
-- **Cairo:** the best covered, but the pyramids must wait for a pin on the new visitor centre: a pin on the pyramids leads to the closed gate.
+- **Marrakech:** covered in and near the city since tonight. Ouzoud Falls and the Ourika garden still need a car park.
+- **Cairo:** well covered, but the pyramids must wait for a pin on the new visitor centre: a pin on the pyramids leads to the closed gate.
 
 ## Official sites that would settle the most
 

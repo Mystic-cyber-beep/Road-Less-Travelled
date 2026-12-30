@@ -23,8 +23,8 @@
    "id": "hr-bacvice-promenade",
    "name": "Bačvice, Ovčice and Firule waterfront",
    "kind": "beach",
-   "status": "needs-more",
-   "existing": "osm:r17866197",
+   "status": "ready",
+   "existing": "pick:bacvice",
    "location": {
     "status": "confirmed",
     "lonlat": [
@@ -63,6 +63,13 @@
     "text": "On foot from the harbour, just east of the ferry port",
     "sources": [
      {
+      "publisher": "Split tourist board",
+      "url": "https://visitsplit.com/en/1222/beaches",
+      "kind": "official",
+      "read": "page",
+      "date": "2026-12-30"
+     },
+     {
       "publisher": "Tourist Board of Split",
       "url": "https://visitsplit.com/en/2457/swimming-in-split-top-5-beaches",
       "kind": "official",
@@ -82,6 +89,20 @@
    "publicAccess": "confirmed",
    "restriction": null,
    "facts": [
+    {
+     "topic": "official page",
+     "text": "On foot from the harbour, or carry on along the promenade east to Firule. The official page gives no lifeguard times or parking. Local news reports building work here from early 2027: check first.",
+     "status": "confirmed",
+     "sources": [
+      {
+       "publisher": "Split tourist board",
+       "url": "https://visitsplit.com/en/1222/beaches",
+       "kind": "official",
+       "read": "page",
+       "date": "2026-12-30"
+      }
+     ]
+    },
     {
      "topic": "access",
      "text": "Public sandy city beaches side by side; Firule and Ovčice are already in the app as osm:w142955242 and osm:w142955252",
@@ -161,10 +182,11 @@
     "licenceRead": "second-wave research pack; file page not re-read",
     "looked": false
    },
-   "photoNote": "Not looked at. Author and licence come from the research pack: re-read the file page.",
+   "photoNote": "Not added: Wikimedia Commons answered “too many requests”, so nobody has looked at it yet.",
    "reasons": [
-    "Building work is planned from early 2027, and no source says what stays open. Everything else holds up."
-   ]
+    "In the app: official page opened and read on 30 December 2026. The older notes below it came from search summaries."
+   ],
+   "why": "Split’s sandy town beach, close to the harbour, with a promenade running east."
   },
   {
    "id": "hr-znjan",
@@ -301,7 +323,7 @@
    "kind": "heritage",
    "appKind": "market",
    "status": "ready",
-   "existing": "osm:w88369121",
+   "existing": "pick:split-pazar",
    "location": {
     "status": "confirmed",
     "lonlat": [
@@ -352,6 +374,13 @@
     "text": "Beside the Silver Gate, on the east side of Diocletian's Palace: arrive on foot",
     "sources": [
      {
+      "publisher": "Split tourist board",
+      "url": "https://visitsplit.com/en/517/pazar",
+      "kind": "official",
+      "read": "page",
+      "date": "2026-12-30"
+     },
+     {
       "publisher": "Tourist Board of Split",
       "url": "https://visitsplit.com/en/1438/feel-and-taste-split",
       "kind": "official",
@@ -372,6 +401,20 @@
    "restriction": null,
    "why": "The city’s daily fruit, vegetable and flower market, under the palace walls.",
    "facts": [
+    {
+     "topic": "official page",
+     "text": "On foot, by the palace’s east wall and the church of St Dominic. The official page gives no opening days or hours: check first.",
+     "status": "confirmed",
+     "sources": [
+      {
+       "publisher": "Split tourist board",
+       "url": "https://visitsplit.com/en/517/pazar",
+       "kind": "official",
+       "read": "page",
+       "date": "2026-12-30"
+      }
+     ]
+    },
     {
      "topic": "access",
      "text": "Public market, free to browse; go in the morning",
@@ -416,9 +459,9 @@
     "licenceRead": "second-wave research pack; file page not re-read",
     "looked": false
    },
-   "photoNote": "Not looked at. The pack says the file our record uses now (Pazar (54592).jpg) could not be opened: check it and replace it with this one if so.",
+   "photoNote": "Not added: Wikimedia Commons answered “too many requests”, so nobody has looked at it yet.",
    "reasons": [
-    "The tourist board confirms a public market, and the map points agree within 70 m. The operator’s page (trznicesplit.com) did not come up in searches: show no hours until it is read."
+    "In the app: official page opened and read on 30 December 2026. The older notes below it came from search summaries."
    ]
   },
   {
@@ -427,7 +470,7 @@
    "kind": "heritage",
    "appKind": "market",
    "status": "ready",
-   "existing": "osm:w122773766",
+   "existing": "pick:split-ribarnica",
    "location": {
     "status": "confirmed",
     "lonlat": [
@@ -466,6 +509,13 @@
     "text": "Obrov 5, in the pedestrian centre by Marmontova Street: arrive on foot",
     "sources": [
      {
+      "publisher": "Split tourist board",
+      "url": "https://visitsplit.com/en/516/the-fish-market",
+      "kind": "official",
+      "read": "page",
+      "date": "2026-12-30"
+     },
+     {
       "publisher": "Tourist Board of Split",
       "url": "https://visitsplit.com/en/1438/feel-and-taste-split",
       "kind": "official",
@@ -486,6 +536,20 @@
    "restriction": null,
    "why": "A small Art Nouveau market hall, still where locals buy the morning’s catch.",
    "facts": [
+    {
+     "topic": "official page",
+     "text": "On foot. The official page gives no opening days or hours: check first.",
+     "status": "confirmed",
+     "sources": [
+      {
+       "publisher": "Split tourist board",
+       "url": "https://visitsplit.com/en/516/the-fish-market",
+       "kind": "official",
+       "read": "page",
+       "date": "2026-12-30"
+      }
+     ]
+    },
     {
      "topic": "access",
      "text": "Working public fish market, more than 120 years old; free to look around, best in the morning",
@@ -551,9 +615,9 @@
     "licenceRead": "second-wave research pack; file page not re-read",
     "looked": false
    },
-   "photoNote": "Not looked at. Author and licence come from the research pack: re-read the file page.",
+   "photoNote": "Not added: Wikimedia Commons answered “too many requests”, so nobody has looked at it yet.",
    "reasons": [
-    "The tourist board and guides agree on public entry and the address; map points agree within 11 m. The operator’s page (trznicesplit.com) did not come up in searches: show no Sunday hours until it is read."
+    "In the app: official page opened and read on 30 December 2026. The older notes below it came from search summaries."
    ]
   },
   {
@@ -561,7 +625,7 @@
    "name": "Veliki slap, Plitvice Lakes (Programme A)",
    "kind": "waterfall",
    "status": "ready",
-   "existing": "osm:n1364851115",
+   "existing": "pick:veliki-slap",
    "seeAlso": [
     "osm:r10047860",
     "pick:plitvice-lakes"
@@ -605,6 +669,13 @@
     "sources": [
      {
       "publisher": "Plitvice Lakes National Park",
+      "url": "https://np-plitvicka-jezera.hr/en/plan-your-visit/istrazite-jezera/activities/lake-tour-programmes/",
+      "kind": "official",
+      "read": "page",
+      "date": "2026-12-30"
+     },
+     {
+      "publisher": "Plitvice Lakes National Park",
       "url": "https://np-plitvicka-jezera.hr/en/plan-your-visit/istrazite-jezera/how-to-get-here/",
       "kind": "official",
       "read": "page",
@@ -627,6 +698,20 @@
    "restriction": null,
    "why": "Often called Croatia’s highest waterfall, a short way in from the northern gate and on the part of the lakes that opens in winter.",
    "facts": [
+    {
+     "topic": "official page",
+     "text": "Inside the national park, from Entrance 1, with a ticket. Programme A from there passes it: a 3.5 km circle, 2 to 3 hours. Winter hours (December 2026): entrances 8 am to 3 pm, last tickets 1 pm. Parking is paid.",
+     "status": "confirmed",
+     "sources": [
+      {
+       "publisher": "Plitvice Lakes National Park",
+       "url": "https://np-plitvicka-jezera.hr/en/plan-your-visit/istrazite-jezera/activities/lake-tour-programmes/",
+       "kind": "official",
+       "read": "page",
+       "date": "2026-12-30"
+      }
+     ]
+    },
     {
      "topic": "entrance",
      "text": "The park gives Entrance 1 as 44°54'17.9\"N 15°36'40.3\"E. Visitor parking is paid on leaving",
@@ -734,9 +819,9 @@
     "licenceRead": "second-wave research pack; file page not re-read",
     "looked": false
    },
-   "photoNote": "Not looked at. Also check whether the national park asks for permission for commercial pictures.",
+   "photoNote": "Not added: Wikimedia Commons answered “too many requests”, so nobody has looked at it yet.",
    "reasons": [
-    "The park gives the entrance position, parking and winter status itself; two map records of the waterfall agree within 80 m. The arrival pin must be Entrance 1, never the waterfall."
+    "In the app: official page opened and read on 30 December 2026. The older notes below it came from search summaries."
    ]
   },
   {
@@ -963,6 +1048,308 @@
    "photoNote": "Not looked at. Author and licence come from the research pack: re-read the file page.",
    "reasons": [
     "Only one map record, no opening season, and a road with a rockfall history."
+   ]
+  },
+  {
+   "id": "hr-kasjuni",
+   "name": "Kašjuni",
+   "kind": "beach",
+   "status": "needs-more",
+   "existing": "osm:w84529150",
+   "location": {
+    "status": "unconfirmed",
+    "lonlat": [
+     16.3997,
+     43.5065
+    ],
+    "records": [
+     {
+      "source": "OpenStreetMap",
+      "url": "https://www.openstreetmap.org/way/84529150",
+      "licence": "ODbL",
+      "lonlat": [
+       16.3997,
+       43.5065
+      ],
+      "read": "our-catalogue",
+      "date": "2026-12-30"
+     }
+    ]
+   },
+   "arrival": {
+    "status": "unconfirmed",
+    "text": "Below the western end of Marjan; parking and the road rules are not on the page",
+    "sources": [
+     {
+      "publisher": "Split tourist board",
+      "url": "https://visitsplit.com/en/1222/beaches",
+      "kind": "official",
+      "read": "page",
+      "date": "2026-12-30"
+     }
+    ],
+    "pin": null
+   },
+   "publicAccess": "confirmed",
+   "restriction": null,
+   "why": "A pebble beach under Marjan, away from the town.",
+   "facts": [
+    {
+     "topic": "facilities",
+     "text": "Café and changing cabins. A dog beach and a marked naturist section next to it",
+     "status": "confirmed",
+     "sources": [
+      {
+       "publisher": "Split tourist board",
+       "url": "https://visitsplit.com/en/1222/beaches",
+       "kind": "official",
+       "read": "page",
+       "date": "2026-12-30"
+      }
+     ]
+    }
+   ],
+   "photo": null,
+   "photoNote": "Not looked for: Wikimedia Commons answered “too many requests”.",
+   "reasons": [
+    "Needs a second map record, and how people reach it by car now."
+   ]
+  },
+  {
+   "id": "hr-sustipan",
+   "name": "Sustipan",
+   "kind": "lookout",
+   "status": "needs-more",
+   "location": {
+    "status": "unconfirmed",
+    "lonlat": [
+     16.425,
+     43.5011
+    ],
+    "records": [
+     {
+      "source": "Wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Sustipan",
+      "licence": "CC BY-SA 4.0",
+      "lonlat": [
+       16.425,
+       43.5011
+      ],
+      "read": "search-summary",
+      "date": "2026-12-30"
+     },
+     {
+      "source": "ClimbingAway",
+      "url": "https://climbingaway.fr/en/climbing-areas/sustipan",
+      "licence": "guide listing",
+      "lonlat": [
+       16.4242,
+       43.5008
+      ],
+      "read": "search-summary",
+      "date": "2026-12-30"
+     }
+    ]
+   },
+   "arrival": {
+    "status": "unconfirmed",
+    "text": "On foot along the harbour to its south-west cape",
+    "sources": [
+     {
+      "publisher": "Split tourist board",
+      "url": "https://visitsplit.com/en/507/sustipan",
+      "kind": "official",
+      "read": "page",
+      "date": "2026-12-30"
+     }
+    ],
+    "pin": null
+   },
+   "publicAccess": "confirmed",
+   "restriction": null,
+   "why": "A quiet park on the cliffs at the mouth of the harbour.",
+   "facts": [
+    {
+     "topic": "place",
+     "text": "Park with sea views and a small columned pavilion",
+     "status": "confirmed",
+     "sources": [
+      {
+       "publisher": "Split tourist board",
+       "url": "https://visitsplit.com/en/507/sustipan",
+       "kind": "official",
+       "read": "page",
+       "date": "2026-12-30"
+      }
+     ]
+    }
+   ],
+   "photo": null,
+   "photoNote": "Not looked for: Wikimedia Commons answered “too many requests”.",
+   "reasons": [
+    "The two positions agree, but both were only seen in search results: check one on the map first. Nearly ready."
+   ]
+  },
+  {
+   "id": "hr-klis",
+   "name": "Klis Fortress",
+   "kind": "heritage",
+   "status": "needs-more",
+   "location": {
+    "status": "unconfirmed",
+    "lonlat": [
+     16.5242,
+     43.56
+    ],
+    "records": [
+     {
+      "source": "Sygic",
+      "url": "https://travel.sygic.com/en/poi/klis-fortress-poi:8189",
+      "licence": "point of interest listing",
+      "lonlat": [
+       16.5242,
+       43.56
+      ],
+      "read": "search-summary",
+      "date": "2026-12-30"
+     }
+    ]
+   },
+   "arrival": {
+    "status": "unconfirmed",
+    "text": "About 15 km from Split; bus 34; free parking",
+    "sources": [
+     {
+      "publisher": "Split tourist board",
+      "url": "https://visitsplit.com/en/223/klis",
+      "kind": "official",
+      "read": "page",
+      "date": "2026-12-30"
+     }
+    ],
+    "pin": null
+   },
+   "publicAccess": "confirmed",
+   "restriction": null,
+   "why": "A long narrow fortress on a crag guarding the pass above Split.",
+   "facts": [
+    {
+     "topic": "time",
+     "text": "Allow 60 to 90 minutes. Free parking. Bus 34 from Split",
+     "status": "confirmed",
+     "sources": [
+      {
+       "publisher": "Split tourist board",
+       "url": "https://visitsplit.com/en/223/klis",
+       "kind": "official",
+       "read": "page",
+       "date": "2026-12-30"
+      }
+     ]
+    }
+   ],
+   "photo": null,
+   "photoNote": "Not looked for: Wikimedia Commons answered “too many requests”.",
+   "reasons": [
+    "Opening hours and price are not on the page (guides disagree), and the fortress’s own site was not opened. Second map record needed."
+   ]
+  },
+  {
+   "id": "hr-salona",
+   "name": "Salona",
+   "kind": "heritage",
+   "status": "needs-more",
+   "location": {
+    "status": "unconfirmed",
+    "lonlat": null,
+    "records": []
+   },
+   "arrival": {
+    "status": "unconfirmed",
+    "text": "Solin, bus 37; the visitor entrance is not settled",
+    "sources": [
+     {
+      "publisher": "Split tourist board",
+      "url": "https://visitsplit.com/en/520/salona",
+      "kind": "official",
+      "read": "page",
+      "date": "2026-12-30"
+     }
+    ],
+    "pin": null
+   },
+   "publicAccess": "confirmed",
+   "restriction": null,
+   "why": "The ruins of the Roman capital of Dalmatia: amphitheatre, walls and early churches.",
+   "facts": [
+    {
+     "topic": "place",
+     "text": "The largest archaeological park in Croatia, in Solin",
+     "status": "confirmed",
+     "sources": [
+      {
+       "publisher": "Split tourist board",
+       "url": "https://visitsplit.com/en/520/salona",
+       "kind": "official",
+       "read": "page",
+       "date": "2026-12-30"
+      }
+     ]
+    }
+   ],
+   "photo": null,
+   "photoNote": "Not looked for: Wikimedia Commons answered “too many requests”.",
+   "reasons": [
+    "No opening hours or price on the page, and no agreed position for the entrance."
+   ]
+  },
+  {
+   "id": "hr-trogir",
+   "name": "Trogir old town",
+   "kind": "heritage",
+   "status": "needs-more",
+   "location": {
+    "status": "unconfirmed",
+    "lonlat": null,
+    "records": []
+   },
+   "arrival": {
+    "status": "unconfirmed",
+    "text": "Bus 37 from Split; car parks are not on the page",
+    "sources": [
+     {
+      "publisher": "Split tourist board",
+      "url": "https://visitsplit.com/en/222/trogir",
+      "kind": "official",
+      "read": "page",
+      "date": "2026-12-30"
+     }
+    ],
+    "pin": null
+   },
+   "publicAccess": "confirmed",
+   "restriction": null,
+   "why": "A stone town on its own small island, on the World Heritage List.",
+   "facts": [
+    {
+     "topic": "place",
+     "text": "World Heritage town, reached by bus 37",
+     "status": "confirmed",
+     "sources": [
+      {
+       "publisher": "Split tourist board",
+       "url": "https://visitsplit.com/en/222/trogir",
+       "kind": "official",
+       "read": "page",
+       "date": "2026-12-30"
+      }
+     ]
+    }
+   ],
+   "photo": null,
+   "photoNote": "Not looked for: Wikimedia Commons answered “too many requests”.",
+   "reasons": [
+    "No position or parking on the page, and no second map record yet."
    ]
   }
  ]

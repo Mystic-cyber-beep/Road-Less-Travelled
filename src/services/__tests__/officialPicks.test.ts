@@ -1,7 +1,7 @@
 import { samePlace } from '../../core/canonical';
 import { haversine } from '../../core/geo';
 import { placeNotes } from '../../core/places';
-import { asPlace, catalogue, catalogueEntryFor, visitNote } from '../catalogue';
+import { asPlace, catalogue, catalogueEntryFor, inSeason, visitNote } from '../catalogue';
 import { gemsNear } from '../gemFinder';
 import { verdictFor } from '../recommend';
 
@@ -13,7 +13,7 @@ test('places read on their official page carry their visiting details', () => {
   for (const p of list) {
     expect(p.evidence.pick!.page).toMatch(/^https:\/\//);
     expect(visitNote(p)).toBeTruthy();
-    expect({ id: p.id, v: verdictFor(asPlace(p)) }).toEqual({ id: p.id, v: 'verified' });
+    expect({ id: p.id, v: verdictFor(asPlace(p)) }).toEqual({ id: p.id, v: inSeason(p) ? 'verified' : 'unverified' });
   }
 });
 
@@ -68,4 +68,28 @@ test.each(starts)('an hour from %s has at least one place checked on their offic
   const pages = gems.filter((g) => catalogueEntryFor(g.place)?.evidence.pick?.page);
   expect(pages.length).toBeGreaterThanOrEqual(1);
   for (const g of pages) { expect(g.fit.totalMin).toBeLessThanOrEqual(60); expect(g.access).toBeTruthy(); }
+});
+
+test('a viewpoint on a road shut for the winter is not suggested until it opens', () => {
+  const e = catalogueEntryFor({ id: 'pick:flydalsjuvet' })!;
+  expect(inSeason(e, new Date(2027, 0, 10))).toBe(false);
+  expect(inSeason(e, new Date(2027, 5, 17))).toBe(true);
+  expect(inSeason(e, new Date(2027, 10, 18))).toBe(false);
+  expect(inSeason(catalogueEntryFor({ id: 'pick:stegastein' }), new Date(2027, 0, 10))).toBe(true); // open all year
+  expect(inSeason({ evidence: { pick: { open: { from: '11-01', to: '03-31' } } } } as any, new Date(2027, 0, 10))).toBe(true); // over New Year
+});
+
+test('what an official page says about getting in reaches the place we already had', () => {
+  const beach = catalogueEntryFor({ id: 'pick:hauklandstranda' })!;
+  expect(beach.id).toBe('osm:r5596833'); // one card, not two
+  expect(visitNote(beach)).toMatch(/20 NOK an hour/);
+  expect(beach.arrival?.label).toMatch(/car park/);
+  for (const [pick, base] of [['bacvice', 'osm:r17866197'], ['diocletians-palace', 'osm:w124205148'], ['marjan-viewpoint', 'osm:n850150112'], ['veliki-slap', 'osm:n1364851115'], ['brunstranda', 'osm:n8402345777'], ['split-pazar', 'osm:w88369121'], ['split-ribarnica', 'osm:w122773766']])
+    expect({ pick, id: catalogueEntryFor({ id: `pick:${pick}` })!.id }).toEqual({ pick, id: base });
+});
+
+test('places in Morocco and Egypt say to check official travel advice', () => {
+  const list = checked().filter((p) => ['picks-morocco', 'picks-egypt'].includes(p.region));
+  expect(list.length).toBeGreaterThanOrEqual(20);
+  for (const p of list) expect(visitNote(p)).toMatch(/current travel advice for (Morocco|Egypt)\.$/);
 });

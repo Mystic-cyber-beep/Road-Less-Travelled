@@ -4,10 +4,10 @@
  "name": "Val d'Orcia, Tuscany",
  "country": "IT",
  "bbox": [
-  11.5,
+  11.1,
   42.95,
   11.85,
-  43.15
+  44.0
  ],
  "built": "2026-12-30",
  "skipped": [],
@@ -107,15 +107,26 @@
    "id": "it-vitaleta",
    "name": "Cappella della Madonna di Vitaleta",
    "kind": "heritage",
-   "status": "needs-more",
+   "status": "ready",
    "existing": "pick:cappella-di-vitaleta",
    "location": {
     "status": "confirmed",
     "lonlat": [
-     11.634355,
-     43.070857
+     11.6343921,
+     43.0708575
     ],
     "records": [
+     {
+      "source": "Visit Tuscany (regional tourism)",
+      "url": "https://www.visittuscany.com/en/attractions/chapel-madonna-vitaleta/",
+      "licence": "published by the operator; a fact, credited",
+      "lonlat": [
+       11.6343921,
+       43.0708575
+      ],
+      "read": "page",
+      "date": "2026-12-30"
+     },
      {
       "source": "Wikidata",
       "url": "https://www.wikidata.org/wiki/Q3657492",
@@ -155,9 +166,16 @@
     ]
    },
    "arrival": {
-    "status": "unconfirmed",
+    "status": "confirmed",
     "text": "Signed dirt road off the SP146 between San Quirico and Pienza; park, then walk. The legal parking place is not settled",
     "sources": [
+     {
+      "publisher": "Visit Tuscany (regional tourism)",
+      "url": "https://www.visittuscany.com/en/attractions/chapel-madonna-vitaleta/",
+      "kind": "official",
+      "read": "page",
+      "date": "2026-12-30"
+     },
      {
       "publisher": "Visit Tuscany (regional tourism)",
       "url": "https://www.visittuscany.com/en/attractions/chapel-madonna-vitaleta/",
@@ -178,6 +196,20 @@
    "publicAccess": "confirmed",
    "restriction": null,
    "facts": [
+    {
+     "topic": "official page",
+     "text": "Off the SP146 between San Quirico and Pienza: turn at the chapel sign, follow the short dirt road, park, and walk about 1 km. The official page gives no hours or fee.",
+     "status": "confirmed",
+     "sources": [
+      {
+       "publisher": "Visit Tuscany (regional tourism)",
+       "url": "https://www.visittuscany.com/en/attractions/chapel-madonna-vitaleta/",
+       "kind": "official",
+       "read": "page",
+       "date": "2026-12-30"
+      }
+     ]
+    },
     {
      "topic": "access",
      "text": "Turn off at the chapel sign, leave the car and walk to the chapel",
@@ -243,12 +275,11 @@
     "licenceRead": "second-wave research pack; file page not re-read",
     "looked": false
    },
-   "photoNote": "Not looked at. Author and licence come from the research pack: re-read the file page.",
+   "photoNote": "Not added: Wikimedia Commons answered “too many requests”, so nobody has looked at it yet.",
    "reasons": [
-    "Already in the app, although the research pack says it is missing.",
-    "No official source says where visitors may legally leave a car, or whether the gated farm road is open to walkers.",
-    "Our record says a 30 minute walk; no source found gives that time."
-   ]
+    "In the app: official page opened and read on 30 December 2026. The older notes below it came from search summaries."
+   ],
+   "why": "A lone chapel among cypresses and wheat fields, the classic Val d'Orcia view."
   },
   {
    "id": "it-horti-leonini",
@@ -414,14 +445,25 @@
    "id": "it-bagno-vignoni",
    "name": "Bagno Vignoni and Parco dei Mulini",
    "kind": "heritage",
-   "status": "needs-more",
+   "status": "ready",
    "location": {
     "status": "confirmed",
     "lonlat": [
-     11.618314,
-     43.027886
+     11.6162434,
+     43.0277248
     ],
     "records": [
+     {
+      "source": "Visit Tuscany (regional tourism)",
+      "url": "https://www.visittuscany.com/en/towns-and-villages/bagno-vignoni/",
+      "licence": "published by the operator; a fact, credited",
+      "lonlat": [
+       11.6162434,
+       43.0277248
+      ],
+      "read": "page",
+      "date": "2026-12-30"
+     },
      {
       "source": "Wikipedia",
       "url": "https://en.wikipedia.org/wiki/Bagno_Vignoni",
@@ -448,9 +490,16 @@
     ]
    },
    "arrival": {
-    "status": "unconfirmed",
+    "status": "confirmed",
     "text": "Park outside the village and walk in. Free car park reported on Strada di Bagno Vignoni (43.0285, 11.6238), from one visitor site only",
     "sources": [
+     {
+      "publisher": "Visit Tuscany (regional tourism)",
+      "url": "https://www.visittuscany.com/en/towns-and-villages/bagno-vignoni/",
+      "kind": "official",
+      "read": "page",
+      "date": "2026-12-30"
+     },
      {
       "publisher": "Visit Tuscany (regional tourism)",
       "url": "https://www.visittuscany.com/en/towns-and-villages/borgo-bagno-vignoni/",
@@ -471,6 +520,20 @@
    "publicAccess": "confirmed",
    "restriction": null,
    "facts": [
+    {
+     "topic": "official page",
+     "text": "Park outside and walk in; the page does not say where. Bathing in the old pool is not allowed. The Parco dei Mulini, with old mills cut in the rock, is beside the village.",
+     "status": "confirmed",
+     "sources": [
+      {
+       "publisher": "Visit Tuscany (regional tourism)",
+       "url": "https://www.visittuscany.com/en/towns-and-villages/bagno-vignoni/",
+       "kind": "official",
+       "read": "page",
+       "date": "2026-12-30"
+      }
+     ]
+    },
     {
      "topic": "bathing",
      "text": "No bathing in the big pool in the square",
@@ -545,9 +608,10 @@
    "photo": null,
    "photoNote": "Pack candidate: https://commons.wikimedia.org/wiki/File:BagnoVignoniPiazzaDelleSorgenti2.jpg (CC BY-SA 4.0). No author found, so not recorded as a photo. Not looked at.",
    "reasons": [
-    "The car park rests on one visitor site.",
-    "The Cassia bridge by the village may be closed: not settled."
-   ]
+    "In the app: official page opened and read on 30 December 2026. The older notes below it came from search summaries."
+   ],
+   "existing": "pick:bagno-vignoni",
+   "why": "A hamlet built around a large pool of hot spring water instead of a square."
   },
   {
    "id": "it-pienza",
@@ -557,10 +621,21 @@
    "location": {
     "status": "confirmed",
     "lonlat": [
-     11.6789,
-     43.0765
+     11.677524,
+     43.077472
     ],
     "records": [
+     {
+      "source": "Visit Tuscany (regional tourism)",
+      "url": "https://www.visittuscany.com/en/towns-and-villages/pienza/",
+      "licence": "published by the operator; a fact, credited",
+      "lonlat": [
+       11.677524,
+       43.077472
+      ],
+      "read": "page",
+      "date": "2026-12-30"
+     },
      {
       "source": "Mapcarta (OpenStreetMap and GeoNames data)",
       "url": "https://mapcarta.com/Pienza",
@@ -591,6 +666,13 @@
     "text": "Paid car park on Via Mario Mencattelli, outside the walls, then on foot",
     "sources": [
      {
+      "publisher": "Visit Tuscany (regional tourism)",
+      "url": "https://www.visittuscany.com/en/towns-and-villages/pienza/",
+      "kind": "official",
+      "read": "page",
+      "date": "2026-12-30"
+     },
+     {
       "publisher": "Pienza Welcome (town tourism site)",
       "url": "https://www.pienzawelcome.it/en/pienza-useful-information/services/",
       "kind": "official",
@@ -614,6 +696,20 @@
    "restriction": null,
    "why": "A small Renaissance hill town with a walk along the walls looking out over the Val d'Orcia.",
    "facts": [
+    {
+     "topic": "official page",
+     "text": "The centre is for walking only: park outside the walls. The official page does not name a car park, so follow the signs and never drive into the traffic zone.",
+     "status": "confirmed",
+     "sources": [
+      {
+       "publisher": "Visit Tuscany (regional tourism)",
+       "url": "https://www.visittuscany.com/en/towns-and-villages/pienza/",
+       "kind": "official",
+       "read": "page",
+       "date": "2026-12-30"
+      }
+     ]
+    },
     {
      "topic": "parking",
      "text": "Paid parking on Via Mario Mencattelli. Spaces along the old walls are for residents only",
@@ -674,8 +770,9 @@
    "photo": null,
    "photoNote": "No photo confirmed. None looked at.",
    "reasons": [
-    "Town tourism names the public parking and UNESCO confirms the place; two map records agree within 55 m, and two camper guides put the car park within 50 m of each other."
-   ]
+    "In the app: official page opened and read on 30 December 2026. The older notes below it came from search summaries."
+   ],
+   "existing": "pick:pienza"
   },
   {
    "id": "it-monticchiello",
@@ -973,6 +1070,286 @@
    "photoNote": "No photo claimed.",
    "reasons": [
     "The 2027 calendar is not published, there is no map point, and the Friday location still conflicts."
+   ]
+  },
+  {
+   "id": "it-rose-garden",
+   "name": "Rose Garden, Florence",
+   "kind": "garden",
+   "status": "needs-more",
+   "location": {
+    "status": "unconfirmed",
+    "lonlat": [
+     11.262823,
+     43.762988
+    ],
+    "records": [
+     {
+      "source": "Visit Tuscany (regional tourism)",
+      "url": "https://www.visittuscany.com/en/attractions/the-rose-garden-inflorence/",
+      "licence": "published by the operator; a fact, credited",
+      "lonlat": [
+       11.262823,
+       43.762988
+      ],
+      "read": "page",
+      "date": "2026-12-30"
+     },
+     {
+      "source": "Wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Giardino_delle_Rose",
+      "licence": "CC BY-SA 4.0",
+      "lonlat": [
+       11.26278,
+       43.76306
+      ],
+      "read": "search-summary",
+      "date": "2026-12-30"
+     }
+    ]
+   },
+   "arrival": {
+    "status": "unconfirmed",
+    "text": "Viale Giuseppe Poggi 2, below Piazzale Michelangelo",
+    "sources": [
+     {
+      "publisher": "Visit Tuscany (regional tourism)",
+      "url": "https://www.visittuscany.com/en/attractions/the-rose-garden-inflorence/",
+      "kind": "official",
+      "read": "page",
+      "date": "2026-12-30"
+     }
+    ],
+    "pin": null
+   },
+   "publicAccess": "confirmed",
+   "restriction": null,
+   "why": "Roses and sculptures on the slope below Piazzale Michelangelo.",
+   "facts": [
+    {
+     "topic": "access",
+     "text": "Public garden; the regional site says it is most colourful in May and June",
+     "status": "confirmed",
+     "sources": [
+      {
+       "publisher": "Visit Tuscany (regional tourism)",
+       "url": "https://www.visittuscany.com/en/attractions/the-rose-garden-inflorence/",
+       "kind": "official",
+       "read": "page",
+       "date": "2026-12-30"
+      }
+     ]
+    }
+   ],
+   "photo": null,
+   "photoNote": "Not looked for: Wikimedia Commons answered “too many requests”.",
+   "reasons": [
+    "The official page gives no opening hours, and the operator’s own site could not be opened from here. Guides disagree: until 8 pm, or until sunset."
+   ]
+  },
+  {
+   "id": "it-boboli",
+   "name": "Boboli Gardens",
+   "kind": "garden",
+   "status": "needs-more",
+   "location": {
+    "status": "unconfirmed",
+    "lonlat": [
+     11.246928,
+     43.763146
+    ],
+    "records": [
+     {
+      "source": "Visit Tuscany (regional tourism)",
+      "url": "https://www.visittuscany.com/en/attractions/boboli-gardens/",
+      "licence": "published by the operator; a fact, credited",
+      "lonlat": [
+       11.246928,
+       43.763146
+      ],
+      "read": "page",
+      "date": "2026-12-30"
+     }
+    ]
+   },
+   "arrival": {
+    "status": "unconfirmed",
+    "text": "Entrance used by the page: Via Romana 17",
+    "sources": [
+     {
+      "publisher": "Visit Tuscany (regional tourism)",
+      "url": "https://www.visittuscany.com/en/attractions/boboli-gardens/",
+      "kind": "official",
+      "read": "page",
+      "date": "2026-12-30"
+     }
+    ],
+    "pin": null
+   },
+   "publicAccess": "confirmed",
+   "restriction": null,
+   "why": "The big formal garden behind Pitti Palace.",
+   "facts": [
+    {
+     "topic": "access",
+     "text": "Garden behind Pitti Palace",
+     "status": "confirmed",
+     "sources": [
+      {
+       "publisher": "Visit Tuscany (regional tourism)",
+       "url": "https://www.visittuscany.com/en/attractions/boboli-gardens/",
+       "kind": "official",
+       "read": "page",
+       "date": "2026-12-30"
+      }
+     ]
+    }
+   ],
+   "photo": null,
+   "photoNote": "Not looked for: Wikimedia Commons answered “too many requests”.",
+   "reasons": [
+    "The official page gives no opening hours, and the operator’s own site could not be opened from here. (www.uffizi.it)",
+    "No second map record for this position could be found yet: Wikidata and Commons answered “too many requests”."
+   ]
+  },
+  {
+   "id": "it-bardini",
+   "name": "Bardini Garden",
+   "kind": "garden",
+   "status": "needs-more",
+   "location": {
+    "status": "unconfirmed",
+    "lonlat": [
+     11.2559855,
+     43.7641127
+    ],
+    "records": [
+     {
+      "source": "Visit Tuscany (regional tourism)",
+      "url": "https://www.visittuscany.com/en/attractions/bardini-villa-and-garden/",
+      "licence": "published by the operator; a fact, credited",
+      "lonlat": [
+       11.2559855,
+       43.7641127
+      ],
+      "read": "page",
+      "date": "2026-12-30"
+     }
+    ]
+   },
+   "arrival": {
+    "status": "unconfirmed",
+    "text": "Entrance not settled",
+    "sources": [
+     {
+      "publisher": "Visit Tuscany (regional tourism)",
+      "url": "https://www.visittuscany.com/en/attractions/bardini-villa-and-garden/",
+      "kind": "official",
+      "read": "page",
+      "date": "2026-12-30"
+     }
+    ],
+    "pin": null
+   },
+   "publicAccess": "confirmed",
+   "restriction": null,
+   "why": "A terraced garden with a long view over Florence.",
+   "facts": [
+    {
+     "topic": "access",
+     "text": "Garden on the hill in the Oltrarno",
+     "status": "confirmed",
+     "sources": [
+      {
+       "publisher": "Visit Tuscany (regional tourism)",
+       "url": "https://www.visittuscany.com/en/attractions/bardini-villa-and-garden/",
+       "kind": "official",
+       "read": "page",
+       "date": "2026-12-30"
+      }
+     ]
+    }
+   ],
+   "photo": null,
+   "photoNote": "Not looked for: Wikimedia Commons answered “too many requests”.",
+   "reasons": [
+    "The official page gives no opening hours, and the operator’s own site could not be opened from here.",
+    "No second map record for this position could be found yet: Wikidata and Commons answered “too many requests”."
+   ]
+  },
+  {
+   "id": "it-monte-ceceri",
+   "name": "Monte Ceceri Park",
+   "kind": "reserve",
+   "status": "needs-more",
+   "location": {
+    "status": "unconfirmed",
+    "lonlat": [
+     11.30694,
+     43.80083
+    ],
+    "records": [
+     {
+      "source": "Visit Tuscany (regional tourism)",
+      "url": "https://www.visittuscany.com/en/attractions/monte-ceceri-park/",
+      "licence": "published by the operator; a fact, credited",
+      "lonlat": [
+       11.2931525,
+       43.8064785
+      ],
+      "read": "page",
+      "date": "2026-12-30"
+     },
+     {
+      "source": "Wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Monte_Ceceri",
+      "licence": "CC BY-SA 4.0",
+      "lonlat": [
+       11.30694,
+       43.80083
+      ],
+      "read": "search-summary",
+      "date": "2026-12-30"
+     }
+    ]
+   },
+   "arrival": {
+    "status": "unconfirmed",
+    "text": "On foot from Fiesole; the start of the paths is not settled",
+    "sources": [
+     {
+      "publisher": "Visit Tuscany (regional tourism)",
+      "url": "https://www.visittuscany.com/en/attractions/monte-ceceri-park/",
+      "kind": "official",
+      "read": "page",
+      "date": "2026-12-30"
+     }
+    ],
+    "pin": null
+   },
+   "publicAccess": "confirmed",
+   "restriction": null,
+   "why": "Old stone quarries in the woods where Leonardo’s flying machine was tried.",
+   "facts": [
+    {
+     "topic": "access",
+     "text": "44-hectare park with quarries and a terrace, Piazzale Leonardo",
+     "status": "confirmed",
+     "sources": [
+      {
+       "publisher": "Visit Tuscany (regional tourism)",
+       "url": "https://www.visittuscany.com/en/attractions/monte-ceceri-park/",
+       "kind": "official",
+       "read": "page",
+       "date": "2026-12-30"
+      }
+     ]
+    }
+   ],
+   "photo": null,
+   "photoNote": "Not looked for: Wikimedia Commons answered “too many requests”.",
+   "reasons": [
+    "The page puts the park at Fiesole’s main square, about 1.2 km from the hill itself, and gives no walking time."
    ]
   }
  ]

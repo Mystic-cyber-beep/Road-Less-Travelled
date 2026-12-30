@@ -41,8 +41,8 @@ describe('Adelaide and the Hills: real places, offline', () => {
 
 const NOWHERE: [string, LonLat, { countryCode: string; country: string; state: string; town: string }, string[]][] = [
   ['Nantucket', [-70.0995, 41.2835], { countryCode: 'us', country: 'United States', state: 'Massachusetts', town: 'Nantucket' }, ['United States', 'Massachusetts']],
-  ['Marrakech', [-7.9811, 31.6295], { countryCode: 'ma', country: 'Morocco', state: 'Marrakech-Safi', town: 'Marrakech' }, ['Morocco', 'Marrakech-Safi']],
-  ['Cairo', [31.2357, 30.0444], { countryCode: 'eg', country: 'Egypt', state: 'Cairo', town: 'Cairo' }, ['Egypt', 'Cairo']],
+  ['Agadir', [-9.5981, 30.4278], { countryCode: 'ma', country: 'Morocco', state: 'Souss-Massa', town: 'Agadir' }, ['Morocco', 'Souss-Massa']],
+  ['Aswan', [32.8998, 24.0889], { countryCode: 'eg', country: 'Egypt', state: 'Aswan', town: 'Aswan' }, ['Egypt', 'Aswan']],
   ['Dubbo', [148.6011, -32.2427], { countryCode: 'au', country: 'Australia', state: 'New South Wales', town: 'Dubbo' }, ['Australia', 'New South Wales']],
 ];
 

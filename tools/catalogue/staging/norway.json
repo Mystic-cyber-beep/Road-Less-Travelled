@@ -4,10 +4,10 @@
  "name": "Lofoten and Geiranger",
  "country": "NO",
  "bbox": [
-  6.9,
-  61.9,
-  15.4,
-  68.6
+  5.0,
+  58.5,
+  18.0,
+  69.8
  ],
  "built": "2026-12-30",
  "skipped": [],
@@ -220,7 +220,7 @@
    "name": "Hauklandstranda",
    "kind": "beach",
    "status": "ready",
-   "existing": "osm:r5596833",
+   "existing": "pick:hauklandstranda",
    "location": {
     "status": "confirmed",
     "lonlat": [
@@ -231,12 +231,12 @@
      {
       "source": "Norwegian Scenic Routes (road authority)",
       "url": "https://www.nasjonaleturistveger.no/en/routes/lofoten/hauklandstranda/",
-      "licence": "position published by the road authority; reuse terms not checked",
+      "licence": "published by the operator; a fact, credited",
       "lonlat": [
        13.5321373,
        68.1994244
       ],
-      "read": "search-summary",
+      "read": "page",
       "date": "2026-12-30"
      },
      {
@@ -277,6 +277,13 @@
       "date": "2026-12-30"
      },
      {
+      "publisher": "Norwegian Scenic Routes (road authority)",
+      "url": "https://www.nasjonaleturistveger.no/en/routes/lofoten/hauklandstranda/",
+      "kind": "official",
+      "read": "page",
+      "date": "2026-12-30"
+     },
+     {
       "publisher": "Visit Lofoten",
       "url": "https://visitlofoten.com/en/topic/beaches-in-lofoten/haukland-beach/",
       "kind": "official",
@@ -293,6 +300,20 @@
    "restriction": null,
    "why": "White sand and clear green water under steep mountains, a few steps from the car.",
    "facts": [
+    {
+     "topic": "official page",
+     "text": "Car park at the beach, 20 NOK an hour with the first 20 minutes free: register on arrival. Wheelchair accessible, toilets open all year. Check winter road conditions first.",
+     "status": "confirmed",
+     "sources": [
+      {
+       "publisher": "Norwegian Scenic Routes (road authority)",
+       "url": "https://www.nasjonaleturistveger.no/en/routes/lofoten/hauklandstranda/",
+       "kind": "official",
+       "read": "page",
+       "date": "2026-12-30"
+      }
+     ]
+    },
     {
      "topic": "access",
      "text": "Accessible parking and path; space for motorhomes, but no toilet emptying (from the research pack, not seen again)",
@@ -351,9 +372,9 @@
     "licenceRead": "second-wave research pack; file page not re-read",
     "looked": false
    },
-   "photoNote": "Not looked at. Author and licence come from the research pack: re-read the file page.",
+   "photoNote": "Not added: Wikimedia Commons answered “too many requests”, so nobody has looked at it yet.",
    "reasons": [
-    "Road authority and tourist office agree on the public car park; two map records of it agree within 70 m."
+    "In the app: official page opened and read on 30 December 2026. The older notes below it came from search summaries."
    ]
   },
   {
@@ -658,8 +679,8 @@
    "id": "no-ornesvingen",
    "name": "Ørnesvingen",
    "kind": "lookout",
-   "status": "needs-more",
-   "existing": "osm:n276497630",
+   "status": "ready",
+   "existing": "pick:ornesvingen",
    "seeAlso": [
     "pick:ornesvingen"
    ],
@@ -673,12 +694,12 @@
      {
       "source": "Norwegian Scenic Routes (road authority)",
       "url": "https://www.nasjonaleturistveger.no/en/routes/geiranger--trollstigen/ornesvingen/",
-      "licence": "position published by the road authority; reuse terms not checked",
+      "licence": "published by the operator; a fact, credited",
       "lonlat": [
        7.16721732,
        62.12626334
       ],
-      "read": "search-summary",
+      "read": "page",
       "date": "2026-12-30"
      },
      {
@@ -703,6 +724,13 @@
       "publisher": "Norwegian Scenic Routes (road authority)",
       "url": "https://www.nasjonaleturistveger.no/en/routes/geiranger--trollstigen/ornesvingen/",
       "kind": "official",
+      "read": "page",
+      "date": "2026-12-30"
+     },
+     {
+      "publisher": "Norwegian Scenic Routes (road authority)",
+      "url": "https://www.nasjonaleturistveger.no/en/routes/geiranger--trollstigen/ornesvingen/",
+      "kind": "official",
       "read": "search-summary",
       "date": "2026-12-30"
      },
@@ -714,11 +742,28 @@
       "date": "2026-12-30"
      }
     ],
-    "pin": null
+    "pin": [
+     7.16721732,
+     62.12626334
+    ]
    },
    "publicAccess": "confirmed",
-   "restriction": "No cleared parking in winter",
+   "restriction": null,
    "facts": [
+    {
+     "topic": "official page",
+     "text": "Viewing platform on the top bend of the road from Geiranger to Eidsdal. Partly wheelchair accessible. The page mentions no toilets. Suggested only from mid-May to mid-October: a fjord guide says the parking is not cleared of snow.",
+     "status": "confirmed",
+     "sources": [
+      {
+       "publisher": "Norwegian Scenic Routes (road authority)",
+       "url": "https://www.nasjonaleturistveger.no/en/routes/geiranger--trollstigen/ornesvingen/",
+       "kind": "official",
+       "read": "page",
+       "date": "2026-12-30"
+      }
+     ]
+    },
     {
      "topic": "road",
      "text": "The Eagle Road is normally open all year, but can close in bad weather",
@@ -777,17 +822,18 @@
     "licenceRead": "second-wave research pack; file page not re-read",
     "looked": false
    },
-   "photoNote": "Not looked at. Author and licence come from the research pack: re-read the file page.",
+   "photoNote": "Not added: Wikimedia Commons answered “too many requests”, so nobody has looked at it yet.",
    "reasons": [
-    "A summer place: two records agree within 25 m and the road authority confirms it, but there is nowhere to stop in winter. Ready to add once the app can hide it in snow season."
-   ]
+    "In the app: official page opened and read on 30 December 2026. The older notes below it came from search summaries."
+   ],
+   "why": "A viewpoint at the last hairpin of the Eagle Road above Geirangerfjord."
   },
   {
    "id": "no-flydalsjuvet",
    "name": "Flydalsjuvet",
    "kind": "lookout",
-   "status": "needs-more",
-   "existing": "osm:n276497633",
+   "status": "ready",
+   "existing": "pick:flydalsjuvet",
    "seeAlso": [
     "pick:flydalsjuvet"
    ],
@@ -801,12 +847,12 @@
      {
       "source": "Norwegian Scenic Routes (road authority)",
       "url": "https://www.nasjonaleturistveger.no/en/routes/geiranger--trollstigen/flydalsjuvet/",
-      "licence": "position published by the road authority; reuse terms not checked",
+      "licence": "published by the operator; a fact, credited",
       "lonlat": [
        7.223597,
        62.089302
       ],
-      "read": "search-summary",
+      "read": "page",
       "date": "2026-12-30"
      },
      {
@@ -843,6 +889,13 @@
       "publisher": "Norwegian Scenic Routes (road authority)",
       "url": "https://www.nasjonaleturistveger.no/en/routes/geiranger--trollstigen/flydalsjuvet/",
       "kind": "official",
+      "read": "page",
+      "date": "2026-12-30"
+     },
+     {
+      "publisher": "Norwegian Scenic Routes (road authority)",
+      "url": "https://www.nasjonaleturistveger.no/en/routes/geiranger--trollstigen/flydalsjuvet/",
+      "kind": "official",
       "read": "search-summary",
       "date": "2026-12-30"
      },
@@ -854,11 +907,28 @@
       "date": "2026-12-30"
      }
     ],
-    "pin": null
+    "pin": [
+     7.223597,
+     62.089302
+    ]
    },
    "publicAccess": "confirmed",
-   "restriction": "No cleared parking in winter; road can close",
+   "restriction": null,
    "facts": [
+    {
+     "topic": "official page",
+     "text": "Rest area on road 63 above Geiranger. The road closes for the winter: the last two closed on 18 November and 9 January and opened on 27 April and 17 June. Partly wheelchair accessible. Toilets mid-May to mid-October.",
+     "status": "confirmed",
+     "sources": [
+      {
+       "publisher": "Norwegian Scenic Routes (road authority)",
+       "url": "https://www.nasjonaleturistveger.no/en/routes/geiranger--trollstigen/flydalsjuvet/",
+       "kind": "official",
+       "read": "page",
+       "date": "2026-12-30"
+      }
+     ]
+    },
     {
      "topic": "winter",
      "text": "Parking is not cleared in winter, and the road can close for weather and avalanche risk. Rv63 on to Langvatnet and Grotli is closed all winter",
@@ -910,16 +980,17 @@
     "licenceRead": "second-wave research pack; file page not re-read",
     "looked": false
    },
-   "photoNote": "Not looked at. Author and licence come from the research pack: re-read the file page.",
+   "photoNote": "Not added: Wikimedia Commons answered “too many requests”, so nobody has looked at it yet.",
    "reasons": [
-    "A summer place: the official point and a separate rest-area record agree within 70 m, but there is nowhere to stop in winter. Ready to add once the app can hide it in snow season."
-   ]
+    "In the app: official page opened and read on 30 December 2026. The older notes below it came from search summaries."
+   ],
+   "why": "A ledge looking down on Geirangerfjord."
   },
   {
    "id": "no-gudbrandsjuvet",
    "name": "Gudbrandsjuvet",
    "kind": "lookout",
-   "status": "needs-more",
+   "status": "ready",
    "location": {
     "status": "confirmed",
     "lonlat": [
@@ -930,12 +1001,12 @@
      {
       "source": "Norwegian Scenic Routes (road authority)",
       "url": "https://www.nasjonaleturistveger.no/en/routes/geiranger--trollstigen/gudbrandsjuvet/",
-      "licence": "position published by the road authority; reuse terms not checked",
+      "licence": "published by the operator; a fact, credited",
       "lonlat": [
        7.471132,
        62.330758
       ],
-      "read": "search-summary",
+      "read": "page",
       "date": "2026-12-30"
      },
      {
@@ -960,6 +1031,13 @@
       "publisher": "Norwegian Scenic Routes (road authority)",
       "url": "https://www.nasjonaleturistveger.no/en/routes/geiranger--trollstigen/gudbrandsjuvet/",
       "kind": "official",
+      "read": "page",
+      "date": "2026-12-30"
+     },
+     {
+      "publisher": "Norwegian Scenic Routes (road authority)",
+      "url": "https://www.nasjonaleturistveger.no/en/routes/geiranger--trollstigen/gudbrandsjuvet/",
+      "kind": "official",
       "read": "search-summary",
       "date": "2026-12-30"
      },
@@ -976,6 +1054,20 @@
    "publicAccess": "confirmed",
    "restriction": null,
    "facts": [
+    {
+     "topic": "official page",
+     "text": "Rest area on road 63 above Valldal. Partly wheelchair accessible. Toilets mid-May to mid-October, café in summer only. Suggested only from mid-May to mid-October, because the page does not say if it is cleared of snow in winter.",
+     "status": "confirmed",
+     "sources": [
+      {
+       "publisher": "Norwegian Scenic Routes (road authority)",
+       "url": "https://www.nasjonaleturistveger.no/en/routes/geiranger--trollstigen/gudbrandsjuvet/",
+       "kind": "official",
+       "read": "page",
+       "date": "2026-12-30"
+      }
+     ]
+    },
     {
      "topic": "access",
      "text": "Partly wheelchair accessible; no motorhome toilet emptying",
@@ -1027,10 +1119,12 @@
     "licenceRead": "second-wave research pack; file page not re-read",
     "looked": false
    },
-   "photoNote": "Not looked at. Author and licence come from the research pack: re-read the file page.",
+   "photoNote": "Not added: Wikimedia Commons answered “too many requests”, so nobody has looked at it yet.",
    "reasons": [
-    "Everything agrees except winter: whether the road and car park are open now was not found."
-   ]
+    "In the app: official page opened and read on 30 December 2026. The older notes below it came from search summaries."
+   ],
+   "existing": "pick:gudbrandsjuvet",
+   "why": "A walkway over a narrow gorge where the Valldøla river has carved deep potholes."
   },
   {
    "id": "no-haukland-uttakleiv-walk",
@@ -1138,6 +1232,847 @@
    "photoNote": "No photo confirmed. None looked at.",
    "reasons": [
     "Length, winter safety and the start point are not settled. It may be better as a line on the Haukland record than a place of its own. The Uttakleiv beach record (osm:r7439957) is not an arrival point."
+   ]
+  },
+  {
+   "id": "no-gimsoystraumen",
+   "name": "Gimsøystraumen",
+   "kind": "lookout",
+   "status": "needs-more",
+   "location": {
+    "status": "unconfirmed",
+    "lonlat": [
+     14.26994498,
+     68.26079972
+    ],
+    "records": [
+     {
+      "source": "Norwegian Scenic Routes (road authority)",
+      "url": "https://www.nasjonaleturistveger.no/en/routes/lofoten/gimsoystraumen/",
+      "licence": "published by the operator; a fact, credited",
+      "lonlat": [
+       14.26994498,
+       68.26079972
+      ],
+      "read": "page",
+      "date": "2026-12-30"
+     }
+    ]
+   },
+   "arrival": {
+    "status": "unconfirmed",
+    "text": "Rest area by the bridge, at the community centre car park",
+    "sources": [
+     {
+      "publisher": "Norwegian Scenic Routes (road authority)",
+      "url": "https://www.nasjonaleturistveger.no/en/routes/lofoten/gimsoystraumen/",
+      "kind": "official",
+      "read": "page",
+      "date": "2026-12-30"
+     }
+    ],
+    "pin": null
+   },
+   "publicAccess": "confirmed",
+   "restriction": null,
+   "why": "A rest area beside the sound and the high bridge between two Lofoten islands.",
+   "facts": [
+    {
+     "topic": "access",
+     "text": "Wheelchair accessible. Toilets open all year",
+     "status": "confirmed",
+     "sources": [
+      {
+       "publisher": "Norwegian Scenic Routes (road authority)",
+       "url": "https://www.nasjonaleturistveger.no/en/routes/lofoten/gimsoystraumen/",
+       "kind": "official",
+       "read": "page",
+       "date": "2026-12-30"
+      }
+     ]
+    }
+   ],
+   "photo": null,
+   "photoNote": "Not looked for: Wikimedia Commons answered “too many requests”.",
+   "reasons": [
+    "No second map record for this position could be found yet: Wikidata and Commons answered “too many requests”."
+   ]
+  },
+  {
+   "id": "no-skreda",
+   "name": "Skreda",
+   "kind": "lookout",
+   "status": "needs-more",
+   "location": {
+    "status": "unconfirmed",
+    "lonlat": [
+     13.506961,
+     68.149847
+    ],
+    "records": [
+     {
+      "source": "Norwegian Scenic Routes (road authority)",
+      "url": "https://www.nasjonaleturistveger.no/en/routes/lofoten/skreda/",
+      "licence": "published by the operator; a fact, credited",
+      "lonlat": [
+       13.506961,
+       68.149847
+      ],
+      "read": "page",
+      "date": "2026-12-30"
+     }
+    ]
+   },
+   "arrival": {
+    "status": "unconfirmed",
+    "text": "Rest area on the coast west of Leknes",
+    "sources": [
+     {
+      "publisher": "Norwegian Scenic Routes (road authority)",
+      "url": "https://www.nasjonaleturistveger.no/en/routes/lofoten/skreda/",
+      "kind": "official",
+      "read": "page",
+      "date": "2026-12-30"
+     }
+    ],
+    "pin": null
+   },
+   "publicAccess": "confirmed",
+   "restriction": null,
+   "why": "Benches beside the fjord, west of Leknes.",
+   "facts": [
+    {
+     "topic": "access",
+     "text": "Wheelchair accessible. Toilets open all year",
+     "status": "confirmed",
+     "sources": [
+      {
+       "publisher": "Norwegian Scenic Routes (road authority)",
+       "url": "https://www.nasjonaleturistveger.no/en/routes/lofoten/skreda/",
+       "kind": "official",
+       "read": "page",
+       "date": "2026-12-30"
+      }
+     ]
+    }
+   ],
+   "photo": null,
+   "photoNote": "Not looked for: Wikimedia Commons answered “too many requests”.",
+   "reasons": [
+    "No second map record for this position could be found yet: Wikidata and Commons answered “too many requests”."
+   ]
+  },
+  {
+   "id": "no-akkarvikodden",
+   "name": "Akkarvikodden",
+   "kind": "lookout",
+   "status": "needs-more",
+   "location": {
+    "status": "unconfirmed",
+    "lonlat": [
+     13.15436927,
+     67.96265124
+    ],
+    "records": [
+     {
+      "source": "Norwegian Scenic Routes (road authority)",
+      "url": "https://www.nasjonaleturistveger.no/en/routes/lofoten/akkarvikodden/",
+      "licence": "published by the operator; a fact, credited",
+      "lonlat": [
+       13.15436927,
+       67.96265124
+      ],
+      "read": "page",
+      "date": "2026-12-30"
+     }
+    ]
+   },
+   "arrival": {
+    "status": "unconfirmed",
+    "text": "Rest area beside the E10 between Ramberg and Reine",
+    "sources": [
+     {
+      "publisher": "Norwegian Scenic Routes (road authority)",
+      "url": "https://www.nasjonaleturistveger.no/en/routes/lofoten/akkarvikodden/",
+      "kind": "official",
+      "read": "page",
+      "date": "2026-12-30"
+     }
+    ],
+    "pin": null
+   },
+   "publicAccess": "confirmed",
+   "restriction": null,
+   "why": "A small rest area between the mountain and the sea.",
+   "facts": [
+    {
+     "topic": "access",
+     "text": "Wheelchair accessible. Toilets closed from the beginning of October to the beginning of May",
+     "status": "confirmed",
+     "sources": [
+      {
+       "publisher": "Norwegian Scenic Routes (road authority)",
+       "url": "https://www.nasjonaleturistveger.no/en/routes/lofoten/akkarvikodden/",
+       "kind": "official",
+       "read": "page",
+       "date": "2026-12-30"
+      }
+     ]
+    }
+   ],
+   "photo": null,
+   "photoNote": "Not looked for: Wikimedia Commons answered “too many requests”.",
+   "reasons": [
+    "No second map record for this position could be found yet: Wikidata and Commons answered “too many requests”."
+   ]
+  },
+  {
+   "id": "no-trollstigen",
+   "name": "Trollstigen",
+   "kind": "lookout",
+   "status": "needs-more",
+   "location": {
+    "status": "unconfirmed",
+    "lonlat": [
+     7.663136,
+     62.453301
+    ],
+    "records": [
+     {
+      "source": "Norwegian Scenic Routes (road authority)",
+      "url": "https://www.nasjonaleturistveger.no/en/routes/geiranger--trollstigen/trollstigen/",
+      "licence": "published by the operator; a fact, credited",
+      "lonlat": [
+       7.663136,
+       62.453301
+      ],
+      "read": "page",
+      "date": "2026-12-30"
+     }
+    ]
+   },
+   "arrival": {
+    "status": "unconfirmed",
+    "text": "Rest area at the top of the hairpin road",
+    "sources": [
+     {
+      "publisher": "Norwegian Scenic Routes (road authority)",
+      "url": "https://www.nasjonaleturistveger.no/en/routes/geiranger--trollstigen/trollstigen/",
+      "kind": "official",
+      "read": "page",
+      "date": "2026-12-30"
+     }
+    ],
+    "pin": null
+   },
+   "publicAccess": "confirmed",
+   "restriction": null,
+   "why": "Platforms over the hairpin road and the valley below.",
+   "facts": [
+    {
+     "topic": "access",
+     "text": "Partly wheelchair accessible. Toilets late May to mid-September. The road closes in winter: the last two seasons opened on 29 April and 12 June and closed on 5 October and 7 December",
+     "status": "confirmed",
+     "sources": [
+      {
+       "publisher": "Norwegian Scenic Routes (road authority)",
+       "url": "https://www.nasjonaleturistveger.no/en/routes/geiranger--trollstigen/trollstigen/",
+       "kind": "official",
+       "read": "page",
+       "date": "2026-12-30"
+      }
+     ]
+    }
+   ],
+   "photo": null,
+   "photoNote": "Not looked for: Wikimedia Commons answered “too many requests”.",
+   "reasons": [
+    "No second map record for this position could be found yet: Wikidata and Commons answered “too many requests”."
+   ]
+  },
+  {
+   "id": "no-eldhusoya",
+   "name": "Eldhusøya",
+   "kind": "lookout",
+   "status": "needs-more",
+   "location": {
+    "status": "unconfirmed",
+    "lonlat": [
+     7.365099,
+     63.018523
+    ],
+    "records": [
+     {
+      "source": "Norwegian Scenic Routes (road authority)",
+      "url": "https://www.nasjonaleturistveger.no/en/routes/atlanterhavsvegen/eldhusoya/",
+      "licence": "published by the operator; a fact, credited",
+      "lonlat": [
+       7.365099,
+       63.018523
+      ],
+      "read": "page",
+      "date": "2026-12-30"
+     }
+    ]
+   },
+   "arrival": {
+    "status": "unconfirmed",
+    "text": "Rest area on the Atlantic Road",
+    "sources": [
+     {
+      "publisher": "Norwegian Scenic Routes (road authority)",
+      "url": "https://www.nasjonaleturistveger.no/en/routes/atlanterhavsvegen/eldhusoya/",
+      "kind": "official",
+      "read": "page",
+      "date": "2026-12-30"
+     }
+    ],
+    "pin": null
+   },
+   "publicAccess": "confirmed",
+   "restriction": null,
+   "why": "A path around a small island beside the Atlantic Road.",
+   "facts": [
+    {
+     "topic": "access",
+     "text": "The path is wheelchair accessible and open every day all year. Toilets open all year",
+     "status": "confirmed",
+     "sources": [
+      {
+       "publisher": "Norwegian Scenic Routes (road authority)",
+       "url": "https://www.nasjonaleturistveger.no/en/routes/atlanterhavsvegen/eldhusoya/",
+       "kind": "official",
+       "read": "page",
+       "date": "2026-12-30"
+      }
+     ]
+    }
+   ],
+   "photo": null,
+   "photoNote": "Not looked for: Wikimedia Commons answered “too many requests”.",
+   "reasons": [
+    "No second map record for this position could be found yet: Wikidata and Commons answered “too many requests”."
+   ]
+  },
+  {
+   "id": "no-bergsbotn",
+   "name": "Bergsbotn",
+   "kind": "lookout",
+   "status": "needs-more",
+   "location": {
+    "status": "unconfirmed",
+    "lonlat": [
+     17.50425859,
+     69.42289027
+    ],
+    "records": [
+     {
+      "source": "Norwegian Scenic Routes (road authority)",
+      "url": "https://www.nasjonaleturistveger.no/en/routes/senja/bergsbotn/",
+      "licence": "published by the operator; a fact, credited",
+      "lonlat": [
+       17.50425859,
+       69.42289027
+      ],
+      "read": "page",
+      "date": "2026-12-30"
+     }
+    ]
+   },
+   "arrival": {
+    "status": "unconfirmed",
+    "text": "Viewpoint beside the road on Senja",
+    "sources": [
+     {
+      "publisher": "Norwegian Scenic Routes (road authority)",
+      "url": "https://www.nasjonaleturistveger.no/en/routes/senja/bergsbotn/",
+      "kind": "official",
+      "read": "page",
+      "date": "2026-12-30"
+     }
+    ],
+    "pin": null
+   },
+   "publicAccess": "confirmed",
+   "restriction": null,
+   "why": "A long platform high over a fjord on Senja.",
+   "facts": [
+    {
+     "topic": "access",
+     "text": "Listed as a rest area and viewpoint",
+     "status": "confirmed",
+     "sources": [
+      {
+       "publisher": "Norwegian Scenic Routes (road authority)",
+       "url": "https://www.nasjonaleturistveger.no/en/routes/senja/bergsbotn/",
+       "kind": "official",
+       "read": "page",
+       "date": "2026-12-30"
+      }
+     ]
+    }
+   ],
+   "photo": null,
+   "photoNote": "Not looked for: Wikimedia Commons answered “too many requests”.",
+   "reasons": [
+    "No second map record for this position could be found yet: Wikidata and Commons answered “too many requests”."
+   ]
+  },
+  {
+   "id": "no-tungeneset",
+   "name": "Tungeneset",
+   "kind": "lookout",
+   "status": "needs-more",
+   "location": {
+    "status": "unconfirmed",
+    "lonlat": [
+     17.33325667,
+     69.486956
+    ],
+    "records": [
+     {
+      "source": "Norwegian Scenic Routes (road authority)",
+      "url": "https://www.nasjonaleturistveger.no/en/routes/senja/tungeneset/",
+      "licence": "published by the operator; a fact, credited",
+      "lonlat": [
+       17.33325667,
+       69.486956
+      ],
+      "read": "page",
+      "date": "2026-12-30"
+     }
+    ]
+   },
+   "arrival": {
+    "status": "unconfirmed",
+    "text": "Rest area on county road 862, Senja",
+    "sources": [
+     {
+      "publisher": "Norwegian Scenic Routes (road authority)",
+      "url": "https://www.nasjonaleturistveger.no/en/routes/senja/tungeneset/",
+      "kind": "official",
+      "read": "page",
+      "date": "2026-12-30"
+     }
+    ],
+    "pin": null
+   },
+   "publicAccess": "confirmed",
+   "restriction": null,
+   "why": "A wooden walkway to the rocks, facing sharp peaks across the sea.",
+   "facts": [
+    {
+     "topic": "access",
+     "text": "Toilets early May to early October",
+     "status": "confirmed",
+     "sources": [
+      {
+       "publisher": "Norwegian Scenic Routes (road authority)",
+       "url": "https://www.nasjonaleturistveger.no/en/routes/senja/tungeneset/",
+       "kind": "official",
+       "read": "page",
+       "date": "2026-12-30"
+      }
+     ]
+    }
+   ],
+   "photo": null,
+   "photoNote": "Not looked for: Wikimedia Commons answered “too many requests”.",
+   "reasons": [
+    "No second map record for this position could be found yet: Wikidata and Commons answered “too many requests”."
+   ]
+  },
+  {
+   "id": "no-rambergstranda",
+   "name": "Rambergstranda",
+   "kind": "beach",
+   "status": "needs-more",
+   "existing": "osm:r5596837",
+   "location": {
+    "status": "unconfirmed",
+    "lonlat": [
+     13.23793,
+     68.0962
+    ],
+    "records": [
+     {
+      "source": "OpenStreetMap",
+      "url": "https://www.openstreetmap.org/relation/5596837",
+      "licence": "ODbL",
+      "lonlat": [
+       13.23793,
+       68.0962
+      ],
+      "read": "our-catalogue",
+      "date": "2026-12-30"
+     },
+     {
+      "source": "Norwegian Scenic Routes (road authority)",
+      "url": "https://www.nasjonaleturistveger.no/en/routes/lofoten/rambergstranda/",
+      "licence": "published by the operator; a fact, credited",
+      "lonlat": [
+       13.24625977,
+       68.09839399
+      ],
+      "read": "page",
+      "date": "2026-12-30"
+     }
+    ]
+   },
+   "arrival": {
+    "status": "unconfirmed",
+    "text": "Alternative parking in Ramberg, 900 m away: follow the signs",
+    "sources": [
+     {
+      "publisher": "Norwegian Scenic Routes (road authority)",
+      "url": "https://www.nasjonaleturistveger.no/en/routes/lofoten/rambergstranda/",
+      "kind": "official",
+      "read": "page",
+      "date": "2026-12-30"
+     }
+    ],
+    "pin": null
+   },
+   "publicAccess": "confirmed",
+   "restriction": "Rest area closed for upgrade until June 2027",
+   "why": "A wide white beach beside the E10.",
+   "facts": [
+    {
+     "topic": "closure",
+     "text": "The rest area is closed for an upgrade until June 2027. Alternative parking in Ramberg, 900 m away",
+     "status": "confirmed",
+     "sources": [
+      {
+       "publisher": "Norwegian Scenic Routes (road authority)",
+       "url": "https://www.nasjonaleturistveger.no/en/routes/lofoten/rambergstranda/",
+       "kind": "official",
+       "read": "page",
+       "date": "2026-12-30"
+      }
+     ]
+    }
+   ],
+   "photo": null,
+   "photoNote": "Not looked for: Wikimedia Commons answered “too many requests”.",
+   "reasons": [
+    "The rest area is shut until June 2027: read the page again then."
+   ]
+  },
+  {
+   "id": "no-uttakleiv",
+   "name": "Uttakleivstranda",
+   "kind": "beach",
+   "status": "needs-more",
+   "existing": "osm:r7439957",
+   "location": {
+    "status": "unconfirmed",
+    "lonlat": [
+     13.50892,
+     68.21375
+    ],
+    "records": [
+     {
+      "source": "OpenStreetMap",
+      "url": "https://www.openstreetmap.org/relation/7439957",
+      "licence": "ODbL",
+      "lonlat": [
+       13.50892,
+       68.21375
+      ],
+      "read": "our-catalogue",
+      "date": "2026-12-30"
+     }
+    ]
+   },
+   "arrival": {
+    "status": "unconfirmed",
+    "text": "Paid parking at the beach, read by number plate",
+    "sources": [
+     {
+      "publisher": "Visit Lofoten",
+      "url": "https://visitlofoten.com/en/topic/uttakleiv-beach/",
+      "kind": "official",
+      "read": "page",
+      "date": "2026-12-30"
+     }
+    ],
+    "pin": null
+   },
+   "publicAccess": "confirmed",
+   "restriction": null,
+   "why": "A rocky white beach facing north, below steep mountains.",
+   "facts": [
+    {
+     "topic": "parking",
+     "text": "Cars 60 NOK for each started 3 hours, camper vans 100 NOK, at most 300 NOK in 24 hours",
+     "status": "confirmed",
+     "sources": [
+      {
+       "publisher": "Visit Lofoten",
+       "url": "https://visitlofoten.com/en/topic/uttakleiv-beach/",
+       "kind": "official",
+       "read": "page",
+       "date": "2026-12-30"
+      }
+     ]
+    },
+    {
+     "topic": "toilets",
+     "text": "Open all year",
+     "status": "confirmed",
+     "sources": [
+      {
+       "publisher": "Visit Lofoten",
+       "url": "https://visitlofoten.com/en/topic/uttakleiv-beach/",
+       "kind": "official",
+       "read": "page",
+       "date": "2026-12-30"
+      }
+     ]
+    }
+   ],
+   "photo": null,
+   "photoNote": "Not looked for: Wikimedia Commons answered “too many requests”.",
+   "reasons": [
+    "Needs a second map record or the car park position: the page gives none."
+   ]
+  },
+  {
+   "id": "no-lofotr",
+   "name": "Lofotr Viking Museum",
+   "kind": "heritage",
+   "status": "needs-more",
+   "location": {
+    "status": "unconfirmed",
+    "lonlat": [
+     13.756867,
+     68.245143
+    ],
+    "records": [
+     {
+      "source": "Visit Lofoten",
+      "url": "https://visitlofoten.com/en/activity/museum/lofotr-vikingmuseum/",
+      "licence": "published by the operator; a fact, credited",
+      "lonlat": [
+       13.756867,
+       68.245143
+      ],
+      "read": "page",
+      "date": "2026-12-30"
+     },
+     {
+      "source": "Sygic",
+      "url": "https://travel.sygic.com/en/poi/lofotr-viking-museum-poi:35514481",
+      "licence": "point of interest listing",
+      "lonlat": [
+       13.7576,
+       68.2442
+      ],
+      "read": "search-summary",
+      "date": "2026-12-30"
+     }
+    ]
+   },
+   "arrival": {
+    "status": "unconfirmed",
+    "text": "Beside the E10 at Borg, 14 km north of Leknes",
+    "sources": [
+     {
+      "publisher": "Visit Lofoten",
+      "url": "https://visitlofoten.com/en/activity/museum/lofotr-vikingmuseum/",
+      "kind": "official",
+      "read": "page",
+      "date": "2026-12-30"
+     }
+    ],
+    "pin": null
+   },
+   "publicAccess": "confirmed",
+   "restriction": null,
+   "why": "A full-size rebuild of the 83-metre Viking chieftain’s house found here.",
+   "facts": [
+    {
+     "topic": "place",
+     "text": "A gravel path links the house and the ship harbour, 15 to 20 minutes on foot",
+     "status": "confirmed",
+     "sources": [
+      {
+       "publisher": "Visit Lofoten",
+       "url": "https://visitlofoten.com/en/activity/museum/lofotr-vikingmuseum/",
+       "kind": "official",
+       "read": "page",
+       "date": "2026-12-30"
+      }
+     ]
+    }
+   ],
+   "photo": null,
+   "photoNote": "Not looked for: Wikimedia Commons answered “too many requests”.",
+   "reasons": [
+    "Opening days and prices are only on the museum’s own site (www.lofotr.no), not opened yet. The tourist page says it is open all year for booked groups, which may mean closed days for others in winter."
+   ]
+  },
+  {
+   "id": "no-skrei",
+   "name": "Skrei: aquarium, Lofoten Museum and Espolin Gallery",
+   "kind": "heritage",
+   "status": "needs-more",
+   "location": {
+    "status": "unconfirmed",
+    "lonlat": [
+     14.4537163,
+     68.2076219
+    ],
+    "records": [
+     {
+      "source": "Visit Lofoten",
+      "url": "https://visitlofoten.com/en/activity/attractions/skrei-lofoten-aquarium-lofoten-museum-and-the-espolin-gallery/",
+      "licence": "published by the operator; a fact, credited",
+      "lonlat": [
+       14.4537163,
+       68.2076219
+      ],
+      "read": "page",
+      "date": "2026-12-30"
+     }
+    ]
+   },
+   "arrival": {
+    "status": "unconfirmed",
+    "text": "Storvågan, Kabelvåg",
+    "sources": [
+     {
+      "publisher": "Visit Lofoten",
+      "url": "https://visitlofoten.com/en/activity/attractions/skrei-lofoten-aquarium-lofoten-museum-and-the-espolin-gallery/",
+      "kind": "official",
+      "read": "page",
+      "date": "2026-12-30"
+     }
+    ],
+    "pin": null
+   },
+   "publicAccess": "confirmed",
+   "restriction": null,
+   "why": "The story of the Lofoten cod fishery, with an aquarium, an old merchant’s estate and a gallery.",
+   "facts": [
+    {
+     "topic": "opening",
+     "text": "New main building opened on 30 June 2026",
+     "status": "confirmed",
+     "sources": [
+      {
+       "publisher": "Visit Lofoten",
+       "url": "https://visitlofoten.com/en/activity/attractions/skrei-lofoten-aquarium-lofoten-museum-and-the-espolin-gallery/",
+       "kind": "official",
+       "read": "page",
+       "date": "2026-12-30"
+      }
+     ]
+    }
+   ],
+   "photo": null,
+   "photoNote": "Not looked for: Wikimedia Commons answered “too many requests”.",
+   "reasons": [
+    "Opening days and prices are on the museum’s own site (www.museumnord.no), not opened yet.",
+    "No second map record for this position could be found yet: Wikidata and Commons answered “too many requests”."
+   ]
+  },
+  {
+   "id": "no-fishermans-wife",
+   "name": "Walk to the Fisherman’s Wife, Svolvær",
+   "kind": "lookout",
+   "status": "needs-more",
+   "location": {
+    "status": "unconfirmed",
+    "lonlat": null,
+    "records": []
+   },
+   "arrival": {
+    "status": "unconfirmed",
+    "text": "On foot from the central square, or park at Svinøya",
+    "sources": [
+     {
+      "publisher": "Visit Lofoten",
+      "url": "https://visitlofoten.com/en/guide/walk-to-the-molo-in-svolvaer-and-to-the-fishermans-wife/",
+      "kind": "official",
+      "read": "page",
+      "date": "2026-12-30"
+     }
+    ],
+    "pin": null
+   },
+   "publicAccess": "confirmed",
+   "restriction": null,
+   "why": "A walk along the harbour and breakwater to the statue that watches for the boats.",
+   "facts": [
+    {
+     "topic": "walk",
+     "text": "Easy, about 1 hour there and back, free, all year but not in a storm. Slippery in winter",
+     "status": "confirmed",
+     "sources": [
+      {
+       "publisher": "Visit Lofoten",
+       "url": "https://visitlofoten.com/en/guide/walk-to-the-molo-in-svolvaer-and-to-the-fishermans-wife/",
+       "kind": "official",
+       "read": "page",
+       "date": "2026-12-30"
+      }
+     ]
+    }
+   ],
+   "photo": null,
+   "photoNote": "Not looked for: Wikimedia Commons answered “too many requests”.",
+   "reasons": [
+    "No map position on the page: it needs two agreeing records. This is the best one-hour choice from Svolvær, so do it first."
+   ]
+  },
+  {
+   "id": "no-linken",
+   "name": "Linken, Svolvær",
+   "kind": "lookout",
+   "status": "needs-more",
+   "location": {
+    "status": "unconfirmed",
+    "lonlat": null,
+    "records": []
+   },
+   "arrival": {
+    "status": "unconfirmed",
+    "text": "On foot from the city centre, about 20 minutes to the start at the fire station",
+    "sources": [
+     {
+      "publisher": "Visit Lofoten",
+      "url": "https://visitlofoten.com/en/guide/linken-in-svolvaer-105-m/",
+      "kind": "official",
+      "read": "page",
+      "date": "2026-12-30"
+     }
+    ],
+    "pin": null
+   },
+   "publicAccess": "confirmed",
+   "restriction": null,
+   "why": "A low hill over Svolvær harbour.",
+   "facts": [
+    {
+     "topic": "walk",
+     "text": "3.8 km and about 1 hour there and back, all year. Crampons in winter, dogs on a lead 1 April to 20 August",
+     "status": "confirmed",
+     "sources": [
+      {
+       "publisher": "Visit Lofoten",
+       "url": "https://visitlofoten.com/en/guide/linken-in-svolvaer-105-m/",
+       "kind": "official",
+       "read": "page",
+       "date": "2026-12-30"
+      }
+     ]
+    }
+   ],
+   "photo": null,
+   "photoNote": "Not looked for: Wikimedia Commons answered “too many requests”.",
+   "reasons": [
+    "No map position on the page: it needs two agreeing records."
    ]
   }
  ]

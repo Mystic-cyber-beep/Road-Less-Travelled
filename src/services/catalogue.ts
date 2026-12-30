@@ -17,7 +17,7 @@ export interface CatalogueEvidence {
   review?: { place?: 'ok' | 'reject'; photo?: 'ok' | 'reject'; by: string; at: string; note?: string };
   independent?: { source: string; at: string };
   /** a Road Less Travelled pick (src/data/worldPicks.json): why it's worth going, and how it was confirmed to exist */
-  pick?: { why: string; existsBy: string[]; hiddenGem: boolean; sun?: 'sunrise' | 'sunset'; sunWhy?: string; walkMin?: number; accessToCheck: boolean; at: string; /** the official page someone opened to check it: kept when the harvest runs again */ page?: string; /** the whole walk that page gives, there and back, in minutes */ walk?: number };
+  pick?: { why: string; existsBy: string[]; hiddenGem: boolean; sun?: 'sunrise' | 'sunset'; sunWhy?: string; walkMin?: number; accessToCheck: boolean; at: string; /** the official page someone opened to check it: kept when the harvest runs again */ page?: string; /** the whole walk that page gives, there and back, in minutes */ walk?: number; /** minutes to allow there, when the usual time for its kind is far too short (our own allowance, for planning only) */ stay?: number; /** only reachable between these dates each year (MM-DD, both included): the safe part of its season, from its official page or, where that is silent on winter, a cautious one the access note explains */ open?: { from: string; to: string } };
 }
 /** Where to drive to (a car park), when one was checked: curated places carry their own. */
 export interface CatalogueArrival { lonlat: [number, number]; label: string; vehicle: '2wd' | '4wd'; source: string; checked: string }
@@ -150,6 +150,20 @@ export function visitNote(p: Parameters<typeof catalogueSameAs>[0]): string | nu
 export function visitWalk(p: Parameters<typeof catalogueSameAs>[0]): number | undefined {
   const k = catalogueSameAs(p)?.evidence.pick;
   return k?.page ? k.walk : undefined;
+}
+
+/** Minutes to allow there, when a short stop would never do (a big museum, a whole town). */
+export function visitStay(p: Parameters<typeof catalogueSameAs>[0]): number | undefined {
+  const k = catalogueSameAs(p)?.evidence.pick;
+  return k?.page ? k.stay : undefined;
+}
+
+/** Can it be reached at this time of year? True unless it has a season (`open`) and this isn't it. */
+export function inSeason(e: Pick<CatalogueEntry, 'evidence'> | null, now = new Date()): boolean {
+  const o = e?.evidence?.pick?.open;
+  if (!o) return true;
+  const day = `${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+  return o.from <= o.to ? day >= o.from && day <= o.to : day >= o.from || day <= o.to;
 }
 
 export interface CatalogueQuery { text?: string; region?: string; kinds?: PlaceKind[]; tier?: 'verified' | 'all'; photo?: boolean; near?: LonLat }

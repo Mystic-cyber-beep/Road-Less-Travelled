@@ -132,7 +132,7 @@ function apply() {
   const NAMES = { 'sa-adelaide': ['Adelaide (picks)', 'SA', 'AU'], 'sa-hills': ['Adelaide Hills (picks)', 'SA', 'AU'], 'sa-fleurieu': ['Fleurieu (picks)', 'SA', 'AU'], 'sa-barossa': ['Barossa (picks)', 'SA', 'AU'], 'sa-clare': ['Clare Valley (picks)', 'SA', 'AU'], 'sa-kangaroo-island': ['Kangaroo Island (picks)', 'SA', 'AU'], 'sa-flinders': ['Flinders Ranges (picks)', 'SA', 'AU'],
     vic: ['Victoria (picks)', 'VIC', 'AU'], nsw: ['New South Wales (picks)', 'NSW', 'AU'], tas: ['Tasmania (picks)', 'TAS', 'AU'], qld: ['Queensland (picks)', 'QLD', 'AU'], wa: ['Western Australia (picks)', 'WA', 'AU'],
     bali: ['Bali (picks)', 'Bali', 'ID'], 'nz-north': ['New Zealand: North Island (picks)', 'North Island', 'NZ'], 'nz-south': ['New Zealand: South Island (picks)', 'South Island', 'NZ'],
-    italy: ['Italy (picks)', 'Italy', 'IT'], croatia: ['Croatia (picks)', 'Croatia', 'HR'], norway: ['Norway (picks)', 'Norway', 'NO'] };
+    italy: ['Italy (picks)', 'Italy', 'IT'], croatia: ['Croatia (picks)', 'Croatia', 'HR'], norway: ['Norway (picks)', 'Norway', 'NO'], morocco: ['Morocco (picks)', 'Morocco', 'MA'], egypt: ['Egypt (picks)', 'Egypt', 'EG'] };
   // places checked by hand against their official page (evidence.pick.page) keep that, whatever the harvest found
   for (const p of JSON.parse(fs.readFileSync(path.join(ROOT, 'src/data/worldPicks.json'), 'utf8')).places) {
     if (!p.evidence.pick?.page) continue;
@@ -140,7 +140,7 @@ function apply() {
     if (!mine) { picks.push(p); continue; }
     Object.assign(mine.info, p.info);
     if (p.arrival) mine.arrival = p.arrival;
-    Object.assign(mine.evidence.pick, { existsBy: p.evidence.pick.existsBy, accessToCheck: p.evidence.pick.accessToCheck, at: p.evidence.pick.at, page: p.evidence.pick.page, ...(p.evidence.pick.walk ? { walk: p.evidence.pick.walk } : {}) });
+    Object.assign(mine.evidence.pick, { existsBy: p.evidence.pick.existsBy, accessToCheck: p.evidence.pick.accessToCheck, at: p.evidence.pick.at, page: p.evidence.pick.page, ...Object.fromEntries(['walk', 'stay', 'open'].filter((f) => p.evidence.pick[f]).map((f) => [f, p.evidence.pick[f]])) });
   }
   const regions = [...new Set(picks.map((p) => p.region))].map((r) => { const k = r.replace(/^picks-/, ''); const [name, state, country] = NAMES[k] ?? [k, k, '']; return { id: r, name, state, country, pilot: true }; });
   fs.writeFileSync(path.join(ROOT, 'src/data/worldPicks.json'), JSON.stringify({ about: 'Road Less Travelled picks outside the open-data catalogue: proposed for being worth the trip, confirmed to exist by Wikidata or OpenStreetMap (evidence.pick.existsBy), photos looked at. Access marked accessToCheck still needs checking on the day.', built: today(), regions, places: picks }));
