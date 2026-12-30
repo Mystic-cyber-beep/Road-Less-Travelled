@@ -1,8 +1,9 @@
+import { Ionicons } from '@expo/vector-icons';
 import React from 'react';
 import { Pressable, ScrollView, View, useWindowDimensions } from 'react-native';
 import { MarkerBadge } from '../components/LiveParts';
 import { Card, Section, T, ToggleRow } from '../components/ui';
-import { MARKERS, MARKER_LABEL, WALKERS, onFoot, MarkerId } from '../core/vehicleMarkers';
+import { MARKERS, MARKER_LABEL, RESTS, Rest, WALKERS, onFoot, MarkerId } from '../core/vehicleMarkers';
 import { setLook, useLook } from '../services/mapLook';
 import { useApp } from '../state/store';
 import { radius, useTheme } from '../theme';
@@ -25,11 +26,25 @@ export default function MapLookScreen() {
       ))}
     </View>
   );
+  const restLabel: Record<Rest, string> = { auto: 'Automatic', walk: 'Always me, on foot', drive: 'Always my vehicle', dot: 'Simple dot' };
+  const rests = RESTS.filter((r) => r !== 'dot' || (look.walk !== 'dot' && look.drive !== 'dot'));
   return (
     <ScrollView style={{ flex: 1, backgroundColor: t.bg }} contentContainerStyle={{ padding: 16, paddingBottom: 32 }}>
       <T>Your marker faces the way you’re heading and keeps still when you stop. People you share with see the same one.</T>
       <Section title="When I drive">{grid(MARKERS.filter((m) => !onFoot(m)), look.drive, (m) => { setLook({ drive: m }).catch(() => {}); })}</Section>
       <Section title="When I walk">{grid([...WALKERS, 'dot'], look.walk, (m) => { setLook({ walk: m }).catch(() => {}); })}</Section>
+      <Section title="When I’m not recording">
+        <T variant="small" style={{ marginBottom: 10 }}>Automatic shows your vehicle for a little while after you park, then you on foot.</T>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }} accessibilityRole="radiogroup">
+          {rests.map((r) => (
+            <Pressable key={r} onPress={() => { setLook({ rest: r }).catch(() => {}); }} accessibilityRole="radio" accessibilityState={{ selected: look.rest === r }} accessibilityLabel={r === 'auto' ? 'Automatic: your vehicle just after you park, then you on foot' : restLabel[r]}
+              style={{ width: '47%', flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 64, padding: 10, borderRadius: radius.md, borderWidth: 2, borderColor: look.rest === r ? t.primary : t.border, backgroundColor: look.rest === r ? t.primary + '14' : t.card }}>
+              {r === 'auto' ? <Ionicons name="sparkles-outline" size={26} color={t.primary} style={{ width: 40, textAlign: 'center' }} /> : <MarkerBadge marker={r === 'walk' ? look.walk : r === 'drive' ? look.drive : 'dot'} color={color} size={40} who={false} />}
+              <T style={{ flex: 1, fontSize: 13, fontWeight: '700' }} cap={1.3}>{restLabel[r]}</T>
+            </Pressable>
+          ))}
+        </View>
+      </Section>
       <Section title="Trail">
         <Card style={{ paddingVertical: 4 }}>
           <ToggleRow icon="analytics" title="Trail behind me" subtitle="Little puffs when you drive, footsteps when you walk, along the way you really went. While recording" value={look.trail} onChange={(v) => { setLook({ trail: v }).catch(() => {}); }} />

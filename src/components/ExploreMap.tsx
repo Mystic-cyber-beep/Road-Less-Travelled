@@ -109,7 +109,7 @@ export const ExploreMap = forwardRef<ExploreMapHandle, Props>(function ExploreMa
     return Array.isArray(a[0][0]) ? lines(a as LonLat[][]) : lines([a as LonLat[]]);
   }, [p.altRoute]);
   const hlFC = useMemo(() => (p.highlight ? lines(p.highlight) : emptyFC), [p.highlight]);
-  const trackFC = useMemo(() => (p.track && p.track.length > 1 ? lines([p.track]) : emptyFC), [p.track]);
+  const trackFC = useMemo(() => (p.track && p.track.length > 1 ? lines([p.track.length > 2 ? p.track.slice(0, -1) : p.track]) : emptyFC), [p.track]); // the newest point is where your marker is still sliding to
   const placeById = useMemo(() => new globalThis.Map((p.places ?? []).map((x) => [x.id, x])), [p.places]);
   const placesFC = useMemo((): GeoJSON.FeatureCollection => ({
     type: 'FeatureCollection',
