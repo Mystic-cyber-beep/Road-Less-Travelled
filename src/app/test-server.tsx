@@ -4,7 +4,7 @@ import { View } from 'react-native';
 import { T } from '../components/ui';
 import { setCloudConfig, signUp } from '../services/cloud';
 import { checkLive } from '../services/live';
-import { getDb } from '../data/db';
+import { OWN, getDb } from '../data/db';
 import { takeTrace } from '../services/trace';
 import { LonLat, encodePolyline, haversine } from '../core/geo';
 import { bumpData, store } from '../state/store';
@@ -37,7 +37,7 @@ export default function TestServer() {
 
 async function lastTrip() {
   const db = await getDb(), j = (await db.getAllAsync<{ id: string; role: string; status: string }>('SELECT id, role, status FROM journeys ORDER BY started_at DESC LIMIT 1'))[0];
-  const p = await db.getAllAsync<{ t: number; lat: number; lon: number }>('SELECT t, lat, lon FROM points WHERE journey_id = ? ORDER BY rowid', j.id);
+  const p = await db.getAllAsync<{ t: number; lat: number; lon: number }>(`SELECT t, lat, lon FROM points WHERE journey_id = ? AND ${OWN} ORDER BY rowid`, j.id);
   let m = 0, gap = 0, back = 0;
   for (let i = 1; i < p.length; i++) { m += haversine([p[i - 1].lon, p[i - 1].lat], [p[i].lon, p[i].lat]); gap = Math.max(gap, p[i].t - p[i - 1].t); if (p[i].t < p[i - 1].t) back++; }
   const open = (await db.getAllAsync<{ n: number }>("SELECT COUNT(*) AS n FROM journeys WHERE status IN ('recording', 'paused')"))[0].n;

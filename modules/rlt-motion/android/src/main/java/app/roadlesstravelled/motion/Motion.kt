@@ -8,7 +8,13 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.hardware.Sensor
+import android.hardware.SensorManager
+import android.hardware.TriggerEvent
+import android.hardware.TriggerEventListener
 import android.os.Build
+import android.os.Handler
+import android.os.Looper
 import android.util.Log
 import androidx.core.content.ContextCompat
 import com.google.android.gms.location.ActivityRecognition
@@ -91,6 +97,86 @@ object Motion {
       Log.w(TAG, "remove transitions failed", e)
     }
   }
+
+  // ── closer looks after a hint of movement, while the quiet watch runs (src/core/departure.ts decides what they mean)
+  private const val KEY_QUICK = "quick"
+  /** The phone's own end to a run of closer looks, whatever the app does (QUICK.max in departure.ts). */
+  private const val QUICK_MS = 120_000L
+  private val main = Handler(Looper.getMainLooper())
+  private var armed = false
+  private var since = 0L
+  private var vehicle = false
+  private var rest = 0L
+  private var listener: TriggerEventListener? = null
+
+  /** On: wait for the phone to say it is moving. Off (recording, paused, turned off): wait for nothing. */
+  fun quickLooks(ctx: Context, on: Boolean): String {
+    prefs(ctx).edit().putBoolean(KEY_QUICK, on).apply()
+    if (on) return arm(ctx)
+    val sensors = ctx.applicationContext.getSystemService(Context.SENSOR_SERVICE) as? SensorManager
+    val sensor = sensors?.getDefaultSensor(Sensor.TYPE_SIGNIFICANT_MOTION)
+    synchronized(this) {
+      if (armed && sensor != null) listener?.let { sensors.cancelTriggerSensor(it, sensor) }
+      armed = false
+      since = 0L
+    }
+    calm()
+    return "off"
+  }
+
+  /**
+   * The significant-motion sensor: runs in the phone's low-power chip, needs no permission, wakes the phone once when
+   * it is carried or driven off, and then has to be asked again.
+   */
+  fun arm(ctx: Context): String {
+    val app = ctx.applicationContext
+    if (!prefs(app).getBoolean(KEY_QUICK, false)) return "off"
+    val sensors = app.getSystemService(Context.SENSOR_SERVICE) as? SensorManager ?: return "no-sensor"
+    val sensor = sensors.getDefaultSensor(Sensor.TYPE_SIGNIFICANT_MOTION) ?: return "no-sensor"
+    return synchronized(this) {
+      if (armed) return@synchronized "ok"
+      val l = listener ?: object : TriggerEventListener() {
+        override fun onTrigger(event: TriggerEvent?) {
+          synchronized(Motion) { armed = false }
+          hint(app, false)
+        }
+      }.also { listener = it }
+      armed = try { sensors.requestTriggerSensor(l, sensor) } catch (e: RuntimeException) { false }
+      if (armed) "ok" else "refused"
+    }
+  }
+
+  /** The phone is moving. Look more closely for a short while, with GPS only when it says "in a vehicle". */
+  fun hint(ctx: Context, inVehicle: Boolean) {
+    val app = ctx.applicationContext
+    if (!prefs(app).getBoolean(KEY_QUICK, false)) return
+    synchronized(this) { if (since != 0L && (vehicle || !inVehicle)) return }
+    val done = Runnable {
+      val wait = synchronized(Motion) { since = 0L; rest.also { rest = 0L } }
+      if (wait > 0L) main.postDelayed({ arm(app) }, wait) else arm(app)
+    }
+    val began = System.currentTimeMillis()
+    val ok = try {
+      consumer().getMethod("quickLooks", java.lang.Long.TYPE, java.lang.Boolean.TYPE, Runnable::class.java)
+        .invoke(null, QUICK_MS, inVehicle, done) as Boolean
+    } catch (e: Throwable) {
+      Log.w(TAG, "closer looks failed", e)
+      false
+    }
+    if (ok) synchronized(this) { since = began; vehicle = inVehicle }
+    else main.postDelayed({ arm(app) }, 60_000) // not watching just now: asked again later
+    Log.i(TAG, "[motion] ${if (inVehicle) "vehicle" else "moving"}: closer looks ${if (ok) "on" else "not possible"}")
+  }
+
+  fun quickNow(): String = synchronized(this) { if (since == 0L) "null" else JSONObject().put("since", since).put("vehicle", vehicle).toString() }
+
+  /** Back to the slow looks; the phone is asked to say when it moves again after `restMs`. */
+  fun calm(restMs: Long = 0L) {
+    synchronized(this) { rest = if (since != 0L) restMs else 0L }
+    try { consumer().getMethod("endQuickLooks").invoke(null) } catch (e: Throwable) { Log.w(TAG, "could not end closer looks", e) }
+  }
+
+  private fun consumer() = Class.forName("expo.modules.location.taskConsumers.LocationTaskConsumer")
 
   fun activityName(a: Int) = when (a) {
     DetectedActivity.IN_VEHICLE -> "vehicle"

@@ -4,7 +4,7 @@ import { LonLat, bearing, bearingDiff, decodePolyline, haversine, lerp, projectT
 import type { RoadNetwork } from '../core/roads';
 import { Area, WalkSpot, softArea } from '../core/smallWalks';
 import { WalkFix, walkPoints } from '../core/walk';
-import { getDb, kvGet, kvSet } from '../data/db';
+import { OWN, getDb, kvGet, kvSet } from '../data/db';
 import { bumpData, store } from '../state/store';
 
 /**
@@ -100,7 +100,7 @@ export async function closeUp(id: string): Promise<CloseUp | null> {
   const db = await getDb(), j = await db.getFirstAsync<Row>("SELECT id, started_at, ended_at, distance_m, steps, activity, route, purpose FROM journeys WHERE id = ? AND activity = 'walk'", id);
   if (!j) return null;
   const end = j.ended_at ?? j.started_at;
-  const fixes = await db.getAllAsync<WalkFix>('SELECT t, lat, lon, acc FROM points WHERE journey_id = ? AND t <= ? ORDER BY t', id, end);
+  const fixes = await db.getAllAsync<WalkFix>(`SELECT t, lat, lon, acc FROM points WHERE journey_id = ? AND t <= ? AND ${OWN} ORDER BY t`, id, end);
   const good = walkPoints(fixes);
   // after moving to a new phone only the drawn route is left, without its times
   const pts: WalkSpot[] = good.length > 1 ? good.map((p) => ({ p: [p.lon, p.lat], t: p.t })) : lines(j.route).flat().map((p) => ({ p, t: null }));

@@ -5,7 +5,7 @@ import { GpsPoint } from '../core/matcher';
 import { isPurpose } from '../core/purpose';
 import { isZone, phoneZone } from '../core/tripTime';
 import { Measured, Period, Places, Report, ReportKind, ReportPrefs, TripChoice, TripInput, WorkRow, buildReport, csvOf, htmlOf, measure, periodsOf, sheetOf } from '../core/workReport';
-import { getDb, kvGet, kvSet } from '../data/db';
+import { OWN, getDb, kvGet, kvSet } from '../data/db';
 import { store } from '../state/store';
 import { knownPlaces } from './geocode';
 
@@ -63,7 +63,7 @@ async function measureTrip(r: WorkRow): Promise<Measured> {
   const key = `${r.id}|${r.started_at}|${r.ended_at}|${r.status}|${r.activity}|${r.distance_m}`, had = measured.get(key);
   if (had) return had;
   const db = await getDb();
-  const fixes = await db.getAllAsync<GpsPoint & { seg: number }>('SELECT seg, t, lat, lon, acc, speed, heading FROM points WHERE journey_id = ? AND t <= ? ORDER BY t', r.id, r.ended_at);
+  const fixes = await db.getAllAsync<GpsPoint & { seg: number }>(`SELECT seg, t, lat, lon, acc, speed, heading FROM points WHERE journey_id = ? AND t <= ? AND ${OWN} ORDER BY t`, r.id, r.ended_at);
   let ends: [LonLat, LonLat] | null = null;
   if (!fixes.length) {
     try {

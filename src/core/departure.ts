@@ -1,0 +1,74 @@
+import { haversine } from './geo';
+
+/**
+ * Setting off, seen from the quiet watch (Android). While nothing is recorded the app looks about once a minute, so a
+ * drive could begin a minute, and more than a kilometre, before it was noticed. A hint of movement from the phone (its
+ * significant-motion sensor, or "in a vehicle") now brings a short run of closer looks, and the looks taken on the
+ * way out become the trip's first points: real, measured places, never a guess.
+ */
+export interface Look { t: number; lat: number; lon: number; speed: number | null; acc: number | null }
+export interface Parked { lat: number; lon: number; at: number }
+/** a run of closer looks the phone has started by itself: when, and whether it said "in a vehicle" */
+export interface Quick { since: number; vehicle: boolean; /** runs just before this one that came to nothing */ idle?: number }
+
+export const QUICK = {
+  every: 10_000,
+  /** the phone goes back to its slow looks by itself after this long, whatever the app does (Motion.kt has the same) */
+  max: 120_000,
+  /** still at the parked place after this long: only pottering about, so back to slow looks at once */
+  still: 10_000,
+  /** on their feet at the same place (a cook, a nurse): after this many runs for nothing, one look each
+   *  is enough, and the phone is asked again only after a short rest */
+  idle: 3,
+  rest: 30_000,
+  /** longer when the phone says "vehicle": the engine is on, the driver is looking for their sunglasses */
+  stillVehicle: 60_000,
+  /** two looks further apart than this aren't one movement */
+  joined: 35_000,
+  /** faster than anyone runs, after taking off everything the two looks could be wrong by */
+  sure: 4,
+  keep: 3 * 60_000,
+};
+
+const dist = (a: { lat: number; lon: number }, b: { lat: number; lon: number }) => haversine([a.lon, a.lat], [b.lon, b.lat]);
+const accOf = (l: Look) => l.acc ?? 999;
+const atHome = (p: Parked, l: Look) => dist(p, l) <= Math.max(60, accOf(l));
+
+/** The looks that lead straight up to `looks[k]`: close in time, exact enough, each further from the parked place. */
+function wayOut(p: Parked, looks: Look[], k: number): number {
+  let i = k;
+  while (i > 0) {
+    const a = looks[i - 1], b = looks[i];
+    if (b.t - a.t > QUICK.joined || accOf(a) > 100 || dist(p, a) >= dist(p, b) || atHome(p, b)) break;
+    i--;
+  }
+  return i;
+}
+
+/**
+ * One batch of looks. `go`: this is a departure, and these are its first points. `calm`: nobody has gone anywhere, so
+ * the closer looks can stop. `radius`: how far from the parked place counts as gone at any speed.
+ */
+export function watchLooks(before: Look[], batch: Look[], parked: Parked, radius: number, quick: Quick | null): { looks: Look[]; go: Look[] | null; calm: boolean } {
+  const fresh = batch.filter((l) => accOf(l) <= 200 && l.t >= parked.at).sort((a, b) => a.t - b.t);
+  const last = fresh.length ? fresh[fresh.length - 1].t : 0;
+  const old = before.filter((l) => l.t >= parked.at && l.t >= last - QUICK.keep && (!fresh.length || l.t < fresh[0].t));
+  const looks = [...old, ...fresh];
+  for (let k = old.length; k < looks.length; k++) {
+    const l = looks[k], acc = accOf(l), d = dist(parked, l), from = wayOut(parked, looks, k), first = looks[from];
+    const told = (l.speed ?? 0) >= 5 && acc <= 100 && d >= 100;
+    // no speed (Wi-Fi and mobile network give none): two steps in a row, each further out, faster than running
+    const seen = k - from >= 2 && acc <= 100 && d >= 100 && dist(first, l) - accOf(first) - acc >= QUICK.sure * ((l.t - first.t) / 1000);
+    if (told || seen || d >= Math.max(300, 2 * acc, radius)) return { looks: [], go: looks.slice(from), calm: false };
+  }
+  const now = looks[looks.length - 1];
+  const calm = !!quick && !!now && now.t - quick.since >= (quick.vehicle ? QUICK.stillVehicle : (quick.idle ?? 0) >= QUICK.idle ? 0 : QUICK.still) && atHome(parked, now);
+  return { looks, go: null, calm };
+}
+
+/** Metres, in a straight line, between the parked place and a trip's first point, when it's plainly more than the looks could be wrong by. */
+export function startGap(parked: Parked | null, first: Look | undefined): number | null {
+  if (!parked || !first) return null;
+  const d = dist(parked, first);
+  return d >= 250 + accOf(first) && d <= 20_000 ? Math.round(d) : null;
+}

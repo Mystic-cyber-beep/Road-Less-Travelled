@@ -187,12 +187,12 @@ export async function importBackup(data: BackupFile, came: Set<string> = new Set
     for (const j of journeys) {
       const own = fixes.get(String(j.id));
       const r = await db.runAsync(
-        `INSERT OR IGNORE INTO journeys (id, user_id, started_at, ended_at, status, role, distance_m, new_m, repeat_m, title, places, route, error, updated_at, synced, purpose, note, activity, steps, photos, moving_ms, stopped_ms, est_ms, est_m)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, ?, 0, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        `INSERT OR IGNORE INTO journeys (id, user_id, started_at, ended_at, status, role, distance_m, new_m, repeat_m, title, places, route, error, updated_at, synced, purpose, note, activity, steps, photos, moving_ms, stopped_ms, est_ms, est_m, own_from)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, ?, 0, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         String(j.id), me, num(j.started_at), real(j.ended_at) ? j.ended_at : own ? own[own.length - 1][1] : null, own ? 'pending' : 'complete', j.role === 'passenger' ? 'passenger' : 'driver',
         num(j.distance_m), num(j.new_m), num(j.repeat_m), str(j.title), json(j.places, []), json(j.route, []), now,
         str(j.purpose), str(j.note), j.activity === 'walk' ? 'walk' : 'drive', j.steps == null ? null : num(j.steps), JSON.stringify(j.photos),
-        ...[j.moving_ms, j.stopped_ms, j.est_ms, j.est_m].map((v) => (real(v) ? v : null)),
+        ...[j.moving_ms, j.stopped_ms, j.est_ms, j.est_m, j.own_from].map((v) => (real(v) ? v : null)),
       );
       if (!r.changes) { s.alreadyHere++; await giveBack('journeys', String(j.id), j.photos); continue; }
       s.journeys++;

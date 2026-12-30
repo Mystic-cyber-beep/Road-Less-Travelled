@@ -19,8 +19,9 @@ import { effectivePurpose, isPurpose } from '../../core/purpose';
 import { setJourneyNote, setPurpose } from '../../services/journal';
 import { mergeToLines } from '../../core/explore';
 import { LonLat, decodePolyline } from '../../core/geo';
-import { getDb } from '../../data/db';
+import { OWN, getDb, kvGet } from '../../data/db';
 import { shareJourneyGpx } from '../../services/dataExport';
+import { START_GAP } from '../../services/autoTrack';
 import { deleteJourney, processJourney } from '../../services/processing';
 import { rowToPiece } from '../../services/stats';
 import { bumpData, useApp } from '../../state/store';
@@ -37,6 +38,7 @@ export default function JourneyDetail() {
   const [newLines, setNewLines] = useState<LonLat[][]>([]);
   const [parts, setParts] = useState<Leg[]>([]);
   const [pausedMs, setPausedMs] = useState(0);
+  const [gap, setGap] = useState(0);
   const [close, setClose] = useState<CloseUp | null>(null);
   const [shape, setShape] = useState(false);
   useEffect(() => { wasLeftRight(id).then(setShape).catch(() => {}); }, [id]);
@@ -51,13 +53,14 @@ export default function JourneyDetail() {
       const row = await db.getFirstAsync<any>('SELECT * FROM journeys WHERE id = ?', id);
       setJ(row);
       if (!row) return;
+      setGap(row.activity === 'walk' ? 0 : await kvGet<number>(`${START_GAP}${id}`, 0).catch(() => 0));
       setTitle(row.title ?? '');
       setNote(row.note ?? '');
       const segs: LonLat[][] = row.route ? (JSON.parse(row.route) as string[]).map((e) => decodePolyline(e)) : [];
       setRoute(segs);
       const pieces = await db.getAllAsync<any>('SELECT * FROM explored WHERE user_id = ? AND first_journey = ?', row.user_id, id);
       setNewLines(mergeToLines(pieces.map(rowToPiece)));
-      const fixes = await db.getAllAsync<any>('SELECT t, lat, lon, seg FROM points WHERE journey_id = ? AND t <= ? ORDER BY t', id, row.ended_at ?? Date.now());
+      const fixes = await db.getAllAsync<any>(`SELECT t, lat, lon, seg FROM points WHERE journey_id = ? AND t <= ? AND ${OWN} ORDER BY t`, id, row.ended_at ?? Date.now());
       setClose(row.activity === 'walk' ? await closeUp(id).then((w) => (w && isSmall(w) ? w : null)).catch(() => null) : null);
       setParts(row.activity === 'walk' ? [] : legs(fixes));
       setPausedMs(driveTime(fixes).pausedMs);
@@ -124,6 +127,7 @@ export default function JourneyDetail() {
             <BigStat value={fmtKm(j.repeat_m)} label="familiar road" wraps />
           </Row>
         )}
+        {gap ? <T variant="small" color={t.muted} style={{ marginTop: 10 }}>The start wasn’t recorded: about {fmtKm(gap)}, in a straight line, from where the app last saw you parked. It isn’t in your distance.</T> : null}
         {j.moving_ms != null ? (
           <View accessible accessibilityLabel={`${walk ? 'On foot' : 'Driving time'} ${fmtDuration(j.moving_ms)}${j.stopped_ms ? `, stopped ${fmtDuration(j.stopped_ms)}` : ''}${j.est_ms ? `, ${fmtDuration(j.est_ms)} of it estimated where the GPS was missing` : ''}${pausedMs >= 60_000 ? `. Recording paused for ${fmtDuration(pausedMs)}` : ''}`}
             style={{ marginTop: 12, paddingTop: 12, borderTopWidth: 1, borderTopColor: t.border, gap: 4 }}>

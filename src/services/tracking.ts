@@ -2,7 +2,8 @@ import { newWatch, stepWatch } from '../core/moving';
 import * as Location from 'expo-location';
 import * as TaskManager from 'expo-task-manager';
 import { Alert, Linking, PermissionsAndroid, Platform } from 'react-native';
-import { getDb, getDbBeside, kvGet, kvSet, uuid, inTransaction } from '../data/db';
+import { OWN, getDb, getDbBeside, kvGet, kvSet, uuid, inTransaction } from '../data/db';
+import { ownFrom } from '../core/firstFix';
 import { GpsPoint, drivenDistanceOf, drivenPoints } from '../core/matcher';
 import { walkDistanceOf, walkPoints } from '../core/walk';
 import { bounded, lane } from '../core/bounded';
@@ -106,6 +107,7 @@ export function syncUpdates(retry = true) {
     if (require('./autoTrack').wantsWatcher()) {
       try { return await startUpdates('driver', 'watch'); } catch {}
     }
+    require('./motion').quickLooks(false);
     if (await Location.hasStartedLocationUpdatesAsync(LOCATION_TASK)) await Location.stopLocationUpdatesAsync(LOCATION_TASK);
   }, () => { if (retry) syncUpdates(false); }).then((r) => {
     if (r.state === 'late') { require('./diagnostics').notePhase('location service slow to answer'); note('location-slow'); }
@@ -345,6 +347,7 @@ export async function openBatterySettings() {
  * end of the drive can be noticed.
  */
 export async function startUpdates(role: 'driver' | 'passenger', mode: 'manual' | 'checking' | 'auto' | 'walk' | 'watch' = 'manual') {
+  if (mode !== 'watch') require('./motion').quickLooks(false);
   if (mode === 'watch') {
     // Android, automatic recording on and nothing recording: low-power location (Wi-Fi and mobile
     // network, not GPS), only when the phone has moved. Keeping this one service running is what
@@ -360,6 +363,7 @@ export async function startUpdates(role: 'driver' | 'passenger', mode: 'manual' 
       // no colour: a quiet notice, not put back once swiped away (patches/expo-location)
       foregroundService: { notificationTitle: title, notificationBody: body, killServiceOnDestroy: false },
     });
+    require('./motion').quickLooks(require('./autoTrack').isAutoActive());
     return;
   }
   if (mode === 'walk') {
@@ -631,6 +635,7 @@ async function finishNow(opts: { only?: string; endedAt?: number; by?: 'auto' })
     await bounded(() => writeFixes(rec.journeyId, rec.seg, []), 1500); // any that couldn't be stored earlier
     const db = await getDb();
     if (settled) await db.runAsync('DELETE FROM points WHERE journey_id = ? AND t > ?', rec.journeyId, ended);
+    await noteOwnStart(rec.journeyId, rec.startedAt, rec.activity === 'walk');
     await fitToFixes(rec.journeyId, opts.endedAt != null);
   } catch {}
   const steps = rec.activity === 'walk' ? bounded(saveSteps(rec, ended), 1500) : null;
@@ -693,8 +698,8 @@ export const repairStrandedJourneys = (): Promise<{ saved: number; removed: numb
 async function repairStrandedNow() {
   const rec = await currentRec();
   const db = await getDb();
-  const list = await db.getAllAsync<{ id: string; started_at: number; last: number | null }>(
-    "SELECT j.id, j.started_at, (SELECT MAX(t) FROM points p WHERE p.journey_id = j.id) AS last FROM journeys j WHERE j.status IN ('recording', 'paused')",
+  const list = await db.getAllAsync<{ id: string; started_at: number; activity: string | null; last: number | null }>(
+    "SELECT j.id, j.started_at, j.activity, (SELECT MAX(t) FROM points p WHERE p.journey_id = j.id) AS last FROM journeys j WHERE j.status IN ('recording', 'paused')",
   );
   let saved = 0;
   let removed = 0;
@@ -702,6 +707,7 @@ async function repairStrandedNow() {
     if (j.id === rec?.journeyId) continue;
     if (j.last != null) {
       await db.runAsync("UPDATE journeys SET status = 'processing', ended_at = ?, updated_at = ? WHERE id = ?", Math.max(j.last, j.started_at), Date.now(), j.id);
+      await noteOwnStart(j.id, j.started_at, j.activity === 'walk');
       await fitToFixes(j.id);
       saved++;
     } else {
@@ -780,8 +786,9 @@ export async function refreshLive() {
     rec.journeyId,
   );
   // measured the way the saved journey will be, so the number doesn't change when it's finished
-  const segs = new Map<number, GpsPoint[]>();
+  const segs = new Map<number, GpsPoint[]>(), from = ownStart(rows, rec.startedAt, rec.activity === 'walk') ?? -Infinity;
   for (const r of rows) {
+    if (r.t < from) continue;
     const l = segs.get(r.seg) ?? [];
     if (!l.length) segs.set(r.seg, l);
     l.push({ lon: r.lon, lat: r.lat, t: r.t, acc: r.acc, speed: r.speed, heading: null });
@@ -808,7 +815,7 @@ export async function refreshLive() {
  */
 async function firstOwnFix(journeyId: string, startedAt: number): Promise<number> {
   const db = await getDb();
-  const early = await db.getAllAsync<{ t: number }>('SELECT t FROM points WHERE journey_id = ? AND t < ? AND t >= ? ORDER BY t', journeyId, startedAt, startedAt - 24 * 3600_000);
+  const early = await db.getAllAsync<{ t: number }>(`SELECT t FROM points WHERE journey_id = ? AND t < ? AND t >= ? AND ${OWN} ORDER BY t`, journeyId, startedAt, startedAt - 24 * 3600_000);
   if (!early.length) return startedAt;
   const next = (await db.getFirstAsync<{ t: number | null }>('SELECT MIN(t) AS t FROM points WHERE journey_id = ? AND t >= ?', journeyId, startedAt))?.t ?? Infinity;
   const old = early.length <= 5 && next - early[early.length - 1].t > 2 * 60_000;
@@ -820,6 +827,23 @@ async function firstOwnFix(journeyId: string, startedAt: number): Promise<number
  * deliver a delayed batch timed before the journey row was made (15 km "in 0 min" on the Samsung).
  * Only ever widens to real measured fix times; points are never moved, added or dropped.
  */
+/** The time a trip's own positions begin, when it was given an old place first (core/firstFix.ts); null: from the first. */
+function ownStart(rows: (GpsPoint & { seg: number })[], startedAt: number, walk: boolean): number | null {
+  const first = rows.filter((r) => r.seg === rows[0].seg).slice(0, 40);
+  // measured well before Start was pressed, with nothing in between: firstOwnFix's rule
+  const after = first.findIndex((r) => r.t >= startedAt);
+  if (after > 0 && after <= 5 && first[after].t - first[after - 1].t > 2 * 60_000) return first[after].t;
+  return ownFrom(first, walk);
+}
+
+/** Said once, when the trip is finished: trips already saved keep the start they have. */
+async function noteOwnStart(journeyId: string, startedAt: number, walk: boolean) {
+  const db = await getDb();
+  const rows = await db.getAllAsync<GpsPoint & { seg: number }>('SELECT seg, t, lat, lon, acc, speed FROM points WHERE journey_id = ? ORDER BY t LIMIT 40', journeyId);
+  const from = rows.length ? ownStart(rows, startedAt, walk) : null;
+  if (from != null) await db.runAsync('UPDATE journeys SET own_from = ? WHERE id = ?', from, journeyId);
+}
+
 async function fitToFixes(journeyId: string, startOnly = false) {
   const db = await getDb();
   const b = await db.getFirstAsync<{ first: number | null; last: number | null; started: number }>('SELECT MIN(t) AS first, MAX(t) AS last, (SELECT started_at FROM journeys WHERE id = ?) AS started FROM points WHERE journey_id = ?', journeyId, journeyId);

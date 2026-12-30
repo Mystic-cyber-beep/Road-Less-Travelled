@@ -2,6 +2,7 @@ import * as Location from 'expo-location';
 import * as TaskManager from 'expo-task-manager';
 import { Platform } from 'react-native';
 import { detectIdle, detectStep, DetectFix, DetectState, newDetectState, nextLocalHour, zoneRadius } from '../core/driveDetect';
+import { Look, Parked, QUICK, startGap, watchLooks } from '../core/departure';
 import { haversine } from '../core/geo';
 import { autoFalseStart } from '../core/motion';
 import { getDb } from '../data/db';
@@ -32,6 +33,8 @@ const KEY = 'autoTrack';
 const MISSES_KEY = 'autoMisses';
 const ANCHOR_KEY = 'auto:anchor';
 const ZONE_LOST = 'auto:zoneLost';
+/** by journey: metres, in a straight line, between where the phone was last parked and where the recording began */
+export const START_GAP = 'startGap:';
 const PROMPT_ID = 'rlt-drive-prompt';
 
 TaskManager.defineTask<{ eventType: Location.GeofencingEventType; region: Location.LocationRegion }>(ZONE_TASK, async ({ data, error }) => {
@@ -410,6 +413,14 @@ async function walkAfterAll(rec: RecordingState): Promise<DetectState | null> {
   return { ...a, phase: 'walking', lastMovingAt: s.lastMovingAt, stillAnchor: s.anchor, fastInWalk: 0 };
 }
 
+/** Was the beginning missed? Only how far, in a straight line, is kept, to be said on the trip's page: it is never drawn or counted. */
+async function noteStartGap(id: string) {
+  const parked = await kvGet<Parked | null>(ANCHOR_KEY, null);
+  const first = await (await getDb()).getFirstAsync<Look>('SELECT t, lat, lon, speed, acc FROM points WHERE journey_id = ? AND acc <= 200 ORDER BY t LIMIT 1', id);
+  const m = first && first.t >= (parked?.at ?? 0) ? startGap(parked, first) : null;
+  if (m) await kvSet(`${START_GAP}${id}`, m);
+}
+
 async function act(decision: ReturnType<typeof detectIdle>, rec: NonNullable<Awaited<ReturnType<typeof currentRec>>>) {
   if (decision === 'abandon') {
     const walked = await walkAfterAll(rec).catch(() => null);
@@ -425,6 +436,7 @@ async function act(decision: ReturnType<typeof detectIdle>, rec: NonNullable<Awa
     if (!(await keep())) return;
     require('./steps').dropStepCount(rec.journeyId);
     await logAuto('drive');
+    await noteStartGap(rec.journeyId).catch(() => {});
     await kvSet(MISSES_KEY, []);
     await syncUpdates(); // update the notification
     return;
@@ -584,6 +596,12 @@ export async function dismissDrivePrompt() {
  * Android watcher fixes (nothing recording): has the phone left where it stopped? Then start a
  * check, exactly as leaving the zone does. Only rough positions are used here and none are kept.
  */
+/** the watch's last few looks, while this app process lives: the ones on the way out become a trip's first points */
+let looks: { look: Look; l: Location.LocationObject }[] = [];
+/** runs of closer looks in a row that came to nothing */
+let idle = { n: 0, at: 0 };
+const asLook = (l: Location.LocationObject): Look => ({ t: l.timestamp, lat: l.coords.latitude, lon: l.coords.longitude, speed: l.coords.speed ?? null, acc: l.coords.accuracy ?? null });
+
 export async function onWatchFixes(locations: Location.LocationObject[]) {
   let s = store.get().autoTrack;
   if (!wantsWatcher(s)) return;
@@ -598,28 +616,26 @@ export async function onWatchFixes(locations: Location.LocationObject[]) {
   await restoreZone();
   const anchor = await kvGet<{ lat: number; lon: number; at: number } | null>(ANCHOR_KEY, null);
   const misses = await kvGet<number[]>(MISSES_KEY, []);
-  for (let i = 0; i < locations.length; i++) {
-    const l = locations[i];
-    const acc = l.coords.accuracy ?? 999;
-    if (acc > 200) continue;
-    // a late batch from the journey that just ended (timed before we started watching from
-    // here) is not a new departure
-    if (anchor && l.timestamp < anchor.at) continue;
-    const p: [number, number] = [l.coords.longitude, l.coords.latitude];
-    if (!anchor) { await kvSet(ANCHOR_KEY, { lat: p[1], lon: p[0], at: l.timestamp }); return; }
-    const d = haversine([anchor.lon, anchor.lat], p);
-    const moving = (l.coords.speed ?? 0) >= 5 && acc <= 100 && d >= 100;
-    if (!moving && d < Math.max(300, 2 * acc, zoneRadius(misses, Date.now()))) continue;
-    const via = 'watcher';
-    // the fixes from this departure on are real measured points: they start the journey
-    const seed = locations.slice(i).filter((x) => (x.coords.accuracy ?? 999) <= 200);
-    const started = await startAutoCheck(newDetectState(Date.now()), store.get().settings.defaultRole, seed);
-    if (started === 'started') await logAuto('checking');
-    else if (started === 'busy') return; // another start won: not a failure, nothing to report
-    else {
-      await logAuto('blocked', blockedDetail(via));
-      await notifyPossibleDrive().catch(() => {});
-    }
+  if (!anchor) {
+    const l = locations.find((x) => (x.coords.accuracy ?? 999) <= 200);
+    if (l) await kvSet(ANCHOR_KEY, { lat: l.coords.latitude, lon: l.coords.longitude, at: l.timestamp });
     return;
+  }
+  // a late batch from the journey that just ended (timed before we started watching from here) is not a new departure
+  const M = require('./motion') as typeof import('./motion'), now = M.quickNow(), quick = now && { ...now, idle: Date.now() - idle.at < 30 * 60_000 ? idle.n : 0 };
+  const r = watchLooks(looks.map((x) => x.look), locations.map(asLook), anchor, zoneRadius(misses, Date.now()), quick);
+  const all = new Map([...looks, ...locations.map((l) => ({ look: asLook(l), l }))].map((x) => [x.look.t, x]));
+  looks = r.looks.map((x) => all.get(x.t)!);
+  if (r.calm) { idle = { n: (quick?.idle ?? 0) + 1, at: Date.now() }; M.calmLooks(idle.n > QUICK.idle ? QUICK.rest : 0); }
+  if (!r.go) return;
+  idle = { n: 0, at: 0 };
+  const via = 'watcher';
+  // the looks from this departure on are real measured points: they start the journey
+  const started = await startAutoCheck(newDetectState(Date.now()), store.get().settings.defaultRole, r.go.map((x) => all.get(x.t)!.l));
+  if (started === 'started') await logAuto('checking', quick ? `closer looks after ${quick.vehicle ? '“in a vehicle”' : 'movement'}: ${r.go.length} on the way out` : undefined);
+  else if (started === 'busy') return; // another start won: not a failure, nothing to report
+  else {
+    await logAuto('blocked', blockedDetail(via));
+    await notifyPossibleDrive().catch(() => {});
   }
 }

@@ -163,10 +163,28 @@ index 9deb854..1b316b0 100644
        mRegions[geofence.requestId]?.let {
          val data = PersistableBundle()
 diff --git a/node_modules/expo-location/android/src/main/java/expo/modules/location/taskConsumers/LocationTaskConsumer.kt b/node_modules/expo-location/android/src/main/java/expo/modules/location/taskConsumers/LocationTaskConsumer.kt
-index cec619a..467c3fd 100644
+index cec619a..014a4e3 100644
 --- a/node_modules/expo-location/android/src/main/java/expo/modules/location/taskConsumers/LocationTaskConsumer.kt
 +++ b/node_modules/expo-location/android/src/main/java/expo/modules/location/taskConsumers/LocationTaskConsumer.kt
-@@ -59,11 +59,13 @@ class LocationTaskConsumer(context: Context, taskManagerUtils: TaskManagerUtilsI
+@@ -13,13 +13,17 @@ import android.location.Location
+ import android.os.Build
+ import android.os.Bundle
+ import android.os.IBinder
++import android.os.Handler
++import android.os.Looper
+ import android.os.PersistableBundle
++import android.os.SystemClock
+ import android.util.Log
+ import androidx.core.content.ContextCompat
+ import com.google.android.gms.location.FusedLocationProviderClient
+ import com.google.android.gms.location.LocationRequest
+ import com.google.android.gms.location.LocationResult
+ import com.google.android.gms.location.LocationServices
++import com.google.android.gms.location.Priority
+ import expo.modules.core.arguments.MapArguments
+ import expo.modules.core.arguments.ReadableArguments
+ import expo.modules.core.interfaces.LifecycleEventListener
+@@ -59,11 +63,14 @@ class LocationTaskConsumer(context: Context, taskManagerUtils: TaskManagerUtilsI
  
    override fun didRegister(task: TaskInterface) {
      mTask = task
@@ -177,10 +195,78 @@ index cec619a..467c3fd 100644
  
    override fun didUnregister() {
 +    synchronized(sLive) { sLive.remove(this) }
++    endQuick(false)
      stopLocationUpdates()
      stopForegroundService()
      mTask = null
-@@ -188,9 +190,11 @@ class LocationTaskConsumer(context: Context, taskManagerUtils: TaskManagerUtilsI
+@@ -73,6 +80,7 @@ class LocationTaskConsumer(context: Context, taskManagerUtils: TaskManagerUtilsI
+ 
+   override fun setOptions(options: Map<String, Any>) {
+     super.setOptions(options)
++    endQuick(false) // what is asked for now counts, not the closer looks
+ 
+     // Restart location updates
+     stopLocationUpdates()
+@@ -87,6 +95,7 @@ class LocationTaskConsumer(context: Context, taskManagerUtils: TaskManagerUtilsI
+     val result = LocationResult.extractResult(intent)
+     if (result != null) {
+       handleLocationUpdate(result.locations)
++      if (mQuickUntil != 0L && SystemClock.elapsedRealtime() > mQuickUntil) endQuick(true)
+     } else {
+       try {
+         mLocationClient.lastLocation
+@@ -176,6 +185,50 @@ class LocationTaskConsumer(context: Context, taskManagerUtils: TaskManagerUtilsI
+     }
+   }
+ 
++  // Road Less Travelled: a short run of closer looks after a hint of movement, only for the quiet watch
++  // (which asks once a minute). It replaces the watch's request and puts it back; nothing else changes.
++  @Volatile private var mQuickUntil = 0L
++  private var mQuickDone: Runnable? = null
++  private val mQuickTimer = Handler(Looper.getMainLooper())
++
++  private fun quick(ms: Long, gps: Boolean, done: Runnable): Boolean {
++    val options = mTask?.options ?: return false
++    if (((options["timeInterval"] as? Number)?.toLong() ?: 0L) < WATCH_INTERVAL) return false // recording: never touched
++    val intent = mPendingIntent ?: return false
++    val request = LocationRequest.Builder(QUICK_INTERVAL)
++      .setMinUpdateIntervalMillis(QUICK_INTERVAL / 2)
++      .setPriority(if (gps) Priority.PRIORITY_HIGH_ACCURACY else mLocationRequest?.priority ?: Priority.PRIORITY_BALANCED_POWER_ACCURACY)
++      .build()
++    try {
++      mLocationClient.requestLocationUpdates(request, intent) // the same intent: takes the old request's place
++    } catch (e: SecurityException) {
++      return false
++    }
++    mQuickDone = done
++    mQuickUntil = SystemClock.elapsedRealtime() + ms
++    mQuickTimer.removeCallbacksAndMessages(null)
++    // looks end it when its time is up (above); this is for a phone that gives none
++    mQuickTimer.postDelayed({ endQuick(true) }, ms + 5_000)
++    return true
++  }
++
++  private fun endQuick(putBack: Boolean) {
++    if (mQuickUntil == 0L) return
++    mQuickUntil = 0L
++    mQuickTimer.removeCallbacksAndMessages(null)
++    val request = mLocationRequest
++    val intent = mPendingIntent
++    if (putBack && request != null && intent != null) {
++      try {
++        mLocationClient.requestLocationUpdates(request, intent)
++      } catch (e: SecurityException) {
++        Log.w(TAG, "The quiet watch could not go back to its slow looks", e)
++      }
++    }
++    mQuickDone?.run()
++    mQuickDone = null
++  }
++
+   private fun stopLocationUpdates() {
+     mPendingIntent?.let {
+       mLocationClient.removeLocationUpdates(it)
+@@ -188,9 +241,11 @@ class LocationTaskConsumer(context: Context, taskManagerUtils: TaskManagerUtilsI
      if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) {
        return
      }
@@ -195,7 +281,7 @@ index cec619a..467c3fd 100644
      }
      val task = mTask ?: run {
        Log.w(TAG, "Location task is null")
-@@ -258,7 +262,7 @@ class LocationTaskConsumer(context: Context, taskManagerUtils: TaskManagerUtilsI
+@@ -258,7 +313,7 @@ class LocationTaskConsumer(context: Context, taskManagerUtils: TaskManagerUtilsI
      } else {
        // Restart the service with new service options.
        try {
@@ -204,7 +290,7 @@ index cec619a..467c3fd 100644
        } catch (e: RuntimeException) {
          if (!LocationTaskService.isStartRejected(e)) {
            throw e
-@@ -420,6 +424,25 @@ class LocationTaskConsumer(context: Context, taskManagerUtils: TaskManagerUtilsI
+@@ -420,6 +475,39 @@ class LocationTaskConsumer(context: Context, taskManagerUtils: TaskManagerUtilsI
    } //endregion
  
    companion object {
@@ -227,6 +313,20 @@ index cec619a..467c3fd 100644
 +      }
 +    }
 +
++    /** Road Less Travelled: closer looks for the quiet watch, for at most this long. False when it isn't watching. */
++    @JvmStatic
++    fun quickLooks(ms: Long, gps: Boolean, done: Runnable): Boolean {
++      val list = synchronized(sLive) { sLive.toList() }
++      return list.any { it.quick(ms, gps, done) }
++    }
++
++    @JvmStatic
++    fun endQuickLooks() {
++      for (c in synchronized(sLive) { sLive.toList() }) c.endQuick(true)
++    }
++
++    private const val WATCH_INTERVAL = 60_000L
++    private const val QUICK_INTERVAL = 10_000L
      private const val TAG = "LocationTaskConsumer"
      private const val FOREGROUND_SERVICE_KEY = "foregroundService"
      private var sLastTimestamp: Long = 0

@@ -229,3 +229,42 @@ describe('automatic walks', () => {
     expect(pedo.subs).toBe(0);
   });
 });
+
+describe('an old place given as the first position, dated now', () => {
+  // the walkthrough's: the last parked place, 414 m away, 4 s before the first real one
+  const old = (x: number, t: number) => { const [lon, lat] = metres(x, 0); return { timestamp: t, coords: { latitude: lat, longitude: lon, accuracy: 5, speed: 0, heading: null } }; };
+  const trip = async (kind: 'drive' | 'walk', fixes: any[]) => {
+    await m.tracking.startJourney('driver', kind);
+    await send(fixes);
+    await m.tracking.refreshLive();
+    const live = m.store.get().live.distance, id = (await m.tracking.finishJourney())!;
+    await require('../processing').processJourney(id, { quiet: true });
+    return { live, id, j: await one('SELECT * FROM journeys WHERE id = ?', id), n: (await one('SELECT COUNT(*) AS n FROM points WHERE journey_id = ?', id)).n };
+  };
+  test('a drive: not counted or drawn, and still stored', async () => {
+    const t = Date.now() + 100, r = await trip('drive', [old(-414, t), ...move(30, 15, 0, t + 4400, 2)]);
+    expect(r.n).toBe(31);
+    expect(r.j.own_from).toBe(t + 4400);
+    expect(r.live).toBeGreaterThan(800); expect(r.live).toBeLessThan(880); // 870 m driven
+    expect(r.j.distance_m).toBeCloseTo(r.live, 0);
+    const { decodePolyline } = require('../../core/geo'), line = (JSON.parse(r.j.route) as string[]).flatMap((e: string) => decodePolyline(e));
+    expect(Math.min(...line.map((p: number[]) => p[0]))).toBeGreaterThan(metres(-20, 0)[0]);
+  });
+  test('a walk', async () => {
+    const t = Date.now() + 100, r = await trip('walk', [old(-100, t), ...move(60, 1.4, 0, t + 5000, 5)]);
+    expect(r.j.own_from).toBe(t + 5000);
+    expect(r.live).toBeGreaterThan(380); expect(r.live).toBeLessThan(430); // 413 m walked
+    expect(r.j.distance_m).toBeCloseTo(r.live, 0);
+  });
+  test('an ordinary trip has no such note, and one saved before this keeps its distance if it is worked out again', async () => {
+    const t = Date.now() + 100, a = await trip('drive', move(30, 15, 0, t, 2));
+    expect(a.j.own_from).toBeNull();
+    const b = await trip('drive', [old(-414, t + 70_000), ...move(30, 15, 0, t + 74_400, 2)]);
+    const db = await m.db.getDb();
+    await db.runAsync("UPDATE journeys SET own_from = NULL, distance_m = 1200, status = 'pending' WHERE id = ?", b.id); // as an earlier version left it
+    await require('../processing').processJourney(b.id, { quiet: true });
+    const again = await one('SELECT own_from, distance_m FROM journeys WHERE id = ?', b.id);
+    expect(again.own_from).toBeNull();
+    expect(again.distance_m).toBeGreaterThan(1100);
+  });
+});

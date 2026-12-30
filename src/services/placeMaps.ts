@@ -3,7 +3,7 @@ import * as FileSystem from 'expo-file-system/legacy';
 import { useEffect, useState } from 'react';
 import { LonLat, bboxOf, simplify } from '../core/geo';
 import { recordedLines } from '../core/recordedLines';
-import { getDb } from '../data/db';
+import { OWN, getDb } from '../data/db';
 import { useApp } from '../state/store';
 import { useTheme } from '../theme';
 
@@ -129,7 +129,7 @@ export const routeMap = (id: string, lines: () => Promise<LonLat[][]>, look: Spo
 export async function tripLines(trips: { id: string; activity: string; ended_at: number | null }[], kept: (id: string) => LonLat[][]): Promise<LonLat[][]> {
   const db = await getDb(), out: LonLat[][] = [];
   for (const j of trips) {
-    const rows = await db.getAllAsync<any>('SELECT seg, t, lat, lon, acc, speed, heading FROM points WHERE journey_id = ? AND t <= ? ORDER BY t', j.id, j.ended_at ?? Number.MAX_SAFE_INTEGER);
+    const rows = await db.getAllAsync<any>(`SELECT seg, t, lat, lon, acc, speed, heading FROM points WHERE journey_id = ? AND t <= ? AND ${OWN} ORDER BY t`, j.id, j.ended_at ?? Number.MAX_SAFE_INTEGER);
     const lines = rows.length > 1 ? recordedLines(rows, j.activity === 'walk', 3) : [];
     out.push(...(lines.length ? lines : kept(j.id)));
   }

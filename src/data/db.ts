@@ -96,6 +96,11 @@ const MIGRATIONS: string[] = [
   CREATE INDEX IF NOT EXISTS explored_recent ON explored(last_at);
   CREATE INDEX IF NOT EXISTS explored_first ON explored(first_journey);
   `,
+  // v7 (additive): when a trip's own positions begin, for one that was given an old place first (core/firstFix.ts).
+  // NULL: from its first one, as for every trip saved before this.
+  `
+  ALTER TABLE journeys ADD COLUMN own_from INTEGER;
+  `,
 ];
 
 /**
@@ -112,6 +117,9 @@ async function withoutExistingColumns(db: SQLite.SQLiteDatabase, sql: string): P
   }
   return out;
 }
+
+/** The positions of a trip that are its own (all of them stay stored). For queries on `points`. */
+export const OWN = 't >= COALESCE((SELECT own_from FROM journeys WHERE id = journey_id), t)';
 
 let dbPromise: Promise<SQLite.SQLiteDatabase> | null = null;
 let dbOpen = false;
