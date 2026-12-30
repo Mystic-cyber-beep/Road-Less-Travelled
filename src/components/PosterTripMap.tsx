@@ -102,7 +102,7 @@ export const PosterTripMap = memo(function PosterTripMap(p: Props) {
   const color = item ? look.travel[travelOf(item.leg.mode, item.leg.role)] : look.text, foot = move?.leg.mode === 'walk' ? 1 : 0;
   const before = useMemo(() => p.tl.items.slice(0, p.index).flatMap((i) => (i.kind === 'gap' ? [] : lines(i.kind === 'flight' ? i.line : pathOf2(i), { color: look.travel[travelOf(i.leg.mode, i.leg.role)], made: i.kind === 'flight' ? 1 : 0, foot: i.leg.mode === 'walk' ? 1 : 0 }))), [p.tl, p.index, look]);
   // drawn to where the camera will be in a moment: under the wheels, never out in front
-  const tip = path && p.on ? calm(soon(TICK * 0.7)) : o;
+  const tip = path && p.on ? calm(soon(TICK * 0.4)) : o;
   const b = path ? behind(path, tip) : null, cut = b?.cut ?? 0;
   const done = useMemo(() => fc([...before, ...(b?.done.length ? lines(b.done, { color, made: 0, foot }) : [])]), [before, cut, color, foot]);
   // the whole way, faintly, only where nothing is being followed (as the flat view always did)
