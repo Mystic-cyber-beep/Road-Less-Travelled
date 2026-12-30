@@ -232,7 +232,8 @@ back
 # shared adventures: the editorial sample route and its directions
 open_link "route/adv:hills-summit-loop" 6 && appshot 45-shared-adventure 2 && swipe_up && appshot 45-shared-adventure-2 2 && swipe_up && appshot 45-shared-adventure-3 2 && back
 tap "^Profile\|" && appshot 25-profile 4
-tap "Wanderer: plan adventures" && appshot 26-wanderer 4 && swipe_up && appshot 26-wanderer-2 2 && adb shell input keyevent KEYCODE_BACK && sleep 2
+open_link "settings/look" 4 && appshot 25-my-look 1 && back
+open_link "wanderer" 4 && appshot 26-wanderer 4 && swipe_up && appshot 26-wanderer-2 2 && adb shell input keyevent KEYCODE_BACK && sleep 2
 # ---- New in this build: purposes, walks, adventures, memories and recap, Hidden Gems ----
 tap "^Home\|" && sleep 2
 tap "^Start adventure|^Start recording" && appshot 30-start-sheet 3 && back
@@ -585,15 +586,15 @@ tab97 "" Home && appshot 97-nav-home 2
 adb shell cmd uimode night yes; sleep 3; tab97 boards "My Pins"; appshot 97-nav-pins-dark 2; tab97 "" Home; appshot 97-nav-home-dark 2; adb shell cmd uimode night no; sleep 2
 # the map with its controls while recording (the bar must not cover follow/record buttons or the map credit)
 open_link "track?action=start" 10 && appshot 97-nav-recording-map 2 && open_link "track?action=stop" 8
-# colour palettes (Profile → App → Colours): the picker, then each palette on Journeys and Home, light and dark; back to Forest
-tab97 profile Profile; end_of_list; seek_up "^Forest colours" ; sleep 1; appshot 98-colours-picker 1
+# colour palettes (Profile → Change how I look): the picker, then each palette on Journeys and Home, light and dark; back to Forest
+open_link "settings/look" 4; end_of_list; tap "^More colours" || true; end_of_list; seek_up "^Forest colours" ; sleep 1; appshot 98-colours-picker 1
 for pal in Coastal Outback Sunset; do
-  tab97 profile Profile; end_of_list; seek_up "^$pal colours" && sleep 1 && appshot "98-colours-$pal-picker" 1
+  open_link "settings/look" 4; end_of_list; tap "^More colours" || true; end_of_list; seek_up "^$pal colours" && sleep 1 && appshot "98-colours-$pal-picker" 1
   tab97 journeys Journeys && appshot "98-colours-$pal-journeys" 2
   tab97 "" Home && appshot "98-colours-$pal-home" 2
   adb shell cmd uimode night yes; sleep 3; tab97 journeys Journeys; appshot "98-colours-$pal-journeys-dark" 2; adb shell cmd uimode night no; sleep 2
 done
-tab97 profile Profile; end_of_list; seek_up "^Forest colours" && sleep 1 && appshot 98-colours-forest-again 1
+open_link "settings/look" 4; end_of_list; tap "^More colours" || true; end_of_list; seek_up "^Forest colours" && sleep 1 && appshot 98-colours-forest-again 1
 kill $GEO 2>/dev/null || true
 
 adb logcat -d > "$OUT/logcat-full.txt"
