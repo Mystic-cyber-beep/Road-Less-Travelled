@@ -1,29 +1,51 @@
-# Before Kara is offered the next build
+# Before Kara is offered the next build: the fixes-first Samsung version
 
-Checked 30 Dec 2026, 18:10 UTC, for the morning version, 25a8bf5. ✅ passed on code close to this, with the run named · ❌ failing · ⏳ not tried on this code.
-A pass on an older commit is only marked ✅ if it says which commit; every ⏳ must be ✅ on the exact commit that is built.
+Written 31 Dec 2026 for the work branch (`claude/hopeful-carson-w8t3ch`), from 3811048. The bolder new look is on `team/newlook` and stays out.
+✅ passed, with the run named · 🟡 partly · ❌ failing · ⏳ not tried on this code. A pass on an older commit says which.
+**Every "must pass" row has to be ✅ on the exact commit that is built.** The commit is frozen first; anything joined after that means running the affected rows again.
 
-| # | Must pass | State | Evidence, or what is missing |
+What it is for: Finish and Save that answer, walks from the front door, the widget, the replay, and colours that stay put.
+**It isn't only fixes.** Everything joined since 1.0.157 (25a8bf5) comes with it, such as the My Pins wall of prints, the new day plans, directions that give up after a minute, and drives that begin nearer their start. Rows 6 and 7 are for those.
+Leave out, as in 1.0.157, what isn't proven: `leave_out` "films come", directions switch off, store and live pilot off.
+
+## Must pass before the offer
+
+| # | Must pass | State | What it proves, and what it doesn't |
 |---|---|---|---|
-| 1 | GitHub: all automated tests and type check, on the commit that is built | ✅ | 25a8bf5: tests, type check and privacy passed (52783003574) |
-| 2 | GitHub: Android app and Play package build | ✅ | 25a8bf5: Samsung file 1.0.152, Play package (52783003574) and iPhone build 1.0.147 (52783003610) |
-| 3 | Updating keeps everything: 1.0.119, 1.0.129 and 1.0.135, also when switched off part-way | ✅ in tests | `upgradeFromOld.test` (10 tests, databases made by those versions' own code, a trip in progress in each). On a simulated phone the update from the first version passed on 2bce1f6 (52707536262) |
-| 4 | The same update on a simulated phone, on this code | ✅ | 25a8bf5: three updates, each keeping all 120 trips and 36,000 points (52783003571) |
-| 5 | "Ready for your next drive" stays away once swiped; trips still record | ✅ simulated | Same app code as 25a8bf5: 28 of 28 (52796454965). It stays away once Android is told it was dismissed; the test's own finger never managed the swipe, so that part needs a real phone |
-| 6 | Android walkthrough, every part | 🟡 | Same app code as 25a8bf5 (52797429633): no crash, bold map replay passed, updates kept everything. Stopped: 16-home (the full list opens halfway down; fixed for the next version), 20-recording-busy (whole recording, but an old first position added about 300 m; in every version so far, fixed for the next), 21-speed (memory 904 MB against a guessed 900). 22-directions isn't in this version |
-| 7 | iPhone walkthrough, every part | ⏳ | 16-home and 19-trips failed on 2bce1f6. Causes found and fixed (c6d0357, e176520); not run again since |
-| 8 | Trip videos, TV view and the saved video file on a simulated phone | ⏳ | Left out of the Samsung file (`leave_out`) |
-| 9 | Store version walkthrough with the new first minute | ✅ | 25a8bf5: 18-store and 19-store-closed (52783003571) |
-| 10 | Picture tour of every screen, then looked at by a person | 🟡 | 25a8bf5 (52783003574): all 206 pictures looked at, no crash, no broken screen. 80 of its taps look for old wording, so some screens weren't reached. Two small faults: "Not ready to record" just after switching automatic recording on (fixed for the next version), and a card on Journeys with unreadable words once, just after the phone went dark |
-| 11 | Same signing certificate as Kara's 1.0.119, and a higher build number | ✅ | The file itself, 1.0.157 (52811229725, app code of 25a8bf5): same certificate and app id as 1.0.135 and 1.0.119, build 157, same permissions, Samsung only (arm64), trip videos and Come and get me off, bold map on, directions, store and live pilot off |
+| 1 | All automated tests, type check and privacy, on the frozen commit | ⏳ | The logic. Nothing about how a phone feels |
+| 2 | **An update over 1.0.157 keeps the drive being recorded or saved** (`upgradeFromOld.test`) | ✅ in tests | Phone storage made by 1.0.157's own code, in three states: mid-drive; parked with a Finish that never answered; just after Save. All positions kept in each, also when the phone is switched off at any write along the way. Also from 1.0.119, 1.0.129 and 1.0.135. It doesn't run Android's own installer |
+| 3 | The same on a simulated phone: `13-update`, in the full walkthrough | ⏳ | A real install over old storage with 120 trips and, new, a drive being recorded. The storage is the first version's, not 1.0.157's |
+| 4 | **Finish and Save**: `25-finish-busy` (`[android only] [finish]`) | ⏳ 52863251875 is running on 3811048 | A phone filled with a made-up busy week. Five drives with Wandering on; Finish must answer within 1 s and Save within 2 s, by day, dark, with slow roads, no reception and one huge road answer. The last failed in tests (about 2.5 s) and is being mended, so this row needs a run on the frozen commit. A simulated phone isn't as slow as a real one |
+| 5 | **Walks from the front door, and trips by themselves**: the notice check (`notices`) | ⏳ 52855245515 is running on f6c3de0 | The step counter code builds and runs; a pretend walk begins within 60 s of the door and ends once; steps about the house start nothing; drives still start; a swiped notice stays away. The steps are pretend, so not the Samsung's own delay |
+| 6 | Android walkthrough, every part (`[android only]`) | ⏳ last full one, 52846262329 on 875e924, failed | No crash; every main page works; `20-recording-busy` keeps a whole drive while the app is used; `21-speed` for memory. Read every FAIL and say whether the app or the test was wrong |
+| 7 | Picture tour, all pictures looked at by a person | ⏳ | **Colours**: the same look with the phone light and dark, photos not darkened, the clock readable on every page, and "Always light, Always dark or Follow my phone". Also My Pins, day plans, no cut-off words. About 80 of its taps used old wording on 25a8bf5: mend those first, or say which pages weren't seen |
+| 8 | **Replay**: `19-trips` (runs with row 4) | ⏳ | Plays to the end at 50x, controls stay after a touch, a stop takes a photo and carries on. It can't say whether a long drive feels right |
+| 9 | **Widget** during a trip (`widgetDuringTrip.test`) and the widget picture check | ✅ in tests, ⏳ pictures | Distance about once a minute, Recording or Paused, and Stop, with the app left or closed; no maps drawn during a trip. No test presses Stop on a real home screen in this version |
+| 10 | The finished file: certificate, app id, build number above 157, permissions, what is left out | ⏳ | It installs over 1.0.157. Compare with 1.0.157 (52811229725) line by line; physical activity permission is worded for steps |
+| 11 | The public privacy page that explains step readings is up | ⏳ Kara's go-ahead | It must be up before, or with, this version |
 
-Only a real Samsung can show these, so they come after the install, not before the offer:
+## Order that wastes the least time
+
+1. Join the huge road answer fix; freeze the commit. 2. Rows 1, 4 and 8 (one short run) and row 5, side by side. 3. Rows 3 and 6. 4. Row 7. 5. Build the file, then row 10. A fix after the freeze repeats row 1 and the rows it touches.
+
+## Updating with a drive open: what to tell Kara
+
+- Save the drive first if Save answers. If it doesn't, **install over the top anyway: the drive is kept. Never uninstall, and never clear the app's storage: that would delete it.**
+- Open the app straight after installing. Recording stops while it installs and until it is opened, so that stretch is missing if they are moving.
+- Opened within half an hour of the last position: the drive is still open, and Finish and Save work. Later than that, it is already saved, ending where its last positions are. A drive somebody paused stays paused until they finish it.
+- A drive parked for five minutes or more saves itself, on 1.0.157 too, so it may already be in Journeys.
+
+## Only Kara's phone can show these (after the install, one at a time)
 
 | Check on Kara's Samsung | State |
 |---|---|
-| Installing over 1.0.119 keeps their trips, pins, boards, photos and settings | ⏳ |
-| A drive starts and stops by itself, and its kilometres and minutes match the car | 🟡 three drives started and stopped on 1.0.119 (29 Dec); distance and time never measured |
+| The update keeps their trips, pins, boards, photos and settings, and the drive that was open | ✅ trips, 1.0.157 (Kara, 31 Dec); the rest ⏳ |
+| **Finish and Save answer at once**, more than 10 minutes into a drive, app open, Wandering on, dark map. Parked when pressing | ❌ on 1.0.157 |
+| If it is ever slow again: Profile, Help, problem report. It now says how long the app was held up during the drive, and by what | ⏳ |
+| **A walk from the front door**, phone in the hand, app closed: begins within about a minute; steps close to Samsung Health's | ❌ on 1.0.157 (began about halfway) |
+| A day about the house makes no walks; battery is no worse than usual | ⏳ |
+| A drive starts and stops by itself; kilometres and minutes match the car | 🟡 three started and stopped on 1.0.119; never measured |
+| **Widget**: on the home screen during a drive the kilometres move and Stop works; after saving it says Start | ⏳ |
+| **Replay**: a long drive at the starting speed and at 50x; add a photo at a long stop | ⏳ 30x was too slow |
+| **Colours**: phone in dark mode, the app still looks like itself. They had the pink Golden Hour colours: the new look is offered once and can be turned down | ❌ on 1.0.157 |
 | The waiting notice stays away once swiped, overnight too | ⏳ |
-| Finish and Save answer at once, well past 8 minutes into a drive with the app open and Wandering on | ❌ on 1.0.157; fixed in code for the next version, not proven |
-| A walk records, and the screen can be off | 🟡 on 1.0.157 or earlier one started and stopped by itself, but began late; fixed for the next version, not proven |
-| Next version: a walk from the front door begins within about a minute, and its steps match Samsung Health | ⏳ |
