@@ -105,7 +105,7 @@ export default function Family() {
             <View key={m.userId}>
               {i ? <Divider /> : null}
               <Row style={{ paddingVertical: 10 }}>
-                <Avatar emoji={m.userId === me.id ? me.emoji : m.emoji} color={m.userId === me.id ? me.color : m.color} size={40} />
+                <Avatar mine={m.userId === me.id} emoji={m.emoji} name={m.name} color={m.userId === me.id ? me.color : m.color} size={40} />
                 <View style={{ flex: 1 }}>
                   <T style={{ fontWeight: '600' }}>{m.userId === me.id ? `${me.name} (you)` : m.name}</T>
                   <T variant="small">{(m.userId === me.id ? me.shareHistory : m.sharing) ? 'Sharing explored roads' : 'Not sharing'}</T>
