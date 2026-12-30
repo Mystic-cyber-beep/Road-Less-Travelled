@@ -148,9 +148,11 @@ export async function streetLoops(net: RoadNetwork, here: LonLat, done: Set<stri
     // a few metres of one street on the way across to the next isn't worth a mention
     const names = runs.filter((r) => r.name && r.m >= 45).map((r) => r.name!).filter((x, i, a) => x !== a[i - 1]);
     if (names.length > L.turns || meters < L.min || meters > L.max || again > meters * L.again || newM < Math.max(250, meters * 0.25)) continue;
+    const met = new Set<string>(); let crosses = 0;
+    for (const q of line.slice(1)) { const k = q.join(); if (met.has(k)) crosses++; met.add(k); }
     const streets = [...fresh.values()].filter((x) => x.newM >= 60);
     if (!streets.length) continue;
-    found.push({ line, meters, newM, minutes: (meters / 1000 / L.kmh) * 60, names, fresh: streets, way: f.way, ids: seen, score: newM / meters - again / meters - Math.abs(meters - L.aim) / L.aim / 3 - names.length * 0.04 });
+    found.push({ line, meters, newM, minutes: (meters / 1000 / L.kmh) * 60, names, fresh: streets, way: f.way, ids: seen, score: newM / meters - again / meters - Math.abs(meters - L.aim) / L.aim / 3 - names.length * 0.04 - Math.min(3, crosses) * 0.15 });
   }
   found.sort((a, b) => b.score - a.score);
   const kept: typeof found = [];

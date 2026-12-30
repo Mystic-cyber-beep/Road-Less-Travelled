@@ -152,6 +152,7 @@ function AppStack() {
       <Stack.Screen name="challenge-new" options={{ title: 'New adventure' }} />
       <Stack.Screen name="gem-nearby" options={{ title: 'Find somewhere nearby' }} />
       <Stack.Screen name="closer" options={{ headerShown: false, ...noPad }} />
+      <Stack.Screen name="how-long" options={{ headerShown: false, ...noPad }} />
       <Stack.Screen name="new-street" options={{ headerShown: false, ...noPad }} />
       <Stack.Screen name="scenic-drives" options={{ title: 'Scenic drives' }} />
       <Stack.Screen name="place-reports" options={{ title: 'Reported places' }} />

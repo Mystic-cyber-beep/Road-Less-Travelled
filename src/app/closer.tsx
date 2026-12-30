@@ -144,7 +144,7 @@ function Page({ c, width, height, top, bottom, further, onBroken, onInfo, onNext
             <T cap={1.5} style={{ color: WHITE, fontSize: 15.5, fontWeight: '800', textDecorationLine: 'underline' }}>I’ve been</T>
           </Pressable>
         </Row>
-        <Pressable onPress={() => c.photo.link && Linking.openURL(c.photo.link).catch(() => {})} accessibilityRole="link" accessibilityLabel={`${c.photo.credit}. Opens the photo’s page and licence`} hitSlop={{ top: 6, bottom: 10 }} style={{ minHeight: 36, justifyContent: 'center' }}>
+        <Pressable onPress={() => c.photo.link && Linking.openURL(c.photo.link).catch(() => {})} accessibilityRole="link" accessibilityLabel={`${c.photo.credit}. Opens the photo’s page and licence`} style={{ minHeight: 48, justifyContent: 'center' }}>
           <T cap={1.4} style={{ color: WHITE, fontSize: 12, lineHeight: 16 }}>{c.photo.credit}</T>
         </Pressable>
       </ScrollView>

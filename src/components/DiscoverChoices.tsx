@@ -41,7 +41,7 @@ export function DiscoverChoices({ origin, open, onOpen, onSave }: { origin: LonL
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [at]);
   const choices = [
-    { title: 'Find somewhere nearby', sub: 'An hour, two hours or half a day', icon: 'diamond', to: '/gem-nearby' },
+    { title: 'How long have you got?', sub: 'What truly fits from here, and gets you back on time', icon: 'hourglass', to: '/how-long' },
     { title: 'Scenic drives', sub: 'Roads worth driving for their own sake', icon: 'car-sport', to: '/scenic-drives' },
     { title: 'Plan an outing', sub: wanderer ? 'A whole day with stops, made for you' : 'A whole day with stops · part of Wanderer', icon: 'time', to: '/plan' },
   ] as const;

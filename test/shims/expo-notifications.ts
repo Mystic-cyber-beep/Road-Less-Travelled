@@ -13,3 +13,4 @@ export const scheduleNotificationAsync = async (req: any) => {
 export const dismissNotificationAsync = async (id: string) => { g.__notifications = g.__notifications.filter((n: any) => n.identifier !== id); };
 export const getLastNotificationResponseAsync = async () => null;
 export const addNotificationResponseReceivedListener = () => ({ remove() {} });
+export const cancelScheduledNotificationAsync = dismissNotificationAsync;

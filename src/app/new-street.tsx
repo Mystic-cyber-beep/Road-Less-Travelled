@@ -53,7 +53,7 @@ export default function NewStreet() {
     <View style={{ flex: 1, backgroundColor: t.header }}>
       <ScrollView contentContainerStyle={{ flexGrow: 1, paddingBottom: insets.bottom + 24 }}>
         {good && !locked ? (
-          <StreetPicture net={good.net} here={good.here} done={good.done} loop={loop?.line ?? null} spot={street?.at ?? null} width={width} height={mapH} top={insets.top + 66}
+          <StreetPicture net={good.net} here={good.here} done={good.done} loop={loop?.line ?? null} spot={street?.at ?? null} width={width} height={mapH} top={insets.top + 68}
             label={`The streets around you. ${loop ? `A loop is drawn along ${loop.names.slice(0, 4).join(', ')}` : street ? `${street.name} is marked` : 'Nothing is marked'}. North is up.`} />
         ) : <View style={{ height: insets.top + 80, flexGrow: 1 }} />}
         <View style={{ paddingHorizontal: 20, gap: 12, paddingTop: 8 }}>
@@ -83,7 +83,7 @@ export default function NewStreet() {
           {(good?.loops.length ?? 0) > 1 && !locked ? <Plain icon="shuffle" title="Try another loop" onPress={() => setN((x) => x + 1)} /> : null}
           {street && !locked ? (
             <View style={{ gap: 8 }}>
-              {loop && loop.names.length > 1 ? <T style={{ color: t.headerText }}>{`The way round: ${loop.names.join(', then ')}.`}</T> : null}
+              {loop && loop.names.length > 1 ? <T style={{ color: t.headerText }}>{`The way round: ${loop.names.join(', ')}.`}</T> : null}
               {!loop && others.length ? <T style={{ color: t.headerText }}>{`Also new to you: ${others.map((s) => s.name).join(' and ')}.`}</T> : null}
               <T style={{ color: t.headerText }}>{`Check conditions before you go: weather, light, roadworks and ${mode === 'walk' ? 'footpaths' : 'closures'}. We leave out private roads${mode === 'walk' ? ' and roads marked as not for walkers' : ''}, but the map can be wrong. If a sign or a gate says no, turn back.`}</T>
               {loop ? <T style={{ color: t.headerText }}>Your maps app is given a few points on the loop and may join them its own way.</T> : null}
@@ -93,7 +93,7 @@ export default function NewStreet() {
           {!locked ? <Plain icon="map-outline" title="Open the map" onPress={openLiveMap} /> : null}
         </View>
       </ScrollView>
-      <Row style={{ position: 'absolute', left: 16, right: 16, top: insets.top + 10, justifyContent: 'space-between' }} gap={8}>
+      <Row style={{ position: 'absolute', left: 0, right: 0, top: 0, paddingTop: insets.top + 8, paddingBottom: 8, paddingHorizontal: 16, backgroundColor: t.header, justifyContent: 'space-between' }} gap={8}>
         <Pressable onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} accessibilityRole="button" accessibilityLabel="Back" style={{ width: 48, height: 48, borderRadius: 24, backgroundColor: t.card, alignItems: 'center', justifyContent: 'center' }}>
           <Ionicons name="chevron-back" size={24} color={t.text} />
         </Pressable>
@@ -112,6 +112,8 @@ export default function NewStreet() {
   );
 }
 
+/** "1 km", not "1.0 km". */
+const patchOf = () => fmtKm(1000).replace(/[.,]0(?= )/, '');
 const near = (m: number) => (m < 950 ? fmtShort(Math.round(m / 50) * 50) : fmtKm(m));
 
 const Key = ({ width, color, text, faint }: { width: number; color: string; text: string; faint?: boolean }) => {
@@ -129,7 +131,7 @@ export function Patch({ a }: { a: Around }) {
   const where = a.name ? `around ${a.name}` : 'around here';
   const count = a.doneStreets ? `${a.doneStreets} of about ${a.streets} streets started` : `About ${a.streets} streets`;
   return (
-    <Pressable onPress={() => router.push('/stats')} accessibilityRole="button" accessibilityLabel={`Streets ${where} on your map: ${w.title}. ${w.text} ${count}, within about ${fmtKm(1000)} of you.`} accessibilityHint="Opens your exploration, where you can measure a whole suburb"
+    <Pressable onPress={() => router.push('/stats')} accessibilityRole="button" accessibilityLabel={`Streets ${where} on your map: ${w.title}. ${w.text} ${count}, within about ${patchOf()} of you.`} accessibilityHint="Opens your exploration, where you can measure a whole suburb"
       style={({ pressed }) => [{ flexDirection: 'row', alignItems: 'center', gap: 16, padding: 16, borderRadius: 22, backgroundColor: t.card, marginTop: 8 }, pressed && { opacity: 0.88 }]}>
       <View style={{ width: 66, height: 66 }}>
         <Svg width={66} height={66}>
@@ -142,7 +144,7 @@ export function Patch({ a }: { a: Around }) {
         <T variant="small">{`Your streets ${where}`}</T>
         <T style={{ fontFamily: 'Barlow_700Bold', fontSize: 22, lineHeight: 27 }}>{w.title}</T>
         <T>{w.text}</T>
-        <T variant="small">{`${count}, within about ${fmtKm(1000)} of you`}</T>
+        <T variant="small">{`${count}, within about ${patchOf()} of you`}</T>
       </View>
     </Pressable>
   );
