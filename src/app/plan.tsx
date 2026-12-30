@@ -278,7 +278,7 @@ function OutingCard({ o }: { o: Outing }) {
   return (
     <View style={{ gap: 10, alignItems: 'center' }}>
       <Postcard name={name} width={width - 48} ratio={0.8} photo={hero ? { src: hero.asset ?? { uri: hero.uri }, credit: hero.credit } : null} map scene={place.kind === 'beach' ? 'lake' : place.kind === 'cafe' ? 'coffee' : place.kind === 'scenic' ? 'road' : 'park'}
-        spot={publicSpot(place)} line={line} town={PLACE_KINDS[place.kind].label} onPress={open} label={`${name}. ${o.style}. ${line}. Open the plan`}
+        spot={publicSpot(place)} line={line} town={name.toLowerCase().includes(PLACE_KINDS[place.kind].label.toLowerCase()) ? null : PLACE_KINDS[place.kind].label} onPress={open} label={`${name}. ${o.style}. ${line}. Open the plan`}
         back={{ line: o.title === name ? line : o.title, text: main.why[0] ?? null, spot: publicSpot(...o.stops.map((s) => s.place)), facts: [
           o.startName || o.finish ? `${o.startName ?? 'Your location'} to ${o.finish ? o.finish.name : 'there and back'}` : null,
           ...o.stops.map((s, i) => `${i + 1}. ${s.place.name}: ${PLACE_KINDS[s.place.kind].label.toLowerCase()}, about ${fmtDuration(s.visitMin)}`),

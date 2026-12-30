@@ -24,7 +24,7 @@ export interface Place {
   /** the result's own address parts (for a community post's region: the place's, never the person's) */
   address?: PlaceAddress;
 }
-export interface PlaceAddress { countryCode?: string; country?: string; state?: string; county?: string; city?: string; town?: string; village?: string; locality?: string; isoAdmin?: string }
+export interface PlaceAddress { countryCode?: string; country?: string; state?: string; county?: string; city?: string; town?: string; village?: string; locality?: string; isoAdmin?: string; postcode?: string }
 
 async function getJson(url: string, timeout = 15000, stop?: AbortSignal) {
   if (stop?.aborted) throw new Error('Search stopped');
@@ -121,12 +121,12 @@ export async function searchPlaces(q: string, near?: LonLat, o: SearchOptions = 
         key: p.osm_key,
         osm: p.osm_id ? { type: p.osm_type, id: p.osm_id } : undefined,
         bbox: p.extent ? [p.extent[0], p.extent[3], p.extent[2], p.extent[1]] : undefined,
-        address: { countryCode: p.countrycode, country: p.country, state: p.state, county: p.county, city: p.city, locality: p.locality ?? p.district },
+        address: { countryCode: p.countrycode, country: p.country, state: p.state, county: p.county, city: p.city, locality: p.locality ?? p.district, postcode: p.postcode },
       };
     });
     // the same park or beach is often mapped twice (its boundary and its name point): show it once.
-    // Two of one name far apart are two places, and both are shown
-    const unique = out.filter((pl, i) => !out.slice(0, i).some((x) => foldName(x.name) === foldName(pl.name) && x.detail === pl.detail && haversine(x.lonlat, pl.lonlat) < 10_000));
+    // Two of one name far apart are two places, and both are shown; two shops of one name a street apart are two shops
+    const unique = out.filter((pl, i) => !out.slice(0, i).some((x) => foldName(x.name) === foldName(pl.name) && x.detail === pl.detail && haversine(x.lonlat, pl.lonlat) < (/^(shop|amenity|office)$/.test(pl.key ?? '') ? 200 : 10_000)));
     if (unique.length || !o.pressed) return unique;
   } catch (e) {
     if (!o.pressed || o.signal?.aborted) throw e;
@@ -144,7 +144,7 @@ export async function searchPlaces(q: string, near?: LonLat, o: SearchOptions = 
     bbox: r.boundingbox ? [Number(r.boundingbox[2]), Number(r.boundingbox[0]), Number(r.boundingbox[3]), Number(r.boundingbox[1])] : undefined,
     address: r.address ? {
       countryCode: r.address.country_code, country: r.address.country, state: r.address.state ?? r.address.province ?? r.address.region, county: r.address.county,
-      city: r.address.city, town: r.address.town, village: r.address.village, locality: r.address.suburb ?? r.address.hamlet, isoAdmin: r.address['ISO3166-2-lvl4'],
+      city: r.address.city, town: r.address.town, village: r.address.village, locality: r.address.suburb ?? r.address.hamlet, isoAdmin: r.address['ISO3166-2-lvl4'], postcode: r.address.postcode,
     } : undefined,
   }));
 }

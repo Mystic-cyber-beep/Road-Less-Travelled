@@ -10,6 +10,11 @@ export const storyOf = (caption: string) => {
 };
 /** "Maya (test)" → "Maya": the line under the photo says she is made up. Phones that tried the first test Feed still call them Explorer A and B. */
 export const personOf = (name: string) => { const n = name.replace(/\s*\(test\)$/i, ''); return n === 'Explorer A' ? 'Maya' : n === 'Explorer B' ? 'Tom' : n; };
+type Poster = { id: string; test?: boolean; mine: boolean; authorName: string };
+/** Everyone in the test Feed is made up, and so are the posts it comes with: only what is written on this phone is really yours. */
+export const madeUp = (p: Poster) => !!p.test && (!p.mine || p.id.startsWith('test-seed-'));
+/** Who to say wrote it, never without saying so when they are made up. */
+export const whoWrote = (p: Poster) => (madeUp(p) ? `${personOf(p.authorName)} (made-up)` : p.mine ? 'You' : personOf(p.authorName));
 /** The first sentence: one line on the photo, the rest when it is tapped. */
 export const firstLine = (caption: string) => { const s = storyOf(caption), m = /^.{14,}?[.!?](?=\s|$)/.exec(s); return m ? m[0] : s; };
 /** "Granite Island Recreation Park" is really Granite Island: the official ending can be said small. */

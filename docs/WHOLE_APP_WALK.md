@@ -28,7 +28,7 @@ The list is in the order a person would notice. **Fixed** means fixed on `team/b
 | 9 | Opened with test notes before saying what it is for | Hidden Gems | **Fixed** |
 | 10 | Walls of explanation around two switches | automatic recording, reliable recording | **Fixed**: explanations fold. No switch, button or setting moved or was folded |
 | 11 | "Download the area on the Explore map", with no way to the map and a dead button | offline maps | **Fixed**: "Open my map"; the name and download button appear once there is an area to save |
-| 12 | The planner has 13 interests, 3 switches and 3 effort levels before its button | planner | **Open**: needs a decision about which choices to show first |
+| 12 | The planner had 13 interests, 3 switches and 3 effort levels before its button | planner | **Fixed**: how long, four pictures, one button; everything else is behind More, which says in one line what is set there. Closed places are never offered |
 | 13 | A dense paragraph of opening hours in map shorthand ("Mo-Fr 07:15-18:30, PH…") | another area, catalogue | **Open**: needs a small reader for opening hours |
 | 14 | The route sketch on a scenic drive is dashes on beige, with "Start" over the line | scenic drives | **Open** |
 
@@ -59,9 +59,9 @@ The list is in the order a person would notice. **Fixed** means fixed on `team/b
 - My Pins: `pins/plan` opened without a board is blank; `EmptyState` would do. `pins/index` shows small buttons under the new top.
 - A place with no photo is still a dark green card on boards. The small size was left alone.
 
-**Trip pages**: `trip/leg` has no title, so its top is a bare band with a way back. A title would help.
+**Trip pages**: `trip/leg` now has its title from the start.
 
-**Live sharing (people)**: `live/new` and `live/[id]` have the same bare band until they set a title.
+**Live sharing (people)**: `live/new` and `live/[id]` now carry their own name at the top, said once.
 
 **Everyone**: a page only needs a `title` in `app/_layout.tsx`. Don't call `useThemeStatusBar` on a page with the shared
 top: the band is dark, so the clock must stay light. `Fold` (in `ui.tsx`) is for explanations only, never for a switch.

@@ -101,7 +101,7 @@ export function testSeeds(): SeedPost[] {
       caption: 'Test post: A whole bay, and nobody in it. Worth every bend of the Catlins road.',
     }),
     seed({
-      key: 'monkey-forest', account: 'explorer-a', daysAgo: 35, locality: 'Ubud',
+      key: 'monkey-forest', account: 'explorer-a', daysAgo: 35, locality: 'Ubud', mapOnly: true, // its photo showed visitors' faces
       place: { id: 'osm:r9732447', name: 'Ubud Monkey Forest', kind: 'reserve', lonlat: [115.25811, -8.51877], verified: true },
       caption: 'Test post: Mossy statues, shady paths, cheeky locals. Keep bags zipped, the monkeys are quick.',
       tips: [{ key: 't1', account: 'explorer-b', minutesAfter: 60, text: 'Test tip: leave food and loose sunglasses in the car or hotel.' }],
