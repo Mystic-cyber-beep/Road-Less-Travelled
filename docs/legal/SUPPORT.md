@@ -17,6 +17,8 @@ Sign in under Profile → Account & backup on the old phone and wait for "All ba
 
 ## Wanderer subscriptions
 
+Nothing is on sale yet, and Wanderer's features are open to everyone. Once it is on sale:
+
 - **Cancel or change:** in Google Play or your App Store subscriptions. Deleting the app or your account doesn't cancel it.
 - **Bought it, but it isn't on?** Profile → Wanderer → Restore purchases.
 - **Refunds:** Apple or Google handle these.

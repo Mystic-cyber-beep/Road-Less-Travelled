@@ -2,7 +2,7 @@
 
 > **Draft only. This is not legal advice.**
 > Before publishing, Kara should:
-> - fill in the [bracketed] details;
+> - fill in `docs/legal/owner.json` (name, support email, server region, date);
 > - consider a short review by a privacy lawyer, especially before launching outside Australia
 >   (GDPR, UK GDPR, US state laws);
 > - keep this document in step with the app's actual behaviour. `docs/ROADMAP.md` lists what
@@ -17,7 +17,9 @@
 - Your journeys, explored roads, places and photos are stored **on your phone**. If you sign in,
   they're also backed up to our server so you can restore them on a new phone.
 - **We don't sell your data, show ads or use third-party advertising or tracking tools.**
-- Family only see what you choose to share with them, and **never where you are now**.
+- Family groups are by invitation. You control what your group sees, and it's **never where you are now**.
+- Outside map services receive some locations so the app can draw maps and name towns. They don't get your name or
+  account. Details are below.
 - You can export everything, and you can delete journeys, places or your whole account, at any
   time from inside the app.
 
@@ -27,29 +29,30 @@
 |---|---|---|---|
 | **Precise location (GPS)** | Only while recording a journey (manual, or automatic if you turn it on) | To work out which roads you drove, and the distance and duration | Your phone; your backup if you're signed in |
 | **Journeys**: route, times, distance, towns passed through | After each recording | Your journey history, statistics and achievements | Your phone; your backup |
-| **Explored roads** | After each journey | Your exploration map | Your phone; your backup; shared with your groups only if you turn sharing on |
-| **Places and discoveries**: name, notes, category, location, date, photos | When you save one | Your saved places and memories | Your phone; your backup; shared with groups only if you mark a place as shared |
-| **Photos you add** (resized before backup; we don't read photo location data unless you allow it) | When you attach them | Your memories | Your phone; private storage on our server if you're signed in |
+| **Explored roads** | After each journey | Your exploration map | Your phone; your backup; shared with your family group, if you join one, while "Share my exploration" is on |
+| **Places and discoveries**: name, notes, category, location, date, photos | When you save one | Your saved places and memories | Your phone; your backup; shared with your family group, if you join one, when the place is marked as shared |
+| **Photos you add** (resized before backup; we don't read a photo's location data) | When you attach them | Your memories | Your phone; private storage on our server if you're signed in |
 | **Account**: email address, display name, map colour, emoji | When you sign up | Signing in, backup and restore, identifying you to your groups | Our server |
-| **Group membership** and what you've chosen to share | When you join a group | Family and friends features | Our server |
-| **Steps** on a walk | Only if you turn on step counting | Showing the steps for that walk | Your phone; your backup |
-| **Subscription status**, once Wanderer is on sale | If you subscribe | Turning on Wanderer | Apple or Google, and RevenueCat, which checks purchases for us. RevenueCat gets a random account number and the purchase, never your name, email or location |
+| **Group membership** and what you've chosen to share | When you join a group | Family sharing | Our server |
+| **Steps** on a walk | Only if you turn on step counting | Showing the steps for that walk | Your phone |
+| **Subscription status** (nothing is on sale yet) | If you subscribe, once Wanderer is on sale | Turning on Wanderer | Apple or Google, and RevenueCat, which checks purchases for us. RevenueCat gets a random account number and the purchase, never your name, email or location |
 
 The app doesn't send us crash reports or usage statistics. Google and Apple may give us anonymous crash
 figures if you've allowed that in your phone's own settings.
 
-We don't collect contacts, phone numbers, advertising IDs, or your location when you aren't
-recording.
+We don't collect contacts, phone numbers or advertising IDs. We don't record your location when you aren't recording.
+The app may still use it on your phone, for example to show you on the map or find places nearby.
 
 ## Automatic recording
 
 If you turn on automatic recording, the app uses your phone's motion and location services in
 the background to notice when you start driving, then records that drive. You can:
-- pause it at any time (1 hour, until tomorrow, or indefinitely);
-- mark a drive as "not driving";
+- pause it for an hour or until tomorrow;
+- delete any trip it recorded;
 - turn it off completely.
 
-Your phone shows a notification while recording is active.
+It catches most trips, not every one. Android shows a notification while the app is recording or waiting for your next
+drive. iPhone shows its own location indicator.
 
 On Android, if you allow "Physical activity", the phone tells the app when you start moving in a
 vehicle or on foot, so automatic recording can restart if Android has closed the app. The app
@@ -59,34 +62,40 @@ still works while its background notification is running.
 
 ## Services that receive data to make the app work
 
-These services receive limited data to show maps and road information. **They never receive your
-account or journey history.**
+The app asks these services directly for maps, roads and place names. **None of them receives your name, email or
+account.** Some do receive locations, and your internet (IP) address goes with every request. We don't have contracts
+with the public map services, and they have their own privacy rules.
 
 | Service | What it receives | Purpose |
 |---|---|---|
-| OpenFreeMap (map tiles) | Your IP address and the map area you're viewing | Drawing the map |
-| OpenStreetMap services: Overpass (road data), Nominatim / Photon (search and place names) | Your IP address and the area or search text requested. This can reveal the approximate area you're in or driving through | Road data for matching your drives, place search, suburb and town names |
+| OpenFreeMap (map pictures) | The map area you're viewing | Drawing the map |
+| Overpass road-data servers (overpass.private.coffee, overpass-api.de) | The roughly 5 km squares you drive through or look at | Road data for colouring your drives, and places nearby |
+| Nominatim (OpenStreetMap) | Up to about 12 points along each finished trip, **including where it starts and ends**; the spot where you save a place; and areas you look up | Town and street names |
+| Photon (komoot) | The words you search for, and a position to put nearby results first | Place search |
 | Supabase (our backup server, in {{SERVER_REGION}}) | Your account and backed-up data, encrypted in transit | Backup, restore, groups |
-| Wikimedia (some place photos) | Your IP address and which photo is shown | Place photos |
-| Apple / Google, and RevenueCat | Purchase records, if you subscribe | Subscription billing |
+| Wikimedia (some place photos) | Which photo is shown | Place photos |
+| Apple or Google, and RevenueCat | Purchase records, if you subscribe once Wanderer is on sale | Subscription billing |
+| Google Maps, or another app you open from ours | The destination and stops, only when you tap to open directions | Directions |
 
 ## Sharing with family
 
 - Groups are private and invitation-only.
-- Sharing is off for anything you haven't chosen to share.
-- Other members can see only the roads you've explored (if you've turned sharing on), places
-  you've marked as shared, and your name, colour and achievements.
+- When you join a group, **"Share my exploration" is on** unless you turn it off in Profile. While it's on, members see
+  the roads you've explored and the places marked as shared, with their notes and photos.
+- A new place is marked as shared unless you turn that off as you save it.
+- Turn "Share my exploration" off and members see only your name, colour and picture.
+- Roads you've driven only on Work trips are kept private unless you change that.
 - They can't see where you are now, your journey list or times, your private places, or your
   private photos.
 - You can leave a group, or stop sharing, at any time.
 
 ## Your choices and rights
 
-- **Export:** Profile → Privacy & your data → Export, which downloads all your data as files
-  (GPX and JSON).
+- **Export:** Profile → Privacy & your data → Export all my data. You get a JSON file
+  with everything and a GPX file of your journeys.
 - **Delete:** you can delete individual journeys and places, delete all journeys, or delete your
-  account. Deleting your account removes your data from our server immediately and from backups
-  within 30 days.
+  account. Deleting your account removes your data from our server immediately. Encrypted safety copies of the
+  server are deleted within 90 days.
 - **Access or correction:** contact us at {{EMAIL}}.
 - **Complaints:** contact us first. In Australia you can also contact the Office of the
   Australian Information Commissioner (oaic.gov.au).

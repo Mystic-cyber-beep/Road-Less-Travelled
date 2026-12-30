@@ -1,35 +1,34 @@
-# Content rating notes (draft answers)
+# Content rating answers (draft)
 
-Owner decision (24 Dec): no 18+ gate; not a children's app.
+Owner's decision, 24 December: no 18+ gate; not a children's app. These answers are for the **first release**, with no
+community and no live sharing. Redo both questionnaires before a release that adds either, or puts Wanderer on sale.
 
-**First release (store version):** the community feed and live sharing are left out, so people can only share
-explored roads and chosen places inside an invited family group. Answer for that, and redo both questionnaires
-before a release that adds either.
-
-## Google Play (IARC questionnaire, category "Utility, Productivity, Communication or Other" or "Reference/Travel")
+## Google Play (category "Utility, Productivity, Communication or Other")
 | Question | Answer | Why |
 |---|---|---|
-| Violence, fear, sexuality, profanity, drugs, gambling | No | None in app content |
-| Does the app allow users to interact or exchange content? | **Yes** | Invited family groups only |
-| Can users share their physical location with others? | **No** while live sharing is switched off. **Yes** from the release that switches it on (invited adults only, time-limited, started by the user each time). Note in free text: "Members can share explored roads with invited family; posts tag public places, never live location." | |
-| Does the app share user-provided personal information with third parties? | No | |
-| Digital purchases | No in this build; **Yes** once Wanderer launches | Re-submit the questionnaire then |
-| Unrestricted internet access / web browser | No | Links open the system browser only for map credits and help |
-Expected outcome: PEGI 3 / ESRB Everyone with the "Users Interact" interactive element; some
-regions rate user-generated content higher (e.g. 12). Accept what IARC returns.
+| Violence, fear, sexuality, profanity, drugs, gambling | No | None |
+| Can users interact or exchange content? | **Yes** | Invited family groups share explored roads and chosen places, with photos |
+| Can users share their current physical location with others? | **No** | Family see roads already driven, never where someone is |
+| Is personal information users provide shared with third parties? | **No** | Name and email stay with our own server. Map services get locations, answered in Data safety |
+| Digital purchases | **No** | Nothing for sale. Yes once Wanderer is |
+| Web browser or unrestricted internet | **No** | Help, credits and policies open in the phone's browser |
 
-**Target audience and content (Play Console):** 13–15, 16–17 and 18+ (not under 13). Not
-designed for children; don't opt into Designed for Families. The listing must not appeal mainly to
-children (no cartoon art in the screenshots).
+Expected: suitable for everyone, marked "Users interact". Accept what Google returns.
 
-## Apple (age rating questionnaire, 2025 version)
-- All content categories: None.
-- User-generated content: **No** public content in the first release (family groups are private, by invitation).
-- Messaging and chat: No (no private messages).
-- Unrestricted web access: No.
-- Accept the rating the questionnaire returns.
+**Target audience:** 13–15, 16–17 and 18+. Not designed for children. **Ads:** none.
 
-## Before submission
-- Terms of use with the community section, accepted before the first post.
-- Moderator rota and response times decided (`COMMUNITY_POLICY.md`).
-- Support email on the listing for content complaints.
+## Apple
+| Question | Answer |
+|---|---|
+| All content types (violence, mature themes, medical, chance and so on) | None |
+| User-generated content (Apple means *broad* sharing) | No |
+| Social media | No |
+| Messaging and chat | No |
+| Shared location | No. Explain in the review notes that family see past roads only |
+| Unrestricted web access, advertising | No |
+| Parental controls, age assurance | No |
+
+Apple's ratings are now 4+, 9+, 13+, 16+ and 18+
+([definitions](https://developer.apple.com/help/app-store-connect/reference/app-information/age-ratings-values-and-definitions/),
+read 30 December 2026). Our terms ask for 13 or older, or use with a parent. If Apple returns 4+, that's fine: the
+rating is about content.

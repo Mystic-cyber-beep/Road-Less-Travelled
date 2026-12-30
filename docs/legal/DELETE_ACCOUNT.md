@@ -15,12 +15,12 @@ Email {{EMAIL}} from the address you signed up with and ask us to delete your ac
 
 ## What is deleted
 
-Your email address, name, journeys, explored roads, places, notes, photos and family membership, from our server and from that phone. Copies in backups go within 30 days.
+Your email address, name, journeys, explored roads, places, notes, photos and family membership, from our server and from that phone. Encrypted safety copies of the server go within 90 days.
 
 ## What isn't
 
 - Files you exported yourself.
-- Your subscription, if you have one. Apple or Google run it, so cancel it in the App Store or Google Play. They keep their own purchase records.
+- Your subscription, if you have one (nothing is on sale yet). Apple or Google run it, so cancel it in the App Store or Google Play. They keep their own purchase records.
 
 ## Delete only some of it
 

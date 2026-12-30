@@ -1,46 +1,50 @@
-# App Store listing (draft for the owner's review)
+# App Store listing (for the owner's review)
 
-Same facts and voice as `GOOGLE_PLAY_LISTING.md`. Needs the Apple Developer account
-(`docs/IOS_TEST_PATH.md`).
+Same facts as `GOOGLE_PLAY_LISTING.md`, first release only. The account exists; the app is in private TestFlight.
 
-## Name (30) and subtitle (30)
-- Name: `Road Less Travelled` (19)
-- Subtitle: `Colour in every road you drive` (30)
-- Alternative subtitle: `Your roads, mapped and explored` (30)
+## Name (30)
+`Road Less Travelled`
+
+## Subtitle (30)
+`Colour in every road you drive`
 
 ## Promotional text (170, can change without a new build)
-`Every road you drive, coloured in. Places worth the detour, nearby. A day out planned around the
-time you have. Your journeys stay on your phone.` (152)
+`Every road you drive, coloured in. Places worth the detour, nearby. A day out planned around the time you have. Your journeys stay on your phone; backup is optional.`
 
 ## Description (4,000)
-Use the Google Play full description unchanged, with two edits:
-- "Tap Start, or turn on automatic recording…" stays; iPhone wording for the permission is
-  "Always" (not "Allow all the time").
-- Leave out "ready to open in Google Maps" → "ready to open in your maps app" if Apple Maps
-  hand-off is added before submission; otherwise keep "Google Maps" (it's what the app opens).
+Google's full description, with the bold marks removed (Apple shows plain text). "Google Maps" stays: that is what the
+store version opens today. Change it in both stores if a choice of navigation app ships.
 
-## Keywords (100, comma-separated, no spaces after commas)
-`road trip,drive,explore,map,travel journal,scenic,lookout,day trip,walks,adventure,places,gps` (92)
+## Keywords (100)
+`road trip,explore,map,travel journal,scenic,lookout,day trip,walks,adventure,places,gps,detour,drive`
 
 ## Categories
-- Primary: Travel. Secondary: Navigation.
+Travel; second, Navigation.
+
+## Links
+Support and privacy policy: the published pages. Marketing link: leave blank.
 
 ## Age rating
-See `CONTENT_RATING.md`. No public user-generated content in the first release.
+`CONTENT_RATING.md`.
 
-## App Review notes (paste into "Notes" for the reviewer)
-- Location "Always" is needed so a drive or walk the person started keeps recording with the
-  screen off or another app (such as a maps app) in front, and for optional automatic recording
-  (off until turned on in Profile › Recording). The map itself works with "While Using"; the app
-  explains why before asking for "Always".
-- While recording, iOS shows its blue location indicator in the status bar.
-- No account is needed to use the app. Test account details, if asked for: in App Store Connect only.
-- No purchases in this build: Wanderer's features are open to everyone until it goes on sale.
+## Notes for the reviewer (paste into App Review)
+- Location "Always" keeps a drive or walk recording with the screen off or a maps app in front, and allows optional
+  automatic recording, which is off until turned on in Profile › Automatic recording. The app explains this before the
+  system asks. The map works with "While Using"; recording asks for "Always".
+- iOS shows its location indicator while recording.
+- No account is needed. Backup and family groups use an optional email account.
+- Family groups are by invitation. There is no public content, chat or live location sharing in this version.
+- Nothing is for sale in this version. The "Wanderer" features are open to everyone.
+- To see automatic recording you need a real drive; a video can be supplied.
 
 ## Privacy label
-See `DATA_SAFETY_DRAFT.md` › Apple.
+`DATA_SAFETY_DRAFT.md` › Apple.
 
 ## Screenshots
-6.9" (1320×2868) required; 6.5" (1284×2778) optional. Shot list: `SCREENSHOT_SHOTLIST.md`
-(iPhone screenshots need the iPhone build running on a simulator or phone; the current set is
-Android).
+6.9-inch, 1320×2868, eight ready for Kara's yes (`SCREENSHOT_SHOTLIST.md`).
+
+## Must be settled before submitting
+- **Recording refuses to start without "Always".** Apple may say a drive started by hand only needs "While Using". Fix
+  the app or be ready to explain it.
+- **The step-counting permission says "Steps stay on your phone".** That becomes untrue if step backup is switched on.
+  Change the words in `app.json` before that server update.
