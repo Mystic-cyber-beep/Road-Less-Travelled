@@ -1,0 +1,185 @@
+# My Trips: make one, put a made-up drive and a planned flight in it, and it is still there after closing the
+# app, with the drive itself untouched. Then the made-up demo is played: stops, pausing, scrubbing, sideways.
+appId: app.roadlesstravelled
+---
+- runFlow: warm-up.yaml
+- runScript: { file: step.js, env: { STEP: 'me' } }
+- runFlow: clear.yaml
+- runFlow: { file: go.yaml, env: { LINK: 'roadlesstravelled://test-server?trip=1' } }
+- extendedWaitUntil: { visible: 'Sample drive ready', timeout: 60000 }
+# the way in is on Journeys
+- runFlow: { file: go.yaml, env: { LINK: 'roadlesstravelled:///journeys' } }
+- scrollUntilVisible: { element: 'My Trips.*', direction: DOWN, timeout: 60000 }
+- tapOn: 'My Trips.*'
+- extendedWaitUntil: { visible: 'Plan a trip, record it.*', timeout: 20000 }
+- takeScreenshot: 19-my-trips
+- scrollUntilVisible: { element: 'Make this trip', direction: DOWN, timeout: 30000 }
+- tapOn: 'e\.g\. Bali 2027'
+- inputText: Hills weekend
+- runFlow: { when: { platform: Android }, commands: [hideKeyboard] }
+- runFlow: { when: { platform: iOS }, commands: [{ pressKey: Enter }] }
+- tapOn: 'Make this trip'
+- extendedWaitUntil: { visible: 'Nothing here yet', timeout: 20000 }
+- takeScreenshot: 19-new-trip
+# the drive goes in only when it is ticked
+- scrollUntilVisible: { element: 'Add journeys you recorded', direction: DOWN, centerElement: true, timeout: 30000 }
+- tapOn: 'Add journeys you recorded'
+- extendedWaitUntil: { visible: 'Sample hills run, .*', timeout: 30000 }
+- assertVisible: 'Choose some first'
+- tapOn: 'Sample hills run, .*'
+- takeScreenshot: 19-choose-journey
+- tapOn: 'Add 1 journey'
+- extendedWaitUntil: { notVisible: 'Which journeys belong to it.*', timeout: 20000 }
+- scrollUntilVisible: { element: 'Sample hills run, Car, Driving, .*', direction: UP, centerElement: true, timeout: 30000 }
+# its twelve-minute stop was found
+- scrollUntilVisible: { element: 'Stop: A stop, no photos', direction: DOWN, timeout: 30000 }
+- takeScreenshot: 19-with-journey
+# I was a passenger, in this story only
+- tapOn: 'Sample hills run, Car, Driving, .*'
+- extendedWaitUntil: { visible: 'This changes the story only.*', timeout: 20000 }
+- scrollUntilVisible: { element: 'I was a passenger', direction: DOWN, centerElement: true, timeout: 30000 }
+- tapOn: 'I was a passenger'
+- takeScreenshot: 19-correct-leg
+- scrollUntilVisible: { element: 'Save', direction: DOWN, timeout: 30000 }
+- tapOn: 'Save'
+- extendedWaitUntil: { visible: 'Sample hills run, Car, As a passenger, .*', timeout: 20000 }
+- takeScreenshot: 19-corrected
+# a flight not taken yet, entered by hand
+- scrollUntilVisible: { element: 'Add a flight, bus or other leg', direction: DOWN, centerElement: true, timeout: 30000 }
+- tapOn: 'Add a flight, bus or other leg'
+- extendedWaitUntil: { visible: 'Plans are listed here and not played.*', timeout: 20000 }
+- takeScreenshot: 19-flight-form
+- scrollUntilVisible: { element: 'e\.g\. Flight to Bali', direction: DOWN, centerElement: true, timeout: 30000 }
+- tapOn: 'e\.g\. Flight to Bali'
+- inputText: Flight north
+- runFlow: { when: { platform: Android }, commands: [hideKeyboard] }
+- runFlow: { when: { platform: iOS }, commands: [{ pressKey: Enter }] }
+- scrollUntilVisible: { element: 'Save', direction: DOWN, timeout: 30000 }
+- tapOn: 'Save'
+- scrollUntilVisible: { element: 'Flight north, Flight, Flying, Planned.*', direction: DOWN, timeout: 30000 }
+- takeScreenshot: 19-planned-flight
+# all of it is still there after the app is closed and opened
+- stopApp
+- launchApp
+- extendedWaitUntil: { visible: 'Explore|Start recording|Finish', timeout: 90000 }
+- runFlow: warm-up.yaml
+- runFlow: { file: go.yaml, env: { LINK: 'roadlesstravelled://trip' } }
+- extendedWaitUntil: { visible: 'Hills weekend, .*1 journey.*', timeout: 30000 }
+- takeScreenshot: 19-reopened-list
+- tapOn: 'Hills weekend, .*'
+- extendedWaitUntil: { visible: 'Sample hills run, Car, As a passenger, .*', timeout: 30000 }
+- scrollUntilVisible: { element: 'Flight north, Flight, Flying, Planned.*', direction: DOWN, timeout: 30000 }
+- takeScreenshot: 19-reopened-trip
+# and the drive itself is as it was recorded: 22.5 km, as the driver
+- runFlow: { file: go.yaml, env: { LINK: 'roadlesstravelled:///journeys' } }
+- scrollUntilVisible: { element: 'Sample hills run.*', direction: DOWN, centerElement: true, timeout: 90000 }
+- assertVisible: '(?s).*(22\.5 km|14\.0 mi).*'
+- takeScreenshot: 19-journeys-unchanged
+- runFlow: { file: go.yaml, env: { LINK: 'roadlesstravelled://journey/sample-drive' } }
+- extendedWaitUntil: { visible: '(?is).* · Driver · 37 min.*', timeout: 30000 }
+- assertNotVisible: '(?is).* · Passenger · .*'
+- scrollUntilVisible: { element: '(?s).*(22\.5 km|14\.0 mi).*', direction: DOWN, timeout: 30000 }
+- takeScreenshot: 19-journey-unchanged
+
+# ——— the made-up demo
+- runFlow: { file: go.yaml, env: { LINK: 'roadlesstravelled://trip' } }
+- scrollUntilVisible: { element: 'Hills to Bali \(made-up demo\).*', direction: DOWN, centerElement: true, timeout: 30000 }
+- tapOn: 'Hills to Bali \(made-up demo\).*'
+- extendedWaitUntil: { visible: '(?s).*Made up for testing.*', timeout: 20000 }
+- takeScreenshot: 19-demo
+- tapOn: 'Play this trip'
+- extendedWaitUntil: { visible: 'Days and stops', timeout: 30000 }
+- waitForAnimationToEnd: { timeout: 8000 } # the map draws
+- takeScreenshot: 19-player
+- tapOn: '30 times real speed'
+- tapOn: { text: 'Play', retryTapIfNoChange: false }
+# it waits by itself at the first stop, with its photo
+- extendedWaitUntil: { visible: 'Carry on', timeout: 90000 }
+- assertVisible: 'Mount Lofty lookout'
+- assertVisible: 'Photo 1 of 1.*'
+- waitForAnimationToEnd: { timeout: 4000 }
+- takeScreenshot: 19-stop-photo
+- tapOn: { text: 'Photo 1 of 1.*', retryTapIfNoChange: false }
+- extendedWaitUntil: { visible: 'Close the photo', timeout: 10000 }
+- takeScreenshot: 19-photo-full
+- tapOn: 'Close the photo'
+- tapOn: 'Carry on'
+- extendedWaitUntil: { notVisible: 'Carry on', timeout: 10000 }
+- tapOn: { text: 'Pause', retryTapIfNoChange: false }
+- extendedWaitUntil: { visible: 'Play', timeout: 10000 }
+- takeScreenshot: 19-carried-on
+# paused, it stays exactly there; played again (at 2x, from the stop, so there is time to look), it goes on from there
+- tapOn: '2 times real speed'
+- tapOn: 'Days and stops'
+- tapOn: 'Mount Lofty lookout.*'
+- extendedWaitUntil: { visible: 'Carry on', timeout: 10000 }
+- tapOn: 'Carry on'
+- extendedWaitUntil: { visible: 'Pause', timeout: 10000 }
+- tapOn: { text: 'Pause', retryTapIfNoChange: false }
+- extendedWaitUntil: { visible: 'Play', timeout: 10000 }
+- copyTextFrom: '(?s).* · [0-9]{2}:[0-9]{2}.*'
+- evalScript: '${output.minute = (s) => { const m = /· ([0-9]{2}):([0-9]{2})/.exec(s); return m[1] * 60 + Number(m[2]) }}'
+- evalScript: '${output.paused = output.minute(maestro.copiedText)}'
+- takeScreenshot: 19-paused
+- waitForAnimationToEnd: { timeout: 6000 }
+- copyTextFrom: '(?s).* · [0-9]{2}:[0-9]{2}.*'
+- assertTrue: '${output.minute(maestro.copiedText) === output.paused}'
+- tapOn: { text: 'Play', retryTapIfNoChange: false }
+- extendedWaitUntil: { visible: 'Pause', timeout: 10000 }
+- tapOn: { text: 'Pause', retryTapIfNoChange: false }
+- extendedWaitUntil: { visible: 'Play', timeout: 10000 }
+- copyTextFrom: '(?s).* · [0-9]{2}:[0-9]{2}.*'
+- evalScript: ${console.log('paused at ' + output.paused + ', then ' + output.minute(maestro.copiedText))}
+- assertTrue: '${output.minute(maestro.copiedText) >= output.paused && output.minute(maestro.copiedText) <= output.paused + 3}'
+- takeScreenshot: 19-resumed
+# along the bar: the part nobody recorded, and the flight, each saying what it is
+- tapOn: { text: 'Place in the trip', point: '7%, 50%', retryTapIfNoChange: false }
+- extendedWaitUntil: { visible: '(?s).*Nothing recorded here.*', timeout: 10000 }
+- waitForAnimationToEnd: { timeout: 5000 }
+- takeScreenshot: 19-gap
+- tapOn: { text: 'Place in the trip', point: '19%, 50%', retryTapIfNoChange: false }
+- extendedWaitUntil: { visible: '(?s).*Illustration only.*', timeout: 10000 }
+- waitForAnimationToEnd: { timeout: 5000 }
+- takeScreenshot: 19-flight
+# days and stops
+- tapOn: 'Days and stops'
+- extendedWaitUntil: { visible: '(?s)Day 3.*', timeout: 10000 }
+- takeScreenshot: 19-chapters
+- tapOn: '(?s)A roadside stop.*'
+- extendedWaitUntil: { visible: '(?s).*No photos were chosen for this stop.*', timeout: 10000 }
+- takeScreenshot: 19-stop-empty
+- tapOn: 'Carry on'
+- extendedWaitUntil: { visible: 'Pause', timeout: 10000 }
+- tapOn: { text: 'Pause', retryTapIfNoChange: false }
+# full screen; the app turns itself sideways on Android (an iPhone stays upright for now)
+- tapOn: { text: 'Full screen', retryTapIfNoChange: false }
+- extendedWaitUntil: { visible: 'Leave full screen', timeout: 15000 }
+- waitForAnimationToEnd: { timeout: 6000 }
+- takeScreenshot: 19-full-screen
+- runFlow:
+    when: { platform: Android }
+    commands:
+      # upright this button is under Play; sideways it is beside it
+      - assertNotVisible: { text: 'Days and stops', below: 'Play' }
+      - tapOn: 'Days and stops'
+      - tapOn: '(?s)Mount Lofty lookout.*'
+      - extendedWaitUntil: { visible: 'Carry on', timeout: 10000 }
+      - waitForAnimationToEnd: { timeout: 4000 }
+      - takeScreenshot: 19-sideways-stop
+      - tapOn: 'Carry on'
+      - extendedWaitUntil: { visible: 'Pause', timeout: 10000 }
+      # left playing, the controls go; a tap on the map brings them back
+      - extendedWaitUntil: { notVisible: 'Pause', timeout: 20000 }
+      - takeScreenshot: 19-sideways-bare
+      - tapOn: { point: '80%, 40%', retryTapIfNoChange: false }
+      - extendedWaitUntil: { visible: 'Pause', timeout: 10000 }
+      - tapOn: { text: 'Pause', retryTapIfNoChange: false }
+- tapOn: { text: 'Leave full screen', retryTapIfNoChange: false }
+- extendedWaitUntil: { visible: 'Full screen', timeout: 15000 }
+- waitForAnimationToEnd: { timeout: 6000 }
+# back out: every other screen is upright again
+- tapOn: 'Back'
+- extendedWaitUntil: { visible: 'Play this trip', timeout: 20000 }
+- waitForAnimationToEnd: { timeout: 6000 }
+- takeScreenshot: 19-back-upright
+- runFlow: clear.yaml
