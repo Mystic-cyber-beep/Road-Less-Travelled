@@ -18,8 +18,10 @@ jest.mock('@maplibre/maplibre-react-native', () => ({ OfflineManager: {} }), { v
 jest.mock('@react-native-community/netinfo', () => ({ __esModule: true, default: { addEventListener: () => () => {}, fetch: async () => ({ isConnected: false }) } }), { virtual: true });
 
 const DIR = path.resolve(__dirname, '../../../test/fixtures/upgrade'), DB = 'roadlesstravelled.db', MIN = 60_000;
-type Old = { userVersion: number; closedAt: number; drive: string; walk: string; open: string; trip: 'driving' | 'paused' | 'walk'; schema: string[]; files: string[]; tables: Record<string, { cols: string[]; rows: any[][] }> };
+type Old = { userVersion: number; closedAt: number; drive: string; walk: string; open: string; trip: 'driving' | 'paused' | 'walk' | 'saving' | 'parked'; schema: string[]; files: string[]; tables: Record<string, { cols: string[]; rows: any[][] }> };
 const old = (v: string): Old => JSON.parse(nodeFs.readFileSync(path.join(DIR, `${v}.json`), 'utf8'));
+/** how many positions the trip in progress had */
+const had = (o: Old) => o.tables.points.rows.filter((r) => r[o.tables.points.cols.indexOf('journey_id')] === o.open).length;
 const realNow = Date.now;
 let now = 0;
 const raw = () => g.__sqliteDbs.get(DB);
@@ -149,20 +151,32 @@ test('from the very first version, switched off at any step of the upgrade itsel
   expect(new Set(steps)).toEqual(new Set([1, 2, 3, 4, 5, 6, 7])); // it really was stopped between, and inside, every step
 });
 
-describe.each(['1.0.119', '1.0.129', '1.0.135'])('updating from %s', (v) => {
-  const o = old(v);
+// 1.0.157 three times: in the middle of a drive; parked, with a Finish that was never answered (Kara, 31 Dec); and just after
+// Save, before the roads were worked out
+describe.each(['1.0.119', '1.0.129', '1.0.135', '1.0.157', '1.0.157-parked', '1.0.157-saving'])('updating from %s', (v) => {
+  const o = old(v), all = had(o), saving = o.trip === 'saving';
 
   test('ten minutes later: everything is there, and the trip in progress carries on', async () => {
     await putBack(o); now = o.closedAt + 10 * MIN;
     const { m } = await open();
     expect(missing(o)).toEqual([]);
     expectSettings(m); await expectPins(m);
+    const kept = () => raw().prepare("SELECT status, ended_at, (SELECT COUNT(*) FROM points WHERE journey_id = id) n FROM journeys WHERE id = ?").get(o.open) as any;
+    if (saving) { // already saved: it stays saved, and is worked through later
+      expect(m.store.get().recording).toBeNull();
+      expect(kept()).toMatchObject({ n: all, ended_at: o.closedAt, status: 'processing' });
+      now += MIN; await open(); expect(missing(o)).toEqual([]); expect(kept().n).toBe(all);
+      // reception is back, but the road servers don't answer: tried, and kept for the next time
+      await require('../processing').processPending();
+      expect(kept()).toMatchObject({ n: all, ended_at: o.closedAt }); expect(['pending', 'complete']).toContain(kept().status);
+      return;
+    }
     expect(m.store.get().recording).toMatchObject({ journeyId: o.open, state: o.trip === 'paused' ? 'paused' : 'recording', role: o.trip === 'walk' ? 'passenger' : 'driver' });
     expect(m.store.get().recording!.activity).toBe(o.trip === 'walk' ? 'walk' : undefined);
     // and it can be finished, with every point it had
     expect(await m.tracking.finishJourney()).toBe(o.open);
-    const j = raw().prepare("SELECT status, ended_at, (SELECT COUNT(*) FROM points WHERE journey_id = id) n FROM journeys WHERE id = ?").get(o.open) as any;
-    expect(j).toMatchObject({ n: 40 }); expect(j.status).not.toBe('recording'); expect(j.ended_at).toBeGreaterThan(0);
+    const j = kept();
+    expect(j).toMatchObject({ n: all }); expect(j.status).not.toBe('recording'); expect(j.ended_at).toBeGreaterThan(0);
     // opened again: nothing doubled
     now += MIN; await open(); expect(missing(o)).toEqual([]);
   });
@@ -173,7 +187,7 @@ describe.each(['1.0.119', '1.0.129', '1.0.135'])('updating from %s', (v) => {
     expect(missing(o)).toEqual([]);
     expectSettings(m); await expectPins(m);
     const j = raw().prepare('SELECT status, ended_at, (SELECT COUNT(*) FROM points WHERE journey_id = id) n FROM journeys WHERE id = ?').get(o.open) as any;
-    expect(j.n).toBe(40);
+    expect(j.n).toBe(all);
     if (o.trip === 'paused') expect(m.store.get().recording).toMatchObject({ journeyId: o.open, state: 'paused' }); // paused by hand: theirs to finish
     else { expect(m.store.get().recording).toBeNull(); expect(j.ended_at).toBeLessThanOrEqual(o.closedAt); }
   });
@@ -190,8 +204,9 @@ describe.each(['1.0.119', '1.0.129', '1.0.135'])('updating from %s', (v) => {
       expect({ at: `${k}: ${first.life.last}`, missing: missing(o) }).toEqual({ at: `${k}: ${first.life.last}`, missing: [] });
       expectSettings(m); await expectPins(m);
       const j = raw().prepare('SELECT status, (SELECT COUNT(*) FROM points WHERE journey_id = id) n FROM journeys WHERE id = ?').get(o.open) as any;
-      expect({ at: first.life.last, n: j.n }).toEqual({ at: first.life.last, n: 40 });
-      if (later === 10 * MIN) expect(m.store.get().recording?.journeyId).toBe(o.open);
+      expect({ at: first.life.last, n: j.n }).toEqual({ at: first.life.last, n: all });
+      if (later === 10 * MIN && saving) expect(j.status).toBe('processing');
+      else if (later === 10 * MIN) expect(m.store.get().recording?.journeyId).toBe(o.open);
     }
     expect(spots.length).toBeGreaterThan(10);
     if (process.env.SHOW_SPOTS) console.log(spots.length, spots.join('\n'));
