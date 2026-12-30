@@ -68,14 +68,25 @@ The free Supabase account already has its two active projects, so the separate e
 **only people named one by one can use it, so no child can, even with a link**; two hours at most; one off switch; and taking it out left the
 database identical to the start.
 
-**Not proven, and checked first if Kara says yes:** that the live server matches the copy tested here. The free plan has no automatic
-restore, so a full copy of the family's data is made and test-restored **before** anything is added. A fault could still affect the
-family's server while it is being added. Each person also needs a build with sharing in it: the Samsung's can come straight from here,
-the iPhone's is a new private upload and needs its own yes.
+**Kara said yes to A at 20:16 on 30 December,** after a verified backup and checks, for Kara and Savannah only.
 
-**Order, if yes:** full copy and test restore → compare the live server's set-up → `20261228_live_sharing.sql` → `trial.sql` → name Kara and
-Savannah → `prove`-style checks → switch on for the test → `off.sql` straight afterwards.
-Until then nothing is applied, and `schema.sql` must not be re-run after it without checking who can call the helpers.
+| Gate (30 December, about 21:45, `supabase/livefamily/backup.py`) | Result |
+| --- | --- |
+| Live server is the one tested here | ✅ Every table, rule, function and permission matches. PostgreSQL 17 adds one housekeeping permission the app can't use |
+| Complete copy, encrypted | ✅ 44 tables, 16,998 rows, 883 columns, rules and functions, from one unchanged moment. No photo files or vault secrets exist, so none are missing |
+| Put back, and compared | ✅ In a throwaway database in memory: every row and rule identical. Each person sees exactly their own journeys through the app's rules; a stranger none |
+| Privacy checks on that real copy | ✅ 68 live-sharing and 29 existing checks, with made-up people |
+| Rehearsal on that copy | ✅ Live sharing goes in switched off with nobody allowed, changes nothing, and comes out leaving it identical |
+| Live server changed? | **No. Nothing has been written to it.** The key in use can only read |
+
+Not in the copy: Supabase's own settings (sign-up switches, email), which the test doesn't touch. The encrypted copy is in this work
+session's private folder, which doesn't last, so `take` and `prove` are run again right before anything is added. The other safety net is
+each phone's own data and its export.
+
+**Order from here:** the next build passes on both simulated phones, made with the `live_pilot` option → Kara says yes to that exact iPhone upload →
+Savannah has it → a Supabase key that may write to this one project → `take`, `prove` → add, switched off → `trial.sql` → `compare` → name the two
+accounts → checks with made-up accounts → on for the test → `off.sql` straight afterwards, `compare`, and `remove.sql` if anything is wrong.
+In the trial the server also refuses web links and never stores a trail. `schema.sql` must not be re-run after it without checking who can call the helpers.
 
 ## What Kara has said yes to, and what is left
 

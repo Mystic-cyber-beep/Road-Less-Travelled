@@ -10,12 +10,18 @@ import { LIVE_TEST } from './liveTest';
  */
 export const STORE = process.env.EXPO_PUBLIC_STORE === '1';
 
+/**
+ * The approved small test of live sharing on the family's own server (docs/LIVE_TWO_PHONE_TEST.md): puts the sharing
+ * screens in a store build too, for the people named on the server. It switches nothing on: the server does that.
+ */
+export const LIVE_PILOT = process.env.EXPO_PUBLIC_LIVE_PILOT === '1';
+
 export const SHOW = {
   /** Feed, Inspiration, Hidden Gem and photo submissions, shared boards, shareable routes: sample or on-phone only */
   community: !STORE,
   /** Share my journey, Meet up, Convoy, Pick me up: previews with made-up people until the server is approved,
    *  or real sharing in a build made for the private live test (config/liveTest.ts) */
-  live: !STORE || LIVE_TEST != null,
+  live: !STORE || LIVE_TEST != null || LIVE_PILOT,
   /** review queues, moderator tools, brand sheet, own-server settings, photo counters */
   testTools: !STORE,
   /** My Trips and the Trip Story player: test builds only until Kara approves it */

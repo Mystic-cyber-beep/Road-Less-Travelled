@@ -30,6 +30,10 @@ on:
         description: 'Only send this uploaded build number to Apple for private beta review (needs the owner to have said yes to that build)'
         type: string
         default: ''
+      live_pilot:
+        description: 'With testflight: include the live-sharing screens for the small approved test (needs the owner to have said yes to that build)'
+        type: boolean
+        default: false
       archive_run:
         description: 'With testflight: sign the archive kept by this earlier run ID instead of building again'
         type: string
@@ -177,6 +181,8 @@ jobs:
       RLT_BUILD_NUMBER: ${{ github.run_number }}
       # the version for the stores: no previews or test tools (src/config/release.ts)
       EXPO_PUBLIC_STORE: '1'
+      # the approved live-sharing test only: its screens, for the people named on the server
+      EXPO_PUBLIC_LIVE_PILOT: ${{ inputs.live_pilot && '1' || '' }}
       # a public RevenueCat key (appl_…), once the owner has approved sandbox purchases. Empty: Wanderer isn't sold.
       EXPO_PUBLIC_RC_KEY_IOS: ${{ vars.RC_KEY_IOS }}
     steps:

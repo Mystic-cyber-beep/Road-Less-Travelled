@@ -6,6 +6,7 @@ import { LonLat, projectToSegment } from '../core/geo';
 import { LiveKind, LivePin, LiveSession, Pickup, Sent, cleanCode, arriveWithin, hasArrived, nearPrivate, readSessions, shareTrail, shouldSend, SpotWarning, spotWarnings } from '../core/live';
 import { Motion, Travel, TravelState, markerFor, stepMotion, stepTravel, travelMarker } from '../core/vehicleMarkers';
 import { LIVE_TEST } from '../config/liveTest';
+import { LIVE_PILOT } from '../config/release';
 import { kvGet, kvSet } from '../data/db';
 import { store } from '../state/store';
 import { myPrivateSpots } from './gems';
@@ -179,6 +180,7 @@ export function liveProblem(e: any): string {
   if (/live_changed/.test(m)) return 'The place was changed just now. Have another look.';
   if (/live_ended/.test(m)) return 'This has already ended.';
   if (/live_limit/.test(m)) return 'You already have a few of these running. End one first.';
+  if (LIVE_PILOT && /live_adults_only/.test(m)) return 'Only the people testing live sharing can use it just now.';
   if (/live_adults_only/.test(m)) return 'Live sharing is only for people 18 or over for now.';
   if (/live_wrong_sign_in/.test(m)) return 'That test name or password isn’t right.';
   if (LIVE_TEST && /live_signed_out|permission denied|JWT/.test(m)) return 'Sign in to the live test first (Profile → Share live).';
@@ -352,6 +354,7 @@ export async function stopAll() {
 export async function createSession(p: NewSession & { showTrail?: boolean }): Promise<string> {
   await checkLive();
   if (LIVE_TEST && state.mode !== 'server') throw new Error('live_signed_out'); // never made-up people in a real test
+  if (LIVE_PILOT && state.mode !== 'server') throw new Error(liveSignedIn() ? 'live_off' : 'live_signed_out');
   const r = await api().create({ ...p, ...card() });
   last = null;
   await keep({ codes: { ...kept.codes, [r.id]: r.code }, sharing: p.kind === 'share' || p.sharing ? [...kept.sharing, r.id] : kept.sharing, showTrail: !!p.showTrail });
@@ -369,6 +372,7 @@ export const newWebInvite = (id: string) => api().webInvite(id);
 export async function peekInvite(raw: string): Promise<Peek> {
   const code = cleanCode(raw);
   if (!code) throw new Error('live_link');
+  if (LIVE_PILOT && state.mode !== 'server') throw new Error(liveSignedIn() ? 'live_off' : 'live_signed_out');
   const r = await api().peek(code);
   return { kind: r.kind, pickup: r.pickup ?? null, from: r.from, title: r.title ?? null, endsAt: r.ends_at + (Date.now() - r.now), people: r.people, mine: !!r.mine };
 }

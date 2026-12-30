@@ -7,6 +7,7 @@ import { Alert, Platform, Pressable, ScrollView, Share, View } from 'react-nativ
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LIVE_URL } from '../config/links';
 import { LIVE_TEST } from '../config/liveTest';
+import { LIVE_PILOT } from '../config/release';
 import { LonLat, haversine } from '../core/geo';
 import { LiveKind, LiveMember, LivePin, LiveSession, SPOT_WARNING, SpotWarning, aboutMinutes, aboutWalkMinutes, clock, goTo, iWalk, inviteText, leftLabel, memberLine, sharingWith, spacedCode } from '../core/live';
 import { MarkerId, isMarker, onFoot } from '../core/vehicleMarkers';
@@ -98,6 +99,12 @@ export function PreviewNote() {
     </Row>
   );
   if (useLive().mode !== 'preview') return null;
+  if (LIVE_PILOT) return (
+    <Row gap={10} style={{ backgroundColor: t.cardAlt, borderRadius: radius.md, padding: 12, alignItems: 'center' }}>
+      <Ionicons name="moon-outline" size={18} color={t.primary} />
+      <T variant="small" style={{ flex: 1 }} color={t.text}>Live sharing is switched off just now. It’s only on while we’re testing it together.</T>
+    </Row>
+  );
   return (
     <Row gap={10} style={{ backgroundColor: t.cardAlt, borderRadius: radius.md, padding: 12, alignItems: 'flex-start' }}>
       <Ionicons name="flask-outline" size={18} color={t.primary} style={{ marginTop: 1 }} />
@@ -115,7 +122,7 @@ export async function sendInvite(s: LiveSession, code: string | undefined) {
   try {
     const c = code ?? (await newInvite(s.id));
     // a live test: the code itself, because the link's web page isn't published and an iPhone would only show an error
-    await Share.share({ message: LIVE_TEST ? `Live test: in Road Less Travelled open Profile → Share live → I have an invitation code, and type ${spacedCode(c)}` : inviteText(s.kind, inviteUrl(c), Math.min(s.endsAt, Date.now() + 4 * 3600_000), s.meeting?.name, s.pickup) });
+    await Share.share({ message: LIVE_TEST || LIVE_PILOT ? `Live test: in Road Less Travelled open Profile → Share live → I have an invitation code, and type ${spacedCode(c)}` : inviteText(s.kind, inviteUrl(c), Math.min(s.endsAt, Date.now() + 4 * 3600_000), s.meeting?.name, s.pickup) });
   } catch (e) { said(e); }
 }
 

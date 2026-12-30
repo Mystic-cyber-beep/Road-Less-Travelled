@@ -1,0 +1,26 @@
+/** The small test on the family's own server: a store build with the sharing screens, and no made-up people. */
+const load = (env: Record<string, string>) => {
+  const was = { ...process.env }; Object.assign(process.env, env);
+  let r: any, l: any;
+  jest.isolateModules(() => { r = require('../../config/release'); l = require('../live'); });
+  process.env = was; return { r, l };
+};
+
+test('only a build made for the test gets the screens; nothing else unfinished comes with them', () => {
+  expect(load({ EXPO_PUBLIC_STORE: '1' }).r.SHOW.live).toBe(false);
+  const { SHOW } = load({ EXPO_PUBLIC_STORE: '1', EXPO_PUBLIC_LIVE_PILOT: '1' }).r;
+  expect(SHOW).toEqual({ community: false, live: true, testTools: false, trips: false, planned: false });
+});
+
+test('switched off, or signed out, it says so and never falls back to made-up people', async () => {
+  const { l } = load({ EXPO_PUBLIC_STORE: '1', EXPO_PUBLIC_LIVE_PILOT: '1' });
+  await expect(l.createSession({ kind: 'share', minutes: 60 })).rejects.toThrow(/live_(off|signed_out)/);
+  await expect(l.peekInvite('ABCDEFGHJKLMNPQR')).rejects.toThrow(/live_(off|signed_out)/);
+  expect(l.liveState().sessions).toEqual([]);
+  expect(l.liveProblem(new Error('live_adults_only'))).toMatch(/people testing/);
+});
+
+test('without it, everything is as before', async () => {
+  const { l } = load({});
+  expect(l.liveProblem(new Error('live_adults_only'))).toMatch(/18 or over/);
+});

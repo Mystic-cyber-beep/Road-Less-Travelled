@@ -10,6 +10,10 @@ on:
         description: 'Only the phone app, built from this checked commit (full SHA), on its own release page (android-beta-…) to look at before it is offered'
         type: string
         default: ''
+      live_pilot:
+        description: 'With app_commit: made for the small approved live-sharing test'
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -79,6 +83,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 75
     env:
+      EXPO_PUBLIC_LIVE_PILOT: ${{ inputs.live_pilot && '1' || '' }}
       RLT_BUILD_NUMBER: ${{ github.run_number }}
     steps:
       - uses: actions/checkout@v4
