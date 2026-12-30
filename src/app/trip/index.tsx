@@ -2,6 +2,7 @@ import { router, useFocusEffect } from 'expo-router';
 import React, { useCallback, useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { LetsGoButton } from '../../components/LetsGoButton';
 import { EmptyState } from '../../components/EmptyState';
 import { Button, Input, T } from '../../components/ui';
 import { phoneZone } from '../../core/tripTime';
@@ -32,6 +33,7 @@ export default function Trips() {
   return (
     <ScrollView style={{ flex: 1, backgroundColor: t.bg }} contentContainerStyle={{ padding: 16, gap: 12, paddingBottom: 48 }} keyboardShouldPersistTaps="handled">
       <T>Plan a trip, record it, then watch it again on the map with your photos.</T>
+      <LetsGoButton size="lg" />
       {rows?.map((r) => row(r.board.id, 'airplane', r.board.name, [boardWhen(r.board), `${r.journeys} ${r.journeys === 1 ? 'journey' : 'journeys'}`, r.media].filter(Boolean).join(' · '), () => open(r.board.id)))}
       {rows && !rows.length ? <EmptyState page="trips" figure="vehicle" /> : null}
       <View style={{ gap: 8, marginTop: 8 }}>

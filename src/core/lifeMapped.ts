@@ -51,6 +51,8 @@ export function periodRange(period: Period, now = Date.now(), offset = 0): Range
 export interface LifeSummary {
   trips: number;
   drives: number;
+  /** different days with a drive */
+  driveDays: number;
   walks: number;
   /** recorded kilometres of driving by trip purpose; untagged trips are 'unclassified' */
   km: Record<PurposeKey, number>;
@@ -78,6 +80,15 @@ const placesOf = (j: LifeJourney): string[] => {
  */
 export const countsInTotals = (j: { status: string; distance_m: number }) =>
   j.status === 'complete' || ((j.status === 'pending' || j.status === 'processing') && j.distance_m > 0);
+
+/** How many different days these trips were on, by the phone's own calendar. A trip belongs to the day it started. */
+export const daysOut = (js: { started_at: number }[]) => new Set(js.map((j) => new Date(j.started_at).toDateString())).size;
+export const daysWords = (n: number) => `${n} ${n === 1 ? 'day' : 'days'}`;
+/** Days since a first trip, counting that day and today. */
+export const daysSince = (first: number, now = Date.now()) => {
+  const a = new Date(first), b = new Date(now);
+  return Math.max(1, Math.round((Date.UTC(b.getFullYear(), b.getMonth(), b.getDate()) - Date.UTC(a.getFullYear(), a.getMonth(), a.getDate())) / 86_400_000) + 1);
+};
 
 export function lifeSummary(all: LifeJourney[], r: Range): LifeSummary {
   const js = all.filter((j) => countsInTotals(j) && j.started_at >= r.start && j.started_at < r.end);
@@ -107,6 +118,7 @@ export function lifeSummary(all: LifeJourney[], r: Range): LifeSummary {
   return {
     trips: js.length,
     drives: js.length - walks,
+    driveDays: daysOut(drives),
     walks,
     km,
     driveKm,

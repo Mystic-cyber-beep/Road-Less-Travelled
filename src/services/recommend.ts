@@ -1,8 +1,8 @@
 import { haversine } from '../core/geo';
 import { Place, isSuggestable } from '../core/places';
 import { ITEM_REACH_KM, PlaceEvidence, Verdict, gate, recommendable, verdictOf } from '../core/verification';
-import { catalogueEntryFor, inSeason } from './catalogue';
-import { closureFor } from './closures';
+import { catalogueEntryFor } from './catalogue';
+import { isShut } from './closures';
 import { curatedFor } from './curation';
 import { isReported } from './placeReports';
 
@@ -30,16 +30,20 @@ export function evidenceFor(p: Place): PlaceEvidence {
   };
 }
 
+/** How well checked the place is, whether or not it is open. For labels; to choose places, use verdictFor. */
+export const checkedVerdict = (p: Place): Verdict => (isSuggestable(p) ? verdictOf(p, evidenceFor(p)) : 'rejected');
+
 export function verdictFor(p: Place): Verdict {
   if (!isSuggestable(p)) return 'rejected';
-  // shut until further notice, by its official page
-  if (closureFor(p)) return 'unverified';
-  // closed for the season: still on the map and in search, but not somewhere to send anyone today
-  if (!inSeason(catalogueEntryFor(p as any))) return 'unverified';
-  return verdictOf(p, evidenceFor(p));
+  // closed by its official page, or for the season: on the map and in search, but not somewhere to send anyone today
+  if (isShut(p)) return 'unverified';
+  return checkedVerdict(p);
 }
 
 export const isRecommendable = (p: Place) => recommendable(verdictFor(p));
 
 /** Only places the app may suggest (themed businesses only when the person asked for that theme). */
 export const recommendOnly = <T extends Place>(list: T[], opts: { themedAllowed?: boolean } = {}) => gate(list, verdictFor, opts);
+
+/** Well-checked places that are closed for now: shown with why, and never suggested. */
+export const closedHere = <T extends Place>(list: T[]): T[] => list.filter((p) => isShut(p) && recommendable(checkedVerdict(p)));

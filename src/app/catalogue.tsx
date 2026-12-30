@@ -4,16 +4,17 @@ import { router, useLocalSearchParams } from 'expo-router';
 import React, { useEffect, useMemo, useState } from 'react';
 import { FlatList, Linking, Pressable, View, useWindowDimensions } from 'react-native';
 import { FilterChips, StatusTag } from '../components/brand';
-import { Button, Card, Input, Row, T, ToggleRow } from '../components/ui';
+import { Button, Card, Fold, Input, Row, T, ToggleRow } from '../components/ui';
 import { LonLat } from '../core/geo';
 import { PLACE_KINDS, PlaceKind, isChain } from '../core/places';
 import { CatalogueEntry, CatalogueQuery, asPlace, catalogue, coverage, searchCatalogue, similarInCatalogue, verified } from '../services/catalogue';
 import { getHere } from '../services/exploreActions';
 import { directionsTo, showPlaceOnMap } from '../services/placeActions';
+import { ClosedNote } from '../components/ClosedNote';
 import { PinButton } from '../components/PinButton';
 import { SearchHelp } from '../components/SearchHelp';
 import { mapState } from '../state/mapState';
-import { fmtKm, radius, useTheme } from '../theme';
+import { deviceLocale, fmtDate, fmtKm, radius, useTheme } from '../theme';
 
 type Group = 'all' | 'nature' | 'thrift' | 'cafe' | 'markets';
 const GROUPS: Record<Exclude<Group, 'all'>, { label: string; icon: any; kinds: PlaceKind[] }> = {
@@ -22,7 +23,7 @@ const GROUPS: Record<Exclude<Group, 'all'>, { label: string; icon: any; kinds: P
   cafe: { label: 'Cafés', icon: 'cafe-outline', kinds: ['cafe'] },
   markets: { label: 'Markets & farm gates', icon: 'basket-outline', kinds: ['market', 'farm'] },
 };
-const TIER_LABEL = { reviewed: 'Reviewed', corroborated: 'On Wikidata', candidate: 'Map only · not reviewed' } as const;
+const TIER_LABEL = { reviewed: 'Reviewed', corroborated: 'On Wikidata', candidate: 'On the map, not checked by us' } as const;
 
 /** Every place in the bundled catalogue, searchable and filterable, with how well each was checked. */
 export default function Catalogue() {
@@ -36,7 +37,6 @@ export default function Catalogue() {
   const [onlyVerified, setOnlyVerified] = useState(false);
   const [photo, setPhoto] = useState(false);
   const [here, setHere] = useState<LonLat | null>(null);
-  const [showCoverage, setShowCoverage] = useState(false);
   useEffect(() => { getHere({ ask: false }).then((h) => setHere(h ?? (mapState.zoom >= 8 ? mapState.center : null))).catch(() => {}); }, []);
 
   const { list, note } = useMemo(() => {
@@ -54,15 +54,7 @@ export default function Catalogue() {
 
   const header = (
     <View style={{ gap: 10, paddingTop: 12 }}>
-      <Card style={{ marginHorizontal: 16, gap: 6 }}>
-        <T style={{ fontWeight: '800' }}>{places.length} places in {regions.length} regions</T>
-        <T variant="small">From OpenStreetMap, Wikidata and Wikimedia Commons{built ? `, built ${built}` : ''}. Each place says how well it was checked. Chains and fast food are left out of café, op-shop and market lists. Regions marked pilot are outside South Australia and not verified.</T>
-        <Pressable onPress={() => setShowCoverage(!showCoverage)} accessibilityRole="button">
-          <T variant="small" style={{ fontWeight: '800', color: t.primary }}>{showCoverage ? 'Hide' : 'Show'} coverage by region</T>
-        </Pressable>
-        {showCoverage ? <CoverageTable /> : null}
-      </Card>
-      <View style={{ marginHorizontal: 16, gap: 8 }}><Input placeholder="Search places" value={text} onChangeText={setText} accessibilityLabel="Search the catalogue" autoCorrect={false} spellCheck={false} autoComplete="off" returnKeyType="search" />
+      <View style={{ marginHorizontal: 16, gap: 8 }}><Input placeholder="Search places" value={text} onChangeText={setText} accessibilityLabel="Search places" autoCorrect={false} spellCheck={false} autoComplete="off" returnKeyType="search" />
         <SearchHelp note={note} spellings={[]} onRetry={() => {}} onSpelling={() => {}} />
         {note ? <Button title="Search the whole map" icon="search" kind="secondary" size="sm" onPress={() => router.push({ pathname: '/search', params: { from: text.trim() } })} /> : null}</View>
       <FilterChips<Group> value={group} onChange={setGroup} options={[
@@ -78,6 +70,12 @@ export default function Catalogue() {
         <ToggleRow title="With a photo" value={photo} onChange={setPhoto} />
       </Card>
       <T variant="small" color={t.muted} style={{ marginHorizontal: 16 }}>{list.length === 300 ? 'First 300' : list.length} {list.length === 1 ? 'place' : 'places'}{here ? ', nearest first' : ''}</T>
+      <View style={{ marginHorizontal: 16 }}>
+        <Fold title={`Where these ${places.length} places come from`}>
+          <T variant="small">OpenStreetMap, Wikidata and Wikimedia Commons, in {regions.length} regions{built ? `, last gathered ${fmtDate(Date.parse(built))}` : ''}. Each place says how well it was checked. Chains and fast food are left out of the café, op shop and market lists. Regions marked pilot are outside South Australia and not verified.</T>
+          <CoverageTable />
+        </Fold>
+      </View>
     </View>
   );
   return (
@@ -108,10 +106,10 @@ function EntryCard({ e, width }: { e: CatalogueEntry & { distance: number | null
   const p = asPlace(e);
   const ev = e.evidence;
   const facts = [
-    ev.site?.ok ? `Official site checked ${ev.site.checked}` : null,
+    ev.site?.ok ? `Official site checked ${fmtDate(Date.parse(ev.site.checked))}` : null,
     ev.heritageListed ? 'Heritage listed' : null,
     ev.independent ? `Independent (${ev.independent.source})` : null,
-    ev.osmEdited ? `Map entry updated ${ev.osmEdited.slice(0, 7)}` : null,
+    ev.osmEdited ? `Map entry updated ${new Date(ev.osmEdited).toLocaleDateString(deviceLocale(), { month: 'long', year: 'numeric' })}` : null,
     e.info.hours ? `Hours on the map: ${e.info.hours}` : null,
   ].filter(Boolean) as string[];
   return (
@@ -130,10 +128,11 @@ function EntryCard({ e, width }: { e: CatalogueEntry & { distance: number | null
       <Row gap={6} style={{ flexWrap: 'wrap' }}>
         <T variant="small" color={t.muted}>{k.label} · {catalogue().regions.find((r) => r.id === e.region)?.name}</T>
         <View style={{ paddingHorizontal: 8, paddingVertical: 2, borderRadius: 999, backgroundColor: verified(e) ? '#3E7D4F' : t.cardAlt }}>
-          <T variant="small" style={{ fontWeight: '800', color: verified(e) ? '#fff' : t.text }}>{TIER_LABEL[e.tier]}{e.tier === 'candidate' && ev.site?.ok ? ' · site checked' : ''}</T>
+          <T variant="small" style={{ fontWeight: '800', color: verified(e) ? '#fff' : t.text }}>{e.tier === 'candidate' && ev.site?.ok ? 'Website checked' : TIER_LABEL[e.tier]}</T>
         </View>
       </Row>
       {e.info.description ? <T variant="small">{e.info.description}</T> : null}
+      <ClosedNote place={p} brief />
       {facts.length ? <T variant="small" color={t.muted}>{facts.join(' · ')}</T> : null}
       {e.kind === 'cafe' && e.info.diet ? <T variant="small" color={t.muted}>Diet tags on the map (not checked, never an allergy guarantee): {Object.entries(e.info.diet).map(([d, v]) => `${d.replace('_', '-')} ${v}`).join(', ')}</T> : null}
       <Row gap={8} style={{ flexWrap: 'wrap' }}>

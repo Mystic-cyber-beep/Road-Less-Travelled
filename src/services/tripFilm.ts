@@ -1,24 +1,29 @@
 import * as FileSystem from 'expo-file-system/legacy';
 import { Image } from 'react-native';
 import { filmModule } from '../../modules/rlt-film';
+import { SHOW } from '../config/release';
 import { bounded } from '../core/bounded';
 import { CAR_SIZE } from '../core/calm';
 import { FILM, Film, MAP_CREDIT, Scene } from '../core/tripFilm';
 import { LookId, lookOf, posterStyle } from '../core/posterMap';
-import { ART } from '../data/markerArt';
+import { walkerOf } from '../core/vehicleMarkers';
+import { artOf, makePerson } from './figures';
+import { loadLook, look } from './mapLook';
 
 /**
  * Saving a story as a video: the map pictures are drawn by the phone's own map, then the phone draws and
  * encodes the film (modules/rlt-film, Android only so far). Nothing is uploaded and no other service is used;
  * the map itself comes from where the app's maps always do.
  */
-export const canMakeFilm = () => !!filmModule;
+export const canMakeFilm = () => SHOW.films && !!filmModule;
 /** `map`: the pictures of the map couldn't be drawn (no reception, usually). `stopped`: the person did. */
 export type FilmResult = { ok: true; uri: string } | { ok: false; why: 'map' | 'stopped' | 'failed' };
 
 /** What the native side can open: a file on the phone, or the name of a picture that came with the app. */
 const source = (x: string | number): string => (typeof x === 'number' ? Image.resolveAssetSource(x)?.uri ?? '' : x);
-const artOf = (s: Scene) => (s.kind === 'map' && s.run?.sprite ? ART[s.run.sprite === '4wd' ? 'fourwd' : s.run.sprite]?.map(source) : undefined);
+/** On foot it is you, as you look on the map; everything else is its own miniature. */
+const you = () => { const m = walkerOf(look()); return m === 'dot' ? 'walk' : m; };
+const pictures = (s: Scene) => (s.kind === 'map' && s.run?.sprite ? artOf(s.run.sprite === 'walk' ? you() : s.run.sprite).map((x) => (typeof x === 'number' ? source(x) : x.uri)) : undefined);
 /** The poster map without its names: lying on the ground they would turn upside down. The names that matter are stood up by the film itself. */
 export const groundStyle = (look: LookId): string => { const s = JSON.parse(posterStyle(look)); return JSON.stringify({ ...s, layers: s.layers.filter((l: { type: string }) => l.type !== 'symbol') }); };
 /** Everything the phone needs to draw it: plain data. */
@@ -28,7 +33,7 @@ export function handOver(film: Film, maps: string[]): string {
     w: FILM.w, h: FILM.h, fps: FILM.fps, dp: FILM.dp, sky: FILM.sky, eye: FILM.eye, side, bleed: FILM.bleed, note: film.note, mapCredit: MAP_CREDIT, car: CAR_SIZE, maps,
     look: { land: l.land, sea: l.sea, sky: l.sky, sun: l.sun, skyText: l.skyText, text: l.text, halo: l.halo, edge: l.travelEdge, night: l.night },
     fonts: { big: source(require('../../assets/fonts/Overpass_900Black.ttf')), hand: source(require('../../assets/fonts/Caveat_700Bold.ttf')) },
-    scenes: film.scenes.map((s) => ({ ...s, ...(s.kind === 'map' ? { art: artOf(s), pins: s.pins.map((p) => ({ ...p, uri: p.uri == null ? null : source(p.uri) })) } : { uri: s.uri == null ? null : source(s.uri) }) })),
+    scenes: film.scenes.map((s) => ({ ...s, ...(s.kind === 'map' ? { art: pictures(s), pins: s.pins.map((p) => ({ ...p, uri: p.uri == null ? null : source(p.uri) })) } : { uri: s.uri == null ? null : source(s.uri) }) })),
   });
 }
 
@@ -52,6 +57,7 @@ export async function makeFilm(film: Film, going: (k: number) => void): Promise<
     }
     if (stopped) return { ok: false, why: 'stopped' };
     watch = setInterval(() => going(0.35 + 0.65 * filmModule!.progress()), 400);
+    await loadLook(); await makePerson(you());
     const uri = await filmModule.make(handOver(film, made));
     return { ok: true, uri };
   } catch {

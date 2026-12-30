@@ -1,5 +1,6 @@
 import { LonLat, haversine } from '../core/geo';
 import { DEFAULT_PREFS, cautionsFor, legEstimate, scenicMin } from '../core/outings';
+import { openOnArrival } from '../core/hours';
 import { Place, THEMED_KINDS, mergeSamePlaces, whyGo } from '../core/places';
 import { Verdict } from '../core/verification';
 import { Fit, gemFit } from '../core/gemFit';
@@ -43,7 +44,7 @@ export const dismissedGems = () => kvGet<string[]>(DISMISSED, []);
 export async function dismissGems(ids: string[]) { await kvSet(DISMISSED, [...new Set([...(await dismissedGems()), ...ids])].slice(-300)); }
 export async function resetDismissed() { await kvSet(DISMISSED, []); }
 
-export async function gemsNear(here: LonLat, minutes: number, exclude: { ids: Set<string>; visited: LonLat[] }, vehicle: '2wd' | '4wd' = '2wd'): Promise<{ gems: Gem[]; longer: Gem[]; checked: number; unverifiedNearby: number; fourWd: number; /** checked places left out because they've been visited or skipped */ been: number }> {
+export async function gemsNear(here: LonLat, minutes: number, exclude: { ids: Set<string>; visited: LonLat[] }, vehicle: '2wd' | '4wd' = '2wd', now = Date.now()): Promise<{ gems: Gem[]; longer: Gem[]; checked: number; unverifiedNearby: number; fourWd: number; /** checked places left out because they've been visited or skipped */ been: number }> {
   await loadReports().catch(() => []);
   // wide enough to offer the nearest checked places when nothing fits; what fits is decided below
   const reachKm = Math.min(120, Math.max(60, minutes * 0.4));
@@ -66,6 +67,8 @@ export async function gemsNear(here: LonLat, minutes: number, exclude: { ids: Se
     // where you already are is no outing, but a scenic drive can start on the doorstep
     // (a place whose official page was read is worth naming even round the corner)
     if (!p.route && haversine(here, p.lonlat) < (catalogueSameAs(p)?.evidence.pick?.page ? 150 : 500)) continue;
+    // they would be setting off now
+    if (!openOnArrival(p.info.hours, new Date(now + leg.min * 60_000))) continue;
     const cur = curatedFor(p);
     const note = cur ? plannerNote(cur) : null;
     // a scenic drive: to its start, along the road, and home from where it ends
