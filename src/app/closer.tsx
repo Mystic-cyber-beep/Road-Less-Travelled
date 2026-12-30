@@ -1,5 +1,4 @@
 import { Ionicons } from '@expo/vector-icons';
-import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, AccessibilityInfo, FlatList, Linking, Platform, Pressable, ScrollView, View, useWindowDimensions } from 'react-native';
@@ -8,6 +7,7 @@ import { Sheet } from '../components/PinButton';
 import { PAPER } from '../core/bigType';
 import { spotAbove } from '../core/placePoster';
 import { AddFirstPhoto, PictureBehind, Shown, WordShade, useBehind } from '../components/PlacePicture';
+import { Postcard } from '../components/Postcard';
 import { useReduceMotion } from '../components/TripMap';
 import { BigFigure, FEET } from '../components/LittleScene';
 import { useLightStatusBar } from '../components/brand';
@@ -20,6 +20,7 @@ import { getHere, noLocationReason } from '../services/exploreActions';
 import { useLook } from '../services/mapLook';
 import { directionsTo, openLiveMap } from '../services/placeActions';
 import { useReports } from '../services/placeReports';
+import { publicSpot } from '../services/stamp';
 import { bumpData } from '../state/store';
 import { BIG_FONT, useTheme } from '../theme';
 
@@ -93,7 +94,7 @@ export default function CloserThanYouThink() {
       <Sheet visible={!!info} onClose={() => setInfo(null)} title={info?.place.name ?? ''} subtitle="Before you go">
         <ScrollView style={{ flexShrink: 1 }} contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 6, gap: 12, paddingBottom: 8 }}>
           {(info?.notes ?? []).map((n) => <Note key={n} icon="information-circle-outline" text={n} />)}
-          <Note icon="car-outline" text="The time is worked out from the distance, not from a route, so your maps app may say something different." />
+          <Note icon={info?.foot ? 'walk-outline' : 'car-outline'} text="The time is worked out from the distance, not from a route, so your maps app may say something different." />
           <Note icon="flag-outline" text={info?.arrival ? `Directions go to ${info.arrival}.` : 'Directions go to the place itself. We haven’t checked where to park.'} />
           <Note icon="alert-circle-outline" text="Check opening times, weather, tides and closures on the day." />
           <Note icon="map-outline" text="“Not on your map yet” means this app has no recording or saved visit there. It can’t know about trips it didn’t see." />
@@ -109,43 +110,68 @@ const Note = ({ icon, text }: { icon: IconName; text: string }) => {
   return <Row gap={12} style={{ alignItems: 'flex-start' }}><Ionicons name={icon} size={20} color={t.primary} style={{ marginTop: 1 }} /><T style={{ flex: 1 }}>{text}</T></Row>;
 };
 
-/** White words on a photo are the same in every theme: the photo is behind them, not the page. */
 const WHITE = '#FFFFFF', INK = '#10231D';
 
+/**
+ * A photo is a print with nothing written on it: its name is on the card and the rest is on the page below. A place
+ * nobody has a photo of is a poster, and that has its words across it.
+ */
 function Page({ c, width, height, top, bottom, further, onInfo, onNext, onBeen }: {
   c: Closer; width: number; height: number; top: number; bottom: number; further: boolean; onInfo: () => void; onNext: () => void; onBeen: () => void;
 }) {
   const t = useTheme(), { fontScale } = useWindowDimensions();
-  const [words, setWords] = useState(320), [shown, setShown] = useState<Shown>(c.photo ? 'photo' : 'drawn'), b = useBehind(c.photo, shown);
-  const name = c.place.name ?? '';
+  const [words, setWords] = useState(320), [shown, setShown] = useState<Shown>('drawn'), [broken, setBroken] = useState(false), b = useBehind(null, shown);
+  const name = c.place.name ?? '', photo = broken ? null : c.photo, ink = photo ? t.headerText : WHITE;
+  const when = `${c.when}${further ? '. The nearest we’ve checked' : ''}`;
+  const facts = c.easy.join('  ·  '), said = `${name}. ${c.when}. Not on your map yet. ${c.line}${c.easy.length ? ` ${c.easy.join(', ')}` : ''}`;
+  const controls = (
+    <>
+      <Row gap={10} style={{ alignItems: 'stretch' }}>
+        <Pressable onPress={() => directionsTo(c.place, false, !!c.foot)} accessibilityRole="button" accessibilityLabel={`Take me there: ${name}`} accessibilityHint="Opens directions in your maps app"
+          style={({ pressed }) => [{ flex: 1, minHeight: 60, borderRadius: 18, backgroundColor: PAPER.bg, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 10, paddingHorizontal: 12, paddingVertical: 8 }, pressed && { opacity: 0.88 }]}>
+          {fontScale > 1.5 ? null : <Ionicons name={c.foot ? 'walk' : 'navigate'} size={22} color={PAPER.ink} />}
+          <T cap={1.3} center style={{ color: PAPER.ink, fontFamily: BIG_FONT, fontSize: 20, lineHeight: 25, flexShrink: 1 }}>Take me there</T>
+        </Pressable>
+        <Square icon="information" label={`Before you go to ${name}`} onPress={onInfo} />
+        <Square icon="arrow-forward" label="Next place" onPress={onNext} />
+      </Row>
+      <Row style={{ justifyContent: 'space-between', flexWrap: 'wrap', marginTop: 4 }} gap={8}>
+        <T cap={1.5} style={{ color: ink, fontSize: 14.5, fontWeight: '700' }}>Not on your map yet</T>
+        <Pressable onPress={onBeen} accessibilityRole="button" accessibilityLabel={`I’ve been to ${name}`} accessibilityHint="It won’t be suggested again" style={{ minHeight: 48, minWidth: 48, justifyContent: 'center', paddingHorizontal: 4 }}>
+          <T cap={1.5} style={{ color: ink, fontSize: 15.5, fontWeight: '800', textDecorationLine: 'underline' }}>I’ve been</T>
+        </Pressable>
+      </Row>
+    </>
+  );
+  if (photo) {
+    const wide = Math.min(width - 32, 520), ratio = Math.max(0.6, Math.min(1.15, (height - top - bottom - 490) / wide));
+    return (
+      <ScrollView style={{ flex: 1, backgroundColor: t.header }} contentContainerStyle={{ flexGrow: 1, justifyContent: 'space-between', gap: 18, paddingHorizontal: 16, paddingTop: top + 76, paddingBottom: bottom + 14 }} showsVerticalScrollIndicator={false} bounces={false}>
+        <View accessible accessibilityRole="header" accessibilityLabel={`${name}. ${c.when}. Not on your map yet. ${photo.credit}`} style={{ alignItems: 'center' }}>
+          <Postcard inButton swipe={false} name={name} town={when} width={wide} ratio={ratio} spot={publicSpot(c.place)} photo={{ src: photo.asset ?? { uri: photo.uri! }, credit: photo.credit }} onPhotoFailed={() => setBroken(true)} />
+        </View>
+        <View style={{ paddingHorizontal: 4 }}>
+          <T cap={1.7} style={{ color: ink, fontSize: 17, lineHeight: 23, fontWeight: '600', marginBottom: facts ? 8 : 16 }}>{c.line}</T>
+          {facts ? <T cap={1.6} style={{ color: ink, fontSize: 15.5, lineHeight: 21, fontWeight: '800', marginBottom: 16 }}>{facts}</T> : null}
+          {controls}
+        </View>
+      </ScrollView>
+    );
+  }
   return (
     <View style={{ flex: 1, backgroundColor: t.header, justifyContent: 'flex-end' }}>
-      <PictureBehind place={c.place} photo={c.photo} width={width} height={height} spot={spotAbove(height, words)} onShown={setShown} />
-      {shown === 'photo' ? <LinearGradient pointerEvents="none" colors={[`${b.shade}8C`, `${b.shade}00`]} style={{ position: 'absolute', left: 0, right: 0, top: 0, height: top + 110 }} /> : null}
+      <PictureBehind place={c.place} photo={null} width={width} height={height} spot={spotAbove(height, words)} onShown={setShown} />
       <WordShade shade={b.shade} shown={shown} height={height} words={words} />
       <ScrollView style={{ flexGrow: 0, maxHeight: height - top - 70 }} contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: bottom + 14 }} showsVerticalScrollIndicator={false} bounces={false}
         onContentSizeChange={(_, h) => setWords(h)}>
-        <View accessible accessibilityRole="header" accessibilityLabel={`${name}. ${c.when}. Not on your map yet. ${c.line}`}>
-          <T cap={1.4} style={{ color: WHITE, fontWeight: '800', fontSize: 17, lineHeight: 23 }}>{`${c.when}${further ? '. The nearest we’ve checked' : ''}`}</T>
+        <View accessible accessibilityRole="header" accessibilityLabel={said}>
+          <T cap={1.4} style={{ color: WHITE, fontWeight: '800', fontSize: 17, lineHeight: 23 }}>{when}</T>
           <BigTitle color={WHITE} max={height < 640 ? 50 : 72} width={width - 40} style={{ marginTop: 4 }}>{name}</BigTitle>
-          <T cap={1.7} style={{ color: WHITE, fontSize: 17, lineHeight: 23, fontWeight: '600', marginTop: 10, marginBottom: 16 }}>{c.line}</T>
+          <T cap={1.7} style={{ color: WHITE, fontSize: 17, lineHeight: 23, fontWeight: '600', marginTop: 10, marginBottom: facts ? 8 : 16 }}>{c.line}</T>
+          {facts ? <T cap={1.6} style={{ color: WHITE, fontSize: 15.5, lineHeight: 21, fontWeight: '800', marginBottom: 16 }}>{facts}</T> : null}
         </View>
-        <Row gap={10} style={{ alignItems: 'stretch' }}>
-          <Pressable onPress={() => directionsTo(c.place)} accessibilityRole="button" accessibilityLabel={`Take me there: ${name}`} accessibilityHint="Opens directions in your maps app"
-            style={({ pressed }) => [{ flex: 1, minHeight: 60, borderRadius: 18, backgroundColor: PAPER.bg, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 10, paddingHorizontal: 12, paddingVertical: 8 }, pressed && { opacity: 0.88 }]}>
-            {fontScale > 1.5 ? null : <Ionicons name="navigate" size={22} color={PAPER.ink} />}
-            <T cap={1.3} center style={{ color: PAPER.ink, fontFamily: BIG_FONT, fontSize: 20, lineHeight: 25, flexShrink: 1 }}>Take me there</T>
-          </Pressable>
-          <Square icon="information" label={`Before you go to ${name}`} onPress={onInfo} />
-          <Square icon="arrow-forward" label="Next place" onPress={onNext} />
-        </Row>
-        <Row style={{ justifyContent: 'space-between', flexWrap: 'wrap', marginTop: 4 }} gap={8}>
-          <T cap={1.5} style={{ color: WHITE, fontSize: 14.5, fontWeight: '700' }}>Not on your map yet</T>
-          <Pressable onPress={onBeen} accessibilityRole="button" accessibilityLabel={`I’ve been to ${name}`} accessibilityHint="It won’t be suggested again" style={{ minHeight: 48, minWidth: 48, justifyContent: 'center', paddingHorizontal: 4 }}>
-            <T cap={1.5} style={{ color: WHITE, fontSize: 15.5, fontWeight: '800', textDecorationLine: 'underline' }}>I’ve been</T>
-          </Pressable>
-        </Row>
-        {c.photo ? null : <AddFirstPhoto place={c.place} />}
+        {controls}
+        <AddFirstPhoto place={c.place} />
         <Pressable disabled={!b.link} onPress={() => b.link && Linking.openURL(b.link).catch(() => {})} accessibilityRole={b.link ? 'link' : 'text'} accessibilityLabel={`${b.credit}${b.linkLabel}`} style={{ minHeight: 48, justifyContent: 'center' }}>
           <T cap={1.4} style={{ color: WHITE, fontSize: 12, lineHeight: 16 }}>{b.credit}</T>
         </Pressable>

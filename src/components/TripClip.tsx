@@ -3,7 +3,7 @@ import { Image } from 'expo-image';
 import React, { useEffect, useRef, useState } from 'react';
 import { AccessibilityInfo, AppState, Pressable, View } from 'react-native';
 import { Media } from '../core/tripStory';
-import { clipClock } from '../core/tripVideo';
+import { clipClock, clipWatch } from '../core/tripVideo';
 import { VideoLib, videoLib } from '../services/videoPlayer';
 import { useTheme } from '../theme';
 import { IconButton, Row, T } from './ui';
@@ -72,7 +72,7 @@ function Running({ media, n, width, height, black, clips, edge, onExpand, lib, o
     p.allowsExternalPlayback = false; // with a mirrored iPhone the video stays in the picture, instead of jumping to the TV by itself
     if (clips.going === id) p.play();
   });
-  const [playing, setPlaying] = useState(clips.going === id), [over, setOver] = useState(false), [sound, setSound] = useState(clips.sound), [seen, setSeen] = useState(false);
+  const [playing, setPlaying] = useState(clips.going === id), [over, setOver] = useState(false), [sound, setSound] = useState(clips.sound), [seen, setSeen] = useState(false), [stuck, setStuck] = useState(false);
   const [at, setAt] = useState(clips.at[id] ?? 0), [len, setLen] = useState((media.durationMs ?? 0) / 1000);
   const back = useRef(clips.at[id] ?? 0), done = useRef(false);
   useEffect(() => {
@@ -83,7 +83,7 @@ function Running({ media, n, width, height, black, clips, edge, onExpand, lib, o
       if (back.current) { player.currentTime = back.current; back.current = 0; } // full screen and back: from the same moment
     };
     const subs = [
-      player.addListener('playingChange', (e) => { setPlaying(!!e.isPlaying); if (e.isPlaying) { done.current = false; setSeen(true); setOver(false); } }),
+      player.addListener('playingChange', (e) => { setPlaying(!!e.isPlaying); if (e.isPlaying) { done.current = false; setSeen(true); setOver(false); setStuck(false); } }),
       player.addListener('statusChange', (e) => ready(e.status)),
       player.addListener('timeUpdate', (e) => { if (!back.current && !done.current) { clips.at[id] = e.currentTime; setAt(e.currentTime); } }),
       player.addListener('playToEnd', () => { done.current = true; delete clips.at[id]; clips.going = null; setPlaying(false); setOver(true); }),
@@ -91,11 +91,15 @@ function Running({ media, n, width, height, black, clips, edge, onExpand, lib, o
     ready(player.status);
     if (clips.going === id && !player.playing) player.play(); // asked for before there was a picture to show it in
     const app = AppState.addEventListener('change', (x) => { if (x !== 'active') { clips.going = null; player.pause(); } });
-    return () => { subs.forEach((x) => x.remove()); app.remove(); };
+    // a phone that can't keep up, or never starts, reports no error: rather than sit there, say so
+    const isStuck = clipWatch(), look = setInterval(() => {
+      if (isStuck(clips.going === id && !done.current && AppState.currentState === 'active', player.currentTime, Date.now())) { clips.going = null; player.pause(); setPlaying(false); setStuck(true); }
+    }, 1000);
+    return () => { clearInterval(look); subs.forEach((x) => x.remove()); app.remove(); };
   }, [player]);
   const toggle = () => {
     if (playing) { clips.going = null; player.pause(); return; }
-    clips.going = id;
+    clips.going = id; setStuck(false);
     if (over) player.replay();
     player.play();
   };
@@ -111,6 +115,7 @@ function Running({ media, n, width, height, black, clips, edge, onExpand, lib, o
         style={{ position: 'absolute', width, height, alignItems: 'center', justifyContent: 'center' }}>
         {playing ? null : <View style={{ width: 84, height: 84, borderRadius: 42, backgroundColor: '#000000A6', borderWidth: 2, borderColor: '#fff', alignItems: 'center', justifyContent: 'center' }}><Ionicons name={over ? 'refresh' : 'play'} size={42} color="#fff" style={over ? undefined : { marginLeft: 5 }} /></View>}
       </Pressable>
+      {stuck ? <View pointerEvents="none" accessibilityLiveRegion="polite" style={{ position: 'absolute', left: 12, right: 12, bottom: 16, backgroundColor: '#000000CC', borderRadius: 14, padding: 12 }}><T variant="small" center color="#fff">This video isn’t playing on this phone just now. Tap to try again. The one in your photo library is unchanged.</T></View> : null}
       <Row gap={8} style={{ position: 'absolute', left: edge.left, right: 8, top: edge.top }}>
         <IconButton icon={sound ? 'volume-high' : 'volume-mute'} label={sound ? 'Turn the sound off' : 'Turn the sound on'} size={52} onPress={hear} />
         <View style={{ backgroundColor: '#000000B3', borderRadius: 14, paddingHorizontal: 12, paddingVertical: 5 }}><T cap={1.4} color="#fff" style={{ fontWeight: '700', fontSize: 14 }}>{`${clipClock(at * 1000)}${len ? ` / ${clipClock(len * 1000)}` : ''}`}</T></View>

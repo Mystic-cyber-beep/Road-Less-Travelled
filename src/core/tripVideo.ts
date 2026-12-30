@@ -63,3 +63,14 @@ export const mediaNoun = (m: Pick<Media, 'kind'> | undefined) => (m?.kind === 'v
 
 /** A video starts by itself only when its stop opens on it, and never for someone who asked for less motion or is listening to a screen reader. */
 export const startsItself = (o: { kind: Media['kind']; index: number; missing?: boolean; still: boolean; reader: boolean }) => o.kind === 'video' && o.index === 0 && !o.missing && !o.still && !o.reader;
+
+/** How long a video may stand still, when it should be running, before the app says that it isn't playing. It's a file on the phone, so it never waits for a download. */
+export const STUCK_MS = 12_000;
+/** Watches a video's clock: `true` once it should have moved and hasn't for too long. Never while it is paused, finished or out of sight. */
+export function clipWatch() {
+  let at = -1, since: number | null = null;
+  return (should: boolean, position: number, now: number): boolean => {
+    if (!should || since == null || Math.abs(position - at) > 0.01) { at = position; since = should ? now : null; return false; }
+    return now - since >= STUCK_MS;
+  };
+}

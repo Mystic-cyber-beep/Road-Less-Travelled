@@ -29,8 +29,13 @@ describe('the version for the stores', () => {
     // playing a day, or one journey: every way in, anywhere in the app, is behind the same switch
     const play = (f: string) => read(f).split("'/trip/play'").slice(0, -1).map((before) => before.slice(-420));
     const files = ['src/app', 'src/components', 'src/services'].flatMap((d) => fs.readdirSync(path.join(root, d), { recursive: true }).map((f) => `${d}/${String(f).replace(/\\/g, '/')}`)).filter((f) => /\.tsx?$/.test(f) && !/__tests__|^src\/app\/trip\//.test(f));
-    expect(files.filter((f) => play(f).length).sort()).toEqual(['src/app/(tabs)/index.tsx', 'src/app/journey/[id].tsx', 'src/components/JourneyDays.tsx']);
+    expect(files.filter((f) => play(f).length).sort()).toEqual(['src/app/(tabs)/index.tsx', 'src/app/journey/[id].tsx', 'src/components/JourneyDays.tsx', 'src/components/TodayPage.tsx']);
+    expect(read('src/components/TodayPage.tsx')).toContain('playable = SHOW.trips && isDay'); expect(play('src/components/TodayPage.tsx')).toHaveLength(1);
+    for (const before of play('src/components/TodayPage.tsx')) expect(before).toContain('playable ?');
     for (const f of ['src/app/(tabs)/index.tsx', 'src/app/journey/[id].tsx']) for (const before of play(f)) expect(before).toContain('SHOW.trips &&');
+    const today = read('src/components/TodayPage.tsx');
+    expect(today).toContain('playable = SHOW.trips && ');
+    expect(play('src/components/TodayPage.tsx').every((before) => before.includes('{playable ? ('))).toBe(true);
     const days = read('src/components/JourneyDays.tsx');
     expect(days).toContain('play = SHOW.trips && f.done');
     expect(days.split('\n').filter((l) => /playDay\(/.test(l)).every((l) => l.includes('{play ?'))).toBe(true);
