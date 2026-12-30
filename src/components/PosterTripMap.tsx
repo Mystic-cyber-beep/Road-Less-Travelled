@@ -4,10 +4,11 @@ import { TRACING, mapFrames } from '../services/trace';
 import { LinearGradient } from 'expo-linear-gradient';
 import React, { memo, useEffect, useMemo, useRef, useState } from 'react';
 import { Animated, Easing, View, useWindowDimensions } from 'react-native';
-import { Cam, ChasePath, TICK, behind, chaseCam, facing, isSmall, metresPerPx, onScreen, pathOf, photosNear, runAt, placeAt, unsureAt, unsureBands } from '../core/chase';
+import { CAR, CAR_SIZE, Turn, calmAt, nearWay, paceNow, turnTo } from '../core/calm';
+import { Cam, ChasePath, Moving, TICK, behind, calmCam, chaseCam, isSmall, metresPerPx, onScreen, pathOf, photosNear, runAt, placeAt, unsureAt, unsureBands } from '../core/chase';
 import { LonLat, haversine, simplify } from '../core/geo';
 import { FIRST_NAME, FIRST_PLACE, FIRST_ROAD, mix } from '../core/posterMap';
-import { Item, Mode, Play, Speed, Timeline, advance, followZoom, frameAt, splitAtDateLine, travelOf, viewOf } from '../core/tripStory';
+import { Item, MODE_INFO, Mode, Play, Speed, Timeline, advance, followZoom, frameAt, splitAtDateLine, travelOf, viewOf } from '../core/tripStory';
 import { STEPS } from '../data/markerArt';
 import { useMapStyle } from '../services/mapStyle';
 import type { Poster } from '../services/posterMap';
@@ -21,7 +22,7 @@ const none: FC = { type: 'FeatureCollection', features: [] };
 const fc = (features: GeoJSON.Feature[]): FC => (features.length ? { type: 'FeatureCollection', features } : none);
 const lines = (l: LonLat[], properties: object): GeoJSON.Feature[] => (l.length > 1 ? splitAtDateLine(l).map((coordinates) => ({ type: 'Feature', properties: { icon: 'rlt-m-steps', ...properties }, geometry: { type: 'LineString', coordinates } })) : []);
 const cap = { 'line-cap': 'round', 'line-join': 'round' } as const;
-const CARD = { car: 92, walk: 84 };
+const CARD = { car: CAR_SIZE, walk: 56 };
 
 interface Props {
   poster: Poster; tl: Timeline; index: number; play: Play; speed: Speed; mode: Mode;
@@ -43,23 +44,29 @@ interface Props {
  */
 export const PosterTripMap = memo(function PosterTripMap(p: Props) {
   const { look } = p.poster, { mapStyle } = useMapStyle(), { width, height } = useWindowDimensions();
-  const cam = useRef<CameraRef>(null), at = useRef<Cam | null>(null), was = useRef({ pos: -1, index: -1, speed: p.speed, still: p.still, follow: p.follow });
+  const cam = useRef<CameraRef>(null), at = useRef<Moving | null>(null), car = useRef<Turn | null>(null), was = useRef({ pos: -1, index: -1, speed: p.speed, still: p.still, follow: p.follow });
   const box = { width, height: Math.max(160, height - p.sky - p.bottom) };
   const tight = box.height - p.under < 440; // a small phone, or large text: the caption never covers whoever is travelling
   const item = p.tl.items[p.index] as Item | undefined, move = item?.kind === 'move' && item.pts.length > 1 ? item : null;
-  const path = useMemo(() => (move ? pathOf(move) : null), [move]), o = move ? p.play.pos - move.at : 0;
-  const f = frameAt(p.tl, p.play.pos), here = f?.p ?? null;
+  const path = useMemo(() => (move ? pathOf(move) : null), [move]), raw = move ? p.play.pos - move.at : 0;
+  const f = frameAt(p.tl, p.play.pos);
   const chase = !!path && !p.still && p.follow, small = !!path && isSmall(path);
+  // the chase shows the same road with its jolts smoothed out; the clock and the words stay with what was recorded
+  const calm = (x: number) => (path && chase && !small ? calmAt(path, x, p.speed) : x), o = calm(raw), here = path && chase && !small ? placeAt(path, runAt(path, o)) : f?.p ?? null;
+  const soon = (ms: number) => (path && p.on ? Math.min(path.item.len, advance(p.tl, p.play, ms * paceNow(p.tl, p.play, p.speed), p.speed).pos - path.item.at) : raw);
   const stepped = useRef(0);
-  const [turned, setTurned] = useState(0); // which way the camera looks, for the vehicle's picture
+  // where the vehicle is on the screen, and which way it points there: its own way, less the camera's
+  const [car2, setCar] = useState({ x: 0, y: 0, turn: 0, jump: true });
 
   // ——— the camera
   useEffect(() => {
-    const w = was.current, steady = w.index === p.index && w.speed === p.speed && w.follow === p.follow && w.still === p.still && p.play.pos >= w.pos && p.play.pos - w.pos < 1600 * p.speed;
+    const w = was.current, joined = !!path && !!at.current && !small && haversine(at.current.center, path.item.pts[0].p) < metresPerPx(at.current.zoom, path.mid[1]) * 160;
+    // the next part of the road starting where this one ended, or another speed: the same view, carrying on
+    const steady = (w.index === p.index || joined) && w.follow === p.follow && w.still === p.still && p.play.pos >= w.pos && p.play.pos - w.pos < 1600 * p.speed;
     was.current = { pos: p.play.pos, index: p.index, speed: p.speed, still: p.still, follow: p.follow };
     if (!item || !p.follow) return;
     if (!path || p.still) { // flat, and north up: a flight, both ends of a gap, or somebody who asked for less movement
-      at.current = null; setTurned(0);
+      at.current = null; car.current = null;
       const both = item.kind === 'flight' ? item.line : item.kind === 'gap' ? [item.from, item.to].filter((x): x is LonLat => !!x) : null;
       const v = both ? (steady ? null : viewOf(both, { width: box.width, height: Math.max(160, box.height - 2 * Math.max(0, p.under - 18)) }, 56, 13)) : here && { center: here, zoom: followZoom(item, p.speed) };
       if (!v) return;
@@ -68,12 +75,14 @@ export const PosterTripMap = memo(function PosterTripMap(p: Props) {
       return;
     }
     // aim a moment ahead, along what was really recorded, so the glide never has to wait
-    const next = p.on ? Math.min(path.item.len, advance(p.tl, p.play, TICK + 60, p.speed).pos - path.item.at) : o;
-    const c = chaseCam(path, next, p.speed, box.width, steady ? at.current : null, p.on ? TICK : 0);
-    if (steady && at.current && isSmall(path)) return; // seen whole: the map keeps still
-    at.current = c; setTurned(c.bearing);
+    if (steady && at.current && small) return; // seen whole: the map keeps still
+    const run = runAt(path, calm(soon(TICK + 60))), ms = p.on ? TICK : 0;
+    const next = calmCam(path, run, p.speed, box.width, steady ? at.current : null, ms), { rate: _, ...c } = next, way = nearWay(path, run, c.zoom);
+    at.current = next;
+    car.current = steady && car.current ? turnTo(car.current, way, ms, CAR) : { deg: way ?? c.bearing, rate: 0 };
+    setCar({ ...onScreen(c, box.height, placeAt(path, run)), turn: car.current.deg - c.bearing, jump: !steady });
     if (steady) cam.current?.easeTo({ ...c, duration: p.on ? TICK + 60 : 200, easing: 'linear' });
-    else if (w.index >= 0 && w.index !== p.index && p.on) cam.current?.easeTo({ ...c, duration: 700, easing: 'ease' });
+    else if (w.index >= 0 && w.index !== p.index && p.on) cam.current?.easeTo({ ...c, duration: 1600, easing: 'ease' });
     else cam.current?.jumpTo(c);
   }, [p.play, p.index, p.speed, p.on, p.still, p.follow, box.width, box.height]);
 
@@ -85,7 +94,7 @@ export const PosterTripMap = memo(function PosterTripMap(p: Props) {
   const color = item ? look.travel[travelOf(item.leg.mode, item.leg.role)] : look.text, foot = move?.leg.mode === 'walk' ? 1 : 0;
   const before = useMemo(() => p.tl.items.slice(0, p.index).flatMap((i) => (i.kind === 'gap' ? [] : lines(i.kind === 'flight' ? i.line : pathOf2(i), { color: look.travel[travelOf(i.leg.mode, i.leg.role)], made: i.kind === 'flight' ? 1 : 0, foot: i.leg.mode === 'walk' ? 1 : 0 }))), [p.tl, p.index, look]);
   // drawn to where the camera will be in a moment: under the wheels, never out in front
-  const tip = path && p.on ? Math.min(path.item.len, o + TICK * 0.7 * p.speed) : o;
+  const tip = path && p.on ? calm(soon(TICK * 0.7)) : o;
   const b = path ? behind(path, tip) : null, cut = b?.cut ?? 0;
   const done = useMemo(() => fc([...before, ...(b?.done.length ? lines(b.done, { color, made: 0, foot }) : [])]), [before, cut, color, foot]);
   // the whole way, faintly, only where nothing is being followed (as the flat view always did)
@@ -138,9 +147,9 @@ export const PosterTripMap = memo(function PosterTripMap(p: Props) {
         {/* the far edge of the map melts into the sky */}
         <LinearGradient pointerEvents="none" colors={[look.sky[2], `${look.sky[2]}B3`, `${look.sky[2]}00`]} locations={[0, 0.3, 1]} style={{ position: 'absolute', top: 0, left: 0, right: 0, height: Math.round(box.height * 0.2) }} />
         {rider ? (
-          <View pointerEvents="none" style={{ position: 'absolute', left: box.width / 2, top: box.height / 2 }}>
-            <Rider mode={p.mode} heading={facing(f!.heading, turned)} walking={!!f?.moving && p.on} doubt={unsure ? unsure / metresPerPx(at.current?.zoom ?? 16, here![1]) : 0} lean={0.5} tint={color} />
-          </View>
+          <Drift x={car2.x} y={car2.y} jump={car2.jump || !p.on} box={box}>
+            <Rider mode={p.mode} glide={p.on && !car2.jump} heading={car2.turn} walking={!!f?.moving && p.on} doubt={unsure ? unsure / metresPerPx(at.current?.zoom ?? 16, here![1]) : 0} lean={0.5} tint={color} />
+          </Drift>
         ) : null}
         {chase && small && path && here ? <SmallWalk path={path} o={o} ahead={p.on ? Math.min(path.item.len, o + TICK * p.speed) : o} box={box} speed={p.speed} mode={p.mode} heading={f!.heading} walking={!!f?.moving && p.on} unsure={unsure} tint={color} /> : null}
       </View>
@@ -158,13 +167,40 @@ const startOf = (tl: Timeline): LonLat => { const i = tl.items.find((x) => x.kin
 const pathOf2 = (i: Item): LonLat[] => (i.kind !== 'move' ? [] : i.pts.length > 1 ? pathOf(i).line : simplify(i.pts.map((x) => x.p), 5));
 
 /** Whoever is travelling, with the ground they might really be on when the phone wasn't sure. */
-function Rider({ mode, heading, walking, doubt, lean, tint }: { mode: Mode; heading: number | null; walking: boolean; doubt: number; lean: number; tint: string }) {
+function Rider({ mode, heading, walking, doubt, lean, tint, glide = false }: { glide?: boolean; mode: Mode; heading: number | null; walking: boolean; doubt: number; lean: number; tint: string }) {
   const size = mode === 'walk' ? CARD.walk : CARD.car, r = Math.min(190, doubt);
   return (
     <View style={{ width: 0, height: 0, alignItems: 'center', justifyContent: 'center' }}>
       {r > 12 ? <View style={{ position: 'absolute', width: r * 2, height: r * 2, borderRadius: r, backgroundColor: `${tint}33`, borderWidth: 2, borderColor: `${tint}AA`, transform: [{ scaleY: lean }] }} /> : null}
-      <View style={{ position: 'absolute', transform: [{ translateY: mode === 'walk' ? -size * 0.21 : 0 }] }}><Mover mode={mode} heading={heading} walking={walking} size={size} /></View>
+      <View style={{ position: 'absolute', transform: [{ translateY: mode === 'walk' ? -size * 0.21 : 0 }] }}>{mode === 'walk' || !MODE_INFO[mode].sprite || heading == null ? <Mover mode={mode} heading={heading} walking={walking} size={size} /> : <Turning mode={mode} heading={heading} size={size} glide={glide} />}</View>
     </View>
+  );
+}
+
+/** Slide a number to its next value over one step, by the phone itself, so nothing waits for the app. */
+function useSlide(to: number, jump: boolean) {
+  const v = useRef(new Animated.Value(to)).current;
+  useEffect(() => {
+    if (jump) { v.setValue(to); return; }
+    const a = Animated.timing(v, { toValue: to, duration: TICK + 60, easing: Easing.linear, useNativeDriver: true });
+    a.start();
+    return () => a.stop();
+  }, [to, jump]);
+  return v;
+}
+/** The vehicle's own place on the screen: near the middle, and always on its true line. */
+function Drift({ x, y, jump, box, children }: { x: number; y: number; jump: boolean; box: { width: number; height: number }; children: React.ReactNode }) {
+  const translateX = useSlide(x, jump), translateY = useSlide(y, jump);
+  return <Animated.View pointerEvents="none" style={{ position: 'absolute', left: box.width / 2, top: box.height / 2, transform: [{ translateX }, { translateY }] }}>{children}</Animated.View>;
+}
+/** The vehicle, swinging round instead of ticking round: the two nearest of its sixteen pictures, one fading into the other. */
+function Turning({ mode, heading, size, glide }: { mode: Mode; heading: number; size: number; glide: boolean }) {
+  const v = useSlide(heading, !glide), k = Math.floor(heading / 22.5), f = heading / 22.5 - k;
+  const pic = (n: number, opacity: number) => <View style={{ position: 'absolute', opacity, transform: [{ rotate: `${-n * 22.5}deg` }] }}><Mover mode={mode} heading={n * 22.5} size={size} /></View>;
+  return (
+    <Animated.View style={{ width: size, height: size, transform: [{ rotate: v.interpolate({ inputRange: [-3600, 3600], outputRange: ['-3600deg', '3600deg'] }) }] }}>
+      {pic(k, 1)}{pic(k + 1, f)}
+    </Animated.View>
   );
 }
 

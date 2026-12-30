@@ -1,4 +1,4 @@
-import { Cam, followCam } from './chase';
+import { Moving, followCam } from './chase';
 import { LonLat, bearing, haversine } from './geo';
 import { NavState, NavView, RoutePlan } from './navigation';
 
@@ -13,7 +13,7 @@ export function placeOn(p: RoutePlan, m: number): LonLat {
   return [line[i][0] + (line[i + 1][0] - line[i][0]) * k, line[i][1] + (line[i + 1][1] - line[i][1]) * k];
 }
 /** The camera: the poster maps' own follow camera, told which way the road goes next so it turns before the bend, not after. */
-export function guideCam(p: RoutePlan, s: NavState, v: NavView, me: { at: LonLat; speed: number | null; heading: number | null }, prev: Cam | null, ms: number, walk: boolean, width: number): Cam {
+export function guideCam(p: RoutePlan, s: NavState, v: NavView, me: { at: LonLat; speed: number | null; heading: number | null }, prev: Moving | null, ms: number, walk: boolean, width: number): Moving {
   const on = v.phase === 'following', speed = Math.max(0, me.speed ?? 0), reach = walk ? 25 : Math.max(45, speed * 4);
   const a = placeOn(p, s.along - reach * 0.3), b = placeOn(p, s.along + reach);
   const heading = on ? (haversine(a, b) > 4 ? bearing(a, b) : null) : speed > (walk ? 0.7 : 3) ? me.heading : null;

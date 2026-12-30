@@ -17,19 +17,20 @@ import { useApp } from '../state/store';
 import { useReduceMotion } from './TripMap';
 import { BigTitle, T } from './ui';
 
-const TITLE = 'Where haven’t you been?', LINE = 'Glowing roads are yours. Go light up more.', NEW = 'Every road you take lights up here.';
+const TITLE = 'Where haven’t you been?', LINE = 'Glowing roads are yours. Go light up more.', NEW = 'Your first road starts here.';
 
 /** Where the sky ends and the words sit on it: always room for the words, even in large lettering. */
 function useSkyRoom() {
   const { width, height, fontScale } = useWindowDimensions(), top = useSafeAreaInsets().top + 74;
   const wide = height < 500, max = wide ? 34 : 56, lines = wide ? 1 : 2, big = Math.min(fontScale, 1.25);
   const words = bigSize(TITLE, width - 40, { max, lines, scale: big }) * big * 1.05 * lines + 34 * Math.min(fontScale, 1.6);
-  return { top, max, lines, sky: Math.round(Math.max(height * 0.31, top + words + 26)) };
+  // the haze below the sky hides the far edge of the map: nothing worth reading or pressing sits in it
+  return { top, max, lines, sky: Math.round(Math.max(height * 0.29, top + words + 14)), haze: Math.round(height * 0.09) };
 }
 
 /** What the map page opens to: the camera over their own part of the world, and the photos standing in it. Null until it is known, and when `on` is false. */
 export function useOpening({ on, frozen, covered }: { on: boolean; /** already on screen: don't move it any more */ frozen: boolean; /** what the button at the bottom covers */ covered: number }): { cam: Cam; free: Free } | null {
-  const { width, height } = useWindowDimensions(), still = useReduceMotion(), { sky } = useSkyRoom();
+  const { width, height } = useWindowDimensions(), still = useReduceMotion(), { sky, haze } = useSkyRoom();
   const me = useApp((s) => s.me.id), version = useApp((s) => s.dataVersion);
   const [area, setArea] = useState<Area | null>(null), hold = useRef(frozen);
   hold.current = frozen;
@@ -49,9 +50,9 @@ export function useOpening({ on, frozen, covered }: { on: boolean; /** already o
   }, [on, me, version]);
   return useMemo(() => {
     if (!on || !area) return null;
-    const free = { left: 8, right: width - 8, top: sky, bottom: Math.max(sky + 160, height - covered) };
+    const free = { left: 8, right: width - 8, top: sky + haze, bottom: Math.max(sky + haze + 160, height - covered) };
     return { cam: openingCam(area, { width, height }, free, still ? 0 : OPENING_LEAN), free };
-  }, [on, area, width, height, sky, covered, still]);
+  }, [on, area, width, height, sky, haze, covered, still]);
 }
 
 /** The photos standing in a view. `cam` null: none. */
@@ -78,7 +79,7 @@ const NONE: Stem[] = [], NOTHING: ReadonlySet<string> = new Set();
 
 /** The painted sky over the far edge of the map, with the big words on it. It slides away as soon as the map is touched. */
 export function MapSky({ look, show, driven }: { look: Look; show: boolean; /** they have roads to light up already */ driven: boolean }) {
-  const { height } = useWindowDimensions(), still = useReduceMotion(), room = useSkyRoom();
+  const still = useReduceMotion(), room = useSkyRoom();
   const at = useRef(new Animated.Value(show ? 1 : 0)).current, [gone, setGone] = useState(!show);
   useEffect(() => {
     if (show) { setGone(false); at.setValue(1); return; }
@@ -87,11 +88,11 @@ export function MapSky({ look, show, driven }: { look: Look; show: boolean; /** 
     return () => a.stop();
   }, [show]);
   if (gone) return null;
-  const end = look.sky[2], haze = Math.round(height * 0.12);
+  const end = look.sky[2], { haze } = room;
   return (
     <Animated.View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, height: room.sky + haze, opacity: at, transform: [{ translateY: at.interpolate({ inputRange: [0, 1], outputRange: [-room.sky - haze, 0] }) }] }}>
       <LinearGradient colors={[look.sky[0], look.sky[0], look.sky[1], end]} locations={[0, 0.34, 0.68, 1]} style={{ height: room.sky }} />
-      <LinearGradient colors={[end, `${end}99`, `${end}00`]} locations={[0, 0.35, 1]} style={{ height: haze }} />
+      <LinearGradient colors={[end, `${end}E0`, `${end}00`]} locations={[0, 0.4, 1]} style={{ height: haze }} />
       <View style={{ position: 'absolute', top: room.top, left: 20, right: 20 }}>
         <BigTitle color={look.skyText} max={room.max} lines={room.lines}>{TITLE}</BigTitle>
         <T cap={1.6} color={look.skyText} style={{ fontWeight: '700' }}>{driven ? LINE : NEW}</T>
