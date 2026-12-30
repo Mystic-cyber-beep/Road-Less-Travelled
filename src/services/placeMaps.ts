@@ -18,7 +18,7 @@ const WAIT = 20_000; // the library says nothing at all when it can't load a map
 export const SPOT_LOOKS = {
   gulf: { land: '#F3E2BD', wood: '#ABCFA8', sea: '#0B7F8C', minor: '#FFFAEE', major: '#E0AC58' },
   red: { land: '#BF4128', wood: '#A93720', sea: '#0F3B47', minor: '#D9704E', major: '#F7B795' },
-  dark: { land: '#14332B', wood: '#0F2A24', sea: '#082C40', minor: '#2F5B4E', major: '#6A9C89' },
+  dark: { land: '#14332B', wood: '#0F2A24', sea: '#0B3B57', minor: '#2F5B4E', major: '#6A9C89' },
 } as const;
 export type SpotLook = keyof typeof SPOT_LOOKS;
 export const spotLook = (colours: string, isDark: boolean): SpotLook => (colours === 'earth' ? 'red' : isDark ? 'dark' : 'gulf');
