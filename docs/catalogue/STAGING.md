@@ -57,17 +57,16 @@ Already in the app, so not staged: Kiama Blowhole, Fitzroy Falls, Cape Byron Lig
 
 ## Nantucket, Massachusetts
 
-1 ready to check, 6 need more, 1 rejected.
+**Second round, 30 December:** the Town of Nantucket pages could be opened. Brant Point, Sanford Farm, Tupancy Links and Cisco Beach are now in the app, with eight new places (`picks-us-nantucket` in `src/data/worldPicks.json`). Still waiting: 6 need more, 1 rejected.
 
 | Place | Status | Way in | Why this status |
 | --- | --- | --- | --- |
-| Brant Point Light | Ready to check | Beach at the far end of Easton Street, on foot | State tourism and a local guide agree on public access from the beach; three map records agree within 35 m. |
 | Sankaty Head Light | Needs more | 122 Baxter Road, Siasconset | The lighthouse was moved back from the cliff in 2007 (general knowledge, and noted in the starter pack) and no source says whether these map points are from before or after. A pin on the old spot would be at the cliff edge. Parking, and whether Baxter Road is open all the way, not confirmed. |
-| Sanford Farm | Needs more | Car park on Madaket Road, west of town | No map point for the car park on Madaket Road. |
-| Tupancy Links | Needs more | Car park on Cliff Road, about a mile from town | No map point. Street number is given as both 157 and 165 Cliff Road. |
 | Squam Swamp | Needs more | Wauwinet Road, about 1.5 miles along, just past Pocomo Road | No map point. Hunting season dates not confirmed: this matters for autumn and winter walks. |
-| Cisco Beach | Needs more | End of Hummock Pond Road; current car park not settled | Where people park and reach the sand now, after the erosion, is not confirmed. |
 | West End Overlook | Needs more | Dirt road off Eel Point Road, Madaket | No map point and no second independent source. |
+| Whaling Museum roof deck | Needs more | 13 Broad Street | Prices are on the Town page; opening hours need nha.org. |
+| Low Beach | Needs more | Dirt road off Ocean Avenue, Siasconset | The car park is described but not mapped. |
+| Altar Rock | Needs more | Dirt road from Polpis Road | No map point, and nothing says whether an ordinary car can manage the road. |
 | Sconset Bluff Walk | Rejected | None checked | Active cliff erosion, and no source says how much of the path is safe and open today. |
 
 ## Marrakech, Ourika and Azilal
@@ -113,7 +112,7 @@ Settled, waiting for the lead to fix:
 
 - **Adelaide Hills:** The Cedars (one more map record) and Mount George (car park pin) are closest. Neither Laratinga nor Mount Barker Summit has a usable photo yet. Beerenberg only needs an open map point; Stirling Market and the Mount Barker market need one too.
 - **New South Wales:** our picks are mostly waterfalls, lookouts and national parks. Barrenjoey, West Head, Mount Annan and Carriageworks help around Sydney, but there is no plant-based café or op shop there yet, and nothing in the far west.
-- **Nantucket:** only one place is ready. The conservation walks need car park pins, which the Nantucket Conservation Foundation and Land Bank maps should give.
+- **Nantucket:** 12 places are now in the app. Sankaty Head and Squam still need their owners’ pages.
 - **Marrakech:** only one place is ready, and it is ticketed. No free place has a settled entrance.
 - **Cairo:** the best covered, but the pyramids must wait for a pin on the new visitor centre: a pin on the pyramids leads to the closed gate.
 
