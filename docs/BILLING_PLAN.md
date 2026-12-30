@@ -50,7 +50,7 @@ From `src/services/wanderer.ts` and the five places that check it (30 December 2
 | Cross-platform entitlement (iPhone ↔ Android, same account) | Built in (app user id = Supabase user id) | Our own table and logic |
 | Trials, grace periods, refunds, family sharing edge cases | Handled | Ours to handle |
 | Paywall | Ours, or RevenueCat Paywalls | Ours |
-| Cost | Free to US$2,500 monthly tracked revenue, then 1% | No fee; more build and maintenance time |
+| Cost | Free to US$2,500 monthly tracked revenue, then 1% (confirmed through search, 30 Dec 2026) | No fee; more build and maintenance time |
 | Lock-in / reversibility | Moderate: purchases live in the stores, not RevenueCat; can move off by switching to B | None |
 | Needs | RevenueCat account (👤), store accounts, store API credentials added in RevenueCat's dashboard (never in this repository) | Store accounts, a server function with store credentials |
 

@@ -1,7 +1,11 @@
 # Release signing and a safe upgrade path (Android)
 
-Status: 📋 plan. Nothing here has been switched on. Creating a production key, enrolling in Play
-App Signing and changing what the test APK is signed with all need the owner's approval.
+Status, 30 December 2026: ☑️ rehearsed on the simulated phone with a throwaway key; ✅ every trip kept. **The real key
+doesn't exist.** Creating it, enrolling in Play App Signing and changing what the download is signed with all need Kara's
+yes (`OWNER_DECISIONS.md`, step 3).
+
+**In one line for Kara:** the key is the app's signature. Google won't take the app without one, and if both copies are
+lost, people who installed outside Google Play can never be updated.
 
 ## 1. How the test APK is signed today
 
@@ -46,6 +50,10 @@ What survives an uninstall today:
 
 Keep `app.roadlesstravelled` for ever: changing the application id would make a separate app
 and strand everyone's data.
+
+### Before the closed test: who can join
+Until 3B is proven on a real phone, invite only people who **don't** have the downloaded app. Someone with today's copy
+would be told to uninstall first, and that deletes their trips.
 
 ### A. Create the production key (👤 approval, 🤖 can do the technical part with the owner)
 1. Generate one RSA 4096 key (`keytool -genkeypair -v -keystore rlt-release.jks -alias rlt
@@ -98,8 +106,9 @@ Ask every tester to do step 1 before the switch even if rotation is expected to 
    from A with Google's PEPK tool) rather than letting Google generate one. Then the APKs Play
    delivers carry the same certificate as the sideloaded test builds, so testers can move from
    the GitHub APK to the Play version **without uninstalling**.
-3. Create a separate **upload key** for CI (`ANDROID_UPLOAD_*` secrets) and build an `.aab`
-   (`./gradlew bundleRelease`) for Play. If the upload key is ever lost, Google can reset it; the
+3. Create a separate **upload key** for CI (secrets `ANDROID_UPLOAD_KEYSTORE_BASE64` and
+   `ANDROID_UPLOAD_KEYSTORE_PASSWORD`). The job `play` already builds the `.aab` and uses it when it's there; until then
+   the file is marked `rehearsal`, and Play would refuse it. If the upload key is ever lost, Google can reset it; the
    app signing key never leaves Google once enrolled (keep the offline copies anyway, for
    sideloaded builds).
 4. Add Play's app-signing certificate fingerprint (shown in Play Console › App integrity) to
@@ -110,13 +119,15 @@ builds would have different certificates: testers would need one uninstall when 
 with the export/restore in C.
 
 ## 4. iPhone
+Signed by Apple's certificate through TestFlight. See `docs/IOS_TEST_PATH.md`.
 
-iPhone builds are signed at install time (SideStore/AltStore with each person's Apple ID) and
-later by Apple's distribution certificate for TestFlight. App data is kept across these as long as
-the bundle id `app.roadlesstravelled` stays the same and the app isn't deleted. See
-`docs/IOS_TEST_PATH.md`.
+## 5. Android developer verification (new)
+From 2027 Google is extending a rule worldwide: apps installed **outside** Play must also come from a verified developer
+with the app's name registered. Creating the app in Play Console registers the name automatically, and may ask for proof
+of the signing key ([Google](https://developer.android.com/developer-verification/guides/google-play-console), read
+30 December 2026). Today's download uses the public test key, so it is one more reason to move to our own.
 
-## 5. Checklist before switching
+## 6. Checklist before switching
 
 - [ ] Owner approves creating the key and stores the two offline copies.
 - [ ] Secrets added; one CI build confirms `apksigner verify --print-certs` shows the new certificate.

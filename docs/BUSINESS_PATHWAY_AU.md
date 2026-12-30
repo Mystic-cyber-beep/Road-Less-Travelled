@@ -25,9 +25,12 @@ official pages, on 30 December 2026. Open the links before relying on them.
   avoids that ([Apple](https://developer.apple.com/help/app-store-connect/manage-compliance-information/manage-european-union-digital-services-act-trader-requirements/)).
 - **Google:** legal name, country and developer email; and for an account that earns money, the **full address**
   ([Google](https://support.google.com/googleplay/android-developer/answer/13628312)).
-- So before step 10, ask Google whether a business address or PO box can be used. Don't create the profile
+- **ASIC:** the business names register is public; ASIC has a page on
+  [hiding personal details](https://www.asic.gov.au/for-business-and-companies/business-names/register-a-business-name/hide-personal-details-on-the-business-name-register).
+- So before step 10 of `OWNER_DECISIONS.md`, ask Google whether a business address or PO box can be used. Don't create the profile
   first: it may be hard to change.
-- An organisation account shows the organisation's details and skips the 12-tester rule, but needs a D-U-N-S number.
+- An organisation account shows the organisation's details and skips the 12-tester rule, but needs a D-U-N-S number
+  (from the project's earlier notes; not re-confirmed).
 
 ## Likely order, if the answers are yes
 1. Release free. No ABN or GST needed for that by either store, as far as the pages say.
@@ -78,7 +81,7 @@ with no sales counts. Only ask what applies:
 10. Can I have that in writing?
 
 **Also worth asking**
-- **ASIC, 1300 300 630 (check the number first):** my store account is in my own name, but the app is called Road Less
+- **ASIC, 1300 300 630** (Monday to Friday, 8.30 am to 5 pm; check its Christmas closing dates): my store account is in my own name, but the app is called Road Less
   Travelled. Is that a business name I must register?
 - **Google Play support:** can my public address be a PO box or business address?
 - **An accountant or registered tax agent:** is GST registration worth it just for iPhone sales?

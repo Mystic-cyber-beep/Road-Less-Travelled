@@ -25,7 +25,7 @@ Steps 2, 4, 5 and 6 can be done today, in any order. Step 5 can wait for nothing
 | # | What | Minutes | Cost | What it unblocks |
 |---|---|---|---|---|
 | 9 | **Prices:** A$4.99 a month, A$39.99 a year, 7 days free. And: what do early users get when free features become paid? | 10 | Free | Setting up the products |
-| 10 | **RevenueCat account and Google payments profile** (bank details go to Google only). **First read what Google shows publicly**, step 11's page | 45 | Free to open. RevenueCat takes 1% above US$2,500 a month | Google test purchases |
+| 10 | **RevenueCat account and Google payments profile** (bank details go to Google only). **First read what Google shows publicly**, step 11's page | 45 | Free to open. RevenueCat takes 1% once sales pass US$2,500 a month | Google test purchases |
 | 11 | **Ask the ATO and Services Australia first** about an ABN and GST. The questions are ready in `docs/BUSINESS_PATHWAY_AU.md` | 60 | Free. An accountant isn't | Deciding whether to sell, and on iPhone |
 | 12 | **Apple's Paid Apps Agreement**, then its Small Business Program. Only after 11: Apple wants an ABN **and** GST registration | 45 | Free. The program halves Apple's share to 15% | Selling on iPhone |
 | 13 | **Yes to test purchases.** Later, a separate yes to real ones | 5 | Free | `docs/BILLING_PLAN.md` |
