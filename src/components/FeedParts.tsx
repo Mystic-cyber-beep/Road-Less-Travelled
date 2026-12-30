@@ -3,7 +3,7 @@ import { router } from 'expo-router';
 import React, { useState } from 'react';
 import { ScrollView, View, useWindowDimensions } from 'react-native';
 import * as C from '../core/communityPosts';
-import { personOf, whoWrote } from '../core/feedWords';
+import { madeUp, personOf, whoWrote } from '../core/feedWords';
 import { FeedScope, RegionNode } from '../core/postRegions';
 import { setActor } from '../services/communityTest';
 import { placeParam } from '../services/placeGallery';
@@ -18,7 +18,7 @@ import { Avatar, Button, ListItem, T } from './ui';
 const FACE = ['#FFC24A', '#7CD3C4', '#FF9A76', '#BFD98A'];
 export function Face({ post, size = 46 }: { post: C.FeedPost; size?: number }) {
   const n = personOf(post.authorName);
-  return <Avatar mine={post.mine} name={n} color={FACE[n.length % 4]} size={size} />;
+  return <Avatar mine={post.mine && !madeUp(post)} name={n} color={FACE[n.length % 4]} size={size} />;
 }
 
 /** The three dots: everything that isn't needed on the photo itself. */

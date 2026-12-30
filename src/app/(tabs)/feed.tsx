@@ -174,7 +174,7 @@ function Feed() {
     const near = [...areas].filter(([, a]) => a.n > 1).sort(([, a], [, b]) => a.m - b.m || b.n - a.n).slice(0, 9);
     const toggle = (p: NonNullable<Pick>) => () => { setView('feed'); setFocusId(null); setPick((o) => (o?.id === p.id ? null : p)); };
     return [
-      ...[...people].map(([id, ps]) => ({ key: id, label: whoWrote(ps[0]), a11y: `Posts by ${whoWrote(ps[0])}`, on: pick?.id === id, face: <Face post={ps[0]} size={54} />, go: toggle({ kind: 'person', id, name: whoWrote(ps[0]) }) })),
+      ...[...people].map(([id, ps]) => ({ key: id, label: whoWrote(ps[0]).replace(' (', '\n(').replace('made-up', 'made\u2011up'), a11y: `Posts by ${whoWrote(ps[0])}`, on: pick?.id === id, face: <Face post={ps[0]} size={54} />, go: toggle({ kind: 'person', id, name: whoWrote(ps[0]) }) })),
       ...near.map(([name, a]) => ({ key: name, label: name, a11y: `Places in ${name}`, photo: a.first.photos[0], on: pick?.id === name, go: toggle({ kind: 'area', id: name, name }) })),
     ];
   }, [feed, places, pick]);
