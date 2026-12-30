@@ -102,6 +102,7 @@ export function DaySheet({ day, onClose, onTag }: { day: Day | null; onClose: ()
       <ScrollView contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 12, gap: 14 }}>
         {f.segs.length || f.photo ? <View style={{ borderRadius: 18, overflow: 'hidden' }}><DayPicture f={f} day={day} width={w} height={Math.round(Math.min(w * 0.6, height * 0.26))} /></View> : null}
         <DayButtons day={day} before={onClose} />
+        {SHOW.today ? <BigRow icon="map-outline" title="See the whole day" onPress={() => { onClose(); router.push({ pathname: '/life', params: { period: 'day', at: String(day.start) } }); }} /> : null}
         {f.note ? <T style={{ fontStyle: 'italic', fontSize: 18, lineHeight: 25 }}>{f.note}</T> : null}
         <View>{day.items.map((j) => <TripRow key={j.id} j={j} onTag={() => { onClose(); setTimeout(() => onTag(j), 350); }} onOpen={() => go(j.id)} />)}</View>
         {f.places.length ? <T variant="small">You passed {f.places.slice(0, 8).join(', ')}{f.places.length > 8 ? ` and ${f.places.length - 8} more` : ''}.</T> : null}

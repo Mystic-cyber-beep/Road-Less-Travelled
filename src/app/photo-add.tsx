@@ -75,11 +75,11 @@ export default function PhotoAdd() {
           {problems.map((x) => <Row key={x} gap={8} style={{ alignItems: 'flex-start' }}><Ionicons name="alert-circle" size={16} color={t.danger} /><T variant="small" style={{ flex: 1 }}>{x}</T></Row>)}
         </Card>
       ) : null}
-      <Button title="Send for review" icon="send" onPress={async () => {
+      <Button title="Save on this phone" icon="checkmark" onPress={async () => {
         setTried(true);
         if (problems.length) return;
         await submitPhotos(place, uris, { caption, creditName: name });
-        Alert.alert('Sent for review', 'A person checks every photo before anyone else sees it. In this test build the review happens on this phone (Hidden Gems › Review queue).',
+        Alert.alert('Saved on this phone', 'It’s now the picture you’ll see for this place when there is no other. Nothing was sent, and nobody else can see it.',
           [{ text: 'OK', onPress: () => router.back() }]);
       }} />
     </ScrollView>

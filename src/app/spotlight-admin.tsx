@@ -80,7 +80,7 @@ export default function SpotlightAdmin() {
               </Row>
             </View>
           );
-        }) : <T variant="small" color={t.muted}>No eligible posts. Post a photo as a test explorer with “Consider this photo for Photo of the week” and the rights box ticked, then approve it in the Feed as the moderator.</T>}
+        }) : <T variant="small" color={t.muted}>No eligible posts. Post a photo as a test explorer with “Happy for this to be Photo of the week” on, then approve it in the Feed as the moderator.</T>}
       </Card>
 
       {view?.others.length ? (

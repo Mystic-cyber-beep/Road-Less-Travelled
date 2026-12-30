@@ -19,6 +19,7 @@ import { carryOn, comeOver, setNote, setPhoto, startCome, stopCome, takePhoto, u
 import { checkLive, doneMeeting, readSpotPhoto, refreshLiveSessions, startSharing, useLive } from '../../services/live';
 import { PREVIEW_PEOPLE } from '../../services/livePreview';
 import { useNow } from '../../services/liveUi';
+import { onFoot, readMarker, walkerOf } from '../../core/vehicleMarkers';
 import { useLook } from '../../services/mapLook';
 import { openDirections } from '../../services/navigation';
 import { screenOn } from '../../services/screenOn';
@@ -59,7 +60,7 @@ const back = () => (router.canGoBack() ? router.back() : router.replace('/live')
 // ───────────────────────── choose who, press once
 let lastWho: string | null = null;
 function Start() {
-  const t = useTheme(), insets = useSafeAreaInsets(), walk = useLook().walk, { problem } = useCome(), win = useWindowDimensions(), tight = win.width / win.fontScale < 300;
+  const t = useTheme(), insets = useSafeAreaInsets(), walk = walkerOf(useLook()), { problem } = useCome(), win = useWindowDimensions(), tight = win.width / win.fontScale < 300;
   const [who, setWho] = useState(lastWho ?? PREVIEW_PEOPLE[0].id), [h, setH] = useState(330), [top, setTop] = useState(210), look = useSky(), color = useApp((x) => x.me.color);
   const [here] = useState<LonLat | null>(() => mapState.userPos); // only what the app already knows: it doesn't ask until you press
   const name = first(PREVIEW_PEOPLE.find((x) => x.id === who)!.name), me = walk === 'dot' ? 'walkhat' : walk;
@@ -129,9 +130,9 @@ function Waiting({ s, onMet }: { s: LiveSession | undefined; onMet: () => void }
   const camera = () => takePhoto().catch((e) => Alert.alert('No photo', e?.message === 'camera' ? 'Allow the camera in your phone’s settings first.' : 'That photo couldn’t be used. Try another.'));
   return (
     <View style={{ flex: 1, backgroundColor: t.cardAlt }}>
-      {f ? <ComeMap top={top - 40} bottom={h} spot={{ p: [f.lon, f.lat], acc: f.acc, color, marker: look.walk === 'dot' ? 'walkhat' : look.walk, label: 'You', old: false }}
+      {f ? <ComeMap top={top - 40} bottom={h} spot={{ p: [f.lon, f.lat], acc: f.acc, color, marker: walkerOf(look) === 'dot' ? 'walkhat' : walkerOf(look), label: 'You', old: false }}
         car={pos ? { p: [pos.lon, pos.lat], color: other!.color, marker: other!.marker, label: name, old: quiet } : null} />
-        : <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', paddingBottom: h, paddingTop: top, backgroundColor: sky.land }}><MarkerBadge marker={look.walk === 'dot' ? 'walkhat' : look.walk} color={color} size={150} who={false} /></View>}
+        : <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', paddingBottom: h, paddingTop: top, backgroundColor: sky.land }}><MarkerBadge marker={walkerOf(look) === 'dot' ? 'walkhat' : walkerOf(look)} color={color} size={150} who={false} /></View>}
       <Sky look={sky} onLayout={(e) => setTop(e.nativeEvent.layout.height)}>
         <Row style={{ paddingTop: insets.top + 8, paddingHorizontal: 14, justifyContent: 'space-between' }}>
           <Round icon="chevron-back" label="Back. This keeps going" onPress={back} />
@@ -232,7 +233,7 @@ function Driver({ s, onMet }: { s: LiveSession; onMet: () => void }) {
   const old = now - spot.at > 5 * 60_000;
   return (
     <View style={{ flex: 1, backgroundColor: t.cardAlt }}>
-      <ComeMap top={top - 40} bottom={h} spot={{ p: spot.p, acc: spot.acc, color: them.color, marker: them.marker === 'dot' || !/walk/.test(them.marker) ? 'walkhat' : them.marker, label: name, old: h1.quiet }}
+      <ComeMap top={top - 40} bottom={h} spot={{ p: spot.p, acc: spot.acc, color: them.color, marker: !onFoot(readMarker(them.marker)) ? 'walkhat' : them.marker, label: name, old: h1.quiet }}
         car={mine ? { p: mine.p, color: me?.color ?? t.primary, marker: me?.marker ?? 'dot', label: demo ? first(me!.name) : 'You', old: false } : null} />
       <Sky look={sky} onLayout={(e) => setTop(e.nativeEvent.layout.height)}>
         <Row style={{ paddingTop: insets.top + 8, paddingHorizontal: 14, justifyContent: 'space-between' }}>

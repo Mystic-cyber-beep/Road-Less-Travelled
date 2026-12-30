@@ -218,7 +218,7 @@ export function PersonSheet({ s, m, here, onClose, onMap }: { s: LiveSession | n
   );
 }
 
-const WHERE = ['Main entrance', 'Pick-up bay', 'Parking bay', 'Bus stop side', 'Under the bridge, use the service road'];
+const WHERE = ['Main entrance', 'Pick-up bay', 'Parking bay', 'Bus stop side', 'On the service road'];
 /** Which entrance, which side, which level: the few words a map pin can't say. With anything the phone knows against the place. */
 export function SpotDetails({ pin, note, onNote }: { pin: { lat: number; lon: number }; note: string; onNote: (s: string) => void }) {
   const t = useTheme();

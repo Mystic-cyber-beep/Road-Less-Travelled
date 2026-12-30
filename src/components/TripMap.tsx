@@ -1,15 +1,15 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Camera, CameraRef, Layer, Map, Marker } from '@maplibre/maplibre-react-native';
 import React, { forwardRef, memo, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react';
-import { Image, View } from 'react-native';
+import { View } from 'react-native';
 import { LonLat, simplify } from '../core/geo';
 import { Item, MODE_INFO, Mode, Timeline, playedOf, splitAtDateLine, travelOf } from '../core/tripStory';
-import { spriteOf, walkerOf } from '../core/vehicleMarkers';
+import { walkerOf } from '../core/vehicleMarkers';
 import { WALK_COLOR } from '../core/walk';
-import { artOf, useFigures } from '../services/figures';
 import { useLook } from '../services/mapLook';
 import { useMapStyle } from '../services/mapStyle';
 import { useTheme } from '../theme';
+import { MapFigure } from './MapFigure';
 import { MapSource } from './MapSource';
 import { T } from './ui';
 
@@ -81,21 +81,13 @@ export const StopDot = memo(function StopDot({ n, on }: { n: number; on: boolean
 });
 
 /** The miniature for how this leg was travelled; a plane is an icon on a disc. */
-export function Mover({ mode, heading, walking = false, size = 58 }: { mode: Mode; heading: number | null; walking?: boolean; size?: number }) {
+export function Mover({ mode, heading, walking = false, size = 58, lean = 0 }: { mode: Mode; heading: number | null; walking?: boolean; size?: number; /** how far the map leans back, in degrees */ lean?: number }) {
   const t = useTheme();
   const { sprite: kind, icon } = MODE_INFO[mode], me = walkerOf(useLook()), sprite = kind === 'walk' && me !== 'dot' ? me : kind; // on foot it is you, as you look on the map
-  useFigures(sprite);
-  const last = useRef<number | null>(null);
-  if (heading != null) last.current = heading;
-  const h = heading ?? last.current;
-  const [step, setStep] = useState(false);
-  const steps = walking && mode === 'walk';
-  useEffect(() => { if (!steps) return; const id = setInterval(() => setStep((x) => !x), 420); return () => clearInterval(id); }, [steps]);
   if (!sprite) return (
     <View style={{ width: 46, height: 46, borderRadius: 23, backgroundColor: t.primary, borderWidth: 3, borderColor: '#fff', alignItems: 'center', justifyContent: 'center' }}>
-      <Ionicons name={icon as any} size={24} color={t.primaryText} style={mode === 'flight' ? { transform: [{ rotate: `${h ?? 0}deg` }] } : undefined} />
+      <Ionicons name={icon as any} size={24} color={t.primaryText} style={mode === 'flight' ? { transform: [{ rotate: `${heading ?? 0}deg` }] } : undefined} />
     </View>
   );
-  const pic = spriteOf(sprite, h, 0, steps ? (step ? 1 : 2) : 0);
-  return <Image source={artOf(sprite)[pic.n]} resizeMode="contain" fadeDuration={0} style={{ width: size, height: size, transform: [{ rotate: `${pic.turn}deg` }] }} />;
+  return <MapFigure marker={sprite} heading={heading} walking={walking} size={size} lean={lean} />;
 }

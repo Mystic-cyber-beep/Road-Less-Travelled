@@ -33,6 +33,9 @@ describe('the version for the stores', () => {
     expect(read('src/components/TodayPage.tsx')).toContain('playable = SHOW.trips && isDay'); expect(play('src/components/TodayPage.tsx')).toHaveLength(1);
     for (const before of play('src/components/TodayPage.tsx')) expect(before).toContain('playable ?');
     for (const f of ['src/app/(tabs)/index.tsx', 'src/app/journey/[id].tsx']) for (const before of play(f)) expect(before).toContain('SHOW.trips &&');
+    const today = read('src/components/TodayPage.tsx');
+    expect(today).toContain('playable = SHOW.trips && ');
+    expect(play('src/components/TodayPage.tsx').every((before) => before.includes('{playable ? ('))).toBe(true);
     const days = read('src/components/JourneyDays.tsx');
     expect(days).toContain('play = SHOW.trips && f.done');
     expect(days.split('\n').filter((l) => /playDay\(/.test(l)).every((l) => l.includes('{play ?'))).toBe(true);

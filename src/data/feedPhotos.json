@@ -1,0 +1,61 @@
+{
+ "_note": "Photos for the test Feed's built-in posts, shipped in the app so its first screens never wait for reception. Each was looked at before use. `node tools/drive-photos.mjs feed` fetches author and licence from Commons (never typed), saves a 960 px copy in assets/feed/ and writes src/data/feedPhotos.generated.ts. `route` is the place's id.",
+ "photos": [
+  {
+   "route": "curated:port-willunga",
+   "file": "Port Willunga Old Jetty Sunset.jpg",
+   "caption": "The old jetty's pylons at sunset",
+   "hero": true,
+   "use": true
+  },
+  {
+   "route": "curated:second-valley",
+   "file": "Second Valley Beach (50074386452).jpg",
+   "caption": "The cove and jetty from above",
+   "hero": true,
+   "use": true
+  },
+  {
+   "route": "curated:morialta-first-falls",
+   "file": "Morialta Falls in Adelaide.jpg",
+   "caption": "First Falls",
+   "hero": true,
+   "use": true
+  },
+  {
+   "route": "osm:w29222191",
+   "file": "Semaphore Jetty, Adelaide (DSCF4231).jpg",
+   "caption": "Semaphore Jetty across the beach at low tide",
+   "hero": true,
+   "use": true
+  },
+  {
+   "route": "osm:r9732447",
+   "file": "Monkey Forest.jpg",
+   "caption": "The Sacred Monkey Forest, Ubud",
+   "hero": true,
+   "use": true
+  },
+  {
+   "route": "osm:n4423304495",
+   "file": "Banyumala Waterfall.jpg",
+   "caption": "The twin falls and their pool",
+   "hero": true,
+   "use": true
+  },
+  {
+   "route": "osm:w460354842",
+   "file": "Bali Botanic Garden entrance gate Indonesia.jpg",
+   "caption": "The gate of the botanic garden",
+   "hero": true,
+   "use": true
+  },
+  {
+   "route": "test:granite-island",
+   "file": "Granite Island - panoramio.jpg",
+   "caption": "Waves on the granite boulders",
+   "hero": true,
+   "use": true
+  }
+ ]
+}

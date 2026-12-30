@@ -107,3 +107,9 @@ export function photoSource(file?: string | null): string {
   return names[m[1]] ?? m[1];
 }
 export const creditLine = (c: PhotoCredit & { file?: string }) => `Photo: ${c.author}, ${c.licence}, via ${photoSource(c.file)}`;
+
+/**
+ * A credit for a line that holds about `chars` letters. Too long: the host's name goes, because the line opens the photo's
+ * own page there. The photographer and the licence never do.
+ */
+export const fitCredit = (credit: string, chars: number) => (credit.length > chars ? credit.replace(/( · resized)?(,? via| ·) Wikimedia Commons$/, '$1') : credit);
