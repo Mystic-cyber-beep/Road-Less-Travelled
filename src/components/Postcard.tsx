@@ -1,165 +1,228 @@
-import React, { Ref } from 'react';
-import Svg, { Circle, ClipPath, Defs, Ellipse, G, Image, Line, LinearGradient, Path, Rect, Stop, Text } from 'react-native-svg';
-import { CARD_W, CREDIT, PHOTO, STAMP, StampMap, StampView, cardHeight, fitHand, fitName, onStamp, softLine, stampEdge } from '../core/postcard';
-import type { LonLat } from '../core/geo';
-import { BIG_FONT } from '../theme';
-import type { SceneId } from '../services/postcard';
+import { Ionicons } from '@expo/vector-icons';
+import { Image } from 'expo-image';
+import React, { ReactNode, useEffect, useMemo, useRef, useState } from 'react';
+import { AccessibilityInfo, Animated, PanResponder, Pressable, StyleProp, StyleSheet, View, ViewStyle, useWindowDimensions } from 'react-native';
+import Svg, { G } from 'react-native-svg';
+import { MAP_CREDIT, PHOTO, STAMP, markDay, ringLetters } from '../core/postcard';
+import type { SceneId } from '../core/postcard';
+import { deviceLocale } from '../core/units';
+import { Spot, Stamp, useStamp } from '../services/stamp';
+import { useApp } from '../state/store';
+import { HAND_FONT, cardShadow, useTheme } from '../theme';
+import { CardScene, INK, MapArt, PAPER_WHITE, PostmarkArt, PushPin, StampArt, stampLook } from './PostcardArt';
+import { T } from './ui';
 
 /**
- * The postcard, as one drawing: the same thing is shown on the screen and turned into the picture that is
- * sent. The card is the same in every look; only its stamp is printed in the colours the app is wearing.
+ * The postcard: how a place looks anywhere in the app. The photo comes first and has nothing written on it; its name,
+ * a line in handwriting, a stamp made from its own map and the postmark are on the white below. Turn it over for the
+ * big map and the rest. (The card with its name across the photo is only for one somebody makes to send: PostcardArt.)
+ *
+ *   <Postcard name="Rapid Bay" width={w} photo={{ src: uri, credit: 'Photo: zac, CC BY-SA 4.0' }}
+ *     spot={publicSpot(place)} line="You come over the hill and just stop talking." day={at} town="Fleurieu" onPress={open} />
+ *
+ * Privacy: `spot` only comes from services/stamp.ts. publicSpot() is null for anything private, and the card then has a
+ * drawn stamp; wideSpot() shows only roughly where. `name`, `town` and the words are printed as given, so leave a
+ * private place's town out if it says too much.
  */
-const INK = '#2A1410', CARD = '#FFFDF8', RED = '#C2411F', SEA = '#123B45', SAND = '#FFF0DC', SUN = '#FFC24A';
-
-export type StampLook = 'red' | 'gulf' | 'dark';
-const STAMPS: Record<StampLook, { land: string; wood: string; sea: string; road: string; way: string; pin: string; dot: string; hill: string; sun: string }> = {
-  red: { land: RED, wood: '#A23216', sea: SEA, road: SAND, way: SUN, pin: SUN, dot: INK, hill: '#8E2C14', sun: SUN },
-  gulf: { land: '#F6DFB2', wood: '#A9CFA9', sea: '#0A7A87', road: '#D98A2B', way: '#D43516', pin: '#D43516', dot: '#FFF8E8', hill: '#D43516', sun: '#D98A2B' },
-  dark: { land: '#17382C', wood: '#0F2A20', sea: '#07181F', road: '#8FB59F', way: SUN, pin: SUN, dot: INK, hill: '#2C5A46', sun: SUN },
-};
-/** The stamp's colours for the look the app has on. */
-export const stampLook = (palette: string | undefined, dark: boolean): StampLook => (palette === 'afterdark' || (dark && palette === 'gulf') ? 'dark' : palette === 'gulf' ? 'gulf' : 'red');
-
 export interface PostcardProps {
-  look: StampLook;
-  name: string; line: string; credit: string[]; photo: number | string | null; scene: SceneId;
-  stamp: { view: StampView; map: StampMap; spot: LonLat[] } | null;
-  width: number; onPhoto?: () => void; onPhotoFailed?: () => void; drawing?: Ref<Svg>;
+  name: string;
+  /** the whole card's width, from about 150 */
+  width: number;
+  /** the picture's height over its width: 0.67 is a postcard, 1.25 is upright */
+  ratio?: number;
+  /** `credit` has to be said, so it can't be forgotten: null for the person's own photo */
+  photo?: { src: number | string | { uri: string; headers?: Record<string, string> }; credit: string | null } | null;
+  /** without a photo, show the place's own map across the whole card */
+  map?: boolean;
+  /** without either: which drawing */
+  scene?: SceneId;
+  spot?: Spot | null;
+  /** the handwritten line */
+  line?: string | null;
+  /** the day somebody was there, or is going: the postmark. Leave it out for "one day"; `month` prints only the month and year */
+  day?: number | Date | { month: number | Date } | null;
+  town?: string | null;
+  /** lying a little crooked, always the same way for the same name; or degrees; or false for straight */
+  tilt?: boolean | number;
+  /** the person looking has been there, or likes it: the postmark is solid red and says so, with or without a day */
+  mark?: 'been' | 'liked' | null;
+  /** saved: held up with a pin, which stands about 30 above the card */
+  pinned?: boolean;
+  /**
+   * The other side: a big map, the handwritten line again and `text` in plain letters. `spot` is for a map that shows
+   * more than the stamp does, such as sharedLine() for a drive.
+   */
+  back?: { /** the handwritten line, when it is only on this side */ line?: string | null; text?: string | null; facts?: (string | null | undefined | false)[]; children?: ReactNode; spot?: Spot | null } | null;
+  onPress?: () => void;
+  /** pressing twice quickly; a single press then waits a quarter of a second to see */
+  onDoublePress?: () => void;
+  /** a sideways swipe turns a card that has a back; false where swiping does something else */
+  swipe?: boolean;
+  /** drawn on the photo. Not for people's own photos: Kara wants those left alone */
+  over?: ReactNode | ((w: number, h: number) => ReactNode);
+  onPhotoFailed?: () => void;
+  /** what a screen reader says instead of the card's own words */
+  label?: string;
+  /** it sits inside a button that has its own label: the card then says nothing itself */
+  inButton?: boolean;
+  /** only where the credits are shown as soon as it is opened, for small cards in a wall */
+  creditElsewhere?: boolean;
+  style?: StyleProp<ViewStyle>;
 }
-export function Postcard({ look, name, line, credit, photo, scene, stamp, width, onPhoto, onPhotoFailed, drawing }: PostcardProps) {
-  const H = cardHeight(credit.length), { x, y, w, h } = PHOTO, title = fitName(`${name}?`, w - 104), hand = fitHand(line, w - 130);
-  const base = y + h - 56 - hand * 0.32, up = base - hand * 0.82 - 26;
+
+export function Postcard({ name, width, ratio = 0.67, photo, map, scene = 'road', spot, line, day, town, tilt = true, mark: stamped, pinned, back, onPress, onDoublePress, swipe = true, over, onPhotoFailed, label, inButton, creditElsewhere, style }: PostcardProps) {
+  const t = useTheme(), { fontScale } = useWindowDimensions(), look = stampLook(useApp((s) => s.palette), t.dark), L = deviceLocale();
+  const [turned, setTurned] = useState(false), [failed, setFailed] = useState<unknown>(null), [tall, setTall] = useState(0);
+  const flip = useRef(new Animated.Value(0)).current, turning = useRef(false);
+  useEffect(() => { stillNow(); }, []); // ask before the first turn
+
+  const small = width < 240, pad = Math.max(6, Math.round(width * 0.024)), w = width - pad * 2, h = Math.round(w * ratio);
+  const src = photo?.src ?? null, id = src && typeof src === 'object' ? src.uri : src, shown = src != null && failed !== id;
+  const month = day != null && typeof day === 'object' && 'month' in day ? new Date(day.month) : null, date = month ?? (day != null ? new Date(day as number | Date) : null);
+  const said = stamped === 'been' ? 'Been' : stamped === 'liked' ? 'Loved' : null, dated = date ? markDay(date, L, !!month) : null;
+  const marks: [string, string, string] | null = dated ? [said ?? dated[0], dated[1], dated[2]] : said ? ['', said, ''] : null;
+  const mapH = Math.round(w * Math.min(0.8, Math.max(0.55, ratio * 0.75))); // the back's map
+  const mapSize = useMemo(() => ({ w: 600, h: Math.round(600 * (turned ? mapH / w : ratio)) }), [turned, mapH, w, ratio]);
+  const stamp = useStamp(spot), far = back?.spot ?? spot, wide = useStamp(turned ? far : map && !shown ? spot : null, mapSize);
+  const drawing = (s: Spot, m: Stamp) => ({ ...m, spot: s.show === 'nothing' ? [] : s.at, line: s.show === 'line' });
+  const credit = [photo && shown ? photo.credit : null, stamp || wide ? '© OpenStreetMap' : null].filter(Boolean).join(' · '), canTurn = !!back;
+
+  const turn = () => {
+    if (turning.current) return;
+    turning.current = true;
+    const go = (toValue: number, then: () => void) => Animated.timing(flip, { toValue, duration: 150, useNativeDriver: true }).start(then);
+    const done = () => { turning.current = false; };
+    if (stillNow()) { setTurned((x) => !x); done(); return; }
+    go(1, () => { setTurned((x) => !x); flip.setValue(-1); go(0, done); });
+  };
+
+  const full = date ? date.toLocaleDateString(L, month ? { month: 'long', year: 'numeric' } : { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }) : null;
+  const says = label ?? [name, line, town, full, stamped === 'been' ? 'You’ve been here' : stamped === 'liked' ? 'You love this' : null, pinned ? 'Saved' : null, creditElsewhere ? null : credit].filter(Boolean).join('. ');
+  const degrees = tilt === true ? lean(name) : tilt || 0;
+  const single = onPress ?? (canTurn ? turn : undefined), waiting = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => () => { if (waiting.current) clearTimeout(waiting.current); }, []);
+  const press = !onDoublePress ? single : () => {
+    if (waiting.current) { clearTimeout(waiting.current); waiting.current = null; onDoublePress(); return; }
+    waiting.current = setTimeout(() => { waiting.current = null; single?.(); }, 250);
+  };
+  const turnNow = useRef(turn); turnNow.current = turn;
+  const pan = useMemo(() => PanResponder.create({
+    onMoveShouldSetPanResponder: (_, g) => Math.abs(g.dx) > 14 && Math.abs(g.dx) > Math.abs(g.dy) * 1.8,
+    onPanResponderRelease: (_, g) => { if (Math.abs(g.dx) > 36) turnNow.current(); },
+  }), []);
+
+  /** The stamp, with the postmark's ink run across it. On a small card only the stamp: the day is in words there. */
+  const post = (sw: number, mw: number, ring: boolean) => {
+    const sh = Math.round((sw * EDGE.h) / EDGE.w), over = Math.round(mw * 0.14), inked = !!marks && mw > 0;
+    return (
+      <View style={{ width: inked ? sw + mw - over : sw, height: Math.max(sh, inked ? mw : 0) }} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
+        <Svg width={sw} height={sh} viewBox={`-26 -26 ${EDGE.w} ${EDGE.h}`} style={{ position: 'absolute', right: 0, top: 0, transform: [{ rotate: '4deg' }] }}>
+          <StampArt look={look} edge="#F0E1C8" stamp={stamp && spot ? drawing(spot, stamp) : null} />
+        </Svg>
+        {inked ? (
+          <Lands on={!!said} from={2.1} style={{ position: 'absolute', left: 0, bottom: 0 }}>
+            <Svg width={mw} height={mw} viewBox="-100 -100 200 200" style={{ transform: [{ rotate: '-9deg' }] }}><PostmarkArt day={marks!} town={ring ? town : null} red={!!said} /></Svg>
+          </Lands>
+        ) : null}
+      </View>
+    );
+  };
+  const turner = canTurn ? (
+    <Pressable onPress={turn} accessibilityRole="button" accessibilityLabel={turned ? `Turn ${name} back to the front` : `Turn ${name} over`}
+      style={({ pressed }) => ({ position: 'absolute', right: 2, bottom: 0, width: 48, height: 48, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.5 : 1 })}>
+      <Ionicons name="sync" size={22} color={INK} />
+    </Pressable>
+  ) : null;
+  const print = (x: string) => <T cap={1.6} color={QUIET} style={{ fontSize: 12, lineHeight: 16 }}>{x}</T>;
+  const hand = small ? 19 : 25;
+  const written = line ? <T cap={1.5} color={INK} style={{ fontFamily: HAND_FONT, fontSize: hand, lineHeight: Math.round(hand * 1.1), marginTop: 4 }}>{line}</T> : null, under = fontScale > 1.3; // large text: the whole width for it
+  const front = (
+    <View style={{ padding: pad, paddingBottom: small ? 8 : 6 }}>
+      <View style={{ width: w, height: h, borderRadius: 2, overflow: 'hidden', backgroundColor: '#123B45' }}>
+        {shown ? <Image source={(typeof src === 'string' ? { uri: src } : src) as any} recyclingKey={String(id)} style={StyleSheet.absoluteFill} contentFit="cover" cachePolicy="disk" onError={() => { setFailed(id); onPhotoFailed?.(); }} accessible={false} />
+          : map && spot && wide ? <Svg width={w} height={h} viewBox={`0 0 ${mapSize.w} ${mapSize.h}`}><MapArt look={look} stamp={drawing(spot, wide)} size={mapSize} /></Svg>
+            : <Svg width={w} height={h} viewBox={`0 0 ${PHOTO.w} ${PHOTO.h}`} preserveAspectRatio="xMidYMid slice"><G><CardScene id={scene} /></G></Svg>}
+        {shown && over ? <View pointerEvents="none" style={StyleSheet.absoluteFill}>{typeof over === 'function' ? over(w, h) : over}</View> : null}
+      </View>
+      <View style={{ flexDirection: 'row', gap: small ? 6 : 12, paddingTop: small ? 8 : 11, paddingHorizontal: small ? 2 : 5 }}>
+        <View style={{ flex: 1 }}>
+          <T variant="displaySm" cap={1.4} color={INK} style={small ? { fontSize: 16, lineHeight: 19 } : undefined}>{name}</T>
+          {town ? <T variant="small" color={QUIET}>{town}</T> : null}
+          {small && (dated || said) ? <T variant="small" color={said ? RED_INK : QUIET} style={said ? { fontWeight: '700' } : undefined}>{[said, dated && [dated[1], dated[2]].join(' ')].filter(Boolean).join(', ')}</T> : null}
+          {under ? null : written}
+        </View>
+        {small ? post(36, 0, false) : post(52, 66, false)}
+      </View>
+      {under && written ? <View style={{ paddingHorizontal: small ? 2 : 5 }}>{written}</View> : null}
+      {(credit && !creditElsewhere) || canTurn ? <View style={{ minHeight: canTurn ? 40 : 0, justifyContent: 'center', paddingTop: 4, paddingLeft: small ? 2 : 5, paddingRight: canTurn ? 50 : 0 }}>{credit && !creditElsewhere ? print(credit) : null}</View> : null}
+    </View>
+  );
+  const facts = (back?.facts ?? []).filter((x): x is string => !!x), backLine = back?.line ?? line, text = back?.text && back.text !== backLine ? back.text : null;
+  const ring = !small && !!town && !!ringLetters(town, RING.r, RING.size);
+  // the back: a big map, then the words. It grows as tall as its words need; nothing is cut off
+  const behind = turned ? (
+    <View style={{ minHeight: tall, padding: pad, paddingBottom: 6 }}>
+      <View style={{ width: w, height: mapH, borderRadius: 2, overflow: 'hidden', backgroundColor: '#123B45' }} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
+        {far && wide ? <Svg width={w} height={mapH} viewBox={`0 0 ${mapSize.w} ${mapSize.h}`} preserveAspectRatio="xMidYMid slice"><MapArt look={look} stamp={drawing(far, wide)} size={mapSize} /></Svg>
+          : <Svg width={w} height={mapH} viewBox={`0 0 ${PHOTO.w} ${PHOTO.h}`} preserveAspectRatio="xMidYMid slice"><G><CardScene id={scene} /></G></Svg>}
+      </View>
+      <View style={{ paddingHorizontal: small ? 2 : 8, paddingTop: 12, gap: 9, flexGrow: 1 }}>
+        <View style={{ flexDirection: 'row', gap: 10 }}>
+          <View style={{ flex: 1, gap: 6 }}>
+            {backLine ? <T cap={1.5} color={INK} style={{ fontFamily: HAND_FONT, fontSize: hand + 1, lineHeight: Math.round(hand * 1.15) }}>{backLine}</T> : <T variant="displaySm" cap={1.4} color={INK} style={small ? { fontSize: 16, lineHeight: 19 } : undefined}>{name}</T>}
+          </View>
+          {small ? post(36, 0, false) : post(60, ring ? 98 : 78, ring)}
+        </View>
+        {text ? <T color={INK}>{text}</T> : null}
+        {[[backLine ? name : null, town].filter(Boolean).join(', '), full, ...facts].filter((x): x is string => !!x).map((x, i) => <Ruled key={i}><T variant="small" color={INK} style={i ? undefined : { fontWeight: '700' }}>{x}</T></Ruled>)}
+        {back?.children}
+      </View>
+      <View style={{ minHeight: 48, marginTop: 6, paddingLeft: small ? 2 : 8, paddingRight: 50, justifyContent: 'center' }}>
+        {photo?.credit && !creditElsewhere ? print(photo.credit) : null}
+        {wide || stamp ? print(MAP_CREDIT) : null}
+      </View>
+    </View>
+  ) : null;
+
   return (
-    <Svg ref={drawing} width={width} height={(width * H) / CARD_W} viewBox={`0 0 ${CARD_W} ${H}`}>
-      <Defs>
-        <ClipPath id="pc-photo"><Rect x={x} y={y} width={w} height={h} rx={8} /></ClipPath>
-        <LinearGradient id="pc-shade" x1="0" y1="0" x2="0" y2="1">
-          <Stop offset="0" stopColor="#0B1512" stopOpacity={0} /><Stop offset="0.45" stopColor="#0B1512" stopOpacity={0.3} /><Stop offset="1" stopColor="#0B1512" stopOpacity={0.8} />
-        </LinearGradient>
-      </Defs>
-      <Rect x={0} y={0} width={CARD_W} height={H} fill={CARD} />
-      <G clipPath="url(#pc-photo)">
-        {photo ? <Rect x={x} y={y} width={w} height={h} fill={SEA} /> : <G transform={`translate(${x} ${y})`}><CardScene id={scene} /></G>}
-        {photo ? <Image href={(typeof photo === 'number' ? photo : { uri: photo }) as any} x={x} y={y} width={w} height={h} preserveAspectRatio="xMidYMid slice" onLoad={onPhoto} {...({ onError: onPhotoFailed } as object)} /> : null}
-        <Rect x={x} y={y + h * 0.36} width={w} height={h * 0.64} fill="url(#pc-shade)" />
-      </G>
-      {title.lines.map((l, i) => (
-        <Text key={i} x={x + 52} y={up - (title.lines.length - 1 - i) * title.size * 0.98} fontFamily={BIG_FONT} fontSize={title.size} fill="#FFFFFF">{l}</Text>
-      ))}
-      <Text x={x + 58} y={base} fontFamily="Caveat_700Bold" fontSize={hand} fill="#FFFFFF">{line}</Text>
-      <G transform={`translate(${x + w - STAMP.w - 78} ${y + 48}) rotate(4 ${STAMP.w / 2} ${STAMP.h / 2})`}><CardStamp stamp={stamp} c={STAMPS[look]} /></G>
-      {credit.map((l, i) => <Text key={i} x={x + 6} y={y + h + 26 + CREDIT.size + i * CREDIT.line - 4} fontSize={CREDIT.size} fill={INK}>{l}</Text>)}
-    </Svg>
+    <Animated.View {...(canTurn && swipe ? pan.panHandlers : null)} style={[{ width, alignSelf: 'flex-start', borderRadius: 5, backgroundColor: PAPER_WHITE, ...cardShadow(t), shadowOpacity: 0.26 }, style,
+      { transform: [{ perspective: 1100 }, { rotateY: flip.interpolate({ inputRange: [-1, 0, 1], outputRange: ['-90deg', '0deg', '90deg'] }) }, { rotate: `${degrees}deg` }] }]}>
+      {turned ? behind : press
+        ? <Pressable onPress={press} onLayout={(e) => setTall(e.nativeEvent.layout.height)} accessibilityRole="button" accessibilityLabel={says} accessibilityHint={onPress ? undefined : 'Turns the card over'} style={({ pressed }) => pressed && { opacity: 0.92 }}>{front}</Pressable>
+        : <View accessible={!inButton} accessibilityRole={inButton ? undefined : 'image'} accessibilityLabel={inButton ? undefined : says}>{front}</View>}
+<View pointerEvents="none" style={{ position: 'absolute', left: Math.round(width * 0.07), top: pad - (small ? 34 : 40) }}>
+        <Lands on={!!pinned} from={1.7} drop={-34}>{pinned && !turned ? <Svg width={small ? 24 : 28} height={small ? 34 : 39} viewBox="0 0 60 84"><PushPin /></Svg> : null}</Lands>
+      </View>
+      {turner}
+    </Animated.View>
   );
 }
 
-const EDGE = stampEdge(STAMP.w + 48, STAMP.h + 48, 11);
-/** A real map of the place in the card's colours, with a pin on it or the drive across it; or a drawn sun. */
-function CardStamp({ stamp, c }: { stamp: PostcardProps['stamp']; c: (typeof STAMPS)[StampLook] }) {
-  const { w, h } = STAMP, pts = stamp?.spot.map((p) => onStamp(stamp.view, p)) ?? [], at = pts[pts.length - 1];
-  return (
-    <G>
-      <Path d={EDGE} transform="translate(-20 -16)" fill="#000000" opacity={0.28} />
-      <Path d={EDGE} transform="translate(-24 -24)" fill={CARD} />
-      <Defs><ClipPath id="pc-stamp"><Rect x={0} y={0} width={w} height={h} /></ClipPath></Defs>
-      <G clipPath="url(#pc-stamp)">
-        {stamp && at ? (
-          <>
-            <Rect x={0} y={0} width={w} height={h} fill={c.land} />
-            {stamp.map.wood ? <Path d={stamp.map.wood} fill={c.wood} /> : null}
-            {stamp.map.water ? <Path d={stamp.map.water} fill={c.sea} /> : null}
-            {stamp.map.roads ? <Path d={stamp.map.roads} stroke={c.road} strokeOpacity={0.5} strokeWidth={2} fill="none" /> : null}
-            {stamp.map.big ? <Path d={stamp.map.big} stroke={c.road} strokeOpacity={0.95} strokeWidth={4} fill="none" strokeLinejoin="round" /> : null}
-            {pts.length > 1 ? <Path d={softLine(pts)} stroke={c.way} strokeWidth={9} fill="none" strokeLinecap="round" strokeDasharray="1 16" /> : null}
-            <G transform={`translate(${at[0]} ${at[1]})`}>
-              <Ellipse cx={0} cy={2} rx={13} ry={5} fill="#000000" opacity={0.35} />
-              <Path d="M0 0 C-8 -17 -25 -27 -25 -46 A25 25 0 1 1 25 -46 C25 -27 8 -17 0 0 Z" fill={c.pin} stroke={CARD} strokeWidth={5} />
-              <Circle cx={0} cy={-46} r={9} fill={c.dot} />
-            </G>
-          </>
-        ) : (
-          <>
-            <Rect x={0} y={0} width={w} height={h} fill={c.land} />
-            {Array.from({ length: 9 }, (_, i) => { const a = Math.PI + ((i + 0.5) * Math.PI) / 9; return <Line key={i} x1={125 + Math.cos(a) * 82} y1={172 + Math.sin(a) * 82} x2={125 + Math.cos(a) * 112} y2={172 + Math.sin(a) * 112} stroke={c.sun} strokeWidth={9} strokeLinecap="round" />; })}
-            <Circle cx={125} cy={172} r={62} fill={c.sun} />
-            <Path d="M0 196 Q60 148 130 184 T250 172 V304 H0 Z" fill={c.hill} /><Path d="M0 240 Q80 204 150 232 T250 222 V304 H0 Z" fill={c.sea} />
-            <Path d="M96 304 Q118 268 104 252 T138 226" stroke={c.road} strokeWidth={9} fill="none" strokeLinecap="round" />
-          </>
-        )}
-      </G>
-    </G>
-  );
+/** Comes down onto the card when `on` turns true while it is being looked at; already on, it is just there. */
+function Lands({ on, from, drop = 0, style, children }: { on: boolean; from: number; drop?: number; style?: StyleProp<ViewStyle>; children: ReactNode }) {
+  const v = useRef(new Animated.Value(1)).current, was = useRef(on);
+  if (on && !was.current && !stillNow()) v.setValue(0); // before it is first drawn, so it never shows in place and then jumps
+  useEffect(() => {
+    if (on && !was.current && !stillNow()) Animated.spring(v, { toValue: 1, friction: 5, tension: 170, useNativeDriver: true }).start();
+    was.current = on;
+  }, [on]);
+  return <Animated.View style={[style, { opacity: v.interpolate({ inputRange: [0, 0.35], outputRange: [0, 1], extrapolate: 'clamp' }), transform: [{ translateY: v.interpolate({ inputRange: [0, 1], outputRange: [drop, 0] }) }, { scale: v.interpolate({ inputRange: [0, 1], outputRange: [from, 1] }) }] }]}>{children}</Animated.View>;
 }
 
-/** Two people going somewhere: the point of the whole thing. */
-const Walkers = ({ x, y, k = 1 }: { x: number; y: number; k?: number }) => (
-  <G transform={`translate(${x} ${y}) scale(${k})`}>
-    <Ellipse cx={42} cy={2} rx={96} ry={9} fill="#000000" opacity={0.2} />
-    <Path d="M-6 0 L6 -52 L24 -4" stroke="#22304A" strokeWidth={15} fill="none" strokeLinecap="round" strokeLinejoin="round" /><Path d="M7 -58 L9 -108" stroke="#F2B441" strokeWidth={36} strokeLinecap="round" /><Path d="M12 -106 L38 -68" stroke="#F2B441" strokeWidth={12} strokeLinecap="round" /><Circle cx={11} cy={-148} r={21} fill="#7A4A2E" /><Path d="M-10 -152 A21 21 0 0 1 32 -154 Q14 -164 -10 -152 Z" fill="#2A1410" />
-    <Path d="M66 0 L80 -48 L98 -4" stroke="#5A2A1C" strokeWidth={15} fill="none" strokeLinecap="round" strokeLinejoin="round" /><Path d="M81 -54 L82 -98" stroke="#2F8F86" strokeWidth={36} strokeLinecap="round" /><Path d="M78 -96 L52 -120 L46 -140" stroke="#2F8F86" strokeWidth={12} fill="none" strokeLinecap="round" strokeLinejoin="round" /><Circle cx={84} cy={-137} r={20} fill="#EDB58C" /><Path d="M63 -136 A21 21 0 0 1 105 -140 L105 -132 Q84 -150 63 -136 Z" fill="#B0461F" />
-  </G>
-);
-const Tree = ({ x, y, k = 1, c = '#1F5A46' }: { x: number; y: number; k?: number; c?: string }) => (
-  <G transform={`translate(${x} ${y}) scale(${k})`}><Rect x={-9} y={-90} width={18} height={92} fill="#5A3324" /><Circle cx={-38} cy={-120} r={50} fill={c} /><Circle cx={40} cy={-126} r={54} fill={c} /><Circle cx={0} cy={-172} r={60} fill={c} /></G>
-);
-const House = ({ x, w, h, c, roof }: { x: number; w: number; h: number; c: string; roof: string }) => (
-  <G><Rect x={x} y={560 - h} width={w} height={h} fill={c} /><Path d={`M${x - 20} ${562 - h} L${x + w / 2} ${450 - h} L${x + w + 20} ${562 - h} Z`} fill={roof} />
-    <Rect x={x + w * 0.42} y={560 - h * 0.58} width={w * 0.2} height={h * 0.58} rx={6} fill={roof} />
-    <Rect x={x + w * 0.12} y={560 - h * 0.66} width={w * 0.18} height={h * 0.3} rx={5} fill="#FFE3A0" /><Rect x={x + w * 0.72} y={560 - h * 0.66} width={w * 0.18} height={h * 0.3} rx={5} fill="#FFE3A0" /></G>
-);
+/** The phone's "reduce motion" setting, asked for once for every card there is. */
+let still: boolean | null = null;
+const stillNow = () => {
+  if (still === null) {
+    still = false;
+    AccessibilityInfo.isReduceMotionEnabled().then((v) => { still = v; }).catch(() => {});
+    AccessibilityInfo.addEventListener('reduceMotionChanged', (v) => { still = v; });
+  }
+  return still;
+};
 
-/** When there is no photo: a big, plain, happy drawing of the kind of outing it is. */
-export function CardScene({ id }: { id: SceneId }) {
-  const w = PHOTO.w, h = PHOTO.h, sky = id === 'lake' ? ['#FFD79A', '#F58A5B'] : id === 'park' ? ['#BFE6E2', '#FFE9B8'] : id === 'coffee' ? ['#FFE2B0', '#F6A56B'] : ['#FFC98A', '#F0714B'];
-  const sun = (x: number, y: number, r: number) => <><Circle cx={x} cy={y} r={r * 1.5} fill="#FFF3CF" opacity={0.3} /><Circle cx={x} cy={y} r={r} fill="#FFF3CF" /></>;
-  return (
-    <G>
-      <Defs><LinearGradient id={`pc-sky-${id}`} x1="0" y1="0" x2="0" y2="1"><Stop offset="0" stopColor={sky[0]} /><Stop offset="0.7" stopColor={sky[1]} /></LinearGradient></Defs>
-      <Rect x={0} y={0} width={w} height={h} fill={`url(#pc-sky-${id})`} />
-      {id === 'street' ? (
-        <>
-          {sun(700, 170, 88)}
-          <Path d={`M0 360 Q360 220 760 320 T${w} 280 V${h} H0 Z`} fill="#B9503A" />
-          <G transform="translate(0 -104)"><House x={50} w={250} h={170} c="#FFF0DC" roof="#8E2C14" /><Tree x={372} y={566} k={0.95} /><House x={452} w={220} h={210} c="#7FC4BC" roof="#123B45" /><House x={742} w={270} h={160} c="#FFD27A" roof="#8E2C14" /><Tree x={1088} y={566} k={1.1} c="#2E7358" /><House x={1172} w={230} h={190} c="#F7E7D2" roof="#123B45" /></G>
-          <Rect x={0} y={452} width={w} height={64} fill="#5E9C63" /><Rect x={0} y={500} width={w} height={84} fill="#FFE9CC" /><Rect x={0} y={580} width={w} height={h} fill="#3B3F4C" />
-          <Walkers x={330} y={562} k={1.45} />
-        </>
-      ) : id === 'lake' ? (
-        <>
-          {sun(720, 330, 104)}
-          <Path d={`M0 440 Q220 270 470 390 T940 360 T${w} 400 V520 H0 Z`} fill="#8A4B66" /><Path d={`M0 480 Q330 390 700 460 T${w} 440 V540 H0 Z`} fill="#4D3560" />
-          <Rect x={0} y={500} width={w} height={h} fill="#1F6673" />
-          {[520, 556, 598, 646].map((y, i) => <Rect key={y} x={720 - 120 + i * 18} y={y} width={240 - i * 36} height={13} rx={6} fill="#FFDFA0" opacity={0.85 - i * 0.12} />)}
-          <Path d={`M0 600 Q260 560 430 640 T860 720 T${w} 700 V${h} H0 Z`} fill="#3E7B54" /><Path d={`M0 700 Q240 640 440 706 T${w} 790 V880 Q700 800 420 770 T0 770 Z`} fill="#FFE9CC" />
-          <Tree x={150} y={640} k={1.35} c="#24523F" /><Walkers x={1010} y={742} k={1.6} />
-        </>
-      ) : id === 'park' ? (
-        <>
-          {sun(560, 220, 84)}
-          <Path d={`M0 470 Q330 340 720 430 T${w} 400 V${h} H0 Z`} fill="#8FC27A" /><Path d={`M0 560 Q420 480 820 550 T${w} 530 V${h} H0 Z`} fill="#5E9C63" />
-          <Tree x={170} y={590} k={1.6} /><Tree x={420} y={540} k={1} c="#2E7358" /><Tree x={930} y={560} k={1.25} c="#2E7358" /><Tree x={1270} y={600} k={1.7} />
-          <Path d={`M760 548 Q640 610 700 690 T420 ${h} H1010 Q960 780 860 690 T800 548 Z`} fill="#FFE9CC" /><Walkers x={1080} y={770} k={1.6} />
-        </>
-      ) : id === 'coffee' ? (
-        <>
-          {sun(330, 260, 96)}
-          <Path d={`M0 500 Q360 390 760 470 T${w} 440 V${h} H0 Z`} fill="#C8623F" /><Rect x={0} y={610} width={w} height={h} fill="#7A3B22" /><Rect x={0} y={610} width={w} height={26} fill="#A25834" />
-          {[[480, '#FFF6E6'], [820, '#2F8F86']].map(([x, c]) => (
-            <G key={x} transform={`translate(${x} -36)`}>
-              <Ellipse cx={120} cy={640} rx={190} ry={26} fill="#FFE9CC" /><Path d="M236 446 Q330 440 316 520 Q300 580 214 566" stroke={c as string} strokeWidth={28} fill="none" />
-              <Path d="M0 410 H242 Q246 640 160 640 H82 Q-4 640 0 410 Z" fill={c as string} /><Ellipse cx={121} cy={412} rx={121} ry={25} fill="#4A2417" />
-              {[60, 122, 184].map((s) => <Path key={s} d={`M${s} 366 q-26 -34 0 -66 t0 -66`} stroke="#FFFDF8" strokeWidth={12} fill="none" strokeLinecap="round" opacity={0.8} />)}
-            </G>
-          ))}
-        </>
-      ) : (
-        <>
-          {sun(760, 330, 112)}
-          <Path d={`M0 420 Q200 250 430 380 T900 350 T${w} 330 V${h} H0 Z`} fill="#A23A2C" /><Path d={`M0 520 Q360 380 720 470 T${w} 430 V${h} H0 Z`} fill="#6E2A33" /><Path d={`M0 640 Q420 500 860 570 T${w} 560 V${h} H0 Z`} fill="#24443F" />
-          <Path d={`M800 470 Q700 520 860 570 Q1010 620 760 700 Q480 790 520 ${h} H1080 Q960 800 1000 700 Q1060 610 900 550 Q800 510 818 470 Z`} fill="#3B3F4C" />
-          <Path d={`M810 478 Q752 522 882 562 Q1030 616 880 704 Q720 800 800 ${h}`} stroke="#FFE9CC" strokeWidth={9} strokeDasharray="34 26" fill="none" />
-        </>
-      )}
-    </G>
-  );
-}
+const Ruled = ({ children }: { children: ReactNode }) => <View style={{ borderBottomWidth: 1.5, borderColor: '#D9C9B4', paddingBottom: 3 }}>{children}</View>;
+const QUIET = '#5F4A40', RED_INK = '#A92C10';
+/** The stamp's drawing with its punched edge and shadow round it, and the postmark's ring of letters. */
+const EDGE = { w: STAMP.w + 60, h: STAMP.h + 64 }, RING = { r: 72, size: 24 };
+/** Between 1 and 2.2 degrees to either side: the same card always lies the same way. */
+const lean = (s: string) => { let n = 7; for (const c of s) n = (n * 31 + c.charCodeAt(0)) % 997; return (n % 2 ? 1 : -1) * (1 + (n % 13) / 10); };

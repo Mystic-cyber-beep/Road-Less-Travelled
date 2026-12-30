@@ -235,6 +235,8 @@ export function themeFor(palette: PaletteId | string | undefined, isDark: boolea
  * goes: never give it a fontWeight as well, or Android draws it twice.
  */
 export const BIG_FONT = 'Overpass_900Black';
+/** Handwriting (Caveat, assets/fonts): the line on a postcard, and nowhere else. */
+export const HAND_FONT = 'Caveat_700Bold';
 
 const cache = new Map<string, Theme>();
 export function useTheme(): Theme {

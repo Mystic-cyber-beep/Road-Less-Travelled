@@ -1,5 +1,6 @@
 import { Camera, CameraRef, Images, Layer, Map, Marker } from '@maplibre/maplibre-react-native';
 import { Image } from 'expo-image';
+import { TRACING, mapFrames } from '../services/trace';
 import { LinearGradient } from 'expo-linear-gradient';
 import React, { memo, useEffect, useMemo, useRef, useState } from 'react';
 import { Animated, Easing, View, useWindowDimensions } from 'react-native';
@@ -44,7 +45,7 @@ export const PosterTripMap = memo(function PosterTripMap(p: Props) {
   const { look } = p.poster, { mapStyle } = useMapStyle(), { width, height } = useWindowDimensions();
   const cam = useRef<CameraRef>(null), at = useRef<Cam | null>(null), was = useRef({ pos: -1, index: -1, speed: p.speed, still: p.still, follow: p.follow });
   const box = { width, height: Math.max(160, height - p.sky - p.bottom) };
-  const tight = box.height < 340; // a small phone, or large text: the caption never covers whoever is travelling
+  const tight = box.height - p.under < 440; // a small phone, or large text: the caption never covers whoever is travelling
   const item = p.tl.items[p.index] as Item | undefined, move = item?.kind === 'move' && item.pts.length > 1 ? item : null;
   const path = useMemo(() => (move ? pathOf(move) : null), [move]), o = move ? p.play.pos - move.at : 0;
   const f = frameAt(p.tl, p.play.pos), here = f?.p ?? null;
@@ -75,6 +76,10 @@ export const PosterTripMap = memo(function PosterTripMap(p: Props) {
     else if (w.index >= 0 && w.index !== p.index && p.on) cam.current?.easeTo({ ...c, duration: 700, easing: 'ease' });
     else cam.current?.jumpTo(c);
   }, [p.play, p.index, p.speed, p.on, p.still, p.follow, box.width, box.height]);
+
+  // walkthrough builds only: how many frames a second the map managed while it played
+  const meter = useRef(mapFrames('replay')).current;
+  useEffect(() => { if (!TRACING || !p.on) return; meter.start(); return meter.stop; }, [p.on]);
 
   // ——— the lines
   const color = item ? look.travel[travelOf(item.leg.mode, item.leg.role)] : look.text, foot = move?.leg.mode === 'walk' ? 1 : 0;
@@ -117,7 +122,7 @@ export const PosterTripMap = memo(function PosterTripMap(p: Props) {
       </LinearGradient>
       <View style={{ position: 'absolute', top: p.sky, left: 0, right: 0, bottom: p.bottom, overflow: 'hidden' }}>
         <Map style={{ flex: 1 }} mapStyle={mapStyle} logo={false} attribution attributionPosition={{ bottom: p.under + 6, left: 8 }} compass={false} scaleBar={false} touchRotate={false} touchPitch={false}
-          onPress={p.onTap} onRegionWillChange={(e) => { if (e.nativeEvent.userInteraction) p.onTouched(); }}>
+          {...(TRACING ? { onWillStartRenderingFrame: meter.frame } : {})} onPress={p.onTap} onRegionWillChange={(e) => { if (e.nativeEvent.userInteraction) p.onTouched(); }}>
           <Camera ref={cam} initialViewState={start} />
           <Images images={STEP_PICS} />
           <MapSource id="trip-unsure" data={bands}><Layer id="trip-unsure-ground" type="line" beforeId={FIRST_ROAD} layout={cap} paint={{ 'line-color': mix(look.land, color, 0.3), 'line-width': wide(1) }} /></MapSource>

@@ -46,6 +46,29 @@ export function handLine(names: string, d: Date | null, now: Date, locale?: stri
 /** "Great Ocean Road (B100), Torquay to Allansford" → "Great Ocean Road": what fits in big letters. */
 export const cardName = (name: string) => (name.replace(/\s*\([^)]*\)/g, '').split(/,\s|\s[–—]\s|:\s/)[0].replace(/[?!.\s]+$/, '').trim() || name.trim()).slice(0, 48);
 
+export type SceneId = 'road' | 'street' | 'lake' | 'park' | 'coffee';
+
+// ───────────────────────── the postmark
+/** "Sat", "12 Dec", "2026": the day in three short lines, in the phone's own order and language. */
+export function markDay(day: number | Date, locale?: string, monthOnly = false): [string, string, string] {
+  const d = new Date(day), f = (o: Intl.DateTimeFormatOptions) => d.toLocaleDateString(locale, o);
+  if (monthOnly) return ['', f({ month: 'short' }), String(d.getFullYear())];
+  return [f({ weekday: 'short' }), f({ day: 'numeric', month: 'short' }), String(d.getFullYear())];
+}
+/** The town's letters round the top of the postmark (centre 0, 0). Null when they can't be set one by one: too long, or joined-up script. */
+export function ringLetters(town: string, r: number, size: number): { ch: string; x: number; y: number; turn: number }[] | null {
+  const s = town.trim();
+  if (!s || /[^\u0020-\u024f\u0370-\u052f\u2019]/.test(s)) return null;
+  const gap = size * 0.09, total = textWidth(s, 'big', size) + gap * (s.length - 1);
+  if (total / r > Math.PI * 1.15) return null;
+  let at = -total / 2;
+  return [...s].map((ch) => {
+    const w = textWidth(ch, 'big', size), a = (at + w / 2) / r;
+    at += w + gap;
+    return { ch, x: +(Math.sin(a) * r).toFixed(2), y: +(-Math.cos(a) * r).toFixed(2), turn: +((a * 180) / Math.PI).toFixed(2) };
+  });
+}
+
 // ───────────────────────── lettering (widths of the two bundled fonts, hundredths of the size, from space to ~)
 const W = {
   big: [26,32,47,72,61,84,73,27,39,39,57,63,27,43,26,54,67,42,61,60,66,60,63,55,64,63,26,26,63,63,63,51,85,74,71,63,73,64,58,68,74,30,57,74,57,81,73,72,64,72,71,62,62,73,70,85,73,71,63,40,54,40,63,50,40,58,59,57,59,57,38,59,61,30,30,58,31,90,61,57,59,59,44,51,40,61,59,77,62,59,57,39,32,39,63],
@@ -82,6 +105,8 @@ export function licencePage(credit: string): { name: string; url: string; share:
   const port = m[3] && /^[A-Z]{2,3}$/.test(m[3]) && m[3] !== 'VIA' ? m[3].toLowerCase() : null;
   return { name: `CC BY${m[1] ? '-SA' : ''} ${m[2]}${port ? ` ${port.toUpperCase()}` : ''}`, url: `creativecommons.org/licenses/by${m[1] ? '-sa' : ''}/${m[2]}${port ? `/${port}` : ''}`, share: !!m[1] };
 }
+/** Who made the map on a stamp: the map squares' makers and the map data's. */
+export const MAP_CREDIT = 'Map © OpenMapTiles, OpenStreetMap';
 export interface CardPhoto { credit?: string | null }
 /**
  * What is printed along the bottom of the card. The licences ask for the author, the licence and where to
@@ -94,7 +119,7 @@ export function cardCredit(photo: CardPhoto | null, o: { map: boolean; drawing: 
     out.push(`${c} (cropped, words added).`);
     if (l) out.push(l.share ? `This card has the same licence: ${l.url}.` : `Licence: ${l.url}.`);
   } else if (o.drawing) out.push('A drawing, not a photo of the place.');
-  if (o.map) out.push('Map\u00a0©\u00a0OpenStreetMap\u00a0contributors');
+  if (o.map) out.push(MAP_CREDIT.replace(/ /g, '\u00a0'));
   return out.join(' ');
 }
 /** Every word of it, on as many lines as it takes: a credit is never cut short. (Measured in the bold, which is wider.) */
@@ -124,18 +149,19 @@ export function stampEdge(w: number, h: number, n = 9): string {
 
 // ───────────────────────── the map stamp: a real map, drawn in the card's own colours
 /** In map squares at zoom `z`: the window the stamp shows (x and y are fractions of a square). */
+export type MapSize = { readonly w: number; readonly h: number; /** move the place this much of the height above the middle, clear of words along the bottom */ readonly lift?: number };
 export interface StampView { z: number; x: number; y: number; w: number; h: number }
 const mx = (lon: number, z: number) => ((lon + 180) / 360) * 2 ** z;
 const my = (lat: number, z: number) => { const s = Math.sin((Math.max(-85, Math.min(85, lat)) * Math.PI) / 180); return (0.5 - Math.log((1 + s) / (1 - s)) / (4 * Math.PI)) * 2 ** z; };
 
 /** A spot in the middle of its coast or hills, or the whole of a drive with room round it. */
-export function stampView(points: LonLat[]): StampView {
-  const ratio = STAMP.h / STAMP.w;
+export function stampView(points: LonLat[], size: MapSize = STAMP): StampView {
+  const ratio = size.h / size.w;
   for (let z = 10; ; z--) {
     const xs = points.map((p) => mx(p[0], z)), ys = points.map((p) => my(p[1], z));
     const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
     const w = Math.max(0.5, (x1 - x0) * 1.45, ((y1 - y0) * 1.45) / ratio);
-    if (w <= 1 || z <= 1) return { z, w, h: w * ratio, x: (x0 + x1 - w) / 2, y: (y0 + y1 - w * ratio) / 2 };
+    if (w <= 1 || z <= 1) return { z, w, h: w * ratio, x: (x0 + x1 - w) / 2, y: (y0 + y1 - w * ratio) / 2 + (size.lift ?? 0) * w * ratio };
   }
 }
 export const stampTiles = (v: StampView): [number, number][] => {
@@ -143,7 +169,7 @@ export const stampTiles = (v: StampView): [number, number][] => {
   for (let y = Math.max(0, Math.floor(v.y)); y <= Math.min(n - 1, Math.floor(v.y + v.h)); y++) for (let x = Math.floor(v.x); x <= Math.floor(v.x + v.w); x++) out.push([x, y]);
   return out;
 };
-export const onStamp = (v: StampView, p: LonLat): [number, number] => [+(((mx(p[0], v.z) - v.x) / v.w) * STAMP.w).toFixed(1), +(((my(p[1], v.z) - v.y) / v.h) * STAMP.h).toFixed(1)];
+export const onStamp = (v: StampView, p: LonLat, size: MapSize = STAMP): [number, number] => [+(((mx(p[0], v.z) - v.x) / v.w) * size.w).toFixed(1), +(((my(p[1], v.z) - v.y) / v.h) * size.h).toFixed(1)];
 
 export interface StampMap { water: string; wood: string; roads: string; big: string }
 export const EMPTY_MAP: StampMap = { water: '', wood: '', roads: '', big: '' };
@@ -183,9 +209,9 @@ function layer(r: Reader, wanted: (name: string) => boolean, each: (name: string
   }
 }
 /** One map square's water, woods and main roads as drawing paths on the stamp. */
-export function drawTile(bytes: Uint8Array, tile: [number, number], v: StampView): StampMap {
+export function drawTile(bytes: Uint8Array, tile: [number, number], v: StampView, size: MapSize = STAMP): StampMap {
   const out: Record<keyof StampMap, string[]> = { water: [], wood: [], roads: [], big: [] };
-  const kx = STAMP.w / v.w, ky = STAMP.h / v.h;
+  const kx = size.w / v.w, ky = size.h / v.h;
   const r = new Reader(bytes);
   while (r.more) {
     const [f, t] = r.field();
@@ -201,7 +227,7 @@ export function drawTile(bytes: Uint8Array, tile: [number, number], v: StampView
         for (let j = 0; j < n; j++) {
           x += zig(g[i++]); y += zig(g[i++]);
           const X = Math.round((tile[0] + x / extent - v.x) * kx), Y = Math.round((tile[1] + y / extent - v.y) * ky);
-          off = [off[0] && X < 0, off[1] && X > STAMP.w, off[2] && Y < 0, off[3] && Y > STAMP.h]; inside = true;
+          off = [off[0] && X < 0, off[1] && X > size.w, off[2] && Y < 0, off[3] && Y > size.h]; inside = true;
           if (cmd === 1) d.push(`M${X} ${Y}`); else if (X !== px || Y !== py) d.push(`L${X} ${Y}`);
           px = X; py = Y;
         }
@@ -212,6 +238,15 @@ export function drawTile(bytes: Uint8Array, tile: [number, number], v: StampView
   return { water: out.water.join(''), wood: out.wood.join(''), roads: out.roads.join(''), big: out.big.join('') };
 }
 export const joinMaps = (xs: StampMap[]): StampMap => xs.reduce((a, b) => ({ water: a.water + b.water, wood: a.wood + b.wood, roads: a.roads + b.roads, big: a.big + b.big }), EMPTY_MAP);
+
+/**
+ * Roughly where: the half-degree squares (some 50 km) the points are in, never the points themselves. A map of
+ * this has no pin and no line, and is the same map for everywhere in that square.
+ */
+export function wideBox(points: LonLat[]): LonLat[] {
+  const lo = (i: 0 | 1) => Math.floor(Math.min(...points.map((p) => p[i])) * 2) / 2, hi = (i: 0 | 1) => Math.floor(Math.max(...points.map((p) => p[i])) * 2) / 2 + 0.5;
+  return [[lo(0), lo(1)], [hi(0), hi(1)]];
+}
 
 /** A drive as a soft line through the towns it passes: a picture of the way, not directions. */
 export function softLine(pts: [number, number][]): string {
