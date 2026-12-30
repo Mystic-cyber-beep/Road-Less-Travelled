@@ -214,9 +214,9 @@ export function servesDiet(c: Place, d: Diet | undefined): boolean {
   return v === 'yes' || v === 'only' || (d === 'vegetarian' && /^(yes|only)$/.test(c.info.diet?.vegan ?? ''));
 }
 
-/** Known to be closed on the outing's day (themed places only; unknown hours are kept, with a caution). */
+/** Known to be closed on the outing's day: a museum that opens on Sundays isn't offered for a Tuesday. Unknown hours are kept. */
 export function closedThatDay(c: Place, day: number | undefined): boolean {
-  if (day == null || !THEMED_KINDS.includes(c.kind)) return false;
+  if (day == null) return false;
   return dayState(c.info.hours, new Date(day)).state === 'closed';
 }
 

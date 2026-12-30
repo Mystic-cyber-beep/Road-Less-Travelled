@@ -138,3 +138,10 @@ describe('cafés & foodie day, and markets & farm gates, as their own choices', 
     expect(ids).not.toContain('mb');
   });
 });
+
+test('open when you get there: closed days, before opening and too late are out; unknown hours stay in', () => {
+  const { openOnArrival } = require('../hours') as typeof import('../hours');
+  const h = 'Su 14:00-17:00', at = (d: number, hr: number) => new Date(2027, 0, d, hr); // 3 January 2027 is a Sunday
+  expect([openOnArrival(h, at(3, 15)), openOnArrival(h, at(3, 10)), openOnArrival(h, at(3, 17)), openOnArrival(h, at(5, 15))]).toEqual([true, false, false, false]);
+  expect([openOnArrival(undefined, at(5, 15)), openOnArrival('Mo-Su 07:00-sunset', at(5, 15)), openOnArrival('24/7', at(5, 3))]).toEqual([true, true, true]);
+});

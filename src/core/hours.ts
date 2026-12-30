@@ -52,5 +52,16 @@ export function dayState(hours: string | undefined, date: Date): DayState {
   return result ?? { state: 'closed' };
 }
 
+/** Would you find it open, arriving then? Not on its closed days, nor within half an hour of closing. Unknown hours count as open. */
+export function openOnArrival(hours: string | undefined, at: Date): boolean {
+  const d = dayState(hours, at);
+  if (d.state !== 'open' || !d.times || !/^\d/.test(d.times)) return d.state !== 'closed';
+  const now = at.getHours() * 60 + at.getMinutes();
+  return d.times.split(',').some((span) => {
+    const [a, b] = span.replace('+', '').split('-').map((t) => { const [h, m] = t.trim().split(':').map(Number); return h * 60 + m; });
+    return now >= a - 15 && now <= (b <= a ? b + 1440 : b) - 30;
+  });
+}
+
 const NAMES = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 export const dayName = (d: Date) => NAMES[d.getDay()];

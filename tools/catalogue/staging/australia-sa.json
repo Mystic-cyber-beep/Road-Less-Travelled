@@ -4819,54 +4819,6 @@
    ]
   },
   {
-   "id": "au-prospect-hill-museum",
-   "name": "Prospect Hill Historical Museum",
-   "kind": "heritage",
-   "status": "needs-more",
-   "location": {
-    "status": "unconfirmed",
-    "lonlat": null,
-    "records": []
-   },
-   "arrival": {
-    "status": "unconfirmed",
-    "text": "No arrival point checked yet",
-    "sources": [
-     {
-      "publisher": "South Australian Tourism Commission",
-      "url": "https://southaustralia.com/products/fleurieu-peninsula/attraction/prospect-hill-historical-museum",
-      "kind": "official",
-      "read": "page",
-      "date": "2026-12-30"
-     }
-    ],
-    "pin": null
-   },
-   "publicAccess": "confirmed",
-   "restriction": null,
-   "facts": [
-    {
-     "topic": "hours",
-     "text": "Free on Sundays, 2 to 5 pm; $5 each by appointment. Toilets, barbecue and parking",
-     "status": "confirmed",
-     "sources": [
-      {
-       "publisher": "South Australian Tourism Commission",
-       "url": "https://southaustralia.com/products/fleurieu-peninsula/attraction/prospect-hill-historical-museum",
-       "kind": "official",
-       "read": "page",
-       "date": "2026-12-30"
-      }
-     ]
-    }
-   ],
-   "photo": null,
-   "photoNote": "No photo looked at yet.",
-   "reasons": [
-    "Open three hours a week: only worth offering once the app can suggest places by date."
-   ]
-  },
-  {
    "id": "au-witton-bluff",
    "name": "Witton Bluff Base Trail",
    "kind": "beach",
