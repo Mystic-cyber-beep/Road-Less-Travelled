@@ -13,7 +13,7 @@ appId: app.roadlesstravelled
 - assertVisible: 'Free for 7 days, then A\$4\.99 a month\..*'
 # a declined card
 - runFlow: { file: practice.yaml, env: { DO: 'Next: card declined' } }
-- scrollUntilVisible: { element: 'Start 7 days free', direction: UP, timeout: 60000 }
+- scrollUntilVisible: { element: 'Start 7 days free', direction: UP, centerElement: true, timeout: 60000 }
 - tapOn: 'Start 7 days free'
 - extendedWaitUntil: { visible: 'Not bought', timeout: 15000 }
 - takeScreenshot: 15-declined

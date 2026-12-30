@@ -82,3 +82,10 @@ test('the pretend-phone scripts for the widget and the notice press things that 
   const androids = ['switch_widget']; // on Android's own settings page, not in the app
   expect(used.filter((u) => !known(u) && !androids.includes(u))).toEqual([]);
 });
+
+test('every copy of the Start button carries its id: the bold map draws its own', () => {
+  const map = fs.readFileSync(path.join(__dirname, '../../app/(tabs)/index.tsx'), 'utf8');
+  const starts = map.match(/<Button [^>]*title="Start adventure"/g) ?? [];
+  expect(starts.length).toBeGreaterThan(1);
+  for (const b of starts) expect(b).toContain('testID="map-start"');
+});
