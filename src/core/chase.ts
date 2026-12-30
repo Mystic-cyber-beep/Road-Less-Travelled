@@ -101,6 +101,17 @@ export function calmCam(p: ChasePath, run: number, speed: Speed, width: number, 
   const way = longWay(p, run, zoom), t = prev ? turnTo({ deg: prev.bearing, rate: prev.rate }, way, ms, limits) : { deg: way ?? 0, rate: 0 };
   return { center: calmPlace(p, run, metresPerPx(zoom, p.mid[1]) * 60), zoom, bearing: t.deg, pitch: PITCH, rate: t.rate };
 }
+/** The end of a story: the view drifts up until everywhere that was travelled is in it, still facing the way it was. Null when that is too far apart to be one picture. */
+export function wholeCam(tl: Timeline, box: { width: number; height: number }, bearingNow: number): Cam | null {
+  const all = tl.items.filter((x): x is MoveItem => x.kind === 'move' && x.pts.length > 1).map(pathOf);
+  if (!all.length) return null;
+  const o = all[0].mid, x = (p: LonLat) => ((((p[0] - o[0] + 180) % 360) + 360) % 360) - 180, pts = all.flatMap((p) => p.line);
+  const xs = pts.map(x), ys = pts.map((p) => p[1]), min = (v: number[]) => v.reduce((a, b) => Math.min(a, b)), max = (v: number[]) => v.reduce((a, b) => Math.max(a, b));
+  const w = min(xs), e = max(xs), s = min(ys), n = max(ys), c = between([o[0] + w, (s + n) / 2], [o[0] + e, (s + n) / 2], 0.5);
+  const across = Math.max(haversine([o[0] + w, c[1]], [o[0] + e, c[1]]), haversine([c[0], s], [c[0], n]));
+  if (across > 400_000 || tl.items.some((i) => i.kind === 'flight')) return null;
+  return { center: c, zoom: Math.min(18, zoomFor(Math.max(across, 40) / (Math.min(box.width, box.height) * 0.6), c[1])), bearing: bearingNow, pitch: PITCH_SMALL };
+}
 /**
  * The same camera for somebody moving right now (directions), one position at a time. `heading` null (standing
  * still, or not known) comes to rest where it is. Hand back all of it as `prev`; give the map everything but `rate`. Glide to it: easeTo({ ...cam, duration: ms + 60, easing: 'linear' }).
