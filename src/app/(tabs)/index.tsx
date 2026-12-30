@@ -655,7 +655,7 @@ function PanelView({ panel, setPanel, destination, wander, onSurprise, onExplore
           </ScrollView>
           <Row>
             <PinButton source={{ kind: 'place', place: p }} kind="secondary" size="md" style={{ flex: 1 }} />
-            <Button title="Directions" icon={fontScale > 1.3 ? undefined : 'navigate'} style={{ flex: fontScale > 1.3 ? 1.9 : 1.3 }} onPress={() => openGoogle(googleMapsUrl(p.lonlat, { navigate: true }))} />
+            <Button title="Directions" icon={fontScale > 1.3 ? undefined : 'navigate'} style={{ flex: fontScale > 1.3 ? 1.45 : 1.3, paddingHorizontal: 12 }} onPress={() => openGoogle(googleMapsUrl(p.lonlat, { navigate: true }))} />
           </Row>
         </View>
       );
