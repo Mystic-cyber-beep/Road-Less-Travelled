@@ -62,8 +62,9 @@ export function DiscoverChoices({ origin, open, onOpen, onSave }: { origin: LonL
           </Row>
         </Pressable>
       ))}
+      {/* open, it moves left: the floating Save a place button sits on the right */}
       <Pressable onPress={onOpen} accessibilityRole="button" accessibilityState={{ expanded: open }} accessibilityLabel={open ? 'Close the list of places' : 'Browse places near you'}
-        style={{ minHeight: 48, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
+        style={{ minHeight: 48, flexDirection: 'row', alignItems: 'center', justifyContent: open ? 'flex-start' : 'center', gap: 8, paddingHorizontal: 6 }}>
         <T style={{ fontWeight: '800', color: t.primary }}>{open ? 'Close the list' : 'Browse places near you'}</T>
         <Ionicons name={open ? 'chevron-up' : 'chevron-down'} size={18} color={t.primary} />
       </Pressable>

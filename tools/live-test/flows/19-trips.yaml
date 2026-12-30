@@ -75,8 +75,9 @@ appId: app.roadlesstravelled
 # the drive goes in only when it is ticked
 - scrollUntilVisible: { element: 'Add journeys you recorded', direction: DOWN, centerElement: true, timeout: 30000 }
 - tapOn: 'Add journeys you recorded'
-- extendedWaitUntil: { visible: 'Sample hills run, .*', timeout: 30000 }
-- assertVisible: 'Choose some first'
+- extendedWaitUntil: { visible: 'Choose some first', timeout: 30000 }
+# below the short journeys earlier parts recorded today
+- scrollUntilVisible: { element: 'Sample hills run, .*', direction: DOWN, centerElement: true, timeout: 60000 }
 - tapOn: 'Sample hills run, .*'
 - takeScreenshot: 19-choose-journey
 - tapOn: 'Add 1 journey'

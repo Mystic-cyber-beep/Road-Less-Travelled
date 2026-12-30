@@ -43,11 +43,13 @@ gone() { [ "$OS" = android ] && ! timeout 60 adb shell true > /dev/null 2>&1 && 
 FROM=$(cat "$OUT/stopped-at" 2>/dev/null); rm -f "$OUT/stopped-at"
 stopped() { echo "The pretend phone itself stopped during $1${FROM:+, for the second time}" | tee -a "$OUT/results.txt"; [ -n "$FROM" ] || echo "$1" > "$OUT/stopped-at"; kill $FEED $SRV $LOG 2>/dev/null; exit 1; }
 STORE=$(ls -d "$(dirname "$APP")"/store/*.a[p][pk]* 2>/dev/null | head -1)
-# ONLY=pictures: just the store pictures, without the whole walkthrough. ONLY=store: just the version for the stores
+# ONLY=pictures: just the store pictures, without the whole walkthrough. ONLY=store: just the version for the stores.
+# ONLY=19-trips: just that part, after setting the app up
 if [ "${ONLY:-}" != pictures ]; then
 for f in "$HERE"/flows/[0-9]*.yaml; do
   n=$(basename "$f" .yaml)
   [ "${ONLY:-}" = store ] && break
+  [[ "${ONLY:-}" = [0-9]* ]] && [ "$n" != 00-setup ] && [ "$n" != "$ONLY" ] && continue
   [ -n "$FROM" ] && [ "$n" != 00-setup ] && { [ "$FROM" = 17-update ] || [[ "$n" < "$FROM" ]]; } && continue # passed or failed on the first phone
   T0=$(date +%s); AGAIN=
   for try in 1 2; do
@@ -71,12 +73,14 @@ for f in "$HERE"/flows/[0-9]*.yaml; do
   curl -s "http://127.0.0.1:8788/reception?on=1" > /dev/null
 done
 gone && stopped 17-update
+if [[ "${ONLY:-}" != [0-9]* ]]; then
 # a new version over an old one, last: it replaces this phone's made-up data
 [ "${ONLY:-}" = store ] || { bash "$HERE/update.sh" "$OS" "$APP" "$OUT" $SIM | tee -a "$OUT/results.txt"; [ "${PIPESTATUS[0]}" = 0 ] || BAD=1; }
 # moving to the permanent signing key, then the version for the stores on a new phone
 if [ "$OS" = android ] && [ "${ONLY:-}" != store ]; then bash "$HERE/new-key.sh" "$APP" "$OUT" | tee -a "$OUT/results.txt"; [ "${PIPESTATUS[0]}" = 0 ] || BAD=1; fi
 [ -n "$STORE" ] || { echo "FAIL 18-store (no store copy was built)" | tee -a "$OUT/results.txt"; BAD=1; }
 [ -z "$STORE" ] || { bash "$HERE/store.sh" "$OS" "$STORE" "$OUT" $SIM | tee -a "$OUT/results.txt"; [ "${PIPESTATUS[0]}" = 0 ] || BAD=1; }
+fi
 fi
 if [ "${ONLY:-}" = pictures ]; then
   kill $FEED 2>/dev/null; bash "$HERE/pictures.sh" "$OS" "$APP" "$STORE" "$OUT" $SIM | tee -a "$OUT/results.txt"; [ "${PIPESTATUS[0]}" = 0 ] || BAD=1
