@@ -8,6 +8,9 @@ import { bumpData, store } from '../state/store';
  */
 export async function setPurpose(journeyId: string, purpose: Purpose | null) {
   const db = await getDb();
+  const was = await db.getFirstAsync<{ purpose: string | null }>('SELECT purpose FROM journeys WHERE id = ?', journeyId);
+  // a trip somebody first called something else: its work report says so
+  if (was && was.purpose !== purpose) await require('./workReport').purposeChanged(journeyId, was.purpose, purpose).catch(() => {});
   await db.runAsync('UPDATE journeys SET purpose = ?, synced = 0 WHERE id = ?', purpose, journeyId);
   // the roads of this trip may have become (or stopped being) work-only: check them again at the next backup
   await db.runAsync(

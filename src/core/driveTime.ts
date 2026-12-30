@@ -35,7 +35,7 @@ export const DRIVE_TIME = { minStop: 180_000, stopRadius: 60, gap: 120_000 };
 type Fix = { t: number; lat: number; lon: number; seg?: number };
 
 /** Usable fixes in time order, split where the recording was paused. */
-function stretches(points: Fix[]): Fix[][] {
+export function stretches(points: Fix[]): Fix[][] {
   const p = points.filter((x) => Number.isFinite(x.t) && Number.isFinite(x.lat) && Number.isFinite(x.lon)).sort((a, b) => a.t - b.t);
   const out: Fix[][] = [];
   p.forEach((x, i) => { if (i && x.seg === p[i - 1].seg) out[out.length - 1].push(x); else out.push([x]); });
@@ -43,7 +43,7 @@ function stretches(points: Fix[]): Fix[][] {
 }
 
 /** Parked stops as [first, last] positions in `p`: from an anchor fix, the run that stays within stopRadius of it. */
-function parkedRuns(p: Fix[], cfg = DRIVE_TIME): [number, number][] {
+export function parkedRuns(p: Fix[], cfg = DRIVE_TIME): [number, number][] {
   const ll = (x: Fix): [number, number] => [x.lon, x.lat];
   const parked: [number, number][] = [];
   let i = 0;

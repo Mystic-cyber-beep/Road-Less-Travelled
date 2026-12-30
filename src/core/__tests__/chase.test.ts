@@ -1,4 +1,4 @@
-import { SMALL, TICK, behind, captionOf, chaseCam, easeBearing, facing, isSmall, onScreen, pathOf, placeAt, runAt, unsureAt, unsureBands, walkedThrough, MoveItem } from '../chase';
+import { SMALL, TICK, behind, captionOf, chaseCam, easeBearing, facing, followCam, stillCam, isSmall, onScreen, pathOf, placeAt, runAt, unsureAt, unsureBands, walkedThrough, MoveItem } from '../chase';
 import { LonLat, haversine } from '../geo';
 import { StoryLeg, StoryStop, TrackPoint, buildTimeline } from '../tripStory';
 
@@ -83,5 +83,15 @@ describe('the chase view', () => {
     expect(facing(90, 90)).toBe(0); expect(facing(10, 350)).toBe(20); expect(facing(null, 40)).toBeNull();
     const tl = buildTimeline([leg('walk', block())], [], { legs: true, fine: true });
     expect(captionOf(tl, { pos: 100, stop: null, next: 0 } as any, tl.items[0], 10, null, 1, 'Walking')).toBe('A walk');
+  });
+
+  it('lends its camera to directions and to still pictures', () => {
+    const q = { at: [LON, LAT] as LonLat, metresPerSecond: 14, onFoot: false, width: 390, ms: 1000 };
+    const a = followCam({ ...q, heading: 0, prev: null }), b = followCam({ ...q, heading: 90, prev: a });
+    expect(b.bearing).toBeGreaterThan(5); expect(b.bearing).toBeLessThanOrEqual(40);
+    expect(followCam({ ...q, heading: null, prev: b }).bearing).toBe(b.bearing);
+    expect(followCam({ ...q, metresPerSecond: 30, heading: 0, prev: null }).zoom).toBeLessThan(a.zoom);
+    expect(followCam({ ...q, metresPerSecond: 1, onFoot: true, heading: 0, prev: null }).zoom).toBeGreaterThan(a.zoom);
+    expect(stillCam([LON, LAT])).toEqual({ center: [LON, LAT], zoom: 13.6, bearing: 0, pitch: 60 });
   });
 });

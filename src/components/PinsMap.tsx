@@ -6,8 +6,8 @@ import { Pressable, View } from 'react-native';
 import { PLACE_KINDS } from '../core/places';
 import { Pin } from '../core/pins';
 import { usePins } from '../services/pins';
-import { usePoster } from '../services/posterMap';
-import { MAP_STYLES, radius, useTheme } from '../theme';
+import { useMapStyle } from '../services/mapStyle';
+import { radius, useTheme } from '../theme';
 import { T } from './ui';
 
 /**
@@ -16,7 +16,8 @@ import { T } from './ui';
  */
 export function PinsMap({ pins, width }: { pins: Pin[]; width: number }) {
   const t = useTheme();
-  const s = usePins(), poster = usePoster();
+  const s = usePins();
+  const { mapStyle, onDidFailLoadingMap } = useMapStyle();
   const [sel, setSel] = useState<Pin | null>(null);
   const fc = useMemo((): GeoJSON.FeatureCollection => ({
     type: 'FeatureCollection',
@@ -31,7 +32,7 @@ export function PinsMap({ pins, width }: { pins: Pin[]; width: number }) {
   if (!pins.length) return null;
   return (
     <View style={{ width, height: Math.round(width * 1.05), borderRadius: radius.lg, overflow: 'hidden', backgroundColor: t.cardAlt }} accessibilityLabel={`Map of your ${pins.length} pins`}>
-      <Map style={{ flex: 1 }} mapStyle={poster ? poster.mapStyle : t.dark ? MAP_STYLES.dark : MAP_STYLES.light} logo={false} attribution attributionPosition={{ bottom: 6, left: 6 }} scaleBar={false} compass={false}
+      <Map style={{ flex: 1 }} mapStyle={mapStyle} onDidFailLoadingMap={onDidFailLoadingMap} logo={false} attribution attributionPosition={{ bottom: 6, left: 6 }} scaleBar={false} compass={false}
         onPress={() => setSel(null)}>
         <Camera initialViewState={{ bounds, padding: { top: 40, bottom: 40, left: 40, right: 40 } }} />
         <MapSource id="rlt-pins" data={fc} cluster clusterRadius={36} clusterMaxZoom={11} hitbox={{ top: 12, bottom: 12, left: 12, right: 12 }}
@@ -43,7 +44,7 @@ export function PinsMap({ pins, width }: { pins: Pin[]; width: number }) {
           <Layer id="rlt-pins-cluster" type="circle" filter={['has', 'point_count'] as any}
             paint={{ 'circle-color': t.primary, 'circle-radius': ['step', ['get', 'point_count'], 15, 10, 19, 30, 24] as any, 'circle-stroke-color': '#fff', 'circle-stroke-width': 2 }} />
           <Layer id="rlt-pins-count" type="symbol" filter={['has', 'point_count'] as any}
-            layout={{ 'text-field': ['get', 'point_count_abbreviated'] as any, 'text-size': 13, 'text-font': ['Noto Sans Bold'] }} paint={{ 'text-color': '#fff' }} />
+            layout={{ 'text-field': ['get', 'point_count_abbreviated'] as any, 'text-size': 13, 'text-font': ['Noto Sans Bold'] }} paint={{ 'text-color': t.primaryText }} />
           <Layer id="rlt-pins-dot" type="circle" filter={['!', ['has', 'point_count']] as any}
             paint={{ 'circle-color': ['get', 'color'] as any, 'circle-radius': 8, 'circle-stroke-color': '#fff', 'circle-stroke-width': 2.5 }} />
         </MapSource>

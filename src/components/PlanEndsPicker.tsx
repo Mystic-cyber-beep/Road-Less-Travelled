@@ -5,6 +5,7 @@ import { LonLat, haversine } from '../core/geo';
 import { fmtBudget, fmtDuration, legEstimate } from '../core/outings';
 import { usePlaceSearch } from '../hooks/usePlaceSearch';
 import { Place as Found } from '../services/geocode';
+import { whereIs } from '../services/placeSearch';
 import { PlanEnd, PlanEnds } from '../services/outings';
 import { mapState } from '../state/mapState';
 import { fmtKm, radius, useTheme } from '../theme';
@@ -98,7 +99,7 @@ export function EndSheet({ which, near, onClose, onPick, title, subtitle, extra 
             {mapPoint ? option('map', 'The middle of the map', `${mapPoint[1].toFixed(3)}, ${mapPoint[0].toFixed(3)}`, () => onPick({ lonlat: mapPoint, name: 'Map point', kind: 'map' })) : null}
           </>
         ) : null}
-        {s.found.list.slice(0, 8).map((r) => option('location', r.name, [r.detail, r.distance != null ? `${fmtKm(r.distance)} away` : null].filter(Boolean).join(' · '), () => { if (!s.justChanged()) onPick({ lonlat: r.lonlat, name: r.name, kind: 'place' }); }, r.id))}
+        {s.found.list.slice(0, 8).map((r) => option(r.saved ? 'bookmark' : 'location', r.name, whereIs(r, r.distance != null ? `${fmtKm(r.distance)} away` : null), () => { if (!s.justChanged()) onPick({ lonlat: r.lonlat, name: r.name, kind: 'place' }); }, r.id))}
       </ScrollView>
       <T variant="small" color={t.muted}>{which === 'spot' ? '' : 'Your start and finish stay on your phone. '}Searching sends what you type, and roughly where to look first (to about 11 km), to the map search service.</T>
       </View>

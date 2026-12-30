@@ -17,8 +17,10 @@ import { SHOW } from '../../config/release';
 import { NAV_NAME, NavApp } from '../../core/navApps';
 import { phone, setNavApp, useNavPref } from '../../services/navigation';
 import { useApp } from '../../state/store';
-import { EMOJI_NAMES, PALETTES, PROFILE_EMOJI, ROAD_COLORS, colorName, themeFor, useTheme } from '../../theme';
+import { PALETTES, ROAD_COLORS, colorName, themeFor, useTheme } from '../../theme';
 import { useTabClearance } from '../../components/tabBar';
+import { DayNight, MapChips } from '../../components/PosterPicker';
+
 
 export default function Profile() {
   const t = useTheme();
@@ -33,7 +35,6 @@ export default function Profile() {
   const navApp = useNavPref().drive ?? null;
   const [name, setName] = useState(me.name);
   const wanderer = useWanderer();
-  const [pickEmoji, setPickEmoji] = useState(false);
   const [steps, setSteps] = useState(false);
   useEffect(() => { stepsEnabled().then(setSteps).catch(() => {}); }, []);
 
@@ -43,33 +44,25 @@ export default function Profile() {
       <ScreenHeader eyebrow="Profile" title={me.name || 'You'} subtitle="Your colours, family, backup and privacy" seed={29} />
       <View style={{ padding: 16 }}>
       <Pressable onPress={() => router.push('/wanderer')} accessibilityRole="button" accessibilityLabel="Wanderer: plan adventures, see more"
-        style={({ pressed }) => [{ backgroundColor: '#1F3B2E', borderRadius: 20, padding: 16, flexDirection: 'row', alignItems: 'center', gap: 14, overflow: 'hidden', marginBottom: 16 }, pressed && { opacity: 0.85 }]}>
+        style={({ pressed }) => [{ backgroundColor: t.header, borderWidth: t.dark ? 1 : 0, borderColor: t.border, borderRadius: 20, padding: 16, flexDirection: 'row', alignItems: 'center', gap: 14, overflow: 'hidden', marginBottom: 16 }, pressed && { opacity: 0.85 }]}>
         <Patch motif="compass" palette="gold" shape="hex" size={56} />
         <View style={{ flex: 1 }}>
-          <T style={{ color: '#F2C46D', fontSize: 11, fontWeight: '800', letterSpacing: 1.4 }}>{wanderer ? 'WANDERER IS ON' : 'WANDERER'}</T>
-          <T style={{ color: '#fff', fontFamily: 'Barlow_700Bold', fontSize: 19 }}>Plan adventures, see more</T>
-          <T style={{ color: '#ffffffcc', fontSize: 13 }}>Adventure Planner, insights and recaps</T>
+          <T style={{ color: t.headerMuted, fontSize: 11, fontWeight: '800', letterSpacing: 1.4 }}>{wanderer ? 'WANDERER IS ON' : 'WANDERER'}</T>
+          <T style={{ color: t.headerText, fontFamily: 'Barlow_700Bold', fontSize: 19 }}>Plan adventures, see more</T>
+          <T style={{ color: t.headerMuted, fontSize: 13 }}>Adventure Planner, insights and recaps</T>
         </View>
-        <Ionicons name="chevron-forward" size={22} color="#fff" />
+        <Ionicons name="chevron-forward" size={22} color={t.headerText} />
       </Pressable>
       <Card style={{ gap: 16 }}>
         <Row>
-          <Pressable onPress={() => setPickEmoji(!pickEmoji)} accessibilityRole="button" accessibilityLabel="Change icon">
-            <Avatar emoji={me.emoji} color={me.color} size={64} />
+          <Pressable onPress={() => router.push('/picture')} accessibilityRole="button" accessibilityLabel="Change your picture">
+            <Avatar mine color={me.color} size={72} />
+            <View style={{ position: 'absolute', right: -2, bottom: -2, width: 26, height: 26, borderRadius: 13, backgroundColor: t.cta, borderWidth: 2, borderColor: t.card, alignItems: 'center', justifyContent: 'center' }}><Ionicons name="pencil" size={12} color={t.ctaText} /></View>
           </Pressable>
           <View style={{ flex: 1 }}>
             <Input value={name} onChangeText={setName} onEndEditing={() => name.trim() && saveMe({ name: name.trim() })} placeholder="Your name" maxLength={30} />
           </View>
         </Row>
-        {pickEmoji ? (
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-            {PROFILE_EMOJI.map((e) => (
-              <Pressable key={e} onPress={() => { saveMe({ emoji: e }); setPickEmoji(false); }} accessibilityRole="radio" accessibilityState={{ selected: me.emoji === e }} accessibilityLabel={EMOJI_NAMES[e]} style={{ width: 44, height: 44, borderRadius: 12, backgroundColor: me.emoji === e ? t.primary + '33' : t.cardAlt, alignItems: 'center', justifyContent: 'center' }}>
-                <Text style={{ fontSize: 22 }}>{e}</Text>
-              </Pressable>
-            ))}
-          </View>
-        ) : null}
         <T variant="label">Your road colour</T>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
           {ROAD_COLORS.map((c) => (
@@ -158,8 +151,16 @@ export default function Profile() {
           </View>
           <Divider />
           <View style={{ paddingVertical: 12, gap: 8 }}>
+            {SHOW.posterMaps ? <><T style={{ fontWeight: '600' }}>Map</T><MapChips /></> : <>
+              <T style={{ fontWeight: '600' }}>Day or night map</T>
+              <T variant="small">Automatic matches the app. Day is the brightest, even with a dark app.</T>
+              <DayNight />
+            </>}
+          </View>
+          <Divider />
+          <View style={{ paddingVertical: 12, gap: 8 }}>
             <T style={{ fontWeight: '600' }}>Colours</T>
-            <T variant="small">Forest is the original. Maps, road colours and photos stay the same.</T>
+            <T variant="small">{SHOW.posterMaps ? 'Forest is the original. Road colours and photos stay the same.' : 'Forest is the original. Maps, road colours and photos stay the same.'}</T>
             <Row gap={8} style={{ flexWrap: 'wrap' }}>
               {PALETTES.map((p) => {
                 const pv = themeFor(p.id, t.dark);

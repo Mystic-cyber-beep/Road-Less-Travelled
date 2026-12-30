@@ -1,16 +1,25 @@
 import { PURPOSE_COLOR_CHOICES } from '../purpose';
-import { ROAD_COLORS } from '../../theme';
-import { FIRST_NAME, FIRST_PLACE, FIRST_ROAD, LOOKS, TILES, contrast, grounds, posterStyle, roadColor, roadExpression } from '../posterMap';
-import { POSTER_MAPS } from '../../config/release';
+import { PALETTES, ROAD_COLORS } from '../../theme';
+import { FIRST_NAME, FIRST_PLACE, FIRST_ROAD, LOOKS, TILES, lookFor, contrast, grounds, posterStyle, roadColor, roadExpression } from '../posterMap';
 import { asChoice, posterFor } from '../../services/posterMap';
 
 const styleOf = (id: any) => JSON.parse(posterStyle(id)) as { sources: any; glyphs: string; layers: any[] };
 
 describe('the poster maps', () => {
-  it('are three, Red Earth first, and that is the one shown until another is picked', () => {
+  it('are three, and match the app: bold colours have their own, the rest get Red Earth by day and After dark at night', () => {
     expect(LOOKS.map((l) => l.id)).toEqual(['red', 'gulf', 'dark']);
-    expect([asChoice(null), asChoice('nonsense'), asChoice('gulf'), asChoice('plain')]).toEqual(['red', 'red', 'gulf', 'plain']);
-    expect(POSTER_MAPS).toBe(false);
+    for (const dark of [false, true]) expect(['earth', 'gulf', 'afterdark'].map((c) => lookFor(null, 'auto', c, dark))).toEqual(['red', 'gulf', 'dark']);
+    for (const c of PALETTES.map((p) => p.id).filter((x) => !['earth', 'gulf', 'afterdark'].includes(x))) expect([lookFor(null, 'auto', c, false), lookFor(null, 'auto', c, true)]).toEqual(['red', 'dark']);
+  });
+
+  it('never overrule a choice: a look, the everyday map, or a Day or Night map picked before there were posters', () => {
+    for (const c of ['forest', 'earth', 'afterdark']) for (const dark of [false, true]) {
+      expect(lookFor('gulf', 'night', c, dark)).toBe('gulf');
+      expect(lookFor('plain', 'auto', c, dark)).toBeNull();
+      expect([lookFor(null, 'day', c, dark), lookFor(null, 'night', c, dark)]).toEqual([null, null]);
+      expect(lookFor('auto', 'day', c, dark)).toBe(lookFor(null, 'auto', c, dark)); // picked since: that wins
+    }
+    expect([asChoice(null), asChoice('nonsense'), asChoice('gulf'), asChoice('plain'), asChoice('auto')]).toEqual([null, null, 'gulf', 'plain', 'auto']);
   });
 
   for (const l of LOOKS) describe(l.name, () => {

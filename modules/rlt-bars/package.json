@@ -1,0 +1,7 @@
+{
+  "name": "rlt-bars",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Android's own buttons at the bottom of the screen: dark or light to suit the app's theme, with no veil over them.",
+  "main": "index.ts"
+}

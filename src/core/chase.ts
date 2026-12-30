@@ -90,6 +90,18 @@ export function chaseCam(p: ChasePath, o: number, speed: Speed, width: number, p
   return { center: placeAt(p, runAt(p, o)), zoom, bearing: prev ? easeBearing(prev.bearing, way, ms, p.onFoot) : way ?? 0, pitch: PITCH };
 }
 /**
+ * The same camera for somebody moving right now (directions), one position at a time. `heading` null (standing
+ * still, or not known) keeps looking the way it was. Glide to it: easeTo({ ...cam, duration: ms + 60, easing: 'linear' }).
+ */
+export function followCam(q: { at: LonLat; heading: number | null; metresPerSecond: number; onFoot: boolean; width: number; prev: Cam | null; ms: number; zoom?: number }): Cam {
+  // where the road will be some seconds from now stays in view: closer when slow, further out at speed
+  const want = q.zoom ?? Math.max(q.onFoot ? 17 : 14.5, Math.min(q.onFoot ? 18.4 : 17.2, zoomFor((Math.max(q.onFoot ? 1 : 6, q.metresPerSecond) * 12) / (q.width * 0.9), q.at[1])));
+  const zoom = q.prev ? q.prev.zoom + (want - q.prev.zoom) * (1 - Math.exp(-q.ms / 2500)) : want;
+  return { center: q.at, zoom, bearing: q.prev ? easeBearing(q.prev.bearing, q.heading, q.ms, q.onFoot) : q.heading ?? 0, pitch: PITCH };
+}
+/** One still, leaning look at a place, for a poster picture of it. */
+export const stillCam = (center: LonLat, more: { zoom?: number; bearing?: number } = {}): Cam => ({ center, zoom: more.zoom ?? 13.6, bearing: more.bearing ?? 0, pitch: PITCH });
+/**
  * Where a place falls on the screen, from the middle of the map, right and down in points. The map's own
  * sum for a leaning camera (it stands one and a half map-heights back), so a walker can be moved smoothly
  * by the phone itself while the map keeps still.

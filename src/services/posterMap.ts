@@ -1,33 +1,35 @@
 import { useSyncExternalStore } from 'react';
-import { POSTER_MAPS } from '../config/release';
-import { LOOKS, Look, LookId, lookOf, posterStyle, roadExpression } from '../core/posterMap';
+import { SHOW } from '../config/release';
+import { LOOKS, Look, LookId, MapChoice, lookFor, lookOf, posterStyle, roadExpression } from '../core/posterMap';
 import { kvGet, kvSet } from '../data/db';
-import { ROAD_COLORS } from '../theme';
+import { useApp } from '../state/store';
+import { ROAD_COLORS, useTheme } from '../theme';
+import type { MapInk } from './mapStyle';
 
 /**
- * Which poster map is showing. Only in a build with the switch on (config/release.ts); everywhere else
- * this always answers "none" and every map stays as it was. The choice is kept on this phone only.
+ * Which poster map is showing (services/mapStyle.ts hands it to every map). Test builds only for now
+ * (SHOW.posterMaps); elsewhere this always answers "none". The choice is kept on this phone only.
  */
-export type PosterChoice = LookId | 'plain';
 const KEY = 'map:poster';
-/** Nothing chosen yet, or something this version doesn't know: Red Earth. */
-export const asChoice = (v: unknown): PosterChoice => (v === 'plain' || LOOKS.some((l) => l.id === v) ? (v as PosterChoice) : LOOKS[0].id);
-let cur: PosterChoice = asChoice(null), loaded = false;
+/** Null: nothing picked yet, or something this version doesn't know. */
+export const asChoice = (v: unknown): MapChoice | null => (v === 'plain' || v === 'auto' || LOOKS.some((l) => l.id === v) ? (v as MapChoice) : null);
+let cur: MapChoice | null = null, loaded = false;
 const subs = new Set<() => void>(), tell = () => subs.forEach((f) => f());
 export async function loadPoster() {
-  if (loaded || !POSTER_MAPS) return;
+  if (loaded || !SHOW.posterMaps) return;
   loaded = true;
   try { cur = asChoice(await kvGet<unknown>(KEY, null)); tell(); } catch { loaded = false; }
 }
-export async function setPoster(v: PosterChoice) { loaded = true; cur = v; tell(); await kvSet(KEY, v); }
+export async function setPoster(v: MapChoice) { loaded = true; cur = v; tell(); await kvSet(KEY, v); }
 const sub = (f: () => void) => { subs.add(f); return () => { subs.delete(f); }; };
-export function usePosterChoice(): PosterChoice { loadPoster(); return useSyncExternalStore(sub, () => cur, () => cur); }
-
-export interface Poster {
-  look: Look; mapStyle: string;
-  /** the app's own lines and words on this map (the same names the everyday map's colours use) */
-  ink: { night: boolean; casing: string; land: string; halo: string; edge: string; label: string; quiet: string; road: any; toExplore: string };
+const usePicked = () => { loadPoster(); return useSyncExternalStore(sub, () => cur, () => cur); };
+/** What the picker shows as chosen. */
+export function useMapChoice(): MapChoice {
+  const picked = usePicked(), pref = useApp((s) => s.mapPref);
+  return picked ?? (pref === 'auto' ? 'auto' : 'plain');
 }
+
+export interface Poster { look: Look; mapStyle: string; ink: MapInk }
 const made = new Map<LookId, Poster>();
 export function posterFor(id: LookId): Poster {
   let p = made.get(id);
@@ -40,6 +42,7 @@ export function posterFor(id: LookId): Poster {
 }
 /** The poster map to draw, or null for the everyday one. */
 export function usePoster(): Poster | null {
-  const c = usePosterChoice();
-  return !POSTER_MAPS || c === 'plain' ? null : posterFor(c);
+  const picked = usePicked(), pref = useApp((s) => s.mapPref), colours = useApp((s) => s.palette), dark = useTheme().dark;
+  const id = SHOW.posterMaps ? lookFor(picked, pref, colours, dark) : null;
+  return id && posterFor(id);
 }

@@ -41,7 +41,8 @@ async function load(): Promise<C.CommunityState> {
       if (b.filled) { s = b.state; await kvSet(KEY, s); }
     } catch {}
     state = s;
-    setTimeout(() => { backfillOnline().catch(() => {}); }, 4000);
+    const later = setTimeout(() => { backfillOnline().catch(() => {}); }, 4000);
+    (later as any)?.unref?.(); // tests need not wait for it
   }
   return state;
 }

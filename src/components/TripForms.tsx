@@ -5,20 +5,20 @@ import { Chip, Input, Row, T } from './ui';
 import { useTheme } from '../theme';
 
 /** Which place's clock these times are read by. */
-export function ZonePick({ tz, onChange, label = 'Times are in' }: { tz: string; onChange: (z: string) => void; label?: string }) {
+export function ZonePick({ tz, onChange, label = 'Times are in', big }: { big?: boolean; tz: string; onChange: (z: string) => void; label?: string }) {
   const [open, setOpen] = useState(false), [typed, setTyped] = useState('');
   const pick = (z: string) => { onChange(z); setOpen(false); setTyped(''); };
   return (
     <View style={{ gap: 8 }}>
       <T variant="label">{label}</T>
       <Row style={{ flexWrap: 'wrap' }} gap={8}>
-        <Chip label={zoneLabel(tz, Date.now())} icon="time-outline" selected onPress={() => setOpen((x) => !x)} />
-        {open ? null : <Chip label="Change" onPress={() => setOpen(true)} />}
+        <Chip label={zoneLabel(tz, Date.now())} icon="time-outline" selected big={big} onPress={() => setOpen((x) => !x)} />
+        {open ? null : <Chip label="Change" big={big} onPress={() => setOpen(true)} />}
       </Row>
       {open ? (
         <View style={{ gap: 8 }}>
           <Row style={{ flexWrap: 'wrap' }} gap={6}>
-            {[...new Set([phoneZone(), ...COMMON_ZONES])].filter((z) => z !== tz && isZone(z)).map((z) => <Chip key={z} label={z.split('/').pop()!.replace(/_/g, ' ')} onPress={() => pick(z)} />)}
+            {[...new Set([phoneZone(), ...COMMON_ZONES])].filter((z) => z !== tz && isZone(z)).map((z) => <Chip key={z} big={big} label={z.split('/').pop()!.replace(/_/g, ' ')} onPress={() => pick(z)} />)}
           </Row>
           <Input label="Another (area and city)" value={typed} onChangeText={(v) => { setTyped(v); if (v.includes('/') && isZone(v.trim())) pick(v.trim()); }} placeholder="e.g. Europe/Zagreb" autoCapitalize="none" autoCorrect={false} />
         </View>

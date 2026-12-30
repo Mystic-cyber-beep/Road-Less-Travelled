@@ -48,6 +48,18 @@ export const LOOKS: readonly Look[] = [
     travel: { driving: '#FFC24A', passenger: '#6FD3FF', walking: '#8DF5B4', cycling: '#D9B3FF', flying: '#F1F6EA' }, travelEdge: '#04120F',
   },
 ];
+/** What a person picked: a look, the everyday map, or "match my colours". */
+export type MapChoice = LookId | 'plain' | 'auto';
+const FOR_COLOURS: Record<string, LookId> = { earth: 'red', gulf: 'gulf', afterdark: 'dark' };
+/**
+ * Which poster map to show; null is the everyday one. What somebody picked always wins, and so does a Day or
+ * Night map chosen before there were posters. Otherwise it matches the app's colours: the three bold ones have
+ * a map of their own, the rest get Red Earth by day and After dark at night.
+ */
+export function lookFor(picked: MapChoice | null, dayOrNight: 'auto' | 'day' | 'night', colours: string, appDark: boolean): LookId | null {
+  const c = picked ?? (dayOrNight === 'auto' ? 'auto' : 'plain');
+  return c === 'plain' ? null : c !== 'auto' ? c : FOR_COLOURS[colours] ?? (appDark ? 'dark' : 'red');
+}
 export const lookOf = (id: LookId): Look => LOOKS.find((l) => l.id === id) ?? LOOKS[0];
 
 // ───────────────────────── colour sums (the same ones the tests use)

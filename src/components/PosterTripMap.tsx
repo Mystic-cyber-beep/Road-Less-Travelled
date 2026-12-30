@@ -8,6 +8,7 @@ import { LonLat, haversine, simplify } from '../core/geo';
 import { FIRST_NAME, FIRST_PLACE, FIRST_ROAD, mix } from '../core/posterMap';
 import { Item, Mode, Play, Speed, Timeline, advance, followZoom, frameAt, splitAtDateLine, travelOf, viewOf } from '../core/tripStory';
 import { STEPS } from '../data/markerArt';
+import { useMapStyle } from '../services/mapStyle';
 import type { Poster } from '../services/posterMap';
 import { fmtShort } from '../theme';
 import { MapSource } from './MapSource';
@@ -40,7 +41,7 @@ interface Props {
  * last stretch of line is redrawn. A gap or a flight has no camera to follow and is shown flat, as before.
  */
 export const PosterTripMap = memo(function PosterTripMap(p: Props) {
-  const { look } = p.poster, { width, height } = useWindowDimensions();
+  const { look } = p.poster, { mapStyle } = useMapStyle(), { width, height } = useWindowDimensions();
   const cam = useRef<CameraRef>(null), at = useRef<Cam | null>(null), was = useRef({ pos: -1, index: -1, speed: p.speed, still: p.still, follow: p.follow });
   const box = { width, height: Math.max(160, height - p.sky - p.bottom) };
   const tight = box.height < 340; // a small phone, or large text: the caption never covers whoever is travelling
@@ -115,7 +116,7 @@ export const PosterTripMap = memo(function PosterTripMap(p: Props) {
         <View style={{ position: 'absolute', right: '13%', bottom: -20, width: 70, height: 70, borderRadius: 35, backgroundColor: look.sun }} />
       </LinearGradient>
       <View style={{ position: 'absolute', top: p.sky, left: 0, right: 0, bottom: p.bottom, overflow: 'hidden' }}>
-        <Map style={{ flex: 1 }} mapStyle={p.poster.mapStyle} logo={false} attribution attributionPosition={{ bottom: p.under + 6, left: 8 }} compass={false} scaleBar={false} touchRotate={false} touchPitch={false}
+        <Map style={{ flex: 1 }} mapStyle={mapStyle} logo={false} attribution attributionPosition={{ bottom: p.under + 6, left: 8 }} compass={false} scaleBar={false} touchRotate={false} touchPitch={false}
           onPress={p.onTap} onRegionWillChange={(e) => { if (e.nativeEvent.userInteraction) p.onTouched(); }}>
           <Camera ref={cam} initialViewState={start} />
           <Images images={STEP_PICS} />

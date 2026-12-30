@@ -26,6 +26,10 @@ export const SHOW = {
   testTools: !STORE,
   /** My Trips and the Trip Story player: test builds only until Kara approves it */
   trips: !STORE,
+  /** the work travel report (src/app/work-report): test builds only until it is proven on real drives and Kara approves it */
+  workReport: !STORE,
+  /** the poster maps and the chase view (core/posterMap.ts, core/chase.ts): test builds until the phone checks pass */
+  posterMaps: !STORE,
   /** features listed as "planned" */
   planned: !STORE,
 } as const;
@@ -37,9 +41,3 @@ export const SHOW = {
  */
 export const NAVIGATION = !STORE && process.env.EXPO_PUBLIC_NAVIGATION === '1';
 
-/**
- * The poster maps and the chase view (src/core/posterMap.ts, src/components/PosterTripMap.tsx): the look Kara
- * chose on 30 December. Only in a test build made with EXPO_PUBLIC_POSTER=1 until the full phone checks are
- * done; then the lead turns it on here. Off, every map is exactly as it was.
- */
-export const POSTER_MAPS = !STORE && process.env.EXPO_PUBLIC_POSTER === '1';
