@@ -67,8 +67,8 @@ describe('who decides whether it follows', () => {
 });
 test('the screen keeps to those rules, and shows the right photos the moment a trip is finished', () => {
   const src = (p: string): string => require('fs').readFileSync(require('path').join(__dirname, '../..', p), 'utf8'), s = src('app/(tabs)/index.tsx'), m = src('components/ExploreMap.tsx');
-  expect(s.match(/setFollowing\(/g)).toBeNull(); expect(s).toMatch(/follower\(setFollowing\)/); expect(s).toMatch(/follows\.trip\(recording\)/); // nothing goes round it
-  expect(s.match(/router\.push\('\/search'\)/g)).toHaveLength(1); expect(s).toMatch(/onTouched=\{follows\.touch\}/);
+  expect(s.match(/setFollowing\(/g)).toHaveLength(1); expect(s).toMatch(/follower\(\(on\) => \{ if \(on\) hold\.letGo\(\); setFollowing\(on\); \}\)/); expect(s).toMatch(/follows\.trip\(recording\)/); // nothing goes round it
+  expect(s.match(/router\.push\('\/search'\)/g)).toHaveLength(1); expect(s).toMatch(/onTouched=\{\(\) => \{ hold\.letGo\(\); follows\.touch\(\); \}\}/);
   expect(s).toMatch(/if \(!recording && viewRef\.current\) setSeen\(/);
   expect(m).toMatch(/if \(e\.nativeEvent\.userInteraction\) p\.onTouched\?\.\(\)/);
 });
@@ -97,5 +97,5 @@ test('no movement of the app’s own ends the following by accident: each one ei
   expect(m).toMatch(/tracks\.current = false; setTracking\(false\);/); // put aside before the movement, so its "stopped" isn't taken for a hand
   expect(m).toMatch(/if \(standUp\.current && !p\.follow\)/);
   expect(m).toMatch(/if \(props\.cluster\) \{\s*p\.onFollowChange\?\.\(false\);/);
-  expect(s).toMatch(/setFollow\(false\);\s*mapRef\.current\?\.fitTo\(plan\.explore/); expect(s).toMatch(/if \(c\) \{ setFollow\(false\); mapRef/); expect(s).toMatch(/if \(!openingRef\.current && !following\.current\) mapRef/);
+  expect(s).toMatch(/setFollow\(false\);\s*go\.fitTo\(plan\.explore/); expect(s).toMatch(/if \(c\) \{ setFollow\(false\); go\./); expect(s).toMatch(/if \(!openingRef\.current && !following\.current\) itself\./); expect(s).toMatch(/!hold\.shown\(\) \|\| following\.current\) return;/);
 });

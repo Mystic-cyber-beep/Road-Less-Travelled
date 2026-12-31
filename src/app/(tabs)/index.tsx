@@ -33,13 +33,14 @@ import { suitability } from '../../core/quality';
 import { isRecommendable } from '../../services/recommend';
 import { router, useFocusEffect, useNavigation } from 'expo-router';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, BackHandler, Image, Modal, Pressable, ScrollView, StyleProp, View, ViewStyle, useWindowDimensions } from 'react-native';
+import { ActivityIndicator, Alert, AppState, BackHandler, Image, Modal, Pressable, ScrollView, StyleProp, View, ViewStyle, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ExploreMap, ExploreMapHandle, MapPin } from '../../components/ExploreMap';
 import { BrandLockup, BrandMark, useStatusBar } from '../../components/brand';
 import { BigRow, BigTitle, Button, Chip, IconButton, OnHeader, Row, SquareButton, T, holdsButtons, rowWords } from '../../components/ui';
 import { Suggestion } from '../../core/explore';
 import { LonLat, haversine } from '../../core/geo';
+import { MapFocus, longAway, mapHold, mapSpace, movers, ownCard, spotBounds } from '../../core/mapSpot';
 import { PLACE_KINDS, Place, PlaceKind, genericName, isSuggestable, kindsLabel, placeLabel, placeNotes } from '../../core/places';
 import { newRoadWords } from '../../core/newRoad';
 import { LifeSummary, lifeSummary, periodRange } from '../../core/lifeMapped';
@@ -54,14 +55,14 @@ import { listDiscoveries, Discovery } from '../../services/discoveries';
 import { RoadInfo, explorationRoute, getHere, noLocationReason, roadInfoAt, surpriseMe } from '../../services/exploreActions';
 import { prefetchAround } from '../../services/roadPrefetch';
 import { StartPanel } from '../../components/StartPanel';
-import { StartChoice, chooseStart, openStart } from '../../services/startTrip';
+import { StartChoice, chooseStart, openStart, putAwayStart } from '../../services/startTrip';
 import { TRACING, answers, timed, touchWait, trace } from '../../services/trace';
 import { newRoadM } from '../../services/stats';
 import { afterFinish } from '../../services/afterFinish';
 import { discardJourney, finishJourney, keepRecording, pauseJourney, resumeJourney, startJourney } from '../../services/tracking';
 import { familyDiscoveries } from '../../services/sync';
 import { mapState } from '../../state/mapState';
-import { directionsTo, savePlaceForLater } from '../../services/placeActions';
+import { directionsTo, savePlaceForLater, showPlaceOnMap } from '../../services/placeActions';
 import { openDirections } from '../../services/navigation';
 import { useMapStyle } from '../../services/mapStyle';
 import { DOTS_FROM } from '../../components/ExploreMap';
@@ -85,7 +86,7 @@ type Panel =
   | { kind: 'destination' }
   | { kind: 'route'; plan: ExplorationPlan; from: LonLat }
   | { kind: 'road'; info: RoadInfo }
-  | { kind: 'place'; place: Place };
+  | { kind: 'place'; place: Place; /** asked for on the map: a low card, so the map is what is seen */ brief?: boolean };
 
 export default function ExploreScreen() {
   const t = usePanelTheme();
@@ -105,11 +106,15 @@ export default function ExploreScreen() {
   const focus = useApp((s) => s.focus);
   const version = useApp((s) => s.dataVersion);
   const [panel, setPanel] = useState<Panel>({ kind: 'none' });
+  // what somebody pressed "on the map" for. Nothing moves the map away from it by itself until they touch the map or ask for something else (core/mapSpot.ts)
+  const [spot, setSpot] = useState<MapFocus | null>(null), [hold] = useState(mapHold);
+  // every movement of the map goes through one of these: `go` when somebody asked for it, `itself` when nobody did
+  const [{ go, itself }] = useState(() => movers(() => mapRef.current, hold));
   // Road loading never blocks the screen: it shows as a small strip with Cancel, and Start
   // drive, the map and the tabs all keep working meanwhile.
   const [loading, setLoading] = useState<{ what: 'surprise' | 'route'; message: string } | null>(null);
   const opId = useRef(0);
-  const [follow, setFollowing] = useState(false), [follows] = useState(() => follower(setFollowing)), setFollow = follows.set; // services/followMe.ts
+  const [follow, setFollowing] = useState(false), [follows] = useState(() => follower((on) => { if (on) hold.letGo(); setFollowing(on); })), setFollow = follows.set; // services/followMe.ts
   const [discoveries, setDiscoveries] = useState<Discovery[]>([]);
   const [famDisc, setFamDisc] = useState<any[]>([]);
   // Wander: no destination, unfamiliar roads stand out, places worth a stop appear nearby.
@@ -125,16 +130,21 @@ export default function ExploreScreen() {
   const rangeMap = useRangeMap();
   // fit the chosen day or period once its routes have loaded
   const fittedFor = useRef<string>('');
+  // choosing one is asking for something else than the place being shown, the same one again too
+  useEffect(() => {
+    if (rangeMap.range.kind === 'range') hold.letGo();
+    fittedFor.current = '';
+  }, [rangeMap.range]);
   useEffect(() => {
     const r = rangeMap.range;
     if (r.kind !== 'range' || !rangeMap.map?.bounds.length) return;
     const key = `${r.start}-${r.end}`;
     if (fittedFor.current === key) return;
     fittedFor.current = key;
+    if (hold.shown()) return; // a place was pressed while the day was still loading
     setFollow(false);
-    mapRef.current?.fitTo(rangeMap.map.bounds, { top: insets.top + 190, bottom: 220, left: 40, right: 40 });
+    itself.fitTo(rangeMap.map.bounds, { top: insets.top + 190, bottom: 220, left: 40, right: 40 });
   }, [rangeMap.map, rangeMap.range]);
-  useEffect(() => { if (rangeMap.range.kind === 'all') fittedFor.current = ''; }, [rangeMap.range]);
   const [cardSmall, setCardSmall] = useState(false);
   const [showPlaces, setShowPlaces] = useState(true);
   const [places, setPlaces] = useState<Place[]>([]);
@@ -169,13 +179,13 @@ export default function ExploreScreen() {
   const seeEveryone = () => {
     setFollow(false);
     const { track } = store.get().live, own = track.length ? track[track.length - 1] : here;
-    mapRef.current?.fitTo([...group, ...(own ? [own] : [])], { top: insets.top + 175, bottom: Math.min(bottomH.current + clear + 34, height * 0.62), left: 56, right: 84 });
+    go.fitTo([...group, ...(own ? [own] : [])], { top: insets.top + 175, bottom: Math.min(bottomH.current + clear + 34, height * 0.62), left: 56, right: 84 });
   };
   const everyone = useApp((s) => s.mapEveryone), everyoneDone = useRef(0);
   useEffect(() => {
     if (everyone === everyoneDone.current || !group.length) return;
     everyoneDone.current = everyone;
-    const timer = setTimeout(() => seeRef.current(), 700); // once the card below has settled
+    const timer = setTimeout(() => { if (!hold.shown()) seeRef.current(); }, 700); // once the card below has settled
     return () => clearTimeout(timer);
   }, [everyone, !group.length]);
   // while someone is on the map the card makes room; it goes back to how you keep it afterwards
@@ -185,20 +195,19 @@ export default function ExploreScreen() {
   const atHome = home && !recording && !driverLocked, hasSky = !!poster && height >= 560 /* sideways there is no room for one */;
   const opening = atHome && hasSky, showHome = atHome && (!hasSky || bigPhoto);
   const left = useRef<{ center: LonLat; zoom: number } | null>(null), jobs = useRef(false); // where the working map was, when it has something on it to go back to
-  const goHome = useCallback(() => { if (jobs.current) left.current = { center: mapState.center, zoom: mapState.zoom }; setBigPhoto(false); setLayersOpen(false); setHome(true); }, []);
+  const goHome = useCallback(() => { hold.letGo(); if (jobs.current) left.current = { center: mapState.center, zoom: mapState.zoom }; setBigPhoto(false); setLayersOpen(false); setHome(true); }, []);
   const toMap = (back = true) => {
     const at = left.current; left.current = null;
     setBigPhoto(false); setHome(false);
-    if (back && at) setTimeout(() => mapRef.current?.flyTo(at.center, at.zoom), 60);
+    if (back && at) setTimeout(() => itself.flyTo(at.center, at.zoom), 60);
   };
   // leaving for the map: a destination from search, a journey "On the map", or recording
   useEffect(() => { if (destination) setHome(false); }, [destination]);
-  useEffect(() => { if (focus) setHome(false); }, [focus]);
   const mapRequest = useApp((s) => s.mapRequest);
   useEffect(() => { if (mapRequest) setHome(false); }, [mapRequest]);
   useEffect(() => { if (rangeMap.range.kind === 'range') setHome(false); }, [rangeMap.range]);
   useEffect(() => { if (everyone) setHome(false); }, [everyone]);
-  jobs.current = !!destination || panel.kind !== 'none' || wander || rangeMap.range.kind === 'range';
+  jobs.current = !!destination || !!spot || panel.kind !== 'none' || wander || rangeMap.range.kind === 'range';
   // the Home tab always means Home, from the map or from any other tab (the map keeps its place
   // underneath, and Open map returns to it); while recording it shows the live map. Android back on the map goes Home before leaving the app
   useEffect(() => navigation.addListener('tabPress' as any, () => { if (!store.get().recording) goHome(); }), [navigation, goHome]);
@@ -262,7 +271,7 @@ export default function ExploreScreen() {
   useEffect(() => {
     // first visit with no saved view and no drives yet: start near you, not on a world map
     if (mapState.zoom < 3) {
-      getHere({ ask: false }).then((p) => { if (p && mapState.zoom < 3) { setHere(p); if (!openingRef.current && !following.current) mapRef.current?.flyTo(p, 12.5); } }).catch(() => {});
+      getHere({ ask: false }).then((p) => { if (p && mapState.zoom < 3) { setHere(p); if (!openingRef.current && !following.current) itself.flyTo(p, 12.5); } }).catch(() => {});
     }
     kvGet('explore:wander', false).then(setWander).catch(() => {});
     kvGet('explore:cardSmall', false).then(setCardSmall).catch(() => {});
@@ -306,6 +315,7 @@ export default function ExploreScreen() {
   }, []);
 
   const toggleWander = async () => {
+    const asked = hold.spot();
     Haptics.selectionAsync().catch(() => {});
     const on = !wander;
     setWander(on);
@@ -315,13 +325,14 @@ export default function ExploreScreen() {
       if (!showPlaces) { setShowPlaces(true); kvSet('explore:places', true).catch(() => {}); }
       // junction-level zoom around you, where unfamiliar roads are easiest to spot
       const p = await getHere();
+      if (p && asked !== hold.spot()) { setHere(p); return; } // they asked to see a place meanwhile
       if (p) {
         setHere(p);
-        if (!recording) { setFollow(false); mapRef.current?.flyTo(p, 13.5); }
+        if (!recording) { setFollow(false); go.flyTo(p, 13.5); }
       } else if ((viewRef.current?.zoom ?? 0) < 11) {
         // no location: wander around the area on screen instead, close enough to see roads
         const c = mapState.zoom > 4 ? mapState.center : null;
-        if (c) { setFollow(false); mapRef.current?.flyTo(c, 13.5); }
+        if (c) { setFollow(false); go.flyTo(c, 13.5); }
         else toast('Location isn’t available: zoom in on an area to wander there', 'compass');
       }
     }
@@ -355,21 +366,62 @@ export default function ExploreScreen() {
 
   useEffect(() => {
     if (destination) {
+      hold.show(null); setSpot(null);
       setPanel({ kind: 'destination' });
       setFollow(false);
       // a town, region or country is shown whole; a street or landmark up close
       const b = destination.bbox, wide = b && b[2] > b[0] && b[2] - b[0] < 180 && Math.max(b[2] - b[0], b[3] - b[1]) > 0.05;
-      setTimeout(() => (wide ? mapRef.current?.fitTo([[b[0], b[1]], [b[2], b[3]]], { top: insets.top + 150, bottom: 260, left: 40, right: 40 }) : mapRef.current?.flyTo(destination.lonlat, 14)), 300);
+      setTimeout(() => (wide ? itself.fitTo([[b[0], b[1]], [b[2], b[3]]], { top: insets.top + 150, bottom: 260, left: 40, right: 40 }) : itself.flyTo(destination.lonlat, 14)), 300);
       if (!store.get().showUnexplored) savePrefs({ showUnexplored: true });
     }
   }, [destination]);
 
   useEffect(() => {
-    if (focus) {
-      setFollow(false);
-      setTimeout(() => mapRef.current?.flyTo(focus.lonlat, focus.zoom ?? 15), 300);
-    }
+    if (!focus) { hold.show(null); setSpot(null); if (spot && panel.kind === 'place' && ownCard(spot, panel.place)) setPanel({ kind: 'none' }); return; } // put away, or somebody else uses the app now
+    // whatever was going on makes way: Home, the layers, a sheet, the start choices, roads being looked for. A trip being recorded goes on, and Wander stays on
+    left.current = null; setHome(false); setBigPhoto(false); setLayersOpen(false); setRangeOpen(false); setMoreOpen(false); setAbout(null); setPerson(null); putAwayStart(); cancelLoading();
+    setFollow(false);
+    // a day's trips and an area are framed by their own pages; a place, a board or a person is held where it was put
+    const pinned = focus.spots.length > 0;
+    hold.show(pinned ? focus : null); setSpot(pinned || focus.title ? focus : null);
+    if (focus.place) setPanel({ kind: 'place', place: focus.place, brief: true }); else setPanel({ kind: 'none' });
+    if (!pinned) { const soon = setTimeout(() => go.flyTo(focus.lonlat, focus.zoom ?? 15), 300); return () => clearTimeout(soon); }
+    const soon = setTimeout(() => frameSpot.current(), 350); // once its card is there to be measured
+    return () => clearTimeout(soon);
   }, [focus]);
+  // into the part of the map the search bar and the card leave free; again if the card turns out taller, or the map wasn't listening yet
+  const frameSpot = useRef((_pace?: number) => {});
+  frameSpot.current = (pace) => {
+    const f = hold.spot(); if (!f || !hold.shown() || following.current) return; // a trip the map follows has it now
+    const e = mapSpace({ width, height, top: insets.top + 74 + (wander || f.title ? 60 : 0) + 88, bottom: bottom + panelH + (noFollow ? 24 : 70) }); // room for the round button too, when it's there
+    mapRef.current?.frame(spotBounds(f.spots.map((s) => s.lonlat), f.zoom ?? 15, { w: width - e.left - e.right, h: height - e.top - e.bottom }), e, pace);
+  };
+  const noFollow = panel.kind === 'place' && !driverLocked; // a driver's card isn't shown, so the button back to where they are stays
+  const framedFor = useRef('');
+  useEffect(() => {
+    if (!spot || !hold.shown()) return;
+    const k = `${spot.at}`; if (framedFor.current !== k) { framedFor.current = k; return; } // the first time is above
+    const soon = setTimeout(() => frameSpot.current(400), 250); return () => clearTimeout(soon);
+  }, [spot, panelH, width, height, !!recording]);
+  // no card of its own (a board, an area): the map's card makes itself small while it is shown
+  const bareSpot = !!spot && !spot.place;
+  useEffect(() => { if (bareSpot) { setCardSmall(true); return () => { kvGet('explore:cardSmall', false).then(setCardSmall, () => {}); }; } }, [bareSpot]);
+  // another card is something else asked for. And the pin of a place that has its own card goes when that is closed
+  useEffect(() => {
+    if (!spot) return;
+    const own = panel.kind === 'place' && ownCard(spot, panel.place);
+    if (!own && (spot.place || panel.kind !== 'none')) hold.letGo();
+    if (!own && spot.place) store.set({ focus: null });
+  }, [panel, spot]);
+  useEffect(() => {
+    let left: number | null = null;
+    const sub = AppState.addEventListener('change', (s) => {
+      if (s !== 'active') { left ??= Date.now(); return; }
+      if (left != null && longAway(left, Date.now()) && store.get().focus) store.set({ focus: null });
+      left = null;
+    });
+    return () => sub.remove();
+  }, []);
 
   const standingPins = stems.flatMap((s) => (s.pin ? [s.pin] : [])).join();
   const pins: MapPin[] = useMemo(() => {
@@ -407,7 +459,7 @@ export default function ExploreScreen() {
       }
       setFollow(false);
       setPanel({ kind: 'surprise', s });
-      mapRef.current?.fitTo(s.lines.flat().concat([s.target]));
+      go.fitTo(s.lines.flat().concat([s.target]));
     } catch (e: any) {
       if (!current()) return;
       setLoading(null);
@@ -429,7 +481,7 @@ export default function ExploreScreen() {
     }
     setPanel({ kind: 'route', plan, from });
     setFollow(false);
-    mapRef.current?.fitTo(plan.explore.coords.concat(plan.fastest.coords));
+    go.fitTo(plan.explore.coords.concat(plan.fastest.coords));
   };
 
   const search = () => { follows.touch(); router.push('/search'); };
@@ -474,11 +526,13 @@ export default function ExploreScreen() {
   };
 
   const finish = async () => {
+    hold.letGo(); // it is this trip they want to see now
     const line = store.get().live.track, walk = recording?.activity === 'walk';
     const id = await finishJourney(); // throws only if it couldn't be saved: the card says so
+    store.set({ focus: null }); // its card and pin make way for the trip
     setFollow(false);
     // the way they went lights up as soon as it has been worked out, and behind it the map is on it too
-    if (id && afterFinish(id, { line, walk })) { router.push(`/lit/${id}`); mapRef.current?.fitTo(line, { top: insets.top + 130, bottom: 320, left: 50, right: 50 }); }
+    if (id && afterFinish(id, { line, walk })) { router.push(`/lit/${id}`); go.fitTo(line, { top: insets.top + 130, bottom: 320, left: 50, right: 50 }); }
   };
 
   const viewChips = [
@@ -529,11 +583,14 @@ export default function ExploreScreen() {
         track={recording ? 'live' : null}
         showExplored={opening || rangeMap.range.kind === 'all'}
         world={!zoomedOutFar || opening ? null : wide && worldData ? { ...worldData, features: offRoads(worldData.features.filter((f) => f.properties?.kind === 'pins'), cellsHeld.current ?? [], seen!.zoom) } /* photos stand for places here; regions are for further out */ : worldData}
-        onWorldPress={(b) => { setFollow(false); mapRef.current?.fitTo([[b[0], b[1]], [b[2], b[3]]], { top: insets.top + 150, bottom: 220, left: 40, right: 40 }); }}
+        onWorldPress={(b) => { setFollow(false); go.fitTo([[b[0], b[1]], [b[2], b[3]]], { top: insets.top + 150, bottom: 220, left: 40, right: 40 }); }}
         rangeLines={!opening && rangeMap.range.kind === 'range' ? rangeMap.map?.fc ?? null : null}
         follow={follow}
         onFollowChange={onFollowChange}
-        onTouched={follows.touch}
+        onTouched={() => { hold.letGo(); follows.touch(); }}
+        spots={opening ? undefined : spot?.spots}
+        onSpot={(s) => { if (driverLocked) return; placeTapAt.current = Date.now(); if (s.place) setPanel({ kind: 'place', place: s.place, brief: true }); }}
+        onReady={() => frameSpot.current(0)}
         onPress={onMapPress}
         onLongPress={onLongPress}
         wander={wander && !opening}
@@ -587,6 +644,12 @@ export default function ExploreScreen() {
               <Ionicons name="compass" size={20} color="#1B1206" /><T cap={1.4} color="#1B1206" style={{ fontWeight: '700' }}>Wandering</T><Ionicons name="close" size={20} color="#1B1206" />
             </Pressable>
           ) : null}
+          {/* a board, an area or a spot of your own has no card: its name is here, and one press puts its pins away */}
+          {spot?.title && !opening && !layersOpen && panel.kind !== 'place' ? (
+            <Pressable testID="map-shown" onPress={() => store.set({ focus: null })} accessibilityRole="button" accessibilityLabel={`${spot.title}, on the map. Put it away`} style={{ alignSelf: 'flex-start', maxWidth: '100%', minHeight: 48, borderRadius: 14, backgroundColor: t.card, flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 14 }}>
+              <Ionicons name="pin" size={20} color={t.text} /><T cap={1.4} numberOfLines={1} style={{ fontWeight: '700', flexShrink: 1 }}>{spot.title}</T><Ionicons name="close" size={20} color={t.text} />
+            </Pressable>
+          ) : null}
           {rangeMap.range.kind === 'range' && !wander && !opening ? <MapRangeSummary range={rangeMap.range} map={rangeMap.map} loading={rangeMap.loading} onChange={() => setRangeOpen(true)} /> : null}
           {layersOpen ? (
             <ScrollView style={{ backgroundColor: t.card, borderRadius: 22, flexGrow: 0, maxHeight: height - insets.top - bottom - (recording ? 330 : 96) }} contentContainerStyle={{ padding: 18, gap: 12 }}>
@@ -637,12 +700,12 @@ export default function ExploreScreen() {
       ) : null}
 
       {/* Bottom area (not rendered under Home: on Android its shadowed cards would sit above Home and take its touches) */}
-      {!showHome && !(layersOpen && !driverLocked && !recording) ? <View style={{ position: 'absolute', left: 0, right: 0, bottom, gap: 10 }} pointerEvents="box-none" onLayout={(e) => { const h = e.nativeEvent.layout.height - (opening ? 0 : group.length ? 116 : 58); bottomH.current = h; setPanelH(Math.max(0, Math.round(h))); }}>
+      {!showHome && !(layersOpen && !driverLocked && !recording) ? <View style={{ position: 'absolute', left: 0, right: 0, bottom, gap: 10 }} pointerEvents="box-none" onLayout={(e) => { const h = e.nativeEvent.layout.height - (opening ? 0 : (group.length ? 116 : 58) - (noFollow ? 48 : 0)); bottomH.current = h; setPanelH(Math.max(0, Math.round(h))); }}>
         {opening ? null : <View style={{ alignSelf: 'flex-end', gap: 10, marginRight: 12 }}>
           {group.length ? (
             <IconButton icon="people" label="See everyone" color={t.primary} onPress={seeEveryone} />
           ) : null}
-          {panel.kind === 'place' ? null : <IconButton
+          {noFollow ? null : <IconButton
             testID="map-follow"
             icon={follow ? 'navigate' : 'navigate-outline'}
             label="Follow my location"
@@ -703,7 +766,7 @@ export default function ExploreScreen() {
       {/* the place in Home's photo, read without leaving Home */}
       <Sheet visible={!!about} onClose={() => setAbout(null)} title={about ? placeLabel(about) : ''} subtitle={about ? `${kindsLabel(about)}${here ? `, ${fmtKm(haversine(here, about.lonlat))} away` : ''}` : undefined}>
         {about ? <View style={{ paddingHorizontal: 20, gap: 14, flexShrink: 1 }}><PlaceAbout p={about} style={{ flexShrink: 1 }} onLeave={() => setAbout(null)}
-          onMap={() => { const p = about; setAbout(null); toMap(false); onPlacePress(p); setTimeout(() => mapRef.current?.flyTo(p.lonlat, 14), 250); }} /></View> : null}
+          onMap={() => showPlaceOnMap(about)} /></View> : null}
       </Sheet>
       <MoreSheet visible={moreOpen} onClose={() => setMoreOpen(false)} featured={nearby[0] ?? null} showDistance={!!here} km={myKm} week={week} wander={wander}
         autoLabel={autoTrackLabel(autoTrack)} autoOn={isAutoActive(autoTrack)} autoReady={autoReady} surpriseLoading={loading?.what === 'surprise'}
@@ -779,7 +842,7 @@ function PanelView({ panel: asked, setPanel, destination, wander, onSurprise, on
       const p = panel.place;
       const k = PLACE_KINDS[p.kind];
       return (
-        <View style={box}>
+        <View testID={`card-${p.id}`} style={box}>
           {/* never taller than the room between the search bar and the buttons below: with large text it scrolls, so its name and Close stay on screen */}
           <Row style={{ justifyContent: 'space-between', alignItems: 'flex-start' }}>
             <View style={{ flex: 1 }}>
@@ -788,7 +851,12 @@ function PanelView({ panel: asked, setPanel, destination, wander, onSurprise, on
             </View>
             {close}
           </Row>
-          <PlaceAbout p={p} style={{ maxHeight: Math.max(130, winHeight - insets.top - clear - (fontScale > 1.3 ? 310 : 270)), flexGrow: 0 }} />
+          {panel.brief ? (
+            <Row style={{ marginTop: 4 }}>
+              <Button title="More about it" kind="secondary" style={{ flex: 1, paddingHorizontal: 10 }} onPress={() => setPanel({ kind: 'place', place: p })} />
+              {isShut(p) ? null : <Button title="Take me there" kind="cta" icon={fontScale > 1.3 ? undefined : 'navigate'} style={{ flex: 1.2, paddingHorizontal: 10 }} onPress={() => directionsTo(p)} />}
+            </Row>
+          ) : <PlaceAbout p={p} style={{ maxHeight: Math.max(130, winHeight - insets.top - clear - (fontScale > 1.3 ? 310 : 270)), flexGrow: 0 }} />}
         </View>
       );
     }

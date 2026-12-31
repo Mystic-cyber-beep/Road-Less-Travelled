@@ -34,7 +34,7 @@ import { ThemedDays } from '../../components/ThemedDays';
 import { scenicPlaces } from '../../services/outings';
 import { Discovery, categoryOf, listDiscoveries } from '../../services/discoveries';
 import { getHere } from '../../services/exploreActions';
-import { directionsTo, showPlaceOnMap, openLiveMap } from '../../services/placeActions';
+import { directionsTo, showOnMap, showPlaceOnMap, openLiveMap } from '../../services/placeActions';
 import { LetsGoButton } from '../../components/LetsGoButton';
 import { PinButton, Sheet } from '../../components/PinButton';
 import { placesNear } from '../../services/places';
@@ -296,7 +296,7 @@ function DiscoveryCard({ d }: { d: Discovery }) {
         </View>
       </Pressable>
       <Pressable accessibilityRole="button" accessibilityLabel={`Show ${d.title} on the map`}
-        onPress={() => { store.set({ focus: { lonlat: [d.lon, d.lat], zoom: 15, at: Date.now() } }); router.dismissTo('/'); }}
+        onPress={() => showOnMap({ title: d.title, spots: [{ id: d.id, name: d.title, lonlat: [d.lon, d.lat] }] })}
         style={{ width: 48, height: 48, alignItems: 'center', justifyContent: 'center' }}>
         <Ionicons name="map-outline" size={24} color={t.primary} />
       </Pressable>

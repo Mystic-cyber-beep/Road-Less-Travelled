@@ -32,6 +32,8 @@ export function startShown() {
   trace('start-shown', { ms, waited });
   if (ms > 700) note('start-slow', { ms, d: 'showing the choices' });
 }
+/** Something else was asked for: the choices go away if nothing has been chosen. A trip that is starting goes on starting. */
+export function putAwayStart() { if (state.open && !state.choice) closeStart(); }
 /** Back out. Before the trip is saved this stops it starting; a trip already recording is never touched. */
 export function closeStart() { attempt++; set(CLOSED); }
 

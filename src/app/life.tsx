@@ -1,3 +1,4 @@
+import { setMapRange } from '../services/mapRange';
 import { newRoadM } from '../services/stats';
 import { ALL_TIME, periodMapRange } from '../core/mapRange';
 import { openLiveMap } from '../services/placeActions';
@@ -125,12 +126,12 @@ function LifeMapped() {
 
       {period !== 'all' ? (
         <Button title={`Show ${periodMapRange(period, offset).kind === 'range' ? (periodMapRange(period, offset) as any).label.replace(/^This /, 'this ').replace(/^Today$/, 'today') : 'it'} on the map`} icon="calendar" kind="cta" onPress={() => {
-          store.set({ mapRange: periodMapRange(period, offset), viewMode: { kind: 'purpose', show: [...PURPOSE_KEYS] } });
+          setMapRange(periodMapRange(period, offset)); store.set({ viewMode: { kind: 'purpose', show: [...PURPOSE_KEYS] } });
           openLiveMap();
         }} />
       ) : null}
       <Button title="See all your roads by purpose on the map" icon="map" kind="secondary" onPress={() => {
-        store.set({ mapRange: ALL_TIME, viewMode: { kind: 'purpose', show: [...PURPOSE_KEYS] } });
+        setMapRange(ALL_TIME); store.set({ viewMode: { kind: 'purpose', show: [...PURPOSE_KEYS] } });
         openLiveMap();
       }} />
       <T variant="small" style={{ fontSize: 12 }}>

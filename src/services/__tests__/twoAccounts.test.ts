@@ -54,6 +54,12 @@ d('two accounts on one phone', () => {
   const of = (p: P, uid: string) => ids(p, 'SELECT piece_id AS id FROM explored WHERE user_id = ? ORDER BY piece_id', uid);
   const sent = async (uid: string) => (await fake.pool.query('select piece_id from public.explored_pieces where user_id = $1 order by 1', [uid])).rows.map((r) => r.piece_id);
   const up = async (p: P, k: string) => { await p.cloud.signUp(mail(k), pass); return p.store.get().me.id; };
+  test('a place left showing on the map isn’t there for the next account, nor after “Delete everything”', async () => {
+    const p = await phone(), focus = { lonlat: [138.6, -34.9] as [number, number], at: 1, spots: [{ id: 'x', name: 'Made-up spot', lonlat: [138.6, -34.9] as [number, number] }], place: null, title: 'Made-up spot' }, on = () => p.store.get().focus;
+    await up(p, 'z1'); p.store.set({ focus }); await p.cloud.signOut(); expect(on()).toBeNull();
+    p.store.set({ focus }); await up(p, 'z2'); expect(on()).toBeNull();
+    p.store.set({ focus }); await p.exp.deleteEverything(); expect(on()).toBeNull();
+  });
   const into = async (p: P, k: string) => { await p.cloud.signOut(); await p.cloud.signIn(mail(k), pass); };
   /** somebody with a phone of their own, in a family of theirs; gives the code to join it */
   const relative = async (k: string, r: string[]) => { const p = await phone(), id = await up(p, k); await drive(p, r); await p.sync.fullSync(); await p.cloud.createFamily('Family'); return { id, code: p.store.get().cloud.inviteCode! }; };

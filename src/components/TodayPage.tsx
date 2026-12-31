@@ -1,3 +1,4 @@
+import { setMapRange } from '../services/mapRange';
 import { Ionicons } from '@expo/vector-icons';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -227,7 +228,7 @@ export function TodayPage() {
             </View>
           ) : order.length === 1 && order[0].journey ? <Link icon="map-outline" title="See the journey" onPress={() => router.push(`/journey/${order[0].journey!.id}`)} /> : null}
 
-          {rows?.length ? <Link icon="expand" title="Open on the live map" onPress={() => { store.set({ mapRange: period === 'all' ? ALL_TIME : periodMapRange(period, offset, now), viewMode: { kind: 'purpose', show: [...PURPOSE_KEYS].filter((k) => work || k !== 'work') } }); openLiveMap(); }} /> : null}
+          {rows?.length ? <Link icon="expand" title="Open on the live map" onPress={() => { setMapRange(period === 'all' ? ALL_TIME : periodMapRange(period, offset, now)); store.set({ viewMode: { kind: 'purpose', show: [...PURPOSE_KEYS].filter((k) => work || k !== 'work') } }); openLiveMap(); }} /> : null}
           <T variant="small" style={{ marginTop: 4 }}>
             {here.length && !isDay ? `Bright lines are ${period === 'all' ? 'everywhere you’ve recorded' : `this ${period}`}.${period === 'all' ? '' : ' Faint lines came before.'}${g?.fresh?.length ? ' The glow is road that was new to you.' : ''} ` : ''}
             Only what the phone recorded, and only for you. Map © OpenStreetMap contributors, OpenMapTiles, OpenFreeMap.

@@ -8,9 +8,8 @@ import { PLACE_KINDS, isSuggestable } from '../core/places';
 import { asPlace, catalogueIn } from '../services/catalogue';
 import { recommendOnly } from '../services/recommend';
 import { savePlanEnds } from '../services/outings';
-import { showPlaceOnMap } from '../services/placeActions';
+import { showOnMap, showPlaceOnMap } from '../services/placeActions';
 import { openPinPicker } from '../services/pins';
-import { store } from '../state/store';
 import { radius, useTheme } from '../theme';
 import { Button, Row, T, holdsButtons, rowWords } from './ui';
 import { EmptyCard } from './EmptyCard';
@@ -42,8 +41,9 @@ export function FeedPlaceEmpty({ scope, title, onWorldwide }: { scope: FeedScope
           }} />
         ) : null}
         {place ? <Button title="Show on the map" icon="location-outline" kind="secondary" size="sm" style={{ flexGrow: 1 }} onPress={() => {
-          store.set({ focus: { lonlat: place.lonlat, zoom: place.level === 'country' ? 5 : place.level === 'admin' ? 8 : 12, at: Date.now() }, mapRequest: Date.now() });
-          router.dismissTo('/');
+          // a country or a state is an area, not a spot: its name is said at the top, with no pin in the middle of it
+          const area = place.level === 'country' || place.level === 'admin';
+          showOnMap({ title: place.name, at: place.lonlat, zoom: place.level === 'country' ? 5 : area ? 8 : 12, spots: area ? [] : [{ id: 'area', name: place.name, lonlat: place.lonlat }] });
         }} /> : null}
         <Button title="Everywhere" icon="earth" kind="secondary" size="sm" style={{ flexGrow: 1 }} onPress={onWorldwide} />
       </Row>

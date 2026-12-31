@@ -18,7 +18,12 @@ appId: app.roadlesstravelled
 - takeScreenshot: ${SHOT}-3-opened
 - scrollUntilVisible: { element: 'Show it on the map', direction: DOWN, timeout: 30000 }
 - tapOn: { text: 'Show it on the map', retryTapIfNoChange: false }
-- extendedWaitUntil: { visible: { id: 'home-map' }, timeout: 60000 }
+# that place itself: its pin with its name on the map, and its card. (Home's own button isn't here: this is the map, not Home)
+# The card is that place's own, by its id; the pin stands on the open map, under the search bar and above that card.
+- extendedWaitUntil: { visible: { id: 'card-${PLACE}' }, timeout: 60000 }
+- extendedWaitUntil: { visible: { text: '${NAME}, on the map', below: 'Search a place or address', above: { id: 'card-${PLACE}' } }, timeout: 20000 }
+- assertVisible: 'More about it'
+- assertVisible: 'Take me there'
 - waitForAnimationToEnd: { timeout: 8000 }
 - takeScreenshot: ${SHOT}-4-map
 - runFlow: { file: pin-read.yaml, env: { WHEN: opened again, BOARDS: '1' } }

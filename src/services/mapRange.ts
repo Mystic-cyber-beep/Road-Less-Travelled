@@ -72,7 +72,7 @@ export function useRangeMap(): { range: MapRange; map: RangeMap | null; loading:
   const viewMode = useApp((s) => s.viewMode);
   const me = useApp((s) => s.me);
   const version = useApp((s) => s.dataVersion);
-  const [map, setMap] = useState<RangeMap | null>(null);
+  const [got, setMap] = useState<{ of: MapRange; map: RangeMap } | null>(null), map = got?.of === range ? got.map : null; // never the last day's roads under the next day's name
   const [loading, setLoading] = useState(false);
   const live = useApp((s) => (s.recording && range.kind === 'range' && Date.now() < range.end ? s.live.fixes : 0));
   useEffect(() => {
@@ -80,11 +80,12 @@ export function useRangeMap(): { range: MapRange; map: RangeMap | null; loading:
     let on = true;
     setLoading(true);
     loadRangeMap(range, { color: me.color, ...(viewMode.kind === 'purpose' ? { purposes: viewMode.show } : {}) })
-      .then((m) => on && setMap(m)).catch(() => on && setMap(null)).finally(() => on && setLoading(false));
+      .then((m) => on && setMap({ of: range, map: m })).catch(() => on && setMap(null)).finally(() => on && setLoading(false));
     return () => { on = false; };
     // an active recording today adds to the map every so often, not on every fix
   }, [range, viewMode, me.color, version, Math.floor(live / 20)]);
   return { range, map, loading };
 }
 
-export const setMapRange = (r: MapRange) => store.set({ mapRange: r });
+/** Choosing a day, week or month puts away whatever place the map was showing, with its card. */
+export const setMapRange = (r: MapRange) => store.set({ mapRange: r, ...(r.kind === 'range' ? { focus: null } : {}) });

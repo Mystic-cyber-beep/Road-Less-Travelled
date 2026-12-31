@@ -315,7 +315,7 @@ export async function deleteEverything() {
   pins.forgetPins(); // nor is any still held in memory
   forgetTrips(); // or the line of any trip
   (require('./profilePicture') as typeof import('./profilePicture')).forgetPicture();
-  store.set({ entitlement: null, wandererPreview: false, me: DEFAULT_ME, members: [], onboarded: false, recording: null });
+  store.set({ entitlement: null, wandererPreview: false, me: DEFAULT_ME, members: [], onboarded: false, recording: null, focus: null });
   bumpData();
   pins.refreshPins().catch(() => {}); // not waited for
 }
