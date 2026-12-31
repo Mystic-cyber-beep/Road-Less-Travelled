@@ -5,7 +5,8 @@ import { UNDER_NAMES } from '../services/mapStyle';
 import { DASH, DASHES, DASHES_EDGE, GLOW_BLUR, GLOW_WIDTH, GOLD, MIDDLE, SOLID, paintIn, painted, wayMiddle, wayWidth } from '../core/litMap';
 import { MapSource } from './MapSource';
 
-const cap = { 'line-cap': 'round', 'line-join': 'round' } as const, hidden = { ...cap, visibility: 'none' } as const;
+// 'visible' is said out loud: a phone keeps the last thing it was told, so a layer once hidden (in Wander, or on the everyday map) would never come back
+const cap = { 'line-cap': 'round', 'line-join': 'round', visibility: 'visible' } as const, hidden = { ...cap, visibility: 'none' } as const;
 /** Light from far off: each road's ends meet instead of lying over each other, which would show as beads along it. */
 const near = { ...cap, 'line-cap': ['step', ['zoom'], 'butt', 13, 'round'] as any } as const;
 const z = (...stops: any[]) => ['interpolate', ['linear'], ['zoom'], ...stops] as any;
