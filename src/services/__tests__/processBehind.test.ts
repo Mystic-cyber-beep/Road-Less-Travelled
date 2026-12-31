@@ -159,13 +159,11 @@ test('stopped anywhere in the colouring, none of it is left; done again it is ri
   }
 });
 
-/** A long, quick drive on a town's grid of streets, positions far apart: the most work for its length. */
+/** A long, quick drive on the made-up streets, positions far apart: the most work for its length. */
 async function quickTrip(n: number) {
-  const { squareWays, weekSquares, WEEK } = require('../../data/keenWeek') as typeof import('../../data/keenWeek'), id = `quick${++count}`, t0 = 1_800_000_000_000;
+  const { squareWays, weekSquares, seedWaitingDrive } = require('../../data/keenWeek') as typeof import('../../data/keenWeek'), id = `quick${++count}`;
   for (const [x, y] of weekSquares()) await db.runAsync('INSERT OR REPLACE INTO road_tiles (key, fetched_at, data) VALUES (?, ?, ?)', `${x}_${y}`, Date.now(), JSON.stringify(squareWays(x, y)));
-  await db.runAsync("INSERT INTO journeys (id, user_id, started_at, ended_at, status, updated_at) VALUES (?, ?, ?, ?, 'processing', 1)", id, store.get().me.id, t0, t0 + n * 4000);
-  let lat = WEEK.south + 0.01, lon = WEEK.west + 0.05, dir = 1;
-  for (let i = 0; i < n; i++) { lat += (dir * 100) / 110_900; if (lat > -34.82 || lat < WEEK.south + 0.01) { dir = -dir; lon += 0.004; } await db.runAsync('INSERT INTO points (journey_id, seg, t, lat, lon, acc, speed, heading) VALUES (?, 0, ?, ?, ?, 6, 25, ?)', id, t0 + i * 4000, lat, lon, dir > 0 ? 0 : 180); }
+  await seedWaitingDrive(db, store.get().me.id, id, n, 1_800_000_000_000);
   return id;
 }
 let count = 0;

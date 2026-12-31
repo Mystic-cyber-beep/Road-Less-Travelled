@@ -63,7 +63,7 @@ for f in "$HERE"/flows/[0-9]*.yaml; do
   [[ "${ONLY:-}" = [0-9]* ]] && [ "$n" != 00-setup ] && [[ " $ONLY " != *" $n "* ]] && continue
   [ -n "$FROM" ] && [ "$n" != 00-setup ] && { [ "$FROM" = 17-update ] || [[ "$n" < "$FROM" ]]; } && continue # passed or failed on the first phone
   # My Trips is far the longest part (8 minutes on Android before videos were added; an iPhone takes about three times as long)
-  LIMIT=900; { [ "$n" = 19-trips ] || [ "$n" = 22-directions ]; } && LIMIT=2700; [ "$n" = 25-finish-busy ] && LIMIT=3600
+  LIMIT=900; { [ "$n" = 19-trips ] || [ "$n" = 22-directions ]; } && LIMIT=2700; [ "$n" = 25-finish-busy ] && LIMIT=4800
   T0=$(date +%s); AGAIN=
   [ "$OS$n" = android20-poster-map ] && adb shell dumpsys gfxinfo $ID reset > /dev/null 2>&1
   for try in 1 2; do

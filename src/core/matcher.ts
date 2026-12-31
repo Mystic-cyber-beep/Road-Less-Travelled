@@ -212,7 +212,7 @@ function* reachFrom(net: RoadNetwork, c: Candidate, limit: number, enough: (d: n
   const done = new Set<string>();
   let n = 0;
   while (heap.size) {
-    if (++n % 32 === 0) yield;
+    if (n++ % 32 === 0) yield;
     const [d, node] = heap.pop()!;
     if (done.has(node)) continue;
     done.add(node);

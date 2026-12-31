@@ -133,11 +133,8 @@ async function awayThenFinish(waited: number) {
     const places = require('../places') as typeof import('../places'), { onDriveProgress } = require('../roadPrefetch') as typeof import('../roadPrefetch'), me = store.get().me.id;
     require('../../services/geocode').pace.ms = 20;
     await seedKeenWeek(db, me);
-    const drive = async (id: string, n: number, at: number) => { // 100 m between positions: the most work for its length
-      await db.runAsync("INSERT INTO journeys (id, user_id, started_at, ended_at, status, updated_at) VALUES (?, ?, ?, ?, 'processing', 1)", id, me, at, at + n * 4000);
-      let lat = WEEK.south + 0.01, lon = WEEK.west + 0.05, dir = 1;
-      for (let i = 0; i < n; i++) { lat += (dir * 100) / 110_900; if (lat > -34.82 || lat < WEEK.south + 0.01) { dir = -dir; lon += 0.004; } await db.runAsync('INSERT INTO points (journey_id, seg, t, lat, lon, acc, speed, heading) VALUES (?, 0, ?, ?, ?, 6, 25, ?)', id, at + i * 4000, lat, lon, dir > 0 ? 0 : 180); }
-    };
+    const { seedWaitingDrive, seedManyPlaces } = require('../../data/keenWeek') as typeof import('../../data/keenWeek'), drive = (id: string, n: number, at: number) => seedWaitingDrive(db, me, id, n, at);
+    await seedManyPlaces(db);
     await drive('small', 30, Date.now() - 9 * 3600_000); await P.processJourney('small', { quiet: true }); // everything is loaded, as on a phone that has been open
     for (const m of ['../widgets', '../autoTrack', '../live', '../challenges', '../placeReports', '../recommend', '../closures', '../steps', '../motion', '../placeGallery', '../../core/quality', '../diagnostics', '../incidents']) require(m);
     await drive('before', 1600, Date.now() - 6 * 3600_000);
