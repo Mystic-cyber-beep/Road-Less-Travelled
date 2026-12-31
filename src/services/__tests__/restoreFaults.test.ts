@@ -62,10 +62,10 @@ test('everything deleted by mistake, then restored: the waiting deletions no lon
   await run("INSERT INTO explored (user_id, piece_id, way_id, seq, lon1, lat1, lon2, lat2, len, first_at, last_at, first_journey) VALUES ('u-1', 'p1', 1, 0, 138.6, -34.9, 138.601, -34.9, 50, ?, ?, 'a')", T, T);
   const f = await file();
   await m.exp.deleteAllJourneys();
-  await run("INSERT INTO pending_deletes VALUES ('journey', 'someone-else')");
+  await run("INSERT INTO pending_deletes VALUES ('journey', 'someone-else', '|u-2|')"); await run("UPDATE pending_deletes SET owners = '|u-1|u-2|' WHERE id = 'p1'"); // the same road waits for another account too
   expect((await one('SELECT COUNT(*) AS n FROM pending_deletes')).n).toBe(3);
   await restore(f);
-  expect(await (await m.db.getDb()).getAllAsync('SELECT id FROM pending_deletes')).toEqual([{ id: 'someone-else' }]);
+  expect(await (await m.db.getDb()).getAllAsync('SELECT id, owners FROM pending_deletes ORDER BY id')).toEqual([{ id: 'p1', owners: '|u-2|' }, { id: 'someone-else', owners: '|u-2|' }]);
 });
 
 test('a file with some damaged rows restores the good ones and invents nothing', async () => {

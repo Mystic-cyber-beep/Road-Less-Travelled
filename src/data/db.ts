@@ -106,6 +106,13 @@ const MIGRATIONS: string[] = [
   `
   ALTER TABLE journeys ADD COLUMN own_to INTEGER;
   `,
+  // v9 (additive): whose each deletion still waiting for the backup is (data/waitingDeletes.ts). A photo's address says so;
+  // the others belong to the account this phone is used with. NULL, with none: held, never sent.
+  `
+  ALTER TABLE pending_deletes ADD COLUMN owners TEXT;
+  UPDATE pending_deletes SET owners = '|' || substr(id, 1, instr(id, '/') - 1) || '|' WHERE owners IS NULL AND kind = 'photo' AND instr(id, '/') > 1;
+  UPDATE pending_deletes SET owners = (SELECT '|' || NULLIF(CASE WHEN json_valid(v) THEN json_extract(v, '$.id') END, 'local') || '|' FROM kv WHERE k = 'me') WHERE owners IS NULL AND kind <> 'photo';
+  `,
 ];
 
 /**

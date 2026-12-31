@@ -13,6 +13,7 @@ import { goWords, shapeOf } from '../../services/feedShape';
 import { GalleryPhoto } from '../../services/placeGallery';
 import { Spot, publicSpot, sharedLine, useStamp, wideSpot } from '../../services/stamp';
 import { useApp } from '../../state/store';
+import { usePanelTheme } from '../nightPanels';
 import { fmtKm, useTheme } from '../../theme';
 import { Avatar } from '../Avatar';
 import { Actions, CardDo, Paper, placeOf, usePage } from '../FeedCard';
@@ -34,7 +35,7 @@ export function MapStrip({ s, w, h }: { s: Lead; w: number; h: number }) {
   return <SpotArt spot={spot} line={known} w={w} h={h} label={s.road ? `The road to ${s.name}` : `Map of ${s.name}`} />;
 }
 function SpotArt({ spot, line, w, h, label }: { spot: Spot | null; line?: LonLat[] | null; w: number; h: number; label: string }) {
-  const t = useTheme(), size = useMemo(() => ({ w: 720, h: Math.round((720 * h) / w) }), [w, h]), got = useStamp(spot, size), look = stampLook(useApp((s) => s.palette));
+  const t = usePanelTheme(), size = useMemo(() => ({ w: 720, h: Math.round((720 * h) / w) }), [w, h]), got = useStamp(spot, size), look = stampLook(useApp((s) => s.palette));
   return (
     <View accessible accessibilityRole="image" accessibilityLabel={label} style={{ width: w, height: h, overflow: 'hidden', backgroundColor: t.header }}>
       {got && spot ? <Svg width={w} height={h} viewBox={`0 0 ${size.w} ${size.h}`}><MapArt look={look} size={size} stamp={{ ...got, spot: line ?? spot.at, line: spot.show === 'line' }} /></Svg> : null}
@@ -47,10 +48,10 @@ export function BigMap({ s, w, h }: { s: Lead; w: number; h: number }) {
   const map = useFrameMap(f ?? { center: place.lonlat, zoom: 12.6 }, w, h, look);
   if (!line) return <View accessible accessibilityRole="image" accessibilityLabel={`Map of ${s.name}`}><SpotMap pin={asWall(place)} width={w} height={h} /></View>;
   if (!map || !f) return <MapStrip s={s} w={w} h={h} />;
-  return <View accessible accessibilityRole="image" accessibilityLabel={`The road to ${s.name}`} style={{ width: w, height: h, overflow: 'hidden' }}><Image source={{ uri: map }} style={{ width: w, height: h }} contentFit="cover" /><Ways lines={[line]} at={f.at} w={w} h={h} color={way.line} edge={way.edge} glow={look === 'dark'} wide={5.5} /></View>;
+  return <View accessible accessibilityRole="image" accessibilityLabel={`The road to ${s.name}`} style={{ width: w, height: h, overflow: 'hidden' }}><Image source={{ uri: map }} style={{ width: w, height: h }} contentFit="cover" /><Ways lines={[line]} at={f.at} w={w} h={h} color={way.line} edge={way.edge} glow={look !== 'gulf' && look !== 'red'} wide={5.5} /></View>;
 }
 /** By night a map is dark, whatever the app's colours, and the roads on it glow. */
-function useNightLook() { const own = useSpotLook(); return useTheme().dark ? 'dark' as const : own; }
+const useNightLook = useSpotLook;
 function Ways({ lines, at, w, h, color, edge, wide, glow }: { lines: LonLat[][]; at: (p: LonLat) => [number, number]; w: number; h: number; color: string; edge: string; wide: number; glow?: boolean }) {
   const drawn: [string, number, number][] = glow ? [[color, wide + 13, 0.14], [color, wide + 6, 0.26], [color, wide, 1], ['#FFF3CF', wide * 0.38, 1]] : [[edge, wide + 4, 1], [color, wide, 1]];
   const d = useMemo(() => lines.map((l) => l.map((p, i) => { const [x, y] = at(p); return `${i ? 'L' : 'M'}${x.toFixed(1)} ${y.toFixed(1)}`; }).join('')).join(''), [lines, at]);
@@ -68,7 +69,7 @@ export function SpotPrint({ pin, w, h }: { pin: Pin; w: number; h: number }) {
 }
 /** The app's one main button. When a place is closed, that is said there instead. */
 export function TakeMe({ name, m, at, from, shut, go, tight, quiet }: { /** one of a list: only the first of them is red */ quiet?: boolean; /** a little lower, to leave the room to the photo */ tight?: boolean; name: string; m: number | null; at?: LonLat; from?: LonLat | null; shut?: string | null; go: () => void }) {
-  const t = useTheme(), far = goWords(m, at, from);
+  const t = usePanelTheme(), far = goWords(m, at, from);
   if (shut) return <T cap={1.7} color={t.accentText} style={{ ...lead(17, 22), fontWeight: '800', paddingVertical: 14 }}>{shut}</T>;
   return <Button title="Take me there" icon="navigate" kind={quiet ? 'secondary' : 'cta'} size="lg" style={tight ? { minHeight: 50 } : undefined} onPress={go} label={`Take me there: ${name}${far ? `, ${far}` : ''}`} hint="Directions in your maps app" />;
 }
@@ -108,10 +109,10 @@ export function Why({ s, p, size = 27 }: { s: Lead; p: Paper; size?: number }) {
 }
 /** Everywhere your own trips have been, on the real map and seen by nobody else. */
 export function RoadsMap({ lines, w, h }: { lines: LonLat[][]; w: number; h: number }) {
-  const t = useTheme(), f = useMemo(() => frameOf(lines.flat(), w, h, 34), [lines, w, h]), look = useNightLook(), map = useFrameMap(f, w, h, look), way = WAY[look];
+  const t = usePanelTheme(), f = useMemo(() => frameOf(lines.flat(), w, h, 34), [lines, w, h]), look = useNightLook(), map = useFrameMap(f, w, h, look), way = WAY[look];
   return (
     <View accessible accessibilityRole="image" accessibilityLabel="A map of every road you have been on" style={{ width: w, height: h, overflow: 'hidden', backgroundColor: t.header }}>
-      {map ? <><Image source={{ uri: map }} style={{ width: w, height: h }} contentFit="cover" /><Ways lines={lines} at={f.at} w={w} h={h} color={way.line} edge={way.edge} glow={look === 'dark'} wide={look === 'dark' ? 3.5 : 4.5} /></> : null}
+      {map ? <><Image source={{ uri: map }} style={{ width: w, height: h }} contentFit="cover" /><Ways lines={lines} at={f.at} w={w} h={h} color={way.line} edge={way.edge} glow={look !== 'gulf' && look !== 'red'} wide={look !== 'gulf' && look !== 'red' ? 3.5 : 4.5} /></> : null}
     </View>
   );
 }
@@ -129,7 +130,7 @@ export function useFirstScreen(clear: number, guess: number, known = 0) {
 }
 /** A place, opened: the same order as on the road, with the map under it. The way there stays at the bottom. */
 export function OpenLead({ s, all, on, still, note, onClose, onOpen }: { s: Lead; all: Lead[]; on: CardDo; still: boolean; note?: ReactNode; onClose: () => void; onOpen: (s: Lead) => void }) {
-  const t = useTheme(), p = usePage(), { width, height } = useWindowDimensions(), w = Math.min(width, 640), pw = w - 32, insets = useSafeAreaInsets();
+  const t = usePanelTheme(), p = usePage(), { width, height } = useWindowDimensions(), w = Math.min(width, 640), pw = w - 32, insets = useSafeAreaInsets();
   const g = s.photos[0], place = placeOf(s), ph = Math.round(Math.min(height * 0.56, pw / Math.min(1.5, shapeOf(g)))), round = { borderRadius: 14, overflow: 'hidden' } as const;
   const near = useMemo(() => (place ? all.filter((x) => x.key !== s.key).map((x) => ({ x, d: haversine(place.lonlat, placeOf(x)!.lonlat) })).filter((x) => x.d < 60_000).sort((a, b) => a.d - b.d).slice(0, 3) : []), [s.key, all]);
   return (

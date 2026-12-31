@@ -3,7 +3,7 @@ import { View } from 'react-native';
 import Svg, { Circle, Path } from 'react-native-svg';
 import { LonLat, bearing, haversine } from '../core/geo';
 import { RoadNetwork } from '../core/roads';
-import { useTheme } from '../theme';
+import { usePanelTheme } from './nightPanels';
 
 /**
  * The streets around someone as a picture: thin for new to them, solid for theirs, and the loop to try as a thick line
@@ -12,7 +12,7 @@ import { useTheme } from '../theme';
 export function StreetPicture({ net, here, done, loop, spot, width, height, top = 0, label }: {
   net: RoadNetwork; here: LonLat; done: Set<string>; loop: LonLat[] | null; /** the street to try when there's no loop */ spot: LonLat | null; width: number; height: number; /** kept clear for the buttons above */ top?: number; label: string;
 }) {
-  const t = useTheme();
+  const t = usePanelTheme();
   const pic = useMemo(() => {
     const kx = Math.cos((here[1] * Math.PI) / 180), show = [here, ...(loop ?? []), ...(spot ? [spot] : [])];
     const xs = show.map((p) => (p[0] - here[0]) * kx), ys = show.map((p) => here[1] - p[1]);
@@ -45,9 +45,9 @@ export function StreetPicture({ net, here, done, loop, spot, width, height, top 
       <Svg width={width} height={height}>
         <Path d={pic.thin} stroke={t.headerText} strokeOpacity={0.3} strokeWidth={1.6} strokeLinecap="round" fill="none" />
         <Path d={pic.mine} stroke={t.headerText} strokeWidth={3.6} strokeLinecap="round" fill="none" />
-        {pic.line ? <><Path d={pic.line} stroke={t.header} strokeWidth={14} strokeLinejoin="round" strokeLinecap="round" fill="none" /><Path d={pic.line} stroke={t.cta} strokeWidth={8} strokeLinejoin="round" strokeLinecap="round" fill="none" /></> : null}
-        {pic.arrows.map((a, i) => <Path key={i} d="M0 -5.5L4.6 4L0 1.6L-4.6 4Z" fill={t.ctaText} transform={`translate(${a.x.toFixed(1)} ${a.y.toFixed(1)}) rotate(${a.r.toFixed(0)})`} />)}
-        {pic.spot && !pic.line ? <><Circle cx={pic.spot[0]} cy={pic.spot[1]} r={15} fill={t.cta} stroke={t.header} strokeWidth={3} /><Circle cx={pic.spot[0]} cy={pic.spot[1]} r={5} fill={t.ctaText} /></> : null}
+        {pic.line ? <><Path d={pic.line} stroke={t.header} strokeWidth={14} strokeLinejoin="round" strokeLinecap="round" fill="none" /><Path d={pic.line} stroke={t.onBand} strokeWidth={8} strokeLinejoin="round" strokeLinecap="round" fill="none" /></> : null}
+        {pic.arrows.map((a, i) => <Path key={i} d="M0 -5.5L4.6 4L0 1.6L-4.6 4Z" fill={t.onBandText} transform={`translate(${a.x.toFixed(1)} ${a.y.toFixed(1)}) rotate(${a.r.toFixed(0)})`} />)}
+        {pic.spot && !pic.line ? <><Circle cx={pic.spot[0]} cy={pic.spot[1]} r={15} fill={t.onBand} stroke={t.header} strokeWidth={3} /><Circle cx={pic.spot[0]} cy={pic.spot[1]} r={5} fill={t.onBandText} /></> : null}
         <Circle cx={pic.me[0]} cy={pic.me[1]} r={11} fill={t.header} stroke={t.headerText} strokeWidth={4} />
       </Svg>
     </View>

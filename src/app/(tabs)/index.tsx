@@ -57,7 +57,7 @@ import { StartPanel } from '../../components/StartPanel';
 import { StartChoice, chooseStart, openStart } from '../../services/startTrip';
 import { TRACING, answers, timed, touchWait, trace } from '../../services/trace';
 import { lightNow } from '../../services/tripLight';
-import { discardJourney, finishJourney, keepRecording, pauseJourney, resumeJourney, startJourney } from '../../services/tracking';
+import { discardJourney, finishJourney, finishedWithDrive, keepRecording, pauseJourney, resumeJourney, startJourney } from '../../services/tracking';
 import { familyDiscoveries } from '../../services/sync';
 import { mapState } from '../../state/mapState';
 import { directionsTo, savePlaceForLater } from '../../services/placeActions';
@@ -72,6 +72,7 @@ import { Stem } from '../../services/stems';
 import { store, toast, useApp } from '../../state/store';
 import { useTripShape } from '../../state/trip';
 import { followed, follower } from '../../services/followMe';
+import { usePanelTheme } from '../../components/nightPanels';
 import { WANDER_AMBER, fmtClock, fmtDate, fmtDuration, fmtKm, radius, useTheme } from '../../theme';
 import { usePanelBottom, useTabClearance } from '../../components/tabBar';
 import { readStopWatch } from '../../core/stopWatch';
@@ -86,7 +87,7 @@ type Panel =
   | { kind: 'place'; place: Place };
 
 export default function ExploreScreen() {
-  const t = useTheme();
+  const t = usePanelTheme();
   const clear = useTabClearance();
   const bottom = usePanelBottom();
   const insets = useSafeAreaInsets();
@@ -471,10 +472,13 @@ export default function ExploreScreen() {
     const line = store.get().live.track, walk = recording?.activity === 'walk';
     const id = await finishJourney(); // throws only if it couldn't be saved: the card says so
     setFollow(false);
+    const two = !!id && finishedWithDrive(id);
+    if (two) toast('Two trips saved: your drive to where you parked, and your walk from there.', 'checkmark-circle');
     // saved: the way they went lights up as soon as it has been worked out, and behind it the map is on it too
-    const lights = !!id && lightNow(id, line, walk);
+    // (a drive and a walk saved together are lit as one outing, once it is over: the line on the map is both of them)
+    const lights = !!id && !two && lightNow(id, line, walk);
     if (lights) { router.push(`/lit/${id}`); mapRef.current?.fitTo(line, { top: insets.top + 130, bottom: 320, left: 50, right: 50 }); }
-    if (id) processJourney(id, { told: lights }).catch(() => toast('Saved. Your roads will light up shortly.', 'time'));
+    if (id) processJourney(id, { told: lights, quiet: two }).catch(() => toast('Saved. Your roads will light up shortly.', 'time'));
   };
 
   const viewChips = [
@@ -718,7 +722,7 @@ let copies = 0; // how many of this screen exist: always one (walkthrough builds
 
 /** What a place is like: its photo, what to know before going, and the two things to do about it (keep it, go). */
 function PlaceAbout({ p, style, onMap, onLeave }: { p: Place; style: StyleProp<ViewStyle>; onMap?: () => void; /** close what this is shown in, before going somewhere else */ onLeave?: () => void }) {
-  const t = useTheme();
+  const t = usePanelTheme();
   const { width: winWidth, fontScale } = useWindowDimensions();
   const notes = placeNotes(p);
   return (
@@ -760,7 +764,7 @@ function PanelView({ panel: asked, setPanel, destination, wander, onSurprise, on
   onSurprise: (again: boolean) => void; onExploreRoute: () => void; routeLoading: boolean;
   here: LonLat | null; onSavePlace: (p: Place) => void;
 }) {
-  const t = useTheme();
+  const t = usePanelTheme();
   const { width: winWidth, height: winHeight, fontScale } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const clear = useTabClearance();
@@ -903,7 +907,7 @@ function MapPanel({ bare, wander, zoomedOut, km, small, nearby, showDistance, on
   wander: boolean; zoomedOut: boolean; km: number | null; small: boolean; nearby: (Place & { distance: number })[]; showDistance: boolean;
   onPlace: (p: Place) => void; onStart: () => void; onMore: () => void; onToggleSmall: () => void;
 }) {
-  const t = useTheme();
+  const t = usePanelTheme();
   const { width } = useWindowDimensions();
   const words = wander ? (zoomedOut ? 'Zoom in and they show up.' : 'You’ve never driven the amber ones. Pick any that look inviting.')
     : km == null ? 'Finding your roads…' : km > 0 ? `${fmtKm(km)} of roads are yours. Go light up more.` : 'Every road you take lights up here.';
@@ -957,7 +961,7 @@ function MoreSheet({ visible, onClose, featured, showDistance, km, week, wander,
   visible: boolean; onClose: () => void; featured: (Place & { distance: number }) | null; showDistance: boolean; km: number | null; week: LifeSummary | null; wander: boolean;
   autoLabel: string; autoOn: boolean; autoReady: boolean | null; surpriseLoading: boolean; onPlace: (p: Place) => void; onWander: () => void; onSurprise: () => void;
 }) {
-  const t = useTheme();
+  const t = usePanelTheme();
   const { width } = useWindowDimensions();
   const wanderer = useWanderer(); // the planner is part of Wanderer; without it, Discover has the free ways to find somewhere
   const go = (f: () => void) => () => { onClose(); f(); };
@@ -999,7 +1003,7 @@ function RecordingBar(p: BarProps) {
 function RecordingCard({ recording, distance, locked, lastFixAt, onPause, onResume, onFinish, onDiscard, onKeepGoing, onKeep, onNotDriving }: {
   recording: NonNullable<ReturnType<typeof store.get>['recording']>; distance: number; lastFixAt: number | null;
 } & BarProps) {
-  const t = useTheme(), autoWalks = useApp((s) => !!s.autoTrack.walks);
+  const t = usePanelTheme(), autoWalks = useApp((s) => !!s.autoTrack.walks), { fontScale } = useWindowDimensions();
   // the clock ticks here only, so the map and lists around it aren't redrawn every second
   const [now, setNow] = useState(Date.now());
   useEffect(() => {
@@ -1046,17 +1050,18 @@ function RecordingCard({ recording, distance, locked, lastFixAt, onPause, onResu
   }
   return (
     <View style={panelBox(t)}>
-      <Row style={{ justifyContent: 'space-between' }}>
-        <Row gap={10}>
+      {/* the distance is never broken in two: with large text or a long way it goes on a line of its own */}
+      <Row style={{ justifyContent: 'space-between', flexWrap: 'wrap' }}>
+        <Row gap={10} style={{ flexGrow: 1, flexShrink: 1, flexBasis: Math.round(180 * Math.min(fontScale, 1.5)) }}>
           <View style={{ width: 14, height: 14, borderRadius: 7, backgroundColor: paused ? t.muted : t.record }} />
-          <View>
+          <View style={{ flex: 1 }}>
             <T variant="h2">{unsure ? 'Parked? Still checking' : `${paused ? 'Paused' : 'Recording'} · ${fmtClock(Math.max(0, elapsed))}`}</T>
             <T variant="small">
               {[recording.auto ? 'Started by itself' : '', recording.activity === 'walk' ? 'Walking' : recording.role === 'driver' ? 'Driving' : 'Passenger', paused ? 'not recording' : gpsOk ? '' : lastFixAt ? 'can’t find you just now, still trying' : 'finding where you are…'].filter(Boolean).join(', ')}
             </T>
           </View>
         </Row>
-        {unsure ? null : <T variant="stat">{fmtKm(distance)}</T>}
+        {unsure ? null : <T variant="stat" cap={1.4} numberOfLines={1} style={{ flexShrink: 0 }}>{fmtKm(distance)}</T>}
       </Row>
       {unsure ? <T variant="small">If you’ve walked off, your drive ends where you parked{autoWalks ? ' and your walk is saved from there' : ''}. If you drive on, it carries on.</T> : null}
       {locked ? <T variant="small" center>Eyes on the road. The rest is here once you’ve parked.</T> : (

@@ -22,11 +22,12 @@ import { directionsTo, openLiveMap } from '../services/placeActions';
 import { useReports } from '../services/placeReports';
 import { publicSpot } from '../services/stamp';
 import { bumpData } from '../state/store';
-import { BIG_FONT, useTheme } from '../theme';
+import { usePanelTheme } from '../components/nightPanels';
+import { BIG_FONT } from '../theme';
 
 /** "Closer than you think": one real place at a time, near here and not on their map yet. Swipe for the next. */
 export default function CloserThanYouThink() {
-  const t = useTheme(), insets = useSafeAreaInsets(), { width, height, fontScale } = useWindowDimensions();
+  const t = usePanelTheme(), insets = useSafeAreaInsets(), { width, height, fontScale } = useWindowDimensions();
   useLightStatusBar();
   const locked = useDriverLocked(), still = useReduceMotion(), reports = useReports();
   const [answer, setAnswer] = useState<CloserAnswer | null>(null);
@@ -66,11 +67,11 @@ export default function CloserThanYouThink() {
   const settle = () => { if (gone && answer) { const id = gone.place.id; setAnswer({ ...answer, list: answer.list.filter((x) => x.place.id !== id), been: answer.been + 1 }); setGone(null); bumpData(); } };
 
   if (locked) return <Quiet title="Eyes on the road" text="Have a look at these once you’re parked." />;
-  if (problem) return <Quiet title="Where are you?" text={`${problem} We need it to find what’s close to you.`} action={<Button title="Try again" icon="refresh" kind="cta" size="lg" onPress={load} />} />;
+  if (problem) return <Quiet title="Where are you?" text={`${problem} We need it to find what’s close to you.`} action={<Button title="Try again" icon="refresh" kind="paper" size="lg" onPress={load} />} />;
   if (!answer) return <Quiet title="Looking close by" busy />;
   if (!list.length) return answer.been || gone
-      ? <Quiet title="You’ve seen them all" text="Every place we’ve checked near here is on your map already. That’s something." action={<Button title="Find a new street" icon="walk" kind="cta" size="lg" onPress={() => router.replace('/new-street')} />} />
-      : <Quiet title="Nothing checked here yet" text="We only show places somebody has read up on, and we don’t have one close to you yet. There may still be a street you’ve never been down." action={<Button title="Find a new street" icon="walk" kind="cta" size="lg" onPress={() => router.replace('/new-street')} />} />;
+      ? <Quiet title="You’ve seen them all" text="Every place we’ve checked near here is on your map already. That’s something." action={<Button title="Find a new street" icon="walk" kind="paper" size="lg" onPress={() => router.replace('/new-street')} />} />
+      : <Quiet title="Nothing checked here yet" text="We only show places somebody has read up on, and we don’t have one close to you yet. There may still be a street you’ve never been down." action={<Button title="Find a new street" icon="walk" kind="paper" size="lg" onPress={() => router.replace('/new-street')} />} />;
 
   return (
     <View style={{ flex: 1, backgroundColor: t.header }}>
@@ -106,7 +107,7 @@ export default function CloserThanYouThink() {
 }
 
 const Note = ({ icon, text }: { icon: IconName; text: string }) => {
-  const t = useTheme();
+  const t = usePanelTheme();
   return <Row gap={12} style={{ alignItems: 'flex-start' }}><Ionicons name={icon} size={20} color={t.primary} style={{ marginTop: 1 }} /><T style={{ flex: 1 }}>{text}</T></Row>;
 };
 
@@ -119,7 +120,7 @@ const WHITE = '#FFFFFF', INK = '#10231D';
 function Page({ c, width, height, top, bottom, further, onInfo, onNext, onBeen }: {
   c: Closer; width: number; height: number; top: number; bottom: number; further: boolean; onInfo: () => void; onNext: () => void; onBeen: () => void;
 }) {
-  const t = useTheme(), { fontScale } = useWindowDimensions();
+  const t = usePanelTheme(), { fontScale } = useWindowDimensions();
   const [words, setWords] = useState(320), [shown, setShown] = useState<Shown>('drawn'), [broken, setBroken] = useState(false), b = useBehind(null, shown);
   const name = c.place.name ?? '', photo = broken ? null : c.photo, ink = photo ? t.headerText : WHITE;
   const when = `${c.when}${further ? '. The nearest we’ve checked' : ''}`;
@@ -193,10 +194,10 @@ const Round = ({ icon, label, onPress, style }: { icon: IconName; label: string;
 
 function End({ onAgain }: { onAgain: () => void }) {
   return <Quiet bare title="So close, all of them" text="That’s every place we’ve checked near you that isn’t on your map yet. Or start even closer, with a street you’ve never been down."
-    action={<><Button title="Find a new street" icon="walk" kind="cta" size="lg" onPress={() => router.push('/new-street')} /><Plain title="See them again" onPress={onAgain} /></>} />;
+    action={<><Button title="Find a new street" icon="walk" kind="paper" size="lg" onPress={() => router.push('/new-street')} /><Plain title="See them again" onPress={onAgain} /></>} />;
 }
 const Plain = ({ title, onPress }: { title: string; onPress: () => void }) => {
-  const t = useTheme();
+  const t = usePanelTheme();
   return <Pressable onPress={onPress} accessibilityRole="button" style={{ minHeight: 48, justifyContent: 'center', alignItems: 'center' }}><T style={{ color: t.headerText, fontWeight: '800', textDecorationLine: 'underline' }}>{title}</T></Pressable>;
 };
 
@@ -211,7 +212,7 @@ function Me() {
   );
 }
 function Quiet({ title, text, action, busy, bare }: { title: string; text?: string; action?: React.ReactNode; busy?: boolean; bare?: boolean }) {
-  const t = useTheme(), insets = useSafeAreaInsets(), { width, fontScale } = useWindowDimensions(), size = nameSize(title, width - 48, fontScale, 56);
+  const t = usePanelTheme(), insets = useSafeAreaInsets(), { width, fontScale } = useWindowDimensions(), size = nameSize(title, width - 48, fontScale, 56);
   return (
     <View style={{ flex: 1, backgroundColor: t.header }}>
       <ScrollView contentContainerStyle={{ flexGrow: 1, justifyContent: 'flex-end', padding: 24, paddingTop: insets.top + 80, paddingBottom: insets.bottom + 28, gap: 14 }}>

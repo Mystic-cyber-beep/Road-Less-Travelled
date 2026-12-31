@@ -21,10 +21,11 @@ const WAIT = 20_000; // the library says nothing at all when it can't load a map
 export const SPOT_LOOKS = {
   gulf: { land: '#F3E2BD', wood: '#ABCFA8', sea: '#0B7F8C', minor: '#FFFAEE', major: '#E0AC58' },
   red: { land: '#BF4128', wood: '#A93720', sea: '#0F3B47', minor: '#D9704E', major: '#F7B795' },
+  redNight: { land: '#3A1A12', wood: '#30150E', sea: '#0A2630', minor: '#74402C', major: '#C98059' },
   dark: { land: '#14332B', wood: '#0F2A24', sea: '#0E4F6E', minor: '#2F5B4E', major: '#6A9C89' },
 } as const;
 /** The line of a trip on each of them. */
-export const WAY = { gulf: { line: '#D43516', edge: '#FFFFFF' }, red: { line: '#FFF3D9', edge: '#5A1508' }, dark: { line: '#FFC24A', edge: '#04120F' } } as const;
+export const WAY = { gulf: { line: '#D43516', edge: '#FFFFFF' }, red: { line: '#FFF3D9', edge: '#5A1508' }, redNight: { line: '#FFF3D9', edge: '#1C0804' }, dark: { line: '#FFC24A', edge: '#04120F' } } as const;
 export type SpotLook = keyof typeof SPOT_LOOKS;
 export { printLook as spotLook };
 
@@ -122,7 +123,7 @@ export const routeMap = (id: string, lines: () => Promise<LonLat[][]>, look: Spo
   const style = JSON.parse(spotStyle(look));
   style.sources.way = { type: 'geojson', data: { type: 'Feature', properties: {}, geometry: { type: 'MultiLineString', coordinates: segs.map((s) => simplify(s, thin)) } } };
   // a lit road, as on Home
-  if (look === 'dark') for (const [n, width, o] of [[1, 34, 0.1], [2, 22, 0.16], [3, 14, 0.26]]) style.layers.push({ id: `way-glow${n}`, type: 'line', source: 'way', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': WAY.dark.line, 'line-width': width, 'line-opacity': o } });
+  if (look === 'dark' || look === 'redNight') for (const [n, width, o] of [[1, 34, 0.1], [2, 22, 0.16], [3, 14, 0.26]]) style.layers.push({ id: `way-glow${n}`, type: 'line', source: 'way', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': WAY.dark.line, 'line-width': width, 'line-opacity': o } });
   for (const [k, width] of [['edge', 10], ['line', 5.5]] as const) style.layers.push({ id: `way-${k}`, type: 'line', source: 'way', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': WAY[look][k], 'line-width': width } });
   return { bounds, mapStyle: JSON.stringify(style), width: 600, height: 420 };
 });
@@ -142,7 +143,7 @@ export async function tripLines(trips: { id: string; activity: string; ended_at:
 }
 
 /** The look of a picture map: by night when the app is dark (Kara's choice). A postcard doesn't use this: it keeps the look of when the trip was. */
-export const useSpotLook = () => printLook(useApp((s) => s.palette), useTheme().dark);
+export const useSpotLook = (): SpotLook => { const palette = useApp((s) => s.palette), dark = useTheme().dark; return palette === 'earth' && dark ? 'redNight' : printLook(palette, dark); };
 /** The picture under a key once it is there (null until then, and when there is no reception). */
 function usePicture(key: string, make: () => Promise<string | null>): string | null {
   const [got, setGot] = useState<{ key: string; uri: string } | null>(null);

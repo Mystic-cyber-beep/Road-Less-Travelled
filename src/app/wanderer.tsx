@@ -15,11 +15,12 @@ import {
   FREE_FEATURES, PLANNED_FEATURES, WANDERER_FEATURES, buyWanderer, plans as loadPlans, provider, restoreWanderer, setWandererPreview, storeName, useEntitlement, useWanderer,
 } from '../services/wanderer';
 import { toast, useApp } from '../state/store';
-import { radius, useTheme } from '../theme';
+import { usePanelTheme } from '../components/nightPanels';
+import { radius } from '../theme';
 
 /** What Wanderer adds next to what stays free, and buying, restoring and managing it. */
 export default function WandererScreen() {
-  const t = useTheme();
+  const t = usePanelTheme();
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
   const on = useWanderer();
@@ -86,7 +87,7 @@ export default function WandererScreen() {
 
 /** `onHave`: just bought or restored; the card that says so is further up than the button that was pressed. */
 function Shop({ onHave }: { onHave: () => void }) {
-  const t = useTheme();
+  const t = usePanelTheme();
   const e = useEntitlement();
   const has = useWanderer();
   const preview = useApp((s) => s.wandererPreview) && !STORE;
@@ -177,7 +178,7 @@ function Shop({ onHave }: { onHave: () => void }) {
 
 /** The founder's test build only: free preview, and the awkward things a real store does. */
 function TestTools() {
-  const t = useTheme();
+  const t = usePanelTheme();
   const preview = useApp((s) => s.wandererPreview);
   const say = (p: Promise<unknown>, text: string) => p.then(() => toast(text)).catch(() => {});
   return (

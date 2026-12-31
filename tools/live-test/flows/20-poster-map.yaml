@@ -63,7 +63,7 @@ appId: app.roadlesstravelled
 - runFlow: { file: go.yaml, env: { LINK: 'roadlesstravelled://test-server?trip=1' } }
 - extendedWaitUntil: { visible: 'Sample drive ready', timeout: 60000 }
 - runFlow: { file: go.yaml, env: { LINK: 'roadlesstravelled://trip/play?id=journey:sample-drive' } }
-- extendedWaitUntil: { visible: 'More', timeout: 30000 }
+- runFlow: replay-ready.yaml
 - waitForAnimationToEnd: { timeout: 8000 }
 - takeScreenshot: 20-replay-ready
 - repeat: { times: 3, while: { notVisible: 'Speed: 30 times real. Change' }, commands: [{ tapOn: 'Speed: .*' }] }

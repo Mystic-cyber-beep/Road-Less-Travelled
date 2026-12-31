@@ -1,6 +1,7 @@
 import { WALK_COLOR } from '../core/walk';
 import { Ionicons } from '@expo/vector-icons';
 import { Camera, CameraRef, Layer, Map, MapRef, Marker, OfflineManager } from '@maplibre/maplibre-react-native';
+import { MapCredit } from './Sky';
 import { MapSource } from './MapSource';
 import { Image } from 'expo-image';
 import Svg, { Circle, Line } from 'react-native-svg';
@@ -25,7 +26,7 @@ import { TOWN_NAMES, townSize } from '../core/posterMap';
 import { Stem } from '../services/stems';
 import { NO_ROADS } from '../services/roadLayer';
 import { OwnRoads } from './OwnRoads';
-import { UNDER_NAMES, useMapStyle } from '../services/mapStyle';
+import { UNDER_NAMES, UNDER_PLACES, useMapStyle } from '../services/mapStyle';
 import { useReduceMotion } from './TripMap';
 import { WANDER_AMBER, useTheme } from '../theme';
 import { T } from './ui';
@@ -203,13 +204,12 @@ export const ExploreMap = forwardRef<ExploreMapHandle, Props>(function ExploreMa
   const dotsFrom = poster && !p.wander ? DOTS_FROM : 0;
 
   return (
-    <Map
+    <><Map
       ref={mapRef}
       style={{ flex: 1 }}
       mapStyle={mapStyle}
       logo={false}
-      attribution={!opening /* Home writes the credit itself, in one line under its buttons (HomeCards.tsx) */}
-      attributionPosition={{ bottom: (p.bottomInset ?? 0) + 8, left: 8 }}
+      attribution={false}
       compass
       compassPosition={{ top: 130, right: 14 }}
       compassHiddenFacingNorth
@@ -306,26 +306,26 @@ export const ExploreMap = forwardRef<ExploreMapHandle, Props>(function ExploreMa
       <OwnRoads data={p.showExplored === false ? NO_ROADS : explored} look={poster?.look ?? null} road={ink.road} edge={casing} land={ink.land} bold={k} wander={!!p.wander} />
 
       <MapSource id="rlt-range" data={p.rangeLines ?? emptyFC} tolerance={0.4}>
-        <Layer id="rlt-range-casing" type="line" layout={{ 'line-cap': 'round', 'line-join': 'round' }}
+        <Layer id="rlt-range-casing" beforeId={UNDER_PLACES} type="line" layout={{ 'line-cap': 'round', 'line-join': 'round' }}
           paint={{ 'line-color': casing, 'line-opacity': 0.95, 'line-width': ['interpolate', ['linear'], ['zoom'], 6, 3, 10, 5, 14, 9, 18, 16] as any }} />
-        <Layer id="rlt-range-drive" type="line" filter={['==', ['get', 'walk'], 0] as any} layout={{ 'line-cap': 'round', 'line-join': 'round' }}
+        <Layer id="rlt-range-drive" beforeId={UNDER_PLACES} type="line" filter={['==', ['get', 'walk'], 0] as any} layout={{ 'line-cap': 'round', 'line-join': 'round' }}
           paint={{ 'line-color': ink.road, 'line-width': ['interpolate', ['linear'], ['zoom'], 6, 2, 10, 3.2, 14, 6, 18, 11] as any }} />
-        <Layer id="rlt-range-walk" type="line" filter={['==', ['get', 'walk'], 1] as any} layout={{ 'line-cap': 'round', 'line-join': 'round' }}
+        <Layer id="rlt-range-walk" beforeId={UNDER_PLACES} type="line" filter={['==', ['get', 'walk'], 1] as any} layout={{ 'line-cap': 'round', 'line-join': 'round' }}
           paint={{ 'line-color': ink.road, 'line-width': ['interpolate', ['linear'], ['zoom'], 6, 1.8, 14, 4, 18, 6] as any, 'line-dasharray': [1.2, 1.4] }} />
       </MapSource>
 
       <MapSource id="rlt-alt-route" data={altFC}>
-        <Layer id="rlt-alt-route-line" type="line" layout={{ 'line-cap': 'round', 'line-join': 'round' }}
+        <Layer id="rlt-alt-route-line" beforeId={UNDER_PLACES} type="line" layout={{ 'line-cap': 'round', 'line-join': 'round' }}
           paint={{ 'line-color': ink.quiet, 'line-width': 4, 'line-opacity': 0.8, 'line-dasharray': [1.5, 1.5] }} />
       </MapSource>
       <MapSource id="rlt-route" data={routeFC}>
-        <Layer id="rlt-route-casing" type="line" layout={{ 'line-cap': 'round', 'line-join': 'round' }} paint={{ 'line-color': casing, 'line-width': 9 }} />
-        <Layer id="rlt-route-line" type="line" layout={{ 'line-cap': 'round', 'line-join': 'round' }} paint={{ 'line-color': t.accent, 'line-width': 5.5 }} />
+        <Layer id="rlt-route-casing" beforeId={UNDER_PLACES} type="line" layout={{ 'line-cap': 'round', 'line-join': 'round' }} paint={{ 'line-color': casing, 'line-width': 9 }} />
+        <Layer id="rlt-route-line" beforeId={UNDER_PLACES} type="line" layout={{ 'line-cap': 'round', 'line-join': 'round' }} paint={{ 'line-color': t.accent, 'line-width': 5.5 }} />
       </MapSource>
       <MapSource id="rlt-highlight" data={hlFC}>
-        <Layer id="rlt-highlight-glow" type="line" layout={{ 'line-cap': 'round', 'line-join': 'round' }}
+        <Layer id="rlt-highlight-glow" beforeId={UNDER_PLACES} type="line" layout={{ 'line-cap': 'round', 'line-join': 'round' }}
           paint={{ 'line-color': p.highlightColor ?? t.accent, 'line-width': 14, 'line-opacity': 0.25, 'line-blur': 4 }} />
-        <Layer id="rlt-highlight-line" type="line" layout={{ 'line-cap': 'round', 'line-join': 'round' }}
+        <Layer id="rlt-highlight-line" beforeId={UNDER_PLACES} type="line" layout={{ 'line-cap': 'round', 'line-join': 'round' }}
           paint={{ 'line-color': p.highlightColor ?? t.accent, 'line-width': 5 }} />
       </MapSource>
       <TrackLine track={p.track} />
@@ -425,7 +425,7 @@ export const ExploreMap = forwardRef<ExploreMapHandle, Props>(function ExploreMa
       <MarkerImages sessions={p.people?.sessions ?? NOBODY} />
       <PeopleLayers sessions={p.people?.sessions ?? NOBODY} now={p.people?.now ?? 0} onPress={p.people?.onPress} />
       <MeMarker />
-    </Map>
+    </Map>{opening ? null /* Home writes the credit itself, in one line under its buttons (HomeCards.tsx) */ : <MapCredit left bottom={(p.bottomInset ?? 0) + 8} />}</>
   );
 });
 

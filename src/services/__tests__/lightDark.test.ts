@@ -1,11 +1,13 @@
 /** The app keeps its look when the phone goes dark; nobody's own choice changes; the new look is offered once, with a way back. */
 import { readFileSync } from 'fs';
 import { join } from 'path';
-import { lookOf, printLook, skyLook } from '../../core/posterMap';
+import { atNight } from '../../components/nightPanels';
+import { RED_NIGHT, grounds, lateSky, lookOf, posterStyle, printLook, skyLook } from '../../core/posterMap';
 import { ALWAYS_DARK, PALETTES, appIsDark, mapsAreDark, themeFor } from '../../theme';
 import { offerFor } from '../newLook';
 
 jest.mock('@react-native-community/netinfo', () => ({ fetch: async () => ({ isConnected: true, isInternetReachable: true }), addEventListener: () => () => {} }));
+jest.mock('react-native-svg', () => ({ __esModule: true, default: () => null }));
 jest.mock('@maplibre/maplibre-react-native', () => ({ OfflineManager: {} }));
 jest.mock('@react-native-async-storage/async-storage', () => require('@react-native-async-storage/async-storage/jest/async-storage-mock'));
 
@@ -37,6 +39,17 @@ test('Always light chosen now keeps the night map, also after the app is opened 
   const { boot } = await fresh();
   await boot.savePrefs({ themePref: 'light' });
   expect(await boot.startingTheme()).toEqual({ themePref: 'light', nightMap: true });
+});
+
+test('a big panel at night is the night’s own ground, easy to read, in every colour set', () => {
+  for (const { id } of PALETTES.filter((p) => !ALWAYS_DARK.includes(p.id))) {
+    const t = themeFor(id, true), n = atNight(t);
+    expect([id, contrast(n.header, n.bg) < 1.4, contrast(n.headerText, n.header) >= 7, contrast(n.headerMuted, n.header) >= 4.5]).toEqual([id, true, true, true]);
+    expect([n.cta, n.tabOn]).toEqual([t.cta, t.tabOn]);
+    // the main button is plain to see on it (the measure of theme.ts), and so are its words
+    const rgb = (c: string) => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16)), [x, y] = [rgb(n.onBand), rgb(n.header)];
+    expect([id, n.onBand, Math.hypot(...x.map((v, i) => v - y[i])) >= 90, contrast(n.onBandText, n.onBand) >= 4.5]).toEqual([id, t.cta, true, true]);
+  }
 });
 
 test('dark is the same app: the same band and main button in every colour set, and a print never changes unless it is asked for by night', () => {
@@ -75,6 +88,25 @@ test('night skies on a dark phone, the same as ever on a light one, and small wo
     expect([id, night.night]).toEqual([id, true]);
     for (const c of night.sky) expect([id, c, contrast(night.skyText, c) >= 4.5]).toEqual([id, c, true]);
     if (id !== 'afterdark') expect(skyLook(id, false)).toBe(lookOf(id === 'earth' ? 'red' : 'gulf'));
+  }
+});
+test('Red Earth has a night of its own; its day, and its postcards, stay exactly red', () => {
+  const day = lookOf('red');
+  expect([skyLook('earth', false), printLook('earth'), printLook('earth', true)]).toEqual([day, 'red', 'red']);
+  expect([day.land, day.sky[2]]).toEqual(['#BF4128', '#F5B183']);
+  expect([skyLook('earth', true), lateSky(RED_NIGHT, true)]).toEqual([RED_NIGHT, RED_NIGHT]);
+  expect(posterStyle('red', true)).not.toBe(posterStyle('red')); expect(posterStyle('gulf', true)).toBe(posterStyle('gulf'));
+  for (const g of grounds(RED_NIGHT)) { // dark ground, and everything on it can be made out
+    expect([g, light(g) < 0.06, contrast(RED_NIGHT.text, g) >= 7]).toEqual([g, true, true]);
+    for (const c of Object.values(RED_NIGHT.travel)) expect([g, c, contrast(c, g) >= 4.5]).toEqual([g, c, true]);
+  }
+});
+test('drawn pictures and stamps go dark with the app', () => {
+  const { NIGHT_INK, PALETTES: DRAWN, nightOf } = require('../../components/art') as typeof import('../../components/art');
+  for (const [id, p] of Object.entries(DRAWN)) {
+    const n = nightOf(p);
+    for (const k of ['sky', 'far', 'near', 'ground'] as const) expect([id, k, light(n[k]) < 0.15]).toEqual([id, k, true]);
+    expect([id, contrast(NIGHT_INK[id as keyof typeof NIGHT_INK], '#16211C') >= 7]).toEqual([id, true]);
   }
 });
 test('a postcard and its stamp keep the look of the trip: they never ask whether the app is dark', () => {

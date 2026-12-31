@@ -10,7 +10,7 @@ import { hasKnownPhoto, goodPhotos } from './placeGallery';
 import { curatedFor, arrivalFor, curatedNear, plannerNote } from './curation';
 import { getDb, kvGet, kvSet } from '../data/db';
 import { mapState } from '../state/mapState';
-import { bumpData, store, toast, useApp } from '../state/store';
+import { bumpData, news, store, useApp } from '../state/store';
 import { getHere, lastKnownPlace, noLocationReason } from './exploreActions';
 import { exploredNear, placesFor } from './planner';
 import { loadReports } from './placeReports';
@@ -200,7 +200,7 @@ export async function markVisited(id: string, placeId: string, on: boolean) {
   });
   if (finished) {
     await rememberPlaces(finished);
-    toast(`Outing complete: ${(finished as SavedOuting).outing.title}. Its places are in Discoveries.`, 'ribbon');
+    news(`Outing complete: ${(finished as SavedOuting).outing.title}. Its places are in Discoveries.`, 'ribbon');
   }
 }
 
@@ -266,7 +266,7 @@ export async function checkOutings(notify = true): Promise<string[]> {
   });
   if (changed) await store_(next);
   for (const s of done) await rememberPlaces(s);
-  if (done.length && notify) toast(`Outing complete: ${done[0].outing.title}. Its places are in Discoveries.`, 'ribbon');
+  if (done.length && notify) news(`Outing complete: ${done[0].outing.title}. Its places are in Discoveries.`, 'ribbon');
   return done.map((s) => s.outing.title);
 }
 

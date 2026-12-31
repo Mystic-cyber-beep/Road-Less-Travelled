@@ -16,6 +16,7 @@ import { viewOf } from '../core/tripStory';
 import { Circles, circles } from '../services/smallSteps';
 import { useApp } from '../state/store';
 import { deviceLocale, unitsAreMiles } from '../theme';
+import { MapCredit } from '../components/Sky';
 
 /** Your circle: the ground you've covered, from the first few steps, growing a week or a month at a time. */
 export default function YourCircle() {
@@ -65,10 +66,10 @@ export default function YourCircle() {
   return (
     <View style={{ flex: 1, backgroundColor: c0.look.land }}>
       <View style={{ flex: 1 }} accessible accessibilityRole="image" accessibilityLabel={`Map of the ground you’ve covered up to ${when(c.stages[s].from)}: ${size}.`}>
-        <Map style={{ flex: 1 }} mapStyle={poster.mapStyle} onDidFailLoadingMap={poster.onMapFail} logo={false} attribution attributionPosition={{ bottom: foot + 4, left: 8 }} compass={false} scaleBar={false} touchRotate={false} touchPitch={false}>
+        <Map style={{ flex: 1 }} mapStyle={poster.mapStyle} onDidFailLoadingMap={poster.onMapFail} logo={false} attribution={false} compass={false} scaleBar={false} touchRotate={false} touchPitch={false}>
           <Camera ref={cam} initialViewState={view} />
           <MapSource id="circle" data={shapes}>{[...layers('then', then, c0.look.id === 'gulf' ? c0.look.sea : c0.look.id === 'dark' ? '#6FB79D' : c0.look.text), ...layers('now', now, c0.line)]}</MapSource>
-        </Map>
+        </Map><MapCredit left bottom={foot + 4} />
       </View>
       <Sky width={width} height={head + (wide ? 40 : 100)} />
       <View onLayout={(e) => setHead(Math.round(e.nativeEvent.layout.height))} pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: 0, gap: 6, ...pad, ...(wide ? { paddingTop: insets.top + 12, paddingLeft: insets.left + 84 } : {}) }}>

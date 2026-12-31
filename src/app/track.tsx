@@ -3,7 +3,7 @@ import React, { useEffect } from 'react';
 import { ActivityIndicator, Alert, View } from 'react-native';
 import { pauseAutoTrack, resumeAutoTrack } from '../services/autoTrack';
 import { processJourney } from '../services/processing';
-import { finishJourney, startJourney } from '../services/tracking';
+import { finishJourney, finishedWithDrive, startJourney } from '../services/tracking';
 import { store, toast } from '../state/store';
 import { useTheme } from '../theme';
 
@@ -37,8 +37,9 @@ async function run(action: string | undefined) {
   } else if (action === 'stop') {
     const id = await finishJourney();
     if (id) {
-      toast('Journey saved', 'checkmark-circle');
-      processJourney(id).catch(() => toast('Saved. Its roads light up once you have reception.', 'time'));
+      const two = finishedWithDrive(id);
+      toast(two ? 'Two trips saved: your drive to where you parked, and your walk from there.' : 'Journey saved', 'checkmark-circle');
+      processJourney(id, { quiet: two }).catch(() => toast('Saved. Its roads light up once you have reception.', 'time'));
     }
   } else if (action === 'pause') {
     await pauseAutoTrack('hour');

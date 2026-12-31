@@ -1,4 +1,6 @@
+import { LonLat, simplify } from './geo';
 import { PURPOSE_COLOR_CHOICES } from './purpose';
+import { splitAtDateLine } from './tripStory';
 
 /**
  * The poster maps: three bold looks drawn from the same free OpenStreetMap tiles as the everyday map
@@ -69,10 +71,16 @@ export const lookOf = (id: LookId): Look => LOOKS.find((l) => l.id === id) ?? LO
 /** Red Earth's dusk, later: with the app dark its sky stops short of peach, so pale words can be read all the way down it. */
 export const RED_LATE = ['#0B2A33', '#4C454A', '#A3523A'] as const;
 const redLate: Look = { ...lookOf('red'), sky: RED_LATE };
+/** Red Earth after dark: the same country with the sun gone. Deep red-brown ground, a dark sky, and its own warm lamps and cream road. By day, and on postcards, it is never used. */
+export const RED_NIGHT: Look = {
+  ...lookOf('red'), land: '#3A1A12', urban: '#442016', wood: '#30150E', park: '#2D130D', sand: '#4A2518', building: '#54301F', sea: '#0A2630',
+  minor: '#74402C', major: '#A5603F', motorway: '#C98059', rail: '#1E0B07', border: '#B57A5E', text: '#FFF1DC', halo: '#1F0C07', waterText: '#8FC4CF', toExplore: '#C27D58',
+  sky: ['#08161C', '#2E1E20', '#6B3424'], travelEdge: '#1C0804',
+};
 /** The look of a page's drawn sky. */
-export const skyLook = (colours: string | undefined, atNight: boolean): Look => lateSky(lookOf(printLook(colours, atNight)), atNight);
-/** The same for the sky over a map, whose look has been chosen already. */
-export function lateSky(l: Look, atNight: boolean): Look { return atNight && l.id === 'red' ? redLate : l; }
+export const skyLook = (colours: string | undefined, atNight: boolean): Look => (atNight && colours === 'earth' ? RED_NIGHT : lookOf(printLook(colours, atNight)));
+/** The same for the sky over a map, whose look has been chosen already: somebody who picked the Red Earth map by name keeps its ground at night, under a later sky. */
+export function lateSky(l: Look, atNight: boolean): Look { return atNight && l.id === 'red' && l !== RED_NIGHT ? redLate : l; }
 
 // ───────────────────────── colour sums (the same ones the tests use)
 const parts = (h: string) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
@@ -115,8 +123,11 @@ export const TILES = 'https://tiles.openfreemap.org/planet', GLYPHS = 'https://t
 export const CREDIT = 'OpenFreeMap © OpenMapTiles Data from OpenStreetMap';
 /** The first name layer. Lines the app draws go under it, so names stay readable. Same name as in the everyday style. */
 export const FIRST_NAME = 'waterway_line_label';
-/** The first name that isn't a road's. A played journey goes over the road names, so its line is never broken, and under these. */
-export const FIRST_PLACE = 'poster-park-name';
+/**
+ * Where the names of places begin, by the same name in every style. The way somebody went goes over the road names, so its line is never broken,
+ * and under the places; the street lamps beside it go here too, after it, so they stand in front of it.
+ */
+export const FIRST_PLACE = 'label_other';
 /** The first road layer. Soft shapes on the ground (how sure a position is) go under it. */
 export const FIRST_ROAD = 'poster-path';
 
@@ -192,11 +203,12 @@ function build(l: Look): object {
     ],
   };
 }
-const made = new Map<LookId, string>();
+const made = new Map<string, string>();
 /** Text, and the same text every time, so the map is never told to start again. */
-export function posterStyle(id: LookId): string {
-  let s = made.get(id);
-  if (!s) { s = JSON.stringify(build(lookOf(id))); made.set(id, s); }
+export function posterStyle(id: LookId, night = false): string {
+  const l = night && id === 'red' ? RED_NIGHT : lookOf(id), key = l === RED_NIGHT ? 'red-night' : id;
+  let s = made.get(key);
+  if (!s) { s = JSON.stringify(build(l)); made.set(key, s); }
   return s;
 }
 
@@ -210,4 +222,38 @@ export function townSize(kind: string, zoom: number): number {
   if (zoom <= at[0]) return at[1];
   for (let i = 2; i < at.length; i += 2) if (zoom <= at[i]) return at[i - 1] + ((at[i + 1] - at[i - 1]) * (zoom - at[i - 2])) / (at[i] - at[i - 2]);
   return at[at.length - 1];
+}
+/** From this close, a replay's map names everything again. */
+export const NAMES_FROM = 13;
+/** How far to each side a place still counts as one the road goes through, in metres. */
+const THROUGH = 1500, MOST = 200;
+/** The ground along everywhere that was travelled: one box for each straight piece. Null when there is none. */
+export function wayAround(lines: LonLat[][]): GeoJSON.MultiPolygon | null {
+  const parts = lines.flatMap(splitAtDateLine), piece = (tolerance: number) => parts.flatMap((l) => { const s = simplify(l, tolerance); return s.slice(1).map((b, i) => [s[i], b] as const); });
+  let t = 200, all = piece(t);
+  while (all.length > MOST && t < 50_000) all = piece((t *= 1.6));
+  const wide = THROUGH + t * 0.5, r5 = (x: number) => Math.round(x * 1e5) / 1e5, inside = (x: number) => r5(Math.max(-180, Math.min(180, x)));
+  const boxes = all.slice(0, MOST).map(([a, b]) => {
+    const ky = 1 / 111_320, kx = ky / Math.max(0.05, Math.cos((((a[1] + b[1]) / 2) * Math.PI) / 180)), dx = (b[0] - a[0]) / kx, dy = (b[1] - a[1]) / ky, m = Math.hypot(dx, dy) || 1, u = (dx / m) * wide, v = (dy / m) * wide;
+    // anticlockwise from behind the start on the right, and a little past each end so corners are covered
+    const at = (p: LonLat, x: number, y: number): LonLat => [inside(p[0] + x * kx), r5(p[1] + y * ky)], first = at(a, -u + v, -v - u);
+    return [[first, at(b, u + v, v - u), at(b, u - v, v + u), at(a, -u - v, -v + u), first]];
+  });
+  return boxes.length ? { type: 'MultiPolygon', coordinates: boxes } : null;
+}
+/** The room a name keeps around itself from far out, so the few there are stand well apart. */
+const APART: Record<string, number> = { 'poster-city': 22, 'poster-town': 46, 'poster-village': 34, 'poster-suburb': 34, 'poster-hamlet': 34 };
+/** A map to watch a trip on. From far out it names cities, towns with room around them, and the smaller places the way goes through; the road and its lamps are what is seen. */
+export function calmNames(style: string, way: GeoJSON.MultiPolygon | null): string {
+  const s = JSON.parse(style), sea = ['poster-water-name', 'poster-state-name', 'poster-country-name', 'poster-city', 'poster-town'];
+  for (const l of s.layers) {
+    if (l.type !== 'symbol') continue;
+    const apart = APART[l.id];
+    if (apart) l.layout['text-padding'] = ['step', ['zoom'], apart, NAMES_FROM, l.layout['text-padding'] ?? 2];
+    if (sea.includes(l.id) || (l.minzoom ?? 0) >= NAMES_FROM) continue;
+    const far = apart && way ? ['all', l.filter, ['within', way]] : false;
+    if (!far) l.minzoom = NAMES_FROM; else l.filter = ['step', ['zoom'], far, NAMES_FROM, l.filter];
+    if (l.maxzoom != null && l.minzoom >= l.maxzoom) l.maxzoom = l.minzoom + 1;
+  }
+  return JSON.stringify(s);
 }

@@ -12,7 +12,7 @@ import { Picture, artOf, ready, useFigures } from '../services/figures';
 import { useEye } from '../state/mapState';
 import { useLive } from '../services/live';
 import { lastTrip, useLook } from '../services/mapLook';
-import { useMapStyle } from '../services/mapStyle';
+import { UNDER_PLACES, useMapStyle } from '../services/mapStyle';
 import { useApp } from '../state/store';
 import { useTripShape } from '../state/trip';
 import { useTheme } from '../theme';
@@ -134,8 +134,8 @@ export function TrackLine({ track: given }: { track?: LonLat[] | 'live' | null }
   const paint = { ...TRACK.paint, 'line-color': t.record } as any;
   return (
     <>
-      <MapSource id="rlt-track" data={older as any}><Layer id="rlt-track-line" type="line" layout={TRACK.layout} paint={paint} /></MapSource>
-      <MapSource id="rlt-track-now" data={newest as any}><Layer id="rlt-track-now-line" type="line" layout={TRACK.layout} paint={paint} /></MapSource>
+      <MapSource id="rlt-track" data={older as any}><Layer id="rlt-track-line" beforeId={UNDER_PLACES} type="line" layout={TRACK.layout} paint={paint} /></MapSource>
+      <MapSource id="rlt-track-now" data={newest as any}><Layer id="rlt-track-now-line" beforeId={UNDER_PLACES} type="line" layout={TRACK.layout} paint={paint} /></MapSource>
     </>
   );
 }

@@ -3,9 +3,9 @@ import { AppState } from 'react-native';
 import { encodePolyline, LonLat, haversine } from '../../core/geo';
 import { fmtKm } from '../../core/units';
 import { getDb } from '../../data/db';
-import { store } from '../../state/store';
+import { holdNews, news, store, toast } from '../../state/store';
 import { watchLamps } from '../liveLamps';
-import { canLight, hasPostcard, lightDue, lightNow, lightSeen, tripLight } from '../tripLight';
+import { canLight, goingAlong, hasPostcard, lightDue, lightNow, lightSeen, tripLight } from '../tripLight';
 import { kvGet } from '../../data/db';
 import { m } from '../../core/__tests__/helpers';
 
@@ -80,4 +80,28 @@ test('there, a walk and home again plays once, when it is over; one part finishe
   await db.runAsync("DELETE FROM kv WHERE k = 'tripLight'"); await lightSeen(t); expect(await lightDue(now)).toBeNull(); expect(await lightDue(now + 60 * min)).toBeNull();
   // a work trip in the middle is never drawn in
   await db.runAsync("UPDATE journeys SET purpose = 'work' WHERE id = 'walk'"); expect((await tripLight('home', true))!.ids).toEqual(['there', 'home']);
+});
+
+test('good news about a trip is kept for its page, dropped in as ever anywhere else, and never lost', () => {
+  store.set({ toast: null, news: null });
+  news('Achievement unlocked: Early bird', 'trophy'); expect(store.get().toast).toMatchObject({ text: 'Achievement unlocked: Early bird', icon: 'trophy' });
+  const release = holdNews(); expect(store.get().toast).toBeNull(); expect(store.get().news).toHaveLength(1); // the one that had just dropped in moves to the page
+  news('Adventure complete', 'ribbon'); expect(store.get().toast).toBeNull(); expect(store.get().news!.map((n) => n.text)).toEqual(['Achievement unlocked: Early bird', 'Adventure complete']);
+  toast('That didn’t save'); expect(store.get().toast).toMatchObject({ text: 'That didn’t save' }); // anything else is said at once
+  const next = holdNews(); release(true); expect(store.get().news).toHaveLength(2); // another page has them now
+  next(false); expect(store.get()).toMatchObject({ news: null, toast: { text: 'Achievement unlocked: Early bird\nAdventure complete' } }); // left before it could say them
+  const seen = holdNews(); store.set({ toast: null }); seen(true); expect(store.get()).toMatchObject({ news: null, toast: null });
+});
+test('about to open by itself: not while they are going along, recorded or not; not knowing isn’t moving', async () => {
+  const L = require('expo-location'), at = (secs: number, x: number, speed: number | null) => ({ timestamp: secs * 1000, coords: { longitude: m(x, 0)[0], latitude: m(x, 0)[1], accuracy: 5, speed } });
+  const with_ = async (...p: any[]) => { L.getForegroundPermissionsAsync = jest.fn(async () => ({ granted: true })); L.getCurrentPositionAsync = jest.fn(async () => p.shift() ?? null); return goingAlong(1); };
+  expect(await with_(at(0, 0, 12))).toBe(true); expect(await with_(at(0, 0, null), at(2, 26, null))).toBe(true); expect(await with_(at(0, 0, 0), at(2, 1, 9))).toBe(true);
+  expect(await with_(at(0, 0, 0), at(2, 2, 0))).toBe(false); expect(await with_(at(0, 0, 1.4), at(8, 12, 1.4))).toBe(false); expect(await with_()).toBe(false);
+  L.getForegroundPermissionsAsync = jest.fn(async () => ({ granted: false })); expect(await goingAlong(1)).toBe(false); expect(L.getCurrentPositionAsync).toHaveBeenCalledTimes(0 + 1);
+});
+test('the drive the walkthrough makes (tools/live-test/flows/27-light-up.yaml) is due as soon as it is saved, and has a postcard', async () => {
+  const db = await getDb(), now = Date.now(), c: LonLat[] = [[0, 0], [0, 0.014], [0.012, 0.014], [0.012, 0], [-0.001, 0]]; await db.runAsync("DELETE FROM kv WHERE k = 'tripLight'");
+  const line = c.slice(1).flatMap((b, i) => [...Array(60)].map((_, k): LonLat => [10.02 + c[i][0] + ((b[0] - c[i][0]) * k) / 60, -29.98 + c[i][1] + ((b[1] - c[i][1]) * k) / 60]));
+  await save('loop', false, [line], now - 1000); await db.runAsync("UPDATE journeys SET status = 'complete', distance_m = 5500, new_m = 5500");
+  expect(await lightDue(now)).toBe('loop'); expect(await hasPostcard((await tripLight('loop', true))!)).toBe(true);
 });

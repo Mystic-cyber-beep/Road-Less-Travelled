@@ -1,0 +1,123 @@
+/**
+ * What was deleted here and only not told to the backup yet: it is told for the account it was deleted under and no
+ * other, and never takes anything a trip that is still there needs. The app's real sync code against a local PostgreSQL
+ * with the real rules (test/fake-supabase.ts); made-up people and roads. Needs RLT_PG_HOST; skipped otherwise.
+ */
+import { FakeSupabase, startFakeSupabase } from '../../../test/fake-supabase';
+
+jest.setTimeout(120_000);
+jest.mock('@react-native-community/netinfo', () => ({ fetch: async () => ({ isConnected: true, isInternetReachable: true }), addEventListener: () => () => {} }));
+jest.mock('@react-native-async-storage/async-storage', () => require('@react-native-async-storage/async-storage/jest/async-storage-mock'));
+const PG = process.env.RLT_PG_HOST, d = PG ? describe : describe.skip, g = globalThis as any, realFetch = g.fetch;
+
+d('deletions waiting for the backup', () => {
+  let fake: FakeSupabase, offline = false, n = 0;
+  const storage = require('@react-native-async-storage/async-storage/jest/async-storage-mock').default ?? require('@react-native-async-storage/async-storage/jest/async-storage-mock');
+  const app = () => { jest.resetModules(); return {
+    cloud: require('../cloud') as typeof import('../cloud'), sync: require('../sync') as typeof import('../sync'), trips: require('../processing') as typeof import('../processing'),
+    exp: require('../dataExport') as typeof import('../dataExport'), imp: require('../dataImport') as typeof import('../dataImport'), photos: require('../tripPhotos') as typeof import('../tripPhotos'),
+    disc: require('../discoveries') as typeof import('../discoveries'), store: (require('../../state/store') as typeof import('../../state/store')).store, db: require('../../data/db') as typeof import('../../data/db') }; };
+  type P = ReturnType<typeof app>;
+  /** a new phone, or the app installed again */
+  const phone = async (): Promise<P> => {
+    require('expo-sqlite').__resetAll(); await storage.clear?.(); const p = app();
+    p.store.set({ me: { ...p.store.get().me, name: 'Test' }, onboarded: true });
+    await p.cloud.setCloudConfig({ url: fake.url, anonKey: fake.anonKey });
+    return p;
+  };
+  /** two phones at once: each has its own storage */
+  const pocket = async () => { const dbs = new Map(g.__sqliteDbs), keys = await storage.getAllKeys(), kept = await Promise.all(keys.map(async (k: string) => [k, await storage.getItem(k)])); return async () => { g.__sqliteDbs.clear(); dbs.forEach((v, k) => g.__sqliteDbs.set(k, v)); await storage.clear?.(); for (const [k, v] of kept as any) await storage.setItem(k, v); }; };
+  const run = async (p: P, sql: string, ...a: any[]) => (await p.db.getDb()).runAsync(sql, ...a);
+  const count = async (p: P, sql: string, ...a: any[]) => (await (await p.db.getDb()).getFirstAsync<{ n: number }>(sql, ...a))!.n;
+  const server = async (sql: string, ...a: unknown[]) => Number((await fake.pool.query(sql, a)).rows[0].n);
+  const lit = (p: P, like: string) => count(p, 'SELECT COUNT(*) n FROM explored WHERE user_id = ? AND piece_id LIKE ?', p.store.get().me.id, `${like}%`);
+  const kept = (like: string, uid: string) => server('select count(*) n from public.explored_pieces where user_id = $1 and piece_id like $2', uid, `${like}%`);
+  const waiting = (p: P) => count(p, 'SELECT COUNT(*) n FROM pending_deletes');
+  const drive = async (p: P, ids: string[]) => {
+    const id = p.db.uuid(), t = Date.UTC(2026, 11, 20) + n++ * 1000, me = p.store.get().me.id;
+    await run(p, "INSERT INTO journeys (id, user_id, started_at, ended_at, status, role, title, updated_at, synced) VALUES (?, ?, ?, ?, 'complete', 'driver', 'T', ?, 0)", id, me, t, t + 1, t);
+    for (const pid of ids) {
+      await run(p, "INSERT INTO explored (user_id, piece_id, way_id, seq, lon1, lat1, lon2, lat2, len, name, highway, first_at, last_at, first_journey, synced) VALUES (?, ?, 7, 0, 138.6, -34.9, 138.61, -34.9, 50, 'Main Road', 'residential', ?, ?, ?, 0) ON CONFLICT(user_id, piece_id) DO UPDATE SET times = times + 1, synced = 0", me, pid, t, t, id);
+      await run(p, 'INSERT INTO journey_pieces (journey_id, piece_id) VALUES (?, ?)', id, pid);
+    }
+    return id;
+  };
+  const roads = (k: string) => [`${k}-1`, `${k}-2`, `${k}-3`];
+  const mail = (k: string) => `${k}@example.com`, pass = 'correct-horse-1';
+
+  beforeAll(async () => {
+    fake = await startFakeSupabase({ host: PG!, port: Number(process.env.RLT_PG_PORT ?? 5432), user: process.env.RLT_PG_USER ?? 'postgres' }, { migrations: true });
+    g.fetch = async (url: any, o: any) => { if (offline) throw new Error('Network request failed'); return realFetch(url, o); };
+  });
+  afterAll(async () => { g.fetch = realFetch; await fake?.close(); });
+  beforeEach(() => { offline = false; });
+
+  test('a road driven and deleted before signing in to an account with another trip on it stays lit, here and in the backup', async () => {
+    const one = await phone(); await one.cloud.signUp(mail('a1'), pass); await drive(one, roads('a')); await one.sync.fullSync();
+    const uid = one.store.get().me.id; expect(await kept('a', uid)).toBe(3);
+    const two = await phone(), mine = await drive(two, [...roads('a'), 'a-only']); await two.trips.deleteJourney(mine); expect(await waiting(two)).toBeGreaterThan(0);
+    await two.cloud.signIn(mail('a1'), pass);
+    expect([await lit(two, 'a'), await kept('a', uid)]).toEqual([3, 3]); expect(await waiting(two)).toBe(0);
+  });
+
+  test('deletions waiting when one account signs out never touch the next one’s, and are told when the first is back', async () => {
+    const other = await phone(); await other.cloud.signUp(mail('b2'), pass); await drive(other, roads('b')); await other.sync.fullSync(); const second = other.store.get().me.id;
+    const p = await phone(); await p.cloud.signUp(mail('b1'), pass); const first = p.store.get().me.id, t = await drive(p, roads('b')); await p.sync.fullSync(); expect(await kept('b', first)).toBe(3);
+    offline = true; await p.trips.deleteJourney(t); await p.sync.fullSync(); offline = false; await p.cloud.signOut();
+    // the trip of the second account's that is here is not even needed for it: none of these is theirs to delete
+    await run(p, 'UPDATE pending_deletes SET id = id'); await p.cloud.signIn(mail('b2'), pass);
+    expect([await lit(p, 'b'), await kept('b', second), await kept('b', first)]).toEqual([3, 3, 3]); expect(await waiting(p)).toBe(4);
+    // both have the same roads waiting: neither forgets the other's
+    const theirs = (await (await p.db.getDb()).getFirstAsync<{ id: string }>('SELECT id FROM journeys WHERE user_id = ?', second))!.id;
+    offline = true; await p.trips.deleteJourney(theirs); await p.sync.fullSync(); offline = false; expect(await waiting(p)).toBe(5);
+    await p.sync.fullSync(); expect([await kept('b', second), await kept('b', first), await waiting(p)]).toEqual([0, 3, 4]);
+    await p.cloud.signOut(); await p.cloud.signIn(mail('b1'), pass);
+    expect([await kept('b', first), await lit(p, 'b'), await waiting(p)]).toEqual([0, 0, 0]); expect(await server('select count(*) n from public.journeys where id = $1', t)).toBe(0);
+  });
+
+  test('a deletion nobody is known to own is held: never sent', async () => {
+    const p = await phone(); await p.cloud.signUp(mail('c1'), pass); const uid = p.store.get().me.id; await drive(p, roads('c')); await p.sync.fullSync();
+    await run(p, "INSERT INTO pending_deletes (kind, id) VALUES ('piece', 'c-1')"); await run(p, 'DELETE FROM journeys'); await run(p, 'DELETE FROM explored'); // as if only the server needed it
+    await p.sync.fullSync(); expect([await kept('c', uid), await waiting(p)]).toEqual([3, 1]);
+  });
+
+  test('a road driven again while its deletion waits is never taken from the backup, also when a sync stops half-way', async () => {
+    const p = await phone(); await p.cloud.signUp(mail('d1'), pass); const uid = p.store.get().me.id, t = await drive(p, roads('d')); await p.sync.fullSync();
+    offline = true; await p.trips.deleteJourney(t); await p.sync.fullSync(); offline = false; await drive(p, roads('d'));
+    await run(p, 'UPDATE explored SET synced = 1'); // sent already, and the deletion only now
+    await p.sync.fullSync(); expect([await lit(p, 'd'), await kept('d', uid), await waiting(p)]).toEqual([3, 3, 0]);
+  });
+
+  test('a trip deleted on one phone leaves the roads another phone’s trip has in the backup', async () => {
+    const a = await phone(); await a.cloud.signUp(mail('e1'), pass); const uid = a.store.get().me.id, t = await drive(a, [...roads('e'), 'e-mine']); await a.sync.fullSync(); const back = await pocket();
+    const b = await phone(); await b.cloud.signIn(mail('e1'), pass); await drive(b, roads('e')); await b.sync.fullSync();
+    await back(); await a.trips.deleteJourney(t); await a.sync.fullSync();
+    expect((await fake.pool.query('select piece_id from public.explored_pieces where user_id = $1 order by 1', [uid])).rows.map((r) => r.piece_id)).toEqual(roads('e')); expect(await waiting(a)).toBe(0);
+  });
+
+  test('a trip deleted and put back from a file keeps its photos in the backup; one removed from it goes', async () => {
+    const F = require('expo-file-system/legacy'), p = await phone(); await p.cloud.signUp(mail('f1'), pass); const uid = p.store.get().me.id, t = await drive(p, roads('f'));
+    await F.makeDirectoryAsync(`${F.documentDirectory}photos/`, { intermediates: true }); const at = ['f1.jpg', 'f2.jpg'].map((x) => `${F.documentDirectory}photos/${x}`); for (const x of at) await F.writeAsStringAsync(x, 'AAAA', { encoding: 'base64' });
+    await run(p, 'UPDATE journeys SET photos = ? WHERE id = ?', JSON.stringify(at.map((local) => ({ local }))), t); await p.sync.fullSync();
+    const there = () => server('select count(*) n from storage.objects where name like $1', `${uid}/%`); expect(await there()).toBe(2);
+    const file = JSON.stringify((await p.exp.exportData()).data);
+    offline = true; await p.trips.deleteJourney(t); await p.sync.fullSync(); await p.imp.importBackup(p.imp.parseBackup(file)); offline = false;
+    await p.sync.fullSync(); expect([await there(), await kept('f', uid), await server('select count(*) n from public.journeys where id = $1', t)]).toEqual([2, 3, 1]);
+    await p.photos.removeTripPhoto(t, (await p.photos.tripPhotos(t))[0]); await p.sync.fullSync(); expect(await there()).toBe(1);
+    await p.trips.deleteJourney(t); await p.sync.fullSync(); expect([await there(), await waiting(p)]).toEqual([0, 0]);
+  });
+
+  test('a place deleted with no reception doesn’t come back at the next sign-in, half of it gone', async () => {
+    const p = await phone(); await p.cloud.signUp(mail('g1'), pass);
+    const id = await p.disc.saveDiscovery({ title: 'Falls', note: null as any, category: 'waterfall', lat: -34.9, lon: 138.7, visited_at: 1, photos: [], shared: true, wish: false } as any); await p.sync.fullSync();
+    offline = true; await p.disc.deleteDiscovery(id); await p.sync.fullSync(); offline = false; await p.cloud.signOut(); await p.cloud.signIn(mail('g1'), pass);
+    expect([await count(p, 'SELECT COUNT(*) n FROM discoveries'), await server('select count(*) n from public.discoveries where id = $1', id), await waiting(p)]).toEqual([0, 0, 0]);
+  });
+
+  test('towns and badges are never on the list: deleting a trip leaves them', async () => {
+    const p = await phone(); await p.cloud.signUp(mail('h1'), pass); const uid = p.store.get().me.id, t = await drive(p, roads('h'));
+    await run(p, "INSERT INTO place_visits (user_id, place, state, first_at) VALUES (?, 'Hahndorf|SA', 'SA', 1)", uid); await p.db.kvSet(`achievements:${uid}`, { first_drive: 1 }); await p.sync.fullSync();
+    await p.trips.deleteJourney(t); await p.sync.fullSync();
+    expect([await count(p, 'SELECT COUNT(*) n FROM place_visits'), await server('select count(*) n from public.place_visits where user_id = $1', uid)]).toEqual([1, 1]); expect(await p.db.kvGet(`achievements:${uid}`, null)).toEqual({ first_drive: 1 });
+  });
+});
