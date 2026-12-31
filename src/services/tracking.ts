@@ -591,7 +591,7 @@ async function pauseNow() {
   if (!rec || rec.state !== 'recording') return;
   await setRec({ ...rec, state: 'paused', pausedAt: Date.now() });
   const db = await getDbBeside();
-  await db.runAsync("UPDATE journeys SET status = 'paused', updated_at = ? WHERE id = ?", Date.now(), rec.journeyId);
+  await db.runAsync("UPDATE journeys SET status = 'paused', updated_at = ? WHERE id = ? AND ended_at IS NULL", Date.now(), rec.journeyId); // (a change to the next trip can have been saved just before this)
   require('./steps').pauseStepCount(true);
   await bounded(syncUpdates(), 1500);
 }
@@ -610,7 +610,7 @@ async function resumeNow() {
     ...(pausedAt ? { breaks: [...(rec.breaks ?? []), { from: pausedAt, to: now }] } : {}),
   });
   const db = await getDbBeside();
-  await db.runAsync("UPDATE journeys SET status = 'recording', updated_at = ? WHERE id = ?", Date.now(), rec.journeyId);
+  await db.runAsync("UPDATE journeys SET status = 'recording', updated_at = ? WHERE id = ? AND ended_at IS NULL", Date.now(), rec.journeyId);
   require('./steps').pauseStepCount(false);
   // a check that was paused is still a check (its notification and accuracy stay as they were)
   await syncUpdates();
@@ -654,7 +654,11 @@ async function pressed<T>(fn: () => Promise<T>, same = false): Promise<T> {
 export const finishJourney = (opts: { only?: string; endedAt?: number; by?: 'auto' } = {}): Promise<string | null> => {
   // pressed by a person: whoever is following them stops seeing where they are now, however long saving takes and whatever comes of it
   if (!opts.only && !opts.by && (cachedRec || store.get().recording)) endShare();
-  return finishTurn(opts);
+  return opts.only || opts.by ? finishTurn(opts) : finishTurn(opts).catch((e) => {
+    // the trip is still there to finish, but nobody can see them any more: said, because the rest looks as it was
+    try { if (require('./live').finishEndedSharing()) toast('Sharing has stopped.', 'eye-off'); } catch {}
+    throw e;
+  });
 };
 const finishTurn = (opts: { only?: string; endedAt?: number; by?: 'auto' } = {}): Promise<string | null> => {
   if (landing) return opts.only || opts.by ? Promise.resolve(null) : landed();
@@ -783,14 +787,18 @@ export async function splitNow(only: string, cut: { ended: number; from: number 
   } finally { if (!asker?.off) ending = null; } // (else it is Finish's now)
   // saved so late that something else has been done with that trip since: that stands, and what this one saved is only put away
   const is = await currentRec();
-  if (is?.journeyId !== rec.journeyId || is.state !== 'recording') {
-    if (is?.journeyId !== rec.journeyId) {
-      await kvSet(REC_KEY, is).catch(() => {});
-      await repairStrandedNow().catch(() => {}); // (else on opening the app)
-      return rec.journeyId;
-    }
-    Object.assign(next, { state: 'paused', pausedAt: is.pausedAt }); // still that trip, paused: so is the one that follows it
-    await (await getDbBeside()).runAsync("UPDATE journeys SET status = 'paused' WHERE id = ?", id).catch(() => {});
+  if (is?.journeyId !== rec.journeyId || asked !== ends) {
+    // after whoever is ending or starting something now (they could only get in because this one's turn was over)
+    await transition(async () => {
+      await kvSet(REC_KEY, await currentRec());
+      await repairStrandedNow();
+    }).catch(() => {}); // (else on opening the app)
+    return rec.journeyId;
+  }
+  if (is !== rec) {
+    // still that trip, but paused, or paused and going again: so is the one that follows it
+    Object.assign(next, { state: is.state, pausedAt: is.pausedAt, seg: is.seg, breaks: is.breaks?.filter((b) => b.to > from) });
+    if (is.state === 'paused') await (await getDbBeside()).runAsync("UPDATE journeys SET status = 'paused' WHERE id = ?", id).catch(() => {});
     await kvSet(REC_KEY, next).catch(() => {});
   }
   cachedRec = next;
@@ -833,7 +841,8 @@ async function endLate(opts: { only: string; endedAt?: number; own?: boolean }):
 async function saveEnd(journeyId: string, ended: number, settled: boolean, wait = 3000) {
   const write = async (alone = false) => {
     const db = await (alone ? getDbBeside() : getDb());
-    await db.runAsync("UPDATE journeys SET status = 'processing', ended_at = ?, own_to = ?, updated_at = ? WHERE id = ?", ended, settled ? ended : null, Date.now(), journeyId);
+    // if it has been ended at the car meanwhile (splitNow), that end stands
+    await db.runAsync("UPDATE journeys SET status = 'processing', own_to = CASE WHEN ended_at IS NULL THEN ? ELSE own_to END, ended_at = COALESCE(ended_at, ?), updated_at = ? WHERE id = ?", settled ? ended : null, ended, Date.now(), journeyId);
     await db.runAsync('DELETE FROM kv WHERE k = ? AND v LIKE ?', REC_KEY, `%${journeyId}%`);
   };
   let direct = false;
