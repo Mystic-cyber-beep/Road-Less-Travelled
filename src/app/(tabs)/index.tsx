@@ -721,7 +721,7 @@ export default function ExploreScreen() {
             onPause={() => pauseJourney()} onResume={() => resumeJourney()} onFinish={finish} onDiscard={() => discardJourney()} onKeepGoing={(k) => { keepRecording(k).catch(() => {}); }}
             onKeep={() => startJourney(recording.role)} onNotDriving={() => discardJourney()} />
         ) : panel.kind === 'none' ? (
-          <MapPanel bare={!!poster && !wander} wander={wander} zoomedOut={zoomedOut} km={myKm} small={cardSmall} nearby={nearby} showDistance={!!here} onPlace={onPlacePress}
+          <MapPanel bare={!!poster && !wander} wander={wander} attention={isAutoActive(autoTrack) && autoReady === false} zoomedOut={zoomedOut} km={myKm} small={cardSmall} nearby={nearby} showDistance={!!here} onPlace={onPlacePress}
             onStart={(e?: any) => openStart(touchWait(e))} onMore={() => setMoreOpen(true)}
             onToggleSmall={() => { setCardSmall(!cardSmall); kvSet('explore:cardSmall', !cardSmall).catch(() => {}); }} />
         ) : panel.kind === 'destination' || panel.kind === 'route' ? (
@@ -941,9 +941,20 @@ function MapLegend({ wander, mine, purpose }: { wander: boolean; mine: string; p
 const panelBox = (t: ReturnType<typeof useTheme>) => ({ backgroundColor: t.card, borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: 20, paddingBottom: 16, gap: 12 });
 
 /** Parked, not recording: a question worth answering, Start, and everything else one press away under More. */
-function MapPanel({ bare, wander, zoomedOut, km, small, nearby, showDistance, onPlace, onStart, onMore, onToggleSmall }: {
+/** "…", with a small mark while trips can't record by themselves. What to put right is the marked row inside. */
+function MoreButton({ attention, onPress }: { attention: boolean; onPress: () => void }) {
+  const t = usePanelTheme();
+  return (
+    <View>
+      <SquareButton icon="ellipsis-horizontal" label={attention ? 'More ways to explore. Auto-recording needs attention' : 'More ways to explore'} kind="paper" onPress={onPress} />
+      {attention ? <View testID="more-attention" pointerEvents="none" style={{ position: 'absolute', top: -7, right: -5, width: 25, height: 25, borderRadius: 13, backgroundColor: '#FFFDF8', alignItems: 'center', justifyContent: 'center' }} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden><Ionicons name="alert-circle" size={25} color={t.dark ? '#B3261E' : t.danger} /></View> : null}
+    </View>
+  );
+}
+function MapPanel({ bare, wander, attention, zoomedOut, km, small, nearby, showDistance, onPlace, onStart, onMore, onToggleSmall }: {
   /** a poster map: only the buttons, straight on the map */
   bare: boolean;
+  /** trips can't record by themselves until something is put right */ attention: boolean;
   wander: boolean; zoomedOut: boolean; km: number | null; small: boolean; nearby: (Place & { distance: number })[]; showDistance: boolean;
   onPlace: (p: Place) => void; onStart: () => void; onMore: () => void; onToggleSmall: () => void;
 }) {
@@ -954,7 +965,7 @@ function MapPanel({ bare, wander, zoomedOut, km, small, nearby, showDistance, on
   const actions = (
     <Row gap={10}>
       <Button testID="map-start" title="Start adventure" icon="play" kind="paper" size="lg" onPress={onStart} style={{ flex: 1, paddingHorizontal: 12 }} />
-      <SquareButton icon="ellipsis-horizontal" label="More ways to explore" kind="paper" onPress={onMore} />
+      <MoreButton attention={attention} onPress={onMore} />
     </Row>
   );
   if (bare) {
@@ -962,7 +973,7 @@ function MapPanel({ bare, wander, zoomedOut, km, small, nearby, showDistance, on
       <View style={{ paddingHorizontal: 16, paddingBottom: 14, gap: 10 }}>
         <Row gap={10}>
           <Button testID="map-start" title="Start adventure" icon="play" kind="cta" size="lg" onPress={onStart} style={{ flex: 1, paddingHorizontal: 12 }} />
-          <SquareButton icon="ellipsis-horizontal" label="More ways to explore" kind="paper" onPress={onMore} />
+          <MoreButton attention={attention} onPress={onMore} />
         </Row>
       </View>
     );
@@ -1021,7 +1032,7 @@ function MoreSheet({ visible, onClose, featured, showDistance, km, week, wander,
         <BigRow icon="dice" title={surpriseLoading ? 'Finding…' : 'Surprise me'} sub="One new road, picked for you" onPress={go(onSurprise)} />
         <BigRow icon="bulb" title="Today’s unlit road" sub="One near you, to light up" onPress={go(() => router.push('/unlit'))} />
         {onWatch ? <BigRow icon="film" title="Watch a day out" sub="Your last one, played on the map" onPress={go(onWatch)} /> : null}
-        <BigRow icon="map" title="Plan a trip" sub="A whole day with stops" onPress={go(() => router.push('/plan'))} />
+        <BigRow icon="map" title="Plan a day out" sub="A few stops, there and back" onPress={go(() => router.push('/plan'))} />
         <BigRow icon="stats-chart" title="Your week in numbers" sub={facts} label="My life mapped: your week in numbers" onPress={go(() => router.push({ pathname: '/life', params: { period: 'week' } }))} />
         <BigRow icon={attention ? 'alert-circle' : 'radio-button-on'} title="Record by itself" sub={autoOn ? (attention ? 'Auto-recording needs attention' : 'Auto-recording ready') : autoLabel.startsWith('Paused') ? autoLabel : 'Auto-recording is off. Set it up'} onPress={go(() => router.push('/auto-recording'))} />
       </ScrollView>
@@ -1171,11 +1182,16 @@ function RecordingCard({ recording, distance, locked, lastFixAt, onPause, onResu
 
 /** false when automatic recording is on but something would stop the next drive being recorded. */
 function useAutoReady(): boolean | null {
-  const auto = useApp((s) => s.autoTrack);
+  const auto = useApp((s) => s.autoTrack), watching = auto.enabled || !!auto.walks;
   const [ready, setReady] = React.useState<boolean | null>(null);
   useFocusEffect(React.useCallback(() => {
-    if (!auto.enabled) { setReady(null); return; }
-    autoReadiness().then((items) => setReady(!items.some((i) => i.ok === false && i.key !== 'pause'))).catch(() => setReady(null));
-  }, [auto.enabled, auto.pausedUntil]));
+    if (!watching) { setReady(null); return; }
+    let live = true;
+    const look = () => { autoReadiness().then((items) => { if (live) setReady(!items.some((i) => i.ok === false && i.key !== 'pause')); }).catch(() => { if (live) setReady(null); }); };
+    look();
+    // put right in the phone's own settings: looked at again as soon as they are back
+    const sub = AppState.addEventListener('change', (s) => { if (s === 'active') look(); });
+    return () => { live = false; sub.remove(); };
+  }, [watching, auto.pausedUntil]));
   return ready;
 }

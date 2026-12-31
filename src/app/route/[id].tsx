@@ -60,7 +60,7 @@ export default function AdventureScreen() {
   const addToOuting = async () => {
     const list = (await savedOutings()).filter((s) => !s.completedAt);
     const first = a.stops.find((s) => !(s.optional && skip.has(s.id)));
-    if (!list.length || !first) { Alert.alert('No saved outings', 'Plan an outing in the Adventure Planner and save it first.'); return; }
+    if (!list.length || !first) { Alert.alert('No saved outings', 'Save one from “Plan a day out” first.'); return; }
     if (await addStop(list[0].id, stopPlace(first))) toast(`${first.name} added to “${list[0].outing.title}”.`, 'add-circle');
   };
 

@@ -43,7 +43,7 @@ export function Home({ photo, looking, onOpenMap, onPlace }: { /** null: none ye
       </Pressable>
       <View style={{ flexDirection: listed ? 'column' : 'row', gap: listed ? 8 : 10 }}>
         <Quiet testID="home-how-long" icon="time-outline" title="How long have you got?" listed={listed} onPress={() => router.push('/how-long')} />
-        <Quiet testID="home-plan" icon="calendar-outline" title="Plan a trip" listed={listed} onPress={() => router.push(SHOW.trips ? '/trip' : '/plan')} />
+        <Quiet testID="home-plan" icon="calendar-outline" title={SHOW.trips ? 'Plan a trip' : 'Plan a day out'} listed={listed} onPress={() => router.push(SHOW.trips ? '/trip' : '/plan')} />
         {SHOW.live ? <Quiet testID="home-people" icon="people-outline" title="My people" listed={listed} onPress={() => router.push('/live')} /> : null}
       </View>
     </View>

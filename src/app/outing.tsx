@@ -50,7 +50,7 @@ export default function OutingScreen() {
     return saved === null ? <View style={{ flex: 1, backgroundColor: t.bg }} /> : (
       <PlainPage title="Your plan" label="Close the plan" icon="close" home="/plan">
         <EmptyState title="Time for a new plan" text="This one isn’t on your phone any more. Tell us how long you’ve got and we’ll find somewhere worth going." action="Show me somewhere close" onPress={() => router.replace('/how-long')}
-          also={{ title: 'Open the Adventure Planner', onPress: () => router.replace('/plan') }} />
+          also={{ title: 'Plan a day out', onPress: () => router.replace('/plan') }} />
       </PlainPage>
     );
   }
@@ -128,7 +128,7 @@ function DayAhead({ o, open, go, saved, save }: { o: Outing; open: (st: OutingSt
       </View>
       <BeforeYouGo items={danger} />
       <Button testID="outing-go" title="Let’s go" icon="navigate" kind="cta" size="lg" onPress={go} />
-      {saved ? null : <Button title="Save it for later" icon="bookmark-outline" kind="secondary" size="lg" onPress={async () => { await save(); toast('Saved. It’s in the Adventure Planner.', 'bookmark'); }} />}
+      {saved ? null : <Button title="Save it for later" icon="bookmark-outline" kind="secondary" size="lg" onPress={async () => { await save(); toast('Saved. You’ll find it under “Plan a day out”.', 'bookmark'); }} />}
       <Section title="How the day goes">
         {time(leave, o.startName ? `Leave from ${whereName(o.startName)}` : 'Out the door')}
         {stops.map(({ st, there }, i) => (

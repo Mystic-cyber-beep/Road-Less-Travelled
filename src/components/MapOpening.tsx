@@ -7,7 +7,7 @@ import { bigSize } from '../core/bigType';
 import { Cam } from '../core/chase';
 import { LonLat } from '../core/geo';
 import { sameArea, onTo, Box, Area, Free, MapName, OPENING_LEAN, RoadCell, aside, covered, dotFits, drivingArea, openingCam, standing, standsClear, unlit } from '../core/opening';
-import { Look, lookOf } from '../core/posterMap';
+import { Look } from '../core/posterMap';
 import { getDb, kvGet, kvSet } from '../data/db';
 import { Discovery } from '../services/discoveries';
 import { getHere } from '../services/exploreActions';
@@ -16,16 +16,11 @@ import { PhotoStop, photoStops } from '../services/tripStories';
 import { mapState } from '../state/mapState';
 import { useApp } from '../state/store';
 import { useReduceMotion } from './TripMap';
-import { BigFigure, FEET, LittleScene } from './LittleScene';
-import { walkerOf } from '../core/vehicleMarkers';
-import { useLook } from '../services/mapLook';
-import { BigTitle, T } from './ui';
+import { FEET } from './LittleScene';
 
 /** how long the opening view waits to be told where they are */
 const SOON_MS = 700;
-const TITLE = 'Where haven’t you been?', LINE = 'Glowing roads are yours. Go light up more.', SOON = 'Go light up somewhere new.';
-/** For somebody brand new: nothing about roads they don't have yet. */
-const NEW_TITLE = 'Where to first?', NEW = 'Your first road starts here.';
+const TITLE = 'Where haven’t you been?';
 /** where the view opened last time, kept on this phone only, so the map is over their own roads from the first moment */
 const AREA = 'home:area';
 
@@ -133,26 +128,6 @@ const NONE: Stem[] = [], NOTHING: ReadonlySet<string> = new Set();
 /** How tall somebody stands on the map before they have any roads. */
 const YOU = 112, /** the light at their feet, and a little land under it */ STAND = 18;
 const figureBox = ([x, y]: [number, number]): Box => ({ x0: x - YOU * 0.36, x1: x + YOU * 0.36, y0: y - YOU * FEET, y1: y + 16 });
-/** Somebody brand new, standing where they are: a first road starts at their feet. */
-export function YouHere({ cam, at, look, covered }: { /** what the buttons cover */ covered: number; cam: Cam; at: LonLat; look: Look }) {
-  const { width, height } = useWindowDimensions(), me = walkerOf(useLook()), [x, y] = onTo(cam, { width, height }, at), { sky } = useSkyRoom();
-  // as tall as the land they stand on lets them be, never up among the words
-  const tall = Math.min(YOU, (y - sky - 4) / FEET);
-  if (tall < 48 || y + 8 > height - covered) return null; // the largest text on the smallest phone: no room to stand, and half a figure behind a card is worse than none
-  return (
-    <View pointerEvents="none" accessible={false} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden style={{ position: 'absolute', left: x - tall / 2, top: y - tall * FEET, width: tall, height: tall + 20 }}>
-      {[tall * 0.66, tall * 0.41].map((w, i) => <View key={i} style={{ position: 'absolute', left: (tall - w) / 2, top: tall * FEET - w * 0.26, width: w, height: w * 0.52, borderRadius: w, backgroundColor: look.travel.driving, opacity: i ? 0.5 : 0.22 }} />)}
-      <BigFigure marker={me === 'dot' ? 'walk' : me} size={tall} steps={4} />
-    </View>
-  );
-}
-
-/** Somebody brand new whose whereabouts nobody knows: standing at the start of a drawn road, until the map has somewhere real to show. */
-export function FirstRoad({ bottom }: { /** what the buttons cover */ bottom: number }) {
-  const { width, height } = useWindowDimensions(), { sky } = useSkyRoom(), me = walkerOf(useLook()), feet = Math.max(0.5, (height - bottom - 26) / height), horizon = Math.min(feet - 0.12, (sky + 26) / height);
-  return <View pointerEvents="none" style={{ position: 'absolute', left: 0, top: 0 }}><LittleScene width={width} height={height} marker={me === 'dot' ? 'walk' : me} color="" horizon={horizon} feet={feet} lit={false} size={Math.min(width * 0.62, height * (feet - horizon) * 0.95)} /></View>;
-}
-
 /** What stays of the sky once the map is in use: a strip behind the search bar, so it is the same place looking out, not another page. */
 export function MapHaze({ look, show }: { look: Look; show: boolean }) {
   const top = useSafeAreaInsets().top, at = useRef(new Animated.Value(show ? 1 : 0)).current, still = useReduceMotion();
@@ -168,31 +143,4 @@ export function MapHaze({ look, show }: { look: Look; show: boolean }) {
 /** The near edge of the map melts into the paper under the buttons, so no name is ever half hidden behind one. */
 export function MapGround({ look, height }: { look: Look; height: number }) {
   return <LinearGradient pointerEvents="none" colors={[`${look.land}00`, `${look.land}F2`, look.land]} locations={[0, 0.34, 1]} style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height }} />;
-}
-
-/** Under two lines of title the small line stands on the palest of the sky: on Red Earth's peach that takes dark words. By night that sky stops short of peach. */
-const smallInk = (l: Look, low: boolean) => (low && l.id === 'red' && l.sky === lookOf('red').sky ? '#33120A' : l.skyText);
-
-/** The painted sky over the far edge of the map, with the big words on it. It slides away as soon as the map is touched. */
-export function MapSky({ look, show, driven, up, bare, dot }: { /** their roads are on the map now */ up: boolean; /** only the words: a drawn scene has its own sky */ bare?: boolean; /** the place to go next, when there is only room on the map for its dot */ dot?: string; look: Look; show: boolean; /** they have roads to light up already */ driven: boolean | null }) {
-  const still = useReduceMotion(), room = useSkyRoom();
-  const at = useRef(new Animated.Value(show ? 1 : 0)).current, [gone, setGone] = useState(!show);
-  useEffect(() => {
-    if (show) { setGone(false); at.setValue(1); return; }
-    const a = Animated.timing(at, { toValue: 0, duration: still ? 0 : 420, useNativeDriver: true });
-    a.start(({ finished }) => { if (finished) setGone(true); });
-    return () => a.stop();
-  }, [show]);
-  if (gone) return null;
-  const end = look.sky[2], { haze } = room;
-  return (
-    <Animated.View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, height: room.sky + haze, opacity: at, transform: [{ translateY: at.interpolate({ inputRange: [0, 1], outputRange: [-room.sky - haze, 0] }) }] }}>
-      {bare ? null : <><LinearGradient colors={[look.sky[0], look.sky[0], look.sky[1], end]} locations={[0, 0.34, 0.68, 1]} style={{ height: room.sky }} />
-      <LinearGradient colors={[end, `${end}E0`, `${end}00`]} locations={[0, 0.4, 1]} style={{ height: haze + 1, marginTop: -1 }} /></>}
-      <View style={{ position: 'absolute', top: room.top, left: 20, right: 20 }}>
-        <BigTitle color={look.skyText} max={room.max} lines={room.lines}>{driven === false ? NEW_TITLE : TITLE}</BigTitle>
-        <T cap={room.line} color={smallInk(look, room.lines > 1)} style={{ fontWeight: '700' }}>{driven === false ? NEW : !driven || !up ? SOON : dot ? `See the dot? ${dot}. Not\u00A0lit\u00A0yet.` : LINE}</T>
-      </View>
-    </Animated.View>
-  );
 }

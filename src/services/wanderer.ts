@@ -118,7 +118,7 @@ export interface WandererFeature { icon: string; title: string; text: string; ro
 
 /** What Wanderer adds. Only things that work today: nothing planned is listed as a reason to pay. */
 export const WANDERER_FEATURES: WandererFeature[] = [
-  { icon: 'sparkles', title: 'Adventure Planner', text: 'Say how long you have and what you feel like: coast, lookouts, waterfalls, bush, a picnic. It plans a loop of real places at the right distance, favouring roads you’ve never driven.', route: '/plan' },
+  { icon: 'sparkles', title: 'Plan a day out', text: 'Say how long you have and what you feel like: coast, lookouts, waterfalls, bush, a picnic. It plans a loop of real places at the right distance, favouring roads you’ve never driven.', route: '/plan' },
   { icon: 'analytics', title: 'Exploration insights', text: 'New road against familiar road, month by month, your favourite day to explore and the towns you know best.', route: '/insights' },
   { icon: 'images', title: 'Story recaps', text: 'Each month and year told back as an illustrated story, with your biggest trip, your photos and your stamps.', route: '/memories' },
   { icon: 'trophy', title: 'Custom challenges', text: 'Make your own: stop at three waterfalls, walk 20 km, explore 30 new streets. Name it and set a time limit.', route: '/challenge-new' },

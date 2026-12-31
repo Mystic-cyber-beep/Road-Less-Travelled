@@ -92,8 +92,6 @@ interface Props {
   /** Called when the map settles after moving: [west, south, east, north] and zoom. */
   /** what somebody asked to see: a pin with its name, whatever else the map is showing */ spots?: Spot[]; onSpot?: (s: Spot) => void;
   /** the map can be moved now: asked before that, it may not have heard */ onReady?: () => void;
-  /** where their own big figure stands over the map: names step aside for it as they do for photos */ standAt?: LonLat | null;
-  /** their own roads are on the map (or not, or not yet) */ onRoads?: (up: boolean) => void;
   onRegionIdle?: (bounds: [number, number, number, number], zoom: number) => void;
 }
 
@@ -131,9 +129,7 @@ export const ExploreMap = forwardRef<ExploreMapHandle, Props>(function ExploreMa
   const showUnexplored = useApp((s) => s.showUnexplored);
   const explored = useExploredGeoJSON();
   const walks = useWalksGeoJSON();
-  const has = explored !== NO_ROADS && p.showExplored !== false, onRoads = p.onRoads;
-  // the map takes a moment to draw what it has been given
-  useEffect(() => { if (!has) { onRoads?.(false); return; } const id = setTimeout(() => onRoads?.(true), 500); return () => clearTimeout(id); }, [has, onRoads]);
+  const has = explored !== NO_ROADS && p.showExplored !== false;
   const { mapStyle, onDidFailLoadingMap, ink, poster } = useMapStyle(), still = useReduceMotion();
   // the main map leans back a little on a poster map; flat for anyone who asked for less movement
   const lean = poster && !still && p.prefetchRoads !== false && p.interactive !== false ? POSTER_LEAN : 0, leant = useRef(lean), tilted = useRef(0);
@@ -209,7 +205,7 @@ export const ExploreMap = forwardRef<ExploreMapHandle, Props>(function ExploreMa
   }), [p.places, p.spots]);
   const showRoadsToExplore = (showUnexplored || !!p.wander) && p.showExplored !== false;
   const placeHalo = ink.halo;
-  const roomFC = useMemo((): GeoJSON.FeatureCollection => (p.stems?.length || p.standAt ? { type: 'FeatureCollection', features: [...(p.stems ?? []).filter((s) => !s.next).map((s) => ({ at: s.lonlat, size: 3.4 })), ...(p.standAt ? [{ at: p.standAt, size: 6.6 }] : [])].map(({ at: coordinates, size }) => ({ type: 'Feature', properties: { icon: 'rlt-m-nib', o: 0.01, size }, geometry: { type: 'Point', coordinates } })) } : emptyFC), [p.stems, p.standAt]);
+  const roomFC = useMemo((): GeoJSON.FeatureCollection => (p.stems?.length ? { type: 'FeatureCollection', features: p.stems.filter((s) => !s.next).map((s) => ({ at: s.lonlat, size: 3.4 })).map(({ at: coordinates, size }) => ({ type: 'Feature', properties: { icon: 'rlt-m-nib', o: 0.01, size }, geometry: { type: 'Point', coordinates } })) } : emptyFC), [p.stems]);
   // photos stand on a poster map while it is zoomed out; the dots come in as you get closer
   const dotsFrom = poster && !p.wander ? DOTS_FROM : 0;
 
@@ -445,7 +441,7 @@ export const ExploreMap = forwardRef<ExploreMapHandle, Props>(function ExploreMa
       <MarkerImages sessions={p.people?.sessions ?? NOBODY} />
       <PeopleLayers sessions={p.people?.sessions ?? NOBODY} now={p.people?.now ?? 0} onPress={p.people?.onPress} />
       <MeMarker />
-    </Map>{opening ? null /* Home writes the credit itself, in one line under its buttons (HomeCards.tsx) */ : <MapCredit left bottom={(p.bottomInset ?? 0) + 8} />}</>
+    </Map>{opening ? null /* Home covers the whole map */ : <MapCredit left bottom={(p.bottomInset ?? 0) + 8} />}</>
   );
 });
 

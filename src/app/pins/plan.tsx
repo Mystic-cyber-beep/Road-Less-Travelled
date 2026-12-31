@@ -80,7 +80,7 @@ export default function PlanFromBoard() {
   };
   const saveDay = async (d: PlannedDay) => {
     const saved = await saveOuting(d.from, d.outing);
-    toast(`${d.label} saved. It’s also in the Adventure Planner.`, 'bookmark');
+    toast(`${d.label} saved. You’ll find it under “Plan a day out”.`, 'bookmark');
     router.push({ pathname: '/outing', params: { id: saved.id } });
   };
   const putOnBoard = async () => {
@@ -98,7 +98,7 @@ export default function PlanFromBoard() {
   const save = async () => {
     if (!plan?.outing) return;
     const saved = await saveOuting(plan.from, plan.outing);
-    toast('Saved. It’s also in the Adventure Planner.', 'bookmark');
+    toast('Saved. You’ll find it under “Plan a day out”.', 'bookmark');
     router.push({ pathname: '/outing', params: { id: saved.id } });
   };
   const col = Math.floor((width - 40 - 3 * 8) / 4);
