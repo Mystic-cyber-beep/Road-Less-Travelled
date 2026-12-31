@@ -12,14 +12,14 @@ import { Credit, PinWall } from '../../components/PinWall';
 import { PinsMap } from '../../components/PinsMap';
 import { Segmented } from '../../components/brand';
 import { BigRow, BigTitle, Button, Row, SquareButton, T } from '../../components/ui';
-import { haversine } from '../../core/geo';
 import { fmtDuration } from '../../core/outings';
-import { Board, BoardDay, Pin, centreOf, dayEstimate, itinerary, pinLabel } from '../../core/pins';
+import { Board, BoardDay, Pin, dayEstimate, itinerary, pinAsPlace, pinLabel } from '../../core/pins';
 import { PinsState, addDay, assignToDay, boardPins, deleteBoard, deleteDay, moveInItinerary, renameDay, summarise, updateBoard, usePins, withEnd } from '../../services/pins';
 import { makeTrip } from '../../services/tripStories';
 import { useWallScroll } from '../../services/wallScroll';
 import { mapState } from '../../state/mapState';
-import { store, toast } from '../../state/store';
+import { showOnMap } from '../../services/placeActions';
+import { toast } from '../../state/store';
 import { fmtKm, radius, useTheme } from '../../theme';
 import { useWords } from '../../components/CloseWithPage';
 
@@ -110,11 +110,7 @@ export default function BoardScreen() {
   );
 
   function openAll() {
-    const c = centreOf(pins.map((p) => p.place.lonlat));
-    if (!c) return;
-    const spread = Math.max(...pins.map((p) => haversine(c, p.place.lonlat)));
-    store.set({ focus: { lonlat: c, zoom: spread < 2000 ? 14 : spread < 10_000 ? 12 : spread < 40_000 ? 10 : spread < 150_000 ? 8.5 : 7, at: Date.now() } });
-    router.dismissTo('/');
+    showOnMap({ title: board!.name, spots: pins.map((p) => ({ id: p.id, name: pinLabel(p), lonlat: p.place.lonlat, place: pinAsPlace(p) })) });
   }
 }
 

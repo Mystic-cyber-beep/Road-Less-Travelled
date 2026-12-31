@@ -18,7 +18,10 @@ appId: app.roadlesstravelled
 - takeScreenshot: ${SHOT}-3-opened
 - scrollUntilVisible: { element: 'Show it on the map', direction: DOWN, timeout: 30000 }
 - tapOn: { text: 'Show it on the map', retryTapIfNoChange: false }
-- extendedWaitUntil: { visible: { id: 'home-map' }, timeout: 60000 }
+# that place itself: its pin with its name on the map, and its card. (Home's own button isn't here: this is the map, not Home)
+- extendedWaitUntil: { visible: '${NAME}, on the map', timeout: 60000 }
+- assertVisible: 'More about it'
+- assertVisible: 'Take me there'
 - waitForAnimationToEnd: { timeout: 8000 }
 - takeScreenshot: ${SHOT}-4-map
 - runFlow: { file: pin-read.yaml, env: { WHEN: opened again, BOARDS: '1' } }

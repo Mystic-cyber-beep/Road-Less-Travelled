@@ -16,6 +16,7 @@ import { useNow } from '../../services/liveUi';
 import { openDirections } from '../../services/navigation';
 import { startJourney } from '../../services/tracking';
 import { mapState } from '../../state/mapState';
+import { showOnMap } from '../../services/placeActions';
 import { store, toast, useApp } from '../../state/store';
 import { usePanelTheme } from '../../components/nightPanels';
 import { useWords } from '../../components/CloseWithPage';
@@ -133,7 +134,7 @@ export default function LiveSessionScreen() {
       </Row>
       {s.host && s.kind === 'convoy' ? <T variant="small" center>If you stay longer, each person still decides for themselves.</T> : null}
 
-      <PersonSheet s={member ? s : null} m={member} onClose={() => setWho(null)} onMap={(p) => { store.set({ focus: { lonlat: p, zoom: 15, at: Date.now() } }); router.dismissTo('/'); }} />
+      <PersonSheet s={member ? s : null} m={member} onClose={() => setWho(null)} onMap={(p) => showOnMap({ at: p }) /* they are on the map already, with their name */} />
       <EndSheet which={picking ? 'spot' : null} near={mapState.userPos ?? mapState.center} title="Where to meet" subtitle="Somewhere public with room to stop" onClose={() => setPicking(false)}
         onPick={(e) => { setPicking(false); if (e) { setNote(''); setNext({ lat: e.lonlat[1], lon: e.lonlat[0], name: e.name === 'Map point' ? 'Spot on the map' : e.name }); } }} />
       <Sheet visible={!!next} onClose={() => setNext(null)} title={next?.name ?? ''} subtitle="Somewhere public that’s easy to find and safe to stop">

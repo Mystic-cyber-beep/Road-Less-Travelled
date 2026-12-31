@@ -7,6 +7,7 @@ import { Image } from 'expo-image';
 import Svg, { Circle, Line } from 'react-native-svg';
 import React, { forwardRef, memo, useState, useEffect, useImperativeHandle, useMemo, useRef } from 'react';
 import { AppState, View } from 'react-native';
+import type { Edges, Spot } from '../core/mapSpot';
 import { LonLat } from '../core/geo';
 import { PLACE_KINDS, Place, placeLabel } from '../core/places';
 import { LiveMember, LiveSession } from '../core/live';
@@ -34,6 +35,7 @@ import { T } from './ui';
 export interface MapPin { id: string; lonlat: LonLat; category: string; ring?: string; onPress?: () => void }
 
 export interface ExploreMapHandle {
+  /** put these edges of the world in the part of the screen nothing covers */ frame: (b: [number, number, number, number], padding: Edges, pace?: number) => void;
   flyTo(p: LonLat, zoom?: number): void;
   fitTo(points: LonLat[], padding?: { top: number; bottom: number; left: number; right: number }): void;
   zoom(): Promise<number>;
@@ -88,6 +90,8 @@ interface Props {
   /** People sharing with you right now (live sharing). */
   people?: { sessions: LiveSession[]; now: number; onPress?: (s: LiveSession, m: LiveMember) => void } | null;
   /** Called when the map settles after moving: [west, south, east, north] and zoom. */
+  /** what somebody asked to see: a pin with its name, whatever else the map is showing */ spots?: Spot[]; onSpot?: (s: Spot) => void;
+  /** the map can be moved now: asked before that, it may not have heard */ onReady?: () => void;
   /** where their own big figure stands over the map: names step aside for it as they do for photos */ standAt?: LonLat | null;
   /** their own roads are on the map (or not, or not yet) */ onRoads?: (up: boolean) => void;
   onRegionIdle?: (bounds: [number, number, number, number], zoom: number) => void;
@@ -169,6 +173,7 @@ export const ExploreMap = forwardRef<ExploreMapHandle, Props>(function ExploreMa
       if (e - w < 0.002 && n - s < 0.002) return camRef.current?.flyTo({ center: [(w + e) / 2, (s + n) / 2], zoom: 15, duration: 1000 });
       camRef.current?.fitBounds([w, s, e, n], { padding, duration: 1000 });
     },
+    frame: (b, padding, pace = 1000) => { standUp.current = false; camRef.current?.fitBounds(b, { padding, duration: pace, ...(lean ? { pitch: lean } : {}) }); },
     zoom: async () => (await readyMap()?.getZoom()) ?? own.current.zoom,
     names: async () => {
       const map = readyMap();
@@ -191,16 +196,17 @@ export const ExploreMap = forwardRef<ExploreMapHandle, Props>(function ExploreMa
     if (!a || !a.length) return emptyFC;
     return Array.isArray(a[0][0]) ? lines(a as LonLat[][]) : lines([a as LonLat[]]);
   }, [p.altRoute]);
+  const spotsFC = useMemo((): GeoJSON.FeatureCollection => ({ type: 'FeatureCollection', features: (p.spots ?? []).map((s) => ({ type: 'Feature', properties: { name: s.name }, geometry: { type: 'Point', coordinates: s.lonlat } })) }), [p.spots]);
   const hlFC = useMemo(() => (p.highlight ? lines(p.highlight) : emptyFC), [p.highlight]);
   const placeById = useMemo(() => new globalThis.Map((p.places ?? []).map((x) => [x.id, x])), [p.places]);
   const placesFC = useMemo((): GeoJSON.FeatureCollection => ({
     type: 'FeatureCollection',
-    features: (p.places ?? []).map((x) => ({
+    features: (p.places ?? []).filter((x) => !p.spots?.some((s) => s.id === x.id)).map((x) => ({
       type: 'Feature', id: x.id,
       properties: { id: x.id, color: PLACE_KINDS[x.kind].color, label: placeLabel(x), named: x.name ? 1 : 0 },
       geometry: { type: 'Point', coordinates: x.lonlat },
     })),
-  }), [p.places]);
+  }), [p.places, p.spots]);
   const showRoadsToExplore = (showUnexplored || !!p.wander) && p.showExplored !== false;
   const placeHalo = ink.halo;
   const roomFC = useMemo((): GeoJSON.FeatureCollection => (p.stems?.length || p.standAt ? { type: 'FeatureCollection', features: [...(p.stems ?? []).filter((s) => !s.next).map((s) => ({ at: s.lonlat, size: 3.4 })), ...(p.standAt ? [{ at: p.standAt, size: 6.6 }] : [])].map(({ at: coordinates, size }) => ({ type: 'Feature', properties: { icon: 'rlt-m-nib', o: 0.01, size }, geometry: { type: 'Point', coordinates } })) } : emptyFC), [p.stems, p.standAt]);
@@ -220,7 +226,7 @@ export const ExploreMap = forwardRef<ExploreMapHandle, Props>(function ExploreMa
       scaleBar={false}
       dragPan={p.interactive !== false}
       onDidFailLoadingMap={onDidFailLoadingMap}
-      onDidFinishLoadingMap={() => { mapReady.current = true; if (held.current) camRef.current?.jumpTo(held.current); }}
+      onDidFinishLoadingMap={() => { mapReady.current = true; if (held.current) camRef.current?.jumpTo(held.current); p.onReady?.(); }}
       onPress={(e) => { p.onTouched?.(); p.onPress?.(e.nativeEvent.lngLat as LonLat); }}
       onLongPress={(e) => { p.onTouched?.(); p.onLongPress?.(e.nativeEvent.lngLat as LonLat); }}
       onRegionWillChange={(e) => {
@@ -420,6 +426,16 @@ export const ExploreMap = forwardRef<ExploreMapHandle, Props>(function ExploreMa
         );
       })}
 
+      {(p.spots ?? []).length > 1 ? <MapSource id="rlt-spots" data={spotsFC}>
+        {/* a board's names give way to each other where they are close together; its pins never do */}
+        <Layer id="rlt-spots-names" type="symbol" layout={{ 'text-field': ['get', 'name'] as any, 'text-font': ['Noto Sans Bold'], 'text-size': 14, 'text-anchor': 'top', 'text-offset': [0, 0.3], 'text-max-width': 9 }} paint={{ 'text-color': ink.label, 'text-halo-color': placeHalo, 'text-halo-width': 2 }} />
+      </MapSource> : null}
+      {(p.spots ?? []).map((s) => (
+        <Marker key={`spot-${s.id}`} id={`rlt-spot-${s.id}`} lngLat={s.lonlat} anchor="bottom" onPress={() => p.onSpot?.(s)}>
+          <SpotPin name={s.name} label={p.spots!.length === 1} />
+        </Marker>
+      ))}
+
       {p.destination ? (
         <Marker id="rlt-destination" lngLat={p.destination} anchor="bottom">
           <Ionicons name="location" size={44} color={t.accent} />
@@ -432,6 +448,18 @@ export const ExploreMap = forwardRef<ExploreMapHandle, Props>(function ExploreMa
     </Map>{opening ? null /* Home writes the credit itself, in one line under its buttons (HomeCards.tsx) */ : <MapCredit left bottom={(p.bottomInset ?? 0) + 8} />}</>
   );
 });
+
+/** The pin of something somebody asked to see. One alone has its name over it, big enough to read at a glance. */
+const SpotPin = memo(function SpotPin({ name, label }: { name: string; label: boolean }) {
+  return (
+    <View testID="map-spot" accessible accessibilityRole="button" accessibilityLabel={`${name}, on the map`} style={{ alignItems: 'center' }}>
+      {label ? <View style={{ maxWidth: 230, backgroundColor: CARD, borderRadius: 12, borderWidth: 1.5, borderColor: INK, paddingHorizontal: 11, paddingVertical: 5, marginBottom: 2 }}><T cap={1.3} color={INK} center numberOfLines={2} style={{ fontSize: 16, lineHeight: 20, fontWeight: '800' }}>{name}</T></View> : null}
+      <View style={{ width: label ? 42 : 34, height: label ? 42 : 34, borderRadius: 21, backgroundColor: PIN_RED, borderWidth: 3.5, borderColor: '#fff', alignItems: 'center', justifyContent: 'center' }}><Ionicons name="pin" size={label ? 21 : 16} color="#fff" /></View>
+      <View style={{ width: 0, height: 0, borderLeftWidth: 7, borderRightWidth: 7, borderTopWidth: 10, borderLeftColor: 'transparent', borderRightColor: 'transparent', borderTopColor: '#fff', marginTop: -2 }} />
+    </View>
+  );
+});
+const PIN_RED = '#D43516';
 
 /** A round photo on a stem. Gone altogether if its picture can't be fetched: no empty circles. */
 const StandingPhoto = memo(function StandingPhoto({ s, rim, gone }: { s: Stem; rim: string; gone?: (id: string) => void }) {

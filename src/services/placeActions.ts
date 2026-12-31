@@ -1,4 +1,6 @@
 import { router } from 'expo-router';
+import type { LonLat } from '../core/geo';
+import type { Spot } from '../core/mapSpot';
 import { Place, PLACE_KINDS, placeLabel } from '../core/places';
 import { openDirections } from './navigation';
 import { curatedFor, arrivalFor } from './curation';
@@ -34,7 +36,14 @@ export function openLiveMap() {
   router.dismissTo('/');
 }
 
-export function showPlaceOnMap(place: Place) {
-  store.set({ focus: { lonlat: place.lonlat, zoom: 15, at: Date.now() } });
+/** One place on the map: its pin with its name, and its card under it, whatever the map was doing before. */
+export const showPlaceOnMap = (place: Place) => showOnMap({ spots: [{ id: place.id, name: placeLabel(place), lonlat: place.lonlat, place }], place });
+/**
+ * Every "on the map" button goes through here, so each one says what is there as well as where. `at`: where to look when that has no
+ * pin of its own (an area, a day's trips, a person who is on the map already).
+ */
+export function showOnMap(o: { spots?: Spot[]; place?: Place; title?: string; at?: LonLat; zoom?: number }) {
+  const spots = o.spots ?? [], at = o.at ?? spots[0]?.lonlat; if (!at) return;
+  store.set({ focus: { lonlat: at, zoom: o.zoom ?? 15, at: Date.now(), spots, place: o.place ?? null, ...(o.title ? { title: o.title } : {}) } });
   router.dismissTo('/');
 }

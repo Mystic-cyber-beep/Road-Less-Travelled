@@ -1,3 +1,4 @@
+import type { MapFocus } from '../core/mapSpot';
 import { useSyncExternalStore } from 'react';
 import type { PurposeKey, PurposePrefs } from '../core/purpose';
 
@@ -98,7 +99,7 @@ export interface AppState {
   /** A place chosen in search, shown on the Explore map. */
   destination: { name: string; detail: string; lonlat: [number, number]; bbox?: [number, number, number, number] } | null;
   /** Ask the Explore map to fly somewhere (e.g. "show on map" from a discovery). */
-  focus: { lonlat: [number, number]; zoom?: number; at: number } | null;
+  focus: MapFocus | null;
   /** Ask the Home tab to show the live map (set by openLiveMap). */
   mapRequest: number;
   /** "See the map" from a live share: frame everyone, once */
