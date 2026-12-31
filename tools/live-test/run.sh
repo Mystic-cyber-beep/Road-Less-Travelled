@@ -63,7 +63,7 @@ for f in "$HERE"/flows/[0-9]*.yaml; do
   [[ "${ONLY:-}" = [0-9]* ]] && [ "$n" != 00-setup ] && [[ " $ONLY " != *" $n "* ]] && continue
   [ -n "$FROM" ] && [ "$n" != 00-setup ] && { [ "$FROM" = 17-update ] || [[ "$n" < "$FROM" ]]; } && continue # passed or failed on the first phone
   # My Trips is far the longest part (8 minutes on Android before videos were added; an iPhone takes about three times as long)
-  LIMIT=900; { [ "$n" = 19-trips ] || [ "$n" = 22-directions ]; } && LIMIT=2700; { [ "$n" = 25-finish-busy ] || [ "$n" = 26-unlit-road ]; } && LIMIT=3600
+  LIMIT=900; { [ "$n" = 19-trips ] || [ "$n" = 22-directions ]; } && LIMIT=2700; [ "$n" = 25-finish-busy ] && LIMIT=4800; [ "$n" = 26-unlit-road ] && LIMIT=3600
   T0=$(date +%s); AGAIN=
   # the road lighting up (26): only when the phone isn't asking for less movement, which "no animations" on a pretend Android phone means
   ENV=(); [ "$n" = 26-unlit-road ] && { grep -rqs --exclude=UnlitCard.tsx '<UnlitCard' "$HERE"/../../src/app/\(tabs\) "$HERE"/../../src/components && ENV=(-e ROW=1); [ "$OS" = ios ] || adb shell settings put global transition_animation_scale 1; }
@@ -94,6 +94,10 @@ for f in "$HERE"/flows/[0-9]*.yaml; do
     [ "$OS" = android ] && { grep -E 'Total frames|Janky frames:|(50|90|95)th percentile' "$OUT/directions/frames.txt" 2>/dev/null | sed 's/^ */  window, lighting up: /' | tee -a "$OUT/results.txt"; adb shell settings put global transition_animation_scale 0; }
     python3 "$HERE/film.py" "$OUT" 26-film-opening 26-film-lighting | sed 's/^/  /' | tee -a "$OUT/results.txt"; [ "${PIPESTATUS[0]}" = 0 ] || BAD=1
   fi
+  # while the map follows a trip: how often it said it had come to rest, and how often and how long the places in view were gathered
+  { cat "$n.txt"; grep -rhoE 'map-gather [^}]*}' "$OUT/debug/$n"; } 2>/dev/null | grep -oE 'map-gather [^}]*"following":true[^}]*}' | sort -u | awk '{ match($0,/"waiting":[0-9]+/); w=substr($0,RSTART+10,RLENGTH-10); match($0,/"after":[0-9]+/); a=substr($0,RSTART+8,RLENGTH-8); match($0,/"ms":[0-9]+/); m=substr($0,RSTART+5,RLENGTH-5); if (a > 0 && a < 60000) { W+=w; A+=a; G++; if (w*1000/a > P) P=w*1000/a; if (m+0 > M) M=m+0 } } END { if (G) printf "  map while following: at rest %.1f times a second (most %.0f), places gathered %d times in %d s, the longest %d ms\n", W*1000/A, P, G, A/1000, M }' | tee -a "$OUT/results.txt"
+  # and that it really kept to the car: how far the middle of the map was from the trip's newest position, and the furthest out it was seen from
+  { cat "$n.txt"; grep -rhoE 'map-gather [^}]*}' "$OUT/debug/$n"; } 2>/dev/null | grep -oE 'map-gather [^}]*"following":true[^}]*}' | sort -u | awk '{ if (!match($0,/"off":[0-9]+/)) next; o=substr($0,RSTART+6,RLENGTH-6)+0; match($0,/"zoom":[0-9]+/); z=substr($0,RSTART+7,RLENGTH-7)+0; N++; if (o>O) O=o; if (N==1||z<Z) Z=z } END { if (N) printf "  map while following: at most %d m from the newest position, never further out than zoom %d (%d looks)\n", O, Z, N }' | tee -a "$OUT/results.txt"
   [ $R = PASS ] || { tail -30 "$n.txt"; if [ "$OS" = android ]; then adb exec-out screencap -p > "fail-$n.png"; else xcrun simctl io "$SIM" screenshot "fail-$n.png"; fi
     # the app going down is named as that, apart from a step that only didn't find something; asked before anything else is opened
     crashed "$n" | tee -a "$OUT/results.txt"

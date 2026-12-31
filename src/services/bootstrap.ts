@@ -16,7 +16,7 @@ import { resumeRegionProgress } from './offline';
 import { ensureAutoTrack, loadAutoTrack } from './autoTrack';
 import { updateWidgetsSoon } from './widgets';
 import { faultKind, note } from './incidents';
-import { notePhase, startTrace, watchStalls } from './diagnostics';
+import { notePhase, startTrace } from './diagnostics';
 
 let opening: Promise<void> | null = null;
 let served = false;
@@ -172,7 +172,6 @@ function listen() {
   RNAppState.addEventListener('change', (s) => {
     if (s === 'active') {
       notePhase('resumed');
-      watchStalls(60_000);
       refreshLive().catch(() => {});
       require('./autoTrack').checkAutoIdle().catch(() => {});
       require('./tracking').finishIfStopped().catch(() => {});

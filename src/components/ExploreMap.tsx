@@ -5,16 +5,19 @@ import { MapSource } from './MapSource';
 import { Image } from 'expo-image';
 import Svg, { Circle, Line } from 'react-native-svg';
 import React, { forwardRef, memo, useState, useEffect, useImperativeHandle, useMemo, useRef } from 'react';
-import { View } from 'react-native';
+import { AppState, View } from 'react-native';
 import { LonLat } from '../core/geo';
 import { PLACE_KINDS, Place, placeLabel } from '../core/places';
 import { LiveMember, LiveSession } from '../core/live';
+import { LiveLamps } from './MapLamps';
 import { MarkerImages, MeMarker, PeopleLayers, TrackLine } from './MapPeople';
 import { useExploredGeoJSON, useWalksGeoJSON } from '../hooks/useExplored';
 import { categoryOf } from '../services/discoveries';
 import { onMapIdle } from '../services/roadPrefetch';
 import { mapState, rememberView, setEye } from '../state/mapState';
-import { useApp } from '../state/store';
+import { FOLLOW, beginFollow } from '../services/followMe';
+import { getHere } from '../services/exploreActions';
+import { store, useApp } from '../state/store';
 import { Cam } from '../core/chase';
 import { roadEdge } from '../core/posterMap';
 import { MapName, STEM } from '../core/opening';
@@ -35,6 +38,8 @@ export interface ExploreMapHandle {
   zoom(): Promise<number>;
   /** the towns named on a poster map as it is now, so nothing is stood on top of one */
   names(): Promise<MapName[]>;
+  /** already following, but from far out: come down to the street */
+  comeCloser(): void;
 }
 
 interface Props {
@@ -50,6 +55,8 @@ interface Props {
   track?: LonLat[] | 'live' | null;
   follow?: boolean;
   onFollowChange?: (f: boolean) => void;
+  /** somebody moved or tapped the map */
+  onTouched?: () => void;
   onPress?: (p: LonLat) => void;
   onLongPress?: (p: LonLat) => void;
   showExplored?: boolean;
@@ -80,6 +87,8 @@ interface Props {
   /** People sharing with you right now (live sharing). */
   people?: { sessions: LiveSession[]; now: number; onPress?: (s: LiveSession, m: LiveMember) => void } | null;
   /** Called when the map settles after moving: [west, south, east, north] and zoom. */
+  /** where their own big figure stands over the map: names step aside for it as they do for photos */ standAt?: LonLat | null;
+  /** their own roads are on the map (or not, or not yet) */ onRoads?: (up: boolean) => void;
   onRegionIdle?: (bounds: [number, number, number, number], zoom: number) => void;
 }
 
@@ -112,20 +121,39 @@ export const ExploreMap = forwardRef<ExploreMapHandle, Props>(function ExploreMa
   configureTileCache();
   const mapRef = useRef<MapRef>(null);
   const camRef = useRef<CameraRef>(null);
+  // where this map is. mapState is shared with every other map in the app, and may be saying where one of those was
+  const own = useRef({ center: p.initial?.center ?? mapState.center, zoom: p.initial?.zoom ?? mapState.zoom });
   const showUnexplored = useApp((s) => s.showUnexplored);
   const explored = useExploredGeoJSON();
   const walks = useWalksGeoJSON();
+  const has = explored !== NO_ROADS && p.showExplored !== false, onRoads = p.onRoads;
+  // the map takes a moment to draw what it has been given
+  useEffect(() => { if (!has) { onRoads?.(false); return; } const id = setTimeout(() => onRoads?.(true), 500); return () => clearTimeout(id); }, [has, onRoads]);
   const { mapStyle, onDidFailLoadingMap, ink, poster } = useMapStyle(), still = useReduceMotion();
   // the main map leans back a little on a poster map; flat for anyone who asked for less movement
   const lean = poster && !still && p.prefetchRoads !== false && p.interactive !== false ? POSTER_LEAN : 0, leant = useRef(lean);
-  useEffect(() => { if (leant.current === lean) return; leant.current = lean; camRef.current?.easeTo({ center: mapState.center, zoom: mapState.zoom, pitch: lean, duration: 600 }); }, [lean]);
+  useEffect(() => { if (leant.current === lean) return; leant.current = lean; camRef.current?.easeTo({ ...own.current, pitch: lean, duration: 600 }); }, [lean]);
   // the opening view is put in place at once (Home is still over the map) and stands up into the working
   // map after the first touch, never during one
   const opening = p.opening ?? null, standUp = useRef(false), held = useRef(opening);
   held.current = opening;
   useEffect(() => { if (opening) { standUp.current = true; camRef.current?.jumpTo(opening); } }, [opening]);
 
+  // following: first close enough to see the street, then the map's own following takes over (services/followMe.ts)
+  const [tracking, setTracking] = useState(false), [nearer, setNearer] = useState(0), tracks = useRef(false); tracks.current = tracking;
+  useEffect(() => {
+    if (!p.follow) { setTracking(false); return; }
+    if (own.current.zoom < FOLLOW.wide) setTracking(false);
+    return beginFollow({
+      zoom: () => own.current.zoom, find: () => getHere({ ask: false }), track: () => setTracking(true),
+      live: () => { const s = store.get(), l = s.live.track; return s.recording && l.length ? l[l.length - 1] : null; },
+      front: () => AppState.currentState === 'active', whenFront: (f) => { const s = AppState.addEventListener('change', f); return () => s.remove(); },
+      go: (c) => { standUp.current = false; camRef.current?.easeTo({ center: c, zoom: FOLLOW.to, pitch: lean, duration: FOLLOW.ms }); },
+    });
+  }, [p.follow, nearer]);
+
   useImperativeHandle(ref, () => ({
+    comeCloser: () => setNearer((n) => n + 1),
     flyTo: (c, zoom) => { const up = standUp.current; standUp.current = false; camRef.current?.flyTo({ center: c, zoom: zoom ?? 14, duration: 1200, ...(up ? { pitch: lean } : {}) }); },
     fitTo: (pts, padding = { top: 160, bottom: 320, left: 50, right: 50 }) => {
       if (!pts.length) return;
@@ -134,7 +162,7 @@ export const ExploreMap = forwardRef<ExploreMapHandle, Props>(function ExploreMa
       if (e - w < 0.002 && n - s < 0.002) return camRef.current?.flyTo({ center: [(w + e) / 2, (s + n) / 2], zoom: 15, duration: 1000 });
       camRef.current?.fitBounds([w, s, e, n], { padding, duration: 1000 });
     },
-    zoom: async () => (await mapRef.current?.getZoom()) ?? mapState.zoom,
+    zoom: async () => (await mapRef.current?.getZoom()) ?? own.current.zoom,
     names: async () => {
       const [found, zoom] = await Promise.all([mapRef.current?.queryRenderedFeatures({ layers: TOWN_NAMES.map((n) => n.layer) }), mapRef.current?.getZoom()]);
       const seen = new Set<string>();
@@ -142,7 +170,7 @@ export const ExploreMap = forwardRef<ExploreMapHandle, Props>(function ExploreMa
         const text = String(f.properties?.['name:en'] ?? f.properties?.['name:latin'] ?? f.properties?.name ?? '');
         if (f.geometry.type !== 'Point' || !text || seen.has(text)) return [];
         seen.add(text);
-        return [{ at: f.geometry.coordinates as LonLat, text, size: townSize(String(f.properties?.class), zoom ?? mapState.zoom) }];
+        return [{ at: f.geometry.coordinates as LonLat, text, size: townSize(String(f.properties?.class), zoom ?? own.current.zoom) }];
       });
     },
   }));
@@ -166,7 +194,7 @@ export const ExploreMap = forwardRef<ExploreMapHandle, Props>(function ExploreMa
   }), [p.places]);
   const showRoadsToExplore = (showUnexplored || !!p.wander) && p.showExplored !== false;
   const placeHalo = ink.halo;
-  const roomFC = useMemo((): GeoJSON.FeatureCollection => (p.stems?.length ? { type: 'FeatureCollection', features: p.stems.filter((s) => !s.next).map((s) => ({ type: 'Feature', properties: { icon: 'rlt-m-nib', o: 0.01 }, geometry: { type: 'Point', coordinates: s.lonlat } })) } : emptyFC), [p.stems]);
+  const roomFC = useMemo((): GeoJSON.FeatureCollection => (p.stems?.length || p.standAt ? { type: 'FeatureCollection', features: [...(p.stems ?? []).filter((s) => !s.next).map((s) => ({ at: s.lonlat, size: 3.4 })), ...(p.standAt ? [{ at: p.standAt, size: 6.6 }] : [])].map(({ at: coordinates, size }) => ({ type: 'Feature', properties: { icon: 'rlt-m-nib', o: 0.01, size }, geometry: { type: 'Point', coordinates } })) } : emptyFC), [p.stems, p.standAt]);
   // photos stand on a poster map while it is zoomed out; the dots come in as you get closer
   const dotsFrom = poster && !p.wander ? DOTS_FROM : 0;
 
@@ -176,7 +204,7 @@ export const ExploreMap = forwardRef<ExploreMapHandle, Props>(function ExploreMa
       style={{ flex: 1 }}
       mapStyle={mapStyle}
       logo={false}
-      attribution
+      attribution={!opening /* Home writes the credit itself, in one line under its buttons (HomeCards.tsx) */}
       attributionPosition={{ bottom: (p.bottomInset ?? 0) + 8, left: 8 }}
       compass
       compassPosition={{ top: 130, right: 14 }}
@@ -185,13 +213,15 @@ export const ExploreMap = forwardRef<ExploreMapHandle, Props>(function ExploreMa
       dragPan={p.interactive !== false}
       onDidFailLoadingMap={onDidFailLoadingMap}
       onDidFinishLoadingMap={() => { if (held.current) camRef.current?.jumpTo(held.current); }}
-      onPress={(e) => p.onPress?.(e.nativeEvent.lngLat as LonLat)}
-      onLongPress={(e) => p.onLongPress?.(e.nativeEvent.lngLat as LonLat)}
+      onPress={(e) => { p.onTouched?.(); p.onPress?.(e.nativeEvent.lngLat as LonLat); }}
+      onLongPress={(e) => { p.onTouched?.(); p.onLongPress?.(e.nativeEvent.lngLat as LonLat); }}
       onRegionWillChange={(e) => {
+        if (e.nativeEvent.userInteraction) p.onTouched?.();
         if (e.nativeEvent.userInteraction && p.follow) p.onFollowChange?.(false);
         if (e.nativeEvent.userInteraction && held.current) p.onSettle?.();
       }}
       onRegionDidChange={(e) => {
+        own.current = { center: e.nativeEvent.center as LonLat, zoom: e.nativeEvent.zoom };
         mapState.center = e.nativeEvent.center as LonLat;
         mapState.zoom = e.nativeEvent.zoom;
         mapState.bounds = e.nativeEvent.bounds as [number, number, number, number];
@@ -207,9 +237,9 @@ export const ExploreMap = forwardRef<ExploreMapHandle, Props>(function ExploreMa
       <Camera
         ref={camRef}
         initialViewState={{ center: p.initial?.center ?? mapState.center, zoom: p.initial?.zoom ?? mapState.zoom, ...(lean ? { pitch: lean } : {}) }}
-        trackUserLocation={p.follow ? 'course' : undefined}
+        trackUserLocation={tracking && p.follow ? 'course' : undefined}
         onTrackUserLocationChange={(e) => {
-          if (!e.nativeEvent.trackUserLocation && p.follow) p.onFollowChange?.(false);
+          if (!e.nativeEvent.trackUserLocation && p.follow && tracks.current) p.onFollowChange?.(false);
         }}
       />
 
@@ -295,6 +325,7 @@ export const ExploreMap = forwardRef<ExploreMapHandle, Props>(function ExploreMa
           paint={{ 'line-color': p.highlightColor ?? t.accent, 'line-width': 5 }} />
       </MapSource>
       <TrackLine track={p.track} />
+      {p.track === 'live' ? <LiveLamps night={ink.night} /> : null}
 
       <MapSource id="rlt-world" data={p.world ?? emptyFC} hitbox={{ top: 16, bottom: 16, left: 16, right: 16 }}
         onPress={(e) => {
@@ -361,7 +392,7 @@ export const ExploreMap = forwardRef<ExploreMapHandle, Props>(function ExploreMa
 
       {/* room for the photos: the names of places step aside for them (a mark too faint to see, taking the space) */}
       <MapSource id="rlt-stem-room" data={roomFC}>
-        <Layer id="rlt-stem-room-mark" type="symbol" layout={{ 'icon-image': ['get', 'icon'] as any, 'icon-size': 3.4, 'icon-anchor': 'bottom', 'icon-allow-overlap': true, 'icon-ignore-placement': false }} paint={{ 'icon-opacity': ['get', 'o'] as any }} />
+        <Layer id="rlt-stem-room-mark" type="symbol" layout={{ 'icon-image': ['get', 'icon'] as any, 'icon-size': ['get', 'size'] as any, 'icon-anchor': 'bottom', 'icon-allow-overlap': true, 'icon-ignore-placement': false }} paint={{ 'icon-opacity': ['get', 'o'] as any }} />
       </MapSource>
       {(p.stems ?? []).map((s) => (
         <Marker key={s.id} id={`rlt-stem-${s.id}`} lngLat={s.lonlat} anchor={s.next?.dot ? 'center' : s.next ? `${s.next.dy < 0 ? 'bottom' : 'top'}-${s.next.dx > 0 ? 'left' : 'right'}` : 'bottom'} offset={s.next && !s.next.dot ? [s.next.dx > 0 ? -7 : 7, s.next.dy < 0 ? 7 : -7] : undefined} onPress={() => p.onStem?.(s)}>{s.next ? <NextPlace s={s} gone={p.onStemGone} /> : <StandingPhoto s={s} gone={p.onStemGone} rim={poster?.look.night ? poster.look.text : '#FFFFFF'} />}</Marker>

@@ -125,22 +125,46 @@ test('positions do not change what the map screen listens to; pausing and finish
   expect(tripShape({ recording: null })).toBeNull();
 });
 
-test('a freeze far into a trip is noted, with what was going on', async () => {
+test('a freeze at any time is noted, with what was going on', async () => {
   const worker = process.env.JEST_WORKER_ID; delete process.env.JEST_WORKER_ID;
   jest.useFakeTimers();
   try {
     const D = require('../diagnostics') as typeof import('../diagnostics');
     D.startTrace();
-    jest.advanceTimersByTime(20 * 60_000); // the watch after opening ended long ago
+    jest.advanceTimersByTime(20 * 60_000);
     store.set({ recording: trip() });
     jest.advanceTimersByTime(30 * 60_000); noted.mockClear();
     const freeze = () => { jest.setSystemTime(Date.now() + 9000); jest.advanceTimersByTime(250); };
     freeze();
-    expect(noted).toHaveBeenCalledWith('stall', { ms: 9000, d: 'during a trip' });
+    expect(noted).toHaveBeenCalledWith('stall', { ms: 9000, d: 'during a trip; over 10 min after opening' });
     let end!: () => void; const job = D.during('widget maps', () => new Promise<void>((r) => { end = r; }));
     freeze(); end(); await job;
-    expect(noted).toHaveBeenLastCalledWith('stall', { ms: 9000, d: 'widget maps' });
-    store.set({ recording: null }); jest.advanceTimersByTime(1000); noted.mockClear(); freeze();
-    expect(noted).not.toHaveBeenCalled();
+    expect(noted).toHaveBeenLastCalledWith('stall', { ms: 9000, d: 'widget maps; over 10 min after opening' });
+    store.set({ recording: null }); jest.advanceTimersByTime(1000); freeze();
+    expect(noted).toHaveBeenLastCalledWith('stall', { ms: 9000, d: 'using the app; over 10 min after opening' });
   } finally { jest.useRealTimers(); process.env.JEST_WORKER_ID = worker; }
+});
+
+test('a freeze says what ran in it, how often, and nothing that could tell where', async () => {
+  const B = require('../busy') as typeof import('../busy'); let t = 0;
+  const clock = jest.spyOn(performance, 'now').mockImplementation(() => t);
+  try {
+    B.busyReset();
+    for (let i = 0; i < 3; i++) B.busy('map places', () => { t += 2000; B.busy('matching a trip', () => { t += 500; }); }, { waiting: 40 - i, things: 230, zoom: 8.6 });
+    B.busy('new positions', () => { t += 20; });
+    expect(B.busyWords(8000, 'using the app')).toBe('map places 6.0 s in 3, 40 waiting, 230 things, zoom 9; matching a trip 1.5 s in 3');
+    expect(B.busyWords(30_000, 'using the app')).toMatch(/; using the app$/); // most of it was something without a name
+    expect(() => B.busy('map places', () => { throw new Error('x'); })).toThrow('x'); // and its answer, or its error, is passed on
+    B.busyReset(); expect(B.busyWords(8000, 'using the app')).toBe('using the app');
+  } finally { clock.mockRestore(); }
+});
+
+test('a bad day of freezes never pushes out when trips were started and saved', async () => {
+  const { note, incidents } = jest.requireActual('../incidents') as typeof import('../incidents');
+  note('start'); note('finish-saved', { ms: 7700 });
+  for (let i = 0; i < 200; i++) note('stall', { ms: 3000 + i });
+  const all = await incidents();
+  expect(all.filter((i) => i.e !== 'stall').map((i) => i.e)).toEqual(expect.arrayContaining(['start', 'finish-saved']));
+  expect(all.filter((i) => i.e === 'stall')).toHaveLength(40);
+  expect(all[all.length - 1].ms).toBe(3199);
 });

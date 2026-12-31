@@ -5,6 +5,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { AccessibilityInfo, ActivityIndicator, Alert, AppState, Pressable, ScrollView, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useStatusBar } from '../components/brand';
+import { Gold } from '../components/Gold';
 import { Quiet } from '../components/PosterPage';
 import { NIGHT, UnlitScene } from '../components/UnlitScene';
 import { BigTitle, IconButton, T } from '../components/ui';
@@ -18,13 +19,12 @@ import { askToShowRecording, startJourney, willAskToShow } from '../services/tra
 import { keepForTomorrow, keptForTomorrow, notToday, showAgain, Unlit, useUnlit, watched } from '../services/unlit';
 import { trace } from '../services/trace';
 import { useApp } from '../state/store';
-import { BIG_FONT } from '../theme';
 
 /** Today's unlit road: one road near here still dark on their map, the way there and back, and the moment it lights up. */
 export default function UnlitRoad() {
   const insets = useSafeAreaInsets(), { width, height } = useWindowDimensions(), still = useReduceMotion(), locked = useDriverLocked();
   const [here, setHere] = useState<LonLat | null>(null), [looked, setLooked] = useState(false), { today: now, again } = useUnlit(here), rec = useApp((s) => s.recording);
-  const [busy, setBusy] = useState(false), [kept, setKept] = useState(false), [show, setShow] = useState<'now' | 'day' | null>(null), [words, setWords] = useState(0), [tall, setTall] = useState(0), [more, setMore] = useState(false);
+  const [dawn, setDawn] = useState(false), [busy, setBusy] = useState(false), [kept, setKept] = useState(false), [show, setShow] = useState<'now' | 'day' | null>(null), [words, setWords] = useState(0), [tall, setTall] = useState(0), [more, setMore] = useState(false);
   useStatusBar(show === 'day' ? 'dark' : 'light');
   // opening the page never asks for their location; the button does
   const find = (ask: boolean) => { setLooked(false); getHere({ ask }).then((p) => { setHere(p); setLooked(true); }).catch(() => setLooked(true)); };
@@ -63,7 +63,7 @@ export default function UnlitRoad() {
     : today.why === 'roads' ? quiet('Not just now.', 'The road map for here isn’t on this phone yet. It needs reception once, then it’s kept.', <Gold title="Try again" onPress={again} />)
       : quiet('Nothing dark today.', 'We couldn’t find a public road near here that suits and isn’t on your map already. Somewhere new will have plenty.');
 
-  const { pick } = today, wait = today.state === 'dark' ? today.wait : undefined, day = show === 'day' && !!lit, dark = !lit && !wait && darkFor(pick, Date.now()), walk = pick.mode === 'walk', early = dark && new Date().getHours() < 12, night = walk && dark && !early, ink = day ? '#0B2F34' : NIGHT.ink;
+  const { pick } = today, wait = today.state === 'dark' ? today.wait : undefined, day = show === 'day' && !!lit, dark = !lit && !wait && darkFor(pick, Date.now()), walk = pick.mode === 'walk', early = dark && new Date().getHours() < 12, night = walk && dark && !early, ink = day || (show === 'now' && dawn) ? '#0B2F34' : NIGHT.ink;
   const go = async () => {
     setBusy(true);
     try {
@@ -82,7 +82,7 @@ export default function UnlitRoad() {
   return (
     <View style={{ flex: 1, backgroundColor: day ? '#F3E2BD' : NIGHT.land }}>
       <ScrollView onContentSizeChange={(_, h) => setTall(Math.round(h))} contentContainerStyle={{ flexGrow: 1, justifyContent: 'space-between', paddingTop: top, paddingBottom: insets.bottom + 14 }}>
-        <View style={{ position: 'absolute', left: 0, top: 0 }}><UnlitScene pick={pick} width={width} height={Math.max(height, tall)} horizon={horizon} base={base} lit={show === 'now' ? 'now' : !!lit && day} still={still} onLit={done} figure={96} /></View>
+        <View style={{ position: 'absolute', left: 0, top: 0 }}><UnlitScene pick={pick} width={width} height={Math.max(height, tall)} horizon={horizon} base={base} lit={show === 'now' ? 'now' : !!lit && day} still={still} onLit={done} onDawn={() => setDawn(true)} figure={96} /></View>
         <View onLayout={(e) => { const h = Math.round(e.nativeEvent.layout.height); setWords((w) => Math.max(w, h)); }} style={{ ...pad, gap: 4, marginBottom: Math.max(0, base + 8 - top - words) }}>
           <T cap={1.3} color={ink} style={{ fontWeight: '800', fontSize: 17, lineHeight: 22 }}>{lit ? (day ? pick.name : 'You went down it') : wait ? 'Nearly there' : 'Today’s unlit road'}</T>
           <BigTitle width={Math.min(width, 640) - 40} max={64} lines={2} color={ink}>{title}</BigTitle>
@@ -91,7 +91,7 @@ export default function UnlitRoad() {
           {!lit && !dark && !wait && pick.past ? <T cap={1.4} color={ink} style={{ fontSize: 17, lineHeight: 24 }}>{`It goes close by ${pick.past}.`}</T> : null}
         </View>
         <View style={{ paddingHorizontal: 16, gap: 8, width: '100%', maxWidth: 560, alignSelf: 'center' }}>
-          {lit ? (day ? <><Gold red title="See the trip" onPress={() => router.push(walk ? `/walk/${lit.journeyId}` : `/journey/${lit.journeyId}`)} />{still ? null : <View style={{ alignSelf: 'center' }}><Quiet title="Light it again" ink="#0B2F34" onPress={() => setShow('now')} /></View>}</> : null) : wait ? <ActivityIndicator color={NIGHT.gold} accessibilityLabel={wait === 'roads' ? 'Waiting for the road map' : 'Saving your trip'} /> : (
+          {lit ? (day ? <><Gold red title="See the trip" onPress={() => router.push(walk ? `/walk/${lit.journeyId}` : `/journey/${lit.journeyId}`)} />{still ? null : <View style={{ alignSelf: 'center' }}><Quiet title="Light it again" ink="#0B2F34" onPress={() => { setDawn(false); setShow('now'); }} /></View>}</> : null) : wait ? <ActivityIndicator color={NIGHT.gold} accessibilityLabel={wait === 'roads' ? 'Waiting for the road map' : 'Saving your trip'} /> : (
             <>
               {night ? <Gold title="Keep it for tomorrow" onPress={() => { keepForTomorrow().catch(() => {}); }} /> : <Gold title={busy ? 'Starting…' : rec ? 'Show me the way' : 'Light it up'} under={rec ? `It lights up once your ${rec.activity === 'walk' ? 'walk' : 'trip'} is saved` : `Records your ${walk ? 'walk' : 'drive'} and opens directions`} busy={busy} onPress={go} />}
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between' }}>
@@ -114,11 +114,3 @@ export default function UnlitRoad() {
     </View>
   );
 }
-
-const Gold = ({ title, under, onPress, busy, red }: { title: string; under?: string; onPress: () => void; busy?: boolean; red?: boolean }) => (
-  <Pressable onPress={onPress} disabled={busy} accessibilityRole="button" accessibilityLabel={title} accessibilityHint={under} accessibilityState={{ busy: !!busy, disabled: !!busy }}
-    style={({ pressed }) => ({ minHeight: 68, borderRadius: 20, padding: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: red ? '#D43516' : NIGHT.gold, opacity: pressed ? 0.88 : 1 })}>
-    <T cap={1.35} center color={red ? '#FFFFFF' : NIGHT.goldInk} style={{ fontFamily: BIG_FONT, fontSize: 24, lineHeight: 30 }}>{title}</T>
-    {under ? <T cap={1.35} center color={NIGHT.goldInk} style={{ fontSize: 14, lineHeight: 19, fontWeight: '700' }}>{under}</T> : null}
-  </Pressable>
-);

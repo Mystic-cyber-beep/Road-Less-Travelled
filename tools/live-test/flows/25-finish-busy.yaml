@@ -1,14 +1,19 @@
 # Finish and Save answer at once, whatever the phone is busy with. Once, on a real phone in its first week of heavy use,
 # they didn't: a drive started by hand, Wandering on, the bold map. Here is a phone like that (data/keenWeek.ts), and the
-# same drive five times: for six minutes by day and in the dark, long enough for everything the app does only now and then to come round
-# (widget pictures are drawn again after four); then with a slow road server, no reception, and one huge answer (last).
+# same drive again and again: for six minutes by day and in the dark, long enough for everything the app does only now and then to come round
+# (widget pictures are drawn again after four); then with a slow road server, no reception, and one huge answer.
+# That one goes further: on opening, the map still shows where the last drive ended, and asks for the roads there before the watch begins.
 # Each time the positions stop coming before Finish is pressed. answers.js judges: 1 second to answer, 2 to be saved.
 appId: app.roadlesstravelled
 ---
 - runFlow: fresh.yaml
 - runFlow: clear.yaml
-- runFlow: { file: finish-busy.yaml, env: { NAME: day, LOOK: gulf, MODE: quick, FROM: '-34.8720', LEAST: '330' } }
-- runFlow: { file: finish-busy.yaml, env: { NAME: dark, LOOK: dark, MODE: quick, FROM: '-34.8720', LEAST: '330' } }
-- runFlow: { file: finish-busy.yaml, env: { NAME: slow roads, LOOK: dark, MODE: slow, FROM: '-34.8300', LEAST: '150' } }
-- runFlow: { file: finish-busy.yaml, env: { NAME: no reception, LOOK: dark, MODE: none, FROM: '-34.8300', LEAST: '150' } }
-- runFlow: { file: finish-busy.yaml, env: { NAME: one huge answer, LOOK: gulf, MODE: huge, FROM: '-34.8300', LEAST: '150' } }
+- runFlow: { file: finish-busy.yaml, env: { NAME: day, LOOK: gulf, MODE: quick, FROM: '-34.8720', LEAST: '330', TO: '-34.7901', MORE: '&waiting=', AWAY: 'no', STAY: 'no' } }
+- runFlow: { file: finish-busy.yaml, env: { NAME: dark, LOOK: dark, MODE: quick, FROM: '-34.8720', LEAST: '330', TO: '-34.7901', MORE: '&waiting=', AWAY: 'no', STAY: 'no' } }
+- runFlow: { file: finish-busy.yaml, env: { NAME: slow roads, LOOK: dark, MODE: slow, FROM: '-34.8300', LEAST: '150', TO: '-34.7901', MORE: '&waiting=', AWAY: 'no', STAY: 'no' } }
+- runFlow: { file: finish-busy.yaml, env: { NAME: no reception, LOOK: dark, MODE: none, FROM: '-34.8300', LEAST: '150', TO: '-34.7901', MORE: '&waiting=', AWAY: 'no', STAY: 'no' } }
+- runFlow: { file: finish-busy.yaml, env: { NAME: one huge answer, LOOK: gulf, MODE: huge, FROM: '-34.8300', LEAST: '150', TO: '-34.7401', MORE: '&waiting=', AWAY: 'no', STAY: 'no' } }
+# As in the owner's own log: many places near, a long drive still to be matched to its roads, the app behind another for seven
+# minutes at driving speed (three the second time), opened again, and Finish: a minute later, then at once.
+- runFlow: { file: finish-busy.yaml, env: { NAME: opened again, LOOK: gulf, MODE: quick, FROM: '-34.8720', LEAST: '60', TO: '-34.7400', MORE: '&waiting=1', AWAY: '-34.8190', STAY: '-34.8110' } }
+- runFlow: { file: finish-busy.yaml, env: { NAME: opened and finished, LOOK: gulf, MODE: quick, FROM: '-34.8720', LEAST: '30', TO: '-34.7400', MORE: '&waiting=1', AWAY: '-34.8490', STAY: 'no' } }

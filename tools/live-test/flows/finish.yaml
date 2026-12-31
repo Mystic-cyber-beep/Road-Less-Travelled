@@ -5,5 +5,7 @@ appId: app.roadlesstravelled
 - tapOn: { id: 'rec-save-(drive|walk)' }
 - extendedWaitUntil: { notVisible: { id: 'rec-(finish|save-drive|save-walk)' }, timeout: 30000 }
 - extendedWaitUntil: { notVisible: 'Saving.*', timeout: 30000 }
+# the trip's own light-up opens over the map (not for a very short one): it can be left at once
+- runFlow: { when: { visible: { id: 'lit-close' } }, commands: [{ tapOn: { id: 'lit-close' } }, { extendedWaitUntil: { notVisible: { id: 'lit-close' }, timeout: 15000 } }] }
 # saved, not "That didn't save" with everything still recording
 - assertNotVisible: { id: 'rec-(try-again|finish|save-drive|save-walk)' }

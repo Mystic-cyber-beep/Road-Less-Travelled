@@ -1,0 +1,28 @@
+﻿Trip,Start date,Start time,Start time zone,Finish date,Finish time,Finish time zone,Travel,From,To,Distance recorded (km),Start to finish (min),Moving (min),Stopped (min),Stops of 3 min or longer,Paused (min),No location (min),"Across gaps in a straight line, not counted (km)",What to know,Note
+1,2027-01-04,08:30,Adelaide time (UTC+10:30),2027-01-04,08:44,Adelaide time (UTC+10:30),Driving,Stop 1,Stop 2,3.9,14,14,0,0,0,0,0.0,,
+2,2027-01-04,09:35,Adelaide time (UTC+10:30),2027-01-04,09:46,Adelaide time (UTC+10:30),Driving,Stop 2,Stop 3,3.3,11,11,0,0,0,0,0.0,,"Road closed, went the long way"
+3,2027-01-04,10:05,Adelaide time (UTC+10:30),2027-01-04,10:13,Adelaide time (UTC+10:30),On foot,Stop 3,Stop 4,0.5,8,8,0,0,0,0,0.0,,
+4,2027-01-04,11:20,Adelaide time (UTC+10:30),2027-01-04,11:38,Adelaide time (UTC+10:30),Driving,Stop 3,Stop 1,3.1,18,12,0,0,0,6,1.7,No location from 11:29 am to 11:35 am (6 min). The two ends are 1.7 km apart in a straight line. That isn’t counted.,
+
+Totals
+Driving,"10.3 km, 37 min moving"
+On foot,"0.5 km, 8 min moving"
+Stopped,0 min
+No location,6 min
+"All 4 trips, start to finish",51 min
+"Between these trips, not in this report",2 h 17 min
+
+Work travel recorded by phone
+Monday 4 January 2027
+Robin Example (made up)
+Times are Adelaide time (UTC+10:30).
+"Checked on the phone by the person who recorded it, 9:00 am, Sun 24 Jan 2027 (Adelaide time)."
+"The phone had no location for 6 min on 1 trip. Gaps are shown, not filled in."
+
+Note from the person who recorded it,Sample only. A made-up person and made-up trips.
+
+What this is
+"This is a record of travel recorded by this phone. It is not payroll, tax or award advice, and it is not proof of hours worked."
+"Kilometres and times come from the phone’s GPS and haven’t been checked against a trip meter. Where the phone had no location, the gap is shown and nothing is added for it."
+"Stops shorter than 3 minutes count as moving. Times are rounded to the minute, so a column may be a minute out."
+"It covers only the trips listed here, which may not be all the travel that day. A trip that runs past midnight counts on the day it started."

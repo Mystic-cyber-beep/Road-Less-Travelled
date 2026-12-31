@@ -167,6 +167,7 @@ function AppStack() {
       <Stack.Screen name="how-long" options={{ headerShown: false, ...noPad }} />
       <Stack.Screen name="new-street" options={{ headerShown: false, ...noPad }} />
       <Stack.Screen name="unlit" options={{ headerShown: false, ...noPad }} />
+      <Stack.Screen name="lit/[id]" options={{ headerShown: false, animation: 'fade', ...noPad }} />
       <Stack.Screen name="scenic-drives" options={{ headerShown: false, ...noPad }} />
       <Stack.Screen name="place-reports" options={{ title: 'Reported places' }} />
       <Stack.Screen name="place-photos" options={{ title: 'Photos' }} />
@@ -217,8 +218,11 @@ function AppStack() {
       </Stack.Protected>
       <Stack.Protected guard={SHOW.workReport}>
         <Stack.Screen name="work-report/index" options={{ title: 'Work report' }} />
+        <Stack.Screen name="work-report/mark" options={{ title: 'Which were work?' }} />
         <Stack.Screen name="work-report/trip" options={{ title: 'This trip' }} />
-        <Stack.Screen name="work-report/check" options={{ title: 'Check it, then share' }} />
+        <Stack.Screen name="work-report/private" options={{ title: 'What was private?' }} />
+        <Stack.Screen name="work-report/setup" options={{ title: 'What it shows' }} />
+        <Stack.Screen name="work-report/check" options={{ title: 'Check and share' }} />
       </Stack.Protected>
       <Stack.Protected guard={NAVIGATION}>
         <Stack.Screen name="nav/preview" options={{ headerShown: false }} />

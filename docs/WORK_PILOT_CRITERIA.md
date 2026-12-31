@@ -1,10 +1,14 @@
 # Work travel: the report, and when a pilot could start
 
 **Built since, for test builds only (30 December 2026):** a report the worker makes on their own phone, from trips they marked
-Work, for a shift, a day or a week. Journeys › Work › Work report (`src/core/workReport.ts`, `src/app/work-report/`). They look it
-over, leave trips out, add a note and share it themselves as a page to print or a spreadsheet. Differences from the plan below:
+Work, for a shift, a day, a week or a month. Journeys › More › Work report (`src/core/workReport.ts`, `src/app/work-report/`). They
+look it over, leave trips out, add a note and share it themselves as a PDF or a spreadsheet. Differences from the plan below:
 there is no Start shift button (trips less than 5 hours apart are offered as one shift), corrections are notes and never
-figures, and it hasn't been tried on a phone or a real drive. **Everything about employers and a pilot is still only a plan.**
+figures, and it hasn't been tried on a phone or a real drive.
+**Added 31 December 2026:** one page to switch trips to Work by day; part of a trip can be private; two jobs can have separate
+reports; pauses are on their own line; with towns on, where a day starts and ends is never named; a nudge when a note seems to
+name somebody (it can miss names). Samples: `design/work-report-sample-day.pdf` and `-month.pdf`. Tax: `WORK_REPORT_ATO.md`.
+A business version: `BUSINESS_VERSION_PLAN.md`. **Everything about employers and a pilot is still only a plan.**
 
 A plan for later (30 December 2026). No organisation has been contacted, and **we make no claim
 about accuracy** until it has been measured on real phones. Picture: `design/work-report-sample.html` (made-up data).
@@ -18,10 +22,10 @@ claim, and not a truck driver's work diary. It never works out pay. The employer
 
 | Have now | Where | Not enough yet, because |
 |---|---|---|
-| Work tag, chosen by hand or as the default for new trips. Never guessed | `src/core/purpose.ts`, `src/app/purposes.tsx` | A tag covers a whole trip. There's no shift start or end |
+| Work tag, chosen by hand or as the default for new trips. Never guessed | `src/core/purpose.ts`, `src/app/purposes.tsx` | There's no shift start or end. (A tag covers a whole trip; the report can now take a private part out) |
 | Work-only roads hidden from family (on by default) | `src/core/purpose.ts`, `src/services/sync.ts` | It hides roads. It isn't a report permission |
 | Kilometres from the phone's GPS | `src/core/matcher.ts`, `src/services/processing.ts` | Short GPS gaps are joined with a straight line; long ones are left out. The report must say which |
-| Driving, stopped and estimated time | `src/core/driveTime.ts`, `src/services/driveTimes.ts` | **A pause isn't kept apart:** it counts as stopped, or as estimated driving if the phone moved meanwhile. Fix first |
+| Driving, stopped and estimated time | `src/core/driveTime.ts`, `src/services/driveTimes.ts` | Done: a pause is kept apart, in the app and the report |
 | Drives and stops within a trip | `legs()` in `src/core/driveTime.ts` | Only stops of 3 minutes or more count, so **quick drop-offs are missed** |
 | Two recordings at once counted once | `src/core/overlap.ts` | Good for time; the report's kilometres need the same rule |
 | Monthly kilometres by purpose | `src/core/insights.ts` | Untagged trips are guessed there. A report must use only trips the worker tagged Work |

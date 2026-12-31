@@ -1,7 +1,8 @@
 import { SHOW } from '../../config/release';
 import { PostcardOffer } from '../../components/PostcardOffer';
 import { LiveMember, LiveSession, visible } from '../../core/live';
-import { Gathered, gatherNow } from '../../core/mapPins';
+import { Gatherer, MapView, gatherer } from '../../core/mapPins';
+import { busy, busyAbout } from '../../services/busy';
 import { ClosedNote } from '../../components/ClosedNote';
 import { isShut } from '../../services/closures';
 import { closedByName } from '../../services/closedAsk';
@@ -46,7 +47,7 @@ import { PlacePhoto } from '../../components/PlacePhoto';
 import { ExplorationPlan } from '../../core/router';
 import { getDb, kvGet, kvSet } from '../../data/db';
 import { autoReadiness, autoTrackLabel, isAutoActive } from '../../services/autoTrack';
-import { cachedPlaces, loadPlacesFor, nearestPlaces } from '../../services/places';
+import { cachedPlaces, loadInView, nearestPlaces } from '../../services/places';
 import { savePrefs } from '../../services/bootstrap';
 import { listDiscoveries, Discovery } from '../../services/discoveries';
 import { RoadInfo, explorationRoute, getHere, noLocationReason, roadInfoAt, surpriseMe } from '../../services/exploreActions';
@@ -55,6 +56,7 @@ import { prefetchAround } from '../../services/roadPrefetch';
 import { StartPanel } from '../../components/StartPanel';
 import { StartChoice, chooseStart, openStart } from '../../services/startTrip';
 import { TRACING, answers, timed, touchWait, trace } from '../../services/trace';
+import { lightNow } from '../../services/tripLight';
 import { discardJourney, finishJourney, keepRecording, pauseJourney, resumeJourney, startJourney } from '../../services/tracking';
 import { familyDiscoveries } from '../../services/sync';
 import { mapState } from '../../state/mapState';
@@ -62,13 +64,14 @@ import { directionsTo, savePlaceForLater } from '../../services/placeActions';
 import { openDirections } from '../../services/navigation';
 import { useMapStyle } from '../../services/mapStyle';
 import { DOTS_FROM } from '../../components/ExploreMap';
-import { MapGround, MapHaze, MapSky, useOpening, useStems } from '../../components/MapOpening';
-import { MapName, boldness } from '../../core/opening';
-import { roadColor } from '../../core/posterMap';
+import { FirstRoad, MapGround, MapHaze, MapSky, YouHere, useOpening, useStems } from '../../components/MapOpening';
+import { MapName, boldness, offRoads } from '../../core/opening';
+import { lateSky, printLook, roadColor, skyLook } from '../../core/posterMap';
 import { MapChips } from '../../components/PosterPicker';
 import { Stem } from '../../services/stems';
 import { store, toast, useApp } from '../../state/store';
 import { useTripShape } from '../../state/trip';
+import { followed, follower } from '../../services/followMe';
 import { WANDER_AMBER, fmtClock, fmtDate, fmtDuration, fmtKm, radius, useTheme } from '../../theme';
 import { usePanelBottom, useTabClearance } from '../../components/tabBar';
 import { readStopWatch } from '../../core/stopWatch';
@@ -104,7 +107,7 @@ export default function ExploreScreen() {
   // drive, the map and the tabs all keep working meanwhile.
   const [loading, setLoading] = useState<{ what: 'surprise' | 'route'; message: string } | null>(null);
   const opId = useRef(0);
-  const [follow, setFollow] = useState(false);
+  const [follow, setFollowing] = useState(false), [follows] = useState(() => follower(setFollowing)), setFollow = follows.set; // services/followMe.ts
   const [discoveries, setDiscoveries] = useState<Discovery[]>([]);
   const [famDisc, setFamDisc] = useState<any[]>([]);
   // Wander: no destination, unfamiliar roads stand out, places worth a stop appear nearby.
@@ -153,7 +156,7 @@ export default function ExploreScreen() {
   const sharing = useLive().sessions;
   const now = useNow(sharing.length ? 10_000 : 60_000);
   const [person, setPerson] = useState<{ s: string; m: string } | null>(null);
-  const people = useMemo(() => (sharing.length ? { sessions: sharing, now, onPress: (s: LiveSession, m: LiveMember) => { placeTapAt.current = Date.now(); if (!driverLocked) setPerson({ s: s.id, m: m.id }); } } : null), [sharing, now, driverLocked]);
+  const people = useMemo(() => (sharing.length ? { sessions: sharing, now, onPress: (s: LiveSession, m: LiveMember) => { placeTapAt.current = Date.now(); follows.touch(); if (!driverLocked) setPerson({ s: s.id, m: m.id }); } } : null), [sharing, now, driverLocked]);
   const group = useMemo((): LonLat[] => sharing.flatMap((s) => [...visible(s, now).filter((m) => !m.me).map((m): LonLat => [m.pos!.lon, m.pos!.lat]), ...(s.meeting ? [[s.meeting.lon, s.meeting.lat] as LonLat] : [])]), [sharing, now]);
   const personIn = person ? sharing.find((s) => s.id === person.s) ?? null : null;
 
@@ -176,7 +179,7 @@ export default function ExploreScreen() {
   // while someone is on the map the card makes room; it goes back to how you keep it afterwards
   useEffect(() => { if (group.length) { setCardSmall(true); return () => { kvGet('explore:cardSmall', false).then(setCardSmall, () => {}); }; } }, [!group.length]);
   const seeRef = useRef(seeEveryone); seeRef.current = seeEveryone;
-  const { ink, poster } = useMapStyle();
+  const { ink, poster } = useMapStyle(), palette = useApp((s) => s.palette);
   const atHome = home && !recording && !driverLocked, hasSky = !!poster && height >= 560 /* sideways there is no room for one */;
   const opening = atHome && hasSky, showHome = atHome && (!hasSky || bigPhoto);
   const left = useRef<{ center: LonLat; zoom: number } | null>(null), jobs = useRef(false); // where the working map was, when it has something on it to go back to
@@ -206,7 +209,10 @@ export default function ExploreScreen() {
     });
     return () => sub.remove();
   }, [home, bigPhoto, hasSky, panel.kind, goHome]));
-  const view = useOpening({ on: opening, covered: bottom + Math.max(panelH, 150) + 26 });
+  const opened = useOpening({ on: opening, covered: bottom + Math.max(panelH, 150) + 20 });
+  // nobody knows where they are and they have no roads: a drawn road to stand on, instead of a map of nowhere
+  const view = opened === 'nowhere' ? null : opened, nowhere = opening && opened === 'nowhere', fresh = myKm === 0;
+  const [roadsUp, setRoadsUp] = useState(false);
   const [latest, setLatest] = useState<number | null>(null); // the start of the last day out there is to watch
   // photos stand on the map while it is zoomed out; closer in, places are dots
   const [seen, setSeen] = useState<{ center: LonLat; zoom: number } | null>(null);
@@ -233,16 +239,18 @@ export default function ExploreScreen() {
   useEffect(() => () => { asking.current++; }, []);
   useEffect(() => { if (openView || (wide && seen)) readNames(); }, [openView, wide, seen, readNames]);
   const cellsHeld = useRef(view?.cells); if (view) cellsHeld.current = view.cells;
-  const { stems: standingNow, onGone } = useStems(stemCam, stemFree, discoveries, cellsHeld.current, names, !opening);
+  const { stems: standingNow, onGone } = useStems(stemCam, stemFree, discoveries, cellsHeld.current, names, !opening, opening ? view?.you : null);
   // one place to go at a time: today's unlit road, when Home has one, instead of the place that isn't lit yet
   const [roadToday, setRoadToday] = useState(false), one = opening && roadToday;
   const stems = useMemo(() => (one ? standingNow.filter((s) => !s.next) : standingNow), [one, standingNow]);
-  useStatusBar(showHome || (opening ? poster!.look.id !== 'gulf' : ink.night) ? 'light' : 'dark');
+  useStatusBar((showHome ? t.dark : opening ? (nowhere ? printLook(palette, t.dark) : poster!.look.id) !== 'gulf' : ink.night) ? 'light' : 'dark');
 
   const openingRef = useRef(false); openingRef.current = opening;
   useEffect(() => {
-    if (recording?.state === 'recording') setFollow(true);
-  }, [recording?.state]);
+    // one that begins by itself: once it is certain, and never while somebody is moving the map themselves
+    follows.trip(recording);
+    return follows.stop;
+  }, [recording?.journeyId, followed(recording)]);
 
   useEffect(() => {
     // first visit with no saved view and no drives yet: start near you, not on a world map
@@ -260,22 +268,35 @@ export default function ExploreScreen() {
     // place pins only once zoomed in to a region: zoomed out to a country or the world they'd be
     // unreadable, and gathering them for the whole view is slow
     const now = v.zoom >= 8 ? timed('places', () => cachedPlaces(v.bounds)) : [];
+    busyAbout('map places', { things: now.length });
     // the map settles after every position while it follows you: the same places aren't handed to it again
     setPlaces((was) => (was.length === now.length && was.every((p, i) => p.id === now[i].id && p.name === now[i].name) ? was : now));
   }, []);
 
   // told of a hand on the map at once: the map can come to rest before the screen is drawn again
-  const gathered = useRef<Gathered | null>(null), following = useRef(follow); following.current = follow;
+  const following = useRef(follow); following.current = follow;
   const onFollowChange = useCallback((on: boolean) => { following.current = on; setFollow(on); }, []);
+  // while it follows somebody the map says it has come to rest for every picture it draws: nothing slow happens in there (core/mapPins.ts)
+  const gathering = useRef<Gatherer<MapView> | null>(null), gatheredAt = useRef(0);
+  useEffect(() => {
+    const g = gathering.current = gatherer<MapView>((v, waiting) => {
+      if (!store.get().recording) setSeen({ center: mapState.center, zoom: v.zoom }); // only photos on the map use it, and there are none during a trip
+      const t0 = Date.now();
+      busy('map places', refreshPlaces, { waiting, zoom: Math.round(v.zoom) });
+      trace('map-gather', { waiting, after: t0 - gatheredAt.current, ms: Date.now() - t0, zoom: Math.round(v.zoom), following: following.current, off: (() => { const l = store.get().live.track; return l.length ? Math.round(haversine(l[l.length - 1], mapState.center)) : null; })() }); gatheredAt.current = t0;
+      if (store.get().onboarded && !openingRef.current) loadInView(v.bounds, v.zoom, g.again);
+    });
+    if (viewRef.current) g.settled(viewRef.current, false);
+    return g.stop;
+  }, [refreshPlaces]);
+  // photos stand on the map again once a trip is over, for where it is now: it may not move again to say so
+  useEffect(() => { if (!recording && viewRef.current) setSeen({ center: mapState.center, zoom: viewRef.current.zoom }); }, [!recording]);
   const onRegionIdle = useCallback((bounds: [number, number, number, number], zoom: number) => {
-    viewRef.current = { bounds, zoom };
-    if (!store.get().recording) setSeen({ center: mapState.center, zoom }); // only photos on the map use it, and there are none during a trip
+    const v = viewRef.current = { bounds, zoom };
     setZoomedOutFar(zoom < 8);
     setZoomedOut(zoom < 11.5);
-    const view = { bounds, zoom, at: Date.now() };
-    if (gatherNow(gathered.current, view, !!store.get().recording && following.current)) { gathered.current = view; refreshPlaces(); }
-    if (store.get().onboarded && !openingRef.current) loadPlacesFor(bounds, zoom, refreshPlaces).catch(() => {});
-  }, [refreshPlaces]);
+    gathering.current?.settled(v, following.current);
+  }, []);
 
   const toggleWander = async () => {
     Haptics.selectionAsync().catch(() => {});
@@ -404,6 +425,7 @@ export default function ExploreScreen() {
     mapRef.current?.fitTo(plan.explore.coords.concat(plan.fastest.coords));
   };
 
+  const search = () => { follows.touch(); router.push('/search'); };
   const onPlacePress = (place: Place) => {
     if (driverLocked) return;
     placeTapAt.current = Date.now();
@@ -445,9 +467,13 @@ export default function ExploreScreen() {
   };
 
   const finish = async () => {
+    const line = store.get().live.track, walk = recording?.activity === 'walk';
     const id = await finishJourney(); // throws only if it couldn't be saved: the card says so
     setFollow(false);
-    if (id) processJourney(id).catch(() => toast('Saved. Your roads will light up shortly.', 'time'));
+    // saved: the way they went lights up as soon as it has been worked out, and behind it the map is on it too
+    const lights = !!id && lightNow(id, line, walk);
+    if (lights) { router.push(`/lit/${id}`); mapRef.current?.fitTo(line, { top: insets.top + 130, bottom: 320, left: 50, right: 50 }); }
+    if (id) processJourney(id, { told: lights }).catch(() => toast('Saved. Your roads will light up shortly.', 'time'));
   };
 
   const viewChips = [
@@ -497,11 +523,12 @@ export default function ExploreScreen() {
         destination={opening ? null : destination?.lonlat ?? null}
         track={recording ? 'live' : null}
         showExplored={opening || rangeMap.range.kind === 'all'}
-        world={!zoomedOutFar || opening ? null : wide && worldData ? { ...worldData, features: worldData.features.filter((f) => f.properties?.kind === 'pins') } /* photos stand for places here; regions are for further out */ : worldData}
+        world={!zoomedOutFar || opening ? null : wide && worldData ? { ...worldData, features: offRoads(worldData.features.filter((f) => f.properties?.kind === 'pins'), cellsHeld.current ?? [], seen!.zoom) } /* photos stand for places here; regions are for further out */ : worldData}
         onWorldPress={(b) => { setFollow(false); mapRef.current?.fitTo([[b[0], b[1]], [b[2], b[3]]], { top: insets.top + 150, bottom: 220, left: 40, right: 40 }); }}
         rangeLines={!opening && rangeMap.range.kind === 'range' ? rangeMap.map?.fc ?? null : null}
         follow={follow}
         onFollowChange={onFollowChange}
+        onTouched={follows.touch}
         onPress={onMapPress}
         onLongPress={onLongPress}
         wander={wander && !opening}
@@ -510,27 +537,31 @@ export default function ExploreScreen() {
         onRegionIdle={onRegionIdle}
         people={people}
         bold={boldness(myKm)}
+        onRoads={setRoadsUp}
+        standAt={opening && fresh ? view?.you : null}
       />
 
-      {poster && !showHome ? <MapHaze look={poster.look} show={!opening && !recording && !driverLocked} /> : null}
+      {poster && !showHome ? <MapHaze look={lateSky(poster.look, t.dark)} show={!opening && !recording && !driverLocked} /> : null}
       {poster && !showHome && !recording && !driverLocked && (opening || (panel.kind === 'none' && !wander && !layersOpen)) ? <MapGround look={poster.look} height={bottom + (opening ? panelH + 34 : 118)} /> : null}
-      {poster && !showHome ? <MapSky look={poster.look} show={opening} driven={(myKm ?? 1) > 0} dot={stems.find((s) => s.next?.dot)?.name} /> : null}
+      {nowhere && !showHome ? <FirstRoad bottom={bottom + panelH} /> : null}
+      {poster && !showHome ? <MapSky look={nowhere ? skyLook(palette, t.dark) : lateSky(poster.look, t.dark)} bare={nowhere} show={opening} up={roadsUp} driven={myKm == null ? null : myKm > 0} dot={stems.find((s) => s.next?.dot)?.name} /> : null}
+      {opening && fresh && view?.you && !showHome ? <YouHere cam={view.cam} at={view.you} look={poster!.look} covered={bottom + Math.max(panelH, 150)} /> : null}
 
       {/* Top: search, and one button for what the map shows (hidden for a driver on the move, and under Home) */}
       {!driverLocked && !showHome ? (
         <View pointerEvents="box-none" style={{ position: 'absolute', top: insets.top + 10, left: 12, right: 12, gap: 8 }}>
           {opening ? (
             <Row style={{ justifyContent: 'space-between', paddingLeft: 8 }}>
-              <View style={{ marginRight: 'auto' }}><BrandLockup color={poster!.look.skyText} size={34} /></View>
+              <View style={{ marginRight: 'auto' }}><BrandLockup color={(nowhere ? skyLook(palette, t.dark) : poster!.look).skyText} size={34} /></View>
               {roadToday && height < SHORT && featured ? (
                 <Pressable onPress={() => setBigPhoto(true)} accessibilityRole="button" accessibilityLabel={`Photo of the week: ${featured.place.name}. Opens the photo`} style={{ width: 52, height: 52, borderRadius: 26, borderWidth: 3, borderColor: t.card, overflow: 'hidden', marginRight: 8 }}>
                   <Picture source={featured.asset ?? { uri: featured.uri! }} style={{ flex: 1 }} contentFit="cover" cachePolicy="disk" />
                 </Pressable>
               ) : null}
-              <Pressable onPress={() => router.push('/search')} accessibilityRole="search" accessibilityLabel="Search a place or address" style={{ width: 52, height: 52, borderRadius: 26, backgroundColor: t.card, alignItems: 'center', justifyContent: 'center' }}><Ionicons name="search" size={23} color={t.text} /></Pressable>
+              <Pressable onPress={search} accessibilityRole="search" accessibilityLabel="Search a place or address" style={{ width: 52, height: 52, borderRadius: 26, backgroundColor: t.card, alignItems: 'center', justifyContent: 'center' }}><Ionicons name="search" size={23} color={t.text} /></Pressable>
             </Row>
           ) : <Row gap={8}>
-            <Pressable accessibilityRole="search" accessibilityLabel="Search a place or address" {...holdsButtons} onPress={() => router.push('/search')} style={{ flex: 1, minWidth: 0, height: 56, borderRadius: 18, backgroundColor: t.card, flexDirection: 'row', alignItems: 'center', paddingLeft: 6, paddingRight: 14, gap: 10 }}>
+            <Pressable accessibilityRole="search" accessibilityLabel="Search a place or address" {...holdsButtons} onPress={search} style={{ flex: 1, minWidth: 0, height: 56, borderRadius: 18, backgroundColor: t.card, flexDirection: 'row', alignItems: 'center', paddingLeft: 6, paddingRight: 14, gap: 10 }}>
               <Pressable onPress={goHome} disabled={!!recording} accessibilityRole="button" accessibilityLabel="Home" hitSlop={4} style={{ width: 44, height: 44, borderRadius: 14, backgroundColor: t.header, alignItems: 'center', justifyContent: 'center' }}><BrandMark size={24} color={t.headerText} /></Pressable>
               <T cap={1.4} color={destination ? t.text : t.muted} numberOfLines={1} style={{ flex: 1, fontSize: 17, fontWeight: destination ? '700' : undefined }} {...rowWords(destination ? `Search. Going to ${destination.name}` : 'Search a place or address')}>{destination ? destination.name : 'Where to?'}</T>
               {destination ? (
@@ -615,7 +646,7 @@ export default function ExploreScreen() {
               const here = await getHere();
               if (!here) return Alert.alert('Location', await noLocationReason());
               setFollow(true);
-              mapRef.current?.flyTo(here, 15);
+              mapRef.current?.comeCloser();
             }}
           />}
         </View>}
@@ -642,8 +673,8 @@ export default function ExploreScreen() {
             onPause={() => pauseJourney()} onResume={() => resumeJourney()} onFinish={finish} onDiscard={() => discardJourney()} onKeepGoing={(k) => { keepRecording(k).catch(() => {}); }}
             onKeep={() => startJourney(recording.role)} onNotDriving={() => discardJourney()} />
         ) : opening ? (
-          <HomeCards photo={featured} onPhoto={() => setBigPhoto(true)} warn={isAutoActive(autoTrack) && autoReady === false ? 'Auto-recording needs attention' : null}
-            here={here} onRoad={setRoadToday} short={height < SHORT}
+          <HomeCards photo={featured} credit={nowhere ? null : poster!.look.text} onPhoto={() => setBigPhoto(true)} warn={isAutoActive(autoTrack) && autoReady === false ? 'Auto-recording needs attention' : null}
+            here={here} fresh={fresh} onRoad={setRoadToday} short={height < SHORT}
             onOpenMap={() => toMap()} onStart={(e?: any) => openStart(touchWait(e))} />
         ) : panel.kind === 'none' ? (
           <MapPanel bare={!!poster && !wander} wander={wander} zoomedOut={zoomedOut} km={myKm} small={cardSmall} nearby={nearby} showDistance={!!here} onPlace={onPlacePress}

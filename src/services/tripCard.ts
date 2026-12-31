@@ -59,6 +59,12 @@ export async function tripCard(id: string): Promise<TripCard | null> {
 }
 export const cardRoad = (c: Pick<TripCard, 'kept'>) => longest(c.kept.way);
 
+/** Of these trips, the first whose postcard has something on it once its ends and home are left out: a map, or a photo. */
+export async function firstCard(ids: string[]): Promise<string | null> {
+  for (const id of ids) { const c = await tripCard(id).catch(() => null); if (c && (c.way.length || c.photos.length)) return id; }
+  return null;
+}
+
 /** The trips that have something to show for themselves, newest first. */
 export async function tripsWithCards(most = 6): Promise<string[]> {
   const rows = await (await getDb()).getAllAsync<Row>(`SELECT ${COLS} FROM journeys WHERE user_id = ? AND ended_at IS NOT NULL ORDER BY started_at DESC LIMIT 60`, store.get().me.id);

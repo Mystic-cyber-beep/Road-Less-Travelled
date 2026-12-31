@@ -4,7 +4,7 @@ g.fetch = jest.fn(async () => ({ ok: false, status: 404, json: async () => ({}) 
 jest.mock('@maplibre/maplibre-react-native', () => ({ OfflineManager: {} }), { virtual: true });
 import { mergeToLines } from '../../core/explore';
 const dbm = require('../../data/db') as typeof import('../../data/db');
-const { exploredLayer, walksLayer, NO_ROADS } = require('../roadLayer') as typeof import('../roadLayer');
+const { exploredLayer, lightLayer, walksLayer, NO_ROADS } = require('../roadLayer') as typeof import('../roadLayer');
 const { exploredFor, rowToPiece } = require('../stats') as typeof import('../stats');
 const { encodePolyline } = require('../../core/geo') as typeof import('../../core/geo');
 const me = { id: 'local', color: '#112233' }, sam = { userId: 'sam', name: 'Sam', color: '#445566', sharing: true } as any;
@@ -62,4 +62,16 @@ test('walks: finished ones, drives never', async () => {
   expect(await walksLayer('local')).toBe(NO_ROADS);
   for (let i = 0; i < 60; i++) add(`w${i}`, 'walk');
   expect(JSON.parse(await walksLayer('local')).features).toHaveLength(60);
+});
+test('last time’s roads are there at once, never somebody else’s and never after a trip was deleted', async () => {
+  await exploredLayer(ME, { ...me, color: '#0A0A0A' }, [], 50);
+  const d = await lightLayer(ME, me);
+  expect(JSON.parse(d!).features[0]).toMatchObject({ properties: { color: '#112233', user: 'local', hot: 2 }, geometry: { type: 'MultiLineString' } });
+  expect(d).not.toContain('sam');
+  expect(await lightLayer(ME, { id: 'sam', color: '#1' })).toBeNull();
+  expect(await lightLayer({ kind: 'family' }, me)).toBeNull();
+  road('local', 901, 0);
+  expect(await lightLayer(ME, me)).toBe(d); // a new road since: the old ones are still true
+  raw().prepare('DELETE FROM explored WHERE way_id IN (901, 1)').run();
+  expect(await lightLayer(ME, me)).toBeNull();
 });

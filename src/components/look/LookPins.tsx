@@ -82,7 +82,7 @@ function Sky({ w, add }: { w: number; add: ReactNode }) {
         <T cap={1.15} color={c.skyText} header style={{ ...BIG, flex: 1, fontSize: size, lineHeight: size, letterSpacing: -1.6 }}>Where do you want to go?</T>{add}
       </View>
       <T cap={1.35} color={c.skyText} style={{ fontSize: 17, lineHeight: 23, fontWeight: '700', marginTop: 4, marginRight: 90 }}>Pin it, and it’s waiting here for you.</T>
-      <View style={{ height: sun, marginTop: 6 }}><View style={{ position: 'absolute', right: w * 0.1, top: 0, width: sun * 2, height: sun * 2, borderRadius: sun, backgroundColor: '#FFFFFF' }} /></View>
+      <View style={{ height: sun, marginTop: 6 }}><View style={{ position: 'absolute', right: w * 0.1, top: 0, width: sun * 2, height: sun * 2, borderRadius: sun, backgroundColor: c.night ? '#F6EBC8' : '#FFFFFF' }} /></View>
     </LinearGradient>
   );
 }

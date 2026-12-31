@@ -9,6 +9,7 @@ import { walkDistanceOf, walkPoints } from '../core/walk';
 import { bounded, lane } from '../core/bounded';
 import { CLOSE_IN, STOP, askSteps, newStopWatch, readStopWatch, stepStopWatch } from '../core/stopWatch';
 import { RecordingState, bumpData, store, toast } from '../state/store';
+import { busy } from './busy';
 import { faultKind, note } from './incidents';
 
 /**
@@ -184,7 +185,7 @@ async function handleFixes(all: Location.LocationObject[]) {
   await writeFixes(rec.journeyId, rec.seg, locations);
   newestFix = locations[locations.length - 1].timestamp;
   try { require('./autoTrack').guardTrip(rec, locations[locations.length - 1]); } catch {}
-  liveListeners.forEach((fn) => fn(locations));
+  busy('new positions', () => liveListeners.forEach((fn) => fn(locations)), { things: locations.length });
   // live sharing, only if the person has it on. Not awaited: it can never hold up or fail a recording
   try { require('./live').onRecordedFixes(locations); } catch {}
   // automatic journeys: is it a drive, still a drive, or over?
@@ -803,7 +804,10 @@ export async function refreshLive() {
     'SELECT lat, lon, t, acc, speed, seg FROM points WHERE journey_id = ? ORDER BY t',
     rec.journeyId,
   );
-  // measured the way the saved journey will be, so the number doesn't change when it's finished
+  busy('reading the trip again', () => showLive(rec, rows), { things: rows.length });
+}
+/** Measured the way the saved journey will be, so the number doesn't change when it's finished. */
+function showLive(rec: RecordingState, rows: (Omit<GpsPoint, 'heading' | 'acc' | 'speed'> & { acc: number | null; speed: number | null; seg: number })[]) {
   const segs = new Map<number, GpsPoint[]>(), from = ownStart(rows, rec.startedAt, rec.activity === 'walk') ?? -Infinity;
   for (const r of rows) {
     if (r.t < from) continue;

@@ -113,15 +113,16 @@ export function wayPoints(x: Pick): { via: LonLat[]; to: LonLat } {
 
 export const flat = (here: LonLat, p: LonLat): [number, number] => [Math.round((p[0] - here[0]) * 111_320 * Math.cos((here[1] * Math.PI) / 180)), Math.round((p[1] - here[1]) * 110_900)];
 /** The unlit road as one or more lines in metres, the longest first. */
-export function runsOf(x: { here: LonLat; road: [LonLat, LonLat][] }): [number, number][][] {
+export function runsOf(x: { here: LonLat; road: [LonLat, LonLat][]; /** a whole trip: its parts in the order they were gone */ runs?: [number, number][][] }): [number, number][][] {
+  if (x.runs) return x.runs;
   const runs: [number, number][][] = []; let end = '';
   for (const [a, b] of x.road) { const p = flat(x.here, a), q = flat(x.here, b); if (p.join() !== end) runs.push([p]); runs[runs.length - 1].push(q); end = q.join(); }
   const long = (r: [number, number][]) => r.reduce((m, p, i) => (i ? m + Math.hypot(p[0] - r[i - 1][0], p[1] - r[i - 1][1]) : 0), 0);
   return runs.sort((a, b) => long(b) - long(a));
 }
 /** The roads close around the unlit one, joined into lines, nearest first. Kept with the day's road, so the picture needs no road map and no reception. */
-export function around(net: RoadNetwork, x: { here: LonLat; road: [LonLat, LonLat][] }, done: Set<string>, most = 160): { dim: number[][]; lit: number[][] } {
-  const run = runsOf(x)[0], [cx, cy] = run[Math.floor(run.length / 2)], reach = Math.max(150, ...run.map(([a, b]) => Math.hypot(a - cx, b - cy))) * 2.4;
+export function around(net: RoadNetwork, x: { here: LonLat; road: [LonLat, LonLat][]; runs?: [number, number][][] }, done: Set<string>, most = 160): { dim: number[][]; lit: number[][] } {
+  const run = x.runs?.flat() ?? runsOf(x)[0], [cx, cy] = run[Math.floor(run.length / 2)], reach = Math.max(150, ...run.map(([a, b]) => Math.hypot(a - cx, b - cy))) * 2.4;
   const by = new Map<string, Piece[]>();
   for (const p of net.pieces) {
     const [ax, ay] = flat(x.here, p.a);
@@ -154,11 +155,13 @@ function straight(l: number[]): number[] {
   return [...o, l[l.length - 2], l[l.length - 1]];
 }
 
+/** What a picture of a road needs to know. */
+export type Scene = { mode: Pick['mode']; here: LonLat; road: [LonLat, LonLat][]; dim: number[][]; lit: number[][]; runs?: [number, number][][]; /** which of them were on foot */ foot?: boolean[] };
 export interface Spot { x: number; y: number; /** 1 at their feet, smaller further off */ d: number }
 export interface View { /** a spot on the ground to a spot on the picture; null behind whoever is looking */ at: (x: number, y: number) => Spot | null; /** metres on the ground from their feet to the far end */ deep: number }
 /** Standing at the near end of the unlit road and looking along it: the road is the picture, and little else is in it. */
-export function lookAlong(x: Pick, width: number, horizon: number, base: number, side = 0.34, lean = 0.3): View {
-  const run = runsOf(x)[0], [sx, sy] = run[0];
+export function lookAlong(x: Scene, width: number, horizon: number, base: number, side = x.runs ? 0.4 : 0.34, lean = 0.3): View {
+  const run = x.runs?.flat() ?? runsOf(x)[0], [sx, sy] = run[0];
   const end = run.reduce((a, p) => (Math.hypot(p[0] - sx, p[1] - sy) > Math.hypot(a[0] - sx, a[1] - sy) ? p : a), run[0]);
   // a little to one side, so it crosses the picture; the side it bends to gets the room
   const bend = run.reduce((m, p) => m + (end[0] - sx) * (p[1] - sy) - (end[1] - sy) * (p[0] - sx), 0), a = Math.atan2(end[0] - sx, end[1] - sy) + (bend > 0 ? lean : -lean), sin = Math.sin(a), cos = Math.cos(a);

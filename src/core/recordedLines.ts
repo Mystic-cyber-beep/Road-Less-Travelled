@@ -1,6 +1,7 @@
-import { LonLat, haversine, simplify } from './geo';
-import { GpsPoint, drivenPoints } from './matcher';
-import { WalkFix, walkPoints } from './walk';
+import { Steps, straight } from './bySteps';
+import { LonLat, haversine, simplifySteps } from './geo';
+import { GpsPoint, drivenDistanceOf, drivenPoints } from './matcher';
+import { WalkFix, walkDistanceOf, walkPoints } from './walk';
 
 /** No fix for this long and this far, or a jump this far: nobody knows the way that was taken. */
 const LOST = { ms: 5 * 60_000, m: 200, jump: 2000 };
@@ -21,10 +22,26 @@ export function splitAtGaps<P extends { t: number; lon: number; lat: number }>(p
   return out.filter((s) => s.length > 1);
 }
 
+type Row = GpsPoint & { seg: number };
 /** The line of one recorded trip (all its fixes, in order), cleaned, broken at its gaps and thinned to `tolerance` metres. */
-export function recordedLines(fixes: (GpsPoint & { seg: number })[], walk: boolean, tolerance: number): LonLat[][] {
-  const segs = new Map<number, (GpsPoint & { seg: number })[]>();
+export const recordedLines = (fixes: Row[], walk: boolean, tolerance: number): LonLat[][] => straight(measureTrip(fixes, walk, tolerance)).lines;
+
+/** A trip's line, as above, how far it went, and its cleaned fixes. Each stretch is cleaned once, with places to stop: a long day has 14,000 fixes. */
+export function* measureTrip(fixes: Row[], walk: boolean, tolerance: number): Steps<{ lines: LonLat[][]; distance: number; clean: { lon: number; lat: number; t: number; acc?: number | null }[] }> {
+  const segs = new Map<number, Row[]>(), lines: LonLat[][] = [], clean: GpsPoint[] = [];
   for (const f of fixes) { const l = segs.get(f.seg); if (l) l.push(f); else segs.set(f.seg, [f]); }
-  return [...segs.values()].flatMap((s) => splitAtGaps<{ t: number; lon: number; lat: number }>(walk ? walkPoints(s as WalkFix[]) : drivenPoints(s)))
-    .map((s) => simplify(s.map((p) => [p.lon, p.lat] as LonLat), tolerance)).filter((s) => s.length > 1);
+  let distance = 0;
+  for (const s of segs.values()) {
+    yield;
+    const c = walk ? walkPoints(s as WalkFix[]) : drivenPoints(s);
+    yield;
+    distance += walk ? walkDistanceOf(c as WalkFix[]) : drivenDistanceOf(c);
+    yield;
+    for (const p of c) clean.push(p);
+    for (const part of splitAtGaps<{ t: number; lon: number; lat: number }>(c)) {
+      const l = yield* simplifySteps(part.map((p) => [p.lon, p.lat] as LonLat), tolerance);
+      if (l.length > 1) lines.push(l);
+    }
+  }
+  return { lines, distance, clean };
 }

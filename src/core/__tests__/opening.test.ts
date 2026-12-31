@@ -58,7 +58,7 @@ describe('the opening view of the map', () => {
     expect(unlit([], cells)).toEqual([]);
   });
   describe('nothing stands on their roads or on a town', () => {
-    const cam = openingCam(drivingArea([], [138.6, -34.93])!, phone, free, OPENING_LEAN), card = { width: 170, height: 60 };
+    const cam = openingCam(drivingArea([{ lon: 142, lat: -34, m: 1 }], [138.6, -34.93])!, phone, free, OPENING_LEAN), card = { width: 170, height: 60 };
     const put = (p: LonLat) => { const q = onScreen(cam, 844, p); return [195 + q.x, 422 + q.y]; };
     const boxOf = (at: LonLat, s: { dx: number; dy: number }) => { const [x, y] = put(at); const x0 = s.dx > 0 ? x + s.dx : x + s.dx - card.width, y0 = s.dy > 0 ? y + s.dy : y + s.dy - card.height; return { x0, y0, x1: x0 + card.width, y1: y0 + card.height }; };
     const apart = (a: any, b: any) => a.x1 <= b.x0 || a.x0 >= b.x1 || a.y1 <= b.y0 || a.y0 >= b.y1;

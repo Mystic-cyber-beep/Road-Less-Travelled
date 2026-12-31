@@ -1,9 +1,10 @@
 import { useFocusEffect, useLocalSearchParams } from 'expo-router';
 import React, { useCallback, useState } from 'react';
 import { Alert, ScrollView, View } from 'react-native';
+import { Foot, NameNudge } from '../../components/WorkForms';
 import { Button, Card, Divider, T, ToggleRow } from '../../components/ui';
 import { ReportKind, sheetOf } from '../../core/workReport';
-import { Format, Review, review, shareReport } from '../../services/workReport';
+import { Format, Review, canPdf, review, shareReport } from '../../services/workReport';
 import { useApp } from '../../state/store';
 import { useTheme } from '../../theme';
 
@@ -20,8 +21,10 @@ export default function CheckReport() {
   useFocusEffect(useCallback(() => { load(); }, [load, version]));
 
   if (r === undefined) return <View style={{ flex: 1, backgroundColor: t.bg }} />;
-  if (!r) return <View style={{ padding: 24 }}><T>There’s nothing to share here now. Go back to choose another shift, day or week.</T></View>;
-  const s = sheetOf(r.report, at);
+  if (!r) return <View style={{ padding: 24 }}><T>There’s nothing to share here now. Go back to choose another day.</T></View>;
+  const s = sheetOf(r.report, at), pdf = canPdf(s);
+  // everything typed by hand: said here, on this screen only
+  const typed: [string, string | null][] = [['Your note', r.report.note], ['The job’s name', r.report.job], ...r.report.trips.flatMap((x): [string, string | null][] => [[`Your note on trip ${x.n}`, x.note], [`The name of trip ${x.n}`, x.title]])];
   const share = async (f: Format) => {
     setBusy(f);
     try {
@@ -34,16 +37,27 @@ export default function CheckReport() {
     <View key={a} accessible accessibilityLabel={`${a}: ${b}`} style={{ flexDirection: 'row', gap: 12 }}><T style={{ flex: 1 }} color={t.muted}>{a}</T><T style={{ flex: 1, fontWeight: '700', textAlign: 'right' }}>{b}</T></View>
   ));
   return (
-    <ScrollView style={{ flex: 1, backgroundColor: t.bg }} contentContainerStyle={{ padding: 16, paddingBottom: 48, gap: 14 }}>
+    <View style={{ flex: 1, backgroundColor: t.bg }}>
+    <ScrollView style={{ flex: 1 }} contentContainerStyle={{ padding: 16, paddingBottom: 32, gap: 14 }}>
       <T>This is all of it. Nothing else goes in the copy.</T>
+      {typed.map(([where, text], i) => <NameNudge key={i} where={where} text={text} />)}
       <Card style={{ gap: 12 }}>
         <View style={{ gap: 4 }}>
           <T variant="displaySm">{s.title}</T>
           {s.lines.map((l, i) => <T key={l} variant={i ? 'small' : 'body'} style={i ? undefined : { fontWeight: '700' }}>{l}</T>)}
         </View>
         {s.warnings.length ? <View style={{ gap: 4 }}><T style={{ fontWeight: '700' }} color={t.accentText}>Please note</T>{s.warnings.map((w) => <T key={w}>{w}</T>)}</View> : null}
-        <Divider />
+        <View style={{ flexDirection: 'row', gap: 8, padding: 12, borderRadius: 14, backgroundColor: t.cardAlt }}>
+          {s.big.map((b) => <View key={b.label} accessible accessibilityLabel={`${b.value} ${b.label}`} style={{ flex: 1 }}><T variant="h2" cap={1.2} center>{b.value}</T><T variant="small" cap={1.4} center>{b.label}</T></View>)}
+        </View>
         <View style={{ gap: 8 }}>{pairs(s.totals)}</View>
+        {s.table ? (
+          <View style={{ gap: 10 }}>
+            <Divider />
+            <T variant="h2">Day by day</T>
+            {s.table.rows.map(([day, ...x]) => { const head = s.table!.head.slice(1); return <View key={day} accessible><T style={{ fontWeight: '700' }}>{day}</T><T variant="small">{x.map((v, i) => `${head[i]}: ${v}`).join(' · ')}</T></View>; })}
+          </View>
+        ) : null}
         {s.note ? <View style={{ gap: 4 }}><T style={{ fontWeight: '700' }}>Note from the person who recorded it</T><T>{s.note}</T></View> : null}
         {s.days.map((d) => (
           <View key={d.heading} style={{ gap: 12 }}>
@@ -65,9 +79,13 @@ export default function CheckReport() {
       <Card style={{ paddingVertical: 4 }}>
         <ToggleRow icon="eye-outline" title="I’ve read it" subtitle="It’s right as far as I know, and it names nobody it shouldn’t." value={read} onChange={setRead} />
       </Card>
-      <Button title="Share a page to print" icon="print-outline" size="lg" disabled={!read} loading={busy === 'page'} onPress={() => share('page')} />
-      <Button title="Share a spreadsheet file" icon="grid-outline" kind="secondary" size="lg" disabled={!read} loading={busy === 'csv'} onPress={() => share('csv')} />
-      <T variant="small">You choose where it goes. The page opens in a web browser, where Print can also save it as a PDF. Once you’ve sent a copy to someone, it can’t be taken back.</T>
+      <T variant="small">{pdf ? '' : 'Your report has letters our PDF can’t print, so it comes as a page that opens in a web browser. Print it, or save it as a PDF, from there. '}You choose where it goes. Once somebody has a copy, it can’t be taken back.</T>
     </ScrollView>
+    <Foot>
+      {read ? null : <T variant="small" center cap={1.3}>Read it through, then switch on “I’ve read it” at the end.</T>}
+      <Button title={pdf ? 'Share the PDF' : 'Share the page'} icon="share-outline" kind="cta" size="lg" disabled={!read} loading={busy === 'pdf' || busy === 'page'} onPress={() => share(pdf ? 'pdf' : 'page')} />
+      <Button title="Share a spreadsheet instead" icon="grid-outline" kind="ghost" disabled={!read} loading={busy === 'csv'} onPress={() => share('csv')} />
+    </Foot>
+    </View>
   );
 }

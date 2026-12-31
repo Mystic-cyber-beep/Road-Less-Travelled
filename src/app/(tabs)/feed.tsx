@@ -217,7 +217,7 @@ function Feed() {
   // the same big title as the other tabs, going up with the page
   const big = <ScreenHeader plain title={title} subtitle={under} right={<View style={{ flexDirection: 'row', marginRight: -12 }}>{icons}</View>} />;
 
-  if (mod) return <Review s={s} header={<View style={{ gap: 12 }}><ScreenHeader title="Review" seed={7} right={<Button title="Test tools" size="sm" kind="secondary" onPress={() => setChoosing(true)} />} />
+  if (mod) return <Review s={s} header={<View style={{ gap: 12 }}><ScreenHeader plain title="Review" seed={7} right={<Button title="Test tools" size="sm" kind="secondary" onPress={() => setChoosing(true)} />} />
     <Button title="Pick the Photo of the week" icon="star-outline" kind="secondary" style={{ marginHorizontal: 16 }} onPress={() => router.push('/spotlight-admin')} />
     <Button title="For our social pages" icon="share-social-outline" kind="secondary" style={{ marginHorizontal: 16 }} onPress={() => router.push('/social-admin')} /></View>} sheet={sheet} width={width} clear={clear} />;
   // kept up to date while it is open: a like or a save shows at once

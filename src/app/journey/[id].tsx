@@ -23,6 +23,7 @@ import { mergeToLines } from '../../core/explore';
 import { LonLat, decodePolyline } from '../../core/geo';
 import { OWN, getDb, kvGet } from '../../data/db';
 import { photoCount, worthACard } from '../../core/tripCard';
+import { firstCard } from '../../services/tripCard';
 import { shareJourneyGpx } from '../../services/dataExport';
 import { START_GAP, START_STEPS } from '../../services/autoTrack';
 import { deleteJourney, processJourney } from '../../services/processing';
@@ -42,8 +43,10 @@ export default function JourneyDetail() {
   const [parts, setParts] = useState<Leg[]>([]);
   const [pausedMs, setPausedMs] = useState(0);
   const [gap, setGap] = useState(0), [before, setBefore] = useState(0);
-  const [close, setClose] = useState<CloseUp | null>(null);
+  const [close, setClose] = useState<CloseUp | null>(null), [hasCard, setHasCard] = useState<boolean | null>(null); // null: not looked at yet
   const [shape, setShape] = useState(false);
+  // close to home, a trip's map is left off its card: then there is one to make, with a photo, and not one to see
+  useEffect(() => { let on = true; firstCard([id]).then((x) => { if (on) setHasCard(!!x); }); return () => { on = false; }; }, [id, version, j?.status]);
   useEffect(() => { wasLeftRight(id).then(setShape).catch(() => {}); }, [id]);
   const { width } = useWindowDimensions();
   const [title, setTitle] = useState('');
@@ -108,9 +111,10 @@ export default function JourneyDetail() {
           <T variant="small">{purpose.guessed ? 'Suggested. Tap to tag this trip.' : 'Tap to change'}</T>
         </Row>
       ) : null}
-      {SHOW.postcards && !close && worthACard(j, photoCount(j.photos)) ? <Button title="See your postcard" icon="mail-open" kind="cta" size="lg" onPress={() => router.push({ pathname: '/postcard', params: { journey: id } })} /> : null}
+      {SHOW.postcards && !close && hasCard != null && worthACard(j, photoCount(j.photos)) ? <Button title={hasCard ? 'See your postcard' : 'Make a postcard'} icon="mail-open" kind="cta" size="lg" onPress={() => router.push({ pathname: '/postcard', params: { journey: id } })} /> : null}
       {shape ? <Button title="The shape you made" icon="shuffle" kind="cta" onPress={() => router.push(`/left-right/${id}`)} /> : null}
       {close ? <Button title="Walk it again" icon="play" kind="cta" size="lg" onPress={() => router.push(`/walk/${id}`)} /> : SHOW.trips && j.ended_at && j.status !== 'recording' && j.status !== 'paused' ? <Button title="Play" icon="play" kind="secondary" onPress={() => router.push({ pathname: '/trip/play', params: { id: `journey:${id}` } })} /> : null}
+      {!close && j.ended_at && j.status !== 'recording' && j.status !== 'paused' ? <Button title="Watch it light up" icon="bulb-outline" kind="secondary" onPress={() => router.push(`/lit/${id}`)} /> : null}
       {j.status === 'pending' ? (
         <Card style={{ gap: 10 }}>
           <T>There was no reception for this one, so its roads aren’t lit yet. They light up by themselves once you have some.{SHOW.postcards && !walk && purpose.purpose !== 'work' ? ' If it took you down a new road, its postcard will be here then too.' : ''}</T>
