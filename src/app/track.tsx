@@ -1,9 +1,9 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import React, { useEffect } from 'react';
 import { ActivityIndicator, Alert, View } from 'react-native';
+import { afterFinish } from '../services/afterFinish';
 import { pauseAutoTrack, resumeAutoTrack } from '../services/autoTrack';
-import { processJourney } from '../services/processing';
-import { finishJourney, finishedWithDrive, startJourney } from '../services/tracking';
+import { finishJourney, startJourney } from '../services/tracking';
 import { store, toast } from '../state/store';
 import { useTheme } from '../theme';
 
@@ -36,11 +36,7 @@ async function run(action: string | undefined) {
     else Alert.alert('Can’t start recording', r.reason ?? 'Unknown problem');
   } else if (action === 'stop') {
     const id = await finishJourney();
-    if (id) {
-      const two = finishedWithDrive(id);
-      toast(two ? 'Two trips saved: your drive to where you parked, and your walk from there.' : 'Journey saved', 'checkmark-circle');
-      processJourney(id, { quiet: two }).catch(() => toast('Saved. Its roads light up once you have reception.', 'time'));
-    }
+    if (id) afterFinish(id);
   } else if (action === 'pause') {
     await pauseAutoTrack('hour');
     toast('Automatic recording paused for an hour', 'pause');
