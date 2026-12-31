@@ -30,10 +30,13 @@ afterAll(() => { process.env.JEST_WORKER_ID = worker; Date.now = real; g.setTime
 
 /** This thread's own work so far, in ms. (process.cpuUsage counts the helpers' too.) */
 const own = (): number => { const c = ((process as any).threadCpuUsage ?? process.cpuUsage).call(process); return (c.user + c.system) / 1000; };
-/** The longest unbroken piece of work, and all of it, in the computer's own milliseconds. */
+/**
+ * The longest unbroken piece of work, and all of it, in the computer's own milliseconds.
+ * This thread's time moves in steps of a few ms: right for a long pause, but it makes this watching itself look like work, so all of it is added up by the finer one.
+ */
 function watch() {
-  let last = own(), longest = 0, all = 0, on = true;
-  const look = () => { const c = own(), ms = c - last; last = c; longest = Math.max(longest, ms); if (ms > 1) all += ms; if (on) setImmediate(look); };
+  let last = own(), cpu = process.cpuUsage(), longest = 0, all = 0, on = true;
+  const look = () => { const c = own(), ms = c - last; last = c; longest = Math.max(longest, ms); const u = process.cpuUsage(cpu), any = (u.user + u.system) / 1000; cpu = process.cpuUsage(); if (any > 1) all += any; if (on) setImmediate(look); };
   setImmediate(look);
   return () => { on = false; return { longest: Math.round(longest), all: Math.round(all) }; };
 }
