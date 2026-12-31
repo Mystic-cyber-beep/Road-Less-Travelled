@@ -69,10 +69,13 @@ class MotionReceiver : BroadcastReceiver() {
   }
 
   /**
+   * The movement sensor is asked again as well: a request to it dies with the app's process, and after a restart or an
+   * update nothing else would ask before the app is opened. (Not when it isn't wanted: paused, turned off, recording.)
    * Restore the app's location tasks in this process, then start the watcher's service. Whether Android
    * allowed it is only known a moment later, so what is written down is what then turned out to be true.
    */
   private fun wake(ctx: Context, why: String, done: () -> Unit) {
+    Motion.arm(ctx)
     try {
       if (serviceRunning() == true) { Log.i(Motion.TAG, "[motion] already watching ($why)"); done(); return }
       // expo-task-manager and expo-location are prebuilt libraries in this app, so they are
