@@ -48,10 +48,10 @@ export function BigMap({ s, w, h }: { s: Lead; w: number; h: number }) {
   const map = useFrameMap(f ?? { center: place.lonlat, zoom: 12.6 }, w, h, look);
   if (!line) return <View accessible accessibilityRole="image" accessibilityLabel={`Map of ${s.name}`}><SpotMap pin={asWall(place)} width={w} height={h} /></View>;
   if (!map || !f) return <MapStrip s={s} w={w} h={h} />;
-  return <View accessible accessibilityRole="image" accessibilityLabel={`The road to ${s.name}`} style={{ width: w, height: h, overflow: 'hidden' }}><Image source={{ uri: map }} style={{ width: w, height: h }} contentFit="cover" /><Ways lines={[line]} at={f.at} w={w} h={h} color={way.line} edge={way.edge} glow={look === 'dark'} wide={5.5} /></View>;
+  return <View accessible accessibilityRole="image" accessibilityLabel={`The road to ${s.name}`} style={{ width: w, height: h, overflow: 'hidden' }}><Image source={{ uri: map }} style={{ width: w, height: h }} contentFit="cover" /><Ways lines={[line]} at={f.at} w={w} h={h} color={way.line} edge={way.edge} glow={look !== 'gulf' && look !== 'red'} wide={5.5} /></View>;
 }
 /** By night a map is dark, whatever the app's colours, and the roads on it glow. */
-function useNightLook() { const own = useSpotLook(); return useTheme().dark ? 'dark' as const : own; }
+const useNightLook = useSpotLook;
 function Ways({ lines, at, w, h, color, edge, wide, glow }: { lines: LonLat[][]; at: (p: LonLat) => [number, number]; w: number; h: number; color: string; edge: string; wide: number; glow?: boolean }) {
   const drawn: [string, number, number][] = glow ? [[color, wide + 13, 0.14], [color, wide + 6, 0.26], [color, wide, 1], ['#FFF3CF', wide * 0.38, 1]] : [[edge, wide + 4, 1], [color, wide, 1]];
   const d = useMemo(() => lines.map((l) => l.map((p, i) => { const [x, y] = at(p); return `${i ? 'L' : 'M'}${x.toFixed(1)} ${y.toFixed(1)}`; }).join('')).join(''), [lines, at]);
@@ -112,7 +112,7 @@ export function RoadsMap({ lines, w, h }: { lines: LonLat[][]; w: number; h: num
   const t = usePanelTheme(), f = useMemo(() => frameOf(lines.flat(), w, h, 34), [lines, w, h]), look = useNightLook(), map = useFrameMap(f, w, h, look), way = WAY[look];
   return (
     <View accessible accessibilityRole="image" accessibilityLabel="A map of every road you have been on" style={{ width: w, height: h, overflow: 'hidden', backgroundColor: t.header }}>
-      {map ? <><Image source={{ uri: map }} style={{ width: w, height: h }} contentFit="cover" /><Ways lines={lines} at={f.at} w={w} h={h} color={way.line} edge={way.edge} glow={look === 'dark'} wide={look === 'dark' ? 3.5 : 4.5} /></> : null}
+      {map ? <><Image source={{ uri: map }} style={{ width: w, height: h }} contentFit="cover" /><Ways lines={lines} at={f.at} w={w} h={h} color={way.line} edge={way.edge} glow={look !== 'gulf' && look !== 'red'} wide={look !== 'gulf' && look !== 'red' ? 3.5 : 4.5} /></> : null}
     </View>
   );
 }

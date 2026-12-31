@@ -2,11 +2,12 @@
 import { readFileSync } from 'fs';
 import { join } from 'path';
 import { atNight } from '../../components/nightPanels';
-import { lookOf, printLook, skyLook } from '../../core/posterMap';
+import { RED_NIGHT, grounds, lateSky, lookOf, posterStyle, printLook, skyLook } from '../../core/posterMap';
 import { ALWAYS_DARK, PALETTES, appIsDark, mapsAreDark, themeFor } from '../../theme';
 import { offerFor } from '../newLook';
 
 jest.mock('@react-native-community/netinfo', () => ({ fetch: async () => ({ isConnected: true, isInternetReachable: true }), addEventListener: () => () => {} }));
+jest.mock('react-native-svg', () => ({ __esModule: true, default: () => null }));
 jest.mock('@maplibre/maplibre-react-native', () => ({ OfflineManager: {} }));
 jest.mock('@react-native-async-storage/async-storage', () => require('@react-native-async-storage/async-storage/jest/async-storage-mock'));
 
@@ -84,6 +85,25 @@ test('night skies on a dark phone, the same as ever on a light one, and small wo
     expect([id, night.night]).toEqual([id, true]);
     for (const c of night.sky) expect([id, c, contrast(night.skyText, c) >= 4.5]).toEqual([id, c, true]);
     if (id !== 'afterdark') expect(skyLook(id, false)).toBe(lookOf(id === 'earth' ? 'red' : 'gulf'));
+  }
+});
+test('Red Earth has a night of its own; its day, and its postcards, stay exactly red', () => {
+  const day = lookOf('red');
+  expect([skyLook('earth', false), printLook('earth'), printLook('earth', true)]).toEqual([day, 'red', 'red']);
+  expect([day.land, day.sky[2]]).toEqual(['#BF4128', '#F5B183']);
+  expect([skyLook('earth', true), lateSky(RED_NIGHT, true)]).toEqual([RED_NIGHT, RED_NIGHT]);
+  expect(posterStyle('red', true)).not.toBe(posterStyle('red')); expect(posterStyle('gulf', true)).toBe(posterStyle('gulf'));
+  for (const g of grounds(RED_NIGHT)) { // dark ground, and everything on it can be made out
+    expect([g, light(g) < 0.06, contrast(RED_NIGHT.text, g) >= 7]).toEqual([g, true, true]);
+    for (const c of Object.values(RED_NIGHT.travel)) expect([g, c, contrast(c, g) >= 4.5]).toEqual([g, c, true]);
+  }
+});
+test('drawn pictures and stamps go dark with the app', () => {
+  const { NIGHT_INK, PALETTES: DRAWN, nightOf } = require('../../components/art') as typeof import('../../components/art');
+  for (const [id, p] of Object.entries(DRAWN)) {
+    const n = nightOf(p);
+    for (const k of ['sky', 'far', 'near', 'ground'] as const) expect([id, k, light(n[k]) < 0.15]).toEqual([id, k, true]);
+    expect([id, contrast(NIGHT_INK[id as keyof typeof NIGHT_INK], '#16211C') >= 7]).toEqual([id, true]);
   }
 });
 test('a postcard and its stamp keep the look of the trip: they never ask whether the app is dark', () => {

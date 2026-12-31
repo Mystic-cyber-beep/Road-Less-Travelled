@@ -3,7 +3,7 @@ import React, { useId, useMemo } from 'react';
 import { ActivityIndicator, Pressable, View, useWindowDimensions } from 'react-native';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import { SHOW } from '../config/release';
-import { Look, LookId, lookFor, lookOf, skyLook } from '../core/posterMap';
+import { Look, LookId, lookFor, skyLook } from '../core/posterMap';
 import { useMapStyle } from '../services/mapStyle';
 import { posterFor } from '../services/posterMap';
 import { useApp } from '../state/store';
@@ -26,7 +26,7 @@ export interface Page { look: Look; /** the look of a drawn scene (LittleScene),
  */
 export function usePage(): Page {
   const t = useTheme(), palette = useApp((s) => s.palette), dark = useMapsDark(), { mapStyle: everyday, onDidFailLoadingMap } = useMapStyle(), id = lookFor(null, 'auto', palette, dark) ?? 'gulf';
-  return useMemo(() => ({ look: lookOf(id), scene: skyLook(palette, t.dark), mapStyle: SHOW.posterMaps ? posterFor(id).mapStyle : everyday, onMapFail: onDidFailLoadingMap, lean: SHOW.posterMaps ? 1 : 0, ...PAGE[id], go: t.cta, goInk: t.ctaText, panel: t.bg, ink: t.text, soft: t.cardAlt }), [id, palette, everyday, t]);
+  return useMemo(() => ({ look: posterFor(id, dark).look, scene: skyLook(palette, t.dark), mapStyle: SHOW.posterMaps ? posterFor(id, dark).mapStyle : everyday, onMapFail: onDidFailLoadingMap, lean: SHOW.posterMaps ? 1 : 0, ...PAGE[id], go: t.cta, goInk: t.ctaText, panel: t.bg, ink: t.text, soft: t.cardAlt }), [id, dark, palette, everyday, t]);
 }
 
 /** The sky at the top of a poster, melting into the land. */

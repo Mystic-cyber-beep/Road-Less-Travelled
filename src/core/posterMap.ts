@@ -71,10 +71,16 @@ export const lookOf = (id: LookId): Look => LOOKS.find((l) => l.id === id) ?? LO
 /** Red Earth's dusk, later: with the app dark its sky stops short of peach, so pale words can be read all the way down it. */
 export const RED_LATE = ['#0B2A33', '#4C454A', '#A3523A'] as const;
 const redLate: Look = { ...lookOf('red'), sky: RED_LATE };
+/** Red Earth after dark: the same country with the sun gone. Deep red-brown ground, a dark sky, and its own warm lamps and cream road. By day, and on postcards, it is never used. */
+export const RED_NIGHT: Look = {
+  ...lookOf('red'), land: '#3A1A12', urban: '#442016', wood: '#30150E', park: '#2D130D', sand: '#4A2518', building: '#54301F', sea: '#0A2630',
+  minor: '#74402C', major: '#A5603F', motorway: '#C98059', rail: '#1E0B07', border: '#B57A5E', text: '#FFF1DC', halo: '#1F0C07', waterText: '#8FC4CF', toExplore: '#C27D58',
+  sky: ['#08161C', '#2E1E20', '#6B3424'], travelEdge: '#1C0804',
+};
 /** The look of a page's drawn sky. */
-export const skyLook = (colours: string | undefined, atNight: boolean): Look => lateSky(lookOf(printLook(colours, atNight)), atNight);
-/** The same for the sky over a map, whose look has been chosen already. */
-export function lateSky(l: Look, atNight: boolean): Look { return atNight && l.id === 'red' ? redLate : l; }
+export const skyLook = (colours: string | undefined, atNight: boolean): Look => (atNight && colours === 'earth' ? RED_NIGHT : lookOf(printLook(colours, atNight)));
+/** The same for the sky over a map, whose look has been chosen already: somebody who picked the Red Earth map by name keeps its ground at night, under a later sky. */
+export function lateSky(l: Look, atNight: boolean): Look { return atNight && l.id === 'red' && l !== RED_NIGHT ? redLate : l; }
 
 // ───────────────────────── colour sums (the same ones the tests use)
 const parts = (h: string) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
@@ -197,11 +203,12 @@ function build(l: Look): object {
     ],
   };
 }
-const made = new Map<LookId, string>();
+const made = new Map<string, string>();
 /** Text, and the same text every time, so the map is never told to start again. */
-export function posterStyle(id: LookId): string {
-  let s = made.get(id);
-  if (!s) { s = JSON.stringify(build(lookOf(id))); made.set(id, s); }
+export function posterStyle(id: LookId, night = false): string {
+  const l = night && id === 'red' ? RED_NIGHT : lookOf(id), key = l === RED_NIGHT ? 'red-night' : id;
+  let s = made.get(key);
+  if (!s) { s = JSON.stringify(build(l)); made.set(key, s); }
   return s;
 }
 

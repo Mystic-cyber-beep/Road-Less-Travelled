@@ -7,7 +7,7 @@ import { bigSize } from '../core/bigType';
 import { Cam } from '../core/chase';
 import { LonLat } from '../core/geo';
 import { sameArea, onTo, Box, Area, Free, MapName, OPENING_LEAN, RoadCell, aside, covered, dotFits, drivingArea, openingCam, standing, standsClear, unlit } from '../core/opening';
-import { Look, RED_LATE } from '../core/posterMap';
+import { Look, lookOf } from '../core/posterMap';
 import { getDb, kvGet, kvSet } from '../data/db';
 import { Discovery } from '../services/discoveries';
 import { getHere } from '../services/exploreActions';
@@ -171,7 +171,7 @@ export function MapGround({ look, height }: { look: Look; height: number }) {
 }
 
 /** Under two lines of title the small line stands on the palest of the sky: on Red Earth's peach that takes dark words. By night that sky stops short of peach. */
-const smallInk = (l: Look, low: boolean) => (low && l.id === 'red' && l.sky !== RED_LATE ? '#33120A' : l.skyText);
+const smallInk = (l: Look, low: boolean) => (low && l.id === 'red' && l.sky === lookOf('red').sky ? '#33120A' : l.skyText);
 
 /** The painted sky over the far edge of the map, with the big words on it. It slides away as soon as the map is touched. */
 export function MapSky({ look, show, driven, up, bare, dot }: { /** their roads are on the map now */ up: boolean; /** only the words: a drawn scene has its own sky */ bare?: boolean; /** the place to go next, when there is only room on the map for its dot */ dot?: string; look: Look; show: boolean; /** they have roads to light up already */ driven: boolean | null }) {

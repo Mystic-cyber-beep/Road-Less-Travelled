@@ -8,7 +8,7 @@ import { LonLat } from '../core/geo';
 import { sunDown } from '../core/sun';
 import { glanceLook, guideCam, justDone, placeOn } from '../core/guideCam';
 import { NavFix, NavState, NavView, RoutePlan } from '../core/navigation';
-import { FIRST_NAME, LookId, mix } from '../core/posterMap';
+import { FIRST_NAME, Look as MapLook, LookId, RED_NIGHT, mix } from '../core/posterMap';
 import { Marker as Look, onFoot, walkerOf } from '../core/vehicleMarkers';
 import { useLook } from '../services/mapLook';
 import { useMapNight, useMapStyle } from '../services/mapStyle';
@@ -23,8 +23,8 @@ const lineOf = (l: LonLat[]): GeoJSON.FeatureCollection => (l.length > 1 ? { typ
 const cap = { 'line-cap': 'round', 'line-join': 'round' } as const;
 const wide = (k: number) => ['interpolate', ['linear'], ['zoom'], 8, 3 * k, 13, 6 * k, 16, 13 * k, 19, 26 * k] as any;
 
-const glance = new globalThis.Map<LookId, Poster>();
-const forGlance = (id: LookId): Poster => { let p = glance.get(id); if (!p) glance.set(id, (p = { ...posterFor(id), look: glanceLook(posterFor(id).look) })); return p; };
+const glance = new globalThis.Map<MapLook, Poster>();
+const forGlance = (id: LookId, night = false): Poster => { const of = posterFor(id, night); let p = glance.get(of.look); if (!p) glance.set(of.look, (p = { ...of, look: glanceLook(of.look) })); return p; };
 /**
  * Easiest to read wins on this screen: Gulf by day, or Red Earth for someone who picked it (its lower sky is deepened
  * under the words, core/guideCam.ts), and After dark once the sun is down there or for someone who keeps a dark map.
@@ -32,7 +32,7 @@ const forGlance = (id: LookId): Poster => { let p = glance.get(id); if (!p) glan
 export function useGuidePoster(at: LonLat | null | undefined): Poster {
   const p = usePoster(), night = useMapNight(), [, look] = useState(0);
   useEffect(() => { const id = setInterval(() => look((n) => n + 1), 60_000); return () => clearInterval(id); }, []);
-  return forGlance((p ? p.look.id === 'dark' : night) || (at && sunDown(at, new Date())) ? 'dark' : p?.look.id === 'red' ? 'red' : 'gulf');
+  return forGlance((p ? p.look.id === 'dark' : night) || (at && sunDown(at, new Date())) ? 'dark' : p?.look.id === 'red' ? 'red' : 'gulf', p?.look === RED_NIGHT);
 }
 /** A line of sky above the map, with the sun on the horizon. */
 export function Sky({ poster: { look }, height, children }: { poster: Poster; height: number; children?: React.ReactNode }) {

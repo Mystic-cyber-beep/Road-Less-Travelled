@@ -6,7 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle } from 'react-native-svg';
 import { StreetPicture } from '../components/StreetPicture';
 import { useLightStatusBar } from '../components/brand';
-import { Button, IconName, Row, T } from '../components/ui';
+import { BigTitle, Button, IconName, Row, T } from '../components/ui';
 import { nameSize } from '../core/closer';
 import { StreetMode, loopStops, shareWords } from '../core/newStreet';
 import { fmtShort } from '../core/units';
@@ -16,6 +16,16 @@ import { Around, StreetAnswer, newStreetsNear } from '../services/newStreets';
 import { openLiveMap } from '../services/placeActions';
 import { usePanelTheme } from '../components/nightPanels';
 import { fmtKm } from '../theme';
+import { NIGHT, UnlitScene } from '../components/UnlitScene';
+import type { LonLat } from '../core/geo';
+import type { Scene } from '../core/unlit';
+import { openSomewhereClose } from '../services/firstRun';
+
+/** Made-up streets to stand on when there is no map to show: metres east and north, turned into a place nowhere. */
+const at = (x: number, y: number): LonLat => [x / 111_320, y / 111_320];
+const lane = (...p: [number, number][]): [LonLat, LonLat][] => p.slice(1).map((q, i) => [at(...p[i]), at(...q)]);
+const AROUND = [[-160, 38, 160, 44], [-200, 96, 200, 88], [-240, 170, 240, 182], [-70, -20, -62, 100, -84, 260], [74, -20, 66, 96, 92, 270], [150, 0, 158, 240], [-150, 0, -166, 240]];
+const ON_FOOT: Scene = { mode: 'walk', here: [0, 0], road: lane([0, 0], [6, 44], [-4, 92], [26, 150], [70, 206]), dim: AROUND, lit: [] }, BY_CAR: Scene = { ...ON_FOOT, mode: 'drive' };
 
 /** "New street": the nearest street that isn't on their map, and a loop to try from here when the roads allow one. */
 export default function NewStreet() {
@@ -26,6 +36,7 @@ export default function NewStreet() {
   const [answer, setAnswer] = useState<StreetAnswer | null>(null);
   const [busy, setBusy] = useState('Looking at the streets near you…');
   const [n, setN] = useState(0);
+  const [tall, setTall] = useState(0), [long, setLong] = useState(0); // the words, and the whole page, as they turn out
   const asked = useRef(0);
   const load = useCallback(async () => {
     const mine = ++asked.current, old = () => mine !== asked.current;
@@ -50,13 +61,54 @@ export default function NewStreet() {
   const others = (good?.streets ?? []).filter((s) => s.name !== street?.name).slice(0, 2);
   const words = { color: t.headerText, fontSize: 17, lineHeight: 24 } as const;
 
+  const bar = (clear?: boolean) => (
+    <Row style={{ position: 'absolute', left: 0, right: 0, top: 0, paddingTop: insets.top + 8, paddingBottom: 8, paddingHorizontal: 16, backgroundColor: clear ? 'transparent' : t.header, justifyContent: 'space-between' }} gap={8}>
+      <Pressable onPress={() => (router.canGoBack() ? router.back() : router.dismissTo('/'))} accessibilityRole="button" accessibilityLabel="Back" style={{ width: 48, height: 48, borderRadius: 24, backgroundColor: t.card, alignItems: 'center', justifyContent: 'center' }}>
+        <Ionicons name="chevron-back" size={24} color={t.text} />
+      </Pressable>
+      {locked ? null : (
+        <View accessibilityRole="radiogroup" style={{ flexDirection: 'row', borderRadius: 26, backgroundColor: t.card, padding: 2 }}>
+          {([['walk', 'Walk'], ['drive', 'Short drive']] as const).map(([k, label]) => (
+            <Pressable key={k} onPress={() => setMode(k)} accessibilityRole="radio" accessibilityState={{ selected: mode === k }} accessibilityLabel={label}
+              style={{ minHeight: 48, minWidth: 72, paddingHorizontal: 16, borderRadius: 24, alignItems: 'center', justifyContent: 'center', backgroundColor: mode === k ? t.primary : 'transparent' }}>
+              <T cap={1.3} style={{ fontWeight: '800', color: mode === k ? t.primaryText : t.text }}>{label}</T>
+            </Pressable>
+          ))}
+        </View>
+      )}
+    </Row>
+  );
+  // nothing to draw a map of: a street of its own to stand on, still dark by night, so the page is never bare
+  const bare = !good || locked;
+  if (bare) {
+    const day = !t.dark, ink = day ? '#0B2F34' : NIGHT.ink, top = insets.top + 76, horizon = Math.round(Math.max(height * 0.4, top + tall + 14)), low = answer && !locked;
+    return (
+      <View style={{ flex: 1, backgroundColor: day ? '#F3E2BD' : NIGHT.land }}>
+        <ScrollView onContentSizeChange={(_, h) => setLong(Math.round(h))} contentContainerStyle={{ flexGrow: 1, justifyContent: 'space-between', paddingTop: top, paddingBottom: insets.bottom + 16 }}>
+          <View style={{ position: 'absolute', left: 0, top: 0 }}><UnlitScene pick={mode === 'walk' ? ON_FOOT : BY_CAR} width={width} height={Math.max(height, long)} horizon={horizon} base={horizon + Math.max(190, height * 0.3)} lit={day} still figure={96} /></View>
+          <View onLayout={(e) => { const h = Math.round(e.nativeEvent.layout.height); setTall((x) => Math.max(x, h)); }} style={{ paddingHorizontal: 20, gap: 8, maxWidth: 640, marginBottom: Math.max(210, height * 0.33) }}>
+            <BigTitle width={Math.min(width, 640) - 40} max={56} lines={2} color={ink}>{title}</BigTitle>
+            <T cap={1.4} color={ink} style={{ fontWeight: '700', fontSize: 17, lineHeight: 24 }}>{locked ? 'Find a new street once you’re parked.' : !answer ? busy : answer.ok ? '' : answer.text}</T>
+            {!answer && !locked ? <ActivityIndicator color={ink} style={{ alignSelf: 'flex-start' }} /> : null}
+          </View>
+          {low ? (
+            <View style={{ paddingHorizontal: 16, gap: 10, width: '100%', maxWidth: 560, alignSelf: 'center' }}>
+              {!answer.ok && answer.why !== 'none' ? <Button title="Try again" icon="refresh" kind="cta" size="lg" onPress={load} /> : null}
+              <Button title="Find somewhere close" icon="compass" kind={!answer.ok && answer.why !== 'none' ? 'secondary' : 'cta'} size="lg" onPress={openSomewhereClose} />
+              <Pressable onPress={openLiveMap} accessibilityRole="button" accessibilityLabel="Open the map" style={{ minHeight: 48, alignItems: 'center', justifyContent: 'center' }}><T color={ink} style={{ fontWeight: '800', textDecorationLine: 'underline' }}>Open the map</T></Pressable>
+            </View>
+          ) : null}
+        </ScrollView>
+        {bar(true)}
+      </View>
+    );
+  }
+
   return (
     <View style={{ flex: 1, backgroundColor: t.header }}>
       <ScrollView contentContainerStyle={{ flexGrow: 1, paddingBottom: insets.bottom + 24 }}>
-        {good && !locked ? (
           <StreetPicture net={good.net} here={good.here} done={good.done} loop={loop?.line ?? null} spot={street?.at ?? null} width={width} height={mapH} top={insets.top + 68}
             label={`The streets around you. ${loop ? `A loop is drawn along ${loop.names.slice(0, 4).join(', ')}` : street ? `${street.name} is marked` : 'Nothing is marked'}. North is up.`} />
-        ) : <View style={{ height: insets.top + 80, flexGrow: 1 }} />}
         <View style={{ paddingHorizontal: 20, gap: 12, paddingTop: 8 }}>
           {good && !locked ? (
             <Row gap={16} style={{ flexWrap: 'wrap', rowGap: 4 }}>
@@ -94,21 +146,7 @@ export default function NewStreet() {
           {!locked ? <Plain icon="map-outline" title="Open the map" onPress={openLiveMap} /> : null}
         </View>
       </ScrollView>
-      <Row style={{ position: 'absolute', left: 0, right: 0, top: 0, paddingTop: insets.top + 8, paddingBottom: 8, paddingHorizontal: 16, backgroundColor: t.header, justifyContent: 'space-between' }} gap={8}>
-        <Pressable onPress={() => (router.canGoBack() ? router.back() : router.dismissTo('/'))} accessibilityRole="button" accessibilityLabel="Back" style={{ width: 48, height: 48, borderRadius: 24, backgroundColor: t.card, alignItems: 'center', justifyContent: 'center' }}>
-          <Ionicons name="chevron-back" size={24} color={t.text} />
-        </Pressable>
-        {locked ? null : (
-          <View accessibilityRole="radiogroup" style={{ flexDirection: 'row', borderRadius: 26, backgroundColor: t.card, padding: 2 }}>
-            {([['walk', 'Walk'], ['drive', 'Short drive']] as const).map(([k, label]) => (
-              <Pressable key={k} onPress={() => setMode(k)} accessibilityRole="radio" accessibilityState={{ selected: mode === k }} accessibilityLabel={label}
-                style={{ minHeight: 48, minWidth: 72, paddingHorizontal: 16, borderRadius: 24, alignItems: 'center', justifyContent: 'center', backgroundColor: mode === k ? t.primary : 'transparent' }}>
-                <T cap={1.3} style={{ fontWeight: '800', color: mode === k ? t.primaryText : t.text }}>{label}</T>
-              </Pressable>
-            ))}
-          </View>
-        )}
-      </Row>
+      {bar()}
     </View>
   );
 }
