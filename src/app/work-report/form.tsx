@@ -84,7 +84,7 @@ export default function WorkHoursForm() {
           <>
             {r && (r.noJob || r.noJobHours) ? <T color={t.accentText}>Some work here has no job chosen, so it isn’t on this form. See it under All work.</T> : null}
             {renamed.map(([w, k]) => <T key={w} variant="small">{`${w} is printed as ${k}. Only you see this.`}</T>)}
-            {numbered && renamed.length ? <T variant="small">To print initials, choose towns in “What it shows” on your report. The form never prints the towns.</T> : null}
+            {numbered && renamed.length ? <T variant="small">To print initials, switch on “Show initials” in “What it shows” on your report.</T> : null}
             {hidden ? <T variant="small">This form has a part for each client. You keep clients off your reports, so it’s left out.</T> : null}
             {!sample && got.report?.askShared ? <BigRow icon="help-circle-outline" title="Two clients overlap" sub="It counts once for now. Say if your work pays you for both" onPress={() => router.push('/work-report/setup')} /> : null}
             {sample ? null : <T style={{ fontWeight: '700' }}>This is all of it. Nothing else goes in the copy.</T>}

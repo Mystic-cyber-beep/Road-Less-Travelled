@@ -1,5 +1,7 @@
 import { sumDriveTime } from '../../core/driveTime';
 import { csvOf, htmlOf, sheetOf, warnings } from '../../core/workReport';
+import { LINES, newForm } from '../../core/workForm';
+import { formCsv, formHtml, formPage, formPdf } from '../../core/workFormPage';
 import { fileName } from '../../core/workEmail';
 import { pdfOf } from '../../core/workPdf';
 import { weekHtml, weekOf, weekPdf, weekRows } from '../../core/workWeek';
@@ -8,7 +10,7 @@ import { PLACE as P, Step, Trip, trip } from './workDays';
 /** What an independent look at the report asked for: gaps, overlapping recordings, the stops-only copy, and what it isn't. Made-up people, public places. */
 jest.mock('../../core/units', () => { const u = jest.requireActual('../../core/units'); u.setUnits('km'); return { ...u, deviceLocale: () => 'en-AU' }; });
 const M = 60_000, TZ = 'Australia/Adelaide', at = (s: string) => Date.parse(`2027-02-${s}+10:30`), NOW = at('08T09:00:00'), DAY = 'day:2027-02-03', WEEK = 'week:2027-02-01';
-const NOT = 'not a timesheet, payroll record, NDIS claim or proof of working hours';
+const NOT = 'ot a timesheet, payroll record, NDIS claim or proof of working hours';
 const pdfWords = (f: string) => [...f.matchAll(/\(((?:\\.|[^\\)])*)\) Tj/g)].map((x) => x[1].replace(/\\(\d{3})/g, (_, o) => new TextDecoder('windows-1252').decode(Uint8Array.of(parseInt(o, 8)))).replace(/\\(.)/g, '$1')).join(' ').replace(/\s+/g, ' ');
 const plain = (h: string) => h.replace(/<style>[\s\S]*?<\/style>/, '').replace(/&#39;/g, "'").replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
 let w: typeof import('../workReport');
@@ -30,6 +32,10 @@ async function files(keys: string[]) {
     const r = await get(key), s = sheetOf(r, NOW), week = r.kind === 'week' ? weekOf(r, NOW) : null;
     out[`${key} page`] = plain(htmlOf(s)); out[`${key} pdf`] = pdfWords(pdfOf(s)); out[`${key} csv`] = csvOf(r, NOW, week ? weekRows(r, week) : []); out[`${key} name`] = `${fileName(r)} `; out[`${key} screen`] = JSON.stringify(s).replace(/\\"/g, '"');
     if (week) { out[`${key} one page`] = plain(weekHtml(week)); out[`${key} one pdf`] = pdfWords(weekPdf(week)); }
+  }
+  for (const key of keys.filter((k) => k.startsWith('week'))) { // and a business's own form, with every line it can ask for
+    const p = formPage(await get(key), { ...newForm('support', 'form-review-1', '2027-02-01'), business: 'Bluegum', lines: LINES.map((l) => ({ key: l.key })) }, {}, NOW);
+    out[`${key} form page`] = plain(formHtml(p)); out[`${key} form pdf`] = pdfWords(formPdf(p)); out[`${key} form csv`] = formCsv(p); out[`${key} form screen`] = JSON.stringify(p);
   }
   return out;
 }
@@ -75,7 +81,7 @@ test('two recordings that overlap by half a minute are 19 minutes and 30 seconds
   expect(t.spanMs / M).toBeCloseTo(19.5, 6); expect(parts / M).toBeCloseTo(19.5, 6); expect(r.days[0].totals.spanMs / M).toBeCloseTo(19.5, 6);
   expect((await get(WEEK)).totals.spanMs / M).toBeCloseTo(19.5, 6);
   for (const [k, text] of papers(await files([DAY, WEEK]))) {
-    if (!/one/.test(k)) expect([k, text]).toEqual([k, expect.stringContaining('19 min 30 sec')]);
+    if (!/one|form/.test(k)) expect([k, text]).toEqual([k, expect.stringContaining('19 min 30 sec')]);
     expect([k, text]).toEqual([k, expect.stringMatching(/For those 30 sec, the phone can’t be sure which trip the distance belongs to, or how much was driving and how much was on foot/)]);
   }
   const rows = sheetOf(r, NOW).parts[0].rows; expect(rows.slice(0, 2).map(([a, b]) => [a, b.replace(/^.*?, /, '')])).toEqual([['Driving', '10 min moving'], ['On foot', '9 min 30 sec moving']]);

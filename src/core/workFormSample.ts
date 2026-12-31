@@ -25,7 +25,7 @@ export function sampleReport(f: WorkForm, today: string, tz: string): { report: 
     const m = { meters, movingMs: end - start, stoppedMs: 0, pausedMs: 0, missingMs: 0, stops: 0, gaps: [], pauses: [], quietMs: 0, first: null, last: null, restored: false };
     return { row: { id: `t${i}`, started_at: start, ended_at: end, status: 'complete', activity: 'drive', role: 'driver', distance_m: meters }, m: m, legs: [{ m: m, from: start, mark: { span: [start, end], sort: 'between', who: [i % 2 ? 'AB' : 'CD'] } }] };
   });
-  const prefs: ReportPrefs = { tz, name: 'Sam Example', shifts, clients, places: 'towns', shared: f.lines.some((l) => l.key === 'overlap') ? 'each' : 'once' };
+  const prefs: ReportPrefs = { tz, name: 'Sam Example', shifts, clients, places: 'towns', initials: true, shared: f.lines.some((l) => l.key === 'overlap') ? 'each' : 'once' };
   const p = periodsOf('week', trips.map((x) => x.row), () => tz, shifts, tz, undefined, clients, payKey(f.period))[0];
   return { report: buildReport('week', p, trips, prefs, tz, null, shifts), names: ['AB', 'CD'], answers: { [noteBox(p.key)]: 'Swapped a start with a workmate.' } };
 }

@@ -4,7 +4,7 @@ import { calendarName } from './workCalendar';
 import { A4, Pdf, ink, pdfCanShow, textWidth, wrap } from './pdf';
 import { clockAt } from './tripTime';
 import { unitsAreMiles } from './units';
-import { NOT_A, Report, cell, dur, esc, jobLine, numbersOnly, shortDay } from './workReport';
+import { NOT_A, Report, cell, dur, esc, jobLine, shortDay } from './workReport';
 import { weekOf } from './workWeek';
 
 /**
@@ -55,8 +55,8 @@ function shorten<T>(v: T, init: (n: string) => string): T {
 /** The report with everything this form doesn't ask for taken out of it, and nobody's name longer than initials. */
 export function askedFor(was: Report, f: WorkForm, names: string[]): Report {
   const on = (k: LineKey) => f.lines.some((l) => l.key === k), who = initialsFor([...names, ...was.clients.map((c) => c.who), ...was.days.flatMap((d) => d.clients.map((c) => c.who))]), 
-    // a copy that names nobody has numbers already; anything else in it is still made short
-    init = (n: string) => (numbersOnly(was.places) && /^(Client \d+|A client)$/.test(n) ? n : who.get(n) ?? calendarName(n)), r = shorten(was, init);
+    // the report has numbers until the worker chooses to show initials; anything else in it is still made short
+    init = (n: string) => (/^(Client \d+|A client)$/.test(n) ? n : who.get(n) ?? calendarName(n)), r = shorten(was, init);
   const travel = on('travel'), clients = on('clients'), trips = (all: Report['trips']) => (on('km') ? all.map((x) => ({ ...x, from: '', to: '', title: null, note: null, drives: x.drives.map((d) => ({ ...d, who: clients ? d.who.filter((n) => r.clients.some((c) => c.who === n)) : [] })) })) : []);
   const time = <T extends { who: string; there?: number; home?: number }>(c: T): T => ({ ...c, ...(travel ? {} : { there: undefined, home: undefined }) });
   // breaks in a column of their own aren't said again under the day
