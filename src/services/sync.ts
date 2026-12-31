@@ -1,5 +1,6 @@
 import * as FileSystem from 'expo-file-system/legacy';
-import { fileName, fineToSend, heldPhotos, holdPhoto, readyToSend, sentAgain, tidyPhotos, toSendAgain } from './photoSafety';
+import { forget, mendOnline } from './photoMend';
+import { fileName, heldPhotos, holdPhoto, readyToSend } from './photoSafety';
 import { getDb, kvGet, kvSet, inTransaction } from '../data/db';
 import { BackupSummary, Member, bumpData, setCloud, store } from '../state/store';
 import { cloud, currentUserId, loadFamily, pushProfile } from './cloud';
@@ -173,6 +174,7 @@ async function pushDeletes(uid: string) {
       const chunk = photos.slice(i, i + 200);
       const { error } = await sb.storage.from('photos').remove(chunk);
       if (error) throw error;
+      await forget(chunk);
       await db.runAsync(`DELETE FROM pending_deletes WHERE kind = 'photo' AND id IN (${chunk.map(() => '?').join(',')})`, ...chunk);
     }
   }
@@ -281,59 +283,11 @@ async function rememberUploaded(table: 'journeys' | 'discoveries', id: string, s
     JSON.stringify(now.map((p) => (!p.remote && p.local && at.has(p.local) ? { ...p, remote: at.get(p.local) } : p))), id, row.photos);
 }
 
-/**
- * Copies already in the backup that say where they were taken (sent by an earlier version when a photo couldn't be
- * redrawn): sent again without it, in the same place. If it can't be taken out, the photo is kept here and its copy
- * online removed. A photo that is only online is fetched first, and nothing online goes until it is safely on this phone.
- */
-async function mendPhotos(uid: string) {
-  await tidyPhotos();
-  const sb = (await cloud())!, db = await getDb(), again = await toSendAgain(), looked = new Set(await kvGet<string[]>('photos:online:v1', []));
-  let fetched = 0;
-  for (const table of ['journeys', 'discoveries'] as const) {
-    const rows = await db.getAllAsync<{ id: string; photos: string }>(`SELECT id, photos FROM ${table} WHERE user_id = ? AND photos LIKE '%"remote"%'`, uid);
-    for (const r of rows) {
-      const change: ((l: Photo[]) => void)[] = [], drop: string[] = [];
-      for (const ph of JSON.parse(r.photos) as Photo[]) {
-        if (!ph.remote || !ph.remote.startsWith(`${uid}/`) || looked.has(ph.remote)) continue;
-        const name = fileName(ph.remote), here = ph.local && (await FileSystem.getInfoAsync(ph.local)).exists ? ph.local : null;
-        if (here && !again.has(fileName(here))) { looked.add(ph.remote); continue; } // it was fine when it was sent
-        let from = here;
-        if (!from) {
-          if (fetched++ >= 20) continue; // the rest next time
-          const url = await photoUrl(ph.remote), to = `${FileSystem.cacheDirectory}look-${name}`;
-          if (!url) continue;
-          await FileSystem.makeDirectoryAsync(FileSystem.cacheDirectory!, { intermediates: true }).catch(() => {});
-          const got = await FileSystem.downloadAsync(url, to);
-          if (got.status !== 200) { await FileSystem.deleteAsync(to, { idempotent: true }); continue; }
-          if (await fineToSend(to)) { looked.add(ph.remote); await FileSystem.deleteAsync(to, { idempotent: true }); continue; }
-          from = to;
-        }
-        const bytes = await readyToSend(from);
-        if (bytes) {
-          const { error } = await sb.storage.from('photos').upload(ph.remote, bytes, { contentType: 'image/jpeg', upsert: true });
-          if (error) throw error;
-          looked.add(ph.remote);
-        } else {
-          const gone = ph.remote, kept = here ?? `${FileSystem.documentDirectory}photos/${name}`;
-          if (!here) { await FileSystem.makeDirectoryAsync(`${FileSystem.documentDirectory}photos/`, { intermediates: true }).catch(() => {}); await FileSystem.copyAsync({ from, to: kept }); }
-          await holdPhoto(fileName(kept));
-          drop.push(gone);
-          change.push((l) => { for (const p of l) if (p.remote === gone) { delete p.remote; p.local = kept; p.held = true; } });
-        }
-        if (!here) await FileSystem.deleteAsync(from, { idempotent: true }).catch(() => {});
-        await sentAgain(name);
-      }
-      if (change.length) {
-        const now = (await db.getFirstAsync<{ photos: string }>(`SELECT photos FROM ${table} WHERE id = ?`, r.id))?.photos ?? null, l = JSON.parse(now || '[]') as Photo[];
-        change.forEach((f) => f(l));
-        const done = await db.runAsync(`UPDATE ${table} SET photos = ?, synced = 0 WHERE id = ? AND photos IS ?`, JSON.stringify(l), r.id, now);
-        if (done.changes) for (const gone of drop) await db.runAsync("INSERT OR IGNORE INTO pending_deletes (kind, id) VALUES ('photo', ?)", gone);
-      }
-      await kvSet('photos:online:v1', [...looked]);
-    }
-  }
-}
+/** Copies already in the backup that say where they were taken: put right only once Kara has said yes (photoMend.ts, off). */
+const mendPhotos = (uid: string) => mendOnline(uid, {
+  url: photoUrl,
+  send: async (path, bytes) => { const { error } = await (await cloud())!.storage.from('photos').upload(path, bytes, { contentType: 'image/jpeg', upsert: true }); if (error) throw error; },
+}).catch(() => {}); // the backup itself never waits for it
 
 /** Trip photos go to your own private folder (<you>/trip-<journey>/): family can't read them. */
 async function uploadTripPhotos(uid: string, r: any): Promise<string[]> {
@@ -351,7 +305,6 @@ async function uploadTripPhotos(uid: string, r: any): Promise<string[]> {
     const { error } = await sb.storage.from('photos').upload(path, bytes, { contentType: 'image/jpeg', upsert: true });
     if (error) throw error;
     ph.remote = path;
-    await sentAgain(fileName(ph.local));
     changed = true;
   }
   if (changed) await rememberUploaded('journeys', r.id, photos);
@@ -377,7 +330,6 @@ async function pushDiscoveries(uid: string) {
       const { error } = await sb.storage.from('photos').upload(path, bytes, { contentType: 'image/jpeg', upsert: true });
       if (error) throw error;
       ph.remote = path;
-      await sentAgain(fileName(ph.local));
     }
     const { error } = await sb.from('discoveries').upsert({
       id: r.id, user_id: uid, title: r.title, note: r.note, category: r.category, lat: r.lat, lon: r.lon,
