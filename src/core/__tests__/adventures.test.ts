@@ -1,7 +1,7 @@
 import { dedupePoints, directionLegs, directionPoints, draftLine, estimate, routePoints, trackLength } from '../adventures';
 import { haversine, LonLat } from '../geo';
 import { SAMPLE_ADVENTURES } from '../../data/sampleAdventures';
-import { m as metres } from './helpers';
+import { HIDE, m as metres } from './helpers';
 
 const curated = require('../../data/curatedPlaces.json');
 const reviewed = new Set((Array.isArray(curated) ? curated : curated.places).filter((p: any) => p.reviewed).map((p: any) => p.id));
@@ -91,7 +91,7 @@ describe('private drafts from a journey', () => {
   const track: LonLat[] = Array.from({ length: 101 }, (_, i) => metres(i * 50, (i % 10) * 3)); // 5 km
 
   test('trimming removes the chosen distance from each end (home and the finish are not shown)', () => {
-    const l = draftLine({ track, trimStartM: 800, trimEndM: 600 })!;
+    const l = draftLine({ secret: HIDE, track, trimStartM: 800, trimEndM: 600 })!;
     expect(l).not.toBeNull();
     expect(haversine(l[0], track[0])).toBeGreaterThanOrEqual(790);
     expect(haversine(l[l.length - 1], track[track.length - 1])).toBeGreaterThanOrEqual(590);
@@ -100,16 +100,16 @@ describe('private drafts from a journey', () => {
 
   test('the shared line is simplified: far fewer points than the recording', () => {
     const straight: LonLat[] = Array.from({ length: 200 }, (_, i) => metres(i * 25, 0));
-    expect(draftLine({ track: straight, trimStartM: 0, trimEndM: 0 })!.length).toBe(2);
+    expect(draftLine({ secret: HIDE, track: straight, trimStartM: 0, trimEndM: 0 })!.length).toBe(2);
   });
 
   test('too little left to share: no draft', () => {
-    expect(draftLine({ track, trimStartM: 2500, trimEndM: 2000 })).toBeNull();
-    expect(draftLine({ track: track.slice(0, 1), trimStartM: 0, trimEndM: 0 })).toBeNull();
+    expect(draftLine({ secret: HIDE, track, trimStartM: 2500, trimEndM: 2000 })).toBeNull();
+    expect(draftLine({ secret: HIDE, track: track.slice(0, 1), trimStartM: 0, trimEndM: 0 })).toBeNull();
   });
 
   test('a draft gives Google Maps at most ten points along its line', () => {
-    const l = draftLine({ track, trimStartM: 0, trimEndM: 0 })!;
+    const l = draftLine({ secret: HIDE, track, trimStartM: 0, trimEndM: 0 })!;
     const a = { ...SAMPLE_ADVENTURES[0], line: l, draft: true, sample: false };
     const pts = directionPoints(a);
     expect(pts.length).toBeLessThanOrEqual(10);
@@ -124,7 +124,7 @@ describe('replacing a private endpoint with a public place', () => {
     const { trimToPlace } = require('../adventures');
     const m = trimToPlace(track, metres(1000, 120), false);
     expect(m).toBeCloseTo(1000, -1);
-    const l = draftLine({ track, trimStartM: m, trimEndM: 0 })!;
+    const l = draftLine({ secret: HIDE, track, trimStartM: m, trimEndM: 0, startPublic: true })!;
     expect(haversine(l[0], metres(1000, 0))).toBeLessThan(60);
     expect(trimToPlace(track, metres(4000, 0), true)).toBeCloseTo(1000, -1);
   });

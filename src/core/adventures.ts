@@ -1,5 +1,6 @@
 import { Steps, straight } from './bySteps';
-import { clearPartsSteps } from './homeArea';
+import { hideZone, joinedSteps } from './hidden';
+import { apartSteps } from './homeArea';
 import { LonLat, haversine, lengthSteps, simplifySteps } from './geo';
 import { PlaceKind } from './places';
 import { Region, regionOf } from './community';
@@ -150,6 +151,8 @@ export interface DraftInput {
   /** that end was moved to a public place somebody chose, so only what is nearer the private end than that place is hidden */
   startPublic?: boolean;
   endPublic?: boolean;
+  /** this phone's own number (services/hideSecret.ts) */
+  secret: string;
 }
 
 /** Index along a track where `m` metres have been covered (from the start, or from the end). */
@@ -171,17 +174,19 @@ function cut(track: LonLat[], m: number, fromEnd: boolean): number {
  */
 export const draftLine = (d: DraftInput): LonLat[] | null => straight(draftSteps(d));
 /** The same with places to stop. */
-export function* draftSteps({ track, trimStartM, trimEndM, startPublic, endPublic }: DraftInput): Steps<LonLat[] | null> {
+export function* draftSteps({ track, trimStartM, trimEndM, startPublic, endPublic, secret }: DraftInput): Steps<LonLat[] | null> {
   if (track.length < 2) return null;
   const a = cut(track, trimStartM, false);
   const b = cut(track, trimEndM, true);
   if (b - a < 2) return null;
   const first = track[0], last = track[track.length - 1];
+  // round a private end, the same circle as on everything else shared; up to a public place, only what is nearer than it
   const zones = [
-    { c: first, r: startPublic ? haversine(first, track[a]) - 1 : trimStartM * 0.98 },
-    { c: last, r: endPublic ? haversine(last, track[b]) - 1 : trimEndM * 0.98 },
-  ].filter((z) => z.r > 0);
-  const parts = yield* clearPartsSteps(track.slice(a, b + 1), zones);
+    startPublic ? { c: first, r: haversine(first, track[a]) - 1 } : trimStartM > 0 ? hideZone(first, trimStartM, secret) : null,
+    endPublic ? { c: last, r: haversine(last, track[b]) - 1 } : trimEndM > 0 ? hideZone(last, trimEndM, secret) : null,
+  ].filter((z) => z != null && z.r > 0) as { c: LonLat; r: number }[];
+  const parts: LonLat[][] = [];
+  for (const run of yield* joinedSteps(track.slice(a, b + 1))) parts.push(...yield* apartSteps(run, zones));
   if (!parts.length) return null;
   let best = parts[0], far = yield* lengthSteps(best);
   for (const p of parts.slice(1)) { const m = yield* lengthSteps(p); if (m > far) { best = p; far = m; } }

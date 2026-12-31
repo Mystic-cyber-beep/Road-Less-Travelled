@@ -1,7 +1,8 @@
 import { newMetres, newRoadWords } from './newRoad';
 import { A_FEW, Steps, straight } from './bySteps';
-import { LonLat, haversine, lengthSteps, projectToSegment, simplifySteps } from './geo';
-import { clearPartsSteps, homeZones } from './homeArea';
+import { LonLat, haversine, lengthSteps, simplifySteps } from './geo';
+import { JOIN_M, joinedSteps } from './hidden';
+import { apartSteps, clearPartsSteps, homeZones } from './homeArea';
 import { MapSize, StampView } from './postcard';
 import { effectivePurpose } from './purpose';
 import { fmtKm } from './units';
@@ -11,10 +12,11 @@ import { fmtKm } from './units';
  * way a trip's line reaches a card, so a card can't be handed the whole recording.
  *
  * Left out of every card: where the trip began and ended, home, work, and anywhere they often start or finish.
- * The hole that leaves isn't centred on the place itself, and is the same hole every time.
+ * The hole that leaves isn't centred on the place itself, is the same hole every time, and a road stops at a line fixed on the
+ * ground before it, not at its edge (core/hidden.ts).
  */
 export const HIDE_M = 1000; // the same rule as everything else shared (core/homeArea.ts), twice as wide
-const SHORTEST_M = 400, JUMP_M = 1500, CLOSE_M = 40, SLACK_M = 30; // the drawn line may stray this far from the real one
+const SHORTEST_M = 400, SLACK_M = 30; // the drawn line may stray this far from the real one
 export type Hole = { c: LonLat; r: number };
 
 /** Places somebody starts or finishes at again and again (three times or more, within 250 m), whether or not they ever told us they live there. */
@@ -23,35 +25,21 @@ export function often(ends: LonLat[]): LonLat[] {
   for (const p of ends) { const g = near.find((x) => haversine(x.p, p) < 250); if (g) g.n++; else near.push({ p, n: 1 }); }
   return near.filter((g) => g.n >= 3).map((g) => g.p);
 }
-export const holes = (o: { /** each recording's first and last point, of this trip */ ends: LonLat[]; /** home and work, when they were set */ own?: LonLat[]; /** the ends of other trips */ others?: LonLat[] }): Hole[] =>
-  homeZones([...o.ends, ...(o.own ?? []), ...often([...(o.others ?? []), ...o.ends])], HIDE_M + SLACK_M);
+export const holes = (o: { /** each recording's first and last point, of this trip */ ends: LonLat[]; /** home and work, when they were set */ own?: LonLat[]; /** the ends of other trips */ others?: LonLat[]; /** this phone's own number (services/hideSecret.ts) */ secret: string }): Hole[] =>
+  homeZones([...o.ends, ...(o.own ?? []), ...often([...(o.others ?? []), ...o.ends])], HIDE_M + SLACK_M, o.secret);
 
 const inside = (p: LonLat, hs: Hole[]) => hs.some((h) => haversine(p, h.c) < h.r);
 const lengthOf = (l: LonLat[]) => { let m = 0; for (let i = 1; i < l.length; i++) m += haversine(l[i - 1], l[i]); return m; };
 
-/** Is there a stretch in it too long to say, from the line alone, whether it was a straight road or a gap? A saved line keeps only its bends (services/processing.ts). */
-export const longStraight = (lines: LonLat[][]) => lines.some((l) => l.some((p, i) => i > 0 && haversine(l[i - 1], p) > JUMP_M));
-/** A saved line keeps only its bends, so one step can be a kilometre of straight road. One that goes through a hole gets points along it, and loses what is in the hole, not the whole road. */
-function* closerSteps(line: LonLat[], hs: Hole[]): Steps<LonLat[]> {
-  const out: LonLat[] = [];
-  let n = 0;
-  for (const p of line) {
-    if (++n % Math.max(1, Math.ceil(A_FEW / (hs.length + 1))) === 0) yield;
-    const a = out[out.length - 1], m = a ? haversine(a, p) : 0;
-    if (m > CLOSE_M && hs.some((h) => projectToSegment(h.c, a, p).dist < h.r)) for (let k = 1, of = Math.ceil(m / CLOSE_M); k < of; k++) { if (k % A_FEW === 0) yield; out.push([a[0] + ((p[0] - a[0]) * k) / of, a[1] + ((p[1] - a[1]) * k) / of]); }
-    out.push(p);
-  }
-  return out;
-}
+/** A saved line keeps only its bends (services/processing.ts): with a step this long in it, it can't say whether that was a straight road or a gap, and the recorded positions are asked. */
+export const longStraight = (lines: LonLat[][]) => lines.some((l) => l.some((p, i) => i > 0 && haversine(l[i - 1], p) > JOIN_M));
 
-/** The lines with the holes cut out of them, each piece by itself. A jump where nothing was recorded is a gap, not a straight road. */
+/** The lines with the holes cut out of them, each piece by itself. A jump where nothing was recorded is a gap, not a straight road. They are recorded positions, or a saved line with no step longer than JOIN_M. */
 export const cutOut = (lines: LonLat[][], hs: Hole[], shortest = SHORTEST_M): LonLat[][] => straight(cutOutSteps(lines, hs, shortest));
 /** The same with places to stop: hours of driving are long to go through. */
 export function* cutOutSteps(lines: LonLat[][], hs: Hole[], shortest = SHORTEST_M): Steps<LonLat[][]> {
-  const runs: LonLat[][] = [], out: LonLat[][] = [];
-  let n = 0;
-  for (const l of lines) { let run: LonLat[] = []; for (const p of l) { if (++n % A_FEW === 0) yield; if (run.length && haversine(run[run.length - 1], p) > JUMP_M) { runs.push(run); run = []; } run.push(p); } runs.push(run); }
-  for (const r of runs) for (const part of yield* clearPartsSteps(yield* closerSteps(r, hs), hs)) if ((yield* lengthSteps(part)) >= shortest) out.push(yield* simplifySteps(part, 15));
+  const out: LonLat[][] = [];
+  for (const l of lines) for (const run of yield* joinedSteps(l)) for (const part of yield* apartSteps(yield* simplifySteps(run, 4), hs)) if ((yield* lengthSteps(part)) >= shortest) out.push(yield* simplifySteps(part, 15));
   return out;
 }
 /**

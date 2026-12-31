@@ -47,6 +47,9 @@ async function read(): Promise<C.CommunityState> {
       const b = C.backfillRegions(s, (place) => regionForTaggedPlace(place, null));
       if (b.filled) { s = b.state; await kvSet(KEY, s); }
     } catch {}
+    // and any road cut the old way is cut again, or left off, before anybody is shown it
+    const cut = await (require('./postRoads') as typeof import('./postRoads')).cutAgain(s);
+    s = cut.s; if (cut.keep) await kvSet(KEY, s);
     state = s;
   }
   return state;

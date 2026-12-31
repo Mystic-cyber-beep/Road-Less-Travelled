@@ -13,7 +13,7 @@ export type Whose = 'account' | 'named' | 'drawn' | 'phone';
 /** Settings (`kv`). A name ending in `:` or `_` is the beginning of many. */
 export const SETTINGS: Record<string, Whose> = {
   // where somebody lives and has been
-  'own:places': 'account', mapView: 'account', 'closer:been': 'account', smallSteps: 'account', 'outings:ends': 'account', 'home:area': 'account', unlit: 'account', 'discover:dealt': 'account', 'discover:last': 'account', tripLight: 'account', 'postcard:asked': 'account',
+  'own:places': 'account', mapView: 'account', 'closer:been': 'account', smallSteps: 'account', 'outings:ends': 'account', 'home:area': 'account', 'hide:number': 'account', unlit: 'account', 'discover:dealt': 'account', 'discover:last': 'account', tripLight: 'account', 'postcard:asked': 'account',
   // who they are
   me: 'account', 'map:look': 'account', 'me:picture': 'named', 'achievements:': 'named', 'contrib:name': 'account', 'gems:age': 'account',
   // My Pins, outings, adventures, work

@@ -77,6 +77,7 @@ export interface BackupFile {
   settings?: Record<string, unknown>;
   ownPlaces?: Record<string, unknown>;
   purposePrefs?: Record<string, unknown>;
+  hideNumber?: unknown;
   /** notes and choices for work reports (services/workReport.ts) */
   workReport?: Record<string, unknown> | null;
   /** work hours forms (services/workForms.ts) */
@@ -292,6 +293,7 @@ export async function importBackup(data: BackupFile, came: Set<string> = new Set
     const have = await kvGet<Record<string, any>>('own:places', {}), add = Object.entries(data.ownPlaces as Record<string, any>).filter(([k, v]) => /^(home|work)$/.test(k) && !have[k] && Array.isArray(v?.lonlat) && v.lonlat.length === 2 && v.lonlat.every(Number.isFinite));
     if (add.length) await kvSet('own:places', { ...have, ...Object.fromEntries(add.map(([k, v]) => [k, { lonlat: v.lonlat, detail: typeof v.detail === 'string' ? v.detail.slice(0, 200) : '' }])) });
   }
+  await (require('./hideSecret') as typeof import('./hideSecret')).restoreHideSecret(data.hideNumber);
   if (data.purposePrefs && typeof data.purposePrefs === 'object' && (await kvGet('purpose:prefs', null)) == null) {
     await kvSet('purpose:prefs', data.purposePrefs);
     store.set({ purposePrefs: { ...store.get().purposePrefs, ...(data.purposePrefs as any) } });

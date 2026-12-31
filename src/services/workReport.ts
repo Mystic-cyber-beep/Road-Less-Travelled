@@ -6,7 +6,8 @@ import { Shift, Suggested, overlap, shiftProblem, shiftsFor, suggestShifts } fro
 import { fileName, subjectOf, weekFile } from '../core/workEmail';
 import { LonLat, decodePolyline, haversine } from '../core/geo';
 import { GpsPoint } from '../core/matcher';
-import { hideZone } from '../core/tripFilm';
+import { hideZone } from '../core/hidden';
+import { hideSecret } from './hideSecret';
 import { privateSpots } from '../core/gems';
 import { Purpose, isPurpose } from '../core/purpose';
 import { isZone, phoneZone } from '../core/tripTime';
@@ -439,7 +440,7 @@ async function nameTowns(whole: TripInput[], kept: TripInput[]) {
   });
   const other = await (await getDb()).getAllAsync<{ route: string | null }>("SELECT route FROM journeys WHERE user_id = ? AND status = 'complete' AND (purpose IS NULL OR purpose <> 'work')", store.get().me.id);
   const ends = other.flatMap(({ route }) => { try { const l = (JSON.parse(route || '[]') as string[]).flatMap((e) => decodePolyline(e)); return l.length ? [l[0], l[l.length - 1]] : []; } catch { return []; } });
-  const zones = [...homes, ...privateSpots(ends.map((lonlat) => ({ lonlat, work: false })))].filter((p): p is LonLat => !!p).map((p) => hideZone(p, 500));
+  const secret = await hideSecret(), zones = [...homes, ...privateSpots(ends.map((lonlat) => ({ lonlat, work: false })))].filter((p): p is LonLat => !!p).map((p) => hideZone(p, 500, secret));
   const all = [...new Set([...whole, ...kept])], names = await knownPlaces(all.flatMap((x) => [x.m.first, x.m.last]));
   const full = new Map(whole.map((x) => [x.row.id, x.row]));
   const name = (p: LonLat | null, n: string | null, cut: boolean) => (cut || (p && zones.some((z) => haversine(p, z.c) < z.r)) ? HIDDEN : n);
