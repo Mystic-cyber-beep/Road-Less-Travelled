@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Purpose, PURPOSES, purposesShown } from '../core/purpose';
 import { radius, useTheme } from '../theme';
 import { Row, T } from './ui';
+import { CloseWithPage } from './CloseWithPage';
 
 /** Bottom sheet to tag a journey with what it was for. */
 export function PurposeSheet({ visible, current, onPick, onClose }: { visible: boolean; current: Purpose | null; onPick: (p: Purpose | null) => void; onClose: () => void }) {
@@ -12,6 +13,7 @@ export function PurposeSheet({ visible, current, onPick, onClose }: { visible: b
   const insets = useSafeAreaInsets();
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose} statusBarTranslucent>
+      {visible ? <CloseWithPage onClose={onClose} /> : null}
       <Pressable style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.35)' }} onPress={onClose} />
       <View style={{ backgroundColor: t.card, borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: 20, paddingBottom: insets.bottom + 20, gap: 10 }}>
         <T variant="displaySm">What kind of trip was this?</T>

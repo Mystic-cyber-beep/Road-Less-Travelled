@@ -15,7 +15,7 @@
 
 ## Where things stand — 31 Dec, 14:00 (Adelaide). Start here
 
-**On phones today:** Kara's Samsung has Android **1.0.157**. On 31 Dec Finish and Save froze on it during a drive; the trip was saved and its distance looks about right to Kara. An iPhone tester has private beta 1.0.129. Private beta **1.0.139 is approved by Apple** and open to invited testers (checked 31 Dec, 14:00, run 52892296841). It doesn't have today's fixes: a drive can still run on while somebody walks. Nobody new has been invited; that is Kara's to do. Nothing is on sale and no payments are live.
+**On phones today:** Kara's Samsung has Android **1.0.157**; Kara confirms her previous journeys are there. On 31 Dec Finish and Save froze on it during a drive; the trip was saved and its distance looks about right to Kara, not measured. Private beta **1.0.139 is approved by Apple** (run 52892296841); Kara confirmed Savannah's TestFlight shows 1.0.139 at 14:16 Adelaide. Its recording accuracy is not proven. It doesn't have today's fixes: a drive can still run on while somebody walks. Connor's invitation is not confirmed; that is Kara's to do. Nothing is on sale and no payments are live.
 
 **The next update comes in two parts. Neither is out yet.**
 
@@ -32,6 +32,14 @@
 **Decisions by Kara, 31 Dec:** night skies everywhere in dark mode (photos are never darkened, and a postcard keeps the light of its trip); the Feed is made of postcards; people may give permission, for each postcard, for Road Less Travelled to share it on its own social pages (posted by hand; database change prepared, not applied; terms and privacy page must cover it first); work is an option, not for everyone; reports go by email.
 
 **Waiting on Kara:** a yes or changes to the new look; how paid time works for the support worker; later, a yes for any new iPhone upload.
+
+## 31 Dec 19:00 — independent review: reliable recording, work report and saved postcards
+
+**Release evidence:** Savannah's 1.0.139 confirmed by Kara at 14:16; Samsung 1.0.157 installed and old journeys retained per Kara, but the Finish freeze and drive/walk misclassification remain real reports. Run 52882491619 was failed overall despite the promising simulated 1.1-second save; the later run 52909028723 has green Android, iPhone, outing whole and outing Finish jobs, not real phones or permission to activate live sharing. Verify immediate Finish-on-open, park/walk boundary, measured drive/walk and exact approved release version before suggesting another install. Correct outdated release version labels in the phone sheet; offer one short measured public-location outing (parked controls or passenger only) after the reliability candidate is approved. No new public upload, pilot or spending.
+
+**Work team — synthetic tests, no real clients:** `src/core/workReport.ts` currently groups Work trips less than five hours apart as a "shift." Travel can never establish whether the interval between drop-off and pickup was paid or on-duty. Use a fictional drop-off 09:00–09:10, pickup 12:00–12:10 and unrelated personal trip: label the 2h50 gap explicitly unrecorded/not classified; no pay or shift calculation without worker-defined time boundaries and review. A synthetic 09:00–09:10 drive and 09:09:30–09:19:30 walk overlap by 30 seconds; the current >60s threshold counts both, 20 min instead of 19m30s distinct elapsed time. Require accurate interval union for any overlap and honest uncertainty about apportioned distance/mode. Verify both HTML and CSV stops-only employer-pilot export omit fictional client names, addresses, custom titles, free-text notes, private trips and GPS; a warning alone is not enough. Personal travel diary can keep local notes; keep employer pilot gated and report explicitly not a timesheet, payroll record, NDIS claim or proof of working hours. No employer/contact or client-route test.
+
+**Postcards and My Pins:** Kara's old frustration was saved pins that did not stay. On simulated phones, save a sample public postcard, relaunch, find it in My Pins and open the same place ID/entrance on the map; preserve the credit and source, and avoid duplicate pins. Keep private framing private. A post published in Feed must not automatically grant social repost permission; test separate per-post consent, withdrawal and no sharing without approval. This is phase two and must not delay the recording fix.
 
 ## Where things stood — 30 Dec, morning (Adelaide)
 
@@ -506,19 +514,19 @@ Owner reports today's normal multi-stop drive was mapped continuously from depar
 
 Owner now wants Savannah and potentially Connor as **private beta testers only**, not a public release or business pilot. For Savannah use corrected 1.0.129 external TestFlight group, owner manually submits for private beta review, then invites after approval. Connor's phone platform not yet confirmed; if Android, the exact current consolidated Samsung candidate may be shared privately for fresh-install feedback after owner decides and verifies version; if iPhone use the same private TestFlight process. No new public release, permanent signing key, production submission, paid service, live billing or external invitation without owner approval. Continue launch blockers in parallel, not optional features.
 
-## Launch scorecard — 29 Dec 2026 (the one list; replaces older checklists where they differ)
+## Launch scorecard — 29 Dec 2026, physical status reconciled 31 Dec 19:00 (the one list; replaces older checklists where they differ)
 
 **Built** = in the code and passing automated tests · **Simulated** = worked on a pretend phone · **Real phone** =
 proven on Kara's Samsung or a real iPhone · **Live** = real people can use it.
 
 | Gate | Built | Simulated | Real phone | Live | What's stopping it |
 |---|---|---|---|---|---|
-| Record a drive or walk by tapping Start | ✅ | ✅ | 🟡 1.0.119 previous manual Start/role selector freeze on Samsung; 29 Dec drives were automatic, so do not treat as manual fix verification | 1.0.12 for family | Parked Start/Finish test on consolidated 1.0.124 after backup/owner approval |
-| Automatic recording | ✅ | 🟡 a drive right after Android closes the app is missed | 🟡 **Owner-confirmed real Samsung 1.0.119: three separate drives 29 Dec started/stopped automatically**, no independent measurements or OS-termination proof | — | Repeat on current candidate with screen locked, reception loss, measured distance/time; listing says "most drives", never "always" |
+| Record a drive or walk by tapping Start | ✅ | 🟡 newer fixes pass simulator scenarios; full run 52909028723 succeeded; do not equate with a physical fix | 🟡 Samsung 1.0.157 Finish/Save freeze observed; journey saved | Private beta only | One approved reliability-only candidate after safe update proof and immediate Finish-on-open/parked Start-Finish checks; then measured real outing |
+| Automatic recording | ✅ | 🟡 updated drive-to-walk logic tested in replays, not physical | 🟡 29 Dec 1.0.119 three automatic drives; 31 Dec 1.0.157 walk started late, drive ran on during walk on real outing | — | Repeat after reliability fixes with screen locked, reception loss, measured distance/time/steps; listing says "most drives", never "always" |
 | Distance, time and steps are right | ✅ | ✅ | ❌ never measured | — | Phone test, against a trip meter and counted steps |
-| Update keeps all data | ✅ | ✅ | 🟡 no before-and-after count yet | — | Phone test, step 5 |
+| Update keeps all data | ✅ | ✅ | 🟡 Kara reports the prior trips are all there after 1.0.157; no measured before/after count | — | Phone test, step 5 |
 | Export and restore | ✅ iPhone restore is new | 🟡 | ❌ | — | Phone test |
-| iPhone beta (TestFlight 1.0.129 now; 1.0.139 with Apple) | ✅ | ✅ | 🟡 Savannah installed per Kara 11:45; exact build and recording tests pending | — | 1.0.129 approved 30 Dec; 1.0.139 waiting for beta review; Connor not invited pending design refinements; no App Store Connect roles |
+| iPhone beta (TestFlight 1.0.139) | ✅ | ✅ | 🟡 Kara confirmed Savannah sees 1.0.139 in TestFlight on 31 Dec; measured tracking pending | Private external beta | Apple external testing IN_BETA_TESTING, run 52892296841. Connor invitation not confirmed; no App Store Connect roles |
 | Discovery and predictable navigation | ☑️ | 🟡 simulated Android 22 of 22 (run 52645314736), iPhone still running; one more fix since: the hour choice briefly showed two-hour places | 🟡 30 Dec: Kara and Savannah found an empty one-hour search, an overflowing button, an inconsistent Home and missing Hills roads on their phones | — | Fixed in the code 30 Dec, in no download yet. Next: someone not confident with phones finds a nearby place and a scenic drive, and gets Home twice, without help |
 | Version for the stores (no community, live sharing, samples or test tools) | ✅ | ✅ both, opened as an empty app like a new customer's. Status bar, cut-off button and photo credits checked | ❌ | — | Final store pictures; a real phone |
 | Google Play package | ✅ 1.0.127 passes our checks of Google's rules (Android version, memory, permissions); signed with a throwaway key, so Google can't take it yet | — | ❌ | — | **Kara:** yes to the permanent key |
@@ -534,8 +542,7 @@ proven on Kara's Samsung or a real iPhone · **Live** = real people can use it.
 | Crash reports; server backups | 📋 | — | — | — | **Kara:** yes or no to each |
 
 **Files:** phone test `docs/PHONE_TEST.md` · owner list `docs/OWNER_DECISIONS.md` · Google test kit
-`docs/store/CLOSED_TEST_KIT.md` · billing `docs/BILLING_PLAN.md`. The Samsung download stays 1.0.124; new branch
-builds go to a separate candidate page and are not offered.
+`docs/store/CLOSED_TEST_KIT.md` · billing `docs/BILLING_PLAN.md`. Samsung 1.0.157 is installed; next candidates stay private and are not offered without validated checks and permission. The older phone sheet version labels need reconciliation before the next install.
 
 **Next 48 hours:** Claude: get the store version, test purchases and key change passing on the simulated phones, fix
 what fails, and take the store pictures. Kara: Samsung test and the yes-or-no answers (TestFlight review submitted 29 Dec). The

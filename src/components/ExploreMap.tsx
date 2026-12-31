@@ -38,7 +38,7 @@ export interface ExploreMapHandle {
   fitTo(points: LonLat[], padding?: { top: number; bottom: number; left: number; right: number }): void;
   zoom(): Promise<number>;
   /** the towns named on a poster map as it is now, so nothing is stood on top of one */
-  names(): Promise<MapName[]>;
+  names(): Promise<MapName[] | null>;
   /** already following, but from far out: come down to the street */
   comeCloser(): void;
 }
@@ -157,6 +157,8 @@ export const ExploreMap = forwardRef<ExploreMapHandle, Props>(function ExploreMa
     });
   }, [p.follow, nearer, lean]);
 
+  // asked anything before it has loaded, the map library closes the whole app on Android
+  const mapReady = useRef(false), readyMap = () => (mapReady.current ? mapRef.current : null);
   useImperativeHandle(ref, () => ({
     comeCloser: () => setNearer((n) => n + 1),
     flyTo: (c, zoom) => { const up = standUp.current; standUp.current = false; camRef.current?.flyTo({ center: c, zoom: zoom ?? 14, duration: 1200, ...(up ? { pitch: lean } : {}) }); },
@@ -167,9 +169,11 @@ export const ExploreMap = forwardRef<ExploreMapHandle, Props>(function ExploreMa
       if (e - w < 0.002 && n - s < 0.002) return camRef.current?.flyTo({ center: [(w + e) / 2, (s + n) / 2], zoom: 15, duration: 1000 });
       camRef.current?.fitBounds([w, s, e, n], { padding, duration: 1000 });
     },
-    zoom: async () => (await mapRef.current?.getZoom()) ?? own.current.zoom,
+    zoom: async () => (await readyMap()?.getZoom()) ?? own.current.zoom,
     names: async () => {
-      const [found, zoom] = await Promise.all([mapRef.current?.queryRenderedFeatures({ layers: TOWN_NAMES.map((n) => n.layer) }), mapRef.current?.getZoom()]);
+      const map = readyMap();
+      if (!map) return null;
+      const [found, zoom] = await Promise.all([map.queryRenderedFeatures({ layers: TOWN_NAMES.map((n) => n.layer) }), map.getZoom()]);
       const seen = new Set<string>();
       return (found ?? []).flatMap((f): MapName[] => {
         const text = String(f.properties?.['name:en'] ?? f.properties?.['name:latin'] ?? f.properties?.name ?? '');
@@ -216,7 +220,7 @@ export const ExploreMap = forwardRef<ExploreMapHandle, Props>(function ExploreMa
       scaleBar={false}
       dragPan={p.interactive !== false}
       onDidFailLoadingMap={onDidFailLoadingMap}
-      onDidFinishLoadingMap={() => { if (held.current) camRef.current?.jumpTo(held.current); }}
+      onDidFinishLoadingMap={() => { mapReady.current = true; if (held.current) camRef.current?.jumpTo(held.current); }}
       onPress={(e) => { p.onTouched?.(); p.onPress?.(e.nativeEvent.lngLat as LonLat); }}
       onLongPress={(e) => { p.onTouched?.(); p.onLongPress?.(e.nativeEvent.lngLat as LonLat); }}
       onRegionWillChange={(e) => {
@@ -360,7 +364,7 @@ export const ExploreMap = forwardRef<ExploreMapHandle, Props>(function ExploreMa
           if (props.cluster) {
             p.onFollowChange?.(false);
             const c = (f.geometry as GeoJSON.Point).coordinates as LonLat;
-            mapRef.current?.getZoom().then((z) => camRef.current?.flyTo({ center: c, zoom: Math.min(15, z + 2), duration: 700 }));
+            readyMap()?.getZoom().then((z) => camRef.current?.flyTo({ center: c, zoom: Math.min(15, z + 2), duration: 700 }));
             return;
           }
           const place = placeById.get(props.id);

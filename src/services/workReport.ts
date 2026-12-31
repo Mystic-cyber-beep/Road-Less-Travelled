@@ -9,7 +9,7 @@ import { hideZone } from '../core/tripFilm';
 import { privateSpots } from '../core/gems';
 import { isPurpose } from '../core/purpose';
 import { isZone, phoneZone } from '../core/tripTime';
-import { askWho, joinNumbers, joined, nameFor, nameKey, renamed, twinsIn, withoutHours, withoutTrips } from '../core/workNames';
+import { askWho, joinNumbers, joined, nameFor, nameKey, renamed, twinsIn, whichOf, whoFrom, withoutHours, withoutTrips } from '../core/workNames';
 import { pdfFits, pdfOf } from '../core/workPdf';
 import { weekFits, weekHtml, weekOf, weekPdf, weekRows } from '../core/workWeek';
 import { HIDDEN, InsideInput, Measured, NOT_A, Numbers, Period, Places, Report, ReportKind, ReportPrefs, SHIFT_BREAK, Span, TripChoice, TripInput, WorkRow, buildReport, clientNumbers, csvOf, dur, htmlOf, joinSpans, limitsOn, measure, numbered, partsOf, periodsOf, sheetOf, workParts } from '../core/workReport';
@@ -90,7 +90,7 @@ export async function restoreWorkReport(data: any) {
   if (apart.length) await changePrefs((p) => ({ ...p, apart: [...(p.apart ?? []), ...apart.filter((x: string[]) => !(p.apart ?? []).some((y) => y.join('|') === x.join('|')))] }));
   if (shifts.length) await changePrefs((p) => { const had = p.shifts ?? [], add: Shift[] = []; for (const x of shifts) if (!shiftProblem(x, [...had, ...add]) && !had.some((y) => y.id === x.id)) add.push(x); return { ...p, shifts: [...had, ...add] }; });
   if (clients.length) await changePrefs((p) => { const had = p.clients ?? [], add: ClientTime[] = []; for (const x of clients) if (!clientProblem(x, [...had, ...add]) && !had.some((y) => y.id === x.id)) add.push(x); return { ...p, clients: [...had, ...add] }; });
-  await changePrefs((p) => ({ ...rest, ...p, ...(Object.keys(limits).length ? { limits: { ...limits, ...p.limits } } : {}), ...(Object.keys(travel).length ? { travel: { ...travel, ...p.travel } } : {}), ...(Object.keys(travelFor).length ? { travelFor: { ...travelFor, ...p.travelFor } } : {}), trips: { ...trips, ...p.trips }, notes: { ...notes, ...p.notes } }));
+  await changePrefs((p) => ({ ...rest, ...p, ...(Object.keys(limits).length ? { limits: { ...limits, ...p.limits } } : {}), ...(Object.keys(travel).length ? { travel: { ...travel, ...p.travel } } : {}), ...(Object.keys(travelFor).length ? { travelFor: { ...travelFor, ...p.travelFor } } : {}), trips: { ...trips, ...Object.fromEntries(Object.entries(p.trips ?? {}).map(([id, c]) => [id, c.drives ? { ...c, drives: whoFrom(c.drives, trips[id]?.drives) } : c])) }, notes: { ...notes, ...p.notes } }));
 }
 
 // ───────────────────────────── hours, entered by hand
@@ -115,6 +115,7 @@ export const removeShift = (id: string) => changePrefs((p) => { const notes = { 
 export async function saveClient(c: Omit<ClientTime, 'id' | 'entered' | 'changed'> & { id?: string }, limit?: Limit | null, now = Date.now(), same = false): Promise<string> {
   const id = c.id ?? uuid(); let called: [string, string] | null = null;
   await changePrefs((p) => {
+    if (whichOf(p, c.who).length) throw new Error('which');
     const before = p.clients?.find((x) => x.id === id)?.who, typed = c.who.trim().replace(/\s+/g, ' '), known = nameFor(p, c.who);
     // the same name spelt another way on their own visit, or a new name for the same person: changed everywhere. A name somebody else has is somebody else
     const again = before != null && (nameKey(before) === nameKey(typed) ? c.who.trim() !== before && (known === before || known !== c.who.trim()) : same && askWho(p, before, typed));

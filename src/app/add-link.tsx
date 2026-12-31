@@ -103,7 +103,7 @@ export default function AddLink() {
       await saveImported(place, ids, shared, note, pendingId ?? undefined);
       toast(`Saved ${place.name} to your board`, 'bookmark');
       if (ids[0]) router.replace(`/pins/${ids[0]}`); else router.dismissTo('/boards');
-    } finally { setBusy(false); }
+    } catch { toast('That didn’t save. Try again.'); } finally { setBusy(false); }
   };
   const later = async () => {
     if (!shared) return;
@@ -113,7 +113,7 @@ export default function AddLink() {
       await savePending(shared, note, ids[0]);
       toast('Kept in My Pins under “Find location”', 'bookmark');
       router.dismissTo('/boards');
-    } finally { setBusy(false); }
+    } catch { toast('That didn’t save. Try again.'); } finally { setBusy(false); }
   };
 
   const input = { fontSize: 16, color: t.text, paddingVertical: 10, paddingHorizontal: 12, borderRadius: radius.sm, backgroundColor: t.card, borderWidth: 1, borderColor: t.border };

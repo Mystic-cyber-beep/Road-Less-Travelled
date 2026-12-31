@@ -25,7 +25,9 @@ export function usersForView(mode: ViewMode, meId: string, members: { userId: st
 
 // every copy of the map shares one answer, and it is only made again when the roads themselves changed
 let kept: { key: string; data: string } | null = null;
-let making: { key: string; job: Promise<string> } | null = null;
+/** `view`: whose roads and how they are drawn. `instead`: the newer one that took over from this one while it was being made */
+interface Making { key: string; view: string; job: Promise<string>; instead?: Making }
+let making: Making | null = null;
 
 export async function exploredLayer(mode: ViewMode, me: Pick<Me, 'id' | 'color'>, members: Member[], version: number): Promise<string> {
   const ids = usersForView(mode, me.id, members);
@@ -39,13 +41,15 @@ export async function exploredLayer(mode: ViewMode, me: Pick<Me, 'id' | 'color'>
   const key = JSON.stringify([mode, ids, colors, sums, mode.kind === 'purpose' ? version : 0]);
   if (kept?.key === key) return kept.data;
   if (making?.key === key) return making.job;
-  const job = build(mode, me, ids, colors, sums as { user_id: string; newest: number }[]);
-  making = { key, job };
-  try {
-    const data = await job;
-    if (making?.job === job) kept = { key, data };
-    return data;
-  } finally { if (making?.job === job) making = null; }
+  // Roads that changed while they were being made (a trip matched just after opening): what was being made is out of date and
+  // nobody would draw it, so it stops there and whoever waits for it gets the new one. Another way of looking at them stops nothing.
+  const mine: Making = { key, view: JSON.stringify([mode, ids, colors]), job: null as any }, before = making;
+  mine.job = build(mode, me, ids, colors, sums as { user_id: string; newest: number }[], () => !!mine.instead)
+    .then((data) => { if (data == null) return mine.instead!.job; if (making === mine) kept = { key, data }; return data; })
+    .finally(() => { if (making === mine) making = null; });
+  if (before?.view === mine.view) before.instead = mine;
+  making = mine;
+  return mine.job;
 }
 
 /** Their own roads as they were last time, as a quick sketch (core/lightRoads.ts): kept only on this phone, and gone with the rest of their data. */
@@ -63,7 +67,7 @@ export async function lightLayer(mode: ViewMode, me: Pick<Me, 'id' | 'color'>): 
   return k.user === me.id && k.n > 0 && r.n >= k.n ? sketchText(k, me.color) : null;
 }
 
-async function build(mode: ViewMode, me: Pick<Me, 'id' | 'color'>, ids: string[], colors: string[], sums: { user_id: string; newest: number }[]): Promise<string> {
+async function build(mode: ViewMode, me: Pick<Me, 'id' | 'color'>, ids: string[], colors: string[], sums: { user_id: string; newest: number }[], stopped: () => boolean): Promise<string | null> {
   const db = await getDb();
   const t0 = Date.now(), having = sums.map((r) => r.user_id), newest = new Map(sums.map((r) => [r.user_id, r.newest]));
   let styleOf: (r: RoadRow) => RoadStyle | null;
@@ -87,6 +91,7 @@ async function build(mode: ViewMode, me: Pick<Me, 'id' | 'color'>, ids: string[]
       const rows: RoadRow[] = await db.getAllAsync<RoadRow>(
         `SELECT user_id, way_id, seq, piece_id, lon1, lat1, lon2, lat2, last_at FROM explored WHERE user_id = ? ${last ? 'AND (way_id, seq, piece_id) > (?, ?, ?)' : ''} ORDER BY way_id, seq, piece_id LIMIT ${PAGE}`,
         ...(last ? [id, last.way_id, last.seq, last.piece_id] : [id]));
+      if (stopped()) { trace('map-roads-stopped', { ms: Date.now() - t0 }); return null; }
       out.add(rows, (r) => { const s = styleOf(r), hot = s && hotness(r.last_at, newest.get(r.user_id) ?? 0); return hot ? { ...s!, hot } : s; });
       light?.add(rows, (r) => hotness(r.last_at, newest.get(r.user_id) ?? 0));
       if (rows.length < PAGE) break;

@@ -39,6 +39,9 @@ appId: app.roadlesstravelled
     commands:
       - runFlow: { file: go.yaml, env: { LINK: 'roadlesstravelled://trip/film?id=journey:sample-drive' } }
       - extendedWaitUntil: { visible: 'Title on the video', timeout: 30000 }
+      # not the trip's own name, which is offered beside it
+      - assertVisible: 'Took the long way'
+      - assertVisible: 'Call it .*'
       - scrollUntilVisible: { element: 'About .* seconds, upright, without sound', direction: DOWN, timeout: 30000 }
       - copyTextFrom: 'About .* seconds, upright, without sound'
       - evalScript: "${console.log('Film planned: ' + maestro.copiedText)}"

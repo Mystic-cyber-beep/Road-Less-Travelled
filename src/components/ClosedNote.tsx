@@ -95,7 +95,7 @@ export function ClosedSheetHost() {
   if (!ask) return null;
   const { place, go } = ask, close = () => askClosed(null);
   return (
-    <Sheet visible={ready} onClose={close} title={placeLabel(place)}>
+    <Sheet everyPage visible={ready} onClose={close} title={placeLabel(place)}>
       <ScrollView style={{ flexShrink: 1 }} contentContainerStyle={{ paddingHorizontal: 20, gap: 14, paddingBottom: 8 }}>
         <ClosedNote place={place} onLeave={close} />
         {go ? <Button title="Take me to the part that’s open" kind="cta" icon="navigate" onPress={() => { close(); go(); }} /> : ask.info.hold ? null : <T>We haven’t checked where its open part begins, so there’s no way there from here yet.</T>}

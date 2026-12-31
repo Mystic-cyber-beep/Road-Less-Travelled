@@ -76,7 +76,8 @@ const RoadTracker = (p: RoadWidgetProps, env: WidgetEnvironment) => {
           {showText ? (
             <Column>
               <Text color={ink} maxLines={1} style={{ fontSize: 17, fontWeight: 'bold' }}>{p.headline}</Text>
-              <Text color={muted} maxLines={1} style={{ fontSize: 11 }}>{p.mode === 'idle' ? p.sub : `${p.status} · ${p.sub}`}</Text>
+              {/* a narrow row has room for one word beside Stop: more ran under the button */}
+              <Text color={muted} maxLines={1} style={{ fontSize: 11 }}>{p.mode === 'idle' ? p.sub : w < 300 && (p.mode === 'recording' || p.mode === 'checking') ? p.status : `${p.status} · ${p.sub}`}</Text>
             </Column>
           ) : null}
         </Row>

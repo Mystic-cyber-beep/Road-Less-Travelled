@@ -5,7 +5,7 @@ import { View } from 'react-native';
 import { T } from '../components/ui';
 import { setCloudConfig, signUp } from '../services/cloud';
 import { checkLive } from '../services/live';
-import { OWN, getDb } from '../data/db';
+import { OWN, getDb, inTransaction } from '../data/db';
 import { answers, takeTrace } from '../services/trace';
 import { usePracticeRoads } from '../services/roadData';
 import { seedKeenWeek, seedManyPlaces, seedWaitingDrive } from '../data/keenWeek';
@@ -17,7 +17,7 @@ import { savePrefs } from '../services/bootstrap';
 /** Emulator walkthrough only (EXPO_PUBLIC_SAMPLE_DATA): use the throwaway test server and a made-up account. */
 const TEST_BUILD = process.env.EXPO_PUBLIC_SAMPLE_DATA === '1';
 export default function TestServer() {
-  const p = useLocalSearchParams<{ url?: string; key?: string; email?: string; history?: string; maps?: string; report?: string; trip?: string; last?: string; week?: string; roads?: string; answers?: string; waiting?: string; unlit?: string; at?: string; n?: string }>();
+  const p = useLocalSearchParams<{ url?: string; key?: string; email?: string; history?: string; maps?: string; report?: string; trip?: string; last?: string; week?: string; roads?: string; answers?: string; waiting?: string; unlit?: string; at?: string; n?: string; pins?: string }>();
   const [said, setSaid] = useState('Connecting…');
   useEffect(() => {
     if (!TEST_BUILD || !p.url || !p.key || !p.email) return;
@@ -30,7 +30,7 @@ export default function TestServer() {
   // years of heavy use, to time the buttons against (made up; the same size as largeHistory.test.ts)
   useEffect(() => { if (TEST_BUILD && p.history) seedHistory().then(() => setSaid('History ready'), (e) => setSaid(`History failed: ${String(e?.message ?? e)}`)); }, [p.history]);
   // somebody very keen, one week in (data/keenWeek.ts): the app is closed and opened again afterwards, as it would be
-  useEffect(() => { if (TEST_BUILD && p.week) getDb().then((db) => seedKeenWeek(db, store.get().me.id, p.week === 'dark' ? 'dark' : 'gulf').then(async () => {
+  useEffect(() => { if (TEST_BUILD && p.week) getDb().then((db) => inTransaction(() => seedKeenWeek(db, store.get().me.id, p.week === 'dark' ? 'dark' : 'gulf')).then(async () => {
     // and with many places near, and a long drive from this morning still to be matched to its roads
     if (p.waiting) { await seedManyPlaces(db); await seedWaitingDrive(db, store.get().me.id, 'waiting', 3000, Date.now() - 6 * 3600_000); } })).then(() => setSaid('Week ready'), (e) => setSaid(`Week failed: ${String(e?.message ?? e)}`)); }, [p.week, p.waiting]);
   useEffect(() => { if (TEST_BUILD && p.roads) { usePracticeRoads(); setSaid('Practice roads ready'); } }, [p.roads]);
@@ -45,6 +45,8 @@ export default function TestServer() {
   useEffect(() => { if (TEST_BUILD && p.report) setSaid(`Timings ${takeTrace().filter((l) => /^(start|stall|work|map|press|locked|touch)/.test(l)).slice(-90).join(' ; ')}`); }, [p.report]);
   // what was really kept of the newest trip, worked out from its points alone (the walkthrough knows how fast it was going)
   useEffect(() => { if (TEST_BUILD && p.last) lastTrip().then(setSaid, (e) => setSaid(`No last trip: ${String(e?.message ?? e)}`)); }, [p.last]);
+  // one saved place, read from the storage itself (tools/live-test/flows/29-pins-stay.yaml, judged by pins.js)
+  useEffect(() => { if (TEST_BUILD && p.pins) (require('../services/testPins') as typeof import('../services/testPins')).onePin(p.pins).then(setSaid, (e) => setSaid(`No pins: ${String(e?.message ?? e)}`)); }, [p.pins, p.n]);
   if (!TEST_BUILD) return <Redirect href="/" />;
   return <View style={{ flex: 1, justifyContent: 'center', padding: 24 }}><T center>{said}</T></View>;
 }

@@ -101,6 +101,17 @@ export interface BoardDay { id: string; boardId: string; label: string; ord: num
 
 export const pinLabel = (p: Pick<Pin, 'place' | 'title' | 'origin'>) => (p.origin === 'route' && p.title ? p.title : p.place.name);
 
+/**
+ * A place everybody can find, by its own id: never somebody's own spot, a link's, or one from a search (it can be a house).
+ * Not by a Wikidata item: an own spot learns that from a public place beside it, and still has the person's own coordinates.
+ */
+export const isPublic = (p: { id: string }) => /^(osm|scenic|curated|card|pick):/.test(p.id);
+/**
+ * May this pin be offered to anybody else? A Want to go entry never as it is, even at a public place: its name is the
+ * person's own words (services/sharedBoards.ts gives it the place's real name first).
+ */
+export const isPublicPin = (p: Pick<Pin, 'origin' | 'place'>) => p.origin !== 'wish' && isPublic(p.place);
+
 /** The kind used for photos, planning and samePlace (a town or island counts as a heritage stop). */
 export const placeKindOf = (k: PinKind | string): PlaceKind => (k in PLACE_KINDS ? (k as PlaceKind) : 'heritage');
 
@@ -132,11 +143,17 @@ export function sourcePlace(src: PinSource): PinPlace {
   };
 }
 
+/**
+ * A sample post says 'place-photo' for a picture that is the place's own licensed one. That isn't a photo of the post's:
+ * the pin shows it as any pin of that place does, with who took it and where it is from.
+ */
+export const postPhoto = (p: { photo?: string | null; credit?: string | null }) => (p.photo && p.photo !== 'place-photo' ? { photo: p.photo, credit: p.credit ?? null } : { photo: null, credit: null });
+
 /** A new pin for a source. */
 export function newPin(src: PinSource, id: string, now: number): Pin {
   return {
     id, place: sourcePlace(src), origin: src.kind, createdAt: now,
-    ...(src.kind === 'post' ? { postId: src.postId, photo: src.photo ?? null, credit: src.credit ?? null } : {}),
+    ...(src.kind === 'post' ? { postId: src.postId, ...postPhoto(src) } : {}),
     ...(src.kind === 'route' ? { routeId: src.routeId, title: src.title } : {}),
   };
 }
@@ -175,7 +192,7 @@ export function absorb(pin: Pin, src: PinSource): Pin {
   const known = idsOf(pin.place);
   const newIds = idsOf(pl).filter((x) => !known.includes(x));
   if (newIds.length) next = { ...next, place: { ...next.place, aliases: [...(next.place.aliases ?? []), ...newIds] } };
-  if (src.kind === 'post' && !next.photo && src.photo && !next.withdrawn) next = { ...next, postId: next.postId ?? src.postId, photo: src.photo, credit: src.credit ?? null };
+  if (src.kind === 'post' && !next.photo && postPhoto(src).photo && !next.withdrawn) next = { ...next, postId: next.postId ?? src.postId, ...postPhoto(src) };
   if (!next.place.wikidata && pl.wikidata) next = { ...next, place: { ...next.place, wikidata: pl.wikidata } };
   return next;
 }

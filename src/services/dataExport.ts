@@ -308,8 +308,12 @@ export async function deleteEverything() {
   await FileSystem.deleteAsync(dir, { idempotent: true }).catch(() => {});
   await clearOldExports(0);
   await FileSystem.deleteAsync(BEFORE(), { idempotent: true }).catch(() => {});
+  const pins = require('./pins') as typeof import('./pins');
+  pins.forgetPins(); // a save still waiting puts nothing back
   await wipePersonalData();
+  pins.forgetPins(); // nor is any still held in memory
   (require('./profilePicture') as typeof import('./profilePicture')).forgetPicture();
   store.set({ entitlement: null, wandererPreview: false, me: DEFAULT_ME, members: [], onboarded: false, recording: null });
   bumpData();
+  pins.refreshPins().catch(() => {}); // not waited for
 }
