@@ -3,7 +3,10 @@ import * as path from 'node:path';
 import { haversine } from '../../core/geo';
 import { ABOUT, Measured, csvOf, htmlOf, sheetOf, totalsOf } from '../../core/workReport';
 import type { Review } from '../workReport';
-import { PLACE, Trip, courier, mixedDay, supportWorker, trip, truckDriver } from './workDays';
+import { nameHints } from '../../core/nameHints';
+import { pdfCanShow } from '../../core/pdf';
+import { pdfFits, pdfOf } from '../../core/workPdf';
+import { PLACE, Trip, clocksBack, clocksForward, courier, mixedDay, partPrivate, supportWorker, trip, truckDriver, twoJobs } from './workDays';
 
 /** The work travel report, from trips stored the way the app stores them. Made-up people, public places. */
 const shared: { path: string; text: string }[] = [];
@@ -35,7 +38,9 @@ async function save(trips: Trip[]) {
 const mins = (ms: number) => Math.round(ms / 60_000);
 const km = (a: number[], b: number[]) => haversine([a[1], a[0]], [b[1], b[0]]) / 1000;
 const adds = (x: { m: Measured; start: number; end: number }) => x.m.movingMs + x.m.stoppedMs + x.m.pausedMs + x.m.missingMs === x.end - x.start;
-const all = (r: Review) => [JSON.stringify(sheetOf(r.report, NOW)), htmlOf(sheetOf(r.report, NOW)), csvOf(r.report, NOW)];
+const all = (r: Review) => [JSON.stringify(sheetOf(r.report, NOW)), htmlOf(sheetOf(r.report, NOW)), csvOf(r.report, NOW), pdfWords(pdfOf(sheetOf(r.report, NOW)))];
+/** The words in a PDF, with its escapes undone and lines joined. */
+const pdfWords = (f: string) => [...f.matchAll(/\(((?:\\.|[^\\)])*)\) Tj/g)].map((m) => m[1].replace(/\\(\d{3})/g, (_, o) => new TextDecoder('windows-1252').decode(Uint8Array.of(parseInt(o, 8)))).replace(/\\(.)/g, '$1')).join(' ');
 
 test('support worker: short visits, a walk kept apart, and a gap shown but never filled', async () => {
   await save(supportWorker());
@@ -171,18 +176,132 @@ test('days and weeks: only those with work, Monday first; a five-hour break star
 });
 
 test('towns come only from names already on the phone', async () => {
-  await save(supportWorker().slice(0, 1));
-  await m.db.kvSet('geo:areas', [['lat=-34.95&lon=138.61', { place: 'Unley', state: null, country: null, road: 'Private Road', label: '' }]]);
+  await save(supportWorker());
+  const known = (p: number[], place: string) => [`lat=${p[0].toFixed(2)}&lon=${p[1].toFixed(2)}`, { place, state: null, country: null, road: 'Private Road', label: '' }];
+  await m.db.kvSet('geo:areas', [known(PLACE.unley, 'Unley'), known(PLACE.norwood, 'Norwood')]);
   await m.w.changePrefs((p) => ({ ...p, places: 'towns' }));
-  const r = (await m.w.review('day'))!;
-  expect([r.report.trips[0].from, r.report.trips[0].to]).toEqual(['Unley', 'Town not known']);
-  expect(all(r).join()).not.toContain('Private Road');
-  // both ends in one town isn't "there and back"
-  await save(mixedDay().slice(4));
-  await m.db.kvSet('geo:areas', [['lat=-34.88&lon=138.59', { place: 'Prospect' }], ['lat=-34.93&lon=138.60', { place: 'Prospect' }]]);
-  expect(sheetOf((await m.w.review('day'))!.report, NOW).days[0].trips[0].where).toBe('Driving. Starts and finishes in Prospect');
-  await m.db.kvSet('geo:areas', []);
-  expect(sheetOf((await m.w.review('day'))!.report, NOW).days[0].trips[0].where).toBe('Driving. Towns not known');
+  const r = (await m.w.review('day'))!, ends = (x: Review) => x.report.trips.map((y) => [y.from, y.to]);
+  // the day starts and ends in Unley: that may be home, so it is never named, coming or going
+  expect(ends(r)).toEqual([['Place not shown', 'Norwood'], ['Norwood', 'Town not known'], ['Town not known', 'Town not known'], ['Town not known', 'Place not shown']]);
+  expect(all(r).join()).not.toMatch(/Private Road|Unley/);
+  // left out or not, it still isn't given away
+  await m.w.changeTrip('robin-1', { out: true });
+  expect(all((await m.w.review('day'))!).join()).not.toContain('Unley');
+  // nor is a spot they often start or finish at outside work, in the middle of the day
+  const { encodePolyline } = require('../../core/geo'), route = JSON.stringify([encodePolyline([[PLACE.norwood[1], PLACE.norwood[0]], [138.7, -34.9]])]);
+  for (const id of ['x', 'y', 'z']) await (await m.db.getDb()).runAsync("INSERT INTO journeys (id, user_id, started_at, ended_at, status, role, activity, distance_m, route, updated_at) VALUES (?, ?, 1, 2, 'complete', 'driver', 'drive', 1, ?, 0)", id, m.s.store.get().me.id, route);
+  expect(all((await m.w.review('day'))!).join()).not.toContain('Norwood');
+});
+
+test('overnight when the clocks change: the length is the time that passed, and each time says which 2:30 it is', async () => {
+  await save([...clocksBack(), ...clocksForward()]);
+  const back = (await m.w.review('shift', 'shift:kit-1'))!.report, x = back.trips[0], text = htmlOf(sheetOf(back, NOW));
+  expect(mins(x.end - x.start)).toBe(330); // 11 pm to 3:30 am looks like four and a half hours
+  expect([mins(x.m.movingMs), mins(x.m.pausedMs), mins(x.m.missingMs)]).toEqual([290, 30, 10]);
+  expect(adds(x)).toBe(true);
+  expect(text).toContain('Trip 1: 11:00 pm Adelaide time (UTC+10:30) to 3:30 am Adelaide time (UTC+9:30) on Sun 4 Apr');
+  expect(text).toContain('Recording paused from 2:20 am UTC+10:30 to 2:50 am UTC+10:30 (30 min).');
+  expect(text).toContain('No location from 2:50 am UTC+10:30 to 2:00 am UTC+9:30 (10 min).');
+  expect(text).toContain('The clocks changed during this trip. Its length is the time that really passed.');
+  expect(text).toContain('Times are Adelaide time (UTC+10:30), then Adelaide time (UTC+9:30).');
+  const fwd = (await m.w.review('shift', 'shift:kit-2'))!.report, y = fwd.trips[0];
+  expect(mins(y.end - y.start)).toBe(180); // 12:30 am to 4:30 am on the clock
+  expect(mins(y.m.stoppedMs)).toBeGreaterThanOrEqual(30);
+  expect(sheetOf(fwd, NOW).days[0].trips[0].head).toMatch(/12:30 am .* to 4:30 am /);
+  expect((await m.w.review('month'))!.periods.map((p) => p.key)).toEqual(['month:2027-04', 'month:2027-10']);
+});
+
+test('two jobs in a day: each has its own report, and neither gives the other away', async () => {
+  await save(twoJobs());
+  for (const id of ['lee-am-1', 'lee-am-2']) await m.w.changeTrip(id, { job: 'Morning job' });
+  await m.w.changeTrip('lee-pm-1', { job: 'Evening job' });
+  const whole = (await m.w.review('day'))!;
+  expect([whole.jobs, whole.job, whole.report.trips.length]).toEqual([['Evening job', 'Morning job'], null, 4]);
+  await m.w.changePrefs((p) => ({ ...p, job: 'Morning job', notes: { 'day:2027-01-12': 'about everything', 'day:2027-01-12|Morning job': 'about the morning' } }));
+  const am = (await m.w.review('day'))!;
+  expect([am.report.trips.map((x) => x.id), mins(am.report.totals.spanMs), am.noJob]).toEqual([['lee-am-1', 'lee-am-2'], 30, 1]);
+  for (const text of all(am)) { expect(text).toContain('Job: Morning job'); expect(text).toContain('about the morning'); expect(text).not.toMatch(/Evening|everything/); }
+  await m.w.changePrefs((p) => ({ ...p, job: 'Evening job' }));
+  expect((await m.w.review('shift'))!.report.trips.map((x) => x.id)).toEqual(['lee-pm-1']); // not merged with the morning
+  expect((await m.w.review('shift', null, { trip: 'lee-am-1', whole: true }))!.all.trips).toHaveLength(4); // fixing a trip works whichever job is on screen
+  // a job nobody has any trips for any more: all work, and it says so
+  await m.w.changeTrip('lee-pm-1', { job: undefined });
+  expect((await m.w.review('day'))!.job).toBeNull();
+});
+
+test('a trip that was part private: only the work is counted, and the copy doesn’t say anything was cut', async () => {
+  await save(partPrivate());
+  await m.db.kvSet('geo:areas', [[PLACE.victoriaSquare, 'City'], [PLACE.prospect, 'Prospect'], [PLACE.semaphore, 'SECRET-BEACH'], [PLACE.norwood, 'Norwood'], [PLACE.unley, 'Unley']].map(([p, place]: any) => [`lat=${p[0].toFixed(2)}&lon=${p[1].toFixed(2)}`, { place }]));
+  const { parts } = (await m.w.tripParts('ash-1'))!, start = partPrivate()[0].start;
+  expect(parts).toHaveLength(4); // each drive with the stop after it
+  expect(parts.map((p) => mins(p.span[0] - start))).toEqual([0, 42, 97, 141]);
+  expect(parts.reduce((s, p) => s + p.span[1] - p.span[0], 0)).toBe(151 * 60_000);
+  const whole = (await m.w.review('day'))!.report;
+  await m.w.changeTrip('ash-1', { hidden: [parts[1].span], note: 'Left it running' });
+  for (const places of ['stops', 'towns', 'names'] as const) {
+    await m.w.changePrefs((p) => ({ ...p, places }));
+    const r = (await m.w.review('day'))!;
+    expect(r.report.trips).toHaveLength(2);
+    expect(r.report.trips.every(adds)).toBe(true);
+    expect(r.report.totals.spanMs).toBe(whole.totals.spanMs - (parts[1].span[1] - parts[1].span[0]));
+    expect(whole.totals.meters.driver - r.report.totals.meters.driver).toBeCloseTo(parts[1].meters, -2);
+    expect(r.report.totals.meters.driver / 1000).toBeCloseTo(km(PLACE.victoriaSquare, PLACE.prospect) + km(PLACE.semaphore, PLACE.norwood) + km(PLACE.norwood, PLACE.unley), 0);
+    for (const text of all(r)) { expect(text).not.toMatch(/SECRET|private|taken out|cut/i); expect(text.match(/Left it running/g)).toHaveLength(1); }
+    expect(r.all.trips).toHaveLength(1); // whole, on their own screen
+  }
+  // all of it private is the same as leaving it out; none of it again puts everything back
+  await m.w.changeTrip('ash-1', { hidden: [[start, partPrivate()[0].end]] });
+  expect((await m.w.review('day'))!.report.trips).toHaveLength(0);
+  await m.w.changeTrip('ash-1', { hidden: [] });
+  expect((await m.w.review('day'))!.report.totals).toEqual(whole.totals);
+  expect(await (await m.db.getDb()).getFirstAsync<any>("SELECT ended_at, purpose FROM journeys WHERE id = 'ash-1'")).toEqual({ ended_at: partPrivate()[0].end, purpose: 'work' });
+});
+
+test('week and month: a row for each day, and the days add up to the total', async () => {
+  await save([...supportWorker(), ...courier(), ...truckDriver(), ...mixedDay()]);
+  for (const kind of ['week', 'month'] as const) {
+    const r = (await m.w.review(kind))!.report, s = sheetOf(r, NOW);
+    expect(s.lines[0]).toMatch(kind === 'week' ? /^Week of Monday,? 4 January 2027$/ : /^January 2027$/);
+    expect(s.table!.rows.map((x) => [x[0], x[1]])).toEqual([['Mon 4 Jan', '4'], ['Tue 5 Jan', '1'], ['Wed 6 Jan', '1'], ['Fri 8 Jan', '2']]);
+    expect(r.days.reduce((t, d) => t + d.totals.meters.driver, 0)).toBeCloseTo(r.totals.meters.driver, 3);
+    expect(r.days.reduce((t, d) => t + d.totals.movingMs.driver, 0)).toBeCloseTo(r.totals.movingMs.driver, 0);
+    expect(csvOf(r, NOW)).toContain('Day by day');
+  }
+});
+
+test('the PDF says everything the screen does, on numbered pages, and is a real PDF', async () => {
+  await save([...supportWorker(), ...courier(), ...truckDriver(), ...mixedDay()]);
+  await m.w.changePrefs((p) => ({ ...p, name: 'Zoë (made up)', notes: { 'week:2027-01-04': 'First line\nsecond \\ line' } }));
+  const r = (await m.w.review('week'))!, s = sheetOf(r.report, NOW), f = pdfOf(s), words = pdfWords(f).replace(/\s+/g, ' ');
+  expect(f).toMatch(/^%PDF-1\.4\n/);
+  expect(/^[\x09\x0a\x20-\x7e]*$/.test(f)).toBe(true); // plain letters only, so saving it as text can't damage it
+  const at = Number(/startxref\n(\d+)/.exec(f)![1]);
+  expect(f.slice(at, at + 4)).toBe('xref');
+  [...f.slice(at).matchAll(/^(\d{10}) 00000 n /gm)].forEach((x, i) => expect(f.slice(+x[1])).toMatch(new RegExp(`^${i + 1} 0 obj`)));
+  const pages = Number(/Page 1 of (\d+)/.exec(words)![1]);
+  expect(f.match(/\/Type \/Page /g)).toHaveLength(pages);
+  const flat = [s.title, ...s.lines, ...s.warnings, ...s.totals.flat(), ...s.days.flatMap((d) => [d.heading, d.sum, ...d.trips.flatMap((x) => [x.head, x.where, ...x.notes])]), ...s.about, 'Zoë (made up)', 'second \\ line'];
+  const bare = (x: string) => x.replace(/\s+/g, '').replace(/−/g, '–');
+  // a line can be split by the value beside it, so look for each word
+  for (const x of flat) for (const w of x.split(/\s+/)) expect(bare(words)).toContain(bare(w));
+  // letters the PDF's fonts don't have: it comes as a page instead, never with wrong letters
+  expect(pdfFits(s)).toBe(true);
+  expect(['Nguyễn', '小林', '🙂'].map(pdfCanShow)).toEqual([false, false, false]);
+  expect(await m.w.shareReport(r.report, 'week', r.period.key, 'pdf', NOW)).toBe('shared');
+  expect(shared[0].path).toMatch(/work-travel-week-2027-01-04\.pdf$/);
+  expect(shared[0].text).toBe(f);
+});
+
+test('a note that seems to name somebody gets a nudge, and ordinary notes don’t', () => {
+  for (const [text, hint] of [['Took Margaret to the doctor', 'Margaret'], ['margaret cancelled', 'margaret'], ['Waiting at Dimitri’s place', 'Dimitri'], ['Mrs Papadopoulos wasn’t home', 'Mrs Papadopoulos'], ['Went back to 14 Wattle Street', '14 Wattle Street'], ['call 0400 000 000', '0400 000 000'], ['Dropped off with Siobhan Quill', 'Siobhan Quill']])
+    expect(nameHints(text)[0]).toContain(hint);
+  for (const text of ['', 'Forgot to start the first trip', 'Road closed, went the long way', 'Traffic on South Road. It’s always bad on Monday', 'Fuel stop at the depot', 'I’ll add the GPS gap by hand', 'Picked up parts from Bunnings'])
+    expect([text, nameHints(text)]).toEqual([text, []]);
+});
+
+test('choosing which trips were work shows every finished trip, on that screen only', async () => {
+  await save([...mixedDay(), trip('now', '2027-01-08T16:00:00+10:30', PLACE.unley, [{ to: PLACE.norwood, mins: 5 }], { status: 'recording' })]);
+  expect((await m.w.recentTrips()).map((x) => [x.id, x.purpose])).toEqual([['jo-work-2', 'work'], ['jo-adventure', 'adventure'], ['jo-untagged', null], ['jo-home', 'everyday'], ['jo-work-1', 'work']]);
 });
 
 test('sharing: exactly what was checked, one file at a time, and not if a trip has changed since', async () => {
@@ -235,7 +354,7 @@ test('notes and choices are in the person’s own backup, come back, never repla
 
 test('the words: a travel record, and no more than that', () => {
   expect(ABOUT[0]).toBe('This is a record of travel recorded by this phone. It is not payroll, tax or award advice, and it is not proof of hours worked.');
-  const src = ['index', 'trip', 'check'].map((f) => fs.readFileSync(path.join(__dirname, `../../app/work-report/${f}.tsx`), 'utf8')).join();
+  const src = ['index', 'trip', 'check', 'mark', 'private', 'setup'].map((f) => fs.readFileSync(path.join(__dirname, `../../app/work-report/${f}.tsx`), 'utf8')).join();
   expect(src).not.toMatch(/employer|boss|client|participant|timesheet/i);
   expect(src).toContain('Not payroll, tax or award advice, and not proof of hours worked.');
 });

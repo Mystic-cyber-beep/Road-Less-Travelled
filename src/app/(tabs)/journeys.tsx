@@ -146,7 +146,7 @@ export default function Journeys() {
           <BigRow icon="ribbon-outline" title="Adventure Passport" sub="Milestones, stamps and areas explored" onPress={() => go('/stats')} />
           <BigRow icon="pulse-outline" title={SHOW.today ? 'Today, and every day' : 'Your week'} sub={SHOW.today ? 'Your days, weeks and years, each as one picture' : week} onPress={() => go('/life')} />
           <BigRow icon="calendar-outline" title="Pick a day" sub="See any day, or any few, on the map" onPress={() => away(() => setCalOpen(true))} />
-          {SHOW.workReport ? <BigRow icon="document-text-outline" title="Work report" sub="Check your work trips and save a copy" onPress={() => go('/work-report')} /> : null}
+          {SHOW.workReport ? <BigRow icon="document-text-outline" title="Work report" sub="Your work trips on one tidy page to hand in" onPress={() => go('/work-report')} /> : null}
           {rows.length ? (
             <View style={{ gap: 10, paddingTop: 14 }}>
               <T variant="displaySm">Show me</T>

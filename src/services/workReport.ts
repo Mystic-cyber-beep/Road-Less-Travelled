@@ -1,10 +1,13 @@
 import * as FileSystem from 'expo-file-system/legacy';
 import * as Sharing from 'expo-sharing';
-import { LonLat, decodePolyline } from '../core/geo';
+import { LonLat, decodePolyline, haversine } from '../core/geo';
 import { GpsPoint } from '../core/matcher';
+import { hideZone } from '../core/tripFilm';
+import { privateSpots } from '../core/gems';
 import { isPurpose } from '../core/purpose';
 import { isZone, phoneZone } from '../core/tripTime';
-import { Measured, Period, Places, Report, ReportKind, ReportPrefs, TripChoice, TripInput, WorkRow, buildReport, csvOf, htmlOf, measure, periodsOf, sheetOf } from '../core/workReport';
+import { pdfFits, pdfOf } from '../core/workPdf';
+import { HIDDEN, Measured, Period, Places, Report, ReportKind, ReportPrefs, SHIFT_BREAK, Span, TripChoice, TripInput, WorkRow, buildReport, csvOf, htmlOf, joinSpans, measure, partsOf, periodsOf, sheetOf, workParts } from '../core/workReport';
 import { OWN, getDb, kvGet, kvSet } from '../data/db';
 import { store } from '../state/store';
 import { knownPlaces } from './geocode';
@@ -31,9 +34,10 @@ export async function purposeChanged(id: string, was: string | null, now: string
   if (now !== 'work' || !isPurpose(was)) return;
   await changePrefs((p) => ({ ...p, trips: { ...p.trips, [id]: { ...p.trips?.[id], edited: p.trips?.[id]?.edited ?? Date.now() } } }));
 }
+const ofShift = (k: string, id: string) => k === `shift:${id}` || k.startsWith(`shift:${id}|`);
 export async function forgetWorkTrip(id: string) {
   const p = await reportPrefs();
-  if (p.trips?.[id] || p.notes?.[`shift:${id}`]) await changePrefs((x) => { const trips = { ...x.trips }, notes = { ...x.notes }; delete trips[id]; delete notes[`shift:${id}`]; return { ...x, trips, notes }; });
+  if (p.trips?.[id] || Object.keys(p.notes ?? {}).some((k) => ofShift(k, id))) await changePrefs((x) => { const trips = { ...x.trips }, notes = { ...x.notes }; delete trips[id]; for (const k of Object.keys(notes)) if (ofShift(k, id)) delete notes[k]; return { ...x, trips, notes }; });
 }
 /** Every journey is being deleted: so are the notes and choices about them. How the report is set up stays. */
 export const forgetWorkNotes = () => changePrefs(({ places, name, tz }) => ({ places, name, tz }));
@@ -46,7 +50,8 @@ export async function restoreWorkReport(data: any) {
   const trips: Record<string, TripChoice> = {}, notes: Record<string, string> = {};
   for (const [id, c] of Object.entries(obj(data.trips))) {
     const x = obj(c);
-    trips[id] = JSON.parse(JSON.stringify({ out: x.out === true || undefined, note: text(x.note), startTz: zone(x.startTz), endTz: zone(x.endTz), edited: Number.isFinite(x.edited) ? x.edited : undefined }));
+    trips[id] = JSON.parse(JSON.stringify({ out: x.out === true || undefined, note: text(x.note), startTz: zone(x.startTz), endTz: zone(x.endTz), edited: Number.isFinite(x.edited) ? x.edited : undefined, job: text(x.job)?.slice(0, 40),
+      hidden: Array.isArray(x.hidden) ? x.hidden.filter((h: any) => Array.isArray(h) && h.length === 2 && h.every(Number.isFinite)) : undefined }));
   }
   for (const [k, v] of Object.entries(obj(data.notes))) if (typeof v === 'string') notes[k] = v;
   const rest = JSON.parse(JSON.stringify({ places: (['stops', 'towns', 'names'] as Places[]).find((x) => x === data.places), name: text(data.name), tz: zone(data.tz) }));
@@ -78,42 +83,99 @@ async function measureTrip(r: WorkRow): Promise<Measured> {
 }
 
 export interface Review {
+  /** the jobs they have named, and the one this is for (null: all work) */
+  jobs: string[]; job: string | null;
+  /** work trips in this same time with no job chosen: they aren't in a report for one job */
+  noJob: number;
   kind: ReportKind; period: Period; periods: Period[]; at: number; tz: string; prefs: ReportPrefs; report: Report;
-  /** what the same trips look like with none left out, for putting one back (this screen only, never exported) */
+  /** what the same trips look like whole, with none left out, for putting one back (this screen only, never exported) */
   all: Report;
 }
 
-/** The report for one shift, day or week: by its key, or the one around a moment or holding a trip, else the newest. Null when there are no work trips. */
-export async function review(kind: ReportKind, key?: string | null, or: { near?: number; trip?: string } = {}): Promise<Review | null> {
+/** The report for one shift, day or week: by its key, or the one around a moment or holding a trip, else the newest. Null when there are no work trips. `whole`: whichever job it was for. */
+export async function review(kind: ReportKind, key?: string | null, or: { near?: number; trip?: string; whole?: boolean } = {}): Promise<Review | null> {
   await queue;
-  const [rows, prefs] = [await workTrips(), await reportPrefs()], tz = isZone(prefs.tz) ? prefs.tz : phoneZone();
+  const [every, prefs] = [await workTrips(), await reportPrefs()], tz = isZone(prefs.tz) ? prefs.tz : phoneZone();
+  const jobOf = (id: string) => prefs.trips?.[id]?.job?.trim() || null, jobs = [...new Set(every.map((x) => jobOf(x.id)).filter((x): x is string => !!x))].sort();
+  const job = !or.whole && prefs.job && jobs.includes(prefs.job) ? prefs.job : null, rows = job ? every.filter((x) => jobOf(x.id) === job) : every;
   const periods = periodsOf(kind, rows, (id) => prefs.trips?.[id]?.startTz ?? tz);
   if (!periods.length) return null;
   let at = periods.findIndex((p) => p.key === key);
   if (at < 0) at = periods.findIndex((p) => (or.trip ? p.ids.includes(or.trip) : or.near != null && or.near >= p.from && or.near <= p.to));
   if (at < 0) at = periods.length - 1;
-  const period = periods[at], inputs: TripInput[] = [];
+  const period = periods[at], whole: TripInput[] = [], kept: TripInput[] = [];
   for (const row of rows.filter((r) => period.ids.includes(r.id))) {
-    inputs.push({ row, m: await measureTrip(row) });
-    await new Promise((r) => setTimeout(r, 0)); // a long week: let the screen draw
+    whole.push({ row, m: await measureTrip(row) });
+    const hidden = prefs.trips?.[row.id]?.hidden;
+    if (!hidden?.length || row.ended_at == null) kept.push(whole[whole.length - 1]);
+    else for (const [from, to] of workParts(row.started_at, row.ended_at, hidden)) if (to > from) { const part = { ...row, started_at: from, ended_at: to }; kept.push({ row: part, m: await measureTrip(part), later: kept.some((x) => x.row.id === row.id) }); }
+    await new Promise((r) => setTimeout(r, 0)); // a long month: let the screen draw
   }
-  if (prefs.places && prefs.places !== 'stops') {
-    const names = await knownPlaces(inputs.flatMap((x) => [x.m.first, x.m.last]));
-    inputs.forEach((x, i) => { x.towns = [names[2 * i], names[2 * i + 1]]; });
-  }
+  if (prefs.places && prefs.places !== 'stops') await nameTowns(whole, kept);
   if (prefs.places === 'names') {
     const db = await getDb();
-    for (const x of inputs) x.title = (await db.getFirstAsync<{ title: string | null }>("SELECT title FROM journeys WHERE id = ? AND purpose = 'work'", x.row.id))?.title;
+    for (const x of new Set([...whole, ...kept])) x.title = (await db.getFirstAsync<{ title: string | null }>("SELECT title FROM journeys WHERE id = ? AND purpose = 'work'", x.row.id))?.title;
   }
   const none = { ...prefs, trips: Object.fromEntries(Object.entries(prefs.trips ?? {}).map(([id, c]) => [id, { ...c, out: false }])) };
-  return { kind, period, periods, at, tz, prefs, report: buildReport(kind, period, inputs, prefs, tz), all: buildReport(kind, period, inputs, none, tz) };
+  const noJob = job ? every.filter((x) => !jobOf(x.id)).filter((x) => (kind === 'shift' ? x.started_at < period.to + SHIFT_BREAK && (x.ended_at ?? x.started_at) > period.from - SHIFT_BREAK : periodsOf(kind, [x], (id) => prefs.trips?.[id]?.startTz ?? tz)[0].key === period.key)).length : 0;
+  return { kind, period, periods, at, tz, prefs, jobs, job, noJob, report: buildReport(kind, period, kept, prefs, tz, job), all: buildReport(kind, period, whole, none, tz, job) };
+}
+
+/**
+ * Town names the phone already knows. Home is never named: not where a run of work trips begins or ends, not the
+ * person's usual spots outside work, and nowhere near them. Nor is the place where a private part was cut out.
+ */
+async function nameTowns(whole: TripInput[], kept: TripInput[]) {
+  const s = [...whole].sort((a, b) => a.row.started_at - b.row.started_at), homes: (LonLat | null)[] = [];
+  s.forEach((x, i) => {
+    if (!i || x.row.started_at - (s[i - 1].row.ended_at ?? 0) >= SHIFT_BREAK) homes.push(x.m.first, s[i - 1]?.m.last ?? null);
+    if (i === s.length - 1) homes.push(x.m.last);
+  });
+  const other = await (await getDb()).getAllAsync<{ route: string | null }>("SELECT route FROM journeys WHERE user_id = ? AND status = 'complete' AND (purpose IS NULL OR purpose <> 'work')", store.get().me.id);
+  const ends = other.flatMap(({ route }) => { try { const l = (JSON.parse(route || '[]') as string[]).flatMap((e) => decodePolyline(e)); return l.length ? [l[0], l[l.length - 1]] : []; } catch { return []; } });
+  const zones = [...homes, ...privateSpots(ends.map((lonlat) => ({ lonlat, work: false })))].filter((p): p is LonLat => !!p).map((p) => hideZone(p, 500));
+  const all = [...new Set([...whole, ...kept])], names = await knownPlaces(all.flatMap((x) => [x.m.first, x.m.last]));
+  const full = new Map(whole.map((x) => [x.row.id, x.row]));
+  const name = (p: LonLat | null, n: string | null, cut: boolean) => (cut || (p && zones.some((z) => haversine(p, z.c) < z.r)) ? HIDDEN : n);
+  all.forEach((x, i) => {
+    const w = full.get(x.row.id)!;
+    x.towns = [name(x.m.first, names[2 * i], x.row.started_at !== w.started_at), name(x.m.last, names[2 * i + 1], x.row.ended_at !== w.ended_at)];
+  });
+}
+
+// ───────────────────────────── which trips were work
+
+export interface Marked extends WorkRow { purpose: string | null; title: string | null }
+/** The latest finished trips, whatever they were for, so somebody can say which were work. Only for their own screen. */
+export const recentTrips = async (limit = 60) => (await getDb()).getAllAsync<Marked>(
+  `SELECT ${COLUMNS}, purpose, title FROM journeys WHERE user_id = ? AND ended_at IS NOT NULL AND status NOT IN ('recording', 'paused') ORDER BY started_at DESC LIMIT ?`, store.get().me.id, limit);
+
+export interface TripPart { span: Span; meters: number; stoppedMs: number; pausedMs: number; hidden: boolean }
+/** A trip in the parts it falls into, each a drive and the stop after it, and which of them are private. */
+export async function tripParts(id: string): Promise<{ row: WorkRow; parts: TripPart[]; hidden: Span[] } | null> {
+  const row = (await workTrips()).find((x) => x.id === id);
+  if (!row || row.ended_at == null) return null;
+  const db = await getDb(), whole = { ...row, ended_at: row.ended_at };
+  const fixes = await db.getAllAsync<GpsPoint & { seg: number }>(`SELECT seg, t, lat, lon, acc, speed, heading FROM points WHERE journey_id = ? AND t <= ? AND ${OWN} ORDER BY t`, id, row.ended_at);
+  const hidden = joinSpans((await reportPrefs()).trips?.[id]?.hidden ?? [], whole.started_at, whole.ended_at);
+  if (!fixes.length) return { row, parts: [], hidden };
+  // cut again wherever a private part begins or ends, so what is shown is always what will happen
+  const cuts = [...new Set([...partsOf(whole, fixes).map(([a]) => a), whole.ended_at, ...hidden.flat()])].sort((a, b) => a - b);
+  const parts = cuts.slice(1).map((b, i): TripPart => {
+    const m = measure({ ...whole, started_at: cuts[i], ended_at: b }, fixes);
+    return { span: [cuts[i], b], meters: m.meters, stoppedMs: m.stoppedMs, pausedMs: m.pausedMs, hidden: hidden.some(([x, y]) => x <= cuts[i] && y >= b) };
+  });
+  return { row, parts, hidden };
 }
 
 const DIR = `${FileSystem.cacheDirectory}work-report/`;
 /** Copies made for sharing don't stay on the phone: cleared whenever the report is opened or made again. */
 export const clearCopies = () => FileSystem.deleteAsync(DIR, { idempotent: true }).catch(() => {});
 
-export type Format = 'page' | 'csv';
+/** `page` is for words the PDF's letters can't show: it opens in any browser, in any language. */
+export type Format = 'pdf' | 'page' | 'csv';
+const KIND_OF = { pdf: ['pdf', 'application/pdf', 'com.adobe.pdf'], page: ['html', 'text/html', 'public.html'], csv: ['csv', 'text/csv', 'public.comma-separated-values-text'] } as const;
+export const canPdf = pdfFits;
 /**
  * Make the file and open the phone's share sheet. `seen` is the report the person checked: if a trip has
  * changed since (deleted, marked personal), nothing is shared and the new one has to be checked first.
@@ -124,8 +186,8 @@ export async function shareReport(seen: Report, kind: ReportKind, key: string, f
   if (!(await Sharing.isAvailableAsync())) return 'unavailable';
   await clearCopies();
   await FileSystem.makeDirectoryAsync(DIR, { intermediates: true });
-  const page = format === 'page', path = `${DIR}work-travel-${kind}-${r.report.day}.${page ? 'html' : 'csv'}`;
-  await FileSystem.writeAsStringAsync(path, page ? htmlOf(sheetOf(r.report, now)) : csvOf(r.report, now));
-  await Sharing.shareAsync(path, page ? { mimeType: 'text/html', UTI: 'public.html', dialogTitle: 'Your work report' } : { mimeType: 'text/csv', UTI: 'public.comma-separated-values-text', dialogTitle: 'Your work report' });
+  const [ext, mimeType, UTI] = KIND_OF[format], path = `${DIR}work-travel-${kind}-${r.report.day}.${ext}`, s = sheetOf(r.report, now);
+  await FileSystem.writeAsStringAsync(path, format === 'pdf' ? pdfOf(s) : format === 'page' ? htmlOf(s) : csvOf(r.report, now));
+  await Sharing.shareAsync(path, { mimeType, UTI, dialogTitle: 'Your work report' });
   return 'shared';
 }

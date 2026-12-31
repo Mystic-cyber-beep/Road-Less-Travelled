@@ -1,0 +1,94 @@
+import { A4, Pdf, ink, pdfCanShow, textWidth, wrap } from './pdf';
+import type { Sheet } from './workReport';
+
+/** The work report as an A4 PDF: the same words as the page and the screen, nothing more. */
+const C = { ink: ink('#1D2B2A'), soft: ink('#5A6664'), line: ink('#D5DCDA'), wash: ink('#EDF4F3'), main: ink('#0B5A5E'), warn: ink('#9A3F10'), warnWash: ink('#FCF1EA') };
+const M = 42, W = A4.w - 2 * M, FOOT = A4.h - 44;
+
+export const pdfFits = (s: Sheet) => pdfCanShow(JSON.stringify(s).replace(/\\n/g, ' '));
+
+export function pdfOf(s: Sheet): string {
+  const d = new Pdf();
+  let y = M;
+  const room = (h: number) => { if (y + h > FOOT - 8) { d.page(); y = M; } };
+  type Say = { bold?: boolean; ink?: typeof C.ink; x?: number; w?: number };
+  const lead = (size: number) => size * 1.36;
+  const say = (text: string, size: number, { bold, ink: colour = C.ink, x = M, w = W }: Say = {}) => {
+    for (const l of wrap(text, size, w, bold)) { room(lead(size)); y += lead(size); d.text(l, x, y - size * 0.34, size, { bold, ink: colour }); }
+  };
+  const height = (text: string, size: number, w = W, bold = false) => wrap(text, size, w, bold).length * lead(size);
+  const heading = (text: string, need = 40) => { room(34 + need); y += 16; say(text, 13, { bold: true, ink: C.main }); y += 3; };
+  /** a name on the left, a value on the right, and a hairline under them */
+  const pair = ([a, b]: [string, string], size = 10) => {
+    const half = W / 2 - 8, la = wrap(a, size, half), lb = wrap(b, size, half, true), h = Math.max(la.length, lb.length) * lead(size) + 5;
+    room(h);
+    la.forEach((l, i) => d.text(l, M, y + 3 + lead(size) * (i + 0.75), size, { ink: C.soft }));
+    lb.forEach((l, i) => d.text(l, M + W, y + 3 + lead(size) * (i + 0.75), size, { bold: true, right: true, ink: C.ink }));
+    y += h; d.line(M, y, M + W, C.line);
+  };
+
+  // the top: what it is, whose, and when
+  const [when, ...rest] = s.lines;
+  say(s.title, 10, { bold: true, ink: C.main });
+  y += 2; say(when, 20, { bold: true });
+  y += 3; for (const l of rest) say(l, 9.5, { ink: C.soft });
+  y += 12;
+  const gap = 10, bw = (W - gap * (s.big.length - 1)) / s.big.length;
+  s.big.forEach((b, i) => {
+    const x = M + i * (bw + gap);
+    d.box(x, y, bw, 50, C.wash);
+    d.text(b.value, x + 12, y + 24, textWidth(b.value, 17, true) > bw - 24 ? 13 : 17, { bold: true });
+    d.text(b.label, x + 12, y + 40, 9.5, { ink: C.soft });
+  });
+  y += 50;
+
+  if (s.warnings.length) {
+    const w = W - 24, h = 14 + lead(10) + s.warnings.reduce((t, x) => t + height(x, 10, w), 0);
+    y += 12; room(h);
+    d.box(M, y, W, h, C.warnWash); d.box(M, y, 3, h, C.warn);
+    y += 6; say('Please note', 10, { bold: true, ink: C.warn, x: M + 14, w });
+    for (const x of s.warnings) say(x, 10, { x: M + 14, w });
+    y += 8;
+  }
+  heading('Totals');
+  s.totals.forEach((p) => pair(p));
+
+  if (s.table) {
+    heading('Day by day', 50);
+    const cols = [0.2, 0.11, 0.19, 0.19, 0.11, 0.2].map((f) => f * W), size = 9.5;
+    const row = (cells: string[], bold: boolean) => {
+      const lines = cells.map((c, i) => wrap(c, size, cols[i] - 8, bold)), h = Math.max(...lines.map((l) => l.length)) * 12 + 6;
+      room(h); let x = M;
+      lines.forEach((l, i) => { x += cols[i]; l.forEach((c, k) => d.text(c, i ? x : M, y + h - 5.5 - (l.length - 1 - k) * 12, size, { bold, right: i > 0, ink: bold ? C.soft : C.ink })); });
+      y += h; d.line(M, y, M + W, C.line);
+    };
+    row(s.table.head, true);
+    for (const r of s.table.rows) { if (y + 18 > FOOT - 8) { d.page(); y = M; row(s.table.head, true); } row(r, false); }
+  }
+  if (s.note) { heading('Note from the person who recorded it'); say(s.note, 10); }
+
+  for (const day of s.days) {
+    heading(day.heading, 70);
+    say(day.sum, 9.5, { ink: C.soft }); y += 4;
+    for (const t of day.trips) {
+      const facts = t.facts.map(([a, b]) => `${a} ${b}`).join('  ·  '), notes = [...t.notes, ...(t.note ? [`Note: ${t.note}`] : [])];
+      const beside = textWidth(t.head, 10.5, true) + textWidth(t.where, 10) + 16 <= W; // where it went shares the first line when there is room
+      const h = height(t.head, 10.5, W, true) + (beside ? 0 : height(t.where, 10)) + height(facts, 9.5) + notes.reduce((a, x) => a + height(x, 9.5), 0) + 14;
+      room(Math.min(h, 220)); // a trip stays on one page unless its notes are very long
+      y += 6; say(t.head, 10.5, { bold: true });
+      if (beside) d.text(t.where, M + W, y - 10.5 * 0.34, 10, { right: true }); else say(t.where, 10);
+      say(facts, 9.5, { ink: C.soft });
+      for (const x of t.notes) say(x, 9.5, { ink: C.warn });
+      if (t.note) say(`Note: ${t.note}`, 9.5);
+      y += 6; d.line(M, y, M + W, C.line);
+    }
+  }
+  const about = 30 + s.about.reduce((a, x) => a + height(x, 9), 0);
+  room(about); y += 14; say('What this is', 10, { bold: true }); for (const a of s.about) say(a, 9, { ink: C.soft });
+
+  for (let p = 0; p < d.count; p++) {
+    d.text(`${s.title} · ${when}`, M, A4.h - 26, 8, { ink: C.soft, page: p });
+    d.text(`Page ${p + 1} of ${d.count}`, M + W, A4.h - 26, 8, { ink: C.soft, page: p, right: true });
+  }
+  return d.file(`${s.title}, ${when}`);
+}
