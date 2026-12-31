@@ -241,11 +241,17 @@ export async function pushProfile() {
   if (!sb || !uid) return;
   const me = store.get().me;
   if (me.id !== uid) return; // just signed in, and the name here is still the one before's
-  const { error } = await sb.from('profiles').upsert({
-    id: uid, display_name: me.name || 'Explorer', color: me.color, emoji: me.emoji, share_history: me.shareHistory, updated_at: new Date().toISOString(),
-  });
+  const { data, error } = await sb.from('profiles').upsert({
+    id: uid, display_name: me.name || 'Explorer', color: me.color, emoji: me.emoji, share_history: me.shareHistory, updated_at: 'now',
+  }).select('updated_at').single();
   if (error) throw error;
+  await metServer(uid, data.updated_at);
 }
+
+const metKey = (uid: string) => `server:met:${uid}`;
+/** When this phone last reached the backup, by the backup's own clock ('now' is filled in there): each time is later than the one before. */
+export const metServer = (uid: string, at: string) => kvSet(metKey(uid), at);
+export const lastMet = (uid: string) => kvGet<string | null>(metKey(uid), null);
 
 // ───────────── family
 export async function loadFamily() {

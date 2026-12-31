@@ -262,17 +262,26 @@ export async function shareJourneyGpx(id: string, title: string) {
   await Sharing.shareAsync(path, { mimeType: 'application/gpx+xml' });
 }
 
-/** Delete every journey and all exploration (keeps profile and discoveries). */
-export async function deleteAllJourneys() {
+/**
+ * Delete every journey and all exploration (keeps profile and discoveries), here and in the backup: also trips their other
+ * phones have sent. With no reception that is done later, for what the backup had when this phone last reached it: `reached` false.
+ */
+export async function deleteAllJourneys(): Promise<{ reached: boolean }> {
   const db = await getDb();
   const me = store.get().me.id;
+  const { lastMet, pushProfile } = require('./cloud') as typeof import('./cloud');
+  const before = await lastMet(me);
+  if (store.get().cloud.signedIn) await bounded(() => pushProfile(), 8000);
+  const by = await lastMet(me), reached = !!by && by !== before;
   await discardJourney();
   const js = await db.getAllAsync<{ id: string }>('SELECT id FROM journeys WHERE user_id = ?', me);
   const ps = await db.getAllAsync<{ piece_id: string }>('SELECT piece_id FROM explored WHERE user_id = ?', me);
   for (const j of js) { await require('./tripPhotos').forgetTripPhotos(j.id); await require('./tripStories').deleteTrip(`journey:${j.id}`); }
   await require('./workReport').forgetWorkNotes().catch(() => {});
   await inTransaction(async () => {
-    for (const j of js) await waitToDelete(db, 'journey', j.id, me);
+    if (by) await waitToDelete(db, 'all', by, me);
+    // the ones that moment may not cover: sent just now, changed since, or from before it was kept
+    for (const j of await db.getAllAsync<{ id: string }>(`SELECT id FROM journeys WHERE user_id = ?${by ? ' AND synced <> 1' : ''}`, me)) await waitToDelete(db, 'journey', j.id, me);
     for (const p of ps) await waitToDelete(db, 'piece', p.piece_id, me);
     await db.runAsync('DELETE FROM points WHERE journey_id IN (SELECT id FROM journeys WHERE user_id = ?)', me);
     await db.runAsync('DELETE FROM journey_pieces WHERE journey_id IN (SELECT id FROM journeys WHERE user_id = ?)', me);
@@ -282,6 +291,7 @@ export async function deleteAllJourneys() {
     await db.runAsync('DELETE FROM place_stops WHERE user_id = ?', me);
   });
   bumpData();
+  return { reached };
 }
 
 /** Permanently delete the account (cloud + this phone). */

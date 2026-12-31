@@ -95,11 +95,13 @@ export default function Privacy() {
             ])} />
           <Divider />
           <ListItem icon="trash" danger title="Delete all journeys" subtitle="Removes every journey and all explored roads (here and in the backup)"
-            onPress={() => Alert.alert('Delete all journeys?', 'All journeys and your explored roads will be permanently deleted. Discoveries are kept.', [
+            onPress={() => Alert.alert('Delete all journeys?', 'All journeys and your explored roads on this phone will be permanently deleted. Discoveries are kept.' + (cloud.signedIn ? '\n\nTrips your other phones have sent to your backup are deleted from the backup too. The copies on those phones stay there until you delete them on each phone, but they are no longer in your backup.' : ''), [
               { text: 'Cancel', style: 'cancel' },
               { text: 'Delete all', style: 'destructive', onPress: () => guard(async () => {
-                await deleteAllJourneys();
-                if (cloud.signedIn) await (await import('../services/sync')).fullSync();
+                const { reached } = await deleteAllJourneys();
+                if (!cloud.signedIn) return;
+                if (!reached) Alert.alert('Deleted on this phone', 'Your backup couldn’t be reached. What it had when this phone last reached it is deleted next time you’re connected. Anything another phone sent after that stays in the backup.');
+                await (await import('../services/sync')).fullSync();
               }) },
             ])} />
           <Divider />

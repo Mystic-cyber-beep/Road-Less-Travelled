@@ -5,7 +5,7 @@ import { Alert, ScrollView, View } from 'react-native';
 import { Button, Card, Input, Row, Section, T } from '../components/ui';
 import { BUILT_IN, getCloudConfig, setCloudConfig, resetPassword, sendResetCode, signIn, signOut, signUp } from '../services/cloud';
 import { EMAIL_READY } from '../config/server';
-import { fullSync } from '../services/sync';
+import { deletionsWaiting, fullSync } from '../services/sync';
 import { store, useApp } from '../state/store';
 import { fmtDate, useTheme } from '../theme';
 
@@ -44,6 +44,18 @@ export default function Account() {
     }
   };
 
+  const askSignOut = () => run(async () => {
+    const cancel = { text: 'Cancel', style: 'cancel' as const };
+    if (!(await deletionsWaiting())) return Alert.alert('Sign out?', 'Your data stays on this phone and in your backup.', [cancel, { text: 'Sign out', onPress: () => signOut() }]);
+    Alert.alert('Connect first?', 'Some things you deleted haven’t been removed from your backup yet. If you sign out now, they stay in your backup until you sign in on this phone again.', [
+      cancel, { text: 'Sign out anyway', style: 'destructive', onPress: () => signOut() },
+      { text: 'Connect and sign out', onPress: () => run(async () => {
+        await fullSync();
+        if (await deletionsWaiting()) Alert.alert('Still not removed', 'Your backup couldn’t be reached, so you’re still signed in. Try again when you have reception.');
+        else await signOut();
+      }) }]);
+  });
+
   const afterAuth = () => {
     // restoring onto a new phone skips onboarding
     if (!onboarded) setTimeout(() => router.dismissTo('/'), 200);
@@ -74,8 +86,7 @@ export default function Account() {
               {cloud.error ? <T variant="small" color={t.danger}>Last attempt: {cloud.error}</T> : null}
               <Row>
                 <Button title="Back up now" icon="cloud-upload" style={{ flex: 1 }} loading={cloud.syncing} onPress={() => fullSync()} />
-                <Button title="Sign out" kind="secondary" style={{ flex: 1 }} onPress={() =>
-                  Alert.alert('Sign out?', 'Your data stays on this phone and in your backup.', [{ text: 'Cancel', style: 'cancel' }, { text: 'Sign out', onPress: () => signOut() }])} />
+                <Button title="Sign out" kind="secondary" style={{ flex: 1 }} onPress={askSignOut} />
               </Row>
             </Card>
           </Section>

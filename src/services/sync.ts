@@ -3,7 +3,7 @@ import { getDb, kvGet, kvSet, inTransaction } from '../data/db';
 import { bringBack, removeFamilyRoads, setAside } from '../data/otherAccounts';
 import { keepNeededRoads, photosInUse, stopWaiting, waitToDelete, waitingFor } from '../data/waitingDeletes';
 import { BackupSummary, Member, bumpData, setCloud, store } from '../state/store';
-import { cloud, currentUserId, loadFamily, pushProfile } from './cloud';
+import { cloud, currentUserId, loadFamily, metServer, pushProfile } from './cloud';
 import { isWorkOnly, piecePurposes } from '../core/purpose';
 
 /**
@@ -101,6 +101,7 @@ export function fullSync(opts: { restore?: boolean } = {}): Promise<void> {
       const db = await getDb();
       await inTransaction(() => bringBack(db, uid)); // a backup of another account's can have been running as this one came back
       await pushProfile();
+      await deleteAllSent(uid); // before a restore, which would bring them back
       const restored = await kvGet<boolean>(`restored:${uid}`, false);
       if (opts.restore || !restored) {
         await restoreOwn(uid);
@@ -206,6 +207,42 @@ async function pushDeletes(uid: string) {
   }
 }
 
+/**
+ * "Delete all journeys": what the backup had by then, from any of their phones, when this one can reach it. Never one sent,
+ * changed or put back later, by whichever phone: only what the server itself last wrote before that moment, asked again in
+ * the deleting itself. Nor one that is on this phone again.
+ */
+async function deleteAllSent(uid: string) {
+  const db = await getDb(), sb = (await cloud())!;
+  for (const by of await waitingFor(db, 'all', uid)) {
+    const { journal } = await cloudCaps();
+    const here = new Set((await db.getAllAsync<{ id: string }>('SELECT id FROM journeys WHERE user_id = ?', uid)).map((r) => r.id));
+    const old = (await fetchAll<{ id: string; photos?: string[] | null }>((a, b) => sb.from('journeys').select(journal ? 'id, photos' : 'id').eq('user_id', uid).lte('updated_at', by).order('id').range(a, b) as any)).filter((r) => !here.has(r.id));
+    for (let i = 0; i < old.length; i += 100) {
+      const some = old.slice(i, i + 100), { data, error } = await sb.from('journeys').delete().eq('user_id', uid).lte('updated_at', by).in('id', some.map((r) => r.id)).select('id');
+      if (error) throw error;
+      const went = new Set((data ?? []).map((r) => r.id as string));
+      for (const r of some) if (went.has(r.id)) for (const p of r.photos ?? []) await waitToDelete(db, 'photo', p);
+    }
+    // the roads no trip left in the backup has, that aren't lit here, and that no phone has sent again since
+    const needed = new Set<string>();
+    for (const r of await fetchAll<{ pieces: string | null }>((a, b) => sb.from('journeys').select('pieces').eq('user_id', uid).order('id').range(a, b))) for (const p of (r.pieces ?? '').split(',')) needed.add(p);
+    const roads = (await fetchAll<{ piece_id: string }>((a, b) => sb.from('explored_pieces').select('piece_id').eq('user_id', uid).lte('updated_at', by).order('piece_id').range(a, b))).map((r) => r.piece_id).filter((x) => !needed.has(x));
+    for (let i = 0; i < roads.length; i += 200) {
+      const some = roads.slice(i, i + 200);
+      const lit = new Set((await db.getAllAsync<{ id: string }>(`SELECT piece_id AS id FROM explored WHERE user_id = ? AND piece_id IN (${some.map(() => '?').join(',')})`, uid, ...some)).map((r) => r.id)), go = some.filter((x) => !lit.has(x));
+      const { error } = go.length ? await sb.from('explored_pieces').delete().eq('user_id', uid).lte('updated_at', by).in('piece_id', go) : { error: null };
+      if (error) throw error;
+    }
+    await stillThem(uid);
+    await stopWaiting(db, 'all', [by], uid);
+  }
+}
+
+/** How much this account has deleted here that its backup doesn't know of yet. */
+export const deletionsWaiting = async (): Promise<number> =>
+  (await (await getDb()).getFirstAsync<{ n: number }>("SELECT COUNT(*) AS n FROM pending_deletes WHERE instr(owners, '|' || ? || '|') > 0", store.get().me.id))?.n ?? 0;
+
 /** The roads of trips that are in the backup and not on this phone: recorded on another one since this one was restored. */
 async function roadsOfOtherPhones(uid: string): Promise<string[]> {
   const sb = (await cloud())!, db = await getDb(), out = new Set<string>();
@@ -297,15 +334,17 @@ async function pushJourneys(uid: string) {
     const pieces = await db.getAllAsync<{ piece_id: string }>('SELECT piece_id FROM journey_pieces WHERE journey_id = ?', r.id);
     const photos = journal ? await uploadTripPhotos(uid, r) : null;
     if (!(await db.getFirstAsync('SELECT 1 AS yes FROM journeys WHERE id = ?', r.id))) return; // deleted while its photos were being sent
-    const { error } = await sb.from('journeys').upsert({
+    const { data, error } = await sb.from('journeys').upsert({
       id: r.id, user_id: uid, started_at: iso(r.started_at), ended_at: iso(r.ended_at), role: r.role,
       distance_m: r.distance_m, new_m: r.new_m, repeat_m: r.repeat_m, title: r.title,
       places: r.places ? JSON.parse(r.places) : null, route: r.route ? JSON.parse(r.route) : null,
       pieces: pieces.map((p) => p.piece_id).join(','),
       ...(journal ? { purpose: r.purpose ?? null, note: r.note ?? null, activity: r.activity ?? 'drive', steps: r.steps ?? null, photos } : {}),
-    });
+      updated_at: 'now', // the server's own time: sent, changed or put back since a "Delete all journeys" on another phone, it stays
+    }).select('updated_at').single();
     if (error) throw error;
     await stillThem(uid);
+    await metServer(uid, data.updated_at);
     // pending journeys sync again once processed
     await db.runAsync('UPDATE journeys SET synced = ? WHERE id = ? AND synced = 3', r.status === 'complete' ? 1 : 0, r.id);
   });
@@ -408,6 +447,9 @@ async function restoreOwn(uid: string) {
   const sb = (await cloud())!;
   const db = await getDb();
   const pieces = await fetchAll<any>((a, b) => sb.from('explored_pieces').select('*').eq('user_id', uid).order('piece_id').range(a, b));
+  // on this phone from now on: a "Delete all journeys" still waiting on another one is from before, and leaves them
+  const { error: held } = await sb.from('journeys').update({ updated_at: 'now' }).eq('user_id', uid);
+  if (held) throw held;
   const journeys = await fetchAll<any>((a, b) => sb.from('journeys').select('*').eq('user_id', uid).order('started_at').range(a, b));
   await stillThem(uid);
   await inTransaction(async () => {
