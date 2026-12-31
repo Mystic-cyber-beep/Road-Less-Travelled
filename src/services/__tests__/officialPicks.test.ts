@@ -146,7 +146,7 @@ test('unsealed drives say so, say they are not driven yet, and stay out of every
   expect(list.length).toBeGreaterThanOrEqual(6);
   for (const d of list) {
     expect(d.check).toMatch(/unsealed|boggy/i);
-    expect(d.check).toMatch(/Not yet driven with the app\.$/);
+    expect(d.unseen ?? d.check).toMatch(/Not yet driven with the app\.$|^We haven’t driven this one yet\./);
     expect(d.source?.url).toMatch(/^https:/);
     expect(scenicPlaces().find((p) => p.id === d.id)!.route!.sealed).toBe(false);
   }

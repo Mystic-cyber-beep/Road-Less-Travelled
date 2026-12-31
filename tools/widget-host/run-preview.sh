@@ -266,6 +266,8 @@ open_link life 5 && appshot 12-life 3 && tap "^Month$" && appshot 12-life-month 
 # Discover: its front, then everything near you (the first download for an area can take a minute on the free server)
 to_tabs; tap "#tab-discover" && appshot 15-discover 6
 tap "#discover-more" && appshot 15-discover-more 2 && back
+tap "#discover-below" && appshot 15-discover-list 3; tap "#tab-discover"
+tap "#discover/dirt" && appshot 15-discover-dirt 5 && tap "#discover-below" && appshot 15-discover-dirt-list 5; tap "#discover/dirt"
 browse_all() { to_tabs; tap "#tab-discover"; sleep 2; to_top; maybe "#discover-front"; tap "#discover-more"; sleep 1; tap "#discover-browse" && sleep 3; }
 browse_all && wait_for "^Take me there" 60
 appshot 15-discoveries-nearby 3; swipe_up; appshot 15-discoveries-nearby-2 2
