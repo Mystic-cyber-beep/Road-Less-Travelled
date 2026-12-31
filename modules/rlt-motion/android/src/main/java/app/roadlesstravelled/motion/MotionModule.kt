@@ -21,6 +21,7 @@ class MotionModule : Module() {
     Function("exits") { Motion.exits(ctx) }
     Function("quickLooks") { on: Boolean -> Motion.quickLooks(ctx, on) }
     Function("quickNow") { Motion.quickNow() }
+    Function("sensorLog") { Motion.sensorLog(ctx) }
     Function("calm") { rest: Double -> Motion.calm(rest.toLong()) }
     Function("closerOnFoot") { Motion.hint(ctx, false, true) }
     Function("stepWatch") { on: Boolean -> Steps.watch(ctx, on) }

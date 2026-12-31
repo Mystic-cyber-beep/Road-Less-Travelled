@@ -113,6 +113,8 @@ object Motion {
   private var footGpsAt = 0L
   private var rest = 0L
   private var listener: TriggerEventListener? = null
+  /** Emulator test build only (MotionReceiver): stands in for the sensor a pretend phone hasn't got. */
+  private var pretend = false
 
   /** On: wait for the phone to say it is moving. Off (recording, paused, turned off): wait for nothing. */
   fun quickLooks(ctx: Context, on: Boolean): String {
@@ -136,20 +138,55 @@ object Motion {
   fun arm(ctx: Context): String {
     val app = ctx.applicationContext
     if (!prefs(app).getBoolean(KEY_QUICK, false)) return "off"
-    val sensors = app.getSystemService(Context.SENSOR_SERVICE) as? SensorManager ?: return "no-sensor"
-    val sensor = sensors.getDefaultSensor(Sensor.TYPE_SIGNIFICANT_MOTION) ?: return "no-sensor"
+    if (pretend) return synchronized(this) { armed = true; "ok" }
+    val sensors = app.getSystemService(Context.SENSOR_SERVICE) as? SensorManager
+    val sensor = sensors?.getDefaultSensor(Sensor.TYPE_SIGNIFICANT_MOTION)
+    if (sensors == null || sensor == null) { noteSensor(app, "no-sensor"); return "no-sensor" }
     return synchronized(this) {
       if (armed) return@synchronized "ok"
       val l = listener ?: object : TriggerEventListener() {
         override fun onTrigger(event: TriggerEvent?) {
-          synchronized(Motion) { armed = false }
-          hint(app, false)
+          fired(app)
         }
       }.also { listener = it }
       armed = try { sensors.requestTriggerSensor(l, sensor) } catch (e: RuntimeException) { false }
-      if (armed) "ok" else "refused"
+      if (armed) "ok" else { noteSensor(app, "refused"); "refused" }
     }
   }
+
+  private fun fired(app: Context) {
+    synchronized(this) { armed = false }
+    noteSensor(app, "fired")
+    hint(app, false)
+  }
+
+  /** Emulator test build only: `there` gives the pretend phone a sensor; otherwise that sensor fires, if it was asked to. */
+  fun pretend(ctx: Context, there: Boolean) {
+    val app = ctx.applicationContext
+    if (there) { pretend = true; arm(app) } else if (synchronized(this) { armed }) fired(app) else noteSensor(app, "not-asked")
+  }
+
+  // ── what the sensor did, for the problem report: the last 20 of a few fixed words, and when. Never where
+  private const val KEY_SENSOR = "sensor"
+  private const val KEEP_SENSOR = 20
+
+  /** The same word again soon after is counted with the one before. `late`: seconds later than it should have been. */
+  private fun noteSensor(ctx: Context, what: String, late: Long = 0L) = synchronized(KEY_SENSOR) {
+    try {
+      val p = prefs(ctx)
+      val all = JSONArray(p.getString(KEY_SENSOR, "[]"))
+      val now = System.currentTimeMillis()
+      val last = if (all.length() > 0) all.getJSONObject(all.length() - 1) else null
+      if (last != null && last.optString("e") == what && late == 0L && now - last.optLong("u", last.optLong("t")) in 0L..60_000L)
+        last.put("u", now).put("n", last.optInt("n", 1) + 1)
+      else all.put(JSONObject().put("t", now).put("e", what).also { if (late > 0L) it.put("late", late) })
+      val keep = JSONArray()
+      for (i in maxOf(0, all.length() - KEEP_SENSOR) until all.length()) keep.put(all.get(i))
+      p.edit().putString(KEY_SENSOR, keep.toString()).apply()
+    } catch (e: Exception) { Log.w(TAG, "sensor note failed", e) }
+  }
+
+  fun sensorLog(ctx: Context): String = prefs(ctx).getString(KEY_SENSOR, "[]") ?: "[]"
 
   /**
    * The phone is moving. Look more closely for a short while, with GPS only when it says "in a vehicle", or for someone
@@ -161,7 +198,10 @@ object Motion {
     synchronized(this) { if (since != 0L && (vehicle || (!inVehicle && (!onFoot || gps)))) return }
     val done = Runnable {
       val wait = synchronized(Motion) { since = 0L; rest.also { rest = 0L } }
-      if (wait > 0L) main.postDelayed({ arm(app) }, wait) else arm(app)
+      if (wait > 0L) {
+        val due = SystemClock.elapsedRealtime() + wait
+        main.postDelayed({ arm(app); noteSensor(app, "asked-again", (SystemClock.elapsedRealtime() - due) / 1000) }, wait)
+      } else arm(app)
     }
     val began = System.currentTimeMillis()
     val ok = try {
@@ -171,6 +211,7 @@ object Motion {
       Log.w(TAG, "closer looks failed", e)
       false
     }
+    noteSensor(app, if (ok) "looks" else "no-looks")
     if (ok) synchronized(this) { since = began; vehicle = inVehicle; gps = inVehicle || onFoot }
     else main.postDelayed({ arm(app) }, 60_000) // not watching just now: asked again later
     Log.i(TAG, "[motion] ${if (inVehicle) "vehicle" else if (onFoot) "on foot" else "moving"}: closer looks ${if (ok) "on" else "not possible"}")

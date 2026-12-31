@@ -3,7 +3,7 @@ import * as TaskManager from 'expo-task-manager';
 import { Platform } from 'react-native';
 import { DETECT, detectIdle, detectStep, DetectFix, DetectState, boarded, newDetectState, newFootState, nextLocalHour, zoneRadius } from '../core/driveDetect';
 import { Look, Parked, QUICK, startGap, walkedOut, watchLooks } from '../core/departure';
-import { HintSeen, StartNote, plainlyApart, seeHint, vehicleAfter } from '../core/startNotes';
+import { HintSeen, StartNote, firedNear, plainlyApart, seeHint, vehicleAfter } from '../core/startNotes';
 import { GpsRuns, StepReading, satDown, setOff, stepsIn, walkingShare } from '../core/onFoot';
 import { haversine } from '../core/geo';
 import { autoFalseStart } from '../core/motion';
@@ -582,7 +582,7 @@ async function noteStart(id: string) {
   const n: StartNote = {
     t: first.t, by: b?.by ?? 'unknown', hint: b?.hint?.hint ?? null, toLook: s(b?.hint?.look), toPoint: s(first.t), idle: b?.idle ?? 0, vehicle: vehicleAfter(M.motionEvents(), first.t),
     missed: known && d >= least && d <= 20_000 ? Math.round(d / 10) * 10 : null, ...(known && d < least ? { under: Math.ceil(least / 10) * 10 } : {}),
-    sensor: M.sensorSaid(), activity: android && M.motionSupported() ? M.motionAllowed() : null, unrestricted: limited == null ? null : !limited, saver,
+    ...(android ? { fired: firedNear(M.sensorLog(), first.t) } : {}), sensor: M.sensorSaid(), activity: android && M.motionSupported() ? M.motionAllowed() : null, unrestricted: limited == null ? null : !limited, saver,
   };
   await kvSet(STARTS_KEY, [...(await startNotes()), n].slice(-10));
 }
