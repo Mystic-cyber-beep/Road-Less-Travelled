@@ -13,11 +13,12 @@ import { useOpenAgain } from '../services/openAgain';
 import { usePinCovers } from '../services/pinCovers';
 import { learnPinShape, pinShape, usePinShapes } from '../services/pinShapes';
 import { WallScroll } from '../services/wallScroll';
-import { useTheme } from '../theme';
+import { Look, mix } from '../core/posterMap';
+import { CREDIT, useSky, useTheme } from '../theme';
 import { useStatusBar } from './brand';
 import { PinPicture } from './PinPicture';
-import { INK, PAPER_WHITE, SUN } from './PostcardArt';
-import { BigTitle, IconName, T } from './ui';
+import { INK, PAPER_WHITE } from './PostcardArt';
+import { BigTitle, Button, IconName, T } from './ui';
 
 /**
  * How a pin board looks, and nothing else: what it is made of, a photo pinned to it, its labels and its paper. What is on it and
@@ -28,9 +29,10 @@ export const ME: Person = { name: 'You', color: '#E2401F' };
 /** The page's side margin, the same as every page's. */
 export const SIDES = 16;
 const HAND = 'Caveat_700Bold', SOFT = '#5F4A40', TEAL = '#0A6A75', RED = '#A32B16';
-const DAY = ['#6CC4C4', '#1F98A3', '#0A7480'] as const, NIGHT = ['#0E3F4A', '#0A2C35', '#08232B'] as const;
+/** What the board is made of: the page's own sky, going down into its own sea. */
+export const boardOf = (c: Look) => [c.sky[0], mix(c.sky[0], c.sea, 0.45), c.sea] as const;
 /** The words on the board itself: dark at the pale top of it, light at its deep foot. */
-export const useBoardInk = () => { const dark = useTheme().dark; return { top: dark ? '#F4F7F2' : '#0C2B31', low: '#FFFFFF' }; };
+export const useBoardInk = () => { const c = useSky(); return { top: c.skyText, low: '#FFFFFF' }; };
 
 const seed = (id: string) => { let h = 7; for (const c of id) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h; };
 /** Which way a print hangs. It belongs to the pin, so nothing moves when another goes up. */
@@ -117,7 +119,7 @@ export function BoardLabels({ list, onPress, first }: { /** a slip with a pictur
     </ScrollView>
   );
 }
-/** Something to press, on a slip of paper: quieter than the app's red button, which waits until a place is off the board. */
+/** Something to press, on a slip of paper: quieter than the app's yellow button, which waits until a place is off the board. */
 export function PaperButton({ title, icon, onPress, label }: { title: string; icon: IconName; onPress: () => void; label?: string }) {
   return (
     <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={label ?? title} style={({ pressed }) => [{ ...paper, borderRadius: 24, minHeight: 48, paddingVertical: 8, paddingHorizontal: 18, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 }, pressed && { opacity: 0.85 }]}>
@@ -128,18 +130,18 @@ export function PaperButton({ title, icon, onPress, label }: { title: string; ic
 export interface RoundAct { icon: IconName; label: string; onPress: () => void }
 /** The name of a board, and the one yellow button. With large words it goes under the name; with a way back, that has a line of its own with the rest, so a long name has the width. */
 export function BoardTop({ title, line, back, more, onAdd }: { title: string; line?: string | null; back?: boolean; more?: RoundAct; onAdd?: () => void }) {
-  const ink = useBoardInk().top, { width, fontScale } = useWindowDimensions(), stack = !back && fontScale > 1.3, [taken, setTaken] = useState(130);
+  const ink = useBoardInk().top, { width, fontScale } = useWindowDimensions(), stack = !back && fontScale > 1.3, [taken, setTaken] = useState(138);
   const round = (a: RoundAct) => <Pressable key={a.label} onPress={a.onPress} accessibilityRole="button" accessibilityLabel={a.label} style={({ pressed }) => [{ width: 48, height: 48, borderRadius: 24, backgroundColor: PAPER_WHITE, alignItems: 'center', justifyContent: 'center' }, pressed && { opacity: 0.8 }]}><Ionicons name={a.icon} size={23} color={INK} /></Pressable>;
-  const add = onAdd ? <Pressable onLayout={(e) => setTaken(Math.ceil(e.nativeEvent.layout.width))} onPress={onAdd} accessibilityRole="button" accessibilityLabel="Add a pin" style={({ pressed }) => [{ minHeight: 48, borderRadius: 24, paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', gap: 5, backgroundColor: SUN }, pressed && { opacity: 0.85 }]}><Ionicons name="add" size={22} color={INK} /><T cap={1.3} color={INK} style={{ fontSize: 16, lineHeight: 21, fontWeight: '800' }}>Add a pin</T></Pressable> : null;
-  const words = (w: number) => <View style={back || stack ? undefined : { flex: 1 }}><BigTitle width={w} max={48} lines={back ? 2 : 1} color={ink}>{title}</BigTitle>{line ? <T cap={1.6} color={ink} style={{ fontSize: 16, lineHeight: 21, fontWeight: '700' }}>{line}</T> : null}</View>;
-  if (stack) return <View style={{ alignItems: 'flex-start', gap: 4 }}>{words(width - SIDES * 2)}{add}</View>;
+  const add = onAdd ? <View onLayout={(e) => setTaken(Math.ceil(e.nativeEvent.layout.width))}><Button title="Add a pin" icon="add" kind="cta" onPress={onAdd} style={{ paddingHorizontal: 14 }} /></View> : null;
+  const words = (w: number) => <View style={back || stack ? undefined : { flex: 1 }}><BigTitle width={w} max={42} lines={back ? 2 : 1} color={ink}>{title}</BigTitle>{line ? <T cap={1.6} color={ink} style={{ fontSize: 16, lineHeight: 21, fontWeight: '700' }}>{line}</T> : null}</View>;
+  if (stack) return <View style={{ alignItems: 'flex-start', gap: 4, paddingBottom: 12 }}>{words(width - SIDES * 2)}{add}</View>;
   if (!back) return <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>{words(width - SIDES * 2 - (add ? taken + 10 : 0))}{add}</View>;
   return <View style={{ gap: 10 }}><View style={{ flexDirection: 'row', gap: 10 }}>{round({ icon: 'arrow-back', label: 'Back', onPress: () => (router.canGoBack() ? router.back() : router.dismissTo('/boards')) })}<View style={{ flex: 1 }} />{more ? round(more) : null}{add}</View>{words(width - SIDES * 2)}</View>;
 }
 /** The board itself, the whole of the screen. It stays where it is and what is pinned to it moves. */
 export function BoardPage({ children, over, scroll, onScroll, foot }: { children: ReactNode; /** sheets, and anything that doesn't move */ over?: ReactNode; scroll?: ReturnType<typeof import('../services/wallScroll').useWallScroll>; onScroll?: React.ComponentProps<typeof ScrollView>['onScroll']; /** the room to leave under the last thing */ foot: number }) {
-  const t = useTheme(), top = useSafeAreaInsets().top, c = t.dark ? NIGHT : DAY;
-  useStatusBar(t.dark ? 'light' : 'dark');
+  const top = useSafeAreaInsets().top, sky = useSky(), c = boardOf(sky);
+  useStatusBar(sky.id === 'gulf' ? 'dark' : 'light');
   return (
     <LinearGradient colors={c} locations={[0, 0.34, 1]} style={{ flex: 1 }}>
       <ScrollView onLayout={scroll?.onLayout} onScroll={onScroll ?? scroll?.onScroll} scrollEventThrottle={100} contentContainerStyle={{ flexGrow: 1, paddingTop: top + 12, paddingHorizontal: SIDES, paddingBottom: foot }}>{children}</ScrollView>
@@ -149,4 +151,4 @@ export function BoardPage({ children, over, scroll, onScroll, foot }: { children
   );
 }
 /** The small print at the foot of a board, down where the board is deepest. */
-export const BoardNote = () => <T cap={1.6} center color={useBoardInk().low} style={{ marginTop: 'auto', fontSize: 12.5, lineHeight: 17, paddingTop: 34, paddingHorizontal: 10 }}>{`Only you see your pins. ${MAP_BY}`}</T>;
+export const BoardNote = () => <T cap={1.6} center color={useBoardInk().low} style={{ marginTop: 'auto', ...CREDIT.photo, paddingTop: 34, paddingHorizontal: 10 }}>{`Only you see your pins. ${MAP_BY}`}</T>;
