@@ -3,9 +3,10 @@ import { Ionicons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
 import React, { useEffect, useRef, useState } from 'react';
 import { Pressable, View } from 'react-native';
+import Svg, { Circle, Path } from 'react-native-svg';
 import { LonLat } from '../../core/geo';
 import { centreFor } from '../../core/tripStory';
-import { CARD, Spot, viewFor } from '../../services/discoverMap';
+import { CARD, CREDIT_ROOM, Spot, viewFor } from '../../services/discoverMap';
 import { useMapStyle } from '../../services/mapStyle';
 import { INK, PAPER_WHITE } from '../PostcardArt';
 import { usePage } from '../PosterPage';
@@ -29,7 +30,7 @@ export function PostcardMap({ me, start, spots, on, round, fit, held, size, foot
     const v = viewFor(fit, room);
     if (!v) return;
     // the photos stand above their places, so the middle of the map is a little above the middle of the places
-    const to = { center: centreFor(v.center, v.zoom, (foot - CARD.h) / 2), zoom: v.zoom }, move = shown.current.round >= 0 && shown.current.round !== round && !still;
+    const to = { center: centreFor(v.center, v.zoom, (foot + CREDIT_ROOM - CARD.h) / 2), zoom: v.zoom }, move = shown.current.round >= 0 && shown.current.round !== round && !still;
     shown.current = { round, height: size.height };
     if (move) cam.current?.easeTo({ ...to, duration: 900, easing: 'ease' }); else cam.current?.jumpTo(to);
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -40,7 +41,6 @@ export function PostcardMap({ me, start, spots, on, round, fit, held, size, foot
         onDidFinishLoadingMap={() => setReady(true)}
         onRegionDidChange={(e) => { if (e.nativeEvent.userInteraction) onMoved(e.nativeEvent.bounds as View4, e.nativeEvent.zoom); }}>
         <Camera ref={cam} initialViewState={first.current} />
-        {me ? <Marker id="discover-you" lngLat={me} anchor="center"><View accessible accessibilityLabel="You are here" style={{ width: 22, height: 22, borderRadius: 11, backgroundColor: c.look.sea, borderWidth: 4, borderColor: '#FFFFFF' }} /></Marker> : null}
         {spots.map((s, i) => (
           <Marker key={s.id} id={`discover-${s.id}`} lngLat={s.lonlat} anchor="bottom">
             <Pressable onPress={() => onPick(s.id)} accessibilityRole="button" accessibilityState={{ selected: s.id === on }} accessibilityLabel={[s.name, s.shut?.label, s.how].filter(Boolean).join('. ')}>
@@ -48,15 +48,21 @@ export function PostcardMap({ me, start, spots, on, round, fit, held, size, foot
             </Pressable>
           </Marker>
         ))}
+        {/* last, so it is on top: where they are is never behind a photo */}
+        {me ? <Marker id="discover-you" lngLat={me} anchor="center"><View accessible accessibilityLabel="You are here" style={{ width: 22, height: 22, borderRadius: 11, backgroundColor: c.look.sea, borderWidth: 4, borderColor: '#FFFFFF' }} /></Marker> : null}
       </Map>
       <MapCredit bottom={foot + 6} />
     </View>
   );
 }
 
+/** A pin in the app's yellow with a dark edge, so it can be seen on sand by day and on the night map too. */
+export const PlacePin = ({ size, color }: { size: number; color: string }) => (
+  <Svg width={size} height={size} viewBox="0 0 24 24"><Path d="M12 1.6C7.9 1.6 4.6 4.8 4.6 8.8c0 5.3 7.4 13.4 7.4 13.4s7.4-8.1 7.4-13.4c0-4-3.3-7.2-7.4-7.2Z" fill={color} stroke={INK} strokeWidth={1.5} strokeLinejoin="round" /><Circle cx={12} cy={8.9} r={2.7} fill={INK} /></Svg>
+);
 /** One photo on white paper, on its point. The open one is bigger. With no photo, a plain pin. */
 function Stand({ s, on, big, lean, go, onFailed }: { s: Spot; on: boolean; /** there is height enough for the open one to be bigger */ big: boolean; lean: number; go: string; onFailed: () => void }) {
-  if (!s.photo) return <View style={{ width: 48, height: 48, alignItems: 'center', justifyContent: 'flex-end' }}><Ionicons name="location" size={on ? 48 : 36} color={go} /></View>;
+  if (!s.photo) return <View style={{ width: 48, height: 48, alignItems: 'center', justifyContent: 'flex-end' }}><PlacePin size={on ? 48 : 36} color={go} /></View>;
   const w = on && big ? 94 : 66, edge = on ? 4 : 3, tip = on ? 9 : 7;
   return (
     <View style={{ alignItems: 'center', paddingHorizontal: 4, paddingTop: 4 }}>
@@ -64,7 +70,7 @@ function Stand({ s, on, big, lean, go, onFailed }: { s: Spot; on: boolean; /** t
         <Image source={srcOf(s.photo)} style={{ width: w - edge * 2 - 2, height: w - edge * 2 - 8, borderRadius: 2, backgroundColor: '#123B45' }} contentFit="cover" cachePolicy="disk" onError={onFailed} accessible={false} />
         {s.shut ? <T cap={1.1} center color={INK} style={{ fontSize: 11, lineHeight: 14, fontWeight: '800', marginTop: 1 }}>Closed</T> : null}
       </View>
-      <View style={{ width: 0, height: 0, marginTop: -1, borderLeftWidth: tip, borderRightWidth: tip, borderTopWidth: tip + 1, borderLeftColor: 'transparent', borderRightColor: 'transparent', borderTopColor: on ? go : PAPER_WHITE }} />
+      <Svg width={tip * 2 + 4} height={tip + 5} style={{ marginTop: -1 }}><Path d={`M2 0H${tip * 2 + 2}L${tip + 2} ${tip + 2}Z`} fill={on ? go : PAPER_WHITE} stroke={on ? INK : '#0000002E'} strokeWidth={on ? 2 : 1} strokeLinejoin="round" /></Svg>
     </View>
   );
 }

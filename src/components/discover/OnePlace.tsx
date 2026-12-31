@@ -1,4 +1,3 @@
-import { Ionicons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import React, { useEffect, useState } from 'react';
@@ -6,9 +5,10 @@ import { Pressable, View } from 'react-native';
 import { Spot, openedFrom } from '../../services/discoverMap';
 import { placeParam } from '../../services/placeGallery';
 import { usePlaceMap } from '../../services/placeMaps';
-import { useTheme } from '../../theme';
+import { CREDIT, radius, useTheme } from '../../theme';
 import { usePage } from '../PosterPage';
 import { T } from '../ui';
+import { PlacePin } from './PostcardMap';
 import { Words, keepSign, srcOf } from './parts';
 
 export const openSpot = (s: Spot) => { if (!s.place) return; openedFrom(s); router.push({ pathname: '/somewhere', params: { p: placeParam(s.place) } }); };
@@ -19,12 +19,12 @@ export function OnePlace({ s, width, small, tall, open, onFailed }: { s: Spot; w
   return (
     <Pressable testID="discover-place" disabled={!s.place} onPress={() => openSpot(s)} accessibilityRole={s.place ? 'button' : 'text'} accessibilityLabel={[s.name, s.shut?.label, s.how, s.why, s.photo?.credit].filter(Boolean).join('. ')} accessibilityHint={s.place ? 'Opens it' : undefined}
       style={({ pressed }) => ({ width, minHeight: tall, flexDirection: 'row', gap: 14, opacity: pressed ? 0.92 : 1 })}>
-      <View style={{ width: w, height: w, borderRadius: 18, overflow: 'hidden', backgroundColor: c.soft }}>{s.photo ? <Image source={srcOf(s.photo)} style={{ flex: 1 }} contentFit="cover" transition={150} onError={onFailed} accessible={false} /> : <SpotPicture s={s} open={open} />}</View>
+      <View style={{ width: w, height: w, borderRadius: radius.photo, overflow: 'hidden', backgroundColor: c.soft }}>{s.photo ? <Image source={srcOf(s.photo)} style={{ flex: 1 }} contentFit="cover" transition={150} onError={onFailed} accessible={false} /> : <SpotPicture s={s} open={open} />}</View>
       <View style={{ flex: 1, gap: 3 }}>
         <Words size={small ? 20 : 22} cap={1.3}>{s.name}</Words>
-        <T cap={1.4} color={t.accentText} style={{ fontSize: 16, lineHeight: 21, fontWeight: '800' }}>{s.shut ? s.shut.label : s.how}</T>
+        <T cap={1.4} color={s.shut ? t.accentText : t.muted} style={{ fontSize: 16, lineHeight: 21, fontWeight: s.shut ? '800' : '400' }}>{s.shut ? s.shut.label : s.how}</T>
         {small ? null : <T cap={1.4} numberOfLines={s.shut ? 5 : 3} style={{ fontSize: 16, lineHeight: 21 }}>{s.why}</T>}
-        <T cap={small ? 1 : 1.3} color={t.muted} style={{ fontSize: 11, lineHeight: 14 }}>{keepSign(s.photo ? s.photo.short : '© OpenMapTiles © OpenStreetMap')}</T>
+        <T cap={small ? 1 : 1.3} color={t.muted} style={s.photo ? CREDIT.photo : CREDIT.map}>{keepSign(s.photo ? s.photo.short : '© OpenMapTiles © OpenStreetMap')}</T>
       </View>
     </Pressable>
   );
@@ -33,7 +33,7 @@ export function OnePlace({ s, width, small, tall, open, onFailed }: { s: Spot; w
 function SpotPicture({ s, open }: { s: Spot; open: boolean }) {
   const c = usePage(), [seen, setSeen] = useState(open);
   useEffect(() => { if (open) setSeen(true); }, [open]);
-  return <View style={{ flex: 1 }}>{seen ? <SpotMap s={s} /> : null}<View style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 34, alignItems: 'center', justifyContent: 'center' }}><Ionicons name="location" size={40} color={c.go} /></View></View>;
+  return <View style={{ flex: 1 }}>{seen ? <SpotMap s={s} /> : null}<View style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 34, alignItems: 'center', justifyContent: 'center' }}><PlacePin size={40} color={c.go} /></View></View>;
 }
 function SpotMap({ s }: { s: Spot }) {
   const map = usePlaceMap(s.lonlat);

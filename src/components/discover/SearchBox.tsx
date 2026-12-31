@@ -13,7 +13,7 @@ import { Divider, T } from '../ui';
 export function SearchBox({ box, q, name, busy, typing, finding, onType, onFocus, onSearch, onClear, onHere }: { box: RefObject<ComponentRef<typeof TextInput> | null>; q: string; /** where the map is looking, when they chose somewhere */ name: string | null; busy: boolean; typing: boolean; finding: boolean; onType: (s: string) => void; onFocus: () => void; onSearch: () => void; onClear: () => void; onHere: () => void }) {
   const t = useTheme(), full = typing || !!name;
   return (
-    <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', minHeight: 60, borderRadius: 18, backgroundColor: t.card, paddingLeft: 14, gap: 8 }}>
+    <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', minHeight: 48, borderRadius: 18, backgroundColor: t.card, paddingLeft: 14, gap: 8 }}>
       <Ionicons name="search" size={21} color={t.primary} />
       <TextInput ref={box} testID="discover-search" value={typing ? q : name ?? ''} onChangeText={onType} onFocus={onFocus} onSubmitEditing={() => { Keyboard.dismiss(); onSearch(); }}
         placeholder="Search the world" placeholderTextColor={t.muted} accessibilityLabel="Search any place in the world" autoCorrect={false} returnKeyType="search" maxFontSizeMultiplier={1.12}

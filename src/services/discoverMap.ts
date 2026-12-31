@@ -91,7 +91,7 @@ const inside = (p: LonLat, [w, s, e, n]: [number, number, number, number]) => p[
 
 /** How far it is from them; from what they searched for; or, knowing neither, where in the world. */
 function howFar(p: Place, me: LonLat | null, area: Area | null): string {
-  if (me) { const min = legEstimate(me, driveTo(p)).min; if (min <= HOUR_AND_A_HALF && haversine(me, p.lonlat) < NEAR) return `${upToFive(min)} min drive`; }
+  if (me) { const min = legEstimate(me, driveTo(p)).min; if (min <= HOUR_AND_A_HALF && haversine(me, p.lonlat) < NEAR) return `${upToFive(min)} min away`; }
   if (area) { const m = haversine(area.lonlat, p.lonlat); if (m < 400_000) return m < 1000 ? `In ${area.name}` : `${fmtKm(m)} from ${area.name}`; }
   if (me) return awayWords(haversine(me, p.lonlat));
   const e = catalogueSameAs(p);
@@ -146,10 +146,10 @@ function* standing({ near, me, area, view, stay, seen, kind, size }: Ask, { rank
       why: x.shut ? [x.shut.reason, x.shut.when].filter(Boolean).join(' ') : today && /^(Sunset|It’ll be dark)/.test(today) ? today : x.pic.why ?? firstLine(curatedFor(x.p)?.curation.why ?? x.p.info.description ?? whyGo(x.p), 85) });
   }
   const lead = view ? null : area?.one && !kind ? chosen(area.one, list, me, all) : area && !close && !kind ? itself(area, me) : null;
-  if (lead) return lead.place ? spread([lead, ...list.filter((s) => s.id !== lead.id)], size, MOST) : spread([lead, ...list.filter((s) => haversine(s.lonlat, lead.lonlat) < NEAR)], size, MOST);
+  if (lead) return lead.place ? spread([lead, ...list.filter((s) => s.id !== lead.id)], size, MOST, undefined, 0, me) : spread([lead, ...list.filter((s) => haversine(s.lonlat, lead.lonlat) < NEAR)], size, MOST, undefined, 0, me);
   // the first of them is still there: the map doesn't move, they all stay, and others stand where there is room
   if (seen && stay?.length && list[0]?.id === stay[0]) { const box = boxOf(seen, size), old = list.filter((s) => stay.includes(s.id)); return spread([...old, ...list.filter((s) => !old.includes(s) && inside(s.lonlat, box))], size, MOST, seen.zoom, old.length); }
-  return spread(list, size, MOST, view?.zoom);
+  return spread(list, size, MOST, view?.zoom, 0, me);
 }
 /** Close enough that `around` has already said yes or no to it: been there, shut by the time they'd arrive, across the water. */
 const handy = (me: LonLat, p: Place) => haversine(me, p.lonlat) < NEAR && legEstimate(me, driveTo(p)).min <= (p.route ? 75 : HOUR_AND_A_HALF);
@@ -171,19 +171,21 @@ export function openedFrom(s: Spot) {
 }
 const itself = (a: Pick<Area, 'name' | 'lonlat'>, me: LonLat | null, detail = ''): Spot => {
   const min = me ? legEstimate(me, a.lonlat).min : null;
-  return { id: `searched:${a.lonlat.map((x) => x.toFixed(4)).join(',')}`, name: a.name, lonlat: a.lonlat, place: null, photo: null, how: me && min != null ? (min <= HOUR_AND_A_HALF ? `${upToFive(min)} min drive` : awayWords(haversine(me, a.lonlat))) : detail, why: 'We don’t have photos here yet.', foot: false, shut: null };
+  return { id: `searched:${a.lonlat.map((x) => x.toFixed(4)).join(',')}`, name: a.name, lonlat: a.lonlat, place: null, photo: null, how: me && min != null ? (min <= HOUR_AND_A_HALF ? `${upToFive(min)} min away` : awayWords(haversine(me, a.lonlat))) : detail, why: 'We don’t have photos here yet.', foot: false, shut: null };
 };
 
 /** How much room a postcard on the map takes, in points: its photo stands above the place, on its point. */
 export const CARD = { w: 78, h: 90 } as const;
+/** The strip along the foot of the map where the map's makers are named: no place stands in it. */
+export const CREDIT_ROOM = 22;
 const PAD = 54;
 /** The view that shows all of them, and so where each postcard lands. */
-export const viewFor = (at: LonLat[], size: { width: number; height: number }) => viewOf(at, { width: size.width, height: Math.max(90, size.height - CARD.h) }, PAD, 12.5);
+export const viewFor = (at: LonLat[], size: { width: number; height: number }) => viewOf(at, { width: size.width, height: Math.max(90, size.height - CARD.h - CREDIT_ROOM) }, PAD, 12.5);
 /**
  * The best of them that can stand side by side: no photo on the map covers another, and the first always stays. Closer in
  * there is room between neighbours, further out there are more places, so it tries a few and keeps the fullest map.
  */
-export function spread(list: Spot[], size: { width: number; height: number }, most: number, /** how close the map is, when it won't move to fit them */ zoom?: number, /** this many are there already */ there = 0): Spot[] {
+export function spread(list: Spot[], size: { width: number; height: number }, most: number, /** how close the map is, when it won't move to fit them */ zoom?: number, /** this many are there already */ there = 0, /** where they are: no photo stands in front of it, but for the first */ me?: LonLat | null): Spot[] {
   const photos = list.filter((s) => s.photo && !s.shut).length, from = list.filter((s, i) => i <= there - 1 || !i || s.photo || photos < 3).slice(0, 60);
   const fit = (l: Spot[]) => viewFor(l.map((s) => s.lonlat), size)?.zoom ?? 0;
   const at = (z: number) => {
@@ -192,7 +194,8 @@ export function spread(list: Spot[], size: { width: number; height: number }, mo
       if (on.length < there) { on.push(s); put.push(xy(s.lonlat, z)); continue; }
       if (on.length >= most) break;
       if (s.shut && on.some((x) => x.shut)) continue;
-      const a = xy(s.lonlat, z);
+      const a = xy(s.lonlat, z), you = me && on.length ? xy(me, z) : null;
+      if (you && Math.abs(a[0] - you[0]) < CARD.w / 2 + 12 && you[1] < a[1] + 12 && you[1] > a[1] - CARD.h - 12) continue;
       if (put.some((b) => Math.abs(a[0] - b[0]) < CARD.w && Math.abs(a[1] - b[1]) < CARD.h) || (zoom === undefined && fit([...on, s]) < z - 0.01)) continue;
       on.push(s); put.push(a);
     }

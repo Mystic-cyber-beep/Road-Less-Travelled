@@ -15,7 +15,7 @@ const apart = (l: Spot[]) => new Set(l.map((s) => s.id)).size === l.length;
 test('near them: open first, each with a photo, how far, and a reason; and a place they have been to is gone', async () => {
   const near = await around(ADELAIDE, NOW), l = await spotsFor({ ...none, near, me: ADELAIDE });
   expect(l.length).toBeGreaterThan(3); expect(l.length).toBeLessThanOrEqual(MOST); expect(apart(l)).toBe(true);
-  expect(l[0].shut).toBeNull(); expect(l[0].photo).toBeTruthy(); expect(l[0].photo!.unseen).toBeFalsy(); expect(l[0].how).toMatch(/^\d+ min (drive|walk)$/);
+  expect(l[0].shut).toBeNull(); expect(l[0].photo).toBeTruthy(); expect(l[0].photo!.unseen).toBeFalsy(); expect(l[0].how).toMatch(/^\d+ min (away|walk)$/);
   for (const s of l) { expect(s.why).toBeTruthy(); if (!s.shut) expect(closureFor(s.place!)?.hold).toBeFalsy(); }
   await sayBeen(l[0].id);
   expect((await spotsFor({ ...none, near: await around(ADELAIDE, NOW), me: ADELAIDE })).map((s) => s.id)).not.toContain(l[0].id);

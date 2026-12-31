@@ -14,8 +14,7 @@ import { mapState } from '../../state/mapState';
 import { toast, useApp } from '../../state/store';
 import { useTheme } from '../../theme';
 import { PinButton } from '../PinButton';
-import { Go, usePage } from '../PosterPage';
-import { useLightStatusBar } from '../brand';
+import { Go, PAGE_TOP, PageSky, usePage, useSkyClock } from '../PosterPage';
 import { useTabClearance } from '../tabBar';
 import { SquareButton, T } from '../ui';
 import { OnePlace } from './OnePlace';
@@ -40,10 +39,10 @@ export function DiscoverFront({ more }: { more: () => void }) {
   const [opened, setOpened] = useState(!!last.spots.length), [trouble, setTrouble] = useState<'slow' | 'failed' | null>(null), [tries, setTries] = useState(0);
   const [q, setQ] = useState(''), [typing, setTyping] = useState(false), box = useRef<ComponentRef<typeof TextInput>>(null), pager = useRef<ComponentRef<typeof ScrollView>>(null), open = useRef(on), now = useRef(spots), stays = useRef<string[]>(spots.map((x) => x.id)), asked = useRef('|'), nearFor = useRef('');
   open.current = on; now.current = spots;
-  useLightStatusBar();
+  useSkyClock();
 
   // the map is as tall as the page leaves it. What is under it only ever grows, so the map doesn't jump about from place to place
-  const [topH, setTopH] = useState(insets.top + 128), [panelH, setPanelH] = useState(0);
+  const [topH, setTopH] = useState(insets.top + 132), [panelH, setPanelH] = useState(0);
   // on a small phone, or with large text, the reason to go is left to the place's own page, so there is still a map.
   // With both, so is the pin button: it is on that page too
   const body = height - topH, small = (body - clear) / Math.min(1.4, fontScale) < 400, cardH = Math.round((small ? 92 : 178) * Math.max(1, Math.min(1.4, fontScale)));
@@ -119,7 +118,8 @@ export function DiscoverFront({ more }: { more: () => void }) {
 
   return (
     <View style={{ flex: 1, backgroundColor: t.bg }}>
-      <View onLayout={(e) => setTopH(Math.round(e.nativeEvent.layout.height))} style={{ backgroundColor: t.header, paddingTop: insets.top + 8, paddingBottom: 12, gap: 12 }}>
+      <View onLayout={(e) => setTopH(Math.round(e.nativeEvent.layout.height))} style={{ paddingTop: insets.top + PAGE_TOP, paddingBottom: 12, gap: 12, overflow: 'hidden' }}>
+        <PageSky words={topH} />
         <View style={{ paddingHorizontal: SIDE, flexDirection: 'row', alignItems: 'center', gap: 8 }}>
           <SearchBox box={box} q={q} name={area?.name ?? null} typing={typing} busy={typing && search.state === 'busy'} finding={finding} onType={setQ} onFocus={() => { setQ(''); setTyping(true); }} onSearch={() => { if (q.trim().length > 1) search.press(); else done(); }}
             onClear={() => { const was = typing; done(); if (!was) nearMe(false); }} onHere={() => nearMe(true)} />
@@ -128,8 +128,8 @@ export function DiscoverFront({ more }: { more: () => void }) {
         <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingHorizontal: SIDE, gap: 8 }}>
           {KINDS.map((k) => { const yes = kind === k.id; return (
             <Pressable key={k.id} testID={`discover/${k.id}`} onPress={() => { done(); setView(null); setKind(yes ? null : k.id); }} accessibilityRole="button" accessibilityLabel={k.title} accessibilityState={{ selected: yes }}
-              style={({ pressed }) => ({ minHeight: 44, justifyContent: 'center', paddingHorizontal: 13, borderRadius: 14, backgroundColor: yes ? t.card : '#FFFFFF26', opacity: pressed ? 0.8 : 1 })}>
-              <T cap={1.4} color={yes ? t.text : t.headerText} style={{ fontSize: 16, lineHeight: 21, fontWeight: '800' }}>{k.title}</T>
+              style={({ pressed }) => ({ minHeight: 48, justifyContent: 'center', paddingHorizontal: 10, borderRadius: 14, backgroundColor: yes ? t.primary : t.card, opacity: pressed ? 0.8 : 1 })}>
+              <T cap={1.4} color={yes ? t.primaryText : t.text} style={{ fontSize: 16, lineHeight: 21, fontWeight: '800' }}>{k.title}</T>
             </Pressable>
           ); })}
         </ScrollView>
@@ -143,7 +143,7 @@ export function DiscoverFront({ more }: { more: () => void }) {
             </ScrollView>
             <View style={{ paddingHorizontal: SIDE, flexDirection: 'row', alignItems: 'center', gap: 8 }}>
               <View style={{ flex: 1 }}><Go title={s.shut ? 'See what’s open' : 'Take me there'} icon={s.shut ? 'compass-outline' : s.foot ? 'walk' : 'navigate'} hint={s.shut ? 'Says why it’s closed, with places open near it' : `Opens directions to ${s.name}`} onPress={() => (s.place ? directionsTo(s.place, false, s.foot) : openDirections(s.lonlat, { names: [s.name] }))} /></View>
-              {s.place && !(small && fontScale > 1.4) ? <PinButton compact onLight source={{ kind: 'place', place: s.place }} style={{ width: 60, height: 60, borderRadius: 18, backgroundColor: c.soft }} ink={c.ink} /> : null}
+              {s.place && !(small && fontScale > 1.4) ? <PinButton compact onLight source={{ kind: 'place', place: s.place }} style={{ width: 60, height: 60, borderRadius: 18, backgroundColor: c.soft }} ink={c.ink} savedInk={t.accentText} /> : null}
             </View>
           </> : <View style={{ paddingHorizontal: SIDE, minHeight: cardH + 76, justifyContent: 'center', gap: 14 }}>
             {trouble ? <><Words size={25}>{trouble === 'slow' ? 'This is taking a while' : 'We couldn’t find places just now'}</Words><Go title="Try again" icon="refresh" onPress={again} /></> : null}
