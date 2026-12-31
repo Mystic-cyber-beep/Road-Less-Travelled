@@ -1,3 +1,4 @@
+# the first time the lit map is drawn on a real map view: a layer setting of the wrong kind stops the app here (src/__tests__/androidLayers.test.ts)
 appId: app.roadlesstravelled
 ---
 - launchApp
