@@ -19,7 +19,6 @@ import { ClosedNote } from './ClosedNote';
 import { FeedPhoto } from './FeedPhoto';
 import { PostcardBack } from './Postcard';
 import { INK, PAPER_WHITE, PostmarkArt } from './PostcardArt';
-import { toast } from '../state/store';
 import { IconName, T } from './ui';
 
 /** Anything the Feed shows: someone's post, or a real place of its own. Always somewhere you could go. */
@@ -36,7 +35,7 @@ const HEART = '#FF4D5E';
 export const placeOf = (s: Subject): Place | null => (s.pin.kind === 'route' ? null : (s.pin.place as Place));
 
 /** An icon button that gives a little hop when it turns on. */
-function Hop({ icon, on, color, label, onPress, onLongPress, hint, still, faint }: { /** can't be used on this one */ faint?: boolean; icon: IconName; on: boolean; color: string; label: string; onPress: () => void; onLongPress?: () => void; hint?: string; still: boolean }) {
+function Hop({ icon, on, color, label, onPress, onLongPress, hint, still }: { icon: IconName; on: boolean; color: string; label: string; onPress: () => void; onLongPress?: () => void; hint?: string; still: boolean }) {
   const a = useRef(new Animated.Value(1)).current, was = useRef(on);
   useEffect(() => {
     if (on && !was.current && !still) { a.setValue(0.6); Animated.spring(a, { toValue: 1, speed: 22, bounciness: 18, useNativeDriver: true }).start(); }
@@ -46,7 +45,7 @@ function Hop({ icon, on, color, label, onPress, onLongPress, hint, still, faint 
     <Pressable onPress={onPress} onLongPress={onLongPress} delayLongPress={320} accessibilityRole="button" accessibilityLabel={label} accessibilityHint={hint} accessibilityState={{ selected: on }}
       accessibilityActions={onLongPress ? [{ name: 'longpress', label: 'Choose a board' }] : undefined} onAccessibilityAction={onLongPress ? () => onLongPress() : undefined}
       style={({ pressed }) => [{ width: 48, height: 48, alignItems: 'center', justifyContent: 'center' }, pressed && { opacity: 0.6 }]}>
-      <Animated.View style={{ opacity: faint ? 0.38 : 1, transform: [{ scale: a }] }}><Ionicons name={icon} size={28} color={color} /></Animated.View>
+      <Animated.View style={{ transform: [{ scale: a }] }}><Ionicons name={icon} size={28} color={color} /></Animated.View>
     </Pressable>
   );
 }
@@ -62,8 +61,8 @@ const usePaper = (): Paper => {
 export const usePage = (): Paper => { const t = useTheme(); return { bg: t.bg, ink: t.text, soft: t.muted, act: t.primary, onAct: t.primaryText, rule: t.border, red: t.dark ? HEART : '#D92D3A', star: t.accentText }; };
 
 /** What makes this feed different: you can go. One solid button on the post itself; when it is closed, that is said there instead. */
-export function Go({ s, p, bare }: { s: Subject; p: Paper; /** the time is already said on the post */ bare?: boolean }) {
-  const said = goWords(s.m, s.pin.place.lonlat), far = bare ? null : said;
+export function Go({ s, p }: { s: Subject; p: Paper }) {
+  const far = goWords(s.m, s.pin.place.lonlat);
   if (s.shut) return (
     <View style={{ flexGrow: 1, flexBasis: 170, minHeight: 52, flexDirection: 'row', alignItems: 'center', gap: 8, paddingLeft: 4 }}>
       <Ionicons name="time-outline" size={20} color={p.star} />
@@ -71,7 +70,7 @@ export function Go({ s, p, bare }: { s: Subject; p: Paper; /** the time is alrea
     </View>
   );
   return (
-    <Pressable onPress={s.go} accessibilityRole="button" accessibilityLabel={`Take me there: ${s.name}${said ? `, ${said}` : ''}`} accessibilityHint="Directions in your maps app"
+    <Pressable onPress={s.go} accessibilityRole="button" accessibilityLabel={`Take me there: ${s.name}${far ? `, ${far}` : ''}`} accessibilityHint="Directions in your maps app"
       style={({ pressed }) => [{ flexGrow: 1, flexBasis: 170, minHeight: 52, borderRadius: 14, backgroundColor: p.act, paddingHorizontal: 16, paddingVertical: 7, flexDirection: 'row', alignItems: 'center', gap: 11 }, pressed && { opacity: 0.8 }]}>
       <Ionicons name="navigate" size={21} color={p.onAct} />
       <View style={{ flexShrink: 1 }}>
@@ -97,8 +96,8 @@ export function Actions({ s, on, still, p }: { s: Subject; on: CardDo; still: bo
   // somebody's own spot: it isn't sent on or commented on, and a family member's isn't copied either, so it goes when they stop sharing it
   const own = /^(mine|family):/.exec(s.placeId)?.[1], place = placeOf(s), send = LETS_GO && !own ? place ?? s.post?.place ?? null : null;
   const acts = postActions({ name: s.name, liked: s.liked, pinned: s.pinned, tips: s.post?.tips ?? 0, send: !!send || (LETS_GO && !!own) });
-  // the four stay where they always are; the ones that can't be used here are faint, and say why
-  const off = (id: PostAction['id']) => (!own || id === 'love' || (id === 'keep' && own === 'mine') ? null : own === 'mine' ? 'This one is just yours, so it stays on your phone' : 'Only your family sees this, so it stays with them');
+  // on somebody's own spot only what works is there, each still in its own place
+  const off = (id: PostAction['id']) => !!own && id !== 'love' && !(id === 'keep' && own === 'mine');
   const press: Record<PostAction['id'], () => void> = {
     love: () => { if (!s.liked) thump(); on.like(s, !s.liked); },
     comment: () => on.tips(s),
@@ -107,9 +106,9 @@ export function Actions({ s, on, still, p }: { s: Subject; on: CardDo; still: bo
   };
   return (
     <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', marginLeft: -6 }}>
-      {acts.map((a) => (
+      {acts.map((a) => (off(a.id) ? <View key={a.id} style={{ width: 54, height: 48 }} /> :
         <View key={a.id} style={{ flexDirection: 'row', alignItems: 'center', minWidth: 54 }}>
-          <Hop still={still} icon={a.icon} on={a.on} faint={!!off(a.id)} color={!a.on ? p.ink : a.id === 'love' ? p.red : p.star} label={a.label} onPress={() => { const why = off(a.id); if (why) toast(why, 'lock-closed-outline'); else press[a.id](); }} {...(a.id === 'keep' ? { onLongPress: () => on.choose(s), hint: 'Hold to choose a board' } : {})} />
+          <Hop still={still} icon={a.icon} on={a.on} color={!a.on ? p.ink : a.id === 'love' ? p.red : p.star} label={a.label} onPress={press[a.id]} {...(a.id === 'keep' ? { onLongPress: () => on.choose(s), hint: 'Hold to choose a board' } : {})} />
           {a.count ? <T cap={1.5} color={p.ink} style={{ marginLeft: -5, marginRight: 8, fontSize: 15, lineHeight: 20, fontWeight: '700' }}>{a.count}</T> : null}
         </View>
       ))}

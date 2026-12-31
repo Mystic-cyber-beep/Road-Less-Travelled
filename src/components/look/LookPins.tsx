@@ -1,8 +1,10 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import React, { ReactNode, useMemo } from 'react';
+import { LinearGradient } from 'expo-linear-gradient';
 import { Pressable, View } from 'react-native';
-import { minutes, signFor } from '../../core/bigFeed';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { minutes, shortCredit, signFor } from '../../core/bigFeed';
 import { LonLat, haversine } from '../../core/geo';
 import { Pin, pinAsPlace, pinLabel } from '../../core/pins';
 import { quickPin } from '../../services/feedMix';
@@ -11,18 +13,18 @@ import { directionsTo } from '../../services/placeActions';
 import { hasKnownPhoto, leadPhoto } from '../../services/placeGallery';
 import { toast } from '../../state/store';
 import { useTheme } from '../../theme';
-import { placeOf } from '../FeedCard';
+import { Paper, placeOf } from '../FeedCard';
 import { FeedPhoto } from '../FeedPhoto';
-import { PinPicture } from '../PinPicture';
-import { RoadsTop } from '../PosterTops';
+import { PinPicture, usePinPhoto } from '../PinPicture';
+import { BIG, usePage } from '../PosterPage';
+import { useStatusBar } from '../brand';
 import { Button, T } from '../ui';
-import { SpotPrint, firstName, useFirstScreen } from './parts';
+import { MapBy, SpotPrint, TakeMe, firstName, useFirstScreen } from './parts';
 import { PlaceRow, RoadStop, picW } from './RoadPost';
 
-const NONE: LonLat[][] = [];
-/** My Pins on the same road as the Feed: one place at a time, the closest first. Ideas are always said to be ideas, and are never mixed in. */
-export function LookPins({ pins, most, here, width: w, all, onOpen, add, box, clear }: { pins: Pin[]; /** how many are put up so far */ most: number; /** the button that adds one */ add: ReactNode; /** how tall the space for the page is, and how much of its foot the floating bar covers */ box: number; clear: number; here: LonLat | null; width: number; all: Lead[]; onOpen: (p: Pin) => void }) {
-  const t = useTheme(), pw = picW(w), first = useFirstScreen(clear + 46, pw * 0.9, box), h = Math.min(first.h, Math.round(pw * 1.2));
+/** My Pins, laid out as calmly as the Feed: one place at a time, the closest first. Ideas are always said to be ideas, and are never mixed in. */
+export function LookPins({ pins, most, here, width: w, all, onOpen, add, box, clear, plan }: { /** the board a day can be made from, named when there is more than one */ plan: { id: string; name: string | null } | null; pins: Pin[]; /** how many are put up so far */ most: number; /** the button that adds one */ add: ReactNode; /** how tall the space for the page is, and how much of its foot the floating bar covers */ box: number; clear: number; here: LonLat | null; width: number; all: Lead[]; onOpen: (p: Pin) => void }) {
+  const t = useTheme(), pw = picW(w, false), first = useFirstScreen(clear + 46, pw * 0.9, box), h = Math.min(first.h, Math.round(pw * 1.2));
   const m = (p: { lonlat: LonLat }) => (here ? haversine(here, p.lonlat) : null), mins = (p: Pin) => minutes(m(p.place), p.place.lonlat) ?? 9e9;
   const list = useMemo(() => [...pins].sort((a, b) => mins(a) - mins(b) || (m(a.place) ?? 0) - (m(b.place) ?? 0)), [pins, here]);
   const ideas = useMemo(() => {
@@ -39,28 +41,48 @@ export function LookPins({ pins, most, here, width: w, all, onOpen, add, box, cl
         end={<Pressable onPress={() => quickPin(x.pin).then(() => toast('Saved to My Pins')).catch(() => toast('That didn’t save. Try again.'))} accessibilityRole="button" accessibilityLabel={`Save ${x.name}`} style={{ width: 48, height: 48, alignItems: 'center', justifyContent: 'center' }}><Ionicons name="pin-outline" size={27} color={t.text} /></Pressable>} />)}
     </View>
   ) : null;
-  // nothing saved: the sky page Journeys has too (PosterTops), with the way to a first pin on it, and some ideas under it
-  if (!pins.length) return (
-    <View style={{ paddingBottom: 20 }}>
-      <RoadsTop lines={NONE} title="Where do you want to go?" line="Pin it, and your road starts here." right={add}>
-        <View style={{ gap: 10 }}><Button title="Find places" icon="compass" kind="cta" size="xl" onPress={() => router.dismissTo('/(tabs)/discoveries')} /><Button title="Paste a link" icon="link" kind="secondary" onPress={() => router.push('/add-link')} /></View>
-      </RoadsTop>
-      {more}
-    </View>
-  );
+  if (!pins.length) return <View style={{ paddingBottom: 20 }}><Sky w={w} add={add} /><View style={{ paddingHorizontal: 16, paddingTop: 16, gap: 10 }}><Button title="Find places" icon="compass" kind="cta" size="lg" onPress={() => router.dismissTo('/(tabs)/discoveries')} /><Button title="Paste a link" icon="link" kind="secondary" onPress={() => router.push('/add-link')} /></View>{more}</View>;
   const up = list.slice(0, most);
   return (
     <View style={{ paddingBottom: 20 }}>
       {up.map((p, i) => (
-        <RoadStop key={p.id} w={w} last={i === list.length - 1} onLayout={i ? undefined : first.measure('first', h)} sign={here ? signFor(m(p.place), false, p.place.lonlat) : null}
-          picture={<Pressable onPress={() => onOpen(p)} accessibilityRole="button" accessibilityLabel={`${pinLabel(p)}. Opens it`} style={{ width: pw, height: h, borderRadius: 14, overflow: 'hidden', marginBottom: 10 }}>{pic(p)}</Pressable>}>
-          <View style={{ gap: 2 }}><T variant="display" cap={1.4} style={{ fontSize: 25, lineHeight: 29 }}>{pinLabel(p)}</T>{why(p) ? <T cap={1.7} style={{ fontSize: 17.5, lineHeight: 24 }}>{why(p)}</T> : null}</View>
-          <Pressable onPress={() => directionsTo(pinAsPlace(p))} accessibilityRole="button" accessibilityLabel={`Take me there: ${pinLabel(p)}`} accessibilityHint="Directions in your maps app" style={({ pressed }) => [{ minHeight: 52, borderRadius: 14, paddingHorizontal: 16, backgroundColor: t.primary, flexDirection: 'row', gap: 11, alignItems: 'center' }, pressed && { opacity: 0.8 }]}>
-            <Ionicons name="navigate" size={21} color={t.primaryText} /><T cap={1.6} color={t.primaryText} style={{ fontSize: 16.5, lineHeight: 20, fontWeight: '800' }}>Take me there</T>
-          </Pressable>
+        <RoadStop key={p.id} w={w} road={false} onLayout={i ? undefined : first.measure('first', h)}
+          picture={<Pressable onPress={() => onOpen(p)} accessibilityRole="button" accessibilityLabel={`${pinLabel(p)}. Opens it`} style={{ width: pw, height: h, borderRadius: 14, overflow: 'hidden' }}>{pic(p)}</Pressable>}>
+          <View style={{ gap: 2 }}>
+            <T variant="display" cap={1.4} style={{ fontSize: 25, lineHeight: 29 }}>{pinLabel(p)}</T>
+            {why(p) ? <T cap={1.7} style={{ fontSize: 17.5, lineHeight: 24 }}>{why(p)}</T> : null}
+            {here ? <T cap={1.6} color={t.muted} style={{ fontSize: 16, lineHeight: 22 }}>{signFor(m(p.place), false, p.place.lonlat)}</T> : null}
+            <Taken pin={p} />
+          </View>
+          <TakeMe name={pinLabel(p)} m={m(p.place)} at={p.place.lonlat} go={() => directionsTo(pinAsPlace(p))} />
         </RoadStop>
       ))}
-      {up.length === list.length ? more : null}
+      {up.length === list.length ? <>
+        {plan ? <View style={{ paddingHorizontal: 16, paddingTop: 6, paddingBottom: 16, gap: 10 }}><T variant="display" cap={1.4}>{pins.length > 1 ? 'Ready to go?' : 'Make it a day out'}</T><Button title={plan.name ? `Make a day of ${plan.name}` : pins.length > 1 ? 'Make a day of these' : 'Plan a day around it'} icon="calendar-outline" kind="secondary" size="lg" onPress={() => router.push({ pathname: '/pins/plan', params: { id: plan.id } })} /></View> : null}
+        {more}
+      </> : null}
     </View>
+  );
+}
+
+/** Who took the picture, or whose map it is, under every one. The licence is on the place's own page of photos. */
+function Taken({ pin }: { pin: Pin }) {
+  const t = useTheme(), place = pinAsPlace(pin), known = usePinPhoto(pin), own = known ? null : leadPhoto(place), g = known ?? own;
+  if (!g) return <MapBy p={{ soft: t.muted } as Paper} />;
+  const c = shortCredit(g.short, g.credit);
+  return <Pressable disabled={!c.more} onPress={() => router.push({ pathname: '/place-photos', params: { p: JSON.stringify(place) } })} accessibilityRole={c.more ? 'button' : 'text'} accessibilityLabel={c.more ? `${g.credit}. Photo details` : g.credit} hitSlop={{ top: 14, bottom: 14 }} style={{ alignSelf: 'flex-start' }}><T cap={1.6} color={t.muted} style={{ fontSize: 12.5, lineHeight: 17 }}>{c.more ? c.text.replace('© ', 'Photo: ') : c.text}</T></Pressable>;
+}
+/** Nothing pinned yet: the big sky the other first pages have, down to a horizon, and the page starts right under it. */
+function Sky({ w, add }: { w: number; add: ReactNode }) {
+  const c = usePage().scene, top = useSafeAreaInsets().top, size = w < 350 ? 40 : 52, sun = Math.round(Math.min(34, w * 0.085));
+  useStatusBar(c.id === 'gulf' ? 'dark' : 'light');
+  return (
+    <LinearGradient colors={[c.sky[0], c.sky[1], c.sky[2]]} style={{ width: w, paddingTop: top + 18, paddingLeft: 20, paddingRight: 16, overflow: 'hidden' }}>
+      <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 12 }}>
+        <T cap={1.15} color={c.skyText} header style={{ ...BIG, flex: 1, fontSize: size, lineHeight: size, letterSpacing: -1.6 }}>Where do you want to go?</T>{add}
+      </View>
+      <T cap={1.35} color={c.skyText} style={{ fontSize: 17, lineHeight: 23, fontWeight: '700', marginTop: 4, marginRight: 90 }}>Pin it, and it’s waiting here for you.</T>
+      <View style={{ height: sun, marginTop: 6 }}><View style={{ position: 'absolute', right: w * 0.1, top: 0, width: sun * 2, height: sun * 2, borderRadius: sun, backgroundColor: '#FFFFFF' }} /></View>
+    </LinearGradient>
   );
 }

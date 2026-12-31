@@ -1,49 +1,66 @@
-import { Ionicons } from '@expo/vector-icons';
 import React, { ReactNode, useRef, useState } from 'react';
-import { LayoutChangeEvent, Pressable, ScrollView, View } from 'react-native';
+import { Animated, LayoutChangeEvent, Pressable, ScrollView, View } from 'react-native';
 import type { GalleryPhoto } from '../../services/placeGallery';
 import type { Lead } from '../../services/leads';
 import { useTheme } from '../../theme';
 import { placeOf } from '../FeedCard';
 import { FeedPhoto } from '../FeedPhoto';
 import { T } from '../ui';
-import { BigMap } from './parts';
+import { BigMap, TinyMap } from './parts';
 
-/** Everything on the road has this same left edge. The road itself is the slim line in the margin, always in the same place. */
-const EDGE = 38, RIGHT = 14, ROAD_X = 19;
+/** Everything on the road has this same left edge, and pictures run on to the right edge of the screen. The road is in the margin, always in the same place. */
+const EDGE = 28, RIGHT = 16, ROAD_X = 14, WIDE = 12, PLAIN = 16;
 /** How wide a picture is on a page this wide. */
-export const picW = (w: number) => w - EDGE - RIGHT;
+export const picW = (w: number, road = true) => (road ? w - EDGE : w - PLAIN * 2);
 
-/** The road: one quiet line down the margin, without a break from the first stop to the last. */
-function Road({ last }: { last?: boolean }) {
+/**
+ * The road itself, lying still behind the page while its centre line goes by with the posts. It fills in behind you as you scroll,
+ * down to the middle of the screen, which is where you are up to.
+ */
+export function RoadBed({ y, h, top, end, still }: { /** less movement asked for: the road is simply all there */ still?: boolean; y: Animated.Value; /** how tall the page is */ h: number; /** where the first stop begins */ top: number; /** how far the page scrolls */ end: number }) {
+  const t = useTheme(), mid = Math.round(h * 0.5), start = Math.min(mid - 1, top + 28), a = mid - start, far = Math.max(end, a + 2), b = Math.max(a + 1, far - h * 0.4);
+  const at = y.interpolate({ inputRange: [0, a, b, far], outputRange: [start, mid, mid, Math.round(h * 0.86)], extrapolate: 'clamp' });
+  return (
+    <View pointerEvents="none" importantForAccessibility="no-hide-descendants" accessibilityElementsHidden style={{ position: 'absolute', left: ROAD_X - 10, top: 0, bottom: 0, width: 20, overflow: 'hidden' }}>
+      <View style={{ position: 'absolute', left: 10 - WIDE / 2, top: 0, bottom: 0, width: WIDE, backgroundColor: t.dark ? '#3B4A46' : '#E2D0AC' }} />
+      <Animated.View style={{ position: 'absolute', left: 0, top: -h, width: 20, height: h, transform: [{ translateY: still ? h : at }] }}>
+        <View style={{ position: 'absolute', left: 10 - WIDE / 2, top: 0, bottom: 0, width: WIDE, borderBottomLeftRadius: WIDE / 2, borderBottomRightRadius: WIDE / 2, backgroundColor: t.cta }} />
+      </Animated.View>
+    </View>
+  );
+}
+/** The line down the middle of the road. */
+function Centre({ last }: { last?: boolean }) {
   const t = useTheme();
   return (
-    <View pointerEvents="none" importantForAccessibility="no-hide-descendants" accessibilityElementsHidden style={{ position: 'absolute', left: ROAD_X - 4, top: 0, bottom: last ? 34 : 0, width: 8, borderBottomLeftRadius: last ? 4 : 0, borderBottomRightRadius: last ? 4 : 0, backgroundColor: t.dark ? '#46534F' : '#CDBFA6', alignItems: 'center', overflow: 'hidden' }}>
-      <View style={{ width: 0, flex: 1, borderLeftWidth: 1.5, borderStyle: 'dashed', borderColor: t.dark ? '#A9B5B0' : '#FFFBF0' }} />
+    <View pointerEvents="none" importantForAccessibility="no-hide-descendants" accessibilityElementsHidden style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: EDGE - 4 }}>
+      <View style={{ position: 'absolute', left: ROAD_X - 1, top: 0, bottom: 0, width: 0, borderLeftWidth: 2, borderStyle: 'dashed', borderColor: '#FFFBF0' }} />
+      {last ? <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: 34, backgroundColor: t.bg }} /> : null}
     </View>
   );
 }
 /** How far from you, on a small sign that stands on the road. */
-function OnRoad({ children }: { children: string }) {
+function OnRoad({ children, end }: { children: string; end?: ReactNode }) {
   const t = useTheme();
   return (
-    <View style={{ flexDirection: 'row', paddingLeft: ROAD_X - 14.5, paddingRight: RIGHT, paddingBottom: 10 }}>
-      <View style={{ flexShrink: 1, flexDirection: 'row', alignItems: 'center', gap: 7, minHeight: 32, borderRadius: 16, borderWidth: 1.5, borderColor: t.dark ? '#46534F' : '#CDBFA6', backgroundColor: t.card, paddingLeft: 9, paddingRight: 13, paddingVertical: 4 }}>
-        <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: t.primary }} />
+    <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, paddingLeft: 5, paddingRight: RIGHT, paddingBottom: 9 }}>
+      <View style={{ flexShrink: 1, flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 32, borderRadius: 16, borderWidth: 2, borderColor: t.cta, backgroundColor: t.card, paddingLeft: 5, paddingRight: 13, paddingVertical: 3 }}>
+        <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: t.cta }} />
         <T cap={1.5} header style={{ flexShrink: 1, fontSize: 16, lineHeight: 21, fontWeight: '800' }}>{children}</T>
       </View>
+      {end}
     </View>
   );
 }
 
 /** One stop: the sign, a picture, then the words, always in this order and always in the same place. */
-export function RoadStop({ sign, picture, children, w, last, onLayout }: { sign?: string | null; picture?: ReactNode; children: ReactNode; w: number; /** the road ends here */ last?: boolean; onLayout?: (e: LayoutChangeEvent) => void }) {
+export function RoadStop({ sign, end, picture, wide, children, w, last, road = true, onLayout }: { sign?: string | null; /** on the same line as the sign, at the right */ end?: ReactNode; picture?: ReactNode; /** now and then a picture runs the whole width of the screen */ wide?: boolean; children: ReactNode; w: number; /** the road ends here */ last?: boolean; /** the road is only in the Feed: elsewhere the same layout stands on its own */ road?: boolean; onLayout?: (e: LayoutChangeEvent) => void }) {
   return (
-    <View onLayout={onLayout} style={{ width: w, paddingTop: 12 }}>
-      <Road last={last} />
-      {sign ? <OnRoad>{sign}</OnRoad> : null}
-      {picture ? <View style={{ marginLeft: EDGE }}>{picture}</View> : null}
-      <View style={{ paddingLeft: EDGE, paddingRight: RIGHT, paddingBottom: 30, gap: 8 }}>{children}</View>
+    <View onLayout={onLayout} style={{ width: w, paddingTop: 10 }}>
+      {road ? <Centre last={last} /> : null}
+      {sign ? <OnRoad end={end}>{sign}</OnRoad> : null}
+      {picture ? <View style={{ marginLeft: wide ? 0 : road ? EDGE : PLAIN }}>{picture}</View> : null}
+      <View style={{ paddingLeft: road ? EDGE : PLAIN, paddingRight: road ? RIGHT : PLAIN, paddingTop: picture ? 10 : 0, paddingBottom: 14, gap: 8 }}>{children}</View>
     </View>
   );
 }
@@ -60,7 +77,7 @@ export function Pictures({ s, v, w, h, still, onOpen }: { s: Lead; v: Showing; w
   v.jump.current = (to) => { v.setUsed(true); ref.current?.scrollTo({ x: to * w, animated: !still && Math.abs(to - at) < 2 }); v.setAt(to); };
   return (
     <View style={{ width: w }}>
-      <View style={{ borderRadius: 14, overflow: 'hidden', backgroundColor: t.cardAlt }}>
+      <View style={{ borderTopLeftRadius: 14, borderBottomLeftRadius: 14, overflow: 'hidden', backgroundColor: t.cardAlt }}>
         <ScrollView ref={ref} horizontal pagingEnabled nestedScrollEnabled showsHorizontalScrollIndicator={false} scrollEnabled={n > 1} style={{ width: w, height: h }} onScrollBeginDrag={() => v.setUsed(true)}
           onMomentumScrollEnd={(e) => v.setAt(Math.max(0, Math.min(n - 1, Math.round(e.nativeEvent.contentOffset.x / w))))}>
           {photos.map((g, i) => (
@@ -71,17 +88,20 @@ export function Pictures({ s, v, w, h, still, onOpen }: { s: Lead; v: Showing; w
           {v.has ? <View style={{ width: w, height: h }}>{used && at >= photos.length - 1 ? <BigMap s={s} w={w} h={h} /> : null}</View> : null}
         </ScrollView>
       </View>
-      {/* the same space with or without dots, so the name is always in the same place */}
-      <View importantForAccessibility="no-hide-descendants" accessibilityElementsHidden style={{ height: 22, flexDirection: 'row', gap: 6, alignItems: 'center', justifyContent: 'center' }}>{photos.length > 1 ? Array.from({ length: n }, (_, i) => <View key={i} style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: i === at ? t.text : t.border }} />) : null}</View>
     </View>
   );
 }
-/** Straight to the map, and back to the photo. */
-export function MapWord({ s, v }: { s: Lead; v: Showing }) {
+/** How many photos there are to swipe through, beside the sign so nothing lies on the photo. */
+export function Dots({ v }: { v: Showing }) {
+  const t = useTheme(), n = v.photos.length + (v.has ? 1 : 0); if (v.photos.length < 2) return null;
+  return <View importantForAccessibility="no-hide-descendants" accessibilityElementsHidden style={{ flexDirection: 'row', gap: 6 }}>{Array.from({ length: n }, (_, i) => <View key={i} style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: i === v.at ? t.text : t.border }} />)}</View>;
+}
+/** The other side of the post, small, beside its name: the map while the photo is up, and the photo while the map is. */
+export function OtherSide({ s, v, size = 80 }: { s: Lead; v: Showing; size?: number }) {
   const t = useTheme(); if (!v.has) return null;
   return (
-    <Pressable onPress={() => v.jump.current(v.map ? 0 : v.photos.length)} accessibilityRole="button" accessibilityLabel={v.map ? `Back to the photo of ${s.name}` : `Show ${s.name} on a map`} hitSlop={{ top: 8, bottom: 6, left: 14, right: 12 }} style={({ pressed }) => [{ flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 34 }, pressed && { opacity: 0.6 }]}>
-      <Ionicons name={v.map ? 'image-outline' : 'map-outline'} size={20} color={t.text} /><T cap={1.5} style={{ fontSize: 16, lineHeight: 20, fontWeight: '800' }}>{v.map ? 'Photo' : 'Map'}</T>
+    <Pressable onPress={() => v.jump.current(v.map ? 0 : v.photos.length)} accessibilityRole="button" accessibilityLabel={v.map ? `Back to the photo of ${s.name}` : s.road ? `Show the road to ${s.name} on a map` : `Show ${s.name} on a map`} style={({ pressed }) => [{ alignSelf: 'flex-start', borderRadius: 14, borderWidth: 2, borderColor: t.border, overflow: 'hidden', transform: [{ scale: pressed ? 0.95 : 1 }] }]}>
+      {v.map ? <FeedPhoto photo={v.photos[0]} name={s.name} width={size} height={size} /> : <TinyMap s={s} size={size} />}
     </Pressable>
   );
 }

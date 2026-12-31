@@ -204,14 +204,17 @@ function Feed() {
   const title = focusId ? 'Saved post' : pick ? pick.name : view === 'saved' ? 'Saved' : view === 'mine' ? 'My posts' : scope.kind === 'all' ? 'Feed' : scope.kind === 'nearby' ? 'Near you' : crumbs[crumbs.length - 1];
   const narrow = !!focusId || !!pick || view !== 'feed' || scope.kind !== 'all';
   const all = () => { setFocusId(null); setPick(null); setView('feed'); setFeedScope({ kind: 'all' }); if (only) router.setParams({ post: undefined } as any); };
-  const bar = (top?: () => void) => (
-    <TopBar title={title} sub={title === 'Near you' && scope.kind === 'nearby' ? `Within ${scope.km} km` : undefined} onTitle={top}>
+  const under = title === 'Near you' && scope.kind === 'nearby' ? `Within ${scope.km} km` : undefined, icons = (
+    <>
       {narrow ? <BarIcon icon="close" label="Show everything" onPress={all} /> : null}
       <BarIcon icon="add-circle-outline" label="Post a place you went" onPress={() => router.push('/post-new')} />
       <BarIcon icon="search" label="Explore places" onPress={() => setExploring(true)} />
       <BarIcon icon="options-outline" label="What to show" on={view === 'feed' && scope.kind !== 'all'} onPress={() => setChoosing(true)} />
-    </TopBar>
+    </>
   );
+  const bar = (top?: () => void) => <TopBar title={title} sub={under} onTitle={top}>{icons}</TopBar>;
+  // the same big title as the other tabs, going up with the page
+  const big = <ScreenHeader plain title={title} subtitle={under} right={<View style={{ flexDirection: 'row', marginRight: -12 }}>{icons}</View>} />;
 
   if (mod) return <Review s={s} header={<View style={{ gap: 12 }}><ScreenHeader title="Review" seed={7} right={<Button title="Test tools" size="sm" kind="secondary" onPress={() => setChoosing(true)} />} />
     <Button title="Pick the Photo of the week" icon="star-outline" kind="secondary" style={{ marginHorizontal: 16 }} onPress={() => router.push('/spotlight-admin')} /></View>} sheet={sheet} width={width} clear={clear} />;
@@ -227,9 +230,9 @@ function Feed() {
     </Sheet>
   ) : null;
   if (feel !== 'print' && !exploring && view === 'feed' && !narrow && (!best || best.length)) {
-    if (!best) return <View style={{ flex: 1, backgroundColor: t.bg }}>{bar()}</View>;
+    if (!best) return <View style={{ flex: 1, backgroundColor: t.bg }}>{big}</View>;
     const lead = one ? best.find((x) => x.key === one.key) : null;
-    return <><RoadFeed all={best} map={myRoads} on={on} still={still} bar={bar()} onMove={() => { moved.current = true; }} />{lead ? <OpenLead key={lead.key} s={lead} all={best} on={on} still={still} note={note} onClose={() => setOne(null)} onOpen={setOne} /> : note}{quiet}{sheet}</>;
+    return <><RoadFeed here={base?.at ?? null} all={best} map={myRoads} on={on} still={still} bar={big} onMove={() => { moved.current = true; }} />{lead ? <OpenLead key={lead.key} s={lead} all={best} on={on} still={still} note={note} onClose={() => setOne(null)} onOpen={setOne} /> : note}{quiet}{sheet}</>;
   }
   if (exploring) return <>{quiet}<ExploreGrid all={wall} find={find} on={on} still={still} note={opened ? null : note} onClose={() => setExploring(false)} />{popup}</>;
   if (view !== 'mine' && order.length) {
