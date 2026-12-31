@@ -28,6 +28,7 @@ else
   adb shell am start -W -n app.roadlesstravelled/.MainActivity > /dev/null; sleep 30 # long enough that anything that goes over kept photos (off, src/services/photoMend.ts) would have
   adb shell rm -rf $RLT_FILES/cache/postcards
   for lead in photo map; do
+    adb shell am force-stop app.roadlesstravelled; sleep 1; adb shell am start -W -n app.roadlesstravelled/.MainActivity > /dev/null; sleep 12 # a page already open keeps the side it has
     open_link "postcard?journey=$PJ\\&lead=$lead" 14; appshot "99-postcard-$lead" 1
     tap "^Send the postcard"; sleep 12; appshot "99-postcard-$lead-share-sheet" 1 away
     adb pull $RLT_FILES/cache/postcards/lets-go.jpg "$PCD/$lead.jpg" > /dev/null 2>&1 || adb pull $RLT_FILES/cache/postcards/lets-go.png "$PCD/$lead.png" > /dev/null 2>&1

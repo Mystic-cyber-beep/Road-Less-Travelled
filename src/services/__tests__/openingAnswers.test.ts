@@ -48,7 +48,7 @@ test('a large road answer: each step says its size and how long it held the app,
   expect(of('roads-read')[0].n).toBeGreaterThan(5);
   expect(of('roads-made')[0]).toMatchObject({ roads: 3000, n: 30 });
   expect(of('roads-stored')[0]).toMatchObject({ squares: 1, kb: expect.any(Number), text: expect.any(Number), hand: expect.any(Number) });
-  expect(said.filter((l) => /roads-/.test(l)).join(' ')).not.toMatch(/Secret|138\.|34\.|2775|697/);
+  expect(said.filter((l) => /roads-/.test(l)).join(' ').replace(/"at":"[^"]*"/g, '')).not.toMatch(/Secret|138\.|34\.|2775|697/); // the seconds it was said at can be 34 too
 });
 test('and nothing at all in a real build', async () => {
   await fetchRoads(false);

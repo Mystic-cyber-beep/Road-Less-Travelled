@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # The live-sharing walkthrough: the same steps on an Android emulator or an iPhone simulator, against
 # the throwaway server. A commit message with [android only] [finish] runs only the replay and the Finish and Save check.
-# [new look] is the run for a version of the six everyday pages, and has to pass before that version goes on a real phone.
+# [new look] is the run for a version of the six everyday pages, and has to pass before that version goes on a real phone. All of it is run again whenever that version changes.
 # run.sh android <app.apk> <out>    |    run.sh ios <App.app> <out> <simulator id>
 set -u
 OS="$1"; APP="$(cd "$(dirname "$2")" && pwd)/$(basename "$2")"; OUT="$(mkdir -p "$3" && cd "$3" && pwd)"; SIM="${4:-}"
@@ -126,7 +126,7 @@ for f in "$HERE"/flows/[0-9]*.yaml; do
   # what the phone's own logs say about it, and the signal back on whatever happened
   if [ "$n" = 22-directions ]; then bash "$HERE/directions.sh" signal-on "$OS" "$OUT" "$SIM"; bash "$HERE/directions.sh" check "$OS" "$OUT" "$SIM" "$R" | tee -a "$OUT/results.txt"; [ "${PIPESTATUS[0]}" = 0 ] || BAD=1; fi
   # every part starts from the same place, whatever the one before it did
-  curl -s "http://127.0.0.1:8788/reception?on=1" > /dev/null
+  curl -s "http://127.0.0.1:8788/reception?on=1" > /dev/null; curl -s "http://127.0.0.1:8788/sway?on=0" > /dev/null
   if [ "$n" = 25-finish-busy ]; then
     { grep -hoE 'Answers \([^)]*\) .*' "$n.txt" || grep -rhoE 'Answers \([^)]*\) .*' "$OUT/debug/$n"; } 2>/dev/null | sort -u | sed 's/^/  /' | tee -a "$OUT/results.txt"
     for d in signal-on gps-on; do bash "$HERE/directions.sh" $d "$OS" "$OUT" "$SIM"; done; curl -s "http://127.0.0.1:8788/positions?on=1" > /dev/null

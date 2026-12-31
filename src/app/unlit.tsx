@@ -16,7 +16,7 @@ import { getHere } from '../services/exploreActions';
 import { openDirections } from '../services/navigation';
 import { useReduceMotion } from '../services/reduceMotion';
 import { askToShowRecording, startJourney, willAskToShow } from '../services/tracking';
-import { keepForTomorrow, keptForTomorrow, notToday, showAgain, Unlit, useUnlit, watched } from '../services/unlit';
+import { keepForTomorrow, keptForTomorrow, notToday, showAgain, stillFinding, Unlit, useUnlit, watched } from '../services/unlit';
 import { trace } from '../services/trace';
 import { useApp } from '../state/store';
 
@@ -39,7 +39,7 @@ export default function UnlitRoad() {
   useEffect(() => { const s = AppState.addEventListener('change', (x) => setAwake(x === 'active')); return () => s.remove(); }, []);
   const seen = front && awake;
   // walkthroughs only: what the page had to show at each moment, from the first
-  const says = !today || (today.state === 'nothing' && !looked) ? 'finding' : `${today.state}${today.state === 'dark' && today.wait ? ` ${today.wait}` : ''}${lit ? ` ${show ?? ''}` : ''}`.trim();
+  const finding = stillFinding(today, looked, here), says = !today || finding ? 'finding' : `${today.state}${today.state === 'dark' && today.wait ? ` ${today.wait}` : ''}${lit ? ` ${show ?? ''}` : ''}`.trim();
   useEffect(() => { if (seen) trace('unlit-page', { says }); }, [says, seen]);
   useEffect(() => { if (lit && !began.current && !locked && seen) { began.current = true; setShow(lit.fresh ? 'now' : 'day'); } }, [lit, locked, seen]);
   const done = () => { setShow('day'); if (lit) watched(lit).catch(() => {}); Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {}); AccessibilityInfo.announceForAccessibility(`${lit?.pick.name} is lit.`); };
@@ -56,7 +56,7 @@ export default function UnlitRoad() {
     </View>
   );
   if (locked) return quiet('Eyes on the road.', 'This will be here when you’ve parked.');
-  if (!today || (today.state === 'nothing' && today.why === 'where' && (!looked || !!here))) return quiet('Finding a dark road…', 'One near you that isn’t on your map yet.', <ActivityIndicator color={NIGHT.gold} style={{ alignSelf: 'flex-start' }} />);
+  if (!today || finding) return quiet('Finding a dark road…', 'One near you that isn’t on your map yet.', <ActivityIndicator color={NIGHT.gold} style={{ alignSelf: 'flex-start' }} />);
   if (today.state === 'no') return quiet(kept ? 'See you tomorrow.' : 'No worries.', kept && today.pick ? `${today.pick.name} will be waiting in daylight.` : 'There’ll be another road tomorrow.',
     today.pick ? <View style={{ alignSelf: 'flex-start', marginLeft: -10 }}><Quiet title="Show me today’s again" ink={NIGHT.ink} onPress={() => { showAgain().catch(() => {}); }} /></View> : null);
   if (today.state === 'nothing') return today.why === 'where' ? quiet('Where are you?', 'To pick a dark road near you, we need to know roughly where you are. It’s worked out on this phone.', <Gold title="Use where I am" onPress={() => find(true)} />)

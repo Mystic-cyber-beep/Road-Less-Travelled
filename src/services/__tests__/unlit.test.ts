@@ -5,7 +5,7 @@ import { Pick } from '../../core/unlit';
 import { getDb, kvGet, kvSet, wipePersonalData } from '../../data/db';
 import { store } from '../../state/store';
 import { resetRoadMemory } from '../roadData';
-import { Unlit, keepForTomorrow, notToday, showAgain, unlitToday, watched } from '../unlit';
+import { Unlit, keepForTomorrow, notToday, showAgain, stillFinding, unlitToday, watched } from '../unlit';
 
 jest.setTimeout(60_000);
 const g = globalThis as any, S = 150, N = 12, here = m(20, 30), DAY = 86_400_000;
@@ -135,4 +135,11 @@ test('a long way from where it was picked, there is one for the new place', asyn
 });
 test('it goes with the person’s data', async () => {
   dark(await unlitToday(here, { now: NOON })); await wipePersonalData(); expect(await kvGet('unlit', null)).toBeNull();
+});
+test('until it knows where they are and has looked there, the page is finding one, never "nothing"', () => {
+  const where: Unlit = { state: 'nothing', why: 'where' };
+  expect(stillFinding(null, false, null)).toBe(true); expect(stillFinding(where, false, null)).toBe(true);
+  expect(stillFinding(where, true, here)).toBe(true); // found them, and the road for there is still being picked
+  expect(stillFinding(where, true, null)).toBe(false); // nobody knows: it asks
+  expect(stillFinding({ state: 'nothing', why: 'none' }, true, here)).toBe(false); expect(stillFinding({ state: 'nothing', why: 'roads' }, true, here)).toBe(false);
 });
