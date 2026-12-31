@@ -8,8 +8,7 @@ import { usePlaceMap } from '../../services/placeMaps';
 import { CREDIT, radius, useTheme } from '../../theme';
 import { usePage } from '../PosterPage';
 import { T } from '../ui';
-import { PlacePin } from './PostcardMap';
-import { Words, keepSign, srcOf } from './parts';
+import { PlacePin, Words, keepSign, srcOf } from './parts';
 
 export const openSpot = (s: Spot) => { if (!s.place) return; openedFrom(s); router.push({ pathname: '/somewhere', params: { p: placeParam(s.place) } }); };
 

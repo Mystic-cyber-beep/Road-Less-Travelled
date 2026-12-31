@@ -20,7 +20,7 @@ import { getHere } from '../services/exploreActions';
 import { openDirections } from '../services/navigation';
 import { showPlaceOnMap } from '../services/placeActions';
 import { heroOf, usePlaceGallery } from '../services/placeGallery';
-import { fmtKm } from '../theme';
+import { fmtKm, radius } from '../theme';
 
 /**
  * Scenic drives: Road Less Travelled picks, roads worth driving for their own sake, from official
@@ -109,7 +109,7 @@ function Drive({ d, section }: { d: ScenicDrive; section: boolean }) {
       <View style={{ marginTop: 10 }}><ClosedNote place={place} /></View>
       <Button testID="drive-go" title="Take me there" icon="navigate" kind="cta" size="lg" style={{ marginTop: 14 }} onPress={() => openDirections(leg.to, { waypoints: [leg.from, ...leg.via], names: ['The start of the drive'] })} />
       <T style={{ marginTop: 16, marginBottom: 14 }}>{d.why}</T>
-      <PlacePhoto place={place} width={w} height={Math.round(w * 0.66)} radius={22} onlyPhoto />
+      <PlacePhoto place={place} width={w} height={Math.round(w * 0.66)} radius={radius.photo} onlyPhoto />
       <View style={{ marginTop: 14, gap: 10 }}>
         <PinButton source={{ kind: 'place', place }} kind="secondary" size="md" />
         <LetsGoButton place={place} kind="secondary" />

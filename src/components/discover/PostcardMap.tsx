@@ -3,9 +3,8 @@ import { Ionicons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
 import React, { useEffect, useRef, useState } from 'react';
 import { Pressable, View } from 'react-native';
-import Svg, { Circle, Path } from 'react-native-svg';
+import Svg, { Path } from 'react-native-svg';
 import { LonLat } from '../../core/geo';
-import { contrast } from '../../core/posterMap';
 import { centreFor } from '../../core/tripStory';
 import { CARD, CREDIT_ROOM, Spot, viewFor } from '../../services/discoverMap';
 import { useMapStyle } from '../../services/mapStyle';
@@ -14,7 +13,7 @@ import { usePage } from '../PosterPage';
 import { MapCredit } from '../Sky';
 import { useReduceMotion } from '../TripMap';
 import { T } from '../ui';
-import { srcOf } from './parts';
+import { PlacePin, edgeOf, srcOf } from './parts';
 
 export type View4 = [number, number, number, number];
 /**
@@ -57,12 +56,6 @@ export function PostcardMap({ me, start, spots, on, round, fit, held, size, foot
   );
 }
 
-/** Dark round yellow, white round red. */
-const edgeOf = (c: string) => (contrast(c, INK) >= 4.5 ? INK : PAPER_WHITE);
-/** A pin in the app's main colour with an edge, so it can be seen on sand by day and on the night map too. */
-export const PlacePin = ({ size, color }: { size: number; color: string }) => (
-  <Svg width={size} height={size} viewBox="0 0 24 24"><Path d="M12 1.6C7.9 1.6 4.6 4.8 4.6 8.8c0 5.3 7.4 13.4 7.4 13.4s7.4-8.1 7.4-13.4c0-4-3.3-7.2-7.4-7.2Z" fill={color} stroke={edgeOf(color)} strokeWidth={1.5} strokeLinejoin="round" /><Circle cx={12} cy={8.9} r={2.7} fill={edgeOf(color)} /></Svg>
-);
 /** One photo on white paper, on its point. The open one is bigger. With no photo, a plain pin. */
 function Stand({ s, on, big, lean, go, onFailed }: { s: Spot; on: boolean; /** there is height enough for the open one to be bigger */ big: boolean; lean: number; go: string; onFailed: () => void }) {
   if (!s.photo) return <View style={{ width: 48, height: 48, alignItems: 'center', justifyContent: 'flex-end' }}><PlacePin size={on ? 48 : 36} color={go} /></View>;

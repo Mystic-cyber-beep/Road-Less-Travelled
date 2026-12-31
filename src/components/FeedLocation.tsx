@@ -9,7 +9,7 @@ import { Place as Found } from '../services/geocode';
 import { radius, useTheme } from '../theme';
 import { called } from '../core/placeMatch';
 import { SearchHelp } from './SearchHelp';
-import { Input, Row, T } from './ui';
+import { Chip, Input, Row, T } from './ui';
 import { CloseWithPage, useWords } from './CloseWithPage';
 
 /** The map's results that can be a destination for the feed, each name and region once. */
@@ -80,10 +80,7 @@ export function FeedLocationPicker({ visible, scope, nodes, countries, onPick, o
               {scope.kind === 'nearby' ? (
                 <Row gap={8} style={{ paddingVertical: 8, flexWrap: 'wrap' }}>
                   {NEARBY_KM.map((km) => (
-                    <Pressable key={km} onPress={() => pick({ kind: 'nearby', km })} accessibilityRole="button" accessibilityState={{ selected: scope.km === km }}
-                      style={{ minHeight: 44, justifyContent: 'center', paddingHorizontal: 14, paddingVertical: 6, borderRadius: radius.pill, backgroundColor: scope.km === km ? t.primary : t.cardAlt }}>
-                      <T variant="small" style={{ fontWeight: '800', color: scope.km === km ? t.primaryText : t.text }}>{km} km</T>
-                    </Pressable>
+                    <Chip key={km} big label={`${km} km`} selected={scope.km === km} onPress={() => pick({ kind: 'nearby', km })} />
                   ))}
                 </Row>
               ) : null}
@@ -128,11 +125,7 @@ export function FeedSearch({ scope, crumbs, count, nodes, onChange, onBrowse }: 
     if (s.kind === 'place') rememberFeedPlace(s).then(() => recentFeedPlaces().then(setRecent)).catch(() => {});
   };
   const chip = (label: string, on: boolean, onPress: () => void, icon?: any, a11y?: string) => (
-    <Pressable key={label} onPress={onPress} accessibilityRole="button" accessibilityState={{ selected: on }} accessibilityLabel={a11y ?? label}
-      style={{ minHeight: 44, paddingHorizontal: 14, paddingVertical: 4, flexDirection: 'row', alignItems: 'center', gap: 5, borderRadius: radius.pill, backgroundColor: on ? t.primary : t.card, borderWidth: 1, borderColor: on ? t.primary : t.border }}>
-      {icon ? <Ionicons name={icon} size={14} color={on ? t.primaryText : t.muted} /> : null}
-      <T variant="small" style={{ fontWeight: '800', color: on ? t.primaryText : t.text }} numberOfLines={1}>{label}</T>
-    </Pressable>
+    <Chip key={label} big label={label} spoken={a11y} selected={on} icon={icon} onPress={onPress} />
   );
   const row = (key: string, icon: any, title: string, sub: string, onPress: () => void, count?: number) => (
     <Pressable key={key} onPress={onPress} accessibilityRole="button" accessibilityLabel={`Show posts from ${title}${sub ? `, ${sub}` : ''}`}
@@ -149,7 +142,7 @@ export function FeedSearch({ scope, crumbs, count, nodes, onChange, onBrowse }: 
   const placeKey = scope.kind === 'place' ? scopeKey(scope) : null;
   return (
     <View style={{ gap: 8 }}>
-      <View style={{ marginHorizontal: 16, flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 14, minHeight: 50, borderRadius: radius.pill, backgroundColor: t.card, borderWidth: 1.5, borderColor: typing ? t.primary : t.border }}>
+      <View style={{ marginHorizontal: 20, flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 14, minHeight: 48, borderRadius: 18, backgroundColor: t.card, borderWidth: 1.5, borderColor: typing ? t.primary : t.border }}>
         <Ionicons name="search" size={20} color={t.muted} />
         <TextInput value={q} onChangeText={setQ} placeholder="Search any place" placeholderTextColor={t.muted} autoCorrect={false} autoComplete="off" spellCheck={false} returnKeyType="search" onSubmitEditing={search.press}
           accessibilityLabel="Search any place, city or country" style={{ flex: 1, minWidth: 0, fontSize: 16, color: t.text, paddingVertical: 10 }} maxFontSizeMultiplier={1.4} />
@@ -159,22 +152,22 @@ export function FeedSearch({ scope, crumbs, count, nodes, onChange, onBrowse }: 
         ) : null}
       </View>
       {typing ? (
-        <View style={{ marginHorizontal: 16, paddingHorizontal: 10, paddingVertical: 4, borderRadius: radius.md, backgroundColor: t.card, borderWidth: 1, borderColor: t.border }}>
+        <View style={{ marginHorizontal: 20, paddingHorizontal: 10, paddingVertical: 4, borderRadius: radius.md, backgroundColor: t.card, borderWidth: 1, borderColor: t.border }}>
           <SearchHelp offline={state === 'offline'} onRetry={search.press} onSpelling={(x) => { setQ(x); search.press(); }} spellings={search.found.spellings}
             note={state === 'offline' && local.length && !found.length ? 'Can’t reach the map search. These come from posts and countries already on this phone.' : search.note && local.length && state === 'done' ? `Nothing called exactly “${q.trim()}”. Is it one of these?` : search.note} />
           {local.map((o) => row(`l:${o.key}`, o.level === 'country' ? 'flag-outline' : 'albums-outline', o.name, o.sub, () => choose(scopeFromKey(o.key)), o.count))}
           {found.filter(({ f }) => !local.some((o) => o.name === f.name && o.level === 'country' && f.level === 'country'))
-            .map(({ f, saved }) => row(`f:${f.name}|${f.sub}|${f.lonlat.join(',')}`, saved ? 'bookmark-outline' : f.level === 'country' ? 'flag-outline' : f.level === 'admin' ? 'map-outline' : 'location-outline', f.name, saved ? ['In My Pins', f.sub].filter(Boolean).join(' · ') : f.sub, () => { if (!search.justChanged()) choose(f); }))}
+            .map(({ f, saved }) => row(`f:${f.name}|${f.sub}|${f.lonlat.join(',')}`, saved ? 'pin-outline' : f.level === 'country' ? 'flag-outline' : f.level === 'admin' ? 'map-outline' : 'location-outline', f.name, saved ? ['In My Pins', f.sub].filter(Boolean).join(' · ') : f.sub, () => { if (!search.justChanged()) choose(f); }))}
           {state === 'busy' && !found.length ? <T variant="small" style={{ paddingVertical: 10 }}>Searching the map…</T> : null}
           <T variant="small" color={t.muted} style={{ paddingVertical: 6 }}>Places from OpenStreetMap. Only what you type is sent to the map search, never your location.</T>
         </View>
       ) : (
         <>
-          {scope.kind === 'all' ? null : <Row gap={6} style={{ marginHorizontal: 16 }}>
+          {scope.kind === 'all' ? null : <Row gap={6} style={{ marginHorizontal: 20 }}>
             <Ionicons name={scope.kind === 'nearby' ? 'navigate' : 'location'} size={16} color={t.primary} />
             <T variant="small" style={{ flex: 1, fontWeight: '700', color: t.text }} numberOfLines={2}>{crumbs.join(' › ')} · {count === 1 ? '1 post' : `${count} posts`}</T>
           </Row>}
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginHorizontal: 16 }}>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginHorizontal: 20 }}>
             {chip('Everywhere', scope.kind === 'all', () => onChange({ kind: 'all' }), 'earth')}
             {chip('Nearby', scope.kind === 'nearby', () => onChange({ kind: 'nearby', km: scope.kind === 'nearby' ? scope.km : 50 }), 'navigate')}
             {recent.map((r) => chip(r.name, placeKey === scopeKey(r), () => choose(r), 'time-outline', `Recent: ${r.name}, ${r.sub}`))}

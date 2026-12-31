@@ -29,7 +29,7 @@ import { CardMap, CardPhoto, CardWords, MapFacts, Shape, TripCardArt, tripCardHe
 import { useReduceMotion } from './TripMap';
 import { Segmented } from './brand';
 import { NO_CHOICE, SocialChoice, SocialConsent, finished } from './SocialConsent';
-import { BigTitle, Button, T, ToggleRow } from './ui';
+import { BigTitle, Button, SquareButton, T, ToggleRow } from './ui';
 
 /** The card is laid out this wide and shown smaller, so an iPhone's picture of it is sharp (services/postcard.ts). */
 const LAID = 500;
@@ -150,8 +150,8 @@ export function PostcardMaker({ journey, feed, find, lead: first }: { journey?: 
   const says = ['Your postcard', words.name, words.figure && `${words.figure} ${words.tail}`, line, map?.way.length ? 'A map of the way you went, without where you started and finished' : null].filter(Boolean).join('. ');
   const landing = { transform: [{ translateY: drop.interpolate({ inputRange: [0, 1], outputRange: [-60, 0] }) }, { rotate: drop.interpolate({ inputRange: [0, 1], outputRange: ['-9deg', '-1.2deg'] }) }] };
   const top = (right?: ReactNode) => (
-    <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingTop: insets.top + 8, paddingHorizontal: 14, paddingBottom: 6 }}>
-      <Pressable onPress={back} accessibilityRole="button" accessibilityLabel="Back" style={{ width: 48, height: 48, borderRadius: 24, backgroundColor: t.card, alignItems: 'center', justifyContent: 'center' }}><Ionicons name="chevron-back" size={24} color={t.text} /></Pressable>{right}
+    <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingTop: insets.top + 12, paddingHorizontal: 16, paddingBottom: 6 }}>
+      <SquareButton icon="chevron-back" label="Back" onPress={back} />{right}
     </View>
   );
   const foot = (x: ReactNode) => <View style={{ paddingHorizontal: 18, paddingTop: 10, paddingBottom: Math.max(14, insets.bottom + 6), gap: 8, backgroundColor: t.bg }}>{x}</View>;
