@@ -32,6 +32,7 @@ Last updated 31 December 2026.
 - ☑️ Joining or starting a family group asks whether to share. Only a yes shares, and the answer is on the server first. People already in a group keep what they had.
 - ☑️ Nothing for sale: the shops' version doesn't name Wanderer, and the outing picture has lost that line. ⬜ Make the pictures again.
 - ☑️ Step-counting words, true with a backup or without one.
+- ☑️ Deleting an account takes every photo off our server first, or stops, says so and can be tried again. Before, a failed try could leave photos behind.
 - ☑️ The road server that doesn't allow commercial apps is out of the shops' version. That leaves **one** public server and no spare (14).
 
 ### Could still get us refused (rules read 31 December; Google's own pages couldn't be opened, only found by search)

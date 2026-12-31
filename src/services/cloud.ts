@@ -377,21 +377,40 @@ export function parseInvite(text: string): { code: string; config: CloudConfig |
 export async function deleteAccountRemote() {
   const sb = await cloud();
   if (!sb) return;
-  const { data: u } = await sb.auth.getUser();
-  if (u.user) await removeAllPhotos(sb, u.user.id);
-  const { error } = await sb.rpc('delete_my_account');
-  if (error) throw error;
+  // from this phone, not asked of the server: if an earlier try worked and only its answer was lost, the account is gone
+  const uid = await currentUserId();
+  if (!uid) throw new Error('Nothing was deleted. Sign in again first, so we know it’s your account.');
+  try {
+    await removeAllPhotos(sb, uid);
+  } catch {
+    throw new Error('Your account hasn’t been deleted. We couldn’t remove all your photos from our server, so we stopped there. Some may already be gone from your backup; nothing more was deleted, and everything on this phone is still here.\n\nCheck your connection and try again. It carries on where it stopped.');
+  }
+  const { error } = await sb.rpc('delete_my_account').then((r) => r, (e) => ({ error: e }));
+  if (error) throw new Error('We couldn’t finish deleting your account. Your photos are gone from our server; everything on this phone is still here.\n\nCheck your connection and try again. It carries on where it stopped.');
   await sb.auth.signOut().catch(() => {});
 }
 
-/** Remove every photo under photos/<uid>/<discoveryId>/ via the Storage API. */
+/** Remove every photo under photos/<uid>/ via the Storage API, or throw. Afterwards nobody could: the files belong to an account that no longer exists. */
 async function removeAllPhotos(sb: NonNullable<Awaited<ReturnType<typeof cloud>>>, uid: string) {
-  const bucket = sb.storage.from('photos');
-  const { data: folders, error } = await bucket.list(uid, { limit: 1000 });
-  if (error || !folders) return;
-  for (const f of folders) {
-    const { data: files } = await bucket.list(`${uid}/${f.name}`, { limit: 1000 });
-    const paths = (files ?? []).map((x) => `${uid}/${f.name}/${x.name}`);
-    if (paths.length) await bucket.remove(paths);
+  const bucket = sb.storage.from('photos'), PAGE = 1000;
+  const inside = async (folder: string): Promise<string[]> => {
+    const files: string[] = [];
+    for (let offset = 0; ; offset += PAGE) {
+      const { data, error } = await bucket.list(folder, { limit: PAGE, offset, sortBy: { column: 'name', order: 'asc' } });
+      if (error || !data) throw error ?? new Error('no list');
+      for (const x of data) { const path = `${folder}/${x.name}`; if (x.id === null) files.push(...(await inside(path))); else files.push(path); }
+      if (data.length < PAGE) return files;
+    }
+  };
+  // looked at again until none is left: a file the server didn't remove, or a backup that was still sending one
+  for (let before = Infinity; ;) {
+    const left = await inside(uid);
+    if (!left.length) return;
+    if (left.length >= before) throw new Error('photos left');
+    before = left.length;
+    for (let i = 0; i < left.length; i += 200) {
+      const { error } = await bucket.remove(left.slice(i, i + 200));
+      if (error) throw error;
+    }
   }
 }
