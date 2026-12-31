@@ -22,14 +22,14 @@ beforeEach(async () => {
     await db.runAsync("INSERT INTO journeys (id, user_id, started_at, ended_at, status, role, activity, distance_m, purpose, updated_at) VALUES (?, ?, ?, ?, 'complete', 'driver', 'drive', 99, 'work', 0)", x.id, store.get().me.id, x.start, x.end);
     for (const p of x.fixes) await db.runAsync('INSERT INTO points (journey_id, seg, t, lat, lon, acc, speed) VALUES (?, ?, ?, ?, ?, ?, ?)', x.id, p.seg, p.t, p.lat, p.lon, p.acc, p.speed);
   }
-  await w.changePrefs((p) => ({ ...p, tz: TZ }));
+  await w.changePrefs((p) => ({ ...p, tz: TZ, places: 'towns' }));
 });
 const shift = (a = '03T09:00', b = '03T16:00') => w.saveShift({ id: `s${++n}`, start: at(a), end: at(b), breakMs: 0 }, NOW);
 const visit = (who: string, a: string, b: string, o: object = {}) => w.saveClient({ id: who.toLowerCase(), who, start: at(a), end: at(b), ...o }, undefined, NOW);
 const sort = (all: Record<string, string[]>) => w.sortDrives(drives().filter((x) => all[x.id]).map((x) => ({ id: x.id, span: [x.start, x.end] as [number, number], mark: { sort: 'with' as const, who: all[x.id] } })));
 const get = async (key = WEEK) => (await w.review(key.split(':')[0] as 'week', key))!.report;
 /** Every page and every file of one report has these, word for word. */
-function everywhere(r: Report, has: string[], not: RegExp = /NDIS|\baward rate|\$\d|cents/i) {
+function everywhere(r: Report, has: string[], not: RegExp = /NDIS(?! claim or proof of working hours)|\baward rate|\$\d|cents/i) {
   const s = sheetOf(r, NOW), wk = r.kind === 'week' ? weekOf(r, NOW) : null, csv = csvOf(r, NOW, wk ? weekRows(r, wk) : []).replace(/"/g, '');
   const all = [plain(htmlOf(s)), pdfWords(pdfOf(s)), csv, ...(wk ? [plain(weekHtml(wk)), pdfWords(weekPdf(wk))] : [])];
   for (const text of all) { for (const x of has) expect(text).toContain(x); expect(text).not.toMatch(not); }

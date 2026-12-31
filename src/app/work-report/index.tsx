@@ -6,7 +6,7 @@ import { KeyboardScroll } from '../../components/KeyboardScroll';
 import { Foot, NoteInput, useSaid } from '../../components/WorkForms';
 import { BigRow, BigTitle, Button, Card, Chip, IconButton, IconName, Row, Section, T } from '../../components/ui';
 import { dayAt } from '../../core/tripTime';
-import { Places, ReportKind, ReportTrip, bigOf, clientLine, clientRows, shiftLine, driveRows, sharedWords, travelWord, dur, noteKey, payOf, payWords, periodTitle, shortDay, timeAt, tripFacts, tripNotes, warnings, when, whereOf, whole } from '../../core/workReport';
+import { NOT_A, Places, ReportKind, gapNotes, numbersOnly, totalRows, ReportTrip, bigOf, clientLine, clientRows, shiftLine, driveRows, sharedWords, travelWord, dur, noteKey, payOf, payWords, periodTitle, shortDay, timeAt, tripFacts, tripNotes, warnings, when, whereOf, whole } from '../../core/workReport';
 import { weekOf } from '../../core/workWeek';
 import { Figures, WeekPage } from '../../components/WorkWeek';
 import { OverlapAsk } from '../../components/WorkTrips';
@@ -131,7 +131,7 @@ export default function WorkReport() {
         ) : null}
         {week && ready ? <WeekPage week={week} onDay={(d) => go({ kind: 'day', key: `day:${d}` })} onSort={(d) => router.push({ pathname: '/work-report/drives', params: d ? { kind: 'day', period: `day:${d}` } : { kind, period: period.key } })} /> : null}
         {ready && !week ? (
-          <View style={{ marginTop: 18, gap: 12 }}><Figures items={bigOf(report)} />{payOf(report) ? <T style={{ fontWeight: '700' }}>{whole(payWords(payOf(report)!))}</T> : null}</View>
+          <View style={{ marginTop: 18, gap: 12 }}><Figures items={bigOf(report)} />{gapNotes(report).length && kind !== 'month' ? <T variant="small">{whole(`${totalRows(report).slice(-1)[0].join(', ')}. ${gapNotes(report)[0]}`)}</T> : null}{payOf(report) ? <T style={{ fontWeight: '700' }}>{whole(payWords(payOf(report)!))}</T> : null}</View>
         ) : null}
         {warn.length || noJob || noJobHours ? (
           <View style={{ marginTop: 16, padding: 14, gap: 6, borderRadius: radius.md, backgroundColor: t.cardAlt }}>
@@ -160,7 +160,7 @@ export default function WorkReport() {
               <View key={x.start} style={{ padding: 16, gap: 10, borderRadius: radius.lg, borderWidth: 2, borderColor: t.primary }}>
                 <View>
                   <T style={{ fontWeight: '700' }}>{`${kind === 'day' ? '' : `${shortDay(dayAt(x.start, tz))}, `}${timeAt(x.start, tz)} to ${timeAt(x.end, tz)}?${x.job ? ` ${x.job}` : ''}`}</T>
-                  <T variant="small">{times.length ? 'From your trips and clients.' : 'Your first trip to your last.'} Not in the report until you check it.</T>
+                  <T variant="small">{x.gap ? 'Your first start to your last finish. Your phone doesn’t know if you worked in between.' : times.length ? 'From your trips and clients.' : 'Your first trip to your last.'} Not in the report until you check it.</T>
                 </View>
                 <Button title="Check these hours" icon="time-outline" kind="secondary" onPress={() => router.push({ pathname: '/work-report/hours', params: { from: String(x.start), to: String(x.end), job: x.job ?? '' } })} />
                 {x.gap ? <Button title="It was two shifts" kind="ghost" onPress={() => router.push({ pathname: '/work-report/hours', params: { from: String(x.start), to: String(x.gap![0]), job: x.job ?? '' } })} /> : null}
@@ -178,7 +178,7 @@ export default function WorkReport() {
                   <Ionicons name="person" size={22} color={t.primary} />
                   <View style={{ flex: 1 }}>
                     <T style={{ fontWeight: '700' }}>{clientLine(x, tz).head}</T>
-                    <T variant="small">{[clientLine(x, tz).sub, limitWords(r.prefs, x.who, x.start, tz), x.there ? `${dur(x.there * 60_000)} travel there` : null, x.home ? `${dur(x.home * 60_000)} travel home` : null, x.whole ? `${dur(x.whole * 60_000)} travel` : null, x.travel && x.travel.by !== 'set' ? `travel: ${wayWords(x.travel)[0].toLowerCase()}${wayWords(x.travel).slice(1)}` : null].filter(Boolean).join(' · ')}</T>
+                    <T variant="small">{[clientLine(x, tz).sub, r.numbers && !r.prefs.noClients ? `“${r.numbers.get(x.who)}” on the report` : null, limitWords(r.prefs, x.who, x.start, tz), x.there ? `${dur(x.there * 60_000)} travel there` : null, x.home ? `${dur(x.home * 60_000)} travel home` : null, x.whole ? `${dur(x.whole * 60_000)} travel` : null, x.travel && x.travel.by !== 'set' ? `travel: ${wayWords(x.travel)[0].toLowerCase()}${wayWords(x.travel).slice(1)}` : null].filter(Boolean).join(' · ')}</T>
                     {x.planned ? (() => { const b = plannedBeside({ start: x.planned[0], end: x.planned[1] }, report.trips, tz, x.who); return <T variant="small" color={b.look ? t.accentText : undefined}>{b.words}</T>; })() : null}
                   </View>
                   <Ionicons name="chevron-forward" size={18} color={t.muted} />
@@ -195,10 +195,10 @@ export default function WorkReport() {
 
         {week ? null : <Section title="Your trips">
           <View style={{ gap: 10 }}>
-            {all.trips.length ? <T variant="small">{kind === 'shift' ? 'Work trips less than 8 hours apart are one shift until you enter hours. ' : ''}Something wrong? Tap the trip to fix it.</T> : report.unfinished || !hoursFirst ? <T>{report.unfinished ? 'It’s still being recorded. Finish the trip first.' : 'No work trips in this time.'}</T> : null}
+            {all.trips.length ? <T variant="small">{kind === 'shift' ? report.shifts.length ? '' : 'These are only trips near each other. It’s a shift once you put in your start and finish. ' : ''}Something wrong? Tap the trip to fix it.</T> : report.unfinished || !hoursFirst ? <T>{report.unfinished ? 'It’s still being recorded. Finish the trip first.' : 'No work trips in this time.'}</T> : null}
             {all.trips.flatMap((x) => {
               const parts = report.trips.filter((y) => y.id === x.id), day = kind === 'day' ? null : shortDay(dayAt(x.start, x.startTz)), cut = !!r.prefs.trips?.[x.id]?.hidden?.length;
-              return parts.length ? parts.map((y) => <TripCard key={`${y.id}${y.start}`} trip={y} how={travelWord(report, y.travel)} places={report.places} tz={tz} day={day} cut={cut} />) : [<TripCard key={x.id} trip={x} how={travelWord(report, x.travel)} out={cut && !r.prefs.trips?.[x.id]?.out ? 'All private' : 'Left out'} places={report.places} tz={tz} day={day} />];
+              return parts.length ? parts.map((y, i) => <TripCard key={`${y.id}${y.start}`} trip={{ ...y, note: i ? null : x.note }} how={travelWord(report, y.travel)} places={report.places} tz={tz} day={day} cut={cut} />) : [<TripCard key={x.id} trip={x} how={travelWord(report, x.travel)} out={cut && !r.prefs.trips?.[x.id]?.out ? 'All private' : 'Left out'} places={report.places} tz={tz} day={day} />];
             })}
             <BigRow icon="add-circle-outline" title={hoursFirst && !all.trips.length ? 'Add a trip I recorded' : 'A trip is missing'} sub={hoursFirst && !all.trips.length ? 'Only if some of it was travel' : 'Choose which of your trips were work'} onPress={mark} />
           </View>
@@ -207,12 +207,12 @@ export default function WorkReport() {
 
         <Section title="Anything to add?">
           <View style={{ gap: 14 }}>
-            <NoteInput label={`A note about this ${word}`} value={note} maxLength={600} placeholder="e.g. Forgot to start the first trip"
+            <NoteInput kept={numbersOnly(report.places)} label={`A note about this ${kind === 'shift' && !report.shifts.length ? 'time' : word}`} value={note} maxLength={600} placeholder="e.g. Forgot to start the first trip"
               onChangeText={(v) => { setNote(v); changePrefs((p) => ({ ...p, notes: { ...p.notes, [noteKey(period.key, job)]: v } })).catch(() => {}); }} />
             <BigRow icon="options-outline" title="What it shows" sub={[SHOWS[report.places], report.name || 'No name on it'].join('. ')} onPress={() => router.push('/work-report/setup')} />
           </View>
         </Section>
-        {week ? null : <T variant="small" style={{ marginTop: 12 }}>{all.trips.length ? 'A record of travel recorded by this phone. ' : 'Your own record. '}Not payroll, tax or award advice, and not proof of hours worked.</T>}
+        <T variant="small" style={{ marginTop: 12 }}>{all.trips.length ? 'A record of travel recorded by this phone. ' : 'Your own record. '}{NOT_A}</T>
       </KeyboardScroll>
       <Foot said={said}>
         {week ? (

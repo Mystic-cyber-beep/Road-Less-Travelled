@@ -10,7 +10,7 @@ async function phone(trips: Trip[]) {
   jest.resetModules(); require('expo-sqlite').__resetAll();
   db = await require('../../data/db').getDb(); w = require('../workReport');
   const { store } = require('../../state/store'); me = store.get().me.id; store.set({ purposePrefs: { work: true, ways: ['drive', 'people'] } });
-  await w.changePrefs((p) => ({ ...p, tz: TZ }));
+  await w.changePrefs((p) => ({ ...p, tz: TZ, places: 'towns' }));
   for (const x of trips) {
     await db.runAsync("INSERT INTO journeys (id, user_id, started_at, ended_at, status, role, activity, distance_m, purpose, updated_at) VALUES (?, ?, ?, ?, 'complete', ?, ?, 99, ?, 0)", x.id, me, x.start, x.end, x.role ?? 'driver', x.activity ?? 'drive', x.purpose === undefined ? 'work' : x.purpose);
     for (const p of x.fixes) await db.runAsync('INSERT INTO points (journey_id, seg, t, lat, lon, acc, speed) VALUES (?, ?, ?, ?, ?, ?, ?)', x.id, p.seg, p.t, p.lat, p.lon, p.acc, p.speed);

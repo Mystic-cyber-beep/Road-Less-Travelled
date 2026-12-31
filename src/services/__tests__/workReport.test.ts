@@ -73,7 +73,7 @@ test('courier: many stops in one recording, a paused lunch, and the rule for qui
 
 test('truck driver: over midnight and into another time zone, true to the clock at each end', async () => {
   await save(truckDriver());
-  for (const [kind, title] of [['day', 'Wednesday 6 January 2027'], ['shift', 'Shift from 9:40 pm, Wednesday 6 January 2027'], ['week', 'Week of Monday 4 January 2027']] as const) {
+  for (const [kind, title] of [['day', 'Wednesday 6 January 2027'], ['shift', 'From 9:40 pm, Wednesday 6 January 2027'], ['week', 'Week of Monday 4 January 2027']] as const) {
     const r = (await m.w.review(kind))!.report;
     expect(sheetOf(r, NOW).lines[0].replace(/(day),/, '$1')).toBe(title);
     expect(r.trips).toHaveLength(1); // whole, on the day it began
@@ -217,7 +217,7 @@ test('two jobs in a day: each has its own report, and neither gives the other aw
   await m.w.changeTrip('lee-pm-1', { job: 'Evening job' });
   const whole = (await m.w.review('day'))!;
   expect([whole.jobs, whole.job, whole.report.trips.length]).toEqual([['Evening job', 'Morning job'], null, 4]);
-  await m.w.changePrefs((p) => ({ ...p, job: 'Morning job', notes: { 'day:2027-01-12': 'about everything', 'day:2027-01-12|Morning job': 'about the morning' } }));
+  await m.w.changePrefs((p) => ({ ...p, places: 'towns', job: 'Morning job', notes: { 'day:2027-01-12': 'about everything', 'day:2027-01-12|Morning job': 'about the morning' } }));
   const am = (await m.w.review('day'))!;
   expect([am.report.trips.map((x) => x.id), mins(am.report.totals.spanMs), am.noJob]).toEqual([['lee-am-1', 'lee-am-2'], 30, 1]);
   for (const text of all(am)) { expect(text).toContain('Job: Morning job'); expect(text).toContain('about the morning'); expect(text).not.toMatch(/Evening|everything/); }
@@ -246,7 +246,7 @@ test('a trip that was part private: only the work is counted, and the copy doesn
     expect(r.report.totals.spanMs).toBe(whole.totals.spanMs - (parts[1].span[1] - parts[1].span[0]));
     expect(whole.totals.meters.driver - r.report.totals.meters.driver).toBeCloseTo(parts[1].meters, -2);
     expect(r.report.totals.meters.driver / 1000).toBeCloseTo(km(PLACE.victoriaSquare, PLACE.prospect) + km(PLACE.semaphore, PLACE.norwood) + km(PLACE.norwood, PLACE.unley), 0);
-    for (const text of all(r)) { expect(text).not.toMatch(/SECRET|private|taken out|cut/i); expect(text.match(/Left it running/g)).toHaveLength(1); }
+    for (const text of all(r)) { expect(text).not.toMatch(/SECRET|private|taken out|cut/i); expect(text.match(/Left it running/g) ?? []).toHaveLength(places === 'stops' ? 0 : 1); }
     expect(r.all.trips).toHaveLength(1); // whole, on their own screen
   }
   // all of it private is the same as leaving it out; none of it again puts everything back
@@ -271,7 +271,7 @@ test('week and month: a row for each day, and the days add up to the total', asy
 
 test('the PDF says everything the screen does, on numbered pages, and is a real PDF', async () => {
   await save([...supportWorker(), ...courier(), ...truckDriver(), ...mixedDay()]);
-  await m.w.changePrefs((p) => ({ ...p, name: 'Zoë (made up)', notes: { 'week:2027-01-04': 'First line\nsecond \\ line' } }));
+  await m.w.changePrefs((p) => ({ ...p, places: 'towns', name: 'Zoë (made up)', notes: { 'week:2027-01-04': 'First line\nsecond \\ line' } }));
   const r = (await m.w.review('week'))!, s = sheetOf(r.report, NOW), f = pdfOf(s), words = pdfWords(f).replace(/\s+/g, ' ');
   expect(f).toMatch(/^%PDF-1\.4\n/);
   expect(/^[\x09\x0a\x20-\x7e]*$/.test(f)).toBe(true); // plain letters only, so saving it as text can't damage it
@@ -323,7 +323,7 @@ test('sharing: exactly what was checked, one file at a time, and not if a trip h
 
 test('what people type can’t become code or a formula', async () => {
   await save(supportWorker().slice(0, 1));
-  await m.w.changePrefs((p) => ({ ...p, name: '=HYPERLINK("http://x")', notes: { 'day:2027-01-04': '<script>alert(1)</script>\nline two, "quoted"' } }));
+  await m.w.changePrefs((p) => ({ ...p, places: 'towns', name: '=HYPERLINK("http://x")', notes: { 'day:2027-01-04': '<script>alert(1)</script>\nline two, "quoted"' } }));
   await m.w.changeTrip('robin-1', { note: '+61 minutes' });
   const r = (await m.w.review('day'))!, page = htmlOf(sheetOf(r.report, NOW)), csv = csvOf(r.report, NOW);
   expect(page).toContain('&lt;script&gt;alert(1)&lt;/script&gt;<br>line two');
@@ -353,8 +353,8 @@ test('notes and choices are in the person’s own backup, come back, never repla
 });
 
 test('the words: a travel record, and no more than that', () => {
-  expect(ABOUT[0]).toBe('This is a record of travel recorded by this phone. It is not payroll, tax or award advice, and it is not proof of hours worked.');
+  expect(ABOUT[0]).toBe('This is a record of travel recorded by this phone. This is not a timesheet, payroll record, NDIS claim or proof of working hours. It is not tax or award advice.');
   const src = ['index', 'trip', 'check', 'mark', 'private', 'setup', 'hours', 'email', 'client', 'drives'].map((f) => fs.readFileSync(path.join(__dirname, `../../app/work-report/${f}.tsx`), 'utf8')).join();
   expect(src).not.toMatch(/employer|boss|participant|timesheet|\bowed\b|overtime/i);
-  expect(src).toContain('Not payroll, tax or award advice, and not proof of hours worked.');
+  expect(src).toContain('{NOT_A}');
 });

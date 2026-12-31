@@ -33,11 +33,12 @@ export function NameNudge({ text, where }: { text: string | null | undefined; wh
   ) : null;
 }
 
-export function NoteInput({ label, value, onChangeText, ...rest }: { label: string; value: string; onChangeText: (v: string) => void } & Pick<TextInputProps, 'placeholder' | 'maxLength'>) {
+/** `kept`: the copy they've chosen has no notes in it. */
+export function NoteInput({ label, value, onChangeText, kept, ...rest }: { kept?: boolean; label: string; value: string; onChangeText: (v: string) => void } & Pick<TextInputProps, 'placeholder' | 'maxLength'>) {
   return (
     <View style={{ gap: 8 }}>
       <Input label={label} accessibilityLabel={label} value={value} onChangeText={onChangeText} multiline style={{ minHeight: 76, textAlignVertical: 'top' }} {...rest} />
-      {nameWarning(value) ? <NameNudge text={value} /> : <T variant="small">It’s printed on the report. Leave out other people’s names, health and addresses.</T>}
+      {kept ? <T variant="small">It stays on this phone. The report you’ve chosen leaves notes out.</T> : nameWarning(value) ? <NameNudge text={value} /> : <T variant="small">It’s printed on the report. Leave out other people’s names, health and addresses.</T>}
     </View>
   );
 }

@@ -20,7 +20,7 @@ export default function Drives() {
   if (!all) return <View style={{ flex: 1, backgroundColor: t.bg }} />;
   if (!r || (!all.length && !offer.length)) return <View style={{ padding: 24 }}><T>No drives here. A walk, or a ride in somebody else’s car, isn’t sorted.</T></View>;
 
-  const names = [...new Set([...r.report.clients.map((c) => c.who), ...(r.prefs.clients ?? []).filter((c) => r.period.clients.includes(c.id)).map((c) => c.who), ...all.flatMap((d) => d.mark?.who ?? [])])].sort(), left = all.filter((d) => !d.mark), fill = left.filter((d) => fillFor(d, paid)), homes = left.some((d) => d.guess.sort === 'home' && d.guess.who);
+  const names = [...new Set([...(r.prefs.clients ?? []).filter((c) => r.period.clients.includes(c.id)).map((c) => c.who), ...all.flatMap((d) => d.mark?.who ?? [])])].sort(), left = all.filter((d) => !d.mark), fill = left.filter((d) => fillFor(d, paid)), homes = left.some((d) => d.guess.sort === 'home' && d.guess.who);
   const pays = (v: HomePaid) => { setPaid(v); changePrefs((x) => ({ ...x, homePaid: v })).catch(() => {}); };
   const put = async (changes: { d: Drive; mark: Omit<DriveMark, 'span'> | null }[]) => {
     const next = all.map((x) => { const c = changes.find((y) => y.d === x); return c ? { ...x, mark: c.mark ? { span: x.span, ...c.mark } : null } : x; });

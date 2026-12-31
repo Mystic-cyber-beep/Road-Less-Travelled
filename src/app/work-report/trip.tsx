@@ -5,7 +5,7 @@ import { KeyboardScroll } from '../../components/KeyboardScroll';
 import { ZonePick } from '../../components/TripForms';
 import { NoteInput, sayNext } from '../../components/WorkForms';
 import { BigRow, BigTitle, Button, Chip, Input, Row, Section, T } from '../../components/ui';
-import { ReportTrip, tripFacts, tripNotes, travelWord, when } from '../../core/workReport';
+import { ReportTrip, numbersOnly, tripFacts, tripNotes, travelWord, when } from '../../core/workReport';
 import { Purpose } from '../../core/purpose';
 import { setPurpose } from '../../services/journal';
 import { changeTrip, review } from '../../services/workReport';
@@ -14,13 +14,14 @@ import { useTheme } from '../../theme';
 /** Fixing one work trip: a private part, leave it out, say it wasn't work, add a note, which job, or the clocks it ran on. */
 export default function WorkTrip() {
   const { id } = useLocalSearchParams<{ id: string }>(), t = useTheme();
-  const [x, setX] = useState<ReportTrip | null | undefined>(undefined), [out, setOut] = useState(false), [note, setNote] = useState(''), [zones, setZones] = useState(false), [tz, setTz] = useState('UTC');
+  const [x, setX] = useState<ReportTrip | null | undefined>(undefined), [out, setOut] = useState(false), [note, setNote] = useState(''), [kept, setKept] = useState(false), [zones, setZones] = useState(false), [tz, setTz] = useState('UTC');
   const [how, setHow] = useState(''), [jobs, setJobs] = useState<string[]>([]), [job, setJob] = useState<string | null>(null), [newJob, setNewJob] = useState(''), [more, setMore] = useState<'job' | 'not' | null>(null), [cut, setCut] = useState(false);
   const first = useRef(true);
   const load = useCallback(async () => {
     const r = await review('shift', null, { trip: id, whole: true }).catch(() => null), trip = r?.all.trips.find((y) => y.id === id) ?? null, c = r?.prefs.trips?.[id];
     if (r) { setTz(r.tz); setJobs(r.jobs); }
     if (r && trip) setHow(travelWord(r.report, trip.travel));
+    if (r) setKept(numbersOnly(r.report.places));
     setX(trip); setOut(!!c?.out); setJob(c?.job ?? null); setCut(!!c?.hidden?.length);
     if (first.current && trip) { first.current = false; setNote(trip.note ?? ''); setZones(trip.startTz !== trip.endTz); }
   }, [id]);
@@ -38,11 +39,11 @@ export default function WorkTrip() {
       {out ? <T style={{ marginTop: 10, fontWeight: '700' }}>Left out of your reports.</T> : null}
 
       <View style={{ marginTop: 22 }}>
-        <NoteInput label="A note on this trip" value={note} maxLength={300} placeholder="e.g. Road closed, went the long way" onChangeText={(v) => { setNote(v); changeTrip(id, { note: v }).catch(() => {}); }} />
+        <NoteInput kept={kept} label="A note on this trip" value={note} maxLength={300} placeholder="e.g. Road closed, went the long way" onChangeText={(v) => { setNote(v); changeTrip(id, { note: v }).catch(() => {}); }} />
       </View>
 
       <Section title="Is something wrong?">
-        <T variant="small">The recording never changes, only what goes in your reports. A wrong distance can’t be typed over: say so in the note.</T>
+        <T variant="small">The recording never changes, only what goes in your reports. A wrong distance can’t be typed over{kept ? '.' : ': say so in the note.'}</T>
         <BigRow icon="eye-off-outline" title={cut ? 'Change the private part' : 'Part of it was private'} sub="Take out just that part" onPress={() => router.push({ pathname: '/work-report/private', params: { id } })} />
         <BigRow icon={out ? 'add-circle-outline' : 'remove-circle-outline'} title={out ? 'Put it back' : 'Leave it out'} sub={out ? 'It goes in your reports again' : 'It stays a work trip, but isn’t in your reports'}
           onPress={async () => { await changeTrip(id, { out: !out }); router.back(); }} />
@@ -51,7 +52,7 @@ export default function WorkTrip() {
           <View style={{ gap: 12, paddingBottom: 14 }}>
             {jobs.length ? <Row gap={8} style={{ flexWrap: 'wrap' }}>{jobs.map((j) => <Chip big key={j} label={j} selected={job === j} onPress={() => pickJob(j)} />)}{job ? <Chip big label="No job" onPress={() => pickJob(null)} /> : null}</Row> : null}
             <Input label={jobs.length ? 'Another job' : 'What do you call it?'} value={newJob} onChangeText={setNewJob} maxLength={40} placeholder="e.g. Morning job" style={{ minHeight: 48 }} />
-            <T variant="small">It’s printed on that job’s report, so don’t use the name of somebody you visit.</T>
+            <T variant="small">{kept ? 'The report you’ve chosen says “Job 1”, not its name.' : 'It’s printed on that job’s report, so don’t use the name of somebody you visit.'}</T>
             {newJob.trim() ? <Button title={`Use “${newJob.trim()}”`} onPress={() => pickJob(newJob.trim())} /> : null}
           </View>
         ) : null}

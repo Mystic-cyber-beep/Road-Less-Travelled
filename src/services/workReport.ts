@@ -11,7 +11,7 @@ import { isPurpose } from '../core/purpose';
 import { isZone, phoneZone } from '../core/tripTime';
 import { pdfFits, pdfOf } from '../core/workPdf';
 import { weekFits, weekHtml, weekOf, weekPdf, weekRows } from '../core/workWeek';
-import { HIDDEN, InsideInput, Measured, Period, Places, Report, ReportKind, ReportPrefs, SHIFT_BREAK, Span, TripChoice, TripInput, WorkRow, buildReport, csvOf, dur, htmlOf, joinSpans, limitsOn, measure, partsOf, periodsOf, sheetOf, workParts } from '../core/workReport';
+import { HIDDEN, InsideInput, Measured, Period, Places, Report, ReportKind, ReportPrefs, SHIFT_BREAK, Span, TripChoice, TripInput, WorkRow, buildReport, clientNumbers, csvOf, dur, htmlOf, joinSpans, limitsOn, measure, numbersOnly, partsOf, periodsOf, placesOf, sheetOf, workParts } from '../core/workReport';
 import { OWN, getDb, kvGet, kvSet, uuid } from '../data/db';
 import { store } from '../state/store';
 import { forgetCalendar } from './workCalendar';
@@ -309,6 +309,8 @@ export interface Review {
   kind: ReportKind; period: Period; periods: Period[]; at: number; tz: string; prefs: ReportPrefs; report: Report;
   /** what the same trips look like whole, with none left out, for putting one back (this screen only, never exported) */
   all: Report;
+  /** what each client is called in a copy that names nobody. This screen only */
+  numbers: Map<string, string> | null;
 }
 
 /** The report for one shift, day or week: by its key, or the one around a moment or holding a trip, else the newest. Null when there are no work trips. `whole`: whichever job it was for. */
@@ -353,7 +355,7 @@ export async function review(kind: ReportKind, key?: string | null, or: { near?:
   if (!jobs.length) items.push(...clients.map((c) => ({ start: c.start, end: c.end, job: null, here: period.clients.includes(c.id) })));
   const suggest = suggestShifts(items, prefs.shifts ?? []).filter((s) => items.some((x) => x.here && x.job === s.job && x.start < s.end && x.end > s.start));
   const ways = store.get().purposePrefs.ways;
-  return { kind, period, periods, at, tz, prefs, jobs, job, noJob, noJobHours, suggest, report: buildReport(kind, period, kept, { ...prefs, ways }, tz, job, shifts, inside), all: buildReport(kind, period, whole, { ...none, ways }, tz, job) };
+  return { kind, period, periods, at, tz, prefs, jobs, job, noJob, noJobHours, suggest, report: buildReport(kind, period, kept, { ...prefs, ways }, tz, job, shifts, inside), all: buildReport(kind, period, whole, { ...none, ways, own: true }, tz, job), numbers: numbersOnly(placesOf(prefs, ways)) ? clientNumbers(prefs, period) : null };
 }
 
 /** Long enough for somebody to have gone home in between: where they stopped and set off again isn't named. */

@@ -4,7 +4,7 @@ import { Alert, ScrollView, View } from 'react-native';
 import { Foot, NameNudge } from '../../components/WorkForms';
 import { Figures } from '../../components/WorkWeek';
 import { Button, Card, Divider, Row, T, ToggleRow } from '../../components/ui';
-import { ReportKind, sheetOf, whole } from '../../core/workReport';
+import { ReportKind, noteKey, numbersOnly, sheetOf, whole } from '../../core/workReport';
 import { Format, Review, approve, canPdf, isReady, review, shareReport } from '../../services/workReport';
 import { useApp } from '../../state/store';
 import { useTheme } from '../../theme';
@@ -25,7 +25,8 @@ export default function CheckReport() {
   if (!r) return <View style={{ padding: 24 }}><T>There’s nothing to share here now. Go back to choose another day.</T></View>;
   const s = sheetOf(r.report, at), pdf = canPdf(s);
   // everything typed by hand: said here, on this screen only
-  const typed: [string, string | null][] = [['Your note', r.report.note], ['The job’s name', r.report.job], ...(r.report.job ? [] : [...new Set(r.report.shifts.map((x) => x.job))].map((j): [string, string | null] => ['The job’s name', j])), ...r.report.clients.map((x): [string, string | null] => ['A client’s name', x.who]), ...r.report.trips.flatMap((x): [string, string | null][] => [[`Your note on trip ${x.n}`, x.note], [`The name of trip ${x.n}`, x.title]])];
+  const bare = numbersOnly(r.report.places), p = r.prefs, mine = r.period.ids, kept = bare && (r.period.clients.length > 0 || r.report.shifts.some((x) => x.job) || !!p.notes?.[noteKey(r.period.key, r.job)]?.trim() || mine.some((id) => p.trips?.[id]?.note?.trim() || p.trips?.[id]?.job));
+  const typed: [string, string | null][] = bare ? [] : [['Your note', r.report.note], ['The job’s name', r.report.job], ...(r.report.job ? [] : [...new Set(r.report.shifts.map((x) => x.job))].map((j): [string, string | null] => ['The job’s name', j])), ...r.report.clients.map((x): [string, string | null] => ['A client’s name', x.who]), ...r.report.trips.flatMap((x): [string, string | null][] => [[`Your note on trip ${x.n}`, x.note], [`The name of trip ${x.n}`, x.title]])];
   const share = async (f: Format) => {
     setBusy(f);
     try {
@@ -41,6 +42,7 @@ export default function CheckReport() {
     <View style={{ flex: 1, backgroundColor: t.bg }}>
     <ScrollView style={{ flex: 1 }} contentContainerStyle={{ padding: 16, paddingBottom: 32, gap: 14 }}>
       <T>This is all of it. Nothing else goes in the copy.</T>
+      {kept ? <T>Your notes and the names of clients and jobs stay on this phone. They aren’t in this copy.</T> : null}
       {typed.map(([where, text], i) => <NameNudge key={i} where={where} text={text} />)}
       <Card style={{ gap: 12 }}>
         <View style={{ gap: 4 }}>

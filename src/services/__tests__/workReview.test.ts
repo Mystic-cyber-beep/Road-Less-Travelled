@@ -1,0 +1,133 @@
+import { sumDriveTime } from '../../core/driveTime';
+import { csvOf, htmlOf, sheetOf, warnings } from '../../core/workReport';
+import { fileName } from '../../core/workEmail';
+import { pdfOf } from '../../core/workPdf';
+import { weekHtml, weekOf, weekPdf, weekRows } from '../../core/workWeek';
+import { PLACE as P, Step, Trip, trip } from './workDays';
+
+/** What an independent look at the report asked for: gaps, overlapping recordings, the stops-only copy, and what it isn't. Made-up people, public places. */
+jest.mock('../../core/units', () => { const u = jest.requireActual('../../core/units'); u.setUnits('km'); return { ...u, deviceLocale: () => 'en-AU' }; });
+const M = 60_000, TZ = 'Australia/Adelaide', at = (s: string) => Date.parse(`2027-02-${s}+10:30`), NOW = at('08T09:00:00'), DAY = 'day:2027-02-03', WEEK = 'week:2027-02-01';
+const NOT = 'not a timesheet, payroll record, NDIS claim or proof of working hours';
+const pdfWords = (f: string) => [...f.matchAll(/\(((?:\\.|[^\\)])*)\) Tj/g)].map((x) => x[1].replace(/\\(\d{3})/g, (_, o) => new TextDecoder('windows-1252').decode(Uint8Array.of(parseInt(o, 8)))).replace(/\\(.)/g, '$1')).join(' ').replace(/\s+/g, ' ');
+const plain = (h: string) => h.replace(/<style>[\s\S]*?<\/style>/, '').replace(/&#39;/g, "'").replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
+let w: typeof import('../workReport');
+async function phone(trips: Trip[]) {
+  jest.resetModules(); require('expo-sqlite').__resetAll();
+  w = require('../workReport'); const db = await require('../../data/db').getDb(), { store } = require('../../state/store');
+  store.set({ purposePrefs: { work: true, ways: ['drive', 'people'] } });
+  for (const x of trips) {
+    await db.runAsync("INSERT INTO journeys (id, user_id, started_at, ended_at, status, role, activity, distance_m, purpose, title, note, updated_at) VALUES (?, ?, ?, ?, 'complete', 'driver', ?, 99, ?, ?, ?, 0)", x.id, store.get().me.id, x.start, x.end, x.activity ?? 'drive', x.purpose, x.title ?? null, x.note ?? null);
+    for (const p of x.fixes) await db.runAsync('INSERT INTO points (journey_id, seg, t, lat, lon, acc, speed) VALUES (?, ?, ?, ?, ?, ?, ?)', x.id, p.seg, p.t, p.lat, p.lon, p.acc, p.speed);
+  }
+  await w.changePrefs((p) => ({ ...p, tz: TZ }));
+}
+const get = async (key: string) => (await w.review(key.split(':')[0] as 'week', key))!.report;
+/** Every page and file this phone could make of it, each in plain words, and the raw files too. */
+async function files(keys: string[]) {
+  const out: Record<string, string> = {};
+  for (const key of keys) {
+    const r = await get(key), s = sheetOf(r, NOW), week = r.kind === 'week' ? weekOf(r, NOW) : null;
+    out[`${key} page`] = plain(htmlOf(s)); out[`${key} pdf`] = pdfWords(pdfOf(s)); out[`${key} csv`] = csvOf(r, NOW, week ? weekRows(r, week) : []); out[`${key} name`] = `${fileName(r)} `; out[`${key} screen`] = JSON.stringify(s).replace(/\\"/g, '"');
+    if (week) { out[`${key} one page`] = plain(weekHtml(week)); out[`${key} one pdf`] = pdfWords(weekPdf(week)); }
+  }
+  return out;
+}
+const papers = (f: Record<string, string>) => Object.entries(f).filter(([k]) => !/name$/.test(k));
+const drop = () => trip('drop', '2027-02-03T09:00:00+10:30', P.unley, [{ to: P.norwood, mins: 10 }]), pick = () => trip('pick', '2027-02-03T12:00:00+10:30', P.norwood, [{ to: P.unley, mins: 10 }]);
+const own = () => trip('own', '2027-02-03T10:15:00+10:30', P.glenelg, [{ to: P.semaphore, mins: 25 }], { purpose: 'everyday', title: 'SECRET swim', note: 'SECRET' });
+const HOURS = /Shift from|Shift:|of work, entered|Hours after breaks|Hours, entered|hours worked"|work-hours|-shift-/;
+
+test('the hours between a drop-off and a pick-up are not recorded and not classified, and driving alone never makes a shift', async () => {
+  await phone([drop(), own(), pick()]);
+  const shift = (await w.review('shift'))!, keys = [shift.period.key, DAY, WEEK, 'month:2027-02'];
+  expect(shift.report.trips.map((x) => x.id)).toEqual(['drop', 'pick']); expect(shift.report.shifts).toEqual([]);
+  const f = await files(keys);
+  for (const [k, text] of papers(f)) {
+    expect([k, text]).toEqual([k, expect.stringMatching(/2 h 50 min/)]); expect([k, text]).toEqual([k, expect.stringMatching(/not recorded, not classified/i)]);
+    if (!/csv|screen/.test(k)) expect([k, text]).toEqual([k, expect.stringMatching(/can’t say whether (that|the) time[^.]* was work, or paid/)]);
+  }
+  for (const [k, text] of Object.entries(f)) { expect([k, text.match(HOURS)]).toEqual([k, null]); expect(text).not.toMatch(/SECRET|swim|10:15|10:40|3 h 10|7 h/i); }
+  // the personal trip leaves no trace: the same day without it is the same report, to the letter
+  await phone([drop(), pick()]); expect(await files(keys)).toEqual(f);
+});
+
+test('a client’s time is not the worker’s hours, and the report doesn’t say it is', async () => {
+  await phone([drop(), pick()]); await w.changePrefs((p) => ({ ...p, places: 'towns' })); await w.saveClient({ who: 'AB', start: at('03T09:00:00'), end: at('03T12:10:00') }, undefined, NOW);
+  const s = sheetOf(await get(DAY), NOW); expect(s.title).toBe('Client times and travel'); expect(s.about[0]).toMatch(/no start and finish of work was entered/); expect(JSON.stringify(s)).not.toMatch(HOURS);
+});
+
+test('hours are there once the worker has put in a start and a finish, and only then', async () => {
+  await phone([drop(), own(), pick()]);
+  const r = (await w.review('day', DAY))!; expect(r.suggest).toHaveLength(1); expect(JSON.stringify(sheetOf(r.report, NOW))).not.toMatch(HOURS);
+  await w.saveShift({ start: at('03T09:00:00'), end: at('03T12:30:00'), breakMs: 0 }, NOW);
+  const s = sheetOf(await get(DAY), NOW); expect(s.days[0].shifts[0].entered).toContainEqual(['Start to finish', '3 h 30 min']);
+  expect((await w.review('shift'))!.report.shifts).toHaveLength(1); for (const [, text] of papers(await files([DAY]))) expect(text).not.toMatch(/not classified/);
+});
+
+const driveWalk = () => {
+  const steps: Step[] = [{ to: [P.norwood[0] - 0.004, P.norwood[1]], mins: 10 }];
+  return [trip('d', '2027-02-03T09:00:00+10:30', P.unley, [{ to: P.norwood, mins: 10 }]), trip('w', '2027-02-03T09:09:30+10:30', P.norwood, steps, { activity: 'walk' })];
+};
+test('two recordings that overlap by half a minute are 19 minutes and 30 seconds, wherever time is added up', async () => {
+  await phone(driveWalk());
+  const r = await get(DAY), t = r.totals, parts = t.movingMs.driver + t.movingMs.passenger + t.movingMs.walk + t.stoppedMs + t.pausedMs + t.missingMs + t.unknownMs;
+  expect(t.spanMs / M).toBeCloseTo(19.5, 6); expect(parts / M).toBeCloseTo(19.5, 6); expect(r.days[0].totals.spanMs / M).toBeCloseTo(19.5, 6);
+  expect((await get(WEEK)).totals.spanMs / M).toBeCloseTo(19.5, 6);
+  for (const [k, text] of papers(await files([DAY, WEEK]))) {
+    if (!/one/.test(k)) expect([k, text]).toEqual([k, expect.stringContaining('19 min 30 sec')]);
+    expect([k, text]).toEqual([k, expect.stringMatching(/For those 30 sec, the phone can’t be sure which trip the distance belongs to, or how much was driving and how much was on foot/)]);
+  }
+  const rows = sheetOf(r, NOW).parts[0].rows; expect(rows.slice(0, 2).map(([a, b]) => [a, b.replace(/^.*?, /, '')])).toEqual([['Driving', '10 min moving'], ['On foot', '9 min 30 sec moving']]);
+  // hours around it: what no trip covers, and what is outside the hours, count that half minute once too
+  await w.saveShift({ id: 's', start: at('03T09:00:00'), end: at('03T10:00:00'), breakMs: 0 }, NOW); expect((await get(DAY)).shifts[0].noTripMs / M).toBeCloseTo(40.5, 6);
+  await w.saveShift({ id: 's', start: at('03T11:00:00'), end: at('03T12:00:00'), breakMs: 0 }, NOW); expect((await get(DAY)).outsideMs / M).toBeCloseTo(19.5, 6);
+  // the Journeys page adds up driving time from the same recordings
+  const ride = (a: number, b: number) => ({ started_at: a * M, ended_at: b * M, moving_ms: (b - a) * M, est_ms: 0 });
+  expect(sumDriveTime([ride(0, 10), ride(9.5, 19.5)]).movingMs / M).toBeCloseTo(19.5, 6);
+});
+test('three at once, one inside another and trips that only touch', async () => {
+  const long = trip('a', '2027-02-03T09:00:00+10:30', P.unley, [{ to: P.norwood, mins: 30 }]);
+  await phone([long, trip('b', '2027-02-03T09:05:00+10:30', P.unley, [{ to: P.norwood, mins: 10 }]), trip('c', '2027-02-03T09:29:40+10:30', P.norwood, [{ to: P.unley, mins: 10 }]), trip('e', '2027-02-03T09:39:40+10:30', P.unley, [{ to: P.norwood, mins: 5 }])]);
+  const r = await get(DAY); expect(r.totals.spanMs / 1000).toBeCloseTo(44 * 60 + 40, 3); expect(r.totals.overlapping).toBe(3);
+  await phone([drop(), trip('next', '2027-02-03T09:10:00+10:30', P.norwood, [{ to: P.unley, mins: 10 }])]);
+  const q = await get(DAY); expect([q.totals.spanMs / M, q.totals.overlapping]).toEqual([20, 0]); expect(warnings(q).join()).not.toMatch(/overlap/);
+});
+
+test('a stops-only copy has no client names, addresses, trip titles, notes, private trips or positions in it', async () => {
+  const TITLE = 'Visit at 12 Wattlebird Crescent', NOTE = 'Took Quillon to 7 Bottlebrush Lane', TRIP_NOTE = 'Gate code for Marguerite', JOB = 'Quillon mornings';
+  await phone([{ ...drop(), title: TITLE, note: 'JOURNAL-NOTE' }, own(), { ...pick(), title: 'Marguerite home' }]);
+  await w.saveClient({ id: 'c1', who: 'Quillon', start: at('03T09:00:00'), end: at('03T12:10:00'), there: 15 }, undefined, NOW);
+  await w.saveClient({ id: 'c2', who: 'Marguerite', start: at('03T11:00:00'), end: at('03T13:00:00') }, undefined, NOW);
+  await w.saveShift({ start: at('03T09:00:00'), end: at('03T13:00:00'), breakMs: 0, job: JOB }, NOW);
+  await w.changePrefs((p) => ({ ...p, places: 'stops', name: 'Robin', shared: 'each' }));
+  await w.changeTrip('drop', { note: TRIP_NOTE, job: JOB });
+  await w.sortDrives([{ id: 'pick', span: [pick().start, pick().end], mark: { sort: 'with', who: ['Marguerite'] } }]);
+  const shift = (await w.review('shift'))!.period.key, keys = [shift, DAY, WEEK, 'month:2027-02'];
+  await w.changePrefs((p) => ({ ...p, notes: Object.fromEntries(keys.map((k) => [k, NOTE])) }));
+  const BAD = /Quillon|Marguerite|Wattlebird|Bottlebrush|Gate code|JOURNAL|SECRET|swim|Unley|Norwood|Glenelg|Semaphore|10:15|-3[45]\.\d{3,}|138\.\d{3,}/i;
+  for (const places of ['stops', 'none'] as const) {
+    await w.changePrefs((p) => ({ ...p, places }));
+    const f = await files(keys), raw = await Promise.all(keys.map(async (k) => { const r = await get(k), s = sheetOf(r, NOW); return htmlOf(s) + pdfOf(s) + csvOf(r, NOW); }));
+    for (const [k, text] of [...Object.entries(f), ...raw.map((x, i): [string, string] => [`raw ${i}`, x])]) expect([places, k, text.match(BAD)?.[0]]).toEqual([places, k, undefined]);
+    // each person still has a line of their own, with their own time, and the totals are the same
+    for (const [k, text] of papers(f)) { expect([k, text]).toEqual([k, expect.stringContaining('Client 1')]); expect(text).toContain('Client 2'); }
+    if (places === 'stops') expect(f[`${DAY} page`]).toContain('Stop 1 to Stop 2');
+  }
+  const bare = await get(DAY); await w.changePrefs((p) => ({ ...p, places: 'towns' })); const named = await get(DAY);
+  expect([named.extraMs, named.travelMs, named.clientMs, named.clients.map((c) => c.ms)]).toEqual([bare.extraMs, bare.travelMs, bare.clientMs, bare.clients.map((c) => c.ms)]);
+  expect(named.clients.map((c) => c.who)).toEqual(['Quillon', 'Marguerite']); expect(named.note).toBe(NOTE);
+  // everything typed is still on the phone, and the worker's own pages still have it
+  await w.changePrefs((p) => ({ ...p, places: 'stops' })); const r = (await w.review('day', DAY))!;
+  expect([r.prefs.notes![DAY], r.prefs.trips!.drop.note, r.prefs.clients!.map((c) => c.who).sort()]).toEqual([NOTE, TRIP_NOTE, ['Marguerite', 'Quillon']]);
+  expect(r.all.trips.find((x) => x.id === 'drop')!.note).toBe(TRIP_NOTE);
+});
+
+test('every page and file says what it is not', async () => {
+  await phone([drop(), pick()]);
+  for (const [k, text] of papers(await files([(await w.review('shift'))!.period.key, DAY, WEEK, 'month:2027-02']))) expect([k, text]).toEqual([k, expect.stringContaining(NOT)]);
+  await phone([]); await w.saveShift({ start: at('03T09:00:00'), end: at('03T13:00:00'), breakMs: 0 }, NOW); // hours and no trip
+  for (const [k, text] of papers(await files([DAY, WEEK]))) expect([k, text]).toEqual([k, expect.stringContaining(NOT)]);
+  const { readFileSync } = require('fs'), src = (f: string) => readFileSync(`${__dirname}/../../${f}`, 'utf8');
+  for (const f of ['app/work-report/index.tsx', 'app/work-report/hours.tsx']) expect(src(f)).toContain('{NOT_A');
+});
