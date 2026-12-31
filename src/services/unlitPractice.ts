@@ -38,6 +38,12 @@ export async function unlitWay(): Promise<{ name: string; mode: string; metres: 
   const line = p.line.filter((q, i, all) => !i || i === all.length - 1 || haversine(q, all[i - 1]) > 1);
   return { name: p.name, mode: p.mode, metres: p.meters, line: line.map(([a, b]) => [Math.round(a * 1e6) / 1e6, Math.round(b * 1e6) / 1e6]) };
 }
+/** What earlier parts recorded was yesterday, so the next trip begins an outing of its own (27-light-up.yaml). */
+export async function allYesterday(): Promise<void> {
+  const day = 86_400_000;
+  await (await getDb()).runAsync('UPDATE journeys SET started_at = started_at - ?, ended_at = ended_at - ? WHERE ended_at > ?', day, day, Date.now() - day / 2);
+  bumpData();
+}
 /** Another road, and a made-up walk down it that is a while being saved, then waits for its roads, and then is there. */
 export async function lateRoads(here: LonLat, open: () => void, each = 20_000): Promise<void> {
   const db = await getDb(), wait = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));

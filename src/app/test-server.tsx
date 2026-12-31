@@ -12,6 +12,7 @@ import { seedKeenWeek, seedManyPlaces, seedWaitingDrive } from '../data/keenWeek
 import { encodePolyline, haversine } from '../core/geo';
 import { SampleRoad, roadLine } from '../data/sampleRoads';
 import { bumpData, store } from '../state/store';
+import { savePrefs } from '../services/bootstrap';
 
 /** Emulator walkthrough only (EXPO_PUBLIC_SAMPLE_DATA): use the throwaway test server and a made-up account. */
 const TEST_BUILD = process.env.EXPO_PUBLIC_SAMPLE_DATA === '1';
@@ -52,9 +53,10 @@ async function unlit(what: string, at?: string): Promise<string | void> {
   const u = require('../services/unlitPractice') as typeof import('../services/unlitPractice'), [lat, lon] = String(at).split(',').map(Number);
   if (what === 'begin') { const [x, y] = u.noonAt(Date.now()); await u.beginUnlit([x, y]); return `Unlit streets ready at ${y.toFixed(5)},${x.toFixed(5)}`; }
   if (what === 'here') { await u.standing([lon, lat]); return 'Standing there'; }
-  if (what === 'lights') { lightsByThemselves(true); return 'Trips light up by themselves now'; } // off in walkthroughs until asked (components/LightUp.tsx)
+  if (what === 'lights') { await u.allYesterday(); lightsByThemselves(true); return 'Trips light up by themselves now'; } // off in walkthroughs until asked (components/LightUp.tsx)
+  if (what === 'dark' || what === 'light') { await savePrefs({ themePref: what }); return what === 'dark' ? 'The app is dark now' : 'The app is light now'; }
   if (what === 'way') return `Unlit way ${JSON.stringify(await u.unlitWay())}`;
-  if (what === 'log') return `Unlit log ${takeTrace().filter((l) => /^(unlit|frames|stall)/.test(l)).slice(-60).join(' ; ')}`;
+  if (what === 'log') return `Unlit log ${takeTrace().filter((l) => /^(unlit|lit-|frames|stall)/.test(l)).slice(-60).join(' ; ')}`;
   await u.lateRoads([lon, lat], () => router.push('/unlit'));
 }
 
