@@ -11,32 +11,43 @@ const NIB = 45;
  * way is whole; a later one keeps the parts where it went somewhere else, joined to what is there. Only for the picture: nothing saved changes.
  */
 export function onceEach() {
-  const been = new Set<number>();
+  // two kilometres square at a time, a byte for every little square in it: 1, somebody's way is within a square of here; 2, a way goes through
+  const blocks = new Map<number, Uint8Array>(); let bx = NaN, by = NaN, block!: Uint8Array;
+  const at = (x: number, y: number) => {
+    const X = x >> 8, Y = y >> 8;
+    if (X !== bx || Y !== by) { bx = X; by = Y; const k = X * 2 ** 20 + Y; block = blocks.get(k)!; if (!block) blocks.set(k, (block = new Uint8Array(65_536))); }
+    return ((x & 255) << 8) | (y & 255);
+  };
   return (line: LonLat[]): LonLat[][] => {
     if (line.length < 2) return [];
     const ky = 111_195, kx = ky * Math.cos((line[0][1] * Math.PI) / 180) || 1;
     // the same squares for everyone near here, whichever walk came first
-    const band = ky * Math.cos((Math.round(line[0][1]) * Math.PI) / 180) || 1, cell = (x: number, y: number) => Math.floor((x * band) / SAME) * 2 ** 23 + Math.floor((y * ky) / SAME);
-    const out: LonLat[][] = [], mine: number[] = []; let run: LonLat[] = [], long = 0, joined = false, last = NaN;
+    const sx = (ky * Math.cos((Math.round(line[0][1]) * Math.PI) / 180) || 1) / SAME, sy = ky / SAME;
+    const out: LonLat[][] = [], mine: number[] = []; let run: LonLat[] = [], long = 0, joined = false, lx = NaN, ly = NaN, there = false;
     const end = (met: boolean) => { if (run.length > 1 && !(joined && met && long < NIB)) out.push(run); run = []; long = 0; };
-    const mark = (x: number, y: number) => { const c = cell(x, y); if (c !== last) mine.push((last = c)); return been.has(c); };
+    const mark = (lon: number, lat: number) => { const x = Math.floor(lon * sx), y = Math.floor(lat * sy); if (x !== lx || y !== ly) { lx = x; ly = y; mine.push(x, y); const i = at(x, y); there = block[i] !== 0; } return there; };
     let was = mark(line[0][0], line[0][1]); joined = was;
     for (let i = 1; i < line.length; i++) {
-      const a = line[i - 1], b = line[i], m = Math.hypot((b[0] - a[0]) * kx, (b[1] - a[1]) * ky), n = Math.max(1, Math.min(400, Math.ceil(m / SAME))); let from: LonLat = a;
+      const a = line[i - 1], b = line[i], dx = b[0] - a[0], dy = b[1] - a[1], m = Math.sqrt((dx * kx) ** 2 + (dy * ky) ** 2), n = Math.max(1, Math.min(400, Math.ceil(m / SAME)));
       for (let j = 1; j <= n; j++) {
-        const f = j / n, p: LonLat = j === n ? b : [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f], there = mark(p[0], p[1]);
-        if (!there || !was) {
-          if (!run.length) run = [from];
+        const f = j / n, now = j === n ? mark(b[0], b[1]) : mark(a[0] + dx * f, a[1] + dy * f);
+        if (!now || !was) {
+          if (!run.length) run = [j === 1 ? a : [a[0] + dx * ((j - 1) / n), a[1] + dy * ((j - 1) / n)]];
           long += m / n;
-          if (j === n || there) run.push(p);
-          if (there) { end(true); joined = true; }
+          if (j === n || now) run.push(j === n ? b : [a[0] + dx * f, a[1] + dy * f]);
+          if (now) { end(true); joined = true; }
         }
-        was = there; from = p;
+        was = now;
       }
     }
     end(false);
     // its own squares and those around them count from the next walk on: a walk out and back is one walk
-    for (const c of mine) for (let x = -1; x <= 1; x++) for (let y = -1; y <= 1; y++) been.add(c + x * 2 ** 23 + y);
+    for (let i = 0; i < mine.length; i += 2) {
+      const x = mine[i], y = mine[i + 1], c = at(x, y);
+      if (block[c] & 2) continue;
+      block[c] |= 3;
+      for (let u = -1; u <= 1; u++) for (let v = -1; v <= 1; v++) if (u || v) { const k = at(x + u, y + v); block[k] |= 1; }
+    }
     return out;
   };
 }

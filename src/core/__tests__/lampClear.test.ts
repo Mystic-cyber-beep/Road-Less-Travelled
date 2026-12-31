@@ -59,7 +59,8 @@ test('order: every line, then the lamps, then whoever is travelling; the names o
   // the maps: the same spot in the order, so what is put there later stands in front
   expect(src('MapLamps.tsx')).toMatch(/under = UNDER_PLACES/); expect(src('MapLamps.tsx')).toMatch(/beforeId=\{under\}/);
   const replay = src('PosterTripMap.tsx'); before(replay, ['id="trip-played" data', 'id="trip-now" data', '<MapLamps id="trip-lamps"', '<Marker id="trip-me"', '{rider ? (']); expect(replay.match(/<MapLamps[^>]*under=/)).toBeNull(); expect(replay.match(/-steps`\} type="symbol" beforeId=\{FIRST_PLACE\}/)).not.toBeNull();
-  const live = src('ExploreMap.tsx'); before(live, ['id="rlt-route-line"', 'id="rlt-highlight-line"', '<TrackLine', '<LiveLamps', '<MeMarker']); for (const id of ['rlt-range-drive', 'rlt-alt-route-line', 'rlt-route-line', 'rlt-highlight-line']) expect(live).toContain(`id="${id}" beforeId={UNDER_PLACES}`); expect(src('MapPeople.tsx').match(/id="rlt-track(-now)?-line" beforeId=\{UNDER_PLACES\}/g)).toHaveLength(2);
+  const live = src('ExploreMap.tsx'); before(live, ['id="rlt-route-line"', 'id="rlt-highlight-line"', '<TrackLine', '<LiveLamps', '<MeMarker']); for (const id of ['rlt-alt-route-line', 'rlt-route-line', 'rlt-highlight-line']) expect(live).toContain(`id="${id}" beforeId={UNDER_PLACES}`); expect(live).toContain('id="rlt-range-drive" beforeId={UNDER_NAMES}'); // a chosen day lies under the names, like their roads
+  expect(src('MapPeople.tsx').match(/id="rlt-track(-now)?-line" beforeId=\{UNDER_PLACES\}/g)).toHaveLength(2);
   // the pictures
   before(src('TripCardArt.tsx').slice(src('TripCardArt.tsx').indexOf('function Plan(')), ['<Path d={f} stroke={c.fresh}', 'road?.prints.map', '<Lamp ', '<Me me=']);
   before(src('UnlitScene.tsx').slice(src('UnlitScene.tsx').indexOf('function Road(')), ['d={all.road}', 'd={gold(1)}', '{dashes.map', '{steps.map', '<Lamp ', '<Figure ']);

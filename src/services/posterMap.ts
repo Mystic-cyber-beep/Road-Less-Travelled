@@ -22,12 +22,22 @@ export async function loadPoster() {
   try { cur = asChoice(await kvGet<unknown>(KEY, null)); tell(); } catch { loaded = false; }
 }
 export async function setPoster(v: MapChoice) { loaded = true; cur = v; tell(); await kvSet(KEY, v); }
+/**
+ * Whether the map opens on Wander, as it was left. Not the first time a version with the lit map opens: in Wander their own roads step
+ * back, so somebody who had left it on would never see theirs lit. After that it is kept as ever.
+ */
+export async function opensWandering(): Promise<boolean> {
+  const on = await kvGet<boolean>('explore:wander', false);
+  if (!SHOW.posterMaps || (await kvGet<boolean>('map:lit', false))) return on;
+  await kvSet('map:lit', true);
+  if (on) await kvSet('explore:wander', false);
+  return false;
+}
 const sub = (f: () => void) => { subs.add(f); return () => { subs.delete(f); }; };
 const usePicked = () => { loadPoster(); return useSyncExternalStore(sub, () => cur, () => cur); };
 /** What the picker shows as chosen. */
 export function useMapChoice(): MapChoice {
-  const picked = usePicked(), pref = useApp((s) => s.mapPref);
-  return picked ?? (pref === 'auto' ? 'auto' : 'plain');
+  return usePicked() ?? 'auto';
 }
 
 export interface Poster { look: Look; mapStyle: string; ink: MapInk }
@@ -52,7 +62,7 @@ export function litPoster(day: Poster): Poster {
 }
 /** The poster map to draw, or null for the everyday one. `lit`: the map with their roads lit is the last light after sunset by day and by night, so a dark app has the same one; colours and maps somebody picked stay theirs. */
 export function usePoster(lit = false): Poster | null {
-  const picked = usePicked(), pref = useApp((s) => s.mapPref), colours = useApp((s) => s.palette), dark = useMapsDark();
-  const id = SHOW.posterMaps ? lookFor(picked, pref, colours, dark && !lit) : null, p = id && posterFor(id, dark && (picked ?? 'auto') === 'auto');
+  const picked = usePicked(), colours = useApp((s) => s.palette), dark = useMapsDark();
+  const id = SHOW.posterMaps ? lookFor(picked, colours, dark && !lit) : null, p = id && posterFor(id, dark && (picked ?? 'auto') === 'auto');
   return p && lit ? litPoster(p) : p;
 }

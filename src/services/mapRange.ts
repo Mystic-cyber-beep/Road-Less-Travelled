@@ -53,7 +53,7 @@ export async function loadRangeMap(range: Extract<MapRange, { kind: 'range' }>, 
     if (walk) walkKm += km; else driveKm += km;
     const color = walk ? WALK_COLOR : opts.purposes ? purposeColor((j.purpose ?? 'unclassified') as PurposeKey) : opts.color;
     for (const l of small ? [ring(small)] : ls) {
-      features.push({ type: 'Feature', properties: { color, walk: walk ? 1 : 0, journey: j.id }, geometry: { type: 'LineString', coordinates: l } });
+      features.push({ type: 'Feature', properties: { color, walk: walk ? 1 : 0, journey: j.id, ...(walk && !small ? { icon: 'rlt-m-prints', o: 1 } : {}) }, geometry: { type: 'LineString', coordinates: l } });
       bounds.push(l[0], l[Math.floor(l.length / 2)], l[l.length - 1]);
     }
   }
