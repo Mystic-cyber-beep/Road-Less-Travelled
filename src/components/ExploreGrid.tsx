@@ -12,8 +12,8 @@ import { useTabClearance } from './tabBar';
 import { T } from './ui';
 import { CloseWithPage } from './CloseWithPage';
 
-type Only = 'all' | 'near' | 'liked' | 'saved';
-const ONLY: { id: Only; label: string }[] = [{ id: 'all', label: 'Everywhere' }, { id: 'near', label: 'Near me' }, { id: 'liked', label: 'Liked' }, { id: 'saved', label: 'Saved' }];
+type Only = 'all' | 'near' | 'liked';
+const ONLY: { id: Only; label: string }[] = [{ id: 'all', label: 'Everywhere' }, { id: 'near', label: 'Near me' }, { id: 'liked', label: 'Liked' }];
 const gap = 3;
 
 /** A wall of real places. Tap one to see it properly; type to find one. */
@@ -27,7 +27,6 @@ export function ExploreGrid({ all, find, on, still, note, onClose }: { all: Subj
     let xs = q.trim().length > 1 ? find(q.trim()) : all;
     if (only === 'near') xs = xs.filter((s) => s.m != null && s.m < 80_000).sort((a, b) => a.m! - b.m!);
     if (only === 'liked') xs = xs.filter((s) => s.liked);
-    if (only === 'saved') xs = xs.filter((s) => s.pinned);
     return gridRows(xs.filter((s) => s.photos.length).map((s) => ({ ...s, id: s.key })));
   }, [q, only, all, find]);
   const c = (width - gap * 2) / 3;
@@ -49,7 +48,7 @@ export function ExploreGrid({ all, find, on, still, note, onClose }: { all: Subj
             <T variant="small" color={t.muted} style={{ paddingHorizontal: 16 }}>Tap a photo to see who took it.</T>
           </View>
         }
-        ListEmptyComponent={<T center color={t.muted} style={{ padding: 36, fontSize: 16 }}>{q.trim().length > 1 ? 'Nothing with that name and a photo yet.' : only === 'liked' ? 'Double-tap a photo to like it.' : only === 'saved' ? 'Tap the bookmark on a place to keep it.' : 'Turn on location to see what’s close.'}</T>}
+        ListEmptyComponent={<T center color={t.muted} style={{ padding: 36, fontSize: 16 }}>{q.trim().length > 1 ? 'Nothing with that name and a photo yet.' : only === 'liked' ? 'Double-tap a photo to like it.' : 'Turn on location to see what’s close.'}</T>}
         renderItem={({ item: r }) => (
           <View style={{ flexDirection: 'row', gap }}>
             {r.kind === 'three' ? r.cells.map((s) => cell(s, 1)) : r.kind === 'left' ? <>{cell(r.cells[0], 2)}<View style={{ gap }}>{cell(r.cells[1], 1)}{cell(r.cells[2], 1)}</View></> : <><View style={{ gap }}>{cell(r.cells[1], 1)}{cell(r.cells[2], 1)}</View>{cell(r.cells[0], 2)}</>}
