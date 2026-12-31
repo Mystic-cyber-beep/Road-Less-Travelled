@@ -10,7 +10,7 @@ import { LampSpot, lampSpots } from './lamp';
 type XY = [number, number];
 /** Where the middle of the picture is and how close; `at` says where a place lands on it. */
 export interface Framed { center: LonLat; zoom: number; at: (p: LonLat) => XY }
-export interface LitRoads<F extends Framed = Framed> { f: F; /** the roads, as one SVG path */ d: string; lamps: LampSpot[] }
+export interface LitRoads<F extends Framed = Framed> { f: F; /** the roads, as one SVG path */ d: string; lamps: LampSpot[]; /** the same roads, dot by dot */ px: XY[][] }
 /** The short line kept with each finished trip that has one. */
 export const routesOf = (rows: Pick<JourneyRow, 'route' | 'status'>[]): string[] => rows.flatMap((r) => (r.status === 'complete' && r.route && r.route !== '[]' ? [r.route] : []));
 /** The list from before when it is the same roads: a new name or photo for a trip draws nothing again. */
@@ -67,5 +67,5 @@ export function* litSteps<F extends Framed>(routes: string[], f: F): Steps<LitRo
   for (const i of order.slice(0, 12)) { yield; stand(px[i], 7, 46, px); }
   // seen from far away every road is short: then one each, clear of the rest if there is room anywhere
   for (const lines of [px, null]) for (const i of order.slice(0, 80)) { if (lamps.length >= 8) break; yield; stand(px[i], 1, 3, lines ?? [px[i]]); }
-  return { f, d: words.join(''), lamps: lamps.sort((a, b) => a.y - b.y) };
+  return { f, d: words.join(''), lamps: lamps.sort((a, b) => a.y - b.y), px };
 }
