@@ -1,0 +1,8 @@
+# After a failure: is the app's own error screen what is showing? Passes only if it is, and says what it says
+appId: app.roadlesstravelled
+---
+- extendedWaitUntil: { visible: { id: 'problem-title' }, timeout: 5000 }
+- copyTextFrom: { id: 'problem-title' }
+- evalScript: ${output.title = maestro.copiedText}
+- copyTextFrom: { id: 'problem-detail' }
+- evalScript: ${console.log('CRASH in ' + WHAT + '. ' + output.title + '. ' + maestro.copiedText)}

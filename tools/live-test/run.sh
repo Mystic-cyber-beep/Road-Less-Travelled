@@ -47,6 +47,12 @@ BAD=0
 gone() { [ "$OS" = android ] && ! timeout 60 adb shell true > /dev/null 2>&1 && ! { sleep 20; timeout 60 adb shell true > /dev/null 2>&1; }; }
 FROM=$(cat "$OUT/stopped-at" 2>/dev/null); rm -f "$OUT/stopped-at"
 stopped() { echo "The pretend phone itself stopped during $1${FROM:+, for the second time}" | tee -a "$OUT/results.txt"; [ -n "$FROM" ] || echo "$1" > "$OUT/stopped-at"; kill $FEED $SRV $LOG 2>/dev/null; exit 1; }
+# Its own error screen ("This screen had a problem"), or no app running at all.
+crashed() {
+  timeout 120 maestro "${DEV[@]}" test -e WHAT="$1" --debug-output "$OUT/debug/$1-crashed" "$HERE/flows/crashed.yaml" > "$1-crashed.txt" 2>&1
+  { grep -hoE "CRASH in $1\. .*" "$1-crashed.txt" || grep -rhoE "CRASH in $1\. .*" "$OUT/debug/$1-crashed"; } 2>/dev/null | head -1 | sed 's/^/  /' | grep . && return
+  if [ "$OS" = android ]; then adb shell pidof $ID > /dev/null 2>&1; else xcrun simctl spawn "$SIM" launchctl list 2>/dev/null | grep -q "UIKitApplication:$ID"; fi || echo "  CRASH in $1. The app was no longer running"
+}
 STORE=$(ls -d "$(dirname "$APP")"/store/*.a[p][pk]* 2>/dev/null | head -1)
 # ONLY=pictures: just the store pictures, without the whole walkthrough. ONLY=store: just the version for the stores.
 # ONLY='16-home 19-trips': just those parts, after setting the app up
@@ -82,6 +88,8 @@ for f in "$HERE"/flows/[0-9]*.yaml; do
     [ "$OS" = android ] && adb shell dumpsys gfxinfo $ID 2>/dev/null | grep -E 'Total frames|Janky frames:|(50|90|95)th percentile' | sed 's/^/  window: /' | tee -a "$OUT/results.txt"
   fi
   [ $R = PASS ] || { tail -30 "$n.txt"; if [ "$OS" = android ]; then adb exec-out screencap -p > "fail-$n.png"; else xcrun simctl io "$SIM" screenshot "fail-$n.png"; fi
+    # the app going down is named as that, apart from a step that only didn't find something; asked before anything else is opened
+    crashed "$n" | tee -a "$OUT/results.txt"
     timeout 200 maestro "${DEV[@]}" test -e WHAT="$n" --debug-output "$OUT/debug/$n-report" "$HERE/flows/report.yaml" > "$n-report.txt" 2>&1; grep -h "after $n" "$n-report.txt" || grep -rhoE "after $n Timings.*" "$OUT/debug/$n-report" | head -1; }
   [ "$R$n" = FAIL00-setup ] && { echo "The app didn't open: nothing else can be checked." | tee -a "$OUT/results.txt"; break; }
   # what the phone's own logs say about it, and the signal back on whatever happened

@@ -1,7 +1,7 @@
 # Sam shares a journey; the app opens the private link, watches, and it ends when Sam finishes
 appId: app.roadlesstravelled
 ---
-- runFlow: warm-up.yaml
+- runFlow: fresh.yaml
 - runScript: { file: step.js, env: { STEP: 'host?kind=share&who=Sam' } }
 - runScript: { file: step.js, env: { STEP: 'drive?who=Sam&from=-35.0300,138.8000&to=-35.0100,138.8250&speed=14' } }
 - runFlow: { file: go.yaml, env: { LINK: 'roadlesstravelled://live/join?code=${output.code}' } }
