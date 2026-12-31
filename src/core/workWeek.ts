@@ -1,5 +1,6 @@
 import { clockAt, dayAt, zoneLabel } from './tripTime';
 import { unitsAreMiles } from './units';
+import { onceMs } from './workClients';
 import { A4, Pdf, ink, pdfCanShow, textWidth, wrap } from './pdf';
 import { Report, both, dist, dur, esc, payBig, payCols, payOf, payRows, payWords, toSortWords, travelNotes, waitWords, NOT_A, dayGap, gapNotes, jobLine, overlapWords, periodTitle, ruleWords, shortDay, timeAt, totalsOf } from './workReport';
 
@@ -56,7 +57,7 @@ export function weekOf(r: Report, madeAt: number): Week {
     return {
       key: d.day, day: shortDay(d.day), hours: d.shifts.length ? dur(sum) : 'Not entered', travel: long(d.travelMs), km: km(own.meters), notes,
       spans: d.shifts.map((x) => ({ start: timeAt(x.start, tz), finish: `${timeAt(x.end, tz)}${dayAt(x.end, tz) !== d.day ? `, ${shortDay(dayAt(x.end, tz)).split(' ')[0]}` : ''}`, hours: dur(x.hoursMs) })),
-      clients: names.map((who) => { const mine = d.clients.filter((c) => c.who === who), ms = mine.reduce((t, c) => t + c.end - c.start, 0); return { who, hours: long(ms), travel: d.travelBy[who] ? dur(d.travelBy[who]) : own.unsaid >= 50 && mine.some((c) => c.travel?.by === 'drove') ? UNSORTED : NONE, km: kmFor(own.who.get(who) ?? 0, own.unsaid) }; }),
+      clients: names.map((who) => { const mine = d.clients.filter((c) => c.who === who), ms = onceMs(mine); return { who, hours: long(ms), travel: d.travelBy[who] ? dur(d.travelBy[who]) : own.unsaid >= 50 && mine.some((c) => c.travel?.by === 'drove') ? UNSORTED : NONE, km: kmFor(own.who.get(who) ?? 0, own.unsaid) }; }),
     };
   });
   const clients = r.clients.map((c): WeekLine => ({ who: c.who, hours: long(c.ms), travel: long(c.travelMs), km: kmFor(all.who.get(c.who) ?? 0, days.some((d) => d.clients.some((x) => x.who === c.who && x.km === UNSORTED)) ? all.unsaid : 0) }));

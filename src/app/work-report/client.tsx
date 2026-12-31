@@ -8,6 +8,7 @@ import { Time } from '../../components/WorkTime';
 import { BigRow, BigTitle, Button, Card, Chip, Input, Row, T } from '../../components/ui';
 import { dayAt, isZone, phoneZone } from '../../core/tripTime';
 import { CLIENT_RULES, ClientTime, LimitPer, TravelWay, clientProblem, wayFor, wayWords } from '../../core/workClients';
+import { askWho, nameFor, nameKey } from '../../core/workNames';
 import { ReportPrefs, dur, clientNumbers, limitsOn, timeAt } from '../../core/workReport';
 import { overlap } from '../../core/workShift';
 import { around, limitWords, removeClient, reportPrefs, saveClient, setTravelWay } from '../../services/workReport';
@@ -25,7 +26,7 @@ export default function Client() {
   const { id, from, to, check } = useLocalSearchParams<{ check?: string; id?: string; from?: string; to?: string }>(), t = useTheme();
   const [p, setP] = useState<ReportPrefs | null>(null), [who, setWho] = useState(''), [start, setStart] = useState<number | null | undefined>(null), [end, setEnd] = useState<number | null | undefined>(null);
   const [picks, setPicks] = useState<{ start: number[]; end: number[] }>({ start: [], end: [] }), [limit, setLimit] = useState(''), [per, setPer] = useState<LimitPer>(CLIENT_RULES.limitPer), [open, setOpen] = useState(false), [busy, setBusy] = useState(false), [said, say] = useSaid();
-  const [way, setWay] = useState<TravelWay | undefined>(), [old, setOld] = useState(0), [asking, setAsking] = useState(false), [ticks, setTicks] = useState<Ticks>({}), [planned, setPlanned] = useState<[number, number] | undefined>();
+  const [way, setWay] = useState<TravelWay | undefined>(), [old, setOld] = useState(0), [asking, setAsking] = useState(false), [ticks, setTicks] = useState<Ticks>({}), [planned, setPlanned] = useState<[number, number] | undefined>(), [same, setSame] = useState<boolean | null>(null);
   const known = (x: ReportPrefs, w: string) => { const l = x.limits?.[w]; setLimit(l ? String(l.hours) : ''); setPer(l?.per ?? CLIENT_RULES.limitPer); setOpen(!!l); };
   // a new visit starts out the way they set up. One already saved keeps its own, and says nothing it didn't say then
   const fresh = (x: ReportPrefs, w: string) => { const y = wayFor(x, w); setWay(y); setOld(y ? 0 : x.travel?.[w] ?? 0); setTicks({}); };
@@ -42,9 +43,9 @@ export default function Client() {
   }, [id, from, to, check]);
   if (!p) return <View style={{ flex: 1, backgroundColor: t.bg }} />;
 
-  const tz = isZone(p.tz) ? p.tz : phoneZone(), all = p.clients ?? [], others = all.filter((x) => x.id !== id), names = [...new Set([...all].reverse().map((x) => x.who))].slice(0, 12), name = who.trim();
-  const limits = limitsOn(p), now = start && end ? { id, who: name, start, end, ...(way?.by === 'set' || (!way && old) ? ticks : {}), travel: way, ...(planned ? { planned } : {}) } : null, wrong = now ? clientProblem(now, others) : null, hours = Number(limit.replace(',', '.')), badLimit = !!limit.trim() && !(hours > 0 && hours <= 744), good = now && !wrong && (!limits || !badLimit);
-  const typed = limit.trim() && !badLimit ? { hours, per } : null, also = now && !wrong ? others.filter((x) => x.who !== name && overlap(x, now) >= 60_000) : [];
+  const tz = isZone(p.tz) ? p.tz : phoneZone(), all = p.clients ?? [], others = all.filter((x) => x.id !== id), names = [...new Set([...all].reverse().map((x) => x.who))].slice(0, 12), name = nameFor(p, who), was = all.find((x) => x.id === id)?.who, ask = askWho(p, was, who), self = was && ((ask && same) || nameKey(was) === nameKey(who)) ? was : name; // who this is, as saved now
+  const limits = limitsOn(p), now = start && end ? { id, who: name, start, end, ...(way?.by === 'set' || (!way && old) ? ticks : {}), travel: way, ...(planned ? { planned } : {}) } : null, wrong = now ? clientProblem({ ...now, who: self }, others) : null, hours = Number(limit.replace(',', '.')), badLimit = !!limit.trim() && !(hours > 0 && hours <= 744), good = now && !wrong && (!limits || !badLimit) && (!ask || same != null);
+  const typed = limit.trim() && !badLimit ? { hours, per } : null, also = now && !wrong ? others.filter((x) => x.who !== self && overlap(x, now) >= 60_000) : [];
   const used = now && !wrong && typed ? limitWords({ ...p, limits: { ...p.limits, [name]: typed }, clients: [...others, { ...now, id: '', entered: 0 } as ClientTime] }, name, now.start, tz) : null;
   const travelPaid = async (w: TravelWay, scope: Scope) => {
     setAsking(false);
@@ -56,16 +57,23 @@ export default function Client() {
   const save = async () => {
     if (!now) return;
     setBusy(true);
-    try { await saveClient(now, limits ? typed : undefined); if (check) await checked(check); sayNext('Saved.'); router.back(); } catch { say('That didn’t save. Please try again.'); setBusy(false); }
+    try { await saveClient({ ...now, who }, !limits || (ask && !same && limit === String(p.limits?.[was!]?.hours ?? '')) ? undefined : typed, Date.now(), !!same); if (check) await checked(check); sayNext('Saved.'); router.back(); } catch { say('That didn’t save. Please try again.'); setBusy(false); }
   };
   return (
     <View style={{ flex: 1, backgroundColor: t.bg }}>
       <KeyboardScroll style={{ flex: 1 }} contentContainerStyle={{ padding: 16, paddingBottom: 32, gap: 16 }} keyboardShouldPersistTaps="handled">
         <BigTitle max={40}>{good ? `${dur(now.end - now.start)} with ${name}` : 'Who was it?'}</BigTitle>
         <Card style={{ gap: 12 }}>
-          {names.length ? <Row gap={8} style={{ flexWrap: 'wrap' }}>{names.map((n) => <Chip big key={n} label={n} selected={name === n} onPress={() => { setWho(n); known(p, n); if (!id) fresh(p, n); }} />)}</Row> : null}
-          <Input label="Initials or a nickname" value={who} maxLength={CLIENT_RULES.nameMax} placeholder="e.g. AB" autoCorrect={false} autoCapitalize="characters" style={{ minHeight: 48 }} onChangeText={(v) => { setWho(v); if (p.limits?.[v.trim()]) known(p, v.trim()); if (!id) fresh(p, v.trim()); }} />
-          {!p.initials ? <T variant="small">{`This stays on your phone. Your report says ${clientNumbers(p).has(name) ? `“${clientNumbers(p).get(name)}”` : 'a number, like “Client 1”'}. You can show initials in “What it shows”.`}</T> : <><NameNudge text={who} /><T variant="small">It’s printed on your report, so not a full name. You can keep clients off it in “What it shows”.</T></>}
+          {names.length ? <Row gap={8} style={{ flexWrap: 'wrap' }}>{names.map((n) => <Chip big key={n} label={n} selected={name === n} onPress={() => { setWho(n); setSame(null); known(p, n); if (!id) fresh(p, n); }} />)}</Row> : null}
+          <Input label="Initials or a nickname" value={who} maxLength={CLIENT_RULES.nameMax} placeholder="e.g. AB" autoCorrect={false} autoCapitalize="characters" style={{ minHeight: 48 }} onChangeText={(v) => { setWho(v); setSame(null); if (p.limits?.[v.trim()]) known(p, v.trim()); if (!id) fresh(p, v.trim()); }} />
+          {ask ? (
+            <View accessibilityLiveRegion="polite" style={{ gap: 10, padding: 14, borderRadius: 16, borderWidth: 2, borderColor: t.primary }}>
+              <T style={{ fontWeight: '700' }}>{`Is ${name} the same person as ${was}, or somebody else?`}</T>
+              <View accessibilityRole="radiogroup"><Row gap={8} style={{ flexWrap: 'wrap' }}><Chip big label="Same person" selected={same === true} onPress={() => setSame(true)} /><Chip big label="Somebody else" selected={same === false} onPress={() => setSame(false)} /></Row></View>
+              {same == null ? null : <T variant="small">{same ? `${was} becomes ${name} on every visit. They keep their number, drives, travel and limit.` : `Only this visit changes. ${was} keeps everything else.`}</T>}
+            </View>
+          ) : null}
+          {!p.initials ? <T variant="small">{`This stays on your phone. Your report says ${clientNumbers(p).has(self) ? `“${clientNumbers(p).get(self)}”` : 'a number, like “Client 1”'}. You can show initials in “What it shows”.`}</T> : <><NameNudge text={who} /><T variant="small">It’s printed on your report, so not a full name. You can keep clients off it in “What it shows”.</T></>}
         </Card>
         <Time label="Picked up or started" value={start} tz={tz} onChange={setStart} hint={null} day={null} picks={picks.start} from={from ? Number(from) : undefined} />
         <Time label="Dropped off or finished" value={end} tz={tz} onChange={setEnd} hint={null} day={start ? dayAt(start, tz) : null} picks={picks.end} from={to ? Number(to) : undefined} />

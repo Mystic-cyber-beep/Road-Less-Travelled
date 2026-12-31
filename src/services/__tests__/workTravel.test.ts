@@ -131,7 +131,7 @@ test('ticked with the hours, kept in a backup, and only what it should be comes 
   const p = await w.reportPrefs(); expect(p.clients![0]).toMatchObject({ there: 25, travel: SET });
   await require('../../data/db').kvSet('work:report', {}); await w.restoreWorkReport({ ...p, travelFor: { ...p.travelFor, X: { by: 'gold' }, Y: { by: 'set', min: -4, per: 'way', hours: 'top' } } });
   const back = await w.reportPrefs(); expect([back.travelPaid, back.travelFor, back.clients]).toEqual([SET, { CD: { by: 'km' } }, p.clients]);
-  await w.forgetWorkNotes(); const left = await w.reportPrefs(); expect([left.travelPaid, left.travelFor, left.clients]).toEqual([SET, undefined, undefined]);
+  await w.forgetWorkHours(); const left = await w.reportPrefs(); expect([left.travelPaid, left.travelFor, left.clients]).toEqual([SET, undefined, undefined]);
   expect([cleanWay({ by: 'drove' }), cleanWay({ by: 'set', min: 601, per: 'way', hours: 'in' }), cleanWay(null)]).toEqual([undefined, undefined, undefined]);
 });
 

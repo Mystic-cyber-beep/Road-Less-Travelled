@@ -21,6 +21,17 @@ export function HomePaidAsk({ value, onChange }: { value?: HomePaid; onChange: (
 }
 
 /** Asked once, the first time two clients overlap. Nobody is taken for one or the other. It can be changed under "What it shows". */
+/** Two spellings of a name were saved before we took them for one person. Asked, never joined for them. */
+export function TwinAsk({ names, onSame, onApart }: { names: string[]; onSame: () => void; onApart: () => void }) {
+  return (
+    <View style={{ gap: 10 }}>
+      <T style={{ fontWeight: '700' }}>{`Are ${both(names.map((n) => `“${n}”`))} the same person?`}</T>
+      <T variant="small">Same person puts their times together under one number. Until you say, time they share isn’t paid twice.</T>
+      <Row gap={8} style={{ flexWrap: 'wrap' }}><Button title="Same person" kind="secondary" style={{ flexGrow: 1 }} onPress={onSame} /><Button title="Different people" kind="secondary" style={{ flexGrow: 1 }} onPress={onApart} /></Row>
+    </View>
+  );
+}
+
 export function OverlapAsk({ value, onChange }: { value?: SharedRule; onChange: (v: SharedRule) => void }) {
   const ask = 'When two clients overlap, are you paid for both?';
   return (

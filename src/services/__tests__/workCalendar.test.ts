@@ -63,7 +63,8 @@ test('checked times go back with initials only, once each, and nothing is ever c
   await c.stopCalendar(); expect(await c.writeTimes(times, TZ)).toBe(0); await c.writeTo('work'); expect(await c.writeTimes(times, TZ)).toBe(0); // stopping doesn't make a second copy later
   expect(mockPhone.calls.filter((x) => /update|delete/.test(x))).toEqual([]);
   expect(fs.readFileSync(path.join(__dirname, '../workCalendar.ts'), 'utf8')).not.toMatch(/\.(update|delete|editInCalendar)\(/);
-  await w.forgetWorkNotes(); expect(await c.calendarPrefs()).toMatchObject({ read: [], write: null, check: [], wrote: {} });
+  const before = await c.calendarPrefs(); await w.forgetWorkNotes(); expect(await c.calendarPrefs()).toEqual(before); // the times stay, so what is in the calendar already is still known
+  await w.forgetWorkHours(); expect(await c.calendarPrefs()).toMatchObject({ read: [], write: null, check: [], wrote: {} });
 });
 
 test('the calendar’s time beside the phone’s first and last trip', () => {
