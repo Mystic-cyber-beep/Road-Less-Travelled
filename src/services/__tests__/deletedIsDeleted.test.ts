@@ -165,3 +165,26 @@ test('somebody else’s things are on the phone too: closed at any moment, only 
     if (done !== 'closed') { expect(done).toBe('deleted'); expect(at).toBeGreaterThan(15); break; }
   }
 });
+
+test('the walkthrough’s own check (tools/live-test/flows/left.js): happy when it is so, and it notices each way it could not be', async () => {
+  const code = nodeFs.readFileSync(require('path').resolve(__dirname, '../../../tools/live-test/flows/left.js'), 'utf8'), output: any = {}, look = () => (require('../testDeleting') as typeof import('../testDeleting')).whatIsLeft();
+  const judge = (SAID: string, WANT: string, ONLY_IT = '1') => new Function('SAID', 'WHOSE', 'WANT', 'PIN', 'ONLY_IT', 'SERVER', 'output', 'json', 'console', code)(SAID, 'Sam', WANT, 'Made-up Falls', ONLY_IT, 'http://here', output, JSON.parse, { log() {} });
+  const a = await used(), said = await look(); judge(said, 'made'); judge(said, 'the same and nobody else'); expect(() => judge(said, 'nothing at all')).toThrow(/1 trips and 1 points.*Made-up Falls.*journeys/);
+  trip('o1', 'other', 5); const two = await look(); judge(two, 'the same'); expect(() => judge(two, 'the same and nobody else')).toThrow(/somebody else/);
+  const p = JSON.parse(said.slice(5)), bad = (o: object, want = 'the same') => () => judge(`Left ${JSON.stringify({ ...p, ...o })}`, want);
+  for (const o of [{ trips: [] }, { trips: ['x'] }, { points: 0 }, { pins: [] }, { pins: ['Elsewhere'] }, { waiting: true }, { open: 1 }, { signedIn: true, server: 'https://elsewhere' }]) expect(bad(o)).toThrow(/Delete everything \(Sam/);
+  for (const o of [{ trips: [] }, { points: 0 }, { pins: [] }, { trips: [...p.trips, 'y'] }]) expect(bad(o, 'made')).toThrow(/Delete everything \(Sam/);
+  // the walkthrough's own way of having the storage in use for good, with the app then closed
+  raw().exec("DELETE FROM journeys WHERE id = 'o1'; DELETE FROM points WHERE journey_id = 'o1'"); await (require('../testDeleting') as typeof import('../testDeleting')).holdStorage(); void a.exp.deleteEverything(); for (let i = 0; !asked() && i < 500; i++) await wait(2); await wait(5);
+  expect(JSON.parse((await Promise.resolve(nodeFs.readFileSync(`${root()}deleting.json`, 'utf8')))).who).toBe('local'); a.close(); open(); judge(await look(), 'nothing at all');
+});
+
+test('the opening screen says everything is safe only when that is so: not with a deletion still to be finished', async () => {
+  const D = () => require('../../data/deleting') as typeof import('../../data/deleting');
+  await used(); expect(await D().deletionWaiting()).toBe(false); fresh(); await cutOff();
+  let b = open({ fail: (q) => /DELETE FROM pins/.test(q) }); expect(await D().deletionWaiting()).toBe(true); await expect(b.db.getDb()).rejects.toThrow(/disk/); expect([await D().deletionWaiting(), n('journeys')]).toEqual([true, 1]);
+  b = open(); await b.db.getDb(); expect([await D().deletionWaiting(), there()]).toEqual([false, NOTHING]);
+  // done, or not to be done, although its file can't be taken away
+  fresh(); await cutOff(); trip('new', 'local', Date.now() + 5000); b = open(); const del = b.fs.deleteAsync.getMockImplementation(); b.fs.deleteAsync.mockImplementation(async (f: string, o: any) => { if (/deleting\.json$/.test(f)) throw new Error('EPERM'); return del(f, o); });
+  await b.db.getDb(); expect([asked(), await D().deletionWaiting()]).toEqual([true, false]);
+});

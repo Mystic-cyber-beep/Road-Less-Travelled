@@ -14,6 +14,7 @@ import { ensureTiles, loadNetwork, tilesAround } from './roadData';
  */
 export async function seedSampleData() {
   if (process.env.EXPO_PUBLIC_SAMPLE_DATA !== '1' || STORE) return; // never in a version for the stores
+  if (await (require('./testDeleting') as typeof import('./testDeleting')).noSamples()) return;
   if (await kvGet('sample:seeded', false)) { await seedSampleBoards().catch((e) => console.warn('[sample] boards', String(e))); return; }
   const db = await getDb();
   const n = await db.getFirstAsync<{ n: number }>('SELECT COUNT(*) AS n FROM journeys');

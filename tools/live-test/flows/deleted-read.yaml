@@ -1,0 +1,8 @@
+# What the storage holds, against what this person had (left.js)
+appId: app.roadlesstravelled
+---
+- evalScript: ${output.ask = (output.ask || 0) + 1}
+- runFlow: { file: go.yaml, env: { LINK: 'roadlesstravelled://test-server?left=${output.ask}' } }
+- extendedWaitUntil: { visible: 'Left .*', timeout: 60000 }
+- copyTextFrom: 'Left .*'
+- runScript: { file: left.js, env: { SAID: '${maestro.copiedText}', WHOSE: '${WHOSE}', WANT: '${WANT}', PIN: '${PIN}', ONLY_IT: '${ONLY_IT}', SERVER: '${SERVER}' } }

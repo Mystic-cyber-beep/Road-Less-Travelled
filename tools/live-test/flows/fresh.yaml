@@ -4,5 +4,7 @@ appId: app.roadlesstravelled
 - stopApp
 - launchApp
 - runFlow: { when: { platform: Android, visible: '.*isn.t responding' }, commands: [{ tapOn: 'Wait' }] }
-- extendedWaitUntil: { visible: { id: 'home-map|map-start|rec-finish|rec-not-yet' }, timeout: 90000 }
+- extendedWaitUntil: { visible: { id: 'home-map|map-start|rec-finish|rec-not-yet|welcome-go' }, timeout: 90000 }
 - runFlow: warm-up.yaml
+# only when a part that deletes everything (30) stopped half-way and is tried again
+- runFlow: { when: { visible: { id: 'welcome-go' } }, file: onboard.yaml, env: { NAME: Kara } }

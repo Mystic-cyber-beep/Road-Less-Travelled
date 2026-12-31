@@ -1,0 +1,29 @@
+# Privacy, "Delete everything", and the app closed. HOLD: something else has the storage and never lets go, so it can't be done yet and the app
+# says so; else it is closed at once, wherever the deletion has got to. Opened again: a new start, and no old Home
+appId: app.roadlesstravelled
+---
+- runFlow:
+    when: { true: '${HOLD == "yes"}' }
+    commands:
+      - runFlow: { file: go.yaml, env: { LINK: 'roadlesstravelled://test-server?hold=1' } }
+      - extendedWaitUntil: { visible: 'Storage held', timeout: 60000 }
+- runFlow: { file: go.yaml, env: { LINK: 'roadlesstravelled:///privacy' } }
+- scrollUntilVisible: { element: 'Delete (all my data|my account), .*', direction: DOWN, centerElement: true, timeout: 60000 }
+- tapOn: { text: 'Delete (all my data|my account), .*', retryTapIfNoChange: false }
+- extendedWaitUntil: { visible: '(?i)Delete forever', timeout: 20000 }
+- takeScreenshot: ${SHOT}
+- tapOn: { text: '(?i)Delete forever', retryTapIfNoChange: false }
+- runFlow:
+    when: { true: '${HOLD == "yes"}' }
+    commands:
+      - extendedWaitUntil: { visible: 'Still deleting', timeout: 60000 }
+      - assertVisible: '.*The rest is deleted as soon as.*'
+      - takeScreenshot: '${SHOT}-still-deleting'
+- stopApp
+- launchApp
+- runFlow: { when: { platform: Android, visible: '.*isn.t responding' }, commands: [{ tapOn: 'Wait' }] }
+- extendedWaitUntil: { visible: { id: 'welcome-go|home-map|map-start|problem-title' }, timeout: 90000 }
+- takeScreenshot: '${SHOT}-opened'
+- assertVisible: { id: 'welcome-go' }
+- assertNotVisible: { id: 'home-map|map-start|problem-title' }
+- runFlow: warm-up.yaml

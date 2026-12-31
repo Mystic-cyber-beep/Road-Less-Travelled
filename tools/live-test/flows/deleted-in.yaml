@@ -1,0 +1,8 @@
+# A made-up person signs in on the throwaway server: a new account, or (BACK) the one they have
+appId: app.roadlesstravelled
+---
+- evalScript: ${output.ask = (output.ask || 0) + 1}
+- runFlow: { file: go.yaml, env: { LINK: 'roadlesstravelled://test-server?url=${encodeURIComponent(SERVER)}&key=${encodeURIComponent(output.key)}&email=${EMAIL}%40example.com&back=${BACK}&n=${output.ask}' } }
+- extendedWaitUntil: { visible: 'Test server ready: server', timeout: 90000 }
+- runFlow: { file: go.yaml, env: { LINK: 'roadlesstravelled:///' } }
+- extendedWaitUntil: { visible: { id: 'home-map|map-start' }, timeout: 60000 }

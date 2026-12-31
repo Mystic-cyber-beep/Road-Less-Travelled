@@ -4,6 +4,7 @@ import NetInfo from '@react-native-community/netinfo';
 import { AppState as RNAppState } from 'react-native';
 import { bounded } from '../core/bounded';
 import { getDb, kvGet, kvSet, retryOpening } from '../data/db';
+import { deletionLeft, deletionWaiting } from '../data/deleting';
 import { AppState, bumpData, DEFAULT_ME, Me, Member, store, toast } from '../state/store';
 import { NEW_PALETTE, setUnits } from '../theme';
 import { openingView } from '../state/mapState';
@@ -37,15 +38,23 @@ export function bootstrap(): Promise<void> {
   opening ??= (async () => {
     startTrace();
     store.set({ boot: { phase: 'opening', error: null } });
+    sayDeleting();
     const r = await bounded(hydrate, 12_000);
     if (r.state === 'done') return;
     const why = r.state === 'late' ? 'took too long' : String((r.error as any)?.message ?? r.error).slice(0, 160);
     notePhase(`opening failed: ${r.state === 'late' ? 'late' : 'error'}`);
     note('open-failed', { d: r.state === 'late' ? 'took too long' : faultKind(r.error) });
+    await sayDeleting();
     // it may still finish by itself (hydrate then opens the app); meanwhile, say so
     if (!store.get().ready) store.set({ boot: { ...store.get().boot, error: why } });
   })().finally(() => { opening = null; });
   return opening;
+}
+
+/** The opening screen says "your journeys are safe", which isn't so while "Delete everything" is still to be finished. */
+async function sayDeleting() {
+  const r = await bounded(deletionWaiting, 1000);
+  if (!store.get().ready) store.set({ boot: { ...store.get().boot, deleting: r.state === 'done' && r.value } });
 }
 
 export function retryBootstrap(): Promise<void> {
@@ -106,7 +115,7 @@ async function hydrate() {
   store.set({ ready: true, boot: { phase: 'ready', error: null } });
   notePhase('ready (tabs shown)');
   note('opened');
-  if ((require('../data/deleting') as typeof import('../data/deleting')).deletionLeft()) toast('Your things weren’t deleted, because the app has been used since. If you still want to, press Delete again in Privacy.', 'alert-circle');
+  if (deletionLeft()) toast('Your things weren’t deleted, because the app has been used since. If you still want to, press Delete again in Privacy.', 'alert-circle');
   if (served) return;
   served = true;
   startServices(me, db).catch((e) => console.warn('[start]', String(e)));

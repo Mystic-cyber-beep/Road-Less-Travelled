@@ -34,6 +34,13 @@ export const STILL_DELETING = 'Everything is still being deleted. Try again in a
 let left = false;
 export const deletionLeft = () => { const l = left; left = false; return l; };
 
+/** This request turned out to be done, or isn't to be done any more, though its file may still be there. */
+let over = false;
+/** Is a deletion still to be finished? Asked while the storage isn't open: only so that the opening screen doesn't say everything is safe. */
+export async function deletionWaiting(): Promise<boolean> {
+  try { return !over && (await FileSystem.getInfoAsync(file())).exists && isRequest(JSON.parse(await FileSystem.readAsStringAsync(file()))); } catch { return false; }
+}
+
 /** Written down whole, or not at all. `kept`: whether it is finished even if the app is closed now. */
 export async function ask(db: SQLiteDatabase, who: string, id: string): Promise<{ request: Request; kept: boolean }> {
   const request: Request = { id, who, at: Date.now(), unsure: await get(db, UNSURE) };
@@ -88,9 +95,10 @@ async function finishNow(db: SQLiteDatabase, newId: () => string) {
   }
   if (isRequest(r) && !((await get(db, DONE)) ?? []).includes(r.id)) {
     const since = (await get(db, UNSURE)) !== r.unsure || !!(await db.getFirstAsync('SELECT 1 AS yes FROM journeys WHERE started_at > ? LIMIT 1', r.at));
-    if (since) { left = true; await takeBack(db, r); return; } // the app has been used since: nothing goes that wasn't asked for
+    if (since) { left = over = true; await takeBack(db, r); return; } // the app has been used since: nothing goes that wasn't asked for
     await carryOut(db, r);
   }
+  over = true;
   await finished(db);
 }
 
