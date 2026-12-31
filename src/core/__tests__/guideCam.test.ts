@@ -1,5 +1,5 @@
 import { bearingDiff } from '../geo';
-import { guideCam, justDone, placeOn } from '../guideCam';
+import { guideCam, justDone, lampsGone, placeOn } from '../guideCam';
 import { newNav, planOf, viewNav } from '../navigation';
 import { m, toM } from './helpers';
 
@@ -15,6 +15,20 @@ test('closer when slow and near a turn', () => { expect(cam(900).zoom).toBeGreat
 test('the car is drawn on the road, and only the last stretch behind it is redrawn', () => {
   expect(toM(placeOn(plan, 1500))[0] / 500).toBeCloseTo(1, 1); expect(placeOn(plan, 99_999)).toEqual(line[2]);
   expect(justDone(plan, 1200, 500).map((p) => toM(p).map((x) => Math.round(x / 50) * 50))).toEqual([[0, 700], [0, 1000], [200, 1000]]);
+});
+
+test('street lights come on behind the car, one at a time, and never ahead, on the road or in front of a turn', () => {
+  expect(lampsGone(plan, 60, 0, false)).toEqual([]);
+  const at = (along: number, facing = 0) => lampsGone(plan, along, facing, false), ids = (along: number, f = 0) => at(along, f).map((l) => l.id);
+  expect(ids(300)).toEqual([1, 2, 3]); expect(ids(380)).toEqual([1, 2, 3, 4]); expect(at(380)[0]).toEqual(at(300)[0]);
+  for (let a = 0; a <= 1990; a += 10) {
+    const c = a < 1000 ? 0 : 90, me = toM(placeOn(plan, a)), l = at(a, c);
+    expect(l.length).toBeLessThanOrEqual(6);
+    for (const one of l) { const [x, y] = toM(one.p); expect(one.lit).toBe(true); expect(c ? x : y).toBeLessThan((c ? me[0] : me[1]) + 1); expect(Math.min(Math.abs(x), Math.abs(y - 1000))).toBeGreaterThan(5); }
+  }
+  // back along the same road: the lamps it passed on the way out are beside the way to go now, so they are left out
+  const back = planOf({ ...plan.route, line: [m(0, 0), m(0, 1000), m(12, 1000), m(12, 0)], distance: 2012 }, m(12, 0));
+  for (const l of lampsGone(back, 1300, 180, false)) expect(toM(l.p)[1]).toBeGreaterThan(700);
 });
 
 describe('read at a glance, whichever poster it is', () => {

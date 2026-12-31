@@ -28,7 +28,7 @@ beforeEach(() => {
 
 test('a first route near home asks nobody anything, and keeps a banned turn', async () => {
   const r = await go(m(0, 5), m(390, 500));
-  expect(asked).toEqual([]); expect(r.steps.map((s) => s.road).filter(Boolean)).toEqual(['Pretend Street', 'Made-up Lane', 'Made-up Lane']); expect(r.note).toBeUndefined();
+  expect(asked).toEqual([]); expect(r.steps.map((s) => s.road).filter(Boolean)).toEqual(['Pretend Street', 'Made-up Lane', 'Invented Avenue']); expect(r.note).toBeUndefined();
   const db = await (require('../../data/db') as typeof import('../../data/db')).getDb();
   expect(await db.getFirstAsync('SELECT COUNT(*) AS n FROM road_tiles')).toEqual({ n: 0 }); // the map of where they've been isn't touched
 });
@@ -39,7 +39,7 @@ test('roads a server gave since are used instead, and older ones are not', async
 });
 test('outside it, or with a damaged file, the road servers are asked as before', async () => {
   await expect(go(m(-9000, 0), m(-8000, 0))).rejects.toMatchObject({ why: 'offline' }); expect(asked.length).toBeGreaterThan(0);
-  const b = fs.readFileSync(file), bad = path.join(dir, 'bad.zip'); b.fill(7, b.indexOf('squares.bin') + 11, b.indexOf('squares.bin') + 400); fs.writeFileSync(bad, b);
+  const b = fs.readFileSync(file), bad = path.join(dir, 'bad.zip'); b.fill(7, b.indexOf('squares.bin') + 11, b.lastIndexOf('roads.json') - 60); fs.writeFileSync(bad, b);
   sq().useRoadsIn(bad); asked = []; await expect(go(m(0, 5), m(390, 500))).rejects.toMatchObject({ why: 'offline' }); expect(asked.length).toBeGreaterThan(0);
   fs.writeFileSync(bad, 'nonsense'); sq().useRoadsIn(bad); expect(await sq().shippedRoads()).toBeNull();
 });

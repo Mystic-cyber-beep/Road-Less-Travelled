@@ -6,7 +6,8 @@ import { View, useWindowDimensions } from 'react-native';
 import { Moving, PITCH, facing } from '../core/chase';
 import { LonLat } from '../core/geo';
 import { sunDown } from '../core/sun';
-import { glanceLook, guideCam, justDone, placeOn } from '../core/guideCam';
+import { glanceLook, guideCam, justDone, lampsGone, placeOn } from '../core/guideCam';
+import type { RoadLamp } from '../core/lampsAhead';
 import { NavFix, NavState, NavView, RoutePlan } from '../core/navigation';
 import { FIRST_NAME, LookId, mix } from '../core/posterMap';
 import { Marker as Look, onFoot, walkerOf } from '../core/vehicleMarkers';
@@ -14,6 +15,7 @@ import { useLook } from '../services/mapLook';
 import { useMapNight, useMapStyle } from '../services/mapStyle';
 import { Poster, posterFor, usePoster } from '../services/posterMap';
 import { MapFigure } from './MapFigure';
+import { MapLamps } from './MapLamps';
 import { MapSource } from './MapSource';
 import { useReduceMotion } from './TripMap';
 
@@ -90,6 +92,12 @@ export const GuideMap = memo(function GuideMap({ poster, plan, to, walk, live, h
 
   const ink = walk ? look.travel.walking : look.travel.driving, full = useMemo(() => (plan ? lineOf(plan.route.line) : none), [plan]);
   const done = useMemo(() => (live && plan && live.view.phase === 'following' ? lineOf(justDone(plan, live.nav.along)) : none), [plan, live?.nav.along]);
+  // the street lights come on behind them; the same list again until one more does, so the map isn't handed anything new
+  const had = useRef<RoadLamp[]>([]);
+  const lamps = useMemo(() => {
+    const now = chase && plan && live!.view.phase === 'following' ? lampsGone(plan, live!.nav.along, turned, walk) : [];
+    return (had.current = now.map((l) => l.id).join() === had.current.map((l) => l.id).join() ? had.current : now);
+  }, [plan, chase, live?.nav.along, live?.view.phase, turned, walk]);
   const turn = live && plan && live.view.phase === 'following' && live.view.next && live.view.next.turn !== 'arrive' ? placeOn(plan, live.view.next.at) : null;
   const dot = useMemo((): GeoJSON.FeatureCollection => (turn ? { type: 'FeatureCollection', features: [{ type: 'Feature', properties: {}, geometry: { type: 'Point', coordinates: turn } }] } : none), [turn?.[0], turn?.[1]]);
   const start = useMemo(() => ({ center: me ?? plan?.route.line[0] ?? to, zoom: live ? 16.5 : 11, bearing: 0, pitch: 0 }), []);
@@ -103,6 +111,7 @@ export const GuideMap = memo(function GuideMap({ poster, plan, to, walk, live, h
             <Layer id="guide-way-line" type="line" beforeId={FIRST_NAME} layout={cap} paint={{ 'line-color': ink, 'line-width': wide(1) }} />
           </MapSource>
           <MapSource id="guide-done" data={done}><Layer id="guide-done-line" type="line" beforeId={FIRST_NAME} layout={cap} paint={{ 'line-color': mix(look.land, look.travelEdge, 0.55), 'line-width': wide(1.02) }} /></MapSource>
+          {chase ? <MapLamps id="guide-lamps" lamps={lamps} night={look.night} bearing={turned} under={FIRST_NAME} /> : null}
           <MapSource id="guide-turn" data={dot}><Layer id="guide-turn-dot" type="circle" paint={{ 'circle-color': look.travelEdge, 'circle-stroke-color': ink, 'circle-stroke-width': 4, 'circle-radius': 7, 'circle-pitch-alignment': 'map' }} /></MapSource>
           <Marker id="guide-to" lngLat={to} anchor="bottom">
             <View style={{ alignItems: 'center' }}>

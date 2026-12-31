@@ -1,5 +1,6 @@
 import { Moving, followCam } from './chase';
-import { LonLat, bearing, haversine } from './geo';
+import { LonLat, bearing, bearingDiff, haversine, projectToSegment } from './geo';
+import { RoadLamp, lampBeside } from './lampsAhead';
 import { NavState, NavView, RoutePlan } from './navigation';
 import { Look, contrast, grounds, mix } from './posterMap';
 
@@ -28,6 +29,26 @@ export function justDone(p: RoutePlan, along: number, m = 1500): LonLat[] {
   for (let i = 0; i < p.along.length; i++) if (p.along[i] > from && p.along[i] < along) out.push(p.route.line[i]);
   out.push(placeOn(p, along));
   return out;
+}
+
+/** Street lamps along the way already gone: this far apart, and the nearest this far behind. */
+const LAMPS = { drive: { apart: 90, behind: 14 }, walk: { apart: 45, behind: 8 }, most: 6 };
+/**
+ * The street lights come on behind them: one more each time a place for one is passed. Never one ahead, and none that would
+ * stand on or in front of the way still to go (a U-turn, a roundabout, a road doubling back), so neither the turn nor the
+ * road is ever covered. Each keeps its place, so nothing jumps. `facing`: which way the map looks.
+ */
+export function lampsGone(p: RoutePlan, along: number, facing: number, walk: boolean): RoadLamp[] {
+  const { apart, behind } = walk ? LAMPS.walk : LAMPS.drive, me = placeOn(p, along), out: RoadLamp[] = [], line = p.route.line;
+  const next: LonLat[] = [me];
+  for (let i = 1; i < p.along.length && p.along[i - 1] < along + 400; i++) if (p.along[i] > along) next.push(line[i]);
+  for (let k = Math.floor((along - behind) / apart); k > 0 && out.length < LAMPS.most; k--) {
+    const m = k * apart, at = placeOn(p, m), l = lampBeside(k, at, bearing(placeOn(p, m - 8), placeOn(p, m + 8)), walk, true);
+    if (haversine(me, l.p) < behind * 0.7 || bearingDiff(bearing(me, l.p), facing) < 100) continue;
+    if (next.some((q, i) => i > 0 && projectToSegment(l.p, next[i - 1], q).dist < (i === 1 ? 6 : 16))) continue;
+    out.push(l);
+  }
+  return out.reverse();
 }
 
 /**
