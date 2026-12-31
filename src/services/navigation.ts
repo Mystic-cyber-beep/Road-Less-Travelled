@@ -9,10 +9,11 @@ import { askClosed, closedByName, wayToOpenPart } from './closedAsk';
 import { onForget } from '../state/forget';
 
 /**
- * "Take me there": opens the maps app this person likes. Asked once, then remembered, and changed any
- * time in Profile. Only ever called by a tap. Opening another app doesn't touch a recording.
+ * "Take me there": the maps app this person likes. Asked once, then remembered, and changed any
+ * time in Profile. In a build with directions in the app those come first, unless they chose another app since; its page
+ * has every other maps app one press away. Only ever called by a tap. Opening another app doesn't touch a recording.
  */
-export type NavPref = { drive?: NavApp; walk?: NavApp; /** test builds with directions in the app: use them, or the app above, without asking */ own?: boolean };
+export type NavPref = { drive?: NavApp; walk?: NavApp; /** in a build with directions in the app: they'd rather have the app above */ away?: boolean };
 export interface NavAsk {
   trip: NavTrip; choices: NavApp[];
   /** Waze takes one place at a time: the list of stops, and how many have been opened */
@@ -36,14 +37,14 @@ export const navAsk = () => ask;
 export function closeNav() { ask = null; tell(); }
 onForget(closeNav);
 /** null: ask next time. */
-export async function setNavApp(app: NavApp | null) { await load(); pref = app ? { ...pref, own: false, drive: app, ...(app === 'waze' ? {} : { walk: app }) } : {}; tell(); await kvSet(KEY, pref); }
+export async function setNavApp(app: NavApp | null) { await load(); pref = app ? { ...pref, ...(NAVIGATION ? { away: true } : {}), drive: app, ...(app === 'waze' ? {} : { walk: app }) } : {}; tell(); await kvSet(KEY, pref); }
 
 /** Directions inside the app, for one place at a time. Everything else goes to a maps app. */
 export async function takeMeInApp(remember: boolean): Promise<void> {
   const a = ask;
   closeNav();
   if (!a?.own) return;
-  if (remember) { pref = { ...pref, own: true }; tell(); await kvSet(KEY, pref).catch(() => {}); }
+  if (remember) { pref = { ...pref, away: false }; tell(); await kvSet(KEY, pref).catch(() => {}); }
   inApp(a.trip);
 }
 function inApp(t: NavTrip) {
@@ -70,8 +71,8 @@ export async function openDirections(to: LonLat, o: Omit<NavTrip, 'to'> & { ask?
   const { ask: again, elsewhere, told: _told, ...rest } = o, trip: NavTrip = { ...rest, to, waypoints: rest.waypoints?.filter(realPlace) };
   const choices = navChoices(trip, phone()), liked = trip.walk ? pref.walk : pref.drive;
   const own = NAVIGATION && !elsewhere && !trip.origin && !trip.waypoints?.length;
-  if (own && !again && pref.own) { inApp(trip); return; }
-  if (own && (again || pref.own == null)) { ask = { trip, choices, legs: null, missing: null, own }; tell(); return; }
+  if (own && !again && !pref.away) { inApp(trip); return; }
+  if (own && again) { ask = { trip, choices, legs: null, missing: null, own }; tell(); return; }
   if (!again && liked && choices.includes(liked)) { await go(liked, trip, choices); return; }
   if (choices.length === 1) { // on foot on Android: say why it isn't the app they chose
     if (trip.walk && pref.drive === 'waze') toast(`Waze is for driving only, so ${NAV_NAME[choices[0]]} has the walk`, 'walk');
@@ -92,7 +93,7 @@ export async function chooseNav(app: NavApp, remember: boolean): Promise<void> {
   closeNav();
   if (!(await go(app, a.trip, a.choices, false, a.own)) || !remember) return; // an app that isn't here is never remembered
   // Google and Apple do walks too, so one answer covers both; Waze says nothing about walking
-  if (a.own) pref = { ...pref, own: false };
+  if (a.own) pref = { ...pref, away: true };
   pref = a.trip.walk ? { ...pref, walk: app } : { ...pref, drive: app, ...(app === 'waze' || pref.walk ? {} : { walk: app }) };
   tell();
   await kvSet(KEY, pref).catch(() => {});

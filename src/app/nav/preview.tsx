@@ -15,7 +15,8 @@ import { closedByName, wayToOpenPart } from '../../services/closedAsk';
 import { closureFor } from '../../services/closures';
 import { getHere, noLocationReason } from '../../services/exploreActions';
 import { Trip, keptWords, startGuidance, toldNoRoute, whyNoRoute } from '../../services/guidance';
-import { mapsAppsFor, openDirections, openIn } from '../../services/navigation';
+import { kvGet, kvSet } from '../../data/db';
+import { mapsAppsFor, openIn } from '../../services/navigation';
 import { NAV_NAME, realPlace } from '../../core/navApps';
 import { NoRoute, PATIENCE_MS, RoutePrefs, routeInTime, routeProvider } from '../../services/routing';
 import { placeFromParam } from '../../services/placeGallery';
@@ -23,16 +24,17 @@ import { shippedDate } from '../../services/shippedRoads';
 import { useDriverLocked } from '../../hooks/useDriverLocked';
 import { hasVoice } from '../../services/voice';
 import { useApp } from '../../state/store';
-import { fmtDuration, fmtKm, fmtShort, useTheme } from '../../theme';
+import { fmtDuration, fmtKm, fmtShort, radius, useTheme } from '../../theme';
 
+const TOLD = 'nav:told';
 /** After this long, say it's slow rather than only spin. */
-const SLOW_MS = 15_000;
+const SLOW_MS = 6_000;
 
 /**
  * The way to a place the person has already chosen, by car or on foot, before setting out (test builds
- * only, config/release.ts). Nothing is worked out until they tap: with a route service, asking tells it
- * where they are; without one the phone does it, and only downloads the road map for the area. With no
- * answer, no line is drawn: their own maps app is always there instead.
+ * only, config/release.ts). Choosing the place is asking for the way, so where the phone works it out it starts at once,
+ * and only downloads the road map for the area. A route service would be told where they are, so there it waits for a
+ * press. The other maps apps are one press away the whole time, and with no answer no line is drawn.
  */
 export default function RoutePreview() {
   const t = useTheme();
@@ -85,9 +87,12 @@ export default function RoutePreview() {
   }, [chosen, place, q.person]);
   // no way there at all, unless the part that is open has its own checked entrance
   const shut = !!closed && !wayToOpenPart(closed.place, closed.info);
-  // "Walk from here", pressed on arriving: they have asked already, and working it out here tells nobody
+  // they chose the place, and working it out here tells nobody
   const findNow = useRef<(() => void) | null>(null);
-  useEffect(() => { if (q.now === '1' && !shut && by?.onPhone) findNow.current?.(); }, []);
+  useEffect(() => { if (!shut && by?.onPhone) findNow.current?.(); }, [walk]);
+  // the first time, once: what this is and isn't
+  const [told, setTold] = useState(true);
+  useEffect(() => { kvGet(TOLD, false).then(setTold).catch(() => {}); }, []);
 
   if (locked) return (
     <View style={{ flex: 1, backgroundColor: t.bg, justifyContent: 'center', padding: 28, gap: 16 }}>
@@ -111,7 +116,7 @@ export default function RoutePreview() {
   const find = async (p = prefs) => {
     const c = (ask.current = new AbortController());
     setBusy(true); setProblem(null); setInstead(null); setGot(null);
-    const began = Date.now(), slow = setTimeout(() => { if (!c.signal.aborted) setGot('Still getting the roads. The free road map is slow to answer right now.'); }, SLOW_MS);
+    const began = Date.now(), slow = setTimeout(() => { if (!c.signal.aborted) setGot('Still getting the roads: the free road map is slow right now. You can wait, or use another maps app.'); }, SLOW_MS);
     try {
       const from = await getHere();
       if (c.signal.aborted) return;
@@ -135,12 +140,18 @@ export default function RoutePreview() {
     <View style={{ flex: 1, backgroundColor: t.bg }}>
       <GuideMap poster={poster} plan={plan} to={trip.to} walk={walk} height={top} under={26} />
       <View style={{ position: 'absolute', top: insets.top + 8, left: 14 }}><IconButton icon="arrow-back" label="Back" size={52} onPress={() => router.back()} /></View>
-      <ScrollView style={{ flex: 1, marginTop: -26, backgroundColor: t.bg, borderTopLeftRadius: 26, borderTopRightRadius: 26 }} contentContainerStyle={{ padding: 20, gap: 14, paddingBottom: route ? 12 : insets.bottom + 20 }}>
+      <ScrollView style={{ flex: 1, marginTop: -26, backgroundColor: t.bg, borderTopLeftRadius: 26, borderTopRightRadius: 26 }} contentContainerStyle={{ padding: 20, gap: 14, paddingBottom: shut || instead ? insets.bottom + 20 : 12 }}>
         <View accessible accessibilityLabel={`From where you are now, to ${trip.name}${chosen.detail ? `, ${chosen.detail}` : ''}`} style={{ gap: 2 }}>
           <T variant="hero">{trip.name}</T>
           {trip.arrival || chosen.detail ? <T variant="small">{trip.arrival ? `Arriving at: ${trip.arrival}` : chosen.detail}</T> : null}
         </View>
         {closed ? <ClosedNote place={closed.place} /> : null}
+        {!told && !shut ? (
+          <View accessible style={{ borderRadius: radius.md, backgroundColor: t.cardAlt, padding: 16, gap: 6 }}>
+            <T variant="displaySm">Our own directions are new</T>
+            <T>They don’t know about traffic or closed roads. Follow the signs and the road first, always.</T>
+          </View>
+        ) : null}
         {route ? (
           <View accessible style={{ gap: 2 }}>
             <T variant="displaySm">About {fmtDuration(route.duration * 1000)} · {fmtKm(route.distance)}</T>
@@ -149,13 +160,13 @@ export default function RoutePreview() {
             {route.note ? <T variant="small">{route.note}</T> : null}
           </View>
         ) : null}
+        {route && !walk ? <ToggleRow title="A passenger has the phone" subtitle={helper ? 'Waze and Google Maps stay one tap away while you’re moving.' : 'Off: nothing can be pressed until the car stops.'} value={helper} onChange={setHelper} /> : null}
         {shut ? null : <Row gap={8} style={{ flexWrap: 'wrap' }}>
           <Chip big icon="car" label="Drive" selected={!walk} onPress={() => go(false)} /><Chip big icon="walk" label="Walk" selected={walk} onPress={() => go(true)} />
           {by?.onPhone ? <Chip big icon="sparkles" label="Roads I’ve never been on" selected={!!prefs.fresh} onPress={() => like({ ...prefs, fresh: !prefs.fresh })} /> : null}
           {by?.onPhone && !walk ? <Chip big icon="trail-sign" label="Dirt roads welcome" selected={!!prefs.dirt} onPress={() => like({ ...prefs, dirt: !prefs.dirt })} /> : null}
         </Row>}
         {prefs.dirt && !walk ? <T variant="small">Dirt can be rough, or closed after rain. The map can’t see today’s surface, so turn back if it doesn’t suit your car.</T> : null}
-        {route && !walk ? <ToggleRow title="A passenger has the phone" subtitle={helper ? 'Waze and Google Maps stay one tap away while you’re moving.' : 'Off: nothing can be pressed until the car stops.'} value={helper} onChange={setHelper} /> : null}
         {route ? (
           <View style={{ gap: 8 }}>
             <Button title={turns ? 'Hide the turns' : `See the ${route.steps.length} steps`} icon="list" size="sm" kind="ghost" onPress={() => setTurns(!turns)} />
@@ -178,16 +189,9 @@ export default function RoutePreview() {
             {instead.saved ? <T variant="small">{instead.saved}</T> : null}
           </View>
         ) : problem ? <View accessibilityLiveRegion="polite"><T color={t.danger}>{problem} Your maps app may still have the way.</T></View> : null}
-        {by && !route && !shut && !instead ? (
-          <View style={{ gap: 6 }}>
-            <Button title={problem ? 'Try again' : 'Show the route'} icon="map" size="lg" loading={busy} onPress={() => find()} />
-            {got ? <T variant="small">{got}</T> : null}
-            {by.onPhone ? null : <T variant="small">{`This tells ${by.name} where you are and where you’re going, once. Nobody else is told.`}</T>}
-          </View>
-        ) : null}
         {route && by && !by.onPhone ? <ToggleRow title="Find a new way if I leave the route" subtitle={`Each time, ${by.name} is told where you are and which way you’re facing. Off: the line stays on the map, and a button asks once you’ve stopped.`} value={auto} onChange={setAuto} /> : null}
         <Row gap={8} style={{ alignItems: 'center' }}>
-          <T variant="small" style={{ flex: 1 }}>Test only. Signs and road rules come first.</T>
+          <T variant="small" style={{ flex: 1 }}>New, and not yet proven on the road. Signs come first.</T>
           <Button title={more ? 'Close' : 'Good to know'} icon="information-circle" size="sm" kind="ghost" onPress={() => setMore(!more)} />
         </Row>
         {more ? <View style={{ gap: 8 }}>{[
@@ -201,10 +205,20 @@ export default function RoutePreview() {
           hasVoice() ? 'Directions are spoken by your phone and the screen stays on, which uses battery.' : 'This build has no voice yet. The screen stays on, which uses battery.',
           route ? `Route by ${route.by}. ${route.credit}.` : 'Map © OpenStreetMap contributors.',
         ].filter(Boolean).map((x) => <T key={x} variant="small">{x}</T>)}</View> : null}
-        {shut || instead ? null : <Button title="Open in Waze, Google or Apple" icon="open-outline" kind="secondary" onPress={() => { openDirections(trip.to, { told: true, ask: true, elsewhere: true, walk, names: [trip.name] }); }} />}
       </ScrollView>
-      {/* always in reach, however much there is to read above it */}
-      {route ? <View style={{ paddingHorizontal: 20, paddingTop: 10, paddingBottom: insets.bottom + 12, backgroundColor: t.bg }}><Button title="Start" icon="navigate" size="lg" onPress={() => { startGuidance({ ...trip, prefs, helper: helper && !walk, ...(place ? { place } : {}) }, route, { by, auto }); router.push('/nav/guide'); }} /></View> : null}
+      {/* always in reach, however much there is to read above it; and the other maps apps beside it from the first moment */}
+      {shut || instead ? null : (
+        <View style={{ paddingHorizontal: 20, paddingTop: 10, paddingBottom: insets.bottom + 12, gap: 8, backgroundColor: t.bg }}>
+          {!route && got ? <T variant="small" center>{got}</T> : null}
+          {route ? <Button title="Start" icon="navigate" kind="cta" size="xl" onPress={() => { kvSet(TOLD, true).catch(() => {}); startGuidance({ ...trip, prefs, helper: helper && !walk, ...(place ? { place } : {}) }, route, { by, auto }); router.push('/nav/guide'); }} />
+            : by ? <Button title={busy ? 'Finding the way' : problem ? 'Try again' : 'Show the route'} icon="map" size="xl" loading={busy} onPress={() => find()} /> : null}
+          {by && !by.onPhone && !route ? <T variant="small">{`This tells ${by.name} where you are and where you’re going, once. Nobody else is told.`}</T> : null}
+          <Row gap={8} style={{ alignItems: 'center' }}>
+            <T variant="small">Or use</T>
+            {mapsAppsFor(trip.to, walk).map((a) => <Button key={a} title={NAV_NAME[a]} kind="secondary" style={{ flex: 1, paddingHorizontal: 6 }} onPress={() => { openIn(a, trip.to, { walk, name: trip.name }); }} />)}
+          </Row>
+        </View>
+      )}
     </View>
   );
 }

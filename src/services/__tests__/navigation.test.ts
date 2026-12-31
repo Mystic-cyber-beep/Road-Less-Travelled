@@ -106,9 +106,23 @@ describe('with directions in the app (test builds)', () => {
     nav = require('../navigation');
   });
   afterAll(() => { if (was == null) delete process.env.EXPO_PUBLIC_NAVIGATION; else process.env.EXPO_PUBLIC_NAVIGATION = was; });
+  test('our own come first, with nothing asked; another app once chosen is kept to; and back again', async () => {
+    await nav.setNavApp(null);
+    await nav.openDirections(to, { names: ['The jetty'] }); expect(nav.navAsk()).toBeNull(); expect(pushed).toHaveLength(1); expect(pushed[0]).toMatchObject({ pathname: '/nav/preview', params: { name: 'The jetty' } });
+    await nav.setNavApp('google'); await nav.openDirections(to); expect(pushed).toHaveLength(1);
+    await nav.setNavApp(null); await nav.openDirections(to); expect(pushed).toHaveLength(2);
+    // more than one stop is still another app's job
+    await nav.openDirections(to, { waypoints: [to] }); expect(pushed).toHaveLength(2);
+    nav.closeNav();
+  });
+  test('the page says once that it is new, looks for the way at once, and has the other maps on it all along', () => {
+    const src = require('fs').readFileSync(require('path').join(__dirname, '../../app/nav/preview.tsx'), 'utf8') as string;
+    expect(src).toMatch(/don’t know about traffic or closed roads\. Follow the signs and the road first/);
+    expect(src).toMatch(/if \(!shut && by\?\.onPhone\) findNow/); expect(src).toMatch(/shut \|\| instead \? null : \([\s\S]{0,2500}mapsAppsFor\(trip\.to, walk\)/);
+  });
   test('an app chosen after Waze turned out to be missing is remembered: nobody is asked again', async () => {
     await nav.setNavApp(null);
-    await nav.openDirections(to); expect(nav.navAsk()!.own).toBe(true);
+    await nav.openDirections(to, { ask: true }); expect(nav.navAsk()!.own).toBe(true);
     await nav.chooseNav('waze', true); expect(nav.navAsk()).toMatchObject({ missing: 'waze', own: true });
     await nav.chooseNav('google', true); expect(nav.navAsk()).toBeNull();
     await nav.openDirections(to); expect(nav.navAsk()).toBeNull();
@@ -117,7 +131,6 @@ describe('with directions in the app (test builds)', () => {
   test('a person inside a closed park can be reached, by name; nothing about closures stands in the way', async () => {
     const inside: LonLat = [138.2108, -35.6276];
     await nav.openDirections(inside, { told: true, person: true, names: ['Ella'], walk: false });
-    await nav.takeMeInApp(false);
     expect(pushed[0].params).toMatchObject({ person: '1', name: 'Ella' });
     const src = (f: string) => require('fs').readFileSync(require('path').join(__dirname, '../../app', f), 'utf8') as string;
     expect(src('nav/preview.tsx')).toMatch(/const closed = useMemo\(\(\) => \{\s*if \(q\.person\) return null;/);

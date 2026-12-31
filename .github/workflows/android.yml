@@ -18,6 +18,10 @@ on:
         description: 'Parts to leave out of this app because they are not proven yet, by name: posterMaps films trips today come workReport'
         type: string
         default: ''
+      directions:
+        description: 'With app_commit: directions inside the app switched on, for a first test by a passenger. Never in a store build'
+        type: boolean
+        default: false
       notices:
         description: 'Only check, on an emulator, that the waiting notice stays away once swiped and trips still record (about an hour)'
         type: boolean
@@ -33,6 +37,8 @@ on:
 
 permissions:
   contents: write
+  # to read the road map made by the "Road squares" run (directions only)
+  actions: read
 
 concurrency:
   group: android-${{ github.ref }}${{ inputs.app_commit && '-beta' || '' }}${{ inputs.notices && '-notices' || '' }}${{ inputs.widgets_only && '-widgets' || '' }}
@@ -102,6 +108,8 @@ jobs:
     env:
       EXPO_PUBLIC_LIVE_PILOT: ${{ inputs.live_pilot && '1' || '' }}
       EXPO_PUBLIC_LEAVE_OUT: ${{ inputs.leave_out }}
+      # only on its own page to look at first, never the family's everyday version, and never the stores' (they are another job)
+      EXPO_PUBLIC_NAVIGATION: ${{ inputs.directions && inputs.app_commit && '1' || '' }}
       EXPO_PUBLIC_FEED_LOOK: road # the owner's pick; stores never get it (config/feedLook.ts)
       RLT_BUILD_NUMBER: ${{ github.run_number }}
     steps:
@@ -119,6 +127,10 @@ jobs:
       - run: npm ci
       - name: Bundle reviewed place photos (Wikimedia Commons; skipped if unreachable)
         run: node tools/curate-photos.mjs bundle || echo "::warning::curated photos not bundled"
+      - name: Roads near home, inside the app # without them a first route waits minutes for free servers: better no build than that one
+        if: ${{ inputs.directions && inputs.app_commit }}
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: bash tools/roads/ship.sh
       - name: Generate native Android project
         run: npx expo prebuild --platform android --no-install --clean
       - name: Release signing key (optional repository secret)

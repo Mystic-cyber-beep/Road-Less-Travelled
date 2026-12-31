@@ -409,7 +409,7 @@ describe('on arriving', () => {
   test('which way it is, in a word', () => { expect([0, 44, 95, 225, 338, -90].map(compassWord)).toEqual(['north', 'north-east', 'east', 'south-west', 'north', 'west']); });
   test('somewhere closed says so before any way there', () => {
     const src = fs.readFileSync(path.join(__dirname, '../../app/nav/preview.tsx'), 'utf8');
-    expect(src.indexOf('<ClosedNote')).toBeGreaterThan(0); expect(src.indexOf('<ClosedNote')).toBeLessThan(src.indexOf('title={problem ? \'Try again\''));
-    for (const x of ['by && !route && !shut && !instead ? (', '{shut ? null : <Row', '{shut || instead ? null : <Button title="Open in Waze']) expect(src).toContain(x);
+    expect(src.indexOf('<ClosedNote')).toBeGreaterThan(0); expect(src.indexOf('<ClosedNote')).toBeLessThan(src.indexOf('problem ? \'Try again\''));
+    for (const x of ['{shut || instead ? null : (', '{shut ? null : <Row']) expect(src).toContain(x);
   });
 });

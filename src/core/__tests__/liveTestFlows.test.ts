@@ -52,7 +52,7 @@ function read(file: string, x: any, key = '') {
 for (const f of walk(FLOWS, (n) => n.endsWith('.yaml'))) yaml.loadAll(fs.readFileSync(f, 'utf8')).slice(1).forEach((d: any) => read(path.relative(FLOWS, f), d));
 
 /** Words that belong to the phone, or to nothing on purpose. */
-const NOT_OURS = [/^OK$/i, /^Open( in)?$/, /^dismiss popup$/, /^isn.t responding$/, /^Wait$/, /^nothing$/, /^a wait with the screen off$/, /^Back to the map should have left that screen$/,
+const NOT_OURS = [/^Go to Glenelg Beach/, /^OK$/i, /^Open( in)?$/, /^dismiss popup$/, /^isn.t responding$/, /^Wait$/, /^nothing$/, /^a wait with the screen off$/, /^Back to the map should have left that screen$/,
   /^Open Convoy$/, /^a month$/, /^Close the (photo|video)$/]; // these last are put together as the app runs
 
 test('every part starts from a freshly opened app, so a crash in one can’t fail the next', () => {

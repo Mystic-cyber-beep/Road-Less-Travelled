@@ -48,7 +48,7 @@ test('the one in the repository is empty, so the code carries no map, and a norm
   expect(fs.readFileSync('src/config/shippedRoads.ts', 'utf8')).toMatch(/EXPO_PUBLIC_NAVIGATION === '1' && process\.env\.EXPO_PUBLIC_STORE !== '1' \? require/);
 });
 test('a town of roads is put together in small pieces', async () => {
-  const { WayGraph } = require('../../core/wayGraph') as typeof import('../../core/wayGraph'), { gently } = require('../../core/slices') as typeof import('../../core/slices'), { breather } = require('../roadData') as typeof import('../roadData');
+  const { WayGraph } = require('../../core/wayGraph') as typeof import('../../core/wayGraph'), { gently } = require('../../core/slices') as typeof import('../../core/slices'), { breather } = require('../pauses') as typeof import('../pauses');
   const ways = Array.from({ length: 20_000 }, (_, i) => { const x = (i % 200) * 60, y = Math.floor(i / 200) * 60; return { id: i + 1, n: [i, i + 1, i + 201], c: [m(x, y), m(x + 60, y), m(x + 60, y + 60)] as LonLat[], h: 'residential' }; });
   const all = await longestStep(async () => new WayGraph(ways)), bits = await longestStep(async () => { const g = await gently(WayGraph.making(ways, { turns: [], round: [] }), breather()); return g!; });
   expect(bits.result.edges).toBe(all.result.edges); expect(bits.longest).toBeLessThan(all.longest / 2);

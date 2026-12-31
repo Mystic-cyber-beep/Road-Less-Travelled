@@ -158,10 +158,13 @@ async function fromSquares(a: Area, more: () => boolean): Promise<void> {
     }, more);
   } finally { tiles.done([...left]); }
 }
+async function unplugged(): Promise<boolean> { try { const n = require('@react-native-community/netinfo'); return (await (n.default ?? n).fetch()).isConnected === false; } catch { return false; } }
 /** Get what's missing. Says what still is, and whether the servers were too busy (rather than the phone having no reception). */
 async function fetchArea(a: Area, signal?: AbortSignal, step?: (lack: Area) => void): Promise<{ lack: Area; busy: boolean }> {
   let lack = await missingOf(a), busy = false;
   step?.(lack);
+  // the phone says it has no connection at all: said now, not after a minute of trying
+  if ((count(lack) || lack.rules.length) && (await unplugged())) return { lack, busy: false };
   const resume = holdBackground(), more = () => !signal?.aborted;
   if (squaresOn() && (count(lack) || lack.rules.length)) { await fromSquares(lack, more).catch(() => {}); lack = await missingOf(a); if (more()) step?.(lack); }
   let todo = questions(lack), joined = false;
