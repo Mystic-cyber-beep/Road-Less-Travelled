@@ -39,7 +39,7 @@ function options(re: string): string[] {
 /** Made up by the walkthroughs or by tools/live-test/server.ts. */
 const MADE_UP = /\b(Sam|Alex|Jo|Riley|Kara|Test Library|Hills weekend|Flight north|Aldinga)\b/;
 /** The plain words in one option of a pattern, each as a pattern of its own: numbers, names and punctuation are filled in as the app runs. */
-const words = (o: string) => o.split(/\.[*+]|\[[^\]]*\](?:\{\d+\})?|\$\{[^}]*\}|\\[sdwn][+*]?|\\[.$?]|[·,:]|\b\d+\b/).flatMap((p) => p.split(MADE_UP).filter((_, i) => i % 2 === 0)).map((p) => p.trim()).filter((p) => (p.match(/[A-Za-z]/g) ?? []).length > 2);
+const words = (o: string) => o.split(/\.[*+]|\[[^\]]*\](?:\{[\d,]+\}|[+*])?|\$\{[^}]*\}|\\[sdwn][+*]?|\\[.$?]|[·,:]|\b\d+\b/).flatMap((p) => p.split(MADE_UP).filter((_, i) => i % 2 === 0)).map((p) => p.trim()).filter((p) => (p.match(/[A-Za-z]/g) ?? []).length > 2);
 
 type Look = { file: string; id?: string; text?: string };
 const looks: Look[] = [];
@@ -80,12 +80,39 @@ test('every word a walkthrough looks for, or must not find, is still in the app'
   expect([...new Set(lost)]).toEqual([]);
 });
 
-test('the pretend-phone scripts for the widget and the notice press things that exist', () => {
-  const sh = ['run-preview.sh', 'notice-check.sh'].map((f) => fs.readFileSync(path.join(ROOT, 'tools/widget-host', f), 'utf8')).join('\n');
-  const used = [...sh.matchAll(/(?:tap|maybe|where|seek) "#([^"]+)"/g)].map((m) => m[1]);
-  expect(used).toContain('home-map');
-  const androids = ['switch_widget']; // on Android's own settings page, not in the app
-  expect(used.filter((u) => !known(u) && !androids.includes(u))).toEqual([]);
+/** The picture tour and its two checks (tools/widget-host), without their notes. */
+const SHELL = ['run-preview.sh', 'postcard-check.sh', 'auto-drive.sh', 'notice-check.sh'].map((file) => ({ file, text: fs.readFileSync(path.join(ROOT, 'tools/widget-host', file), 'utf8').replace(/(^|\s)#\s.*$/gm, '$1') }));
+/** What a script presses, waits for or reads on the app's screen: `tap "…"`, `has "…"` and the rest. */
+const pressed = (sh: string) => [...sh.matchAll(/(?<![\w-])(?:tap|maybe|seek|seek_up|where|has|wait_for|choose|tab_ms) "((?:[^"\\]|\\.)*)"(?: "((?:[^"\\$]|\\.)*)")?/g)]
+  .flatMap((m) => [m[1], ...(/^(choose|tab_ms)/.test(m[0]) && m[2] ? [m[2]] : [])]).filter((x) => !x.startsWith('$')).map((x) => x.replace(/\\([\\$"`])/g, '$1'));
+/** On Android's own pages, not in the app. */
+const ANDROIDS = ['switch_widget', '^Turn on$', '^While using the app$', '^Show notifications'];
+/** What the tour itself types or has made for it (services/sampleData.ts), as it comes back after the app's own words: "Go to Australia". */
+const TYPED = /^(Morialta|Goolwa|Adelaide|Ubud|Seminyak|Lorne|Australia|Munduk|Victor Harbo|Florence|Tuscany|Kyoto|Peru|Hahndorf|Second Valley|Tegenungan|Bali)\b/;
+/** Where the app puts a name into its own words: `Go to ${name}` gives "Go to ". */
+const BEFORE_A_NAME = [...new Set([...APP.matchAll(/`([A-Z][A-Za-z ]* )\$\{/g)].map((m) => m[1]))].sort((a, b) => b.length - a.length);
+/**
+ * One option of a pattern against the app's own words. A pattern that says where the words start ("^Layers") or end
+ * ("^Finish$") must find them at the start or end of something the app says, so a longer word elsewhere doesn't count.
+ */
+const said = (o: string): boolean => {
+  const own = o.startsWith('^') ? BEFORE_A_NAME.find((w) => o.startsWith(`^${w}`)) : undefined, name = own ? o.slice(own.length + 1) : '';
+  if (own && (TYPED.test(name) || plainly(name))) return true;
+  return plainly(o);
+};
+const plainly = (o: string) => {
+  const from = o.startsWith('^'), to = o.endsWith('$') && !o.endsWith('\\$'), ws = words(o.replace(/^\^/, '').replace(/\$$/, '').replace(/\\\|/g, '·'));
+  return ws.every((w, i) => new RegExp(`${from && i === 0 && o.replace(/^\^/, '').startsWith(w) ? '(?:[\'"`>}]|^\\s*|: |, )' : ''}${w}${to && i === ws.length - 1 && o.replace(/\$$/, '').endsWith(w) ? '(?:[\'"`<{]|\\s*$|:)' : ''}`, 'm').test(APP));
+};
+
+test('the pretend-phone scripts press and look for things that exist', () => {
+  const all = SHELL.flatMap(({ file, text }) => pressed(text).map((x) => ({ file, x })));
+  expect(all.length).toBeGreaterThan(120);
+  expect(all.map((l) => l.x)).toContain('#home-map');
+  const lost = all.flatMap(({ file, x }) => x.startsWith('#')
+    ? options(x.slice(1)).filter((o) => !known(o) && !ANDROIDS.includes(o)).map((o) => `${file}: #${o}`)
+    : options(x).filter((o) => !ANDROIDS.includes(o) && !said(o)).map((o) => `${file}: ${o}`));
+  expect([...new Set(lost)]).toEqual([]);
 });
 
 test('every copy of the Start button carries its id: the bold map draws its own', () => {

@@ -29,7 +29,7 @@ else
   adb shell rm -rf $RLT_FILES/cache/postcards
   for lead in photo map; do
     open_link "postcard?journey=$PJ\\&lead=$lead" 14; appshot "99-postcard-$lead" 1
-    tap "^Send the postcard"; sleep 12; appshot "99-postcard-$lead-share-sheet" 1
+    tap "^Send the postcard"; sleep 12; appshot "99-postcard-$lead-share-sheet" 1 away
     adb pull $RLT_FILES/cache/postcards/lets-go.jpg "$PCD/$lead.jpg" > /dev/null 2>&1 || adb pull $RLT_FILES/cache/postcards/lets-go.png "$PCD/$lead.png" > /dev/null 2>&1
     adb logcat -d | grep -o '\[postcard\].*' | tail -1 | tr -d "\r" | sed "s/^\[postcard\][', ]*//; s/'$//" > "$PCD/$lead.json"
     adb shell dumpsys window 2>/dev/null | grep -m1 mCurrentFocus | grep -qiE "chooser|resolver|intentresolver" && echo "share sheet open: yes" >> "$PC" || echo "FAIL: $lead: the share sheet didn't open" >> "$PC"
