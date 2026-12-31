@@ -211,11 +211,17 @@ export async function driveSteps(journeyId: string, since: number): Promise<Step
   if (!P || !(await stepsEnabled())) return null;
   if (kept?.id !== journeyId) kept = { id: journeyId, r: [{ t: since, n: 0 }] };
   const r = kept.r, to = Date.now() - 5000; // the last few seconds may not have been counted yet
+  const ask = (from: number, till: number) => P.getStepCountAsync(new Date(from), new Date(till)).then((x: { steps: number }) => x.steps).catch(() => null);
   while (to - r[r.length - 1].t >= 15_000) {
-    // a quarter of a minute at a time, so it is known when they began; long ago, a minute
-    const a = r[r.length - 1], b = Math.min(to, a.t + (to - a.t > 15 * 60_000 ? 60_000 : 15_000)), n = await P.getStepCountAsync(new Date(a.t), new Date(b)).catch(() => null);
-    if (!n) return null;
-    r.push({ t: b, n: a.n + n.steps });
+    // a quarter of a minute at a time, so it is known when they were taken; long ago, a minute, unless they walked in it
+    const a = r[r.length - 1], long = to - a.t > 15 * 60_000;
+    if (long) { const n = await ask(a.t, a.t + 60_000); if (n == null) return null; if (!n) { r.push({ t: a.t + 60_000, n: a.n }); continue; } }
+    const many = long ? 4 : 1;
+    for (let k = 1; k <= many; k++) {
+      const last = r[r.length - 1], b = Math.min(to, a.t + k * 15_000), n = await ask(last.t, b);
+      if (n == null) return null;
+      r.push({ t: b, n: last.n + n });
+    }
   }
   return r;
 }
