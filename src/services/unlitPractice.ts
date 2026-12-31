@@ -19,7 +19,7 @@ const note = () => kvGet<{ pick?: Pick }>('unlit', {});
 /** Until the phone itself says it is standing there: Home asks for the last place known, which may be the one before. */
 export async function standing(at: LonLat): Promise<void> {
   for (let i = 0; i < 20; i++) {
-    const p = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.High }).catch(() => null);
+    const p = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.High, mayShowUserSettingsDialog: false }).catch(() => null);
     if (p && haversine([p.coords.longitude, p.coords.latitude], at) < 200) { await kvSet('unlit', {}); return; } // nothing picked for the place before
     await new Promise((r) => setTimeout(r, 2000));
   }

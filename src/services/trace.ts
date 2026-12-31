@@ -40,7 +40,7 @@ export function traceStalls() {
   // and isn't time watched. The wait that ends with coming back is told apart (`opening`): some of it was sleep, 2 to 4 seconds between positions
   const { AppState } = require('react-native') as typeof import('react-native');
   let away = 0, front = AppState.currentState !== 'background';
-  AppState.addEventListener('change', (to) => { away = Date.now(); front = to === 'active'; });
+  AppState.addEventListener('change', (to) => { if (to === 'active' && !front && away) trace('back', { away: Date.now() - away }); away = Date.now(); front = to === 'active'; });
   setInterval(() => {
     const now = Date.now(), gap = now - last - 100, here = front && now - away > gap + 1000; last = now;
     if (held.from && front && !here) held.opening = Math.max(held.opening, gap);
