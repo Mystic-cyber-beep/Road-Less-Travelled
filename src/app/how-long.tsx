@@ -10,7 +10,7 @@ import { PlaceArt } from '../components/PlacePicture';
 import { BeforeYouGo } from '../components/BeforeYouGo';
 import { PlaceCard } from '../components/PlaceCard';
 import { SHOW } from '../config/release';
-import { BigRow, BigTitle, Button, T } from '../components/ui';
+import { BigRow, BigTitle, Button, SquareButton, T } from '../components/ui';
 import { budgetShape, fmtBudget, fmtDuration, snapBudget } from '../core/outings';
 import { QUARTER, backByCount, firstBackBy, minutesLeft, roughly } from '../core/headBack';
 import { clock } from '../core/live';
@@ -100,7 +100,7 @@ export default function HowLong() {
   const best = list.find((f) => f.gem.place.id === picked1) ?? list[0] ?? null, pick = (f: Fits) => setPicked1(f.gem.place.id);
   const km = Math.max(budgetShape(Math.max(15, shown)).maxKm, ...list.map((f) => f.gem.km), 0.4), far = list.length ? Math.max(...list.map((f) => f.gem.km)) : 0;
   const mood = !list.length ? 'Just out the door' : far < 6 ? 'Just round the corner' : far < 18 ? 'The other side of town' : far < 45 ? 'Out of the everyday' : far < 80 ? 'A proper drive' : 'Far enough to feel away';
-  const back = <Pressable onPress={() => (router.canGoBack() ? router.back() : router.dismissTo('/'))} accessibilityRole="button" accessibilityLabel="Back" style={{ position: 'absolute', left: 16, top: insets.top + 14, width: 48, height: 48, borderRadius: 24, backgroundColor: t.card, alignItems: 'center', justifyContent: 'center', elevation: 4 }}><Ionicons name="chevron-back" size={24} color={t.text} /></Pressable>;
+  const back = <View style={{ position: 'absolute', left: 12, top: insets.top + 8 }}><SquareButton icon="chevron-back" label="Back" kind="paper" onPress={() => (router.canGoBack() ? router.back() : router.dismissTo('/'))} /></View>;
   const question = <T style={{ fontFamily: 'Barlow_700Bold', fontSize: 22, lineHeight: 28 }}>How long have you got?</T>;
   const known = !!list[0]?.been, f = best ?? next?.list[0] ?? null;
   const nothing = next ? (
