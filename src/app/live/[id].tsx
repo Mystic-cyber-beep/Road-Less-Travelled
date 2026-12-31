@@ -17,12 +17,12 @@ import { openDirections } from '../../services/navigation';
 import { startJourney } from '../../services/tracking';
 import { mapState } from '../../state/mapState';
 import { store, toast, useApp } from '../../state/store';
-import { useTheme } from '../../theme';
+import { usePanelTheme } from '../../components/nightPanels';
 
 const NOTES = ['On the service road, not the highway', 'In the main car park', 'Pulled over, wide shoulder'];
 
 export default function LiveSessionScreen() {
-  const t = useTheme();
+  const t = usePanelTheme();
   const { id } = useLocalSearchParams<{ id: string }>();
   const now = useNow(5000);
   const locked = useDriverLocked();

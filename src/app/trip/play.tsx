@@ -28,7 +28,8 @@ import { canMakeFilm } from '../../services/tripFilm';
 import { usePoster } from '../../services/posterMap';
 import { TripStop, addToStop, isPhotosCard, storyFor, useStory } from '../../services/tripStories';
 import { useApp } from '../../state/store';
-import { cardShadow, deviceLocale, fmtDuration, fmtKm, fmtShort, radius, useTheme } from '../../theme';
+import { usePanelTheme } from '../../components/nightPanels';
+import { cardShadow, deviceLocale, fmtDuration, fmtKm, fmtShort, radius } from '../../theme';
 
 /** What is on screen when nothing was recorded, said plainly. */
 function gapWords(i: Extract<Item, { kind: 'gap' }>, workLeftOut: boolean): { title: string; text: string } {
@@ -50,7 +51,7 @@ export default function PlayTrip() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const [work, setWork] = useState(false);
   const { story, ready } = useStory(id, work);
-  const t = useTheme();
+  const t = usePanelTheme();
   const fine = !!usePoster(); // the chase view plays a short walk step by step, and doesn't mistake laps of a garden for a stop
   const tl = useMemo(() => (story ? buildTimeline(story.legs, fine ? story.stops.filter((s) => !walkedThrough(s, story.legs)) : story.stops, { legs: !!story.outing, fine, open: true }) : null), [story, fine]);
   // Never beside a journey being recorded: no map, no photos, no movement
@@ -65,7 +66,7 @@ export default function PlayTrip() {
 }
 
 function Quiet({ icon, title, text, action }: { icon: any; title: string; text: string; action?: { title: string; icon: any; on: () => void } }) {
-  const t = useTheme();
+  const t = usePanelTheme();
   return (
     <View style={{ flex: 1, backgroundColor: t.bg, alignItems: 'center', justifyContent: 'center', padding: 28, gap: 12 }}>
       <Ionicons name={icon} size={44} color={t.primary} />
@@ -78,7 +79,7 @@ function Quiet({ icon, title, text, action }: { icon: any; title: string; text: 
 }
 
 function Player({ id, tl, name, demo, outing, work, onWork }: { id: string; tl: Timeline; name: string; demo: boolean; outing?: 'journey' | 'day'; work?: { count: number; shown: boolean }; onWork: (on: boolean) => void }) {
-  const t = useTheme();
+  const t = usePanelTheme();
   const insets = useSafeAreaInsets();
   const { width, height, fontScale } = useWindowDimensions();
   const wide = width > height, nav = useNavigation(), still = useReduceMotion(), poster = usePoster();
@@ -320,7 +321,7 @@ function Player({ id, tl, name, demo, outing, work, onWork }: { id: string; tl: 
 
 /** Drag anywhere along it. Taller marks are days, dots are stops. */
 function Scrub({ tl, pos, onSeek }: { tl: Timeline; pos: number; onSeek: (p: number) => void }) {
-  const t = useTheme();
+  const t = usePanelTheme();
   const [w, setW] = useState(1);
   const live = useRef({ w, onSeek, x: 0 }); live.current.w = w; live.current.onSeek = onSeek;
   const pan = useRef(PanResponder.create({

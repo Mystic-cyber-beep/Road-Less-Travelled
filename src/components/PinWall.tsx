@@ -14,7 +14,8 @@ import { usePinCovers } from '../services/pinCovers';
 import { hasKnownPhoto } from '../services/placeGallery';
 import { WallScroll } from '../services/wallScroll';
 import { learnPinShape, pinShape, usePinShapes } from '../services/pinShapes';
-import { cardShadow, fmtDate, fmtKm, useTheme } from '../theme';
+import { usePanelTheme } from './nightPanels';
+import { cardShadow, fmtDate, fmtKm } from '../theme';
 import { PinButton } from './PinButton';
 import { PinPicture, usePinPhoto } from './PinPicture';
 import { Postcard } from './Postcard';
@@ -50,7 +51,7 @@ export function PinWall({ pins, width, here, onOpen, toSave, scroll }: { /** whe
 }
 
 const Tile = React.memo(function Tile({ pin, width, here, onOpen, day, toSave, again, own, scroll, top, large }: { large?: boolean; scroll?: WallScroll; top: React.RefObject<number>; pin: Pin; width: number; here: LonLat | null; onOpen: (p: Pin) => void; toSave?: boolean; again?: boolean; own: boolean; day: number | null }) {
-  const t = useTheme(), name = pinLabel(pin), w = width - EDGE * 2, [, measured] = useState(0);
+  const t = usePanelTheme(), name = pinLabel(pin), w = width - EDGE * 2, [, measured] = useState(0);
   const go = t.dark ? TEAL : t.primary, onGo = t.dark ? '#FFFFFF' : t.primaryText; // the same button as on every print
   const place = pinAsPlace(pin), pictured = own || !!pin.photo || hasKnownPhoto(place);
   // big, a piece of map is kept wide, and an upright photo no taller than most of the screen
@@ -104,7 +105,7 @@ export const asWall = (place: Place): Pin => ({ id: place.id, place: sourcePlace
 
 /** With only a few pins, an empty place on the wall for the next one. It is a button, not a picture of somewhere. */
 export function RoomForMore({ width, onPress }: { width: number; onPress: () => void }) {
-  const t = useTheme();
+  const t = usePanelTheme();
   return (
     <Pressable onPress={onPress} accessibilityRole="button" style={({ pressed }) => [{ width, minHeight: 132, borderRadius: 4, borderWidth: 2, borderStyle: 'dashed', borderColor: t.muted, alignItems: 'center', justifyContent: 'center', gap: 6, padding: 16, marginTop: 4 }, pressed && { opacity: 0.7 }]}>
       <Ionicons name="add" size={30} color={t.text} />

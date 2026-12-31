@@ -3,7 +3,7 @@ import { View } from 'react-native';
 import Svg, { Circle, Path } from 'react-native-svg';
 import { LonLat, bearing, haversine } from '../core/geo';
 import { RoadNetwork } from '../core/roads';
-import { useTheme } from '../theme';
+import { usePanelTheme } from './nightPanels';
 
 /**
  * The streets around someone as a picture: thin for new to them, solid for theirs, and the loop to try as a thick line
@@ -12,7 +12,7 @@ import { useTheme } from '../theme';
 export function StreetPicture({ net, here, done, loop, spot, width, height, top = 0, label }: {
   net: RoadNetwork; here: LonLat; done: Set<string>; loop: LonLat[] | null; /** the street to try when there's no loop */ spot: LonLat | null; width: number; height: number; /** kept clear for the buttons above */ top?: number; label: string;
 }) {
-  const t = useTheme();
+  const t = usePanelTheme();
   const pic = useMemo(() => {
     const kx = Math.cos((here[1] * Math.PI) / 180), show = [here, ...(loop ?? []), ...(spot ? [spot] : [])];
     const xs = show.map((p) => (p[0] - here[0]) * kx), ys = show.map((p) => here[1] - p[1]);

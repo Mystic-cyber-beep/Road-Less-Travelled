@@ -72,6 +72,7 @@ import { Stem } from '../../services/stems';
 import { store, toast, useApp } from '../../state/store';
 import { useTripShape } from '../../state/trip';
 import { followed, follower } from '../../services/followMe';
+import { usePanelTheme } from '../../components/nightPanels';
 import { WANDER_AMBER, fmtClock, fmtDate, fmtDuration, fmtKm, radius, useTheme } from '../../theme';
 import { usePanelBottom, useTabClearance } from '../../components/tabBar';
 import { readStopWatch } from '../../core/stopWatch';
@@ -86,7 +87,7 @@ type Panel =
   | { kind: 'place'; place: Place };
 
 export default function ExploreScreen() {
-  const t = useTheme();
+  const t = usePanelTheme();
   const clear = useTabClearance();
   const bottom = usePanelBottom();
   const insets = useSafeAreaInsets();
@@ -718,7 +719,7 @@ let copies = 0; // how many of this screen exist: always one (walkthrough builds
 
 /** What a place is like: its photo, what to know before going, and the two things to do about it (keep it, go). */
 function PlaceAbout({ p, style, onMap, onLeave }: { p: Place; style: StyleProp<ViewStyle>; onMap?: () => void; /** close what this is shown in, before going somewhere else */ onLeave?: () => void }) {
-  const t = useTheme();
+  const t = usePanelTheme();
   const { width: winWidth, fontScale } = useWindowDimensions();
   const notes = placeNotes(p);
   return (
@@ -760,7 +761,7 @@ function PanelView({ panel: asked, setPanel, destination, wander, onSurprise, on
   onSurprise: (again: boolean) => void; onExploreRoute: () => void; routeLoading: boolean;
   here: LonLat | null; onSavePlace: (p: Place) => void;
 }) {
-  const t = useTheme();
+  const t = usePanelTheme();
   const { width: winWidth, height: winHeight, fontScale } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const clear = useTabClearance();
@@ -903,7 +904,7 @@ function MapPanel({ bare, wander, zoomedOut, km, small, nearby, showDistance, on
   wander: boolean; zoomedOut: boolean; km: number | null; small: boolean; nearby: (Place & { distance: number })[]; showDistance: boolean;
   onPlace: (p: Place) => void; onStart: () => void; onMore: () => void; onToggleSmall: () => void;
 }) {
-  const t = useTheme();
+  const t = usePanelTheme();
   const { width } = useWindowDimensions();
   const words = wander ? (zoomedOut ? 'Zoom in and they show up.' : 'You’ve never driven the amber ones. Pick any that look inviting.')
     : km == null ? 'Finding your roads…' : km > 0 ? `${fmtKm(km)} of roads are yours. Go light up more.` : 'Every road you take lights up here.';
@@ -957,7 +958,7 @@ function MoreSheet({ visible, onClose, featured, showDistance, km, week, wander,
   visible: boolean; onClose: () => void; featured: (Place & { distance: number }) | null; showDistance: boolean; km: number | null; week: LifeSummary | null; wander: boolean;
   autoLabel: string; autoOn: boolean; autoReady: boolean | null; surpriseLoading: boolean; onPlace: (p: Place) => void; onWander: () => void; onSurprise: () => void;
 }) {
-  const t = useTheme();
+  const t = usePanelTheme();
   const { width } = useWindowDimensions();
   const wanderer = useWanderer(); // the planner is part of Wanderer; without it, Discover has the free ways to find somewhere
   const go = (f: () => void) => () => { onClose(); f(); };
@@ -999,7 +1000,7 @@ function RecordingBar(p: BarProps) {
 function RecordingCard({ recording, distance, locked, lastFixAt, onPause, onResume, onFinish, onDiscard, onKeepGoing, onKeep, onNotDriving }: {
   recording: NonNullable<ReturnType<typeof store.get>['recording']>; distance: number; lastFixAt: number | null;
 } & BarProps) {
-  const t = useTheme(), autoWalks = useApp((s) => !!s.autoTrack.walks);
+  const t = usePanelTheme(), autoWalks = useApp((s) => !!s.autoTrack.walks);
   // the clock ticks here only, so the map and lists around it aren't redrawn every second
   const [now, setNow] = useState(Date.now());
   useEffect(() => {

@@ -1,6 +1,7 @@
 /** The app keeps its look when the phone goes dark; nobody's own choice changes; the new look is offered once, with a way back. */
 import { readFileSync } from 'fs';
 import { join } from 'path';
+import { atNight } from '../../components/nightPanels';
 import { lookOf, printLook, skyLook } from '../../core/posterMap';
 import { ALWAYS_DARK, PALETTES, appIsDark, mapsAreDark, themeFor } from '../../theme';
 import { offerFor } from '../newLook';
@@ -37,6 +38,14 @@ test('Always light chosen now keeps the night map, also after the app is opened 
   const { boot } = await fresh();
   await boot.savePrefs({ themePref: 'light' });
   expect(await boot.startingTheme()).toEqual({ themePref: 'light', nightMap: true });
+});
+
+test('a big panel at night is the night’s own ground, easy to read, in every colour set', () => {
+  for (const { id } of PALETTES.filter((p) => !ALWAYS_DARK.includes(p.id))) {
+    const t = themeFor(id, true), n = atNight(t);
+    expect([id, contrast(n.header, n.bg) < 1.4, contrast(n.headerText, n.header) >= 7, contrast(n.headerMuted, n.header) >= 4.5]).toEqual([id, true, true, true]);
+    expect([n.cta, n.tabOn]).toEqual([t.cta, t.tabOn]);
+  }
 });
 
 test('dark is the same app: the same band and main button in every colour set, and a print never changes unless it is asked for by night', () => {

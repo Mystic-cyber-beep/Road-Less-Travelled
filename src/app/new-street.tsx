@@ -14,11 +14,12 @@ import { useDriverLocked } from '../hooks/useDriverLocked';
 import { openDirections } from '../services/navigation';
 import { Around, StreetAnswer, newStreetsNear } from '../services/newStreets';
 import { openLiveMap } from '../services/placeActions';
-import { fmtKm, useTheme } from '../theme';
+import { usePanelTheme } from '../components/nightPanels';
+import { fmtKm } from '../theme';
 
 /** "New street": the nearest street that isn't on their map, and a loop to try from here when the roads allow one. */
 export default function NewStreet() {
-  const t = useTheme(), insets = useSafeAreaInsets(), { width, height, fontScale } = useWindowDimensions();
+  const t = usePanelTheme(), insets = useSafeAreaInsets(), { width, height, fontScale } = useWindowDimensions();
   useLightStatusBar();
   const locked = useDriverLocked();
   const [mode, setMode] = useState<StreetMode>('walk');
@@ -117,17 +118,17 @@ const patchOf = () => fmtKm(1000).replace(/[.,]0(?= )/, '');
 const near = (m: number) => (m < 950 ? fmtShort(Math.round(m / 50) * 50) : fmtKm(m));
 
 const Key = ({ width, color, text, faint }: { width: number; color: string; text: string; faint?: boolean }) => {
-  const t = useTheme();
+  const t = usePanelTheme();
   return <Row gap={7}><View style={{ width: 22, height: width, borderRadius: 4, backgroundColor: color, opacity: faint ? 0.45 : 1 }} /><T cap={1.4} style={{ color: t.headerText, fontSize: 14, fontWeight: '700' }}>{text}</T></Row>;
 };
 const Plain = ({ title, icon, onPress }: { title: string; icon: IconName; onPress: () => void }) => {
-  const t = useTheme();
+  const t = usePanelTheme();
   return <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={title} style={{ minHeight: 48, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 8 }}><Ionicons name={icon} size={18} color={t.headerText} /><T style={{ color: t.headerText, fontWeight: '800' }}>{title}</T></Pressable>;
 };
 
 /** How much of the streets around here is on their map: a ring that starts empty and only ever grows. */
 export function Patch({ a }: { a: Around }) {
-  const t = useTheme(), w = shareWords(a), R = 27, C = 2 * Math.PI * R;
+  const t = usePanelTheme(), w = shareWords(a), R = 27, C = 2 * Math.PI * R;
   const where = a.name ? `around ${a.name}` : 'around here';
   const count = a.doneStreets ? `${a.doneStreets} of about ${a.streets} streets started` : `About ${a.streets} streets`;
   return (

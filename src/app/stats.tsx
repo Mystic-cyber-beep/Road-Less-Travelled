@@ -1,4 +1,5 @@
 import { SHOW } from '../config/release';
+import { usePanelTheme } from '../components/nightPanels';
 import { deviceLocale } from '../theme';
 import { WALK_COLOR } from '../core/walk';
 import { Ionicons } from '@expo/vector-icons';
@@ -35,7 +36,7 @@ const km = (v: number) => fmtKm(v * 1000, v < 100 ? 1 : 0);
 const kmShort = (v: number) => fmtKm(v * 1000, 0);
 
 export default function Stats() {
-  const t = useTheme();
+  const t = usePanelTheme();
   const me = useApp((s) => s.me);
   const members = useApp((s) => s.members);
   const version = useApp((s) => s.dataVersion);
@@ -268,7 +269,7 @@ export default function Stats() {
 }
 
 function PatchDetail({ a, snap, unlockedAt, onClose }: { a: Achievement | null; snap: StatsSnapshot | null; unlockedAt?: number; onClose: () => void }) {
-  const t = useTheme();
+  const t = usePanelTheme();
   if (!a) return null;
   const ps = patchOf(a.id);
   const prog = snap ? a.progress(snap) : 0;
@@ -292,7 +293,7 @@ function PatchDetail({ a, snap, unlockedAt, onClose }: { a: Achievement | null; 
 
 /** Exploration percentage for a suburb, town, council, region or state. */
 function AreaCard() {
-  const t = useTheme();
+  const t = usePanelTheme();
   const me = useApp((s) => s.me);
   const members = useApp((s) => s.members);
   const viewMode = useApp((s) => s.viewMode);
@@ -410,7 +411,7 @@ function AreaCard() {
 }
 
 function AdventuresEntry() {
-  const t = useTheme();
+  const t = usePanelTheme();
   const list = useChallenges();
   const active = (list ?? []).filter((c) => !c.completed_at && !c.ended && !(c.ends_at && c.ends_at < Date.now()));
   const stamps = (list ?? []).filter((c) => c.completed_at).length;
@@ -436,7 +437,7 @@ function AdventuresEntry() {
  * passport, the boards and the map read as one story (want to go → went). Opens My Pins.
  */
 function PinsEntry() {
-  const t = useTheme();
+  const t = usePanelTheme();
   const s = usePins();
   if (!s.ready) return null;
   const visited = s.pins.filter((p) => p.visitedAt).length;

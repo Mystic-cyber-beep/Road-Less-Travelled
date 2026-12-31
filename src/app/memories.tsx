@@ -15,11 +15,12 @@ import { PURPOSES } from '../core/purpose';
 import { WALK_COLOR } from '../core/walk';
 import { usePhotoUri, useMemories } from '../services/memories';
 import { openLiveMap } from '../services/placeActions';
-import { deviceLocale, fmtKm, radius, useTheme } from '../theme';
+import { usePanelTheme } from '../components/nightPanels';
+import { deviceLocale, fmtKm, radius } from '../theme';
 
 /** Memories: your exploring, month by month, with trip photos, places and patches. */
 export default function Memories() {
-  const t = useTheme();
+  const t = usePanelTheme();
   const insets = useSafeAreaInsets();
   const months = useMemories();
   const years = useMemo(() => [...new Set((months ?? []).map((m) => m.year))], [months]);
@@ -67,7 +68,7 @@ export default function Memories() {
 }
 
 function MonthCard({ m }: { m: MonthMemory }) {
-  const t = useTheme();
+  const t = usePanelTheme();
   const { width } = useWindowDimensions();
   const art = monthArt(m.month);
   const name = new Date(m.year, m.month, 1).toLocaleDateString(deviceLocale(), { month: 'long', year: 'numeric' });
@@ -136,7 +137,7 @@ function MonthCard({ m }: { m: MonthMemory }) {
 }
 
 function MemPhoto({ uri }: { uri: string }) {
-  const t = useTheme();
+  const t = usePanelTheme();
   const u = usePhotoUri(uri);
   return u ? <Image source={{ uri: u }} style={{ width: 86, height: 86, borderRadius: radius.md, backgroundColor: t.cardAlt }} />
     : <View style={{ width: 86, height: 86, borderRadius: radius.md, backgroundColor: t.cardAlt }} />;
