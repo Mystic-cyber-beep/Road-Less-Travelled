@@ -13,8 +13,10 @@ export interface WayLamp extends RoadLamp { /** how far along its part of the tr
 export const APART = 112, OFF = 16, CLEAR = 46;
 /** Lit ones kept in sight behind, and waiting ones ahead. */
 export const BEHIND = 40, AHEAD = 6;
-/** How close the view has to be for them, in the map's own zoom: a motorway at fifty times the speed is seen from 10.5, the furthest out a replay goes. There they are fewest and smallest (components/MapLamps.tsx). */
-export const LAMPS_FROM = 10.4;
+/** How close the view has to be for them, in the map's own zoom. Watching never goes further out than 10.5 (a motorway at fifty times the speed); the end, with all of it in view, does. */
+export const LAMPS_FROM = 7;
+/** At most this many over the whole way, at the end. */
+export const AT_END = 12;
 /** Along roads and paths. Not over water, on rails or in the air. */
 export const lampMode = (m: Mode) => m !== 'train' && m !== 'ferry' && m !== 'flight';
 
@@ -25,13 +27,13 @@ export function lampsAlong(path: ChasePath, mpp: number, stops: LonLat[] = [], {
   const { onFoot } = path, all = path.run[path.run.length - 1], step = exact ?? spacing(onFoot, mpp, apart), off = Math.max(onFoot ? 5 : 9, mpp * OFF), reach = Math.max(6, mpp * 20), out: WayLamp[] = [];
   if (!lampMode(path.item.leg.mode)) return out;
   // the last one well before the end: that is where the footprints or the car come to rest
-  for (let k = 0, m = step * 0.75, side = 1; m < Math.min(to, all - mpp * OFF); m += step, k++) {
+  for (let m = step * 0.75, side = 1; m < Math.min(to, all - mpp * OFF); m += step) {
     if (m < from) { side = -side; continue; }
     const way = bearing(placeAt(path, m - reach), placeAt(path, m + reach)), a = ((way + 90 * side) * Math.PI) / 180, q = placeAt(path, m);
     const p: LonLat = [q[0] + (Math.sin(a) * off) / (111_320 * Math.max(0.05, Math.cos((q[1] * Math.PI) / 180))), q[1] + (Math.cos(a) * off) / 110_900];
     // out and back along one road has one row of them, already lit on the way home
     if (stops.some((s) => haversine(s, p) < mpp * CLEAR) || out.slice(-BEHIND).some((l) => haversine(l.p, p) < step * 0.55)) continue;
-    out.push({ id: Math.round((m / step - 0.75) * (exact ? 1 : step / (onFoot ? 30 : 110))), p, over: (way - 90 * side + 360) % 360, lit: false, rank: k % 2, m });
+    out.push({ id: Math.round((m / step - 0.75) * (exact ? 1 : step / (onFoot ? 30 : 110))), p, over: (way - 90 * side + 360) % 360, lit: false, rank: 0, m }); // already far enough apart for how it is seen: none needs leaving out (lampsAhead.ts rank)
     side = -side;
   }
   return out;
@@ -44,5 +46,5 @@ export const lampsNow = (l: WayLamp[], lit: number): RoadLamp[] => l.slice(Math.
 export function lampsWhole(tl: Timeline, mpp: number): RoadLamp[] {
   const stops = tl.stops.flatMap((s) => (s.stop.lonlat ? [s.stop.lonlat] : [])), out: RoadLamp[] = [];
   for (const i of tl.items as Item[]) if (i.kind === 'move' && i.pts.length > 1) for (const l of lampsAlong(pathOf(i), mpp, stops, { apart: 60 })) if (out.every((o) => haversine(o.p, l.p) > mpp * 44)) out.push({ id: out.length, p: l.p, over: l.over, lit: true, rank: 0 });
-  return out.length <= 24 ? out : Array.from({ length: 24 }, (_, k) => out[Math.round((k * (out.length - 1)) / 23)]);
+  return out.length <= AT_END ? out : Array.from({ length: AT_END }, (_, k) => out[Math.round((k * (out.length - 1)) / (AT_END - 1))]);
 }

@@ -13,7 +13,7 @@ import { MapSource } from './MapSource';
  * Street lamps standing on a map, inside a <Map>. They are drawn beneath the map's names and never push one away; there are fewer from
  * further out, and none from far off. (Left to the map to fit in, the names along a street would hide nearly every one.) They stand upright and lean over the road whichever way the map is turned.
  */
-export const MapLamps = memo(function MapLamps({ id, lamps, night, bearing = 0, under = UNDER_NAMES, from = 14 }: { id: string; lamps: RoadLamp[]; night: boolean; /** how far the map is turned */ bearing?: number; under?: string; /** shown from this close, the fewest there */ from?: number }) {
+export const MapLamps = memo(function MapLamps({ id, lamps, night, bearing = 0, under = UNDER_NAMES, from = 14 }: { id: string; lamps: RoadLamp[]; night: boolean; /** how far the map is turned */ bearing?: number; under?: string; /** shown from this close, the fewest there (from further out than usual: a replay, where they are smaller than close up but still plainly lamps) */ from?: number }) {
   // which way each leans on the screen: while the map turns, given to it again only when one really changes sides
   const sides = lamps.map((l) => (bearingDiff(l.over - bearing, 90) <= 90 ? 'r' : 'l')).join('');
   const data = useMemo((): GeoJSON.FeatureCollection => ({ type: 'FeatureCollection', features: lamps.map((l, i) => ({
@@ -25,7 +25,7 @@ export const MapLamps = memo(function MapLamps({ id, lamps, night, bearing = 0, 
       <MapSource id={id} data={data}>
         <Layer id={`${id}-icons`} type="symbol" minzoom={from} beforeId={under}
           filter={['step', ['zoom'], ['==', ['get', 'rank'], 0], from + 1, ['<=', ['get', 'rank'], 1], from + 2, true] as any}
-          layout={{ 'icon-image': ['get', 'icon'] as any, 'icon-anchor': 'bottom', 'icon-offset': [0, 3], 'icon-size': ['interpolate', ['linear'], ['zoom'], ...(from < 14 ? [from, 0.5] : []), 14, 0.6, 16, 0.95, 18, 1.25] as any, 'icon-pitch-alignment': 'viewport', 'icon-rotation-alignment': 'viewport', 'icon-allow-overlap': true, 'icon-ignore-placement': true }} />
+          layout={{ 'icon-image': ['get', 'icon'] as any, 'icon-anchor': 'bottom', 'icon-offset': [0, 3], 'icon-size': ['interpolate', ['linear'], ['zoom'], ...(from < 14 ? [from, 0.8, 14, 0.85] : [14, 0.6]), 16, 0.95, 18, 1.25] as any, 'icon-pitch-alignment': 'viewport', 'icon-rotation-alignment': 'viewport', 'icon-allow-overlap': true, 'icon-ignore-placement': true }} />
       </MapSource>
     </>
   );
