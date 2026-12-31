@@ -1,0 +1,13 @@
+# Walked off a minute or two ago, and the app isn't sure yet (tools/live-test/outing.sh): Finish saves the drive and the walk
+appId: app.roadlesstravelled
+---
+- launchApp: { stopApp: false }
+- extendedWaitUntil: { visible: 'Parked\? Still checking', timeout: 70000 }
+- takeScreenshot: still-checking
+- tapOn: { id: 'rec-finish', retryTapIfNoChange: false }
+- extendedWaitUntil: { visible: { id: 'rec-save-(drive|walk)' }, timeout: 10000 }
+- takeScreenshot: finish-asked
+- tapOn: { id: 'rec-save-(drive|walk)', retryTapIfNoChange: false, waitToSettleTimeoutMs: 50 }
+- extendedWaitUntil: { visible: 'Two trips saved.*', timeout: 30000 }
+- takeScreenshot: two-trips-saved
+- extendedWaitUntil: { notVisible: { id: 'rec-(finish|save-drive|save-walk|try-again)' }, timeout: 20000 }
