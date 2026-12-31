@@ -107,14 +107,16 @@ test('earlier trips are not worked through while one is recorded with the app op
   expect(await state()).toBe('complete');
 });
 
-test('saved squares of road are unpacked one at a time, with room for a press between', async () => {
+test.each([['', 0], [' on a computer held up just after every pause is asked for', 4]])('saved squares of road are unpacked one at a time, with room for a press between%s', async (_, held) => {
   const R = require('../roadData') as typeof import('../roadData'); R.resetRoadMemory();
   const keys = (await (await dbm.getDb()).getAllAsync<{ key: string }>('SELECT key FROM road_tiles')).map((r) => r.key);
-  const parse = JSON.parse; let n = 0, most = 0, on = true;
-  JSON.parse = ((t: string, ...a: any[]) => { if (t.length > 10_000) most = Math.max(most, ++n); return (parse as any)(t, ...a); }) as any;
-  (async () => { while (on) { await turn(); n = 0; } })();
-  try { expect((await R.loadNetwork(keys)).pieces.length).toBeGreaterThan(0); } finally { JSON.parse = parse; on = false; }
-  expect(most).toBe(1);
+  await turn(); // from here a timer that is already due comes before the next setImmediate: counting by those, a busy computer looked like two at once
+  const parse = JSON.parse, later = g.setTimeout; let unpacked = 0, unanswered = 0, most = 0;
+  g.setTimeout = (...a: any[]) => { const t = later(...a), until = performance.now() + (held as number); while (performance.now() < until); return t; };
+  // a press comes while each is being unpacked: it is answered before the next one begins (timers of the same length keep their order, however late)
+  JSON.parse = ((t: string, ...a: any[]) => { if (t.length > 10_000) { unpacked++; most = Math.max(most, ++unanswered); later(() => { unanswered--; }, 0); } return (parse as any)(t, ...a); }) as any;
+  try { expect((await R.loadNetwork(keys)).pieces.length).toBeGreaterThan(0); } finally { JSON.parse = parse; g.setTimeout = later; }
+  expect([unpacked, most]).toEqual([9, 1]);
 });
 
 test('positions do not change what the map screen listens to; pausing and finishing do', () => {

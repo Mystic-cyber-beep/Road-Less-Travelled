@@ -2,7 +2,7 @@ import type { SQLiteDatabase } from 'expo-sqlite';
 import { setAside } from './otherAccounts';
 import { join, JOINS } from './joinKept';
 import { mine, OWNED } from './pinOwner';
-import { settingsOf, STAYS, tablesOf } from './whose';
+import { settingsOf, STAYS, tablesOf, whoseSetting } from './whose';
 
 /**
  * A phone used by more than one account: what is one person's (whose.ts) is put aside in `kv` when somebody else signs in,
@@ -93,13 +93,18 @@ export async function somebodyElses(db: SQLiteDatabase, user: string): Promise<b
     || !!(await db.getFirstAsync(`SELECT 1 AS yes FROM kv WHERE ${THEIRS} LIMIT 1`, ...theirs(user)));
 }
 
-/** Everything of theirs that can name a photo's file, to look the names up in. */
-export async function theirPhotos(db: SQLiteDatabase, user: string): Promise<string> {
-  const out: string[] = [];
-  for (const t of ['journeys', 'discoveries']) for (const r of await db.getAllAsync<{ v: string | null }>(`SELECT photos AS v FROM ${t} WHERE user_id NOT IN (?, 'local')`, user)) out.push(r.v ?? '');
-  for (const r of await db.getAllAsync<{ v: string }>(`SELECT v FROM kv WHERE ${THEIRS}`, ...theirs(user))) out.push(r.v);
-  out.push(JSON.stringify(await others(db, user)));
-  return out.join('\n');
+/** Of these files, those something in the storage still names, whoever's it is: a trip, a place, a pin, a story, a picture of oneself, or what is put aside. */
+export async function photosNamed(db: SQLiteDatabase, files: string[]): Promise<Set<string>> {
+  const named = new Set<string>();
+  if (!files.length) return named;
+  // the original kept beside a photo, and one half-way through being written, go with the photo (services/photoMend.ts)
+  const names = files.map((f) => [f, f.split('/').pop()!.replace(/^on-/, '').replace(/\.(tidy|part)$/, '')] as const);
+  const look = (text: string | null) => { if (text) for (const [f, n] of names) if (!named.has(f) && text.includes(n)) named.add(f); };
+  for (const t of ['journeys', 'discoveries']) for (const r of await db.getAllAsync<{ v: string | null }>(`SELECT photos AS v FROM ${t} WHERE photos IS NOT NULL`)) look(r.v);
+  for (const t of tablesOf('account')) if (await has(db, t)) for (const r of await db.getAllAsync(`SELECT * FROM ${t}`)) look(JSON.stringify(r));
+  // the phone's own (maps and places kept for reception) names none, and there can be a lot of it
+  for (const { k } of await db.getAllAsync<{ k: string }>('SELECT k FROM kv')) if (whoseSetting(k) !== 'phone') look((await db.getFirstAsync<{ v: string }>('SELECT v FROM kv WHERE k = ?', k))?.v ?? null);
+  return named;
 }
 async function others(db: SQLiteDatabase, user: string): Promise<Record<string, unknown>> {
   const r = await db.getFirstAsync<{ v: string }>("SELECT v FROM kv WHERE k = 'me:picture'");

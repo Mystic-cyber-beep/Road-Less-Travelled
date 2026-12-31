@@ -1,6 +1,7 @@
 import * as FileSystem from 'expo-file-system/legacy';
 import type { SQLiteDatabase } from 'expo-sqlite';
-import { somebodyElses, theirPhotos, wipeOne } from './accountThings';
+import { bounded } from '../core/bounded';
+import { photosNamed, somebodyElses, wipeOne } from './accountThings';
 
 /**
  * "Delete everything", so that it is true when the app says so. Something else can be half-way through saving when it is
@@ -8,18 +9,25 @@ import { somebodyElses, theirPhotos, wipeOne } from './accountThings';
  *
  *   1. that it was asked for is written in a small file (which account's things, and when; nothing about them);
  *   2. from then on what had begun before may write nothing, and nothing new begins (db.ts, `alone`);
- *   3. once the other work has ended, everything goes in one transaction of its own, with a mark that THIS request is done;
- *   4. the file is removed, and only then does the app go on, and say it is done.
+ *   3. once the other work has ended, every row goes in one transaction of its own, with a mark that THIS request is done and
+ *      a list of the photos that are to go: whose they were can't be asked afterwards. If this fails, the photos are all there;
+ *   4. the file is removed. The rows are gone, so whoever uses the phone next must not be told that they asked for a deletion;
+ *   5. the photos on the list go. One the phone won't let go of stays on it, the person is told, and every opening tries again.
+ *      Only when none is left does the app say it is done.
  *
- * Closed anywhere between, the next opening of the storage does 3 and 4 before anybody is given the storage. As nothing new
+ * Closed anywhere between, the next opening of the storage does the rest before anybody is given the storage. As nothing new
  * is written between, all there is then is from before the request. Where that isn't certain, nothing is deleted.
  */
 export interface Request { id: string; who: string; at: number; /** the last opening that couldn't look for this file, as it was then */ unsure: string | null }
-/** `kv`: the requests that are done, while the file of one may still be there; and an opening that couldn't look. */
-const DONE = 'deleting:done', UNSURE = 'deleting:unsure';
+/** `kv`: the requests whose rows are gone, while the file of one may still be there; an opening that couldn't look; and the photos still to go. */
+const DONE = 'deleting:done', UNSURE = 'deleting:unsure', PHOTOS = 'deleting:photos';
+/** `unread`: a folder couldn't be looked into, so not all of the names are known. */
+interface Photos { files: string[]; unread: boolean }
 const file = () => `${FileSystem.documentDirectory}deleting.json`;
 /** The photos, and the originals kept beside them (services/photoMend.ts). */
-const folders = () => [`${FileSystem.documentDirectory}photos/`, `${FileSystem.documentDirectory}photos-before/`];
+const FOLDERS = ['photos/', 'photos-before/'], at = (f: string) => `${FileSystem.documentDirectory}${f}`;
+/** The phone's own answer about a file, waited for this long: one that never comes mustn't keep somebody out of the app. */
+const LOOK_MS = 2000;
 const isRequest = (r: any): r is Request => !!r && typeof r.id === 'string' && r.id.length > 8 && typeof r.who === 'string' && !!r.who && typeof r.at === 'number' && (r.unsure === null || typeof r.unsure === 'string');
 const get = async (db: SQLiteDatabase, k: string): Promise<any> => { const r = await db.getFirstAsync<{ v: string }>('SELECT v FROM kv WHERE k = ?', k); try { return JSON.parse(r?.v ?? 'null'); } catch { return null; } };
 const put = (db: SQLiteDatabase, k: string, v: unknown) => db.runAsync('INSERT OR REPLACE INTO kv (k, v) VALUES (?, ?)', k, JSON.stringify(v));
@@ -51,25 +59,64 @@ export async function ask(db: SQLiteDatabase, who: string, id: string): Promise<
   } catch { return { request, kept: false }; }
 }
 
-/** The photos first: closed in between, the request still says it isn't done. Then all rows and the mark, together. */
-export async function carryOut(db: SQLiteDatabase, r: Request) {
-  const shared = await somebodyElses(db, r.who), theirs = shared ? await theirPhotos(db, r.who) : '';
-  for (const dir of folders()) {
-    if (!shared) { await FileSystem.deleteAsync(dir, { idempotent: true }).catch(() => {}); continue; }
-    // only their own, if somebody else's are here too
-    for (const f of await FileSystem.readDirectoryAsync(dir).catch(() => [] as string[])) if (!theirs.includes(f) && !theirs.includes(f.replace(/^on-/, ''))) await FileSystem.deleteAsync(dir + f, { idempotent: true }).catch(() => {});
-  }
+/** All rows, the mark and the list of photos together; then the file; then the photos. How many of those are still there: only with none is it done. An error: nothing at all has gone. */
+export async function carryOut(db: SQLiteDatabase, r: Request): Promise<number> {
+  const mine = await takeRows(db, r);
+  await finished(db);
+  return takePhotos(db, mine, 20_000);
+}
+/** False: it was done before, by another opening, slower or quicker, and what is here now is new. */
+async function takeRows(db: SQLiteDatabase, r: Request): Promise<boolean> {
+  const here = await photosHere();
+  let mine = false;
   await db.withTransactionAsync(async () => {
-    const done: string[] = (await get(db, DONE)) ?? [];
-    if (done.includes(r.id)) return; // another opening, slower or quicker, has done it: what is here now is new
+    const done: string[] = (await get(db, DONE)) ?? [], before: Photos | null = await get(db, PHOTOS);
+    mine = !done.includes(r.id);
+    if (!mine) return;
     // asked again here, where nobody can come in between: one person's deletion never takes another's
     if (await somebodyElses(db, r.who)) await wipeOne(db, r.who); else await wipeAll(db);
+    // what is left now is other people's: so are the photos it names
+    const named = await photosNamed(db, here.files), files = [...new Set([...(before?.files ?? []), ...here.files.filter((f) => !named.has(f))])], unread = here.unread || !!before?.unread;
+    if (files.length || unread) await put(db, PHOTOS, { files, unread } as Photos);
     await put(db, DONE, [...done, r.id].slice(-20));
   });
+  return mine;
 }
-const gone = async () => { await FileSystem.deleteAsync(file(), { idempotent: true }); return !(await FileSystem.getInfoAsync(file())).exists; };
-/** The file goes once it is done. If it can't, the mark stays, and it is never done twice. */
-export async function finished(db: SQLiteDatabase) {
+async function photosHere(): Promise<Photos> {
+  const all = await Promise.all(FOLDERS.map(async (dir) => {
+    const r = await bounded(async () => ((await FileSystem.getInfoAsync(at(dir))).exists ? FileSystem.readDirectoryAsync(at(dir)) : []), LOOK_MS);
+    return r.state === 'done' ? r.value.map((f) => dir + f) : null;
+  }));
+  return { files: all.flatMap((x) => x ?? []), unread: all.includes(null) };
+}
+/**
+ * The photos on the list, and never one that something in the storage names by now: whoever uses the app since keeps theirs, and
+ * so does a photo brought back from an export. `fresh`: the rows went a moment ago and nobody has had the storage since, so one
+ * that came just before them, or couldn't be seen, goes too. How many are still there. It never fails: the rows are gone.
+ */
+async function takePhotos(db: SQLiteDatabase, fresh: boolean, ms: number): Promise<number> {
+  let list: Photos | null = null;
+  try {
+    const end = Date.now() + ms;
+    list = await get(db, PHOTOS);
+    if (!list && !fresh) return 0;
+    const all = fresh || !!list?.unread, listed = new Set(list?.files), here = await photosHere(), named = await photosNamed(db, here.files);
+    const go = here.files.filter((f) => !named.has(f) && (all || listed.has(f)));
+    // one by one, never the folder: a phone that did that late would take what has been put there since
+    for (const f of go) if (Date.now() > end || (await bounded(() => FileSystem.deleteAsync(at(f), { idempotent: true }), LOOK_MS)).state === 'late') break;
+    const now = go.length ? await photosHere() : here, files = now.files.filter((f) => go.includes(f));
+    if (!files.length && !now.unread) { if (list) await db.runAsync('DELETE FROM kv WHERE k = ?', PHOTOS); return 0; }
+    await put(db, PHOTOS, { files: now.unread ? [...new Set([...listed, ...go])] : files, unread: now.unread } as Photos);
+    return Math.max(1, files.length);
+  } catch { return Math.max(1, list?.files.length ?? 0); } // the list is still there: next time
+}
+/** The last of the photos a person was told were still there went at this opening: said once (services/bootstrap.ts). */
+let lastGone = false;
+export const photosGone = () => { const l = lastGone; lastGone = false; return l; };
+
+const gone = async () => { const r = await bounded(async () => { await FileSystem.deleteAsync(file(), { idempotent: true }); return !(await FileSystem.getInfoAsync(file())).exists; }, LOOK_MS); return r.state === 'done' && r.value; };
+/** The file goes once the rows are gone. If it can't, the mark stays, and it is never done twice. */
+async function finished(db: SQLiteDatabase) {
   try { if (await gone()) await db.runAsync('DELETE FROM kv WHERE k = ?', DONE); } catch {}
 }
 /** It failed, and that is what the person is told: then it mustn't happen later by itself. False if that can't be made certain. */
@@ -85,21 +132,21 @@ export function finishAsked(db: SQLiteDatabase, newId: () => string): Promise<vo
 }
 let turn: Promise<void> = Promise.resolve();
 async function finishNow(db: SQLiteDatabase, newId: () => string) {
-  let r: unknown = null;
-  try {
-    if (!(await FileSystem.getInfoAsync(file())).exists) return;
-    r = JSON.parse(await FileSystem.readAsStringAsync(file()));
-  } catch (e) {
-    // it can't be known. What is recorded from here on must never go with it, whenever the file can be read again
-    if ((e as Error)?.name !== 'SyntaxError') { await put(db, UNSURE, newId()).catch(() => {}); return; }
-  }
+  // a time limit: a phone that never answers would keep the app shut, and "Try again" would only wait behind this
+  const look = await bounded(async () => ((await FileSystem.getInfoAsync(file())).exists ? FileSystem.readAsStringAsync(file()) : null), LOOK_MS);
+  // it can't be known. What is recorded from here on must never go with it, whenever the file can be read again
+  if (look.state !== 'done') await put(db, UNSURE, newId()).catch(() => {});
+  const text = look.state === 'done' ? look.value : null;
+  let r: unknown = null, fresh = false;
+  try { r = JSON.parse(text ?? 'null'); } catch {} // half a file: nothing was asked for
   if (isRequest(r) && !((await get(db, DONE)) ?? []).includes(r.id)) {
     const since = (await get(db, UNSURE)) !== r.unsure || !!(await db.getFirstAsync('SELECT 1 AS yes FROM journeys WHERE started_at > ? LIMIT 1', r.at));
-    if (since) { left = over = true; await takeBack(db, r); return; } // the app has been used since: nothing goes that wasn't asked for
-    await carryOut(db, r);
+    if (since) { left = true; await takeBack(db, r); } // the app has been used since: nothing goes that wasn't asked for
+    else fresh = await takeRows(db, r);
   }
-  over = true;
-  await finished(db);
+  if (text !== null) { over = true; await finished(db); } // before the photos: they have a list of their own
+  const waiting = !fresh && !!(await get(db, PHOTOS)), some = await takePhotos(db, fresh, 5000);
+  if (waiting && !some) lastGone = true;
 }
 
 const has = async (db: SQLiteDatabase, table: string) => !!(await db.getFirstAsync("SELECT 1 AS yes FROM sqlite_master WHERE type = 'table' AND name = ?", table));
