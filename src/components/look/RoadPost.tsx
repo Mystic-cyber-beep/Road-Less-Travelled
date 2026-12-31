@@ -6,6 +6,7 @@ import type { Lead } from '../../services/leads';
 import { useTheme } from '../../theme';
 import { placeOf } from '../FeedCard';
 import { FeedPhoto } from '../FeedPhoto';
+import { PostcardMap } from '../PostcardPost';
 import { T } from '../ui';
 import { BigMap } from './parts';
 
@@ -51,7 +52,7 @@ export function RoadStop({ sign, picture, children, w, last, onLayout }: { sign?
 /** Which picture of a post is showing. The map is always the one after the last photo. */
 export function usePictures(s: Lead) {
   const photos = s.photos.slice(0, 4), [at, setAt] = useState(0), [used, setUsed] = useState(false), jump = useRef<(i: number) => void>(() => {});
-  return { photos, at, setAt, used, setUsed, jump, map: at === photos.length, has: !!placeOf(s) };
+  return { photos, at, setAt, used, setUsed, jump, map: at === photos.length, has: !!placeOf(s) || !!s.post?.card };
 }
 type Showing = ReturnType<typeof usePictures>;
 /** A post's photos, one at a time: swipe for the next, and the map after the last. */
@@ -68,7 +69,7 @@ export function Pictures({ s, v, w, h, still, onOpen }: { s: Lead; v: Showing; w
               {i === 0 || (used && Math.abs(i - at) < 2) ? <FeedPhoto photo={g} place={i ? placeOf(s) : undefined} name={s.name} width={w} height={h} still={still} /> : null}
             </Pressable>
           ))}
-          {v.has ? <View style={{ width: w, height: h }}>{used && at >= photos.length - 1 ? <BigMap s={s} w={w} h={h} /> : null}</View> : null}
+          {v.has ? <View style={{ width: w, height: h }}>{used && at >= photos.length - 1 ? (s.post?.card ? <PostcardMap card={s.post.card} width={w} height={h} /> : <BigMap s={s} w={w} h={h} />) : null}</View> : null}
         </ScrollView>
       </View>
       {/* the same space with or without dots, so the name is always in the same place */}

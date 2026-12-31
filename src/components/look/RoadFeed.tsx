@@ -1,5 +1,6 @@
 import { router } from 'expo-router';
 import React, { ReactElement, useMemo } from 'react';
+import { postcardWords } from '../PostcardPost';
 import { FlatList, View, useWindowDimensions } from 'react-native';
 import { outwards, signFor } from '../../core/bigFeed';
 import { LonLat } from '../../core/geo';
@@ -36,10 +37,11 @@ export function RoadFeed({ all, map, on, still, bar, onMove }: { onMove: () => v
 }
 
 function Post({ s, first, w, h, on, still, onLayout }: { s: Lead; first: boolean; w: number; h: number; on: CardDo; still: boolean; onLayout?: React.ComponentProps<typeof View>['onLayout'] }) {
-  const p = usePage(), v = usePictures(s), g = v.photos[v.at];
+  const p = usePage(), v = usePictures(s), g = v.photos[v.at], drove = s.post?.card ? postcardWords(s.post.card).line : null; // "16 km I'd never driven before", from their postcard
   return (
     <RoadStop w={w} onLayout={onLayout} sign={signFor(s.m, first, s.spot)} picture={<Pictures s={s} v={v} w={picW(w)} h={h} still={still} onOpen={() => on.open(s)} />}>
       <Why s={s} p={p} size={25} />
+      {drove ? <T cap={1.6} color={p.ink} style={{ fontFamily: 'Caveat_700Bold', fontSize: 23, lineHeight: 28 }}>{drove}</T> : null}
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 36 }}><View style={{ flex: 1 }}>{v.map ? <MapBy p={p} /> : s.who ? <Whose s={s} p={p} /> : <By s={s} g={g} p={p} />}</View><MapWord s={s} v={v} /></View>
       <View style={{ flexDirection: 'row' }}><Go s={s} p={p} bare /></View>
       <Actions s={s} on={on} still={still} p={p} />
