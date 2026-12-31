@@ -22,7 +22,7 @@ beforeEach(async () => {
     await db.runAsync("INSERT INTO journeys (id, user_id, started_at, ended_at, status, role, activity, distance_m, purpose, updated_at) VALUES (?, ?, ?, ?, 'complete', 'driver', 'drive', 99, 'work', 0)", x.id, store.get().me.id, x.start, x.end);
     for (const p of x.fixes) await db.runAsync('INSERT INTO points (journey_id, seg, t, lat, lon, acc, speed) VALUES (?, ?, ?, ?, ?, ?, ?)', x.id, p.seg, p.t, p.lat, p.lon, p.acc, p.speed);
   }
-  await w.changePrefs((p) => ({ ...p, tz: TZ, places: 'towns' }));
+  await w.changePrefs((p) => ({ ...p, tz: TZ, places: 'towns', initials: true }));
 });
 const shift = (a = '03T09:00', b = '03T16:00') => w.saveShift({ id: `s${++n}`, start: at(a), end: at(b), breakMs: 0 }, NOW);
 const visit = (who: string, a: string, b: string, o: object = {}) => w.saveClient({ id: who.toLowerCase(), who, start: at(a), end: at(b), ...o }, undefined, NOW);

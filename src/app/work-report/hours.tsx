@@ -15,9 +15,9 @@ import { useTheme } from '../../theme';
 
 /** When a shift started and finished, and its unpaid breaks. Offered from the first and last trip, settled by the person. */
 export default function Hours() {
-  const { id, from, to, job: asked } = useLocalSearchParams<{ id?: string; from?: string; to?: string; job?: string }>(), t = useTheme();
+  const { id, from, to, ask, job: asked } = useLocalSearchParams<{ /** a long time with nothing in it: the times are only offered */ ask?: string; id?: string; from?: string; to?: string; job?: string }>(), t = useTheme();
   const [tz, setTz] = useState<string | null>(null), [others, setOthers] = useState<Shift[]>([]), [jobs, setJobs] = useState<string[]>([]), [job, setJob] = useState<string | null>(asked || null);
-  const [start, setStart] = useState<number | null | undefined>(from ? Number(from) : null), [end, setEnd] = useState<number | null | undefined>(to ? Number(to) : null);
+  const [start, setStart] = useState<number | null | undefined>(from && !ask ? Number(from) : null), [end, setEnd] = useState<number | null | undefined>(to && !ask ? Number(to) : null);
   const [breakMin, setBreak] = useState(''), [other, setOther] = useState(false), [near, setNear] = useState<Awaited<ReturnType<typeof around>> | null>(null), [busy, setBusy] = useState(false), [said, say] = useSaid(), [holiday, setHoliday] = useState(false);
   const [clients, setClients] = useState<ClientTime[]>([]), [prefs, setPrefs] = useState<ReportPrefs>({}), [ticks, setTicks] = useState<Record<string, Ticks>>({});
 
@@ -59,10 +59,10 @@ export default function Hours() {
       <KeyboardScroll style={{ flex: 1 }} contentContainerStyle={{ padding: 16, paddingBottom: 32, gap: 16 }} keyboardShouldPersistTaps="handled">
         <View>
           <BigTitle max={40}>{good ? dur(hoursOf(now)) : 'Your hours'}</BigTitle>
-          <T>{good ? `${dur(spanOf(now))} from start to finish${now.breakMs ? `, less ${dur(now.breakMs)} unpaid` : ''}` : 'Say when you started and finished work.'}</T>
+          <T>{good ? `${dur(spanOf(now))} from start to finish${now.breakMs ? `, less ${dur(now.breakMs)} unpaid` : ''}` : ask ? 'Your trips have a long time between them. Say when you really started and finished.' : 'Say when you started and finished work.'}</T>
         </View>
-        <Time label="Started" value={start} tz={tz} onChange={setStart} hint={first != null ? `First trip: ${timeAt(first, tz)}` : null} day={null} />
-        <Time label="Finished" value={end} tz={tz} onChange={setEnd} hint={last != null ? `Last trip ended: ${timeAt(last, tz)}` : null} day={start ? dayAt(start, tz) : null} />
+        <Time label="Started" value={start} tz={tz} onChange={setStart} hint={first != null ? `First trip: ${timeAt(first, tz)}` : null} day={null} use={ask && from ? Number(from) : undefined} />
+        <Time label="Finished" value={end} tz={tz} onChange={setEnd} hint={last != null ? `Last trip ended: ${timeAt(last, tz)}` : null} day={start ? dayAt(start, tz) : null} use={ask && to ? Number(to) : undefined} />
         <Card style={{ gap: 10 }}>
           <T variant="h2">Unpaid breaks</T>
           <Row gap={8} style={{ flexWrap: 'wrap' }}>

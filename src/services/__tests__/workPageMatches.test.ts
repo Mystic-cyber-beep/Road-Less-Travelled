@@ -13,7 +13,7 @@ async function start(trips: Trip[], ways: WorkWay[]) {
   jest.resetModules(); require('expo-sqlite').__resetAll();
   w = require('../workReport'); db = await require('../../data/db').getDb();
   const { store } = require('../../state/store'); store.set({ purposePrefs: { work: true, ways } });
-  await w.changePrefs((p) => ({ ...p, tz: TZ, places: 'towns' }));
+  await w.changePrefs((p) => ({ ...p, tz: TZ, places: 'towns', initials: true }));
   const ownTo = (await db.getAllAsync('PRAGMA table_info(journeys)')).some((c: any) => c.name === 'own_to');
   for (const x of trips) {
     await db.runAsync("INSERT INTO journeys (id, user_id, started_at, ended_at, status, role, activity, distance_m, purpose, updated_at) VALUES (?, ?, ?, ?, 'complete', 'driver', ?, 99, 'work', 0)", x.id, store.get().me.id, x.start, x.end, x.activity ?? 'drive');

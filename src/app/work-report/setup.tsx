@@ -8,16 +8,16 @@ import { Choice, TravelAsk } from '../../components/WorkTravel';
 import { BigRow, Button, Input, Row, Section, T, ToggleRow } from '../../components/ui';
 import { wayFor, wayWords } from '../../core/workClients';
 import { isZone, phoneZone } from '../../core/tripTime';
-import { Places, ReportPrefs, limitsOn, numbersOnly, placesOf } from '../../core/workReport';
+import { Places, ReportPrefs, limitsOn, placesOf } from '../../core/workReport';
 import { changePrefs, reportPrefs, setTravelWay, restateSaved, visitsBehind } from '../../services/workReport';
 import { useApp } from '../../state/store';
 import { useTheme } from '../../theme';
 
 const PLACES: { key: Places; title: string; text: string }[] = [
-  { key: 'none', title: 'No places', text: 'Nothing about where you went. Clients are “Client 1”, and notes are left out.' },
-  { key: 'stops', title: 'Stop numbers only', text: '“Stop 1 to Stop 2” and “Client 1”. No place names, client names or notes.' },
-  { key: 'towns', title: 'Towns and suburbs', text: '“Unley to Norwood”. Never a street. Where your day starts and ends is never named, in case it’s home. Client initials and your notes are printed.' },
-  { key: 'names', title: 'Towns, and the names I gave my trips', text: 'Check first that no trip’s name says who you visited or where they live.' },
+  { key: 'none', title: 'No places', text: 'Nothing about where you went. Notes are left out.' },
+  { key: 'stops', title: 'Stop numbers only', text: '“Stop 1 to Stop 2”. No place names. Notes are left out.' },
+  { key: 'towns', title: 'Towns and suburbs', text: '“Unley to Norwood”. Never a street. Where your day starts and ends is never named, in case it’s home. Your notes are printed.' },
+  { key: 'names', title: 'Towns, and the names I gave my trips', text: 'Your notes are printed too. Check first that no trip’s name says who you visited or where they live.' },
 ];
 
 /** What goes on every report: place names or none, the person's own name, and whose clock. */
@@ -41,7 +41,8 @@ export default function ReportSetup() {
         </View>
       </Section>
       <Section title="Clients">
-        <ToggleRow icon="person-outline" title="List my clients" subtitle={`${numbersOnly(placesOf(p, ways)) ? '“Client 1”, “Client 2”' : 'The initials or nicknames you typed'}, and each one’s time. Off leaves them out.`} value={!p.noClients} onChange={(v) => change({ noClients: !v })} />
+        <ToggleRow icon="person-outline" title="List my clients" subtitle="Each one’s time. Off leaves them out." value={!p.noClients} onChange={(v) => change({ noClients: !v })} />
+        {p.noClients ? null : <ToggleRow icon="text-outline" title="Show initials" subtitle={p.initials ? 'What you typed for each client is printed. Check nobody’s full name is there.' : 'Off says “Client 1”, “Client 2”. Each client keeps the same number in every report.'} value={!!p.initials} onChange={(v) => change({ initials: v })} />}
         <View style={{ gap: 8, marginTop: 12 }}>
           <OverlapAsk value={p.shared} onChange={(shared) => change({ shared })} />
           <T variant="small">{p.shared === 'each' ? 'The overlap is added again for each extra client. Your report shows the hours worked, the overlap and the total.' : p.shared === 'once' ? 'That time counts once.' : 'Until you say, that time counts once. If you’re not sure, ask your work.'}</T>
