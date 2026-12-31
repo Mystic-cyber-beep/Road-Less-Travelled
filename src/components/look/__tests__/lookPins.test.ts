@@ -55,6 +55,6 @@ test('your own photo of a pin is only ever asked for on your own pages', () => {
   const fs = require('fs'), path = require('path'), root = path.join(__dirname, '../../..'), found: string[] = [];
   const look = (d: string) => { for (const f of fs.readdirSync(d, { withFileTypes: true })) { const p = path.join(d, f.name); if (f.isDirectory()) { if (f.name !== '__tests__') look(p); } else if (/\.tsx?$/.test(f.name) && /pinCovers'|usePinPhoto|pins:covers/.test(fs.readFileSync(p, 'utf8'))) found.push(path.relative(root, p)); } };
   look(root);
-  // dataExport is your own backup, on your phone. The shared boards, postcards and everything that is sent aren't here, and must not be. PinWall's `Print` is given places, never your pins, for a card
-  expect(found.sort()).toEqual(['app/pins/index.tsx', 'components/PinPicture.tsx', 'components/PinSheet.tsx', 'components/PinWall.tsx', 'components/look/LookPins.tsx', 'services/dataExport.ts', 'services/dataImport.ts', 'services/onlyHere.ts', 'services/pinCovers.ts', 'services/pins.ts']);
+  // the three in data/ only say whose it is, when more than one person uses the phone. dataExport is your own backup, on your phone. The shared boards, postcards and everything that is sent aren't here, and must not be. PinWall's `Print` is given places, never your pins, for a card
+  expect(found.sort()).toEqual(['app/pins/index.tsx', 'components/PinPicture.tsx', 'components/PinSheet.tsx', 'components/PinWall.tsx', 'components/look/LookPins.tsx', 'data/joinKept.ts', 'data/pinOwner.ts', 'data/whose.ts', 'services/dataExport.ts', 'services/dataImport.ts', 'services/onlyHere.ts', 'services/pinCovers.ts', 'services/pins.ts']);
 });
