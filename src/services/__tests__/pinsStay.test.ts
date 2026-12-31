@@ -138,7 +138,7 @@ test('the storage refuses: it is never said to be saved, nothing is left half do
   expect(await seen(open(), 'Second Valley')).toMatchObject({ n: 1 });
   // and a board deleted while its name was still on the screen
   await expect(open().pins.pinTo(['gone'], { kind: 'place', place: X })).rejects.toThrow();
-  for (const f of ['components/PinButton.tsx', 'app/(tabs)/feed.tsx', 'app/add-link.tsx', 'components/look/LookPins.tsx']) expect(nodeFs.readFileSync(path.resolve(__dirname, '../..', f), 'utf8')).toContain('That didn’t save. Try again.');
+  for (const f of ['components/PinButton.tsx', 'app/(tabs)/feed.tsx', 'app/add-link.tsx', 'app/pins/index.tsx']) expect(nodeFs.readFileSync(path.resolve(__dirname, '../..', f), 'utf8')).toContain('That didn’t save. Try again.');
 });
 
 test('with no reception it is saved just the same, and nothing is asked of the network', async () => {

@@ -95,7 +95,7 @@ export function Turn({ turned, name, onPress, p, word }: { turned: boolean; name
   );
 }
 /** The same buttons in the same order under every post (core/postActions.ts). */
-export function Actions({ s, on, still, p, more }: { s: Subject; on: CardDo; still: boolean; p: Paper; /** where nothing else opens the post's own sheet (on a print, its three dots do) */ more?: boolean }) {
+export function Actions({ s, on, still, p, more, close }: { s: Subject; on: CardDo; still: boolean; p: Paper; /** where nothing else opens the post's own sheet (on a print, its three dots do) */ more?: boolean; /** nearer each other, with a button beside them */ close?: boolean }) {
   // somebody's own spot: it isn't sent on or commented on, and a family member's isn't copied either, so it goes when they stop sharing it
   const own = /^(mine|family):/.exec(s.placeId)?.[1], place = placeOf(s), send = LETS_GO && !own ? place ?? s.post?.place ?? null : null;
   const acts = postActions({ name: s.name, liked: s.liked, pinned: s.pinned, tips: s.post?.tips ?? 0, send: !!send || (LETS_GO && !!own), more: more && !!s.post });
@@ -110,15 +110,17 @@ export function Actions({ s, on, still, p, more }: { s: Subject; on: CardDo; sti
   };
   return (
     <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', marginLeft: -6 }}>
-      {acts.map((a) => (off(a.id) ? <View key={a.id} style={{ width: 54, height: 48 }} /> :
-        <View key={a.id} style={{ flexDirection: 'row', alignItems: 'center', minWidth: 54 }}>
+      {acts.map((a) => (off(a.id) ? <View key={a.id} style={{ width: close ? 48 : 54, height: 48 }} /> :
+        <View key={a.id} style={{ flexDirection: 'row', alignItems: 'center', minWidth: close ? 48 : 54 }}>
           <Hop still={still} icon={a.icon} on={a.on} color={a.id === 'more' ? p.soft : !a.on ? p.ink : a.id === 'love' ? p.red : p.star} label={a.label} onPress={press[a.id]} {...(a.id === 'keep' ? { onLongPress: () => on.choose(s), hint: 'Hold to choose a board' } : {})} />
-          {a.count ? <T cap={1.5} color={p.ink} style={{ marginLeft: -5, marginRight: 8, fontSize: 15, lineHeight: 20, fontWeight: '700' }}>{a.count}</T> : null}
+          {a.count ? <T cap={1.5} color={p.ink} style={{ marginLeft: -5, marginRight: close ? 0 : 8, fontSize: 15, lineHeight: 20, fontWeight: '700' }}>{a.count}</T> : null}
         </View>
       ))}
     </View>
   );
 }
+/** Report it, block them, or take your own down: three dots beside whose post it is, so what is under every post is the same. */
+export const MoreAbout = ({ s, on, p }: { s: Subject; on: CardDo; p: Paper }) => (s.post ? <Hop still icon="ellipsis-horizontal" on={false} color={p.soft} label={`More about ${s.name}`} onPress={() => on.more(s)} /> : null);
 const thump = () => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {}); };
 
 /** A small, proud mark on a photo that was picked for everyone's Home. */

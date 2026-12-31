@@ -1,4 +1,4 @@
-import { useCallback, useRef, useSyncExternalStore } from 'react';
+import { useRef, useState } from 'react';
 import { LayoutChangeEvent, NativeScrollEvent, NativeSyntheticEvent } from 'react-native';
 
 /** Where a page with a wall of pins on it is scrolled to. It is kept out of the page's own state: only the prints that come near, or go far, are drawn again. */
@@ -23,5 +23,14 @@ export function useWallScroll() {
   const ref = useRef<ReturnType<typeof makeWallScroll> | null>(null);
   return (ref.current ??= makeWallScroll());
 }
-/** Whether something on the page has its picture now. Only it is drawn again when that changes. */
-export const useUp = (scroll: WallScroll, up: () => boolean): boolean => useSyncExternalStore(useCallback((f: () => void) => scroll.listen(f), [scroll]), up);
+
+const PAGE = 16;
+/** A long board is put up a screen or two at a time, as you get to it. `most` is how many are up so far. */
+export function usePutUp(scroll: ReturnType<typeof makeWallScroll>, count: number) {
+  const [most, setMost] = useState(PAGE);
+  return { most, onScroll: (e: NativeSyntheticEvent<NativeScrollEvent>) => {
+    scroll.onScroll(e);
+    const { contentOffset: o, contentSize: c, layoutMeasurement: l } = e.nativeEvent;
+    if (most < count && o.y + l.height * 2 > c.height) setMost((m) => m + PAGE);
+  } };
+}

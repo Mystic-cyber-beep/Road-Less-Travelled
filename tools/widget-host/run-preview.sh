@@ -317,19 +317,18 @@ open_link "discoveries?tab=been" 4 && seek "Morialta Falls" && appshot 42-discov
 
 # ---- My Pins: the photos, the boards, one board (places, map, days), planning from it, saving to a board ----
 # Sample boards (named "(sample)") come from sampleData.ts in this emulator build only.
-boards() { open_link boards 4; to_top; tap "^Boards$" && sleep 2; }
+boards() { open_link boards 4; to_top; } # the boards are the paper labels along the top
 open_link boards 5 && appshot 60-pins 3
 boards && appshot 60-pins-boards 1
 seek "Adelaide Hills escapes" && appshot 61-board 5 && swipe_up && appshot 61-board-2 2 && to_top
-seek "^Map$" && appshot 62-board-map 4; to_top
-seek "^Days$" && appshot 62-board-days 2; to_top
-if tap "^Plan a day out"; then
+tap "^More for this board" && sleep 1 && tap "^Its days" && appshot 62-board-days 2; to_top; tap "^Back to the board"
+if tap "^More for this board" && sleep 1 && tap "^Plan a day out"; then
   sleep 6; appshot 63-board-plan-page 1
   seek "#board-plan" && sleep 5 && appshot 63-board-plan 2 && swipe_up && appshot 63-board-plan-2 2
   seek "#board-plan-save" && appshot 63-board-outing 5
 fi
 boards; if seek "Bali [0-9]{4}"; then
-  sleep 3; seek "^Days$" && appshot 64-bali-days 3; to_top; seek "^Map$" && appshot 64-bali-map 3; to_top
+  sleep 3; tap "^More for this board" && sleep 1 && tap "^Its days" && appshot 64-bali-days 3; to_top; tap "^Back to the board"
   # the board as days: the board's own days, a split from one base, then a road trip
   tap "^More for this board" && sleep 1 && appshot 64-board-more 1 && tap "^Plan it as days" && sleep 6 && appshot 95-plan-board-mydays 1
   seek "^My days" && sleep 1; seek "#board-plan" && sleep 5 && appshot 95-plan-board-mydays-result 2 && swipe_up && appshot 95-plan-board-mydays-result-2 2; to_top
@@ -357,7 +356,7 @@ open_link "track?action=start" 10
 appshot 70-recording-map 2
 echo "before: $(rec_line)" > "$OUT/70-recording-report.txt"
 tap "^My Pins$" && appshot 70-recording-pins 3
-tap "^Boards$" && sleep 2; seek "Adelaide Hills escapes" && appshot 70-recording-board 4 && back
+seek "Adelaide Hills escapes" && appshot 70-recording-board 4 && back
 to_tabs; tap "#tab-home"; sleep 2 && appshot 70-recording-back 1
 echo "after My Pins and back: $(rec_line)" >> "$OUT/70-recording-report.txt"
 plan_open 240; appshot 70-recording-plan 2; back
@@ -545,8 +544,8 @@ geo_now
 
 # ---- My Pins as a tab, saving from a link (pasted, and from Android's share sheet), world view ----
 to_tabs; tap "#tab-pins" && appshot 87-pins-tab 4 && swipe_up && appshot 87-pins-tab-2 1; to_top
-seek "^Map$" && appshot 87-pins-map 7; to_top; seek "^Photos$"
-to_top; tap "^Add a place or a board" && sleep 1 && appshot 87-pins-add 1 && tap "^Paste a link"; sleep 3
+tap "^See them on the map" && appshot 87-pins-map 7; tap "^Back to the photos"
+to_top; tap "^Add a pin" && sleep 1 && appshot 87-pins-add 1 && tap "^Paste a link"; sleep 3
 tap "Link or place to add" && sleep 1 && type_in "https://www.google.com/maps/place/Tegenungan+Waterfall/@-8.5752,115.2878,17z/data=!3m1!4b1!3d-8.5753556!4d115.2899169" && sleep 1 && appshot 88-add-link-paste 1
 no_keys; tap "^Continue" && sleep 6 && appshot 88-add-link-place 1 && swipe_up && appshot 88-add-link-board 1
 seek "^Board Bali" ; seek "^Save Tegenungan" && sleep 4 && appshot 88-add-link-saved 2

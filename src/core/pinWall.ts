@@ -26,6 +26,12 @@ export function closest(pins: Pin[], here: LonLat): { pin: Pin; m: number }[] {
     .sort((a, b) => Number(!!a.pin.visitedAt) - Number(!!b.pin.visitedAt) || a.m - b.m);
 }
 
+/** The pins a map of what is near you shows: the nearest few within a day's drive. None that close: null, and it shows them all. */
+export function around(pins: Pin[], here: LonLat, most = 6, reach = 150_000): LonLat[] | null {
+  const near = pins.map((p) => ({ at: p.place.lonlat, m: haversine(here, p.place.lonlat) })).filter((x) => x.m <= reach).sort((a, b) => a.m - b.m).slice(0, most);
+  return near.length ? [here, ...near.map((x) => x.at)] : null;
+}
+
 /**
  * The same places with the ones that only have a map kept apart, by bringing a photo up from a little further down:
  * `reach` is how far it may look, so the order you asked for (closest first) hardly changes.
