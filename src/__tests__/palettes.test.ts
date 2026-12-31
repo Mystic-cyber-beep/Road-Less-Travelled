@@ -136,10 +136,10 @@ describe('which colours you open the app to', () => {
 });
 
 test("a kind of place, and how a road goes, can be read on every page and card, by day and by night", () => {
-  const { PALETTES, themeFor } = require('../theme'), { PLACE_KINDS } = require('../core/places'), { contrast, readable } = require('../core/posterMap');
-  const colours = ['#4E7D5B', ...Object.values<any>(PLACE_KINDS).map((k) => k.color)];
+  const { PALETTES, themeFor } = require('../theme'), { PLACE_KINDS } = require('../core/places'), { contrast, readable } = require('../core/posterMap'), { CATEGORIES } = require('../services/discoveries');
+  const colours = ['#4E7D5B', ...[...Object.values<any>(PLACE_KINDS), ...CATEGORIES].map((k: any) => k.color)];
   for (const { id } of PALETTES) for (const dark of [false, true]) {
     const t = themeFor(id, dark), on = [t.card, t.bg];
-    for (const c of colours) for (const g of on) expect(contrast(readable(c, on), g)).toBeGreaterThanOrEqual(4.5);
+    for (const c of colours) { expect(contrast(readable(c, [t.bg]), t.bg)).toBeGreaterThanOrEqual(4.5); for (const g of on) expect(contrast(readable(c, on), g)).toBeGreaterThanOrEqual(4.5); }
   }
 });

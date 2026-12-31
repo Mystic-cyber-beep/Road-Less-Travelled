@@ -8,6 +8,7 @@ import { FilterChips } from '../components/brand';
 import { Button, Card, Row, T, ToggleRow } from '../components/ui';
 import { SharedAdventure, draftSteps, trackLength, trimToPlace } from '../core/adventures';
 import { LonLat, lengthSteps } from '../core/geo';
+import { readable } from '../core/posterMap';
 import { useSteps } from '../services/longTrip';
 import { PLACE_KINDS, Place, placeLabel } from '../core/places';
 import { OWN, getDb } from '../data/db';
@@ -100,8 +101,8 @@ export default function RouteDraftScreen() {
       <T variant="small">Nearby public places:</T>
       {list.map((p) => (
         <Pressable key={p.id} onPress={() => snap(p, end)} accessibilityRole="button" accessibilityLabel={`${end ? 'Finish' : 'Start'} at ${placeLabel(p)}`}
-          style={{ borderRadius: radius.pill, borderWidth: 1, borderColor: PLACE_KINDS[p.kind].color, paddingHorizontal: 10, paddingVertical: 4 }}>
-          <T variant="small" color={PLACE_KINDS[p.kind].color} style={{ fontWeight: '700' }}>{placeLabel(p)}</T>
+          style={{ borderRadius: radius.pill, borderWidth: 1, borderColor: readable(PLACE_KINDS[p.kind].color, [t.card, t.bg]), paddingHorizontal: 10, paddingVertical: 4 }}>
+          <T variant="small" color={readable(PLACE_KINDS[p.kind].color, [t.card, t.bg])} style={{ fontWeight: '700' }}>{placeLabel(p)}</T>
         </Pressable>
       ))}
     </Row>

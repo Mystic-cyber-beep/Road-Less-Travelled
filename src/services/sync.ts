@@ -7,6 +7,7 @@ import { getDb, kvGet, kvSet, inTransaction } from '../data/db';
 import { SHARED } from '../data/whose';
 import { bringBack, removeFamilyRoads, setAside } from '../data/otherAccounts';
 import { keepNeededRoads, photosInUse, stopWaiting, waitToDelete, waitingFor } from '../data/waitingDeletes';
+import { onForget } from '../state/forget';
 import { BackupSummary, Member, bumpData, setCloud, store } from '../state/store';
 import { NO_FAMILY, cloud, currentUserId, hasLeft, loadFamily, metServer, pushProfile, signInKept } from './cloud';
 import { isWorkOnly, piecePurposes } from '../core/purpose';
@@ -776,12 +777,35 @@ export async function photoUrl(path: string): Promise<string | null> {
   return data?.signedUrl ?? null;
 }
 
-/** Family members' shared discoveries (read-only), fetched live when online. */
+/** What family last shared, for as long as the app is open and only in memory: another person, or another family, is never shown it. */
+let shared: { uid: string; family: string; rows: any[] } | null = null;
+onForget(() => { shared = null; });
+const mineOf = () => { const { me, cloud: c } = store.get(); return shared && c.familyId && shared.uid === me.id && shared.family === c.familyId ? shared.rows : null; };
+/** Kept only if the same person, in the same family, is still here now that it has come. */
+const keepShared = (uid: string, family: string, rows: any[]) => { const { me, cloud: c } = store.get(); if (me.id === uid && c.familyId === family) shared = { uid, family, rows }; };
+
+/** Family members' shared discoveries (read-only), fetched live when online. Out of reach, what came last time. */
 export async function familyDiscoveries(): Promise<any[]> {
   const sb = await cloud();
-  const uid = await currentUserId();
-  if (!sb || !uid || !store.get().cloud.familyId) return [];
-  const { data } = await sb.from('discoveries').select('*').neq('user_id', uid).eq('shared', true).limit(500);
-  return data ?? [];
+  const uid = await currentUserId(), family = store.get().cloud.familyId;
+  if (!sb || !uid || !family) return mineOf() ?? [];
+  const { data, error } = await sb.from('discoveries').select('*').neq('user_id', uid).eq('shared', true).limit(500);
+  if (error || !data) return mineOf() ?? [];
+  keepShared(uid, family, data);
+  return data;
+}
+
+/**
+ * One of them, opened. What the phone already has is shown at once, before anything is asked for; then the online copy. `gone`: it isn't
+ * shared any more. `away`: there was nothing to show and it couldn't be reached.
+ */
+export async function openFamilyDiscovery(id: string, show: (row: any | null, why?: 'gone' | 'away') => void): Promise<void> {
+  const { me: { id: uid }, cloud: { familyId: family } } = store.get(), had = mineOf()?.find((d) => d.id === id);
+  if (had) show(had);
+  const now = await (async () => { const sb = await cloud(); return sb && (await currentUserId()) === uid ? await sb.from('discoveries').select('*').eq('id', id).maybeSingle() : null; })().catch(() => null);
+  if (!now || now.error) { if (!had) show(null, 'away'); return; }
+  const same = mineOf(); // whoever has the phone by now
+  if (same && family) keepShared(uid, family, now.data ? [...same.filter((d) => d.id !== id), now.data] : same.filter((d) => d.id !== id));
+  if (now.data) show(now.data); else show(null, 'gone');
 }
 

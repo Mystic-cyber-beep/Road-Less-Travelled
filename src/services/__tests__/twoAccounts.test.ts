@@ -98,7 +98,7 @@ d('two accounts on one phone', () => {
   test('searches kept while the app is open are put away with the rest', () => {
     const src = (x: string) => fs.readFileSync(path.join(__dirname, '../..', x), 'utf8');
     for (const x of ['outings', 'guidance', 'navigation', 'closedAsk', 'geocode', 'placeSearch', 'feedPlaces', 'feedScope', 'pins'].map((n) => `services/${n}.ts`)) expect([x, /^onForget\(/m.test(src(x))]).toEqual([x, true]);
-    for (const x of ['services/dayLit.ts', 'services/discoverPicks.ts', 'services/tripLight.ts', 'services/longTrip.ts', 'services/peoplePosts.ts', 'components/discover/index.tsx', 'components/ScrollFeed.tsx', 'components/MapPeople.tsx']) expect([x, /^onForget\(/m.test(src(x))]).toEqual([x, true]);
+    for (const x of ['services/sync.ts', 'services/dayLit.ts', 'services/discoverPicks.ts', 'services/tripLight.ts', 'services/longTrip.ts', 'services/peoplePosts.ts', 'components/discover/index.tsx', 'components/ScrollFeed.tsx', 'components/MapPeople.tsx']) expect([x, /^onForget\(/m.test(src(x))]).toEqual([x, true]);
     // every tab begins again for somebody else: it stays open underneath while they sign in
     const tabs = fs.readdirSync(path.join(__dirname, '../../app/(tabs)')).filter((x) => x !== '_layout.tsx').sort(); expect(tabs).toEqual(['boards.tsx', 'discoveries.tsx', 'feed.tsx', 'index.tsx', 'journeys.tsx', 'profile.tsx']);
     for (const x of tabs) expect([x, /^export default perAccount\(\w+\);$/m.test(src(`app/(tabs)/${x}`))]).toEqual([x, true]);

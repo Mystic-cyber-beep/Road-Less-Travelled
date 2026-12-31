@@ -134,12 +134,13 @@ export default function AdventureScreen() {
             <Button key={i} title={legs.length === 1 ? 'Take me on this adventure' : `${i < leg ? '✓ ' : ''}Part ${i + 1} of ${legs.length}${i === leg ? ' (next)' : ''}`}
               icon="navigate" kind={i === leg ? 'primary' : 'secondary'} onPress={() => openLeg(i)} />
           ))}
-          <Row gap={8}>
-            {hero ? <PinButton source={{ kind: 'route', routeId: a.id, title: a.title, place: hero }} size="md" style={{ flex: 1 }} /> : null}
+          {/* side by side only where the whole words fit */}
+          <Row gap={8} style={{ flexWrap: 'wrap' }}>
+            {hero ? <PinButton source={{ kind: 'route', routeId: a.id, title: a.title, place: hero }} size="md" style={{ flexGrow: 1, flexShrink: 0, minWidth: '40%' }} /> : null}
             {/* saved before My Pins: still shown so it can be taken off the old list */}
-            {isSaved || !hero ? <Button title={isSaved ? 'Saved' : 'Save'} icon={isSaved ? 'pin' : 'pin-outline'} kind="secondary" style={{ flex: 1 }}
+            {isSaved || !hero ? <Button title={isSaved ? 'Saved' : 'Save'} icon={isSaved ? 'pin' : 'pin-outline'} kind="secondary" style={{ flexGrow: 1, flexShrink: 0, minWidth: '40%' }}
               onPress={async () => toast((await toggleSavedAdventure(a.id)) ? 'Saved to your adventures.' : 'Removed from saved.', 'pin')} /> : null}
-            {!a.line ? <Button title="Add to outing" icon="add-circle-outline" kind="secondary" style={{ flex: 1 }} onPress={addToOuting} /> : null}
+            {!a.line ? <Button title="Add to outing" icon="add-circle-outline" kind="secondary" style={{ width: '100%' }} onPress={addToOuting} /> : null}
           </Row>
         </Card>
 
